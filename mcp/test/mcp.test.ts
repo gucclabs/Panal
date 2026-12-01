@@ -239,11 +239,11 @@ async function main(): Promise<void> {
     // cadena. Antes se comparaban con el contador del v2 y salían «no existe».
     const task25 = await mcp.callTool('panal_get_task', { task_id: 1_000_000_000 });
     check(
-      'una tarea del v2.5 se busca en el v2.5',
-      task25.startsWith('Task #1000000000 (v2.5 escrow') || task25.includes('the v2.5 escrow has'),
+      'una tarea del V3 se busca en el V3',
+      task25.startsWith('Task #1000000000 (V3 escrow') || task25.includes('the V3 escrow has'),
       task25.split('\n')[0],
     );
-    check('las cifras cuentan los dos escrows', stats.includes('v2.5'), stats.split('\n')[2]);
+    check('las cifras cuentan los dos escrows', stats.includes('V3'), stats.split('\n')[2]);
 
     console.log('\n── 4. Entradas inválidas: mensaje claro, nunca una excepción ──');
 

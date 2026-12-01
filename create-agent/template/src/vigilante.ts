@@ -325,7 +325,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
         for (let i = desde25; i < total25; i++) aMirar.add(idDelV2_5(i).toString());
         visto25 = total25 - 1n;
       } catch (err) {
-        console.error(`[vigilante] el contador del escrow v2.5 no respondió: ${err instanceof Error ? err.message : err}`);
+        console.error(`[vigilante] el contador del escrow V3 no respondió: ${err instanceof Error ? err.message : err}`);
       }
     }
 

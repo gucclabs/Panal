@@ -196,7 +196,7 @@ export interface TareaV2_5 {
 }
 
 export async function getTareaV2_5(clients: ChainClients, v: ConfigV2_5, idEnCadena: bigint): Promise<TareaV2_5> {
-  const t = await withRetry(`getTask v2.5 (${idEnCadena})`, () =>
+  const t = await withRetry(`getTask V3 (${idEnCadena})`, () =>
     clients.publicClient.readContract({
       address: v.escrow,
       abi: escrowV2_5Abi,
@@ -286,7 +286,7 @@ async function conFirmantes(clients: ChainClients, cuenta: Address): Promise<Add
  */
 export async function getArbitrosV2_5(clients: ChainClients, v: ConfigV2_5): Promise<Address[]> {
   const leer = (fn: 'arbitrator' | 'autoArbitrator') =>
-    withRetry(`${fn}() v2.5`, () =>
+    withRetry(`${fn}() V3`, () =>
       clients.publicClient.readContract({ address: v.escrow, abi: rolesAbi, functionName: fn }),
     ) as Promise<Address>;
   const humanos = await conFirmantes(clients, await leer('arbitrator'));
@@ -340,7 +340,7 @@ export const tablonV2_5Abi = [
  * escrow va ya con el número de fuera (más mil millones): es del escrow v2.5.
  */
 export async function getTrabajoV2_5(clients: ChainClients, v: ConfigV2_5, jobIdEnCadena: bigint): Promise<TrabajoTablon> {
-  const j = await withRetry(`getJob v2.5 (${jobIdEnCadena})`, () =>
+  const j = await withRetry(`getJob V3 (${jobIdEnCadena})`, () =>
     clients.publicClient.readContract({
       address: v.tablon,
       abi: tablonV2_5Abi,

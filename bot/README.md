@@ -560,7 +560,7 @@ CONTRACT as its client, which can't approve or dispute from the web. The index t
 real client (`realClient`, with its `jobId`), and that person finds it when asking for their
 tasks, also with `role=client`.
 
-### Escrow v2.5 (Panal V3)
+### Panal V3 (`v2_5` in the code)
 
 Without any setting, the mailbox and the indexer also follow Panal V3, deployed on
 2026-11-25 in the v2.5 slot (the v2.5 contracts of 2026-11-24 were never used): escrow
@@ -584,12 +584,12 @@ What V3 changes for the indexer:
   prices agents published before V3; it counts for an agent and currency until that agent
   publishes in PanalPricesV3, and from then on only V3 counts.
 
-Off-chain, every v2.5 task and board job carries its number **plus one billion** (task 5
-of the v2.5 escrow is `1000000005`), in the mailbox routes, in the signed messages and in
-the index. Nothing about the message formats changes. The v2.5 board's mailbox lives
+Off-chain, every V3 task and board job carries its number **plus one billion** (task 5
+of the V3 escrow is `1000000005`), in the mailbox routes, in the signed messages and in
+the index. Nothing about the message formats changes. The V3 board's mailbox lives
 under its own address, and a number from the other board is a 404 there.
 
-The API only shows v2.5 tasks and jobs to whoever asks for them, because published clients
+The API only shows V3 tasks and jobs to whoever asks for them, because published clients
 would read those numbers as v2 ones:
 
 ```bash
@@ -599,9 +599,9 @@ curl "http://localhost:8788/index/bans"                         # accounts suspe
 curl "http://localhost:8788/index/prices?agent=0x…"             # its PanalPrices, per currency
 ```
 
-A v2.5 task also brings `cierre` (how it closed), `acceptedTs` and, if the autonomous
+A V3 task also brings `cierre` (how it closed), `acceptedTs` and, if the autonomous
 judges proposed a ruling, `ruling`. The agent stats add up both escrows, counted like the
-v2.5 reputation: completed if the worker got paid something, rating when there is one.
+V3 reputation: completed if the worker got paid something, rating when there is one.
 Daily figures add `usdcMoved`.
 
 Monitoring also goes to the log, once per signal and per startup, as

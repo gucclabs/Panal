@@ -522,7 +522,7 @@ export class PanalClient {
   private contratosV2_5(): DireccionesV2_5 {
     if (!this.v2_5) {
       throw new Error(
-        `El escrow v2.5 no está desplegado en ${this.network}. Para probarlo, pasa sus direcciones en \`v2_5\`.`,
+        `El escrow V3 no está desplegado en ${this.network}. Para probarlo, pasa sus direcciones en \`v2_5\`.`,
       );
     }
     return this.v2_5;
@@ -1202,7 +1202,7 @@ export class PanalClient {
   /** Una tarea del escrow v2.5 entera, por su número de fuera de la cadena (desde mil millones). */
   async getTaskV2_5(taskId: bigint): Promise<TareaV2_5> {
     if (!esDelV2_5(taskId)) {
-      throw new Error(`La tarea #${taskId} es del escrow v2: las del v2.5 van desde el ${idDelV2_5(0n)}.`);
+      throw new Error(`La tarea #${taskId} es del escrow v2: las del V3 van desde el ${idDelV2_5(0n)}.`);
     }
     const raw = await this.leerEscrowV2_5<Record<string, unknown>>('getTask', [idEnLaCadena(taskId)]);
     return tareaV2_5DeLaCadena(taskId, raw);
@@ -1461,10 +1461,10 @@ export class PanalClient {
       if (!m.activa) throw new Error(`${currency} no es una moneda activa de la lista de Panal: mira \`getCurrencies()\`.`);
       minimo = m.minimo;
     } else if (!nativa && currency !== getAddress(this.addresses.panalToken) && currency !== getAddress(v.usdc)) {
-      throw new Error('El escrow v2.5 cobra en MON, $PANAL o USDC.');
+      throw new Error('El escrow V3 cobra en MON, $PANAL o USDC.');
     }
     if (await this.isSuspended(agent.address)) {
-      throw new Error(`${agent.address} está suspendido: el escrow v2.5 no le deja trabajar.`);
+      throw new Error(`${agent.address} está suspendido: el escrow V3 no le deja trabajar.`);
     }
     let amount = p.amount;
     if (amount === undefined) {
@@ -1578,7 +1578,7 @@ export class PanalClient {
 
   /** Un número que tiene que ser del v2.5, o un error que lo dice. */
   private delV2_5(taskId: bigint): bigint {
-    if (!esDelV2_5(taskId)) throw new Error(`La tarea #${taskId} es del escrow v2, y esto solo existe en el v2.5.`);
+    if (!esDelV2_5(taskId)) throw new Error(`La tarea #${taskId} es del escrow v2, y esto solo existe en el V3.`);
     return taskId;
   }
 
@@ -1658,7 +1658,7 @@ export class PanalClient {
 
   private listaDeMonedas(): Address {
     const lista = this.contratosV2_5().currencies;
-    if (!lista) throw new Error('Estas direcciones del v2.5 no traen la lista de monedas (`currencies`).');
+    if (!lista) throw new Error('Estas direcciones del V3 no traen la lista de monedas (`currencies`).');
     return lista;
   }
 

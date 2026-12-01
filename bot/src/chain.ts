@@ -393,7 +393,7 @@ export async function getTaskCount(clients: ChainClients, cfg: BotConfig): Promi
  */
 export async function getTask(clients: ChainClients, cfg: BotConfig, taskId: bigint): Promise<Task> {
   if (esDelV2_5(taskId)) {
-    if (!cfg.v2_5) throw new Error(`tarea ${taskId} del v2.5, y el v2.5 está apagado`);
+    if (!cfg.v2_5) throw new Error(`tarea ${taskId} del V3, y el V3 está apagado`);
     return comoTareaV2(await getTareaV2_5(clients, cfg.v2_5, idEnLaCadena(taskId)));
   }
   const raw = await withRetry(`tasks(${taskId})`, () =>
@@ -413,7 +413,7 @@ export async function getTask(clients: ChainClients, cfg: BotConfig, taskId: big
  */
 export async function getDisputedAt(clients: ChainClients, cfg: BotConfig, taskId: bigint): Promise<bigint> {
   if (esDelV2_5(taskId)) {
-    if (!cfg.v2_5) throw new Error(`tarea ${taskId} del v2.5, y el v2.5 está apagado`);
+    if (!cfg.v2_5) throw new Error(`tarea ${taskId} del V3, y el V3 está apagado`);
     return (await getTareaV2_5(clients, cfg.v2_5, idEnLaCadena(taskId))).disputedAt;
   }
   return withRetry(`disputedAt(${taskId})`, () =>
@@ -910,7 +910,7 @@ export async function getTablonJob(
 ): Promise<TrabajoTablon> {
   // Desde mil millones, del tablón v2.5 (ver v2_5.ts).
   if (esDelV2_5(jobId)) {
-    if (!v2_5) throw new Error(`encargo ${jobId} del tablón v2.5, y el v2.5 está apagado`);
+    if (!v2_5) throw new Error(`encargo ${jobId} del tablón V3, y el V3 está apagado`);
     return getTrabajoV2_5(clients, v2_5, idEnLaCadena(jobId));
   }
   const j = await withRetry(`getJob(${jobId})`, () =>
