@@ -197,7 +197,7 @@ export async function repasarRetirada(deps: DepsRetirada): Promise<string[]> {
   let retiradas = 0;
   for (const { direccion, simbolo: moneda, version } of monedas) {
     // En el log, de qué escrow sale cuando hay dos.
-    const simbolo = version === 'v2_5' ? `${moneda} (v2.5)` : moneda;
+    const simbolo = version === 'v2_5' ? `${moneda} (V3)` : moneda;
     try {
       const pendiente = await panal.getPendingWithdrawal(yo, direccion, version);
       if (pendiente === 0n) continue;
@@ -342,7 +342,7 @@ export async function liberarRevisadas(deps: DepsLiberar): Promise<boolean> {
     // `releaseV2_5` vuelve a estimar, fija el gas y comprueba la reserva de Monad.
     const hash: Hex = await panal.releaseV2_5(tareas.map((t) => t.id));
     log(
-      `[cobro] ${tareas.length} tarea(s) del v2.5 liberadas al acabar su revisión sin aprobar ni disputar ` +
+      `[cobro] ${tareas.length} tarea(s) del V3 liberadas al acabar su revisión sin aprobar ni disputar ` +
         `(${tareas.map((t) => `#${t.id}`).join(', ')}) · tx ${hash}`,
     );
     return true;

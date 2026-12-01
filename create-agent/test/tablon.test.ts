@@ -592,7 +592,7 @@ console.log('\nlos dos tablones (v2 y v2.5)');
     propios: { anotar: () => {}, quitar: () => {}, lista: () => [] },
     log: (m) => caido.push(m),
   });
-  check('si un tablón no contesta, se dice y se sigue con el otro', caido.some((l) => l.includes('tablón v2.5')) && !caido.some((l) => l.includes('la ronda falló')), caido.join(' | '));
+  check('si un tablón no contesta, se dice y se sigue con el otro', caido.some((l) => l.includes('tablón V3')) && !caido.some((l) => l.includes('la ronda falló')), caido.join(' | '));
 }
 {
   const panal = { precios: async () => ({ mon: { valor: 0.025, actualizado: Math.floor(Date.now() / 1000) - 20, fuente: 'pyth' as const } }), valorDeVentaPanal: async (c: bigint) => (c * 237n) / 1_000_000n };
