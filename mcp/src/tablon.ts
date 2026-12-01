@@ -659,7 +659,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
           const lineas: string[] = [`Wallet ${yo} on the board with rules.`];
           lineas.push('\nAs an agent:');
           for (const { v, s: situacion } of situaciones) {
-            const cual = situaciones.length > 1 ? ` (${v === 'v2_5' ? 'v2.5 board' : 'v2 board'})` : '';
+            const cual = situaciones.length > 1 ? ` (${v === 'v2_5' ? 'V3 board' : 'v2 board'})` : '';
             lineas.push(
               `  Level ${situacion.nivel}${cual}` +
                 (situacion.nivel === 0
@@ -1050,7 +1050,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
       description:
         'Move a board job along when it is stuck, choosing the right step: the client WITHDRAWS a job nobody has ' +
         'yet (money back); anyone EXPIRES one nobody took in time (money back to the client); anyone SETTLES an ' +
-        'assigned one whose escrow is done — approved, released after the review (72 h on the v2 board; the client\'s choice, 24 h to 7 days, on the v2.5 one), or cancelled past its deadline — ' +
+        'assigned one whose escrow is done — approved, released after the review (72 h on the v2 board; the client\'s choice, 24 h to 7 days, on the V3 one), or cancelled past its deadline — ' +
         'which pays the agent or refunds the client and frees the agent\'s quota. With action "assign_best", ' +
         'anyone assigns a selection job whose client did not choose in time to the best offer by the rules. ' +
         'Refunds are CREDITED in the board: collect them with panal_withdraw. Costs gas.',
@@ -1130,7 +1130,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
         // En cada tablón: cada uno guarda las suyas.
         const hechas: string[] = [];
         for (const v of versiones()) {
-          const cual = v === 'v2_5' ? 'v2.5 board' : 'v2 board';
+          const cual = v === 'v2_5' ? 'V3 board' : 'v2 board';
           try {
             // Dos transacciones seguidas de la misma wallet chocan en Monad.
             if (hechas.length) await new Promise((r) => setTimeout(r, 15_000));

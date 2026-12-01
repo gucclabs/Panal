@@ -307,7 +307,7 @@ function saldosDeEscrow(): { moneda: Address; version: VersionEscrow }[] {
 
 /** « (v2.5 escrow)» cuando hay dos escrows, para saber de cuál sale. */
 function deCual(version: VersionEscrow, que = 'escrow'): string {
-  return panal.v2_5 ? ` (${version === 'v2_5' ? 'v2.5' : 'v2'} ${que})` : '';
+  return panal.v2_5 ? ` (${version === 'v2_5' ? 'V3' : 'v2'} ${que})` : '';
 }
 
 /**
@@ -509,7 +509,7 @@ function renderTaskV2_5(t: TareaV2_5): string {
   const fecha = (s: bigint) => new Date(Number(s) * 1000).toISOString();
   const fin = finDeLaRevision(t);
   return [
-    `Task #${t.id} (v2.5 escrow; #${idEnLaCadena(t.id)} on chain) — ${ESTADO_V2_5[t.estado] ?? t.estado}`,
+    `Task #${t.id} (V3 escrow; #${idEnLaCadena(t.id)} on chain) — ${ESTADO_V2_5[t.estado] ?? t.estado}`,
     t.estado === EstadoV2_5.Cerrada && CIERRE_V2_5[t.cierre] ? `  Closed: ${CIERRE_V2_5[t.cierre]}` : null,
     `  Client: ${t.client}`,
     `  Agent:   ${t.worker}`,
@@ -905,7 +905,7 @@ export const READ_TOOLS: Tool[] = [
       properties: {
         task_id: {
           type: 'number',
-          description: `Numeric task id. Tasks on the v2.5 escrow (every hire since November 2026) start at ${PRIMER_ID_V2_5}.`,
+          description: `Numeric task id. Tasks on the V3 escrow (every hire since November 25, 2026) start at ${PRIMER_ID_V2_5}.`,
         },
       },
       required: ['task_id'],
@@ -914,10 +914,10 @@ export const READ_TOOLS: Tool[] = [
       const id = Number(args.task_id);
       if (!Number.isInteger(id) || id < 0) return 'The task id is an integer greater than or equal to zero.';
       if (esDelV2_5(BigInt(id))) {
-        if (!panal.v2_5) return 'The v2.5 escrow is not deployed on this network.';
+        if (!panal.v2_5) return 'The V3 escrow is not deployed on this network.';
         const count25 = await panal.getTaskCountV2_5();
         if (idEnLaCadena(BigInt(id)) >= count25) {
-          return `Task #${id} does not exist: the v2.5 escrow has ${count25} so far (numbered from ${PRIMER_ID_V2_5}).`;
+          return `Task #${id} does not exist: the V3 escrow has ${count25} so far (numbered from ${PRIMER_ID_V2_5}).`;
         }
         const [t] = await Promise.all([panal.getTaskV2_5(BigInt(id)), refrescarPrecios()]);
         return renderTaskV2_5(t);
@@ -1021,8 +1021,8 @@ export const READ_TOOLS: Tool[] = [
         `Active agents: ${active.length}`,
         taskCount25 === null
           ? `Jobs created: ${taskCount}`
-          : `Jobs created: ${taskCount + taskCount25} (${taskCount} on the v2 escrow, ${taskCount25} on the v2.5 one)`,
-        panal.v2_5 ? `Escrow: ${panal.v2_5.escrow} (v2.5; the previous one, ${panal.addresses.escrow}, closes what it holds)` : `Escrow: ${panal.addresses.escrow}`,
+          : `Jobs created: ${taskCount + taskCount25} (${taskCount} on the v2 escrow, ${taskCount25} on the V3 one)`,
+        panal.v2_5 ? `Escrow: ${panal.v2_5.escrow} (V3; the previous one, ${panal.addresses.escrow}, closes what it holds)` : `Escrow: ${panal.addresses.escrow}`,
         `Registry: ${panal.addresses.registry}`,
         '',
         active.length
@@ -1223,7 +1223,7 @@ const WRITE_TOOLS: Tool[] = [
         if (!moneda) return `I do not know the currency "${pedida}": use MON, $PANAL or USDC. Nothing was quoted.`;
         if (moneda.toLowerCase() !== agent.currency.toLowerCase()) {
           if (!panal.v2_5) {
-            return 'Paying in a currency other than the agent\'s own needs the v2.5 escrow, which this network does not have. Nothing was quoted.';
+            return 'Paying in a currency other than the agent\'s own needs the V3 escrow, which this network does not have. Nothing was quoted.';
           }
           // Sus listas van por los niveles de la cadena: con niveles solo en la
           // tarjeta del bot no hay orden fijo, y la web tampoco la ofrece.
@@ -1947,10 +1947,10 @@ const WRITE_TOOLS: Tool[] = [
     name: 'panal_open_dispute',
     description:
       'Dispute a delivered result and STOP the clock. If nobody approves or disputes, once the review ends ' +
-      '(72 h on the v2 escrow; on the v2.5 one, the review chosen when hiring, 72 h by default) the agent can ' +
-      'collect the payment without approval — so doing nothing is not neutral, it pays. On the v2.5 escrow a ' +
+      '(72 h on the v2 escrow; on the V3 one, the review chosen when hiring, 72 h by default) the agent can ' +
+      'collect the payment without approval — so doing nothing is not neutral, it pays. On the V3 escrow a ' +
       'dispute can only be opened within that review. Judges then split the amount; if nobody decides in 14 days, ' +
-      'anyone can close it: on v2 the client is refunded in full, on v2.5 it is split half and half. Use it when ' +
+      'anyone can close it: on v2 the client is refunded in full, on V3 it is split half and half. Use it when ' +
       'the delivery is wrong or never arrived.',
     inputSchema: {
       type: 'object',

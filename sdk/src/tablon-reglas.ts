@@ -387,7 +387,7 @@ export function problemaAlPublicar(p: PublicarEnElTablon): string | null {
     return 'El tope de una campaña es de 1 a 255 encargos por agente.';
   }
   if (p.ventanaRevisionS !== undefined) {
-    if (p.version !== 'v2_5') return 'Elegir cuánto dura la revisión es del tablón v2.5: el v2 da siempre 72 h.';
+    if (p.version !== 'v2_5') return 'Elegir cuánto dura la revisión es del tablón V3: el v2 da siempre 72 h.';
     if (!Number.isInteger(p.ventanaRevisionS) || p.ventanaRevisionS < REVISION_MINIMA_S || p.ventanaRevisionS > REVISION_MAXIMA_S) {
       return 'La revisión dura de 24 horas a 7 días.';
     }
