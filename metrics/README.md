@@ -17,6 +17,7 @@ a file in this folder; every number in it can be recomputed.
 |---|---|---|---|---|---|---|---|---|
 | 2026-09 | 14 | 10 | 100 | 93 | 18 (6 wallets) | 64 | 18 | 109459390 |
 | 2026-10 | 17 | 13 | 110 | 101 | 22 (9 wallets) | 70 | 19 | 118321696 |
+| 2026-11 | 18 | 14 | 137 | 114 | 45 (11 wallets) | 73 | 19 | 126857468 |
 
 ## The rule-based board
 
