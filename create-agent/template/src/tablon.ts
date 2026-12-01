@@ -513,7 +513,7 @@ export async function repasarTablon(deps: DepsTablon): Promise<string[]> {
         lista.push(...(await deps.panal.listBoardJobAdverts({ limit: 50, version })));
         leidos++;
       } catch (err) {
-        anotar(`[tablon] no se pudo leer el tablón ${version === 'v2_5' ? 'v2.5' : 'v2'}: ${corto(err)}`);
+        anotar(`[tablon] no se pudo leer el tablón ${version === 'v2_5' ? 'V3' : 'v2'}: ${corto(err)}`);
       }
     }
     if (leidos === 0) return hecho;
@@ -676,7 +676,7 @@ export async function arrancarTablon(deps: Omit<DepsTablon, 'precio'>): Promise<
   const versiones: VersionEscrow[] = [];
   const quiero = [...deps.opciones.categorias].sort((a, b) => a - b).join();
   for (const version of (deps.panal.v2_5 ? ['v2_5', 'v2'] : ['v2']) as VersionEscrow[]) {
-    const cual = version === 'v2_5' ? 'v2.5' : 'v2';
+    const cual = version === 'v2_5' ? 'V3' : 'v2';
     try {
       const situacion = await deps.panal.boardStanding(deps.yo, version);
       if ([...situacion.categorias].sort((a, b) => a - b).join() !== quiero) {
@@ -709,7 +709,7 @@ export async function arrancarTablon(deps: Omit<DepsTablon, 'precio'>): Promise<
   const completas: DepsTablon = { ...deps, precio, versiones, otrasMonedas: (await otras()) ?? [] };
   if (completas.otrasMonedas!.length > 0) {
     console.log(
-      `Tablón v2.5: también en ${completas.otrasMonedas!.map((o) => `${importeLegible(o.amount, o.currency)} o más`).join(', ')} (PanalPrices).`,
+      `Tablón V3: también en ${completas.otrasMonedas!.map((o) => `${importeLegible(o.amount, o.currency)} o más`).join(', ')} (PanalPrices).`,
     );
   }
   let enMarcha = false;

@@ -387,7 +387,7 @@ Writing needs your encryption key published (`publishEncryptionKey`); it costs n
 gas. A judge also writes requests (`tipo: 'peticion'`, `para`, `pide`). The template
 of `create-panal-agent` does all of this on its own (`src/disputas.ts`).
 
-### Escrow v2.5 (Panal V3)
+### Panal V3 (`v2_5` in the code)
 
 Since 0.33.0 this slot is **Panal V3**, deployed on Monad mainnet on 2026-11-25 next to the
 v2 escrow, which keeps working as it was (the v2.5 contracts of 2026-11-24 were never used,
@@ -405,8 +405,8 @@ What the escrow adds over v2: **USDC** and the other currencies of the list, the
 lasts (24 h to 7 days, 72 h by default), both parties can **settle** on a split without a
 judge, and accounts suspended in PanalBans can't hire or work but can always withdraw.
 
-Off-chain, every v2.5 task and board job carries its number **plus one billion**: task 5
-of the v2.5 escrow is `1000000005`. The client methods take and return that number and
+Off-chain, every V3 task and board job carries its number **plus one billion**: task 5
+of the V3 escrow is `1000000005`. The client methods take and return that number and
 pick the contract on their own, so `getTask`, `approveTask`, `deliverResult`,
 `openDispute`, `cancelTask`, `claimTask` and the `…BoardJob` methods work the same for
 both versions.
@@ -430,12 +430,12 @@ await panal.acceptTask(taskId);              // as the worker (delivering also a
 await panal.proposeSettlement(taskId, 7000); // 70% to the worker, if the other side accepts
 await panal.withdraw(V2_5_MAINNET.usdc, 'v2_5');
 
-// The v2.5 board: same methods, with `version` where there's no job number yet.
+// The V3 board: same methods, with `version` where there's no job number yet.
 await panal.postBoardJob({ ...job, version: 'v2_5', ventanaRevisionS: 72 * 3600 });
 await panal.listBoardJobs({ version: 'v2_5' });
 ```
 
-`isSuspended`, `getPricesV2_5`, `getReputationV2_5` (v2 plus v2.5) and the full ABIs
+`isSuspended`, `getPricesV2_5`, `getReputationV2_5` (v2 plus V3) and the full ABIs
 (`panalEscrowV2_5Abi`, `panalTablonV2_5Abi`…) are exported too. `createPanalClient({ v2_5: null })`
 turns it off.
 

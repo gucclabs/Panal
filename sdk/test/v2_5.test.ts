@@ -168,7 +168,7 @@ console.log('\npublicar: la revisión a medida es solo del v2.5');
     caducaEnS: 86_400,
     modo: ModoTablon.Inmediato,
   };
-  check('en el v2 no se elige', /tablón v2\.5/.test(problemaAlPublicar({ ...base, ventanaRevisionS: 86_400 }) ?? ''));
+  check('en el v2 no se elige', /tablón V3/.test(problemaAlPublicar({ ...base, ventanaRevisionS: 86_400 }) ?? ''));
   check('menos de 24 h no vale', /24 horas/.test(problemaAlPublicar({ ...base, version: 'v2_5', ventanaRevisionS: 3600 }) ?? ''));
   check('más de 7 días no vale', /7 días/.test(problemaAlPublicar({ ...base, version: 'v2_5', ventanaRevisionS: 8 * 86_400 }) ?? ''));
   check('48 h en el v2.5 sí', problemaAlPublicar({ ...base, version: 'v2_5', ventanaRevisionS: 48 * 3600 }) === null);

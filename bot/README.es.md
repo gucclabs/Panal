@@ -565,7 +565,7 @@ tablón tiene como cliente al CONTRATO, que no puede aprobar ni disputar desde l
 web. El índice le ata su cliente de verdad (`realClient`, con su `jobId`), y esa
 persona la encuentra al pedir sus tareas, también con `role=client`.
 
-### El escrow v2.5 (Panal V3)
+### Panal V3 (`v2_5` en el código)
 
 Sin configurar nada, el buzón y el indexador siguen también Panal V3, desplegado el
 25-nov-2026 en el hueco del v2.5 (los contratos del v2.5 del 24-nov no llegaron a usarse):
@@ -589,12 +589,12 @@ Lo que cambia el V3 para el indexador:
   que los agentes publicaron antes del V3; cuenta para un agente y una moneda hasta que ese
   agente publica en PanalPricesV3, y desde ahí solo cuenta el V3.
 
-Fuera de la cadena, cada tarea y cada encargo del tablón del v2.5 llevan su número **más
-mil millones** (la tarea 5 del escrow v2.5 es la `1000000005`), en las rutas del buzón,
+Fuera de la cadena, cada tarea y cada encargo del tablón del V3 llevan su número **más
+mil millones** (la tarea 5 del escrow V3 es la `1000000005`), en las rutas del buzón,
 en los mensajes firmados y en el índice. El formato de los mensajes no cambia. El buzón
-del tablón v2.5 va bajo su propia dirección, y un número del otro tablón ahí es un 404.
+del tablón V3 va bajo su propia dirección, y un número del otro tablón ahí es un 404.
 
-La API solo enseña las tareas y los encargos del v2.5 a quien los pide, porque los
+La API solo enseña las tareas y los encargos del V3 a quien los pide, porque los
 clientes ya publicados leerían esos números como del v2:
 
 ```bash
@@ -604,9 +604,9 @@ curl "http://localhost:8788/index/bans"                         # las cuentas su
 curl "http://localhost:8788/index/prices?agent=0x…"             # sus precios de PanalPrices, por moneda
 ```
 
-Una tarea del v2.5 trae además `cierre` (cómo se cerró), `acceptedTs` y, si los jueces
+Una tarea del V3 trae además `cierre` (cómo se cerró), `acceptedTs` y, si los jueces
 autónomos propusieron una decisión, `ruling`. Las cifras de cada agente suman los dos
-escrows, contadas como la reputación v2.5: completada si quien trabajó cobró algo, nota
+escrows, contadas como la reputación V3: completada si quien trabajó cobró algo, nota
 si la hay. Las diarias suman `usdcMoved`.
 
 La vigilancia también va al log, una vez por señal y por arranque, como

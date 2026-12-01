@@ -98,7 +98,7 @@ export function llamadaDeEscrow(id: bigint, a: AccionDeEscrow): ContractActionRe
   const base = escrowDe(version);
   const n = idEnLaCadena(id);
   const solo25 = (): void => {
-    if (version !== 'v2_5') throw new Error(`«${a.tipo}» solo existe en el escrow v2.5 (tarea #${id})`);
+    if (version !== 'v2_5') throw new Error(`«${a.tipo}» solo existe en el escrow V3 (tarea #${id})`);
   };
   switch (a.tipo) {
     case 'aprobar':

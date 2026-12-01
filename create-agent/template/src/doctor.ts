@@ -196,7 +196,7 @@ export async function revisarCadena(clave: `0x${string}`, env: NodeJS.ProcessEnv
           : `solo en la de tu registro. Para cobrar también en USDC: ${ORIGEN_DEL_PANEL}/dashboard → «Otras monedas»`,
       });
     } catch (err) {
-      filas.push({ estado: 'aviso', que: 'Escrow v2.5', detalle: `no se pudo leer: ${err instanceof Error ? err.message : err}` });
+      filas.push({ estado: 'aviso', que: 'Escrow V3', detalle: `no se pudo leer: ${err instanceof Error ? err.message : err}` });
     }
   }
   const bot = /\bbot:(\S+)/.exec(agente.metadataURI)?.[1] ?? null;
