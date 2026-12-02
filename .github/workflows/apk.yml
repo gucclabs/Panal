@@ -456,11 +456,31 @@ jobs:
           else
             FIRMA="WARNING: signed with a throwaway key. Installing it means UNINSTALLING the previous version first, and that takes the phone's keyring with it. The repository secret \`PANAL_KEYSTORE_B64\` is what stops this from happening."
           fi
+          # Lo nuevo de esta versión, arriba y en inglés: el mensaje de la
+          # etiqueta anotada (`git tag -a apk-vX.Y.Z -m "..."`). Hasta la 2.42.0
+          # la release solo decía cómo instalarla, y no se sabía qué traía sin
+          # ir a los PR. Con una etiqueta ligera no hay mensaje y sale solo el
+          # texto de siempre. El fetch va porque checkout puede traer el commit
+          # sin el objeto de la etiqueta, y entonces no habría mensaje que leer.
+          git fetch --depth=1 --force origin "+refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME" || true
+          NOVEDADES=""
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME" 2>/dev/null)" = "tag" ]; then
+            NOVEDADES=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed '/^-----BEGIN PGP SIGNATURE-----/,$d')
+          fi
           NOTAS="$FIRMA On your phone: download it and open it; Android will ask for permission to install from unknown sources.
 
           This is the Panal app, not the website in a window: an interface of its own. It ships whole inside the APK, so it does NOT update itself — every change needs a new version.
 
           The code is MIT-licensed. The name Panal and its logo are trademarks of GUCCLABS and are not covered by that license: a fork is welcome, but it needs a name and a logo of its own."
+          if [ -n "$NOVEDADES" ]; then
+            NOTAS="## What's new
+
+          $NOVEDADES
+
+          ## Install
+
+          $NOTAS"
+          fi
 
           # Crear o, si ya existe, adjuntar. Publicar la release desde la web
           # de GitHub la crea ANTES de que este paso corra, y entonces
