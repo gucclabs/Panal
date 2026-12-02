@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTextos } from '~/i18n/idiomas';
+import { vibrar } from '~/lib/tacto';
 
 /**
  * La hoja que sube desde abajo. Es el gesto de la app: todo lo que cuesta
@@ -104,7 +105,7 @@ export function Boton({
   disabled?: boolean;
 }): React.ReactElement {
   const estilos = {
-    principal: 'bg-monad text-white shadow-monad',
+    principal: 'bg-miel text-noche shadow-miel',
     secundario: 'border border-line text-ink-2',
     peligro: 'bg-terra text-white',
     apagado: 'bg-sand text-ink-3',
@@ -113,7 +114,12 @@ export function Boton({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        // Un toque corto en lo que firma o confirma: se nota que se ha pulsado
+        // aunque la respuesta tarde lo que tarda la red.
+        if (variante === 'principal' || variante === 'peligro') vibrar('ligero');
+        onClick?.();
+      }}
       disabled={disabled}
       className={`pulsable flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold disabled:opacity-100 ${estilos}`}
     >

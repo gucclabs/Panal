@@ -168,9 +168,9 @@ export default function Informe(): React.ReactElement {
               type="button"
               onClick={alBajar}
               disabled={bajando}
-              className="pulsable tocable mt-1 flex shrink-0 items-center justify-center gap-2 rounded-full bg-monad py-3.5 text-[15px] font-semibold text-white shadow-monad disabled:opacity-60"
+              className="pulsable tocable mt-1 flex shrink-0 items-center justify-center gap-2 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
             >
-              <Icono nombre="bajar" tamano={16} color="#fff" />
+              <Icono nombre="bajar" tamano={16} color="#14111E" />
               {bajando ? T.informe.preparando : T.informe.descargar}
             </button>
             <p className="shrink-0 px-1 text-[11.5px] leading-[1.5] text-ink-3">
@@ -242,7 +242,7 @@ function Bloque({
         )}
         <Escalon
           etiqueta={T.informe.comision}
-          pie={T.informe.comisionPie}
+          pie={T.informe.comisionPie(porcentaje(c.comision, c.bruto))}
           cifra={`−${montoCuadro(c.comision, c.moneda)}`}
           color="#948DAE"
           linea
@@ -464,4 +464,14 @@ function mesDe(p: Periodo): string {
     month: 'long',
     year: 'numeric',
   });
+}
+
+/**
+ * La comisión de verdad, sacada de lo cobrado: 2,5 % en el v2, y en el V3 1,5 %
+ * si se pagó en $PANAL. Antes decía «2,5 %» siempre, y en $PANAL mentía.
+ */
+function porcentaje(comision: bigint, bruto: bigint): string {
+  if (bruto <= 0n) return '0';
+  const centesimas = Number((comision * 10_000n) / bruto);
+  return (centesimas / 100).toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 1 });
 }

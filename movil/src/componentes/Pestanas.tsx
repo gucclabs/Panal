@@ -3,6 +3,7 @@ import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
 import { useTextos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
+import { vibrar } from '~/lib/tacto';
 
 /**
  * Cuatro pestañas. La web tiene nueve rutas; aquí no cabe —ni hace falta— la
@@ -31,6 +32,7 @@ export default function Pestanas(): React.ReactElement {
     <nav className="con-barra-abajo flex shrink-0 border-t border-line bg-noche px-2 pt-1.5">
       {PESTANAS.map((p) => (
         <NavLink
+          onClick={() => vibrar('ligero')}
           key={p.a}
           to={p.a}
           className="pulsable tocable flex grow flex-col items-center gap-1 py-1.5"

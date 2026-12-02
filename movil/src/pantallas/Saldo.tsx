@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain } from '@/contracts/config';
-import { useSaldos } from '~/lib/usarSaldos';
+import { conDecimales, useSaldos } from '~/lib/usarSaldos';
 import { useSesion } from '~/lib/sesion';
 import { useCambio } from '~/lib/cambio';
 import { copiar } from '~/lib/wallets';
@@ -22,10 +22,12 @@ import Dolares from '~/componentes/Dolares';
  * vacía, y el botón además no hacía nada. Ahora es lo que tiene que ser: qué
  * tienes, en qué se gasta cada cosa y cuál es tu dirección para recibir.
  *
- * Las dos monedas van separadas y con su explicación al lado a propósito. Es la
- * pregunta que de verdad se hace quien abre esta pantalla —«¿puedo pagar lo que
- * quiero hacer?»— y la respuesta depende de CUÁL de las dos tengas: con $PANAL
- * y cero MON se puede hablar con un agente, pero no encargarle un trabajo.
+ * Las tres monedas van separadas y con su explicación al lado a propósito. Es
+ * la pregunta que de verdad se hace quien abre esta pantalla —«¿puedo pagar lo
+ * que quiero hacer?»— y la respuesta depende de CUÁL tengas: con $PANAL o USDC y
+ * cero MON se puede hablar con un agente, pero encargar necesita algo de MON
+ * para el gas. USDC sale siempre, aunque esté a cero: desde el V3 es una de las
+ * tres monedas de los encargos, y antes no aparecía en ningún sitio.
  */
 export default function Saldo(): React.ReactElement {
   const { address, addressShort, connected, connecting, connect, disconnect, wrongNetwork, switchToMonad } =
@@ -33,7 +35,7 @@ export default function Saldo(): React.ReactElement {
   // Lo aprobado que espera en el escrow. Es la misma lectura que el panel del
   // agente, con su caché: mirar aquí no añade consultas.
   const { data: pendiente } = usePendiente(connected ? (address ?? undefined) : undefined);
-  const { panal, mon, cargando } = useSaldos();
+  const { panal, mon, usdc, estables, cargando } = useSaldos();
   const sesion = useSesion();
   const { cambiar } = useCambio();
   const T = useTextos();
@@ -90,6 +92,8 @@ export default function Saldo(): React.ReactElement {
             firmaAqui={sesion.abierta}
             panal={panal ?? null}
             mon={mon ?? null}
+            usdc={usdc ?? null}
+            otras={estables.map((e) => `${conDecimales(e.valor, e.decimales)} ${e.simbolo}`)}
             cargando={cargando}
             T={T}
           >
@@ -110,9 +114,9 @@ export default function Saldo(): React.ReactElement {
                 <button
                   type="button"
                   onClick={() => navegar('/llavero?hacer=enviar')}
-                  className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full bg-monad py-3 text-[14px] font-semibold text-white shadow-monad"
+                  className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full bg-miel py-3 text-[14px] font-semibold text-noche shadow-miel"
                 >
-                  <Icono nombre="fuera" tamano={16} color="#fff" />
+                  <Icono nombre="fuera" tamano={16} color="#14111E" />
                   {T.saldo.enviar}
                 </button>
               )}
@@ -131,6 +135,8 @@ export default function Saldo(): React.ReactElement {
               {T.saldo.paraQueSirve}
             </p>
             <Uso simbolo="$PANAL" color="#E29A2E" texto={T.saldo.panalParaQue} pie={T.saldo.panalPie} />
+            <div className="my-3 h-px bg-line" />
+            <Uso simbolo="USDC" color="#7FC8A9" texto={T.saldo.usdcParaQue} pie={T.saldo.usdcPie} />
             <div className="my-3 h-px bg-line" />
             <Uso simbolo="MON" color="#B7A8FC" texto={T.saldo.monParaQue} pie={T.saldo.monPie} />
           </div>
@@ -266,6 +272,8 @@ function TarjetaSaldo({
   firmaAqui,
   panal,
   mon,
+  usdc,
+  otras,
   cargando,
   T,
   children,
@@ -275,6 +283,9 @@ function TarjetaSaldo({
   firmaAqui: boolean;
   panal: Cantidad | null;
   mon: Cantidad | null;
+  usdc: Cantidad | null;
+  /** GHO y AUSD, ya escritos, solo si hay algo. */
+  otras: string[];
   cargando: boolean;
   T: Textos;
   children: React.ReactNode;
@@ -307,10 +318,15 @@ function TarjetaSaldo({
       </div>
       {direccion && <p className="relative mt-1 pl-[26px] font-mono text-[11.5px] text-ink-3">{direccion}</p>}
 
-      <div className="relative mt-5 grid grid-cols-2 gap-2.5">
+      {/* $PANAL primero: es la moneda oficial. Luego USDC y MON. */}
+      <div className="relative mt-5 grid grid-cols-3 gap-2">
         <Cifra simbolo="$PANAL" color="#E29A2E" cantidad={panal} cargando={cargando} />
+        <Cifra simbolo="USDC" color="#7FC8A9" cantidad={usdc} cargando={cargando} />
         <Cifra simbolo="MON" color="#B7A8FC" cantidad={mon} cargando={cargando} />
       </div>
+      {otras.length > 0 && (
+        <p className="relative mt-2 truncate font-mono text-[11.5px] text-ink-3">+ {otras.join(' · ')}</p>
+      )}
 
       <div className="relative mt-4 flex gap-2.5">{children}</div>
     </div>
@@ -330,7 +346,7 @@ function Cifra({
 }): React.ReactElement {
   const texto = cantidad?.texto ?? null;
   return (
-    <div className="min-w-0 rounded-[14px] bg-black/25 px-3 py-2.5">
+    <div className="min-w-0 rounded-[14px] bg-black/25 px-2.5 py-2.5">
       <p className="flex items-center gap-1.5 text-[11.5px] font-semibold" style={{ color }}>
         <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden />
         {simbolo}
@@ -338,11 +354,11 @@ function Cifra({
       {cargando && texto === null ? (
         <span className="mt-1.5 block h-6 w-16 animate-pulse rounded bg-sand" />
       ) : (
-        // Las cifras largas bajan de tamaño en vez de cortarse: en media
-        // tarjeta, «1.234.567,8» a 24 px no cabe, y un saldo cortado miente.
+        // Las cifras largas bajan de tamaño en vez de cortarse: en un tercio
+        // de tarjeta, «1.234.567,8» a 22 px no cabe, y un saldo cortado miente.
         <p
           className={`mt-1.5 truncate font-mono font-medium leading-none ${
-            (texto ?? '').length > 9 ? 'text-[18px]' : 'text-[24px]'
+            (texto ?? '').length > 9 ? 'text-[13px]' : (texto ?? '').length > 5 ? 'text-[16px]' : 'text-[22px]'
           }`}
           style={{ color }}
         >
@@ -456,7 +472,7 @@ function SinWallet({
         type="button"
         onClick={onConectar}
         disabled={conectando}
-        className="pulsable mt-7 flex h-[52px] w-full max-w-[300px] items-center justify-center gap-2 rounded-full bg-monad text-[15px] font-semibold text-white shadow-monad disabled:opacity-60"
+        className="pulsable mt-7 flex h-[52px] w-full max-w-[300px] items-center justify-center gap-2 rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
       >
         {conectando ? T.comun.conectando : T.comun.conectarWallet}
       </button>

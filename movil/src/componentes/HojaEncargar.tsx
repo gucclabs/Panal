@@ -61,6 +61,7 @@ import Dolares from '~/componentes/Dolares';
 import Icono from '~/componentes/Icono';
 import { monto } from '~/lib/formato';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
+import { useAvisoDeRecibo } from '~/lib/tostada';
 
 /**
  * El escrow donde se contrata: el v2.5 donde está desplegado (24-nov-2026),
@@ -197,6 +198,7 @@ export default function HojaEncargar({
   const { writeContract, data: hashTx, isPending } = useWriteContract();
   const { writeContract: aprobar, data: hashApprove } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash: hashTx });
+  useAvisoDeRecibo(recibo, hashTx);
   const reciboApprove = useWaitForTransactionReceipt({ hash: hashApprove });
 
   /** Los niveles que vende este agente. Vacío es lo normal. */
