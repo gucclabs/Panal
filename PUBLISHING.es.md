@@ -56,6 +56,12 @@ Play no acepta APK: pide un **AAB** (Android App Bundle). El workflow
 (`.github/workflows/apk.yml`) saca los dos en cada etiqueta `apk-vX.Y.Z`: el APK
 directo y el AAB de Play, firmados con la clave estable.
 
+La etiqueta va **anotada** y con el mensaje en inglés —una línea de asunto y una
+lista de lo que cambia—: `git tag -a apk-vX.Y.Z -m "Panal Android X.Y.Z: …"`. La
+release de GitHub pone ese mensaje arriba, bajo **What's new**, antes de las notas
+de instalación. Una etiqueta ligera no tiene mensaje, y su release lleva solo las
+notas de instalación.
+
 1. **Publicar la etiqueta** `apk-vX.Y.Z`, como para cualquier APK. Una
    ejecución a mano también genera el AAB, pero con `versionCode` 1: **no se
    sube a Play**, porque Play no deja volver a usar un número.
