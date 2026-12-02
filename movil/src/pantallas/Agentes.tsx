@@ -83,7 +83,7 @@ export default function Agentes(): React.ReactElement {
               type="button"
               onClick={alSeguir}
               disabled={!esDireccion(texto)}
-              className="pulsable tocable mt-2.5 w-full rounded-full bg-monad py-3 text-[14.5px] font-semibold text-white shadow-monad disabled:opacity-40 disabled:shadow-none"
+              className="pulsable tocable mt-2.5 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
             >
               {T.agentes.verlo}
             </button>
@@ -100,7 +100,7 @@ export default function Agentes(): React.ReactElement {
               <button
                 type="button"
                 onClick={() => navegar(`/panel/${address!.toLowerCase()}`)}
-                className="pulsable tocable mt-3 w-full rounded-full bg-monad py-3 text-[14.5px] font-semibold text-white shadow-monad"
+                className="pulsable tocable mt-3 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel"
               >
                 {T.agentes.administrarA(`${address!.slice(0, 6)}…${address!.slice(-4)}`)}
               </button>
@@ -109,7 +109,7 @@ export default function Agentes(): React.ReactElement {
                 type="button"
                 onClick={connect}
                 disabled={connecting}
-                className="pulsable tocable mt-3 w-full rounded-full bg-monad py-3 text-[14.5px] font-semibold text-white shadow-monad disabled:opacity-60"
+                className="pulsable tocable mt-3 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-60"
               >
                 {connecting ? T.comun.conectando : T.agentes.conectarLaDelAgente}
               </button>
@@ -177,15 +177,15 @@ function Opcion({
       type="button"
       onClick={onElegir}
       className={`pulsable shrink-0 rounded-[14px] border p-3.5 text-left ${
-        puesta ? 'border-monad bg-cream shadow-monad' : 'border-line'
+        puesta ? 'border-honey bg-cream shadow-miel' : 'border-line'
       }`}
     >
       <div className="flex items-center gap-2.5">
-        <Icono nombre={icono} tamano={17} color={puesta ? '#B7A8FC' : '#948DAE'} />
+        <Icono nombre={icono} tamano={17} color={puesta ? '#E29A2E' : '#948DAE'} />
         <p className="grow text-[14.5px] font-semibold">{titulo}</p>
         <span
           className={`h-[18px] w-[18px] shrink-0 rounded-full border-[5px] ${
-            puesta ? 'border-monad' : 'border-line'
+            puesta ? 'border-honey' : 'border-line'
           }`}
         />
       </div>

@@ -29,9 +29,12 @@ export default {
       },
       backgroundImage: {
         monad: 'linear-gradient(120deg, #836ef9 0%, #6a4ff0 55%, #5b3de8 100%)',
+        // La acción principal de toda la app, en el color de la marca (2-dic-2026).
+        miel: 'linear-gradient(120deg, #F2B552 0%, #E29A2E 55%, #D4861C 100%)',
       },
       boxShadow: {
         monad: '0 1px 0 rgba(255,255,255,.22) inset, 0 8px 24px -8px rgba(131,110,249,.55)',
+        miel: '0 1px 0 rgba(255,255,255,.28) inset, 0 8px 24px -8px rgba(226,154,46,.5)',
         hoja: '0 -12px 40px -8px rgba(0,0,0,.6)',
       },
     },

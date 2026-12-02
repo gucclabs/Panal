@@ -762,7 +762,7 @@ function SecretoEnPantalla({
         <button
           type="button"
           onClick={onListo}
-          className="pulsable tocable mt-1 shrink-0 rounded-full bg-monad py-3.5 text-[15px] font-semibold text-white shadow-monad"
+          className="pulsable tocable mt-1 shrink-0 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel"
         >
           {recien ? T.llavero.yaApuntadas : T.comun.listo}
         </button>
@@ -845,9 +845,9 @@ function Detalle({
           type="button"
           onClick={onEnviar}
           disabled={vacia}
-          className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full bg-monad py-3 text-[14px] font-semibold text-white shadow-monad disabled:opacity-40 disabled:shadow-none"
+          className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full bg-miel py-3 text-[14px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
         >
-          <Icono nombre="fuera" tamano={15} color="#FFFFFF" />
+          <Icono nombre="fuera" tamano={15} color="#14111E" />
           {T.llavero.mandar}
         </button>
         <button
@@ -958,7 +958,7 @@ function Detalle({
                 onRenombrar(borrador);
                 setBorrador(null);
               }}
-              className="pulsable tocable grow basis-0 rounded-full bg-monad py-2.5 text-[13.5px] font-semibold text-white shadow-monad"
+              className="pulsable tocable grow basis-0 rounded-full bg-miel py-2.5 text-[13.5px] font-semibold text-noche shadow-miel"
             >
               {T.comun.guardar}
             </button>

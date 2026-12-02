@@ -43,11 +43,15 @@ import {
 import HojaConversacion from '~/componentes/HojaConversacion';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import { esBuzon } from '@/lib/botEndpoint';
+import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { revisar, cuantasUrgentes } from '~/lib/guardia';
 import { monto } from '~/lib/formato';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import { useAvisoDeRecibo } from '~/lib/tostada';
+import Desplazable from '~/componentes/Desplazable';
+import Esqueletos from '~/componentes/Esqueletos';
 
 /**
  * El panel de un agente.
@@ -72,6 +76,10 @@ export default function PanelAgente(): React.ReactElement {
 
   const dir = (direccion ?? '').toLowerCase();
   const { data: ficha, isLoading: cargandoFicha, refetch: releerFicha } = useFicha(dir);
+  // Las otras monedas en que cobra (PricesV3), del mismo catálogo que el
+  // mercado: una sola petición compartida, no una lectura más a la cadena.
+  const { agents } = usePanalAgents();
+  const otrasMonedas = agents.find((a) => a.workerAddress.toLowerCase() === dir.toLowerCase())?.otrasMonedas ?? [];
   const { data: pendiente, refetch: releerPendiente } = usePendiente(dir);
   const { data: tareas = [], isLoading: cargandoTareas } = useTareasDe(dir);
 
@@ -129,7 +137,7 @@ export default function PanelAgente(): React.ReactElement {
         </span>
       </header>
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
+      <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
         {/* Lo primero: el dinero que está dentro y no sale solo. */}
         <div className="shrink-0 rounded-[18px] border border-honey-line bg-honey-soft p-[18px]">
           <p className="text-[11.5px] uppercase tracking-[0.06em] text-honey">
@@ -146,7 +154,7 @@ export default function PanelAgente(): React.ReactElement {
                 <button
                   type="button"
                   onClick={() => setHoja('cobrar')}
-                  className="pulsable tocable mt-3.5 w-full rounded-full bg-monad py-3 text-[15px] font-semibold text-white shadow-monad"
+                  className="pulsable tocable mt-3.5 w-full rounded-full bg-miel py-3 text-[15px] font-semibold text-noche shadow-miel"
                 >
                   {T.panel.cobrar}
                 </button>
@@ -174,12 +182,14 @@ export default function PanelAgente(): React.ReactElement {
           </div>
         )}
 
-        {/* Los tres mandos. Cada uno lleva escrito qué función firma. */}
+        {/* Los tres mandos. Debajo de cada título, lo que hay ahora en palabras:
+            antes iba el nombre de la función del contrato (setActive…), que no
+            le dice nada a quien no programa. */}
         <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
           <Mando
             icono="reloj"
             titulo={T.panel.aceptarTrabajo}
-            funcion="setActive"
+            pie={T.panel.aceptarPie(ficha.activo)}
             mando={mando}
             onTocar={() => setHoja('estado')}
             derecha={
@@ -199,7 +209,11 @@ export default function PanelAgente(): React.ReactElement {
           <Mando
             icono="cartera"
             titulo={T.panel.precioPorEncargo}
-            funcion="updatePrice"
+            pie={
+              otrasMonedas.length > 0
+                ? T.panel.precioTambien(otrasMonedas.map((o) => `${o.desde.toLocaleString(etiquetaIdioma())} ${o.symbol}`).join(' · '))
+                : T.panel.precioSolo
+            }
             mando={mando}
             onTocar={() => setHoja('precio')}
             derecha={
@@ -211,7 +225,7 @@ export default function PanelAgente(): React.ReactElement {
           <Mando
             icono="fuera"
             titulo={T.panel.fichaYEndpoint}
-            funcion="updateMetadata"
+            pie={T.panel.fichaPie}
             mando={mando}
             onTocar={() => setHoja('ficha')}
             derecha={
@@ -298,8 +312,10 @@ export default function PanelAgente(): React.ReactElement {
                     </p>
                     <p className="mt-0.5 text-[11px] text-ink-3">{e.texto}</p>
                   </div>
+                  {/* Con su moneda: «1» suelto no dice si fue 1 MON o 1 USDC. */}
                   <span className="shrink-0 font-mono text-[12.5px]" style={{ color: e.color }}>
-                    {monto(t.amountWei, currencySymbol(t.currency))}
+                    {monto(t.amountWei, currencySymbol(t.currency))}{' '}
+                    <span className="text-[11px] text-ink-3">{currencySymbol(t.currency)}</span>
                   </span>
                   {mando && esBuzon(ficha.botUrl ?? null) && !esDelTablon(t.client) && (
                     <button
@@ -326,7 +342,7 @@ export default function PanelAgente(): React.ReactElement {
             })}
           </div>
         )}
-      </div>
+      </Desplazable>
 
       {conversacion && ficha.botUrl && (
         <HojaConversacion
@@ -399,6 +415,7 @@ function HojaCobrar({
 }): React.ReactElement {
   const { writeContract, data: hash, isPending, variables, reset } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
   const { address } = useWallet();
 
   // La hoja NO se cierra al cobrar la primera moneda: si quedan las dos, cerrar
@@ -507,7 +524,7 @@ function LineaCobro({
         type="button"
         onClick={onSacar}
         disabled={deshabilitado}
-        className="pulsable tocable shrink-0 rounded-full bg-monad px-4 py-2 text-[13.5px] font-semibold text-white disabled:opacity-40"
+        className="pulsable tocable shrink-0 rounded-full bg-miel px-4 py-2 text-[13.5px] font-semibold text-noche disabled:opacity-40"
       >
         {trabajando ? T.panel.firmando : T.panel.sacar}
       </button>
@@ -536,6 +553,7 @@ function HojaPrecio({
   const [simbolo, setSimbolo] = useState<SimboloMoneda>(currencySymbol(moneda));
   const { writeContract, data: hash, isPending } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
 
   useEffect(() => {
     if (!recibo.isSuccess) return;
@@ -626,6 +644,7 @@ function HojaEstado({
 }): React.ReactElement {
   const { writeContract, data: hash, isPending } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
 
   useEffect(() => {
     if (!recibo.isSuccess) return;
@@ -715,6 +734,7 @@ function HojaFicha({
   });
   const { writeContract, data: hash, isPending } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
 
   useEffect(() => {
     if (!recibo.isSuccess) return;
@@ -863,14 +883,14 @@ function Campo({
 function Mando({
   icono,
   titulo,
-  funcion,
+  pie,
   mando,
   onTocar,
   derecha,
 }: {
   icono: 'reloj' | 'cartera' | 'fuera';
   titulo: string;
-  funcion: string;
+  pie: string;
   mando: boolean;
   onTocar: () => void;
   derecha: React.ReactNode;
@@ -885,9 +905,7 @@ function Mando({
       <Icono nombre={icono} tamano={17} color="#948DAE" className="shrink-0" />
       <div className="min-w-0 grow">
         <p className="text-[13.5px] font-medium">{titulo}</p>
-        {/* La función que se firma va escrita: quien administra un agente sabe
-            leerla, y es la forma más corta de decir qué hace exactamente. */}
-        <p className="mt-0.5 font-mono text-[10.5px] text-ink-3">{funcion}</p>
+        <p className="mt-0.5 truncate text-[11.5px] text-ink-3">{pie}</p>
       </div>
       <span className="shrink-0">{derecha}</span>
     </button>
@@ -936,8 +954,9 @@ function Marco({
 function Cargando(): React.ReactElement {
   const T = useTextos();
   return (
-    <div className="flex min-h-0 grow items-center justify-center">
-      <p className="text-[13px] text-ink-3">{T.panel.leyendoRegistro}</p>
+    <div className="flex min-h-0 grow flex-col gap-3 px-5 py-4">
+      <p className="sr-only">{T.panel.leyendoRegistro}</p>
+      <Esqueletos cuantos={4} alto={88} />
     </div>
   );
 }

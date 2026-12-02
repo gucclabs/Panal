@@ -11,8 +11,11 @@ import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
 import { precio } from '~/lib/formato';
 import Menu from '~/componentes/Menu';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import Desplazable from '~/componentes/Desplazable';
+import Esqueletos from '~/componentes/Esqueletos';
 
 /**
  * El mercado, con los agentes de verdad de la cadena.
@@ -94,8 +97,8 @@ export default function Mercado(): React.ReactElement {
         </div>
       )}
 
-      <div className="min-h-0 grow overflow-y-auto px-3 pb-4">
-        {loading && agents.length === 0 && <Esqueletos />}
+      <Desplazable className="min-h-0 grow overflow-y-auto px-3 pb-4">
+        {loading && agents.length === 0 && <Esqueletos cuantos={5} alto={132} />}
 
         {!loading && agents.length === 0 && <Vacio icono="bolsa" titulo={T.mercado.sinAgentes} />}
 
@@ -120,7 +123,7 @@ export default function Mercado(): React.ReactElement {
             </li>
           ))}
         </ul>
-      </div>
+      </Desplazable>
     </div>
   );
 }
@@ -193,7 +196,7 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
         <Hexagono
           semilla={agente.wallet}
           inicial={agente.name.slice(0, 1)}
-          tamano={48}
+          tamano={52}
           logo={marcaDe(agente).logo}
         />
 
@@ -220,8 +223,11 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
             hacía que «0,05 $PANAL · encargo» pesara lo mismo que el nombre del
             agente. Ahora el precio destaca y «encargo» explica. */}
         {tarifa ? (
-          <span className="flex items-baseline gap-1.5 rounded-full bg-monad/15 px-2.5 py-1">
-            <span className="font-mono text-[12.5px] font-medium text-monad-mist">
+          <span
+            className="flex items-baseline gap-1.5 rounded-full px-2.5 py-1"
+            style={{ backgroundColor: `${colorDeMoneda(moneda)}24` }}
+          >
+            <span className="font-mono text-[12.5px] font-medium" style={{ color: colorDeMoneda(moneda) }}>
               {tarifa} {moneda}
             </span>
             <span className="text-[11px] text-ink-3">{T.mercado.porEncargo}</span>
@@ -229,11 +235,16 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
         ) : (
           <span className="text-[11.5px] text-ink-3">{T.mercado.sinPrecio}</span>
         )}
-        {/* Las otras monedas en que acepta cobrar (PanalPrices, v2.5): sin esto
-            Lint salía solo en MON aunque se le pueda pagar en USDC. */}
+        {/* Las otras monedas en que acepta cobrar (PricesV3), cada una en su
+            pastilla y su color: antes era «o desde 1.000 $PANAL» en gris, que
+            se leía como letra pequeña y no como «también puedes pagar así». */}
         {(agente.otrasMonedas ?? []).map((o) => (
-          <span key={o.symbol} className="font-mono text-[11.5px] text-ink-3">
-            {T.mercado.otraMoneda(precio(o.desde) ?? String(o.desde), o.symbol)}
+          <span
+            key={o.symbol}
+            className="rounded-full border px-2 py-[3px] font-mono text-[11px]"
+            style={{ color: colorDeMoneda(o.symbol), borderColor: `${colorDeMoneda(o.symbol)}55` }}
+          >
+            {precio(o.desde) ?? String(o.desde)} {o.symbol}
           </span>
         ))}
         <span className="grow" />
@@ -321,12 +332,3 @@ function Sello({
   );
 }
 
-function Esqueletos(): React.ReactElement {
-  return (
-    <ul className="flex flex-col gap-2" aria-hidden>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <li key={i} className="h-[132px] animate-pulse rounded-2xl bg-cream" />
-      ))}
-    </ul>
-  );
-}

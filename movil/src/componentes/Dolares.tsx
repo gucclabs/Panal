@@ -1,5 +1,6 @@
 /**
  * «≈ $0.075» en la app: lo que vale en dólares una cantidad en MON o $PANAL.
+ * Por debajo de un céntimo, «< 0,01 $».
  *
  * El mismo precio que la web —`usePrecios`, compartido por el alias `@/`—:
  * MON de Pyth y $PANAL de la curva de nad.fun, leídos en la cadena. Se
@@ -48,7 +49,9 @@ export default function Dolares({
       className={`font-mono text-[11.5px] text-ink-3 ${className}`}
       title={T.comun.precioDeHace(Math.max(0, ahora - d.actualizado), FUENTE[d.fuente])}
     >
-      ≈ {formatearDolares(d.usd)}
+      {/* Por debajo de un céntimo, «≈ < $0.000001» no le dice nada a nadie:
+          se dice que es menos de un céntimo y ya. */}
+      {d.usd < 0.01 ? T.comun.menosDeUnCentimo : `≈ ${formatearDolares(d.usd)}`}
     </span>
   );
 }

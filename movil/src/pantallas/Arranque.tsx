@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { conDecimales, useSaldos } from '~/lib/usarSaldos';
+import { useSesion } from '~/lib/sesion';
 import Icono from '~/componentes/Icono';
 import Menu from '~/componentes/Menu';
+import HojaRecibir from '~/componentes/HojaRecibir';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -20,11 +23,28 @@ import type { Textos } from '~/i18n/idiomas';
  * en su primera pantalla que te va a dar dinero que no existe. En su sitio va
  * el saldo de verdad, leído de la cadena. Cuando haya reparto se vuelve a
  * poner, y entonces será cierto.
+ *
+ * «EMPIEZA AQUÍ». Es lo primero que se ve al crear una wallet, y antes decía
+ * «Tu wallet está a cero» y que sin MON no se podía encargar, que desde el V3
+ * ya no es verdad. Con todo a cero ahora son tres pasos —$PANAL, un poco de MON
+ * para el gas, elegir un agente— y un botón que enseña la dirección para
+ * recibir, que es justo lo que hace falta en ese momento.
  */
 export default function Arranque(): React.ReactElement {
   const navegar = useNavigate();
-  const { connected, connecting, connect } = useWallet();
+  const { address, connected, connecting, connect } = useWallet();
+  const sesion = useSesion();
   const T = useTextos();
+  const saldos = useSaldos();
+  const [recibiendo, setRecibiendo] = useState(false);
+  const { panal, mon, usdc, estables, cargando } = saldos;
+  const sinNada =
+    connected &&
+    !cargando &&
+    panal?.valor === 0n &&
+    mon?.valor === 0n &&
+    (usdc?.valor ?? 0n) === 0n &&
+    estables.length === 0;
 
   return (
     <div className="flex min-h-0 grow flex-col">
@@ -46,28 +66,54 @@ export default function Arranque(): React.ReactElement {
       <div className="flex min-h-0 grow flex-col overflow-y-auto px-5 pb-5">
         <PanalVacio />
 
-        {connected ? <Dentro T={T} /> : <Fuera conectando={connecting} onConectar={connect} T={T} />}
+        {connected ? (
+          <Dentro saldos={saldos} sinNada={sinNada} T={T} />
+        ) : (
+          <Fuera conectando={connecting} onConectar={connect} T={T} />
+        )}
 
-        <div className="mt-5 shrink-0 overflow-hidden rounded-2xl border border-line">
-          <Puerta
-            icono="chat"
-            titulo={T.arranque.hablarTitulo}
-            pie={T.arranque.hablarPie}
-            estado={T.arranque.hablarEstado}
-            bueno
-          />
-          <div className="h-px bg-line" />
-          <Puerta
-            icono="candado"
-            titulo={T.arranque.encargarTitulo}
-            pie={T.arranque.encargarPie}
-            estado={T.arranque.encargarEstado}
-          />
-        </div>
+        {sinNada ? (
+          <>
+            <ol className="mt-5 shrink-0 overflow-hidden rounded-2xl border border-line">
+              <Paso n={1} titulo={T.arranque.paso1Titulo} pie={T.arranque.paso1Pie} />
+              <div className="h-px bg-line" />
+              <Paso n={2} titulo={T.arranque.paso2Titulo} pie={T.arranque.paso2Pie} />
+              <div className="h-px bg-line" />
+              <Paso n={3} titulo={T.arranque.paso3Titulo} pie={T.arranque.paso3Pie} />
+            </ol>
+            <button
+              type="button"
+              onClick={() => setRecibiendo(true)}
+              className="pulsable mt-4 flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel"
+            >
+              <Icono nombre="mas" tamano={17} color="#14111E" />
+              {T.arranque.verDireccion}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="mt-5 shrink-0 overflow-hidden rounded-2xl border border-line">
+              <Puerta
+                icono="chat"
+                titulo={T.arranque.hablarTitulo}
+                pie={T.arranque.hablarPie}
+                estado={T.arranque.hablarEstado}
+                bueno
+              />
+              <div className="h-px bg-line" />
+              <Puerta
+                icono="candado"
+                titulo={T.arranque.encargarTitulo}
+                pie={T.arranque.encargarPie}
+                estado={T.arranque.encargarEstado}
+              />
+            </div>
 
-        <p className="mt-3 shrink-0 rounded-xl bg-sand px-3.5 py-3 text-[12px] leading-[1.5] text-ink-3">
-          {T.arranque.dondeSeCompra}
-        </p>
+            <p className="mt-3 shrink-0 rounded-xl bg-sand px-3.5 py-3 text-[12px] leading-[1.5] text-ink-3">
+              {T.arranque.dondeSeCompra}
+            </p>
+          </>
+        )}
 
         <button
           type="button"
@@ -81,7 +127,33 @@ export default function Arranque(): React.ReactElement {
           {T.arranque.verMercadoPie}
         </p>
       </div>
+
+      {recibiendo && address && (
+        <HojaRecibir
+          wallet={{
+            direccion: address,
+            nombre: sesion.wallet?.nombre ?? `${address.slice(0, 6)}…${address.slice(-4)}`,
+          }}
+          onCerrar={() => setRecibiendo(false)}
+          T={T}
+        />
+      )}
     </div>
+  );
+}
+
+/** Un paso de «Empieza aquí»: su número en miel, qué hacer y por qué. */
+function Paso({ n, titulo, pie }: { n: number; titulo: string; pie: string }): React.ReactElement {
+  return (
+    <li className="flex items-start gap-3 px-3.5 py-3.5">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-honey-soft font-mono text-[12px] font-semibold text-honey">
+        {n}
+      </span>
+      <div className="min-w-0 grow">
+        <p className="text-[13.5px] font-medium">{titulo}</p>
+        <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-3">{pie}</p>
+      </div>
+    </li>
   );
 }
 
@@ -107,7 +179,7 @@ function Fuera({
         type="button"
         onClick={onConectar}
         disabled={conectando}
-        className="pulsable mt-5 flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-monad text-[15px] font-semibold text-white shadow-monad disabled:opacity-60"
+        className="pulsable mt-5 flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
       >
         {conectando ? T.comun.conectando : T.comun.conectarWallet}
       </button>
@@ -116,9 +188,16 @@ function Fuera({
 }
 
 /** Con wallet y sin conversaciones: lo que tienes y con qué se hace qué. */
-function Dentro({ T }: { T: Textos }): React.ReactElement {
-  const { panal, mon, estables, cargando } = useSaldos();
-  const sinNada = !cargando && panal?.valor === 0n && mon?.valor === 0n;
+function Dentro({
+  saldos,
+  sinNada,
+  T,
+}: {
+  saldos: ReturnType<typeof useSaldos>;
+  sinNada: boolean;
+  T: Textos;
+}): React.ReactElement {
+  const { panal, mon, usdc, estables, cargando } = saldos;
 
   return (
     <>
@@ -129,8 +208,9 @@ function Dentro({ T }: { T: Textos }): React.ReactElement {
         {sinNada ? T.arranque.aCeroTexto : T.arranque.sinHablarTexto}
       </p>
 
-      <div className="mt-5 flex shrink-0 gap-2.5">
+      <div className="mt-5 grid shrink-0 grid-cols-3 gap-2">
         <Bolsillo simbolo="$PANAL" valor={panal?.texto ?? null} color="#E29A2E" cargando={cargando} />
+        <Bolsillo simbolo="USDC" valor={usdc?.texto ?? null} color="#7FC8A9" cargando={cargando} />
         <Bolsillo simbolo="MON" valor={mon?.texto ?? null} color="#B7A8FC" cargando={cargando} />
       </div>
       {estables.length > 0 && (
@@ -162,11 +242,14 @@ function Bolsillo({
   cargando: boolean;
 }): React.ReactElement {
   return (
-    <div className="grow rounded-[14px] border border-line bg-cream px-3.5 py-3">
+    <div className="min-w-0 grow rounded-[14px] border border-line bg-cream px-3 py-3">
       {cargando && valor === null ? (
-        <span className="my-0.5 block h-[22px] w-16 animate-pulse rounded bg-sand" />
+        <span className="my-0.5 block h-[22px] w-14 animate-pulse rounded bg-sand" />
       ) : (
-        <p className="font-mono text-[20px] font-medium leading-tight" style={{ color }}>
+        <p
+          className={`truncate font-mono font-medium leading-tight ${(valor ?? '').length > 6 ? 'text-[15px]' : 'text-[20px]'}`}
+          style={{ color }}
+        >
           {valor ?? '—'}
         </p>
       )}

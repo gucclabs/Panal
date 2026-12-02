@@ -15,6 +15,7 @@ import Menu from '~/componentes/Menu';
 import { useTextos, textos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
+import Desplazable from '~/componentes/Desplazable';
 
 /**
  * Tus expedientes.
@@ -91,12 +92,12 @@ export default function Archivo(): React.ReactElement {
     <div className="flex min-h-0 grow flex-col">
       <Cabecera />
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-5">
+      <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-5">
         {/* La salud del archivo va ARRIBA del todo, no al final: cuando se lea
             abajo ya se habrá tirado el primer brief. */}
         <div
-          className={`shrink-0 rounded-[14px] border p-3.5 ${
-            s.apretado ? 'border-honey-line bg-honey-soft' : 'border-line'
+          className={`shrink-0 rounded-[14px] border ${
+            s.apretado ? 'border-honey-line bg-honey-soft p-3.5' : 'border-line px-3.5 py-2.5'
           }`}
         >
           <div className="flex items-baseline justify-between gap-2">
@@ -113,9 +114,13 @@ export default function Archivo(): React.ReactElement {
               style={{ width: `${Math.min(100, (s.briefs / s.briefsTope) * 100)}%` }}
             />
           </div>
-          <p className="mt-2.5 text-[12px] leading-[1.55] text-ink-2">
-            {T.archivo.salud(s.briefsTope, s.hilosTope, s.hilos)}
-          </p>
+          {/* La explicación larga, solo cuando hace falta: con el archivo
+              holgado era un párrafo técnico encima de todo lo demás. */}
+          {s.apretado && (
+            <p className="mt-2.5 text-[12px] leading-[1.55] text-ink-2">
+              {T.archivo.salud(s.briefsTope, s.hilosTope, s.hilos)}
+            </p>
+          )}
         </div>
 
         <button
@@ -206,7 +211,7 @@ export default function Archivo(): React.ReactElement {
             </button>
           );
         })}
-      </div>
+      </Desplazable>
     </div>
   );
 }
@@ -287,7 +292,7 @@ function Vacia({
           type="button"
           onClick={onConectar}
           disabled={conectando}
-          className="pulsable mt-7 flex h-[52px] w-full max-w-[300px] items-center justify-center rounded-full bg-monad text-[15px] font-semibold text-white shadow-monad disabled:opacity-60"
+          className="pulsable mt-7 flex h-[52px] w-full max-w-[300px] items-center justify-center rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
         >
           {conectando ? T.comun.conectando : T.comun.conectarWallet}
         </button>
