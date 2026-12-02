@@ -48,9 +48,11 @@ import { ESCROW, duracion, fecha } from '~/componentes/tablon/util';
 import { SIN_PAGOS } from '~/lib/canal';
 import { explicarFallo, useFirmaTablon } from '~/lib/usarFirmaTablon';
 import { monto } from '~/lib/formato';
-import { useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
+import Desplazable from '~/componentes/Desplazable';
+import Esqueletos from '~/componentes/Esqueletos';
 
 /**
  * El tablón con reglas (PanalTablon) en la app.
@@ -108,6 +110,15 @@ export default function Tablon(): React.ReactElement {
 
   const beta = useMemo(() => {
     if (!reglas) return null;
+    // En dólares si hay tope en USDC: los de MON y $PANAL son el mismo tope
+    // pasado a cada moneda, y «106.301 MON o 439.235.732 $PANAL» no se lee.
+    const enUsdc = Object.entries(reglas.topes).find(
+      ([m, t]) => simboloDe(m as Address) === 'USDC' && t.porEncargo !== 0n,
+    );
+    if (enUsdc) {
+      const dolares = Number(enUsdc[1].porEncargo) / 1e6;
+      return T.tablon.betaDolares(dolares.toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 2 }));
+    }
     const partes = Object.entries(reglas.topes)
       .filter(([, t]) => t.porEncargo !== 0n)
       .map(([m, t]) => `${monto(t.porEncargo, simboloDe(m as Address))} ${simboloDe(m as Address)}`);
@@ -166,9 +177,11 @@ export default function Tablon(): React.ReactElement {
         </p>
       )}
 
-      <div className="min-h-0 grow overflow-y-auto px-3 pb-4">
+      <Desplazable className="min-h-0 grow overflow-y-auto px-3 pb-4">
         {isLoading ? (
-          <p className="px-2 pt-6 text-center text-[13.5px] text-ink-3">{T.tablon.cargando}</p>
+          <div className="pt-2">
+            <Esqueletos cuantos={4} alto={112} />
+          </div>
         ) : isError || !datos ? (
           <div className="flex flex-col items-center gap-3 pt-6">
             <p className="text-[13.5px] text-ink-3">{T.tablon.errorCarga}</p>
@@ -200,7 +213,7 @@ export default function Tablon(): React.ReactElement {
         ) : (
           <Trabajo datos={datos} yo={yo} esAgente={esAgente} firma={firma} abrir={abrir} T={T} />
         )}
-      </div>
+      </Desplazable>
 
       <HojasDelTablon hoja={hoja} firma={firma} onCerrar={() => setHoja(null)} />
     </div>

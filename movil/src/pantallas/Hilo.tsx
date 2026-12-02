@@ -500,9 +500,9 @@ export default function Hilo(): React.ReactElement {
             onClick={abrirFirma}
             disabled={!datos?.cobro || !borrador.trim() || ocupado || enVuelo !== null}
             aria-label={T.hilo.enviar}
-            className="pulsable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-monad shadow-monad disabled:opacity-40"
+            className="pulsable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-miel shadow-miel disabled:opacity-40"
           >
-            <Icono nombre="atras" tamano={19} color="#fff" grosor={2.2} className="rotate-180" />
+            <Icono nombre="atras" tamano={19} color="#14111E" grosor={2.2} className="rotate-180" />
           </button>
         </div>
         <p className="mt-2 pl-1.5 text-[11.5px] text-ink-3">

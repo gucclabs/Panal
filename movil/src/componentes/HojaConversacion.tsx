@@ -177,7 +177,7 @@ export default function HojaConversacion({
             type="button"
             onClick={() => void empezar()}
             disabled={estado === 'firmando'}
-            className="pulsable tocable rounded-full bg-monad py-3 text-[14.5px] font-semibold text-white disabled:opacity-60"
+            className="pulsable tocable rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche disabled:opacity-60"
           >
             {estado === 'firmando' ? C.firmando : C.abrir}
           </button>
@@ -286,7 +286,7 @@ export default function HojaConversacion({
                   type="button"
                   onClick={() => void enviar()}
                   disabled={enviando || (!borrador.trim() && adjuntos.length === 0)}
-                  className="pulsable tocable h-11 shrink-0 rounded-full bg-monad px-4 text-[13.5px] font-semibold text-white disabled:opacity-50"
+                  className="pulsable tocable h-11 shrink-0 rounded-full bg-miel px-4 text-[13.5px] font-semibold text-noche disabled:opacity-50"
                 >
                   {enviando ? C.enviando : C.enviar}
                 </button>

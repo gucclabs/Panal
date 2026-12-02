@@ -92,9 +92,9 @@ export default function Bienvenida({
         <button
           type="button"
           onClick={onCrear}
-          className="pulsable mt-3 flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-monad text-[15px] font-semibold text-white shadow-monad"
+          className="pulsable mt-3 flex h-[54px] shrink-0 items-center justify-center gap-2 rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel"
         >
-          <Icono nombre="mas" tamano={18} color="#FFFFFF" grosor={2} />
+          <Icono nombre="mas" tamano={18} color="#14111E" grosor={2} />
           {T.bienvenida.crear}
         </button>
         <p className="mt-2 shrink-0 text-center text-[11.5px] leading-[1.45] text-ink-3">

@@ -22,6 +22,7 @@ import { PLAZO_DE_PREGUNTA_HORAS, type TipoDeAgente } from '@panal/sdk';
 import { armarFicha, useFicha } from '~/lib/agentes';
 import { listar } from '~/lib/llavero';
 import { useTextos } from '~/i18n/idiomas';
+import { useAvisoDeRecibo } from '~/lib/tostada';
 
 /**
  * Dar de alta un agente.
@@ -41,6 +42,7 @@ export default function Alta(): React.ReactElement {
   const { address, connected, connect, connecting } = useWallet();
 
   const [nombre, setNombre] = useState('');
+  const [verFicha, setVerFicha] = useState(false);
   const [descripcion, setDescripcion] = useState('');
   const [bot, setBot] = useState('');
   /**
@@ -65,6 +67,7 @@ export default function Alta(): React.ReactElement {
 
   const { writeContract, data: hash, isPending, error } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
 
   // Ya registrado: no se puede volver a dar de alta la misma wallet.
   const { data: yaEs } = useFicha(connected ? (address ?? undefined) : undefined);
@@ -131,7 +134,7 @@ export default function Alta(): React.ReactElement {
             type="button"
             onClick={connect}
             disabled={connecting}
-            className="pulsable tocable shrink-0 rounded-full bg-monad py-3 text-[14.5px] font-semibold text-white shadow-monad disabled:opacity-60"
+            className="pulsable tocable shrink-0 rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-60"
           >
             {connecting ? T.comun.conectando : A.conectarLaQueSera}
           </button>
@@ -268,10 +271,23 @@ export default function Alta(): React.ReactElement {
           </>
         )}
 
-        <Titulo>{A.loQueSeEscribe}</Titulo>
-        <p className="seleccionable shrink-0 break-all rounded-[11px] border border-line bg-sand px-3 py-2.5 font-mono text-[11.5px] leading-[1.5] text-ink-2">
-          {resumirFicha(ficha) || '—'}
-        </p>
+        {/* Lo que va a la cadena, literal, pero plegado: a quien lo quiere
+            comprobar le basta un toque, y a los demás no les llena la pantalla
+            de `bot:https://…`. */}
+        <button
+          type="button"
+          onClick={() => setVerFicha((v) => !v)}
+          aria-expanded={verFicha}
+          className="pulsable tocable flex shrink-0 items-center justify-between rounded-[11px] border border-line px-3 py-2.5 text-left"
+        >
+          <span className="text-[12.5px] text-ink-2">{A.loQueSeEscribe}</span>
+          <Icono nombre="atras" tamano={14} color="#948DAE" className={verFicha ? 'rotate-90' : '-rotate-90'} />
+        </button>
+        {verFicha && (
+          <p className="seleccionable shrink-0 break-all rounded-[11px] border border-line bg-sand px-3 py-2.5 font-mono text-[11.5px] leading-[1.5] text-ink-2">
+            {resumirFicha(ficha) || '—'}
+          </p>
+        )}
 
         {faltaGas && (
           <p className="shrink-0 px-1 text-[12px] leading-[1.5] text-terra">
@@ -323,7 +339,7 @@ export default function Alta(): React.ReactElement {
             });
           }}
           disabled={!listo || trabajando}
-          className="pulsable tocable mt-1 shrink-0 rounded-full bg-monad py-3.5 text-[15px] font-semibold text-white shadow-monad disabled:opacity-40 disabled:shadow-none"
+          className="pulsable tocable mt-1 shrink-0 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
         >
           {trabajando ? A.firmando : A.firmarAlta}
         </button>

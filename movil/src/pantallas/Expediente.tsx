@@ -640,7 +640,7 @@ export default function Expediente(): React.ReactElement {
           type="button"
           onClick={alCopiar}
           disabled={copiando}
-          className="pulsable tocable mt-1 shrink-0 rounded-full bg-monad py-3.5 text-[15px] font-semibold text-white shadow-monad disabled:opacity-60"
+          className="pulsable tocable mt-1 shrink-0 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
         >
           {copiando ? T.expediente.preparando : T.expediente.guardarBoton}
         </button>
