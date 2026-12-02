@@ -49,6 +49,11 @@ Play doesn't accept APKs: it asks for an **AAB** (Android App Bundle). The workf
 (`.github/workflows/apk.yml`) produces both on every `apk-vX.Y.Z` tag: the direct APK and
 the Play AAB, signed with the stable key.
 
+Make the tag **annotated**, with its message in English — a subject line and a bulleted
+list of what changed: `git tag -a apk-vX.Y.Z -m "Panal Android X.Y.Z: …"`. The GitHub
+release puts that message at the top, under **What's new**, before the install notes. A
+lightweight tag has no message, so its release gets only the install notes.
+
 1. **Push the tag** `apk-vX.Y.Z`, as for any APK. A manual run also produces the AAB, but
    with `versionCode` 1: **it's not uploaded to Play**, because Play doesn't let a number
    be reused.
