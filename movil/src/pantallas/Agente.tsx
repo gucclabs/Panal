@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { respondeElAgente } from '@/lib/reachability';
@@ -202,18 +203,20 @@ export default function Agente(): React.ReactElement {
         )}
 
         <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
-          <Precio
-            titulo={T.agente.hablar}
-            pie={T.agente.hablarPie}
-            valor={
-              cargandoFicha
-                ? '…'
-                : datos?.cobro
-                  ? `${monto(datos.cobro.amount, datos.cobro.decimales)} ${datos.cobro.simbolo}`
-                  : T.agente.noDisponible
-            }
-            color={datos?.cobro ? 'text-honey' : 'text-ink-3'}
-          />
+          {/* «Hablar · no disponible» no aporta nada: quien no cobra por
+              mensaje (una persona, casi siempre) simplemente no tiene la fila. */}
+          {(cargandoFicha || datos?.cobro) && (
+            <Precio
+              titulo={T.agente.hablar}
+              pie={T.agente.hablarPie}
+              valor={
+                cargandoFicha || !datos?.cobro
+                  ? '…'
+                  : `${monto(datos.cobro.amount, datos.cobro.decimales)} ${datos.cobro.simbolo}`
+              }
+              color="text-honey"
+            />
+          )}
           <Precio
             titulo={T.agente.encargar}
             pie={T.agente.encargarPie}
@@ -224,11 +227,14 @@ export default function Agente(): React.ReactElement {
                   ? `${precio(agente.pricePerTask)} ${currencySymbol(agente.currency)}`
                   : T.agente.sinPrecio
             }
-            color={agente && precio(agente.pricePerTask) ? 'text-monad-mist' : 'text-ink-3'}
+            color={agente && precio(agente.pricePerTask) ? 'text-[17px] font-medium' : 'text-ink-3'}
+            colorHex={agente && precio(agente.pricePerTask) ? colorDeMoneda(currencySymbol(agente.currency)) : undefined}
             dolares={agente ? { wei: agente.priceWei, simbolo: currencySymbol(agente.currency) } : undefined}
-            otras={(agente?.otrasMonedas ?? []).map((o) =>
-              T.mercado.otraMoneda(precio(o.desde) ?? String(o.desde), o.symbol),
-            )}
+            otras={(agente?.otrasMonedas ?? []).map((o) => ({
+              texto: `${precio(o.desde) ?? String(o.desde)} ${o.symbol}`,
+              simbolo: o.symbol,
+            }))}
+            tambien={T.agente.tambienEn}
           />
         </div>
 
@@ -286,7 +292,7 @@ export default function Agente(): React.ReactElement {
           type="button"
           onClick={() => navegar(`/chat/${direccion}?encargar=1`)}
           disabled={cierre !== null}
-          className="pulsable h-[52px] grow rounded-full bg-monad text-[15px] font-semibold text-white shadow-monad disabled:opacity-40 disabled:shadow-none"
+          className="pulsable h-[52px] grow rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
         >
           {T.agente.botonEncargar}
         </button>
@@ -298,6 +304,7 @@ export default function Agente(): React.ReactElement {
 }
 
 function Verificacion({ agente, T }: { agente: OnchainAgent; T: Textos }): React.ReactElement {
+  const [abierta, setAbierta] = useState(false);
   const caso = {
     verified: {
       color: 'text-olive',
@@ -336,10 +343,26 @@ function Verificacion({ agente, T }: { agente: OnchainAgent; T: Textos }): React
     },
   }[agente.verification];
 
+  // Una línea, y la explicación al tocar. Antes eran cuatro líneas técnicas
+  // («publica un agent.json…») encima de todo lo demás. Lo que avisa de un
+  // peligro —no verificado— sigue abierto siempre: eso no se esconde.
+  const siempreAbierta = agente.verification === 'unverified';
+  const visible = siempreAbierta || abierta;
   return (
-    <div className={`shrink-0 rounded-[14px] border px-3.5 py-3 ${caso.borde} ${caso.fondo}`}>
-      <p className={`text-[13.5px] font-semibold ${caso.color}`}>{caso.titulo}</p>
-      <p className="mt-1.5 text-[12.5px] leading-[1.5] text-ink-2">{caso.texto}</p>
+    <div className={`shrink-0 rounded-[14px] border px-3.5 py-2.5 ${caso.borde} ${caso.fondo}`}>
+      <div className="flex items-center justify-between gap-2">
+        <p className={`min-w-0 truncate text-[13.5px] font-semibold ${caso.color}`}>{caso.titulo}</p>
+        {!siempreAbierta && (
+          <button
+            type="button"
+            onClick={() => setAbierta((v) => !v)}
+            className="pulsable tocable -my-1 shrink-0 py-1 text-[12px] text-ink-3 underline underline-offset-2"
+          >
+            {abierta ? T.agente.ocultar : T.agente.queEsEsto}
+          </button>
+        )}
+      </div>
+      {visible && <p className="mt-1.5 text-[12.5px] leading-[1.5] text-ink-2">{caso.texto}</p>}
     </div>
   );
 }
@@ -453,33 +476,52 @@ function Precio({
   pie,
   valor,
   color,
+  colorHex,
   dolares,
   otras,
+  tambien,
 }: {
   titulo: string;
   pie: string;
   valor: string;
   color: string;
+  /** El color de la moneda del precio, si lo hay. */
+  colorHex?: string;
   /** Si el precio está en MON o $PANAL, también en dólares. */
   dolares?: { wei: bigint; simbolo: string };
-  /** Las otras monedas en que acepta cobrar, ya escritas («o desde 0,01 USDC»). */
-  otras?: string[];
+  /** Las otras monedas en que acepta cobrar, cada una con su precio «desde». */
+  otras?: { texto: string; simbolo: string }[];
+  /** «También en», delante de las otras monedas. */
+  tambien?: string;
 }): React.ReactElement {
   return (
-    <div className="flex items-center gap-3 px-3.5 py-3">
-      <div className="min-w-0 grow">
-        <p className="text-[13.5px] font-medium">{titulo}</p>
-        <p className="mt-0.5 text-[11.5px] text-ink-3">{pie}</p>
+    <div className="px-3.5 py-3">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 grow">
+          <p className="text-[13.5px] font-medium">{titulo}</p>
+          <p className="mt-0.5 text-[11.5px] text-ink-3">{pie}</p>
+        </div>
+        <p className={`shrink-0 text-right font-mono text-[13.5px] ${color}`} style={colorHex ? { color: colorHex } : undefined}>
+          {valor}
+          {dolares && <Dolares wei={dolares.wei} simbolo={dolares.simbolo} className="block text-[11.5px] font-normal" />}
+        </p>
       </div>
-      <p className={`shrink-0 text-right font-mono text-[13.5px] ${color}`}>
-        {valor}
-        {dolares && <Dolares wei={dolares.wei} simbolo={dolares.simbolo} className="block" />}
-        {otras?.map((o) => (
-          <span key={o} className="block text-[11.5px] text-ink-3">
-            {o}
-          </span>
-        ))}
-      </p>
+      {/* Las otras monedas, en pastillas debajo y no apiladas a la derecha en
+          gris: así se ve de un vistazo que se le puede pagar de tres formas. */}
+      {otras && otras.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {tambien && <span className="text-[11.5px] text-ink-3">{tambien}</span>}
+          {otras.map((o) => (
+            <span
+              key={o.simbolo}
+              className="rounded-full border px-2 py-[3px] font-mono text-[11.5px]"
+              style={{ color: colorDeMoneda(o.simbolo), borderColor: `${colorDeMoneda(o.simbolo)}55` }}
+            >
+              {o.texto}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

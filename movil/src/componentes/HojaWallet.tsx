@@ -143,9 +143,9 @@ export default function HojaWallet({
                 recordarWallet(null);
                 abrirFuera(uri);
               }}
-              className="pulsable mt-5 flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-monad text-[15px] font-semibold text-white shadow-monad"
+              className="pulsable mt-5 flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel"
             >
-              <Icono nombre="fuera" tamano={18} color="#fff" grosor={2} />
+              <Icono nombre="fuera" tamano={18} color="#14111E" grosor={2} />
               {T.hojaWallet.abrirMiWallet}
             </button>
             <p className="mt-2 text-center text-[11.5px] leading-[1.45] text-ink-3">

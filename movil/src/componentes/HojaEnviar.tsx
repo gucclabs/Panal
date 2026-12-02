@@ -9,6 +9,7 @@ import type { Llave, WalletGuardada } from '~/lib/llavero';
 import { MONEDAS_ENVIO, maximo, monedaEnvio, revisar } from '@/lib/envio';
 import type { Moneda } from '@/lib/envio';
 import { enviar, esperar } from '~/lib/enviar';
+import { vibrar } from '~/lib/tacto';
 import type { Par } from '~/lib/usarSaldos';
 import { conDecimales } from '~/lib/usarSaldos';
 import { exacto, troceada } from '~/lib/formato';
@@ -102,6 +103,7 @@ export default function HojaEnviar({
     setHash(r.hash);
     try {
       const bien = await esperar(r.hash);
+      vibrar(bien ? 'exito' : 'error');
       if (!bien) {
         setPega(T.enviar.revertida);
         setPaso('confirmar');

@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import BarraRed from '~/componentes/BarraRed';
 import Pestanas from '~/componentes/Pestanas';
 import Chats from '~/pantallas/Chats';
@@ -19,6 +20,7 @@ import Cartera from '~/pantallas/Cartera';
 import { useAvisos } from '~/lib/usarAvisos';
 import { INICIO, SIN_PAGOS } from '~/lib/canal';
 import HojaRevision from '~/componentes/HojaRevision';
+import Tostadas from '~/componentes/Tostadas';
 
 /**
  * En la versión de Play no hay chats: preguntar a un agente es pagarle. Un
@@ -30,6 +32,28 @@ function AlAgente(): React.ReactElement {
   return <Navigate to={id ? `/agente/${id}` : INICIO} replace />;
 }
 
+/**
+ * Arriba del todo al entrar en una pantalla nueva.
+ *
+ * Cada pantalla se desplaza en su propio `overflow-y-auto`, no en la ventana,
+ * y cuando la ruta nueva usa el MISMO componente (de una ficha de agente a
+ * otra, o del alta de agente a la de persona) React lo reutiliza y el scroll
+ * se queda donde estaba: se entraba a la ficha nueva por la mitad. Solo al
+ * avanzar (PUSH): al volver atrás o al limpiar la URL (REPLACE) se respeta.
+ * Los chats no: un hilo se abre abajo, en el último mensaje.
+ */
+function useArribaAlNavegar(): void {
+  const { key, pathname } = useLocation();
+  const tipo = useNavigationType();
+  useLayoutEffect(() => {
+    if (tipo !== 'PUSH' || pathname.startsWith('/chat/')) return;
+    document.querySelectorAll<HTMLElement>('[data-pantalla] .overflow-y-auto').forEach((el) => {
+      el.scrollTop = 0;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}
+
 /** Las rutas con pestañas abajo. Un hilo o una ficha ocupan la pantalla entera. */
 const CON_PESTANAS = ['/chats', '/mercado', '/tablon', '/archivo', '/saldo'];
 
@@ -39,11 +63,12 @@ export default function App(): React.ReactElement {
 
   // Vigila las tareas y levanta los avisos del teléfono. No pinta nada.
   useAvisos();
+  useArribaAlNavegar();
 
   return (
     <div className="con-barra-arriba relative flex h-full flex-col overflow-hidden bg-paper">
       <BarraRed />
-      <div className="flex min-h-0 grow flex-col">
+      <div data-pantalla className="flex min-h-0 grow flex-col">
         <Routes>
           {/* Se abre en los chats, como cualquier app de mensajería; en la
               versión de Play, que no los tiene, en el mercado. */}
@@ -67,6 +92,7 @@ export default function App(): React.ReactElement {
         </Routes>
       </div>
       {conPestanas && <Pestanas />}
+      <Tostadas conPestanas={conPestanas} />
       {/* El aviso de un archivo sospechoso, antes de guardarlo (src/lib/revisionDeArchivos.ts). */}
       <HojaRevision />
     </div>

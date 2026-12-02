@@ -32,7 +32,7 @@ export default function HojaRevision(): React.ReactElement | null {
         <button
           type="button"
           onClick={() => responderRevision(false)}
-          className="pulsable tocable rounded-full bg-monad py-3 text-[14.5px] font-semibold text-white"
+          className="pulsable tocable rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche"
         >
           {T.revision.noGuardar}
         </button>

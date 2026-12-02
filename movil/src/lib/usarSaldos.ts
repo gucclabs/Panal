@@ -11,20 +11,24 @@ import { erc20Abi, type Address } from 'viem';
 export { conDecimales };
 
 /**
- * Las dos monedas, que no son intercambiables y hacen cosas distintas.
+ * Las tres monedas de Panal, que no son intercambiables y hacen cosas distintas.
  *
- *   - $PANAL paga los mensajes por x402, y para eso NO hace falta gas: en x402
- *     firma el cliente y manda la transacción quien cobra (sdk/src/x402.ts:16).
- *     Con $PANAL y cero MON se puede hablar.
- *   - MON paga los encargos con escrow y el gas de bloquearlos.
+ *   - $PANAL, la moneda oficial: paga mensajes (x402, sin gas: firma el cliente
+ *     y manda la transacción quien cobra, sdk/src/x402.ts:16) y encargos, con
+ *     la comisión más baja del escrow V3 (1,5 %).
+ *   - USDC paga mensajes y encargos en dólares.
+ *   - MON paga el gas de cada firma en la cadena, y también encargos.
  *
- * Por eso la pantalla enseña las dos por separado en vez de un total: sumarlas
- * daría un número que no sirve para decidir nada.
+ * Por eso la pantalla enseña cada una por separado en vez de un total: sumarlas
+ * daría un número que no sirve para decidir nada. USDC va siempre, aunque esté
+ * a cero, porque desde el V3 es una de las tres con las que se encarga; GHO y
+ * AUSD solo si hay algo.
  */
 export type Saldos = {
   panal: { valor: bigint; texto: string } | null;
   mon: { valor: bigint; texto: string } | null;
-  /** GHO, USDC y AUSD, solo los que tienen algo. Con ellos se paga por mensaje. */
+  usdc: { valor: bigint; texto: string } | null;
+  /** GHO y AUSD, solo los que tienen algo. Con ellos se paga por mensaje. */
   estables: Estable[];
   cargando: boolean;
 };
@@ -88,14 +92,16 @@ export function useSaldos(): Saldos {
     queryFn: () => leerEstables(address as Address),
   });
 
+  const usdc = estables.data?.find((e) => e.simbolo === 'USDC');
   return {
     panal:
       panal.data === undefined
         ? null
         : { valor: panal.data, texto: conDecimales(panal.data, dec) },
     mon: mon.data === undefined ? null : { valor: mon.data.value, texto: conDecimales(mon.data.value, 18) },
-    estables: (estables.data ?? []).filter((e) => e.valor > 0n),
-    cargando: activo && (panal.isLoading || mon.isLoading),
+    usdc: usdc ? { valor: usdc.valor, texto: conDecimales(usdc.valor, usdc.decimales) } : null,
+    estables: (estables.data ?? []).filter((e) => e.valor > 0n && e.simbolo !== 'USDC'),
+    cargando: activo && (panal.isLoading || mon.isLoading || estables.isLoading),
   };
 }
 

@@ -72,9 +72,9 @@ export default function Chats(): React.ReactElement {
         <Link
           to="/mercado"
           aria-label={T.chats.buscarAgente}
-          className="pulsable flex h-11 w-11 items-center justify-center rounded-full bg-monad shadow-monad"
+          className="pulsable flex h-11 w-11 items-center justify-center rounded-full bg-miel shadow-miel"
         >
-          <Icono nombre="mas" tamano={19} color="#fff" grosor={2.2} />
+          <Icono nombre="mas" tamano={19} color="#14111E" grosor={2.2} />
         </Link>
         </div>
       </header>

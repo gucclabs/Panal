@@ -17,6 +17,7 @@ import Dolares from '~/componentes/Dolares';
 import { AUTO_RELEASE_MS, monto, restante } from '~/lib/formato';
 import { useAhora } from '@/hooks/useAhora';
 import { useTextos } from '~/i18n/idiomas';
+import { useAvisoDeRecibo } from '~/lib/tostada';
 
 
 /**
@@ -52,6 +53,7 @@ export default function HojaRevisar({
   const T = useTextos();
   const { writeContract, data: hash, isPending } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
   const { address } = useWallet();
   const { agents } = usePanalAgents();
   const { signMessageAsync } = useSignMessage();

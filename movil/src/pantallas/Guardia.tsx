@@ -21,6 +21,7 @@ import type { Fila, Motivo } from '~/lib/guardia';
 import { monto } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import { useAvisoDeRecibo } from '~/lib/tostada';
 
 /**
  * Guardia · lo que tu agente tiene sin cerrar.
@@ -169,6 +170,7 @@ function FilaGuardia({
   const p = PINTA[fila.motivo];
   const { writeContract, data: hash, isPending } = useWriteContract();
   const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
   const trabajando = isPending || recibo.isLoading;
   const { address } = useWallet();
 
@@ -235,7 +237,7 @@ function FilaGuardia({
           type="button"
           onClick={() => void cobrar()}
           disabled={trabajando}
-          className="pulsable tocable mt-3 w-full rounded-full bg-monad py-2.5 text-[14px] font-semibold text-white shadow-monad disabled:opacity-50"
+          className="pulsable tocable mt-3 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche shadow-miel disabled:opacity-50"
         >
           {trabajando ? T.guardia.firmando : T.guardia.cobrar(monto(fila.importe, fila.simbolo), fila.simbolo)}
         </button>
