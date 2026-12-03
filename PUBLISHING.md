@@ -4,26 +4,25 @@
 
 ## Pending now
 
-`@panal/sdk` 0.38.1 —the file review's obfuscation check (`pareceOfuscado`) in a
-single linear pass: the old expression took 6–8 s on 1 MB built for it, and a ZIP
-carries up to 200 code files—, and then `create-panal-agent` 0.38.0 —the engine
+`create-panal-agent` 0.38.0 —the engine
 reviews every attachment before opening it, opens PDF, Word, Excel and ZIP in a
 separate process that can't read the `.env`, with time and memory limits, reads
 PDFs page by page, enforces each ZIP entry's declared size, and hands the files'
 text to the model between random markers as data, not instructions; `npm run
 doctor` checks what that process can do, and the README has "Hardening your
-agent"—. **The SDK first**:
-the template asks for `^0.38.1`.
+agent"; it still exports `parteDeImagen`, which agents generated
+before it import—. The SDK it needs, 0.38.1, is already published.
 
 ```bash
-cd sdk && npm publish
-cd ../create-agent && npm publish
+cd create-agent && npm publish
 ```
 
-`panal-mcp` doesn't use the review, so it doesn't need a new version. After
-publishing, our six agents get the new engine and SDK 0.38.1.
+The latest published (2026-12-03): `@panal/sdk` 0.38.1 —the file review's
+obfuscation check (`pareceOfuscado`) in a single linear pass: the old expression
+took 6–8 s on 1 MB built for it, and a ZIP carries up to 200 code files (#478).
+`panal-mcp` doesn't use the review, so it didn't need a new version.
 
-The latest published (2026-12-03): `@panal/sdk` 0.38.0 —files of up to 300 MB attached to a job: the
+Before that (2026-12-03): `@panal/sdk` 0.38.0 —files of up to 300 MB attached to a job: the
 `[panal-attach/2]` block (`LARGE_ATTACH_BLOCK`, `parseLargeAttachmentsManifest`),
 `prepararArchivoGrande` to learn a file's hash before paying, `subirArchivoGrande`
 with `para: 'adjunto'` and a `preparado` (it re-encrypts with the same keys and

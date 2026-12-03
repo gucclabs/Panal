@@ -4,26 +4,26 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.38.1 —la comprobación de código ofuscado de la revisión de
-archivos (`pareceOfuscado`) en una sola pasada lineal: la expresión vieja tardaba
-6–8 s con 1 MB hecho para ello, y un ZIP trae hasta 200 archivos de código—, y
-después `create-panal-agent` 0.38.0 —el motor revisa cada adjunto antes de
+`create-panal-agent` 0.38.0 —el motor revisa cada adjunto antes de
 abrirlo, abre PDF, Word, Excel y ZIP en un proceso aparte que no puede leer el
 `.env`, con tiempo y memoria contados, lee los PDF página a página, hace cumplir
 el tamaño que declara cada entrada de un ZIP, y le da al modelo el texto de los
 archivos entre marcas al azar, como datos y no como órdenes; `npm run doctor`
-comprueba qué puede hacer ese proceso, y el README trae «Endurecer tu agente»—. **Primero el SDK**: la plantilla
-pide `^0.38.1`.
+comprueba qué puede hacer ese proceso, y el README trae «Endurecer tu agente»; sigue
+exportando `parteDeImagen`, que importan los agentes generados antes—. El SDK que
+necesita, 0.38.1, ya está publicado.
 
 ```bash
-cd sdk && npm publish
-cd ../create-agent && npm publish
+cd create-agent && npm publish
 ```
 
-`panal-mcp` no usa la revisión, así que no necesita versión nueva. Después de
-publicar, nuestros seis agentes pasan al motor nuevo y al SDK 0.38.1.
+Lo último publicado (2026-12-03): `@panal/sdk` 0.38.1 —la comprobación de código
+ofuscado de la revisión de archivos (`pareceOfuscado`) en una sola pasada lineal:
+la expresión vieja tardaba 6–8 s con 1 MB hecho para ello, y un ZIP trae hasta 200
+archivos de código (#478). `panal-mcp` no usa la revisión, así que no necesitó
+versión nueva.
 
-Lo último publicado (2026-12-03): `@panal/sdk` 0.38.0 —archivos de hasta 300 MB adjuntos a un encargo: el bloque
+Antes (2026-12-03): `@panal/sdk` 0.38.0 —archivos de hasta 300 MB adjuntos a un encargo: el bloque
 `[panal-attach/2]` (`LARGE_ATTACH_BLOCK`, `parseLargeAttachmentsManifest`),
 `prepararArchivoGrande` para saber el hash de un archivo antes de pagar,
 `subirArchivoGrande` con `para: 'adjunto'` y un `preparado` (vuelve a cifrar con
