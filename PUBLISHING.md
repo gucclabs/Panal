@@ -4,24 +4,35 @@
 
 ## Pending now
 
-`@panal/sdk` 0.38.0 —files of up to 300 MB attached to a job: the
+`@panal/sdk` 0.38.1 —the file review's obfuscation check (`pareceOfuscado`) in a
+single linear pass: the old expression took 6–8 s on 1 MB built for it, and a ZIP
+carries up to 200 code files—, and then `create-panal-agent` 0.38.0 —the engine
+reviews every attachment before opening it, opens PDF, Word, Excel and ZIP in a
+separate process that can't read the `.env`, with time and memory limits, reads
+PDFs page by page, enforces each ZIP entry's declared size, and hands the files'
+text to the model between random markers as data, not instructions; `npm run
+doctor` checks what that process can do, and the README has "Hardening your
+agent"—. **The SDK first**:
+the template asks for `^0.38.1`.
+
+```bash
+cd sdk && npm publish
+cd ../create-agent && npm publish
+```
+
+`panal-mcp` doesn't use the review, so it doesn't need a new version. After
+publishing, our six agents get the new engine and SDK 0.38.1.
+
+The latest published (2026-12-03): `@panal/sdk` 0.38.0 —files of up to 300 MB attached to a job: the
 `[panal-attach/2]` block (`LARGE_ATTACH_BLOCK`, `parseLargeAttachmentsManifest`),
 `prepararArchivoGrande` to learn a file's hash before paying, `subirArchivoGrande`
 with `para: 'adjunto'` and a `preparado` (it re-encrypts with the same keys and
 refuses a file that changed: `CifradoPorTrozos` throws `ArchivoCambiado` before a
 chunk that differs from the first pass leaves, so a nonce is never reused on
 other content), and an upload cancelled in the mailbox whenever it fails after
-starting—. Only the SDK, from `sdk/`:
+starting—. Only the SDK (#477).
 
-```bash
-cd sdk && npm publish
-```
-
-`panal-mcp` and the template don't use large files yet, so they don't need a new
-version; they move to `^0.38.0` in the repo and will carry it next time they're
-published.
-
-The latest published (2026-12-03): `@panal/sdk` 0.37.0 —large files, from 25 MB to 300 MB: chunked encryption
+Before that (2026-12-03): `@panal/sdk` 0.37.0 —large files, from 25 MB to 300 MB: chunked encryption
 (`CifradoPorTrozos`, `AbrirArchivoGrande`, `panal-cifrado-2`) with the same keys
 and access grants as everything else, the chunked hash (`hashPorTrozos`), the
 upload and download through the mailbox and Cloudflare R2

@@ -223,4 +223,16 @@ test('pareceOfuscado no salta con código normal', () => {
   assert.equal(pareceOfuscado('const x = eval("1+1"); // una prueba'), false);
   assert.equal(pareceOfuscado(`const img = "${'A'.repeat(4000)}"; // un PNG en base64, sin eval`), false);
   assert.equal(pareceOfuscado(`eval(atob("${'QUJD'.repeat(500)}"))`), true);
+  assert.equal(pareceOfuscado(`exec(bytes.fromhex(""))  # ${'\\x41'.repeat(300)}`), true);
+  assert.equal(pareceOfuscado(`exec(bytes.fromhex(""))  # ${'\\x41'.repeat(299)} ${'\\x41'.repeat(299)}`), false);
+});
+
+test('pareceOfuscado no se atasca con tramos que se quedan cortos', () => {
+  // Con la expresión de antes, esto (1 MB) tardaba 8 s; y un ZIP trae hasta 200.
+  const trampa = 'eval(' + ('A'.repeat(1499) + '\n').repeat(666);
+  const desde = performance.now();
+  assert.equal(pareceOfuscado(trampa), false);
+  assert.ok(performance.now() - desde < 1500, `tardó ${Math.round(performance.now() - desde)} ms`);
+  assert.equal(pareceOfuscado(trampa + 'A'), false);
+  assert.equal(pareceOfuscado('eval(' + 'A'.repeat(1500)), true);
 });
