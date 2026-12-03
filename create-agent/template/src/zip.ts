@@ -19,9 +19,16 @@
  *
  *   - Una bomba zip: 42 kB que se descomprimen en petabytes. Se mira el tamaño
  *     DECLARADO antes de descomprimir y se lleva un total acumulado, así que
- *     se corta antes de reservar la memoria, no después.
+ *     se corta antes de reservar la memoria, no después. Y como lo declarado
+ *     lo escribe el mismo que hizo la bomba, al descomprimir se exige que no
+ *     salga ni un byte más (`maxOutputLength`): una entrada que dice ocupar
+ *     1 kB y se infla a 25 GB se corta en el kB 1, no cuando ya no queda
+ *     memoria.
  *   - Rutas con `..` o absolutas: aquí nada se escribe en disco, pero el
- *     nombre viaja al modelo y acaba en logs. Se normaliza igual.
+ *     nombre viaja al modelo y acaba en logs. Se normaliza igual, y se le
+ *     quitan los caracteres de control (un salto de línea en un nombre
+ *     escribiría líneas falsas en el mensaje al modelo) y los que dan la vuelta
+ *     al texto (`fac\u202Efdp.exe` se lee «facexe.pdf»).
  *   - Un ZIP con cien mil entradas vacías, que no infla memoria pero sí tiempo.
  * ───────────────────────────────────────────────────────────────────────────
  */
@@ -68,6 +75,8 @@ const u32 = (b: Uint8Array, i: number): number =>
  */
 function rutaLimpia(nombre: string): string {
   return nombre
+    // eslint-disable-next-line no-control-regex -- son justo los que hay que quitar
+    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
     .replace(/\\/g, '/')
     .split('/')
     .filter((p) => p && p !== '.' && p !== '..')
@@ -129,8 +138,15 @@ export function leerZip(datos: Uint8Array, limites: LimitesZip = LIMITES_ZIP): E
     if (datosEn + comprimido > datos.length) continue;
     const crudo = datos.subarray(datosEn, datosEn + comprimido);
 
+    // Guardado sin comprimir, sus bytes SON su tamaño: si no cuadran, miente.
+    if (metodo === 0 && comprimido !== sinComprimir) continue;
+
     try {
-      const bytes = metodo === 0 ? crudo : metodo === 8 ? new Uint8Array(inflateRawSync(crudo)) : null;
+      // `maxOutputLength` corta al pasarse de lo declarado: si se infla más,
+      // lanza y la entrada se omite. Sin esto, el tamaño declarado no protegía
+      // de nada, porque lo escribe quien hizo el ZIP.
+      const bytes =
+        metodo === 0 ? crudo : metodo === 8 ? new Uint8Array(inflateRawSync(crudo, { maxOutputLength: sinComprimir })) : null;
       if (!bytes) continue;
       total += bytes.length;
       salida.push({ nombre, bytes });

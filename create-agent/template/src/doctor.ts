@@ -13,6 +13,7 @@ import { NATIVE_CURRENCY, createPanalClient, leerNivelesDeMetadata } from '@pana
 import { formatEther } from 'viem';
 import type { Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
+import { probarLector, sondearLector } from './adjuntos.js';
 import { plazoX402Ms } from './operacion.js';
 
 export type Estado = 'ok' | 'aviso' | 'fallo';
@@ -54,6 +55,34 @@ export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
     filas.push({ estado: 'ok', que: 'Plazo de las preguntas de pago', detalle: `${plazoX402Ms(env) / 1000} s (detrás de Cloudflare, 85)` });
   }
   return filas;
+}
+
+/**
+ * Dónde se abren los PDF, Word, Excel y ZIP de los clientes, y si de verdad no
+ * pueden tocar tus claves: se le PREGUNTA al proceso del lector qué puede
+ * hacer, en vez de creérselo.
+ */
+export async function revisarLector(): Promise<Fila> {
+  const que = 'Lector de archivos';
+  const p = await probarLector();
+  if (!p.abre) {
+    return { estado: 'fallo', que, detalle: 'no arranca nada que abra los adjuntos: arranca el agente con tsx (npm start), como viene' };
+  }
+  if (p.modo === 'hilo') {
+    return { estado: 'aviso', que, detalle: `se abren en un hilo aparte, que puede leer el disco (tu .env): ${p.porQue ?? ''}` };
+  }
+  const s = await sondearLector();
+  if (!s) return { estado: 'aviso', que, detalle: 'se abren en un proceso aparte, pero no pude comprobar sus permisos' };
+  const puede = [
+    s.leeEnv ? 'leer tu .env' : null,
+    s.leeDatos ? 'leer data/' : null,
+    s.escribe ? 'escribir' : null,
+    s.lanza ? 'lanzar procesos' : null,
+    s.entorno ? 'ver variables de entorno' : null,
+  ].filter(Boolean);
+  return puede.length > 0
+    ? { estado: 'fallo', que, detalle: `el proceso que abre los adjuntos puede ${puede.join(', ')}` }
+    : { estado: 'ok', que, detalle: 'los PDF, Word, Excel y ZIP se abren en un proceso que no puede leer tu .env ni data/' };
 }
 
 /** Que tu agente esté en marcha en esta máquina. */
@@ -216,6 +245,7 @@ async function main(): Promise<void> {
   await import('dotenv/config');
   const env = process.env;
   const filas = revisarEntorno(env);
+  filas.push(await revisarLector());
   const clave = env.AGENT_PRIVATE_KEY?.trim();
   filas.push(await revisarLocal(Number(env.PORT ?? 8787)));
   if (clave && /^0x[0-9a-fA-F]{64}$/.test(clave)) {

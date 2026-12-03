@@ -436,9 +436,39 @@ async function revisarZip(nombre: string, b: LectorDeBytes, motivos: MotivoDeRev
 export function pareceOfuscado(codigo: string): boolean {
   const evalua = /\beval\s*\(|\bnew\s+Function\s*\(|\bFunction\s*\(\s*["'`]|\bexec\s*\(\s*(base64|bytes|codecs|zlib)/.test(codigo);
   if (!evalua) return false;
-  const bloque = /[A-Za-z0-9+/=]{1500,}|(?:\\x[0-9a-fA-F]{2}){300,}/.test(codigo);
   const lineaEnorme = codigo.split('\n').some((l) => l.length > 5000);
-  return bloque || lineaEnorme;
+  return lineaEnorme || hayBloqueCodificado(codigo);
+}
+
+/**
+ * ¿Hay 1500 caracteres de base64 seguidos, o 300 `\xHH` seguidos?
+ *
+ * Contando, en una sola pasada, y no con `/[A-Za-z0-9+/=]{1500,}/`: esa
+ * expresión vuelve a empezar en cada carácter de cada tramo que se queda
+ * corto, y 1 MB de tramos de 1499 tardaba 8 s. El archivo lo elige quien lo
+ * manda, y un ZIP trae hasta 200: la revisión dejaba colgada la página.
+ */
+function hayBloqueCodificado(s: string): boolean {
+  const esHex = (c: number) => (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+  let base64 = 0;
+  let hex = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    const enBase64 = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 43 || c === 47 || c === 61;
+    base64 = enBase64 ? base64 + 1 : 0;
+    if (base64 >= 1500) return true;
+    // `\xHH`: se cuenta de cuatro en cuatro y se salta lo contado. Dos grupos
+    // no se pueden pisar (un dígito nunca es `\`), así que saltar no pierde ninguno.
+    if (c === 92 && s.charCodeAt(i + 1) === 120 && esHex(s.charCodeAt(i + 2)) && esHex(s.charCodeAt(i + 3))) {
+      hex++;
+      if (hex >= 300) return true;
+      i += 3;
+      base64 = 3; // la `x` y los dos dígitos que se saltan sí cuentan como base64; la `\` cortó el tramo
+    } else {
+      hex = 0;
+    }
+  }
+  return false;
 }
 
 function tamano(n: number): string {

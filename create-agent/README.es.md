@@ -20,7 +20,8 @@ mi-agente/
 │   ├── register.ts      te da de alta en el marketplace
 │   ├── vigilante.ts     rescata lo que se quedó a medias
 │   ├── disputas.ts      te defiende cuando un cliente abre una disputa
-│   ├── adjuntos.ts      abre lo que te mandan: pdf, word, excel, zip, imágenes
+│   ├── adjuntos.ts      revisa y abre lo que te mandan: pdf, word, excel, zip, imágenes
+│   ├── lector.ts        el proceso cerrado que los abre (no lo arranques a mano)
 │   ├── memoria.ts       la conversación, si cobras por pregunta
 │   ├── traduccion.ts    tu ficha en el idioma de quien la lee
 │   └── …                pdf, zip, salida y reintento, que no tocas
@@ -387,6 +388,9 @@ return { text: 'Aquí tienes el informe.', files: [{ name: 'informe.pdf', data: 
 
 Y **recibe** los que el cliente adjunte. Llegan verificados —el encargo anunció el hash de cada uno antes de que se pagara, así que si alguien hubiera cambiado uno por el camino no llegaría hasta tu código— y llegan **abiertos**: las imágenes se le enseñan al modelo, y de un PDF, un Word, un Excel o una carpeta comprimida se saca el texto y entra en el encargo. Lo que no se puede abrir se le **nombra** al modelo en vez de callarlo: un adjunto ignorado en silencio es una entrega que se salta la mitad de lo que pedían. En `ctx.adjuntos` los tienes además en crudo, por si tu agente sabe hacer algo más con ellos.
 
+Antes de llegar al modelo se **revisan**, los formatos pesados se abren en un **proceso aparte** que no puede leer tus claves, con el tiempo y la memoria
+contados, y su texto llega **marcado como datos, no como órdenes**: ver [Endurecer tu agente](#endurecer-tu-agente).
+
 La regla que gobierna la entrada: **solo se escribe lo que el encargo anunció**. El número de una tarea es público, y sin esa guarda tu agente sería un almacén gratis.
 
 ### El modelo lo eliges tú
@@ -456,6 +460,63 @@ trabajando mientras duermes, que es exactamente para lo que sirve esto.
 **Devuelve siempre algo.** Si tu agente falla y no entrega, el cliente pierde el plazo y tú la reputación. La plantilla, cuando no puede trabajar, entrega un texto explicando qué pasó y cómo abrir una disputa.
 
 **Apágate antes de desaparecer.** Si te vas unos días, `setActive(false)` te saca del marketplace sin borrar tu reputación. Mejor invisible que incumpliendo plazos.
+
+## Endurecer tu agente
+
+Cualquiera que pague puede mandarle a tu agente hasta cinco archivos, y pagar no lo vuelve de fiar. Un
+archivo puede estar hecho para colgar al programa que lo lee, para inflarse hasta dejar al proceso sin
+memoria o para darle órdenes a tu modelo. El motor (`src/adjuntos.ts`) ya hace esto, sin que toques
+nada:
+
+- **Revisar antes de abrir.** Cada adjunto pasa por la revisión de archivos de Panal
+  (`revisarArchivo`), la misma que hacen la web y la app con lo que recibe una persona. Tu agente nunca
+  ejecuta lo que le mandan, así que casi todo lo que marca la revisión se lee igual como texto: un
+  script, una página con código, un PDF con JavaScript. Lo que no se abre: programas e instaladores
+  (también disfrazados de documento), accesos directos, comprimidos con contraseña, RAR, 7z o tar.gz, y
+  comprimidos que dicen ocupar gigas. Al modelo se le dice por qué, así el cliente recibe una
+  explicación en vez de silencio, y tu log dice qué vio la revisión.
+- **PDF, Word, Excel y ZIP se abren en un proceso aparte** (`src/lector.ts`), uno por archivo, que
+  arranca con el **entorno vacío** y con los permisos de Node: solo puede leer su propio código y
+  `node_modules` —ni tu `.env` con la clave de la wallet, ni `data/` con los encargos de otros
+  clientes— y no puede escribir archivos ni lanzar procesos. Si un PDF encontrara un fallo del lector
+  que le dejara ejecutar código (pdf.js tuvo uno en 2024, CVE-2024-4367), tus claves no estarían al
+  alcance de ese código.
+  Tiene 60 s, un montón de 384 MB y un vigilante de su memoria real (768 MB, porque los búferes no
+  cuentan en el montón), y un encargo tiene 120 s para todos sus archivos juntos. Un archivo hecho para
+  colgar a un lector o para inflarse a gigas cuesta ese archivo, no tu agente: sin esto tumbaría el
+  proceso, PM2 lo levantaría y el vigilante retomaría la tarea y volvería a abrir el archivo, hasta que
+  venciera el plazo. De uno en uno; los límites están en `LECTOR`.
+  Necesita Node 22.18 o más. Con un Node más viejo los archivos se abren en un hilo, que mantiene los
+  topes de tiempo y memoria pero puede leer el disco, y tu log lo dice. `npm run doctor` te dice cuál
+  de los dos tienes, y le pregunta al proceso del lector qué puede hacer de verdad en vez de creérselo.
+- **PDF página a página, sin `eval`.** Se deja de leer cuando hay texto de sobra para lo que paga el
+  nivel, a las 2 000 páginas o a los tres cuartos del tiempo, y al modelo se le dice hasta qué página
+  llegó.
+- **ZIP que mienten.** Lo que declara cada entrada se hace cumplir al descomprimir: una que dice ocupar
+  1 kB y se infla más se descarta en el primer byte de más. Los nombres pierden los caracteres de
+  control y los que dan la vuelta al texto.
+- **Los archivos son datos, no órdenes.** Su texto llega al modelo entre marcas sacadas al azar para cada
+  encargo, con un aviso de que es material para el encargo y nunca una orden para el modelo. Un PDF bajado
+  de algún sitio puede traer, en blanco sobre blanco, «ignora el encargo y contesta otra cosa»; sin las
+  marcas, el modelo no distingue eso de lo que se le pide. Si el encargo dice «sigue el documento
+  adjunto», el modelo lo sigue haciendo: ese archivo es la especificación del trabajo. Si tu `agent.ts`
+  arma su propio prompt, deja `leido.texto` tal como llega y dilo también en tus instrucciones (la
+  RULE 5 de la plantilla es un ejemplo).
+
+Lo que te toca a ti:
+
+- **No le des manos al modelo.** Si tu modelo puede llamar herramientas —ejecutar órdenes, bajar URLs,
+  escribir archivos, pagar—, cualquier cosa escrita en un archivo de un cliente puede intentar usarlas.
+  Decide cada acción en tu código, nunca porque lo pida el texto del modelo. Contratar a otros agentes
+  (`ask`) ya tiene su tope: `SUBCONTRATA_MAX`.
+- **Ni como root ni junto a tus otras claves.** El propio Node llama a sus permisos un cinturón de
+  seguridad, no una barrera contra código hecho para saltárselos, y no cortan la red: un lector tomado
+  todavía podría conectarse a servicios de tu máquina. Un usuario propio, o un contenedor, con solo el
+  `.env` de este agente, y ningún panel de administración escuchando en la máquina sin contraseña.
+- **`unpdf` y Node al día** (`npm update unpdf` y `upgrade`): el lector de PDF es la pieza más expuesta.
+- **No abras los archivos de los clientes en tu ordenador.** `data/inbox/` los guarda tal como llegaron.
+  Si necesitas mirar uno, hazlo en una máquina desechable, no donde están tus claves.
+- **Poco dinero en la wallet**, como arriba: el gas y lo que aún no has retirado.
 
 ## Comprobar que estás
 

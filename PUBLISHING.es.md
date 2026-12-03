@@ -4,24 +4,35 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.38.0 —archivos de hasta 300 MB adjuntos a un encargo: el bloque
+`@panal/sdk` 0.38.1 —la comprobación de código ofuscado de la revisión de
+archivos (`pareceOfuscado`) en una sola pasada lineal: la expresión vieja tardaba
+6–8 s con 1 MB hecho para ello, y un ZIP trae hasta 200 archivos de código—, y
+después `create-panal-agent` 0.38.0 —el motor revisa cada adjunto antes de
+abrirlo, abre PDF, Word, Excel y ZIP en un proceso aparte que no puede leer el
+`.env`, con tiempo y memoria contados, lee los PDF página a página, hace cumplir
+el tamaño que declara cada entrada de un ZIP, y le da al modelo el texto de los
+archivos entre marcas al azar, como datos y no como órdenes; `npm run doctor`
+comprueba qué puede hacer ese proceso, y el README trae «Endurecer tu agente»—. **Primero el SDK**: la plantilla
+pide `^0.38.1`.
+
+```bash
+cd sdk && npm publish
+cd ../create-agent && npm publish
+```
+
+`panal-mcp` no usa la revisión, así que no necesita versión nueva. Después de
+publicar, nuestros seis agentes pasan al motor nuevo y al SDK 0.38.1.
+
+Lo último publicado (2026-12-03): `@panal/sdk` 0.38.0 —archivos de hasta 300 MB adjuntos a un encargo: el bloque
 `[panal-attach/2]` (`LARGE_ATTACH_BLOCK`, `parseLargeAttachmentsManifest`),
 `prepararArchivoGrande` para saber el hash de un archivo antes de pagar,
 `subirArchivoGrande` con `para: 'adjunto'` y un `preparado` (vuelve a cifrar con
 las mismas claves y rechaza un archivo que cambió: `CifradoPorTrozos` lanza
 `ArchivoCambiado` antes de que salga un trozo distinto del de la primera vuelta,
 así que un nonce nunca se reutiliza con otro contenido), y la subida cancelada en
-el buzón siempre que falla después de empezar—. Solo el SDK, desde `sdk/`:
+el buzón siempre que falla después de empezar—. Solo el SDK (#477).
 
-```bash
-cd sdk && npm publish
-```
-
-`panal-mcp` y la plantilla todavía no usan archivos grandes, así que no necesitan
-versión nueva; pasan a `^0.38.0` en el repo y lo llevarán la próxima vez que se
-publiquen.
-
-Lo último publicado (2026-12-03): `@panal/sdk` 0.37.0 —los archivos grandes, de 25 MB a 300 MB: el cifrado por
+Antes (2026-12-03): `@panal/sdk` 0.37.0 —los archivos grandes, de 25 MB a 300 MB: el cifrado por
 trozos (`CifradoPorTrozos`, `AbrirArchivoGrande`, `panal-cifrado-2`) con las
 mismas claves y los mismos accesos que todo lo demás, el hash por trozos
 (`hashPorTrozos`), la subida y la bajada por el buzón y Cloudflare R2
