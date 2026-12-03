@@ -1025,7 +1025,9 @@ Sin `ETag` en `ExposeHeaders` el navegador no puede leer la etiqueta de cada par
 se puede terminar. Dos reglas de ciclo de vida sirven de red por si la limpieza del propio buzón
 se deja algo: borrar lo que hay bajo `g/` a los 35 días, y abortar las subidas en partes sin
 terminar al día. `scripts/test-grandes.ts` lo prueba contra un S3 de mentira que comprueba las
-firmas como R2, y `../scripts/test-grandes-navegador.ts`, en un Chromium de verdad.
+firmas como R2, y `../scripts/test-grandes-navegador.ts`, en un Chromium de verdad. Para comprobar el bucket de
+verdad con las credenciales del `.env` (el token, el CORS, y subir, leer, bajar y borrar una prueba
+de 64 KB, sin tocar la cadena): `pnpm exec tsx scripts/probar-r2.ts`.
 
 ### El tablón
 
