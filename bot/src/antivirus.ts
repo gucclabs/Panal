@@ -37,11 +37,11 @@ export interface Antivirus {
   revisar(bytes: Uint8Array): Promise<ResultadoAntivirus>;
 }
 
-/** Lo cifrado para un destinatario (`sdk/src/cifrado.ts`): el antivirus no puede verlo por dentro. */
-const MARCA_CIFRADO = new TextEncoder().encode('panal-cifrado-1\n');
+/** Lo cifrado para un destinatario (`sdk/src/cifrado.ts`, de una pieza o por trozos): el antivirus no puede verlo por dentro. */
+const MARCAS_CIFRADO = ['panal-cifrado-1\n', 'panal-cifrado-2\n'].map((m) => new TextEncoder().encode(m));
 
 export function esArchivoCifrado(bytes: Uint8Array): boolean {
-  return bytes.length > MARCA_CIFRADO.length + 4 && MARCA_CIFRADO.every((b, i) => bytes[i] === b);
+  return MARCAS_CIFRADO.some((m) => bytes.length > m.length + 4 && m.every((b, i) => bytes[i] === b));
 }
 
 /** Lo que se le manda a clamd por trozo. Por debajo de su `StreamMaxLength`, que se mide entero. */

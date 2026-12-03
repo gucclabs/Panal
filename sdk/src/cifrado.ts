@@ -43,7 +43,17 @@ import { x25519 } from '@noble/curves/ed25519';
 import { hkdf } from '@noble/hashes/hkdf';
 import { sha256 } from '@noble/hashes/sha2';
 import { randomBytes } from '@noble/hashes/utils';
-import { bytesToString, getAddress, keccak256, toBytes, verifyMessage, type Address, type Hex, type PublicClient } from 'viem';
+import {
+  bytesToHex,
+  bytesToString,
+  getAddress,
+  keccak256,
+  toBytes,
+  verifyMessage,
+  type Address,
+  type Hex,
+  type PublicClient,
+} from 'viem';
 
 /** La versión del formato. Va dentro de todo lo que se cifra o se deriva. */
 export const CIFRADO_V1 = 'panal-cifrado-1';
@@ -168,13 +178,15 @@ export interface Destinatario {
 }
 
 interface Cabecera {
-  v: typeof CIFRADO_V1;
+  v: typeof CIFRADO_V1 | typeof CIFRADO_V2;
   /** La clave pública efímera de este sobre. */
   e: string;
   /** El nonce del contenido. */
   n: string;
   /** La clave de contenido, envuelta para cada destinatario. */
   para: { a: string; n: string; k: string }[];
+  /** Solo en la v2: el tamaño del trozo (`TROZO_CIFRADO`). */
+  t?: number;
 }
 
 /** Un archivo que un texto cifrado anuncia: su hash y su tamaño, sin su nombre. */
@@ -228,13 +240,17 @@ function claveDeEnvoltura(compartido: Uint8Array, efimera: Uint8Array, destino: 
   return hkdf(sha256, compartido, sal, toBytes(`${CIFRADO_V1} clave`), 32);
 }
 
-function cerrar(bytes: Uint8Array, para: Destinatario[]): { cabecera: Cabecera; cifrado: Uint8Array } {
+/**
+ * Una cabecera nueva: la clave de contenido, aleatoria, envuelta para cada
+ * destinatario. Igual en la v1 y en la v2: lo que cambia entre las dos es cómo
+ * se cifra el contenido, no cómo se reparte su clave.
+ */
+function nuevaCabecera(para: Destinatario[], v: Cabecera['v']): { cabecera: Cabecera; contenido: Uint8Array } {
   if (para.length === 0) throw new Error('Un sobre sin destinatarios no lo podría abrir nadie.');
   const contenido = randomBytes(32);
   const efimeraSecreta = randomBytes(32);
   const efimera = x25519.getPublicKey(efimeraSecreta);
   const n = randomBytes(24);
-  const cifrado = xchacha20poly1305(contenido, n, AAD).encrypt(bytes);
   const vistos = new Set<string>();
   const envueltas = para.flatMap((d) => {
     const a = d.cuenta.toLowerCase();
@@ -246,7 +262,12 @@ function cerrar(bytes: Uint8Array, para: Destinatario[]): { cabecera: Cabecera; 
     const nk = randomBytes(24);
     return [{ a, n: aBase64(nk), k: aBase64(xchacha20poly1305(kek, nk, AAD).encrypt(contenido)) }];
   });
-  return { cabecera: { v: CIFRADO_V1, e: aBase64(efimera), n: aBase64(n), para: envueltas }, cifrado };
+  return { cabecera: { v, e: aBase64(efimera), n: aBase64(n), para: envueltas }, contenido };
+}
+
+function cerrar(bytes: Uint8Array, para: Destinatario[]): { cabecera: Cabecera; cifrado: Uint8Array } {
+  const { cabecera, contenido } = nuevaCabecera(para, CIFRADO_V1);
+  return { cabecera, cifrado: xchacha20poly1305(contenido, deBase64(cabecera.n), AAD).encrypt(bytes) };
 }
 
 /**
@@ -351,8 +372,35 @@ export function concederAcceso(
   para: Destinatario,
   accesos: Acceso[] = [],
 ): Acceso {
-  const cabecera = typeof objeto === 'string' ? cabeceraDeTexto(objeto) : cabeceraDeArchivo(objeto).cabecera;
-  const o = objetoDe(objeto);
+  const cabecera = typeof objeto === 'string' ? cabeceraDeTexto(objeto) : cabeceraDeUnaPieza(objeto);
+  return envolverAcceso(cabecera, objetoDe(objeto), yo, secreta, para, accesos);
+}
+
+/**
+ * Lo mismo para un archivo GRANDE, sin bajarlo entero: basta su hash (el que
+ * anuncia el manifiesto, `hashPorTrozos`) y sus primeros bytes, que llevan la
+ * cabecera (ver `largoDeCabecera`). Si los bytes no son de ese hash, quien use
+ * el acceso lo notará: comprueba el archivo entero contra el hash.
+ */
+export function concederAccesoAArchivo(
+  hash: string,
+  primeros: Uint8Array,
+  yo: Address,
+  secreta: Uint8Array,
+  para: Destinatario,
+  accesos: Acceso[] = [],
+): Acceso {
+  return envolverAcceso(cabeceraDeArchivo(primeros).cabecera, hash.toLowerCase(), yo, secreta, para, accesos);
+}
+
+function envolverAcceso(
+  cabecera: Cabecera,
+  o: string,
+  yo: Address,
+  secreta: Uint8Array,
+  para: Destinatario,
+  accesos: Acceso[],
+): Acceso {
   const contenido = contenidoDe(cabecera, o, yo, secreta, accesos);
   const destino = deBase64(para.clave);
   if (destino.length !== 32) throw new Error(`La clave de ${para.cuenta} no tiene 32 bytes.`);
@@ -374,9 +422,17 @@ export function concederAcceso(
  * acceso para ESE objeto. Sirve para enseñar «esperando acceso» sin pedir firmas.
  */
 export function puedeAbrir(objeto: string | Uint8Array, yo: Address, accesos: Acceso[] = []): boolean {
-  const cabecera = typeof objeto === 'string' ? cabeceraDeTexto(objeto) : cabeceraDeArchivo(objeto).cabecera;
+  const cabecera = typeof objeto === 'string' ? cabeceraDeTexto(objeto) : cabeceraDeUnaPieza(objeto);
+  return puedeAbrirCabecera(cabecera, objetoDe(objeto), yo, accesos);
+}
+
+/** Lo mismo para un archivo grande: su hash y sus primeros bytes. */
+export function puedeAbrirArchivo(hash: string, primeros: Uint8Array, yo: Address, accesos: Acceso[] = []): boolean {
+  return puedeAbrirCabecera(cabeceraDeArchivo(primeros).cabecera, hash.toLowerCase(), yo, accesos);
+}
+
+function puedeAbrirCabecera(cabecera: Cabecera, o: string, yo: Address, accesos: Acceso[]): boolean {
   const a = yo.toLowerCase();
-  const o = objetoDe(objeto);
   return cabecera.para.some((p) => p.a === a) || accesos.some((x) => x.a === a && x.o === o);
 }
 
@@ -401,8 +457,17 @@ export function destinatariosDe(sobre: string): string[] {
  */
 const MARCA_ARCHIVO = toBytes(`${CIFRADO_V1}\n`);
 
+/** La versión de un archivo cifrado por su marca, o null si no lleva ninguna. */
+function versionDeArchivo(bytes: Uint8Array): Cabecera['v'] | null {
+  if (bytes.length < MARCA_ARCHIVO.length + 4) return null;
+  if (MARCA_ARCHIVO.every((b, i) => bytes[i] === b)) return CIFRADO_V1;
+  if (MARCA_V2.every((b, i) => bytes[i] === b)) return CIFRADO_V2;
+  return null;
+}
+
+/** ¿Lleva la marca de un archivo cifrado (de una pieza o por trozos)? Mira la forma, sin abrirlo. */
 export function esArchivoCifrado(bytes: Uint8Array): boolean {
-  return bytes.length > MARCA_ARCHIVO.length + 4 && MARCA_ARCHIVO.every((b, i) => bytes[i] === b);
+  return bytes.length > MARCA_ARCHIVO.length + 4 && versionDeArchivo(bytes) !== null;
 }
 
 export function cifrarArchivo(bytes: Uint8Array, para: Destinatario[]): Uint8Array {
@@ -416,17 +481,383 @@ export function cifrarArchivo(bytes: Uint8Array, para: Destinatario[]): Uint8Arr
   return out;
 }
 
+/** El tope de una cabecera: de sobra para cientos de destinatarios, y no deja pedir gigas de memoria. */
+const MAX_CABECERA = 256 * 1024;
+
 function cabeceraDeArchivo(bytes: Uint8Array): { cabecera: Cabecera; inicio: number } {
-  if (!esArchivoCifrado(bytes)) throw new Error('Este archivo no está cifrado.');
+  const v = versionDeArchivo(bytes);
+  if (!v) throw new Error('Este archivo no está cifrado.');
   const largo = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(MARCA_ARCHIVO.length);
   const inicio = MARCA_ARCHIVO.length + 4;
+  if (largo > MAX_CABECERA) throw new Error('La cabecera del archivo cifrado es demasiado larga.');
   if (inicio + largo > bytes.length) throw new Error('El archivo cifrado está cortado.');
   const cabecera = JSON.parse(bytesToString(bytes.subarray(inicio, inicio + largo))) as Cabecera;
-  if (cabecera.v !== CIFRADO_V1) throw new Error('Versión de cifrado desconocida.');
+  if (cabecera.v !== v) throw new Error('Versión de cifrado desconocida.');
+  if (v === CIFRADO_V2 && cabecera.t !== TROZO_CIFRADO) throw new Error('Tamaño de trozo desconocido.');
   return { cabecera, inicio: inicio + largo };
 }
 
+/**
+ * La cabecera de un archivo cifrado de una pieza (v1). Uno por trozos no vale
+ * aquí: su hash no es el keccak256 de sus bytes (ver `hashPorTrozos`), y con
+ * el de sus bytes un acceso señalaría otra cosa. Esos van por
+ * `concederAccesoAArchivo` y `AbrirArchivoGrande`.
+ */
+function cabeceraDeUnaPieza(bytes: Uint8Array): Cabecera {
+  const { cabecera } = cabeceraDeArchivo(bytes);
+  if (cabecera.v !== CIFRADO_V1) throw new Error('Un archivo grande se abre por trozos (AbrirArchivoGrande).');
+  return cabecera;
+}
+
 export function descifrarArchivo(bytes: Uint8Array, yo: Address, secreta: Uint8Array, accesos: Acceso[] = []): Uint8Array {
-  const { cabecera, inicio } = cabeceraDeArchivo(bytes);
-  return abrir(cabecera, bytes.subarray(inicio), objetoDe(bytes), yo, secreta, accesos);
+  const cabecera = cabeceraDeUnaPieza(bytes);
+  return abrir(cabecera, bytes.subarray(largoDeCabecera(bytes)!), objetoDe(bytes), yo, secreta, accesos);
+}
+
+/**
+ * Cuántos bytes hay que leer del principio de un archivo cifrado para tener su
+ * cabecera entera, mirando los 20 primeros; o null si no lleva la marca.
+ */
+export function largoDeCabecera(primeros: Uint8Array): number | null {
+  if (!versionDeArchivo(primeros)) return null;
+  const largo = new DataView(primeros.buffer, primeros.byteOffset, primeros.byteLength).getUint32(MARCA_ARCHIVO.length);
+  return largo > MAX_CABECERA ? null : MARCA_ARCHIVO.length + 4 + largo;
+}
+
+
+/* ── archivos grandes: cifrados por trozos ────────────────────────────── */
+
+/**
+ * La v2, para archivos GRANDES (los de más de 25 MB, hasta 300 MB).
+ *
+ * XChaCha20-Poly1305 de una pieza pide tener el archivo entero en memoria para
+ * cifrarlo y para comprobarlo, y 300 MB no caben en un teléfono. Aquí el
+ * contenido va en TROZOS de 1 MiB, cada uno con su etiqueta: se cifra, se sube,
+ * se baja y se abre de trozo en trozo, sin tener nunca más de unos megas.
+ *
+ * El archivo: la marca `panal-cifrado-2\n`, el largo de la cabecera (u32 big
+ * endian), la cabecera en JSON —la de la v1, con `v` = panal-cifrado-2 y `t` =
+ * el tamaño del trozo— y los trozos cifrados, uno tras otro.
+ *
+ * El trozo i se cifra con la clave de contenido y el nonce de la cabecera con
+ * sus 8 últimos bytes cambiados por i (big endian), y sus datos asociados dicen
+ * si es el último (la construcción STREAM): cambiar dos trozos de sitio, quitar
+ * trozos del final o añadir más rompe la comprobación. Un archivo vacío lleva
+ * un trozo vacío, que es el último.
+ *
+ * La clave de contenido se envuelve para cada destinatario igual que en la v1,
+ * así que los accesos (disputas, tablón) funcionan igual. Lo que se anuncia y
+ * se ancla es el hash de ESTOS bytes, pero el de `hashPorTrozos`, no su
+ * keccak256: el buzón y R2 guardan lo que no pueden leer, y quien lo baja lo
+ * comprueba.
+ */
+export const CIFRADO_V2 = 'panal-cifrado-2';
+
+/** El trozo de la v2: 1 MiB de contenido, más los 16 bytes de su etiqueta. */
+export const TROZO_CIFRADO = 1024 * 1024;
+
+const ETIQUETA = 16;
+const MARCA_V2 = toBytes(`${CIFRADO_V2}\n`);
+
+function nonceDeTrozo(base: Uint8Array, i: number): Uint8Array {
+  const n = base.slice();
+  new DataView(n.buffer).setBigUint64(16, BigInt(i));
+  return n;
+}
+
+function aadDeTrozo(ultimo: boolean): Uint8Array {
+  const aad = new Uint8Array(MARCA_V2.length);
+  aad.set(MARCA_V2.subarray(0, MARCA_V2.length - 1), 0);
+  aad[MARCA_V2.length - 1] = ultimo ? 1 : 0;
+  return aad;
+}
+
+/** Una cola de bytes de la que se sacan pedazos exactos sin copiar el resto. */
+class Cola {
+  private piezas: Uint8Array[] = [];
+  largo = 0;
+
+  meter(b: Uint8Array): void {
+    if (b.length === 0) return;
+    this.piezas.push(b);
+    this.largo += b.length;
+  }
+
+  /** Los `n` primeros bytes, sin sacarlos. */
+  mirar(n: number): Uint8Array {
+    const out = new Uint8Array(Math.min(n, this.largo));
+    let j = 0;
+    for (const p of this.piezas) {
+      if (j >= out.length) break;
+      const toma = Math.min(p.length, out.length - j);
+      out.set(p.subarray(0, toma), j);
+      j += toma;
+    }
+    return out;
+  }
+
+  /** Saca los `n` primeros bytes (o los que haya). */
+  sacar(n: number): Uint8Array {
+    const out = new Uint8Array(Math.min(n, this.largo));
+    let j = 0;
+    while (j < out.length) {
+      const p = this.piezas[0]!;
+      const toma = Math.min(p.length, out.length - j);
+      out.set(p.subarray(0, toma), j);
+      j += toma;
+      if (toma === p.length) this.piezas.shift();
+      else this.piezas[0] = p.subarray(toma);
+    }
+    this.largo -= out.length;
+    return out;
+  }
+}
+
+/* ── el hash de un archivo grande ── */
+
+/**
+ * El hash de un archivo grande: `keccak256("panal-trozos-1" ‖ sha256(p₀) ‖ …
+ * ‖ sha256(pₙ₋₁))`, donde pᵢ son sus bytes en pedazos de 1 MiB (el último, lo
+ * que quede; un archivo vacío es un pedazo vacío).
+ *
+ * Por qué no keccak256 de los bytes, como el resto de Panal: keccak en
+ * JavaScript va a unos 8 MB/s, y 300 MB tardarían minutos en un teléfono, dos
+ * veces (al subir y al bajar). SHA-256 lo hace el propio navegador
+ * (`crypto.subtle`), cuarenta veces más rápido, pero no por partes: de ahí los
+ * pedazos. Lo que sale ata los bytes igual que un hash del archivo entero:
+ * cambiar uno cambia el sha256 de su pedazo, y con él el resultado.
+ */
+export const HASH_POR_TROZOS = 'panal-trozos-1';
+
+async function sha256Rapido(b: Uint8Array): Promise<Uint8Array> {
+  const subtle = (globalThis as { crypto?: Crypto }).crypto?.subtle;
+  return subtle ? new Uint8Array(await subtle.digest('SHA-256', b as Uint8Array<ArrayBuffer>)) : sha256(b);
+}
+
+/** El hash por trozos de algo que llega a pedazos. `meter` en orden; `resultado` al acabar. */
+export class HashPorTrozos {
+  private readonly cola = new Cola();
+  private readonly hechos: Uint8Array[] = [];
+  private enCurso: Promise<void> = Promise.resolve();
+  private enVuelo = 0;
+  private pedazos = 0;
+  private final: Hex | null = null;
+
+  private lanzar(pedazo: Uint8Array): void {
+    const i = this.pedazos++;
+    this.enVuelo++;
+    const hecho = sha256Rapido(pedazo).then((h) => {
+      this.hechos[i] = h;
+      this.enVuelo--;
+    });
+    this.enCurso = Promise.all([this.enCurso, hecho]).then(() => undefined);
+  }
+
+  /** Más bytes, en orden. Espera si hay muchos pedazos sin hashear, para no llenar la memoria. */
+  async meter(bytes: Uint8Array): Promise<void> {
+    if (this.final) throw new Error('El hash ya está cerrado.');
+    this.cola.meter(bytes.slice());
+    while (this.cola.largo >= TROZO_CIFRADO) this.lanzar(this.cola.sacar(TROZO_CIFRADO));
+    if (this.enVuelo > 8) await this.enCurso;
+  }
+
+  async resultado(): Promise<Hex> {
+    if (this.final) return this.final;
+    if (this.cola.largo > 0 || this.pedazos === 0) this.lanzar(this.cola.sacar(this.cola.largo));
+    await this.enCurso;
+    const todo = new Uint8Array(MARCA_TROZOS.length + 32 * this.pedazos);
+    todo.set(MARCA_TROZOS, 0);
+    this.hechos.forEach((h, i) => todo.set(h, MARCA_TROZOS.length + 32 * i));
+    this.final = keccak256(todo);
+    return this.final;
+  }
+}
+
+const MARCA_TROZOS = toBytes(HASH_POR_TROZOS);
+
+/** El hash por trozos de unos bytes que ya están en memoria. */
+export async function hashPorTrozos(bytes: Uint8Array): Promise<Hex> {
+  const h = new HashPorTrozos();
+  await h.meter(bytes);
+  return h.resultado();
+}
+
+/* ── cifrar y abrir ── */
+
+/** De dónde salen los bytes de un archivo, a pedazos: un `File` del navegador, sin leerlo entero. */
+export interface FuenteDeBytes {
+  readonly size: number;
+  leer(desde: number, hasta: number): Promise<Uint8Array>;
+}
+
+export function fuenteDeBlob(b: Blob): FuenteDeBytes {
+  return { size: b.size, leer: async (desde, hasta) => new Uint8Array(await b.slice(desde, hasta).arrayBuffer()) };
+}
+
+export function fuenteDeBytes(bytes: Uint8Array): FuenteDeBytes {
+  return { size: bytes.length, leer: async (desde, hasta) => bytes.subarray(desde, hasta) };
+}
+
+/** Cuántos bytes ocupa cifrado por trozos un archivo de `plano` bytes con una cabecera JSON de `cabecera` bytes. */
+export function tamanoCifradoPorTrozos(plano: number, cabecera: number): number {
+  const trozos = Math.max(1, Math.ceil(plano / TROZO_CIFRADO));
+  return MARCA_V2.length + 4 + cabecera + plano + trozos * ETIQUETA;
+}
+
+/**
+ * Un archivo cifrándose por trozos. Sabe cuánto ocupará antes de empezar
+ * (`size`), da los bytes cifrados en orden y en pedazos del tamaño que se le
+ * pidan (`leer`), y al acabar dice su hash por trozos (`hash`), calculado al
+ * pasar. No guarda más que lo que aún no se ha pedido de su último trozo.
+ */
+export class CifradoPorTrozos {
+  readonly size: number;
+  private readonly contenido: Uint8Array;
+  private readonly nonce: Uint8Array;
+  private readonly trozos: number;
+  private readonly hasher = new HashPorTrozos();
+  private readonly cola = new Cola();
+  private siguiente = 0;
+  private dados = 0;
+
+  constructor(
+    private readonly fuente: FuenteDeBytes,
+    para: Destinatario[],
+  ) {
+    const { cabecera, contenido } = nuevaCabecera(para, CIFRADO_V2);
+    const json = toBytes(JSON.stringify({ ...cabecera, t: TROZO_CIFRADO }));
+    const inicio = new Uint8Array(MARCA_V2.length + 4 + json.length);
+    inicio.set(MARCA_V2, 0);
+    new DataView(inicio.buffer).setUint32(MARCA_V2.length, json.length);
+    inicio.set(json, MARCA_V2.length + 4);
+    this.contenido = contenido;
+    this.nonce = deBase64(cabecera.n);
+    this.trozos = Math.max(1, Math.ceil(fuente.size / TROZO_CIFRADO));
+    this.size = tamanoCifradoPorTrozos(fuente.size, json.length);
+    this.cola.meter(inicio);
+  }
+
+  /** Cuántos bytes cifrados se han dado ya. */
+  get leidos(): number {
+    return this.dados;
+  }
+
+  /** Los siguientes `n` bytes cifrados (menos si se acaba). Vacío cuando ya no queda nada. */
+  async leer(n: number): Promise<Uint8Array> {
+    while (this.cola.largo < n && this.siguiente < this.trozos) {
+      const i = this.siguiente++;
+      const desde = i * TROZO_CIFRADO;
+      const plano = await this.fuente.leer(desde, Math.min(desde + TROZO_CIFRADO, this.fuente.size));
+      if (plano.length !== Math.min(TROZO_CIFRADO, this.fuente.size - desde)) throw new Error('El archivo cambió mientras se cifraba.');
+      const ultimo = i === this.trozos - 1;
+      this.cola.meter(xchacha20poly1305(this.contenido, nonceDeTrozo(this.nonce, i), aadDeTrozo(ultimo)).encrypt(plano));
+    }
+    const out = this.cola.sacar(n);
+    this.dados += out.length;
+    await this.hasher.meter(out);
+    return out;
+  }
+
+  /** El hash por trozos del archivo cifrado. Solo cuando ya se ha leído entero. */
+  async hash(): Promise<Hex> {
+    if (this.dados !== this.size) throw new Error('Todavía no se ha cifrado entero.');
+    return this.hasher.resultado();
+  }
+}
+
+/** Cifra por trozos lo que ya está en memoria y da sus bytes y su hash. Para pruebas: los grandes van con `CifradoPorTrozos`. */
+export async function cifrarArchivoPorTrozos(bytes: Uint8Array, para: Destinatario[]): Promise<{ bytes: Uint8Array; hash: Hex }> {
+  const c = new CifradoPorTrozos(fuenteDeBytes(bytes), para);
+  const cifrado = await c.leer(c.size);
+  return { bytes: cifrado, hash: await c.hash() };
+}
+
+/**
+ * Abre un archivo cifrado por trozos a medida que llegan sus bytes, en orden y
+ * en pedazos de cualquier tamaño, y da el contenido de trozo en trozo. Solo
+ * descifra: que los bytes sean los anunciados lo comprueba `AbrirArchivoGrande`.
+ *
+ * `hash` es lo que señala un acceso (`Acceso.o`): quien abre el archivo por un
+ * acceso tiene que darlo. Sale del manifiesto, no del archivo.
+ */
+export class DescifradoPorTrozos {
+  private readonly cola = new Cola();
+  private contenido: Uint8Array | null = null;
+  private nonce: Uint8Array | null = null;
+  private i = 0;
+  private acabado = false;
+
+  constructor(private readonly o: { yo: Address; secreta: Uint8Array; accesos?: Acceso[]; hash?: string }) {}
+
+  private abrirTrozo(cifrado: Uint8Array, ultimo: boolean): Uint8Array {
+    try {
+      return xchacha20poly1305(this.contenido!, nonceDeTrozo(this.nonce!, this.i++), aadDeTrozo(ultimo)).decrypt(cifrado);
+    } catch {
+      throw new Error('El archivo cifrado está dañado o lo han cambiado.');
+    }
+  }
+
+  /** Más bytes del archivo, en orden. Devuelve el contenido que ya se puede dar. */
+  empujar(bytes: Uint8Array): Uint8Array[] {
+    if (this.acabado) throw new Error('El archivo ya estaba entero.');
+    this.cola.meter(bytes.slice());
+    const out: Uint8Array[] = [];
+    if (!this.contenido) {
+      if (this.cola.largo < MARCA_V2.length + 4) return out;
+      const primeros = this.cola.mirar(MARCA_V2.length + 4);
+      if (versionDeArchivo(primeros) !== CIFRADO_V2) throw new Error('Este archivo no está cifrado por trozos.');
+      const largo = largoDeCabecera(primeros);
+      if (largo === null) throw new Error('La cabecera del archivo cifrado es demasiado larga.');
+      if (this.cola.largo < largo) return out;
+      const { cabecera } = cabeceraDeArchivo(this.cola.sacar(largo));
+      this.contenido = contenidoDe(cabecera, (this.o.hash ?? '').toLowerCase(), this.o.yo, this.o.secreta, this.o.accesos ?? []);
+      this.nonce = deBase64(cabecera.n);
+    }
+    // Un trozo entero solo se abre cuando ya hay algo detrás: hasta el final no
+    // se sabe si es el último, y eso va en lo que se comprueba.
+    const entero = TROZO_CIFRADO + ETIQUETA;
+    while (this.cola.largo > entero) out.push(this.abrirTrozo(this.cola.sacar(entero), false));
+    return out;
+  }
+
+  /** Ya no llegan más bytes: abre el último trozo, que tiene que decir que lo es. */
+  terminar(): Uint8Array[] {
+    if (this.acabado) return [];
+    if (!this.contenido || this.cola.largo < ETIQUETA) throw new Error('El archivo cifrado está cortado.');
+    const ultimo = this.abrirTrozo(this.cola.sacar(this.cola.largo), true);
+    this.acabado = true;
+    return [ultimo];
+  }
+}
+
+/**
+ * Abre un archivo grande mientras se baja y comprueba que es el anunciado: su
+ * tamaño y su hash por trozos. Lo que `empujar` va dando ya está descifrado y
+ * autenticado trozo a trozo, pero hasta que `terminar` no acaba bien no se
+ * sabe si el archivo es ESE: quien lo guarda en disco lo borra si falla.
+ */
+export class AbrirArchivoGrande {
+  private readonly d: DescifradoPorTrozos;
+  private readonly h = new HashPorTrozos();
+  private recibidos = 0;
+
+  constructor(private readonly o: { yo: Address; secreta: Uint8Array; accesos?: Acceso[]; hash: string; size: number }) {
+    this.d = new DescifradoPorTrozos(o);
+  }
+
+  async empujar(bytes: Uint8Array): Promise<Uint8Array[]> {
+    this.recibidos += bytes.length;
+    if (this.recibidos > this.o.size) throw new Error('El archivo es más largo de lo anunciado.');
+    await this.h.meter(bytes);
+    return this.d.empujar(bytes);
+  }
+
+  async terminar(): Promise<Uint8Array[]> {
+    if (this.recibidos !== this.o.size) throw new Error('El archivo llegó cortado.');
+    const ultimo = this.d.terminar();
+    if ((await this.h.resultado()).toLowerCase() !== this.o.hash.toLowerCase()) {
+      throw new Error('El archivo no es el que se anunció: su hash no cuadra.');
+    }
+    return ultimo;
+  }
 }

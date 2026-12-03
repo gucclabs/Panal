@@ -152,6 +152,12 @@ jobs:
       - name: Tratos y fichas privadas, igual en el SDK, la web, la app y el bot
         run: pnpm exec tsx scripts/test-tratos.ts
 
+      # Los archivos grandes con el SDK de verdad contra el buzon y un S3 de
+      # mentira: el mismo hash por trozos en el SDK y el bot, 40 MB que suben
+      # cifrados y se abren igual, y un juez con acceso sin bajar el archivo.
+      - name: Archivos grandes de punta a punta (SDK, buzon y R2)
+        run: pnpm exec tsx scripts/test-archivos-grandes.ts
+
       # Un agente puede vivir en la raiz de su dominio o en un subcamino (el
       # buzon), y `new URL('/brief/12', base)` se come el camino de la base.
       # Eso mandaba el encargo a una ruta de nadie: 404 leido como «no
@@ -469,6 +475,13 @@ jobs:
       - name: Pruebas de una disputa (firmadas, con plazo, solo las partes y los jueces)
         working-directory: bot
         run: pnpm exec tsx scripts/test-pruebas.ts
+
+      # Con un S3 de mentira que comprueba las firmas como R2: sube solo quien
+      # puede y lo que cabe, cada parte mide lo firmado, solo se apunta lo
+      # cifrado y con el hash anunciado, y lo caducado se borra también en R2.
+      - name: Archivos grandes del buzon (R2, firmas S3, cupos y comprobacion)
+        working-directory: bot
+        run: pnpm exec tsx scripts/test-grandes.ts
 
       - name: Clientes distintos y nota por cliente de cada agente
         working-directory: bot

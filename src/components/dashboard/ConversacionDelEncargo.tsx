@@ -18,11 +18,21 @@ import type { Destinatario } from '@panal/sdk';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
-import { guardarComoArchivo, tamano } from '@/lib/archivosTablon';
+import { guardarComoArchivo, guardarGrandeComoArchivo, tamano } from '@/lib/archivosTablon';
+import {
+  ErrorDeArchivoGrande,
+  GrandesSinClave,
+  MAX_GRANDE_BYTES,
+  claveDelFallo,
+  esArchivoGrande,
+  grandeDe,
+  type ProgresoDeArchivoGrande,
+} from '@/lib/archivosGrandes';
 import { etiquetaTarea } from '@/lib/escrow';
 import {
   abrirMensaje,
   bajarArchivoDelChat,
+  bajarGrandeDelChat,
   cifradoDeLaConversacion,
   credencialDeConversacion,
   enviarMensaje,
@@ -88,6 +98,9 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [bajando, setBajando] = useState<string | null>(null);
+  /** Cuánto va lo que se sube o se baja de un archivo grande. */
+  const [subida, setSubida] = useState<{ nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number } | null>(null);
+  const [avance, setAvance] = useState<number | null>(null);
   const fin = useRef<HTMLDivElement>(null);
   const elegir = useRef<HTMLInputElement>(null);
 
@@ -145,9 +158,15 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
       setAviso(t('conversacion.maxArchivos', { max: MAX_ARCHIVOS }));
       return;
     }
-    const grande = nuevos.find((f) => f.size > MAX_BYTES);
+    // Hasta 25 MB, por el buzón; más, cifrados a R2, y eso solo si la
+    // conversación va cifrada (las dos partes con su clave publicada).
+    const grande = nuevos.find((f) => (para ? f.size > MAX_GRANDE_BYTES : f.size > MAX_BYTES));
     if (grande) {
-      setAviso(t('conversacion.archivoGrande', { nombre: grande.name }));
+      setAviso(
+        para
+          ? t('grandes.demasiadoGrande', { name: grande.name })
+          : t('conversacion.archivoGrande', { nombre: grande.name }),
+      );
       return;
     }
     setAviso(null);
@@ -165,17 +184,37 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
     setEnviando(true);
     setAviso(null);
     try {
+      // Los grandes no se leen aquí: se cifran y se suben a trozos.
+      const pequenos = adjuntos.filter((f) => !esArchivoGrande(f.size));
+      const grandes = adjuntos.filter((f) => esArchivoGrande(f.size)).map(grandeDe);
       const archivos = await Promise.all(
-        adjuntos.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), ...(f.type ? { mime: f.type } : {}) })),
+        pequenos.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), ...(f.type ? { mime: f.type } : {}) })),
       );
-      await enviarMensaje({ base, taskId: task.id, texto: texto || '📎', archivos, para: para ?? null, cred });
+      const usada = await enviarMensaje({
+        base,
+        taskId: task.id,
+        texto: texto || '📎',
+        archivos,
+        grandes,
+        alProgresar: setSubida,
+        para: para ?? null,
+        cred,
+        firmar,
+      });
+      // Si una subida larga pidió otra firma, se sigue con esa.
+      if (usada !== cred) setCred(usada);
       setBorrador('');
       setAdjuntos([]);
-      await cargar(cred);
+      await cargar(usada);
     } catch (err) {
-      const detalle = err instanceof Error ? err.message.split('\n')[0] : '';
-      setAviso(/^malware/i.test(detalle ?? '') ? t('conversacion.malware', { detalle }) : t('conversacion.errorEnviar', { detalle }));
+      if (err instanceof GrandesSinClave || err instanceof ErrorDeArchivoGrande) {
+        setAviso(t(claveDelFallo(err)));
+      } else {
+        const detalle = err instanceof Error ? err.message.split('\n')[0] : '';
+        setAviso(/^malware/i.test(detalle ?? '') ? t('conversacion.malware', { detalle }) : t('conversacion.errorEnviar', { detalle }));
+      }
     } finally {
+      setSubida(null);
       setEnviando(false);
     }
   };
@@ -184,13 +223,32 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
     if (!cred || !address) return;
     setBajando(a.hash);
     try {
+      if (a.grande) {
+        const blob = await bajarGrandeDelChat({
+          base,
+          taskId: task.id,
+          archivo: a,
+          cred,
+          yo: address as Address,
+          firmar,
+          alProgresar: setAvance,
+        });
+        // También pasa por la revisión, leída a pedazos.
+        await guardarGrandeComoArchivo(a.name, blob, a.mime);
+        return;
+      }
       const bytes = await bajarArchivoDelChat({ base, taskId: task.id, archivo: a, cred, yo: address as Address, firmar });
       // Pasa por la revisión: si es sospechoso, se pregunta antes de guardarlo.
       await guardarComoArchivo(a.name, bytes, a.mime);
-    } catch {
-      setAviso(t('conversacion.archivoError', { nombre: a.name }));
+    } catch (err) {
+      setAviso(
+        err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado'
+          ? t('grandes.error.cambiado')
+          : t('conversacion.archivoError', { nombre: a.name }),
+      );
     } finally {
       setBajando(null);
+      setAvance(null);
     }
   };
 
@@ -267,7 +325,10 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                       >
                         {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
                         <span className="min-w-0 truncate">{a.name}</span>
-                        <span className="ml-auto shrink-0 font-mono text-ink-3">{tamano(a.size)}</span>
+                        {a.grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
+                        <span className="ml-auto shrink-0 font-mono text-ink-3">
+                          {bajando === a.hash && avance !== null ? `${Math.floor(avance * 100)} %` : tamano(a.size)}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -283,6 +344,14 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
       </div>
 
       {aviso && <p className="text-[0.8125rem] text-terra">{aviso}</p>}
+      {subida && (
+        <p className="inline-flex items-center gap-2 text-[0.75rem] text-ink-2">
+          <Loader2 size={13} className="animate-spin" aria-hidden />
+          {subida.fase === 'comprobando'
+            ? t('grandes.comprobando', { name: subida.nombre })
+            : t('grandes.subiendo', { name: subida.nombre, pct: Math.floor(subida.parte * 100) })}
+        </p>
+      )}
 
       {estado === 'caducada' ? (
         <button
@@ -298,6 +367,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
             <ul className="flex flex-wrap gap-1.5">
               {adjuntos.map((f, i) => (
                 <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[0.75rem] text-ink-2">
+                  {esArchivoGrande(f.size) && <Lock size={10} className="shrink-0 text-olive" aria-hidden />}
                   <span className="max-w-[10rem] truncate">{f.name}</span>
                   <button
                     type="button"

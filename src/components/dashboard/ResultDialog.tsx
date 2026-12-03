@@ -36,16 +36,21 @@ import { cn } from '@/lib/utils';
 import { guardarEntrega, leerEntrega, textoDeEntrega } from '@/lib/expedientes';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import AvisoEjecutable from '@/components/AvisoEjecutable';
-import { guardarComoArchivo } from '@/lib/archivosTablon';
+import { guardarComoArchivo, guardarGrandeComoArchivo } from '@/lib/archivosTablon';
 import {
   FileVerificationError,
   downloadDeliveredFile,
   enLaCopiaDelBuzon,
   formatBytes,
   parseFilesManifest,
+  parseLargeFilesManifest,
   stripFilesManifest,
   type DeliveredFile,
 } from '@/lib/deliveredFiles';
+import { ErrorDeArchivoGrande, bajarGrande, urlDeGrande } from '@/lib/archivosGrandes';
+
+/** Los archivos de una entrega: los de siempre y los grandes, que se bajan de R2. */
+const archivosDe = (texto: string): DeliveredFile[] => [...parseFilesManifest(texto), ...parseLargeFilesManifest(texto)];
 
 type Phase = 'loadingAgent' | 'noEndpoint' | 'ready' | 'signing' | 'fetching' | 'done' | 'forbidden' | 'fetchError';
 
@@ -84,7 +89,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
   const [reloadTick, setReloadTick] = useState(0);
   /** Archivos que anuncia la entrega, leídos del manifiesto del texto. */
   const [files, setFiles] = useState<DeliveredFile[]>(() =>
-    copia ? parseFilesManifest(textoDeEntrega(copia)) : [],
+    copia ? archivosDe(textoDeEntrega(copia)) : [],
   );
   /**
    * La firma se guarda porque la MISMA abre el texto y todos los archivos. Sin
@@ -102,6 +107,8 @@ export default function ResultDialog({ task }: { task: RealTask }) {
   const [cifrada, setCifrada] = useState(() => copia?.claro !== undefined);
   /** Estado de cada descarga, por nombre de archivo. */
   const [descargas, setDescargas] = useState<Record<string, 'bajando' | 'ok' | 'mismatch' | 'error'>>({});
+  /** Cuánto va de cada grande que se está bajando (0 a 1). */
+  const [avance, setAvance] = useState<Record<string, number>>({});
 
   // 1. Registry activo → metadataURI del agente → URL del bot.
   useEffect(() => {
@@ -218,7 +225,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
       setDeCopia(false);
       // Los archivos van anunciados DENTRO del texto, así que su hash queda
       // cubierto por el mismo resultHash que se acaba de comprobar arriba.
-      setFiles(parseFilesManifest(legible));
+      setFiles(archivosDe(legible));
       setPhase('done');
     } catch (err) {
       // El usuario rechazó la firma: volvemos al estado listo sin error ruidoso.
@@ -237,6 +244,10 @@ export default function ResultDialog({ task }: { task: RealTask }) {
   const bajarArchivo = async (file: DeliveredFile) => {
     if (!address) return;
     setDescargas((d) => ({ ...d, [file.name]: 'bajando' }));
+    if (file.porTrozos) {
+      await bajarGrandeDeLaEntrega(file);
+      return;
+    }
     try {
       // Aquí puede pedirse la firma por primera vez: leyendo una copia guardada
       // no ha hecho falta ninguna hasta ahora.
@@ -283,6 +294,50 @@ export default function ResultDialog({ task }: { task: RealTask }) {
     } catch (err) {
       const roto = err instanceof FileVerificationError && /hash|size/.test(err.message);
       setDescargas((d) => ({ ...d, [file.name]: roto ? 'mismatch' : 'error' }));
+    }
+  };
+
+  /**
+   * Un archivo grande: el buzón de Panal da, con la misma firma, una URL de R2
+   * que vale una hora; se baja de ahí, se abre a trozos con la clave de esta
+   * cuenta y, si al final no es el anunciado, no se guarda. Siempre van
+   * cifrados y siempre en el buzón de Panal de quien trabaja.
+   */
+  const bajarGrandeDeLaEntrega = async (file: DeliveredFile) => {
+    if (!address) return;
+    try {
+      const credencial = await conFirma();
+      const url = await urlDeGrande({
+        base: urlDeBuzon(task.worker),
+        taskId: task.id,
+        hash: file.hash,
+        para: 'entrega',
+        cabeceras: async () => cabecerasFirma(address, credencial.firma, credencial.expira),
+      });
+      const clave = await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }));
+      const blob = await bajarGrande({
+        url,
+        archivo: file,
+        yo: address as Address,
+        secreta: clave.secreta,
+        alProgresar: (parte) => setAvance((a) => ({ ...a, [file.name]: parte })),
+      });
+      const guardado = await guardarGrandeComoArchivo(file.name, blob, file.mime);
+      setDescargas((d) => {
+        const resto = { ...d };
+        if (guardado) resto[file.name] = 'ok';
+        else delete resto[file.name];
+        return resto;
+      });
+    } catch (err) {
+      const roto = err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado';
+      setDescargas((d) => ({ ...d, [file.name]: roto ? 'mismatch' : 'error' }));
+    } finally {
+      setAvance((a) => {
+        const resto = { ...a };
+        delete resto[file.name];
+        return resto;
+      });
     }
   };
 
@@ -375,6 +430,11 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                         {formatBytes(file.size)}
                         {file.mime ? ` · ${file.mime}` : ''}
                       </p>
+                      {file.porTrozos && (
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-olive">
+                          <Lock size={10} aria-hidden /> {t('grandes.etiqueta')}
+                        </p>
+                      )}
                       <AvisoEjecutable nombre={file.name} mime={file.mime} className="mt-1" />
                       {estado === 'mismatch' && (
                         <p className="mt-1 text-[0.75rem] font-medium text-terra">{t('tasks.fileMismatch')}</p>
@@ -395,7 +455,11 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                       className="shrink-0 rounded-full border border-line px-3 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
                     >
                       {estado === 'bajando' ? (
-                        <Loader2 size={13} className="animate-spin" />
+                        avance[file.name] !== undefined ? (
+                          <span className="font-mono text-[11px]">{Math.floor(avance[file.name]! * 100)} %</span>
+                        ) : (
+                          <Loader2 size={13} className="animate-spin" />
+                        )
                       ) : (
                         t('tasks.fileDownload')
                       )}

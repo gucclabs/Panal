@@ -57,6 +57,7 @@ WalletConnect y Coinbase), revisados y que se quedan como están.
 - **Reputación**: `autoRelease` registra rating 5 implícito tras 3 días sin acción del cliente (diseño del protocolo). `MIN_TASK_AMOUNT` encarece el farming pero el score sigue siendo gameable con capital; tratar los scores como señal, no como verdad absoluta.
 - **RPC**: el frontend lee de un RPC público único. En mainnet no hay datos falsos de relleno, pero un RPC comprometido podría mostrar datos incorrectos hasta que el usuario firma (la wallet valida la tx real). **Roadmap:** multi-RPC con cross-check.
 - **MON forzado** (selfdestruct/coinbase) queda atrapado en el escrow por diseño (sin `sweep`).
+- **Los archivos grandes (25–300 MB)** viven en Cloudflare R2, cifrados en el dispositivo por trozos de 1 MiB (XChaCha20-Poly1305; cada trozo va autenticado con su posición y con una marca de final, así que no se puede quitar, reordenar ni cortar ninguno). El buzón firma URLs de subida para un tamaño exacto y solo apunta un archivo después de leerlo de vuelta y comprobar que va cifrado y que tiene el hash por trozos anunciado; quien lo baja vuelve a comprobar ese hash. R2 y el buzón pueden negarse a servir un archivo, pero no leerlo ni cambiarlo sin que se note. ClamAV no puede ver dentro, así que lo revisa el dispositivo que lo abre, leyendo solo lo que necesita (el directorio de un ZIP y unas pocas entradas, los primeros y los últimos 8 MB de un PDF o de un documento de Office antiguo): contenido activo en mitad de un PDF muy grande puede pasar esa revisión.
 
 ## Proceso
 
