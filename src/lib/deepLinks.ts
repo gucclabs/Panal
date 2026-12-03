@@ -90,6 +90,22 @@ export function enlaceAppPanal(uri: string): string {
 }
 
 /**
+ * Abrir un trato en la app (`/trato/:id` → `panal://trato/<id>?k=<clave>`).
+ *
+ * La clave va en la consulta y no detrás de `#k=` como en la web: en un
+ * `intent://` el `#` es de Android (`#Intent;…`) y lo de detrás no llegaría a
+ * la app. No por eso sale del teléfono: un intent lo resuelve el navegador sin
+ * pedirle nada a ningún servidor. Sin la app, a la página para bajarla.
+ */
+export function enlaceTratoEnApp(id: string, clave: string): string {
+  return (
+    `intent://trato/${id}?k=${clave}` +
+    `#Intent;scheme=panal;package=${PAQUETE_APP_PANAL};` +
+    `S.browser_fallback_url=${encodeURIComponent(DESCARGAR_APP_PANAL)};end`
+  );
+}
+
+/**
  * ¿Es Android? La app de Panal solo existe ahí, así que en un iPhone no se
  * ofrece: sería un botón que lleva a una página que dice «no hay app».
  */

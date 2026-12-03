@@ -3225,6 +3225,8 @@
     "reintentar": "重试",
     "sinClave": "缺少约定密钥",
     "sinClaveTexto": "请打开对方发给你的完整链接：密钥在末尾 #k= 之后。没有密钥只能看到价格和期限，看不到工作内容。",
+    "abrirEnApp": "在 Panal 应用中打开",
+    "abrirEnAppNota": "如果这部手机上装有 Panal 应用，约定会在应用中打开，并用其中的钱包签名。",
     "ilegible": "此密钥无法打开描述。",
     "sobreLaMesa": "当前报价",
     "acordado": "已商定",

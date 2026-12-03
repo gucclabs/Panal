@@ -49,6 +49,7 @@ import {
   activeChain,
 } from '@/contracts/config';
 import { EN_PLAY } from '~/lib/canal';
+import { abrirEnlaceDeTrato } from '~/lib/enlaceDeTrato';
 import {
   FirmaBloqueada,
   abiDelEscrow,
@@ -57,7 +58,9 @@ import {
   esEscrow,
   esTablon,
   esTokenDePago,
+  esMensajeDeTrato,
   permitirEncargo,
+  permitirMensajeDeTrato,
   permitirPago,
   permitirTablon,
   revisarMensaje,
@@ -230,8 +233,10 @@ export function describir(metodo: string, params: unknown, cuenta: Address, ahor
       case 'personal_sign': {
         const [datos, de] = (params ?? []) as [string, string];
         if (!de || !isAddress(de) || !isAddressEqual(de, cuenta)) return bloqueada(`firmar como ${String(de)}`);
-        revisarMensaje(datos, cuenta);
         const texto = isHex(datos) ? hexToString(datos) : datos;
+        // Los de un trato comprometen: la hoja los enseña enteros y se arman al
+        // aceptarla (ver `armar`). Los demás, la política los decide ya.
+        if (!esMensajeDeTrato(texto)) revisarMensaje(datos, cuenta);
         return { tipo: 'mensaje', texto };
       }
 
@@ -357,6 +362,9 @@ export function armar(p: Peticion, ahora = Date.now()): void {
       return;
     case 'pagoMon':
       permitirPago({ spender: p.a, value: p.importe, token: X402_NATIVE }, ahora);
+      return;
+    case 'mensaje':
+      if (esMensajeDeTrato(p.texto)) permitirMensajeDeTrato(p.texto, ahora);
       return;
     case 'aprobar':
       // Al tablón: lo que se aprueba es para publicar (o elegir) por ese importe
@@ -633,8 +641,13 @@ function obtenerCliente(): Promise<ClienteWC> {
   return cliente;
 }
 
-/** Un enlace `panal://`: con sesión dentro, se empareja; a secas, solo despierta al cliente. */
+/**
+ * Un enlace `panal://`: con sesión dentro, se empareja; a secas, solo despierta
+ * al cliente. Uno de un trato (`panal://trato/…`) no es del puente: se apunta
+ * para que la app abra su pantalla, y no despierta nada.
+ */
 async function alEnlace(url: string): Promise<void> {
+  if (abrirEnlaceDeTrato(url)) return;
   const uri = uriDeEnlace(url);
   if (!uri && !url.startsWith('panal://')) return;
   try {

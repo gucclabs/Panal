@@ -146,6 +146,22 @@ dice('mandar $PANAL a otro, no', pu.describir('eth_sendTransaction', [{ from: yo
 dice('una llamada a un contrato que no es de Panal, no', pu.describir('eth_sendTransaction', [{ from: yo, to: otro, data: '0x095ea7b3' }], yo).tipo === 'bloqueada');
 d = pu.describir('eth_sendTransaction', [{ from: yo, to: agente, value: '0x6f05b59d3b20000' }], yo);
 dice('MON a secas se lee como pago de un mensaje', d.tipo === 'pagoMon' && d.importe === 500000000000000000n);
+{
+  // Un trato que la web firma con la app de wallet: la hoja lo enseña entero y
+  // solo al aceptarla queda armado, con ese texto y para una firma.
+  const { mensajeDeOferta } = await import('@panal/sdk');
+  const texto = mensajeDeOferta('ab'.repeat(16), 1, 'paga', { precio: '0.5', moneda: 'MON', plazoDias: 7 }, `0x${'cd'.repeat(32)}`);
+  const dt = pu.describir('personal_sign', [stringToHex(texto), yo], yo);
+  dice('una oferta de trato se lee entera, sin bloquearla', dt.tipo === 'mensaje' && dt.texto === texto);
+  let bloqueado = false;
+  try { politica.revisarMensaje(stringToHex(texto), yo); } catch { bloqueado = true; }
+  dice('pero sin aceptar la hoja no se firma', bloqueado);
+  pu.armar(dt);
+  let paso = true;
+  try { politica.revisarMensaje(stringToHex(texto), yo); } catch { paso = false; }
+  dice('aceptada, se firma', paso);
+  politica.olvidarPermisos();
+}
 dice('mandado desde otra cuenta, no', pu.describir('eth_sendTransaction', [{ from: otro, to: agente, value: '0x1' }], yo).tipo === 'bloqueada');
 dice('crear un contrato, no', pu.describir('eth_sendTransaction', [{ from: yo, data: '0x6080' }], yo).tipo === 'bloqueada');
 dice('un método que no se contesta, no', pu.describir('eth_sign', [yo, '0x00'], yo).tipo === 'bloqueada');

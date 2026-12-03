@@ -33,13 +33,15 @@
  *     de «entregar» lo cobra.
  *   - Mensajes, solo los de Panal: `Panal brief #12`, `Panal resultado #12 · …`,
  *     los del buzón del tablón con reglas y los de subir y leer los archivos
- *     de un mensaje del chat.
+ *     de un mensaje del chat. Los de un trato (ofrecer, aceptar, cancelar),
+ *     solo el texto exacto que la pantalla del trato acaba de enseñar.
  *   - Datos tipados, solo el permit de x402 en una moneda que Panal acepta
  *     ($PANAL, GHO, USDC o AUSD), al agente, por el importe y EN LA MONEDA que
  *     enseñó la hoja del chat, y que caduque pronto.
  *   - Y el pago por mensaje en MON, que no se firma sino que se MANDA: una
  *     transferencia sin datos, al agente y por el importe exacto que enseñó
- *     la hoja del chat. Es el único MON suelto que sale por aquí.
+ *     la hoja del chat. El regalo de gas de un trato va igual: a quien cobra
+ *     y por lo que enseñó el botón. Son el único MON suelto que sale por aquí.
  *
  * Lo que una hoja confirma se ARMA aquí justo antes de firmar y se GASTA al
  * firmar: vale para una firma y caduca a los pocos minutos.
@@ -229,6 +231,7 @@ interface TablonArmado {
 let encargo: EncargoArmado | null = null;
 let pago: PagoArmado | null = null;
 let tablon: TablonArmado | null = null;
+let mensajeDeTrato: { texto: string; vence: number } | null = null;
 
 /** La hoja de encargar, justo antes de pedir el `createTask`. */
 export function permitirEncargo(e: { worker: Address; amount: bigint; currency: Address }, ahora = Date.now()): void {
@@ -245,11 +248,31 @@ export function permitirTablon(t: Omit<TablonArmado, 'vence'>, ahora = Date.now(
   tablon = { ...t, vence: ahora + VIDA_PERMISO_MS };
 }
 
+/**
+ * El regalo de gas de un trato: quien paga le manda MON a quien cobra para que
+ * pueda darse de alta. Es una transferencia suelta, así que pasa por la misma
+ * puerta que el MON por mensaje: sin datos, a esa cuenta y por ese importe.
+ */
+export function permitirRegaloDeGas(r: { destino: Address; value: bigint }, ahora = Date.now()): void {
+  permitirPago({ spender: r.destino, value: r.value, token: X402_NATIVE }, ahora);
+}
+
+/**
+ * La pantalla del trato, justo antes de firmar una oferta, una aceptación o
+ * una cancelación. No mueven dinero, pero comprometen: la oferta aceptada es
+ * lo que después se paga. Por eso no basta con la forma: pasa solo este
+ * texto, entero, y una vez.
+ */
+export function permitirMensajeDeTrato(texto: string, ahora = Date.now()): void {
+  mensajeDeTrato = { texto, vence: ahora + VIDA_PERMISO_MS };
+}
+
 /** Al cerrar la sesión no queda nada armado para la siguiente. */
 export function olvidarPermisos(): void {
   encargo = null;
   pago = null;
   tablon = null;
+  mensajeDeTrato = null;
 }
 
 /* ── las comprobaciones ─────────────────────────────────────────────────── */
@@ -270,7 +293,8 @@ export function revisarTransaccion(t: { to?: Address; data?: Hex; value?: bigint
 
   // MON por mensaje: la transferencia que la hoja del chat acaba de enseñar.
   // Sin datos —una transferencia, no una llamada—, al agente y por el importe
-  // exacto, que lleva unas unidades al azar y no se repite.
+  // exacto, que lleva unas unidades al azar y no se repite. El regalo de gas de
+  // un trato entra por aquí también (`permitirRegaloDeGas`).
   const p = pago;
   if (p && p.vence >= ahora && isAddressEqual(p.token, X402_NATIVE) && isAddressEqual(t.to, p.spender)) {
     if (datos !== '0x' || valor !== p.value) {
@@ -373,9 +397,25 @@ export function revisarTransaccion(t: { to?: Address; data?: Hex; value?: bigint
   bloquear(`una transacción a ${t.to}, que no es un contrato de Panal`);
 }
 
+/** Los mensajes de un trato empiezan así (`mensajeDeOferta` y compañía, en el SDK). */
+const FORMA_DE_TRATO = /^Panal · trato [0-9a-f]{32}\n/;
+
+/** Si un texto es de un trato: el puente lo enseña entero y lo arma al aceptar. */
+export function esMensajeDeTrato(texto: string): boolean {
+  return FORMA_DE_TRATO.test(texto);
+}
+
 /** Un `personal_sign`. Llega en hexadecimal, como lo manda viem. */
-export function revisarMensaje(datos: string, dueno: Address): void {
+export function revisarMensaje(datos: string, dueno: Address, ahora = Date.now()): void {
   const texto = isHex(datos) ? hexToString(datos) : datos;
+  if (FORMA_DE_TRATO.test(texto)) {
+    const m = mensajeDeTrato;
+    if (!m || m.vence < ahora || m.texto !== texto) {
+      bloquear(`un mensaje de trato que la pantalla no ha enseñado: «${texto.slice(0, 80)}»`);
+    }
+    mensajeDeTrato = null;
+    return;
+  }
   // Las del cifrado, solo para la cuenta de este llavero: ver `firmaCifrado.ts`.
   if (MENSAJES_DE_PANAL.test(texto) || esFirmaDelCifrado(texto, dueno)) return;
   if (MENSAJES_DE_ARCHIVOS.some((r) => r.test(texto))) return;
