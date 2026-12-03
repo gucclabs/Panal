@@ -228,6 +228,8 @@ export { esFichaPrivada, esTokenPrivado, tokenPrivado } from './privado.js';
 export {
   CADUCIDAD_TRATO_DIAS,
   DECIMALES_DE_TRATO,
+  HOLGURA_DEL_PAGO_S,
+  REVISION_DE_TRATO_HORAS,
   MAX_DESCRIPCION_TRATO,
   MAX_NOMBRE_TRATO,
   MAX_OFERTAS_TRATO,
@@ -245,6 +247,10 @@ export {
   enlaceDeTrato,
   esClaveDeTrato,
   esIdDeTrato,
+  accesoDeTrato,
+  esAccesoDeTrato,
+  verificadorDeAcceso,
+  falloDelPago,
   estadoDeTrato,
   falloDeTerminos,
   hashDeOferta,
@@ -270,6 +276,8 @@ export type {
   RolDeTrato,
   TerminosDeTrato,
   Trato,
+  EncargoDeTrato,
+  FalloDelPago,
 } from './tratos.js';
 export type { TipoDeAgente } from './tipo.js';
 

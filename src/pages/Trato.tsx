@@ -57,7 +57,7 @@ import {
   type TratoLeido,
 } from '@/lib/tratos';
 import { esRechazoDeFirma, mensajeDeFallo } from '@/lib/fallosDeTrato';
-import { SinClaveDeQuienCobra, pagarTrato, type PasoDePago } from '@/lib/pagarTrato';
+import { SinClaveDeQuienCobra, comprobarPagoDeTrato, pagarTrato, type PasoDePago } from '@/lib/pagarTrato';
 import {
   REGALO_DE_GAS_MON,
   SALDO_JUSTO_WEI,
@@ -306,34 +306,7 @@ export default function Trato() {
         )}
 
         {trato.estado === 'pagado' && trato.tarea && (
-          <div className={tarjeta}>
-            <p className="flex items-center gap-2 text-[1.0625rem] font-semibold text-ink">
-              <Check size={18} className="text-emerald-600" aria-hidden />
-              {t('trato.pagado.titulo')}
-            </p>
-            <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
-              {t('trato.pagado.texto', { taskId: trato.tarea.taskId })}
-            </p>
-            {miRol && (
-              <>
-                <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
-                  {miRol === 'paga'
-                    ? t('trato.pagado.paga', { nombre: nombreDe('cobra') })
-                    : t('trato.pagado.cobra')}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {miRol === 'paga' && cobra && (
-                    <Link to={`/chat/onchain-${cobra.toLowerCase()}`} className={botonPrimario}>
-                      {t('trato.pagado.irChat')}
-                    </Link>
-                  )}
-                  <Link to="/dashboard" className={miRol === 'paga' ? botonSecundario : botonPrimario}>
-                    {t('trato.pagado.irPanel')}
-                  </Link>
-                </div>
-              </>
-            )}
-          </div>
+          <Pagado trato={trato} miRol={miRol} cobra={cobra} nombreDeQuienCobra={nombreDe('cobra')} />
         )}
 
         {(trato.estado === 'cancelado' || trato.estado === 'caducado') && (
@@ -439,6 +412,88 @@ function TarjetaDeOferta({
   );
 }
 
+/**
+ * El trato pagado. Antes de decirle a nadie que empiece, se lee el encargo en
+ * la cadena y se compara con lo acordado (`falloDelPago`): el buzón ya lo hizo,
+ * pero esta página no se fía de él, y quien paga podría haber creado el
+ * encargo a mano con menos plazo para recuperar el dinero.
+ */
+function Pagado({
+  trato,
+  miRol,
+  cobra,
+  nombreDeQuienCobra,
+}: {
+  trato: TratoLeido;
+  miRol: RolDeTrato | null;
+  cobra: Address | null;
+  nombreDeQuienCobra: string;
+}) {
+  const { t } = useTranslation();
+  const taskId = trato.tarea!.taskId;
+  const pago = useQuery({
+    queryKey: ['pago-de-trato', trato.id, taskId],
+    queryFn: () => comprobarPagoDeTrato(trato),
+    staleTime: 5 * 60_000,
+    retry: 2,
+  });
+
+  if (pago.isPending) {
+    return (
+      <div className={tarjeta}>
+        <p className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
+          <Loader2 size={16} className="animate-spin" aria-hidden />
+          {t('trato.pagado.comprobando')}
+        </p>
+      </div>
+    );
+  }
+
+  if (pago.data) {
+    return (
+      <div className={cn(tarjeta, 'border-amber-500/50 bg-amber-500/10')} role="alert">
+        <p className="flex items-center gap-2 text-[1.0625rem] font-semibold text-ink">
+          <TriangleAlert size={18} className="text-amber-600" aria-hidden />
+          {t('trato.pagado.noCuadraTitulo')}
+        </p>
+        <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
+          {t('trato.pagado.noCuadraTexto', { taskId, motivo: t(`trato.pagado.motivos.${pago.data}`) })}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={tarjeta}>
+      <p className="flex items-center gap-2 text-[1.0625rem] font-semibold text-ink">
+        <Check size={18} className="text-emerald-600" aria-hidden />
+        {t('trato.pagado.titulo')}
+      </p>
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.pagado.texto', { taskId })}</p>
+      {pago.isError && (
+        <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-3">{t('trato.pagado.sinComprobar')}</p>
+      )}
+      {miRol && (
+        <>
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
+            {miRol === 'paga' ? t('trato.pagado.paga', { nombre: nombreDeQuienCobra }) : t('trato.pagado.cobra')}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {miRol === 'paga' && cobra && (
+              <Link to={`/chat/onchain-${cobra.toLowerCase()}`} className={botonPrimario}>
+                {t('trato.pagado.irChat')}
+              </Link>
+            )}
+            <Link to="/dashboard" className={miRol === 'paga' ? botonSecundario : botonPrimario}>
+              {t('trato.pagado.irPanel')}
+            </Link>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Compartir({ id, clave }: { id: string; clave: string }) {
   const { t } = useTranslation();
   const enlace = `${window.location.origin}/trato/${id}#k=${clave}`;
@@ -527,7 +582,7 @@ function Negociando({
   const aceptar = async () => {
     setEnviando(true);
     try {
-      alCambiar(await aceptarTrato(trato, yo, firmar));
+      alCambiar(await aceptarTrato(trato, clave, yo, firmar));
       toast(t('trato.acciones.aceptadoToast'));
     } catch (err) {
       toast.error(mensajeDeFallo(t, err));

@@ -17,6 +17,7 @@
 
 import type { Address, Hex } from 'viem';
 import {
+  accesoDeTrato,
   cifrarOferta,
   estadoDeTrato,
   hashDeOferta,
@@ -28,6 +29,7 @@ import {
   type RolDeTrato,
   type TerminosDeTrato,
   type Trato,
+  verificadorDeAcceso,
 } from '@panal/sdk';
 import { BUZON_BASE } from '@/lib/botEndpoint';
 
@@ -100,7 +102,9 @@ export async function crearTrato(p: {
   firmar: Firmar;
 }): Promise<TratoLeido> {
   const oferta = await ofertaFirmada(p.id, 1, p.de, p.rol, p.terminos, p.contenido, p.clave, p.firmar);
-  const t = await pedir(url(p.id), { rolDelCreador: p.rol, oferta });
+  // El verificador: con él, el buzón solo deja entrar a quien tenga el enlace entero.
+  const verificador = verificadorDeAcceso(accesoDeTrato(p.clave, p.id));
+  const t = await pedir(url(p.id), { rolDelCreador: p.rol, oferta, verificador });
   guardarClave(p.id, p.clave);
   return t;
 }
@@ -116,17 +120,26 @@ export async function contraofertar(p: {
 }): Promise<TratoLeido> {
   const n = p.trato.ofertas.length + 1;
   const oferta = await ofertaFirmada(p.trato.id, n, p.de, p.rol, p.terminos, p.contenido, p.clave, p.firmar);
-  const t = await pedir(url(p.trato.id, 'oferta'), oferta);
+  const t = await pedir(url(p.trato.id, 'oferta'), { ...oferta, acceso: accesoDeTrato(p.clave, p.trato.id) });
   guardarClave(p.trato.id, p.clave);
   return t;
 }
 
-/** Acepta la última oferta, que tiene que ser de la otra parte. */
-export async function aceptarTrato(trato: Trato, por: Address, firmar: Firmar): Promise<TratoLeido> {
+/**
+ * Acepta la última oferta, que tiene que ser de la otra parte. Con el acceso
+ * del enlace: si quien acepta entra por primera vez, el buzón lo pide.
+ */
+export async function aceptarTrato(
+  trato: Trato,
+  clave: string | null,
+  por: Address,
+  firmar: Firmar,
+): Promise<TratoLeido> {
   const ultima = trato.ofertas[trato.ofertas.length - 1]!;
   const hash = hashDeOferta(trato.id, ultima.n, ultima.de, ultima.rol, ultima.terminos, ultima.sobre);
   const firma = await firmar(mensajeDeAceptar(trato.id, ultima.n, ultima.terminos, hash));
-  return pedir(url(trato.id, 'acepto'), { por, n: ultima.n, firma });
+  const acceso = clave ? accesoDeTrato(clave, trato.id) : undefined;
+  return pedir(url(trato.id, 'acepto'), { por, n: ultima.n, firma, acceso });
 }
 
 export async function cancelarTrato(id: string, por: Address, firmar: Firmar): Promise<TratoLeido> {

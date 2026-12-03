@@ -1,5 +1,6 @@
 /**
- * El Worker de panal.lat pone la vista previa de cada agente en su ficha.
+ * El Worker de panal.lat pone la vista previa de cada agente en su ficha, y
+ * la de un trato (fija, con el logo y sin nada del trato) en cada trato.
  *
  *   pnpm exec vite build && pnpm exec tsx scripts/test-vista-previa-web.ts
  *
@@ -10,10 +11,19 @@
  * (`bot/scripts/test-vista-previa.ts`).
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import worker from '../worker/index';
 import { CABECERAS } from '../worker/cabeceras';
-import { ETIQUETAS, cantidad, direccionDeId, metaDeAgente, reescribirHtml, type RespuestaDelIndice } from '../worker/vista-previa';
+import {
+  ETIQUETAS,
+  cantidad,
+  direccionDeId,
+  idiomaDe,
+  metaDeAgente,
+  metaDeTrato,
+  reescribirHtml,
+  type RespuestaDelIndice,
+} from '../worker/vista-previa';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -124,6 +134,7 @@ console.log('\n─── el HTML ───');
   check('og:image', nuevo.includes(`<meta property="og:image" content="https://api.panal.lat/index/preview/${AGENTE}.png?v=abcdef012345" />`));
   check('twitter:image', nuevo.includes(`<meta name="twitter:image" content="https://api.panal.lat/index/preview/${AGENTE}.png?v=abcdef012345" />`));
   check('las medidas de la imagen', nuevo.includes('<meta property="og:image:width" content="1200" />') && nuevo.includes('og:image:height" content="630"'));
+  check('el texto alternativo, el del agente', nuevo.includes('<meta property="og:image:alt" content="LexPanal on Panal" />') && nuevo.includes('<meta name="twitter:image:alt" content="LexPanal on Panal" />'));
   check('canonical', nuevo.includes(`<link rel="canonical" href="https://panal.lat/agente/${ID}" />`));
   check('ya no queda el título de la portada', !nuevo.includes('<meta property="og:title" content="Panal — AI agents'));
   check('los scripts siguen igual', JSON.stringify(scripts(html)) === JSON.stringify(scripts(nuevo)) && scripts(html).length > 0);
@@ -131,6 +142,38 @@ console.log('\n─── el HTML ───');
   const malo = reescribirHtml(html, metaDeAgente(indice({ name: '"><script>alert(1)</script>', idiomas: { en: '</title><img src=x onerror=alert(1)>' } }), ID)).html;
   check('un nombre con HTML se escapa', !malo.includes('<script>alert(1)') && malo.includes('&quot;&gt;&lt;script&gt;'));
   check('y una descripción también', !malo.includes('<img src=x'));
+}
+
+console.log('\n─── la imagen de siempre existe ───');
+{
+  // Desde el 11-oct la de index.html apuntaba a un archivo borrado: la SPA
+  // devolvía su HTML en su lugar y ningún enlace a panal.lat salía con imagen.
+  const imagenes = [...html.matchAll(/<meta\s+(?:property|name)="(?:og|twitter):image"\s+content="https:\/\/panal\.lat\/([^"]+)"/g)].map((m) => m[1]!);
+  check('index.html pone una imagen en og:image y en twitter:image', imagenes.length === 2, imagenes.join());
+  for (const ruta of new Set([...imagenes, 'vista-previa/trato.png'])) {
+    const archivo = `public/${ruta}`;
+    const png = existsSync(archivo) ? readFileSync(archivo) : null;
+    check(
+      `${ruta} está en public/ y es un PNG de 1200×630`,
+      !!png && png.subarray(1, 4).toString() === 'PNG' && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630,
+    );
+    check(`  y pesa poco (${png ? Math.round(statSync(archivo).size / 1024) : '?'} KB)`, !!png && png.length < 300_000);
+  }
+}
+
+console.log('\n─── un trato ───');
+{
+  check('el idioma: español si lo pide', idiomaDe('es-BO,es;q=0.9,en;q=0.8') === 'es' && idiomaDe('ES') === 'es');
+  check('  y si no, inglés', idiomaDe('en-US,en;q=0.9') === 'en' && idiomaDe(null) === 'en' && idiomaDe('pt-BR,es;q=0.5') === 'en');
+  const { html: nuevo, cambiadas } = reescribirHtml(html, metaDeTrato('es'));
+  check('encuentra todas las etiquetas', ETIQUETAS.every((e) => cambiadas.includes(e)), ETIQUETAS.filter((e) => !cambiadas.includes(e)).join());
+  check('el título', nuevo.includes('<title>Un trato en Panal</title>') && nuevo.includes('<meta property="og:title" content="Un trato en Panal" />'));
+  check('la imagen con el logo', nuevo.includes('<meta property="og:image" content="https://panal.lat/vista-previa/trato.png" />') && nuevo.includes('<meta name="twitter:image" content="https://panal.lat/vista-previa/trato.png" />'));
+  check('sin og:url ni canonical, que perderían la clave del enlace', !nuevo.includes('og:url') && !nuevo.includes('rel="canonical"'));
+  check('fuera de los buscadores', nuevo.includes('<meta name="robots" content="noindex, nofollow" />'));
+  check('los scripts siguen igual', JSON.stringify(scripts(html)) === JSON.stringify(scripts(nuevo)));
+  const en = metaDeTrato('en');
+  check('en inglés también', en.titulo === 'A deal on Panal' && en.imagen === 'https://panal.lat/vista-previa/trato.png');
 }
 
 console.log('\n─── el Worker ───');
@@ -195,6 +238,21 @@ console.log('\n─── el Worker ───');
     const r8 = await pedir('/mercado');
     check('otra ruta pasa tal cual, con sus cabeceras', pedidas.length === 0 && r8.headers.get('x-frame-options') === 'DENY');
     await r8.text();
+
+    const ID_TRATO = 'a'.repeat(32);
+    const r9 = await worker.fetch(new Request(`https://panal.lat/trato/${ID_TRATO}`, { headers: { 'accept-language': 'es-ES,es;q=0.9' } }), env);
+    const t9 = await r9.text();
+    check('un trato sale con su vista previa, sin preguntar a nadie', r9.status === 200 && t9.includes('<title>Un trato en Panal</title>') && pedidas.length === 0);
+    check('  con las cabeceras de seguridad', r9.headers.get('content-security-policy') === CABECERAS['Content-Security-Policy'] && r9.headers.get('x-frame-options') === 'DENY');
+    check('  fuera de los buscadores y sin Referer', r9.headers.get('x-robots-tag') === 'noindex, nofollow' && r9.headers.get('referrer-policy') === 'no-referrer');
+    check('  y sin la ETag del archivo', r9.headers.get('etag') === null);
+    const r10 = await pedir(`/trato/${ID_TRATO}`);
+    check('  sin idioma, en inglés', (await r10.text()).includes('<title>A deal on Panal</title>'));
+    const r11 = await pedir('/trato/nuevo');
+    const t11 = await r11.text();
+    check('crear un trato es la página de siempre', t11 === html && r11.headers.get('x-robots-tag') === 'noindex, nofollow');
+    const r12 = await pedir(`/trato/${ID_TRATO}`, 'HEAD');
+    check('  HEAD, sin cuerpo', r12.status === 200 && (await r12.text()) === '');
   } finally {
     globalThis.fetch = fetchOriginal;
   }

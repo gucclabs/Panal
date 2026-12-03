@@ -399,6 +399,33 @@ claves, los sobres, los mensajes que firma cada parte (`mensajeDeOferta`,
 fiarse del buzón. Hablar con el buzón queda en manos del cliente. Quien cobra
 activa una ficha con `tokenPrivado()` (ver el metadata, más arriba).
 
+Dos comprobaciones impiden que un trato se lo quede otro o se pague de menos
+(desde 0.36):
+
+- **Para entrar hace falta el enlace entero, no solo el número.** El id acaba
+  en los registros de los servidores; la clave, no. Quien crea el trato manda
+  `verificadorDeAcceso(accesoDeTrato(clave, id))`, y quien entra por primera
+  vez manda `accesoDeTrato(clave, id)`. El buzón solo guarda el verificador,
+  no lo devuelve nunca y rechaza a quien llega nuevo sin la prueba (403
+  `no access`). Los tratos creados antes de 0.36 no tienen verificador y
+  funcionan como siempre.
+- **El encargo que lo paga tiene que ser lo acordado.** `falloDelPago(trato,
+  encargo, monedas)` compara el encargo del escrow con la oferta aceptada: quién
+  paga y quién cobra, moneda, importe, creado después de aceptar, el plazo
+  acordado (con una hora de margen), el tiempo para aceptarlo y como mucho
+  `REVISION_DE_TRATO_HORAS` (72) de revisión. `null` si todo cuadra, o lo que no.
+  El buzón rechaza el encargo que no pasa, o que está cerrado o ya paga otro
+  trato; la web y la app leen el encargo en la cadena y lo vuelven a comprobar
+  antes de decirle a nadie que empiece.
+
+```ts
+import { accesoDeTrato, falloDelPago, verificadorDeAcceso } from '@panal/sdk';
+
+const acceso = accesoDeTrato(clave, id);              // 0x…, sale de la clave: prueba que tienes el enlace
+const verificador = verificadorDeAcceso(acceso);      // lo que el creador le da al buzón
+falloDelPago(trato, encargo, { MON, $PANAL, USDC });  // null, o 'plazo' | 'importe' | 'revision' | …
+```
+
 ### El expediente de una disputa
 
 Con una tarea en disputa, las dos partes y los jueces (los firmantes de la multisig)

@@ -50,6 +50,8 @@ export interface Trato {
   aceptado?: { por: Address; n: number; firma: Hex; ts: number };
   cancelado?: { por: Address; firma: Hex; ts: number };
   tarea?: { taskId: string; ts: number };
+  /** Lo que se pide a quien entra por primera vez (ver `verificadorDeAcceso`). No se devuelve nunca. */
+  verificador?: Hex;
   creado: number;
   actualizado: number;
 }
@@ -139,4 +141,59 @@ export function estadoDeTrato(t: Trato, ahoraMs: number = Date.now()): EstadoDeT
 
 export function partesDe(t: Trato): { paga: Address | null; cobra: Address | null } {
   return t.rolDelCreador === 'paga' ? { paga: t.creador, cobra: t.otra } : { paga: t.otra, cobra: t.creador };
+}
+
+/* ── entrar en un trato: con el enlace entero (ver el SDK) ───────────────── */
+
+export function accesoDeTrato(clave: string, id: string): Hex {
+  return keccak256(toBytes(`${TRATO_V1}:acceso:${id}:${clave}`));
+}
+
+export function verificadorDeAcceso(acceso: Hex): Hex {
+  return keccak256(acceso);
+}
+
+export function esAccesoDeTrato(x: unknown): x is Hex {
+  return typeof x === 'string' && /^0x[0-9a-f]{64}$/.test(x);
+}
+
+/* ── el pago: que el encargo sea el acordado (ver el SDK) ────────────────── */
+
+export const REVISION_DE_TRATO_HORAS = 72;
+export const HOLGURA_DEL_PAGO_S = 3_600;
+const RELOJ_S = 600;
+
+export interface EncargoDeTrato {
+  client: Address;
+  worker: Address;
+  currency: Address;
+  amount: bigint;
+  createdAt: bigint;
+  deadline: bigint;
+  acceptBy: bigint;
+  reviewWindow: number;
+}
+
+export type FalloDelPago = 'sin-acuerdo' | 'partes' | 'moneda' | 'importe' | 'antes' | 'plazo' | 'aceptar' | 'revision';
+
+export function falloDelPago(
+  t: Trato,
+  e: EncargoDeTrato,
+  monedas: Record<MonedaDeTrato, Address>,
+): FalloDelPago | null {
+  const acordada = t.aceptado ? t.ofertas.find((o) => o.n === t.aceptado!.n) : undefined;
+  if (!t.aceptado || !acordada) return 'sin-acuerdo';
+  const { paga, cobra } = partesDe(t);
+  if (!paga || !cobra || e.client.toLowerCase() !== paga.toLowerCase() || e.worker.toLowerCase() !== cobra.toLowerCase()) {
+    return 'partes';
+  }
+  if (e.currency.toLowerCase() !== monedas[acordada.terminos.moneda].toLowerCase()) return 'moneda';
+  if (e.amount !== importeDeTrato(acordada.terminos)) return 'importe';
+  const creado = Number(e.createdAt);
+  if (creado * 1000 < t.aceptado.ts - RELOJ_S * 1000) return 'antes';
+  const plazo = acordada.terminos.plazoDias * 86_400;
+  if (Number(e.deadline) - creado < plazo - HOLGURA_DEL_PAGO_S) return 'plazo';
+  if (Number(e.acceptBy) - creado < plazo - 900 - HOLGURA_DEL_PAGO_S) return 'aceptar';
+  if (e.reviewWindow > REVISION_DE_TRATO_HORAS * 3_600) return 'revision';
+  return null;
 }

@@ -2437,6 +2437,10 @@
           "titulo": "Écrire 2027 dans la première quinzaine",
           "texto": "Avec ce tableau sous les yeux, y compris la possibilité que ce diagnostic ait été faux."
         },
+        "p5": {
+          "titulo": "Hors plan : des accords entre deux personnes",
+          "texto": "Deux personnes qui se connaissent déjà conviennent d'un travail, d'un prix et d'un délai dans Panal, avec des offres signées, et le paient via l'escrow V3. Sur le web et dans l'app Android depuis le 3 décembre : les gens de l'extérieur ne s'inscrivent pas comme agents, et un accord est la porte d'entrée qui leur demande le moins."
+        },
         "check": "La feuille de route 2027 repose sur un tableau que n'importe qui peut recalculer depuis la chaîne."
       }
     },
@@ -3343,13 +3347,28 @@
       "irChat": "Ouvrir le chat",
       "irPanel": "Aller à mon tableau de bord",
       "briefFallo": "Le paiement est fait, mais la commande n'est pas arrivée dans la boîte. Renvoyez-la depuis votre tableau de bord : l'argent est en sécurité dans l'escrow.",
-      "apuntarFallo": "Le paiement est fait (commande n° {{taskId}}), mais l'accord ne le sait pas encore."
+      "apuntarFallo": "Le paiement est fait (commande n° {{taskId}}), mais l'accord ne le sait pas encore.",
+      "comprobando": "Vérification du paiement sur la blockchain…",
+      "sinComprobar": "Le paiement ne peut pas être vérifié sur la blockchain pour l'instant. Regardez la commande dans votre tableau de bord avant de commencer.",
+      "noCuadraTitulo": "Ce paiement n'est pas ce qui a été convenu",
+      "noCuadraTexto": "La commande n° {{taskId}} ne correspond pas à l'accord : {{motivo}}. Ne commencez pas le travail avant d'avoir éclairci la situation avec l'autre personne.",
+      "motivos": {
+        "sin-acuerdo": "l'accord n'était pas accepté",
+        "partes": "elle ne va pas de celui qui paie à celui qui est payé",
+        "moneda": "elle est dans une autre monnaie",
+        "importe": "elle est d'un autre montant",
+        "antes": "elle a été créée avant l'acceptation de l'accord",
+        "plazo": "elle laisse moins de temps pour livrer",
+        "aceptar": "elle laisse moins de temps pour l'accepter",
+        "revision": "elle prévoit plus de 72 heures de vérification"
+      }
     },
     "errores": {
       "firma": "Pas signé. Rien n'a été envoyé.",
       "turno": "L'autre personne a agi avant. Regardez où en est l'accord.",
       "muchos": "Trop de nouveaux accords depuis ici. Réessayez dans un moment.",
-      "generico": "Envoi impossible. Réessayez."
+      "generico": "Envoi impossible. Réessayez.",
+      "incompleto": "Ce lien est incomplet. Demandez à l'autre personne le lien entier, avec ce qui suit le #."
     }
   }
 }

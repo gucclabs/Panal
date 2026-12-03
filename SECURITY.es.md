@@ -31,6 +31,26 @@ Antes del despliegue en producción se realizó una auditoría manual completa d
 | M-5 | 🟡 MEDIO | Precio firmado sin revalidación | Re-lectura de `pricePerTask` on-chain justo antes de firmar |
 | B-6/7/8 | 🟢 BAJO | `parseEther` con notación científica, chips i18n literales, params descartados | Regex estricto, `t(chip)`, params incluidos en el taskHash |
 
+## Revisión de los tratos directos (2026-12-03)
+
+Los tratos entre dos personas (#469, #471), revisados contra quedarse un trato, pagar
+de menos y archivos maliciosos, y atacados de punta a punta en un fork de Monad con
+encargos de verdad en el escrow.
+
+| # | Sev. | Hallazgo | Fix |
+|---|---|---|---|
+| D-1 | 🟠 ALTO | Cualquiera con solo el número de un trato —va en la ruta de la URL, así que acaba en los registros de servidores y proxies— podía entrar en un trato en el que no había entrado nadie: contraofertar, o aceptar la oferta del creador y quedarse el trato | Entrar por primera vez exige la prueba del enlace entero: `accesoDeTrato`, que sale de la clave de detrás de `#k=`, que ningún servidor ve. El buzón solo guarda su `verificadorDeAcceso`, no lo devuelve nunca y rechaza a quien llega nuevo sin ella (403). Los tratos creados antes siguen funcionando como siempre |
+| D-2 | 🟠 ALTO | Quien paga podía crear el encargo del escrow a mano con una hora de plazo, cinco minutos para aceptar o una semana de revisión, apuntarlo en el trato y recuperar el dinero cuando el trabajo ya había empezado; o apuntar un mismo encargo en dos tratos iguales | El buzón solo apunta un encargo que cuadra con la oferta aceptada (`falloDelPago`: partes, moneda, importe, creado después de aceptar, plazo, tiempo para aceptar, como mucho 72 h de revisión), que sigue abierto y que no paga ya otro trato |
+| D-3 | 🟡 MEDIO | La web y la app se creían el «pagado» del buzón | Las dos leen el encargo en la cadena y pasan `falloDelPago` por su cuenta antes de decirle a nadie que empiece; si no cuadra dicen por qué y no mandan a nadie a trabajar |
+| D-4 | 🟢 BAJO | La app guardaba un archivo recibido con un nombre que daba por limpio en cada llamada | El nombre se vuelve a limpiar donde se convierte en ruta del teléfono |
+| D-5 | 🟢 BAJO | Vistas previas de enlaces: `og:image` apuntaba a un archivo borrado el 2026-10-11, así que ningún enlace a panal.lat salía con imagen; las páginas de trato llevaban `og:url` y `canonical` a la portada, y una red que los usara perdería la clave | Un PNG de 1200×630 con el logo para la web y otro para los tratos; páginas de trato sin `og:url` ni `canonical`, con `noindex` y `Referrer-Policy: no-referrer` |
+
+Dependencias: `cross-spawn` (crítica, solo en Windows y solo para desarrollo) y `ws`
+forzadas a versiones corregidas. Lo que `pnpm audit` sigue listando es transitivo:
+`tar`, `glob` y `minimatch` dentro de `@capacitor/cli`, que solo corre para compilar el
+APK, y `zod` 3 y `decode-uri-component` dentro de los conectores de wallet (wagmi →
+WalletConnect y Coinbase), revisados y que se quedan como están.
+
 ## Trust model (consciente, documentado)
 
 - **Arbitrator**: **multisig 2 de 3** ([`0xc384…1Fe0`](https://monadvision.com/address/0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0)), ya migrado — fue la EOA del deployer solo en el lanzamiento. Controla SOLO fondos en disputa (nunca los no disputados). Rotable por owner o por el propio arbitrator. Comprobable en la cadena: `arbitrator()` del escrow devuelve esa dirección, y tiene código.
