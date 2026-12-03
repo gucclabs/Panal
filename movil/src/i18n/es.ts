@@ -722,7 +722,7 @@ export const es = {
     enviando: 'Enviando…',
     quitar: (nombre: string) => `Quitar ${nombre}`,
     maxArchivos: (max: number) => `Como mucho ${max} archivos por mensaje.`,
-    archivoGrande: (nombre: string) => `«${nombre}» pasa de 25 MB.`,
+    archivoGrande: (nombre: string) => `«${nombre}» pasa de 25 MB. Hasta 300 MB se puede mandar cuando la conversación va cifrada.`,
     errorEnviar: (detalle: string) => `No se pudo enviar: ${detalle}`,
     malware: (detalle: string) => `El antivirus del buzón detectó malware en un archivo y no se envió nada (${detalle}).`,
     errorCargar: 'No se pudo abrir la conversación.',
@@ -1859,6 +1859,31 @@ export const es = {
     rechazarTexto: (importe: string, simbolo: string) => `Los ${importe} ${simbolo} vuelven a quien te lo encargó y el encargo se cierra. No se puede deshacer.`,
     plazo: (cuando: string) => `Plazo de entrega: ${cuando}`,
     botonAceptar: 'Aceptar',
+  },
+
+  /** Los archivos de más de 25 MB (hasta 300 MB): cifrados en el teléfono y guardados en Cloudflare R2. */
+  grandes: {
+    notaEntrega: 'Los archivos de más de 25 MB (hasta 300 MB) se cifran en el teléfono y van a un almacén aparte, en Cloudflare R2: solo quien te lo encargó y tú podéis abrirlos.',
+    subiendo: (nombre: string, pct: number) => `Cifrando y subiendo «${nombre}»… ${pct} %`,
+    comprobando: (nombre: string) => `El buzón está comprobando «${nombre}»…`,
+    etiqueta: 'Grande · cifrado',
+    demasiadoGrande: (nombre: string) => `«${nombre}» pasa de 300 MB, el máximo por archivo.`,
+    noSeEscribe: 'No se pudo escribir en el teléfono. Mira si queda sitio y prueba otra vez.',
+    /** Por código de `ErrorDeArchivoGrande` (y `sinClave`, `firma`): ver `claveDelFallo`. */
+    error: {
+      grande: 'El archivo pasa de 300 MB, el máximo por archivo.',
+      sinClave: 'Los archivos de más de 25 MB solo viajan cifrados, y la otra parte aún no ha activado el cifrado.',
+      apagado: 'Los archivos grandes no están disponibles ahora mismo. Inténtalo más tarde.',
+      lleno: 'El almacén de archivos grandes está lleno ahora mismo. Inténtalo más tarde.',
+      cupo: 'Has llegado al máximo de archivos grandes por hoy (3 GB). Mañana podrás subir más.',
+      demasiados: 'Este encargo ya tiene el máximo de archivos grandes: 5, y 1 GB entre todos.',
+      cerrado: 'El encargo ya está cerrado: no se le pueden añadir archivos.',
+      permiso: 'El buzón no deja a esta cuenta subir o bajar este archivo.',
+      red: 'Se cortó la conexión con el almacén. Inténtalo otra vez.',
+      rechazado: 'El buzón no aceptó el archivo al comprobarlo.',
+      cambiado: 'El archivo no es el que se anunció, así que no se ha guardado. Es motivo de disputa.',
+      firma: 'Firma rechazada en la wallet.',
+    },
   },
 };
 

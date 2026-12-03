@@ -226,7 +226,7 @@ export async function guardarCopia(
  * `Buffer`, y pasar los bytes por `String.fromCharCode` revienta la pila con
  * un archivo de varios MB.
  */
-function aBase64(datos: Blob): Promise<string> {
+export function aBase64(datos: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const lector = new FileReader();
     lector.onerror = () => reject(lector.error ?? new Error('no se pudo leer el archivo'));

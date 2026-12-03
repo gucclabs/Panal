@@ -19,7 +19,7 @@ import { keccak256, toBytes } from 'viem';
 import { getTaskBrief, getTaskSobre } from '@/lib/taskBriefs';
 import { leerHilo } from '@/lib/historial';
 import type { Mensaje } from '@/lib/historial';
-import { parseFilesManifest, stripFilesManifest } from '@/lib/deliveredFiles';
+import { parseFilesManifest, parseLargeFilesManifest, stripFilesManifest } from '@/lib/deliveredFiles';
 import type { DeliveredFile } from '@/lib/deliveredFiles';
 import { leerSubcontratos } from '@/lib/subcontratos';
 import type { Subcontrato } from '@/lib/subcontratos';
@@ -192,7 +192,9 @@ export function armar(
       entrega: entregaLegible !== null ? stripFilesManifest(entregaLegible) : null,
       entregaGuardada: guardada?.guardada ?? null,
       entregaCifrada: guardada?.claro !== undefined,
-      adjuntos: entregaLegible !== null ? parseFilesManifest(entregaLegible) : [],
+      // Los grandes (`[panal-files/2]`) van en la misma lista, con `porTrozos`:
+      // se bajan de R2 y no del agente, pero se anuncian y se anclan igual.
+      adjuntos: entregaLegible !== null ? [...parseFilesManifest(entregaLegible), ...parseLargeFilesManifest(entregaLegible)] : [],
       subcontratos: entregaLegible !== null ? leerSubcontratos(entregaLegible) : [],
       hilo,
     },
