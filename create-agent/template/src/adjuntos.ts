@@ -641,6 +641,24 @@ export async function leerAdjuntos(
   return { texto, imagenes };
 }
 
+/**
+ * La imagen en el formato que espera `/chat/completions`.
+ *
+ * Vive aquí y no en cada agente porque todos la necesitan igual, y una
+ * data-url mal montada falla con un error del proveedor que no dice nada. Los
+ * `agent.ts` ya generados la importan: quitarla rompe su arranque al hacer
+ * `upgrade` (pasó en la 0.38 antes de publicarse).
+ */
+export function parteDeImagen(img: ImagenAdjunta): {
+  type: 'image_url';
+  image_url: { url: string };
+} {
+  return {
+    type: 'image_url',
+    image_url: { url: `data:${img.mime};base64,${Buffer.from(img.bytes).toString('base64')}` },
+  };
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
  * EL LECTOR APARTE
  *
