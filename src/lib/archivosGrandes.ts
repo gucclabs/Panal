@@ -124,27 +124,53 @@ export async function subirGrandes(o: {
 }
 
 /**
- * Cuánto se junta en memoria antes de pasarlo a un Blob: el navegador guarda
- * los Blobs grandes en disco si le hace falta, la memoria de la página no.
+ * Adónde va el contenido abierto según sale de R2: a un Blob en la web
+ * (`aBlob`), a un archivo del teléfono en la app (`guardarArchivoGrande`).
+ * El trozo puede ser una vista sobre un buffer que se reutiliza: quien lo
+ * guarde en memoria, que lo copie.
  */
-const JUNTAR = 16 * 1024 * 1024;
+export type Guardar = (contenido: Uint8Array) => Promise<void> | void;
+
+/** Baja y abre un grande, dándole el contenido a `guardar`; lanza si no cuadra. */
+export type Bajador = (guardar: Guardar) => Promise<void>;
 
 /**
- * Baja un archivo grande de R2 y lo abre a trozos. Devuelve el contenido como
- * Blob, ya comprobado contra el hash anunciado; si no cuadra, lanza
- * `ErrorDeArchivoGrande` con código `cambiado` y no devuelve nada.
- *
- * `url` es la URL firmada (de `urlDeGrande` o de la ruta de las disputas).
+ * Un grande de R2 listo para bajar: con la URL firmada (de `urlDeGrande` o de
+ * la ruta de las disputas) y la clave ya pedidas, que son lo que puede abrir
+ * la wallet. Al final se comprueba contra el hash anunciado; si no cuadra,
+ * lanza `ErrorDeArchivoGrande` con código `cambiado`, y lo ya guardado hay
+ * que tirarlo.
  */
-export async function bajarGrande(o: {
+export function bajadorDeGrande(o: {
   url: string;
   archivo: { name: string; size: number; hash: string; mime?: string };
   yo: Address;
   secreta: Uint8Array;
   accesos?: Acceso[];
   alProgresar?: (parte: number) => void;
-}): Promise<Blob> {
-  const tipo = o.archivo.mime || 'application/octet-stream';
+}): Bajador {
+  return (guardar) =>
+    bajarArchivoGrande({
+      url: o.url,
+      hash: o.archivo.hash,
+      size: o.archivo.size,
+      yo: o.yo,
+      secreta: o.secreta,
+      accesos: o.accesos ?? [],
+      guardar,
+      alProgresar: (p) => o.alProgresar?.(p.total ? p.hechos / p.total : 0),
+    });
+}
+
+/**
+ * Cuánto se junta en memoria antes de pasarlo a un Blob: el navegador guarda
+ * los Blobs grandes en disco si le hace falta, la memoria de la página no.
+ */
+const JUNTAR = 16 * 1024 * 1024;
+
+/** Lo que da un `Bajador`, como un Blob: el camino de la web. */
+export async function aBlob(bajar: Bajador, mime?: string): Promise<Blob> {
+  const tipo = mime || 'application/octet-stream';
   let hecho = new Blob([], { type: tipo });
   let pendientes: Uint8Array[] = [];
   let enPendientes = 0;
@@ -154,23 +180,18 @@ export async function bajarGrande(o: {
     pendientes = [];
     enPendientes = 0;
   };
-  await bajarArchivoGrande({
-    url: o.url,
-    hash: o.archivo.hash,
-    size: o.archivo.size,
-    yo: o.yo,
-    secreta: o.secreta,
-    accesos: o.accesos ?? [],
-    guardar: (p) => {
-      // Una copia: el trozo puede ser una vista sobre un buffer que se reutiliza.
-      pendientes.push(p.slice());
-      enPendientes += p.length;
-      if (enPendientes >= JUNTAR) volcar();
-    },
-    alProgresar: (p) => o.alProgresar?.(p.total ? p.hechos / p.total : 0),
+  await bajar((p) => {
+    pendientes.push(p.slice());
+    enPendientes += p.length;
+    if (enPendientes >= JUNTAR) volcar();
   });
   volcar();
   return hecho;
+}
+
+/** Baja un archivo grande de R2 y lo abre a trozos, como Blob ya comprobado. */
+export async function bajarGrande(o: Parameters<typeof bajadorDeGrande>[0]): Promise<Blob> {
+  return aBlob(bajadorDeGrande(o), o.archivo.mime);
 }
 
 /** La URL firmada para bajar un grande de un encargo (una hora). */
