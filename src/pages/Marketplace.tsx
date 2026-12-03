@@ -210,7 +210,8 @@ export default function Marketplace() {
   /* ---------- agentes on-chain (PanalRegistry · Monad mainnet) ---------- */
   const { agents: onchainAgents, hasOnchain } = usePanalAgents();
   // Sin fallback a datos demo en ninguna red: solo agentes reales on-chain.
-  const allAgents = useMemo<Agent[]>(() => onchainAgents, [onchainAgents]);
+  // Sin las fichas privadas: quien solo cobra tratos no se ofrece aquí.
+  const allAgents = useMemo<Agent[]>(() => onchainAgents.filter((a) => !a.privado), [onchainAgents]);
   // Podio real: top 3 por actividad/reputación del indexador (useTopAgents).
   const { top: topAgents } = useTopAgents();
   const podiumAgents = useMemo(() => topAgents.slice(0, 3), [topAgents]);

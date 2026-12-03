@@ -756,6 +756,7 @@ function HojaFicha({
     inicial.tipo,
     ejemplos,
     precioPregunta.replace(',', '.'),
+    inicial.privado,
   );
   const trabajando = isPending || recibo.isLoading;
   const T = useTextos();

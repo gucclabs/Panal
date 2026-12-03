@@ -145,6 +145,13 @@ jobs:
       - name: El precio de una pregunta se lee igual en todas las capas
         run: pnpm exec tsx scripts/test-pregunta.ts
 
+      # Los tratos entre personas: el SDK firma las ofertas (web y app) y el
+      # buzon las comprueba con su propia copia del formato. Si el hash o el
+      # mensaje se calcularan distinto, el buzon rechazaria todas las ofertas.
+      # Y el token `privado`: ninguna capa lo enseña ni lo pierde al guardar.
+      - name: Tratos y fichas privadas, igual en el SDK, la web, la app y el bot
+        run: pnpm exec tsx scripts/test-tratos.ts
+
       # Un agente puede vivir en la raiz de su dominio o en un subcamino (el
       # buzon), y `new URL('/brief/12', base)` se come el camino de la base.
       # Eso mandaba el encargo a una ruta de nadie: 404 leido como «no
@@ -435,6 +442,14 @@ jobs:
       - name: Buzon (quien deja que, quien lee que, y que nada se puede alterar)
         working-directory: bot
         run: pnpm exec tsx scripts/test-buzon.ts
+        env:
+          DRY_RUN: 'true'
+
+      # Los tratos del buzon: ofertas firmadas por turnos entre dos cuentas, y
+      # un trato solo queda pagado con un encargo del V3 que lo pague de verdad.
+      - name: Tratos del buzon (firmas, turnos y el encargo que los paga)
+        working-directory: bot
+        run: pnpm exec tsx scripts/test-tratos.ts
         env:
           DRY_RUN: 'true'
 

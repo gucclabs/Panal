@@ -41,6 +41,7 @@ import type { RealTask } from '@/hooks/useMyTasks';
 import AccionesDelEncargo from '@/components/chat/AccionesDelEncargo';
 import { briefSignMessage, buildBriefUrl, enviarBriefConReintento } from '@/lib/botEndpoint';
 import { useWallet } from '@/hooks/useWallet';
+import { decimalesDeSimbolo } from '@/contracts/config';
 import { cn } from '@/lib/utils';
 
 /** Cómo se llama y de qué color va cada estado del escrow. */
@@ -93,7 +94,8 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   const [enviando, setEnviando] = useState(false);
 
   const { clave, color } = estadoDe(encargo.estado);
-  const importe = `${formatUnits(BigInt(encargo.importe), 18)} ${encargo.simbolo}`;
+  // Con los decimales de su moneda: con 18 fijos, 0,8 USDC salía «0.0000000000008 USDC».
+  const importe = `${formatUnits(BigInt(encargo.importe), decimalesDeSimbolo(encargo.simbolo))} ${encargo.simbolo}`;
   const abierto = encargo.estado === ESTADO.Abierto;
 
   const reenviar = useCallback(async () => {

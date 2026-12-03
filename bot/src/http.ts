@@ -47,6 +47,7 @@ import { esTokenDeEjemplo, leerEjemplosDeMetadata } from './ejemplos.js';
 import { esTokenDeNivel, leerNivelesDeMetadata } from './niveles.js';
 import { decimalesDeMoneda } from './v2_5.js';
 import { esTokenDeTipo } from './tipo.js';
+import { esTokenPrivado } from './privado.js';
 import { esTokenDePregunta } from './pregunta.js';
 import { normalizarIdioma, traducirFrases, type Idioma } from './traduccion.js';
 import { allowedOrigin, clientIp, crearLimitador, escuchar, sinBarraFinal } from './net.js';
@@ -325,6 +326,7 @@ export function parseMetadataURI(uri: string): {
         !esTokenDeMarca(p) &&
         !esTokenDeNivel(p) &&
         !esTokenDeTipo(p) &&
+        !esTokenPrivado(p) &&
         !esTokenDeEjemplo(p) &&
         !esTokenDePregunta(p),
     );

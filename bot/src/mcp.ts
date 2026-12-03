@@ -71,6 +71,7 @@ import { esTokenDeMarca } from './marca.js';
 import { esTokenDeEjemplo } from './ejemplos.js';
 import { esTokenDeNivel } from './niveles.js';
 import { esTokenDeTipo } from './tipo.js';
+import { esFichaPrivada, esTokenPrivado } from './privado.js';
 import { esTokenDePregunta } from './pregunta.js';
 
 // ---------------------------------------------------------------------------
@@ -153,7 +154,7 @@ function parseMetadata(metadataURI: string): AgentMeta {
     // la cuarta posición y nadie la lee—, pero basta con un agente que no haya
     // puesto descripción para que todo suba un puesto y sus skills pasen a ser
     // un `nivel:0.03|Un archivo` a medio leer.
-    if (esTokenDeMarca(seg) || esTokenDeNivel(seg) || esTokenDeTipo(seg) || esTokenDeEjemplo(seg) || esTokenDePregunta(seg)) continue;
+    if (esTokenDeMarca(seg) || esTokenDeNivel(seg) || esTokenDeTipo(seg) || esTokenPrivado(seg) || esTokenDeEjemplo(seg) || esTokenDePregunta(seg)) continue;
     rest.push(seg);
   }
 
@@ -476,6 +477,8 @@ const TOOLS: ToolDef[] = [
 
       const filtered = agents
         .filter((a) => includeInactive || a.active)
+        // Las fichas privadas (de un trato) no se ofrecen en una búsqueda.
+        .filter((a) => !esFichaPrivada(a.metadataURI))
         .filter((a) => !skill || a.metadataURI.toLowerCase().includes(skill));
 
       // Mejor valorados primero, luego por tareas completadas: el orden importa

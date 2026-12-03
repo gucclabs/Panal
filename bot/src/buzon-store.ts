@@ -217,6 +217,12 @@ const CARPETA_CLAVES = '_claves';
 const CARPETA_CONSULTAS = '_consultas';
 
 /**
+ * Los tratos (ver `tratos.ts`) viven dentro del buzón pero se limpian con sus
+ * propias reglas: esta limpieza los tomaría por la carpeta de un agente.
+ */
+export const CARPETA_TRATOS = '_tratos';
+
+/**
  * Lo que dura un archivo de consulta. Una pregunta x402 se contesta en
  * segundos o minutos: una semana da para reintentos y para que quien recibe
  * una respuesta con archivos los baje, y no convierte el buzón en un disco.
@@ -678,7 +684,7 @@ export class BuzonStore {
     let borrados = 0;
     borrados += this.limpiarConsultas(ahora);
     for (const agente of readdirSync(this.dir)) {
-      if (agente === CARPETA_CLAVES || agente === CARPETA_CONSULTAS) continue;
+      if (agente === CARPETA_CLAVES || agente === CARPETA_CONSULTAS || agente === CARPETA_TRATOS) continue;
       const carpeta = join(this.dir, agente);
       let encargos: string[];
       try {
