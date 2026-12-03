@@ -435,6 +435,9 @@ export const zh: Textos = {
     cifrado: '端到端加密：只有这位接单人和你能读到委托和附件，Panal 也不能。',
     sinCifrar: '这位接单人还没有开启加密：Panal 的信箱能读到这份委托。',
     cifradoFallo: '加密没能准备好。还没有付款；请再试一次。',
+    preparando: (nombre: string, pct: number) => `正在加密「${nombre}」以写入委托… ${pct} %`,
+    grandesPie: '每个文件最大 300 MB：超过 25 MB 的文件会在付款前在手机上加密，付款后上传到单独的存储。如有争议，裁判也能看到。',
+    grandesOtraVez: '这些大文件是为另一个账户准备的。请移除后重新添加。',
   },
 
   revisar: {
@@ -668,7 +671,8 @@ export const zh: Textos = {
     enviando: '正在发送…',
     quitar: (nombre: string) => `移除 ${nombre}`,
     maxArchivos: (max: number) => `每条消息最多 ${max} 个文件。`,
-    archivoGrande: (nombre: string) => `“${nombre}”超过 25 MB。对话加密时，可以发送最大 300 MB 的文件。`,
+    archivoGrande: (nombre: string) =>
+      `“${nombre}”超过 25 MB，即对话中的上限。最大 300 MB 的文件请放在委托或交付中——有争议时，裁判看到的就是这些。`,
     errorEnviar: (detalle: string) => `发送失败：${detalle}`,
     malware: (detalle: string) => `邮箱的杀毒软件在一个文件中发现了恶意软件，什么都没有发送（${detalle}）。`,
     errorCargar: '无法打开对话。',
@@ -1694,8 +1698,13 @@ export const zh: Textos = {
         pagando: '正在付款… 请在钱包中确认',
         enviando: '正在发送订单… 请在钱包中签名',
         apuntando: '正在记录到约定…',
+        subiendo: '正在上传文件…',
       },
       preparandoFoto: '正在处理…',
+    },
+    adjuntos: {
+      titulo: '附件（可选）',
+      nota: '最多 5 个文件，每个最大 300 MB。文件为双方加密，并写入你所付款的委托：如有争议，裁判也能看到。对话中的文件最大 25 MB，且不作为证据。',
     },
     pagado: {
       titulo: '已付款',
@@ -1705,6 +1714,8 @@ export const zh: Textos = {
       irChat: '打开聊天',
       irPanel: '前往我的面板',
       briefFallo: '付款已完成，但订单没有送达信箱。请在面板中重新发送：钱在托管中是安全的。',
+      adjuntosFallo: '付款已完成，约定也已记录，但并非所有文件都已上传。',
+      seguirSinArchivos: '不带文件继续',
       apuntarFallo: (taskId: string) => `付款已完成（订单 ${taskId}），但约定还不知道。`,
       comprobando: '正在链上核对付款…',
       sinComprobar: '现在无法在链上核对付款。开始工作前，请先在你的面板里查看这笔订单。',
@@ -1786,6 +1797,8 @@ export const zh: Textos = {
       red: '与存储的连接中断了。请再试一次。',
       rechazado: '信箱检查后没有接受这个文件。',
       cambiado: '这不是之前声明的文件，所以没有保存。这可以作为发起争议的理由。',
+      cambiadoAlSubir:
+        '该文件在你选择之后已在你的手机上被改动，不再是委托中写明的那个文件，因此没有上传。只有在你仍保有未改动的原文件时再重试。',
       firma: '钱包中拒绝了签名。',
     },
   },

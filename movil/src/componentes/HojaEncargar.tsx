@@ -35,15 +35,10 @@ import {
   leerCapacidades,
   type CapacidadesAgente,
 } from '@/lib/botEndpoint';
-import {
-  MAX_ADJUNTOS,
-  MAX_ADJUNTO_BYTES,
-  appendAttachmentsManifest,
-  describirArchivo,
-  limpiarNombre,
-  tamanoLegible,
-  type Adjunto,
-} from '@/lib/adjuntos';
+import { MAX_ADJUNTOS, MAX_ADJUNTO_BYTES, appendAttachmentsManifest, tamanoLegible } from '@/lib/adjuntos';
+import { claveDePara, subirAdjuntosGrandes, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
+import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
+import { textoDelFallo, textoDelFalloAlSubir } from '~/lib/guardarGrande';
 import {
   MAX_PREGUNTA_CHARS,
   PLAZO_DE_PREGUNTA_HORAS,
@@ -144,8 +139,13 @@ export default function HojaEncargar({
 }): React.ReactElement | null {
   const [brief, setBrief] = useState('');
   const [horas, setHoras] = useState<number>(pregunta ? PLAZO_DE_PREGUNTA_HORAS : 24);
-  const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
   const [avisoArchivo, setAvisoArchivo] = useState<string | null>(null);
+  /** Cómo va la subida de un adjunto grande después de pagar. */
+  const [subiendoGrande, setSubiendoGrande] = useState<{ nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number } | null>(null);
+  /** Los grandes que ya subieron: un reintento solo sube los que faltan. */
+  const grandesSubidos = useRef<Set<string>>(new Set());
+  /** Por qué no subió el último grande que falló, para decirlo con sus palabras. */
+  const falloGrande = useRef<unknown>(null);
   /**
    * Lo que su tarjeta dice que sabe hacer. `null` = todavía no ha contestado.
    *
@@ -400,63 +400,65 @@ export default function HojaEncargar({
   const topeArchivo = Math.min(capacidades?.maxAdjuntoBytes ?? MAX_ADJUNTO_BYTES, MAX_ADJUNTO_BYTES);
 
   /**
+   * Para quién se cifran los adjuntos grandes al elegirlos: quien lo hará y
+   * quien lo pide. Solo si quien recibe tiene buzón de Panal y clave publicada
+   * (`claveCifrado`). La primera vez, quien pide publica su clave: las mismas
+   * dos firmas que al pagar.
+   */
+  const destinatariosGrandes = useMemo(
+    () =>
+      claveCifrado && address
+        ? async () => {
+            const yo = address as Address;
+            const miPublica =
+              miClavePublicada ??
+              (await publicarMiClave(yo, (mensaje) => signMessageAsync({ message: mensaje }))).clave.publica;
+            setMiClavePublicada(miPublica);
+            return [
+              { cuenta: agente as Address, clave: claveCifrado },
+              { cuenta: yo, clave: miPublica },
+            ];
+          }
+        : null,
+    [claveCifrado, address, agente, miClavePublicada, signMessageAsync],
+  );
+  const avisarDeAdjuntos = useCallback(
+    (a: AvisoDeAdjuntos) => {
+      if (a.tipo === 'demasiados') setAvisoArchivo(T.encargar.archivosDemasiados(a.max));
+      else if (a.tipo === 'muyGrande') setAvisoArchivo(T.encargar.archivoGrande(a.nombre, tamanoLegible(a.max)));
+      else if (a.tipo === 'nombre') setAvisoArchivo(T.encargar.archivoSinNombre(a.nombre));
+      else if (a.tipo === 'noSeLee') setAvisoArchivo(T.encargar.archivoNoSeLee(a.nombre));
+      else if (a.tipo === 'preparar') setAvisoArchivo(textoDelFallo(T, a.error));
+      else if (!/reject|denied|user/i.test(a.error instanceof Error ? a.error.message : '')) setAvisoArchivo(T.encargar.cifradoFallo);
+    },
+    [T],
+  );
+  /**
+   * Los archivos: sus hashes viajan DENTRO del encargo y se calculan al
+   * elegirlos, antes de pagar, porque es lo que hace que el escrow los cubra.
+   * El tope de los pequeños es el del AGENTE, que puede ser menor que el
+   * nuestro; los grandes, hasta 300 MB, solo cifrados.
+   */
+  const {
+    adjuntos,
+    grandes,
+    preparando,
+    lleno,
+    anadir: anadirDeVerdad,
+    quitar: quitarAdjunto,
+  } = useAdjuntosDelEncargo({ tope: topeArchivo, destinatarios: destinatariosGrandes, avisar: avisarDeAdjuntos });
+  const anadirArchivos = (lista: FileList | null): void => {
+    setAvisoArchivo(null);
+    void anadirDeVerdad(lista);
+  };
+
+  /**
    * El encargo, tal y como se va a hashear. Se compone AQUÍ y en ningún otro
    * sitio: dos sitios que lo compongan son dos textos que pueden separarse.
    */
   const componer = useCallback(
-    (): string => appendAttachmentsManifest(brief.trim(), adjuntos),
-    [brief, adjuntos],
-  );
-
-  /**
-   * Añade archivos: los lee, los hashea y los deja listos para anunciarse.
-   *
-   * El hash se calcula AHORA, antes de pagar, porque es lo que hace que el
-   * escrow los cubra. Un archivo elegido después de contratar ya no cabe en el
-   * encargo: habría que cancelar y volver a empezar.
-   */
-  const anadirArchivos = useCallback(
-    async (lista: FileList | null): Promise<void> => {
-      if (!lista || lista.length === 0) return;
-      setAvisoArchivo(null);
-      const nuevos: Adjunto[] = [];
-      for (const archivo of Array.from(lista)) {
-        // El tope del AGENTE, que puede ser menor que el nuestro. Rechazarlo
-        // aquí evita descubrirlo subiendo, con el pago ya bloqueado.
-        if (archivo.size > topeArchivo) {
-          setAvisoArchivo(T.encargar.archivoGrande(archivo.name, tamanoLegible(topeArchivo)));
-          continue;
-        }
-        // El nombre se comprueba APARTE de leer los bytes, y no es lo mismo:
-        // un archivo llamado «...» no tiene nombre que anunciar, y uno de
-        // Drive que aún no se ha descargado al teléfono sí lo tiene pero no se
-        // deja leer. Con un solo mensaje, el segundo caso —el normal en un
-        // móvil— salía acusando al nombre, que estaba perfectamente bien.
-        try {
-          limpiarNombre(archivo.name);
-        } catch {
-          setAvisoArchivo(T.encargar.archivoSinNombre(archivo.name));
-          continue;
-        }
-        try {
-          nuevos.push(await describirArchivo(archivo));
-        } catch {
-          setAvisoArchivo(T.encargar.archivoNoSeLee(archivo.name));
-        }
-      }
-      setAdjuntos((previos) => {
-        // Por hash: el mismo archivo elegido dos veces es un adjunto, no dos.
-        const porHash = new Map(previos.map((a) => [a.hash, a]));
-        for (const a of nuevos) if (!porHash.has(a.hash)) porHash.set(a.hash, a);
-        const todos = [...porHash.values()];
-        if (todos.length > MAX_ADJUNTOS) {
-          setAvisoArchivo(T.encargar.archivosDemasiados(MAX_ADJUNTOS));
-          return todos.slice(0, MAX_ADJUNTOS);
-        }
-        return todos;
-      });
-    },
-    [T, topeArchivo],
+    (): string => appendAttachmentsManifest(brief.trim(), [...adjuntos, ...grandes]),
+    [brief, adjuntos, grandes],
   );
 
   /* ── pagar ─────────────────────────────────────────────────────────────── */
@@ -469,6 +471,8 @@ export default function HojaEncargar({
   const preparar = async (): Promise<{ anclado: string; enClaro: string }> => {
     const claveDelAgente = claveCifrado;
     if (!claveDelAgente || !address) {
+      // Un grande solo viaja cifrado: sin clave no hay cómo mandarlo.
+      if (grandes.length > 0) throw new Error('grandes sin cifrado');
       archivosASubir.current = null;
       const texto = componer();
       return { anclado: texto, enClaro: texto };
@@ -488,7 +492,12 @@ export default function HojaEncargar({
       return { ...a, bytes, hash, size: bytes.byteLength };
     });
     archivosASubir.current = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), bytes: c.bytes }));
-    const enClaro = appendAttachmentsManifest(brief.trim(), cifrados);
+    // Los grandes ya se cifraron al elegirlos; tienen que haberse cifrado para estos dos.
+    if (grandes.some((g) => g.para !== claveDePara(para))) {
+      setAvisoArchivo(T.encargar.grandesOtraVez);
+      throw new Error('grandes para otros');
+    }
+    const enClaro = appendAttachmentsManifest(brief.trim(), [...cifrados, ...grandes]);
     return { anclado: cifrarTexto(enClaro, para), enClaro };
   };
 
@@ -664,6 +673,22 @@ export default function HojaEncargar({
         console.warn(`[panal] no se pudo subir "${a.name}": ${err instanceof Error ? err.message.split('\n')[0] : err}`);
       }
     }
+    // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al prepararlos.
+    if (grandes.length > 0) {
+      const r = await subirAdjuntosGrandes({
+        base: botUrl,
+        taskId,
+        grandes,
+        cabeceras: async () => ({ 'x-panal-address': quien, 'x-panal-signature': firma }),
+        yaSubidos: grandesSubidos.current,
+        alProgresar: setSubiendoGrande,
+      });
+      setSubiendoGrande(null);
+      grandesSubidos.current = r.subidos;
+      fallos += grandes.filter((g) => !r.subidos.has(g.hash)).length;
+      falloGrande.current = r.fallo ?? null;
+      if (r.fallo) console.warn(`[panal] no se pudo subir un adjunto grande: ${r.fallo instanceof Error ? r.fallo.message : r.fallo}`);
+    }
     return fallos;
   };
 
@@ -700,12 +725,14 @@ export default function HojaEncargar({
         return;
       }
 
-      if (adjuntos.length > 0) {
+      if (adjuntos.length + grandes.length > 0) {
         setEntrega('subiendo');
         const fallos = await subir(botUrl, taskId, firma, address);
         if (fallos > 0) {
           setEntrega('fallo');
-          setPorQue(T.encargar.archivosFallaron(fallos));
+          setPorQue(
+            falloGrande.current ? `${T.encargar.archivosFallaron(fallos)} ${textoDelFalloAlSubir(T, falloGrande.current)}` : T.encargar.archivosFallaron(fallos),
+          );
           return;
         }
       }
@@ -716,7 +743,7 @@ export default function HojaEncargar({
       setPorQue(/reject|denied|user/i.test(msg) ? T.encargar.firmaCancelada : T.encargar.noSePudoHablar);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idDeTarea, address, datos?.botUrl, adjuntos, componer, signMessageAsync, T]);
+  }, [idDeTarea, address, datos?.botUrl, adjuntos, grandes, componer, signMessageAsync, T]);
 
   /**
    * Con el pago minado, la entrega arranca sola.
@@ -953,7 +980,7 @@ export default function HojaEncargar({
                 <button
                   type="button"
                   onClick={() => entradaArchivos.current?.click()}
-                  disabled={trabajando || adjuntos.length >= MAX_ADJUNTOS}
+                  disabled={trabajando || lleno || preparando !== null}
                   className="pulsable flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] text-ink-2 disabled:opacity-40"
                 >
                   <Icono nombre="eslabon" tamano={14} color="#C8C3DC" grosor={2} />
@@ -966,7 +993,7 @@ export default function HojaEncargar({
                 multiple
                 hidden
                 onChange={(e) => {
-                  void anadirArchivos(e.target.files);
+                  anadirArchivos(e.target.files);
                   // Se limpia para que elegir el MISMO archivo otra vez vuelva
                   // a disparar el evento: sin esto, quitarlo y volver a
                   // ponerlo no hace nada.
@@ -988,7 +1015,7 @@ export default function HojaEncargar({
                       </span>
                       <button
                         type="button"
-                        onClick={() => setAdjuntos((p) => p.filter((x) => x.hash !== a.hash))}
+                        onClick={() => quitarAdjunto(a.hash)}
                         disabled={trabajando}
                         aria-label={T.encargar.quitarArchivo(a.name)}
                         className="pulsable -mr-1 shrink-0 p-1"
@@ -1000,9 +1027,38 @@ export default function HojaEncargar({
                 </ul>
               )}
 
+              {grandes.length > 0 && (
+                <ul className="mt-1.5 flex flex-col gap-1.5">
+                  {grandes.map((g) => (
+                    <li key={g.hash} className="flex items-center gap-2 rounded-[11px] border border-line bg-sand px-3 py-2">
+                      <Icono nombre="candado" tamano={15} color="#92A268" grosor={1.8} />
+                      <span className="min-w-0 grow truncate text-[12.5px] text-ink">{g.name}</span>
+                      <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(g.original)}</span>
+                      <button
+                        type="button"
+                        onClick={() => quitarAdjunto(g.hash)}
+                        disabled={trabajando}
+                        aria-label={T.encargar.quitarArchivo(g.name)}
+                        className="pulsable -mr-1 shrink-0 p-1"
+                      >
+                        <Icono nombre="cerrar" tamano={14} color="#948DAE" grosor={2} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {preparando && (
+                <p className="mt-1.5 text-[11.5px] text-ink-2" aria-live="polite">
+                  {T.encargar.preparando(preparando.nombre, Math.floor(preparando.parte * 100))}
+                </p>
+              )}
+
               <p className="mt-1.5 text-[11.5px] leading-[1.45] text-ink-3">
                 {T.encargar.archivosPie(MAX_ADJUNTOS, tamanoLegible(topeArchivo))}
               </p>
+              {destinatariosGrandes && (
+                <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">{T.encargar.grandesPie}</p>
+              )}
               {avisoArchivo && <p className="mt-1 text-[11.5px] text-terra">{avisoArchivo}</p>}
             </>
           )}
@@ -1084,7 +1140,10 @@ export default function HojaEncargar({
           ) : null}
 
           <div className="mt-[18px] pb-1">
-            <Boton onClick={() => void empezar()} disabled={!brief.trim() || trabajando || responde === false || bajoMinimo}>
+            <Boton
+              onClick={() => void empezar()}
+              disabled={!brief.trim() || trabajando || responde === false || bajoMinimo || preparando !== null}
+            >
               {aprobando
                 ? T.encargar.aprobandoToken
                 : pagando
@@ -1107,7 +1166,11 @@ export default function HojaEncargar({
             {entrega === 'enviando'
               ? T.encargar.enviandoAlAgente
               : entrega === 'subiendo'
-                ? T.encargar.subiendoArchivos(adjuntos.length)
+                ? subiendoGrande
+                  ? subiendoGrande.fase === 'comprobando'
+                    ? T.grandes.comprobando(subiendoGrande.nombre)
+                    : T.grandes.subiendo(subiendoGrande.nombre, Math.floor(subiendoGrande.parte * 100))
+                  : T.encargar.subiendoArchivos(adjuntos.length + grandes.length)
                 : entrega === 'hecho'
                   ? T.encargar.entregado
                   : T.encargar.noLlego}

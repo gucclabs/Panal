@@ -705,6 +705,17 @@ export function tamanoCifradoPorTrozos(plano: number, cabecera: number): number 
 }
 
 /**
+ * El archivo ya no es el que se cifró con estas claves. Se lanza ANTES de dar
+ * un solo byte cifrado del trozo que cambió: ver `CifradoPorTrozos.etiquetas`.
+ */
+export class ArchivoCambiado extends Error {
+  constructor(mensaje = 'El archivo cambió desde que se cifró.') {
+    super(mensaje);
+    this.name = 'ArchivoCambiado';
+  }
+}
+
+/**
  * Un archivo cifrándose por trozos. Sabe cuánto ocupará antes de empezar
  * (`size`), da los bytes cifrados en orden y en pedazos del tamaño que se le
  * pidan (`leer`), y al acabar dice su hash por trozos (`hash`), calculado al
@@ -715,10 +726,25 @@ export class CifradoPorTrozos {
   private readonly contenido: Uint8Array;
   private readonly nonce: Uint8Array;
   private readonly trozos: number;
-  private readonly hasher = new HashPorTrozos();
-  private readonly cola = new Cola();
+  /** La marca, el largo y la cabecera: lo primero que sale, igual en cada vuelta. */
+  private readonly inicio: Uint8Array;
+  private hasher = new HashPorTrozos();
+  private cola = new Cola();
   private siguiente = 0;
   private dados = 0;
+  /**
+   * La etiqueta de cada trozo la primera vez que se cifró.
+   *
+   * Volver a cifrar (`reiniciar`) usa la MISMA clave y los MISMOS nonces: es
+   * lo que hace que salgan los mismos bytes y el mismo hash. Pero si un trozo
+   * del archivo cambió entre una vuelta y otra, saldrían dos cifrados
+   * distintos con el mismo nonce, y quien viera los dos (R2, tras un
+   * reintento) podría sacar la mezcla de los dos contenidos y falsificar
+   * trozos. Por eso un trozo que no da la etiqueta de la primera vez no sale
+   * de aquí: se lanza `ArchivoCambiado` antes de meterlo en la cola. Lo que
+   * llega a salir es siempre idéntico a lo de la primera vuelta.
+   */
+  private readonly etiquetas: Uint8Array[] = [];
 
   constructor(
     private readonly fuente: FuenteDeBytes,
@@ -734,7 +760,26 @@ export class CifradoPorTrozos {
     this.nonce = deBase64(cabecera.n);
     this.trozos = Math.max(1, Math.ceil(fuente.size / TROZO_CIFRADO));
     this.size = tamanoCifradoPorTrozos(fuente.size, json.length);
+    this.inicio = inicio;
     this.cola.meter(inicio);
+  }
+
+  /**
+   * Vuelve al principio con las MISMAS claves: la vuelta siguiente da
+   * exactamente los mismos bytes, y el mismo hash, si el archivo no cambió.
+   *
+   * Es lo que deja anunciar un archivo grande antes de tenerlo subido: se
+   * cifra una vez para sacar su hash (`prepararArchivoGrande`), ese hash entra
+   * en el encargo que se paga, y después se vuelve a cifrar igual para
+   * subirlo. Sin esto habría que guardar los 300 MB cifrados en memoria entre
+   * una cosa y la otra.
+   */
+  reiniciar(): void {
+    this.hasher = new HashPorTrozos();
+    this.cola = new Cola();
+    this.siguiente = 0;
+    this.dados = 0;
+    this.cola.meter(this.inicio);
   }
 
   /** Cuántos bytes cifrados se han dado ya. */
@@ -748,9 +793,14 @@ export class CifradoPorTrozos {
       const i = this.siguiente++;
       const desde = i * TROZO_CIFRADO;
       const plano = await this.fuente.leer(desde, Math.min(desde + TROZO_CIFRADO, this.fuente.size));
-      if (plano.length !== Math.min(TROZO_CIFRADO, this.fuente.size - desde)) throw new Error('El archivo cambió mientras se cifraba.');
+      if (plano.length !== Math.min(TROZO_CIFRADO, this.fuente.size - desde)) throw new ArchivoCambiado('El archivo cambió mientras se cifraba.');
       const ultimo = i === this.trozos - 1;
-      this.cola.meter(xchacha20poly1305(this.contenido, nonceDeTrozo(this.nonce, i), aadDeTrozo(ultimo)).encrypt(plano));
+      const cifrado = xchacha20poly1305(this.contenido, nonceDeTrozo(this.nonce, i), aadDeTrozo(ultimo)).encrypt(plano);
+      const etiqueta = cifrado.subarray(cifrado.length - ETIQUETA);
+      const antes = this.etiquetas[i];
+      if (!antes) this.etiquetas[i] = etiqueta.slice();
+      else if (!mismosBytes(antes, etiqueta)) throw new ArchivoCambiado();
+      this.cola.meter(cifrado);
     }
     const out = this.cola.sacar(n);
     this.dados += out.length;
@@ -763,6 +813,12 @@ export class CifradoPorTrozos {
     if (this.dados !== this.size) throw new Error('Todavía no se ha cifrado entero.');
     return this.hasher.resultado();
   }
+}
+
+function mismosBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** Cifra por trozos lo que ya está en memoria y da sus bytes y su hash. Para pruebas: los grandes van con `CifradoPorTrozos`. */

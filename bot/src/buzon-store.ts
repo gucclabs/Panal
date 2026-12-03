@@ -97,20 +97,24 @@ export interface Encargo {
   /** Los archivos de esas pruebas, aparte de los del encargo y los del chat. */
   archivosDePruebas?: ArchivoGuardado[];
   /**
-   * Los archivos GRANDES (más de 25 MB) de la entrega y de la conversación. Sus
+   * Los archivos GRANDES (más de 25 MB) del encargo, de la entrega y de la
+   * conversación (estos últimos, solo los que mandó el APK 2.45.0). Sus
    * bytes no están aquí sino en R2 (ver `r2.ts` y `grandes.ts`); esto dice
    * cuáles son y dónde.
    */
   grandes?: ArchivoGrandeGuardado[];
 }
 
+/** Para qué es un archivo grande. En la conversación ya no se aceptan nuevos. */
+export type ParaDeGrande = 'adjunto' | 'entrega' | 'conversacion';
+
 /** Un archivo grande: los bytes en R2, aquí qué es y dónde está. */
 export interface ArchivoGrandeGuardado {
   /** El hash por trozos de los bytes (`grandes.ts`), en minúsculas y con `0x`. */
   hash: string;
   size: number;
-  /** Un archivo de la entrega o uno de la conversación. */
-  para: 'entrega' | 'conversacion';
+  /** Un adjunto del encargo, un archivo de la entrega o uno de la conversación. */
+  para: ParaDeGrande;
   de: 'cliente' | 'trabajador';
   /** Su clave en R2. La escribe el buzón; quien sube no elige nada de ella. */
   clave: string;
@@ -125,7 +129,7 @@ export interface SubidaGrande {
   id: string;
   agente: string;
   taskId: string;
-  para: 'entrega' | 'conversacion';
+  para: ParaDeGrande;
   de: 'cliente' | 'trabajador';
   /** Quién la empezó: la misma cuenta tiene que terminarla. */
   cuenta: string;
@@ -853,9 +857,10 @@ export class BuzonStore {
   }
 
   /** Un archivo grande del encargo por su hash, o null. */
-  leerGrande(agente: string, taskId: bigint, hash: string, para?: 'entrega' | 'conversacion'): ArchivoGrandeGuardado | null {
+  leerGrande(agente: string, taskId: bigint, hash: string, para?: ParaDeGrande | ParaDeGrande[]): ArchivoGrandeGuardado | null {
+    const vale = (x: ParaDeGrande) => !para || (Array.isArray(para) ? para.includes(x) : x === para);
     const h = hash.toLowerCase();
-    return (this.leer(agente, taskId)?.grandes ?? []).find((a) => a.hash === h && (!para || a.para === para)) ?? null;
+    return (this.leer(agente, taskId)?.grandes ?? []).find((a) => a.hash === h && vale(a.para)) ?? null;
   }
 
   /** Lo que ocupan los grandes de todos los encargos guardados, para el tope total. */

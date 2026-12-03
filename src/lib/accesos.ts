@@ -17,6 +17,7 @@ import {
   cabeceraDeArchivoGrande,
   parseAttachmentsManifest,
   parseFilesManifest,
+  parseLargeAttachmentsManifest,
   parseLargeFilesManifest,
   tablonDisputaSignMessage,
   type Acceso,
@@ -162,8 +163,15 @@ export async function darAccesoALosArbitrosDeUnaTarea(o: {
     }
   }
   // Los archivos se bajan con la firma que vale para quien los pide: el
-  // trabajador, con la del encargo; el cliente, con la de la entrega.
-  const credArchivos = credE ?? credR;
+  // trabajador, con la del encargo; el cliente, con la de la entrega. Para los
+  // grandes del encargo el cliente la necesita aunque aún no haya entrega.
+  let credArchivos = credE ?? credR;
+  const credParaGrandes = async () => {
+    if (credArchivos) return credArchivos;
+    const expira = expiraEn();
+    credArchivos = { firma: await o.firmar(resultSignMessage(o.taskId, expira)), expira };
+    return credArchivos;
+  };
   const bajar = async (archivo: { name: string; size: number; hash: string; mime?: string }) =>
     credArchivos
       ? new Uint8Array(
@@ -183,21 +191,21 @@ export async function darAccesoALosArbitrosDeUnaTarea(o: {
       const bytes = await bajar(a).catch(() => null);
       if (bytes && esArchivoCifrado(bytes)) objetos.push(bytes);
     }
-    // Los grandes de la entrega: para darles acceso basta su cabecera, que se
-    // lee de R2 sin bajar el archivo.
-    if (texto === entrega && legible && credArchivos) {
-      for (const g of parseLargeFilesManifest(legible)) {
-        const cabecera = await urlDeGrande({
-          base: o.botUrl,
-          taskId: o.taskId,
-          hash: g.hash,
-          para: 'entrega',
-          cabeceras: async () => cabecerasFirma(o.yo, credArchivos.firma, credArchivos.expira),
-        })
-          .then((url) => cabeceraDeArchivoGrande(url))
-          .catch(() => null);
-        if (cabecera) objetos.push({ hash: g.hash, cabecera });
-      }
+    // Los grandes del encargo y de la entrega: para darles acceso basta su
+    // cabecera, que se lee de R2 sin bajar el archivo.
+    const grandes = !legible ? [] : texto === entrega ? parseLargeFilesManifest(legible) : parseLargeAttachmentsManifest(legible);
+    for (const g of grandes) {
+      const cred = await credParaGrandes();
+      const cabecera = await urlDeGrande({
+        base: o.botUrl,
+        taskId: o.taskId,
+        hash: g.hash,
+        para: texto === entrega ? 'entrega' : 'adjunto',
+        cabeceras: async () => cabecerasFirma(o.yo, cred.firma, cred.expira),
+      })
+        .then((url) => cabeceraDeArchivoGrande(url))
+        .catch(() => null);
+      if (cabecera) objetos.push({ hash: g.hash, cabecera });
     }
   }
   return darAccesoALosArbitros({ base: o.botUrl, id: o.taskId, esTablon: false, objetos, accesos: [], cuenta: o.yo, firmar: o.firmar });
@@ -214,7 +222,7 @@ export interface TextoDelExpediente {
   cuadra: boolean;
   /** Sus archivos, del manifiesto que va dentro (solo si se pudo leer). */
   archivos: HashedFile[];
-  /** Los grandes de la entrega (`[panal-files/2]`): se bajan de R2 con `bajarGrandeDelExpediente`. */
+  /** Los grandes (`[panal-attach/2]` del encargo, `[panal-files/2]` de la entrega): se bajan de R2 con `bajarGrandeDelExpediente`. */
   grandes: HashedFile[];
   /** De quién son sus archivos en el buzón. */
   de: 'cliente' | 'trabajador';
@@ -276,8 +284,13 @@ export async function leerExpediente(o: {
       cifrado,
       cuadra,
       archivos: legible ? archivosDe(legible) : [],
-      // Solo los de la entrega, y no en el tablón: es donde el buzón los guarda.
-      grandes: legible && de === 'trabajador' && !o.esTablon ? parseLargeFilesManifest(legible) : [],
+      // No en el tablón: allí no hay grandes.
+      grandes:
+        legible && !o.esTablon
+          ? de === 'trabajador'
+            ? parseLargeFilesManifest(legible)
+            : parseLargeAttachmentsManifest(legible)
+          : [],
       de,
     };
   };

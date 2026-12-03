@@ -480,6 +480,10 @@ export const es = {
     cifrado: 'Cifrado de punta a punta: solo esta persona y tú podréis leer el encargo y sus archivos. Ni Panal.',
     sinCifrar: 'Esta persona aún no ha activado el cifrado: el buzón de Panal podrá leer el encargo.',
     cifradoFallo: 'No se pudo preparar el cifrado. No se ha pagado nada; inténtalo de nuevo.',
+    preparando: (nombre: string, pct: number) => `Cifrando «${nombre}» para anunciarlo en el encargo… ${pct} %`,
+    grandesPie:
+      'Hasta 300 MB por archivo: los de más de 25 MB se cifran en el teléfono antes de pagar y suben después a un almacén aparte. Si hay disputa, los jueces también los ven.',
+    grandesOtraVez: 'Los archivos grandes se prepararon para otra cuenta. Quítalos y vuelve a añadirlos.',
   },
 
   revisar: {
@@ -722,7 +726,8 @@ export const es = {
     enviando: 'Enviando…',
     quitar: (nombre: string) => `Quitar ${nombre}`,
     maxArchivos: (max: number) => `Como mucho ${max} archivos por mensaje.`,
-    archivoGrande: (nombre: string) => `«${nombre}» pasa de 25 MB. Hasta 300 MB se puede mandar cuando la conversación va cifrada.`,
+    archivoGrande: (nombre: string) =>
+      `«${nombre}» pasa de 25 MB, el máximo en la conversación. Los archivos de hasta 300 MB van en el encargo o en la entrega, que es lo que ven los jueces si hay disputa.`,
     errorEnviar: (detalle: string) => `No se pudo enviar: ${detalle}`,
     malware: (detalle: string) => `El antivirus del buzón detectó malware en un archivo y no se envió nada (${detalle}).`,
     errorCargar: 'No se pudo abrir la conversación.',
@@ -1788,8 +1793,13 @@ export const es = {
         pagando: 'Pagando… confirma en tu wallet',
         enviando: 'Mandando el encargo… firma en tu wallet',
         apuntando: 'Apuntándolo en el trato…',
+        subiendo: 'Subiendo los archivos…',
       },
       preparandoFoto: 'Preparando…',
+    },
+    adjuntos: {
+      titulo: 'Archivos (opcional)',
+      nota: 'Hasta 5 archivos, de hasta 300 MB cada uno. Van cifrados para los dos y anunciados dentro del encargo que pagas: si hay disputa, los jueces también los ven. La conversación admite hasta 25 MB y no cuenta como prueba.',
     },
     pagado: {
       titulo: 'Pagado',
@@ -1799,6 +1809,8 @@ export const es = {
       irChat: 'Abrir el chat',
       irPanel: 'Ir a mi panel',
       briefFallo: 'El pago está hecho, pero el encargo no llegó al buzón. Reenvíalo desde tu panel: el dinero está a salvo en el escrow.',
+      adjuntosFallo: 'El pago está hecho y el trato, apuntado, pero no se subieron todos los archivos.',
+      seguirSinArchivos: 'Seguir sin ellos',
       apuntarFallo: (taskId: string) => `El pago está hecho (encargo n.º ${taskId}), pero el trato aún no lo sabe.`,
       comprobando: 'Comprobando el pago en la cadena…',
       sinComprobar: 'Ahora no se puede comprobar el pago en la cadena. Mira el encargo en tu panel antes de empezar.',
@@ -1882,6 +1894,8 @@ export const es = {
       red: 'Se cortó la conexión con el almacén. Inténtalo otra vez.',
       rechazado: 'El buzón no aceptó el archivo al comprobarlo.',
       cambiado: 'El archivo no es el que se anunció, así que no se ha guardado. Es motivo de disputa.',
+      cambiadoAlSubir:
+        'El archivo cambió en tu teléfono desde que lo elegiste y ya no es el que va anunciado en el encargo, así que no se ha subido. Reintenta solo si aún tienes el original sin cambios.',
       firma: 'Firma rechazada en la wallet.',
     },
   },

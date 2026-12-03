@@ -970,8 +970,10 @@ unchecked. `scripts/test-antivirus.ts` tests it.
 
 Files from 25 MB to 300 MB don't pass through this machine. The web and the app encrypt them in
 chunks and upload them in 16 MB parts straight to a Cloudflare R2 bucket, with presigned URLs that
-the mailbox only hands to whoever may upload (the worker for a delivery, either party for the
-conversation), each one for an exact size. When the upload ends, the mailbox reads the object once
+the mailbox only hands to whoever may upload (the client for the job's attachments, the worker for
+a delivery), each one for an exact size. The job's conversation stays at 25 MB per file: it isn't
+anchored and the judges don't see it, so large files there are only downloaded (those sent with APK
+2.45.0); a new one gets `403`. When the upload ends, the mailbox reads the object once
 from R2 and checks its size, that it's encrypted in chunks and that its chunked hash is the
 announced one. Only then does it list the file on the task; otherwise it deletes it. Downloading is
 a one-hour presigned URL, asked for with the same signatures as small files. Only encrypted files
@@ -979,13 +981,19 @@ are accepted: ClamAV can't see inside them, so the device that opens them checks
 
 | Who | Route | What it does |
 |---|---|---|
-| Worker (delivery), either party (conversation) | `POST /buzon/:agent/grande/:taskId` | starts an upload: `{para, size}` → upload id and one URL per part |
-| Same | `POST /buzon/:agent/grande/:taskId/:upload` | finishes it: `{partes, hash}` → `202`, and the check runs in the background |
+| Client (`para: adjunto`, signed like the brief; not on the board), worker (`para: entrega`) | `POST /buzon/:agent/grande/:taskId` | starts an upload: `{para, size}` → upload id and one URL per part |
+| Same | `POST /buzon/:agent/grande/:taskId/:upload` | finishes it: `{partes, hash}` → `202`, and the check runs in the background; `{cancelar: true}` aborts it and frees its room |
 | Same | `GET /buzon/:agent/grande/:taskId/:upload` | how the check is going: `comprobando`, `lista` or `mal` |
 | The parties | `GET /buzon/:agent/grande/:taskId/:hash?para=` | a one-hour URL to download it |
-| Arbitrators | `GET /buzon/:agent/dispute/:taskId/grande/:hash` | the same, for a delivery file of a disputed task |
+| Arbitrators | `GET /buzon/:agent/dispute/:taskId/grande/:hash` | the same, for an attachment or a delivery file of a disputed task |
 
-Caps: 5 large files and 1 GB per task (uploads in progress count), 3 GB per account per day, and
+The client uploads the job's attachments after paying, with the signature that left the brief:
+their hash already went inside it, in a `[panal-attach/2]` block, so the escrow covers them. The
+device encrypts each one twice with the same keys —once when it's chosen, to learn the hash; again
+when uploading— and if the file changed in between the upload is cancelled.
+
+Caps: 5 large files and 1 GB for the job's attachments, and the same again for its delivery
+(uploads in progress count), 3 GB per account per day, and
 `R2_TOPE_GB` for the whole bucket (default 50); past it, `507`. An upload that isn't finished in 6
 hours is aborted in R2, and a task's large files are deleted with it, 30 days after it closes (a
 sweep runs every 15 minutes).

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
@@ -42,14 +42,9 @@ import {
   leerCapacidades,
   type CapacidadesAgente,
 } from '@/lib/botEndpoint';
-import {
-  MAX_ADJUNTOS,
-  MAX_ADJUNTO_BYTES,
-  appendAttachmentsManifest,
-  describirArchivo,
-  tamanoLegible,
-  type Adjunto,
-} from '@/lib/adjuntos';
+import { MAX_ADJUNTO_BYTES, appendAttachmentsManifest, tamanoLegible } from '@/lib/adjuntos';
+import { claveDePara, claveDelFallo, claveDelFalloAlSubirAdjunto, subirAdjuntosGrandes } from '@/lib/archivosGrandes';
+import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import {
   Dialog,
   DialogContent,
@@ -192,11 +187,13 @@ function HireWizard({
         : 72,
   );
   const [params, setParams] = useState('');
-  /** Lo que el cliente adjunta. Sus hashes viajan DENTRO del encargo. */
-  const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
   const [adjuntosEstado, setAdjuntosEstado] = useState<'pendiente' | 'subiendo' | 'subidos' | 'fallo'>(
     'pendiente',
   );
+  /** Cómo va la subida de un grande después de pagar. */
+  const [subiendoGrande, setSubiendoGrande] = useState<{ nombre: string; fase: string; parte: number } | null>(null);
+  /** Los grandes que ya subieron: un reintento solo sube los que faltan. */
+  const grandesSubidos = useRef<Set<string>>(new Set());
   const inputArchivos = useRef<HTMLInputElement>(null);
   /**
    * ¿Este agente acepta archivos?
@@ -453,6 +450,55 @@ function HireWizard({
     };
   }, [agent, i18n.language, borrador]);
 
+  /** Si se pueden adjuntar grandes: van cifrados para los dos, así que hace falta su clave. */
+  const puedeGrandes = recibeEnBuzon && !!claveDelAgente && !!address && isOnchainAgent(agent);
+
+  /**
+   * Para quién se cifran los grandes al elegirlos: quien lo hará y quien lo
+   * pide. La primera vez, quien pide publica su clave (las mismas dos firmas
+   * que al contratar).
+   */
+  const destinatariosGrandes = useMemo(
+    () =>
+      puedeGrandes && claveDelAgente && address && isOnchainAgent(agent)
+        ? async () => {
+            const yo = address as Address;
+            const miPublica =
+              miClavePublicada ??
+              (await publicarMiClave(yo, (mensaje) => signMessageAsync({ message: mensaje }))).clave.publica;
+            setMiClavePublicada(miPublica);
+            return [
+              { cuenta: agent.workerAddress as Address, clave: claveDelAgente },
+              { cuenta: yo, clave: miPublica },
+            ];
+          }
+        : null,
+    [puedeGrandes, claveDelAgente, address, agent, miClavePublicada, signMessageAsync],
+  );
+  const avisarDeAdjuntos = useCallback(
+    (a: AvisoDeAdjuntos) => {
+      if (a.tipo === 'demasiados') toast.error(t('hire.attach.tooMany', { max: a.max }));
+      else if (a.tipo === 'muyGrande') toast.error(t('hire.attach.tooBig', { name: a.nombre, max: tamanoLegible(a.max) }));
+      else if (a.tipo === 'nombre') toast.error(t('hire.attach.badName', { name: a.nombre }));
+      else if (a.tipo === 'noSeLee') toast.error(t('hire.attach.noSeLee', { name: a.nombre }));
+      else if (a.tipo === 'preparar') toast.error(t(claveDelFallo(a.error)));
+      else if (!/reject|denied|user/i.test(a.error instanceof Error ? a.error.message : '')) toast.error(t('hire.cifrado.error'));
+    },
+    [t],
+  );
+  /**
+   * Lo que el cliente adjunta. Sus hashes viajan DENTRO del encargo: se
+   * calculan al elegirlos, ANTES de pagar, porque es lo que hace que el escrow
+   * cubra el archivo. Uno elegido después de contratar ya no cabe en el
+   * encargo. El tope de los pequeños es el del AGENTE, que puede ser menor
+   * que el nuestro.
+   */
+  const { adjuntos, grandes, preparando, lleno, anadir: anadirArchivos, quitar: quitarAdjunto } = useAdjuntosDelEncargo({
+    tope: topeAdjunto,
+    destinatarios: destinatariosGrandes,
+    avisar: avisarDeAdjuntos,
+  });
+
   /**
    * El encargo, tal y como se va a hashear. Se compone AQUÍ y en ningún otro
    * sitio.
@@ -466,8 +512,9 @@ function HireWizard({
    */
   const componerBrief = useCallback((): string => {
     const texto = taskText.trim() + (params.trim() ? '\n' + params.trim() : '');
-    return appendAttachmentsManifest(texto, adjuntos);
-  }, [taskText, params, adjuntos]);
+    return appendAttachmentsManifest(texto, [...adjuntos, ...grandes]);
+  }, [taskText, params, adjuntos, grandes]);
+
 
   /**
    * El encargo que se ancla, cifrado si quien lo recibe publicó su clave.
@@ -480,6 +527,8 @@ function HireWizard({
    */
   const prepararEncargo = async (): Promise<{ brief: string; enClaro: string }> => {
     if (!claveDelAgente || !address || !isOnchainAgent(agent)) {
+      // Un grande solo viaja cifrado: sin clave no hay cómo mandarlo.
+      if (grandes.length > 0) throw new Error('grandes sin cifrado');
       archivosASubir.current = null;
       const brief = componerBrief();
       return { brief, enClaro: brief };
@@ -500,49 +549,15 @@ function HireWizard({
       return { ...a, bytes, hash, size: bytes.byteLength };
     });
     archivosASubir.current = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), bytes: c.bytes }));
+    // Los grandes ya se cifraron al elegirlos; tienen que haberse cifrado para estos dos.
+    if (grandes.some((g) => g.para !== claveDePara(para))) {
+      toast.error(t('hire.attach.grandesOtraVez'));
+      throw new Error('grandes para otros');
+    }
     const texto = taskText.trim() + (params.trim() ? '\n' + params.trim() : '');
-    const enClaro = appendAttachmentsManifest(texto, cifrados);
+    const enClaro = appendAttachmentsManifest(texto, [...cifrados, ...grandes]);
     return { brief: cifrarTexto(enClaro, para), enClaro };
   };
-
-  /**
-   * Añade archivos: los lee, los hashea y los deja listos para anunciarse.
-   *
-   * El hash se calcula ahora, ANTES de pagar, porque es lo que hace que el
-   * escrow cubra la foto. Un archivo elegido después de contratar ya no cabe
-   * en el encargo: habría que cancelar y volver a empezar.
-   */
-  const anadirArchivos = useCallback(
-    async (lista: FileList | null): Promise<void> => {
-      if (!lista || lista.length === 0) return;
-      const nuevos: Adjunto[] = [];
-      for (const file of Array.from(lista)) {
-        // El tope del AGENTE, que puede ser menor que el nuestro. Rechazarlo
-        // aquí evita que se descubra subiendo, con el pago ya bloqueado.
-        if (file.size > topeAdjunto) {
-          toast.error(t('hire.attach.tooBig', { name: file.name, max: tamanoLegible(topeAdjunto) }));
-          continue;
-        }
-        try {
-          nuevos.push(await describirArchivo(file));
-        } catch {
-          toast.error(t('hire.attach.badName', { name: file.name }));
-        }
-      }
-      setAdjuntos((previos) => {
-        // Por hash: el mismo archivo elegido dos veces es un adjunto, no dos.
-        const porHash = new Map(previos.map((a) => [a.hash, a]));
-        for (const a of nuevos) if (!porHash.has(a.hash)) porHash.set(a.hash, a);
-        const todos = [...porHash.values()];
-        if (todos.length > MAX_ADJUNTOS) {
-          toast.error(t('hire.attach.tooMany', { max: MAX_ADJUNTOS }));
-          return todos.slice(0, MAX_ADJUNTOS);
-        }
-        return todos;
-      });
-    },
-    [t, topeAdjunto],
-  );
 
   const hireOnchain = async () => {
     if (!isOnchainAgent(agent)) return;
@@ -769,6 +784,7 @@ function HireWizard({
     async (botUrl: string, taskId: bigint, signature: string, quien: string): Promise<void> => {
       setAdjuntosEstado('subiendo');
       let fallos = 0;
+      const total = adjuntos.length + grandes.length;
       for (const a of archivosASubir.current ?? adjuntos) {
         try {
           const res = await fetch(buildUploadUrl(botUrl, taskId), {
@@ -792,15 +808,34 @@ function HireWizard({
           );
         }
       }
+      // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al prepararlos.
+      if (grandes.length > 0) {
+        const r = await subirAdjuntosGrandes({
+          base: botUrl,
+          taskId,
+          grandes,
+          cabeceras: async () => ({ 'x-panal-address': quien, 'x-panal-signature': signature }),
+          yaSubidos: grandesSubidos.current,
+          alProgresar: setSubiendoGrande,
+        });
+        setSubiendoGrande(null);
+        grandesSubidos.current = r.subidos;
+        const faltan = grandes.filter((g) => !r.subidos.has(g.hash)).length;
+        fallos += faltan;
+        if (r.fallo) {
+          console.warn(`[panal] no se pudo subir un adjunto grande: ${r.fallo instanceof Error ? r.fallo.message : r.fallo}`);
+          toast.warning(t(claveDelFalloAlSubirAdjunto(r.fallo)));
+        }
+      }
       if (fallos === 0) {
         setAdjuntosEstado('subidos');
-        toast(t('hire.attach.uploaded', { n: adjuntos.length }));
+        toast(t('hire.attach.uploaded', { n: total }));
       } else {
         setAdjuntosEstado('fallo');
         toast.warning(t('hire.attach.failed', { n: fallos }));
       }
     },
-    [adjuntos, t],
+    [adjuntos, grandes, t],
   );
 
   const enviarBrief = useCallback(async (): Promise<void> => {
@@ -856,7 +891,7 @@ function HireWizard({
         toast(t('hire.step3.briefSent'));
         // Y ahora los bytes, que el agente ya sabe cuáles espera. Con la MISMA
         // firma: a quien acaba de pagar no se le pide nada más.
-        if (adjuntos.length > 0) await subirAdjuntos(botUrl, taskId, signature, address);
+        if (adjuntos.length + grandes.length > 0) await subirAdjuntos(botUrl, taskId, signature, address);
       } else {
         console.warn(`[panal] POST brief al bot respondió ${res.status}; el brief sigue en local`);
         setBriefEstado('fallo');
@@ -867,7 +902,7 @@ function HireWizard({
       setBriefEstado('fallo');
       toast.warning(t('hire.step3.briefFailed'));
     }
-  }, [receipt, address, agent, componerBrief, adjuntos.length, subirAdjuntos, signMessageAsync, t]);
+  }, [receipt, address, agent, componerBrief, adjuntos.length, grandes.length, subirAdjuntos, signMessageAsync, t]);
 
   /* Push del brief al bot del agente (entrega máquina-a-máquina, headless).
      Tras minarse createTask: si el agente publica "bot:<url>" en su metadata
@@ -1285,7 +1320,7 @@ function HireWizard({
                         <button
                           type="button"
                           onClick={() => inputArchivos.current?.click()}
-                          disabled={adjuntos.length >= MAX_ADJUNTOS}
+                          disabled={lleno || preparando !== null}
                           className="flex items-center gap-1.5 rounded-full bg-sand px-3 py-1.5 text-[0.8125rem] text-ink-2 transition-colors hover:bg-honey-soft hover:text-honey-deep disabled:opacity-40"
                         >
                           <Paperclip size={13} aria-hidden />
@@ -1317,7 +1352,7 @@ function HireWizard({
                               <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(a.size)}</span>
                               <button
                                 type="button"
-                                onClick={() => setAdjuntos((prev) => prev.filter((x) => x.hash !== a.hash))}
+                                onClick={() => quitarAdjunto(a.hash)}
                                 aria-label={t('hire.attach.remove', { name: a.name })}
                                 className="shrink-0 rounded-md p-1 text-ink-3 transition-colors hover:bg-sand hover:text-ink"
                               >
@@ -1327,13 +1362,39 @@ function HireWizard({
                           ))}
                         </ul>
                     )}
+                    {grandes.length > 0 && (
+                      <ul className="flex flex-col gap-1.5">
+                        {grandes.map((g) => (
+                          <li key={g.hash} className="flex items-center gap-2 rounded-lg border border-line bg-cream px-3 py-2">
+                            <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
+                            <span className="flex-1 truncate text-[0.8125rem] text-ink">{g.name}</span>
+                            <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(g.original)}</span>
+                            <button
+                              type="button"
+                              onClick={() => quitarAdjunto(g.hash)}
+                              aria-label={t('hire.attach.remove', { name: g.name })}
+                              className="shrink-0 rounded-md p-1 text-ink-3 transition-colors hover:bg-sand hover:text-ink"
+                            >
+                              <X size={13} aria-hidden />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {preparando && (
+                      <p className="flex items-center gap-2 text-[0.75rem] text-ink-2">
+                        <Loader2 size={12} className="animate-spin" aria-hidden />
+                        {t('hire.attach.preparando', { name: preparando.nombre, pct: Math.floor(preparando.parte * 100) })}
+                      </p>
+                    )}
                     <span className="text-[0.6875rem] text-ink-3">{t('hire.attach.hint')}</span>
+                    {puedeGrandes && <span className="text-[0.6875rem] text-ink-3">{t('hire.attach.grandesHint')}</span>}
                   </div>
                   )}
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    disabled={taskText.trim().length === 0}
+                    disabled={taskText.trim().length === 0 || preparando !== null}
                     className="mt-2 btn-monad px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
                   >
                     {t('common.continue')}
@@ -1616,13 +1677,17 @@ function HireWizard({
                       {/* Envío manual del brief. Visible hasta que conste enviado:
                           en el navegador de una wallet el envío automático se
                           pierde a menudo, y sin brief el agente entrega genérico. */}
-                      {adjuntos.length > 0 && briefEstado === 'enviado' && adjuntosEstado !== 'pendiente' && (
+                      {adjuntos.length + grandes.length > 0 && briefEstado === 'enviado' && adjuntosEstado !== 'pendiente' && (
                         <p className="text-[0.8125rem] text-ink-2">
                           {adjuntosEstado === 'subiendo'
-                            ? t('hire.attach.uploading', { n: adjuntos.length })
+                            ? subiendoGrande
+                              ? subiendoGrande.fase === 'comprobando'
+                                ? t('grandes.comprobando', { name: subiendoGrande.nombre })
+                                : t('grandes.subiendo', { name: subiendoGrande.nombre, pct: Math.floor(subiendoGrande.parte * 100) })
+                              : t('hire.attach.uploading', { n: adjuntos.length + grandes.length })
                             : adjuntosEstado === 'subidos'
-                              ? t('hire.attach.uploaded', { n: adjuntos.length })
-                              : t('hire.attach.failed', { n: adjuntos.length })}
+                              ? t('hire.attach.uploaded', { n: adjuntos.length + grandes.length })
+                              : t('hire.attach.failed', { n: adjuntos.length + grandes.length })}
                         </p>
                       )}
                       {(briefEstado !== 'enviado' || adjuntosEstado === 'fallo') && (

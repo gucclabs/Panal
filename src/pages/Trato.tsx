@@ -15,7 +15,7 @@
  * aquí con la clave del enlace (ver `lib/tratos.ts`).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -57,7 +57,18 @@ import {
   type TratoLeido,
 } from '@/lib/tratos';
 import { esRechazoDeFirma, mensajeDeFallo } from '@/lib/fallosDeTrato';
-import { SinClaveDeQuienCobra, comprobarPagoDeTrato, pagarTrato, type PasoDePago } from '@/lib/pagarTrato';
+import {
+  AdjuntosParaOtros,
+  SinClaveDeQuienCobra,
+  comprobarPagoDeTrato,
+  destinatariosDelTrato,
+  pagarTrato,
+  type PasoDePago,
+} from '@/lib/pagarTrato';
+import AdjuntosDelPago from '@/components/tratos/AdjuntosDelPago';
+import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
+import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
+import { claveDelFallo, claveDelFalloAlSubirAdjunto } from '@/lib/archivosGrandes';
 import {
   REGALO_DE_GAS_MON,
   SALDO_JUSTO_WEI,
@@ -911,9 +922,27 @@ function PanelPagar({
   });
   const [regalando, setRegalando] = useState(false);
   const [paso, setPaso] = useState<PasoDePago | null>(null);
-  const [resultado, setResultado] = useState<{ taskId: bigint; enviado: boolean; apuntado: boolean } | null>(null);
+  const [resultado, setResultado] = useState<Awaited<ReturnType<typeof pagarTrato>> | null>(null);
+  const [subiendo, setSubiendo] = useState<{ nombre: string; fase: string; parte: number } | null>(null);
+  const [reintentando, setReintentando] = useState(false);
 
   const listo = !!estado.data?.registrada && !!estado.data?.clave;
+  // Los archivos del encargo: los grandes se cifran al elegirlos, así que
+  // hace falta ya para quién (quien cobra tiene que tener su clave publicada).
+  const destinatarios = useCallback(() => destinatariosDelTrato(cobra, yo, firmar), [cobra, yo, firmar]);
+  const avisar = useCallback(
+    (a: AvisoDeAdjuntos) => {
+      if (a.tipo === 'demasiados') toast.error(t('hire.attach.tooMany', { max: a.max }));
+      else if (a.tipo === 'muyGrande') toast.error(t('hire.attach.tooBig', { name: a.nombre, max: tamanoLegible(a.max) }));
+      else if (a.tipo === 'nombre') toast.error(t('hire.attach.badName', { name: a.nombre }));
+      else if (a.tipo === 'noSeLee') toast.error(t('hire.attach.noSeLee', { name: a.nombre }));
+      else if (a.tipo === 'preparar') toast.error(t(claveDelFallo(a.error)));
+      else if (a.error instanceof SinClaveDeQuienCobra) toast.error(t('trato.aceptado.sinClaveCobra', { nombre: nombreQuienCobra }));
+      else if (!esRechazoDeFirma(a.error)) toast.error(t('trato.errores.generico'));
+    },
+    [t, nombreQuienCobra],
+  );
+  const archivos = useAdjuntosDelEncargo({ tope: MAX_ADJUNTO_BYTES, destinatarios: listo ? destinatarios : null, avisar });
   const monLegible = new Intl.NumberFormat(idioma).format(Number(REGALO_DE_GAS_MON));
   const necesitaGas = saldo.data !== undefined && saldo.data < SALDO_JUSTO_WEI;
 
@@ -936,14 +965,47 @@ function PanelPagar({
     if (!contenido) return;
     if (!(await antesDeEscribir())) return;
     try {
-      const r = await pagarTrato({ id, oferta, contenido, yo, cobra, escribir, firmar, alAvanzar: setPaso });
+      const r = await pagarTrato({
+        id,
+        oferta,
+        contenido,
+        yo,
+        cobra,
+        escribir,
+        firmar,
+        alAvanzar: setPaso,
+        adjuntos: archivos.adjuntos,
+        grandes: archivos.grandes,
+        alSubir: setSubiendo,
+      });
       setResultado(r);
-      if (r.apuntado) alPagar();
+      // Con archivos sin subir se queda aquí, para poder reintentarlo.
+      if (r.apuntado && r.adjuntosSubidos) alPagar();
     } catch (err) {
       if (err instanceof SinClaveDeQuienCobra) toast.error(t('trato.aceptado.sinClaveCobra', { nombre: nombreQuienCobra }));
+      else if (err instanceof AdjuntosParaOtros) toast.error(t('hire.attach.grandesOtraVez'));
       else if (!esRechazoDeFirma(err)) toast.error(t('trato.aceptado.errorPago'));
     } finally {
       setPaso(null);
+      setSubiendo(null);
+    }
+  };
+
+  const reintentarAdjuntos = async () => {
+    if (!resultado) return;
+    setReintentando(true);
+    try {
+      const fallo = await resultado.reintentarAdjuntos();
+      if (fallo === null) {
+        setResultado({ ...resultado, adjuntosSubidos: true, falloDeAdjuntos: null });
+        alPagar();
+      } else {
+        setResultado({ ...resultado, falloDeAdjuntos: fallo });
+        toast.error(t(claveDelFalloAlSubirAdjunto(fallo)));
+      }
+    } finally {
+      setReintentando(false);
+      setSubiendo(null);
     }
   };
 
@@ -956,6 +1018,30 @@ function PanelPagar({
       toast.error(t('trato.errores.generico'));
     }
   };
+
+  if (resultado && resultado.apuntado && !resultado.adjuntosSubidos) {
+    return (
+      <Aviso icono={<TriangleAlert size={16} aria-hidden />}>
+        {t('trato.pagado.adjuntosFallo')}
+        {resultado.falloDeAdjuntos != null && (
+          <span className="mt-1.5 block text-[0.8125rem]">{t(claveDelFalloAlSubirAdjunto(resultado.falloDeAdjuntos))}</span>
+        )}
+        {subiendo && (
+          <span className="mt-2 block text-[0.8125rem]">
+            {t('grandes.subiendo', { name: subiendo.nombre, pct: Math.floor(subiendo.parte * 100) })}
+          </span>
+        )}
+        <span className="mt-2 flex flex-wrap gap-4">
+          <button type="button" disabled={reintentando} onClick={() => void reintentarAdjuntos()} className="font-semibold underline disabled:opacity-50">
+            {t('trato.reintentar')}
+          </button>
+          <button type="button" disabled={reintentando} onClick={alPagar} className="underline disabled:opacity-50">
+            {t('trato.pagado.seguirSinArchivos')}
+          </button>
+        </span>
+      </Aviso>
+    );
+  }
 
   if (resultado && !resultado.apuntado) {
     return (
@@ -1001,15 +1087,23 @@ function PanelPagar({
             <p className="text-[0.875rem] leading-relaxed text-ink-2">
               {t('trato.aceptado.pagarTexto', { nombre: nombreQuienCobra })}
             </p>
+            <AdjuntosDelPago a={archivos} bloqueado={!!paso} />
             <button
               type="button"
               onClick={() => void pagar()}
-              disabled={!!paso || !contenido}
+              disabled={!!paso || !contenido || archivos.preparando !== null}
               className={cn(botonPrimario, 'mt-4 w-full sm:w-auto')}
             >
               {paso && <Loader2 size={16} className="animate-spin" aria-hidden />}
               {paso ? t(`trato.aceptado.pasos.${paso}`) : t('trato.aceptado.pagar', { importe: importe(oferta.terminos, idioma) })}
             </button>
+            {paso === 'subiendo' && subiendo && (
+              <p className="mt-2 text-[0.8125rem] text-ink-2">
+                {subiendo.fase === 'comprobando'
+                  ? t('grandes.comprobando', { name: subiendo.nombre })
+                  : t('grandes.subiendo', { name: subiendo.nombre, pct: Math.floor(subiendo.parte * 100) })}
+              </p>
+            )}
           </>
         )}
       </div>

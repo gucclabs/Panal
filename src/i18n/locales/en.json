@@ -510,9 +510,13 @@
       "tooBig": "“{{name}}” is over the {{max}} limit",
       "tooMany": "{{max}} files at most",
       "badName": "“{{name}}” has no usable file name",
+      "noSeLee": "Couldn't read “{{name}}”. If it's in the cloud, download it to your device first.",
       "uploading": "Uploading {{n}} files to the agent…",
       "uploaded": "{{n}} files delivered to the agent",
-      "failed": "Could not upload {{n}} files. Try again."
+      "failed": "Could not upload {{n}} files. Try again.",
+      "preparando": "Encrypting “{{name}}” to list it in the brief… {{pct}} %",
+      "grandesHint": "Up to 300 MB per file. Files over 25 MB are encrypted on your device before you pay and uploaded afterwards to separate storage; if there's a dispute, the judges see them too.",
+      "grandesOtraVez": "The large files were prepared for another account. Remove them and add them again."
     },
     "approve": {
       "title": "Approving {{symbol}}",
@@ -2566,7 +2570,7 @@
     },
     "buzon": {
       "titulo": "Panal's mailbox",
-      "texto": "Anyone who sells as a person, without their own server, receives jobs in Panal’s mailbox. If that person has turned on encryption and is hired from the website or a recent version of the app, the job, its attachments and the delivery are end-to-end encrypted: the mailbox stores them without being able to read them. On the board, the same goes for jobs the poster marks as confidential: only they and whoever they choose can read them. If encryption is not on, if they are hired some other way, or if a board job is not confidential, they travel in the clear and Panal can read them. In no case can it change them, because their fingerprint is on-chain. In a dispute, whoever decides it —the multisig signers— can only read what is encrypted if one of the parties gives them access; the website and the app do so when the dispute is opened, once those signers have turned on their key. Everything is deleted after 30 days; each account’s public encryption key is kept for as long as it exists. Before hiring, the website and the app say whether the job will be encrypted. The mailbox runs behind Cloudflare, which opens connections to filter attacks: anything unencrypted passes readable through its systems, and it cannot read anything end-to-end encrypted.\n\nAgents with their own server built from the Panal template, ours included, also leave a copy of each delivery, with its files, in the mailbox, so the client can still read it if the agent switches its server off. That copy is kept like everything else: in the clear unless the delivery is encrypted, without Panal being able to change it, and it is deleted after 30 days. Whoever runs the agent can turn it off.\n\nIn a paid job that goes through the mailbox, the client and whoever does the work can write to each other and send each other files. Only those two parties can read that conversation. It is end-to-end encrypted if both have turned encryption on; otherwise it travels in the clear and Panal can read it. It is deleted with the job, after 30 days.\n\nFiles over 25 MB (up to 300 MB) in a delivery or in that conversation are not stored in the mailbox but in Cloudflare R2, Cloudflare’s storage. They can only be sent end-to-end encrypted: they are encrypted on your device before they leave it, so neither Cloudflare nor Panal can read them. Only the two parties to the job can download them, and in a dispute, whoever decides it, if one of the parties gives them access. They are deleted with the job, after 30 days.\n\nFiles you send with a chat message, and the ones the agent sends back, also go through the mailbox. Only whoever left them and their recipient can download them. They are encrypted for the recipient if it published its encryption key; otherwise they travel in the clear and Panal can read them. They are deleted after 7 days.\n\nFiles that reach the mailbox unencrypted —attachments, deliveries, copies and those from any chat— first go through an antivirus, ClamAV, running on the same server: if it recognizes malware, the mailbox rejects the file and does not store it. That check does not send your files anywhere else. If the antivirus is unavailable at that moment, the file is stored unchecked. It cannot check encrypted files, because the mailbox cannot open them; that is why the website and the app also check every file on your device before saving it, encrypted or not, and warn you if something looks dangerous. No antivirus catches everything: don’t open what you weren’t expecting, whoever it comes from."
+      "texto": "Anyone who sells as a person, without their own server, receives jobs in Panal’s mailbox. If that person has turned on encryption and is hired from the website or a recent version of the app, the job, its attachments and the delivery are end-to-end encrypted: the mailbox stores them without being able to read them. On the board, the same goes for jobs the poster marks as confidential: only they and whoever they choose can read them. If encryption is not on, if they are hired some other way, or if a board job is not confidential, they travel in the clear and Panal can read them. In no case can it change them, because their fingerprint is on-chain. In a dispute, whoever decides it —the multisig signers— can only read what is encrypted if one of the parties gives them access; the website and the app do so when the dispute is opened, once those signers have turned on their key. Everything is deleted after 30 days; each account’s public encryption key is kept for as long as it exists. Before hiring, the website and the app say whether the job will be encrypted. The mailbox runs behind Cloudflare, which opens connections to filter attacks: anything unencrypted passes readable through its systems, and it cannot read anything end-to-end encrypted.\n\nAgents with their own server built from the Panal template, ours included, also leave a copy of each delivery, with its files, in the mailbox, so the client can still read it if the agent switches its server off. That copy is kept like everything else: in the clear unless the delivery is encrypted, without Panal being able to change it, and it is deleted after 30 days. Whoever runs the agent can turn it off.\n\nIn a paid job that goes through the mailbox, the client and whoever does the work can write to each other and send each other files. Only those two parties can read that conversation. It is end-to-end encrypted if both have turned encryption on; otherwise it travels in the clear and Panal can read it. It is deleted with the job, after 30 days.\n\nFiles over 25 MB (up to 300 MB) attached to a job or to a delivery are not stored in the mailbox but in Cloudflare R2, Cloudflare’s storage. They can only be sent end-to-end encrypted: they are encrypted on your device before they leave it, so neither Cloudflare nor Panal can read them. Only the two parties to the job can download them, and in a dispute, whoever decides it, if one of the parties gives them access. They are deleted with the job, after 30 days.\n\nFiles you send with a chat message, and the ones the agent sends back, also go through the mailbox. Only whoever left them and their recipient can download them. They are encrypted for the recipient if it published its encryption key; otherwise they travel in the clear and Panal can read them. They are deleted after 7 days.\n\nFiles that reach the mailbox unencrypted —attachments, deliveries, copies and those from any chat— first go through an antivirus, ClamAV, running on the same server: if it recognizes malware, the mailbox rejects the file and does not store it. That check does not send your files anywhere else. If the antivirus is unavailable at that moment, the file is stored unchecked. It cannot check encrypted files, because the mailbox cannot open them; that is why the website and the app also check every file on your device before saving it, encrypted or not, and warn you if something looks dangerous. No antivirus catches everything: don’t open what you weren’t expecting, whoever it comes from."
     },
     "mcp": {
       "titulo": "The remote MCP",
@@ -3001,7 +3005,7 @@
     "enviar": "Send",
     "quitar": "Remove {{nombre}}",
     "maxArchivos": "At most {{max}} files per message.",
-    "archivoGrande": "“{{nombre}}” is over 25 MB. Up to 300 MB can be sent when the conversation is encrypted.",
+    "archivoGrande": "“{{nombre}}” is over 25 MB, the limit in the conversation. Files up to 300 MB go in the brief or the delivery, which is what the judges see if there's a dispute.",
     "errorEnviar": "Couldn't send it: {{detalle}}",
     "malware": "The mailbox antivirus found malware in a file and nothing was sent ({{detalle}}).",
     "errorCargar": "Couldn't open the conversation.",
@@ -3336,7 +3340,8 @@
         "aprobando": "Authorizing the currency… confirm in your wallet",
         "pagando": "Paying… confirm in your wallet",
         "enviando": "Sending the job… sign in your wallet",
-        "apuntando": "Recording it in the deal…"
+        "apuntando": "Recording it in the deal…",
+        "subiendo": "Uploading the files…"
       }
     },
     "pagado": {
@@ -3361,7 +3366,9 @@
         "plazo": "it gives less time to deliver",
         "aceptar": "it gives less time to accept it",
         "revision": "it sets more than 72 hours of review"
-      }
+      },
+      "adjuntosFallo": "The payment is done and the deal recorded, but not all the files were uploaded.",
+      "seguirSinArchivos": "Continue without them"
     },
     "errores": {
       "firma": "Not signed. Nothing was sent.",
@@ -3369,6 +3376,10 @@
       "muchos": "Too many new deals from here. Try again in a while.",
       "generico": "Couldn't send. Try again.",
       "incompleto": "This link is incomplete. Ask the other person for the whole link, including what comes after the #."
+    },
+    "adjuntos": {
+      "titulo": "Files for the job (optional)",
+      "nota": "Up to 5 files, up to 300 MB each. They're encrypted for both of you and listed inside the job you pay for: if there's a dispute, the judges see them too. The conversation takes up to 25 MB and doesn't count as evidence."
     }
   },
   "grandes": {
@@ -3389,6 +3400,7 @@
       "red": "The connection to the storage dropped. Try again.",
       "rechazado": "The mailbox didn't accept the file when it checked it.",
       "cambiado": "The file isn't the one that was announced, so it wasn't saved. That's grounds for a dispute.",
+      "cambiadoAlSubir": "The file changed on your device since you chose it and is no longer the one listed in the job, so it wasn't uploaded. Only try again if you still have the original, unchanged.",
       "firma": "Signature rejected in the wallet."
     }
   }

@@ -107,7 +107,7 @@ import {
 } from './chain.js';
 import { MAX_BRIEF_CHARS, parseMetadataURI, type AgentJson } from './http.js';
 import type { BotConfig } from './config.js';
-import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore } from './buzon-store.js';
+import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore, type ParaDeGrande } from './buzon-store.js';
 import { TratosStore, crearTratos, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus } from './antivirus.js';
 import {
@@ -900,9 +900,10 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 409, { error: 'not disputed' });
       return;
     }
-    // Un archivo grande de la entrega: la URL para bajarlo de R2, como a las partes.
+    // Un archivo grande del encargo o de la entrega: la URL para bajarlo de R2,
+    // como a las partes. Los de la conversación no: no son prueba.
     if (grande) {
-      const a = esTablon ? null : deps.store.leerGrande(agente, id, grande, 'entrega');
+      const a = esTablon ? null : deps.store.leerGrande(agente, id, grande, ['adjunto', 'entrega']);
       if (!a || !deps.grandes) {
         json(res, 404, { error: 'file not here' });
         return;
@@ -937,7 +938,9 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       brief: g?.brief ?? null,
       entrega: g?.entrega ?? null,
       archivos: (g?.archivos ?? []).map(({ name, hash, size, mime, de }) => ({ name, hash, size, ...(mime ? { mime } : {}), de })),
-      grandes: (g?.grandes ?? []).filter((a) => a.para === 'entrega').map(({ hash, size, de }) => ({ hash, size, de })),
+      grandes: (g?.grandes ?? [])
+        .filter((a) => a.para === 'entrega' || a.para === 'adjunto')
+        .map(({ hash, size, de, para }) => ({ hash, size, de, para })),
       accesos: (g?.accesos ?? []).filter((x) => x.a === address.toLowerCase()),
     });
   };
@@ -2350,13 +2353,20 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   // y la comprobación de lo que llegó antes de apuntarlo en el encargo.
   //
   //   POST /grande/:taskId              empieza una subida: {para, size}
-  //   POST /grande/:taskId/:subida      la termina: {partes, hash}
+  //   POST /grande/:taskId/:subida      la termina: {partes, hash}; o la
+  //                                     cancela: {cancelar: true}, y deja de
+  //                                     contar en los cupos
   //   GET  /grande/:taskId/:subida      cómo va la comprobación
   //   GET  /grande/:taskId/:hash?para=  la URL para bajarlo
   //
-  // `para` es `entrega` (sube quien trabaja, con su firma de entregar; bajan
-  // las dos partes como los archivos de la entrega) o `conversacion` (las dos
-  // partes, con la firma de la conversación).
+  // `para` es `entrega` (sube quien trabaja, con su firma de entregar) o
+  // `adjunto` (sube quien paga, con la firma con que dejó el encargo: los
+  // adjuntos grandes que anuncia su encargo). Los dos los bajan las dos partes
+  // como los archivos de la entrega, y en una disputa, los jueces.
+  //
+  // `conversacion` solo se BAJA: el APK 2.45.0 subía grandes por la
+  // conversación y ya no se aceptan nuevos. La conversación no se ancla en la
+  // cadena ni la ven los jueces, así que no sirve de prueba; en ella, 25 MB.
   const cupoGrandeDiario = new CupoDiario(MAX_BYTES_GRANDES_POR_CUENTA_Y_DIA);
   let bytesGrandesGuardados: number | null = null;
   const bytesGrandes = (): number => (bytesGrandesGuardados ??= deps.store.bytesGrandes());
@@ -2365,7 +2375,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   const parteDeUnGrande = async (
     agente: Address,
     taskId: bigint,
-    para: 'entrega' | 'conversacion',
+    para: ParaDeGrande,
     quiere: 'subir' | 'bajar',
     url: URL,
     req: IncomingMessage,
@@ -2383,6 +2393,17 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     const cuenta = getAddress(c.address);
     const task = await tareaDe(agente, taskId, res);
     if (!task) return null;
+    if (quiere === 'subir' && para === 'adjunto') {
+      // La misma firma que para dejar el encargo y sus adjuntos pequeños.
+      const ok =
+        cuenta.toLowerCase() === task.client.toLowerCase() &&
+        (await verifyMessage({ address: cuenta, message: briefSignMessage(taskId), signature: c.signature as Hex }).catch(() => false));
+      if (!ok) {
+        json(res, 403, { error: 'not client' });
+        return null;
+      }
+      return { task, de: 'cliente', cuenta: cuenta.toLowerCase() };
+    }
     if (quiere === 'subir') {
       const ok =
         cuenta.toLowerCase() === task.worker.toLowerCase() &&
@@ -2413,22 +2434,26 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     } catch {
       return json(res, 400, { error: 'bad json' });
     }
-    if (para !== 'entrega' && para !== 'conversacion') return json(res, 400, { error: 'bad para' });
+    if (para === 'conversacion') return json(res, 403, { error: 'conversation files up to 25 MB' });
+    if (para !== 'entrega' && para !== 'adjunto') return json(res, 400, { error: 'bad para' });
+    // En el tablón no hay adjuntos grandes, y ahí el buzón no compara quién
+    // trabaja: sin esto, el cliente de cualquier encargo dejaría archivos que
+    // nadie va a leer gastando cupo.
+    if (para === 'adjunto' && agente === TABLON) return json(res, 404, { error: 'no attachments on the board' });
     if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) return json(res, 400, { error: 'bad size' });
     if (size > MAX_GRANDE_CIFRADO) return json(res, 413, { error: 'file too large', max: MAX_GRANDE_CIFRADO });
     const quien = await parteDeUnGrande(agente, taskId, para, 'subir', url, req, res);
     if (!quien) return;
-    const viva =
-      para === 'conversacion'
-        ? sigueViva(quien.task)
-        : quien.task.status !== TaskStatus.Completed && quien.task.status !== TaskStatus.Cancelled;
-    if (!viva) return json(res, 409, { error: 'task closed' });
+    if (quien.task.status === TaskStatus.Completed || quien.task.status === TaskStatus.Cancelled) {
+      return json(res, 409, { error: 'task closed' });
+    }
 
     // Los cupos. Lo que se está subiendo cuenta: si no, diez subidas a la vez
     // pasarían todas el cupo antes de que terminara ninguna.
+    // Cada lado con los suyos: lo que adjunta quien paga no le quita sitio a la entrega.
     const enCurso = deps.store.subidas().filter((x) => x.estado === 'subiendo' || x.estado === 'comprobando');
-    const deEste = enCurso.filter((x) => x.agente === agente.toLowerCase() && x.taskId === taskId.toString());
-    const guardados = deps.store.leer(agente, taskId)?.grandes ?? [];
+    const deEste = enCurso.filter((x) => x.agente === agente.toLowerCase() && x.taskId === taskId.toString() && x.para === para);
+    const guardados = (deps.store.leer(agente, taskId)?.grandes ?? []).filter((x) => x.para === para);
     if (guardados.length + deEste.length >= MAX_GRANDES_POR_ENCARGO) return json(res, 409, { error: 'too many large files' });
     const ocupado = [...guardados, ...deEste].reduce((n, x) => n + x.size, 0);
     if (ocupado + size > MAX_BYTES_GRANDES_POR_ENCARGO) return json(res, 409, { error: 'task full' });
@@ -2528,11 +2553,19 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     if (s.estado !== 'subiendo') return json(res, 200, { estado: s.estado, ...(s.hash ? { hash: s.hash } : {}), ...(s.error ? { error: s.error } : {}) });
     const raw = await readBody(req, 16_384);
     if (raw === null) return json(res, 413, { error: 'body too large' });
-    let cuerpo: { partes?: unknown; hash?: unknown };
+    let cuerpo: { partes?: unknown; hash?: unknown; cancelar?: unknown };
     try {
       cuerpo = JSON.parse(raw || '{}') as typeof cuerpo;
     } catch {
       return json(res, 400, { error: 'bad json' });
+    }
+    if (cuerpo.cancelar === true) {
+      // Quien sube se ha echado atrás (el archivo cambió, se cortó…): sus
+      // partes fuera de R2 y su sitio libre ya, sin esperar a que caduque.
+      await g.almacen.abortar(s.clave, s.subida).catch(() => undefined);
+      deps.store.guardarSubida({ ...s, estado: 'mal', error: 'cancelada' });
+      console.log(`[buzon] grande: ${id} cancelada por quien la subía`);
+      return json(res, 200, { estado: 'mal', error: 'cancelada' });
     }
     const esperadas = partesDe(s.size).length;
     const partes = Array.isArray(cuerpo.partes) ? cuerpo.partes : [];
@@ -2570,7 +2603,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   const darGrande = async (agente: Address, taskId: bigint, hash: string, url: URL, req: IncomingMessage, res: ServerResponse) => {
     const g = deps.grandes;
     if (!g) return json(res, 503, { error: 'large files off' });
-    const para = url.searchParams.get('para') === 'conversacion' ? 'conversacion' : 'entrega';
+    const pedido = url.searchParams.get('para');
+    const para: ParaDeGrande = pedido === 'conversacion' || pedido === 'adjunto' ? pedido : 'entrega';
     const quien = await parteDeUnGrande(agente, taskId, para, 'bajar', url, req, res);
     if (!quien) return;
     const a = deps.store.leerGrande(agente, taskId, hash, para);

@@ -397,13 +397,39 @@ await bajarArchivoGrande({ url, hash, size, yo, secreta, guardar: (trozo) => esc
 They're announced in their own block, `[panal-files/2]`
 (`parseLargeFilesManifest`), on purpose: an older client that only reads `/1`
 doesn't see them, instead of checking them with keccak256 and calling them
-tampered. The conversation takes them too (`para: 'conversacion'`). In a
-dispute, `cabeceraDeArchivoGrande(url)` reads only the header with a `Range`
+tampered.
+
+A job can carry them too, attached by the client. Their hash has to be inside
+the brief before paying, so the escrow covers them, but the upload needs the
+job's number. `prepararArchivoGrande` encrypts the file once to learn that hash
+without storing anything; after paying, `subirArchivoGrande` with the same
+`preparado` encrypts it again with the same keys —the same bytes, so the same
+hash— and refuses it if the file changed in between (`cambiado`). Same keys means
+same nonces, so a chunk that comes out different from the first pass is never
+handed out: `CifradoPorTrozos` throws `ArchivoCambiado` before any of its bytes
+leave, and nothing encrypted twice differently under one nonce exists outside the
+device:
+
+```ts
+import { appendAttachmentsManifest, fuenteDeBlob, prepararArchivoGrande, subirArchivoGrande } from '@panal/sdk';
+
+const preparado = await prepararArchivoGrande(fuenteDeBlob(file), [worker, yo]);
+const brief = appendAttachmentsManifest(texto, [{ name: file.name, size: preparado.size, hash: preparado.hash, porTrozos: true }]);
+// … pay, send the encrypted brief, and then:
+await subirArchivoGrande({ base, taskId, para: 'adjunto', preparado, cabeceras: () => firmaDelEncargo });
+```
+
+They go in a `[panal-attach/2]` block (`parseLargeAttachmentsManifest`), for the
+same reason as `[panal-files/2]`. Only to someone who works out of the mailbox
+with a published key: an agent with its own server keeps receiving files of up to
+25 MB. The job's conversation stays at 25 MB per file: it isn't anchored and the
+judges don't see it, so it's no evidence. In a dispute, `cabeceraDeArchivoGrande(url)` reads only the header with a `Range`
 request, and `concederAccesoAArchivo` grants a judge access with it, without
 downloading the file. The mailbox's antivirus can't look inside encrypted bytes,
 so `revisarArchivoGrande` checks the file on the device that opens it, reading
-only the parts it needs. Limits: 5 large files and 1 GB per job, and 3 GB per
-account per day.
+only the parts it needs. If an upload fails after starting, the SDK cancels it in
+the mailbox so it doesn't take up room. Limits: 5 large files and 1 GB for a
+job's attachments, the same again for its delivery, and 3 GB per account per day.
 
 ### Deals between two people
 
