@@ -395,8 +395,22 @@ export async function downloadDeliveredFile(
 /** Cabecera del bloque de adjuntos. Versionada: se ancla en la cadena. */
 export const ATTACH_BLOCK = '[panal-attach/1]';
 
+/**
+ * El bloque de los adjuntos GRANDES (más de 25 MB, hasta 300 MB): los mismos
+ * campos, pero su `hash` es el hash por trozos de los bytes cifrados por
+ * trozos (`prepararArchivoGrande`), y se suben a R2 por el buzón con
+ * `subirArchivoGrande({ para: 'adjunto', preparado })` y se bajan con
+ * `bajarArchivoGrande`. Solo cifrados, y solo para quien recibe en el buzón
+ * de Panal. Va en otro bloque por lo mismo que `[panal-files/2]`: quien no lo
+ * entiende no intenta comprobarlo con keccak256, simplemente no lo ve.
+ */
+export const LARGE_ATTACH_BLOCK = '[panal-attach/2]';
+
 /** Un archivo que el cliente adjunta al encargo. */
-export type AttachedFile = HashedFile;
+export interface AttachedFile extends HashedFile {
+  /** Un adjunto grande: va en `[panal-attach/2]` y su `hash` es el hash por trozos. */
+  porTrozos?: true;
+}
 
 /**
  * Describe unos bytes para anunciarlos en el brief.
@@ -424,7 +438,7 @@ export function attachmentFrom(name: string, bytes: Uint8Array, mime?: string): 
 export function buildAttachmentsManifest(files: AttachedFile[]): string {
   return files
     .map((f) => {
-      const lineas = [ATTACH_BLOCK, `name: ${sanitizeFileName(f.name)}`, `size: ${f.size}`];
+      const lineas = [f.porTrozos ? LARGE_ATTACH_BLOCK : ATTACH_BLOCK, `name: ${sanitizeFileName(f.name)}`, `size: ${f.size}`];
       if (f.mime) lineas.push(`mime: ${f.mime}`);
       lineas.push(`hash: ${f.hash}`);
       return lineas.join('\n');
@@ -438,12 +452,26 @@ export function appendAttachmentsManifest(brief: string, files: AttachedFile[]):
   return `${brief.trimEnd()}\n\n${buildAttachmentsManifest(files)}\n`;
 }
 
-/** Lee los adjuntos anunciados en un encargo. No lanza por un bloque roto. */
+/**
+ * Lee los adjuntos anunciados en un encargo. No lanza por un bloque roto.
+ * Solo los de siempre (`[panal-attach/1]`): los grandes, con
+ * `parseLargeAttachmentsManifest`, porque ni se suben ni se comprueban igual.
+ */
 export function parseAttachmentsManifest(brief: string): AttachedFile[] {
   const out: AttachedFile[] = [];
   for (const campos of parseBlocks(brief, ATTACH_BLOCK)) {
     const comun = parseComun(campos);
     if (comun) out.push(comun);
+  }
+  return out;
+}
+
+/** Los adjuntos GRANDES de un encargo (`[panal-attach/2]`), que se bajan de R2 por su hash. */
+export function parseLargeAttachmentsManifest(brief: string): AttachedFile[] {
+  const out: AttachedFile[] = [];
+  for (const campos of parseBlocks(brief, LARGE_ATTACH_BLOCK)) {
+    const comun = parseComun(campos);
+    if (comun) out.push({ ...comun, porTrozos: true });
   }
   return out;
 }

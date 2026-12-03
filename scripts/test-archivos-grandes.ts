@@ -9,7 +9,13 @@
  *     las dos partes lo bajan y lo abren igual que era.
  *   - Un juez en disputa recibe acceso sin que nadie baje el archivo entero:
  *     basta su cabecera, que se lee de R2 con `Range`.
- *   - `[panal-files/2]` va aparte: quien solo entiende `/1` no lo ve.
+ *   - `[panal-files/2]` y `[panal-attach/2]` van aparte: quien solo entiende
+ *     `/1` no los ve.
+ *   - Un adjunto grande del encargo se prepara (se cifra una vez para saber su
+ *     hash), se anuncia, y después de pagar se sube cifrado igual; si el
+ *     archivo cambió entre medias, no se acepta. Lo bajan las dos partes y,
+ *     en una disputa, el juez.
+ *   - La conversación ya no acepta grandes: no es prueba en una disputa.
  *
  * Uso:  pnpm exec tsx scripts/test-archivos-grandes.ts   (exit 0 si todo pasa)
  */
@@ -21,6 +27,7 @@ import { getAddress, keccak256, toBytes, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import * as sdk from '@panal/sdk';
 import {
+  briefSignMessage,
   conversacionSignMessage,
   createBuzonServer,
   disputaSignMessage,
@@ -34,6 +41,7 @@ import { MAX_GRANDE_CIFRADO, hashPorTrozosDe, pareceCifradoPorTrozos } from '../
 import { almacenR2 } from '../bot/src/r2';
 import { arrancarS3DePrueba } from '../bot/scripts/s3-de-prueba';
 import * as web from '../src/lib/deliveredFiles';
+import * as webAdjuntos from '../src/lib/adjuntos';
 
 const cliente = privateKeyToAccount('0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80');
 const persona = privateKeyToAccount('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');
@@ -131,6 +139,20 @@ async function main() {
       JSON.stringify(web.parseLargeFilesManifest(texto)) === JSON.stringify(v2) &&
         JSON.stringify(web.parseFilesManifest(texto)) === JSON.stringify(v1),
     );
+
+    // Los adjuntos del encargo: lo mismo, en `[panal-attach/1]` y `/2`.
+    const adjuntos = [
+      { name: 'foto.png', size: 10, hash: `0x${'cc'.repeat(32)}`, mime: 'image/png' },
+      { name: 'grabación.mov', size: 150_000_000, hash: `0x${'dd'.repeat(32)}`, mime: 'video/quicktime', porTrozos: true as const },
+    ];
+    const brief = sdk.appendAttachmentsManifest('Edita esto.', adjuntos);
+    check('el encargo lleva un [panal-attach/2]', brief.includes('[panal-attach/2]') && brief.includes('[panal-attach/1]'));
+    check('la web anuncia los adjuntos igual que el SDK, byte a byte', webAdjuntos.appendAttachmentsManifest('Edita esto.', adjuntos) === brief);
+    const a1 = sdk.parseAttachmentsManifest(brief);
+    const a2 = sdk.parseLargeAttachmentsManifest(brief);
+    check('quien solo lee /1 ve solo el pequeño', a1.length === 1 && a1[0]!.name === 'foto.png');
+    check('y /2 da el grande, marcado', a2.length === 1 && a2[0]!.porTrozos === true && a2[0]!.size === 150_000_000);
+    check('el texto para leer no enseña ningún bloque', sdk.stripFilesManifest(brief) === 'Edita esto.');
   }
 
   const s3 = await arrancarS3DePrueba();
@@ -216,29 +238,153 @@ async function main() {
     s3.objetos.set(clave, original);
   }
 
-  console.log('\nla conversación');
+  console.log('\nla conversación ya no acepta grandes');
   {
-    const foto = relleno(30 * 1024 * 1024, 3);
-    const r = await sdk.subirArchivoGrande({
+    await sdk
+      .subirArchivoGrande({
+        base,
+        taskId: 7n,
+        para: 'conversacion',
+        archivo: sdk.fuenteDeBytes(relleno(30 * 1024 * 1024, 3)),
+        destinatarios: para,
+        cabeceras: () => firma(cliente, (e) => conversacionSignMessage(7n, e)),
+      })
+      .then(() => check('el buzón rechaza un grande en la conversación', false))
+      .catch((e: unknown) => check('el buzón rechaza un grande en la conversación', e instanceof sdk.ErrorDeArchivoGrande && e.codigo === 'permiso', String(e)));
+  }
+
+  console.log('\nun adjunto grande del encargo');
+  const grabacion = relleno(33 * 1024 * 1024 + 77, 5);
+  let adjunto: sdk.GrandePreparado | null = null;
+  {
+    // Antes de pagar: se cifra una vez para saber el hash, sin subir nada.
+    const fases: string[] = [];
+    const antes = s3.objetos.size;
+    adjunto = await sdk.prepararArchivoGrande(sdk.fuenteDeBlob(new Blob([grabacion as BlobPart])), para, (p) => fases.push(`${p.fase}:${p.hechos}`));
+    check('prepararlo da su hash y su tamaño cifrado sin subir nada', /^0x[0-9a-f]{64}$/.test(adjunto.hash) && adjunto.size > grabacion.length && s3.objetos.size === antes);
+    check('con el progreso hasta el final', fases.at(-1) === `preparando:${adjunto.size}`);
+
+    // Después de pagar: lo sube quien paga, con la firma con que dejó el encargo.
+    const delEncargo = { 'x-panal-address': cliente.address, 'x-panal-signature': await cliente.signMessage({ message: briefSignMessage(7n) }) };
+    const r = await sdk.subirArchivoGrande({ base, taskId: 7n, para: 'adjunto', preparado: adjunto, cabeceras: () => delEncargo });
+    check('al subirlo da el mismo hash que se anunció', r.hash === adjunto.hash && r.size === adjunto.size);
+    check(
+      'prepararlo otra vez da otro hash (claves nuevas): se sube el mismo preparado que se anunció',
+      (await sdk.prepararArchivoGrande(sdk.fuenteDeBytes(grabacion), para)).hash !== adjunto.hash,
+    );
+
+    await sdk
+      .subirArchivoGrande({ base: base.replace(AGENTE, '0x0000000000000000000000000000000000000000'), taskId: 7n, para: 'adjunto', preparado: adjunto, cabeceras: () => delEncargo })
+      .then(() => check('en el tablón no se dejan adjuntos grandes', false))
+      .catch((e: unknown) => check('en el tablón no se dejan adjuntos grandes', e instanceof sdk.ErrorDeArchivoGrande, String(e)));
+
+    const ajena = { 'x-panal-address': persona.address, 'x-panal-signature': await persona.signMessage({ message: briefSignMessage(7n) }) };
+    const otro = await sdk.prepararArchivoGrande(sdk.fuenteDeBytes(relleno(26 * 1024 * 1024, 9)), para);
+    await sdk
+      .subirArchivoGrande({ base, taskId: 7n, para: 'adjunto', preparado: otro, cabeceras: () => ajena })
+      .then(() => check('quien trabaja no puede subir adjuntos del encargo', false))
+      .catch((e: unknown) => check('quien trabaja no puede subir adjuntos del encargo', e instanceof sdk.ErrorDeArchivoGrande && e.codigo === 'permiso'));
+
+    // El archivo cambia entre prepararlo y subirlo: no se cierra la subida. Y
+    // el trozo cambiado no llega a salir: se cifraría con el mismo nonce que el
+    // de antes, y dos cifrados distintos con el mismo nonce dejan ver la mezcla
+    // de los dos contenidos. Ni en el primer intento ni al reintentar.
+    const cambiante = relleno(26 * 1024 * 1024, 13);
+    const preparado = await sdk.prepararArchivoGrande(sdk.fuenteDeBytes(cambiante), para);
+    cambiante[20 * 1024 * 1024]! ^= 1;
+    const partesQueSalen: Buffer[] = [];
+    const espia: typeof fetch = async (url, init) => {
+      if (init?.method === 'PUT') partesQueSalen.push(Buffer.from(init.body as Uint8Array));
+      return fetch(url, init);
+    };
+    for (const vuelta of ['', ' (y al reintentar)']) {
+      await sdk
+        .subirArchivoGrande({ base, taskId: 7n, para: 'adjunto', preparado, cabeceras: () => delEncargo, fetchImpl: espia })
+        .then(() => check(`si el archivo cambió desde que se eligió, no se sube${vuelta}`, false))
+        .catch((e: unknown) => check(`si el archivo cambió desde que se eligió, no se sube${vuelta}`, e instanceof sdk.ErrorDeArchivoGrande && e.codigo === 'cambiado', String(e)));
+    }
+    check(
+      'el trozo cambiado nunca sale: solo la parte de antes, idéntica las dos veces',
+      partesQueSalen.length === 2 && partesQueSalen[0]!.length === 16 * 1024 * 1024 && partesQueSalen[0]!.equals(partesQueSalen[1]!),
+      `${partesQueSalen.length} partes`,
+    );
+    {
+      // Lo mismo en el cifrado, sin red: el trozo cambiado no se da.
+      const plano = relleno(3 * 1024 * 1024, 17);
+      const c = new sdk.CifradoPorTrozos(sdk.fuenteDeBytes(plano), para);
+      const primera = await c.leer(c.size);
+      c.reiniciar();
+      const igual = await c.leer(c.size);
+      c.reiniciar();
+      plano[2 * 1024 * 1024 + 5]! ^= 1;
+      const dados: number[] = [];
+      let error: unknown = null;
+      try {
+        for (;;) {
+          const b = await c.leer(64 * 1024);
+          if (b.length === 0) break;
+          dados.push(b.length);
+        }
+      } catch (e) {
+        error = e;
+      }
+      const salieron = dados.reduce((x, y) => x + y, 0);
+      check('reiniciar con el mismo archivo da exactamente los mismos bytes', Buffer.from(primera).equals(Buffer.from(igual)));
+      check(
+        'con un trozo cambiado, ArchivoCambiado antes de dar uno solo de sus bytes',
+        error instanceof sdk.ArchivoCambiado && salieron <= sdk.largoDeCabecera(primera)! + 2 * (sdk.TROZO_CIFRADO + 16),
+        `${salieron} bytes, ${String(error)}`,
+      );
+    }
+    check('y no queda apuntado en el encargo', (store.leer(AGENTE, 7n)?.grandes ?? []).filter((g) => g.para === 'adjunto').length === 1);
+    check('la subida a medias se cancela y deja de ocupar sitio', store.subidas().some((x) => x.estado === 'mal' && x.error === 'cancelada'));
+
+    // Lo bajan las dos partes, con sus firmas de siempre.
+    const u = await sdk.urlDeArchivoGrande({ base, taskId: 7n, hash: adjunto.hash, para: 'adjunto', cabeceras: () => firma(persona, (e) => encargoSignMessage(7n, e)) });
+    const piezas: Uint8Array[] = [];
+    await sdk.bajarArchivoGrande({ url: u.url, hash: adjunto.hash, size: u.size, yo: persona.address, secreta: kp.secreta, guardar: (p) => void piezas.push(p) });
+    check('quien trabaja lo baja con la firma de leer el encargo y lo abre', Buffer.concat(piezas).equals(Buffer.from(grabacion)));
+    const u2 = await sdk.urlDeArchivoGrande({ base, taskId: 7n, hash: adjunto.hash, para: 'adjunto', cabeceras: () => firma(cliente, (e) => resultSignMessageConCaducidad(7n, e)) });
+    check('quien pagó también puede pedirlo', u2.size === adjunto.size);
+    await sdk
+      .urlDeArchivoGrande({ base, taskId: 7n, hash: adjunto.hash, para: 'adjunto', cabeceras: () => firma(intruso, (e) => encargoSignMessage(7n, e)) })
+      .then(() => check('un tercero no', false))
+      .catch((e: unknown) => check('un tercero no', e instanceof sdk.ErrorDeArchivoGrande && e.codigo === 'permiso'));
+    await sdk
+      .urlDeArchivoGrande({ base, taskId: 7n, hash: adjunto.hash, para: 'entrega', cabeceras: () => firma(persona, (e) => encargoSignMessage(7n, e)) })
+      .then(() => check('un adjunto no sale pidiéndolo como entrega', false))
+      .catch((e: unknown) => check('un adjunto no sale pidiéndolo como entrega', e instanceof sdk.ErrorDeArchivoGrande));
+
+    // Cada lado con su cupo: cuatro adjuntos más llenan el encargo, no la entrega.
+    for (let i = 0; i < 4; i++) {
+      const p = await sdk.prepararArchivoGrande(sdk.fuenteDeBytes(relleno(25 * 1024 * 1024, 20 + i)), para);
+      await sdk.subirArchivoGrande({ base, taskId: 7n, para: 'adjunto', preparado: p, cabeceras: () => delEncargo });
+    }
+    const sexto = await sdk.prepararArchivoGrande(sdk.fuenteDeBytes(relleno(25 * 1024 * 1024, 30)), para);
+    await sdk
+      .subirArchivoGrande({ base, taskId: 7n, para: 'adjunto', preparado: sexto, cabeceras: () => delEncargo })
+      .then(() => check('el sexto adjunto grande no cabe', false))
+      .catch((e: unknown) => check('el sexto adjunto grande no cabe', e instanceof sdk.ErrorDeArchivoGrande && e.codigo === 'demasiados'));
+    const entregaMas = await sdk.subirArchivoGrande({
       base,
       taskId: 7n,
-      para: 'conversacion',
-      archivo: sdk.fuenteDeBytes(foto),
+      para: 'entrega',
+      archivo: sdk.fuenteDeBytes(relleno(25 * 1024 * 1024, 40)),
       destinatarios: para,
-      cabeceras: () => firma(cliente, (e) => conversacionSignMessage(7n, e)),
+      cabeceras: () => firma(persona, (e) => entregaSignMessage(7n, e)),
     });
-    const { url, size } = await sdk.urlDeArchivoGrande({ base, taskId: 7n, hash: r.hash, para: 'conversacion', cabeceras: () => firma(persona, (e) => conversacionSignMessage(7n, e)) });
-    const piezas: Uint8Array[] = [];
-    await sdk.bajarArchivoGrande({ url, hash: r.hash, size, yo: persona.address, secreta: kp.secreta, guardar: (p) => void piezas.push(p) });
-    check('el cliente manda 30 MB por la conversación y quien trabaja los abre', Buffer.concat(piezas).equals(Buffer.from(foto)));
+    check('pero la entrega sigue teniendo sitio', /^0x[0-9a-f]{64}$/.test(entregaMas.hash));
   }
 
   console.log('\nun juez en disputa');
   {
     TAREAS['7'] = tarea(TaskStatus.Disputed);
     const credJuez = await firma(juez, (e) => disputaSignMessage(7n, e));
-    const exp = (await (await fetch(`${base}/dispute/7`, { headers: credJuez })).json()) as { grandes: { hash: string; size: number }[] };
-    check('el expediente lista el grande de la entrega', exp.grandes.length === 1 && exp.grandes[0]!.hash === subida!.hash);
+    const exp = (await (await fetch(`${base}/dispute/7`, { headers: credJuez })).json()) as { grandes: { hash: string; size: number; para: string }[] };
+    check('el expediente lista el grande de la entrega', exp.grandes.some((g) => g.hash === subida!.hash && g.para === 'entrega'));
+    check('y los adjuntos grandes del encargo', exp.grandes.filter((g) => g.para === 'adjunto').length === 5 && exp.grandes.some((g) => g.hash === adjunto!.hash));
+    const delAdjunto = (await (await fetch(`${base}/dispute/7/grande/${adjunto!.hash}`, { headers: credJuez })).json()) as { url?: string };
+    check('el juez puede pedir también un adjunto grande', typeof delAdjunto.url === 'string');
     const { url } = (await (await fetch(`${base}/dispute/7/grande/${subida!.hash}`, { headers: credJuez })).json()) as { url: string };
     // El cliente le da acceso leyendo solo la cabecera.
     const antes = s3.objetos.size;

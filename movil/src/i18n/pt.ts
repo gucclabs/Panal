@@ -472,6 +472,10 @@ export const pt: Textos = {
     cifrado: 'Cifrado de ponta a ponta: só esta pessoa e tu podem ler o encargo e os seus ficheiros. Nem a Panal.',
     sinCifrar: 'Esta pessoa ainda não ativou o cifrado: a caixa de correio da Panal poderá ler o encargo.',
     cifradoFallo: 'Não foi possível preparar o cifrado. Não se pagou nada; tenta outra vez.',
+    preparando: (nombre: string, pct: number) => `Criptografando «${nombre}» para anunciá-lo no pedido… ${pct} %`,
+    grandesPie:
+      'Até 300 MB por ficheiro: os de mais de 25 MB são criptografados no telefone antes de pagar e enviados depois para um armazenamento à parte. Se houver disputa, os juízes também os veem.',
+    grandesOtraVez: 'Os ficheiros grandes foram preparados para outra conta. Remova-os e adicione-os de novo.',
   },
 
   revisar: {
@@ -714,7 +718,8 @@ export const pt: Textos = {
     enviando: 'A enviar…',
     quitar: (nombre: string) => `Remover ${nombre}`,
     maxArchivos: (max: number) => `No máximo ${max} ficheiros por mensagem.`,
-    archivoGrande: (nombre: string) => `«${nombre}» passa de 25 MB. Até 300 MB podem ser enviados quando a conversa é criptografada.`,
+    archivoGrande: (nombre: string) =>
+      `«${nombre}» passa de 25 MB, o máximo na conversa. Os ficheiros de até 300 MB vão no pedido ou na entrega, que é o que os juízes veem se houver disputa.`,
     errorEnviar: (detalle: string) => `Não foi possível enviar: ${detalle}`,
     malware: (detalle: string) => `O antivírus da caixa postal detetou malware num ficheiro e não se enviou nada (${detalle}).`,
     errorCargar: 'Não foi possível abrir a conversa.',
@@ -1779,8 +1784,13 @@ export const pt: Textos = {
         pagando: 'Pagando… confirme na sua carteira',
         enviando: 'Enviando o pedido… assine na sua carteira',
         apuntando: 'Registrando no acordo…',
+        subiendo: 'Enviando os ficheiros…',
       },
       preparandoFoto: 'Preparando…',
+    },
+    adjuntos: {
+      titulo: 'Ficheiros (opcional)',
+      nota: 'Até 5 ficheiros, de até 300 MB cada. Vão criptografados para os dois e anunciados dentro do pedido que você paga: se houver disputa, os juízes também os veem. A conversa aceita até 25 MB e não conta como prova.',
     },
     pagado: {
       titulo: 'Pago',
@@ -1790,6 +1800,8 @@ export const pt: Textos = {
       irChat: 'Abrir o chat',
       irPanel: 'Ir para meu painel',
       briefFallo: 'O pagamento foi feito, mas o pedido não chegou à caixa. Reenvie pelo seu painel: o dinheiro está seguro no escrow.',
+      adjuntosFallo: 'O pagamento foi feito e o acordo registrado, mas nem todos os ficheiros foram enviados.',
+      seguirSinArchivos: 'Continuar sem eles',
       apuntarFallo: (taskId: string) => `O pagamento foi feito (pedido n.º ${taskId}), mas o acordo ainda não sabe.`,
       comprobando: 'Verificando o pagamento na blockchain…',
       sinComprobar: 'Agora não é possível verificar o pagamento na blockchain. Veja o pedido no seu painel antes de começar.',
@@ -1871,6 +1883,8 @@ export const pt: Textos = {
       red: 'A conexão com o armazenamento caiu. Tente outra vez.',
       rechazado: 'O correio não aceitou o arquivo ao verificá-lo.',
       cambiado: 'O arquivo não é o que foi anunciado, por isso não foi salvo. É motivo de disputa.',
+      cambiadoAlSubir:
+        'O arquivo mudou no seu telefone desde que você o escolheu e já não é o anunciado no pedido, por isso não foi enviado. Tente de novo só se ainda tiver o original sem alterações.',
       firma: 'Assinatura recusada na carteira.',
     },
   },

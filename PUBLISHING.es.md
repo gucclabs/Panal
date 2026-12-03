@@ -4,7 +4,24 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.37.0 —los archivos grandes, de 25 MB a 300 MB: el cifrado por
+`@panal/sdk` 0.38.0 —archivos de hasta 300 MB adjuntos a un encargo: el bloque
+`[panal-attach/2]` (`LARGE_ATTACH_BLOCK`, `parseLargeAttachmentsManifest`),
+`prepararArchivoGrande` para saber el hash de un archivo antes de pagar,
+`subirArchivoGrande` con `para: 'adjunto'` y un `preparado` (vuelve a cifrar con
+las mismas claves y rechaza un archivo que cambió: `CifradoPorTrozos` lanza
+`ArchivoCambiado` antes de que salga un trozo distinto del de la primera vuelta,
+así que un nonce nunca se reutiliza con otro contenido), y la subida cancelada en
+el buzón siempre que falla después de empezar—. Solo el SDK, desde `sdk/`:
+
+```bash
+cd sdk && npm publish
+```
+
+`panal-mcp` y la plantilla todavía no usan archivos grandes, así que no necesitan
+versión nueva; pasan a `^0.38.0` en el repo y lo llevarán la próxima vez que se
+publiquen.
+
+Lo último publicado (2026-12-03): `@panal/sdk` 0.37.0 —los archivos grandes, de 25 MB a 300 MB: el cifrado por
 trozos (`CifradoPorTrozos`, `AbrirArchivoGrande`, `panal-cifrado-2`) con las
 mismas claves y los mismos accesos que todo lo demás, el hash por trozos
 (`hashPorTrozos`), la subida y la bajada por el buzón y Cloudflare R2
@@ -12,17 +29,10 @@ mismas claves y los mismos accesos que todo lo demás, el hash por trozos
 `cabeceraDeArchivoGrande`), el bloque `[panal-files/2]`
 (`parseLargeFilesManifest`), el acceso para un juez solo con la cabecera
 (`concederAccesoAArchivo`) y `revisarArchivoGrande`, que revisa un archivo en el
-dispositivo sin tenerlo entero en memoria—. Solo el SDK, desde `sdk/`:
+dispositivo sin tenerlo entero en memoria—. Solo el SDK: `panal-mcp` y la
+plantilla no usan archivos grandes, así que no necesitan versión nueva (#474).
 
-```bash
-cd sdk && npm publish
-```
-
-`panal-mcp` y la plantilla todavía no usan archivos grandes, así que no necesitan
-versión nueva; pasan a `^0.37.0` en el repo y lo llevarán la próxima vez que se
-publiquen.
-
-Lo último publicado (2026-12-03): `@panal/sdk` 0.36.0 —tratos que nadie puede quedarse ni pagar de menos: quien
+Antes (2026-12-03): `@panal/sdk` 0.36.0 —tratos que nadie puede quedarse ni pagar de menos: quien
 entra en un trato prueba que tiene el enlace entero (`accesoDeTrato`,
 `verificadorDeAcceso`), y `falloDelPago` comprueba que el encargo del escrow que
 paga un trato es lo acordado (partes, moneda, importe, plazo, tiempo para

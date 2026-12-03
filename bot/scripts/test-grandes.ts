@@ -5,8 +5,9 @@
  *
  * Lo que tiene que quedar demostrado:
  *   - las firmas S3 son las de AWS (sus ejemplos publicados);
- *   - sube solo quien puede (quien trabaja para la entrega; las dos partes en
- *     la conversación), con su firma, en un encargo vivo, y dentro de los cupos;
+ *   - sube solo quien puede (quien trabaja para la entrega), con su firma, en
+ *     un encargo vivo, y dentro de los cupos; en la conversación ya no se
+ *     sube ninguno, pero los que mandó el APK 2.45.0 se siguen bajando;
  *   - cada parte mide lo autorizado, o R2 la rechaza;
  *   - el buzón solo apunta lo que llegó entero, cifrado por trozos y con el
  *     hash anunciado; lo demás lo borra;
@@ -299,9 +300,14 @@ async function main() {
 
   console.log('\nla conversación');
   {
+    // La conversación no se ancla ni la ven los jueces: lo que cuenta como
+    // prueba va en el encargo o en la entrega, que admiten hasta 300 MB.
     const doc = cifradoFalso(2 * TROZO + 9);
-    const r = await subirEntero(1n, 'conversacion', doc, () => credDeConversacion(cliente, 1n));
-    check('el cliente sube un grande a la conversación', r.cuerpo.estado === 'lista');
+    const nuevo = await empezar(1n, await credDeConversacion(cliente, 1n), { para: 'conversacion', size: doc.length });
+    check('un grande nuevo en la conversación: 403', nuevo.status === 403);
+    // Uno que mandó el APK 2.45.0, cuando se admitían: se sigue pudiendo bajar.
+    const r = { hash: `0x${createHash('sha256').update(doc).digest('hex')}` };
+    store.guardarGrande(AGENTE, 1n, { hash: r.hash, size: doc.length, para: 'conversacion', de: 'cliente', clave: `grandes/viejo/${r.hash.slice(2)}`, ts: Date.now() });
     const msg = await pedir(`${base}/conversacion/1`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

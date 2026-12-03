@@ -112,6 +112,7 @@ export { assertPublicUrl, fetchBytesLimited, fetchLimited, isPrivateIp } from '.
 export {
   ATTACH_BLOCK,
   FILES_BLOCK,
+  LARGE_ATTACH_BLOCK,
   LARGE_FILES_BLOCK,
   MAX_FILE_BYTES,
   FileVerificationError,
@@ -125,6 +126,7 @@ export {
   matchAttachment,
   parseAttachmentsManifest,
   parseFilesManifest,
+  parseLargeAttachmentsManifest,
   parseLargeFilesManifest,
   sanitizeFileName,
   stripFilesManifest,
@@ -141,8 +143,10 @@ export {
   bajarArchivoGrande,
   cabeceraDeArchivoGrande,
   esArchivoGrande,
+  prepararArchivoGrande,
   subirArchivoGrande,
   urlDeArchivoGrande,
+  type GrandePreparado,
   type ParaQueGrande,
   type ProgresoDeArchivoGrande,
 } from './archivos-grandes.js';
@@ -399,6 +403,7 @@ export type {
 // abre solo con la de sus destinatarios, y el buzón guarda lo que no sabe leer.
 export {
   AbrirArchivoGrande,
+  ArchivoCambiado,
   CIFRADO_V1,
   CIFRADO_V2,
   CifradoPorTrozos,

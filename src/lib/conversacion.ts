@@ -19,17 +19,7 @@
 import { cifrarTexto, esTextoCifrado, sinBarraFinal, type Destinatario } from '@panal/sdk';
 import { keccak256, type Address } from 'viem';
 import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, miClave, type Firmar } from '@/lib/cifrado';
-import {
-  GrandesSinClave,
-  aBlob,
-  bajadorDeGrande,
-  credencialQueSeRenueva,
-  subirGrandes,
-  urlDeGrande,
-  type Bajador,
-  type Grande,
-  type ProgresoDeArchivoGrande,
-} from '@/lib/archivosGrandes';
+import { aBlob, bajadorDeGrande, urlDeGrande, type Bajador } from '@/lib/archivosGrandes';
 
 /** Debe coincidir con `conversacionSignMessage` del buzón. */
 export function conversacionSignMessage(taskId: bigint, expira: number): string {
@@ -162,25 +152,24 @@ async function subirBytes(
 }
 
 /**
- * Manda un mensaje con sus archivos. Si `para` trae a las dos partes, el texto
- * y los archivos van cifrados para las dos; si no, en claro.
+ * Manda un mensaje con sus archivos, de hasta 25 MB cada uno. Si `para` trae
+ * a las dos partes, el texto y los archivos van cifrados para las dos; si no,
+ * en claro.
+ *
+ * Los grandes no van por aquí: la conversación no se ancla en la cadena ni la
+ * ven los jueces, así que lo que importa como prueba va en el encargo o en la
+ * entrega, que admiten hasta 300 MB. Los que mandó así el APK 2.45.0 se siguen
+ * pudiendo bajar (`bajarGrandeDelChat`).
  */
 export async function enviarMensaje(o: {
   base: string;
   taskId: bigint;
   texto: string;
   archivos: { name: string; bytes: Uint8Array; mime?: string }[];
-  /** Los de más de 25 MB: solo si la conversación va cifrada. */
-  grandes?: Grande[];
-  alProgresar?: (p: { nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number }) => void;
   para: Destinatario[] | null;
   cred: CredencialDeConversacion;
-  /** Para pedir otra firma si una subida grande dura más que esta. */
-  firmar?: Firmar;
-}): Promise<CredencialDeConversacion> {
-  const grandes = o.grandes ?? [];
-  if (grandes.length > 0 && !o.para) throw new GrandesSinClave();
-  let cred = o.cred;
+}): Promise<void> {
+  const cred = o.cred;
   const anunciados: ArchivoDelChat[] = [];
   if (o.para) {
     const { anunciar, subir } = cifrarArchivos(o.archivos, o.para);
@@ -195,25 +184,6 @@ export async function enviarMensaje(o: {
       anunciados.push({ name: a.name, size: a.bytes.byteLength, hash, ...(a.mime ? { mime: a.mime } : {}) });
     }
   }
-  if (o.para && grandes.length > 0) {
-    const renovable = credencialQueSeRenueva(cred.address as Address, async () => {
-      if (sigueValiendo(cred, Math.floor(Date.now() / 1000) + 60)) return cred;
-      if (!o.firmar) throw new Error('firma caducada');
-      cred = await credencialDeConversacion(o.taskId, cred.address, o.firmar);
-      return cred;
-    });
-    const subidos = await subirGrandes({
-      base: o.base,
-      taskId: o.taskId,
-      para: 'conversacion',
-      grandes,
-      destinatarios: o.para,
-      cabeceras: renovable,
-      alProgresar: o.alProgresar,
-    });
-    for (const g of subidos) anunciados.push({ ...g, grande: true });
-    await renovable.actual();
-  }
   const texto = o.para ? cifrarTexto(JSON.stringify({ t: o.texto, a: anunciados }), o.para) : o.texto;
   const res = await fetch(`${sinBarraFinal(o.base)}/conversacion/${o.taskId.toString()}`, {
     method: 'POST',
@@ -227,7 +197,6 @@ export async function enviarMensaje(o: {
     }),
   });
   if (!res.ok) throw await fallo(res);
-  return cred;
 }
 
 /** Baja un archivo de la conversación, comprueba que es el que se subió y lo abre si va cifrado. */

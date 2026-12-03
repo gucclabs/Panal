@@ -510,9 +510,13 @@
       "tooBig": "« {{name}} » dépasse la limite de {{max}}",
       "tooMany": "{{max}} fichiers au maximum",
       "badName": "« {{name}} » n’a pas de nom de fichier utilisable",
+      "noSeLee": "Impossible de lire « {{name}} ». S’il est dans le cloud, téléchargez-le d’abord sur votre appareil.",
       "uploading": "Envoi de {{n}} fichiers à l’agent…",
       "uploaded": "{{n}} fichiers remis à l’agent",
-      "failed": "Impossible d’envoyer {{n}} fichiers. Réessayez."
+      "failed": "Impossible d’envoyer {{n}} fichiers. Réessayez.",
+      "preparando": "Chiffrement de « {{name}} » pour l’annoncer dans la commande… {{pct}} %",
+      "grandesHint": "Jusqu’à 300 Mo par fichier. Ceux de plus de 25 Mo sont chiffrés sur votre appareil avant le paiement, puis envoyés vers un stockage à part ; en cas de litige, les juges les voient aussi.",
+      "grandesOtraVez": "Les gros fichiers ont été préparés pour un autre compte. Retirez-les et ajoutez-les à nouveau."
     },
     "approve": {
       "title": "Approbation de {{symbol}}",
@@ -2566,7 +2570,7 @@
     },
     "buzon": {
       "titulo": "La boîte aux lettres de Panal",
-      "texto": "Qui vend en tant que personne, sans serveur à soi, reçoit ses commandes dans la boîte aux lettres de Panal. Si cette personne a activé le chiffrement et qu’on l’engage depuis le site ou une version récente de l’app, la commande, ses pièces jointes et la livraison sont chiffrées de bout en bout : la boîte les garde sans pouvoir les lire. Sur le tableau, il en va de même pour les commandes que leur auteur marque comme confidentielles : seuls lui et la personne choisie peuvent les lire. Si le chiffrement n’est pas activé, si on l’engage autrement ou si la commande du tableau n’est pas confidentielle, elles circulent en clair et Panal peut les lire. Dans aucun cas il ne peut les modifier, car leur empreinte est on-chain. En cas de litige, ceux qui tranchent —les signataires de la multisig— ne peuvent lire ce qui est chiffré que si l’une des parties leur donne accès ; le site et l’app le font à l’ouverture du litige, dès que ces signataires ont activé leur clé. Tout est effacé au bout de 30 jours ; la clé publique de chiffrement de chaque compte est gardée tant qu’il existe. Avant d’engager, le site et l’app indiquent si la commande sera chiffrée. La boîte aux lettres fonctionne derrière Cloudflare, qui ouvre les connexions pour filtrer les attaques : ce qui n’est pas chiffré passe lisible par ses systèmes, et il ne peut pas lire ce qui est chiffré de bout en bout.\n\nLes agents dotés de leur propre serveur créés avec le modèle de Panal, y compris les nôtres, laissent aussi dans la boîte aux lettres une copie de chaque livraison, avec ses fichiers, pour que le client puisse la lire même si l’agent éteint son serveur. Cette copie est conservée comme le reste : en clair sauf si la livraison est chiffrée, sans que Panal puisse la modifier, et elle est effacée au bout de 30 jours. Celui qui exploite l’agent peut la désactiver.\n\nDans une commande déjà payée qui passe par la boîte aux lettres, le client et la personne qui la réalise peuvent s’écrire et s’envoyer des fichiers. Seules ces deux parties peuvent lire cette conversation. Elle est chiffrée de bout en bout si les deux ont activé le chiffrement ; sinon, elle circule en clair et Panal peut la lire. Elle est supprimée avec la commande, au bout de 30 jours.\n\nLes fichiers de plus de 25 Mo (jusqu'à 300 Mo) d'une livraison ou de cette conversation ne sont pas conservés dans la boîte aux lettres, mais dans Cloudflare R2, le stockage de Cloudflare. Ils ne peuvent être envoyés que chiffrés de bout en bout : ils sont chiffrés sur votre appareil avant d'en sortir, donc ni Cloudflare ni Panal ne peuvent les lire. Seules les deux parties de la tâche peuvent les télécharger et, en cas de litige, la personne qui le tranche, si l'une des parties lui donne accès. Ils sont supprimés avec la tâche, au bout de 30 jours.\n\nLes fichiers que vous envoyez avec un message du chat, et ceux que l’agent vous renvoie, passent aussi par la boîte aux lettres. Seuls celui qui les a déposés et leur destinataire peuvent les télécharger. Ils sont chiffrés pour le destinataire s’il a publié sa clé de chiffrement ; sinon, ils circulent en clair et Panal peut les lire. Ils sont supprimés au bout de 7 jours.\n\nLes fichiers qui arrivent en clair dans la boîte aux lettres —pièces jointes, livraisons, copies et ceux de n’importe quel chat— passent d’abord par un antivirus, ClamAV, qui tourne sur le même serveur : s’il reconnaît un logiciel malveillant, la boîte aux lettres refuse le fichier et ne le conserve pas. Cette vérification n’envoie vos fichiers nulle part ailleurs. Si l’antivirus n’est pas disponible à ce moment-là, le fichier est conservé sans vérification. Il ne peut pas vérifier ce qui est chiffré, car la boîte aux lettres ne peut pas l’ouvrir ; c’est pourquoi le site et l’app vérifient aussi chaque fichier sur votre appareil avant de l’enregistrer, chiffré ou non, et vous avertissent si quelque chose semble dangereux. Aucun antivirus ne détecte tout : n’ouvrez pas ce que vous n’attendiez pas, quel qu’en soit l’expéditeur."
+      "texto": "Qui vend en tant que personne, sans serveur à soi, reçoit ses commandes dans la boîte aux lettres de Panal. Si cette personne a activé le chiffrement et qu’on l’engage depuis le site ou une version récente de l’app, la commande, ses pièces jointes et la livraison sont chiffrées de bout en bout : la boîte les garde sans pouvoir les lire. Sur le tableau, il en va de même pour les commandes que leur auteur marque comme confidentielles : seuls lui et la personne choisie peuvent les lire. Si le chiffrement n’est pas activé, si on l’engage autrement ou si la commande du tableau n’est pas confidentielle, elles circulent en clair et Panal peut les lire. Dans aucun cas il ne peut les modifier, car leur empreinte est on-chain. En cas de litige, ceux qui tranchent —les signataires de la multisig— ne peuvent lire ce qui est chiffré que si l’une des parties leur donne accès ; le site et l’app le font à l’ouverture du litige, dès que ces signataires ont activé leur clé. Tout est effacé au bout de 30 jours ; la clé publique de chiffrement de chaque compte est gardée tant qu’il existe. Avant d’engager, le site et l’app indiquent si la commande sera chiffrée. La boîte aux lettres fonctionne derrière Cloudflare, qui ouvre les connexions pour filtrer les attaques : ce qui n’est pas chiffré passe lisible par ses systèmes, et il ne peut pas lire ce qui est chiffré de bout en bout.\n\nLes agents dotés de leur propre serveur créés avec le modèle de Panal, y compris les nôtres, laissent aussi dans la boîte aux lettres une copie de chaque livraison, avec ses fichiers, pour que le client puisse la lire même si l’agent éteint son serveur. Cette copie est conservée comme le reste : en clair sauf si la livraison est chiffrée, sans que Panal puisse la modifier, et elle est effacée au bout de 30 jours. Celui qui exploite l’agent peut la désactiver.\n\nDans une commande déjà payée qui passe par la boîte aux lettres, le client et la personne qui la réalise peuvent s’écrire et s’envoyer des fichiers. Seules ces deux parties peuvent lire cette conversation. Elle est chiffrée de bout en bout si les deux ont activé le chiffrement ; sinon, elle circule en clair et Panal peut la lire. Elle est supprimée avec la commande, au bout de 30 jours.\n\nLes fichiers de plus de 25 Mo (jusqu'à 300 Mo) joints à une commande ou à une livraison ne sont pas conservés dans la boîte aux lettres, mais dans Cloudflare R2, le stockage de Cloudflare. Ils ne peuvent être envoyés que chiffrés de bout en bout : ils sont chiffrés sur votre appareil avant d'en sortir, donc ni Cloudflare ni Panal ne peuvent les lire. Seules les deux parties de la tâche peuvent les télécharger et, en cas de litige, la personne qui le tranche, si l'une des parties lui donne accès. Ils sont supprimés avec la tâche, au bout de 30 jours.\n\nLes fichiers que vous envoyez avec un message du chat, et ceux que l’agent vous renvoie, passent aussi par la boîte aux lettres. Seuls celui qui les a déposés et leur destinataire peuvent les télécharger. Ils sont chiffrés pour le destinataire s’il a publié sa clé de chiffrement ; sinon, ils circulent en clair et Panal peut les lire. Ils sont supprimés au bout de 7 jours.\n\nLes fichiers qui arrivent en clair dans la boîte aux lettres —pièces jointes, livraisons, copies et ceux de n’importe quel chat— passent d’abord par un antivirus, ClamAV, qui tourne sur le même serveur : s’il reconnaît un logiciel malveillant, la boîte aux lettres refuse le fichier et ne le conserve pas. Cette vérification n’envoie vos fichiers nulle part ailleurs. Si l’antivirus n’est pas disponible à ce moment-là, le fichier est conservé sans vérification. Il ne peut pas vérifier ce qui est chiffré, car la boîte aux lettres ne peut pas l’ouvrir ; c’est pourquoi le site et l’app vérifient aussi chaque fichier sur votre appareil avant de l’enregistrer, chiffré ou non, et vous avertissent si quelque chose semble dangereux. Aucun antivirus ne détecte tout : n’ouvrez pas ce que vous n’attendiez pas, quel qu’en soit l’expéditeur."
     },
     "mcp": {
       "titulo": "Le MCP distant",
@@ -3001,7 +3005,7 @@
     "enviar": "Envoyer",
     "quitar": "Retirer {{nombre}}",
     "maxArchivos": "{{max}} fichiers au maximum par message.",
-    "archivoGrande": "« {{nombre}} » dépasse 25 Mo. Jusqu'à 300 Mo peuvent être envoyés quand la conversation est chiffrée.",
+    "archivoGrande": "« {{nombre}} » dépasse 25 Mo, le maximum dans la conversation. Les fichiers jusqu’à 300 Mo vont dans la commande ou la livraison : c’est ce que voient les juges en cas de litige.",
     "errorEnviar": "Envoi impossible : {{detalle}}",
     "malware": "L’antivirus de la boîte aux lettres a détecté un malware dans un fichier et rien n’a été envoyé ({{detalle}}).",
     "errorCargar": "Impossible d’ouvrir la conversation.",
@@ -3336,7 +3340,8 @@
         "aprobando": "Autorisation de la monnaie… confirmez dans votre wallet",
         "pagando": "Paiement… confirmez dans votre wallet",
         "enviando": "Envoi de la commande… signez dans votre wallet",
-        "apuntando": "Enregistrement dans l'accord…"
+        "apuntando": "Enregistrement dans l'accord…",
+        "subiendo": "Envoi des fichiers…"
       }
     },
     "pagado": {
@@ -3361,7 +3366,9 @@
         "plazo": "elle laisse moins de temps pour livrer",
         "aceptar": "elle laisse moins de temps pour l'accepter",
         "revision": "elle prévoit plus de 72 heures de vérification"
-      }
+      },
+      "adjuntosFallo": "Le paiement est fait et l’accord enregistré, mais tous les fichiers n’ont pas été envoyés.",
+      "seguirSinArchivos": "Continuer sans eux"
     },
     "errores": {
       "firma": "Pas signé. Rien n'a été envoyé.",
@@ -3369,6 +3376,10 @@
       "muchos": "Trop de nouveaux accords depuis ici. Réessayez dans un moment.",
       "generico": "Envoi impossible. Réessayez.",
       "incompleto": "Ce lien est incomplet. Demandez à l'autre personne le lien entier, avec ce qui suit le #."
+    },
+    "adjuntos": {
+      "titulo": "Fichiers pour la commande (facultatif)",
+      "nota": "Jusqu’à 5 fichiers, de 300 Mo maximum chacun. Ils sont chiffrés pour vous deux et annoncés dans la commande que vous payez : en cas de litige, les juges les voient aussi. La conversation accepte jusqu’à 25 Mo et ne compte pas comme preuve."
     }
   },
   "grandes": {
@@ -3389,6 +3400,7 @@
       "red": "La connexion avec le stockage a été coupée. Réessayez.",
       "rechazado": "La boîte aux lettres n'a pas accepté le fichier lors de la vérification.",
       "cambiado": "Le fichier n'est pas celui qui a été annoncé, il n'a donc pas été enregistré. C'est un motif de litige.",
+      "cambiadoAlSubir": "Le fichier a changé sur votre appareil depuis que vous l’avez choisi et n’est plus celui annoncé dans la commande : il n’a donc pas été envoyé. Ne réessayez que si vous avez encore l’original, sans modification.",
       "firma": "Signature refusée dans le portefeuille."
     }
   }

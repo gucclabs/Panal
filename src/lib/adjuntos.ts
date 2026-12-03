@@ -39,6 +39,13 @@ import { sanitizeFileName } from './deliveredFiles';
 /** Cabecera del bloque. Lleva versión porque el formato se ancla en la cadena. */
 export const ATTACH_BLOCK = '[panal-attach/1]';
 
+/**
+ * El bloque de los adjuntos GRANDES (de 25 MB a 300 MB): los mismos campos,
+ * con el hash por trozos de los bytes cifrados. Se preparan y se suben con
+ * `@/lib/archivosGrandes` (`prepararAdjuntoGrande`, `subirAdjuntosGrandes`).
+ */
+export const LARGE_ATTACH_BLOCK = '[panal-attach/2]';
+
 /** Tope por archivo: 25 MB, el mismo que el SDK y que la ruta de subida. */
 export const MAX_ADJUNTO_BYTES = 25 * 1024 * 1024;
 
@@ -50,6 +57,16 @@ export const MAX_ADJUNTO_BYTES = 25 * 1024 * 1024;
  * quedarse a medias.
  */
 export const MAX_ADJUNTOS = 5;
+
+/** Lo que se anuncia de un adjunto, pequeño o grande. */
+export interface AdjuntoAnunciado {
+  name: string;
+  size: number;
+  mime?: string;
+  hash: string;
+  /** Un grande: va en `[panal-attach/2]`. */
+  porTrozos?: true;
+}
 
 export interface Adjunto {
   /** Nombre ya limpio: es el que se anuncia y el que buscará el agente. */
@@ -103,10 +120,10 @@ export async function describirArchivo(file: File): Promise<Adjunto> {
  * Orden de claves fijo y saltos de línea simples: esto se hashea, así que dos
  * ejecuciones con los mismos archivos tienen que dar los mismos bytes.
  */
-export function buildAttachmentsManifest(adjuntos: Adjunto[]): string {
+export function buildAttachmentsManifest(adjuntos: AdjuntoAnunciado[]): string {
   return adjuntos
     .map((a) => {
-      const lineas = [ATTACH_BLOCK, `name: ${limpiarNombre(a.name)}`, `size: ${a.size}`];
+      const lineas = [a.porTrozos ? LARGE_ATTACH_BLOCK : ATTACH_BLOCK, `name: ${limpiarNombre(a.name)}`, `size: ${a.size}`];
       if (a.mime) lineas.push(`mime: ${a.mime}`);
       lineas.push(`hash: ${a.hash}`);
       return lineas.join('\n');
@@ -115,7 +132,7 @@ export function buildAttachmentsManifest(adjuntos: Adjunto[]): string {
 }
 
 /** El encargo con los adjuntos anunciados al final. Esto es lo que se hashea. */
-export function appendAttachmentsManifest(brief: string, adjuntos: Adjunto[]): string {
+export function appendAttachmentsManifest(brief: string, adjuntos: AdjuntoAnunciado[]): string {
   if (adjuntos.length === 0) return brief;
   return `${brief.trimEnd()}\n\n${buildAttachmentsManifest(adjuntos)}\n`;
 }

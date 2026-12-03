@@ -12,17 +12,22 @@
  *   3. `createTask` con quien cobra, el importe y la moneda acordados.
  *   4. El encargo al buzón de quien cobra (firmado, como siempre).
  *   5. El número del encargo al trato, que el buzón comprueba en la cadena.
+ *   6. Los archivos que quien paga adjuntó, si hay: cifrados para los dos y
+ *      anunciados en el encargo del paso 1, así que el pago los cubre. Los
+ *      grandes (hasta 300 MB) se prepararon al elegirlos (`useAdjuntosDelEncargo`)
+ *      y suben cifrados igual a R2.
  *
  * Si algo falla DESPUÉS de pagar, el dinero está en el escrow y no se pierde:
  * quien pagó puede reenviar el encargo desde su panel, y cancelar si quien
- * cobra no lo acepta a tiempo. Por eso los pasos 4 y 5 no lanzan: devuelven
- * si salieron bien, y la página lo dice.
+ * cobra no lo acepta a tiempo. Por eso los pasos 4 a 6 no lanzan: devuelven
+ * si salieron bien, y la página lo dice (y deja reintentar los archivos).
  */
 
 import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
 import {
   REVISION_DE_TRATO_HORAS,
   briefDeTrato,
+  cifrarArchivo,
   cifrarTexto,
   esDelV2_5,
   falloDelPago,
@@ -32,6 +37,7 @@ import {
   panalEscrowV2_5Abi,
   tareaV2_5DeLaCadena,
   type ContenidoDeOferta,
+  type Destinatario,
   type FalloDelPago,
   type MonedaDeTrato,
   type OfertaDeTrato,
@@ -44,8 +50,10 @@ import {
   direccionDeMoneda,
   publicClient,
 } from '@/contracts/config';
-import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
-import { briefSignMessage, buildBriefUrl, enviarBriefConReintento, urlDeBuzon } from '@/lib/botEndpoint';
+import { clavePublicaDe, nombreEnBuzon, publicarMiClave } from '@/lib/cifrado';
+import { briefSignMessage, buildBriefUrl, buildUploadUrl, enviarBriefConReintento, urlDeBuzon } from '@/lib/botEndpoint';
+import { appendAttachmentsManifest, type Adjunto } from '@/lib/adjuntos';
+import { claveDePara, subirAdjuntosGrandes, type AdjuntoGrande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import { tiemposDeEncargo } from '@/lib/monedasDeContratacion';
 import { apuntarEncargo } from '@/lib/tratos';
@@ -81,7 +89,7 @@ export async function comprobarPagoDeTrato(t: Trato): Promise<FalloDelPago | nul
   return falloDelPago(t, tareaV2_5DeLaCadena(id, fila as unknown as Record<string, unknown>), monedasDeTrato());
 }
 
-export type PasoDePago = 'cifrando' | 'aprobando' | 'pagando' | 'enviando' | 'apuntando';
+export type PasoDePago = 'cifrando' | 'aprobando' | 'pagando' | 'enviando' | 'apuntando' | 'subiendo';
 
 /** El `writeContractAsync` de wagmi, con lo justo para no arrastrar sus tipos. */
 type Escribir = (llamada: {
@@ -99,6 +107,81 @@ export class SinClaveDeQuienCobra extends Error {
   }
 }
 
+/**
+ * Para quién va cifrado el encargo de un trato: quien cobra y quien paga, que
+ * publica su clave si aún no lo había hecho (dos firmas, una vez). Lo usa el
+ * pago y, antes, quien adjunta un archivo grande: se cifra al elegirlo.
+ */
+export async function destinatariosDelTrato(
+  cobra: Address,
+  yo: Address,
+  firmar: (mensaje: string) => Promise<Hex>,
+): Promise<Destinatario[]> {
+  const suClave = await clavePublicaDe(cobra);
+  if (!suClave) throw new SinClaveDeQuienCobra();
+  const mia = (await publicarMiClave(yo, firmar)).clave.publica;
+  return [
+    { cuenta: cobra, clave: suClave },
+    { cuenta: yo, clave: mia },
+  ];
+}
+
+/** Los grandes que se prepararon para otros destinatarios (otra cuenta conectada, otra clave). */
+export class AdjuntosParaOtros extends Error {
+  constructor() {
+    super('los archivos grandes se prepararon para otra cuenta');
+  }
+}
+
+type AlSubir = (p: { nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number }) => void;
+
+/**
+ * Sube los adjuntos del encargo `taskId` al buzón de quien cobra, con la
+ * firma con que se dejó el encargo. Los que ya subieron no se repiten.
+ * Devuelve `null` si subieron todos, o por qué no.
+ */
+async function subirAdjuntosDelTrato(o: {
+  base: string;
+  taskId: bigint;
+  yo: Address;
+  firma: Hex;
+  pequenos: { name: string; bytes: Uint8Array<ArrayBuffer> }[];
+  grandes: AdjuntoGrande[];
+  hechos: Set<string>;
+  alSubir?: AlSubir;
+}): Promise<unknown> {
+  let fallo: unknown = null;
+  for (const a of o.pequenos) {
+    if (o.hechos.has(a.name)) continue;
+    o.alSubir?.({ nombre: a.name, fase: 'subiendo', parte: 0 });
+    const res = await fetch(buildUploadUrl(o.base, o.taskId), {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/octet-stream',
+        'x-panal-address': o.yo,
+        'x-panal-signature': o.firma,
+        'x-panal-filename': encodeURIComponent(a.name),
+      },
+      body: new Blob([a.bytes]),
+    }).catch(() => null);
+    if (res?.ok) o.hechos.add(a.name);
+    else fallo ??= new Error(res ? `HTTP ${res.status}` : 'red');
+  }
+  if (o.grandes.length > 0) {
+    const r = await subirAdjuntosGrandes({
+      base: o.base,
+      taskId: o.taskId,
+      grandes: o.grandes,
+      cabeceras: async () => ({ 'x-panal-address': o.yo, 'x-panal-signature': o.firma }),
+      yaSubidos: o.hechos,
+      alProgresar: o.alSubir,
+    });
+    for (const h of r.subidos) o.hechos.add(h);
+    if (r.fallo) fallo = r.fallo;
+  }
+  return fallo;
+}
+
 export async function pagarTrato(p: {
   id: string;
   oferta: OfertaDeTrato;
@@ -108,7 +191,22 @@ export async function pagarTrato(p: {
   escribir: Escribir;
   firmar: (mensaje: string) => Promise<Hex>;
   alAvanzar: (paso: PasoDePago) => void;
-}): Promise<{ taskId: bigint; tx: Hex; enviado: boolean; apuntado: boolean }> {
+  /** Lo que quien paga adjunta: los pequeños en claro (se cifran aquí) y los grandes ya preparados. */
+  adjuntos?: Adjunto[];
+  grandes?: AdjuntoGrande[];
+  alSubir?: AlSubir;
+}): Promise<{
+  taskId: bigint;
+  tx: Hex;
+  enviado: boolean;
+  apuntado: boolean;
+  /** Si los archivos adjuntos subieron todos (`true` si no había ninguno). */
+  adjuntosSubidos: boolean;
+  /** Por qué no subieron, si no subieron (`claveDelFalloAlSubirAdjunto`). */
+  falloDeAdjuntos: unknown;
+  /** Vuelve a intentar subir los que faltan; `null` si ya subieron todos. */
+  reintentarAdjuntos: () => Promise<unknown>;
+}> {
   const { terminos } = p.oferta;
   const importe = importeDeTrato(terminos);
   const moneda = direccionDeMoneda(terminos.moneda);
@@ -116,14 +214,18 @@ export async function pagarTrato(p: {
 
   /* 1. cifrar */
   p.alAvanzar('cifrando');
-  const suClave = await clavePublicaDe(p.cobra);
-  if (!suClave) throw new SinClaveDeQuienCobra();
-  const mia = (await publicarMiClave(p.yo, p.firmar)).clave.publica;
-  const enClaro = briefDeTrato(p.id, terminos, p.contenido);
-  const brief = cifrarTexto(enClaro, [
-    { cuenta: p.cobra, clave: suClave },
-    { cuenta: p.yo, clave: mia },
-  ]);
+  const para = await destinatariosDelTrato(p.cobra, p.yo, p.firmar);
+  const grandes = p.grandes ?? [];
+  if (grandes.some((g) => g.para !== claveDePara(para))) throw new AdjuntosParaOtros();
+  // Los pequeños se cifran ahora, como al contratar: su hash anunciado es el
+  // de los bytes cifrados, que son los que guarda el buzón con nombre opaco.
+  const cifrados = (p.adjuntos ?? []).map((a) => {
+    const bytes = new Uint8Array(cifrarArchivo(a.bytes, para));
+    return { ...a, bytes, hash: keccak256(bytes), size: bytes.byteLength };
+  });
+  const pequenos = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), bytes: c.bytes }));
+  const enClaro = appendAttachmentsManifest(briefDeTrato(p.id, terminos, p.contenido), [...cifrados, ...grandes]);
+  const brief = cifrarTexto(enClaro, para);
   const taskHash = keccak256(toBytes(brief));
   // Caché local, como al contratar: quien pagó ve qué pidió sin descifrar nada.
   saveTaskBrief(taskHash, enClaro);
@@ -182,8 +284,9 @@ export async function pagarTrato(p: {
   /* 4. el encargo, al buzón de quien cobra */
   p.alAvanzar('enviando');
   let enviado = false;
+  let firma: Hex | null = null;
   try {
-    const firma = await p.firmar(briefSignMessage(taskId));
+    firma = await p.firmar(briefSignMessage(taskId));
     const res = await enviarBriefConReintento(buildBriefUrl(urlDeBuzon(p.cobra), taskId), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -204,5 +307,22 @@ export async function pagarTrato(p: {
     apuntado = false;
   }
 
-  return { taskId, tx, enviado, apuntado };
+  /* 6. los archivos, con la misma firma que el encargo */
+  const hechos = new Set<string>();
+  const subir = async (): Promise<unknown> => {
+    if (pequenos.length + grandes.length === 0) return null;
+    try {
+      firma ??= await p.firmar(briefSignMessage(taskId));
+      return await subirAdjuntosDelTrato({ base: urlDeBuzon(p.cobra), taskId, yo: p.yo, firma, pequenos, grandes, hechos, alSubir: p.alSubir });
+    } catch (err) {
+      return err;
+    }
+  };
+  let falloDeAdjuntos: unknown = null;
+  if (pequenos.length + grandes.length > 0) {
+    p.alAvanzar('subiendo');
+    falloDeAdjuntos = await subir();
+  }
+
+  return { taskId, tx, enviado, apuntado, adjuntosSubidos: falloDeAdjuntos === null, falloDeAdjuntos, reintentarAdjuntos: subir };
 }
