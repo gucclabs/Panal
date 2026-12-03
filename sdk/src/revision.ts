@@ -107,6 +107,48 @@ export async function revisarArchivo(nombre: string, bytes: Uint8Array, mime?: s
   } catch {
     motivos.push({ codigo: 'ilegible' });
   }
+  return veredictoDe(motivos);
+}
+
+/** De dónde se leen los bytes de un archivo grande, a pedazos (un Blob, un archivo del disco). */
+export interface LectorDeBytes {
+  readonly size: number;
+  leer(desde: number, hasta: number): Promise<Uint8Array>;
+}
+
+/** Hasta cuánto un archivo se revisa entero; por encima, a pedazos. */
+const REVISION_ENTERA = 32 * 1024 * 1024;
+/** Lo que se mira del principio y del final de un archivo grande. */
+const VENTANA = 8 * 1024 * 1024;
+
+/**
+ * Revisa un archivo GRANDE (hasta 300 MB) sin tenerlo entero en memoria: lo
+ * mismo que `revisarArchivo`, pero leyendo solo lo que hace falta. Un ZIP se
+ * lee como lo lee cualquier programa —su directorio, al final, y las pocas
+ * entradas que se miran por dentro—; de un PDF, un documento antiguo o una
+ * página, los primeros y los últimos 8 MB, que es donde se pone lo que se
+ * ejecuta al abrirlos (un PDF cambiado añade lo nuevo al final).
+ */
+export async function revisarArchivoGrande(nombre: string, lector: LectorDeBytes, mime?: string): Promise<RevisionDeArchivo> {
+  const motivos: MotivoDeRevision[] = [];
+  try {
+    if (lector.size <= REVISION_ENTERA) {
+      await revisar(nombre, await lector.leer(0, lector.size), mime ?? '', motivos, 0);
+    } else {
+      const principio = await lector.leer(0, VENTANA);
+      const final = await lector.leer(lector.size - VENTANA, lector.size);
+      const muestra = new Uint8Array(principio.length + final.length);
+      muestra.set(principio, 0);
+      muestra.set(final, principio.length);
+      await revisar(nombre, principio, mime ?? '', motivos, 0, { lector, muestra });
+    }
+  } catch {
+    motivos.push({ codigo: 'ilegible' });
+  }
+  return veredictoDe(motivos);
+}
+
+function veredictoDe(motivos: MotivoDeRevision[]): RevisionDeArchivo {
   // Un motivo por código y detalle: el mismo hallazgo en dos sitios se dice una vez.
   const vistos = new Set<string>();
   const unicos = motivos.filter((m) => {
@@ -118,7 +160,19 @@ export async function revisarArchivo(nombre: string, bytes: Uint8Array, mime?: s
   return { veredicto: unicos.length ? 'sospechoso' : 'limpio', motivos: unicos };
 }
 
-async function revisar(nombre: string, bytes: Uint8Array, mime: string, motivos: MotivoDeRevision[], nivel: number): Promise<void> {
+/**
+ * `bytes` es el archivo entero o, si es grande (`grande`), su principio: lo
+ * que hace falta para saber qué es. Entonces el ZIP se lee del `lector` y el
+ * PDF y el OLE se miran en `muestra` (principio y final).
+ */
+async function revisar(
+  nombre: string,
+  bytes: Uint8Array,
+  mime: string,
+  motivos: MotivoDeRevision[],
+  nivel: number,
+  grande?: { lector: LectorDeBytes; muestra: Uint8Array },
+): Promise<void> {
   const ext = extension(nombre);
   const penultima = extension(nombre.slice(0, Math.max(0, nombre.length - ext.length - 1)));
   const contenido = queEs(bytes);
@@ -142,10 +196,10 @@ async function revisar(nombre: string, bytes: Uint8Array, mime: string, motivos:
     motivos.push({ codigo: 'disfrazado', detalle: `.${penultima}.${ext}` });
   }
 
-  if (contenido === 'pdf') revisarPdf(bytes, motivos);
+  if (contenido === 'pdf') revisarPdf(grande?.muestra ?? bytes, motivos);
   if (PAGINAS.has(ext) || /html|svg|xhtml/i.test(mime) || contenido === 'pagina') revisarPagina(bytes, motivos);
-  if (contenido === 'ole') revisarOle(bytes, motivos);
-  if (contenido === 'zip') await revisarZip(nombre, bytes, motivos, nivel);
+  if (contenido === 'ole') revisarOle(grande?.muestra ?? bytes, motivos);
+  if (contenido === 'zip') await revisarZip(nombre, grande?.lector ?? lectorDe(bytes), motivos, nivel);
   if (contenido === 'rar') motivos.push({ codigo: 'comprimidoOpaco', detalle: 'RAR' });
   if (contenido === '7z') motivos.push({ codigo: 'comprimidoOpaco', detalle: '7z' });
   if (contenido === 'gzip' || ext === 'tar' || ext === 'tgz') motivos.push({ codigo: 'comprimidoOpaco', detalle: ext === 'tgz' || ext === 'gz' ? 'tar.gz' : ext || 'gzip' });
@@ -234,20 +288,34 @@ interface Entrada {
   desplazamiento: number;
 }
 
+/** Unos bytes que ya están en memoria, leídos como si fueran a pedazos. */
+function lectorDe(b: Uint8Array): LectorDeBytes {
+  return { size: b.length, leer: async (desde, hasta) => b.subarray(Math.max(0, desde), Math.min(hasta, b.length)) };
+}
+
+/** Lo más que se lee del directorio de un ZIP: miles de entradas caben en mucho menos. */
+const LIMITE_DIRECTORIO = 32 * 1024 * 1024;
+
 /** El directorio central de un ZIP: nombres y tamaños sin descomprimir nada. */
-function leerDirectorio(b: Uint8Array): Entrada[] | null {
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+async function leerDirectorio(lector: LectorDeBytes): Promise<Entrada[] | null> {
   // El final del directorio está en los últimos 64 KB + 22.
-  let fin = -1;
-  for (let i = b.length - 22; i >= Math.max(0, b.length - 65_557); i--) {
-    if (dv.getUint32(i, true) === 0x06054b50) {
-      fin = i;
+  const desdeCola = Math.max(0, lector.size - 65_557);
+  const cola = await lector.leer(desdeCola, lector.size);
+  const dvCola = new DataView(cola.buffer, cola.byteOffset, cola.byteLength);
+  let finEnCola = -1;
+  for (let i = cola.length - 22; i >= 0; i--) {
+    if (dvCola.getUint32(i, true) === 0x06054b50) {
+      finEnCola = i;
       break;
     }
   }
-  if (fin < 0) return null;
-  const total = dv.getUint16(fin + 10, true);
-  let p = dv.getUint32(fin + 16, true);
+  if (finEnCola < 0) return null;
+  const total = dvCola.getUint16(finEnCola + 10, true);
+  const inicio = dvCola.getUint32(finEnCola + 16, true);
+  // Del principio del directorio al final del archivo, sin pasar del límite.
+  const b = await lector.leer(inicio, Math.min(lector.size, inicio + LIMITE_DIRECTORIO));
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let p = 0;
   const entradas: Entrada[] = [];
   for (let n = 0; n < total && n < 20_000; n++) {
     if (p + 46 > b.length || dv.getUint32(p, true) !== 0x02014b50) return entradas.length ? entradas : null;
@@ -269,13 +337,14 @@ function leerDirectorio(b: Uint8Array): Entrada[] | null {
 }
 
 /** Los bytes de una entrada, descomprimidos, o null si no se puede o pasa del límite. */
-async function leerEntrada(b: Uint8Array, e: Entrada): Promise<Uint8Array | null> {
+async function leerEntrada(lector: LectorDeBytes, e: Entrada): Promise<Uint8Array | null> {
   if (e.cifrada || e.descomprimido > LIMITE_LECTURA || e.comprimido > LIMITE_LECTURA) return null;
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const p = e.desplazamiento;
-  if (p + 30 > b.length || dv.getUint32(p, true) !== 0x04034b50) return null;
-  const inicio = p + 30 + dv.getUint16(p + 26, true) + dv.getUint16(p + 28, true);
-  const datos = b.subarray(inicio, inicio + e.comprimido);
+  const cabecera = await lector.leer(p, p + 30);
+  const dv = new DataView(cabecera.buffer, cabecera.byteOffset, cabecera.byteLength);
+  if (cabecera.length < 30 || dv.getUint32(0, true) !== 0x04034b50) return null;
+  const inicio = p + 30 + dv.getUint16(26, true) + dv.getUint16(28, true);
+  const datos = await lector.leer(inicio, inicio + e.comprimido);
   if (e.metodo === 0) return datos;
   if (e.metodo !== 8 || typeof DecompressionStream === 'undefined') return null;
   // Una copia propia: el Blob no admite una vista sobre un buffer compartido.
@@ -284,8 +353,8 @@ async function leerEntrada(b: Uint8Array, e: Entrada): Promise<Uint8Array | null
   return salida.byteLength > LIMITE_LECTURA ? null : salida;
 }
 
-async function revisarZip(nombre: string, b: Uint8Array, motivos: MotivoDeRevision[], nivel: number): Promise<void> {
-  const entradas = leerDirectorio(b);
+async function revisarZip(nombre: string, b: LectorDeBytes, motivos: MotivoDeRevision[], nivel: number): Promise<void> {
+  const entradas = await leerDirectorio(b);
   if (!entradas) {
     motivos.push({ codigo: 'ilegible' });
     return;

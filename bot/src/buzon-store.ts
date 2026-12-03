@@ -96,6 +96,47 @@ export interface Encargo {
   pruebas?: PiezaGuardada[];
   /** Los archivos de esas pruebas, aparte de los del encargo y los del chat. */
   archivosDePruebas?: ArchivoGuardado[];
+  /**
+   * Los archivos GRANDES (más de 25 MB) de la entrega y de la conversación. Sus
+   * bytes no están aquí sino en R2 (ver `r2.ts` y `grandes.ts`); esto dice
+   * cuáles son y dónde.
+   */
+  grandes?: ArchivoGrandeGuardado[];
+}
+
+/** Un archivo grande: los bytes en R2, aquí qué es y dónde está. */
+export interface ArchivoGrandeGuardado {
+  /** El hash por trozos de los bytes (`grandes.ts`), en minúsculas y con `0x`. */
+  hash: string;
+  size: number;
+  /** Un archivo de la entrega o uno de la conversación. */
+  para: 'entrega' | 'conversacion';
+  de: 'cliente' | 'trabajador';
+  /** Su clave en R2. La escribe el buzón; quien sube no elige nada de ella. */
+  clave: string;
+  ts: number;
+}
+
+/**
+ * Una subida grande en curso: del «quiero subir esto» hasta que el buzón ha
+ * comprobado lo que llegó a R2. Vive aparte, en `_subidas/<id>.json`.
+ */
+export interface SubidaGrande {
+  id: string;
+  agente: string;
+  taskId: string;
+  para: 'entrega' | 'conversacion';
+  de: 'cliente' | 'trabajador';
+  /** Quién la empezó: la misma cuenta tiene que terminarla. */
+  cuenta: string;
+  size: number;
+  clave: string;
+  /** El UploadId de R2. */
+  subida: string;
+  ts: number;
+  estado: 'subiendo' | 'comprobando' | 'lista' | 'mal';
+  hash?: string;
+  error?: string;
 }
 
 export interface PiezaGuardada {
@@ -129,8 +170,8 @@ export interface MensajeGuardado {
   /** El texto, o el sobre cifrado (`sdk/src/cifrado.ts`). */
   texto: string;
   ts: number;
-  /** Archivos ya subidos a `archivosDelChat`, por su hash. */
-  archivos?: { name: string; size: number; hash: string; mime?: string }[];
+  /** Archivos ya subidos a `archivosDelChat` (o a R2, los `grande`), por su hash. */
+  archivos?: { name: string; size: number; hash: string; mime?: string; grande?: true }[];
 }
 
 /** Mensajes por encargo: de sobra para trabajar, y un tope para que no sea un disco. */
@@ -221,6 +262,18 @@ const CARPETA_CONSULTAS = '_consultas';
  * propias reglas: esta limpieza los tomaría por la carpeta de un agente.
  */
 export const CARPETA_TRATOS = '_tratos';
+
+/** Las subidas grandes en curso (ver `SubidaGrande`). */
+const CARPETA_SUBIDAS = '_subidas';
+
+/** Un id de subida: 32 hex, nuestros. Es parte de una ruta. */
+const ID_DE_SUBIDA = /^[0-9a-f]{32}$/;
+
+/**
+ * Lo que dura una subida sin terminar. Seis horas dan para 300 MB por una
+ * conexión mala; las URLs firmadas caducan antes (`grandes.ts`).
+ */
+export const VIDA_DE_SUBIDA_MS = 6 * 3_600_000;
 
 /**
  * Lo que dura un archivo de consulta. Una pregunta x402 se contesta en
@@ -683,8 +736,9 @@ export class BuzonStore {
     if (!existsSync(this.dir)) return 0;
     let borrados = 0;
     borrados += this.limpiarConsultas(ahora);
+    borrados += this.limpiarSubidas(ahora);
     for (const agente of readdirSync(this.dir)) {
-      if (agente === CARPETA_CLAVES || agente === CARPETA_CONSULTAS || agente === CARPETA_TRATOS) continue;
+      if (agente === CARPETA_CLAVES || agente === CARPETA_CONSULTAS || agente === CARPETA_TRATOS || agente === CARPETA_SUBIDAS) continue;
       const carpeta = join(this.dir, agente);
       let encargos: string[];
       try {
@@ -700,6 +754,13 @@ export class BuzonStore {
         const file = join(carpeta, nombre);
         try {
           if (ahora - statSync(file).mtimeMs > this.retencionMs) {
+            // Los grandes viven en R2: se apuntan para que el buzón los borre allí.
+            try {
+              const g = JSON.parse(readFileSync(file, 'utf8')) as Encargo;
+              for (const a of g.grandes ?? []) this.porBorrarEnR2.push({ clave: a.clave });
+            } catch {
+              /* un JSON roto no tiene grandes que apuntar */
+            }
             rmSync(file);
             rmSync(file.replace(/\.json$/, '.files'), { recursive: true, force: true });
             borrados++;
@@ -710,6 +771,116 @@ export class BuzonStore {
       }
     }
     return borrados;
+  }
+
+  /* ── archivos grandes ── */
+
+  /** Lo que hay que borrar en R2: grandes de encargos caducados y subidas abandonadas. */
+  private porBorrarEnR2: { clave: string; subida?: string }[] = [];
+
+  /** Lo que no se pudo borrar en R2 vuelve a la lista, para la próxima vez. */
+  volverABorrarEnR2(x: { clave: string; subida?: string }): void {
+    this.porBorrarEnR2.push(x);
+  }
+
+  /** Saca la lista de lo que hay que borrar en R2 (la vacía). */
+  sacarPorBorrarEnR2(): { clave: string; subida?: string }[] {
+    const lista = this.porBorrarEnR2;
+    this.porBorrarEnR2 = [];
+    return lista;
+  }
+
+  private rutaDeSubida(id: string): string | null {
+    return ID_DE_SUBIDA.test(id) ? join(this.dir, CARPETA_SUBIDAS, `${id}.json`) : null;
+  }
+
+  guardarSubida(s: SubidaGrande): boolean {
+    const file = this.rutaDeSubida(s.id);
+    if (!file) return false;
+    mkdirSync(join(this.dir, CARPETA_SUBIDAS), { recursive: true });
+    writeFileSync(`${file}.tmp`, JSON.stringify(s));
+    renameSync(`${file}.tmp`, file);
+    return true;
+  }
+
+  leerSubida(id: string): SubidaGrande | null {
+    const file = this.rutaDeSubida(id);
+    if (!file) return null;
+    try {
+      return JSON.parse(readFileSync(file, 'utf8')) as SubidaGrande;
+    } catch {
+      return null;
+    }
+  }
+
+  borrarSubida(id: string): void {
+    const file = this.rutaDeSubida(id);
+    if (file) rmSync(file, { force: true });
+  }
+
+  /** Todas las subidas guardadas (para los cupos: las que siguen en curso reservan sitio). */
+  subidas(): SubidaGrande[] {
+    const raiz = join(this.dir, CARPETA_SUBIDAS);
+    if (!existsSync(raiz)) return [];
+    const out: SubidaGrande[] = [];
+    for (const nombre of readdirSync(raiz)) {
+      if (!nombre.endsWith('.json')) continue;
+      const s = this.leerSubida(nombre.slice(0, -5));
+      if (s) out.push(s);
+    }
+    return out;
+  }
+
+  /** Las subidas sin terminar pasada su vida se abortan en R2; las terminadas se olvidan. */
+  private limpiarSubidas(ahora: number): number {
+    let borradas = 0;
+    for (const s of this.subidas()) {
+      if (ahora - s.ts <= VIDA_DE_SUBIDA_MS) continue;
+      if (s.estado === 'subiendo' || s.estado === 'comprobando') this.porBorrarEnR2.push({ clave: s.clave, subida: s.subida });
+      this.borrarSubida(s.id);
+      borradas++;
+    }
+    return borradas;
+  }
+
+  /** Apunta un archivo grande ya comprobado en su encargo. */
+  guardarGrande(agente: string, taskId: bigint, a: ArchivoGrandeGuardado): boolean {
+    if (!HASH.test(a.hash)) return false;
+    return this.escribir(agente, taskId, (p) => ({
+      ...p,
+      grandes: [...(p.grandes ?? []).filter((x) => !(x.hash === a.hash && x.para === a.para)), a],
+    }));
+  }
+
+  /** Un archivo grande del encargo por su hash, o null. */
+  leerGrande(agente: string, taskId: bigint, hash: string, para?: 'entrega' | 'conversacion'): ArchivoGrandeGuardado | null {
+    const h = hash.toLowerCase();
+    return (this.leer(agente, taskId)?.grandes ?? []).find((a) => a.hash === h && (!para || a.para === para)) ?? null;
+  }
+
+  /** Lo que ocupan los grandes de todos los encargos guardados, para el tope total. */
+  bytesGrandes(): number {
+    if (!existsSync(this.dir)) return 0;
+    let total = 0;
+    for (const agente of readdirSync(this.dir)) {
+      if (!DIRECCION.test(agente)) continue;
+      let nombres: string[];
+      try {
+        nombres = readdirSync(join(this.dir, agente));
+      } catch {
+        continue;
+      }
+      for (const nombre of nombres) {
+        if (!nombre.endsWith('.json')) continue;
+        try {
+          const g = JSON.parse(readFileSync(join(this.dir, agente, nombre), 'utf8')) as Encargo;
+          for (const a of g.grandes ?? []) total += a.size;
+        } catch {
+          /* roto: no cuenta */
+        }
+      }
+    }
+    return total;
   }
 
   /** Borra los archivos de consulta que pasaron de su retención (más corta). */

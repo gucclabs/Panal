@@ -26,6 +26,7 @@ import {
 import { abrirArchivo, clavePublicaDe, miClave, nombreEnBuzon } from '@/lib/cifrado';
 import { appendFilesManifest, type DeliveredFile } from '@/lib/deliveredFiles';
 import type { Adjunto } from '@/lib/adjuntos';
+import { GrandesSinClave, credencialQueSeRenueva, subirGrandes, type Grande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
 
 type Firmar = (mensaje: string) => Promise<string>;
 
@@ -100,11 +101,22 @@ export async function entregarEnBuzon(p: {
   yo: Address;
   texto: string;
   adjuntos: Adjunto[];
+  /**
+   * Los de más de 25 MB (`lib/archivosGrandes.ts`): van cifrados a R2, así que
+   * solo se pueden entregar si el cliente publicó su clave.
+   */
+  grandes?: Grande[];
+  alProgresar?: (p: { nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number }) => void;
   firmar: Firmar;
 }): Promise<string> {
   // Lleva la caducidad dentro: reusarla para todos los archivos no la alarga.
-  const cred = await credencialDeEntrega(p.taskId, p.firmar);
+  // Con archivos grandes la subida puede durar más que la firma: entonces se
+  // pide otra (`credencialQueSeRenueva`).
+  const renovable = credencialQueSeRenueva(p.yo, () => credencialDeEntrega(p.taskId, p.firmar));
+  const cred = await renovable.actual();
+  const grandes = p.grandes ?? [];
   const suClave = await clavePublicaDe(p.cliente);
+  if (grandes.length > 0 && !suClave) throw new GrandesSinClave();
   const para: Destinatario[] | null = suClave
     ? [
         { cuenta: p.cliente, clave: suClave },
@@ -124,8 +136,20 @@ export async function entregarEnBuzon(p: {
     );
     entregados.push({ name: a.name, size: bytes.byteLength, hash, ...(a.mime ? { mime: a.mime } : {}), path });
   }
+  if (para && grandes.length > 0) {
+    const subidos = await subirGrandes({
+      base: p.botUrl,
+      taskId: p.taskId,
+      para: 'entrega',
+      grandes,
+      destinatarios: para,
+      cabeceras: renovable,
+      alProgresar: p.alProgresar,
+    });
+    for (const g of subidos) entregados.push({ ...g, porTrozos: true });
+  }
   let texto = appendFilesManifest(p.texto, entregados);
   if (para) texto = cifrarTexto(texto, para);
-  await dejarEntregaEnBuzon(p.botUrl, p.taskId, texto, p.yo, cred);
+  await dejarEntregaEnBuzon(p.botUrl, p.taskId, texto, p.yo, await renovable.actual());
   return texto;
 }

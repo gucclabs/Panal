@@ -987,6 +987,46 @@ registro: un antivirus caído no puede dejar a todo el mundo sin encargos. En
 `clamd.conf`, `StreamMaxLength` tiene que pasar de 25M, el tope de un archivo,
 o los grandes se quedan sin revisar. Lo prueba `scripts/test-antivirus.ts`.
 
+### Archivos grandes en Cloudflare R2
+
+Los archivos de 25 MB a 300 MB no pasan por esta máquina. La web y la app los cifran por trozos y
+los suben en partes de 16 MB directamente a un bucket de Cloudflare R2, con URLs firmadas que el
+buzón solo da a quien puede subir (quien trabaja para la entrega, cualquiera de las dos partes para
+la conversación), cada una para un tamaño exacto. Al terminar la subida, el buzón lee el objeto una
+vez desde R2 y comprueba su tamaño, que va cifrado por trozos y que su hash por trozos es el
+anunciado. Solo entonces lo apunta en el encargo; si no, lo borra. Bajarlo es una URL firmada que
+vale una hora, pedida con las mismas firmas que los pequeños. Solo se aceptan cifrados: ClamAV no
+puede ver dentro, así que los revisa el dispositivo que los abre.
+
+| Quién | Ruta | Qué hace |
+|---|---|---|
+| Quien trabaja (entrega), cualquiera de las partes (conversación) | `POST /buzon/:agente/grande/:taskId` | empieza una subida: `{para, size}` → id de la subida y una URL por parte |
+| El mismo | `POST /buzon/:agente/grande/:taskId/:subida` | la termina: `{partes, hash}` → `202`, y la comprobación sigue por detrás |
+| El mismo | `GET /buzon/:agente/grande/:taskId/:subida` | cómo va la comprobación: `comprobando`, `lista` o `mal` |
+| Las partes | `GET /buzon/:agente/grande/:taskId/:hash?para=` | una URL que vale una hora para bajarlo |
+| Los árbitros | `GET /buzon/:agente/dispute/:taskId/grande/:hash` | lo mismo, para un archivo de la entrega de una tarea en disputa |
+
+Topes: 5 archivos grandes y 1 GB por encargo (cuentan las subidas a medias), 3 GB por cuenta al
+día, y `R2_TOPE_GB` para todo el bucket (50 si no se dice); por encima, `507`. Una subida que no
+se termina en 6 horas se aborta en R2, y los grandes de un encargo se borran con él, 30 días
+después de cerrarse (un barrido cada 15 minutos).
+
+Sin sus variables las rutas `grande` contestan `503` y todo lo demás funciona como antes:
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (un token de API de R2 con Object Read
+& Write solo sobre este bucket), `R2_BUCKET` (`panal-archivos` si no se dice) y `R2_TOPE_GB`. El
+bucket necesita una regla de CORS para que la web y la app hablen con él (el origen de la app
+también es `https://panal.lat`):
+
+```json
+[{ "AllowedOrigins": ["https://panal.lat", "https://www.panal.lat"], "AllowedMethods": ["GET", "PUT", "HEAD"], "AllowedHeaders": ["content-type", "range"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600 }]
+```
+
+Sin `ETag` en `ExposeHeaders` el navegador no puede leer la etiqueta de cada parte y ninguna subida
+se puede terminar. Dos reglas de ciclo de vida sirven de red por si la limpieza del propio buzón
+se deja algo: borrar lo que hay bajo `g/` a los 35 días, y abortar las subidas en partes sin
+terminar al día. `scripts/test-grandes.ts` lo prueba contra un S3 de mentira que comprueba las
+firmas como R2, y `../scripts/test-grandes-navegador.ts`, en un Chromium de verdad.
+
 ### El tablón
 
 Un encargo se puede crear **sin dueño** (`createTask(worker = address(0))`), y

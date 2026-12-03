@@ -18,7 +18,16 @@
 
 import { cifrarTexto, esTextoCifrado, sinBarraFinal, type Destinatario } from '@panal/sdk';
 import { keccak256, type Address } from 'viem';
-import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, type Firmar } from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, miClave, type Firmar } from '@/lib/cifrado';
+import {
+  GrandesSinClave,
+  bajarGrande,
+  credencialQueSeRenueva,
+  subirGrandes,
+  urlDeGrande,
+  type Grande,
+  type ProgresoDeArchivoGrande,
+} from '@/lib/archivosGrandes';
 
 /** Debe coincidir con `conversacionSignMessage` del buzón. */
 export function conversacionSignMessage(taskId: bigint, expira: number): string {
@@ -63,6 +72,8 @@ export interface ArchivoDelChat {
   size: number;
   hash: string;
   mime?: string;
+  /** De más de 25 MB: cifrado por trozos en R2 (`lib/archivosGrandes.ts`). Lo dice el buzón. */
+  grande?: true;
 }
 
 /** Un mensaje tal y como lo guarda el buzón: el texto puede ser un sobre. */
@@ -107,13 +118,16 @@ export async function abrirMensaje(m: MensajeCrudo, yo: Address, firmar: Firmar)
     const dentro = JSON.parse(legible) as { t?: unknown; a?: unknown };
     const anunciados = Array.isArray(dentro.a) ? (dentro.a as ArchivoDelChat[]) : [];
     // Solo los que el buzón dice que llegaron con ese hash: un nombre que nadie subió no se enseña.
-    const subidos = new Set((m.archivos ?? []).map((a) => a.hash.toLowerCase()));
+    // Y si es grande lo dice el buzón, que es quien sabe dónde está, no el mensaje.
+    const subidos = new Map((m.archivos ?? []).map((a) => [a.hash.toLowerCase(), a.grande === true]));
     return {
       de: m.de,
       ts: m.ts,
       cifrado: true,
       texto: typeof dentro.t === 'string' ? dentro.t : '',
-      archivos: anunciados.filter((a) => typeof a?.hash === 'string' && subidos.has(a.hash.toLowerCase())),
+      archivos: anunciados
+        .filter((a) => typeof a?.hash === 'string' && subidos.has(a.hash.toLowerCase()))
+        .map(({ grande: _, ...a }) => (subidos.get(a.hash.toLowerCase()) ? { ...a, grande: true as const } : a)),
     };
   } catch {
     return { de: m.de, ts: m.ts, cifrado: true, texto: legible, archivos: [] };
@@ -154,9 +168,17 @@ export async function enviarMensaje(o: {
   taskId: bigint;
   texto: string;
   archivos: { name: string; bytes: Uint8Array; mime?: string }[];
+  /** Los de más de 25 MB: solo si la conversación va cifrada. */
+  grandes?: Grande[];
+  alProgresar?: (p: { nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number }) => void;
   para: Destinatario[] | null;
   cred: CredencialDeConversacion;
-}): Promise<void> {
+  /** Para pedir otra firma si una subida grande dura más que esta. */
+  firmar?: Firmar;
+}): Promise<CredencialDeConversacion> {
+  const grandes = o.grandes ?? [];
+  if (grandes.length > 0 && !o.para) throw new GrandesSinClave();
+  let cred = o.cred;
   const anunciados: ArchivoDelChat[] = [];
   if (o.para) {
     const { anunciar, subir } = cifrarArchivos(o.archivos, o.para);
@@ -171,6 +193,25 @@ export async function enviarMensaje(o: {
       anunciados.push({ name: a.name, size: a.bytes.byteLength, hash, ...(a.mime ? { mime: a.mime } : {}) });
     }
   }
+  if (o.para && grandes.length > 0) {
+    const renovable = credencialQueSeRenueva(cred.address as Address, async () => {
+      if (sigueValiendo(cred, Math.floor(Date.now() / 1000) + 60)) return cred;
+      if (!o.firmar) throw new Error('firma caducada');
+      cred = await credencialDeConversacion(o.taskId, cred.address, o.firmar);
+      return cred;
+    });
+    const subidos = await subirGrandes({
+      base: o.base,
+      taskId: o.taskId,
+      para: 'conversacion',
+      grandes,
+      destinatarios: o.para,
+      cabeceras: renovable,
+      alProgresar: o.alProgresar,
+    });
+    for (const g of subidos) anunciados.push({ ...g, grande: true });
+    await renovable.actual();
+  }
   const texto = o.para ? cifrarTexto(JSON.stringify({ t: o.texto, a: anunciados }), o.para) : o.texto;
   const res = await fetch(`${sinBarraFinal(o.base)}/conversacion/${o.taskId.toString()}`, {
     method: 'POST',
@@ -178,12 +219,13 @@ export async function enviarMensaje(o: {
     body: JSON.stringify({
       texto,
       archivos: anunciados.map((a) => ({ hash: a.hash })),
-      address: o.cred.address,
-      signature: o.cred.firma,
-      expira: o.cred.expira,
+      address: cred.address,
+      signature: cred.firma,
+      expira: cred.expira,
     }),
   });
   if (!res.ok) throw await fallo(res);
+  return cred;
 }
 
 /** Baja un archivo de la conversación, comprueba que es el que se subió y lo abre si va cifrado. */
@@ -202,4 +244,29 @@ export async function bajarArchivoDelChat(o: {
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (keccak256(bytes).toLowerCase() !== o.archivo.hash.toLowerCase()) throw new Error('hash');
   return abrirBytes(bytes, o.yo, o.firmar);
+}
+
+/**
+ * Baja un archivo GRANDE de la conversación: una URL de R2 que da el buzón con
+ * la firma de la conversación, abierto a trozos y comprobado al final. Devuelve
+ * un Blob, que se guarda con `guardarGrandeComoArchivo`.
+ */
+export async function bajarGrandeDelChat(o: {
+  base: string;
+  taskId: bigint;
+  archivo: ArchivoDelChat;
+  cred: CredencialDeConversacion;
+  yo: Address;
+  firmar: Firmar;
+  alProgresar?: (parte: number) => void;
+}): Promise<Blob> {
+  const url = await urlDeGrande({
+    base: o.base,
+    taskId: o.taskId,
+    hash: o.archivo.hash,
+    para: 'conversacion',
+    cabeceras: async () => cabeceras(o.cred),
+  });
+  const clave = await miClave(o.yo, o.firmar);
+  return bajarGrande({ url, archivo: o.archivo, yo: o.yo, secreta: clave.secreta, alProgresar: o.alProgresar });
 }

@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deflateRawSync } from 'node:zlib';
-import { pareceOfuscado, revisarArchivo, type CodigoDeRevision } from '../src/revision.js';
+import { pareceOfuscado, revisarArchivo, revisarArchivoGrande, type CodigoDeRevision, type LectorDeBytes } from '../src/revision.js';
 
 const t = (s: string) => new TextEncoder().encode(s);
 
@@ -169,6 +169,54 @@ test('nunca lanza: lo que no se puede leer, se dice', async () => {
   const roto = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
   assert.deepEqual((await revisarArchivo('roto.zip', roto)).motivos, [{ codigo: 'ilegible' }]);
   assert.equal((await revisarArchivo('vacio.bin', new Uint8Array(0))).veredicto, 'limpio');
+});
+
+/** Un lector que cuenta lo que se le pide: un archivo grande no se lee entero. */
+function lectorQueCuenta(b: Uint8Array): LectorDeBytes & { leidos: number } {
+  const l = {
+    size: b.length,
+    leidos: 0,
+    leer: async (desde: number, hasta: number) => {
+      const trozo = b.subarray(Math.max(0, desde), Math.min(hasta, b.length));
+      l.leidos += trozo.length;
+      return trozo;
+    },
+  };
+  return l;
+}
+
+test('un archivo grande se revisa a pedazos, sin leerlo entero', async () => {
+  // Un ZIP de 60 MB: un vídeo dentro y un proyecto que se ejecuta al instalarlo.
+  const relleno = new Uint8Array(60 * 1024 * 1024).fill(7);
+  const grande = zip([
+    { nombre: 'entrega/video.mp4', datos: relleno },
+    { nombre: 'entrega/package.json', datos: JSON.stringify({ scripts: { postinstall: 'node x.js' } }), comprimir: true },
+    { nombre: 'entrega/abrir.exe', datos: programaDeWindows() },
+  ]);
+  const l = lectorQueCuenta(grande);
+  const r = await revisarArchivoGrande('entrega.zip', l);
+  assert.deepEqual(
+    r.motivos.map((m) => m.codigo).sort(),
+    ['comprimidoConProgramas', 'instalaAlAbrir'],
+  );
+  assert.ok(l.leidos < 20 * 1024 * 1024, `leyó ${l.leidos} B de ${grande.length}`);
+  // Lo mismo que si se revisara entero.
+  assert.deepEqual((await revisarArchivo('entrega.zip', grande)).motivos, r.motivos);
+
+  // Un PDF de 40 MB con JavaScript añadido al final, como una actualización.
+  const pdf = new Uint8Array(40 * 1024 * 1024).fill(0x20);
+  pdf.set(t('%PDF-1.7\n'), 0);
+  pdf.set(t('<< /OpenAction << /S /JavaScript /JS (x) >> >>\n%%EOF'), pdf.length - 100);
+  assert.deepEqual((await revisarArchivoGrande('informe.pdf', lectorQueCuenta(pdf))).motivos, [{ codigo: 'pdfActivo', detalle: 'JavaScript' }]);
+
+  // Un vídeo normal, limpio, y uno pequeño se revisa entero, igual que siempre.
+  const video = new Uint8Array(50 * 1024 * 1024);
+  video.set([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70], 0);
+  assert.equal((await revisarArchivoGrande('final.mp4', lectorQueCuenta(video), 'video/mp4')).veredicto, 'limpio');
+  assert.deepEqual((await revisarArchivoGrande('x.exe', lectorQueCuenta(programaDeWindows()))).motivos, [{ codigo: 'programa' }]);
+  // Uno que no se deja leer no tumba nada.
+  const roto: LectorDeBytes = { size: 100 * 1024 * 1024, leer: async () => { throw new Error('disco'); } };
+  assert.deepEqual((await revisarArchivoGrande('roto.zip', roto)).motivos, [{ codigo: 'ilegible' }]);
 });
 
 test('pareceOfuscado no salta con código normal', () => {

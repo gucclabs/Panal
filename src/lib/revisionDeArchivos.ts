@@ -13,7 +13,7 @@
  * `HojaRevision` en la app. Compartido con la app por el alias `@`.
  */
 
-import { revisarArchivo, type RevisionDeArchivo } from '@panal/sdk';
+import { revisarArchivo, revisarArchivoGrande, type LectorDeBytes, type RevisionDeArchivo } from '@panal/sdk';
 
 export interface ArchivoEnRevision {
   nombre: string;
@@ -50,7 +50,18 @@ export function responderRevision(seguir: boolean): void {
  * no guardado: dos avisos a la vez se confunden.
  */
 export async function revisarAntesDeGuardar(nombre: string, bytes: Uint8Array, mime?: string): Promise<boolean> {
-  const revision = await revisarArchivo(nombre, bytes, mime);
+  return preguntarSiHaceFalta(nombre, await revisarArchivo(nombre, bytes, mime));
+}
+
+/**
+ * Lo mismo para un archivo grande (hasta 300 MB), sin tenerlo entero en
+ * memoria: se lee a pedazos de donde esté (un Blob, un archivo del disco).
+ */
+export async function revisarGrandeAntesDeGuardar(nombre: string, lector: LectorDeBytes, mime?: string): Promise<boolean> {
+  return preguntarSiHaceFalta(nombre, await revisarArchivoGrande(nombre, lector, mime));
+}
+
+function preguntarSiHaceFalta(nombre: string, revision: RevisionDeArchivo): Promise<boolean> | true {
   if (revision.veredicto === 'limpio') return true;
   if (actual) responderRevision(false);
   return new Promise<boolean>((resolve) => {
