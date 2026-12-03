@@ -310,14 +310,16 @@ export function miembrosDelExpediente(cliente: Address, trabajador: Address, jue
  */
 export async function destinatariosDelExpediente(
   miembros: readonly Address[],
-  claveDe: (cuenta: Address) => Promise<string | null>,
+  claveDe: (cuenta: Address) => Promise<string | Destinatario | null>,
 ): Promise<{ para: Destinatario[]; sinClave: Address[] }> {
   const claves = await Promise.all(miembros.map((m) => claveDe(m)));
   const para: Destinatario[] = [];
   const sinClave: Address[] = [];
   miembros.forEach((m, i) => {
+    // Una clave suelta (la de siempre) o el destinatario entero, con la poscuántica si la tiene.
     const clave = claves[i];
-    if (clave) para.push({ cuenta: m, clave });
+    if (typeof clave === 'string') para.push({ cuenta: m, clave });
+    else if (clave) para.push({ ...clave, cuenta: m });
     else sinClave.push(m);
   });
   return { para, sinClave };

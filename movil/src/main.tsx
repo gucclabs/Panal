@@ -11,6 +11,7 @@ import { wagmiConfig } from '@/contracts/config';
 import ProveedorWallet from '~/ProveedorWallet';
 import App from '~/App';
 import { prepararLlavero } from '~/lib/llavero';
+import { prepararPoscuantica } from '~/lib/poscuantica';
 import '~/estilos.css';
 
 const cola = new QueryClient({
@@ -27,6 +28,8 @@ const cola = new QueryClient({
 // El llavero se saca del chip seguro ANTES de pintar: la pantalla lo lee de
 // forma síncrona. Si algo falla, `prepararLlavero` deja el de siempre, así
 // que se pinta igual.
+// La semilla poscuántica sale de la sesión: la fuente se pone antes de abrir ninguna.
+prepararPoscuantica();
 void prepararLlavero().finally(() => pintar());
 
 function pintar(): void {

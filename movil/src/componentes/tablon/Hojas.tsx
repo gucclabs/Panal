@@ -28,6 +28,7 @@ import {
   type AudienciaTablon,
   type EncargoConReglas,
   type OfertaConReglas,
+  type Destinatario,
 } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import { NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, publicClient } from '@/contracts/config';
@@ -559,15 +560,11 @@ function HojaEntregar({ job, confidencial, firma, onCerrar }: { job: EncargoConR
       // para quien entrega. Sin la clave del cliente no se entrega en claro.
       let subir = archivos;
       let anunciar = archivos;
-      let para: { cuenta: Address; clave: string }[] | null = null;
+      let para: Destinatario[] | null = null;
       if (confidencial || encargoCifrado) {
         const delCliente = await clavePublicaDe(job.cliente);
         if (!delCliente) throw new Error(T.tablon.cifrado.clienteSinClave);
-        const mia = (await publicarMiClave(c, firmar)).clave.publica;
-        para = [
-          { cuenta: job.cliente, clave: delCliente },
-          { cuenta: c, clave: mia },
-        ];
+        para = [{ ...delCliente, cuenta: job.cliente }, (await publicarMiClave(c, firmar)).yo];
         ({ anunciar, subir } = cifrarArchivos(archivos, para));
       }
       // Los archivos primero, y su hash dentro del texto que se ancla: si el
@@ -773,8 +770,7 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
            * anuncia, y no puede leerlo.
            */
           const firmar = (message: string) => signMessageAsync({ message });
-          const miPublica = (await publicarMiClave(c, firmar)).clave.publica;
-          const para = [{ cuenta: c, clave: miPublica }];
+          const para = [(await publicarMiClave(c, firmar)).yo];
           const { anunciar, subir } = cifrarArchivos(adjuntos, para);
           const enClaro = appendAttachmentsManifest(
             encargoT,

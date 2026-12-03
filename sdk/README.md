@@ -366,6 +366,51 @@ gives whoever decides access to the encrypted content your account can open. The
 loose pieces —`cifrarTexto`, `descifrarTexto`, `concederAcceso`, `puedeAbrir`,
 `nombreEnBuzon`…— are exported too.
 
+#### Post-quantum (X-Wing)
+
+X25519 would fall to a quantum computer, and an envelope stored today could be
+opened then ("harvest now, decrypt later"). An account that also publishes an
+X-Wing key (ML-KEM-768 from FIPS 203 + X25519) gets its part of every envelope
+wrapped **only** with it.
+
+That key can't come from the wallet like the other one: the wallet is secp256k1,
+and the same quantum computer recovers its private key from any signature, signs
+the fixed message again and gets everything derived from it. It comes from a
+**seed** that can't be worked out from the wallet: 32 random bytes you keep next
+to your `.env`, or the seed of a 12-word phrase. Lose it and you lose what was
+encrypted for it.
+
+```ts
+import { PanalClient, nuevaSemillaPoscuantica, esPoscuantico } from '@panal/sdk';
+
+const semilla = nuevaSemillaPoscuantica();           // once; store it, never derive it from the wallet
+const panal = new PanalClient({ account, postQuantumSeed: semilla });
+await panal.publishEncryptionKey();                  // { poscuantica: true } once the mailbox stores it
+const quien = await panal.getRecipient(agente);      // { cuenta, clave, poscuantica? }, both checked
+
+esPoscuantico(cerrado.brief);                        // true only if EVERYONE who can open it has one
+```
+
+A web page without the seed can still open what's post-quantum through a wallet that has it (the Panal
+app does this over WalletConnect): `partePoscuanticaDe` gives the part it needs, the wallet opens it with
+`abrirPartePoscuantica` (only if it really was wrapped for that account) and returns the content keys
+with `sellarLlaves`, sealed for a one-time key from `nuevaClaveDeUnUso`; the page opens them with
+`abrirLlavesSelladas` and passes them as `abiertas` in the key.
+
+Without a seed everything works as before: you encrypt with the other party's
+post-quantum key if they have one, but your own part stays X25519, so that
+envelope isn't fully post-quantum. One X25519 part is enough to get the content
+key, which is why `esPoscuantico` checks every recipient and every grant. What
+was encrypted before keeps opening the same way. The library (`@noble/post-quantum`,
+pinned) is checked in `test/poscuantico.test.ts` against NIST's and X-Wing's
+official vectors and against Node's OpenSSL, byte for byte.
+
+Still not covered: the signature that binds a key to its account is the
+wallet's, so once that computer exists it could publish a fake key for an
+account (from then on; what was encrypted before stays closed). And the mailbox,
+which serves the keys, could hide an account's post-quantum key, as it already
+could hide the other one.
+
 ### Large files (up to 300 MB)
 
 From 25 MB to 300 MB a file doesn't go through the mailbox. It's encrypted in

@@ -325,6 +325,91 @@ d = pu.describir('eth_sendTransaction', [{ from: yo, to: cfg.PANAL_PRICES_ADDRES
 dice('los precios propios en USDC se leen', d.tipo === 'precios' && d.importes.length === 2 && d.moneda === getAddress(usdc));
 dice('con MON pegado, no', pu.describir('eth_sendTransaction', [{ from: yo, to: cfg.PANAL_PRICES_ADDRESS, data: precios, value: '0x1' }], yo).tipo === 'bloqueada');
 
+// ── la web le pide a la app que abra lo poscuántico ──
+console.log('\nabrir lo poscuántico para la web');
+{
+  const { abrirPartesConMiSemilla } = await import('../src/lib/poscuantica.ts');
+  const M = pu.METODO_ABRIR_POSCUANTICO;
+  dice('la sesión se aprueba con el pedido de abrir', esp.eip155.methods.includes(M));
+  const semilla = ses.semillaDeLaSesion(yo);
+  dice('una wallet de 12 palabras tiene su semilla en la sesión', semilla?.length === 64);
+  const mia = sdk.clavePoscuanticaDeSemilla(yo, semilla);
+  const deOtro = sdk.clavePoscuanticaDeSemilla(otro, new Uint8Array(64).fill(5));
+  const sobre = sdk.cifrarTexto('lo confidencial', [{ cuenta: yo, clave: 'c4SRnEYLEV3MndZ45om_rIOFlmFOzQr6YndhPmsS_XY', poscuantica: mia.publica }]);
+  const parte = sdk.partePoscuanticaDe(sobre, yo);
+  dice('la web saca la parte que necesita', sdk.esPartePoscuantica(parte));
+  // La clave de un solo uso de la web, para que las llaves no viajen en claro por WalletConnect.
+  const web = sdk.nuevaClaveDeUnUso();
+  const abrirEnLaWeb = (sellado, n = 1) => sdk.abrirLlavesSelladas(sellado, yo, web, n);
+
+  let dp = pu.describir(M, [{ cuenta: yo, partes: [parte], para: web.publica }], yo);
+  dice('un pedido de abrir se lee y va a la hoja (no se contesta solo)', dp.tipo === 'abrirPoscuantico' && dp.partes.length === 1);
+  dice('para otra cuenta, no', pu.describir(M, [{ cuenta: otro, partes: [parte], para: web.publica }], yo).tipo === 'bloqueada');
+  dice('sin cuenta, no', pu.describir(M, [{ partes: [parte], para: web.publica }], yo).tipo === 'bloqueada');
+  dice('sin partes, no', pu.describir(M, [{ cuenta: yo, partes: [], para: web.publica }], yo).tipo === 'bloqueada');
+  dice('más de 40 de una vez, no', pu.describir(M, [{ cuenta: yo, partes: Array(41).fill(parte), para: web.publica }], yo).tipo === 'bloqueada');
+  dice('una parte sin forma de parte, no', pu.describir(M, [{ cuenta: yo, partes: [{ ...parte, x: parte.x.slice(1) }], para: web.publica }], yo).tipo === 'bloqueada');
+  dice('ni con campos que no son texto', pu.describir(M, [{ cuenta: yo, partes: [{ x: 1, n: 2, k: 3 }], para: web.publica }], yo).tipo === 'bloqueada');
+  dice('ni sin parámetros', pu.describir(M, undefined, yo).tipo === 'bloqueada');
+  dice('sin clave de un solo uso para devolver las llaves, no', pu.describir(M, [{ cuenta: yo, partes: [parte] }], yo).tipo === 'bloqueada');
+  dice('ni con una que no es una clave X-Wing válida', pu.describir(M, [{ cuenta: yo, partes: [parte], para: web.publica.slice(1) }], yo).tipo === 'bloqueada');
+
+  const r = abrirPartesConMiSemilla(yo, [parte], web.publica);
+  const [llaveDelSobre] = abrirEnLaWeb(r);
+  const conLlave = { secreta: new Uint8Array(32), publica: 'x', abiertas: new Map([[parte.x, llaveDelSobre]]) };
+  dice('la app la abre con su semilla y la web abre el sobre con esa llave', sdk.descifrarTexto(sobre, yo, conLlave) === 'lo confidencial');
+  const crudo = JSON.stringify(r);
+  dice(
+    'lo que vuelve no lleva ni la semilla ni la secreta poscuántica',
+    !crudo.includes(Buffer.from(semilla).toString('hex')) && !crudo.includes(sdk.aBase64(semilla)) && !crudo.includes(sdk.aBase64(mia.secreta)),
+  );
+  const llaveB64 = sdk.aBase64(llaveDelSobre);
+  dice('la llave viaja sellada: en lo que manda la app no aparece en claro', !crudo.includes(llaveB64) && typeof r.x === 'string' && typeof r.c === 'string');
+  dice('sellada para otra clave de un solo uso no se abre', sdk.abrirLlavesSelladas(r, yo, sdk.nuevaClaveDeUnUso(), 1)[0] === null);
+  dice('ni para otra cuenta', sdk.abrirLlavesSelladas(r, otro, web, 1)[0] === null);
+  const cTocado = sdk.deBase64(r.c);
+  cTocado[3] ^= 1;
+  dice('ni cambiada por el camino', abrirEnLaWeb({ ...r, c: sdk.aBase64(cTocado) })[0] === null);
+  dice('ni algo que no es un sello', abrirEnLaWeb({ abiertas: [llaveB64] })[0] === null && abrirEnLaWeb('basura')[0] === null);
+  dice('la llave de un sobre no abre otro', (() => {
+    const otroSobre = sdk.cifrarTexto('otro secreto', [{ cuenta: yo, clave: 'c4SRnEYLEV3MndZ45om_rIOFlmFOzQr6YndhPmsS_XY', poscuantica: mia.publica }]);
+    const p2 = sdk.partePoscuanticaDe(otroSobre, yo);
+    return lanza(() => sdk.descifrarTexto(otroSobre, yo, { ...conLlave, abiertas: new Map([[p2.x, llaveDelSobre]]) }));
+  })());
+
+  // Ataques: una web (o alguien que se hace pasar por ella) pide abrir cosas.
+  const sobreAjeno = sdk.cifrarTexto('de otra cuenta', [{ cuenta: otro, clave: 'c4SRnEYLEV3MndZ45om_rIOFlmFOzQr6YndhPmsS_XY', poscuantica: deOtro.publica }]);
+  const parteAjena = sdk.partePoscuanticaDe(sobreAjeno, otro);
+  dice('una parte de otra cuenta no se abre (null)', abrirEnLaWeb(abrirPartesConMiSemilla(yo, [parteAjena], web.publica))[0] === null);
+  const alAzar = { x: sdk.aBase64(webcrypto.getRandomValues(new Uint8Array(1120))), n: parte.n, k: parte.k };
+  dice('un cifrado al azar no se abre', abrirEnLaWeb(abrirPartesConMiSemilla(yo, [alAzar], web.publica))[0] === null);
+  const kTocada = sdk.deBase64(parte.k);
+  kTocada[0] ^= 1;
+  dice('una envoltura cambiada no se abre', abrirEnLaWeb(abrirPartesConMiSemilla(yo, [{ ...parte, k: sdk.aBase64(kTocada) }], web.publica))[0] === null);
+  // Quien arma una parte válida para mi clave pública ya sabe su llave: la app
+  // le devuelve justo esa, nada más (no sirve de oráculo para sacar la semilla).
+  const elegida = webcrypto.getRandomValues(new Uint8Array(32));
+  // Las mismas librerías que usa el SDK (la app no las tiene como dependencia).
+  const { createRequire } = await import('node:module');
+  const { pathToFileURL } = await import('node:url');
+  const delSdk = createRequire(import.meta.resolve('@panal/sdk').replace('file://', ''));
+  const desdeSdk = (m) => import(pathToFileURL(delSdk.resolve(m)).href);
+  const { cipherText, sharedSecret } = (await desdeSdk('@noble/post-quantum/hybrid.js')).ml_kem768_x25519.encapsulate(sdk.deBase64(mia.publica));
+  const { hkdf } = await desdeSdk('@noble/hashes/hkdf');
+  const { sha256 } = await desdeSdk('@noble/hashes/sha2');
+  const { xchacha20poly1305 } = await desdeSdk('@noble/ciphers/chacha');
+  // La sal son los 20 bytes de la cuenta (viem `toBytes` de un hex), como en el SDK.
+  const kek = hkdf(sha256, sharedSecret, Buffer.from(yo.slice(2), 'hex'), new TextEncoder().encode('panal-cifrado-1 x-wing'), 32);
+  const nonce = webcrypto.getRandomValues(new Uint8Array(24));
+  const fabricada = { x: sdk.aBase64(cipherText), n: sdk.aBase64(nonce), k: sdk.aBase64(xchacha20poly1305(kek, nonce, new TextEncoder().encode('panal-cifrado-1')).encrypt(elegida)) };
+  const [devuelta] = abrirEnLaWeb(abrirPartesConMiSemilla(yo, [fabricada], web.publica));
+  dice('una parte fabricada devuelve solo la llave que ya sabía quien la armó', sdk.aBase64(devuelta) === sdk.aBase64(elegida) && sdk.aBase64(devuelta) !== sdk.aBase64(sharedSecret));
+
+  ses.cerrarSesion();
+  dice('con la sesión cerrada no abre nada (la semilla ya no está)', lanza(() => abrirPartesConMiSemilla(yo, [parte], web.publica)));
+  dice('y la semilla se borró', ses.semillaDeLaSesion(yo) === null && semilla.every((b) => b === 0));
+}
+
 politica.olvidarPermisos();
 ses.cerrarSesion();
 

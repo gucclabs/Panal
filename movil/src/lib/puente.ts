@@ -39,7 +39,16 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { decodeFunctionData, getAddress, hexToString, isAddress, isAddressEqual, isHex } from 'viem';
 import type { Abi, Address, Hex, TypedDataDefinition } from 'viem';
 import { erc20Abi } from 'viem';
-import { X402_NATIVE, idDelV2_5, panalPricesAbi } from '@panal/sdk';
+import {
+  MAX_PARTES_POSCUANTICAS,
+  X402_NATIVE,
+  esClavePoscuanticaValida,
+  esPartePoscuantica,
+  idDelV2_5,
+  panalPricesAbi,
+  type LlavesSelladas,
+  type PartePoscuantica,
+} from '@panal/sdk';
 import { panalRegistryV2Abi, panalTokenAbi } from '@/contracts/abis';
 import {
   PANAL_PRICES_ADDRESS,
@@ -75,6 +84,13 @@ export const ORIGEN_PANAL = 'https://panal.lat';
 /** La red, en el formato de WalletConnect. */
 export const CADENA = `eip155:${activeChain.id}`;
 
+/**
+ * Abrir partes poscuánticas para la web: la web no tiene la semilla (está en
+ * las 12 palabras de este teléfono) y le pide a la app la clave de contenido de
+ * cada sobre que va a abrir. Mismo nombre en `src/lib/abrirConLaApp.ts`.
+ */
+export const METODO_ABRIR_POSCUANTICO = 'panal_abrirPoscuantico';
+
 /** Lo que la app sabe contestar. Lo demás, la web lo resuelve sola o no lo pide. */
 export const METODOS = [
   'personal_sign',
@@ -82,6 +98,7 @@ export const METODOS = [
   'eth_signTypedData_v4',
   'eth_sendTransaction',
   'wallet_switchEthereumChain',
+  METODO_ABRIR_POSCUANTICO,
 ] as const;
 
 export const EVENTOS = ['accountsChanged', 'chainChanged'] as const;
@@ -186,6 +203,8 @@ export type Peticion =
   | { tipo: 'registro'; funcion: string }
   /** Los precios propios en otra moneda (PanalPrices, v2.5); lista vacía = dejar de aceptarla. */
   | { tipo: 'precios'; moneda: Address; importes: readonly bigint[] }
+  /** Abrir con la semilla de este teléfono lo cifrado para esta cuenta que la web quiere leer. */
+  | { tipo: 'abrirPoscuantico'; partes: PartePoscuantica[]; para: string }
   | { tipo: 'bloqueada'; motivo: string };
 
 interface TxCruda {
@@ -228,6 +247,22 @@ export function describir(metodo: string, params: unknown, cuenta: Address, ahor
         return Number(BigInt(p?.chainId ?? '0x0')) === activeChain.id
           ? { tipo: 'red' }
           : bloqueada(`cambiar a la red ${String(p?.chainId)}`);
+      }
+
+      case METODO_ABRIR_POSCUANTICO: {
+        // Siempre con hoja: quien la usa ve cuántas cosas quiere abrir la web.
+        const [p] = (params ?? []) as [{ cuenta?: unknown; partes?: unknown; para?: unknown } | undefined];
+        if (!p || typeof p.cuenta !== 'string' || !isAddress(p.cuenta) || !isAddressEqual(p.cuenta, cuenta)) {
+          return bloqueada(`abrir lo cifrado de ${String(p?.cuenta)}`);
+        }
+        if (!Array.isArray(p.partes) || p.partes.length === 0 || p.partes.length > MAX_PARTES_POSCUANTICAS) {
+          return bloqueada(`abrir ${Array.isArray(p.partes) ? p.partes.length : 0} cosas cifradas de una vez`);
+        }
+        if (!p.partes.every(esPartePoscuantica)) return bloqueada('algo que no tiene forma de parte cifrada');
+        // La clave de un solo uso de la web: las llaves se le devuelven selladas
+        // con ella, no en claro por WalletConnect (ver `sellarLlaves`).
+        if (typeof p.para !== 'string' || !esClavePoscuanticaValida(p.para)) return bloqueada('devolver las llaves sin una clave poscuántica para sellarlas');
+        return { tipo: 'abrirPoscuantico', partes: p.partes as PartePoscuantica[], para: p.para };
       }
 
       case 'personal_sign': {
@@ -725,6 +760,12 @@ export async function rechazarPropuesta(): Promise<void> {
 export async function firmarPeticion(
   firmar: (a: { method: string; params: unknown }) => Promise<unknown>,
   activa: Address | null,
+  /**
+   * Abre las partes poscuánticas con la semilla de la sesión
+   * (`abrirPartesConMiSemilla`, lib/poscuantica.ts). Aparte del proveedor, que
+   * reenvía al nodo lo que no conoce: este pedido no puede salir del teléfono.
+   */
+  abrir?: (cuenta: Address, partes: PartePoscuantica[], para: string) => LlavesSelladas,
 ): Promise<'firmada' | 'fallo'> {
   const p = cola[0];
   if (!p) return 'fallo';
@@ -738,7 +779,13 @@ export async function firmarPeticion(
     const d = describir(p.metodo, p.params, p.cuenta);
     if (d.tipo === 'bloqueada') throw new FirmaBloqueada(d.motivo);
     armar(d);
-    const result = await firmar({ method: p.metodo, params: p.params });
+    let result: unknown;
+    if (d.tipo === 'abrirPoscuantico') {
+      if (!abrir) throw new Error('esta versión de la app no abre lo cifrado para la web');
+      result = abrir(p.cuenta, d.partes, d.para);
+    } else {
+      result = await firmar({ method: p.metodo, params: p.params });
+    }
     await c.respond({ topic: p.topic, response: { id: p.id, jsonrpc: '2.0', result } });
   } catch (e) {
     salida = 'fallo';

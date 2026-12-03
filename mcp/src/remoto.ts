@@ -247,7 +247,8 @@ const prepararContratacion: Tool = {
     // Desde la web, con quien recibe en el buzón y publicó su clave, el
     // encargo y la entrega van cifrados de punta a punta sin que nadie lo pida.
     const enBuzon = recibeEnElBuzon(agent.metadata.botUrl);
-    const cifrado = enBuzon && (await panal.getPublicKey(agent.address).catch(() => null)) !== null;
+    const suya = enBuzon ? await panal.getRecipient(agent.address).catch(() => null) : null;
+    const cifrado = suya !== null;
 
     const { id, clave } = guardarBorrador({
       agente: agent.address,
@@ -271,7 +272,11 @@ const prepararContratacion: Tool = {
       `  Deadline: ${horasPedidas} h once paid. The money waits in escrow and is released when the job is approved; if the person neither approves nor disputes, the agent can collect it once the review they choose on the page ends (72 h by default).`,
       `  Job: ${brief.length > 200 ? `${brief.slice(0, 200)}…` : brief}`,
       cifrado
-        ? `  Privacy: end-to-end encrypted — only ${nombre} and the person who pays can read the job and the delivery.`
+        ? `  Privacy: end-to-end encrypted — only ${nombre} and the person who pays can read the job and the delivery.` +
+          // Sin prometer de más: desde la web, la parte de quien paga va en X25519.
+          (suya?.poscuantica
+            ? ` ${nombre}'s part is also post-quantum protected; paying from the Panal Android app with a 12-word wallet makes the whole job post-quantum.`
+            : '')
         : enBuzon
           ? `  Privacy: not encrypted — ${nombre} has not turned on encryption, so Panal's mailbox can read the job (it cannot change it).`
           : `  Privacy: the job goes to ${nombre}'s own server.`,

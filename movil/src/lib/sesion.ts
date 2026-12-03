@@ -36,7 +36,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { Account, Address } from 'viem';
-import { cuentaDe } from '~/lib/llavero';
+import { cuentaDe, semillaPoscuanticaDe } from '~/lib/llavero';
 import type { Llave, WalletGuardada } from '~/lib/llavero';
 
 const ELEGIDA = 'panal:wallet-del-telefono:v1';
@@ -46,6 +46,11 @@ export const INACTIVIDAD_MS = 15 * 60 * 1000;
 
 let cuenta: Account | null = null;
 let wallet: WalletGuardada | null = null;
+/**
+ * La semilla poscuántica de la wallet abierta (de sus 12 palabras), o null si
+ * entró con clave privada. Vive lo que la sesión, como la cuenta.
+ */
+let semilla: Uint8Array | null = null;
 /** Epoch del último uso. Contra esto se mide, no contra un temporizador. */
 let ultimoUso = 0;
 
@@ -116,8 +121,11 @@ export async function abrirSesion(llave: Llave, w: WalletGuardada): Promise<void
   // Descifrar primero y asignar después: si esto lanza, la sesión que ya estaba
   // abierta se queda intacta, en vez de dejar la app a medio cambiar.
   const nueva = await cuentaDe(llave, w.id);
+  const nuevaSemilla = await semillaPoscuanticaDe(llave, w.id).catch(() => null);
+  semilla?.fill(0);
   cuenta = nueva;
   wallet = w;
+  semilla = nuevaSemilla;
   ultimoUso = Date.now();
   try {
     localStorage.setItem(ELEGIDA, w.id);
@@ -132,12 +140,27 @@ export async function abrirSesion(llave: Llave, w: WalletGuardada): Promise<void
   if (antes && antes.toLowerCase() !== nueva.address.toLowerCase()) {
     for (const f of testigos) f(nueva.address);
   }
+  for (const f of alAbrir) f(nueva.address);
+}
+
+/** Quién quiere enterarse de que se abrió una sesión (también la misma wallet otra vez). */
+const alAbrir = new Set<Testigo>();
+export function alAbrirSesion(f: Testigo): () => void {
+  alAbrir.add(f);
+  return () => alAbrir.delete(f);
+}
+
+/** La semilla poscuántica de la sesión, si es de ESA cuenta y la tiene. */
+export function semillaDeLaSesion(de: Address): Uint8Array | null {
+  return cuenta && semilla && cuenta.address.toLowerCase() === de.toLowerCase() ? semilla : null;
 }
 
 /** Tira la clave descifrada. Lo guardado sigue cifrado en el llavero. */
 export function cerrarSesion(): void {
   cuenta = null;
   wallet = null;
+  semilla?.fill(0);
+  semilla = null;
   ultimoUso = 0;
   avisar();
 }

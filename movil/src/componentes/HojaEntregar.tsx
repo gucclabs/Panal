@@ -158,7 +158,7 @@ export default function HojaEntregar({
         cabeceras: async () => cabecerasFirma(yo, cred.firma, cred.expira),
       });
       const clave = await miClave(yo, firmar);
-      const bajar = bajadorDeGrande({ url, archivo, yo, secreta: clave.secreta, alProgresar: setAvanceBajada });
+      const bajar = bajadorDeGrande({ url, archivo, yo, secreta: clave, alProgresar: setAvanceBajada });
       const r = await guardarArchivoGrande({ nombre: archivo.name, mime: archivo.mime, bajar });
       if (!r.ok && !r.cancelado) tostar({ texto: r.porque ?? E.archivoNoBaja(archivo.name), tipo: 'error' });
     } catch (err) {

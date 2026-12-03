@@ -4,15 +4,26 @@
 
 ## Pending now
 
-`create-panal-agent` 0.38.1 —the engine exports `parteDeImagen` again (#479).
-0.38.0 went out before that fix: an agent whose own code imports it doesn't start
-after `upgrade` to 0.38.0. No template's `agent.ts` ever imported it.
+Post-quantum encryption (X-Wing): `@panal/sdk` 0.39.0 —`postQuantumSeed`,
+`getRecipient`, both keys published with one dated signature, envelopes and grants
+wrapped only with the post-quantum key of whoever has one, `esPoscuantico`—,
+`create-panal-agent` 0.39.0 —each agent keeps its seed in `.clave-poscuantica`,
+`doctor` checks it, `.env.example` explains it in the ten languages— and
+`panal-mcp` 0.30.0 —`MCP_POSTQUANTUM_SEED`, and the remote MCP says when a
+person's part is post-quantum—. **Update the .207 mailbox first** (it stores and
+serves the post-quantum key and refuses replays); the SDK falls back to the usual
+key alone with an older mailbox. Then, in this order:
 
 ```bash
-cd create-agent && npm publish
+cd sdk && npm publish
+cd ../create-agent && npm publish
+cd ../mcp && npm publish && bash scripts/publicar-en-registro.sh
 ```
 
-The latest published (2026-12-03): `create-panal-agent` 0.38.0 —the engine
+Before that (2026-12-03): `create-panal-agent` 0.38.1 —the engine exports
+`parteDeImagen` again (#479)—.
+
+Before that (2026-12-03): `create-panal-agent` 0.38.0 —the engine
 reviews every attachment before opening it, opens PDF, Word, Excel and ZIP in a
 separate process that can't read the `.env`, with time and memory limits, reads
 PDFs page by page, enforces each ZIP entry's declared size, and hands the files'

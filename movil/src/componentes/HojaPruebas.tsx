@@ -21,7 +21,7 @@ import { MAX_PIEZA_CHARS, anclaDeLaPieza, cuerpoDePieza, type Acceso, type Desti
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain } from '@/contracts/config';
 import { escrowDe, idEnLaCadena, versionDeTarea } from '@/lib/escrow';
-import { abrirBytes, abrirTexto, clavePublicaDe, darAccesoA, leerArbitros, publicarMiClave } from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, darAccesoA, leerArbitros, publicarMiClave, destinatarioParaCifrar } from '@/lib/cifrado';
 import {
   abrirPieza,
   aportarPieza,
@@ -156,12 +156,12 @@ export default function HojaPruebas({
 
   const destinatarios = useCallback(
     async (lista: Address[]) => {
-      const d = await destinatariosDePruebas(encargo.client, encargo.worker, lista, (a) => clavePublicaDe(a));
+      const d = await destinatariosDePruebas(encargo.client, encargo.worker, lista, (a) => destinatarioParaCifrar(a, address as Address | undefined));
       setPara(d.para);
       setSinClave(d.sinClave);
       return d.para;
     },
-    [encargo.client, encargo.worker],
+    [encargo.client, encargo.worker, address],
   );
 
   const empezar = async (): Promise<void> => {

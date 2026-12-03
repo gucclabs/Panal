@@ -36,6 +36,32 @@
  * XChaCha20-Poly1305 para cifrar, todo de @noble (auditado, sin dependencias
  * nativas, igual en el navegador, la app y Node). Cada sobre lleva una clave de
  * contenido aleatoria, envuelta una vez por destinatario con una clave efímera.
+ *
+ * POSCUÁNTICO
+ *
+ * X25519 lo rompería un ordenador cuántico, y un sobre guardado hoy se podría
+ * abrir entonces («guardar ahora, descifrar después»). Quien publica además una
+ * clave X-Wing (ML-KEM-768 de FIPS 203 + X25519, `ml_kem768_x25519` de
+ * @noble/post-quantum, comprobada en `test/poscuantico.test.ts`) recibe su
+ * parte del sobre envuelta SOLO con ella: no hay copia en X25519 que romper.
+ *
+ * Esa clave NO puede salir de la firma de la wallet, como la otra: la wallet es
+ * secp256k1, el mismo ordenador cuántico saca su clave privada de cualquier
+ * firma, rehace la firma (siempre es la misma) y con ella la clave. Sale de una
+ * SEMILLA que no se deduce de la wallet —las 12 palabras en la app, una semilla
+ * al azar guardada en un agente— (`clavePoscuanticaDeSemilla`). Sin semilla no
+ * hay clave poscuántica, y se cifra como siempre.
+ *
+ * Un sobre solo aguanta un ordenador cuántico si TODOS los que pueden abrirlo
+ * tienen la suya: basta una parte en X25519 para sacar la clave de contenido.
+ * `esPoscuantico` lo dice, y es lo único que puede enseñarse como protegido.
+ *
+ * Lo que sigue sin proteger: la firma que ata una clave a su cuenta es de la
+ * wallet, así que el día que haya ese ordenador podrá publicar una clave falsa
+ * para una cuenta. Eso es un ataque de entonces en adelante (y ese día la
+ * wallet ya no protege ni el dinero); lo cifrado antes sigue cerrado. Y el
+ * buzón, que sirve las claves, puede esconder la poscuántica de una cuenta: se
+ * le cifraría como siempre. Es lo mismo que ya puede hacer con la otra.
  */
 
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
@@ -43,8 +69,8 @@ import { x25519 } from '@noble/curves/ed25519';
 import { hkdf } from '@noble/hashes/hkdf';
 import { sha256 } from '@noble/hashes/sha2';
 import { randomBytes } from '@noble/hashes/utils';
+import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
 import {
-  bytesToHex,
   bytesToString,
   getAddress,
   keccak256,
@@ -112,32 +138,124 @@ export function mensajeParaPublicarClave(cuenta: Address, clavePublica: string):
   );
 }
 
+/**
+ * El mensaje con el que una cuenta publica sus DOS claves: la de siempre y la
+ * poscuántica, por su huella (`huellaPoscuantica`): la clave entera son 1.622
+ * letras que nadie leería en la wallet. Ata las dos juntas: el buzón no puede
+ * servir la poscuántica de una vez con la X25519 de otra.
+ *
+ * Y lleva la FECHA (segundos Unix). Las firmas que se publican las ve todo el
+ * mundo: sin fecha, cualquiera podría volver a mandar al buzón una publicación
+ * vieja —la de una semilla perdida o robada— y que se cifrara para esa. El
+ * buzón no acepta una más vieja que la que tiene.
+ */
+export function mensajeParaPublicarClaves(cuenta: Address, clavePublica: string, poscuantica: string, fecha: number): string {
+  return [
+    'Panal · mis claves públicas de cifrado · v2',
+    '',
+    `Cuenta: ${getAddress(cuenta)}`,
+    `Clave: ${clavePublica}`,
+    `Poscuántica: ${huellaPoscuantica(poscuantica)}`,
+    `Fecha: ${fecha}`,
+  ].join('\n');
+}
+
+/** La huella de una clave poscuántica: el keccak256 de sus bytes. */
+export function huellaPoscuantica(publica: string): Hex {
+  return keccak256(deBase64(publica));
+}
+
+/** Los tamaños de X-Wing: clave pública, cifrado y semilla. */
+export const XWING = { publica: 1216, cifrado: 1120, secreta: 32 } as const;
+
+/** La parte poscuántica de una clave: X-Wing (ML-KEM-768 + X25519). */
+export interface ClavePoscuantica {
+  /** La semilla X-Wing, 32 bytes. No sale del dispositivo. */
+  secreta: Uint8Array;
+  /** 1.216 bytes, en base64url: lo que se publica. */
+  publica: string;
+}
+
 export interface ClaveDeCifrado {
   /** 32 bytes. No sale del dispositivo. */
   secreta: Uint8Array;
   /** 32 bytes, en base64url: lo que se publica. */
   publica: string;
+  /** Solo si quien la calcula tiene una semilla (ver POSCUÁNTICO arriba). */
+  poscuantica?: ClavePoscuantica;
+  /**
+   * Claves de contenido que ya abrió quien SÍ tiene la semilla, por el `x` de
+   * su parte: la web, conectada a la app, le pide a la app que abra cada parte
+   * poscuántica (`abrirPartePoscuantica`) y la semilla nunca sale del teléfono.
+   */
+  abiertas?: Map<string, Uint8Array>;
+}
+
+/**
+ * Una parte poscuántica de un sobre o de un acceso: lo que hace falta, con la
+ * semilla, para sacar su clave de contenido. No dice nada del contenido.
+ */
+export interface PartePoscuantica {
+  x: string;
+  n: string;
+  k: string;
 }
 
 /**
  * La clave de una cuenta, a partir de su firma de `mensajeParaDerivarClave`.
  * La cuenta va dentro de la derivación: la firma de otra cuenta no sirve.
+ *
+ * Con `semillaPoscuantica`, también la clave poscuántica (ver
+ * `clavePoscuanticaDeSemilla`). La semilla NUNCA puede salir de la firma.
  */
-export function claveDesdeFirma(cuenta: Address, firma: Hex): ClaveDeCifrado {
+export function claveDesdeFirma(cuenta: Address, firma: Hex, semillaPoscuantica?: Uint8Array): ClaveDeCifrado {
   const secreta = hkdf(sha256, toBytes(firma), toBytes(CIFRADO_V1), toBytes(`x25519 ${cuenta.toLowerCase()}`), 32);
-  return { secreta, publica: aBase64(x25519.getPublicKey(secreta)) };
+  const clave: ClaveDeCifrado = { secreta, publica: aBase64(x25519.getPublicKey(secreta)) };
+  if (semillaPoscuantica) clave.poscuantica = clavePoscuanticaDeSemilla(cuenta, semillaPoscuantica);
+  return clave;
 }
 
-/** Lo que el buzón guarda y sirve por cuenta: la clave pública y la firma que la ata a ella. */
+/**
+ * La clave poscuántica de una cuenta, a partir de una semilla que NO se deduzca
+ * de su wallet: la semilla BIP-39 de sus 12 palabras (de las palabras se saca
+ * la cuenta, de la cuenta no se vuelve a las palabras) o 32 bytes al azar que se
+ * guardan (`nuevaSemillaPoscuantica`). Lo mismo que la firma: la misma semilla
+ * da siempre la misma clave, y la cuenta va dentro, así que una semilla da una
+ * clave distinta para cada cuenta.
+ *
+ * Una semilla sacada de la firma de la wallet o de su clave privada no protege
+ * NADA (ver POSCUÁNTICO arriba), y esta función no lo puede saber.
+ */
+export function clavePoscuanticaDeSemilla(cuenta: Address, semilla: Uint8Array): ClavePoscuantica {
+  if (semilla.length < 32) throw new Error('La semilla poscuántica tiene que tener al menos 32 bytes.');
+  const secreta = hkdf(sha256, semilla, toBytes(CIFRADO_V1), toBytes(`x-wing ${cuenta.toLowerCase()}`), XWING.secreta);
+  return { secreta, publica: aBase64(ml_kem768_x25519.keygen(secreta).publicKey) };
+}
+
+/** 32 bytes al azar para `clavePoscuanticaDeSemilla`, para quien no tiene 12 palabras. Se guardan: perderlos es perder lo cifrado para ellos. */
+export function nuevaSemillaPoscuantica(): Uint8Array {
+  return randomBytes(32);
+}
+
+/**
+ * Lo que el buzón guarda y sirve por cuenta: la clave pública y la firma que la
+ * ata a ella; y si la tiene, la poscuántica con la firma de las dos
+ * (`mensajeParaPublicarClaves`).
+ */
 export interface ClavePublicada {
   cuenta: Address;
   clave: string;
   firma: Hex;
+  poscuantica?: string;
+  firma2?: Hex;
+  /** La fecha de `mensajeParaPublicarClaves`, en segundos Unix. */
+  fecha?: number;
 }
 
 /**
  * ¿Esta clave es de verdad de esa cuenta? Con `publicClient` también valen las
- * cuentas de contrato (EIP-1271); sin él, solo las normales.
+ * cuentas de contrato (EIP-1271); sin él, solo las normales. Solo mira la de
+ * siempre: la poscuántica la comprueba `destinatarioDe`.
  */
 export async function comprobarClavePublicada(c: ClavePublicada, publicClient?: PublicClient): Promise<boolean> {
   try {
@@ -147,6 +265,41 @@ export async function comprobarClavePublicada(c: ClavePublicada, publicClient?: 
   } catch {
     return false;
   }
+}
+
+/** Una fecha de publicación: segundos Unix, entero y positivo. */
+function esFecha(f: unknown): f is number {
+  return typeof f === 'number' && Number.isSafeInteger(f) && f > 0;
+}
+
+/** ¿Son bytes de una clave pública X-Wing que se puede usar? Comprueba su forma y la de su parte ML-KEM (FIPS 203). */
+export function esClavePoscuanticaValida(publica: string): boolean {
+  try {
+    const pk = deBase64(publica);
+    if (pk.length !== XWING.publica) return false;
+    ml_kem768_x25519.encapsulate(pk);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A quién se cifra, a partir de lo que sirve el buzón: `null` si la clave de
+ * siempre no es de esa cuenta. La poscuántica entra solo si la firma de las dos
+ * es de la cuenta y la clave vale; si no, se cifra como siempre.
+ */
+export async function destinatarioDe(c: ClavePublicada, publicClient?: PublicClient): Promise<Destinatario | null> {
+  if (!(await comprobarClavePublicada(c, publicClient))) return null;
+  const d: Destinatario = { cuenta: getAddress(c.cuenta), clave: c.clave };
+  if (typeof c.poscuantica !== 'string' || typeof c.firma2 !== 'string' || !esFecha(c.fecha) || !esClavePoscuanticaValida(c.poscuantica)) return d;
+  try {
+    const args = { address: d.cuenta, message: mensajeParaPublicarClaves(c.cuenta, c.clave, c.poscuantica, c.fecha), signature: c.firma2 };
+    if (publicClient ? await publicClient.verifyMessage(args) : await verifyMessage(args)) d.poscuantica = c.poscuantica;
+  } catch {
+    // Sin la poscuántica.
+  }
+  return d;
 }
 
 /**
@@ -171,20 +324,36 @@ export function disputaSignMessage(taskId: bigint, expira: number): string {
 
 /* ── el sobre ─────────────────────────────────────────────────────────── */
 
-/** Para quién se cifra: una cuenta y su clave pública ya comprobada. */
+/**
+ * Para quién se cifra: una cuenta y su clave pública ya comprobada; y si la
+ * tiene, su clave poscuántica, también comprobada (`destinatarioDe`).
+ */
 export interface Destinatario {
   cuenta: Address;
   clave: string;
+  poscuantica?: string;
+}
+
+/**
+ * La clave de contenido envuelta para alguien. Con `x` (el cifrado X-Wing) va
+ * envuelta con su clave poscuántica; sin él, con X25519 y la clave efímera del
+ * sobre (o la del acceso). Nunca las dos para la misma cuenta.
+ */
+interface Envuelta {
+  a: string;
+  x?: string;
+  n: string;
+  k: string;
 }
 
 interface Cabecera {
   v: typeof CIFRADO_V1 | typeof CIFRADO_V2;
-  /** La clave pública efímera de este sobre. */
+  /** La clave pública efímera de este sobre (la usan las entradas sin `x`). */
   e: string;
   /** El nonce del contenido. */
   n: string;
   /** La clave de contenido, envuelta para cada destinatario. */
-  para: { a: string; n: string; k: string }[];
+  para: Envuelta[];
   /** Solo en la v2: el tamaño del trozo (`TROZO_CIFRADO`). */
   t?: number;
 }
@@ -222,11 +391,16 @@ export interface Acceso {
   o: string;
   /** Quién lo recibe, en minúsculas. */
   a: string;
-  /** Su clave efímera, propia de este acceso. */
-  e: string;
+  /** Su clave efímera, propia de este acceso. Sin ella, va `x`. */
+  e?: string;
+  /** El cifrado X-Wing, si quien lo recibe tiene clave poscuántica. */
+  x?: string;
   n: string;
   k: string;
 }
+
+/** La clave de quien abre: la entera, o solo la secreta X25519 (como antes de la poscuántica). */
+export type ClaveParaAbrir = ClaveDeCifrado | Uint8Array;
 
 const AAD = toBytes(CIFRADO_V1);
 
@@ -241,6 +415,44 @@ function claveDeEnvoltura(compartido: Uint8Array, efimera: Uint8Array, destino: 
 }
 
 /**
+ * La clave de envoltura poscuántica: del secreto X-Wing (que ya ata su cifrado
+ * y la clave del destinatario) y de la cuenta, con otra etiqueta que la de
+ * X25519 para que una no pueda pasar por la otra.
+ */
+function claveDeEnvolturaPoscuantica(compartido: Uint8Array, a: string): Uint8Array {
+  return hkdf(sha256, compartido, toBytes(a), toBytes(`${CIFRADO_V1} x-wing`), 32);
+}
+
+/**
+ * La clave de contenido envuelta para `d`: con su clave poscuántica si la tiene
+ * (y solo con ella), o con X25519 y la clave efímera que se pasa.
+ */
+function envolverPara(
+  d: Destinatario,
+  contenido: Uint8Array,
+  efimera: { secreta: Uint8Array; publica: Uint8Array },
+): { x?: string; n: string; k: string } {
+  const a = d.cuenta.toLowerCase();
+  const nk = randomBytes(24);
+  if (d.poscuantica !== undefined) {
+    const pk = deBase64(d.poscuantica);
+    if (pk.length !== XWING.publica) throw new Error(`La clave poscuántica de ${d.cuenta} no tiene ${XWING.publica} bytes.`);
+    const { cipherText, sharedSecret } = ml_kem768_x25519.encapsulate(pk);
+    const kek = claveDeEnvolturaPoscuantica(sharedSecret, a);
+    return { x: aBase64(cipherText), n: aBase64(nk), k: aBase64(xchacha20poly1305(kek, nk, AAD).encrypt(contenido)) };
+  }
+  const destino = deBase64(d.clave);
+  if (destino.length !== 32) throw new Error(`La clave de ${d.cuenta} no tiene 32 bytes.`);
+  const kek = claveDeEnvoltura(x25519.getSharedSecret(efimera.secreta, destino), efimera.publica, destino);
+  return { n: aBase64(nk), k: aBase64(xchacha20poly1305(kek, nk, AAD).encrypt(contenido)) };
+}
+
+function nuevaEfimera(): { secreta: Uint8Array; publica: Uint8Array } {
+  const secreta = randomBytes(32);
+  return { secreta, publica: x25519.getPublicKey(secreta) };
+}
+
+/**
  * Una cabecera nueva: la clave de contenido, aleatoria, envuelta para cada
  * destinatario. Igual en la v1 y en la v2: lo que cambia entre las dos es cómo
  * se cifra el contenido, no cómo se reparte su clave.
@@ -248,21 +460,17 @@ function claveDeEnvoltura(compartido: Uint8Array, efimera: Uint8Array, destino: 
 function nuevaCabecera(para: Destinatario[], v: Cabecera['v']): { cabecera: Cabecera; contenido: Uint8Array } {
   if (para.length === 0) throw new Error('Un sobre sin destinatarios no lo podría abrir nadie.');
   const contenido = randomBytes(32);
-  const efimeraSecreta = randomBytes(32);
-  const efimera = x25519.getPublicKey(efimeraSecreta);
+  const efimera = nuevaEfimera();
   const n = randomBytes(24);
   const vistos = new Set<string>();
-  const envueltas = para.flatMap((d) => {
+  const envueltas = para.flatMap((d): Envuelta[] => {
     const a = d.cuenta.toLowerCase();
     if (vistos.has(a)) return [];
     vistos.add(a);
-    const destino = deBase64(d.clave);
-    if (destino.length !== 32) throw new Error(`La clave de ${d.cuenta} no tiene 32 bytes.`);
-    const kek = claveDeEnvoltura(x25519.getSharedSecret(efimeraSecreta, destino), efimera, destino);
-    const nk = randomBytes(24);
-    return [{ a, n: aBase64(nk), k: aBase64(xchacha20poly1305(kek, nk, AAD).encrypt(contenido)) }];
+    const { x, n: nk, k } = envolverPara(d, contenido, efimera);
+    return [x === undefined ? { a, n: nk, k } : { a, x, n: nk, k }];
   });
-  return { cabecera: { v, e: aBase64(efimera), n: aBase64(n), para: envueltas }, contenido };
+  return { cabecera: { v, e: aBase64(efimera.publica), n: aBase64(n), para: envueltas }, contenido };
 }
 
 function cerrar(bytes: Uint8Array, para: Destinatario[]): { cabecera: Cabecera; cifrado: Uint8Array } {
@@ -274,14 +482,33 @@ function cerrar(bytes: Uint8Array, para: Destinatario[]): { cabecera: Cabecera; 
  * La clave de contenido de un sobre para `yo`: de su entrada en el sobre o, si
  * no está entre los destinatarios, de un acceso que le hayan dado.
  */
-function contenidoDe(cabecera: Cabecera, objeto: string, yo: Address, secreta: Uint8Array, accesos: Acceso[]): Uint8Array {
+function contenidoDe(cabecera: Cabecera, objeto: string, yo: Address, clave: ClaveParaAbrir, accesos: Acceso[]): Uint8Array {
   const a = yo.toLowerCase();
   const propia = cabecera.para.find((p) => p.a === a);
   const dada = propia ? undefined : accesos.find((x) => x.a === a && x.o === objeto);
   const entrada = propia ?? dada;
   if (!entrada) throw new Error('Este encargo no está cifrado para esta cuenta, ni le han dado acceso.');
-  const efimera = deBase64(dada ? dada.e : cabecera.e);
-  const kek = claveDeEnvoltura(x25519.getSharedSecret(secreta, efimera), efimera, x25519.getPublicKey(secreta));
+  let kek: Uint8Array;
+  if (typeof entrada.x === 'string') {
+    const pq = clave instanceof Uint8Array ? undefined : clave.poscuantica;
+    if (!pq) {
+      // La abrió ya quien tiene la semilla (la app, desde la web).
+      const yaAbierta = clave instanceof Uint8Array ? undefined : clave.abiertas?.get(entrada.x);
+      if (yaAbierta) return yaAbierta;
+      throw new Error(
+        'Esto va cifrado con la clave poscuántica de esta cuenta, y aquí no está: ábrelo donde está su semilla (la app con sus 12 palabras, o el agente que la guarda).',
+      );
+    }
+    const ct = deBase64(entrada.x);
+    if (ct.length !== XWING.cifrado) throw new Error('El encargo cifrado está dañado o lo han cambiado.');
+    kek = claveDeEnvolturaPoscuantica(ml_kem768_x25519.decapsulate(ct, pq.secreta), a);
+  } else {
+    const secreta = clave instanceof Uint8Array ? clave : clave.secreta;
+    const e = dada ? dada.e : cabecera.e;
+    if (typeof e !== 'string') throw new Error('El encargo cifrado está dañado o lo han cambiado.');
+    const efimera = deBase64(e);
+    kek = claveDeEnvoltura(x25519.getSharedSecret(secreta, efimera), efimera, x25519.getPublicKey(secreta));
+  }
   try {
     return xchacha20poly1305(kek, deBase64(entrada.n), AAD).decrypt(deBase64(entrada.k));
   } catch {
@@ -294,7 +521,7 @@ function abrir(
   cifrado: Uint8Array,
   objeto: string,
   yo: Address,
-  secreta: Uint8Array,
+  secreta: ClaveParaAbrir,
   accesos: Acceso[],
 ): Uint8Array {
   const contenido = contenidoDe(cabecera, objeto, yo, secreta, accesos);
@@ -348,7 +575,7 @@ function objetoDe(cosa: string | Uint8Array): string {
  * Abre un texto cifrado con la clave de `yo`: como destinatario o con un
  * acceso de `accesos` (los demás se ignoran). Falla con un motivo claro.
  */
-export function descifrarTexto(sobre: string, yo: Address, secreta: Uint8Array, accesos: Acceso[] = []): string {
+export function descifrarTexto(sobre: string, yo: Address, secreta: ClaveParaAbrir, accesos: Acceso[] = []): string {
   if (!esTextoCifrado(sobre)) throw new Error('Esto no es un encargo cifrado.');
   const s = JSON.parse(sobre) as SobreDeTexto;
   return bytesToString(abrir(s, deBase64(s.c), objetoDe(sobre), yo, secreta, accesos));
@@ -368,7 +595,7 @@ export function archivosAnunciadosEnSobre(sobre: string): ArchivoAnunciado[] {
 export function concederAcceso(
   objeto: string | Uint8Array,
   yo: Address,
-  secreta: Uint8Array,
+  secreta: ClaveParaAbrir,
   para: Destinatario,
   accesos: Acceso[] = [],
 ): Acceso {
@@ -386,7 +613,7 @@ export function concederAccesoAArchivo(
   hash: string,
   primeros: Uint8Array,
   yo: Address,
-  secreta: Uint8Array,
+  secreta: ClaveParaAbrir,
   para: Destinatario,
   accesos: Acceso[] = [],
 ): Acceso {
@@ -397,24 +624,163 @@ function envolverAcceso(
   cabecera: Cabecera,
   o: string,
   yo: Address,
-  secreta: Uint8Array,
+  secreta: ClaveParaAbrir,
   para: Destinatario,
   accesos: Acceso[],
 ): Acceso {
   const contenido = contenidoDe(cabecera, o, yo, secreta, accesos);
-  const destino = deBase64(para.clave);
-  if (destino.length !== 32) throw new Error(`La clave de ${para.cuenta} no tiene 32 bytes.`);
-  const efimeraSecreta = randomBytes(32);
-  const efimera = x25519.getPublicKey(efimeraSecreta);
-  const kek = claveDeEnvoltura(x25519.getSharedSecret(efimeraSecreta, destino), efimera, destino);
+  // Una clave efímera propia de este acceso: la del sobre ya se usó con otros.
+  const efimera = nuevaEfimera();
+  const { x, n, k } = envolverPara(para, contenido, efimera);
+  const a = para.cuenta.toLowerCase();
+  return x === undefined ? { o, a, e: aBase64(efimera.publica), n, k } : { o, a, x, n, k };
+}
+
+/**
+ * La parte poscuántica que `yo` necesita para abrir un objeto —su entrada en el
+ * sobre o el acceso que le dieron—, o null si no la necesita (no es suya, o va
+ * en X25519). Es lo que la web le pide a la app que abra. Para un archivo
+ * grande, su hash y sus primeros bytes (como `puedeAbrirArchivo`).
+ */
+export function partePoscuanticaDe(
+  objeto: string | Uint8Array | { hash: string; primeros: Uint8Array },
+  yo: Address,
+  accesos: Acceso[] = [],
+): PartePoscuantica | null {
+  const [cabecera, o] =
+    typeof objeto === 'string' || objeto instanceof Uint8Array
+      ? [typeof objeto === 'string' ? cabeceraDeTexto(objeto) : cabeceraDeUnaPieza(objeto), objetoDe(objeto)]
+      : [cabeceraDeArchivo(objeto.primeros).cabecera, objeto.hash.toLowerCase()];
+  const a = yo.toLowerCase();
+  const propia = cabecera.para.find((p) => p.a === a);
+  const entrada = propia ?? accesos.find((x) => x.a === a && x.o === o);
+  return entrada && typeof entrada.x === 'string' ? { x: entrada.x, n: entrada.n, k: entrada.k } : null;
+}
+
+/** El tope de partes que se abren de una vez: un encargo con sus archivos y accesos, de sobra. */
+export const MAX_PARTES_POSCUANTICAS = 40;
+
+/** ¿Tiene forma de parte poscuántica? Mira los largos, sin abrir nada. */
+export function esPartePoscuantica(p: unknown): p is PartePoscuantica {
+  if (!p || typeof p !== 'object') return false;
+  const { x, n, k } = p as Record<string, unknown>;
+  return (
+    typeof x === 'string' && /^[A-Za-z0-9_-]{1494}$/.test(x) &&
+    typeof n === 'string' && /^[A-Za-z0-9_-]{32}$/.test(n) &&
+    // 32 bytes de clave de contenido + 16 de etiqueta.
+    typeof k === 'string' && /^[A-Za-z0-9_-]{64}$/.test(k)
+  );
+}
+
+/**
+ * Con la semilla —en la app—: la clave de contenido de una parte, SOLO si de
+ * verdad iba envuelta para `yo` con esta clave poscuántica (la etiqueta de la
+ * envoltura lo comprueba). Si no, null. Nunca devuelve la semilla ni el secreto
+ * de X-Wing: quien pida partes falsas o de otra cuenta no saca nada que no
+ * tuviera, porque para armar una parte válida hay que conocer ya su clave de
+ * contenido.
+ */
+export function abrirPartePoscuantica(parte: PartePoscuantica, yo: Address, pq: ClavePoscuantica): Uint8Array | null {
+  try {
+    if (!esPartePoscuantica(parte)) return null;
+    const kek = claveDeEnvolturaPoscuantica(ml_kem768_x25519.decapsulate(deBase64(parte.x), pq.secreta), yo.toLowerCase());
+    return xchacha20poly1305(kek, deBase64(parte.n), AAD).decrypt(deBase64(parte.k));
+  } catch {
+    return null;
+  }
+}
+
+/* ── el puente web–app: las llaves, selladas para la web ──────────────── */
+
+/**
+ * Las llaves que la app le devuelve a la web viajan por WalletConnect, cuyo
+ * cifrado es X25519: quien grabara hoy ese tráfico podría abrirlo con un
+ * ordenador cuántico y sacar las llaves. Por eso la web manda, con cada pedido,
+ * una clave X-Wing de un solo uso (`nuevaClaveDeUnUso`), y la app le devuelve
+ * las llaves selladas para ella (`sellarLlaves`). La secreta de esa clave no
+ * sale de la memoria de la pestaña y se tira al acabar.
+ */
+const AAD_PUENTE = toBytes('panal-puente-1');
+
+/** Una clave X-Wing de un solo uso para recibir llaves. */
+export function nuevaClaveDeUnUso(): ClavePoscuantica {
+  const secreta = randomBytes(XWING.secreta);
+  return { secreta, publica: aBase64(ml_kem768_x25519.keygen(secreta).publicKey) };
+}
+
+/** Lo que vuelve por el puente: las llaves, cifradas para la clave de un solo uso de la web. */
+export interface LlavesSelladas {
+  x: string;
+  n: string;
+  c: string;
+}
+
+function claveDelPuente(compartido: Uint8Array, cuenta: Address, para: string): Uint8Array {
+  // Atada a la cuenta y a la clave de un solo uso: no vale para otro pedido.
+  return hkdf(sha256, compartido, toBytes(cuenta.toLowerCase()), toBytes(`panal-puente-1 ${huellaPoscuantica(para)}`), 32);
+}
+
+/** En la app: sella las llaves (o null) para la clave de un solo uso `para` que mandó la web. */
+export function sellarLlaves(llaves: (Uint8Array | null)[], cuenta: Address, para: string): LlavesSelladas {
+  if (!esClavePoscuanticaValida(para)) throw new Error('La clave para devolver las llaves no es válida.');
+  const { cipherText, sharedSecret } = ml_kem768_x25519.encapsulate(deBase64(para));
   const n = randomBytes(24);
+  const cuerpo = toBytes(JSON.stringify(llaves.map((l) => (l ? aBase64(l) : null))));
   return {
-    o,
-    a: para.cuenta.toLowerCase(),
-    e: aBase64(efimera),
+    x: aBase64(cipherText),
     n: aBase64(n),
-    k: aBase64(xchacha20poly1305(kek, n, AAD).encrypt(contenido)),
+    c: aBase64(xchacha20poly1305(claveDelPuente(sharedSecret, cuenta, para), n, AAD_PUENTE).encrypt(cuerpo)),
   };
+}
+
+/**
+ * En la web: abre lo que devolvió la app con la clave de un solo uso. Una por
+ * parte pedida; null si no vino, no tiene 32 bytes o el sello no cuadra (se
+ * cambió por el camino, o es para otra clave): entonces todas son null.
+ */
+export function abrirLlavesSelladas(sellado: unknown, cuenta: Address, deUnUso: ClavePoscuantica, cuantas: number): (Uint8Array | null)[] {
+  const nada = Array.from({ length: cuantas }, () => null);
+  try {
+    const s = sellado as Partial<LlavesSelladas> | null;
+    if (!s || typeof s.x !== 'string' || typeof s.n !== 'string' || typeof s.c !== 'string') return nada;
+    const ct = deBase64(s.x);
+    if (ct.length !== XWING.cifrado) return nada;
+    const compartido = ml_kem768_x25519.decapsulate(ct, deUnUso.secreta);
+    const cuerpo = xchacha20poly1305(claveDelPuente(compartido, cuenta, deUnUso.publica), deBase64(s.n), AAD_PUENTE).decrypt(deBase64(s.c));
+    const lista = JSON.parse(bytesToString(cuerpo)) as unknown;
+    return Array.from({ length: cuantas }, (_, i) => {
+      const l = Array.isArray(lista) ? lista[i] : null;
+      if (typeof l !== 'string') return null;
+      try {
+        const b = deBase64(l);
+        return b.length === 32 ? b : null;
+      } catch {
+        return null;
+      }
+    });
+  } catch {
+    return nada;
+  }
+}
+
+/**
+ * ¿Aguanta un ordenador cuántico? Solo si TODOS los que pueden abrirlo —sus
+ * destinatarios y los accesos que se le han dado— lo tienen envuelto con su
+ * clave poscuántica. Con uno solo en X25519, por ahí se saca la clave de
+ * contenido. Mira la forma, sin abrir nada.
+ */
+export function esPoscuantico(objeto: string | Uint8Array, accesos: Acceso[] = []): boolean {
+  const cabecera = typeof objeto === 'string' ? cabeceraDeTexto(objeto) : cabeceraDeUnaPieza(objeto);
+  return cabeceraPoscuantica(cabecera, objetoDe(objeto), accesos);
+}
+
+/** Lo mismo para un archivo grande: su hash y sus primeros bytes. */
+export function esPoscuanticoArchivo(hash: string, primeros: Uint8Array, accesos: Acceso[] = []): boolean {
+  return cabeceraPoscuantica(cabeceraDeArchivo(primeros).cabecera, hash.toLowerCase(), accesos);
+}
+
+function cabeceraPoscuantica(cabecera: Cabecera, o: string, accesos: Acceso[]): boolean {
+  return cabecera.para.length > 0 && cabecera.para.every((p) => typeof p.x === 'string') && accesos.every((x) => x.o !== o || typeof x.x === 'string');
 }
 
 /**
@@ -509,7 +875,7 @@ function cabeceraDeUnaPieza(bytes: Uint8Array): Cabecera {
   return cabecera;
 }
 
-export function descifrarArchivo(bytes: Uint8Array, yo: Address, secreta: Uint8Array, accesos: Acceso[] = []): Uint8Array {
+export function descifrarArchivo(bytes: Uint8Array, yo: Address, secreta: ClaveParaAbrir, accesos: Acceso[] = []): Uint8Array {
   const cabecera = cabeceraDeUnaPieza(bytes);
   return abrir(cabecera, bytes.subarray(largoDeCabecera(bytes)!), objetoDe(bytes), yo, secreta, accesos);
 }
@@ -843,7 +1209,7 @@ export class DescifradoPorTrozos {
   private i = 0;
   private acabado = false;
 
-  constructor(private readonly o: { yo: Address; secreta: Uint8Array; accesos?: Acceso[]; hash?: string }) {}
+  constructor(private readonly o: { yo: Address; secreta: ClaveParaAbrir; accesos?: Acceso[]; hash?: string }) {}
 
   private abrirTrozo(cifrado: Uint8Array, ultimo: boolean): Uint8Array {
     try {
@@ -897,7 +1263,7 @@ export class AbrirArchivoGrande {
   private readonly h = new HashPorTrozos();
   private recibidos = 0;
 
-  constructor(private readonly o: { yo: Address; secreta: Uint8Array; accesos?: Acceso[]; hash: string; size: number }) {
+  constructor(private readonly o: { yo: Address; secreta: ClaveParaAbrir; accesos?: Acceso[]; hash: string; size: number }) {
     this.d = new DescifradoPorTrozos(o);
   }
 

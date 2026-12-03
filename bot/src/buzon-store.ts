@@ -189,7 +189,9 @@ export interface AccesoGuardado {
   o: string;
   /** Quién lo recibe, en minúsculas. */
   a: string;
-  e: string;
+  /** Su clave efímera X25519; o, si quien lo recibe tiene clave poscuántica, `x`. Uno de los dos. */
+  e?: string;
+  x?: string;
   n: string;
   k: string;
 }
@@ -245,6 +247,11 @@ function nombreEnDisco(hash: string): string {
 export interface ClaveGuardada {
   clave: string;
   firma: string;
+  /** La clave poscuántica (X-Wing) y la firma que la ata a la cuenta y a `clave`. Solo si la publicó. */
+  poscuantica?: string;
+  firma2?: string;
+  /** La fecha que firmó (segundos Unix): no se acepta una publicación más vieja. */
+  fecha?: number;
   ts: number;
 }
 
@@ -380,15 +387,15 @@ export class BuzonStore {
     }
   }
 
-  /** Guarda —o sustituye— la clave de una cuenta. La firma ya viene comprobada. */
-  guardarClave(cuenta: string, clave: string, firma: string): boolean {
+  /** Guarda —o sustituye— la clave de una cuenta. Las firmas ya vienen comprobadas. */
+  guardarClave(cuenta: string, clave: string, firma: string, pq?: { poscuantica: string; firma2: string; fecha: number }): boolean {
     const dir = cuenta.toLowerCase();
     if (!DIRECCION.test(dir)) return false;
     const carpeta = join(this.dir, CARPETA_CLAVES);
     mkdirSync(carpeta, { recursive: true });
     const file = join(carpeta, `${dir}.json`);
     const tmp = `${file}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ clave, firma, ts: Date.now() } satisfies ClaveGuardada), 'utf8');
+    writeFileSync(tmp, JSON.stringify({ clave, firma, ...(pq ?? {}), ts: Date.now() } satisfies ClaveGuardada), 'utf8');
     renameSync(tmp, file);
     return true;
   }

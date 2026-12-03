@@ -31,6 +31,7 @@ import {
   type Acceso,
   type ArchivoParaSubir,
   type EncargoConReglas,
+  type Destinatario,
 } from '@panal/sdk';
 import { useAhora } from '@/hooks/useAhora';
 import { useFirmaDelTablon } from '@/hooks/useFirmaDelTablon';
@@ -49,7 +50,7 @@ import {
   subirArchivosDelTablon,
   type CredencialTablon,
 } from '@/lib/tablonReglas';
-import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave, faltaLaSemilla } from '@/lib/cifrado';
 import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
@@ -326,7 +327,7 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
         setEncargo(legible);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        setError(/user (rejected|denied)/i.test(msg) ? t('hire.step3.rejected') : t('tablon.trabajo.encargoError'));
+        setError(/user (rejected|denied)/i.test(msg) ? t('hire.step3.rejected') : faltaLaSemilla(err) ? t('cifradoPq.enLaApp') : t('tablon.trabajo.encargoError'));
       } finally {
         setLeyendo(false);
       }
@@ -340,16 +341,12 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
       // el encargo era confidencial, y la entrega también.
       let subir = archivos;
       let anunciar = archivos;
-      let cifrarPara: { cuenta: Address; clave: string }[] | null = null;
+      let cifrarPara: Destinatario[] | null = null;
       if (confidencial || encargoCifrado) {
         const delCliente = await clavePublicaDe(job.cliente);
         if (!delCliente) throw new Error(t('tablon.trabajo.clienteSinClave'));
         // La de esta sesión, publicada: con ella se abrirá luego la entrega.
-        const mia = (await publicarMiClave(c, firmar)).clave.publica;
-        cifrarPara = [
-          { cuenta: job.cliente, clave: delCliente },
-          { cuenta: c, clave: mia },
-        ];
+        cifrarPara = [{ ...delCliente, cuenta: job.cliente }, (await publicarMiClave(c, firmar)).yo];
         ({ anunciar, subir } = cifrarArchivos(archivos, cifrarPara));
       }
       // Los archivos primero, y su hash dentro del texto que se ancla: si el

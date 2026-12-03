@@ -47,6 +47,7 @@ import {
   disputaSignMessage,
   esTextoCifrado,
   mensajeParaPublicarClave,
+  mensajeParaPublicarClaves,
   consultaReadMessage,
   consultaUploadMessage,
   tablonArchivoSignMessage,
@@ -826,6 +827,90 @@ async function main(): Promise<void> {
     store.limpiar(Date.now() + 400 * 86_400_000);
     check('la limpieza de encargos no borra las claves', store.leerClave(persona.address)?.clave === clave);
 
+    /* La clave poscuántica: atada a la cuenta y a su clave de siempre. */
+    {
+      // Otra «IP»: esta sección gasta peticiones y el cupo es por IP.
+      const ip = { 'x-forwarded-for': '10.8.8.8' };
+      const enviar = (body: unknown) =>
+        fetch(urlClave, { method: 'POST', headers: { 'content-type': 'application/json', ...ip }, body: JSON.stringify(body) });
+      const leer = async () => (await (await fetch(urlClave, { headers: ip })).json()) as Record<string, string>;
+      // 1.216 bytes cualesquiera: el buzón mira la forma, la validez la mira quien cifra.
+      const pq = Buffer.from(new Uint8Array(1216).map((_, i) => (i * 7) % 256)).toString('base64url');
+      check('una clave poscuántica son 1.622 caracteres', pq.length === 1622);
+      const fecha = Math.floor(Date.now() / 1000) - 3_600;
+      const esperado2 =
+        `Panal · mis claves públicas de cifrado · v2\n\nCuenta: ${persona.address}\nClave: ${clave}\n` +
+        `Poscuántica: ${keccak256(new Uint8Array(Buffer.from(pq, 'base64url')))}\nFecha: ${fecha}`;
+      check('el mensaje de las dos claves es el del SDK, letra a letra', mensajeParaPublicarClaves(persona.address, clave, pq, fecha) === esperado2);
+      const firma2 = await persona.signMessage({ message: esperado2 });
+
+      const rCorta = await enviar({ clave, firma, poscuantica: pq.slice(1), firma2, fecha });
+      check('400 una clave poscuántica sin su largo', rCorta.status === 400, `status=${rCorta.status}`);
+      const rSinFirma = await enviar({ clave, firma, poscuantica: pq, fecha });
+      check('400 una clave poscuántica sin su firma', rSinFirma.status === 400, `status=${rSinFirma.status}`);
+      const rSinFecha = await enviar({ clave, firma, poscuantica: pq, firma2 });
+      check('400 una clave poscuántica sin fecha', rSinFecha.status === 400, `status=${rSinFecha.status}`);
+      const futura = Math.floor(Date.now() / 1000) + 3_600;
+      const rFutura = await enviar({
+        clave,
+        firma,
+        poscuantica: pq,
+        firma2: await persona.signMessage({ message: mensajeParaPublicarClaves(persona.address, clave, pq, futura) }),
+        fecha: futura,
+      });
+      check('400 una fecha de dentro de una hora (no se puede adelantar para bloquear las siguientes)', rFutura.status === 400, `status=${rFutura.status}`);
+      const rOtraFecha = await enviar({ clave, firma, poscuantica: pq, firma2, fecha: fecha + 1 });
+      check('403 la firma es de otra fecha', rOtraFecha.status === 403, `status=${rOtraFecha.status}`);
+      const rAjena = await enviar({ clave, firma, poscuantica: pq, firma2: await intruso.signMessage({ message: esperado2 }), fecha });
+      check('403 la firma de las dos claves, de otro', rAjena.status === 403, `status=${rAjena.status}`);
+      const otraClave = 'd5SRnEYLEV3MndZ45om_rIOFlmFOzQr6YndhPmsS_XY';
+      const rCruzada = await enviar({
+        clave,
+        firma,
+        poscuantica: pq,
+        firma2: await persona.signMessage({ message: mensajeParaPublicarClaves(persona.address, otraClave, pq, fecha) }),
+        fecha,
+      });
+      check('403 la firma de las dos claves hecha con otra clave de siempre', rCruzada.status === 403, `status=${rCruzada.status}`);
+      check('y nada de eso se guardó', (await leer()).poscuantica === undefined);
+
+      const rOk = await enviar({ clave, firma, poscuantica: pq, firma2, fecha });
+      const bOk = (await rOk.json()) as { poscuantica?: boolean };
+      check('200 su dueño publica las dos, y el buzón dice que guardó la poscuántica', rOk.status === 200 && bOk.poscuantica === true, JSON.stringify(bOk));
+      const l1 = await leer();
+      check('y cualquiera las lee, con la firma de las dos y su fecha', l1.poscuantica === pq && l1.firma2 === firma2 && l1.clave === clave && Number(l1.fecha) === fecha);
+      check(
+        'y la comprueba sin fiarse del buzón',
+        await verifyMessage({
+          address: persona.address,
+          message: mensajeParaPublicarClaves(persona.address, l1.clave!, l1.poscuantica!, Number(l1.fecha)),
+          signature: l1.firma2 as Hex,
+        }),
+      );
+
+      const rDeNuevo = await enviar({ clave, firma });
+      const bDeNuevo = (await rDeNuevo.json()) as { poscuantica?: boolean };
+      check('volver a publicar solo la de siempre, igual, no se lleva la poscuántica', bDeNuevo.poscuantica === true && (await leer()).poscuantica === pq);
+
+      // Ataques de repetición: las firmas guardadas las ve cualquiera.
+      const firmaOtra = await persona.signMessage({ message: mensajeParaPublicarClave(persona.address, otraClave) });
+      const rQuitar = await enviar({ clave: otraClave, firma: firmaOtra });
+      check('409 sin la poscuántica no se cambia la clave de siempre de quien la tiene (quitársela con una firma vieja)', rQuitar.status === 409, `status=${rQuitar.status}`);
+      check('y la poscuántica sigue ahí', (await leer()).poscuantica === pq);
+
+      // Una semilla nueva (la vieja se perdió o se la robaron): una publicación más nueva.
+      const pqNueva = Buffer.from(new Uint8Array(1216).map((_, i) => (i * 13 + 1) % 256)).toString('base64url');
+      const fechaNueva = fecha + 60;
+      const firma2Nueva = await persona.signMessage({ message: mensajeParaPublicarClaves(persona.address, clave, pqNueva, fechaNueva) });
+      const rNueva = await enviar({ clave, firma, poscuantica: pqNueva, firma2: firma2Nueva, fecha: fechaNueva });
+      check('200 una publicación más nueva sustituye la clave poscuántica', rNueva.status === 200 && (await leer()).poscuantica === pqNueva, `status=${rNueva.status}`);
+      const rRepetida = await enviar({ clave, firma, poscuantica: pq, firma2, fecha });
+      check('409 volver a mandar la publicación vieja (la de la semilla perdida) no entra', rRepetida.status === 409, `status=${rRepetida.status}`);
+      const rMisma = await enviar({ clave, firma, poscuantica: pqNueva, firma2: firma2Nueva, fecha: fechaNueva });
+      check('409 ni la misma otra vez: tiene que ser más nueva', rMisma.status === 409, `status=${rMisma.status}`);
+      check('y sirve la nueva', (await leer()).poscuantica === pqNueva);
+    }
+
     /* Un encargo cifrado ocupa más que el texto, y tiene que caber. */
     const sobre = JSON.stringify({
       v: 'panal-cifrado-1',
@@ -869,11 +954,20 @@ async function main(): Promise<void> {
     check('400 una parte no le da acceso a un tercero', rX.status === 400, `status=${rX.status}`);
     const rB = await dar(cliente, [{ o: 'no', a: 'tampoco' }]);
     check('400 un acceso sin forma de acceso', rB.status === 400, `status=${rB.status}`);
-    const rC = await dar(cliente, [acceso(persona.address), acceso(arbitro.address)]);
-    check('200 el cliente da acceso al trabajador y a un árbitro', rC.status === 200, `status=${rC.status}`);
+    const x = 'X'.repeat(1494);
+    const rEX = await dar(cliente, [{ ...acceso(persona.address), x }]);
+    check('400 un acceso con clave efímera Y cifrado poscuántico', rEX.status === 400, `status=${rEX.status}`);
+    const { e: _e, ...sinE } = acceso(persona.address);
+    const rXCorto = await dar(cliente, [{ ...sinE, x: x.slice(1) }]);
+    check('400 un acceso poscuántico con el cifrado cortado', rXCorto.status === 400, `status=${rXCorto.status}`);
+    const rNi = await dar(cliente, [sinE]);
+    check('400 un acceso sin clave efímera ni cifrado poscuántico', rNi.status === 400, `status=${rNi.status}`);
+    const { e: _e2, ...arbitroSinE } = acceso(arbitro.address);
+    const rC = await dar(cliente, [{ ...sinE, x }, { ...arbitroSinE, x }]);
+    check('200 el cliente da acceso poscuántico al trabajador y a un árbitro', rC.status === 200, `status=${rC.status}`);
     const rD = await dar(cliente, [acceso(persona.address)]);
     const bD = (await rD.json()) as { total?: number };
-    check('dar el mismo acceso dos veces no lo duplica', rD.status === 200 && bD.total === 2, JSON.stringify(bD));
+    check('dar el mismo acceso dos veces (ahora en X25519) no lo duplica', rD.status === 200 && bD.total === 2, JSON.stringify(bD));
     const expira = enUnMinuto();
     const rE = await fetch(`${base}/encargo/6`, {
       headers: { ...otraIp, 'x-panal-address': persona.address, 'x-panal-signature': await persona.signMessage({ message: encargoSignMessage(6n, expira) }), 'x-panal-expira': String(expira) },

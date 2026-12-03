@@ -37,7 +37,7 @@ import {
   cifrarArchivo,
   cifrarTexto,
   claveDesdeFirma,
-  comprobarClavePublicada,
+  destinatarioDe,
   concederAcceso,
   descifrarArchivo,
   descifrarTexto,
@@ -45,10 +45,12 @@ import {
   esTextoCifrado,
   mensajeParaDerivarClave,
   mensajeParaPublicarClave,
+  mensajeParaPublicarClaves,
   nombreEnBuzon,
   puedeAbrir,
   type Acceso,
   type ClaveDeCifrado,
+  type ClavePublicada,
   type Destinatario,
 } from './cifrado.js';
 import { X402Error, payAndAsk, quoteAsk, type AskResult, type X402Accept } from './x402.js';
@@ -188,6 +190,18 @@ export interface PanalClientOptions {
    * números del v2.5 (desde mil millones) fallan con un error que lo dice.
    */
   v2_5?: Partial<DireccionesV2_5> | null;
+  /**
+   * La semilla de la clave poscuántica de esta cuenta (32 bytes o más). Sin
+   * ella, esta cuenta cifra como siempre y no puede abrir lo que le cifren con
+   * una clave poscuántica.
+   *
+   * NUNCA puede salir de la wallet —ni de su clave privada ni de una firma—: un
+   * ordenador cuántico saca la clave privada de cualquier firma, y de ahí todo
+   * lo que se derive de ella. 32 bytes al azar (`nuevaSemillaPoscuantica`)
+   * guardados junto al `.env`, o la semilla de unas 12 palabras. Perderla es
+   * perder lo que se cifró para ella. create-panal-agent la guarda sola.
+   */
+  postQuantumSeed?: Uint8Array;
 }
 
 /**
@@ -400,6 +414,10 @@ export class PanalClient {
 
     this.indexerUrl = options.indexerUrl === undefined ? 'https://api.panal.lat' : options.indexerUrl;
     this.buzonUrl = sinBarraFinal(options.buzonUrl ?? BUZON_URL);
+    if (options.postQuantumSeed !== undefined && options.postQuantumSeed.length < 32) {
+      throw new Error('postQuantumSeed tiene que tener al menos 32 bytes.');
+    }
+    this.semillaPoscuantica = options.postQuantumSeed;
     // Los de la red, con lo que se sobrescriba; en una red sin v2.5, solo si
     // se pasan todos: medio v2.5 firmaría contra la dirección cero.
     const v25 = options.v2_5 === null ? null : { ...direccionesV2_5For(this.network), ...options.v2_5 };
@@ -595,6 +613,8 @@ export class PanalClient {
 
   /** La clave de cifrado de esta cuenta, una vez sacada: no se vuelve a firmar. */
   private clave?: ClaveDeCifrado;
+  /** Ver `postQuantumSeed`. */
+  private readonly semillaPoscuantica?: Uint8Array;
 
   /**
    * Si lo de un encargo del tablón va cifrado y con qué accesos se abre, por
@@ -612,48 +632,101 @@ export class PanalClient {
   async encryptionKey(): Promise<ClaveDeCifrado> {
     if (this.clave) return this.clave;
     const firma = await this.wallet().signMessage({ account: this.account!, message: mensajeParaDerivarClave(this.account!.address) });
-    this.clave = claveDesdeFirma(this.account!.address, firma);
+    this.clave = claveDesdeFirma(this.account!.address, firma, this.semillaPoscuantica);
     return this.clave;
   }
 
-  /**
-   * La clave pública de una cuenta, comprobada contra la firma que la ata a
-   * ella. `null` si no ha publicado ninguna, o si lo que sirve el buzón no es
-   * suyo: cifrar para una clave falsa sería entregarle el encargo a quien la puso.
-   */
-  async getPublicKey(cuenta: Address): Promise<string | null> {
+  /** Lo que el buzón sirve de una cuenta, sin comprobar; null si no tiene nada. */
+  private async leerClaves(cuenta: Address): Promise<ClavePublicada | null> {
     try {
       const { status, text } = await fetchLimited(`${this.buzonUrl}/${getAddress(cuenta)}/clave`, { timeoutMs: 10_000, maxBytes: 10_000 });
       if (status !== 200) return null;
-      const b = JSON.parse(text) as { clave?: unknown; firma?: unknown };
+      const b = JSON.parse(text) as Record<string, unknown>;
       if (typeof b.clave !== 'string' || typeof b.firma !== 'string') return null;
-      const ok = await comprobarClavePublicada({ cuenta, clave: b.clave, firma: b.firma as Hex }, this.publicClient);
-      return ok ? b.clave : null;
+      return {
+        cuenta,
+        clave: b.clave,
+        firma: b.firma as Hex,
+        ...(typeof b.poscuantica === 'string' && typeof b.firma2 === 'string' && typeof b.fecha === 'number'
+          ? { poscuantica: b.poscuantica, firma2: b.firma2 as Hex, fecha: b.fecha }
+          : {}),
+      };
     } catch {
       return null;
     }
   }
 
   /**
-   * Deja publicada la clave de esta cuenta (dos firmas, sin gas, una vez). Si
-   * ya estaba, no firma nada más. Si había OTRA, la sustituye y `cambio` lo
-   * dice: lo cifrado para la anterior ya no se abrirá con esta.
+   * A quién se cifra para una cuenta: su clave, comprobada contra la firma que
+   * la ata a ella, y su clave poscuántica si publicó una (comprobada también).
+   * `null` si no ha publicado ninguna, o si lo que sirve el buzón no es suyo:
+   * cifrar para una clave falsa sería entregarle el encargo a quien la puso.
    */
-  async publishEncryptionKey(): Promise<{ publica: string; cambio: boolean }> {
+  async getRecipient(cuenta: Address): Promise<Destinatario | null> {
+    const c = await this.leerClaves(cuenta);
+    return c ? destinatarioDe(c, this.publicClient) : null;
+  }
+
+  /** La clave pública de una cuenta, comprobada; solo la de siempre (ver `getRecipient`). */
+  async getPublicKey(cuenta: Address): Promise<string | null> {
+    return (await this.getRecipient(cuenta))?.clave ?? null;
+  }
+
+  /**
+   * Deja publicada la clave de esta cuenta (sin gas, una vez), y la poscuántica
+   * si hay `postQuantumSeed`. Si ya estaban, no firma nada más. Si había OTRA,
+   * la sustituye y `cambio` lo dice: lo cifrado para la anterior ya no se abrirá
+   * con esta. `poscuantica` dice si el buzón tiene la poscuántica de esta cuenta.
+   */
+  async publishEncryptionKey(): Promise<{ publica: string; cambio: boolean; poscuantica: boolean }> {
     const clave = await this.encryptionKey();
     const yo = this.account!.address;
-    const publicada = await this.getPublicKey(yo);
-    if (publicada === clave.publica) return { publica: clave.publica, cambio: false };
-    const firma = await this.wallet().signMessage({ account: this.account!, message: mensajeParaPublicarClave(yo, clave.publica) });
-    const { status, text } = await fetchLimited(`${this.buzonUrl}/${yo}/clave`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ clave: clave.publica, firma }),
-      timeoutMs: 15_000,
-      maxBytes: 10_000,
-    });
+    const servida = await this.leerClaves(yo);
+    const publicada = servida ? await destinatarioDe(servida, this.publicClient) : null;
+    const pq = clave.poscuantica?.publica;
+    const mismaClave = publicada?.clave === clave.publica;
+    if (mismaClave && (pq === undefined || publicada?.poscuantica === pq)) {
+      return { publica: clave.publica, cambio: false, poscuantica: publicada?.poscuantica !== undefined };
+    }
+    const firmar = (message: string) => this.wallet().signMessage({ account: this.account!, message });
+    // La firma de la de siempre ya está comprobada si no cambia: no se pide otra.
+    const firma = mismaClave ? servida!.firma : await firmar(mensajeParaPublicarClave(yo, clave.publica));
+    // La fecha, siempre más nueva que la de lo publicado: el buzón no acepta una
+    // más vieja (ver `mensajeParaPublicarClaves`), aunque este reloj vaya atrasado.
+    const fecha = Math.max(Math.floor(Date.now() / 1000), (servida?.fecha ?? 0) + 1);
+    const conPq = pq !== undefined ? { poscuantica: pq, firma2: await firmar(mensajeParaPublicarClaves(yo, clave.publica, pq, fecha)), fecha } : {};
+    const enviar = (cuerpo: object) =>
+      fetchLimited(`${this.buzonUrl}/${yo}/clave`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(cuerpo),
+        timeoutMs: 15_000,
+        maxBytes: 10_000,
+      });
+    let { status, text } = await enviar({ clave: clave.publica, firma, ...conPq });
+    // Un buzón de antes de la poscuántica rechaza un cuerpo grande: la de siempre, al menos.
+    if (status === 413 && pq !== undefined) ({ status, text } = await enviar({ clave: clave.publica, firma }));
     if (status !== 200) throw new Error(`El buzón no aceptó la clave de cifrado (${status}: ${text.slice(0, 160)}).`);
-    return { publica: clave.publica, cambio: publicada !== null };
+    // Y uno de antes que la acepta guarda solo la de siempre, sin decirlo: la
+    // poscuántica solo está publicada si el buzón responde que la guardó.
+    let poscuantica = false;
+    try {
+      poscuantica = pq !== undefined && (JSON.parse(text) as { poscuantica?: unknown }).poscuantica === true;
+    } catch {
+      // Sin JSON: no lo dice.
+    }
+    return { publica: clave.publica, cambio: publicada !== null && !mismaClave, poscuantica };
+  }
+
+  /**
+   * Esta cuenta como destinataria de lo que cifra: con su clave poscuántica si
+   * la tiene (la abre ella misma, esté o no publicada). Publica su clave la
+   * primera vez.
+   */
+  private async yoComoDestinatario(): Promise<Destinatario> {
+    const { publica } = await this.publishEncryptionKey();
+    const pq = (await this.encryptionKey()).poscuantica?.publica;
+    return { cuenta: this.account!.address, clave: publica, ...(pq ? { poscuantica: pq } : {}) };
   }
 
   /**
@@ -667,14 +740,14 @@ export class PanalClient {
     if (!puedeAbrir(texto, this.account!.address, accesos)) {
       throw new Error('Va cifrado y esta cuenta todavía no tiene acceso: nadie se lo ha dado.');
     }
-    return descifrarTexto(texto, this.account!.address, (await this.encryptionKey()).secreta, accesos);
+    return descifrarTexto(texto, this.account!.address, await this.encryptionKey(), accesos);
   }
 
   /** Los bytes de un archivo, abiertos si van cifrados. */
   async decryptFile(bytes: Uint8Array, accesos: Acceso[] = []): Promise<Uint8Array> {
     if (!esArchivoCifrado(bytes)) return bytes;
     this.wallet();
-    return descifrarArchivo(bytes, this.account!.address, (await this.encryptionKey()).secreta, accesos);
+    return descifrarArchivo(bytes, this.account!.address, await this.encryptionKey(), accesos);
   }
 
   /**
@@ -697,13 +770,9 @@ export class PanalClient {
     adjuntos: ArchivoParaSubir[] = [],
   ): Promise<{ brief: string; archivos: { file: AttachedFile; bytes: Uint8Array }[] } | null> {
     this.wallet();
-    const suya = await this.getPublicKey(worker);
+    const suya = await this.getRecipient(worker);
     if (!suya) return null;
-    const mia = (await this.publishEncryptionKey()).publica;
-    const para: Destinatario[] = [
-      { cuenta: getAddress(worker), clave: suya },
-      { cuenta: this.account!.address, clave: mia },
-    ];
+    const para: Destinatario[] = [suya, await this.yoComoDestinatario()];
     const cifrados = adjuntos.map((a) => ({ ...a, bytes: cifrarArchivo(a.bytes, para) }));
     const enClaro = appendAttachmentsManifest(
       texto,
@@ -812,8 +881,8 @@ export class PanalClient {
     const conClave: Destinatario[] = [];
     const sinClave: Address[] = [];
     for (const a of await this.getArbitrators(o.version ?? versionDe(o.id))) {
-      const clave = await this.getPublicKey(a);
-      if (clave) conClave.push({ cuenta: a, clave });
+      const d = await this.getRecipient(a);
+      if (d) conClave.push(d);
       else sinClave.push(a);
     }
     if (conClave.length === 0) return { arbitros: 0, sinClave, objetos: cifrados.length };
@@ -823,7 +892,7 @@ export class PanalClient {
       for (const d of conClave) {
         // Lo que esta cuenta no puede abrir no lo puede compartir: se salta.
         try {
-          nuevos.push(concederAcceso(objeto, this.account!.address, mia.secreta, d, o.accesos ?? []));
+          nuevos.push(concederAcceso(objeto, this.account!.address, mia, d, o.accesos ?? []));
         } catch {
           /* no es de los suyos */
         }
@@ -846,8 +915,8 @@ export class PanalClient {
       buzonUrl: this.buzonUrl,
       yo: this.account!.address,
       firmar: (mensaje) => this.wallet().signMessage({ account: this.account!, message: mensaje }),
-      secreta: async () => (await this.encryptionKey()).secreta,
-      claveDe: (cuenta) => this.getPublicKey(cuenta),
+      secreta: () => this.encryptionKey(),
+      claveDe: (cuenta) => this.getRecipient(cuenta),
     };
   }
 
@@ -2232,16 +2301,16 @@ export class PanalClient {
   async uploadFilesFor(para: Address, archivos: OutgoingFile[]): Promise<HashedFile[]> {
     const wallet = this.wallet();
     const yo = this.account!.address;
-    const suClave = await this.getPublicKey(para);
+    const suya = await this.getRecipient(para);
     const sign = (message: string) => wallet.signMessage({ account: this.account!, message });
     const out: HashedFile[] = [];
     for (const f of archivos) {
-      const bytes = suClave ? new Uint8Array(cifrarArchivo(f.bytes, [{ cuenta: getAddress(para), clave: suClave }])) : f.bytes;
+      const bytes = suya ? new Uint8Array(cifrarArchivo(f.bytes, [suya])) : f.bytes;
       const subido = await uploadConsultaFile({
         buzonUrl: this.buzonUrl,
         para,
         de: yo,
-        file: { name: suClave ? nombreEnBuzon(keccak256(bytes)) : f.name, bytes, ...(suClave ? {} : f.mime ? { mime: f.mime } : {}) },
+        file: { name: suya ? nombreEnBuzon(keccak256(bytes)) : f.name, bytes, ...(suya ? {} : f.mime ? { mime: f.mime } : {}) },
         sign,
       });
       out.push({ ...subido, name: sanitizeFileName(f.name), ...(f.mime ? { mime: f.mime } : {}) });
@@ -2823,7 +2892,7 @@ export class PanalClient {
        * se anuncian en abierto por su hash y su tamaño: el buzón solo acepta
        * los que el encargo anuncia, y no puede leerlo.
        */
-      const para: Destinatario[] = [{ cuenta: this.account!.address, clave: (await this.publishEncryptionKey()).publica }];
+      const para: Destinatario[] = [await this.yoComoDestinatario()];
       const cifrados = adjuntos.map((a) => ({ ...a, bytes: cifrarArchivo(a.bytes, para) }));
       encargo = cifrarTexto(
         appendAttachmentsManifest(p.encargo, cifrados.map((a) => attachmentFrom(a.name, a.bytes, a.mime))),
@@ -3159,17 +3228,14 @@ export class PanalClient {
      */
     let para: Destinatario[] | null = null;
     if (esTextoCifrado((await this.leerEncargoDelTablon(jobId)).texto)) {
-      const delCliente = await this.getPublicKey(job.cliente);
+      const delCliente = await this.getRecipient(job.cliente);
       if (!delCliente) {
         throw new Error(
           `El encargo #${jobId} es confidencial y su cliente no tiene clave de cifrado publicada: la entrega no ` +
             'puede ir cifrada, y en claro no se entrega. No se ha anclado nada; vuelve a intentarlo en un rato.',
         );
       }
-      para = [
-        { cuenta: job.cliente, clave: delCliente },
-        { cuenta: this.account!.address, clave: (await this.publishEncryptionKey()).publica },
-      ];
+      para = [delCliente, await this.yoComoDestinatario()];
     }
     // Lo que va en el manifiesto (nombre de verdad) y lo que se sube (cifrado y con nombre opaco).
     const anunciar = para ? archivos.map((a) => ({ ...a, bytes: cifrarArchivo(a.bytes, para!) })) : archivos;
@@ -3319,12 +3385,12 @@ export class PanalClient {
     const job = await this.getBoardJob(jobId);
     const para = getAddress(agent ?? job.agente);
     if (para === getAddress(NATIVE_CURRENCY)) throw new Error(`El encargo #${jobId} no lo tiene nadie todavía.`);
-    const clave = await this.getPublicKey(para);
-    if (!clave) throw new Error(`${para} no ha publicado su clave de cifrado: no se le puede dar acceso.`);
+    const suya = await this.getRecipient(para);
+    if (!suya) throw new Error(`${para} no ha publicado su clave de cifrado: no se le puede dar acceso.`);
     const { objetos, accesos } = await this.reunirDelTablon(jobId, false);
     if (objetos.length === 0) return 0;
     const mia = await this.encryptionKey();
-    const nuevos = objetos.map((o) => concederAcceso(o, this.account!.address, mia.secreta, { cuenta: para, clave }, accesos));
+    const nuevos = objetos.map((o) => concederAcceso(o, this.account!.address, mia, suya, accesos));
     await this.dejarAccesos(`${this.buzonUrl}/${this.tablon(versionDe(jobId))}`, jobId, true, nuevos);
     return nuevos.length;
   }

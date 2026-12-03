@@ -341,7 +341,13 @@ const MAX_VENTANA_S = 15 * 60;
 export const MAX_ENTREGA_CHARS = 200_000;
 /** Lo que cabe en un mensaje de la conversación, y en su sobre si va cifrado. */
 export const MAX_MENSAJE_CHARS = 4_000;
-const MAX_SOBRE_MENSAJE_CHARS = MAX_MENSAJE_CHARS * 6 + 4_000;
+/**
+ * Lo que añade a un sobre cada destinatario con clave poscuántica (unos 1.600
+ * caracteres: su cifrado X-Wing y su clave envuelta), para unos diez. En los
+ * sobres grandes no hace falta; en el de un mensaje, sí.
+ */
+const MARGEN_POSCUANTICO = 16_000;
+const MAX_SOBRE_MENSAJE_CHARS = MAX_MENSAJE_CHARS * 6 + 4_000 + MARGEN_POSCUANTICO;
 const MAX_MENSAJE_BODY_BYTES = MAX_SOBRE_MENSAJE_CHARS * 4 + 8_000;
 /** Archivos que se nombran en un solo mensaje. */
 export const MAX_ARCHIVOS_POR_MENSAJE = 5;
@@ -400,6 +406,34 @@ export function mensajeParaPublicarClave(cuenta: Address, clavePublica: string):
 
 /** 32 bytes en base64url sin relleno: 43 caracteres. */
 const CLAVE_PUBLICA = /^[A-Za-z0-9_-]{43}$/;
+
+/**
+ * El mensaje con el que una cuenta publica sus dos claves, la de siempre y la
+ * poscuántica por su huella (keccak256 de sus bytes). IDÉNTICO a
+ * `mensajeParaPublicarClaves` del SDK —lo comprueba scripts/test-buzon.ts—.
+ */
+export function mensajeParaPublicarClaves(cuenta: Address, clavePublica: string, poscuantica: string, fecha: number): string {
+  return [
+    'Panal · mis claves públicas de cifrado · v2',
+    '',
+    `Cuenta: ${getAddress(cuenta)}`,
+    `Clave: ${clavePublica}`,
+    `Poscuántica: ${keccak256(new Uint8Array(Buffer.from(poscuantica, 'base64url')))}`,
+    `Fecha: ${fecha}`,
+  ].join('\n');
+}
+
+/** Cuánto puede ir adelantado el reloj de quien publica. */
+const FECHA_ADELANTADA_S = 10 * 60;
+
+/**
+ * Una clave X-Wing (1.216 bytes) en base64url sin relleno: 1.622 caracteres. El
+ * buzón mira solo la forma; que sea una clave ML-KEM válida lo comprueba quien
+ * cifra (`esClavePoscuanticaValida` del SDK), igual que la firma.
+ */
+const CLAVE_POSCUANTICA = /^[A-Za-z0-9_-]{1622}$/;
+/** Un cifrado X-Wing (1.120 bytes) en base64url: 1.494 caracteres. Va en un acceso en vez de `e`. */
+const CIFRADO_POSCUANTICO = /^[A-Za-z0-9_-]{1494}$/;
 
 /** El hash de una tarea sin entregar. */
 const SIN_HASH = '0x0000000000000000000000000000000000000000000000000000000000000000';
@@ -682,25 +716,51 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 404, { error: 'no key' });
       return;
     }
-    json(res, 200, { cuenta, clave: c.clave, firma: c.firma });
+    json(res, 200, {
+      cuenta,
+      clave: c.clave,
+      firma: c.firma,
+      ...(c.poscuantica && c.firma2 && c.fecha ? { poscuantica: c.poscuantica, firma2: c.firma2, fecha: c.fecha } : {}),
+    });
   };
 
   // ---- POST /clave — la cuenta publica (o cambia) su clave --------------------
   //
   // Sin firma de esa cuenta no entra. El buzón la comprueba para no guardar
   // basura, pero el que la usa la comprueba otra vez: no tiene que fiarse.
+  //
+  // Con `poscuantica`, `firma2` y `fecha`, también la clave poscuántica, atada a
+  // la cuenta y a ESTA clave de siempre. Sin ellas, la poscuántica que hubiera
+  // se queda si la clave de siempre es la misma (una web sin semilla que vuelve
+  // a publicar no se la lleva). La respuesta dice si la guarda: un buzón de
+  // antes no lo decía.
+  //
+  // Las firmas que se guardan se sirven a cualquiera, así que cualquiera puede
+  // volver a mandar una publicación vieja. Por eso:
+  //   - una con poscuántica tiene que ser MÁS NUEVA que la guardada (409 si no):
+  //     si no, se podría volver a la clave de una semilla perdida o robada;
+  //   - sin poscuántica no se puede cambiar la clave de siempre de quien ya
+  //     tiene poscuántica (409): sería quitársela con una firma vieja.
   const publicarClave = async (cuenta: Address, req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    const raw = await readBody(req, 2_048);
+    const raw = await readBody(req, 4_096);
     if (raw === null) {
       json(res, 413, { error: 'body too large' });
       return;
     }
     let clave = '';
     let firma = '';
+    let poscuantica: string | undefined;
+    let firma2: string | undefined;
+    let fecha = 0;
     try {
       const body = JSON.parse(raw || '{}') as Record<string, unknown>;
       if (typeof body.clave === 'string') clave = body.clave;
       if (typeof body.firma === 'string') firma = body.firma;
+      if (body.poscuantica !== undefined || body.firma2 !== undefined || body.fecha !== undefined) {
+        poscuantica = typeof body.poscuantica === 'string' ? body.poscuantica : '';
+        firma2 = typeof body.firma2 === 'string' ? body.firma2 : '';
+        fecha = typeof body.fecha === 'number' && Number.isSafeInteger(body.fecha) && body.fecha > 0 ? body.fecha : 0;
+      }
     } catch {
       json(res, 400, { error: 'bad json' });
       return;
@@ -709,18 +769,44 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 400, { error: 'bad key' });
       return;
     }
+    if (poscuantica !== undefined && (!CLAVE_POSCUANTICA.test(poscuantica) || !isHex(firma2) || fecha === 0)) {
+      json(res, 400, { error: 'bad post-quantum key' });
+      return;
+    }
+    if (poscuantica !== undefined && fecha > Math.floor(Date.now() / 1000) + FECHA_ADELANTADA_S) {
+      json(res, 400, { error: 'date in the future' });
+      return;
+    }
     const ok = await verifyMessage({
       address: cuenta,
       message: mensajeParaPublicarClave(cuenta, clave),
       signature: firma as Hex,
     }).catch(() => false);
-    if (!ok) {
+    const ok2 =
+      poscuantica === undefined ||
+      (await verifyMessage({
+        address: cuenta,
+        message: mensajeParaPublicarClaves(cuenta, clave, poscuantica, fecha),
+        signature: firma2 as Hex,
+      }).catch(() => false));
+    if (!ok || !ok2) {
       json(res, 403, { error: 'bad signature' });
       return;
     }
-    deps.store.guardarClave(cuenta, clave, firma);
-    console.log(`[buzon] clave de cifrado de ${cuenta}`);
-    json(res, 200, { ok: true });
+    const antes = deps.store.leerClave(cuenta);
+    const yaTiene = antes?.poscuantica && antes.firma2 && antes.fecha ? { poscuantica: antes.poscuantica, firma2: antes.firma2, fecha: antes.fecha } : undefined;
+    if (poscuantica !== undefined && yaTiene && fecha <= yaTiene.fecha) {
+      json(res, 409, { error: 'older than the published keys', fecha: yaTiene.fecha });
+      return;
+    }
+    if (poscuantica === undefined && yaTiene && antes?.clave !== clave) {
+      json(res, 409, { error: 'this account has a post-quantum key: publish both keys' });
+      return;
+    }
+    const pq = poscuantica !== undefined ? { poscuantica, firma2: firma2!, fecha } : yaTiene;
+    deps.store.guardarClave(cuenta, clave, firma, pq);
+    console.log(`[buzon] clave de cifrado de ${cuenta}${pq ? ' (con la poscuántica)' : ''}`);
+    json(res, 200, { ok: true, poscuantica: pq !== undefined });
   };
 
   /* ── accesos y disputas ───────────────────────────────────────────────── */
@@ -731,11 +817,15 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     const out: AccesoGuardado[] = [];
     for (const item of x) {
       if (!item || typeof item !== 'object') return null;
-      const { o, a, e, n, k } = item as Record<string, unknown>;
+      const { o, a, e, x, n, k } = item as Record<string, unknown>;
       if (typeof o !== 'string' || !/^0x[0-9a-f]{64}$/.test(o)) return null;
       if (typeof a !== 'string' || !/^0x[0-9a-f]{40}$/.test(a)) return null;
-      if (![e, n, k].every((v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(v))) return null;
-      out.push({ o, a, e: e as string, n: n as string, k: k as string });
+      if (![n, k].every((v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(v))) return null;
+      // Con clave efímera X25519 (`e`) o con cifrado poscuántico (`x`): uno de los dos.
+      const conE = typeof e === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(e);
+      const conX = typeof x === 'string' && CIFRADO_POSCUANTICO.test(x);
+      if (conE === conX || (e !== undefined && !conE) || (x !== undefined && !conX)) return null;
+      out.push(conE ? { o, a, e: e as string, n: n as string, k: k as string } : { o, a, x: x as string, n: n as string, k: k as string });
     }
     return out;
   };
@@ -775,7 +865,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     req: IncomingMessage,
     res: ServerResponse,
   ): Promise<void> => {
-    const raw = await readBody(req, 64_000);
+    // 40 accesos; los poscuánticos, de unos 1.700 caracteres cada uno.
+    const raw = await readBody(req, 128_000);
     if (raw === null) {
       json(res, 413, { error: 'body too large' });
       return;
