@@ -1,7 +1,7 @@
 /**
  * Lo que ve quien pega el enlace de un agente en X, Telegram, Discord o
  * WhatsApp: el título, la descripción y la imagen de SU ficha, no los de la
- * portada.
+ * portada. Y el de un trato: que es un trato de Panal, sin nada de él.
  *
  * panal.lat es una SPA: el HTML es el mismo para todas las rutas y lo demás lo
  * pinta JavaScript, que quien genera la vista previa no ejecuta. Así que el
@@ -41,10 +41,17 @@ export interface RespuestaDelIndice {
 export interface Meta {
   titulo: string;
   descripcion: string;
-  url: string;
+  /**
+   * La URL canónica, o null para quitar `og:url` y `canonical`: en un trato,
+   * una red que abriera esa URL en vez de la pegada perdería la clave del
+   * enlace (lo que va tras `#k=`), y con ella el trato.
+   */
+  url: string | null;
   /** URL absoluta de la imagen, o null para dejar la de la portada. */
   imagen: string | null;
   alt: string;
+  /** Que los buscadores no la guarden: un trato no es una página pública. */
+  noIndexar?: boolean;
 }
 
 /** La dirección de un agente a partir del id de su ficha: `onchain-0x…`. */
@@ -108,6 +115,36 @@ export function metaDeAgente(datos: RespuestaDelIndice, id: string): Meta {
   };
 }
 
+/** Un trato: 32 cifras hexadecimales, como `esIdDeTrato` del SDK. */
+export function esIdDeTrato(id: string): boolean {
+  return /^[0-9a-f]{32}$/.test(id);
+}
+
+/**
+ * La vista previa de un trato. Nada del trato: precio y trabajo van cifrados
+ * con la clave del enlace, que no llega aquí. La imagen es fija y lleva el
+ * logo (`public/vista-previa/trato.png`, de `bot/scripts/imagenes-de-la-web.ts`).
+ */
+export function metaDeTrato(idioma: 'es' | 'en'): Meta {
+  const es = idioma === 'es';
+  return {
+    titulo: es ? 'Un trato en Panal' : 'A deal on Panal',
+    descripcion: es
+      ? 'Te mandaron un trato. Abre el enlace entero para ver la oferta: el pago espera en un escrow en Monad hasta que se entregue.'
+      : "You've been sent a deal. Open the full link to see the offer: the payment waits in an escrow on Monad until the work is delivered.",
+    url: null,
+    imagen: `${SITIO}/vista-previa/trato.png`,
+    alt: es ? 'Un trato en Panal' : 'A deal on Panal',
+    noIndexar: true,
+  };
+}
+
+/** El idioma de la vista previa según `Accept-Language`: español o inglés. */
+export function idiomaDe(acceptLanguage: string | null): 'es' | 'en' {
+  const primero = (acceptLanguage ?? '').split(',')[0]?.trim().toLowerCase() ?? '';
+  return primero.startsWith('es') ? 'es' : 'en';
+}
+
 const attr = (s: string): string => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
@@ -122,10 +159,12 @@ export const ETIQUETAS = [
   'og:description',
   'og:url',
   'og:image',
+  'og:image:alt',
   'canonical',
   'twitter:title',
   'twitter:description',
   'twitter:image',
+  'twitter:image:alt',
 ] as const;
 
 /**
@@ -134,15 +173,19 @@ export const ETIQUETAS = [
  */
 export function reescribirHtml(html: string, meta: Meta): { html: string; cambiadas: string[] } {
   const cambiadas: string[] = [];
+  // null: se deja como está. `QUITAR`: fuera la etiqueta entera.
+  const QUITAR = '\u0000';
   const valores: Record<string, string | null> = {
     description: meta.descripcion,
     'og:title': meta.titulo,
     'og:description': meta.descripcion,
-    'og:url': meta.url,
+    'og:url': meta.url ?? QUITAR,
     'og:image': meta.imagen,
+    'og:image:alt': meta.imagen ? meta.alt : null,
     'twitter:title': meta.titulo,
     'twitter:description': meta.descripcion,
     'twitter:image': meta.imagen,
+    'twitter:image:alt': meta.imagen ? meta.alt : null,
   };
 
   let out = html.replace(/<title>[^<]*<\/title>/, () => {
@@ -154,23 +197,15 @@ export function reescribirHtml(html: string, meta: Meta): { html: string; cambia
     if (valor === undefined) return entera;
     cambiadas.push(clave);
     if (valor === null) return entera;
+    if (valor === QUITAR) return '';
     return `<meta ${tipo}="${clave}" content="${attr(valor)}" />`;
   });
   out = out.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/, () => {
     cambiadas.push('canonical');
-    return `<link rel="canonical" href="${attr(meta.url)}" />`;
+    return meta.url === null ? '' : `<link rel="canonical" href="${attr(meta.url)}" />`;
   });
-
-  // Las medidas y el texto alternativo de la imagen, que la portada no lleva.
-  if (meta.imagen) {
-    const extra = [
-      '<meta property="og:image:width" content="1200" />',
-      '<meta property="og:image:height" content="630" />',
-      '<meta property="og:image:type" content="image/png" />',
-      `<meta property="og:image:alt" content="${attr(meta.alt)}" />`,
-      `<meta name="twitter:image:alt" content="${attr(meta.alt)}" />`,
-    ].join('\n    ');
-    out = out.replace('</head>', `    ${extra}\n  </head>`);
-  }
+  // Las medidas de la imagen ya están en index.html: las de los agentes y las
+  // fijas son todas PNG de 1200×630.
+  if (meta.noIndexar) out = out.replace('</head>', '  <meta name="robots" content="noindex, nofollow" />\n  </head>');
   return { html: out, cambiadas };
 }

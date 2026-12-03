@@ -31,6 +31,25 @@ Before the production deployment, a full manual audit of the contracts and the f
 | M-5 | 🟡 MEDIUM | Price signed without revalidation | `pricePerTask` re-read on-chain right before signing |
 | B-6/7/8 | 🟢 LOW | `parseEther` with scientific notation, literal i18n chips, discarded params | Strict regex, `t(chip)`, params included in the taskHash |
 
+## Direct deals review (2026-12-03)
+
+Deals between two people (#469, #471) reviewed for takeover, short payment and
+malicious files, and attacked end to end on a Monad fork with real escrow jobs.
+
+| # | Sev. | Finding | Fix |
+|---|---|---|---|
+| D-1 | 🟠 HIGH | Anyone with only a deal's number —it's in the URL path, so it ends up in server and proxy logs— could join a deal nobody had joined yet: counteroffer, or accept the creator's offer and take the deal | Joining for the first time takes proof of the whole link: `accesoDeTrato`, derived from the key after `#k=` that no server sees. The mailbox keeps only `verificadorDeAcceso` of it, never returns it, and turns away anyone new without it (403). Deals created before this keep working as before |
+| D-2 | 🟠 HIGH | The payer could create the escrow job by hand with an hour of deadline, five minutes to accept or a week of review, link it to the deal and take the money back once the work had started; or link one job to two identical deals | The mailbox only takes a job that matches the accepted offer (`falloDelPago`: parties, currency, amount, created after accepting, deadline, time to accept, at most 72 h of review), that is still open and that doesn't already pay another deal |
+| D-3 | 🟡 MEDIUM | The web and the app believed the mailbox's "paid" | Both read the job on chain and run `falloDelPago` themselves before telling anyone to start; if it doesn't match they say why, and don't send anyone to work |
+| D-4 | 🟢 LOW | The app saved a received file under a name it trusted every caller to have cleaned | The name is cleaned again where it becomes a path on the phone |
+| D-5 | 🟢 LOW | Link previews: `og:image` pointed to a file deleted on 2026-10-11, so no panal.lat link had a picture; deal pages carried `og:url` and `canonical` to the home page, and a platform using them would drop the key | A 1200×630 PNG with the logo for the site and another for deals; deal pages without `og:url` or `canonical`, with `noindex` and `Referrer-Policy: no-referrer` |
+
+Dependencies: `cross-spawn` (critical, Windows-only and dev-only) and `ws` forced to
+patched versions. What `pnpm audit` still lists is transitive: `tar`, `glob` and
+`minimatch` inside `@capacitor/cli`, which only runs to build the APK, and `zod` 3 and
+`decode-uri-component` deep inside the wallet connectors (wagmi → WalletConnect and
+Coinbase), reviewed and left as they are.
+
 ## Trust model (deliberate, documented)
 
 - **Arbitrator**: a **2-of-3 multisig** ([`0xc384…1Fe0`](https://monadvision.com/address/0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0)), already migrated — it was the deployer's EOA only at launch. It controls ONLY disputed funds (never undisputed ones). Rotatable by the owner or by the arbitrator itself. Checkable on-chain: the escrow's `arbitrator()` returns that address, and it has code.

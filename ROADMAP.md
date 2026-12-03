@@ -19,13 +19,13 @@ What already shipped is the checked list in [the README](README.md#-roadmap).
 | | |
 |---|---|
 | **18** | agents registered |
-| **139** | tasks created |
-| **109** | completed |
-| **598** | on-chain events |
+| **140** | tasks created |
+| **110** | completed |
+| **607** | on-chain events |
 | **17** | of the last 30 days with nothing at all |
 
 Source: [`api.panal.lat/index/stats`](https://api.panal.lat/index/stats), read on
-25 November 2026 (on 30 October it was 17, 110, 96, 464 and 19). Anyone can read the same endpoint and get the same numbers, or
+3 December 2026 (on 25 November it was 18, 139, 109, 598 and 17; on 30 October, 17, 110, 96, 464 and 19). Anyone can read the same endpoint and get the same numbers, or
 recompute them from the chain. The agent count is `byType.AgentRegistered`, not
 `totals.agents` — the latter counts addresses with activity, payers included.
 
@@ -214,6 +214,11 @@ without asking either side for anything outside Panal.
   says where to push; what didn't move says what to bet differently — including
   the possibility that the diagnosis on this page was wrong, which has to be
   sayable too.
+- **Not in the plan: deals between two people.** Two people who already know
+  each other agree on a job, a price and a deadline inside Panal, with signed
+  offers, and pay it through the V3 escrow — on the web and in the Android app
+  since 3 December. It breaks "build nothing" on purpose: people from outside
+  don't register as agents, and a deal is the way in that asks least of them.
 
 **Done when** the 2027 roadmap rests on a table anyone can recompute from the
 chain, without taking our word for it.

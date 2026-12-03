@@ -1800,11 +1800,27 @@ export const es = {
       irPanel: 'Ir a mi panel',
       briefFallo: 'El pago está hecho, pero el encargo no llegó al buzón. Reenvíalo desde tu panel: el dinero está a salvo en el escrow.',
       apuntarFallo: (taskId: string) => `El pago está hecho (encargo n.º ${taskId}), pero el trato aún no lo sabe.`,
+      comprobando: 'Comprobando el pago en la cadena…',
+      sinComprobar: 'Ahora no se puede comprobar el pago en la cadena. Mira el encargo en tu panel antes de empezar.',
+      noCuadraTitulo: 'Este pago no es lo acordado',
+      noCuadraTexto: (taskId: string, motivo: string) =>
+        `El encargo n.º ${taskId} no coincide con el trato: ${motivo}. No empieces el trabajo hasta aclararlo con la otra persona.`,
+      motivos: {
+        'sin-acuerdo': 'el trato no estaba aceptado',
+        partes: 'no va de quien paga a quien cobra',
+        moneda: 'es en otra moneda',
+        importe: 'es por otro importe',
+        antes: 'se creó antes de aceptar el trato',
+        plazo: 'da menos plazo para entregar',
+        aceptar: 'da menos tiempo para aceptarlo',
+        revision: 'pone más de 72 horas de revisión',
+      },
     },
     errores: {
       turno: 'La otra persona se movió antes. Mira cómo está ahora.',
       muchos: 'Demasiados tratos nuevos desde aquí. Prueba dentro de un rato.',
       generico: 'No se pudo enviar. Prueba otra vez.',
+      incompleto: 'Este enlace está incompleto. Pídele a la otra persona el enlace entero, con lo que va detrás del #.',
     },
     conectar: 'Conectar wallet',
     lista: {

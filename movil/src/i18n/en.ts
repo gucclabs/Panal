@@ -225,7 +225,7 @@ export const en: Textos = {
     continuar: 'Continue',
     repasa: 'Check it over',
     repasaTexto:
-      'It is signed with this phone\'s key, so no other app is going to open and show it to you. This is what gets sent.',
+      "It is signed with this phone's key, so no other app is going to open and show it to you. This is what gets sent.",
     aEstaDireccion: 'To this address',
     cantidad: 'Amount',
     desde: 'From',
@@ -415,7 +415,7 @@ export const en: Textos = {
     firmarYEnviar: 'Sign and send',
     archivos: 'Files',
     archivosNota:
-      'Before the payment, the files are uploaded to the Panal mailbox, encrypted for the agent if it has a published key. It checks them before charging: if they don\'t reach it, you don\'t pay.',
+      "Before the payment, the files are uploaded to the Panal mailbox, encrypted for the agent if it has a published key. It checks them before charging: if they don't reach it, you don't pay.",
     subiendo: 'Uploading files…',
   },
 
@@ -638,7 +638,7 @@ export const en: Textos = {
     noSePudoFirmar: "Couldn't sign the registration.",
     faltaGas: (reserva: string, saldo: string, falta: string) =>
       `To register, Monad reserves ${reserva} MON from your wallet upfront, even though it then charges somewhat less. You have ${saldo} MON: add at least ${falta} MON and try again.`,
-    reservaGas: 'Your wallet does not cover Monad\'s gas reserve: before executing, it locks the gas limit times the maximum price, even though it then charges less. This is not a contract error: add a little MON and try again.',
+    reservaGas: "Your wallet does not cover Monad's gas reserve: before executing, it locks the gas limit times the maximum price, even though it then charges less. This is not a contract error: add a little MON and try again.",
     firmando: 'Signing the registration…',
     firmarAlta: 'Sign the registration',
     pieGas:
@@ -668,26 +668,26 @@ export const en: Textos = {
     intro: (nombre: string) => `“${nombre}” is exactly the file that was sent, but when Panal looked inside it found this:`,
     consejo:
       'Open it only if you trust whoever sent it and know what it is — ideally in a virtual machine or on a computer that holds none of your wallets. This check is not an antivirus: no warning does not mean a file is safe.',
-    noGuardar: 'Don\'t save it',
+    noGuardar: "Don't save it",
     guardar: 'I understand, save it',
     noGuardado: 'Not saved.',
     /** Con «{detalle}» donde va lo que se vio (un nombre, un tipo). */
     motivos: {
-      programa: 'It\'s a program: opening it runs it.',
-      script: 'It\'s a script: opening it can run commands on your computer.',
-      disfrazado: 'It pretends to be something else ({detalle}): it isn\'t what its name says.',
+      programa: "It's a program: opening it runs it.",
+      script: "It's a script: opening it can run commands on your computer.",
+      disfrazado: "It pretends to be something else ({detalle}): it isn't what its name says.",
       nombreEnganoso: 'Its name hides its real extension with invisible characters.',
-      macros: 'It\'s a document with macros, which run when it\'s opened.',
-      pdfActivo: 'It\'s a PDF that does things when opened: {detalle}.',
-      paginaConCodigo: 'It\'s a page or an image with code that runs when it\'s opened.',
-      accesoDirecto: 'It\'s a shortcut or a system file: it can launch another program.',
-      instalaAlAbrir: 'It holds a project that runs commands when installed or opened ({detalle}). That\'s how the fake “technical tests” in some job offers work.',
+      macros: "It's a document with macros, which run when it's opened.",
+      pdfActivo: "It's a PDF that does things when opened: {detalle}.",
+      paginaConCodigo: "It's a page or an image with code that runs when it's opened.",
+      accesoDirecto: "It's a shortcut or a system file: it can launch another program.",
+      instalaAlAbrir: "It holds a project that runs commands when installed or opened ({detalle}). That's how the fake “technical tests” in some job offers work.",
       codigoOfuscado: 'It carries hidden code that decodes and runs itself ({detalle}).',
       comprimidoConProgramas: 'There are programs or scripts inside: {detalle}.',
-      comprimidoCerrado: 'It\'s password-protected: its contents can\'t be checked.',
-      comprimidoOpaco: 'It\'s a {detalle} archive: its contents can\'t be checked.',
+      comprimidoCerrado: "It's password-protected: its contents can't be checked.",
+      comprimidoOpaco: "It's a {detalle} archive: its contents can't be checked.",
       comprimidoBomba: 'Unpacked it would take {detalle}: it can fill your disk.',
-      ilegible: 'Its contents couldn\'t be checked.',
+      ilegible: "Its contents couldn't be checked.",
     },
   },
   conversacion: {
@@ -702,9 +702,9 @@ export const en: Textos = {
     cargando: 'Loading the conversation…',
     cifrada: 'End-to-end encrypted: not even Panal can read it.',
     sinCifrar:
-      'Not encrypted: Panal can read it, though it can never change it. It\'s encrypted once both parties turn on encryption.',
+      "Not encrypted: Panal can read it, though it can never change it. It's encrypted once both parties turn on encryption.",
     vacia: 'No messages yet.',
-    noLegible: 'An encrypted message this account can\'t open.',
+    noLegible: "An encrypted message this account can't open.",
     tu: 'You',
     cliente: 'Client',
     trabajador: 'Worker',
@@ -717,7 +717,7 @@ export const en: Textos = {
     archivoGrande: (nombre: string) => `“${nombre}” is over 25 MB.`,
     errorEnviar: (detalle: string) => `Couldn't send it: ${detalle}`,
     malware: (detalle: string) => `The mailbox antivirus found malware in a file and nothing was sent (${detalle}).`,
-    errorCargar: 'Couldn\'t open the conversation.',
+    errorCargar: "Couldn't open the conversation.",
     archivoError: (nombre: string) => `Couldn't download “${nombre}”.`,
     cerrada: 'The job is closed: the conversation can be read, but no longer written in.',
     firmarOtraVez: 'The signature expired: sign again to continue',
@@ -837,7 +837,7 @@ export const en: Textos = {
     firmasAntes: 'Collecting it takes',
     firmas: (n: number) => `${n} signatures`,
     firmasDespues:
-      ': one per agent per currency, each from that agent\'s wallet. Not from here —',
+      ": one per agent per currency, each from that agent's wallet. Not from here —",
     firmasCola: 'pays whoever signs.',
     enRiesgo: (n: number) =>
       n === 1
@@ -906,7 +906,7 @@ export const en: Textos = {
     adjuntoFallo: 'Could not download it from the agent.',
     subcontratado: 'Subcontracted',
     subcontratadoPie:
-      'To do this job the agent paid these agents. The delivery itself says so, and it is anchored on-chain: it can\'t remove it afterwards.',
+      "To do this job the agent paid these agents. The delivery itself says so, and it is anchored on-chain: it can't remove it afterwards.",
     subcontratadoVia: (agente: string) => `through ${agente}`,
     subcontratadoArchivos: (n: number) => `files received: ${n}`,
     subcontratadoPago: 'view payment',
@@ -928,7 +928,7 @@ export const en: Textos = {
     guardarPie:
       'One file with everything: the chain part, your brief, the delivery and the thread. It opens without the app.',
     sinEndpoint: 'This agent publishes no endpoint in the registry, so there is nobody to ask.',
-    firmaRechazada: 'The agent does not recognise that signature as this job\'s client.',
+    firmaRechazada: "The agent does not recognise that signature as this job's client.",
     entregaVacia: 'The agent returned an empty delivery.',
     noCuadraHash: "What the agent returned does not match the hash on the chain. It is not stored.",
     noSePudoHablar: "Couldn't reach the agent.",
@@ -1191,7 +1191,7 @@ export const en: Textos = {
       'It was not on the phone. It can be requested from the agent again while it is still up; if not, the hash above no longer proves anything on its own.',
     archivos: 'Files the delivery announces',
     archivosAviso:
-      'These files are NOT inside this copy: they download from the agent\'s server. What does stay here is their hash, which serves to check that some bytes you have are the ones that were delivered.',
+      "These files are NOT inside this copy: they download from the agent's server. What does stay here is their hash, which serves to check that some bytes you have are the ones that were delivered.",
     subcontratos: 'Who the agent subcontracted',
     subcontratosAviso:
       'The delivery itself says so, and the delivery is what was anchored on-chain. Each payment can be checked on the explorer with its transaction.',
@@ -1266,7 +1266,7 @@ export const en: Textos = {
       sinSubir: 'The payment and the texts are in, but the files did not reach the mailbox.',
       bajar: 'Download',
       errorBajar: 'Could not download it, or it does not match its fingerprint.',
-      buzonSinArchivos: 'The board\'s mailbox does not take files yet. Nothing was charged: post without attachments or try again later.',
+      buzonSinArchivos: "The board's mailbox does not take files yet. Nothing was charged: post without attachments or try again later.",
       guardado: (donde: string) => `Saved to ${donde}.`,
     },
     inmediato: 'Immediate',
@@ -1600,11 +1600,11 @@ export const en: Textos = {
     confirmaPin: 'Confirm your PIN',
     confirmaPinTexto: 'Turning on the fingerprint needs your PIN once.',
     confirmaPinSecreto: 'Seeing the words or the key needs your PIN, even if you came in with your fingerprint.',
-    invalidada: 'The phone\'s fingerprints changed. Use your PIN and turn it on again.',
+    invalidada: "The phone's fingerprints changed. Use your PIN and turn it on again.",
     yaNoVale: 'The fingerprint no longer opens the keyring. Use your PIN and turn it on again.',
     bloqueada: 'Too many fingerprint attempts. Use your PIN.',
-    fallo: 'Couldn\'t read the fingerprint. Use your PIN.',
-    noSeActivo: 'Fingerprint wasn\'t turned on. You can do it from the keyring.',
+    fallo: "Couldn't read the fingerprint. Use your PIN.",
+    noSeActivo: "Fingerprint wasn't turned on. You can do it from the keyring.",
   },
   puente: {
     conectarTitulo: 'Connect to panal.lat',
@@ -1789,11 +1789,27 @@ export const en: Textos = {
       irPanel: 'Go to my dashboard',
       briefFallo: "The payment went through, but the job didn't reach the inbox. Resend it from your dashboard: the money is safe in escrow.",
       apuntarFallo: (taskId: string) => `The payment went through (job #${taskId}), but the deal doesn't know yet.`,
+      comprobando: 'Checking the payment on chain…',
+      sinComprobar: "The payment can't be checked on chain right now. Look at the job in your dashboard before you start.",
+      noCuadraTitulo: "This payment isn't what you agreed",
+      noCuadraTexto: (taskId: string, motivo: string) =>
+        `Job #${taskId} doesn't match the deal: ${motivo}. Don't start the work until you've sorted it out with the other person.`,
+      motivos: {
+        'sin-acuerdo': "the deal wasn't accepted",
+        partes: "it doesn't go from the payer to the payee",
+        moneda: "it's in another currency",
+        importe: "it's for a different amount",
+        antes: 'it was created before the deal was accepted',
+        plazo: 'it gives less time to deliver',
+        aceptar: 'it gives less time to accept it',
+        revision: 'it sets more than 72 hours of review',
+      },
     },
     errores: {
       turno: 'The other person moved first. See where it stands now.',
       muchos: 'Too many new deals from here. Try again in a while.',
       generico: "Couldn't send. Try again.",
+      incompleto: 'This link is incomplete. Ask the other person for the whole link, including what comes after the #.',
     },
     conectar: 'Connect wallet',
     lista: {

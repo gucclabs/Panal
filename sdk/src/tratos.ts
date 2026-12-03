@@ -232,6 +232,12 @@ export interface Trato {
   cancelado?: { por: Address; firma: Hex; ts: number };
   /** El encargo del escrow que lo paga, en cuanto existe. */
   tarea?: { taskId: string; ts: number };
+  /**
+   * `verificadorDeAcceso` del acceso del creador: lo que el buzón le pide a
+   * quien entra por primera vez (ver `accesoDeTrato`). Solo lo guarda el buzón,
+   * que no lo devuelve. Los tratos anteriores a diciembre de 2026 no lo llevan.
+   */
+  verificador?: Hex;
   creado: number;
   actualizado: number;
 }
@@ -345,4 +351,112 @@ export function contieneEnlaces(texto: string): boolean {
 /** Normaliza una dirección para comparar y guardar. */
 export function cuentaDeTrato(a: string): Address {
   return getAddress(a);
+}
+
+/* ── entrar en un trato: con el enlace entero ────────────────────────────── */
+
+/**
+ * La prueba de que quien entra tiene el enlace ENTERO, no solo el número.
+ *
+ * El número va en la ruta (`/trato/<id>`) y por eso acaba en sitios que no son
+ * la conversación entre las dos personas: los registros de un servidor o de un
+ * proxy. La clave no: va detrás del `#` y no sale del dispositivo. Con solo el
+ * número, alguien podía colarse como «la otra parte» —contraofertar o aceptar
+ * antes que ella— y quedarse con el trato. Ahora quien entra por primera vez
+ * trae esto, que solo sale de la clave.
+ *
+ * El buzón guarda `verificadorDeAcceso(acceso)`, que le manda el creador. Del
+ * verificador no se saca el acceso, ni del acceso la clave: el buzón sigue sin
+ * poder leer la descripción. keccak256 no admite extensión de longitud, así que
+ * con la clave secreta dentro sirve como función con clave.
+ */
+export function accesoDeTrato(clave: string, id: string): Hex {
+  return keccak256(toBytes(`${TRATO_V1}:acceso:${id}:${clave}`));
+}
+
+/** Lo que guarda el buzón para comprobar un acceso sin poder fabricarlo. */
+export function verificadorDeAcceso(acceso: Hex): Hex {
+  return keccak256(acceso);
+}
+
+/** Un acceso o un verificador bien formado: 32 bytes en hex. */
+export function esAccesoDeTrato(x: unknown): x is Hex {
+  return typeof x === 'string' && /^0x[0-9a-f]{64}$/.test(x);
+}
+
+/* ── el pago: que el encargo sea el acordado ─────────────────────────────── */
+
+/** Las horas que tiene quien paga para revisar la entrega de un trato. */
+export const REVISION_DE_TRATO_HORAS = 72;
+
+/**
+ * Lo que el plazo de un encargo se puede quedar corto respecto al acordado:
+ * quien paga calcula la fecha límite antes de firmar, y la wallet puede tardar.
+ */
+export const HOLGURA_DEL_PAGO_S = 3_600;
+
+/** La diferencia que se acepta entre el reloj del buzón y el de la cadena. */
+const RELOJ_S = 600;
+
+/** Lo que hay que mirar de un encargo del escrow V3 para saber si paga un trato. */
+export interface EncargoDeTrato {
+  client: Address;
+  worker: Address;
+  currency: Address;
+  amount: bigint;
+  createdAt: bigint;
+  deadline: bigint;
+  acceptBy: bigint;
+  reviewWindow: number;
+}
+
+export type FalloDelPago =
+  /** El trato aún no está aceptado: no hay nada que pagar. */
+  | 'sin-acuerdo'
+  /** No es de quien paga a quien cobra. */
+  | 'partes'
+  | 'moneda'
+  | 'importe'
+  /** Se creó antes de aceptar el trato: es otro encargo. */
+  | 'antes'
+  /** Menos plazo para entregar del acordado. */
+  | 'plazo'
+  /** Menos tiempo para aceptarlo: quien paga podría recuperar el dinero antes de tiempo. */
+  | 'aceptar'
+  /** Más revisión de la normal: quien cobra esperaría más a cobrar. */
+  | 'revision';
+
+/**
+ * Si un encargo del escrow paga de verdad lo que el trato acordó, o qué falla.
+ *
+ * Lo comprueban el buzón antes de dar el trato por pagado y la web y la app
+ * antes de decirle a nadie que empiece a trabajar: quien paga crea el encargo
+ * con su wallet, y podría crearlo a mano con un plazo de una hora en vez de
+ * siete días para recuperar el dinero en cuanto venza.
+ *
+ * Solo mira lo que no cambia después: un encargo ya entregado o cerrado sigue
+ * siendo el que pagó el trato. Que no se use el mismo encargo para dos tratos
+ * lo comprueba el buzón, que los ve todos.
+ */
+export function falloDelPago(
+  t: Trato,
+  e: EncargoDeTrato,
+  monedas: Record<MonedaDeTrato, Address>,
+): FalloDelPago | null {
+  const acordada = t.aceptado ? t.ofertas.find((o) => o.n === t.aceptado!.n) : undefined;
+  if (!t.aceptado || !acordada) return 'sin-acuerdo';
+  const { paga, cobra } = partesDe(t);
+  if (!paga || !cobra || e.client.toLowerCase() !== paga.toLowerCase() || e.worker.toLowerCase() !== cobra.toLowerCase()) {
+    return 'partes';
+  }
+  if (e.currency.toLowerCase() !== monedas[acordada.terminos.moneda].toLowerCase()) return 'moneda';
+  if (e.amount !== importeDeTrato(acordada.terminos)) return 'importe';
+  const creado = Number(e.createdAt);
+  if (creado * 1000 < t.aceptado.ts - RELOJ_S * 1000) return 'antes';
+  const plazo = acordada.terminos.plazoDias * 86_400;
+  if (Number(e.deadline) - creado < plazo - HOLGURA_DEL_PAGO_S) return 'plazo';
+  // Quien paga bien da para aceptar el plazo menos un cuarto de hora.
+  if (Number(e.acceptBy) - creado < plazo - 900 - HOLGURA_DEL_PAGO_S) return 'aceptar';
+  if (e.reviewWindow > REVISION_DE_TRATO_HORAS * 3_600) return 'revision';
+  return null;
 }

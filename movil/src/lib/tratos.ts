@@ -38,6 +38,8 @@ export function falloDeTrato(T: Textos, err: unknown): string | null {
   if (esRechazoDeFirma(err)) return null;
   if (err instanceof ErrorDeTrato) {
     if (err.codigo === 'not your turn' || err.codigo.startsWith('deal is')) return T.trato.errores.turno;
+    // Quien entra por primera vez trae el acceso del enlace; sin él, el enlace no estaba entero.
+    if (err.codigo === 'no access') return T.trato.errores.incompleto;
     if (err.status === 429) return T.trato.errores.muchos;
   }
   return T.trato.errores.generico;
