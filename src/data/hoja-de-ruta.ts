@@ -48,7 +48,7 @@ function mes(clave: string, puntos: number): MesRuta {
   };
 }
 
-export const MESES_RUTA: MesRuta[] = [mes('sep', 4), mes('oct', 4), mes('nov', 6), mes('dic', 4)];
+export const MESES_RUTA: MesRuta[] = [mes('sep', 4), mes('oct', 4), mes('nov', 6), mes('dic', 5)];
 
 /**
  * Google Play va en su propia franja y no dentro de un mes: es papeleo y

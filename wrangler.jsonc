@@ -15,9 +15,9 @@
   "compatibility_date": "2026-09-07",
 
   // El sitio es una SPA estática y Cloudflare sirve `dist/` sin pasar por código
-  // nuestro, con UNA excepción: las fichas de los agentes. Esas pasan por
-  // `worker/index.ts`, que les pone el título, la descripción y la imagen de
-  // cada agente para que el enlace se vea al pegarlo en X, Telegram o Discord.
+  // nuestro, con DOS excepciones: las fichas de los agentes y los tratos. Esas
+  // pasan por `worker/index.ts`, que les pone el título, la descripción y la
+  // imagen para que el enlace se vea al pegarlo en X, Telegram o WhatsApp.
   "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
@@ -27,7 +27,7 @@
     // sin invocarlo (y sin que cuente como petición del Worker). Con una lista
     // aquí, Cloudflare deja de mirar `Sec-Fetch-Mode` para decidirlo: manda lo
     // que diga la lista. Exige wrangler 4.20 o más nuevo.
-    "run_worker_first": ["/agente/*"],
+    "run_worker_first": ["/agente/*", "/trato/*"],
 
     // Cualquier ruta que no exista como archivo devuelve index.html con un 200,
     // que es lo que necesita react-router para que /agentes/lex cargue al

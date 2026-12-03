@@ -1706,11 +1706,27 @@ export const zh: Textos = {
       irPanel: '前往我的面板',
       briefFallo: '付款已完成，但订单没有送达信箱。请在面板中重新发送：钱在托管中是安全的。',
       apuntarFallo: (taskId: string) => `付款已完成（订单 ${taskId}），但约定还不知道。`,
+      comprobando: '正在链上核对付款…',
+      sinComprobar: '现在无法在链上核对付款。开始工作前，请先在你的面板里查看这笔订单。',
+      noCuadraTitulo: '这笔付款与约定不符',
+      noCuadraTexto: (taskId: string, motivo: string) =>
+        `订单编号 ${taskId} 与约定不一致：${motivo}。在和对方说清楚之前，请不要开始工作。`,
+      motivos: {
+        'sin-acuerdo': '约定尚未被接受',
+        partes: '不是从付款方付给收款方',
+        moneda: '币种不同',
+        importe: '金额不同',
+        antes: '它在约定被接受之前就已创建',
+        plazo: '交付期限比约定的短',
+        aceptar: '接受订单的时间比约定的短',
+        revision: '审核期超过 72 小时',
+      },
     },
     errores: {
       turno: '对方先操作了。请查看现在的状态。',
       muchos: '从这里创建的新约定太多了。请稍后再试。',
       generico: '发送失败，请重试。',
+      incompleto: '这个链接不完整。请向对方要完整的链接，包括 # 后面的部分。',
     },
     conectar: '连接钱包',
     lista: {

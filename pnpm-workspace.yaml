@@ -86,9 +86,22 @@ minimumReleaseAgeExclude:
 #     es 0.5.1, que ya es solo ESM, y query-string 7 lo carga con `require`.
 # Tampoco entran en el bundle —WalletConnect se empaqueta sin query-string y nadie
 # del bundle usa zod—, así que forzarlas rompería librerías para nada.
+#
+# Añadidas el 2026-12-03:
+#   - ws 8.23 y 7.5.14 (viem, WalletConnect, Solana de Coinbase): un pong sin
+#     límite que agota la memoria. En el navegador ws no se carga —se usa el
+#     WebSocket del navegador— y el bot no abre WebSockets, pero es la misma
+#     versión mayor y cuesta nada.
+#   - cross-spawn 7.1 (cross-env, de drei): inyección de órdenes en Windows al
+#     lanzar .bat. Solo es una herramienta de desarrollo y aquí todo corre en
+#     Linux; la crítica de Dependabot, cerrada igual.
+#   - tar <8 (`@capacitor/cli`) se queda: solo lo usa la CLI al montar el
+#     proyecto de Android, con plantillas propias, y tar 8 cambia la API.
 overrides:
   axios: ^1.20.0
-  'ws@>=8.0.0 <8.21.0': ^8.21.0
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  'ws@>=7.0.0 <7.5.14': ^7.5.14
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
   'follow-redirects@<1.16.2': ^1.16.2
   'postcss-selector-parser@>=6.0.0 <6.1.5': ^6.1.5
   'uuid@<11.1.1': ^11.1.1

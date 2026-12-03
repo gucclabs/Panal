@@ -14,6 +14,7 @@
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
+import { sanitizeFileName } from '@panal/sdk';
 import type { Expediente } from '@/lib/expedientes';
 import { formatBytes } from '@/lib/deliveredFiles';
 import { revisarAntesDeGuardar } from '@/lib/revisionDeArchivos';
@@ -247,10 +248,13 @@ function aBase64(datos: Blob): Promise<string> {
  * se guarda ya no abre. Capacitor escribe binario cuando `data` va en base64 y
  * NO se le pasa `encoding`, así que la conversión es obligatoria.
  *
- * El nombre llega ya limpio de `parseFilesManifest` —lo escribe el agente, y
- * `sanitizeFileName` le quita las barras— así que no puede salirse de la caché.
+ * El nombre suele llegar ya limpio de `parseFilesManifest` —lo escribe el
+ * agente, y `sanitizeFileName` le quita las barras—, pero aquí se limpia otra
+ * vez: este es el único sitio donde un nombre que mandó otro se convierte en
+ * ruta del teléfono, y no puede depender de que cada llamada se acordara.
  */
-export async function guardarArchivo(nombre: string, datos: Blob): Promise<Resultado> {
+export async function guardarArchivo(nombreQueLlega: string, datos: Blob): Promise<Resultado> {
+  const nombre = nombreSeguro(nombreQueLlega);
   // Todo lo que se guarda aquí lo mandó otro: se revisa antes. Si la revisión
   // ve algo, la hoja de aviso pregunta; decir que no es `cancelado`, no un fallo.
   if (!(await revisarAntesDeGuardar(nombre, new Uint8Array(await datos.arrayBuffer()), datos.type))) {
@@ -290,6 +294,15 @@ export async function guardarArchivo(nombre: string, datos: Blob): Promise<Resul
     // Cerrar el menú de compartir tira un error, y no es un fallo.
     if (/cancel/i.test(msg)) return { ok: true, donde: textos().copia.elTelefono };
     return { ok: false, porque: msg };
+  }
+}
+
+/** Un nombre que no se sale de la caché; si no queda nada, uno genérico. */
+export function nombreSeguro(nombre: string): string {
+  try {
+    return sanitizeFileName(nombre);
+  } catch {
+    return 'archivo-de-panal';
   }
 }
 

@@ -4,17 +4,22 @@
 
 ## Pending now
 
-`@panal/sdk` 0.35.0, `panal-mcp` 0.29.0 and `create-panal-agent` 0.37.0 —deals
-between two people: the SDK carries the deal format (ids, keys, encrypted offers,
-the signed messages, `leerEnlaceDeTrato`) and the `privado` token, and
-`searchAgents` leaves private profiles out; `panal-mcp` and the template move to
-`^0.35.0` so their searches leave them out too—. In this order: the SDK, then
-`panal-mcp` (and `mcp/scripts/publicar-en-registro.sh` with `server.json` at
-0.29.0), then `create-panal-agent`. `mcp.panal.lat` doesn't wait for npm: it's
-built from the repo when .207 is updated. Our six agents don't take part in deals
-and don't need the new engine.
+`@panal/sdk` 0.36.0 —deals that can't be taken over or paid short: whoever
+joins a deal proves they have the whole link (`accesoDeTrato`,
+`verificadorDeAcceso`), and `falloDelPago` checks that the escrow job paying a
+deal is what was agreed (parties, currency, amount, deadline, time to accept,
+review)—. Only the SDK: `panal-mcp` and the template don't use deals, so they
+don't need a new version; they move to `^0.36.0` in the repo and will carry it
+next time they're published. Still pending from before:
+`mcp/scripts/publicar-en-registro.sh` with `server.json` at 0.29.0, so the
+official MCP Registry shows `lat.panal/panal` 0.29.0.
 
-The latest published (2026-12-01): `@panal/sdk` 0.34.1, `panal-mcp` 0.28.1 and
+The latest published (2026-12-03): `@panal/sdk` 0.35.0, `panal-mcp` 0.29.0 and
+`create-panal-agent` 0.37.0 —deals between two people: the deal format (ids,
+keys, encrypted offers, the signed messages, `leerEnlaceDeTrato`) and the
+`privado` token; `searchAgents` leaves private profiles out (#469, #471)—.
+
+Before that (2026-12-01): `@panal/sdk` 0.34.1, `panal-mcp` 0.28.1 and
 `create-panal-agent` 0.36.1 —the V3 contracts called V3 in every text people read
 (#465)—. Before that (2026-11-25): `@panal/sdk` 0.34.0, `panal-mcp` 0.28.0 and
 `create-panal-agent` 0.36.0 —registering in any currency on the list, USDC

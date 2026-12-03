@@ -400,6 +400,31 @@ ids and keys, the envelopes, the messages each side signs (`mensajeDeOferta`,
 mailbox. Talking to the mailbox is left to the client. Whoever gets paid
 activates a profile with `tokenPrivado()` (see the metadata above).
 
+Two checks keep a deal from being taken over or paid short (since 0.36):
+
+- **Joining takes the whole link, not just the number.** The id ends up in
+  server logs; the key doesn't. Whoever creates the deal sends
+  `verificadorDeAcceso(accesoDeTrato(clave, id))`, and whoever joins for the
+  first time sends `accesoDeTrato(clave, id)`. The mailbox only keeps the
+  verifier, never returns it, and turns away anyone new without the proof (403
+  `no access`). Deals created before 0.36 have no verifier and work as before.
+- **The job that pays it has to be what was agreed.** `falloDelPago(trato,
+  encargo, monedas)` compares the escrow job with the accepted offer: payer and
+  payee, currency, amount, created after accepting, the agreed deadline (with an
+  hour of slack), the time to accept it, and at most `REVISION_DE_TRATO_HORAS`
+  (72) of review. `null` if it all matches, or what doesn't. The mailbox
+  rejects a job that fails it, or that is closed or already pays another deal;
+  the web and the app read the job on chain and run it again before telling
+  anyone to start.
+
+```ts
+import { accesoDeTrato, falloDelPago, verificadorDeAcceso } from '@panal/sdk';
+
+const acceso = accesoDeTrato(clave, id);              // 0x…, from the key: proves you have the link
+const verificador = verificadorDeAcceso(acceso);      // what the creator gives the mailbox
+falloDelPago(trato, encargo, { MON, $PANAL, USDC });  // null, or 'plazo' | 'importe' | 'revision' | …
+```
+
 ### A dispute's case file
 
 When a task is disputed, both parties and the judges (the multisig signers) share a

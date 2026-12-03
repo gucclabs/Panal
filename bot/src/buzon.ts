@@ -110,7 +110,7 @@ import type { BotConfig } from './config.js';
 import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore } from './buzon-store.js';
 import { TratosStore, crearTratos, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus } from './antivirus.js';
-import { decimalesDeMoneda, esDelV2_5 } from './v2_5.js';
+import { StatusV2_5, decimalesDeMoneda, esDelV2_5, getTareaV2_5, idEnLaCadena } from './v2_5.js';
 
 /* ── lo que se firma ──────────────────────────────────────────────────────
  *
@@ -2842,7 +2842,21 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     tratos: tratosStore
       ? crearTratos({
           store: tratosStore,
-          fetchTask: (taskId) => getTask(clients, cfg, taskId),
+          // Todo lo del encargo V3, plazos incluidos: el formato de v2 no los trae.
+          leerEncargo: async (taskId) => {
+            const e = await getTareaV2_5(clients, cfg.v2_5!, idEnLaCadena(taskId));
+            return {
+              client: e.client,
+              worker: e.worker,
+              currency: e.currency,
+              amount: e.amount,
+              createdAt: e.createdAt,
+              deadline: e.deadline,
+              acceptBy: e.acceptBy,
+              reviewWindow: e.reviewWindow,
+              abierto: e.status === StatusV2_5.Open || e.status === StatusV2_5.Accepted,
+            };
+          },
           // Las monedas del escrow V3: los tratos se pagan ahí y en nada más.
           monedas: { MON: NATIVE_CURRENCY, $PANAL: cfg.panalTokenAddress, USDC: cfg.v2_5!.usdc },
           esDelV3: esDelV2_5,

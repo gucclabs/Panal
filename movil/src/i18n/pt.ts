@@ -1791,11 +1791,27 @@ export const pt: Textos = {
       irPanel: 'Ir para meu painel',
       briefFallo: 'O pagamento foi feito, mas o pedido não chegou à caixa. Reenvie pelo seu painel: o dinheiro está seguro no escrow.',
       apuntarFallo: (taskId: string) => `O pagamento foi feito (pedido n.º ${taskId}), mas o acordo ainda não sabe.`,
+      comprobando: 'Verificando o pagamento na blockchain…',
+      sinComprobar: 'Agora não é possível verificar o pagamento na blockchain. Veja o pedido no seu painel antes de começar.',
+      noCuadraTitulo: 'Este pagamento não é o combinado',
+      noCuadraTexto: (taskId: string, motivo: string) =>
+        `O pedido n.º ${taskId} não corresponde ao acordo: ${motivo}. Não comece o trabalho até resolver isso com a outra pessoa.`,
+      motivos: {
+        'sin-acuerdo': 'o acordo não estava aceito',
+        partes: 'não vai de quem paga para quem recebe',
+        moneda: 'está em outra moeda',
+        importe: 'é de outro valor',
+        antes: 'foi criado antes de o acordo ser aceito',
+        plazo: 'dá menos prazo para entregar',
+        aceptar: 'dá menos tempo para aceitá-lo',
+        revision: 'define mais de 72 horas de revisão',
+      },
     },
     errores: {
       turno: 'A outra pessoa agiu antes. Veja como está agora.',
       muchos: 'Acordos novos demais a partir daqui. Tente daqui a pouco.',
       generico: 'Não foi possível enviar. Tente de novo.',
+      incompleto: 'Este link está incompleto. Peça à outra pessoa o link inteiro, com o que vem depois do #.',
     },
     conectar: 'Conectar carteira',
     lista: {

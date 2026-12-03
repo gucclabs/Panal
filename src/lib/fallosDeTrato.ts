@@ -18,6 +18,9 @@ export function mensajeDeFallo(t: TFunction, err: unknown): string {
   if (esRechazoDeFirma(err)) return t('trato.errores.firma');
   if (err instanceof ErrorDeTrato) {
     if (err.codigo === 'not your turn' || err.codigo.startsWith('deal is')) return t('trato.errores.turno');
+    // El buzón pide el acceso del enlace a quien entra por primera vez: sin él,
+    // el enlace con que se abrió no llevaba la clave entera.
+    if (err.codigo === 'no access') return t('trato.errores.incompleto');
     if (err.status === 429) return t('trato.errores.muchos');
   }
   return t('trato.errores.generico');

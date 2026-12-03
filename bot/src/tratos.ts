@@ -17,8 +17,11 @@
  *
  * Que cada oferta y cada «acepto» llevan la firma de quien dicen, que los
  * términos son pagables (moneda del escrow, mínimo, plazo), que se contesta por
- * turnos y solo entre las dos mismas cuentas, y que el encargo que dice pagar
- * el trato existe en la cadena, es de quien paga a quien cobra y por lo acordado.
+ * turnos y solo entre las dos mismas cuentas, que quien entra por primera vez
+ * tiene el enlace entero y no solo el número (`accesoDeTrato`), y que el
+ * encargo que dice pagar el trato existe en la cadena, es de quien paga a quien
+ * cobra, por lo acordado y con el plazo acordado (`falloDelPago`), se creó
+ * después de aceptar y no paga ya otro trato.
  *
  * QUÉ NO PUEDE HACER
  *
@@ -37,23 +40,23 @@ import { join, resolve } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getAddress, isAddress, isHex, verifyMessage, type Address, type Hex } from 'viem';
 import { clientIp, crearLimitador } from './net.js';
-import type { Task } from './chain.js';
-import { TaskStatus } from './chain.js';
 import {
   CADUCIDAD_TRATO_DIAS,
   MAX_OFERTAS_TRATO,
   MAX_SOBRE_TRATO,
   MONEDAS_DE_TRATO,
+  esAccesoDeTrato,
   esIdDeTrato,
   estadoDeTrato,
   falloDeTerminos,
+  falloDelPago,
   hashDeOferta,
-  importeDeTrato,
   mensajeDeAceptar,
   mensajeDeCancelar,
   mensajeDeOferta,
-  partesDe,
   rolContrario,
+  verificadorDeAcceso,
+  type EncargoDeTrato,
   type MonedaDeTrato,
   type OfertaDeTrato,
   type RolDeTrato,
@@ -67,6 +70,12 @@ const RETENCION_PAGADOS_DIAS = 30;
 const SOBRE = /^[A-Za-z0-9_-]{40,}$/;
 /** Tratos nuevos por IP y hora. Crear es gratis; llenar el disco no debería serlo. */
 const NUEVOS_POR_HORA = 30;
+/**
+ * Y entre todas las IP: con muchas, el límite de arriba no frena a nadie. Con
+ * sobres de 24 KB y veinte ofertas, esto deja como mucho ~1 GB por hora, y lo
+ * que no avanza se borra a los 14 días.
+ */
+const NUEVOS_POR_HORA_EN_TOTAL = 2_000;
 /** Cuerpo máximo de un POST: el sobre y algo de margen. */
 const MAX_BODY = MAX_SOBRE_TRATO + 4_096;
 
@@ -101,6 +110,19 @@ export class TratosStore {
     const tmp = `${f}.tmp-${process.pid}-${Date.now()}`;
     writeFileSync(tmp, JSON.stringify(t));
     renameSync(tmp, f);
+  }
+
+  /**
+   * El trato que ya paga este encargo, si es otro. Recorre la carpeta: se hace
+   * una vez por trato, al pagarlo, y lo viejo se va borrando.
+   */
+  tratoDelEncargo(taskId: string, salvo: string): string | null {
+    for (const nombre of readdirSync(this.dir)) {
+      if (!nombre.endsWith('.json') || nombre === `${salvo}.json`) continue;
+      const t = this.leer(nombre.slice(0, -5));
+      if (t?.tarea?.taskId === taskId) return t.id;
+    }
+    return null;
   }
 
   /** Borra lo que ya no sirve. Devuelve cuántos. */
@@ -198,17 +220,41 @@ function rolEn(t: Trato, c: Address): RolDeTrato | null {
   return null;
 }
 
-/** El trato como lo ve quien lo pide: con su estado ya calculado, en TODAS las respuestas. */
-function conEstado(t: Trato): Trato & { estado: ReturnType<typeof estadoDeTrato> } {
-  return { ...t, estado: estadoDeTrato(t) };
+/**
+ * El trato como lo ve quien lo pide: con su estado ya calculado, en TODAS las
+ * respuestas, y sin el verificador del acceso, que es cosa del buzón.
+ */
+function conEstado(t: Trato): Omit<Trato, 'verificador'> & { estado: ReturnType<typeof estadoDeTrato> } {
+  const { verificador: _, ...resto } = t;
+  return { ...resto, estado: estadoDeTrato(t) };
+}
+
+/**
+ * Si `cuenta` puede actuar sin traer el acceso: el creador y la otra parte ya
+ * fijada sí. Quien entra por primera vez tiene que demostrar que tiene el
+ * enlace entero; los tratos sin verificador (anteriores a diciembre de 2026)
+ * no se lo piden a nadie.
+ */
+function entra(t: Trato, cuenta: Address, acceso: unknown): boolean {
+  if (cuenta === t.creador || (t.otra && cuenta === t.otra)) return true;
+  if (!t.verificador) return true;
+  return esAccesoDeTrato(acceso) && verificadorDeAcceso(acceso) === t.verificador;
+}
+
+/** El trato en los registros: lo justo para seguirle la pista, no para entrar en él. */
+function corto(id: string): string {
+  return `${id.slice(0, 8)}…`;
 }
 
 /* ── el servicio ─────────────────────────────────────────────────────────── */
 
+/** Un encargo del escrow V3 como lo necesita un trato, y si sigue abierto (sin entregar ni cerrar). */
+export type EncargoLeido = EncargoDeTrato & { abierto: boolean };
+
 export interface TratosDeps {
   store: TratosStore;
-  /** Lectura de un encargo del escrow (inyectable en las pruebas). */
-  fetchTask: (taskId: bigint) => Promise<Task>;
+  /** Lectura de un encargo del escrow V3 (inyectable en las pruebas). */
+  leerEncargo: (taskId: bigint) => Promise<EncargoLeido>;
   /** La dirección de cada moneda en el escrow V3 (MON = la cero). */
   monedas: Record<MonedaDeTrato, Address>;
   /** Si un número de encargo es del escrow V3 (desde mil millones). */
@@ -222,6 +268,7 @@ export interface Tratos {
 
 export function crearTratos(deps: TratosDeps): Tratos {
   const nuevos = crearLimitador(NUEVOS_POR_HORA, 3_600_000);
+  const nuevosEnTotal = crearLimitador(NUEVOS_POR_HORA_EN_TOTAL, 3_600_000);
 
   const crear = async (req: IncomingMessage, res: ServerResponse, id: string): Promise<void> => {
     if (!nuevos.permite(clientIp(req))) return json(res, 429, { error: 'too many new deals' });
@@ -233,6 +280,13 @@ export function crearTratos(deps: TratosDeps): Tratos {
     const oferta = await ofertaFirmada(id, 1, cuerpo.oferta);
     if (!rolDelCreador || !oferta) return json(res, 400, { error: 'bad offer' });
     if (oferta.rol !== rolDelCreador) return json(res, 400, { error: 'role mismatch' });
+    // Opcional para no romper las apps que aún no lo mandan; si viene, bien hecho.
+    if (cuerpo.verificador !== undefined && !esAccesoDeTrato(cuerpo.verificador)) {
+      return json(res, 400, { error: 'bad verifier' });
+    }
+    // El total se cuenta solo con los que llegan hasta aquí: firmar una oferta
+    // cuesta algo, mandar basura no debería gastar el cupo de todos.
+    if (!nuevosEnTotal.permite('todos')) return json(res, 429, { error: 'too many new deals' });
     const ahora = Date.now();
     const t: Trato = {
       v: 1,
@@ -241,11 +295,12 @@ export function crearTratos(deps: TratosDeps): Tratos {
       creador: oferta.de,
       otra: null,
       ofertas: [{ ...oferta, ts: ahora }],
+      ...(esAccesoDeTrato(cuerpo.verificador) ? { verificador: cuerpo.verificador } : {}),
       creado: ahora,
       actualizado: ahora,
     };
     deps.store.guardar(t);
-    console.log(`[tratos] nuevo ${id} · ${oferta.terminos.precio} ${oferta.terminos.moneda}`);
+    console.log(`[tratos] nuevo ${corto(id)}`);
     json(res, 201, conEstado(t));
   };
 
@@ -260,6 +315,7 @@ export function crearTratos(deps: TratosDeps): Tratos {
     const suRol = rolEn(t, oferta.de);
     if (!suRol) return json(res, 403, { error: 'not a party' });
     if (oferta.rol !== suRol) return json(res, 400, { error: 'role mismatch' });
+    if (!entra(t, oferta.de, cuerpo.acceso)) return json(res, 403, { error: 'no access' });
     // Por turnos: contesta quien NO hizo la última. Si no, uno solo podría
     // apilar ofertas hasta llenar el trato.
     if (t.ofertas[t.ofertas.length - 1]!.de === oferta.de) return json(res, 409, { error: 'not your turn' });
@@ -282,6 +338,7 @@ export function crearTratos(deps: TratosDeps): Tratos {
     if (!por || !firma || cuerpo.n !== ultima.n) return json(res, 400, { error: 'bad accept' });
     if (!rolEn(t, por)) return json(res, 403, { error: 'not a party' });
     if (ultima.de === por) return json(res, 409, { error: 'cannot accept your own offer' });
+    if (!entra(t, por, cuerpo.acceso)) return json(res, 403, { error: 'no access' });
     const hash = hashDeOferta(t.id, ultima.n, ultima.de, ultima.rol, ultima.terminos, ultima.sobre);
     const ok = await verifyMessage({
       address: por,
@@ -294,7 +351,7 @@ export function crearTratos(deps: TratosDeps): Tratos {
     if (!t.otra) t.otra = por;
     t.actualizado = ahora;
     deps.store.guardar(t);
-    console.log(`[tratos] aceptado ${t.id}`);
+    console.log(`[tratos] aceptado ${corto(t.id)}`);
     json(res, 200, conEstado(t));
   };
 
@@ -321,8 +378,11 @@ export function crearTratos(deps: TratosDeps): Tratos {
 
   /**
    * El encargo que paga el trato. Sin firma: lo que se comprueba es la cadena.
-   * Un encargo que no sea de quien paga a quien cobra, por lo acordado y en la
-   * moneda acordada, no se apunta, lo mande quien lo mande.
+   * Un encargo que no sea de quien paga a quien cobra, por lo acordado, en la
+   * moneda acordada, con el plazo acordado y creado después de aceptar
+   * (`falloDelPago`), no se apunta, lo mande quien lo mande. Tampoco uno que
+   * ya se entregó o se cerró, ni uno que ya paga otro trato: dos tratos iguales
+   * con un solo pago serían dos trabajos por el precio de uno.
    */
   const tarea = async (req: IncomingMessage, res: ServerResponse, t: Trato): Promise<void> => {
     if (estadoDeTrato(t) !== 'aceptado') return json(res, 409, { error: `deal is ${estadoDeTrato(t)}` });
@@ -333,28 +393,21 @@ export function crearTratos(deps: TratosDeps): Tratos {
     }
     const taskId = BigInt(cuerpo.taskId);
     if (!deps.esDelV3(taskId)) return json(res, 400, { error: 'not a V3 task' });
-    let task: Task;
+    let encargo: EncargoLeido;
     try {
-      task = await deps.fetchTask(taskId);
+      encargo = await deps.leerEncargo(taskId);
     } catch {
       return json(res, 502, { error: 'rpc error' });
     }
-    const { paga, cobra } = partesDe(t);
-    const acordada = t.ofertas.find((o) => o.n === t.aceptado!.n)!;
-    const cuadra =
-      !!paga &&
-      !!cobra &&
-      task.client.toLowerCase() === paga.toLowerCase() &&
-      task.worker.toLowerCase() === cobra.toLowerCase() &&
-      task.currency.toLowerCase() === deps.monedas[acordada.terminos.moneda].toLowerCase() &&
-      task.amount === importeDeTrato(acordada.terminos) &&
-      task.status !== TaskStatus.Cancelled;
-    if (!cuadra) return json(res, 409, { error: 'task does not match the deal' });
+    const fallo = falloDelPago(t, encargo, deps.monedas);
+    if (fallo) return json(res, 409, { error: 'task does not match the deal', fallo });
+    if (!encargo.abierto) return json(res, 409, { error: 'task is not open' });
+    if (deps.store.tratoDelEncargo(taskId.toString(), t.id)) return json(res, 409, { error: 'task already pays another deal' });
     const ahora = Date.now();
     t.tarea = { taskId: taskId.toString(), ts: ahora };
     t.actualizado = ahora;
     deps.store.guardar(t);
-    console.log(`[tratos] pagado ${t.id} · encargo #${taskId}`);
+    console.log(`[tratos] pagado ${corto(t.id)} · encargo #${taskId}`);
     json(res, 200, conEstado(t));
   };
 
