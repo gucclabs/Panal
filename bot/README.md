@@ -1004,7 +1004,9 @@ Without `ETag` in `ExposeHeaders` the browser can't read each part's tag and no 
 Two lifecycle rules are a safety net in case the mailbox's own cleanup misses something: delete
 objects under `g/` after 35 days, and abort incomplete multipart uploads after 1 day.
 `scripts/test-grandes.ts` tests it against a fake S3 that checks signatures like R2 does, and
-`../scripts/test-grandes-navegador.ts` does it in a real Chromium.
+`../scripts/test-grandes-navegador.ts` does it in a real Chromium. To check the real bucket with the
+`.env` credentials (the token, the CORS rule, and uploading, reading, downloading and deleting a
+64 KB test object, without touching the chain): `pnpm exec tsx scripts/probar-r2.ts`.
 
 ### The board
 
