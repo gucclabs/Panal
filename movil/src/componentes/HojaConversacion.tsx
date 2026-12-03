@@ -29,14 +29,7 @@ import {
   type MensajeLegible,
 } from '@/lib/conversacion';
 import { formatBytes } from '@/lib/deliveredFiles';
-import {
-  ErrorDeArchivoGrande,
-  GrandesSinClave,
-  MAX_GRANDE_BYTES,
-  esArchivoGrande,
-  grandeDe,
-  type ProgresoDeArchivoGrande,
-} from '@/lib/archivosGrandes';
+import { ErrorDeArchivoGrande, esArchivoGrande } from '@/lib/archivosGrandes';
 import { guardarArchivo } from '~/lib/copia';
 import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { useTextos } from '~/i18n/idiomas';
@@ -75,7 +68,6 @@ export default function HojaConversacion({
   const [aviso, setAviso] = useState<string | null>(null);
   const [bajando, setBajando] = useState<string | null>(null);
   /** Cuánto va lo que se sube o se baja de un archivo grande. */
-  const [subida, setSubida] = useState<{ nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number } | null>(null);
   const [avance, setAvance] = useState<number | null>(null);
   /**
    * Mientras sube un grande, la firma puede caducar y renovarse dentro de
@@ -138,10 +130,12 @@ export default function HojaConversacion({
       setAviso(C.maxArchivos(MAX_ARCHIVOS));
       return;
     }
-    // Hasta 300 MB si la conversación va cifrada; si no, 25 MB.
-    const grande = nuevos.find((f) => (para ? f.size > MAX_GRANDE_BYTES : f.size > MAX_BYTES));
+    // Hasta 25 MB (cifrado ocupa un poco más: se mira con el umbral de los
+    // grandes). Lo que pesa más va en el encargo o en la entrega, que son lo
+    // que ven los jueces si hay disputa.
+    const grande = nuevos.find((f) => f.size > MAX_BYTES || esArchivoGrande(f.size));
     if (grande) {
-      setAviso(para ? T.grandes.demasiadoGrande(grande.name) : C.archivoGrande(grande.name));
+      setAviso(C.archivoGrande(grande.name));
       return;
     }
     setAviso(null);
@@ -160,39 +154,26 @@ export default function HojaConversacion({
     enviandoRef.current = true;
     setAviso(null);
     try {
-      // Los grandes no se leen aquí: se cifran y se suben a trozos.
-      const pequenos = adjuntos.filter((f) => !esArchivoGrande(f.size));
-      const grandes = adjuntos.filter((f) => esArchivoGrande(f.size)).map(grandeDe);
       const archivos = await Promise.all(
-        pequenos.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), ...(f.type ? { mime: f.type } : {}) })),
+        adjuntos.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), ...(f.type ? { mime: f.type } : {}) })),
       );
-      const usada = await enviarMensaje({
+      await enviarMensaje({
         base,
         taskId: encargo.id,
         texto: texto || '📎',
         archivos,
-        grandes,
-        alProgresar: setSubida,
         para: para ?? null,
         cred,
-        firmar,
       });
-      // Si una subida larga pidió otra firma, se sigue con esa.
-      if (usada !== cred) setCred(usada);
       setBorrador('');
       setAdjuntos([]);
-      await cargar(usada);
+      await cargar(cred);
     } catch (err) {
-      if (err instanceof GrandesSinClave || err instanceof ErrorDeArchivoGrande) {
-        setAviso(textoDelFallo(T, err));
-      } else {
-        const detalle = err instanceof Error ? (err.message.split('\n')[0] ?? '') : '';
-        setAviso(/^malware/i.test(detalle) ? C.malware(detalle) : C.errorEnviar(detalle));
-      }
+      const detalle = err instanceof Error ? (err.message.split('\n')[0] ?? '') : '';
+      setAviso(/^malware/i.test(detalle) ? C.malware(detalle) : C.errorEnviar(detalle));
     } finally {
       setEnviando(false);
       enviandoRef.current = false;
-      setSubida(null);
     }
   };
 
@@ -308,13 +289,6 @@ export default function HojaConversacion({
             <div ref={fin} />
           </div>
 
-          {subida && (
-            <p className="break-words text-[12px] text-ink-2" aria-live="polite">
-              {subida.fase === 'comprobando'
-                ? T.grandes.comprobando(subida.nombre)
-                : T.grandes.subiendo(subida.nombre, Math.floor(subida.parte * 100))}
-            </p>
-          )}
           {aviso && <p className="text-[12.5px] text-terra">{aviso}</p>}
 
           {estado === 'caducada' ? (
@@ -337,7 +311,6 @@ export default function HojaConversacion({
                       aria-label={C.quitar(f.name)}
                       className="pulsable flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2"
                     >
-                      {esArchivoGrande(f.size) && <Icono nombre="candado" tamano={10} color="#92A268" />}
                       <span className="max-w-[9rem] truncate">{f.name}</span>
                       <Icono nombre="cerrar" tamano={11} color="#948DAE" />
                     </button>

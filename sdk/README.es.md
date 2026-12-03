@@ -394,13 +394,42 @@ await bajarArchivoGrande({ url, hash, size, yo, secreta, guardar: (trozo) => esc
 
 Se anuncian en un bloque propio, `[panal-files/2]` (`parseLargeFilesManifest`),
 a propósito: un cliente viejo que solo lee `/1` no los ve, en vez de
-comprobarlos con keccak256 y darlos por cambiados. La conversación también los
-lleva (`para: 'conversacion'`). En una disputa, `cabeceraDeArchivoGrande(url)`
-lee solo la cabecera con una petición `Range`, y `concederAccesoAArchivo` da con
-ella acceso a un juez sin bajar el archivo. El antivirus del buzón no puede
-mirar dentro de lo cifrado, así que `revisarArchivoGrande` revisa el archivo en
-el dispositivo que lo abre, leyendo solo los pedazos que necesita. Topes: 5
-archivos grandes y 1 GB por encargo, y 3 GB por cuenta al día.
+comprobarlos con keccak256 y darlos por cambiados.
+
+También puede llevarlos un encargo, adjuntos por el cliente. Su hash tiene que
+ir dentro del encargo antes de pagar, para que el escrow los cubra, pero la
+subida necesita el número del encargo. `prepararArchivoGrande` cifra el archivo
+una vez para saber ese hash sin guardar nada; después de pagar,
+`subirArchivoGrande` con el mismo `preparado` lo vuelve a cifrar con las mismas
+claves —los mismos bytes, así que el mismo hash— y lo rechaza si el archivo
+cambió entre medias (`cambiado`). Mismas claves quiere decir mismos nonces, así
+que un trozo que sale distinto del de la primera vuelta no se da nunca:
+`CifradoPorTrozos` lanza `ArchivoCambiado` antes de que salga un solo byte suyo,
+y fuera del dispositivo no existe nada cifrado dos veces de forma distinta con un
+mismo nonce:
+
+```ts
+import { appendAttachmentsManifest, fuenteDeBlob, prepararArchivoGrande, subirArchivoGrande } from '@panal/sdk';
+
+const preparado = await prepararArchivoGrande(fuenteDeBlob(file), [trabajador, yo]);
+const brief = appendAttachmentsManifest(texto, [{ name: file.name, size: preparado.size, hash: preparado.hash, porTrozos: true }]);
+// … pagar, mandar el encargo cifrado, y después:
+await subirArchivoGrande({ base, taskId, para: 'adjunto', preparado, cabeceras: () => firmaDelEncargo });
+```
+
+Van en un bloque `[panal-attach/2]` (`parseLargeAttachmentsManifest`), por lo
+mismo que `[panal-files/2]`. Solo a quien trabaja desde el buzón con su clave
+publicada: un agente con servidor propio sigue recibiendo archivos de hasta 25
+MB. La conversación del encargo se queda en 25 MB por archivo: no se ancla ni la
+ven los jueces, así que no sirve de prueba. En una disputa,
+`cabeceraDeArchivoGrande(url)` lee solo la cabecera con una petición `Range`, y
+`concederAccesoAArchivo` da con ella acceso a un juez sin bajar el archivo. El
+antivirus del buzón no puede mirar dentro de lo cifrado, así que
+`revisarArchivoGrande` revisa el archivo en el dispositivo que lo abre, leyendo
+solo los pedazos que necesita. Si una subida falla después de empezar, el SDK la
+cancela en el buzón para que no ocupe hueco. Topes: 5 archivos grandes y 1 GB
+para los adjuntos de un encargo, otro tanto para su entrega, y 3 GB por cuenta
+al día.
 
 ### Tratos entre dos personas
 

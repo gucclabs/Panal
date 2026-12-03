@@ -472,6 +472,10 @@ export const en: Textos = {
     cifrado: 'End-to-end encrypted: only this person and you can read the job and its files. Not even Panal.',
     sinCifrar: 'This person hasn’t turned on encryption yet: Panal’s mailbox will be able to read the job.',
     cifradoFallo: 'Encryption couldn’t be set up. Nothing has been paid; try again.',
+    preparando: (nombre: string, pct: number) => `Encrypting “${nombre}” to list it in the job… ${pct} %`,
+    grandesPie:
+      "Up to 300 MB per file: files over 25 MB are encrypted on your phone before you pay and uploaded afterwards to separate storage. If there's a dispute, the judges see them too.",
+    grandesOtraVez: 'The large files were prepared for another account. Remove them and add them again.',
   },
 
   revisar: {
@@ -714,7 +718,8 @@ export const en: Textos = {
     enviando: 'Sending…',
     quitar: (nombre: string) => `Remove ${nombre}`,
     maxArchivos: (max: number) => `At most ${max} files per message.`,
-    archivoGrande: (nombre: string) => `“${nombre}” is over 25 MB. Up to 300 MB can be sent when the conversation is encrypted.`,
+    archivoGrande: (nombre: string) =>
+      `“${nombre}” is over 25 MB, the limit in the conversation. Files up to 300 MB go in the job or the delivery, which is what the judges see if there's a dispute.`,
     errorEnviar: (detalle: string) => `Couldn't send it: ${detalle}`,
     malware: (detalle: string) => `The mailbox antivirus found malware in a file and nothing was sent (${detalle}).`,
     errorCargar: "Couldn't open the conversation.",
@@ -1777,8 +1782,13 @@ export const en: Textos = {
         pagando: 'Paying… confirm in your wallet',
         enviando: 'Sending the job… sign in your wallet',
         apuntando: 'Recording it in the deal…',
+        subiendo: 'Uploading the files…',
       },
       preparandoFoto: 'Preparing…',
+    },
+    adjuntos: {
+      titulo: 'Files (optional)',
+      nota: "Up to 5 files, up to 300 MB each. They're encrypted for both of you and listed inside the job you pay for: if there's a dispute, the judges see them too. The conversation takes up to 25 MB and doesn't count as evidence.",
     },
     pagado: {
       titulo: 'Paid',
@@ -1788,6 +1798,8 @@ export const en: Textos = {
       irChat: 'Open the chat',
       irPanel: 'Go to my dashboard',
       briefFallo: "The payment went through, but the job didn't reach the inbox. Resend it from your dashboard: the money is safe in escrow.",
+      adjuntosFallo: 'The payment is done and the deal recorded, but not all the files were uploaded.',
+      seguirSinArchivos: 'Continue without them',
       apuntarFallo: (taskId: string) => `The payment went through (job #${taskId}), but the deal doesn't know yet.`,
       comprobando: 'Checking the payment on chain…',
       sinComprobar: "The payment can't be checked on chain right now. Look at the job in your dashboard before you start.",
@@ -1869,6 +1881,8 @@ export const en: Textos = {
       red: 'The connection to the storage dropped. Try again.',
       rechazado: 'The mailbox didn\'t accept the file when it checked it.',
       cambiado: 'The file isn\'t the one that was announced, so it wasn\'t saved. That\'s grounds for a dispute.',
+      cambiadoAlSubir:
+        "The file changed on your phone since you chose it and is no longer the one listed in the job, so it wasn't uploaded. Only try again if you still have the original, unchanged.",
       firma: 'Signature rejected in the wallet.',
     },
   },

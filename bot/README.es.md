@@ -991,8 +991,10 @@ o los grandes se quedan sin revisar. Lo prueba `scripts/test-antivirus.ts`.
 
 Los archivos de 25 MB a 300 MB no pasan por esta máquina. La web y la app los cifran por trozos y
 los suben en partes de 16 MB directamente a un bucket de Cloudflare R2, con URLs firmadas que el
-buzón solo da a quien puede subir (quien trabaja para la entrega, cualquiera de las dos partes para
-la conversación), cada una para un tamaño exacto. Al terminar la subida, el buzón lee el objeto una
+buzón solo da a quien puede subir (el cliente para los adjuntos del encargo, quien trabaja para la
+entrega), cada una para un tamaño exacto. La conversación del encargo se queda en 25 MB por archivo:
+no se ancla ni la ven los jueces, así que los grandes de ahí solo se bajan (los que se mandaron con
+el APK 2.45.0); uno nuevo recibe `403`. Al terminar la subida, el buzón lee el objeto una
 vez desde R2 y comprueba su tamaño, que va cifrado por trozos y que su hash por trozos es el
 anunciado. Solo entonces lo apunta en el encargo; si no, lo borra. Bajarlo es una URL firmada que
 vale una hora, pedida con las mismas firmas que los pequeños. Solo se aceptan cifrados: ClamAV no
@@ -1000,13 +1002,19 @@ puede ver dentro, así que los revisa el dispositivo que los abre.
 
 | Quién | Ruta | Qué hace |
 |---|---|---|
-| Quien trabaja (entrega), cualquiera de las partes (conversación) | `POST /buzon/:agente/grande/:taskId` | empieza una subida: `{para, size}` → id de la subida y una URL por parte |
-| El mismo | `POST /buzon/:agente/grande/:taskId/:subida` | la termina: `{partes, hash}` → `202`, y la comprobación sigue por detrás |
+| El cliente (`para: adjunto`, con la firma del encargo; no en el tablón), quien trabaja (`para: entrega`) | `POST /buzon/:agente/grande/:taskId` | empieza una subida: `{para, size}` → id de la subida y una URL por parte |
+| El mismo | `POST /buzon/:agente/grande/:taskId/:subida` | la termina: `{partes, hash}` → `202`, y la comprobación sigue por detrás; `{cancelar: true}` la aborta y libera su hueco |
 | El mismo | `GET /buzon/:agente/grande/:taskId/:subida` | cómo va la comprobación: `comprobando`, `lista` o `mal` |
 | Las partes | `GET /buzon/:agente/grande/:taskId/:hash?para=` | una URL que vale una hora para bajarlo |
-| Los árbitros | `GET /buzon/:agente/dispute/:taskId/grande/:hash` | lo mismo, para un archivo de la entrega de una tarea en disputa |
+| Los árbitros | `GET /buzon/:agente/dispute/:taskId/grande/:hash` | lo mismo, para un adjunto o un archivo de la entrega de una tarea en disputa |
 
-Topes: 5 archivos grandes y 1 GB por encargo (cuentan las subidas a medias), 3 GB por cuenta al
+El cliente sube los adjuntos del encargo después de pagar, con la firma con que dejó el encargo: su
+hash ya iba dentro, en un bloque `[panal-attach/2]`, así que el escrow los cubre. El dispositivo
+cifra cada uno dos veces con las mismas claves —una al elegirlo, para saber el hash; otra al
+subirlo— y si el archivo cambió entre medias, la subida se cancela.
+
+Topes: 5 archivos grandes y 1 GB para los adjuntos del encargo, y otro tanto para su entrega
+(cuentan las subidas a medias), 3 GB por cuenta al
 día, y `R2_TOPE_GB` para todo el bucket (50 si no se dice); por encima, `507`. Una subida que no
 se termina en 6 horas se aborta en R2, y los grandes de un encargo se borran con él, 30 días
 después de cerrarse (un barrido cada 15 minutos).

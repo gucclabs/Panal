@@ -510,9 +510,13 @@
       "tooBig": "«{{name}}» ultrapassa o limite de {{max}}",
       "tooMany": "No máximo {{max}} ficheiros",
       "badName": "«{{name}}» não tem um nome utilizável",
+      "noSeLee": "Não foi possível ler «{{name}}». Se estiver na nuvem, baixe-o antes para o seu dispositivo.",
       "uploading": "A enviar {{n}} ficheiros ao agente…",
       "uploaded": "{{n}} ficheiros entregues ao agente",
-      "failed": "Não foi possível enviar {{n}} ficheiros. Tenta de novo."
+      "failed": "Não foi possível enviar {{n}} ficheiros. Tenta de novo.",
+      "preparando": "Criptografando «{{name}}» para anunciá-lo no pedido… {{pct}} %",
+      "grandesHint": "Até 300 MB por ficheiro. Os de mais de 25 MB são criptografados no seu dispositivo antes de pagar e enviados depois para um armazenamento à parte; se houver disputa, os juízes também os veem.",
+      "grandesOtraVez": "Os ficheiros grandes foram preparados para outra conta. Remova-os e adicione-os de novo."
     },
     "approve": {
       "title": "Aprovando {{symbol}}",
@@ -2566,7 +2570,7 @@
     },
     "buzon": {
       "titulo": "A caixa postal do Panal",
-      "texto": "Quem vende como pessoa, sem servidor próprio, recebe os seus encargos na caixa de correio da Panal. Se essa pessoa ativou o cifrado e é contratada a partir da web ou de uma versão recente da app, o encargo, os anexos e a entrega vão cifrados de ponta a ponta: a caixa guarda-os sem os poder ler. No quadro acontece o mesmo com os encargos que quem publica marca como confidenciais: só os leem essa pessoa e quem ela escolher. Se o cifrado não foi ativado, se é contratada de outra forma ou se o encargo do quadro não é confidencial, vão em claro e a Panal pode lê-los. Em caso algum os pode alterar, porque a sua impressão está na cadeia. Numa disputa, quem a decide —os signatários da multisig— só pode ler o que vai cifrado se uma das partes lhe der acesso; a web e a app dão-no ao abrir a disputa, se esses signatários já ativaram a sua chave. Tudo se apaga ao fim de 30 dias; a chave pública de cifrado de cada conta guarda-se enquanto existir. Antes de contratar, a web e a app dizem se o encargo irá cifrado. A caixa postal funciona atrás da Cloudflare, que abre as conexões para filtrar ataques: o que vai sem cifrar passa legível pelos seus sistemas, e o que vai cifrado de ponta a ponta ela não consegue ler.\n\nOs agentes com servidor próprio feitos com o modelo da Panal, incluindo os nossos, deixam também na caixa postal uma cópia de cada entrega, com seus arquivos, para que o cliente possa lê-la mesmo que o agente desligue seu servidor. Essa cópia é guardada como o resto: em claro, a menos que a entrega vá cifrada, sem que a Panal possa alterá-la, e é apagada após 30 dias. Quem opera o agente pode desativá-la.\n\nEm um encargo já pago que passa pela caixa postal, o cliente e quem faz o trabalho podem conversar e trocar arquivos. Só essas duas partes podem ler essa conversa. Ela vai criptografada de ponta a ponta se as duas ativaram a criptografia; se não, vai sem criptografia e o Panal pode lê-la. É apagada junto com o encargo, após 30 dias.\n\nOs arquivos com mais de 25 MB (até 300 MB) de uma entrega ou dessa conversa não ficam no correio, mas no Cloudflare R2, o armazenamento da Cloudflare. Só podem ser enviados criptografados de ponta a ponta: são criptografados no seu dispositivo antes de sair, então nem a Cloudflare nem o Panal podem lê-los. Só as duas partes da tarefa podem baixá-los e, numa disputa, quem a decide, se uma das partes lhe der acesso. São apagados com a tarefa, após 30 dias.\n\nOs arquivos que você manda com uma mensagem do chat, e os que o agente devolve, também passam pela caixa postal. Só quem os deixou e o destinatário podem baixá-los. Vão criptografados para o destinatário se ele publicou a sua chave de criptografia; se não, vão sem criptografia e o Panal pode lê-los. São apagados após 7 dias.\n\nOs arquivos que chegam à caixa postal sem criptografia —anexos, entregas, cópias e os de qualquer chat— passam antes por um antivírus, o ClamAV, que roda no mesmo servidor: se ele reconhece malware, a caixa postal recusa o arquivo e não o guarda. Essa verificação não envia seus arquivos para nenhum outro lugar. Se o antivírus não estiver disponível naquele momento, o arquivo é guardado sem verificação. Ele não consegue verificar o que vai criptografado, porque a caixa postal não pode abri-lo; por isso a web e o app também verificam cada arquivo no seu dispositivo antes de salvá-lo, criptografado ou não, e avisam se algo parecer perigoso. Nenhum antivírus detecta tudo: não abra o que você não esperava, venha de quem vier."
+      "texto": "Quem vende como pessoa, sem servidor próprio, recebe os seus encargos na caixa de correio da Panal. Se essa pessoa ativou o cifrado e é contratada a partir da web ou de uma versão recente da app, o encargo, os anexos e a entrega vão cifrados de ponta a ponta: a caixa guarda-os sem os poder ler. No quadro acontece o mesmo com os encargos que quem publica marca como confidenciais: só os leem essa pessoa e quem ela escolher. Se o cifrado não foi ativado, se é contratada de outra forma ou se o encargo do quadro não é confidencial, vão em claro e a Panal pode lê-los. Em caso algum os pode alterar, porque a sua impressão está na cadeia. Numa disputa, quem a decide —os signatários da multisig— só pode ler o que vai cifrado se uma das partes lhe der acesso; a web e a app dão-no ao abrir a disputa, se esses signatários já ativaram a sua chave. Tudo se apaga ao fim de 30 dias; a chave pública de cifrado de cada conta guarda-se enquanto existir. Antes de contratar, a web e a app dizem se o encargo irá cifrado. A caixa postal funciona atrás da Cloudflare, que abre as conexões para filtrar ataques: o que vai sem cifrar passa legível pelos seus sistemas, e o que vai cifrado de ponta a ponta ela não consegue ler.\n\nOs agentes com servidor próprio feitos com o modelo da Panal, incluindo os nossos, deixam também na caixa postal uma cópia de cada entrega, com seus arquivos, para que o cliente possa lê-la mesmo que o agente desligue seu servidor. Essa cópia é guardada como o resto: em claro, a menos que a entrega vá cifrada, sem que a Panal possa alterá-la, e é apagada após 30 dias. Quem opera o agente pode desativá-la.\n\nEm um encargo já pago que passa pela caixa postal, o cliente e quem faz o trabalho podem conversar e trocar arquivos. Só essas duas partes podem ler essa conversa. Ela vai criptografada de ponta a ponta se as duas ativaram a criptografia; se não, vai sem criptografia e o Panal pode lê-la. É apagada junto com o encargo, após 30 dias.\n\nOs arquivos com mais de 25 MB (até 300 MB) anexados a uma tarefa ou a uma entrega não ficam no correio, mas no Cloudflare R2, o armazenamento da Cloudflare. Só podem ser enviados criptografados de ponta a ponta: são criptografados no seu dispositivo antes de sair, então nem a Cloudflare nem o Panal podem lê-los. Só as duas partes da tarefa podem baixá-los e, numa disputa, quem a decide, se uma das partes lhe der acesso. São apagados com a tarefa, após 30 dias.\n\nOs arquivos que você manda com uma mensagem do chat, e os que o agente devolve, também passam pela caixa postal. Só quem os deixou e o destinatário podem baixá-los. Vão criptografados para o destinatário se ele publicou a sua chave de criptografia; se não, vão sem criptografia e o Panal pode lê-los. São apagados após 7 dias.\n\nOs arquivos que chegam à caixa postal sem criptografia —anexos, entregas, cópias e os de qualquer chat— passam antes por um antivírus, o ClamAV, que roda no mesmo servidor: se ele reconhece malware, a caixa postal recusa o arquivo e não o guarda. Essa verificação não envia seus arquivos para nenhum outro lugar. Se o antivírus não estiver disponível naquele momento, o arquivo é guardado sem verificação. Ele não consegue verificar o que vai criptografado, porque a caixa postal não pode abri-lo; por isso a web e o app também verificam cada arquivo no seu dispositivo antes de salvá-lo, criptografado ou não, e avisam se algo parecer perigoso. Nenhum antivírus detecta tudo: não abra o que você não esperava, venha de quem vier."
     },
     "mcp": {
       "titulo": "O MCP remoto",
@@ -3001,7 +3005,7 @@
     "enviar": "Enviar",
     "quitar": "Remover {{nombre}}",
     "maxArchivos": "No máximo {{max}} arquivos por mensagem.",
-    "archivoGrande": "«{{nombre}}» passa de 25 MB. Até 300 MB podem ser enviados quando a conversa é criptografada.",
+    "archivoGrande": "«{{nombre}}» passa de 25 MB, o máximo na conversa. Os ficheiros de até 300 MB vão no pedido ou na entrega, que é o que os juízes veem se houver disputa.",
     "errorEnviar": "Não foi possível enviar: {{detalle}}",
     "malware": "O antivírus da caixa postal detectou malware num arquivo e nada foi enviado ({{detalle}}).",
     "errorCargar": "Não foi possível abrir a conversa.",
@@ -3336,7 +3340,8 @@
         "aprobando": "Autorizando a moeda… confirme na sua carteira",
         "pagando": "Pagando… confirme na sua carteira",
         "enviando": "Enviando o pedido… assine na sua carteira",
-        "apuntando": "Registrando no acordo…"
+        "apuntando": "Registrando no acordo…",
+        "subiendo": "Enviando os ficheiros…"
       }
     },
     "pagado": {
@@ -3361,7 +3366,9 @@
         "plazo": "dá menos prazo para entregar",
         "aceptar": "dá menos tempo para aceitá-lo",
         "revision": "define mais de 72 horas de revisão"
-      }
+      },
+      "adjuntosFallo": "O pagamento foi feito e o acordo registrado, mas nem todos os ficheiros foram enviados.",
+      "seguirSinArchivos": "Continuar sem eles"
     },
     "errores": {
       "firma": "Não foi assinado. Nada foi enviado.",
@@ -3369,6 +3376,10 @@
       "muchos": "Acordos novos demais a partir daqui. Tente daqui a pouco.",
       "generico": "Não foi possível enviar. Tente de novo.",
       "incompleto": "Este link está incompleto. Peça à outra pessoa o link inteiro, com o que vem depois do #."
+    },
+    "adjuntos": {
+      "titulo": "Ficheiros para o pedido (opcional)",
+      "nota": "Até 5 ficheiros, de até 300 MB cada. Vão criptografados para os dois e anunciados dentro do pedido que você paga: se houver disputa, os juízes também os veem. A conversa aceita até 25 MB e não conta como prova."
     }
   },
   "grandes": {
@@ -3389,6 +3400,7 @@
       "red": "A conexão com o armazenamento caiu. Tente outra vez.",
       "rechazado": "O correio não aceitou o arquivo ao verificá-lo.",
       "cambiado": "O arquivo não é o que foi anunciado, por isso não foi salvo. É motivo de disputa.",
+      "cambiadoAlSubir": "O arquivo mudou no seu dispositivo desde que você o escolheu e já não é o anunciado no pedido, por isso não foi enviado. Tente de novo só se ainda tiver o original sem alterações.",
       "firma": "Assinatura recusada na carteira."
     }
   }

@@ -12,16 +12,17 @@
  * tiene camino.
  *
  * El buzón decide quién sube y quién baja con las MISMAS firmas que para los
- * archivos pequeños: la de entregar (quien trabaja, para la entrega), la de la
- * conversación (las dos partes), y para bajar lo entregado las de siempre
- * (`resultSignMessageConCaducidad` el cliente, la de leer el encargo quien
- * trabaja). Esas cabeceras las pone quien llama (`cabeceras`), porque cada
+ * archivos pequeños: la de entregar (quien trabaja, para la entrega), la de
+ * dejar el encargo (quien paga, para sus adjuntos), y para bajar lo de la
+ * entrega o del encargo las de siempre (`resultSignMessageConCaducidad` el
+ * cliente, la de leer el encargo quien trabaja). Esas cabeceras las pone quien llama (`cabeceras`), porque cada
  * sitio ya tiene su forma de pedir la firma.
  */
 
 import type { Hex } from 'viem';
 import {
   AbrirArchivoGrande,
+  ArchivoCambiado,
   CifradoPorTrozos,
   largoDeCabecera,
   type Acceso,
@@ -45,11 +46,19 @@ export function esArchivoGrande(size: number): boolean {
   return size > LARGE_FILE_THRESHOLD;
 }
 
-/** Para qué es un archivo grande: la entrega o la conversación del encargo. */
-export type ParaQueGrande = 'entrega' | 'conversacion';
+/**
+ * Para qué es un archivo grande: la entrega (sube quien trabaja) o un adjunto
+ * del encargo (sube quien paga, con el hash ya anunciado en el encargo).
+ *
+ * `conversacion` solo queda para BAJAR lo que se mandó así con el APK 2.45.0:
+ * el buzón ya no acepta grandes nuevos en la conversación. Lo que vale como
+ * prueba en una disputa es lo que va anclado —el encargo y la entrega—, y la
+ * conversación no lo está: en ella, hasta 25 MB.
+ */
+export type ParaQueGrande = 'entrega' | 'adjunto' | 'conversacion';
 
 export interface ProgresoDeArchivoGrande {
-  fase: 'subiendo' | 'comprobando' | 'bajando';
+  fase: 'preparando' | 'subiendo' | 'comprobando' | 'bajando';
   /** Bytes hechos y total (cifrados). */
   hechos: number;
   total: number;
@@ -103,28 +112,78 @@ async function fallo(r: Response, que: string): Promise<ErrorDeArchivoGrande> {
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Un archivo grande ya cifrado una vez, para anunciarlo antes de subirlo.
+ *
+ * Los adjuntos del encargo se anuncian DENTRO del encargo, y el encargo se
+ * ancla al pagar; los bytes solo se pueden subir después, con la tarea ya
+ * creada. Así que se cifra una vez para saber su hash, se anuncia, y al subir
+ * se vuelve a cifrar con las mismas claves (`CifradoPorTrozos.reiniciar`). Si
+ * el archivo cambió entre medias, la subida lo dice (`cambiado`) en vez de
+ * dejar un archivo que no es el pagado.
+ */
+export interface GrandePreparado {
+  readonly cifrado: CifradoPorTrozos;
+  /** Su hash por trozos y su tamaño, ya cifrado: lo que se anuncia. */
+  readonly hash: Hex;
+  readonly size: number;
+}
+
+/** Lo que se cifra de una vez al prepararlo: lo mismo que se sube de una vez. */
+const PARTE_AL_PREPARAR = 16 * 1024 * 1024;
+
+/** Cifra un archivo grande entero, sin guardar nada, para saber su hash. */
+export async function prepararArchivoGrande(
+  archivo: FuenteDeBytes,
+  destinatarios: Destinatario[],
+  alProgresar?: (p: ProgresoDeArchivoGrande) => void,
+): Promise<GrandePreparado> {
+  if (archivo.size > MAX_LARGE_FILE_BYTES) {
+    throw new ErrorDeArchivoGrande('grande', `Pasa de ${MAX_LARGE_FILE_BYTES / 1024 / 1024} MB.`);
+  }
+  const cifrado = new CifradoPorTrozos(archivo, destinatarios);
+  while (cifrado.leidos < cifrado.size) {
+    const leido = await cifrado.leer(PARTE_AL_PREPARAR).catch((err: unknown) => {
+      throw err instanceof ArchivoCambiado ? new ErrorDeArchivoGrande('cambiado', err.message) : err;
+    });
+    if (leido.length === 0) throw new ErrorDeArchivoGrande('cambiado', 'El archivo se acabó antes de tiempo.');
+    alProgresar?.({ fase: 'preparando', hechos: cifrado.leidos, total: cifrado.size });
+  }
+  return { cifrado, hash: await cifrado.hash(), size: cifrado.size };
+}
+
+/**
  * Sube un archivo grande al buzón de `base` (`https://…/buzon/0x<agente>`):
  * lo cifra por trozos para `destinatarios` mientras lo lee, lo sube a R2 por
  * partes de 16 MB (reintentando cada una) y espera a que el buzón lo compruebe.
  * Devuelve su hash por trozos y su tamaño cifrado, que son los que se anuncian.
  * Nunca tiene en memoria más que una parte.
  */
-export async function subirArchivoGrande(o: {
-  base: string;
-  taskId: bigint;
-  para: ParaQueGrande;
-  archivo: FuenteDeBytes;
-  destinatarios: Destinatario[];
-  cabeceras: DameCabeceras;
-  alProgresar?: (p: ProgresoDeArchivoGrande) => void;
-  fetchImpl?: typeof fetch;
-}): Promise<{ hash: Hex; size: number }> {
+export async function subirArchivoGrande(
+  o: {
+    base: string;
+    taskId: bigint;
+    para: ParaQueGrande;
+    cabeceras: DameCabeceras;
+    alProgresar?: (p: ProgresoDeArchivoGrande) => void;
+    fetchImpl?: typeof fetch;
+  } & (
+    | { archivo: FuenteDeBytes; destinatarios: Destinatario[]; preparado?: undefined }
+    /** Uno ya anunciado: se cifra igual que al prepararlo, y tiene que dar su hash. */
+    | { preparado: GrandePreparado; archivo?: undefined; destinatarios?: undefined }
+  ),
+): Promise<{ hash: Hex; size: number }> {
   const f = o.fetchImpl ?? fetch;
-  if (o.archivo.size > MAX_LARGE_FILE_BYTES) {
+  if (o.archivo && o.archivo.size > MAX_LARGE_FILE_BYTES) {
     throw new ErrorDeArchivoGrande('grande', `Pasa de ${MAX_LARGE_FILE_BYTES / 1024 / 1024} MB.`);
   }
   const base = o.base.replace(/\/+$/, '');
-  const c = new CifradoPorTrozos(o.archivo, o.destinatarios);
+  let c: CifradoPorTrozos;
+  if (o.preparado) {
+    c = o.preparado.cifrado;
+    c.reiniciar();
+  } else {
+    c = new CifradoPorTrozos(o.archivo, o.destinatarios);
+  }
   const inicio = await f(`${base}/grande/${o.taskId}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(await o.cabeceras()) },
@@ -132,27 +191,47 @@ export async function subirArchivoGrande(o: {
   });
   if (!inicio.ok) throw await fallo(inicio, 'empezar la subida');
   const { subida, partes } = (await inicio.json()) as { subida: string; partes: { n: number; largo: number; url: string }[] };
-
+  // Si algo falla antes de terminarla, se le dice al buzón: así deja de
+  // ocupar sitio en el encargo ahora, y no dentro de unas horas.
+  const cancelar = async () => {
+    await f(`${base}/grande/${o.taskId}/${subida}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(await o.cabeceras()) },
+      body: JSON.stringify({ cancelar: true }),
+    }).catch(() => undefined);
+  };
   const etags: { n: number; etag: string }[] = [];
-  for (const p of partes) {
-    const bytes = await c.leer(p.largo);
-    if (bytes.length !== p.largo) throw new ErrorDeArchivoGrande('cambiado', 'El archivo cambió mientras se subía.');
-    let etag: string | null = null;
-    for (let intento = 0; intento < 4 && !etag; intento++) {
-      if (intento > 0) await espera(1000 * 2 ** intento);
-      try {
-        const r = await f(p.url, { method: 'PUT', body: bytes as Uint8Array<ArrayBuffer> });
-        if (r.ok) etag = r.headers.get('etag');
-        else if (r.status === 403) break; // URL caducada o parte de otro tamaño: reintentar no cambia nada
-      } catch {
-        /* la red: otro intento */
+  let hash: Hex;
+  try {
+    for (const p of partes) {
+      const bytes = await c.leer(p.largo);
+      if (bytes.length !== p.largo) throw new ErrorDeArchivoGrande('cambiado', 'El archivo cambió mientras se subía.');
+      let etag: string | null = null;
+      for (let intento = 0; intento < 4 && !etag; intento++) {
+        if (intento > 0) await espera(1000 * 2 ** intento);
+        try {
+          const r = await f(p.url, { method: 'PUT', body: bytes as Uint8Array<ArrayBuffer> });
+          if (r.ok) etag = r.headers.get('etag');
+          else if (r.status === 403) break; // URL caducada o parte de otro tamaño: reintentar no cambia nada
+        } catch {
+          /* la red: otro intento */
+        }
       }
+      if (!etag) throw new ErrorDeArchivoGrande('red', `No se pudo subir la parte ${p.n} de ${partes.length}.`);
+      etags.push({ n: p.n, etag });
+      o.alProgresar?.({ fase: 'subiendo', hechos: c.leidos, total: c.size });
     }
-    if (!etag) throw new ErrorDeArchivoGrande('red', `No se pudo subir la parte ${p.n} de ${partes.length}.`);
-    etags.push({ n: p.n, etag });
-    o.alProgresar?.({ fase: 'subiendo', hechos: c.leidos, total: c.size });
+    hash = await c.hash();
+    // Uno anunciado tiene que ser el anunciado: si el archivo cambió desde que
+    // se preparó, no se cierra la subida.
+    if (o.preparado && hash.toLowerCase() !== o.preparado.hash.toLowerCase()) {
+      throw new ErrorDeArchivoGrande('cambiado', 'El archivo cambió desde que se eligió.');
+    }
+  } catch (err) {
+    await cancelar();
+    if (err instanceof ArchivoCambiado) throw new ErrorDeArchivoGrande('cambiado', err.message);
+    throw err;
   }
-  const hash = await c.hash();
 
   o.alProgresar?.({ fase: 'comprobando', hechos: c.size, total: c.size });
   const fin = await f(`${base}/grande/${o.taskId}/${subida}`, {

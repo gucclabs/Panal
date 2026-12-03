@@ -36,20 +36,23 @@ import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
-import { esBuzon, extractBotUrl, type Credencial } from '@/lib/botEndpoint';
+import { cabecerasFirma, esBuzon, extractBotUrl, type Credencial } from '@/lib/botEndpoint';
 import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido } from '@/lib/entregaDeEncargo';
 import { describirArchivo, tamanoLegible, MAX_ADJUNTOS, type Adjunto } from '@/lib/adjuntos';
 import {
   ErrorDeArchivoGrande,
   GrandesSinClave,
+  bajarGrande,
   claveDelFallo,
   esArchivoGrande,
   grandeDe,
+  urlDeGrande,
   type Grande,
   type ProgresoDeArchivoGrande,
 } from '@/lib/archivosGrandes';
-import { parseAttachmentsManifest } from '@panal/sdk';
-import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
+import { parseAttachmentsManifest, parseLargeAttachmentsManifest } from '@panal/sdk';
+import { clavePublicaDe, miClave, publicarMiClave } from '@/lib/cifrado';
+import { guardarGrandeComoArchivo } from '@/lib/archivosTablon';
 import { hayEntrega } from '@/lib/expedientes';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
@@ -139,7 +142,7 @@ function EmptyTab({ title, desc }: { title: string; desc: string }) {
  * ya salen debajo como botones para bajarlos.
  */
 function sinBloqueDeAdjuntos(texto: string): string {
-  const i = texto.search(/^\[panal-attach\/1\]\s*$/m);
+  const i = texto.search(/^\[panal-attach\/\d+\]\s*$/m);
   return i === -1 ? texto : texto.slice(0, i).trimEnd();
 }
 
@@ -267,6 +270,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
    */
   const [credEncargo, setCredEncargo] = useState<Credencial | null>(null);
   const [bajando, setBajando] = useState<string | null>(null);
+  /** Cuánto va (0 a 1) el adjunto grande que se está bajando. */
+  const [avanceAdjunto, setAvanceAdjunto] = useState<number | null>(null);
 
   const nameOf = useMemo(() => {
     const map = new Map<string, string>();
@@ -437,6 +442,38 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       toast.error(t('tasks.buzon.archivoError', { name: archivo.name }));
     } finally {
       setBajando(null);
+    }
+  };
+
+  /**
+   * Baja un adjunto GRANDE del encargo: de R2, abierto a trozos con la clave
+   * de esta cuenta y comprobado al final contra el hash que anunció el
+   * encargo. Antes de guardarlo lo revisa el navegador, como los pequeños.
+   */
+  const bajarAdjuntoGrande = async (task: RealTask, archivo: { name: string; size: number; hash: string; mime?: string }) => {
+    if (!miBuzon || !address || !credEncargo) return;
+    setBajando(archivo.name);
+    setAvanceAdjunto(0);
+    try {
+      const url = await urlDeGrande({
+        base: miBuzon,
+        taskId: task.id,
+        hash: archivo.hash,
+        para: 'adjunto',
+        cabeceras: async () => cabecerasFirma(address, credEncargo.firma, credEncargo.expira),
+      });
+      const clave = await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }));
+      const blob = await bajarGrande({ url, archivo, yo: address as Address, secreta: clave.secreta, alProgresar: setAvanceAdjunto });
+      await guardarGrandeComoArchivo(archivo.name, blob, archivo.mime);
+    } catch (err) {
+      toast.error(
+        err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado'
+          ? t('grandes.error.cambiado')
+          : t('tasks.buzon.archivoError', { name: archivo.name }),
+      );
+    } finally {
+      setBajando(null);
+      setAvanceAdjunto(null);
     }
   };
 
@@ -971,6 +1008,33 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                               </span>
                             </button>
                             <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
+                            </Fragment>
+                          ))}
+                        {/* Los grandes: de R2, cifrados para las dos partes. */}
+                        {brief &&
+                          miBuzon &&
+                          dialog.task.role === 'worker' &&
+                          parseLargeAttachmentsManifest(brief).map((a) => (
+                            <Fragment key={a.hash}>
+                              <button
+                                type="button"
+                                onClick={() => void bajarAdjuntoGrande(dialog.task, a)}
+                                disabled={bajando !== null || !credEncargo}
+                                className="mt-2 flex w-full items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 text-left text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
+                              >
+                                {bajando === a.name ? (
+                                  <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
+                                ) : (
+                                  <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
+                                )}
+                                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                <span className="shrink-0 font-mono text-[11px] text-ink-3">
+                                  {bajando === a.name && avanceAdjunto !== null
+                                    ? `${Math.floor(avanceAdjunto * 100)} %`
+                                    : tamanoLegible(a.size)}
+                                </span>
+                              </button>
+                              <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                             </Fragment>
                           ))}
                       </div>
