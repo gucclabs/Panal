@@ -7,9 +7,9 @@
  * cualquier otro archivo: su hash anunciado en el texto que se ancla.
  */
 
-import type { ArchivoParaSubir } from '@panal/sdk';
+import { fuenteDeBlob, type ArchivoParaSubir } from '@panal/sdk';
 import { crearZip } from '@/lib/zip';
-import { revisarAntesDeGuardar } from '@/lib/revisionDeArchivos';
+import { revisarAntesDeGuardar, revisarGrandeAntesDeGuardar } from '@/lib/revisionDeArchivos';
 
 /** Los archivos elegidos, con sus bytes. */
 export async function archivosElegidos(lista: FileList | File[]): Promise<ArchivoParaSubir[]> {
@@ -57,7 +57,22 @@ export function tamano(bytes: number): string {
  */
 export async function guardarComoArchivo(nombre: string, bytes: Uint8Array, mime?: string): Promise<boolean> {
   if (!(await revisarAntesDeGuardar(nombre, bytes, mime))) return false;
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime || 'application/octet-stream' }));
+  descargarBlob(nombre, new Blob([bytes as BlobPart], { type: mime || 'application/octet-stream' }));
+  return true;
+}
+
+/**
+ * Lo mismo con un archivo grande que ya es un Blob (`bajarGrande`): se revisa
+ * a pedazos y se guarda sin copiarlo a la memoria de la página.
+ */
+export async function guardarGrandeComoArchivo(nombre: string, blob: Blob, mime?: string): Promise<boolean> {
+  if (!(await revisarGrandeAntesDeGuardar(nombre, fuenteDeBlob(blob), mime))) return false;
+  descargarBlob(nombre, blob);
+  return true;
+}
+
+function descargarBlob(nombre: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;
@@ -65,5 +80,4 @@ export async function guardarComoArchivo(nombre: string, bytes: Uint8Array, mime
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  return true;
 }

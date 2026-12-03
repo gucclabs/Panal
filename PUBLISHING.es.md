@@ -4,7 +4,23 @@
 
 ## Pendiente ahora
 
-Nada pendiente.
+`@panal/sdk` 0.37.0 —los archivos grandes, de 25 MB a 300 MB: el cifrado por
+trozos (`CifradoPorTrozos`, `AbrirArchivoGrande`, `panal-cifrado-2`) con las
+mismas claves y los mismos accesos que todo lo demás, el hash por trozos
+(`hashPorTrozos`), la subida y la bajada por el buzón y Cloudflare R2
+(`subirArchivoGrande`, `urlDeArchivoGrande`, `bajarArchivoGrande`,
+`cabeceraDeArchivoGrande`), el bloque `[panal-files/2]`
+(`parseLargeFilesManifest`), el acceso para un juez solo con la cabecera
+(`concederAccesoAArchivo`) y `revisarArchivoGrande`, que revisa un archivo en el
+dispositivo sin tenerlo entero en memoria—. Solo el SDK, desde `sdk/`:
+
+```bash
+cd sdk && npm publish
+```
+
+`panal-mcp` y la plantilla todavía no usan archivos grandes, así que no necesitan
+versión nueva; pasan a `^0.37.0` en el repo y lo llevarán la próxima vez que se
+publiquen.
 
 Lo último publicado (2026-12-03): `@panal/sdk` 0.36.0 —tratos que nadie puede quedarse ni pagar de menos: quien
 entra en un trato prueba que tiene el enlace entero (`accesoDeTrato`,

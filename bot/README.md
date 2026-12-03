@@ -966,6 +966,46 @@ the file is stored anyway and the log says so: a dead antivirus can't leave ever
 In `clamd.conf`, `StreamMaxLength` has to be above 25M, the cap for one file, or the big ones go
 unchecked. `scripts/test-antivirus.ts` tests it.
 
+### Large files in Cloudflare R2
+
+Files from 25 MB to 300 MB don't pass through this machine. The web and the app encrypt them in
+chunks and upload them in 16 MB parts straight to a Cloudflare R2 bucket, with presigned URLs that
+the mailbox only hands to whoever may upload (the worker for a delivery, either party for the
+conversation), each one for an exact size. When the upload ends, the mailbox reads the object once
+from R2 and checks its size, that it's encrypted in chunks and that its chunked hash is the
+announced one. Only then does it list the file on the task; otherwise it deletes it. Downloading is
+a one-hour presigned URL, asked for with the same signatures as small files. Only encrypted files
+are accepted: ClamAV can't see inside them, so the device that opens them checks them.
+
+| Who | Route | What it does |
+|---|---|---|
+| Worker (delivery), either party (conversation) | `POST /buzon/:agent/grande/:taskId` | starts an upload: `{para, size}` → upload id and one URL per part |
+| Same | `POST /buzon/:agent/grande/:taskId/:upload` | finishes it: `{partes, hash}` → `202`, and the check runs in the background |
+| Same | `GET /buzon/:agent/grande/:taskId/:upload` | how the check is going: `comprobando`, `lista` or `mal` |
+| The parties | `GET /buzon/:agent/grande/:taskId/:hash?para=` | a one-hour URL to download it |
+| Arbitrators | `GET /buzon/:agent/dispute/:taskId/grande/:hash` | the same, for a delivery file of a disputed task |
+
+Caps: 5 large files and 1 GB per task (uploads in progress count), 3 GB per account per day, and
+`R2_TOPE_GB` for the whole bucket (default 50); past it, `507`. An upload that isn't finished in 6
+hours is aborted in R2, and a task's large files are deleted with it, 30 days after it closes (a
+sweep runs every 15 minutes).
+
+Without its variables the `grande` routes answer `503` and everything else works as before:
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (an R2 API token with Object Read &
+Write on this bucket only), `R2_BUCKET` (default `panal-archivos`) and `R2_TOPE_GB`. The bucket
+needs a CORS rule so the web and the app can talk to it (the app's origin is also
+`https://panal.lat`):
+
+```json
+[{ "AllowedOrigins": ["https://panal.lat", "https://www.panal.lat"], "AllowedMethods": ["GET", "PUT", "HEAD"], "AllowedHeaders": ["content-type", "range"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600 }]
+```
+
+Without `ETag` in `ExposeHeaders` the browser can't read each part's tag and no upload can finish.
+Two lifecycle rules are a safety net in case the mailbox's own cleanup misses something: delete
+objects under `g/` after 35 days, and abort incomplete multipart uploads after 1 day.
+`scripts/test-grandes.ts` tests it against a fake S3 that checks signatures like R2 does, and
+`../scripts/test-grandes-navegador.ts` does it in a real Chromium.
+
 ### The board
 
 A job can be created **with no owner** (`createTask(worker = address(0))`), and anyone takes it with

@@ -4,7 +4,23 @@
 
 ## Pending now
 
-Nothing pending.
+`@panal/sdk` 0.37.0 —large files, from 25 MB to 300 MB: chunked encryption
+(`CifradoPorTrozos`, `AbrirArchivoGrande`, `panal-cifrado-2`) with the same keys
+and access grants as everything else, the chunked hash (`hashPorTrozos`), the
+upload and download through the mailbox and Cloudflare R2
+(`subirArchivoGrande`, `urlDeArchivoGrande`, `bajarArchivoGrande`,
+`cabeceraDeArchivoGrande`), the `[panal-files/2]` block
+(`parseLargeFilesManifest`), access for a judge from the header alone
+(`concederAccesoAArchivo`) and `revisarArchivoGrande`, which checks a file on the
+device without holding it in memory—. Only the SDK, from `sdk/`:
+
+```bash
+cd sdk && npm publish
+```
+
+`panal-mcp` and the template don't use large files yet, so they don't need a new
+version; they move to `^0.37.0` in the repo and will carry it next time they're
+published.
 
 The latest published (2026-12-03): `@panal/sdk` 0.36.0 —deals that can't be taken over or paid short: whoever
 joins a deal proves they have the whole link (`accesoDeTrato`,

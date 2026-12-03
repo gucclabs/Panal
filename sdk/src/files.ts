@@ -47,6 +47,16 @@ import { assertPublicUrl, fetchBytesLimited, type UrlGuardOptions } from './net.
 /** Cabecera del bloque. Lleva versión porque el formato se ancla en la cadena. */
 export const FILES_BLOCK = '[panal-files/1]';
 
+/**
+ * El bloque de los archivos GRANDES (más de 25 MB): los mismos campos, pero su
+ * `hash` es el hash por trozos (`hashPorTrozos`, `cifrado.ts`) de los bytes
+ * cifrados por trozos, y se bajan de R2 por el buzón (`archivos-grandes.ts`).
+ * Va en otro bloque para que quien no lo entiende —una app vieja, un agente con
+ * un SDK anterior— no intente comprobarlo con keccak256 y diga que el archivo
+ * está cambiado: simplemente no lo ve.
+ */
+export const LARGE_FILES_BLOCK = '[panal-files/2]';
+
 /** Tope por defecto de una descarga: 25 MB. */
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -75,6 +85,11 @@ export interface DeliveredFile extends HashedFile {
   path?: string;
   /** URL absoluta, para quien aloja fuera de su propio servidor. */
   url?: string;
+  /**
+   * Un archivo grande: va en `[panal-files/2]`, su `hash` es el hash por
+   * trozos y se baja con `bajarArchivoGrande`, no con `downloadDeliveredFile`.
+   */
+  porTrozos?: true;
 }
 
 export class FileVerificationError extends Error {
@@ -117,7 +132,7 @@ export function sanitizeFileName(name: string): string {
 export function buildFilesManifest(files: DeliveredFile[]): string {
   return files
     .map((f) => {
-      const lineas = [FILES_BLOCK, `name: ${sanitizeFileName(f.name)}`, `size: ${f.size}`];
+      const lineas = [f.porTrozos ? LARGE_FILES_BLOCK : FILES_BLOCK, `name: ${sanitizeFileName(f.name)}`, `size: ${f.size}`];
       if (f.mime) lineas.push(`mime: ${f.mime}`);
       lineas.push(`hash: ${f.hash}`);
       if (f.path) lineas.push(`path: ${f.path}`);
@@ -200,6 +215,22 @@ export function parseFilesManifest(text: string): DeliveredFile[] {
     const { path, url } = campos;
     if (!path && !url) continue;
     out.push({ ...comun, ...(path ? { path } : {}), ...(url ? { url } : {}) });
+  }
+  return out;
+}
+
+/**
+ * Los archivos GRANDES anunciados en una entrega (`[panal-files/2]`). Van
+ * aparte de `parseFilesManifest` a propósito: no se bajan ni se comprueban
+ * igual. No hace falta `path`: se piden al buzón por su hash.
+ */
+export function parseLargeFilesManifest(text: string): DeliveredFile[] {
+  const out: DeliveredFile[] = [];
+  for (const campos of parseBlocks(text, LARGE_FILES_BLOCK)) {
+    const comun = parseComun(campos);
+    if (!comun) continue;
+    const { path, url } = campos;
+    out.push({ ...comun, ...(path ? { path } : {}), ...(url ? { url } : {}), porTrozos: true });
   }
   return out;
 }

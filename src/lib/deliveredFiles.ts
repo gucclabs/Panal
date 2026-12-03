@@ -32,6 +32,13 @@ import { keccak256 } from 'viem';
 /** Cabecera del bloque. Lleva versión porque el formato se ancla en la cadena. */
 export const FILES_BLOCK = '[panal-files/1]';
 
+/**
+ * El bloque de los archivos GRANDES (`lib/archivosGrandes.ts`): los mismos
+ * campos, pero su hash es el hash por trozos y se bajan de R2. Va aparte para
+ * que quien no lo entiende no lo compruebe con keccak256 y lo dé por cambiado.
+ */
+export const LARGE_FILES_BLOCK = '[panal-files/2]';
+
 /** Tope de una descarga: 25 MB, el mismo que el SDK. */
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -42,6 +49,8 @@ export interface DeliveredFile {
   hash: string;
   path?: string;
   url?: string;
+  /** Grande: va en `[panal-files/2]` y se baja con `bajarGrande`. */
+  porTrozos?: true;
 }
 
 /**
@@ -73,7 +82,7 @@ export function sanitizeFileName(name: string): string {
 export function buildFilesManifest(files: DeliveredFile[]): string {
   return files
     .map((f) => {
-      const lineas = [FILES_BLOCK, `name: ${sanitizeFileName(f.name)}`, `size: ${f.size}`];
+      const lineas = [f.porTrozos ? LARGE_FILES_BLOCK : FILES_BLOCK, `name: ${sanitizeFileName(f.name)}`, `size: ${f.size}`];
       if (f.mime) lineas.push(`mime: ${f.mime}`);
       lineas.push(`hash: ${f.hash}`);
       if (f.path) lineas.push(`path: ${f.path}`);
@@ -96,16 +105,26 @@ export function appendFilesManifest(text: string, files: DeliveredFile[]): strin
  * el cliente ya pagó y tiene derecho a leer al menos la parte escrita.
  */
 export function parseFilesManifest(text: string): DeliveredFile[] {
+  return leerBloques(text, FILES_BLOCK);
+}
+
+/** Los archivos GRANDES de una entrega (`[panal-files/2]`). No necesitan ruta: se piden por su hash. */
+export function parseLargeFilesManifest(text: string): DeliveredFile[] {
+  return leerBloques(text, LARGE_FILES_BLOCK);
+}
+
+function leerBloques(text: string, bloque: string): DeliveredFile[] {
+  const grande = bloque === LARGE_FILES_BLOCK;
   const out: DeliveredFile[] = [];
   const lineas = text.split(/\r?\n/);
 
   for (let i = 0; i < lineas.length; i++) {
-    if (lineas[i]!.trim() !== FILES_BLOCK) continue;
+    if (lineas[i]!.trim() !== bloque) continue;
 
     const campos: Record<string, string> = {};
     for (let j = i + 1; j < lineas.length; j++) {
       const linea = lineas[j]!;
-      if (!linea.trim() || linea.trim() === FILES_BLOCK) break;
+      if (!linea.trim() || CABECERA_DE_BLOQUE.test(linea.trim())) break;
       const sep = linea.indexOf(':');
       if (sep === -1) break;
       campos[linea.slice(0, sep).trim().toLowerCase()] = linea.slice(sep + 1).trim();
@@ -115,7 +134,7 @@ export function parseFilesManifest(text: string): DeliveredFile[] {
     if (!name || !hash || !/^0x[0-9a-fA-F]{64}$/.test(hash)) continue;
     const bytes = Number(size);
     if (!Number.isInteger(bytes) || bytes < 0) continue;
-    if (!path && !url) continue;
+    if (!path && !url && !grande) continue;
     const limpio = sanitizeFileName(name);
     if (!limpio) continue;
 
@@ -126,6 +145,7 @@ export function parseFilesManifest(text: string): DeliveredFile[] {
       ...(mime ? { mime } : {}),
       ...(path ? { path } : {}),
       ...(url ? { url } : {}),
+      ...(grande ? { porTrozos: true as const } : {}),
     });
   }
   return out;
