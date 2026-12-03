@@ -4,20 +4,21 @@
 
 ## Pending now
 
-`@panal/sdk` 0.36.0 —deals that can't be taken over or paid short: whoever
+Nothing pending.
+
+The latest published (2026-12-03): `@panal/sdk` 0.36.0 —deals that can't be taken over or paid short: whoever
 joins a deal proves they have the whole link (`accesoDeTrato`,
 `verificadorDeAcceso`), and `falloDelPago` checks that the escrow job paying a
 deal is what was agreed (parties, currency, amount, deadline, time to accept,
 review)—. Only the SDK: `panal-mcp` and the template don't use deals, so they
 don't need a new version; they move to `^0.36.0` in the repo and will carry it
-next time they're published. Still pending from before:
-`mcp/scripts/publicar-en-registro.sh` with `server.json` at 0.29.0, so the
-official MCP Registry shows `lat.panal/panal` 0.29.0.
+next time they're published (#472).
 
-The latest published (2026-12-03): `@panal/sdk` 0.35.0, `panal-mcp` 0.29.0 and
+Before that (2026-12-03): `@panal/sdk` 0.35.0, `panal-mcp` 0.29.0 and
 `create-panal-agent` 0.37.0 —deals between two people: the deal format (ids,
 keys, encrypted offers, the signed messages, `leerEnlaceDeTrato`) and the
-`privado` token; `searchAgents` leaves private profiles out (#469, #471)—.
+`privado` token; `searchAgents` leaves private profiles out (#469, #471)—; and
+`lat.panal/panal` 0.29.0 in the official MCP Registry.
 
 Before that (2026-12-01): `@panal/sdk` 0.34.1, `panal-mcp` 0.28.1 and
 `create-panal-agent` 0.36.1 —the V3 contracts called V3 in every text people read
