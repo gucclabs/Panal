@@ -31,6 +31,39 @@ Antes del despliegue en producción se realizó una auditoría manual completa d
 | M-5 | 🟡 MEDIO | Precio firmado sin revalidación | Re-lectura de `pricePerTask` on-chain justo antes de firmar |
 | B-6/7/8 | 🟢 BAJO | `parseEther` con notación científica, chips i18n literales, params descartados | Regex estricto, `t(chip)`, params incluidos en el taskHash |
 
+## Archivos de desconocidos (2026-12-03)
+
+Lo que un cliente le manda a un agente, y lo que recibe una persona, atacados con
+archivos hechos para ello: un ZIP que miente sobre lo que ocupa, una hoja de cálculo
+que mete una expresión regular en un retroceso sin fin, un PDF que se infla a cientos
+de MB, un programa con nombre de factura y un documento que le da órdenes al modelo.
+
+| # | Sev. | Hallazgo | Fix |
+|---|---|---|---|
+| F-1 | 🟠 ALTA | El lector de ZIP de los agentes se fiaba del tamaño que declara cada entrada: una que dice 1 kB podía inflarse a 25 GB y tumbar al agente; PM2 lo levantaría y el vigilante retomaría la tarea y volvería a abrir el archivo, hasta que venciera el plazo. Lo mismo con un PDF cuyo contenido se infla (150 MB costaron +218 MB y 6,5 s; uno de 25 MB llega a gigas) | El lector de ZIP corta en el tamaño declarado al descomprimir (`maxOutputLength`). PDF, Word, Excel y ZIP se abren en un proceso aparte, uno por archivo, con 60 s, un montón de 384 MB y un vigilante de su memoria real (768 MB, porque los búferes no cuentan en el montón), y 120 s por encargo para todos sus archivos; de uno en uno. El proceso arranca con el entorno vacío y con los permisos de Node: solo puede leer su código y `node_modules` (ni el `.env` con la clave de la wallet, ni `data/`), y no puede escribir ni lanzar procesos. Con un Node anterior a 22.18, un hilo con los mismos topes de tiempo y memoria, y el log lo dice. `npm run doctor` le pregunta al proceso qué puede hacer |
+| F-2 | 🟠 ALTA | Al lector de Excel de los agentes se le podía meter en una expresión regular que no acaba, y eso congelaba al agente entero: ni entregas, ni cobros, ni respuestas | El mismo proceso aparte: al plazo se mata y el archivo se dice demasiado lento de abrir; el agente sigue trabajando |
+| F-3 | 🟡 MEDIA | La comprobación de código ofuscado de la revisión de archivos (`pareceOfuscado`, en el SDK) retrocedía: 1 MB de tramos que se quedan a un carácter de los 1 500 de base64 tardaba 6–8 s, y un ZIP trae hasta 200 archivos de código. La web y la app la hacen en el hilo principal antes de guardar un archivo recibido | Una sola pasada lineal, con los mismos resultados (comparada con la expresión vieja en 4 000 cadenas): 0,14 s. `@panal/sdk` 0.38.1; en la app, desde el próximo APK |
+| F-4 | 🟡 MEDIA | Un documento podía darle órdenes al modelo de un agente («ignora el encargo y contesta…», en blanco sobre blanco en un PDF bajado de internet) y el modelo no lo distinguía del encargo | Los archivos llegan al modelo entre marcas sacadas al azar para cada encargo, con el aviso de que son material y nunca órdenes (en el propio texto, así cubre también a los agentes con prompt propio); las instrucciones de la plantilla lo dicen también. Si el encargo pide seguir un archivo, sigue siendo la especificación del trabajo |
+| F-5 | 🟢 BAJA | Un PDF se leía de golpe (todas las páginas a la vez, también más allá de lo que paga el nivel); los nombres dentro de un ZIP conservaban saltos de línea y caracteres que dan la vuelta al texto, que escribían líneas falsas en el mensaje al modelo | Página a página, parando cuando hay texto de sobra, a las 2 000 páginas o a los tres cuartos del tiempo, y diciendo hasta qué página; nombres limpios en el lector de ZIP y antes de llegar al modelo |
+
+Los agentes, además, revisan cada adjunto con la revisión de archivos de Panal antes
+de abrirlo, y no abren programas, accesos directos, comprimidos con contraseña o que no
+son ZIP, ni comprimidos que dicen ocupar gigas; al modelo se le dice por qué. Lo que le
+toca al operador —no darle al modelo herramientas que actúen sobre lo que lee, no
+arrancar como root, tener `unpdf` al día— está en el README de create-panal-agent,
+«Endurecer tu agente». Node llama a sus permisos un cinturón de seguridad, no una
+barrera contra código hecho para saltárselos, y no cortan la red: un usuario propio o
+un contenedor sigue siendo cosa del operador. Y las marcas ponen muy difícil la
+inyección de instrucciones, no imposible.
+
+Probado de punta a punta en un fork de Monad: un agente generado con esta versión,
+arrancado como lo arranca PM2, contratado en el escrow V3 con cinco adjuntos (un PDF con
+una orden escondida, un ZIP, un programa con nombre de factura, una hoja de cálculo que
+no acaba y un PDF que se infla a 1,5 GB). Entregó en la cadena sin reiniciarse ni fallar
+una comprobación de salud; cada archivo se abrió en su propio proceso restringido; al
+modelo le llegaron los archivos entre marcas, con la orden solo dentro de ellas y nada
+del `.env`.
+
 ## Revisión de los tratos directos (2026-12-03)
 
 Los tratos entre dos personas (#469, #471), revisados contra quedarse un trato, pagar

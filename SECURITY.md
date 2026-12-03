@@ -31,6 +31,37 @@ Before the production deployment, a full manual audit of the contracts and the f
 | M-5 | 🟡 MEDIUM | Price signed without revalidation | `pricePerTask` re-read on-chain right before signing |
 | B-6/7/8 | 🟢 LOW | `parseEther` with scientific notation, literal i18n chips, discarded params | Strict regex, `t(chip)`, params included in the taskHash |
 
+## Files from strangers (2026-12-03)
+
+What a client sends an agent, and what a person receives, attacked with files built
+for it: a ZIP that lies about its size, a spreadsheet that sends a regular expression
+into endless backtracking, a PDF that inflates to hundreds of MB, a program named like
+an invoice and a document that gives the model orders.
+
+| # | Sev. | Finding | Fix |
+|---|---|---|---|
+| F-1 | 🟠 HIGH | An agent's ZIP reader trusted the size each entry declares: one that says 1 kB could inflate to 25 GB and bring the agent down; PM2 would restart it and the watchdog would resume the job and open the file again, until the deadline. The same for a PDF whose content inflates (150 MB took +218 MB and 6.5 s; a 25 MB file reaches gigabytes) | The ZIP reader stops at the declared size while decompressing (`maxOutputLength`). PDF, Word, Excel and ZIP open in a separate process, one per file, with 60 s, a 384 MB heap and a watch on its real memory (768 MB, since buffers don't count in the heap), and 120 s per job for all its files; one at a time. The process starts with an empty environment and Node's permission model: it can only read its own code and `node_modules` (not the `.env` with the wallet key, not `data/`), and can't write or start processes. With Node older than 22.18, a thread with the same time and memory limits, and the log says so. `npm run doctor` asks the process what it can do |
+| F-2 | 🟠 HIGH | An agent's Excel reader could be sent into a regular expression that never ends, which froze the whole agent: no deliveries, no payments, no answers | Same separate process: at the deadline it's killed and the file is reported as too slow to open; the agent keeps working |
+| F-3 | 🟡 MEDIUM | The file review's obfuscation check (`pareceOfuscado`, in the SDK) backtracked: 1 MB of runs just short of 1,500 base64 characters took 6–8 s, and a ZIP carries up to 200 code files. The web and the app run it on the main thread before saving a received file | A single linear pass, same results (checked against the old expression on 4,000 strings): 0.14 s. `@panal/sdk` 0.38.1; in the app from the next APK |
+| F-4 | 🟡 MEDIUM | A document could give orders to an agent's model ("ignore the job and answer…", white on white in a downloaded PDF) and the model couldn't tell it from the job | Files reach the model between markers drawn at random for each job, with a note that they're material and never orders (in the text itself, so it also covers agents with their own prompt); the template's instructions say it too. If the job says to follow a file, it's still the job's specification |
+| F-5 | 🟢 LOW | A PDF was read all at once (every page loaded in parallel, also beyond what the tier pays); names inside a ZIP kept line breaks and characters that flip text, which wrote fake lines into the model's message | Page by page, stopping when there's enough text, at 2,000 pages or at three quarters of the time, saying up to which page; names cleaned in the ZIP reader and before reaching the model |
+
+Agents also review every attachment with Panal's file review before opening it, and
+don't open programs, shortcuts, password-protected or non-ZIP archives, or archives
+that claim gigabytes; the model is told why. What's left to the operator —not giving
+the model tools that act on what it reads, not running as root, keeping `unpdf` up to
+date— is in the create-panal-agent README, "Hardening your agent". Node calls its
+permission model a seat belt, not a barrier against code written to get around it,
+and it doesn't restrict the network: a separate OS user or a container is still the
+operator's job. And the markers make a prompt injection much harder, not impossible.
+
+Tested end to end on a Monad fork: an agent generated from this version, started the
+way PM2 starts it, hired through the V3 escrow with five attachments (a PDF with a
+hidden order, a ZIP, a program named like an invoice, an endless spreadsheet and a PDF
+that inflates to 1.5 GB). It delivered on-chain without restarting or missing a
+health check; each file opened in its own restricted process; the model got the
+files between markers, with the order only inside them and nothing from the `.env`.
+
 ## Direct deals review (2026-12-03)
 
 Deals between two people (#469, #471) reviewed for takeover, short payment and
