@@ -32,7 +32,9 @@ function sumaWei(dias: { panalMoved: string }[]): number {
 export default function PanalStats() {
   const { t } = useTranslation();
   const { stats } = useIndexStats();
-  const { agents } = usePanalAgents();
+  const { agents: todos } = usePanalAgents();
+  // Las fichas privadas (de un trato) no cuentan como oferta del mercado.
+  const agents = useMemo(() => todos.filter((a) => !a.privado), [todos]);
 
   const datos = useMemo(() => {
     const mes = stats ? sumaWei(stats.daily30) : 0;

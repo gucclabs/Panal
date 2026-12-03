@@ -414,7 +414,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
   const { agents } = usePanalAgents();
   const { byAddress } = useIndexAgents();
 
-  const specs = useMemo(() => buildSpecs(agents, byAddress), [agents, byAddress]);
+  const specs = useMemo(() => buildSpecs(agents.filter((a) => !a.privado), byAddress), [agents, byAddress]);
 
   const nodesRef = useRef<SwarmNode[] | null>(null);
   const byNameRef = useRef<Map<string, SwarmNode>>(new Map());

@@ -1,0 +1,348 @@
+/**
+ * Panal SDK — tratos directos entre dos personas.
+ *
+ * QUÉ ES UN TRATO
+ *
+ * Dos personas que ya se conocen (por WhatsApp, por la calle, por un anuncio)
+ * quieren usar Panal de intermediario: una paga, la otra hace el trabajo, y el
+ * dinero espera en el escrow hasta la entrega. Lo que les faltaba era ponerse
+ * de acuerdo DENTRO de Panal antes de pagar: qué se hace, por cuánto y en qué
+ * plazo. Un trato es eso: una ronda de ofertas y contraofertas que termina en
+ * un «acepto», y a partir de ahí, un encargo del escrow como cualquier otro.
+ *
+ * Empieza cualquiera de los dos, diciendo si va a pagar o a cobrar, y lo que
+ * sale es un ENLACE para mandarle al otro.
+ *
+ * LO QUE NO ES
+ *
+ * No es un chat. Cada oferta es un precio, una moneda, un plazo y la
+ * descripción del trabajo, firmados por quien la hace; no hay mensajes sueltos
+ * ni archivos hasta que el dinero está en el escrow. Es la misma regla que en
+ * el resto de Panal —antes de pagar no se habla gratis—, y es la que evita que
+ * esto se convierta en un canal para mandar enlaces o archivos a desconocidos.
+ *
+ * QUÉ VE EL SERVIDOR
+ *
+ * El precio, la moneda y el plazo, en claro: en cuanto se pague van a la
+ * cadena, que es pública, y en claro el buzón puede comprobar que una oferta
+ * tiene sentido y que el encargo que se paga es el acordado. La DESCRIPCIÓN y
+ * el nombre de cada uno van cifrados con una clave que solo viaja en el enlace,
+ * detrás del `#`: el navegador no la manda nunca al servidor, así que el buzón
+ * guarda un sobre que no sabe abrir. Quien tenga el enlace puede leer el trato;
+ * por eso el enlace se manda solo a la otra parte.
+ *
+ * QUÉ SE FIRMA
+ *
+ * Cada oferta, con la wallet de quien la hace, y la firma cubre el SOBRE: el
+ * buzón no puede cambiar ni el precio ni una coma de la descripción sin que la
+ * firma deje de valer. Aceptar también se firma, y nombra la oferta aceptada por
+ * su hash. El buzón comprueba las firmas para no guardar basura; la web y la app
+ * las vuelven a comprobar por su cuenta, que no tienen que fiarse de él.
+ *
+ * CRIPTOGRAFÍA
+ *
+ * XChaCha20-Poly1305 de @noble, como el resto del cifrado de Panal, con una
+ * clave aleatoria de 32 bytes por trato y el id del trato como dato asociado:
+ * un sobre de un trato no se puede pegar en otro.
+ */
+
+import { xchacha20poly1305 } from '@noble/ciphers/chacha';
+import { randomBytes } from '@noble/hashes/utils';
+import { getAddress, keccak256, parseUnits, toBytes, type Address, type Hex } from 'viem';
+import { aBase64, deBase64 } from './cifrado.js';
+
+/** La versión del formato. Va dentro del hash de cada oferta y del cifrado. */
+export const TRATO_V1 = 'panal-trato-1';
+
+/** Lo que hace en el trato quien firma: pagar o cobrar. */
+export type RolDeTrato = 'paga' | 'cobra';
+
+/** Las monedas del escrow V3. */
+export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON';
+export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON'];
+
+export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18 };
+
+/** Los mínimos del escrow V3 (`MIN_AMOUNT_*`): por debajo, pagar revierte. */
+export const MINIMO_DE_TRATO: Record<MonedaDeTrato, string> = { $PANAL: '1', USDC: '0.01', MON: '0.001' };
+
+/** El plazo, en días. Por debajo de uno no da para nada; el escrow admite un año, pero un trato a ciegas tan largo no. */
+export const PLAZO_MIN_DIAS = 1;
+export const PLAZO_MAX_DIAS = 60;
+
+export const MAX_DESCRIPCION_TRATO = 4_000;
+export const MAX_NOMBRE_TRATO = 60;
+/** Las ofertas de un trato. Veinte idas y vueltas es una negociación que no va a ninguna parte. */
+export const MAX_OFERTAS_TRATO = 20;
+/** Un trato sin movimiento en tanto tiempo se da por muerto y el buzón lo borra. */
+export const CADUCIDAD_TRATO_DIAS = 14;
+
+/** El sobre cifrado de una oferta, en base64url. Holgado para 4.000 caracteres de cualquier alfabeto. */
+export const MAX_SOBRE_TRATO = 24_000;
+
+/* ── identificador y clave ───────────────────────────────────────────────── */
+
+const HEX32 = /^[0-9a-f]{32}$/;
+const CLAVE = /^[A-Za-z0-9_-]{43}$/;
+
+/** Un id nuevo: 16 bytes al azar en hex. Imposible de adivinar, así que no hace falta una lista de quién puede ver qué. */
+export function nuevoIdDeTrato(): string {
+  return [...randomBytes(16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function esIdDeTrato(id: string): boolean {
+  return HEX32.test(id);
+}
+
+/** La clave del enlace: 32 bytes al azar, en base64url (43 caracteres). */
+export function nuevaClaveDeTrato(): string {
+  return aBase64(randomBytes(32));
+}
+
+export function esClaveDeTrato(clave: string): boolean {
+  return CLAVE.test(clave);
+}
+
+/** El enlace que se manda a la otra parte. La clave va detrás del `#` y no sale nunca del dispositivo. */
+export function enlaceDeTrato(base: string, id: string, clave: string): string {
+  return `${base.replace(/\/+$/, '')}/trato/${id}#k=${clave}`;
+}
+
+/** El id y la clave de un enlace de trato (web o `panal://`), o null. */
+export function leerEnlaceDeTrato(enlace: string): { id: string; clave: string } | null {
+  const m = /\/trato\/([0-9a-f]{32})\/?(?:\?[^#]*)?#k=([A-Za-z0-9_-]{43})$/.exec(enlace.trim());
+  return m ? { id: m[1]!, clave: m[2]! } : null;
+}
+
+/* ── lo que va cifrado ───────────────────────────────────────────────────── */
+
+/** La parte de una oferta que solo leen las dos personas. */
+export interface ContenidoDeOferta {
+  /** Qué se hace, con el detalle que haga falta. */
+  descripcion: string;
+  /** Cómo se llama quien hace la oferta, para que el otro sepa con quién trata. */
+  nombre: string;
+}
+
+function datoAsociado(id: string): Uint8Array {
+  return toBytes(`${TRATO_V1}:${id}`);
+}
+
+/** Cifra una oferta con la clave del enlace. Devuelve nonce‖texto cifrado, en base64url. */
+export function cifrarOferta(c: ContenidoDeOferta, clave: string, id: string): string {
+  const k = deBase64(clave);
+  if (k.length !== 32) throw new Error('clave de trato inválida');
+  const nonce = randomBytes(24);
+  const claro = toBytes(JSON.stringify({ v: 1, descripcion: c.descripcion, nombre: c.nombre }));
+  const cifrado = xchacha20poly1305(k, nonce, datoAsociado(id)).encrypt(claro);
+  const todo = new Uint8Array(nonce.length + cifrado.length);
+  todo.set(nonce);
+  todo.set(cifrado, nonce.length);
+  return aBase64(todo);
+}
+
+/** Abre una oferta. null si la clave no es la del trato o el sobre está roto. */
+export function descifrarOferta(sobre: string, clave: string, id: string): ContenidoDeOferta | null {
+  try {
+    const k = deBase64(clave);
+    const todo = deBase64(sobre);
+    if (k.length !== 32 || todo.length < 24 + 16) return null;
+    const claro = xchacha20poly1305(k, todo.slice(0, 24), datoAsociado(id)).decrypt(todo.slice(24));
+    const o = JSON.parse(new TextDecoder().decode(claro)) as Record<string, unknown>;
+    if (typeof o.descripcion !== 'string' || typeof o.nombre !== 'string') return null;
+    return {
+      descripcion: o.descripcion.slice(0, MAX_DESCRIPCION_TRATO),
+      nombre: o.nombre.slice(0, MAX_NOMBRE_TRATO),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/* ── lo que va en claro ──────────────────────────────────────────────────── */
+
+export interface TerminosDeTrato {
+  /** El precio como número decimal con punto («25», «0.5»): el texto exacto que se firma. */
+  precio: string;
+  moneda: MonedaDeTrato;
+  /** Días desde que se paga hasta el último momento para entregar. */
+  plazoDias: number;
+}
+
+/**
+ * Un precio escrito por una persona, en su forma canónica, o null.
+ *
+ * Acepta coma o punto como separador DECIMAL y quita ceros que no dicen nada,
+ * para que «2,50» y «2.5» firmen lo mismo. Los separadores de miles los tiene
+ * que quitar antes quien sabe en qué idioma escribe la persona: «1.000» es mil
+ * en español y uno en inglés, y aquí un malentendido es dinero. Por eso la web
+ * y la app enseñan siempre el precio ya normalizado antes de firmar.
+ */
+export function normalizarPrecio(texto: string, moneda: MonedaDeTrato): string | null {
+  const t = texto.trim().replace(',', '.');
+  if (!/^\d{1,12}(\.\d{1,18})?$/.test(t)) return null;
+  let [entero, dec = ''] = t.split('.') as [string, string?];
+  entero = entero.replace(/^0+(?=\d)/, '');
+  dec = (dec ?? '').replace(/0+$/, '');
+  if (dec.length > DECIMALES_DE_TRATO[moneda]) return null;
+  const canon = dec ? `${entero}.${dec}` : entero;
+  return canon === '0' ? null : canon;
+}
+
+/** Qué falla en unos términos, o null si valen. */
+export function falloDeTerminos(t: TerminosDeTrato): 'moneda' | 'precio' | 'minimo' | 'plazo' | null {
+  if (!MONEDAS_DE_TRATO.includes(t.moneda)) return 'moneda';
+  if (normalizarPrecio(t.precio, t.moneda) !== t.precio) return 'precio';
+  if (importeDeTrato(t) < parseUnits(MINIMO_DE_TRATO[t.moneda], DECIMALES_DE_TRATO[t.moneda])) return 'minimo';
+  if (!Number.isInteger(t.plazoDias) || t.plazoDias < PLAZO_MIN_DIAS || t.plazoDias > PLAZO_MAX_DIAS) return 'plazo';
+  return null;
+}
+
+/** Lo que se bloquea en el escrow, en la unidad mínima de la moneda. */
+export function importeDeTrato(t: TerminosDeTrato): bigint {
+  return parseUnits(t.precio, DECIMALES_DE_TRATO[t.moneda]);
+}
+
+/* ── ofertas, firmas y estado ────────────────────────────────────────────── */
+
+export interface OfertaDeTrato {
+  /** Su número, desde 1. */
+  n: number;
+  de: Address;
+  /** Lo que hace en el trato quien la firma. */
+  rol: RolDeTrato;
+  terminos: TerminosDeTrato;
+  /** La descripción y el nombre, cifrados con la clave del enlace. */
+  sobre: string;
+  firma: Hex;
+  /** Cuándo llegó al buzón (epoch ms). Lo pone él; no va firmado. */
+  ts: number;
+}
+
+export interface Trato {
+  v: 1;
+  id: string;
+  /** Lo que hace quien lo abrió. La otra parte hace lo contrario. */
+  rolDelCreador: RolDeTrato;
+  creador: Address;
+  /** La otra parte: queda fijada con su primera oferta o al aceptar. Hasta entonces, cualquiera con el enlace. */
+  otra: Address | null;
+  ofertas: OfertaDeTrato[];
+  aceptado?: { por: Address; n: number; firma: Hex; ts: number };
+  cancelado?: { por: Address; firma: Hex; ts: number };
+  /** El encargo del escrow que lo paga, en cuanto existe. */
+  tarea?: { taskId: string; ts: number };
+  creado: number;
+  actualizado: number;
+}
+
+/** El hash que firma quien hace una oferta: cubre los términos y el sobre, en un orden fijo. */
+export function hashDeOferta(
+  id: string,
+  n: number,
+  de: Address,
+  rol: RolDeTrato,
+  terminos: TerminosDeTrato,
+  sobre: string,
+): Hex {
+  const canonico = JSON.stringify({
+    v: TRATO_V1,
+    id,
+    n,
+    de: de.toLowerCase(),
+    rol,
+    precio: terminos.precio,
+    moneda: terminos.moneda,
+    plazoDias: terminos.plazoDias,
+    sobre,
+  });
+  return keccak256(toBytes(canonico));
+}
+
+function lineaDeTerminos(t: TerminosDeTrato): string {
+  return `${t.precio} ${t.moneda}, ${t.plazoDias} ${t.plazoDias === 1 ? 'día' : 'días'}`;
+}
+
+/** Lo que se firma al hacer una oferta. Legible: es lo que la wallet enseña. */
+export function mensajeDeOferta(id: string, n: number, rol: RolDeTrato, t: TerminosDeTrato, hash: Hex): string {
+  return [
+    `Panal · trato ${id}`,
+    `Oferta n.º ${n}: ${lineaDeTerminos(t)}`,
+    `Yo ${rol === 'paga' ? 'pago' : 'cobro'}`,
+    `Contenido: ${hash.toLowerCase()}`,
+  ].join('\n');
+}
+
+/** Lo que se firma al aceptar la oferta `n`. */
+export function mensajeDeAceptar(id: string, n: number, t: TerminosDeTrato, hash: Hex): string {
+  return [`Panal · trato ${id}`, `Acepto la oferta n.º ${n}: ${lineaDeTerminos(t)}`, `Contenido: ${hash.toLowerCase()}`].join('\n');
+}
+
+/** Lo que se firma al cancelar. */
+export function mensajeDeCancelar(id: string): string {
+  return `Panal · trato ${id}\nCancelo el trato`;
+}
+
+export function rolContrario(r: RolDeTrato): RolDeTrato {
+  return r === 'paga' ? 'cobra' : 'paga';
+}
+
+/** El rol de una cuenta en el trato, o null si no es parte. Mientras no hay otra parte, quien no es el creador sería «la otra». */
+export function rolDe(t: Trato, cuenta: Address): RolDeTrato | null {
+  const c = cuenta.toLowerCase();
+  if (c === t.creador.toLowerCase()) return t.rolDelCreador;
+  if (!t.otra || c === t.otra.toLowerCase()) return rolContrario(t.rolDelCreador);
+  return null;
+}
+
+/** Quién paga y quién cobra, si ya se sabe. */
+export function partesDe(t: Trato): { paga: Address | null; cobra: Address | null } {
+  return t.rolDelCreador === 'paga'
+    ? { paga: t.creador, cobra: t.otra }
+    : { paga: t.otra, cobra: t.creador };
+}
+
+export type EstadoDeTrato = 'negociando' | 'aceptado' | 'pagado' | 'cancelado' | 'caducado';
+
+export function estadoDeTrato(t: Trato, ahoraMs: number = Date.now()): EstadoDeTrato {
+  if (t.tarea) return 'pagado';
+  if (t.cancelado) return 'cancelado';
+  if (ahoraMs - t.actualizado > CADUCIDAD_TRATO_DIAS * 86_400_000) return 'caducado';
+  return t.aceptado ? 'aceptado' : 'negociando';
+}
+
+/** La última oferta, que es la que está sobre la mesa. */
+export function ofertaVigente(t: Trato): OfertaDeTrato | null {
+  return t.ofertas[t.ofertas.length - 1] ?? null;
+}
+
+/**
+ * Si `cuenta` puede contestar ahora (aceptar o contraofertar). Le toca a quien
+ * NO hizo la última oferta, y solo mientras se negocia.
+ */
+export function leTocaA(t: Trato, cuenta: Address): boolean {
+  if (estadoDeTrato(t) !== 'negociando') return false;
+  const ultima = ofertaVigente(t);
+  if (!ultima || rolDe(t, cuenta) === null) return false;
+  return ultima.de.toLowerCase() !== cuenta.toLowerCase();
+}
+
+/**
+ * El texto del encargo que paga el trato. Su keccak256 —o el del sobre, si va
+ * cifrado como cualquier encargo— es el `taskHash` del escrow. Lleva el id para
+ * que el encargo apunte al trato y las condiciones para que lo acordado quede
+ * escrito junto al trabajo.
+ */
+export function briefDeTrato(id: string, t: TerminosDeTrato, c: ContenidoDeOferta): string {
+  return [`Trato ${id} · ${lineaDeTerminos(t)}`, '', c.descripcion].join('\n');
+}
+
+/** Si un texto lleva enlaces: en un trato se avisa, porque es por donde llegan las estafas. */
+export function contieneEnlaces(texto: string): boolean {
+  return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|xyz|me|ly|app|link|info|lat|co)\b|t\.me\/|wa\.me\/)/i.test(texto);
+}
+
+/** Normaliza una dirección para comparar y guardar. */
+export function cuentaDeTrato(a: string): Address {
+  return getAddress(a);
+}

@@ -111,7 +111,7 @@ export function SimilarAgentsCard({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const { agents } = usePanalAgents();
   // Misma categoría primero (por rating); si no hay suficientes, el resto.
-  const others = agents.filter((a) => a.id !== agent.id);
+  const others = agents.filter((a) => a.id !== agent.id && !a.privado);
   const similares = [
     // Misma reputación ajustada que el mercado: la media cruda se fabrica por
     // el precio del gas, y estas sugerencias también son un escaparate.

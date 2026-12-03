@@ -214,12 +214,15 @@ function EditProfileForm({
           marca,
           niveles: niveles.map((n) => aNivel(n, decimales)).filter((n) => n !== null),
           tipo,
+          // Se arrastra tal cual: una ficha privada (de un trato) no sale al
+          // mercado por corregir una tilde.
+          privado: initial.privado,
           ejemplos,
           pregunta: precioPregunta.replace(',', '.'),
         },
         decimales,
       ),
-    [nameTrim, descTrim, skills, botUrlTrim, marca, niveles, tipo, ejemplos, precioPregunta, decimales],
+    [nameTrim, descTrim, skills, botUrlTrim, marca, niveles, tipo, initial.privado, ejemplos, precioPregunta, decimales],
   );
 
   // ——— Skills como chips (Enter/coma, mismo patrón del registro) ———

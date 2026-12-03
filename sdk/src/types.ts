@@ -13,6 +13,7 @@ import { esTokenDeEjemplo } from './ejemplos.js';
 import { esTokenDePregunta } from './pregunta.js';
 import { esTokenDeNivel } from './niveles.js';
 import { esTokenDeTipo } from './tipo.js';
+import { esTokenPrivado } from './privado.js';
 import type { ClientesDelAgente } from './seleccion.js';
 
 /** Estados de una tarea en el escrow, en el mismo orden que el enum de Solidity. */
@@ -302,6 +303,8 @@ export function parseAgentMetadata(metadataURI: string): AgentMetadata {
     // Y quién hay detrás, por lo mismo: sin apartarlo, `tipo:persona` saldría
     // anunciado como una skill de esa persona.
     if (esTokenDeTipo(seg)) continue;
+    // Y `privado` (la ficha de quien solo cobra tratos), igual.
+    if (esTokenPrivado(seg)) continue;
     // Y los ejemplos de encargo: sin apartarlos, «ejemplo:Revisa este
     // contrato» saldría como una skill más del agente.
     if (esTokenDeEjemplo(seg)) continue;

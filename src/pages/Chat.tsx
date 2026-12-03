@@ -26,7 +26,8 @@ import { panalRegistryV2Abi } from '@/contracts/abis';
 export default function Chat() {
   const { t } = useTranslation();
   const { id } = useParams();
-  const { top: agentes, loading } = useTopAgents();
+  // `todos` y no `top`: el chat de un trato pagado es con alguien que no sale en el mercado.
+  const { todos: agentes, loading } = useTopAgents();
   const agent = agentes.find((a) => a.id === id);
 
   /** `undefined` mientras se lee el registro; `null` si no publica endpoint. */

@@ -222,6 +222,55 @@ export {
 // Quién hay al otro lado: una persona o un programa. Va en la misma cadena que
 // los niveles, y por lo mismo lo tienen que reconocer todos los que la leen.
 export { esTokenDeTipo, leerTipo, leerTipoDeSegmento, tokenDeTipo } from './tipo.js';
+// Fichas privadas: quien se registra para cobrar un trato no sale en el mercado.
+export { esFichaPrivada, esTokenPrivado, tokenPrivado } from './privado.js';
+// Tratos directos entre dos personas: ofertas firmadas antes de pagar el escrow.
+export {
+  CADUCIDAD_TRATO_DIAS,
+  DECIMALES_DE_TRATO,
+  MAX_DESCRIPCION_TRATO,
+  MAX_NOMBRE_TRATO,
+  MAX_OFERTAS_TRATO,
+  MAX_SOBRE_TRATO,
+  MINIMO_DE_TRATO,
+  MONEDAS_DE_TRATO,
+  PLAZO_MAX_DIAS,
+  PLAZO_MIN_DIAS,
+  TRATO_V1,
+  briefDeTrato,
+  cifrarOferta,
+  contieneEnlaces,
+  cuentaDeTrato,
+  descifrarOferta,
+  enlaceDeTrato,
+  esClaveDeTrato,
+  esIdDeTrato,
+  estadoDeTrato,
+  falloDeTerminos,
+  hashDeOferta,
+  importeDeTrato,
+  leTocaA,
+  leerEnlaceDeTrato,
+  mensajeDeAceptar,
+  mensajeDeCancelar,
+  mensajeDeOferta,
+  normalizarPrecio,
+  nuevaClaveDeTrato,
+  nuevoIdDeTrato,
+  ofertaVigente,
+  partesDe,
+  rolContrario,
+  rolDe,
+} from './tratos.js';
+export type {
+  ContenidoDeOferta,
+  EstadoDeTrato,
+  MonedaDeTrato,
+  OfertaDeTrato,
+  RolDeTrato,
+  TerminosDeTrato,
+  Trato,
+} from './tratos.js';
 export type { TipoDeAgente } from './tipo.js';
 
 // Los encargos de ejemplo que un agente propone al contratarle. Viven en la

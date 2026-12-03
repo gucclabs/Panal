@@ -50,6 +50,12 @@ export interface Agent {
   name: string;
   category: AgentCategory;
   type: AgentType;
+  /**
+   * Ficha privada: quien se registró solo para cobrar un trato. Está en la
+   * lista para que su página y sus chats funcionen, pero el mercado no la
+   * enseña. Ver `sdk/src/privado.ts`.
+   */
+  privado?: boolean;
   tagline: string;
   description: string;
   pricePerTask: number; // en la unidad de `currency` (MON por defecto)

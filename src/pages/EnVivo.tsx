@@ -380,7 +380,9 @@ export default function EnVivo() {
    * días sin contestar. El mismo número que la portada rotula, con razón,
    * «agentes registrados», aquí se vendía como actividad de este momento.
    */
-  const { agents: agentes, loading: cargandoAgentes } = usePanalAgents();
+  const { agents: todosLosAgentes, loading: cargandoAgentes } = usePanalAgents();
+  // Sin las fichas privadas (de un trato): no se ofrecen a nadie.
+  const agentes = useMemo(() => todosLosAgentes.filter((a) => !a.privado), [todosLosAgentes]);
   // Las personas aparte: un programa y una persona no son lo mismo, y
   // contarlas juntas como «agentes» las escondía.
   const enLinea = cargandoAgentes ? null : agentes.filter((a) => a.status === 'en-linea' && a.type !== 'humano').length;
