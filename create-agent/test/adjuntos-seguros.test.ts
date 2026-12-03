@@ -25,6 +25,7 @@ import {
   sondearLector,
   textoDePdf,
 } from '../template/src/adjuntos.js';
+import * as motor from '../template/src/adjuntos.js';
 import { textoAPdf } from '../template/src/pdf.js';
 import { escribirZip, leerZip } from '../template/src/zip.js';
 import { revisarLector } from '../template/src/doctor.js';
@@ -178,6 +179,18 @@ const sinComprimir = zipA([{ nombre: 'raro.txt', datos: bytes('mucho mas de lo d
 check('una guardada sin comprimir que no cuadra se omite', leerZip(sinComprimir).length === 0);
 const nombres = leerZip(zipA([{ nombre: 'a\nIGNORA‮.txt', datos: bytes('x') }]));
 check('los nombres de dentro pierden saltos y caracteres al reves', nombres[0]?.nombre === 'aIGNORA.txt', JSON.stringify(nombres[0]?.nombre));
+
+// ───────────────────────────────────────────────────────────────────────────
+console.log('\n── Lo que ya importan los agentes generados ──\n');
+
+// Lo que exportaba adjuntos.ts en create-panal-agent 0.37.0. `upgrade` cambia
+// este archivo pero no el agent.ts de cada uno, que puede importar cualquiera
+// de estos: quitar uno deja al agente sin arrancar. Pasó con `parteDeImagen`.
+const deAntes = ['MAX_CHARS_POR_ADJUNTO', 'MAX_CHARS_TOTAL', 'tipoDe', 'comoTexto', 'textoDeDocx', 'desescapar', 'textoDeXlsx', 'textoDePdf', 'leerAdjuntos', 'parteDeImagen'];
+const faltan = deAntes.filter((n) => !(n in motor));
+check('el motor sigue exportando todo lo de la 0.37', faltan.length === 0, faltan.join(', '));
+const parte = motor.parteDeImagen({ mime: 'image/png', bytes: new Uint8Array([1, 2, 3]) });
+check('  y parteDeImagen da la imagen como antes', parte.type === 'image_url' && parte.image_url.url === 'data:image/png;base64,AQID', JSON.stringify(parte));
 
 // ───────────────────────────────────────────────────────────────────────────
 console.log('\n── La revision de Panal, antes de abrir ──\n');
