@@ -47,6 +47,18 @@ registerHooks({
         }
       }
     }
+    // Lo relativo sin extensión (`./deliveredFiles`) desde un .ts: Vite lo
+    // resuelve igual, y sin esto cualquier test que llegue a `adjuntos.ts`
+    // revienta al cargar.
+    if (/^\.\.?\//.test(especificador) && !path.extname(especificador) && /\.tsx?$/.test(contexto.parentURL ?? '')) {
+      for (const ext of ['.ts', '.tsx', '/index.ts']) {
+        try {
+          return siguiente(especificador + ext, contexto);
+        } catch {
+          /* la siguiente extensión */
+        }
+      }
+    }
     return siguiente(especificador, contexto);
   },
 });

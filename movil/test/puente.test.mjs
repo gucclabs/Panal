@@ -162,6 +162,27 @@ dice('MON a secas se lee como pago de un mensaje', d.tipo === 'pagoMon' && d.imp
   dice('aceptada, se firma', paso);
   politica.olvidarPermisos();
 }
+{
+  // Las firmas del buzón con que la app (y la web que la usa de wallet) abre
+  // un encargo, su entrega y su conversación: armadas con las funciones de
+  // verdad, no copiadas. La de la conversación faltaba (6-nov a 3-dic-2026).
+  const { resultSignMessage, encargoSignMessage, entregaSignMessage, briefSignMessage } = await import('../../src/lib/botEndpoint.ts');
+  const { conversacionSignMessage } = await import('../../src/lib/conversacion.ts');
+  for (const [nombre, texto] of [
+    ['resultado', resultSignMessage(12n, 1900000000)],
+    ['encargo', encargoSignMessage(12n, 1900000000)],
+    ['entrega', entregaSignMessage(12n, 1900000000)],
+    ['brief', briefSignMessage(12n)],
+    ['conversación', conversacionSignMessage(12n, 1900000000)],
+  ]) {
+    let paso = true;
+    try { politica.revisarMensaje(stringToHex(texto), yo); } catch { paso = false; }
+    dice(`la firma de «${nombre}» del buzón se firma`, paso);
+  }
+  let paso = true;
+  try { politica.revisarMensaje(stringToHex('Panal conversación #12 · 1900000000 · y algo más'), yo); } catch { paso = false; }
+  dice('pero no con algo pegado detrás', !paso);
+}
 dice('mandado desde otra cuenta, no', pu.describir('eth_sendTransaction', [{ from: otro, to: agente, value: '0x1' }], yo).tipo === 'bloqueada');
 dice('crear un contrato, no', pu.describir('eth_sendTransaction', [{ from: yo, data: '0x6080' }], yo).tipo === 'bloqueada');
 dice('un método que no se contesta, no', pu.describir('eth_sign', [yo, '0x00'], yo).tipo === 'bloqueada');

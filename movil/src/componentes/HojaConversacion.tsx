@@ -5,6 +5,9 @@
  * el dinero ya bloqueado, una firma que vale 14 minutos, cifrada si las dos
  * partes tienen clave, y los archivos que llegan pasan por la revisión antes
  * de guardarse (`guardarArchivo`).
+ *
+ * Cifrada, admite archivos de hasta 300 MB: se cifran y suben a trozos a R2
+ * y se bajan directamente a un archivo del teléfono (`guardarArchivoGrande`).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,6 +17,7 @@ import type { Destinatario } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import {
   abrirMensaje,
+  bajadorDeGrandeDelChat,
   bajarArchivoDelChat,
   cifradoDeLaConversacion,
   credencialDeConversacion,
@@ -25,7 +29,16 @@ import {
   type MensajeLegible,
 } from '@/lib/conversacion';
 import { formatBytes } from '@/lib/deliveredFiles';
+import {
+  ErrorDeArchivoGrande,
+  GrandesSinClave,
+  MAX_GRANDE_BYTES,
+  esArchivoGrande,
+  grandeDe,
+  type ProgresoDeArchivoGrande,
+} from '@/lib/archivosGrandes';
 import { guardarArchivo } from '~/lib/copia';
+import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { useTextos } from '~/i18n/idiomas';
 import Hoja from './Hoja';
 import Icono from './Icono';
@@ -61,6 +74,14 @@ export default function HojaConversacion({
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [bajando, setBajando] = useState<string | null>(null);
+  /** Cuánto va lo que se sube o se baja de un archivo grande. */
+  const [subida, setSubida] = useState<{ nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number } | null>(null);
+  const [avance, setAvance] = useState<number | null>(null);
+  /**
+   * Mientras sube un grande, la firma puede caducar y renovarse dentro de
+   * `enviarMensaje`: el reloj de «caducada» no debe cerrar la hoja a mitad.
+   */
+  const enviandoRef = useRef(false);
   const fin = useRef<HTMLDivElement>(null);
   const elegir = useRef<HTMLInputElement>(null);
 
@@ -96,6 +117,7 @@ export default function HojaConversacion({
   useEffect(() => {
     if (estado !== 'listo' || !cred) return;
     const id = setInterval(() => {
+      if (enviandoRef.current) return;
       if (!sigueValiendo(cred)) {
         setEstado('caducada');
         return;
@@ -116,9 +138,10 @@ export default function HojaConversacion({
       setAviso(C.maxArchivos(MAX_ARCHIVOS));
       return;
     }
-    const grande = nuevos.find((f) => f.size > MAX_BYTES);
+    // Hasta 300 MB si la conversación va cifrada; si no, 25 MB.
+    const grande = nuevos.find((f) => (para ? f.size > MAX_GRANDE_BYTES : f.size > MAX_BYTES));
     if (grande) {
-      setAviso(C.archivoGrande(grande.name));
+      setAviso(para ? T.grandes.demasiadoGrande(grande.name) : C.archivoGrande(grande.name));
       return;
     }
     setAviso(null);
@@ -134,35 +157,76 @@ export default function HojaConversacion({
       return;
     }
     setEnviando(true);
+    enviandoRef.current = true;
     setAviso(null);
     try {
+      // Los grandes no se leen aquí: se cifran y se suben a trozos.
+      const pequenos = adjuntos.filter((f) => !esArchivoGrande(f.size));
+      const grandes = adjuntos.filter((f) => esArchivoGrande(f.size)).map(grandeDe);
       const archivos = await Promise.all(
-        adjuntos.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), ...(f.type ? { mime: f.type } : {}) })),
+        pequenos.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), ...(f.type ? { mime: f.type } : {}) })),
       );
-      await enviarMensaje({ base, taskId: encargo.id, texto: texto || '📎', archivos, para: para ?? null, cred });
+      const usada = await enviarMensaje({
+        base,
+        taskId: encargo.id,
+        texto: texto || '📎',
+        archivos,
+        grandes,
+        alProgresar: setSubida,
+        para: para ?? null,
+        cred,
+        firmar,
+      });
+      // Si una subida larga pidió otra firma, se sigue con esa.
+      if (usada !== cred) setCred(usada);
       setBorrador('');
       setAdjuntos([]);
-      await cargar(cred);
+      await cargar(usada);
     } catch (err) {
-      const detalle = err instanceof Error ? (err.message.split('\n')[0] ?? '') : '';
-      setAviso(/^malware/i.test(detalle) ? C.malware(detalle) : C.errorEnviar(detalle));
+      if (err instanceof GrandesSinClave || err instanceof ErrorDeArchivoGrande) {
+        setAviso(textoDelFallo(T, err));
+      } else {
+        const detalle = err instanceof Error ? (err.message.split('\n')[0] ?? '') : '';
+        setAviso(/^malware/i.test(detalle) ? C.malware(detalle) : C.errorEnviar(detalle));
+      }
     } finally {
       setEnviando(false);
+      enviandoRef.current = false;
+      setSubida(null);
     }
   };
 
   const bajar = async (a: ArchivoDelChat): Promise<void> => {
     if (!cred || !address) return;
     setBajando(a.hash);
+    setAviso(null);
     try {
+      if (a.grande) {
+        // De R2 a un archivo del teléfono, a trozos; se revisa leyendo del disco.
+        const bajar = await bajadorDeGrandeDelChat({
+          base,
+          taskId: encargo.id,
+          archivo: a,
+          cred,
+          yo: address as Address,
+          firmar,
+          alProgresar: setAvance,
+        });
+        const r = await guardarArchivoGrande({ nombre: a.name, mime: a.mime, bajar });
+        if (!r.ok && !r.cancelado) setAviso(r.porque);
+        return;
+      }
       const bytes = await bajarArchivoDelChat({ base, taskId: encargo.id, archivo: a, cred, yo: address as Address, firmar });
       // Pasa por la revisión: si es sospechoso, la hoja de aviso pregunta antes.
       const r = await guardarArchivo(a.name, new Blob([bytes as BlobPart], { type: a.mime || 'application/octet-stream' }));
       if (!r.ok && !r.cancelado) setAviso(r.porque);
-    } catch {
-      setAviso(C.archivoError(a.name));
+    } catch (err) {
+      setAviso(
+        err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe ? textoDelFallo(T, err) : C.archivoError(a.name),
+      );
     } finally {
       setBajando(null);
+      setAvance(null);
     }
   };
 
@@ -219,9 +283,16 @@ export default function HojaConversacion({
                             disabled={bajando === a.hash}
                             className="pulsable mt-1.5 flex w-full items-center gap-2 rounded-[10px] border border-line bg-paper px-2.5 py-1.5 text-left text-[12px] text-ink-2"
                           >
-                            <Icono nombre="bajar" tamano={13} color="#948DAE" className="shrink-0" />
+                            <Icono
+                              nombre={a.grande ? 'candado' : 'bajar'}
+                              tamano={13}
+                              color={a.grande ? '#92A268' : '#948DAE'}
+                              className="shrink-0"
+                            />
                             <span className="min-w-0 truncate">{a.name}</span>
-                            <span className="ml-auto shrink-0 font-mono text-ink-3">{formatBytes(a.size)}</span>
+                            <span className="ml-auto shrink-0 font-mono text-ink-3">
+                              {bajando === a.hash && avance !== null ? `${Math.floor(avance * 100)} %` : formatBytes(a.size)}
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -237,6 +308,13 @@ export default function HojaConversacion({
             <div ref={fin} />
           </div>
 
+          {subida && (
+            <p className="break-words text-[12px] text-ink-2" aria-live="polite">
+              {subida.fase === 'comprobando'
+                ? T.grandes.comprobando(subida.nombre)
+                : T.grandes.subiendo(subida.nombre, Math.floor(subida.parte * 100))}
+            </p>
+          )}
           {aviso && <p className="text-[12.5px] text-terra">{aviso}</p>}
 
           {estado === 'caducada' ? (
@@ -259,6 +337,7 @@ export default function HojaConversacion({
                       aria-label={C.quitar(f.name)}
                       className="pulsable flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2"
                     >
+                      {esArchivoGrande(f.size) && <Icono nombre="candado" tamano={10} color="#92A268" />}
                       <span className="max-w-[9rem] truncate">{f.name}</span>
                       <Icono nombre="cerrar" tamano={11} color="#948DAE" />
                     </button>

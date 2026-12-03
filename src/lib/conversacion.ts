@@ -21,10 +21,12 @@ import { keccak256, type Address } from 'viem';
 import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, miClave, type Firmar } from '@/lib/cifrado';
 import {
   GrandesSinClave,
-  bajarGrande,
+  aBlob,
+  bajadorDeGrande,
   credencialQueSeRenueva,
   subirGrandes,
   urlDeGrande,
+  type Bajador,
   type Grande,
   type ProgresoDeArchivoGrande,
 } from '@/lib/archivosGrandes';
@@ -247,11 +249,11 @@ export async function bajarArchivoDelChat(o: {
 }
 
 /**
- * Baja un archivo GRANDE de la conversación: una URL de R2 que da el buzón con
- * la firma de la conversación, abierto a trozos y comprobado al final. Devuelve
- * un Blob, que se guarda con `guardarGrandeComoArchivo`.
+ * Un archivo GRANDE de la conversación, listo para bajar: la URL de R2 que da
+ * el buzón con la firma de la conversación y la clave para abrirlo. La web lo
+ * junta en un Blob (`bajarGrandeDelChat`); la app lo escribe en el teléfono.
  */
-export async function bajarGrandeDelChat(o: {
+export async function bajadorDeGrandeDelChat(o: {
   base: string;
   taskId: bigint;
   archivo: ArchivoDelChat;
@@ -259,7 +261,7 @@ export async function bajarGrandeDelChat(o: {
   yo: Address;
   firmar: Firmar;
   alProgresar?: (parte: number) => void;
-}): Promise<Blob> {
+}): Promise<Bajador> {
   const url = await urlDeGrande({
     base: o.base,
     taskId: o.taskId,
@@ -268,5 +270,10 @@ export async function bajarGrandeDelChat(o: {
     cabeceras: async () => cabeceras(o.cred),
   });
   const clave = await miClave(o.yo, o.firmar);
-  return bajarGrande({ url, archivo: o.archivo, yo: o.yo, secreta: clave.secreta, alProgresar: o.alProgresar });
+  return bajadorDeGrande({ url, archivo: o.archivo, yo: o.yo, secreta: clave.secreta, alProgresar: o.alProgresar });
+}
+
+/** Un archivo GRANDE de la conversación, abierto y comprobado, como Blob (`guardarGrandeComoArchivo`). */
+export async function bajarGrandeDelChat(o: Parameters<typeof bajadorDeGrandeDelChat>[0]): Promise<Blob> {
+  return aBlob(await bajadorDeGrandeDelChat(o), o.archivo.mime);
 }
