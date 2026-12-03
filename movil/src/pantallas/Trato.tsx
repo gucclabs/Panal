@@ -34,7 +34,7 @@ import {
   leerTrato,
   type TratoLeido,
 } from '@/lib/tratos';
-import { SinClaveDeQuienCobra, pagarTrato, type PasoDePago } from '@/lib/pagarTrato';
+import { SinClaveDeQuienCobra, comprobarPagoDeTrato, pagarTrato, type PasoDePago } from '@/lib/pagarTrato';
 import {
   REGALO_DE_GAS_MON,
   SALDO_JUSTO_WEI,
@@ -310,33 +310,15 @@ export default function Trato(): React.ReactElement {
         )}
 
         {trato.estado === 'pagado' && trato.tarea && (
-          <div className={TARJETA}>
-            <p className="flex items-center gap-2 text-[15px] font-semibold">
-              <Icono nombre="check" tamano={17} color="#92A268" grosor={2.4} />
-              {T.trato.pagado.titulo}
-            </p>
-            <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">{T.trato.pagado.texto(trato.tarea.taskId)}</p>
-            {miRol && (
-              <>
-                <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">
-                  {miRol === 'paga' ? T.trato.pagado.paga(nombreDe('cobra')) : T.trato.pagado.cobra}
-                </p>
-                <div className="mt-3 flex flex-col gap-2">
-                  {miRol === 'paga' && cobra ? (
-                    <button type="button" onClick={() => navegar(`/chat/${cobra.toLowerCase()}`)} className={PRINCIPAL}>
-                      {T.trato.pagado.irChat}
-                    </button>
-                  ) : (
-                    yo && (
-                      <button type="button" onClick={() => navegar(`/panel/${yo.toLowerCase()}`)} className={PRINCIPAL}>
-                        {T.trato.pagado.irPanel}
-                      </button>
-                    )
-                  )}
-                </div>
-              </>
-            )}
-          </div>
+          <Pagado
+            trato={trato}
+            miRol={miRol}
+            yo={yo}
+            cobra={cobra}
+            nombreDeQuienCobra={nombreDe('cobra')}
+            navegar={navegar}
+            T={T}
+          />
         )}
 
         {(trato.estado === 'cancelado' || trato.estado === 'caducado') && (
@@ -419,6 +401,94 @@ function TarjetaDeOferta({
   );
 }
 
+/**
+ * El trato pagado. Antes de decirle a nadie que empiece, se lee el encargo en
+ * la cadena y se compara con lo acordado (`falloDelPago`): el buzón ya lo hizo,
+ * pero la app no se fía de él, y quien paga podría haber creado el encargo a
+ * mano con menos plazo para recuperar el dinero.
+ */
+function Pagado({
+  trato,
+  miRol,
+  yo,
+  cobra,
+  nombreDeQuienCobra,
+  navegar,
+  T,
+}: {
+  trato: TratoLeido;
+  miRol: RolDeTrato | null;
+  yo: Address | null | undefined;
+  cobra: Address | null;
+  nombreDeQuienCobra: string;
+  navegar: (ruta: string) => void;
+  T: Textos;
+}): React.ReactElement {
+  const taskId = trato.tarea!.taskId;
+  const pago = useQuery({
+    queryKey: ['pago-de-trato', trato.id, taskId],
+    queryFn: () => comprobarPagoDeTrato(trato),
+    staleTime: 5 * 60_000,
+    retry: 2,
+  });
+
+  if (pago.isPending) {
+    return (
+      <div className={TARJETA}>
+        <p className="flex items-center gap-2 text-[13px] text-ink-2">
+          <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-monad" />
+          {T.trato.pagado.comprobando}
+        </p>
+      </div>
+    );
+  }
+
+  if (pago.data) {
+    return (
+      <div className="shrink-0 rounded-[14px] border border-terra/40 bg-terra/10 p-3.5" role="alert">
+        <p className="flex items-center gap-2 text-[15px] font-semibold text-terra">
+          <Icono nombre="info" tamano={17} grosor={2.2} />
+          {T.trato.pagado.noCuadraTitulo}
+        </p>
+        <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">
+          {T.trato.pagado.noCuadraTexto(taskId, T.trato.pagado.motivos[pago.data])}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={TARJETA}>
+      <p className="flex items-center gap-2 text-[15px] font-semibold">
+        <Icono nombre="check" tamano={17} color="#92A268" grosor={2.4} />
+        {T.trato.pagado.titulo}
+      </p>
+      <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">{T.trato.pagado.texto(taskId)}</p>
+      {pago.isError && <p className="mt-1.5 text-[12px] leading-[1.55] text-ink-3">{T.trato.pagado.sinComprobar}</p>}
+      {miRol && (
+        <>
+          <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">
+            {miRol === 'paga' ? T.trato.pagado.paga(nombreDeQuienCobra) : T.trato.pagado.cobra}
+          </p>
+          <div className="mt-3 flex flex-col gap-2">
+            {miRol === 'paga' && cobra ? (
+              <button type="button" onClick={() => navegar(`/chat/${cobra.toLowerCase()}`)} className={PRINCIPAL}>
+                {T.trato.pagado.irChat}
+              </button>
+            ) : (
+              yo && (
+                <button type="button" onClick={() => navegar(`/panel/${yo.toLowerCase()}`)} className={PRINCIPAL}>
+                  {T.trato.pagado.irPanel}
+                </button>
+              )
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Compartir({ id, clave, T }: { id: string; clave: string; T: Textos }): React.ReactElement {
   // El de la web: la otra persona puede no tener la app, y desde la web la abre si la tiene.
   const enlace = enlaceDeTrato('https://www.panal.lat', id, clave);
@@ -491,7 +561,7 @@ function Negociando({
   const aceptar = async (): Promise<void> => {
     setEnviando(true);
     try {
-      alCambiar(await aceptarTrato(trato, yo, firmar));
+      alCambiar(await aceptarTrato(trato, clave, yo, firmar));
       tostar({ texto: T.trato.acciones.aceptadoToast, tipo: 'exito' });
     } catch (err) {
       fallo(err);

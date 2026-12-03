@@ -21,13 +21,21 @@
 
 import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
 import {
+  REVISION_DE_TRATO_HORAS,
   briefDeTrato,
   cifrarTexto,
+  esDelV2_5,
+  falloDelPago,
   idDelV2_5,
+  idEnLaCadena,
   importeDeTrato,
   panalEscrowV2_5Abi,
+  tareaV2_5DeLaCadena,
   type ContenidoDeOferta,
+  type FalloDelPago,
+  type MonedaDeTrato,
   type OfertaDeTrato,
+  type Trato,
 } from '@panal/sdk';
 import {
   NATIVE_CURRENCY,
@@ -42,8 +50,36 @@ import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import { tiemposDeEncargo } from '@/lib/monedasDeContratacion';
 import { apuntarEncargo } from '@/lib/tratos';
 
-/** Lo que tiene quien paga para revisar la entrega antes de que se libere sola. */
-export const HORAS_DE_REVISION_DE_TRATO = 72;
+/**
+ * Lo que tiene quien paga para revisar la entrega antes de que se libere sola.
+ * El buzón no da por pagado un trato con más (`falloDelPago`).
+ */
+export const HORAS_DE_REVISION_DE_TRATO = REVISION_DE_TRATO_HORAS;
+
+/** La dirección de cada moneda de un trato en el escrow V3. */
+export function monedasDeTrato(): Record<MonedaDeTrato, Address> {
+  return { MON: direccionDeMoneda('MON'), $PANAL: direccionDeMoneda('$PANAL'), USDC: direccionDeMoneda('USDC') };
+}
+
+/**
+ * Si el encargo que el buzón apuntó paga de verdad lo acordado, leído de la
+ * cadena por cuenta propia: un buzón que mintiera —o al que le hubieran
+ * colado un encargo— no puede decirle a nadie que empiece a trabajar. null si
+ * todo cuadra.
+ */
+export async function comprobarPagoDeTrato(t: Trato): Promise<FalloDelPago | null> {
+  if (!t.tarea || !/^\d{1,20}$/.test(t.tarea.taskId)) return 'sin-acuerdo';
+  const id = BigInt(t.tarea.taskId);
+  // Los tratos solo se pagan en el V3; un número de otro escrow no es su pago.
+  if (!esDelV2_5(id)) return 'partes';
+  const fila = await publicClient.readContract({
+    address: PANAL_ESCROW_V2_5_ADDRESS,
+    abi: panalEscrowV2_5Abi,
+    functionName: 'getTask',
+    args: [idEnLaCadena(id)],
+  });
+  return falloDelPago(t, tareaV2_5DeLaCadena(id, fila as unknown as Record<string, unknown>), monedasDeTrato());
+}
 
 export type PasoDePago = 'cifrando' | 'aprobando' | 'pagando' | 'enviando' | 'apuntando';
 

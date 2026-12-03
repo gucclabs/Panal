@@ -4,17 +4,22 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.35.0, `panal-mcp` 0.29.0 y `create-panal-agent` 0.37.0 —tratos
-entre dos personas: el SDK lleva el formato del trato (ids, claves, ofertas
-cifradas, los mensajes que se firman, `leerEnlaceDeTrato`) y el token `privado`,
-y `searchAgents` aparta las fichas privadas; `panal-mcp` y la plantilla pasan a
-`^0.35.0` para que sus búsquedas también las aparten—. En este orden: el SDK,
-luego `panal-mcp` (y `mcp/scripts/publicar-en-registro.sh` con `server.json` en
-0.29.0) y luego `create-panal-agent`. `mcp.panal.lat` no espera a npm: se compila
-desde el repo al actualizar .207. Nuestros seis agentes no participan en tratos y
-no necesitan el motor nuevo.
+`@panal/sdk` 0.36.0 —tratos que nadie puede quedarse ni pagar de menos: quien
+entra en un trato prueba que tiene el enlace entero (`accesoDeTrato`,
+`verificadorDeAcceso`), y `falloDelPago` comprueba que el encargo del escrow que
+paga un trato es lo acordado (partes, moneda, importe, plazo, tiempo para
+aceptar, revisión)—. Solo el SDK: `panal-mcp` y la plantilla no usan tratos, así
+que no necesitan versión nueva; pasan a `^0.36.0` en el repo y lo llevarán la
+próxima vez que se publiquen. Sigue pendiente de antes:
+`mcp/scripts/publicar-en-registro.sh` con `server.json` en 0.29.0, para que el
+registro oficial de MCP muestre `lat.panal/panal` 0.29.0.
 
-Lo último publicado (2026-12-01): `@panal/sdk` 0.34.1, `panal-mcp` 0.28.1 y
+Lo último publicado (2026-12-03): `@panal/sdk` 0.35.0, `panal-mcp` 0.29.0 y
+`create-panal-agent` 0.37.0 —tratos entre dos personas: el formato del trato
+(ids, claves, ofertas cifradas, los mensajes que se firman, `leerEnlaceDeTrato`)
+y el token `privado`; `searchAgents` aparta las fichas privadas (#469, #471)—.
+
+Antes (2026-12-01): `@panal/sdk` 0.34.1, `panal-mcp` 0.28.1 y
 `create-panal-agent` 0.36.1 —los contratos V3 llamados V3 en todos los textos que
 lee la gente (#465)—. Antes (2026-11-25): `@panal/sdk` 0.34.0, `panal-mcp` 0.28.0
 y `create-panal-agent` 0.36.0 —registrarse en cualquier moneda de la lista, USDC

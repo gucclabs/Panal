@@ -266,6 +266,61 @@ check(
   partes.paga === quienPaga.address && partes.cobra === quienCobra.address && JSON.stringify(partes) === JSON.stringify(partesBot),
 );
 
+console.log('\n── Entrar con el enlace entero, igual en el SDK y el bot ──\n');
+
+const claveA = sdk.nuevaClaveDeTrato();
+const idA = sdk.nuevoIdDeTrato();
+const accesoA = sdk.accesoDeTrato(claveA, idA);
+check('el acceso sale igual en los dos lados', accesoA === bot.accesoDeTrato(claveA, idA));
+check('  y el verificador también', sdk.verificadorDeAcceso(accesoA) === bot.verificadorDeAcceso(accesoA));
+check('  tiene la forma que espera el buzón', bot.esAccesoDeTrato(accesoA) && bot.esAccesoDeTrato(sdk.verificadorDeAcceso(accesoA)));
+check('  otro trato con la misma clave da otro acceso', sdk.accesoDeTrato(claveA, sdk.nuevoIdDeTrato()) !== accesoA);
+check('  y no lleva la clave dentro', !accesoA.includes(claveA) && !sdk.verificadorDeAcceso(accesoA).includes(claveA));
+
+console.log('\n── Un pago tiene que ser lo acordado, igual en el SDK y el bot ──\n');
+
+const MONEDAS = {
+  MON: '0x0000000000000000000000000000000000000000',
+  $PANAL: '0x2e2e44e7fa6178822d4397299f719e89d1a67777',
+  USDC: '0x754704Bc059F8C67012fEd69BC8A327a5aafb603',
+} as const;
+const aceptadoTs = ahora;
+const acordado: sdk.Trato = {
+  ...base,
+  otra: quienCobra.address,
+  aceptado: { por: quienCobra.address, n: 1, firma, ts: aceptadoTs },
+};
+const plazoS = BigInt(acordado.ofertas[0]!.terminos.plazoDias * 86_400);
+const creadoS = BigInt(Math.floor(aceptadoTs / 1000) + 60);
+const bueno: sdk.EncargoDeTrato = {
+  client: quienPaga.address,
+  worker: quienCobra.address,
+  currency: MONEDAS[acordado.ofertas[0]!.terminos.moneda],
+  amount: sdk.importeDeTrato(acordado.ofertas[0]!.terminos),
+  createdAt: creadoS,
+  deadline: creadoS + plazoS,
+  acceptBy: creadoS + plazoS - 900n,
+  reviewWindow: 72 * 3_600,
+};
+const pagos: [string, Partial<sdk.EncargoDeTrato>, sdk.FalloDelPago | null][] = [
+  ['como lo crea la web o la app', {}, null],
+  ['con la wallet tardando media hora', { deadline: creadoS + plazoS - 1_800n }, null],
+  ['al revés', { client: quienCobra.address, worker: quienPaga.address }, 'partes'],
+  ['en otra moneda', { currency: MONEDAS.MON }, 'moneda'],
+  ['por menos', { amount: bueno.amount - 1n }, 'importe'],
+  ['creado antes de aceptar', { createdAt: creadoS - 3_600n, deadline: bueno.deadline - 3_600n }, 'antes'],
+  ['con una hora de plazo', { deadline: creadoS + 3_600n }, 'plazo'],
+  ['con cinco minutos para aceptar', { acceptBy: creadoS + 300n }, 'aceptar'],
+  ['con una semana de revisión', { reviewWindow: 7 * 86_400 }, 'revision'],
+];
+for (const [nombre, cambio, esperado] of pagos) {
+  const e = { ...bueno, ...cambio };
+  const a = sdk.falloDelPago(acordado, e, MONEDAS);
+  const b = bot.falloDelPago(acordado as bot.Trato, e, MONEDAS);
+  check(`${nombre} → ${esperado ?? 'vale'}`, a === esperado && b === esperado, `sdk ${a} · bot ${b}`);
+}
+check('sin aceptar no hay nada que pagar', sdk.falloDelPago(base, bueno, MONEDAS) === 'sin-acuerdo');
+
 console.log('\n── Avisos ──\n');
 
 check('un enlace en la descripción se ve', sdk.contieneEnlaces('mira www.ejemplo.com antes de pagar'));
