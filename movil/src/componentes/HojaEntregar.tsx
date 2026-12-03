@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useSignMessage, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
 import { keccak256, toBytes, type Address } from 'viem';
-import { parseAttachmentsManifest, stripFilesManifest } from '@panal/sdk';
+import { parseAttachmentsManifest, parseLargeAttachmentsManifest, stripFilesManifest } from '@panal/sdk';
 import { activeChain, currencySymbol } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { llamadaDeEscrow, numeroVisible, quePuede } from '@/lib/escrow';
-import { esBuzon } from '@/lib/botEndpoint';
+import { cabecerasFirma, esBuzon } from '@/lib/botEndpoint';
+import { miClave } from '@/lib/cifrado';
 import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS, describirArchivo, tamanoLegible, type Adjunto } from '@/lib/adjuntos';
 import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido, type LoPedido } from '@/lib/entregaDeEncargo';
 import {
   ErrorDeArchivoGrande,
   GrandesSinClave,
   MAX_GRANDE_BYTES,
+  bajadorDeGrande,
   esArchivoGrande,
   grandeDe,
+  urlDeGrande,
   type Grande,
   type ProgresoDeArchivoGrande,
 } from '@/lib/archivosGrandes';
@@ -22,7 +25,7 @@ import Hoja, { Boton, Nota } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import { guardarArchivo } from '~/lib/copia';
-import { textoDelFallo } from '~/lib/guardarGrande';
+import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { monto } from '~/lib/formato';
 import type { TareaDeAgente } from '~/lib/agentes';
 import { tostar, useAvisoDeRecibo } from '~/lib/tostada';
@@ -77,6 +80,8 @@ export default function HojaEntregar({
 
   const [pedido, setPedido] = useState<Pedido>({ estado: 'sinLeer' });
   const [bajando, setBajando] = useState<string | null>(null);
+  /** Cuánto va la bajada de un adjunto grande (0 a 1). */
+  const [avanceBajada, setAvanceBajada] = useState<number | null>(null);
   const [texto, setTexto] = useState('');
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
   /** Los de más de 25 MB: no se leen al elegirlos, se cifran y suben a trozos al entregar. */
@@ -131,6 +136,39 @@ export default function HojaEntregar({
       tostar({ texto: E.archivoNoBaja(archivo.name), tipo: 'error' });
     } finally {
       setBajando(null);
+    }
+  };
+
+  /**
+   * Un adjunto GRANDE del encargo (hasta 300 MB): de R2 a un archivo del
+   * teléfono, a trozos y comprobado, con la misma firma con que se leyó el
+   * encargo. Antes de ofrecerlo, `guardarArchivoGrande` lo revisa leyendo del disco.
+   */
+  const bajarGrande = async (archivo: { name: string; size: number; hash: string; mime?: string }): Promise<void> => {
+    if (pedido.estado !== 'leido' || !buzon) return;
+    const cred = pedido.cred;
+    setBajando(archivo.hash);
+    setAvanceBajada(0);
+    try {
+      const url = await urlDeGrande({
+        base: buzon,
+        taskId: tarea.id,
+        hash: archivo.hash,
+        para: 'adjunto',
+        cabeceras: async () => cabecerasFirma(yo, cred.firma, cred.expira),
+      });
+      const clave = await miClave(yo, firmar);
+      const bajar = bajadorDeGrande({ url, archivo, yo, secreta: clave.secreta, alProgresar: setAvanceBajada });
+      const r = await guardarArchivoGrande({ nombre: archivo.name, mime: archivo.mime, bajar });
+      if (!r.ok && !r.cancelado) tostar({ texto: r.porque ?? E.archivoNoBaja(archivo.name), tipo: 'error' });
+    } catch (err) {
+      tostar({
+        texto: err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe ? textoDelFallo(T, err) : E.archivoNoBaja(archivo.name),
+        tipo: 'error',
+      });
+    } finally {
+      setBajando(null);
+      setAvanceBajada(null);
     }
   };
 
@@ -249,6 +287,8 @@ export default function HojaEntregar({
   }
 
   const archivos = pedido.estado === 'leido' && pedido.texto ? parseAttachmentsManifest(pedido.texto) : [];
+  // Los grandes del encargo (`[panal-attach/2]`): solo existen cifrados, en R2.
+  const archivosGrandes = pedido.estado === 'leido' && pedido.texto ? parseLargeAttachmentsManifest(pedido.texto) : [];
   const sinAceptar = tarea.version === 'v2_5' && puede.aceptar;
 
   return (
@@ -288,6 +328,23 @@ export default function HojaEntregar({
                     <Icono nombre={bajando === a.hash ? 'reloj' : 'bajar'} tamano={14} color="#B7A8FC" className="shrink-0" />
                     <span className="min-w-0 grow truncate text-[12.5px]">{a.name}</span>
                     <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(a.size)}</span>
+                  </button>
+                  <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
+                </div>
+              ))}
+              {archivosGrandes.map((a) => (
+                <div key={a.hash} className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() => void bajarGrande(a)}
+                    disabled={bajando !== null}
+                    className="pulsable flex w-full items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-left disabled:opacity-50"
+                  >
+                    <Icono nombre={bajando === a.hash ? 'reloj' : 'candado'} tamano={14} color="#92A268" className="shrink-0" />
+                    <span className="min-w-0 grow truncate text-[12.5px]">{a.name}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-ink-3">
+                      {bajando === a.hash && avanceBajada !== null ? `${Math.floor(avanceBajada * 100)} %` : tamanoLegible(a.size)}
+                    </span>
                   </button>
                   <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                 </div>

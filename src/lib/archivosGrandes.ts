@@ -26,10 +26,12 @@ import {
   bajarArchivoGrande,
   esArchivoGrande,
   fuenteDeBlob,
+  prepararArchivoGrande,
   subirArchivoGrande,
   urlDeArchivoGrande,
   type Acceso,
   type Destinatario,
+  type GrandePreparado,
   type ParaQueGrande,
   type ProgresoDeArchivoGrande,
 } from '@panal/sdk';
@@ -123,6 +125,96 @@ export async function subirGrandes(o: {
   return subidos;
 }
 
+/* ── los adjuntos grandes del encargo ──────────────────────────────────── */
+//
+// Un adjunto se anuncia DENTRO del encargo, y el encargo se ancla al pagar:
+// su hash tiene que saberse antes. Así que al elegirlo se cifra entero una vez
+// (sin guardar nada) para sacar el hash, y después de pagar se vuelve a
+// cifrar con las mismas claves para subirlo, que da los mismos bytes. Solo
+// cuando quien recibe tiene buzón de Panal y clave publicada, y quien paga
+// también: se cifran para los dos.
+
+/** Un adjunto grande del encargo, ya preparado: lo que se anuncia y con qué subirlo. */
+export interface AdjuntoGrande {
+  name: string;
+  /** Tamaño ya cifrado y hash por trozos: los que van en `[panal-attach/2]`. */
+  size: number;
+  hash: string;
+  mime?: string;
+  porTrozos: true;
+  /** El tamaño del archivo elegido, para enseñarlo. */
+  original: number;
+  preparado: GrandePreparado;
+  /** Para quién se cifró (`claveDePara`): con otros destinatarios no vale. */
+  para: string;
+}
+
+/** Una huella de los destinatarios, para saber si un adjunto se preparó para estos. */
+export function claveDePara(para: Destinatario[]): string {
+  return para
+    .map((d) => `${d.cuenta.toLowerCase()}:${d.clave}`)
+    .sort()
+    .join(',');
+}
+
+/** Cifra una vez un archivo elegido para saber su hash. `alProgresar` va de 0 a 1. */
+export async function prepararAdjuntoGrande(
+  file: File,
+  para: Destinatario[],
+  alProgresar?: (parte: number) => void,
+): Promise<AdjuntoGrande> {
+  const g = grandeDe(file);
+  const preparado = await prepararArchivoGrande(fuenteDeBlob(g.archivo), para, (p) =>
+    alProgresar?.(p.total ? p.hechos / p.total : 0),
+  );
+  return {
+    name: g.name,
+    size: preparado.size,
+    hash: preparado.hash,
+    ...(g.mime ? { mime: g.mime } : {}),
+    porTrozos: true,
+    original: g.size,
+    preparado,
+    para: claveDePara(para),
+  };
+}
+
+/**
+ * Sube, después de pagar, los adjuntos grandes que anunció el encargo, uno
+ * detrás de otro. Sigue con los demás si uno falla y devuelve cuáles subieron
+ * y el primer fallo: un reintento solo tiene que subir los que faltan.
+ * `cabeceras` son las de la firma con que se dejó el encargo.
+ */
+export async function subirAdjuntosGrandes(o: {
+  base: string;
+  taskId: bigint;
+  grandes: AdjuntoGrande[];
+  cabeceras: DameCabeceras;
+  yaSubidos?: ReadonlySet<string>;
+  alProgresar?: (p: { nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number }) => void;
+}): Promise<{ subidos: Set<string>; fallo: unknown }> {
+  const subidos = new Set(o.yaSubidos ?? []);
+  let fallo: unknown = null;
+  for (const g of o.grandes) {
+    if (subidos.has(g.hash)) continue;
+    o.alProgresar?.({ nombre: g.name, fase: 'subiendo', parte: 0 });
+    try {
+      await subirArchivoGrande({
+        base: o.base,
+        taskId: o.taskId,
+        para: 'adjunto',
+        preparado: g.preparado,
+        cabeceras: o.cabeceras,
+        alProgresar: (p) => o.alProgresar?.({ nombre: g.name, fase: p.fase, parte: p.total ? p.hechos / p.total : 0 }),
+      });
+      subidos.add(g.hash);
+    } catch (err) {
+      fallo ??= err;
+    }
+  }
+  return { subidos, fallo };
+}
+
 /**
  * Adónde va el contenido abierto según sale de R2: a un Blob en la web
  * (`aBlob`), a un archivo del teléfono en la app (`guardarArchivoGrande`).
@@ -214,6 +306,15 @@ export class GrandesSinClave extends Error {
 }
 
 /** Para enseñar un fallo: la clave de i18n que le toca (`grandes.error.*`). */
+/**
+ * Como `claveDelFallo`, para quien sube un adjunto que ya anunció: si cambió,
+ * cambió en SU dispositivo desde que lo eligió, no es que alguien lo tocara.
+ */
+export function claveDelFalloAlSubirAdjunto(err: unknown): string {
+  if (err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado') return 'grandes.error.cambiadoAlSubir';
+  return claveDelFallo(err);
+}
+
 export function claveDelFallo(err: unknown): string {
   if (err instanceof GrandesSinClave) return 'grandes.error.sinClave';
   if (err instanceof ErrorDeArchivoGrande) return `grandes.error.${err.codigo}`;

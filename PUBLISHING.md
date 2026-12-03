@@ -4,7 +4,24 @@
 
 ## Pending now
 
-`@panal/sdk` 0.37.0 —large files, from 25 MB to 300 MB: chunked encryption
+`@panal/sdk` 0.38.0 —files of up to 300 MB attached to a job: the
+`[panal-attach/2]` block (`LARGE_ATTACH_BLOCK`, `parseLargeAttachmentsManifest`),
+`prepararArchivoGrande` to learn a file's hash before paying, `subirArchivoGrande`
+with `para: 'adjunto'` and a `preparado` (it re-encrypts with the same keys and
+refuses a file that changed: `CifradoPorTrozos` throws `ArchivoCambiado` before a
+chunk that differs from the first pass leaves, so a nonce is never reused on
+other content), and an upload cancelled in the mailbox whenever it fails after
+starting—. Only the SDK, from `sdk/`:
+
+```bash
+cd sdk && npm publish
+```
+
+`panal-mcp` and the template don't use large files yet, so they don't need a new
+version; they move to `^0.38.0` in the repo and will carry it next time they're
+published.
+
+The latest published (2026-12-03): `@panal/sdk` 0.37.0 —large files, from 25 MB to 300 MB: chunked encryption
 (`CifradoPorTrozos`, `AbrirArchivoGrande`, `panal-cifrado-2`) with the same keys
 and access grants as everything else, the chunked hash (`hashPorTrozos`), the
 upload and download through the mailbox and Cloudflare R2
@@ -12,17 +29,10 @@ upload and download through the mailbox and Cloudflare R2
 `cabeceraDeArchivoGrande`), the `[panal-files/2]` block
 (`parseLargeFilesManifest`), access for a judge from the header alone
 (`concederAccesoAArchivo`) and `revisarArchivoGrande`, which checks a file on the
-device without holding it in memory—. Only the SDK, from `sdk/`:
+device without holding it in memory—. Only the SDK: `panal-mcp` and the template
+don't use large files, so they don't need a new version (#474).
 
-```bash
-cd sdk && npm publish
-```
-
-`panal-mcp` and the template don't use large files yet, so they don't need a new
-version; they move to `^0.37.0` in the repo and will carry it next time they're
-published.
-
-The latest published (2026-12-03): `@panal/sdk` 0.36.0 —deals that can't be taken over or paid short: whoever
+Before that (2026-12-03): `@panal/sdk` 0.36.0 —deals that can't be taken over or paid short: whoever
 joins a deal proves they have the whole link (`accesoDeTrato`,
 `verificadorDeAcceso`), and `falloDelPago` checks that the escrow job paying a
 deal is what was agreed (parties, currency, amount, deadline, time to accept,

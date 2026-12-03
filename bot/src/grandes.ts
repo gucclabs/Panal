@@ -5,7 +5,7 @@
  * CÓMO VA UNA SUBIDA
  *
  *   1. Quien sube pide permiso al buzón con su firma de siempre (la de
- *      entregar, o la de la conversación) y el tamaño. El buzón comprueba que
+ *      entregar quien trabaja, la de dejar el encargo quien paga) y el tamaño. El buzón comprueba que
  *      es parte del encargo y que cabe, abre una subida en partes en R2 y le
  *      da una URL firmada por parte, cada una para un tamaño exacto.
  *   2. Sube las partes directamente a R2. Este servidor no ve esos bytes.
@@ -52,8 +52,10 @@ export const VIDA_URL_SUBIDA_S = 4 * 3600;
 export const VIDA_URL_BAJADA_S = 3600;
 
 /**
- * Los cupos. Por encargo: cinco grandes y 1 GB entre todos (lo que se está
- * subiendo cuenta). Por cuenta: 3 GB al día. Y un techo para todo el bucket,
+ * Los cupos. Por encargo, cinco grandes y 1 GB entre todos en el ENCARGO (los
+ * adjuntos de quien paga) y otros tantos en la ENTREGA, para que quien adjunta
+ * mucho no le deje sin sitio a quien entrega; lo que se está subiendo cuenta.
+ * Por cuenta: 3 GB al día. Y un techo para todo el bucket,
  * `R2_TOPE_GB` (50 GB si no se dice), para que nadie llene la cuenta de
  * Cloudflare abriendo encargos baratos contra sí mismo.
  */

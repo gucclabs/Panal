@@ -29,7 +29,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { fuenteDeBlob, type LectorDeBytes } from '@panal/sdk';
-import { aBlob, claveDelFallo, type Bajador } from '@/lib/archivosGrandes';
+import { ErrorDeArchivoGrande, aBlob, claveDelFallo, type Bajador } from '@/lib/archivosGrandes';
 import { revisarGrandeAntesDeGuardar } from '@/lib/revisionDeArchivos';
 import { textos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/es';
@@ -222,6 +222,13 @@ async function enElNavegador(nombre: string, o: { mime?: string; bajar: Bajador 
  * Lo que se enseña de un fallo al subir o bajar un grande: por su código del
  * buzón (`claveDelFallo`), o que el teléfono no deja escribir.
  */
+/** El de quien sube un adjunto que ya anunció: si cambió, cambió en su teléfono. */
+export function textoDelFalloAlSubir(T: Textos, err: unknown): string {
+  if (err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado') return T.grandes.error.cambiadoAlSubir;
+  if (err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe) return textoDelFallo(T, err);
+  return T.encargar.archivosFallaron(1);
+}
+
 export function textoDelFallo(T: Textos, err: unknown): string {
   if (err instanceof NoSeEscribe) return T.grandes.noSeEscribe;
   const clave = claveDelFallo(err).split('.').pop() as keyof Textos['grandes']['error'];
