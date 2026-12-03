@@ -19,8 +19,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BadgeCheck, FileDown, Loader2, Lock, RefreshCw, ShieldX } from 'lucide-react';
 import { keccak256, toBytes, type Address } from 'viem';
-import { descifrarTexto, esTextoCifrado } from '@panal/sdk';
-import { abrirArchivo, miClave } from '@/lib/cifrado';
+import { esTextoCifrado } from '@panal/sdk';
+import { miClave, faltaLaSemilla, abrirTexto, abrirBytes } from '@/lib/cifrado';
 import { useSignMessage } from 'wagmi';
 import {
   PANAL_REGISTRY_ADDRESS,
@@ -82,6 +82,8 @@ export default function ResultDialog({ task }: { task: RealTask }) {
     return keccak256(toBytes(g.texto)).toLowerCase() === task.resultHash.toLowerCase() ? g : null;
   });
 
+  /** Va con la clave poscuántica de esta cuenta y este navegador no tiene su semilla: se abre en la app. */
+  const [enLaApp, setEnLaApp] = useState(false);
   const [phase, setPhase] = useState<Phase>(copia ? 'done' : 'loadingAgent');
   const [botUrl, setBotUrl] = useState<string | null>(null);
   const [resultText, setResultText] = useState(copia ? textoDeEntrega(copia) : '');
@@ -211,12 +213,9 @@ export default function ResultDialog({ task }: { task: RealTask }) {
       const esCifrada = esTextoCifrado(text);
       setCifrada(esCifrada);
       const legible = esCifrada
-        ? descifrarTexto(
-            text,
-            address as Address,
-            (await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }))).secreta,
-          )
+        ? (await abrirTexto(text, address as Address, (mensaje) => signMessageAsync({ message: mensaje }))).legible
         : text;
+      if (legible === null) throw new Error('sin acceso');
       setResultText(legible);
       // Y se guarda para la próxima vez. `guardarEntrega` vuelve a comprobar el
       // hash y solo guarda si cuadra: una entrega que no cuadre con la cadena
@@ -230,6 +229,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
     } catch (err) {
       // El usuario rechazó la firma: volvemos al estado listo sin error ruidoso.
       const msg = err instanceof Error ? err.message : String(err);
+      setEnLaApp(faltaLaSemilla(err));
       setPhase(/reject|denied|user/i.test(msg) ? 'ready' : 'fetchError');
     }
   };
@@ -273,11 +273,11 @@ export default function ResultDialog({ task }: { task: RealTask }) {
       const blob = cifrada
         ? new Blob(
             [
-              abrirArchivo(
+              (await abrirBytes(
                 new Uint8Array(await bajado.arrayBuffer()),
                 address as Address,
-                await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje })),
-              ) as BlobPart,
+                (mensaje) => signMessageAsync({ message: mensaje }),
+              )) as BlobPart,
             ],
             { type: file.mime || 'application/octet-stream' },
           )
@@ -319,7 +319,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
         url,
         archivo: file,
         yo: address as Address,
-        secreta: clave.secreta,
+        secreta: clave,
         alProgresar: (parte) => setAvance((a) => ({ ...a, [file.name]: parte })),
       });
       const guardado = await guardarGrandeComoArchivo(file.name, blob, file.mime);
@@ -392,7 +392,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
       {phase === 'fetchError' && (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-terra/40 bg-terra/10 px-4 py-8 text-center">
           <AlertTriangle size={24} className="text-terra" />
-          <p className="max-w-sm text-[0.875rem] text-ink-2">{t('tasks.resultFetchError')}</p>
+          <p className="max-w-sm text-[0.875rem] text-ink-2">{enLaApp ? t('cifradoPq.enLaApp') : t('tasks.resultFetchError')}</p>
           <button
             type="button"
             onClick={botUrl ? signAndFetch : () => setReloadTick((n) => n + 1)}

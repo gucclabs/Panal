@@ -18,7 +18,7 @@
 
 import { cifrarTexto, esTextoCifrado, sinBarraFinal, type Destinatario } from '@panal/sdk';
 import { keccak256, type Address } from 'viem';
-import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, miClave, type Firmar } from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, cifrarArchivos, miClave, type Firmar, destinatarioParaCifrar } from '@/lib/cifrado';
 import { aBlob, bajadorDeGrande, urlDeGrande, type Bajador } from '@/lib/archivosGrandes';
 
 /** Debe coincidir con `conversacionSignMessage` del buzón. */
@@ -126,10 +126,13 @@ export async function abrirMensaje(m: MensajeCrudo, yo: Address, firmar: Firmar)
   }
 }
 
-/** Para quién se cifra: las dos partes si las dos publicaron su clave; si no, null y va en claro. */
-export async function cifradoDeLaConversacion(cliente: Address, trabajador: Address): Promise<Destinatario[] | null> {
-  const [a, b] = await Promise.all([clavePublicaDe(cliente), clavePublicaDe(trabajador)]);
-  return a && b ? [{ cuenta: cliente, clave: a }, { cuenta: trabajador, clave: b }] : null;
+/**
+ * Para quién se cifra: las dos partes si las dos publicaron su clave; si no,
+ * null y va en claro. La parte de `yo`, con lo que aquí se puede abrir.
+ */
+export async function cifradoDeLaConversacion(cliente: Address, trabajador: Address, yo?: Address | null): Promise<Destinatario[] | null> {
+  const [a, b] = await Promise.all([destinatarioParaCifrar(cliente, yo), destinatarioParaCifrar(trabajador, yo)]);
+  return a && b ? [{ ...a, cuenta: cliente }, { ...b, cuenta: trabajador }] : null;
 }
 
 async function subirBytes(
@@ -239,7 +242,7 @@ export async function bajadorDeGrandeDelChat(o: {
     cabeceras: async () => cabeceras(o.cred),
   });
   const clave = await miClave(o.yo, o.firmar);
-  return bajadorDeGrande({ url, archivo: o.archivo, yo: o.yo, secreta: clave.secreta, alProgresar: o.alProgresar });
+  return bajadorDeGrande({ url, archivo: o.archivo, yo: o.yo, secreta: clave, alProgresar: o.alProgresar });
 }
 
 /** Un archivo GRANDE de la conversación, abierto y comprobado, como Blob (`guardarGrandeComoArchivo`). */

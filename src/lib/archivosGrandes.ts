@@ -30,13 +30,16 @@ import {
   subirArchivoGrande,
   urlDeArchivoGrande,
   type Acceso,
+  type ClaveParaAbrir,
   type Destinatario,
   type GrandePreparado,
   type ParaQueGrande,
   type ProgresoDeArchivoGrande,
+  cabeceraDeArchivoGrande,
 } from '@panal/sdk';
 import type { Address } from 'viem';
 import { limpiarNombre } from '@/lib/adjuntos';
+import { hayAbridorPoscuantico, pedirPartesALaApp } from '@/lib/cifrado';
 
 export { ErrorDeArchivoGrande, esArchivoGrande, MAX_LARGE_FILE_BYTES as MAX_GRANDE_BYTES };
 export type { ParaQueGrande, ProgresoDeArchivoGrande };
@@ -152,7 +155,7 @@ export interface AdjuntoGrande {
 /** Una huella de los destinatarios, para saber si un adjunto se preparó para estos. */
 export function claveDePara(para: Destinatario[]): string {
   return para
-    .map((d) => `${d.cuenta.toLowerCase()}:${d.clave}`)
+    .map((d) => `${d.cuenta.toLowerCase()}:${d.clave}:${d.poscuantica ?? ''}`)
     .sort()
     .join(',');
 }
@@ -237,12 +240,19 @@ export function bajadorDeGrande(o: {
   url: string;
   archivo: { name: string; size: number; hash: string; mime?: string };
   yo: Address;
-  secreta: Uint8Array;
+  secreta: ClaveParaAbrir;
   accesos?: Acceso[];
   alProgresar?: (parte: number) => void;
 }): Bajador {
-  return (guardar) =>
-    bajarArchivoGrande({
+  return async (guardar) => {
+    // Con la poscuántica de esta cuenta y sin su semilla aquí: la app conectada
+    // abre su parte. Hace falta la cabecera, que son los primeros bytes.
+    const clave = o.secreta;
+    if (!(clave instanceof Uint8Array) && !clave.poscuantica && hayAbridorPoscuantico()) {
+      const cabecera = await cabeceraDeArchivoGrande(o.url);
+      await pedirPartesALaApp(o.yo, [{ hash: o.archivo.hash, cabecera }], o.accesos ?? []);
+    }
+    return bajarArchivoGrande({
       url: o.url,
       hash: o.archivo.hash,
       size: o.archivo.size,
@@ -252,6 +262,7 @@ export function bajadorDeGrande(o: {
       guardar,
       alProgresar: (p) => o.alProgresar?.(p.total ? p.hechos / p.total : 0),
     });
+  };
 }
 
 /**

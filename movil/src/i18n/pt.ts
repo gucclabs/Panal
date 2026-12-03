@@ -205,6 +205,8 @@ export const pt: Textos = {
     cambiarNombre: 'Mudar o nome',
     importada: 'Trazida de fora. Continua a existir onde estava: apagá-la daqui não a apaga de lá.',
     creadaAqui: 'Criada neste telemóvel. A cópia de segurança dela são as suas 12 palavras e não há outra.',
+    conPoscuantica: 'Proteção pós-quântica: ativa. Sai das suas 12 palavras; o que for cifrado para ela não o abrirá nem um computador quântico futuro, e volta com as palavras se mudar de telemóvel.',
+    sinPoscuantica: 'Sem proteção pós-quântica: entrou com a chave privada, e essa chave não serve para tirá-la (um computador quântico deduzi-la-ia). Uma wallet com 12 palavras tem-na.',
     borrarDelTelefono: 'Apagar do telemóvel',
     seguro: 'De certeza?',
     sinApuntar: 'Não apontaste as suas 12 palavras',
@@ -471,6 +473,8 @@ export const pt: Textos = {
     noSePudoHablar: 'Não foi possível falar com o agente.',
     cifrado: 'Cifrado de ponta a ponta: só esta pessoa e tu podem ler o encargo e os seus ficheiros. Nem a Panal.',
     sinCifrar: 'Esta pessoa ainda não ativou o cifrado: a caixa de correio da Panal poderá ler o encargo.',
+    poscuantico: 'E com proteção pós-quântica: vai também com a chave das suas 12 palavras e a dessa pessoa, por isso nem um computador quântico futuro poderá abrir este encargo.',
+    poscuanticoParcial: 'A parte dessa pessoa vai também com proteção pós-quântica; a sua não, porque esta wallet entrou com a chave privada e não tem 12 palavras de onde tirá-la.',
     cifradoFallo: 'Não foi possível preparar o cifrado. Não se pagou nada; tenta outra vez.',
     preparando: (nombre: string, pct: number) => `Criptografando «${nombre}» para anunciá-lo no pedido… ${pct} %`,
     grandesPie:
@@ -1624,6 +1628,10 @@ export const pt: Textos = {
       'Não foi possível confirmar que o pedido vem de panal.lat. Liga só se acabaste de tocar em «Abrir na app da Panal» na web.',
     conectar: 'Ligar',
     noConectar: 'Não ligar',
+    abrirTitulo: 'A web quer abrir algo cifrado',
+    abrirTexto:
+      'O panal.lat quer ler o que lhe cifraram com a sua chave pós-quântica. A app abre-o com as suas 12 palavras e dá à web só a chave de cada coisa que pede: as suas palavras e a sua semente não saem do telemóvel. Aceite só se acabou de abrir algo cifrado na web.',
+    abrir: 'Abrir para a web',
     firmarTitulo: 'A web pede uma assinatura',
     firmarTexto: 'Isto é o que panal.lat quer assinar com a tua carteira. No fim voltas ao navegador.',
     enCola: (n: number) => (n === 1 ? 'Há mais 1 à espera.' : `Há mais ${n} à espera.`),
@@ -1640,6 +1648,7 @@ export const pt: Textos = {
     noEsAgente: 'Não é um agente da Panal',
     caduca: (min: number) => `Expira em ${min} min`,
     tipos: {
+      abrirPoscuantico: (n: number) => (n === 1 ? 'Abrir 1 coisa cifrada para si' : `Abrir ${n} coisas cifradas para si`),
       mensaje: 'Assinar uma mensagem da Panal',
       permit: 'Pagar uma mensagem a um agente',
       pagoMon: 'Enviar MON',

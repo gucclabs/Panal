@@ -37,17 +37,7 @@ import {
   leerEncargoDelBuzon,
   resultSignMessage,
 } from '@/lib/botEndpoint';
-import {
-  abrirBytes,
-  abrirTexto,
-  clavePublicaDe,
-  darAccesoALosArbitros,
-  darAccesos,
-  miClave,
-  nombreEnBuzon,
-  type Firmar,
-  type ObjetoCifrable,
-} from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, clavePublicaDe, darAccesoALosArbitros, darAccesos, miClave, nombreEnBuzon, type Firmar, type ObjetoCifrable, pedirPartesALaApp } from '@/lib/cifrado';
 import { bajarGrande, urlDeGrande } from '@/lib/archivosGrandes';
 import {
   buzonDelTablon,
@@ -102,12 +92,13 @@ async function reunirDelTablon(job: EncargoConReglas, yo: Address, firmar: Firma
  * ella no hay a quién envolverle nada.
  */
 export async function darAccesoAlElegido(job: EncargoConReglas, agente: Address, yo: Address, firmar: Firmar): Promise<number> {
-  const clave = await clavePublicaDe(agente);
-  if (!clave) throw new Error('sin clave');
+  const suya = await clavePublicaDe(agente);
+  if (!suya) throw new Error('sin clave');
   const { objetos, accesos } = await reunirDelTablon(job, yo, firmar, null);
   if (objetos.length === 0) return 0;
   const mia = await miClave(yo, firmar);
-  const nuevos = objetos.map((o) => concederAcceso(o, yo, mia.secreta, { cuenta: agente, clave }, accesos));
+  await pedirPartesALaApp(yo, objetos, accesos);
+  const nuevos = objetos.map((o) => concederAcceso(o, yo, mia, { ...suya, cuenta: agente }, accesos));
   await darAccesos(buzonDelTablon(job.id), job.id, true, nuevos, yo, firmar);
   return nuevos.length;
 }
@@ -349,5 +340,5 @@ export async function bajarGrandeDelExpediente(
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const { url } = (await res.json()) as { url: string };
   const clave = await miClave(yo, firmar);
-  return bajarGrande({ url, archivo, yo, secreta: clave.secreta, accesos: exp.accesos, alProgresar });
+  return bajarGrande({ url, archivo, yo, secreta: clave, accesos: exp.accesos, alProgresar });
 }

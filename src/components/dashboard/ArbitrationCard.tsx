@@ -61,7 +61,7 @@ import {
 } from '@/lib/accesos';
 import { guardarComoArchivo, guardarGrandeComoArchivo } from '@/lib/archivosTablon';
 import { esBuzon } from '@/lib/botEndpoint';
-import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
+import { clavePublicaDe, publicarMiClave, faltaLaSemilla } from '@/lib/cifrado';
 import { hayEntrega } from '@/lib/expedientes';
 import { fetchTareasDeCliente } from '@/lib/indexer';
 import { buzonDelTablon, esDelTablon, leerEncargos } from '@/lib/tablonReglas';
@@ -733,7 +733,13 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
       setExp(leido ?? 'vacio');
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setError(/user (rejected|denied)/i.test(msg) ? t('hire.step3.rejected') : t('dashReal.arbitration.expedienteError', { detalle: msg.split('\n')[0] }));
+      setError(
+        /user (rejected|denied)/i.test(msg)
+          ? t('hire.step3.rejected')
+          : faltaLaSemilla(err)
+            ? t('cifradoPq.enLaApp')
+            : t('dashReal.arbitration.expedienteError', { detalle: msg.split('\n')[0] }),
+      );
     } finally {
       setLeyendo(false);
     }

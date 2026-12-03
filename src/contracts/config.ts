@@ -348,6 +348,37 @@ if (WC_PROJECT_ID) {
       // projectId válido pero de otro tipo, el modal revienta al arrancar y el
       // usuario ve "no se pudo conectar" sin que aparezca nada.
       showQrModal: false,
+      // Los opcionales de siempre del proveedor (su `OPTIONAL_METHODS`, que pasar
+      // esta lista sustituye) y el de Panal: con él la app abre para la web lo
+      // cifrado con la clave poscuántica (src/lib/abrirConLaApp.ts). Las demás
+      // wallets no lo aprueban y no pasa nada. El tipo de wagmi no lo declara,
+      // pero se lo pasa tal cual a `EthereumProvider.init` (`...parameters`).
+      ...({
+        optionalMethods: [
+          'eth_accounts',
+          'eth_requestAccounts',
+          'eth_sendRawTransaction',
+          'eth_sign',
+          'eth_signTransaction',
+          'eth_signTypedData',
+          'eth_signTypedData_v3',
+          'eth_signTypedData_v4',
+          'eth_sendTransaction',
+          'personal_sign',
+          'wallet_switchEthereumChain',
+          'wallet_addEthereumChain',
+          'wallet_getPermissions',
+          'wallet_requestPermissions',
+          'wallet_registerOnboarding',
+          'wallet_watchAsset',
+          'wallet_scanQRCode',
+          'wallet_sendCalls',
+          'wallet_getCapabilities',
+          'wallet_getCallsStatus',
+          'wallet_showCallsStatus',
+          'panal_abrirPoscuantico',
+        ],
+      } as object),
       // Lo que la persona ve en la pantalla de aprobación de su wallet. La URL
       // sale del origen real para que no discrepe en los despliegues de
       // vista previa, donde una URL fija haría que la wallet avise.

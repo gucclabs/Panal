@@ -28,6 +28,8 @@
     "test:conversaciones": "tsx scripts/test-conversaciones.ts",
     "test:movil-importes": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-importes.ts",
     "test:movil-firmas": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-firmas.ts",
+    "test:poscuantico-web": "tsx scripts/test-poscuantico-web.ts",
+    "test:poscuantico-puente": "tsx --tsconfig movil/tsconfig.json scripts/test-poscuantico-puente.ts",
     "test:movil-wallets": "tsx scripts/test-movil-wallets.ts",
     "test:pino-wc": "tsx scripts/test-pino-wc.ts",
     "preview": "vite preview"
@@ -41,7 +43,7 @@
     "@capacitor/share": "^8.0.1",
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^5.2.2",
-    "@panal/sdk": "^0.38.0",
+    "@panal/sdk": "^0.39.0",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-aspect-ratio": "^1.1.8",

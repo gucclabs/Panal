@@ -14,6 +14,7 @@ import {
   Download,
   Hexagon,
   KeyRound,
+  LockKeyhole,
   Paperclip,
   ShieldCheck,
   X,
@@ -843,6 +844,7 @@ function AndroidSection() {
     { icon: KeyRound, text: t('home.android.point1') },
     { icon: Paperclip, text: t('home.android.point2') },
     { icon: ShieldCheck, text: t('home.android.point3') },
+    { icon: LockKeyhole, text: t('home.android.point4') },
   ];
 
   return (

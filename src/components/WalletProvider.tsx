@@ -31,6 +31,8 @@ import WalletConnectDialog from '@/components/WalletConnectDialog';
 import AvisoFirmaWallet from '@/components/AvisoFirmaWallet';
 import { activeChain } from '@/contracts/config';
 import { elegirWallets, WALLETCONNECT_ID } from '@/lib/wallets';
+import { fijarAbridorPoscuantico } from '@/lib/cifrado';
+import { abridorDeLaApp, sabeAbrirPoscuantico, type ProveedorQueAbre } from '@/lib/abrirConLaApp';
 import { esMovil } from '@/lib/deepLinks';
 import { PIDE_FIRMA, enlaceDeVuelta, olvidarWallet, walletRecordada } from '@/lib/vueltaWallet';
 import type { Redireccion } from '@/lib/vueltaWallet';
@@ -264,6 +266,27 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
       setFirma(null);
     };
   }, [isConnected, enMarcha, t]);
+
+  /**
+   * Con la app de Panal conectada, lo cifrado con la clave poscuántica de esta
+   * cuenta se abre pidiéndoselo a la app (src/lib/abrirConLaApp.ts). En
+   * escritorio también: la petición llega al teléfono y se acepta allí.
+   */
+  useEffect(() => {
+    if (!isConnected || !enMarcha || enMarcha.id !== WALLETCONNECT_ID) {
+      fijarAbridorPoscuantico(null);
+      return;
+    }
+    let vivo = true;
+    void (async () => {
+      const p = (await enMarcha.getProvider()) as ProveedorQueAbre;
+      if (vivo) fijarAbridorPoscuantico(sabeAbrirPoscuantico(p) ? abridorDeLaApp(p) : null);
+    })();
+    return () => {
+      vivo = false;
+      fijarAbridorPoscuantico(null);
+    };
+  }, [isConnected, enMarcha]);
 
   const wrongNetwork = isConnected && chainId !== activeChain.id;
 

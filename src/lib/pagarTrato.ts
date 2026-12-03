@@ -119,11 +119,7 @@ export async function destinatariosDelTrato(
 ): Promise<Destinatario[]> {
   const suClave = await clavePublicaDe(cobra);
   if (!suClave) throw new SinClaveDeQuienCobra();
-  const mia = (await publicarMiClave(yo, firmar)).clave.publica;
-  return [
-    { cuenta: cobra, clave: suClave },
-    { cuenta: yo, clave: mia },
-  ];
+  return [{ ...suClave, cuenta: cobra }, (await publicarMiClave(yo, firmar)).yo];
 }
 
 /** Los grandes que se prepararon para otros destinatarios (otra cuenta conectada, otra clave). */

@@ -205,6 +205,8 @@ export const en: Textos = {
     cambiarNombre: 'Change the name',
     importada: 'Brought in from outside. It still exists where it was: deleting it here does not delete it there.',
     creadaAqui: 'Created on this phone. Its backup is its 12 words and there is no other.',
+    conPoscuantica: 'Post-quantum protection: on. It comes from its 12 words; what is encrypted for it won’t be opened even by a future quantum computer, and it comes back with the words if you change phones.',
+    sinPoscuantica: 'No post-quantum protection: it came in with its private key, and that key can’t be used to derive it (a quantum computer would work it out). A wallet with 12 words has it.',
     borrarDelTelefono: 'Delete from the phone',
     seguro: 'Sure?',
     sinApuntar: 'You have not written down its 12 words',
@@ -471,6 +473,8 @@ export const en: Textos = {
     noSePudoHablar: 'Could not reach the agent.',
     cifrado: 'End-to-end encrypted: only this person and you can read the job and its files. Not even Panal.',
     sinCifrar: 'This person hasn’t turned on encryption yet: Panal’s mailbox will be able to read the job.',
+    poscuantico: 'And with post-quantum protection: it also goes with the key from your 12 words and theirs, so not even a future quantum computer will open this job.',
+    poscuanticoParcial: 'Their part also has post-quantum protection; yours doesn’t, because this wallet came in with its private key and has no 12 words to derive it from.',
     cifradoFallo: 'Encryption couldn’t be set up. Nothing has been paid; try again.',
     preparando: (nombre: string, pct: number) => `Encrypting “${nombre}” to list it in the job… ${pct} %`,
     grandesPie:
@@ -1622,6 +1626,10 @@ export const en: Textos = {
       "We couldn't verify that the request comes from panal.lat. Only connect if you just tapped “Open in the Panal app” on the website.",
     conectar: 'Connect',
     noConectar: "Don't connect",
+    abrirTitulo: 'The website wants to open something encrypted',
+    abrirTexto:
+      'panal.lat wants to read what was encrypted for you with your post-quantum key. The app opens it with your 12 words and gives the website only the key to each thing it asks for: your words and your seed never leave the phone. Accept only if you just opened something encrypted on the website.',
+    abrir: 'Open for the website',
     firmarTitulo: 'The website asks for a signature',
     firmarTexto: "This is what panal.lat wants to sign with your wallet. When you're done you go back to the browser.",
     enCola: (n: number) => (n === 1 ? '1 more is waiting.' : `${n} more are waiting.`),
@@ -1638,6 +1646,7 @@ export const en: Textos = {
     noEsAgente: 'Not a Panal agent',
     caduca: (min: number) => `Expires in ${min} min`,
     tipos: {
+      abrirPoscuantico: (n: number) => (n === 1 ? 'Open 1 encrypted item for you' : `Open ${n} encrypted items for you`),
       mensaje: 'Sign a Panal message',
       permit: 'Pay an agent for a message',
       pagoMon: 'Send MON',

@@ -146,12 +146,14 @@ export function aplicar(dest: string, plantilla: string, plan: Plan, ahora: Date
     writeFileSync(join(dest, r), texto, 'utf8');
   }
 
-  // Las copias no se suben al repo: pueden llevar lo que tocaste a mano.
+  // Las copias no se suben al repo: pueden llevar lo que tocaste a mano. Ni la
+  // semilla de la clave poscuántica (src/semilla.ts), que es un secreto.
   const gitignore = join(dest, '.gitignore');
-  const ignorado = existsSync(gitignore) ? readFileSync(gitignore, 'utf8') : '';
-  if (!ignorado.split('\n').includes(`${RESPALDO}/`)) {
-    writeFileSync(gitignore, `${ignorado}${ignorado && !ignorado.endsWith('\n') ? '\n' : ''}${RESPALDO}/\n`, 'utf8');
+  let ignorado = existsSync(gitignore) ? readFileSync(gitignore, 'utf8') : '';
+  for (const linea of [`${RESPALDO}/`, '.clave-poscuantica']) {
+    if (!ignorado.split('\n').includes(linea)) ignorado = `${ignorado}${ignorado && !ignorado.endsWith('\n') ? '\n' : ''}${linea}\n`;
   }
+  writeFileSync(gitignore, ignorado, 'utf8');
 
   escribirManifiesto(dest, plantilla, plan.versionNueva);
   return carpeta;

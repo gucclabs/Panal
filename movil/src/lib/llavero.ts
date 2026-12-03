@@ -60,6 +60,7 @@ import type { HDAccount, PrivateKeyAccount } from 'viem';
 import { claseDeSecreto, limpiarClave, limpiarFrase, validarPalabras } from '~/lib/envio';
 import { textos } from '~/i18n/idiomas';
 import { capaDelChip, type CapaSegura, type Sobre } from '~/lib/secureKey';
+import { semillaDePalabras } from '~/lib/semillaDePalabras';
 import { CLAVE_HUELLA } from '~/lib/huella';
 
 const CLAVE = 'panal:llavero:v1';
@@ -430,6 +431,18 @@ export async function verPalabras(llave: Llave, id: string): Promise<string[]> {
   const s = await verSecreto(llave, id);
   if (s.tipo !== 'palabras') throw new Error('Esa wallet no tiene palabras');
   return s.texto.split(' ');
+}
+
+/**
+ * De dónde sale la clave poscuántica de esta wallet: la semilla de sus 12
+ * palabras. De las palabras se saca la cuenta; de la cuenta —ni de su clave
+ * privada, que un ordenador cuántico sacaría de cualquier firma— no se vuelve a
+ * las palabras. Por eso una wallet que entró con su clave privada no tiene
+ * poscuántica: null. Ver «POSCUÁNTICO» en sdk/src/cifrado.ts.
+ */
+export async function semillaPoscuanticaDe(llave: Llave, id: string): Promise<Uint8Array | null> {
+  const s = await verSecreto(llave, id);
+  return s.tipo === 'palabras' ? semillaDePalabras(s.texto) : null;
 }
 
 /**

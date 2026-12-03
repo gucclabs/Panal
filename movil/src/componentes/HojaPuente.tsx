@@ -8,6 +8,7 @@ import Icono from '~/componentes/Icono';
 import { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import { useFicha } from '~/lib/agentes';
 import { PROVEEDOR } from '~/lib/conector';
+import { abrirPartesConMiSemilla } from '~/lib/poscuantica';
 import { monto, troceada } from '~/lib/formato';
 import { listar } from '~/lib/llavero';
 import {
@@ -173,8 +174,10 @@ function Firmar({
   const esEnvio = peticion.metodo === 'eth_sendTransaction';
 
   return (
-    <Capa titulo={T.puente.firmarTitulo}>
-      <p className="mt-2 text-[13.5px] leading-[1.55] text-ink-2">{T.puente.firmarTexto}</p>
+    <Capa titulo={d.tipo === 'abrirPoscuantico' ? T.puente.abrirTitulo : T.puente.firmarTitulo}>
+      <p className="mt-2 text-[13.5px] leading-[1.55] text-ink-2">
+        {d.tipo === 'abrirPoscuantico' ? T.puente.abrirTexto : T.puente.firmarTexto}
+      </p>
       <Detalle d={d} />
       {d.tipo === 'pagoMon' && <Nota tono="miel">{T.puente.avisoPagoMon}</Nota>}
       {otra && <Nota tono="miel">{T.puente.otraWallet(nombreDeLaOtra)}</Nota>}
@@ -183,9 +186,15 @@ function Firmar({
         {!otra && d.tipo !== 'bloqueada' && (
           <Boton
             disabled={estado.ocupado}
-            onClick={() => void firmarPeticion((a) => PROVEEDOR.request(a), activa)}
+            onClick={() => void firmarPeticion((a) => PROVEEDOR.request(a), activa, abrirPartesConMiSemilla)}
           >
-            {estado.ocupado ? T.comun.abriendo : esEnvio ? T.puente.enviar : T.puente.firmar}
+            {estado.ocupado
+              ? T.comun.abriendo
+              : d.tipo === 'abrirPoscuantico'
+                ? T.puente.abrir
+                : esEnvio
+                  ? T.puente.enviar
+                  : T.puente.firmar}
           </Boton>
         )}
         <button
@@ -258,6 +267,9 @@ function Detalle({ d }: { d: Peticion }): React.ReactElement | null {
       if (d.importe !== undefined && d.importe > 0n) {
         filas.push(importe(d.importe, d.moneda ?? NATIVE_CURRENCY));
       }
+      break;
+    case 'abrirPoscuantico':
+      filas.push(que(T.puente.tipos.abrirPoscuantico(d.partes.length)));
       break;
     case 'registro':
       filas.push(que(T.puente.tipos.registro(d.funcion)));

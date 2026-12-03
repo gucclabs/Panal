@@ -401,7 +401,28 @@ export type {
 
 // Encargos cifrados de punta a punta: la clave sale de una firma, el sobre se
 // abre solo con la de sus destinatarios, y el buzón guarda lo que no sabe leer.
+// La poscuántica (X-Wing) sale de una semilla que no se deduce de la wallet.
 export {
+  XWING,
+  MAX_PARTES_POSCUANTICAS,
+  abrirLlavesSelladas,
+  abrirPartePoscuantica,
+  nuevaClaveDeUnUso,
+  sellarLlaves,
+  type LlavesSelladas,
+  clavePoscuanticaDeSemilla,
+  esPartePoscuantica,
+  partePoscuanticaDe,
+  type PartePoscuantica,
+  destinatarioDe,
+  esClavePoscuanticaValida,
+  esPoscuantico,
+  esPoscuanticoArchivo,
+  huellaPoscuantica,
+  mensajeParaPublicarClaves,
+  nuevaSemillaPoscuantica,
+  type ClaveParaAbrir,
+  type ClavePoscuantica,
   AbrirArchivoGrande,
   ArchivoCambiado,
   CIFRADO_V1,

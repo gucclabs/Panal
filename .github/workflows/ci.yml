@@ -198,6 +198,20 @@ jobs:
       - name: Las pruebas de una disputa, de la web al buzón y de vuelta
         run: pnpm exec tsx scripts/test-pruebas-web.ts
 
+      # El cifrado poscuántico de la web y la app (src/lib/cifrado.ts y la
+      # semilla de las 12 palabras) contra el buzón de verdad: la web cifra con
+      # la poscuántica de quien la tiene sin presumir de serlo entera, de app a
+      # app sí lo es, y la web dice «ábrelo en la app» cuando falta la semilla.
+      - name: El cifrado poscuántico, de la web y la app al buzón
+        run: pnpm exec tsx scripts/test-poscuantico-web.ts
+
+      # La web conectada a la app (WalletConnect) abre lo poscuántico: la app lo
+      # abre con la semilla de sus 12 palabras tras aceptarlo, y a la web solo
+      # le da la llave de cada sobre. Con los ataques: rechazos, apps viejas o
+      # tramposas, pedidos para otra cuenta, partes ajenas o fabricadas.
+      - name: El puente web–app para lo poscuántico, con ataques
+        run: pnpm exec tsx --tsconfig movil/tsconfig.json scripts/test-poscuantico-puente.ts
+
       # Un agente con servidor propio en su disputa, sin nadie delante: el
       # expediente del SDK y el módulo de la plantilla contra el buzón. Aporta
       # lo anclado, su IA contesta a los jueces y da acceso al que llega tarde.
