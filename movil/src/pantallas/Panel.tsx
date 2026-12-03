@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
 import { parseUnits } from 'viem';
 import type { Address } from 'viem';
@@ -13,7 +14,7 @@ import {
   publicClient,
   type SimboloMoneda,
 } from '@/contracts/config';
-import { escrowDe, numeroVisible } from '@/lib/escrow';
+import { escrowDe, numeroVisible, quePuede } from '@/lib/escrow';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
 import { ESTADO } from '@/lib/conversaciones';
 import { getTaskBrief } from '@/lib/taskBriefs';
@@ -31,6 +32,7 @@ import {
 } from '@panal/sdk';
 import {
   armarFicha,
+  claveDeTareas,
   direccionEscrow,
   partirFicha,
   useFicha,
@@ -42,6 +44,8 @@ import {
 } from '~/lib/agentes';
 import HojaConversacion from '~/componentes/HojaConversacion';
 import HojaPruebas from '~/componentes/HojaPruebas';
+import HojaEntregar from '~/componentes/HojaEntregar';
+import { useAhora } from '@/hooks/useAhora';
 import { esBuzon } from '@/lib/botEndpoint';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { esDelTablon } from '@/lib/tablonReglas';
@@ -81,12 +85,16 @@ export default function PanelAgente(): React.ReactElement {
   const { agents } = usePanalAgents();
   const otrasMonedas = agents.find((a) => a.workerAddress.toLowerCase() === dir.toLowerCase())?.otrasMonedas ?? [];
   const { data: pendiente, refetch: releerPendiente } = usePendiente(dir);
-  const { data: tareas = [], isLoading: cargandoTareas } = useTareasDe(dir);
+  const { data: tareas = [], isLoading: cargandoTareas, refetch: releerTareas } = useTareasDe(dir);
 
   const [hoja, setHoja] = useState<Panel>(null);
   /** La conversación abierta de uno de sus encargos (solo quien es el agente, y si recibe en el buzón). */
   const [conversacion, setConversacion] = useState<TareaDeAgente | null>(null);
   const [pruebas, setPruebas] = useState<TareaDeAgente | null>(null);
+  /** El encargo abierto para leerlo, aceptarlo, entregarlo o rechazarlo (solo quien es el agente). */
+  const [atender, setAtender] = useState<TareaDeAgente | null>(null);
+  const ahoraS = useAhora();
+  const queryClient = useQueryClient();
   const T = useTextos();
 
   // El muro, aplicado: mandar sobre un agente es SER ese agente.
@@ -300,6 +308,11 @@ export default function PanelAgente(): React.ReactElement {
           <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
             {tareas.slice(0, 8).map((t) => {
               const e = pinta(t.status, T);
+              // Lo que le toca hacer a quien trabaja, con las reglas del contrato:
+              // así una persona entrega desde aquí sin pasar por la web. Las del
+              // tablón con reglas se llevan en el tablón.
+              const puede = mando && !esDelTablon(t.client) ? quePuede(t, ahoraS) : null;
+              const accion = puede?.aceptar ? T.entregar.botonAceptar : puede?.entregar && esBuzon(ficha.botUrl ?? null) ? T.entregar.entregar : null;
               return (
                 <div key={t.id.toString()} className="flex items-center gap-2.5 px-3.5 py-3">
                   <span
@@ -317,6 +330,15 @@ export default function PanelAgente(): React.ReactElement {
                     {monto(t.amountWei, currencySymbol(t.currency))}{' '}
                     <span className="text-[11px] text-ink-3">{currencySymbol(t.currency)}</span>
                   </span>
+                  {accion && (
+                    <button
+                      type="button"
+                      onClick={() => setAtender(t)}
+                      className="pulsable shrink-0 rounded-full bg-miel px-3 py-1.5 text-[12px] font-semibold text-noche"
+                    >
+                      {accion}
+                    </button>
+                  )}
                   {mando && esBuzon(ficha.botUrl ?? null) && !esDelTablon(t.client) && (
                     <button
                       type="button"
@@ -349,6 +371,33 @@ export default function PanelAgente(): React.ReactElement {
           encargo={{ id: conversacion.id, client: conversacion.client, worker: conversacion.worker }}
           base={ficha.botUrl}
           onCerrar={() => setConversacion(null)}
+        />
+      )}
+      {atender && (
+        <HojaEntregar
+          tarea={atender}
+          botUrl={ficha.botUrl ?? null}
+          onCerrar={() => setAtender(null)}
+          onHecho={(hecho) => {
+            // La fila cambia ya. Releer la cadena tarda —sin el indexador es un
+            // barrido— y mientras tanto la fila seguiría ofreciendo «Entregar»:
+            // una segunda entrega pisaría en el buzón la que ya está anclada.
+            const id = atender.id;
+            const ahora = BigInt(Math.floor(Date.now() / 1000));
+            queryClient.setQueryData<TareaDeAgente[]>(claveDeTareas(dir), (lista) =>
+              lista?.map((x) =>
+                x.id !== id
+                  ? x
+                  : hecho === 'aceptar'
+                    ? { ...x, aceptada: true }
+                    : hecho === 'entregar'
+                      ? { ...x, status: ESTADO.Entregado, deliveredAt: ahora }
+                      : { ...x, status: ESTADO.Cancelado },
+              ),
+            );
+            setAtender(null);
+            void releerTareas();
+          }}
         />
       )}
       {pruebas && (

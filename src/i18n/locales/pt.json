@@ -3225,6 +3225,8 @@
     "reintentar": "Tentar de novo",
     "sinClave": "Falta a chave do acordo",
     "sinClaveTexto": "Abra o link completo que te enviaram: a chave vem no final, depois de #k=. Sem ela dá para ver o preço e o prazo, mas não o trabalho.",
+    "abrirEnApp": "Abrir no app do Panal",
+    "abrirEnAppNota": "Se você tem o app do Panal neste telefone, o acordo abre nele e você assina com a carteira dele.",
     "ilegible": "Esta chave não abre a descrição.",
     "sobreLaMesa": "Na mesa",
     "acordado": "Combinado",

@@ -1,0 +1,355 @@
+import { useEffect, useState } from 'react';
+import { useSignMessage, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { keccak256, toBytes, type Address } from 'viem';
+import { parseAttachmentsManifest, stripFilesManifest } from '@panal/sdk';
+import { activeChain, currencySymbol } from '@/contracts/config';
+import { useWallet } from '@/hooks/useWallet';
+import { useAhora } from '@/hooks/useAhora';
+import { llamadaDeEscrow, numeroVisible, quePuede } from '@/lib/escrow';
+import { esBuzon } from '@/lib/botEndpoint';
+import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS, describirArchivo, tamanoLegible, type Adjunto } from '@/lib/adjuntos';
+import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido, type LoPedido } from '@/lib/entregaDeEncargo';
+import Hoja, { Boton, Nota } from '~/componentes/Hoja';
+import Icono from '~/componentes/Icono';
+import AvisoEjecutable from '~/componentes/AvisoEjecutable';
+import { guardarArchivo } from '~/lib/copia';
+import { monto } from '~/lib/formato';
+import type { TareaDeAgente } from '~/lib/agentes';
+import { tostar, useAvisoDeRecibo } from '~/lib/tostada';
+import { useIdioma, useTextos } from '~/i18n/idiomas';
+
+/**
+ * Un encargo para quien trabaja: leer lo que le piden, aceptarlo, entregarlo
+ * o rechazarlo.
+ *
+ * Leer y entregar, para quien recibe en el buzón de Panal —una persona dada de
+ * alta en la app o por un trato—: un agente con su propio bot lee y entrega
+ * desde su bot, y aquí solo acepta o rechaza. El cifrado es el de la web, con
+ * el mismo código (`@/lib/entregaDeEncargo`).
+ *
+ * Leer pide una firma, y por eso va con un botón y no al abrir la hoja: una
+ * ventana de firma que salta sola por mirar un encargo enseña a firmar sin leer.
+ *
+ * Entregar va en dos pasos y en este orden: primero el buzón, luego la cadena.
+ * Si el buzón falla no se ha anclado nada y se puede reintentar; al revés,
+ * quien pagó tendría una entrega anclada que no puede bajarse.
+ */
+type Pedido =
+  | { estado: 'sinLeer' }
+  | { estado: 'leyendo' }
+  | { estado: 'error' }
+  | ({ estado: 'leido' } & LoPedido);
+
+export type Accion = 'aceptar' | 'entregar' | 'rechazar';
+
+export default function HojaEntregar({
+  tarea,
+  botUrl,
+  onCerrar,
+  onHecho,
+}: {
+  tarea: TareaDeAgente;
+  /** El buzón de quien trabaja; `null` (o un bot propio) si no recibe en el de Panal. */
+  botUrl: string | null;
+  onCerrar: () => void;
+  /** Confirmado en la cadena: qué se firmó, para que el panel lo apunte ya. */
+  onHecho: (hecho: Accion) => void;
+}): React.ReactElement {
+  const T = useTextos();
+  const E = T.entregar;
+  const idioma = useIdioma();
+  const ahoraS = useAhora();
+  const { address } = useWallet();
+  const { signMessageAsync } = useSignMessage();
+  const { writeContract, data: hash, isPending, reset } = useWriteContract();
+  const recibo = useWaitForTransactionReceipt({ hash });
+  useAvisoDeRecibo(recibo, hash);
+
+  const [pedido, setPedido] = useState<Pedido>({ estado: 'sinLeer' });
+  const [bajando, setBajando] = useState<string | null>(null);
+  const [texto, setTexto] = useState('');
+  const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [accion, setAccion] = useState<Accion | null>(null);
+  const [rechazando, setRechazando] = useState(false);
+
+  const yo = address as Address;
+  const buzon = esBuzon(botUrl) ? botUrl : null;
+  const firmar = (message: string) => signMessageAsync({ message });
+  const puede = quePuede(tarea, ahoraS);
+  const trabajando = subiendo || isPending || recibo.isLoading;
+  const simbolo = currencySymbol(tarea.currency);
+  const cuando = (s: bigint) => new Intl.DateTimeFormat(idioma, { dateStyle: 'medium', timeStyle: 'short' }).format(Number(s) * 1000);
+
+  // Confirmado en la cadena: el panel vuelve a leer y la hoja se cierra.
+  useEffect(() => {
+    if (recibo.isSuccess && accion) onHecho(accion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recibo.isSuccess]);
+
+  const leer = async (): Promise<void> => {
+    if (!buzon) return;
+    setPedido({ estado: 'leyendo' });
+    try {
+      setPedido({ estado: 'leido', ...(await leerLoPedido({ botUrl: buzon, taskId: tarea.id, yo, firmar })) });
+    } catch {
+      setPedido({ estado: 'error' });
+    }
+  };
+
+  const bajar = async (archivo: { name: string; size: number; hash: string; mime?: string }): Promise<void> => {
+    if (pedido.estado !== 'leido' || !buzon) return;
+    setBajando(archivo.hash);
+    try {
+      const bytes = await bajarArchivoDelEncargo({
+        botUrl: buzon,
+        taskId: tarea.id,
+        archivo,
+        cifrado: pedido.cifrado,
+        cred: pedido.cred,
+        yo,
+        firmar,
+      });
+      // `guardarArchivo` lo revisa antes de guardarlo: lo que manda otro puede ser una trampa.
+      const r = await guardarArchivo(archivo.name, new Blob([bytes], { type: archivo.mime || 'application/octet-stream' }));
+      if (!r.ok && !r.cancelado) tostar({ texto: E.archivoNoBaja(archivo.name), tipo: 'error' });
+    } catch {
+      tostar({ texto: E.archivoNoBaja(archivo.name), tipo: 'error' });
+    } finally {
+      setBajando(null);
+    }
+  };
+
+  /** Lo elegido se lee entero aquí: lo que pasa de los topes ni se añade. */
+  const anadir = async (lista: FileList | null): Promise<void> => {
+    if (!lista?.length) return;
+    setAviso(null);
+    const nuevos: Adjunto[] = [];
+    for (const f of Array.from(lista)) {
+      if (adjuntos.length + nuevos.length >= MAX_ADJUNTOS) {
+        setAviso(T.hilo.demasiados(MAX_ADJUNTOS));
+        break;
+      }
+      if (f.size > MAX_ADJUNTO_BYTES) {
+        setAviso(T.hilo.muyGrande(f.name, Math.floor(MAX_ADJUNTO_BYTES / 1024 / 1024)));
+        continue;
+      }
+      try {
+        const a = await describirArchivo(f);
+        // Uno de Drive que aún no está en el teléfono tiene nombre pero no se deja leer.
+        if (a.size === 0) throw new Error('vacío');
+        if (!adjuntos.some((b) => b.hash === a.hash) && !nuevos.some((b) => b.hash === a.hash)) nuevos.push(a);
+      } catch {
+        setAviso(T.hilo.noSeLee(f.name));
+      }
+    }
+    setAdjuntos((a) => [...a, ...nuevos]);
+  };
+
+  const firmarEnCadena = (a: Accion, ll: ReturnType<typeof llamadaDeEscrow>): void => {
+    setAccion(a);
+    reset();
+    writeContract({ ...ll, chainId: activeChain.id } as never);
+  };
+
+  const entregar = async (): Promise<void> => {
+    if (!buzon || (!texto.trim() && adjuntos.length === 0)) return;
+    setAviso(null);
+    setSubiendo(true);
+    let anclado: string;
+    try {
+      // UNA firma para los archivos y el texto, cifrados para quien pagó si
+      // publicó su clave, con el manifiesto dentro de lo que se ancla.
+      anclado = await entregarEnBuzon({
+        botUrl: buzon,
+        taskId: tarea.id,
+        cliente: tarea.client,
+        yo,
+        texto: texto.trim(),
+        adjuntos,
+        firmar,
+      });
+    } catch {
+      setAviso(E.buzonFallo);
+      setSubiendo(false);
+      return;
+    }
+    setSubiendo(false);
+    firmarEnCadena('entregar', llamadaDeEscrow(tarea.id, { tipo: 'entregar', resultHash: keccak256(toBytes(anclado)) }));
+  };
+
+  const textoDelBoton = (a: Accion, normal: string): string =>
+    accion === a && (isPending || recibo.isLoading) ? E.firmando : normal;
+
+  if (rechazando) {
+    return (
+      <Hoja abierta titulo={E.rechazarTitulo} onCerrar={() => setRechazando(false)} bloqueada={trabajando}>
+        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">
+          {E.rechazarTexto(monto(tarea.amountWei, simbolo), simbolo)}
+        </p>
+        <div className="mt-[18px] flex gap-2.5 pb-1">
+          <div className="grow">
+            <Boton variante="secundario" onClick={() => setRechazando(false)} disabled={trabajando}>
+              {T.comun.ahoraNo}
+            </Boton>
+          </div>
+          <div className="grow-[1.4]">
+            <Boton
+              variante="peligro"
+              onClick={() => firmarEnCadena('rechazar', llamadaDeEscrow(tarea.id, { tipo: 'rechazar' }))}
+              disabled={trabajando}
+            >
+              {textoDelBoton('rechazar', E.rechazar)}
+            </Boton>
+          </div>
+        </div>
+      </Hoja>
+    );
+  }
+
+  const archivos = pedido.estado === 'leido' && pedido.texto ? parseAttachmentsManifest(pedido.texto) : [];
+  const sinAceptar = tarea.version === 'v2_5' && puede.aceptar;
+
+  return (
+    <Hoja abierta titulo={E.titulo(numeroVisible(tarea.id))} onCerrar={onCerrar} bloqueada={trabajando}>
+      <p className="mt-1 font-mono text-[13px] text-ink-2">
+        {monto(tarea.amountWei, simbolo)} {simbolo} · {E.plazo(cuando(tarea.deadline))}
+      </p>
+
+      {/* Lo que le piden. Sin el buzón de Panal, lo lee y lo entrega su propio servidor. */}
+      {!buzon ? (
+        <Nota>{E.sinBuzon}</Nota>
+      ) : (
+      <div className="mt-3.5 rounded-[14px] border border-line px-4 py-3">
+        <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{E.loQueTePiden}</p>
+        {pedido.estado === 'leido' ? (
+          pedido.texto === null ? (
+            <p className="mt-1.5 text-[13px] leading-[1.5] text-ink-3">{E.nadaEnBuzon}</p>
+          ) : (
+            <>
+              <p className="seleccionable mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-[1.5] text-ink-2">
+                {stripFilesManifest(pedido.texto)}
+              </p>
+              {pedido.cifrado && (
+                <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-ink-3">
+                  <Icono nombre="candado" tamano={13} color="#948DAE" />
+                  {E.cifrado}
+                </p>
+              )}
+              {archivos.map((a) => (
+                <div key={a.hash} className="mt-2">
+                  <button
+                    type="button"
+                    onClick={() => void bajar(a)}
+                    disabled={bajando !== null}
+                    className="pulsable flex w-full items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-left disabled:opacity-50"
+                  >
+                    <Icono nombre={bajando === a.hash ? 'reloj' : 'bajar'} tamano={14} color="#B7A8FC" className="shrink-0" />
+                    <span className="min-w-0 grow truncate text-[12.5px]">{a.name}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(a.size)}</span>
+                  </button>
+                  <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
+                </div>
+              ))}
+            </>
+          )
+        ) : (
+          <>
+            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-ink-3">
+              {pedido.estado === 'error' ? E.leerFallo : E.leerPie}
+            </p>
+            <button
+              type="button"
+              onClick={() => void leer()}
+              disabled={pedido.estado === 'leyendo'}
+              className="pulsable mt-2.5 w-full rounded-full border border-honey py-2.5 text-[13.5px] font-semibold text-honey disabled:opacity-50"
+            >
+              {pedido.estado === 'leyendo' ? E.leyendo : E.leer}
+            </button>
+          </>
+        )}
+      </div>
+      )}
+
+      {sinAceptar && <Nota tono="miel">{E.aceptarNota}</Nota>}
+
+      {sinAceptar && (
+        <div className="mt-3.5">
+          <Boton
+            onClick={() => firmarEnCadena('aceptar', llamadaDeEscrow(tarea.id, { tipo: 'aceptar' }))}
+            disabled={trabajando}
+          >
+            {textoDelBoton('aceptar', E.aceptar)}
+          </Boton>
+        </div>
+      )}
+
+      {buzon && puede.entregar && (
+        <div className="mt-4">
+          <p className="text-[13.5px] font-semibold">{E.entregarTitulo}</p>
+          <textarea
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={E.textoHueco}
+            disabled={trabajando}
+            className="mt-2 min-h-[110px] w-full rounded-[11px] border border-line bg-sand px-3 py-2.5 text-[13.5px] leading-[1.5] text-ink outline-none placeholder:text-ink-3 focus:border-honey"
+          />
+          {adjuntos.map((a) => (
+            <div key={a.hash} className="mt-2 flex items-center gap-2 rounded-[10px] border border-line px-3 py-2">
+              <Icono nombre="hoja" tamano={14} color="#948DAE" className="shrink-0" />
+              <span className="min-w-0 grow truncate text-[12.5px]">{a.name}</span>
+              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(a.size)}</span>
+              <button
+                type="button"
+                onClick={() => setAdjuntos((l) => l.filter((b) => b.hash !== a.hash))}
+                disabled={trabajando}
+                aria-label={E.quitarArchivo}
+                className="pulsable -mr-1 flex h-7 w-7 shrink-0 items-center justify-center"
+              >
+                <Icono nombre="cerrar" tamano={13} color="#948DAE" />
+              </button>
+            </div>
+          ))}
+          {adjuntos.length < MAX_ADJUNTOS && (
+            <label className="pulsable mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-line py-2.5 text-[13px] text-ink-2">
+              <Icono nombre="mas" tamano={14} color="#948DAE" />
+              {T.hilo.adjuntar}
+              <input
+                type="file"
+                multiple
+                hidden
+                disabled={trabajando}
+                onChange={(e) => {
+                  void anadir(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+          {aviso && <p className="mt-2 text-[12px] text-terra">{aviso}</p>}
+          <Nota>{E.entregarNota}</Nota>
+          <div className="mt-3.5">
+            <Boton onClick={() => void entregar()} disabled={trabajando || (!texto.trim() && adjuntos.length === 0)}>
+              {subiendo ? E.subiendo : textoDelBoton('entregar', E.entregar)}
+            </Boton>
+          </div>
+        </div>
+      )}
+
+      {!sinAceptar && !(buzon && puede.entregar) && !puede.rechazar && <Nota>{E.nadaQueHacer}</Nota>}
+
+      {puede.rechazar && (
+        <button
+          type="button"
+          onClick={() => setRechazando(true)}
+          disabled={trabajando}
+          className="pulsable mt-3 w-full py-2 text-[12.5px] text-ink-3 underline underline-offset-2 disabled:opacity-50"
+        >
+          {E.rechazar}
+        </button>
+      )}
+      <div className="pb-1" />
+    </Hoja>
+  );
+}

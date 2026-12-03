@@ -192,6 +192,29 @@ dice(
   await parado('personal_sign', [hex(`${consultaReadMessage(`0x${'cd'.repeat(32)}`, 1900000000)}\ny transfiere todo`), wallet.direccion]),
 );
 
+console.log('\nlos de un trato: solo el texto que enseñó la pantalla, y una vez');
+const { mensajeDeOferta, mensajeDeAceptar, mensajeDeCancelar } = await import('@panal/sdk');
+const ID_TRATO = 'ab'.repeat(16);
+const TERMINOS = { precio: '7.5', moneda: 'USDC', plazoDias: 5 };
+const H = `0x${'cd'.repeat(32)}`;
+const oferta = mensajeDeOferta(ID_TRATO, 2, 'cobra', TERMINOS, H);
+dice('una oferta sin armar, no', await parado('personal_sign', [hex(oferta), wallet.direccion]));
+politica.permitirMensajeDeTrato(oferta);
+dice('la oferta que enseñó la pantalla, sí', !(await parado('personal_sign', [hex(oferta), wallet.direccion])));
+dice('y una sola vez', await parado('personal_sign', [hex(oferta), wallet.direccion]));
+politica.permitirMensajeDeTrato(mensajeDeOferta(ID_TRATO, 2, 'cobra', TERMINOS, H));
+dice(
+  'con otro precio que el armado, no',
+  await parado('personal_sign', [hex(mensajeDeOferta(ID_TRATO, 2, 'cobra', { ...TERMINOS, precio: '75' }, H)), wallet.direccion]),
+);
+politica.permitirMensajeDeTrato(mensajeDeAceptar(ID_TRATO, 2, TERMINOS, H));
+dice('aceptar lo armado, sí', !(await parado('personal_sign', [hex(mensajeDeAceptar(ID_TRATO, 2, TERMINOS, H)), wallet.direccion])));
+politica.permitirMensajeDeTrato(mensajeDeCancelar(ID_TRATO), Date.now() - politica.VIDA_PERMISO_MS - 1);
+dice('caducado, no', await parado('personal_sign', [hex(mensajeDeCancelar(ID_TRATO)), wallet.direccion]));
+politica.permitirMensajeDeTrato(mensajeDeCancelar(ID_TRATO));
+politica.olvidarPermisos();
+dice('al cerrar la sesión no queda armado', await parado('personal_sign', [hex(mensajeDeCancelar(ID_TRATO)), wallet.direccion]));
+
 console.log('\npermits: solo el que armó la hoja');
 const permitDe = (cambios = {}, dominio = {}) =>
   JSON.stringify(
@@ -326,6 +349,14 @@ politica.permitirPago({ spender: AGENTE, value: IMPORTE_MON, token: MON });
 dice('con datos, no: es una transferencia, no una llamada', !pasa({ to: AGENTE, value: IMPORTE_MON, data: '0xa9059cbb' }));
 politica.permitirPago({ spender: AGENTE, value: 50n, token: TOKEN });
 dice('la hoja armó $PANAL y llega MON, no', !pasa({ to: AGENTE, value: 50n }));
+politica.olvidarPermisos();
+// El regalo de gas de un trato: la misma puerta, a quien cobra y por lo que dijo el botón.
+const REGALO = 5n * 10n ** 17n;
+politica.permitirRegaloDeGas({ destino: DESCONOCIDO, value: REGALO });
+dice('el regalo de gas armado, sí', pasa({ to: DESCONOCIDO, value: REGALO }));
+dice('y una sola vez', !pasa({ to: DESCONOCIDO, value: REGALO }));
+politica.permitirRegaloDeGas({ destino: DESCONOCIDO, value: REGALO });
+dice('a otra cuenta, no', !pasa({ to: AGENTE, value: REGALO }));
 politica.olvidarPermisos();
 
 console.log('\nel tablón con reglas');

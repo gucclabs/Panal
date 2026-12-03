@@ -3225,6 +3225,8 @@
     "reintentar": "Probar otra vez",
     "sinClave": "Falta la clave del trato",
     "sinClaveTexto": "Abre el enlace completo que te mandaron: la clave va al final, después de #k=. Sin ella se ven el precio y el plazo, pero no el trabajo.",
+    "abrirEnApp": "Abrir en la app de Panal",
+    "abrirEnAppNota": "Si tienes la app de Panal en este teléfono, el trato se abre en ella y firmas con su wallet.",
     "ilegible": "Esta clave no abre la descripción.",
     "sobreLaMesa": "Sobre la mesa",
     "acordado": "Acordado",

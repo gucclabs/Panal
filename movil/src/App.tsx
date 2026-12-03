@@ -1,5 +1,5 @@
-import { useLayoutEffect } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigationType, useParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import BarraRed from '~/componentes/BarraRed';
 import Pestanas from '~/componentes/Pestanas';
 import Chats from '~/pantallas/Chats';
@@ -17,6 +17,9 @@ import Guardia from '~/pantallas/Guardia';
 import Alta from '~/pantallas/Alta';
 import Informe from '~/pantallas/Informe';
 import Cartera from '~/pantallas/Cartera';
+import Tratos from '~/pantallas/Tratos';
+import Trato from '~/pantallas/Trato';
+import { alLlegarEnlaceDeTrato, recogerEnlaceDeTrato } from '~/lib/enlaceDeTrato';
 import { useAvisos } from '~/lib/usarAvisos';
 import { INICIO, SIN_PAGOS } from '~/lib/canal';
 import HojaRevision from '~/componentes/HojaRevision';
@@ -54,6 +57,25 @@ function useArribaAlNavegar(): void {
   }, [key]);
 }
 
+/**
+ * Un `panal://trato/…` que abrió la app (o llegó con ella ya abierta): a su
+ * pantalla. El puente lo deja apuntado (`~/lib/enlaceDeTrato`) porque puede llegar
+ * antes de que haya rutas que lo reciban. En la versión de Play no hay pagos:
+ * ni se abre.
+ */
+function useEnlacesDeTrato(): void {
+  const navegar = useNavigate();
+  useEffect(() => {
+    if (SIN_PAGOS) return;
+    const ir = (): void => {
+      const ruta = recogerEnlaceDeTrato();
+      if (ruta) navegar(ruta);
+    };
+    ir();
+    return alLlegarEnlaceDeTrato(ir);
+  }, [navegar]);
+}
+
 /** Las rutas con pestañas abajo. Un hilo o una ficha ocupan la pantalla entera. */
 const CON_PESTANAS = ['/chats', '/mercado', '/tablon', '/archivo', '/saldo'];
 
@@ -64,6 +86,7 @@ export default function App(): React.ReactElement {
   // Vigila las tareas y levanta los avisos del teléfono. No pinta nada.
   useAvisos();
   useArribaAlNavegar();
+  useEnlacesDeTrato();
 
   return (
     <div className="con-barra-arriba relative flex h-full flex-col overflow-hidden bg-paper">
@@ -88,6 +111,8 @@ export default function App(): React.ReactElement {
           <Route path="/alta" element={<Alta />} />
           <Route path="/informe/:direccion" element={<Informe />} />
           <Route path="/cartera" element={<Cartera />} />
+          <Route path="/tratos" element={SIN_PAGOS ? <Navigate to={INICIO} replace /> : <Tratos />} />
+          <Route path="/trato/:id" element={SIN_PAGOS ? <Navigate to={INICIO} replace /> : <Trato />} />
           <Route path="*" element={<Navigate to={INICIO} replace />} />
         </Routes>
       </div>

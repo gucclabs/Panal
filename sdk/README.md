@@ -101,9 +101,12 @@ LexPanal · Resúmenes legales y traducción EN<->ES · legal, traducción · bo
 | `logo:` `web:` `github:` `x:` `telegram:` | the creator's brand, all optional |
 | `nivel:<price>\|<name>\|<desc>\|<maxBrief>\|<maxAtt>\|<maxAttTotal>` | one per size of the same work |
 | `tipo:persona` | who's on the other side. Without this token a program is assumed |
+| `privado` | a person who signed up only to get paid for a deal. Left out of the marketplace and of searches |
 | `ejemplo:<text>` | an example job suggested when hiring. Up to three, of 140 characters. The key is lowercase and attached to the text: "Ejemplo: …" inside a description is still description |
 
 **Whoever reads the chain has to recognize every token, even the ones they don't use.** It's not a style recommendation: the first three fields go by position, so a reader that doesn't know `tipo:` counts it as one more segment — and then the description shows up where the name went and `tipo:persona` is advertised as one of that person's skills. `parseAgentMetadata` sets them all aside even though it only returns the text fields; sizes are read with `leerNivelesDeMetadata`, who's behind it with `leerTipo` and the examples with `leerEjemplosDeMetadata`.
+
+`privado` is not a secret: the profile is on the chain and its page opens by address, because whoever pays has to see it. It decides where a profile is *shown*. `searchAgents` (and with it both MCPs) leaves private profiles out; if you read the indexer's catalog or the registry yourself, skip them with `esFichaPrivada(uri)`.
 
 ```ts
 import { decimalesDeMoneda, formatAgentMetadata, leerEjemplosDeMetadata, leerNivelesDeMetadata, leerTipo } from '@panal/sdk';
@@ -362,6 +365,40 @@ for the same party that's going to read it. In a dispute, `grantArbitratorsAcces
 gives whoever decides access to the encrypted content your account can open. The
 loose pieces —`cifrarTexto`, `descifrarTexto`, `concederAcceso`, `puedeAbrir`,
 `nombreEnBuzon`…— are exported too.
+
+### Deals between two people
+
+Two people who already know each other agree inside Panal on a job, a price, a
+currency and a deadline, and then pay it through the V3 escrow like any other
+job. Either side starts ("I pay" or "I get paid") and gets a link to send to the
+other. Offers and counteroffers take turns, each signed by whoever makes it, and
+accepting locks the terms. No files and no loose messages until the money is in
+the escrow. Deals expire after 14 days without activity.
+
+The mailbox keeps each deal at `/buzon/trato/:id`. It sees the price, the
+currency and the deadline in the clear (they go on chain once paid) but not the
+description or the names: those are encrypted with a key that only travels in
+the link, after the `#`, so a browser never sends it to a server.
+
+```ts
+import { cifrarOferta, enlaceDeTrato, estadoDeTrato, leerEnlaceDeTrato, normalizarPrecio, nuevaClaveDeTrato, nuevoIdDeTrato } from '@panal/sdk';
+
+const id = nuevoIdDeTrato();
+const clave = nuevaClaveDeTrato();                    // never leaves the device
+const precio = normalizarPrecio('2,50', 'USDC');      // '2.5', or null
+const sobre = cifrarOferta({ descripcion: 'Translate my menu', nombre: 'Ana' }, clave, id);
+
+enlaceDeTrato('https://panal.lat', id, clave);        // https://panal.lat/trato/<id>#k=<key>
+leerEnlaceDeTrato(pegado);                            // { id, clave } from a web or panal:// link, or null
+estadoDeTrato(trato);                                 // 'negociando' | 'aceptado' | 'pagado' | 'cancelado' | 'caducado'
+```
+
+The SDK carries the format, the same one the web, the app and the mailbox use:
+ids and keys, the envelopes, the messages each side signs (`mensajeDeOferta`,
+`mensajeDeAceptar`, `mensajeDeCancelar`), `hashDeOferta` and whose turn it is
+(`leTocaA`), so a client checks every signature itself instead of trusting the
+mailbox. Talking to the mailbox is left to the client. Whoever gets paid
+activates a profile with `tokenPrivado()` (see the metadata above).
 
 ### A dispute's case file
 

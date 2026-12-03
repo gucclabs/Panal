@@ -1,0 +1,899 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
+import { useSendTransaction, useSignMessage, useWriteContract } from 'wagmi';
+import { parseEther, type Address } from 'viem';
+import {
+  CADUCIDAD_TRATO_DIAS,
+  descifrarOferta,
+  enlaceDeTrato,
+  esClaveDeTrato,
+  esIdDeTrato,
+  leTocaA,
+  ofertaVigente,
+  partesDe,
+  rolContrario,
+  rolDe,
+  type ContenidoDeOferta,
+  type OfertaDeTrato,
+  type RolDeTrato,
+  type TerminosDeTrato,
+} from '@panal/sdk';
+import { useWallet } from '@/hooks/useWallet';
+import { activeChain, publicClient } from '@/contracts/config';
+import { prepararLogo } from '@/lib/logoImagen';
+import {
+  aceptarTrato,
+  apuntarEncargo,
+  cancelarTrato,
+  claveGuardada,
+  contraofertar,
+  guardarClave,
+  leerTrato,
+  type TratoLeido,
+} from '@/lib/tratos';
+import { SinClaveDeQuienCobra, pagarTrato, type PasoDePago } from '@/lib/pagarTrato';
+import {
+  REGALO_DE_GAS_MON,
+  SALDO_JUSTO_WEI,
+  fichaParaCobrar,
+  puedeCobrar,
+  registrarParaCobrar,
+  reservaDeAlta,
+} from '@/lib/registrarParaCobrar';
+import FormularioDeOferta, { type OfertaEscrita } from '~/componentes/FormularioDeOferta';
+import Hexagono from '~/componentes/Hexagono';
+import Icono from '~/componentes/Icono';
+import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
+import { permitirEncargo, permitirRegaloDeGas } from '~/lib/signingPolicy';
+import { copiar } from '~/lib/wallets';
+import { tostar } from '~/lib/tostada';
+import { useIdioma, useTextos, type Textos } from '~/i18n/idiomas';
+
+/**
+ * `/trato/:id#k=<clave>` — un trato entre dos personas, en la app.
+ *
+ * Lo mismo que la página de la web (`src/pages/Trato.tsx`), con su lógica
+ * compartida en `@/lib/…`:
+ *
+ *   negociando  a quien le toca, aceptar o contestar con otra oferta; a quien
+ *               no, esperar (y el enlace para mandarlo, si aún no lo abrió nadie)
+ *   aceptado    quien cobra activa su cuenta (ficha privada + clave de
+ *               cifrado); quien paga, cuando la cuenta está lista, paga. Si
+ *               quien cobra no tiene MON para el gas, quien paga se lo manda
+ *   pagado      el encargo del escrow: el chat y el panel de siempre
+ *
+ * Lo que es de la app: cada firma de un trato se arma antes (`firmaDeTrato`),
+ * el `createTask` se arma con lo que enseña la pantalla y el regalo de gas
+ * también. Sin eso, la wallet del teléfono no firmaría nada de esto.
+ */
+
+type Firmar = (m: string) => Promise<`0x${string}`>;
+
+/** «7 días», «1 día», «7 days»: con la unidad de cada idioma, sin plurales a mano. */
+function dias(n: number, idioma: string): string {
+  try {
+    return new Intl.NumberFormat(idioma, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
+  } catch {
+    return `${n} d`;
+  }
+}
+
+function importe(t: TerminosDeTrato, idioma: string): string {
+  return `${new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(t.precio))} ${t.moneda}`;
+}
+
+const TARJETA = 'shrink-0 rounded-[14px] border border-line bg-cream p-3.5';
+const PRINCIPAL =
+  'pulsable tocable w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-50 disabled:shadow-none';
+const SECUNDARIO = 'pulsable tocable w-full rounded-full border border-line py-2.5 text-[13.5px] text-ink-2 disabled:opacity-50';
+
+export default function Trato(): React.ReactElement {
+  const T = useTextos();
+  const idioma = useIdioma();
+  const { id = '' } = useParams();
+  const { hash, state } = useLocation();
+  const navegar = useNavigate();
+  const queryClient = useQueryClient();
+  const { connected, connect, connecting, address } = useWallet();
+  const { signMessageAsync } = useSignMessage();
+  const { writeContractAsync } = useWriteContract();
+  const { sendTransactionAsync } = useSendTransaction();
+
+  // La clave: la del enlace, o la que este teléfono guardó la última vez.
+  const deEnlace = new URLSearchParams(hash.replace(/^#/, '')).get('k');
+  const clave = deEnlace && esClaveDeTrato(deEnlace) ? deEnlace : claveGuardada(id);
+  useEffect(() => {
+    if (deEnlace && esClaveDeTrato(deEnlace) && esIdDeTrato(id)) guardarClave(id, deEnlace);
+  }, [deEnlace, id]);
+
+  const consulta = useQuery({
+    queryKey: ['trato', id],
+    queryFn: () => leerTrato(id),
+    enabled: esIdDeTrato(id),
+    // Mientras se negocia, la otra persona puede contestar en cualquier momento.
+    refetchInterval: (q) => {
+      const e = q.state.data?.estado;
+      return e === 'negociando' || e === 'aceptado' ? 10_000 : false;
+    },
+  });
+  const trato = consulta.data ?? null;
+  const fijar = (nuevo: TratoLeido) => queryClient.setQueryData(['trato', id], nuevo);
+
+  const contenidos = useMemo(
+    () => (trato && clave ? trato.ofertas.map((o) => descifrarOferta(o.sobre, clave, id)) : []),
+    [trato, clave, id],
+  );
+
+  const firmar: Firmar = (message) => signMessageAsync({ message });
+  const firmarTrato = firmaDeTrato(firmar);
+
+  const cabecera = (
+    <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? navegar(-1) : navegar('/tratos'))}
+        className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
+        aria-label={T.comun.atras}
+      >
+        <Icono nombre="atras" tamano={19} color="#F2EFFA" />
+      </button>
+      <h1 className="grow font-display text-[19px] font-semibold -tracking-[0.015em]">{T.trato.titulo}</h1>
+      {trato && <Estado estado={trato.estado} T={T} />}
+    </header>
+  );
+
+  if (!esIdDeTrato(id) || (consulta.isSuccess && !trato) || consulta.isLoading || !trato) {
+    const noExiste = !esIdDeTrato(id) || (consulta.isSuccess && !trato);
+    return (
+      <div className="flex min-h-0 grow flex-col">
+        {cabecera}
+        <div className="flex grow flex-col items-center justify-center gap-3 px-8 text-center">
+          {consulta.isLoading ? (
+            <>
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-line border-t-monad" />
+              <p className="text-[13px] text-ink-3">{T.trato.cargando}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[15px] font-semibold">{noExiste ? T.trato.noExiste : T.trato.errorCarga}</p>
+              {noExiste && <p className="text-[12.5px] leading-[1.55] text-ink-3">{T.trato.noExisteTexto(CADUCIDAD_TRATO_DIAS)}</p>}
+              <button
+                type="button"
+                onClick={() => (noExiste ? navegar('/tratos') : void consulta.refetch())}
+                className="pulsable mt-2 rounded-full border border-line px-5 py-2.5 text-[13.5px] text-ink-2"
+              >
+                {noExiste ? T.trato.otroTrato : T.trato.reintentar}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const yo = (address ?? null) as Address | null;
+  const miRol = yo ? rolDe(trato, yo) : null;
+  const vigente = ofertaVigente(trato)!;
+  const contenidoVigente = contenidos[trato.ofertas.length - 1] ?? null;
+  const { paga, cobra } = partesDe(trato);
+
+  /** El nombre con que firmó cada parte su última oferta. */
+  const nombreDe = (rol: RolDeTrato): string => {
+    for (let i = trato.ofertas.length - 1; i >= 0; i--) {
+      if (trato.ofertas[i]!.rol === rol && contenidos[i]?.nombre) return contenidos[i]!.nombre;
+    }
+    return T.trato.laOtraPersona;
+  };
+  const acordada = trato.aceptado ? trato.ofertas.find((o) => o.n === trato.aceptado!.n)! : null;
+  const contenidoAcordado = acordada ? (contenidos[acordada.n - 1] ?? null) : null;
+
+  const conectar = (
+    <div className={TARJETA}>
+      {connected ? (
+        <p className="text-[12.5px] leading-[1.55] text-ink-3">{T.trato.acciones.noEresParte}</p>
+      ) : (
+        <>
+          <p className="text-[12.5px] leading-[1.55] text-ink-2">{T.trato.acciones.conecta}</p>
+          <button type="button" onClick={connect} disabled={connecting} className={`${PRINCIPAL} mt-3`}>
+            {connecting ? T.comun.conectando : T.trato.conectar}
+          </button>
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-0 grow flex-col">
+      {cabecera}
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
+        {!clave && (
+          <div className="shrink-0 rounded-[14px] border border-honey-line bg-honey-soft p-3.5 text-[12.5px] leading-[1.55] text-honey">
+            <p className="font-semibold">{T.trato.sinClave}</p>
+            <p className="mt-1">{T.trato.sinClaveTexto}</p>
+          </div>
+        )}
+
+        <TarjetaDeOferta
+          oferta={vigente}
+          contenido={contenidoVigente}
+          hayClave={!!clave}
+          titulo={trato.aceptado ? T.trato.acordado : T.trato.sobreLaMesa}
+          nombre={nombreDe(vigente.rol)}
+          esMia={!!yo && vigente.de.toLowerCase() === yo.toLowerCase()}
+          idioma={idioma}
+          T={T}
+        />
+
+        {trato.ofertas.length > 1 && (
+          <details className="shrink-0 rounded-[14px] border border-line px-3.5 py-3">
+            <summary className="text-[12.5px] font-medium text-ink-2">{T.trato.historial(trato.ofertas.length - 1)}</summary>
+            <ul className="mt-2.5 flex flex-col gap-2.5">
+              {trato.ofertas.slice(0, -1).map((o, i) => (
+                <li key={o.n} className="border-t border-line pt-2.5 text-[12px] leading-[1.5] text-ink-2">
+                  <span className="font-semibold text-ink">
+                    {T.trato.oferta(o.n)} · {contenidos[i]?.nombre ?? '—'}
+                  </span>{' '}
+                  · {importe(o.terminos, idioma)} · {dias(o.terminos.plazoDias, idioma)}
+                  {contenidos[i] && <p className="mt-1 whitespace-pre-wrap text-ink-3">{contenidos[i]!.descripcion}</p>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        {trato.estado === 'negociando' &&
+          (!yo || !miRol ? (
+            conectar
+          ) : (
+            <Negociando
+              trato={trato}
+              clave={clave}
+              yo={yo}
+              miRol={miRol}
+              nombreDeLaOtra={nombreDe(rolContrario(miRol))}
+              miNombre={nombreDe(miRol)}
+              contenidoVigente={contenidoVigente}
+              recienCreado={!!(state as { recienCreado?: boolean } | null)?.recienCreado}
+              firmar={firmarTrato}
+              alCambiar={fijar}
+              T={T}
+            />
+          ))}
+
+        {trato.estado === 'aceptado' && acordada && paga && cobra && (
+          <>
+            {!yo || !miRol ? (
+              conectar
+            ) : miRol === 'cobra' ? (
+              <PanelCobrar
+                yo={yo}
+                terminos={acordada.terminos}
+                nombre={nombreDe('cobra')}
+                nombreQuienPaga={nombreDe('paga')}
+                firmar={firmar}
+                escribir={(ll) => writeContractAsync(ll as never)}
+                T={T}
+              />
+            ) : (
+              <PanelPagar
+                id={id}
+                yo={yo}
+                cobra={cobra}
+                oferta={acordada}
+                contenido={contenidoAcordado}
+                nombreQuienCobra={nombreDe('cobra')}
+                idioma={idioma}
+                firmar={firmar}
+                escribir={(ll) => {
+                  // El `createTask` que se firma es el que enseña esta pantalla:
+                  // a quien cobra, por lo acordado y en su moneda.
+                  if (ll.functionName === 'createTask') {
+                    const [p] = ll.args as readonly [{ worker: Address; amount: bigint; currency: Address }];
+                    permitirEncargo({ worker: p.worker, amount: p.amount, currency: p.currency });
+                  }
+                  return writeContractAsync(ll as never);
+                }}
+                regalar={(to) => {
+                  const value = parseEther(REGALO_DE_GAS_MON);
+                  permitirRegaloDeGas({ destino: to, value });
+                  return sendTransactionAsync({ to, value, chainId: activeChain.id });
+                }}
+                alPagar={() => void consulta.refetch()}
+                T={T}
+              />
+            )}
+            {miRol && <BotonCancelar id={id} yo={yo!} firmar={firmarTrato} alCambiar={fijar} T={T} />}
+          </>
+        )}
+
+        {trato.estado === 'pagado' && trato.tarea && (
+          <div className={TARJETA}>
+            <p className="flex items-center gap-2 text-[15px] font-semibold">
+              <Icono nombre="check" tamano={17} color="#92A268" grosor={2.4} />
+              {T.trato.pagado.titulo}
+            </p>
+            <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">{T.trato.pagado.texto(trato.tarea.taskId)}</p>
+            {miRol && (
+              <>
+                <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">
+                  {miRol === 'paga' ? T.trato.pagado.paga(nombreDe('cobra')) : T.trato.pagado.cobra}
+                </p>
+                <div className="mt-3 flex flex-col gap-2">
+                  {miRol === 'paga' && cobra ? (
+                    <button type="button" onClick={() => navegar(`/chat/${cobra.toLowerCase()}`)} className={PRINCIPAL}>
+                      {T.trato.pagado.irChat}
+                    </button>
+                  ) : (
+                    yo && (
+                      <button type="button" onClick={() => navegar(`/panel/${yo.toLowerCase()}`)} className={PRINCIPAL}>
+                        {T.trato.pagado.irPanel}
+                      </button>
+                    )
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {(trato.estado === 'cancelado' || trato.estado === 'caducado') && (
+          <div className={TARJETA}>
+            <p className="text-[13px] leading-[1.55] text-ink-2">
+              {trato.estado === 'cancelado' ? T.trato.cancelado : T.trato.caducado(CADUCIDAD_TRATO_DIAS)}
+            </p>
+            <button type="button" onClick={() => navegar('/tratos')} className={`${SECUNDARIO} mt-3`}>
+              {T.trato.otroTrato}
+            </button>
+          </div>
+        )}
+
+        <p className="mt-2 shrink-0 px-1 text-[11px] leading-[1.55] text-ink-3">{T.trato.privacidad}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ── piezas ────────────────────────────────────────────────────────────── */
+
+function Estado({ estado, T }: { estado: TratoLeido['estado']; T: Textos }): React.ReactElement {
+  const color =
+    estado === 'pagado'
+      ? 'bg-[rgba(146,162,104,.18)] text-olive'
+      : estado === 'aceptado'
+        ? 'bg-honey-soft text-honey'
+        : estado === 'negociando'
+          ? 'bg-sand text-ink-2'
+          : 'bg-sand text-ink-3';
+  return <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${color}`}>{T.trato.estado[estado]}</span>;
+}
+
+function TarjetaDeOferta({
+  oferta,
+  contenido,
+  hayClave,
+  titulo,
+  nombre,
+  esMia,
+  idioma,
+  T,
+}: {
+  oferta: OfertaDeTrato;
+  contenido: ContenidoDeOferta | null;
+  hayClave: boolean;
+  titulo: string;
+  nombre: string;
+  esMia: boolean;
+  idioma: string;
+  T: Textos;
+}): React.ReactElement {
+  return (
+    <div className={TARJETA}>
+      <p className="text-[11px] uppercase tracking-[0.06em] text-ink-3">
+        {titulo} · {T.trato.oferta(oferta.n)}
+      </p>
+      <p className="mt-2.5 font-mono text-[26px] font-semibold leading-none">{importe(oferta.terminos, idioma)}</p>
+      <p className="mt-2 text-[12.5px] text-ink-2">
+        {T.trato.plazoEn(dias(oferta.terminos.plazoDias, idioma))} ·{' '}
+        {esMia
+          ? oferta.rol === 'paga'
+            ? T.trato.pagasTu
+            : T.trato.cobrasTu
+          : oferta.rol === 'paga'
+            ? T.trato.pagaNombre(nombre)
+            : T.trato.cobraNombre(nombre)}
+      </p>
+      <div className="mt-3 border-t border-line pt-3">
+        {contenido ? (
+          <p className="whitespace-pre-wrap text-[13.5px] leading-[1.55]">{contenido.descripcion}</p>
+        ) : (
+          <p className="flex items-center gap-2 text-[12.5px] text-ink-3">
+            <Icono nombre="candado" tamano={14} color="#948DAE" />
+            {hayClave ? T.trato.ilegible : T.trato.sinClave}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Compartir({ id, clave, T }: { id: string; clave: string; T: Textos }): React.ReactElement {
+  // El de la web: la otra persona puede no tener la app, y desde la web la abre si la tiene.
+  const enlace = enlaceDeTrato('https://www.panal.lat', id, clave);
+  const [copiado, setCopiado] = useState(false);
+  const alCopiar = async (): Promise<void> => {
+    if (await copiar(enlace)) {
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2200);
+    }
+  };
+  const alCompartir = async (): Promise<void> => {
+    if (!Capacitor.isNativePlatform()) return void alCopiar();
+    try {
+      await Share.share({ title: T.trato.titulo, text: T.trato.compartir.mensaje, url: enlace, dialogTitle: T.trato.compartir.compartir });
+    } catch {
+      /* cerrar el selector no es un fallo */
+    }
+  };
+  return (
+    <div className="shrink-0 rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
+      <p className="text-[14px] font-semibold text-ink">{T.trato.compartir.titulo}</p>
+      <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">{T.trato.compartir.texto}</p>
+      <p className="mt-2.5 break-all rounded-[10px] bg-sand px-3 py-2 font-mono text-[11px] text-ink-2">{enlace}</p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => void alCopiar()} className="pulsable rounded-full border border-line py-2.5 text-[13px] text-ink-2">
+          {copiado ? T.trato.compartir.copiado : T.trato.compartir.copiar}
+        </button>
+        <button type="button" onClick={() => void alCompartir()} className="pulsable rounded-full bg-miel py-2.5 text-[13px] font-semibold text-noche">
+          {T.trato.compartir.compartir}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Negociando({
+  trato,
+  clave,
+  yo,
+  miRol,
+  nombreDeLaOtra,
+  miNombre,
+  contenidoVigente,
+  recienCreado,
+  firmar,
+  alCambiar,
+  T,
+}: {
+  trato: TratoLeido;
+  clave: string | null;
+  yo: Address;
+  miRol: RolDeTrato;
+  nombreDeLaOtra: string;
+  miNombre: string;
+  contenidoVigente: ContenidoDeOferta | null;
+  recienCreado: boolean;
+  firmar: Firmar;
+  alCambiar: (t: TratoLeido) => void;
+  T: Textos;
+}): React.ReactElement {
+  const [contestando, setContestando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const vigente = ofertaVigente(trato)!;
+  const esCreador = yo.toLowerCase() === trato.creador.toLowerCase();
+  const fallo = (err: unknown) => {
+    const texto = falloDeTrato(T, err);
+    if (texto) tostar({ texto, tipo: 'error' });
+  };
+
+  const aceptar = async (): Promise<void> => {
+    setEnviando(true);
+    try {
+      alCambiar(await aceptarTrato(trato, yo, firmar));
+      tostar({ texto: T.trato.acciones.aceptadoToast, tipo: 'exito' });
+    } catch (err) {
+      fallo(err);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const contestar = async (o: OfertaEscrita): Promise<void> => {
+    if (!clave) return;
+    setEnviando(true);
+    try {
+      alCambiar(await contraofertar({ trato, clave, de: yo, rol: miRol, terminos: o.terminos, contenido: o.contenido, firmar }));
+      setContestando(false);
+    } catch (err) {
+      fallo(err);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  if (!leTocaA(trato, yo)) {
+    return (
+      <>
+        {esCreador && !trato.otra && clave && (recienCreado || trato.ofertas.length === 1) && (
+          <Compartir id={trato.id} clave={clave} T={T} />
+        )}
+        <p className="flex shrink-0 items-center gap-2.5 px-1 text-[13px] text-ink-2">
+          <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-monad" />
+          {T.trato.acciones.esperando(nombreDeLaOtra)}
+        </p>
+        {(esCreador || trato.otra) && <BotonCancelar id={trato.id} yo={yo} firmar={firmar} alCambiar={alCambiar} T={T} />}
+      </>
+    );
+  }
+
+  if (contestando) {
+    return (
+      <div className={TARJETA}>
+        <p className="mb-3 text-[14.5px] font-semibold">{T.trato.acciones.tuOferta}</p>
+        <FormularioDeOferta
+          rolFijo={miRol}
+          inicial={{
+            terminos: vigente.terminos,
+            contenido: {
+              nombre: miNombre === T.trato.laOtraPersona ? '' : miNombre,
+              descripcion: contenidoVigente?.descripcion ?? '',
+            },
+          }}
+          textoBoton={T.trato.acciones.enviarContraoferta}
+          enviando={enviando}
+          onEnviar={(o) => void contestar(o)}
+          onVolver={() => setContestando(false)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex shrink-0 flex-col gap-2">
+      {miRol === 'paga' && <p className="px-1 text-[12px] leading-[1.55] text-ink-3">{T.trato.acciones.aceptarPagaNota}</p>}
+      <button type="button" onClick={() => void aceptar()} disabled={enviando || !contenidoVigente} className={PRINCIPAL}>
+        {enviando ? T.trato.firmando : T.trato.acciones.aceptar}
+      </button>
+      <button type="button" onClick={() => setContestando(true)} disabled={enviando || !clave} className={SECUNDARIO}>
+        {T.trato.acciones.contraofertar}
+      </button>
+      {trato.otra && <BotonCancelar id={trato.id} yo={yo} firmar={firmar} alCambiar={alCambiar} T={T} />}
+    </div>
+  );
+}
+
+/** Cancelar pide dos toques: el segundo, ya leyendo lo que pasa. */
+function BotonCancelar({
+  id,
+  yo,
+  firmar,
+  alCambiar,
+  T,
+}: {
+  id: string;
+  yo: Address;
+  firmar: Firmar;
+  alCambiar: (t: TratoLeido) => void;
+  T: Textos;
+}): React.ReactElement {
+  const [seguro, setSeguro] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const cancelar = async (): Promise<void> => {
+    setEnviando(true);
+    try {
+      alCambiar(await cancelarTrato(id, yo, firmar));
+    } catch (err) {
+      const texto = falloDeTrato(T, err);
+      if (texto) tostar({ texto, tipo: 'error' });
+    } finally {
+      setEnviando(false);
+      setSeguro(false);
+    }
+  };
+  if (!seguro) {
+    return (
+      <button type="button" onClick={() => setSeguro(true)} className="pulsable shrink-0 self-start px-1 py-1.5 text-[12.5px] text-ink-3 underline underline-offset-2">
+        {T.trato.acciones.cancelar}
+      </button>
+    );
+  }
+  return (
+    <div className="shrink-0 rounded-[14px] border border-line p-3.5">
+      <p className="text-[12.5px] leading-[1.55] text-ink-2">{T.trato.acciones.cancelarConfirma}</p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setSeguro(false)} disabled={enviando} className="pulsable rounded-full border border-line py-2.5 text-[13px] text-ink-2">
+          {T.comun.atras}
+        </button>
+        <button type="button" onClick={() => void cancelar()} disabled={enviando} className="pulsable rounded-full bg-terra py-2.5 text-[13px] font-semibold text-white disabled:opacity-60">
+          {enviando ? T.trato.firmando : T.trato.acciones.cancelar}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── quien cobra: activar su cuenta ─────────────────────────────────────── */
+
+function PanelCobrar({
+  yo,
+  terminos,
+  nombre,
+  nombreQuienPaga,
+  firmar,
+  escribir,
+  T,
+}: {
+  yo: Address;
+  terminos: TerminosDeTrato;
+  nombre: string;
+  nombreQuienPaga: string;
+  firmar: Firmar;
+  escribir: Parameters<typeof registrarParaCobrar>[0]['escribir'];
+  T: Textos;
+}): React.ReactElement {
+  const idioma = useIdioma();
+  const estado = useQuery({ queryKey: ['puede-cobrar', yo], queryFn: () => puedeCobrar(yo), refetchInterval: 15_000 });
+  const saldo = useQuery({
+    queryKey: ['saldo-mon', yo],
+    queryFn: () => publicClient.getBalance({ address: yo }),
+    refetchInterval: 15_000,
+  });
+  const [miNombre, setMiNombre] = useState(nombre === T.trato.laOtraPersona ? '' : nombre);
+  const [logo, setLogo] = useState('');
+  const [preparandoFoto, setPreparandoFoto] = useState(false);
+  const [paso, setPaso] = useState<'registrando' | 'clave' | null>(null);
+  const [falta, setFalta] = useState<bigint | null>(null);
+
+  if (estado.isLoading || !estado.data) {
+    return <div className="h-6 w-6 shrink-0 animate-spin rounded-full border-2 border-line border-t-monad" />;
+  }
+  const { registrada, clave } = estado.data;
+  if (registrada && clave) {
+    return (
+      <div className={TARJETA}>
+        <p className="flex items-start gap-2 text-[13px] leading-[1.55] text-ink-2">
+          <Icono nombre="check" tamano={16} color="#92A268" grosor={2.4} className="mt-0.5 shrink-0" />
+          {T.trato.aceptado.listoCobrar(nombreQuienPaga)}
+        </p>
+      </div>
+    );
+  }
+
+  const ficha = fichaParaCobrar(yo, miNombre.trim(), T.trato.fichaDescripcion, logo);
+  const sinGas = !registrada && saldo.data !== undefined && saldo.data < SALDO_JUSTO_WEI;
+
+  const activar = async (): Promise<void> => {
+    if (!registrada && !miNombre.trim()) return;
+    setFalta(null);
+    if (!registrada) {
+      const reserva = await reservaDeAlta(yo, ficha, terminos);
+      if (reserva && reserva.falta > 0n) {
+        setFalta(reserva.falta);
+        return;
+      }
+    }
+    try {
+      await registrarParaCobrar({ yo, ficha, terminos, yaRegistrada: registrada, escribir, firmar, alAvanzar: setPaso });
+      await estado.refetch();
+      tostar({ texto: T.trato.aceptado.activada, tipo: 'exito' });
+    } catch (err) {
+      const texto = falloDeTrato(T, err);
+      if (texto) tostar({ texto, tipo: 'error' });
+    } finally {
+      setPaso(null);
+    }
+  };
+
+  const tomarFoto = async (archivo: File | undefined): Promise<void> => {
+    if (!archivo) return;
+    setPreparandoFoto(true);
+    try {
+      setLogo((await prepararLogo(archivo)).uri);
+    } catch {
+      tostar({ texto: T.trato.aceptado.fotoMala, tipo: 'error' });
+    } finally {
+      setPreparandoFoto(false);
+    }
+  };
+
+  return (
+    <div className={TARJETA}>
+      <p className="text-[15px] font-semibold">{registrada ? T.trato.aceptado.activarBuzon : T.trato.aceptado.activarCuenta}</p>
+      <p className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-2">
+        {registrada ? T.trato.aceptado.buzonTexto : T.trato.aceptado.cuentaTexto}
+      </p>
+
+      {!registrada && (
+        <>
+          <label className="mt-3 block">
+            <span className="text-[12.5px] font-medium text-ink-2">{T.trato.campos.nombre}</span>
+            <input
+              className="mt-1.5 w-full rounded-[11px] border border-line bg-sand px-3 py-2.5 text-[14px] text-ink outline-none focus:border-honey"
+              value={miNombre}
+              maxLength={60}
+              onChange={(e) => setMiNombre(e.target.value)}
+            />
+          </label>
+          <div className="mt-3 flex items-center gap-3">
+            {logo ? (
+              <img src={logo} alt="" className="h-12 w-12 rounded-full object-cover" />
+            ) : (
+              <Hexagono semilla={yo} inicial={miNombre.trim().slice(0, 1).toUpperCase() || '?'} tamano={48} />
+            )}
+            <label className="pulsable cursor-pointer rounded-full border border-line px-4 py-2 text-[13px] text-ink-2">
+              {preparandoFoto ? T.trato.aceptado.preparandoFoto : T.trato.aceptado.foto}
+              <input type="file" accept="image/*" hidden onChange={(e) => void tomarFoto(e.target.files?.[0])} />
+            </label>
+            {logo && (
+              <button type="button" onClick={() => setLogo('')} className="pulsable text-[12.5px] text-ink-3">
+                {T.trato.aceptado.quitarFoto}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {sinGas && (
+        <p className="mt-3 rounded-xl bg-sand px-3.5 py-3 text-[12px] leading-[1.5] text-ink-3">{T.trato.aceptado.sinMon(nombreQuienPaga)}</p>
+      )}
+      {falta !== null && (
+        <p className="mt-3 rounded-xl border border-honey-line bg-honey-soft px-3.5 py-3 text-[12px] leading-[1.5] text-honey">
+          {T.trato.aceptado.faltaGas(
+            new Intl.NumberFormat(idioma, { maximumFractionDigits: 3 }).format(Number(falta) / 1e18),
+            nombreQuienPaga,
+          )}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => void activar()}
+        disabled={!!paso || (!registrada && !miNombre.trim())}
+        className={`${PRINCIPAL} mt-3.5`}
+      >
+        {paso === 'registrando'
+          ? T.trato.aceptado.registrando
+          : paso === 'clave'
+            ? T.trato.aceptado.publicandoClave
+            : registrada
+              ? T.trato.aceptado.activarBuzon
+              : T.trato.aceptado.registrar}
+      </button>
+    </div>
+  );
+}
+
+/* ── quien paga: esperar a la cuenta de quien cobra, el gas y pagar ──────── */
+
+function PanelPagar({
+  id,
+  yo,
+  cobra,
+  oferta,
+  contenido,
+  nombreQuienCobra,
+  idioma,
+  firmar,
+  escribir,
+  regalar,
+  alPagar,
+  T,
+}: {
+  id: string;
+  yo: Address;
+  cobra: Address;
+  oferta: OfertaDeTrato;
+  contenido: ContenidoDeOferta | null;
+  nombreQuienCobra: string;
+  idioma: string;
+  firmar: Firmar;
+  escribir: Parameters<typeof pagarTrato>[0]['escribir'];
+  regalar: (to: Address) => Promise<`0x${string}`>;
+  alPagar: () => void;
+  T: Textos;
+}): React.ReactElement {
+  const estado = useQuery({ queryKey: ['puede-cobrar', cobra], queryFn: () => puedeCobrar(cobra), refetchInterval: 10_000 });
+  const saldo = useQuery({
+    queryKey: ['saldo-mon', cobra],
+    queryFn: () => publicClient.getBalance({ address: cobra }),
+    refetchInterval: 15_000,
+  });
+  const [regalando, setRegalando] = useState(false);
+  const [paso, setPaso] = useState<PasoDePago | null>(null);
+  const [resultado, setResultado] = useState<{ taskId: bigint; enviado: boolean; apuntado: boolean } | null>(null);
+
+  const listo = !!estado.data?.registrada && !!estado.data?.clave;
+  const monLegible = new Intl.NumberFormat(idioma).format(Number(REGALO_DE_GAS_MON));
+  const necesitaGas = saldo.data !== undefined && saldo.data < SALDO_JUSTO_WEI;
+  const fallo = (err: unknown) => {
+    const texto = falloDeTrato(T, err);
+    if (texto) tostar({ texto, tipo: 'error' });
+  };
+
+  const mandarGas = async (): Promise<void> => {
+    setRegalando(true);
+    try {
+      const tx = await regalar(cobra);
+      await publicClient.waitForTransactionReceipt({ hash: tx });
+      await saldo.refetch();
+      tostar({ texto: T.trato.aceptado.regaloEnviado(nombreQuienCobra), tipo: 'exito', hash: tx });
+    } catch (err) {
+      fallo(err);
+    } finally {
+      setRegalando(false);
+    }
+  };
+
+  const pagar = async (): Promise<void> => {
+    if (!contenido) return;
+    try {
+      const r = await pagarTrato({ id, oferta, contenido, yo, cobra, escribir, firmar, alAvanzar: setPaso });
+      setResultado(r);
+      if (r.apuntado) alPagar();
+    } catch (err) {
+      if (err instanceof SinClaveDeQuienCobra) tostar({ texto: T.trato.aceptado.sinClaveCobra(nombreQuienCobra), tipo: 'error' });
+      else fallo(err);
+    } finally {
+      setPaso(null);
+    }
+  };
+
+  const reintentarApunte = async (): Promise<void> => {
+    if (!resultado) return;
+    try {
+      await apuntarEncargo(id, resultado.taskId);
+      alPagar();
+    } catch {
+      tostar({ texto: T.trato.errores.generico, tipo: 'error' });
+    }
+  };
+
+  if (resultado && !resultado.apuntado) {
+    return (
+      <div className="shrink-0 rounded-[14px] border border-honey-line bg-honey-soft p-3.5 text-[12.5px] leading-[1.55] text-honey">
+        {T.trato.pagado.apuntarFallo(resultado.taskId.toString())}
+        <button type="button" onClick={() => void reintentarApunte()} className="pulsable mt-2 block font-semibold underline">
+          {T.trato.reintentar}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {resultado && !resultado.enviado && (
+        <p className="shrink-0 rounded-[14px] border border-honey-line bg-honey-soft p-3.5 text-[12.5px] leading-[1.55] text-honey">
+          {T.trato.pagado.briefFallo}
+        </p>
+      )}
+
+      {necesitaGas && (
+        <div className="shrink-0 rounded-[14px] border border-line p-3.5">
+          <p className="text-[14px] font-semibold">{T.trato.aceptado.regaloTitulo(nombreQuienCobra)}</p>
+          <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">{T.trato.aceptado.regaloTexto(monLegible)}</p>
+          <button type="button" onClick={() => void mandarGas()} disabled={regalando} className={`${SECUNDARIO} mt-3`}>
+            {regalando ? T.trato.firmando : T.trato.aceptado.regalo(monLegible)}
+          </button>
+        </div>
+      )}
+
+      <div className={TARJETA}>
+        {!listo ? (
+          <p className="flex items-center gap-2.5 text-[13px] leading-[1.55] text-ink-2">
+            <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-monad" />
+            {T.trato.aceptado.esperandoRegistro(nombreQuienCobra)}
+          </p>
+        ) : (
+          <>
+            <p className="text-[12.5px] leading-[1.55] text-ink-2">{T.trato.aceptado.pagarTexto(nombreQuienCobra)}</p>
+            <button type="button" onClick={() => void pagar()} disabled={!!paso || !contenido} className={`${PRINCIPAL} mt-3`}>
+              {paso ? T.trato.aceptado.pasos[paso] : T.trato.aceptado.pagar(importe(oferta.terminos, idioma))}
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
