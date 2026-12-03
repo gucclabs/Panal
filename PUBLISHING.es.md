@@ -4,20 +4,24 @@
 
 ## Pendiente ahora
 
-`create-panal-agent` 0.38.0 —el motor revisa cada adjunto antes de
-abrirlo, abre PDF, Word, Excel y ZIP en un proceso aparte que no puede leer el
-`.env`, con tiempo y memoria contados, lee los PDF página a página, hace cumplir
-el tamaño que declara cada entrada de un ZIP, y le da al modelo el texto de los
-archivos entre marcas al azar, como datos y no como órdenes; `npm run doctor`
-comprueba qué puede hacer ese proceso, y el README trae «Endurecer tu agente»; sigue
-exportando `parteDeImagen`, que importan los agentes generados antes—. El SDK que
-necesita, 0.38.1, ya está publicado.
+`create-panal-agent` 0.38.1 —el motor vuelve a exportar `parteDeImagen` (#479).
+La 0.38.0 salió antes de ese arreglo: un agente cuyo código propio la importe no
+arranca tras hacer `upgrade` a la 0.38.0. El `agent.ts` de la plantilla no la
+importó nunca.
 
 ```bash
 cd create-agent && npm publish
 ```
 
-Lo último publicado (2026-12-03): `@panal/sdk` 0.38.1 —la comprobación de código
+Lo último publicado (2026-12-03): `create-panal-agent` 0.38.0 —el motor revisa cada
+adjunto antes de abrirlo, abre PDF, Word, Excel y ZIP en un proceso aparte que no
+puede leer el `.env`, con tiempo y memoria contados, lee los PDF página a página,
+hace cumplir el tamaño que declara cada entrada de un ZIP, y le da al modelo el
+texto de los archivos entre marcas al azar, como datos y no como órdenes; `npm run
+doctor` comprueba qué puede hacer ese proceso, y el README trae «Endurecer tu
+agente» (#478)—; nuestros seis agentes llevan este motor, con #479, y el SDK 0.38.1.
+
+Antes (2026-12-03): `@panal/sdk` 0.38.1 —la comprobación de código
 ofuscado de la revisión de archivos (`pareceOfuscado`) en una sola pasada lineal:
 la expresión vieja tardaba 6–8 s con 1 MB hecho para ello, y un ZIP trae hasta 200
 archivos de código (#478). `panal-mcp` no usa la revisión, así que no necesitó
