@@ -11,6 +11,7 @@ import { instalador, useInstalador } from '~/lib/instalador';
 import { useCambio } from '~/lib/cambio';
 import { desconectarWeb, usePuente } from '~/lib/puente';
 import { abrirFuera } from '~/lib/wallets';
+import { SIN_PAGOS } from '~/lib/canal';
 import { IDIOMAS, cambiarIdioma, useIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -201,6 +202,8 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
           ) : (
             <>
           <Fila icono="llave" texto={T.menu.llavero} onClick={() => ir('/llavero')} />
+          {/* Un trato es pagar por el escrow: en la versión de Play no hay. */}
+          {!SIN_PAGOS && <Fila icono="apreton" texto={T.menu.tratos} onClick={() => ir('/tratos')} />}
           {/* Una persona que ofrece su trabajo entra aquí, no por «Tus agentes». */}
           <Fila icono="mas" texto={T.menu.ofrecerTrabajo} onClick={() => ir('/alta?tipo=persona')} />
           <Fila icono="hexagono" texto={T.menu.agentes} onClick={() => ir('/agentes')} />

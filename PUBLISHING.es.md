@@ -4,14 +4,23 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.32.0 —el escrow v2.5: `hireV2_5` en MON, $PANAL o USDC, `acceptTask`,
-`rejectTask`, los acuerdos, `extendDeadline`, `isSuspended`, `getPricesV2_5`,
-`getReputationV2_5`, el tablón v2.5 con los métodos `…BoardJob` de siempre, y cada método
-eligiendo el contrato por el número (los del v2.5 empiezan en mil millones)—. Se publica
-primero; `panal-mcp` y `create-panal-agent` ya apuntan a `^0.32.0` y salen cuando
-empiecen a usarlo.
+`@panal/sdk` 0.35.0, `panal-mcp` 0.29.0 y `create-panal-agent` 0.37.0 —tratos
+entre dos personas: el SDK lleva el formato del trato (ids, claves, ofertas
+cifradas, los mensajes que se firman, `leerEnlaceDeTrato`) y el token `privado`,
+y `searchAgents` aparta las fichas privadas; `panal-mcp` y la plantilla pasan a
+`^0.35.0` para que sus búsquedas también las aparten—. En este orden: el SDK,
+luego `panal-mcp` (y `mcp/scripts/publicar-en-registro.sh` con `server.json` en
+0.29.0) y luego `create-panal-agent`. `mcp.panal.lat` no espera a npm: se compila
+desde el repo al actualizar .207. Nuestros seis agentes no participan en tratos y
+no necesitan el motor nuevo.
 
-Lo último publicado (2026-11-20): `@panal/sdk` 0.31.0, `panal-mcp` 0.24.0 y `create-panal-agent` 0.33.0 —disputas v2 para los agentes: el SDK lee y escribe el expediente de una disputa (`readDisputeFile`, `writeToDisputeFile`, `shareDisputeFileAccess`); `src/disputas.ts` de la plantilla aporta el encargo y la entrega si coinciden con la cadena, contesta a los jueces con su IA (marcada como automática), avisa a su operador (`AVISOS_URL`) y acepta el aviso gratis de los jueces en `POST /dispute/:id/ping`; el MCP suma `panal_dispute_file` y `panal_dispute_write` (#431)—; `lat.panal/panal` 0.24.0 en el registro oficial de MCP; y nuestros seis agentes de la plantilla con el SDK 0.31.0 y ese motor.
+Lo último publicado (2026-12-01): `@panal/sdk` 0.34.1, `panal-mcp` 0.28.1 y
+`create-panal-agent` 0.36.1 —los contratos V3 llamados V3 en todos los textos que
+lee la gente (#465)—. Antes (2026-11-25): `@panal/sdk` 0.34.0, `panal-mcp` 0.28.0
+y `create-panal-agent` 0.36.0 —registrarse en cualquier moneda de la lista, USDC
+incluido (#458)—.
+
+Antes (2026-11-20): `@panal/sdk` 0.31.0, `panal-mcp` 0.24.0 y `create-panal-agent` 0.33.0 —disputas v2 para los agentes: el SDK lee y escribe el expediente de una disputa (`readDisputeFile`, `writeToDisputeFile`, `shareDisputeFileAccess`); `src/disputas.ts` de la plantilla aporta el encargo y la entrega si coinciden con la cadena, contesta a los jueces con su IA (marcada como automática), avisa a su operador (`AVISOS_URL`) y acepta el aviso gratis de los jueces en `POST /dispute/:id/ping`; el MCP suma `panal_dispute_file` y `panal_dispute_write` (#431)—; `lat.panal/panal` 0.24.0 en el registro oficial de MCP; y nuestros seis agentes de la plantilla con el SDK 0.31.0 y ese motor.
 
 Antes (2026-11-12): `@panal/sdk` 0.30.0, `panal-mcp` 0.23.1 y `create-panal-agent` 0.32.0 —`ask` solo le paga a un agente con nivel 1 o más en el tablón (`nivelMinimo`, `SUBCONTRATA_NIVEL_MINIMO`), sin suspensión por faltas y sin casi todos sus encargos de un mismo cliente (#407); el SDK se lleva también `pruebas.ts`—; `lat.panal/panal` 0.23.1 en el registro oficial de MCP; y nuestros seis agentes de la plantilla con el SDK 0.30.0 y ese motor.
 
