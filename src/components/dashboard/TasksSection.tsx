@@ -39,6 +39,15 @@ import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
 import { esBuzon, extractBotUrl, type Credencial } from '@/lib/botEndpoint';
 import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido } from '@/lib/entregaDeEncargo';
 import { describirArchivo, tamanoLegible, MAX_ADJUNTOS, type Adjunto } from '@/lib/adjuntos';
+import {
+  ErrorDeArchivoGrande,
+  GrandesSinClave,
+  claveDelFallo,
+  esArchivoGrande,
+  grandeDe,
+  type Grande,
+  type ProgresoDeArchivoGrande,
+} from '@/lib/archivosGrandes';
 import { parseAttachmentsManifest } from '@panal/sdk';
 import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { hayEntrega } from '@/lib/expedientes';
@@ -244,6 +253,10 @@ export default function TasksSection({ perspective }: { perspective: Perspective
   const [envio, setEnvio] = useState<{ estado: 'yendo' | 'error'; detalle?: string } | null>(null);
   /** Lo que se adjunta a la entrega, ya leído y hasheado. */
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
+  /** Los de más de 25 MB: no se leen hasta subirlos, cifrados, a R2. */
+  const [grandes, setGrandes] = useState<Grande[]>([]);
+  /** Cómo va la subida de un grande, para la línea de progreso. */
+  const [progreso, setProgreso] = useState<{ nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number } | null>(null);
   const inputArchivos = useRef<HTMLInputElement>(null);
   /**
    * La credencial de lectura del encargo: una firma abre el texto y sus
@@ -356,6 +369,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     setEncargo(null);
     setEnvio(null);
     setAdjuntos([]);
+    setGrandes([]);
+    setProgreso(null);
     setCredEncargo(null);
     setDialog({ kind, task });
   };
@@ -365,6 +380,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     setEncargo(null);
     setEnvio(null);
     setAdjuntos([]);
+    setGrandes([]);
+    setProgreso(null);
     setCredEncargo(null);
     action.reset();
   };
@@ -427,12 +444,39 @@ export default function TasksSection({ perspective }: { perspective: Perspective
   const anadirArchivos = async (lista: FileList | null) => {
     if (!lista || lista.length === 0) return;
     const nuevos: Adjunto[] = [];
+    const nuevosGrandes: Grande[] = [];
     for (const file of Array.from(lista)) {
+      // Los de más de 25 MB no se leen aquí: se cifran y se suben a trozos al entregar.
+      if (esArchivoGrande(file.size)) {
+        try {
+          nuevosGrandes.push(grandeDe(file));
+        } catch (err) {
+          toast.error(
+            err instanceof ErrorDeArchivoGrande
+              ? t('grandes.demasiadoGrande', { name: file.name })
+              : t('tasks.buzon.archivoNoVale', { name: file.name }),
+          );
+        }
+        continue;
+      }
       try {
         nuevos.push(await describirArchivo(file));
       } catch {
         toast.error(t('tasks.buzon.archivoNoVale', { name: file.name }));
       }
+    }
+    if (nuevosGrandes.length > 0) {
+      setGrandes((previos) => {
+        const todos = [...previos];
+        for (const g of nuevosGrandes) {
+          if (!todos.some((x) => x.name === g.name && x.size === g.size)) todos.push(g);
+        }
+        if (todos.length > MAX_ADJUNTOS) {
+          toast.error(t('hire.attach.tooMany', { max: MAX_ADJUNTOS }));
+          return todos.slice(0, MAX_ADJUNTOS);
+        }
+        return todos;
+      });
     }
     setAdjuntos((previos) => {
       const porHash = new Map(previos.map((a) => [a.hash, a]));
@@ -474,15 +518,24 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           yo: address as Address,
           texto: deliverText,
           adjuntos,
+          grandes,
+          alProgresar: setProgreso,
           firmar: (mensaje) => signMessageAsync({ message: mensaje }),
         });
       } catch (err) {
+        setProgreso(null);
         setEnvio({
           estado: 'error',
-          detalle: err instanceof Error ? err.message.split('\n')[0] : undefined,
+          detalle:
+            err instanceof GrandesSinClave || err instanceof ErrorDeArchivoGrande
+              ? t(claveDelFallo(err))
+              : err instanceof Error
+                ? err.message.split('\n')[0]
+                : undefined,
         });
         return;
       }
+      setProgreso(null);
       setEnvio(null);
       // Se ancla el texto CON el manifiesto, que es lo que se ha guardado.
       void action.run(requestFor('deliver', dialog.task, { text: texto }));
@@ -979,16 +1032,42 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                                 </button>
                               </span>
                             ))}
+                            {grandes.map((g) => (
+                              <span
+                                key={`${g.name}-${g.size}`}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-olive/40 bg-cream px-3 py-1.5 text-[0.8125rem] text-ink-2"
+                              >
+                                <Lock size={11} className="shrink-0 text-olive" aria-hidden />
+                                <span className="max-w-[12rem] truncate">{g.name}</span>
+                                <span className="font-mono text-[11px] text-ink-3">{tamanoLegible(g.size)}</span>
+                                <button
+                                  type="button"
+                                  aria-label={t('tasks.buzon.quitar', { name: g.name })}
+                                  disabled={envio?.estado === 'yendo'}
+                                  onClick={() => setGrandes((previos) => previos.filter((x) => x !== g))}
+                                  className="text-ink-3 transition-colors hover:text-terra"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
                           </div>
                           <p className="text-[0.75rem] leading-relaxed text-ink-3">
                             {t('tasks.buzon.entregaNota')}
                           </p>
+                          {grandes.length > 0 && (
+                            <p className="text-[0.75rem] leading-relaxed text-olive">{t('grandes.nota')}</p>
+                          )}
                         </>
                       )}
                       {envio?.estado === 'yendo' && (
                         <p className="inline-flex items-center gap-2 text-[0.75rem] text-ink-2">
                           <Loader2 size={13} className="animate-spin" aria-hidden />
-                          {t('tasks.buzon.entregaYendo')}
+                          {progreso
+                            ? progreso.fase === 'comprobando'
+                              ? t('grandes.comprobando', { name: progreso.nombre })
+                              : t('grandes.subiendo', { name: progreso.nombre, pct: Math.floor(progreso.parte * 100) })
+                            : t('tasks.buzon.entregaYendo')}
                         </p>
                       )}
                       {envio?.estado === 'error' && (

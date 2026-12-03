@@ -14,8 +14,10 @@ import {
   concederAcceso,
   esArchivoCifrado,
   esTextoCifrado,
+  cabeceraDeArchivoGrande,
   parseAttachmentsManifest,
   parseFilesManifest,
+  parseLargeFilesManifest,
   tablonDisputaSignMessage,
   type Acceso,
   type EncargoConReglas,
@@ -43,7 +45,9 @@ import {
   miClave,
   nombreEnBuzon,
   type Firmar,
+  type ObjetoCifrable,
 } from '@/lib/cifrado';
+import { bajarGrande, urlDeGrande } from '@/lib/archivosGrandes';
 import {
   buzonDelTablon,
   bajarArchivoDelTablon,
@@ -134,7 +138,7 @@ export async function darAccesoALosArbitrosDeUnaTarea(o: {
   yo: Address;
   firmar: Firmar;
 }): ReturnType<typeof darAccesoALosArbitros> {
-  const objetos: (string | Uint8Array)[] = [];
+  const objetos: ObjetoCifrable[] = [];
   const credE = o.rol === 'worker' ? await credencialDeEncargo(o.taskId, o.firmar) : null;
   // El encargo: el trabajador lo baja; el cliente usa el sobre que guardó.
   const brief =
@@ -179,6 +183,22 @@ export async function darAccesoALosArbitrosDeUnaTarea(o: {
       const bytes = await bajar(a).catch(() => null);
       if (bytes && esArchivoCifrado(bytes)) objetos.push(bytes);
     }
+    // Los grandes de la entrega: para darles acceso basta su cabecera, que se
+    // lee de R2 sin bajar el archivo.
+    if (texto === entrega && legible && credArchivos) {
+      for (const g of parseLargeFilesManifest(legible)) {
+        const cabecera = await urlDeGrande({
+          base: o.botUrl,
+          taskId: o.taskId,
+          hash: g.hash,
+          para: 'entrega',
+          cabeceras: async () => cabecerasFirma(o.yo, credArchivos.firma, credArchivos.expira),
+        })
+          .then((url) => cabeceraDeArchivoGrande(url))
+          .catch(() => null);
+        if (cabecera) objetos.push({ hash: g.hash, cabecera });
+      }
+    }
   }
   return darAccesoALosArbitros({ base: o.botUrl, id: o.taskId, esTablon: false, objetos, accesos: [], cuenta: o.yo, firmar: o.firmar });
 }
@@ -194,6 +214,8 @@ export interface TextoDelExpediente {
   cuadra: boolean;
   /** Sus archivos, del manifiesto que va dentro (solo si se pudo leer). */
   archivos: HashedFile[];
+  /** Los grandes de la entrega (`[panal-files/2]`): se bajan de R2 con `bajarGrandeDelExpediente`. */
+  grandes: HashedFile[];
   /** De quién son sus archivos en el buzón. */
   de: 'cliente' | 'trabajador';
 }
@@ -249,7 +271,15 @@ export async function leerExpediente(o: {
     if (typeof texto !== 'string') return null;
     const cuadra = !!hash && keccak256(toBytes(texto)).toLowerCase() === hash.toLowerCase();
     const { legible, cifrado } = await abrirTexto(texto, o.yo, o.firmar, accesos);
-    return { legible, cifrado, cuadra, archivos: legible ? archivosDe(legible) : [], de };
+    return {
+      legible,
+      cifrado,
+      cuadra,
+      archivos: legible ? archivosDe(legible) : [],
+      // Solo los de la entrega, y no en el tablón: es donde el buzón los guarda.
+      grandes: legible && de === 'trabajador' && !o.esTablon ? parseLargeFilesManifest(legible) : [],
+      de,
+    };
   };
   return {
     base: o.base,
@@ -285,4 +315,26 @@ export async function bajarDelExpediente(
     throw new Error('no cuadra con el hash');
   }
   return abrirBytes(bytes, yo, firmar, exp.accesos);
+}
+
+/**
+ * Un archivo GRANDE del expediente: el buzón da, a quien decide la disputa,
+ * una URL de R2; se baja de ahí, se abre a trozos con los accesos que le
+ * dieron las partes y se comprueba contra el hash del manifiesto anclado.
+ */
+export async function bajarGrandeDelExpediente(
+  exp: ExpedienteDeDisputa,
+  archivo: HashedFile,
+  yo: Address,
+  firmar: Firmar,
+  alProgresar?: (parte: number) => void,
+): Promise<Blob> {
+  const res = await fetch(`${sinBarraFinal(exp.base)}/dispute/${exp.id.toString()}/grande/${archivo.hash.toLowerCase()}`, {
+    headers: cabecerasFirma(yo, exp.cred.firma, exp.cred.expira),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const { url } = (await res.json()) as { url: string };
+  const clave = await miClave(yo, firmar);
+  return bajarGrande({ url, archivo, yo, secreta: clave.secreta, accesos: exp.accesos, alProgresar });
 }

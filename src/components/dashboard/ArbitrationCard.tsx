@@ -52,8 +52,14 @@ import { EstadoV2_5, idDelV2_5, panalEscrowV2_5Abi, stripFilesManifest, tareaV2_
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import AvisoEjecutable from '@/components/AvisoEjecutable';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
-import { bajarDelExpediente, leerExpediente, type ExpedienteDeDisputa, type TextoDelExpediente } from '@/lib/accesos';
-import { guardarComoArchivo } from '@/lib/archivosTablon';
+import {
+  bajarDelExpediente,
+  bajarGrandeDelExpediente,
+  leerExpediente,
+  type ExpedienteDeDisputa,
+  type TextoDelExpediente,
+} from '@/lib/accesos';
+import { guardarComoArchivo, guardarGrandeComoArchivo } from '@/lib/archivosTablon';
 import { esBuzon } from '@/lib/botEndpoint';
 import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { hayEntrega } from '@/lib/expedientes';
@@ -733,11 +739,13 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
     }
   };
 
-  const bajar = async (e: ExpedienteDeDisputa, texto: TextoDelExpediente, archivo: HashedFile) => {
+  const bajar = async (e: ExpedienteDeDisputa, texto: TextoDelExpediente, archivo: HashedFile, grande = false) => {
     if (!address) return;
     setBajando(archivo.hash);
     try {
-      await guardarComoArchivo(archivo.name, await bajarDelExpediente(e, archivo, texto, address, firmar), archivo.mime);
+      // Un grande se baja de R2 y se abre a trozos; se revisa a pedazos al guardarlo.
+      if (grande) await guardarGrandeComoArchivo(archivo.name, await bajarGrandeDelExpediente(e, archivo, address, firmar), archivo.mime);
+      else await guardarComoArchivo(archivo.name, await bajarDelExpediente(e, archivo, texto, address, firmar), archivo.mime);
     } catch (err) {
       toast.error(t('dashReal.arbitration.archivoError', { name: archivo.name }), {
         description: err instanceof Error ? err.message.split('\n')[0] : undefined,
@@ -796,18 +804,19 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
               {stripFilesManifest(texto.legible)}
             </p>
           )}
-          {texto.archivos.length > 0 && (
+          {texto.archivos.length + texto.grandes.length > 0 && (
             <ul className="mt-3 flex flex-col gap-1.5">
-              {texto.archivos.map((a) => (
+              {[...texto.archivos.map((a) => ({ a, grande: false })), ...texto.grandes.map((a) => ({ a, grande: true }))].map(({ a, grande }) => (
                 <li key={a.hash}>
                   <button
                     type="button"
-                    onClick={() => void bajar(exp, texto, a)}
+                    onClick={() => void bajar(exp, texto, a, grande)}
                     disabled={bajando !== null}
                     className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-3 py-1 text-[0.75rem] text-ink-2 transition-colors hover:border-monad hover:text-monad disabled:opacity-50"
                   >
                     {bajando === a.hash ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <Download size={12} aria-hidden />}
                     <span className="truncate">{a.name}</span>
+                    {grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
                   </button>
                   <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                 </li>

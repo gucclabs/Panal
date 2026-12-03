@@ -112,6 +112,7 @@ export { assertPublicUrl, fetchBytesLimited, fetchLimited, isPrivateIp } from '.
 export {
   ATTACH_BLOCK,
   FILES_BLOCK,
+  LARGE_FILES_BLOCK,
   MAX_FILE_BYTES,
   FileVerificationError,
   appendAttachmentsManifest,
@@ -124,11 +125,27 @@ export {
   matchAttachment,
   parseAttachmentsManifest,
   parseFilesManifest,
+  parseLargeFilesManifest,
   sanitizeFileName,
   stripFilesManifest,
   verifyFileBytes,
 } from './files.js';
 export type { AttachedFile, DeliveredFile, DownloadOptions, HashedFile } from './files.js';
+
+// Los archivos grandes (más de 25 MB, hasta 300 MB): cifrados por trozos en el
+// dispositivo y subidos por partes a R2 con URLs que firma el buzón.
+export {
+  ErrorDeArchivoGrande,
+  LARGE_FILE_THRESHOLD,
+  MAX_LARGE_FILE_BYTES,
+  bajarArchivoGrande,
+  cabeceraDeArchivoGrande,
+  esArchivoGrande,
+  subirArchivoGrande,
+  urlDeArchivoGrande,
+  type ParaQueGrande,
+  type ProgresoDeArchivoGrande,
+} from './archivos-grandes.js';
 
 // El modelo, libre: tres dialectos de red y con esos tres se habla con todos
 // (Claude, Gemini, Kimi, Grok, GLM, DeepSeek, Groq, OpenAI, Ollama…).
@@ -381,7 +398,23 @@ export type {
 // Encargos cifrados de punta a punta: la clave sale de una firma, el sobre se
 // abre solo con la de sus destinatarios, y el buzón guarda lo que no sabe leer.
 export {
+  AbrirArchivoGrande,
   CIFRADO_V1,
+  CIFRADO_V2,
+  CifradoPorTrozos,
+  DescifradoPorTrozos,
+  HASH_POR_TROZOS,
+  HashPorTrozos,
+  TROZO_CIFRADO,
+  cifrarArchivoPorTrozos,
+  concederAccesoAArchivo,
+  fuenteDeBlob,
+  fuenteDeBytes,
+  hashPorTrozos,
+  largoDeCabecera,
+  puedeAbrirArchivo,
+  tamanoCifradoPorTrozos,
+  type FuenteDeBytes,
   aBase64,
   accesoSignMessage,
   archivosAnunciadosEnSobre,
@@ -410,8 +443,8 @@ export {
 
 // La revisión de un archivo antes de abrirlo: lo que se ejecuta al abrirlo y las
 // trampas de las «pruebas técnicas» falsas. Avisa; no es un antivirus.
-export { pareceOfuscado, revisarArchivo } from './revision.js';
-export type { CodigoDeRevision, MotivoDeRevision, RevisionDeArchivo } from './revision.js';
+export { pareceOfuscado, revisarArchivo, revisarArchivoGrande } from './revision.js';
+export type { CodigoDeRevision, LectorDeBytes, MotivoDeRevision, RevisionDeArchivo } from './revision.js';
 
 // El precio de una pregunta antes de contratar a una persona (`pregunta:<precio>`).
 export {

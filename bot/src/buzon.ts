@@ -110,6 +110,23 @@ import type { BotConfig } from './config.js';
 import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore } from './buzon-store.js';
 import { TratosStore, crearTratos, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus } from './antivirus.js';
+import {
+  CupoDiario,
+  MAX_BYTES_GRANDES_POR_CUENTA_Y_DIA,
+  MAX_BYTES_GRANDES_POR_ENCARGO,
+  MAX_GRANDE_CIFRADO,
+  MAX_GRANDES_POR_ENCARGO,
+  PARTE,
+  TOPE_TOTAL_POR_DEFECTO_GB,
+  VIDA_URL_BAJADA_S,
+  VIDA_URL_SUBIDA_S,
+  claveEnR2,
+  hashPorTrozosDe,
+  nuevoIdDeSubida,
+  pareceCifradoPorTrozos,
+  partesDe,
+} from './grandes.js';
+import { almacenR2, configR2DelEntorno, type AlmacenGrande, type ParteSubida } from './r2.js';
 import { StatusV2_5, decimalesDeMoneda, esDelV2_5, getTareaV2_5, idEnLaCadena } from './v2_5.js';
 
 /* ── lo que se firma ──────────────────────────────────────────────────────
@@ -582,6 +599,11 @@ export interface BuzonDeps {
    * se guarda: quien lo sube recibe un 422. Sin él, se guarda todo como antes.
    */
   antivirus?: Antivirus;
+  /**
+   * R2, para los archivos grandes (ver grandes.ts). Sin esto, las rutas
+   * `grande/…` contestan 503 y todo lo demás funciona como antes.
+   */
+  grandes?: { almacen: AlmacenGrande; topeTotalBytes: number };
 }
 
 /**
@@ -835,6 +857,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     url: URL,
     req: IncomingMessage,
     res: ServerResponse,
+    grande: string | null = null,
   ): Promise<void> => {
     const { address: addressParam, signature, expira } = credenciales(req, url);
     if (!isAddress(addressParam) || !isHex(signature)) {
@@ -877,6 +900,16 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 409, { error: 'not disputed' });
       return;
     }
+    // Un archivo grande de la entrega: la URL para bajarlo de R2, como a las partes.
+    if (grande) {
+      const a = esTablon ? null : deps.store.leerGrande(agente, id, grande, 'entrega');
+      if (!a || !deps.grandes) {
+        json(res, 404, { error: 'file not here' });
+        return;
+      }
+      json(res, 200, { url: deps.grandes.almacen.urlDeDescarga(a.clave, VIDA_URL_BAJADA_S), size: a.size, hash: a.hash });
+      return;
+    }
     if (nombre) {
       const de = url.searchParams.get('de');
       const guardado = deps.store.leerArchivo(
@@ -904,6 +937,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       brief: g?.brief ?? null,
       entrega: g?.entrega ?? null,
       archivos: (g?.archivos ?? []).map(({ name, hash, size, mime, de }) => ({ name, hash, size, ...(mime ? { mime } : {}), de })),
+      grandes: (g?.grandes ?? []).filter((a) => a.para === 'entrega').map(({ hash, size, de }) => ({ hash, size, de })),
       accesos: (g?.accesos ?? []).filter((x) => x.a === address.toLowerCase()),
     });
   };
@@ -922,7 +956,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       await recibirAccesos(agente, BigInt(deAcceso[1]!), esTablon, url, req, res);
       return true;
     }
-    const deDisputa = /^dispute\/(\d{1,20})(?:\/file\/(.+))?$/.exec(resto);
+    const deDisputa = /^dispute\/(\d{1,20})(?:\/file\/(.+)|\/grande\/(0x[0-9a-fA-F]{64}))?$/.exec(resto);
     if (deDisputa && req.method === 'GET') {
       let nombre: string | null = null;
       if (deDisputa[2]) {
@@ -936,7 +970,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
           return true;
         }
       }
-      await darDisputa(agente, BigInt(deDisputa[1]!), esTablon, nombre, url, req, res);
+      await darDisputa(agente, BigInt(deDisputa[1]!), esTablon, nombre, url, req, res, deDisputa[3]?.toLowerCase() ?? null);
       return true;
     }
     return false;
@@ -1429,6 +1463,33 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   };
 
   // ---- GET /archivo/:taskId/:nombre — los bytes, a quien sea de la tarea ----
+  /**
+   * Quién baja lo entregado: las dos partes, cada una con la firma que ya usa.
+   *
+   * El cliente baja los archivos con la MISMA firma que la entrega —así lo
+   * hace ya `downloadDeliveredFile`, que abre el texto y los archivos con
+   * una sola—; el trabajador, con la de leer su encargo. Ninguna sirve para
+   * la puerta del otro, y las dos caducan.
+   */
+  const parteQueBajaLaEntrega = async (
+    address: Address,
+    signature: Hex,
+    expira: string | null,
+    task: Task,
+    taskId: bigint,
+  ): Promise<'cliente' | 'trabajador' | null> => {
+    const esCliente =
+      address.toLowerCase() === task.client.toLowerCase() &&
+      (expira !== null
+        ? await firmaVigente(address, signature, expira, (e) => resultSignMessageConCaducidad(taskId, e))
+        : await verifyMessage({ address, message: resultSignMessage(taskId), signature }).catch(() => false));
+    if (esCliente) return 'cliente';
+    const esTrabajador =
+      address.toLowerCase() === task.worker.toLowerCase() &&
+      (await firmaVigente(address, signature, expira, (e) => encargoSignMessage(taskId, e)));
+    return esTrabajador ? 'trabajador' : null;
+  };
+
   const darArchivo = async (
     agente: Address,
     taskId: bigint,
@@ -1448,28 +1509,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     const task = await tareaDe(agente, taskId, res);
     if (!task) return;
 
-    /**
-     * Las dos partes, cada una con la firma que ya usa.
-     *
-     * El cliente baja los archivos con la MISMA firma que la entrega —así lo
-     * hace ya `downloadDeliveredFile`, que abre el texto y los archivos con
-     * una sola—; el trabajador, con la de leer su encargo. Ninguna sirve para
-     * la puerta del otro, y las dos caducan.
-     */
-    const esCliente =
-      address.toLowerCase() === task.client.toLowerCase() &&
-      (expira !== null
-        ? await firmaVigente(address, signature, expira, (e) =>
-            resultSignMessageConCaducidad(taskId, e),
-          )
-        : await verifyMessage({ address, message: resultSignMessage(taskId), signature }).catch(
-            () => false,
-          ));
-    const esTrabajador =
-      !esCliente &&
-      address.toLowerCase() === task.worker.toLowerCase() &&
-      (await firmaVigente(address, signature, expira, (e) => encargoSignMessage(taskId, e)));
-    if (!esCliente && !esTrabajador) {
+    if (!(await parteQueBajaLaEntrega(address, signature, expira, task, taskId))) {
       json(res, 403, { error: 'not a party' });
       return;
     }
@@ -2203,16 +2243,24 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return;
     }
     // Los archivos se suben antes, y aquí solo se nombran: tienen que estar.
-    const subidos = deps.store.leer(agente, taskId)?.archivosDelChat ?? [];
+    const guardado = deps.store.leer(agente, taskId);
+    const subidos = guardado?.archivosDelChat ?? [];
+    const grandes = (guardado?.grandes ?? []).filter((g) => g.para === 'conversacion');
     const pedidos = Array.isArray(cuerpo.archivos) ? cuerpo.archivos.slice(0, MAX_ARCHIVOS_POR_MENSAJE + 1) : [];
     if (pedidos.length > MAX_ARCHIVOS_POR_MENSAJE) {
       json(res, 400, { error: `máx. ${MAX_ARCHIVOS_POR_MENSAJE} archivos por mensaje` });
       return;
     }
-    const archivos: { name: string; size: number; hash: string; mime?: string }[] = [];
+    const archivos: { name: string; size: number; hash: string; mime?: string; grande?: true }[] = [];
     for (const a of pedidos) {
       const hash = typeof (a as { hash?: unknown }).hash === 'string' ? (a as { hash: string }).hash.toLowerCase() : '';
       const subido = subidos.find((x) => x.hash === hash);
+      const grande = subido ? undefined : grandes.find((x) => x.hash === hash);
+      if (grande) {
+        // Va cifrado: el nombre de verdad viaja dentro del mensaje.
+        archivos.push({ name: `cifrado-${hash.slice(2, 18)}.bin`, size: grande.size, hash, grande: true });
+        continue;
+      }
       if (!subido) {
         json(res, 409, { error: 'file not uploaded' });
         return;
@@ -2293,6 +2341,241 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       'cache-control': 'private, no-store',
     });
     res.end(guardado.bytes);
+  };
+
+
+  // ---- Los archivos grandes: más de 25 MB, hasta 300 MB, en R2 -----------
+  //
+  // Ver grandes.ts para el recorrido entero. Aquí: quién puede, cuánto cabe,
+  // y la comprobación de lo que llegó antes de apuntarlo en el encargo.
+  //
+  //   POST /grande/:taskId              empieza una subida: {para, size}
+  //   POST /grande/:taskId/:subida      la termina: {partes, hash}
+  //   GET  /grande/:taskId/:subida      cómo va la comprobación
+  //   GET  /grande/:taskId/:hash?para=  la URL para bajarlo
+  //
+  // `para` es `entrega` (sube quien trabaja, con su firma de entregar; bajan
+  // las dos partes como los archivos de la entrega) o `conversacion` (las dos
+  // partes, con la firma de la conversación).
+  const cupoGrandeDiario = new CupoDiario(MAX_BYTES_GRANDES_POR_CUENTA_Y_DIA);
+  let bytesGrandesGuardados: number | null = null;
+  const bytesGrandes = (): number => (bytesGrandesGuardados ??= deps.store.bytesGrandes());
+
+  /** Quién sube o baja un grande, con su firma comprobada, o null (y ya se ha contestado). */
+  const parteDeUnGrande = async (
+    agente: Address,
+    taskId: bigint,
+    para: 'entrega' | 'conversacion',
+    quiere: 'subir' | 'bajar',
+    url: URL,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ): Promise<{ task: Task; de: 'cliente' | 'trabajador'; cuenta: string } | null> => {
+    const c = credenciales(req, url);
+    if (para === 'conversacion') {
+      const quien = await parteDeLaConversacion(agente, taskId, url, req, res);
+      return quien ? { ...quien, cuenta: c.address.toLowerCase() } : null;
+    }
+    if (!isAddress(c.address) || !isHex(c.signature)) {
+      json(res, 400, { error: 'bad credentials' });
+      return null;
+    }
+    const cuenta = getAddress(c.address);
+    const task = await tareaDe(agente, taskId, res);
+    if (!task) return null;
+    if (quiere === 'subir') {
+      const ok =
+        cuenta.toLowerCase() === task.worker.toLowerCase() &&
+        (await firmaVigente(cuenta, c.signature as Hex, c.expira, (e) => entregaSignMessage(taskId, e)));
+      if (!ok) {
+        json(res, 403, { error: 'not worker' });
+        return null;
+      }
+      return { task, de: 'trabajador', cuenta: cuenta.toLowerCase() };
+    }
+    const de = await parteQueBajaLaEntrega(cuenta, c.signature as Hex, c.expira, task, taskId);
+    if (!de) {
+      json(res, 403, { error: 'not a party' });
+      return null;
+    }
+    return { task, de, cuenta: cuenta.toLowerCase() };
+  };
+
+  const empezarGrande = async (agente: Address, taskId: bigint, url: URL, req: IncomingMessage, res: ServerResponse) => {
+    const g = deps.grandes;
+    if (!g) return json(res, 503, { error: 'large files off' });
+    const raw = await readBody(req, 4_096);
+    if (raw === null) return json(res, 413, { error: 'body too large' });
+    let para: unknown;
+    let size: unknown;
+    try {
+      ({ para, size } = JSON.parse(raw || '{}') as { para?: unknown; size?: unknown });
+    } catch {
+      return json(res, 400, { error: 'bad json' });
+    }
+    if (para !== 'entrega' && para !== 'conversacion') return json(res, 400, { error: 'bad para' });
+    if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) return json(res, 400, { error: 'bad size' });
+    if (size > MAX_GRANDE_CIFRADO) return json(res, 413, { error: 'file too large', max: MAX_GRANDE_CIFRADO });
+    const quien = await parteDeUnGrande(agente, taskId, para, 'subir', url, req, res);
+    if (!quien) return;
+    const viva =
+      para === 'conversacion'
+        ? sigueViva(quien.task)
+        : quien.task.status !== TaskStatus.Completed && quien.task.status !== TaskStatus.Cancelled;
+    if (!viva) return json(res, 409, { error: 'task closed' });
+
+    // Los cupos. Lo que se está subiendo cuenta: si no, diez subidas a la vez
+    // pasarían todas el cupo antes de que terminara ninguna.
+    const enCurso = deps.store.subidas().filter((x) => x.estado === 'subiendo' || x.estado === 'comprobando');
+    const deEste = enCurso.filter((x) => x.agente === agente.toLowerCase() && x.taskId === taskId.toString());
+    const guardados = deps.store.leer(agente, taskId)?.grandes ?? [];
+    if (guardados.length + deEste.length >= MAX_GRANDES_POR_ENCARGO) return json(res, 409, { error: 'too many large files' });
+    const ocupado = [...guardados, ...deEste].reduce((n, x) => n + x.size, 0);
+    if (ocupado + size > MAX_BYTES_GRANDES_POR_ENCARGO) return json(res, 409, { error: 'task full' });
+    if (bytesGrandes() + enCurso.reduce((n, x) => n + x.size, 0) + size > g.topeTotalBytes) {
+      console.warn('[buzon] grandes: R2 está en su tope total; no se aceptan más hasta que caduquen');
+      return json(res, 507, { error: 'storage full' });
+    }
+    if (!cupoGrandeDiario.reservar(quien.cuenta, size)) return json(res, 429, { error: 'daily limit' });
+
+    const id = nuevoIdDeSubida();
+    const clave = claveEnR2(agente, taskId, id);
+    let subida: string;
+    try {
+      subida = await g.almacen.crearSubida(clave);
+    } catch (err) {
+      console.error(`[buzon] grandes: R2 no abre la subida: ${err instanceof Error ? err.message : err}`);
+      return json(res, 502, { error: 'storage error' });
+    }
+    deps.store.guardarSubida({
+      id,
+      agente: agente.toLowerCase(),
+      taskId: taskId.toString(),
+      para,
+      de: quien.de,
+      cuenta: quien.cuenta,
+      size,
+      clave,
+      subida,
+      ts: Date.now(),
+      estado: 'subiendo',
+    });
+    console.log(`[buzon] grande: empieza ${id} (${para}, ${size} B) en #${taskId}`);
+    json(res, 200, {
+      subida: id,
+      parte: PARTE,
+      partes: partesDe(size).map((largo, i) => ({
+        n: i + 1,
+        largo,
+        url: g.almacen.urlDeParte(clave, subida, i + 1, largo, VIDA_URL_SUBIDA_S),
+      })),
+    });
+  };
+
+  /** Lee de R2 lo que llegó y lo apunta si es lo anunciado; si no, lo borra. */
+  const comprobarGrande = async (id: string, partes: ParteSubida[], hash: string): Promise<void> => {
+    const g = deps.grandes!;
+    const s = deps.store.leerSubida(id);
+    if (!s) return;
+    const mal = async (porque: string) => {
+      console.warn(`[buzon] grande: ${id} rechazada (${porque})`);
+      await g.almacen.borrar(s.clave).catch(() => undefined);
+      await g.almacen.abortar(s.clave, s.subida).catch(() => undefined);
+      deps.store.guardarSubida({ ...s, estado: 'mal', error: porque });
+    };
+    try {
+      await g.almacen.completar(s.clave, s.subida, partes);
+    } catch (err) {
+      return mal(`no se pudo cerrar: ${err instanceof Error ? err.message : err}`);
+    }
+    try {
+      if ((await g.almacen.tamano(s.clave)) !== s.size) return mal('size');
+      const r = await hashPorTrozosDe(await g.almacen.leer(s.clave));
+      if (r.size !== s.size) return mal('size');
+      if (!pareceCifradoPorTrozos(r.primeros, r.size)) return mal('not encrypted');
+      if (r.hash.toLowerCase() !== hash) return mal('hash');
+    } catch (err) {
+      return mal(`no se pudo leer: ${err instanceof Error ? err.message : err}`);
+    }
+    deps.store.guardarGrande(s.agente, BigInt(s.taskId), {
+      hash,
+      size: s.size,
+      para: s.para,
+      de: s.de,
+      clave: s.clave,
+      ts: Date.now(),
+    });
+    bytesGrandesGuardados = bytesGrandes() + s.size;
+    deps.store.guardarSubida({ ...s, estado: 'lista', hash });
+    console.log(`[buzon] grande: ${id} lista (${s.size} B) en #${s.taskId}`);
+  };
+
+  const terminarGrande = async (
+    agente: Address,
+    taskId: bigint,
+    id: string,
+    url: URL,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ) => {
+    const g = deps.grandes;
+    if (!g) return json(res, 503, { error: 'large files off' });
+    const s = deps.store.leerSubida(id);
+    if (!s || s.agente !== agente.toLowerCase() || s.taskId !== taskId.toString()) return json(res, 404, { error: 'not found' });
+    const quien = await parteDeUnGrande(agente, taskId, s.para, 'subir', url, req, res);
+    if (!quien) return;
+    if (quien.cuenta !== s.cuenta) return json(res, 403, { error: 'not yours' });
+    if (s.estado !== 'subiendo') return json(res, 200, { estado: s.estado, ...(s.hash ? { hash: s.hash } : {}), ...(s.error ? { error: s.error } : {}) });
+    const raw = await readBody(req, 16_384);
+    if (raw === null) return json(res, 413, { error: 'body too large' });
+    let cuerpo: { partes?: unknown; hash?: unknown };
+    try {
+      cuerpo = JSON.parse(raw || '{}') as typeof cuerpo;
+    } catch {
+      return json(res, 400, { error: 'bad json' });
+    }
+    const esperadas = partesDe(s.size).length;
+    const partes = Array.isArray(cuerpo.partes) ? cuerpo.partes : [];
+    const bien =
+      partes.length === esperadas &&
+      partes.every(
+        (p, i) =>
+          (p as ParteSubida)?.n === i + 1 &&
+          typeof (p as ParteSubida).etag === 'string' &&
+          (p as ParteSubida).etag.length > 0 &&
+          (p as ParteSubida).etag.length <= 200,
+      );
+    if (!bien) return json(res, 400, { error: 'bad parts' });
+    const hash = typeof cuerpo.hash === 'string' ? cuerpo.hash.toLowerCase() : '';
+    if (!/^0x[0-9a-f]{64}$/.test(hash)) return json(res, 400, { error: 'bad hash' });
+    deps.store.guardarSubida({ ...s, estado: 'comprobando' });
+    // Leer 300 MB de R2 lleva su tiempo: se contesta ya y se pregunta luego.
+    void comprobarGrande(
+      id,
+      (partes as ParteSubida[]).map((p) => ({ n: p.n, etag: p.etag })),
+      hash,
+    ).catch((err) => console.error(`[buzon] grande: ${id}: ${err instanceof Error ? err.message : err}`));
+    json(res, 202, { estado: 'comprobando' });
+  };
+
+  const estadoDeGrande = async (agente: Address, taskId: bigint, id: string, url: URL, req: IncomingMessage, res: ServerResponse) => {
+    const s = deps.store.leerSubida(id);
+    if (!s || s.agente !== agente.toLowerCase() || s.taskId !== taskId.toString()) return json(res, 404, { error: 'not found' });
+    const quien = await parteDeUnGrande(agente, taskId, s.para, 'subir', url, req, res);
+    if (!quien) return;
+    if (quien.cuenta !== s.cuenta) return json(res, 403, { error: 'not yours' });
+    json(res, 200, { estado: s.estado, ...(s.hash ? { hash: s.hash } : {}), ...(s.error ? { error: s.error } : {}) });
+  };
+
+  const darGrande = async (agente: Address, taskId: bigint, hash: string, url: URL, req: IncomingMessage, res: ServerResponse) => {
+    const g = deps.grandes;
+    if (!g) return json(res, 503, { error: 'large files off' });
+    const para = url.searchParams.get('para') === 'conversacion' ? 'conversacion' : 'entrega';
+    const quien = await parteDeUnGrande(agente, taskId, para, 'bajar', url, req, res);
+    if (!quien) return;
+    const a = deps.store.leerGrande(agente, taskId, hash, para);
+    if (!a) return json(res, 404, { error: 'file not here' });
+    json(res, 200, { url: g.almacen.urlDeDescarga(a.clave, VIDA_URL_BAJADA_S), size: a.size, hash: a.hash });
   };
 
   // ---- Las pruebas de una disputa -----------------------------------------
@@ -2731,6 +3014,19 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return;
     }
 
+    // Los archivos grandes (ver más arriba).
+    const deGrande = /^grande\/(\d{1,20})(?:\/([0-9a-f]{32}|0x[0-9a-fA-F]{64}))?$/.exec(resto);
+    if (deGrande) {
+      const id = BigInt(deGrande[1]!);
+      const cual = deGrande[2];
+      if (req.method === 'POST' && !cual) await empezarGrande(agente, id, url, req, res);
+      else if (req.method === 'POST' && cual && !cual.startsWith('0x')) await terminarGrande(agente, id, cual, url, req, res);
+      else if (req.method === 'GET' && cual && !cual.startsWith('0x')) await estadoDeGrande(agente, id, cual, url, req, res);
+      else if (req.method === 'GET' && cual) await darGrande(agente, id, cual.toLowerCase(), url, req, res);
+      else json(res, 405, { error: 'method not allowed' });
+      return;
+    }
+
     // Las pruebas de una disputa (ver más arriba). Sin `fetchDisputedAt` no hay
     // plazo que comprobar, y entonces estas rutas no existen.
     if (deps.fetchDisputedAt) {
@@ -2817,8 +3113,13 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     const n = tratosStore.limpiar();
     if (n > 0) console.log(`[tratos] ${n} trato(s) caducado(s) borrados`);
   }
+  // R2, para los archivos grandes. Sin sus claves, no hay grandes.
+  const r2 = configR2DelEntorno();
+  const topeGb = Number(process.env.R2_TOPE_GB) > 0 ? Number(process.env.R2_TOPE_GB) : TOPE_TOTAL_POR_DEFECTO_GB;
+  const almacen = r2 ? almacenR2(r2) : null;
   const server = createBuzonServer({
     store,
+    ...(almacen ? { grandes: { almacen, topeTotalBytes: topeGb * 1024 ** 3 } } : {}),
     fetchTask: (taskId) => getTask(clients, cfg, taskId),
     fetchDisputedAt: (taskId) => getDisputedAt(clients, cfg, taskId),
     fetchAgent: (agente) => getRegistryAgent(clients, cfg, agente),
@@ -2871,10 +3172,32 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
       }, 6 * 3_600_000)
     : null;
   limpiezaTratos?.unref();
-  server.on('close', () => limpiezaTratos && clearInterval(limpiezaTratos));
+  // Lo que la limpieza del almacén apunta para borrar en R2: los grandes de
+  // los encargos caducados y las subidas que nadie terminó. Si R2 falla, se
+  // reintenta la próxima vez; y la regla de caducidad del bucket es la red.
+  const limpiezaR2 = almacen
+    ? setInterval(() => {
+        const lista = store.sacarPorBorrarEnR2();
+        for (const x of lista) {
+          const hecho = x.subida ? almacen.abortar(x.clave, x.subida) : almacen.borrar(x.clave);
+          hecho.catch(() => store.volverABorrarEnR2(x));
+        }
+        if (lista.length > 0) console.log(`[buzon] grandes: ${lista.length} borrado(s) en R2`);
+      }, 15 * 60_000)
+    : null;
+  limpiezaR2?.unref();
+  server.on('close', () => {
+    if (limpiezaTratos) clearInterval(limpiezaTratos);
+    if (limpiezaR2) clearInterval(limpiezaR2);
+  });
   escuchar(server, cfg.buzonHttpPort, cfg.bindHost, () => {
     console.log(`   Buzón: http://localhost:${cfg.buzonHttpPort}/buzon/<agente>/{agent.json,brief,result,encargo,entrega}`);
   });
+  console.log(
+    r2
+      ? `   Archivos grandes: R2, bucket ${r2.bucket} · tope ${topeGb} GB`
+      : '   Archivos grandes: apagados (sin R2_ACCOUNT_ID, R2_ACCESS_KEY_ID y R2_SECRET_ACCESS_KEY)',
+  );
   if (cfg.clamd) {
     void comprobarClamd(cfg.clamd).then((ok) =>
       console.log(

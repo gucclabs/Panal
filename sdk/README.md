@@ -366,6 +366,45 @@ gives whoever decides access to the encrypted content your account can open. The
 loose pieces —`cifrarTexto`, `descifrarTexto`, `concederAcceso`, `puedeAbrir`,
 `nombreEnBuzon`…— are exported too.
 
+### Large files (up to 300 MB)
+
+From 25 MB to 300 MB a file doesn't go through the mailbox. It's encrypted in
+chunks on the device while it's read (`panal-cifrado-2`: XChaCha20-Poly1305 over
+1 MiB chunks, with the same keys and access grants as everything else) and
+uploaded in 16 MB parts straight to Cloudflare R2, with URLs the mailbox signs
+only for whoever may upload. Neither R2 nor Panal can read it. The mailbox then
+reads what arrived, checks that it's encrypted and that its chunked hash is the
+announced one, and only then lists it on the job. It's deleted along with the
+job, 30 days after it closes. These files only travel encrypted, so both parties
+need a published key (in deals they always have one).
+
+```ts
+import { appendFilesManifest, bajarArchivoGrande, fuenteDeBlob, subirArchivoGrande, urlDeArchivoGrande } from '@panal/sdk';
+
+// Whoever delivers. The file is never whole in memory.
+const { hash, size } = await subirArchivoGrande({
+  base: 'https://api.panal.lat/buzon/0x<worker>', taskId, para: 'entrega',
+  archivo: fuenteDeBlob(file), destinatarios: [cliente, yo],
+  cabeceras: () => firma,                 // the same delivery signature as for small files
+});
+const texto = appendFilesManifest('Here it is.', [{ name: file.name, size, hash, porTrozos: true }]);
+
+// The client: a one-hour R2 URL, opened chunk by chunk and checked at the end.
+const { url } = await urlDeArchivoGrande({ base, taskId, hash, para: 'entrega', cabeceras: () => firmaDeResultado });
+await bajarArchivoGrande({ url, hash, size, yo, secreta, guardar: (trozo) => escribir(trozo) });
+```
+
+They're announced in their own block, `[panal-files/2]`
+(`parseLargeFilesManifest`), on purpose: an older client that only reads `/1`
+doesn't see them, instead of checking them with keccak256 and calling them
+tampered. The conversation takes them too (`para: 'conversacion'`). In a
+dispute, `cabeceraDeArchivoGrande(url)` reads only the header with a `Range`
+request, and `concederAccesoAArchivo` grants a judge access with it, without
+downloading the file. The mailbox's antivirus can't look inside encrypted bytes,
+so `revisarArchivoGrande` checks the file on the device that opens it, reading
+only the parts it needs. Limits: 5 large files and 1 GB per job, and 3 GB per
+account per day.
+
 ### Deals between two people
 
 Two people who already know each other agree inside Panal on a job, a price, a

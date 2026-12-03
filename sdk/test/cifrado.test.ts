@@ -29,8 +29,24 @@ import {
   mensajeParaPublicarClave,
   nombreEnBuzon,
   puedeAbrir,
+  AbrirArchivoGrande,
+  CifradoPorTrozos,
+  DescifradoPorTrozos,
+  HASH_POR_TROZOS,
+  HashPorTrozos,
+  TROZO_CIFRADO,
+  cifrarArchivoPorTrozos,
+  hashPorTrozos,
+  concederAccesoAArchivo,
+  fuenteDeBlob,
+  fuenteDeBytes,
+  largoDeCabecera,
+  puedeAbrirArchivo,
+  tamanoCifradoPorTrozos,
+  type Acceso,
   type ClaveDeCifrado,
 } from '../src/cifrado.js';
+import { sha256 } from '@noble/hashes/sha2';
 import { ModoTablon, problemaAlPublicar } from '../src/tablon-reglas.js';
 
 const cliente = privateKeyToAccount('0x0123456789012345678901234567890123456789012345678901234567890123');
@@ -254,4 +270,172 @@ test('un encargo confidencial del tablón solo se publica en selección', () => 
   };
   assert.match(problemaAlPublicar({ ...base, modo: ModoTablon.Inmediato }) ?? '', /confidencial se publica en selección/);
   assert.equal(problemaAlPublicar({ ...base, modo: ModoTablon.Seleccion }), null);
+});
+
+/* ── archivos grandes: cifrados por trozos (v2) ── */
+
+/** Bytes de prueba que no se repiten en 1 MiB, para que un trozo cambiado de sitio se note. */
+function relleno(n: number): Uint8Array {
+  const b = new Uint8Array(n);
+  let x = 0x12345678;
+  for (let i = 0; i < n; i++) {
+    x = (x * 1103515245 + 12345) >>> 0;
+    b[i] = x >>> 24;
+  }
+  return b;
+}
+
+function juntar(piezas: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(piezas.reduce((t, p) => t + p.length, 0));
+  let j = 0;
+  for (const p of piezas) {
+    out.set(p, j);
+    j += p.length;
+  }
+  return out;
+}
+
+/** Abre por trozos dándole los bytes en pedazos de `paso`, como llegan de la red, y comprueba el hash. */
+async function abrirAPedazos(
+  cifrado: Uint8Array,
+  paso: number,
+  o: { yo: `0x${string}`; secreta: Uint8Array; accesos?: Acceso[]; hash: string; size?: number },
+): Promise<Uint8Array> {
+  const d = new AbrirArchivoGrande({ ...o, size: o.size ?? cifrado.length });
+  const piezas: Uint8Array[] = [];
+  for (let i = 0; i < cifrado.length; i += paso) piezas.push(...(await d.empujar(cifrado.subarray(i, i + paso))));
+  piezas.push(...(await d.terminar()));
+  return juntar(piezas);
+}
+
+const PARES = async () => {
+  const kp = await claveDe(persona);
+  const kc = await claveDe(cliente);
+  return { kp, kc, para: [{ cuenta: cliente.address, clave: kc.publica }, { cuenta: persona.address, clave: kp.publica }] };
+};
+
+test('hash por trozos: sha256 de cada MiB y keccak de la lista, igual a pedazos que de una vez', async () => {
+  for (const n of [0, 5, TROZO_CIFRADO, TROZO_CIFRADO + 1, 3 * TROZO_CIFRADO - 7]) {
+    const b = relleno(n);
+    const pedazos = Math.max(1, Math.ceil(n / TROZO_CIFRADO));
+    const lista = [toBytes(HASH_POR_TROZOS)];
+    for (let i = 0; i < pedazos; i++) lista.push(sha256(b.subarray(i * TROZO_CIFRADO, (i + 1) * TROZO_CIFRADO)));
+    const esperado = keccak256(juntar(lista));
+    assert.equal(await hashPorTrozos(b), esperado, `de una vez, ${n}`);
+    const h = new HashPorTrozos();
+    for (let i = 0; i < n; i += 77_777) await h.meter(b.subarray(i, i + 77_777));
+    assert.equal(await h.resultado(), esperado, `a pedazos, ${n}`);
+  }
+  // Un byte cambiado cambia el resultado.
+  const b = relleno(2 * TROZO_CIFRADO);
+  const c = b.slice();
+  c[TROZO_CIFRADO + 3]! ^= 1;
+  assert.notEqual(await hashPorTrozos(b), await hashPorTrozos(c));
+});
+
+test('por trozos: va y vuelve con cualquier tamaño, en pedazos de cualquier largo', async () => {
+  const { kp, kc, para } = await PARES();
+  for (const n of [0, 1, TROZO_CIFRADO - 1, TROZO_CIFRADO, TROZO_CIFRADO + 1, 3 * TROZO_CIFRADO + 12345]) {
+    const plano = relleno(n);
+    const c = new CifradoPorTrozos(fuenteDeBytes(plano), para);
+    // Se lee en pedazos que no coinciden con los trozos, como las partes de una subida.
+    const partes: Uint8Array[] = [];
+    for (let p = await c.leer(700_001); p.length > 0; p = await c.leer(700_001)) partes.push(p);
+    const cifrado = juntar(partes);
+    assert.equal(cifrado.length, c.size, `tamaño anunciado de ${n}`);
+    const hash = await c.hash();
+    assert.equal(hash, await hashPorTrozos(cifrado), `hash de ${n}`);
+    assert.ok(esArchivoCifrado(cifrado));
+    for (const paso of [1 << 16, 999_983, cifrado.length]) {
+      assert.deepEqual(await abrirAPedazos(cifrado, paso, { yo: persona.address, secreta: kp.secreta, hash }), plano, `persona, ${n} en pedazos de ${paso}`);
+    }
+    assert.deepEqual(await abrirAPedazos(cifrado, cifrado.length, { yo: cliente.address, secreta: kc.secreta, hash }), plano, `cliente, ${n}`);
+  }
+});
+
+test('por trozos: quien no es destinatario no lo abre', async () => {
+  const kp = await claveDe(persona);
+  const kx = await claveDe(curioso);
+  const { bytes, hash } = await cifrarArchivoPorTrozos(relleno(5000), [{ cuenta: persona.address, clave: kp.publica }]);
+  await assert.rejects(abrirAPedazos(bytes, 1 << 16, { yo: curioso.address, secreta: kx.secreta, hash }), /no está cifrado para esta cuenta/);
+  await assert.rejects(abrirAPedazos(bytes, 1 << 16, { yo: persona.address, secreta: kx.secreta, hash }), /no es la que se usó/);
+});
+
+test('por trozos: cortado, reordenado, alargado o cambiado, no se abre', async () => {
+  const kp = await claveDe(persona);
+  const para = [{ cuenta: persona.address, clave: kp.publica }];
+  const { bytes: cifrado, hash } = await cifrarArchivoPorTrozos(relleno(3 * TROZO_CIFRADO), para);
+  const o = { yo: persona.address, secreta: kp.secreta };
+  const cab = largoDeCabecera(cifrado)!;
+  const entero = TROZO_CIFRADO + 16;
+  const soloDescifrar = (b: Uint8Array) => {
+    const d = new DescifradoPorTrozos(o);
+    for (let i = 0; i < b.length; i += 1 << 16) d.empujar(b.subarray(i, i + (1 << 16)));
+    d.terminar();
+  };
+  // Sin el último trozo: el penúltimo no dice «último». Lo nota el descifrado
+  // aunque no se sepa el tamaño, y el tamaño también.
+  assert.throws(() => soloDescifrar(cifrado.subarray(0, cab + 2 * entero)), /dañado o lo han cambiado/);
+  await assert.rejects(abrirAPedazos(cifrado.subarray(0, cab + 2 * entero), 1 << 16, { ...o, hash, size: cifrado.length }), /cortado/);
+  // Cortado a media cabecera o justo tras ella.
+  assert.throws(() => soloDescifrar(cifrado.subarray(0, cab - 3)), /cortado/);
+  assert.throws(() => soloDescifrar(cifrado.subarray(0, cab)), /cortado/);
+  // Los dos primeros trozos cambiados de sitio.
+  const cambiado = cifrado.slice();
+  cambiado.set(cifrado.subarray(cab + entero, cab + 2 * entero), cab);
+  cambiado.set(cifrado.subarray(cab, cab + entero), cab + entero);
+  assert.throws(() => soloDescifrar(cambiado), /dañado o lo han cambiado/);
+  // Un trozo de más al final (el último repetido).
+  const alargado = juntar([cifrado, cifrado.subarray(cifrado.length - 64)]);
+  assert.throws(() => soloDescifrar(alargado), /dañado o lo han cambiado/);
+  await assert.rejects(abrirAPedazos(alargado, 1 << 16, { ...o, hash, size: cifrado.length }), /más largo/);
+  // Un bit cambiado en medio.
+  const tocado = cifrado.slice();
+  tocado[cab + entero + 5]! ^= 1;
+  assert.throws(() => soloDescifrar(tocado), /dañado o lo han cambiado/);
+  // Bien cifrado, pero no es el archivo anunciado.
+  await assert.rejects(abrirAPedazos(cifrado, 1 << 16, { ...o, hash: keccak256(toBytes('otro')) }), /hash no cuadra/);
+  // Uno de la v1 no se abre como si fuera por trozos, ni uno por trozos como de una pieza.
+  assert.throws(() => soloDescifrar(cifrarArchivo(relleno(100), para)), /no está cifrado por trozos/);
+  assert.throws(() => descifrarArchivo(cifrado, persona.address, kp.secreta), /se abre por trozos/);
+  assert.throws(() => concederAcceso(cifrado, persona.address, kp.secreta, para[0]!), /se abre por trozos/);
+});
+
+test('por trozos: un acceso se da con el hash y la cabecera, sin bajar el archivo entero', async () => {
+  const { kp, kc, para } = await PARES();
+  const kx = await claveDe(curioso);
+  const plano = relleno(2 * TROZO_CIFRADO + 7);
+  const { bytes: cifrado, hash } = await cifrarArchivoPorTrozos(plano, para);
+  // Lo que se baja para dar el acceso: los 20 primeros bytes dicen cuánto más hace falta.
+  const largo = largoDeCabecera(cifrado.subarray(0, 20))!;
+  const primeros = cifrado.subarray(0, largo);
+  assert.equal(puedeAbrirArchivo(hash, primeros, curioso.address), false);
+  assert.equal(puedeAbrirArchivo(hash, primeros, persona.address), true);
+  const acceso = concederAccesoAArchivo(hash, primeros, cliente.address, kc.secreta, { cuenta: curioso.address, clave: kx.publica });
+  assert.equal(acceso.o, hash.toLowerCase());
+  assert.equal(puedeAbrirArchivo(hash, primeros, curioso.address, [acceso]), true);
+  assert.deepEqual(await abrirAPedazos(cifrado, 1 << 16, { yo: curioso.address, secreta: kx.secreta, accesos: [acceso], hash }), plano);
+  // Quien lo recibió por un acceso puede darle acceso a otro.
+  const otroAcceso = concederAccesoAArchivo(hash, primeros, curioso.address, kx.secreta, { cuenta: persona.address, clave: kp.publica }, [acceso]);
+  assert.equal(otroAcceso.o, acceso.o);
+  // Un acceso no sirve para otro archivo.
+  await assert.rejects(
+    abrirAPedazos(cifrado, 1 << 16, { yo: curioso.address, secreta: kx.secreta, accesos: [{ ...acceso, o: '0x00' }], hash }),
+    /no está cifrado para esta cuenta/,
+  );
+});
+
+test('por trozos: el tamaño se sabe antes de cifrar, y desde un Blob se lee a pedazos', async () => {
+  const kp = await claveDe(persona);
+  const plano = relleno(TROZO_CIFRADO * 2 + 99);
+  let leidoMax = 0;
+  const fuente = fuenteDeBlob(new Blob([plano as BlobPart]));
+  const vigilada = { size: fuente.size, leer: async (d: number, h: number) => ((leidoMax = Math.max(leidoMax, h - d)), fuente.leer(d, h)) };
+  const c = new CifradoPorTrozos(vigilada, [{ cuenta: persona.address, clave: kp.publica }]);
+  const cab = largoDeCabecera(await c.leer(20))!;
+  assert.equal(c.size, tamanoCifradoPorTrozos(plano.length, cab - 20));
+  for (let p = await c.leer(5 * TROZO_CIFRADO); p.length > 0; p = await c.leer(5 * TROZO_CIFRADO));
+  assert.equal(c.leidos, c.size);
+  assert.equal(leidoMax, TROZO_CIFRADO, 'nunca pide al archivo más de un trozo');
+  await assert.rejects(new CifradoPorTrozos(vigilada, [{ cuenta: persona.address, clave: kp.publica }]).hash(), /no se ha cifrado entero/);
 });

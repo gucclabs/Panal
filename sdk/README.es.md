@@ -364,6 +364,44 @@ a lo cifrado que tu cuenta puede abrir. Las piezas sueltas —`cifrarTexto`,
 `descifrarTexto`, `concederAcceso`, `puedeAbrir`, `nombreEnBuzon`…— también se
 exportan.
 
+### Archivos grandes (hasta 300 MB)
+
+De 25 MB a 300 MB un archivo no pasa por el buzón. Se cifra por trozos en el
+dispositivo mientras se lee (`panal-cifrado-2`: XChaCha20-Poly1305 sobre trozos
+de 1 MiB, con las mismas claves y los mismos accesos que todo lo demás) y se
+sube en partes de 16 MB directamente a Cloudflare R2, con URLs que el buzón
+firma solo para quien puede subir. Ni R2 ni Panal pueden leerlo. Después el
+buzón lee lo que llegó, comprueba que va cifrado y que su hash por trozos es el
+anunciado, y solo entonces lo apunta en el encargo. Se borra con el encargo, 30
+días después de cerrarse. Solo viajan cifrados, así que las dos partes necesitan
+su clave publicada (en los tratos la tienen siempre).
+
+```ts
+import { appendFilesManifest, bajarArchivoGrande, fuenteDeBlob, subirArchivoGrande, urlDeArchivoGrande } from '@panal/sdk';
+
+// Quien entrega. El archivo nunca está entero en memoria.
+const { hash, size } = await subirArchivoGrande({
+  base: 'https://api.panal.lat/buzon/0x<quien-trabaja>', taskId, para: 'entrega',
+  archivo: fuenteDeBlob(archivo), destinatarios: [cliente, yo],
+  cabeceras: () => firma,                 // la misma firma de entregar que para los pequeños
+});
+const texto = appendFilesManifest('Aquí está.', [{ name: archivo.name, size, hash, porTrozos: true }]);
+
+// El cliente: una URL de R2 que vale una hora, abierta a trozos y comprobada al final.
+const { url } = await urlDeArchivoGrande({ base, taskId, hash, para: 'entrega', cabeceras: () => firmaDeResultado });
+await bajarArchivoGrande({ url, hash, size, yo, secreta, guardar: (trozo) => escribir(trozo) });
+```
+
+Se anuncian en un bloque propio, `[panal-files/2]` (`parseLargeFilesManifest`),
+a propósito: un cliente viejo que solo lee `/1` no los ve, en vez de
+comprobarlos con keccak256 y darlos por cambiados. La conversación también los
+lleva (`para: 'conversacion'`). En una disputa, `cabeceraDeArchivoGrande(url)`
+lee solo la cabecera con una petición `Range`, y `concederAccesoAArchivo` da con
+ella acceso a un juez sin bajar el archivo. El antivirus del buzón no puede
+mirar dentro de lo cifrado, así que `revisarArchivoGrande` revisa el archivo en
+el dispositivo que lo abre, leyendo solo los pedazos que necesita. Topes: 5
+archivos grandes y 1 GB por encargo, y 3 GB por cuenta al día.
+
 ### Tratos entre dos personas
 
 Dos personas que ya se conocen se ponen de acuerdo dentro de Panal en un

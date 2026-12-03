@@ -56,6 +56,7 @@ Coinbase), reviewed and left as they are.
 - **Reputation**: `autoRelease` records an implicit 5 rating after 3 days without action from the client (protocol design). `MIN_TASK_AMOUNT` makes farming more expensive, but the score can still be gamed with capital; treat scores as a signal, not as absolute truth.
 - **RPC**: the frontend reads from a single public RPC. On mainnet there's no fake filler data, but a compromised RPC could show incorrect data until the user signs (the wallet validates the real tx). **Roadmap:** multi-RPC with cross-checking.
 - **Forced MON** (selfdestruct/coinbase) stays trapped in the escrow by design (no `sweep`).
+- **Large files (25–300 MB)** live in Cloudflare R2, encrypted on the device in 1 MiB chunks (XChaCha20-Poly1305; each chunk is authenticated with its position and a final flag, so none can be dropped, reordered or cut off). The mailbox signs upload URLs for an exact size and lists a file only after reading it back and checking that it's encrypted and has the announced chunked hash; whoever downloads checks that hash again. R2 and the mailbox can refuse to serve a file, but can't read it or swap it unnoticed. ClamAV can't see inside them, so the device that opens one checks it, reading only what it needs (a ZIP's directory and a few entries, the first and last 8 MB of a PDF or an old Office document): active content in the middle of a very large PDF can slip past that check.
 
 ## Process
 

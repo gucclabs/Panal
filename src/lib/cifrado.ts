@@ -34,6 +34,7 @@ import {
   type Destinatario,
   sinBarraFinal,
 } from '@panal/sdk';
+import { concederAccesoAArchivo } from '@panal/sdk';
 import { getAddress, keccak256, parseAbi, type Address, type Hex } from 'viem';
 import { BUZON_BASE, accesoSignMessage, expiraEn } from '@/lib/botEndpoint';
 import { PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, publicClient } from '@/contracts/config';
@@ -151,6 +152,30 @@ export function cifrarArchivos(archivos: ArchivoParaSubir[], para: Destinatario[
 }
 
 /**
+ * Un archivo GRANDE al que dar acceso: su hash por trozos y su cabecera (los
+ * primeros bytes, `cabeceraDeArchivoGrande`). Con eso basta; no hace falta
+ * bajarlo entero.
+ */
+export interface ObjetoGrande {
+  hash: string;
+  cabecera: Uint8Array;
+}
+
+/** Lo que se puede compartir con un acceso: un texto, un archivo o un grande. */
+export type ObjetoCifrable = string | Uint8Array | ObjetoGrande;
+
+function esObjetoCifrado(x: ObjetoCifrable): boolean {
+  if (typeof x === 'string') return esTextoCifrado(x);
+  if (x instanceof Uint8Array) return esArchivoCifrado(x);
+  return true;
+}
+
+function concederAccesoA(x: ObjetoCifrable, cuenta: Address, secreta: Uint8Array, d: Destinatario, accesos: Acceso[]): Acceso {
+  if (typeof x === 'string' || x instanceof Uint8Array) return concederAcceso(x, cuenta, secreta, d, accesos);
+  return concederAccesoAArchivo(x.hash, x.cabecera, cuenta, secreta, d, accesos);
+}
+
+/**
  * Deja accesos en el buzón: el de un agente (`base` = su URL de buzón) o el
  * del tablón. Una firma para todos; van en trozos porque el buzón no acepta
  * más de 40 por petición.
@@ -193,14 +218,14 @@ export async function darAccesos(
 export async function darAccesoA(o: {
   base: string;
   id: bigint;
-  objetos: (string | Uint8Array)[];
+  objetos: ObjetoCifrable[];
   accesos: Acceso[];
   para: Destinatario[];
   cuenta: Address;
   firmar: Firmar;
   job?: bigint;
 }): Promise<number> {
-  const cifrados = o.objetos.filter((x) => (typeof x === 'string' ? esTextoCifrado(x) : esArchivoCifrado(x)));
+  const cifrados = o.objetos.filter(esObjetoCifrado);
   const otros = o.para.filter((d) => d.cuenta.toLowerCase() !== o.cuenta.toLowerCase());
   if (cifrados.length === 0 || otros.length === 0) return 0;
   const clave = await miClave(o.cuenta, o.firmar);
@@ -208,7 +233,7 @@ export async function darAccesoA(o: {
   for (const objeto of cifrados) {
     for (const d of otros) {
       try {
-        nuevos.push(concederAcceso(objeto, o.cuenta, clave.secreta, d, o.accesos));
+        nuevos.push(concederAccesoA(objeto, o.cuenta, clave.secreta, d, o.accesos));
       } catch {
         /* no es de los suyos */
       }
@@ -284,14 +309,14 @@ export async function darAccesoALosArbitros(o: {
   base: string;
   id: bigint;
   esTablon: boolean;
-  objetos: (string | Uint8Array)[];
+  objetos: ObjetoCifrable[];
   accesos: Acceso[];
   cuenta: Address;
   firmar: Firmar;
   /** Ver `darAccesos`. */
   job?: bigint;
 }): Promise<{ arbitros: number; sinClave: Address[]; objetos: number }> {
-  const cifrados = o.objetos.filter((x) => (typeof x === 'string' ? esTextoCifrado(x) : esArchivoCifrado(x)));
+  const cifrados = o.objetos.filter(esObjetoCifrado);
   if (cifrados.length === 0) return { arbitros: 0, sinClave: [], objetos: 0 };
   const conClave: Destinatario[] = [];
   const sinClave: Address[] = [];
@@ -307,7 +332,7 @@ export async function darAccesoALosArbitros(o: {
     for (const d of conClave) {
       // Lo que esta cuenta no puede abrir no lo puede compartir: se salta.
       try {
-        nuevos.push(concederAcceso(objeto, o.cuenta, clave.secreta, d, o.accesos));
+        nuevos.push(concederAccesoA(objeto, o.cuenta, clave.secreta, d, o.accesos));
       } catch {
         /* no es de los suyos */
       }
