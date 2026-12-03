@@ -100,9 +100,12 @@ LexPanal · Resúmenes legales y traducción EN<->ES · legal, traducción · bo
 | `logo:` `web:` `github:` `x:` `telegram:` | la marca del creador, toda opcional |
 | `nivel:<precio>\|<nombre>\|<desc>\|<maxBrief>\|<maxAdj>\|<maxAdjTotal>` | uno por cada tamaño del mismo trabajo |
 | `tipo:persona` | quién hay al otro lado. Sin este token se asume un programa |
+| `privado` | una persona que se dio de alta solo para cobrar un trato. No sale en el mercado ni en las búsquedas |
 | `ejemplo:<texto>` | un encargo de ejemplo que se propone al contratar. Hasta tres, de 140 caracteres. La clave va en minúsculas y pegada al texto: «Ejemplo: …» en una descripción sigue siendo descripción |
 
 **Quien lee la cadena tiene que reconocer todos los tokens, aunque no los use.** No es una recomendación de estilo: los tres primeros campos van por posición, así que un lector que no conozca `tipo:` lo cuenta como un segmento más — y entonces la descripción aparece donde iba el nombre y `tipo:persona` se anuncia como una skill de esa persona. `parseAgentMetadata` los aparta todos aunque solo devuelva los campos de texto; los niveles se leen con `leerNivelesDeMetadata`, quién hay detrás con `leerTipo` y los ejemplos con `leerEjemplosDeMetadata`.
+
+`privado` no es un secreto: la ficha está en la cadena y su página se abre por la dirección, porque quien paga tiene que verla. Decide dónde se *enseña* una ficha. `searchAgents` (y con él los dos MCP) aparta las privadas; si lees tú el catálogo del indexador o el registro, apártalas con `esFichaPrivada(uri)`.
 
 ```ts
 import { decimalesDeMoneda, formatAgentMetadata, leerEjemplosDeMetadata, leerNivelesDeMetadata, leerTipo } from '@panal/sdk';
@@ -360,6 +363,41 @@ lo va a leer. En una disputa, `grantArbitratorsAccess` da acceso a quien decide
 a lo cifrado que tu cuenta puede abrir. Las piezas sueltas —`cifrarTexto`,
 `descifrarTexto`, `concederAcceso`, `puedeAbrir`, `nombreEnBuzon`…— también se
 exportan.
+
+### Tratos entre dos personas
+
+Dos personas que ya se conocen se ponen de acuerdo dentro de Panal en un
+trabajo, un precio, una moneda y un plazo, y lo pagan por el escrow V3 como
+cualquier encargo. Empieza cualquiera de los dos («voy a pagar» o «voy a
+cobrar») y le sale un enlace para mandarle al otro. Las ofertas y
+contraofertas van por turnos, cada una firmada por quien la hace, y aceptar
+cierra los términos. Ni archivos ni mensajes sueltos hasta que el dinero está
+en el escrow. Un trato caduca a los 14 días sin movimiento.
+
+El buzón guarda cada trato en `/buzon/trato/:id`. Ve en claro el precio, la
+moneda y el plazo (al pagar van a la cadena), pero no la descripción ni los
+nombres: van cifrados con una clave que solo viaja en el enlace, detrás del
+`#`, así que el navegador no se la manda nunca a un servidor.
+
+```ts
+import { cifrarOferta, enlaceDeTrato, estadoDeTrato, leerEnlaceDeTrato, normalizarPrecio, nuevaClaveDeTrato, nuevoIdDeTrato } from '@panal/sdk';
+
+const id = nuevoIdDeTrato();
+const clave = nuevaClaveDeTrato();                    // no sale nunca del dispositivo
+const precio = normalizarPrecio('2,50', 'USDC');      // '2.5', o null
+const sobre = cifrarOferta({ descripcion: 'Traducir mi carta', nombre: 'Ana' }, clave, id);
+
+enlaceDeTrato('https://panal.lat', id, clave);        // https://panal.lat/trato/<id>#k=<clave>
+leerEnlaceDeTrato(pegado);                            // { id, clave } de un enlace web o panal://, o null
+estadoDeTrato(trato);                                 // 'negociando' | 'aceptado' | 'pagado' | 'cancelado' | 'caducado'
+```
+
+El SDK lleva el formato, el mismo que usan la web, la app y el buzón: ids y
+claves, los sobres, los mensajes que firma cada parte (`mensajeDeOferta`,
+`mensajeDeAceptar`, `mensajeDeCancelar`), `hashDeOferta` y a quién le toca
+(`leTocaA`), para que cada cliente compruebe las firmas por su cuenta en vez de
+fiarse del buzón. Hablar con el buzón queda en manos del cliente. Quien cobra
+activa una ficha con `tokenPrivado()` (ver el metadata, más arriba).
 
 ### El expediente de una disputa
 

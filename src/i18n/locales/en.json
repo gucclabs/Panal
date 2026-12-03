@@ -3225,6 +3225,8 @@
     "reintentar": "Try again",
     "sinClave": "The deal key is missing",
     "sinClaveTexto": "Open the full link you were sent: the key is at the end, after #k=. Without it you can see the price and deadline, but not the work.",
+    "abrirEnApp": "Open in the Panal app",
+    "abrirEnAppNota": "If you have the Panal app on this phone, the deal opens there and you sign with its wallet.",
     "ilegible": "This key doesn't open the description.",
     "sobreLaMesa": "On the table",
     "acordado": "Agreed",

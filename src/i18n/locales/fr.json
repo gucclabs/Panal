@@ -3225,6 +3225,8 @@
     "reintentar": "Réessayer",
     "sinClave": "Il manque la clé de l'accord",
     "sinClaveTexto": "Ouvrez le lien complet qu'on vous a envoyé : la clé est à la fin, après #k=. Sans elle, on voit le prix et le délai, mais pas le travail.",
+    "abrirEnApp": "Ouvrir dans l'app Panal",
+    "abrirEnAppNota": "Si l'app Panal est installée sur ce téléphone, l'accord s'ouvre dedans et vous signez avec son portefeuille.",
     "ilegible": "Cette clé n'ouvre pas la description.",
     "sobreLaMesa": "Sur la table",
     "acordado": "Convenu",

@@ -36,22 +36,11 @@ import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
-import {
-  credencialDeEncargo,
-  credencialDeEntrega,
-  dejarEntregaEnBuzon,
-  descargarArchivoDelBuzon,
-  esBuzon,
-  extractBotUrl,
-  leerEncargoDelBuzon,
-  subirArchivoDeEntrega,
-  urlDeBuzon,
-  type Credencial,
-} from '@/lib/botEndpoint';
-import { appendFilesManifest, type DeliveredFile } from '@/lib/deliveredFiles';
+import { esBuzon, extractBotUrl, type Credencial } from '@/lib/botEndpoint';
+import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido } from '@/lib/entregaDeEncargo';
 import { describirArchivo, tamanoLegible, MAX_ADJUNTOS, type Adjunto } from '@/lib/adjuntos';
-import { cifrarArchivo, cifrarTexto, descifrarTexto, esTextoCifrado, parseAttachmentsManifest, type Destinatario } from '@panal/sdk';
-import { abrirArchivo, clavePublicaDe, miClave, nombreEnBuzon, publicarMiClave } from '@/lib/cifrado';
+import { parseAttachmentsManifest } from '@panal/sdk';
+import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { hayEntrega } from '@/lib/expedientes';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
@@ -391,33 +380,18 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     if (!miBuzon || !address) return;
     setEncargo({ estado: 'pidiendo' });
     try {
-      const cred = await credencialDeEncargo(task.id, (mensaje) =>
-        signMessageAsync({ message: mensaje }),
-      );
+      // Su buzón y, si no está, el del tablón; descifrado si va cifrado
+      // (lib/entregaDeEncargo.ts, el mismo código que la app).
+      const { texto, cifrado, cred } = await leerLoPedido({
+        botUrl: miBuzon,
+        taskId: task.id,
+        yo: address as Address,
+        firmar: (mensaje) => signMessageAsync({ message: mensaje }),
+      });
       // Se guarda: la misma firma abre el texto y los archivos que traiga, y
       // una ventana de wallet por archivo sería una ventana de más cada vez.
       setCredEncargo(cred);
-      /**
-       * Primero mi buzón; si ahí no está, el del tablón.
-       *
-       * Un encargo que cogí del tablón se quedó donde esperaba —bajo la
-       * dirección cero—, no en el mío: cuando su cliente lo publicó yo no era
-       * nadie todavía. La firma es la misma para los dos, así que buscar en el
-       * segundo no cuesta otra ventana de wallet.
-       */
-      const texto =
-        (await leerEncargoDelBuzon(miBuzon, task.id, address, cred)) ??
-        (await leerEncargoDelBuzon(urlDeBuzon(ZERO_ADDRESS), task.id, address, cred).catch(
-          () => null,
-        ));
-      if (texto !== null && esTextoCifrado(texto)) {
-        // Cifrado para esta cuenta: se abre aquí, con su clave. La primera vez
-        // de la sesión es una firma más; el texto en claro no sale del navegador.
-        const clave = await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }));
-        setEncargo({ estado: 'listo', texto: descifrarTexto(texto, address as Address, clave.secreta), cifrado: true });
-        return;
-      }
-      setEncargo(texto === null ? { estado: 'nada' } : { estado: 'listo', texto });
+      setEncargo(texto === null ? { estado: 'nada' } : { estado: 'listo', texto, ...(cifrado ? { cifrado: true } : {}) });
     } catch (err) {
       console.warn(`[panal] no se pudo leer el encargo: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
       setEncargo({ estado: 'error' });
@@ -429,30 +403,19 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     if (!miBuzon || !address || !credEncargo) return;
     setBajando(archivo.name);
     try {
-      // Cifrado, el buzón lo guarda con un nombre opaco y lo que baja son los
-      // bytes cifrados: se comprueban contra el hash anunciado y luego se abren.
-      const cifrado = encargo?.cifrado === true;
-      const bajado = await descargarArchivoDelBuzon(
-        miBuzon,
-        task.id,
-        cifrado ? { ...archivo, name: nombreEnBuzon(archivo.hash) } : archivo,
-        address,
-        credEncargo,
-      );
-      const blob = cifrado
-        ? new Blob(
-            [
-              abrirArchivo(
-                new Uint8Array(await bajado.arrayBuffer()),
-                address as Address,
-                await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje })),
-              ) as BlobPart,
-            ],
-            { type: archivo.mime || 'application/octet-stream' },
-          )
-        : bajado;
+      // Comprobado contra su hash y, si iba cifrado, abierto con la clave de
+      // esta cuenta (lib/entregaDeEncargo.ts, el mismo código que la app).
+      const bytes = await bajarArchivoDelEncargo({
+        botUrl: miBuzon,
+        taskId: task.id,
+        archivo,
+        cifrado: encargo?.cifrado === true,
+        cred: credEncargo,
+        yo: address as Address,
+        firmar: (mensaje) => signMessageAsync({ message: mensaje }),
+      });
       // Se revisa antes de guardarlo: lo que manda un cliente puede ser una trampa.
-      await guardarComoArchivo(archivo.name, new Uint8Array(await blob.arrayBuffer()), archivo.mime);
+      await guardarComoArchivo(archivo.name, bytes, archivo.mime);
     } catch {
       toast.error(t('tasks.buzon.archivoError', { name: archivo.name }));
     } finally {
@@ -501,49 +464,18 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     void (async () => {
       let texto = deliverText;
       try {
-        // UNA firma para toda la entrega: los archivos y el texto. Lleva la
-        // caducidad dentro, así que reusarla no la alarga.
-        const cred = await credencialDeEntrega(dialog.task.id, (mensaje) =>
-          signMessageAsync({ message: mensaje }),
-        );
-        /**
-         * Cifrada, si su cliente publicó su clave: para él y para quien la
-         * entrega, que tiene que poder releerla. Si no la publicó, como
-         * siempre: no hay a quién cifrársela.
-         */
-        const yo = address as Address;
-        const suClave = await clavePublicaDe(dialog.task.client as Address);
-        const para: Destinatario[] | null = suClave
-          ? [
-              { cuenta: dialog.task.client as Address, clave: suClave },
-              { cuenta: yo, clave: (await miClave(yo, (mensaje) => signMessageAsync({ message: mensaje }))).publica },
-            ]
-          : null;
-        const entregados: DeliveredFile[] = [];
-        for (const a of adjuntos) {
-          const bytes = para ? new Uint8Array(cifrarArchivo(a.bytes, para)) : a.bytes;
-          const hash = para ? keccak256(bytes) : a.hash;
-          const path = await subirArchivoDeEntrega(
-            miBuzon,
-            dialog.task.id,
-            { name: para ? nombreEnBuzon(hash) : a.name, bytes, ...(para ? {} : { mime: a.mime }) },
-            address,
-            cred,
-          );
-          entregados.push({
-            name: a.name,
-            size: bytes.byteLength,
-            hash,
-            ...(a.mime ? { mime: a.mime } : {}),
-            path,
-          });
-        }
-        // El manifiesto va DENTRO del texto que se ancla: por eso el hash de
-        // cada archivo queda respaldado por la cadena y el cliente puede
-        // comprobar los bytes que se baje.
-        texto = appendFilesManifest(deliverText, entregados);
-        if (para) texto = cifrarTexto(texto, para);
-        await dejarEntregaEnBuzon(miBuzon, dialog.task.id, texto, address, cred);
+        // UNA firma para los archivos y el texto, cifrados para el cliente si
+        // publicó su clave, y con el manifiesto dentro de lo que se ancla
+        // (lib/entregaDeEncargo.ts, el mismo código que la app).
+        texto = await entregarEnBuzon({
+          botUrl: miBuzon,
+          taskId: dialog.task.id,
+          cliente: dialog.task.client as Address,
+          yo: address as Address,
+          texto: deliverText,
+          adjuntos,
+          firmar: (mensaje) => signMessageAsync({ message: mensaje }),
+        });
       } catch (err) {
         setEnvio({
           estado: 'error',

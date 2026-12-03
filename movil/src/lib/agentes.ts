@@ -520,9 +520,17 @@ async function abiertasDe(direcciones: string[]): Promise<Map<string, number[]>>
   return salida;
 }
 
+/**
+ * Dónde guarda la caché los encargos de un agente. Exportada para que el panel
+ * apunte lo que se acaba de firmar sin esperar a releer la cadena.
+ */
+export function claveDeTareas(direccion: string | undefined): readonly unknown[] {
+  return ['tareas-de', activeChain.id, direccion?.toLowerCase()];
+}
+
 export function useTareasDe(direccion: string | undefined) {
   return useQuery<TareaDeAgente[]>({
-    queryKey: ['tareas-de', activeChain.id, direccion?.toLowerCase()],
+    queryKey: claveDeTareas(direccion),
     enabled: !!direccion && esDireccion(direccion),
     queryFn: () => tareasDe(direccion as Address),
     staleTime: 10_000,

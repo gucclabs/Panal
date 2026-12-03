@@ -37,11 +37,12 @@ import {
   type RolDeTrato,
   type TerminosDeTrato,
 } from '@panal/sdk';
-import { Check, Copy, Fuel, Handshake, Loader2, Lock, Share2, TriangleAlert, Wallet } from 'lucide-react';
+import { Check, Copy, Fuel, Handshake, Loader2, Lock, Share2, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
 import EmptyState from '@/components/EmptyState';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { useWallet } from '@/hooks/useWallet';
 import { ensureActiveChain } from '@/lib/ensureChain';
+import { enlaceTratoEnApp, esAndroid } from '@/lib/deepLinks';
 import { activeChain, publicClient } from '@/contracts/config';
 import { prepararLogo } from '@/lib/logoImagen';
 import { cn } from '@/lib/utils';
@@ -203,6 +204,18 @@ export default function Trato() {
           <strong className="block">{t('trato.sinClave')}</strong>
           {t('trato.sinClaveTexto')}
         </Aviso>
+      )}
+
+      {/* En Android, a la app: firma con la wallet del teléfono sin salir de
+          ella. Lo que ya está cerrado no tiene nada que hacer allí. */}
+      {clave && esAndroid() && trato.estado !== 'cancelado' && trato.estado !== 'caducado' && (
+        <div className="mb-4 flex flex-col items-start gap-1.5">
+          <a href={enlaceTratoEnApp(id, clave)} className={botonSecundario}>
+            <Smartphone size={15} aria-hidden />
+            {t('trato.abrirEnApp')}
+          </a>
+          <p className="px-1 text-[0.75rem] leading-relaxed text-ink-3">{t('trato.abrirEnAppNota')}</p>
+        </div>
       )}
 
       <TarjetaDeOferta
