@@ -18,7 +18,8 @@
     "chats": "聊天",
     "archivo": "档案",
     "cikEyebrow": "链上安全",
-    "cikDesc": "这个代币是陷阱吗？这个账户委托给清扫者了吗？住在 Monad 上的 AI 告诉你。"
+    "cikDesc": "这个代币是陷阱吗？这个账户委托给清扫者了吗？住在 Monad 上的 AI 告诉你。",
+    "tratos": "约定"
   },
   "lang": {
     "label": "语言"
@@ -3211,6 +3212,142 @@
     "contacto": {
       "titulo": "联系方式",
       "texto": "如对这些条款有任何疑问，请写信给我们："
+    }
+  },
+  "trato": {
+    "metaTitle": "直接约定 · Panal",
+    "titulo": "约定",
+    "firmando": "请在钱包中签名…",
+    "cargando": "正在打开约定…",
+    "noExiste": "该约定不存在或已被删除",
+    "noExisteTexto": "无人操作的约定会在 {{dias}} 天后删除。",
+    "errorCarga": "无法打开约定",
+    "reintentar": "重试",
+    "sinClave": "缺少约定密钥",
+    "sinClaveTexto": "请打开对方发给你的完整链接：密钥在末尾 #k= 之后。没有密钥只能看到价格和期限，看不到工作内容。",
+    "ilegible": "此密钥无法打开描述。",
+    "sobreLaMesa": "当前报价",
+    "acordado": "已商定",
+    "oferta": "第 {{n}} 号报价",
+    "historial": "之前的报价（{{n}}）",
+    "plazoEn": "{{dias}}内交付",
+    "pagasTu": "你付款",
+    "cobrasTu": "你收款",
+    "pagaNombre": "{{nombre}} 付款",
+    "cobraNombre": "{{nombre}} 收款",
+    "laOtraPersona": "对方",
+    "cancelado": "该约定已取消。",
+    "caducado": "该约定已过期：{{dias}} 天内无人操作。",
+    "otroTrato": "开始新的约定",
+    "mios": "此浏览器中的约定",
+    "fichaDescripcion": "Panal 上的约定工作",
+    "privacidad": "价格和期限公开可见；描述用链接中的密钥加密，Panal 无法读取。双方都接受之前没有人付款，付款会一直保存在托管中直到交付。",
+    "estado": {
+      "negociando": "协商中",
+      "aceptado": "已接受",
+      "pagado": "已付款",
+      "cancelado": "已取消",
+      "caducado": "已过期"
+    },
+    "nuevo": {
+      "titulo": "与另一个人的约定",
+      "intro": "在这里商定工作、价格和期限。双方都接受后，付款方把钱存入 Panal 的托管，收款方在交付时收到。",
+      "conecta": "连接钱包以开始约定。",
+      "rolPregunta": "你在这个约定中是哪一方？",
+      "yoPago": "我付款",
+      "yoCobro": "我收款",
+      "crear": "创建约定",
+      "pasos": {
+        "uno": "写下你的报价并签名，得到一个发给对方的链接。",
+        "dos": "对方接受或提出新的报价，直到双方达成一致。",
+        "tres": "付款方把钱存入托管；收款方交付并收款。"
+      }
+    },
+    "campos": {
+      "nombre": "你的名字",
+      "nombreAyuda": "对方看到的名字。",
+      "descripcion": "工作内容",
+      "descripcionAyuda": "需要知道的一切。不要附文件：文件在付款后再发。",
+      "enlaces": "内容含有链接。付款前，任何人都不应要求你打开任何东西：文件在钱进入托管之后再发。",
+      "precio": "价格",
+      "moneda": "币种",
+      "plazo": "交付期限（天）",
+      "fallo": {
+        "nombre": "请写下你的名字。",
+        "descripcion": "请描述工作内容。",
+        "precio": "请用数字写价格，例如 5 或 5.50。",
+        "minimo": "最低为 {{minimo}} {{moneda}}。",
+        "plazo": "在 {{min}} 到 {{max}} 天之间。"
+      }
+    },
+    "compartir": {
+      "titulo": "把这个链接发给对方",
+      "texto": "打开链接的人可以接受或提出新的报价。阅读所需的密钥就在链接里：只发给对的人。",
+      "copiar": "复制链接",
+      "copiado": "链接已复制",
+      "compartir": "分享"
+    },
+    "acciones": {
+      "volver": "返回",
+      "aceptar": "接受",
+      "aceptadoToast": "约定已接受",
+      "aceptarPagaNota": "接受还不会付款：等对方的账户准备好后你再付款。",
+      "contraofertar": "提出其他方案",
+      "tuOferta": "你的报价",
+      "enviarContraoferta": "发送我的报价",
+      "cancelar": "取消约定",
+      "cancelarConfirma": "取消约定？取消后无法恢复。",
+      "esperando": "等待 {{nombre}} 回复。",
+      "noEresParte": "该约定已有双方。",
+      "conecta": "连接钱包以回复。"
+    },
+    "aceptado": {
+      "listoCobrar": "你的账户已就绪。现在轮到 {{nombre}} 付款。",
+      "activarCuenta": "激活账户以收款",
+      "cuentaTexto": "会保存你的名字，可选一张照片。你不会出现在市场中：这只是为了让托管能付款给你，并让工作以加密方式送达。",
+      "activarBuzon": "激活我的加密信箱",
+      "buzonTexto": "你已有 Panal 账户。还缺你的加密密钥，订单才能加密送达：两次签名，无需 gas。",
+      "foto": "选择照片",
+      "quitarFoto": "移除",
+      "fotoMala": "无法使用这张图片，请换一张。",
+      "registrar": "激活我的账户",
+      "registrando": "正在注册… 请在钱包中确认",
+      "publicandoClave": "正在激活信箱… 请在钱包中签名",
+      "activada": "账户已可收款",
+      "sinMon": "你的钱包没有用于 gas 的 MON。{{nombre}} 可以在此页面发给你。",
+      "faltaGas": "你还差 {{falta}} MON 的 gas。请向 {{nombre}} 索要，或移除照片，照片最耗 gas。",
+      "regaloTitulo": "{{nombre}} 没有用于 gas 的 MON",
+      "regaloTexto": "没有 gas 就无法激活账户或交付。发送 {{mon}} MON 的成本不到一分钱。",
+      "regalo": "发送 {{mon}} MON",
+      "regaloEnviado": "已发送。{{nombre}} 现在有 gas 了。",
+      "esperandoRegistro": "等待 {{nombre}} 激活收款账户。激活后你就可以在这里付款。",
+      "pagarTexto": "钱会保存在 Panal 的托管中，直到 {{nombre}} 交付且你确认。如果对方没有按时接受订单，钱会退回给你。",
+      "pagar": "支付 {{importe}}",
+      "errorPago": "付款失败。请查看钱包：钱包里没有显示的就没有被扣款。",
+      "sinClaveCobra": "{{nombre}} 还没有激活加密信箱。",
+      "pasos": {
+        "cifrando": "正在加密订单…",
+        "aprobando": "正在授权币种… 请在钱包中确认",
+        "pagando": "正在付款… 请在钱包中确认",
+        "enviando": "正在发送订单… 请在钱包中签名",
+        "apuntando": "正在记录到约定…"
+      }
+    },
+    "pagado": {
+      "titulo": "已付款",
+      "texto": "钱已存入托管，订单编号 {{taskId}}。",
+      "paga": "跟进交付，并在聊天中与 {{nombre}} 沟通。",
+      "cobra": "在你的面板中接受订单并交付。付款方确认后你就会收款，或在审核期结束后自动收款。",
+      "irChat": "打开聊天",
+      "irPanel": "前往我的面板",
+      "briefFallo": "付款已完成，但订单没有送达信箱。请在面板中重新发送：钱在托管中是安全的。",
+      "apuntarFallo": "付款已完成（订单 {{taskId}}），但约定还不知道。"
+    },
+    "errores": {
+      "firma": "未签名，什么也没有发送。",
+      "turno": "对方先操作了。请查看现在的状态。",
+      "muchos": "从这里创建的新约定太多了。请稍后再试。",
+      "generico": "发送失败，请重试。"
     }
   }
 }

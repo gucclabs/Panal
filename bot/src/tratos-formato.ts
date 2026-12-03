@@ -1,0 +1,142 @@
+/**
+ * Panal Bot — el formato de los tratos (ofertas firmadas entre dos personas).
+ *
+ * Copia deliberada de la parte en claro de `sdk/src/tratos.ts`: el bot no
+ * depende del SDK (ver `tipo.ts`). Aquí no hay cifrado —el buzón no abre los
+ * sobres, solo los guarda—, solo lo que hace falta para comprobar una firma y
+ * unos términos. `scripts/test-tratos.ts` (en la raíz) compara las dos copias:
+ * si el hash o el mensaje de una oferta se calcularan distinto aquí y en la
+ * web, el buzón rechazaría todas las ofertas sin que nadie supiera por qué.
+ */
+
+import { keccak256, parseUnits, toBytes, type Address, type Hex } from 'viem';
+
+export const TRATO_V1 = 'panal-trato-1';
+
+export type RolDeTrato = 'paga' | 'cobra';
+export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON';
+export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON'];
+export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18 };
+export const MINIMO_DE_TRATO: Record<MonedaDeTrato, string> = { $PANAL: '1', USDC: '0.01', MON: '0.001' };
+export const PLAZO_MIN_DIAS = 1;
+export const PLAZO_MAX_DIAS = 60;
+export const MAX_OFERTAS_TRATO = 20;
+export const CADUCIDAD_TRATO_DIAS = 14;
+export const MAX_SOBRE_TRATO = 24_000;
+
+export interface TerminosDeTrato {
+  precio: string;
+  moneda: MonedaDeTrato;
+  plazoDias: number;
+}
+
+export interface OfertaDeTrato {
+  n: number;
+  de: Address;
+  rol: RolDeTrato;
+  terminos: TerminosDeTrato;
+  sobre: string;
+  firma: Hex;
+  ts: number;
+}
+
+export interface Trato {
+  v: 1;
+  id: string;
+  rolDelCreador: RolDeTrato;
+  creador: Address;
+  otra: Address | null;
+  ofertas: OfertaDeTrato[];
+  aceptado?: { por: Address; n: number; firma: Hex; ts: number };
+  cancelado?: { por: Address; firma: Hex; ts: number };
+  tarea?: { taskId: string; ts: number };
+  creado: number;
+  actualizado: number;
+}
+
+export type EstadoDeTrato = 'negociando' | 'aceptado' | 'pagado' | 'cancelado' | 'caducado';
+
+export function esIdDeTrato(id: string): boolean {
+  return /^[0-9a-f]{32}$/.test(id);
+}
+
+export function normalizarPrecio(texto: string, moneda: MonedaDeTrato): string | null {
+  const t = texto.trim().replace(',', '.');
+  if (!/^\d{1,12}(\.\d{1,18})?$/.test(t)) return null;
+  let [entero, dec = ''] = t.split('.') as [string, string?];
+  entero = entero.replace(/^0+(?=\d)/, '');
+  dec = (dec ?? '').replace(/0+$/, '');
+  if (dec.length > DECIMALES_DE_TRATO[moneda]) return null;
+  const canon = dec ? `${entero}.${dec}` : entero;
+  return canon === '0' ? null : canon;
+}
+
+export function importeDeTrato(t: TerminosDeTrato): bigint {
+  return parseUnits(t.precio, DECIMALES_DE_TRATO[t.moneda]);
+}
+
+export function falloDeTerminos(t: TerminosDeTrato): 'moneda' | 'precio' | 'minimo' | 'plazo' | null {
+  if (!MONEDAS_DE_TRATO.includes(t.moneda)) return 'moneda';
+  if (normalizarPrecio(t.precio, t.moneda) !== t.precio) return 'precio';
+  if (importeDeTrato(t) < parseUnits(MINIMO_DE_TRATO[t.moneda], DECIMALES_DE_TRATO[t.moneda])) return 'minimo';
+  if (!Number.isInteger(t.plazoDias) || t.plazoDias < PLAZO_MIN_DIAS || t.plazoDias > PLAZO_MAX_DIAS) return 'plazo';
+  return null;
+}
+
+export function hashDeOferta(
+  id: string,
+  n: number,
+  de: Address,
+  rol: RolDeTrato,
+  terminos: TerminosDeTrato,
+  sobre: string,
+): Hex {
+  const canonico = JSON.stringify({
+    v: TRATO_V1,
+    id,
+    n,
+    de: de.toLowerCase(),
+    rol,
+    precio: terminos.precio,
+    moneda: terminos.moneda,
+    plazoDias: terminos.plazoDias,
+    sobre,
+  });
+  return keccak256(toBytes(canonico));
+}
+
+function lineaDeTerminos(t: TerminosDeTrato): string {
+  return `${t.precio} ${t.moneda}, ${t.plazoDias} ${t.plazoDias === 1 ? 'día' : 'días'}`;
+}
+
+export function mensajeDeOferta(id: string, n: number, rol: RolDeTrato, t: TerminosDeTrato, hash: Hex): string {
+  return [
+    `Panal · trato ${id}`,
+    `Oferta n.º ${n}: ${lineaDeTerminos(t)}`,
+    `Yo ${rol === 'paga' ? 'pago' : 'cobro'}`,
+    `Contenido: ${hash.toLowerCase()}`,
+  ].join('\n');
+}
+
+export function mensajeDeAceptar(id: string, n: number, t: TerminosDeTrato, hash: Hex): string {
+  return [`Panal · trato ${id}`, `Acepto la oferta n.º ${n}: ${lineaDeTerminos(t)}`, `Contenido: ${hash.toLowerCase()}`].join('\n');
+}
+
+export function mensajeDeCancelar(id: string): string {
+  return `Panal · trato ${id}\nCancelo el trato`;
+}
+
+export function rolContrario(r: RolDeTrato): RolDeTrato {
+  return r === 'paga' ? 'cobra' : 'paga';
+}
+
+export function estadoDeTrato(t: Trato, ahoraMs: number = Date.now()): EstadoDeTrato {
+  if (t.tarea) return 'pagado';
+  if (t.cancelado) return 'cancelado';
+  if (ahoraMs - t.actualizado > CADUCIDAD_TRATO_DIAS * 86_400_000) return 'caducado';
+  return t.aceptado ? 'aceptado' : 'negociando';
+}
+
+export function partesDe(t: Trato): { paga: Address | null; cobra: Address | null } {
+  return t.rolDelCreador === 'paga' ? { paga: t.creador, cobra: t.otra } : { paga: t.otra, cobra: t.creador };
+}

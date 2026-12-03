@@ -18,7 +18,8 @@
     "chats": "Chats",
     "archivo": "Archive",
     "cikEyebrow": "On-chain security",
-    "cikDesc": "Is this token a trap, or is this account delegated to a sweeper? The AI that lives on Monad tells you."
+    "cikDesc": "Is this token a trap, or is this account delegated to a sweeper? The AI that lives on Monad tells you.",
+    "tratos": "Deals"
   },
   "lang": {
     "label": "Language"
@@ -3211,6 +3212,142 @@
     "contacto": {
       "titulo": "Contact",
       "texto": "For any question about these terms, write to us:"
+    }
+  },
+  "trato": {
+    "metaTitle": "Direct deal · Panal",
+    "titulo": "Deal",
+    "firmando": "Sign in your wallet…",
+    "cargando": "Opening the deal…",
+    "noExiste": "This deal doesn't exist or was deleted",
+    "noExisteTexto": "Deals nobody touches are deleted after {{dias}} days.",
+    "errorCarga": "Couldn't open the deal",
+    "reintentar": "Try again",
+    "sinClave": "The deal key is missing",
+    "sinClaveTexto": "Open the full link you were sent: the key is at the end, after #k=. Without it you can see the price and deadline, but not the work.",
+    "ilegible": "This key doesn't open the description.",
+    "sobreLaMesa": "On the table",
+    "acordado": "Agreed",
+    "oferta": "Offer #{{n}}",
+    "historial": "Earlier offers ({{n}})",
+    "plazoEn": "Delivery in {{dias}}",
+    "pagasTu": "you pay",
+    "cobrasTu": "you get paid",
+    "pagaNombre": "{{nombre}} pays",
+    "cobraNombre": "{{nombre}} gets paid",
+    "laOtraPersona": "the other person",
+    "cancelado": "This deal was cancelled.",
+    "caducado": "This deal expired: nobody touched it for {{dias}} days.",
+    "otroTrato": "Start another deal",
+    "mios": "Your deals in this browser",
+    "fichaDescripcion": "Work by deal on Panal",
+    "privacidad": "The price and deadline are visible; the description is encrypted with the key in the link and Panal can't read it. Nobody pays anything until both sides accept, and the payment stays in escrow until delivery.",
+    "estado": {
+      "negociando": "Negotiating",
+      "aceptado": "Accepted",
+      "pagado": "Paid",
+      "cancelado": "Cancelled",
+      "caducado": "Expired"
+    },
+    "nuevo": {
+      "titulo": "A deal with another person",
+      "intro": "Agree on the work, the price and the deadline here. Once you both accept, the one who pays puts the money in Panal's escrow and the one who gets paid receives it on delivery.",
+      "conecta": "Connect your wallet to start a deal.",
+      "rolPregunta": "What's your side of this deal?",
+      "yoPago": "I pay",
+      "yoCobro": "I get paid",
+      "crear": "Create the deal",
+      "pasos": {
+        "uno": "You write your offer and sign it. You get a link for the other person.",
+        "dos": "They accept or reply with another offer, until you both agree.",
+        "tres": "The one who pays puts the money in escrow; the one who gets paid delivers and is paid."
+      }
+    },
+    "campos": {
+      "nombre": "Your name",
+      "nombreAyuda": "How the other person will see you.",
+      "descripcion": "The work",
+      "descripcionAyuda": "Everything they need to know. No files: those come after payment.",
+      "enlaces": "It has links. Before paying, nobody should ask you to open anything: files come later, with the money already in escrow.",
+      "precio": "Price",
+      "moneda": "Currency",
+      "plazo": "Delivery time (days)",
+      "fallo": {
+        "nombre": "Write your name.",
+        "descripcion": "Describe the work.",
+        "precio": "Write a price in numbers, like 5 or 5.50.",
+        "minimo": "The minimum is {{minimo}} {{moneda}}.",
+        "plazo": "Between {{min}} and {{max}} days."
+      }
+    },
+    "compartir": {
+      "titulo": "Send this link to the other person",
+      "texto": "Whoever opens it can accept or reply with another offer. The key to read it is in the link: share it only with the right person.",
+      "copiar": "Copy link",
+      "copiado": "Link copied",
+      "compartir": "Share"
+    },
+    "acciones": {
+      "volver": "Back",
+      "aceptar": "Accept",
+      "aceptadoToast": "Deal accepted",
+      "aceptarPagaNota": "Accepting doesn't pay anything yet: you pay afterwards, once the other person's account is ready.",
+      "contraofertar": "Propose something else",
+      "tuOferta": "Your offer",
+      "enviarContraoferta": "Send my offer",
+      "cancelar": "Cancel the deal",
+      "cancelarConfirma": "Cancel the deal? It can't be resumed.",
+      "esperando": "Waiting for {{nombre}} to reply.",
+      "noEresParte": "This deal already has both of its sides.",
+      "conecta": "Connect your wallet to reply."
+    },
+    "aceptado": {
+      "listoCobrar": "Your account is ready. Now it's {{nombre}}'s turn to pay.",
+      "activarCuenta": "Activate your account to get paid",
+      "cuentaTexto": "Your name is saved and, if you like, a photo. You don't appear in the marketplace: it only lets the escrow pay you and the work reach you encrypted.",
+      "activarBuzon": "Activate my encrypted inbox",
+      "buzonTexto": "You already have a Panal account. Your encryption key is missing so the job reaches you encrypted: two signatures, no gas.",
+      "foto": "Choose photo",
+      "quitarFoto": "Remove",
+      "fotoMala": "That image couldn't be used. Try another one.",
+      "registrar": "Activate my account",
+      "registrando": "Registering… confirm in your wallet",
+      "publicandoClave": "Activating your inbox… sign in your wallet",
+      "activada": "Account ready to get paid",
+      "sinMon": "Your wallet has no MON for gas. {{nombre}} can send you some from this page.",
+      "faltaGas": "You're {{falta}} MON short for gas. Ask {{nombre}} for it, or remove the photo, which is what costs the most.",
+      "regaloTitulo": "{{nombre}} has no MON for gas",
+      "regaloTexto": "Without gas they can't activate their account or deliver. Sending them {{mon}} MON costs less than a cent.",
+      "regalo": "Send {{mon}} MON",
+      "regaloEnviado": "Sent. {{nombre}} has gas now.",
+      "esperandoRegistro": "Waiting for {{nombre}} to activate their account to get paid. Once they do, you can pay here.",
+      "pagarTexto": "The money stays in Panal's escrow until {{nombre}} delivers and you approve. If they don't accept the job in time, you get it back.",
+      "pagar": "Pay {{importe}}",
+      "errorPago": "Couldn't pay. Check your wallet: nothing was charged that doesn't show there.",
+      "sinClaveCobra": "{{nombre}} hasn't activated their encrypted inbox yet.",
+      "pasos": {
+        "cifrando": "Encrypting the job…",
+        "aprobando": "Authorizing the currency… confirm in your wallet",
+        "pagando": "Paying… confirm in your wallet",
+        "enviando": "Sending the job… sign in your wallet",
+        "apuntando": "Recording it in the deal…"
+      }
+    },
+    "pagado": {
+      "titulo": "Paid",
+      "texto": "The money is in escrow with job #{{taskId}}.",
+      "paga": "Follow the delivery and talk to {{nombre}} in the chat.",
+      "cobra": "Accept the job and deliver it from your dashboard. You get paid when the payer approves it, or automatically once the review period ends.",
+      "irChat": "Open the chat",
+      "irPanel": "Go to my dashboard",
+      "briefFallo": "The payment went through, but the job didn't reach the inbox. Resend it from your dashboard: the money is safe in escrow.",
+      "apuntarFallo": "The payment went through (job #{{taskId}}), but the deal doesn't know yet."
+    },
+    "errores": {
+      "firma": "Not signed. Nothing was sent.",
+      "turno": "The other person moved first. See where it stands now.",
+      "muchos": "Too many new deals from here. Try again in a while.",
+      "generico": "Couldn't send. Try again."
     }
   }
 }

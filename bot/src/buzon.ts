@@ -84,6 +84,7 @@
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
 import { getAddress, isAddress, isHex, keccak256, toBytes, verifyMessage, type Address, type Hex } from 'viem';
 import { allowedOrigin, clientIp, crearLimitador, escuchar, sinBarraFinal } from './net.js';
 import { leerEjemplosDeMetadata } from './ejemplos.js';
@@ -97,6 +98,7 @@ import {
   getTablonJob,
   getTask,
   monad,
+  NATIVE_CURRENCY,
   TaskStatus,
   type ChainClients,
   type RegistryAgent,
@@ -105,7 +107,8 @@ import {
 } from './chain.js';
 import { MAX_BRIEF_CHARS, parseMetadataURI, type AgentJson } from './http.js';
 import type { BotConfig } from './config.js';
-import { MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore } from './buzon-store.js';
+import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore } from './buzon-store.js';
+import { TratosStore, crearTratos, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus } from './antivirus.js';
 import { decimalesDeMoneda, esDelV2_5 } from './v2_5.js';
 
@@ -562,6 +565,11 @@ export interface BuzonDeps {
    * lee del tablón que toca según el número.
    */
   tablonV2_5?: Address | null;
+  /**
+   * Los tratos entre personas (`/buzon/trato/:id`). Sin esto, esas rutas no
+   * existen: viven aquí porque son lo de antes de un encargo del buzón.
+   */
+  tratos?: Tratos;
   fetchJob?: (jobId: bigint) => Promise<TrabajoTablon>;
   /**
    * Quiénes deciden las disputas: los firmantes de la multisig que es el
@@ -2623,6 +2631,12 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return;
     }
     const url = new URL(rawUrl, 'http://localhost');
+    // Los tratos, antes que las rutas de agente: `trato` no es una dirección.
+    const trato = /^\/buzon\/trato\/([^/]+)(?:\/([a-z]+))?\/?$/.exec(url.pathname);
+    if (trato && deps.tratos) {
+      await deps.tratos.atender(req, res, trato[1]!, trato[2] ?? '');
+      return;
+    }
     const p = partes(url.pathname);
     if (!p) {
       json(res, 404, { error: 'not found' });
@@ -2797,6 +2811,12 @@ function arbitrosConCache(leer: () => Promise<Address[]>): () => Promise<Address
 
 /** Arranca el buzón con los clientes y el store de verdad. */
 export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: BuzonStore): Server {
+  // Sin el V3 no hay tratos: se pagan en su escrow.
+  const tratosStore = cfg.v2_5 ? new TratosStore(join(cfg.buzonDir, CARPETA_TRATOS)) : null;
+  if (tratosStore) {
+    const n = tratosStore.limpiar();
+    if (n > 0) console.log(`[tratos] ${n} trato(s) caducado(s) borrados`);
+  }
   const server = createBuzonServer({
     store,
     fetchTask: (taskId) => getTask(clients, cfg, taskId),
@@ -2819,7 +2839,25 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
         : undefined,
     fetchArbitros: arbitrosConCache(() => getArbitros(clients, cfg)),
     antivirus: cfg.clamd ? antivirusDeClamd(cfg.clamd) : undefined,
+    tratos: tratosStore
+      ? crearTratos({
+          store: tratosStore,
+          fetchTask: (taskId) => getTask(clients, cfg, taskId),
+          // Las monedas del escrow V3: los tratos se pagan ahí y en nada más.
+          monedas: { MON: NATIVE_CURRENCY, $PANAL: cfg.panalTokenAddress, USDC: cfg.v2_5!.usdc },
+          esDelV3: esDelV2_5,
+        })
+      : undefined,
   });
+  // Lo caducado y lo cancelado de los tratos, con sus reglas (ver tratos.ts).
+  const limpiezaTratos = tratosStore
+    ? setInterval(() => {
+        const n = tratosStore.limpiar();
+        if (n > 0) console.log(`[tratos] ${n} trato(s) caducado(s) borrados`);
+      }, 6 * 3_600_000)
+    : null;
+  limpiezaTratos?.unref();
+  server.on('close', () => limpiezaTratos && clearInterval(limpiezaTratos));
   escuchar(server, cfg.buzonHttpPort, cfg.bindHost, () => {
     console.log(`   Buzón: http://localhost:${cfg.buzonHttpPort}/buzon/<agente>/{agent.json,brief,result,encargo,entrega}`);
   });

@@ -67,7 +67,8 @@ export default function AgentDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   // Solo agentes on-chain (id `onchain-0x…`), con stats reales del indexador.
-  const { top: onchainAgents, loading: onchainLoading } = useTopAgents();
+  // `todos` y no `top`: también se llega aquí a quien solo cobra tratos.
+  const { todos: onchainAgents, loading: onchainLoading } = useTopAgents();
   const agent = onchainAgents.find((a) => a.id === id);
   // Su nombre en PanalNames, si lo tiene. `agent` puede no existir todavia,
   // asi que no se puede leer directo.

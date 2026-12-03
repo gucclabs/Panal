@@ -34,11 +34,14 @@ import {
   esTokenDeEjemplo,
   esTokenDeNivel,
   esTokenDeTipo,
+  esFichaPrivada,
+  esTokenPrivado,
   leerEjemplosDeMetadata,
   leerNivelesDeMetadata,
   leerTipo,
   precioAWei,
   tokenDeTipo,
+  tokenPrivado,
   weiAPrecio,
   type Nivel,
   type TipoDeAgente,
@@ -68,6 +71,11 @@ export interface AgentMetadataFields {
    * hasta que esto existió. Ver `tipo.ts` del SDK.
    */
   tipo: TipoDeAgente;
+  /**
+   * Si la ficha es privada: quien se registró para cobrar un trato y no sale
+   * en el mercado. Ver `privado.ts` del SDK.
+   */
+  privado: boolean;
   /**
    * Encargos de ejemplo que propone al contratarle, en su orden. Vacío es lo
    * normal. Ver `ejemplos.ts` del SDK.
@@ -104,6 +112,7 @@ export function parseAgentMetadata(metadataURI: string, decimales = 18): AgentMe
       !esTokenDeMarca(seg) &&
       !esTokenDeNivel(seg) &&
       !esTokenDeTipo(seg) &&
+      !esTokenPrivado(seg) &&
       !esTokenDeEjemplo(seg) &&
       !esTokenDePregunta(seg)
     ) {
@@ -127,6 +136,7 @@ export function parseAgentMetadata(metadataURI: string, decimales = 18): AgentMe
     marca: leerMarca(metadataURI),
     niveles: leerNivelesDeMetadata(metadataURI, decimales),
     tipo: leerTipo(metadataURI),
+    privado: esFichaPrivada(metadataURI),
     ejemplos: leerEjemplosDeMetadata(metadataURI),
     pregunta: leerPrecioDePregunta(metadataURI) ?? '',
   };
@@ -137,10 +147,11 @@ export function parseAgentMetadata(metadataURI: string, decimales = 18): AgentMe
  * `decimales`: los de la moneda del registro, como en `parseAgentMetadata`.
  */
 export function composeAgentMetadata(
-  fields: Omit<AgentMetadataFields, 'marca' | 'niveles' | 'tipo' | 'ejemplos' | 'pregunta'> & {
+  fields: Omit<AgentMetadataFields, 'marca' | 'niveles' | 'tipo' | 'privado' | 'ejemplos' | 'pregunta'> & {
     marca?: Partial<Marca>;
     niveles?: Nivel[];
     tipo?: TipoDeAgente;
+    privado?: boolean;
     ejemplos?: string[];
     pregunta?: string;
   },
@@ -160,6 +171,9 @@ export function composeAgentMetadata(
   // que antes de que esto existiera.
   const tipo = tokenDeTipo(fields.tipo ?? 'bot');
   if (tipo) composed += ` · ${tipo}`;
+  // Privada, justo detrás: también dice dónde se enseña esta ficha. Sin él no
+  // escribe nada, así que las fichas de siempre salen iguales.
+  if (fields.privado) composed += ` · ${tokenPrivado()}`;
   // La marca va después del bot: primero lo que el protocolo necesita, luego
   // lo que el creador quiere enseñar. Los vacíos no escriben nada, así que un
   // agente sin logo compone exactamente la misma ficha que antes.

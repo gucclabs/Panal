@@ -29,7 +29,9 @@ import Esqueletos from '~/componentes/Esqueletos';
  * saldrían con sobresaliente y el número no significa nada.
  */
 export default function Mercado(): React.ReactElement {
-  const { agents, loading } = usePanalAgents();
+  const { agents: todos, loading } = usePanalAgents();
+  // Sin las fichas privadas: quien solo cobra tratos no se ofrece aquí.
+  const agents = useMemo(() => todos.filter((a) => !a.privado), [todos]);
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<AgentCategory | null>(null);
   const T = useTextos();
