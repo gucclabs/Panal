@@ -225,7 +225,12 @@ export function currencySymbol(currency?: string | null): SimboloMoneda {
 
 /** Decimales de una moneda: USDC lleva 6; MON y $PANAL, 18. */
 export function decimalesDe(currency?: string | null): number {
-  return currencySymbol(currency) === 'USDC' ? 6 : 18;
+  return decimalesDeSimbolo(currencySymbol(currency));
+}
+
+/** Lo mismo desde el símbolo, para lo que solo guarda «USDC» y no la dirección. */
+export function decimalesDeSimbolo(simbolo: string): number {
+  return simbolo === 'USDC' ? 6 : 18;
 }
 
 /**

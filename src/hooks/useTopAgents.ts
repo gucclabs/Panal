@@ -30,7 +30,11 @@ import { mediaDelMercado, reputacionOrdenable, respaldo } from '@/lib/reputacion
 export type TopAgent = OnchainAgent;
 
 export function useTopAgents() {
-  const { agents, loading } = usePanalAgents();
+  const { agents: todos, loading } = usePanalAgents();
+  // El podio es mercado: sin las fichas privadas de quien solo cobra tratos.
+  // Pero `todos` sí las lleva: la página de alguien y su chat lo buscan por id,
+  // y a quien cobra un trato se le escribe desde ahí después de pagarle.
+  const agents = useMemo(() => todos.filter((a) => !a.privado), [todos]);
 
   const top = useMemo<TopAgent[]>(() => {
     // La media se calcula sobre la lista entera, no sobre el podio: es el
@@ -50,5 +54,5 @@ export function useTopAgents() {
     );
   }, [agents]);
 
-  return { top, loading };
+  return { top, todos, loading };
 }

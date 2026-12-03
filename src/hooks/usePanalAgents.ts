@@ -46,6 +46,8 @@ import {
   esTokenDeNivel,
   esTokenDePregunta,
   esTokenDeTipo,
+  esFichaPrivada,
+  esTokenPrivado,
   leerNivelesDeMetadata,
   leerPrecioDePregunta,
   leerTipo,
@@ -308,6 +310,7 @@ function parseMetadata(uri: string, addr: Address): { name: string; tagline: str
         !esTokenDeMarca(p) &&
         !esTokenDeNivel(p) &&
         !esTokenDeTipo(p) &&
+        !esTokenPrivado(p) &&
         // Los ejemplos y el precio de una pregunta tampoco son texto de la
         // ficha: sin apartarlos saldrían de skill en la lectura directa del
         // registro (el catálogo del indexador ya los apartaba).
@@ -409,6 +412,7 @@ function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
         // mercados. Un catálogo sin `metadataURI` (indexador viejo) no lo trae:
         // entonces sale 'ia', que es lo que se enseñaba antes.
         type: leerTipo(f.metadataURI) === 'persona' ? 'humano' : 'ia',
+        privado: esFichaPrivada(f.metadataURI),
         tagline: descripcion || 'Agente registrado on-chain en PanalRegistry.',
         description: descripcion || 'Agente registrado directamente en PanalRegistry (Monad mainnet).',
         // En la moneda del registro, con sus decimales: desde el registro V3
@@ -593,6 +597,7 @@ async function fetchOnchainAgents(idioma: string): Promise<OnchainAgent[]> {
       name: meta.name,
       category: categoriaDe(meta.skills, meta.tagline),
       type: leerTipo(data.metadataURI) === 'persona' ? 'humano' : 'ia',
+      privado: esFichaPrivada(data.metadataURI),
       tagline: meta.tagline || 'Agente registrado on-chain en PanalRegistry.',
       description:
         meta.tagline ||

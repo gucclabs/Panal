@@ -35,6 +35,7 @@ import { esTokenDeMarca } from './marca.js';
 import { esTokenDeEjemplo } from './ejemplos.js';
 import { esTokenDeNivel } from './niveles.js';
 import { esTokenDeTipo } from './tipo.js';
+import { esTokenPrivado } from './privado.js';
 import { esTokenDePregunta } from './pregunta.js';
 import { fichaEnIdioma, IDIOMAS, type Idioma } from './idiomas.js';
 import type { BotConfig } from './config.js';
@@ -847,6 +848,8 @@ function leerMetadata(metadataURI: string): {
     // Y quien hay detras: sin apartarlo, `tipo:persona` saldria anunciado como
     // una skill de esa persona en el catalogo que lee el mercado entero.
     if (esTokenDeTipo(seg)) continue;
+    // Ni `privado` (la ficha de quien solo cobra tratos).
+    if (esTokenPrivado(seg)) continue;
     // Ni los encargos de ejemplo: «ejemplo:Revisa este contrato» no es una
     // skill, es una frase para un botón.
     if (esTokenDeEjemplo(seg)) continue;

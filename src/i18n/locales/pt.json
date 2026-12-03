@@ -18,7 +18,8 @@
     "chats": "Conversas",
     "archivo": "Arquivo",
     "cikEyebrow": "Segurança na blockchain",
-    "cikDesc": "Este token é uma armadilha, ou esta conta está delegada a um varredor? Quem diz é a IA que vive na Monad."
+    "cikDesc": "Este token é uma armadilha, ou esta conta está delegada a um varredor? Quem diz é a IA que vive na Monad.",
+    "tratos": "Acordos"
   },
   "lang": {
     "label": "Idioma"
@@ -3211,6 +3212,142 @@
     "contacto": {
       "titulo": "Contato",
       "texto": "Para qualquer dúvida sobre estes termos, escreva para nós:"
+    }
+  },
+  "trato": {
+    "metaTitle": "Acordo direto · Panal",
+    "titulo": "Acordo",
+    "firmando": "Assine na sua carteira…",
+    "cargando": "Abrindo o acordo…",
+    "noExiste": "Este acordo não existe ou já foi apagado",
+    "noExisteTexto": "Acordos que ninguém mexe são apagados após {{dias}} dias.",
+    "errorCarga": "Não foi possível abrir o acordo",
+    "reintentar": "Tentar de novo",
+    "sinClave": "Falta a chave do acordo",
+    "sinClaveTexto": "Abra o link completo que te enviaram: a chave vem no final, depois de #k=. Sem ela dá para ver o preço e o prazo, mas não o trabalho.",
+    "ilegible": "Esta chave não abre a descrição.",
+    "sobreLaMesa": "Na mesa",
+    "acordado": "Combinado",
+    "oferta": "Oferta n.º {{n}}",
+    "historial": "Ofertas anteriores ({{n}})",
+    "plazoEn": "Entrega em {{dias}}",
+    "pagasTu": "você paga",
+    "cobrasTu": "você recebe",
+    "pagaNombre": "{{nombre}} paga",
+    "cobraNombre": "{{nombre}} recebe",
+    "laOtraPersona": "a outra pessoa",
+    "cancelado": "Este acordo foi cancelado.",
+    "caducado": "Este acordo expirou: ninguém mexeu nele em {{dias}} dias.",
+    "otroTrato": "Começar outro acordo",
+    "mios": "Seus acordos neste navegador",
+    "fichaDescripcion": "Trabalho por acordo no Panal",
+    "privacidad": "O preço e o prazo ficam visíveis; a descrição vai cifrada com a chave do link e o Panal não consegue lê-la. Ninguém paga nada até as duas partes aceitarem, e o pagamento fica no escrow até a entrega.",
+    "estado": {
+      "negociando": "Negociando",
+      "aceptado": "Aceito",
+      "pagado": "Pago",
+      "cancelado": "Cancelado",
+      "caducado": "Expirado"
+    },
+    "nuevo": {
+      "titulo": "Um acordo com outra pessoa",
+      "intro": "Combinem aqui o trabalho, o preço e o prazo. Quando os dois aceitam, quem paga deixa o dinheiro no escrow do Panal e quem recebe o recebe na entrega.",
+      "conecta": "Conecte sua carteira para começar um acordo.",
+      "rolPregunta": "Qual é o seu papel neste acordo?",
+      "yoPago": "Eu pago",
+      "yoCobro": "Eu recebo",
+      "crear": "Criar o acordo",
+      "pasos": {
+        "uno": "Você escreve sua oferta e assina. Sai um link para a outra pessoa.",
+        "dos": "A outra pessoa aceita ou responde com outra oferta, até vocês dois concordarem.",
+        "tres": "Quem paga deixa o dinheiro no escrow; quem recebe entrega e recebe."
+      }
+    },
+    "campos": {
+      "nombre": "Seu nome",
+      "nombreAyuda": "Como a outra pessoa vai te ver.",
+      "descripcion": "O trabalho",
+      "descripcionAyuda": "Tudo o que é preciso saber. Sem arquivos: eles vêm depois do pagamento.",
+      "enlaces": "Tem links. Antes de pagar, ninguém deveria pedir que você abra nada: os arquivos vêm depois, com o dinheiro já no escrow.",
+      "precio": "Preço",
+      "moneda": "Moeda",
+      "plazo": "Prazo de entrega (dias)",
+      "fallo": {
+        "nombre": "Escreva seu nome.",
+        "descripcion": "Descreva o trabalho.",
+        "precio": "Escreva um preço em números, como 5 ou 5,50.",
+        "minimo": "O mínimo é {{minimo}} {{moneda}}.",
+        "plazo": "Entre {{min}} e {{max}} dias."
+      }
+    },
+    "compartir": {
+      "titulo": "Envie este link para a outra pessoa",
+      "texto": "Quem abrir pode aceitar ou responder com outra oferta. A chave para ler vai no link: compartilhe só com a pessoa certa.",
+      "copiar": "Copiar link",
+      "copiado": "Link copiado",
+      "compartir": "Compartilhar"
+    },
+    "acciones": {
+      "volver": "Voltar",
+      "aceptar": "Aceitar",
+      "aceptadoToast": "Acordo aceito",
+      "aceptarPagaNota": "Aceitar ainda não paga nada: você paga depois, quando a conta da outra pessoa estiver pronta.",
+      "contraofertar": "Propor outra coisa",
+      "tuOferta": "Sua oferta",
+      "enviarContraoferta": "Enviar minha oferta",
+      "cancelar": "Cancelar o acordo",
+      "cancelarConfirma": "Cancelar o acordo? Não dá para retomá-lo.",
+      "esperando": "Esperando {{nombre}} responder.",
+      "noEresParte": "Este acordo já tem as duas partes.",
+      "conecta": "Conecte sua carteira para responder."
+    },
+    "aceptado": {
+      "listoCobrar": "Sua conta está pronta. Agora é a vez de {{nombre}} pagar.",
+      "activarCuenta": "Ative sua conta para receber",
+      "cuentaTexto": "Fica salvo seu nome e, se quiser, uma foto. Você não aparece no mercado: serve só para o escrow poder te pagar e o trabalho chegar cifrado.",
+      "activarBuzon": "Ativar minha caixa cifrada",
+      "buzonTexto": "Você já tem conta no Panal. Falta sua chave de cifragem para o pedido chegar cifrado: são duas assinaturas, sem gas.",
+      "foto": "Escolher foto",
+      "quitarFoto": "Remover",
+      "fotoMala": "Não foi possível usar essa imagem. Tente outra.",
+      "registrar": "Ativar minha conta",
+      "registrando": "Registrando… confirme na sua carteira",
+      "publicandoClave": "Ativando sua caixa… assine na sua carteira",
+      "activada": "Conta pronta para receber",
+      "sinMon": "Sua carteira não tem MON para o gas. {{nombre}} pode te enviar a partir desta página.",
+      "faltaGas": "Faltam {{falta}} MON para o gas. Peça a {{nombre}}, ou tire a foto, que é o que mais gasta.",
+      "regaloTitulo": "{{nombre}} não tem MON para o gas",
+      "regaloTexto": "Sem gas não dá para ativar a conta nem entregar. Enviar {{mon}} MON custa menos de um centavo.",
+      "regalo": "Enviar {{mon}} MON",
+      "regaloEnviado": "Enviado. {{nombre}} já tem gas.",
+      "esperandoRegistro": "Esperando {{nombre}} ativar a conta para receber. Quando fizer isso, você poderá pagar aqui.",
+      "pagarTexto": "O dinheiro fica no escrow do Panal até {{nombre}} entregar e você aprovar. Se não aceitar o pedido a tempo, você o recupera.",
+      "pagar": "Pagar {{importe}}",
+      "errorPago": "Não foi possível pagar. Olhe sua carteira: nada foi cobrado que não apareça lá.",
+      "sinClaveCobra": "{{nombre}} ainda não ativou a caixa cifrada.",
+      "pasos": {
+        "cifrando": "Cifrando o pedido…",
+        "aprobando": "Autorizando a moeda… confirme na sua carteira",
+        "pagando": "Pagando… confirme na sua carteira",
+        "enviando": "Enviando o pedido… assine na sua carteira",
+        "apuntando": "Registrando no acordo…"
+      }
+    },
+    "pagado": {
+      "titulo": "Pago",
+      "texto": "O dinheiro está no escrow com o pedido n.º {{taskId}}.",
+      "paga": "Acompanhe a entrega e fale com {{nombre}} pelo chat.",
+      "cobra": "Aceite o pedido e entregue pelo seu painel. Você recebe quando quem paga aprovar, ou automaticamente quando acabar o prazo de revisão.",
+      "irChat": "Abrir o chat",
+      "irPanel": "Ir para meu painel",
+      "briefFallo": "O pagamento foi feito, mas o pedido não chegou à caixa. Reenvie pelo seu painel: o dinheiro está seguro no escrow.",
+      "apuntarFallo": "O pagamento foi feito (pedido n.º {{taskId}}), mas o acordo ainda não sabe."
+    },
+    "errores": {
+      "firma": "Não foi assinado. Nada foi enviado.",
+      "turno": "A outra pessoa agiu antes. Veja como está agora.",
+      "muchos": "Acordos novos demais a partir daqui. Tente daqui a pouco.",
+      "generico": "Não foi possível enviar. Tente de novo."
     }
   }
 }

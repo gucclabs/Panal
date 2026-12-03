@@ -23,6 +23,9 @@ import {
   componerPregunta,
   esTokenDePregunta,
   leerPrecioDePregunta,
+  esFichaPrivada,
+  esTokenPrivado,
+  tokenPrivado,
 } from '@panal/sdk';
 import { esTokenDeMarca, leerMarca, tokensDeMarca, type Marca } from '@/lib/marca';
 
@@ -90,6 +93,7 @@ export function partirFicha(uri: string): {
   marca: Marca;
   niveles: Nivel[];
   tipo: TipoDeAgente;
+  privado: boolean;
   ejemplos: string[];
   pregunta: string;
 } {
@@ -100,6 +104,7 @@ export function partirFicha(uri: string): {
       !esTokenDeMarca(p) &&
       !esTokenDeNivel(p) &&
       !esTokenDeTipo(p) &&
+      !esTokenPrivado(p) &&
       !esTokenDeEjemplo(p) &&
       !esTokenDePregunta(p),
   );
@@ -113,6 +118,7 @@ export function partirFicha(uri: string): {
     // lee con los decimales de la moneda del registro.
     niveles: leerNivelesDeMetadata(uri),
     tipo: leerTipo(uri),
+    privado: esFichaPrivada(uri),
     ejemplos: leerEjemplosDeMetadata(uri),
     pregunta: leerPrecioDePregunta(uri) ?? '',
   };
@@ -136,6 +142,9 @@ export function partirFicha(uri: string): {
  * cambiaría de mercado por corregir una tilde desde el móvil, y se enteraría
  * cuando dejara de aparecer donde estaba.
  *
+ * `privado` también se arrastra: la ficha de quien solo cobra tratos no puede
+ * aparecer en el mercado por una tilde corregida desde el móvil.
+ *
  * `ejemplos` sí se edita aquí (la hoja de la ficha tiene sus tres campos), y
  * va al final, como en la web: un lector antiguo los verá como skills raras al
  * final, que es el daño reversible. Los vacíos no escriben nada.
@@ -150,12 +159,15 @@ export function armarFicha(
   ejemplos: string[] = [],
   /** El precio de una pregunta, o ''. Se arrastra igual que los niveles: ver arriba. */
   pregunta = '',
+  /** Si la ficha es privada (de un trato). Se arrastra igual que el tipo. */
+  privado = false,
 ): string {
   return [
     nombre.trim(),
     descripcion.trim(),
     botUrl.trim() ? `bot:${botUrl.trim()}` : '',
     tokenDeTipo(tipo) ?? '',
+    privado ? tokenPrivado() : '',
     ...tokensDeMarca(marca),
     ...niveles.map((n) =>
       componerNivel({

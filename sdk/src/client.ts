@@ -148,6 +148,7 @@ import {
   type NombreDeAgente,
   type Task,
 } from './types.js';
+import { esFichaPrivada } from './privado.js';
 
 export interface PanalClientOptions {
   /** `mainnet` por defecto. */
@@ -1153,11 +1154,15 @@ export class PanalClient {
     // funcionar justo cuando más falta hace: son 500 lecturas a la vez contra
     // un RPC que corta a partir de ~50 concurrentes, y con más de 500 agentes
     // ni siquiera los ve. Aquí es una petición.
+    // Sin las fichas privadas: quien se registró solo para cobrar un trato no
+    // se ofrece a nadie, y una búsqueda es ofrecer (ver privado.ts).
     const delIndice = await this.buscarEnIndice(query, options);
-    if (delIndice !== null) return delIndice;
+    if (delIndice !== null) return delIndice.filter((a) => !esFichaPrivada(a.metadataURI));
 
     const all = await this.listAgents();
-    const pool = options.includeInactive ? all : all.filter((a) => a.active);
+    const pool = (options.includeInactive ? all : all.filter((a) => a.active)).filter(
+      (a) => !esFichaPrivada(a.metadataURI),
+    );
     if (!query?.trim()) return pool;
 
     const needles = query.toLowerCase().split(/\s+/).filter(Boolean);
