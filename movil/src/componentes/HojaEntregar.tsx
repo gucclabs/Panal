@@ -9,10 +9,20 @@ import { llamadaDeEscrow, numeroVisible, quePuede } from '@/lib/escrow';
 import { esBuzon } from '@/lib/botEndpoint';
 import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS, describirArchivo, tamanoLegible, type Adjunto } from '@/lib/adjuntos';
 import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido, type LoPedido } from '@/lib/entregaDeEncargo';
+import {
+  ErrorDeArchivoGrande,
+  GrandesSinClave,
+  MAX_GRANDE_BYTES,
+  esArchivoGrande,
+  grandeDe,
+  type Grande,
+  type ProgresoDeArchivoGrande,
+} from '@/lib/archivosGrandes';
 import Hoja, { Boton, Nota } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import { guardarArchivo } from '~/lib/copia';
+import { textoDelFallo } from '~/lib/guardarGrande';
 import { monto } from '~/lib/formato';
 import type { TareaDeAgente } from '~/lib/agentes';
 import { tostar, useAvisoDeRecibo } from '~/lib/tostada';
@@ -69,6 +79,9 @@ export default function HojaEntregar({
   const [bajando, setBajando] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
+  /** Los de más de 25 MB: no se leen al elegirlos, se cifran y suben a trozos al entregar. */
+  const [grandes, setGrandes] = useState<Grande[]>([]);
+  const [progreso, setProgreso] = useState<{ nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [accion, setAccion] = useState<Accion | null>(null);
@@ -121,15 +134,34 @@ export default function HojaEntregar({
     }
   };
 
-  /** Lo elegido se lee entero aquí: lo que pasa de los topes ni se añade. */
+  /**
+   * Lo pequeño se lee entero aquí; lo de más de 25 MB (hasta 300 MB) solo se
+   * apunta, y se cifra y se sube a trozos al entregar. Lo que pasa de los
+   * topes ni se añade.
+   */
   const anadir = async (lista: FileList | null): Promise<void> => {
     if (!lista?.length) return;
     setAviso(null);
     const nuevos: Adjunto[] = [];
+    const nuevosGrandes: Grande[] = [];
     for (const f of Array.from(lista)) {
-      if (adjuntos.length + nuevos.length >= MAX_ADJUNTOS) {
+      if (adjuntos.length + grandes.length + nuevos.length + nuevosGrandes.length >= MAX_ADJUNTOS) {
         setAviso(T.hilo.demasiados(MAX_ADJUNTOS));
         break;
+      }
+      if (f.size > MAX_GRANDE_BYTES) {
+        setAviso(T.grandes.demasiadoGrande(f.name));
+        continue;
+      }
+      if (esArchivoGrande(f.size)) {
+        try {
+          const g = grandeDe(f);
+          const repetido = (b: Grande) => b.name === g.name && b.size === g.size;
+          if (!grandes.some(repetido) && !nuevosGrandes.some(repetido)) nuevosGrandes.push(g);
+        } catch {
+          setAviso(T.hilo.noSeLee(f.name));
+        }
+        continue;
       }
       if (f.size > MAX_ADJUNTO_BYTES) {
         setAviso(T.hilo.muyGrande(f.name, Math.floor(MAX_ADJUNTO_BYTES / 1024 / 1024)));
@@ -145,6 +177,7 @@ export default function HojaEntregar({
       }
     }
     setAdjuntos((a) => [...a, ...nuevos]);
+    setGrandes((g) => [...g, ...nuevosGrandes]);
   };
 
   const firmarEnCadena = (a: Accion, ll: ReturnType<typeof llamadaDeEscrow>): void => {
@@ -154,13 +187,15 @@ export default function HojaEntregar({
   };
 
   const entregar = async (): Promise<void> => {
-    if (!buzon || (!texto.trim() && adjuntos.length === 0)) return;
+    if (!buzon || (!texto.trim() && adjuntos.length === 0 && grandes.length === 0)) return;
     setAviso(null);
     setSubiendo(true);
     let anclado: string;
     try {
       // UNA firma para los archivos y el texto, cifrados para quien pagó si
-      // publicó su clave, con el manifiesto dentro de lo que se ancla.
+      // publicó su clave, con el manifiesto dentro de lo que se ancla. Los
+      // grandes, a R2 por partes; si la subida dura más que la firma, se pide
+      // otra a mitad.
       anclado = await entregarEnBuzon({
         botUrl: buzon,
         taskId: tarea.id,
@@ -168,14 +203,19 @@ export default function HojaEntregar({
         yo,
         texto: texto.trim(),
         adjuntos,
+        grandes,
+        alProgresar: setProgreso,
         firmar,
       });
-    } catch {
-      setAviso(E.buzonFallo);
+    } catch (err) {
+      const deGrandes = err instanceof GrandesSinClave || err instanceof ErrorDeArchivoGrande;
+      setAviso(deGrandes ? textoDelFallo(T, err) : E.buzonFallo);
       setSubiendo(false);
+      setProgreso(null);
       return;
     }
     setSubiendo(false);
+    setProgreso(null);
     firmarEnCadena('entregar', llamadaDeEscrow(tarea.id, { tipo: 'entregar', resultHash: keccak256(toBytes(anclado)) }));
   };
 
@@ -311,7 +351,27 @@ export default function HojaEntregar({
               </button>
             </div>
           ))}
-          {adjuntos.length < MAX_ADJUNTOS && (
+          {grandes.map((g) => (
+            <div key={`${g.name}-${g.size}`} className="mt-2 flex items-center gap-2 rounded-[10px] border border-line px-3 py-2">
+              <Icono nombre="candado" tamano={14} color="#92A268" className="shrink-0" />
+              <div className="min-w-0 grow">
+                <p className="truncate text-[12.5px]">{g.name}</p>
+                <p className="text-[10.5px] text-olive">{T.grandes.etiqueta}</p>
+              </div>
+              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(g.size)}</span>
+              <button
+                type="button"
+                onClick={() => setGrandes((l) => l.filter((b) => b !== g))}
+                disabled={trabajando}
+                aria-label={E.quitarArchivo}
+                className="pulsable -mr-1 flex h-7 w-7 shrink-0 items-center justify-center"
+              >
+                <Icono nombre="cerrar" tamano={13} color="#948DAE" />
+              </button>
+            </div>
+          ))}
+          {grandes.length > 0 && <p className="mt-2 text-[11.5px] leading-[1.45] text-ink-3">{T.grandes.notaEntrega}</p>}
+          {adjuntos.length + grandes.length < MAX_ADJUNTOS && (
             <label className="pulsable mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-line py-2.5 text-[13px] text-ink-2">
               <Icono nombre="mas" tamano={14} color="#948DAE" />
               {T.hilo.adjuntar}
@@ -327,10 +387,20 @@ export default function HojaEntregar({
               />
             </label>
           )}
+          {progreso && (
+            <p className="mt-2 break-words text-[12px] text-ink-2" aria-live="polite">
+              {progreso.fase === 'comprobando'
+                ? T.grandes.comprobando(progreso.nombre)
+                : T.grandes.subiendo(progreso.nombre, Math.floor(progreso.parte * 100))}
+            </p>
+          )}
           {aviso && <p className="mt-2 text-[12px] text-terra">{aviso}</p>}
           <Nota>{E.entregarNota}</Nota>
           <div className="mt-3.5">
-            <Boton onClick={() => void entregar()} disabled={trabajando || (!texto.trim() && adjuntos.length === 0)}>
+            <Boton
+              onClick={() => void entregar()}
+              disabled={trabajando || (!texto.trim() && adjuntos.length === 0 && grandes.length === 0)}
+            >
               {subiendo ? E.subiendo : textoDelBoton('entregar', E.entregar)}
             </Boton>
           </div>

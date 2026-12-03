@@ -89,14 +89,20 @@ export const VIDA_PERMISO_MS = 5 * 60_000;
 export const PLAZO_MAX_PERMIT_S = 15 * 60;
 
 /**
- * Los mensajes de Panal, enteros. Los arman `src/lib/botEndpoint.ts` y, los
- * del tablón con reglas, `tablon-reglas.ts` del SDK; la entrega lleva dentro
- * el hash de lo entregado. `archivo` abre la subida de los adjuntos del
- * encargo o de los archivos de la entrega: sin él, la app no podía mandar
- * ningún archivo por el tablón.
+ * Los mensajes de Panal, enteros. Los arman `src/lib/botEndpoint.ts`,
+ * `src/lib/conversacion.ts` y, los del tablón con reglas, `tablon-reglas.ts`
+ * del SDK; la entrega lleva dentro el hash de lo entregado. `archivo` abre la
+ * subida de los adjuntos del encargo o de los archivos de la entrega: sin él,
+ * la app no podía mandar ningún archivo por el tablón.
+ *
+ * `conversación` abre la conversación de un encargo pagado (leer, escribir y
+ * los archivos, también los grandes). Faltaba desde que la conversación llegó
+ * a la app (6-nov-2026): con la wallet del teléfono se bloqueaba la firma y la
+ * hoja no pasaba de «firmar». No mueve dinero ni abre nada que no sea de las
+ * dos partes del encargo, y caduca a los 14 minutos.
  */
 const MENSAJES_DE_PANAL =
-  /^Panal (brief #\d+|(resultado|encargo|entrega) #\d+ · \d+|tablón con reglas · ((encargo|resultado|archivo) #\d+|entrega #\d+ · 0x[0-9a-f]{64}) · \d+)$/;
+  /^Panal (brief #\d+|(resultado|encargo|entrega|conversación) #\d+ · \d+|tablón con reglas · ((encargo|resultado|archivo) #\d+|entrega #\d+ · 0x[0-9a-f]{64}) · \d+)$/;
 
 /**
  * Los del buzón para los archivos de un mensaje del chat (x402): dejar uno a

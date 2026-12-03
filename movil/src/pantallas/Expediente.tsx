@@ -32,6 +32,8 @@ import { useAgente } from '~/lib/agente';
 import { armar, guardarEntrega } from '@/lib/expedientes';
 import type { Expediente as Expe } from '@/lib/expedientes';
 import { aHtml, guardarArchivo, guardarCopia, nombreDe } from '~/lib/copia';
+import { ErrorDeArchivoGrande, bajadorDeGrande, urlDeGrande } from '@/lib/archivosGrandes';
+import { guardarArchivoGrande, NoSeEscribe, textoDelFallo } from '~/lib/guardarGrande';
 import { monto } from '~/lib/formato';
 import Icono from '~/componentes/Icono';
 import Subcontratados from '~/componentes/Subcontratados';
@@ -89,6 +91,8 @@ export default function Expediente(): React.ReactElement {
   const [credencial, setCredencial] = useState<Credencial | null>(null);
   /** Cómo va cada descarga, por hash: el nombre puede repetirse, el hash no. */
   const [descargas, setDescargas] = useState<Record<string, EstadoBajada>>({});
+  /** Cuánto va la descarga de un archivo grande, por hash (de 0 a 1). */
+  const [avance, setAvance] = useState<Record<string, number>>({});
   const [copiando, setCopiando] = useState(false);
   const T = useTextos();
   const [aviso, setAviso] = useState<string | null>(null);
@@ -160,6 +164,67 @@ export default function Expediente(): React.ReactElement {
    * algo: significa que lo servido no es lo que se entregó, y el cliente tiene
    * con qué abrir una disputa.
    */
+  /**
+   * Un archivo GRANDE de la entrega (hasta 300 MB): no está en el agente ni en
+   * el buzón, sino cifrado en R2. El buzón de quien trabaja da una URL de una
+   * hora con la misma firma de «resultado», y el archivo se baja, se abre y se
+   * escribe en el teléfono a trozos (`guardarArchivoGrande`). Al final se
+   * comprueba contra el hash anunciado en la entrega, que ya cuadró con la
+   * cadena: si no cuadra, no se guarda nada.
+   */
+  const bajarGrande = async (archivo: DeliveredFile): Promise<void> => {
+    if (!address || !tarea) return;
+    try {
+      const cred = await pedirCredencial(tarea.id);
+      const url = await urlDeGrande({
+        base: urlDeBuzon(tarea.worker),
+        taskId: tarea.id,
+        hash: archivo.hash,
+        para: 'entrega',
+        cabeceras: async () => cabecerasFirma(address, cred.firma, cred.expira),
+      });
+      const clave = await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }));
+      const r = await guardarArchivoGrande({
+        nombre: archivo.name,
+        mime: archivo.mime,
+        bajar: bajadorDeGrande({
+          url,
+          archivo,
+          yo: address as Address,
+          secreta: clave.secreta,
+          alProgresar: (parte) => setAvance((a) => ({ ...a, [archivo.hash]: parte })),
+        }),
+      });
+      setDescargas((d) => {
+        const resto = { ...d };
+        if (!r.ok && r.cancelado) delete resto[archivo.hash];
+        else resto[archivo.hash] = r.ok ? 'ok' : 'fallo';
+        return resto;
+      });
+      if (!r.ok && !r.cancelado) setAviso(r.porque);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!(err instanceof ErrorDeArchivoGrande) && /reject|denied|user/i.test(msg)) {
+        setDescargas((d) => {
+          const resto = { ...d };
+          delete resto[archivo.hash];
+          return resto;
+        });
+        return;
+      }
+      const roto = err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado';
+      setDescargas((d) => ({ ...d, [archivo.hash]: roto ? 'nocuadra' : 'fallo' }));
+      // Lo que no es «no cuadra» se explica: sin R2, sin sitio, sin red…
+      if (!roto && (err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe)) setAviso(textoDelFallo(T, err));
+    } finally {
+      setAvance((a) => {
+        const resto = { ...a };
+        delete resto[archivo.hash];
+        return resto;
+      });
+    }
+  };
+
   const bajarArchivo = async (archivo: DeliveredFile): Promise<void> => {
     const botUrl = datosAgente?.botUrl ?? null;
     if (!address || !tarea) {
@@ -168,6 +233,10 @@ export default function Expediente(): React.ReactElement {
     }
     setDescargas((d) => ({ ...d, [archivo.hash]: 'bajando' }));
     setAviso(null);
+    if (archivo.porTrozos) {
+      await bajarGrande(archivo);
+      return;
+    }
     try {
       const cred = await pedirCredencial(tarea.id);
       // Del agente; y si no contesta o ya no publica dónde, de la copia que
@@ -518,11 +587,17 @@ export default function Expediente(): React.ReactElement {
                     aria-label={T.expediente.adjuntoBajar}
                     className="pulsable tocable mt-2.5 flex w-full items-center gap-2.5 rounded-[11px] border border-line bg-sand px-3 py-2.5 text-left disabled:opacity-60"
                   >
-                    <Icono nombre="hoja" tamano={17} color="#B7A8FC" className="shrink-0" />
+                    <Icono
+                      nombre={a.porTrozos ? 'candado' : 'hoja'}
+                      tamano={17}
+                      color={a.porTrozos ? '#92A268' : '#B7A8FC'}
+                      className="shrink-0"
+                    />
                     <div className="min-w-0 grow">
                       <p className="truncate text-[13px] font-medium">{a.name}</p>
                       <p className="mt-0.5 text-[11px] text-ink-3">
                         {T.expediente.adjuntoPie(formatBytes(a.size))}
+                        {a.porTrozos && <span className="text-olive"> · {T.grandes.etiqueta}</span>}
                       </p>
                       <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-0.5" />
                       {bajada && (
@@ -536,7 +611,9 @@ export default function Expediente(): React.ReactElement {
                           }`}
                         >
                           {bajada === 'bajando'
-                            ? T.expediente.adjuntoBajando
+                            ? avance[a.hash] !== undefined
+                              ? `${T.expediente.adjuntoBajando} ${Math.floor(avance[a.hash]! * 100)} %`
+                              : T.expediente.adjuntoBajando
                             : bajada === 'ok'
                               ? T.expediente.adjuntoGuardado
                               : bajada === 'nocuadra'
