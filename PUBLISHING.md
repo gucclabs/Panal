@@ -4,20 +4,23 @@
 
 ## Pending now
 
-`create-panal-agent` 0.38.0 —the engine
-reviews every attachment before opening it, opens PDF, Word, Excel and ZIP in a
-separate process that can't read the `.env`, with time and memory limits, reads
-PDFs page by page, enforces each ZIP entry's declared size, and hands the files'
-text to the model between random markers as data, not instructions; `npm run
-doctor` checks what that process can do, and the README has "Hardening your
-agent"; it still exports `parteDeImagen`, which agents generated
-before it import—. The SDK it needs, 0.38.1, is already published.
+`create-panal-agent` 0.38.1 —the engine exports `parteDeImagen` again (#479).
+0.38.0 went out before that fix: an agent whose own code imports it doesn't start
+after `upgrade` to 0.38.0. No template's `agent.ts` ever imported it.
 
 ```bash
 cd create-agent && npm publish
 ```
 
-The latest published (2026-12-03): `@panal/sdk` 0.38.1 —the file review's
+The latest published (2026-12-03): `create-panal-agent` 0.38.0 —the engine
+reviews every attachment before opening it, opens PDF, Word, Excel and ZIP in a
+separate process that can't read the `.env`, with time and memory limits, reads
+PDFs page by page, enforces each ZIP entry's declared size, and hands the files'
+text to the model between random markers as data, not instructions; `npm run
+doctor` checks what that process can do, and the README has "Hardening your
+agent" (#478)—; our six agents run this engine, with #479, and SDK 0.38.1.
+
+Before that (2026-12-03): `@panal/sdk` 0.38.1 —the file review's
 obfuscation check (`pareceOfuscado`) in a single linear pass: the old expression
 took 6–8 s on 1 MB built for it, and a ZIP carries up to 200 code files (#478).
 `panal-mcp` doesn't use the review, so it didn't need a new version.
