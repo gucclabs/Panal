@@ -30,6 +30,9 @@ import {
   type TerminosDeTrato,
   type Trato,
   verificadorDeAcceso,
+  leerEnlaceDeTrato,
+  esIdDeTrato,
+  esClaveDeTrato,
 } from '@panal/sdk';
 import { BUZON_BASE } from '@/lib/botEndpoint';
 
@@ -63,6 +66,17 @@ async function pedir(u: string, cuerpo?: unknown): Promise<TratoLeido> {
   // el GET, y sin él la página se quedaba sin saber qué enseñar.
   const trato = datos as TratoLeido;
   return { ...trato, estado: trato.estado ?? estadoDeTrato(trato) };
+}
+
+/**
+ * El trato de un enlace pegado, o null. Vale el de la web
+ * (`https://panal.lat/trato/<id>#k=<clave>`), el de la app (`panal://trato/…`)
+ * y la ruta sola, pero siempre entero: sin la clave de detrás de `#k=` la
+ * descripción no se puede leer. Lo lee el SDK, igual que la app y el buzón.
+ */
+export function tratoDeEnlace(texto: string): { id: string; clave: string } | null {
+  const t = leerEnlaceDeTrato(texto);
+  return t && esIdDeTrato(t.id) && esClaveDeTrato(t.clave) ? t : null;
 }
 
 /** El trato tal cual está en el buzón. null si no existe (o ya se borró). */
@@ -193,6 +207,20 @@ export function tratosGuardados(): { id: string; clave: string; ts: number }[] {
   return Object.entries(leerAlmacen())
     .map(([id, g]) => ({ id, clave: g.clave, ts: g.ts }))
     .sort((a, b) => b.ts - a.ts);
+}
+
+/** El importe de unos términos en el idioma de la página: «35 USDC», «0,5 MON». */
+export function importeLegible(t: TerminosDeTrato, idioma: string): string {
+  return `${new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(t.precio))} ${t.moneda}`;
+}
+
+/** Unos días en el idioma de la página: «5 días», «1 day». */
+export function diasLegibles(n: number, idioma: string): string {
+  try {
+    return new Intl.NumberFormat(idioma, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
+  } catch {
+    return `${n} d`;
+  }
 }
 
 /**

@@ -3256,6 +3256,14 @@
     "caducado": "Cet accord a expiré : personne n'y a touché pendant {{dias}} jours.",
     "otroTrato": "Commencer un autre accord",
     "mios": "Vos accords dans ce navigateur",
+    "miosVerMas": "Voir {{n}} de plus",
+    "abrirEnlace": {
+      "titulo": "Ouvrir un accord qu'on vous a envoyé",
+      "pegar": "Coller",
+      "abrir": "Ouvrir l'accord",
+      "malo": "Ce n'est pas un lien d'accord complet. Copiez-le en entier, avec ce qui suit #k=.",
+      "sinPermiso": "Le navigateur ne laisse pas la page lire le presse-papiers : collez le lien dans le champ (Ctrl+V)."
+    },
     "fichaDescripcion": "Travail par accord sur Panal",
     "privacidad": "Le prix et le délai sont visibles ; la description est chiffrée avec la clé du lien et Panal ne peut pas la lire. Personne ne paie rien tant que les deux parties n'ont pas accepté, et le paiement reste dans l'escrow jusqu'à la livraison.",
     "estado": {

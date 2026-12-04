@@ -26,6 +26,8 @@ import { composeAgentMetadata, parseAgentMetadata } from '../src/lib/agentMetada
 import { armarFicha, partirFicha } from '../movil/src/lib/ficha';
 import * as botPrivado from '../bot/src/privado';
 import * as bot from '../bot/src/tratos-formato';
+import { tratoDeEnlace } from '../src/lib/tratos';
+import { tratoDeEnlace as tratoDeEnlaceApp } from '../movil/src/lib/enlaceDeTrato';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -320,6 +322,30 @@ for (const [nombre, cambio, esperado] of pagos) {
   check(`${nombre} → ${esperado ?? 'vale'}`, a === esperado && b === esperado, `sdk ${a} · bot ${b}`);
 }
 check('sin aceptar no hay nada que pagar', sdk.falloDelPago(base, bueno, MONEDAS) === 'sin-acuerdo');
+
+console.log('\n── Un enlace pegado se lee igual en la web y en la app ──\n');
+{
+  const id = sdk.nuevoIdDeTrato();
+  const clave = sdk.nuevaClaveDeTrato();
+  const web = sdk.enlaceDeTrato('https://panal.lat', id, clave);
+  const casos: [string, string, boolean][] = [
+    ['el enlace de la web', web, true],
+    ['con espacios y un salto de línea alrededor (copiado de un chat)', `  ${web}\n`, true],
+    ['el de la app', `panal://trato/${id}#k=${clave}`, true],
+    ['la ruta sola', `/trato/${id}#k=${clave}`, true],
+    ['sin la clave', web.replace(/#k=.*/, ''), false],
+    ['con la clave cortada', web.slice(0, -1), false],
+    ['con algo pegado detrás (un punto del chat)', `${web}.`, false],
+    ['un id que no es hex', web.replace(id, 'z'.repeat(32)), false],
+    ['texto cualquiera', 'hola, te paso el trato', false],
+  ];
+  for (const [nombre, texto, vale] of casos) {
+    const w = tratoDeEnlace(texto);
+    const a = tratoDeEnlaceApp(texto);
+    check(`${nombre}: ${vale ? 'se abre' : 'no se abre'}`, vale ? w?.id === id && w?.clave === clave : w === null);
+    check('  y la app dice lo mismo', JSON.stringify(w) === JSON.stringify(a));
+  }
+}
 
 console.log('\n── Avisos ──\n');
 

@@ -3256,6 +3256,14 @@
     "caducado": "Este trato caducó: nadie lo movió en {{dias}} días.",
     "otroTrato": "Empezar otro trato",
     "mios": "Tus tratos en este navegador",
+    "miosVerMas": "Ver {{n}} más",
+    "abrirEnlace": {
+      "titulo": "Abrir un trato que te mandaron",
+      "pegar": "Pegar",
+      "abrir": "Abrir el trato",
+      "malo": "No es un enlace de trato entero. Cópialo completo, con lo que va después de #k=.",
+      "sinPermiso": "El navegador no deja leer el portapapeles: pega el enlace en el campo (Ctrl+V)."
+    },
     "fichaDescripcion": "Trabajo por trato en Panal",
     "privacidad": "El precio y el plazo se ven en claro; la descripción va cifrada con la clave del enlace y Panal no la puede leer. Nadie paga nada hasta que las dos partes aceptan, y el pago queda en el escrow hasta la entrega.",
     "estado": {

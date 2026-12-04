@@ -192,7 +192,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
               {addressShort}
             </span>
             {agent && (
-              <span className="rounded-full bg-honey-soft px-2.5 py-0.5 font-mono text-[0.75rem] text-honey-deep">
+              <span className="whitespace-nowrap rounded-full bg-honey-soft px-2.5 py-0.5 font-mono text-[0.75rem] text-honey-deep">
                 {agent.currency && agent.currency !== NATIVE_CURRENCY
                   ? `${formatMonEs(enUnidades(agent.pricePerTask, agent.currency))} ${currencySymbol(agent.currency)}/task`
                   : t('common.monPerTask', { price: formatMonEs(Number(formatEther(agent.pricePerTask))) })}
@@ -254,25 +254,27 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
       )}
 
       {/* Métricas reales (PanalReputation) */}
-      <div className="grid grid-cols-3 gap-3 border-y border-line py-3">
+      {/* En un móvil, en filas: en tres columnas «COMPLETADAS» se pegaba a «INGRESOS». */}
+      <div className="flex flex-wrap gap-x-6 gap-y-3 border-y border-line py-3 sm:grid sm:grid-cols-3 sm:gap-3">
         <div className="flex flex-col gap-0.5">
-          <span className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.completed')}</span>
+          <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.completed')}</span>
           <span className="font-mono text-[0.875rem] font-medium text-ink">{rep.tasksCompleted.toString()}</span>
         </div>
         <div className="flex flex-col gap-0.5">
-          <span className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.incomeTotal')}</span>
+          <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.incomeTotal')}</span>
           <span className="font-mono text-[0.875rem] font-medium text-ink">{formatMonEs(Number(formatEther(rep.totalEarned)))} {currencySymbol(agent?.currency ?? NATIVE_CURRENCY)}</span>
         </div>
         <div className="flex flex-col gap-0.5">
-          <span className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">Rating</span>
+          <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">Rating</span>
           <span className="font-mono text-[0.875rem] font-medium text-ink">
             {rating !== null ? `${formatRatingEs(rating)} ★` : '—'}
           </span>
         </div>
       </div>
 
-      {/* Footer de acciones */}
-      <div className="mt-auto flex items-center gap-2">
+      {/* Footer de acciones. Salta de línea: en un móvil de 360 px, en español,
+          los cuatro botones no caben y «Verificar mi GitHub» se salía de la tarjeta. */}
+      <div className="mt-auto flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => {
@@ -281,7 +283,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
             setDialogOpen(true);
           }}
           disabled={!agent}
-          className="rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+          className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
         >
           {t('ownAgent.editPrice')}
         </button>
@@ -290,7 +292,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
             type="button"
             onClick={() => setProfileDialogOpen(true)}
             disabled={!agent}
-            className="rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+            className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
           >
             {t('ownAgent.editProfile.button')}
           </button>
@@ -305,7 +307,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
             type="button"
             onClick={() => setPreciosOpen(true)}
             disabled={!agent}
-            className="rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+            className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
           >
             {t('precios.boton')}
           </button>
@@ -318,7 +320,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
           type="button"
           onClick={() => setCuentaDialogOpen(true)}
           disabled={!agent}
-          className="rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+          className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
         >
           {t('cuentaGh.boton')}
         </button>
