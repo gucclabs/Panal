@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { activeChain } from '@/contracts/config';
 import Hoja, { Nota } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
-import { copiar } from '~/lib/wallets';
+import { abrirFuera, copiar } from '~/lib/wallets';
 import type { Textos } from '~/i18n/idiomas';
 
 /**
@@ -22,6 +22,13 @@ import type { Textos } from '~/i18n/idiomas';
  * mismo por donde quieras— o pegándola en la otra wallet, que casi siempre
  * está en este mismo móvil.
  */
+/**
+ * La página de retirar MON de Binance. Con la app de Binance instalada, Android
+ * suele abrirla allí (`abrirFuera` entrega el enlace al sistema); si no, en el
+ * navegador, donde también se puede retirar tras entrar en la cuenta.
+ */
+const BINANCE_RETIRAR_MON = 'https://www.binance.com/my/wallet/account/main/withdrawal/crypto/MON';
+
 export default function HojaRecibir({
   wallet,
   onCerrar,
@@ -39,6 +46,7 @@ export default function HojaRecibir({
   T: Textos;
 }): React.ReactElement {
   const [copiado, setCopiado] = useState(false);
+  const [conBinance, setConBinance] = useState(false);
 
   const alCopiar = async (): Promise<void> => {
     if (await copiar(wallet.direccion)) {
@@ -104,6 +112,49 @@ export default function HojaRecibir({
           <Icono nombre="fuera" tamano={15} color="#948DAE" />
           {T.recibir.compartir}
         </button>
+      </div>
+
+      {/* Desde Binance: abrió los retiros de MON por la red Monad el 3-dic-2026.
+          Plegado, para que la hoja siga siendo corta para quien no lo usa. */}
+      <div className="mt-3 rounded-[14px] border border-line">
+        <button
+          type="button"
+          onClick={() => setConBinance((v) => !v)}
+          aria-expanded={conBinance}
+          className="pulsable flex w-full items-center gap-3 px-3.5 py-3 text-left"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F0B90B] text-[13px] font-bold text-[#1B1814]">
+            B
+          </span>
+          <span className="min-w-0 grow">
+            <span className="block text-[13.5px] font-medium">{T.recibir.binance.titulo}</span>
+            <span className="block text-[11.5px] text-ink-3">{T.recibir.binance.pie}</span>
+          </span>
+          <Icono nombre="desplegar" tamano={15} color="#948DAE" className={conBinance ? 'rotate-180' : ''} />
+        </button>
+        {conBinance && (
+          <div className="border-t border-line px-3.5 pb-3.5 pt-3">
+            <ol className="flex flex-col gap-2.5">
+              {T.recibir.binance.pasos.map((paso, i) => (
+                <li key={i} className="flex gap-2.5 text-[12.5px] leading-[1.5] text-ink-2">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line font-mono text-[10.5px] text-ink-3">
+                    {i + 1}
+                  </span>
+                  <span>{paso}</span>
+                </li>
+              ))}
+            </ol>
+            <button
+              type="button"
+              onClick={() => abrirFuera(BINANCE_RETIRAR_MON)}
+              className="pulsable tocable mt-3.5 flex w-full items-center justify-center gap-2 rounded-full bg-[#F0B90B] py-2.5 text-[13.5px] font-semibold text-[#1B1814]"
+            >
+              <Icono nombre="fuera" tamano={15} color="#1B1814" />
+              {T.recibir.binance.abrir}
+            </button>
+            <p className="mt-2.5 text-[11.5px] leading-[1.5] text-ink-3">{T.recibir.binance.seed}</p>
+          </div>
+        )}
       </div>
 
       {/* La red equivocada es la forma más común de perder dinero recibiendo, y

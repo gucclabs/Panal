@@ -79,6 +79,25 @@ store.append([ev('TaskCompleted', { taskId: '1', worker: AGENTE, workerPaid: '97
 check('aprobada pasa a completed', store.task('1')!.status === 'completed');
 check('con su nota', store.task('1')!.rating === 5);
 
+console.log('\n── Las transacciones de un encargo, en orden ──');
+{
+  const pasos = store.eventsOfTask('1');
+  check('salen los tres pasos', pasos.length === 3, String(pasos.length));
+  check('en orden: creada, entregada, aprobada', pasos.map((e) => e.event).join(',') === 'TaskCreated,TaskDelivered,TaskCompleted');
+  check('cada uno con su transacción', pasos.every((e) => /^0x[0-9a-f]{64}$/.test(e.txHash)));
+  check('otro número no trae nada', store.eventsOfTask('2').length === 0);
+
+  const server = createIndexServer({ store, allowLocalhostOrigin: true });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const dirS = server.address();
+  const base = `http://127.0.0.1:${typeof dirS === 'object' && dirS ? dirS.port : 0}`;
+  const r1 = (await (await fetch(`${base}/index/events?task=1`)).json()) as { events: IndexedEvent[]; task: string };
+  check('/index/events?task=1 trae los suyos', r1.task === '1' && r1.events.length === 3 && r1.events[0]!.event === 'TaskCreated');
+  const r2 = await fetch(`${base}/index/events?task=uno`);
+  check('un número que no es número es un 400', r2.status === 400);
+  server.close();
+}
+
 console.log('\n── Aparece para las DOS partes ──');
 
 check('el cliente la encuentra', store.tasksOf(CLIENTE).length === 1);

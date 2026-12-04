@@ -6,6 +6,11 @@ import { wagmiConfig } from '@/contracts/config'
 import './index.css'
 import { idiomaListo } from './i18n'
 import App from './App.tsx'
+import { vigilarEscritorioEnMovil } from './lib/escritorioEnMovil'
+
+// Antes de dibujar nada: con el «Sitio de escritorio» de Chrome en un teléfono,
+// la letra se agranda desde el primer momento (ver lib/escritorioEnMovil.ts).
+vigilarEscritorioEnMovil()
 
 const queryClient = new QueryClient()
 

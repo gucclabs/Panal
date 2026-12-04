@@ -51,6 +51,14 @@ html, body { overflow-x: clip; }
     scroll-behavior: smooth;
   }
 
+  /* Un teléfono con el «Sitio de escritorio» de Chrome (lib/escritorioEnMovil.ts):
+     la página se dibuja a 980 px y se encoge al 42 %. Con la letra base más
+     grande, todo lo que va en rem (casi todo: textos, márgenes, botones) crece
+     con ella y se puede leer y tocar sin hacer zoom. */
+  html.escritorio-en-movil {
+    font-size: 150%;
+  }
+
   html.lenis,
   html.lenis body {
     height: auto;

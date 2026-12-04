@@ -54,7 +54,8 @@ export const INDEXER_URL: string = import.meta.env.VITE_INDEXER_URL ?? 'https://
 export interface IndexedEvent {
   /** `${txHash}-${logIndex}` — clave de dedup. */
   id: string;
-  contract: 'registry' | 'escrow';
+  /** `escrow25` es el escrow del V3 (antes v2.5), con sus números ya desplazados. */
+  contract: 'registry' | 'escrow' | 'escrow25' | 'names' | 'tablon' | 'tablon25' | 'bans' | 'prices';
   event: string;
   blockNumber: number;
   logIndex: number;
@@ -166,6 +167,66 @@ export async function fetchEventosRecientes(limit: number): Promise<IndexedEvent
   // `v=all`: los del v2 y los del v2.5 (sin él, el indexador da solo los del v2).
   const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?limit=${Math.min(Math.max(1, limit), 200)}&v=all`);
   return r && Array.isArray(r.events) ? r.events : null;
+}
+
+/* ── Los pasos de un encargo, con su transacción ─────────────────────────── */
+
+/** Qué pasó en un paso de un encargo. */
+export type ClaveDePaso =
+  | 'creado'
+  | 'aceptado'
+  | 'entregado'
+  | 'completado'
+  | 'disputa'
+  | 'resuelto'
+  | 'cancelado'
+  | 'cerrado'
+  | 'devolucion';
+
+export interface PasoDelEncargo {
+  clave: ClaveDePaso;
+  /** Fecha del bloque (segundos epoch). */
+  ts: number;
+  txHash: string;
+}
+
+const PASO_DE_EVENTO: Record<string, ClaveDePaso> = {
+  TaskCreated: 'creado',
+  TaskClaimed: 'aceptado',
+  TaskAccepted: 'aceptado',
+  TaskDelivered: 'entregado',
+  TaskCompleted: 'completado',
+  TaskDisputed: 'disputa',
+  DisputeResolved: 'resuelto',
+  TaskCancelled: 'cancelado',
+  TaskClosed: 'cerrado',
+  RefundPending: 'devolucion',
+};
+
+/**
+ * Los pasos de UN encargo a partir de eventos del indexador, del primero al
+ * último. Se queda solo con los del escrow que llevan ese número: un indexador
+ * anterior a `?task=` ignora el filtro y devuelve los últimos de todos, y sin
+ * esto se enseñarían transacciones de otros encargos.
+ */
+export function pasosDeEventos(taskId: string, eventos: IndexedEvent[]): PasoDelEncargo[] {
+  return eventos
+    .filter((e) => (e.contract === 'escrow' || e.contract === 'escrow25') && String(e.args?.taskId) === taskId)
+    .filter((e) => PASO_DE_EVENTO[e.event] && /^0x[0-9a-fA-F]{64}$/.test(e.txHash))
+    .sort((a, b) => a.blockNumber - b.blockNumber || a.logIndex - b.logIndex)
+    .map((e) => ({ clave: PASO_DE_EVENTO[e.event]!, ts: e.ts, txHash: e.txHash }));
+}
+
+/**
+ * Los pasos de un encargo con la transacción de cada uno, para enseñarlos y
+ * copiar el hash en cualquier momento (antes solo salía en el aviso al firmar).
+ * `null` si el indexador no responde.
+ */
+export async function fetchPasosDelEncargo(taskId: bigint | string): Promise<PasoDelEncargo[] | null> {
+  const id = String(taskId);
+  if (!/^\d{1,30}$/.test(id)) return null;
+  const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?task=${id}`);
+  return r && Array.isArray(r.events) ? pasosDeEventos(id, r.events) : null;
 }
 
 /**

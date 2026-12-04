@@ -5,20 +5,29 @@ import * as THREE from 'three';
 /**
  * El fondo del hero: el logo de Panal, en 3D y en movimiento.
  *
- * Sin partículas. Antes miles de puntos llegaban dispersos y formaban el logo;
- * ahora el logo está desde el primer fotograma y lo que se anima es él:
+ * Sin partículas (las quitó el usuario el 19-nov). Más futurista desde el
+ * 4-dic, también a petición suya, con el logo siempre en el centro:
  *
- *   1. EL ARO. El hexágono blanco llega desde el fondo girando un tercio de
- *      vuelta y se asienta con un rebote corto. Un hexágono es igual a sí
+ *   0. LA MIRA. Alrededor del logo se dibujan tres aros de holograma —uno de
+ *      guiones, uno de arcos con marcas y los corchetes de las esquinas— que
+ *      después giran despacio, cada uno en un sentido.
+ *   1. EL ARO, EN HOLOGRAMA. El hexágono llega desde el fondo girando un tercio
+ *      de vuelta, pero solo en líneas, parpadeando. Un hexágono es igual a sí
  *      mismo cada 60°, así que el giro termina exactamente en su sitio.
- *   2. EL NÚCLEO. El de miel cae desde delante hasta su hueco, desplazado a la
+ *   2. EL ESCANEO. Una barra de luz lo recorre de abajo arriba y, a su paso, el
+ *      holograma se vuelve sólido (dos planos de recorte, ver `recorte`).
+ *   3. EL NÚCLEO. El de miel cae desde delante hasta su hueco, desplazado a la
  *      derecha y abajo como en `public/logo.svg`, y rebota al encajar.
- *   3. EL ENCAJE. En ese instante, un destello y una onda de choque hexagonal;
- *      el núcleo se enciende y el panal de alrededor se dibuja del logo hacia
- *      fuera.
- *   4. EL LOGO VIVO. Flota y se inclina hacia el cursor; una luz le da la
- *      vuelta y va dejando brillos en el relieve; el núcleo late con su halo;
- *      y del logo salen anillos y ondas que encienden el panal.
+ *   4. EL ENCAJE. Destello, onda de choque, un instante de desdoble de color,
+ *      seis rayos de energía que salen de las esquinas, y el panal de
+ *      alrededor se dibuja del logo hacia fuera.
+ *   5. EL LOGO VIVO. Flota y se inclina hacia el cursor; una luz le da la
+ *      vuelta; el núcleo late con su halo; salen ondas que encienden el panal;
+ *      por sus líneas corren pulsos como por un circuito; y cada pocos
+ *      segundos lo vuelve a recorrer un escaneo suave.
+ *
+ * Todo son líneas, mallas que ya estaban y unas pocas imágenes planas: nada
+ * que pese en un teléfono (ver `equipoModesto` y la red de seguridad de ritmo).
  *
  * Con `prefers-reduced-motion` se pinta directamente el final, quieto. Fuera
  * de la pantalla no se dibuja nada (IntersectionObserver).
@@ -111,16 +120,22 @@ function disposicion(retrato: boolean): Disposicion {
 
 /* ── la secuencia, en segundos ── */
 
-/** El aro llega desde el fondo girando. */
-const ARO = { desde: 0, dura: 1.1 };
-/** El núcleo cae desde delante; empieza cuando el aro ya casi está. */
-const NUCLEO = { desde: 0.55, dura: 0.75 };
+/** La mira de holograma se dibuja. */
+const MIRA = { desde: 0, dura: 1.0 };
+/** El aro, en líneas, llega desde el fondo girando. */
+const ARO = { desde: 0.1, dura: 1.0 };
+/** La barra de luz que lo vuelve sólido, de abajo arriba. */
+const ESCANEO = { desde: 0.95, dura: 0.8 };
+/** El núcleo cae desde delante; empieza cuando el escaneo ya casi acaba. */
+const NUCLEO = { desde: 1.55, dura: 0.75 };
 /** El instante en que el núcleo encaja: destello, onda y panal. */
 const ENCAJE = NUCLEO.desde + NUCLEO.dura * 0.72;
 /** Ya ha pasado todo lo de la entrada. */
 const FIN_ENTRADA = ENCAJE + 1.6;
 /** Cada cuánto sale una onda del logo. */
 const ONDA_S = 3.6;
+/** Cada cuánto lo vuelve a recorrer el escaneo suave, ya vivo. */
+const REESCANEO_S = 7.5;
 
 const C = {
   blanco: new THREE.Color('#F2EFFA'),
@@ -176,6 +191,8 @@ function crearPanal(d: Disposicion) {
   }
   const lineas = new Float32Array(centros.length * 6 * 2 * 3);
   const distLinea = new Float32Array(centros.length * 6 * 2);
+  /** Un azar fijo por línea: cuáles llevan pulsos y con qué desfase. */
+  const azar = new Float32Array(centros.length * 6);
   centros.forEach(([cx, cy], c) => {
     const v = vertices(cx, cy, celda * 0.94);
     for (let k = 0; k < 6; k++) {
@@ -185,9 +202,11 @@ function crearPanal(d: Disposicion) {
       lineas.set([x1, y1, -0.45, x2, y2, -0.45], i * 3);
       distLinea[i] = Math.hypot(x1 - d.lx, y1 - d.ly);
       distLinea[i + 1] = Math.hypot(x2 - d.lx, y2 - d.ly);
+      const h = Math.sin((c * 6 + k) * 12.9898) * 43758.5453;
+      azar[c * 6 + k] = h - Math.floor(h);
     }
   });
-  return { lineas, distLinea };
+  return { lineas, distLinea, azar };
 }
 
 /* ── el logo sólido ── */
@@ -226,6 +245,78 @@ function crearLogoSolido(d: Disposicion) {
   return { geoAro, geoNucleo };
 }
 
+/* ── la mira de holograma ── */
+
+function crearMira(d: Disposicion) {
+  const z = -0.05;
+  // Aro de guiones: 60, cada uno algo más de la mitad de su hueco.
+  const guiones: number[] = [];
+  const RA = d.r * 1.34;
+  for (let k = 0; k < 60; k++) {
+    const a0 = (k / 60) * Math.PI * 2;
+    const a1 = a0 + (Math.PI * 2 * 0.55) / 60;
+    guiones.push(RA * Math.cos(a0), RA * Math.sin(a0), z, RA * Math.cos(a1), RA * Math.sin(a1), z);
+  }
+  // Aro de tres arcos largos con marcas cada 6° (más largas cada 30°).
+  const arcos: number[] = [];
+  const RB = d.r * 1.55;
+  for (let j = 0; j < 3; j++) {
+    const ini = (j / 3) * Math.PI * 2;
+    const largo = ((Math.PI * 2) / 3) * 0.62;
+    for (let s = 0; s < 24; s++) {
+      const a0 = ini + (largo * s) / 24;
+      const a1 = ini + (largo * (s + 1)) / 24;
+      arcos.push(RB * Math.cos(a0), RB * Math.sin(a0), z, RB * Math.cos(a1), RB * Math.sin(a1), z);
+    }
+  }
+  for (let g = 0; g < 360; g += 6) {
+    const a = (g * Math.PI) / 180;
+    const fuera = RB * (g % 30 === 0 ? 1.09 : 1.045);
+    arcos.push(RB * 1.015 * Math.cos(a), RB * 1.015 * Math.sin(a), z, fuera * Math.cos(a), fuera * Math.sin(a), z);
+  }
+  // Corchetes: en cada esquina de un hexágono algo mayor que el logo, solo el
+  // arranque de sus dos lados, como la mira de un visor.
+  const corchetes: number[] = [];
+  const v = vertices(0, 0, d.r * 1.18);
+  for (let k = 0; k < 6; k++) {
+    const [x, y] = v[k];
+    for (const otro of [v[(k + 1) % 6], v[(k + 5) % 6]]) {
+      corchetes.push(x, y, z, x + (otro[0] - x) * 0.2, y + (otro[1] - y) * 0.2, z);
+    }
+  }
+  const geo = (arr: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
+    return g;
+  };
+  return { guiones: geo(guiones), arcos: geo(arcos), corchetes: geo(corchetes) };
+}
+
+/** Un rayo: una estela alargada, más intensa en la punta. */
+function texturaRayo(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 16;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 128, 0);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.75, 'rgba(255,255,255,0.55)');
+  g.addColorStop(1, 'rgba(255,255,255,1)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 16);
+  // Que se apague hacia arriba y abajo: una línea fina con halo.
+  const v = ctx.createLinearGradient(0, 0, 0, 16);
+  v.addColorStop(0, 'rgba(0,0,0,1)');
+  v.addColorStop(0.5, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, 128, 16);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function sprite(): THREE.Texture {
   const c = document.createElement('canvas');
   c.width = 64;
@@ -252,6 +343,27 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
   const panal = useMemo(() => crearPanal(d), [d]);
   const solido = useMemo(() => crearLogoSolido(d), [d]);
   const tex = useMemo(() => sprite(), []);
+  const texRayo = useMemo(() => texturaRayo(), []);
+  const mira = useMemo(() => crearMira(d), [d]);
+  /**
+   * El aro en líneas: el holograma que el escaneo vuelve sólido. A 15°: cada
+   * paso del bisel se dobla unos 22°, así que salen sus contornos paralelos
+   * (el aspecto de holograma); las esquinas redondeadas, de 10° en 10°, no.
+   */
+  const geoHolograma = useMemo(() => new THREE.EdgesGeometry(solido.geoAro, 15), [solido]);
+  /**
+   * Los dos recortes del escaneo, en el espacio del logo: el sólido se ve por
+   * debajo de la barra y el holograma por encima. Se pasan al mundo en cada
+   * fotograma (el conjunto se inclina hacia el cursor).
+   */
+  const recorte = useMemo(
+    () => ({
+      solido: new THREE.Plane(new THREE.Vector3(0, -1, 0), 0),
+      holograma: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+      base: new THREE.Plane(),
+    }),
+    [],
+  );
   const geoLineas = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(panal.lineas, 3));
@@ -277,6 +389,13 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
   const anillos = useRef<(THREE.LineLoop | null)[]>([]);
   const haloMiel = useRef<THREE.Sprite>(null);
   const haloMonad = useRef<THREE.Sprite>(null);
+  const matHolograma = useRef<THREE.LineBasicMaterial>(null);
+  const barra = useRef<THREE.Group>(null);
+  const miraGuiones = useRef<THREE.LineSegments>(null);
+  const miraArcos = useRef<THREE.LineSegments>(null);
+  const miraCorchetes = useRef<THREE.LineSegments>(null);
+  const desdobles = useRef<(THREE.Mesh | null)[]>([]);
+  const rayos = useRef<(THREE.Sprite | null)[]>([]);
   const inicio = useRef<number | null>(null);
   /** Lo que se va midiendo para bajar la resolución si el aparato no llega. */
   const ritmo = useRef({ tiempo: 0, fotogramas: 0, bajadas: 0 });
@@ -288,8 +407,13 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       solido.geoAro.dispose();
       solido.geoNucleo.dispose();
       tex.dispose();
+      texRayo.dispose();
+      geoHolograma.dispose();
+      mira.guiones.dispose();
+      mira.arcos.dispose();
+      mira.corchetes.dispose();
     },
-    [geoLineas, geoAnillo, solido, tex],
+    [geoLineas, geoAnillo, solido, tex, texRayo, geoHolograma, mira],
   );
 
   useFrame((state, delta) => {
@@ -338,7 +462,59 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       aroMesh.current.position.z = -3.2 * (1 - easeOutCubic(pAro));
       aroMesh.current.scale.setScalar(0.55 + 0.45 * llegaAro);
     }
-    if (matAro.current) matAro.current.opacity = Math.min(1, pAro * 2.2) * d.opacidad;
+    if (matAro.current) matAro.current.opacity = d.opacidad;
+
+    /* ── 0 · la mira: se dibuja, y luego gira ── */
+
+    const pMira = REDUCED ? 1 : easeOutCubic(tramo(t, MIRA.desde, MIRA.dura));
+    const sacudida = REDUCED ? 0 : easeOutCubic(tramo(t, ENCAJE, 1.4));
+    const brillo = REDUCED ? 0 : Math.exp(-((t - ENCAJE - 0.15) ** 2) / 0.08);
+    const miras: [THREE.LineSegments | null, number, number][] = [
+      [miraGuiones.current, 0.13, 0.55],
+      [miraArcos.current, -0.07, 0.42],
+      [miraCorchetes.current, 0, 0.75],
+    ];
+    for (const [m, giro, fuerza] of miras) {
+      if (!m) continue;
+      const total = (m.geometry.getAttribute('position') as THREE.BufferAttribute).count;
+      m.geometry.setDrawRange(0, Math.floor((total * pMira) / 2) * 2);
+      m.rotation.z = (t * giro + Math.sign(giro) * 1.1 * sacudida) * mov;
+      const parpadeo = t < MIRA.desde + MIRA.dura ? 0.7 + 0.3 * Math.sin(t * 47) : 1;
+      (m.material as THREE.LineBasicMaterial).opacity = Math.min(1, (fuerza + brillo * 0.5) * parpadeo) * d.opacidad;
+    }
+
+    /* ── 1 y 2 · el holograma y el escaneo que lo vuelve sólido ── */
+
+    const pEscaneo = REDUCED ? 1 : tramo(t, ESCANEO.desde, ESCANEO.dura);
+    // El escaneo suave de cuando ya está vivo: solo la barra, sin recortar.
+    const pRe = REDUCED || t < FIN_ENTRADA ? 0 : ((t - FIN_ENTRADA) % REESCANEO_S) / 1.1;
+    const alto = d.r * 1.38;
+    const escaneando = pEscaneo > 0 && pEscaneo < 1;
+    const pBarra = escaneando ? easeInOut(pEscaneo) : pRe;
+    const yBarra = -alto + 2 * alto * Math.min(1, pBarra);
+    if (raiz.current) {
+      raiz.current.updateMatrixWorld();
+      // En el espacio del logo: la y de la barra, centrada en él.
+      const yCorte = d.ly + (pEscaneo >= 1 ? 50 : -alto + 2 * alto * easeInOut(pEscaneo));
+      recorte.base.set(new THREE.Vector3(0, -1, 0), yCorte).applyMatrix4(raiz.current.matrixWorld);
+      recorte.solido.copy(recorte.base);
+      recorte.holograma.copy(recorte.base).negate();
+    }
+    if (matHolograma.current) {
+      const llega = Math.min(1, pAro * 2.5);
+      const parpadeo = 0.72 + 0.28 * Math.sin(t * 53) * Math.sin(t * 7.3);
+      matHolograma.current.opacity = REDUCED || pEscaneo >= 1 ? 0 : llega * parpadeo * 0.95 * d.opacidad;
+    }
+    if (barra.current) {
+      const visible = escaneando || (pRe > 0 && pRe < 1);
+      barra.current.visible = visible;
+      barra.current.position.y = d.ly + yBarra;
+      const fuerza = escaneando ? 1 : 0.35;
+      barra.current.children.forEach((hijo) => {
+        const mat = (hijo as THREE.Sprite | THREE.Line).material as THREE.Material & { opacity: number };
+        mat.opacity = visible ? fuerza * Math.sin(Math.PI * Math.min(1, pBarra)) * d.opacidad : 0;
+      });
+    }
 
     /* ── 2 · el núcleo: cae desde delante hasta su hueco ── */
 
@@ -373,7 +549,29 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       (choque.current.material as THREE.LineBasicMaterial).opacity = REDUCED || p >= 1 || p <= 0 ? 0 : 0.95 * (1 - p);
     }
 
-    /* ── 4 · el logo vivo: flota, la luz que gira, los halos, anillos y ondas ── */
+    // El desdoble de color: dos copias del aro, violeta y miel, que se
+    // separan un instante y se juntan. Lo justo para que «encaje» se sienta.
+    const pDesdoble = REDUCED ? 1 : tramo(t, ENCAJE - 0.02, 0.38);
+    desdobles.current.forEach((m, k) => {
+      if (!m) return;
+      const abierto = Math.sin(Math.PI * pDesdoble);
+      m.position.x = (k === 0 ? -1 : 1) * d.banda * 0.9 * abierto;
+      (m.material as THREE.MeshBasicMaterial).opacity = pDesdoble > 0 && pDesdoble < 1 ? 0.55 * abierto * d.opacidad : 0;
+    });
+    // Seis rayos de energía, uno por esquina, del aro hacia fuera.
+    const pRayo = REDUCED ? 1 : tramo(t, ENCAJE, 0.75);
+    rayos.current.forEach((rayo, k) => {
+      if (!rayo) return;
+      const a = (Math.PI / 3) * k;
+      const lejos = d.r * (1.05 + 2.4 * easeOutCubic(pRayo));
+      rayo.position.set(d.lx + Math.cos(a) * lejos, d.ly + Math.sin(a) * lejos, 0.1);
+      const m = rayo.material as THREE.SpriteMaterial;
+      m.rotation = a;
+      m.opacity = pRayo > 0 && pRayo < 1 ? Math.sin(Math.PI * pRayo) * d.opacidad : 0;
+      rayo.scale.set(d.r * (1.25 - 0.5 * pRayo), d.r * 0.06, 1);
+    });
+
+    /* ── 5 · el logo vivo: flota, la luz que gira, los halos, anillos y ondas ── */
 
     if (logo.current) {
       const flota = tramo(t, ENCAJE + 0.2, 1.5) * mov;
@@ -417,7 +615,15 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
         const ola = REDUCED || t < ENCAJE + 0.8 ? 0 : Math.exp(-a * a) + 0.45 * Math.exp(-b * b);
         const lejos = Math.max(0, 1 - (dist - d.r * 1.2) / (d.r * 2.4));
         const base = 0.16 * lejos;
-        const miel = (ola * 0.85 + borde * 1.1) * lejos;
+        // Pulsos por las líneas, como por un circuito: una de cada siete, con
+        // su desfase, se enciende un momento y se apaga.
+        const az = panal.azar[i >> 1];
+        let pulso = 0;
+        if (!REDUCED && az < 0.14 && t > ENCAJE + 1) {
+          const fase = (t * 0.22 + az * 37) % 1;
+          pulso = Math.exp(-(((fase - 0.5) / 0.035) ** 2));
+        }
+        const miel = (ola * 0.85 + borde * 1.1 + pulso * 1.2) * lejos;
         const i3 = i * 3;
         lc[i3] = (C.ocaso.r * base + C.miel.r * miel) * visible;
         lc[i3 + 1] = (C.ocaso.g * base + C.miel.g * miel) * visible;
@@ -442,6 +648,19 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       <lineSegments geometry={geoLineas}>
         <lineBasicMaterial vertexColors transparent opacity={0.95} depthWrite={false} blending={THREE.AdditiveBlending} />
       </lineSegments>
+
+      {/* La mira de holograma, alrededor del logo. */}
+      <group position={[d.lx, d.ly, 0]}>
+        <lineSegments ref={miraGuiones} geometry={mira.guiones}>
+          <lineBasicMaterial color="#B7A8FC" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </lineSegments>
+        <lineSegments ref={miraArcos} geometry={mira.arcos}>
+          <lineBasicMaterial color="#836EF9" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </lineSegments>
+        <lineSegments ref={miraCorchetes} geometry={mira.corchetes}>
+          <lineBasicMaterial color="#E29A2E" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </lineSegments>
+      </group>
       {[0, 1].map((k) => (
         <lineLoop
           key={k}
@@ -479,7 +698,32 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
             clearcoatRoughness={0.12}
             transparent
             opacity={0}
+            clippingPlanes={[recorte.solido]}
           />
+          {/* El holograma: las aristas del mismo aro, por encima de la barra. */}
+          <lineSegments geometry={geoHolograma}>
+            <lineBasicMaterial
+              ref={matHolograma}
+              color="#C9BEFF"
+              transparent
+              opacity={0}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              clippingPlanes={[recorte.holograma]}
+            />
+          </lineSegments>
+          {/* El desdoble del encaje: dos copias planas, violeta y miel. */}
+          {['#836EF9', '#E29A2E'].map((color, k) => (
+            <mesh
+              key={color}
+              ref={(el) => {
+                desdobles.current[k] = el;
+              }}
+              geometry={solido.geoAro}
+            >
+              <meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+            </mesh>
+          ))}
         </mesh>
         <mesh ref={nucleoMesh} geometry={solido.geoNucleo} position={[d.ix - d.lx, d.iy - d.ly, 0.05]}>
           <meshPhysicalMaterial
@@ -505,6 +749,29 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       <sprite ref={destello} position={[d.ix, d.iy, 0.6]} scale={[d.r, d.r, 1]}>
         <spriteMaterial map={tex} color="#FFF3D6" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
+
+      {/* La barra del escaneo: un halo ancho y una línea fina encima. */}
+      <group ref={barra} position={[d.lx, d.ly, 0.5]} visible={false}>
+        <sprite scale={[d.r * 3.4, d.r * 0.22, 1]}>
+          <spriteMaterial map={tex} color="#FFE2A8" toneMapped={false} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </sprite>
+        <sprite scale={[d.r * 3.1, d.r * 0.03, 1]}>
+          <spriteMaterial color="#FFF7E6" toneMapped={false} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </sprite>
+      </group>
+
+      {/* Los seis rayos del encaje. */}
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <sprite
+          key={k}
+          ref={(el) => {
+            rayos.current[k] = el;
+          }}
+          position={[d.lx, d.ly, 0.1]}
+        >
+          <spriteMaterial map={texRayo} color="#FFF0C9" toneMapped={false} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </sprite>
+      ))}
     </group>
   );
 }
@@ -569,7 +836,11 @@ export default function HeroLogo({ onReady }: { onReady?: () => void }) {
         // Sin antialias en el aparato modesto: es de lo más caro y en una
         // pantalla de teléfono, con su densidad de píxeles, apenas se nota.
         gl={{ antialias: POTENCIA.antialias, alpha: true, powerPreference: 'high-performance' }}
-        onCreated={onReady}
+        onCreated={({ gl }) => {
+          // Los planos de recorte del escaneo (ver `recorte`).
+          gl.localClippingEnabled = true;
+          onReady?.();
+        }}
       >
         <Logo key={retrato ? 'vertical' : 'horizontal'} d={d} entrada={!recolocado} />
       </Canvas>

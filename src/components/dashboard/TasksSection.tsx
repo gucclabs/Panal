@@ -13,7 +13,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertTriangle, Hexagon, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
+import { AlertTriangle, Hexagon, ListChecks, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
+import PasosDelEncargo from '@/components/dashboard/PasosDelEncargo';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { keccak256, toBytes } from 'viem';
@@ -289,6 +290,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
    * es peor que no tenerla. Ni las del tablón, que se llevan en /tablon.
    */
   const [conversacion, setConversacion] = useState<RealTask | null>(null);
+  /** El encargo cuyos pasos y transacciones se enseñan, o null. */
+  const [pasosDe, setPasosDe] = useState<bigint | null>(null);
   const baseDeConversacion = (task: RealTask): string | null => {
     if (esDelTablon(task.client) || task.worker.toLowerCase() === ZERO_ADDRESS) return null;
     if (task.role === 'worker') return miBuzon && meLc === task.worker.toLowerCase() ? miBuzon : null;
@@ -665,7 +668,17 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           className="border-b border-line last:border-0 hover:bg-cream/70"
         >
           <td className="whitespace-nowrap py-3.5 pl-3 pr-3 font-mono text-[0.8125rem] text-ink-2 sm:pl-5">
-            {etiquetaTarea(task.id)}
+            {/* El número abre sus pasos y la transacción de cada uno. */}
+            <button
+              type="button"
+              onClick={() => setPasosDe(task.id)}
+              title={t('pasos.ver')}
+              aria-label={`${etiquetaTarea(task.id)} · ${t('pasos.ver')}`}
+              className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 underline decoration-dotted underline-offset-4 transition-colors hover:bg-honey-soft hover:text-honey-deep"
+            >
+              {etiquetaTarea(task.id)}
+              <ListChecks size={13} aria-hidden />
+            </button>
           </td>
           <td className="px-3 py-3.5">
             <span className="flex items-center gap-2">
@@ -838,6 +851,15 @@ export default function TasksSection({ perspective }: { perspective: Perspective
             {t('tasks.cifrado.boton')}
           </button>
         </div>
+      )}
+      {/* Cifrado activado, pero solo el clásico: esta cuenta no tiene clave
+          poscuántica (una wallet del navegador no puede guardar su semilla).
+          Se dice, y se manda a la app: así se decidió el 4-dic-2026. */}
+      {miBuzon && miClavePublicada && !miClavePublicada.poscuantica && (
+        <p className="mb-5 flex items-start gap-1.5 text-[0.8125rem] leading-relaxed text-ink-2">
+          <Lock size={14} className="mt-0.5 shrink-0 text-ink-3" aria-hidden />
+          {t('cifradoPq.soloClasico')}
+        </p>
       )}
       {/* Con la poscuántica activada en la app, lo que le cifren con ella solo
           se abre donde está su semilla: este navegador no la tiene. */}
@@ -1263,6 +1285,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           )}
         </DialogContent>
       </Dialog>
+
+      <PasosDelEncargo taskId={pasosDe} open={pasosDe !== null} onOpenChange={(o) => !o && setPasosDe(null)} />
     </div>
   );
 }

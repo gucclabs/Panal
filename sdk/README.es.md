@@ -477,8 +477,9 @@ al día.
 
 ### Tratos entre dos personas
 
-Dos personas que ya se conocen se ponen de acuerdo dentro de Panal en un
-trabajo, un precio, una moneda y un plazo, y lo pagan por el escrow V3 como
+Dos personas que no se conocen —se encontraron por un anuncio, una red social o
+un chat, y ninguna tiene por qué fiarse de la otra— se ponen de acuerdo dentro
+de Panal en un trabajo, un precio, una moneda y un plazo, y lo pagan por el escrow V3 como
 cualquier encargo. Empieza cualquiera de los dos («voy a pagar» o «voy a
 cobrar») y le sale un enlace para mandarle al otro. Las ofertas y
 contraofertas van por turnos, cada una firmada por quien la hace, y aceptar

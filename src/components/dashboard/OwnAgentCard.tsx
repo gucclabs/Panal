@@ -8,7 +8,7 @@
 
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bot, ExternalLink, Loader2, PlugZap, Plus, TriangleAlert } from 'lucide-react';
+import { Bot, ExternalLink, Loader2, PlugZap, Plus, TriangleAlert, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatEther, formatUnits, parseEther, parseUnits } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
@@ -47,7 +47,7 @@ import {
   falloDePrecio,
   type SimboloMoneda,
 } from '@/contracts/config';
-import { leerNivelesDeMetadata } from '@panal/sdk';
+import { leerNivelesDeMetadata, leerTipo } from '@panal/sdk';
 import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
 import { formatMonEs, formatRatingEs } from './data';
 
@@ -94,6 +94,12 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
     () => (agent ? parseAgentMetadata(agent.metadataURI).botUrl : ''),
     [agent],
   );
+  /**
+   * Si la ficha dice que detrás hay una persona. Quien cobra en el buzón también
+   * tiene «URL del bot» (la de su buzón), y por eso salía con la pastilla «Bot»
+   * siendo una persona: lo que manda es lo que declara la ficha, no la URL.
+   */
+  const esPersona = agent ? leerTipo(agent.metadataURI) === 'persona' : false;
   /** Su propio logo, para verse aquí como lo ve el mercado. */
   const marcaPropia = useMemo(
     () => (agent ? parseAgentMetadata(agent.metadataURI).marca : MARCA_VACIA),
@@ -194,11 +200,16 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
             {agent && (
               <span className="whitespace-nowrap rounded-full bg-honey-soft px-2.5 py-0.5 font-mono text-[0.75rem] text-honey-deep">
                 {agent.currency && agent.currency !== NATIVE_CURRENCY
-                  ? `${formatMonEs(enUnidades(agent.pricePerTask, agent.currency))} ${currencySymbol(agent.currency)}/task`
+                  ? t('common.tokenPerTask', { price: formatMonEs(enUnidades(agent.pricePerTask, agent.currency)), symbol: currencySymbol(agent.currency) })
                   : t('common.monPerTask', { price: formatMonEs(Number(formatEther(agent.pricePerTask))) })}
               </span>
             )}
-            {botUrl && (
+            {esPersona ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[0.75rem] text-ink-2">
+                <User size={11} aria-hidden />
+                {t('common.typeHuman')}
+              </span>
+            ) : botUrl ? (
               <a
                 href={botUrl}
                 target="_blank"
@@ -209,7 +220,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
                 <Bot size={11} aria-hidden />
                 {t('metadata.botLabel')}
               </a>
-            )}
+            ) : null}
           </div>
         </div>
         <label className="flex shrink-0 items-center gap-2">

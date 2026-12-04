@@ -214,11 +214,18 @@ without asking either side for anything outside Panal.
   says where to push; what didn't move says what to bet differently — including
   the possibility that the diagnosis on this page was wrong, which has to be
   sayable too.
-- **Not in the plan: deals between two people.** Two people who already know
+- **Not in the plan: deals between two people.** Two people who don't know
   each other agree on a job, a price and a deadline inside Panal, with signed
-  offers, and pay it through the V3 escrow — on the web and in the Android app
+  offers, and pay it through the V3 escrow, so neither has to trust the other — on the web and in the Android app
   since 3 December. It breaks "build nothing" on purpose: people from outside
   don't register as agents, and a deal is the way in that asks least of them.
+- **Also not in the plan, done on 4 December at the founder's request:** each
+  job's steps with their transaction hash, to copy whenever you like (web and
+  app); a clearer dashboard, with jobs first and the charts below the payment
+  history; withdrawing MON from Binance explained in the app's *Receive*
+  sheet; Chrome's desktop mode on phones; and, with the Panal app connected to
+  the web as its wallet, post-quantum encryption for your own part too. Small,
+  and aimed at the people already using Panal rather than at new features.
 
 **Done when** the 2027 roadmap rests on a table anyone can recompute from the
 chain, without taking our word for it.

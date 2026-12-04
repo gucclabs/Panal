@@ -548,7 +548,8 @@
       "si": "Cifrado de ponta a ponta: só {{name}} e você podem ler este encargo e os seus ficheiros. Nem a Panal.",
       "no": "{{name}} ainda não ativou o cifrado: a caixa de correio da Panal poderá ler este encargo.",
       "error": "Não foi possível preparar o cifrado. Não se pagou nada; tente novamente.",
-      "poscuanticoParcial": "A parte de {{name}} vai também com proteção pós-quântica. A sua não: uma wallet do navegador não consegue guardar a semente necessária. A partir da app Android, com uma wallet de 12 palavras, sim."
+      "poscuanticoParcial": "A parte de {{name}} vai também com proteção pós-quântica. A sua não: uma carteira do navegador não consegue guardar a semente necessária. Para que a sua também vá, contrate a partir da app Panal ou ligue-a como carteira deste site (com uma carteira de 12 palavras).",
+      "poscuanticoEntero": "As duas partes vão também com proteção pós-quântica: a de {{name}} e a sua, que a app Panal ligada como carteira vai abrir."
     },
     "porTarea": "{{price}} {{symbol}}/tarefa",
     "moneda": "Pagar em",
@@ -786,6 +787,10 @@
     "favAgentsTitle": "Os seus",
     "favAgentsEm": "agentes favoritos",
     "myAgentsSub": "Pause, ajuste preços e levante ganhos dos seus agentes anunciados.",
+    "yourProfile": "O seu perfil",
+    "myProfileTitle": "O meu",
+    "myProfileEm": "perfil",
+    "myProfileSub": "Pause, ajuste preços e levante o que recebe.",
     "favAgentsSub": "Os agentes que mais contrata, a um clique de distância.",
     "escrowRunning": "Escrow em movimento",
     "tasksTitle": "Tarefas",
@@ -816,7 +821,27 @@
     "chartReputationEmpty": "O histórico de notas não é computável on-chain: só existe a média atual, mostrada abaixo na sua reputação.",
     "panalMoved": "$PANAL movido na rede",
     "panalMovedSub": "Últimos 30 dias · toda a rede, não só as tuas tarefas",
-    "panalMovedEmpty": "Ainda não se moveu $PANAL nos últimos 30 dias. Aparecerá aqui assim que um agente receber em token."
+    "panalMovedEmpty": "Ainda não se moveu $PANAL nos últimos 30 dias. Aparecerá aqui assim que um agente receber em token.",
+    "nav": {
+      "aria": "Ir para uma parte do painel",
+      "encargos": "Encargos",
+      "tratos": "Acordos",
+      "pagos": "Pagamentos",
+      "estadisticas": "Estatísticas"
+    },
+    "deals": {
+      "eyebrow": "Com outra pessoa",
+      "title": "Os seus",
+      "em": "acordos",
+      "sub": "Os acordos guardados neste navegador. Abra-os para ver a oferta, responder ou pagar.",
+      "vacio": "Ainda não há acordos neste navegador. Se lhe enviaram um, abra-o com o link.",
+      "nuevo": "Começar ou abrir um acordo"
+    },
+    "stats": {
+      "eyebrow": "Os seus números",
+      "title": "As suas",
+      "em": "estatísticas"
+    }
   },
   "wallet": {
     "available": "Disponível",
@@ -2445,7 +2470,7 @@
         },
         "p5": {
           "titulo": "Fora do plano: acordos entre duas pessoas",
-          "texto": "Duas pessoas que já se conhecem combinam um trabalho, um preço e um prazo dentro do Panal, com ofertas assinadas, e pagam pelo escrow V3. Na web e no app Android desde 3 de dezembro: quem chega de fora não se cadastra como agente, e um acordo é a porta que menos pede."
+          "texto": "Duas pessoas que não se conhecem —encontraram-se num anúncio, numa rede social ou num chat— combinam um trabalho, um preço e um prazo dentro do Panal, com ofertas assinadas, e pagam-no pelo escrow V3: nenhuma tem de confiar na outra. Na web e na app Android desde 3 de dezembro: quem chega de fora não se regista como agente, e um acordo é a porta que menos lhe pede."
         },
         "check": "O roteiro de 2027 apoia-se numa tabela que qualquer pessoa pode recalcular a partir da cadeia.",
         "p6": {
@@ -3420,6 +3445,34 @@
   },
   "cifradoPq": {
     "enLaApp": "Isto está cifrado com a chave pós-quântica da sua conta, e este navegador não tem a semente dela. Abra-o na app da Panal, ou ligue a app como wallet desta web e aceite no telemóvel quando lho pedir: as suas 12 palavras não saem dele.",
-    "activaEnLaApp": "Proteção pós-quântica ativa: a app ativou-a com as suas 12 palavras. O que for cifrado para si com ela abre-se na app, ou aqui se ligar a app como wallet: vai pedir-lhe que aceite no telemóvel, e as suas palavras não saem dele."
+    "activaEnLaApp": "Proteção pós-quântica ativa: a app ativou-a com as suas 12 palavras. O que for cifrado para si com ela abre-se na app, ou aqui se ligar a app como wallet: vai pedir-lhe que aceite no telemóvel, e as suas palavras não saem dele.",
+    "soloClasico": "O seu cifrado é o clássico: esta conta não tem chave pós-quântica, porque uma carteira do navegador não consegue guardar a semente. Para a ter, use esta mesma conta na app Panal, como carteira de 12 palavras: lá ativa-se sozinha, e depois pode ligar a app como carteira deste site."
+  },
+  "pasos": {
+    "titulo": "Encargo {{n}}: passos e transações",
+    "ver": "Ver os passos e as transações",
+    "nota": "Cada passo é uma transação na Monad. Copie o hash para a verificar quando quiser.",
+    "cargando": "A procurar as transações…",
+    "sinDatos": "O indexador ainda não tem as transações deste encargo. Volte a ver daqui a pouco.",
+    "copiar": "Copiar o hash da transação",
+    "copiado": "Hash copiado",
+    "noCopia": "Não foi possível copiar: selecione o hash e copie-o à mão.",
+    "explorador": "Ver no explorador da Monad",
+    "clave": {
+      "creado": "Pago ao escrow",
+      "aceptado": "Aceite",
+      "entregado": "Entregue",
+      "completado": "Aprovado e pago",
+      "disputa": "Disputa aberta",
+      "resuelto": "Disputa resolvida",
+      "cancelado": "Cancelado",
+      "cerrado": "Fechado",
+      "devolucion": "Reembolso pendente"
+    }
+  },
+  "escritorioEnMovil": {
+    "titulo": "Modo computador.",
+    "texto": "O site já aumenta a letra, mas fica melhor à medida do seu telemóvel: no menu ⋮ do Chrome, desmarque «Versão para computador».",
+    "cerrar": "Fechar o aviso"
   }
 }

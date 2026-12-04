@@ -255,6 +255,19 @@ export const pt: Textos = {
       `Tem de chegar pela ${red} (${id}). O mesmo endereço existe noutras redes, e o que chegar por outra não aparece aqui nem se pode recuperar a partir da app.`,
     gasAviso:
       'Deixa algum MON mesmo que só vás mexer em $PANAL ou stablecoins: a taxa da rede paga-se em MON, e uma wallet com $PANAL e zero MON não pode enviar nada.',
+    binance: {
+      titulo: 'Da Binance',
+      pie: 'Levante MON da sua conta da Binance para esta carteira',
+      pasos: [
+        'Copie o seu endereço com o botão acima: inteiro, nunca à mão.',
+        'Na Binance, entre em Levantar e escolha MON.',
+        'Cole o endereço e, em «Rede», escolha Monad. Por outra rede o dinheiro não chega aqui.',
+        'Se a Binance perguntar para onde vai, diga que é uma carteira sua (não outra exchange).',
+        'Confirme. Chega em poucos minutos e o saldo da app atualiza-se sozinho.',
+      ],
+      abrir: 'Abrir a Binance para levantar',
+      seed: 'Na Binance, o MON tem a etiqueta «Seed»: para o comprar pede um questionário curto. Para o levantar, não.',
+    },
   },
 
   importar: {
@@ -942,6 +955,28 @@ export const pt: Textos = {
     entregaVacia: 'O agente devolveu uma entrega vazia.',
     noCuadraHash: 'O que o agente devolveu não bate certo com o hash da cadeia. Não se guarda.',
     noSePudoHablar: 'Não foi possível falar com o agente.',
+  },
+
+  pasos: {
+    titulo: 'Passos e transações',
+    nota: 'Cada passo é uma transação na Monad. Copie o hash para a verificar quando quiser.',
+    cargando: 'A procurar as transações…',
+    sinDatos: 'O indexador ainda não tem as transações deste encargo. Volte a ver daqui a pouco.',
+    copiar: 'Copiar o hash',
+    copiado: 'Hash copiado',
+    noCopia: 'Não foi possível copiar: mantenha o hash premido e copie-o à mão.',
+    explorador: 'Ver no explorador',
+    clave: {
+      creado: 'Pago ao escrow',
+      aceptado: 'Aceite',
+      entregado: 'Entregue',
+      completado: 'Aprovado e pago',
+      disputa: 'Disputa aberta',
+      resuelto: 'Disputa resolvida',
+      cancelado: 'Cancelado',
+      cerrado: 'Fechado',
+      devolucion: 'Reembolso pendente',
+    },
   },
 
   informe: {

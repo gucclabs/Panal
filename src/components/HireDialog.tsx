@@ -29,7 +29,7 @@ import {
   type DatosDelAgente,
   type PreciosPorMoneda,
 } from '@/lib/monedasDeContratacion';
-import { clavePublicaDe, miDestinatario, nombreEnBuzon } from '@/lib/cifrado';
+import { clavePublicaDe, hayAbridorPoscuantico, miDestinatario, nombreEnBuzon } from '@/lib/cifrado';
 import type { Destinatario } from '@panal/sdk';
 import { ensureActiveChain } from '@/lib/ensureChain';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
@@ -1207,11 +1207,15 @@ function HireWizard({
                         {t('hire.cifrado.si', { name: agent.name })}
                       </p>
                       {/* La poscuántica, sin prometer de más: la parte de quien lo
-                          hace sí; la de quien paga desde el navegador, no (no hay
-                          dónde guardar la semilla). Ver src/lib/cifrado.ts. */}
+                          hace sí; la de quien paga desde el navegador, solo si la
+                          app de Panal está conectada como wallet y publicó su
+                          clave (la abre la app; aquí no hay semilla). Ver
+                          `conLaPoscuanticaDeLaApp` en src/lib/cifrado.ts. */}
                       {claveDelAgente.poscuantica && (
                         <p className="pl-[19px] text-[0.75rem] leading-relaxed text-ink-3">
-                          {t('hire.cifrado.poscuanticoParcial', { name: agent.name })}
+                          {hayAbridorPoscuantico() && miClavePublicada?.poscuantica
+                            ? t('hire.cifrado.poscuanticoEntero', { name: agent.name })
+                            : t('hire.cifrado.poscuanticoParcial', { name: agent.name })}
                         </p>
                       )}
                     </>

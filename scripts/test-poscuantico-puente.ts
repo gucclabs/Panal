@@ -57,9 +57,12 @@ import {
   clavePublicaDe,
   darAccesoA,
   faltaLaSemilla,
+  comoDestinatarioAqui,
+  destinatarioParaCifrar,
   fijarAbridorPoscuantico,
   fijarFuenteDeSemillaPoscuantica,
   miClave,
+  miDestinatario,
   publicarMiClave,
 } from '../src/lib/cifrado';
 import { bajarGrande } from '../src/lib/archivosGrandes';
@@ -242,6 +245,32 @@ try {
   check('tres sobres de una vez: una sola petición con las tres partes', app.pedidos.length === antes + 1 && ((app.pedidos.at(-1)!.params as [{ partes: unknown[] }])[0].partes.length === 3));
   const abiertos = await Promise.all(tres.map((t) => abrirTexto(t, marta.address, firmarCon(marta))));
   check('y después se abren sin pedir más', abiertos.every((r, i) => r.legible === `lote ${i}`) && app.pedidos.length === antes + 1);
+
+  // Lo que la web cifra PARA MARTA también es poscuántico (decidido el 4-dic):
+  // la web no tiene la semilla, pero la app conectada lo abre.
+  const yoWeb = await miDestinatario(marta.address, firmarCon(marta), deMarta);
+  check('con la app conectada, la parte de Marta lleva su poscuántica publicada', yoWeb.poscuantica === deMarta.poscuantica);
+  check('también al publicar su clave desde la web', (await publicarMiClave(marta.address, firmarCon(marta))).yo.poscuantica === deMarta.poscuantica);
+  check('y al cifrarse a sí misma una conversación', (await destinatarioParaCifrar(marta.address, marta.address))?.poscuantica === deMarta.poscuantica);
+  check('y al entregar', (await comoDestinatarioAqui(marta.address, clave)).poscuantica === deMarta.poscuantica);
+  const desdeLaWeb = cifrarTexto('Lo escribo en la web y es poscuántico entero', [yoLuis, yoWeb]);
+  check('lo que la web cifra para Luis y para Marta va poscuántico entero', esPoscuantico(desdeLaWeb));
+  const pedidosAntes = app.pedidos.length;
+  check(
+    'y Marta lo vuelve a abrir en la web, pidiéndoselo a la app',
+    (await abrirTexto(desdeLaWeb, marta.address, firmarCon(marta))).legible === 'Lo escribo en la web y es poscuántico entero' && app.pedidos.length === pedidosAntes + 1,
+  );
+  fijarFuenteDeSemillaPoscuantica((c) => semillas.get(c.toLowerCase()) ?? null);
+  check('y Luis en su app', (await abrirTexto(desdeLaWeb, luis.address, firmarCon(luis))).legible === 'Lo escribo en la web y es poscuántico entero');
+  fijarFuenteDeSemillaPoscuantica(null);
+
+  // Sin la app conectada, la web no la pone: no podría volver a abrirlo.
+  fijarAbridorPoscuantico(null);
+  check('sin app conectada, la parte de Marta va sin poscuántica', (await miDestinatario(marta.address, firmarCon(marta), deMarta)).poscuantica === undefined);
+  check('tampoco al cifrarse a sí misma', (await destinatarioParaCifrar(marta.address, marta.address))?.poscuantica === undefined);
+  check('ni al entregar', (await comoDestinatarioAqui(marta.address, clave)).poscuantica === undefined);
+  check('pero para otra cuenta sí se usa su poscuántica', (await destinatarioParaCifrar(luis.address, marta.address))?.poscuantica !== undefined);
+  fijarAbridorPoscuantico(abridorDeLaApp(app));
 
   const crudo = JSON.stringify(app.pedidos) + JSON.stringify(app.respuestas) + escrito.join('|');
   const pqMarta = clavePoscuanticaDeSemilla(marta.address, semillaMarta);
