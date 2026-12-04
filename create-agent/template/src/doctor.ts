@@ -9,12 +9,13 @@
  */
 
 import { pathToFileURL } from 'node:url';
-import { NATIVE_CURRENCY, createPanalClient, leerNivelesDeMetadata } from '@panal/sdk';
+import { NATIVE_CURRENCY, clavePoscuanticaDeSemilla, createPanalClient, leerNivelesDeMetadata, type PanalClient } from '@panal/sdk';
 import { formatEther } from 'viem';
 import type { Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { probarLector, sondearLector } from './adjuntos.js';
 import { plazoX402Ms } from './operacion.js';
+import { ARCHIVO_SEMILLA, revisarSemilla } from './semilla.js';
 
 export type Estado = 'ok' | 'aviso' | 'fallo';
 export interface Fila {
@@ -83,6 +84,33 @@ export async function revisarLector(): Promise<Fila> {
   return puede.length > 0
     ? { estado: 'fallo', que, detalle: `el proceso que abre los adjuntos puede ${puede.join(', ')}` }
     : { estado: 'ok', que, detalle: 'los PDF, Word, Excel y ZIP se abren en un proceso que no puede leer tu .env ni data/' };
+}
+
+/**
+ * La clave poscuántica: que haya semilla, que solo la lea su dueño y que la
+ * clave publicada en el buzón sea la suya. No crea nada ni publica nada: eso lo
+ * hace el agente al arrancar.
+ */
+export async function revisarPoscuantica(panal: PanalClient, yo: Address, env: NodeJS.ProcessEnv = process.env): Promise<Fila> {
+  const que = 'Clave poscuántica';
+  const r = revisarSemilla(env);
+  if (!r.hay) return { estado: 'aviso', que, detalle: `aún no hay semilla: el agente la genera en ${ARCHIVO_SEMILLA} al arrancar` };
+  if (!r.valida || !r.semilla) {
+    return { estado: 'fallo', que, detalle: `${r.origen === 'entorno' ? 'PANAL_POSTQUANTUM_SEED' : ARCHIVO_SEMILLA} no tiene forma de semilla: el agente no arrancará` };
+  }
+  if (!r.soloDueno) return { estado: 'aviso', que, detalle: `${ARCHIVO_SEMILLA} lo pueden leer otros usuarios: chmod 600 ${ARCHIVO_SEMILLA}` };
+  const publicada = await panal.getRecipient(yo).catch(() => null);
+  const mia = clavePoscuanticaDeSemilla(yo, r.semilla).publica;
+  if (publicada?.poscuantica === mia) {
+    return { estado: 'ok', que, detalle: `publicada; haz copia de ${r.origen === 'entorno' ? 'PANAL_POSTQUANTUM_SEED' : ARCHIVO_SEMILLA} junto al .env` };
+  }
+  return {
+    estado: 'aviso',
+    que,
+    detalle: publicada?.poscuantica
+      ? 'el buzón tiene OTRA clave poscuántica tuya: al arrancar, el agente publica la de esta semilla'
+      : 'aún sin publicar: el agente la publica al arrancar',
+  };
 }
 
 /** Que tu agente esté en marcha en esta máquina. */
@@ -176,6 +204,7 @@ export async function revisarCadena(clave: `0x${string}`, env: NodeJS.ProcessEnv
     filas.push({ estado: 'fallo', que: 'RPC', detalle: `no llego a la cadena: ${err instanceof Error ? err.message : err}` });
     return { filas, botUrl: null };
   }
+  filas.push(await revisarPoscuantica(panal, account.address, env));
   const agente = await panal.getAgent(account.address).catch(() => null);
   if (!agente || agente.registeredAt === 0n) {
     filas.push({ estado: 'aviso', que: 'Registro', detalle: 'aún no estás dado de alta: cuando el endpoint responda, npm run register' });

@@ -191,7 +191,7 @@ export default function Expediente(): React.ReactElement {
           url,
           archivo,
           yo: address as Address,
-          secreta: clave.secreta,
+          secreta: clave,
           alProgresar: (parte) => setAvance((a) => ({ ...a, [archivo.hash]: parte })),
         }),
       });
@@ -400,7 +400,7 @@ export default function Expediente(): React.ReactElement {
         ? descifrarTexto(
             texto,
             address as Address,
-            (await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }))).secreta,
+            await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje })),
           )
         : undefined;
       // Si el keccak256 no cuadra, esto NO es lo que se ancló en la cadena y no

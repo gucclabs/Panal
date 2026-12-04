@@ -80,7 +80,7 @@ export async function subirAdjuntos(o: {
   const out: HashedFile[] = [];
   for (const a of o.adjuntos) {
     const bytes = suClave
-      ? new Uint8Array(cifrarArchivo(a.bytes, [{ cuenta: getAddress(o.agente), clave: suClave }]))
+      ? new Uint8Array(cifrarArchivo(a.bytes, [{ ...suClave, cuenta: getAddress(o.agente) }]))
       : a.bytes;
     const subido = await uploadConsultaFile({
       buzonUrl: BUZON_BASE,

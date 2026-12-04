@@ -50,7 +50,7 @@ import {
   type Grande,
   type ProgresoDeArchivoGrande,
 } from '@/lib/archivosGrandes';
-import { parseAttachmentsManifest, parseLargeAttachmentsManifest } from '@panal/sdk';
+import { parseAttachmentsManifest, parseLargeAttachmentsManifest, type Destinatario } from '@panal/sdk';
 import { clavePublicaDe, miClave, publicarMiClave } from '@/lib/cifrado';
 import { guardarGrandeComoArchivo } from '@/lib/archivosTablon';
 import { hayEntrega } from '@/lib/expedientes';
@@ -221,7 +221,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
    * mientras se pregunta. Sin ella sus clientes le escriben en claro, y el
    * panel se lo ofrece.
    */
-  const [miClavePublicada, setMiClavePublicada] = useState<string | null | undefined>(undefined);
+  const [miClavePublicada, setMiClavePublicada] = useState<Destinatario | null | undefined>(undefined);
   const [activandoCifrado, setActivandoCifrado] = useState(false);
   useEffect(() => {
     if (!miBuzon || !address) return;
@@ -239,10 +239,10 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     if (!address) return;
     setActivandoCifrado(true);
     try {
-      const { clave, cambio } = await publicarMiClave(address as Address, (mensaje) =>
+      const { yo, cambio } = await publicarMiClave(address as Address, (mensaje) =>
         signMessageAsync({ message: mensaje }),
       );
-      setMiClavePublicada(clave.publica);
+      setMiClavePublicada(yo);
       toast.success(t('tasks.cifrado.activado'));
       if (cambio) toast.warning(t('tasks.cifrado.cambio'));
     } catch (err) {
@@ -463,7 +463,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
         cabeceras: async () => cabecerasFirma(address, credEncargo.firma, credEncargo.expira),
       });
       const clave = await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }));
-      const blob = await bajarGrande({ url, archivo, yo: address as Address, secreta: clave.secreta, alProgresar: setAvanceAdjunto });
+      const blob = await bajarGrande({ url, archivo, yo: address as Address, secreta: clave, alProgresar: setAvanceAdjunto });
       await guardarGrandeComoArchivo(archivo.name, blob, archivo.mime);
     } catch (err) {
       toast.error(
@@ -838,6 +838,14 @@ export default function TasksSection({ perspective }: { perspective: Perspective
             {t('tasks.cifrado.boton')}
           </button>
         </div>
+      )}
+      {/* Con la poscuántica activada en la app, lo que le cifren con ella solo
+          se abre donde está su semilla: este navegador no la tiene. */}
+      {miBuzon && miClavePublicada?.poscuantica && (
+        <p className="mb-5 flex items-start gap-1.5 text-[0.8125rem] leading-relaxed text-olive">
+          <Lock size={14} className="mt-0.5 shrink-0" aria-hidden />
+          {t('cifradoPq.activaEnLaApp')}
+        </p>
       )}
       <Tabs defaultValue="activas">
         <TabsList className="h-auto max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-cream p-1">

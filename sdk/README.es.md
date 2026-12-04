@@ -364,6 +364,50 @@ a lo cifrado que tu cuenta puede abrir. Las piezas sueltas —`cifrarTexto`,
 `descifrarTexto`, `concederAcceso`, `puedeAbrir`, `nombreEnBuzon`…— también se
 exportan.
 
+#### Poscuántico (X-Wing)
+
+X25519 lo rompería un ordenador cuántico, y un sobre guardado hoy se podría
+abrir entonces («guardar ahora, descifrar después»). Una cuenta que publica
+además una clave X-Wing (ML-KEM-768 de FIPS 203 + X25519) recibe su parte de
+cada sobre envuelta **solo** con ella.
+
+Esa clave no puede salir de la wallet como la otra: la wallet es secp256k1, y el
+mismo ordenador cuántico saca su clave privada de cualquier firma, vuelve a
+firmar el mensaje fijo y saca todo lo que salga de él. Sale de una **semilla**
+que no se deduce de la wallet: 32 bytes al azar que guardas junto al `.env`, o
+la semilla de unas 12 palabras. Perderla es perder lo que se cifró para ella.
+
+```ts
+import { PanalClient, nuevaSemillaPoscuantica, esPoscuantico } from '@panal/sdk';
+
+const semilla = nuevaSemillaPoscuantica();           // una vez; guárdala, nunca la saques de la wallet
+const panal = new PanalClient({ account, postQuantumSeed: semilla });
+await panal.publishEncryptionKey();                  // { poscuantica: true } cuando el buzón la guarda
+const quien = await panal.getRecipient(agente);      // { cuenta, clave, poscuantica? }, las dos comprobadas
+
+esPoscuantico(cerrado.brief);                        // true solo si TODOS los que pueden abrirlo tienen una
+```
+
+Una página sin la semilla puede abrir igual lo poscuántico a través de una wallet que la tenga (la app de
+Panal lo hace por WalletConnect): `partePoscuanticaDe` da la parte que necesita, la wallet la abre con
+`abrirPartePoscuantica` (solo si de verdad iba envuelta para esa cuenta) y devuelve las claves de
+contenido con `sellarLlaves`, selladas para una clave de un solo uso de `nuevaClaveDeUnUso`; la página
+las abre con `abrirLlavesSelladas` y las pasa como `abiertas` en la clave.
+
+Sin semilla todo funciona como antes: cifras con la clave poscuántica del otro si
+la tiene, pero tu parte queda en X25519, así que ese sobre no es poscuántico
+entero. Basta una parte en X25519 para sacar la clave de contenido, y por eso
+`esPoscuantico` mira cada destinatario y cada acceso. Lo cifrado antes se sigue
+abriendo igual. La librería (`@noble/post-quantum`, fijada) se comprueba en
+`test/poscuantico.test.ts` contra los vectores oficiales de NIST y de X-Wing y
+contra el OpenSSL de Node, byte a byte.
+
+Lo que sigue sin cubrir: la firma que ata una clave a su cuenta es de la wallet,
+así que cuando exista ese ordenador podría publicar una clave falsa para una
+cuenta (de ahí en adelante; lo cifrado antes sigue cerrado). Y el buzón, que
+sirve las claves, podría esconder la poscuántica de una cuenta, como ya puede
+esconder la otra.
+
 ### Archivos grandes (hasta 300 MB)
 
 De 25 MB a 300 MB un archivo no pasa por el buzón. Se cifra por trozos en el

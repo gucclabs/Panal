@@ -243,6 +243,7 @@ The write tools move real money on mainnet, so they're **off** unless you turn t
 | `MCP_DOWNLOAD_DIR` | `./panal-descargas` | Where the agent's deliveries land |
 | `RPC_URL` | Monad's public RPC | Your own RPC |
 | `BUZON_URL` | `https://api.panal.lat/buzon` | Another mailbox, to test against your own |
+| `MCP_POSTQUANTUM_SEED` | — | Hex seed (32 bytes or more) for this wallet's post-quantum key. Generate it once (`openssl rand -hex 32`), keep it next to the key and never derive it from the wallet. Without it you encrypt as usual; with it, what is encrypted for this wallet only opens where this seed is, not in the web with the same wallet |
 
 **Each currency keeps its own count.** Jobs are paid in native MON or in $PANAL, and one-off
 questions also in GHO, USDC or AUSD. They're not worth the same and there's no exchange rate

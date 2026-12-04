@@ -100,6 +100,7 @@ import { arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retira
 import { arrancarTablon, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from './operacion.js';
+import { semillaPoscuantica } from './semilla.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Sin HOST escucha en todas las interfaces, como siempre. Detrás de un proxy en
@@ -330,9 +331,18 @@ if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) {
 const account = privateKeyToAccount(key as `0x${string}`);
 // `BUZON_URL` solo para probar contra un buzón propio (una copia local de la
 // cadena, por ejemplo): el de Panal no conoce los encargos de esa copia.
+// La semilla de la clave poscuántica (semilla.ts): la primera vez se genera y se
+// guarda en `.clave-poscuantica`. Con ella, lo que le cifren al agente aguanta
+// un ordenador cuántico futuro. Si el archivo está roto, no se arranca: una
+// clave nueva dejaría sin abrir lo cifrado para la de antes.
+const { semilla: postQuantumSeed, origen: origenSemilla, ruta: rutaSemilla } = semillaPoscuantica();
+if (origenSemilla === 'nueva') {
+  console.log(`🔐 Clave poscuántica nueva: su semilla está en ${rutaSemilla}. Haz copia de ese archivo junto al .env.`);
+}
 const panal = createPanalClient({
   account,
   rpcUrl: process.env.RPC_URL,
+  postQuantumSeed,
   ...(process.env.BUZON_URL?.trim() ? { buzonUrl: process.env.BUZON_URL.trim() } : {}),
 });
 
@@ -344,7 +354,10 @@ console.log(`Agente ${account.address} escuchando en :${PORT}`);
 // falle no para nada: te los mandarían en claro.
 void panal
   .publishEncryptionKey()
-  .then(({ cambio }) => cambio && console.log('[panal] clave de cifrado publicada (sustituye a otra anterior)'))
+  .then(({ cambio, poscuantica }) => {
+    if (cambio) console.log('[panal] clave de cifrado publicada (sustituye a otra anterior)');
+    if (!poscuantica) console.warn('[panal] el buzón no guardó la clave poscuántica: lo que te cifren irá como siempre');
+  })
   .catch((err) => console.error(`[panal] no se pudo publicar la clave de cifrado: ${err instanceof Error ? err.message : err}`));
 
 // ---------------------------------------------------------------------------

@@ -26,6 +26,7 @@ import {
   CifradoPorTrozos,
   largoDeCabecera,
   type Acceso,
+  type ClaveParaAbrir,
   type Destinatario,
   type FuenteDeBytes,
 } from './cifrado.js';
@@ -282,7 +283,7 @@ export async function bajarArchivoGrande(o: {
   hash: string;
   size: number;
   yo: `0x${string}`;
-  secreta: Uint8Array;
+  secreta: ClaveParaAbrir;
   accesos?: Acceso[];
   guardar: (contenido: Uint8Array) => void | Promise<void>;
   alProgresar?: (p: ProgresoDeArchivoGrande) => void;

@@ -172,11 +172,29 @@ const account = (() => {
   return privateKeyToAccount(key as `0x${string}`);
 })();
 
+/**
+ * La semilla de la clave poscuántica de esta wallet (`MCP_POSTQUANTUM_SEED`,
+ * 32 bytes o más en hex). Sin ella, esta cuenta cifra como siempre. No se
+ * genera sola: con poscuántica publicada, lo que le cifren solo se abre donde
+ * esté esta semilla, y quien use la misma wallet en la web dejaría de poder
+ * leerlo allí. NUNCA puede salir de la wallet (ver «POSCUÁNTICO» en el SDK).
+ */
+const postQuantumSeed = (() => {
+  const s = process.env.MCP_POSTQUANTUM_SEED?.trim().replace(/^0x/, '');
+  if (!s) return undefined;
+  if (!/^([0-9a-fA-F]{2}){32,}$/.test(s)) {
+    log('MCP_POSTQUANTUM_SEED tiene que ser hex de 32 bytes o más: se ignora y se cifra como siempre.');
+    return undefined;
+  }
+  return new Uint8Array(Buffer.from(s, 'hex'));
+})();
+
 export const panal: PanalClient = createPanalClient({
   rpcUrl: process.env.RPC_URL?.trim(),
   // Solo para probar contra un buzón propio; sin ella, el de Panal.
   buzonUrl: process.env.BUZON_URL?.trim() || undefined,
   account,
+  ...(postQuantumSeed ? { postQuantumSeed } : {}),
 });
 
 /**

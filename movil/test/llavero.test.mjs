@@ -137,6 +137,14 @@ dice(
   (await ll.verSecreto(llave3, conClave.wallet.id)).texto === CLAVE,
 );
 
+console.log('\nla semilla poscuántica');
+const semillaPalabras = await ll.semillaPoscuanticaDe(llave3, conPalabras.wallet.id);
+dice(
+  'una wallet de palabras da la semilla BIP-39 de sus palabras (calculada aparte con PBKDF2)',
+  semillaPalabras !== null && Buffer.from(semillaPalabras).toString('hex') === '878386efb78845b3355bd15ea4d39ef97d179cb712b77d5c12b6be415fffeffe5f377ba02bf3f8544ab800b955e51fbff09828f682052a20faa6addbbddfb096',
+);
+dice('una wallet con clave privada no tiene semilla poscuántica', (await ll.semillaPoscuanticaDe(llave3, conClave.wallet.id)) === null);
+
 console.log('\nfirmar con lo guardado');
 const cuentaPalabras = await ll.cuentaDe(llave3, conPalabras.wallet.id);
 dice('la cuenta de la frase es la de su dirección', cuentaPalabras.address === conPalabras.wallet.direccion);

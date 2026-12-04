@@ -97,6 +97,7 @@ try {
   check('y del package.json', JSON.parse(leer(dir, copia, 'package.json')).dependencies['@panal/sdk'] === '^0.27.0');
   check('el despliegue llega, con tu nombre', leer(dir, 'deploy/Caddyfile') === '# mi-agente\n');
   check('las copias no van al repo', leer(dir, '.gitignore').includes('.panal-respaldo/'));
+  check('ni la semilla de la clave poscuántica', leer(dir, '.gitignore').split('\n').includes('.clave-poscuantica'));
   check('la versión queda apuntada', JSON.parse(leer(dir, MANIFIESTO)).version === '0.29.0');
   check('otra vez, ya nada', !hayCambios(planear(dir, nueva, '0.29.0')));
 
