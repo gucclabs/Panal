@@ -4,21 +4,20 @@
 
 ## Pendiente ahora
 
-El cifrado poscuántico (X-Wing): `@panal/sdk` 0.39.0 —`postQuantumSeed`,
-`getRecipient`, las dos claves publicadas con una firma con fecha, sobres y accesos
-envueltos solo con la clave poscuántica de quien la tiene, `esPoscuantico`—,
-`create-panal-agent` 0.39.0 —cada agente guarda su semilla en `.clave-poscuantica`,
-`doctor` la comprueba, el `.env.example` la explica en los diez idiomas— y
-`panal-mcp` 0.30.0 —`MCP_POSTQUANTUM_SEED`, y el MCP remoto dice cuándo la parte de
-una persona es poscuántica—. **Primero hay que actualizar el buzón de .207** (guarda
-y sirve la clave poscuántica y rechaza las repeticiones); con un buzón anterior, el
-SDK publica solo la clave de siempre. Después, en este orden:
+Nada.
 
-```bash
-cd sdk && npm publish
-cd ../create-agent && npm publish
-cd ../mcp && npm publish && bash scripts/publicar-en-registro.sh
-```
+Lo último publicado (2026-12-04): el cifrado poscuántico (X-Wing, #481) —
+`@panal/sdk` 0.39.0 (`postQuantumSeed`, `getRecipient`, las dos claves publicadas
+con una firma con fecha, sobres y accesos envueltos solo con la clave poscuántica
+de quien la tiene, `esPoscuantico`, y las piezas con las que una página sin la
+semilla se lo hace abrir a una wallet: `partePoscuanticaDe`, `abrirPartePoscuantica`,
+`sellarLlaves`), `create-panal-agent` 0.39.0 (cada agente guarda su semilla en
+`.clave-poscuantica`; `doctor` la comprueba; el `.env.example` la explica en los diez
+idiomas) y `panal-mcp` 0.30.0 (`MCP_POSTQUANTUM_SEED`; el MCP remoto dice cuándo la
+parte de una persona es poscuántica), también como `lat.panal/panal` 0.30.0 en el
+registro oficial de MCP. El buzón de Panal guarda y sirve las claves poscuánticas y
+rechaza las repeticiones, y nuestros seis agentes llevan este motor con su propia
+clave poscuántica.
 
 Antes (2026-12-03): `create-panal-agent` 0.38.1 —el motor vuelve a exportar
 `parteDeImagen` (#479)—.
