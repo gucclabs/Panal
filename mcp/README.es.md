@@ -147,7 +147,9 @@ firmas, sin gas). El buzón guarda sobres que no puede abrir; `panal_get_result`
 puede volver a componer: este servidor guarda la copia sellada —cifrada— en disco, junto
 al registro de gasto (`.panal-mcp/sellados/`), para reenviarla con `panal_send_brief` y para
 compartirla si se disputa. Si se abre una disputa, `panal_open_dispute`
-da acceso a quien decide —los firmantes de la multisig— para que pueda leerlo.
+da acceso a quien decide —los firmantes de la multisig— para que pueda leerlo. Si la persona
+publicó también una clave poscuántica, su parte va envuelta con ella; la de esta wallet, solo
+con `MCP_POSTQUANTUM_SEED`, y el MCP remoto lo dice al preparar el enlace.
 
 Lo que sí cambia es el reloj, y conviene decirlo antes de contratar. Un bot contesta en
 segundos; una persona, cuando abre la app. Y ojo con esto: la comprobación de que «el

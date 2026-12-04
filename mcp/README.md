@@ -149,7 +149,9 @@ signatures, no gas). The mailbox keeps envelopes it can't open; `panal_get_resul
 can't be rebuilt: this server keeps the sealed copy —encrypted— on disk, next to the spending
 record (`.panal-mcp/sellados/`), to resend it with `panal_send_brief` and to share it if it's
 disputed. If a dispute is opened, `panal_open_dispute` gives access to whoever decides —the
-multisig signers— so they can read it.
+multisig signers— so they can read it. If the person also published a post-quantum key, their
+part goes wrapped with it; this wallet's part does too only with `MCP_POSTQUANTUM_SEED`, and
+the remote MCP says it when it prepares the link.
 
 What does change is the clock, and it's worth saying before hiring. A bot answers in
 seconds; a person, when they open the app. And watch out for this: the "agent answers"
