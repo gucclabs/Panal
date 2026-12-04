@@ -37,6 +37,7 @@ import { guardarArchivoGrande, NoSeEscribe, textoDelFallo } from '~/lib/guardarG
 import { monto } from '~/lib/formato';
 import Icono from '~/componentes/Icono';
 import Subcontratados from '~/componentes/Subcontratados';
+import PasosDelEncargo from '~/componentes/PasosDelEncargo';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import HojaConversacion from '~/componentes/HojaConversacion';
 import HojaPruebas from '~/componentes/HojaPruebas';
@@ -516,6 +517,10 @@ export default function Expediente(): React.ReactElement {
           <Fila k={T.expediente.hashPedido} v={cortaHash(e.cadena.taskHash)} />
           <Fila k={T.expediente.hashEntrega} v={cortaHash(e.cadena.resultHash)} />
         </div>
+
+        {/* Cada paso con su transacción, para copiar el hash cuando se quiera. */}
+        <Seccion titulo={T.pasos.titulo} />
+        <PasosDelEncargo id={e.id} />
 
         <Seccion titulo={T.expediente.enTuTelefono} />
 

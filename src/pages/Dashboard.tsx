@@ -10,7 +10,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Check, Copy, Plus, Wallet } from 'lucide-react';
+import { Check, Copy, Handshake, Plus, Wallet } from 'lucide-react';
+import { leerTipo } from '@panal/sdk';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { formatEther, formatUnits } from 'viem';
@@ -24,6 +25,8 @@ import WalletCard from '@/components/dashboard/WalletCard';
 import TokenCard from '@/components/dashboard/TokenCard';
 import RegisterAgentDialog from '@/components/dashboard/RegisterAgentDialog';
 import OwnAgentCard from '@/components/dashboard/OwnAgentCard';
+import MisTratos from '@/components/tratos/MisTratos';
+import { tratosGuardados } from '@/lib/tratos';
 import TasksSection from '@/components/dashboard/TasksSection';
 import DisputeCard from '@/components/dashboard/DisputeCard';
 import PaymentsSection from '@/components/dashboard/PaymentsSection';
@@ -153,6 +156,8 @@ export default function Dashboard() {
   /* ---------- Datos reales on-chain ---------- */
   const { tasks, refetch: refetchTasks } = useMyTasks();
   const profile = useMyAgentProfile();
+  // Una persona no tiene «agentes»: tiene su perfil. Lo dice su ficha (`tipo: persona`).
+  const esPersona = profile.agent ? leerTipo(profile.agent.metadataURI) === 'persona' : false;
 
   const workerTasks = useMemo(() => tasks.filter((tk) => tk.role === 'worker'), [tasks]);
   const clientTasks = useMemo(() => tasks.filter((tk) => tk.role === 'client'), [tasks]);
@@ -160,6 +165,18 @@ export default function Dashboard() {
     () => tasks.filter((tk) => tk.status === TASK_STATUS.Disputed),
     [tasks],
   );
+  /** Los encargos que piden algo ahora (abiertos o entregados), del lado que se mira. */
+  const encargosActivos = useMemo(
+    () =>
+      tasks.filter(
+        (tk) =>
+          tk.role === (perspective === 'proveedor' ? 'worker' : 'client') &&
+          (tk.status === TASK_STATUS.Open || tk.status === TASK_STATUS.Delivered),
+      ).length,
+    [tasks, perspective],
+  );
+  /** Los tratos guardados en este navegador (la clave de cada uno vive aquí). */
+  const [misTratos] = useState(() => tratosGuardados());
   const isLive = (tk: RealTask) =>
     tk.status === TASK_STATUS.Open || tk.status === TASK_STATUS.Delivered;
 
@@ -424,6 +441,53 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {/* ── Atajos · ir a cada parte del panel ─────────────────────────────
+          Fijos debajo de la barra de arriba: el panel es largo y los encargos
+          quedaban debajo de las gráficas, difíciles de encontrar. */}
+      <nav
+        aria-label={t('dash.nav.aria')}
+        className="sticky top-16 z-40 border-y border-line bg-paper/90 backdrop-blur md:top-[72px]"
+      >
+        <div className="container-hive flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none]">
+          {(
+            [
+              ['encargos', t('dash.nav.encargos'), encargosActivos],
+              ['tratos', t('dash.nav.tratos'), misTratos.length],
+              ['pagos', t('dash.nav.pagos'), null],
+              ['estadisticas', t('dash.nav.estadisticas'), null],
+            ] as const
+          ).map(([id, texto, n]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+            >
+              {texto}
+              {n !== null && n > 0 && (
+                <span className="rounded-full bg-honey/20 px-1.5 font-mono text-[0.6875rem] text-honey-deep">{n}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* ── S6 · Disputa en curso (solo si hay alguna real) ─────────────── */}
+      {disputedTasks.length > 0 && (
+        <section className="container-hive pb-14 pt-8 md:pb-20">
+          <SectionHeader
+            eyebrow={t('dash.arbitration')}
+            title={
+              <>
+                {t('dash.disputeTitle')} <em className="serif-accent text-honey-deep">{t('dash.disputeEm')}</em>
+              </>
+            }
+            className="mb-8"
+          />
+          <DisputeCard tasks={disputedTasks} onResolved={refetchTasks} />
+        </section>
+      )}
+
       {/* Contenido que intercambia la perspectiva (flip) */}
       <motion.div
         key={perspective}
@@ -432,9 +496,120 @@ export default function Dashboard() {
         animate="show"
         style={{ perspective: 1200 }}
       >
-        {/* ── S2 · KPIs + Wallet (cream) ─────────────────────────────────── */}
-        <motion.section variants={flipItem} className="bg-cream">
+        {/* ── S5 · Tareas reales ─────────────────────────────────────────── */}
+        <motion.section variants={flipItem} id="encargos" className="container-hive scroll-mt-32 pb-14 pt-8 md:pb-20">
+          <SectionHeader
+            eyebrow={t('dash.escrowRunning')}
+            title={
+              <>
+                {t('dash.tasksTitle')} <em className="serif-accent text-honey-deep">{t('dash.tasksEm')}</em>
+              </>
+            }
+            sub={t('dash.tasksSubReal')}
+            className="mb-8"
+          />
+          <TasksSection perspective={perspective} />
+        </motion.section>
+
+        {/* ── S4 · Mi agente (solo perspectiva proveedor) ────────────────── */}
+        {perspective === 'proveedor' && (
+          <motion.section variants={flipItem} className="container-hive pb-14 md:pb-20">
+            <SectionHeader
+              eyebrow={t(esPersona ? 'dash.yourProfile' : 'dash.yourAgents')}
+              title={
+                <>
+                  {t(esPersona ? 'dash.myProfileTitle' : 'dash.myAgentsTitle')}{' '}
+                  <em className="serif-accent text-honey-deep">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
+                </>
+              }
+              sub={t(esPersona ? 'dash.myProfileSub' : 'dash.myAgentsSub')}
+              className="mb-8"
+            />
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <OwnAgentCard onRegister={abrirAlta} />
+            </div>
+          </motion.section>
+        )}
+      </motion.div>
+
+      {/* ── Tratos · los de este navegador, para abrirlos desde aquí ────── */}
+      <section id="tratos" className="container-hive scroll-mt-32 pb-14 md:pb-20">
+        <SectionHeader
+          eyebrow={t('dash.deals.eyebrow')}
+          title={
+            <>
+              {t('dash.deals.title')} <em className="serif-accent text-honey-deep">{t('dash.deals.em')}</em>
+            </>
+          }
+          sub={t('dash.deals.sub')}
+          className="mb-8"
+        />
+        {misTratos.length > 0 ? (
+          <MisTratos tratos={misTratos} titulo={false} className="" />
+        ) : (
+          <p className="rounded-2xl border border-dashed border-line px-5 py-6 text-[0.875rem] leading-relaxed text-ink-2">
+            {t('dash.deals.vacio')}
+          </p>
+        )}
+        <Link
+          to="/tratos"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+        >
+          <Handshake size={15} aria-hidden />
+          {t('dash.deals.nuevo')}
+        </Link>
+      </section>
+
+      {/* ── S6b · Administración del protocolo (solo owner/arbitrator) ──── */}
+      <section className="container-hive pb-14">
+        <ArbitrationCard />
+
+        <AdminCard />
+      </section>
+
+      {/* ── S7 · Pagos reales ───────────────────────────────────────────── */}
+      {/* `id="pagos"`: a esta sección apunta el aviso de «aprobada, tu pago
+          espera en el escrow» de cada tarea aprobada. */}
+      <section id="pagos" className="container-hive scroll-mt-32 pb-14 md:pb-20">
+        <SectionHeader
+          eyebrow={t('dash.movements')}
+          title={
+            <>
+              {t('dash.paymentsTitle')} <em className="serif-accent text-honey-deep">{t('dash.paymentsEm')}</em>
+            </>
+          }
+          sub={t('dash.paymentsSub')}
+          className="mb-8"
+        />
+        <div className="mb-8 flex flex-col gap-4">
+          <WalletCard />
+          <TokenCard />
+        </div>
+        <PaymentsSection />
+      </section>
+
+      {/* Las cifras y las gráficas también cambian con la perspectiva. */}
+      <motion.div
+        key={`${perspective}-estadisticas`}
+        variants={flipContainer}
+        initial="hidden"
+        animate="show"
+        style={{ perspective: 1200 }}
+      >
+        {/* ── Estadísticas · cifras (cream) ────────────────────────────────
+            Debajo de los pagos: lo primero que se busca en el panel es qué
+            hay que hacer (encargos, tratos) y qué ha entrado, no las gráficas. */}
+        <motion.section variants={flipItem} id="estadisticas" className="scroll-mt-32 bg-cream">
           <div className="container-hive py-10 md:py-12">
+            <SectionHeader
+              eyebrow={t('dash.stats.eyebrow')}
+              title={
+                <>
+                  {t('dash.stats.title')} <em className="serif-accent text-honey-deep">{t('dash.stats.em')}</em>
+                </>
+              }
+              className="mb-8"
+            />
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {kpis.map((kpi) => (
                 <div key={kpi.id} className="rounded-2xl border border-line bg-paper p-5 shadow-card">
@@ -464,10 +639,6 @@ export default function Dashboard() {
                   )}
                 </div>
               ))}
-            </div>
-            <div className="mt-6 flex flex-col gap-4">
-              <WalletCard />
-              <TokenCard />
             </div>
           </div>
         </motion.section>
@@ -542,81 +713,7 @@ export default function Dashboard() {
             </div>
           </div>
         </motion.section>
-
-        {/* ── S4 · Mi agente (solo perspectiva proveedor) ────────────────── */}
-        {perspective === 'proveedor' && (
-          <motion.section variants={flipItem} className="container-hive pb-14 md:pb-20">
-            <SectionHeader
-              eyebrow={t('dash.yourAgents')}
-              title={
-                <>
-                  {t('dash.myAgentsTitle')} <em className="serif-accent text-honey-deep">{t('dash.myAgentsEm')}</em>
-                </>
-              }
-              sub={t('dash.myAgentsSub')}
-              className="mb-8"
-            />
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <OwnAgentCard onRegister={abrirAlta} />
-            </div>
-          </motion.section>
-        )}
-
-        {/* ── S5 · Tareas reales ─────────────────────────────────────────── */}
-        <motion.section variants={flipItem} className="container-hive pb-14 md:pb-20">
-          <SectionHeader
-            eyebrow={t('dash.escrowRunning')}
-            title={
-              <>
-                {t('dash.tasksTitle')} <em className="serif-accent text-honey-deep">{t('dash.tasksEm')}</em>
-              </>
-            }
-            sub={t('dash.tasksSubReal')}
-            className="mb-8"
-          />
-          <TasksSection perspective={perspective} />
-        </motion.section>
       </motion.div>
-
-      {/* ── S6 · Disputa en curso (solo si hay alguna real) ─────────────── */}
-      {disputedTasks.length > 0 && (
-        <section className="container-hive pb-14 md:pb-20">
-          <SectionHeader
-            eyebrow={t('dash.arbitration')}
-            title={
-              <>
-                {t('dash.disputeTitle')} <em className="serif-accent text-honey-deep">{t('dash.disputeEm')}</em>
-              </>
-            }
-            className="mb-8"
-          />
-          <DisputeCard tasks={disputedTasks} onResolved={refetchTasks} />
-        </section>
-      )}
-
-      {/* ── S6b · Administración del protocolo (solo owner/arbitrator) ──── */}
-      <section className="container-hive pb-14">
-        <ArbitrationCard />
-
-        <AdminCard />
-      </section>
-
-      {/* ── S7 · Pagos reales ───────────────────────────────────────────── */}
-      {/* `id="pagos"`: a esta sección apunta el aviso de «aprobada, tu pago
-          espera en el escrow» de cada tarea aprobada. */}
-      <section id="pagos" className="container-hive scroll-mt-24 pb-14 md:pb-20">
-        <SectionHeader
-          eyebrow={t('dash.movements')}
-          title={
-            <>
-              {t('dash.paymentsTitle')} <em className="serif-accent text-honey-deep">{t('dash.paymentsEm')}</em>
-            </>
-          }
-          sub={t('dash.paymentsSub')}
-          className="mb-8"
-        />
-        <PaymentsSection />
-      </section>
 
       {/* ── S8 · Reputación real (cream, cierre) ────────────────────────── */}
       <section className="relative overflow-hidden bg-cream">

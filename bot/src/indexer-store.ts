@@ -1654,6 +1654,23 @@ export class IndexStore {
     return { events: out, next };
   }
 
+  /**
+   * Los eventos del escrow de UN encargo, del primero al último, cada uno con
+   * su transacción. Para enseñar por dónde va un encargo y dejar copiar el hash
+   * de cada paso en cualquier momento, no solo en el aviso que sale al firmar.
+   * La versión sale del número (los del V3 van desplazados, ver `versionDe`).
+   */
+  eventsOfTask(taskId: string): IndexedEvent[] {
+    const v = versionDe(taskId);
+    const out: IndexedEvent[] = [];
+    for (const ev of this.events) {
+      if (ev.contract !== 'escrow' && ev.contract !== 'escrow25') continue;
+      if (!eventoEnVista(ev, v)) continue;
+      if (String((ev.args as Record<string, unknown>).taskId) === taskId) out.push(ev);
+    }
+    return out;
+  }
+
   agentStats(): AgentStats[] {
     return this.stats.agentList();
   }

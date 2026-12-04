@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/sonner';
 import DialogoRevision from '@/components/DialogoRevision';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import AvisoEscritorioEnMovil from '@/components/AvisoEscritorioEnMovil';
 import Cursor from '@/components/Cursor';
 import WalletProvider from '@/components/WalletProvider';
 
@@ -131,6 +132,7 @@ export default function Layout() {
       {/* overlay global de textura de grano */}
       <div className="grain-overlay fixed inset-0 z-[90]" aria-hidden />
       <div className="flex min-h-[100dvh] flex-col bg-paper">
+        <AvisoEscritorioEnMovil />
         <Navbar />
         <motion.main
           key={location.pathname}

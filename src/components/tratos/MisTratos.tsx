@@ -16,7 +16,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueries } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { descifrarOferta, ofertaVigente } from '@panal/sdk';
+import { descifrarOferta, ofertaVigente, type EstadoDeTrato } from '@panal/sdk';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
 import { diasLegibles, importeLegible, leerTrato, type TratoLeido } from '@/lib/tratos';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,16 @@ const POR_TANDA = 10;
 
 type Guardado = { id: string; clave: string; ts: number };
 
-export default function MisTratos({ tratos }: { tratos: Guardado[] }) {
+export default function MisTratos({
+  tratos,
+  titulo = true,
+  className = 'mt-10',
+}: {
+  tratos: Guardado[];
+  /** El título «Tus tratos en este navegador». En el panel ya lo pone su sección. */
+  titulo?: boolean;
+  className?: string;
+}) {
   const { t } = useTranslation();
   const [cuantos, setCuantos] = useState(POR_TANDA);
   const visibles = tratos.slice(0, cuantos);
@@ -33,14 +42,16 @@ export default function MisTratos({ tratos }: { tratos: Guardado[] }) {
     queries: visibles.map((m) => ({
       queryKey: ['trato', m.id],
       queryFn: () => leerTrato(m.id),
-      staleTime: 30_000,
+      staleTime: 15_000,
+      // En tiempo real: si la otra parte acepta o paga, la fila cambia sola.
+      refetchInterval: 20_000,
       retry: 1,
     })),
   });
 
   return (
-    <section className="mt-10">
-      <h2 className="mb-3 text-[0.9375rem] font-semibold text-ink">{t('trato.mios')}</h2>
+    <section className={className}>
+      {titulo && <h2 className="mb-3 text-[0.9375rem] font-semibold text-ink">{t('trato.mios')}</h2>}
       <ul className="flex flex-col gap-2">
         {visibles.map((m, i) => (
           <li key={m.id}>
@@ -103,6 +114,7 @@ function Fila({
             la fecha baja de línea y el punto se quedaba suelto delante. */}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink-3">
           {trato && <EtiquetaDeEstado estado={trato.estado} className="px-2.5 py-0.5 text-[0.6875rem]" />}
+          {trato && <Progreso estado={trato.estado} />}
           {oferta && (
             <span className="whitespace-nowrap">
               <span className="font-mono font-medium text-ink-2">{importeLegible(oferta.terminos, idioma)}</span>
@@ -116,5 +128,26 @@ function Fila({
       </div>
       <ChevronRight size={16} className="shrink-0 text-ink-3 transition-colors group-hover:text-honey-deep" aria-hidden />
     </Link>
+  );
+}
+
+/** Por dónde va: negociando → aceptado → pagado. Cancelado o caducado, en gris. */
+const PASOS: Record<EstadoDeTrato, number> = { negociando: 1, aceptado: 2, pagado: 3, cancelado: 0, caducado: 0 };
+
+function Progreso({ estado }: { estado: EstadoDeTrato }) {
+  const { t } = useTranslation();
+  const hechos = PASOS[estado];
+  return (
+    <span className="flex items-center gap-0.5" role="img" aria-label={t(`trato.estado.${estado}`)}>
+      {[1, 2, 3].map((n) => (
+        <span
+          key={n}
+          className={cn(
+            'h-1 w-4 rounded-full',
+            hechos === 0 ? 'bg-line' : n <= hechos ? (hechos === 3 ? 'bg-emerald-500' : 'bg-honey') : 'bg-line',
+          )}
+        />
+      ))}
+    </span>
   );
 }

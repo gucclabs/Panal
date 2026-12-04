@@ -23,7 +23,7 @@ import {
   urlDeBuzon,
   type Credencial,
 } from '@/lib/botEndpoint';
-import { clavePublicaDe, comoDestinatario, miClave, nombreEnBuzon, pedirPartesALaApp, abrirBytes } from '@/lib/cifrado';
+import { clavePublicaDe, comoDestinatarioAqui, miClave, nombreEnBuzon, pedirPartesALaApp, abrirBytes } from '@/lib/cifrado';
 import { appendFilesManifest, type DeliveredFile } from '@/lib/deliveredFiles';
 import type { Adjunto } from '@/lib/adjuntos';
 import { GrandesSinClave, credencialQueSeRenueva, subirGrandes, type Grande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
@@ -119,7 +119,7 @@ export async function entregarEnBuzon(p: {
   const suClave = await clavePublicaDe(p.cliente);
   if (grandes.length > 0 && !suClave) throw new GrandesSinClave();
   const para: Destinatario[] | null = suClave
-    ? [{ ...suClave, cuenta: p.cliente }, comoDestinatario(p.yo, await miClave(p.yo, p.firmar))]
+    ? [{ ...suClave, cuenta: p.cliente }, await comoDestinatarioAqui(p.yo, await miClave(p.yo, p.firmar))]
     : null;
   const entregados: DeliveredFile[] = [];
   for (const a of p.adjuntos) {

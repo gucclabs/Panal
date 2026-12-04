@@ -238,15 +238,39 @@ export async function clavePublicaDe(cuenta: Address, timeoutMs = 8_000): Promis
 
 /**
  * Lo publicado de una cuenta, para cifrarle. Si es ESTA cuenta (`yo`), sin la
- * poscuántica que aquí no se podría abrir: la web sin semilla no volvería a
- * leer lo que escribe aunque el buzón tenga la suya (publicada desde la app).
+ * poscuántica que aquí no se podría abrir: la web sin semilla ni app conectada
+ * no volvería a leer lo que escribe aunque el buzón tenga la suya (publicada
+ * desde la app). Con la app conectada como wallet, sí va: la abre la app.
  */
 export async function destinatarioParaCifrar(cuenta: Address, yo?: Address | null): Promise<Destinatario | null> {
   const d = await clavePublicaDe(cuenta);
   if (!d || !yo || cuenta.toLowerCase() !== yo.toLowerCase() || !d.poscuantica) return d;
   const semilla = await semillaDe(yo);
+  if (!semilla && abridor) return d;
   const pq = semilla ? clavePoscuanticaDeSemilla(yo, semilla).publica : undefined;
   return pq === d.poscuantica ? d : { cuenta: d.cuenta, clave: d.clave };
+}
+
+/**
+ * Poscuántico de punta a punta también en la web, pero solo con la app (así se
+ * decidió el 4-dic-2026): aquí no hay semilla, y una sacada de una firma de la
+ * wallet sería tan débil como la wallet ante un ordenador cuántico. Cuando la
+ * wallet conectada es la app de Panal, lo que la web cifra para esta cuenta
+ * lleva la poscuántica que la app publicó en el buzón, porque luego la abre la
+ * app (`pedirPartesALaApp`). Sin app conectada, no: no se podría volver a abrir.
+ *
+ * Solo si lo publicado es de la misma clave de siempre que la de aquí: si no,
+ * la publicó otra wallet y no hay por qué creer que la app la abre.
+ */
+function conLaPoscuanticaDeLaApp(yo: Destinatario, publicada: Destinatario | null | undefined): Destinatario {
+  if (yo.poscuantica || !abridor || !publicada?.poscuantica || publicada.clave !== yo.clave) return yo;
+  return { ...yo, poscuantica: publicada.poscuantica };
+}
+
+/** `comoDestinatario`, y con la poscuántica de la app si está conectada como wallet (ver `conLaPoscuanticaDeLaApp`). */
+export async function comoDestinatarioAqui(cuenta: Address, clave: ClaveDeCifrado): Promise<Destinatario> {
+  const yo = comoDestinatario(cuenta, clave);
+  return yo.poscuantica || !abridor ? yo : conLaPoscuanticaDeLaApp(yo, await clavePublicaDe(cuenta));
 }
 
 /** ¿Aquí está la semilla poscuántica de esta cuenta? En la app con 12 palabras, sí; en la web, nunca. */
@@ -261,9 +285,9 @@ export function comoDestinatario(cuenta: Address, clave: ClaveDeCifrado): Destin
 
 /**
  * Esta cuenta lista para cifrar para ella misma, con lo que SE PUEDE ABRIR
- * AQUÍ: su clave de siempre y, solo si aquí está su semilla, la poscuántica.
- * Aunque el buzón tenga su poscuántica (publicada desde la app), la web sin
- * semilla no la pone: no podría volver a abrir lo que escribe.
+ * AQUÍ: su clave de siempre y la poscuántica si aquí está su semilla o si la
+ * app está conectada como wallet (`conLaPoscuanticaDeLaApp`). La web sin
+ * semilla ni app no la pone: no podría volver a abrir lo que escribe.
  *
  * Si ya estaba publicada lo que hace falta (`publicada`, de `clavePublicaDe`),
  * no pide ninguna firma; si no, la publica (`publicarMiClave`).
@@ -272,7 +296,7 @@ export async function miDestinatario(cuenta: Address, firmar: Firmar, publicada?
   const semilla = await semillaDe(cuenta);
   const pq = semilla ? clavePoscuanticaDeSemilla(cuenta, semilla).publica : undefined;
   if (publicada && (pq === undefined || publicada.poscuantica === pq)) {
-    return { cuenta, clave: publicada.clave, ...(pq ? { poscuantica: pq } : {}) };
+    return conLaPoscuanticaDeLaApp({ cuenta, clave: publicada.clave, ...(pq ? { poscuantica: pq } : {}) }, publicada);
   }
   return (await publicarMiClave(cuenta, firmar)).yo;
 }
@@ -298,7 +322,7 @@ export async function publicarMiClave(
   const pq = clave.poscuantica?.publica;
   const mismaClave = publicada?.clave === clave.publica;
   if (mismaClave && (pq === undefined || publicada?.poscuantica === pq)) {
-    return { clave, cambio: false, poscuantica: publicada?.poscuantica !== undefined, yo };
+    return { clave, cambio: false, poscuantica: publicada?.poscuantica !== undefined, yo: conLaPoscuanticaDeLaApp(yo, publicada) };
   }
   // La firma de la de siempre ya está comprobada si no cambia: no se pide otra.
   const firma = mismaClave ? servida!.firma : await firmar(mensajeParaPublicarClave(cuenta, clave.publica));

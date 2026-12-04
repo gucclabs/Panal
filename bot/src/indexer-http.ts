@@ -7,6 +7,7 @@
  *
  * Rutas (todas GET, respuestas JSON):
  *   GET /index/events?limit=50&before=<cursor>
+ *   GET /index/events?task=<n>   — los de un encargo, en orden, con su transacción
  *       Eventos desc por tiempo. `limit` 1..200 (default 50). `before` es el
  *       cursor opaco `next` devuelto por la llamada anterior
  *       ("<ts>:<blockNumber>:<logIndex>"); también acepta un ts epoch en
@@ -329,6 +330,17 @@ export function createIndexServer(deps: IndexServerDeps): Server {
 
     switch (url.pathname) {
       case '/index/events': {
+        // `?task=<n>`: los de un encargo, en orden, con su transacción cada uno.
+        const tarea = url.searchParams.get('task');
+        if (tarea !== null) {
+          if (!/^\d{1,30}$/.test(tarea)) {
+            json(res, 400, { error: 'bad task (a task number)' });
+            return;
+          }
+          const events = store.eventsOfTask(tarea);
+          json(res, 200, { events, count: events.length, task: tarea });
+          return;
+        }
         const limitRaw = url.searchParams.get('limit');
         let limit = EVENTS_DEFAULT_LIMIT;
         if (limitRaw !== null) {

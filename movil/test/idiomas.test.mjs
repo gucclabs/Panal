@@ -113,6 +113,7 @@ const IGUALES_A_PROPOSITO = {
     'tablon.cifrado.etiqueta', // «Confidencial» se escribe igual en portugués
     'tablon.cifrado.publicar', // la misma palabra, en la casilla de publicar
     'expediente.subcontratado', // «Subcontratado» se escribe igual en portugués
+    'pasos.copiado', // «Hash copiado», igual
   ],
   en: [],
   zh: [],

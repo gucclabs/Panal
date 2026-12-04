@@ -478,8 +478,9 @@ job's attachments, the same again for its delivery, and 3 GB per account per day
 
 ### Deals between two people
 
-Two people who already know each other agree inside Panal on a job, a price, a
-currency and a deadline, and then pay it through the V3 escrow like any other
+Two people who don't know each other — they met through an ad, a social network
+or a chat, so neither has a reason to trust the other — agree inside Panal on a
+job, a price, a currency and a deadline, and then pay it through the V3 escrow like any other
 job. Either side starts ("I pay" or "I get paid") and gets a link to send to the
 other. Offers and counteroffers take turns, each signed by whoever makes it, and
 accepting locks the terms. No files and no loose messages until the money is in

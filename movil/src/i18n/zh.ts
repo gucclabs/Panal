@@ -234,6 +234,19 @@ export const zh: Textos = {
     redAviso: (red: string, id: number) =>
       `必须走 ${red}（${id}）。同一个地址在别的网络上也存在，从别的网络转过来的不会显示在这里，也无法从应用里找回。`,
     gasAviso: '就算你只打算转 $PANAL 或稳定币，也留一点 MON：网络手续费用 MON 支付，只有 $PANAL 而没有 MON 的钱包什么都转不出去。',
+    binance: {
+      titulo: '从币安转入',
+      pie: '把币安账户里的 MON 提到这个钱包',
+      pasos: [
+        '用上面的按钮复制你的地址：完整复制，不要手抄。',
+        '在币安里进入「提现」，选择 MON。',
+        '粘贴地址，「网络」选择 Monad。选其他网络的话，钱不会到这里。',
+        '如果币安问去向，选择这是你自己的钱包（不是其他交易所）。',
+        '确认。几分钟内到账，应用里的余额会自动更新。',
+      ],
+      abrir: '打开币安去提现',
+      seed: '在币安，MON 带有「Seed」标签：购买时需要先通过一个简短测验。提现不需要。',
+    },
   },
 
   importar: {
@@ -881,6 +894,28 @@ export const zh: Textos = {
     entregaVacia: '代理返回了空的交付内容。',
     noCuadraHash: '代理返回的内容和链上的哈希对不上。不予保存。',
     noSePudoHablar: '联系不上这个代理。',
+  },
+
+  pasos: {
+    titulo: '步骤与交易',
+    nota: '每一步都是 Monad 上的一笔交易。复制它的哈希，随时都能核对。',
+    cargando: '正在查找交易…',
+    sinDatos: '索引器里还没有这个委托的交易。稍后再看看。',
+    copiar: '复制哈希',
+    copiado: '哈希已复制',
+    noCopia: '无法复制：长按哈希手动复制。',
+    explorador: '在浏览器中查看',
+    clave: {
+      creado: '已付入托管',
+      aceptado: '已接受',
+      entregado: '已交付',
+      completado: '已批准并付款',
+      disputa: '已发起争议',
+      resuelto: '争议已解决',
+      cancelado: '已取消',
+      cerrado: '已关闭',
+      devolucion: '待退款',
+    },
   },
 
   informe: {

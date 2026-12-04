@@ -138,6 +138,9 @@ export default function Tratos() {
         {enlace.trim() && !pegado && <p className="mt-2 text-[0.75rem] leading-relaxed text-terra">{t('trato.abrirEnlace.malo')}</p>}
       </form>
 
+      {/* Los tuyos, arriba: quien vuelve a /tratos casi siempre viene a abrir uno. */}
+      {mios.length > 0 && <MisTratos tratos={mios} className="mb-8" />}
+
       {!connected ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-cream px-6 py-12 text-center">
           <Wallet className="size-7 text-ink-3" aria-hidden />
@@ -161,7 +164,6 @@ export default function Tratos() {
         ))}
       </ol>
 
-      {mios.length > 0 && <MisTratos tratos={mios} />}
     </div>
   );
 }

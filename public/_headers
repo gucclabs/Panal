@@ -21,6 +21,10 @@
 #     entienden la segunda.
 #   - `object-src 'none'` y `base-uri 'self'`: sin plugins y sin que un <base>
 #     inyectado cambie a donde apuntan los enlaces relativos.
+#   - `form-action 'self'` (2026-12-04): un formulario solo puede enviarse a
+#     panal.lat. Si alguien colara uno en la pagina («escribe tus 12 palabras
+#     para verificar»), el navegador no lo mandaria a su servidor. La web no
+#     envia ningun formulario a otro sitio: todos van por JavaScript.
 #   - `nosniff`: un archivo se trata como lo que dice ser, no como lo que
 #     el navegador adivine.
 #   - `Referrer-Policy`: a otras webs solo les llega el dominio, nunca la ruta
@@ -44,7 +48,7 @@
 /*
   Strict-Transport-Security: max-age=63072000
   Access-Control-Allow-Origin: *
-  Content-Security-Policy: script-src 'self' 'sha256-KD/n3+eaGYaQFsio6Zc2jCvdESJWUAAuart0B+nMtHo='; frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+  Content-Security-Policy: script-src 'self' 'sha256-KD/n3+eaGYaQFsio6Zc2jCvdESJWUAAuart0B+nMtHo='; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

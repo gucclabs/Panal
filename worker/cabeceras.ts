@@ -11,7 +11,7 @@ export const CABECERAS: Readonly<Record<string, string>> = {
   'Strict-Transport-Security': 'max-age=63072000',
   'Access-Control-Allow-Origin': '*',
   'Content-Security-Policy':
-    "script-src 'self' 'sha256-KD/n3+eaGYaQFsio6Zc2jCvdESJWUAAuart0B+nMtHo='; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    "script-src 'self' 'sha256-KD/n3+eaGYaQFsio6Zc2jCvdESJWUAAuart0B+nMtHo='; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',

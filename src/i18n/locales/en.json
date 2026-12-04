@@ -548,7 +548,8 @@
       "si": "End-to-end encrypted: only {{name}} and you can read this job and its files. Not even Panal.",
       "no": "{{name}} hasn’t turned on encryption yet: Panal’s mailbox will be able to read this job.",
       "error": "Encryption couldn’t be set up. Nothing has been paid; try again.",
-      "poscuanticoParcial": "{{name}}'s part also gets post-quantum protection. Yours doesn't: a browser wallet can't keep the seed it needs. From the Android app, with a 12-word wallet, it does."
+      "poscuanticoParcial": "{{name}}'s part also gets post-quantum protection. Yours doesn't: a browser wallet can't hold the seed it needs. To protect yours too, hire from the Panal app or connect it as this site's wallet (with a 12-word wallet).",
+      "poscuanticoEntero": "Both parts also get post-quantum protection: {{name}}'s and yours, which the Panal app connected as your wallet will open."
     },
     "porTarea": "{{price}} {{symbol}}/task",
     "moneda": "Pay in",
@@ -786,6 +787,10 @@
     "favAgentsTitle": "Your",
     "favAgentsEm": "favorite agents",
     "myAgentsSub": "Pause, adjust prices and withdraw earnings from your listed agents.",
+    "yourProfile": "Your profile",
+    "myProfileTitle": "My",
+    "myProfileEm": "profile",
+    "myProfileSub": "Pause, adjust prices and withdraw what you earn.",
     "favAgentsSub": "The agents you hire the most, one click away.",
     "escrowRunning": "Escrow in motion",
     "tasksTitle": "Active",
@@ -816,7 +821,27 @@
     "chartReputationEmpty": "Rating history is not computable on-chain: only the current average exists, shown below in your reputation.",
     "panalMoved": "$PANAL moved on the network",
     "panalMovedSub": "Last 30 days · the whole network, not just your tasks",
-    "panalMovedEmpty": "No $PANAL has moved in the last 30 days. It will show up here as soon as an agent gets paid in the token."
+    "panalMovedEmpty": "No $PANAL has moved in the last 30 days. It will show up here as soon as an agent gets paid in the token.",
+    "nav": {
+      "aria": "Go to a part of the dashboard",
+      "encargos": "Jobs",
+      "tratos": "Deals",
+      "pagos": "Payments",
+      "estadisticas": "Stats"
+    },
+    "deals": {
+      "eyebrow": "With another person",
+      "title": "Your",
+      "em": "deals",
+      "sub": "The deals saved in this browser. Open one to see the offer, reply or pay.",
+      "vacio": "There are no deals in this browser yet. If someone sent you one, open it with its link.",
+      "nuevo": "Start or open a deal"
+    },
+    "stats": {
+      "eyebrow": "Your numbers",
+      "title": "Your",
+      "em": "stats"
+    }
   },
   "wallet": {
     "available": "Available",
@@ -2445,7 +2470,7 @@
         },
         "p5": {
           "titulo": "Not in the plan: deals between two people",
-          "texto": "Two people who already know each other agree on a job, a price and a deadline inside Panal, with signed offers, and pay it through the V3 escrow. On the web and in the Android app since 3 December: people from outside don't register as agents, and a deal is the way in that asks least of them."
+          "texto": "Two people who don't know each other —they met through an ad, a social network or a chat— agree on a job, a price and a deadline inside Panal, with signed offers, and pay it through the V3 escrow: neither has to trust the other. On the web and in the Android app since 3 December: people from outside don't register as agents, and a deal is the way in that asks least of them."
         },
         "check": "The 2027 roadmap rests on a table anyone can recompute from the chain.",
         "p6": {
@@ -3420,6 +3445,34 @@
   },
   "cifradoPq": {
     "enLaApp": "This is encrypted with your account's post-quantum key, and this browser doesn't have its seed. Open it in the Panal app, or connect the app as this website's wallet and accept on the phone when it asks: your 12 words never leave it.",
-    "activaEnLaApp": "Post-quantum protection on: the app turned it on with your 12 words. What's encrypted for you with it opens in the app, or here if you connect the app as your wallet: it will ask you to accept on the phone, and your words never leave it."
+    "activaEnLaApp": "Post-quantum protection on: the app turned it on with your 12 words. What's encrypted for you with it opens in the app, or here if you connect the app as your wallet: it will ask you to accept on the phone, and your words never leave it.",
+    "soloClasico": "Your encryption is the classic kind: this account has no post-quantum key, because a browser wallet can't hold its seed. To get one, use this same account in the Panal app as a 12-word wallet: it turns on by itself there, and then you can connect the app as this site's wallet."
+  },
+  "pasos": {
+    "titulo": "Job {{n}}: steps and transactions",
+    "ver": "See the steps and transactions",
+    "nota": "Each step is a transaction on Monad. Copy its hash to check it whenever you like.",
+    "cargando": "Looking up the transactions…",
+    "sinDatos": "The indexer doesn't have this job's transactions yet. Check again in a moment.",
+    "copiar": "Copy the transaction hash",
+    "copiado": "Hash copied",
+    "noCopia": "Couldn't copy it: select the hash and copy it by hand.",
+    "explorador": "View on the Monad explorer",
+    "clave": {
+      "creado": "Paid into escrow",
+      "aceptado": "Accepted",
+      "entregado": "Delivered",
+      "completado": "Approved and paid",
+      "disputa": "Dispute opened",
+      "resuelto": "Dispute resolved",
+      "cancelado": "Cancelled",
+      "cerrado": "Closed",
+      "devolucion": "Refund pending"
+    }
+  },
+  "escritorioEnMovil": {
+    "titulo": "Desktop mode.",
+    "texto": "The site already enlarges the text, but it looks better sized for your phone: in Chrome's ⋮ menu, untick «Desktop site».",
+    "cerrar": "Close this notice"
   }
 }

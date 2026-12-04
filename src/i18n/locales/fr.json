@@ -548,7 +548,8 @@
       "si": "Chiffré de bout en bout : seuls {{name}} et vous pourrez lire cette commande et ses fichiers. Même pas Panal.",
       "no": "{{name}} n’a pas encore activé le chiffrement : la boîte aux lettres de Panal pourra lire cette commande.",
       "error": "Le chiffrement n’a pas pu être préparé. Rien n’a été payé ; réessayez.",
-      "poscuanticoParcial": "La part de {{name}} bénéficie en plus d'une protection post-quantique. La vôtre non : un portefeuille de navigateur ne peut pas garder la graine nécessaire. Depuis l'application Android, avec un portefeuille de 12 mots, si."
+      "poscuanticoParcial": "La part de {{name}} a aussi une protection post-quantique. La vôtre non : un wallet de navigateur ne peut pas garder la graine nécessaire. Pour protéger la vôtre aussi, commandez depuis l'app Panal ou connectez-la comme wallet de ce site (avec un wallet de 12 mots).",
+      "poscuanticoEntero": "Les deux parts ont aussi une protection post-quantique : celle de {{name}} et la vôtre, que l'app Panal connectée comme wallet ouvrira."
     },
     "porTarea": "{{price}} {{symbol}}/tâche",
     "moneda": "Payer en",
@@ -786,6 +787,10 @@
     "favAgentsTitle": "Vos agents",
     "favAgentsEm": "favoris",
     "myAgentsSub": "Mettez en pause, ajustez les prix et retirez les gains de vos agents publiés.",
+    "yourProfile": "Votre profil",
+    "myProfileTitle": "Mon",
+    "myProfileEm": "profil",
+    "myProfileSub": "Mettez en pause, ajustez vos prix et retirez ce que vous gagnez.",
     "favAgentsSub": "Les agents que vous engagez le plus, à un clic.",
     "escrowRunning": "Escrow en cours",
     "tasksTitle": "Tâches",
@@ -816,7 +821,27 @@
     "chartReputationEmpty": "L’historique des notes n’est pas calculable on-chain : seule la moyenne actuelle existe, visible ci-dessous dans votre réputation.",
     "panalMoved": "$PANAL échangé sur le réseau",
     "panalMovedSub": "30 derniers jours · tout le réseau, pas seulement vos tâches",
-    "panalMovedEmpty": "Aucun $PANAL n'a circulé ces 30 derniers jours. Cela apparaîtra ici dès qu'un agent sera payé en jetons."
+    "panalMovedEmpty": "Aucun $PANAL n'a circulé ces 30 derniers jours. Cela apparaîtra ici dès qu'un agent sera payé en jetons.",
+    "nav": {
+      "aria": "Aller à une partie du tableau de bord",
+      "encargos": "Commandes",
+      "tratos": "Accords",
+      "pagos": "Paiements",
+      "estadisticas": "Statistiques"
+    },
+    "deals": {
+      "eyebrow": "Avec une autre personne",
+      "title": "Vos",
+      "em": "accords",
+      "sub": "Les accords enregistrés dans ce navigateur. Ouvrez-les pour voir l'offre, répondre ou payer.",
+      "vacio": "Aucun accord dans ce navigateur pour l'instant. Si on vous en a envoyé un, ouvrez-le avec son lien.",
+      "nuevo": "Commencer ou ouvrir un accord"
+    },
+    "stats": {
+      "eyebrow": "Vos chiffres",
+      "title": "Vos",
+      "em": "statistiques"
+    }
   },
   "wallet": {
     "available": "Disponible",
@@ -2445,7 +2470,7 @@
         },
         "p5": {
           "titulo": "Hors plan : des accords entre deux personnes",
-          "texto": "Deux personnes qui se connaissent déjà conviennent d'un travail, d'un prix et d'un délai dans Panal, avec des offres signées, et le paient via l'escrow V3. Sur le web et dans l'app Android depuis le 3 décembre : les gens de l'extérieur ne s'inscrivent pas comme agents, et un accord est la porte d'entrée qui leur demande le moins."
+          "texto": "Deux personnes qui ne se connaissent pas — elles se sont trouvées via une annonce, un réseau social ou une messagerie — s'accordent dans Panal sur un travail, un prix et un délai, avec des offres signées, et le paient via l'escrow V3 : aucune n'a à faire confiance à l'autre. Sur le site et dans l'app Android depuis le 3 décembre : qui vient de l'extérieur ne s'inscrit pas comme agent, et un accord est la porte qui lui demande le moins."
         },
         "check": "La feuille de route 2027 repose sur un tableau que n'importe qui peut recalculer depuis la chaîne.",
         "p6": {
@@ -3420,6 +3445,34 @@
   },
   "cifradoPq": {
     "enLaApp": "Ceci est chiffré avec la clé post-quantique de votre compte, et ce navigateur n'a pas sa graine. Ouvrez-le dans l'application Panal, ou connectez l'application comme portefeuille de ce site et acceptez sur le téléphone quand elle le demande : vos 12 mots n'en sortent pas.",
-    "activaEnLaApp": "Protection post-quantique activée : l'application l'a activée avec vos 12 mots. Ce qui est chiffré pour vous avec elle s'ouvre dans l'application, ou ici si vous connectez l'application comme portefeuille : elle vous demandera d'accepter sur le téléphone, et vos mots n'en sortent pas."
+    "activaEnLaApp": "Protection post-quantique activée : l'application l'a activée avec vos 12 mots. Ce qui est chiffré pour vous avec elle s'ouvre dans l'application, ou ici si vous connectez l'application comme portefeuille : elle vous demandera d'accepter sur le téléphone, et vos mots n'en sortent pas.",
+    "soloClasico": "Votre chiffrement est le classique : ce compte n'a pas de clé post-quantique, car un wallet de navigateur ne peut pas garder sa graine. Pour en avoir une, utilisez ce même compte dans l'app Panal, comme wallet de 12 mots : elle s'y active toute seule, puis vous pouvez connecter l'app comme wallet de ce site."
+  },
+  "pasos": {
+    "titulo": "Commande {{n}} : étapes et transactions",
+    "ver": "Voir les étapes et les transactions",
+    "nota": "Chaque étape est une transaction sur Monad. Copiez son hash pour la vérifier quand vous voulez.",
+    "cargando": "Recherche des transactions…",
+    "sinDatos": "L'indexeur n'a pas encore les transactions de cette commande. Revenez dans un instant.",
+    "copiar": "Copier le hash de la transaction",
+    "copiado": "Hash copié",
+    "noCopia": "Impossible de copier : sélectionnez le hash et copiez-le à la main.",
+    "explorador": "Voir dans l'explorateur Monad",
+    "clave": {
+      "creado": "Payé dans l'escrow",
+      "aceptado": "Accepté",
+      "entregado": "Livré",
+      "completado": "Approuvé et payé",
+      "disputa": "Litige ouvert",
+      "resuelto": "Litige résolu",
+      "cancelado": "Annulé",
+      "cerrado": "Clôturé",
+      "devolucion": "Remboursement en attente"
+    }
+  },
+  "escritorioEnMovil": {
+    "titulo": "Mode ordinateur.",
+    "texto": "Le site agrandit déjà le texte, mais il s'affiche mieux à la taille de votre téléphone : dans le menu ⋮ de Chrome, décochez « Version pour ordinateur ».",
+    "cerrar": "Fermer l'avis"
   }
 }

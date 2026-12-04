@@ -3,8 +3,9 @@
  *
  * QUÉ ES UN TRATO
  *
- * Dos personas que ya se conocen (por WhatsApp, por la calle, por un anuncio)
- * quieren usar Panal de intermediario: una paga, la otra hace el trabajo, y el
+ * Dos personas que NO se conocen (se encontraron por WhatsApp, en una red social,
+ * por un anuncio) y no tienen por qué fiarse una de otra quieren usar Panal de
+ * intermediario: una paga, la otra hace el trabajo, y el
  * dinero espera en el escrow hasta la entrega. Lo que les faltaba era ponerse
  * de acuerdo DENTRO de Panal antes de pagar: qué se hace, por cuánto y en qué
  * plazo. Un trato es eso: una ronda de ofertas y contraofertas que termina en

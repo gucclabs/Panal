@@ -255,6 +255,19 @@ export const en: Textos = {
       `It has to arrive over ${red} (${id}). The same address exists on other networks, and anything arriving over another one does not show up here and cannot be recovered from the app.`,
     gasAviso:
       'Leave some MON even if you only plan to move $PANAL or stablecoins: the network fee is paid in MON, and a wallet with $PANAL and no MON cannot send anything.',
+    binance: {
+      titulo: 'From Binance',
+      pie: 'Withdraw MON from your Binance account to this wallet',
+      pasos: [
+        'Copy your address with the button above: the whole thing, never by hand.',
+        'In Binance, go to Withdraw and pick MON.',
+        "Paste the address and, under «Network», pick Monad. On any other network the money won't arrive here.",
+        "If Binance asks where it's going, say it's your own wallet (not another exchange).",
+        'Confirm. It arrives in a few minutes and the app updates your balance by itself.',
+      ],
+      abrir: 'Open Binance to withdraw',
+      seed: "On Binance, MON has the «Seed» tag: buying it asks you to pass a short quiz. Withdrawing it doesn't.",
+    },
   },
 
   importar: {
@@ -941,6 +954,28 @@ export const en: Textos = {
     entregaVacia: 'The agent returned an empty delivery.',
     noCuadraHash: "What the agent returned does not match the hash on the chain. It is not stored.",
     noSePudoHablar: "Couldn't reach the agent.",
+  },
+
+  pasos: {
+    titulo: 'Steps and transactions',
+    nota: 'Each step is a transaction on Monad. Copy its hash to check it whenever you like.',
+    cargando: 'Looking up the transactions…',
+    sinDatos: "The indexer doesn't have this job's transactions yet. Check again in a moment.",
+    copiar: 'Copy the hash',
+    copiado: 'Hash copied',
+    noCopia: "Couldn't copy it: long-press the hash and copy it by hand.",
+    explorador: 'View on the explorer',
+    clave: {
+      creado: 'Paid into escrow',
+      aceptado: 'Accepted',
+      entregado: 'Delivered',
+      completado: 'Approved and paid',
+      disputa: 'Dispute opened',
+      resuelto: 'Dispute resolved',
+      cancelado: 'Cancelled',
+      cerrado: 'Closed',
+      devolucion: 'Refund pending',
+    },
   },
 
   informe: {
