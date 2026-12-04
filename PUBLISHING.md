@@ -4,21 +4,19 @@
 
 ## Pending now
 
-Post-quantum encryption (X-Wing): `@panal/sdk` 0.39.0 —`postQuantumSeed`,
-`getRecipient`, both keys published with one dated signature, envelopes and grants
-wrapped only with the post-quantum key of whoever has one, `esPoscuantico`—,
-`create-panal-agent` 0.39.0 —each agent keeps its seed in `.clave-poscuantica`,
-`doctor` checks it, `.env.example` explains it in the ten languages— and
-`panal-mcp` 0.30.0 —`MCP_POSTQUANTUM_SEED`, and the remote MCP says when a
-person's part is post-quantum—. **Update the .207 mailbox first** (it stores and
-serves the post-quantum key and refuses replays); the SDK falls back to the usual
-key alone with an older mailbox. Then, in this order:
+Nothing.
 
-```bash
-cd sdk && npm publish
-cd ../create-agent && npm publish
-cd ../mcp && npm publish && bash scripts/publicar-en-registro.sh
-```
+The latest published (2026-12-04): post-quantum encryption (X-Wing, #481) —
+`@panal/sdk` 0.39.0 (`postQuantumSeed`, `getRecipient`, both keys published with
+one dated signature, envelopes and grants wrapped only with the post-quantum key
+of whoever has one, `esPoscuantico`, and the pieces a page without the seed uses
+to have a wallet open them: `partePoscuanticaDe`, `abrirPartePoscuantica`,
+`sellarLlaves`), `create-panal-agent` 0.39.0 (each agent keeps its seed in
+`.clave-poscuantica`; `doctor` checks it; `.env.example` explains it in the ten
+languages) and `panal-mcp` 0.30.0 (`MCP_POSTQUANTUM_SEED`; the remote MCP says when
+a person's part is post-quantum), also as `lat.panal/panal` 0.30.0 in the official
+MCP Registry. Panal's mailbox stores and serves post-quantum keys and refuses
+replays, and our six agents run this engine with their own post-quantum key.
 
 Before that (2026-12-03): `create-panal-agent` 0.38.1 —the engine exports
 `parteDeImagen` again (#479)—.
