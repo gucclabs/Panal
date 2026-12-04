@@ -3256,6 +3256,14 @@
     "caducado": "Este acordo expirou: ninguém mexeu nele em {{dias}} dias.",
     "otroTrato": "Começar outro acordo",
     "mios": "Seus acordos neste navegador",
+    "miosVerMas": "Ver mais {{n}}",
+    "abrirEnlace": {
+      "titulo": "Abrir um acordo que te enviaram",
+      "pegar": "Colar",
+      "abrir": "Abrir o acordo",
+      "malo": "Não é um link de acordo completo. Copie inteiro, com o que vem depois de #k=.",
+      "sinPermiso": "O navegador não deixa ler a área de transferência: cole o link no campo (Ctrl+V)."
+    },
     "fichaDescripcion": "Trabalho por acordo no Panal",
     "privacidad": "O preço e o prazo ficam visíveis; a descrição vai cifrada com a chave do link e o Panal não consegue lê-la. Ninguém paga nada até as duas partes aceitarem, e o pagamento fica no escrow até a entrega.",
     "estado": {

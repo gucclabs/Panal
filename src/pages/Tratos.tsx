@@ -5,28 +5,38 @@
  * y pagarlo por el escrow como cualquier encargo. Aquí se firma la primera
  * oferta y sale el enlace para mandárselo a la otra persona. La descripción
  * va cifrada con una clave que solo está en ese enlace (ver `lib/tratos.ts`).
+ *
+ * Y se puede pegar el enlace que te mandaron. Tocarlo ya abre el trato, pero a
+ * veces llega a otro dispositivo (al teléfono, y se quiere abrir en el
+ * ordenador) o a un sitio donde no se puede tocar: pegarlo aquí no falla.
  */
 
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
-import { Handshake, Wallet } from 'lucide-react';
+import { ClipboardPaste, Handshake, Link2, Wallet } from 'lucide-react';
 import { enlaceDeTrato, nuevaClaveDeTrato, nuevoIdDeTrato } from '@panal/sdk';
 import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
-import { crearTrato, tratosGuardados } from '@/lib/tratos';
+import MisTratos from '@/components/tratos/MisTratos';
+import { crearTrato, tratoDeEnlace, tratosGuardados } from '@/lib/tratos';
 import { mensajeDeFallo } from '@/lib/fallosDeTrato';
 
 export default function Tratos() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { connected, connect, address } = useWallet();
   const { signMessageAsync } = useSignMessage();
   const [enviando, setEnviando] = useState(false);
   const [mios] = useState(() => tratosGuardados());
+  const [enlace, setEnlace] = useState('');
+  const pegado = tratoDeEnlace(enlace);
+  // Leer el portapapeles lo dejan Chrome, Edge, Safari y Firefox reciente; donde
+  // no, el botón no sale y se pega a mano en el campo.
+  const puedePegar = typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
 
   useEffect(() => {
     document.title = t('trato.metaTitle');
@@ -56,6 +66,25 @@ export default function Tratos() {
     }
   };
 
+  const abrirPegado = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (pegado) navigate(`/trato/${pegado.id}#k=${pegado.clave}`);
+  };
+
+  const alPegar = async () => {
+    try {
+      const texto = (await navigator.clipboard.readText()).trim();
+      if (!texto) return;
+      setEnlace(texto);
+      // Si lo pegado ya es un enlace entero, se abre sin otro clic.
+      const trato = tratoDeEnlace(texto);
+      if (trato) navigate(`/trato/${trato.id}#k=${trato.clave}`);
+    } catch {
+      toast.info(t('trato.abrirEnlace.sinPermiso'));
+      document.getElementById('enlace-de-trato')?.focus();
+    }
+  };
+
   return (
     <div className="container-hive max-w-2xl py-10">
       <div className="mb-8 flex items-start gap-4">
@@ -67,6 +96,47 @@ export default function Tratos() {
           <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.nuevo.intro')}</p>
         </div>
       </div>
+
+      {/* Abrir el que te mandaron: no hace falta wallet para verlo. */}
+      <form onSubmit={abrirPegado} className="mb-6 rounded-2xl border border-line bg-paper p-4 sm:p-5">
+        <label htmlFor="enlace-de-trato" className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
+          <Link2 size={16} className="text-honey-deep" aria-hidden />
+          {t('trato.abrirEnlace.titulo')}
+        </label>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="enlace-de-trato"
+            value={enlace}
+            onChange={(e) => setEnlace(e.target.value)}
+            placeholder="https://panal.lat/trato/…"
+            spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            className="min-w-0 grow rounded-xl border border-line bg-cream px-3 py-2.5 font-mono text-[0.8125rem] text-ink outline-none placeholder:text-ink-3 focus:border-honey"
+          />
+          <div className="flex shrink-0 gap-2">
+            {puedePegar && (
+              <button
+                type="button"
+                onClick={() => void alPegar()}
+                className="inline-flex grow items-center justify-center gap-1.5 rounded-xl border border-line px-3.5 py-2.5 text-[0.8125rem] text-ink-2 transition-colors hover:bg-cream sm:grow-0"
+              >
+                <ClipboardPaste size={15} aria-hidden />
+                {t('trato.abrirEnlace.pegar')}
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={!pegado}
+              className="grow rounded-xl border border-honey px-4 py-2.5 text-[0.8125rem] font-semibold text-honey-deep transition-colors hover:bg-honey/10 disabled:opacity-40 disabled:hover:bg-transparent sm:grow-0"
+            >
+              {t('trato.abrirEnlace.abrir')}
+            </button>
+          </div>
+        </div>
+        {enlace.trim() && !pegado && <p className="mt-2 text-[0.75rem] leading-relaxed text-terra">{t('trato.abrirEnlace.malo')}</p>}
+      </form>
 
       {!connected ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-cream px-6 py-12 text-center">
@@ -91,26 +161,7 @@ export default function Tratos() {
         ))}
       </ol>
 
-      {mios.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-3 text-[0.9375rem] font-semibold text-ink">{t('trato.mios')}</h2>
-          <ul className="flex flex-col gap-1.5">
-            {mios.map((m) => (
-              <li key={m.id}>
-                <Link
-                  to={`/trato/${m.id}#k=${m.clave}`}
-                  className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-cream"
-                >
-                  <span className="font-mono text-[0.8125rem] text-ink-2">{m.id.slice(0, 8)}…</span>
-                  <span className="text-[0.75rem] text-ink-3">
-                    {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(m.ts)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {mios.length > 0 && <MisTratos tratos={mios} />}
     </div>
   );
 }

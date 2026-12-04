@@ -52,7 +52,9 @@ import {
   cancelarTrato,
   claveGuardada,
   contraofertar,
+  diasLegibles,
   guardarClave,
+  importeLegible,
   leerTrato,
   type TratoLeido,
 } from '@/lib/tratos';
@@ -66,6 +68,7 @@ import {
   type PasoDePago,
 } from '@/lib/pagarTrato';
 import AdjuntosDelPago from '@/components/tratos/AdjuntosDelPago';
+import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { claveDelFallo, claveDelFalloAlSubirAdjunto } from '@/lib/archivosGrandes';
@@ -79,17 +82,7 @@ import {
 } from '@/lib/registrarParaCobrar';
 
 /** «7 días», «1 día», «7 days»: con la unidad de cada idioma, sin plurales a mano. */
-function dias(n: number, idioma: string): string {
-  try {
-    return new Intl.NumberFormat(idioma, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n);
-  } catch {
-    return `${n} d`;
-  }
-}
 
-function importe(t: TerminosDeTrato, idioma: string): string {
-  return `${new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(t.precio))} ${t.moneda}`;
-}
 
 const tarjeta = 'rounded-2xl border border-line bg-paper p-5 sm:p-6';
 const botonSecundario =
@@ -197,17 +190,7 @@ export default function Trato() {
           </span>
           <h1 className="display-m text-ink">{t('trato.titulo')}</h1>
         </div>
-        <span
-          className={cn(
-            'rounded-full px-3 py-1 text-[0.75rem] font-semibold',
-            trato.estado === 'pagado' && 'bg-emerald-100 text-emerald-800',
-            trato.estado === 'aceptado' && 'bg-honey/20 text-ink',
-            trato.estado === 'negociando' && 'bg-cream text-ink-2',
-            (trato.estado === 'cancelado' || trato.estado === 'caducado') && 'bg-line text-ink-3',
-          )}
-        >
-          {t(`trato.estado.${trato.estado}`)}
-        </span>
+        <EtiquetaDeEstado estado={trato.estado} />
       </div>
 
       {!clave && (
@@ -250,7 +233,7 @@ export default function Trato() {
                 <span className="font-semibold text-ink">
                   {t('trato.oferta', { n: o.n })} · {contenidos[i]?.nombre ?? '—'}
                 </span>{' '}
-                · {importe(o.terminos, i18n.language)} · {dias(o.terminos.plazoDias, i18n.language)}
+                · {importeLegible(o.terminos, i18n.language)} · {diasLegibles(o.terminos.plazoDias, i18n.language)}
                 {contenidos[i] && (
                   <p className="mt-1 whitespace-pre-wrap leading-relaxed text-ink-3">{contenidos[i]!.descripcion}</p>
                 )}
@@ -402,9 +385,9 @@ function TarjetaDeOferta({
       <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-ink-3">
         {titulo} · {t('trato.oferta', { n: oferta.n })}
       </p>
-      <p className="mt-3 font-mono text-[1.75rem] font-semibold leading-none text-ink">{importe(oferta.terminos, idioma)}</p>
+      <p className="mt-3 font-mono text-[1.75rem] font-semibold leading-none text-ink">{importeLegible(oferta.terminos, idioma)}</p>
       <p className="mt-2 text-[0.875rem] text-ink-2">
-        {t('trato.plazoEn', { dias: dias(oferta.terminos.plazoDias, idioma) })} ·{' '}
+        {t('trato.plazoEn', { dias: diasLegibles(oferta.terminos.plazoDias, idioma) })} ·{' '}
         {esMia
           ? t(oferta.rol === 'paga' ? 'trato.pagasTu' : 'trato.cobrasTu')
           : t(oferta.rol === 'paga' ? 'trato.pagaNombre' : 'trato.cobraNombre', { nombre })}
@@ -1095,7 +1078,7 @@ function PanelPagar({
               className={cn(botonPrimario, 'mt-4 w-full sm:w-auto')}
             >
               {paso && <Loader2 size={16} className="animate-spin" aria-hidden />}
-              {paso ? t(`trato.aceptado.pasos.${paso}`) : t('trato.aceptado.pagar', { importe: importe(oferta.terminos, idioma) })}
+              {paso ? t(`trato.aceptado.pasos.${paso}`) : t('trato.aceptado.pagar', { importe: importeLegible(oferta.terminos, idioma) })}
             </button>
             {paso === 'subiendo' && subiendo && (
               <p className="mt-2 text-[0.8125rem] text-ink-2">

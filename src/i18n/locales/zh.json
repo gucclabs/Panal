@@ -3256,6 +3256,14 @@
     "caducado": "该约定已过期：{{dias}} 天内无人操作。",
     "otroTrato": "开始新的约定",
     "mios": "此浏览器中的约定",
+    "miosVerMas": "再显示 {{n}} 个",
+    "abrirEnlace": {
+      "titulo": "打开别人发给你的约定",
+      "pegar": "粘贴",
+      "abrir": "打开约定",
+      "malo": "这不是完整的约定链接。请完整复制，包括 #k= 之后的部分。",
+      "sinPermiso": "浏览器不允许网页读取剪贴板：请把链接粘贴到输入框中（Ctrl+V）。"
+    },
     "fichaDescripcion": "Panal 上的约定工作",
     "privacidad": "价格和期限公开可见；描述用链接中的密钥加密，Panal 无法读取。双方都接受之前没有人付款，付款会一直保存在托管中直到交付。",
     "estado": {

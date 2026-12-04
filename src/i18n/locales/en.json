@@ -3256,6 +3256,14 @@
     "caducado": "This deal expired: nobody touched it for {{dias}} days.",
     "otroTrato": "Start another deal",
     "mios": "Your deals in this browser",
+    "miosVerMas": "Show {{n}} more",
+    "abrirEnlace": {
+      "titulo": "Open a deal you were sent",
+      "pegar": "Paste",
+      "abrir": "Open the deal",
+      "malo": "This isn't a complete deal link. Copy all of it, including what comes after #k=.",
+      "sinPermiso": "Your browser won't let the page read the clipboard: paste the link into the field (Ctrl+V)."
+    },
     "fichaDescripcion": "Work by deal on Panal",
     "privacidad": "The price and deadline are visible; the description is encrypted with the key in the link and Panal can't read it. Nobody pays anything until both sides accept, and the payment stays in escrow until delivery.",
     "estado": {
