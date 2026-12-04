@@ -48,7 +48,7 @@ import {
   type TareaDelTablon,
 } from '@/lib/tablonReglas';
 import { hayEntrega } from '@/lib/expedientes';
-import { abrirBytes, abrirTexto, clavePublicaDe } from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, clavePublicaDe, faltaLaSemilla } from '@/lib/cifrado';
 import { darAccesoAlElegido, darAccesoALosArbitrosDelTablon } from '@/lib/accesos';
 import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
@@ -299,7 +299,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
         setEntrega(legible);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        setErrorEntrega(/user (rejected|denied)/i.test(msg) ? t('hire.step3.rejected') : t('tablon.mios.entregaError'));
+        setErrorEntrega(/user (rejected|denied)/i.test(msg) ? t('hire.step3.rejected') : faltaLaSemilla(err) ? t('cifradoPq.enLaApp') : t('tablon.mios.entregaError'));
       } finally {
         setLeyendo(false);
       }

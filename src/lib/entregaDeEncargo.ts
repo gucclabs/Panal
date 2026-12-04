@@ -23,7 +23,7 @@ import {
   urlDeBuzon,
   type Credencial,
 } from '@/lib/botEndpoint';
-import { abrirArchivo, clavePublicaDe, miClave, nombreEnBuzon } from '@/lib/cifrado';
+import { clavePublicaDe, comoDestinatario, miClave, nombreEnBuzon, pedirPartesALaApp, abrirBytes } from '@/lib/cifrado';
 import { appendFilesManifest, type DeliveredFile } from '@/lib/deliveredFiles';
 import type { Adjunto } from '@/lib/adjuntos';
 import { GrandesSinClave, credencialQueSeRenueva, subirGrandes, type Grande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
@@ -56,7 +56,8 @@ export async function leerLoPedido(p: { botUrl: string; taskId: bigint; yo: Addr
     // Cifrado para esta cuenta: se abre aquí, con su clave. El texto en claro
     // no sale del dispositivo.
     const clave = await miClave(p.yo, p.firmar);
-    return { texto: descifrarTexto(texto, p.yo, clave.secreta), cifrado: true, cred };
+    await pedirPartesALaApp(p.yo, [texto]);
+    return { texto: descifrarTexto(texto, p.yo, clave), cifrado: true, cred };
   }
   return { texto, cifrado: false, cred };
 }
@@ -82,7 +83,7 @@ export async function bajarArchivoDelEncargo(p: {
   const pedido = p.cifrado ? { ...p.archivo, name: nombreEnBuzon(p.archivo.hash) } : p.archivo;
   const bajado = new Uint8Array(await (await descargarArchivoDelBuzon(p.botUrl, p.taskId, pedido, p.yo, p.cred)).arrayBuffer());
   if (!p.cifrado) return bajado;
-  return new Uint8Array(abrirArchivo(bajado, p.yo, await miClave(p.yo, p.firmar)));
+  return new Uint8Array(await abrirBytes(bajado, p.yo, p.firmar));
 }
 
 /**
@@ -118,10 +119,7 @@ export async function entregarEnBuzon(p: {
   const suClave = await clavePublicaDe(p.cliente);
   if (grandes.length > 0 && !suClave) throw new GrandesSinClave();
   const para: Destinatario[] | null = suClave
-    ? [
-        { cuenta: p.cliente, clave: suClave },
-        { cuenta: p.yo, clave: (await miClave(p.yo, p.firmar)).publica },
-      ]
+    ? [{ ...suClave, cuenta: p.cliente }, comoDestinatario(p.yo, await miClave(p.yo, p.firmar))]
     : null;
   const entregados: DeliveredFile[] = [];
   for (const a of p.adjuntos) {

@@ -29,7 +29,8 @@ import {
   type DatosDelAgente,
   type PreciosPorMoneda,
 } from '@/lib/monedasDeContratacion';
-import { clavePublicaDe, nombreEnBuzon, publicarMiClave } from '@/lib/cifrado';
+import { clavePublicaDe, miDestinatario, nombreEnBuzon } from '@/lib/cifrado';
+import type { Destinatario } from '@panal/sdk';
 import { ensureActiveChain } from '@/lib/ensureChain';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import {
@@ -253,14 +254,14 @@ function HireWizard({
    * publicado. `undefined` mientras se pregunta; `null` si no hay: entonces el
    * encargo va como siempre, y se dice.
    */
-  const [claveDelAgente, setClaveDelAgente] = useState<string | null | undefined>(undefined);
+  const [claveDelAgente, setClaveDelAgente] = useState<Destinatario | null | undefined>(undefined);
   const [recibeEnBuzon, setRecibeEnBuzon] = useState(false);
   /**
    * La clave pública de quien contrata, si ya la publicó. Pedida al abrir para
    * que contratar no espere a nada: en el navegador de una wallet, una firma o
    * un pago que no nace del toque del usuario se pierde a menudo.
    */
-  const [miClavePublicada, setMiClavePublicada] = useState<string | null>(null);
+  const [miClavePublicada, setMiClavePublicada] = useState<Destinatario | null>(null);
   /**
    * El importe que se decidió al pulsar «contratar».
    *
@@ -462,15 +463,9 @@ function HireWizard({
     () =>
       puedeGrandes && claveDelAgente && address && isOnchainAgent(agent)
         ? async () => {
-            const yo = address as Address;
-            const miPublica =
-              miClavePublicada ??
-              (await publicarMiClave(yo, (mensaje) => signMessageAsync({ message: mensaje }))).clave.publica;
-            setMiClavePublicada(miPublica);
-            return [
-              { cuenta: agent.workerAddress as Address, clave: claveDelAgente },
-              { cuenta: yo, clave: miPublica },
-            ];
+            const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
+            setMiClavePublicada(yo);
+            return [{ ...claveDelAgente, cuenta: agent.workerAddress as Address }, yo];
           }
         : null,
     [puedeGrandes, claveDelAgente, address, agent, miClavePublicada, signMessageAsync],
@@ -533,16 +528,10 @@ function HireWizard({
       const brief = componerBrief();
       return { brief, enClaro: brief };
     }
-    const yo = address as Address;
     // Ya publicada: nada que firmar. Si no, la primera vez: dos firmas.
-    const miPublica =
-      miClavePublicada ??
-      (await publicarMiClave(yo, (mensaje) => signMessageAsync({ message: mensaje }))).clave.publica;
-    setMiClavePublicada(miPublica);
-    const para = [
-      { cuenta: agent.workerAddress as Address, clave: claveDelAgente },
-      { cuenta: yo, clave: miPublica },
-    ];
+    const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
+    setMiClavePublicada(yo);
+    const para = [{ ...claveDelAgente, cuenta: agent.workerAddress as Address }, yo];
     const cifrados = adjuntos.map((a) => {
       const bytes = new Uint8Array(cifrarArchivo(a.bytes, para));
       const hash = keccak256(bytes);
@@ -1212,10 +1201,20 @@ function HireWizard({
                       diferencia entre que Panal pueda leerlo o no, y se dice
                       en los dos casos. */}
                   {claveDelAgente ? (
-                    <p className="flex items-start gap-1.5 text-[0.75rem] leading-relaxed text-olive">
-                      <Lock size={13} className="mt-0.5 shrink-0" aria-hidden />
-                      {t('hire.cifrado.si', { name: agent.name })}
-                    </p>
+                    <>
+                      <p className="flex items-start gap-1.5 text-[0.75rem] leading-relaxed text-olive">
+                        <Lock size={13} className="mt-0.5 shrink-0" aria-hidden />
+                        {t('hire.cifrado.si', { name: agent.name })}
+                      </p>
+                      {/* La poscuántica, sin prometer de más: la parte de quien lo
+                          hace sí; la de quien paga desde el navegador, no (no hay
+                          dónde guardar la semilla). Ver src/lib/cifrado.ts. */}
+                      {claveDelAgente.poscuantica && (
+                        <p className="pl-[19px] text-[0.75rem] leading-relaxed text-ink-3">
+                          {t('hire.cifrado.poscuanticoParcial', { name: agent.name })}
+                        </p>
+                      )}
+                    </>
                   ) : claveDelAgente === null && recibeEnBuzon ? (
                     <p className="flex items-start gap-1.5 text-[0.75rem] leading-relaxed text-ink-3">
                       <LockOpen size={13} className="mt-0.5 shrink-0" aria-hidden />

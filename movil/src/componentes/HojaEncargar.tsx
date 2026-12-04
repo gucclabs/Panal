@@ -13,7 +13,7 @@ import {
   publicClient,
 } from '@/contracts/config';
 import { panalEscrowV2Abi } from '@/contracts/abis';
-import { FEE_BPS_V2_5, REVISION_POR_DEFECTO_S, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi } from '@panal/sdk';
+import { FEE_BPS_V2_5, REVISION_POR_DEFECTO_S, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi, type Destinatario } from '@panal/sdk';
 import {
   importeEn,
   minimoDelEscrowV2_5,
@@ -23,7 +23,7 @@ import {
   type PreciosPorMoneda,
 } from '@/lib/monedasDeContratacion';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
-import { clavePublicaDe, nombreEnBuzon, publicarMiClave } from '@/lib/cifrado';
+import { clavePublicaDe, miDestinatario, nombreEnBuzon, tengoSemilla } from '@/lib/cifrado';
 import { respondeElAgente } from '@/lib/reachability';
 import { permitirEncargo } from '~/lib/signingPolicy';
 import {
@@ -186,8 +186,10 @@ export default function HojaEncargar({
    * espere a nada: con la wallet del teléfono, una firma que no nace del toque
    * se puede perder.
    */
-  const [claveDelAgente, setClaveDelAgente] = useState<string | null | undefined>(undefined);
-  const [miClavePublicada, setMiClavePublicada] = useState<string | null>(null);
+  const [claveDelAgente, setClaveDelAgente] = useState<Destinatario | null | undefined>(undefined);
+  /** Si en este teléfono está la semilla poscuántica de la wallet abierta (12 palabras). */
+  const [conSemilla, setConSemilla] = useState(false);
+  const [miClavePublicada, setMiClavePublicada] = useState<Destinatario | null>(null);
   /** Por qué no se pudo preparar el cifrado, antes de pagar nada. */
   const [avisoCifrado, setAvisoCifrado] = useState<string | null>(null);
   /** El encargo ya preparado —cifrado o no— al pulsar, antes de firmar ningún pago. */
@@ -357,6 +359,9 @@ export default function HojaEncargar({
     void clavePublicaDe(address as Address).then((c) => {
       if (vigente) setMiClavePublicada(c);
     });
+    void tengoSemilla(address as Address).then((s) => {
+      if (vigente) setConSemilla(s);
+    });
     return () => {
       vigente = false;
     };
@@ -409,15 +414,9 @@ export default function HojaEncargar({
     () =>
       claveCifrado && address
         ? async () => {
-            const yo = address as Address;
-            const miPublica =
-              miClavePublicada ??
-              (await publicarMiClave(yo, (mensaje) => signMessageAsync({ message: mensaje }))).clave.publica;
-            setMiClavePublicada(miPublica);
-            return [
-              { cuenta: agente as Address, clave: claveCifrado },
-              { cuenta: yo, clave: miPublica },
-            ];
+            const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
+            setMiClavePublicada(yo);
+            return [{ ...claveCifrado, cuenta: agente as Address }, yo];
           }
         : null,
     [claveCifrado, address, agente, miClavePublicada, signMessageAsync],
@@ -477,15 +476,9 @@ export default function HojaEncargar({
       const texto = componer();
       return { anclado: texto, enClaro: texto };
     }
-    const yo = address as Address;
-    const miPublica =
-      miClavePublicada ??
-      (await publicarMiClave(yo, (mensaje) => signMessageAsync({ message: mensaje }))).clave.publica;
-    setMiClavePublicada(miPublica);
-    const para = [
-      { cuenta: agente as Address, clave: claveDelAgente },
-      { cuenta: yo, clave: miPublica },
-    ];
+    const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
+    setMiClavePublicada(yo);
+    const para = [{ ...claveDelAgente, cuenta: agente as Address }, yo];
     const cifrados = adjuntos.map((a) => {
       const bytes = new Uint8Array(cifrarArchivo(a.bytes, para));
       const hash = keccak256(bytes);
@@ -1134,7 +1127,14 @@ export default function HojaEncargar({
           {avisoCifrado && <Nota tono="miel">{avisoCifrado}</Nota>}
           {precioCambiado && <Nota tono="miel">{T.encargar.precioCambiado}</Nota>}
           {claveCifrado ? (
-            <Nota>{T.encargar.cifrado}</Nota>
+            <>
+              <Nota>{T.encargar.cifrado}</Nota>
+              {/* Poscuántico entero solo si los dos lo son: la persona publicó su
+                  clave poscuántica y aquí está la semilla de esta wallet. */}
+              {claveCifrado.poscuantica && (
+                <Nota>{conSemilla ? T.encargar.poscuantico : T.encargar.poscuanticoParcial}</Nota>
+              )}
+            </>
           ) : claveCifrado === null && esBuzon(datos?.botUrl) ? (
             <Nota>{T.encargar.sinCifrar}</Nota>
           ) : null}

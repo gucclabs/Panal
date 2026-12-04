@@ -13,7 +13,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -218,6 +218,8 @@ async function main(): Promise<void> {
     return Boolean(otra && otra !== key);
   })());
   check('el .env está ignorado por git', readFileSync(join(dest, '.gitignore'), 'utf8').includes('.env'));
+  check('la semilla de la clave poscuántica está ignorada por git', readFileSync(join(dest, '.gitignore'), 'utf8').split('\n').includes('.clave-poscuantica'));
+  check('el .env.example explica la semilla poscuántica', readFileSync(join(dest, '.env.example'), 'utf8').includes('# PANAL_POSTQUANTUM_SEED='));
   // Lo que no puede aparecer aquí es una CLAVE PRIVADA (0x + 64 hex). Hay otras
   // direcciones legítimas —la del token de x402, por ejemplo—, así que buscar
   // "0x" a secas daría un falso positivo y dejaría de comprobar lo que importa.
@@ -245,11 +247,20 @@ async function main(): Promise<void> {
     const generated = JSON.parse(readFileSync(pkgPath, 'utf8')) as { dependencies: Record<string, string> };
     const sdkRange = generated.dependencies['@panal/sdk']!;
     delete generated.dependencies['@panal/sdk'];
+    // Lo que npm instalaría con el SDK: sus dependencias (las de este repo, que
+    // pueden ser más nuevas que las de la versión publicada; la poscuántica
+    // entró así). Se quitan después, como el SDK, para dejar el package.json
+    // como lo genera la plantilla.
+    const delSdk = (JSON.parse(readFileSync(resolve(HERE, '..', '..', 'sdk', 'package.json'), 'utf8')) as { dependencies?: Record<string, string> })
+      .dependencies ?? {};
+    const prestadas = Object.keys(delSdk).filter((d) => !(d in generated.dependencies));
+    for (const d of prestadas) generated.dependencies[d] = delSdk[d]!;
     writeFileSync(pkgPath, `${JSON.stringify(generated, null, 2)}\n`);
 
     execFileSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: dest, stdio: 'pipe', timeout: 300_000 });
     check('npm install funciona', true);
 
+    for (const d of prestadas) delete generated.dependencies[d];
     generated.dependencies['@panal/sdk'] = sdkRange;
     writeFileSync(pkgPath, `${JSON.stringify(generated, null, 2)}\n`);
 
@@ -324,6 +335,12 @@ async function main(): Promise<void> {
       check('/health responde', salud.status === 200 && saludJson.ok === true, JSON.stringify(saludJson));
       check('/health dice qué agente es', typeof saludJson.agent === 'string' && saludJson.agent === card?.agent);
       check('/health no se guarda en caché', salud.headers.get('cache-control') === 'no-store');
+      // La semilla de la clave poscuántica (src/semilla.ts): la crea el primer
+      // arranque, junto al .env, solo para su dueño, y lo dice en el registro.
+      const semilla = join(dest, '.clave-poscuantica');
+      check('el primer arranque crea la semilla de la clave poscuántica', existsSync(semilla) && /^[0-9a-f]{64}\n$/.test(readFileSync(semilla, 'utf8')));
+      check('y solo la lee su dueño', process.platform === 'win32' || (statSync(semilla).mode & 0o777) === 0o600);
+      check('y avisa de que hay que copiarla', salida.includes('.clave-poscuantica'), salida.slice(-300));
       check('el agente arranca y se presenta', card !== null, JSON.stringify(card));
       check(
         'se presenta con la wallet que generó el andamiaje',

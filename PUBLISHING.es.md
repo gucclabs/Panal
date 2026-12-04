@@ -4,16 +4,26 @@
 
 ## Pendiente ahora
 
-`create-panal-agent` 0.38.1 —el motor vuelve a exportar `parteDeImagen` (#479).
-La 0.38.0 salió antes de ese arreglo: un agente cuyo código propio la importe no
-arranca tras hacer `upgrade` a la 0.38.0. El `agent.ts` de la plantilla no la
-importó nunca.
+El cifrado poscuántico (X-Wing): `@panal/sdk` 0.39.0 —`postQuantumSeed`,
+`getRecipient`, las dos claves publicadas con una firma con fecha, sobres y accesos
+envueltos solo con la clave poscuántica de quien la tiene, `esPoscuantico`—,
+`create-panal-agent` 0.39.0 —cada agente guarda su semilla en `.clave-poscuantica`,
+`doctor` la comprueba, el `.env.example` la explica en los diez idiomas— y
+`panal-mcp` 0.30.0 —`MCP_POSTQUANTUM_SEED`, y el MCP remoto dice cuándo la parte de
+una persona es poscuántica—. **Primero hay que actualizar el buzón de .207** (guarda
+y sirve la clave poscuántica y rechaza las repeticiones); con un buzón anterior, el
+SDK publica solo la clave de siempre. Después, en este orden:
 
 ```bash
-cd create-agent && npm publish
+cd sdk && npm publish
+cd ../create-agent && npm publish
+cd ../mcp && npm publish && bash scripts/publicar-en-registro.sh
 ```
 
-Lo último publicado (2026-12-03): `create-panal-agent` 0.38.0 —el motor revisa cada
+Antes (2026-12-03): `create-panal-agent` 0.38.1 —el motor vuelve a exportar
+`parteDeImagen` (#479)—.
+
+Antes (2026-12-03): `create-panal-agent` 0.38.0 —el motor revisa cada
 adjunto antes de abrirlo, abre PDF, Word, Excel y ZIP en un proceso aparte que no
 puede leer el `.env`, con tiempo y memoria contados, lee los PDF página a página,
 hace cumplir el tamaño que declara cada entrada de un ZIP, y le da al modelo el

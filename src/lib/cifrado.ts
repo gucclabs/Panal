@@ -12,12 +12,33 @@
  * si esa persona publicó su clave. Un agente con servidor propio recibe en SU
  * máquina: cifrarle sería cifrar para el mismo que lo va a leer, y su
  * plantilla todavía no sabe abrirlo.
+ *
+ * POSCUÁNTICO
+ *
+ * Si quien recibe publicó también su clave poscuántica (X-Wing), su parte va
+ * envuelta con ella (`sdk/src/cifrado.ts`, POSCUÁNTICO). La de esta cuenta, solo
+ * si hay de dónde sacar su semilla, que NUNCA sale de la wallet: en la app, de
+ * las 12 palabras (`fijarFuenteDeSemillaPoscuantica`); en la web con una wallet
+ * del navegador no hay, y lo que cifra no es poscuántico entero.
+ *
+ * La web conectada a la app (WalletConnect) sí puede abrir lo poscuántico: le
+ * pide a la app que abra cada parte (`fijarAbridorPoscuantico`, en
+ * `src/lib/abrirConLaApp.ts`); la app la abre con la semilla, tras confirmarlo
+ * quien la usa, y devuelve solo la clave de contenido de cada sobre. La semilla
+ * no sale del teléfono.
  */
 
 import {
   cifrarArchivo,
   claveDesdeFirma,
-  comprobarClavePublicada,
+  MAX_PARTES_POSCUANTICAS,
+  clavePoscuanticaDeSemilla,
+  destinatarioDe,
+  partePoscuanticaDe,
+  type PartePoscuantica,
+  mensajeParaPublicarClaves,
+  type ClaveParaAbrir,
+  type ClavePublicada,
   concederAcceso,
   descifrarArchivo,
   descifrarTexto,
@@ -49,60 +70,264 @@ export type Firmar = (mensaje: string) => Promise<string>;
  */
 const secretas = new Map<string, ClaveDeCifrado>();
 
-/** La clave de esta cuenta. La primera vez de cada sesión pide una firma. */
-export async function miClave(cuenta: Address, firmar: Firmar): Promise<ClaveDeCifrado> {
-  const k = cuenta.toLowerCase();
-  const ya = secretas.get(k);
-  if (ya) return ya;
-  const firma = (await firmar(mensajeParaDerivarClave(cuenta))) as Hex;
-  const clave = claveDesdeFirma(cuenta, firma);
-  secretas.set(k, clave);
-  return clave;
+/**
+ * De dónde sale la semilla poscuántica de una cuenta, o null si no hay. La app
+ * la saca de las 12 palabras de la wallet abierta; la web no pone ninguna. La
+ * semilla NUNCA puede salir de la wallet (ver POSCUÁNTICO arriba).
+ */
+export type FuenteDeSemilla = (cuenta: Address) => Uint8Array | null | Promise<Uint8Array | null>;
+let fuenteDeSemilla: FuenteDeSemilla | null = null;
+
+/** La pone la app al arrancar. */
+export function fijarFuenteDeSemillaPoscuantica(f: FuenteDeSemilla | null): void {
+  fuenteDeSemilla = f;
 }
 
 /**
- * La clave pública de una cuenta, ya comprobada contra su firma. `null` si no
- * la ha publicado, o si lo que sirve el buzón no es de esa cuenta: en los dos
- * casos no hay a quién cifrar, y cifrar para una clave falsa sería entregarle
- * el encargo a quien la puso.
+ * Quién abre las partes poscuánticas cuando aquí no está la semilla: en la web,
+ * la app de Panal conectada como wallet. Devuelve, en el mismo orden, la clave
+ * de contenido de cada parte, o null si no la pudo abrir.
  */
-export async function clavePublicaDe(cuenta: Address, timeoutMs = 8_000): Promise<string | null> {
+export type AbridorPoscuantico = (cuenta: Address, partes: PartePoscuantica[]) => Promise<(Uint8Array | null)[]>;
+let abridor: AbridorPoscuantico | null = null;
+
+/** Lo pone la web cuando la wallet conectada es la app (ver `abrirConLaApp.ts`); null al desconectar. */
+export function fijarAbridorPoscuantico(f: AbridorPoscuantico | null): void {
+  abridor = f;
+}
+
+/**
+ * Las claves de contenido que ya abrió la app, por cuenta y por el `x` de cada
+ * parte. Solo en memoria y solo mientras dure la pestaña, como la clave.
+ */
+const abiertasPorCuenta = new Map<string, Map<string, Uint8Array>>();
+function abiertasDe(cuenta: Address): Map<string, Uint8Array> {
+  const k = cuenta.toLowerCase();
+  let m = abiertasPorCuenta.get(k);
+  if (!m) abiertasPorCuenta.set(k, (m = new Map()));
+  return m;
+}
+
+/** Lo que `partePoscuanticaDe` entiende: un archivo grande va por su hash y su cabecera. */
+function comoObjetoDelSdk(o: ObjetoCifrable): string | Uint8Array | { hash: string; primeros: Uint8Array } {
+  return typeof o === 'string' || o instanceof Uint8Array ? o : { hash: o.hash, primeros: o.cabecera };
+}
+
+/**
+ * Antes de abrir o de dar acceso: si algo va con la clave poscuántica de esta
+ * cuenta y aquí no está su semilla, se le piden a la app las partes que falten,
+ * todas de una vez (una sola confirmación en el teléfono). Sin app conectada no
+ * hace nada, y abrir dirá «ábrelo en la app» (`faltaLaSemilla`).
+ */
+export async function pedirPartesALaApp(cuenta: Address, objetos: ObjetoCifrable[], accesos: Acceso[] = []): Promise<void> {
+  if (!abridor || (await semillaDe(cuenta))) return;
+  const ya = abiertasDe(cuenta);
+  const partes: PartePoscuantica[] = [];
+  for (const o of objetos) {
+    let p: PartePoscuantica | null = null;
+    try {
+      p = partePoscuanticaDe(comoObjetoDelSdk(o), cuenta, accesos);
+    } catch {
+      // No es un sobre: no hay parte que pedir.
+    }
+    if (p && !ya.has(p.x) && !partes.some((q) => q.x === p!.x)) partes.push(p);
+  }
+  for (let i = 0; i < partes.length; i += MAX_PARTES_POSCUANTICAS) {
+    const lote = partes.slice(i, i + MAX_PARTES_POSCUANTICAS);
+    const claves = await abridor(cuenta, lote);
+    lote.forEach((p, j) => {
+      const c = claves[j];
+      if (c instanceof Uint8Array && c.length === 32) ya.set(p.x, c);
+    });
+  }
+}
+
+/**
+ * Abre con lo que haya y, si una llave que dio la app no abre su sobre, la
+ * olvida: la próxima vez se le vuelve a pedir en vez de fallar para siempre.
+ */
+function conLlavesDeLaApp<T>(cuenta: Address, objeto: ObjetoCifrable, accesos: Acceso[], abrir: () => T): T {
   try {
-    const res = await fetch(`${BUZON_BASE}/${getAddress(cuenta)}/clave`, { signal: AbortSignal.timeout(timeoutMs) });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { clave?: unknown; firma?: unknown };
-    if (typeof body.clave !== 'string' || typeof body.firma !== 'string') return null;
-    const publicada = { cuenta, clave: body.clave, firma: body.firma as Hex };
-    return (await comprobarClavePublicada(publicada)) ? body.clave : null;
+    return abrir();
+  } catch (e) {
+    let p: PartePoscuantica | null = null;
+    try {
+      p = partePoscuanticaDe(comoObjetoDelSdk(objeto), cuenta, accesos);
+    } catch {
+      // No era un sobre.
+    }
+    if (p) abiertasDe(cuenta).delete(p.x);
+    throw e;
+  }
+}
+
+/** ¿Hay una app conectada a la que pedirle lo poscuántico? */
+export function hayAbridorPoscuantico(): boolean {
+  return abridor !== null;
+}
+
+async function semillaDe(cuenta: Address): Promise<Uint8Array | null> {
+  try {
+    return (await fuenteDeSemilla?.(cuenta)) ?? null;
   } catch {
     return null;
   }
 }
 
 /**
- * Deja publicada la clave de esta cuenta y la devuelve.
+ * La clave de esta cuenta. La primera vez de cada sesión pide una firma. Con
+ * semilla (la app), también la poscuántica, aunque la de siempre ya estuviera
+ * sacada de antes.
+ */
+export async function miClave(cuenta: Address, firmar: Firmar): Promise<ClaveDeCifrado> {
+  const k = cuenta.toLowerCase();
+  const ya = secretas.get(k);
+  const semilla = await semillaDe(cuenta);
+  if (ya) {
+    // Sin semilla —la app cerró la sesión, o es la web—, la poscuántica se
+    // olvida: solo vive mientras esté la semilla de donde sale.
+    if (!semilla) {
+      if (!ya.poscuantica) return ya;
+      const sinPq = { secreta: ya.secreta, publica: ya.publica, abiertas: abiertasDe(cuenta) };
+      secretas.set(k, sinPq);
+      return sinPq;
+    }
+    if (ya.poscuantica) return ya;
+    const conPq = { ...ya, poscuantica: clavePoscuanticaDeSemilla(cuenta, semilla) };
+    secretas.set(k, conPq);
+    return conPq;
+  }
+  const firma = (await firmar(mensajeParaDerivarClave(cuenta))) as Hex;
+  // Con las que vaya abriendo la app, si no hay semilla: se miran al abrir.
+  const clave = { ...claveDesdeFirma(cuenta, firma, semilla ?? undefined), abiertas: abiertasDe(cuenta) };
+  secretas.set(k, clave);
+  return clave;
+}
+
+/** Lo que sirve el buzón de una cuenta, sin comprobar; null si no tiene nada. */
+async function clavesServidas(cuenta: Address, timeoutMs: number): Promise<ClavePublicada | null> {
+  try {
+    const res = await fetch(`${BUZON_BASE}/${getAddress(cuenta)}/clave`, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!res.ok) return null;
+    const b = (await res.json()) as Record<string, unknown>;
+    if (typeof b.clave !== 'string' || typeof b.firma !== 'string') return null;
+    return {
+      cuenta,
+      clave: b.clave,
+      firma: b.firma as Hex,
+      ...(typeof b.poscuantica === 'string' && typeof b.firma2 === 'string' && typeof b.fecha === 'number'
+        ? { poscuantica: b.poscuantica, firma2: b.firma2 as Hex, fecha: b.fecha }
+        : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A quién se cifra para una cuenta: su clave pública, ya comprobada contra su
+ * firma, y su clave poscuántica si la publicó (comprobada también). `null` si
+ * no la ha publicado, o si lo que sirve el buzón no es de esa cuenta: en los
+ * dos casos no hay a quién cifrar, y cifrar para una clave falsa sería
+ * entregarle el encargo a quien la puso.
+ */
+export async function clavePublicaDe(cuenta: Address, timeoutMs = 8_000): Promise<Destinatario | null> {
+  const c = await clavesServidas(cuenta, timeoutMs);
+  return c ? destinatarioDe(c).catch(() => null) : null;
+}
+
+/**
+ * Lo publicado de una cuenta, para cifrarle. Si es ESTA cuenta (`yo`), sin la
+ * poscuántica que aquí no se podría abrir: la web sin semilla no volvería a
+ * leer lo que escribe aunque el buzón tenga la suya (publicada desde la app).
+ */
+export async function destinatarioParaCifrar(cuenta: Address, yo?: Address | null): Promise<Destinatario | null> {
+  const d = await clavePublicaDe(cuenta);
+  if (!d || !yo || cuenta.toLowerCase() !== yo.toLowerCase() || !d.poscuantica) return d;
+  const semilla = await semillaDe(yo);
+  const pq = semilla ? clavePoscuanticaDeSemilla(yo, semilla).publica : undefined;
+  return pq === d.poscuantica ? d : { cuenta: d.cuenta, clave: d.clave };
+}
+
+/** ¿Aquí está la semilla poscuántica de esta cuenta? En la app con 12 palabras, sí; en la web, nunca. */
+export async function tengoSemilla(cuenta: Address): Promise<boolean> {
+  return (await semillaDe(cuenta)) !== null;
+}
+
+/** Esta cuenta como destinataria: con su clave poscuántica si la tiene (la abre ella misma). */
+export function comoDestinatario(cuenta: Address, clave: ClaveDeCifrado): Destinatario {
+  return { cuenta, clave: clave.publica, ...(clave.poscuantica ? { poscuantica: clave.poscuantica.publica } : {}) };
+}
+
+/**
+ * Esta cuenta lista para cifrar para ella misma, con lo que SE PUEDE ABRIR
+ * AQUÍ: su clave de siempre y, solo si aquí está su semilla, la poscuántica.
+ * Aunque el buzón tenga su poscuántica (publicada desde la app), la web sin
+ * semilla no la pone: no podría volver a abrir lo que escribe.
  *
- * Si ya estaba publicada la misma, no firma nada más. Si había OTRA —la wallet
- * dio una firma distinta, o se publicó desde otra cuenta de contrato—, se
- * sustituye y `cambio` lo dice: lo cifrado para la de antes ya no se podrá
- * abrir con esta, y quien llama tiene que avisarlo.
+ * Si ya estaba publicada lo que hace falta (`publicada`, de `clavePublicaDe`),
+ * no pide ninguna firma; si no, la publica (`publicarMiClave`).
+ */
+export async function miDestinatario(cuenta: Address, firmar: Firmar, publicada?: Destinatario | null): Promise<Destinatario> {
+  const semilla = await semillaDe(cuenta);
+  const pq = semilla ? clavePoscuanticaDeSemilla(cuenta, semilla).publica : undefined;
+  if (publicada && (pq === undefined || publicada.poscuantica === pq)) {
+    return { cuenta, clave: publicada.clave, ...(pq ? { poscuantica: pq } : {}) };
+  }
+  return (await publicarMiClave(cuenta, firmar)).yo;
+}
+
+/**
+ * Deja publicada la clave de esta cuenta —y la poscuántica, si hay semilla— y
+ * la devuelve, con `yo`: esta cuenta lista para ir entre los destinatarios.
+ *
+ * Si ya estaban publicadas, no firma nada más. Si había OTRA —la wallet dio una
+ * firma distinta, o se publicó desde otra cuenta de contrato—, se sustituye y
+ * `cambio` lo dice: lo cifrado para la de antes ya no se podrá abrir con esta,
+ * y quien llama tiene que avisarlo. `poscuantica` dice si el buzón tiene la
+ * poscuántica de esta cuenta.
  */
 export async function publicarMiClave(
   cuenta: Address,
   firmar: Firmar,
-): Promise<{ clave: ClaveDeCifrado; cambio: boolean }> {
+): Promise<{ clave: ClaveDeCifrado; cambio: boolean; poscuantica: boolean; yo: Destinatario }> {
   const clave = await miClave(cuenta, firmar);
-  const publicada = await clavePublicaDe(cuenta);
-  if (publicada === clave.publica) return { clave, cambio: false };
-  const firma = await firmar(mensajeParaPublicarClave(cuenta, clave.publica));
-  const res = await fetch(`${BUZON_BASE}/${getAddress(cuenta)}/clave`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ clave: clave.publica, firma }),
-    signal: AbortSignal.timeout(10_000),
-  });
+  const yo = comoDestinatario(cuenta, clave);
+  const servida = await clavesServidas(cuenta, 8_000);
+  const publicada = servida ? await destinatarioDe(servida).catch(() => null) : null;
+  const pq = clave.poscuantica?.publica;
+  const mismaClave = publicada?.clave === clave.publica;
+  if (mismaClave && (pq === undefined || publicada?.poscuantica === pq)) {
+    return { clave, cambio: false, poscuantica: publicada?.poscuantica !== undefined, yo };
+  }
+  // La firma de la de siempre ya está comprobada si no cambia: no se pide otra.
+  const firma = mismaClave ? servida!.firma : await firmar(mensajeParaPublicarClave(cuenta, clave.publica));
+  // Siempre más nueva que lo publicado: el buzón no acepta una publicación vieja.
+  const fecha = Math.max(Math.floor(Date.now() / 1000), (servida?.fecha ?? 0) + 1);
+  const conPq = pq !== undefined ? { poscuantica: pq, firma2: await firmar(mensajeParaPublicarClaves(cuenta, clave.publica, pq, fecha)), fecha } : {};
+  const enviar = (cuerpo: object) =>
+    fetch(`${BUZON_BASE}/${getAddress(cuenta)}/clave`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+      signal: AbortSignal.timeout(10_000),
+    });
+  let res = await enviar({ clave: clave.publica, firma, ...conPq });
+  // Un buzón de antes de la poscuántica rechaza un cuerpo grande: la de siempre, al menos.
+  if (res.status === 413 && pq !== undefined) res = await enviar({ clave: clave.publica, firma });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return { clave, cambio: publicada !== null };
+  // Uno de antes que la acepta guarda solo la de siempre: solo cuenta si dice que la guardó.
+  const guardo = ((await res.json().catch(() => ({}))) as { poscuantica?: unknown }).poscuantica === true;
+  return { clave, cambio: publicada !== null && !mismaClave, poscuantica: pq !== undefined && guardo, yo };
+}
+
+/**
+ * ¿No se pudo abrir porque va con la clave poscuántica de esta cuenta y aquí
+ * no está su semilla? Pasa en la web cuando la cuenta activó la poscuántica en
+ * la app: se abre en la app. El texto es el del SDK (`contenidoDe`).
+ */
+export function faltaLaSemilla(err: unknown): boolean {
+  return err instanceof Error && err.message.includes('clave poscuántica de esta cuenta');
 }
 
 /** Con qué nombre se guarda un archivo cifrado en el buzón: el del SDK. */
@@ -114,7 +339,7 @@ export { nombreEnBuzon };
  * esto, que solo lo lea su destinatario.
  */
 export function abrirArchivo(bytes: Uint8Array, cuenta: Address, clave: ClaveDeCifrado, accesos: Acceso[] = []): Uint8Array {
-  return esArchivoCifrado(bytes) ? descifrarArchivo(bytes, cuenta, clave.secreta, accesos) : bytes;
+  return esArchivoCifrado(bytes) ? descifrarArchivo(bytes, cuenta, clave, accesos) : bytes;
 }
 
 /**
@@ -131,13 +356,16 @@ export async function abrirTexto(
   if (!esTextoCifrado(texto)) return { legible: texto, cifrado: false };
   if (!puedeAbrir(texto, cuenta, accesos)) return { legible: null, cifrado: true };
   const clave = await miClave(cuenta, firmar);
-  return { legible: descifrarTexto(texto, cuenta, clave.secreta, accesos), cifrado: true };
+  await pedirPartesALaApp(cuenta, [texto], accesos);
+  return { legible: conLlavesDeLaApp(cuenta, texto, accesos, () => descifrarTexto(texto, cuenta, clave, accesos)), cifrado: true };
 }
 
 /** Los bytes de un archivo, abiertos si van cifrados. */
 export async function abrirBytes(bytes: Uint8Array, cuenta: Address, firmar: Firmar, accesos: Acceso[] = []): Promise<Uint8Array> {
   if (!esArchivoCifrado(bytes)) return bytes;
-  return abrirArchivo(bytes, cuenta, await miClave(cuenta, firmar), accesos);
+  const clave = await miClave(cuenta, firmar);
+  await pedirPartesALaApp(cuenta, [bytes], accesos);
+  return conLlavesDeLaApp(cuenta, bytes, accesos, () => abrirArchivo(bytes, cuenta, clave, accesos));
 }
 
 /**
@@ -170,7 +398,7 @@ function esObjetoCifrado(x: ObjetoCifrable): boolean {
   return true;
 }
 
-function concederAccesoA(x: ObjetoCifrable, cuenta: Address, secreta: Uint8Array, d: Destinatario, accesos: Acceso[]): Acceso {
+function concederAccesoA(x: ObjetoCifrable, cuenta: Address, secreta: ClaveParaAbrir, d: Destinatario, accesos: Acceso[]): Acceso {
   if (typeof x === 'string' || x instanceof Uint8Array) return concederAcceso(x, cuenta, secreta, d, accesos);
   return concederAccesoAArchivo(x.hash, x.cabecera, cuenta, secreta, d, accesos);
 }
@@ -229,11 +457,14 @@ export async function darAccesoA(o: {
   const otros = o.para.filter((d) => d.cuenta.toLowerCase() !== o.cuenta.toLowerCase());
   if (cifrados.length === 0 || otros.length === 0) return 0;
   const clave = await miClave(o.cuenta, o.firmar);
+  // Dar acceso es volver a envolver la clave de contenido: si va con la
+  // poscuántica de esta cuenta, la tiene que abrir antes la app.
+  await pedirPartesALaApp(o.cuenta, cifrados, o.accesos);
   const nuevos: Acceso[] = [];
   for (const objeto of cifrados) {
     for (const d of otros) {
       try {
-        nuevos.push(concederAccesoA(objeto, o.cuenta, clave.secreta, d, o.accesos));
+        nuevos.push(concederAccesoA(objeto, o.cuenta, clave, d, o.accesos));
       } catch {
         /* no es de los suyos */
       }
@@ -321,18 +552,21 @@ export async function darAccesoALosArbitros(o: {
   const conClave: Destinatario[] = [];
   const sinClave: Address[] = [];
   for (const a of await leerArbitros(o.id)) {
-    const clave = await clavePublicaDe(a);
-    if (clave) conClave.push({ cuenta: a, clave });
+    const d = await clavePublicaDe(a);
+    if (d) conClave.push(d);
     else sinClave.push(a);
   }
   if (conClave.length === 0) return { arbitros: 0, sinClave, objetos: cifrados.length };
   const clave = await miClave(o.cuenta, o.firmar);
+  // Dar acceso es volver a envolver la clave de contenido: si va con la
+  // poscuántica de esta cuenta, la tiene que abrir antes la app.
+  await pedirPartesALaApp(o.cuenta, cifrados, o.accesos);
   const nuevos: Acceso[] = [];
   for (const objeto of cifrados) {
     for (const d of conClave) {
       // Lo que esta cuenta no puede abrir no lo puede compartir: se salta.
       try {
-        nuevos.push(concederAccesoA(objeto, o.cuenta, clave.secreta, d, o.accesos));
+        nuevos.push(concederAccesoA(objeto, o.cuenta, clave, d, o.accesos));
       } catch {
         /* no es de los suyos */
       }

@@ -253,8 +253,7 @@ export default function FormPublicar({ onPublicado }: { onPublicado?: () => void
          */
         const firmar = (message: string) => signMessageAsync({ message });
         // La de esta sesión, publicada: con ella se abrirá luego el encargo.
-        const miPublica = (await publicarMiClave(cuenta, firmar)).clave.publica;
-        const para = [{ cuenta, clave: miPublica }];
+        const para = [(await publicarMiClave(cuenta, firmar)).yo];
         const { anunciar, subir } = cifrarArchivos(adjuntos, para);
         const enClaro = appendAttachmentsManifest(
           encargoT,

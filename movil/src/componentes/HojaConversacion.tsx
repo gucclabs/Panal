@@ -97,7 +97,7 @@ export default function HojaConversacion({
       const c = await credencialDeConversacion(encargo.id, address, firmar);
       setCred(c);
       setEstado('cargando');
-      const [destinatarios] = await Promise.all([cifradoDeLaConversacion(encargo.client, encargo.worker), cargar(c)]);
+      const [destinatarios] = await Promise.all([cifradoDeLaConversacion(encargo.client, encargo.worker, address as Address), cargar(c)]);
       setPara(destinatarios);
       setEstado('listo');
     } catch (err) {

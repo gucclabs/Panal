@@ -969,6 +969,10 @@ function Detalle({
       <p className="mt-3 text-[12px] leading-[1.55] text-ink-3">
         {wallet.importada ? T.llavero.importada : T.llavero.creadaAqui}
       </p>
+      {/* De dónde sale (o por qué no hay) su protección poscuántica: lib/poscuantica.ts. */}
+      <p className="mt-2 text-[12px] leading-[1.55] text-ink-3">
+        {wallet.tipo === 'clave' ? T.llavero.sinPoscuantica : T.llavero.conPoscuantica}
+      </p>
 
       <div className="my-4 h-px bg-line" />
 

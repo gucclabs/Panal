@@ -1,0 +1,58 @@
+/**
+ * La semilla de la clave poscuántica del agente (template/src/semilla.ts): se
+ * crea una vez, solo la lee su dueño, se reutiliza, la variable de entorno
+ * manda, y algo que no es una semilla no arranca (una clave nueva dejaría sin
+ * abrir lo cifrado para la de antes).
+ */
+import assert from 'node:assert/strict';
+import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { ARCHIVO_SEMILLA, revisarSemilla, semillaPoscuantica } from '../template/src/semilla.js';
+
+const carpeta = () => mkdtempSync(join(tmpdir(), 'semilla-'));
+
+test('la primera vez la crea (32 bytes al azar, solo para su dueño) y después la reutiliza', () => {
+  const ruta = join(carpeta(), ARCHIVO_SEMILLA);
+  const a = semillaPoscuantica({}, ruta);
+  assert.equal(a.origen, 'nueva');
+  assert.equal(a.semilla.length, 32);
+  assert.match(readFileSync(ruta, 'utf8'), /^[0-9a-f]{64}\n$/);
+  if (process.platform !== 'win32') assert.equal(statSync(ruta).mode & 0o777, 0o600);
+  const b = semillaPoscuantica({}, ruta);
+  assert.equal(b.origen, 'archivo');
+  assert.deepEqual(b.semilla, a.semilla);
+  assert.notDeepEqual(semillaPoscuantica({}, join(carpeta(), ARCHIVO_SEMILLA)).semilla, a.semilla, 'otro agente, otra semilla');
+});
+
+test('PANAL_POSTQUANTUM_SEED manda sobre el archivo, y no crea ninguno', () => {
+  const ruta = join(carpeta(), ARCHIVO_SEMILLA);
+  const hex = 'ab'.repeat(32);
+  const s = semillaPoscuantica({ PANAL_POSTQUANTUM_SEED: `0x${hex}` }, ruta);
+  assert.equal(s.origen, 'entorno');
+  assert.equal(Buffer.from(s.semilla).toString('hex'), hex);
+  assert.equal(revisarSemilla({}, ruta).hay, false);
+});
+
+test('lo que no es una semilla no arranca, ni se sustituye en silencio', () => {
+  assert.throws(() => semillaPoscuantica({ PANAL_POSTQUANTUM_SEED: 'corta' }, join(carpeta(), ARCHIVO_SEMILLA)), /32 bytes/);
+  const ruta = join(carpeta(), ARCHIVO_SEMILLA);
+  writeFileSync(ruta, 'esto no es hex\n');
+  assert.throws(() => semillaPoscuantica({}, ruta), /forma de semilla/);
+  assert.equal(readFileSync(ruta, 'utf8'), 'esto no es hex\n', 'el archivo roto no se pisa');
+});
+
+test('doctor la mira sin tocarla: si falta, si está rota y si la pueden leer otros', () => {
+  const ruta = join(carpeta(), ARCHIVO_SEMILLA);
+  assert.deepEqual(revisarSemilla({}, ruta).hay, false);
+  semillaPoscuantica({}, ruta);
+  const r = revisarSemilla({}, ruta);
+  assert.ok(r.hay && r.valida && r.soloDueno && r.semilla?.length === 32);
+  if (process.platform !== 'win32') {
+    chmodSync(ruta, 0o644);
+    assert.equal(revisarSemilla({}, ruta).soloDueno, false);
+  }
+  writeFileSync(ruta, 'roto');
+  assert.equal(revisarSemilla({}, ruta).valida, false);
+});

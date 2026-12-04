@@ -279,7 +279,7 @@ export async function destinatariosDePruebas(
   cliente: Address,
   trabajador: Address,
   jueces: Address[],
-  claveDe: (cuenta: Address) => Promise<string | null>,
+  claveDe: (cuenta: Address) => Promise<string | Destinatario | null>,
 ): Promise<{ para: Destinatario[]; juecesSinClave: Address[]; sinClave: Address[] }> {
   const { para, sinClave } = await destinatariosDelExpediente(miembrosDelExpediente(cliente, trabajador, jueces), claveDe);
   const sin = new Set(sinClave.map((x) => x.toLowerCase()));

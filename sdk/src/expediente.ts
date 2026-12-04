@@ -31,6 +31,7 @@ import {
   nombreEnBuzon,
   puedeAbrir,
   type Acceso,
+  type ClaveParaAbrir,
   type Destinatario,
 } from './cifrado.js';
 import { fetchBytesLimited, fetchLimited, sinBarraFinal } from './net.js';
@@ -62,10 +63,17 @@ export interface DepsDelExpediente {
   yo: Address;
   /** Firma un mensaje EIP-191 con esa cuenta. */
   firmar: (mensaje: string) => Promise<Hex>;
-  /** La clave secreta de cifrado de esa cuenta (`encryptionKey().secreta`). */
-  secreta: () => Promise<Uint8Array>;
-  /** La clave pública publicada de una cuenta, comprobada; null si no tiene. */
-  claveDe: (cuenta: Address) => Promise<string | null>;
+  /**
+   * La clave de cifrado de esa cuenta (`encryptionKey()`). Vale también solo la
+   * secreta X25519, como antes; sin la poscuántica no se abre lo cifrado con ella.
+   */
+  secreta: () => Promise<ClaveParaAbrir>;
+  /**
+   * La clave pública publicada de una cuenta, comprobada; null si no tiene. Mejor
+   * el destinatario entero (`getRecipient`): con una clave suelta no se le cifra
+   * con su clave poscuántica.
+   */
+  claveDe: (cuenta: Address) => Promise<string | Destinatario | null>;
 }
 
 /** La tarea, como la necesita el expediente. */

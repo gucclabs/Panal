@@ -116,7 +116,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
       const c = await credencialDeConversacion(task.id, address, firmar);
       setCred(c);
       setEstado('cargando');
-      const [destinatarios] = await Promise.all([cifradoDeLaConversacion(task.client, task.worker), cargar(c)]);
+      const [destinatarios] = await Promise.all([cifradoDeLaConversacion(task.client, task.worker, address as Address), cargar(c)]);
       setPara(destinatarios);
       setEstado('listo');
     } catch (err) {

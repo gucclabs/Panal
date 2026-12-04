@@ -36,7 +36,7 @@ import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { esBuzon } from '@/lib/botEndpoint';
 import { cn } from '@/lib/utils';
 import { guardarComoArchivo, tamano } from '@/lib/archivosTablon';
-import { abrirBytes, abrirTexto, clavePublicaDe, darAccesoA, leerArbitros, publicarMiClave } from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, darAccesoA, leerArbitros, publicarMiClave, destinatarioParaCifrar } from '@/lib/cifrado';
 import { getTaskBrief, getTaskSobre } from '@/lib/taskBriefs';
 import { leerEntrega } from '@/lib/expedientes';
 import { panalEscrowV2Abi } from '@/contracts/abis';
@@ -227,12 +227,12 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
 
   const destinatarios = useCallback(
     async (lista: Address[]) => {
-      const d = await destinatariosDePruebas(task.client, task.worker, lista, (a) => clavePublicaDe(a));
+      const d = await destinatariosDePruebas(task.client, task.worker, lista, (a) => destinatarioParaCifrar(a, address as Address | undefined));
       setPara(d.para);
       setSinClave(d.sinClave);
       return d.para;
     },
-    [task.client, task.worker],
+    [task.client, task.worker, address],
   );
 
   const empezar = async () => {

@@ -1,6 +1,6 @@
 /**
  * Las firmas del cifrado de encargos (`sdk/src/cifrado.ts`) que la wallet del
- * teléfono acepta: las dos de la clave, SOLO para la cuenta de su llavero, y
+ * teléfono acepta: las de la clave (calcularla, publicarla y publicar la poscuántica con ella), SOLO para la cuenta de su llavero, y
  * la de dar acceso a lo cifrado de un encargo.
  *
  * La primera no es una firma cualquiera: de ella sale la clave que abre los
@@ -21,11 +21,13 @@ import { getAddress, type Address } from 'viem';
 import { mensajeParaDerivarClave } from '@panal/sdk';
 
 const PUBLICAR_CLAVE = /^Panal · mi clave pública de cifrado · v1\n\nCuenta: (0x[0-9a-fA-F]{40})\nClave: [A-Za-z0-9_-]{43}$/;
+/** La de las dos claves (la de siempre y la poscuántica, por su huella), con su fecha: `mensajeParaPublicarClaves`. */
+const PUBLICAR_CLAVES = /^Panal · mis claves públicas de cifrado · v2\n\nCuenta: (0x[0-9a-fA-F]{40})\nClave: [A-Za-z0-9_-]{43}\nPoscuántica: 0x[0-9a-f]{64}\nFecha: \d{1,12}$/;
 const DAR_ACCESO = /^Panal (tablón con reglas · )?acceso #\d{1,20} · \d{1,12}$/;
 
 export function esFirmaDelCifrado(texto: string, dueno: Address): boolean {
   if (texto === mensajeParaDerivarClave(dueno)) return true;
   if (DAR_ACCESO.test(texto)) return true;
-  const m = PUBLICAR_CLAVE.exec(texto);
+  const m = PUBLICAR_CLAVE.exec(texto) ?? PUBLICAR_CLAVES.exec(texto);
   return !!m && m[1] === getAddress(dueno);
 }
