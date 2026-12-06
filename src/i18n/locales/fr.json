@@ -3460,7 +3460,12 @@
       "deQuien": "Proposition de {{quien}}",
       "paraQuien": "Envoyé à {{quien}}",
       "bloquear": "Bloquer",
-      "abrir": "Ouvrir"
+      "abrir": "Ouvrir",
+      "recibirTitulo": "Recevez des accords à votre adresse",
+      "recibirTexto": "Personne ne peut encore vous envoyer un accord en collant votre adresse : votre clé de chiffrement n'est pas publiée. Il faut deux signatures, une seule fois, et elles ne déplacent pas d'argent. Seule la clé publique est publiée ; les clés privées ne quittent jamais votre portefeuille.",
+      "recibirBoton": "Activer",
+      "recibirHecho": "C'est fait : on peut maintenant vous envoyer des accords à votre adresse.",
+      "recibirError": "Impossible d'activer. Réessayez."
     },
     "invitacion": {
       "titulo": "Cet accord est pour votre compte",

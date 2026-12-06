@@ -1827,6 +1827,11 @@ export const zh: Textos = {
       paraQuien: (quien: string) => `已发给 ${quien}`,
       bloquear: '屏蔽',
       abrir: '打开',
+      recibirTitulo: '在你的地址接收交易',
+      recibirTexto: '还没有人能通过粘贴你的地址给你发交易：你的加密密钥尚未发布。这不会转移任何资金，而且只发布公钥：私钥永远不会离开你的钱包。',
+      recibirBoton: '开启',
+      recibirHecho: '完成：现在别人可以向你的地址发送交易了。',
+      recibirError: '无法开启，请再试一次。',
     },
     lista: {
       titulo: '约定',

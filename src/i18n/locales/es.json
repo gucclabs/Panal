@@ -3460,7 +3460,12 @@
       "deQuien": "Propuesta de {{quien}}",
       "paraQuien": "Enviado a {{quien}}",
       "bloquear": "Bloquear",
-      "abrir": "Abrir"
+      "abrir": "Abrir",
+      "recibirTitulo": "Recibe tratos en tu dirección",
+      "recibirTexto": "Todavía nadie puede mandarte un trato pegando tu dirección: falta publicar tu clave de cifrado. Son dos firmas, una sola vez, y no mueven dinero. Solo se publica la clave pública; las privadas no salen de tu wallet.",
+      "recibirBoton": "Activar",
+      "recibirHecho": "Listo: ya te pueden mandar tratos a tu dirección.",
+      "recibirError": "No se pudo activar. Inténtalo otra vez."
     },
     "invitacion": {
       "titulo": "Este trato es para tu cuenta",

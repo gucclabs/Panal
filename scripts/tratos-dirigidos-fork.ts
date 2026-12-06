@@ -48,7 +48,7 @@ import {
 } from '@panal/sdk';
 import { BUZON_BASE, buildResultUrl, cabecerasFirma, expiraEn, resultSignMessage, urlDeBuzon } from '../src/lib/botEndpoint';
 import { activeChain, publicClient, PANAL_ESCROW_V2_5_ADDRESS } from '../src/contracts/config';
-import { abrirTexto, fijarFuenteDeSemillaPoscuantica, miClave, publicarMiClave } from '../src/lib/cifrado';
+import { abrirTexto, fijarFuenteDeSemillaPoscuantica, miClave, publicarMiClave, tieneClavePublicada } from '../src/lib/cifrado';
 import {
   abrirInvitacion,
   aceptarTrato,
@@ -192,10 +192,20 @@ try {
   console.log('\n── 1. Beto usa Panal en la app: publica sus claves ──');
   enLaApp();
   desde(BETO);
+  // La bandeja enseña «Recibe tratos en tu dirección» solo con un «no» del buzón.
+  check('sin clave, el buzón dice que no tiene (y la bandeja avisa)', (await tieneClavePublicada(beto.address)) === false);
   const pb = await publicarMiClave(beto.address, firmarCon(beto));
+  check('  y tras publicarla, que sí (el aviso se va)', (await tieneClavePublicada(beto.address)) === true);
   check('Beto publica la clave de siempre y la poscuántica', pb.poscuantica && !!pb.yo.poscuantica);
   enLaWeb();
   check('Ana todavía no tiene clave: no usa Panal para recibir', (await destinoDeTrato(ana.address)) === null);
+  {
+    // Con el buzón inalcanzable no se sabe, y no es un «no»: no se avisa en falso.
+    const antes = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(new TypeError('fetch failed'))) as typeof fetch;
+    const sinBuzon = await tieneClavePublicada(ana.address).finally(() => void (globalThis.fetch = antes));
+    check('  con el buzón caído, «no se sabe» (null), no un «no»', sinBuzon === null);
+  }
 
   /* ── 2. Ana, en la web, le manda un trato a su dirección ─────────────── */
   console.log('\n── 2. Ana le manda un trato a la dirección de Beto ──');
