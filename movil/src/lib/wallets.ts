@@ -96,7 +96,9 @@ export const WALLETS: Wallet[] = [
     sigla: SELLO[w.id]?.sigla ?? w.nombre.slice(0, 1),
     color: SELLO[w.id]?.color ?? '#948DAE',
     base: SELLO[w.id]?.base ?? '',
-    enlace: (uri: string) => enlaceWallet(w.id, uri),
+    // Siempre el universal: el `intent:` que la web usa en Android para Trust
+    // es cosa de Chrome, y desde el WebView de la app sale de otra manera.
+    enlace: (uri: string) => enlaceWallet(w.id, uri, false),
   })),
   ...EXTRA,
 ];
