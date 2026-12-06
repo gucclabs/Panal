@@ -3414,11 +3414,58 @@
       "turno": "A outra pessoa agiu antes. Veja como está agora.",
       "muchos": "Acordos novos demais a partir daqui. Tente daqui a pouco.",
       "generico": "Não foi possível enviar. Tente de novo.",
-      "incompleto": "Este link está incompleto. Peça à outra pessoa o link inteiro, com o que vem depois do #."
+      "incompleto": "Este link está incompleto. Peça à outra pessoa o link inteiro, com o que vem depois do #.",
+      "sinClaveDestino": "Essa conta ainda não usa o Panal. Envie o link para ela.",
+      "bloqueado": "Essa conta não aceita acordos seus.",
+      "muchosDirigidos": "Você já atingiu o limite de hoje de acordos enviados a endereços. Tente amanhã ou envie com um link.",
+      "muchosConLaMisma": "Você já tem vários acordos abertos com esta conta. Feche algum ou espere a resposta.",
+      "muchosRecibidos": "Essa conta já recebeu muitos acordos hoje. Tente amanhã ou envie o link para ela.",
+      "aTiMismo": "Um acordo não pode ser com a sua própria conta."
     },
     "adjuntos": {
       "titulo": "Ficheiros para o pedido (opcional)",
       "nota": "Até 5 ficheiros, de até 300 MB cada. Vão criptografados para os dois e anunciados dentro do pedido que você paga: se houver disputa, os juízes também os veem. A conversa aceita até 25 MB e não conta como prova."
+    },
+    "destino": {
+      "titulo": "Como chega à outra pessoa?",
+      "enlace": "Com um link",
+      "enlaceNota": "Você envia por onde quiser. Funciona mesmo que ela não use o Panal.",
+      "direccion": "Para o endereço dela",
+      "direccionNota": "Se ela já usa o Panal, aparece na caixa de acordos dela.",
+      "campo": "O endereço da outra pessoa",
+      "ayuda": "Cole o endereço da wallet dela. Verificamos se ela já usa o Panal.",
+      "invalida": "Isso não é um endereço: começa com 0x e tem 42 caracteres.",
+      "propia": "É o seu próprio endereço. Um acordo é com outra pessoa.",
+      "comprobando": "Verificando se usa o Panal…",
+      "sinPanal": "Esta conta ainda não usa o Panal (não tem chave de criptografia), então não tem onde receber. Envie o link para ela.",
+      "usarEnlace": "Criar com link",
+      "lista": "Usa o Panal: o acordo chegará criptografado à caixa dela.",
+      "listaPoscuantica": "Usa o Panal: o acordo chegará à caixa dela com criptografia pós-quântica.",
+      "crear": "Enviar o acordo",
+      "enviado": "Enviado: já aparece na caixa dela.",
+      "enviadoA": "Este acordo chegou a {{quien}} na caixa do Panal. Quando responder, você verá aqui."
+    },
+    "bandeja": {
+      "titulo": "Propostas para você",
+      "pedirTexto": "Os acordos que enviaram para o seu endereço. Para vê-los, assine com sua wallet: não movimenta dinheiro e vale um dia.",
+      "ver": "Ver minhas propostas",
+      "error": "Não foi possível carregar suas propostas.",
+      "vacia": "Nenhuma proposta nova. Quando alguém enviar um acordo para o seu endereço, ele aparecerá aqui.",
+      "bloqueados": "Contas bloqueadas ({{n}})",
+      "desbloquear": "Desbloquear",
+      "desbloqueadoToast": "Desbloqueada: pode voltar a enviar acordos para você.",
+      "bloqueadoToast": "Bloqueada: não pode mais enviar acordos para você.",
+      "noAbre": "Não foi possível abrir aqui com esta conta. Se você a usa no app do Panal, abra lá; se não, peça o link à outra pessoa.",
+      "bloquearConfirma": "Bloquear {{quien}}? Não poderá enviar mais acordos para o seu endereço e as propostas dela sumirão daqui.",
+      "deQuien": "Proposta de {{quien}}",
+      "paraQuien": "Enviado para {{quien}}",
+      "bloquear": "Bloquear",
+      "abrir": "Abrir"
+    },
+    "invitacion": {
+      "titulo": "Este acordo é para a sua conta",
+      "texto": "Foi enviado para o seu endereço. Abra com sua wallet para ver o trabalho.",
+      "abrir": "Abrir com minha wallet"
     }
   },
   "grandes": {

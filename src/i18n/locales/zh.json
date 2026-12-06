@@ -3414,11 +3414,58 @@
       "turno": "对方先操作了。请查看现在的状态。",
       "muchos": "从这里创建的新约定太多了。请稍后再试。",
       "generico": "发送失败，请重试。",
-      "incompleto": "这个链接不完整。请向对方要完整的链接，包括 # 后面的部分。"
+      "incompleto": "这个链接不完整。请向对方要完整的链接，包括 # 后面的部分。",
+      "sinClaveDestino": "这个账户还没有使用 Panal。请把链接发给对方。",
+      "bloqueado": "这个账户不接受你的约定。",
+      "muchosDirigidos": "你今天发到地址的约定已达上限。明天再试，或改用链接发送。",
+      "muchosConLaMisma": "你和这个账户已有好几个进行中的约定。先结束一个，或等对方回复。",
+      "muchosRecibidos": "这个账户今天已经收到很多约定。明天再试，或把链接发给对方。",
+      "aTiMismo": "约定不能和你自己的账户订立。"
     },
     "adjuntos": {
       "titulo": "委托附件（可选）",
       "nota": "最多 5 个文件，每个最大 300 MB。文件为双方加密，并写入你所付款的委托：如有争议，裁判也能看到。对话中的文件最大 25 MB，且不作为证据。"
+    },
+    "destino": {
+      "titulo": "怎么送到对方手里？",
+      "enlace": "用链接",
+      "enlaceNota": "你自己用任何方式发给对方。对方不用 Panal 也可以。",
+      "direccion": "发到对方的地址",
+      "direccionNota": "如果对方已经在用 Panal，约定会出现在对方的约定收件箱里。",
+      "campo": "对方的地址",
+      "ayuda": "粘贴对方的 wallet 地址。我们会检查对方是否已经在用 Panal。",
+      "invalida": "这不是地址：地址以 0x 开头，共 42 个字符。",
+      "propia": "这是你自己的地址。约定要和另一个人订立。",
+      "comprobando": "正在检查对方是否使用 Panal…",
+      "sinPanal": "这个账户还没有使用 Panal（没有加密密钥），没有地方接收。请把链接发给对方。",
+      "usarEnlace": "改用链接创建",
+      "lista": "对方在用 Panal：约定会加密送到对方的收件箱。",
+      "listaPoscuantica": "对方在用 Panal：约定会以后量子加密送到对方的收件箱。",
+      "crear": "发送约定",
+      "enviado": "已发送：约定已经在对方的收件箱里。",
+      "enviadoA": "这个约定已送到 {{quien}} 的 Panal 收件箱。对方回复后，你会在这里看到。"
+    },
+    "bandeja": {
+      "titulo": "发给你的提议",
+      "pedirTexto": "别人发到你地址的约定。要查看，请用你的 wallet 签名：不会动用资金，有效期一天。",
+      "ver": "查看我的提议",
+      "error": "无法加载你的提议。",
+      "vacia": "没有新的提议。有人把约定发到你的地址时，会显示在这里。",
+      "bloqueados": "已屏蔽的账户（{{n}}）",
+      "desbloquear": "解除屏蔽",
+      "desbloqueadoToast": "已解除屏蔽：对方可以再给你发约定。",
+      "bloqueadoToast": "已屏蔽：对方不能再给你发约定。",
+      "noAbre": "无法在这里用这个账户打开。如果你在 Panal 应用里用这个账户，请在应用里打开；否则请向对方要链接。",
+      "bloquearConfirma": "屏蔽 {{quien}}？对方将不能再向你的地址发送约定，其提议也会从这里消失。",
+      "deQuien": "来自 {{quien}} 的提议",
+      "paraQuien": "已发给 {{quien}}",
+      "bloquear": "屏蔽",
+      "abrir": "打开"
+    },
+    "invitacion": {
+      "titulo": "这个约定是发给你的账户的",
+      "texto": "它被发到了你的地址。用你的 wallet 打开，查看工作内容。",
+      "abrir": "用我的 wallet 打开"
     }
   },
   "grandes": {

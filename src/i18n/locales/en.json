@@ -3414,11 +3414,58 @@
       "turno": "The other person moved first. See where it stands now.",
       "muchos": "Too many new deals from here. Try again in a while.",
       "generico": "Couldn't send. Try again.",
-      "incompleto": "This link is incomplete. Ask the other person for the whole link, including what comes after the #."
+      "incompleto": "This link is incomplete. Ask the other person for the whole link, including what comes after the #.",
+      "sinClaveDestino": "That account doesn’t use Panal yet. Send them the link.",
+      "bloqueado": "That account doesn’t accept deals from you.",
+      "muchosDirigidos": "You’ve reached today’s limit of deals sent to addresses. Try tomorrow or send it with a link.",
+      "muchosConLaMisma": "You already have several open deals with this account. Close one or wait for a reply.",
+      "muchosRecibidos": "That account has already received a lot of deals today. Try tomorrow or send them the link.",
+      "aTiMismo": "A deal can’t be with your own account."
     },
     "adjuntos": {
       "titulo": "Files for the job (optional)",
       "nota": "Up to 5 files, up to 300 MB each. They're encrypted for both of you and listed inside the job you pay for: if there's a dispute, the judges see them too. The conversation takes up to 25 MB and doesn't count as evidence."
+    },
+    "destino": {
+      "titulo": "How does it reach the other person?",
+      "enlace": "With a link",
+      "enlaceNota": "You send it however you like. Works even if they don’t use Panal.",
+      "direccion": "To their address",
+      "direccionNota": "If they already use Panal, it shows up in their deals inbox.",
+      "campo": "The other person’s address",
+      "ayuda": "Paste their wallet address. We check that they already use Panal.",
+      "invalida": "That’s not an address: it starts with 0x and has 42 characters.",
+      "propia": "That’s your own address. A deal is with someone else.",
+      "comprobando": "Checking whether they use Panal…",
+      "sinPanal": "This account doesn’t use Panal yet (it has no encryption key), so it has nowhere to receive it. Send them the link.",
+      "usarEnlace": "Create it with a link",
+      "lista": "Uses Panal: the deal will reach their inbox encrypted.",
+      "listaPoscuantica": "Uses Panal: the deal will reach their inbox with post-quantum encryption.",
+      "crear": "Send the deal",
+      "enviado": "Sent: it’s already in their inbox.",
+      "enviadoA": "This deal reached {{quien}} in their Panal inbox. When they reply, you’ll see it here."
+    },
+    "bandeja": {
+      "titulo": "Proposals for you",
+      "pedirTexto": "Deals people sent to your address. To see them, sign with your wallet: it moves no money and lasts one day.",
+      "ver": "See my proposals",
+      "error": "Couldn’t load your proposals.",
+      "vacia": "No new proposals. When someone sends a deal to your address, it will show up here.",
+      "bloqueados": "Blocked accounts ({{n}})",
+      "desbloquear": "Unblock",
+      "desbloqueadoToast": "Unblocked: they can send you deals again.",
+      "bloqueadoToast": "Blocked: they can no longer send you deals.",
+      "noAbre": "Couldn’t open it here with this account. If you use it in the Panal app, open it there; if not, ask the other person for the link.",
+      "bloquearConfirma": "Block {{quien}}? They won’t be able to send more deals to your address, and their proposals will disappear from here.",
+      "deQuien": "Proposal from {{quien}}",
+      "paraQuien": "Sent to {{quien}}",
+      "bloquear": "Block",
+      "abrir": "Open"
+    },
+    "invitacion": {
+      "titulo": "This deal is for your account",
+      "texto": "It was sent to your address. Open it with your wallet to see the work.",
+      "abrir": "Open with my wallet"
     }
   },
   "grandes": {

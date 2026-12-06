@@ -57,6 +57,7 @@ import {
   V2_5_ENABLED,
   activeChain,
 } from '@/contracts/config';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 import { EN_PLAY } from '~/lib/canal';
 import { abrirEnlaceDeTrato } from '~/lib/enlaceDeTrato';
 import {
@@ -479,6 +480,11 @@ export interface EstadoPuente {
   /** Cuántas más esperan detrás. */
   enCola: number;
   sesiones: SesionPuente[];
+  /**
+   * Recién firmado, esperando un poco por si la web pide otra firma seguida
+   * antes de volver al navegador (`volverEnUnRato`).
+   */
+  esperandoMas: boolean;
   /** Lo último que salió mal, para decirlo una vez. */
   aviso:
     | { tipo: 'otraWeb' | 'falsa' | 'estafa'; origen: string }
@@ -508,6 +514,7 @@ let estado: EstadoPuente = {
   peticion: null,
   enCola: 0,
   sesiones: [],
+  esperandoMas: false,
   aviso: null,
   ocupado: false,
 };
@@ -560,10 +567,13 @@ function recordarSesiones(hay: boolean): void {
   }
 }
 
-function encolar(p: PeticionPuente): void {
+/** Exportada solo para las pruebas: lo que llega de la web entra por `recibir`. */
+export function encolar(p: PeticionPuente): void {
   if (cola.some((q) => q.id === p.id)) return;
   cola = [...cola, p];
-  cambiar({});
+  // Llegó otra mientras se esperaba para volver: se queda aquí para firmarla.
+  cancelarVuelta();
+  cambiar({ esperandoMas: false });
 }
 
 function cuentaDeSesion(c: ClienteWC, topic: string): Address | null {
@@ -719,6 +729,50 @@ function volverALaWeb(): void {
   void pluginEnlaces()?.volver();
 }
 
+/**
+ * Cuánto se queda la app delante, tras firmar, por si la web pide otra firma.
+ *
+ * Abrir algo cifrado en la web pide varias seguidas (leer la entrega, la clave
+ * de cifrado, lo poscuántico). La primera abre la app porque viene de un toque
+ * en la web; las siguientes, no: Chrome no deja que una página abra otra app
+ * sin un toque justo antes. Si la app volvía al navegador en cuanto firmaba,
+ * la web pedía la segunda ya delante y se quedaba esperando a que alguien
+ * abriera la app a mano (lo vio el usuario el 6-dic-2026). Quedándose un
+ * rato, la siguiente le llega aquí, con la app todavía abierta: la web la
+ * manda aunque esté detrás, igual que recibe la respuesta.
+ *
+ * Ocho segundos y no menos: la última (lo poscuántico) sale después de que la
+ * web baje la entrega con el navegador en segundo plano, donde Chrome va más
+ * despacio. Quedarse corto es el fallo de arriba; pasarse son unos segundos
+ * con el botón «Volver ya» a mano.
+ */
+export const ESPERA_ANTES_DE_VOLVER_MS = 8_000;
+
+let vuelta: ReturnType<typeof setTimeout> | null = null;
+
+function cancelarVuelta(): void {
+  if (vuelta) clearTimeout(vuelta);
+  vuelta = null;
+}
+
+/** Vuelve al navegador dentro de un rato, salvo que antes llegue otra petición. */
+export function volverEnUnRato(ms = ESPERA_ANTES_DE_VOLVER_MS): void {
+  cancelarVuelta();
+  cambiar({ esperandoMas: true });
+  vuelta = setTimeout(() => {
+    vuelta = null;
+    cambiar({ esperandoMas: false });
+    if (cola.length === 0) volverALaWeb();
+  }, ms);
+}
+
+/** «Volver a la web» sin esperar más. */
+export function volverYa(): void {
+  cancelarVuelta();
+  cambiar({ esperandoMas: false });
+  if (cola.length === 0) volverALaWeb();
+}
+
 /** Conectar: la web queda enlazada con la cuenta abierta ahora mismo. */
 export async function aprobarPropuesta(direccion: Address): Promise<void> {
   const p = estado.propuesta;
@@ -734,8 +788,9 @@ export async function aprobarPropuesta(direccion: Address): Promise<void> {
     volverALaWeb();
   } catch (e) {
     const c = await obtenerCliente().catch(() => null);
-    await c?.reject({ id: p.id, reason: { code: 5100, message: e instanceof Error ? e.message : String(e) } }).catch(() => undefined);
-    cambiar({ propuesta: null, ocupado: false, aviso: { tipo: 'rechazada', detalle: e instanceof Error ? e.message : String(e) } });
+    const motivo = sinNombresInternos(e instanceof Error ? e.message : String(e));
+    await c?.reject({ id: p.id, reason: { code: 5100, message: motivo } }).catch(() => undefined);
+    cambiar({ propuesta: null, ocupado: false, aviso: { tipo: 'rechazada', detalle: motivo } });
   }
 }
 
@@ -789,8 +844,11 @@ export async function firmarPeticion(
     await c.respond({ topic: p.topic, response: { id: p.id, jsonrpc: '2.0', result } });
   } catch (e) {
     salida = 'fallo';
-    const motivo =
-      e instanceof FirmaBloqueada ? e.detalle : e instanceof Error ? (e.message.split('\n')[0] ?? e.message) : String(e);
+    // Lo que se le dice a la web y lo que sale en el aviso: un contrato que
+    // rechaza la transacción lo dice con su nombre interno («PanalEscrowV2_5»).
+    const motivo = sinNombresInternos(
+      e instanceof FirmaBloqueada ? e.detalle : e instanceof Error ? (e.message.split('\n')[0] ?? e.message) : String(e),
+    );
     await c
       .respond({ topic: p.topic, response: { id: p.id, jsonrpc: '2.0', error: { code: 4001, message: motivo } } })
       .catch(() => undefined);
@@ -798,7 +856,7 @@ export async function firmarPeticion(
   }
   cola = cola.slice(1);
   cambiar({ ocupado: false });
-  if (salida === 'firmada' && cola.length === 0) volverALaWeb();
+  if (salida === 'firmada' && cola.length === 0) volverEnUnRato();
   return salida;
 }
 
@@ -823,6 +881,11 @@ export async function desconectarWeb(topic: string): Promise<void> {
   recordarSesiones(sesiones.length > 0);
   cola = cola.filter((p) => p.topic !== topic);
   cambiar({ sesiones });
+}
+
+/** El estado tal cual, para las pruebas (en la app se lee con `usePuente`). */
+export function estadoDelPuente(): EstadoPuente {
+  return estado;
 }
 
 export function olvidarAviso(): void {

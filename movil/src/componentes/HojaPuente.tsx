@@ -20,6 +20,7 @@ import {
   rechazarPeticion,
   rechazarPropuesta,
   usePuente,
+  volverYa,
 } from '~/lib/puente';
 import type { EstadoPuente, Peticion, PeticionPuente } from '~/lib/puente';
 import { useSesion } from '~/lib/sesion';
@@ -75,6 +76,24 @@ export default function HojaPuente({ esperandoPin }: { esperandoPin: boolean }):
         <div className="mt-5">
           <Boton variante="secundario" onClick={olvidarAviso}>
             {T.puente.entendido}
+          </Boton>
+        </div>
+      </Capa>
+    );
+  }
+
+  // Recién firmado: unos segundos aquí por si la web pide otra firma seguida
+  // (`volverEnUnRato`). Si llega, sale arriba como cualquier petición.
+  if (p.esperandoMas && !esperandoPin) {
+    return (
+      <Capa titulo={T.puente.firmadoTitulo}>
+        <p className="mt-2 flex items-center gap-2.5 text-[13.5px] leading-[1.55] text-ink-2">
+          <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-monad" />
+          {T.puente.firmadoTexto}
+        </p>
+        <div className="mt-5">
+          <Boton variante="secundario" onClick={volverYa}>
+            {T.puente.volverYa}
           </Boton>
         </div>
       </Capa>

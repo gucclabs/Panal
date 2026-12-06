@@ -3414,11 +3414,58 @@
       "turno": "L'autre personne a agi avant. Regardez où en est l'accord.",
       "muchos": "Trop de nouveaux accords depuis ici. Réessayez dans un moment.",
       "generico": "Envoi impossible. Réessayez.",
-      "incompleto": "Ce lien est incomplet. Demandez à l'autre personne le lien entier, avec ce qui suit le #."
+      "incompleto": "Ce lien est incomplet. Demandez à l'autre personne le lien entier, avec ce qui suit le #.",
+      "sinClaveDestino": "Ce compte n’utilise pas encore Panal. Envoyez-lui le lien.",
+      "bloqueado": "Ce compte n’accepte pas vos accords.",
+      "muchosDirigidos": "Vous avez atteint la limite du jour d’accords envoyés à des adresses. Réessayez demain ou envoyez-le avec un lien.",
+      "muchosConLaMisma": "Vous avez déjà plusieurs accords ouverts avec ce compte. Fermez-en un ou attendez une réponse.",
+      "muchosRecibidos": "Ce compte a déjà reçu beaucoup d’accords aujourd’hui. Réessayez demain ou envoyez-lui le lien.",
+      "aTiMismo": "Un accord ne peut pas se faire avec votre propre compte."
     },
     "adjuntos": {
       "titulo": "Fichiers pour la commande (facultatif)",
       "nota": "Jusqu’à 5 fichiers, de 300 Mo maximum chacun. Ils sont chiffrés pour vous deux et annoncés dans la commande que vous payez : en cas de litige, les juges les voient aussi. La conversation accepte jusqu’à 25 Mo et ne compte pas comme preuve."
+    },
+    "destino": {
+      "titulo": "Comment l’accord arrive-t-il à l’autre personne ?",
+      "enlace": "Avec un lien",
+      "enlaceNota": "Vous l’envoyez comme vous voulez. Ça marche même si elle n’utilise pas Panal.",
+      "direccion": "À son adresse",
+      "direccionNota": "Si elle utilise déjà Panal, il apparaît dans sa boîte d’accords.",
+      "campo": "L’adresse de l’autre personne",
+      "ayuda": "Collez l’adresse de son wallet. Nous vérifions qu’elle utilise déjà Panal.",
+      "invalida": "Ce n’est pas une adresse : elle commence par 0x et compte 42 caractères.",
+      "propia": "C’est votre propre adresse. Un accord se fait avec quelqu’un d’autre.",
+      "comprobando": "Vérification de l’utilisation de Panal…",
+      "sinPanal": "Ce compte n’utilise pas encore Panal (il n’a pas de clé de chiffrement) : il n’a nulle part où le recevoir. Envoyez-lui le lien.",
+      "usarEnlace": "Le créer avec un lien",
+      "lista": "Utilise Panal : l’accord arrivera chiffré dans sa boîte.",
+      "listaPoscuantica": "Utilise Panal : l’accord arrivera dans sa boîte avec un chiffrement post-quantique.",
+      "crear": "Envoyer l’accord",
+      "enviado": "Envoyé : il est déjà dans sa boîte.",
+      "enviadoA": "Cet accord est arrivé à {{quien}} dans sa boîte Panal. Quand cette personne répondra, vous le verrez ici."
+    },
+    "bandeja": {
+      "titulo": "Propositions pour vous",
+      "pedirTexto": "Les accords envoyés à votre adresse. Pour les voir, signez avec votre wallet : aucun argent ne bouge et c’est valable un jour.",
+      "ver": "Voir mes propositions",
+      "error": "Impossible de charger vos propositions.",
+      "vacia": "Aucune nouvelle proposition. Quand quelqu’un enverra un accord à votre adresse, il apparaîtra ici.",
+      "bloqueados": "Comptes bloqués ({{n}})",
+      "desbloquear": "Débloquer",
+      "desbloqueadoToast": "Débloqué : il peut de nouveau vous envoyer des accords.",
+      "bloqueadoToast": "Bloqué : il ne peut plus vous envoyer d’accords.",
+      "noAbre": "Impossible de l’ouvrir ici avec ce compte. Si vous l’utilisez dans l’app Panal, ouvrez-le là-bas ; sinon, demandez le lien à l’autre personne.",
+      "bloquearConfirma": "Bloquer {{quien}} ? Ce compte ne pourra plus envoyer d’accords à votre adresse et ses propositions disparaîtront d’ici.",
+      "deQuien": "Proposition de {{quien}}",
+      "paraQuien": "Envoyé à {{quien}}",
+      "bloquear": "Bloquer",
+      "abrir": "Ouvrir"
+    },
+    "invitacion": {
+      "titulo": "Cet accord est pour votre compte",
+      "texto": "Il a été envoyé à votre adresse. Ouvrez-le avec votre wallet pour voir le travail.",
+      "abrir": "Ouvrir avec mon wallet"
     }
   },
   "grandes": {

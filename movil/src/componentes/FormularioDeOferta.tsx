@@ -41,6 +41,7 @@ export default function FormularioDeOferta({
   rolFijo,
   textoBoton,
   enviando,
+  bloqueado = false,
   onEnviar,
   onVolver,
 }: {
@@ -49,6 +50,8 @@ export default function FormularioDeOferta({
   rolFijo?: RolDeTrato;
   textoBoton: string;
   enviando: boolean;
+  /** No se puede enviar todavía por algo de fuera del formulario (a quién va el trato). */
+  bloqueado?: boolean;
   onEnviar: (o: OfertaEscrita) => void;
   onVolver?: () => void;
 }): React.ReactElement {
@@ -75,7 +78,7 @@ export default function FormularioDeOferta({
 
   const enviar = (): void => {
     setTocado(true);
-    if (fallo || enviando) return;
+    if (fallo || enviando || bloqueado) return;
     onEnviar({ rol, terminos, contenido: { nombre: nombre.trim(), descripcion: descripcion.trim() } });
   };
 
@@ -194,7 +197,7 @@ export default function FormularioDeOferta({
       <button
         type="button"
         onClick={enviar}
-        disabled={enviando}
+        disabled={enviando || bloqueado}
         className="pulsable tocable mt-1 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-60"
       >
         {enviando ? T.trato.firmando : textoBoton}

@@ -197,11 +197,31 @@ export async function miClave(cuenta: Address, firmar: Firmar): Promise<ClaveDeC
     secretas.set(k, conPq);
     return conPq;
   }
-  const firma = (await firmar(mensajeParaDerivarClave(cuenta))) as Hex;
-  // Con las que vaya abriendo la app, si no hay semilla: se miran al abrir.
-  const clave = { ...claveDesdeFirma(cuenta, firma, semilla ?? undefined), abiertas: abiertasDe(cuenta) };
-  secretas.set(k, clave);
-  return clave;
+  // Pedida dos veces a la vez (p. ej. adelantada mientras se firma otra
+  // cosa), sale una sola firma: la segunda espera a la primera.
+  const enCurso = pidiendo.get(k);
+  if (enCurso) return enCurso;
+  const pedida = (async () => {
+    const firma = (await firmar(mensajeParaDerivarClave(cuenta))) as Hex;
+    // Con las que vaya abriendo la app, si no hay semilla: se miran al abrir.
+    const clave = { ...claveDesdeFirma(cuenta, firma, semilla ?? undefined), abiertas: abiertasDe(cuenta) };
+    secretas.set(k, clave);
+    return clave;
+  })();
+  pidiendo.set(k, pedida);
+  try {
+    return await pedida;
+  } finally {
+    pidiendo.delete(k);
+  }
+}
+
+/** Las claves que se están pidiendo ahora mismo, por cuenta (ver `miClave`). */
+const pidiendo = new Map<string, Promise<ClaveDeCifrado>>();
+
+/** ¿Ya está aquí la clave de cifrado de esta cuenta, sin pedir firma? */
+export function tengoMiClave(cuenta: Address): boolean {
+  return secretas.has(cuenta.toLowerCase());
 }
 
 /** Lo que sirve el buzón de una cuenta, sin comprobar; null si no tiene nada. */

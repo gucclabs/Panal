@@ -600,6 +600,12 @@ function Negociando({
         {esCreador && !trato.otra && clave && (recienCreado || trato.ofertas.length === 1) && (
           <Compartir id={trato.id} clave={clave} T={T} />
         )}
+        {/* Dirigido a una dirección: no hay enlace que mandar, ya está en su bandeja. */}
+        {esCreador && trato.invitacion && trato.otra && trato.ofertas.length === 1 && (
+          <p className="shrink-0 rounded-[14px] border border-line bg-cream p-3.5 text-[12.5px] leading-[1.55] text-ink-2">
+            {T.trato.destino.enviadoA(`${trato.otra.slice(0, 6)}…${trato.otra.slice(-4)}`)}
+          </p>
+        )}
         <p className="flex shrink-0 items-center gap-2.5 px-1 text-[13px] text-ink-2">
           <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-monad" />
           {T.trato.acciones.esperando(nombreDeLaOtra)}

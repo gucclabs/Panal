@@ -21,6 +21,7 @@ import { claveDeMotivo, rechazoDe, TxRevertida, type Escribir } from '@/lib/tabl
 import { FirmaBloqueada } from '~/lib/signingPolicy';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 export interface Resultado {
   bien: boolean;
@@ -43,7 +44,7 @@ export function explicarFallo(err: unknown, T: Textos): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (/user (rejected|denied)/i.test(msg)) return T.pegas.cancelado;
   if (/insufficient funds/i.test(msg)) return T.pegas.sinSaldo;
-  return msg.split('\n')[0] ?? msg;
+  return sinNombresInternos(msg.split('\n')[0] ?? msg);
 }
 
 export function useFirmaTablon() {

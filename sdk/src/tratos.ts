@@ -12,7 +12,8 @@
  * un «acepto», y a partir de ahí, un encargo del escrow como cualquier otro.
  *
  * Empieza cualquiera de los dos, diciendo si va a pagar o a cobrar, y lo que
- * sale es un ENLACE para mandarle al otro.
+ * sale es un ENLACE para mandarle al otro. O, si el otro ya usa Panal, se le
+ * dirige a su dirección y le aparece en su bandeja (ver «tratos por dirección»).
  *
  * LO QUE NO ES
  *
@@ -239,6 +240,13 @@ export interface Trato {
    * que no lo devuelve. Los tratos anteriores a diciembre de 2026 no lo llevan.
    */
   verificador?: Hex;
+  /**
+   * Solo en los tratos DIRIGIDOS a una cuenta (ver «tratos por dirección»): la
+   * clave del trato, cifrada para la otra parte —y para quien lo creó, si tiene
+   * clave publicada— con `cifrarTexto`. En esos, `otra` está fijada desde el
+   * principio.
+   */
+  invitacion?: string;
   creado: number;
   actualizado: number;
 }
@@ -383,6 +391,82 @@ export function verificadorDeAcceso(acceso: Hex): Hex {
 /** Un acceso o un verificador bien formado: 32 bytes en hex. */
 export function esAccesoDeTrato(x: unknown): x is Hex {
   return typeof x === 'string' && /^0x[0-9a-f]{64}$/.test(x);
+}
+
+/* ── tratos por dirección ────────────────────────────────────────────────── */
+
+/**
+ * Un trato DIRIGIDO a una cuenta (diciembre de 2026): en vez de mandar el
+ * enlace, quien lo crea pega la dirección de la otra persona, y el trato le
+ * aparece en su Panal —la app, o la web con esa wallet—.
+ *
+ * La clave del trato viaja en una INVITACIÓN: un texto cifrado con
+ * `cifrarTexto` para la otra cuenta (y para quien lo crea, si tiene clave
+ * publicada) que dentro lleva el id y la clave (`textoDeInvitacion`). El buzón
+ * la guarda sin poder abrirla, igual que las ofertas. Por eso solo se puede
+ * dirigir un trato a una cuenta que ya publicó su clave de cifrado: a quien
+ * nunca usó Panal se le sigue mandando el enlace.
+ *
+ * Con la invitación, la otra parte queda fijada desde el principio: nadie más
+ * puede contestar, ni con el enlace entero.
+ *
+ * Quien recibe ve los suyos en su BANDEJA, que se pide firmando
+ * (`mensajeDeBandeja`): sin firma, cualquiera sabría quién le propone qué a
+ * quién. Y puede BLOQUEAR una cuenta (`mensajeDeBloqueo`): el buzón no le deja
+ * dirigirle más tratos y quita de la bandeja los que ya tenga.
+ */
+
+/** Lo más que ocupa una invitación: un texto cifrado para dos, con sus partes poscuánticas. */
+export const MAX_INVITACION_TRATO = 8_000;
+/** Tratos dirigidos que una cuenta puede crear en 24 horas. */
+export const DIRIGIDOS_POR_DIA = 10;
+/** Y negociándose a la vez con la misma cuenta. */
+export const DIRIGIDOS_ABIERTOS_POR_CUENTA = 3;
+/**
+ * Los que una cuenta puede RECIBIR en 24 horas, de quien sea. Crear cuentas no
+ * cuesta nada: sin esto, muchas cuentas de usar y tirar podrían llenar la
+ * bandeja de alguien y esconder las propuestas de verdad. Lo de las cuentas
+ * que quien recibe ya bloqueó no cuenta.
+ */
+export const DIRIGIDOS_RECIBIDOS_POR_DIA = 30;
+/** Lo más que vale la firma que abre la bandeja: un día, para no pedirla a cada rato. */
+export const VIDA_FIRMA_DE_BANDEJA_S = 86_400;
+/** Y la de un bloqueo: diez minutos. Repetida más tarde desharía lo que se decidió después. */
+export const VIDA_FIRMA_DE_BLOQUEO_S = 600;
+
+/** Lo que va cifrado dentro de una invitación: el id, para que no se pueda pegar en otro trato, y la clave. */
+export function textoDeInvitacion(id: string, clave: string): string {
+  return JSON.stringify({ v: TRATO_V1, id, clave });
+}
+
+/** La clave que trae una invitación ya abierta, si es de este trato; null si no. */
+export function claveDeInvitacion(texto: string, id: string): string | null {
+  try {
+    const o = JSON.parse(texto) as Record<string, unknown>;
+    return o.v === TRATO_V1 && o.id === id && typeof o.clave === 'string' && esClaveDeTrato(o.clave) ? o.clave : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lo que se firma para ver tu bandeja de tratos hasta `hasta` (epoch en segundos). */
+export function mensajeDeBandeja(cuenta: Address, hasta: number): string {
+  return [`Panal · mis tratos`, `Cuenta: ${cuenta.toLowerCase()}`, `Hasta: ${hasta}`].join('\n');
+}
+
+/** Lo que se firma para bloquear (o desbloquear) a `otra`: no podrá dirigirte tratos. */
+export function mensajeDeBloqueo(cuenta: Address, otra: Address, bloquear: boolean, hasta: number): string {
+  return [
+    `Panal · tratos: ${bloquear ? 'bloqueo' : 'desbloqueo'}`,
+    `Cuenta: ${cuenta.toLowerCase()}`,
+    `${bloquear ? 'Bloqueo a' : 'Desbloqueo a'}: ${otra.toLowerCase()}`,
+    `Hasta: ${hasta}`,
+  ].join('\n');
+}
+
+/** Si un trato va dirigido a una cuenta (lleva invitación). */
+export function esDirigido(t: Pick<Trato, 'invitacion'>): boolean {
+  return typeof t.invitacion === 'string';
 }
 
 /* ── el pago: que el encargo sea el acordado ─────────────────────────────── */

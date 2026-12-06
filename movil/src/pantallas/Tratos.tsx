@@ -5,13 +5,15 @@ import type { Address } from 'viem';
 import { nuevaClaveDeTrato, nuevoIdDeTrato } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import { crearTrato, tratosGuardados } from '@/lib/tratos';
+import { useDestinoDeTrato, type EstadoDelDestino, type ModoDeTrato } from '@/hooks/useDestinoDeTrato';
+import BandejaDeTratos from '~/componentes/BandejaDeTratos';
 import FormularioDeOferta, { type OfertaEscrita } from '~/componentes/FormularioDeOferta';
 import Icono from '~/componentes/Icono';
 import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
 import { rutaDeTrato, tratoDeEnlace } from '~/lib/enlaceDeTrato';
 import { pegar } from '~/lib/wallets';
 import { tostar } from '~/lib/tostada';
-import { useIdioma, useTextos } from '~/i18n/idiomas';
+import { useIdioma, useTextos, type Textos } from '~/i18n/idiomas';
 
 /**
  * Tratos: empezar uno con otra persona, abrir el enlace que te mandaron y los
@@ -24,6 +26,9 @@ import { useIdioma, useTextos } from '~/i18n/idiomas';
  * Pegar un enlace está aquí y no escondido: el enlace llega por WhatsApp o por
  * correo y el teléfono lo abre en el navegador. Desde la web se puede volver a
  * la app con un botón, pero copiarlo y pegarlo aquí es lo que no falla nunca.
+ *
+ * Si la otra persona ya usa Panal, en vez del enlace se puede pegar su
+ * dirección: el trato le llega a su bandeja. Y aquí arriba está la tuya.
  */
 export default function Tratos(): React.ReactElement {
   const T = useTextos();
@@ -35,9 +40,14 @@ export default function Tratos(): React.ReactElement {
   const [enlace, setEnlace] = useState('');
   const [mios] = useState(() => tratosGuardados());
   const pegado = tratoDeEnlace(enlace);
+  const [modo, setModo] = useState<ModoDeTrato>('enlace');
+  const [direccion, setDireccion] = useState('');
+  const destino = useDestinoDeTrato(direccion, address as Address | undefined);
+  const faltaDestino = modo === 'direccion' && destino.tipo !== 'lista';
 
   const crear = async (o: OfertaEscrita): Promise<void> => {
-    if (!address) return;
+    if (!address || faltaDestino) return;
+    const para = modo === 'direccion' && destino.tipo === 'lista' ? destino.destino : undefined;
     setEnviando(true);
     const id = nuevoIdDeTrato();
     const clave = nuevaClaveDeTrato();
@@ -50,7 +60,9 @@ export default function Tratos(): React.ReactElement {
         terminos: o.terminos,
         contenido: o.contenido,
         firmar: firmaDeTrato((message) => signMessageAsync({ message })),
+        para,
       });
+      if (para) tostar({ texto: T.trato.destino.enviado, tipo: 'exito' });
       navegar(rutaDeTrato(id, clave), { state: { recienCreado: true } });
     } catch (err) {
       const texto = falloDeTrato(T, err);
@@ -80,6 +92,9 @@ export default function Tratos(): React.ReactElement {
 
       <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
         <p className="shrink-0 text-[13px] leading-[1.55] text-ink-2">{T.trato.nuevo.intro}</p>
+
+        {/* Lo que te mandaron a tu dirección. */}
+        {connected && address && <BandejaDeTratos cuenta={address as Address} />}
 
         {/* Abrir el que te han mandado. */}
         <div className="shrink-0 rounded-[14px] border border-line p-3.5">
@@ -117,7 +132,22 @@ export default function Tratos(): React.ReactElement {
         <div className="shrink-0 rounded-[14px] border border-line bg-cream p-3.5">
           <p className="mb-3 text-[14.5px] font-semibold">{T.trato.nuevo.titulo}</p>
           {connected ? (
-            <FormularioDeOferta textoBoton={T.trato.nuevo.crear} enviando={enviando} onEnviar={(o) => void crear(o)} />
+            <>
+              <ElegirDestino
+                modo={modo}
+                alCambiarModo={setModo}
+                direccion={direccion}
+                alCambiarDireccion={setDireccion}
+                estado={destino}
+                T={T}
+              />
+              <FormularioDeOferta
+                textoBoton={modo === 'direccion' ? T.trato.destino.crear : T.trato.nuevo.crear}
+                enviando={enviando}
+                bloqueado={faltaDestino}
+                onEnviar={(o) => void crear(o)}
+              />
+            </>
           ) : (
             <>
               <p className="text-[12.5px] leading-[1.55] text-ink-2">{T.trato.nuevo.conecta}</p>
@@ -163,6 +193,92 @@ export default function Tratos(): React.ReactElement {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Con un enlace, o a la dirección de alguien que ya usa Panal (y le llega a su bandeja). */
+function ElegirDestino({
+  modo,
+  alCambiarModo,
+  direccion,
+  alCambiarDireccion,
+  estado,
+  T,
+}: {
+  modo: ModoDeTrato;
+  alCambiarModo: (m: ModoDeTrato) => void;
+  direccion: string;
+  alCambiarDireccion: (d: string) => void;
+  estado: EstadoDelDestino;
+  T: Textos;
+}): React.ReactElement {
+  const alPegar = async (): Promise<void> => {
+    const texto = await pegar();
+    if (texto) alCambiarDireccion(texto.trim());
+  };
+  const linea = 'mt-1.5 text-[11.5px] leading-[1.5]';
+  return (
+    <div className="mb-3.5 border-b border-line pb-3.5">
+      <p className="mb-2 text-[13px] font-medium">{T.trato.destino.titulo}</p>
+      <div role="radiogroup" aria-label={T.trato.destino.titulo} className="grid grid-cols-2 gap-2">
+        {(['enlace', 'direccion'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={modo === m}
+            onClick={() => alCambiarModo(m)}
+            className={`pulsable rounded-[12px] border px-3 py-2.5 text-left ${modo === m ? 'border-honey bg-honey-soft' : 'border-line'}`}
+          >
+            <span className="block text-[13px] font-semibold">{m === 'enlace' ? T.trato.destino.enlace : T.trato.destino.direccion}</span>
+            <span className="mt-0.5 block text-[11px] leading-[1.45] text-ink-3">
+              {m === 'enlace' ? T.trato.destino.enlaceNota : T.trato.destino.direccionNota}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {modo === 'direccion' && (
+        <div className="mt-3">
+          <div className="flex gap-2">
+            <input
+              value={direccion}
+              onChange={(e) => alCambiarDireccion(e.target.value)}
+              placeholder="0x…"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              className="min-w-0 grow rounded-[11px] border border-line bg-sand px-3 py-2.5 font-mono text-[12px] text-ink outline-none placeholder:text-ink-3 focus:border-honey"
+            />
+            <button
+              type="button"
+              onClick={() => void alPegar()}
+              className="pulsable shrink-0 rounded-[11px] border border-line px-3 text-[12.5px] text-ink-2"
+            >
+              {T.trato.lista.pegar}
+            </button>
+          </div>
+          {estado.tipo === 'vacio' && <p className={`${linea} text-ink-3`}>{T.trato.destino.ayuda}</p>}
+          {estado.tipo === 'invalida' && <p className={`${linea} text-terra`}>{T.trato.destino.invalida}</p>}
+          {estado.tipo === 'propia' && <p className={`${linea} text-terra`}>{T.trato.destino.propia}</p>}
+          {estado.tipo === 'comprobando' && <p className={`${linea} text-ink-3`}>{T.trato.destino.comprobando}</p>}
+          {estado.tipo === 'sinPanal' && (
+            <div className="mt-2 rounded-[11px] border border-honey-line bg-honey-soft px-3 py-2.5 text-[12px] leading-[1.5] text-honey">
+              <p>{T.trato.destino.sinPanal}</p>
+              <button type="button" onClick={() => alCambiarModo('enlace')} className="pulsable mt-1 font-semibold underline underline-offset-2">
+                {T.trato.destino.usarEnlace}
+              </button>
+            </div>
+          )}
+          {estado.tipo === 'lista' && (
+            <p className={`${linea} text-olive`}>
+              {estado.destino.poscuantica ? T.trato.destino.listaPoscuantica : T.trato.destino.lista}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

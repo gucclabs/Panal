@@ -21,7 +21,26 @@ export function mensajeDeFallo(t: TFunction, err: unknown): string {
     // El buzón pide el acceso del enlace a quien entra por primera vez: sin él,
     // el enlace con que se abrió no llevaba la clave entera.
     if (err.codigo === 'no access') return t('trato.errores.incompleto');
+    // Los de un trato dirigido a una dirección.
+    const dirigido = falloDeDirigido(err.codigo);
+    if (dirigido) return t(`trato.errores.${dirigido}`);
     if (err.status === 429) return t('trato.errores.muchos');
   }
   return t('trato.errores.generico');
+}
+
+/**
+ * La clave de texto de un fallo al dirigir un trato a una dirección, o null.
+ * La comparten la web y la app: cada una lo dice con sus textos.
+ */
+export function falloDeDirigido(
+  codigo: string,
+): 'sinClaveDestino' | 'bloqueado' | 'muchosDirigidos' | 'muchosConLaMisma' | 'muchosRecibidos' | 'aTiMismo' | null {
+  if (codigo === 'recipient has no key') return 'sinClaveDestino';
+  if (codigo === 'recipient blocked you') return 'bloqueado';
+  if (codigo === 'too many direct deals today') return 'muchosDirigidos';
+  if (codigo === 'too many open deals with this account') return 'muchosConLaMisma';
+  if (codigo === 'recipient gets too many deals today') return 'muchosRecibidos';
+  if (codigo === 'cannot deal with yourself') return 'aTiMismo';
+  return null;
 }

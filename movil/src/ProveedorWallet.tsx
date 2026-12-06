@@ -25,6 +25,7 @@ import { useTextos } from '~/i18n/idiomas';
 import type { WalletGuardada } from '~/lib/llavero';
 import { INICIO } from '~/lib/canal';
 import { huella, useHuella } from '~/lib/huella';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 /**
  * El mismo contrato que la web, la interfaz de nadie.
@@ -442,7 +443,7 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
           // se ve justo cuando peor viene, al fallar la conexión. El mensaje
           // del error sí sale tal cual: lo escribe wagmi o la wallet, y decir
           // algo concreto vale más que decirlo traducido.
-          setFallo((err.message || T.hojaWallet.noSePudo).split('\n')[0].slice(0, 200));
+          setFallo(sinNombresInternos((err.message || T.hojaWallet.noSePudo).split('\n')[0].slice(0, 200)));
         },
       },
     );

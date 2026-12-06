@@ -163,6 +163,60 @@ dice('MON a secas se lee como pago de un mensaje', d.tipo === 'pagoMon' && d.imp
   politica.olvidarPermisos();
 }
 {
+  // Varias firmas seguidas desde la web (leer, clave, poscuántico): tras firmar,
+  // la app espera un poco antes de volver al navegador, y si llega otra en ese
+  // rato se queda. Sin esto la web pedía la segunda ya delante y Chrome no la
+  // dejaba abrir la app sin un toque (6-dic-2026).
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  dice('se espera unos segundos, no más', pu.ESPERA_ANTES_DE_VOLVER_MS >= 3000 && pu.ESPERA_ANTES_DE_VOLVER_MS <= 10_000);
+  pu.volverEnUnRato(40);
+  dice('recién firmado, espera', pu.estadoDelPuente().esperandoMas === true);
+  pu.encolar({ id: 777, topic: 't', metodo: 'personal_sign', params: [], cuenta: yo });
+  dice('  llega otra: deja de esperar y la enseña', pu.estadoDelPuente().esperandoMas === false && pu.estadoDelPuente().peticion?.id === 777);
+  await esperar(80);
+  dice('  y no vuelve sola a la web después', pu.estadoDelPuente().esperandoMas === false && pu.estadoDelPuente().peticion?.id === 777);
+  await pu.rechazarPeticion();
+  pu.volverEnUnRato(40);
+  await esperar(80);
+  dice('sin otra, a los segundos deja de esperar', pu.estadoDelPuente().esperandoMas === false);
+  pu.volverEnUnRato(10_000);
+  pu.volverYa();
+  dice('«Volver a la web ya» no espera', pu.estadoDelPuente().esperandoMas === false);
+}
+{
+  // Los contratos V3 se desplegaron como «PanalEscrowV2_5» y sus errores lo
+  // llevan delante. En un aviso de la app tiene que decir V3 (6-dic-2026).
+  const { sinNombresInternos: limpia } = await import('../../src/lib/nombresDeContratos.ts');
+  dice(
+    'un error del escrow sale como «Escrow V3»',
+    limpia('Execution reverted with reason: PanalEscrowV2_5: not client.') === 'Execution reverted with reason: Escrow V3: not client.',
+  );
+  dice('  el de la reputación, igual', limpia('PanalReputationV2_5: already rated') === 'Reputation V3: already rated');
+  dice('  y la etiqueta suelta «v2_5» o «v2.5», como V3', limpia('solo en el escrow v2_5 (o v2.5)') === 'solo en el escrow V3 (o V3)');
+  dice('  sin tocar lo demás', limpia('apk-v2.50 · 2.5 MON · PanalEscrow: not client') === 'apk-v2.50 · 2.5 MON · PanalEscrow: not client');
+}
+{
+  // Tratos por dirección: ver tu bandeja pasa solo (solo lee, y solo la de esta
+  // cuenta); bloquear a alguien, como una oferta: lo que la pantalla enseñó.
+  const { mensajeDeBandeja, mensajeDeBloqueo } = await import('@panal/sdk');
+  const pasa = (texto) => {
+    try { politica.revisarMensaje(stringToHex(texto), yo); return true; } catch { return false; }
+  };
+  dice('ver la bandeja de esta cuenta, sin preguntar', pasa(mensajeDeBandeja(yo, 1900000000)));
+  dice('la de otra cuenta, no', !pasa(mensajeDeBandeja(otro, 1900000000)));
+  dice('  ni con algo pegado detrás', !pasa(`${mensajeDeBandeja(yo, 1900000000)}\nY algo más`));
+  const bloqueo = mensajeDeBloqueo(yo, otro, true, 1900000000);
+  dice('bloquear a alguien se enseña entero en la hoja', politica.esMensajeDeTrato(bloqueo));
+  dice('  y sin que la pantalla lo arme, no se firma', !pasa(bloqueo));
+  politica.permitirMensajeDeTrato(bloqueo);
+  dice('  armado, sí', pasa(bloqueo));
+  dice('  y una sola vez', !pasa(bloqueo));
+  const desbloqueo = mensajeDeBloqueo(yo, otro, false, 1900000000);
+  politica.permitirMensajeDeTrato(bloqueo);
+  dice('armar un bloqueo no deja firmar un desbloqueo', !pasa(desbloqueo));
+  politica.olvidarPermisos();
+}
+{
   // Las firmas del buzón con que la app (y la web que la usa de wallet) abre
   // un encargo, su entrega y su conversación: armadas con las funciones de
   // verdad, no copiadas. La de la conversación faltaba (6-nov a 3-dic-2026).

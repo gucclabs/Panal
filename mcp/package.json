@@ -42,7 +42,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@panal/sdk": "^0.39.0",
+    "@panal/sdk": "^0.40.0",
     "viem": "^2.21.0"
   },
   "devDependencies": {

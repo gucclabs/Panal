@@ -27,6 +27,7 @@ import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
 import { ensureActiveChain } from '@/lib/ensureChain';
 import { activeChain } from '@/contracts/config';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 export interface ContractActionRequest {
   address: Address;
@@ -138,7 +139,7 @@ export function useContractAction(opts?: { onMined?: () => void }): ContractActi
                 ? t('dashReal.errCancelYet')
                 : err.message.includes('not client')
                   ? t('dashReal.errNotClient')
-                  : err.message.split('\n')[0],
+                  : sinNombresInternos(err.message.split('\n')[0] ?? ''),
           }),
       },
     );

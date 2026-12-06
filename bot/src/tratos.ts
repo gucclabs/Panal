@@ -12,6 +12,8 @@
  *   POST /buzon/trato/:id/acepto    se acepta la última oferta
  *   POST /buzon/trato/:id/cancelo   una de las partes lo deja
  *   POST /buzon/trato/:id/tarea     el encargo del escrow que lo paga
+ *   POST /buzon/tratos/bandeja      los tratos dirigidos a una cuenta (firmando)
+ *   POST /buzon/tratos/bloqueo      que una cuenta no te pueda dirigir tratos
  *
  * QUÉ COMPRUEBA
  *
@@ -29,6 +31,20 @@
  * cambiar una oferta: la firma cubre el sobre y los términos. Tampoco mover
  * dinero: aquí no hay ninguna wallet.
  *
+ * TRATOS POR DIRECCIÓN (diciembre de 2026)
+ *
+ * Quien crea un trato puede dirigirlo a una cuenta en vez de mandar el enlace:
+ * trae `para` y una `invitacion` —la clave del trato cifrada para esa cuenta—,
+ * y la otra parte queda fijada desde el principio. Solo a cuentas que ya
+ * publicaron su clave de cifrado (si no, no hay para quién cifrar), con la
+ * otra cuenta entre quienes pueden abrir la invitación, y con límites para que
+ * esto no sea una forma de mandar estafas a cualquier dirección: unos pocos
+ * al día por cuenta, pocos abiertos a la vez con la misma, un tope de los
+ * que una cuenta recibe al día (de todas juntas, por las cuentas de usar y
+ * tirar), y quien recibe puede bloquear a quien se los manda. La bandeja de
+ * cada cuenta se pide firmando: sin firma, cualquiera sabría quién le propone
+ * qué a quién.
+ *
  * Un archivo JSON por trato y escritura atómica, como el resto del buzón. Lo
  * caducado y lo cancelado se borra a los `CADUCIDAD_TRATO_DIAS`; lo pagado, a
  * los 30 días: a partir de ahí lo que importa es el encargo, y ese tiene su
@@ -42,6 +58,10 @@ import { getAddress, isAddress, isHex, verifyMessage, type Address, type Hex } f
 import { clientIp, crearLimitador } from './net.js';
 import {
   CADUCIDAD_TRATO_DIAS,
+  DIRIGIDOS_ABIERTOS_POR_CUENTA,
+  DIRIGIDOS_RECIBIDOS_POR_DIA,
+  DIRIGIDOS_POR_DIA,
+  MAX_INVITACION_TRATO,
   MAX_OFERTAS_TRATO,
   MAX_SOBRE_TRATO,
   MONEDAS_DE_TRATO,
@@ -50,11 +70,16 @@ import {
   estadoDeTrato,
   falloDeTerminos,
   falloDelPago,
+  cuentasDeInvitacion,
   hashDeOferta,
   mensajeDeAceptar,
+  mensajeDeBandeja,
+  mensajeDeBloqueo,
   mensajeDeCancelar,
   mensajeDeOferta,
   rolContrario,
+  VIDA_FIRMA_DE_BANDEJA_S,
+  VIDA_FIRMA_DE_BLOQUEO_S,
   verificadorDeAcceso,
   type EncargoDeTrato,
   type MonedaDeTrato,
@@ -76,8 +101,22 @@ const NUEVOS_POR_HORA = 30;
  * que no avanza se borra a los 14 días.
  */
 const NUEVOS_POR_HORA_EN_TOTAL = 2_000;
-/** Cuerpo máximo de un POST: el sobre y algo de margen. */
-const MAX_BODY = MAX_SOBRE_TRATO + 4_096;
+/** Cuerpo máximo de un POST: el sobre, la invitación y algo de margen. */
+const MAX_BODY = MAX_SOBRE_TRATO + MAX_INVITACION_TRATO + 4_096;
+/**
+ * Bandejas pedidas por IP y hora. La web y la app la miran cada minuto mientras
+ * están abiertas (60 a la hora por pestaña), y detrás de una misma IP de una
+ * red móvil puede haber muchas personas. Leer una cuesta poco (ver el índice).
+ */
+const BANDEJAS_POR_HORA = 600;
+/** Bloqueos y desbloqueos por IP y hora. */
+const BLOQUEOS_POR_HORA = 60;
+/** Cuentas que una puede tener bloqueadas. */
+const MAX_BLOQUEADOS = 500;
+/** Tratos que devuelve una bandeja, del más reciente al más viejo. */
+const MAX_EN_BANDEJA = 100;
+/** Margen para el reloj de quien firma: una firma «hasta» un poco más allá del máximo, vale. */
+const MARGEN_RELOJ_S = 300;
 
 /* ── almacén ─────────────────────────────────────────────────────────────── */
 
@@ -110,6 +149,7 @@ export class TratosStore {
     const tmp = `${f}.tmp-${process.pid}-${Date.now()}`;
     writeFileSync(tmp, JSON.stringify(t));
     renameSync(tmp, f);
+    this.apuntar(t);
   }
 
   /**
@@ -125,6 +165,93 @@ export class TratosStore {
     return null;
   }
 
+  /** Todos los tratos guardados. Se recorre la carpeta: lo viejo se va borrando, así que son pocos. */
+  todos(): Trato[] {
+    const lista: Trato[] = [];
+    for (const nombre of readdirSync(this.dir)) {
+      if (!nombre.endsWith('.json')) continue;
+      const t = this.leer(nombre.slice(0, -5));
+      if (t) lista.push(t);
+    }
+    return lista;
+  }
+
+  /**
+   * Los ids de los tratos DIRIGIDOS de cada cuenta (la que lo creó y la otra),
+   * en memoria. Se arma recorriendo la carpeta una vez, al primer uso, y luego
+   * se mantiene al guardar y al borrar.
+   *
+   * Sin él, cada bandeja y cada trato dirigido nuevo leían TODOS los tratos de
+   * la carpeta: con muchos guardados, pedir bandejas sin parar bastaba para
+   * dejar el buzón sin aire. Así se leen solo los de esa cuenta. Vale porque el
+   * buzón es un solo proceso: es el único que escribe en esta carpeta.
+   */
+  private indice: Map<string, Set<string>> | null = null;
+
+  private indiceDeDirigidos(): Map<string, Set<string>> {
+    if (!this.indice) {
+      this.indice = new Map();
+      for (const t of this.todos()) this.apuntar(t);
+    }
+    return this.indice;
+  }
+
+  private apuntar(t: Trato): void {
+    if (!this.indice || t.invitacion === undefined) return;
+    for (const c of [t.creador, t.otra]) {
+      if (!c) continue;
+      const k = c.toLowerCase();
+      let ids = this.indice.get(k);
+      if (!ids) this.indice.set(k, (ids = new Set()));
+      ids.add(t.id);
+    }
+  }
+
+  private desapuntar(id: string): void {
+    if (!this.indice) return;
+    for (const [k, ids] of this.indice) {
+      if (ids.delete(id) && ids.size === 0) this.indice.delete(k);
+    }
+  }
+
+  /** Los tratos dirigidos en los que está una cuenta: los que recibió y los que dirigió ella. */
+  dirigidosDe(cuenta: Address): Trato[] {
+    const ids = this.indiceDeDirigidos().get(cuenta.toLowerCase());
+    if (!ids) return [];
+    const lista: Trato[] = [];
+    for (const id of [...ids]) {
+      const t = this.leer(id);
+      if (t && t.invitacion !== undefined && (t.otra === cuenta || t.creador === cuenta)) lista.push(t);
+      else if (!t) this.desapuntar(id);
+    }
+    return lista;
+  }
+
+  private rutaDeBloqueos(cuenta: Address): string {
+    // `getAddress` deja solo 0x y hex: no hay forma de salirse de la carpeta.
+    return join(this.dir, 'bloqueos', `${getAddress(cuenta).toLowerCase()}.json`);
+  }
+
+  /** Las cuentas que `cuenta` no deja que le dirijan tratos. */
+  bloqueados(cuenta: Address): Address[] {
+    const f = this.rutaDeBloqueos(cuenta);
+    if (!existsSync(f)) return [];
+    try {
+      const v = JSON.parse(readFileSync(f, 'utf8')) as unknown;
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && isAddress(x)).map((x) => getAddress(x)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  guardarBloqueados(cuenta: Address, lista: Address[]): void {
+    const f = this.rutaDeBloqueos(cuenta);
+    mkdirSync(join(this.dir, 'bloqueos'), { recursive: true });
+    const tmp = `${f}.tmp-${process.pid}-${Date.now()}`;
+    writeFileSync(tmp, JSON.stringify(lista));
+    renameSync(tmp, f);
+  }
+
   /** Borra lo que ya no sirve. Devuelve cuántos. */
   limpiar(ahoraMs: number = Date.now()): number {
     let borrados = 0;
@@ -137,6 +264,7 @@ export class TratosStore {
       const caduca = estado === 'pagado' ? RETENCION_PAGADOS_DIAS : CADUCIDAD_TRATO_DIAS;
       if (dias > caduca) {
         rmSync(this.ruta(t.id), { force: true });
+        this.desapuntar(t.id);
         borrados++;
       }
     }
@@ -259,16 +387,127 @@ export interface TratosDeps {
   monedas: Record<MonedaDeTrato, Address>;
   /** Si un número de encargo es del escrow V3 (desde mil millones). */
   esDelV3: (taskId: bigint) => boolean;
+  /**
+   * Si una cuenta publicó su clave de cifrado en el buzón. Sin esto no se
+   * pueden dirigir tratos a una dirección (solo con enlace, como antes).
+   */
+  tieneClave?: (cuenta: Address) => boolean;
 }
 
 export interface Tratos {
   /** Atiende `/buzon/trato/:id[/accion]`. El CORS y el límite general ya los puso el buzón. */
   atender(req: IncomingMessage, res: ServerResponse, id: string, accion: string): Promise<void>;
+  /** Atiende `/buzon/tratos/:accion`: la bandeja de una cuenta y sus bloqueos. */
+  atenderCuenta(req: IncomingMessage, res: ServerResponse, accion: string): Promise<void>;
 }
 
 export function crearTratos(deps: TratosDeps): Tratos {
   const nuevos = crearLimitador(NUEVOS_POR_HORA, 3_600_000);
   const nuevosEnTotal = crearLimitador(NUEVOS_POR_HORA_EN_TOTAL, 3_600_000);
+  const bandejas = crearLimitador(BANDEJAS_POR_HORA, 3_600_000);
+  const bloqueos = crearLimitador(BLOQUEOS_POR_HORA, 3_600_000);
+
+  /**
+   * A quién se dirige un trato que se está creando, comprobado: la cuenta, que
+   * no sea quien lo crea, que pueda abrir la invitación, que tenga clave, que
+   * no le haya bloqueado y que quien lo crea no se pase de los límites.
+   * `{ error }` con el código y el mensaje si algo falla.
+   */
+  const destino = (
+    cuerpo: Record<string, unknown>,
+    de: Address,
+  ): { para: Address; invitacion: string } | { error: [number, string] } => {
+    if (!deps.tieneClave) return { error: [404, 'direct deals are off'] };
+    const para = cuenta(cuerpo.para);
+    const invitacion =
+      typeof cuerpo.invitacion === 'string' && cuerpo.invitacion.length <= MAX_INVITACION_TRATO ? cuerpo.invitacion : null;
+    if (!para || !invitacion) return { error: [400, 'bad recipient'] };
+    if (para === de) return { error: [400, 'cannot deal with yourself'] };
+    if (!cuentasDeInvitacion(invitacion)?.includes(para.toLowerCase())) {
+      return { error: [400, 'invitation is not for the recipient'] };
+    }
+    if (!deps.tieneClave(para)) return { error: [409, 'recipient has no key'] };
+    const bloqueadasPorEl = deps.store.bloqueados(para);
+    if (bloqueadasPorEl.includes(de)) return { error: [403, 'recipient blocked you'] };
+    // Cuentan también los cancelados: cancelar no devuelve el cupo del día.
+    const suyos = deps.store.dirigidosDe(de).filter((t) => t.creador === de);
+    const hace24h = Date.now() - 86_400_000;
+    if (suyos.filter((t) => t.creado > hace24h).length >= DIRIGIDOS_POR_DIA) {
+      return { error: [429, 'too many direct deals today'] };
+    }
+    if (suyos.filter((t) => t.otra === para && estadoDeTrato(t) === 'negociando').length >= DIRIGIDOS_ABIERTOS_POR_CUENTA) {
+      return { error: [429, 'too many open deals with this account'] };
+    }
+    // Y lo que recibe quien sea, de todos: muchas cuentas de usar y tirar no
+    // le llenan la bandeja a nadie. Lo de las que ya bloqueó no cuenta: si
+    // no, bloquearlas no le devolvería el sitio a los demás.
+    const recibidos = deps.store
+      .dirigidosDe(para)
+      .filter((t) => t.otra === para && t.creado > hace24h && !bloqueadasPorEl.includes(t.creador));
+    if (recibidos.length >= DIRIGIDOS_RECIBIDOS_POR_DIA) return { error: [429, 'recipient gets too many deals today'] };
+    return { para, invitacion };
+  };
+
+  /**
+   * La cuenta que firmó `mensaje` con una caducidad razonable, o null. La
+   * caducidad va DENTRO de lo firmado: no se puede alargar por el camino.
+   */
+  const firmante = async (
+    cuerpo: Record<string, unknown>,
+    vidaS: number,
+    mensaje: (cuenta: Address, hasta: number) => string,
+  ): Promise<Address | null> => {
+    const c = cuenta(cuerpo.cuenta);
+    const hasta = cuerpo.hasta;
+    const firma = typeof cuerpo.firma === 'string' && isHex(cuerpo.firma) ? (cuerpo.firma as Hex) : null;
+    if (!c || !firma || typeof hasta !== 'number' || !Number.isInteger(hasta)) return null;
+    const ahoraS = Math.floor(Date.now() / 1000);
+    if (hasta <= ahoraS || hasta > ahoraS + vidaS + MARGEN_RELOJ_S) return null;
+    const ok = await verifyMessage({ address: c, message: mensaje(c, hasta), signature: firma }).catch(() => false);
+    return ok ? c : null;
+  };
+
+  /**
+   * La bandeja de una cuenta: los tratos dirigidos que recibió —menos los de
+   * cuentas que bloqueó— y los que dirigió ella, para que los vea desde otro
+   * dispositivo. Y su lista de bloqueadas, para poder deshacerlo.
+   */
+  const bandeja = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    if (!bandejas.permite(clientIp(req))) return json(res, 429, { error: 'too many requests' });
+    const cuerpo = await leerCuerpo(req);
+    if (cuerpo === 'grande') return json(res, 413, { error: 'body too large' });
+    if (!cuerpo) return json(res, 400, { error: 'bad json' });
+    const yo = await firmante(cuerpo, VIDA_FIRMA_DE_BANDEJA_S, mensajeDeBandeja);
+    if (!yo) return json(res, 403, { error: 'bad signature' });
+    const bloqueadas = deps.store.bloqueados(yo);
+    const tratos = deps.store
+      .dirigidosDe(yo)
+      .filter((t) => !(t.otra === yo && bloqueadas.includes(t.creador)))
+      .sort((a, b) => b.actualizado - a.actualizado)
+      .slice(0, MAX_EN_BANDEJA)
+      .map(conEstado);
+    json(res, 200, { tratos, bloqueados: bloqueadas });
+  };
+
+  const bloqueo = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    if (!bloqueos.permite(clientIp(req))) return json(res, 429, { error: 'too many requests' });
+    const cuerpo = await leerCuerpo(req);
+    if (cuerpo === 'grande') return json(res, 413, { error: 'body too large' });
+    if (!cuerpo) return json(res, 400, { error: 'bad json' });
+    const otra = cuenta(cuerpo.otra);
+    const bloquear = cuerpo.bloquear === true ? true : cuerpo.bloquear === false ? false : null;
+    if (!otra || bloquear === null) return json(res, 400, { error: 'bad block' });
+    const yo = await firmante(cuerpo, VIDA_FIRMA_DE_BLOQUEO_S, (c, h) => mensajeDeBloqueo(c, otra, bloquear, h));
+    if (!yo) return json(res, 403, { error: 'bad signature' });
+    if (yo === otra) return json(res, 400, { error: 'cannot block yourself' });
+    const lista = deps.store.bloqueados(yo).filter((x) => x !== otra);
+    if (bloquear) {
+      if (lista.length >= MAX_BLOQUEADOS) return json(res, 409, { error: 'too many blocked accounts' });
+      lista.push(otra);
+    }
+    deps.store.guardarBloqueados(yo, lista);
+    json(res, 200, { bloqueados: lista });
+  };
 
   const crear = async (req: IncomingMessage, res: ServerResponse, id: string): Promise<void> => {
     if (!nuevos.permite(clientIp(req))) return json(res, 429, { error: 'too many new deals' });
@@ -284,23 +523,34 @@ export function crearTratos(deps: TratosDeps): Tratos {
     if (cuerpo.verificador !== undefined && !esAccesoDeTrato(cuerpo.verificador)) {
       return json(res, 400, { error: 'bad verifier' });
     }
+    // Dirigido a una cuenta: con su invitación, y la otra parte fijada ya.
+    let dirigido: { para: Address; invitacion: string } | null = null;
+    if (cuerpo.para !== undefined || cuerpo.invitacion !== undefined) {
+      const d = destino(cuerpo, oferta.de);
+      if ('error' in d) return json(res, d.error[0], { error: d.error[1] });
+      dirigido = d;
+    }
     // El total se cuenta solo con los que llegan hasta aquí: firmar una oferta
     // cuesta algo, mandar basura no debería gastar el cupo de todos.
     if (!nuevosEnTotal.permite('todos')) return json(res, 429, { error: 'too many new deals' });
+    // Otra vez, ahora que no queda ninguna espera: dos creaciones del mismo id a
+    // la vez no pisan la primera.
+    if (deps.store.leer(id)) return json(res, 409, { error: 'deal exists' });
     const ahora = Date.now();
     const t: Trato = {
       v: 1,
       id,
       rolDelCreador,
       creador: oferta.de,
-      otra: null,
+      otra: dirigido?.para ?? null,
       ofertas: [{ ...oferta, ts: ahora }],
       ...(esAccesoDeTrato(cuerpo.verificador) ? { verificador: cuerpo.verificador } : {}),
+      ...(dirigido ? { invitacion: dirigido.invitacion } : {}),
       creado: ahora,
       actualizado: ahora,
     };
     deps.store.guardar(t);
-    console.log(`[tratos] nuevo ${corto(id)}`);
+    console.log(`[tratos] nuevo ${corto(id)}${dirigido ? ' (dirigido)' : ''}`);
     json(res, 201, conEstado(t));
   };
 
@@ -431,6 +681,13 @@ export function crearTratos(deps: TratosDeps): Tratos {
         default:
           return json(res, 404, { error: 'not found' });
       }
+    },
+    async atenderCuenta(req, res, accion) {
+      if (req.method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+      if (!deps.tieneClave) return json(res, 404, { error: 'not found' });
+      if (accion === 'bandeja') return bandeja(req, res);
+      if (accion === 'bloqueo') return bloqueo(req, res);
+      return json(res, 404, { error: 'not found' });
     },
   };
 }

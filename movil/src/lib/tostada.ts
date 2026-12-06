@@ -8,6 +8,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { vibrar } from '~/lib/tacto';
 import { useTextos } from '~/i18n/idiomas';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 export interface Tostada {
   id: number;
@@ -25,7 +26,8 @@ function avisarOyentes(): void {
 }
 
 export function tostar(t: Omit<Tostada, 'id'>): void {
-  actual = { ...t, id: siguiente++ };
+  // Un error de un contrato llega con su nombre interno («PanalEscrowV2_5: …»).
+  actual = { ...t, texto: sinNombresInternos(t.texto), id: siguiente++ };
   vibrar(t.tipo);
   avisarOyentes();
 }

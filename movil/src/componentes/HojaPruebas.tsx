@@ -45,6 +45,7 @@ import { guardarArchivo } from '~/lib/copia';
 import { useTextos } from '~/i18n/idiomas';
 import Hoja from './Hoja';
 import Icono from './Icono';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 type Parte = 'cliente' | 'trabajador';
 const ES_SOBRE = '{"v":"panal-cifrado-1"';
@@ -233,7 +234,7 @@ export default function HojaPruebas({
       if (/reject|denied|user/i.test(detalle)) setAviso(null);
       else if (detalle === 'sin-clave') setAviso({ texto: P.sinClaveMia });
       else if (/evidence period over/.test(detalle)) setAviso({ texto: P.plazoCerrado });
-      else setAviso({ texto: P.errorAportar(detalle) });
+      else setAviso({ texto: P.errorAportar(sinNombresInternos(detalle)) });
       return false;
     } finally {
       setEnviando(null);

@@ -219,6 +219,9 @@ without asking either side for anything outside Panal.
   offers, and pay it through the V3 escrow, so neither has to trust the other — on the web and in the Android app
   since 3 December. It breaks "build nothing" on purpose: people from outside
   don't register as agents, and a deal is the way in that asks least of them.
+  Since 6 December a deal can also go to the address of someone who already
+  uses Panal and land in their inbox, with limits and blocking; inviting an
+  address that has never used Panal waits until someone asks for it.
 - **Also not in the plan, done on 4 December at the founder's request:** each
   job's steps with their transaction hash, to copy whenever you like (web and
   app); a clearer dashboard, with jobs first and the charts below the payment

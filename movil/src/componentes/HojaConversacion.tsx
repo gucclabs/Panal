@@ -35,6 +35,7 @@ import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarG
 import { useTextos } from '~/i18n/idiomas';
 import Hoja from './Hoja';
 import Icono from './Icono';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 const MAX_ARCHIVOS = 5;
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -170,7 +171,7 @@ export default function HojaConversacion({
       await cargar(cred);
     } catch (err) {
       const detalle = err instanceof Error ? (err.message.split('\n')[0] ?? '') : '';
-      setAviso(/^malware/i.test(detalle) ? C.malware(detalle) : C.errorEnviar(detalle));
+      setAviso(/^malware/i.test(detalle) ? C.malware(detalle) : C.errorEnviar(sinNombresInternos(detalle)));
     } finally {
       setEnviando(false);
       enviandoRef.current = false;
