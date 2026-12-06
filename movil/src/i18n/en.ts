@@ -1911,6 +1911,11 @@ export const en: Textos = {
       paraQuien: (quien: string) => `Sent to ${quien}`,
       bloquear: 'Block',
       abrir: 'Open',
+      recibirTitulo: 'Get deals at your address',
+      recibirTexto: 'Nobody can send you a deal by pasting your address yet: your encryption key isn\'t published. It moves no money, and only the public key is published: the private keys never leave your wallet.',
+      recibirBoton: 'Turn on',
+      recibirHecho: 'Done: people can now send deals to your address.',
+      recibirError: 'It couldn\'t be turned on. Try again.',
     },
     lista: {
       titulo: 'Deals',

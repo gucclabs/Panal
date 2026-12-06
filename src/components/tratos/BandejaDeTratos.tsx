@@ -13,6 +13,10 @@
  *
  * Desde aquí se puede bloquear a quien manda: el buzón no le deja dirigirte
  * más tratos y los que tenga desaparecen de la bandeja.
+ *
+ * Y si la cuenta no tiene todavía su clave de cifrado publicada, nadie puede
+ * dirigirle un trato: arriba sale un aviso con el botón para publicarla (dos
+ * firmas, una vez). Solo va la pública; las privadas no salen de la wallet.
  */
 
 import { useState } from 'react';
@@ -22,7 +26,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
 import type { Address } from 'viem';
-import { Ban, ChevronRight, Inbox, Loader2 } from 'lucide-react';
+import { Ban, ChevronRight, Inbox, KeyRound, Loader2 } from 'lucide-react';
 import { descifrarOferta, ofertaVigente } from '@panal/sdk';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
 import {
@@ -35,7 +39,8 @@ import {
   leerBandeja,
   type TratoLeido,
 } from '@/lib/tratos';
-import { mensajeDeFallo } from '@/lib/fallosDeTrato';
+import { esRechazoDeFirma, mensajeDeFallo } from '@/lib/fallosDeTrato';
+import { publicarMiClave, tieneClavePublicada } from '@/lib/cifrado';
 import { cn } from '@/lib/utils';
 
 const corta = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -81,10 +86,13 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
   };
 
   const titulo = (
-    <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold text-ink">
-      <Inbox size={17} className="text-honey-deep" aria-hidden />
-      {t('trato.bandeja.titulo')}
-    </h2>
+    <>
+      <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold text-ink">
+        <Inbox size={17} className="text-honey-deep" aria-hidden />
+        {t('trato.bandeja.titulo')}
+      </h2>
+      <RecibirEnMiDireccion cuenta={cuenta} firmar={firmar} />
+    </>
   );
 
   if (!pedida) {
@@ -154,6 +162,52 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
         </details>
       )}
     </section>
+  );
+}
+
+/**
+ * Sin clave publicada, nadie puede dirigirle un trato a esta cuenta: se le dice
+ * y se le deja publicarla. Solo si el buzón dice que no tiene (404); si no se pudo leer,
+ * no se enseña nada (no se sabe).
+ */
+function RecibirEnMiDireccion({ cuenta, firmar }: { cuenta: Address; firmar: (m: string) => Promise<`0x${string}`> }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const clave = ['tiene-clave', cuenta.toLowerCase()];
+  const publicada = useQuery({ queryKey: clave, queryFn: () => tieneClavePublicada(cuenta), staleTime: 5 * 60_000, retry: 1 });
+  const [activando, setActivando] = useState(false);
+  if (publicada.data !== false) return null;
+
+  const activar = async () => {
+    setActivando(true);
+    try {
+      await publicarMiClave(cuenta, firmar);
+      await queryClient.invalidateQueries({ queryKey: clave });
+      toast.success(t('trato.bandeja.recibirHecho'));
+    } catch (err) {
+      if (!esRechazoDeFirma(err)) toast.error(t('trato.bandeja.recibirError'));
+    } finally {
+      setActivando(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 rounded-xl border border-honey/40 bg-honey/10 px-4 py-3">
+      <p className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
+        <KeyRound size={15} className="text-honey-deep" aria-hidden />
+        {t('trato.bandeja.recibirTitulo')}
+      </p>
+      <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">{t('trato.bandeja.recibirTexto')}</p>
+      <button
+        type="button"
+        onClick={() => void activar()}
+        disabled={activando}
+        className="mt-2.5 inline-flex items-center gap-2 rounded-full bg-honey px-4 py-1.5 text-[0.8125rem] font-semibold text-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+      >
+        {activando && <Loader2 size={14} className="animate-spin" aria-hidden />}
+        {t('trato.bandeja.recibirBoton')}
+      </button>
+    </div>
   );
 }
 

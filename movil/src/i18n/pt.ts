@@ -1913,6 +1913,11 @@ export const pt: Textos = {
       paraQuien: (quien: string) => `Enviado para ${quien}`,
       bloquear: 'Bloquear',
       abrir: 'Abrir',
+      recibirTitulo: 'Receba acordos no seu endereço',
+      recibirTexto: 'Ainda ninguém pode enviar-lhe um acordo colando o seu endereço: falta publicar a sua chave de cifra. Não move dinheiro, e só se publica a chave pública: as privadas não saem da sua carteira.',
+      recibirBoton: 'Ativar',
+      recibirHecho: 'Pronto: já lhe podem enviar acordos para o seu endereço.',
+      recibirError: 'Não foi possível ativar. Tente outra vez.',
     },
     lista: {
       titulo: 'Acordos',

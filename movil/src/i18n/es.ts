@@ -1922,6 +1922,11 @@ export const es = {
       paraQuien: (quien: string) => `Enviado a ${quien}`,
       bloquear: 'Bloquear',
       abrir: 'Abrir',
+      recibirTitulo: 'Recibe tratos en tu dirección',
+      recibirTexto: 'Todavía nadie puede mandarte un trato pegando tu dirección: falta publicar tu clave de cifrado. No mueve dinero, y solo se publica la clave pública: las privadas no salen de tu wallet.',
+      recibirBoton: 'Activar',
+      recibirHecho: 'Listo: ya te pueden mandar tratos a tu dirección.',
+      recibirError: 'No se pudo activar. Inténtalo otra vez.',
     },
     lista: {
       titulo: 'Tratos',

@@ -3460,7 +3460,12 @@
       "deQuien": "Proposal from {{quien}}",
       "paraQuien": "Sent to {{quien}}",
       "bloquear": "Block",
-      "abrir": "Open"
+      "abrir": "Open",
+      "recibirTitulo": "Get deals at your address",
+      "recibirTexto": "Nobody can send you a deal by pasting your address yet: your encryption key isn't published. It takes two signatures, once, and moves no money. Only the public key is published; the private keys never leave your wallet.",
+      "recibirBoton": "Turn on",
+      "recibirHecho": "Done: people can now send deals to your address.",
+      "recibirError": "It couldn't be turned on. Try again."
     },
     "invitacion": {
       "titulo": "This deal is for your account",

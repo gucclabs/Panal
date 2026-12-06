@@ -251,6 +251,21 @@ async function clavesServidas(cuenta: Address, timeoutMs: number): Promise<Clave
  * dos casos no hay a quién cifrar, y cifrar para una clave falsa sería
  * entregarle el encargo a quien la puso.
  */
+/**
+ * ¿Tiene esta cuenta su clave publicada en el buzón? `false` solo si el buzón
+ * dice que no (404); `null` si no se pudo saber (caído, otro error): quien
+ * pregunta no debe tomarlo por un «no».
+ */
+export async function tieneClavePublicada(cuenta: Address, timeoutMs = 8_000): Promise<boolean | null> {
+  try {
+    const res = await fetch(`${BUZON_BASE}/${getAddress(cuenta)}/clave`, { signal: AbortSignal.timeout(timeoutMs) });
+    if (res.status === 404) return false;
+    return res.ok ? true : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function clavePublicaDe(cuenta: Address, timeoutMs = 8_000): Promise<Destinatario | null> {
   const c = await clavesServidas(cuenta, timeoutMs);
   return c ? destinatarioDe(c).catch(() => null) : null;

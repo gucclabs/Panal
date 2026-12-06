@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAccount, useSignMessage } from 'wagmi';
@@ -14,6 +14,8 @@ import {
   leerBandeja,
   type TratoLeido,
 } from '@/lib/tratos';
+import { publicarMiClave, tieneClavePublicada } from '@/lib/cifrado';
+import { esRechazoDeFirma } from '@/lib/fallosDeTrato';
 import Icono from '~/componentes/Icono';
 import { ID_LLAVERO } from '~/lib/conector';
 import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
@@ -37,6 +39,11 @@ import { useIdioma, useTextos, type Textos } from '~/i18n/idiomas';
  *
  * Bloquear a quien manda va como una oferta: la pantalla arma el texto exacto
  * justo antes de firmarlo (`firmaDeTrato`).
+ *
+ * Sin clave de cifrado publicada nadie puede dirigirle un trato a esta cuenta.
+ * Con la wallet del teléfono se publica sola al entrar aquí (las firmas de la
+ * clave de su propia cuenta pasan solas, `firmaCifrado.ts`); con una de fuera,
+ * o si falla, sale un aviso con el botón. Solo va la pública.
  */
 export default function BandejaDeTratos({ cuenta }: { cuenta: Address }): React.ReactElement {
   const T = useTextos();
@@ -83,10 +90,13 @@ export default function BandejaDeTratos({ cuenta }: { cuenta: Address }): React.
   };
 
   const titulo = (
-    <p className="flex items-center gap-2 text-[14.5px] font-semibold">
-      <Icono nombre="apreton" tamano={16} color="#E8B04B" />
-      {T.trato.bandeja.titulo}
-    </p>
+    <>
+      <p className="flex items-center gap-2 text-[14.5px] font-semibold">
+        <Icono nombre="apreton" tamano={16} color="#E8B04B" />
+        {T.trato.bandeja.titulo}
+      </p>
+      <RecibirEnMiDireccion cuenta={cuenta} firmar={firmar} sola={delTelefono} T={T} />
+    </>
   );
 
   if (!pedida && !delTelefono) {
@@ -159,6 +169,69 @@ export default function BandejaDeTratos({ cuenta }: { cuenta: Address }): React.
           </div>
         </details>
       )}
+    </div>
+  );
+}
+
+/**
+ * La clave de cifrado de esta cuenta en el buzón. `false` es «no tiene»: con la
+ * wallet del teléfono se publica sola, una vez; si no, o si falla, se pide con
+ * un botón. Si no se pudo leer, no se enseña nada (no se sabe).
+ */
+function RecibirEnMiDireccion({
+  cuenta,
+  firmar,
+  sola,
+  T,
+}: {
+  cuenta: Address;
+  firmar: (m: string) => Promise<`0x${string}`>;
+  sola: boolean;
+  T: Textos;
+}): React.ReactElement | null {
+  const queryClient = useQueryClient();
+  const clave = ['tiene-clave', cuenta.toLowerCase()];
+  const publicada = useQuery({ queryKey: clave, queryFn: () => tieneClavePublicada(cuenta), staleTime: 5 * 60_000, retry: 1 });
+  const [activando, setActivando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const intentada = useRef(false);
+
+  const activar = async (callada: boolean): Promise<void> => {
+    setActivando(true);
+    try {
+      await publicarMiClave(cuenta, firmar);
+      await queryClient.invalidateQueries({ queryKey: clave });
+      if (!callada) tostar({ texto: T.trato.bandeja.recibirHecho, tipo: 'exito' });
+    } catch (err) {
+      setFallo(true);
+      if (!callada && !esRechazoDeFirma(err)) tostar({ texto: T.trato.bandeja.recibirError, tipo: 'error' });
+    } finally {
+      setActivando(false);
+    }
+  };
+
+  // Con la wallet del teléfono, sola y una vez por pantalla.
+  const falta = publicada.data === false;
+  useEffect(() => {
+    if (!falta || !sola || intentada.current) return;
+    intentada.current = true;
+    void activar(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [falta, sola]);
+
+  if (!falta || (sola && !fallo)) return null;
+  return (
+    <div className="mt-2.5 rounded-[12px] border border-honey/40 bg-honey/10 px-3.5 py-3">
+      <p className="text-[13px] font-semibold">{T.trato.bandeja.recibirTitulo}</p>
+      <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">{T.trato.bandeja.recibirTexto}</p>
+      <button
+        type="button"
+        onClick={() => void activar(false)}
+        disabled={activando}
+        className="pulsable tocable mt-2.5 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche disabled:opacity-60"
+      >
+        {activando ? T.trato.firmando : T.trato.bandeja.recibirBoton}
+      </button>
     </div>
   );
 }
