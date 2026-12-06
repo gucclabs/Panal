@@ -38,15 +38,31 @@ export const WALLETS_MOVIL: readonly WalletMovil[] = [
  * sesión incompleta — que falla más tarde, al aprobar, y parece un fallo de la
  * wallet en vez de un enlace mal formado.
  */
-export function enlaceWallet(id: WalletMovil['id'], uri: string): string {
+export function enlaceWallet(id: WalletMovil['id'], uri: string, enAndroid: boolean = esAndroid()): string {
   const wc = encodeURIComponent(uri);
   switch (id) {
     case 'metamask':
       return `https://metamask.app.link/wc?uri=${wc}`;
     case 'trust':
+      // En Android, el universal abría Trust Wallet con una página web en vez
+      // de pedir la conexión (lo vio el usuario el 6-dic-2026). Su esquema
+      // propio sirve para las mismas rutas (`trust://wc?uri=`, lo que usa
+      // AppKit en los móviles), y como `intent:` de Chrome con su paquete va
+      // directo a la app; si no está instalada, a la página para bajarla.
+      // Igual que la app de Panal (`enlaceAppPanal`).
+      if (enAndroid) {
+        return (
+          `intent://wc?uri=${wc}#Intent;scheme=trust;package=${PAQUETE_TRUST};` +
+          `S.browser_fallback_url=${encodeURIComponent(DESCARGAR_TRUST)};end`
+        );
+      }
       return `https://link.trustwallet.com/wc?uri=${wc}`;
   }
 }
+
+/** Trust Wallet para Android, y dónde bajarla si no está. */
+export const PAQUETE_TRUST = 'com.wallet.crypto.trustapp';
+export const DESCARGAR_TRUST = 'https://trustwallet.com/download';
 
 /**
  * Con qué se trae cada wallet al frente cuando ya está conectada.
