@@ -244,7 +244,10 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
         if (!PIDE_FIRMA.has(args.method)) return original(args);
         enCamino.current += 1;
         setFirma({ enlace: salida, nombre });
-        if (salida) abrirWallet(salida);
+        // Con la página detrás, la wallet está delante: es una firma seguida
+        // de la anterior y le llega allí (la app de Panal espera un poco antes
+        // de volver, para esto). Abrirla desde aquí no haría nada útil.
+        if (salida && document.visibilityState !== 'hidden') abrirWallet(salida);
         try {
           return await original(args);
         } finally {

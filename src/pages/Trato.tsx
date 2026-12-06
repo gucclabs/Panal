@@ -37,7 +37,7 @@ import {
   type RolDeTrato,
   type TerminosDeTrato,
 } from '@panal/sdk';
-import { Check, Copy, Fuel, Handshake, Loader2, Lock, Share2, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
+import { Check, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, Share2, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
 import EmptyState from '@/components/EmptyState';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { useWallet } from '@/hooks/useWallet';
@@ -47,6 +47,7 @@ import { activeChain, publicClient } from '@/contracts/config';
 import { prepararLogo } from '@/lib/logoImagen';
 import { cn } from '@/lib/utils';
 import {
+  abrirInvitacion,
   aceptarTrato,
   apuntarEncargo,
   cancelarTrato,
@@ -102,9 +103,12 @@ export default function Trato() {
   const { writeContractAsync } = useWriteContract();
   const { sendTransactionAsync } = useSendTransaction();
 
-  // La clave: la del enlace, o la que este navegador guardó la última vez.
+  // La clave: la del enlace, la que este navegador guardó la última vez o, en
+  // un trato dirigido, la que se acaba de sacar de su invitación.
   const deEnlace = new URLSearchParams(hash.replace(/^#/, '')).get('k');
-  const clave = deEnlace && esClaveDeTrato(deEnlace) ? deEnlace : claveGuardada(id);
+  const [deInvitacion, setDeInvitacion] = useState<string | null>(null);
+  const [abriendo, setAbriendo] = useState(false);
+  const clave = deEnlace && esClaveDeTrato(deEnlace) ? deEnlace : (deInvitacion ?? claveGuardada(id));
   useEffect(() => {
     if (deEnlace && esClaveDeTrato(deEnlace) && esIdDeTrato(id)) guardarClave(id, deEnlace);
   }, [deEnlace, id]);
@@ -193,12 +197,33 @@ export default function Trato() {
         <EtiquetaDeEstado estado={trato.estado} />
       </div>
 
-      {!clave && (
+      {!clave && trato.invitacion && yo && miRol ? (
+        // Dirigido a esta cuenta: la clave está en su invitación, cifrada para ella.
+        <Aviso icono={<KeyRound size={16} aria-hidden />} tono="neutro">
+          <strong className="block">{t('trato.invitacion.titulo')}</strong>
+          {t('trato.invitacion.texto')}
+          <button
+            type="button"
+            disabled={abriendo}
+            onClick={() => {
+              setAbriendo(true);
+              abrirInvitacion(trato, yo, (message) => signMessageAsync({ message }))
+                .then((k) => (k ? setDeInvitacion(k) : toast.error(t('trato.bandeja.noAbre'))))
+                .catch((err: unknown) => toast.error(mensajeDeFallo(t, err)))
+                .finally(() => setAbriendo(false));
+            }}
+            className="mt-2 flex items-center gap-1.5 font-semibold text-honey-deep underline underline-offset-4 disabled:opacity-60"
+          >
+            {abriendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
+            {t('trato.invitacion.abrir')}
+          </button>
+        </Aviso>
+      ) : !clave ? (
         <Aviso icono={<Lock size={16} aria-hidden />}>
           <strong className="block">{t('trato.sinClave')}</strong>
           {t('trato.sinClaveTexto')}
         </Aviso>
-      )}
+      ) : null}
 
       {/* En Android, a la app: firma con la wallet del teléfono sin salir de
           ella. Lo que ya está cerrado no tiene nada que hacer allí. */}
@@ -613,6 +638,11 @@ function Negociando({
       <>
         {esCreador && !trato.otra && clave && (recienCreado || trato.ofertas.length === 1) && (
           <Compartir id={trato.id} clave={clave} />
+        )}
+        {esCreador && trato.invitacion && trato.otra && trato.ofertas.length === 1 && (
+          <Aviso icono={<Inbox size={16} aria-hidden />} tono="neutro">
+            {t('trato.destino.enviadoA', { quien: `${trato.otra.slice(0, 6)}…${trato.otra.slice(-4)}` })}
+          </Aviso>
         )}
         <p className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
           <Loader2 size={16} className="animate-spin text-ink-3" aria-hidden />

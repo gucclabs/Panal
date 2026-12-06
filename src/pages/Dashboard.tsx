@@ -26,6 +26,7 @@ import TokenCard from '@/components/dashboard/TokenCard';
 import RegisterAgentDialog from '@/components/dashboard/RegisterAgentDialog';
 import OwnAgentCard from '@/components/dashboard/OwnAgentCard';
 import MisTratos from '@/components/tratos/MisTratos';
+import BandejaDeTratos from '@/components/tratos/BandejaDeTratos';
 import { tratosGuardados } from '@/lib/tratos';
 import TasksSection from '@/components/dashboard/TasksSection';
 import DisputeCard from '@/components/dashboard/DisputeCard';
@@ -544,6 +545,7 @@ export default function Dashboard() {
           sub={t('dash.deals.sub')}
           className="mb-8"
         />
+        {address && <BandejaDeTratos cuenta={address as Address} className="mb-4" />}
         {misTratos.length > 0 ? (
           <MisTratos tratos={misTratos} titulo={false} className="" />
         ) : (

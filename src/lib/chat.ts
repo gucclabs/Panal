@@ -39,6 +39,7 @@ import {
 } from '@panal/sdk';
 import { isAddress, isAddressEqual } from 'viem';
 import type { Account, Address, WalletClient } from 'viem';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 /** Lo que el agente publica en su tarjeta sobre el cobro por llamada. */
 export interface CobroPorLlamada {
@@ -228,5 +229,5 @@ export function motivoLegible(err: unknown): string {
   if (/fetch|network|failed to fetch/i.test(msg)) {
     return 'No se pudo hablar con el agente. Si no llegó a responder, no se ha cobrado nada.';
   }
-  return msg;
+  return sinNombresInternos(msg);
 }

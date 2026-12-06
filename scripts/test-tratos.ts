@@ -347,6 +347,70 @@ console.log('\n── Un enlace pegado se lee igual en la web y en la app ──
   }
 }
 
+console.log('\n── Un trato dirigido: lo mismo en los dos lados, y la invitación de verdad ──\n');
+{
+  for (const k of [
+    'MAX_INVITACION_TRATO',
+    'DIRIGIDOS_POR_DIA',
+    'DIRIGIDOS_ABIERTOS_POR_CUENTA',
+    'DIRIGIDOS_RECIBIDOS_POR_DIA',
+    'VIDA_FIRMA_DE_BANDEJA_S',
+    'VIDA_FIRMA_DE_BLOQUEO_S',
+  ] as const) {
+    check(`${k}`, sdk[k] === bot[k]);
+  }
+  const hasta = 1_800_000_000;
+  const msgBandeja = sdk.mensajeDeBandeja(quienCobra.address, hasta);
+  check('ver la bandeja se firma igual en los dos lados', msgBandeja === bot.mensajeDeBandeja(quienCobra.address, hasta), msgBandeja);
+  check('  y no se parece a ningún mensaje de un trato', !msgBandeja.startsWith('Panal · trato '));
+  for (const si of [true, false]) {
+    check(
+      `${si ? 'bloquear' : 'desbloquear'} también`,
+      sdk.mensajeDeBloqueo(quienCobra.address, quienPaga.address, si, hasta) ===
+        bot.mensajeDeBloqueo(quienCobra.address, quienPaga.address, si, hasta),
+    );
+  }
+  check(
+    'bloquear y desbloquear no se firman igual',
+    sdk.mensajeDeBloqueo(quienCobra.address, quienPaga.address, true, hasta) !==
+      sdk.mensajeDeBloqueo(quienCobra.address, quienPaga.address, false, hasta),
+  );
+
+  // Una invitación como la arma la web: para quien recibe y para quien crea, con sus claves de verdad.
+  const firmaDe = async (c: typeof quienPaga) => c.signMessage({ message: sdk.mensajeParaDerivarClave(c.address) });
+  const kPaga = sdk.claveDesdeFirma(quienPaga.address, await firmaDe(quienPaga));
+  const kCobra = sdk.claveDesdeFirma(quienCobra.address, await firmaDe(quienCobra), sdk.nuevaSemillaPoscuantica());
+  const otraCuenta = privateKeyToAccount('0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a');
+  const kOtra = sdk.claveDesdeFirma(otraCuenta.address, await firmaDe(otraCuenta));
+  const idI = sdk.nuevoIdDeTrato();
+  const claveI = sdk.nuevaClaveDeTrato();
+  const invitacion = sdk.cifrarTexto(sdk.textoDeInvitacion(idI, claveI), [
+    { cuenta: quienCobra.address, clave: kCobra.publica, poscuantica: kCobra.poscuantica!.publica },
+    { cuenta: quienPaga.address, clave: kPaga.publica },
+  ]);
+  check('la invitación cabe en lo que acepta el buzón (con la poscuántica)', invitacion.length <= sdk.MAX_INVITACION_TRATO, String(invitacion.length));
+  check(
+    'el buzón ve para quién va, igual que el SDK',
+    JSON.stringify(bot.cuentasDeInvitacion(invitacion)) === JSON.stringify(sdk.destinatariosDe(invitacion)) &&
+      bot.cuentasDeInvitacion(invitacion)!.includes(quienCobra.address.toLowerCase()),
+  );
+  check('  y nada más: ni el id ni la clave del trato', !invitacion.includes(claveI) && !invitacion.includes(idI));
+  const abiertaCobra = sdk.descifrarTexto(invitacion, quienCobra.address, kCobra);
+  check('quien recibe la abre y saca la clave del trato', sdk.claveDeInvitacion(abiertaCobra, idI) === claveI);
+  check('  quien la creó también', sdk.claveDeInvitacion(sdk.descifrarTexto(invitacion, quienPaga.address, kPaga), idI) === claveI);
+  let terceraAbre = true;
+  try {
+    sdk.descifrarTexto(invitacion, otraCuenta.address, kOtra);
+  } catch {
+    terceraAbre = false;
+  }
+  check('  una tercera cuenta no la abre', !terceraAbre);
+  check('pegada en otro trato no da clave', sdk.claveDeInvitacion(abiertaCobra, sdk.nuevoIdDeTrato()) === null);
+  check('  ni un texto cualquiera', sdk.claveDeInvitacion('{"v":1}', idI) === null && sdk.claveDeInvitacion('hola', idI) === null);
+  check('el buzón no toma por invitación algo que no es un texto cifrado', bot.cuentasDeInvitacion('{"para":[]}') === null);
+  check('un trato con invitación es dirigido', sdk.esDirigido({ invitacion }) && !sdk.esDirigido({}));
+}
+
 console.log('\n── Avisos ──\n');
 
 check('un enlace en la descripción se ve', sdk.contieneEnlaces('mira www.ejemplo.com antes de pagar'));

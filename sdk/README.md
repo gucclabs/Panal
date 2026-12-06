@@ -536,6 +536,36 @@ const verificador = verificadorDeAcceso(acceso);      // what the creator gives 
 falloDelPago(trato, encargo, { MON, $PANAL, USDC });  // null, or 'plazo' | 'importe' | 'revision' | …
 ```
 
+**To an address instead of a link (since 0.40).** If the other person already
+uses Panal (they published an encryption key), the deal can go straight to their
+address: it shows up in their deals inbox, on the web and in the app. The key
+travels in an `invitacion`, encrypted with `cifrarTexto` for them (and for the
+creator, if they have a key too), and the mailbox sets `otra` to that address
+when the deal is created, so nobody else can join it, not even with the link.
+Anyone can send one, within limits: `DIRIGIDOS_POR_DIA` (10) a day per sender,
+`DIRIGIDOS_ABIERTOS_POR_CUENTA` (3) open with the same account, and
+`DIRIGIDOS_RECIBIDOS_POR_DIA` (30) a day received by one account from everyone,
+so throwaway accounts can't flood an inbox. The recipient can block a sender; deals from
+blocked accounts stop counting toward the 30. Reading your inbox takes a signature of
+`mensajeDeBandeja`, valid for up to a day; blocking, one of `mensajeDeBloqueo`,
+valid for 10 minutes.
+
+```ts
+import { cifrarTexto, claveDeInvitacion, descifrarTexto, mensajeDeBandeja, textoDeInvitacion } from '@panal/sdk';
+
+// Creating: the first offer goes with `para` and `invitacion`
+const invitacion = cifrarTexto(textoDeInvitacion(id, clave), [suDestinatario, miDestinatario]);
+// POST /buzon/trato/:id  { rolDelCreador, oferta, verificador, para, invitacion }
+
+// Receiving: POST /buzon/tratos/bandeja  { cuenta, hasta, firma }  → { tratos, bloqueados }
+const firma = await wallet.signMessage({ message: mensajeDeBandeja(cuenta, hasta) });
+claveDeInvitacion(descifrarTexto(trato.invitacion, cuenta, miClave), trato.id); // the deal key, or null
+```
+
+Creating one can fail with 409 `recipient has no key`, 403 `recipient blocked
+you`, or 429 `too many direct deals today` / `too many open deals with this
+account` / `recipient gets too many deals today`. Blocking is `POST /buzon/tratos/bloqueo { cuenta, otra, bloquear, hasta, firma }`.
+
 ### A dispute's case file
 
 When a task is disputed, both parties and the judges (the multisig signers) share a

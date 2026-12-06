@@ -39,6 +39,7 @@ export default function FormularioDeOferta({
   rolFijo,
   textoBoton,
   enviando,
+  bloqueado = false,
   onEnviar,
   onVolver,
 }: {
@@ -47,6 +48,8 @@ export default function FormularioDeOferta({
   rolFijo?: RolDeTrato;
   textoBoton: string;
   enviando: boolean;
+  /** No se puede enviar todavía por algo de fuera del formulario (a quién va el trato). */
+  bloqueado?: boolean;
   onEnviar: (o: OfertaEscrita) => void;
   onVolver?: () => void;
 }) {
@@ -73,7 +76,7 @@ export default function FormularioDeOferta({
 
   const enviar = () => {
     setTocado(true);
-    if (fallo || enviando) return;
+    if (fallo || enviando || bloqueado) return;
     onEnviar({ rol, terminos, contenido: { nombre: nombre.trim(), descripcion: descripcion.trim() } });
   };
 
@@ -200,7 +203,7 @@ export default function FormularioDeOferta({
         <button
           type="button"
           onClick={enviar}
-          disabled={enviando}
+          disabled={enviando || bloqueado}
           className="btn-monad inline-flex items-center gap-2 px-6 py-3 text-[0.9375rem] font-semibold disabled:opacity-60"
         >
           {enviando && <Loader2 size={16} className="animate-spin" aria-hidden />}

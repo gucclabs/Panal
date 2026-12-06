@@ -3414,11 +3414,58 @@
       "turno": "La otra persona se movió antes. Mira cómo está ahora.",
       "muchos": "Demasiados tratos nuevos desde aquí. Prueba dentro de un rato.",
       "generico": "No se pudo enviar. Prueba otra vez.",
-      "incompleto": "Este enlace está incompleto. Pídele a la otra persona el enlace entero, con lo que va detrás del #."
+      "incompleto": "Este enlace está incompleto. Pídele a la otra persona el enlace entero, con lo que va detrás del #.",
+      "sinClaveDestino": "Esa cuenta todavía no usa Panal. Mándale el enlace.",
+      "bloqueado": "Esa cuenta no acepta tratos tuyos.",
+      "muchosDirigidos": "Hoy ya mandaste el máximo de tratos a direcciones. Prueba mañana o mándalo con un enlace.",
+      "muchosConLaMisma": "Ya tienes varios tratos abiertos con esta cuenta. Cierra alguno o espera a que conteste.",
+      "muchosRecibidos": "Esa cuenta ya recibió muchos tratos hoy. Prueba mañana o mándale el enlace.",
+      "aTiMismo": "Un trato no puede ser con tu propia cuenta."
     },
     "adjuntos": {
       "titulo": "Archivos para el encargo (opcional)",
       "nota": "Hasta 5 archivos, de hasta 300 MB cada uno. Van cifrados para los dos y anunciados dentro del encargo que pagas: si hay disputa, los jueces también los ven. La conversación admite hasta 25 MB y no cuenta como prueba."
+    },
+    "destino": {
+      "titulo": "¿Cómo le llega a la otra persona?",
+      "enlace": "Con un enlace",
+      "enlaceNota": "Se lo mandas tú por donde quieras. Sirve aunque no use Panal.",
+      "direccion": "A su dirección",
+      "direccionNota": "Si ya usa Panal, le aparece en su bandeja de tratos.",
+      "campo": "La dirección de la otra persona",
+      "ayuda": "Pega la dirección de su wallet. Comprobamos que ya use Panal.",
+      "invalida": "Eso no es una dirección: empieza por 0x y tiene 42 caracteres.",
+      "propia": "Es tu propia dirección. Un trato es con otra persona.",
+      "comprobando": "Comprobando si usa Panal…",
+      "sinPanal": "Esta cuenta todavía no usa Panal (no tiene clave de cifrado), así que no tiene dónde recibirlo. Mándale el enlace.",
+      "usarEnlace": "Crearlo con enlace",
+      "lista": "Usa Panal: el trato le llegará cifrado a su bandeja.",
+      "listaPoscuantica": "Usa Panal: el trato le llegará a su bandeja con cifrado poscuántico.",
+      "crear": "Enviar el trato",
+      "enviado": "Enviado: ya le aparece en su bandeja.",
+      "enviadoA": "Este trato le llegó a {{quien}} a su bandeja de Panal. Cuando conteste, lo verás aquí."
+    },
+    "bandeja": {
+      "titulo": "Propuestas para ti",
+      "pedirTexto": "Los tratos que te mandaron a tu dirección. Para verlos, firma con tu wallet: no mueve dinero y vale un día.",
+      "ver": "Ver mis propuestas",
+      "error": "No se pudieron cargar tus propuestas.",
+      "vacia": "No tienes propuestas nuevas. Cuando alguien te mande un trato a tu dirección, aparecerá aquí.",
+      "bloqueados": "Cuentas bloqueadas ({{n}})",
+      "desbloquear": "Desbloquear",
+      "desbloqueadoToast": "Desbloqueada: puede volver a mandarte tratos.",
+      "bloqueadoToast": "Bloqueada: ya no puede mandarte tratos.",
+      "noAbre": "No se pudo abrir aquí con esta cuenta. Si la usas en la app de Panal, ábrelo allí; si no, pídele el enlace a la otra persona.",
+      "bloquearConfirma": "¿Bloquear a {{quien}}? No podrá mandarte más tratos a tu dirección y sus propuestas desaparecerán de aquí.",
+      "deQuien": "Propuesta de {{quien}}",
+      "paraQuien": "Enviado a {{quien}}",
+      "bloquear": "Bloquear",
+      "abrir": "Abrir"
+    },
+    "invitacion": {
+      "titulo": "Este trato es para tu cuenta",
+      "texto": "Te lo mandaron a tu dirección. Ábrelo con tu wallet para ver el trabajo.",
+      "abrir": "Abrir con mi wallet"
     }
   },
   "grandes": {

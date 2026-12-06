@@ -13,12 +13,28 @@
  * página sin el enlace completo —desde el historial, o desde «Mis tratos»—
  * pueda seguir leyendo. Quien la pierda y no tenga el enlace ve los términos,
  * que van en claro, pero no la descripción.
+ *
+ * TRATOS POR DIRECCIÓN
+ *
+ * Si la otra persona ya usa Panal (publicó su clave de cifrado), el trato se le
+ * puede dirigir pegando su dirección: la clave viaja cifrada para ella en una
+ * invitación, y el trato le aparece en su bandeja (`leerBandeja`). Abrir la
+ * invitación (`abrirInvitacion`) deja la clave guardada aquí, como si hubiera
+ * llegado con el enlace, y a partir de ahí todo es igual.
  */
 
 import type { Address, Hex } from 'viem';
 import {
   accesoDeTrato,
   cifrarOferta,
+  cifrarTexto,
+  claveDeInvitacion,
+  mensajeDeBandeja,
+  mensajeDeBloqueo,
+  textoDeInvitacion,
+  VIDA_FIRMA_DE_BANDEJA_S,
+  VIDA_FIRMA_DE_BLOQUEO_S,
+  type Destinatario,
   estadoDeTrato,
   hashDeOferta,
   mensajeDeAceptar,
@@ -35,6 +51,7 @@ import {
   esClaveDeTrato,
 } from '@panal/sdk';
 import { BUZON_BASE } from '@/lib/botEndpoint';
+import { abrirTexto, clavePublicaDe, destinatarioParaCifrar } from '@/lib/cifrado';
 
 export type TratoLeido = Trato & { estado: EstadoDeTrato };
 
@@ -114,13 +131,145 @@ export async function crearTrato(p: {
   terminos: TerminosDeTrato;
   contenido: ContenidoDeOferta;
   firmar: Firmar;
+  /**
+   * A quién se dirige, si no es con enlace: su clave publicada, ya comprobada
+   * (`destinoDeTrato`). La invitación va cifrada para esa cuenta y, si esta
+   * tiene clave publicada, también para ella, para abrirla desde otro aparato.
+   */
+  para?: Destinatario;
 }): Promise<TratoLeido> {
   const oferta = await ofertaFirmada(p.id, 1, p.de, p.rol, p.terminos, p.contenido, p.clave, p.firmar);
   // El verificador: con él, el buzón solo deja entrar a quien tenga el enlace entero.
   const verificador = verificadorDeAcceso(accesoDeTrato(p.clave, p.id));
-  const t = await pedir(url(p.id), { rolDelCreador: p.rol, oferta, verificador });
+  let dirigido = {};
+  if (p.para) {
+    // Lo que se pueda abrir aquí: sin semilla ni app, la poscuántica propia no va.
+    const yo = await destinatarioParaCifrar(p.de, p.de).catch(() => null);
+    const invitacion = cifrarTexto(textoDeInvitacion(p.id, p.clave), [p.para, ...(yo ? [yo] : [])]);
+    dirigido = { para: p.para.cuenta, invitacion };
+  }
+  const t = await pedir(url(p.id), { rolDelCreador: p.rol, oferta, verificador, ...dirigido });
   guardarClave(p.id, p.clave);
   return t;
+}
+
+/**
+ * La clave publicada de una cuenta, para dirigirle un trato. null si todavía
+ * no usa Panal (no publicó ninguna): a esa se le manda el enlace.
+ */
+export function destinoDeTrato(cuenta: Address): Promise<Destinatario | null> {
+  return clavePublicaDe(cuenta);
+}
+
+/**
+ * La clave de un trato dirigido a esta cuenta (o creado por ella), sacada de
+ * su invitación. La deja guardada aquí, como si hubiera llegado con el enlace.
+ * null si no hay invitación o esta cuenta no la puede abrir. Abrirla pide la
+ * clave de cifrado de la cuenta: en la web, una firma por sesión.
+ */
+export async function abrirInvitacion(trato: Trato, cuenta: Address, firmar: Firmar): Promise<string | null> {
+  if (!trato.invitacion) return null;
+  const ya = claveGuardada(trato.id);
+  if (ya) return ya;
+  let legible: string | null;
+  try {
+    ({ legible } = await abrirTexto(trato.invitacion, cuenta, firmar));
+  } catch (e) {
+    // Una firma rechazada se dice como tal. Lo demás es que aquí no se abre
+    // (p. ej. va con la poscuántica de la app y no está conectada).
+    if (/reject|denied|user (cancel|refus)|cancelled/i.test(e instanceof Error ? e.message : String(e))) throw e;
+    return null;
+  }
+  const clave = legible ? claveDeInvitacion(legible, trato.id) : null;
+  if (clave) guardarClave(trato.id, clave);
+  return clave;
+}
+
+/* ── la bandeja: los tratos dirigidos a esta cuenta ────────────────────── */
+
+export interface Bandeja {
+  /** Los recibidos y los que dirigió esta cuenta, del más reciente al más viejo. */
+  tratos: TratoLeido[];
+  /** Las cuentas que esta tiene bloqueadas. */
+  bloqueados: Address[];
+}
+
+const FIRMAS_DE_BANDEJA = 'panal:bandeja-de-tratos';
+
+/**
+ * La firma que abre la bandeja, guardada en este navegador mientras vale (un
+ * día como mucho), para no pedirla cada vez. Solo sirve para LEER la lista
+ * de tratos dirigidos de esta cuenta: no firma ofertas ni mueve nada.
+ */
+function firmaDeBandeja(cuenta: Address): { hasta: number; firma: Hex } | null {
+  try {
+    const todas = JSON.parse(localStorage.getItem(FIRMAS_DE_BANDEJA) ?? '{}') as Record<string, { hasta: number; firma: Hex }>;
+    const f = todas[cuenta.toLowerCase()];
+    return f && typeof f.hasta === 'number' && f.hasta > Date.now() / 1000 + 60 ? f : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarFirmaDeBandeja(cuenta: Address, f: { hasta: number; firma: Hex } | null): void {
+  try {
+    const todas = JSON.parse(localStorage.getItem(FIRMAS_DE_BANDEJA) ?? '{}') as Record<string, unknown>;
+    if (f) todas[cuenta.toLowerCase()] = f;
+    else delete todas[cuenta.toLowerCase()];
+    localStorage.setItem(FIRMAS_DE_BANDEJA, JSON.stringify(todas));
+  } catch {
+    // Sin almacenamiento: se pedirá la firma la próxima vez.
+  }
+}
+
+/** Si ya hay firma para ver la bandeja de esta cuenta sin pedir otra. */
+export function hayFirmaDeBandeja(cuenta: Address): boolean {
+  return firmaDeBandeja(cuenta) !== null;
+}
+
+/**
+ * La bandeja de esta cuenta. Sin `firmar`, solo si ya había firma guardada
+ * (devuelve null si no); con `firmar`, pide una que vale un día.
+ */
+export async function leerBandeja(cuenta: Address, firmar?: Firmar): Promise<Bandeja | null> {
+  let f = firmaDeBandeja(cuenta);
+  if (!f) {
+    if (!firmar) return null;
+    const hasta = Math.floor(Date.now() / 1000) + VIDA_FIRMA_DE_BANDEJA_S - 120;
+    f = { hasta, firma: await firmar(mensajeDeBandeja(cuenta, hasta)) };
+    guardarFirmaDeBandeja(cuenta, f);
+  }
+  const res = await fetch(`${BUZON_BASE}/tratos/bandeja`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ cuenta, ...f }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const datos = (await res.json().catch(() => ({}))) as Partial<Bandeja> & { error?: string };
+  if (!res.ok) {
+    // Una firma que el buzón ya no acepta no se vuelve a mandar.
+    if (res.status === 403) guardarFirmaDeBandeja(cuenta, null);
+    throw new ErrorDeTrato(res.status, datos.error ?? 'error');
+  }
+  return {
+    tratos: (datos.tratos ?? []).map((t) => ({ ...t, estado: t.estado ?? estadoDeTrato(t) })),
+    bloqueados: datos.bloqueados ?? [],
+  };
+}
+
+/** Bloquea (o desbloquea) a `otra`: no podrá dirigir tratos a esta cuenta. Devuelve la lista nueva. */
+export async function bloquearCuenta(cuenta: Address, otra: Address, bloquear: boolean, firmar: Firmar): Promise<Address[]> {
+  const hasta = Math.floor(Date.now() / 1000) + VIDA_FIRMA_DE_BLOQUEO_S - 60;
+  const firma = await firmar(mensajeDeBloqueo(cuenta, otra, bloquear, hasta));
+  const res = await fetch(`${BUZON_BASE}/tratos/bloqueo`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ cuenta, otra, bloquear, hasta, firma }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const datos = (await res.json().catch(() => ({}))) as { bloqueados?: Address[]; error?: string };
+  if (!res.ok) throw new ErrorDeTrato(res.status, datos.error ?? 'error');
+  return datos.bloqueados ?? [];
 }
 
 export async function contraofertar(p: {

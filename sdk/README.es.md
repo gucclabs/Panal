@@ -538,6 +538,37 @@ const verificador = verificadorDeAcceso(acceso);      // lo que el creador le da
 falloDelPago(trato, encargo, { MON, $PANAL, USDC });  // null, o 'plazo' | 'importe' | 'revision' | …
 ```
 
+**A una dirección en vez de con un enlace (desde la 0.40).** Si la otra persona
+ya usa Panal (publicó su clave de cifrado), el trato le puede llegar directo a
+su dirección: le aparece en su bandeja de tratos, en la web y en la app. La
+clave viaja en una `invitacion`, cifrada con `cifrarTexto` para ella (y para
+quien lo crea, si también tiene clave), y el buzón fija `otra` en esa dirección
+al crear el trato, así que nadie más puede entrar, ni con el enlace. Cualquiera
+puede mandar uno, con límites: `DIRIGIDOS_POR_DIA` (10) al día por cuenta,
+`DIRIGIDOS_ABIERTOS_POR_CUENTA` (3) abiertos con la misma cuenta y
+`DIRIGIDOS_RECIBIDOS_POR_DIA` (30) recibidos al día por una cuenta, de todas
+juntas, para que las cuentas de usar y tirar no llenen ninguna bandeja. Quien
+lo recibe puede bloquear a quien lo manda, y lo de las cuentas bloqueadas deja
+de contar en esos 30. Leer tu bandeja pide una firma de
+`mensajeDeBandeja`, que vale un día como mucho; bloquear, una de
+`mensajeDeBloqueo`, que vale 10 minutos.
+
+```ts
+import { cifrarTexto, claveDeInvitacion, descifrarTexto, mensajeDeBandeja, textoDeInvitacion } from '@panal/sdk';
+
+// Al crearlo: la primera oferta va con `para` e `invitacion`
+const invitacion = cifrarTexto(textoDeInvitacion(id, clave), [suDestinatario, miDestinatario]);
+// POST /buzon/trato/:id  { rolDelCreador, oferta, verificador, para, invitacion }
+
+// Al recibirlo: POST /buzon/tratos/bandeja  { cuenta, hasta, firma }  → { tratos, bloqueados }
+const firma = await wallet.signMessage({ message: mensajeDeBandeja(cuenta, hasta) });
+claveDeInvitacion(descifrarTexto(trato.invitacion, cuenta, miClave), trato.id); // la clave del trato, o null
+```
+
+Crearlo puede fallar con 409 `recipient has no key`, 403 `recipient blocked
+you`, o 429 `too many direct deals today` / `too many open deals with this
+account` / `recipient gets too many deals today`. Bloquear es `POST /buzon/tratos/bloqueo { cuenta, otra, bloquear, hasta, firma }`.
+
 ### El expediente de una disputa
 
 Con una tarea en disputa, las dos partes y los jueces (los firmantes de la multisig)

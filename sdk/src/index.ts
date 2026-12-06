@@ -288,6 +288,17 @@ export {
   partesDe,
   rolContrario,
   rolDe,
+  MAX_INVITACION_TRATO,
+  DIRIGIDOS_POR_DIA,
+  DIRIGIDOS_ABIERTOS_POR_CUENTA,
+  DIRIGIDOS_RECIBIDOS_POR_DIA,
+  VIDA_FIRMA_DE_BANDEJA_S,
+  VIDA_FIRMA_DE_BLOQUEO_S,
+  textoDeInvitacion,
+  claveDeInvitacion,
+  mensajeDeBandeja,
+  mensajeDeBloqueo,
+  esDirigido,
 } from './tratos.js';
 export type {
   ContenidoDeOferta,

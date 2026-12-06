@@ -41,6 +41,7 @@ import { monto } from '~/lib/formato';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea, numeroVisible } from '@/lib/escrow';
+import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 type Abierta = null | 'firmar' | 'encargar' | 'revisar';
 
@@ -857,7 +858,7 @@ function motivo(err: unknown, T: Textos): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (/user rejected|rechaz/i.test(msg)) return T.hilo.cancelaste;
   if (/fetch|network|failed to fetch/i.test(msg)) return T.hilo.sinRed;
-  return msg;
+  return sinNombresInternos(msg);
 }
 
 /* ── el tiempo, que un hilo de trabajo necesita ──────────────────────────── */

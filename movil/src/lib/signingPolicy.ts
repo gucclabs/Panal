@@ -403,8 +403,19 @@ export function revisarTransaccion(t: { to?: Address; data?: Hex; value?: bigint
   bloquear(`una transacción a ${t.to}, que no es un contrato de Panal`);
 }
 
-/** Los mensajes de un trato empiezan así (`mensajeDeOferta` y compañía, en el SDK). */
-const FORMA_DE_TRATO = /^Panal · trato [0-9a-f]{32}\n/;
+/**
+ * Los mensajes de un trato empiezan así (`mensajeDeOferta` y compañía, en el
+ * SDK). Bloquear o desbloquear a una cuenta en la bandeja (`mensajeDeBloqueo`)
+ * va igual: solo lo que la pantalla acaba de enseñar.
+ */
+const FORMA_DE_TRATO = /^Panal · (trato [0-9a-f]{32}|tratos: (bloqueo|desbloqueo))\n/;
+
+/**
+ * Ver la bandeja de tratos (`mensajeDeBandeja`): solo deja LEER la lista de
+ * tratos dirigidos a esta cuenta, un día como mucho; no firma ofertas ni mueve
+ * nada. Pasa sin preguntar, y solo para la cuenta de este llavero.
+ */
+const MENSAJE_DE_BANDEJA = /^Panal · mis tratos\nCuenta: (0x[0-9a-f]{40})\nHasta: \d+$/;
 
 /** Si un texto es de un trato: el puente lo enseña entero y lo arma al aceptar. */
 export function esMensajeDeTrato(texto: string): boolean {
@@ -424,6 +435,7 @@ export function revisarMensaje(datos: string, dueno: Address, ahora = Date.now()
   }
   // Las del cifrado, solo para la cuenta de este llavero: ver `firmaCifrado.ts`.
   if (MENSAJES_DE_PANAL.test(texto) || esFirmaDelCifrado(texto, dueno)) return;
+  if (MENSAJE_DE_BANDEJA.exec(texto)?.[1] === dueno.toLowerCase()) return;
   if (MENSAJES_DE_ARCHIVOS.some((r) => r.test(texto))) return;
   bloquear(`un mensaje que no es de Panal: «${texto.slice(0, 80)}»`);
 }

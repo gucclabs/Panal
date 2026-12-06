@@ -16,7 +16,10 @@
  *   - el encargo que «paga» el trato tiene que serlo de verdad: de quien paga a
  *     quien cobra, por lo acordado, en la moneda acordada, del escrow V3, con
  *     el plazo acordado, creado después de aceptar, abierto y sin pagar ya
- *     otro trato.
+ *     otro trato;
+ *   - un trato dirigido a una cuenta solo va a quien tiene clave y puede abrir
+ *     la invitación, deja fuera a cualquier otro aunque tenga el enlace, tiene
+ *     sus límites y se puede bloquear; y la bandeja solo la lee su dueña.
  *
  * Uso:  npx tsx scripts/test-tratos.ts   (exit 0 si todo pasa)
  */
@@ -25,7 +28,7 @@ import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getAddress, type Address, type Hex } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { randomBytes } from 'node:crypto';
 import { createBuzonServer } from '../src/buzon.js';
 import { BuzonStore } from '../src/buzon-store.js';
@@ -35,6 +38,9 @@ import {
   accesoDeTrato,
   hashDeOferta,
   mensajeDeAceptar,
+  mensajeDeBandeja,
+  DIRIGIDOS_RECIBIDOS_POR_DIA,
+  mensajeDeBloqueo,
   mensajeDeCancelar,
   mensajeDeOferta,
   type RolDeTrato,
@@ -71,6 +77,23 @@ async function oferta(id: string, n: number, quien: Cuenta, rol: RolDeTrato, t: 
 
 /** El escrow de mentira: los encargos que hay. */
 const TAREAS = new Map<string, EncargoLeido>();
+/** Las cuentas que han publicado su clave de cifrado (en el buzón de verdad, `leerClave`). */
+const CON_CLAVE = new Set<string>();
+
+/**
+ * Una invitación con la forma de un texto cifrado de Panal para estas cuentas.
+ * El buzón no la abre: solo mira para quién va.
+ */
+function invitacionPara(...cuentas: Address[]): string {
+  const b = () => randomBytes(32).toString('base64url');
+  return JSON.stringify({
+    v: 'panal-cifrado-1',
+    e: b(),
+    n: b(),
+    para: cuentas.map((a) => ({ a: a.toLowerCase(), n: b(), k: b() })),
+    c: randomBytes(120).toString('base64url'),
+  });
+}
 /**
  * Un encargo como lo crea quien paga bien: ahora, con el plazo acordado
  * (`dias`), un cuarto de hora menos para aceptar y 72 h de revisión. `cambio`
@@ -130,6 +153,7 @@ async function main(): Promise<void> {
       },
       monedas: { MON: NATIVE_CURRENCY, $PANAL: PANAL, USDC },
       esDelV3: (id) => id >= V3,
+      tieneClave: (c) => CON_CLAVE.has(c.toLowerCase()),
     }),
   });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
@@ -352,6 +376,235 @@ async function main(): Promise<void> {
     check('la limpieza del buzón no toca los tratos', !!tratosStore.leer(otro));
     writeFileSync(join(dir, '_tratos', 'basura.json'), '{');
     check('un archivo roto no tumba la limpieza', tratosStore.limpiar() >= 0);
+
+    /* ── tratos por dirección ───────────────────────────────────────────── */
+    console.log('\n── Un trato dirigido a una dirección ──\n');
+
+    CON_CLAVE.add(beto.address.toLowerCase());
+    CON_CLAVE.add(ana.address.toLowerCase());
+    const dirigir = async (de: Cuenta, para: Address, extra: Record<string, unknown> = {}, rol: RolDeTrato = 'paga') => {
+      const idD = nuevoId();
+      const r = await post(url(idD), {
+        rolDelCreador: rol,
+        oferta: await oferta(idD, 1, de, rol, T5),
+        para,
+        invitacion: invitacionPara(para, de.address),
+        ...extra,
+      });
+      return { idD, r };
+    };
+
+    check('sin invitación, no', (await dirigir(ana, beto.address, { invitacion: undefined })).r.status === 400);
+    check(
+      'con una invitación que la otra cuenta no puede abrir, no',
+      (await dirigir(ana, beto.address, { invitacion: invitacionPara(ana.address, intruso.address) })).r.status === 400,
+    );
+    check('con algo que no es un texto cifrado, no', (await dirigir(ana, beto.address, { invitacion: '{"hola":1}' })).r.status === 400);
+    check('una invitación enorme, no', (await dirigir(ana, beto.address, { invitacion: 'x'.repeat(9_000) })).r.status === 400);
+    check('a una dirección que no es dirección, no', (await dirigir(ana, '0x1234' as Address)).r.status === 400);
+    check('a sí misma, no', (await dirigir(ana, ana.address)).r.status === 400);
+    const sinClave = await dirigir(ana, intruso.address);
+    check(
+      'a una cuenta sin clave de cifrado, no: se le manda el enlace',
+      sinClave.r.status === 409 && ((await sinClave.r.json()) as { error?: string }).error === 'recipient has no key',
+    );
+
+    const { idD, r: rD } = await dirigir(ana, beto.address);
+    check('Ana le dirige un trato a Beto', rD.status === 201, String(rD.status));
+    let tD = await leer(idD);
+    check('  Beto queda como la otra parte desde ya', tD.otra === beto.address && tD.creador === ana.address);
+    check('  y el trato lleva su invitación', typeof tD.invitacion === 'string' && tD.invitacion.includes(beto.address.toLowerCase()));
+
+    const claveD = randomBytes(32).toString('base64url');
+    check(
+      'un intruso con el enlace entero no contraoferta: no es la otra parte',
+      (await post(url(idD, 'oferta'), { ...(await oferta(idD, 2, intruso, 'cobra', T7)), acceso: accesoDeTrato(claveD, idD) })).status === 403,
+    );
+    const sD = tD.ofertas[0]!.sobre;
+    const hD = hashDeOferta(idD, 1, ana.address, 'paga', T5, sD);
+    check(
+      '  ni acepta en su lugar',
+      (await post(url(idD, 'acepto'), { por: intruso.address, n: 1, firma: await intruso.signMessage({ message: mensajeDeAceptar(idD, 1, T5, hD) }) })).status === 403,
+    );
+    check('Beto contraoferta sin traer el acceso del enlace', (await post(url(idD, 'oferta'), await oferta(idD, 2, beto, 'cobra', T7))).status === 200);
+    tD = await leer(idD);
+    check('  y el trato sigue igual que uno con enlace', tD.ofertas.length === 2 && tD.estado === 'negociando');
+
+    /* ── la bandeja ─────────────────────────────────────────────────────── */
+    console.log('\n── La bandeja solo la lee su dueña ──\n');
+
+    const urlCuenta = (accion: string) => `http://127.0.0.1:${puerto}/buzon/tratos/${accion}`;
+    const segundos = () => Math.floor(Date.now() / 1000);
+    const pedirBandeja = async (quien: Cuenta, cuentaDe: Address = quien.address, hasta = segundos() + 3_600) =>
+      post(urlCuenta('bandeja'), { cuenta: cuentaDe, hasta, firma: await quien.signMessage({ message: mensajeDeBandeja(cuentaDe, hasta) }) });
+    type Bandeja = { tratos: (Trato & { estado: string })[]; bloqueados: Address[] };
+
+    const rB = await pedirBandeja(beto);
+    const bB = (await rB.json()) as Bandeja;
+    check('Beto ve en su bandeja el trato de Ana', rB.status === 200 && bB.tratos.some((x) => x.id === idD), String(rB.status));
+    check('  solo los dirigidos: no los de enlace', !bB.tratos.some((x) => x.id === idGemelo || x.id === id2));
+    check('  con su estado y sin el verificador', bB.tratos.every((x) => typeof x.estado === 'string' && !('verificador' in x)));
+    check('Ana también lo ve en la suya, desde cualquier dispositivo', ((await (await pedirBandeja(ana)).json()) as Bandeja).tratos.some((x) => x.id === idD));
+    check('la de alguien sin tratos dirigidos está vacía', ((await (await pedirBandeja(intruso)).json()) as Bandeja).tratos.length === 0);
+    check('un intruso no lee la de Beto firmando él', (await pedirBandeja(intruso, beto.address)).status === 403);
+    check('  ni con una firma caducada', (await pedirBandeja(beto, beto.address, segundos() - 10)).status === 403);
+    check('  ni con una que vale para un mes', (await pedirBandeja(beto, beto.address, segundos() + 30 * 86_400)).status === 403);
+    check(
+      '  ni cambiando la caducidad de una firma buena',
+      (await post(urlCuenta('bandeja'), {
+        cuenta: beto.address,
+        hasta: segundos() + 7_000,
+        firma: await beto.signMessage({ message: mensajeDeBandeja(beto.address, segundos() + 3_600) }),
+      })).status === 403,
+    );
+    check('por GET no hay bandeja', (await fetch(urlCuenta('bandeja'), { headers: desde() })).status === 405);
+    check('otra ruta de cuenta no existe', (await post(urlCuenta('todo'), {})).status === 404);
+
+    /* ── límites ────────────────────────────────────────────────────────── */
+    console.log('\n── Límites para que no sea un canal de estafas ──\n');
+
+    const marta = privateKeyToAccount(generatePrivateKey());
+    CON_CLAVE.add(marta.address.toLowerCase());
+    for (let i = 0; i < 3; i++) await dirigir(beto, marta.address);
+    const cuarto = await dirigir(beto, marta.address);
+    check(
+      'una cuenta no tiene más de tres abiertos con la misma',
+      cuarto.r.status === 429 && ((await cuarto.r.json()) as { error?: string }).error === 'too many open deals with this account',
+    );
+    const otras = Array.from({ length: 7 }, () => privateKeyToAccount(generatePrivateKey()));
+    for (const o of otras) CON_CLAVE.add(o.address.toLowerCase());
+    let creados = 3;
+    for (const o of otras) if ((await dirigir(beto, o.address)).r.status === 201) creados++;
+    check('  y hasta diez dirigidos al día', creados === 10, String(creados));
+    const once = await dirigir(beto, ana.address);
+    check(
+      '  el undécimo, no',
+      once.r.status === 429 && ((await once.r.json()) as { error?: string }).error === 'too many direct deals today',
+    );
+    const conEnlace = nuevoId();
+    check(
+      '  pero con enlace se sigue pudiendo',
+      (await post(url(conEnlace), { rolDelCreador: 'paga', oferta: await oferta(conEnlace, 1, beto, 'paga', T5) })).status === 201,
+    );
+
+    /* ── bloquear ───────────────────────────────────────────────────────── */
+    console.log('\n── Quien recibe puede bloquear ──\n');
+
+    const bloquear = async (quien: Cuenta, otra: Address, si: boolean, hasta = segundos() + 300, cuentaDe: Address = quien.address) =>
+      post(urlCuenta('bloqueo'), {
+        cuenta: cuentaDe,
+        otra,
+        bloquear: si,
+        hasta,
+        firma: await quien.signMessage({ message: mensajeDeBloqueo(cuentaDe, otra, si, hasta) }),
+      });
+    check('nadie bloquea en nombre de otra cuenta', (await bloquear(intruso, ana.address, true, segundos() + 300, marta.address)).status === 403);
+    check('  ni con una firma de bloqueo que vale un día', (await bloquear(marta, beto.address, true, segundos() + 86_400)).status === 403);
+    check(
+      '  ni con la firma de desbloquear para bloquear',
+      (await post(urlCuenta('bloqueo'), {
+        cuenta: marta.address,
+        otra: beto.address,
+        bloquear: true,
+        hasta: segundos() + 300,
+        firma: await marta.signMessage({ message: mensajeDeBloqueo(marta.address, beto.address, false, segundos() + 300) }),
+      })).status === 403,
+    );
+    check('nadie se bloquea a sí mismo', (await bloquear(marta, marta.address, true)).status === 400);
+    const rBl = await bloquear(marta, beto.address, true);
+    check('Marta bloquea a Beto', rBl.status === 200 && ((await rBl.json()) as { bloqueados: string[] }).bloqueados.includes(beto.address));
+    const bM = (await (await pedirBandeja(marta)).json()) as Bandeja;
+    check('  sus tratos desaparecen de la bandeja de Marta', !bM.tratos.some((x) => x.creador === beto.address));
+    check('  y la bandeja dice a quién tiene bloqueado', bM.bloqueados.includes(beto.address));
+    const tras = await dirigir(beto, marta.address);
+    check(
+      '  y Beto ya no le puede dirigir ninguno',
+      tras.r.status === 403 && ((await tras.r.json()) as { error?: string }).error === 'recipient blocked you',
+    );
+    check('Marta lo desbloquea', (await bloquear(marta, beto.address, false)).status === 200);
+    check('  y vuelven a su bandeja', ((await (await pedirBandeja(marta)).json()) as Bandeja).tratos.some((x) => x.creador === beto.address));
+
+    /* ── muchas cuentas contra una ──────────────────────────────────────── */
+    console.log('\n── Muchas cuentas de usar y tirar no llenan una bandeja ──\n');
+
+    const lola = privateKeyToAccount(generatePrivateKey());
+    CON_CLAVE.add(lola.address.toLowerCase());
+    let llegan = 0;
+    for (let i = 0; i < DIRIGIDOS_RECIBIDOS_POR_DIA; i++) {
+      if ((await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201) llegan++;
+    }
+    check(`a Lola le llegan ${DIRIGIDOS_RECIBIDOS_POR_DIA} en un día, de cuentas distintas`, llegan === DIRIGIDOS_RECIBIDOS_POR_DIA, String(llegan));
+    const sobra = await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address);
+    check(
+      '  y el siguiente, de otra cuenta nueva, no',
+      sobra.r.status === 429 && ((await sobra.r.json()) as { error?: string }).error === 'recipient gets too many deals today',
+    );
+    const conEnlaceALola = nuevoId();
+    check(
+      '  con enlace sí se le puede proponer',
+      (await post(url(conEnlaceALola), { rolDelCreador: 'paga', oferta: await oferta(conEnlaceALola, 1, ana, 'paga', T5) })).status === 201,
+    );
+    const viejosDeLola = tratosStore.dirigidosDe(lola.address);
+    for (const t of viejosDeLola.slice(0, 5)) {
+      t.creado -= 2 * 86_400_000;
+      tratosStore.guardar(t);
+    }
+    check(
+      '  al día siguiente vuelve a haber sitio',
+      (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201,
+    );
+    const pesados: Address[] = [];
+    for (;;) {
+      const quien = privateKeyToAccount(generatePrivateKey());
+      if ((await dirigir(quien, lola.address)).r.status !== 201) break;
+      pesados.push(quien.address);
+    }
+    check('  se vuelve a llenar', pesados.length > 0);
+    tratosStore.guardarBloqueados(lola.address, pesados.slice(0, 2));
+    check(
+      '  y si Lola bloquea a dos de los que la llenan, hay sitio para otros dos',
+      (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201 &&
+        (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 201 &&
+        (await dirigir(privateKeyToAccount(generatePrivateKey()), lola.address)).r.status === 429,
+    );
+    tratosStore.guardarBloqueados(lola.address, []);
+
+    /* ── el índice de dirigidos ─────────────────────────────────────────── */
+    console.log('\n── La bandeja no recorre la carpeta entera ──\n');
+
+    const deNuevo = new TratosStore(join(dir, '_tratos'));
+    const antes = tratosStore.dirigidosDe(lola.address).map((t) => t.id).sort().join();
+    check(
+      'un buzón recién arrancado ve los mismos dirigidos (el índice se rehace de la carpeta)',
+      deNuevo.dirigidosDe(lola.address).map((t) => t.id).sort().join() === antes && antes.length > 0,
+    );
+    check('  y los de quien no tiene ninguno, vacíos', deNuevo.dirigidosDe(getAddress(`0x${'ab'.repeat(20)}`)).length === 0);
+    const unoDeLola = tratosStore.dirigidosDe(lola.address)[0]!;
+    unoDeLola.actualizado -= 20 * 86_400_000;
+    tratosStore.guardar(unoDeLola);
+    tratosStore.limpiar();
+    check('al borrar uno caducado, sale del índice', !tratosStore.dirigidosDe(lola.address).some((t) => t.id === unoDeLola.id));
+    check(
+      '  y la bandeja de Lola tampoco lo trae',
+      !((await (await pedirBandeja(lola)).json()) as Bandeja).tratos.some((x) => x.id === unoDeLola.id),
+    );
+    check(
+      'un trato con enlace no entra en el índice',
+      !tratosStore.dirigidosDe(ana.address).some((t) => t.id === conEnlaceALola),
+    );
+
+    /* ── el mismo id dos veces a la vez ─────────────────────────────────── */
+    const gemelo = nuevoId();
+    const [g1, g2] = await Promise.all([
+      post(url(gemelo), { rolDelCreador: 'paga', oferta: await oferta(gemelo, 1, ana, 'paga', T5) }),
+      post(url(gemelo), { rolDelCreador: 'cobra', oferta: await oferta(gemelo, 1, beto, 'cobra', T7) }),
+    ]);
+    const quedo = await leer(gemelo);
+    check(
+      'dos creaciones del mismo trato a la vez: una entra y la otra no pisa',
+      [g1.status, g2.status].sort().join() === '201,409' && quedo.creador === (g1.status === 201 ? ana.address : beto.address),
+      `${g1.status} ${g2.status}`,
+    );
   } finally {
     server.close();
   }

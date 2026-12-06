@@ -3045,6 +3045,12 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       await deps.tratos.atender(req, res, trato[1]!, trato[2] ?? '');
       return;
     }
+    // La bandeja de tratos de una cuenta y sus bloqueos (tratos por dirección).
+    const deCuenta = /^\/buzon\/tratos\/([a-z]+)\/?$/.exec(url.pathname);
+    if (deCuenta && deps.tratos) {
+      await deps.tratos.atenderCuenta(req, res, deCuenta[1]!);
+      return;
+    }
     const p = partes(url.pathname);
     if (!p) {
       json(res, 404, { error: 'not found' });
@@ -3286,6 +3292,8 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
           // Las monedas del escrow V3: los tratos se pagan ahí y en nada más.
           monedas: { MON: NATIVE_CURRENCY, $PANAL: cfg.panalTokenAddress, USDC: cfg.v2_5!.usdc },
           esDelV3: esDelV2_5,
+          // Un trato solo se dirige a quien tiene a dónde cifrarle la invitación.
+          tieneClave: (cuenta) => store.leerClave(cuenta) !== null,
         })
       : undefined,
   });

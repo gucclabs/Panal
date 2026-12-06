@@ -9,6 +9,10 @@
  * Y se puede pegar el enlace que te mandaron. Tocarlo ya abre el trato, pero a
  * veces llega a otro dispositivo (al teléfono, y se quiere abrir en el
  * ordenador) o a un sitio donde no se puede tocar: pegarlo aquí no falla.
+ *
+ * Si la otra persona ya usa Panal, en vez del enlace se puede pegar su
+ * dirección: el trato le llega a su bandeja (`ElegirDestino`). Y aquí está la
+ * tuya, con los que te dirigieron a ti (`BandejaDeTratos`).
  */
 
 import { useEffect, useState, type FormEvent } from 'react';
@@ -22,6 +26,9 @@ import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import MisTratos from '@/components/tratos/MisTratos';
+import BandejaDeTratos from '@/components/tratos/BandejaDeTratos';
+import ElegirDestino from '@/components/tratos/ElegirDestino';
+import { useDestinoDeTrato, type ModoDeTrato } from '@/hooks/useDestinoDeTrato';
 import { crearTrato, tratoDeEnlace, tratosGuardados } from '@/lib/tratos';
 import { mensajeDeFallo } from '@/lib/fallosDeTrato';
 
@@ -34,6 +41,10 @@ export default function Tratos() {
   const [mios] = useState(() => tratosGuardados());
   const [enlace, setEnlace] = useState('');
   const pegado = tratoDeEnlace(enlace);
+  const [modo, setModo] = useState<ModoDeTrato>('enlace');
+  const [direccion, setDireccion] = useState('');
+  const destino = useDestinoDeTrato(direccion, address as Address | undefined);
+  const faltaDestino = modo === 'direccion' && destino.tipo !== 'lista';
   // Leer el portapapeles lo dejan Chrome, Edge, Safari y Firefox reciente; donde
   // no, el botón no sale y se pega a mano en el campo.
   const puedePegar = typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
@@ -43,7 +54,8 @@ export default function Tratos() {
   }, [t]);
 
   const crear = async (o: OfertaEscrita) => {
-    if (!address) return;
+    if (!address || faltaDestino) return;
+    const para = modo === 'direccion' && destino.tipo === 'lista' ? destino.destino : undefined;
     setEnviando(true);
     const id = nuevoIdDeTrato();
     const clave = nuevaClaveDeTrato();
@@ -56,7 +68,9 @@ export default function Tratos() {
         terminos: o.terminos,
         contenido: o.contenido,
         firmar: (message) => signMessageAsync({ message }),
+        para,
       });
+      if (para) toast(t('trato.destino.enviado'));
       // La ruta con su clave detrás de la `#`: es el enlace que se comparte.
       const enlace = new URL(enlaceDeTrato(window.location.origin, id, clave));
       navigate(`${enlace.pathname}${enlace.hash}`, { state: { recienCreado: true } });
@@ -138,7 +152,9 @@ export default function Tratos() {
         {enlace.trim() && !pegado && <p className="mt-2 text-[0.75rem] leading-relaxed text-terra">{t('trato.abrirEnlace.malo')}</p>}
       </form>
 
-      {/* Los tuyos, arriba: quien vuelve a /tratos casi siempre viene a abrir uno. */}
+      {/* Lo que te mandaron a tu dirección, y luego los tuyos: quien vuelve a
+          /tratos casi siempre viene a abrir uno. */}
+      {connected && address && <BandejaDeTratos cuenta={address as Address} className="mb-6" />}
       {mios.length > 0 && <MisTratos tratos={mios} className="mb-8" />}
 
       {!connected ? (
@@ -151,7 +167,19 @@ export default function Tratos() {
         </div>
       ) : (
         <div className="rounded-2xl border border-line bg-paper p-5 sm:p-6">
-          <FormularioDeOferta textoBoton={t('trato.nuevo.crear')} enviando={enviando} onEnviar={crear} />
+          <ElegirDestino
+            modo={modo}
+            alCambiarModo={setModo}
+            direccion={direccion}
+            alCambiarDireccion={setDireccion}
+            estado={destino}
+          />
+          <FormularioDeOferta
+            textoBoton={modo === 'direccion' ? t('trato.destino.crear') : t('trato.nuevo.crear')}
+            enviando={enviando}
+            bloqueado={faltaDestino}
+            onEnviar={crear}
+          />
         </div>
       )}
 

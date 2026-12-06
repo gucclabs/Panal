@@ -52,6 +52,8 @@ export interface Trato {
   tarea?: { taskId: string; ts: number };
   /** Lo que se pide a quien entra por primera vez (ver `verificadorDeAcceso`). No se devuelve nunca. */
   verificador?: Hex;
+  /** Solo en los dirigidos a una cuenta: la clave del trato, cifrada para las partes (ver el SDK). */
+  invitacion?: string;
   creado: number;
   actualizado: number;
 }
@@ -155,6 +157,48 @@ export function verificadorDeAcceso(acceso: Hex): Hex {
 
 export function esAccesoDeTrato(x: unknown): x is Hex {
   return typeof x === 'string' && /^0x[0-9a-f]{64}$/.test(x);
+}
+
+/* ── tratos por dirección (ver el SDK) ───────────────────────────────────── */
+
+export const MAX_INVITACION_TRATO = 8_000;
+export const DIRIGIDOS_POR_DIA = 10;
+export const DIRIGIDOS_ABIERTOS_POR_CUENTA = 3;
+export const DIRIGIDOS_RECIBIDOS_POR_DIA = 30;
+export const VIDA_FIRMA_DE_BANDEJA_S = 86_400;
+export const VIDA_FIRMA_DE_BLOQUEO_S = 600;
+
+export function mensajeDeBandeja(cuenta: Address, hasta: number): string {
+  return [`Panal · mis tratos`, `Cuenta: ${cuenta.toLowerCase()}`, `Hasta: ${hasta}`].join('\n');
+}
+
+export function mensajeDeBloqueo(cuenta: Address, otra: Address, bloquear: boolean, hasta: number): string {
+  return [
+    `Panal · tratos: ${bloquear ? 'bloqueo' : 'desbloqueo'}`,
+    `Cuenta: ${cuenta.toLowerCase()}`,
+    `${bloquear ? 'Bloqueo a' : 'Desbloqueo a'}: ${otra.toLowerCase()}`,
+    `Hasta: ${hasta}`,
+  ].join('\n');
+}
+
+/**
+ * Para quién va cifrada una invitación: las cuentas de su cabecera, en
+ * minúsculas (como `destinatariosDe` del SDK). null si no tiene la forma de un
+ * texto cifrado de Panal. El buzón no la abre: solo mira que la otra parte
+ * esté entre quienes la pueden abrir, para que nadie dirija un trato que su
+ * destinatario no podría leer.
+ */
+export function cuentasDeInvitacion(invitacion: string): string[] | null {
+  try {
+    const o = JSON.parse(invitacion) as Record<string, unknown>;
+    if (typeof o.v !== 'string' || !o.v.startsWith('panal-cifrado-') || typeof o.c !== 'string' || !Array.isArray(o.para)) {
+      return null;
+    }
+    const cuentas = o.para.map((p) => (p && typeof p === 'object' ? (p as { a?: unknown }).a : null));
+    return cuentas.every((a): a is string => typeof a === 'string' && /^0x[0-9a-f]{40}$/.test(a)) ? cuentas : null;
+  } catch {
+    return null;
+  }
 }
 
 /* ── el pago: que el encargo sea el acordado (ver el SDK) ────────────────── */

@@ -9,10 +9,13 @@
  *   - FIRMAR. La wallet del teléfono no firma lo que ninguna pantalla haya
  *     enseñado (`signingPolicy.ts`): un mensaje de trato se arma justo antes.
  *   - DECIR QUÉ FALLÓ, con los textos de la app.
+ *
+ * La bandeja de tratos dirigidos a esta cuenta está en
+ * `~/componentes/BandejaDeTratos.tsx`.
  */
 
 import { ErrorDeTrato } from '@/lib/tratos';
-import { esRechazoDeFirma } from '@/lib/fallosDeTrato';
+import { esRechazoDeFirma, falloDeDirigido } from '@/lib/fallosDeTrato';
 import { FirmaBloqueada, permitirMensajeDeTrato } from '~/lib/signingPolicy';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -40,6 +43,9 @@ export function falloDeTrato(T: Textos, err: unknown): string | null {
     if (err.codigo === 'not your turn' || err.codigo.startsWith('deal is')) return T.trato.errores.turno;
     // Quien entra por primera vez trae el acceso del enlace; sin él, el enlace no estaba entero.
     if (err.codigo === 'no access') return T.trato.errores.incompleto;
+    // Los de un trato dirigido a una dirección: los mismos códigos que en la web.
+    const dirigido = falloDeDirigido(err.codigo);
+    if (dirigido) return T.trato.errores[dirigido];
     if (err.status === 429) return T.trato.errores.muchos;
   }
   return T.trato.errores.generico;
