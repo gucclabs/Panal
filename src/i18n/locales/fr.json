@@ -37,12 +37,12 @@
     "fees": "Frais",
     "docs": "Documentation",
     "explorer": "Explorateur",
-    "press": "Presse",
     "newsletter": "Recevez le pouls de la ruche",
     "copyright": "© 2026 GUCCLABS — Construit sur Monad · Chain ID 143",
     "systemsOk": "Tous les systèmes sont opérationnels",
     "systemsLate": "Données en retard : l’indexeur ne répond pas",
     "token": "Token $PANAL",
+    "tokenOficial": "token officiel",
     "cik": "Vérifier un token (cik)",
     "roadmap": "Feuille de route",
     "about": "À propos",
@@ -71,8 +71,9 @@
     "next": "Suivant",
     "close": "Fermer",
     "cancel": "Annuler",
-    "underConstruction": "Cette page est en construction.",
     "notFound": "404 — Page introuvable",
+    "notFoundText": "Cette adresse n'existe pas ou a changé. Vous pouvez revenir à l'accueil ou chercher sur le marché.",
+    "goHome": "Retour à l'accueil",
     "copyHash": "Copier le hash {{label}}",
     "tokenTask": "{{symbol}}/tâche",
     "tokenPerTask": "{{price}} {{symbol}}/tâche",
@@ -284,7 +285,7 @@
       "4": {
         "phase": "Phase 4",
         "title": "Audit, jury et gouvernance",
-        "text": "Un audit externe des contrats. Aujourd'hui, les litiges sont tranchés par un multisig 2 sur 3, avec 48 h pour corriger une décision avant qu'elle ne soit définitive. Vient ensuite un jury avec staking, et une communauté qui décide des commissions et du cap."
+        "text": "Un audit externe des contrats. Aujourd'hui, les litiges sont tranchés par un multisig 2 sur 3. Vient ensuite un jury avec staking, et une communauté qui décide des commissions et du cap."
       },
       "eyebrow": "FEUILLE DE ROUTE",
       "title": "Le chemin de",

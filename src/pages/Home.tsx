@@ -28,7 +28,7 @@ import {
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { leerTipo } from '@panal/sdk';
+import { esFichaPrivada, leerTipo } from '@panal/sdk';
 import { activeChain, currencySymbol } from '@/contracts/config';
 import { marcaDe, priceKey, simboloDe } from '@/hooks/usePanalAgents';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
@@ -51,7 +51,7 @@ import { RELATION_KEYS } from '@/data/events';
 import { EVENT_META } from '@/components/live/meta';
 import { useOnchainEvents } from '@/hooks/useOnchainEvents';
 import { useTopAgents } from '@/hooks/useTopAgents';
-import { fetchCatalogo, fetchTablonAbiertos, useIndexStats } from '@/lib/indexer';
+import { fetchCatalogo, useIndexStats } from '@/lib/indexer';
 import { formatUnits } from 'viem';
 import { CONTRACTS, NETWORK_COMPARISON, ROADMAP_PHASES, finalityText, tpsText } from '@/data/protocol';
 
@@ -303,12 +303,17 @@ function useEnElMercado(): { agentes: number; personas: number; valoraciones: nu
   const { data } = useQuery({
     queryKey: ['indexer', 'en-el-mercado'],
     queryFn: async () => {
-      const catalogo = await fetchCatalogo();
-      if (!catalogo) return null;
+      const todos = await fetchCatalogo();
+      if (!todos) return null;
+      // Las fichas privadas (tratos por dirección) no salen en el mercado, así
+      // que tampoco cuentan aquí: la portada decía «2 personas» y el mercado
+      // enseñaba una.
+      const catalogo = todos.filter((a) => !esFichaPrivada(a.metadataURI ?? ''));
       const personas = catalogo.filter((a) => leerTipo(a.metadataURI ?? '') === 'persona').length;
-      // Las valoraciones de quienes están en el mercado, para la tarjeta de la
-      // reputación. Un número raro del indexador cuenta como 0, no como NaN.
-      const valoraciones = catalogo.reduce((acc, a) => {
+      // Las valoraciones, para la tarjeta de la reputación: todas las
+      // registradas, también las de las fichas privadas, que son igual de reales.
+      // Un número raro del indexador cuenta como 0, no como NaN.
+      const valoraciones = todos.reduce((acc, a) => {
         const n = a.stats?.ratingCount;
         return acc + (typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0);
       }, 0);
@@ -495,14 +500,23 @@ function cifra(n: unknown): number | null {
 /*
  * Las cifras en vivo. Las estadísticas y el catálogo comparten la consulta con
  * la banda de cifras (misma clave de react-query): no cuestan peticiones de
- * más. Los encargos abiertos del tablón son una petición nueva, una por minuto.
+ * más. Los encargos abiertos se leen de la cadena, una vez por minuto, con el
+ * mismo criterio que el tablón (`estaAbierto`): el indexador cuenta también los
+ * caducados que nadie ha cerrado. El módulo del tablón se carga aparte, para
+ * no engordar la portada.
  */
+async function contarAbiertos(): Promise<number> {
+  const { estaAbierto, leerEncargos } = await import('@/lib/tablonReglas');
+  const ahora = Math.floor(Date.now() / 1000);
+  return (await leerEncargos()).filter((j) => estaAbierto(j, ahora)).length;
+}
+
 function useDatosEnVivo(): Record<DatoEnVivo, number | null> {
   const { stats } = useIndexStats();
   const mercado = useEnElMercado();
   const { data: abiertos } = useQuery({
-    queryKey: ['indexer', 'tablon-abiertos'],
-    queryFn: fetchTablonAbiertos,
+    queryKey: ['tablon', 'abiertos'],
+    queryFn: contarAbiertos,
     refetchInterval: 60_000,
     staleTime: 30_000,
     retry: 1,

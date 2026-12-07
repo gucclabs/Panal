@@ -12,6 +12,7 @@ import { decimalesDe } from '@/contracts/config';
 import { shortAddress } from '@/hooks/useWallet';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { cn } from '@/lib/utils';
+import { idiomaDelDocumento } from '@/lib/idiomaActual';
 
 export const BOTON =
   'inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-[0.8125rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40';
@@ -24,13 +25,16 @@ export const CAMPO =
   'w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none';
 
 /**
- * «1.5» o «2,066,000» a partir de wei: tres decimales como mucho, sin ceros de
- * cola y con separador de miles, que en $PANAL las cantidades son de siete
- * cifras. Con punto decimal, como el resto de cantidades de la web.
+ * «1,5» o «2.066.000» (en español) a partir de wei: tres decimales como mucho,
+ * sin ceros de cola y con separador de miles, que en $PANAL las cantidades son
+ * de siete cifras. Antes iba siempre en inglés, y en español «106,301 MON» se
+ * leía como ciento seis.
  */
 /** Un importe en su moneda: USDC lleva 6 decimales, MON y $PANAL 18 (sin moneda, 18). */
 export function cantidad(wei: bigint, moneda?: string | null): string {
-  return Number(formatUnits(wei, decimalesDe(moneda))).toLocaleString('en-US', { maximumFractionDigits: 3 });
+  // En el idioma de quien lee: en español «106.301», no «106,301». Es solo para
+  // mostrar; un campo que se relee como número no puede partir de aquí.
+  return Number(formatUnits(wei, decimalesDe(moneda))).toLocaleString(idiomaDelDocumento(), { maximumFractionDigits: 3 });
 }
 
 /**

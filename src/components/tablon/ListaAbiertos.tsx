@@ -13,11 +13,10 @@ import { Link } from 'react-router-dom';
 import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
 import { Lock, TriangleAlert } from 'lucide-react';
-import { parseUnits, type Address } from 'viem';
+import { formatUnits, parseUnits, type Address } from 'viem';
 import { decimalesDe } from '@/contracts/config';
 import {
   CATEGORIAS_TABLON,
-  EstadoTablon,
   ModoTablon,
   audienciaAdmite,
   type AudienciaTablon,
@@ -31,7 +30,7 @@ import { useAhora } from '@/hooks/useAhora';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import { useFirmaDelTablon } from '@/hooks/useFirmaDelTablon';
 import type { DatosDelTablon } from '@/hooks/useTablonReglas';
-import { claveDeMotivo, enTablon, firmarYEsperar, simboloDe } from '@/lib/tablonReglas';
+import { claveDeMotivo, enTablon, estaAbierto, firmarYEsperar, simboloDe } from '@/lib/tablonReglas';
 import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
@@ -82,10 +81,8 @@ export default function ListaAbiertos({ datos, yo, esAgente, misCategorias, miTi
   const abiertos = useMemo(
     () =>
       datos.encargos.filter((j) => {
-        if (j.estado !== EstadoTablon.Publicado) return false;
         // Lo que ya no se puede coger ni ofertar no es tablón: es espera.
-        if (ahora > j.caducaEn) return false;
-        if (j.modo === ModoTablon.Seleccion && ahora >= j.publicadoEn + j.ventanaOfertasS) return false;
+        if (!estaAbierto(j, ahora)) return false;
         if (categoria === 'mias') return misCategorias.includes(j.categoria);
         if (categoria === 'personas' || categoria === 'agentes') return datos.audiencias.get(j.id.toString()) === categoria;
         if (categoria !== 'todas') return j.categoria === categoria;
@@ -348,7 +345,9 @@ function FormOferta({ job, previa, onHecho }: { job: EncargoConReglas; previa?: 
   const duracion = useDuracion();
   const { ejecutar, ocupado } = useFirmaDelTablon();
   const simbolo = simboloDe(job.moneda);
-  const [precio, setPrecio] = useState(cantidad(previa?.precio ?? job.importe, job.moneda));
+  // Sin separadores de miles: el campo se relee como número. Con `cantidad()`
+  // salía «100,000», la coma pasaba a punto y la oferta se mandaba por 100.
+  const [precio, setPrecio] = useState(formatUnits(previa?.precio ?? job.importe, decimalesDe(job.moneda)));
   const plazos = [...new Set([...PLAZOS_OFERTA.filter((p) => p < job.plazoEntregaS), job.plazoEntregaS])].sort((a, b) => a - b);
   const [plazo, setPlazo] = useState(previa?.plazoEntregaS ?? job.plazoEntregaS);
   const precioStr = precio.replace(',', '.').trim();

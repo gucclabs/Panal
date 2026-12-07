@@ -154,6 +154,8 @@ export const PANAL_ESCROW_V2_ADDRESS = V2_ADDRESSES.escrow as `0x${string}`;
 export const PANAL_REGISTRY_V3_ADDRESS = DIRECCIONES_SDK.registry as `0x${string}`;
 
 const EXPLORER_BASE = IS_MAINNET ? 'https://monadvision.com' : 'https://testnet.monadvision.com';
+/** La portada del explorador, para el pie de la web. */
+export const EXPLORER_HOME = EXPLORER_BASE;
 export const EXPLORER_TX = (hash: string) => `${EXPLORER_BASE}/tx/${hash}`;
 export const EXPLORER_ADDRESS = (addr: string) => `${EXPLORER_BASE}/address/${addr}`;
 

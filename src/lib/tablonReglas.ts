@@ -59,6 +59,8 @@ import {
   tablonEntregaSignMessage,
   tablonResultadoSignMessage,
   verifyFileBytes,
+  EstadoTablon,
+  ModoTablon,
   type Acceso,
   type ArchivoParaSubir,
   type EncargoConReglas,
@@ -189,6 +191,21 @@ export async function leerEncargos(limite = 200): Promise<EncargoConReglas[]> {
     encargosDe('v2', limite),
   ]);
   return [...v25, ...v2].sort((a, b) => b.publicadoEn - a.publicadoEn).slice(0, limite);
+}
+
+/**
+ * Si un encargo se puede coger u ofertar ahora mismo: publicado, sin caducar y,
+ * si es de selección, con la ventana de ofertas abierta. Es lo que el tablón
+ * enseña como abierto y lo que cuenta la portada. El indexador no sirve para
+ * esto: sigue marcando como publicado un encargo caducado hasta que alguien
+ * recupera el dinero, y la portada llegó a contar cinco que el tablón no
+ * enseñaba.
+ */
+export function estaAbierto(j: EncargoConReglas, ahora: number): boolean {
+  if (j.estado !== EstadoTablon.Publicado) return false;
+  if (ahora > j.caducaEn) return false;
+  if (j.modo === ModoTablon.Seleccion && ahora >= j.publicadoEn + j.ventanaOfertasS) return false;
+  return true;
 }
 
 /** Las ofertas de varios encargos de selección, por número de encargo (de fuera). */
