@@ -308,6 +308,13 @@ html, body { overflow-x: clip; }
   font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', 'Inter', system-ui, sans-serif;
   line-height: 2;
 }
+/* El Nastaliq es mucho más alto que las letras latinas: al tamaño de los
+   titulares grandes, el de la portada (tres líneas) llenaba la pantalla y se
+   montaba sobre el logo. Más pequeño y con aire entre líneas. */
+:lang(ur) .display-xl {
+  font-size: clamp(2.25rem, 4.5vw, 4rem);
+  line-height: 1.3;
+}
 
 /* RTL — fixes globales básicos */
 [dir='rtl'] .text-left {
