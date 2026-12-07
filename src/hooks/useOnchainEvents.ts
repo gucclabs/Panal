@@ -33,7 +33,7 @@ import { numeroVisible } from '@/lib/escrow';
 import { formatMon } from '@/data/agents';
 import { truncateHash } from '@/data/events';
 import type { LiveEvent, PartyKind } from '@/data/events';
-import { fetchCatalogo, fetchEventosRecientes, type IndexedEvent } from '@/lib/indexer';
+import { fetchCatalogo, fetchEventosDeTarea, fetchEventosRecientes, type IndexedEvent } from '@/lib/indexer';
 
 const MAX_EVENTS = 30;
 /**
@@ -260,6 +260,60 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
 
 /* ---------- Fetch ---------- */
 
+/**
+ * Las tareas contratadas antes de la ventana de eventos recientes.
+ *
+ * Una tarea puede aprobarse meses después de contratarla: la #63 se contrató
+ * el 25-ago-2026 en $PANAL y se aprobó el 4-dic. Su contratación ya no estaba
+ * entre los últimos `PEDIDOS` eventos, así que el pago salía como «97,5 MON».
+ * La moneda y quién la hace no cambian nunca: se preguntan una vez por tarea
+ * (`/index/events?task=`) y se guardan mientras la página siga abierta.
+ */
+const tareasDeFuera = new Map<string, DeLaTarea>();
+/** Las que se preguntaron y no se encontraron, para no volver a preguntar en cada vuelta. */
+const sinContratacion = new Set<string>();
+/**
+ * Cuántas se preguntan como mucho en cada vuelta: el indexador admite 60
+ * peticiones por minuto y por IP, y el feed ya gasta una cada 10 s.
+ */
+const MAX_DE_FUERA = 4;
+/** Los eventos que se pintan con la moneda o el trabajador de su contratación. */
+const NECESITAN_CONTRATACION = new Set(['TaskDelivered', 'TaskCompleted', 'TaskClosed']);
+
+async function completarTareasDeFuera(ordenados: IndexedEvent[], tareas: Map<string, DeLaTarea>): Promise<void> {
+  const faltan: string[] = [];
+  // Basta con mirar los que pueden llegar a pintarse.
+  for (const ev of ordenados.slice(0, MAX_EVENTS * 2)) {
+    if (!NECESITAN_CONTRATACION.has(ev.event)) continue;
+    const id = String(ev.args?.taskId ?? '');
+    if (!/^\d{1,30}$/.test(id) || tareas.get(id)?.moneda || sinContratacion.has(id)) continue;
+    const guardada = tareasDeFuera.get(id);
+    if (guardada) {
+      tareas.set(id, { ...guardada, ...tareas.get(id) });
+      continue;
+    }
+    if (!faltan.includes(id)) faltan.push(id);
+  }
+  await Promise.all(
+    faltan.slice(0, MAX_DE_FUERA).map(async (id) => {
+      const suyos = await fetchEventosDeTarea(id);
+      if (suyos === null) return; // el indexador no contestó: se reintenta en la vuelta siguiente
+      const tarea: DeLaTarea = {};
+      for (const ev of suyos) {
+        if (ev.event !== 'TaskCreated' && ev.event !== 'TaskClaimed' && ev.event !== 'TaskAccepted') continue;
+        if (!tarea.trabajador && typeof ev.args?.worker === 'string') tarea.trabajador = ev.args.worker;
+        if (!tarea.moneda && typeof ev.args?.currency === 'string') tarea.moneda = ev.args.currency;
+      }
+      if (!tarea.moneda && !tarea.trabajador) {
+        sinContratacion.add(id);
+        return;
+      }
+      tareasDeFuera.set(id, tarea);
+      tareas.set(id, { ...tarea, ...tareas.get(id) });
+    }),
+  );
+}
+
 async function fetchOnchainEvents(prev: LiveEvent[] | undefined): Promise<LiveEvent[]> {
   const [eventos, q] = await Promise.all([fetchEventosRecientes(PEDIDOS), quienesSon()]);
   if (eventos === null) {
@@ -281,6 +335,7 @@ async function fetchOnchainEvents(prev: LiveEvent[] | undefined): Promise<LiveEv
     if (!tarea.moneda && typeof ev.args?.currency === 'string') tarea.moneda = ev.args.currency;
     tareas.set(id, tarea);
   }
+  await completarTareasDeFuera(ordenados, tareas);
 
   const nowSec = Math.floor(Date.now() / 1000);
   const fresh: LiveEvent[] = [];

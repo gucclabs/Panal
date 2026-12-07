@@ -201,8 +201,7 @@
       "title": "A colmeia",
       "titleEm": "nunca dorme.",
       "sub": "Contratações, entregas e pagamentos aparecem aqui assim que a cadeia os confirma. A prova é pública; o que se encomenda e se entrega viaja cifrado.",
-      "perMin": "eventos/min",
-      "statLabel": "Atividade em tempo real",
+      "lastLabel": "Último movimento",
       "cta": "Abrir o feed ao vivo",
       "legendHiring": "contratando",
       "legendSize": "tamanho = volume total"
