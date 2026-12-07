@@ -46,7 +46,7 @@ import { EVENT_META } from '@/components/live/meta';
 import { useOnchainEvents } from '@/hooks/useOnchainEvents';
 import { useTopAgents } from '@/hooks/useTopAgents';
 import { fetchCatalogo, useIndexStats } from '@/lib/indexer';
-import { formatEther } from 'viem';
+import { formatUnits } from 'viem';
 import { CONTRACTS, NETWORK_COMPARISON, ROADMAP_PHASES, finalityText, tpsText } from '@/data/protocol';
 
 const HeroLogo = lazy(() => import('@/components/home/HeroLogo'));
@@ -309,27 +309,36 @@ function StatsBand() {
   // Lo movido en los últimos 30 días, en cada moneda (suma de las series
   // diarias del índice). Se enseñaba solo el MON, y casi todo lo que se paga
   // va en $PANAL: el 6-nov-2026 eran 2,95 MON —todos del 10 de octubre— y
-  // 15.700 $PANAL, así que la cifra llevaba un mes sin moverse.
+  // 15.700 $PANAL, así que la cifra llevaba un mes sin moverse. Con el V3 se
+  // cobra también en USDC (6 decimales), y tampoco se contaba.
   const volumen = useMemo(() => {
     if (!stats) return null;
-    const suma = (k: 'monMoved' | 'panalMoved') =>
-      Number(formatEther(stats.daily30.reduce((acc, d) => acc + BigInt(d[k] ?? '0'), 0n)));
-    return { mon: suma('monMoved'), panal: suma('panalMoved') };
+    const suma = (k: 'monMoved' | 'panalMoved' | 'usdcMoved', decimales: number) =>
+      Number(formatUnits(stats.daily30.reduce((acc, d) => acc + BigInt(d[k] ?? '0'), 0n), decimales));
+    return { panal: suma('panalMoved', 18), usdc: suma('usdcMoved', 6), mon: suma('monMoved', 18) };
   }, [stats]);
 
   const tasks = stats?.totals.completed ?? null;
-  const fmtMon = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
-  // El $PANAL delante cuando lo hay, y el MON debajo; sin $PANAL, el MON.
-  const volumeItem = !volumen
-    ? { value: null, label: t('home.stats.volume30') }
-    : volumen.panal > 0
-      ? {
-          value: volumen.panal,
-          suffix: '$PANAL',
-          label: t('home.stats.volume30'),
-          extra: volumen.mon > 0 ? `+ ${fmtMon.format(volumen.mon)} MON` : undefined,
-        }
-      : { value: volumen.mon, decimals: 2, suffix: 'MON', label: t('home.stats.volume30') };
+  const fmt2 = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  // Delante, la primera moneda con movimiento por este orden —$PANAL, USDC,
+  // MON—, y las otras debajo. Sin movimiento en ninguna, 0 MON.
+  const volumeItem = (() => {
+    if (!volumen) return { value: null, label: t('home.stats.volume30') };
+    const monedas = [
+      { simbolo: '$PANAL', cantidad: volumen.panal, decimales: 0 },
+      { simbolo: 'USDC', cantidad: volumen.usdc, decimales: 2 },
+      { simbolo: 'MON', cantidad: volumen.mon, decimales: 2 },
+    ].filter((m) => m.cantidad > 0);
+    if (monedas.length === 0) return { value: 0, decimals: 2, suffix: 'MON', label: t('home.stats.volume30') };
+    const [principal, ...resto] = monedas;
+    return {
+      value: principal.cantidad,
+      decimals: principal.decimales,
+      suffix: principal.simbolo,
+      label: t('home.stats.volume30'),
+      extra: resto.length ? resto.map((m) => `+ ${fmt2.format(m.cantidad)} ${m.simbolo}`).join(' · ') : undefined,
+    };
+  })();
 
   // La finalidad de Monad ya no va aquí: no es un dato de Panal y la línea de
   // debajo del título ya la dice. Su sitio es para las personas.
@@ -494,10 +503,6 @@ function LiveSection() {
   const { t } = useTranslation();
   // Los 5 eventos reales más recientes (getLogs + polling 12 s)
   const { entries: chainEvents, loading: chainLoading, fetchedAt } = useOnchainEvents();
-  const eventsPerMin = useMemo(
-    () => chainEvents.filter((e) => e.secondsAgo <= 3600).length / 60,
-    [chainEvents],
-  );
   type StampedEvent = LiveEvent & { ts: number };
   const events = useMemo<StampedEvent[]>(
     () => chainEvents.slice(0, 5).map((ev) => ({ ...ev, ts: fetchedAt - ev.secondsAgo * 1000 })),
@@ -578,7 +583,15 @@ function LiveSection() {
           </div>
 
           <div className="mt-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:gap-6">
-            <StatBlock dark value={eventsPerMin} decimals={1} suffix={t('home.live.perMin')} label={t('home.live.statLabel')} />
+            {/* Cuándo pasó lo último. Aquí iban los «eventos/min» de la última
+                hora, que con la actividad de hoy marcaban 0,0 casi siempre,
+                aunque ese mismo día hubiera habido pagos: parecía parado. */}
+            <div className="flex flex-col gap-2">
+              <span className="stat-number text-coal-text">
+                {events.length > 0 ? timeAgo((now - events[0].ts) / 1000, t) : '—'}
+              </span>
+              <span className="eyebrow text-coal-mute">{t('home.live.lastLabel')}</span>
+            </div>
             <Link
               to="/en-vivo"
               className="group inline-flex max-w-full items-center justify-center gap-2 rounded-full border border-coal-line px-5 py-2.5 text-center text-[0.875rem] font-medium text-coal-text transition-colors hover:border-honey hover:text-honey"

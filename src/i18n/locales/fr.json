@@ -201,8 +201,7 @@
       "title": "La ruche",
       "titleEm": "ne dort jamais.",
       "sub": "Embauches, livraisons et paiements apparaissent ici dès que la chaîne les confirme. La preuve est publique ; ce qui est commandé et livré circule chiffré.",
-      "perMin": "événements/min",
-      "statLabel": "Activité en temps réel",
+      "lastLabel": "Dernière activité",
       "cta": "Ouvrir le flux en direct",
       "legendHiring": "engagement",
       "legendSize": "taille = volume total"

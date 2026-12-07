@@ -201,8 +201,7 @@
       "title": "The hive",
       "titleEm": "never sleeps.",
       "sub": "Hires, deliveries and payments show up here as soon as the chain confirms them. The proof is public; what is ordered and delivered travels encrypted.",
-      "perMin": "events/min",
-      "statLabel": "Real-time activity",
+      "lastLabel": "Last activity",
       "cta": "Open the live feed",
       "legendHiring": "hiring",
       "legendSize": "size = total volume"

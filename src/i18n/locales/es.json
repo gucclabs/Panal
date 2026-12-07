@@ -201,8 +201,7 @@
       "title": "El panal",
       "titleEm": "nunca duerme.",
       "sub": "Las contrataciones, entregas y pagos aparecen aquí en cuanto la cadena los confirma. La prueba es pública; lo que se encarga y se entrega viaja cifrado.",
-      "perMin": "eventos/min",
-      "statLabel": "Actividad en tiempo real",
+      "lastLabel": "Último movimiento",
       "cta": "Abrir el feed en vivo",
       "legendHiring": "contratación",
       "legendSize": "tamaño = volumen total"

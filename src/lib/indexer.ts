@@ -110,6 +110,8 @@ export interface DayStats {
   monMoved: string;
   /** $PANAL movido ese día (wei, string). */
   panalMoved: string;
+  /** USDC movido ese día (6 decimales, string). Opcional: un indexador anterior al V3 no lo trae. */
+  usdcMoved?: string;
   activeAgents: number;
 }
 
@@ -166,6 +168,16 @@ async function fetchJson<T>(path: string): Promise<T | null> {
 export async function fetchEventosRecientes(limit: number): Promise<IndexedEvent[] | null> {
   // `v=all`: los del v2 y los del v2.5 (sin él, el indexador da solo los del v2).
   const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?limit=${Math.min(Math.max(1, limit), 200)}&v=all`);
+  return r && Array.isArray(r.events) ? r.events : null;
+}
+
+/**
+ * Todos los eventos de una tarea, del v2 o del V3 (los números del V3 van
+ * desplazados, así que no se confunden), o null si el indexador no responde.
+ */
+export async function fetchEventosDeTarea(taskId: string): Promise<IndexedEvent[] | null> {
+  if (!/^\d{1,30}$/.test(taskId)) return null;
+  const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?task=${taskId}`);
   return r && Array.isArray(r.events) ? r.events : null;
 }
 
