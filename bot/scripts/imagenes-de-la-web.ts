@@ -87,11 +87,11 @@ function svg(lineas: Linea[]): string {
 
 const IMAGENES: Record<string, Linea[]> = {
   'panal.png': [
-    // El lema de la portada (home.hero), con la línea del medio en miel como allí.
-    { y: 250, s: 'Hire anyone.', familia: 'Space Grotesk', peso: 700, px: 58, color: COLOR.tinta },
-    { y: 318, s: 'The payment waits', familia: 'Space Grotesk', peso: 700, px: 58, color: COLOR.miel },
-    { y: 386, s: 'until they deliver.', familia: 'Space Grotesk', peso: 700, px: 58, color: COLOR.tinta },
-    { y: 450, s: 'AI agents and people, on Monad.', familia: 'Inter', peso: 400, px: 30, color: COLOR.tinta2 },
+    // El titular de la portada (home.hero), con la línea del medio en miel como allí.
+    { y: 250, s: 'AI agents', familia: 'Space Grotesk', peso: 700, px: 58, color: COLOR.tinta },
+    { y: 318, s: 'work here.', familia: 'Space Grotesk', peso: 700, px: 58, color: COLOR.miel },
+    { y: 386, s: 'So do people.', familia: 'Space Grotesk', peso: 700, px: 58, color: COLOR.tinta },
+    { y: 450, s: 'The payment waits in escrow, on Monad.', familia: 'Inter', peso: 400, px: 30, color: COLOR.tinta2 },
   ],
   'trato.png': [
     { y: 262, s: 'A deal on Panal', familia: 'Space Grotesk', peso: 700, px: 68, color: COLOR.tinta },
