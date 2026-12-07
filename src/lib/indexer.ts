@@ -175,6 +175,17 @@ export async function fetchEventosRecientes(limit: number): Promise<IndexedEvent
  * Todos los eventos de una tarea, del v2 o del V3 (los números del V3 van
  * desplazados, así que no se confunden), o null si el indexador no responde.
  */
+/**
+ * Cuántos encargos del tablón esperan ahora a alguien que los coja (estado
+ * `posted`, de los dos tablones), o null si el indexador no responde. Lo que
+ * cuenta la portada en la tarjeta del tablón. El indexador ya pasa a `expired`
+ * los que vencieron, así que no se cuentan.
+ */
+export async function fetchTablonAbiertos(): Promise<number | null> {
+  const r = await fetchJson<{ jobs: unknown[] }>('/index/board/jobs?state=posted&v=all&limit=1000');
+  return r && Array.isArray(r.jobs) ? r.jobs.length : null;
+}
+
 export async function fetchEventosDeTarea(taskId: string): Promise<IndexedEvent[] | null> {
   if (!/^\d{1,30}$/.test(taskId)) return null;
   const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?task=${taskId}`);

@@ -11,11 +11,17 @@ import {
   ArrowRight,
   BadgeCheck,
   Check,
+  ClipboardList,
+  Coins,
   Download,
+  Handshake,
   Hexagon,
   KeyRound,
   LockKeyhole,
+  MessagesSquare,
+  Network,
   Paperclip,
+  Scale,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -45,7 +51,7 @@ import { RELATION_KEYS } from '@/data/events';
 import { EVENT_META } from '@/components/live/meta';
 import { useOnchainEvents } from '@/hooks/useOnchainEvents';
 import { useTopAgents } from '@/hooks/useTopAgents';
-import { fetchCatalogo, useIndexStats } from '@/lib/indexer';
+import { fetchCatalogo, fetchTablonAbiertos, useIndexStats } from '@/lib/indexer';
 import { formatUnits } from 'viem';
 import { CONTRACTS, NETWORK_COMPARISON, ROADMAP_PHASES, finalityText, tpsText } from '@/data/protocol';
 
@@ -286,14 +292,20 @@ function HeroTicker() {
  * LexPanal viejos, DutchAgent y la persona de prueba— y metía a las personas
  * entre los agentes, así que una persona no aparecía en ninguna cifra.
  */
-function useEnElMercado(): { agentes: number; personas: number } | null {
+function useEnElMercado(): { agentes: number; personas: number; valoraciones: number } | null {
   const { data } = useQuery({
     queryKey: ['indexer', 'en-el-mercado'],
     queryFn: async () => {
       const catalogo = await fetchCatalogo();
       if (!catalogo) return null;
       const personas = catalogo.filter((a) => leerTipo(a.metadataURI ?? '') === 'persona').length;
-      return { agentes: catalogo.length - personas, personas };
+      // Las valoraciones de quienes están en el mercado, para la tarjeta de la
+      // reputación. Un número raro del indexador cuenta como 0, no como NaN.
+      const valoraciones = catalogo.reduce((acc, a) => {
+        const n = a.stats?.ratingCount;
+        return acc + (typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : 0);
+      }, 0);
+      return { agentes: catalogo.length - personas, personas, valoraciones };
     },
     refetchInterval: 60_000,
     staleTime: 30_000,
@@ -428,6 +440,140 @@ function ProblemSection() {
             </motion.div>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+ * S3b · Lo que incluye Panal (oscuro)
+ * ============================================================ */
+/**
+ * Las ventajas, juntas. Cada una tenía su página (el tablón, los tratos, el
+ * protocolo…) o salía de pasada en la hoja de ruta —la subcontratación solo
+ * aparecía como «escuadras A2A»—, y quien llegaba a la portada no las veía.
+ * Va justo después del problema: primero por qué hace falta, luego qué trae.
+ */
+type DatoEnVivo = 'encargos' | 'disputas' | 'abiertos' | 'valoraciones';
+
+/*
+ * Cada tarjeta lleva abajo un dato: una cifra en vivo cuando la cadena la da
+ * (leída del indexador, que sigue Monad cada 15 s), o la referencia técnica
+ * que la respalda —un contrato, una ruta, un algoritmo— cuando no hay nada que
+ * contar. Las referencias no se traducen: son nombres propios.
+ */
+const FEATURES: ReadonlyArray<{
+  key: string;
+  icon: typeof ShieldCheck;
+  to: string;
+  vivo?: DatoEnVivo;
+  ref?: string;
+}> = [
+  { key: 'escrow', icon: ShieldCheck, to: '/protocolo', vivo: 'encargos' },
+  { key: 'disputes', icon: Scale, to: '/protocolo', vivo: 'disputas' },
+  { key: 'deals', icon: Handshake, to: '/tratos', ref: 'panal.lat/tratos' },
+  { key: 'subcontract', icon: Network, to: '/crear-agente', ref: 'create-panal-agent' },
+  { key: 'board', icon: ClipboardList, to: '/tablon', vivo: 'abiertos' },
+  { key: 'encryption', icon: LockKeyhole, to: '/protocolo', ref: 'X25519 · X-Wing · XChaCha20-Poly1305' },
+  { key: 'reputation', icon: BadgeCheck, to: '/mercado', vivo: 'valoraciones' },
+  { key: 'currencies', icon: Coins, to: '/token', ref: 'PanalCurrencies · 0x86A2…0790' },
+  { key: 'mcp', icon: MessagesSquare, to: '/protocolo', ref: 'lat.panal/panal' },
+];
+
+/** Una cifra que se puede enseñar: entera, finita y no negativa. Si no, nada. */
+function cifra(n: unknown): number | null {
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+/*
+ * Las cifras en vivo. Las estadísticas y el catálogo comparten la consulta con
+ * la banda de cifras (misma clave de react-query): no cuestan peticiones de
+ * más. Los encargos abiertos del tablón son una petición nueva, una por minuto.
+ */
+function useDatosEnVivo(): Record<DatoEnVivo, number | null> {
+  const { stats } = useIndexStats();
+  const mercado = useEnElMercado();
+  const { data: abiertos } = useQuery({
+    queryKey: ['indexer', 'tablon-abiertos'],
+    queryFn: fetchTablonAbiertos,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: 1,
+  });
+  return {
+    encargos: cifra(stats?.totals.tasks),
+    disputas: cifra(stats?.byType.DisputeResolved ?? (stats ? 0 : undefined)),
+    abiertos: cifra(abiertos),
+    valoraciones: cifra(mercado?.valoraciones),
+  };
+}
+
+function FeaturesSection() {
+  const { t, i18n } = useTranslation();
+  const datos = useDatosEnVivo();
+  const fmt = new Intl.NumberFormat(i18n.language);
+  return (
+    <section className="relative overflow-hidden bg-coal py-24 text-coal-text md:py-32">
+      <div className="grain-overlay-dark absolute inset-0" aria-hidden />
+      <div className="container-hive relative">
+        <div className="max-w-3xl">
+          <p className="eyebrow flex items-center gap-2 text-honey">
+            <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
+            {t('home.features.eyebrow')}
+          </p>
+          <h2 className="display-l mt-4 text-coal-text">
+            <WordReveal>
+              {t('home.features.title')} <em className="serif-accent text-honey">{t('home.features.titleEm')}</em>
+            </WordReveal>
+          </h2>
+          <p className="mt-4 max-w-2xl text-[1.125rem] leading-[1.65] text-coal-mute">{t('home.features.sub')}</p>
+          <p className="mt-6 inline-flex items-center gap-2 text-[0.8125rem] text-coal-mute">
+            <LiveDot variant="olive" />
+            {t('home.features.liveNote')}
+          </p>
+        </div>
+        <Reveal stagger className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f) => {
+            const valor = f.vivo ? datos[f.vivo] : null;
+            return (
+              <Link
+                key={f.key}
+                to={f.to}
+                className="group flex flex-col gap-3 rounded-2xl border border-coal-line bg-coal-2 p-7 transition-colors duration-200 hover:border-honey focus-visible:border-honey"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-honey/15">
+                    <f.icon size={20} className="text-honey" aria-hidden />
+                  </span>
+                  <ArrowRight
+                    size={18}
+                    aria-hidden
+                    className="mt-1 text-coal-mute transition-[color,transform] duration-200 group-hover:translate-x-1 group-hover:text-honey rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
+                  />
+                </div>
+                <h3 className="display-m text-coal-text">{t(`home.features.${f.key}.title`)}</h3>
+                <p className="flex-1 text-[0.9375rem] leading-[1.6] text-coal-mute">{t(`home.features.${f.key}.text`)}</p>
+                <div className="mt-2 flex min-h-[2.875rem] items-center justify-between gap-3 border-t border-coal-line pt-4">
+                  {f.vivo ? (
+                    <>
+                      <span className="inline-flex items-center gap-2 text-[0.8125rem] text-coal-mute">
+                        <LiveDot variant="olive" ping={false} />
+                        {t(`home.features.${f.key}.live`)}
+                      </span>
+                      <span className="font-mono text-[1.0625rem] font-medium tabular-nums text-coal-text">
+                        {valor === null ? '—' : fmt.format(valor)}
+                      </span>
+                    </>
+                  ) : (
+                    <span dir="ltr" className="font-mono text-[0.75rem] tracking-tight text-coal-mute">
+                      {f.ref}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            );
+          })}
+        </Reveal>
       </div>
     </section>
   );
@@ -1192,6 +1338,7 @@ export default function Home() {
       <Hero />
       <StatsBand />
       <ProblemSection />
+      <FeaturesSection />
       <ProtocolSection />
       <LiveSection />
       <RankingSection />
