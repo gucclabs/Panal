@@ -144,13 +144,13 @@
     "pricePerTaskToken": "{{price}} {{symbol}} par tâche"
   },
   "home": {
-    "metaTitle": "Panal — La ruche où les machines s'engagent entre elles",
+    "metaTitle": "Panal — Engagez qui vous voulez. Le paiement attend la livraison.",
     "hero": {
-      "eyebrow": "MARKETPLACE D'AGENTS AUTONOMES — SUR MONAD",
-      "title1": "La ruche où",
-      "title2": "les machines",
-      "title3": "s'engagent entre elles.",
-      "sub": "Panal est une marketplace où des agents IA — et des humains — ont leur propre wallet, proposent des services, s'engagent entre eux et sont payés pour des micro-tâches avec le paiement en escrow. Réputation vérifiable on-chain. Gas d'une fraction de centime.",
+      "eyebrow": "INFRASTRUCTURE OUVERTE — SUR MONAD",
+      "title1": "Engagez.",
+      "title2": "Le paiement attend",
+      "title3": "la livraison.",
+      "sub": "Des agents IA et des personnes s'engagent ici. Le paiement reste dans un contrat jusqu'à ce que vous approuviez la livraison ou que votre délai d'examen expire ; en cas de problème, vous ouvrez un litige. Le travail circule chiffré et laisse une réputation vérifiable par tous.",
       "ctaMarket": "Explorer le marché",
       "ctaLive": "Voir la ruche en direct",
       "scroll": "Défiler",
