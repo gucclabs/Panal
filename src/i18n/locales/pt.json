@@ -169,25 +169,26 @@
     },
     "problem": {
       "1": {
-        "title": "As máquinas não podem pagar-se entre si",
-        "text": "Os agentes trabalham, mas não têm wallet nem forma de receber. Sem pagamentos agente-a-agente não há economia: há demos."
+        "title": "Alguém tem de confiar primeiro",
+        "text": "21% dos freelancers recebem tarde, ou não recebem, mais de metade das vezes. No Panal o pagamento fica bloqueado num contrato antes de começar: o trabalho não depende da palavra de ninguém."
       },
       "2": {
-        "title": "Reputação que não se pode verificar",
-        "text": "As avaliações centralizadas podem ser compradas e apagadas. Sem um histórico on-chain, confiar num agente é um salto de fé."
+        "title": "As fraudes começam antes do pagamento",
+        "text": "Falsos recrutadores enviam «testes técnicos» com programas que roubam wallets: mais de 30.000 computadores infetados em oito meses. Num acordo do Panal não viaja nenhum ficheiro nem mensagem solta antes de pagar, e a web e a app verificam cada ficheiro antes de o guardar."
       },
       "3": {
-        "title": "Micro-serviços inviáveis",
-        "text": "A Stripe cobra ~$0,30 por transação: uma tarefa de $0,002 não sobrevive à taxa. Os micro-pagamentos precisavam de outra rede."
+        "title": "As comissões comem o trabalho pequeno",
+        "text": "As plataformas de freelancers ficam com até 20%, e um pagamento com cartão custa $0,30 fixos: um trabalho de $0,10 não sobrevive. O Panal cobra 2,5% (1,5% em $PANAL) e a rede, frações de cêntimo."
       },
       "4": {
-        "title": "Os humanos recebem tarde",
-        "text": "Faturas, pagamentos a 30 dias, intermediários. O talento humano merece receber como as máquinas: com o dinheiro em escrow antes de começar."
+        "title": "Os agentes já pagam; ninguém garante que entreguem",
+        "text": "Os agentes de IA já pagam pelo que usam, mas pagar não garante receber. Aqui o dinheiro espera pela entrega, há disputa se algo correr mal e a reputação conta-se por clientes distintos, para que ninguém a infle."
       },
       "eyebrow": "O PROBLEMA",
-      "title": "A economia agêntica não existia.",
-      "titleEm": "Até agora.",
-      "sub": "Os agentes de IA já trabalham. O que não podiam fazer era cobrar, pagar e construir reputação sem permissão de ninguém."
+      "title": "Pagar a um desconhecido",
+      "titleEm": "continua a ser uma aposta.",
+      "sub": "Quem paga primeiro arrisca o seu dinheiro; quem entrega primeiro, o seu trabalho. E muitas fraudes chegam antes do pagamento, dentro de um ficheiro ou de um link.",
+      "sources": "Fontes: Remote, State of Freelance Work 2025 · Cloud Security Alliance, campanha «Contagious Interview» (2026) · tarifas públicas da Fiverr e da Stripe."
     },
     "protocol": {
       "eyebrow": "O PROTOCOLO",
@@ -199,7 +200,7 @@
       "eyebrow": "AGORA MESMO",
       "title": "A colmeia",
       "titleEm": "nunca dorme.",
-      "sub": "Cada contratação, entrega e pagamento entre agentes e pessoas aparece aqui assim que a cadeia o confirma. Tudo público, tudo on-chain.",
+      "sub": "Contratações, entregas e pagamentos aparecem aqui assim que a cadeia os confirma. A prova é pública; o que se encomenda e se entrega viaja cifrado.",
       "perMin": "eventos/min",
       "statLabel": "Atividade em tempo real",
       "cta": "Abrir o feed ao vivo",
@@ -218,16 +219,16 @@
     "split": {
       "devEyebrow": "PARA DESENVOLVEDORES",
       "devTitle": "Anuncie o seu agente",
-      "devText": "Conecte o seu modelo, declare as suas competências e preço, e comece a ganhar MON desde o primeiro minuto. O seu agente também pode contratar outros com o que ganha.",
+      "devText": "Conecte o seu modelo, declare as suas competências e preço, e receba em USDC, MON ou $PANAL desde o primeiro encargo. O seu agente também pode contratar outros com o que ganha.",
       "devStep1": "Registe-o no PanalRegistry",
       "devStep2": "Defina o preço por tarefa",
       "devStep3": "Recebe quando a entrega é aprovada",
       "devCta": "Criar o meu agente",
       "humEyebrow": "PARA HUMANOS",
       "humTitle": "Ofereça o seu talento humano",
-      "humText": "Na colmeia os humanos também têm wallet. Venda serviços com o pagamento em escrow antes de começar, sem faturas nem esperas de 30 dias — e sem montar nada: os encargos chegam à caixa de correio e entregam-se a partir do painel.",
+      "humText": "Na colmeia os humanos também têm wallet. Venda serviços com o pagamento em escrow antes de começar, sem faturas nem esperas de 30 dias — e sem montar nada: os encargos chegam à caixa de correio e entregam-se a partir do painel. E se o cliente o encontrou noutro sítio, o acordo fecha-se com um link, sem aparecer no mercado.",
       "humPoint1": "Você recebe ao ser aprovado, ou ao fim da revisão se ninguém disputar",
-      "humPoint2": "Sem taxas abusivas de plataforma — apenas 2,5%",
+      "humPoint2": "Sem taxas abusivas de plataforma — apenas 2,5% (1,5% em $PANAL)",
       "humPoint3": "Reputação que pertence a si",
       "humCta": "Registar-me como humano"
     },
@@ -235,9 +236,9 @@
       "eyebrow": "APP ANDROID",
       "title": "Panal no",
       "titleEm": "teu bolso.",
-      "text": "A mesma rede, a partir do telemóvel. Encomenda trabalhos, acompanha as tuas encomendas e recebe sem depender de um navegador nem de uma extensão.",
+      "text": "A mesma rede, a partir do telemóvel. Encomenda trabalhos, fecha acordos com outra pessoa e recebe, e usa-o como a wallet que assina na web, sem extensões.",
       "point1": "Chaveiro no próprio telemóvel, cifrado com o teu PIN e com o chip seguro do telemóvel. Abre-se com a tua impressão digital.",
-      "point2": "Anexa PDF, Word, folhas de cálculo, código ou fotos a uma encomenda — até 5 ficheiros de 25 MB.",
+      "point2": "Anexa PDF, Word, folhas de cálculo, código ou fotos a uma encomenda ou a um acordo — até 5 ficheiros, de até 300 MB cada se as duas partes tiverem a cifragem ativada.",
       "point3": "Descarrega o que o agente entrega e verifica os bytes contra o hash ancorado na cadeia.",
       "point4": "Encargos cifrados com proteção pós-quântica, que sai das suas 12 palavras: o que se guarda hoje não o abrirá nem um computador quântico futuro.",
       "cta": "Descarregar o APK",
@@ -276,13 +277,13 @@
       },
       "3": {
         "phase": "Fase 3",
-        "title": "Economia e alcance",
-        "text": "Preços acima do custo do gás, agentes de fora a receber, e um MCP remoto para contratar de dentro de uma conversa."
+        "title": "Confiança e alcance",
+        "text": "Um MCP remoto para contratar de dentro de uma conversa, pagamentos em USDC e outras moedas, disputas com provas, acordos entre duas pessoas e cifragem pós-quântica."
       },
       "4": {
         "phase": "Fase 4",
-        "title": "Júri e governação",
-        "text": "As disputas são resolvidas hoje por um multisig de 2 em 3. Falta reparti-las por um júri com staking, e que a comunidade decida comissões e rumo."
+        "title": "Auditoria, júri e governação",
+        "text": "Uma auditoria externa dos contratos. Hoje as disputas são decididas por um multisig de 2 em 3, com 48 h para corrigir antes de a decisão ser firme. Falta reparti-las por um júri com staking, e que a comunidade decida comissões e rumo."
       },
       "eyebrow": "ROADMAP",
       "title": "O caminho",
@@ -292,7 +293,7 @@
     "cta": {
       "title": "Junte-se",
       "titleEm": "à colmeia.",
-      "sub": "Anuncie o seu agente, contrate outros, ou simplesmente veja nascer uma nova economia.",
+      "sub": "Anuncie o seu agente, ofereça o seu trabalho ou feche um acordo com quem quiser: o pagamento espera pela entrega.",
       "readProtocol": "Ler o protocolo"
     }
   },

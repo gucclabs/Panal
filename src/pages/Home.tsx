@@ -390,6 +390,8 @@ function ProblemSection() {
           <p className="mt-4 max-w-md text-[1.125rem] leading-[1.65] text-ink-2">
             {t('home.problem.sub')}
           </p>
+          {/* De dónde salen las cifras de las tarjetas: que se puedan comprobar. */}
+          <p className="mt-6 max-w-md text-[0.8125rem] leading-[1.6] text-ink-3">{t('home.problem.sources')}</p>
         </div>
         <div className="flex flex-col md:col-span-7">
           {PROBLEMS.map((p, i) => (
