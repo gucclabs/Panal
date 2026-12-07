@@ -15,23 +15,81 @@
   "compatibility_date": "2026-09-07",
 
   // El sitio es una SPA estática y Cloudflare sirve `dist/` sin pasar por código
-  // nuestro, con DOS excepciones: las fichas de los agentes y los tratos. Esas
-  // pasan por `worker/index.ts`, que les pone el título, la descripción y la
-  // imagen para que el enlace se vea al pegarlo en X, Telegram o WhatsApp.
+  // nuestro, con TRES excepciones que pasan por `worker/index.ts`: las fichas de
+  // los agentes y los tratos, a las que pone el título, la descripción y la
+  // imagen para que el enlace se vea al pegarlo en X, Telegram o WhatsApp, y las
+  // direcciones que no son de ninguna página, que salen con un 404.
   "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
 
-    // Solo estas rutas pasan por el Worker; todo lo demás se sirve como antes,
-    // sin invocarlo (y sin que cuente como petición del Worker). Con una lista
-    // aquí, Cloudflare deja de mirar `Sec-Fetch-Mode` para decidirlo: manda lo
-    // que diga la lista. Exige wrangler 4.20 o más nuevo.
-    "run_worker_first": ["/agente/*", "/trato/*"],
+    // Qué pasa por el Worker: todo (`/*`) MENOS lo que va con `!`, que se sirve
+    // como siempre, sin invocarlo y sin que cuente como petición del Worker. Las
+    // reglas con `!` mandan sobre `/*`, y `*` casa cualquier cosa, barras
+    // incluidas. Con una lista aquí, Cloudflare deja de mirar `Sec-Fetch-Mode`
+    // para decidirlo. Exige wrangler 4.20 o más nuevo.
+    //
+    // Así le llegan las fichas (`/agente/*`), los tratos (`/trato/*`) y las
+    // direcciones que no son de nada, a las que responde con un 404. Antes solo
+    // le llegaban las dos primeras, y una dirección inventada salía con un 200:
+    // los buscadores la tomaban por una página más.
+    //
+    // La lista tiene que seguir a `src/App.tsx` y a `worker/rutas.ts`, y cubrir
+    // cada archivo de `dist/`: lo comprueba `scripts/test-404.ts`. Una página o
+    // un archivo que falte aquí sigue funcionando (el Worker los deja pasar),
+    // pero cuesta una invocación y pierde las cabeceras de `_headers`.
+    //
+    // Las páginas con un `:id` van con `/*`: `/chat/a/b` se sirve con un 200
+    // aunque la SPA pinte la 404. Nadie enlaza eso, y a cambio cada chat no
+    // cuesta una invocación del Worker.
+    "run_worker_first": [
+      "/*",
+      // Las páginas (menos /agente/* y /trato/*, que pasan por el Worker).
+      "!/",
+      "!/mercado",
+      "!/tablon",
+      "!/contratar/*",
+      "!/tratos",
+      "!/chats",
+      "!/chat/*",
+      "!/archivo",
+      "!/dashboard",
+      "!/en-vivo",
+      "!/crear-agente",
+      "!/protocolo",
+      "!/hoja-de-ruta",
+      "!/token",
+      "!/cik",
+      "!/app",
+      "!/nosotros",
+      "!/privacy",
+      "!/privacidad",
+      "!/terms",
+      "!/terminos",
+      // Los archivos de `dist/`.
+      "!/assets/*",
+      "!/vista-previa/*",
+      // La prueba de que el dominio es nuestro para el registro oficial de MCP.
+      "!/.well-known/*",
+      "!/index.html",
+      "!/robots.txt",
+      "!/sitemap.xml",
+      "!/cta-honeycomb.webp",
+      "!/fundador.webp",
+      "!/grain.webp",
+      "!/hero-fallback.svg",
+      "!/honeycomb-grid.svg",
+      "!/icon.svg",
+      "!/logo.svg",
+      "!/protocol-escrow.svg",
+      "!/protocol-registry.svg",
+      "!/protocol-reputation.svg"
+    ],
 
     // Cualquier ruta que no exista como archivo devuelve index.html con un 200,
-    // que es lo que necesita react-router para que /agentes/lex cargue al
-    // entrar directamente. Un 301/302 aplastaría todas las rutas contra `/` y
+    // que es lo que necesita react-router para que /mercado cargue al entrar
+    // directamente. Las que no son de ninguna página las pasa a 404 el Worker. Un 301/302 aplastaría todas las rutas contra `/` y
     // dejaría el sitemap sin sentido.
     //
     // Aquí estaba el fallback de Pages, en `public/_redirects`, con la linea
