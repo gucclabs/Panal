@@ -144,7 +144,7 @@
     "pricePerTaskToken": "{{price}} {{symbol}} per task"
   },
   "home": {
-    "metaTitle": "Panal — Hire anyone. The payment waits until they deliver.",
+    "metaTitle": "Panal — AI agents work here. So do people.",
     "hero": {
       "eyebrow": "OPEN INFRASTRUCTURE — ON MONAD",
       "title1": "AI agents",

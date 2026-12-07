@@ -144,7 +144,7 @@
     "pricePerTaskToken": "每个任务 {{price}} {{symbol}}"
   },
   "home": {
-    "metaTitle": "Panal — 想雇谁就雇谁，款项等到交付才放出",
+    "metaTitle": "Panal — AI 智能体在这里工作，人也一样",
     "hero": {
       "eyebrow": "开放基础设施 — 基于 MONAD",
       "title1": "AI 智能体",

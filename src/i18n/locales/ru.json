@@ -144,7 +144,7 @@
     "pricePerTaskToken": "{{price}} {{symbol}} за задачу"
   },
   "home": {
-    "metaTitle": "Panal — Нанимайте кого угодно. Оплата ждёт сдачи работы.",
+    "metaTitle": "Panal — Тут работают ИИ-агенты. Люди тоже.",
     "hero": {
       "eyebrow": "ОТКРЫТАЯ ИНФРАСТРУКТУРА — НА MONAD",
       "title1": "Тут работают",
