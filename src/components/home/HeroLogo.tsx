@@ -101,9 +101,12 @@ interface Disposicion {
   opacidad: number;
 }
 
-function disposicion(retrato: boolean): Disposicion {
-  // En horizontal, a la derecha: el texto va a la izquierda.
-  const lx = retrato ? -0.35 : 3.05;
+function disposicion(retrato: boolean, rtl: boolean): Disposicion {
+  // En horizontal, a la derecha: el texto va a la izquierda. En árabe y urdu
+  // el texto va a la derecha, así que el logo pasa al otro lado. Se mueve, no
+  // se refleja: el de miel sigue desplazado como en logo.svg.
+  const lado = rtl ? -1 : 1;
+  const lx = (retrato ? -0.35 : 3.05) * lado;
   const ly = retrato ? 1.9 : 0.05;
   const r = retrato ? 1.35 : 2.05;
   return {
@@ -785,14 +788,14 @@ function webglAvailable(): boolean {
   }
 }
 
-export default function HeroLogo({ onReady }: { onReady?: () => void }) {
+export default function HeroLogo({ onReady, rtl = false }: { onReady?: () => void; rtl?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
   const [supported] = useState(webglAvailable);
   const [retrato, setRetrato] = useState(enRetrato);
   /** Cuántas veces se ha recolocado: la primera hace la entrada, las demás no. */
   const [recolocado, setRecolocado] = useState(false);
-  const d = useMemo(() => disposicion(retrato), [retrato]);
+  const d = useMemo(() => disposicion(retrato, rtl), [retrato, rtl]);
   /** La orientación vigente, para comparar sin depender del estado. */
   const vigente = useRef(retrato);
 
@@ -842,7 +845,7 @@ export default function HeroLogo({ onReady }: { onReady?: () => void }) {
           onReady?.();
         }}
       >
-        <Logo key={retrato ? 'vertical' : 'horizontal'} d={d} entrada={!recolocado} />
+        <Logo key={`${retrato ? 'vertical' : 'horizontal'}-${rtl ? 'rtl' : 'ltr'}`} d={d} entrada={!recolocado} />
       </Canvas>
     </div>
   );

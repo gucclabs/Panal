@@ -60,7 +60,7 @@ const REDUCED = () =>
  * S1 · Hero — "El panal" (oscuro, 100vh)
  * ============================================================ */
 function Hero() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -119,18 +119,19 @@ function Hero() {
           alt=""
           decoding="async"
           className={cn(
-            'absolute inset-0 h-full w-full object-cover transition-opacity duration-1000',
+            // En árabe y urdu el texto va a la derecha: el dibujo, al revés.
+            'absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 rtl:-scale-x-100',
             swarmReady ? 'opacity-0' : 'opacity-100',
           )}
         />
         <Suspense fallback={null}>
-          <HeroLogo onReady={() => setSwarmReady(true)} />
+          <HeroLogo onReady={() => setSwarmReady(true)} rtl={i18n.dir() === 'rtl'} />
         </Suspense>
-        {/* halo púrpura Monad ambiental */}
-        <div className="glow-monad right-[-10%] top-[-15%] h-[70vh] w-[60vw]" aria-hidden />
-        <div className="glow-monad-soft bottom-[5%] left-[30%] h-[50vh] w-[40vw]" aria-hidden />
-        {/* veladura para legibilidad del texto a la izquierda */}
-        <div className="absolute inset-0 bg-gradient-to-r from-coal via-coal/55 to-transparent" />
+        {/* halo púrpura Monad ambiental, del lado del logo */}
+        <div className="glow-monad right-[-10%] top-[-15%] h-[70vh] w-[60vw] rtl:left-[-10%] rtl:right-auto" aria-hidden />
+        <div className="glow-monad-soft bottom-[5%] left-[30%] h-[50vh] w-[40vw] rtl:left-auto rtl:right-[30%]" aria-hidden />
+        {/* veladura para legibilidad del texto: del lado del texto (a la derecha en árabe y urdu) */}
+        <div className="absolute inset-0 bg-gradient-to-r from-coal via-coal/55 to-transparent rtl:bg-gradient-to-l" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-coal to-transparent" />
       </div>
 
