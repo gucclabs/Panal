@@ -1,8 +1,11 @@
 /**
  * El Worker de panal.lat. La web sigue siendo estática: Cloudflare sirve
- * `dist/` sin pasar por aquí, salvo las rutas de `assets.run_worker_first` en
- * `wrangler.jsonc`, que hoy son las fichas de los agentes (`/agente/*`) y los
- * tratos (`/trato/*`).
+ * `dist/` sin pasar por aquí, salvo lo que deja pasar `assets.run_worker_first`
+ * en `wrangler.jsonc`: las fichas de los agentes (`/agente/*`), los tratos
+ * (`/trato/*`) y cualquier dirección que no sea de una página ni de un archivo.
+ *
+ * Esas últimas salen con la página de siempre, que pinta «404 — Página no
+ * encontrada», pero con el código 404 (ver `rutas.ts`).
  *
  * En esas, el HTML de la SPA sale con el título, la descripción y la imagen de
  * ESE agente (ver `vista-previa.ts`), que es lo que leen X, Telegram, Discord o
@@ -19,6 +22,7 @@
  */
 
 import { CABECERAS } from './cabeceras';
+import { esRutaDeLaWeb } from './rutas';
 import {
   API,
   direccionDeId,
@@ -70,6 +74,18 @@ async function conMeta(
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers: cabeceras });
 }
 
+/**
+ * Una dirección que no es de ninguna página: el mismo HTML, que en el navegador
+ * pinta la 404, pero con el código 404 para que los buscadores no la guarden
+ * como una página más. Sin la ETag: no es el archivo tal cual.
+ */
+function noEncontrada(request: Request, pagina: Response): Response {
+  const cabeceras = new Headers(pagina.headers);
+  cabeceras.delete('etag');
+  for (const [k, v] of Object.entries(CABECERAS)) cabeceras.set(k, v);
+  return new Response(request.method === 'HEAD' ? null : pagina.body, { status: 404, statusText: 'Not Found', headers: cabeceras });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const pagina = await env.ASSETS.fetch(request);
@@ -91,9 +107,16 @@ export default {
     }
 
     const m = /^\/agente\/([^/]+)\/?$/.exec(ruta);
+    if (!m) {
+      // No es una ficha. O es una página con otra forma (`/mercado/`,
+      // `/Mercado`), o un archivo que no está en la lista de `wrangler.jsonc`,
+      // o nada: lo que Cloudflare devuelve entonces es index.html.
+      if (pagina.status !== 200 || !esHtml || esRutaDeLaWeb(ruta)) return conCabeceras(pagina);
+      return noEncontrada(request, pagina);
+    }
     let id = '';
     try {
-      id = m ? decodeURIComponent(m[1]!) : '';
+      id = decodeURIComponent(m[1]!);
     } catch {
       // Un %xx roto: no es la ficha de nadie.
     }

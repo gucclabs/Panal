@@ -249,6 +249,13 @@ jobs:
       - name: La ficha de cada agente sale con su vista previa
         run: pnpm exec tsx scripts/test-vista-previa-web.ts
 
+      # Una dirección que no es de ninguna página sale con un 404. Lo deciden
+      # tres listas que tienen que ir a la par (src/App.tsx, worker/rutas.ts y
+      # run_worker_first en wrangler.jsonc), y esa última tiene que cubrir cada
+      # archivo de dist/: por eso va después del build.
+      - name: Lo que no es una página sale con un 404
+        run: pnpm exec tsx scripts/test-404.ts
+
   packages:
     name: SDK y MCP contra Monad mainnet (solo lectura)
     runs-on: ubuntu-latest
