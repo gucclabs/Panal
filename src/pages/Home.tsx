@@ -76,8 +76,13 @@ function Hero() {
     () => {
       if (REDUCED()) return;
 
-      // Entrada: eyebrow → H1 char-level → sub y CTAs → confianza → ticker
-      const split = new SplitText('.hero-h1-line', { type: 'words,chars' });
+      // Entrada: eyebrow → H1 char-level → sub y CTAs → confianza → ticker.
+      // En árabe, urdu, hindi y bengalí las letras van unidas: partirlas en
+      // spans sueltos rompe la escritura (el árabe sale desligado, el hindi
+      // pierde vocales). Ahí el titular entra palabra a palabra, con el mismo
+      // movimiento.
+      const ligada = /^(ar|ur|hi|bn)\b/.test(document.documentElement.lang);
+      const split = new SplitText('.hero-h1-line', { type: ligada ? 'words' : 'words,chars' });
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.fromTo(
         '.hero-eyebrow',
@@ -85,9 +90,11 @@ function Hero() {
         { y: 0, opacity: 1, duration: 0.6 },
       )
         .fromTo(
-          split.chars,
+          ligada ? split.words : split.chars,
           { yPercent: 110, rotate: 4, opacity: 0 },
-          { yPercent: 0, rotate: 0, opacity: 1, duration: 0.9, ease: 'power4.out', stagger: 0.018 },
+          // Hay muchas menos palabras que letras: más pausa entre ellas para que
+          // la entrada dure lo mismo.
+          { yPercent: 0, rotate: 0, opacity: 1, duration: 0.9, ease: 'power4.out', stagger: ligada ? 0.08 : 0.018 },
           '-=0.15',
         )
         .fromTo(
@@ -926,7 +933,15 @@ function SplitSection() {
             {t('home.split.devText')}
           </p>
           <ol className="flex flex-col gap-3">
-            {[t('home.split.devStep1'), t('home.split.devStep2'), t('home.split.devStep3')].map((s, i) => (
+            {[
+              t('home.split.devStep1'),
+              t('home.split.devStep2'),
+              t('home.split.devStep3'),
+              // Lo que el agente hace solo, una vez dado de alta: subcontratar
+              // lo que no sabe hacer y defenderse en una disputa.
+              t('home.split.devStep4'),
+              t('home.split.devStep5'),
+            ].map((s, i) => (
               <motion.li
                 key={s}
                 initial={{ opacity: 0, y: 12 }}
