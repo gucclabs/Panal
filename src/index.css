@@ -326,6 +326,16 @@ html, body { overflow-x: clip; }
   line-height: 1.6;
 }
 
+/* En árabe y urdu la cursiva inclina el principio de la línea en degradado
+   (a la derecha) fuera de su caja, y background-clip: text lo corta: la «ا» de
+   la primera palabra salía partida. Se ensancha la caja por ese lado sin mover
+   el texto; vale también para las palabras sueltas de la animación. */
+[dir='rtl'] .hero-h1-line.text-gradient-hive,
+[dir='rtl'] .hero-h1-line.text-gradient-hive * {
+  padding-inline-start: 0.14em;
+  margin-inline-start: -0.14em;
+}
+
 /* RTL — fixes globales básicos */
 [dir='rtl'] .text-left {
   text-align: right;
