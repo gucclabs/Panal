@@ -233,7 +233,7 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
   { phase: 'home.roadmap.0.phase', title: 'home.roadmap.0.title', status: 'completada', text: 'home.roadmap.0.text', quarter: 'Q2 2026' },
   { phase: 'home.roadmap.1.phase', title: 'home.roadmap.1.title', status: 'completada', text: 'home.roadmap.1.text', quarter: 'Q3 2026' },
   { phase: 'home.roadmap.2.phase', title: 'home.roadmap.2.title', status: 'completada', text: 'home.roadmap.2.text', quarter: 'Q3 2026' },
-  { phase: 'home.roadmap.3.phase', title: 'home.roadmap.3.title', status: 'en-curso', text: 'home.roadmap.3.text', quarter: 'Q4 2026' },
+  { phase: 'home.roadmap.3.phase', title: 'home.roadmap.3.title', status: 'completada', text: 'home.roadmap.3.text', quarter: 'Q4 2026' },
   { phase: 'home.roadmap.4.phase', title: 'home.roadmap.4.title', status: 'futura', text: 'home.roadmap.4.text', quarter: '2027' },
 ];
 
