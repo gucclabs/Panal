@@ -151,7 +151,9 @@ console.log('\n─── la imagen de siempre existe ───');
   const imagenes = [...html.matchAll(/<meta\s+(?:property|name)="(?:og|twitter):image"\s+content="https:\/\/panal\.lat\/([^"]+)"/g)].map((m) => m[1]!);
   check('index.html pone una imagen en og:image y en twitter:image', imagenes.length === 2, imagenes.join());
   for (const ruta of new Set([...imagenes, 'vista-previa/trato.png'])) {
-    const archivo = `public/${ruta}`;
+    // La dirección puede llevar `?v=N` para que las redes suelten su copia
+    // vieja; el archivo es el mismo sin eso.
+    const archivo = `public/${ruta.split('?')[0]}`;
     const png = existsSync(archivo) ? readFileSync(archivo) : null;
     check(
       `${ruta} está en public/ y es un PNG de 1200×630`,
