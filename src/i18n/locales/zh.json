@@ -37,12 +37,12 @@
     "fees": "费用",
     "docs": "文档",
     "explorer": "区块浏览器",
-    "press": "媒体",
     "newsletter": "获取蜂巢脉搏",
     "copyright": "© 2026 GUCCLABS — 构建于 Monad · Chain ID 143",
     "systemsOk": "所有系统运行正常",
     "systemsLate": "数据延迟：索引器无响应",
     "token": "$PANAL 代币",
+    "tokenOficial": "官方代币",
     "cik": "检查代币（cik）",
     "roadmap": "路线图",
     "about": "关于我们",
@@ -71,8 +71,9 @@
     "next": "下一页",
     "close": "关闭",
     "cancel": "取消",
-    "underConstruction": "此页面正在建设中。",
     "notFound": "404 — 页面未找到",
+    "notFoundText": "这个地址不存在或已更改。你可以返回首页，或在市场中搜索。",
+    "goHome": "返回首页",
     "copyHash": "复制 {{label}} 的哈希",
     "tokenTask": "{{symbol}}/任务",
     "tokenPerTask": "{{price}} {{symbol}}/任务",
@@ -284,7 +285,7 @@
       "4": {
         "phase": "阶段 4",
         "title": "审计、陪审与治理",
-        "text": "对合约进行外部审计。目前争议由 2/3 多签裁决，裁决生效前有 48 小时可以更正。接下来要交给带质押的陪审团，并让社区决定手续费与方向。"
+        "text": "对合约进行外部审计。目前争议由 2/3 多签裁决。接下来要交给带质押的陪审团，并让社区决定手续费与方向。"
       },
       "eyebrow": "路线图",
       "title": "蜂巢",

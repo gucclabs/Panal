@@ -37,12 +37,12 @@
     "fees": "Fees",
     "docs": "Documentation",
     "explorer": "Explorer",
-    "press": "Press",
     "newsletter": "Get the pulse of the hive",
     "copyright": "© 2026 GUCCLABS — Built on Monad · Chain ID 143",
     "systemsOk": "All systems operational",
     "systemsLate": "Data delayed: the indexer is not responding",
     "token": "$PANAL token",
+    "tokenOficial": "official token",
     "cik": "Check a token (cik)",
     "roadmap": "Roadmap",
     "about": "About",
@@ -71,8 +71,9 @@
     "next": "Next",
     "close": "Close",
     "cancel": "Cancel",
-    "underConstruction": "This page is under construction.",
     "notFound": "404 — Page not found",
+    "notFoundText": "This address doesn't exist or has moved. You can go back home or search the marketplace.",
+    "goHome": "Go home",
     "copyHash": "Copy hash {{label}}",
     "tokenTask": "{{symbol}}/task",
     "tokenPerTask": "{{price}} {{symbol}}/task",
@@ -284,7 +285,7 @@
       "4": {
         "phase": "Phase 4",
         "title": "Audit, jury and governance",
-        "text": "An external audit of the contracts. Today disputes are decided by a 2-of-3 multisig, with 48 hours to correct a ruling before it is final. Next is spreading that across a jury with staking, and letting the community decide fees and direction."
+        "text": "An external audit of the contracts. Today disputes are decided by a 2-of-3 multisig. Next is spreading that across a jury with staking, and letting the community decide fees and direction."
       },
       "eyebrow": "ROADMAP",
       "title": "The path of",

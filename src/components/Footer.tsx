@@ -10,7 +10,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import SocialIcons from '@/components/SocialIcons';
 import { SOCIALS } from '@/lib/socials';
 import { Hexagon } from 'lucide-react';
-import { EXPLORER_ADDRESS, IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
+import { EXPLORER_ADDRESS, EXPLORER_HOME, IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
 import marcaGucclabs from '@/assets/brand/gucclabs-mark.png';
 
 const COLUMNS: Array<{ title: string; links: Array<{ label: string; to?: string; href?: string }> }> = [
@@ -48,9 +48,8 @@ const COLUMNS: Array<{ title: string; links: Array<{ label: string; to?: string;
       { label: 'footer.about', to: '/nosotros' },
       { label: 'footer.privacy', to: '/privacy' },
       { label: 'footer.terms', to: '/terms' },
-      { label: 'Monad' },
-      { label: 'footer.explorer' },
-      { label: 'footer.press' },
+      { label: 'Monad', href: 'https://monad.xyz' },
+      { label: 'footer.explorer', href: EXPLORER_HOME },
     ],
   },
   {
@@ -101,7 +100,9 @@ export default function Footer() {
                 className="inline-flex w-fit items-center gap-2 rounded-full border border-monad/40 bg-monad/10 px-4 py-2 text-[0.8125rem] font-semibold text-monad-mist transition-colors hover:border-monad hover:text-monad-soft"
               >
                 <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
-                $PANAL · token oficial
+                {/* Iba escrito en español en los diez idiomas; y en árabe y urdu el
+                    «$» saltaba al otro lado de PANAL sin el `dir`. */}
+                <span dir="ltr">$PANAL</span> · {t('footer.tokenOficial')}
               </a>
             )}
           </div>
@@ -158,7 +159,9 @@ export default function Footer() {
                     {t(link.label)}
                   </Link>
                 ) : (
-                  <span key={link.label} className="cursor-pointer text-[0.875rem] text-coal-text/80 transition-colors hover:text-honey">
+                  // Sin destino no se pinta como enlace: antes «Monad», «Explorador» y
+                  // «Prensa» tenían cursor de mano y no llevaban a ninguna parte.
+                  <span key={link.label} className="text-[0.875rem] text-coal-text/80">
                     {t(link.label)}
                   </span>
                 ),

@@ -37,12 +37,12 @@
     "fees": "Taxas",
     "docs": "Documentação",
     "explorer": "Explorador",
-    "press": "Imprensa",
     "newsletter": "Receba o pulso da colmeia",
     "copyright": "© 2026 GUCCLABS — Construído na Monad · Chain ID 143",
     "systemsOk": "Todos os sistemas operacionais",
     "systemsLate": "Dados com atraso: o indexador não responde",
     "token": "Token $PANAL",
+    "tokenOficial": "token oficial",
     "cik": "Verificar um token (cik)",
     "roadmap": "Roteiro",
     "about": "Sobre nós",
@@ -71,8 +71,9 @@
     "next": "Seguinte",
     "close": "Fechar",
     "cancel": "Cancelar",
-    "underConstruction": "Esta página está em construção.",
     "notFound": "404 — Página não encontrada",
+    "notFoundText": "Este endereço não existe ou mudou. Pode voltar ao início ou procurar no marketplace.",
+    "goHome": "Ir para o início",
     "copyHash": "Copiar hash {{label}}",
     "tokenTask": "{{symbol}}/tarefa",
     "tokenPerTask": "{{price}} {{symbol}}/tarefa",
@@ -284,7 +285,7 @@
       "4": {
         "phase": "Fase 4",
         "title": "Auditoria, júri e governação",
-        "text": "Uma auditoria externa dos contratos. Hoje as disputas são decididas por um multisig de 2 em 3, com 48 h para corrigir antes de a decisão ser firme. Falta reparti-las por um júri com staking, e que a comunidade decida comissões e rumo."
+        "text": "Uma auditoria externa dos contratos. Hoje as disputas são decididas por um multisig de 2 em 3. Falta reparti-las por um júri com staking, e que a comunidade decida comissões e rumo."
       },
       "eyebrow": "ROADMAP",
       "title": "O caminho",
