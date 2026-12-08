@@ -355,12 +355,18 @@ if (WC_PROJECT_ID) {
       // cifrado con la clave poscuántica (src/lib/abrirConLaApp.ts). Las demás
       // wallets no lo aprueban y no pasa nada. El tipo de wagmi no lo declara,
       // pero se lo pasa tal cual a `EthereumProvider.init` (`...parameters`).
+      //
+      // Menos `eth_sign`, A PROPÓSITO: firma un hash a ciegas, sin el prefijo
+      // de mensaje, así que con él se puede hacer firmar una transacción sin
+      // que la wallet enseñe qué es. Panal no lo usa nunca (todo es
+      // `personal_sign` y transacciones), así que no se pide, y las wallets
+      // que conceden solo lo pedido no lo dejan en la sesión.
+      // scripts/test-deeplinks.ts comprueba que no vuelve.
       ...({
         optionalMethods: [
           'eth_accounts',
           'eth_requestAccounts',
           'eth_sendRawTransaction',
-          'eth_sign',
           'eth_signTransaction',
           'eth_signTypedData',
           'eth_signTypedData_v3',

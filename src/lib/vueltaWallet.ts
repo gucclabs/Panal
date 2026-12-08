@@ -79,7 +79,6 @@ export function enlaceDeVuelta(
 export const PIDE_FIRMA: ReadonlySet<string> = new Set([
   'eth_sendTransaction',
   'eth_signTransaction',
-  'eth_sign',
   'personal_sign',
   'eth_signTypedData',
   'eth_signTypedData_v3',
