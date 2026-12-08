@@ -47,7 +47,8 @@ export interface Trato {
   creador: Address;
   otra: Address | null;
   ofertas: OfertaDeTrato[];
-  aceptado?: { por: Address; n: number; firma: Hex; ts: number };
+  /** `prueba`: la de quien acepta sin haber hecho ninguna oferta (ver `pruebaDeParte`). */
+  aceptado?: { por: Address; n: number; firma: Hex; ts: number; prueba?: Hex };
   cancelado?: { por: Address; firma: Hex; ts: number };
   tarea?: { taskId: string; ts: number };
   /** Lo que se pide a quien entra por primera vez (ver `verificadorDeAcceso`). No se devuelve nunca. */
@@ -157,6 +158,17 @@ export function verificadorDeAcceso(acceso: Hex): Hex {
 
 export function esAccesoDeTrato(x: unknown): x is Hex {
   return typeof x === 'string' && /^0x[0-9a-f]{64}$/.test(x);
+}
+
+/**
+ * La prueba de que una cuenta tiene la clave del trato (ver el SDK). El buzón
+ * NO la puede calcular, que no tiene la clave: solo mira que venga y tenga la
+ * forma de un hash, y la guarda. La comprueban la web y la app, que sí la
+ * tienen. Está aquí para las pruebas y para que `scripts/test-tratos.ts` vea
+ * que es la misma fórmula que la del SDK.
+ */
+export function pruebaDeParte(clave: string, id: string, cuenta: Address): Hex {
+  return keccak256(toBytes(`${TRATO_V1}:parte:${id}:${cuenta.toLowerCase()}:${clave}`));
 }
 
 /* ── tratos por dirección (ver el SDK) ───────────────────────────────────── */

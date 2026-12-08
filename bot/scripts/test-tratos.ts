@@ -27,7 +27,7 @@
 import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { getAddress, type Address, type Hex } from 'viem';
+import { getAddress, type Address } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { randomBytes } from 'node:crypto';
 import { createBuzonServer } from '../src/buzon.js';
@@ -36,6 +36,7 @@ import { TratosStore, crearTratos, type EncargoLeido } from '../src/tratos.js';
 import { NATIVE_CURRENCY } from '../src/chain.js';
 import {
   accesoDeTrato,
+  pruebaDeParte,
   hashDeOferta,
   mensajeDeAceptar,
   mensajeDeBandeja,
@@ -322,7 +323,26 @@ async function main(): Promise<void> {
     await post(url(idGemelo), { rolDelCreador: 'paga', oferta: await oferta(idGemelo, 1, ana, 'paga', T7) });
     const sGemelo = (await leer(idGemelo)).ofertas[0]!.sobre;
     const hGemelo = hashDeOferta(idGemelo, 1, ana.address, 'paga', T7, sGemelo);
-    await post(url(idGemelo, 'acepto'), { por: beto.address, n: 1, firma: await beto.signMessage({ message: mensajeDeAceptar(idGemelo, 1, T7, hGemelo) }) });
+    // Beto acepta sin haber hecho ninguna oferta: tiene que traer la prueba de
+    // que tiene la clave del trato. Sin ella, un buzón comprometido podría
+    // aceptar con una wallet suya y cobrar en lugar de Beto.
+    const firmaGemelo = await beto.signMessage({ message: mensajeDeAceptar(idGemelo, 1, T7, hGemelo) });
+    const rSinPrueba = await post(url(idGemelo, 'acepto'), { por: beto.address, n: 1, firma: firmaGemelo });
+    check(
+      'aceptar sin oferta propia y sin la prueba de la clave, no',
+      rSinPrueba.status === 400 && ((await rSinPrueba.json()) as { error?: string }).error === 'proof required',
+    );
+    check(
+      '  ni con una prueba que no tiene forma de hash',
+      (await post(url(idGemelo, 'acepto'), { por: beto.address, n: 1, firma: firmaGemelo, prueba: 'hola' })).status === 400,
+    );
+    const claveGemelo = randomBytes(32).toString('base64url');
+    const pruebaGemelo = pruebaDeParte(claveGemelo, idGemelo, beto.address);
+    check(
+      '  con ella, sí',
+      (await post(url(idGemelo, 'acepto'), { por: beto.address, n: 1, firma: firmaGemelo, prueba: pruebaGemelo })).status === 200,
+    );
+    check('  y el buzón la guarda tal cual, para quien paga', (await leer(idGemelo)).aceptado?.prueba === pruebaGemelo);
     const rGemelo = await post(url(idGemelo, 'tarea'), { taskId: (V3 + 6n).toString() });
     check(
       'el mismo encargo no paga un segundo trato igual',

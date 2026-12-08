@@ -50,7 +50,7 @@
 
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
 import { randomBytes } from '@noble/hashes/utils';
-import { getAddress, keccak256, parseUnits, toBytes, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, keccak256, parseUnits, toBytes, verifyMessage, type Address, type Hex } from 'viem';
 import { aBase64, deBase64 } from './cifrado.js';
 
 /** La versión del formato. Va dentro del hash de cada oferta y del cifrado. */
@@ -230,7 +230,12 @@ export interface Trato {
   /** La otra parte: queda fijada con su primera oferta o al aceptar. Hasta entonces, cualquiera con el enlace. */
   otra: Address | null;
   ofertas: OfertaDeTrato[];
-  aceptado?: { por: Address; n: number; firma: Hex; ts: number };
+  /**
+   * `prueba`: que quien acepta tiene la clave del trato (`pruebaDeParte`). La
+   * lleva toda aceptación de quien no hizo ninguna oferta; las de antes de
+   * diciembre de 2026 no la traen.
+   */
+  aceptado?: { por: Address; n: number; firma: Hex; ts: number; prueba?: Hex };
   cancelado?: { por: Address; firma: Hex; ts: number };
   /** El encargo del escrow que lo paga, en cuanto existe. */
   tarea?: { taskId: string; ts: number };
@@ -391,6 +396,190 @@ export function verificadorDeAcceso(acceso: Hex): Hex {
 /** Un acceso o un verificador bien formado: 32 bytes en hex. */
 export function esAccesoDeTrato(x: unknown): x is Hex {
   return typeof x === 'string' && /^0x[0-9a-f]{64}$/.test(x);
+}
+
+/* ── comprobar un trato sin fiarse del buzón ─────────────────────────────── */
+
+/**
+ * La prueba de que `cuenta` tiene la clave del trato, para cuando acepta sin
+ * haber hecho ninguna oferta.
+ *
+ * Una oferta ya lo demuestra: su sobre va cifrado con la clave, y quien no la
+ * tiene no puede fabricar uno que se abra. Aceptar no lleva sobre, y sin esto
+ * un buzón comprometido podía aceptar con una wallet suya y quedar como «la
+ * otra parte»: quien paga le habría pagado a él. Con la prueba, no: sale de la
+ * clave, que el buzón no tiene, y nombra la cuenta, así que tampoco vale la de
+ * otro. Del valor no se saca la clave (keccak256, que con la clave secreta
+ * dentro hace de función con clave, como `accesoDeTrato`), y resiste igual a
+ * un ordenador cuántico: un hash de 256 bits se queda en 128 de seguridad.
+ */
+export function pruebaDeParte(clave: string, id: string, cuenta: Address): Hex {
+  return keccak256(toBytes(`${TRATO_V1}:parte:${id}:${cuenta.toLowerCase()}:${clave}`));
+}
+
+/** Por qué un trato, tal como lo sirve el buzón, no es de fiar. */
+export type MotivoDeTratoFalso =
+  /** Le falta algo, o algo no tiene la forma que debe. */
+  | 'forma'
+  /** Es otro trato. */
+  | 'id'
+  /** Una oferta, la aceptación o la cancelación no la firmó quien dice. */
+  | 'firma'
+  /** La primera oferta no es de quien lo creó, o va con otro rol. */
+  | 'creador'
+  /** Alguien firma con el papel que no le toca. */
+  | 'rol'
+  /** Dos ofertas seguidas de la misma cuenta. */
+  | 'turno'
+  /** «La otra parte» no es quien firmó como tal. */
+  | 'otra'
+  /** Se acepta una oferta que no es la última, o la propia. */
+  | 'aceptado'
+  /** Cancela quien no es parte. */
+  | 'cancelado'
+  /**
+   * Con la clave: no abre ni la primera oferta, que firmó quien creó el trato.
+   * No es una manipulación sino otra clave (un enlace mal copiado, el de otro
+   * trato): para quien lo lee es como no tenerla.
+   */
+  | 'clave'
+  /** Con la clave: un sobre que no se abre, así que no lo cifró nadie que la tuviera. */
+  | 'sobre'
+  /** Con la clave: la otra parte aceptó sin demostrar que la tiene. */
+  | 'sin-prueba';
+
+const igual = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+const esCuenta = (x: unknown): x is Address => typeof x === 'string' && isAddress(x, { strict: false });
+/** Una firma de wallet normal: 65 bytes (o 64, la compacta). */
+const esFirma = (x: unknown): x is Hex => typeof x === 'string' && /^0x(?:[0-9a-fA-F]{128}|[0-9a-fA-F]{130})$/.test(x);
+const esNumero = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+
+function esTerminos(x: unknown): x is TerminosDeTrato {
+  if (!x || typeof x !== 'object') return false;
+  const t = x as Record<string, unknown>;
+  if (typeof t.precio !== 'string' || typeof t.moneda !== 'string' || typeof t.plazoDias !== 'number') return false;
+  try {
+    return falloDeTerminos(t as unknown as TerminosDeTrato) === null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sin red: la dirección sale de la firma con ECDSA, en este dispositivo. Con
+ * `publicClient.verifyMessage` lo decidiría el RPC (para las cuentas de
+ * contrato), y un RPC que mintiera daría por buena una firma falsa. El buzón
+ * tampoco admite cuentas de contrato en los tratos.
+ */
+async function firmo(cuenta: Address, mensaje: string, firma: Hex): Promise<boolean> {
+  try {
+    return await verifyMessage({ address: getAddress(cuenta), message: mensaje, signature: firma });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Si un trato servido por el buzón es de fiar, sin fiarse del buzón: null si
+ * todo cuadra, o el primer motivo por el que no.
+ *
+ * Comprueba lo mismo que el buzón al guardarlo —cada oferta, la aceptación y la
+ * cancelación firmadas por quien dicen, términos pagables, papeles, turnos y
+ * siempre las mismas dos cuentas—, más lo que el buzón pone por su cuenta: que
+ * «la otra parte» sea quien firmó como tal, y que solo esté fijada de antemano
+ * en un trato dirigido. Así un buzón comprometido (o lo que se ponga en medio)
+ * no puede cambiar el precio, la moneda, el plazo, quién paga ni quién cobra.
+ *
+ * Lo que necesita la clave del trato lo mira `comprobarTratoConClave`; el pago
+ * en la cadena, `falloDelPago`. El estado no viene de aquí: se calcula con
+ * `estadoDeTrato`, nunca se toma el que diga el buzón.
+ */
+export async function comprobarTrato(t: unknown, id: string): Promise<MotivoDeTratoFalso | null> {
+  if (!t || typeof t !== 'object') return 'forma';
+  const x = t as Record<string, unknown>;
+  if (!esIdDeTrato(id) || x.id !== id) return 'id';
+  if (x.v !== 1 || (x.rolDelCreador !== 'paga' && x.rolDelCreador !== 'cobra') || !esCuenta(x.creador)) return 'forma';
+  if (!esNumero(x.creado) || !esNumero(x.actualizado)) return 'forma';
+  if (x.invitacion !== undefined && (typeof x.invitacion !== 'string' || x.invitacion.length > MAX_INVITACION_TRATO)) return 'forma';
+  const rolDelCreador = x.rolDelCreador;
+  const creador = x.creador;
+  if (x.otra !== null && x.otra !== undefined && !esCuenta(x.otra)) return 'forma';
+  const otra = (x.otra ?? null) as Address | null;
+  if (otra && igual(otra, creador)) return 'otra';
+
+  const ofertas = x.ofertas;
+  if (!Array.isArray(ofertas) || ofertas.length === 0 || ofertas.length > MAX_OFERTAS_TRATO) return 'forma';
+  for (let i = 0; i < ofertas.length; i++) {
+    const o = ofertas[i] as Record<string, unknown> | null;
+    if (!o || typeof o !== 'object' || o.n !== i + 1 || !esCuenta(o.de) || (o.rol !== 'paga' && o.rol !== 'cobra')) return 'forma';
+    if (!esTerminos(o.terminos) || typeof o.sobre !== 'string' || o.sobre.length > MAX_SOBRE_TRATO || !esFirma(o.firma)) return 'forma';
+    const de = o.de;
+    const delCreador = igual(de, creador);
+    if (i === 0 && (!delCreador || o.rol !== rolDelCreador)) return 'creador';
+    if (o.rol !== (delCreador ? rolDelCreador : rolContrario(rolDelCreador))) return 'rol';
+    if (!delCreador && (!otra || !igual(de, otra))) return 'otra';
+    if (i > 0 && igual(de, (ofertas[i - 1] as { de: string }).de)) return 'turno';
+    const hash = hashDeOferta(id, i + 1, de, o.rol, o.terminos, o.sobre);
+    if (!(await firmo(de, mensajeDeOferta(id, i + 1, o.rol, o.terminos, hash), o.firma))) return 'firma';
+  }
+  const lista = ofertas as OfertaDeTrato[];
+  const ultima = lista[lista.length - 1]!;
+
+  const a = x.aceptado as Record<string, unknown> | undefined;
+  if (a !== undefined) {
+    if (!a || typeof a !== 'object' || !esCuenta(a.por) || !esFirma(a.firma)) return 'forma';
+    if (a.prueba !== undefined && !esAccesoDeTrato(a.prueba)) return 'forma';
+    // Después de aceptar no hay más ofertas: lo aceptado es la última.
+    if (a.n !== ultima.n || igual(a.por, ultima.de)) return 'aceptado';
+    if (!igual(a.por, creador) && (!otra || !igual(a.por, otra))) return 'otra';
+    const hash = hashDeOferta(id, ultima.n, ultima.de, ultima.rol, ultima.terminos, ultima.sobre);
+    if (!(await firmo(a.por, mensajeDeAceptar(id, ultima.n, ultima.terminos, hash), a.firma))) return 'firma';
+  }
+
+  // Fijada sin haber hecho nada solo en un trato dirigido: ahí la elige quien lo crea.
+  if (otra && !lista.some((o) => igual(o.de, otra)) && !(a && igual(String(a.por), otra)) && typeof x.invitacion !== 'string') {
+    return 'otra';
+  }
+
+  const c = x.cancelado as Record<string, unknown> | undefined;
+  if (c !== undefined) {
+    if (!c || typeof c !== 'object' || !esCuenta(c.por) || !esFirma(c.firma)) return 'forma';
+    if (!igual(c.por, creador) && (!otra || !igual(c.por, otra))) return 'cancelado';
+    if (!(await firmo(c.por, mensajeDeCancelar(id), c.firma))) return 'firma';
+  }
+
+  if (x.tarea !== undefined) {
+    const tarea = x.tarea as Record<string, unknown> | null;
+    if (!tarea || typeof tarea !== 'object' || typeof tarea.taskId !== 'string' || !/^\d{1,20}$/.test(tarea.taskId)) return 'forma';
+    // Solo se paga lo aceptado. Si el encargo paga lo acordado lo dice la cadena (`falloDelPago`).
+    if (!a) return 'aceptado';
+  }
+  return null;
+}
+
+/**
+ * Lo que solo se puede comprobar con la clave del trato, después de
+ * `comprobarTrato`: que cada sobre se abre con ella —el buzón no la tiene, así
+ * que no puede haber fabricado ninguno— y que si la otra parte aceptó sin
+ * hacer ninguna oferta, trae su `pruebaDeParte`. null si todo cuadra.
+ *
+ * Sin esto no se paga: es lo que asegura que quien cobra es alguien que tenía
+ * el enlace (o la invitación), no una cuenta que puso el buzón.
+ *
+ * 'clave' si no abre ni la primera oferta: esa la firmó quien creó el trato
+ * (`comprobarTrato`), así que lo que falla es la clave, no el trato.
+ */
+export function comprobarTratoConClave(t: Trato, clave: string): MotivoDeTratoFalso | null {
+  if (!esClaveDeTrato(clave)) return 'clave';
+  const [primera, ...resto] = t.ofertas;
+  if (!primera || !descifrarOferta(primera.sobre, clave, t.id)) return 'clave';
+  for (const o of resto) if (!descifrarOferta(o.sobre, clave, t.id)) return 'sobre';
+  const otra = t.otra;
+  const a = t.aceptado;
+  if (otra && a && igual(a.por, otra) && !t.ofertas.some((o) => igual(o.de, otra))) {
+    if (!a.prueba || !igual(a.prueba, pruebaDeParte(clave, t.id, otra))) return 'sin-prueba';
+  }
+  return null;
 }
 
 /* ── tratos por dirección ────────────────────────────────────────────────── */

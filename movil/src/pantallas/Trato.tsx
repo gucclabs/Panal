@@ -20,6 +20,7 @@ import {
   type OfertaDeTrato,
   type RolDeTrato,
   type TerminosDeTrato,
+  type Trato,
 } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain, publicClient } from '@/contracts/config';
@@ -32,6 +33,8 @@ import {
   contraofertar,
   guardarClave,
   leerTrato,
+  motivoConClave,
+  TratoManipulado,
   type TratoLeido,
 } from '@/lib/tratos';
 import {
@@ -115,7 +118,7 @@ export default function Trato(): React.ReactElement {
 
   // La clave: la del enlace, o la que este teléfono guardó la última vez.
   const deEnlace = new URLSearchParams(hash.replace(/^#/, '')).get('k');
-  const clave = deEnlace && esClaveDeTrato(deEnlace) ? deEnlace : claveGuardada(id);
+  const claveDada = deEnlace && esClaveDeTrato(deEnlace) ? deEnlace : claveGuardada(id);
   useEffect(() => {
     if (deEnlace && esClaveDeTrato(deEnlace) && esIdDeTrato(id)) guardarClave(id, deEnlace);
   }, [deEnlace, id]);
@@ -124,6 +127,8 @@ export default function Trato(): React.ReactElement {
     queryKey: ['trato', id],
     queryFn: () => leerTrato(id),
     enabled: esIdDeTrato(id),
+    // Un trato que no cuadra con sus firmas no se arregla reintentando.
+    retry: (veces, err) => !(err instanceof TratoManipulado) && veces < 3,
     // Mientras se negocia, la otra persona puede contestar en cualquier momento.
     refetchInterval: (q) => {
       const e = q.state.data?.estado;
@@ -132,6 +137,16 @@ export default function Trato(): React.ReactElement {
   });
   const trato = consulta.data ?? null;
   const fijar = (nuevo: TratoLeido) => queryClient.setQueryData(['trato', id], nuevo);
+
+  // Lo que solo se comprueba con la clave: que cada sobre se abre con ella y que
+  // quien aceptó sin ofertar demostró tenerla. Las firmas ya las miró `leerTrato`.
+  const motivoDeLaClave = useMemo(
+    () => (trato && claveDada ? motivoConClave(trato, claveDada) : null),
+    [trato, claveDada],
+  );
+  // Una clave que no abre ni la oferta del creador es la de otro enlace: como no tenerla.
+  const clave = motivoDeLaClave === 'clave' ? null : claveDada;
+  const manipulado = consulta.error instanceof TratoManipulado || (motivoDeLaClave !== null && motivoDeLaClave !== 'clave');
 
   const contenidos = useMemo(
     () => (trato && clave ? trato.ofertas.map((o) => descifrarOferta(o.sobre, clave, id)) : []),
@@ -152,9 +167,28 @@ export default function Trato(): React.ReactElement {
         <Icono nombre="atras" tamano={19} color="#F2EFFA" />
       </button>
       <h1 className="grow font-display text-[19px] font-semibold -tracking-[0.015em]">{T.trato.titulo}</h1>
-      {trato && <Estado estado={trato.estado} T={T} />}
+      {trato && !manipulado && <Estado estado={trato.estado} T={T} />}
     </header>
   );
+
+  if (manipulado) {
+    return (
+      <div className="flex min-h-0 grow flex-col">
+        {cabecera}
+        <div role="alert" className="flex grow flex-col items-center justify-center gap-3 px-8 text-center">
+          <p className="text-[15px] font-semibold text-terra">{T.trato.manipuladoTitulo}</p>
+          <p className="text-[12.5px] leading-[1.55] text-ink-3">{T.trato.manipuladoTexto}</p>
+          <button
+            type="button"
+            onClick={() => navegar('/tratos')}
+            className="pulsable mt-2 rounded-full border border-line px-5 py-2.5 text-[13.5px] text-ink-2"
+          >
+            {T.trato.otroTrato}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!esIdDeTrato(id) || (consulta.isSuccess && !trato) || consulta.isLoading || !trato) {
     const noExiste = !esIdDeTrato(id) || (consulta.isSuccess && !trato);
@@ -291,6 +325,8 @@ export default function Trato(): React.ReactElement {
             ) : (
               <PanelPagar
                 id={id}
+                trato={trato}
+                clave={clave}
                 yo={yo}
                 cobra={cobra}
                 oferta={acordada}
@@ -856,6 +892,8 @@ function PanelCobrar({
 
 function PanelPagar({
   id,
+  trato,
+  clave,
   yo,
   cobra,
   oferta,
@@ -869,6 +907,8 @@ function PanelPagar({
   T,
 }: {
   id: string;
+  trato: Trato;
+  clave: string | null;
   yo: Address;
   cobra: Address;
   oferta: OfertaDeTrato;
@@ -932,10 +972,12 @@ function PanelPagar({
   };
 
   const pagar = async (): Promise<void> => {
-    if (!contenido) return;
+    if (!contenido || !clave) return;
     try {
       const r = await pagarTrato({
         id,
+        trato,
+        clave,
         oferta,
         contenido,
         yo,

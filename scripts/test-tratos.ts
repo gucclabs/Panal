@@ -26,7 +26,7 @@ import { composeAgentMetadata, parseAgentMetadata } from '../src/lib/agentMetada
 import { armarFicha, partirFicha } from '../movil/src/lib/ficha';
 import * as botPrivado from '../bot/src/privado';
 import * as bot from '../bot/src/tratos-formato';
-import { tratoDeEnlace } from '../src/lib/tratos';
+import { TratoManipulado, motivoConClave, tratoComprobado, tratoDeEnlace } from '../src/lib/tratos';
 import { tratoDeEnlace as tratoDeEnlaceApp } from '../movil/src/lib/enlaceDeTrato';
 
 let fallos = 0;
@@ -409,6 +409,109 @@ console.log('\n── Un trato dirigido: lo mismo en los dos lados, y la invitac
   check('  ni un texto cualquiera', sdk.claveDeInvitacion('{"v":1}', idI) === null && sdk.claveDeInvitacion('hola', idI) === null);
   check('el buzón no toma por invitación algo que no es un texto cifrado', bot.cuentasDeInvitacion('{"para":[]}') === null);
   check('un trato con invitación es dirigido', sdk.esDirigido({ invitacion }) && !sdk.esDirigido({}));
+}
+
+console.log('\n── Un trato que el buzón no puede falsear ──\n');
+{
+  // Todo lo que llega del buzón se comprueba en el dispositivo (`comprobarTrato`
+  // y, con la clave, `comprobarTratoConClave`). Aquí, un trato firmado de verdad
+  // y lo que haría con él un buzón comprometido.
+  type Cuenta = typeof quienPaga;
+  const intruso = privateKeyToAccount('0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6');
+  const idV = sdk.nuevoIdDeTrato();
+  const claveV = sdk.nuevaClaveDeTrato();
+  const T5: sdk.TerminosDeTrato = { precio: '5', moneda: 'USDC', plazoDias: 3 };
+  const T7: sdk.TerminosDeTrato = { precio: '7.5', moneda: 'USDC', plazoDias: 5 };
+  const ofertaV = async (n: number, quien: Cuenta, rol: sdk.RolDeTrato, t: sdk.TerminosDeTrato, k = claveV) => {
+    const sobreV = sdk.cifrarOferta({ descripcion: `oferta ${n}`, nombre: quien === quienPaga ? 'Ana' : 'Beto' }, k, idV);
+    const hash = sdk.hashDeOferta(idV, n, quien.address, rol, t, sobreV);
+    const firma = await quien.signMessage({ message: sdk.mensajeDeOferta(idV, n, rol, t, hash) });
+    return { n, de: quien.address, rol, terminos: t, sobre: sobreV, firma, ts: 1_800_000_000_000 + n };
+  };
+  const acepto = async (quien: Cuenta, o: sdk.OfertaDeTrato) => {
+    const hash = sdk.hashDeOferta(idV, o.n, o.de, o.rol, o.terminos, o.sobre);
+    return { por: quien.address, n: o.n, firma: await quien.signMessage({ message: sdk.mensajeDeAceptar(idV, o.n, o.terminos, hash) }), ts: 1_800_000_000_100 };
+  };
+  const o1 = await ofertaV(1, quienPaga, 'paga', T5);
+  const o2 = await ofertaV(2, quienCobra, 'cobra', T7);
+  const base = {
+    v: 1 as const,
+    id: idV,
+    rolDelCreador: 'paga' as const,
+    creador: quienPaga.address,
+    otra: quienCobra.address,
+    creado: 1_800_000_000_000,
+    actualizado: 1_800_000_000_200,
+  };
+  const negociado: sdk.Trato = { ...base, ofertas: [o1, o2], aceptado: await acepto(quienPaga, o2) };
+  const motivo = async (t: unknown) => (await sdk.comprobarTrato(t, idV)) ?? sdk.comprobarTratoConClave(t as sdk.Trato, claveV);
+
+  check('un trato negociado y aceptado, firmado de verdad, pasa', (await motivo(negociado)) === null, String(await motivo(negociado)));
+  const pruebaBeto = sdk.pruebaDeParte(claveV, idV, quienCobra.address);
+  check('la prueba de parte se calcula igual en el buzón', pruebaBeto === bot.pruebaDeParte(claveV, idV, quienCobra.address));
+  check('  y es distinta para cada cuenta y cada trato', pruebaBeto !== sdk.pruebaDeParte(claveV, idV, quienPaga.address) && pruebaBeto !== sdk.pruebaDeParte(claveV, sdk.nuevoIdDeTrato(), quienCobra.address));
+  const directo: sdk.Trato = { ...base, ofertas: [o1], aceptado: { ...(await acepto(quienCobra, o1)), prueba: pruebaBeto } };
+  check('Beto acepta la primera oferta con su prueba: pasa', (await motivo(directo)) === null, String(await motivo(directo)));
+  check('  sin la prueba, no se paga', (await motivo({ ...directo, aceptado: { ...directo.aceptado!, prueba: undefined } })) === 'sin-prueba');
+  check(
+    '  con la prueba de otra cuenta, tampoco',
+    (await motivo({ ...directo, aceptado: { ...directo.aceptado!, prueba: sdk.pruebaDeParte(claveV, idV, intruso.address) } })) === 'sin-prueba',
+  );
+
+  // Lo que intentaría un buzón comprometido.
+  check('cambiar el precio de una oferta, no: la firma ya no vale', (await motivo({ ...negociado, ofertas: [{ ...o1, terminos: { ...T5, precio: '50' } }, o2] })) === 'firma');
+  check('  ni el plazo', (await motivo({ ...negociado, ofertas: [o1, { ...o2, terminos: { ...T7, plazoDias: 1 } }] })) === 'firma');
+  check('  ni la moneda', (await motivo({ ...negociado, ofertas: [o1, { ...o2, terminos: { ...T7, moneda: 'MON' } }] })) === 'firma');
+  check('cambiar el sobre por otro, no', (await motivo({ ...negociado, ofertas: [{ ...o1, sobre: o2.sobre }, o2] })) === 'firma');
+  check('poner su wallet como la otra parte, no', (await motivo({ ...negociado, otra: intruso.address })) === 'otra');
+  check('poner su wallet de otra parte sin que haya hecho nada (y sin invitación), no', (await motivo({ ...base, ofertas: [o1], otra: intruso.address })) === 'otra');
+  const aceptaIntruso: sdk.Trato = {
+    ...base,
+    otra: intruso.address,
+    ofertas: [o1],
+    aceptado: { ...(await acepto(intruso, o1)), prueba: `0x${'ab'.repeat(32)}` },
+  };
+  check('aceptar con su wallet, firmado y con una prueba inventada: las firmas pasan…', (await sdk.comprobarTrato(aceptaIntruso, idV)) === null);
+  check('  …pero sin la clave no hay prueba que valga, y no se paga', sdk.comprobarTratoConClave(aceptaIntruso, claveV) === 'sin-prueba');
+  const contraIntruso: sdk.Trato = { ...base, otra: intruso.address, ofertas: [o1, await ofertaV(2, intruso, 'cobra', T5, sdk.nuevaClaveDeTrato())] };
+  check('contraofertar con su wallet y un sobre suyo: no se abre con la clave', (await motivo(contraIntruso)) === 'sobre');
+  check('una clave que no abre ni la oferta del creador es la de otro enlace', sdk.comprobarTratoConClave(negociado, sdk.nuevaClaveDeTrato()) === 'clave');
+  check('  y una que no es clave, igual', sdk.comprobarTratoConClave(negociado, 'hola') === 'clave');
+  check('dos ofertas seguidas de la misma persona, no', (await motivo({ ...base, ofertas: [o1, await ofertaV(2, quienPaga, 'paga', T7)] })) !== null);
+  check('Beto firmando como quien paga, no', (await motivo({ ...base, ofertas: [o1, await ofertaV(2, quienCobra, 'paga', T7)] })) === 'rol');
+  check('aceptar una oferta que no es la última, no', (await motivo({ ...negociado, aceptado: await acepto(quienCobra, o1) })) === 'aceptado');
+  check('aceptarse la propia oferta, no', (await motivo({ ...negociado, aceptado: await acepto(quienCobra, o2) })) === 'aceptado');
+  check('una aceptación con la firma de otro, no', (await motivo({ ...negociado, aceptado: { ...negociado.aceptado!, por: quienCobra.address } })) !== null);
+  const cancelaIntruso = { por: intruso.address, firma: await intruso.signMessage({ message: sdk.mensajeDeCancelar(idV) }), ts: 1 };
+  check('cancelar en nombre de quien no es parte, no', (await motivo({ ...base, ofertas: [o1, o2], cancelado: cancelaIntruso })) === 'cancelado');
+  check('un encargo pagado sin acuerdo, no', (await motivo({ ...base, ofertas: [o1, o2], tarea: { taskId: '1000000001', ts: 1 } })) !== null);
+  check('el trato de otro id, no', (await sdk.comprobarTrato(negociado, sdk.nuevoIdDeTrato())) === 'id');
+  check('algo que no es un trato, no', (await sdk.comprobarTrato(null, idV)) === 'forma' && (await sdk.comprobarTrato('hola', idV)) === 'forma' && (await sdk.comprobarTrato({ id: idV }, idV)) === 'forma');
+  check('una firma que no es hex, no', (await motivo({ ...negociado, ofertas: [{ ...o1, firma: '0xzz' }, o2] })) === 'forma');
+  check(
+    'demasiadas ofertas, no',
+    (await sdk.comprobarTrato({ ...negociado, ofertas: Array.from({ length: sdk.MAX_OFERTAS_TRATO + 1 }, () => o1) }, idV)) === 'forma',
+  );
+
+  // El estado se calcula de lo firmado, no del que diga el buzón.
+  const leidoV = await tratoComprobado({ ...negociado, estado: 'pagado' }, idV);
+  check('el estado que diga el buzón no cuenta: se calcula aquí', leidoV.estado === 'aceptado');
+  let lanzo = false;
+  try {
+    await tratoComprobado({ ...negociado, otra: intruso.address }, idV);
+  } catch (e) {
+    lanzo = e instanceof TratoManipulado && e.motivo === 'otra';
+  }
+  check('  y un trato manipulado no se enseña: TratoManipulado', lanzo);
+
+  // Los aceptados antes de la prueba (8-dic) no la llevan: solo se exige si aún se puede pagar.
+  const sinPrueba: sdk.Trato = { ...directo, aceptado: { ...directo.aceptado!, prueba: undefined } };
+  const aceptadoSinPrueba = await tratoComprobado(sinPrueba, idV);
+  check('uno aceptado sin la prueba y sin pagar: alarma, no se paga', motivoConClave(aceptadoSinPrueba, claveV) === 'sin-prueba');
+  const pagadoSinPrueba = await tratoComprobado({ ...sinPrueba, tarea: { taskId: '1000000001', ts: 1 } }, idV);
+  check('  ya pagado (de antes de la prueba): no es alarma, el pago lo mira la cadena', motivoConClave(pagadoSinPrueba, claveV) === null);
+  const ajeno = await tratoComprobado({ ...negociado, ofertas: [o1, o2] }, idV);
+  check('  pero un sobre que no se abre es alarma en cualquier estado', motivoConClave({ ...ajeno, estado: 'pagado', ofertas: [o1, { ...o2, sobre: 'x' }] }, claveV) === 'sobre');
 }
 
 console.log('\n── Avisos ──\n');

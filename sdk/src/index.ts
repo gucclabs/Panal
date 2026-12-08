@@ -271,6 +271,9 @@ export {
   accesoDeTrato,
   esAccesoDeTrato,
   verificadorDeAcceso,
+  pruebaDeParte,
+  comprobarTrato,
+  comprobarTratoConClave,
   falloDelPago,
   estadoDeTrato,
   falloDeTerminos,
@@ -310,6 +313,7 @@ export type {
   Trato,
   EncargoDeTrato,
   FalloDelPago,
+  MotivoDeTratoFalso,
 } from './tratos.js';
 export type { TipoDeAgente } from './tipo.js';
 

@@ -268,7 +268,86 @@ export async function tieneClavePublicada(cuenta: Address, timeoutMs = 8_000): P
 
 export async function clavePublicaDe(cuenta: Address, timeoutMs = 8_000): Promise<Destinatario | null> {
   const c = await clavesServidas(cuenta, timeoutMs);
-  return c ? destinatarioDe(c).catch(() => null) : null;
+  const d = c ? await destinatarioDe(c).catch(() => null) : null;
+  return d && c ? conLaPoscuanticaVista(d, c) : d;
+}
+
+/* ── la poscuántica ya vista: que el buzón no la pueda quitar ─────────── */
+
+/**
+ * La última clave poscuántica comprobada de cada cuenta, guardada en este
+ * dispositivo para que el buzón no pueda BAJAR a nadie a X25519.
+ *
+ * Un buzón honesto nunca quita una poscuántica publicada: solo deja cambiarla
+ * por otra más nueva (`fecha`), firmada por la misma wallet, y no deja
+ * republicar la de siempre sola si cambia (`bot/src/buzon.ts`). Así que si
+ * una cuenta ya la tuvo y ahora llega sin ella, con una firma que no vale o con
+ * una más vieja, es que alguien la quitó por el camino: se cifra con la que se
+ * vio. Lo que se guarda es lo publicado entero, con sus firmas, y se vuelve a
+ * comprobar al usarlo.
+ *
+ * No protege la PRIMERA vez que se ve una cuenta (no hay con qué comparar), y
+ * las firmas son de la wallet, ECDSA, que no es poscuántica: eso depende de la
+ * cadena.
+ */
+const POSCUANTICA_VISTA = 'panal:poscuantica-vista:';
+
+type PublicadaConPoscuantica = ClavePublicada & { poscuantica: string; firma2: Hex; fecha: number };
+
+function almacen(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function leerVista(cuenta: Address): PublicadaConPoscuantica | null {
+  try {
+    const crudo = almacen()?.getItem(POSCUANTICA_VISTA + cuenta.toLowerCase());
+    if (!crudo || crudo.length > 8_000) return null;
+    const v = JSON.parse(crudo) as Record<string, unknown>;
+    if (
+      typeof v.clave !== 'string' ||
+      typeof v.firma !== 'string' ||
+      typeof v.poscuantica !== 'string' ||
+      typeof v.firma2 !== 'string' ||
+      typeof v.fecha !== 'number'
+    ) {
+      return null;
+    }
+    return { cuenta, clave: v.clave, firma: v.firma as Hex, poscuantica: v.poscuantica, firma2: v.firma2 as Hex, fecha: v.fecha };
+  } catch {
+    return null;
+  }
+}
+
+function guardarVista(c: PublicadaConPoscuantica): void {
+  try {
+    const { clave, firma, poscuantica, firma2, fecha } = c;
+    almacen()?.setItem(POSCUANTICA_VISTA + c.cuenta.toLowerCase(), JSON.stringify({ clave, firma, poscuantica, firma2, fecha }));
+  } catch {
+    // Sin sitio: la próxima vez se comprueba otra vez contra el buzón.
+  }
+}
+
+/**
+ * `d` (lo servido, ya comprobado) con la poscuántica que toca: la servida si
+ * es la vista o una más nueva (y queda recordada); la vista si el buzón la
+ * quitó o sirve una más vieja.
+ */
+async function conLaPoscuanticaVista(d: Destinatario, servida: ClavePublicada): Promise<Destinatario> {
+  const vista = leerVista(d.cuenta);
+  if (d.poscuantica && typeof servida.fecha === 'number' && (!vista || servida.fecha >= vista.fecha)) {
+    if (!vista || vista.fecha !== servida.fecha || vista.poscuantica !== d.poscuantica) {
+      guardarVista({ ...servida, cuenta: d.cuenta, poscuantica: d.poscuantica, firma2: servida.firma2!, fecha: servida.fecha });
+    }
+    return d;
+  }
+  if (!vista) return d;
+  // La vista, comprobada otra vez: sus dos firmas tienen que ser de la cuenta.
+  const v = await destinatarioDe(vista).catch(() => null);
+  return v?.poscuantica ? { ...d, poscuantica: v.poscuantica } : d;
 }
 
 /**
