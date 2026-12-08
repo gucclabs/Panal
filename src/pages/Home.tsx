@@ -619,11 +619,15 @@ function ProtocolSection() {
             </WordReveal>
           }
         />
-        <Reveal stagger className="mt-14 grid gap-6 md:grid-cols-3">
+        {/* Tres columnas solo desde lg: entre 768 y 1023 px (un portátil con el
+            zoom de Windows al 125-150 %) cada tarjeta no llega a 150 px de texto,
+            y «PanalReputation» o «PanalCurrencies», que no se pueden partir, se
+            salían por la derecha. En dos columnas, la novena ocupa las dos. */}
+        <Reveal stagger className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {CONTRACTS.map((c) => (
             <div
               key={c.id}
-              className="group flex flex-col gap-4 rounded-2xl border border-line bg-paper p-8 shadow-card transition-all duration-200 hover:-translate-y-1.5 hover:border-honey hover:shadow-card-hover"
+              className="group flex flex-col gap-4 rounded-2xl border border-line bg-paper p-8 shadow-card transition-all duration-200 hover:-translate-y-1.5 hover:border-honey hover:shadow-card-hover md:max-lg:last:odd:col-span-2"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-honey-soft transition-transform duration-300 group-hover:rotate-[8deg]">
                 <c.icon size={22} className="text-honey-deep" />
