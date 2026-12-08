@@ -21,7 +21,9 @@
  *     cifrado con ella dice «ábrelo en la app» (`faltaLaSemilla`);
  *   - quien ya tenía la clave de siempre publicada recibe la poscuántica sin
  *     volver a firmar la de siempre;
- *   - la web volviendo a publicar no le quita la poscuántica a nadie.
+ *   - la web volviendo a publicar no le quita la poscuántica a nadie;
+ *   - un buzón que quita la poscuántica de quien ya se vio, la sirve con una
+ *     firma falsa o sirve una más vieja no baja a nadie a X25519.
  */
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,7 +31,7 @@ import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { getAddress, type Address, type Hex } from 'viem';
 import { english, generateMnemonic, mnemonicToAccount, privateKeyToAccount } from 'viem/accounts';
-import { cifrarTexto, esPoscuantico, type Destinatario } from '@panal/sdk';
+import { cifrarTexto, clavePoscuanticaDeSemilla, esPoscuantico, mensajeParaPublicarClaves, type Destinatario } from '@panal/sdk';
 import { createBuzonServer } from '../bot/src/buzon';
 import { BuzonStore } from '../bot/src/buzon-store';
 import { BUZON_BASE } from '../src/lib/botEndpoint';
@@ -94,9 +96,28 @@ const server = createBuzonServer({
 });
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
 const raiz = `http://127.0.0.1:${(server.address() as AddressInfo).port}/buzon`;
+// Un `localStorage` en memoria, como el del navegador: ahí se recuerda la poscuántica vista.
+const guardado = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage = {
+  getItem: (k: string) => guardado.get(k) ?? null,
+  setItem: (k: string, v: string) => void guardado.set(k, v),
+  removeItem: (k: string) => void guardado.delete(k),
+  clear: () => guardado.clear(),
+  key: (i: number) => [...guardado.keys()][i] ?? null,
+  get length() {
+    return guardado.size;
+  },
+};
+
+/** Lo que haría un buzón comprometido con la clave que sirve (null: el de verdad). */
+let manipular: ((cuerpo: Record<string, unknown>) => Record<string, unknown>) | null = null;
 const fetchDeVerdad = globalThis.fetch;
-globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) =>
-  fetchDeVerdad(typeof url === 'string' && url.startsWith(BUZON_BASE) ? raiz + url.slice(BUZON_BASE.length) : url, init)) as typeof fetch;
+globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+  const destino = typeof url === 'string' && url.startsWith(BUZON_BASE) ? raiz + url.slice(BUZON_BASE.length) : url;
+  const res = await fetchDeVerdad(destino, init);
+  if (!manipular || typeof destino !== 'string' || !destino.endsWith('/clave') || (init?.method ?? 'GET') !== 'GET' || !res.ok) return res;
+  return new Response(JSON.stringify(manipular((await res.json()) as Record<string, unknown>)), { status: 200, headers: { 'content-type': 'application/json' } });
+}) as typeof fetch;
 
 try {
   console.log('\n─── la app publica las dos claves ───');
@@ -161,6 +182,43 @@ try {
     !firmas.includes('Panal · mi clave pública de cifrado · v1') && firmas.includes('Panal · mis claves públicas de cifrado · v2'),
     JSON.stringify(firmas),
   );
+
+  console.log('\n─── un buzón comprometido no baja a nadie a X25519 ───');
+  enLaWeb();
+  const pqMarta = (await clavePublicaDe(marta.address))?.poscuantica;
+  check('la web ya vio la poscuántica de Marta (y la recuerda)', !!pqMarta && guardado.size > 0);
+  const sinPq = ({ poscuantica: _p, firma2: _f, fecha: _d, ...resto }: Record<string, unknown>) => resto;
+  manipular = sinPq;
+  check('si el buzón se la quita, se cifra con la que se vio', (await clavePublicaDe(marta.address))?.poscuantica === pqMarta);
+  const sobreBajado = cifrarTexto('secreto', [{ ...(await clavePublicaDe(marta.address))!, cuenta: marta.address }]);
+  check('  y el sobre sigue siendo poscuántico', esPoscuantico(sobreBajado));
+  manipular = (c) => ({ ...c, firma2: `0x${'11'.repeat(65)}` });
+  check('si la sirve con una firma que no es de Marta, también la vista', (await clavePublicaDe(marta.address))?.poscuantica === pqMarta);
+  // Una de Marta de verdad (firmada por ella), pero más vieja que la vista.
+  const servidaAhora = (await (await fetchDeVerdad(`${raiz}/${marta.address}/clave`)).json()) as { clave: string; fecha: number };
+  const otraPq = clavePoscuanticaDeSemilla(marta.address, new Uint8Array(64).fill(3)).publica;
+  const vieja = servidaAhora.fecha - 1_000;
+  const firmaVieja = await marta.signMessage({ message: mensajeParaPublicarClaves(marta.address, servidaAhora.clave, otraPq, vieja) });
+  manipular = (c) => ({ ...c, poscuantica: otraPq, firma2: firmaVieja, fecha: vieja });
+  check('si sirve una de Marta más vieja que la vista, tampoco: la vista', (await clavePublicaDe(marta.address))?.poscuantica === pqMarta);
+  const claveVista = [...guardado.keys()].find((k) => k.endsWith(marta.address.toLowerCase()))!;
+  const vistaBuena = guardado.get(claveVista)!;
+  guardado.set(claveVista, JSON.stringify({ ...JSON.parse(vistaBuena), firma2: `0x${'22'.repeat(65)}` }));
+  manipular = sinPq;
+  check('una vista estropeada (su firma ya no vale) no se usa', (await clavePublicaDe(marta.address))?.poscuantica === undefined);
+  guardado.set(claveVista, 'esto no es json');
+  check('  ni una que no se lee', (await clavePublicaDe(marta.address))?.poscuantica === undefined);
+  guardado.delete(claveVista);
+  check('la primera vez que se ve una cuenta no hay con qué comparar (lo que no cubre)', (await clavePublicaDe(marta.address))?.poscuantica === undefined);
+  guardado.set(claveVista, vistaBuena);
+  // Una más nueva, firmada por Marta: es un cambio de verdad, y se recuerda.
+  const nueva = servidaAhora.fecha + 10;
+  const firmaNueva = await marta.signMessage({ message: mensajeParaPublicarClaves(marta.address, servidaAhora.clave, otraPq, nueva) });
+  manipular = (c) => ({ ...c, poscuantica: otraPq, firma2: firmaNueva, fecha: nueva });
+  check('una más nueva firmada por Marta sí cuenta', (await clavePublicaDe(marta.address))?.poscuantica === otraPq);
+  manipular = sinPq;
+  check('  y queda como la vista', (await clavePublicaDe(marta.address))?.poscuantica === otraPq);
+  manipular = null;
 } finally {
   globalThis.fetch = fetchDeVerdad;
   server.close();

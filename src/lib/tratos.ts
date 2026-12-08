@@ -21,11 +21,26 @@
  * invitación, y el trato le aparece en su bandeja (`leerBandeja`). Abrir la
  * invitación (`abrirInvitacion`) deja la clave guardada aquí, como si hubiera
  * llegado con el enlace, y a partir de ahí todo es igual.
+ *
+ * SIN FIARSE DEL BUZÓN
+ *
+ * Todo trato que llega del buzón —al leerlo, en la bandeja y en la respuesta
+ * a cada oferta, aceptación o cancelación— se comprueba aquí antes de usarlo
+ * (`comprobarTrato` del SDK): las firmas, con ECDSA en este dispositivo y sin
+ * preguntar a ningún servidor; los papeles, los turnos y quién es la otra
+ * parte. Si no cuadra, `TratoManipulado` y no se enseña. El estado también se
+ * calcula aquí. Lo que necesita la clave (que cada sobre se abra con ella y la
+ * prueba de quien aceptó sin ofertar) lo miran la página y `pagarTrato`, con
+ * `comprobarTratoConClave`.
  */
 
 import type { Address, Hex } from 'viem';
 import {
   accesoDeTrato,
+  comprobarTrato,
+  comprobarTratoConClave,
+  pruebaDeParte,
+  type MotivoDeTratoFalso,
   cifrarOferta,
   cifrarTexto,
   claveDeInvitacion,
@@ -68,9 +83,50 @@ export class ErrorDeTrato extends Error {
   }
 }
 
+/**
+ * Lo que el buzón sirvió como trato no es de fiar: una firma que no es de quien
+ * dice, una parte que no firmó, un sobre que no cifró nadie con la clave… No se
+ * enseña ni se paga. `motivo` es el primero que se encontró.
+ */
+export class TratoManipulado extends ErrorDeTrato {
+  readonly motivo: MotivoDeTratoFalso;
+  constructor(motivo: MotivoDeTratoFalso) {
+    super(0, `manipulated: ${motivo}`);
+    this.name = 'TratoManipulado';
+    this.motivo = motivo;
+  }
+}
+
+/**
+ * Lo que la página tiene que saber de la clave (`comprobarTratoConClave`): null
+ * si todo cuadra, o el motivo.
+ *
+ * La prueba de quien aceptó sin ofertar (`pruebaDeParte`) solo se exige en un
+ * trato que todavía se puede pagar. Uno pagado o cancelado ya no mueve dinero
+ * (el pago lo comprueba la cadena, `falloDelPago`), y los aceptados antes de
+ * que existiera la prueba (8-dic-2026) no la llevan: no son una alarma. En uno
+ * aceptado sin pagar sí: no hay fecha firmada que distinga uno de antes de uno
+ * que haya colado el buzón, así que no se paga.
+ */
+export function motivoConClave(trato: TratoLeido, clave: string): MotivoDeTratoFalso | null {
+  const m = comprobarTratoConClave(trato, clave);
+  return m === 'sin-prueba' && trato.estado !== 'aceptado' ? null : m;
+}
+
+/** El trato tal como llegó, comprobado y con el estado calculado aquí. Si no cuadra, `TratoManipulado`. */
+export async function tratoComprobado(datos: unknown, id: string): Promise<TratoLeido> {
+  const motivo = await comprobarTrato(datos, id);
+  if (motivo) throw new TratoManipulado(motivo);
+  const trato = datos as Trato;
+  // El estado NO es el que diga el buzón: con uno falso podría hacer creer que
+  // un trato está aceptado o pagado. Se calcula de lo firmado.
+  return { ...trato, estado: estadoDeTrato(trato) };
+}
+
 const url = (id: string, accion = '') => `${BUZON_BASE}/trato/${id}${accion ? `/${accion}` : ''}`;
 
-async function pedir(u: string, cuerpo?: unknown): Promise<TratoLeido> {
+async function pedir(id: string, accion: string, cuerpo?: unknown): Promise<TratoLeido> {
+  const u = url(id, accion);
   const res = await fetch(u, {
     method: cuerpo === undefined ? 'GET' : 'POST',
     headers: cuerpo === undefined ? undefined : { 'content-type': 'application/json' },
@@ -78,11 +134,8 @@ async function pedir(u: string, cuerpo?: unknown): Promise<TratoLeido> {
     signal: AbortSignal.timeout(15_000),
   });
   const datos = (await res.json().catch(() => ({}))) as Partial<TratoLeido> & { error?: string };
-  if (!res.ok) throw new ErrorDeTrato(res.status, datos.error ?? 'error');
-  // El estado se calcula aquí si no viene: un buzón anterior solo lo mandaba en
-  // el GET, y sin él la página se quedaba sin saber qué enseñar.
-  const trato = datos as TratoLeido;
-  return { ...trato, estado: trato.estado ?? estadoDeTrato(trato) };
+  if (!res.ok) throw new ErrorDeTrato(res.status, typeof datos.error === 'string' ? datos.error : 'error');
+  return tratoComprobado(datos, id);
 }
 
 /**
@@ -99,7 +152,7 @@ export function tratoDeEnlace(texto: string): { id: string; clave: string } | nu
 /** El trato tal cual está en el buzón. null si no existe (o ya se borró). */
 export async function leerTrato(id: string): Promise<TratoLeido | null> {
   try {
-    return await pedir(url(id));
+    return await pedir(id, '');
   } catch (err) {
     if (err instanceof ErrorDeTrato && err.status === 404) return null;
     throw err;
@@ -148,7 +201,7 @@ export async function crearTrato(p: {
     const invitacion = cifrarTexto(textoDeInvitacion(p.id, p.clave), [p.para, ...(yo ? [yo] : [])]);
     dirigido = { para: p.para.cuenta, invitacion };
   }
-  const t = await pedir(url(p.id), { rolDelCreador: p.rol, oferta, verificador, ...dirigido });
+  const t = await pedir(p.id, '', { rolDelCreador: p.rol, oferta, verificador, ...dirigido });
   guardarClave(p.id, p.clave);
   return t;
 }
@@ -251,10 +304,22 @@ export async function leerBandeja(cuenta: Address, firmar?: Firmar): Promise<Ban
     if (res.status === 403) guardarFirmaDeBandeja(cuenta, null);
     throw new ErrorDeTrato(res.status, datos.error ?? 'error');
   }
-  return {
-    tratos: (datos.tratos ?? []).map((t) => ({ ...t, estado: t.estado ?? estadoDeTrato(t) })),
-    bloqueados: datos.bloqueados ?? [],
-  };
+  // Cada trato de la bandeja se comprueba como uno suelto, y además tiene que
+  // ser de esta cuenta. El que no cuadre no se enseña: un buzón comprometido no
+  // puede meter en la lista uno con firmas falsas ni con otra cuenta.
+  const tratos: TratoLeido[] = [];
+  for (const t of Array.isArray(datos.tratos) ? datos.tratos : []) {
+    const id = t && typeof t === 'object' && typeof t.id === 'string' ? t.id : '';
+    try {
+      const bueno = await tratoComprobado(t, id);
+      const mio = bueno.creador.toLowerCase() === cuenta.toLowerCase() || bueno.otra?.toLowerCase() === cuenta.toLowerCase();
+      if (mio) tratos.push(bueno);
+    } catch {
+      // Fuera de la lista.
+    }
+  }
+  const bloqueados = (Array.isArray(datos.bloqueados) ? datos.bloqueados : []).filter((b): b is Address => typeof b === 'string' && /^0x[0-9a-fA-F]{40}$/.test(b));
+  return { tratos, bloqueados };
 }
 
 /** Bloquea (o desbloquea) a `otra`: no podrá dirigir tratos a esta cuenta. Devuelve la lista nueva. */
@@ -283,14 +348,18 @@ export async function contraofertar(p: {
 }): Promise<TratoLeido> {
   const n = p.trato.ofertas.length + 1;
   const oferta = await ofertaFirmada(p.trato.id, n, p.de, p.rol, p.terminos, p.contenido, p.clave, p.firmar);
-  const t = await pedir(url(p.trato.id, 'oferta'), { ...oferta, acceso: accesoDeTrato(p.clave, p.trato.id) });
+  const t = await pedir(p.trato.id, 'oferta', { ...oferta, acceso: accesoDeTrato(p.clave, p.trato.id) });
   guardarClave(p.trato.id, p.clave);
   return t;
 }
 
 /**
  * Acepta la última oferta, que tiene que ser de la otra parte. Con el acceso
- * del enlace: si quien acepta entra por primera vez, el buzón lo pide.
+ * del enlace —si quien acepta entra por primera vez, el buzón lo pide— y la
+ * prueba de que tiene la clave (`pruebaDeParte`): quien paga la comprueba
+ * antes de pagar, y sin ella no pagaría a quien aceptó sin hacer ninguna
+ * oferta. Sin la clave no hay ni una ni otra, y el buzón no deja aceptar a
+ * quien no ofertó.
  */
 export async function aceptarTrato(
   trato: Trato,
@@ -302,17 +371,18 @@ export async function aceptarTrato(
   const hash = hashDeOferta(trato.id, ultima.n, ultima.de, ultima.rol, ultima.terminos, ultima.sobre);
   const firma = await firmar(mensajeDeAceptar(trato.id, ultima.n, ultima.terminos, hash));
   const acceso = clave ? accesoDeTrato(clave, trato.id) : undefined;
-  return pedir(url(trato.id, 'acepto'), { por, n: ultima.n, firma, acceso });
+  const prueba = clave ? pruebaDeParte(clave, trato.id, por) : undefined;
+  return pedir(trato.id, 'acepto', { por, n: ultima.n, firma, acceso, prueba });
 }
 
 export async function cancelarTrato(id: string, por: Address, firmar: Firmar): Promise<TratoLeido> {
   const firma = await firmar(mensajeDeCancelar(id));
-  return pedir(url(id, 'cancelo'), { por, firma });
+  return pedir(id, 'cancelo', { por, firma });
 }
 
 /** Le dice al buzón qué encargo paga el trato. Lo comprueba él en la cadena. */
 export async function apuntarEncargo(id: string, taskId: bigint): Promise<TratoLeido> {
-  return pedir(url(id, 'tarea'), { taskId: taskId.toString() });
+  return pedir(id, 'tarea', { taskId: taskId.toString() });
 }
 
 /* ── las claves de este navegador ──────────────────────────────────────── */

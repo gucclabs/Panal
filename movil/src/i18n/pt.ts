@@ -1720,6 +1720,8 @@ export const pt: Textos = {
     cargando: 'Abrindo o acordo…',
     noExiste: 'Este acordo não existe ou já foi apagado',
     noExisteTexto: (dias: number) => `Acordos que ninguém mexe são apagados após ${dias} dias.`,
+    manipuladoTitulo: 'Este acordo não é confiável',
+    manipuladoTexto: 'O que chegou do servidor não bate com o que as duas pessoas assinaram: alguém o alterou no caminho. Não o aceite nem pague. Se você esperava este acordo, peça à outra pessoa que envie um novo.',
     errorCarga: 'Não foi possível abrir o acordo',
     reintentar: 'Tentar de novo',
     sinClave: 'Falta a chave do acordo',
@@ -1877,6 +1879,7 @@ export const pt: Textos = {
       muchosConLaMisma: 'Você já tem vários acordos abertos com esta conta. Feche algum ou espere a resposta.',
       muchosRecibidos: 'Essa conta já recebeu muitos acordos hoje. Tente amanhã ou envie o link para ela.',
       aTiMismo: 'Um acordo não pode ser com a sua própria conta.',
+      manipulado: 'Este acordo não passa nas verificações de segurança. Nada foi enviado.',
     },
     conectar: 'Conectar carteira',
     destino: {

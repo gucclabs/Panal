@@ -1634,6 +1634,8 @@ export const zh: Textos = {
     cargando: '正在打开约定…',
     noExiste: '该约定不存在或已被删除',
     noExisteTexto: (dias: number) => `无人操作的约定会在 ${dias} 天后删除。`,
+    manipuladoTitulo: '这个约定不可信',
+    manipuladoTexto: '从服务器收到的内容与双方签署的不一致：有人在途中改动了它。不要接受，也不要付款。如果你在等这个约定，请让对方重新发一个新的。',
     errorCarga: '无法打开约定',
     reintentar: '重试',
     sinClave: '缺少约定密钥',
@@ -1791,6 +1793,7 @@ export const zh: Textos = {
       muchosConLaMisma: '你和这个账户已有好几个进行中的约定。先结束一个，或等对方回复。',
       muchosRecibidos: '这个账户今天已经收到很多约定。明天再试，或把链接发给对方。',
       aTiMismo: '约定不能和你自己的账户订立。',
+      manipulado: '这个约定未通过安全检查。没有发送任何内容。',
     },
     conectar: '连接钱包',
     destino: {

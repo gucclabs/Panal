@@ -36,8 +36,9 @@ import {
   type OfertaDeTrato,
   type RolDeTrato,
   type TerminosDeTrato,
+  type Trato,
 } from '@panal/sdk';
-import { Check, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, Share2, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
+import { Check, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, Share2, ShieldAlert, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
 import EmptyState from '@/components/EmptyState';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { useWallet } from '@/hooks/useWallet';
@@ -57,6 +58,8 @@ import {
   guardarClave,
   importeLegible,
   leerTrato,
+  motivoConClave,
+  TratoManipulado,
   type TratoLeido,
 } from '@/lib/tratos';
 import { esRechazoDeFirma, mensajeDeFallo } from '@/lib/fallosDeTrato';
@@ -108,7 +111,7 @@ export default function Trato() {
   const deEnlace = new URLSearchParams(hash.replace(/^#/, '')).get('k');
   const [deInvitacion, setDeInvitacion] = useState<string | null>(null);
   const [abriendo, setAbriendo] = useState(false);
-  const clave = deEnlace && esClaveDeTrato(deEnlace) ? deEnlace : (deInvitacion ?? claveGuardada(id));
+  const claveDada = deEnlace && esClaveDeTrato(deEnlace) ? deEnlace : (deInvitacion ?? claveGuardada(id));
   useEffect(() => {
     if (deEnlace && esClaveDeTrato(deEnlace) && esIdDeTrato(id)) guardarClave(id, deEnlace);
   }, [deEnlace, id]);
@@ -121,6 +124,8 @@ export default function Trato() {
     queryKey: ['trato', id],
     queryFn: () => leerTrato(id),
     enabled: esIdDeTrato(id),
+    // Un trato que no cuadra con sus firmas no se arregla reintentando.
+    retry: (veces, err) => !(err instanceof TratoManipulado) && veces < 3,
     // Mientras se negocia, la otra persona puede contestar en cualquier momento.
     refetchInterval: (q) => {
       const e = q.state.data?.estado;
@@ -130,10 +135,43 @@ export default function Trato() {
   const trato = consulta.data ?? null;
   const fijar = (nuevo: TratoLeido) => queryClient.setQueryData(['trato', id], nuevo);
 
+  // Lo que solo se comprueba con la clave: que cada sobre se abre con ella y que
+  // quien aceptó sin ofertar demostró tenerla. Las firmas ya las miró `leerTrato`.
+  const motivoDeLaClave = useMemo(
+    () => (trato && claveDada ? motivoConClave(trato, claveDada) : null),
+    [trato, claveDada],
+  );
+  // Una clave que no abre ni la oferta del creador es la de otro enlace: como no tenerla.
+  const clave = motivoDeLaClave === 'clave' ? null : claveDada;
+  const manipulado = consulta.error instanceof TratoManipulado || (motivoDeLaClave !== null && motivoDeLaClave !== 'clave');
+
   const contenidos = useMemo(
     () => (trato && clave ? trato.ofertas.map((o) => descifrarOferta(o.sobre, clave, id)) : []),
     [trato, clave, id],
   );
+
+  if (manipulado) {
+    return (
+      <Centro>
+        <div role="alert" className="flex flex-col items-center gap-5 py-20 text-center">
+          <span className="flex size-16 items-center justify-center rounded-2xl bg-terra/10 text-terra">
+            <ShieldAlert size={32} strokeWidth={1.5} aria-hidden />
+          </span>
+          <div className="flex flex-col gap-2">
+            <p className="display-m text-ink">{t('trato.manipulado.titulo')}</p>
+            <p className="max-w-md text-[0.875rem] text-ink-3">{t('trato.manipulado.texto')}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/tratos')}
+            className="rounded-full border border-line bg-paper px-5 py-2.5 text-[0.875rem] font-medium text-ink transition-colors hover:border-honey hover:text-honey-deep"
+          >
+            {t('trato.otroTrato')}
+          </button>
+        </div>
+      </Centro>
+    );
+  }
 
   if (!esIdDeTrato(id) || (consulta.isSuccess && !trato)) {
     return (
@@ -305,6 +343,8 @@ export default function Trato() {
             ) : (
               <PanelPagar
                 id={id}
+                trato={trato}
+                clave={clave}
                 yo={yo}
                 cobra={cobra}
                 oferta={acordada}
@@ -897,6 +937,8 @@ function PanelCobrar({
 
 function PanelPagar({
   id,
+  trato,
+  clave,
   yo,
   cobra,
   oferta,
@@ -910,6 +952,8 @@ function PanelPagar({
   alPagar,
 }: {
   id: string;
+  trato: Trato;
+  clave: string | null;
   yo: Address;
   cobra: Address;
   oferta: OfertaDeTrato;
@@ -975,11 +1019,13 @@ function PanelPagar({
   };
 
   const pagar = async () => {
-    if (!contenido) return;
+    if (!contenido || !clave) return;
     if (!(await antesDeEscribir())) return;
     try {
       const r = await pagarTrato({
         id,
+        trato,
+        clave,
         oferta,
         contenido,
         yo,
@@ -996,6 +1042,7 @@ function PanelPagar({
       if (r.apuntado && r.adjuntosSubidos) alPagar();
     } catch (err) {
       if (err instanceof SinClaveDeQuienCobra) toast.error(t('trato.aceptado.sinClaveCobra', { nombre: nombreQuienCobra }));
+      else if (err instanceof TratoManipulado) toast.error(t('trato.errores.manipulado'));
       else if (err instanceof AdjuntosParaOtros) toast.error(t('hire.attach.grandesOtraVez'));
       else if (!esRechazoDeFirma(err)) toast.error(t('trato.aceptado.errorPago'));
     } finally {

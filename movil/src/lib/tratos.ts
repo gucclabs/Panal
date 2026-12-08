@@ -14,7 +14,7 @@
  * `~/componentes/BandejaDeTratos.tsx`.
  */
 
-import { ErrorDeTrato } from '@/lib/tratos';
+import { ErrorDeTrato, TratoManipulado } from '@/lib/tratos';
 import { esRechazoDeFirma, falloDeDirigido } from '@/lib/fallosDeTrato';
 import { FirmaBloqueada, permitirMensajeDeTrato } from '~/lib/signingPolicy';
 import type { Textos } from '~/i18n/idiomas';
@@ -39,10 +39,14 @@ export function firmaDeTrato(firmar: (mensaje: string) => Promise<`0x${string}`>
 export function falloDeTrato(T: Textos, err: unknown): string | null {
   if (err instanceof FirmaBloqueada) return T.comun.firmaBloqueada;
   if (esRechazoDeFirma(err)) return null;
+  // Lo que respondió el buzón no cuadra con las firmas: no se sigue.
+  if (err instanceof TratoManipulado) return T.trato.errores.manipulado;
   if (err instanceof ErrorDeTrato) {
     if (err.codigo === 'not your turn' || err.codigo.startsWith('deal is')) return T.trato.errores.turno;
     // Quien entra por primera vez trae el acceso del enlace; sin él, el enlace no estaba entero.
     if (err.codigo === 'no access') return T.trato.errores.incompleto;
+    // Aceptar sin haber ofertado pide la prueba de la clave, que sale del enlace entero.
+    if (err.codigo === 'proof required') return T.trato.errores.incompleto;
     // Los de un trato dirigido a una dirección: los mismos códigos que en la web.
     const dirigido = falloDeDirigido(err.codigo);
     if (dirigido) return T.trato.errores[dirigido];

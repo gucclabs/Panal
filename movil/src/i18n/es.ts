@@ -1729,6 +1729,8 @@ export const es = {
     cargando: 'Abriendo el trato…',
     noExiste: 'Este trato no existe o ya se borró',
     noExisteTexto: (dias: number) => `Los tratos que nadie mueve se borran a los ${dias} días.`,
+    manipuladoTitulo: 'Este trato no es de fiar',
+    manipuladoTexto: 'Lo que llegó del servidor no cuadra con lo que firmaron las dos personas: alguien lo cambió por el camino. No lo aceptes ni lo pagues. Si esperabas este trato, pide a la otra persona que te mande uno nuevo.',
     errorCarga: 'No se pudo abrir el trato',
     reintentar: 'Probar otra vez',
     sinClave: 'Falta la clave del trato',
@@ -1886,6 +1888,7 @@ export const es = {
       muchosConLaMisma: 'Ya tienes varios tratos abiertos con esta cuenta. Cierra alguno o espera a que conteste.',
       muchosRecibidos: 'Esa cuenta ya recibió muchos tratos hoy. Prueba mañana o mándale el enlace.',
       aTiMismo: 'Un trato no puede ser con tu propia cuenta.',
+      manipulado: 'Este trato no pasa las comprobaciones de seguridad. No se ha enviado nada.',
     },
     conectar: 'Conectar wallet',
     destino: {

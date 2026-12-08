@@ -23,7 +23,7 @@
  * si salieron bien, y la página lo dice (y deja reintentar los archivos).
  */
 
-import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
+import { erc20Abi, isAddressEqual, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
 import {
   REVISION_DE_TRATO_HORAS,
   briefDeTrato,
@@ -42,6 +42,11 @@ import {
   type MonedaDeTrato,
   type OfertaDeTrato,
   type Trato,
+  comprobarTrato,
+  comprobarTratoConClave,
+  descifrarOferta,
+  estadoDeTrato,
+  partesDe,
 } from '@panal/sdk';
 import {
   NATIVE_CURRENCY,
@@ -56,7 +61,7 @@ import { appendAttachmentsManifest, type Adjunto } from '@/lib/adjuntos';
 import { claveDePara, subirAdjuntosGrandes, type AdjuntoGrande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import { tiemposDeEncargo } from '@/lib/monedasDeContratacion';
-import { apuntarEncargo } from '@/lib/tratos';
+import { TratoManipulado, apuntarEncargo } from '@/lib/tratos';
 
 /**
  * Lo que tiene quien paga para revisar la entrega antes de que se libere sola.
@@ -178,8 +183,51 @@ async function subirAdjuntosDelTrato(o: {
   return fallo;
 }
 
+/**
+ * Lo último antes de mover dinero, aunque la página ya lo haya mirado: el trato
+ * entero otra vez (firmas, papeles, turnos), lo que necesita la clave (cada
+ * sobre se abre con ella y quien aceptó sin ofertar trae su prueba), que está
+ * aceptado y sin pagar, que quien paga es esta cuenta, que quien cobra es la
+ * cuenta que firmó como tal y que lo que se paga es lo aceptado, ni una coma
+ * distinta. Si algo no cuadra, lanza y no se pide ninguna firma.
+ *
+ * Es lo que impide que un buzón comprometido —o un fallo de la página— haga
+ * pagar a una cuenta que no es la de la otra persona.
+ */
+export async function comprobarAntesDePagar(p: {
+  trato: Trato;
+  clave: string;
+  yo: Address;
+  cobra: Address;
+  oferta: OfertaDeTrato;
+  contenido: ContenidoDeOferta;
+}): Promise<void> {
+  const t = p.trato;
+  const motivo = (await comprobarTrato(t, t.id)) ?? comprobarTratoConClave(t, p.clave);
+  if (motivo) throw new TratoManipulado(motivo);
+  if (estadoDeTrato(t) !== 'aceptado' || !t.aceptado) throw new TratoManipulado('aceptado');
+  const partes = partesDe(t);
+  if (!partes.paga || !partes.cobra || !isAddressEqual(partes.paga, p.yo) || !isAddressEqual(partes.cobra, p.cobra)) {
+    throw new TratoManipulado('otra');
+  }
+  const acordada = t.ofertas[t.aceptado.n - 1];
+  if (!acordada || acordada.n !== p.oferta.n || acordada.firma !== p.oferta.firma || acordada.sobre !== p.oferta.sobre) {
+    throw new TratoManipulado('aceptado');
+  }
+  const t1 = acordada.terminos;
+  const t2 = p.oferta.terminos;
+  if (t1.precio !== t2.precio || t1.moneda !== t2.moneda || t1.plazoDias !== t2.plazoDias) throw new TratoManipulado('aceptado');
+  const abierto = descifrarOferta(acordada.sobre, p.clave, t.id);
+  if (!abierto || abierto.descripcion !== p.contenido.descripcion || abierto.nombre !== p.contenido.nombre) {
+    throw new TratoManipulado('sobre');
+  }
+}
+
 export async function pagarTrato(p: {
   id: string;
+  /** El trato entero y su clave: se vuelve a comprobar todo antes de pagar (`comprobarAntesDePagar`). */
+  trato: Trato;
+  clave: string;
   oferta: OfertaDeTrato;
   contenido: ContenidoDeOferta;
   yo: Address;
@@ -203,6 +251,8 @@ export async function pagarTrato(p: {
   /** Vuelve a intentar subir los que faltan; `null` si ya subieron todos. */
   reintentarAdjuntos: () => Promise<unknown>;
 }> {
+  if (p.trato.id !== p.id) throw new TratoManipulado('id');
+  await comprobarAntesDePagar(p);
   const { terminos } = p.oferta;
   const importe = importeDeTrato(terminos);
   const moneda = direccionDeMoneda(terminos.moneda);

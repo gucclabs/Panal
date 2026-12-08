@@ -282,7 +282,18 @@ try {
   const pedidoConClave = (app.pedidos[0]!.params as [{ para?: string }])[0];
   check('cada pedido lleva su propia clave de un solo uso', typeof pedidoConClave.para === 'string' && pedidoConClave.para !== (app.pedidos[1]!.params as [{ para?: string }])[0].para);
   check('ni la semilla ni la secreta poscuántica salen nunca por el puente', !crudo.includes(Buffer.from(semillaMarta).toString('hex')) && !crudo.includes(aBase64(pqMarta.secreta)));
-  check('la web no escribe nada de lo abierto en su almacenamiento', escrito.length === 0, escrito.join(' · ').slice(0, 200));
+  // Lo único que la web puede guardar es la poscuántica PÚBLICA que vio de cada
+  // cuenta, con sus firmas (para que el buzón no la quite: `conLaPoscuanticaVista`).
+  const VISTA = 'panal:poscuantica-vista:';
+  const vistas = escrito.filter((e) => e.startsWith(VISTA));
+  check('la web no escribe nada de lo abierto en su almacenamiento', escrito.length === vistas.length, escrito.join(' · ').slice(0, 200));
+  check(
+    '  solo la poscuántica pública vista, con sus firmas y nada más',
+    vistas.every((e) => {
+      const v = JSON.parse(e.slice(e.indexOf('=') + 1)) as Record<string, unknown>;
+      return Object.keys(v).sort().join() === 'clave,fecha,firma,firma2,poscuantica';
+    }),
+  );
 
   console.log('\n─── ataques ───');
   // Rechazar en la app.

@@ -17,7 +17,8 @@
  *
  * QUÉ COMPRUEBA
  *
- * Que cada oferta y cada «acepto» llevan la firma de quien dicen, que los
+ * Que cada oferta y cada «acepto» llevan la firma de quien dicen (y el
+ * «acepto» de quien no hizo ninguna oferta, su `pruebaDeParte`), que los
  * términos son pagables (moneda del escrow, mínimo, plazo), que se contesta por
  * turnos y solo entre las dos mismas cuentas, que quien entra por primera vez
  * tiene el enlace entero y no solo el número (`accesoDeTrato`), y que el
@@ -589,6 +590,14 @@ export function crearTratos(deps: TratosDeps): Tratos {
     if (!rolEn(t, por)) return json(res, 403, { error: 'not a party' });
     if (ultima.de === por) return json(res, 409, { error: 'cannot accept your own offer' });
     if (!entra(t, por, cuerpo.acceso)) return json(res, 403, { error: 'no access' });
+    // Quien acepta sin haber hecho ninguna oferta trae la prueba de que tiene
+    // la clave del trato (`pruebaDeParte`). El buzón no la puede comprobar —no
+    // tiene la clave—, pero la guarda para quien paga, que sí: así un buzón
+    // comprometido no puede colar su propia wallet como la otra parte. Se exige
+    // aquí para que falte al aceptar, que se ve, y no al pagar.
+    if (cuerpo.prueba !== undefined && !esAccesoDeTrato(cuerpo.prueba)) return json(res, 400, { error: 'bad proof' });
+    const prueba = esAccesoDeTrato(cuerpo.prueba) ? cuerpo.prueba : undefined;
+    if (!prueba && !t.ofertas.some((o) => o.de === por)) return json(res, 400, { error: 'proof required' });
     const hash = hashDeOferta(t.id, ultima.n, ultima.de, ultima.rol, ultima.terminos, ultima.sobre);
     const ok = await verifyMessage({
       address: por,
@@ -597,7 +606,7 @@ export function crearTratos(deps: TratosDeps): Tratos {
     }).catch(() => false);
     if (!ok) return json(res, 403, { error: 'bad signature' });
     const ahora = Date.now();
-    t.aceptado = { por, n: ultima.n, firma, ts: ahora };
+    t.aceptado = { por, n: ultima.n, firma, ts: ahora, ...(prueba ? { prueba } : {}) };
     if (!t.otra) t.otra = por;
     t.actualizado = ahora;
     deps.store.guardar(t);

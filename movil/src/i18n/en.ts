@@ -1718,6 +1718,8 @@ export const en: Textos = {
     cargando: 'Opening the deal…',
     noExiste: "This deal doesn't exist or was deleted",
     noExisteTexto: (dias: number) => `Deals nobody touches are deleted after ${dias} days.`,
+    manipuladoTitulo: 'This deal can’t be trusted',
+    manipuladoTexto: 'What came from the server doesn’t match what the two people signed: someone changed it on the way. Don’t accept it or pay it. If you were expecting this deal, ask the other person to send you a new one.',
     errorCarga: "Couldn't open the deal",
     reintentar: 'Try again',
     sinClave: 'The deal key is missing',
@@ -1875,6 +1877,7 @@ export const en: Textos = {
       muchosConLaMisma: 'You already have several open deals with this account. Close one or wait for a reply.',
       muchosRecibidos: 'That account has already received a lot of deals today. Try tomorrow or send them the link.',
       aTiMismo: 'A deal can’t be with your own account.',
+      manipulado: 'This deal fails the security checks. Nothing was sent.',
     },
     conectar: 'Connect wallet',
     destino: {

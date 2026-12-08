@@ -7,7 +7,7 @@
  */
 
 import type { TFunction } from 'i18next';
-import { ErrorDeTrato } from '@/lib/tratos';
+import { ErrorDeTrato, TratoManipulado } from '@/lib/tratos';
 
 export function esRechazoDeFirma(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
@@ -16,11 +16,16 @@ export function esRechazoDeFirma(err: unknown): boolean {
 
 export function mensajeDeFallo(t: TFunction, err: unknown): string {
   if (esRechazoDeFirma(err)) return t('trato.errores.firma');
+  // Lo que respondió el buzón no cuadra con las firmas: no se sigue.
+  if (err instanceof TratoManipulado) return t('trato.errores.manipulado');
   if (err instanceof ErrorDeTrato) {
     if (err.codigo === 'not your turn' || err.codigo.startsWith('deal is')) return t('trato.errores.turno');
     // El buzón pide el acceso del enlace a quien entra por primera vez: sin él,
     // el enlace con que se abrió no llevaba la clave entera.
     if (err.codigo === 'no access') return t('trato.errores.incompleto');
+    // Aceptar sin haber ofertado pide la prueba de que se tiene la clave, que
+    // sale del enlace entero (o de la invitación).
+    if (err.codigo === 'proof required') return t('trato.errores.incompleto');
     // Los de un trato dirigido a una dirección.
     const dirigido = falloDeDirigido(err.codigo);
     if (dirigido) return t(`trato.errores.${dirigido}`);

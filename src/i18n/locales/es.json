@@ -3311,6 +3311,10 @@
     "noExiste": "Este trato no existe o ya se borró",
     "noExisteTexto": "Los tratos que nadie mueve se borran a los {{dias}} días.",
     "errorCarga": "No se pudo abrir el trato",
+    "manipulado": {
+      "titulo": "Este trato no es de fiar",
+      "texto": "Lo que llegó del servidor no cuadra con lo que firmaron las dos personas: alguien lo cambió por el camino. No lo aceptes ni lo pagues. Si esperabas este trato, pide a la otra persona que te mande uno nuevo."
+    },
     "reintentar": "Probar otra vez",
     "sinClave": "Falta la clave del trato",
     "sinClaveTexto": "Abre el enlace completo que te mandaron: la clave va al final, después de #k=. Sin ella se ven el precio y el plazo, pero no el trabajo.",
@@ -3470,7 +3474,8 @@
       "muchosDirigidos": "Hoy ya mandaste el máximo de tratos a direcciones. Prueba mañana o mándalo con un enlace.",
       "muchosConLaMisma": "Ya tienes varios tratos abiertos con esta cuenta. Cierra alguno o espera a que conteste.",
       "muchosRecibidos": "Esa cuenta ya recibió muchos tratos hoy. Prueba mañana o mándale el enlace.",
-      "aTiMismo": "Un trato no puede ser con tu propia cuenta."
+      "aTiMismo": "Un trato no puede ser con tu propia cuenta.",
+      "manipulado": "Este trato no pasa las comprobaciones de seguridad. No se ha enviado nada."
     },
     "adjuntos": {
       "titulo": "Archivos para el encargo (opcional)",

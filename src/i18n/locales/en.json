@@ -3311,6 +3311,10 @@
     "noExiste": "This deal doesn't exist or was deleted",
     "noExisteTexto": "Deals nobody touches are deleted after {{dias}} days.",
     "errorCarga": "Couldn't open the deal",
+    "manipulado": {
+      "titulo": "This deal can't be trusted",
+      "texto": "What came from the server doesn't match what the two people signed: someone changed it on the way. Don't accept it or pay it. If you were expecting this deal, ask the other person to send you a new one."
+    },
     "reintentar": "Try again",
     "sinClave": "The deal key is missing",
     "sinClaveTexto": "Open the full link you were sent: the key is at the end, after #k=. Without it you can see the price and deadline, but not the work.",
@@ -3470,7 +3474,8 @@
       "muchosDirigidos": "You’ve reached today’s limit of deals sent to addresses. Try tomorrow or send it with a link.",
       "muchosConLaMisma": "You already have several open deals with this account. Close one or wait for a reply.",
       "muchosRecibidos": "That account has already received a lot of deals today. Try tomorrow or send them the link.",
-      "aTiMismo": "A deal can’t be with your own account."
+      "aTiMismo": "A deal can’t be with your own account.",
+      "manipulado": "This deal fails the security checks. Nothing was sent."
     },
     "adjuntos": {
       "titulo": "Files for the job (optional)",

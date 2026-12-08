@@ -3311,6 +3311,10 @@
     "noExiste": "Cet accord n'existe pas ou a été supprimé",
     "noExisteTexto": "Les accords que personne ne touche sont supprimés au bout de {{dias}} jours.",
     "errorCarga": "Impossible d'ouvrir l'accord",
+    "manipulado": {
+      "titulo": "Cet accord n'est pas fiable",
+      "texto": "Ce qui est arrivé du serveur ne correspond pas à ce que les deux personnes ont signé : quelqu'un l'a modifié en chemin. Ne l'acceptez pas et ne le payez pas. Si vous attendiez cet accord, demandez à l'autre personne de vous en envoyer un nouveau."
+    },
     "reintentar": "Réessayer",
     "sinClave": "Il manque la clé de l'accord",
     "sinClaveTexto": "Ouvrez le lien complet qu'on vous a envoyé : la clé est à la fin, après #k=. Sans elle, on voit le prix et le délai, mais pas le travail.",
@@ -3470,7 +3474,8 @@
       "muchosDirigidos": "Vous avez atteint la limite du jour d’accords envoyés à des adresses. Réessayez demain ou envoyez-le avec un lien.",
       "muchosConLaMisma": "Vous avez déjà plusieurs accords ouverts avec ce compte. Fermez-en un ou attendez une réponse.",
       "muchosRecibidos": "Ce compte a déjà reçu beaucoup d’accords aujourd’hui. Réessayez demain ou envoyez-lui le lien.",
-      "aTiMismo": "Un accord ne peut pas se faire avec votre propre compte."
+      "aTiMismo": "Un accord ne peut pas se faire avec votre propre compte.",
+      "manipulado": "Cet accord ne passe pas les contrôles de sécurité. Rien n'a été envoyé."
     },
     "adjuntos": {
       "titulo": "Fichiers pour la commande (facultatif)",

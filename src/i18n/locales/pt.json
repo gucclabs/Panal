@@ -3311,6 +3311,10 @@
     "noExiste": "Este acordo não existe ou já foi apagado",
     "noExisteTexto": "Acordos que ninguém mexe são apagados após {{dias}} dias.",
     "errorCarga": "Não foi possível abrir o acordo",
+    "manipulado": {
+      "titulo": "Este acordo não é confiável",
+      "texto": "O que chegou do servidor não bate com o que as duas pessoas assinaram: alguém o alterou no caminho. Não o aceite nem pague. Se você esperava este acordo, peça à outra pessoa que envie um novo."
+    },
     "reintentar": "Tentar de novo",
     "sinClave": "Falta a chave do acordo",
     "sinClaveTexto": "Abra o link completo que te enviaram: a chave vem no final, depois de #k=. Sem ela dá para ver o preço e o prazo, mas não o trabalho.",
@@ -3470,7 +3474,8 @@
       "muchosDirigidos": "Você já atingiu o limite de hoje de acordos enviados a endereços. Tente amanhã ou envie com um link.",
       "muchosConLaMisma": "Você já tem vários acordos abertos com esta conta. Feche algum ou espere a resposta.",
       "muchosRecibidos": "Essa conta já recebeu muitos acordos hoje. Tente amanhã ou envie o link para ela.",
-      "aTiMismo": "Um acordo não pode ser com a sua própria conta."
+      "aTiMismo": "Um acordo não pode ser com a sua própria conta.",
+      "manipulado": "Este acordo não passa nas verificações de segurança. Nada foi enviado."
     },
     "adjuntos": {
       "titulo": "Ficheiros para o pedido (opcional)",
