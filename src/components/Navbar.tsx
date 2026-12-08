@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Cpu, Menu } from 'lucide-react';
+import { Cpu, Menu, TriangleAlert } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import LiveDot from '@/components/LiveDot';
 import HexAvatar from '@/components/HexAvatar';
@@ -51,20 +51,22 @@ export default function Navbar() {
           <span className="font-display text-[1.25rem] font-bold tracking-[-0.02em] text-ink">Panal</span>
         </Link>
 
-        {/* Centro: navegación (desktop) */}
-        {/* `gap-4` hasta `xl` y 8 a partir de ahí, y no por gusto: con el
-            séptimo enlace, a 1024 px —justo donde esta barra aparece— el
-            wordmark y «Marketplace» se solapaban 12 px. Con seis quedaban 10
-            de margen, así que ya iba justo. Apretar solo este tramo lo arregla
-            sin esconder la navegación en un menú a partir de 1024. */}
-        <nav className="hidden items-center gap-4 lg:flex xl:gap-8" aria-label="Principal">
+        {/* Centro: navegación (escritorio), solo desde `xl` (1280 px).
+            La fila mide como mucho 1200 px útiles (`container-hive`), y con
+            nueve enlaces no cabía en ningún idioma desde 1024: «En Vivo»,
+            «Conectar wallet» y «Monad · 143» se partían en dos líneas en
+            cualquier pantalla de escritorio, y en ruso la fila se salía. Por
+            debajo de 1280, la hamburguesa, como en tableta. Nada se parte
+            (`whitespace-nowrap`), y la etiqueta de la red no sale junto a la
+            navegación: es lo que no cabía. */}
+        <nav className="hidden items-center gap-6 xl:flex" aria-label="Principal">
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               className={({ isActive }) =>
                 cn(
-                  'relative py-2 text-[0.875rem] font-medium tracking-[0.01em] transition-colors',
+                  'relative whitespace-nowrap py-2 text-[0.875rem] font-medium tracking-[0.01em] transition-colors',
                   isActive ? 'text-ink' : 'text-ink-2 hover:text-ink',
                 )
               }
@@ -94,14 +96,18 @@ export default function Navbar() {
             <button
               type="button"
               onClick={switchToMonad}
-              title={t('nav.switchNetwork')}
-              className="hidden items-center gap-2 rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 font-mono text-[12px] font-medium text-terra transition-colors hover:bg-terra/20 md:inline-flex"
+              title={t('nav.wrongNetwork')}
+              aria-label={t('nav.wrongNetwork')}
+              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 font-mono text-[12px] font-medium text-terra transition-colors hover:bg-terra/20 md:inline-flex xl:px-2.5"
             >
-              <LiveDot variant="terra" />
-              {t('nav.wrongNetwork')}
+              {/* Junto a la navegación, solo el icono (el texto va en `title` y
+                  `aria-label`): con la wallet conectada, el texto entero no cabe. */}
+              <LiveDot variant="terra" className="xl:hidden" />
+              <TriangleAlert size={14} className="hidden xl:block" aria-hidden />
+              <span className="xl:hidden">{t('nav.wrongNetwork')}</span>
             </button>
           ) : (
-            <span className="chip-monad hidden px-3 py-1.5 md:inline-flex">
+            <span className="chip-monad hidden whitespace-nowrap px-3 py-1.5 md:inline-flex xl:hidden">
               <LiveDot variant="monad" />
               {activeChain.name} · {activeChain.id}
             </span>
@@ -112,7 +118,7 @@ export default function Navbar() {
               type="button"
               onClick={disconnect}
               title={t('nav.disconnect')}
-              className="hidden items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 font-mono text-[12px] text-ink transition-colors hover:border-honey sm:flex"
+              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 font-mono text-[12px] text-ink transition-colors hover:border-honey sm:flex"
             >
               <HexAvatar seed={address ?? 'wallet'} size={18} />
               {addressShort}
@@ -122,7 +128,7 @@ export default function Navbar() {
               type="button"
               onClick={connect}
               disabled={connecting}
-              className="btn-monad hidden px-4 py-2 text-[0.875rem] sm:inline-flex"
+              className="btn-monad hidden whitespace-nowrap px-4 py-2 text-[0.875rem] sm:inline-flex"
             >
               {connecting ? t('nav.connecting') : t('nav.connect')}
             </button>
@@ -135,7 +141,7 @@ export default function Navbar() {
             <SheetTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink lg:hidden"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink xl:hidden"
                 aria-label={t('nav.openMenu')}
               >
                 <Menu size={18} />
