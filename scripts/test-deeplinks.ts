@@ -10,6 +10,7 @@
  * Lo que se comprueba es que la URI viaje ENTERA y escapada: lleva `?`, `&` y
  * `=` dentro, y sin escapar el sistema operativo se queda con el primer tramo.
  */
+import { readFileSync } from 'node:fs';
 import { DESCARGAR_TRUST, PAQUETE_TRUST, VUELTA, WALLETS_MOVIL, enlaceAppPanal, enlaceWallet } from '../src/lib/deepLinks.js';
 import { PIDE_FIRMA, enlaceDeVuelta } from '../src/lib/vueltaWallet.js';
 
@@ -126,6 +127,20 @@ check('sin nada de la wallet, vale lo que se tocó', enlaceDeVuelta(undefined, V
 check('sin nada de nada, no hay enlace', enlaceDeVuelta(undefined, null) === null);
 check('firmar y cambiar de red llevan a la wallet', PIDE_FIRMA.has('eth_signTypedData_v4') && PIDE_FIRMA.has('eth_sendTransaction'));
 check('una lectura no saca a nadie de la página', !PIDE_FIRMA.has('eth_chainId') && !PIDE_FIRMA.has('eth_call'));
+
+console.log('\n── Lo que la web pide a la wallet ──\n');
+
+// `eth_sign` firma un hash a ciegas: Panal no lo usa y no lo pide. La lista de
+// src/contracts/config.ts sustituye a la del proveedor, que sí lo trae, así
+// que se mira el archivo: importarlo arrastraría wagmi y las variables del build.
+{
+  const config = readFileSync(new URL('../src/contracts/config.ts', import.meta.url), 'utf8');
+  const lista = /optionalMethods:\s*\[([^\]]*)\]/.exec(config)?.[1] ?? '';
+  const metodos = [...lista.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
+  check('la web declara su lista de métodos', metodos.includes('personal_sign') && metodos.includes('eth_sendTransaction'), lista);
+  check('la web no pide eth_sign', !metodos.includes('eth_sign'));
+  check('ni lo trata como firma', !PIDE_FIRMA.has('eth_sign'));
+}
 
 console.log(
   fallos === 0
