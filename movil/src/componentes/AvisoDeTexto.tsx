@@ -1,0 +1,87 @@
+/**
+ * El aviso de un texto que ha escrito otro: a dónde llevan de verdad sus
+ * enlaces y si pide algo que no se pide (tus 12 palabras, pagar por fuera).
+ *
+ * Es el mismo que el de la web (`src/components/AvisoDeTexto.tsx`), con los
+ * textos y los tamaños de la app. Va debajo de la descripción de un trato, de
+ * un mensaje de la conversación y de una entrega, y no se pinta si no hay nada
+ * que decir. La revisión (`revisarTexto`, en `sdk/src/enlaces.ts`) se hace en
+ * el teléfono: esos textos van cifrados y el buzón no los puede leer.
+ */
+
+import { useMemo } from 'react';
+import { revisarTexto } from '@panal/sdk';
+import type { Textos } from '~/i18n/idiomas';
+import Icono from './Icono';
+
+/** Los enlaces que se enseñan uno a uno; del resto se dice cuántos hay. */
+const A_LA_VISTA = 5;
+
+export default function AvisoDeTexto({
+  texto,
+  nombre,
+  T,
+  className = 'mt-2.5',
+}: {
+  texto: string;
+  /** El nombre que dice tener quien lo escribe, si lo hay (el de un trato). */
+  nombre?: string;
+  T: Textos;
+  className?: string;
+}): React.ReactElement | null {
+  const r = useMemo(() => revisarTexto(texto, nombre), [texto, nombre]);
+  if (r.veredicto === 'limpio') return null;
+
+  const sospechoso = r.veredicto === 'sospechoso';
+  // Vienen con los peligrosos primero: si hay que cortar, se cortan los otros.
+  const vistos = r.enlaces.slice(0, A_LA_VISTA);
+  const resto = r.enlaces.length + r.masEnlaces - vistos.length;
+
+  return (
+    <div
+      role={sospechoso ? 'alert' : undefined}
+      className={`${className} rounded-[12px] border px-3 py-2.5 text-[12px] leading-[1.5] ${
+        sospechoso ? 'border-terra/40 bg-terra/10 text-ink' : 'border-line bg-sand text-ink-2'
+      }`}
+    >
+      <p className="flex items-center gap-1.5 font-semibold">
+        <Icono
+          nombre={sospechoso ? 'escudo' : 'eslabon'}
+          tamano={14}
+          color={sospechoso ? '#C9653B' : '#948DAE'}
+          grosor={2}
+          className="shrink-0"
+        />
+        {sospechoso ? T.enlaces.tituloSospechoso : T.enlaces.tituloEnlaces}
+      </p>
+      {r.motivos.length > 0 && (
+        <ul className="mt-1.5 flex flex-col gap-1">
+          {r.motivos.map((m) => (
+            <li key={m}>· {T.enlaces.texto[m]}</li>
+          ))}
+        </ul>
+      )}
+      {vistos.length > 0 && (
+        <ul className="mt-1.5 flex flex-col gap-1.5">
+          {vistos.map((e) => (
+            <li key={`${e.dominio}|${e.texto}`} className="min-w-0">
+              {/* El dominio de verdad, que es lo que hay que mirar: con `xn--` si engaña con las letras. */}
+              <span className={`break-all font-mono text-[11.5px] ${e.peligroso ? 'font-semibold text-terra' : 'text-ink'}`}>
+                {e.dominio}
+              </span>
+              {e.motivos.map((m) => (
+                <span key={m.codigo} className="block text-[11.5px] text-ink-2">
+                  · {T.enlaces.motivos[m.codigo].replace('{detalle}', m.detalle ?? '')}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      {resto > 0 && <p className="mt-1 text-[11.5px] text-ink-3">{T.enlaces.mas(resto)}</p>}
+      {(r.enlaces.length > 0 || r.motivos.includes('pideSecretos')) && (
+        <p className="mt-1.5 text-[11.5px] text-ink-3">{T.enlaces.nota}</p>
+      )}
+    </div>
+  );
+}

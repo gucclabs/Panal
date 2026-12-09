@@ -14,6 +14,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { AlertTriangle, Hexagon, ListChecks, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
 import PasosDelEncargo from '@/components/dashboard/PasosDelEncargo';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -977,9 +978,13 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                           )}
                         </p>
                         {brief ? (
-                          <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
-                            {sinBloqueDeAdjuntos(brief)}
-                          </p>
+                          <>
+                            <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
+                              {sinBloqueDeAdjuntos(brief)}
+                            </p>
+                            {/* Quien trabaja recibe el texto de un desconocido que ya ha pagado: también se revisa. */}
+                            {dialog.task.role === 'worker' && <AvisoDeTexto texto={sinBloqueDeAdjuntos(brief)} />}
+                          </>
                         ) : (
                           <>
                             <p className="text-[0.8125rem] italic text-ink-3">

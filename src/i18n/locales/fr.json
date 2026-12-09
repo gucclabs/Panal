@@ -3067,6 +3067,32 @@
       "ilegible": "Son contenu n’a pas pu être vérifié."
     }
   },
+  "enlaces": {
+    "tituloSospechoso": "Attention à ce texte",
+    "tituloEnlaces": "Il contient des liens qui sortent de Panal",
+    "nota": "Panal n’ouvre pas ces liens. Avant d’en copier un, vérifiez où il mène vraiment, et ne connectez jamais votre wallet ni ne tapez vos 12 mots en dehors de panal.lat.",
+    "mas": "et {{n}} de plus",
+    "texto": {
+      "pideSecretos": "Il parle de vos 12 mots ou de votre clé privée. Aucun travail n’en a besoin, Panal non plus : ne les donnez jamais à personne.",
+      "pagarFuera": "Il propose de payer en dehors de l’escrow. Ce que vous payez en dehors, Panal ne peut pas le rembourser.",
+      "textoInvertido": "Il contient des caractères qui inversent le texte : ce que vous lisez n’est peut-être pas ce qui est écrit.",
+      "nombreOficial": "Il prétend être Panal ou son support. Panal n’ouvre jamais d’accord avec vous et ne vous écrit pas ici."
+    },
+    "motivos": {
+      "imitaPanal": "Il utilise le nom de Panal, mais ce n’est pas panal.lat.",
+      "imitaMarca": "Il se fait passer pour {{detalle}}, mais ce n’est pas son domaine.",
+      "letrasDeOtroAlfabeto": "Il utilise des lettres d’un autre alphabet qui ressemblent aux lettres latines.",
+      "acortador": "C’est un raccourcisseur de liens : il cache où il mène.",
+      "direccionIp": "Il mène à une adresse IP, pas à un nom de domaine.",
+      "descarga": "Il télécharge un fichier {{detalle}} qui peut exécuter quelque chose sur votre appareil. Mieux vaut l’envoyer comme fichier dans Panal, qui le vérifie.",
+      "esquemaPeligroso": "Ce n’est pas une page web ({{detalle}}) : il peut exécuter du code ou ouvrir quelque chose sur votre appareil.",
+      "usuarioEnElEnlace": "Il met du texte avant un @ pour ressembler à un autre site : il mène à celui qui vient après.",
+      "puertoRaro": "Il utilise un port inhabituel ({{detalle}}).",
+      "sinCifrar": "Non chiffré (http).",
+      "archivosFuera": "Il mène à des fichiers hors de Panal : ce que vous y téléchargez échappe à sa vérification.",
+      "mensajeria": "Il mène à une discussion hors de Panal : en cas de litige, personne ne verra ce qui s’y dit."
+    }
+  },
   "conversacion": {
     "boton": "Conversation",
     "titulo": "Conversation de la commande {{id}}",

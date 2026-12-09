@@ -35,6 +35,7 @@ import { aHtml, guardarArchivo, guardarCopia, nombreDe } from '~/lib/copia';
 import { ErrorDeArchivoGrande, bajadorDeGrande, urlDeGrande } from '@/lib/archivosGrandes';
 import { guardarArchivoGrande, NoSeEscribe, textoDelFallo } from '~/lib/guardarGrande';
 import { monto } from '~/lib/formato';
+import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import Icono from '~/componentes/Icono';
 import Subcontratados from '~/componentes/Subcontratados';
 import PasosDelEncargo from '~/componentes/PasosDelEncargo';
@@ -581,6 +582,7 @@ export default function Expediente(): React.ReactElement {
               <p className="seleccionable mt-2 whitespace-pre-wrap break-words text-[13.5px] leading-[1.55]">
                 {e.local.entrega}
               </p>
+              <AvisoDeTexto texto={e.local.entrega} T={T} />
               {e.local.adjuntos.map((a) => {
                 const bajada = descargas[a.hash];
                 return (

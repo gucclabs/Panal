@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BadgeCheck, FileDown, Loader2, Lock, RefreshCw, ShieldX } from 'lucide-react';
 import { keccak256, toBytes, type Address } from 'viem';
 import { esTextoCifrado } from '@panal/sdk';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
 import { miClave, faltaLaSemilla, abrirTexto, abrirBytes, hayAbridorPoscuantico, tengoMiClave } from '@/lib/cifrado';
 import { useSignMessage } from 'wagmi';
 import {
@@ -417,6 +418,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
           <div className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-cream p-4 font-mono text-[0.8125rem] leading-relaxed text-ink">
             {stripFilesManifest(resultText)}
           </div>
+          <AvisoDeTexto texto={stripFilesManifest(resultText)} className="mt-0" />
 
           {files.length > 0 && (
             <div className="flex flex-col gap-2">

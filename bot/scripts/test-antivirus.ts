@@ -116,7 +116,7 @@ async function main() {
     status: TaskStatus.Open,
     currency: NATIVE_CURRENCY,
   };
-  const montar = (antivirus: Antivirus) =>
+  const montar = (antivirus: Antivirus | undefined, antivirusVivo?: () => Promise<boolean>) =>
     createBuzonServer({
       store: new BuzonStore(mkdtempSync(join(dir, 'store-'))),
       fetchTask: async () => tarea,
@@ -130,9 +130,10 @@ async function main() {
       indexer: 'https://api.panal.lat',
       allowLocalhostOrigin: true,
       antivirus,
+      antivirusVivo,
     });
-  const arrancar = async (antivirus: Antivirus) => {
-    const s = montar(antivirus);
+  const arrancar = async (antivirus: Antivirus | undefined, antivirusVivo?: () => Promise<boolean>) => {
+    const s = montar(antivirus, antivirusVivo);
     await new Promise<void>((resolve) => s.listen(0, '127.0.0.1', resolve));
     const a = s.address();
     if (!a || typeof a === 'string') throw new Error('sin puerto');
@@ -150,7 +151,7 @@ async function main() {
       body: bytes as unknown as BodyInit,
     });
 
-  const { s, base } = await arrancar(av);
+  const { s, base } = await arrancar(av, () => comprobarClamd(`unix:${sock}`));
   const antes = clamd.preguntas();
   const malo = await subir(base, 'factura.pdf', new TextEncoder().encode(`%PDF-1.4 ${MARCA}`));
   const cuerpo = (await malo.json()) as { error?: string; firma?: string };
@@ -162,12 +163,31 @@ async function main() {
   const sobre = await subir(base, 'secreto.bin', cifrado);
   check('lo cifrado ni se le pregunta: no lo puede ver', sobre.status === 200 && clamd.preguntas() === preguntasAntes, String(sobre.status));
   check('se le preguntó por los otros dos', clamd.preguntas() - antes === 2, String(clamd.preguntas() - antes));
+
+  console.log('\nel estado, desde fuera');
+  const salud = async (b: string, ruta = '/buzon/health') => {
+    const r = await fetch(b.replace(/\/buzon\/0x[0-9a-fA-F]{40}$/, ruta));
+    return { status: r.status, cuerpo: (await r.json()) as { ok?: boolean; antivirus?: string } };
+  };
+  const vivo = await salud(base);
+  check('/buzon/health dice que el antivirus está activo', vivo.status === 200 && vivo.cuerpo.ok === true && vivo.cuerpo.antivirus === 'activo', JSON.stringify(vivo.cuerpo));
+  check('también sin el prefijo /buzon', (await salud(base, '/health')).cuerpo.antivirus === 'activo');
+  check('y no cuenta nada más', Object.keys(vivo.cuerpo).sort().join(',') === 'antivirus,ok', Object.keys(vivo.cuerpo).join(','));
   s.close();
 
-  const sinClamd = await arrancar(antivirusDeClamd(`unix:${join(dir, 'no-existe.sock')}`));
+  const sinClamd = await arrancar(antivirusDeClamd(`unix:${join(dir, 'no-existe.sock')}`), () =>
+    comprobarClamd(`unix:${join(dir, 'no-existe.sock')}`),
+  );
   const igual = await subir(sinClamd.base, 'informe.pdf', new TextEncoder().encode(`%PDF ${MARCA}`));
   check('si ClamAV no contesta, se guarda igual: no tumba los encargos', igual.status === 200, String(igual.status));
+  const callando = await salud(sinClamd.base);
+  check('y /buzon/health lo dice: sin-respuesta', callando.cuerpo.antivirus === 'sin-respuesta', JSON.stringify(callando.cuerpo));
   sinClamd.s.close();
+
+  const apagado = await arrancar(undefined);
+  const sinNada = await salud(apagado.base);
+  check('sin CLAMD, /buzon/health dice apagado', sinNada.status === 200 && sinNada.cuerpo.antivirus === 'apagado', JSON.stringify(sinNada.cuerpo));
+  apagado.s.close();
 
   clamd.servidor.close();
   mudo.servidor.close();

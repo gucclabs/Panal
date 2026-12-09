@@ -18,7 +18,8 @@
  *
  * SI CLAMAV NO CONTESTA, el archivo se guarda igual y se dice en el registro.
  * Un antivirus caído no puede tumbar los encargos de todo el mundo, y la
- * revisión del dispositivo sigue en pie. Se ve en `/health` del buzón.
+ * revisión del dispositivo sigue en pie. Se ve desde fuera en
+ * `/buzon/health`: `"antivirus": "activo"`, `"sin-respuesta"` o `"apagado"`.
  *
  * Habla el protocolo de `clamd` (INSTREAM), por socket Unix o por TCP:
  *   CLAMD=unix:/var/run/clamav/clamd.ctl

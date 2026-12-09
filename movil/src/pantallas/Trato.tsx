@@ -47,6 +47,7 @@ import {
 } from '@/lib/pagarTrato';
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
+import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import AdjuntosDelTrato from '~/componentes/AdjuntosDelTrato';
 import { textoDelFallo, textoDelFalloAlSubir } from '~/lib/guardarGrande';
 import {
@@ -283,6 +284,10 @@ export default function Trato(): React.ReactElement {
                   </span>{' '}
                   · {importe(o.terminos, idioma)} · {dias(o.terminos.plazoDias, idioma)}
                   {contenidos[i] && <p className="mt-1 whitespace-pre-wrap text-ink-3">{contenidos[i]!.descripcion}</p>}
+                  {/* Lo de la otra parte, revisado; lo mío, no. */}
+                  {contenidos[i] && !(yo && o.de.toLowerCase() === yo.toLowerCase()) && (
+                    <AvisoDeTexto texto={contenidos[i]!.descripcion} nombre={contenidos[i]!.nombre} T={T} className="mt-2" />
+                  )}
                 </li>
               ))}
             </ul>
@@ -436,7 +441,11 @@ function TarjetaDeOferta({
       </p>
       <div className="mt-3 border-t border-line pt-3">
         {contenido ? (
-          <p className="whitespace-pre-wrap text-[13.5px] leading-[1.55]">{contenido.descripcion}</p>
+          <>
+            <p className="whitespace-pre-wrap text-[13.5px] leading-[1.55]">{contenido.descripcion}</p>
+            {/* Antes de pagar no hay archivos ni chat: si llega una estafa, llega por aquí. */}
+            {!esMia && <AvisoDeTexto texto={contenido.descripcion} nombre={contenido.nombre} T={T} />}
+          </>
         ) : (
           <p className="flex items-center gap-2 text-[12.5px] text-ink-3">
             <Icono nombre="candado" tamano={14} color="#948DAE" />

@@ -719,6 +719,34 @@ export const es = {
       ilegible: 'No se pudo revisar por dentro.',
     },
   },
+  /** El aviso de un texto que ha escrito otro: sus enlaces y lo que pide. Ver `sdk/src/enlaces.ts`. */
+  enlaces: {
+    tituloSospechoso: 'Cuidado con este texto',
+    tituloEnlaces: 'Lleva enlaces que salen de Panal',
+    nota: 'Panal no abre estos enlaces. Antes de copiar uno, mira a dónde lleva de verdad. Tus 12 palabras no se escriben en ninguna web, y la app solo se conecta a panal.lat.',
+    mas: (n: number) => `y ${n} más`,
+    texto: {
+      pideSecretos: 'Habla de tus 12 palabras o de tu clave privada. Nadie las necesita para un trabajo, tampoco Panal: no se las des a nadie.',
+      pagarFuera: 'Propone pagar por fuera del escrow. Lo que pagues por fuera, Panal no lo puede devolver.',
+      textoInvertido: 'Lleva caracteres que dan la vuelta al texto: lo que lees puede no ser lo que pone.',
+      nombreOficial: 'Dice ser de Panal o de su soporte. Panal no abre tratos contigo ni te escribe por aquí.',
+    },
+    /** Con «{detalle}» donde va la marca, la extensión o el esquema. */
+    motivos: {
+      imitaPanal: 'Usa el nombre de Panal, pero no es panal.lat.',
+      imitaMarca: 'Se hace pasar por {detalle}, pero no es su dominio.',
+      letrasDeOtroAlfabeto: 'Usa letras de otro alfabeto que se parecen a las latinas.',
+      acortador: 'Es un acortador: esconde a dónde lleva.',
+      direccionIp: 'Lleva a una dirección IP, no a un nombre de dominio.',
+      descarga: 'Baja un archivo {detalle}, que puede ejecutar algo en tu equipo. Mejor como archivo dentro de Panal, que lo revisa.',
+      esquemaPeligroso: 'No es una página ({detalle}): puede ejecutar código o abrir algo en tu teléfono.',
+      usuarioEnElEnlace: 'Pone texto delante de una @ para parecer otro sitio: lleva al que va detrás.',
+      puertoRaro: 'Usa un puerto poco habitual ({detalle}).',
+      sinCifrar: 'Sin cifrar (http).',
+      archivosFuera: 'Lleva a archivos fuera de Panal: lo que bajes de ahí no pasa por su revisión.',
+      mensajeria: 'Lleva a un chat fuera de Panal: si hay disputa, nadie verá lo que se diga allí.',
+    },
+  },
   conversacion: {
     boton: 'Conversación',
     botonPie: 'Dentro del encargo, con el pago ya bloqueado.',

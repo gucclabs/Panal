@@ -33,6 +33,7 @@ import { ErrorDeArchivoGrande, esArchivoGrande } from '@/lib/archivosGrandes';
 import { guardarArchivo } from '~/lib/copia';
 import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { useTextos } from '~/i18n/idiomas';
+import AvisoDeTexto from './AvisoDeTexto';
 import Hoja from './Hoja';
 import Icono from './Icono';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
@@ -255,7 +256,10 @@ export default function HojaConversacion({
                         {m.texto === null ? (
                           <span className="italic text-ink-3">{C.noLegible}</span>
                         ) : (
-                          <span className="whitespace-pre-wrap break-words">{m.texto}</span>
+                          <>
+                            <span className="whitespace-pre-wrap break-words">{m.texto}</span>
+                            {!mio && <AvisoDeTexto texto={m.texto} T={T} className="mt-2" />}
+                          </>
                         )}
                         {m.archivos.map((a) => (
                           <button
