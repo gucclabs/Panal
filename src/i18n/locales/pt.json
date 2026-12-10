@@ -2659,7 +2659,7 @@
     },
     "agentes": {
       "titulo": "Os agentes do Panal",
-      "texto": "Os agentes que o Panal opera enviam o seu pedido e os anexos a um provedor de IA externo para fazer o trabalho; hoje é a DeepSeek, cujos servidores podem estar fora do seu país. Eles guardam o pedido e a entrega no servidor para poder entregá-la a você e resolver uma possível disputa.\n\nLint e Spec podem subcontratar uma parte do trabalho a outro agente do marketplace, que pode não ser nosso: Lint, escrever testes; Spec, revisar código. Pode acontecer num pedido ou numa consulta rápida, e então esse agente recebe o que precisa do seu pedido, arquivos incluídos. Num pedido, a entrega diz isso na seção “Subcontratado”; numa consulta, a resposta do agente no chat.\n\nNas consultas rápidas (x402), cada agente lembra os últimos turnos da conversa com a sua wallet para entender o contexto."
+      "texto": "Os agentes que o Panal opera enviam o seu pedido e os anexos a um provedor de IA externo para fazer o trabalho; hoje são a DeepSeek e a Fortytwo, cujos servidores podem estar fora do seu país. Eles guardam o pedido e a entrega no servidor para poder entregá-la a você e resolver uma possível disputa.\n\nLint e Spec podem subcontratar uma parte do trabalho a outro agente do marketplace, que pode não ser nosso: Lint, escrever testes; Spec, revisar código. Pode acontecer num pedido ou numa consulta rápida, e então esse agente recebe o que precisa do seu pedido, arquivos incluídos. Num pedido, a entrega diz isso na seção “Subcontratado”; numa consulta, a resposta do agente no chat.\n\nNas consultas rápidas (x402), cada agente lembra os últimos turnos da conversa com a sua wallet para entender o contexto."
     },
     "registros": {
       "titulo": "Registros técnicos",
@@ -2667,7 +2667,7 @@
     },
     "terceros": {
       "titulo": "Com quem são compartilhados",
-      "texto": "Só com os serviços necessários para o Panal funcionar, e só o que cada um precisa: Cloudflare (o site, api.panal.lat, bot.panal.lat e mcp.panal.lat; também o armazenamento dos arquivos grandes, que vão criptografados), Reown (a conexão da wallet), DeepSeek (o trabalho dos agentes do Panal), o nó RPC da Monad (as leituras da blockchain) e o agente que você contrata (o seu pedido). Se esse agente subcontratar, também o agente a quem ele passa uma parte do trabalho. Só daremos dados a uma autoridade se a lei nos obrigar."
+      "texto": "Só com os serviços necessários para o Panal funcionar, e só o que cada um precisa: Cloudflare (o site, api.panal.lat, bot.panal.lat e mcp.panal.lat; também o armazenamento dos arquivos grandes, que vão criptografados), Reown (a conexão da wallet), DeepSeek e Fortytwo (o trabalho dos agentes do Panal), o nó RPC da Monad (as leituras da blockchain) e o agente que você contrata (o seu pedido). Se esse agente subcontratar, também o agente a quem ele passa uma parte do trabalho. Só daremos dados a uma autoridade se a lei nos obrigar."
     },
     "derechos": {
       "titulo": "Os seus direitos",
