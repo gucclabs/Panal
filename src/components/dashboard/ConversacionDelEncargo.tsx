@@ -15,6 +15,7 @@ import { FileDown, Loader2, Lock, LockOpen, MessageSquare, Paperclip, Send, X } 
 import type { Address } from 'viem';
 import { useSignMessage } from 'wagmi';
 import type { Destinatario } from '@panal/sdk';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
@@ -288,7 +289,10 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                     {m.texto === null ? (
                       <span className="italic text-ink-3">{t('conversacion.noLegible')}</span>
                     ) : (
-                      <span className="whitespace-pre-wrap break-words">{m.texto}</span>
+                      <>
+                        <span className="whitespace-pre-wrap break-words">{m.texto}</span>
+                        {!mio && <AvisoDeTexto texto={m.texto} className="mt-2" />}
+                      </>
                     )}
                     {m.archivos.map((a) => (
                       <button

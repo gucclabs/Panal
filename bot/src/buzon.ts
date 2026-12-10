@@ -634,6 +634,11 @@ export interface BuzonDeps {
    */
   antivirus?: Antivirus;
   /**
+   * Si ClamAV contesta ahora mismo (un PING). Lo enseña `/buzon/health`, para
+   * poder comprobar desde fuera que el antivirus está puesto.
+   */
+  antivirusVivo?: () => Promise<boolean>;
+  /**
    * R2, para los archivos grandes (ver grandes.ts). Sin esto, las rutas
    * `grande/…` contestan 503 y todo lo demás funciona como antes.
    */
@@ -674,6 +679,22 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       console.warn(`[buzon] el antivirus no contesta (${r.porque}): los archivos se guardan sin revisar`);
     }
     return true;
+  };
+
+  /**
+   * El estado del antivirus para `/buzon/health`: `activo` si ClamAV contesta,
+   * `sin-respuesta` si está configurado y no contesta (los archivos se guardan
+   * sin revisar), `apagado` si este buzón no lo tiene. El PING se repite como
+   * mucho cada minuto: la ruta es pública y no tiene por qué llegar a clamd
+   * con cada petición.
+   */
+  let ultimoPing: { vivo: boolean; ts: number } | null = null;
+  const estadoDelAntivirus = async (): Promise<'activo' | 'sin-respuesta' | 'apagado'> => {
+    if (!deps.antivirus || !deps.antivirusVivo) return 'apagado';
+    if (!ultimoPing || Date.now() - ultimoPing.ts > 60_000) {
+      ultimoPing = { vivo: await deps.antivirusVivo().catch(() => false), ts: Date.now() };
+    }
+    return ultimoPing.vivo ? 'activo' : 'sin-respuesta';
   };
 
   const maxUrlLength = deps.maxUrlLength ?? 2_048;
@@ -3039,6 +3060,12 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return;
     }
     const url = new URL(rawUrl, 'http://localhost');
+    // Si el buzón responde y si su antivirus está puesto, para mirarlo desde
+    // fuera. No dice nada más: ni versiones ni cuántos archivos hay.
+    if (/^(?:\/buzon)?\/health\/?$/.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
+      json(res, 200, { ok: true, antivirus: await estadoDelAntivirus() });
+      return;
+    }
     // Los tratos, antes que las rutas de agente: `trato` no es una dirección.
     const trato = /^\/buzon\/trato\/([^/]+)(?:\/([a-z]+))?\/?$/.exec(url.pathname);
     if (trato && deps.tratos) {
@@ -3271,6 +3298,7 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
         : undefined,
     fetchArbitros: arbitrosConCache(() => getArbitros(clients, cfg)),
     antivirus: cfg.clamd ? antivirusDeClamd(cfg.clamd) : undefined,
+    antivirusVivo: cfg.clamd ? () => comprobarClamd(cfg.clamd!) : undefined,
     tratos: tratosStore
       ? crearTratos({
           store: tratosStore,

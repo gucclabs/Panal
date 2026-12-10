@@ -39,6 +39,7 @@ import {
   type Trato,
 } from '@panal/sdk';
 import { Check, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, Share2, ShieldAlert, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
 import EmptyState from '@/components/EmptyState';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { useWallet } from '@/hooks/useWallet';
@@ -300,6 +301,10 @@ export default function Trato() {
                 {contenidos[i] && (
                   <p className="mt-1 whitespace-pre-wrap leading-relaxed text-ink-3">{contenidos[i]!.descripcion}</p>
                 )}
+                {/* Lo de la otra parte, revisado; lo mío, no. */}
+                {contenidos[i] && !(yo && o.de.toLowerCase() === yo.toLowerCase()) && (
+                  <AvisoDeTexto texto={contenidos[i]!.descripcion} nombre={contenidos[i]!.nombre} className="mt-2" />
+                )}
               </li>
             ))}
           </ul>
@@ -459,7 +464,11 @@ function TarjetaDeOferta({
       </p>
       <div className="mt-4 border-t border-line pt-4">
         {contenido ? (
-          <p className="whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-ink">{contenido.descripcion}</p>
+          <>
+            <p className="whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-ink">{contenido.descripcion}</p>
+            {/* Antes de pagar no hay archivos ni chat: si llega una estafa, llega por aquí. */}
+            {!esMia && <AvisoDeTexto texto={contenido.descripcion} nombre={contenido.nombre} />}
+          </>
         ) : (
           <p className="flex items-center gap-2 text-[0.875rem] text-ink-3">
             <Lock size={14} aria-hidden />

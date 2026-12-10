@@ -487,6 +487,11 @@ export {
 export { pareceOfuscado, revisarArchivo, revisarArchivoGrande } from './revision.js';
 export type { CodigoDeRevision, LectorDeBytes, MotivoDeRevision, RevisionDeArchivo } from './revision.js';
 
+// La revisión de un texto escrito por otro: a dónde llevan de verdad sus enlaces
+// (imitaciones, acortadores, descargas) y si pide las 12 palabras o pagar por fuera.
+export { MAX_ENLACES, revisarTexto } from './enlaces.js';
+export type { CodigoDeEnlace, CodigoDeTexto, EnlaceRevisado, MotivoDeEnlace, RevisionDeTexto } from './enlaces.js';
+
 // El precio de una pregunta antes de contratar a una persona (`pregunta:<precio>`).
 export {
   MAX_PREGUNTA_CHARS,

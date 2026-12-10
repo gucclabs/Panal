@@ -206,6 +206,17 @@ async function revisar(
 }
 
 /** La última extensión, en minúsculas y sin espacios: la que decide el sistema. */
+/**
+ * Si una extensión es de algo que se ejecuta al abrirlo: un programa, un
+ * instalador, un script del sistema, un acceso directo o un documento con
+ * macros. La usa la revisión de enlaces (`enlaces.ts`) para avisar de los que
+ * bajan uno, con las mismas listas que la de archivos.
+ */
+export function seEjecutaAlAbrir(ext: string): boolean {
+  const e = ext.toLowerCase();
+  return PROGRAMAS.has(e) || LANZABLES.has(e) || MACROS.has(e) || ACCESOS.has(e);
+}
+
 function extension(nombre: string): string {
   const base = nombre.split(/[/\\]/).pop() ?? '';
   const punto = base.lastIndexOf('.');

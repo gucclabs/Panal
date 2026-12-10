@@ -711,6 +711,34 @@ export const en: Textos = {
       ilegible: "Its contents couldn't be checked.",
     },
   },
+  /** El aviso de un texto que ha escrito otro: sus enlaces y lo que pide. Ver `sdk/src/enlaces.ts`. */
+  enlaces: {
+    tituloSospechoso: 'Be careful with this text',
+    tituloEnlaces: 'It has links that leave Panal',
+    nota: "Panal doesn't open these links. Before copying one, check where it really goes. Your 12 words are never typed into any website, and the app only connects to panal.lat.",
+    mas: (n: number) => `and ${n} more`,
+    texto: {
+      pideSecretos: 'It mentions your 12 words or your private key. No job needs them, and neither does Panal: never give them to anyone.',
+      pagarFuera: "It suggests paying outside the escrow. Panal can't refund anything paid outside it.",
+      textoInvertido: 'It has characters that flip the text around: what you read may not be what it says.',
+      nombreOficial: 'It claims to be Panal or Panal support. Panal never opens deals with you or writes to you here.',
+    },
+    /** Con «{detalle}» donde va la marca, la extensión o el esquema. */
+    motivos: {
+      imitaPanal: "It uses Panal's name, but it isn't panal.lat.",
+      imitaMarca: "It poses as {detalle}, but it isn't their domain.",
+      letrasDeOtroAlfabeto: 'It uses letters from another alphabet that look like Latin ones.',
+      acortador: "It's a link shortener: it hides where it goes.",
+      direccionIp: 'It goes to an IP address, not a domain name.',
+      descarga: 'It downloads a {detalle} file that can run something on your device. Better sent as a file inside Panal, which checks it.',
+      esquemaPeligroso: "It isn't a web page ({detalle}): it can run code or open something on your phone.",
+      usuarioEnElEnlace: 'It puts text before an @ to look like another site: it goes to the one after it.',
+      puertoRaro: 'It uses an unusual port ({detalle}).',
+      sinCifrar: 'Not encrypted (http).',
+      archivosFuera: "It goes to files outside Panal: what you download there skips Panal's check.",
+      mensajeria: "It goes to a chat outside Panal: in a dispute, nobody will see what's said there.",
+    },
+  },
   conversacion: {
     boton: 'Conversation',
     botonPie: 'Inside the job, with the payment already locked.',

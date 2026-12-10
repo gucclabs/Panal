@@ -664,6 +664,34 @@ export const zh: Textos = {
       ilegible: '无法检查其内容。',
     },
   },
+  /** El aviso de un texto que ha escrito otro: sus enlaces y lo que pide. Ver `sdk/src/enlaces.ts`. */
+  enlaces: {
+    tituloSospechoso: '小心这段文字',
+    tituloEnlaces: '含有指向 Panal 以外的链接',
+    nota: 'Panal 不会打开这些链接。复制之前，先看清它真正指向哪里。你的 12 个助记词不该输入到任何网站，这个 App 也只会连接 panal.lat。',
+    mas: (n: number) => `还有 ${n} 个`,
+    texto: {
+      pideSecretos: '提到了你的 12 个助记词或私钥。任何工作都不需要它们，Panal 也不需要：永远不要交给任何人。',
+      pagarFuera: '提议绕过托管付款。在托管之外付的钱，Panal 无法退还。',
+      textoInvertido: '含有会把文字反转的字符：你看到的可能不是实际写的内容。',
+      nombreOficial: '自称是 Panal 或其客服。Panal 不会和你开约定，也不会在这里给你发消息。',
+    },
+    /** Con «{detalle}» donde va la marca, la extensión o el esquema. */
+    motivos: {
+      imitaPanal: '使用了 Panal 的名字，但不是 panal.lat。',
+      imitaMarca: '冒充 {detalle}，但不是它的域名。',
+      letrasDeOtroAlfabeto: '使用了看起来像拉丁字母的其他字母表字母。',
+      acortador: '这是短链接：隐藏了真正的去向。',
+      direccionIp: '指向一个 IP 地址，而不是域名。',
+      descarga: '会下载一个 {detalle} 文件，它可能在你的设备上运行程序。最好作为 Panal 内的文件发送，Panal 会检查它。',
+      esquemaPeligroso: '这不是网页（{detalle}）：可能执行代码或打开你手机上的东西。',
+      usuarioEnElEnlace: '在 @ 前面放了文字，伪装成另一个网站：实际去的是 @ 后面的那个。',
+      puertoRaro: '使用了不常见的端口（{detalle}）。',
+      sinCifrar: '未加密（http）。',
+      archivosFuera: '指向 Panal 以外的文件：从那里下载的东西不经过 Panal 的检查。',
+      mensajeria: '指向 Panal 以外的聊天：如果发生争议，没人能看到那里说了什么。',
+    },
+  },
   conversacion: {
     boton: '对话',
     botonPie: '在委托之内，款项已锁定。',

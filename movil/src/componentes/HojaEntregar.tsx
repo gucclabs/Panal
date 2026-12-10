@@ -1,3 +1,4 @@
+import AvisoDeTexto from './AvisoDeTexto';
 import { useEffect, useState } from 'react';
 import { useSignMessage, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
 import { keccak256, toBytes, type Address } from 'viem';
@@ -311,6 +312,8 @@ export default function HojaEntregar({
               <p className="seleccionable mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-[1.5] text-ink-2">
                 {stripFilesManifest(pedido.texto)}
               </p>
+              {/* El texto de un desconocido que ya ha pagado: también se revisa. */}
+              <AvisoDeTexto texto={stripFilesManifest(pedido.texto)} T={T} />
               {pedido.cifrado && (
                 <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-ink-3">
                   <Icono nombre="candado" tamano={13} color="#948DAE" />
