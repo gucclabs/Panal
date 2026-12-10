@@ -522,7 +522,7 @@ Dos comprobaciones impiden que un trato se lo quede otro o se pague de menos
   `no access`). Los tratos creados antes de 0.36 no tienen verificador y
   funcionan como siempre.
 - **El encargo que lo paga tiene que ser lo acordado.** `falloDelPago(trato,
-  encargo, monedas)` compara el encargo del escrow con la oferta aceptada: quién
+  encargo, monedas, cadena)` compara el encargo del escrow con la oferta aceptada: la cadena, quién
   paga y quién cobra, moneda, importe, creado después de aceptar, el plazo
   acordado (con una hora de margen), el tiempo para aceptarlo y como mucho
   `REVISION_DE_TRATO_HORAS` (72) de revisión. `null` si todo cuadra, o lo que no.
@@ -535,8 +535,21 @@ import { accesoDeTrato, falloDelPago, verificadorDeAcceso } from '@panal/sdk';
 
 const acceso = accesoDeTrato(clave, id);              // 0x…, sale de la clave: prueba que tienes el enlace
 const verificador = verificadorDeAcceso(acceso);      // lo que el creador le da al buzón
-falloDelPago(trato, encargo, { MON, $PANAL, USDC });  // null, o 'plazo' | 'importe' | 'revision' | …
+falloDelPago(trato, encargo, { MON, $PANAL, USDC }, 143); // null, o 'cadena' | 'plazo' | 'importe' | …
 ```
+
+**La cadena va en la firma (desde la 0.43).** Una dirección es la misma en
+todas las cadenas EVM, así que un trato firmado sin decir dónde se paga podría
+presentarse como acordado en otra. Los tratos del formato 2 (`TRATO_V2`) llevan
+`cadena` (el chainId) en los términos: entra en `hashDeOferta` y en la línea que
+enseña la wallet («5 USDC en Monad, 7 días»). La pone la primera oferta y no
+cambia: una oferta sin ella, o con otra, es `'formato'` para `comprobarTrato` y
+`400 bad format` para el buzón. Los tratos sin `cadena` son del formato 1, se
+firman exactamente como antes y son de Monad (`cadenaDeTerminos`).
+`CADENAS_DE_TRATO` dice qué cadenas se admiten (hoy solo Monad, 143),
+`MONEDAS_POR_CADENA` las monedas de cada una, y `ofertaDelFormato` si una oferta
+encaja en su trato. Un trato en cualquier cadena que no sea Monad tiene que
+ser del formato 2.
 
 **A una dirección en vez de con un enlace (desde la 0.40).** Si la otra persona
 ya usa Panal (publicó su clave de cifrado), el trato le puede llegar directo a

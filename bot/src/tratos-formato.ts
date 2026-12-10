@@ -12,10 +12,16 @@
 import { keccak256, parseUnits, toBytes, type Address, type Hex } from 'viem';
 
 export const TRATO_V1 = 'panal-trato-1';
+/** El formato 2: la cadena del pago va dentro de lo que se firma (ver el SDK). */
+export const TRATO_V2 = 'panal-trato-2';
+export const CADENAS_DE_TRATO: readonly number[] = [143];
+export const CADENA_DE_LOS_TRATOS_V1 = 143;
+export const NOMBRE_DE_CADENA: Readonly<Record<number, string>> = { 143: 'Monad' };
 
 export type RolDeTrato = 'paga' | 'cobra';
 export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON';
 export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON'];
+export const MONEDAS_POR_CADENA: Readonly<Record<number, readonly MonedaDeTrato[]>> = { 143: ['$PANAL', 'USDC', 'MON'] };
 export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18 };
 export const MINIMO_DE_TRATO: Record<MonedaDeTrato, string> = { $PANAL: '1', USDC: '0.01', MON: '0.001' };
 export const PLAZO_MIN_DIAS = 1;
@@ -28,6 +34,18 @@ export interface TerminosDeTrato {
   precio: string;
   moneda: MonedaDeTrato;
   plazoDias: number;
+  /** El chainId del pago: obligatorio en el formato 2, ausente en el 1 (Monad). */
+  cadena?: number;
+}
+
+export function cadenaDeTerminos(t: TerminosDeTrato): number {
+  return t.cadena ?? CADENA_DE_LOS_TRATOS_V1;
+}
+
+/** Sin cadena en el formato 1; en el 2, con la misma que la primera oferta (ver el SDK). */
+export function ofertaDelFormato(formato: 1 | 2, t: TerminosDeTrato, primera?: TerminosDeTrato): boolean {
+  if (formato === 1) return t.cadena === undefined;
+  return t.cadena !== undefined && (primera === undefined || primera.cadena === t.cadena);
 }
 
 export interface OfertaDeTrato {
@@ -41,7 +59,7 @@ export interface OfertaDeTrato {
 }
 
 export interface Trato {
-  v: 1;
+  v: 1 | 2;
   id: string;
   rolDelCreador: RolDeTrato;
   creador: Address;
@@ -82,6 +100,10 @@ export function importeDeTrato(t: TerminosDeTrato): bigint {
 
 export function falloDeTerminos(t: TerminosDeTrato): 'moneda' | 'precio' | 'minimo' | 'plazo' | null {
   if (!MONEDAS_DE_TRATO.includes(t.moneda)) return 'moneda';
+  if (t.cadena !== undefined) {
+    if (!Number.isSafeInteger(t.cadena) || !CADENAS_DE_TRATO.includes(t.cadena)) return 'moneda';
+    if (!(MONEDAS_POR_CADENA[t.cadena] ?? []).includes(t.moneda)) return 'moneda';
+  }
   if (normalizarPrecio(t.precio, t.moneda) !== t.precio) return 'precio';
   if (importeDeTrato(t) < parseUnits(MINIMO_DE_TRATO[t.moneda], DECIMALES_DE_TRATO[t.moneda])) return 'minimo';
   if (!Number.isInteger(t.plazoDias) || t.plazoDias < PLAZO_MIN_DIAS || t.plazoDias > PLAZO_MAX_DIAS) return 'plazo';
@@ -96,22 +118,37 @@ export function hashDeOferta(
   terminos: TerminosDeTrato,
   sobre: string,
 ): Hex {
-  const canonico = JSON.stringify({
-    v: TRATO_V1,
-    id,
-    n,
-    de: de.toLowerCase(),
-    rol,
-    precio: terminos.precio,
-    moneda: terminos.moneda,
-    plazoDias: terminos.plazoDias,
-    sobre,
-  });
+  const canonico =
+    terminos.cadena === undefined
+      ? JSON.stringify({
+          v: TRATO_V1,
+          id,
+          n,
+          de: de.toLowerCase(),
+          rol,
+          precio: terminos.precio,
+          moneda: terminos.moneda,
+          plazoDias: terminos.plazoDias,
+          sobre,
+        })
+      : JSON.stringify({
+          v: TRATO_V2,
+          id,
+          cadena: terminos.cadena,
+          n,
+          de: de.toLowerCase(),
+          rol,
+          precio: terminos.precio,
+          moneda: terminos.moneda,
+          plazoDias: terminos.plazoDias,
+          sobre,
+        });
   return keccak256(toBytes(canonico));
 }
 
 function lineaDeTerminos(t: TerminosDeTrato): string {
-  return `${t.precio} ${t.moneda}, ${t.plazoDias} ${t.plazoDias === 1 ? 'día' : 'días'}`;
+  const donde = t.cadena === undefined ? '' : ` en ${NOMBRE_DE_CADENA[t.cadena] ?? `la cadena ${t.cadena}`}`;
+  return `${t.precio} ${t.moneda}${donde}, ${t.plazoDias} ${t.plazoDias === 1 ? 'día' : 'días'}`;
 }
 
 export function mensajeDeOferta(id: string, n: number, rol: RolDeTrato, t: TerminosDeTrato, hash: Hex): string {
@@ -230,20 +267,32 @@ export interface EncargoDeTrato {
   reviewWindow: number;
 }
 
-export type FalloDelPago = 'sin-acuerdo' | 'partes' | 'moneda' | 'importe' | 'antes' | 'plazo' | 'aceptar' | 'revision';
+export type FalloDelPago =
+  | 'sin-acuerdo'
+  | 'cadena'
+  | 'partes'
+  | 'moneda'
+  | 'importe'
+  | 'antes'
+  | 'plazo'
+  | 'aceptar'
+  | 'revision';
 
 export function falloDelPago(
   t: Trato,
   e: EncargoDeTrato,
-  monedas: Record<MonedaDeTrato, Address>,
+  monedas: Partial<Record<MonedaDeTrato, Address>>,
+  cadena: number,
 ): FalloDelPago | null {
   const acordada = t.aceptado ? t.ofertas.find((o) => o.n === t.aceptado!.n) : undefined;
   if (!t.aceptado || !acordada) return 'sin-acuerdo';
+  if (cadenaDeTerminos(acordada.terminos) !== cadena) return 'cadena';
   const { paga, cobra } = partesDe(t);
   if (!paga || !cobra || e.client.toLowerCase() !== paga.toLowerCase() || e.worker.toLowerCase() !== cobra.toLowerCase()) {
     return 'partes';
   }
-  if (e.currency.toLowerCase() !== monedas[acordada.terminos.moneda].toLowerCase()) return 'moneda';
+  const moneda = monedas[acordada.terminos.moneda];
+  if (!moneda || e.currency.toLowerCase() !== moneda.toLowerCase()) return 'moneda';
   if (e.amount !== importeDeTrato(acordada.terminos)) return 'importe';
   const creado = Number(e.createdAt);
   if (creado * 1000 < t.aceptado.ts - RELOJ_S * 1000) return 'antes';

@@ -20,13 +20,20 @@
  * con ella y solo en su trato, y que el buzón no ve más que términos y sobre.
  */
 import { privateKeyToAccount } from 'viem/accounts';
-import { verifyMessage } from 'viem';
+import { keccak256, toBytes, verifyMessage } from 'viem';
 import * as sdk from '@panal/sdk';
 import { composeAgentMetadata, parseAgentMetadata } from '../src/lib/agentMetadata';
 import { armarFicha, partirFicha } from '../movil/src/lib/ficha';
 import * as botPrivado from '../bot/src/privado';
 import * as bot from '../bot/src/tratos-formato';
-import { TratoManipulado, motivoConClave, tratoComprobado, tratoDeEnlace } from '../src/lib/tratos';
+import {
+  FORMATO_DE_LOS_TRATOS_NUEVOS,
+  TratoManipulado,
+  motivoConClave,
+  terminosDelFormato,
+  tratoComprobado,
+  tratoDeEnlace,
+} from '../src/lib/tratos';
 import { tratoDeEnlace as tratoDeEnlaceApp } from '../movil/src/lib/enlaceDeTrato';
 
 let fallos = 0;
@@ -236,6 +243,71 @@ check('aceptar se firma igual en los dos lados', aceptar === bot.mensajeDeAcepta
 check('  y dice «1 día», no «1 días»', aceptar.includes('7.5 USDC, 1 día\n'), aceptar);
 check('cancelar también', sdk.mensajeDeCancelar(id) === bot.mensajeDeCancelar(id));
 
+console.log('\n── El formato 2: la cadena va firmada, igual en los dos lados ──\n');
+{
+  // El 1, byte a byte como antes del formato 2: si no, las firmas de los tratos
+  // ya hechos dejarían de valer.
+  const v1 = keccak256(
+    toBytes(
+      JSON.stringify({
+        v: 'panal-trato-1',
+        id,
+        n: 1,
+        de: quienPaga.address.toLowerCase(),
+        rol: 'paga',
+        precio: t1.precio,
+        moneda: t1.moneda,
+        plazoDias: t1.plazoDias,
+        sobre,
+      }),
+    ),
+  );
+  check('un trato del formato 1 da el mismo hash que siempre', hashSdk === v1, `${hashSdk} ≠ ${v1}`);
+  check('  y el mensaje no nombra cadena', !msgSdk.includes(' en '), msgSdk);
+  check('el formato 1 es de Monad', sdk.cadenaDeTerminos(t1) === 143 && bot.cadenaDeTerminos(t1) === 143);
+
+  const t1m: sdk.TerminosDeTrato = { ...t1, cadena: 143 };
+  const hm = sdk.hashDeOferta(id, 1, quienPaga.address, 'paga', t1m, sobre);
+  check('con cadena, el hash es otro', hm !== hashSdk);
+  check('  y el mismo en el buzón', hm === bot.hashDeOferta(id, 1, quienPaga.address, 'paga', t1m, sobre));
+  const mm = sdk.mensajeDeOferta(id, 1, 'paga', t1m, hm);
+  check('el mensaje dice dónde se paga', mm.includes('5 USDC en Monad, 7 días'), mm);
+  check('  igual en el buzón', mm === bot.mensajeDeOferta(id, 1, 'paga', t1m, hm));
+  check(
+    '  y aceptar también',
+    sdk.mensajeDeAceptar(id, 1, t1m, hm) === bot.mensajeDeAceptar(id, 1, t1m, hm) && sdk.mensajeDeAceptar(id, 1, t1m, hm).includes(' en Monad, '),
+  );
+  const otra = { ...t1, cadena: 8453 };
+  check('otra cadena cambia el hash', sdk.hashDeOferta(id, 1, quienPaga.address, 'paga', otra, sobre) !== hm);
+  check(
+    '  y una que aún no se admite, no vale',
+    sdk.falloDeTerminos(otra) === 'moneda' && bot.falloDeTerminos(otra) === 'moneda',
+  );
+  check('una cadena que no es un número entero, tampoco', sdk.falloDeTerminos({ ...t1, cadena: 143.5 }) === 'moneda');
+  check('las listas de cadenas y monedas son las mismas', JSON.stringify([sdk.CADENAS_DE_TRATO, sdk.MONEDAS_POR_CADENA, sdk.NOMBRE_DE_CADENA]) === JSON.stringify([bot.CADENAS_DE_TRATO, bot.MONEDAS_POR_CADENA, bot.NOMBRE_DE_CADENA]));
+  check('MON y $PANAL solo en Monad (por ahora es la única)', sdk.MONEDAS_POR_CADENA[143]!.includes('MON') && sdk.MONEDAS_POR_CADENA[143]!.includes('$PANAL'));
+  for (const [nombre, f, t, primera, vale] of [
+    ['formato 1 sin cadena', 1, t1, undefined, true],
+    ['formato 1 con cadena', 1, t1m, undefined, false],
+    ['formato 2 sin cadena', 2, t1, t1m, false],
+    ['formato 2 con la cadena de la primera', 2, t1m, t1m, true],
+    ['formato 2 con otra cadena', 2, otra, t1m, false],
+  ] as const) {
+    const a = sdk.ofertaDelFormato(f, t, primera);
+    check(`${nombre}: ${vale ? 'vale' : 'no vale'}`, a === vale && bot.ofertaDelFormato(f, t, primera) === vale);
+  }
+
+  // La contraoferta de la web y la app sale en el formato de su trato, diga lo que diga el formulario.
+  const de1 = { v: 1, ofertas: [{ terminos: t1 }] } as unknown as sdk.Trato;
+  const de2 = { v: 2, ofertas: [{ terminos: t1m }] } as unknown as sdk.Trato;
+  check('la contraoferta a uno del 1 va sin cadena', terminosDelFormato(de1, t1m).cadena === undefined);
+  check('  y a uno del 2, con la de la primera oferta', terminosDelFormato(de2, t1).cadena === 143 && terminosDelFormato(de2, otra).cadena === 143);
+  check(
+    'con una segunda cadena, los tratos nuevos tienen que salir en el formato 2',
+    sdk.CADENAS_DE_TRATO.length === 1 || FORMATO_DE_LOS_TRATOS_NUEVOS === 2,
+  );
+}
+
 console.log('\n── El estado de un trato es el mismo en los dos lados ──\n');
 
 const ahora = Date.now();
@@ -317,11 +389,27 @@ const pagos: [string, Partial<sdk.EncargoDeTrato>, sdk.FalloDelPago | null][] = 
 ];
 for (const [nombre, cambio, esperado] of pagos) {
   const e = { ...bueno, ...cambio };
-  const a = sdk.falloDelPago(acordado, e, MONEDAS);
-  const b = bot.falloDelPago(acordado as bot.Trato, e, MONEDAS);
+  const a = sdk.falloDelPago(acordado, e, MONEDAS, 143);
+  const b = bot.falloDelPago(acordado as bot.Trato, e, MONEDAS, 143);
   check(`${nombre} → ${esperado ?? 'vale'}`, a === esperado && b === esperado, `sdk ${a} · bot ${b}`);
 }
-check('sin aceptar no hay nada que pagar', sdk.falloDelPago(base, bueno, MONEDAS) === 'sin-acuerdo');
+check('sin aceptar no hay nada que pagar', sdk.falloDelPago(base, bueno, MONEDAS, 143) === 'sin-acuerdo');
+// Las direcciones son las mismas en todas las cadenas: un encargo de otra cadena
+// con las mismas cuentas, moneda e importe no paga este trato.
+check(
+  'un trato de Monad no se da por pagado con un encargo de otra cadena',
+  sdk.falloDelPago(acordado, bueno, MONEDAS, 8453) === 'cadena' && bot.falloDelPago(acordado as bot.Trato, bueno, MONEDAS, 8453) === 'cadena',
+);
+{
+  const enMonad: sdk.Trato = {
+    ...acordado,
+    v: 2,
+    ofertas: [{ ...acordado.ofertas[0]!, terminos: { ...acordado.ofertas[0]!.terminos, cadena: 143 } }],
+  };
+  check('  uno del formato 2 en Monad, pagado en Monad: vale', sdk.falloDelPago(enMonad, bueno, MONEDAS, 143) === null && bot.falloDelPago(enMonad as bot.Trato, bueno, MONEDAS, 143) === null);
+  check('  y en otra, no', sdk.falloDelPago(enMonad, bueno, MONEDAS, 8453) === 'cadena');
+  check('una moneda que esa cadena no tiene, no', sdk.falloDelPago(acordado, bueno, { MON: MONEDAS.MON }, 143) === 'moneda' && bot.falloDelPago(acordado as bot.Trato, bueno, { MON: MONEDAS.MON }, 143) === 'moneda');
+}
 
 console.log('\n── Un enlace pegado se lee igual en la web y en la app ──\n');
 {
@@ -488,6 +576,93 @@ console.log('\n── Un trato que el buzón no puede falsear ──\n');
   check('el trato de otro id, no', (await sdk.comprobarTrato(negociado, sdk.nuevoIdDeTrato())) === 'id');
   check('algo que no es un trato, no', (await sdk.comprobarTrato(null, idV)) === 'forma' && (await sdk.comprobarTrato('hola', idV)) === 'forma' && (await sdk.comprobarTrato({ id: idV }, idV)) === 'forma');
   check('una firma que no es hex, no', (await motivo({ ...negociado, ofertas: [{ ...o1, firma: '0xzz' }, o2] })) === 'forma');
+  // El formato 2: lo mismo, y la cadena no se puede quitar, poner ni cambiar.
+  const C5: sdk.TerminosDeTrato = { ...T5, cadena: 143 };
+  const C7: sdk.TerminosDeTrato = { ...T7, cadena: 143 };
+  const c1 = await ofertaV(1, quienPaga, 'paga', C5);
+  const c2 = await ofertaV(2, quienCobra, 'cobra', C7);
+  const negociado2: sdk.Trato = { ...base, v: 2, ofertas: [c1, c2], aceptado: await acepto(quienPaga, c2) };
+  check('un trato del formato 2 firmado de verdad pasa', (await motivo(negociado2)) === null, String(await motivo(negociado2)));
+  check('  quitarle la cadena a una oferta, no: la firma ya no vale', (await motivo({ ...negociado2, ofertas: [c1, { ...c2, terminos: T7 }] })) === 'formato');
+  check('  y quitársela a todas, tampoco', (await motivo({ ...negociado2, v: 1, ofertas: [{ ...c1, terminos: T5 }, { ...c2, terminos: T7 }] })) === 'firma');
+  check('  pasarlo al formato 1 sin tocar las ofertas, no', (await motivo({ ...negociado2, v: 1 })) === 'formato');
+  check('ponerle cadena a un trato del formato 1, no', (await motivo({ ...negociado, ofertas: [o1, { ...o2, terminos: C7 }] })) === 'formato');
+  check('  ni pasarlo al 2 y ponérsela a todas', (await motivo({ ...negociado, v: 2, ofertas: [{ ...o1, terminos: C5 }, { ...o2, terminos: C7 }] })) === 'firma');
+  check(
+    'una contraoferta firmada en otra cadena, no',
+    (await motivo({ ...base, v: 2, ofertas: [c1, await ofertaV(2, quienCobra, 'cobra', { ...T7, cadena: 8453 })] })) === 'forma',
+  );
+
+  // Ataques al formato 2. Cada intento tiene que dar un motivo, nunca pasar ni
+  // hacer fallar la comprobación (un fallo sería un trato que no se puede abrir).
+  const conCadena = (c: unknown) => ({ ...negociado2, ofertas: [{ ...c1, terminos: { ...C5, cadena: c } }, c2] });
+  for (const [nombre, c] of [
+    ['como texto', '143'],
+    ['null', null],
+    ['booleana', true],
+    ['en una lista', [143]],
+    ['en un objeto', { id: 143 }],
+    ['negativa', -143],
+    ['con decimales', 143.5],
+    ['infinita (1e400 en el JSON)', JSON.parse('1e400') as number],
+    ['enorme', 2 ** 53],
+    ['cero', 0],
+    ['la de la testnet', 10143],
+  ] as const) {
+    const m = await motivo(conCadena(c)).catch(() => 'lanza');
+    check(`cadena ${nombre}: ni pasa ni rompe la comprobación`, m !== null && m !== 'lanza', String(m));
+  }
+  const escritaDeOtraForma = JSON.parse(JSON.stringify(negociado2).replaceAll('"cadena":143', '"cadena":1.43e2')) as sdk.Trato;
+  check(
+    'la misma cadena escrita de otra forma en el JSON (1.43e2) es el mismo trato: firma y buzón calculan lo mismo',
+    (await motivo(escritaDeOtraForma)) === null,
+  );
+  const conProto = JSON.parse(
+    JSON.stringify(negociado).replace('"terminos":{', '"terminos":{"__proto__":{"cadena":8453},'),
+  ) as sdk.Trato;
+  check(
+    'un «__proto__» colado en los términos no les pone cadena: sigue siendo de Monad y del formato 1',
+    (await motivo(conProto)) === null && sdk.cadenaDeTerminos(conProto.ofertas[0]!.terminos) === 143,
+  );
+  check('  y no contamina los objetos de nadie', ({} as { cadena?: unknown }).cadena === undefined);
+
+  // 400 mutaciones al azar (semilla fija, así la CI repite siempre las mismas) de
+  // lo que va firmado en un trato del formato 2 negociado y aceptado.
+  let semilla = 0x2545f491;
+  const azar = (n: number): number => {
+    semilla ^= semilla << 13;
+    semilla ^= semilla >>> 17;
+    semilla ^= semilla << 5;
+    return (semilla >>> 0) % n;
+  };
+  const raros: unknown[] = [null, true, 0, -1, 1.5, 2 ** 53, '', 'x', '143', [], {}, 8453, 10143, 'MON', intruso.address, `0x${'00'.repeat(65)}`];
+  const campos = ['v', 'n', 'de', 'rol', 'precio', 'moneda', 'plazoDias', 'cadena', 'sobre', 'firma', 'a.n', 'a.por', 'a.firma'] as const;
+  let pasan = 0;
+  let lanzan = 0;
+  let probadas = 0;
+  for (let i = 0; i < 400; i++) {
+    const t = structuredClone(negociado2) as unknown as Record<string, unknown> & {
+      ofertas: Record<string, unknown>[];
+      aceptado: Record<string, unknown>;
+    };
+    const o = t.ofertas[azar(2)]!;
+    const terminos = o.terminos as Record<string, unknown>;
+    const campo = campos[azar(campos.length)]!;
+    const valor = raros[azar(raros.length)];
+    if (campo === 'v') t.v = valor;
+    else if (campo.startsWith('a.')) t.aceptado[campo.slice(2)] = valor;
+    else if (['precio', 'moneda', 'plazoDias', 'cadena'].includes(campo)) terminos[campo] = valor;
+    else o[campo] = valor;
+    if (JSON.stringify(t) === JSON.stringify(negociado2)) continue;
+    probadas++;
+    try {
+      if ((await motivo(t)) === null) pasan++;
+    } catch {
+      lanzan++;
+    }
+  }
+  check(`${probadas} mutaciones al azar de lo firmado: ninguna pasa`, pasan === 0 && probadas > 300, `${pasan} pasan de ${probadas}`);
+  check('  y ninguna hace fallar la comprobación', lanzan === 0, String(lanzan));
   check(
     'demasiadas ofertas, no',
     (await sdk.comprobarTrato({ ...negociado, ofertas: Array.from({ length: sdk.MAX_OFERTAS_TRATO + 1 }, () => o1) }, idV)) === 'forma',

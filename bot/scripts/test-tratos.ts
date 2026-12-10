@@ -24,7 +24,7 @@
  * Uso:  npx tsx scripts/test-tratos.ts   (exit 0 si todo pasa)
  */
 
-import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getAddress, type Address } from 'viem';
@@ -153,6 +153,7 @@ async function main(): Promise<void> {
         return t;
       },
       monedas: { MON: NATIVE_CURRENCY, $PANAL: PANAL, USDC },
+      cadena: 143,
       esDelV3: (id) => id >= V3,
       tieneClave: (c) => CON_CLAVE.has(c.toLowerCase()),
     }),
@@ -369,6 +370,114 @@ async function main(): Promise<void> {
     const tCancelado = await leer(id2);
     check('  y queda cancelado', tCancelado.estado === 'cancelado', JSON.stringify(tCancelado).slice(0, 300));
     check('  ya no se acepta', (await post(url(id2, 'acepto'), { por: ana.address, n: 1, firma: '0x00' })).status === 409);
+
+    /* ── el formato 2: con la cadena ──────────────────────────────────────── */
+    console.log('\n── El formato 2: la cadena firmada no se cambia ──\n');
+    {
+      const C5: TerminosDeTrato = { ...T5, cadena: 143 };
+      const C7: TerminosDeTrato = { ...T7, cadena: 143 };
+      const idC = nuevoId();
+      const claveC = randomBytes(32).toString('base64url');
+      const accesoC = accesoDeTrato(claveC, idC);
+      check(
+        'uno en una cadena que no se admite no se crea',
+        (await post(url(idC), { rolDelCreador: 'paga', oferta: await oferta(idC, 1, ana, 'paga', { ...T5, cadena: 8453 }), verificador: verificadorDeAcceso(accesoC) })).status === 400,
+      );
+      check(
+        '  ni con la cadena escrita como texto',
+        (await post(url(idC), { rolDelCreador: 'paga', oferta: await oferta(idC, 1, ana, 'paga', { ...T5, cadena: '143' as unknown as number }), verificador: verificadorDeAcceso(accesoC) })).status === 400,
+      );
+      const rC = await post(url(idC), { rolDelCreador: 'paga', oferta: await oferta(idC, 1, ana, 'paga', C5), verificador: verificadorDeAcceso(accesoC) });
+      check('Ana crea uno con la cadena: es del formato 2', rC.status === 201 && (await leer(idC)).v === 2, String(rC.status));
+      check('  y la cadena se guarda tal cual', (await leer(idC)).ofertas[0]!.terminos.cadena === 143);
+      const sinCadena = await post(url(idC, 'oferta'), { ...(await oferta(idC, 2, beto, 'cobra', T7)), acceso: accesoC });
+      check(
+        'Beto contesta sin la cadena: no entra',
+        sinCadena.status === 400 && ((await sinCadena.json()) as { error?: string }).error === 'bad format',
+      );
+      check(
+        '  ni en otra cadena',
+        (await post(url(idC, 'oferta'), { ...(await oferta(idC, 2, beto, 'cobra', { ...T7, cadena: 8453 })), acceso: accesoC })).status === 400,
+      );
+      check('  con la misma, sí', (await post(url(idC, 'oferta'), { ...(await oferta(idC, 2, beto, 'cobra', C7)), acceso: accesoC })).status === 200);
+      const idU = nuevoId();
+      const claveU = randomBytes(32).toString('base64url');
+      const accesoU = accesoDeTrato(claveU, idU);
+      await post(url(idU), { rolDelCreador: 'paga', oferta: await oferta(idU, 1, ana, 'paga', T5), verificador: verificadorDeAcceso(accesoU) });
+      check('uno sin la cadena sigue siendo del formato 1', (await leer(idU)).v === 1);
+      const conCadena = await post(url(idU, 'oferta'), { ...(await oferta(idU, 2, beto, 'cobra', C7)), acceso: accesoU });
+      check(
+        '  y no se le contesta con cadena',
+        conCadena.status === 400 && ((await conCadena.json()) as { error?: string }).error === 'bad format',
+      );
+      check('  sin ella, sí', (await post(url(idU, 'oferta'), { ...(await oferta(idU, 2, beto, 'cobra', T7)), acceso: accesoU })).status === 200);
+
+      // Ataques: lo que mande quien quiera romper el buzón tiene que dar 4xx, nunca
+      // un 500 ni dejarlo sin contestar.
+      const crudo = (u: string, cuerpo: string) =>
+        fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', ...desde() }, body: cuerpo });
+      const idA = nuevoId();
+      const verA = verificadorDeAcceso(accesoDeTrato(randomBytes(32).toString('base64url'), idA));
+      const firmadaA = await oferta(idA, 1, ana, 'paga', C5);
+      const estados: number[] = [];
+      for (const c of ['"143"', 'null', 'true', '[143]', '{"id":143}', '-143', '143.5', '1e400', '9007199254740993', '0', '10143']) {
+        const cuerpo = JSON.stringify({ rolDelCreador: 'paga', oferta: firmadaA, verificador: verA }).replace('"cadena":143', `"cadena":${c}`);
+        estados.push((await crudo(url(idA), cuerpo)).status);
+      }
+      check('una cadena de cualquier tipo raro (texto, null, lista, 1e400…) da 400', estados.every((s) => s === 400), estados.join(','));
+      check('  y el trato no se crea', (await fetch(url(idA), { headers: desde() })).status === 404);
+
+      const idP = nuevoId();
+      const firmadaP = await oferta(idP, 1, ana, 'paga', T5);
+      const conProto = JSON.stringify({
+        rolDelCreador: 'paga',
+        oferta: firmadaP,
+        verificador: verificadorDeAcceso(accesoDeTrato(randomBytes(32).toString('base64url'), idP)),
+      }).replace('"terminos":{', '"terminos":{"__proto__":{"cadena":8453},');
+      const rP = await crudo(url(idP), conProto);
+      const guardadoP = tratosStore.leer(idP);
+      check(
+        'un «__proto__» colado en los términos: se guarda del formato 1, sin cadena',
+        rP.status === 201 && guardadoP?.v === 1 && guardadoP.ofertas[0]!.terminos.cadena === undefined,
+        String(rP.status),
+      );
+      check('  y no contamina los objetos del buzón', ({} as { cadena?: unknown }).cadena === undefined);
+
+      // Fuerza bruta: un intruso prueba 200 accesos inventados para entrar en un
+      // trato del formato 2 que aún espera a la otra parte, cada uno desde otra IP
+      // (para que no lo pare el límite por IP, sino la clave). Ninguno entra.
+      const idB = nuevoId();
+      const claveB = randomBytes(32).toString('base64url');
+      await post(url(idB), {
+        rolDelCreador: 'paga',
+        oferta: await oferta(idB, 1, ana, 'paga', C5),
+        verificador: verificadorDeAcceso(accesoDeTrato(claveB, idB)),
+      });
+      const bruto = await oferta(idB, 2, intruso, 'cobra', C7);
+      const vistos = new Set<number>();
+      for (let i = 0; i < 200; i++) {
+        const r = await post(url(idB, 'oferta'), { ...bruto, acceso: accesoDeTrato(randomBytes(32).toString('base64url'), idB) });
+        vistos.add(r.status);
+      }
+      check('200 accesos inventados por fuerza bruta: ninguno entra (403)', vistos.size === 1 && vistos.has(403), [...vistos].join(','));
+      check('  y el trato sigue sin otra parte', (await leer(idB)).otra === null);
+      check(
+        '  con el enlace de verdad, sí (la prueba no se pasaba por otro motivo)',
+        (await post(url(idB, 'oferta'), { ...bruto, acceso: accesoDeTrato(claveB, idB) })).status === 200,
+      );
+
+      // Volumen: 60 ofertas basura a la vez, y después el buzón sigue contestando.
+      const basura = await Promise.all(
+        Array.from({ length: 60 }, (_, i) =>
+          crudo(url(idB, 'oferta'), i % 2 ? '{"de":' : JSON.stringify({ ...bruto, terminos: { ...C5, cadena: i } })).then((r) => r.status),
+        ),
+      );
+      check('60 ofertas basura a la vez: ningún 500', basura.every((s) => s >= 400 && s < 500), [...new Set(basura)].join(','));
+      check('  y el buzón sigue contestando', (await leer(idB)).ofertas.length === 2);
+      for (const x of [idP, idB]) rmSync(join(dir, '_tratos', `${x}.json`), { force: true });
+      // Fuera, para que la limpieza de abajo cuente lo de siempre (sin invitación no están en el índice).
+      for (const x of [idC, idU]) rmSync(join(dir, '_tratos', `${x}.json`));
+    }
 
     /* ── caducar y limpiar ──────────────────────────────────────────────── */
     console.log('\n── Lo viejo se borra ──\n');

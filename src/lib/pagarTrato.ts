@@ -27,6 +27,7 @@ import { erc20Abi, isAddressEqual, keccak256, parseEventLogs, toBytes, type Addr
 import {
   REVISION_DE_TRATO_HORAS,
   briefDeTrato,
+  cadenaDeTerminos,
   cifrarArchivo,
   cifrarTexto,
   esDelV2_5,
@@ -91,7 +92,12 @@ export async function comprobarPagoDeTrato(t: Trato): Promise<FalloDelPago | nul
     functionName: 'getTask',
     args: [idEnLaCadena(id)],
   });
-  return falloDelPago(t, tareaV2_5DeLaCadena(id, fila as unknown as Record<string, unknown>), monedasDeTrato());
+  return falloDelPago(
+    t,
+    tareaV2_5DeLaCadena(id, fila as unknown as Record<string, unknown>),
+    monedasDeTrato(),
+    activeChain.id,
+  );
 }
 
 export type PasoDePago = 'cifrando' | 'aprobando' | 'pagando' | 'enviando' | 'apuntando' | 'subiendo';
@@ -217,7 +223,12 @@ export async function comprobarAntesDePagar(p: {
   }
   const t1 = acordada.terminos;
   const t2 = p.oferta.terminos;
-  if (t1.precio !== t2.precio || t1.moneda !== t2.moneda || t1.plazoDias !== t2.plazoDias) throw new TratoManipulado('aceptado');
+  if (t1.precio !== t2.precio || t1.moneda !== t2.moneda || t1.plazoDias !== t2.plazoDias || t1.cadena !== t2.cadena) {
+    throw new TratoManipulado('aceptado');
+  }
+  // Se paga en la cadena acordada y en ninguna otra: lo que aquí se crea es un
+  // encargo de esta cadena, y en otra no pagaría el trato.
+  if (cadenaDeTerminos(t1) !== activeChain.id) throw new TratoManipulado('formato');
   const abierto = descifrarOferta(acordada.sobre, p.clave, t.id);
   if (!abierto || abierto.descripcion !== p.contenido.descripcion || abierto.nombre !== p.contenido.nombre) {
     throw new TratoManipulado('sobre');

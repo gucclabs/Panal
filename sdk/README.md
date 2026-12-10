@@ -520,7 +520,7 @@ Two checks keep a deal from being taken over or paid short (since 0.36):
   verifier, never returns it, and turns away anyone new without the proof (403
   `no access`). Deals created before 0.36 have no verifier and work as before.
 - **The job that pays it has to be what was agreed.** `falloDelPago(trato,
-  encargo, monedas)` compares the escrow job with the accepted offer: payer and
+  encargo, monedas, cadena)` compares the escrow job with the accepted offer: the chain, payer and
   payee, currency, amount, created after accepting, the agreed deadline (with an
   hour of slack), the time to accept it, and at most `REVISION_DE_TRATO_HORAS`
   (72) of review. `null` if it all matches, or what doesn't. The mailbox
@@ -533,8 +533,21 @@ import { accesoDeTrato, falloDelPago, verificadorDeAcceso } from '@panal/sdk';
 
 const acceso = accesoDeTrato(clave, id);              // 0x…, from the key: proves you have the link
 const verificador = verificadorDeAcceso(acceso);      // what the creator gives the mailbox
-falloDelPago(trato, encargo, { MON, $PANAL, USDC });  // null, or 'plazo' | 'importe' | 'revision' | …
+falloDelPago(trato, encargo, { MON, $PANAL, USDC }, 143); // null, or 'cadena' | 'plazo' | 'importe' | …
 ```
+
+**The chain goes in the signature (since 0.43).** An address is the same on
+every EVM chain, so a deal signed without saying where it's paid could be shown
+as agreed somewhere else. Deals in format 2 (`TRATO_V2`) carry `cadena` (the
+chainId) in their terms: it goes into `hashDeOferta` and into the line the
+wallet shows («5 USDC en Monad, 7 días»). The first offer sets it and it can't
+change: an offer without it, or with another one, is `'formato'` for
+`comprobarTrato` and `400 bad format` for the mailbox. Deals without `cadena`
+are format 1, sign exactly as before and are Monad's (`cadenaDeTerminos`).
+`CADENAS_DE_TRATO` lists the accepted chains (today only Monad, 143),
+`MONEDAS_POR_CADENA` the currencies of each one, and `ofertaDelFormato` tells
+whether an offer fits its deal. A deal on any chain other than Monad has to be
+in format 2.
 
 **To an address instead of a link (since 0.40).** If the other person already
 uses Panal (they published an encryption key), the deal can go straight to their

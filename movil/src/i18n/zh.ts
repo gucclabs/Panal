@@ -1803,6 +1803,7 @@ export const zh: Textos = {
         `订单编号 ${taskId} 与约定不一致：${motivo}。在和对方说清楚之前，请不要开始工作。`,
       motivos: {
         'sin-acuerdo': '约定尚未被接受',
+        cadena: '在另一条链上',
         partes: '不是从付款方付给收款方',
         moneda: '币种不同',
         importe: '金额不同',
