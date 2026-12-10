@@ -24,7 +24,7 @@ import {
 } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import { composeAgentMetadata } from '@/lib/agentMetadata';
-import { urlDeBuzon } from '@/lib/botEndpoint';
+import { esBuzon, extractBotUrl, urlDeBuzon } from '@/lib/botEndpoint';
 import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { reservaParaContrato, type Reserva } from '@/lib/reservaDeGas';
 
@@ -61,6 +61,31 @@ export async function puedeCobrar(cuenta: Address): Promise<{ registrada: boolea
     clavePublicaDe(cuenta).then((c) => c !== null),
   ]);
   return { registrada, clave };
+}
+
+/**
+ * El buzón donde se habla del encargo de un trato ya pagado, o null.
+ *
+ * Quien cobra se da de alta con el buzón (`fichaParaCobrar`), pero se mira en
+ * el REGISTRO, como en el resto de Panal, y no se da por hecho: si su ficha apunta
+ * a un servidor propio, ahí nadie lee la conversación, y abrirla sería escribir
+ * a nadie. Con el registro inalcanzable también es null: el botón no sale y el
+ * panel sigue ahí.
+ */
+export async function buzonParaConversar(cobra: Address): Promise<string | null> {
+  try {
+    const ficha = (await publicClient.readContract({
+      address: PANAL_REGISTRY_V3_ADDRESS,
+      abi: panalRegistryV2Abi,
+      functionName: 'getAgent',
+      args: [cobra],
+    })) as { metadataURI?: string; active?: boolean };
+    // Su buzón, el de SU dirección: una ficha que apunte al buzón de otro no
+    // desvía la conversación (y el buzón la rechazaría: no es su encargo).
+    return ficha.active !== false && esBuzon(extractBotUrl(ficha.metadataURI)) ? urlDeBuzon(cobra) : null;
+  } catch {
+    return null;
+  }
 }
 
 function llamadaDeAlta(ficha: string, terminos: TerminosDeTrato) {

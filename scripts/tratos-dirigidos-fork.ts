@@ -322,9 +322,12 @@ try {
   console.log('\n── 7. Ana paga en el escrow V3 ──');
   enLaWeb();
   desde(ANA);
-  const vigente = ofertaVigente((await leerTrato(id))!)!;
+  const aPagar = (await leerTrato(id))!;
+  const vigente = ofertaVigente(aPagar)!;
   const pago = await pagarTrato({
     id,
+    trato: aPagar,
+    clave,
     oferta: vigente,
     contenido: { nombre: 'Beto', descripcion: 'Traduce mi menú al inglés, 40 platos.' },
     yo: ana.address,

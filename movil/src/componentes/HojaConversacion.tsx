@@ -27,6 +27,7 @@ import {
   type ArchivoDelChat,
   type CredencialDeConversacion,
   type MensajeLegible,
+  nombreParaVer,
 } from '@/lib/conversacion';
 import { formatBytes } from '@/lib/deliveredFiles';
 import { ErrorDeArchivoGrande, esArchivoGrande } from '@/lib/archivosGrandes';
@@ -205,7 +206,7 @@ export default function HojaConversacion({
       if (!r.ok && !r.cancelado) setAviso(r.porque);
     } catch (err) {
       setAviso(
-        err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe ? textoDelFallo(T, err) : C.archivoError(a.name),
+        err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe ? textoDelFallo(T, err) : C.archivoError(nombreParaVer(a.name)),
       );
     } finally {
       setBajando(null);
@@ -275,7 +276,7 @@ export default function HojaConversacion({
                               color={a.grande ? '#92A268' : '#948DAE'}
                               className="shrink-0"
                             />
-                            <span className="min-w-0 truncate">{a.name}</span>
+                            <span className="min-w-0 truncate">{nombreParaVer(a.name)}</span>
                             <span className="ml-auto shrink-0 font-mono text-ink-3">
                               {bajando === a.hash && avance !== null ? `${Math.floor(avance * 100)} %` : formatBytes(a.size)}
                             </span>

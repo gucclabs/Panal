@@ -3466,9 +3466,9 @@
     "pagado": {
       "titulo": "Payé",
       "texto": "L'argent est dans l'escrow avec la commande n° {{taskId}}.",
-      "paga": "Suivez la livraison et parlez avec {{nombre}} dans le chat.",
+      "paga": "Suivez la livraison et parlez avec {{nombre}} dans la conversation de la commande.",
       "cobra": "Acceptez la commande et livrez-la depuis votre tableau de bord. Vous êtes payé quand celui qui paie valide, ou automatiquement à la fin du délai de révision.",
-      "irChat": "Ouvrir le chat",
+      "irChat": "Ouvrir la conversation",
       "irPanel": "Aller à mon tableau de bord",
       "briefFallo": "Le paiement est fait, mais la commande n'est pas arrivée dans la boîte. Renvoyez-la depuis votre tableau de bord : l'argent est en sécurité dans l'escrow.",
       "apuntarFallo": "Le paiement est fait (commande n° {{taskId}}), mais l'accord ne le sait pas encore.",

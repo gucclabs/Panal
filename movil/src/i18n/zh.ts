@@ -1786,10 +1786,11 @@ export const zh: Textos = {
     pagado: {
       titulo: '已付款',
       texto: (taskId: string) => `钱已存入托管，订单编号 ${taskId}。`,
-      paga: (nombre: string) => `跟进交付，并在聊天中与 ${nombre} 沟通。`,
+      paga: (nombre: string) => `跟进交付，并在委托的对话中与 ${nombre} 沟通。`,
       cobra: '在你的面板中接受订单并交付。付款方确认后你就会收款，或在审核期结束后自动收款。',
-      irChat: '打开聊天',
+      irChat: '打开对话',
       irPanel: '前往我的面板',
+      verEncargo: '查看委托',
       briefFallo: '付款已完成，但订单没有送达信箱。请在面板中重新发送：钱在托管中是安全的。',
       adjuntosFallo: '付款已完成，约定也已记录，但并非所有文件都已上传。',
       seguirSinArchivos: '不带文件继续',

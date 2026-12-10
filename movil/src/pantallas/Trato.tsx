@@ -48,6 +48,7 @@ import {
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import AvisoDeTexto from '~/componentes/AvisoDeTexto';
+import HojaConversacion from '~/componentes/HojaConversacion';
 import AdjuntosDelTrato from '~/componentes/AdjuntosDelTrato';
 import { textoDelFallo, textoDelFalloAlSubir } from '~/lib/guardarGrande';
 import {
@@ -56,6 +57,7 @@ import {
   fichaParaCobrar,
   puedeCobrar,
   registrarParaCobrar,
+  buzonParaConversar,
   reservaDeAlta,
 } from '@/lib/registrarParaCobrar';
 import FormularioDeOferta, { type OfertaEscrita } from '~/componentes/FormularioDeOferta';
@@ -487,6 +489,20 @@ function Pagado({
     staleTime: 5 * 60_000,
     retry: 2,
   });
+  // La conversación del encargo vive en el buzón de quien cobra. Solo para las
+  // dos partes, y solo si el pago cuadra: con un encargo colado no se habla.
+  const { paga } = partesDe(trato);
+  const buzon = useQuery({
+    queryKey: ['buzon-de-trato', cobra],
+    queryFn: () => buzonParaConversar(cobra!),
+    enabled: !!miRol && !!cobra && pago.isSuccess && pago.data === null,
+    staleTime: 5 * 60_000,
+  });
+  const [conversando, setConversando] = useState(false);
+  const encargo = useMemo(
+    () => (paga && cobra && /^\d{1,20}$/.test(taskId) ? { id: BigInt(taskId), client: paga, worker: cobra } : null),
+    [paga, cobra, taskId],
+  );
 
   if (pago.isPending) {
     return (
@@ -527,19 +543,36 @@ function Pagado({
             {miRol === 'paga' ? T.trato.pagado.paga(nombreDeQuienCobra) : T.trato.pagado.cobra}
           </p>
           <div className="mt-3 flex flex-col gap-2">
-            {miRol === 'paga' && cobra ? (
-              <button type="button" onClick={() => navegar(`/chat/${cobra.toLowerCase()}`)} className={PRINCIPAL}>
+            {/* La conversación del encargo, directa: antes quien pagaba iba al
+                chat de agentes, donde esta conversación no está. */}
+            {buzon.data && encargo && (
+              <button type="button" onClick={() => setConversando(true)} className={PRINCIPAL}>
                 {T.trato.pagado.irChat}
               </button>
-            ) : (
-              yo && (
-                <button type="button" onClick={() => navegar(`/panel/${yo.toLowerCase()}`)} className={PRINCIPAL}>
-                  {T.trato.pagado.irPanel}
-                </button>
-              )
+            )}
+            {miRol === 'cobra' && yo && (
+              <button
+                type="button"
+                onClick={() => navegar(`/panel/${yo.toLowerCase()}`)}
+                className={buzon.data && encargo ? SECUNDARIO : PRINCIPAL}
+              >
+                {T.trato.pagado.irPanel}
+              </button>
+            )}
+            {miRol === 'paga' && (
+              <button
+                type="button"
+                onClick={() => navegar(`/expediente/${taskId}`)}
+                className={buzon.data && encargo ? SECUNDARIO : PRINCIPAL}
+              >
+                {T.trato.pagado.verEncargo}
+              </button>
             )}
           </div>
         </>
+      )}
+      {conversando && buzon.data && encargo && (
+        <HojaConversacion encargo={encargo} base={buzon.data} onCerrar={() => setConversando(false)} />
       )}
     </div>
   );

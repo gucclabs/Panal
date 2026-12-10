@@ -30,6 +30,7 @@ import {
   credencialDeConversacion,
   enviarMensaje,
   leerConversacion,
+  nombreParaVer,
   sigueValiendo,
   type ArchivoDelChat,
   type CredencialDeConversacion,
@@ -220,7 +221,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
       setAviso(
         err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado'
           ? t('grandes.error.cambiado')
-          : t('conversacion.archivoError', { nombre: a.name }),
+          : t('conversacion.archivoError', { nombre: nombreParaVer(a.name) }),
       );
     } finally {
       setBajando(null);
@@ -303,7 +304,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                         className="mt-1.5 flex w-full items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-left text-[0.75rem] text-ink-2 hover:border-honey"
                       >
                         {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
-                        <span className="min-w-0 truncate">{a.name}</span>
+                        <span className="min-w-0 truncate">{nombreParaVer(a.name)}</span>
                         {a.grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
                         <span className="ml-auto shrink-0 font-mono text-ink-3">
                           {bajando === a.hash && avance !== null ? `${Math.floor(avance * 100)} %` : tamano(a.size)}

@@ -1872,10 +1872,11 @@ export const pt: Textos = {
     pagado: {
       titulo: 'Pago',
       texto: (taskId: string) => `O dinheiro está no escrow com o pedido n.º ${taskId}.`,
-      paga: (nombre: string) => `Acompanhe a entrega e fale com ${nombre} pelo chat.`,
+      paga: (nombre: string) => `Acompanhe a entrega e fale com ${nombre} na conversa do pedido.`,
       cobra: 'Aceite o pedido e entregue pelo seu painel. Você recebe quando quem paga aprovar, ou automaticamente quando acabar o prazo de revisão.',
-      irChat: 'Abrir o chat',
+      irChat: 'Abrir a conversa',
       irPanel: 'Ir para meu painel',
+      verEncargo: 'Ver o pedido',
       briefFallo: 'O pagamento foi feito, mas o pedido não chegou à caixa. Reenvie pelo seu painel: o dinheiro está seguro no escrow.',
       adjuntosFallo: 'O pagamento foi feito e o acordo registrado, mas nem todos os ficheiros foram enviados.',
       seguirSinArchivos: 'Continuar sem eles',

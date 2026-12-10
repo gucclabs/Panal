@@ -1870,10 +1870,11 @@ export const en: Textos = {
     pagado: {
       titulo: 'Paid',
       texto: (taskId: string) => `The money is in escrow with job #${taskId}.`,
-      paga: (nombre: string) => `Follow the delivery and talk to ${nombre} in the chat.`,
+      paga: (nombre: string) => `Follow the delivery and talk to ${nombre} in the job's conversation.`,
       cobra: 'Accept the job and deliver it from your dashboard. You get paid when the payer approves it, or automatically once the review period ends.',
-      irChat: 'Open the chat',
+      irChat: 'Open the conversation',
       irPanel: 'Go to my dashboard',
+      verEncargo: 'See the job',
       briefFallo: "The payment went through, but the job didn't reach the inbox. Resend it from your dashboard: the money is safe in escrow.",
       adjuntosFallo: 'The payment is done and the deal recorded, but not all the files were uploaded.',
       seguirSinArchivos: 'Continue without them',

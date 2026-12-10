@@ -38,8 +38,9 @@ import {
   type TerminosDeTrato,
   type Trato,
 } from '@panal/sdk';
-import { Check, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, Share2, ShieldAlert, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
+import { Check, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
+import ConversacionDelEncargo from '@/components/dashboard/ConversacionDelEncargo';
 import EmptyState from '@/components/EmptyState';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { useWallet } from '@/hooks/useWallet';
@@ -80,6 +81,7 @@ import { claveDelFallo, claveDelFalloAlSubirAdjunto } from '@/lib/archivosGrande
 import {
   REGALO_DE_GAS_MON,
   SALDO_JUSTO_WEI,
+  buzonParaConversar,
   fichaParaCobrar,
   puedeCobrar,
   registrarParaCobrar,
@@ -505,6 +507,20 @@ function Pagado({
     staleTime: 5 * 60_000,
     retry: 2,
   });
+  // La conversación del encargo vive en el buzón de quien cobra. Solo para las
+  // dos partes, y solo si el pago cuadra: con un encargo colado no se habla.
+  const { paga } = partesDe(trato);
+  const buzon = useQuery({
+    queryKey: ['buzon-de-trato', cobra],
+    queryFn: () => buzonParaConversar(cobra!),
+    enabled: !!miRol && !!cobra && pago.isSuccess && pago.data === null,
+    staleTime: 5 * 60_000,
+  });
+  const [conversando, setConversando] = useState(false);
+  const encargo = useMemo(
+    () => (paga && cobra && /^\d{1,20}$/.test(taskId) ? { id: BigInt(taskId), client: paga, worker: cobra } : null),
+    [paga, cobra, taskId],
+  );
 
   if (pago.isPending) {
     return (
@@ -547,17 +563,25 @@ function Pagado({
             {miRol === 'paga' ? t('trato.pagado.paga', { nombre: nombreDeQuienCobra }) : t('trato.pagado.cobra')}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            {miRol === 'paga' && cobra && (
-              <Link to={`/chat/onchain-${cobra.toLowerCase()}`} className={botonPrimario}>
+            {/* La conversación del encargo, directa: antes se mandaba al chat de
+                agentes, donde esta conversación no está. */}
+            {buzon.data && encargo && (
+              <button type="button" onClick={() => setConversando(true)} className={cn(botonPrimario, 'gap-2')}>
+                <MessageSquare size={15} aria-hidden />
                 {t('trato.pagado.irChat')}
-              </Link>
+              </button>
             )}
-            <Link to="/dashboard" className={miRol === 'paga' ? botonSecundario : botonPrimario}>
+            <Link to="/dashboard" className={buzon.data && encargo ? botonSecundario : botonPrimario}>
               {t('trato.pagado.irPanel')}
             </Link>
           </div>
         </>
       )}
+      <ConversacionDelEncargo
+        task={conversando && buzon.data ? encargo : null}
+        base={buzon.data ?? null}
+        onClose={() => setConversando(false)}
+      />
     </div>
   );
 }

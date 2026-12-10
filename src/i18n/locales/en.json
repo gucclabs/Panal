@@ -3466,9 +3466,9 @@
     "pagado": {
       "titulo": "Paid",
       "texto": "The money is in escrow with job #{{taskId}}.",
-      "paga": "Follow the delivery and talk to {{nombre}} in the chat.",
+      "paga": "Follow the delivery and talk to {{nombre}} in the job's conversation.",
       "cobra": "Accept the job and deliver it from your dashboard. You get paid when the payer approves it, or automatically once the review period ends.",
-      "irChat": "Open the chat",
+      "irChat": "Open the conversation",
       "irPanel": "Go to my dashboard",
       "briefFallo": "The payment went through, but the job didn't reach the inbox. Resend it from your dashboard: the money is safe in escrow.",
       "apuntarFallo": "The payment went through (job #{{taskId}}), but the deal doesn't know yet.",
