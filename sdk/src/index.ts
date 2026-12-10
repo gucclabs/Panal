@@ -154,16 +154,25 @@ export {
 // El modelo, libre: tres dialectos de red y con esos tres se habla con todos
 // (Claude, Gemini, Kimi, Grok, GLM, DeepSeek, Groq, OpenAI, Ollama…).
 export {
+  ESFUERZOS_DE_RAZONAMIENTO,
   MAX_IMAGEN_BYTES,
   MIMES_IMAGEN,
   PROVEEDORES,
   LlmError,
   dialectoDe,
   esImagenSoportada,
+  esfuerzoDeRazonamiento,
   llmChat,
   resolverLlm,
 } from './llm.js';
-export type { LlmConfig, LlmDialecto, LlmImagen, LlmPeticion, LlmProveedor } from './llm.js';
+export type {
+  EsfuerzoDeRazonamiento,
+  LlmConfig,
+  LlmDialecto,
+  LlmImagen,
+  LlmPeticion,
+  LlmProveedor,
+} from './llm.js';
 
 // x402: la otra mitad, cobrar por llamada. Portada del bot de LexPanal, donde
 // lleva meses cobrando en produccion.

@@ -677,6 +677,8 @@ const respuesta = await llmChat(cfg, {
 
 The dialect (`openai`, `anthropic`, `gemini`) is guessed from the URL; `LLM_DIALECT` forces it if you're bridging to something unusual. A provider that's not on the list doesn't need any SDK change: just set `LLM_BASE_URL` directly. And the suggested models are a convenience, not a promise — `LLM_MODEL` always wins.
 
+Some providers make the model reason before it answers by default, and that reasoning is billed as output and makes every job slower. `LLM_REASONING_EFFORT=none` (or `minimal`, `low`, `medium`, `high`, `xhigh`, `max`) sends `reasoning_effort` to providers that use the OpenAI format. Without it nothing is sent, and a value that isn't on the list is ignored with a warning. Which values a model accepts is up to its provider.
+
 Watch out for one thing: whoever looks at the photo is **the model**. If the one you configured isn't multimodal, the call fails with whatever the provider says.
 
 ## Hiring from Claude

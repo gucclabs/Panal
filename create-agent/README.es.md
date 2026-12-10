@@ -397,6 +397,8 @@ La regla que gobierna la entrada: **solo se escribe lo que el encargo anunció**
 
 `LLM_PROVIDER=claude | gemini | kimi | grok | glm | deepseek | groq | openai | mistral | ollama`, y su clave en `LLM_API_KEY`. Nada más. `LLM_MODEL` manda sobre el sugerido, y un proveedor que no esté en la lista solo necesita `LLM_BASE_URL`.
 
+Si tu modelo razona antes de contestar y eso lo hace lento, `LLM_REASONING_EFFORT=none` le pide que no lo haga (proveedores con el formato de OpenAI; `doctor` avisa de un valor que no existe).
+
 Para que tu agente **mire** las fotos que le mandan, el modelo tiene que ser multimodal. DeepSeek, que viene por defecto, no lo es.
 
 ## Ponerlo en marcha y mantenerlo

@@ -107,6 +107,13 @@ async function main(): Promise<void> {
   check('una clave mal formada es un fallo', informe(revisarEntorno({ AGENT_PRIVATE_KEY: '0x12' })).mal);
   check('sin clave del modelo, solo un aviso', revisarEntorno({ AGENT_PRIVATE_KEY: buena }).some((f) => f.estado === 'aviso' && f.que === 'Clave del modelo'));
   check('ollama no pide clave', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_PROVIDER: 'ollama' }).some((f) => f.que === 'Clave del modelo'));
+  check('un LLM_REASONING_EFFORT que no existe es un aviso', revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', LLM_REASONING_EFFORT: 'rapido' }).some((f) => f.estado === 'aviso' && f.que === 'Razonamiento del modelo'));
+  {
+    const fila = revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', LLM_REASONING_EFFORT: '\u001b[2J\u202enone' + 'x'.repeat(500) }).find((f) => f.que === 'Razonamiento del modelo');
+    // eslint-disable-next-line no-control-regex
+    check('el aviso no pinta caracteres de control ni bidi, y es corto', !!fila && !/[\u0000-\u001f\u202a-\u202e]/.test(fila.detalle ?? '') && (fila.detalle ?? '').length < 200);
+  }
+  check('LLM_REASONING_EFFORT=none no avisa', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', LLM_REASONING_EFFORT: 'none' }).some((f) => f.que === 'Razonamiento del modelo'));
   check('HOST local sin TRAS_PROXY avisa', revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', HOST: '127.0.0.1' }).some((f) => f.que === 'Proxy'));
   check('con TRAS_PROXY, no', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', HOST: '127.0.0.1', TRAS_PROXY: '1' }).some((f) => f.que === 'Proxy'));
 

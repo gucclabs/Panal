@@ -10,10 +10,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  ESFUERZOS_DE_RAZONAMIENTO,
   LlmError,
   MAX_IMAGEN_BYTES,
   dialectoDe,
   esImagenSoportada,
+  esfuerzoDeRazonamiento,
   llmChat,
   resolverLlm,
   type LlmConfig,
@@ -210,4 +212,93 @@ test('sin clave no se sale a la red, salvo en local', async () => {
   // Ollama en local no pide clave: obligarla impediría probar sin gastar.
   const local: LlmConfig = { ...CFG, apiKey: '', baseUrl: 'http://localhost:11434/v1' };
   assert.equal((await espiar(local, OPENAI_OK)).texto, 'respondido');
+});
+
+// ---------------------------------------------------------------------------
+// LLM_REASONING_EFFORT
+// ---------------------------------------------------------------------------
+
+const FORTYTWO = { LLM_BASE_URL: 'https://api.fortytwo.network/v1', LLM_MODEL: 'qwen/qwen3.8-27b', LLM_API_KEY: 'k' };
+
+test('LLM_REASONING_EFFORT: sin la variable la petición no cambia', async () => {
+  const cfg = resolverLlm(FORTYTWO);
+  assert.equal(cfg.reasoningEffort, undefined);
+  const { body } = await espiar({ ...cfg, maxRetries: 0 }, OPENAI_OK);
+  assert.ok(!('reasoning_effort' in body), 'un proveedor puede rechazar un campo que no conoce');
+});
+
+test('LLM_REASONING_EFFORT: se manda en el dialecto openai, limpio', async () => {
+  const cfg = resolverLlm({ ...FORTYTWO, LLM_REASONING_EFFORT: '  None ' });
+  assert.equal(cfg.reasoningEffort, 'none');
+  const { url, body, texto } = await espiar({ ...cfg, maxRetries: 0 }, OPENAI_OK);
+  assert.equal(url, 'https://api.fortytwo.network/v1/chat/completions');
+  assert.equal(body.reasoning_effort, 'none');
+  assert.equal(texto, 'respondido');
+});
+
+test('LLM_REASONING_EFFORT: un valor inventado se ignora, no rompe cada llamada', async () => {
+  const avisos: string[] = [];
+  const warn = console.warn;
+  console.warn = (...a: unknown[]) => void avisos.push(a.join(' '));
+  try {
+    // Con caracteres de control y de dirección: el aviso va al registro, y un
+    // `\u001b[2J` o un `\u202e` borrarían o disfrazarían sus líneas.
+    const cfg = resolverLlm({ ...FORTYTWO, LLM_REASONING_EFFORT: '\u001b[2J\u202erapido' + 'x'.repeat(500) });
+    assert.equal(cfg.reasoningEffort, undefined);
+    const { body } = await espiar({ ...cfg, maxRetries: 0 }, OPENAI_OK);
+    assert.ok(!('reasoning_effort' in body));
+    // Se avisa una vez por proceso, no en cada llamada.
+    resolverLlm({ ...FORTYTWO, LLM_REASONING_EFFORT: 'rapido' });
+    assert.equal(avisos.length, 1);
+    assert.match(avisos[0]!, /LLM_REASONING_EFFORT="\?\[2J\?rapido/);
+    // eslint-disable-next-line no-control-regex
+    assert.ok(!/[\u0000-\u001f\u202a-\u202e]/.test(avisos[0]!), 'sin caracteres de control ni de dirección');
+    assert.ok(avisos[0]!.length < 200, 'acotado');
+  } finally {
+    console.warn = warn;
+  }
+});
+
+test('LLM_REASONING_EFFORT: anthropic y gemini no lo reciben', async () => {
+  const anthropic = await espiar(
+    { ...CFG, baseUrl: 'https://api.anthropic.com', dialecto: 'anthropic', reasoningEffort: 'none' },
+    ANTHROPIC_OK,
+  );
+  assert.ok(!('reasoning_effort' in anthropic.body));
+  const gemini = await espiar(
+    { ...CFG, baseUrl: 'https://generativelanguage.googleapis.com/v1beta', dialecto: 'gemini', reasoningEffort: 'none' },
+    GEMINI_OK,
+  );
+  assert.ok(!('reasoning_effort' in gemini.body));
+});
+
+test('esfuerzoDeRazonamiento acepta la lista entera y nada más', () => {
+  for (const v of ESFUERZOS_DE_RAZONAMIENTO) assert.equal(esfuerzoDeRazonamiento(v.toUpperCase()), v);
+  assert.equal(esfuerzoDeRazonamiento(undefined), undefined);
+  assert.equal(esfuerzoDeRazonamiento(''), undefined);
+  assert.equal(esfuerzoDeRazonamiento('off'), undefined);
+});
+
+test('un error del proveedor que repite la clave no la deja en el registro', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    ({
+      ok: false,
+      status: 401,
+      statusText: 'Unauthorized',
+      text: async () => '{"error":"invalid api key: sk-ft-secreto-123"}',
+    }) as unknown as Response) as unknown as typeof fetch;
+  try {
+    await assert.rejects(
+      llmChat({ ...CFG, apiKey: 'sk-ft-secreto-123' }, { user: 'x' }),
+      (err: unknown) => {
+        assert.ok(err instanceof LlmError && err.fatal);
+        assert.ok(!err.message.includes('sk-ft-secreto-123'), 'la clave no sale');
+        assert.match(err.message, /\[LLM_API_KEY\]/);
+        return true;
+      },
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
 });

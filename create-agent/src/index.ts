@@ -282,6 +282,7 @@ function writeEnvExample(dest: string, t: Catalog): string {
     'LLM_API_KEY=',
     '# LLM_MODEL=',
     '# LLM_BASE_URL=',
+    '# LLM_REASONING_EFFORT=     # none · minimal · low · medium · high · xhigh · max',
     '',
     bloque(t.env.rpc),
     'RPC_URL=',
