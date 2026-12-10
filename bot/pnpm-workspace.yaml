@@ -4,3 +4,11 @@
 # ERR_PNPM_IGNORED_BUILDS y cualquier `pnpm <script>` falla antes de arrancar.
 allowBuilds:
   esbuild: true
+
+# Versiones forzadas por seguridad (2026-12-10, `pnpm audit`):
+#   - ws 8.21 (viem): un aviso alto, memoria agotada con pongs automáticos sin
+#     límite. El bot no abre WebSockets —no usa el transporte webSocket de viem—,
+#     así que no corría peligro; es la misma versión mayor y en la raíz del repo
+#     ya se fuerza igual.
+overrides:
+  'ws@>=8.0.0 <8.23.0': ^8.23.0

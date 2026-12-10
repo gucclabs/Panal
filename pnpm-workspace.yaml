@@ -95,8 +95,24 @@ minimumReleaseAgeExclude:
 #   - cross-spawn 7.1 (cross-env, de drei): inyección de órdenes en Windows al
 #     lanzar .bat. Solo es una herramienta de desarrollo y aquí todo corre en
 #     Linux; la crítica de Dependabot, cerrada igual.
-#   - tar <8 (`@capacitor/cli`) se queda: solo lo usa la CLI al montar el
-#     proyecto de Android, con plantillas propias, y tar 8 cambia la API.
+#   - tar <8 (`@capacitor/cli`) se quedó ese día: solo lo usa la CLI al montar
+#     el proyecto de Android, con plantillas propias.
+#
+# Añadidas el 2026-12-10:
+#   - tar 7.5.22 → 8.1.6 (`@capacitor/cli`): 22 avisos (21 altos), casi todos
+#     de enlaces simbólicos que escapan de la carpeta y de DoS al descomprimir.
+#     La CLI solo llama a `tar.extract({ file, cwd })` con las plantillas que
+#     trae dentro, y tar 8 se sigue cargando con `require`. Comprobado con la
+#     propia función de la CLI: las cinco plantillas salen idénticas con tar 7
+#     y con tar 8, los 95 archivos byte a byte y con los mismos permisos. Pide
+#     Node 22 o más; los workflows usan 26. Es ^8.1.6 y no ^8.1.7 porque la 8.1.7
+#     salió el mismo día y no pasaba la antigüedad mínima de pnpm.
+#   - glob 13.0.6 → 13.0.7 (rimraf, de la CLI de Capacitor): un aviso moderado,
+#     en el mismo rango que pide rimraf.
+# Siguen sin arreglo dentro de su versión mayor, y se quedan: zod 3 y
+# decode-uri-component (ver arriba), glob 13 (dos avisos que solo arregla la 14)
+# y minimatch 10 (solo la 11). glob y minimatch son de herramientas de
+# desarrollo (eslint, la CLI de Capacitor) y no entran en la web ni en el APK.
 overrides:
   axios: ^1.20.0
   'ws@>=8.0.0 <8.23.0': ^8.23.0
@@ -106,3 +122,5 @@ overrides:
   'postcss-selector-parser@>=6.0.0 <6.1.5': ^6.1.5
   'uuid@<11.1.1': ^11.1.1
   'hono@<4.13.16': ^4.13.16
+  'tar@<8.0.2': ^8.1.6
+  'glob@>=13.0.0 <13.0.7': ^13.0.7
