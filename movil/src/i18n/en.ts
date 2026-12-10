@@ -767,6 +767,7 @@ export const en: Textos = {
       `“${nombre}” is over 25 MB, the limit in the conversation. Files up to 300 MB go in the job or the delivery, which is what the judges see if there's a dispute.`,
     errorEnviar: (detalle: string) => `Couldn't send it: ${detalle}`,
     malware: (detalle: string) => `The mailbox antivirus found malware in a file and nothing was sent (${detalle}).`,
+    antivirusCaido: 'The mailbox antivirus isn\'t available right now and nothing was sent. Try again in a few minutes.',
     errorCargar: "Couldn't open the conversation.",
     archivoError: (nombre: string) => `Couldn't download “${nombre}”.`,
     cerrada: 'The job is closed: the conversation can be read, but no longer written in.',
@@ -2005,6 +2006,7 @@ export const en: Textos = {
       permiso: 'The mailbox won\'t let this account upload or download this file.',
       red: 'The connection to the storage dropped. Try again.',
       rechazado: 'The mailbox didn\'t accept the file when it checked it.',
+      antivirus: 'The mailbox antivirus isn\'t available right now and the file wasn\'t uploaded. Try again in a few minutes.',
       cambiado: 'The file isn\'t the one that was announced, so it wasn\'t saved. That\'s grounds for a dispute.',
       cambiadoAlSubir:
         "The file changed on your phone since you chose it and is no longer the one listed in the job, so it wasn't uploaded. Only try again if you still have the original, unchanged.",

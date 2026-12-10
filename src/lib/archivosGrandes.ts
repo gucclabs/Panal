@@ -326,7 +326,17 @@ export function claveDelFalloAlSubirAdjunto(err: unknown): string {
   return claveDelFallo(err);
 }
 
+/**
+ * El buzón no guarda nada en claro sin pasarlo por el antivirus: si ClamAV no
+ * contesta, rechaza el archivo con un 503 «antivirus unavailable» y hay que
+ * volver a mandarlo en unos minutos.
+ */
+export function esAntivirusCaido(err: unknown): boolean {
+  return err instanceof Error && /antivirus unavailable/i.test(err.message);
+}
+
 export function claveDelFallo(err: unknown): string {
+  if (esAntivirusCaido(err)) return 'grandes.error.antivirus';
   if (err instanceof GrandesSinClave) return 'grandes.error.sinClave';
   if (err instanceof ErrorDeArchivoGrande) return `grandes.error.${err.codigo}`;
   if (err instanceof Error && /reject|denied|user/i.test(err.message)) return 'grandes.error.firma';

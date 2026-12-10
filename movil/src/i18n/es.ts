@@ -775,6 +775,7 @@ export const es = {
       `«${nombre}» pasa de 25 MB, el máximo en la conversación. Los archivos de hasta 300 MB van en el encargo o en la entrega, que es lo que ven los jueces si hay disputa.`,
     errorEnviar: (detalle: string) => `No se pudo enviar: ${detalle}`,
     malware: (detalle: string) => `El antivirus del buzón detectó malware en un archivo y no se envió nada (${detalle}).`,
+    antivirusCaido: 'El antivirus del buzón no está disponible ahora mismo y no se envió nada. Vuelve a intentarlo en unos minutos.',
     errorCargar: 'No se pudo abrir la conversación.',
     archivoError: (nombre: string) => `No se pudo bajar «${nombre}».`,
     cerrada: 'El encargo está cerrado: la conversación se puede leer, pero ya no se escribe en ella.',
@@ -2018,6 +2019,7 @@ export const es = {
       permiso: 'El buzón no deja a esta cuenta subir o bajar este archivo.',
       red: 'Se cortó la conexión con el almacén. Inténtalo otra vez.',
       rechazado: 'El buzón no aceptó el archivo al comprobarlo.',
+      antivirus: 'El antivirus del buzón no está disponible ahora mismo y el archivo no se subió. Vuelve a intentarlo en unos minutos.',
       cambiado: 'El archivo no es el que se anunció, así que no se ha guardado. Es motivo de disputa.',
       cambiadoAlSubir:
         'El archivo cambió en tu teléfono desde que lo elegiste y ya no es el que va anunciado en el encargo, así que no se ha subido. Reintenta solo si aún tienes el original sin cambios.',

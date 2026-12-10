@@ -29,7 +29,7 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { fuenteDeBlob, type LectorDeBytes } from '@panal/sdk';
-import { ErrorDeArchivoGrande, aBlob, claveDelFallo, type Bajador } from '@/lib/archivosGrandes';
+import { ErrorDeArchivoGrande, aBlob, claveDelFallo, esAntivirusCaido, type Bajador } from '@/lib/archivosGrandes';
 import { revisarGrandeAntesDeGuardar } from '@/lib/revisionDeArchivos';
 import { textos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/es';
@@ -225,7 +225,7 @@ async function enElNavegador(nombre: string, o: { mime?: string; bajar: Bajador 
 /** El de quien sube un adjunto que ya anunció: si cambió, cambió en su teléfono. */
 export function textoDelFalloAlSubir(T: Textos, err: unknown): string {
   if (err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado') return T.grandes.error.cambiadoAlSubir;
-  if (err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe) return textoDelFallo(T, err);
+  if (err instanceof ErrorDeArchivoGrande || err instanceof NoSeEscribe || esAntivirusCaido(err)) return textoDelFallo(T, err);
   return T.encargar.archivosFallaron(1);
 }
 

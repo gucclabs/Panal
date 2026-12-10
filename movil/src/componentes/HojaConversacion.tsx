@@ -30,7 +30,7 @@ import {
   nombreParaVer,
 } from '@/lib/conversacion';
 import { formatBytes } from '@/lib/deliveredFiles';
-import { ErrorDeArchivoGrande, esArchivoGrande } from '@/lib/archivosGrandes';
+import { ErrorDeArchivoGrande, esAntivirusCaido, esArchivoGrande } from '@/lib/archivosGrandes';
 import { guardarArchivo } from '~/lib/copia';
 import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { useTextos } from '~/i18n/idiomas';
@@ -173,7 +173,13 @@ export default function HojaConversacion({
       await cargar(cred);
     } catch (err) {
       const detalle = err instanceof Error ? (err.message.split('\n')[0] ?? '') : '';
-      setAviso(/^malware/i.test(detalle) ? C.malware(detalle) : C.errorEnviar(sinNombresInternos(detalle)));
+      setAviso(
+        /^malware/i.test(detalle)
+          ? C.malware(detalle)
+          : esAntivirusCaido(err)
+            ? C.antivirusCaido
+            : C.errorEnviar(sinNombresInternos(detalle)),
+      );
     } finally {
       setEnviando(false);
       enviandoRef.current = false;

@@ -767,6 +767,7 @@ export const pt: Textos = {
       `«${nombre}» passa de 25 MB, o máximo na conversa. Os ficheiros de até 300 MB vão no pedido ou na entrega, que é o que os juízes veem se houver disputa.`,
     errorEnviar: (detalle: string) => `Não foi possível enviar: ${detalle}`,
     malware: (detalle: string) => `O antivírus da caixa postal detetou malware num ficheiro e não se enviou nada (${detalle}).`,
+    antivirusCaido: 'O antivírus da caixa postal não está disponível agora e nada foi enviado. Tente de novo em alguns minutos.',
     errorCargar: 'Não foi possível abrir a conversa.',
     archivoError: (nombre: string) => `Não foi possível descarregar «${nombre}».`,
     cerrada: 'A encomenda está fechada: a conversa pode ler-se, mas já não se escreve nela.',
@@ -2007,6 +2008,7 @@ export const pt: Textos = {
       permiso: 'O correio não deixa esta conta enviar ou baixar este arquivo.',
       red: 'A conexão com o armazenamento caiu. Tente outra vez.',
       rechazado: 'O correio não aceitou o arquivo ao verificá-lo.',
+      antivirus: 'O antivírus da caixa postal não está disponível agora e o arquivo não foi enviado. Tente de novo em alguns minutos.',
       cambiado: 'O arquivo não é o que foi anunciado, por isso não foi salvo. É motivo de disputa.',
       cambiadoAlSubir:
         'O arquivo mudou no seu telefone desde que você o escolheu e já não é o anunciado no pedido, por isso não foi enviado. Tente de novo só se ainda tiver o original sem alterações.',

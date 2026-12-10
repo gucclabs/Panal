@@ -166,7 +166,8 @@ async function subirAdjuntosDelTrato(o: {
       body: new Blob([a.bytes]),
     }).catch(() => null);
     if (res?.ok) o.hechos.add(a.name);
-    else fallo ??= new Error(res ? `HTTP ${res.status}` : 'red');
+    // Con el 503 va el porqué: el antivirus del buzón no contesta (`esAntivirusCaido`).
+    else fallo ??= new Error(res ? `HTTP ${res.status}${res.status === 503 ? `: ${(await res.text().catch(() => '')).slice(0, 200)}` : ''}` : 'red');
   }
   if (o.grandes.length > 0) {
     const r = await subirAdjuntosGrandes({
