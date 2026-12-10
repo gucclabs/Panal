@@ -4,7 +4,11 @@
 
 ## Pending now
 
-Nothing.
+`@panal/sdk` 0.42.0 and then `create-panal-agent` 0.40.0, in that order:
+`LLM_REASONING_EFFORT` sends `reasoning_effort` to providers with the OpenAI
+format, so a model that reasons by default can be told not to; without it
+nothing changes, and `doctor` warns about a value that doesn't exist.
+`panal-mcp` doesn't call any model, so it doesn't need a new version.
 
 The latest published (2026-12-04): post-quantum encryption (X-Wing, #481) —
 `@panal/sdk` 0.39.0 (`postQuantumSeed`, `getRecipient`, both keys published with

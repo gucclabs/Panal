@@ -4,7 +4,11 @@
 
 ## Pendiente ahora
 
-Nada.
+`@panal/sdk` 0.42.0 y después `create-panal-agent` 0.40.0, en ese orden:
+`LLM_REASONING_EFFORT` manda `reasoning_effort` a los proveedores con el formato
+de OpenAI, para pedirle a un modelo que razona por defecto que no lo haga; sin
+la variable no cambia nada, y `doctor` avisa de un valor que no existe.
+`panal-mcp` no llama a ningún modelo, así que no necesita versión nueva.
 
 Lo último publicado (2026-12-04): el cifrado poscuántico (X-Wing, #481) —
 `@panal/sdk` 0.39.0 (`postQuantumSeed`, `getRecipient`, las dos claves publicadas

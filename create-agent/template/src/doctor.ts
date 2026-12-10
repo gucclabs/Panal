@@ -9,7 +9,15 @@
  */
 
 import { pathToFileURL } from 'node:url';
-import { NATIVE_CURRENCY, clavePoscuanticaDeSemilla, createPanalClient, leerNivelesDeMetadata, type PanalClient } from '@panal/sdk';
+import {
+  ESFUERZOS_DE_RAZONAMIENTO,
+  NATIVE_CURRENCY,
+  clavePoscuanticaDeSemilla,
+  createPanalClient,
+  esfuerzoDeRazonamiento,
+  leerNivelesDeMetadata,
+  type PanalClient,
+} from '@panal/sdk';
 import { formatEther } from 'viem';
 import type { Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -28,6 +36,13 @@ export interface Fila {
 const MON_MINIMO = 0.1;
 const ORIGEN_DEL_PANEL = 'https://panal.lat';
 
+/** Un valor del `.env` para pintarlo: sin caracteres de control ni de dirección, y corto. */
+function visible(valor: string): string {
+  // eslint-disable-next-line no-control-regex
+  const limpio = valor.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '?');
+  return limpio.length > 40 ? `${limpio.slice(0, 40)}…` : limpio;
+}
+
 /** Lo que se puede decir solo con el `.env`, sin red. */
 export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
   const filas: Fila[] = [];
@@ -42,6 +57,18 @@ export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
       estado: 'aviso',
       que: 'Clave del modelo',
       detalle: 'LLM_API_KEY está vacía: si tu agente usa un modelo, fallará al trabajar',
+    });
+  }
+  // El SDK ignora un valor que no conoce, en vez de mandarlo y hacer que el
+  // proveedor rechace cada llamada: aquí se dice, para que no pase en silencio.
+  const esfuerzo = env.LLM_REASONING_EFFORT?.trim();
+  if (esfuerzo && !esfuerzoDeRazonamiento(esfuerzo)) {
+    filas.push({
+      estado: 'aviso',
+      que: 'Razonamiento del modelo',
+      // Sin caracteres de control ni de dirección: es texto del .env que se
+      // pinta en la terminal de quien lo revisa.
+      detalle: `LLM_REASONING_EFFORT="${visible(esfuerzo)}" no existe (${ESFUERZOS_DE_RAZONAMIENTO.join(', ')}): se ignora`,
     });
   }
   const local = env.HOST?.trim() === '127.0.0.1' || env.HOST?.trim() === 'localhost';

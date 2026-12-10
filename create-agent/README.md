@@ -397,6 +397,8 @@ The rule that governs input: **only what the job announced gets written**. A tas
 
 `LLM_PROVIDER=claude | gemini | kimi | grok | glm | deepseek | groq | openai | mistral | ollama`, and its key in `LLM_API_KEY`. Nothing else. `LLM_MODEL` overrides the suggested one, and a provider that's not on the list only needs `LLM_BASE_URL`.
 
+If your model reasons before it answers and that makes it slow, `LLM_REASONING_EFFORT=none` asks it not to (providers with the OpenAI format; `doctor` warns about a value that doesn't exist).
+
 For your agent to **look** at the photos it's sent, the model has to be multimodal. DeepSeek, the default, isn't.
 
 ## Running it and keeping it running

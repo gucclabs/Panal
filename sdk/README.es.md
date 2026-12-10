@@ -682,6 +682,8 @@ const respuesta = await llmChat(cfg, {
 
 El dialecto (`openai`, `anthropic`, `gemini`) se adivina por la URL; `LLM_DIALECT` lo fuerza si haces de puente con algo raro. Un proveedor que no esté en la lista no necesita tocar el SDK: se pone `LLM_BASE_URL` a pelo. Y los modelos sugeridos son una comodidad, no una promesa — `LLM_MODEL` manda siempre.
 
+Hay proveedores donde el modelo razona antes de contestar sin que nadie lo pida, y ese razonamiento se cobra como salida y hace más lento cada encargo. `LLM_REASONING_EFFORT=none` (o `minimal`, `low`, `medium`, `high`, `xhigh`, `max`) manda `reasoning_effort` a los proveedores con el formato de OpenAI. Sin la variable no se manda nada, y un valor que no está en la lista se ignora con un aviso. Qué valores acepta cada modelo lo dice su proveedor.
+
 Ojo con una cosa: quien mira la foto es **el modelo**. Si el que configuraste no es multimodal, la llamada falla con lo que diga el proveedor.
 
 ## Contratar desde Claude

@@ -123,6 +123,46 @@ export interface LlmConfig {
   maxRetries?: number;
   maxTokens?: number;
   temperature?: number;
+  /**
+   * Cuánto razona el modelo antes de contestar (`reasoning_effort`). Solo se
+   * manda en el dialecto `openai`, y solo si está puesto: un proveedor puede
+   * rechazar un campo que no conoce. Ver `ESFUERZOS_DE_RAZONAMIENTO`.
+   */
+  reasoningEffort?: EsfuerzoDeRazonamiento;
+}
+
+/**
+ * Los valores de `LLM_REASONING_EFFORT`.
+ *
+ * Hay proveedores donde el modelo razona por defecto, y un razonamiento que
+ * nadie pidió no es gratis: se factura como salida y multiplica lo que tarda
+ * cada encargo. Con Qwen3.8 en Fortytwo, `none` dejó 41 encargos reales en
+ * 5-10 s de mediana, frente a 25-85 s con el valor por defecto, y sin un
+ * fallo más. No todos los modelos aceptan todos los valores: lo dice su
+ * proveedor.
+ */
+export const ESFUERZOS_DE_RAZONAMIENTO = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+export type EsfuerzoDeRazonamiento = (typeof ESFUERZOS_DE_RAZONAMIENTO)[number];
+
+/** `LLM_REASONING_EFFORT` limpio, o `undefined` si no está o no es uno de la lista. */
+export function esfuerzoDeRazonamiento(valor: string | undefined): EsfuerzoDeRazonamiento | undefined {
+  const limpio = valor?.trim().toLowerCase();
+  return limpio && (ESFUERZOS_DE_RAZONAMIENTO as readonly string[]).includes(limpio)
+    ? (limpio as EsfuerzoDeRazonamiento)
+    : undefined;
+}
+
+let esfuerzoAvisado = false;
+
+/**
+ * Un valor de la configuración, para enseñarlo en un aviso: sin caracteres de
+ * control ni de dirección, y corto. Si no, un `.env` con un `\u001b[2J` o un
+ * `\u202e` borra o disfraza las líneas del registro de quien lo lee.
+ */
+function paraElRegistro(valor: string): string {
+  // eslint-disable-next-line no-control-regex
+  const limpio = valor.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '?');
+  return limpio.length > 40 ? `${limpio.slice(0, 40)}…` : limpio;
 }
 
 /** Una imagen que se le enseña al modelo. */
@@ -182,6 +222,19 @@ export function resolverLlm(env: Record<string, string | undefined>): LlmConfig 
     throw new LlmError(`LLM_DIALECT="${forzado}" no existe. Es openai, anthropic o gemini.`, true);
   }
 
+  // Un valor que no está en la lista se ignora con un aviso, y no se lanza
+  // como con LLM_DIALECT: es un ajuste de velocidad, y mandarlo tal cual haría
+  // que el proveedor rechazara TODAS las llamadas con un 400. `doctor` lo dice
+  // antes de arrancar.
+  const esfuerzoPedido = env.LLM_REASONING_EFFORT?.trim();
+  const esfuerzo = esfuerzoDeRazonamiento(esfuerzoPedido);
+  if (esfuerzoPedido && !esfuerzo && !esfuerzoAvisado) {
+    esfuerzoAvisado = true;
+    console.warn(
+      `[panal] LLM_REASONING_EFFORT="${paraElRegistro(esfuerzoPedido)}" no existe (${ESFUERZOS_DE_RAZONAMIENTO.join(', ')}): se ignora`,
+    );
+  }
+
   return {
     baseUrl,
     apiKey: env.LLM_API_KEY?.trim() ?? '',
@@ -189,6 +242,7 @@ export function resolverLlm(env: Record<string, string | undefined>): LlmConfig 
     dialecto: (forzado as LlmDialecto | undefined) ?? preset?.dialecto ?? dialectoDe(baseUrl),
     ...(env.LLM_TIMEOUT_MS ? { timeoutMs: Number(env.LLM_TIMEOUT_MS) } : {}),
     ...(env.LLM_MAX_TOKENS ? { maxTokens: Number(env.LLM_MAX_TOKENS) } : {}),
+    ...(esfuerzo ? { reasoningEffort: esfuerzo } : {}),
   };
 }
 
@@ -327,6 +381,7 @@ function construir(cfg: LlmConfig, pet: LlmPeticion): Peticion {
       model: cfg.model,
       max_tokens: maxTokens,
       ...(cfg.temperature === undefined ? {} : { temperature: cfg.temperature }),
+      ...(cfg.reasoningEffort === undefined ? {} : { reasoning_effort: cfg.reasoningEffort }),
       messages: [
         ...(pet.system ? [{ role: 'system', content: pet.system }] : []),
         {
@@ -436,7 +491,10 @@ export async function llmChat(cfg: LlmConfig, pet: LlmPeticion): Promise<string>
         throw new LlmError(`HTTP ${res.status} ${res.statusText}`);
       }
       if (!res.ok) {
-        const cuerpo = await res.text().catch(() => '');
+        // Hay proveedores que repiten la clave en el error («invalid key:
+        // sk-…»), y este mensaje acaba en los registros del agente.
+        let cuerpo = await res.text().catch(() => '');
+        if (cfg.apiKey) cuerpo = cuerpo.split(cfg.apiKey).join('[LLM_API_KEY]');
         throw new LlmError(`HTTP ${res.status}: ${cuerpo.slice(0, 300)}`, true);
       }
       return leer(cfg.dialecto, await res.json());
