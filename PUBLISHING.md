@@ -4,13 +4,21 @@
 
 ## Pending now
 
-`@panal/sdk` 0.42.0 and then `create-panal-agent` 0.40.0, in that order:
-`LLM_REASONING_EFFORT` sends `reasoning_effort` to providers with the OpenAI
+`@panal/sdk` 0.43.0: deals in format 2, with the chain inside the signature
+(`TRATO_V2`, `cadena` in the terms, `cadenaDeTerminos`, `ofertaDelFormato`,
+`CADENAS_DE_TRATO`, `MONEDAS_POR_CADENA`), and `falloDelPago` takes the chain
+the job was read from. Deals without a chain sign exactly as before. The web,
+the app and the mailbox use the SDK from this repo, so they don't wait for it.
+`create-panal-agent` and `panal-mcp` don't make deals, so they don't need a new
+version.
+
+The latest published (2026-12-10): `@panal/sdk` 0.42.0 and `create-panal-agent`
+0.40.0: `LLM_REASONING_EFFORT` sends `reasoning_effort` to providers with the OpenAI
 format, so a model that reasons by default can be told not to; without it
 nothing changes, and `doctor` warns about a value that doesn't exist.
 `panal-mcp` doesn't call any model, so it doesn't need a new version.
 
-The latest published (2026-12-04): post-quantum encryption (X-Wing, #481) —
+Before that (2026-12-04): post-quantum encryption (X-Wing, #481) —
 `@panal/sdk` 0.39.0 (`postQuantumSeed`, `getRecipient`, both keys published with
 one dated signature, envelopes and grants wrapped only with the post-quantum key
 of whoever has one, `esPoscuantico`, and the pieces a page without the seed uses

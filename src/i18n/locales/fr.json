@@ -3479,6 +3479,7 @@
       "noCuadraTexto": "La commande n° {{taskId}} ne correspond pas à l'accord : {{motivo}}. Ne commencez pas le travail avant d'avoir éclairci la situation avec l'autre personne.",
       "motivos": {
         "sin-acuerdo": "l'accord n'était pas accepté",
+        "cadena": "elle est sur une autre blockchain",
         "partes": "elle ne va pas de celui qui paie à celui qui est payé",
         "moneda": "elle est dans une autre monnaie",
         "importe": "elle est d'un autre montant",

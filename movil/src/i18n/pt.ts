@@ -1889,6 +1889,7 @@ export const pt: Textos = {
         `O pedido n.º ${taskId} não corresponde ao acordo: ${motivo}. Não comece o trabalho até resolver isso com a outra pessoa.`,
       motivos: {
         'sin-acuerdo': 'o acordo não estava aceito',
+        cadena: 'está em outra blockchain',
         partes: 'não vai de quem paga para quem recebe',
         moneda: 'está em outra moeda',
         importe: 'é de outro valor',

@@ -66,6 +66,7 @@ import {
   MAX_OFERTAS_TRATO,
   MAX_SOBRE_TRATO,
   MONEDAS_DE_TRATO,
+  ofertaDelFormato,
   esAccesoDeTrato,
   esIdDeTrato,
   estadoDeTrato,
@@ -321,7 +322,14 @@ function terminos(x: unknown): TerminosDeTrato | null {
   const o = x as Record<string, unknown>;
   if (typeof o.precio !== 'string' || typeof o.plazoDias !== 'number') return null;
   if (!MONEDAS_DE_TRATO.includes(o.moneda as MonedaDeTrato)) return null;
-  const t: TerminosDeTrato = { precio: o.precio, moneda: o.moneda as MonedaDeTrato, plazoDias: o.plazoDias };
+  // La cadena, solo en el formato 2. Si viene, número; lo demás lo mira falloDeTerminos.
+  if (o.cadena !== undefined && typeof o.cadena !== 'number') return null;
+  const t: TerminosDeTrato = {
+    precio: o.precio,
+    moneda: o.moneda as MonedaDeTrato,
+    plazoDias: o.plazoDias,
+    ...(o.cadena === undefined ? {} : { cadena: o.cadena }),
+  };
   return falloDeTerminos(t) === null ? t : null;
 }
 
@@ -386,6 +394,8 @@ export interface TratosDeps {
   leerEncargo: (taskId: bigint) => Promise<EncargoLeido>;
   /** La dirección de cada moneda en el escrow V3 (MON = la cero). */
   monedas: Record<MonedaDeTrato, Address>;
+  /** El chainId de la cadena donde `leerEncargo` lee los encargos. */
+  cadena: number;
   /** Si un número de encargo es del escrow V3 (desde mil millones). */
   esDelV3: (taskId: bigint) => boolean;
   /**
@@ -539,7 +549,9 @@ export function crearTratos(deps: TratosDeps): Tratos {
     if (deps.store.leer(id)) return json(res, 409, { error: 'deal exists' });
     const ahora = Date.now();
     const t: Trato = {
-      v: 1,
+      // El formato lo pone la primera oferta: con cadena es del 2 y todas las
+      // siguientes tienen que llevar la misma (`ofertaDelFormato`).
+      v: oferta.terminos.cadena === undefined ? 1 : 2,
       id,
       rolDelCreador,
       creador: oferta.de,
@@ -563,6 +575,9 @@ export function crearTratos(deps: TratosDeps): Tratos {
     if (!cuerpo) return json(res, 400, { error: 'bad json' });
     const oferta = await ofertaFirmada(t.id, t.ofertas.length + 1, cuerpo);
     if (!oferta) return json(res, 400, { error: 'bad offer' });
+    // Ni una oferta del formato 1 en un trato del 2 ni al revés, ni cambiar de
+    // cadena a mitad: la web y la app lo darían por manipulado.
+    if (!ofertaDelFormato(t.v, oferta.terminos, t.ofertas[0]!.terminos)) return json(res, 400, { error: 'bad format' });
     const suRol = rolEn(t, oferta.de);
     if (!suRol) return json(res, 403, { error: 'not a party' });
     if (oferta.rol !== suRol) return json(res, 400, { error: 'role mismatch' });
@@ -658,7 +673,7 @@ export function crearTratos(deps: TratosDeps): Tratos {
     } catch {
       return json(res, 502, { error: 'rpc error' });
     }
-    const fallo = falloDelPago(t, encargo, deps.monedas);
+    const fallo = falloDelPago(t, encargo, deps.monedas, deps.cadena);
     if (fallo) return json(res, 409, { error: 'task does not match the deal', fallo });
     if (!encargo.abierto) return json(res, 409, { error: 'task is not open' });
     if (deps.store.tratoDelEncargo(taskId.toString(), t.id)) return json(res, 409, { error: 'task already pays another deal' });

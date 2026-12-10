@@ -41,6 +41,15 @@
  * su hash. El buzón comprueba las firmas para no guardar basura; la web y la app
  * las vuelven a comprobar por su cuenta, que no tienen que fiarse de él.
  *
+ * EN QUÉ CADENA
+ *
+ * Desde el formato 2 (`panal-trato-2`, diciembre de 2026) cada oferta dice en
+ * qué cadena se paga (`terminos.cadena`, su chainId), y la firma la cubre. Las
+ * direcciones son las mismas en todas las cadenas EVM y «25 USDC» existe en
+ * varias: sin la cadena firmada, un buzón comprometido podría presentar como
+ * de Base un trato acordado en Monad. Los tratos del formato 1 no la llevan y
+ * se pagan en Monad, como siempre.
+ *
  * CRIPTOGRAFÍA
  *
  * XChaCha20-Poly1305 de @noble, como el resto del cifrado de Panal, con una
@@ -56,12 +65,31 @@ import { aBase64, deBase64 } from './cifrado.js';
 /** La versión del formato. Va dentro del hash de cada oferta y del cifrado. */
 export const TRATO_V1 = 'panal-trato-1';
 
+/**
+ * El formato 2: lo mismo, con la cadena del pago dentro de lo que se firma. El
+ * sobre se sigue cifrando con el dato asociado del formato 1 (`datoAsociado`):
+ * ya lo ata al id del trato, y la cadena la ata la firma de cada oferta.
+ */
+export const TRATO_V2 = 'panal-trato-2';
+
+/** Las cadenas donde se puede pagar un trato, por su chainId. */
+export const CADENAS_DE_TRATO: readonly number[] = [143];
+
+/** Donde se pagan los tratos del formato 1, que no dicen cadena: Monad. */
+export const CADENA_DE_LOS_TRATOS_V1 = 143;
+
+/** El nombre de cada cadena, como sale en el texto que se firma. */
+export const NOMBRE_DE_CADENA: Readonly<Record<number, string>> = { 143: 'Monad' };
+
 /** Lo que hace en el trato quien firma: pagar o cobrar. */
 export type RolDeTrato = 'paga' | 'cobra';
 
 /** Las monedas del escrow V3. */
 export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON';
 export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON'];
+
+/** Las monedas de un trato en cada cadena: no todas existen en todas. */
+export const MONEDAS_POR_CADENA: Readonly<Record<number, readonly MonedaDeTrato[]>> = { 143: ['$PANAL', 'USDC', 'MON'] };
 
 export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18 };
 
@@ -169,6 +197,16 @@ export interface TerminosDeTrato {
   moneda: MonedaDeTrato;
   /** Días desde que se paga hasta el último momento para entregar. */
   plazoDias: number;
+  /**
+   * El chainId donde se paga. Obligatorio en los tratos del formato 2 y
+   * ausente en los del 1, que se pagan en Monad (`cadenaDeTerminos`).
+   */
+  cadena?: number;
+}
+
+/** La cadena donde se pagan unos términos: la suya, o Monad si son del formato 1. */
+export function cadenaDeTerminos(t: TerminosDeTrato): number {
+  return t.cadena ?? CADENA_DE_LOS_TRATOS_V1;
 }
 
 /**
@@ -191,9 +229,17 @@ export function normalizarPrecio(texto: string, moneda: MonedaDeTrato): string |
   return canon === '0' ? null : canon;
 }
 
-/** Qué falla en unos términos, o null si valen. */
+/**
+ * Qué falla en unos términos, o null si valen. Una cadena que no es de las
+ * de los tratos, o una moneda que no existe en ella, es 'moneda': en esa
+ * cadena esa moneda no se puede pagar.
+ */
 export function falloDeTerminos(t: TerminosDeTrato): 'moneda' | 'precio' | 'minimo' | 'plazo' | null {
   if (!MONEDAS_DE_TRATO.includes(t.moneda)) return 'moneda';
+  if (t.cadena !== undefined) {
+    if (!Number.isSafeInteger(t.cadena) || !CADENAS_DE_TRATO.includes(t.cadena)) return 'moneda';
+    if (!(MONEDAS_POR_CADENA[t.cadena] ?? []).includes(t.moneda)) return 'moneda';
+  }
   if (normalizarPrecio(t.precio, t.moneda) !== t.precio) return 'precio';
   if (importeDeTrato(t) < parseUnits(MINIMO_DE_TRATO[t.moneda], DECIMALES_DE_TRATO[t.moneda])) return 'minimo';
   if (!Number.isInteger(t.plazoDias) || t.plazoDias < PLAZO_MIN_DIAS || t.plazoDias > PLAZO_MAX_DIAS) return 'plazo';
@@ -222,7 +268,8 @@ export interface OfertaDeTrato {
 }
 
 export interface Trato {
-  v: 1;
+  /** El formato: 1 sin cadena (Monad), 2 con la cadena en cada oferta. */
+  v: 1 | 2;
   id: string;
   /** Lo que hace quien lo abrió. La otra parte hace lo contrario. */
   rolDelCreador: RolDeTrato;
@@ -256,7 +303,11 @@ export interface Trato {
   actualizado: number;
 }
 
-/** El hash que firma quien hace una oferta: cubre los términos y el sobre, en un orden fijo. */
+/**
+ * El hash que firma quien hace una oferta: cubre los términos y el sobre, en un
+ * orden fijo. Con cadena es del formato 2 y la incluye; sin ella, del 1, byte a
+ * byte como siempre, para que las firmas de antes sigan valiendo.
+ */
 export function hashDeOferta(
   id: string,
   n: number,
@@ -265,22 +316,38 @@ export function hashDeOferta(
   terminos: TerminosDeTrato,
   sobre: string,
 ): Hex {
-  const canonico = JSON.stringify({
-    v: TRATO_V1,
-    id,
-    n,
-    de: de.toLowerCase(),
-    rol,
-    precio: terminos.precio,
-    moneda: terminos.moneda,
-    plazoDias: terminos.plazoDias,
-    sobre,
-  });
+  const canonico =
+    terminos.cadena === undefined
+      ? JSON.stringify({
+          v: TRATO_V1,
+          id,
+          n,
+          de: de.toLowerCase(),
+          rol,
+          precio: terminos.precio,
+          moneda: terminos.moneda,
+          plazoDias: terminos.plazoDias,
+          sobre,
+        })
+      : JSON.stringify({
+          v: TRATO_V2,
+          id,
+          cadena: terminos.cadena,
+          n,
+          de: de.toLowerCase(),
+          rol,
+          precio: terminos.precio,
+          moneda: terminos.moneda,
+          plazoDias: terminos.plazoDias,
+          sobre,
+        });
   return keccak256(toBytes(canonico));
 }
 
+/** «25 USDC, 7 días», o «25 USDC en Monad, 7 días» en el formato 2: la wallet enseña dónde se paga. */
 function lineaDeTerminos(t: TerminosDeTrato): string {
-  return `${t.precio} ${t.moneda}, ${t.plazoDias} ${t.plazoDias === 1 ? 'día' : 'días'}`;
+  const donde = t.cadena === undefined ? '' : ` en ${NOMBRE_DE_CADENA[t.cadena] ?? `la cadena ${t.cadena}`}`;
+  return `${t.precio} ${t.moneda}${donde}, ${t.plazoDias} ${t.plazoDias === 1 ? 'día' : 'días'}`;
 }
 
 /** Lo que se firma al hacer una oferta. Legible: es lo que la wallet enseña. */
@@ -438,6 +505,11 @@ export type MotivoDeTratoFalso =
   /** Cancela quien no es parte. */
   | 'cancelado'
   /**
+   * Una oferta que no es del formato del trato: con cadena en uno del formato
+   * 1, sin ella en uno del 2, o en otra cadena que la primera.
+   */
+  | 'formato'
+  /**
    * Con la clave: no abre ni la primera oferta, que firmó quien creó el trato.
    * No es una manipulación sino otra clave (un enlace mal copiado, el de otro
    * trato): para quien lo lee es como no tenerla.
@@ -453,6 +525,17 @@ const esCuenta = (x: unknown): x is Address => typeof x === 'string' && isAddres
 /** Una firma de wallet normal: 65 bytes (o 64, la compacta). */
 const esFirma = (x: unknown): x is Hex => typeof x === 'string' && /^0x(?:[0-9a-fA-F]{128}|[0-9a-fA-F]{130})$/.test(x);
 const esNumero = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+
+/**
+ * Si unos términos son del formato del trato: sin cadena en el 1; en el 2,
+ * con la MISMA cadena que la primera oferta. Una contraoferta puede cambiar el
+ * precio, la moneda o el plazo, pero no mudar el trato de cadena: eso es otro
+ * trato.
+ */
+export function ofertaDelFormato(formato: 1 | 2, t: TerminosDeTrato, primera?: TerminosDeTrato): boolean {
+  if (formato === 1) return t.cadena === undefined;
+  return t.cadena !== undefined && (primera === undefined || primera.cadena === t.cadena);
+}
 
 function esTerminos(x: unknown): x is TerminosDeTrato {
   if (!x || typeof x !== 'object') return false;
@@ -498,7 +581,8 @@ export async function comprobarTrato(t: unknown, id: string): Promise<MotivoDeTr
   if (!t || typeof t !== 'object') return 'forma';
   const x = t as Record<string, unknown>;
   if (!esIdDeTrato(id) || x.id !== id) return 'id';
-  if (x.v !== 1 || (x.rolDelCreador !== 'paga' && x.rolDelCreador !== 'cobra') || !esCuenta(x.creador)) return 'forma';
+  if ((x.v !== 1 && x.v !== 2) || (x.rolDelCreador !== 'paga' && x.rolDelCreador !== 'cobra') || !esCuenta(x.creador)) return 'forma';
+  const formato = x.v;
   if (!esNumero(x.creado) || !esNumero(x.actualizado)) return 'forma';
   if (x.invitacion !== undefined && (typeof x.invitacion !== 'string' || x.invitacion.length > MAX_INVITACION_TRATO)) return 'forma';
   const rolDelCreador = x.rolDelCreador;
@@ -513,6 +597,7 @@ export async function comprobarTrato(t: unknown, id: string): Promise<MotivoDeTr
     const o = ofertas[i] as Record<string, unknown> | null;
     if (!o || typeof o !== 'object' || o.n !== i + 1 || !esCuenta(o.de) || (o.rol !== 'paga' && o.rol !== 'cobra')) return 'forma';
     if (!esTerminos(o.terminos) || typeof o.sobre !== 'string' || o.sobre.length > MAX_SOBRE_TRATO || !esFirma(o.firma)) return 'forma';
+    if (!ofertaDelFormato(formato, o.terminos, (ofertas[0] as { terminos?: TerminosDeTrato }).terminos)) return 'formato';
     const de = o.de;
     const delCreador = igual(de, creador);
     if (i === 0 && (!delCreador || o.rol !== rolDelCreador)) return 'creador';
@@ -687,6 +772,8 @@ export interface EncargoDeTrato {
 export type FalloDelPago =
   /** El trato aún no está aceptado: no hay nada que pagar. */
   | 'sin-acuerdo'
+  /** El encargo está en otra cadena que la acordada. */
+  | 'cadena'
   /** No es de quien paga a quien cobra. */
   | 'partes'
   | 'moneda'
@@ -715,15 +802,20 @@ export type FalloDelPago =
 export function falloDelPago(
   t: Trato,
   e: EncargoDeTrato,
-  monedas: Record<MonedaDeTrato, Address>,
+  monedas: Partial<Record<MonedaDeTrato, Address>>,
+  /** El chainId de la cadena de donde se leyó el encargo. */
+  cadena: number,
 ): FalloDelPago | null {
   const acordada = t.aceptado ? t.ofertas.find((o) => o.n === t.aceptado!.n) : undefined;
   if (!t.aceptado || !acordada) return 'sin-acuerdo';
+  // Lo primero: un encargo de otra cadena no paga el trato aunque cuadre todo lo demás.
+  if (cadenaDeTerminos(acordada.terminos) !== cadena) return 'cadena';
   const { paga, cobra } = partesDe(t);
   if (!paga || !cobra || e.client.toLowerCase() !== paga.toLowerCase() || e.worker.toLowerCase() !== cobra.toLowerCase()) {
     return 'partes';
   }
-  if (e.currency.toLowerCase() !== monedas[acordada.terminos.moneda].toLowerCase()) return 'moneda';
+  const moneda = monedas[acordada.terminos.moneda];
+  if (!moneda || e.currency.toLowerCase() !== moneda.toLowerCase()) return 'moneda';
   if (e.amount !== importeDeTrato(acordada.terminos)) return 'importe';
   const creado = Number(e.createdAt);
   if (creado * 1000 < t.aceptado.ts - RELOJ_S * 1000) return 'antes';

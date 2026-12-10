@@ -4,13 +4,21 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.42.0 y después `create-panal-agent` 0.40.0, en ese orden:
-`LLM_REASONING_EFFORT` manda `reasoning_effort` a los proveedores con el formato
+`@panal/sdk` 0.43.0: los tratos del formato 2, con la cadena dentro de la firma
+(`TRATO_V2`, `cadena` en los términos, `cadenaDeTerminos`, `ofertaDelFormato`,
+`CADENAS_DE_TRATO`, `MONEDAS_POR_CADENA`), y `falloDelPago` recibe la cadena de
+la que se leyó el encargo. Los tratos sin cadena se firman exactamente como
+antes. La web, la app y el buzón usan el SDK de este repo, así que no lo
+esperan. `create-panal-agent` y `panal-mcp` no hacen tratos, así que no
+necesitan versión nueva.
+
+Lo último publicado (2026-12-10): `@panal/sdk` 0.42.0 y `create-panal-agent`
+0.40.0: `LLM_REASONING_EFFORT` manda `reasoning_effort` a los proveedores con el formato
 de OpenAI, para pedirle a un modelo que razona por defecto que no lo haga; sin
 la variable no cambia nada, y `doctor` avisa de un valor que no existe.
 `panal-mcp` no llama a ningún modelo, así que no necesita versión nueva.
 
-Lo último publicado (2026-12-04): el cifrado poscuántico (X-Wing, #481) —
+Antes (2026-12-04): el cifrado poscuántico (X-Wing, #481) —
 `@panal/sdk` 0.39.0 (`postQuantumSeed`, `getRecipient`, las dos claves publicadas
 con una firma con fecha, sobres y accesos envueltos solo con la clave poscuántica
 de quien la tiene, `esPoscuantico`, y las piezas con las que una página sin la

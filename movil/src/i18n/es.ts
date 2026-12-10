@@ -1898,6 +1898,7 @@ export const es = {
         `El encargo n.º ${taskId} no coincide con el trato: ${motivo}. No empieces el trabajo hasta aclararlo con la otra persona.`,
       motivos: {
         'sin-acuerdo': 'el trato no estaba aceptado',
+        cadena: 'es de otra cadena',
         partes: 'no va de quien paga a quien cobra',
         moneda: 'es en otra moneda',
         importe: 'es por otro importe',

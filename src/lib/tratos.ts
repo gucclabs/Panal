@@ -66,6 +66,7 @@ import {
   esClaveDeTrato,
 } from '@panal/sdk';
 import { BUZON_BASE } from '@/lib/botEndpoint';
+import { activeChain } from '@/contracts/config';
 import { abrirTexto, clavePublicaDe, destinatarioParaCifrar } from '@/lib/cifrado';
 
 export type TratoLeido = Trato & { estado: EstadoDeTrato };
@@ -191,7 +192,9 @@ export async function crearTrato(p: {
    */
   para?: Destinatario;
 }): Promise<TratoLeido> {
-  const oferta = await ofertaFirmada(p.id, 1, p.de, p.rol, p.terminos, p.contenido, p.clave, p.firmar);
+  const terminos: TerminosDeTrato =
+    FORMATO_DE_LOS_TRATOS_NUEVOS === 2 ? { ...sinCadena(p.terminos), cadena: activeChain.id } : sinCadena(p.terminos);
+  const oferta = await ofertaFirmada(p.id, 1, p.de, p.rol, terminos, p.contenido, p.clave, p.firmar);
   // El verificador: con él, el buzón solo deja entrar a quien tenga el enlace entero.
   const verificador = verificadorDeAcceso(accesoDeTrato(p.clave, p.id));
   let dirigido = {};
@@ -337,6 +340,30 @@ export async function bloquearCuenta(cuenta: Address, otra: Address, bloquear: b
   return datos.bloqueados ?? [];
 }
 
+/**
+ * En qué formato salen los tratos nuevos. Todo lee y comprueba ya el 2 (la
+ * cadena firmada), pero se crean en el 1 hasta que la app que lo lee esté en
+ * los teléfonos: una app anterior toma un trato del 2 por manipulado. Mientras
+ * Panal solo esté en Monad no se pierde nada: un trato del 1 es de Monad por
+ * definición (`cadenaDeTerminos`) y ni la web ni la app lo pagan en otra.
+ * Tiene que pasar a 2 antes de abrir tratos en otra cadena.
+ */
+export const FORMATO_DE_LOS_TRATOS_NUEVOS: 1 | 2 = 1;
+
+/** Unos términos sin la cadena, como los del formato 1. */
+function sinCadena(t: TerminosDeTrato): TerminosDeTrato {
+  return { precio: t.precio, moneda: t.moneda, plazoDias: t.plazoDias };
+}
+
+/**
+ * Los términos de una contraoferta en el formato de su trato: sin cadena en
+ * uno del 1, y en uno del 2 con la de la primera oferta, que no cambia.
+ */
+export function terminosDelFormato(trato: Trato, t: TerminosDeTrato): TerminosDeTrato {
+  const cadena = trato.ofertas[0]?.terminos.cadena;
+  return trato.v === 2 && cadena !== undefined ? { ...sinCadena(t), cadena } : sinCadena(t);
+}
+
 export async function contraofertar(p: {
   trato: Trato;
   clave: string;
@@ -347,7 +374,7 @@ export async function contraofertar(p: {
   firmar: Firmar;
 }): Promise<TratoLeido> {
   const n = p.trato.ofertas.length + 1;
-  const oferta = await ofertaFirmada(p.trato.id, n, p.de, p.rol, p.terminos, p.contenido, p.clave, p.firmar);
+  const oferta = await ofertaFirmada(p.trato.id, n, p.de, p.rol, terminosDelFormato(p.trato, p.terminos), p.contenido, p.clave, p.firmar);
   const t = await pedir(p.trato.id, 'oferta', { ...oferta, acceso: accesoDeTrato(p.clave, p.trato.id) });
   guardarClave(p.trato.id, p.clave);
   return t;

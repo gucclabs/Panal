@@ -3365,6 +3365,8 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
           },
           // Las monedas del escrow V3: los tratos se pagan ahí y en nada más.
           monedas: { MON: NATIVE_CURRENCY, $PANAL: cfg.panalTokenAddress, USDC: cfg.v2_5!.usdc },
+          // La cadena de esos encargos: un trato acordado en otra no se da por pagado aquí.
+          cadena: monad.id,
           esDelV3: esDelV2_5,
           // Un trato solo se dirige a quien tiene a dónde cifrarle la invitación.
           tieneClave: (cuenta) => store.leerClave(cuenta) !== null,

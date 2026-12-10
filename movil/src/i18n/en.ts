@@ -1887,6 +1887,7 @@ export const en: Textos = {
         `Job #${taskId} doesn't match the deal: ${motivo}. Don't start the work until you've sorted it out with the other person.`,
       motivos: {
         'sin-acuerdo': "the deal wasn't accepted",
+        cadena: "it's on another chain",
         partes: "it doesn't go from the payer to the payee",
         moneda: "it's in another currency",
         importe: "it's for a different amount",
