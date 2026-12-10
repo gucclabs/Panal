@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
  *   - el buzón guarda en claro encargos y entregas, y los borra a los 30 días
  *     (bot/src/buzon-store.ts, RETENCION_DIAS);
  *   - los agentes de Panal mandan el encargo a un proveedor de IA externo
- *     (DeepSeek) y recuerdan los últimos turnos de una conversación x402
+ *     (DeepSeek y Fortytwo) y recuerdan los últimos turnos de una conversación x402
  *     (template/src/memoria.ts);
  *   - Caddy registra los accesos a los agentes y al buzón, y rota el registro
  *     a los 90 días (su `roll_keep_for` por defecto).
