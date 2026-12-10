@@ -26,6 +26,15 @@ export function conversacionSignMessage(taskId: bigint, expira: number): string 
   return `Panal conversación #${taskId.toString()} · ${expira}`;
 }
 
+/**
+ * El nombre de un archivo para enseñarlo, sin los caracteres que dan la vuelta
+ * al texto o no se ven: «fac\u202efdp.exe» se leería «facexe.pdf». Al guardar se
+ * usa el de verdad, y la revisión del dispositivo avisa de él.
+ */
+export function nombreParaVer(nombre: string): string {
+  return nombre.replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim() || '—';
+}
+
 /** Lo que dura una firma de la conversación: por debajo de los 15 minutos que admite el buzón. */
 const VIDA_FIRMA_S = 14 * 60;
 

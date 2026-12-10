@@ -1881,10 +1881,11 @@ export const es = {
     pagado: {
       titulo: 'Pagado',
       texto: (taskId: string) => `El dinero está en el escrow con el encargo n.º ${taskId}.`,
-      paga: (nombre: string) => `Sigue la entrega y habla con ${nombre} desde el chat.`,
+      paga: (nombre: string) => `Sigue la entrega y habla con ${nombre} en la conversación del encargo.`,
       cobra: 'Acepta el encargo y entrégalo desde tu panel. Cobras cuando quien paga lo apruebe, o solo al pasar el plazo de revisión.',
-      irChat: 'Abrir el chat',
+      irChat: 'Abrir la conversación',
       irPanel: 'Ir a mi panel',
+      verEncargo: 'Ver el encargo',
       briefFallo: 'El pago está hecho, pero el encargo no llegó al buzón. Reenvíalo desde tu panel: el dinero está a salvo en el escrow.',
       adjuntosFallo: 'El pago está hecho y el trato, apuntado, pero no se subieron todos los archivos.',
       seguirSinArchivos: 'Seguir sin ellos',

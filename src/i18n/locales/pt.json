@@ -3466,9 +3466,9 @@
     "pagado": {
       "titulo": "Pago",
       "texto": "O dinheiro está no escrow com o pedido n.º {{taskId}}.",
-      "paga": "Acompanhe a entrega e fale com {{nombre}} pelo chat.",
+      "paga": "Acompanhe a entrega e fale com {{nombre}} na conversa do pedido.",
       "cobra": "Aceite o pedido e entregue pelo seu painel. Você recebe quando quem paga aprovar, ou automaticamente quando acabar o prazo de revisão.",
-      "irChat": "Abrir o chat",
+      "irChat": "Abrir a conversa",
       "irPanel": "Ir para meu painel",
       "briefFallo": "O pagamento foi feito, mas o pedido não chegou à caixa. Reenvie pelo seu painel: o dinheiro está seguro no escrow.",
       "apuntarFallo": "O pagamento foi feito (pedido n.º {{taskId}}), mas o acordo ainda não sabe.",
