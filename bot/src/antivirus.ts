@@ -16,10 +16,12 @@
  * clave, a propósito. Eso lo revisa el dispositivo de quien lo recibe, cuando
  * ya lo ha abierto.
  *
- * SI CLAMAV NO CONTESTA, el archivo se guarda igual y se dice en el registro.
- * Un antivirus caído no puede tumbar los encargos de todo el mundo, y la
- * revisión del dispositivo sigue en pie. Se ve desde fuera en
- * `/buzon/health`: `"antivirus": "activo"`, `"sin-respuesta"` o `"apagado"`.
+ * SI CLAMAV NO CONTESTA, el archivo NO se guarda sin revisar. El buzón vuelve
+ * a preguntar durante unos 45 segundos —lo que tarda clamd en levantarse o en
+ * recargar sus firmas— y, si sigue sin contestar, lo rechaza con un 503 y
+ * `Retry-After`, para que se vuelva a mandar más tarde. A lo cifrado no le
+ * afecta: no se le pregunta a ClamAV. Se ve desde fuera en `/buzon/health`:
+ * `"antivirus": "activo"`, `"sin-respuesta"` o `"apagado"`.
  *
  * Habla el protocolo de `clamd` (INSTREAM), por socket Unix o por TCP:
  *   CLAMD=unix:/var/run/clamav/clamd.ctl
@@ -32,10 +34,12 @@ import { connect, type Socket } from 'node:net';
 export type ResultadoAntivirus =
   | { estado: 'limpio' }
   | { estado: 'infectado'; firma: string }
-  | { estado: 'sin-revisar'; porque: string };
+  /** `contesto`: clamd está vivo y dijo que no pudo (un ERROR); reintentar daría lo mismo. */
+  | { estado: 'sin-revisar'; porque: string; contesto?: boolean };
 
 export interface Antivirus {
-  revisar(bytes: Uint8Array): Promise<ResultadoAntivirus>;
+  /** `plazoMs`: lo que se espera la respuesta esta vez (si no, el de siempre). */
+  revisar(bytes: Uint8Array, plazoMs?: number): Promise<ResultadoAntivirus>;
 }
 
 /** Lo cifrado para un destinatario (`sdk/src/cifrado.ts`, de una pieza o por trozos): el antivirus no puede verlo por dentro. */
@@ -62,7 +66,7 @@ function conectar(destino: string): Socket {
  */
 export function antivirusDeClamd(destino: string, plazoMs = 30_000): Antivirus {
   return {
-    revisar: (bytes) =>
+    revisar: (bytes, plazoEstaVez = plazoMs) =>
       new Promise<ResultadoAntivirus>((resolve) => {
         let terminado = false;
         let respuesta = '';
@@ -80,7 +84,7 @@ export function antivirusDeClamd(destino: string, plazoMs = 30_000): Antivirus {
           resolve({ estado: 'sin-revisar', porque: err instanceof Error ? err.message : String(err) });
           return;
         }
-        const reloj = setTimeout(() => acabar({ estado: 'sin-revisar', porque: 'clamd no contestó a tiempo' }), plazoMs);
+        const reloj = setTimeout(() => acabar({ estado: 'sin-revisar', porque: 'clamd no contestó a tiempo' }), plazoEstaVez);
         socket.on('error', (err) => acabar({ estado: 'sin-revisar', porque: err.message }));
         socket.on('data', (d: Buffer) => {
           respuesta += d.toString('utf8');
@@ -109,7 +113,7 @@ export function interpretar(respuesta: string): ResultadoAntivirus {
   if (/^stream: OK$/.test(linea)) return { estado: 'limpio' };
   const encontrado = /^stream: (.+) FOUND$/.exec(linea);
   if (encontrado) return { estado: 'infectado', firma: encontrado[1]!.slice(0, 200) };
-  return { estado: 'sin-revisar', porque: linea ? linea.slice(0, 200) : 'clamd cerró sin contestar' };
+  return linea ? { estado: 'sin-revisar', porque: linea.slice(0, 200), contesto: true } : { estado: 'sin-revisar', porque: 'clamd cerró sin contestar' };
 }
 
 /** Si clamd está ahí: «zPING\0» y espera «PONG». Para decirlo al arrancar. */

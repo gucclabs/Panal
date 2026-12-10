@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import { guardarComoArchivo, guardarGrandeComoArchivo, tamano } from '@/lib/archivosTablon';
-import { ErrorDeArchivoGrande, esArchivoGrande } from '@/lib/archivosGrandes';
+import { ErrorDeArchivoGrande, esAntivirusCaido, esArchivoGrande } from '@/lib/archivosGrandes';
 import { etiquetaTarea } from '@/lib/escrow';
 import {
   abrirMensaje,
@@ -190,7 +190,13 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
       await cargar(cred);
     } catch (err) {
       const detalle = err instanceof Error ? err.message.split('\n')[0] : '';
-      setAviso(/^malware/i.test(detalle ?? '') ? t('conversacion.malware', { detalle }) : t('conversacion.errorEnviar', { detalle }));
+      setAviso(
+        /^malware/i.test(detalle ?? '')
+          ? t('conversacion.malware', { detalle })
+          : esAntivirusCaido(err)
+            ? t('conversacion.antivirusCaido')
+            : t('conversacion.errorEnviar', { detalle }),
+      );
     } finally {
       setEnviando(false);
     }

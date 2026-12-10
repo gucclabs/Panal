@@ -980,12 +980,17 @@ encuentra **no se guarda**: quien lo subía recibe un `422` con la firma. Es lo
 (un programa, un proyecto que se ejecuta al instalarlo) la revisan la web y la
 app antes de guardarlo, y ahí avisan y piden confirmar.
 
-Dos cosas que no hace, a propósito. Lo **cifrado** no se le pasa: el buzón no
-tiene la clave, y lo revisa el dispositivo de quien lo recibe una vez abierto.
-Y si **ClamAV no contesta**, el archivo se guarda igual y se dice en el
-registro: un antivirus caído no puede dejar a todo el mundo sin encargos. En
-`clamd.conf`, `StreamMaxLength` tiene que pasar de 25M, el tope de un archivo,
-o los grandes se quedan sin revisar. Lo prueba `scripts/test-antivirus.ts`.
+Lo **cifrado** no se le pasa, a propósito: el buzón no tiene la clave, y lo
+revisa el dispositivo de quien lo recibe una vez abierto. Nada en claro se
+guarda sin revisar: si **ClamAV no contesta**, el buzón le vuelve a preguntar
+unos 45 segundos —lo que tarda clamd en levantarse o en recargar sus firmas— y
+después rechaza el archivo con un `503` y `Retry-After: 120`, para que se vuelva
+a mandar más tarde; durante 30 segundos las subidas siguientes se rechazan
+enseguida, sin volver a esperar, y `/buzon/health` dice `sin-respuesta`. Lo
+cifrado sigue pasando. Si ClamAV contesta que no pudo revisar un archivo, se
+rechaza con un `422`. En `clamd.conf`, `StreamMaxLength` tiene que pasar de
+25M, el tope de un archivo, o los grandes se rechazan. Lo prueba
+`scripts/test-antivirus.ts`.
 
 ### Archivos grandes en Cloudflare R2
 

@@ -960,11 +960,15 @@ signature. It's the only thing that blocks, because it's the only one that doesn
 shape (a program, a project that runs when installed) is checked by the web and the app before
 saving it, and there they warn and ask for confirmation.
 
-Two things it doesn't do, on purpose. **Encrypted** content isn't passed to it: the mailbox doesn't
-have the key, and the recipient's device checks it once opened. And if **ClamAV doesn't answer**,
-the file is stored anyway and the log says so: a dead antivirus can't leave everyone without jobs.
-In `clamd.conf`, `StreamMaxLength` has to be above 25M, the cap for one file, or the big ones go
-unchecked. `scripts/test-antivirus.ts` tests it.
+**Encrypted** content isn't passed to it, on purpose: the mailbox doesn't have the key, and the
+recipient's device checks it once opened. Nothing unencrypted is stored unchecked: if **ClamAV
+doesn't answer**, the mailbox keeps asking for about 45 seconds —what clamd takes to restart or
+reload its signatures— and then rejects the file with a `503` and `Retry-After: 120`, so it's sent
+again later; the next uploads are rejected right away for 30 seconds instead of waiting again, and
+`/buzon/health` says `sin-respuesta`. Encrypted files keep going through. If ClamAV answers that it
+couldn't check a file, it's rejected with a `422`. In `clamd.conf`, `StreamMaxLength` has to be
+above 25M, the cap for one file, or the big ones are rejected. `scripts/test-antivirus.ts` tests
+it.
 
 ### Large files in Cloudflare R2
 

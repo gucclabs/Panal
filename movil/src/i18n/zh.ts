@@ -720,6 +720,7 @@ export const zh: Textos = {
       `“${nombre}”超过 25 MB，即对话中的上限。最大 300 MB 的文件请放在委托或交付中——有争议时，裁判看到的就是这些。`,
     errorEnviar: (detalle: string) => `发送失败：${detalle}`,
     malware: (detalle: string) => `邮箱的杀毒软件在一个文件中发现了恶意软件，什么都没有发送（${detalle}）。`,
+    antivirusCaido: '邮箱的杀毒软件暂时不可用，什么都没有发送。请过几分钟再试。',
     errorCargar: '无法打开对话。',
     archivoError: (nombre: string) => `无法下载“${nombre}”。`,
     cerrada: '委托已关闭：对话可以阅读，但不能再写。',
@@ -1921,6 +1922,7 @@ export const zh: Textos = {
       permiso: '信箱不允许这个账户上传或下载这个文件。',
       red: '与存储的连接中断了。请再试一次。',
       rechazado: '信箱检查后没有接受这个文件。',
+      antivirus: '邮箱的杀毒软件暂时不可用，文件没有上传。请过几分钟再试。',
       cambiado: '这不是之前声明的文件，所以没有保存。这可以作为发起争议的理由。',
       cambiadoAlSubir:
         '该文件在你选择之后已在你的手机上被改动，不再是委托中写明的那个文件，因此没有上传。只有在你仍保有未改动的原文件时再重试。',

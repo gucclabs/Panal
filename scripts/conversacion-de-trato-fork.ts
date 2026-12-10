@@ -64,6 +64,7 @@ import {
 import { aceptarTrato, contraofertar, crearTrato, destinoDeTrato, leerTrato } from '../src/lib/tratos';
 import { comprobarPagoDeTrato, pagarTrato } from '../src/lib/pagarTrato';
 import { buzonParaConversar, fichaParaCobrar, puedeCobrar, registrarParaCobrar } from '../src/lib/registrarParaCobrar';
+import { esAntivirusCaido } from '../src/lib/archivosGrandes';
 import { semillaDePalabras } from '../movil/src/lib/semillaDePalabras';
 
 /* ── el ClamAV de mentira ─────────────────────────────────────────────── */
@@ -569,8 +570,38 @@ try {
   r = await leer(base!, taskId, credAna);
   check('  y Ana, desde la suya, sigue hablando', r.ok, String(r.status));
 
-  /* ── 10. el encargo se cierra ───────────────────────────────────────── */
-  console.log('\n── 10. Entrega, aprobación y conversación de solo lectura ──');
+  /* ── 10. ClamAV se cae ───────────────────────────────────────────────── */
+  console.log('\n── 10. ClamAV se cae: nada en claro se guarda sin revisar ──');
+  await new Promise<void>((ok) => clamd.close(() => ok()));
+  enLaApp();
+  ipNueva();
+  const credCaido = await credencialDeConversacion(taskId, beto.address, firmarCon(beto));
+  let t = Date.now();
+  e = null;
+  try {
+    await enviarMensaje({ base: base!, taskId, texto: 'el informe', archivos: [{ name: 'informe.txt', bytes: toBytes('un informe limpio') }], para: null, cred: credCaido });
+  } catch (x) {
+    e = x;
+  }
+  const espera = Date.now() - t;
+  check(`un archivo en claro: el buzón insiste ${Math.round(espera / 1000)} s y lo rechaza`, esAntivirusCaido(e) && espera > 30_000 && espera < 90_000, String(e));
+  check('  la web y la app lo reconocen y dicen «vuelve a intentarlo en unos minutos»', esAntivirusCaido(e));
+  const saludCaido = (await (await fetchDeVerdad(`${BUZON}/health`)).json()) as { antivirus?: string };
+  check('  /buzon/health: sin-respuesta', saludCaido.antivirus === 'sin-respuesta', JSON.stringify(saludCaido));
+  t = Date.now();
+  r = await subir(base!, taskId, credCaido, 'otro.txt', toBytes('otro'));
+  check(`  el siguiente, rechazado al momento (${Date.now() - t} ms) con Retry-After`, r.status === 503 && r.headers.get('retry-after') === '120' && Date.now() - t < 6_000, String(r.status));
+  const cifradoCaido = cifrarArchivos([{ name: 'plano.txt', bytes: toBytes('plano') }], para!).anunciar[0]!.bytes;
+  r = await subir(base!, taskId, credCaido, 'cifrado.bin', cifradoCaido);
+  check('  lo cifrado sigue pasando', r.ok, String(r.status));
+  await new Promise<void>((ok) => clamd.listen(SOCKET, ok));
+  r = await subir(base!, taskId, credCaido, 'informe.txt', toBytes('un informe limpio'));
+  check('ClamAV vuelve: lo limpio se guarda otra vez', r.ok, String(r.status));
+  r = await subir(base!, taskId, credCaido, 'virus.txt', eicar);
+  check('  y el virus se vuelve a rechazar', r.status === 422, String(r.status));
+
+  /* ── 11. el encargo se cierra ───────────────────────────────────────── */
+  console.log('\n── 11. Entrega, aprobación y conversación de solo lectura ──');
   enLaApp();
   ipNueva();
   const enCadena = idEnLaCadena(taskId);

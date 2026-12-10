@@ -109,7 +109,7 @@ import { MAX_BRIEF_CHARS, parseMetadataURI, type AgentJson } from './http.js';
 import type { BotConfig } from './config.js';
 import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore, type ParaDeGrande } from './buzon-store.js';
 import { TratosStore, crearTratos, type Tratos } from './tratos.js';
-import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus } from './antivirus.js';
+import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus, type ResultadoAntivirus } from './antivirus.js';
 import {
   CupoDiario,
   MAX_BYTES_GRANDES_POR_CUENTA_Y_DIA,
@@ -639,6 +639,12 @@ export interface BuzonDeps {
    */
   antivirusVivo?: () => Promise<boolean>;
   /**
+   * Cuánto se insiste con ClamAV si no contesta, antes de rechazar el archivo
+   * (45 s si no se dice). Por debajo de los 100 s que Cloudflare espera una
+   * respuesta. Las pruebas lo acortan.
+   */
+  esperaAntivirusMs?: number;
+  /**
    * R2, para los archivos grandes (ver grandes.ts). Sin esto, las rutas
    * `grande/…` contestan 503 y todo lo demás funciona como antes.
    */
@@ -662,29 +668,69 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   /**
    * El antivirus, antes de guardar un archivo. Si es malware conocido contesta
    * él (422, con la firma) y devuelve false. Lo cifrado no lo puede mirar y
-   * pasa; si ClamAV no contesta, también pasa, y se dice en el registro como
-   * mucho cada diez minutos. Ver antivirus.ts.
+   * pasa. Si ClamAV no contesta, NO se guarda sin revisar: se le vuelve a
+   * preguntar durante `esperaAntivirusMs` (lo que tarda en levantarse o en
+   * recargar sus firmas) y, si sigue sin contestar, se contesta 503 con
+   * `Retry-After` y devuelve false. Ver antivirus.ts.
+   *
+   * Tras una espera entera sin respuesta, durante `CAIDO_MS` no se vuelve a
+   * esperar: se pregunta una vez, con un plazo corto, y si no contesta se
+   * rechaza enseguida. Con ClamAV caído, cada subida no se queda medio minuto
+   * con sus bytes en memoria.
    */
+  const ESPERA_ANTIVIRUS_MS = deps.esperaAntivirusMs ?? 45_000;
+  const PLAZO_POR_INTENTO_MS = 30_000;
+  const PAUSA_ENTRE_INTENTOS_MS = Math.min(3_000, Math.max(50, Math.floor(ESPERA_ANTIVIRUS_MS / 10)));
+  const CAIDO_MS = 30_000;
+  const REINTENTAR_EN_S = 120;
+  let antivirusCaidoHasta = 0;
   let ultimoAvisoSinAntivirus = 0;
   const pasaElAntivirus = async (bytes: Uint8Array, res: ServerResponse, que: string): Promise<boolean> => {
     if (!deps.antivirus || esArchivoCifrado(bytes)) return true;
-    const r = await deps.antivirus.revisar(bytes);
+    const hasta = Date.now() + ESPERA_ANTIVIRUS_MS;
+    const yaCaido = Date.now() < antivirusCaidoHasta;
+    let r: ResultadoAntivirus;
+    for (;;) {
+      const queda = hasta - Date.now();
+      const plazo = yaCaido ? Math.min(5_000, PLAZO_POR_INTENTO_MS) : Math.min(PLAZO_POR_INTENTO_MS, Math.max(queda, 1_000));
+      r = await deps.antivirus.revisar(bytes, plazo);
+      if (r.estado !== 'sin-revisar' || r.contesto || yaCaido || Date.now() + PAUSA_ENTRE_INTENTOS_MS >= hasta) break;
+      await new Promise((ok) => setTimeout(ok, PAUSA_ENTRE_INTENTOS_MS));
+    }
     if (r.estado === 'infectado') {
+      antivirusCaidoHasta = 0;
+      ultimoPing = { vivo: true, ts: Date.now() };
       console.warn(`[buzon] ANTIVIRUS: rechazado ${que}: ${r.firma}`);
       json(res, 422, { error: `malware detected: ${r.firma}`, firma: r.firma });
       return false;
     }
-    if (r.estado === 'sin-revisar' && Date.now() - ultimoAvisoSinAntivirus > 10 * 60_000) {
-      ultimoAvisoSinAntivirus = Date.now();
-      console.warn(`[buzon] el antivirus no contesta (${r.porque}): los archivos se guardan sin revisar`);
+    if (r.estado === 'sin-revisar' && r.contesto) {
+      // ClamAV está vivo y no pudo con ESTE archivo (p. ej. «size limit
+      // exceeded» con un StreamMaxLength corto): tampoco se guarda sin revisar.
+      console.warn(`[buzon] ANTIVIRUS: no pudo revisar ${que} (${r.porque}): rechazado`);
+      json(res, 422, { error: `antivirus could not check this file: ${r.porque}` });
+      return false;
     }
+    if (r.estado === 'sin-revisar') {
+      antivirusCaidoHasta = Date.now() + CAIDO_MS;
+      ultimoPing = { vivo: false, ts: Date.now() };
+      if (Date.now() - ultimoAvisoSinAntivirus > 60_000) {
+        ultimoAvisoSinAntivirus = Date.now();
+        console.warn(`[buzon] ANTIVIRUS: no contesta (${r.porque}): rechazado ${que}; los archivos en claro se rechazan hasta que vuelva`);
+      }
+      res.setHeader('retry-after', String(REINTENTAR_EN_S));
+      json(res, 503, { error: 'antivirus unavailable, try again in a few minutes', reintentarEnS: REINTENTAR_EN_S });
+      return false;
+    }
+    antivirusCaidoHasta = 0;
+    ultimoPing = { vivo: true, ts: Date.now() };
     return true;
   };
 
   /**
    * El estado del antivirus para `/buzon/health`: `activo` si ClamAV contesta,
-   * `sin-respuesta` si está configurado y no contesta (los archivos se guardan
-   * sin revisar), `apagado` si este buzón no lo tiene. El PING se repite como
+   * `sin-respuesta` si está configurado y no contesta (los archivos en claro
+   * se rechazan), `apagado` si este buzón no lo tiene. El PING se repite como
    * mucho cada minuto: la ruta es pública y no tiene por qué llegar a clamd
    * con cada petición.
    */
@@ -3364,7 +3410,7 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
       console.log(
         ok
           ? `   Antivirus: ClamAV en ${cfg.clamd}`
-          : `   Antivirus: ClamAV NO contesta en ${cfg.clamd}; los archivos se guardarán sin revisar hasta que lo haga`,
+          : `   Antivirus: ClamAV NO contesta en ${cfg.clamd}; los archivos en claro se rechazarán (503) hasta que lo haga`,
       ),
     );
   } else {

@@ -13,8 +13,11 @@
  *   - el buzón NO GUARDA lo que el antivirus encuentra, y contesta 422 con la
  *     firma;
  *   - lo limpio se guarda, y lo cifrado ni se le pregunta (no lo puede ver);
- *   - si ClamAV no contesta, el archivo se guarda igual: un antivirus caído no
- *     tumba los encargos de nadie.
+ *   - si ClamAV no contesta, se le vuelve a preguntar un rato (lo que tarda en
+ *     levantarse o recargar firmas) y, si sigue sin contestar, el archivo se
+ *     RECHAZA con un 503 y Retry-After: nada en claro se guarda sin revisar;
+ *   - con ClamAV caído, lo cifrado sigue pasando (no se le pregunta), y las
+ *     subidas siguientes se rechazan enseguida, sin volver a esperar.
  *
  * Uso:  npx tsx scripts/test-antivirus.ts   (exit 0 si todo pasa)
  */
@@ -116,7 +119,7 @@ async function main() {
     status: TaskStatus.Open,
     currency: NATIVE_CURRENCY,
   };
-  const montar = (antivirus: Antivirus | undefined, antivirusVivo?: () => Promise<boolean>) =>
+  const montar = (antivirus: Antivirus | undefined, antivirusVivo?: () => Promise<boolean>, esperaAntivirusMs?: number) =>
     createBuzonServer({
       store: new BuzonStore(mkdtempSync(join(dir, 'store-'))),
       fetchTask: async () => tarea,
@@ -131,9 +134,10 @@ async function main() {
       allowLocalhostOrigin: true,
       antivirus,
       antivirusVivo,
+      esperaAntivirusMs,
     });
-  const arrancar = async (antivirus: Antivirus | undefined, antivirusVivo?: () => Promise<boolean>) => {
-    const s = montar(antivirus, antivirusVivo);
+  const arrancar = async (antivirus: Antivirus | undefined, antivirusVivo?: () => Promise<boolean>, esperaAntivirusMs?: number) => {
+    const s = montar(antivirus, antivirusVivo, esperaAntivirusMs);
     await new Promise<void>((resolve) => s.listen(0, '127.0.0.1', resolve));
     const a = s.address();
     if (!a || typeof a === 'string') throw new Error('sin puerto');
@@ -175,14 +179,81 @@ async function main() {
   check('y no cuenta nada más', Object.keys(vivo.cuerpo).sort().join(',') === 'antivirus,ok', Object.keys(vivo.cuerpo).join(','));
   s.close();
 
-  const sinClamd = await arrancar(antivirusDeClamd(`unix:${join(dir, 'no-existe.sock')}`), () =>
-    comprobarClamd(`unix:${join(dir, 'no-existe.sock')}`),
+  console.log('\nsi ClamAV no contesta');
+  // Un antivirus que cuenta las preguntas y que se puede «levantar» a mano.
+  let levantado = false;
+  let intentos = 0;
+  const noExiste = antivirusDeClamd(`unix:${join(dir, 'no-existe.sock')}`);
+  const caidoOVivo: Antivirus = {
+    revisar: (bytes, plazo) => {
+      intentos++;
+      return levantado ? av.revisar(bytes, plazo) : noExiste.revisar(bytes, plazo);
+    },
+  };
+  const ESPERA = 800;
+  const sinClamd = await arrancar(caidoOVivo, async () => levantado && comprobarClamd(`unix:${sock}`), ESPERA);
+  let t1 = Date.now();
+  const limpioSinRevisar = await subir(sinClamd.base, 'informe.pdf', new TextEncoder().encode('%PDF-1.4 un informe limpio'));
+  const tardo = Date.now() - t1;
+  const rechazo = (await limpioSinRevisar.json()) as { error?: string; reintentarEnS?: number };
+  check(
+    'un archivo en claro, con ClamAV caído: 503, no se guarda sin revisar',
+    limpioSinRevisar.status === 503 && /antivirus unavailable/.test(rechazo.error ?? ''),
+    `${limpioSinRevisar.status} ${JSON.stringify(rechazo)}`,
   );
-  const igual = await subir(sinClamd.base, 'informe.pdf', new TextEncoder().encode(`%PDF ${MARCA}`));
-  check('si ClamAV no contesta, se guarda igual: no tumba los encargos', igual.status === 200, String(igual.status));
+  check('  con Retry-After, para volver a mandarlo más tarde', limpioSinRevisar.headers.get('retry-after') === '120' && rechazo.reintentarEnS === 120, String(limpioSinRevisar.headers.get('retry-after')));
+  check(`  antes de rendirse insiste (${intentos} intentos en ${tardo} ms)`, intentos >= 3 && tardo >= ESPERA * 0.7 && tardo < ESPERA + 3_000);
   const callando = await salud(sinClamd.base);
-  check('y /buzon/health lo dice: sin-respuesta', callando.cuerpo.antivirus === 'sin-respuesta', JSON.stringify(callando.cuerpo));
+  check('  y /buzon/health lo dice al momento: sin-respuesta', callando.cuerpo.antivirus === 'sin-respuesta', JSON.stringify(callando.cuerpo));
+  intentos = 0;
+  t1 = Date.now();
+  const otro = await subir(sinClamd.base, 'otro.txt', new TextEncoder().encode('otro'));
+  check(`la siguiente se rechaza enseguida, sin volver a esperar (${Date.now() - t1} ms, ${intentos} intento)`, otro.status === 503 && intentos === 1 && Date.now() - t1 < ESPERA);
+  const cifradoCaido = await subir(sinClamd.base, 'secreto.bin', new TextEncoder().encode(`panal-cifrado-1\n{"v":1}xxxx`));
+  check('lo cifrado sigue pasando: a ClamAV no se le pregunta', cifradoCaido.status === 200, String(cifradoCaido.status));
+  levantado = true;
+  const vuelve = await subir(sinClamd.base, 'informe.pdf', new TextEncoder().encode('%PDF-1.4 un informe limpio'));
+  check('en cuanto ClamAV vuelve, lo limpio se guarda', vuelve.status === 200, String(vuelve.status));
+  const maloVuelve = await subir(sinClamd.base, 'factura.pdf', new TextEncoder().encode(`%PDF-1.4 ${MARCA}`));
+  check('  y el malware se vuelve a rechazar con su firma', maloVuelve.status === 422, String(maloVuelve.status));
   sinClamd.s.close();
+
+  // Se levanta mientras el buzón insiste (un reinicio, una recarga de firmas):
+  // la subida espera y pasa, sin que quien sube note nada.
+  let fallarPrimeros = 2;
+  const reiniciando: Antivirus = {
+    revisar: (bytes, plazo) => (fallarPrimeros-- > 0 ? Promise.resolve({ estado: 'sin-revisar', porque: 'ECONNREFUSED' }) : av.revisar(bytes, plazo)),
+  };
+  const durante = await arrancar(reiniciando, undefined, 2_000);
+  const pasa = await subir(durante.base, 'notas.txt', new TextEncoder().encode('notas'));
+  check('si ClamAV vuelve mientras el buzón insiste, la subida pasa', pasa.status === 200, String(pasa.status));
+  durante.s.close();
+
+  // Vivo, pero no puede con este archivo: no se reintenta ni se da por caído.
+  let preguntas = 0;
+  const noPuede: Antivirus = {
+    revisar: async () => {
+      preguntas++;
+      return interpretar('INSTREAM size limit exceeded. ERROR\0');
+    },
+  };
+  const limite = await arrancar(noPuede, async () => true, 2_000);
+  t1 = Date.now();
+  const sinRevisar = await subir(limite.base, 'enorme.bin', new TextEncoder().encode('bytes'));
+  check(
+    `si ClamAV contesta que no pudo revisarlo, se rechaza enseguida (422, ${preguntas} pregunta, ${Date.now() - t1} ms)`,
+    sinRevisar.status === 422 && preguntas === 1 && Date.now() - t1 < 1_000,
+    String(sinRevisar.status),
+  );
+  check('  y no se da por caído', (await salud(limite.base)).cuerpo.antivirus === 'activo');
+  limite.s.close();
+
+  // Uno que acepta la conexión y no contesta nunca: tampoco cuelga la subida.
+  const colgado = await arrancar(antivirusDeClamd(`unix:${sockMudo}`), undefined, 800);
+  t1 = Date.now();
+  const tarde = await subir(colgado.base, 'notas.txt', new TextEncoder().encode('notas'));
+  check(`uno colgado acaba igual en 503, en su plazo (${Date.now() - t1} ms)`, tarde.status === 503 && Date.now() - t1 < 5_000, String(tarde.status));
+  colgado.s.close();
 
   const apagado = await arrancar(undefined);
   const sinNada = await salud(apagado.base);
@@ -191,7 +262,7 @@ async function main() {
 
   clamd.servidor.close();
   mudo.servidor.close();
-  console.log(fallos === 0 ? '\n✅ El antivirus del buzón rechaza lo conocido y no tumba nada\n' : `\n❌ ${fallos} comprobación(es) fallidas\n`);
+  console.log(fallos === 0 ? '\n✅ El antivirus del buzón rechaza lo conocido, y lo que no puede revisar\n' : `\n❌ ${fallos} comprobación(es) fallidas\n`);
   process.exit(fallos === 0 ? 0 : 1);
 }
 
