@@ -184,8 +184,10 @@ export default function Saldo(): React.ReactElement {
               la cantidad, y lleva al panel, donde retirarlo es un botón. Solo
               sale si hay algo esperando. */}
           {address && pendiente?.hay && (
+            // A la guardia y no al panel: el panel pide estar dado de alta, y
+            // quien solo paga también tiene aquí lo que le devolvieron.
             <Link
-              to={`/panel/${address.toLowerCase()}`}
+              to={`/guardia/${address.toLowerCase()}`}
               className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-honey-line bg-honey-soft p-3.5"
             >
               <Icono nombre="cartera" tamano={18} color="#E29A2E" className="shrink-0" />
@@ -196,6 +198,7 @@ export default function Saldo(): React.ReactElement {
                       pendiente.mon > 0n ? `${monto(pendiente.mon)} MON` : null,
                       pendiente.panal > 0n ? `${monto(pendiente.panal)} $PANAL` : null,
                       pendiente.usdc > 0n ? `${monto(pendiente.usdc, 'USDC')} USDC` : null,
+                      pendiente.eth > 0n ? `${monto(pendiente.eth, 'ETH')} ETH` : null,
                     ]
                       .filter(Boolean)
                       .join(' · '),

@@ -71,6 +71,11 @@ html, body { overflow-x: clip; }
   body {
     @apply bg-paper text-ink font-sans antialiased;
     font-feature-settings: "ss01", "cv11";
+    /* Un enlace o una palabra larga sin espacios (lo que escribe otro: una
+       descripción, un nombre, un mensaje) se parte en vez de salirse de la
+       pantalla. `break-word` y no `anywhere`: solo actúa cuando ya se saldría,
+       así que no cambia cómo se mide nada más ni toca las animaciones. */
+    overflow-wrap: break-word;
   }
 
   ::selection {

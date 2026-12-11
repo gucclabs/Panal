@@ -9,12 +9,19 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
+import { formatUnits } from 'viem';
 import { Loader2, TriangleAlert } from 'lucide-react';
 import {
+  CADENA_BASE,
+  CADENA_MONAD,
+  DECIMALES_DE_TRATO,
   MAX_DESCRIPCION_TRATO,
   MAX_NOMBRE_TRATO,
   MINIMO_DE_TRATO,
-  MONEDAS_DE_TRATO,
+  MONEDAS_POR_CADENA,
+  NOMBRE_DE_CADENA,
+  importeDeTrato,
   PLAZO_MAX_DIAS,
   PLAZO_MIN_DIAS,
   contieneEnlaces,
@@ -27,6 +34,8 @@ import {
 } from '@panal/sdk';
 import { cn } from '@/lib/utils';
 import { sinMiles } from '@/lib/tratos';
+import { BASE_ENABLED, monedaEn } from '@/contracts/config';
+import { comprobarTopes } from '@/lib/pagarTrato';
 
 export interface OfertaEscrita {
   rol: RolDeTrato;
@@ -58,20 +67,39 @@ export default function FormularioDeOferta({
   const [nombre, setNombre] = useState(inicial?.contenido?.nombre ?? inicial?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(inicial?.contenido?.descripcion ?? '');
   const [precio, setPrecio] = useState(inicial?.terminos?.precio ?? '');
+  // Dónde se paga: se elige al empezar el trato y ya no cambia (va firmada en
+  // todas las ofertas). En una contraoferta viene dada.
+  const [cadena, setCadena] = useState<number>(inicial?.terminos?.cadena ?? CADENA_MONAD);
+  const monedas = MONEDAS_POR_CADENA[cadena] ?? MONEDAS_POR_CADENA[CADENA_MONAD]!;
   const [moneda, setMoneda] = useState<MonedaDeTrato>(inicial?.terminos?.moneda ?? 'USDC');
+  const elegirCadena = (c: number) => {
+    setCadena(c);
+    const deEsa = MONEDAS_POR_CADENA[c] ?? [];
+    if (!deEsa.includes(moneda)) setMoneda(deEsa[0] ?? 'USDC');
+  };
   const [plazo, setPlazo] = useState(String(inicial?.terminos?.plazoDias ?? 7));
   const [tocado, setTocado] = useState(false);
 
   const precioCanonico = normalizarPrecio(sinMiles(precio, i18n.language), moneda);
   const plazoDias = Number(plazo);
-  const terminos: TerminosDeTrato = { precio: precioCanonico ?? '', moneda, plazoDias };
+  const terminos: TerminosDeTrato = { precio: precioCanonico ?? '', moneda, plazoDias, cadena };
+  // En Base, los topes del escrow hasta la auditoría: un trato que no cabe no
+  // se podría pagar, así que se dice ahora y no al pagar.
+  const importe = precioCanonico && falloDeTerminos(terminos) === null ? importeDeTrato(terminos) : null;
+  const topes = useQuery({
+    queryKey: ['topes-de-base', moneda, importe?.toString()],
+    queryFn: () => comprobarTopes(cadena, monedaEn(cadena, moneda), importe!, moneda),
+    enabled: cadena === CADENA_BASE && importe !== null,
+    staleTime: 60_000,
+  });
+  const fueraDeTopes = cadena === CADENA_BASE && importe !== null ? (topes.data ?? null) : null;
   const fallo = useMemo(() => {
     if (!nombre.trim()) return 'nombre';
     if (!descripcion.trim()) return 'descripcion';
     if (!precioCanonico) return 'precio';
-    return falloDeTerminos(terminos);
+    return falloDeTerminos(terminos) ?? (fueraDeTopes ? 'tope' : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nombre, descripcion, precioCanonico, moneda, plazoDias]);
+  }, [nombre, descripcion, precioCanonico, moneda, plazoDias, cadena, fueraDeTopes]);
   const conEnlaces = contieneEnlaces(descripcion);
 
   const enviar = () => {
@@ -146,6 +174,29 @@ export default function FormularioDeOferta({
         )}
       </label>
 
+      {!rolFijo && BASE_ENABLED && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className={cn(etiqueta, 'mb-2')}>{t('trato.campos.cadena')}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {[CADENA_MONAD, CADENA_BASE].map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => elegirCadena(c)}
+                aria-pressed={cadena === c}
+                className={cn(
+                  'rounded-xl border px-4 py-3 text-[0.9375rem] font-semibold transition-colors',
+                  cadena === c ? 'border-honey bg-honey/10 text-ink' : 'border-line text-ink-2 hover:border-honey/60',
+                )}
+              >
+                {NOMBRE_DE_CADENA[c]}
+              </button>
+            ))}
+          </div>
+          <span className="text-[0.75rem] text-ink-3">{t('trato.campos.cadenaAyuda')}</span>
+        </fieldset>
+      )}
+
       <div className="grid grid-cols-[1fr_auto] gap-3">
         <label className="flex flex-col gap-1.5">
           <span className={etiqueta}>{t('trato.campos.precio')}</span>
@@ -160,7 +211,7 @@ export default function FormularioDeOferta({
         <label className="flex flex-col gap-1.5">
           <span className={etiqueta}>{t('trato.campos.moneda')}</span>
           <select className={cn(campo, 'pr-8')} value={moneda} onChange={(e) => setMoneda(e.target.value as MonedaDeTrato)}>
-            {MONEDAS_DE_TRATO.map((m) => (
+            {monedas.map((m) => (
               <option key={m} value={m}>
                 {m}
               </option>
@@ -178,6 +229,16 @@ export default function FormularioDeOferta({
           {fallo === 'precio'
             ? t('trato.campos.fallo.precio')
             : t('trato.campos.fallo.minimo', { minimo: MINIMO_DE_TRATO[moneda], moneda })}
+        </span>
+      )}
+      {fueraDeTopes && (
+        <span className="-mt-3 text-[0.75rem] text-red-600">
+          {t(fueraDeTopes.tope === 'encargo' ? 'trato.campos.fallo.tope' : 'trato.campos.fallo.topeTotal', {
+            maximo: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 6 }).format(
+              Number(formatUnits(fueraDeTopes.cabe, DECIMALES_DE_TRATO[moneda])),
+            ),
+            moneda,
+          })}
         </span>
       )}
 

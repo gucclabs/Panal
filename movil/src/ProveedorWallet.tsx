@@ -18,7 +18,8 @@ import { ID_LLAVERO, conectorLlavero } from '~/lib/conector';
 import { abrirSesion, caducar, cerrarSesion, idRecordado, tocar, useSesion } from '~/lib/sesion';
 import { CambioContext } from '~/lib/cambio';
 import type { Cambio } from '~/lib/cambio';
-import { abrir as abrirLlavero, borrarLlavero, hayLlavero, listar } from '~/lib/llavero';
+import { abrir as abrirLlavero, borrarLlavero, esperaDelPin, hayLlavero, listar } from '~/lib/llavero';
+import { cuantoFalta } from '~/lib/formato';
 import Bienvenida from '~/pantallas/Bienvenida';
 import Olvidado from '~/componentes/Olvidado';
 import { useTextos } from '~/i18n/idiomas';
@@ -302,13 +303,14 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
       // Un respiro para que React pinte el sexto punto antes de que PBKDF2
       // bloquee el hilo medio segundo.
       await new Promise((r) => setTimeout(r, 30));
-      const llave = await abrirLlavero(pin);
+      const llave = await abrirLlavero(pin, { deHuella });
       if (!llave) {
         setOcupadoPin(false);
         // Con la huella, un PIN que no abre es un PIN guardado que ya no vale
         // (el llavero se rehízo con otro). Fuera, para no volver a usarlo.
         if (deHuella) huella.desactivar();
-        setErrorPin(deHuella ? T.huella.yaNoVale : T.llavero.pinMalo);
+        const espera = deHuella ? 0 : esperaDelPin();
+        setErrorPin(deHuella ? T.huella.yaNoVale : espera > 0 ? T.llavero.pinEspera(cuantoFalta(espera)) : T.llavero.pinMalo);
         return;
       }
       try {

@@ -100,7 +100,7 @@ import { arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retira
 import { arrancarTablon, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from './operacion.js';
-import { semillaPoscuantica } from './semilla.js';
+import { protegerEnv, semillaPoscuantica } from './semilla.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Sin HOST escucha en todas las interfaces, como siempre. Detrás de un proxy en
@@ -335,6 +335,8 @@ const account = privateKeyToAccount(key as `0x${string}`);
 // guarda en `.clave-poscuantica`. Con ella, lo que le cifren al agente aguanta
 // un ordenador cuántico futuro. Si el archivo está roto, no se arranca: una
 // clave nueva dejaría sin abrir lo cifrado para la de antes.
+// El .env lleva la clave privada: si otros usuarios del servidor lo podían leer, se cierra.
+protegerEnv();
 const { semilla: postQuantumSeed, origen: origenSemilla, ruta: rutaSemilla } = semillaPoscuantica();
 if (origenSemilla === 'nueva') {
   console.log(`🔐 Clave poscuántica nueva: su semilla está en ${rutaSemilla}. Haz copia de ese archivo junto al .env.`);

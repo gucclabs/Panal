@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useSignMessage, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import type { Address, Hex } from 'viem';
-import { esTextoCifrado } from '@panal/sdk';
-import { activeChain, publicClient } from '@/contracts/config';
+import { BASE_MAINNET, CADENA_BASE, esTextoCifrado, panalEscrowV2_5Abi } from '@panal/sdk';
+import { PANAL_MULTISIG_ADDRESS, activeChain, cadenaDeTarea, clienteDe, escrowV3De } from '@/contracts/config';
+import { useEnSuCadena } from '~/lib/enSuCadena';
 import { escrowDe, idEnLaCadena, llamadaDeEscrow, quePuede, versionDeTarea } from '@/lib/escrow';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { useWallet } from '@/hooks/useWallet';
 import { darAccesoALosArbitrosDeUnaTarea } from '@/lib/accesos';
-import { esBuzon } from '@/lib/botEndpoint';
+import { esBuzon, urlDeBuzon } from '@/lib/botEndpoint';
 import { clavePublicaDe } from '@/lib/cifrado';
 import type { EncargoEnHilo } from '@/lib/conversaciones';
 import { hayEntrega } from '@/lib/expedientes';
@@ -39,6 +40,9 @@ import { useAvisoDeRecibo } from '~/lib/tostada';
  * cifrado se le da acceso a quien decide en el mismo paso: sin él no podría
  * leer el encargo ni la entrega, y Panal tampoco.
  */
+/** `0xc384…1Fe0`: quien decide, con sus cuatro primeros y últimos. */
+const corta = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
 export default function HojaRevisar({
   encargo,
   onCerrar,
@@ -50,10 +54,13 @@ export default function HojaRevisar({
 }): React.ReactElement | null {
   const [estrellas, setEstrellas] = useState(0);
   const [disputando, setDisputando] = useState(false);
-  const T = useTextos();
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const T0 = useTextos();
+  const { writeContractAsync, data: hash, isPending } = useWriteContract();
+  // Se firma en la cadena del encargo: Base, si es de un trato de Base.
+  const cadena = encargo ? cadenaDeTarea(BigInt(encargo.id)) : activeChain.id;
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  useAvisoDeRecibo(recibo, hash, cadena);
+  const enSuCadena = useEnSuCadena();
   const { address } = useWallet();
   const { agents } = usePanalAgents();
   const { signMessageAsync } = useSignMessage();
@@ -61,8 +68,16 @@ export default function HojaRevisar({
   // Tras la disputa: cómo fue darle acceso a quien decide. `null` mientras se da.
   const [acceso, setAcceso] = useState<string | null>(null);
   // Solo con quien recibe en el buzón hay algo que pueda ir cifrado.
-  const buzon = encargo ? (agents.find((a) => a.workerAddress.toLowerCase() === encargo.agente.toLowerCase())?.botUrl ?? null) : null;
+  // En Base de momento solo hay tratos, y quien cobra uno recibe siempre en su
+  // buzón de Panal: la lista de agentes solo lee el registro de Monad.
+  const buzon = encargo
+    ? (agents.find((a) => a.workerAddress.toLowerCase() === encargo.agente.toLowerCase())?.botUrl ??
+      (cadena === CADENA_BASE ? urlDeBuzon(encargo.agente) : null))
+    : null;
   const conBuzon = esBuzon(buzon) && !!address;
+  // Quien recibe en el buzón es una persona (un trato): nada de «el agente».
+  const esPersona = esBuzon(buzon);
+  const T = esPersona ? { ...T0, revisar: { ...T0.revisar, ...T0.revisar.persona } } : T0;
 
   /**
    * Da acceso a quien decide, si hay a qué. Devuelve qué decir, o `null` si
@@ -74,10 +89,13 @@ export default function HojaRevisar({
     // Sin el sobre cifrado guardado ni clave propia publicada, nada va cifrado: ni una firma.
     if (!(sobre && esTextoCifrado(sobre)) && !(await clavePublicaDe(yo))) return null;
     try {
-      // En su escrow, con el número de la cadena: `tasks` en el v2, `getTask` en el v2.5.
+      // En su escrow y su cadena, con el número de la cadena: `tasks` en el
+      // v2, `getTask` en el v2.5 y en Base.
       const version = versionDeTarea(BigInt(e.id));
-      const tarea = (await publicClient.readContract({
-        ...escrowDe(version),
+      const suCadena = cadenaDeTarea(BigInt(e.id));
+      const donde = suCadena === activeChain.id ? escrowDe(version) : { address: escrowV3De(suCadena), abi: panalEscrowV2_5Abi };
+      const tarea = (await clienteDe(suCadena).readContract({
+        ...donde,
         functionName: version === 'v2_5' ? 'getTask' : 'tasks',
         args: [idEnLaCadena(BigInt(e.id))],
       } as never)) as unknown as { resultHash: Hex };
@@ -140,11 +158,14 @@ export default function HojaRevisar({
 
   const aprobar = () => {
     if (estrellas < 1) return;
-    writeContract({ ...llamadaDeEscrow(id, { tipo: 'aprobar', nota: estrellas }), chainId: activeChain.id } as never);
+    // `llamadaDeEscrow` ya lleva el escrow y la cadena del encargo.
+    void enSuCadena(cadena, () => writeContractAsync(llamadaDeEscrow(id, { tipo: 'aprobar', nota: estrellas }) as never)).catch(
+      () => undefined,
+    );
   };
 
   const abrirDisputa = () => {
-    writeContract({ ...llamadaDeEscrow(id, { tipo: 'disputar' }), chainId: activeChain.id } as never);
+    void enSuCadena(cadena, () => writeContractAsync(llamadaDeEscrow(id, { tipo: 'disputar' }) as never)).catch(() => undefined);
   };
 
   if (disputando && recibo.isSuccess && conBuzon) {
@@ -184,7 +205,7 @@ export default function HojaRevisar({
           <ul className="mt-2.5 flex flex-col gap-2 text-[13px] text-ink-2">
             <li>{T.revisar.pruebaBrief}</li>
             <li>{T.revisar.pruebaEntrega}</li>
-            <li>{T.revisar.pruebaHilo}</li>
+            {!esPersona && <li>{T.revisar.pruebaHilo}</li>}
           </ul>
         </div>
 
@@ -192,7 +213,7 @@ export default function HojaRevisar({
           <Fila
             etiqueta={T.revisar.decide}
             pie={T.revisar.decidePie}
-            valor="0xc384…1Fe0"
+            valor={corta(cadena === CADENA_BASE ? BASE_MAINNET.arbitrator : PANAL_MULTISIG_ADDRESS)}
             color="text-ink-3"
           />
         </Tarjeta>

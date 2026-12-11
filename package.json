@@ -28,6 +28,7 @@
     "test:conversaciones": "tsx scripts/test-conversaciones.ts",
     "test:movil-importes": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-importes.ts",
     "test:movil-firmas": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-firmas.ts",
+    "test:movil-base": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-base.ts",
     "test:poscuantico-web": "tsx scripts/test-poscuantico-web.ts",
     "test:poscuantico-puente": "tsx --tsconfig movil/tsconfig.json scripts/test-poscuantico-puente.ts",
     "test:movil-wallets": "tsx scripts/test-movil-wallets.ts",

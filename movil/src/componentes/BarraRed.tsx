@@ -1,6 +1,8 @@
+import { useLocation } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
-import { activeChain } from '@/contracts/config';
+import { BASE_ENABLED, activeChain } from '@/contracts/config';
 import Icono from '~/componentes/Icono';
+import { useFirmandoFueraDeMonad } from '~/lib/enSuCadena';
 import { useTextos } from '~/i18n/idiomas';
 
 /**
@@ -12,11 +14,18 @@ import { useTextos } from '~/i18n/idiomas';
  * normal: se descubre al firmar, con la wallet ya abierta y un error suyo que
  * no explica nada. Enseñarlo antes convierte diez minutos de confusión en un
  * toque.
+ *
+ * Salvo Base en la pantalla de un trato, o mientras se firma algo de un
+ * encargo de Base: la wallet está ahí a propósito y vuelve a Monad al salir
+ * de la pantalla o en cuanto sale la firma (`~/lib/enSuCadena`).
  */
 export default function BarraRed(): React.ReactElement | null {
-  const { wrongNetwork, switchToMonad } = useWallet();
+  const { wrongNetwork, switchToMonad, chainId } = useWallet();
+  const { pathname } = useLocation();
+  const firmandoFuera = useFirmandoFueraDeMonad();
   const T = useTextos();
   if (!wrongNetwork) return null;
+  if (BASE_ENABLED && chainId === 8453 && (firmandoFuera || pathname.startsWith('/trato/'))) return null;
 
   return (
     <button

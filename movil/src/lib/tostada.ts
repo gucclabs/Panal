@@ -14,6 +14,8 @@ export interface Tostada {
   id: number;
   texto: string;
   hash?: `0x${string}`;
+  /** La cadena del hash, para el enlace al explorador: sin ella, Monad. */
+  cadena?: number;
   tipo: 'exito' | 'error';
 }
 
@@ -55,6 +57,8 @@ export function useTostada(): Tostada | null {
 export function useAvisoDeRecibo(
   recibo: { isSuccess: boolean; isError: boolean },
   hash: `0x${string}` | undefined,
+  /** La cadena de la firma (Base en los encargos de tratos de Base). */
+  cadena?: number,
 ): void {
   const T = useTextos();
   const avisado = useRef<string | null>(null);
@@ -62,10 +66,10 @@ export function useAvisoDeRecibo(
     if (!hash || avisado.current === hash) return;
     if (recibo.isSuccess) {
       avisado.current = hash;
-      tostar({ texto: T.comun.confirmado, hash, tipo: 'exito' });
+      tostar({ texto: T.comun.confirmado, hash, cadena, tipo: 'exito' });
     } else if (recibo.isError) {
       avisado.current = hash;
-      tostar({ texto: T.comun.noSeConfirmo, hash, tipo: 'error' });
+      tostar({ texto: T.comun.noSeConfirmo, hash, cadena, tipo: 'error' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recibo.isSuccess, recibo.isError, hash]);

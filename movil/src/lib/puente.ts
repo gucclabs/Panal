@@ -40,6 +40,7 @@ import { decodeFunctionData, getAddress, hexToString, isAddress, isAddressEqual,
 import type { Abi, Address, Hex, TypedDataDefinition } from 'viem';
 import { erc20Abi } from 'viem';
 import {
+  CADENA_BASE,
   MAX_PARTES_POSCUANTICAS,
   X402_NATIVE,
   esClavePoscuanticaValida,
@@ -51,12 +52,17 @@ import {
 } from '@panal/sdk';
 import { panalRegistryV2Abi, panalTokenAbi } from '@/contracts/abis';
 import {
+  BASE_ENABLED,
+  PANAL_ESCROW_BASE_ADDRESS,
   PANAL_PRICES_ADDRESS,
   PANAL_REGISTRY_V3_ADDRESS,
   PANAL_TOKEN_ADDRESS,
+  USDC_BASE_ADDRESS,
   V2_5_ENABLED,
   activeChain,
+  registroDe,
 } from '@/contracts/config';
+import { cadenaDelLlavero, cadenaPermitida, usarCadena } from '~/lib/cadenaDelLlavero';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
 import { EN_PLAY } from '~/lib/canal';
 import { abrirEnlaceDeTrato } from '~/lib/enlaceDeTrato';
@@ -84,6 +90,19 @@ export const ORIGEN_PANAL = 'https://panal.lat';
 
 /** La red, en el formato de WalletConnect. */
 export const CADENA = `eip155:${activeChain.id}`;
+
+/**
+ * Base, para pagar y cobrar desde la web los tratos acordados ahí. Se aprueba
+ * junto a Monad en la sesión; lo que se firma en Base pasa por la política de
+ * Base (solo lo de los tratos), que es otra que la de Monad.
+ */
+export const CADENA_BASE_WC = 'eip155:8453';
+export const CADENAS_WC: readonly string[] = BASE_ENABLED ? [CADENA, CADENA_BASE_WC] : [CADENA];
+
+/** El chainId de una cadena de WalletConnect (`eip155:8453` → 8453), o null si no es de Panal. */
+export function cadenaDeWC(c: string): number | null {
+  return CADENAS_WC.includes(c) ? Number(c.split(':')[1]) : null;
+}
 
 /**
  * Abrir partes poscuánticas para la web: la web no tiene la semilla (está en
@@ -171,16 +190,16 @@ export function espaciosAprobados(
 ): Record<string, { chains: string[]; accounts: string[]; methods: string[]; events: string[] }> {
   for (const [clave, e] of Object.entries(propuesta.requiredNamespaces ?? {})) {
     const cadenas = clave.includes(':') ? [clave] : (e.chains ?? []);
-    if (!clave.startsWith('eip155') || cadenas.some((c) => c !== CADENA)) {
-      throw new Error(`la web exige ${cadenas.join(', ') || clave}, y esta wallet solo usa ${CADENA}`);
+    if (!clave.startsWith('eip155') || cadenas.some((c) => !CADENAS_WC.includes(c))) {
+      throw new Error(`la web exige ${cadenas.join(', ') || clave}, y esta wallet solo usa ${CADENAS_WC.join(', ')}`);
     }
     const sinMetodo = (e.methods ?? []).filter((m) => !(METODOS as readonly string[]).includes(m));
     if (sinMetodo.length) throw new Error(`la web exige ${sinMetodo.join(', ')}`);
   }
   return {
     eip155: {
-      chains: [CADENA],
-      accounts: [`${CADENA}:${getAddress(direccion)}`],
+      chains: [...CADENAS_WC],
+      accounts: CADENAS_WC.map((c) => `${c}:${getAddress(direccion)}`),
       methods: [...METODOS],
       events: [...EVENTOS],
     },
@@ -195,8 +214,9 @@ export type Peticion =
   | { tipo: 'red' }
   | { tipo: 'mensaje'; texto: string }
   | { tipo: 'permit'; token: Address; importe: bigint; a: Address; caduca: number }
-  | { tipo: 'pagoMon'; importe: bigint; a: Address }
-  | { tipo: 'encargo'; agente: Address; importe: bigint; moneda: Address }
+  /** `cadena`: la nativa que se manda, MON en Monad y ETH en Base (el regalo de gas de un trato). */
+  | { tipo: 'pagoMon'; importe: bigint; a: Address; cadena?: number }
+  | { tipo: 'encargo'; agente: Address; importe: bigint; moneda: Address; cadena?: number }
   /** `moneda`: el token que se aprueba ($PANAL o, en el v2.5, USDC). */
   | { tipo: 'aprobar'; importe: bigint; para: 'escrow' | 'tablon'; moneda: Address }
   | { tipo: 'escrow'; funcion: string }
@@ -239,13 +259,20 @@ function llamada(abi: Abi, datos: Hex): { functionName: string; args?: readonly 
  * firmar. Lo que sí la necesita se lee aquí y lo comprueba la política después
  * de aceptar, con lo armado.
  */
-export function describir(metodo: string, params: unknown, cuenta: Address, ahora = Date.now()): Peticion {
+export function describir(
+  metodo: string,
+  params: unknown,
+  cuenta: Address,
+  ahora = Date.now(),
+  /** La cadena de la petición (su `chainId` de WalletConnect). Sin ella, Monad. */
+  cadena: number = activeChain.id,
+): Peticion {
   const bloqueada = (motivo: string): Peticion => ({ tipo: 'bloqueada', motivo });
   try {
     switch (metodo) {
       case 'wallet_switchEthereumChain': {
         const [p] = (params ?? []) as [{ chainId?: string }];
-        return Number(BigInt(p?.chainId ?? '0x0')) === activeChain.id
+        return cadenaPermitida(Number(BigInt(p?.chainId ?? '0x0')))
           ? { tipo: 'red' }
           : bloqueada(`cambiar a la red ${String(p?.chainId)}`);
       }
@@ -305,6 +332,8 @@ export function describir(metodo: string, params: unknown, cuenta: Address, ahor
         const valor = enBigInt(t.value);
         const datos = (t.data && t.data !== '0x' ? t.data : '0x') as Hex;
         if (valor < 0n) return bloqueada(`un importe ilegible (${String(t.value)})`);
+        // En Base solo lo de los tratos, y con las direcciones de Base.
+        if (cadena !== activeChain.id) return describirEnBase(a, datos, valor, cadena, ahora);
 
         // Una transferencia de MON a secas: solo el pago de un mensaje en MON.
         if (datos === '0x') {
@@ -382,6 +411,41 @@ export function describir(metodo: string, params: unknown, cuenta: Address, ahor
 }
 
 /**
+ * Una transacción que la web pide firmar en Base: solo lo de los tratos (el
+ * escrow de Base, su registro, el `approve` de USDC de Base al escrow y el
+ * regalo de gas en ETH). Lo que no es eso, la política de Base lo bloquea.
+ */
+function describirEnBase(a: Address, datos: Hex, valor: bigint, cadena: number, ahora: number): Peticion {
+  if (cadena !== CADENA_BASE) return { tipo: 'bloqueada', motivo: `una transacción en la red ${cadena}` };
+  if (datos === '0x') {
+    if (valor === 0n) return { tipo: 'bloqueada', motivo: 'una transacción vacía' };
+    return { tipo: 'pagoMon', importe: valor, a, cadena };
+  }
+  if (isAddressEqual(a, PANAL_ESCROW_BASE_ADDRESS)) {
+    const l = llamada(abiDelEscrow('v2_5'), datos);
+    if (!l) return { tipo: 'bloqueada', motivo: `una llamada que el escrow de Base no tiene (${datos.slice(0, 10)})` };
+    if (l.functionName === 'createTask') {
+      const { worker, currency, amount } = datosDeCreateTask('v2_5', l.args ?? []);
+      return { tipo: 'encargo', agente: getAddress(worker), importe: amount, moneda: getAddress(currency), cadena };
+    }
+    revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
+    return { tipo: 'escrow', funcion: l.functionName };
+  }
+  if (isAddressEqual(a, USDC_BASE_ADDRESS)) {
+    revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
+    const l = llamada(erc20Abi as Abi, datos);
+    const [, importe] = (l?.args ?? []) as readonly [Address, bigint];
+    return { tipo: 'aprobar', importe, para: 'escrow', moneda: getAddress(a) };
+  }
+  if (isAddressEqual(a, registroDe(CADENA_BASE))) {
+    revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
+    const l = llamada(panalRegistryV2Abi as Abi, datos);
+    return { tipo: 'registro', funcion: l?.functionName ?? '?' };
+  }
+  return { tipo: 'bloqueada', motivo: `una transacción en Base a ${a}, que no es de los tratos de Panal` };
+}
+
+/**
  * Al aceptar en la hoja: arma en la política justo lo que se enseñó.
  *
  * Lo armado vale para una firma y caduca a los pocos minutos, como cuando lo
@@ -391,13 +455,13 @@ export function describir(metodo: string, params: unknown, cuenta: Address, ahor
 export function armar(p: Peticion, ahora = Date.now()): void {
   switch (p.tipo) {
     case 'encargo':
-      permitirEncargo({ worker: p.agente, amount: p.importe, currency: p.moneda }, ahora);
+      permitirEncargo({ worker: p.agente, amount: p.importe, currency: p.moneda, cadena: p.cadena }, ahora);
       return;
     case 'permit':
       permitirPago({ spender: p.a, value: p.importe, token: p.token }, ahora);
       return;
     case 'pagoMon':
-      permitirPago({ spender: p.a, value: p.importe, token: X402_NATIVE }, ahora);
+      permitirPago({ spender: p.a, value: p.importe, token: X402_NATIVE, cadena: p.cadena }, ahora);
       return;
     case 'mensaje':
       if (esMensajeDeTrato(p.texto)) permitirMensajeDeTrato(p.texto, ahora);
@@ -464,6 +528,8 @@ export interface PeticionPuente {
   params: unknown;
   /** La cuenta con la que se conectó la web. */
   cuenta: Address;
+  /** La cadena donde se firma: la de la petición de WalletConnect (Monad o Base). */
+  cadena: number;
 }
 
 export interface SesionPuente {
@@ -659,11 +725,12 @@ async function recibir(
   const responder = (r: { result: unknown } | { error: { code: number; message: string } }) =>
     c.respond({ topic: e.topic, response: { id: e.id, jsonrpc: '2.0', ...r } });
 
-  if (!cuenta || e.params.chainId !== CADENA) {
-    await responder({ error: { code: 4100, message: `Esta wallet solo firma en ${CADENA}.` } });
+  const cadena = cadenaDeWC(e.params.chainId);
+  if (!cuenta || cadena === null) {
+    await responder({ error: { code: 4100, message: `Esta wallet solo firma en ${CADENAS_WC.join(', ')}.` } });
     return;
   }
-  const d = describir(method, params, cuenta);
+  const d = describir(method, params, cuenta, Date.now(), cadena);
   if (d.tipo === 'red') {
     await responder({ result: null });
     return;
@@ -673,7 +740,7 @@ async function recibir(
     cambiar({ aviso: { tipo: 'rechazada', detalle: d.motivo } });
     return;
   }
-  encolar({ id: e.id, topic: e.topic, metodo: method, params, cuenta });
+  encolar({ id: e.id, topic: e.topic, metodo: method, params, cuenta, cadena });
 }
 
 function obtenerCliente(): Promise<ClienteWC> {
@@ -831,7 +898,7 @@ export async function firmarPeticion(
     if (!activa || !isAddressEqual(activa, p.cuenta)) {
       throw new Error(`la web está conectada con ${p.cuenta}, y la wallet abierta es otra`);
     }
-    const d = describir(p.metodo, p.params, p.cuenta);
+    const d = describir(p.metodo, p.params, p.cuenta, Date.now(), p.cadena);
     if (d.tipo === 'bloqueada') throw new FirmaBloqueada(d.motivo);
     armar(d);
     let result: unknown;
@@ -839,7 +906,14 @@ export async function firmarPeticion(
       if (!abrir) throw new Error('esta versión de la app no abre lo cifrado para la web');
       result = abrir(p.cuenta, d.partes, d.para);
     } else {
-      result = await firmar({ method: p.metodo, params: p.params });
+      // En la cadena de la petición, y después la wallet vuelve a la suya.
+      const antes = cadenaDelLlavero();
+      usarCadena(p.cadena);
+      try {
+        result = await firmar({ method: p.metodo, params: p.params });
+      } finally {
+        usarCadena(antes);
+      }
     }
     await c.respond({ topic: p.topic, response: { id: p.id, jsonrpc: '2.0', result } });
   } catch (e) {

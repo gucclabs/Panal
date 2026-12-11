@@ -30,8 +30,9 @@ export interface TxReceiptState {
   receipt: TransactionReceipt | undefined;
 }
 
-export function useTxReceipt(hash: `0x${string}` | undefined): TxReceiptState {
-  const { isLoading, isSuccess, data } = useWaitForTransactionReceipt({ hash });
+export function useTxReceipt(hash: `0x${string}` | undefined, chainId?: number): TxReceiptState {
+  // Sin cadena, la primera de wagmi (Monad); una tx de Base se espera en Base.
+  const { isLoading, isSuccess, data } = useWaitForTransactionReceipt({ hash, ...(chainId ? { chainId } : {}) });
   const recibido = isSuccess && data !== undefined;
   return {
     confirming: isLoading,

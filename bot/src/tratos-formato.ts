@@ -14,16 +14,19 @@ import { keccak256, parseUnits, toBytes, type Address, type Hex } from 'viem';
 export const TRATO_V1 = 'panal-trato-1';
 /** El formato 2: la cadena del pago va dentro de lo que se firma (ver el SDK). */
 export const TRATO_V2 = 'panal-trato-2';
-export const CADENAS_DE_TRATO: readonly number[] = [143];
+export const CADENAS_DE_TRATO: readonly number[] = [143, 8453];
 export const CADENA_DE_LOS_TRATOS_V1 = 143;
-export const NOMBRE_DE_CADENA: Readonly<Record<number, string>> = { 143: 'Monad' };
+export const NOMBRE_DE_CADENA: Readonly<Record<number, string>> = { 143: 'Monad', 8453: 'Base' };
 
 export type RolDeTrato = 'paga' | 'cobra';
-export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON';
-export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON'];
-export const MONEDAS_POR_CADENA: Readonly<Record<number, readonly MonedaDeTrato[]>> = { 143: ['$PANAL', 'USDC', 'MON'] };
-export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18 };
-export const MINIMO_DE_TRATO: Record<MonedaDeTrato, string> = { $PANAL: '1', USDC: '0.01', MON: '0.001' };
+export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON' | 'ETH';
+export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON', 'ETH'];
+export const MONEDAS_POR_CADENA: Readonly<Record<number, readonly MonedaDeTrato[]>> = {
+  143: ['$PANAL', 'USDC', 'MON'],
+  8453: ['USDC', 'ETH'],
+};
+export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18, ETH: 18 };
+export const MINIMO_DE_TRATO: Record<MonedaDeTrato, string> = { $PANAL: '1', USDC: '0.01', MON: '0.001', ETH: '0.00001' };
 export const PLAZO_MIN_DIAS = 1;
 export const PLAZO_MAX_DIAS = 60;
 export const MAX_OFERTAS_TRATO = 20;
@@ -103,6 +106,8 @@ export function falloDeTerminos(t: TerminosDeTrato): 'moneda' | 'precio' | 'mini
   if (t.cadena !== undefined) {
     if (!Number.isSafeInteger(t.cadena) || !CADENAS_DE_TRATO.includes(t.cadena)) return 'moneda';
     if (!(MONEDAS_POR_CADENA[t.cadena] ?? []).includes(t.moneda)) return 'moneda';
+  } else if (!MONEDAS_POR_CADENA[CADENA_DE_LOS_TRATOS_V1]!.includes(t.moneda)) {
+    return 'moneda';
   }
   if (normalizarPrecio(t.precio, t.moneda) !== t.precio) return 'precio';
   if (importeDeTrato(t) < parseUnits(MINIMO_DE_TRATO[t.moneda], DECIMALES_DE_TRATO[t.moneda])) return 'minimo';

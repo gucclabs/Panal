@@ -3,8 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSignMessage } from 'wagmi';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
-import { currencySymbol } from '@/contracts/config';
+import { cadenaDeTarea, simboloEn } from '@/contracts/config';
 import { ESTADO } from '@/lib/conversaciones';
+import type { EncargoEnHilo } from '@/lib/conversaciones';
+import HojaRevisar from '~/componentes/HojaRevisar';
+import AccionDelEncargo from '~/componentes/AccionDelEncargo';
+import { useEncargoPorRevisar } from '~/lib/revisarEntrega';
 import {
   briefSignMessage,
   buildBriefUrl,
@@ -17,7 +21,7 @@ import {
   urlDeBuzon,
 } from '@/lib/botEndpoint';
 import { getTaskBrief, getTaskSobre } from '@/lib/taskBriefs';
-import { descifrarTexto, esTextoCifrado } from '@panal/sdk';
+import { descifrarTexto, esDeBase, esTextoCifrado } from '@panal/sdk';
 import type { Address } from 'viem';
 import { abrirArchivo, miClave } from '@/lib/cifrado';
 import { esDelTablon } from '@/lib/tablonReglas';
@@ -76,7 +80,7 @@ export default function Expediente(): React.ReactElement {
   const { id } = useParams();
   const navegar = useNavigate();
   const { address } = useWallet();
-  const { tasks, loading } = useMyTasks();
+  const { tasks, loading, refetch } = useMyTasks();
   const { signMessageAsync } = useSignMessage();
 
   const [trayendo, setTrayendo] = useState(false);
@@ -85,6 +89,12 @@ export default function Expediente(): React.ReactElement {
   /** La conversación con quien hace el trabajo, si recibe en el buzón. */
   const [conConversacion, setConConversacion] = useState(false);
   const [conPruebas, setConPruebas] = useState(false);
+  /**
+   * El encargo tal como estaba al abrir la hoja de revisar. Se guarda: al
+   * disputar, la lista se refresca a «en disputa» y la hoja, si dependiera de
+   * ella, se cerraría a mitad de darles acceso a los jueces.
+   */
+  const [revisando, setRevisando] = useState<EncargoEnHilo | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   /**
    * La firma se guarda porque la MISMA abre el texto y todos los archivos.
@@ -96,17 +106,22 @@ export default function Expediente(): React.ReactElement {
   /** Cuánto va la descarga de un archivo grande, por hash (de 0 a 1). */
   const [avance, setAvance] = useState<Record<string, number>>({});
   const [copiando, setCopiando] = useState(false);
-  const T = useTextos();
+  const T0 = useTextos();
   const [aviso, setAviso] = useState<string | null>(null);
   // Cambia al guardar la entrega, y con eso se rearma el expediente.
   const [version, setVersion] = useState(0);
 
   const tarea = tasks.find((t) => t.id.toString() === id);
   const { data: datosAgente } = useAgente(tarea?.worker);
+  // Quien recibe en el buzón de Panal es una persona (un trato): nada de «el agente».
+  const esPersona = esBuzon(datosAgente?.botUrl ?? null);
+  const T = esPersona ? { ...T0, expediente: { ...T0.expediente, ...T0.expediente.persona } } : T0;
+  // Entregado y por aprobar: la hoja de revisar, que antes solo abría el chat.
+  const paraRevisar = useEncargoPorRevisar(tarea);
 
   const e = useMemo<Expe | null>(() => {
     if (!tarea || !address) return null;
-    return armar(tarea, currencySymbol(tarea.currency), address);
+    return armar(tarea, simboloEn(tarea.currency, cadenaDeTarea(tarea.id)), address);
     // `version` entra a propósito: la entrega recién guardada está en
     // localStorage, y sin esto la pantalla seguiría diciendo que no la tienes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -472,6 +487,25 @@ export default function Expediente(): React.ReactElement {
           </span>
         </div>
 
+        {/* Entregado y por aprobar: lo primero que tiene que ver quien paga. */}
+        {paraRevisar && (
+          <button
+            type="button"
+            onClick={() => setRevisando(paraRevisar)}
+            className="pulsable tocable flex shrink-0 items-center gap-3 rounded-[14px] border border-honey-line bg-honey-soft p-3.5 text-left"
+          >
+            <Icono nombre="check" tamano={18} color="#E29A2E" grosor={2.2} className="shrink-0" />
+            <div className="min-w-0 grow">
+              <p className="text-[13.5px] font-semibold text-honey">{T.expediente.revisarTitulo}</p>
+              <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-2">{T.expediente.revisarPie}</p>
+            </div>
+          </button>
+        )}
+
+        {/* Recuperar el depósito, cobrar tras la revisión o cerrar la disputa:
+            lo que antes solo se podía hacer desde la web. */}
+        {tarea && <AccionDelEncargo tarea={tarea} simbolo={e.cadena.simbolo} onHecho={() => void refetch()} />}
+
         {/* Con quien recibe en el buzón —una persona— se puede hablar dentro
             del encargo, que ya está pagado. Uno con servidor propio no lo lee. */}
         {tarea && esBuzon(datosAgente?.botUrl ?? null) && !esDelTablon(e.cliente) && (
@@ -519,9 +553,14 @@ export default function Expediente(): React.ReactElement {
           <Fila k={T.expediente.hashEntrega} v={cortaHash(e.cadena.resultHash)} />
         </div>
 
-        {/* Cada paso con su transacción, para copiar el hash cuando se quiera. */}
-        <Seccion titulo={T.pasos.titulo} />
-        <PasosDelEncargo id={e.id} />
+        {/* Cada paso con su transacción, para copiar el hash cuando se quiera.
+            Salen del indexador, que aún no lee Base. */}
+        {!esDeBase(BigInt(e.id)) && (
+          <>
+            <Seccion titulo={T.pasos.titulo} />
+            <PasosDelEncargo id={e.id} />
+          </>
+        )}
 
         <Seccion titulo={T.expediente.enTuTelefono} />
 
@@ -738,6 +777,16 @@ export default function Expediente(): React.ReactElement {
           encargo={{ id: tarea.id, client: tarea.client, worker: tarea.worker }}
           base={datosAgente.botUrl}
           onCerrar={() => setConConversacion(false)}
+        />
+      )}
+      {revisando && (
+        <HojaRevisar
+          encargo={revisando}
+          onCerrar={() => setRevisando(null)}
+          onHecho={() => {
+            setRevisando(null);
+            void refetch();
+          }}
         />
       )}
       {conPruebas && tarea && (

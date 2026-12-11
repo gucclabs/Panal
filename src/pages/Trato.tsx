@@ -20,11 +20,13 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSendTransaction, useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
-import { parseEther, type Address } from 'viem';
+import { formatUnits, parseEther, type Address } from 'viem';
 import { toast } from 'sonner';
 import {
   CADUCIDAD_TRATO_DIAS,
   descifrarOferta,
+  DECIMALES_DE_TRATO,
+  cadenaDeTerminos,
   esClaveDeTrato,
   esIdDeTrato,
   leTocaA,
@@ -44,9 +46,9 @@ import ConversacionDelEncargo from '@/components/dashboard/ConversacionDelEncarg
 import EmptyState from '@/components/EmptyState';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { useWallet } from '@/hooks/useWallet';
-import { ensureActiveChain } from '@/lib/ensureChain';
+import { ensureChain } from '@/lib/ensureChain';
 import { enlaceTratoEnApp, esAndroid } from '@/lib/deepLinks';
-import { activeChain, publicClient } from '@/contracts/config';
+import { clienteDe, nativaDe, nombreDeCadena } from '@/contracts/config';
 import { prepararLogo } from '@/lib/logoImagen';
 import { cn } from '@/lib/utils';
 import {
@@ -67,6 +69,7 @@ import {
 import { esRechazoDeFirma, mensajeDeFallo } from '@/lib/fallosDeTrato';
 import {
   AdjuntosParaOtros,
+  FueraDeLosTopes,
   SinClaveDeQuienCobra,
   comprobarPagoDeTrato,
   destinatariosDelTrato,
@@ -79,13 +82,13 @@ import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntos
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { claveDelFallo, claveDelFalloAlSubirAdjunto } from '@/lib/archivosGrandes';
 import {
-  REGALO_DE_GAS_MON,
-  SALDO_JUSTO_WEI,
   buzonParaConversar,
   fichaParaCobrar,
   puedeCobrar,
   registrarParaCobrar,
+  regaloDeGas,
   reservaDeAlta,
+  saldoJusto,
 } from '@/lib/registrarParaCobrar';
 
 /** «7 días», «1 día», «7 days»: con la unidad de cada idioma, sin plurales a mano. */
@@ -227,7 +230,9 @@ export default function Trato() {
   const contenidoAcordado = acordada ? (contenidos[acordada.n - 1] ?? null) : null;
 
   return (
-    <div className="container-hive max-w-2xl py-10">
+    // `overflow-wrap: anywhere` se hereda: un enlace o una palabra larga sin
+    // espacios se parte en vez de salirse de la pantalla en un móvil.
+    <div className="container-hive max-w-2xl break-words py-10 [overflow-wrap:anywhere]">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-2xl bg-honey/15 text-honey-deep">
@@ -343,7 +348,8 @@ export default function Trato() {
                 nombreQuienPaga={nombreDe('paga')}
                 firmar={(message) => signMessageAsync({ message })}
                 escribir={async (ll) => {
-                  if (!(await ensureActiveChain({ connected, chainId, switchChainAsync }))) throw new Error('red');
+                  const enLaSuya = cadenaDeTerminos(acordada.terminos);
+                  if (!(await ensureChain({ connected, chainId, switchChainAsync }, enLaSuya))) throw new Error('red');
                   return writeContractAsync(ll as never);
                 }}
               />
@@ -359,9 +365,12 @@ export default function Trato() {
                 nombreQuienCobra={nombreDe('cobra')}
                 idioma={i18n.language}
                 firmar={(message) => signMessageAsync({ message })}
-                antesDeEscribir={() => ensureActiveChain({ connected, chainId, switchChainAsync })}
+                antesDeEscribir={() => ensureChain({ connected, chainId, switchChainAsync }, cadenaDeTerminos(acordada.terminos))}
                 escribir={(ll) => writeContractAsync(ll as never)}
-                regalar={(to) => sendTransactionAsync({ to, value: parseEther(REGALO_DE_GAS_MON), chainId: activeChain.id })}
+                regalar={(to) => {
+                  const enLaSuya = cadenaDeTerminos(acordada.terminos);
+                  return sendTransactionAsync({ to, value: parseEther(regaloDeGas(enLaSuya)), chainId: enLaSuya });
+                }}
                 alPagar={() => void consulta.refetch()}
               />
             )}
@@ -460,6 +469,7 @@ function TarjetaDeOferta({
       <p className="mt-3 font-mono text-[1.75rem] font-semibold leading-none text-ink">{importeLegible(oferta.terminos, idioma)}</p>
       <p className="mt-2 text-[0.875rem] text-ink-2">
         {t('trato.plazoEn', { dias: diasLegibles(oferta.terminos.plazoDias, idioma) })} ·{' '}
+        {oferta.terminos.cadena !== undefined && <>{t('trato.enCadena', { cadena: nombreDeCadena(oferta.terminos.cadena) })} · </>}
         {esMia
           ? t(oferta.rol === 'paga' ? 'trato.pagasTu' : 'trato.cobrasTu')
           : t(oferta.rol === 'paga' ? 'trato.pagaNombre' : 'trato.cobraNombre', { nombre })}
@@ -510,10 +520,12 @@ function Pagado({
   // La conversación del encargo vive en el buzón de quien cobra. Solo para las
   // dos partes, y solo si el pago cuadra: con un encargo colado no se habla.
   const { paga } = partesDe(trato);
+  const acordadaPagada = trato.ofertas.find((o) => o.n === trato.aceptado?.n);
+  const cadenaPagada = acordadaPagada ? cadenaDeTerminos(acordadaPagada.terminos) : null;
   const buzon = useQuery({
-    queryKey: ['buzon-de-trato', cobra],
-    queryFn: () => buzonParaConversar(cobra!),
-    enabled: !!miRol && !!cobra && pago.isSuccess && pago.data === null,
+    queryKey: ['buzon-de-trato', cobra, cadenaPagada],
+    queryFn: () => buzonParaConversar(cobra!, cadenaPagada!),
+    enabled: !!miRol && !!cobra && cadenaPagada !== null && pago.isSuccess && pago.data === null,
     staleTime: 5 * 60_000,
   });
   const [conversando, setConversando] = useState(false);
@@ -818,14 +830,16 @@ function PanelCobrar({
   escribir: Parameters<typeof registrarParaCobrar>[0]['escribir'];
 }) {
   const { t, i18n } = useTranslation();
+  // Todo en la cadena del trato: su registro, y el gas en su nativa.
+  const cadena = cadenaDeTerminos(terminos);
   const estado = useQuery({
-    queryKey: ['puede-cobrar', yo],
-    queryFn: () => puedeCobrar(yo),
+    queryKey: ['puede-cobrar', yo, cadena],
+    queryFn: () => puedeCobrar(yo, cadena),
     refetchInterval: 15_000,
   });
   const saldo = useQuery({
-    queryKey: ['saldo-mon', yo],
-    queryFn: () => publicClient.getBalance({ address: yo }),
+    queryKey: ['saldo-nativo', yo, cadena],
+    queryFn: () => clienteDe(cadena).getBalance({ address: yo }),
     refetchInterval: 15_000,
   });
   const [miNombre, setMiNombre] = useState(nombre === t('trato.laOtraPersona') ? '' : nombre);
@@ -884,7 +898,7 @@ function PanelCobrar({
     }
   };
 
-  const sinGas = !registrada && saldo.data !== undefined && saldo.data < SALDO_JUSTO_WEI;
+  const sinGas = !registrada && saldo.data !== undefined && saldo.data < saldoJusto(cadena);
 
   return (
     <div className={tarjeta}>
@@ -935,14 +949,15 @@ function PanelCobrar({
 
       {sinGas && (
         <Aviso icono={<Fuel size={16} aria-hidden />} tono="neutro">
-          {t('trato.aceptado.sinMon', { nombre: nombreQuienPaga })}
+          {t('trato.aceptado.sinMon', { nombre: nombreQuienPaga, moneda: nativaDe(cadena) })}
         </Aviso>
       )}
       {falta !== null && (
         <Aviso icono={<TriangleAlert size={16} aria-hidden />}>
           {t('trato.aceptado.faltaGas', {
-            falta: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 3 }).format(Number(falta) / 1e18),
+            falta: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: cadena === 8453 ? 6 : 3 }).format(Number(falta) / 1e18),
             nombre: nombreQuienPaga,
+            moneda: nativaDe(cadena),
           })}
         </Aviso>
       )}
@@ -1000,14 +1015,16 @@ function PanelPagar({
   alPagar: () => void;
 }) {
   const { t } = useTranslation();
+  // Quien cobra tiene que poder cobrar en la cadena del trato: su registro y su gas.
+  const cadena = cadenaDeTerminos(oferta.terminos);
   const estado = useQuery({
-    queryKey: ['puede-cobrar', cobra],
-    queryFn: () => puedeCobrar(cobra),
+    queryKey: ['puede-cobrar', cobra, cadena],
+    queryFn: () => puedeCobrar(cobra, cadena),
     refetchInterval: 10_000,
   });
   const saldo = useQuery({
-    queryKey: ['saldo-mon', cobra],
-    queryFn: () => publicClient.getBalance({ address: cobra }),
+    queryKey: ['saldo-nativo', cobra, cadena],
+    queryFn: () => clienteDe(cadena).getBalance({ address: cobra }),
     refetchInterval: 15_000,
   });
   const [regalando, setRegalando] = useState(false);
@@ -1033,15 +1050,16 @@ function PanelPagar({
     [t, nombreQuienCobra],
   );
   const archivos = useAdjuntosDelEncargo({ tope: MAX_ADJUNTO_BYTES, destinatarios: listo ? destinatarios : null, avisar });
-  const monLegible = new Intl.NumberFormat(idioma).format(Number(REGALO_DE_GAS_MON));
-  const necesitaGas = saldo.data !== undefined && saldo.data < SALDO_JUSTO_WEI;
+  const monLegible = new Intl.NumberFormat(idioma, { maximumFractionDigits: 6 }).format(Number(regaloDeGas(cadena)));
+  const nativa = nativaDe(cadena);
+  const necesitaGas = saldo.data !== undefined && saldo.data < saldoJusto(cadena);
 
   const mandarGas = async () => {
     if (!(await antesDeEscribir())) return;
     setRegalando(true);
     try {
       const tx = await regalar(cobra);
-      await publicClient.waitForTransactionReceipt({ hash: tx });
+      await clienteDe(cadena).waitForTransactionReceipt({ hash: tx });
       await saldo.refetch();
       toast(t('trato.aceptado.regaloEnviado', { nombre: nombreQuienCobra }));
     } catch (err) {
@@ -1077,7 +1095,16 @@ function PanelPagar({
       if (err instanceof SinClaveDeQuienCobra) toast.error(t('trato.aceptado.sinClaveCobra', { nombre: nombreQuienCobra }));
       else if (err instanceof TratoManipulado) toast.error(t('trato.errores.manipulado'));
       else if (err instanceof AdjuntosParaOtros) toast.error(t('hire.attach.grandesOtraVez'));
-      else if (!esRechazoDeFirma(err)) toast.error(t('trato.aceptado.errorPago'));
+      else if (err instanceof FueraDeLosTopes) {
+        toast.error(
+          t(err.tope === 'encargo' ? 'trato.campos.fallo.tope' : 'trato.campos.fallo.topeTotal', {
+            maximo: new Intl.NumberFormat(idioma, { maximumFractionDigits: 6 }).format(
+              Number(formatUnits(err.cabe, DECIMALES_DE_TRATO[oferta.terminos.moneda])),
+            ),
+            moneda: oferta.terminos.moneda,
+          }),
+        );
+      } else if (!esRechazoDeFirma(err)) toast.error(t('trato.aceptado.errorPago'));
     } finally {
       setPaso(null);
       setSubiendo(null);
@@ -1157,14 +1184,14 @@ function PanelPagar({
         <div className="rounded-2xl border border-line bg-cream p-5">
           <p className="flex items-center gap-2 text-[0.9375rem] font-semibold text-ink">
             <Fuel size={16} aria-hidden />
-            {t('trato.aceptado.regaloTitulo', { nombre: nombreQuienCobra })}
+            {t('trato.aceptado.regaloTitulo', { nombre: nombreQuienCobra, moneda: nativa })}
           </p>
           <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
-            {t('trato.aceptado.regaloTexto', { mon: monLegible })}
+            {t('trato.aceptado.regaloTexto', { mon: monLegible, moneda: nativa })}
           </p>
           <button type="button" onClick={() => void mandarGas()} disabled={regalando} className={cn(botonSecundario, 'mt-3')}>
             {regalando && <Loader2 size={14} className="animate-spin" aria-hidden />}
-            {t('trato.aceptado.regalo', { mon: monLegible })}
+            {t('trato.aceptado.regalo', { mon: monLegible, moneda: nativa })}
           </button>
         </div>
       )}

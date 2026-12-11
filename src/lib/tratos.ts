@@ -192,8 +192,12 @@ export async function crearTrato(p: {
    */
   para?: Destinatario;
 }): Promise<TratoLeido> {
+  // La cadena la elige quien lo crea (Monad o Base) y va firmada en todas las
+  // ofertas; sin elegir, Monad.
   const terminos: TerminosDeTrato =
-    FORMATO_DE_LOS_TRATOS_NUEVOS === 2 ? { ...sinCadena(p.terminos), cadena: activeChain.id } : sinCadena(p.terminos);
+    FORMATO_DE_LOS_TRATOS_NUEVOS === 2
+      ? { ...sinCadena(p.terminos), cadena: p.terminos.cadena ?? activeChain.id }
+      : sinCadena(p.terminos);
   const oferta = await ofertaFirmada(p.id, 1, p.de, p.rol, terminos, p.contenido, p.clave, p.firmar);
   // El verificador: con él, el buzón solo deja entrar a quien tenga el enlace entero.
   const verificador = verificadorDeAcceso(accesoDeTrato(p.clave, p.id));
@@ -341,14 +345,13 @@ export async function bloquearCuenta(cuenta: Address, otra: Address, bloquear: b
 }
 
 /**
- * En qué formato salen los tratos nuevos. Todo lee y comprueba ya el 2 (la
- * cadena firmada), pero se crean en el 1 hasta que la app que lo lee esté en
- * los teléfonos: una app anterior toma un trato del 2 por manipulado. Mientras
- * Panal solo esté en Monad no se pierde nada: un trato del 1 es de Monad por
- * definición (`cadenaDeTerminos`) y ni la web ni la app lo pagan en otra.
- * Tiene que pasar a 2 antes de abrir tratos en otra cadena.
+ * En qué formato salen los tratos nuevos: el 2, con la cadena firmada, desde
+ * que hay tratos en Base (11-dic-2026). Un trato del 1 sigue siendo de Monad
+ * por definición (`cadenaDeTerminos`), y los que ya existen se leen igual.
+ * Una app anterior a la 2.55 toma un trato del 2 por manipulado: por eso
+ * cambia junto con la APK que lo lee.
  */
-export const FORMATO_DE_LOS_TRATOS_NUEVOS: 1 | 2 = 1;
+export const FORMATO_DE_LOS_TRATOS_NUEVOS: 1 | 2 = 2;
 
 /** Unos términos sin la cadena, como los del formato 1. */
 function sinCadena(t: TerminosDeTrato): TerminosDeTrato {

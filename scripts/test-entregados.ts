@@ -116,6 +116,9 @@ check('no se sale de su carpeta', sanitizeFileName('../../etc/passwd') === 'pass
 check('ni por la barra de Windows', sanitizeFileName('..\\..\\secreto.txt') === 'secreto.txt');
 check('no empieza por punto', !sanitizeFileName('...oculto').startsWith('.'));
 check('y el alfabeto del cliente se respeta', sanitizeFileName('两个整数相除.pdf') === '两个整数相除.pdf');
+check('sin el carácter que invierte el texto (foto‮gpj.apk se veía como fotokpa.jpg)', sanitizeFileName('foto\u202Egpj.apk') === 'fotogpj.apk');
+check('ni los que aíslan o incrustan una dirección', sanitizeFileName('factura\u2067fdp.apk\u2069') === 'facturafdp.apk');
+check('pero el ZWNJ del persa se queda (no esconde nada)', sanitizeFileName('می\u200cخواهم.pdf') === 'می\u200cخواهم.pdf');
 
 console.log('\n── De dónde se baja ──\n');
 

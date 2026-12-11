@@ -22,12 +22,13 @@ import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { useContractAction } from '@/hooks/useContractAction';
 import { useAccesoEnDisputa } from '@/hooks/useAccesoEnDisputa';
 import {
-  EXPLORER_TX,
-  PANAL_ESCROW_V2_5_ADDRESS,
   PANAL_ESCROW_V2_ADDRESS,
   activeChain,
-  currencySymbol,
+  cadenaDeTarea,
   enUnidades,
+  escrowV3De,
+  explorerTxEn,
+  simboloEn,
 } from '@/contracts/config';
 import { panalEscrowV2Abi } from '@/contracts/abis';
 import { DISPUTA_CADUCA_S, etiquetaTarea, idEnLaCadena, llamadaDeEscrow } from '@/lib/escrow';
@@ -60,6 +61,8 @@ function DisputeEntry({
   const conPruebas = !esDelTablon(task.client);
 
   const es25 = task.version === 'v2_5';
+  // El V3 de su cadena: una tarea de Base se lee en el escrow de Base.
+  const cadenaTarea = cadenaDeTarea(task.id);
   // En el v2 se lee aparte; en el v2.5 viene con la tarea.
   const { data: disputedAtV2 } = useReadContract({
     address: PANAL_ESCROW_V2_ADDRESS,
@@ -72,19 +75,19 @@ function DisputeEntry({
   const disputedAt = es25 ? task.disputedAt : disputedAtV2;
   // v2.5: la decisión de los jueces autónomos, si la hay, y si ya se puede cumplir.
   const { data: fallo } = useReadContract({
-    address: PANAL_ESCROW_V2_5_ADDRESS,
+    address: escrowV3De(cadenaTarea),
     abi: panalEscrowV2_5Abi,
     functionName: 'rulings',
     args: [idEnLaCadena(task.id)],
-    chainId: activeChain.id,
+    chainId: cadenaTarea,
     query: { enabled: es25, refetchInterval: 60_000, retry: 1 },
   });
   const { data: falloCumplible } = useReadContract({
-    address: PANAL_ESCROW_V2_5_ADDRESS,
+    address: escrowV3De(cadenaTarea),
     abi: panalEscrowV2_5Abi,
     functionName: 'isRulingFinalizable',
     args: [idEnLaCadena(task.id)],
-    chainId: activeChain.id,
+    chainId: cadenaTarea,
     query: { enabled: es25, refetchInterval: 60_000, retry: 1 },
   });
   const decision = (() => {
@@ -131,7 +134,7 @@ function DisputeEntry({
                 una disputa por 100 $PANAL se anunciaba como 100 MON: en la pantalla
                 donde se discute cuanto dinero hay en juego. */}
             <span className="font-mono">
-              {formatMonEs(enUnidades(task.amountWei, task.currency))} {currencySymbol(task.currency)}
+              {formatMonEs(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaTarea)}
             </span>
             {t('dash.dispute.locked')}
           </p>
@@ -181,7 +184,7 @@ function DisputeEntry({
               <span className="inline-flex items-center gap-2 font-mono text-[0.8125rem] text-ink-2">
                 {action.mined && action.txHash ? (
                   <a
-                    href={EXPLORER_TX(action.txHash)}
+                    href={explorerTxEn(cadenaTarea, action.txHash)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 transition-colors hover:border-honey hover:text-honey-deep"

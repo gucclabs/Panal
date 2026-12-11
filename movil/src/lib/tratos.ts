@@ -15,6 +15,9 @@
  */
 
 import { ErrorDeTrato, TratoManipulado } from '@/lib/tratos';
+import { FueraDeLosTopes } from '@/lib/pagarTrato';
+import { formatUnits } from 'viem';
+import { DECIMALES_DE_TRATO } from '@panal/sdk';
 import { esRechazoDeFirma, falloDeDirigido } from '@/lib/fallosDeTrato';
 import { FirmaBloqueada, permitirMensajeDeTrato } from '~/lib/signingPolicy';
 import type { Textos } from '~/i18n/idiomas';
@@ -41,6 +44,13 @@ export function falloDeTrato(T: Textos, err: unknown): string | null {
   if (esRechazoDeFirma(err)) return null;
   // Lo que respondió el buzón no cuadra con las firmas: no se sigue.
   if (err instanceof TratoManipulado) return T.trato.errores.manipulado;
+  // Los topes del escrow de Base: cuánto admite, en la moneda del trato.
+  if (err instanceof FueraDeLosTopes) {
+    const cuanto = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(
+      Number(formatUnits(err.cabe, DECIMALES_DE_TRATO[err.moneda])),
+    );
+    return err.tope === 'encargo' ? T.trato.campos.fallo.tope(cuanto, err.moneda) : T.trato.campos.fallo.topeTotal(cuanto, err.moneda);
+  }
   if (err instanceof ErrorDeTrato) {
     if (err.codigo === 'not your turn' || err.codigo.startsWith('deal is')) return T.trato.errores.turno;
     // Quien entra por primera vez trae el acceso del enlace; sin él, el enlace no estaba entero.

@@ -10,7 +10,7 @@ import 'dotenv/config';
 import { isAddress, getAddress, type Address } from 'viem';
 import { BOT_LANGS, DEFAULT_LANG, isBotLang, type BotLang } from './i18n.js';
 import { sinBarraFinal } from './net.js';
-import { V2_5_MAINNET, type ConfigV2_5 } from './v2_5.js';
+import { BASE_MAINNET, V2_5_MAINNET, type ConfigBase, type ConfigV2_5 } from './v2_5.js';
 
 export type BotMode = 'notifier' | 'worker' | 'indexer' | 'buzon';
 
@@ -74,6 +74,12 @@ export interface BotConfig {
    * v2_5.ts.
    */
   v2_5: ConfigV2_5 | null;
+  /**
+   * Panal en Base (11-dic-2026): de momento el buzón lee de ahí los encargos
+   * de los tratos pagados en Base (números desde dos mil millones). Por
+   * defecto, los de mainnet; con `BASE_ESCROW_ADDRESS=off` el bot no mira Base.
+   */
+  base: ConfigBase | null;
   /**
    * Chat de Telegram al que el indexador manda las señales de vigilancia del
    * tablón (contracts/TABLON-SECURITY.md), con el mismo TELEGRAM_BOT_TOKEN.
@@ -370,6 +376,21 @@ export function loadConfig(): BotConfig {
                 ? null
                 : (envAddress('PANAL_NAMES_V2_ADDRESS', false) ?? getAddress(V2_5_MAINNET.names)),
             desdeBloque: process.env.V2_5_BLOQUE?.trim() ? envInt('V2_5_BLOQUE', 0, 0) : V2_5_MAINNET.desdeBloque,
+          },
+    base:
+      env('BASE_ESCROW_ADDRESS')?.toLowerCase() === 'off'
+        ? null
+        : {
+            rpcUrl: env('BASE_RPC_URL') ?? 'https://mainnet.base.org',
+            escrow: envAddress('BASE_ESCROW_ADDRESS', false) ?? getAddress(BASE_MAINNET.escrow),
+            tablon: getAddress(BASE_MAINNET.tablon),
+            reputation: getAddress(BASE_MAINNET.reputation),
+            bans: getAddress(BASE_MAINNET.bans),
+            prices: getAddress(BASE_MAINNET.prices),
+            usdc: envAddress('BASE_USDC_ADDRESS', false) ?? getAddress(BASE_MAINNET.usdc),
+            registry: getAddress(BASE_MAINNET.registry),
+            names: getAddress(BASE_MAINNET.names),
+            desdeBloque: BASE_MAINNET.desdeBloque,
           },
     vigilanciaChatId: env('VIGILANCIA_TELEGRAM_CHAT_ID') ?? null,
     dashboardUrl: env('DASHBOARD_URL') ?? 'https://panal.lat/dashboard',

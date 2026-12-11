@@ -209,6 +209,9 @@ export async function fetchResultText(
     // En cabeceras, no en la query: por ahí acababan en el log del proxy.
     const res = await fetch(url, {
       signal: controller.signal,
+      // El endpoint es del agente: una redirección llevaría la firma del
+      // cliente a otro sitio, o la petición a la red interna del servidor.
+      redirect: 'error',
       headers: {
         accept: 'application/json',
         'x-panal-address': client,

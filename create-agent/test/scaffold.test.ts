@@ -218,6 +218,11 @@ async function main(): Promise<void> {
     return Boolean(otra && otra !== key);
   })());
   check('el .env está ignorado por git', readFileSync(join(dest, '.gitignore'), 'utf8').includes('.env'));
+  // Lleva la clave privada: con los permisos por defecto (644) la leía
+  // cualquier otro usuario del servidor.
+  if (process.platform !== 'win32') {
+    check('el .env solo lo puede leer su dueño (600)', (statSync(join(dest, '.env')).mode & 0o777) === 0o600, (statSync(join(dest, '.env')).mode & 0o777).toString(8));
+  }
   check('la semilla de la clave poscuántica está ignorada por git', readFileSync(join(dest, '.gitignore'), 'utf8').split('\n').includes('.clave-poscuantica'));
   check('el .env.example explica la semilla poscuántica', readFileSync(join(dest, '.env.example'), 'utf8').includes('# PANAL_POSTQUANTUM_SEED='));
   // Lo que no puede aparecer aquí es una CLAVE PRIVADA (0x + 64 hex). Hay otras

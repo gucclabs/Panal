@@ -425,10 +425,12 @@ async function main(): Promise<void> {
   mkdirSync(dest, { recursive: true });
   copyTemplate(dest, name, links, t);
   const envExample = writeEnvExample(dest, t);
+  // Solo para su dueño (600): lleva la clave privada de la wallet del agente, y
+  // con los permisos por defecto cualquier otro usuario del servidor la leía.
   writeFileSync(
     join(dest, '.env'),
     envExample.replace('AGENT_PRIVATE_KEY=', `AGENT_PRIVATE_KEY=${privateKey}`),
-    'utf8',
+    { encoding: 'utf8', mode: 0o600 },
   );
 
   // Su cara desde el primer minuto. El servidor de la plantilla ya sirve este

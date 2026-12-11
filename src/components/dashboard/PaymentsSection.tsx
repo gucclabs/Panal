@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { formatEther } from 'viem';
 import { toast } from 'sonner';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
+import { panalEscrowV2_5Abi } from '@panal/sdk';
 import type { Address } from 'viem';
 import { useReadContract } from 'wagmi';
 import TxHash from '@/components/TxHash';
@@ -24,8 +25,12 @@ import {
   PANAL_ESCROW_ADDRESS,
   V2_ENABLED,
   activeChain,
+  clienteDe,
   currencySymbol,
   enUnidades,
+  escrowV3De,
+  explorerTxEn,
+  nombreDeCadena,
   publicClient,
   type SimboloMoneda,
 } from '@/contracts/config';
@@ -34,8 +39,9 @@ import { escrowDe } from '@/lib/escrow';
 import { formatMonEs } from './data';
 
 /** La etiqueta de cada moneda. */
-const ETIQUETA: Record<SimboloMoneda, string> = {
+const ETIQUETA: Record<SimboloMoneda | 'ETH', string> = {
   MON: 'payments.rowNative',
+  ETH: 'payments.rowEth',
   $PANAL: 'payments.rowToken',
   USDC: 'payments.rowUsdc',
 };
@@ -62,6 +68,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
       <div>
         <p className="eyebrow text-ink-3">
           {t(ETIQUETA[symbol])}
+          {p.cadena !== activeChain.id && ` · ${nombreDeCadena(p.cadena)}`}
           {p.version === 'v2' && ` · ${t('payments.escrowAnterior')}`}
         </p>
         <p className="mt-1 font-mono text-[2rem] font-medium leading-none text-ink">
@@ -73,7 +80,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
         {action.txHash && !action.mined ? (
           <a
-            href={EXPLORER_TX(action.txHash)}
+            href={explorerTxEn(p.cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -84,7 +91,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
           </a>
         ) : action.mined && action.txHash ? (
           <a
-            href={EXPLORER_TX(action.txHash)}
+            href={explorerTxEn(p.cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-olive/40 bg-olive/10 px-4 py-2 font-mono text-[12px] text-olive transition-colors hover:border-olive"
@@ -98,14 +105,16 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
             onClick={async () => {
               // Gas fijado a mano: sin él, Monad puede cobrar por retirar más
               // de lo que se retira. Ver `gasDeRetirada`.
+              // Cada escrow en su cadena: el de Base se retira en Base.
+              const enBase = p.cadena !== activeChain.id;
               const llamada = {
-                ...escrowDe(p.version),
+                ...(enBase ? { address: escrowV3De(p.cadena), abi: panalEscrowV2_5Abi } : escrowDe(p.version)),
                 functionName: 'withdraw',
                 args: [token],
               } as const;
               try {
-                const gas = await gasDeRetirada(publicClient as never, { ...llamada, account: address as Address });
-                void action.run({ ...llamada, gas });
+                const gas = await gasDeRetirada(clienteDe(p.cadena) as never, { ...llamada, account: address as Address });
+                void action.run({ ...llamada, gas, chainId: p.cadena });
               } catch {
                 toast(t('dashReal.txFailed'), { description: t('dashReal.gasFueraDeRango') });
               }
@@ -138,7 +147,8 @@ export default function PaymentsSection() {
    */
   const filas = pendientes.pendientes.filter(
     (p) =>
-      (p.version === 'v2_5' && p.simbolo !== 'USDC') || (p.cantidad !== undefined && p.cantidad > 0n),
+      (p.version === 'v2_5' && p.cadena === activeChain.id && p.simbolo !== 'USDC') ||
+      (p.cantidad !== undefined && p.cantidad > 0n),
   );
 
   const { data: pending, refetch: refetchPending } = useReadContract({
@@ -177,7 +187,7 @@ export default function PaymentsSection() {
       {V2_ENABLED &&
         filas.map((p) => (
           <PendingRow
-            key={`${p.version}-${p.currency}`}
+            key={`${p.cadena}-${p.version}-${p.currency}`}
             p={p}
             onMined={() => {
               pendientes.refetch();

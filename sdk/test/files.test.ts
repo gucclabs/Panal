@@ -94,6 +94,14 @@ test('un nombre con ruta no puede salirse de su carpeta', () => {
   assert.equal(sanitizeFileName('informe.pdf'), 'informe.pdf');
 });
 
+test('un nombre no puede disfrazar su extensión invirtiendo el texto', () => {
+  // «foto‮gpj.apk» se ve como «fotokpa.jpg»: es un instalable.
+  assert.equal(sanitizeFileName('foto\u202Egpj.apk'), 'fotogpj.apk');
+  assert.equal(sanitizeFileName('factura\u2067fdp.exe\u2069'), 'facturafdp.exe');
+  // El ZWNJ del persa o el hindi no esconde nada y se queda.
+  assert.equal(sanitizeFileName('می\u200cخواهم.pdf'), 'می\u200cخواهم.pdf');
+});
+
 test('un nombre que se queda en nada se rechaza', () => {
   assert.throws(() => sanitizeFileName('../'));
   assert.throws(() => sanitizeFileName('...'));

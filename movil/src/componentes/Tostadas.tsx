@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { EXPLORER_TX } from '@/contracts/config';
+import { activeChain, explorerTxEn } from '@/contracts/config';
 import { quitarTostada, useTostada } from '~/lib/tostada';
 import Icono from '~/componentes/Icono';
 import { useTextos } from '~/i18n/idiomas';
@@ -46,7 +46,7 @@ export default function Tostadas({ conPestanas }: { conPestanas: boolean }): Rea
         <p className="min-w-0 grow text-[13px] font-medium leading-snug">{t.texto}</p>
         {t.hash && (
           <a
-            href={EXPLORER_TX(t.hash)}
+            href={explorerTxEn(t.cadena ?? activeChain.id, t.hash)}
             target="_blank"
             rel="noreferrer"
             onClick={(e) => e.stopPropagation()}

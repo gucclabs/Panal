@@ -245,6 +245,15 @@ async function main(): Promise<void> {
     );
     check('las cifras cuentan los dos escrows', stats.includes('V3'), stats.split('\n')[2]);
 
+    // Los tratos pagados en Base (11-dic-2026) van desde dos mil millones. Antes
+    // caían en el escrow de Monad y salían «no existe» con su contador.
+    const taskBase = await mcp.callTool('panal_get_task', { task_id: 2_000_000_000 });
+    check(
+      'un número de Base se busca en el escrow de Base',
+      taskBase.startsWith('Task #2000000000 (a deal on Base') || taskBase.includes('on the Base escrow'),
+      taskBase.split('\n')[0],
+    );
+
     console.log('\n── 4. Entradas inválidas: mensaje claro, nunca una excepción ──');
 
     check(

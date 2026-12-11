@@ -88,6 +88,15 @@
     color: #f2effa;
     font-family: Inter, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    /* Un enlace, una dirección o una palabra larga sin espacios (lo que escribe
+       otra persona: la descripción de un trato, un nombre, un mensaje) se parte
+       donde haga falta en vez de ensanchar la pantalla. `anywhere` también
+       cuenta al medir lo mínimo que ocupa un elemento flexible, y eso es lo que
+       evita que una fila con texto largo empuje lo demás fuera. Lo que debe
+       quedarse en una línea ya lleva `truncate` o `whitespace-nowrap`. Los
+       WebView sin `anywhere` se quedan con `break-word`. */
+    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
     /* En un WebView el rebote y la selección al mantener pulsado delatan que
        esto no es nativo. Quitarlos es la mitad de que parezca una app. */
     overscroll-behavior: none;

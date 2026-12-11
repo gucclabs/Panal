@@ -546,10 +546,25 @@ enseña la wallet («5 USDC en Monad, 7 días»). La pone la primera oferta y no
 cambia: una oferta sin ella, o con otra, es `'formato'` para `comprobarTrato` y
 `400 bad format` para el buzón. Los tratos sin `cadena` son del formato 1, se
 firman exactamente como antes y son de Monad (`cadenaDeTerminos`).
-`CADENAS_DE_TRATO` dice qué cadenas se admiten (hoy solo Monad, 143),
-`MONEDAS_POR_CADENA` las monedas de cada una, y `ofertaDelFormato` si una oferta
-encaja en su trato. Un trato en cualquier cadena que no sea Monad tiene que
-ser del formato 2.
+`CADENAS_DE_TRATO` dice qué cadenas se admiten (Monad, 143, y Base, 8453),
+`MONEDAS_POR_CADENA` las monedas de cada una ($PANAL, USDC y MON en Monad; USDC
+y ETH en Base), y `ofertaDelFormato` si una oferta encaja en su trato. Un trato
+en cualquier cadena que no sea Monad tiene que ser del formato 2.
+
+**Tratos en Base (desde la 0.43).** `BASE_MAINNET` tiene las direcciones de
+Panal en Base (`base` es la cadena de viem) y `BASE_DESDE_BLOQUE` el bloque en
+que se desplegaron. Los encargos de Base llevan fuera de la cadena dos mil
+millones más (`idDeBase`, `esDeBase`, `PRIMER_ID_BASE`), e `idEnLaCadena` le
+quita el desplazamiento a cualquiera. Varias direcciones son las mismas en
+Monad y en Base pero son otros contratos: guarda la cadena junto a la
+dirección. Hasta la auditoría externa el escrow de Base tiene topes por moneda,
+`limits(token)` y `held(token)` en `panalEscrowBaseTopesAbi`; `falloDeTopes`
+dice antes de firmar si un importe pasa del tope por encargo (`'encargo'`) o
+del total bloqueado (`'total'`). `PanalClient` lee Monad: un encargo de Base
+se lee con `leerTareaDeBase(clienteDeBase, id)` (la misma forma, `TareaV2_5`;
+`null` si ese número aún no existe), y `monedaEnBase` dice su moneda (ETH o
+USDC). Pedirle a `getTask` un número de Base lanza un error en vez de leer otro
+contrato.
 
 **A una dirección en vez de con un enlace (desde la 0.40).** Si la otra persona
 ya usa Panal (publicó su clave de cifrado), el trato le puede llegar directo a

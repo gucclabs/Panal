@@ -60,7 +60,7 @@ import { esDelTablon } from '@/lib/tablonReglas';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import { usePendientes } from '@/hooks/usePendientes';
 import { panalEscrowV2_5Abi } from '@panal/sdk';
-import { diasAmpliables, etiquetaTarea, finDeRevision, idEnLaCadena, llamadaDeEscrow, quePuede } from '@/lib/escrow';
+import { diasAmpliables, esDeBase, etiquetaTarea, finDeRevision, idEnLaCadena, llamadaDeEscrow, quePuede } from '@/lib/escrow';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import ResultDialog from '@/components/dashboard/ResultDialog';
@@ -70,10 +70,11 @@ import { useAccesoEnDisputa } from '@/hooks/useAccesoEnDisputa';
 import type { ContractActionRequest } from '@/hooks/useContractAction';
 import { shortAddress } from '@/hooks/useWallet';
 import {
-  PANAL_ESCROW_V2_5_ADDRESS,
+  cadenaDeTarea,
+  escrowV3De,
+  simboloEn,
   PANAL_ESCROW_V2_ADDRESS,
   activeChain,
-  currencySymbol,
   enUnidades,
 } from '@/contracts/config';
 import { panalEscrowV2Abi } from '@/contracts/abis';
@@ -187,12 +188,14 @@ export default function TasksSection({ perspective }: { perspective: Perspective
   /** Ampliar el plazo (v2.5): cuántos días más. */
   const [diasMas, setDiasMas] = useState(3);
   /** La propuesta de reparto en pie de la tarea del diálogo (v2.5). */
+  // En el escrow de la cadena de la tarea: Base tiene su propio V3.
+  const cadenaDelDialogo = dialog ? cadenaDeTarea(dialog.task.id) : activeChain.id;
   const propuesta = useReadContract({
-    address: PANAL_ESCROW_V2_5_ADDRESS,
+    address: escrowV3De(cadenaDelDialogo),
     abi: panalEscrowV2_5Abi,
     functionName: 'proposals',
     args: [dialog && dialog.task.version === 'v2_5' ? idEnLaCadena(dialog.task.id) : 0n],
-    chainId: activeChain.id,
+    chainId: cadenaDelDialogo,
     query: { enabled: dialog?.kind === 'settle' && dialog.task.version === 'v2_5', refetchInterval: 10_000 },
   });
   const propuestaEnPie = (() => {
@@ -311,7 +314,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
    */
   // Cada escrow guarda su saldo: el de la tarea es el de su versión.
   const pendientes = usePendientes();
-  const quedaPorRetirar = (task: RealTask): boolean => pendientes.de(task.version, task.currency) > 0n;
+  const quedaPorRetirar = (task: RealTask): boolean =>
+    pendientes.de(task.version, task.currency, cadenaDeTarea(task.id)) > 0n;
   const mine = useMemo(
     () => tasks.filter((tk) => (perspective === 'proveedor' ? tk.role === 'worker' : tk.role === 'client')),
     [tasks, perspective],
@@ -669,17 +673,22 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           className="border-b border-line last:border-0 hover:bg-cream/70"
         >
           <td className="whitespace-nowrap py-3.5 pl-3 pr-3 font-mono text-[0.8125rem] text-ink-2 sm:pl-5">
-            {/* El número abre sus pasos y la transacción de cada uno. */}
-            <button
-              type="button"
-              onClick={() => setPasosDe(task.id)}
-              title={t('pasos.ver')}
-              aria-label={`${etiquetaTarea(task.id)} · ${t('pasos.ver')}`}
-              className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 underline decoration-dotted underline-offset-4 transition-colors hover:bg-honey-soft hover:text-honey-deep"
-            >
-              {etiquetaTarea(task.id)}
-              <ListChecks size={13} aria-hidden />
-            </button>
+            {/* El número abre sus pasos y la transacción de cada uno. Los de
+                Base todavía no: los pasos salen del indexador, que aún no lee Base. */}
+            {esDeBase(task.id) ? (
+              <span className="inline-flex px-1.5 py-1">{etiquetaTarea(task.id)}</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPasosDe(task.id)}
+                title={t('pasos.ver')}
+                aria-label={`${etiquetaTarea(task.id)} · ${t('pasos.ver')}`}
+                className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 underline decoration-dotted underline-offset-4 transition-colors hover:bg-honey-soft hover:text-honey-deep"
+              >
+                {etiquetaTarea(task.id)}
+                <ListChecks size={13} aria-hidden />
+              </button>
+            )}
           </td>
           <td className="px-3 py-3.5">
             <span className="flex items-center gap-2">
@@ -702,7 +711,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
             </span>
           </td>
           <td className="whitespace-nowrap px-3 py-3.5 font-mono text-[0.8125rem] text-ink">
-            {formatMonEs(enUnidades(task.amountWei, task.currency))} {currencySymbol(task.currency)}
+            {formatMonEs(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaDeTarea(task.id))}
           </td>
           <td className="px-3 py-3.5">
             <StatusBadge status={task.status} />
@@ -1076,7 +1085,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                     );
                   })()}
                   <div className="rounded-xl border border-line bg-cream p-4 font-mono text-[0.8125rem] text-ink-2">
-                    {t('tasks.escrowAmount')}: {formatMonEs(enUnidades(dialog.task.amountWei, dialog.task.currency))} {currencySymbol(dialog.task.currency)}
+                    {t('tasks.escrowAmount')}: {formatMonEs(enUnidades(dialog.task.amountWei, dialog.task.currency))} {simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))}
                   </div>
 
                   {dialog.kind === 'deliver' && (

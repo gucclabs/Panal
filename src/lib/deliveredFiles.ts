@@ -66,6 +66,12 @@ export function sanitizeFileName(name: string): string {
     // que la regla que avisa de ellos no aplica.
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, '')
+    // Los que cambian el sentido del texto: con U+202E «foto‮gpj.apk» se ve
+    // como «fotokpa.jpg» y es un instalable. Solo esos (incrustar, forzar y
+    // aislar): los de ancho cero U+200C y U+200D se quedan, que el persa, el
+    // hindi o un emoji compuesto los necesitan y no esconden nada. Igual en el
+    // SDK y en el buzón, o la descarga pediría otro nombre.
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/^\.+/, '')
     .trim();
   return limpio.slice(0, 120);

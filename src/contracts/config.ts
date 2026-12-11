@@ -8,8 +8,8 @@
  * fuerza Monad testnet (10143) solo para desarrollo (ver MAINNET.md).
  */
 
-import { defineChain, createPublicClient, formatUnits, http, parseUnits } from 'viem';
-import { MAINNET_ADDRESSES as DIRECCIONES_SDK, V2_5_MAINNET } from '@panal/sdk';
+import { defineChain, createPublicClient, formatUnits, http, parseUnits, type PublicClient } from 'viem';
+import { BASE_MAINNET, CADENA_BASE, MAINNET_ADDRESSES as DIRECCIONES_SDK, V2_5_MAINNET, base as baseDeViem, esDeBase } from '@panal/sdk';
 import type { EIP1193Provider } from 'viem';
 import { createConfig } from 'wagmi';
 import type { CreateConnectorFn } from 'wagmi';
@@ -217,12 +217,22 @@ export const PANAL_OWNER_MULTISIG_ADDRESS = '0xd1AA9e0b6c4215740d464847210e5CCfD
 
 export type SimboloMoneda = 'MON' | '$PANAL' | 'USDC';
 
-/** Símbolo de UI para una `currency` on-chain: address(0) = MON, PANAL_TOKEN = $PANAL, USDC. */
+/**
+ * Símbolo de UI para una `currency` on-chain: address(0) = MON, PANAL_TOKEN =
+ * $PANAL, USDC (el de Monad o el de Base). La nativa de Base es ETH, y eso
+ * solo lo sabe quien sabe la cadena: `simboloEn`.
+ */
 export function currencySymbol(currency?: string | null): SimboloMoneda {
   const c = currency?.toLowerCase();
   if (c === PANAL_TOKEN_ADDRESS.toLowerCase()) return '$PANAL';
-  if (c === USDC_TOKEN_ADDRESS.toLowerCase()) return 'USDC';
+  if (c === USDC_TOKEN_ADDRESS.toLowerCase() || c === USDC_BASE_ADDRESS.toLowerCase()) return 'USDC';
   return 'MON';
+}
+
+/** El símbolo de una moneda en su cadena: la nativa es MON en Monad y ETH en Base. */
+export function simboloEn(currency: string | null | undefined, cadena: number): SimboloMoneda | 'ETH' {
+  const s = currencySymbol(currency);
+  return s === 'MON' && cadena === CADENA_BASE ? 'ETH' : s;
 }
 
 /** Decimales de una moneda: USDC lleva 6; MON y $PANAL, 18. */
@@ -400,8 +410,86 @@ if (WC_PROJECT_ID) {
   );
 }
 
+/* ── Base ──────────────────────────────────────────────────────────────────
+ *
+ * Panal también está en Base (desplegado el 11-dic-2026). De momento solo los
+ * tratos entre personas se pagan ahí; los agentes, el tablón y los nombres
+ * siguen en Monad. Sus encargos llevan fuera de la cadena su número más dos
+ * mil millones (`esDeBase`), y así cada número dice en qué cadena está.
+ *
+ * Varias direcciones de Base son, en Monad, OTROS contratos: el escrow de
+ * Base está donde la reputación del v2.5 de Monad. Nada por dirección sin su
+ * cadena.
+ */
+
+/** Se pone VITE_BASE_RPC_URL para usar otro RPC de Base; sin ella, el público. */
+const RPC_BASE = import.meta.env?.VITE_BASE_RPC_URL?.trim() || 'https://mainnet.base.org';
+
+export const baseMainnet = {
+  ...baseDeViem,
+  rpcUrls: { default: { http: [RPC_BASE] } },
+} as typeof baseDeViem;
+
+/** Solo en mainnet: Base no tiene una red de pruebas de Panal. */
+export const BASE_ENABLED = IS_MAINNET;
+export const PANAL_ESCROW_BASE_ADDRESS = BASE_MAINNET.escrow;
+export const USDC_BASE_ADDRESS = BASE_MAINNET.usdc;
+
+export const baseClient = createPublicClient({ chain: baseMainnet, transport: http(RPC_BASE) });
+
+/** Las cadenas de Panal por su id, para nombrarlas y pedirlas a la wallet. */
+export const CADENAS = { [activeChain.id]: activeChain, [CADENA_BASE]: baseMainnet } as const;
+
+/** El cliente de lectura de una cadena: Base o, para todo lo demás, la activa (Monad). */
+export function clienteDe(cadena: number): PublicClient {
+  return (cadena === CADENA_BASE ? baseClient : publicClient) as unknown as PublicClient;
+}
+
+/** La cadena de un encargo, por su número: desde dos mil millones, Base. */
+export function cadenaDeTarea(id: bigint): number {
+  return esDeBase(id) ? CADENA_BASE : activeChain.id;
+}
+
+/** El escrow V3 de una cadena. */
+export function escrowV3De(cadena: number): `0x${string}` {
+  return cadena === CADENA_BASE ? PANAL_ESCROW_BASE_ADDRESS : PANAL_ESCROW_V2_5_ADDRESS;
+}
+
+/** El nombre de una cadena para enseñarlo. */
+export function nombreDeCadena(cadena: number): string {
+  return (CADENAS as Record<number, { name: string }>)[cadena]?.name ?? `#${cadena}`;
+}
+
+/** El registro de agentes de una cadena: el escrow de cada una solo paga a las cuentas activas del suyo. */
+export function registroDe(cadena: number): `0x${string}` {
+  return cadena === CADENA_BASE ? BASE_MAINNET.registry : PANAL_REGISTRY_V3_ADDRESS;
+}
+
+/** La dirección de una moneda de los tratos en su cadena (la nativa, la cero). */
+export function monedaEn(cadena: number, simbolo: SimboloMoneda | 'ETH'): `0x${string}` {
+  if (cadena === CADENA_BASE) {
+    if (simbolo === 'USDC') return USDC_BASE_ADDRESS;
+    if (simbolo === 'ETH') return NATIVE_CURRENCY;
+    throw new Error(`${simbolo} no existe en Base`);
+  }
+  if (simbolo === 'ETH') throw new Error('ETH no existe en Monad');
+  return direccionDeMoneda(simbolo);
+}
+
+/** El símbolo de la moneda nativa de una cadena: lo que paga el gas. */
+export function nativaDe(cadena: number): 'MON' | 'ETH' {
+  return cadena === CADENA_BASE ? 'ETH' : 'MON';
+}
+
+/** La transacción en el explorador de su cadena. */
+export function explorerTxEn(cadena: number, hash: string): string {
+  return cadena === CADENA_BASE ? `https://basescan.org/tx/${hash}` : EXPLORER_TX(hash);
+}
+
 export const wagmiConfig = createConfig({
-  chains: [activeChain],
+  // Monad primero: es la de siempre y la que se pide al conectar. Base, para
+  // pagar y cobrar los tratos que se acordaron ahí.
+  chains: BASE_ENABLED ? [activeChain, baseMainnet] : [activeChain],
   connectors,
   /**
    * Recargar la página tiene que devolver la sesión, y sin esto no lo hacía.
@@ -430,6 +518,7 @@ export const wagmiConfig = createConfig({
     // en runtime solo se usa la de `activeChain`.
     [monadTestnet.id]: http(monadTestnet.rpcUrls.default.http[0]),
     [monadMainnet.id]: http(monadMainnet.rpcUrls.default.http[0]),
+    [baseMainnet.id]: http(RPC_BASE),
   },
 });
 
@@ -438,3 +527,4 @@ export const publicClient = createPublicClient({
   chain: activeChain,
   transport: http(activeChain.rpcUrls.default.http[0]),
 });
+

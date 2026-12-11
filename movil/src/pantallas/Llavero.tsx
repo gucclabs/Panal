@@ -8,6 +8,7 @@ import HojaRecibir from '~/componentes/HojaRecibir';
 import HojaImportar from '~/componentes/HojaImportar';
 import { copiar } from '~/lib/wallets';
 import { conDecimales, useSaldosLlavero } from '~/lib/usarSaldos';
+import { cuantoFalta } from '~/lib/formato';
 import type { Par } from '~/lib/usarSaldos';
 import {
   MAX_NOMBRE,
@@ -15,6 +16,7 @@ import {
   borrar,
   crearLlavero,
   crearWallet,
+  esperaDelPin,
   hayLlavero,
   listar,
   marcarCopiada,
@@ -170,13 +172,14 @@ export default function Llavero(): React.ReactElement {
     // Un respiro antes de derivar: PBKDF2 bloquea el hilo medio segundo en un
     // teléfono, y sin esto React no llega a pintar el sexto punto.
     await new Promise((r) => setTimeout(r, 30));
-    const k = await abrir(pin);
+    const k = await abrir(pin, { deHuella });
     setOcupado(false);
     if (!k) {
       // Con la huella, un PIN que no abre es un PIN guardado que ya no vale:
       // fuera, para no volver a ofrecerlo.
       if (deHuella) huella.desactivar();
-      setError(deHuella ? T.huella.yaNoVale : T.llavero.pinMalo);
+      const espera = deHuella ? 0 : esperaDelPin();
+      setError(deHuella ? T.huella.yaNoVale : espera > 0 ? T.llavero.pinEspera(cuantoFalta(espera)) : T.llavero.pinMalo);
       return;
     }
     setLlave(k);
@@ -291,7 +294,8 @@ export default function Llavero(): React.ReactElement {
     const k = await abrir(pin);
     if (!k) {
       setOcupado(false);
-      setError(T.llavero.pinMalo);
+      const espera = esperaDelPin();
+      setError(espera > 0 ? T.llavero.pinEspera(cuantoFalta(espera)) : T.llavero.pinMalo);
       return;
     }
     setError(null);

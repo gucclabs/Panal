@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { useSignMessage, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
 import { keccak256, toBytes, type Address } from 'viem';
 import { parseAttachmentsManifest, parseLargeAttachmentsManifest, stripFilesManifest } from '@panal/sdk';
-import { activeChain, currencySymbol } from '@/contracts/config';
+import { cadenaDeTarea, simboloEn } from '@/contracts/config';
+import { useEnSuCadena } from '~/lib/enSuCadena';
 import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { llamadaDeEscrow, numeroVisible, quePuede } from '@/lib/escrow';
@@ -75,9 +76,12 @@ export default function HojaEntregar({
   const ahoraS = useAhora();
   const { address } = useWallet();
   const { signMessageAsync } = useSignMessage();
-  const { writeContract, data: hash, isPending, reset } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const { writeContractAsync, data: hash, isPending, reset } = useWriteContract();
+  // Se firma en la cadena del encargo: Base, si es de un trato de Base.
+  const cadena = cadenaDeTarea(tarea.id);
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  useAvisoDeRecibo(recibo, hash, cadena);
+  const enSuCadena = useEnSuCadena();
 
   const [pedido, setPedido] = useState<Pedido>({ estado: 'sinLeer' });
   const [bajando, setBajando] = useState<string | null>(null);
@@ -98,7 +102,7 @@ export default function HojaEntregar({
   const firmar = (message: string) => signMessageAsync({ message });
   const puede = quePuede(tarea, ahoraS);
   const trabajando = subiendo || isPending || recibo.isLoading;
-  const simbolo = currencySymbol(tarea.currency);
+  const simbolo = simboloEn(tarea.currency, cadena);
   const cuando = (s: bigint) => new Intl.DateTimeFormat(idioma, { dateStyle: 'medium', timeStyle: 'short' }).format(Number(s) * 1000);
 
   // Confirmado en la cadena: el panel vuelve a leer y la hoja se cierra.
@@ -222,7 +226,9 @@ export default function HojaEntregar({
   const firmarEnCadena = (a: Accion, ll: ReturnType<typeof llamadaDeEscrow>): void => {
     setAccion(a);
     reset();
-    writeContract({ ...ll, chainId: activeChain.id } as never);
+    // `llamadaDeEscrow` ya lleva el escrow y la cadena del encargo. Un rechazo
+    // o un fallo de la firma queda en el estado de wagmi, como antes.
+    void enSuCadena(cadena, () => writeContractAsync(ll as never)).catch(() => undefined);
   };
 
   const entregar = async (): Promise<void> => {

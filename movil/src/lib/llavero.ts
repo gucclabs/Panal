@@ -370,16 +370,85 @@ export async function crearLlavero(pin: string): Promise<Llave> {
  * basura. Y funciona igual con el llavero vacío, que es justo el caso en que
  * no habría ninguna semilla contra la que probar.
  */
-export async function abrir(pin: string): Promise<Llave | null> {
+/* ── los fallos de PIN ──────────────────────────────────────────────────── */
+
+/**
+ * Los PIN equivocados seguidos, y cuándo fue el último. En disco y no en
+ * memoria: cerrar la app y volver a abrirla no los borra.
+ *
+ * Sin esto, quien tiene el teléfono desbloqueado en la mano podía probar el
+ * millón de combinaciones a medio segundo cada una: unos seis días. Con las
+ * esperas, a partir del décimo fallo cada intento cuesta una hora, y probarlas
+ * todas pasa de cien años. Los cinco primeros no esperan: equivocarse al
+ * teclear es normal.
+ */
+const CLAVE_FALLOS = 'panal:llavero:fallos:v1';
+const ESPERAS_MS = [30_000, 60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000, 60 * 60_000];
+const LIBRES = 5;
+
+interface Fallos {
+  n: number;
+  ultimo: number;
+}
+
+function leerFallos(): Fallos {
+  try {
+    const f = JSON.parse(localStorage.getItem(CLAVE_FALLOS) ?? 'null') as Partial<Fallos> | null;
+    return f && Number.isFinite(f.n) && Number.isFinite(f.ultimo) ? { n: Number(f.n), ultimo: Number(f.ultimo) } : { n: 0, ultimo: 0 };
+  } catch {
+    return { n: 0, ultimo: 0 };
+  }
+}
+
+function guardarFallos(f: Fallos | null): void {
+  try {
+    if (f) localStorage.setItem(CLAVE_FALLOS, JSON.stringify(f));
+    else localStorage.removeItem(CLAVE_FALLOS);
+  } catch {
+    /* sin disco, la espera dura lo que dure la sesión */
+  }
+}
+
+/** Lo que toca esperar tras `n` fallos seguidos. */
+export function esperaTrasFallos(n: number): number {
+  if (n < LIBRES) return 0;
+  return ESPERAS_MS[Math.min(n - LIBRES, ESPERAS_MS.length - 1)];
+}
+
+/**
+ * Cuánto falta para poder probar otro PIN, en ms (0: ya se puede).
+ * Un reloj que vuelve atrás no acorta la espera: cuenta entera desde ahora.
+ */
+export function esperaDelPin(ahora = Date.now()): number {
+  const f = leerFallos();
+  const espera = esperaTrasFallos(f.n);
+  if (!espera) return 0;
+  if (ahora < f.ultimo) {
+    guardarFallos({ n: f.n, ultimo: ahora });
+    return espera;
+  }
+  return Math.max(0, f.ultimo + espera - ahora);
+}
+
+/**
+ * Abre el llavero con el PIN. `null` si no es, o si aún toca esperar (eso lo
+ * dice `esperaDelPin`). `deHuella`: el PIN lo da el chip seguro tras la huella,
+ * así que no espera ni cuenta como fallo de nadie tecleando.
+ */
+export async function abrir(pin: string, o: { deHuella?: boolean } = {}): Promise<Llave | null> {
   const g = leer();
   if (!g) return null;
+  if (!o.deHuella && esperaDelPin() > 0) return null;
   const llave = await derivar(pin, deBase64(g.sal));
+  let bien = false;
   try {
-    const claro = await descifrar(llave, g.testigo);
-    return claro === TESTIGO ? llave : null;
+    bien = (await descifrar(llave, g.testigo)) === TESTIGO;
   } catch {
-    return null;
+    bien = false;
   }
+  if (bien) guardarFallos(null);
+  else if (!o.deHuella) guardarFallos({ n: leerFallos().n + 1, ultimo: Date.now() });
+  return bien ? llave : null;
 }
 
 export interface WalletNueva {
@@ -593,6 +662,8 @@ export function borrarLlavero(): void {
     // El PIN guardado con la huella era el de ESTE llavero. Con uno nuevo no
     // abriría nada, y no tiene por qué quedarse por ahí.
     localStorage.removeItem(CLAVE_HUELLA);
+    // Un llavero nuevo empieza sin fallos: borrar este no abre nada.
+    localStorage.removeItem(CLAVE_FALLOS);
   } catch {
     /* si no se puede escribir, tampoco se pudo guardar nada */
   }

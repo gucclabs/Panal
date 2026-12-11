@@ -58,6 +58,9 @@ const intruso = privateKeyToAccount('0x5de4111afa1a4b94908f83103eb1f1706367c2e68
 const USDC = getAddress('0x754704Bc059F8C67012fEd69BC8A327a5aafb603');
 const PANAL = getAddress('0x2e2e44e7fa6178822d4397299f719e89d1a67777');
 const V3 = 1_000_000_000n;
+/** Los números de Base, desde dos mil millones (ver el SDK, `base.ts`). */
+const BASE = 2_000_000_000n;
+const USDC_BASE = getAddress('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913');
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -78,6 +81,8 @@ async function oferta(id: string, n: number, quien: Cuenta, rol: RolDeTrato, t: 
 
 /** El escrow de mentira: los encargos que hay. */
 const TAREAS = new Map<string, EncargoLeido>();
+/** Y el de Base, aparte: cada cadena lee solo los suyos. */
+const TAREAS_BASE = new Map<string, EncargoLeido>();
 /** Las cuentas que han publicado su clave de cifrado (en el buzón de verdad, `leerClave`). */
 const CON_CLAVE = new Set<string>();
 
@@ -111,7 +116,8 @@ function tarea(
 ): void {
   const creado = BigInt(Math.floor(Date.now() / 1000));
   const plazo = BigInt(dias * 86_400);
-  TAREAS.set(id.toString(), {
+  // Un número de Base vive en el escrow de Base; el lector de Monad no lo ve.
+  (id >= BASE ? TAREAS_BASE : TAREAS).set(id.toString(), {
     client,
     worker,
     amount,
@@ -147,14 +153,26 @@ async function main(): Promise<void> {
     allowLocalhostOrigin: true,
     tratos: crearTratos({
       store: tratosStore,
-      leerEncargo: async (taskId) => {
-        const t = TAREAS.get(taskId.toString());
-        if (!t) throw new Error('no existe');
-        return t;
+      cadenas: {
+        143: {
+          leerEncargo: async (taskId) => {
+            const t = TAREAS.get(taskId.toString());
+            if (!t) throw new Error('no existe');
+            return t;
+          },
+          monedas: { MON: NATIVE_CURRENCY, $PANAL: PANAL, USDC },
+          esSuyo: (id) => id >= V3 && id < BASE,
+        },
+        8453: {
+          leerEncargo: async (taskId) => {
+            const t = TAREAS_BASE.get(taskId.toString());
+            if (!t) throw new Error('no existe');
+            return t;
+          },
+          monedas: { ETH: NATIVE_CURRENCY, USDC: USDC_BASE },
+          esSuyo: (id) => id >= BASE && id < 3_000_000_000n,
+        },
       },
-      monedas: { MON: NATIVE_CURRENCY, $PANAL: PANAL, USDC },
-      cadena: 143,
-      esDelV3: (id) => id >= V3,
       tieneClave: (c) => CON_CLAVE.has(c.toLowerCase()),
     }),
   });
@@ -381,7 +399,7 @@ async function main(): Promise<void> {
       const accesoC = accesoDeTrato(claveC, idC);
       check(
         'uno en una cadena que no se admite no se crea',
-        (await post(url(idC), { rolDelCreador: 'paga', oferta: await oferta(idC, 1, ana, 'paga', { ...T5, cadena: 8453 }), verificador: verificadorDeAcceso(accesoC) })).status === 400,
+        (await post(url(idC), { rolDelCreador: 'paga', oferta: await oferta(idC, 1, ana, 'paga', { ...T5, cadena: 1 }), verificador: verificadorDeAcceso(accesoC) })).status === 400,
       );
       check(
         '  ni con la cadena escrita como texto',
@@ -477,6 +495,71 @@ async function main(): Promise<void> {
       for (const x of [idP, idB]) rmSync(join(dir, '_tratos', `${x}.json`), { force: true });
       // Fuera, para que la limpieza de abajo cuente lo de siempre (sin invitación no están en el índice).
       for (const x of [idC, idU]) rmSync(join(dir, '_tratos', `${x}.json`));
+    }
+
+    /* ── en Base ────────────────────────────────────────────────────────── */
+    console.log('\n── En Base: se paga en Base y en nada más ──\n');
+    {
+      const B5: TerminosDeTrato = { precio: '5', moneda: 'USDC', plazoDias: 5, cadena: 8453 };
+      const crear = async (terminos: TerminosDeTrato) => {
+        const idX = nuevoId();
+        const r = await post(url(idX), { rolDelCreador: 'paga', oferta: await oferta(idX, 1, ana, 'paga', terminos) });
+        return { idX, status: r.status };
+      };
+      check('uno en Base con MON no se crea', (await crear({ ...B5, moneda: 'MON', precio: '1' })).status === 400);
+      check('  ni con $PANAL', (await crear({ ...B5, moneda: '$PANAL' })).status === 400);
+      check('uno sin cadena (de Monad) con ETH, tampoco', (await crear({ precio: '0.01', moneda: 'ETH', plazoDias: 5 })).status === 400);
+      check('  ni uno en Monad con ETH', (await crear({ precio: '0.01', moneda: 'ETH', plazoDias: 5, cadena: 143 })).status === 400);
+      check('  ni uno en Base con menos ETH del mínimo', (await crear({ precio: '0.000001', moneda: 'ETH', plazoDias: 5, cadena: 8453 })).status === 400);
+      const conEth = await crear({ precio: '0.01', moneda: 'ETH', plazoDias: 5, cadena: 8453 });
+      check('uno en Base con ETH, sí', conEth.status === 201, String(conEth.status));
+      const conUsdc = await crear(B5);
+      check('uno en Base con USDC, sí, y es del formato 2', conUsdc.status === 201 && (await leer(conUsdc.idX)).v === 2);
+
+      // Beto lo acepta, con la prueba de la clave (no hizo ninguna oferta).
+      const idB = conUsdc.idX;
+      const hB = hashDeOferta(idB, 1, ana.address, 'paga', B5, (await leer(idB)).ofertas[0]!.sobre);
+      const aceptoB = await post(url(idB, 'acepto'), {
+        por: beto.address,
+        n: 1,
+        firma: await beto.signMessage({ message: mensajeDeAceptar(idB, 1, B5, hB) }),
+        prueba: pruebaDeParte(randomBytes(32).toString('base64url'), idB, beto.address),
+      });
+      check('Beto acepta el de Base', aceptoB.status === 200, String(aceptoB.status));
+
+      const importeB = 5_000_000n;
+      tarea(V3 + 30n, ana.address, beto.address, importeB, USDC); // en Monad, igual en todo lo demás
+      tarea(BASE + 30n, ana.address, beto.address, importeB, USDC); // en Base, con la dirección del USDC de Monad
+      tarea(BASE + 31n, ana.address, beto.address, importeB, NATIVE_CURRENCY); // en Base, en ETH
+      tarea(BASE + 32n, ana.address, beto.address, importeB, USDC_BASE, 5, { abierto: false }); // en Base, ya cerrado
+      tarea(BASE + 33n, ana.address, beto.address, importeB, USDC_BASE); // el bueno
+      const apuntarB = (n: bigint) => post(url(idB, 'tarea'), { taskId: n.toString() });
+      const falloB = async (n: bigint) => ((await (await apuntarB(n)).json()) as { fallo?: string }).fallo;
+      check('un encargo de Monad no paga un trato de Base', (await apuntarB(V3 + 30n)).status === 400);
+      check('  ni uno del escrow viejo', (await apuntarB(30n)).status === 400);
+      check('  ni uno de más allá de Base', (await apuntarB(3_000_000_033n)).status === 400);
+      check('uno de Base con el USDC de Monad, no', (await falloB(BASE + 30n)) === 'moneda');
+      check('uno de Base en ETH en vez de USDC, no', (await falloB(BASE + 31n)) === 'moneda');
+      check('uno de Base ya cerrado, no', (await apuntarB(BASE + 32n)).status === 409);
+      check('uno de Base que no existe da error de cadena', (await apuntarB(BASE + 99n)).status === 502);
+      check('el de Base, sí', (await apuntarB(BASE + 33n)).status === 200);
+      const pagadoB = await leer(idB);
+      check('  y queda pagado con ese número', pagadoB.estado === 'pagado' && pagadoB.tarea?.taskId === (BASE + 33n).toString());
+
+      // Y al revés: un trato de Monad no se paga con un encargo de Base.
+      const idM = nuevoId();
+      await post(url(idM), { rolDelCreador: 'paga', oferta: await oferta(idM, 1, ana, 'paga', T5) });
+      const hM = hashDeOferta(idM, 1, ana.address, 'paga', T5, (await leer(idM)).ofertas[0]!.sobre);
+      await post(url(idM, 'acepto'), {
+        por: beto.address,
+        n: 1,
+        firma: await beto.signMessage({ message: mensajeDeAceptar(idM, 1, T5, hM) }),
+        prueba: pruebaDeParte(randomBytes(32).toString('base64url'), idM, beto.address),
+      });
+      tarea(BASE + 34n, ana.address, beto.address, 5_000_000n, USDC); // todo cuadra, salvo la cadena
+      check('un encargo de Base no paga un trato de Monad', (await post(url(idM, 'tarea'), { taskId: (BASE + 34n).toString() })).status === 400);
+      check('  y el trato sigue sin pagar', (await leer(idM)).estado === 'aceptado');
+      for (const x of [conEth.idX, idB, idM]) rmSync(join(dir, '_tratos', `${x}.json`));
     }
 
     /* ── caducar y limpiar ──────────────────────────────────────────────── */

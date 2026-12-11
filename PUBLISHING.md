@@ -7,7 +7,10 @@
 `@panal/sdk` 0.43.0: deals in format 2, with the chain inside the signature
 (`TRATO_V2`, `cadena` in the terms, `cadenaDeTerminos`, `ofertaDelFormato`,
 `CADENAS_DE_TRATO`, `MONEDAS_POR_CADENA`), and `falloDelPago` takes the chain
-the job was read from. Deals without a chain sign exactly as before. The web,
+the job was read from. Deals without a chain sign exactly as before. It also
+brings deals on Base: Base joins `CADENAS_DE_TRATO` with USDC and ETH, and
+`BASE_MAINNET`, `idDeBase`, `esDeBase`, `falloDeTopes` and
+`panalEscrowBaseTopesAbi` cover Base's addresses, job numbers and escrow caps. The web,
 the app and the mailbox use the SDK from this repo, so they don't wait for it.
 `create-panal-agent` and `panal-mcp` don't make deals, so they don't need a new
 version.

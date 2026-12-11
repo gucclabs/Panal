@@ -20,11 +20,15 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { Address, Hex } from 'viem';
-import { EstadoV2_5, comoTask, esDelV2_5, idDelV2_5, idEnLaCadena, panalEscrowV2_5Abi, tareaV2_5DeLaCadena } from '@panal/sdk';
+import { CADENA_BASE, EstadoV2_5, comoTask, esDelV2_5, idDelV2_5, idEnLaCadena, leerTipo, panalEscrowV2_5Abi, tareaV2_5DeLaCadena } from '@panal/sdk';
 import type { VersionEscrow } from '@panal/sdk';
 import { panalEscrowV2Abi, panalRegistryV2Abi } from '@/contracts/abis';
 import {
+  BASE_ENABLED,
   NATIVE_CURRENCY,
+  PANAL_ESCROW_BASE_ADDRESS,
+  USDC_BASE_ADDRESS,
+  baseClient,
   PANAL_ESCROW_V2_5_ADDRESS,
   PANAL_ESCROW_V2_ADDRESS,
   PANAL_REGISTRY_V3_ADDRESS,
@@ -34,11 +38,13 @@ import {
   V2_5_ENABLED,
   activeChain,
   publicClient,
+  registroDe,
 } from '@/contracts/config';
-import { extractBotUrl } from '@/lib/botEndpoint';
+import { esBuzon, extractBotUrl } from '@/lib/botEndpoint';
 import { esDireccion, partirFicha } from '~/lib/ficha';
 import type { FilaCartera } from '~/lib/cartera';
 import { fetchTaskIdsOf } from '@/lib/indexer';
+import { leerMisTareasDeBase, type TareaDeBase } from '@/lib/tareasDeBase';
 
 export { armarFicha, dejarDeSeguir, esDireccion, partirFicha, seguidos, seguir } from '~/lib/ficha';
 
@@ -56,6 +62,30 @@ export interface Ficha {
   moneda: Address;
   activo: boolean;
   desde: number;
+  /**
+   * Base (8453) si solo está dada de alta allí: quien cobra tratos de Base se
+   * registra en el registro de Base y no en el de Monad. Sin ella, Monad.
+   */
+  cadena?: number;
+}
+
+/** La tupla de `getAgent`, en las dos cadenas igual. */
+interface AgenteDelRegistro {
+  owner: Address;
+  metadataURI: string;
+  pricePerTask: bigint;
+  active: boolean;
+  registeredAt: bigint;
+  currency: Address;
+}
+
+/**
+ * Una persona: recibe en el buzón de Panal o se declaró persona al darse de
+ * alta. Es quien cobra un trato. Con ella los textos no hablan de «el agente»,
+ * y no tiene servidor que entregue por ella.
+ */
+export function esFichaDePersona(f: Pick<Ficha, 'botUrl' | 'metadataURI'> | null | undefined): boolean {
+  return !!f && (esBuzon(f.botUrl) || leerTipo(f.metadataURI) === 'persona');
 }
 
 export function useFicha(direccion: string | undefined) {
@@ -64,19 +94,24 @@ export function useFicha(direccion: string | undefined) {
     enabled: !!direccion && esDireccion(direccion),
     staleTime: 20_000,
     queryFn: async () => {
-      const f = (await publicClient.readContract({
+      let f = (await publicClient.readContract({
         address: PANAL_REGISTRY_V3_ADDRESS,
         abi: panalRegistryV2Abi,
         functionName: 'getAgent',
         args: [direccion as Address],
-      })) as {
-        owner: Address;
-        metadataURI: string;
-        pricePerTask: bigint;
-        active: boolean;
-        registeredAt: bigint;
-        currency: Address;
-      };
+      })) as AgenteDelRegistro;
+      // Sin alta en Monad, la de Base: sin esto, quien solo cobra tratos de
+      // Base veía «sin registrar» en su panel y no podía aceptar ni entregar.
+      let cadena: number | undefined;
+      if (f.registeredAt === 0n && BASE_ENABLED) {
+        const enBase = (await baseClient
+          .readContract({ address: registroDe(CADENA_BASE), abi: panalRegistryV2Abi, functionName: 'getAgent', args: [direccion as Address] })
+          .catch(() => null)) as AgenteDelRegistro | null;
+        if (enBase && enBase.registeredAt > 0n) {
+          f = enBase;
+          cadena = CADENA_BASE;
+        }
+      }
 
       const { nombre, descripcion } = partirFicha(f.metadataURI ?? '');
       return {
@@ -92,6 +127,7 @@ export function useFicha(direccion: string | undefined) {
         moneda: f.currency,
         activo: f.active,
         desde: Number(f.registeredAt) * 1000,
+        ...(cadena !== undefined ? { cadena } : {}),
       };
     },
   });
@@ -103,8 +139,10 @@ export function useFicha(direccion: string | undefined) {
 export interface SaldoEnEscrow {
   version: VersionEscrow;
   moneda: Address;
-  simbolo: 'MON' | '$PANAL' | 'USDC';
+  simbolo: 'MON' | '$PANAL' | 'USDC' | 'ETH';
   importe: bigint;
+  /** La cadena del escrow: sin ella, Monad. En Base (los tratos), ETH y USDC de Base. */
+  cadena?: number;
 }
 
 export interface Pendiente {
@@ -112,13 +150,16 @@ export interface Pendiente {
   panal: bigint;
   mon: bigint;
   usdc: bigint;
+  /** ETH, solo de los tratos de Base. */
+  eth: bigint;
   hay: boolean;
   /** Uno por escrow y moneda con saldo: cada uno es una firma. */
   lista: SaldoEnEscrow[];
 }
 
-/** Dirección del escrow de una versión. */
-export function direccionEscrow(v: VersionEscrow): Address {
+/** Dirección del escrow de una versión (y de una cadena: en Base solo hay uno). */
+export function direccionEscrow(v: VersionEscrow, cadena?: number): Address {
+  if (cadena === 8453) return PANAL_ESCROW_BASE_ADDRESS;
   return v === 'v2_5' ? PANAL_ESCROW_V2_5_ADDRESS : PANAL_ESCROW_V2_ADDRESS;
 }
 
@@ -147,18 +188,36 @@ export async function leerPendiente(direccion: Address): Promise<Pendiente> {
           args: [moneda, direccion],
         }) as Promise<bigint>).catch(() => 0n);
 
+  // Lo cobrado por tratos de Base está en el escrow de Base; si Base no
+  // contesta, se sigue con lo de Monad.
+  const enBase = (moneda: Address) =>
+    (baseClient.readContract({
+      address: PANAL_ESCROW_BASE_ADDRESS,
+      abi: panalEscrowV2_5Abi,
+      functionName: 'pendingWithdrawals',
+      args: [moneda, direccion],
+    }) as Promise<bigint>).catch(() => 0n);
+
   const pedir: Omit<SaldoEnEscrow, 'importe'>[] = [
     { version: 'v2', moneda: PANAL_TOKEN_ADDRESS, simbolo: '$PANAL' },
     { version: 'v2', moneda: NATIVE_CURRENCY, simbolo: 'MON' },
     { version: 'v2_5', moneda: PANAL_TOKEN_ADDRESS, simbolo: '$PANAL' },
     { version: 'v2_5', moneda: NATIVE_CURRENCY, simbolo: 'MON' },
     { version: 'v2_5', moneda: USDC_TOKEN_ADDRESS, simbolo: 'USDC' },
+    ...(BASE_ENABLED
+      ? ([
+          { version: 'v2_5', moneda: NATIVE_CURRENCY, simbolo: 'ETH', cadena: 8453 },
+          { version: 'v2_5', moneda: USDC_BASE_ADDRESS, simbolo: 'USDC', cadena: 8453 },
+        ] as const)
+      : []),
   ];
-  const importes = await Promise.all(pedir.map((x) => (x.version === 'v2' ? v2(x.moneda) : v25(x.moneda))));
+  const importes = await Promise.all(
+    pedir.map((x) => (x.cadena === 8453 ? enBase(x.moneda) : x.version === 'v2' ? v2(x.moneda) : v25(x.moneda))),
+  );
   const lista = pedir.map((x, i) => ({ ...x, importe: importes[i]! })).filter((x) => x.importe > 0n);
   const suma = (simbolo: SaldoEnEscrow['simbolo']) =>
     lista.filter((x) => x.simbolo === simbolo).reduce((a, x) => a + x.importe, 0n);
-  return { panal: suma('$PANAL'), mon: suma('MON'), usdc: suma('USDC'), hay: lista.length > 0, lista };
+  return { panal: suma('$PANAL'), mon: suma('MON'), usdc: suma('USDC'), eth: suma('ETH'), hay: lista.length > 0, lista };
 }
 
 /**
@@ -195,6 +254,8 @@ export interface TareaDeAgente {
   status: number;
   currency: Address;
   deliveredAt?: bigint;
+  /** La cadena del escrow: sin ella, Monad. Las de Base son de tratos. */
+  cadena?: number;
   // ── Solo v2.5 ──
   /** Segundos de revisión tras la entrega (en el v2, 72 h fijas). */
   reviewWindow?: number;
@@ -312,14 +373,29 @@ async function tareasDe(direccion: Address): Promise<TareaDeAgente[]> {
     console.warn('[panal] no se pudieron leer las tareas del escrow v2.5', e);
     return [] as TareaDeAgente[];
   });
-  return [...suyas, ...del25].sort((a, b) =>
+  // Y las de Base (tratos), donde trabaja: tampoco tumban las de Monad.
+  const deBaseSuyas = await leerMisTareasDeBase(direccion)
+    .then((ts) => ts.filter((t) => t.worker.toLowerCase() === direccion.toLowerCase()).map(deBase))
+    .catch((e: unknown) => {
+      console.warn('[panal] no se pudieron leer las tareas de Base', e);
+      return [] as TareaDeAgente[];
+    });
+  return [...suyas, ...del25, ...deBaseSuyas].sort((a, b) =>
     a.createdAt !== b.createdAt ? (a.createdAt > b.createdAt ? -1 : 1) : a.id > b.id ? -1 : 1,
   );
 }
 
 /** Una tarea del v2.5 con la forma de `TareaDeAgente`. */
 function deV2_5(id: bigint, fila: Record<string, unknown>): TareaDeAgente {
-  const t = tareaV2_5DeLaCadena(idDelV2_5(id), fila);
+  return comoTareaDeAgente(tareaV2_5DeLaCadena(idDelV2_5(id), fila));
+}
+
+/** Una tarea del escrow de Base: la misma forma, con su cadena. */
+function deBase(t: TareaDeBase): TareaDeAgente {
+  return { ...comoTareaDeAgente(t), cadena: 8453 };
+}
+
+function comoTareaDeAgente(t: ReturnType<typeof tareaV2_5DeLaCadena>): TareaDeAgente {
   return {
     id: t.id,
     version: 'v2_5',

@@ -1157,7 +1157,8 @@
     "rowNative": "Pending in MON (native)",
     "rowToken": "Pending in $PANAL (token)",
     "rowUsdc": "Pending in USDC",
-    "escrowAnterior": "previous escrow (v2)"
+    "escrowAnterior": "previous escrow (v2)",
+    "rowEth": "Pending in ETH (Base)"
   },
   "reputation": {
     "reviews": "{{count}} reviews",
@@ -3407,8 +3408,12 @@
         "descripcion": "Describe the work.",
         "precio": "Write a price in numbers, like 5 or 5.50.",
         "minimo": "The minimum is {{minimo}} {{moneda}}.",
-        "plazo": "Between {{min}} and {{max}} days."
-      }
+        "plazo": "Between {{min}} and {{max}} days.",
+        "tope": "On Base, for now, at most {{maximo}} {{moneda}} per deal.",
+        "topeTotal": "Right now Base can take at most {{maximo}} {{moneda}} more. Try less, or Monad."
+      },
+      "cadena": "Where it's paid",
+      "cadenaAyuda": "Monad or Base. It can't be changed later: it's signed into the deal."
     },
     "compartir": {
       "titulo": "Send this link to the other person",
@@ -3444,11 +3449,11 @@
       "registrando": "Registering… confirm in your wallet",
       "publicandoClave": "Activating your inbox… sign in your wallet",
       "activada": "Account ready to get paid",
-      "sinMon": "Your wallet has no MON for gas. {{nombre}} can send you some from this page.",
-      "faltaGas": "You're {{falta}} MON short for gas. Ask {{nombre}} for it, or remove the photo, which is what costs the most.",
-      "regaloTitulo": "{{nombre}} has no MON for gas",
-      "regaloTexto": "Without gas they can't activate their account or deliver. Sending them {{mon}} MON costs less than a cent.",
-      "regalo": "Send {{mon}} MON",
+      "sinMon": "Your wallet has no {{moneda}} for gas. {{nombre}} can send you some from this page.",
+      "faltaGas": "You're {{falta}} {{moneda}} short for gas. Ask {{nombre}} for it, or remove the photo, which is what costs the most.",
+      "regaloTitulo": "{{nombre}} has no {{moneda}} for gas",
+      "regaloTexto": "Without gas they can't activate their account or deliver. Sending them {{mon}} {{moneda}} costs less than a cent.",
+      "regalo": "Send {{mon}} {{moneda}}",
       "regaloEnviado": "Sent. {{nombre}} has gas now.",
       "esperandoRegistro": "Waiting for {{nombre}} to activate their account to get paid. Once they do, you can pay here.",
       "pagarTexto": "The money stays in Panal's escrow until {{nombre}} delivers and you approve. If they don't accept the job in time, you get it back.",
@@ -3554,7 +3559,8 @@
       "titulo": "This deal is for your account",
       "texto": "It was sent to your address. Open it with your wallet to see the work.",
       "abrir": "Open with my wallet"
-    }
+    },
+    "enCadena": "on {{cadena}}"
   },
   "grandes": {
     "nota": "Files over 25 MB (up to 300 MB) are encrypted on your device and go to separate storage, Cloudflare R2: only your client and you can open them.",

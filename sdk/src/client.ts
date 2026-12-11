@@ -92,6 +92,7 @@ import {
   type TareaV2_5,
   type VersionEscrow,
 } from './v2_5.js';
+import { esDeBase } from './base.js';
 import {
   darAccesosDelExpediente,
   escribirEnExpediente,
@@ -374,6 +375,17 @@ function clientesDeLasStats(stats: unknown): ClientesDelAgente | undefined {
   const cuota = s.topClientShare;
   if (cuota !== null && cuota !== undefined && !(typeof cuota === 'number' && cuota >= 0 && cuota <= 1)) return undefined;
   return { completados: s.completed, distintos: s.clients, cuotaDelMayor: typeof cuota === 'number' ? cuota : null };
+}
+
+/**
+ * Un número de Base (desde dos mil millones) no es de este cliente, que lee
+ * Monad: sin esto caía en el escrow v2 y devolvía una tarea vacía como si
+ * existiera. Los de Base se leen con `leerTareaDeBase`.
+ */
+function sinBase(taskId: bigint): void {
+  if (esDeBase(taskId)) {
+    throw new Error(`El encargo #${taskId} es de Base (un trato): léelo con leerTareaDeBase y un cliente de Base.`);
+  }
 }
 
 /** Un reparto en puntos básicos: entero de 0 a 10.000. */
@@ -1249,6 +1261,7 @@ export class PanalClient {
    * la aceptación, la revisión y el cierre, la da `getTaskV2_5`.
    */
   async getTask(taskId: bigint): Promise<Task> {
+    sinBase(taskId);
     if (esDelV2_5(taskId)) return comoTask(await this.getTaskV2_5(taskId));
     // El ABI declara los campos con nombre, así que viem devuelve un objeto y
     // no una tupla: desestructurar por posición aquí compilaría pero leería
@@ -1275,6 +1288,7 @@ export class PanalClient {
 
   /** Una tarea del escrow v2.5 entera, por su número de fuera de la cadena (desde mil millones). */
   async getTaskV2_5(taskId: bigint): Promise<TareaV2_5> {
+    sinBase(taskId);
     if (!esDelV2_5(taskId)) {
       throw new Error(`La tarea #${taskId} es del escrow v2: las del V3 van desde el ${idDelV2_5(0n)}.`);
     }

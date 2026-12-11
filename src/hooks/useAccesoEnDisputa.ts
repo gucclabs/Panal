@@ -15,14 +15,14 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
-import { esTextoCifrado } from '@panal/sdk';
+import { esDeBase, esTextoCifrado } from '@panal/sdk';
 import type { Address } from 'viem';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { useWallet } from '@/hooks/useWallet';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { darAccesoALosArbitrosDeUnaTarea } from '@/lib/accesos';
 import { hayEntrega } from '@/lib/expedientes';
-import { esBuzon } from '@/lib/botEndpoint';
+import { esBuzon, urlDeBuzon } from '@/lib/botEndpoint';
 import { clavePublicaDe } from '@/lib/cifrado';
 import { getTaskSobre } from '@/lib/taskBriefs';
 
@@ -37,7 +37,11 @@ export function useAccesoEnDisputa() {
   const buzonDe = useCallback(
     (task: RealTask): string | null => {
       const url = agents.find((a) => a.workerAddress.toLowerCase() === task.worker.toLowerCase())?.botUrl ?? null;
-      return esBuzon(url) ? url : null;
+      if (esBuzon(url)) return url;
+      // Los encargos de Base son tratos, y quien cobra un trato recibe en su
+      // buzón; su ficha está en el registro de Base, que el catálogo no lee.
+      // Sin esto, al disputar uno, los jueces no recibían acceso a lo cifrado.
+      return esDeBase(task.id) ? urlDeBuzon(task.worker) : null;
     },
     [agents],
   );

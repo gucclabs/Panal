@@ -279,13 +279,40 @@ console.log('\n── El formato 2: la cadena va firmada, igual en los dos lados
   );
   const otra = { ...t1, cadena: 8453 };
   check('otra cadena cambia el hash', sdk.hashDeOferta(id, 1, quienPaga.address, 'paga', otra, sobre) !== hm);
+  const noAdmitida = { ...t1, cadena: 1 };
   check(
-    '  y una que aún no se admite, no vale',
-    sdk.falloDeTerminos(otra) === 'moneda' && bot.falloDeTerminos(otra) === 'moneda',
+    '  y una que no se admite, no vale',
+    sdk.falloDeTerminos(noAdmitida) === 'moneda' && bot.falloDeTerminos(noAdmitida) === 'moneda',
+  );
+  check('en Base, USDC vale en los dos lados', sdk.falloDeTerminos(otra) === null && bot.falloDeTerminos(otra) === null);
+  const enBaseEth = { precio: '0.01', moneda: 'ETH' as const, plazoDias: 7, cadena: 8453 };
+  check('  y ETH también', sdk.falloDeTerminos(enBaseEth) === null && bot.falloDeTerminos(enBaseEth) === null);
+  for (const [nombre, t] of [
+    ['MON en Base', { ...otra, moneda: 'MON' as const }],
+    ['$PANAL en Base', { ...otra, moneda: '$PANAL' as const }],
+    ['ETH en Monad', { ...enBaseEth, cadena: 143 }],
+    ['ETH sin cadena (formato 1, Monad)', { precio: '0.01', moneda: 'ETH' as const, plazoDias: 7 }],
+    ['ETH por debajo del mínimo', { ...enBaseEth, precio: '0.000009' }],
+  ] as const) {
+    check(`${nombre}: no vale en ninguno de los dos lados`, sdk.falloDeTerminos(t) !== null && bot.falloDeTerminos(t) !== null);
+  }
+  check(
+    'el mensaje de un trato en Base dice Base',
+    sdk.mensajeDeOferta(id, 1, 'paga', otra, hm).includes('5 USDC en Base, 7 días') &&
+      sdk.mensajeDeOferta(id, 1, 'paga', otra, hm) === bot.mensajeDeOferta(id, 1, 'paga', otra, hm),
   );
   check('una cadena que no es un número entero, tampoco', sdk.falloDeTerminos({ ...t1, cadena: 143.5 }) === 'moneda');
   check('las listas de cadenas y monedas son las mismas', JSON.stringify([sdk.CADENAS_DE_TRATO, sdk.MONEDAS_POR_CADENA, sdk.NOMBRE_DE_CADENA]) === JSON.stringify([bot.CADENAS_DE_TRATO, bot.MONEDAS_POR_CADENA, bot.NOMBRE_DE_CADENA]));
-  check('MON y $PANAL solo en Monad (por ahora es la única)', sdk.MONEDAS_POR_CADENA[143]!.includes('MON') && sdk.MONEDAS_POR_CADENA[143]!.includes('$PANAL'));
+  check('MON y $PANAL solo en Monad', sdk.MONEDAS_POR_CADENA[143]!.includes('MON') && sdk.MONEDAS_POR_CADENA[143]!.includes('$PANAL'));
+  check(
+    '  y en Base, USDC y ETH y nada más',
+    JSON.stringify(sdk.MONEDAS_POR_CADENA[8453]) === JSON.stringify(['USDC', 'ETH']),
+  );
+  check(
+    'la numeración: un número de Base no es del V3 de Monad',
+    !sdk.esDelV2_5(2_000_000_005n) && sdk.esDeBase(2_000_000_005n) && sdk.idEnLaCadena(2_000_000_005n) === 5n &&
+      sdk.esDelV2_5(1_999_999_999n) && !sdk.esDeBase(3_000_000_000n) && sdk.idDeBase(7n) === 2_000_000_007n,
+  );
   for (const [nombre, f, t, primera, vale] of [
     ['formato 1 sin cadena', 1, t1, undefined, true],
     ['formato 1 con cadena', 1, t1m, undefined, false],
@@ -588,10 +615,12 @@ console.log('\n── Un trato que el buzón no puede falsear ──\n');
   check('  pasarlo al formato 1 sin tocar las ofertas, no', (await motivo({ ...negociado2, v: 1 })) === 'formato');
   check('ponerle cadena a un trato del formato 1, no', (await motivo({ ...negociado, ofertas: [o1, { ...o2, terminos: C7 }] })) === 'formato');
   check('  ni pasarlo al 2 y ponérsela a todas', (await motivo({ ...negociado, v: 2, ofertas: [{ ...o1, terminos: C5 }, { ...o2, terminos: C7 }] })) === 'firma');
-  check(
-    'una contraoferta firmada en otra cadena, no',
-    (await motivo({ ...base, v: 2, ofertas: [c1, await ofertaV(2, quienCobra, 'cobra', { ...T7, cadena: 8453 })] })) === 'forma',
-  );
+  // Base ya es una cadena de los tratos: la contraoferta tiene forma, pero
+  // muda el trato de cadena, y eso es otro trato.
+  {
+    const enOtra = await motivo({ ...base, v: 2, ofertas: [c1, await ofertaV(2, quienCobra, 'cobra', { ...T7, cadena: 8453 })] });
+    check('una contraoferta firmada en otra cadena, no', enOtra === 'formato', String(enOtra));
+  }
 
   // Ataques al formato 2. Cada intento tiene que dar un motivo, nunca pasar ni
   // hacer fallar la comprobación (un fallo sería un trato que no se puede abrir).

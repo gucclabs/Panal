@@ -163,7 +163,8 @@ export function useAvisos(): void {
                 id: aviso,
                 titulo: T.avisos.encargoNuevoTitulo(numeroVisible(t.id)),
                 cuerpo: T.avisos.encargoNuevoCuerpo(monto(t.amountWei, simbolo), simbolo, horas),
-                ruta: `/guardia/${t.worker.toLowerCase()}`,
+                // Quien depende de mirar entrega desde su panel (allí se acepta y se entrega).
+                ruta: `/panel/${t.worker.toLowerCase()}`,
               });
             }
           }
@@ -202,11 +203,12 @@ export function useAvisos(): void {
               const restan = Math.max(0, Math.floor((Number(t.deadline) * 1000 - ahora) / 3_600_000));
               nuevos.push({
                 id: aviso,
-                titulo: T.avisos.sinEntregarTitulo(numeroVisible(t.id)),
+                // Una persona entrega ella misma: «tu agente» no es verdad.
+                titulo: (dependeDeMi ? T.avisos.sinEntregarTituloPersona : T.avisos.sinEntregarTitulo)(numeroVisible(t.id)),
                 cuerpo: restan
                   ? T.avisos.sinEntregarCuerpo(restan, monto(t.amountWei, simbolo), simbolo)
                   : T.avisos.sinEntregarVencido(monto(t.amountWei, simbolo), simbolo),
-                ruta: `/guardia/${t.worker.toLowerCase()}`,
+                ruta: dependeDeMi && restan ? `/panel/${t.worker.toLowerCase()}` : `/guardia/${t.worker.toLowerCase()}`,
               });
             }
           }
@@ -227,6 +229,9 @@ export function useAvisos(): void {
         }
 
         if (t.role !== 'client') continue;
+        // Los de quien paga llevan al expediente: allí se revisa y se aprueba,
+        // se disputa o se recupera el depósito. Antes llevaban al chat del
+        // agente, al que un trato (con una persona) no tiene por qué llegar.
         const simbolo = currencySymbol(t.currency);
         const brief = getTaskBrief(t.taskHash);
 
@@ -238,7 +243,7 @@ export function useAvisos(): void {
               id: entrega,
               titulo: T.avisos.entregaTitulo(numeroVisible(t.id)),
               cuerpo: brief ?? T.avisos.entregaCuerpo,
-              ruta: `/chat/${t.worker.toLowerCase()}`,
+              ruta: `/expediente/${id}`,
             });
           }
 
@@ -257,7 +262,7 @@ export function useAvisos(): void {
                 monto(t.amountWei, simbolo),
                 simbolo,
               ),
-              ruta: `/chat/${t.worker.toLowerCase()}`,
+              ruta: `/expediente/${id}`,
               cuando,
             });
           }
@@ -271,7 +276,7 @@ export function useAvisos(): void {
               id: plazo,
               titulo: T.avisos.plazoTitulo(numeroVisible(t.id)),
               cuerpo: T.avisos.plazoCuerpo(monto(t.amountWei, simbolo), simbolo),
-              ruta: `/chat/${t.worker.toLowerCase()}`,
+              ruta: `/expediente/${id}`,
             });
           }
         }

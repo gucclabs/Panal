@@ -1157,7 +1157,8 @@
     "rowNative": "En attente en MON (natif)",
     "rowToken": "En attente en $PANAL (token)",
     "rowUsdc": "En attente en USDC",
-    "escrowAnterior": "escrow précédent (v2)"
+    "escrowAnterior": "escrow précédent (v2)",
+    "rowEth": "En attente en ETH (Base)"
   },
   "reputation": {
     "reviews": "{{count}} avis",
@@ -3407,8 +3408,12 @@
         "descripcion": "Décrivez le travail.",
         "precio": "Écrivez un prix en chiffres, comme 5 ou 5,50.",
         "minimo": "Le minimum est de {{minimo}} {{moneda}}.",
-        "plazo": "Entre {{min}} et {{max}} jours."
-      }
+        "plazo": "Entre {{min}} et {{max}} jours.",
+        "tope": "Sur Base, pour l'instant, {{maximo}} {{moneda}} maximum par accord.",
+        "topeTotal": "Pour le moment, Base accepte au plus {{maximo}} {{moneda}} de plus. Essayez moins, ou Monad."
+      },
+      "cadena": "Où se paie",
+      "cadenaAyuda": "Monad ou Base. Impossible de la changer ensuite : elle est signée dans l'accord."
     },
     "compartir": {
       "titulo": "Envoyez ce lien à l'autre personne",
@@ -3444,11 +3449,11 @@
       "registrando": "Enregistrement… confirmez dans votre wallet",
       "publicandoClave": "Activation de votre boîte… signez dans votre wallet",
       "activada": "Compte prêt à être payé",
-      "sinMon": "Votre wallet n'a pas de MON pour le gas. {{nombre}} peut vous en envoyer depuis cette page.",
-      "faltaGas": "Il vous manque {{falta}} MON pour le gas. Demandez-les à {{nombre}}, ou retirez la photo, c'est ce qui coûte le plus.",
-      "regaloTitulo": "{{nombre}} n'a pas de MON pour le gas",
-      "regaloTexto": "Sans gas, impossible d'activer son compte ou de livrer. Lui envoyer {{mon}} MON coûte moins d'un centime.",
-      "regalo": "Envoyer {{mon}} MON",
+      "sinMon": "Votre wallet n'a pas de {{moneda}} pour le gas. {{nombre}} peut vous en envoyer depuis cette page.",
+      "faltaGas": "Il vous manque {{falta}} {{moneda}} pour le gas. Demandez-les à {{nombre}}, ou retirez la photo, c'est ce qui coûte le plus.",
+      "regaloTitulo": "{{nombre}} n'a pas de {{moneda}} pour le gas",
+      "regaloTexto": "Sans gas, impossible d'activer son compte ou de livrer. Lui envoyer {{mon}} {{moneda}} coûte moins d'un centime.",
+      "regalo": "Envoyer {{mon}} {{moneda}}",
       "regaloEnviado": "Envoyé. {{nombre}} a maintenant du gas.",
       "esperandoRegistro": "En attente que {{nombre}} active son compte pour être payé. Ensuite, vous pourrez payer ici.",
       "pagarTexto": "L'argent reste dans l'escrow de Panal jusqu'à ce que {{nombre}} livre et que vous validiez. S'il n'accepte pas la commande à temps, vous le récupérez.",
@@ -3554,7 +3559,8 @@
       "titulo": "Cet accord est pour votre compte",
       "texto": "Il a été envoyé à votre adresse. Ouvrez-le avec votre wallet pour voir le travail.",
       "abrir": "Ouvrir avec mon wallet"
-    }
+    },
+    "enCadena": "sur {{cadena}}"
   },
   "grandes": {
     "nota": "Les fichiers de plus de 25 Mo (jusqu'à 300 Mo) sont chiffrés sur votre appareil et vont dans un stockage à part, sur Cloudflare R2 : seuls votre client et vous pouvez les ouvrir.",

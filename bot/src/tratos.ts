@@ -66,6 +66,7 @@ import {
   MAX_OFERTAS_TRATO,
   MAX_SOBRE_TRATO,
   MONEDAS_DE_TRATO,
+  cadenaDeTerminos,
   ofertaDelFormato,
   esAccesoDeTrato,
   esIdDeTrato,
@@ -388,16 +389,27 @@ function corto(id: string): string {
 /** Un encargo del escrow V3 como lo necesita un trato, y si sigue abierto (sin entregar ni cerrar). */
 export type EncargoLeido = EncargoDeTrato & { abierto: boolean };
 
+/** Dónde se pagan los tratos de una cadena: su escrow, sus monedas y sus números. */
+export interface CadenaDeTratos {
+  /** Lectura de un encargo de su escrow V3 (inyectable en las pruebas). */
+  leerEncargo: (taskId: bigint) => Promise<EncargoLeido>;
+  /** La dirección de cada moneda en su escrow (la nativa = la cero). */
+  monedas: Partial<Record<MonedaDeTrato, Address>>;
+  /**
+   * Si un número de encargo es de su escrow: desde mil millones los del V3 de
+   * Monad, desde dos mil millones los de Base. Un número de otra cadena leería
+   * en el escrow equivocado.
+   */
+  esSuyo: (taskId: bigint) => boolean;
+}
+
 export interface TratosDeps {
   store: TratosStore;
-  /** Lectura de un encargo del escrow V3 (inyectable en las pruebas). */
-  leerEncargo: (taskId: bigint) => Promise<EncargoLeido>;
-  /** La dirección de cada moneda en el escrow V3 (MON = la cero). */
-  monedas: Record<MonedaDeTrato, Address>;
-  /** El chainId de la cadena donde `leerEncargo` lee los encargos. */
-  cadena: number;
-  /** Si un número de encargo es del escrow V3 (desde mil millones). */
-  esDelV3: (taskId: bigint) => boolean;
+  /**
+   * Las cadenas donde el buzón comprueba pagos, por chainId. Un trato acordado
+   * en una cadena que no está aquí no se da por pagado.
+   */
+  cadenas: Readonly<Record<number, CadenaDeTratos>>;
   /**
    * Si una cuenta publicó su clave de cifrado en el buzón. Sin esto no se
    * pueden dirigir tratos a una dirección (solo con enlace, como antes).
@@ -666,14 +678,21 @@ export function crearTratos(deps: TratosDeps): Tratos {
       return json(res, 400, { error: 'bad task id' });
     }
     const taskId = BigInt(cuerpo.taskId);
-    if (!deps.esDelV3(taskId)) return json(res, 400, { error: 'not a V3 task' });
+    // El encargo se lee en la cadena acordada, y en ninguna otra: ahí es donde
+    // tiene que estar el pago.
+    const acordada = t.ofertas.find((o) => o.n === t.aceptado?.n);
+    if (!acordada) return json(res, 409, { error: 'deal is not accepted' });
+    const cadena = cadenaDeTerminos(acordada.terminos);
+    const donde = deps.cadenas[cadena];
+    if (!donde) return json(res, 409, { error: 'chain not available' });
+    if (!donde.esSuyo(taskId)) return json(res, 400, { error: 'not a task of the deal chain' });
     let encargo: EncargoLeido;
     try {
-      encargo = await deps.leerEncargo(taskId);
+      encargo = await donde.leerEncargo(taskId);
     } catch {
       return json(res, 502, { error: 'rpc error' });
     }
-    const fallo = falloDelPago(t, encargo, deps.monedas, deps.cadena);
+    const fallo = falloDelPago(t, encargo, donde.monedas, cadena);
     if (fallo) return json(res, 409, { error: 'task does not match the deal', fallo });
     if (!encargo.abierto) return json(res, 409, { error: 'task is not open' });
     if (deps.store.tratoDelEncargo(taskId.toString(), t.id)) return json(res, 409, { error: 'task already pays another deal' });

@@ -2,8 +2,8 @@ import { useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { Address } from 'viem';
 import { isAddressEqual } from 'viem';
-import { x402Currency } from '@panal/sdk';
-import { NATIVE_CURRENCY } from '@/contracts/config';
+import { CADENA_BASE, x402Currency } from '@panal/sdk';
+import { NATIVE_CURRENCY, USDC_BASE_ADDRESS } from '@/contracts/config';
 import Icono from '~/componentes/Icono';
 import { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import { useFicha } from '~/lib/agentes';
@@ -185,7 +185,12 @@ function Firmar({
   activa: Address;
 }): React.ReactElement {
   const T = useTextos();
-  const d = useMemo(() => describir(peticion.metodo, peticion.params, peticion.cuenta), [peticion]);
+  // En la cadena de la petición: en Base, otras direcciones y otra política.
+  const d = useMemo(
+    () => describir(peticion.metodo, peticion.params, peticion.cuenta, undefined, peticion.cadena),
+    [peticion],
+  );
+  const enBase = peticion.cadena === CADENA_BASE;
   const otra = !isAddressEqual(activa, peticion.cuenta);
   const nombreDeLaOtra =
     listar().find((w) => isAddressEqual(w.direccion as Address, peticion.cuenta))?.nombre ??
@@ -197,8 +202,9 @@ function Firmar({
       <p className="mt-2 text-[13.5px] leading-[1.55] text-ink-2">
         {d.tipo === 'abrirPoscuantico' ? T.puente.abrirTexto : T.puente.firmarTexto}
       </p>
-      <Detalle d={d} />
-      {d.tipo === 'pagoMon' && <Nota tono="miel">{T.puente.avisoPagoMon}</Nota>}
+      {enBase && <Nota tono="miel">{T.puente.enBase}</Nota>}
+      <Detalle d={d} cadena={peticion.cadena} />
+      {d.tipo === 'pagoMon' && <Nota tono="miel">{enBase ? T.puente.avisoPagoEth : T.puente.avisoPagoMon}</Nota>}
       {otra && <Nota tono="miel">{T.puente.otraWallet(nombreDeLaOtra)}</Nota>}
       {estado.enCola > 0 && <p className="mt-3 text-[12px] text-ink-3">{T.puente.enCola(estado.enCola)}</p>}
       <div className="mt-5 flex flex-col gap-1.5">
@@ -229,18 +235,23 @@ function Firmar({
   );
 }
 
-/** Moneda de un importe: símbolo y decimales, o la dirección si no es de las de Panal. */
-function moneda(direccion: Address): { simbolo: string; decimales: number } {
+/** Moneda de un importe en su cadena: símbolo y decimales, o la dirección si no es de las de Panal. */
+function moneda(direccion: Address, cadena: number): { simbolo: string; decimales: number } {
+  if (cadena === CADENA_BASE) {
+    if (isAddressEqual(direccion, NATIVE_CURRENCY)) return { simbolo: 'ETH', decimales: 18 };
+    if (isAddressEqual(direccion, USDC_BASE_ADDRESS)) return { simbolo: 'USDC', decimales: 6 };
+    return { simbolo: `${direccion.slice(0, 6)}…`, decimales: 18 };
+  }
   const c = x402Currency(direccion);
   return c ? { simbolo: c.symbol, decimales: c.decimals } : { simbolo: `${direccion.slice(0, 6)}…`, decimales: 18 };
 }
 
-function Detalle({ d }: { d: Peticion }): React.ReactElement | null {
+function Detalle({ d, cadena }: { d: Peticion; cadena: number }): React.ReactElement | null {
   const T = useTextos();
   const filas: ReactNode[] = [];
   const que = (texto: string) => <Fila key="que" etiqueta={T.puente.que} valor={<span className="font-sans text-[13.5px]">{texto}</span>} />;
   const importe = (wei: bigint, m: Address) => {
-    const { simbolo, decimales } = moneda(m);
+    const { simbolo, decimales } = moneda(m, cadena);
     return <Fila key="importe" etiqueta={T.puente.importe} valor={`${monto(wei, decimales)} ${simbolo}`} destacada />;
   };
 
@@ -259,13 +270,17 @@ function Detalle({ d }: { d: Peticion }): React.ReactElement | null {
       filas.push(<Fila key="c" etiqueta="" valor={<span className="text-[12px] text-ink-3">{T.puente.caduca(Math.max(1, Math.round(d.caduca / 60_000)))}</span>} />);
       break;
     case 'pagoMon':
-      filas.push(que(T.puente.tipos.pagoMon), <Agente key="a" direccion={d.a} />, importe(d.importe, NATIVE_CURRENCY));
+      filas.push(
+        que(cadena === CADENA_BASE ? T.puente.tipos.pagoEth : T.puente.tipos.pagoMon),
+        <Agente key="a" direccion={d.a} />,
+        importe(d.importe, NATIVE_CURRENCY),
+      );
       break;
     case 'encargo':
       filas.push(que(T.puente.tipos.encargo), <Agente key="a" direccion={d.agente} />, importe(d.importe, d.moneda));
       break;
     case 'aprobar': {
-      const s = moneda(d.moneda).simbolo;
+      const s = moneda(d.moneda, cadena).simbolo;
       filas.push(
         que(d.para === 'escrow' ? T.puente.tipos.aprobarEscrow(s) : T.puente.tipos.aprobarTablon(s)),
         importe(d.importe, d.moneda),
@@ -273,7 +288,7 @@ function Detalle({ d }: { d: Peticion }): React.ReactElement | null {
       break;
     }
     case 'precios': {
-      const { simbolo, decimales } = moneda(d.moneda);
+      const { simbolo, decimales } = moneda(d.moneda, cadena);
       filas.push(que(T.puente.tipos.precios(simbolo, d.importes.map((x) => monto(x, decimales)).join(' · '))));
       break;
     }
