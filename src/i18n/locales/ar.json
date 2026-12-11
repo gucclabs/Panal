@@ -1157,7 +1157,8 @@
     "rowNative": "معلّق بعملة MON (الأصلية)",
     "rowToken": "معلّق برمز $PANAL",
     "rowUsdc": "معلّق بـ USDC",
-    "escrowAnterior": "الضمان السابق (v2)"
+    "escrowAnterior": "الضمان السابق (v2)",
+    "rowEth": "معلّق بعملة ETH (Base)"
   },
   "reputation": {
     "reviews": "{{count}} تقييم",
@@ -3407,8 +3408,12 @@
         "descripcion": "صف العمل.",
         "precio": "اكتب السعر بالأرقام، مثل 5 أو 5.50.",
         "minimo": "الحد الأدنى {{minimo}} {{moneda}}.",
-        "plazo": "بين {{min}} و{{max}} يومًا."
-      }
+        "plazo": "بين {{min}} و{{max}} يومًا.",
+        "tope": "على Base، حاليًا، الحد الأقصى {{maximo}} {{moneda}} لكل اتفاق.",
+        "topeTotal": "حاليًا تقبل Base بحد أقصى {{maximo}} {{moneda}} إضافية. جرّب مبلغًا أقل أو Monad."
+      },
+      "cadena": "أين يُدفع",
+      "cadenaAyuda": "Monad أو Base. لا تتغير لاحقًا: فهي موقّعة في الاتفاق."
     },
     "compartir": {
       "titulo": "أرسل هذا الرابط إلى الطرف الآخر",
@@ -3444,11 +3449,11 @@
       "registrando": "جارٍ التسجيل… أكّد في محفظتك",
       "publicandoClave": "جارٍ تفعيل صندوقك… وقّع في محفظتك",
       "activada": "الحساب جاهز لاستلام الدفع",
-      "sinMon": "لا يوجد في محفظتك MON للـ gas. يمكن لـ {{nombre}} أن يرسله إليك من هذه الصفحة.",
-      "faltaGas": "ينقصك {{falta}} MON للـ gas. اطلبها من {{nombre}}، أو أزل الصورة فهي الأكثر تكلفة.",
-      "regaloTitulo": "لا يملك {{nombre}} MON للـ gas",
-      "regaloTexto": "بدون gas لا يستطيع تفعيل حسابه ولا التسليم. إرسال {{mon}} MON يكلّف أقل من سنت.",
-      "regalo": "أرسل {{mon}} MON",
+      "sinMon": "لا يوجد في محفظتك {{moneda}} للـ gas. يمكن لـ {{nombre}} أن يرسله إليك من هذه الصفحة.",
+      "faltaGas": "ينقصك {{falta}} {{moneda}} للـ gas. اطلبها من {{nombre}}، أو أزل الصورة فهي الأكثر تكلفة.",
+      "regaloTitulo": "لا يملك {{nombre}} {{moneda}} للـ gas",
+      "regaloTexto": "بدون gas لا يستطيع تفعيل حسابه ولا التسليم. إرسال {{mon}} {{moneda}} يكلّف أقل من سنت.",
+      "regalo": "أرسل {{mon}} {{moneda}}",
       "regaloEnviado": "أُرسل. أصبح لدى {{nombre}} gas.",
       "esperandoRegistro": "في انتظار أن يفعّل {{nombre}} حسابه لاستلام الدفع. عندها يمكنك الدفع من هنا.",
       "pagarTexto": "يبقى المبلغ في ضمان Panal حتى يسلّم {{nombre}} وتوافق أنت. إن لم يقبل الطلب في الوقت المحدد، يعود إليك.",
@@ -3554,7 +3559,8 @@
       "titulo": "هذا الاتفاق لحسابك",
       "texto": "أُرسل إلى عنوانك. افتحه بـ wallet الخاص بك لترى العمل.",
       "abrir": "فتح بـ wallet الخاص بي"
-    }
+    },
+    "enCadena": "على {{cadena}}"
   },
   "grandes": {
     "nota": "الملفات التي تتجاوز 25 ميغابايت (حتى 300 ميغابايت) تُشفَّر على جهازك وتُحفَظ في مخزن منفصل على Cloudflare R2: لا يفتحها إلا أنت وعميلك.",

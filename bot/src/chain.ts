@@ -31,6 +31,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import type { BotConfig } from './config.js';
 import {
   comoTareaV2,
+  esDeBase,
   esDelV2_5,
   getArbitrosV2_5,
   getTareaV2_5,
@@ -38,6 +39,15 @@ import {
   idEnLaCadena,
   type ConfigV2_5,
 } from './v2_5.js';
+
+/** Base mainnet: de momento solo se leen los encargos de los tratos (ver v2_5.ts). */
+export const base = defineChain({
+  id: 8453,
+  name: 'Base',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: { default: { http: ['https://mainnet.base.org'] } },
+  blockExplorers: { default: { name: 'Basescan', url: 'https://basescan.org' } },
+});
 
 /** Monad mainnet. */
 export const monad = defineChain({
@@ -273,6 +283,8 @@ export interface RegistryAgent {
 
 export interface ChainClients {
   publicClient: PublicClient;
+  /** El de Base, si `cfg.base` está puesto. Solo lectura. */
+  base?: PublicClient;
   /** Solo existe en modo worker con BOT_PRIVATE_KEY configurada. */
   walletClient?: WalletClient;
   botAddress?: Address;
@@ -283,8 +295,11 @@ export function createClients(cfg: BotConfig): ChainClients {
     chain: monad,
     transport: http(cfg.rpcUrl, { timeout: 20_000 }),
   });
+  const baseClient = cfg.base
+    ? (createPublicClient({ chain: base, transport: http(cfg.base.rpcUrl, { timeout: 20_000 }) }) as PublicClient)
+    : undefined;
 
-  if (!cfg.botPrivateKey) return { publicClient };
+  if (!cfg.botPrivateKey) return { publicClient, ...(baseClient ? { base: baseClient } : {}) };
 
   const account = privateKeyToAccount(cfg.botPrivateKey);
 
@@ -318,7 +333,22 @@ export function createClients(cfg: BotConfig): ChainClients {
     transport: http(cfg.rpcUrl, { timeout: 20_000 }),
   });
 
-  return { publicClient, walletClient, botAddress: getAddress(account.address) };
+  return {
+    publicClient,
+    ...(baseClient ? { base: baseClient } : {}),
+    walletClient,
+    botAddress: getAddress(account.address),
+  };
+}
+
+/**
+ * Lo que hace falta para leer Base con las funciones del V3: su cliente
+ * puesto como `publicClient` y su configuración. Sin Base, error: un número
+ * de Base no se lee en ningún escrow de Monad.
+ */
+export function enBase(clients: ChainClients, cfg: BotConfig): { clients: ChainClients; cfg: ConfigV2_5 } {
+  if (!cfg.base || !clients.base) throw new Error('encargo de Base, y Base está apagado');
+  return { clients: { publicClient: clients.base }, cfg: cfg.base };
 }
 
 // ---------------------------------------------------------------------------
@@ -392,6 +422,10 @@ export async function getTaskCount(clients: ChainClients, cfg: BotConfig): Promi
  * escrow v2; desde ahí, del v2.5 (ver v2_5.ts), con la misma forma.
  */
 export async function getTask(clients: ChainClients, cfg: BotConfig, taskId: bigint): Promise<Task> {
+  if (esDeBase(taskId)) {
+    const b = enBase(clients, cfg);
+    return comoTareaV2(await getTareaV2_5(b.clients, b.cfg, idEnLaCadena(taskId)));
+  }
   if (esDelV2_5(taskId)) {
     if (!cfg.v2_5) throw new Error(`tarea ${taskId} del V3, y el V3 está apagado`);
     return comoTareaV2(await getTareaV2_5(clients, cfg.v2_5, idEnLaCadena(taskId)));
@@ -412,6 +446,10 @@ export async function getTask(clients: ChainClients, cfg: BotConfig, taskId: big
  * 0 si nunca se abrió). De ahí cuenta el plazo de las pruebas del buzón.
  */
 export async function getDisputedAt(clients: ChainClients, cfg: BotConfig, taskId: bigint): Promise<bigint> {
+  if (esDeBase(taskId)) {
+    const b = enBase(clients, cfg);
+    return (await getTareaV2_5(b.clients, b.cfg, idEnLaCadena(taskId))).disputedAt;
+  }
   if (esDelV2_5(taskId)) {
     if (!cfg.v2_5) throw new Error(`tarea ${taskId} del V3, y el V3 está apagado`);
     return (await getTareaV2_5(clients, cfg.v2_5, idEnLaCadena(taskId))).disputedAt;
@@ -433,12 +471,15 @@ export async function getDisputedAt(clients: ChainClients, cfg: BotConfig, taskI
  */
 export async function getArbitros(clients: ChainClients, cfg: BotConfig): Promise<Address[]> {
   const v2 = await getArbitrosV2(clients, cfg);
-  if (!cfg.v2_5) return v2;
-  // Los del v2 y los del v2.5 juntos: hoy son el mismo multisig, y el buzón da
-  // acceso a las pruebas de una disputa a quien la juzga, sea del escrow que sea.
-  const v25 = await getArbitrosV2_5(clients, cfg.v2_5);
+  // Los del v2, los del v2.5 y los de Base juntos: hoy son los mismos tres
+  // firmantes, y el buzón da acceso a las pruebas de una disputa a quien la
+  // juzga, sea del escrow que sea. Si Base no contesta, se sigue sin ellos.
+  const v25 = cfg.v2_5 ? await getArbitrosV2_5(clients, cfg.v2_5) : [];
+  const deBase = cfg.base && clients.base
+    ? await getArbitrosV2_5(enBase(clients, cfg).clients, cfg.base).catch(() => [] as Address[])
+    : [];
   const vistos = new Set<string>();
-  return [...v2, ...v25].filter((a) => {
+  return [...v2, ...v25, ...deBase].filter((a) => {
     const k = a.toLowerCase();
     if (vistos.has(k)) return false;
     vistos.add(k);
@@ -908,6 +949,8 @@ export async function getTablonJob(
   jobId: bigint,
   v2_5: ConfigV2_5 | null = null,
 ): Promise<TrabajoTablon> {
+  // El tablón de Base todavía no se sirve desde aquí.
+  if (esDeBase(jobId)) throw new Error(`encargo ${jobId} del tablón de Base, que todavía no se lee aquí`);
   // Desde mil millones, del tablón v2.5 (ver v2_5.ts).
   if (esDelV2_5(jobId)) {
     if (!v2_5) throw new Error(`encargo ${jobId} del tablón V3, y el V3 está apagado`);

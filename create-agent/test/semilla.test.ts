@@ -9,7 +9,7 @@ import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { ARCHIVO_SEMILLA, revisarSemilla, semillaPoscuantica } from '../template/src/semilla.js';
+import { ARCHIVO_SEMILLA, envAbierto, protegerEnv, revisarSemilla, semillaPoscuantica } from '../template/src/semilla.js';
 
 const carpeta = () => mkdtempSync(join(tmpdir(), 'semilla-'));
 
@@ -55,4 +55,17 @@ test('doctor la mira sin tocarla: si falta, si está rota y si la pueden leer ot
   }
   writeFileSync(ruta, 'roto');
   assert.equal(revisarSemilla({}, ruta).valida, false);
+});
+
+test('un .env que leen otros usuarios se cierra al arrancar (agentes de antes de la 0.41)', { skip: process.platform === 'win32' }, () => {
+  const ruta = join(mkdtempSync(join(tmpdir(), 'env-')), '.env');
+  writeFileSync(ruta, 'AGENT_PRIVATE_KEY=0x' + '1'.repeat(64));
+  chmodSync(ruta, 0o644);
+  assert.equal(envAbierto(ruta), true);
+  assert.equal(protegerEnv(ruta), true);
+  assert.equal(statSync(ruta).mode & 0o777, 0o600);
+  assert.equal(envAbierto(ruta), false);
+  // Ya cerrado no hace nada, y sin archivo tampoco.
+  assert.equal(protegerEnv(ruta), false);
+  assert.equal(envAbierto(join(tmpdir(), 'no-existe-' + Date.now(), '.env')), null);
 });

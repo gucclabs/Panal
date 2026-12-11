@@ -70,3 +70,42 @@ test('si quien llama aborta, deja de esperar', async () => {
   );
   assert.equal(llamadas(), 1);
 });
+
+/* ── Lo que no puede alcanzar una URL ajena (SSRF) ──────────────────────── */
+
+test('las IPv4 dentro de una IPv6 cuentan como lo que son, también en hexadecimal', async () => {
+  const { isPrivateIp, assertPublicUrl } = await import('../src/net.js');
+  for (const ip of ['127.0.0.1', '10.0.0.1', '169.254.169.254', '::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:a9fe:a9fe', '::7f00:1', '64:ff9b::a00:1', 'fd00::1', 'fe80::1']) {
+    assert.equal(isPrivateIp(ip), true, ip);
+  }
+  for (const ip of ['8.8.8.8', '::ffff:808:808', '2606:4700::1111']) assert.equal(isPrivateIp(ip), false, ip);
+  // La URL normaliza [::ffff:127.0.0.1] a [::ffff:7f00:1]: antes pasaba el filtro.
+  await assert.rejects(assertPublicUrl('https://[::ffff:127.0.0.1]/x'), /interna/);
+  await assert.rejects(assertPublicUrl('https://[::ffff:169.254.169.254]/latest/meta-data/'), /interna/);
+});
+
+test('una respuesta que redirige no se sigue: podría mandar a la red interna', async () => {
+  const { createServer } = await import('node:http');
+  const { fetchLimited } = await import('../src/net.js');
+  let segunda = 0;
+  const servidor = createServer((req, res) => {
+    if (req.url === '/interno') {
+      segunda++;
+      res.end('secreto');
+      return;
+    }
+    res.writeHead(302, { location: '/interno' });
+    res.end();
+  });
+  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const { port } = servidor.address() as { port: number };
+  try {
+    await assert.rejects(fetchLimited(`http://127.0.0.1:${port}/agente`, { timeoutMs: 5000 }));
+    assert.equal(segunda, 0, 'no llegó a pedir la dirección de la redirección');
+    // Quien la quiera de verdad la pide.
+    const { text } = await fetchLimited(`http://127.0.0.1:${port}/agente`, { timeoutMs: 5000, redirect: 'follow' });
+    assert.equal(text, 'secreto');
+  } finally {
+    servidor.close();
+  }
+});

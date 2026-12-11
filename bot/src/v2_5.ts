@@ -29,14 +29,52 @@ export function idDelV2_5(idEnLaCadena: bigint): bigint {
   return PRIMER_ID_V2_5 + idEnLaCadena;
 }
 
-export function esDelV2_5(id: bigint): boolean {
-  return id >= PRIMER_ID_V2_5;
+/**
+ * Desde aquí, los de Base (ver el SDK, `base.ts`): el 5 de Base es el
+ * 2.000.000.005. Hasta tres mil millones, para la cadena siguiente.
+ */
+export const PRIMER_ID_BASE = 2_000_000_000n;
+export const FIN_ID_BASE = 3_000_000_000n;
+
+export function idDeBase(idEnLaCadena: bigint): bigint {
+  return PRIMER_ID_BASE + idEnLaCadena;
 }
 
-/** El número de verdad en su contrato, sea del v2 o del v2.5. */
+export function esDeBase(id: bigint): boolean {
+  return id >= PRIMER_ID_BASE && id < FIN_ID_BASE;
+}
+
+/** Si un número es del V3 de MONAD: los de Base, restado su inicio, leerían otro encargo de aquí. */
+export function esDelV2_5(id: bigint): boolean {
+  return id >= PRIMER_ID_V2_5 && id < PRIMER_ID_BASE;
+}
+
+/** El número de verdad en su contrato: del v2, del V3 de Monad o de Base. */
 export function idEnLaCadena(id: bigint): bigint {
+  if (esDeBase(id)) return id - PRIMER_ID_BASE;
   return esDelV2_5(id) ? id - PRIMER_ID_V2_5 : id;
 }
+
+/**
+ * Panal en Base mainnet, desplegado el 11-dic-2026 (ver el SDK, `base.ts`).
+ * Los mismos contratos que el V3 de Monad, con ETH y USDC, topes en el escrow
+ * y el registro y la reputación desde cero.
+ *
+ * OJO: varias de estas direcciones son, en Monad, OTROS contratos (el escrow
+ * de Base está donde la reputación del v2.5 de Monad). Nada que vaya por
+ * dirección sin la cadena.
+ */
+export const BASE_MAINNET = {
+  escrow: '0xc8f91E7718835cAEf5e36452705B8922c857624e',
+  tablon: '0x90CBa3BE239FcA150Fc8fAfC10D6bD7CCb547663',
+  reputation: '0xdA315187aA8bE2266a3bFfe6cdD876A1250A4638',
+  bans: '0x4C639e3D91BD5ef83C80D5540e4B985719Fa1Bb2',
+  prices: '0x07Aa10b7b9637dc13A8693219501840E4b91bCCc',
+  usdc: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+  registry: '0xBa9541739FF3F9fCB00069eD88Ac045C600Ef21f',
+  names: '0x10aF8A30591Fcee56127692d7346476bc68CD656',
+  desdeBloque: 68_802_137,
+} as const satisfies Record<string, string | number>;
 
 /**
  * Panal V3 en Monad mainnet, desplegado el 25-nov-2026: PanalEscrowV3,
@@ -84,6 +122,11 @@ export function decimalesDeMoneda(currency: string | null | undefined, usdc: str
 }
 
 /** Lo que el bot necesita saber del v2.5. `null` en la config = no lo hay. */
+/** Panal en Base: las mismas piezas que el V3, con su RPC. */
+export interface ConfigBase extends ConfigV2_5 {
+  rpcUrl: string;
+}
+
 export interface ConfigV2_5 {
   escrow: Address;
   tablon: Address;

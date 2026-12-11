@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
-import { currencySymbol } from '@/contracts/config';
+import { cadenaDeTarea, simboloEn } from '@/contracts/config';
 import { ESTADO } from '@/lib/conversaciones';
 import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
@@ -45,7 +45,7 @@ export default function Archivo(): React.ReactElement {
 
   const expedientes = useMemo<Expediente[]>(() => {
     if (!address) return [];
-    return tasks.map((t) => armar(t, currencySymbol(t.currency), address));
+    return tasks.map((t) => armar(t, simboloEn(t.currency, cadenaDeTarea(t.id)), address));
   }, [tasks, address]);
 
   // `salud()` lee localStorage, así que no tiene dependencias que React pueda

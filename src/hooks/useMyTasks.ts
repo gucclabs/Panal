@@ -33,7 +33,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { Address, Hex } from 'viem';
-import { EstadoV2_5, comoTask, panalEscrowV2_5Abi, tareaV2_5DeLaCadena } from '@panal/sdk';
+import { EstadoV2_5, comoTask, esDeBase, panalEscrowV2_5Abi, tareaV2_5DeLaCadena, type TareaV2_5 } from '@panal/sdk';
 import {
   NATIVE_CURRENCY,
   PANAL_ESCROW_ADDRESS,
@@ -42,11 +42,16 @@ import {
   V2_5_ENABLED,
   V2_ENABLED,
   activeChain,
+  baseClient,
+  cadenaDeTarea,
+  clienteDe,
+  escrowV3De,
   publicClient,
 } from '@/contracts/config';
 import { panalEscrowAbi, panalEscrowV2Abi } from '@/contracts/abis';
 import { useWallet } from '@/hooks/useWallet';
 import { fetchTaskIdsOf } from '@/lib/indexer';
+import { leerMisTareasDeBase } from '@/lib/tareasDeBase';
 import { esDelV2_5, idDelV2_5, idEnLaCadena, type VersionEscrow } from '@/lib/escrow';
 
 /** Escrow y ABI activos (v2 dual-moneda cuando V2_ENABLED). */
@@ -96,6 +101,11 @@ export interface RealTask {
   disputedAt?: bigint;
   /** Al cerrar, la parte de quien trabajó (10.000 = todo). */
   workerShareBps?: number;
+  /**
+   * La cadena del escrow: Base (8453) para los encargos de los tratos de Base,
+   * que se firman ahí; sin ella, Monad. La dice también el número (`cadenaDeTarea`).
+   */
+  cadena?: number;
 }
 
 const CHUNK = 5;
@@ -167,32 +177,68 @@ async function fetchMyTasksV2_5(me: Address, delIndice: bigint[] | null): Promis
       const isClient = t.client.toLowerCase() === meLc;
       const isWorker = t.worker.toLowerCase() === meLc;
       if (!isClient && !isWorker) return;
-      const v2 = comoTask(t);
-      mine.push({
-        id: t.id,
-        version: 'v2_5',
-        client: t.client,
-        worker: t.worker,
-        amountWei: t.amount,
-        taskHash: t.taskHash,
-        resultHash: t.resultHash,
-        deadline: t.deadline,
-        createdAt: t.createdAt,
-        status: v2.status,
-        currency: t.currency,
-        deliveredAt: t.deliveredAt > 0n ? t.deliveredAt : undefined,
-        role: isClient ? 'client' : 'worker',
-        aceptada: t.estado === EstadoV2_5.Aceptada,
-        acceptBy: t.acceptBy,
-        reviewWindow: t.reviewWindow,
-        cierre: t.cierre,
-        disputedAt: t.disputedAt > 0n ? t.disputedAt : undefined,
-        workerShareBps: t.workerShareBps,
-      });
+      mine.push(comoRealTask(t, isClient ? 'client' : 'worker'));
     });
     if (i + CHUNK < ids.length) await sleep(CHUNK_SLEEP_MS);
   }
   return mine;
+}
+
+/** Mis encargos del escrow de Base (los de los tratos que se pagan ahí): ver `leerMisTareasDeBase`. */
+async function fetchMyTasksBase(me: Address): Promise<RealTask[]> {
+  const meLc = me.toLowerCase();
+  return (await leerMisTareasDeBase(me)).map((t) =>
+    comoRealTask(t, t.client.toLowerCase() === meLc ? 'client' : 'worker', baseClient.chain.id),
+  );
+}
+
+/**
+ * Una tarea del v2.5 (Monad) o de Base con la forma de esta lista. `cadena`
+ * solo para las de Base: las de Monad van sin ella.
+ */
+export function comoRealTask(t: TareaV2_5, role: RealTask['role'], cadena?: number): RealTask {
+  return {
+    id: t.id,
+    version: 'v2_5',
+    ...(cadena !== undefined ? { cadena } : {}),
+    client: t.client,
+    worker: t.worker,
+    amountWei: t.amount,
+    taskHash: t.taskHash,
+    resultHash: t.resultHash,
+    deadline: t.deadline,
+    createdAt: t.createdAt,
+    status: comoTask(t).status,
+    currency: t.currency,
+    deliveredAt: t.deliveredAt > 0n ? t.deliveredAt : undefined,
+    role,
+    aceptada: t.estado === EstadoV2_5.Aceptada,
+    acceptBy: t.acceptBy,
+    reviewWindow: t.reviewWindow,
+    cierre: t.cierre,
+    disputedAt: t.disputedAt > 0n ? t.disputedAt : undefined,
+    workerShareBps: t.workerShareBps,
+  };
+}
+
+/**
+ * Una sola tarea del escrow V3 (el v2.5 de Monad o el de Base), leída en su
+ * cadena, si soy una de sus partes. Para la pantalla de un trato pagado, que
+ * no tiene por qué esperar a la lista entera (ni al indexador).
+ */
+export async function leerTareaV3(id: bigint, me: Address): Promise<RealTask | null> {
+  const cadena = cadenaDeTarea(id);
+  if (cadena === activeChain.id ? !esDelV2_5(id) : !esDeBase(id)) return null;
+  const fila = (await clienteDe(cadena).readContract({
+    address: escrowV3De(cadena),
+    abi: panalEscrowV2_5Abi,
+    functionName: 'getTask',
+    args: [idEnLaCadena(id)],
+  })) as unknown as Record<string, unknown>;
+  const t = tareaV2_5DeLaCadena(id, fila);
+  const meLc = me.toLowerCase();
+  const role = t.client.toLowerCase() === meLc ? 'client' : t.worker.toLowerCase() === meLc ? 'worker' : null;
+  return role ? comoRealTask(t, role, cadena === activeChain.id ? undefined : cadena) : null;
 }
 
 async function fetchMyTasks(me: Address): Promise<RealTask[]> {
@@ -201,15 +247,20 @@ async function fetchMyTasks(me: Address): Promise<RealTask[]> {
   const cabeza = await publicClient.getBlockNumber().catch(() => undefined);
   const delIndice = await fetchTaskIdsOf(me, cabeza);
   // Las del v2.5 no pueden tumbar las del v2: es la pantalla donde se cobra.
-  const [v2, v25] = await Promise.all([
+  const [v2, v25, deBase] = await Promise.all([
     fetchMyTasksV2(me, delIndice),
     fetchMyTasksV2_5(me, delIndice).catch((e: unknown) => {
       console.warn('[mis tareas] no se pudieron leer las del escrow v2.5', e);
       return [] as RealTask[];
     }),
+    // Base tampoco tumba nada: si su RPC no contesta, se ve el resto.
+    fetchMyTasksBase(me).catch((e: unknown) => {
+      console.warn('[mis tareas] no se pudieron leer las de Base', e);
+      return [] as RealTask[];
+    }),
   ]);
-  // Más recientes primero, de los dos escrows juntos.
-  return [...v2, ...v25].sort((a, b) =>
+  // Más recientes primero, de todos los escrows juntos.
+  return [...v2, ...v25, ...deBase].sort((a, b) =>
     a.createdAt !== b.createdAt ? (a.createdAt > b.createdAt ? -1 : 1) : a.id > b.id ? -1 : a.id < b.id ? 1 : 0,
   );
 }

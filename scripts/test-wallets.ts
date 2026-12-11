@@ -11,6 +11,7 @@
  * tenía la app instalada al lado.
  */
 import { elegirWallets, GENERIC_INJECTED_ID, WALLETCONNECT_ID } from '../src/lib/wallets.js';
+import { enlaceDeVuelta, esEnlaceDeWallet } from '../src/lib/vueltaWallet.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -85,6 +86,32 @@ check(
   'WalletConnect nunca se deduplica contra una inyectada',
   elegirWallets([wc, { id: 'x', name: 'WalletConnect' }], true).length === 2,
 );
+
+
+console.log('\n── El enlace de vuelta a la wallet lo escribe la wallet ──');
+for (const bueno of ['metamask://', 'metamask://wc', 'trust://wc', 'rainbow://', 'https://link.trustwallet.com', 'https://metamask.app.link/wc']) {
+  // `metamask://` sin nada detrás es lo que mandan muchas: se acepta.
+  check(`  acepta ${bueno}`, esEnlaceDeWallet(bueno));
+}
+for (const malo of [
+  'javascript:alert(1)',
+  'javascript://%0aalert(1)',
+  'JaVaScRiPt://x%0Aalert(1)',
+  'java\tscript://x',
+  ' javascript://x',
+  'data://text/html,<script>alert(1)</script>',
+  'vbscript://x',
+  'file:///etc/passwd',
+  'intent://x#Intent;scheme=x;end',
+  'http://wallet.example',
+  'about://blank',
+  'https://',
+]) {
+  check(`  rechaza ${JSON.stringify(malo)}`, !esEnlaceDeWallet(malo));
+}
+check('  una wallet con native malicioso cae en su universal', enlaceDeVuelta({ native: 'javascript://%0aalert(1)', universal: 'https://link.trustwallet.com' }, null) === 'https://link.trustwallet.com');
+check('  y sin nada bueno, ningún enlace', enlaceDeVuelta({ native: 'javascript:alert(1)' }, 'data://x') === null);
+check('  con petición, el enlace sigue siendo de la wallet', enlaceDeVuelta({ native: 'trust://' }, null, { id: 1, topic: 't' }) === 'trust://wc?requestId=1&sessionTopic=t');
 
 console.log(
   fallos === 0

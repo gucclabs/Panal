@@ -17,9 +17,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Address, Hex } from 'viem';
 import { useReadContract, useSignMessage } from 'wagmi';
-import { MAX_PIEZA_CHARS, anclaDeLaPieza, cuerpoDePieza, type Acceso, type Destinatario } from '@panal/sdk';
+import { MAX_PIEZA_CHARS, anclaDeLaPieza, cuerpoDePieza, panalEscrowV2_5Abi, type Acceso, type Destinatario } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
-import { activeChain } from '@/contracts/config';
+import { activeChain, cadenaDeTarea, escrowV3De } from '@/contracts/config';
 import { escrowDe, idEnLaCadena, versionDeTarea } from '@/lib/escrow';
 import { abrirBytes, abrirTexto, darAccesoA, leerArbitros, publicarMiClave, destinatarioParaCifrar } from '@/lib/cifrado';
 import {
@@ -79,12 +79,14 @@ export default function HojaPruebas({
   // Las huellas de la tarea: con ellas se comprueba el encargo y la entrega.
   // En su escrow: `tasks` en el v2 y `getTask` en el v2.5, con el número de la
   // cadena (el de fuera lleva mil millones más). Los dos traen las dos huellas.
+  // Y en su cadena: uno de un trato de Base está en el escrow de Base.
   const version = versionDeTarea(encargo.id);
+  const cadena = cadenaDeTarea(encargo.id);
   const { data: enCadena } = useReadContract({
-    ...escrowDe(version),
+    ...(cadena === activeChain.id ? escrowDe(version) : { address: escrowV3De(cadena), abi: panalEscrowV2_5Abi }),
     functionName: version === 'v2_5' ? 'getTask' : 'tasks',
     args: [idEnLaCadena(encargo.id)],
-    chainId: activeChain.id,
+    chainId: cadena,
     query: { retry: 1 },
   } as never);
   const huellas = useMemo(() => {

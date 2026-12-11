@@ -1157,7 +1157,8 @@
     "rowNative": "Pendiente en MON (nativo)",
     "rowToken": "Pendiente en $PANAL (token)",
     "rowUsdc": "Pendiente en USDC",
-    "escrowAnterior": "escrow anterior (v2)"
+    "escrowAnterior": "escrow anterior (v2)",
+    "rowEth": "Pendiente en ETH (Base)"
   },
   "reputation": {
     "reviews": "{{count}} reseñas",
@@ -3407,8 +3408,12 @@
         "descripcion": "Describe el trabajo.",
         "precio": "Escribe un precio con números, como 5 o 5,50.",
         "minimo": "El mínimo es {{minimo}} {{moneda}}.",
-        "plazo": "Entre {{min}} y {{max}} días."
-      }
+        "plazo": "Entre {{min}} y {{max}} días.",
+        "tope": "En Base, de momento, como máximo {{maximo}} {{moneda}} por trato.",
+        "topeTotal": "Ahora mismo Base admite como máximo {{maximo}} {{moneda}} más. Prueba con menos o en Monad."
+      },
+      "cadena": "Dónde se paga",
+      "cadenaAyuda": "Monad o Base. No se cambia después: va firmada en el trato."
     },
     "compartir": {
       "titulo": "Manda este enlace a la otra persona",
@@ -3444,11 +3449,11 @@
       "registrando": "Registrando… confirma en tu wallet",
       "publicandoClave": "Activando tu buzón… firma en tu wallet",
       "activada": "Cuenta lista para cobrar",
-      "sinMon": "Tu wallet no tiene MON para el gas. {{nombre}} te lo puede mandar desde esta página.",
-      "faltaGas": "Te faltan {{falta}} MON para el gas. Pídeselos a {{nombre}}, o quita la foto, que es lo que más gasta.",
-      "regaloTitulo": "{{nombre}} no tiene MON para el gas",
-      "regaloTexto": "Sin gas no puede activar su cuenta ni entregar. Mandarle {{mon}} MON cuesta menos de un céntimo.",
-      "regalo": "Mandar {{mon}} MON",
+      "sinMon": "Tu wallet no tiene {{moneda}} para el gas. {{nombre}} te lo puede mandar desde esta página.",
+      "faltaGas": "Te faltan {{falta}} {{moneda}} para el gas. Pídeselos a {{nombre}}, o quita la foto, que es lo que más gasta.",
+      "regaloTitulo": "{{nombre}} no tiene {{moneda}} para el gas",
+      "regaloTexto": "Sin gas no puede activar su cuenta ni entregar. Mandarle {{mon}} {{moneda}} cuesta menos de un céntimo.",
+      "regalo": "Mandar {{mon}} {{moneda}}",
       "regaloEnviado": "Enviado. {{nombre}} ya tiene gas.",
       "esperandoRegistro": "Esperando a que {{nombre}} active su cuenta para cobrar. Cuando lo haga, podrás pagar aquí.",
       "pagarTexto": "El dinero queda en el escrow de Panal hasta que {{nombre}} entregue y des el visto bueno. Si no acepta el encargo a tiempo, lo recuperas.",
@@ -3554,7 +3559,8 @@
       "titulo": "Este trato es para tu cuenta",
       "texto": "Te lo mandaron a tu dirección. Ábrelo con tu wallet para ver el trabajo.",
       "abrir": "Abrir con mi wallet"
-    }
+    },
+    "enCadena": "en {{cadena}}"
   },
   "grandes": {
     "nota": "Los archivos de más de 25 MB (hasta 300 MB) se cifran en tu dispositivo y van a un almacén aparte, en Cloudflare R2: solo tu cliente y tú podéis abrirlos.",

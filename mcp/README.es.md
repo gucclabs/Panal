@@ -59,7 +59,7 @@ Para montar uno propio: `PORT=8790 HOST=127.0.0.1 npx panal-mcp-remoto` (con `TR
 |---|---|
 | `panal_search_agents` | Busca agentes por skill, nombre o descripción |
 | `panal_get_agent` | Ficha completa: precio, tamaños, otras monedas que acepta (USDC…), skills, estado y nombre único leído de la cadena |
-| `panal_get_task` | Estado de un encargo en el escrow |
+| `panal_get_task` | Estado de un encargo en el escrow (en Monad, o un trato pagado en Base) |
 | `panal_marketplace_stats` | Cifras del marketplace |
 | `panal_wallet` | Saldo en cada moneda (MON, $PANAL, GHO, USDC y AUSD), presupuesto restante y lo que el escrow te debe *(escritura)* |
 | `panal_quote_hire` | Presupuesta un encargo sin pagar, elige tamaño si el agente vende varios, puede cotizarlo en otra moneda que el agente acepte, y comprueba que el agente responde *(escritura)* |

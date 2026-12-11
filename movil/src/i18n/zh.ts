@@ -123,7 +123,7 @@ export const zh: Textos = {
   saldo: {
     paraQueSirve: '每种币的用途',
     enEscrow: (importe: string) => `${importe} 正在托管合约中等你`,
-    enEscrowPie: '已批准不等于已到账：提取之前，这笔钱不会计入此余额。在你的面板里点一下就归你了。',
+    enEscrowPie: '已批准或已退回的款项，提取之前不会计入此余额。点一下就归你了。',
     enviar: '转出',
     recibir: '收款',
     titulo: '余额',
@@ -167,6 +167,7 @@ export const zh: Textos = {
     pinRepite: '再输一次相同的六位数字。',
     pinNoCoinciden: '两次不一样。重来。',
     pinMalo: 'PIN 不对',
+    pinEspera: (cuanto: string) => `尝试次数过多。请在 ${cuanto} 后再试。`,
     bloqueadoTitulo: '你的钥匙串',
     bloqueadoExplicacion: '你存在这台手机上的钱包。什么都不会离开这里。',
     hastaDonde: '这个 PIN 能挡到哪一步',
@@ -458,6 +459,16 @@ export const zh: Textos = {
   },
 
   revisar: {
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      sePagaSinTi: '如果你什么都不做，对方可在以下时间后收款：',
+      quedaEnElRegistro: '会留在对方的记录里，之后改不了。',
+      alAgente: '给对方',
+      disputaTexto: (cantidad: string, moneda: string) =>
+        `${cantidad} ${moneda} 的托管会被冻结。在裁决之前，你和对方谁都拿不到。`,
+      pruebaEntrega: '任务和交付及其文件，都在 Panal 信箱里。如果已加密，开启争议时会给裁决方授权。',
+      catorceDias25: '如果 14 天内无人裁决，将按一半一半结案：一半退还给你，另一半给对方。任何人都可以结案。',
+    },
     titulo: '查看交付内容',
     seApruebaSolo: '将自动确认，剩余',
     conCinco: '，记为 5 星。',
@@ -790,6 +801,22 @@ export const zh: Textos = {
   },
 
   guardia: {
+    disputaPie25: (dias: number) => `如果 ${dias} 天内无人裁决，将按一半一半结案，任何人都可以结案。`,
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      motivoSinCobrar: '待从托管中提取',
+      cobrar: (cantidad: string, moneda: string) => `提取 ${cantidad} ${moneda} 到你的钱包`,
+      noSePuedeEntregar: '在你的面板中接单并交付。',
+      irAlPanel: '前往我的面板',
+      explSinEntregar: (deposito: string) =>
+        `你还没有交付。如果在期限前没有交付，付款方会取回${deposito}，你拿不到钱。`,
+      explSinEntregarVencido: (deposito: string) =>
+        `期限已过且没有交付。付款方随时可以取回${deposito}，那样你就拿不到钱。`,
+      explSinAprobar: (deposito: string) =>
+        `已经交付。如果付款方既不确认也不申诉，审核期结束后你就可以直接领取${deposito}。`,
+      deLaCadena: '这些全都直接来自链上。',
+      motivoSinAprobar: '已交付，等付款方确认',
+    },
     volver: '返回',
     titulo: '看守',
     subtitulo: '还没有了结的事',
@@ -824,7 +851,7 @@ export const zh: Textos = {
     explSinAprobar: (deposito: string) =>
       `已经上链了。如果客户既不确认也不申诉，审核期结束后（默认 72 小时）你可以不经客户直接领取${deposito}。`,
     explDisputa: (deposito: string) =>
-      `是客户发起的。${deposito}已被冻结：在仲裁方裁决之前，你和他谁都拿不到。`,
+      `正在争议中。${deposito}已被冻结：裁决之前谁都拿不到。`,
   },
 
   cartera: {
@@ -865,6 +892,23 @@ export const zh: Textos = {
   },
 
   expediente: {
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      agente: '收款方',
+      adjuntoPie: (tamano: string) => `${tamano} · 文件从 Panal 信箱下载，这里存的是它的哈希`,
+      adjuntoFallo: '无法从 Panal 信箱下载。',
+      entregaNoLaTienes: '你手上没有。只要 Panal 信箱还保存着，就可以再要一次；否则上面那个哈希单独已经证明不了什么。',
+      reenviarEncargo: '重新发送委托',
+      encargoReenviado: '完成：对方已收到你的委托。',
+      quizaNoLeLlego: '款项已锁定，但还没有交付。委托可能没有送达：文本保存在这台手机上，可以再发一次。',
+      firmarasPie: '你要签一条消息，让 Panal 信箱知道你是付款方。不花 gas。',
+      firmaRechazada: 'Panal 信箱不认可这个签名属于这笔委托的付款方。',
+      entregaVacia: '交付内容是空的。',
+      noCuadraHash: '收到的内容和链上的哈希对不上。不予保存。',
+      noSePudoHablar: '联系不上 Panal 信箱。',
+    },
+    revisarTitulo: '已交付：请检查并放款',
+    revisarPie: '如果没问题，批准后款项就会发出。如果有问题，请在检查期结束前发起争议。',
     volver: '返回',
     leyendo: '正在读取链上数据…',
     noAparece: '这笔委托不在你的名下。可能属于另一个钱包。',
@@ -995,10 +1039,19 @@ export const zh: Textos = {
   },
 
   panel: {
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      fichaYEndpoint: '你的资料',
+      fichaPie: '名称、描述和标志',
+      soloElAgenteAntes: '只有本人能取出：',
+      vaASuDireccion: '提出来的钱会到这个地址，也就是你自己的地址。要转到别处得改合约。',
+      pausarTitulo: '暂停你的账户',
+      pausarTexto: '别人将无法再为新委托付款给你，约定也一样。已经开始的会照常进行，你仍然要交付它们。',
+    },
     volver: '返回',
     leyendoRegistro: '正在读取注册信息…',
     sinRegistrar: '未注册',
-    sinRegistrarTexto: '这个地址没有在 Panal 注册为代理。可能是个普通钱包，也可能注册交易从来没有签成。',
+    sinRegistrarTexto: '这个地址没有在 Panal 注册。可能是个普通钱包，也可能注册交易从来没有签成。',
     desde: (mes: string) => `自 ${mes}`,
     administras: '你在管理',
     sigues: '你在关注',
@@ -1070,6 +1123,7 @@ export const zh: Textos = {
   },
 
   avisos: {
+    sinEntregarTituloPersona: (id: string) => `你还没有交付 #${id}`,
     aprobadoTitulo: (id: string) => `#${id} 已获批准`,
     aprobadoCuerpo: (cantidad: string, moneda: string) =>
       `${cantidad} ${moneda} 正在托管合约中等你领取。已批准不等于已到账：在你的面板里点一下即可领取。`,
@@ -1092,7 +1146,7 @@ export const zh: Textos = {
     cuentaAtrasCuerpo: (cantidad: string, moneda: string) =>
       `如果你什么都不做，会付出 ${cantidad} ${moneda}，并按 5 星记录。`,
     cuentaAtrasCuerpo25: (cantidad: string, moneda: string) =>
-      `如果你什么都不做，智能体将可以在没有你评分的情况下领取 ${cantidad} ${moneda}。`,
+      `如果你什么都不做，${cantidad} ${moneda} 将可以在没有你评分的情况下被领取。`,
     plazoTitulo: (id: string) => `#${id} 到期了，没有交付`,
     plazoCuerpo: (cantidad: string, moneda: string) =>
       `你可以取回当初锁定的 ${cantidad} ${moneda} 托管。`,
@@ -1635,6 +1689,7 @@ export const zh: Textos = {
       mensaje: '签一条 Panal 消息',
       permit: '为一条消息付款给代理',
       pagoMon: '发送 MON',
+      pagoEth: '在 Base 上发送 ETH',
       encargo: '委托一项任务',
       aprobarEscrow: (s: string) => `允许托管合约使用你的 ${s}`,
       aprobarTablon: (s: string) => `允许任务板使用你的 ${s}`,
@@ -1643,6 +1698,8 @@ export const zh: Textos = {
       registro: (f: string) => `注册表 · ${f}`,
       precios: (m: string, lista: string) => (lista ? `你的 ${m} 价格：${lista}` : `不再接受 ${m}`),
     },
+    avisoPagoEth: '这是一笔在 Base 上的普通 ETH 转账。只有当它是你送给约定收款方的 gas 时才批准。',
+    enBase: '在 Base 上',
     avisoPagoMon: '这是一笔普通的 MON 转账。只有当它是你刚在网页上发送的消息的付款时才批准。',
     avisos: {
       otraWeb: (origen: string) => `一个不是 panal.lat 的网站（${origen}）试图连接。应用只连接 panal.lat，所以已拒绝。`,
@@ -1674,6 +1731,7 @@ export const zh: Textos = {
     acordado: '已商定',
     oferta: (n: number) => `第 ${n} 号报价`,
     historial: (n: number) => `之前的报价（${n}）`,
+    enCadena: (cadena: string) => `在 ${cadena}`,
     plazoEn: (dias: string) => `${dias}内交付`,
     pagasTu: '你付款',
     cobrasTu: '你收款',
@@ -1716,12 +1774,16 @@ export const zh: Textos = {
       precio: '价格',
       moneda: '币种',
       plazo: '交付期限（天）',
+      cadena: '在哪条链上付款',
+      cadenaAyuda: 'Monad 或 Base。之后不能更改：它签在约定里。',
       fallo: {
         nombre: '请写下你的名字。',
         descripcion: '请描述工作内容。',
         precio: '请用数字写价格，例如 5 或 5.50。',
         minimo: (minimo: string, moneda: string) => `最低为 ${minimo} ${moneda}。`,
         plazo: (min: number, max: number) => `在 ${min} 到 ${max} 天之间。`,
+        tope: (maximo: string, moneda: string) => `在 Base 上，目前每笔约定最多 ${maximo} ${moneda}。`,
+        topeTotal: (maximo: string, moneda: string) => `目前 Base 最多还能接受 ${maximo} ${moneda}。请减少金额，或改用 Monad。`,
       },
     },
     compartir: {
@@ -1759,11 +1821,11 @@ export const zh: Textos = {
       registrando: '正在注册… 请在钱包中确认',
       publicandoClave: '正在激活信箱… 请在钱包中签名',
       activada: '账户已可收款',
-      sinMon: (nombre: string) => `你的钱包没有用于 gas 的 MON。${nombre} 可以在约定中发给你。`,
-      faltaGas: (falta: string, nombre: string) => `你还差 ${falta} MON 的 gas。请向 ${nombre} 索要，或移除照片，照片最耗 gas。`,
-      regaloTitulo: (nombre: string) => `${nombre} 没有用于 gas 的 MON`,
-      regaloTexto: (mon: string) => `没有 gas 就无法激活账户或交付。发送 ${mon} MON 的成本不到一分钱。`,
-      regalo: (mon: string) => `发送 ${mon} MON`,
+      sinMon: (nombre: string, moneda = 'MON') => `你的钱包没有用于 gas 的 ${moneda}。${nombre} 可以在约定中发给你。`,
+      faltaGas: (falta: string, nombre: string, moneda = 'MON') => `你还差 ${falta} ${moneda} 的 gas。请向 ${nombre} 索要，或移除照片，照片最耗 gas。`,
+      regaloTitulo: (nombre: string, moneda = 'MON') => `${nombre} 没有用于 gas 的 ${moneda}`,
+      regaloTexto: (mon: string, moneda = 'MON') => `没有 gas 就无法激活账户或交付。发送 ${mon} ${moneda} 的成本不到一分钱。`,
+      regalo: (mon: string, moneda = 'MON') => `发送 ${mon} ${moneda}`,
       regaloEnviado: (nombre: string) => `已发送。${nombre} 现在有 gas 了。`,
       esperandoRegistro: (nombre: string) => `等待 ${nombre} 激活收款账户。激活后你就可以在这里付款。`,
       pagarTexto: (nombre: string) => `钱会保存在 Panal 的托管中，直到 ${nombre} 交付且你确认。如果对方没有按时接受订单，钱会退回给你。`,
@@ -1788,9 +1850,11 @@ export const zh: Textos = {
       titulo: '已付款',
       texto: (taskId: string) => `钱已存入托管，订单编号 ${taskId}。`,
       paga: (nombre: string) => `跟进交付，并在委托的对话中与 ${nombre} 沟通。`,
-      cobra: '在你的面板中接受订单并交付。付款方确认后你就会收款，或在审核期结束后自动收款。',
+      cobra: '在你的面板中接受订单并交付。付款方确认后你就会收款；如果对方什么都不做，审核期结束后你可以自己领取。',
       irChat: '打开对话',
       irPanel: '前往我的面板',
+      entregado: (nombre: string) => `${nombre} 已交付。请检查交付内容并放款；如有问题，请发起争议。`,
+      revisar: '检查交付',
       verEncargo: '查看委托',
       briefFallo: '付款已完成，但订单没有送达信箱。请在面板中重新发送：钱在托管中是安全的。',
       adjuntosFallo: '付款已完成，约定也已记录，但并非所有文件都已上传。',
@@ -1874,6 +1938,25 @@ export const zh: Textos = {
       enlaceMalo: '这不是完整的约定链接。请完整复制，包括 #k= 之后的部分。',
       abrir: '打开约定',
     },
+  },
+
+  accion: {
+    recuperarTitulo: '你可以取回押金',
+    recuperarTexto: (deposito: string) => `交付没有按时到达，或者订单没有按时被接受。取回${deposito}。`,
+    recuperar: '取回押金',
+    cobrarTitulo: '审核期已结束',
+    cobrarTexto: (deposito: string) => `付款方没有按时确认或申诉。你现在可以领取${deposito}。`,
+    cobrar: '立即领取',
+    cumplirTitulo: '裁决已经生效',
+    cumplirTexto: '任何一方都可以执行：按裁决分配押金。',
+    cumplir: '执行裁决',
+    cerrarTitulo: '14 天内无人裁决',
+    cerrarTexto: '争议按一半一半结案。任何一方都可以结案。',
+    cerrar: '按一半一半结案',
+    firmando: '签名中…',
+    noSeFirmo: '签名失败，请重试。',
+    hecho: '完成。属于你的部分在托管合约中：请提取到你的钱包。',
+    retirar: '提取到我的钱包',
   },
 
   entregar: {

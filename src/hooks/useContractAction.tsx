@@ -17,7 +17,7 @@
  * DisputeCard (resolveStuckDispute) y la página de cik (attest/challenge/withdraw).
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSwitchChain, useWriteContract } from 'wagmi';
@@ -25,8 +25,8 @@ import type { Address } from 'viem';
 import TxHash from '@/components/TxHash';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
-import { ensureActiveChain } from '@/lib/ensureChain';
-import { activeChain } from '@/contracts/config';
+import { ensureChain } from '@/lib/ensureChain';
+import { activeChain, nombreDeCadena } from '@/contracts/config';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
 export interface ContractActionRequest {
@@ -44,6 +44,8 @@ export interface ContractActionRequest {
   gas?: bigint;
   /** MON que se envían con la llamada (funciones payable: el stake y el bond de cik). */
   value?: bigint;
+  /** La cadena del contrato: Base para los encargos de los tratos de Base. Sin ella, Monad. */
+  chainId?: number;
 }
 
 export interface ContractAction {
@@ -72,7 +74,9 @@ export function useContractAction(opts?: { onMined?: () => void }): ContractActi
     isPending: signing,
     reset: resetWrite,
   } = useWriteContract();
-  const { confirming, mined, reverted } = useTxReceipt(txHash);
+  /** La cadena de la última llamada: su recibo se espera ahí. */
+  const [cadena, setCadena] = useState<number>(activeChain.id);
+  const { confirming, mined, reverted } = useTxReceipt(txHash, cadena);
 
   const onMinedRef = useRef(opts?.onMined);
   // La asignación va en un efecto, no en el cuerpo del render: escribir en una
@@ -111,15 +115,15 @@ export function useContractAction(opts?: { onMined?: () => void }): ContractActi
     // Guarda de red contra la chain REAL de la wallet (eth_chainId), con
     // re-verificación tras el cambio: el estado de wagmi puede ir por delante
     // de la wallet y la tx fallaría con el error crudo de viem.
-    const chainOk = await ensureActiveChain({ connected, chainId, switchChainAsync });
+    const objetivo = req.chainId ?? activeChain.id;
+    const chainOk = await ensureChain({ connected, chainId, switchChainAsync }, objetivo);
     if (!chainOk) {
       toast(t('wallet.wrongChainToast'), {
-        description: t('wallet.wrongChainToastDesc', {
-          network: `${activeChain.name} · ${activeChain.id}`,
-        }),
+        description: t('wallet.wrongChainToastDesc', { network: `${nombreDeCadena(objetivo)} · ${objetivo}` }),
       });
       return;
     }
+    setCadena(objetivo);
     writeContract(
       {
         address: req.address,
@@ -128,7 +132,7 @@ export function useContractAction(opts?: { onMined?: () => void }): ContractActi
         args: req.args,
         ...(req.gas !== undefined ? { gas: req.gas } : {}),
         ...(req.value !== undefined ? { value: req.value } : {}),
-        chainId: activeChain.id,
+        chainId: objetivo,
       },
       {
         onError: (err) =>

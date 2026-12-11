@@ -13,6 +13,7 @@
  */
 
 import { useMemo } from 'react';
+import { esDeBase } from '@panal/sdk';
 import { useQuery } from '@tanstack/react-query';
 import type { CuentaDeAgente } from '@/lib/cuenta';
 
@@ -237,6 +238,9 @@ export function pasosDeEventos(taskId: string, eventos: IndexedEvent[]): PasoDel
 export async function fetchPasosDelEncargo(taskId: bigint | string): Promise<PasoDelEncargo[] | null> {
   const id = String(taskId);
   if (!/^\d{1,30}$/.test(id)) return null;
+  // Los de Base (tratos) no los lee el indexador todavía: preguntarle por uno
+  // devolvería los pasos de otro encargo de Monad, o nada.
+  if (esDeBase(BigInt(id))) return null;
   const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?task=${id}`);
   return r && Array.isArray(r.events) ? pasosDeEventos(id, r.events) : null;
 }

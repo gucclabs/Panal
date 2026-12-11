@@ -38,7 +38,8 @@
 import { createConnector } from 'wagmi';
 import { SwitchChainError, UserRejectedRequestError, createWalletClient, http, numberToHex } from 'viem';
 import type { Address, Hex, TypedDataDefinition } from 'viem';
-import { activeChain, publicClient } from '@/contracts/config';
+import { CADENAS, activeChain, clienteDe } from '@/contracts/config';
+import { cadenaDelLlavero, cadenaPermitida, usarCadena } from '~/lib/cadenaDelLlavero';
 import { alCambiarDeWallet, cerrarSesion, cuentaViva } from '~/lib/sesion';
 import { olvidarPermisos, revisarMensaje, revisarTipado, revisarTransaccion } from '~/lib/signingPolicy';
 import { textos } from '~/i18n/idiomas';
@@ -81,8 +82,8 @@ function exigirCuenta() {
  * respeta mientras no pase del doble de lo estimado. Y si la estimación falla,
  * es que la transacción revertiría: se para aquí en vez de pagar el intento.
  */
-async function gasFijado(de: Address, t: TxCruda, propuesto?: bigint): Promise<bigint> {
-  const estimado = await publicClient.estimateGas({
+async function gasFijado(de: Address, t: TxCruda, cadena: number, propuesto?: bigint): Promise<bigint> {
+  const estimado = await clienteDe(cadena).estimateGas({
     account: de,
     to: t.to,
     data: t.data,
@@ -111,7 +112,7 @@ function proveedor() {
         }
 
         case 'eth_chainId':
-          return numberToHex(activeChain.id);
+          return numberToHex(cadenaDelLlavero());
 
         case 'personal_sign': {
           const cuenta = exigirCuenta();
@@ -136,12 +137,16 @@ function proveedor() {
         case 'eth_sendTransaction': {
           const cuenta = exigirCuenta();
           const [t] = params as [TxCruda];
-          revisarTransaccion({ to: t.to, data: t.data, value: aBigInt(t.value) });
-          const gas = await gasFijado(cuenta.address, t, aBigInt(t.gas));
+          // Lo que se firma, se mira en la cadena donde se va a firmar: una
+          // dirección de Base es otro contrato en Monad.
+          const cadena = cadenaDelLlavero();
+          revisarTransaccion({ to: t.to, data: t.data, value: aBigInt(t.value) }, Date.now(), cadena);
+          const gas = await gasFijado(cuenta.address, t, cadena, aBigInt(t.gas));
+          const red = (CADENAS as Record<number, typeof activeChain>)[cadena]!;
           const cliente = createWalletClient({
             account: cuenta,
-            chain: activeChain,
-            transport: http(activeChain.rpcUrls.default.http[0]),
+            chain: red,
+            transport: http(red.rpcUrls.default.http[0]),
           });
           return cliente.sendTransaction({
             to: t.to,
@@ -157,15 +162,17 @@ function proveedor() {
 
         case 'wallet_switchEthereumChain': {
           const [{ chainId }] = params as [{ chainId: Hex }];
-          if (Number(BigInt(chainId)) === activeChain.id) return null;
-          // Esta wallet vive en una sola red a propósito: la clave es la misma
-          // en todas, pero Panal solo existe aquí, y ofrecer un cambio de red
-          // que no lleva a ninguna parte solo sirve para perder dinero.
-          throw new SwitchChainError(new Error(`Esta wallet solo usa ${activeChain.name}.`));
+          const id = Number(BigInt(chainId));
+          // Solo las redes de Panal: Monad y Base (los tratos). La clave es la
+          // misma en todas, y ofrecer un cambio a una red donde Panal no está
+          // solo sirve para perder dinero.
+          if (!cadenaPermitida(id)) throw new SwitchChainError(new Error(`Esta wallet solo usa Monad y Base.`));
+          usarCadena(id);
+          return null;
         }
 
         default:
-          return publicClient.request({ method, params } as never);
+          return clienteDe(cadenaDelLlavero()).request({ method, params } as never);
       }
     },
     on(): void {},
@@ -212,18 +219,19 @@ export function conectorLlavero() {
         const cuenta = exigirCuenta();
         soltar?.();
         soltar = alCambiarDeWallet((direccion) => {
-          config.emitter.emit('change', { accounts: [direccion], chainId: activeChain.id });
+          config.emitter.emit('change', { accounts: [direccion], chainId: cadenaDelLlavero() });
         });
         // El `as never` no tapa nada: wagmi tipa `accounts` según un genérico
         // `withCapabilities` (EIP-5792) que este conector no anuncia, y no hay
         // forma de satisfacer las dos ramas del condicional desde aquí.
-        return { accounts: [cuenta.address], chainId: activeChain.id } as never;
+        return { accounts: [cuenta.address], chainId: cadenaDelLlavero() } as never;
       },
 
       async disconnect() {
         soltar?.();
         soltar = null;
         olvidarPermisos();
+        usarCadena(activeChain.id);
         cerrarSesion();
       },
 
@@ -233,7 +241,7 @@ export function conectorLlavero() {
       },
 
       async getChainId() {
-        return activeChain.id;
+        return cadenaDelLlavero();
       },
 
       async getProvider() {
@@ -246,8 +254,9 @@ export function conectorLlavero() {
 
       async switchChain({ chainId }) {
         const red = config.chains.find((c) => c.id === chainId);
-        if (!red || chainId !== activeChain.id)
-          throw new SwitchChainError(new Error(`Esta wallet solo usa ${activeChain.name}.`));
+        if (!red || !cadenaPermitida(chainId)) throw new SwitchChainError(new Error('Esta wallet solo usa Monad y Base.'));
+        usarCadena(chainId);
+        config.emitter.emit('change', { chainId });
         return red;
       },
 

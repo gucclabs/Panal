@@ -116,6 +116,9 @@ export function sanitizeFileName(name: string): string {
   const limpio = base
     // eslint-disable-next-line no-control-regex -- son justo los que hay que quitar
     .replace(/[\u0000-\u001f\u007f]/g, '') // caracteres de control
+    // Los que invierten el sentido del texto: con U+202E «foto‮gpj.apk» se ve
+    // como «fotokpa.jpg» y es un instalable. Igual en la web y en el buzón.
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/^\.+/, '') // nada de nombres que empiezan por punto: '..' incluido
     .trim();
   if (!limpio) throw new Error(`Nombre de archivo inservible: "${name}"`);

@@ -82,8 +82,11 @@ const deWagmi = {
   },
 };
 const esp = pu.espaciosAprobados(deWagmi, dir);
-dice('Monad y solo Monad', esp.eip155.chains.length === 1 && esp.eip155.chains[0] === 'eip155:143');
-dice('con esta cuenta', esp.eip155.accounts[0] === `eip155:143:${getAddress(dir)}`);
+// Monad y Base (los tratos en Base se pagan desde la web con la app), y nada más.
+dice('Monad y Base, y ninguna otra', esp.eip155.chains.join(',') === 'eip155:143,eip155:8453');
+dice('con esta cuenta en las dos', esp.eip155.accounts.join(',') === `eip155:143:${getAddress(dir)},eip155:8453:${getAddress(dir)}`);
+dice('la web puede pedir Base', !lanza(() => pu.espaciosAprobados({ requiredNamespaces: { eip155: { chains: ['eip155:8453'] } } }, dir)));
+dice('pero no Base Sepolia ni otra parecida', lanza(() => pu.espaciosAprobados({ requiredNamespaces: { eip155: { chains: ['eip155:84532'] } } }, dir)));
 dice('y los métodos que la app sabe contestar', esp.eip155.methods.includes('eth_signTypedData_v4') && !esp.eip155.methods.includes('wallet_sendCalls'));
 dice('si la web exige otra red, no se aprueba', lanza(() => pu.espaciosAprobados({ requiredNamespaces: { eip155: { chains: ['eip155:1'] } } }, dir)));
 dice('ni otra familia de cadenas', lanza(() => pu.espaciosAprobados({ requiredNamespaces: { solana: { chains: ['solana:x'] } } }, dir)));

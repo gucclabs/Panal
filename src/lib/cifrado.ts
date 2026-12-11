@@ -58,8 +58,8 @@ import {
 import { concederAccesoAArchivo } from '@panal/sdk';
 import { getAddress, keccak256, parseAbi, type Address, type Hex } from 'viem';
 import { BUZON_BASE, accesoSignMessage, expiraEn } from '@/lib/botEndpoint';
-import { PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, publicClient } from '@/contracts/config';
-import { esDelV2_5 } from '@panal/sdk';
+import { PANAL_ESCROW_V2_ADDRESS, cadenaDeTarea, clienteDe, escrowV3De, publicClient } from '@/contracts/config';
+import { esDeBase, esDelV2_5 } from '@panal/sdk';
 
 export type Firmar = (mensaje: string) => Promise<string>;
 
@@ -613,12 +613,12 @@ export async function darAccesoA(o: {
 }
 
 /** Los firmantes de una multisig; si no es una multisig, la cuenta misma. */
-async function firmantesDe(cuenta: Address): Promise<Address[]> {
+async function firmantesDe(cuenta: Address, cliente = publicClient as ReturnType<typeof clienteDe>): Promise<Address[]> {
   const firmantes: Address[] = [];
   for (let i = 0; i < 10; i++) {
     try {
       firmantes.push(
-        (await publicClient.readContract({
+        (await cliente.readContract({
           address: cuenta,
           abi: parseAbi(['function owners(uint256) view returns (address)']),
           functionName: 'owners',
@@ -639,17 +639,22 @@ async function firmantesDe(cuenta: Address): Promise<Address[]> {
  * Sin tarea, los del v2.
  */
 export async function leerArbitros(taskId?: bigint): Promise<Address[]> {
-  const es25 = taskId !== undefined && esDelV2_5(taskId);
-  const escrow = es25 ? PANAL_ESCROW_V2_5_ADDRESS : PANAL_ESCROW_V2_ADDRESS;
+  // El V3 de Monad y el de Base tienen los dos árbitro y árbitro automático;
+  // cada uno en su cadena y con SUS jueces. Antes un encargo de Base caía en el
+  // v2 de Monad y el acceso a lo cifrado se daba a los jueces de otro escrow.
+  const es25 = taskId !== undefined && (esDelV2_5(taskId) || esDeBase(taskId));
+  const cadena = taskId !== undefined ? cadenaDeTarea(taskId) : undefined;
+  const cliente = cadena !== undefined ? clienteDe(cadena) : (publicClient as ReturnType<typeof clienteDe>);
+  const escrow = es25 && cadena !== undefined ? escrowV3De(cadena) : PANAL_ESCROW_V2_ADDRESS;
   const cuentas: Address[] = [
-    (await publicClient.readContract({
+    (await cliente.readContract({
       address: escrow,
       abi: parseAbi(['function arbitrator() view returns (address)']),
       functionName: 'arbitrator',
     })) as Address,
   ];
   if (es25) {
-    const auto = (await publicClient.readContract({
+    const auto = (await cliente.readContract({
       address: escrow,
       abi: parseAbi(['function autoArbitrator() view returns (address)']),
       functionName: 'autoArbitrator',
@@ -659,7 +664,7 @@ export async function leerArbitros(taskId?: bigint): Promise<Address[]> {
   const vistos = new Set<string>();
   const todos: Address[] = [];
   for (const c of cuentas) {
-    for (const f of await firmantesDe(c)) {
+    for (const f of await firmantesDe(c, cliente)) {
       if (vistos.has(f.toLowerCase())) continue;
       vistos.add(f.toLowerCase());
       todos.push(f);

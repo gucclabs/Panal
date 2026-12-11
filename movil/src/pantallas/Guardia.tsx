@@ -8,14 +8,17 @@ import {
   NATIVE_CURRENCY,
   PANAL_TOKEN_ADDRESS,
   USDC_TOKEN_ADDRESS,
+  activeChain,
+  cadenaDeTarea,
+  clienteDe,
   currencySymbol,
-  publicClient,
 } from '@/contracts/config';
-import { escrowDe } from '@/lib/escrow';
+import { llamadaDeEscrow, llamadaDeRetirar } from '@/lib/escrow';
+import { useEnSuCadena } from '~/lib/enSuCadena';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
-import { useFicha, usePendiente, useTareasDe } from '~/lib/agentes';
+import { esFichaDePersona, useFicha, usePendiente, useTareasDe } from '~/lib/agentes';
 import { DISPUTA_MS, cuantasUrgentes, revisar } from '~/lib/guardia';
 import type { Fila, Motivo } from '~/lib/guardia';
 import { monto } from '~/lib/formato';
@@ -51,9 +54,13 @@ export default function Guardia(): React.ReactElement {
 
   const { data: ficha } = useFicha(dir);
   const { data: pendiente, refetch: releerPendiente } = usePendiente(dir);
-  const { data: tareas = [], isLoading } = useTareasDe(dir);
+  const { data: tareas = [], isLoading, refetch: releerTareas } = useTareasDe(dir);
   const [soloUrgentes, setSoloUrgentes] = useState(false);
-  const T = useTextos();
+  const T0 = useTextos();
+  // Una persona (cobra tratos, recibe en el buzón) o alguien que solo paga y
+  // viene a retirar un depósito devuelto: sin «tu agente» ni «tu servidor».
+  const persona = !ficha?.registrado || esFichaDePersona(ficha);
+  const T = persona ? { ...T0, guardia: { ...T0.guardia, ...T0.guardia.persona } } : T0;
 
   const mando = connected && address?.toLowerCase() === dir;
   // Un `Date.now()` en el render se congela: un plazo que vence mientras
@@ -139,7 +146,12 @@ export default function Guardia(): React.ReactElement {
             fila={f}
             ahora={ahora}
             mando={mando}
-            onCobrado={() => void releerPendiente()}
+            persona={persona}
+            dir={dir}
+            onCobrado={() => {
+              void releerPendiente();
+              void releerTareas();
+            }}
             T={T}
           />
         ))}
@@ -158,21 +170,29 @@ function FilaGuardia({
   fila,
   ahora,
   mando,
+  persona,
+  dir,
   onCobrado,
   T,
 }: {
   fila: Fila;
   ahora: number;
   mando: boolean;
+  persona: boolean;
+  dir: string;
   onCobrado: () => void;
   T: Textos;
 }): React.ReactElement {
+  const navegar = useNavigate();
   const p = PINTA[fila.motivo];
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const { writeContractAsync, data: hash, isPending } = useWriteContract();
+  // La retirada se firma en la cadena de su escrow (Base, si es de un trato de Base).
+  const cadena = fila.cadena ?? (fila.tarea !== undefined ? cadenaDeTarea(fila.tarea) : activeChain.id);
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  useAvisoDeRecibo(recibo, hash, cadena);
   const trabajando = isPending || recibo.isLoading;
   const { address } = useWallet();
+  const enSuCadena = useEnSuCadena();
 
   useEffect(() => {
     if (recibo.isSuccess) onCobrado();
@@ -191,21 +211,30 @@ function FilaGuardia({
     const moneda =
       fila.moneda ??
       (fila.simbolo === '$PANAL' ? PANAL_TOKEN_ADDRESS : fila.simbolo === 'USDC' ? USDC_TOKEN_ADDRESS : NATIVE_CURRENCY);
-    const llamada = {
-      ...escrowDe(fila.escrow ?? 'v2'),
-      functionName: 'withdraw',
-      args: [moneda as Address],
-    } as const;
+    const llamada = llamadaDeRetirar(fila.escrow ?? 'v2', moneda as Address, cadena);
     setSinFirmar(false);
+    let gas: bigint;
     try {
-      const gas = await gasDeRetirada(publicClient as never, { ...llamada, account: address as Address });
-      writeContract({ ...llamada, gas });
+      gas = await gasDeRetirada(clienteDe(cadena) as never, { ...llamada, account: address as Address });
     } catch {
       setSinFirmar(true);
+      return;
     }
+    // Un rechazo o un fallo de la firma queda en el estado de wagmi, como antes.
+    await enSuCadena(cadena, () => writeContractAsync({ ...llamada, gas } as never)).catch(() => undefined);
   };
 
   const vencida = fila.vence !== null && fila.vence < ahora;
+
+  /**
+   * Entregada, con la revisión acabada y sin respuesta de quien paga: se cobra
+   * aquí. La pantalla lo decía («puedes cobrar sin él») y no había botón.
+   */
+  const cobrarTrasRevision = (): void => {
+    if (fila.tarea === undefined) return;
+    setSinFirmar(false);
+    void enSuCadena(cadena, () => writeContractAsync(llamadaDeEscrow(fila.tarea!, { tipo: 'liberar' }) as never)).catch(() => undefined);
+  };
 
   return (
     <div
@@ -249,10 +278,30 @@ function FilaGuardia({
           {T.guardia.noSePuedeEntregar}
         </p>
       )}
+      {/* Una persona entrega desde su panel: aquí se lo lleva de un toque. */}
+      {fila.motivo === 'sin-entregar' && persona && mando && !vencida && (
+        <button
+          type="button"
+          onClick={() => navegar(`/panel/${dir}`)}
+          className="pulsable tocable mt-3 w-full rounded-full border border-line py-2.5 text-[14px] text-ink-2"
+        >
+          {T.guardia.persona.irAlPanel}
+        </button>
+      )}
+      {fila.motivo === 'sin-aprobar' && vencida && mando && fila.tarea !== undefined && (
+        <button
+          type="button"
+          onClick={cobrarTrasRevision}
+          disabled={trabajando}
+          className="pulsable tocable mt-3 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche shadow-miel disabled:opacity-50"
+        >
+          {trabajando ? T.guardia.firmando : T.accion.cobrar}
+        </button>
+      )}
 
       {fila.motivo === 'disputa' && (
         <p className="mt-2.5 border-t pt-2.5 text-[11.5px] leading-[1.5] text-ink-3" style={{ borderColor: `${p.color}33` }}>
-          {T.guardia.disputaPie(Math.round(DISPUTA_MS / 86_400_000))}
+          {(fila.version === 'v2_5' ? T.guardia.disputaPie25 : T.guardia.disputaPie)(Math.round(DISPUTA_MS / 86_400_000))}
         </p>
       )}
     </div>

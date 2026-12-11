@@ -315,7 +315,7 @@ try {
     firmar: firmarCon(beto),
     alAvanzar: () => undefined,
   });
-  const pc = await puedeCobrar(beto.address);
+  const pc = await puedeCobrar(beto.address, activeChain.id);
   check('Beto queda activo en el registro y con su clave', pc.registrada && pc.clave);
 
   /* ── 7. Ana paga por el escrow ───────────────────────────────────────── */

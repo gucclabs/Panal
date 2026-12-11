@@ -48,10 +48,20 @@ export interface Fila {
   /** Solo en «sin cobrar»: de qué escrow y en qué moneda se saca (una firma). */
   escrow?: VersionEscrow;
   moneda?: Address;
+  /** Y en qué cadena (sin ella, Monad). */
+  cadena?: number;
+  /**
+   * El encargo de la fila (todas menos «sin cobrar»), y su escrow: con él la
+   * fila de «entregada» ofrece cobrar al acabar la revisión, y la de disputa
+   * dice las reglas de su versión.
+   */
+  tarea?: bigint;
+  version?: VersionEscrow;
 }
 
 export interface TareaGuardia {
   id: bigint;
+  version?: VersionEscrow;
   amountWei: bigint;
   currency: string;
   deadline: bigint;
@@ -64,6 +74,8 @@ export interface TareaGuardia {
 /** Un saldo sin sacar de un escrow, en una moneda. */
 export interface SaldoGuardia {
   version: VersionEscrow;
+  /** La cadena del escrow: sin ella, Monad. */
+  cadena?: number;
   /** Sin ella, la pantalla la saca del símbolo. */
   moneda?: Address;
   simbolo: string;
@@ -72,6 +84,7 @@ export interface SaldoGuardia {
 
 /** El número que se enseña: «#5 · V3» en Panal V3, el hueco del v2.5 (su número de fuera lleva mil millones más). */
 export function refDeTarea(id: bigint): string {
+  if (id >= 2_000_000_000n && id < 3_000_000_000n) return `#${(id - 2_000_000_000n).toString()} · Base`;
   return id >= 1_000_000_000n ? `#${(id - 1_000_000_000n).toString()} · V3` : `#${id.toString()}`;
 }
 
@@ -94,7 +107,9 @@ export function revisar(
 
   for (const t of tareas) {
     const id = t.id.toString();
-    const simbolo = simboloDe(t.currency);
+    // La nativa de un encargo de Base es ETH, no MON.
+    const deBase = t.id >= 2_000_000_000n && t.id < 3_000_000_000n;
+    const simbolo = deBase && simboloDe(t.currency) === 'MON' ? 'ETH' : simboloDe(t.currency);
 
     if (t.status === ESTADO.Abierto) {
       // Vencida o no, sigue abierta y sin nada anclado. Una vencida es MÁS
@@ -102,6 +117,8 @@ export function revisar(
       filas.push({
         clave: `sin-entregar-${id}`,
         motivo: 'sin-entregar',
+        tarea: t.id,
+        ...(t.version ? { version: t.version } : {}),
         urgente: true,
         ref: refDeTarea(t.id),
         vence: Number(t.deadline) * 1000,
@@ -115,6 +132,8 @@ export function revisar(
       filas.push({
         clave: `sin-aprobar-${id}`,
         motivo: 'sin-aprobar',
+        tarea: t.id,
+        ...(t.version ? { version: t.version } : {}),
         // No corre prisa: si el cliente no hace nada, al acabar la revisión se
         // cobra sin él (72 h en el v2; en el v2.5, la que eligió al contratar).
         urgente: false,
@@ -132,6 +151,8 @@ export function revisar(
       filas.push({
         clave: `disputa-${id}`,
         motivo: 'disputa',
+        tarea: t.id,
+        ...(t.version ? { version: t.version } : {}),
         urgente: true,
         ref: refDeTarea(t.id),
         // El escrow guarda `disputedAt`, que aquí no se lee para no doblar las
@@ -169,16 +190,22 @@ export function revisar(
   for (const x of [...saldos].reverse()) {
     if (x.importe <= 0n) continue;
     const marca = x.simbolo === '$PANAL' ? 'panal' : x.simbolo.toLowerCase();
+    const enBase = x.cadena === 8453;
     filas.unshift({
-      clave: x.version === 'v2' ? `sin-cobrar-${marca}` : `sin-cobrar-${marca}-v2_5`,
+      clave: enBase ? `sin-cobrar-${marca}-base` : x.version === 'v2' ? `sin-cobrar-${marca}` : `sin-cobrar-${marca}-v2_5`,
       motivo: 'sin-cobrar',
       urgente: true,
-      ref: dosEscrows || x.version === 'v2_5' ? `${x.simbolo} · ${x.version === 'v2_5' ? 'V3' : 'v2'}` : x.simbolo,
+      ref: enBase
+        ? `${x.simbolo} · Base`
+        : dosEscrows || x.version === 'v2_5'
+          ? `${x.simbolo} · ${x.version === 'v2_5' ? 'V3' : 'v2'}`
+          : x.simbolo,
       vence: null,
       importe: x.importe,
       simbolo: x.simbolo,
       escrow: x.version,
       ...(x.moneda ? { moneda: x.moneda } : {}),
+      ...(enBase ? { cadena: 8453 } : {}),
     });
   }
 

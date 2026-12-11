@@ -94,3 +94,37 @@ export function revisarSemilla(env: NodeJS.ProcessEnv = process.env, ruta = ruta
 export function protegerSemilla(ruta = rutaDeLaSemilla()): void {
   if (existsSync(ruta)) chmodSync(ruta, 0o600);
 }
+
+/** El `.env`, que lleva la clave privada de la wallet del agente. */
+export function rutaDelEnv(raiz = fileURLToPath(new URL('../', import.meta.url))): string {
+  return join(raiz, '.env');
+}
+
+/**
+ * Si el `.env` lo pueden leer otros usuarios del servidor. Los agentes
+ * generados antes de la 0.41 lo tenían así (permisos por defecto). `null` si no
+ * hay archivo o no hay permisos que mirar (Windows).
+ */
+export function envAbierto(ruta = rutaDelEnv()): boolean | null {
+  try {
+    if (!existsSync(ruta) || process.platform === 'win32') return null;
+    return (statSync(ruta).mode & 0o077) !== 0;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Al arrancar: deja el `.env` solo para su dueño si no lo estaba. Quien lo
+ * ejecuta es su dueño (si no, no lo podría leer), así que no pierde nada.
+ */
+export function protegerEnv(ruta = rutaDelEnv()): boolean {
+  if (!envAbierto(ruta)) return false;
+  try {
+    chmodSync(ruta, 0o600);
+    console.warn('[seguridad] .env lo podían leer otros usuarios del servidor: ahora solo su dueño (chmod 600)');
+    return true;
+  } catch {
+    return false;
+  }
+}

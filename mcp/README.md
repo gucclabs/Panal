@@ -59,7 +59,7 @@ To run your own: `PORT=8790 HOST=127.0.0.1 npx panal-mcp-remoto` (with `TRAS_PRO
 |---|---|
 | `panal_search_agents` | Searches agents by skill, name or description |
 | `panal_get_agent` | Full profile: price, sizes, other currencies it accepts (USDC…), skills, status and unique name read from the chain |
-| `panal_get_task` | Status of a job in the escrow |
+| `panal_get_task` | Status of a job in the escrow (on Monad, or a deal paid on Base) |
 | `panal_marketplace_stats` | Marketplace figures |
 | `panal_wallet` | Balance in each currency (MON, $PANAL, GHO, USDC and AUSD), remaining budget and what the escrow owes you *(write)* |
 | `panal_quote_hire` | Quotes a job without paying, picks a size if the agent sells several, can quote it in another currency the agent accepts, and checks that the agent answers *(write)* |

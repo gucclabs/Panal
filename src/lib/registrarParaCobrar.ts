@@ -12,16 +12,14 @@
  * El precio del registro es el del trato, en su moneda: la ficha no se enseña
  * en ningún mercado, así que no anuncia nada, y es un precio que el registro
  * acepta seguro (los mínimos son los mismos que los del escrow).
+ *
+ * Cada cadena tiene su registro: quien cobra un trato de Base se da de alta en
+ * el de Base, y paga el gas en ETH.
  */
 
 import type { Address, Hex } from 'viem';
-import { importeDeTrato, type TerminosDeTrato } from '@panal/sdk';
-import {
-  PANAL_REGISTRY_V3_ADDRESS,
-  activeChain,
-  direccionDeMoneda,
-  publicClient,
-} from '@/contracts/config';
+import { CADENA_BASE, cadenaDeTerminos, importeDeTrato, type TerminosDeTrato } from '@panal/sdk';
+import { clienteDe, monedaEn, registroDe } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import { composeAgentMetadata } from '@/lib/agentMetadata';
 import { esBuzon, extractBotUrl, urlDeBuzon } from '@/lib/botEndpoint';
@@ -33,6 +31,24 @@ export const REGALO_DE_GAS_MON = '0.5';
 
 /** Por debajo de esto, a quien cobra le vendría bien el regalo. */
 export const SALDO_JUSTO_WEI = 10n ** 17n; // 0,1 MON
+
+/**
+ * Lo mismo en Base, en ETH. El gas de Base es mucho más barato: el alta con
+ * foto, aceptar, entregar y retirar no llegan a 0,0001 ETH, y el regalo da
+ * para varias veces eso.
+ */
+export const REGALO_DE_GAS_ETH = '0.0005';
+export const SALDO_JUSTO_WEI_BASE = 10n ** 14n; // 0,0001 ETH
+
+/** El regalo de gas en la nativa de una cadena, como texto (para `parseEther`). */
+export function regaloDeGas(cadena: number): string {
+  return cadena === CADENA_BASE ? REGALO_DE_GAS_ETH : REGALO_DE_GAS_MON;
+}
+
+/** Por debajo de cuánto, en la nativa de una cadena, le hace falta el regalo. */
+export function saldoJusto(cadena: number): bigint {
+  return cadena === CADENA_BASE ? SALDO_JUSTO_WEI_BASE : SALDO_JUSTO_WEI;
+}
 
 export function fichaParaCobrar(yo: Address, nombre: string, descripcion: string, logo: string): string {
   return composeAgentMetadata({
@@ -46,12 +62,15 @@ export function fichaParaCobrar(yo: Address, nombre: string, descripcion: string
   });
 }
 
-/** Si una cuenta puede cobrar ya: activa en el registro V3 y con su clave publicada. */
-export async function puedeCobrar(cuenta: Address): Promise<{ registrada: boolean; clave: boolean }> {
+/**
+ * Si una cuenta puede cobrar ya en una cadena: activa en el registro de esa
+ * cadena y con su clave publicada (la clave es la misma en todas).
+ */
+export async function puedeCobrar(cuenta: Address, cadena: number): Promise<{ registrada: boolean; clave: boolean }> {
   const [registrada, clave] = await Promise.all([
-    publicClient
+    clienteDe(cadena)
       .readContract({
-        address: PANAL_REGISTRY_V3_ADDRESS,
+        address: registroDe(cadena),
         abi: panalRegistryV2Abi,
         functionName: 'isActiveAgent',
         args: [cuenta],
@@ -72,10 +91,10 @@ export async function puedeCobrar(cuenta: Address): Promise<{ registrada: boolea
  * a nadie. Con el registro inalcanzable también es null: el botón no sale y el
  * panel sigue ahí.
  */
-export async function buzonParaConversar(cobra: Address): Promise<string | null> {
+export async function buzonParaConversar(cobra: Address, cadena: number): Promise<string | null> {
   try {
-    const ficha = (await publicClient.readContract({
-      address: PANAL_REGISTRY_V3_ADDRESS,
+    const ficha = (await clienteDe(cadena).readContract({
+      address: registroDe(cadena),
       abi: panalRegistryV2Abi,
       functionName: 'getAgent',
       args: [cobra],
@@ -88,18 +107,20 @@ export async function buzonParaConversar(cobra: Address): Promise<string | null>
   }
 }
 
+/** El alta en el registro de la cadena del trato, con su precio en su moneda. */
 function llamadaDeAlta(ficha: string, terminos: TerminosDeTrato) {
+  const cadena = cadenaDeTerminos(terminos);
   return {
-    address: PANAL_REGISTRY_V3_ADDRESS,
+    address: registroDe(cadena),
     abi: panalRegistryV2Abi,
     functionName: 'registerAgent' as const,
-    args: [ficha, importeDeTrato(terminos), direccionDeMoneda(terminos.moneda)] as const,
+    args: [ficha, importeDeTrato(terminos), monedaEn(cadena, terminos.moneda)] as const,
   };
 }
 
 /** Cuánto reservará el alta y cuánto le falta a la wallet. null si no se puede estimar. */
 export async function reservaDeAlta(yo: Address, ficha: string, terminos: TerminosDeTrato): Promise<Reserva | null> {
-  return reservaParaContrato(publicClient as never, { account: yo, ...llamadaDeAlta(ficha, terminos) } as never);
+  return reservaParaContrato(clienteDe(cadenaDeTerminos(terminos)) as never, { account: yo, ...llamadaDeAlta(ficha, terminos) } as never);
 }
 
 export async function registrarParaCobrar(p: {
@@ -120,8 +141,9 @@ export async function registrarParaCobrar(p: {
 }): Promise<void> {
   if (!p.yaRegistrada) {
     p.alAvanzar('registrando');
-    const tx = await p.escribir({ ...llamadaDeAlta(p.ficha, p.terminos), chainId: activeChain.id });
-    const r = await publicClient.waitForTransactionReceipt({ hash: tx });
+    const cadena = cadenaDeTerminos(p.terminos);
+    const tx = await p.escribir({ ...llamadaDeAlta(p.ficha, p.terminos), chainId: cadena });
+    const r = await clienteDe(cadena).waitForTransactionReceipt({ hash: tx });
     if (r.status !== 'success') throw new Error('registerAgent revertido');
   }
   p.alAvanzar('clave');

@@ -72,29 +72,35 @@ export const TRATO_V1 = 'panal-trato-1';
  */
 export const TRATO_V2 = 'panal-trato-2';
 
-/** Las cadenas donde se puede pagar un trato, por su chainId. */
-export const CADENAS_DE_TRATO: readonly number[] = [143];
+/** Las cadenas donde se puede pagar un trato, por su chainId: Monad y Base. */
+export const CADENAS_DE_TRATO: readonly number[] = [143, 8453];
 
 /** Donde se pagan los tratos del formato 1, que no dicen cadena: Monad. */
 export const CADENA_DE_LOS_TRATOS_V1 = 143;
 
 /** El nombre de cada cadena, como sale en el texto que se firma. */
-export const NOMBRE_DE_CADENA: Readonly<Record<number, string>> = { 143: 'Monad' };
+export const NOMBRE_DE_CADENA: Readonly<Record<number, string>> = { 143: 'Monad', 8453: 'Base' };
 
 /** Lo que hace en el trato quien firma: pagar o cobrar. */
 export type RolDeTrato = 'paga' | 'cobra';
 
-/** Las monedas del escrow V3. */
-export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON';
-export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON'];
+/** Las monedas de los escrows V3 (MON y $PANAL en Monad, ETH en Base, USDC en las dos). */
+export type MonedaDeTrato = '$PANAL' | 'USDC' | 'MON' | 'ETH';
+export const MONEDAS_DE_TRATO: readonly MonedaDeTrato[] = ['$PANAL', 'USDC', 'MON', 'ETH'];
 
-/** Las monedas de un trato en cada cadena: no todas existen en todas. */
-export const MONEDAS_POR_CADENA: Readonly<Record<number, readonly MonedaDeTrato[]>> = { 143: ['$PANAL', 'USDC', 'MON'] };
+/**
+ * Las monedas de un trato en cada cadena: no todas existen en todas. La
+ * primera es la que se propone al elegir la cadena.
+ */
+export const MONEDAS_POR_CADENA: Readonly<Record<number, readonly MonedaDeTrato[]>> = {
+  143: ['$PANAL', 'USDC', 'MON'],
+  8453: ['USDC', 'ETH'],
+};
 
-export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18 };
+export const DECIMALES_DE_TRATO: Record<MonedaDeTrato, number> = { $PANAL: 18, USDC: 6, MON: 18, ETH: 18 };
 
-/** Los mínimos del escrow V3 (`MIN_AMOUNT_*`): por debajo, pagar revierte. */
-export const MINIMO_DE_TRATO: Record<MonedaDeTrato, string> = { $PANAL: '1', USDC: '0.01', MON: '0.001' };
+/** Los mínimos de PanalCurrencies en cada cadena: por debajo, pagar revierte. */
+export const MINIMO_DE_TRATO: Record<MonedaDeTrato, string> = { $PANAL: '1', USDC: '0.01', MON: '0.001', ETH: '0.00001' };
 
 /** El plazo, en días. Por debajo de uno no da para nada; el escrow admite un año, pero un trato a ciegas tan largo no. */
 export const PLAZO_MIN_DIAS = 1;
@@ -239,6 +245,9 @@ export function falloDeTerminos(t: TerminosDeTrato): 'moneda' | 'precio' | 'mini
   if (t.cadena !== undefined) {
     if (!Number.isSafeInteger(t.cadena) || !CADENAS_DE_TRATO.includes(t.cadena)) return 'moneda';
     if (!(MONEDAS_POR_CADENA[t.cadena] ?? []).includes(t.moneda)) return 'moneda';
+  } else if (!MONEDAS_POR_CADENA[CADENA_DE_LOS_TRATOS_V1]!.includes(t.moneda)) {
+    // Sin cadena es de Monad (formato 1): ETH no existe ahí.
+    return 'moneda';
   }
   if (normalizarPrecio(t.precio, t.moneda) !== t.precio) return 'precio';
   if (importeDeTrato(t) < parseUnits(MINIMO_DE_TRATO[t.moneda], DECIMALES_DE_TRATO[t.moneda])) return 'minimo';

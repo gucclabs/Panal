@@ -40,9 +40,9 @@ import { abrirBytes, abrirTexto, darAccesoA, leerArbitros, publicarMiClave, dest
 import { getTaskBrief, getTaskSobre } from '@/lib/taskBriefs';
 import { leerEntrega } from '@/lib/expedientes';
 import { panalEscrowV2Abi } from '@/contracts/abis';
-import { PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, activeChain } from '@/contracts/config';
+import { PANAL_ESCROW_V2_ADDRESS, activeChain, cadenaDeTarea, escrowV3De } from '@/contracts/config';
 import { panalEscrowV2_5Abi } from '@panal/sdk';
-import { esDelV2_5, etiquetaTarea, idEnLaCadena } from '@/lib/escrow';
+import { esDeBase, esDelV2_5, etiquetaTarea, idEnLaCadena } from '@/lib/escrow';
 import {
   abrirPieza,
   agenteContestaSolo,
@@ -136,7 +136,9 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
 
   // Las huellas de la tarea: con ellas se comprueba el encargo y la entrega.
   // Cada una en su escrow: `tasks` en el v2, `getTask` en el v2.5.
-  const es25 = esDelV2_5(task.id);
+  // El V3 de Monad y el de Base comparten forma; cada uno en su cadena.
+  const cadenaTarea = cadenaDeTarea(task.id);
+  const es25 = esDelV2_5(task.id) || esDeBase(task.id);
   const { data: enCadenaV2 } = useReadContract({
     address: PANAL_ESCROW_V2_ADDRESS,
     abi: panalEscrowV2Abi,
@@ -146,11 +148,11 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
     query: { enabled: !es25, retry: 1 },
   });
   const { data: enCadenaV25 } = useReadContract({
-    address: PANAL_ESCROW_V2_5_ADDRESS,
+    address: escrowV3De(cadenaTarea),
     abi: panalEscrowV2_5Abi,
     functionName: 'getTask',
     args: [idEnLaCadena(task.id)],
-    chainId: activeChain.id,
+    chainId: cadenaTarea,
     query: { enabled: es25, retry: 1 },
   });
   const enCadena = es25 ? enCadenaV25 : enCadenaV2;

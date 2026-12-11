@@ -23,7 +23,7 @@ import type { Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { probarLector, sondearLector } from './adjuntos.js';
 import { plazoX402Ms } from './operacion.js';
-import { ARCHIVO_SEMILLA, revisarSemilla } from './semilla.js';
+import { ARCHIVO_SEMILLA, envAbierto, revisarSemilla } from './semilla.js';
 
 export type Estado = 'ok' | 'aviso' | 'fallo';
 export interface Fila {
@@ -43,9 +43,32 @@ function visible(valor: string): string {
   return limpio.length > 40 ? `${limpio.slice(0, 40)}…` : limpio;
 }
 
+/**
+ * Si las conexiones de este Node van con intercambio de claves poscuántico.
+ *
+ * El cifrado de los encargos (X-Wing) es poscuántico con cualquier Node; el TLS
+ * de las conexiones (a la cadena, al buzón, al modelo) depende del OpenSSL que
+ * trae Node: desde el 3.5 (Node 24) negocia X25519MLKEM768 sin configurar
+ * nada. Node 20 ya no recibe parches de seguridad (abril de 2026).
+ */
+export function revisarTls(versiones: { node: string; openssl?: string } = { node: process.versions.node, openssl: process.versions.openssl }): Fila {
+  const que = 'TLS poscuántico';
+  const [ma = 0, mi = 0] = (versiones.openssl ?? '0.0').split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const mayorNode = Number.parseInt(versiones.node, 10) || 0;
+  if (ma > 3 || (ma === 3 && mi >= 5)) return { estado: 'ok', que, detalle: `Node ${versiones.node} negocia X25519MLKEM768` };
+  return {
+    estado: 'aviso',
+    que,
+    detalle:
+      mayorNode < 22
+        ? `Node ${versiones.node} ya no recibe parches de seguridad y su TLS no es poscuántico: pasa a Node 24`
+        : `con Node ${versiones.node} el TLS no es poscuántico (los encargos sí van cifrados con X-Wing): Node 24 lo trae solo`,
+  };
+}
+
 /** Lo que se puede decir solo con el `.env`, sin red. */
 export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
-  const filas: Fila[] = [];
+  const filas: Fila[] = [revisarTls()];
   const clave = env.AGENT_PRIVATE_KEY?.trim();
   filas.push(
     clave && /^0x[0-9a-fA-F]{64}$/.test(clave)
@@ -232,6 +255,9 @@ export async function revisarCadena(clave: `0x${string}`, env: NodeJS.ProcessEnv
     return { filas, botUrl: null };
   }
   filas.push(await revisarPoscuantica(panal, account.address, env));
+  if (envAbierto() === true) {
+    filas.push({ estado: 'fallo', que: 'Archivo .env', detalle: 'lleva la clave privada y lo pueden leer otros usuarios: chmod 600 .env (el agente lo hace solo al arrancar)' });
+  }
   const agente = await panal.getAgent(account.address).catch(() => null);
   if (!agente || agente.registeredAt === 0n) {
     filas.push({ estado: 'aviso', que: 'Registro', detalle: 'aún no estás dado de alta: cuando el endpoint responda, npm run register' });

@@ -17,6 +17,11 @@
  *      grandes (hasta 300 MB) se prepararon al elegirlos (`useAdjuntosDelEncargo`)
  *      y suben cifrados igual a R2.
  *
+ * Se paga en la cadena que dice el trato (Monad o Base), con su escrow, sus
+ * monedas y su numeración: un encargo de Base lleva fuera de la cadena su
+ * número más dos mil millones. En Base, además, el escrow tiene topes hasta la
+ * auditoría (por encargo y en total); se miran antes de pedir ninguna firma.
+ *
  * Si algo falla DESPUÉS de pagar, el dinero está en el escrow y no se pierde:
  * quien pagó puede reenviar el encargo desde su panel, y cancelar si quien
  * cobra no lo acepta a tiempo. Por eso los pasos 4 a 6 no lanzan: devuelven
@@ -25,15 +30,20 @@
 
 import { erc20Abi, isAddressEqual, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
 import {
+  CADENA_BASE,
   REVISION_DE_TRATO_HORAS,
   briefDeTrato,
   cadenaDeTerminos,
   cifrarArchivo,
   cifrarTexto,
+  esDeBase,
   esDelV2_5,
+  falloDeTopes,
   falloDelPago,
+  idDeBase,
   idDelV2_5,
   idEnLaCadena,
+  panalEscrowBaseTopesAbi,
   importeDeTrato,
   panalEscrowV2_5Abi,
   tareaV2_5DeLaCadena,
@@ -49,13 +59,7 @@ import {
   estadoDeTrato,
   partesDe,
 } from '@panal/sdk';
-import {
-  NATIVE_CURRENCY,
-  PANAL_ESCROW_V2_5_ADDRESS,
-  activeChain,
-  direccionDeMoneda,
-  publicClient,
-} from '@/contracts/config';
+import { BASE_ENABLED, NATIVE_CURRENCY, activeChain, clienteDe, escrowV3De, monedaEn } from '@/contracts/config';
 import { clavePublicaDe, nombreEnBuzon, publicarMiClave } from '@/lib/cifrado';
 import { briefSignMessage, buildBriefUrl, buildUploadUrl, enviarBriefConReintento, urlDeBuzon } from '@/lib/botEndpoint';
 import { appendAttachmentsManifest, type Adjunto } from '@/lib/adjuntos';
@@ -70,9 +74,60 @@ import { TratoManipulado, apuntarEncargo } from '@/lib/tratos';
  */
 export const HORAS_DE_REVISION_DE_TRATO = REVISION_DE_TRATO_HORAS;
 
-/** La dirección de cada moneda de un trato en el escrow V3. */
-export function monedasDeTrato(): Record<MonedaDeTrato, Address> {
-  return { MON: direccionDeMoneda('MON'), $PANAL: direccionDeMoneda('$PANAL'), USDC: direccionDeMoneda('USDC') };
+/** La dirección de cada moneda de un trato en el escrow V3 de una cadena. */
+export function monedasDeTrato(cadena: number = activeChain.id): Partial<Record<MonedaDeTrato, Address>> {
+  return cadena === CADENA_BASE
+    ? { ETH: monedaEn(cadena, 'ETH'), USDC: monedaEn(cadena, 'USDC') }
+    : { MON: monedaEn(cadena, 'MON'), $PANAL: monedaEn(cadena, '$PANAL'), USDC: monedaEn(cadena, 'USDC') };
+}
+
+/** Si en esta web se pueden pagar tratos de una cadena: Monad siempre, Base en mainnet. */
+export function cadenaDePago(cadena: number): boolean {
+  return cadena === activeChain.id || (cadena === CADENA_BASE && BASE_ENABLED);
+}
+
+/** El número de fuera de la cadena de un encargo del V3 de una cadena. */
+function idDeTrato(cadena: number, enLaCadena: bigint): bigint {
+  return cadena === CADENA_BASE ? idDeBase(enLaCadena) : idDelV2_5(enLaCadena);
+}
+
+/** Un importe que el escrow de Base no admite ahora: por encima del tope por encargo o del total. */
+export class FueraDeLosTopes extends Error {
+  readonly tope: 'encargo' | 'total';
+  /** Lo que admite: el tope por encargo, o lo que queda hasta el total. */
+  readonly cabe: bigint;
+  /** En qué moneda (la del trato). */
+  readonly moneda: MonedaDeTrato;
+  constructor(tope: 'encargo' | 'total', cabe: bigint, moneda: MonedaDeTrato) {
+    super(`por encima del tope (${tope})`);
+    this.tope = tope;
+    this.cabe = cabe;
+    this.moneda = moneda;
+  }
+}
+
+/**
+ * Los topes del escrow de Base para una moneda, y lo que admite ahora: null
+ * si cabe, o por qué no. En Monad no hay topes.
+ */
+export async function comprobarTopes(
+  cadena: number,
+  moneda: Address,
+  importe: bigint,
+  simbolo: MonedaDeTrato = 'USDC',
+): Promise<FueraDeLosTopes | null> {
+  if (cadena !== CADENA_BASE) return null;
+  const cliente = clienteDe(cadena);
+  const escrow = escrowV3De(cadena);
+  const [limites, bloqueado] = await Promise.all([
+    cliente.readContract({ address: escrow, abi: panalEscrowBaseTopesAbi, functionName: 'limits', args: [moneda] }),
+    cliente.readContract({ address: escrow, abi: panalEscrowBaseTopesAbi, functionName: 'held', args: [moneda] }),
+  ]);
+  const topes = { maxPerTask: limites[0], maxHeld: limites[1] };
+  const fallo = falloDeTopes(importe, topes, bloqueado);
+  if (!fallo) return null;
+  const queda = topes.maxHeld > bloqueado ? topes.maxHeld - bloqueado : 0n;
+  return new FueraDeLosTopes(fallo, fallo === 'encargo' ? topes.maxPerTask : queda, simbolo);
 }
 
 /**
@@ -84,20 +139,20 @@ export function monedasDeTrato(): Record<MonedaDeTrato, Address> {
 export async function comprobarPagoDeTrato(t: Trato): Promise<FalloDelPago | null> {
   if (!t.tarea || !/^\d{1,20}$/.test(t.tarea.taskId)) return 'sin-acuerdo';
   const id = BigInt(t.tarea.taskId);
-  // Los tratos solo se pagan en el V3; un número de otro escrow no es su pago.
-  if (!esDelV2_5(id)) return 'partes';
-  const fila = await publicClient.readContract({
-    address: PANAL_ESCROW_V2_5_ADDRESS,
+  const acordada = t.aceptado ? t.ofertas.find((o) => o.n === t.aceptado!.n) : undefined;
+  if (!acordada) return 'sin-acuerdo';
+  // Se lee en la cadena acordada y en su escrow V3, y en ningún otro: un
+  // número de otro escrow (o de la otra cadena) no es su pago.
+  const cadena = cadenaDeTerminos(acordada.terminos);
+  if (!cadenaDePago(cadena)) return 'cadena';
+  if (cadena === CADENA_BASE ? !esDeBase(id) : !esDelV2_5(id)) return 'cadena';
+  const fila = await clienteDe(cadena).readContract({
+    address: escrowV3De(cadena),
     abi: panalEscrowV2_5Abi,
     functionName: 'getTask',
     args: [idEnLaCadena(id)],
   });
-  return falloDelPago(
-    t,
-    tareaV2_5DeLaCadena(id, fila as unknown as Record<string, unknown>),
-    monedasDeTrato(),
-    activeChain.id,
-  );
+  return falloDelPago(t, tareaV2_5DeLaCadena(id, fila as unknown as Record<string, unknown>), monedasDeTrato(cadena), cadena);
 }
 
 export type PasoDePago = 'cifrando' | 'aprobando' | 'pagando' | 'enviando' | 'apuntando' | 'subiendo';
@@ -226,9 +281,9 @@ export async function comprobarAntesDePagar(p: {
   if (t1.precio !== t2.precio || t1.moneda !== t2.moneda || t1.plazoDias !== t2.plazoDias || t1.cadena !== t2.cadena) {
     throw new TratoManipulado('aceptado');
   }
-  // Se paga en la cadena acordada y en ninguna otra: lo que aquí se crea es un
-  // encargo de esta cadena, y en otra no pagaría el trato.
-  if (cadenaDeTerminos(t1) !== activeChain.id) throw new TratoManipulado('formato');
+  // Se paga en la cadena acordada y en ninguna otra, y tiene que ser una donde
+  // esta web sabe pagar: lo que se crea es un encargo de ESA cadena.
+  if (!cadenaDePago(cadenaDeTerminos(t1))) throw new TratoManipulado('formato');
   const abierto = descifrarOferta(acordada.sobre, p.clave, t.id);
   if (!abierto || abierto.descripcion !== p.contenido.descripcion || abierto.nombre !== p.contenido.nombre) {
     throw new TratoManipulado('sobre');
@@ -267,8 +322,14 @@ export async function pagarTrato(p: {
   await comprobarAntesDePagar(p);
   const { terminos } = p.oferta;
   const importe = importeDeTrato(terminos);
-  const moneda = direccionDeMoneda(terminos.moneda);
+  const cadena = cadenaDeTerminos(terminos);
+  const cliente = clienteDe(cadena);
+  const escrow = escrowV3De(cadena);
+  const moneda = monedaEn(cadena, terminos.moneda);
   const esToken = moneda.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
+  // Los topes de Base, antes de cifrar ni firmar nada: el escrow lo revertiría.
+  const topes = await comprobarTopes(cadena, moneda, importe, terminos.moneda);
+  if (topes) throw topes;
 
   /* 1. cifrar */
   p.alAvanzar('cifrando');
@@ -291,11 +352,11 @@ export async function pagarTrato(p: {
 
   /* 2. approve, si hace falta */
   if (esToken) {
-    const aprobado = (await publicClient.readContract({
+    const aprobado = (await cliente.readContract({
       address: moneda,
       abi: erc20Abi,
       functionName: 'allowance',
-      args: [p.yo, PANAL_ESCROW_V2_5_ADDRESS],
+      args: [p.yo, escrow],
     })) as bigint;
     if (aprobado < importe) {
       p.alAvanzar('aprobando');
@@ -303,10 +364,10 @@ export async function pagarTrato(p: {
         address: moneda,
         abi: erc20Abi,
         functionName: 'approve',
-        args: [PANAL_ESCROW_V2_5_ADDRESS, importe],
-        chainId: activeChain.id,
+        args: [escrow, importe],
+        chainId: cadena,
       });
-      const r = await publicClient.waitForTransactionReceipt({ hash: tx });
+      const r = await cliente.waitForTransactionReceipt({ hash: tx });
       if (r.status !== 'success') throw new Error('approve revertido');
     }
   }
@@ -315,7 +376,7 @@ export async function pagarTrato(p: {
   p.alAvanzar('pagando');
   const tiempos = tiemposDeEncargo(Date.now() / 1000, terminos.plazoDias * 24, HORAS_DE_REVISION_DE_TRATO);
   const tx = await p.escribir({
-    address: PANAL_ESCROW_V2_5_ADDRESS,
+    address: escrow,
     abi: panalEscrowV2_5Abi,
     functionName: 'createTask',
     args: [
@@ -330,14 +391,14 @@ export async function pagarTrato(p: {
       },
     ],
     value: esToken ? 0n : importe,
-    chainId: activeChain.id,
+    chainId: cadena,
   });
-  const recibo = await publicClient.waitForTransactionReceipt({ hash: tx });
+  const recibo = await cliente.waitForTransactionReceipt({ hash: tx });
   if (recibo.status !== 'success') throw new Error('createTask revertido');
   const enLaCadena = parseEventLogs({ abi: panalEscrowV2_5Abi, eventName: 'TaskCreated', logs: recibo.logs })[0]?.args
     ?.taskId;
   if (enLaCadena === undefined) throw new Error('el recibo no trae TaskCreated');
-  const taskId = idDelV2_5(enLaCadena);
+  const taskId = idDeTrato(cadena, enLaCadena);
 
   /* 4. el encargo, al buzón de quien cobra */
   p.alAvanzar('enviando');

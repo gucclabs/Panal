@@ -544,10 +544,24 @@ wallet shows («5 USDC en Monad, 7 días»). The first offer sets it and it can'
 change: an offer without it, or with another one, is `'formato'` for
 `comprobarTrato` and `400 bad format` for the mailbox. Deals without `cadena`
 are format 1, sign exactly as before and are Monad's (`cadenaDeTerminos`).
-`CADENAS_DE_TRATO` lists the accepted chains (today only Monad, 143),
-`MONEDAS_POR_CADENA` the currencies of each one, and `ofertaDelFormato` tells
-whether an offer fits its deal. A deal on any chain other than Monad has to be
-in format 2.
+`CADENAS_DE_TRATO` lists the accepted chains (Monad, 143, and Base, 8453),
+`MONEDAS_POR_CADENA` the currencies of each one ($PANAL, USDC and MON on Monad;
+USDC and ETH on Base), and `ofertaDelFormato` tells whether an offer fits its
+deal. A deal on any chain other than Monad has to be in format 2.
+
+**Deals on Base (since 0.43).** `BASE_MAINNET` has Panal's addresses on Base
+(`base` is viem's chain) and `BASE_DESDE_BLOQUE` the block they were deployed
+in. Base jobs carry two billion more off-chain (`idDeBase`, `esDeBase`,
+`PRIMER_ID_BASE`), and `idEnLaCadena` takes the offset off any of them. Several
+addresses are the same on Monad and Base but hold different contracts: keep the
+chain next to the address. Until the external audit the Base escrow has caps
+per currency, `limits(token)` and `held(token)` in `panalEscrowBaseTopesAbi`;
+`falloDeTopes` says before signing whether an amount goes over the cap per job
+(`'encargo'`) or the total held (`'total'`). `PanalClient` reads Monad: a Base
+job is read with `leerTareaDeBase(baseClient, id)` (same `TareaV2_5` shape;
+`null` if the number does not exist yet), and `monedaEnBase` names its currency
+(ETH or USDC). Asking `getTask` for a Base number throws instead of reading
+another contract.
 
 **To an address instead of a link (since 0.40).** If the other person already
 uses Panal (they published an encryption key), the deal can go straight to their

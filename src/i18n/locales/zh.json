@@ -1157,7 +1157,8 @@
     "rowNative": "MON（原生）待提取",
     "rowToken": "$PANAL（代币）待提取",
     "rowUsdc": "USDC 待提取",
-    "escrowAnterior": "旧托管（v2）"
+    "escrowAnterior": "旧托管（v2）",
+    "rowEth": "待提取 ETH（Base）"
   },
   "reputation": {
     "reviews": "{{count}} 条评价",
@@ -3407,8 +3408,12 @@
         "descripcion": "请描述工作内容。",
         "precio": "请用数字写价格，例如 5 或 5.50。",
         "minimo": "最低为 {{minimo}} {{moneda}}。",
-        "plazo": "在 {{min}} 到 {{max}} 天之间。"
-      }
+        "plazo": "在 {{min}} 到 {{max}} 天之间。",
+        "tope": "在 Base 上，目前每笔交易最多 {{maximo}} {{moneda}}。",
+        "topeTotal": "目前 Base 最多还能接受 {{maximo}} {{moneda}}。请减少金额，或改用 Monad。"
+      },
+      "cadena": "在哪条链上付款",
+      "cadenaAyuda": "Monad 或 Base。之后不能更改：它签在交易里。"
     },
     "compartir": {
       "titulo": "把这个链接发给对方",
@@ -3444,11 +3449,11 @@
       "registrando": "正在注册… 请在钱包中确认",
       "publicandoClave": "正在激活信箱… 请在钱包中签名",
       "activada": "账户已可收款",
-      "sinMon": "你的钱包没有用于 gas 的 MON。{{nombre}} 可以在此页面发给你。",
-      "faltaGas": "你还差 {{falta}} MON 的 gas。请向 {{nombre}} 索要，或移除照片，照片最耗 gas。",
-      "regaloTitulo": "{{nombre}} 没有用于 gas 的 MON",
-      "regaloTexto": "没有 gas 就无法激活账户或交付。发送 {{mon}} MON 的成本不到一分钱。",
-      "regalo": "发送 {{mon}} MON",
+      "sinMon": "你的钱包没有用于 gas 的 {{moneda}}。{{nombre}} 可以在此页面发给你。",
+      "faltaGas": "你还差 {{falta}} {{moneda}} 的 gas。请向 {{nombre}} 索要，或移除照片，照片最耗 gas。",
+      "regaloTitulo": "{{nombre}} 没有用于 gas 的 {{moneda}}",
+      "regaloTexto": "没有 gas 就无法激活账户或交付。发送 {{mon}} {{moneda}} 的成本不到一分钱。",
+      "regalo": "发送 {{mon}} {{moneda}}",
       "regaloEnviado": "已发送。{{nombre}} 现在有 gas 了。",
       "esperandoRegistro": "等待 {{nombre}} 激活收款账户。激活后你就可以在这里付款。",
       "pagarTexto": "钱会保存在 Panal 的托管中，直到 {{nombre}} 交付且你确认。如果对方没有按时接受订单，钱会退回给你。",
@@ -3554,7 +3559,8 @@
       "titulo": "这个约定是发给你的账户的",
       "texto": "它被发到了你的地址。用你的 wallet 打开，查看工作内容。",
       "abrir": "用我的 wallet 打开"
-    }
+    },
+    "enCadena": "在 {{cadena}}"
   },
   "grandes": {
     "nota": "超过 25 MB（最大 300 MB）的文件会在你的设备上加密，存放在单独的存储 Cloudflare R2 中：只有你和你的客户能打开。",

@@ -8,7 +8,10 @@
 (`TRATO_V2`, `cadena` en los términos, `cadenaDeTerminos`, `ofertaDelFormato`,
 `CADENAS_DE_TRATO`, `MONEDAS_POR_CADENA`), y `falloDelPago` recibe la cadena de
 la que se leyó el encargo. Los tratos sin cadena se firman exactamente como
-antes. La web, la app y el buzón usan el SDK de este repo, así que no lo
+antes. Trae también los tratos en Base: Base entra en `CADENAS_DE_TRATO` con
+USDC y ETH, y `BASE_MAINNET`, `idDeBase`, `esDeBase`, `falloDeTopes` y
+`panalEscrowBaseTopesAbi` cubren las direcciones, los números de encargo y los
+topes del escrow de Base. La web, la app y el buzón usan el SDK de este repo, así que no lo
 esperan. `create-panal-agent` y `panal-mcp` no hacen tratos, así que no
 necesitan versión nueva.
 

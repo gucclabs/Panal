@@ -20,7 +20,17 @@ export function isPrivateIp(ip: string): boolean {
     if (v6 === '::1' || v6 === '::') return true;
     if (/^f[cd]/.test(v6) || v6.startsWith('fe80')) return true;
     const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6);
-    return mapped ? isPrivateIp(mapped[1]!) : false;
+    if (mapped) return isPrivateIp(mapped[1]!);
+    // La URL normaliza `[::ffff:127.0.0.1]` a `::ffff:7f00:1`: la IPv4 va en
+    // hexadecimal. Lo mismo con las «compatibles» (`::7f00:1`) y con NAT64
+    // (`64:ff9b::7f00:1`), que también llevan una IPv4 dentro.
+    const hex = /^(?:::ffff:|::|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v6);
+    if (hex) {
+      const alto = parseInt(hex[1]!, 16);
+      const bajo = parseInt(hex[2]!, 16);
+      return isPrivateIp(`${alto >> 8}.${alto & 255}.${bajo >> 8}.${bajo & 255}`);
+    }
+    return false;
   }
   const parts = ip.split('.').map(Number);
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
@@ -126,7 +136,11 @@ export async function fetchBytesLimited(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { ...rest, signal: controller.signal });
+    // Sin seguir redirecciones: comprobar la URL no sirve de nada si el
+    // servidor (que es de otro) contesta «ve a http://169.254.169.254/…» y
+    // fetch va solo, con nuestras cabeceras. Quien de verdad las quiera, que
+    // lo pida.
+    const res = await fetch(url, { redirect: 'error', ...rest, signal: controller.signal });
     const reader = res.body?.getReader();
     if (!reader) return { status: res.status, headers: res.headers, bytes: new Uint8Array(0) };
 

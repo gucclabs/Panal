@@ -8,13 +8,16 @@ import { useWallet } from '@/hooks/useWallet';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import {
   PANAL_REGISTRY_V3_ADDRESS,
+  activeChain,
+  clienteDe,
   currencySymbol,
   direccionDeMoneda,
+  simboloEn,
   falloDePrecio,
-  publicClient,
   type SimboloMoneda,
 } from '@/contracts/config';
-import { escrowDe, numeroVisible, quePuede } from '@/lib/escrow';
+import { llamadaDeRetirar, numeroVisible, quePuede } from '@/lib/escrow';
+import { useEnSuCadena } from '~/lib/enSuCadena';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
 import { ESTADO } from '@/lib/conversaciones';
 import { getTaskBrief } from '@/lib/taskBriefs';
@@ -34,6 +37,7 @@ import {
   armarFicha,
   claveDeTareas,
   direccionEscrow,
+  esFichaDePersona,
   partirFicha,
   useFicha,
   usePendiente,
@@ -46,12 +50,12 @@ import HojaConversacion from '~/componentes/HojaConversacion';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import HojaEntregar from '~/componentes/HojaEntregar';
 import { useAhora } from '@/hooks/useAhora';
-import { esBuzon } from '@/lib/botEndpoint';
+import { esBuzon, extractBotUrl } from '@/lib/botEndpoint';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { revisar, cuantasUrgentes } from '~/lib/guardia';
 import { monto } from '~/lib/formato';
-import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
+import { comoPersona, etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 import Desplazable from '~/componentes/Desplazable';
@@ -95,7 +99,7 @@ export default function PanelAgente(): React.ReactElement {
   const [atender, setAtender] = useState<TareaDeAgente | null>(null);
   const ahoraS = useAhora();
   const queryClient = useQueryClient();
-  const T = useTextos();
+  const T = comoPersona(useTextos(), 'panel', esFichaDePersona(ficha));
 
   // El muro, aplicado: mandar sobre un agente es SER ese agente.
   const mando = connected && address?.toLowerCase() === dir;
@@ -157,6 +161,7 @@ export default function PanelAgente(): React.ReactElement {
                 {pendiente.panal > 0n && <Cantidad valor={pendiente.panal} simbolo="$PANAL" />}
                 {pendiente.mon > 0n && <Cantidad valor={pendiente.mon} simbolo="MON" />}
                 {pendiente.usdc > 0n && <Cantidad valor={pendiente.usdc} simbolo="USDC" />}
+                {pendiente.eth > 0n && <Cantidad valor={pendiente.eth} simbolo="ETH" />}
               </div>
               {mando ? (
                 <button
@@ -193,6 +198,9 @@ export default function PanelAgente(): React.ReactElement {
         {/* Los tres mandos. Debajo de cada título, lo que hay ahora en palabras:
             antes iba el nombre de la función del contrato (setActive…), que no
             le dice nada a quien no programa. */}
+        {/* Los mandos firman en el registro de Monad. Quien solo cobra tratos de
+            Base está dado de alta allí, y de momento su ficha no se edita aquí. */}
+        {ficha.cadena === undefined && (
         <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
           <Mando
             icono="reloj"
@@ -248,6 +256,7 @@ export default function PanelAgente(): React.ReactElement {
             }
           />
         </div>
+        )}
 
         {!ficha.botUrl && (
           <Nota tono="miel">
@@ -327,8 +336,8 @@ export default function PanelAgente(): React.ReactElement {
                   </div>
                   {/* Con su moneda: «1» suelto no dice si fue 1 MON o 1 USDC. */}
                   <span className="shrink-0 font-mono text-[12.5px]" style={{ color: e.color }}>
-                    {monto(t.amountWei, currencySymbol(t.currency))}{' '}
-                    <span className="text-[11px] text-ink-3">{currencySymbol(t.currency)}</span>
+                    {monto(t.amountWei, simboloEn(t.currency, t.cadena ?? activeChain.id))}{' '}
+                    <span className="text-[11px] text-ink-3">{simboloEn(t.currency, t.cadena ?? activeChain.id)}</span>
                   </span>
                   {accion && (
                     <button
@@ -410,6 +419,7 @@ export default function PanelAgente(): React.ReactElement {
       {hoja === 'cobrar' && pendiente && (
         <HojaCobrar
           pendiente={pendiente}
+          persona={esFichaDePersona(ficha)}
           onCerrar={() => setHoja(null)}
           onHecho={() => void releerPendiente()}
         />
@@ -426,6 +436,7 @@ export default function PanelAgente(): React.ReactElement {
       {hoja === 'estado' && (
         <HojaEstado
           activo={ficha.activo}
+          persona={esFichaDePersona(ficha)}
           onCerrar={() => setHoja(null)}
           onHecho={() => void releerFicha()}
         />
@@ -435,6 +446,7 @@ export default function PanelAgente(): React.ReactElement {
           uri={ficha.metadataURI}
           direccion={dir}
           simbolo={currencySymbol(ficha.moneda)}
+          persona={esFichaDePersona(ficha)}
           onCerrar={() => setHoja(null)}
           onHecho={() => void releerFicha()}
         />
@@ -455,17 +467,22 @@ export default function PanelAgente(): React.ReactElement {
  */
 function HojaCobrar({
   pendiente,
+  persona,
   onCerrar,
   onHecho,
 }: {
   pendiente: Pendiente;
+  persona: boolean;
   onCerrar: () => void;
   onHecho: () => void;
 }): React.ReactElement {
-  const { writeContract, data: hash, isPending, variables, reset } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const { writeContractAsync, data: hash, isPending, variables, reset } = useWriteContract();
+  // Cada saldo se saca en la cadena de su escrow: la de la firma en curso.
+  const cadenaEnCurso = (variables as { chainId?: number } | undefined)?.chainId ?? activeChain.id;
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadenaEnCurso });
+  useAvisoDeRecibo(recibo, hash, cadenaEnCurso);
   const { address } = useWallet();
+  const enSuCadena = useEnSuCadena();
 
   // La hoja NO se cierra al cobrar la primera moneda: si quedan las dos, cerrar
   // aquí escondería la segunda firma y parecería que ya está todo sacado.
@@ -484,18 +501,18 @@ function HojaCobrar({
    */
   const [sinFirmar, setSinFirmar] = useState(false);
   const sacar = async (s: SaldoEnEscrow): Promise<void> => {
-    const llamada = {
-      ...escrowDe(s.version),
-      functionName: 'withdraw',
-      args: [s.moneda],
-    } as const;
+    const cadena = s.cadena ?? activeChain.id;
+    const llamada = llamadaDeRetirar(s.version, s.moneda, cadena);
     setSinFirmar(false);
+    let gas: bigint;
     try {
-      const gas = await gasDeRetirada(publicClient as never, { ...llamada, account: address as Address });
-      writeContract({ ...llamada, gas });
+      gas = await gasDeRetirada(clienteDe(cadena) as never, { ...llamada, account: address as Address });
     } catch {
       setSinFirmar(true);
+      return;
     }
+    // Un rechazo o un fallo de la firma queda en el estado de wagmi, como antes.
+    await enSuCadena(cadena, () => writeContractAsync({ ...llamada, gas } as never)).catch(() => undefined);
   };
 
   // Cuál se está sacando lo dice la propia llamada en curso (escrow y
@@ -503,10 +520,10 @@ function HojaCobrar({
   const enCurso = `${String(variables?.address ?? '').toLowerCase()}:${String(
     (variables?.args as readonly string[] | undefined)?.[0] ?? '',
   ).toLowerCase()}`;
-  const claveDe = (s: SaldoEnEscrow) => `${direccionEscrow(s.version).toLowerCase()}:${s.moneda.toLowerCase()}`;
+  const claveDe = (s: SaldoEnEscrow) => `${direccionEscrow(s.version, s.cadena).toLowerCase()}:${s.moneda.toLowerCase()}`;
   const dosEscrows = new Set(pendiente.lista.map((s) => s.version)).size > 1;
   const trabajando = isPending || recibo.isLoading;
-  const T = useTextos();
+  const T = comoPersona(useTextos(), 'panel', persona);
 
   return (
     <Hoja abierta titulo={T.panel.cobrarTitulo} onCerrar={onCerrar} bloqueada={trabajando}>
@@ -519,7 +536,7 @@ function HojaCobrar({
             key={claveDe(s)}
             valor={s.importe}
             simbolo={s.simbolo}
-            escrow={dosEscrows || s.version === 'v2_5' ? (s.version === 'v2_5' ? 'V3' : 'v2') : null}
+            escrow={s.cadena === 8453 ? 'Base' : dosEscrows || s.version === 'v2_5' ? (s.version === 'v2_5' ? 'V3' : 'v2') : null}
             trabajando={trabajando && enCurso === claveDe(s)}
             deshabilitado={trabajando}
             onSacar={() => void sacar(s)}
@@ -684,10 +701,12 @@ function HojaPrecio({
 
 function HojaEstado({
   activo,
+  persona,
   onCerrar,
   onHecho,
 }: {
   activo: boolean;
+  persona: boolean;
   onCerrar: () => void;
   onHecho: () => void;
 }): React.ReactElement {
@@ -703,7 +722,7 @@ function HojaEstado({
   }, [recibo.isSuccess]);
 
   const trabajando = isPending || recibo.isLoading;
-  const T = useTextos();
+  const T = comoPersona(useTextos(), 'panel', persona);
 
   return (
     <Hoja
@@ -745,10 +764,12 @@ function HojaFicha({
   uri,
   direccion,
   simbolo,
+  persona,
   onCerrar,
   onHecho,
 }: {
   uri: string;
+  persona: boolean;
   direccion: string;
   /** MON o $PANAL: el precio de una pregunta va en la moneda del agente. */
   simbolo: string;
@@ -808,19 +829,23 @@ function HojaFicha({
     inicial.privado,
   );
   const trabajando = isPending || recibo.isLoading;
-  const T = useTextos();
+  const T = comoPersona(useTextos(), 'panel', persona);
 
   return (
     <Hoja abierta titulo={T.panel.fichaYEndpoint} onCerrar={onCerrar} bloqueada={trabajando}>
       <Campo etiqueta={T.panel.nombre} valor={nombre} onCambio={setNombre} />
       <Campo etiqueta={T.panel.queHace} valor={descripcion} onCambio={setDescripcion} />
-      <Campo
-        etiqueta={T.panel.dondeEscucha}
-        valor={bot}
-        onCambio={setBot}
-        marcador={T.panel.dondeEscuchaHueco}
-        mono
-      />
+      {/* Una persona recibe en su buzón de Panal: si lo cambiara dejaría de
+          recibir los tratos y las conversaciones, así que no se enseña. */}
+      {!(persona && esBuzon(extractBotUrl(uri))) && (
+        <Campo
+          etiqueta={T.panel.dondeEscucha}
+          valor={bot}
+          onCambio={setBot}
+          marcador={T.panel.dondeEscuchaHueco}
+          mono
+        />
+      )}
 
       {!bot.trim() && (
         <Nota tono="miel">

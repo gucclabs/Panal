@@ -97,6 +97,8 @@ import {
   getDisputedAt,
   getTablonJob,
   getTask,
+  base,
+  enBase,
   monad,
   NATIVE_CURRENCY,
   TaskStatus,
@@ -108,7 +110,7 @@ import {
 import { MAX_BRIEF_CHARS, parseMetadataURI, type AgentJson } from './http.js';
 import type { BotConfig } from './config.js';
 import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore, type ParaDeGrande } from './buzon-store.js';
-import { TratosStore, crearTratos, type Tratos } from './tratos.js';
+import { TratosStore, crearTratos, type CadenaDeTratos, type EncargoLeido, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus, type ResultadoAntivirus } from './antivirus.js';
 import {
   CupoDiario,
@@ -127,7 +129,15 @@ import {
   partesDe,
 } from './grandes.js';
 import { almacenR2, configR2DelEntorno, type AlmacenGrande, type ParteSubida } from './r2.js';
-import { StatusV2_5, decimalesDeMoneda, esDelV2_5, getTareaV2_5, idEnLaCadena } from './v2_5.js';
+import {
+  StatusV2_5,
+  decimalesDeMoneda,
+  esDeBase,
+  esDelV2_5,
+  getTareaV2_5,
+  idEnLaCadena,
+  type ConfigV2_5,
+} from './v2_5.js';
 
 /* ── lo que se firma ──────────────────────────────────────────────────────
  *
@@ -484,7 +494,8 @@ const limitador = crearLimitador(RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS);
 const rateLimitOk = limitador.permite;
 
 function json(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  // `nosniff`: lo que lleva texto de otros (nombres, mensajes) no se adivina como HTML.
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' });
   res.end(JSON.stringify(body));
 }
 
@@ -520,6 +531,9 @@ export function sanearNombre(nombre: string): string {
   return nombre
     // eslint-disable-next-line no-control-regex -- son justo los que hay que quitar
     .replace(/[\\/\r\n\t\u0000-\u001f]/g, '')
+    // Los que invierten el sentido del texto («foto‮gpj.apk» se ve «fotokpa.jpg»):
+    // fuera, igual que en el SDK y en la web, para que el nombre siga cuadrando.
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 120);
@@ -3138,7 +3152,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       // Cada tablón, con sus números: los del v2.5 desde mil millones. Un
       // número del otro tablón por esta ruta no es un encargo de este.
       const num = /^(?:[a-z-]+\/)?(\d{1,20})(?:\/|$)/.exec(resto);
-      if (num && esDelV2_5(BigInt(num[1]!)) !== esTablonV2_5) {
+      if (num && (esDeBase(BigInt(num[1]!)) || esDelV2_5(BigInt(num[1]!)) !== esTablonV2_5)) {
         json(res, 404, { error: 'no such job' });
         return;
       }
@@ -3309,6 +3323,43 @@ function arbitrosConCache(leer: () => Promise<Address[]>): () => Promise<Address
   };
 }
 
+/** Un encargo del V3 (de Monad o de Base) con lo que un trato necesita, plazos incluidos. */
+async function encargoDeTrato(clients: ChainClients, v: ConfigV2_5, taskId: bigint): Promise<EncargoLeido> {
+  const e = await getTareaV2_5(clients, v, idEnLaCadena(taskId));
+  return {
+    client: e.client,
+    worker: e.worker,
+    currency: e.currency,
+    amount: e.amount,
+    createdAt: e.createdAt,
+    deadline: e.deadline,
+    acceptBy: e.acceptBy,
+    reviewWindow: e.reviewWindow,
+    abierto: e.status === StatusV2_5.Open || e.status === StatusV2_5.Accepted,
+  };
+}
+
+/** Dónde se pagan los tratos: el V3 de Monad y, si está encendida, Base. */
+function cadenasDeTratos(cfg: BotConfig, clients: ChainClients): Record<number, CadenaDeTratos> {
+  const out: Record<number, CadenaDeTratos> = {
+    [monad.id]: {
+      leerEncargo: (taskId) => encargoDeTrato(clients, cfg.v2_5!, taskId),
+      monedas: { MON: NATIVE_CURRENCY, $PANAL: cfg.panalTokenAddress, USDC: cfg.v2_5!.usdc },
+      esSuyo: esDelV2_5,
+    },
+  };
+  if (cfg.base && clients.base) {
+    const enLaDeBase = enBase(clients, cfg).clients;
+    const v = cfg.base;
+    out[base.id] = {
+      leerEncargo: (taskId) => encargoDeTrato(enLaDeBase, v, taskId),
+      monedas: { ETH: NATIVE_CURRENCY, USDC: v.usdc },
+      esSuyo: esDeBase,
+    };
+  }
+  return out;
+}
+
 /** Arranca el buzón con los clientes y el store de verdad. */
 export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: BuzonStore): Server {
   // Sin el V3 no hay tratos: se pagan en su escrow.
@@ -3348,26 +3399,9 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     tratos: tratosStore
       ? crearTratos({
           store: tratosStore,
-          // Todo lo del encargo V3, plazos incluidos: el formato de v2 no los trae.
-          leerEncargo: async (taskId) => {
-            const e = await getTareaV2_5(clients, cfg.v2_5!, idEnLaCadena(taskId));
-            return {
-              client: e.client,
-              worker: e.worker,
-              currency: e.currency,
-              amount: e.amount,
-              createdAt: e.createdAt,
-              deadline: e.deadline,
-              acceptBy: e.acceptBy,
-              reviewWindow: e.reviewWindow,
-              abierto: e.status === StatusV2_5.Open || e.status === StatusV2_5.Accepted,
-            };
-          },
-          // Las monedas del escrow V3: los tratos se pagan ahí y en nada más.
-          monedas: { MON: NATIVE_CURRENCY, $PANAL: cfg.panalTokenAddress, USDC: cfg.v2_5!.usdc },
-          // La cadena de esos encargos: un trato acordado en otra no se da por pagado aquí.
-          cadena: monad.id,
-          esDelV3: esDelV2_5,
+          // Cada cadena con su escrow, sus monedas y sus números: un trato
+          // acordado en una se paga ahí y en ningún otro sitio.
+          cadenas: cadenasDeTratos(cfg, clients),
           // Un trato solo se dirige a quien tiene a dónde cifrarle la invitación.
           tieneClave: (cuenta) => store.leerClave(cuenta) !== null,
         })

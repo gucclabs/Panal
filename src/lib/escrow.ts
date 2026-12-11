@@ -23,22 +23,28 @@ import { keccak256, toBytes, type Address, type Hex } from 'viem';
 import {
   CierreV2_5,
   EstadoV2_5,
+  esDeBase,
   esDelV2_5,
   idDelV2_5,
   idEnLaCadena,
   panalEscrowV2_5Abi,
   type VersionEscrow,
 } from '@panal/sdk';
-import { PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS } from '@/contracts/config';
+import { PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, activeChain, cadenaDeTarea, escrowV3De } from '@/contracts/config';
 import { panalEscrowV2Abi } from '@/contracts/abis';
 import type { ContractActionRequest } from '@/hooks/useContractAction';
 
-export { esDelV2_5, idDelV2_5, idEnLaCadena, EstadoV2_5, CierreV2_5 };
+export { esDeBase, esDelV2_5, idDelV2_5, idEnLaCadena, EstadoV2_5, CierreV2_5 };
 export type { VersionEscrow };
 
 /** De qué escrow es una tarea, por su número de fuera de la cadena. */
+/**
+ * La versión del escrow de una tarea por su número: 'v2_5' es el V3, el de
+ * Monad o el de Base (el mismo contrato, con la misma ABI); la cadena la dice
+ * `cadenaDeTarea`.
+ */
 export function versionDeTarea(id: bigint): VersionEscrow {
-  return esDelV2_5(id) ? 'v2_5' : 'v2';
+  return esDelV2_5(id) || esDeBase(id) ? 'v2_5' : 'v2';
 }
 
 /**
@@ -54,6 +60,7 @@ export function etiquetaTarea(id: bigint): string {
 
 /** Lo mismo sin la almohadilla, para textos que ya la ponen («Tarea #{{id}}»). */
 export function numeroVisible(id: bigint): string {
+  if (esDeBase(id)) return `${idEnLaCadena(id).toString()} · Base`;
   return esDelV2_5(id) ? `${idEnLaCadena(id).toString()} · V3` : id.toString();
 }
 
@@ -62,6 +69,19 @@ export function escrowDe(version: VersionEscrow): { address: Address; abi: typeo
   return version === 'v2_5'
     ? { address: PANAL_ESCROW_V2_5_ADDRESS, abi: panalEscrowV2_5Abi }
     : { address: PANAL_ESCROW_V2_ADDRESS, abi: panalEscrowV2Abi };
+}
+
+/**
+ * Retirar lo cobrado de un escrow, en su cadena: en Monad, el de su versión;
+ * en Base, el de Base (los tratos). Cada escrow y moneda es una firma.
+ */
+export function llamadaDeRetirar(
+  version: VersionEscrow,
+  moneda: Address,
+  cadena: number = activeChain.id,
+): { address: Address; abi: typeof panalEscrowV2Abi | typeof panalEscrowV2_5Abi; functionName: 'withdraw'; args: readonly [Address]; chainId: number } {
+  const donde = cadena === activeChain.id ? escrowDe(version) : { address: escrowV3De(cadena), abi: panalEscrowV2_5Abi };
+  return { ...donde, functionName: 'withdraw', args: [moneda], chainId: cadena };
 }
 
 /** Lo que se le puede pedir al escrow sobre una tarea. */
@@ -95,7 +115,12 @@ const CERO32 = `0x${'0'.repeat(64)}` as Hex;
  */
 export function llamadaDeEscrow(id: bigint, a: AccionDeEscrow): ContractActionRequest {
   const version = versionDeTarea(id);
-  const base = escrowDe(version);
+  // El escrow de su versión y de su cadena: una tarea de Base se firma en Base.
+  const cadena = cadenaDeTarea(id);
+  const base =
+    cadena === activeChain.id
+      ? { ...escrowDe(version), chainId: cadena }
+      : { address: escrowV3De(cadena), abi: panalEscrowV2_5Abi, chainId: cadena };
   const n = idEnLaCadena(id);
   const solo25 = (): void => {
     if (version !== 'v2_5') throw new Error(`«${a.tipo}» solo existe en el escrow V3 (tarea #${id})`);

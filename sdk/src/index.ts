@@ -38,6 +38,21 @@ export {
   DISPUTE_TIMEOUT_SECONDS,
 } from './chains.js';
 export type { PanalNetwork, PanalAddresses } from './chains.js';
+export {
+  base,
+  BASE_MAINNET,
+  BASE_DESDE_BLOQUE,
+  CADENA_BASE,
+  CADENA_MONAD,
+  PRIMER_ID_BASE,
+  FIN_ID_BASE,
+  idDeBase,
+  esDeBase,
+  falloDeTopes,
+  panalEscrowBaseTopesAbi,
+} from './base.js';
+export type { DireccionesBase } from './base.js';
+export { leerTareaDeBase, monedaEnBase } from './base-tareas.js';
 
 export {
   TaskStatus,

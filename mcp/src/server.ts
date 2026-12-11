@@ -41,7 +41,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { formatUnits, isAddress, keccak256, parseEther, toBytes } from 'viem';
+import { createPublicClient, formatUnits, http, isAddress, keccak256, parseEther, toBytes } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import type { Address } from 'viem';
 import {
@@ -80,6 +80,11 @@ import {
   idEnLaCadena,
   type TareaV2_5,
   type VersionEscrow,
+  PRIMER_ID_BASE,
+  base,
+  esDeBase,
+  leerTareaDeBase,
+  monedaEnBase,
 } from '@panal/sdk';
 import {
   MAX_ADJUNTOS,
@@ -523,20 +528,48 @@ const CIERRE_V2_5: Partial<Record<CierreV2_5, string>> = {
 };
 
 /** Una tarea del escrow v2.5, con lo que el v2 no tenía: aceptar, revisión y cómo se cerró. */
-function renderTaskV2_5(t: TareaV2_5): string {
+/**
+ * Los encargos de Base son tratos entre personas, en ETH o USDC de Base. Se
+ * pintan como los del V3 de Monad (es el mismo contrato), con su cadena, su
+ * moneda y sin «agent»: quien cobra un trato es una persona.
+ */
+/** Un cliente de Base solo para leer, creado la primera vez que hace falta. `BASE_RPC_URL` para otro nodo. */
+type LectorDeBase = Parameters<typeof leerTareaDeBase>[0];
+let baseLector: LectorDeBase | null = null;
+function clienteDeBase(): LectorDeBase {
+  // Los tipos de un cliente de Base (con sus transacciones de depósito) no
+  // encajan con los de Monad; para leer un contrato basta `readContract`.
+  baseLector ??= createPublicClient({ chain: base, transport: http(process.env.BASE_RPC_URL || 'https://mainnet.base.org') }) as unknown as LectorDeBase;
+  return baseLector;
+}
+
+interface EnBase {
+  simbolo: string;
+  decimales: number;
+}
+
+function renderTaskV2_5(t: TareaV2_5, enBase?: EnBase): string {
   const fecha = (s: bigint) => new Date(Number(s) * 1000).toISOString();
   const fin = finDeLaRevision(t);
+  const importe = enBase
+    ? `${formatUnits(t.amount, enBase.decimales)} ${enBase.simbolo}`
+    : `${fmt(t.amount, t.currency)} ${symbolOf(t.currency)}${usd(t.amount, t.currency)}`;
+  const quien = enBase ? 'the worker' : 'the agent';
+  const linea = (texto: string): string =>
+    enBase ? texto.replace(/\b([Tt])he agent\b/g, (_m, t: string) => `${t}${quien.slice(1)}`).replace(/\bagent\b/g, 'worker') : texto;
   return [
-    `Task #${t.id} (V3 escrow; #${idEnLaCadena(t.id)} on chain) — ${ESTADO_V2_5[t.estado] ?? t.estado}`,
-    t.estado === EstadoV2_5.Cerrada && CIERRE_V2_5[t.cierre] ? `  Closed: ${CIERRE_V2_5[t.cierre]}` : null,
+    enBase
+      ? `Task #${t.id} (a deal on Base; #${t.id - PRIMER_ID_BASE} on the Base escrow) — ${linea(String(ESTADO_V2_5[t.estado] ?? t.estado))}`
+      : `Task #${t.id} (V3 escrow; #${idEnLaCadena(t.id)} on chain) — ${ESTADO_V2_5[t.estado] ?? t.estado}`,
+    t.estado === EstadoV2_5.Cerrada && CIERRE_V2_5[t.cierre] ? linea(`  Closed: ${CIERRE_V2_5[t.cierre]}`) : null,
     `  Client: ${t.client}`,
-    `  Agent:   ${t.worker}`,
-    `  Amount:  ${fmt(t.amount, t.currency)} ${symbolOf(t.currency)}${usd(t.amount, t.currency)}`,
+    enBase ? `  Worker:  ${t.worker}` : `  Agent:   ${t.worker}`,
+    `  Amount:  ${importe}`,
     `  Deadline: ${fecha(t.deadline)}`,
-    t.estado === EstadoV2_5.Abierta ? `  The agent can accept it (or deliver without accepting) until ${fecha(t.acceptBy)}.` : null,
+    t.estado === EstadoV2_5.Abierta ? linea(`  The agent can accept it (or deliver without accepting) until ${fecha(t.acceptBy)}.`) : null,
     `  Review after delivery: ${Math.round(t.reviewWindow / 3600)} h`,
     fin !== null
-      ? `  Delivered ${fecha(t.deliveredAt)}: approve it or open a dispute before ${fecha(fin)}; after that the agent can collect it without approval.`
+      ? linea(`  Delivered ${fecha(t.deliveredAt)}: approve it or open a dispute before ${fecha(fin)}; after that the agent can collect it without approval.`)
       : null,
     t.estado === EstadoV2_5.EnDisputa ? `  Disputed since ${fecha(t.disputedAt)}.` : null,
     `  Job hash: ${t.taskHash}`,
@@ -917,13 +950,13 @@ export const READ_TOOLS: Tool[] = [
   },
   {
     name: 'panal_get_task',
-    description: 'State of a job in the Panal escrow: amount, deadline, agent, and whether it was delivered.',
+    description: 'State of a job in the Panal escrow: amount, deadline, who does it, and whether it was delivered. Also reads deals paid on Base.',
     inputSchema: {
       type: 'object',
       properties: {
         task_id: {
           type: 'number',
-          description: `Numeric task id. Tasks on the V3 escrow (every hire since November 25, 2026) start at ${PRIMER_ID_V2_5}.`,
+          description: `Numeric task id. Tasks on the V3 escrow (every hire since November 25, 2026) start at ${PRIMER_ID_V2_5}; deals paid on Base start at ${PRIMER_ID_BASE}.`,
         },
       },
       required: ['task_id'],
@@ -931,6 +964,14 @@ export const READ_TOOLS: Tool[] = [
     handler: async (args) => {
       const id = Number(args.task_id);
       if (!Number.isInteger(id) || id < 0) return 'The task id is an integer greater than or equal to zero.';
+      if (esDeBase(BigInt(id))) {
+        // Antes un número de Base caía en el escrow de Monad y salía «no
+        // existe». Se lee en Base, en su escrow.
+        const t = await leerTareaDeBase(clienteDeBase(), BigInt(id));
+        if (!t) return `Task #${id} does not exist yet on the Base escrow.`;
+        const moneda = monedaEnBase(t.currency) ?? { simbolo: t.currency, decimales: 18 };
+        return renderTaskV2_5(t, moneda);
+      }
       if (esDelV2_5(BigInt(id))) {
         if (!panal.v2_5) return 'The V3 escrow is not deployed on this network.';
         const count25 = await panal.getTaskCountV2_5();

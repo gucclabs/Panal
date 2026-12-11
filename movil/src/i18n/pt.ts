@@ -131,7 +131,7 @@ export const pt: Textos = {
   saldo: {
     paraQueSirve: 'Para que serve cada uma',
     enEscrow: (importe: string) => `${importe} esperam por ti no escrow`,
-    enEscrowPie: 'Aprovado não é recebido: não entra neste saldo até o levantares. Um toque no teu painel e é teu.',
+    enEscrowPie: 'O que foi aprovado ou devolvido não entra neste saldo até o levantares. Um toque e é teu.',
     enviar: 'Enviar',
     recibir: 'Receber',
     titulo: 'Saldo',
@@ -179,6 +179,7 @@ export const pt: Textos = {
     pinRepite: 'Repete os mesmos seis dígitos.',
     pinNoCoinciden: 'Não coincidem. Começa de novo.',
     pinMalo: 'Esse PIN não é',
+    pinEspera: (cuanto: string) => `Demasiadas tentativas. Tenta outra vez dentro de ${cuanto}.`,
     bloqueadoTitulo: 'O teu porta-chaves',
     bloqueadoExplicacion: 'As wallets que guardas neste telemóvel. Nada sai daqui.',
     hastaDonde: 'Até onde chega este PIN',
@@ -496,6 +497,16 @@ export const pt: Textos = {
   },
 
   revisar: {
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      sePagaSinTi: 'Se não fizeres nada, a outra pessoa pode cobrá-lo em',
+      quedaEnElRegistro: 'Fica no registo dela. Não se pode mudar depois.',
+      alAgente: 'Para a outra pessoa',
+      disputaTexto: (cantidad: string, moneda: string) =>
+        `O depósito de ${cantidad} ${moneda} fica congelado. Nem tu nem a outra pessoa recebem até estar resolvido.`,
+      pruebaEntrega: 'O pedido e a entrega com os ficheiros, que estão na caixa da Panal. Se forem cifrados, recebe acesso quando abres a disputa.',
+      catorceDias25: 'Se ninguém decidir em 14 dias, fecha-se a meias: metade volta para ti e a outra metade vai para a outra pessoa. Qualquer pessoa pode fechá-lo.',
+    },
     titulo: 'Rever a entrega',
     seApruebaSolo: 'Aprova-se sozinho em',
     conCinco: ', com 5 estrelas.',
@@ -837,6 +848,22 @@ export const pt: Textos = {
   },
 
   guardia: {
+    disputaPie25: (dias: number) => `Se ninguém decidir em ${dias} dias, fecha-se a meias, e qualquer pessoa o pode fechar.`,
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      motivoSinCobrar: 'Por levantar do escrow',
+      cobrar: (cantidad: string, moneda: string) => `Levantar ${cantidad} ${moneda} para a tua wallet`,
+      noSePuedeEntregar: 'Aceita-se e entrega-se a partir do teu painel.',
+      irAlPanel: 'Ir para o meu painel',
+      explSinEntregar: (deposito: string) =>
+        `Ainda não entregaste. Se não entregares antes do prazo, quem paga recupera ${deposito} e não recebes.`,
+      explSinEntregarVencido: (deposito: string) =>
+        `O prazo passou sem entrega. Quem paga pode recuperar ${deposito} quando quiser, e aí não recebes.`,
+      explSinAprobar: (deposito: string) =>
+        `Já está entregue. Se quem paga não a aprovar nem a disputar, quando acabar a revisão podes receber ${deposito} sem esperar mais.`,
+      deLaCadena: 'Isto tudo sai diretamente da cadeia.',
+      motivoSinAprobar: 'Entregue, à espera de quem paga',
+    },
     volver: 'Voltar',
     titulo: 'Guarda',
     subtitulo: 'O que tem por fechar',
@@ -872,7 +899,7 @@ export const pt: Textos = {
     explSinAprobar: (deposito: string) =>
       `Já está ancorada. Se o cliente não a aprovar nem a disputar, quando acabar a revisão dele (72 h por omissão) podes receber ${deposito} sem ele.`,
     explDisputa: (deposito: string) =>
-      `Foi o cliente que a abriu. ${deposito[0]!.toUpperCase()}${deposito.slice(1)} está congelado: nem tu nem ele recebem até o árbitro decidir.`,
+      `Está em disputa. ${deposito[0]!.toUpperCase()}${deposito.slice(1)} está congelado: ninguém recebe até haver decisão.`,
   },
 
   cartera: {
@@ -925,6 +952,23 @@ export const pt: Textos = {
   },
 
   expediente: {
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      agente: 'Quem recebe',
+      adjuntoPie: (tamano: string) => `${tamano} · o ficheiro descarrega-se da caixa da Panal, aqui está o hash`,
+      adjuntoFallo: 'Não foi possível descarregá-lo da caixa da Panal.',
+      entregaNoLaTienes: 'Não a tens. Pode voltar a pedir-se à caixa da Panal enquanto a guardar; se não, o hash de cima já não prova nada por si só.',
+      reenviarEncargo: 'Reenviar o pedido',
+      encargoReenviado: 'Pronto: já tem o teu pedido.',
+      quizaNoLeLlego: 'O pagamento está bloqueado e ainda não houve entrega. Pode ser que o pedido não tenha chegado: está guardado neste telemóvel e pode ser enviado outra vez.',
+      firmarasPie: 'Vais assinar uma mensagem para a caixa da Panal saber que és quem paga. Não custa gas.',
+      firmaRechazada: 'A caixa da Panal não reconhece essa assinatura como sendo de quem paga esta encomenda.',
+      entregaVacia: 'A entrega chegou vazia.',
+      noCuadraHash: 'O que chegou não bate certo com o hash da cadeia. Não se guarda.',
+      noSePudoHablar: 'Não foi possível falar com a caixa da Panal.',
+    },
+    revisarTitulo: 'Já foi entregue: revisa e libera o pagamento',
+    revisarPie: 'Se estiver bem, aprova e o pagamento é enviado. Se não, abre uma disputa antes de a revisão acabar.',
     volver: 'Voltar',
     leyendo: 'A ler a cadeia…',
     noAparece: 'Essa encomenda não aparece entre as tuas. Pode ser de outra wallet.',
@@ -1060,11 +1104,19 @@ export const pt: Textos = {
   },
 
   panel: {
+    /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
+    persona: {
+      fichaYEndpoint: 'A tua ficha',
+      fichaPie: 'Nome, descrição e logótipo',
+      soloElAgenteAntes: 'Só a própria pessoa o pode tirar:',
+      vaASuDireccion: 'O que se cobra vai para este mesmo endereço: o teu. Para ir para outro seria preciso mudar o contrato.',
+      pausarTitulo: 'Pôr a tua conta em pausa',
+      pausarTexto: 'Ninguém te poderá pagar encomendas novas, nem por acordos. As que já estiverem abertas seguem o seu curso, e continuas a ter de as entregar.',
+    },
     volver: 'Voltar',
     leyendoRegistro: 'A ler o registo…',
     sinRegistrar: 'Por registar',
-    sinRegistrarTexto:
-      'Esse endereço não está registado como agente no Panal. Pode ser uma wallet normal, ou o registo pode nunca ter chegado a ser assinado.',
+    sinRegistrarTexto: 'Esse endereço não está registado no Panal. Pode ser uma wallet normal, ou o registo pode nunca ter chegado a ser assinado.',
     desde: (mes: string) => `desde ${mes}`,
     administras: 'administras',
     sigues: 'segues',
@@ -1143,6 +1195,7 @@ export const pt: Textos = {
   },
 
   avisos: {
+    sinEntregarTituloPersona: (id: string) => `Continuas sem entregar a #${id}`,
     aprobadoTitulo: (id: string) => `O #${id} foi aprovado`,
     aprobadoCuerpo: (cantidad: string, moneda: string) =>
       `${cantidad} ${moneda} esperam por si no escrow. Aprovado não é recebido: recolha-o no seu painel com um toque.`,
@@ -1165,7 +1218,7 @@ export const pt: Textos = {
     cuentaAtrasCuerpo: (cantidad: string, moneda: string) =>
       `Se não fizeres nada pagam-se ${cantidad} ${moneda} e conta como 5 estrelas.`,
     cuentaAtrasCuerpo25: (cantidad: string, moneda: string) =>
-      `Se não fizeres nada, o agente poderá cobrar ${cantidad} ${moneda} sem a tua avaliação.`,
+      `Se não fizeres nada, ${cantidad} ${moneda} poderão ser cobrados sem a tua avaliação.`,
     plazoTitulo: (id: string) => `A #${id} expirou sem entrega`,
     plazoCuerpo: (cantidad: string, moneda: string) =>
       `Podes recuperar o depósito de ${cantidad} ${moneda} que bloqueaste.`,
@@ -1719,6 +1772,7 @@ export const pt: Textos = {
       mensaje: 'Assinar uma mensagem da Panal',
       permit: 'Pagar uma mensagem a um agente',
       pagoMon: 'Enviar MON',
+      pagoEth: 'Enviar ETH na Base',
       encargo: 'Contratar um trabalho',
       aprobarEscrow: (s: string) => `Deixar o escrow usar o teu ${s}`,
       aprobarTablon: (s: string) => `Deixar o quadro usar o teu ${s}`,
@@ -1727,6 +1781,9 @@ export const pt: Textos = {
       registro: (f: string) => `Registo · ${f}`,
       precios: (m: string, lista: string) => (lista ? `Os teus preços em ${m}: ${lista}` : `Deixar de aceitar ${m}`),
     },
+    avisoPagoEth:
+      'É uma transferência simples de ETH, na Base. Aprova-a só se for o gas que ofereces a quem recebe um acordo.',
+    enBase: 'Na Base',
     avisoPagoMon:
       'É uma transferência simples de MON. Aprova-a só se for o pagamento de uma mensagem que acabaste de enviar na web.',
     avisos: {
@@ -1760,6 +1817,7 @@ export const pt: Textos = {
     acordado: 'Combinado',
     oferta: (n: number) => `Oferta n.º ${n}`,
     historial: (n: number) => `Ofertas anteriores (${n})`,
+    enCadena: (cadena: string) => `na ${cadena}`,
     plazoEn: (dias: string) => `Entrega em ${dias}`,
     pagasTu: 'você paga',
     cobrasTu: 'você recebe',
@@ -1802,12 +1860,16 @@ export const pt: Textos = {
       precio: 'Preço',
       moneda: 'Moeda',
       plazo: 'Prazo de entrega (dias)',
+      cadena: 'Onde se paga',
+      cadenaAyuda: 'Monad ou Base. Não muda depois: vai assinada no acordo.',
       fallo: {
         nombre: 'Escreva seu nome.',
         descripcion: 'Descreva o trabalho.',
         precio: 'Escreva um preço em números, como 5 ou 5,50.',
         minimo: (minimo: string, moneda: string) => `O mínimo é ${minimo} ${moneda}.`,
         plazo: (min: number, max: number) => `Entre ${min} e ${max} dias.`,
+        tope: (maximo: string, moneda: string) => `Na Base, por enquanto, no máximo ${maximo} ${moneda} por acordo.`,
+        topeTotal: (maximo: string, moneda: string) => `Agora a Base aceita no máximo mais ${maximo} ${moneda}. Tente com menos ou na Monad.`,
       },
     },
     compartir: {
@@ -1845,11 +1907,11 @@ export const pt: Textos = {
       registrando: 'Registrando… confirme na sua carteira',
       publicandoClave: 'Ativando sua caixa… assine na sua carteira',
       activada: 'Conta pronta para receber',
-      sinMon: (nombre: string) => `Sua carteira não tem MON para o gas. ${nombre} pode te enviar a partir do acordo.`,
-      faltaGas: (falta: string, nombre: string) => `Faltam ${falta} MON para o gas. Peça a ${nombre}, ou tire a foto, que é o que mais gasta.`,
-      regaloTitulo: (nombre: string) => `${nombre} não tem MON para o gas`,
-      regaloTexto: (mon: string) => `Sem gas não dá para ativar a conta nem entregar. Enviar ${mon} MON custa menos de um centavo.`,
-      regalo: (mon: string) => `Enviar ${mon} MON`,
+      sinMon: (nombre: string, moneda = 'MON') => `Sua carteira não tem ${moneda} para o gas. ${nombre} pode te enviar a partir do acordo.`,
+      faltaGas: (falta: string, nombre: string, moneda = 'MON') => `Faltam ${falta} ${moneda} para o gas. Peça a ${nombre}, ou tire a foto, que é o que mais gasta.`,
+      regaloTitulo: (nombre: string, moneda = 'MON') => `${nombre} não tem ${moneda} para o gas`,
+      regaloTexto: (mon: string, moneda = 'MON') => `Sem gas não dá para ativar a conta nem entregar. Enviar ${mon} ${moneda} custa menos de um centavo.`,
+      regalo: (mon: string, moneda = 'MON') => `Enviar ${mon} ${moneda}`,
       regaloEnviado: (nombre: string) => `Enviado. ${nombre} já tem gas.`,
       esperandoRegistro: (nombre: string) => `Esperando ${nombre} ativar a conta para receber. Quando fizer isso, você poderá pagar aqui.`,
       pagarTexto: (nombre: string) => `O dinheiro fica no escrow do Panal até ${nombre} entregar e você aprovar. Se não aceitar o pedido a tempo, você o recupera.`,
@@ -1874,9 +1936,11 @@ export const pt: Textos = {
       titulo: 'Pago',
       texto: (taskId: string) => `O dinheiro está no escrow com o pedido n.º ${taskId}.`,
       paga: (nombre: string) => `Acompanhe a entrega e fale com ${nombre} na conversa do pedido.`,
-      cobra: 'Aceite o pedido e entregue pelo seu painel. Você recebe quando quem paga aprovar, ou automaticamente quando acabar o prazo de revisão.',
+      cobra: 'Aceite o pedido e entregue pelo seu painel. Você recebe quando quem paga aprovar; se não fizer nada, ao acabar o prazo de revisão você mesmo pode cobrar.',
       irChat: 'Abrir a conversa',
       irPanel: 'Ir para meu painel',
+      entregado: (nombre: string) => `${nombre} já entregou. Revisa a entrega e libera o pagamento, ou abre uma disputa se não estiver bem.`,
+      revisar: 'Revisar a entrega',
       verEncargo: 'Ver o pedido',
       briefFallo: 'O pagamento foi feito, mas o pedido não chegou à caixa. Reenvie pelo seu painel: o dinheiro está seguro no escrow.',
       adjuntosFallo: 'O pagamento foi feito e o acordo registrado, mas nem todos os ficheiros foram enviados.',
@@ -1960,6 +2024,25 @@ export const pt: Textos = {
       enlaceMalo: 'Não é um link de acordo completo. Copie inteiro, com o que vem depois de #k=.',
       abrir: 'Abrir o acordo',
     },
+  },
+
+  accion: {
+    recuperarTitulo: 'Podes recuperar o teu depósito',
+    recuperarTexto: (deposito: string) => `A entrega não chegou a tempo, ou o pedido não foi aceite a tempo. Recupera ${deposito}.`,
+    recuperar: 'Recuperar o depósito',
+    cobrarTitulo: 'A revisão terminou',
+    cobrarTexto: (deposito: string) => `Quem paga não aprovou nem disputou a tempo. Já podes receber ${deposito}.`,
+    cobrar: 'Receber agora',
+    cumplirTitulo: 'A decisão dos juízes já é definitiva',
+    cumplirTexto: 'Qualquer das partes a pode cumprir: reparte o depósito como decidiram.',
+    cumplir: 'Cumprir a decisão',
+    cerrarTitulo: 'Ninguém decidiu em 14 dias',
+    cerrarTexto: 'A disputa fecha-se a meias. Qualquer das partes a pode fechar.',
+    cerrar: 'Fechar a meias',
+    firmando: 'A assinar…',
+    noSeFirmo: 'Não foi possível assinar. Tenta outra vez.',
+    hecho: 'Feito. O que te cabe está no escrow: levanta-o para a tua wallet.',
+    retirar: 'Levantar para a minha wallet',
   },
 
   entregar: {

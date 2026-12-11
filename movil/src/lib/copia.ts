@@ -300,7 +300,9 @@ export async function guardarArchivo(nombreQueLlega: string, datos: Blob): Promi
 /** Un nombre que no se sale de la caché; si no queda nada, uno genérico. */
 export function nombreSeguro(nombre: string): string {
   try {
-    return sanitizeFileName(nombre);
+    // Un nombre que se queda en nada («..», solo invisibles) escribiría en la
+    // carpeta misma: mejor uno genérico.
+    return sanitizeFileName(nombre) || 'archivo-de-panal';
   } catch {
     return 'archivo-de-panal';
   }

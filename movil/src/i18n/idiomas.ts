@@ -140,6 +140,17 @@ export function useTextos(): Textos {
   return TABLA[useIdioma()];
 }
 
+/** Las secciones que tienen variante para cuando al otro lado hay una persona (un trato). */
+type ConPersona = 'revisar' | 'expediente' | 'guardia' | 'panel';
+
+/**
+ * Los textos con los de persona encima: lo que cobra un trato es una persona
+ * que recibe en el buzón, y ahí «el agente» o «tu servidor» no son verdad.
+ */
+export function comoPersona(T: Textos, seccion: ConPersona, persona: boolean): Textos {
+  return persona ? { ...T, [seccion]: { ...T[seccion], ...T[seccion].persona } } : T;
+}
+
 /**
  * Los textos fuera de React: avisos del teléfono, el HTML de una copia, el
  * recibo. Todo eso se genera sin componente delante y también se lee.

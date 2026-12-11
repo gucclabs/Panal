@@ -46,6 +46,14 @@
  * Lo que una hoja confirma se ARMA aquí justo antes de firmar y se GASTA al
  * firmar: vale para una firma y caduca a los pocos minutos.
  *
+ * EN BASE (11-dic-2026), solo lo de los tratos: el escrow de Base (con el
+ * mismo `createTask` armado por la hoja), el registro de Base (el alta de
+ * quien cobra), el `approve` de USDC de Base a ese escrow y el regalo de gas
+ * en ETH. Nada más: ni tablón, ni precios, ni nombres. Y todo se mira POR
+ * CADENA, porque varias direcciones de Base son en Monad otros contratos (el
+ * escrow de Base está donde la reputación del v2.5 de Monad): lo que se
+ * permite en una no vale en la otra.
+ *
  * Solo cubre la wallet del teléfono. Con una wallet de fuera (WalletConnect)
  * firma ella, con su pantalla, y lo armado aquí caduca sin usarse.
  */
@@ -64,9 +72,14 @@ import {
   PANAL_TOKEN_ADDRESS,
   USDC_TOKEN_ADDRESS,
   V2_5_ENABLED,
+  BASE_ENABLED,
+  PANAL_ESCROW_BASE_ADDRESS,
+  USDC_BASE_ADDRESS,
   activeChain,
+  registroDe,
 } from '@/contracts/config';
 import {
+  CADENA_BASE,
   X402_NATIVE,
   idDelV2_5,
   panalEscrowV2_5Abi,
@@ -212,6 +225,8 @@ interface EncargoArmado {
   worker: Address;
   amount: bigint;
   currency: Address;
+  /** La cadena donde se paga: un encargo armado para Base no se firma en Monad, ni al revés. */
+  cadena: number;
   vence: number;
 }
 
@@ -220,6 +235,8 @@ interface PagoArmado {
   value: bigint;
   /** El token que enseñó la hoja: un permit en otro, aunque sea por lo mismo, no es lo confirmado. */
   token: Address;
+  /** La cadena del pago: el regalo de gas de un trato de Base va en ETH, en Base. */
+  cadena: number;
   vence: number;
 }
 
@@ -240,13 +257,19 @@ let tablon: TablonArmado | null = null;
 let mensajeDeTrato: { texto: string; vence: number } | null = null;
 
 /** La hoja de encargar, justo antes de pedir el `createTask`. */
-export function permitirEncargo(e: { worker: Address; amount: bigint; currency: Address }, ahora = Date.now()): void {
-  encargo = { ...e, vence: ahora + VIDA_PERMISO_MS };
+export function permitirEncargo(
+  e: { worker: Address; amount: bigint; currency: Address; cadena?: number },
+  ahora = Date.now(),
+): void {
+  encargo = { ...e, cadena: e.cadena ?? activeChain.id, vence: ahora + VIDA_PERMISO_MS };
 }
 
 /** La hoja del chat, justo antes de firmar el permit de x402. */
-export function permitirPago(p: { spender: Address; value: bigint; token: Address }, ahora = Date.now()): void {
-  pago = { ...p, vence: ahora + VIDA_PERMISO_MS };
+export function permitirPago(
+  p: { spender: Address; value: bigint; token: Address; cadena?: number },
+  ahora = Date.now(),
+): void {
+  pago = { ...p, cadena: p.cadena ?? activeChain.id, vence: ahora + VIDA_PERMISO_MS };
 }
 
 /** La hoja del tablón, justo antes de publicar o de elegir una oferta. */
@@ -259,8 +282,8 @@ export function permitirTablon(t: Omit<TablonArmado, 'vence'>, ahora = Date.now(
  * pueda darse de alta. Es una transferencia suelta, así que pasa por la misma
  * puerta que el MON por mensaje: sin datos, a esa cuenta y por ese importe.
  */
-export function permitirRegaloDeGas(r: { destino: Address; value: bigint }, ahora = Date.now()): void {
-  permitirPago({ spender: r.destino, value: r.value, token: X402_NATIVE }, ahora);
+export function permitirRegaloDeGas(r: { destino: Address; value: bigint; cadena?: number }, ahora = Date.now()): void {
+  permitirPago({ spender: r.destino, value: r.value, token: X402_NATIVE, cadena: r.cadena }, ahora);
 }
 
 /**
@@ -291,9 +314,18 @@ function decodificar(abi: Abi, datos: Hex, contrato: string) {
   }
 }
 
-/** Una transacción. Lanza `FirmaBloqueada` si no es de las que se firman. */
-export function revisarTransaccion(t: { to?: Address; data?: Hex; value?: bigint }, ahora = Date.now()): void {
+/**
+ * Una transacción en una cadena (sin decirla, Monad). Lanza `FirmaBloqueada`
+ * si no es de las que se firman ahí.
+ */
+export function revisarTransaccion(
+  t: { to?: Address; data?: Hex; value?: bigint },
+  ahora = Date.now(),
+  cadena: number = activeChain.id,
+): void {
   if (!t.to) bloquear('crear un contrato');
+  if (cadena === CADENA_BASE) return revisarEnBase(t as { to: Address; data?: Hex; value?: bigint }, ahora);
+  if (cadena !== activeChain.id) bloquear(`una transacción en la cadena ${cadena}`);
   const valor = t.value ?? 0n;
   const datos = t.data ?? '0x';
 
@@ -302,7 +334,7 @@ export function revisarTransaccion(t: { to?: Address; data?: Hex; value?: bigint
   // exacto, que lleva unas unidades al azar y no se repite. El regalo de gas de
   // un trato entra por aquí también (`permitirRegaloDeGas`).
   const p = pago;
-  if (p && p.vence >= ahora && isAddressEqual(p.token, X402_NATIVE) && isAddressEqual(t.to, p.spender)) {
+  if (p && p.vence >= ahora && p.cadena === cadena && isAddressEqual(p.token, X402_NATIVE) && isAddressEqual(t.to, p.spender)) {
     if (datos !== '0x' || valor !== p.value) {
       bloquear(`un pago en MON a ${t.to} por ${valor}, y la hoja confirmó ${p.value} sin datos`);
     }
@@ -321,7 +353,7 @@ export function revisarTransaccion(t: { to?: Address; data?: Hex; value?: bigint
     }
     const { worker, currency, amount } = datosDeCreateTask(escrow, llamada.args ?? []);
     const e = encargo;
-    if (!e || e.vence < ahora) bloquear('un createTask que ninguna hoja ha confirmado');
+    if (!e || e.vence < ahora || e.cadena !== cadena) bloquear('un createTask que ninguna hoja ha confirmado');
     if (!isAddressEqual(worker, e.worker) || !isAddressEqual(currency, e.currency) || amount !== e.amount) {
       bloquear(`un createTask a ${worker} por ${amount}, y la hoja confirmó ${e.worker} por ${e.amount}`);
     }
@@ -401,6 +433,64 @@ export function revisarTransaccion(t: { to?: Address; data?: Hex; value?: bigint
   }
 
   bloquear(`una transacción a ${t.to}, que no es un contrato de Panal`);
+}
+
+/**
+ * Lo que se firma en Base: solo lo de los tratos. Las direcciones son las de
+ * Base y no se miran las de Monad (y al revés): una misma dirección es otro
+ * contrato en cada cadena.
+ */
+function revisarEnBase(t: { to: Address; data?: Hex; value?: bigint }, ahora: number): void {
+  if (!BASE_ENABLED) bloquear('una transacción en Base');
+  const valor = t.value ?? 0n;
+  const datos = t.data ?? '0x';
+
+  // El regalo de gas de un trato de Base: ETH suelto, a quien cobra, por lo que enseñó el botón.
+  const p = pago;
+  if (p && p.vence >= ahora && p.cadena === CADENA_BASE && isAddressEqual(p.token, X402_NATIVE) && isAddressEqual(t.to, p.spender)) {
+    if (datos !== '0x' || valor !== p.value) bloquear(`ETH a ${t.to} por ${valor}, y el botón confirmó ${p.value} sin datos`);
+    pago = null;
+    return;
+  }
+
+  if (isAddressEqual(t.to, PANAL_ESCROW_BASE_ADDRESS)) {
+    const llamada = decodificar(abiDelEscrow('v2_5'), datos, 'el escrow de Base');
+    if (llamada.functionName === 'createTaskWithPermit') bloquear('createTaskWithPermit: la app contrata con approve');
+    if (llamada.functionName !== 'createTask') {
+      if (valor !== 0n) bloquear(`ETH a ${llamada.functionName}, que no lo cobra`);
+      return;
+    }
+    const { worker, currency, amount } = datosDeCreateTask('v2_5', llamada.args ?? []);
+    const e = encargo;
+    if (!e || e.vence < ahora || e.cadena !== CADENA_BASE) bloquear('un createTask en Base que ninguna hoja ha confirmado');
+    if (!isAddressEqual(worker, e.worker) || !isAddressEqual(currency, e.currency) || amount !== e.amount) {
+      bloquear(`un createTask en Base a ${worker} por ${amount}, y la hoja confirmó ${e.worker} por ${e.amount}`);
+    }
+    if (valor !== (isAddressEqual(currency, NATIVE_CURRENCY) ? amount : 0n)) {
+      bloquear(`un createTask en Base que manda ${valor} wei de ETH por un encargo de ${amount}`);
+    }
+    encargo = null;
+    return;
+  }
+
+  // El registro de Base: el alta de quien cobra un trato (y editarla).
+  if (isAddressEqual(t.to, registroDe(CADENA_BASE))) {
+    decodificar(panalRegistryV2Abi, datos, 'el registro de Base');
+    if (valor !== 0n) bloquear('ETH al registro de Base');
+    return;
+  }
+
+  // USDC de Base: solo `approve`, y solo al escrow de Base.
+  if (isAddressEqual(t.to, USDC_BASE_ADDRESS)) {
+    const llamada = decodificar(erc20Abi as Abi, datos, 'USDC de Base');
+    if (llamada.functionName !== 'approve') bloquear(`USDC de Base.${llamada.functionName}: solo se firma approve`);
+    const [beneficiario] = (llamada.args ?? []) as readonly [Address, bigint];
+    if (!isAddressEqual(beneficiario, PANAL_ESCROW_BASE_ADDRESS)) bloquear(`USDC de Base.approve a ${beneficiario}`);
+    if (valor !== 0n) bloquear('ETH a USDC');
+    return;
+  }
+
+  bloquear(`una transacción en Base a ${t.to}, que no es de los tratos de Panal`);
 }
 
 /**

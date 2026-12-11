@@ -8,7 +8,7 @@
 
 import { createServer, type RequestListener, type Server } from 'node:http';
 import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from '../template/src/operacion.js';
-import { informe, revisarEndpoint, revisarEntorno, revisarLocal } from '../template/src/doctor.js';
+import { informe, revisarEndpoint, revisarEntorno, revisarLocal, revisarTls } from '../template/src/doctor.js';
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ''): void {
@@ -105,6 +105,9 @@ async function main(): Promise<void> {
   const entorno = revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x' });
   check('con clave, nada en contra', !informe(entorno).mal, informe(entorno).texto.trim());
   check('una clave mal formada es un fallo', informe(revisarEntorno({ AGENT_PRIVATE_KEY: '0x12' })).mal);
+  check('Node 24 (OpenSSL 3.5): TLS poscuántico', revisarTls({ node: '24.19.0', openssl: '3.5.7' }).estado === 'ok');
+  check('Node 22 (OpenSSL 3.0): aviso, sin fallo', revisarTls({ node: '22.12.0', openssl: '3.0.15+quic' }).estado === 'aviso');
+  check('Node 20: aviso de que ya no tiene parches', /parches/.test(revisarTls({ node: '20.19.0', openssl: '3.0.15' }).detalle ?? ''));
   check('sin clave del modelo, solo un aviso', revisarEntorno({ AGENT_PRIVATE_KEY: buena }).some((f) => f.estado === 'aviso' && f.que === 'Clave del modelo'));
   check('ollama no pide clave', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_PROVIDER: 'ollama' }).some((f) => f.que === 'Clave del modelo'));
   check('un LLM_REASONING_EFFORT que no existe es un aviso', revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', LLM_REASONING_EFFORT: 'rapido' }).some((f) => f.estado === 'aviso' && f.que === 'Razonamiento del modelo'));

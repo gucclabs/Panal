@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import type { Address } from 'viem';
-import { PANAL_REGISTRY_V3_ADDRESS, decimalesDe } from '@/contracts/config';
+import { BASE_ENABLED, PANAL_REGISTRY_V3_ADDRESS, baseClient, decimalesDe, registroDe } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import { partirFicha } from '~/lib/ficha';
 import { extractBotUrl } from '@/lib/botEndpoint';
 import { leerCobroPorLlamada } from '@/lib/chat';
 import type { CobroPorLlamada } from '@/lib/chat';
-import { leerEjemplosDeMetadata, leerNivelesDeMetadata, leerPrecioDePregunta, type Nivel } from '@panal/sdk';
+import { CADENA_BASE, leerEjemplosDeMetadata, leerNivelesDeMetadata, leerPrecioDePregunta, type Nivel } from '@panal/sdk';
 
 export interface DatosAgente {
   /** El endpoint que el agente tiene REGISTRADO en la cadena. */
@@ -52,12 +52,22 @@ export function useAgente(direccion: string | undefined) {
     enabled: !!direccion && !!publicClient,
     staleTime: 60_000,
     queryFn: async () => {
-      const ficha = (await publicClient!.readContract({
+      type FichaLeida = { metadataURI?: string; pricePerTask?: bigint; currency?: Address; active?: boolean; registeredAt?: bigint };
+      let ficha = (await publicClient!.readContract({
         address: PANAL_REGISTRY_V3_ADDRESS,
         abi: panalRegistryV2Abi,
         functionName: 'getAgent',
         args: [direccion as Address],
-      })) as { metadataURI?: string; pricePerTask?: bigint; currency?: Address; active?: boolean };
+      })) as FichaLeida;
+      // Quien solo cobra tratos de Base está dado de alta en el registro de
+      // Base: sin esto, su buzón no aparecía (ni la conversación, ni el acceso
+      // de los jueces a lo cifrado al disputar).
+      if (!ficha.registeredAt && BASE_ENABLED) {
+        const enBase = (await baseClient
+          .readContract({ address: registroDe(CADENA_BASE), abi: panalRegistryV2Abi, functionName: 'getAgent', args: [direccion as Address] })
+          .catch(() => null)) as FichaLeida | null;
+        if (enBase?.registeredAt) ficha = enBase;
+      }
 
       const botUrl = extractBotUrl(ficha.metadataURI);
       const cobro = botUrl ? await leerCobroPorLlamada(botUrl, direccion as Address) : null;

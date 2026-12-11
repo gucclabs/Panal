@@ -37,6 +37,7 @@
 
 import type { Address, Hex } from 'viem';
 import type { PanalNetwork } from './chains.js';
+import { PRIMER_ID_BASE, esDeBase } from './base.js';
 import { TaskStatus, type Task } from './types.js';
 
 // ── La numeración ──────────────────────────────────────────────────────────
@@ -51,16 +52,22 @@ export function idDelV2_5(idEnLaCadena: bigint): bigint {
   return PRIMER_ID_V2_5 + idEnLaCadena;
 }
 
+/**
+ * Si un número es del V3 de MONAD. Los de Base van desde dos mil millones
+ * (`esDeBase`): con su número restado leerían otro encargo de Monad, así que
+ * no son de aquí.
+ */
 export function esDelV2_5(id: bigint): boolean {
-  return id >= PRIMER_ID_V2_5;
+  return id >= PRIMER_ID_V2_5 && id < PRIMER_ID_BASE;
 }
 
 export function versionDe(id: bigint): VersionEscrow {
   return esDelV2_5(id) ? 'v2_5' : 'v2';
 }
 
-/** El número de verdad en su contrato, sea del v2 o del v2.5. */
+/** El número de verdad en su contrato: del v2, del V3 de Monad o de Base. */
 export function idEnLaCadena(id: bigint): bigint {
+  if (esDeBase(id)) return id - PRIMER_ID_BASE;
   return esDelV2_5(id) ? id - PRIMER_ID_V2_5 : id;
 }
 

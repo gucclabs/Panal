@@ -24,6 +24,7 @@
  * salen. Es lo que deja probarlo en Node (scripts/test-conversaciones.ts).
  */
 
+import { esDeBase } from '@panal/sdk';
 import type { Mensaje, ResumenHilo } from './historial';
 
 /**
@@ -111,7 +112,8 @@ export function encargosDelCliente(
       brief: briefDe(t.taskHash),
       taskHash: t.taskHash,
       importe: t.amountWei.toString(),
-      simbolo: simboloDe(t.currency),
+      // La nativa de un encargo de Base (los tratos) es ETH, no MON.
+      simbolo: esDeBase(t.id) && simboloDe(t.currency) === 'MON' ? 'ETH' : simboloDe(t.currency),
       estado: t.status,
       ...(t.reviewWindow !== undefined ? { revisionS: t.reviewWindow } : {}),
     }));

@@ -59,3 +59,24 @@ export async function ensureActiveChain({
   const after = await walletRealChainId();
   return after === null ? true : after === activeChain.id;
 }
+
+/**
+ * Lo mismo para cualquier cadena de Panal: Base, para pagar y cobrar un trato
+ * acordado ahí. Si la wallet no conoce la cadena, wagmi le pide añadirla con
+ * los datos de `wagmiConfig` (`wallet_addEthereumChain`).
+ */
+export async function ensureChain(
+  { connected, chainId, switchChainAsync }: EnsureChainArgs,
+  objetivo: number,
+): Promise<boolean> {
+  if (!connected) return false;
+  const current = (await walletRealChainId()) ?? chainId;
+  if (current === objetivo) return true;
+  try {
+    await switchChainAsync({ chainId: objetivo });
+  } catch {
+    return false; // el usuario rechazó el cambio (o la wallet no lo soporta)
+  }
+  const after = await walletRealChainId();
+  return after === null ? true : after === objetivo;
+}

@@ -297,7 +297,7 @@ try {
     firmar: firmarCon(beto),
     alAvanzar: () => undefined,
   });
-  check('Beto se da de alta para cobrar', (await puedeCobrar(beto.address)).registrada);
+  check('Beto se da de alta para cobrar', (await puedeCobrar(beto.address, activeChain.id)).registrada);
   enLaWeb();
   ipNueva();
   const aPagar = (await leerTrato(id))!;
@@ -320,9 +320,9 @@ try {
 
   /* ── 2. el botón: el buzón de quien cobra ───────────────────────────── */
   console.log('\n── 2. La página del trato pagado encuentra la conversación ──');
-  const base = await buzonParaConversar(beto.address);
+  const base = await buzonParaConversar(beto.address, activeChain.id);
   check('para Beto, su buzón (lo dice el registro)', base === urlDeBuzon(beto.address), String(base));
-  check('para una cuenta sin dar de alta, nada: no sale el botón', (await buzonParaConversar(iris.address)) === null);
+  check('para una cuenta sin dar de alta, nada: no sale el botón', (await buzonParaConversar(iris.address, activeChain.id)) === null);
   ipNueva();
   await registrarParaCobrar({
     yo: carla.address,
@@ -333,7 +333,7 @@ try {
     firmar: firmarCon(carla),
     alAvanzar: () => undefined,
   });
-  check('para quien recibe en un servidor suyo, nada: ahí nadie lee', (await buzonParaConversar(carla.address)) === null);
+  check('para quien recibe en un servidor suyo, nada: ahí nadie lee', (await buzonParaConversar(carla.address, activeChain.id)) === null);
   ipNueva();
   await registrarParaCobrar({
     yo: iris.address,
@@ -346,7 +346,7 @@ try {
   });
   check(
     'una ficha que apunta al buzón de otro no desvía: cada uno, el de su dirección',
-    (await buzonParaConversar(iris.address)) === urlDeBuzon(iris.address),
+    (await buzonParaConversar(iris.address, activeChain.id)) === urlDeBuzon(iris.address),
   );
 
   /* ── 3. hablan los dos, cifrado y con archivos ──────────────────────── */

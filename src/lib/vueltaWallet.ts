@@ -22,10 +22,34 @@ export interface Redireccion {
   universal?: string;
 }
 
+/**
+ * Los esquemas que nunca son una wallet. El enlace de vuelta lo escribe la
+ * wallet en los metadatos de su sesión, sin que nadie lo compruebe, y se abre
+ * con `location.href`: un `javascript:` ejecutaría lo que quisiera en esta
+ * página (en la app, junto al llavero abierto, porque su CSP admite código en
+ * línea). `javascript://` con un salto de línea también es JavaScript, así que
+ * exigir `://` no basta: se mira el esquema.
+ */
+const ESQUEMAS_PROHIBIDOS = new Set(['javascript', 'vbscript', 'data', 'blob', 'file', 'filesystem', 'about', 'content', 'intent', 'http', 'chrome', 'view-source']);
+
+/** Si un enlace puede ser el de una wallet: `https://…` o un esquema propio (`metamask://…`). */
+export function esEnlaceDeWallet(enlace: string): boolean {
+  // Los caracteres de control y los espacios no van en un enlace de verdad, y
+  // el navegador los quita antes de leer el esquema («java\tscript:»).
+  // eslint-disable-next-line no-control-regex -- son justo los que hay que rechazar
+  if (!enlace || enlace.length > 512 || /[\u0000-\u0020\u007f]/.test(enlace)) return false;
+  const m = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(enlace);
+  if (!m) return false;
+  const esquema = m[1].toLowerCase();
+  // Un esquema propio vale solo («metamask://»); un https necesita su dominio.
+  if (esquema === 'https') return /^[^/?#\s]+/.test(m[2]);
+  return !ESQUEMAS_PROHIBIDOS.has(esquema);
+}
+
 /** Guarda por dónde se fue a la wallet al conectar. */
 export function recordarWallet(base: string | null): void {
   try {
-    if (base) localStorage.setItem(CLAVE, base);
+    if (base && esEnlaceDeWallet(base)) localStorage.setItem(CLAVE, base);
     else localStorage.removeItem(CLAVE);
   } catch {
     /* sin localStorage se pierde la ayuda, no la app */
@@ -61,7 +85,8 @@ export function enlaceDeVuelta(
   // El esquema propio antes que el universal: la wallet está instalada —se
   // acaba de conectar a ella—, así que no hay riesgo de acabar en el
   // navegador, que es lo que sí pasa con un https si el sistema no lo asocia.
-  const base = (redireccion?.native || redireccion?.universal || guardado || '').trim();
+  // Cada uno pasa por `esEnlaceDeWallet`: lo escribe la propia wallet.
+  const base = [redireccion?.native, redireccion?.universal, guardado].map((x) => (x ?? '').trim()).find(esEnlaceDeWallet) ?? '';
   if (!base) return null;
   if (!peticion) return base;
 

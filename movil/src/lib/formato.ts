@@ -103,6 +103,12 @@ export function cuando(ms: number, ahora = Date.now()): string {
   return dia.toLocaleDateString(etiquetaIdioma(), { day: '2-digit', month: '2-digit' });
 }
 
+/** Una espera corta, para leer de un vistazo: «30 s», «5 min». */
+export function cuantoFalta(ms: number): string {
+  const seg = Math.max(1, Math.ceil(ms / 1000));
+  return seg < 60 ? `${seg} s` : `${Math.ceil(seg / 60)} min`;
+}
+
 /**
  * Lo que queda para que el escrow se libere solo.
  *
