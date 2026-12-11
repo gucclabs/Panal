@@ -154,6 +154,13 @@ console.log('\nel índice desplaza los números del v2.5 al leerlos');
   const v2: Record<string, string | number | boolean> = { taskId: '5' };
   desplazarV2_5('escrow', v2);
   check('los del v2, tal cual', v2['taskId'] === '5');
+  // El índice de Base: desde dos mil millones, para que su 5 no pise al 5 del V3 de Monad.
+  const b: Record<string, string | number | boolean> = { taskId: '5' };
+  desplazarV2_5('escrow25', b, 'base');
+  check('en Base, el escrow desde dos mil millones', b['taskId'] === '2000000005');
+  const bj: Record<string, string | number | boolean> = { jobId: '2', escrowTaskId: '7' };
+  desplazarV2_5('tablon25', bj, 'base');
+  check('y el tablón de Base, con su tarea', bj['jobId'] === '2000000002' && bj['escrowTaskId'] === '2000000007');
 }
 
 // ── 3. El índice ──────────────────────────────────────────────────────────
@@ -387,7 +394,9 @@ async function buzon(): Promise<void> {
     advertHash: CERO32,
     escrowTaskId,
   });
-  const TRABAJOS: Record<string, TrabajoTablon> = { '1': trabajo(1n), [G(1)]: trabajo(idDelV2_5(7n)) };
+  const GB = (n: number | bigint): string => (2_000_000_000n + BigInt(n)).toString();
+  const TB = getAddress('0x90CBa3BE239FcA150Fc8fAfC10D6bD7CCb547663');
+  const TRABAJOS: Record<string, TrabajoTablon> = { '1': trabajo(1n), [G(1)]: trabajo(idDelV2_5(7n)), [GB(1)]: trabajo(2_000_000_007n) };
   const TAREAS: Record<string, Task> = {
     [G(7)]: {
       client: V25,
@@ -418,6 +427,7 @@ async function buzon(): Promise<void> {
     allowLocalhostOrigin: true,
     tablon: V2,
     tablonV2_5: V25,
+    tablonBase: TB,
     fetchArbitros: async () => [],
     fetchJob: async (id) => {
       pedidos.push(id);
@@ -446,6 +456,18 @@ async function buzon(): Promise<void> {
     check('y uno del v2.5 por la del v2, igual', mal2.status === 404 && pedidos.length === 0, `status=${mal2.status}`);
     const v2ok = await brief(V2, '1');
     check('el tablón v2 sigue como estaba', v2ok.status === 200, `status=${v2ok.status}`);
+
+    console.log('\nel tablón de Base');
+    pedidos.length = 0;
+    const bok = await brief(TB, GB(1));
+    check('un encargo del tablón de Base entra por su dirección y su número', bok.status === 200 && pedidos.includes(2_000_000_001n), `status=${bok.status}`);
+    pedidos.length = 0;
+    const bmal = await brief(TB, G(1));
+    check('uno del V3 de Monad por la ruta de Base: 404, sin preguntar a la cadena', bmal.status === 404 && pedidos.length === 0, `status=${bmal.status}`);
+    const bmal2 = await brief(V25, GB(1));
+    check('y uno de Base por la del V3 de Monad, igual', bmal2.status === 404 && pedidos.length === 0, `status=${bmal2.status}`);
+    const bmal3 = await brief(V2, GB(1));
+    check('ni por la del v2', bmal3.status === 404 && pedidos.length === 0, `status=${bmal3.status}`);
 
     console.log('\nel cliente de verdad de una tarea del tablón v2.5');
     const leer = async (job?: string) => {

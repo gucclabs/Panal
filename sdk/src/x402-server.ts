@@ -110,7 +110,7 @@ export function permitTypedData(
 export async function readPermitDomain(
   publicClient: PublicClient,
   token: Address,
-  network: PanalNetwork = 'mainnet',
+  network?: PanalNetwork,
 ): Promise<PermitDomain> {
   const leer = <T>(functionName: string): Promise<T | null> =>
     publicClient
@@ -123,7 +123,10 @@ export async function readPermitDomain(
     leer<string>('version'),
     leer<Hex>('DOMAIN_SEPARATOR'),
   ]);
-  const chainId = chainFor(network).id;
+  // La cadena del cliente con el que se lee, si no se dice otra. Antes era
+  // siempre Monad: con un cliente de Base, el USDC de Base no casaba con
+  // ningún candidato y el cobro por llamada en Base no arrancaba.
+  const chainId = network ? chainFor(network).id : (publicClient.chain?.id ?? chainFor('mainnet').id);
   const verifyingContract = getAddress(token);
 
   const candidatos: PermitDomain[] = [];
@@ -248,7 +251,9 @@ export function buildQuote(params: {
     accepts: [
       {
         scheme: X402_SERVER_SCHEME,
-        network: 'monad',
+        // Antes decía siempre «monad», también en Base. Los clientes de Panal
+        // eligen por `chainId`; el nombre es para quien lo lea.
+        network: params.network === 'base' ? 'base' : 'monad',
         chainId: chainFor(params.network ?? 'mainnet').id,
         asset: params.asset,
         assetSymbol: params.assetSymbol,
@@ -605,7 +610,8 @@ export interface X402NativeAccept {
   network: string;
   chainId: number;
   asset: Address;
-  assetSymbol: 'MON';
+  /** La moneda nativa de la cadena: MON en Monad, ETH en Base. */
+  assetSymbol: 'MON' | 'ETH';
   /** El precio más unas unidades al azar: la transferencia tiene que ser de ESTO exactamente. */
   amount: string;
   payTo: Address;
@@ -656,10 +662,11 @@ export function buildNativeQuote(params: {
     accepts: [
       {
         scheme: X402_NATIVE_SCHEME,
-        network: 'monad',
+        network: params.network === 'base' ? 'base' : 'monad',
         chainId: chainFor(params.network ?? 'mainnet').id,
         asset: ZERO,
-        assetSymbol: 'MON',
+        // La moneda nativa de la cadena: en Base es ETH.
+        assetSymbol: params.network === 'base' ? 'ETH' : 'MON',
         amount: amount.toString(),
         payTo: getAddress(params.payTo),
         resource: params.resource,

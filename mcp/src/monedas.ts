@@ -20,8 +20,8 @@ import { NATIVE_CURRENCY, leerNivelesDeMetadata, panalPricesAbi, type Agent, typ
 /** Una moneda más, con sus precios en el orden de los niveles de la cadena. */
 export interface OtraMoneda {
   currency: Address;
-  simbolo: 'MON' | '$PANAL' | 'USDC';
-  /** 6 en USDC; 18 en MON y $PANAL. */
+  simbolo: 'MON' | '$PANAL' | 'USDC' | 'ETH';
+  /** 6 en USDC; 18 en MON, $PANAL y ETH. */
   decimales: number;
   /** En unidades mínimas de esa moneda, en el orden de los niveles. */
   precios: bigint[];
@@ -48,9 +48,11 @@ export async function otrasMonedasDe(panal: PanalClient, agentes: Agent[]): Prom
   const out = new Map<string, OtraMoneda[]>();
   const v = panal.v2_5;
   if (!v || agentes.length === 0) return out;
-  const candidatas: Array<Pick<OtraMoneda, 'currency' | 'simbolo' | 'decimales'>> = [
-    { currency: NATIVE_CURRENCY, simbolo: 'MON', decimales: 18 },
-    { currency: panal.addresses.panalToken, simbolo: '$PANAL', decimales: 18 },
+  // En el orden de `getAllPrices`: nativa, $PANAL, USDC. En Base la nativa es
+  // ETH y la lista de $PANAL va vacía (allí no existe): nunca se ofrece.
+  const candidatas: Array<Pick<OtraMoneda, 'currency' | 'simbolo' | 'decimales'> | null> = [
+    { currency: NATIVE_CURRENCY, simbolo: panal.enBase ? 'ETH' : 'MON', decimales: 18 },
+    panal.enBase ? null : { currency: panal.addresses.panalToken, simbolo: '$PANAL', decimales: 18 },
     { currency: v.usdc, simbolo: 'USDC', decimales: 6 },
   ];
 
@@ -79,7 +81,7 @@ export async function otrasMonedasDe(panal: PanalClient, agentes: Agent[]): Prom
       const niveles = leerNivelesDeMetadata(agente.metadataURI).length;
       const otras: OtraMoneda[] = [];
       candidatas.forEach((c, j) => {
-        if (c.currency.toLowerCase() === agente.currency.toLowerCase()) return;
+        if (!c || c.currency.toLowerCase() === agente.currency.toLowerCase()) return;
         const lista = listas[j]!;
         if (usable(lista, niveles)) otras.push({ ...c, precios: [...lista] });
       });
@@ -119,6 +121,13 @@ export function lineaOtrasMonedas(otras: OtraMoneda[], como: string): string[] {
  */
 export function monedaPorNombre(panal: PanalClient, nombre: string): Address | null {
   const n = nombre.trim().replace(/^\$/, '').toUpperCase();
+  // En Base: ETH y su USDC. Ni MON ni $PANAL existen allí.
+  if (panal.enBase) {
+    if (n === 'ETH') return NATIVE_CURRENCY;
+    if (n === 'USDC') return panal.v2_5?.usdc ?? null;
+    const deBase = [NATIVE_CURRENCY, ...(panal.v2_5 ? [panal.v2_5.usdc] : [])];
+    return deBase.find((c) => c.toLowerCase() === nombre.trim().toLowerCase()) ?? null;
+  }
   if (n === 'MON') return NATIVE_CURRENCY;
   if (n === 'PANAL') return panal.addresses.panalToken;
   if (n === 'USDC') return panal.v2_5?.usdc ?? null;

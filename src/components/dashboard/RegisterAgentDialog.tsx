@@ -21,23 +21,26 @@ import {
 } from '@/components/ui/dialog';
 import TxHash from '@/components/TxHash';
 import { cn } from '@/lib/utils';
-import { ensureActiveChain } from '@/lib/ensureChain';
+import { ensureChain } from '@/lib/ensureChain';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
 import {
-  EXPLORER_TX,
+  CADENA_PRINCIPAL,
+  CADENAS_DE_PANAL,
+  nombreDeCadena,
   PANAL_REGISTRY_ADDRESS,
-  PANAL_REGISTRY_V3_ADDRESS,
-  MINIMO_POR_MONEDA,
-  MONEDAS_DEL_REGISTRO,
   V2_ENABLED,
-  activeChain,
-  decimalesDe,
-  direccionDeMoneda,
-  falloDePrecio,
-  publicClient,
+  clienteDe,
+  explorerTxEn,
+  falloDePrecioEn,
+  minimoDeRegistro,
+  monedaEn,
+  monedasDeLaCadena,
+  registroDe,
   type SimboloMoneda,
 } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
 import { falloDeEjemplo, type TipoDeAgente } from '@panal/sdk';
 import { BUZON_BASE, urlDeBuzon } from '@/lib/botEndpoint';
@@ -110,9 +113,18 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
    * Moneda del registro (solo con V2_ENABLED): cualquiera de la lista. Desde
    * el registro V3 también USDC. El precio y los niveles van en ella.
    */
-  const [currency, setCurrency] = useState<SimboloMoneda>('MON');
-  /** Sus decimales: 6 en USDC, 18 en MON y $PANAL. */
-  const decimales = decimalesDe(direccionDeMoneda(currency));
+  /**
+   * En qué red se da de alta: Monad (la principal) o Base. Cada una tiene su
+   * registro, sus monedas y su reputación; la misma wallet puede estar en las
+   * dos, y en el mercado sale una sola ficha con las dos insignias.
+   */
+  const [cadena, setCadena] = useState<number>(CADENA_PRINCIPAL);
+  const enBase = cadena === CADENA_BASE;
+  const [monedaElegida, setCurrency] = useState<SimboloMoneda | 'ETH'>(monedasDeLaCadena(CADENA_PRINCIPAL)[0]!);
+  // Una moneda de la otra red no vale en esta: la primera de esta.
+  const currency = monedasDeLaCadena(cadena).includes(monedaElegida) ? monedaElegida : monedasDeLaCadena(cadena)[0]!;
+  /** Sus decimales: 6 en USDC, 18 en MON, ETH y $PANAL. */
+  const decimales = currency === 'USDC' ? 6 : 18;
   /** Lo que cobra por contestar una pregunta (solo personas). Vacío: no contesta preguntas. */
   const [precioPregunta, setPrecioPregunta] = useState('');
   const [botUrl, setBotUrl] = useState('');
@@ -153,7 +165,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
   } = useWriteContract();
   const { confirming, mined, reverted } = useTxReceipt(txHash);
 
-  const { address, connected, wrongNetwork, switchToMonad, chainId } = useWallet();
+  const { address, connected, wrongNetwork, cambiarARedDePanal, chainId } = useWallet();
   const { switchChainAsync } = useSwitchChain();
 
   // ——— Validación por campo ———
@@ -168,7 +180,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
   // componente), y avisa antes de firmar de un precio bajo el mínimo de la
   // lista, que el registro V3 rechazaría.
   const priceStr = price.replace(',', '.').trim();
-  const falloPrecio = falloDePrecio(priceStr, V2_ENABLED ? currency : 'MON');
+  const falloPrecio = falloDePrecioEn(priceStr, V2_ENABLED || enBase ? currency : 'MON', cadena);
   const priceValid = falloPrecio === null;
   /**
    * La dirección donde recibirá los encargos.
@@ -267,10 +279,11 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
     // Guarda de red: verificar la chain REAL de la wallet (eth_chainId) y
     // re-verificar tras el cambio; continuar automáticamente al confirmarlo
     // (un solo clic del usuario).
-    const chainOk = await ensureActiveChain({ connected, chainId, switchChainAsync });
+    // En el registro de la red elegida: la wallet tiene que estar en ella.
+    const chainOk = await ensureChain({ connected, chainId, switchChainAsync }, cadena);
     if (!chainOk) {
       toast(t('wallet.wrongChainToast'), {
-        description: t('wallet.wrongChainToastDesc', { network: `${activeChain.name} · ${activeChain.id}` }),
+        description: t('wallet.wrongChainToastDesc', { network: `${nombreDeCadena(cadena)} · ${cadena}` }),
       });
       return;
     }
@@ -285,10 +298,11 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
     };
     // La llamada se arma UNA vez: con ella se mira la reserva y con ella se
     // firma. Dos copias de los mismos argumentos acaban siendo dos llamadas.
-    const currencyAddr = direccionDeMoneda(currency);
-    const llamada = V2_ENABLED
+    // La moneda en SU cadena: el USDC de Base no es el de Monad.
+    const currencyAddr = monedaEn(cadena, currency);
+    const llamada = V2_ENABLED || enBase
       ? {
-          address: PANAL_REGISTRY_V3_ADDRESS,
+          address: registroDe(cadena),
           abi: panalRegistryV2Abi,
           functionName: 'registerAgent' as const,
           args: [metadataURI, parseUnits(priceStr, decimales), currencyAddr] as const,
@@ -303,9 +317,10 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
     // Antes de firmar: ¿llega la wallet a lo que Monad va a reservar? Sin
     // esto, una wallet recién cargada con «lo justo» se llevaba un rechazo que
     // parece un fallo del contrato y no dice cuánto falta.
-    if (address) {
+    // La reserva de gas por adelantado es cosa de Monad; en Base no la hay.
+    if (address && !enBase) {
       setMirandoGas(true);
-      const reserva = await reservaParaContrato(publicClient as never, {
+      const reserva = await reservaParaContrato(clienteDe(cadena) as never, {
         account: address as `0x${string}`,
         address: llamada.address,
         abi: llamada.abi as never,
@@ -320,7 +335,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
     }
     setFaltaGas(null);
 
-    writeContract({ ...llamada, chainId: activeChain.id } as never, onSent);
+    writeContract({ ...llamada, chainId: cadena } as never, onSent);
   };
 
   const reset = () => {
@@ -331,7 +346,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
     setSkillInput('');
     setSkillError(null);
     setPrice('');
-    setCurrency('MON');
+    setCurrency(monedasDeLaCadena(cadena)[0]!);
     setBotUrl('');
     setTouched({ name: false, desc: false, price: false, botUrl: false });
     setMarca(MARCA_VACIA);
@@ -394,7 +409,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
           <div className="flex w-full flex-col gap-2 sm:flex-row">
             <a
-              href={EXPLORER_TX(txHash)}
+              href={explorerTxEn(cadena, txHash)}
               target="_blank"
               rel="noreferrer"
               className="inline-flex flex-1 items-center justify-center gap-2 btn-monad px-5 py-3 text-[0.875rem] font-semibold"
@@ -546,7 +561,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 inputMode="decimal"
                 // $PANAL no baja de 1: con «0.05» de ejemplo se proponía un precio
                 // que el registro rechaza.
-                placeholder={currency === '$PANAL' ? '100' : currency === 'USDC' ? '0.50' : '0.05'}
+                placeholder={currency === '$PANAL' ? '100' : currency === 'USDC' ? '0.50' : currency === 'ETH' ? '0.0002' : '0.05'}
                 aria-label={t('ownAgent.priceAria')}
                 aria-invalid={touched.price && !priceValid}
                 className={cn(
@@ -569,19 +584,44 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 {falloPrecio === 'minimo'
                   ? tx('fields.priceMinimo', {
                       symbol: currency,
-                      min: formatUnits(MINIMO_POR_MONEDA[currency], decimales),
+                      min: formatUnits(minimoDeRegistro(currency, cadena), decimales),
                     })
                   : tx('fields.priceError', { decimals: decimales })}
               </p>
             )}
           </div>
 
-          {/* Selector de moneda (solo contratos v2 desplegados) */}
-          {V2_ENABLED && (
+          {/* En qué red: Monad (la principal) o Base. */}
+          {CADENAS_DE_PANAL.length > 1 && (
+            <div className="flex flex-col gap-2">
+              <span className="text-[0.8125rem] font-medium text-ink-2">{tx('red')}</span>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tx('red')}>
+                {CADENAS_DE_PANAL.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={cadena === c}
+                    onClick={() => setCadena(c)}
+                    className={cn(
+                      'flex items-center justify-center rounded-full border px-2 py-2 transition-colors',
+                      cadena === c ? 'border-honey bg-honey-soft' : 'border-line hover:border-honey',
+                    )}
+                  >
+                    <InsigniaDeCadena cadena={c} />
+                  </button>
+                ))}
+              </div>
+              <p className="text-[0.75rem] leading-relaxed text-ink-3">{tx('redAyuda')}</p>
+            </div>
+          )}
+
+          {/* Selector de moneda (solo contratos v2 desplegados), con las de la red elegida */}
+          {(V2_ENABLED || enBase) && (
             <div className="flex flex-col gap-2">
               <span className="text-[0.8125rem] font-medium text-ink-2">{tx('currencyLabel')}</span>
-              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={tx('currencyLabel')}>
-                {MONEDAS_DEL_REGISTRO.map((c) => (
+              <div className={cn('grid gap-2', enBase ? 'grid-cols-2' : 'grid-cols-3')} role="radiogroup" aria-label={tx('currencyLabel')}>
+                {monedasDeLaCadena(cadena).map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -596,7 +636,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                         : 'border-line text-ink-2 hover:border-honey',
                     )}
                   >
-                    {c === 'MON' ? tx('currencyNative') : c === 'USDC' ? tx('currencyUsdc') : tx('currencyToken')}
+                    {c === 'MON' ? tx('currencyNative') : c === 'USDC' ? tx('currencyUsdc') : c === 'ETH' ? 'ETH' : tx('currencyToken')}
                   </button>
                 ))}
               </div>
@@ -605,7 +645,9 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                   ? tx('currencyTokenHint')
                   : currency === 'USDC'
                     ? tx('currencyUsdcHint')
-                    : tx('currencyNativeHint')}
+                    : currency === 'ETH'
+                      ? tx('currencyEthHint')
+                      : tx('currencyNativeHint')}
               </p>
             </div>
           )}
@@ -688,7 +730,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 : writeError.message.includes('already registered')
                   ? tx('alreadyRegistered')
                   : writeError.message.includes('does not match the target chain')
-                    ? t('wallet.chainMismatch', { network: `${activeChain.name} · ${activeChain.id}` })
+                    ? t('wallet.chainMismatch', { network: `${nombreDeCadena(cadena)} · ${cadena}` })
                     : writeError.message.split("\n")[0]}
             </p>
           )}
@@ -717,7 +759,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
               <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
               <a
-                href={EXPLORER_TX(txHash)}
+                href={explorerTxEn(cadena, txHash)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -742,10 +784,10 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               {connected && wrongNetwork ? (
                 <button
                   type="button"
-                  onClick={switchToMonad}
+                  onClick={cambiarARedDePanal}
                   className="btn-monad inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold"
                 >
-                  {t('wallet.switchNetwork')}
+                  {t('wallet.switchNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
                 </button>
               ) : (
                 <button

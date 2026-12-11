@@ -46,6 +46,8 @@ import {
   esClavePoscuanticaValida,
   esPartePoscuantica,
   idDelV2_5,
+  idDeBase,
+  BASE_MAINNET,
   panalPricesAbi,
   type LlavesSelladas,
   type PartePoscuantica,
@@ -213,17 +215,18 @@ export function espaciosAprobados(
 export type Peticion =
   | { tipo: 'red' }
   | { tipo: 'mensaje'; texto: string }
-  | { tipo: 'permit'; token: Address; importe: bigint; a: Address; caduca: number }
+  /** `cadena`: la del dominio del permit, Monad o Base. */
+  | { tipo: 'permit'; token: Address; importe: bigint; a: Address; caduca: number; cadena?: number }
   /** `cadena`: la nativa que se manda, MON en Monad y ETH en Base (el regalo de gas de un trato). */
   | { tipo: 'pagoMon'; importe: bigint; a: Address; cadena?: number }
   | { tipo: 'encargo'; agente: Address; importe: bigint; moneda: Address; cadena?: number }
   /** `moneda`: el token que se aprueba ($PANAL o, en el v2.5, USDC). */
-  | { tipo: 'aprobar'; importe: bigint; para: 'escrow' | 'tablon'; moneda: Address }
+  | { tipo: 'aprobar'; importe: bigint; para: 'escrow' | 'tablon'; moneda: Address; cadena?: number }
   | { tipo: 'escrow'; funcion: string }
-  | { tipo: 'tablon'; funcion: string; importe?: bigint; moneda?: Address; agente?: Address; jobId?: bigint }
+  | { tipo: 'tablon'; funcion: string; importe?: bigint; moneda?: Address; agente?: Address; jobId?: bigint; cadena?: number }
   | { tipo: 'registro'; funcion: string }
   /** Los precios propios en otra moneda (PanalPrices, v2.5); lista vacía = dejar de aceptarla. */
-  | { tipo: 'precios'; moneda: Address; importes: readonly bigint[] }
+  | { tipo: 'precios'; moneda: Address; importes: readonly bigint[]; cadena?: number }
   /** Abrir con la semilla de este teléfono lo cifrado para esta cuenta que la web quiere leer. */
   | { tipo: 'abrirPoscuantico'; partes: PartePoscuantica[]; para: string }
   | { tipo: 'bloqueada'; motivo: string };
@@ -313,12 +316,16 @@ export function describir(
         const m = t.message as Record<string, string | number>;
         if (!token || !isAddress(token) || !isAddress(String(m.spender))) return bloqueada('un permit sin moneda o sin destino');
         if (!isAddressEqual(String(m.owner) as Address, cuenta)) return bloqueada(`un permit a nombre de ${String(m.owner)}`);
+        // La cadena la dice el dominio firmado, no la sesión: es la que vale.
+        const cadenaDelPermit = Number(t.domain?.chainId);
+        if (cadenaDelPermit !== activeChain.id && cadenaDelPermit !== CADENA_BASE) return bloqueada(`un permit para la cadena ${String(t.domain?.chainId)}`);
         return {
           tipo: 'permit',
           token,
           importe: BigInt(m.value),
           a: getAddress(String(m.spender)),
           caduca: Number(m.deadline) * 1000 - ahora,
+          cadena: cadenaDelPermit,
         };
       }
 
@@ -431,18 +438,44 @@ function describirEnBase(a: Address, datos: Hex, valor: bigint, cadena: number, 
     revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
     return { tipo: 'escrow', funcion: l.functionName };
   }
-  if (isAddressEqual(a, USDC_BASE_ADDRESS)) {
+  // El tablón de Base: publicar y elegir con su hoja; lo demás, la política.
+  if (isAddressEqual(a, BASE_MAINNET.tablon)) {
+    const l = llamada(abiDelTablon('v2_5'), datos);
+    if (!l) return { tipo: 'bloqueada', motivo: `una llamada que el tablón de Base no tiene (${datos.slice(0, 10)})` };
+    if (l.functionName === 'post') {
+      const [p] = l.args as readonly [{ amount: bigint; currency: Address }];
+      return { tipo: 'tablon', funcion: 'post', importe: p.amount, moneda: getAddress(p.currency), cadena };
+    }
+    if (l.functionName === 'choose') {
+      const [enLaCadena, agente] = l.args as readonly [bigint, Address];
+      // El número de fuera: en Base, dos mil millones más.
+      return { tipo: 'tablon', funcion: 'choose', jobId: idDeBase(enLaCadena), agente: getAddress(agente), importe: valor, cadena };
+    }
     revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
+    return { tipo: 'tablon', funcion: l.functionName, cadena };
+  }
+  if (isAddressEqual(a, USDC_BASE_ADDRESS)) {
     const l = llamada(erc20Abi as Abi, datos);
-    const [, importe] = (l?.args ?? []) as readonly [Address, bigint];
-    return { tipo: 'aprobar', importe, para: 'escrow', moneda: getAddress(a) };
+    if (!l || l.functionName !== 'approve') return { tipo: 'bloqueada', motivo: `USDC de Base.${l?.functionName ?? '?'}: solo se firma approve` };
+    const [para, importe] = l.args as readonly [Address, bigint];
+    if (valor !== 0n) return { tipo: 'bloqueada', motivo: 'ETH a USDC' };
+    // Al tablón de Base, con su hoja (lo arma `armar`); al escrow, la política tal cual.
+    if (isAddressEqual(para, BASE_MAINNET.tablon)) return { tipo: 'aprobar', importe, para: 'tablon', moneda: getAddress(a), cadena };
+    revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
+    return { tipo: 'aprobar', importe, para: 'escrow', moneda: getAddress(a), cadena };
+  }
+  if (isAddressEqual(a, BASE_MAINNET.prices)) {
+    revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
+    const l = llamada(panalPricesAbi as unknown as Abi, datos);
+    const [moneda, importes] = (l?.args ?? []) as readonly [Address, readonly bigint[]];
+    return { tipo: 'precios', moneda: getAddress(moneda), importes: importes ?? [], cadena };
   }
   if (isAddressEqual(a, registroDe(CADENA_BASE))) {
     revisarTransaccion({ to: a, data: datos, value: valor }, ahora, cadena);
     const l = llamada(panalRegistryV2Abi as Abi, datos);
     return { tipo: 'registro', funcion: l?.functionName ?? '?' };
   }
-  return { tipo: 'bloqueada', motivo: `una transacción en Base a ${a}, que no es de los tratos de Panal` };
+  return { tipo: 'bloqueada', motivo: `una transacción en Base a ${a}, que no es un contrato de Panal en Base` };
 }
 
 /**
@@ -458,7 +491,7 @@ export function armar(p: Peticion, ahora = Date.now()): void {
       permitirEncargo({ worker: p.agente, amount: p.importe, currency: p.moneda, cadena: p.cadena }, ahora);
       return;
     case 'permit':
-      permitirPago({ spender: p.a, value: p.importe, token: p.token }, ahora);
+      permitirPago({ spender: p.a, value: p.importe, token: p.token, cadena: p.cadena }, ahora);
       return;
     case 'pagoMon':
       permitirPago({ spender: p.a, value: p.importe, token: X402_NATIVE, cadena: p.cadena }, ahora);
@@ -470,22 +503,24 @@ export function armar(p: Peticion, ahora = Date.now()): void {
       // Al tablón: lo que se aprueba es para publicar (o elegir) por ese importe
       // en $PANAL, y es lo que la política mira. Detrás llega la llamada al
       // tablón, con su propia hoja.
-      if (p.para === 'tablon') permitirTablon({ funcion: 'post', amount: p.importe, currency: p.moneda }, ahora);
+      if (p.para === 'tablon') permitirTablon({ funcion: 'post', amount: p.importe, currency: p.moneda, cadena: p.cadena }, ahora);
       return;
     case 'tablon':
       if (p.funcion === 'post' && p.importe !== undefined && p.moneda) {
-        permitirTablon({ funcion: 'post', amount: p.importe, currency: p.moneda }, ahora);
+        permitirTablon({ funcion: 'post', amount: p.importe, currency: p.moneda, cadena: p.cadena }, ahora);
       } else if (p.funcion === 'choose' && p.jobId !== undefined && p.agente) {
-        // En MON se pone lo que lleva la transacción; en $PANAL va aprobado
-        // antes y aquí no viaja nada.
-        const enMon = (p.importe ?? 0n) > 0n;
+        // En la nativa (MON o ETH) se pone lo que lleva la transacción; en un
+        // token va aprobado antes y aquí no viaja nada.
+        const enNativa = (p.importe ?? 0n) > 0n;
+        const token = p.cadena === CADENA_BASE ? USDC_BASE_ADDRESS : PANAL_TOKEN_ADDRESS;
         permitirTablon(
           {
             funcion: 'choose',
             amount: p.importe ?? 0n,
-            currency: enMon ? X402_NATIVE : PANAL_TOKEN_ADDRESS,
+            currency: enNativa ? X402_NATIVE : token,
             jobId: p.jobId,
             agente: p.agente,
+            cadena: p.cadena,
           },
           ahora,
         );

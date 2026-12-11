@@ -1,6 +1,7 @@
 import Icono from '~/componentes/Icono';
 import { IDIOMAS, cambiarIdioma, useIdioma, useTextos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
+import AvisoTerminos from '~/componentes/AvisoTerminos';
 
 /**
  * Lo primero que se ve, y solo la primera vez.
@@ -113,9 +114,10 @@ export default function Bienvenida({
           {T.bienvenida.traerPie}
         </p>
 
-        <p className="con-barra-abajo mt-6 shrink-0 text-pretty text-center text-[11.5px] leading-[1.55] text-ink-3">
+        <p className="mt-6 shrink-0 text-pretty text-center text-[11.5px] leading-[1.55] text-ink-3">
           {T.bienvenida.pie}
         </p>
+        <AvisoTerminos texto={T.bienvenida.aceptas} T={T} className="con-barra-abajo mt-2 shrink-0" />
       </div>
     </div>
   );

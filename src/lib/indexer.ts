@@ -16,6 +16,7 @@ import { useMemo } from 'react';
 import { esDeBase } from '@panal/sdk';
 import { useQuery } from '@tanstack/react-query';
 import type { CuentaDeAgente } from '@/lib/cuenta';
+import type { ClaveDeCadena } from '@/contracts/config';
 
 /**
  * Cuántos agentes llega a traerse el mercado.
@@ -51,6 +52,17 @@ export const INDEXER_URL: string = import.meta.env.VITE_INDEXER_URL ?? 'https://
 
 /* ---------- Tipos (réplica exacta de bot/src/indexer-store.ts) ---------- */
 
+/** Lo de un agente en una sola cadena (`porCadena` de la ficha conjunta). */
+export interface FichaEnUnaCadena {
+  active: boolean;
+  pricePerTask: string;
+  currency: string;
+  coin: string;
+  registeredAt: number;
+  stats: AgentStats | null;
+  suspended?: boolean;
+}
+
 /** Evento indexado (args serializados: bigint -> string decimal). */
 export interface IndexedEvent {
   /** `${txHash}-${logIndex}` — clave de dedup. */
@@ -64,6 +76,11 @@ export interface IndexedEvent {
   /** Timestamp del bloque (segundos epoch). */
   ts: number;
   args: Record<string, string | number | boolean>;
+  /**
+   * De qué cadena, con `cadena=todas`. Ausente = Monad (un indexador anterior
+   * a Base, o una consulta de una sola cadena).
+   */
+  cadena?: ClaveDeCadena;
 }
 
 /** Stats agregadas por agente. */
@@ -113,6 +130,8 @@ export interface DayStats {
   panalMoved: string;
   /** USDC movido ese día (6 decimales, string). Opcional: un indexador anterior al V3 no lo trae. */
   usdcMoved?: string;
+  /** ETH movido ese día en Base (wei, string). Solo con Base en el índice. */
+  ethMoved?: string;
   activeAgents: number;
 }
 
@@ -124,6 +143,8 @@ export interface IndexStats {
   totals: { events: number; agents: number; tasks: number; completed: number };
   daily30: DayStats[];
   daily7: DayStats[];
+  /** Con `cadena=todas`: las cifras de cada cadena por separado. */
+  porCadena?: Partial<Record<ClaveDeCadena, { events: number; agents: number; tasks: number; completed: number }>>;
 }
 
 interface EventsResponse {
@@ -168,7 +189,8 @@ async function fetchJson<T>(path: string): Promise<T | null> {
  */
 export async function fetchEventosRecientes(limit: number): Promise<IndexedEvent[] | null> {
   // `v=all`: los del v2 y los del v2.5 (sin él, el indexador da solo los del v2).
-  const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?limit=${Math.min(Math.max(1, limit), 200)}&v=all`);
+  // `cadena=todas`: los de Monad y los de Base, cada uno con su `cadena`.
+  const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?limit=${Math.min(Math.max(1, limit), 200)}&v=all&cadena=todas`);
   return r && Array.isArray(r.events) ? r.events : null;
 }
 
@@ -178,7 +200,9 @@ export async function fetchEventosRecientes(limit: number): Promise<IndexedEvent
  */
 export async function fetchEventosDeTarea(taskId: string): Promise<IndexedEvent[] | null> {
   if (!/^\d{1,30}$/.test(taskId)) return null;
-  const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?task=${taskId}`);
+  // Con `cadena=todas` el indexador mira el número: desde dos mil millones, Base.
+  const r = await fetchJson<{ events: IndexedEvent[]; cadena?: string }>(`/index/events?task=${taskId}&cadena=todas`);
+  if (esDeBase(BigInt(taskId)) && r?.cadena !== 'base') return null;
   return r && Array.isArray(r.events) ? r.events : null;
 }
 
@@ -238,10 +262,10 @@ export function pasosDeEventos(taskId: string, eventos: IndexedEvent[]): PasoDel
 export async function fetchPasosDelEncargo(taskId: bigint | string): Promise<PasoDelEncargo[] | null> {
   const id = String(taskId);
   if (!/^\d{1,30}$/.test(id)) return null;
-  // Los de Base (tratos) no los lee el indexador todavía: preguntarle por uno
-  // devolvería los pasos de otro encargo de Monad, o nada.
-  if (esDeBase(BigInt(id))) return null;
-  const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?task=${id}`);
+  const r = await fetchJson<{ events: IndexedEvent[]; cadena?: string }>(`/index/events?task=${id}&cadena=todas`);
+  // Uno de Base solo vale si el indexador dice que lo buscó en Base: uno
+  // anterior a Base contestaría vacío, y eso no es «sin pasos», es «no lo sé».
+  if (esDeBase(BigInt(id)) && r?.cadena !== 'base') return null;
   return r && Array.isArray(r.events) ? pasosDeEventos(id, r.events) : null;
 }
 
@@ -333,6 +357,16 @@ export interface CatalogAgent {
    * el mercado no lo ofrece. Opcional: un indexador anterior no lo manda.
    */
   suspended?: boolean;
+
+  /**
+   * En qué cadenas está dado de alta, con `cadena=todas`. La misma wallet en
+   * las dos es UNA ficha: arriba, lo de Monad si está allí (si no, lo de
+   * Base), y `stats` con la reputación de las dos sumada. Ausente = solo
+   * Monad (un indexador anterior a Base).
+   */
+  cadenas?: ClaveDeCadena[];
+  /** Lo de cada cadena: su precio, su moneda y su reputación ahí. */
+  porCadena?: Partial<Record<ClaveDeCadena, FichaEnUnaCadena>>;
 
   /**
    * Si su dominio declara esta misma dirección en `/agent.json`.
@@ -483,13 +517,14 @@ interface RespuestaCatalogo {
  * A partir de la primera, un fallo es un fallo.
  */
 async function pideJson(page: number): Promise<RespuestaCatalogo | null> {
-  const res = await fetchJson<RespuestaCatalogo>(`/index/agents?page=${page}&limit=${PAGINA}`);
+  // `cadena=todas`: una ficha por wallet, con lo de Monad y lo de Base.
+  const res = await fetchJson<RespuestaCatalogo>(`/index/agents?page=${page}&limit=${PAGINA}&cadena=todas`);
   if (res || page !== 0 || PAGINA === PAGINA_SEGURA) return res;
 
   // Se recuerda para el resto de la sesión: reintentar en cada página costaría
   // el doble de peticiones contra un limitador que las cuenta.
   PAGINA = PAGINA_SEGURA;
-  return fetchJson<RespuestaCatalogo>(`/index/agents?page=0&limit=${PAGINA}`);
+  return fetchJson<RespuestaCatalogo>(`/index/agents?page=0&limit=${PAGINA}&cadena=todas`);
 }
 
 
@@ -499,7 +534,9 @@ async function pideJson(page: number): Promise<RespuestaCatalogo | null> {
 export function useIndexStats() {
   const query = useQuery({
     queryKey: ['indexer', 'stats'],
-    queryFn: () => fetchJson<IndexStats>('/index/stats'),
+    // Las de las dos cadenas juntas. Un indexador anterior a Base ignora el
+    // parámetro y da las de Monad, que eran todas.
+    queryFn: () => fetchJson<IndexStats>('/index/stats?cadena=todas'),
     refetchInterval: 30_000,
     staleTime: 15_000,
     retry: 1,
@@ -554,7 +591,7 @@ export function useIndexAgentEvents(address: string | undefined, limit = 200) {
     queryFn: async () => {
       const addr = address?.toLowerCase();
       if (!addr) return [] as IndexedEvent[];
-      const res = await fetchJson<EventsResponse>(`/index/events?limit=${limit}&v=all`);
+      const res = await fetchJson<EventsResponse>(`/index/events?limit=${limit}&v=all&cadena=todas`);
       if (!res) return [] as IndexedEvent[];
       return res.events.filter((ev) => {
         const a = ev.args;

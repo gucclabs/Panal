@@ -30,6 +30,11 @@ export interface BorradorDeContratacion {
   /** Su precio en unidades mínimas: el nombre se traduce y el precio no. */
   nivelWei: string | null;
   horas: number;
+  /**
+   * La cadena en la que el asistente lo presupuestó. Se contrata en ella si el
+   * agente está allí; sin ella (un MCP anterior), en la principal.
+   */
+  cadena: 'base' | 'monad' | null;
 }
 
 function deBase64url(s: string): Uint8Array<ArrayBuffer> | null {
@@ -63,6 +68,7 @@ function comoBorrador(d: unknown): BorradorDeContratacion | null {
     nivel: typeof b.nivel === 'string' ? b.nivel : null,
     nivelWei: typeof b.nivelWei === 'string' && /^\d+$/.test(b.nivelWei) ? b.nivelWei : null,
     horas: b.horas,
+    cadena: b.cadena === 'base' || b.cadena === 'monad' ? b.cadena : null,
   };
 }
 

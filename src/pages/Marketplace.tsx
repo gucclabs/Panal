@@ -23,7 +23,7 @@ import { porReputacion } from '@/lib/reputacion';
 import { atajo } from '@/lib/teclado';
 import type { Agent, AgentCategory } from '@/data/agents';
 import { CATEGORY_LABELS } from '@/data/agents';
-import { PANAL_TOKEN_ADDRESS } from '@/contracts/config';
+import { CADENAS_DE_PANAL, PANAL_TOKEN_ADDRESS, activeChain, cadenaDeClave, nombreDeCadena, simboloEn } from '@/contracts/config';
 import { precioEnMoneda, type MonedaDeFiltro } from '@/lib/monedasDeContratacion';
 import { usePanalAgents, isOnchainAgent } from '@/hooks/usePanalAgents';
 import { useTopAgents } from '@/hooks/useTopAgents';
@@ -84,7 +84,8 @@ function isSort(v: string | null): v is SortKey {
  * Con el filtro de moneda puesto solo queda un grupo y el orden es el pedido.
  */
 function porMoneda(a: Agent, b: Agent): number {
-  const grupo = (x: Agent) => (x.currency === PANAL_TOKEN_ADDRESS ? 1 : 0);
+  // ETH aparte también: 0,0004 ETH no es más barato que 0,5 USDC, son monedas distintas.
+  const grupo = (x: Agent) => (x.currency === PANAL_TOKEN_ADDRESS ? 2 : simboloEn(x.currency, x.cadena ?? activeChain.id) === 'ETH' ? 1 : 0);
   return grupo(a) - grupo(b);
 }
 
@@ -190,16 +191,22 @@ export default function Marketplace() {
   // Deep-link de moneda (/mercado?moneda=panal desde /token): inicializa el
   // filtro avanzado de moneda; el resto del estado sigue siendo local.
   const currencyParam = searchParams.get('moneda');
-  const [advanced, setAdvanced] = useState<AdvancedFilters>(() =>
-    currencyParam === 'panal' || currencyParam === 'mon' || currencyParam === 'usdc'
+  // Y de red (/mercado?cadena=base).
+  const cadenaParam = searchParams.get('cadena');
+  const [advanced, setAdvanced] = useState<AdvancedFilters>(() => {
+    const conRed: AdvancedFilters = {
+      ...DEFAULT_ADVANCED,
+      cadena: cadenaParam === 'base' || cadenaParam === 'monad' ? cadenaParam : 'todas',
+    };
+    return currencyParam === 'panal' || currencyParam === 'mon' || currencyParam === 'usdc' || currencyParam === 'eth'
       ? {
-          ...DEFAULT_ADVANCED,
+          ...conRed,
           currency: currencyParam,
           // El mínimo del filtro de precio tiene que ser el de esa moneda.
           priceMin: PRECIO_MINIMO[currencyParam],
         }
-      : DEFAULT_ADVANCED,
-  );
+      : conRed;
+  });
   const [sheetOpen, setSheetOpen] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hireAgent, setHireAgent] = useState<Agent | null>(null);
@@ -251,6 +258,8 @@ export default function Marketplace() {
   const filtered = useMemo(() => {
     const list = allAgents.filter((a) => {
       if (category !== 'todos' && a.category !== category) return false;
+      // La red: los que están dados de alta en ella (sin dato, Monad).
+      if (advanced.cadena !== 'todas' && !(a.cadenas ?? [activeChain.id]).includes(cadenaDeClave(advanced.cadena))) return false;
       // Filtro de moneda: la del registro o cualquiera de PanalPrices (v2.5).
       // Con una elegida, el rango de precio es en ESA moneda; sin ninguna, el
       // del registro, como siempre (agentes sin currency cuentan como MON).
@@ -471,7 +480,7 @@ export default function Marketplace() {
           </p>
           <span className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 font-mono text-[12px] text-ink-2">
             <LiveDot variant="olive" />
-            {t('market.network')}
+            {t('market.network', { redes: CADENAS_DE_PANAL.map(nombreDeCadena).join(' · ') })}
           </span>
           {hasOnchain ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-olive/10 px-3 py-1 font-mono text-[12px] font-medium text-olive">

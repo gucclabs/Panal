@@ -17,17 +17,26 @@
  */
 
 import { isAddress, parseUnits, type Address } from 'viem';
-import { x402Currencies } from '@panal/sdk';
+import { BASE_MAINNET, CADENA_BASE, x402Currencies } from '@panal/sdk';
 
-/** Lo que se puede mandar: MON y las monedas de token de la lista de Panal. */
-export type Moneda = 'MON' | '$PANAL' | 'GHO' | 'USDC' | 'AUSD';
+/**
+ * Lo que se puede mandar: en Monad, MON y las monedas de token de la lista de
+ * Panal; en Base, ETH y USDC. «USDC» está en las dos, con contratos distintos:
+ * por eso cada moneda va con su cadena y nunca se busca solo por el símbolo.
+ */
+export type Moneda = 'MON' | '$PANAL' | 'GHO' | 'USDC' | 'AUSD' | 'ETH';
 
-/** Una moneda que se puede mandar: su token (`null` = MON, la nativa) y sus decimales. */
+/** Una moneda que se puede mandar: su token (`null` = la nativa), sus decimales y su cadena. */
 export interface MonedaEnvio {
   simbolo: Moneda;
   token: Address | null;
   decimales: number;
+  /** Chain ID: 143 (Monad) u 8453 (Base). */
+  cadena: number;
 }
+
+/** Monad mainnet. Sin importar la configuración: este archivo no toca la red. */
+export const CADENA_MONAD = 143;
 
 /**
  * MON y las cuatro de token de la lista de x402: $PANAL, GHO, USDC y AUSD.
@@ -35,14 +44,35 @@ export interface MonedaEnvio {
  * (6 en USDC y AUSD): mandar «1» USDC con 18 decimales serían un billón.
  */
 export const MONEDAS_ENVIO: readonly MonedaEnvio[] = [
-  { simbolo: 'MON', token: null, decimales: 18 },
+  { simbolo: 'MON', token: null, decimales: 18, cadena: CADENA_MONAD },
   ...x402Currencies()
     .filter((c) => c.scheme === 'eip2612-permit')
-    .map((c) => ({ simbolo: c.symbol as Moneda, token: c.address, decimales: c.decimals })),
+    .map((c) => ({ simbolo: c.symbol as Moneda, token: c.address, decimales: c.decimals, cadena: CADENA_MONAD })),
 ];
 
-export function monedaEnvio(m: Moneda): MonedaEnvio {
-  return MONEDAS_ENVIO.find((x) => x.simbolo === m) ?? MONEDAS_ENVIO[0]!;
+/** En Base: ETH (la nativa, que paga el gas) y el USDC de Circle de Base. */
+export const MONEDAS_ENVIO_BASE: readonly MonedaEnvio[] = [
+  { simbolo: 'ETH', token: null, decimales: 18, cadena: CADENA_BASE },
+  { simbolo: 'USDC', token: BASE_MAINNET.usdc, decimales: 6, cadena: CADENA_BASE },
+];
+
+/** Las monedas que se pueden mandar en una cadena. */
+export function monedasEnvioEn(cadena: number = CADENA_MONAD): readonly MonedaEnvio[] {
+  return cadena === CADENA_BASE ? MONEDAS_ENVIO_BASE : MONEDAS_ENVIO;
+}
+
+/**
+ * Una moneda en SU cadena. Si el símbolo no es de esa cadena (ETH en Monad,
+ * $PANAL en Base), la nativa de esa cadena: nunca una moneda de la otra.
+ */
+export function monedaEnvio(m: Moneda, cadena: number = CADENA_MONAD): MonedaEnvio {
+  const lista = monedasEnvioEn(cadena);
+  return lista.find((x) => x.simbolo === m) ?? lista[0]!;
+}
+
+/** La nativa de una cadena, la que paga el gas: MON en Monad, ETH en Base. */
+export function nativaDeEnvio(cadena: number = CADENA_MONAD): Moneda {
+  return monedasEnvioEn(cadena)[0]!.simbolo;
 }
 
 /**
@@ -58,6 +88,19 @@ export function monedaEnvio(m: Moneda): MonedaEnvio {
  * la que usa el botón «Todo» para escribir un número en la casilla.
  */
 export const RESERVA_GAS = 5_000_000_000_000_000n;
+
+/**
+ * En Base el gas es mucho más barato: una transferencia de USDC son unos
+ * 60.000 de gas a céntimos de gwei, más la parte de L1, del orden de 0,000005
+ * ETH. Se reserva 0,00003 ETH (unos céntimos), con margen de sobra por si la
+ * red se pone cara, sin dejar quieto un dinero que se note.
+ */
+export const RESERVA_GAS_BASE = 30_000_000_000_000n;
+
+/** Lo que se deja para el gas en una cadena. */
+export function reservaDeGas(cadena: number = CADENA_MONAD): bigint {
+  return cadena === CADENA_BASE ? RESERVA_GAS_BASE : RESERVA_GAS;
+}
 
 /* ── lo que se escribe en la casilla ─────────────────────────────────────── */
 
@@ -83,9 +126,11 @@ export function aWei(texto: string, decimales = 18): bigint | null {
  *
  * @param saldo El de la moneda que se manda. En MON es el mismo `saldoMon`.
  */
-export function maximo(moneda: Moneda, saldoMon: bigint, saldo: bigint): bigint {
-  if (moneda !== 'MON') return saldo;
-  return saldoMon > RESERVA_GAS ? saldoMon - RESERVA_GAS : 0n;
+export function maximo(moneda: Moneda, saldoMon: bigint, saldo: bigint, cadena: number = CADENA_MONAD): bigint {
+  // `saldoMon` es el de la nativa de la cadena: MON en Monad, ETH en Base.
+  if (monedaEnvio(moneda, cadena).token !== null) return saldo;
+  const reserva = reservaDeGas(cadena);
+  return saldoMon > reserva ? saldoMon - reserva : 0n;
 }
 
 /* ── revisar antes de firmar ─────────────────────────────────────────────── */
@@ -97,10 +142,15 @@ export interface Envio {
   destino: string;
   /** La wallet que manda. */
   mio: string;
-  /** El MON, que paga el gas se mande lo que se mande. */
+  /**
+   * El de la nativa de la cadena (MON en Monad, ETH en Base), que paga el gas
+   * se mande lo que se mande. Se llama así por lo de antes de Base.
+   */
   saldoMon: bigint;
-  /** El saldo de la moneda que se manda. En MON es el mismo `saldoMon`. */
+  /** El saldo de la moneda que se manda. En la nativa es el mismo `saldoMon`. */
   saldo: bigint;
+  /** La cadena por la que sale. Sin ella, Monad. */
+  cadena?: number;
 }
 
 /**
@@ -144,9 +194,15 @@ export interface Revision {
  * el nodo.
  */
 export function revisar(e: Envio): Revision {
-  const { decimales } = monedaEnvio(e.moneda);
+  const cadena = e.cadena ?? CADENA_MONAD;
+  const { decimales, token } = monedaEnvio(e.moneda, cadena);
+  // Un símbolo que no es de esta cadena (ETH en Monad) no se manda: sería otra moneda.
+  if (!monedasEnvioEn(cadena).some((m) => m.simbolo === e.moneda)) {
+    return { ok: false, wei: 0n, pega: 'cantidad-mala', aviso: null };
+  }
+  const esNativa = token === null;
   const wei = aWei(e.importe, decimales) ?? 0n;
-  const saldo = e.moneda === 'MON' ? e.saldoMon : e.saldo;
+  const saldo = esNativa ? e.saldoMon : e.saldo;
   const no = (pega: Pega): Revision => ({ ok: false, wei, pega, aviso: null });
 
   const destino = e.destino.trim();
@@ -159,12 +215,11 @@ export function revisar(e: Envio): Revision {
   if (wei === 0n) return no('cantidad-cero');
   if (wei > saldo) return no('no-hay-tanto');
 
-  // El gas se paga en MON siempre, se mande lo que se mande.
-  if (e.moneda === 'MON' && wei > maximo('MON', e.saldoMon, e.saldoMon)) return no('deja-gas');
-  if (e.moneda !== 'MON' && e.saldoMon === 0n) return no('sin-mon-para-gas');
+  // El gas se paga en la nativa siempre (MON o ETH), se mande lo que se mande.
+  if (esNativa && wei > maximo(e.moneda, e.saldoMon, e.saldoMon, cadena)) return no('deja-gas');
+  if (!esNativa && e.saldoMon === 0n) return no('sin-mon-para-gas');
 
-  const aviso: AvisoEnvio | null =
-    e.moneda !== 'MON' && e.saldoMon < RESERVA_GAS ? 'poco-mon' : null;
+  const aviso: AvisoEnvio | null = !esNativa && e.saldoMon < reservaDeGas(cadena) ? 'poco-mon' : null;
 
   return { ok: true, wei, pega: null, aviso };
 }

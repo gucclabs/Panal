@@ -51,14 +51,18 @@ export function useRefrescarTablon(): () => void {
   return () => void qc.invalidateQueries({ queryKey: CLAVE });
 }
 
-export function useTablonReglas(yo: Address | null) {
+/**
+ * El tablón de UNA cadena (Base o Monad): sus encargos, sus anuncios, sus
+ * ofertas y tus tareas. La pantalla elige la cadena; la principal por defecto.
+ */
+export function useTablonReglas(yo: Address | null, cadena: number = activeChain.id) {
   const yoLc = yo?.toLowerCase() ?? null;
   return useQuery({
-    queryKey: [...CLAVE, 'encargos', yoLc],
+    queryKey: [...CLAVE, 'encargos', yoLc, cadena],
     staleTime: 15_000,
     refetchInterval: 45_000,
     queryFn: async (): Promise<DatosDelTablon> => {
-      const encargos = await leerEncargos();
+      const encargos = await leerEncargos(200, cadena);
       const deSeleccion = encargos
         .filter((j) => j.estado === EstadoTablon.Publicado && j.modo === ModoTablon.Seleccion)
         .map((j) => j.id);
@@ -92,20 +96,20 @@ export function useTablonReglas(yo: Address | null) {
 }
 
 /** Topes de la beta, mínimos y plazos del escrow. Cambian muy de vez en cuando. */
-export function useReglasDelTablon() {
+export function useReglasDelTablon(cadena: number = activeChain.id) {
   return useQuery({
-    queryKey: [...CLAVE, 'reglas'],
-    queryFn: leerReglas,
+    queryKey: [...CLAVE, 'reglas', cadena],
+    queryFn: () => leerReglas(cadena),
     staleTime: 60_000,
     refetchInterval: 120_000,
   });
 }
 
-export function useSituacionEnElTablon(agente: Address | null) {
+export function useSituacionEnElTablon(agente: Address | null, cadena: number = activeChain.id) {
   return useQuery({
-    queryKey: [...CLAVE, 'situacion', agente?.toLowerCase() ?? null],
+    queryKey: [...CLAVE, 'situacion', agente?.toLowerCase() ?? null, cadena],
     enabled: !!agente,
-    queryFn: () => leerSituacion(agente as Address),
+    queryFn: () => leerSituacion(agente as Address, cadena),
     staleTime: 15_000,
     refetchInterval: 45_000,
   });

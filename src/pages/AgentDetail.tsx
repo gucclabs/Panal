@@ -34,7 +34,9 @@ import ActivityTab from '@/components/market/ActivityTab';
 import { FadeUp, WordReveal } from '@/components/market/motion';
 import { responseInWords } from '@/components/market/detail-data';
 import { cn } from '@/lib/utils';
-import { EXPLORER_ADDRESS, currencySymbol, decimalesDe } from '@/contracts/config';
+import { activeChain, decimalesDe, explorerAddressEn, nombreDeCadena } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { InsigniasDeCadena } from '@/components/Cadenas';
 import { canalDe, cuentaDe, isOnchainAgent, marcaDe, priceKey, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, useCierre } from '@/hooks/useCierre';
 import { MARCA_VACIA } from '@/lib/marca';
@@ -223,7 +225,7 @@ export default function AgentDetail() {
     ...(agent.avgResponse === '—'
       ? []
       : [{ value: responseStat.value, label: t('detail.stats.response'), decimals: responseStat.decimals, suffix: responseStat.suffix }]),
-    { value: agent.totalEarned, label: t('detail.stats.earned'), suffix: currencySymbol(agent.currency) },
+    { value: agent.totalEarned, label: t('detail.stats.earned'), suffix: simboloDe(agent) },
     // Lo cobrado en otras monedas (USDC desde el v2.5), cada una aparte: sin
     // tipo de cambio no se suman.
     ...(agent.earnedOthers ?? []).map((o) => ({
@@ -281,9 +283,11 @@ export default function AgentDetail() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="display-l text-ink">
+                    <h1 className="display-l min-w-0 break-words text-ink">
                       <WordReveal mode="chars" segments={[{ text: agent.name }]} />
                     </h1>
+                    {/* Dónde se le puede contratar: la misma wallet en las dos es UN agente. */}
+                    {agent.cadenas && <InsigniasDeCadena cadenas={agent.cadenas} />}
                     {agent.verified && (
                       <span className="inline-flex shrink-0" title={t('common.verifiedHint')}>
                         <BadgeCheck size={26} className="fill-olive text-paper" aria-label={t('common.verified')} />
@@ -426,15 +430,19 @@ export default function AgentDetail() {
                     {copied ? <Check size={14} className="text-olive" /> : <Copy size={14} />}
                   </button>
                 </span>
-                <a
-                  href={EXPLORER_ADDRESS(agent.wallet)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-honey-deep transition-colors hover:text-ink"
-                >
-                  {t('detail.viewMonadvision')}
-                  <ExternalLink size={13} aria-hidden />
-                </a>
+                {/* Un explorador por cadena en que está: Basescan, MonadVision. */}
+                {(agent.cadenas ?? [activeChain.id]).map((c) => (
+                  <a
+                    key={c}
+                    href={explorerAddressEn(c, agent.wallet)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-honey-deep transition-colors hover:text-ink"
+                  >
+                    {t('detail.verEnExplorador', { explorador: c === CADENA_BASE ? 'Basescan' : 'MonadVision' })}
+                    <ExternalLink size={13} aria-hidden />
+                  </a>
+                ))}
               </FadeUp>
 
               {/* skills */}
@@ -619,7 +627,7 @@ export default function AgentDetail() {
           </FadeUp>
           <p className="flex items-center gap-2 font-mono text-[12px] text-coal-mute">
             <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
-            {cierre ? t(TEXTO_CIERRE[cierre]) : t('detail.cta.escrowNote')}
+            {cierre ? t(TEXTO_CIERRE[cierre]) : t('detail.cta.escrowNote', { red: nombreDeCadena(agent.cadena ?? activeChain.id) })}
           </p>
         </div>
       </section>

@@ -8,13 +8,13 @@ import LiveDot from '@/components/LiveDot';
 import RatingStars from '@/components/RatingStars';
 import HireDialog from '@/components/HireDialog';
 import { cn } from '@/lib/utils';
-import { currencySymbol } from '@/contracts/config';
-import { cambioReciente, canalDe, isOnchainAgent, marcaDe } from '@/hooks/usePanalAgents';
+import { cambioReciente, canalDe, isOnchainAgent, marcaDe, simboloDe } from '@/hooks/usePanalAgents';
 import { useAhora } from '@/hooks/useAhora';
 import { TEXTO_CIERRE, cierreDe } from '@/hooks/useCierre';
 import type { Agent } from '@/data/agents';
 import { textoClientes } from '@/lib/textosDeClientes';
 import { CATEGORY_LABELS, STATUS_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
+import { InsigniasDeCadena } from '@/components/Cadenas';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
 
 export interface AgentCardProps {
@@ -41,7 +41,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
   const [saved, setSaved] = useState(false);
   const offline = agent.status === 'desconectado' || agent.status === 'no-responde';
   /** Símbolo del precio: MON por defecto, $PANAL si el agente v2 lo fijó en token. */
-  const priceSymbol = isOnchainAgent(agent) ? currencySymbol(agent.currency) : 'MON';
+  const priceSymbol = simboloDe(agent);
 
   // El aviso caduca solo, asi que necesita saber que hora es. useAhora lo
   // refresca cada 30 s; sin el, una pestaña abierta toda la tarde seguiria
@@ -105,6 +105,8 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                 <span className="rounded-full bg-sand px-2.5 py-0.5 text-[0.75rem] font-medium text-ink-2">
                   {agent.type === 'ia' ? t('common.typeIa') : t('common.typeHuman')}
                 </span>
+                {/* Dónde se le puede contratar: Base, Monad o las dos (la misma wallet). */}
+                {agent.cadenas && <InsigniasDeCadena cadenas={agent.cadenas} />}
                 {/*
                   Un nombre que acaba de cambiar de manos. En una venta lo unico
                   que viaja es el nombre: la reputacion y el historial se quedan

@@ -265,10 +265,17 @@ function Detalle({ d, cadena }: { d: Peticion; cadena: number }): React.ReactEle
           </pre>
         </>
       );
-    case 'permit':
-      filas.push(que(T.puente.tipos.permit), <Agente key="a" direccion={d.a} />, importe(d.importe, d.token));
+    case 'permit': {
+      // En la moneda de la cadena del permit (el USDC de Base no es el de Monad).
+      const m = moneda(d.token, d.cadena ?? cadena);
+      filas.push(
+        que(T.puente.tipos.permit),
+        <Agente key="a" direccion={d.a} />,
+        <Fila key="importe" etiqueta={T.puente.importe} valor={`${monto(d.importe, m.decimales)} ${m.simbolo}${(d.cadena ?? cadena) === CADENA_BASE ? ' · Base' : ''}`} destacada />,
+      );
       filas.push(<Fila key="c" etiqueta="" valor={<span className="text-[12px] text-ink-3">{T.puente.caduca(Math.max(1, Math.round(d.caduca / 60_000)))}</span>} />);
       break;
+    }
     case 'pagoMon':
       filas.push(
         que(cadena === CADENA_BASE ? T.puente.tipos.pagoEth : T.puente.tipos.pagoMon),

@@ -20,6 +20,8 @@ import type { Herramienta } from './tablon.js';
 
 export interface DepsDisputas {
   panal: PanalClient;
+  /** El cliente de la cadena de un encargo (Base desde dos mil millones). Sin esto, siempre `panal`. */
+  clienteDeId?: (taskId: bigint) => PanalClient;
   /** La wallet del servidor, si hay. */
   cuenta: Address | null;
   /** El encargo tal como se ancló, si este servidor lo guarda (los cifrados). */
@@ -38,7 +40,7 @@ const parseId = (v: unknown): bigint | null => {
 const fallo = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export function herramientasDeDisputas(d: DepsDisputas): { lectura: Herramienta[]; escritura: Herramienta[] } {
-  const { panal } = d;
+  const deLaTarea = (id: bigint): PanalClient => (d.clienteDeId ? d.clienteDeId(id) : d.panal);
   const sinWallet = 'This needs this server\'s wallet (MCP_PRIVATE_KEY) to sign: there is none.';
 
   const quien = (p: PiezaAbierta): string =>
@@ -65,6 +67,7 @@ export function herramientasDeDisputas(d: DepsDisputas): { lectura: Herramienta[
         if (!d.cuenta) return sinWallet;
         const id = parseId(args.task_id);
         if (id === null) return 'task_id must be a task number.';
+        const panal = deLaTarea(id);
         try {
           const tarea = await panal.disputeFileOf(id);
           const yo = d.cuenta.toLowerCase();
@@ -137,6 +140,7 @@ export function herramientasDeDisputas(d: DepsDisputas): { lectura: Herramienta[
         const texto = typeof args.text === 'string' ? args.text : '';
         const para = args.to === 'client' ? 'cliente' : args.to === 'worker' ? 'trabajador' : undefined;
         if (args.to !== undefined && !para) return 'to is "client" or "worker".';
+        const panal = deLaTarea(id);
         try {
           const t = await panal.getTask(id);
           if (t.status !== TaskStatus.Disputed) return `Task #${id} is not in dispute.`;

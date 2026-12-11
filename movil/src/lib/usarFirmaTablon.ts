@@ -16,7 +16,7 @@ import { useSwitchChain, useWriteContract } from 'wagmi';
 import type { Address, Hex } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import { useRefrescarTablon } from '@/hooks/useTablonReglas';
-import { ensureActiveChain } from '@/lib/ensureChain';
+import { ensureChain } from '@/lib/ensureChain';
 import { claveDeMotivo, rechazoDe, TxRevertida, type Escribir } from '@/lib/tablonReglas';
 import { FirmaBloqueada } from '~/lib/signingPolicy';
 import { useTextos } from '~/i18n/idiomas';
@@ -60,13 +60,12 @@ export function useFirmaTablon() {
     async <R,>(clave: string, paso: (escribir: Escribir, cuenta: Address) => Promise<R>): Promise<R | null> => {
       if (!address) return null;
       setResultado(null);
-      if (!(await ensureActiveChain({ connected, chainId, switchChainAsync }))) {
-        setResultado({ bien: false, texto: T.tablon.noSePudo });
-        return null;
-      }
       setOcupado(clave);
       let ultimo: Hex | undefined;
+      // Cada firma en SU cadena (la del tablón o la tarea que toca, Base o
+      // Monad): la wallet cambia antes de cada una si hace falta.
       const escribir: Escribir = async (req) => {
+        if (!(await ensureChain({ connected, chainId, switchChainAsync }, req.chainId))) throw new Error(T.tablon.noSePudo);
         ultimo = await writeContractAsync(req as never);
         return ultimo;
       };

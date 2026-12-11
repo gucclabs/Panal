@@ -37,7 +37,7 @@
 
 import type { Address, Hex } from 'viem';
 import type { PanalNetwork } from './chains.js';
-import { PRIMER_ID_BASE, esDeBase } from './base.js';
+import { BASE_MAINNET, PRIMER_ID_BASE, esDeBase } from './base.js';
 import { TaskStatus, type Task } from './types.js';
 
 // ── La numeración ──────────────────────────────────────────────────────────
@@ -118,6 +118,12 @@ export const V2_5_ANTERIOR = {
 
 /** Las del v2.5 en una red, o `null` donde no está desplegado (testnet). */
 export function direccionesV2_5For(network: PanalNetwork): DireccionesV2_5 | null {
+  if (network === 'base') {
+    // En Base el «V3» es todo lo que hay: escrow (con topes), tablón,
+    // reputación desde cero, suspensiones, precios y USDC de Circle.
+    const b = BASE_MAINNET;
+    return { escrow: b.escrow, tablon: b.tablon, reputation: b.reputation, bans: b.bans, prices: b.prices, usdc: b.usdc, currencies: b.currencies };
+  }
   return network === 'mainnet' ? V2_5_MAINNET : null;
 }
 
@@ -302,7 +308,10 @@ export interface MonedaDeLaLista {
  * no está aquí: sus decimales los da `getCurrency(token).decimales`.
  */
 export function decimalesDeMoneda(currency: string | null | undefined): number {
-  return currency && currency.toLowerCase() === V2_5_MAINNET.usdc.toLowerCase() ? USDC_DECIMALES : 18;
+  // El USDC de Monad y el de Base: 6 decimales los dos. Con 18, 3 USDC de Base
+  // salían como 0,000000000003.
+  const c = currency?.toLowerCase();
+  return c && (c === V2_5_MAINNET.usdc.toLowerCase() || c === BASE_MAINNET.usdc.toLowerCase()) ? USDC_DECIMALES : 18;
 }
 
 /** Lo más que puede llegar a cobrar el escrow (`MAX_FEE_BPS` de la lista): 5 %. */

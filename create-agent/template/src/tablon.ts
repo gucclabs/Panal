@@ -86,10 +86,7 @@ import {
   FEE_BPS_V2_5,
   NATIVE_CURRENCY,
   TaskStatus,
-  V2_5_MAINNET,
   categoriaDelTablon,
-  esDelV2_5,
-  idDelV2_5,
   esFresco,
   formatearDolares,
   leerAnuncio,
@@ -97,6 +94,7 @@ import {
   stripFilesManifest,
 } from '@panal/sdk';
 import type { ArchivoParaSubir, EncargoConReglas, PanalClient, VersionEscrow } from '@panal/sdk';
+import { idV3En, usdcEn, versionDeTarea, versionesEn } from './cadenas.js';
 
 export interface OpcionesTablon {
   /** Cada cuánto se mira el tablón, en minutos. */
@@ -182,18 +180,22 @@ export function opcionesDelEntorno(
  * no hay un precio de menos de cinco minutos.
  */
 export async function dolaresNetos(
-  panal: Pick<PanalClient, 'precios' | 'valorDeVentaPanal'>,
+  panal: Pick<PanalClient, 'precios' | 'valorDeVentaPanal'> & { enBase?: boolean },
   e: { amount: bigint; currency: Address; version?: VersionEscrow },
 ): Promise<number | null> {
   const c = e.currency.toLowerCase();
+  const usdc = usdcEn({ enBase: panal.enBase === true }).toLowerCase();
   // En el v2.5 la comisión depende de la moneda: 1,5 % en $PANAL, 2,5 % en el resto.
   const fee =
     e.version === 'v2_5'
-      ? BigInt(c === NATIVE_CURRENCY || c === V2_5_MAINNET.usdc.toLowerCase() ? FEE_BPS_V2_5.resto : FEE_BPS_V2_5.panal)
+      ? BigInt(c === NATIVE_CURRENCY || c === usdc ? FEE_BPS_V2_5.resto : FEE_BPS_V2_5.panal)
       : FEE_BPS;
   const neto = (e.amount * (10_000n - fee)) / 10_000n;
   // USDC ya está en dólares (6 decimales): no hace falta precio de nada.
-  if (c === V2_5_MAINNET.usdc.toLowerCase()) return Number(neto) / 1e6;
+  if (c === usdc) return Number(neto) / 1e6;
+  // En Base, lo que no es USDC es ETH, y el SDK no trae su precio: sin precio
+  // no se puede decir si llega al mínimo, y no se coge a ciegas.
+  if (panal.enBase === true) return null;
   const precios = await panal.precios().catch(() => null);
   if (!esFresco(precios?.mon)) return null;
   // Lo que no es MON ni USDC es $PANAL.
@@ -278,14 +280,15 @@ export class EncargosPropios {
  * asignarse. `maximo` acota cuánto se mira.
  */
 export async function buscarEncargoDeTarea(
-  panal: Pick<PanalClient, 'getBoardJobCount' | 'getBoardJob'>,
+  panal: Pick<PanalClient, 'getBoardJobCount' | 'getBoardJob'> & { enBase?: boolean },
   taskId: bigint,
   yo: Address,
   maximo = 300,
 ): Promise<EncargoConReglas | null> {
   // Una tarea del escrow v2.5 solo puede venir del tablón v2.5, y al revés.
-  const version: VersionEscrow = esDelV2_5(taskId) ? 'v2_5' : 'v2';
-  const base = version === 'v2_5' ? idDelV2_5(0n) : 0n;
+  const version: VersionEscrow = versionDeTarea(taskId);
+  // Los del tablón V3 llevan el número de fuera de su cadena (Base, desde dos mil millones).
+  const base = version === 'v2_5' ? idV3En({ enBase: panal.enBase === true }, 0n) : 0n;
   const total = await panal.getBoardJobCount(version);
   const yoLc = yo.toLowerCase();
   for (let hasta = total; hasta > 0n && total - hasta < BigInt(maximo); hasta -= 10n) {
@@ -369,7 +372,7 @@ export function precioParaEncargo(
  * Tres lecturas, sin gas.
  */
 export async function otrasMonedasDelTablon(
-  panal: Pick<PanalClient, 'v2_5' | 'addresses' | 'getPricesV2_5'>,
+  panal: Pick<PanalClient, 'v2_5' | 'addresses' | 'getPricesV2_5'> & { enBase?: boolean },
   yo: Address,
   ficha: { currency: Address; metadataURI: string },
 ): Promise<PrecioDelTablon[]> {
@@ -377,7 +380,9 @@ export async function otrasMonedasDelTablon(
   if (!v) return [];
   const hacen = Math.max(1, leerNivelesDeMetadata(ficha.metadataURI).length);
   const out: PrecioDelTablon[] = [];
-  for (const currency of [NATIVE_CURRENCY as Address, panal.addresses.panalToken, v.usdc]) {
+  // En Base no hay $PANAL: ETH y USDC.
+  const monedas = panal.enBase === true ? [NATIVE_CURRENCY as Address, v.usdc] : [NATIVE_CURRENCY as Address, panal.addresses.panalToken, v.usdc];
+  for (const currency of monedas) {
     if (currency.toLowerCase() === ficha.currency.toLowerCase()) continue;
     const lista = await panal.getPricesV2_5(yo, currency);
     if (lista.length === hacen && lista[0]! > 0n) out.push({ currency, amount: lista[0]! });
@@ -385,10 +390,11 @@ export async function otrasMonedasDelTablon(
   return out;
 }
 
-/** «0.02 USDC», «1 MON»: con los decimales de su moneda (USDC lleva 6). */
-function importeLegible(amount: bigint, currency: Address): string {
+/** «0.02 USDC», «1 MON», «0.001 ETH»: con los decimales de su moneda (USDC lleva 6). */
+function importeLegible(amount: bigint, currency: Address, enBase = false): string {
   const c = currency.toLowerCase();
-  if (c === V2_5_MAINNET.usdc.toLowerCase()) return `${formatUnits(amount, 6)} USDC`;
+  if (c === usdcEn({ enBase }).toLowerCase()) return `${formatUnits(amount, 6)} USDC`;
+  if (enBase) return `${formatEther(amount)} ETH`;
   return `${formatEther(amount)} ${c === NATIVE_CURRENCY ? 'MON' : '$PANAL'}`;
 }
 
@@ -545,13 +551,13 @@ export async function repasarTablon(deps: DepsTablon): Promise<string[]> {
       try {
         if (c.accion === 'ofertar') {
           await deps.panal.offerOnBoardJob(id, c.cobra, c.job.plazoEntregaS);
-          anotar(`[tablon] #${id} ofertado · ${importeLegible(c.cobra, c.job.moneda)} · «${c.job.anuncio.slice(0, 80)}»`);
+          anotar(`[tablon] #${id} ofertado · ${importeLegible(c.cobra, c.job.moneda, deps.panal.enBase)} · «${c.job.anuncio.slice(0, 80)}»`);
           return hecho;
         }
 
         const { escrowTaskId } = await deps.panal.takeBoardJob(id);
         deps.propios.anotar(id);
-        anotar(`[tablon] #${id} cogido · ${importeLegible(c.job.importe, c.job.moneda)} · «${c.job.anuncio.slice(0, 80)}»`);
+        anotar(`[tablon] #${id} cogido · ${importeLegible(c.job.importe, c.job.moneda, deps.panal.enBase)} · «${c.job.anuncio.slice(0, 80)}»`);
         // Dos transacciones seguidas de la misma wallet chocan en Monad.
         await esperar(15_000);
 
@@ -675,8 +681,8 @@ export async function arrancarTablon(deps: Omit<DepsTablon, 'precio'>): Promise<
   // deja fuera; si no queda ninguno, el tablón se apaga.
   const versiones: VersionEscrow[] = [];
   const quiero = [...deps.opciones.categorias].sort((a, b) => a - b).join();
-  for (const version of (deps.panal.v2_5 ? ['v2_5', 'v2'] : ['v2']) as VersionEscrow[]) {
-    const cual = version === 'v2_5' ? 'V3' : 'v2';
+  for (const version of versionesEn(deps.panal)) {
+    const cual = `${version === 'v2_5' ? 'V3' : 'v2'}${deps.panal.enBase ? ' de Base' : ''}`;
     try {
       const situacion = await deps.panal.boardStanding(deps.yo, version);
       if ([...situacion.categorias].sort((a, b) => a - b).join() !== quiero) {
@@ -688,7 +694,7 @@ export async function arrancarTablon(deps: Omit<DepsTablon, 'precio'>): Promise<
       versiones.push(version);
       console.log(
         `Tablón ${cual}: nivel ${situacion.nivel} · cada ${deps.opciones.minutos} min · ${deps.opciones.categorias.map((c) => categoriaDelTablon(c)).join(', ')}` +
-          ` · desde ${importeLegible(precio.amount, precio.currency)}` +
+          ` · desde ${importeLegible(precio.amount, precio.currency, deps.panal.enBase)}` +
           `${deps.opciones.minimoUsd !== null ? ` y ${formatearDolares(deps.opciones.minimoUsd)} netos` : ''}` +
           ` · ${deps.opciones.margenMinutos} min de plazo como mínimo.`,
       );
@@ -709,7 +715,7 @@ export async function arrancarTablon(deps: Omit<DepsTablon, 'precio'>): Promise<
   const completas: DepsTablon = { ...deps, precio, versiones, otrasMonedas: (await otras()) ?? [] };
   if (completas.otrasMonedas!.length > 0) {
     console.log(
-      `Tablón V3: también en ${completas.otrasMonedas!.map((o) => `${importeLegible(o.amount, o.currency)} o más`).join(', ')} (PanalPrices).`,
+      `Tablón V3${deps.panal.enBase ? ' de Base' : ''}: también en ${completas.otrasMonedas!.map((o) => `${importeLegible(o.amount, o.currency, deps.panal.enBase)} o más`).join(', ')} (PanalPrices).`,
     );
   }
   let enMarcha = false;

@@ -40,7 +40,7 @@ import {
   type TerminosDeTrato,
   type Trato,
 } from '@panal/sdk';
-import { Check, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
+import { Check, Clock, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import ConversacionDelEncargo from '@/components/dashboard/ConversacionDelEncargo';
 import EmptyState from '@/components/EmptyState';
@@ -48,7 +48,7 @@ import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/Form
 import { useWallet } from '@/hooks/useWallet';
 import { ensureChain } from '@/lib/ensureChain';
 import { enlaceTratoEnApp, esAndroid } from '@/lib/deepLinks';
-import { clienteDe, nativaDe, nombreDeCadena } from '@/contracts/config';
+import { clienteDe, nativaDe } from '@/contracts/config';
 import { prepararLogo } from '@/lib/logoImagen';
 import { cn } from '@/lib/utils';
 import {
@@ -78,6 +78,9 @@ import {
 } from '@/lib/pagarTrato';
 import AdjuntosDelPago from '@/components/tratos/AdjuntosDelPago';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
+import CaminoDelTrato from '@/components/tratos/CaminoDelTrato';
+import { InsigniaDeCadena } from '@/components/Cadenas';
+import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { claveDelFallo, claveDelFalloAlSubirAdjunto } from '@/lib/archivosGrandes';
@@ -155,6 +158,9 @@ export default function Trato() {
     () => (trato && clave ? trato.ofertas.map((o) => descifrarOferta(o.sobre, clave, id)) : []),
     [trato, clave, id],
   );
+  // Por dónde va: con el pago comprobado y el encargo leído en su cadena (misma
+  // caché que «Pagado»).
+  const camino = useCaminoDelTrato(trato, address as Address | undefined);
 
   if (manipulado) {
     return (
@@ -283,12 +289,17 @@ export default function Trato() {
         </div>
       )}
 
+      {camino && <CaminoDelTrato camino={camino} className="mb-3" />}
+
       <TarjetaDeOferta
         oferta={vigente}
         contenido={contenidoVigente}
         hayClave={!!clave}
         titulo={trato.aceptado ? t('trato.acordado') : t('trato.sobreLaMesa')}
-        nombre={nombreDe(vigente.rol)}
+        nombrePaga={nombreDe('paga')}
+        nombreCobra={nombreDe('cobra')}
+        yoPago={!!yo && !!paga && paga.toLowerCase() === yo.toLowerCase()}
+        yoCobro={!!yo && !!cobra && cobra.toLowerCase() === yo.toLowerCase()}
         esMia={!!yo && vigente.de.toLowerCase() === yo.toLowerCase()}
         idioma={i18n.language}
       />
@@ -443,12 +454,31 @@ function Conectar({ conectado, conectar }: { conectado: boolean; conectar: () =>
   );
 }
 
+/** A partir de cuántos caracteres la descripción sale plegada, con «Ver todo». */
+const PLIEGUE = 480;
+
+/** El color de cada moneda, el mismo que en la app. */
+function colorDeMoneda(simbolo: string): string {
+  if (simbolo === '$PANAL') return '#E29A2E';
+  if (simbolo === 'MON') return '#B7A8FC';
+  if (simbolo === 'ETH') return '#8FA8FF';
+  return '#7FC8A9';
+}
+
+/**
+ * La oferta que manda (la acordada o la última): el importe grande con su
+ * moneda y su cadena, quién paga y quién cobra con una flecha entre los dos, el
+ * plazo, y la descripción —plegada si es larga—.
+ */
 function TarjetaDeOferta({
   oferta,
   contenido,
   hayClave,
   titulo,
-  nombre,
+  nombrePaga,
+  nombreCobra,
+  yoPago,
+  yoCobro,
   esMia,
   idioma,
 }: {
@@ -456,28 +486,68 @@ function TarjetaDeOferta({
   contenido: ContenidoDeOferta | null;
   hayClave: boolean;
   titulo: string;
-  nombre: string;
+  nombrePaga: string;
+  nombreCobra: string;
+  yoPago: boolean;
+  yoCobro: boolean;
   esMia: boolean;
   idioma: string;
 }) {
   const { t } = useTranslation();
+  const [abierta, setAbierta] = useState(false);
+  const cadena = cadenaDeTerminos(oferta.terminos);
+  const moneda = oferta.terminos.moneda;
+  const color = colorDeMoneda(moneda);
+  const cantidad = new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(oferta.terminos.precio));
+  const larga = !!contenido && (contenido.descripcion.length > PLIEGUE || contenido.descripcion.split('\n').length > 9);
   return (
-    <div className={tarjeta}>
-      <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-ink-3">
-        {titulo} · {t('trato.oferta', { n: oferta.n })}
-      </p>
-      <p className="mt-3 font-mono text-[1.75rem] font-semibold leading-none text-ink">{importeLegible(oferta.terminos, idioma)}</p>
-      <p className="mt-2 text-[0.875rem] text-ink-2">
-        {t('trato.plazoEn', { dias: diasLegibles(oferta.terminos.plazoDias, idioma) })} ·{' '}
-        {oferta.terminos.cadena !== undefined && <>{t('trato.enCadena', { cadena: nombreDeCadena(oferta.terminos.cadena) })} · </>}
-        {esMia
-          ? t(oferta.rol === 'paga' ? 'trato.pagasTu' : 'trato.cobrasTu')
-          : t(oferta.rol === 'paga' ? 'trato.pagaNombre' : 'trato.cobraNombre', { nombre })}
-      </p>
-      <div className="mt-4 border-t border-line pt-4">
+    <div className="overflow-hidden rounded-2xl border border-line bg-paper">
+      <div className="px-5 pb-5 pt-4 sm:px-6" style={{ background: `radial-gradient(120% 100% at 100% 0%, ${color}22 0%, transparent 60%)` }}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-[0.75rem] font-semibold uppercase tracking-wide text-ink-3">
+            {titulo} · {t('trato.oferta', { n: oferta.n })}
+          </p>
+          <InsigniaDeCadena cadena={cadena} />
+        </div>
+        <p className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2.5 font-mono">
+          <span className="text-[2.25rem] font-semibold leading-none tracking-tight text-ink">{cantidad}</span>
+          <span className="text-[1.125rem] font-semibold" style={{ color }}>
+            {moneda}
+          </span>
+        </p>
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sand px-3 py-1 text-[0.8125rem] text-ink-2">
+          <Clock size={13} aria-hidden className="text-ink-3" />
+          {t('trato.plazo')}: {diasLegibles(oferta.terminos.plazoDias, idioma)}
+        </p>
+      </div>
+
+      {/* Quién paga → quién cobra. Un nombre largo se corta con «…». */}
+      <div className="flex items-center gap-3 border-t border-line px-5 py-3.5 sm:px-6">
+        <Parte rol={t('trato.partes.paga')} nombre={yoPago ? t('trato.partes.tu') : nombrePaga} />
+        <span className="flex shrink-0 items-center" aria-hidden>
+          <span className="h-[2px] w-6 rounded-full" style={{ background: color }} />
+          <svg width="9" height="11" viewBox="0 0 8 10">
+            <path d="M0 0 L8 5 L0 10 Z" fill={color} />
+          </svg>
+        </span>
+        <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} />
+      </div>
+
+      <div className="border-t border-line px-5 py-4 sm:px-6">
         {contenido ? (
           <>
-            <p className="whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-ink">{contenido.descripcion}</p>
+            <p className={cn('whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-ink', larga && !abierta && 'line-clamp-[8]')}>
+              {contenido.descripcion}
+            </p>
+            {larga && (
+              <button
+                type="button"
+                onClick={() => setAbierta((a) => !a)}
+                className="mt-2 text-[0.8125rem] font-semibold text-honey underline-offset-4 hover:underline"
+              >
+                {abierta ? t('trato.verMenos') : t('trato.verTodo')}
+              </button>
+            )}
             {/* Antes de pagar no hay archivos ni chat: si llega una estafa, llega por aquí. */}
             {!esMia && <AvisoDeTexto texto={contenido.descripcion} nombre={contenido.nombre} />}
           </>
@@ -487,6 +557,20 @@ function TarjetaDeOferta({
             {hayClave ? t('trato.ilegible') : t('trato.sinClave')}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+function Parte({ rol, nombre }: { rol: string; nombre: string }) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-honey/15 text-[0.9375rem] font-semibold text-honey">
+        {(nombre.trim()[0] ?? '?').toUpperCase()}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[0.6875rem] uppercase tracking-wide text-ink-3">{rol}</p>
+        <p className="truncate text-[0.9375rem] font-semibold text-ink">{nombre}</p>
       </div>
     </div>
   );

@@ -94,6 +94,7 @@ export const zh: Textos = {
   },
 
   hojaWallet: {
+    aceptas: '连接不会转移资金，Panal 也绝不会索要你的 12 个助记词。连接即表示你接受 Panal 的使用条款和隐私政策。',
     titulo: '连接你的钱包',
     entradilla: '钱包就是你的账户。Panal 不保存任何私钥，也不要你的邮箱。',
     deEsteTelefono: '这台手机上的',
@@ -135,6 +136,11 @@ export const zh: Textos = {
     usdcPie: '委托手续费 2.5%，与 MON 相同。',
     monParaQue: '支付每一次链上签名的 gas，也可以支付委托。',
     monPie: '说话用不到它，但委托、批准或提取都需要：请始终留一点。',
+    redPrincipal: '主网络',
+    redSegunda: '第二网络',
+    ethParaQue: '在 Base（Panal 的第二网络）上支付 gas，也可以在那里支付任务和交易。',
+    ethPie: 'Base 上的 USDC 和 Monad 上的不是同一种：各自只能在自己的网络上使用。两个网络上的地址相同。',
+    mismaDireccion: '同一个地址在 Monad 和 Base 上都能收款。发送时选择网络。',
     dondeSeCompra: '$PANAL 在 nad.fun 上兑换；MON 和 USDC 从你已有的地方转到这里。Panal 都不卖。',
     llavero: '你的钥匙串',
     llaveroPie: '这台手机上的钱包：看余额、转出、收款，也能把已有的钱包带进来。私钥用 PIN 加密，不会离开这里。',
@@ -143,7 +149,7 @@ export const zh: Textos = {
     desconectar: (dir: string) => `断开 ${dir}`,
     cambiarWallet: '切换钱包',
     otraRedTitulo: '钱包在另一条网络上',
-    otraRedTexto: (red: string) => `Panal 在 ${red} 上。只要你的钱包在别的网络，什么都签不了。`,
+    otraRedTexto: (red: string) => `Panal 在 ${red}（主网络）上，也在 Base 上。只要你的钱包在别的网络，什么都签不了。`,
   },
 
   llavero: {
@@ -226,6 +232,12 @@ export const zh: Textos = {
     a: (dir: string) => `转到 ${dir}`,
     noCierres: '别关闭应用。如果慢，交易其实已经发出去了：用上面的链接可以在区块浏览器里看到。',
     revertida: '网络在执行时拒绝了它。什么都没有动。',
+    porQueRed: '走哪条网络',
+    enNativa: (nativa: string) => `用 ${nativa} 支付`,
+    todoPieDe: (nativa: string) => `「全部」会留一点 ${nativa} 付网络手续费。没有它，交易发不出去。`,
+    dejaGas: (nativa: string) => `留一点 ${nativa} 付网络手续费。点「全部」会帮你算好。`,
+    sinGas: (nativa: string, red: string) => `这个钱包在 ${red} 上没有 ${nativa}，而网络手续费用 ${nativa} 支付。先给它转一点。`,
+    pocoGas: (nativa: string) => `${nativa} 剩得很少。手续费一涨，交易就会失败。`,
   },
 
   recibir: {
@@ -235,6 +247,9 @@ export const zh: Textos = {
     redAviso: (red: string, id: number) =>
       `必须走 ${red}（${id}）。同一个地址在别的网络上也存在，从别的网络转过来的不会显示在这里，也无法从应用里找回。`,
     gasAviso: '就算你只打算转 $PANAL 或稳定币，也留一点 MON：网络手续费用 MON 支付，只有 $PANAL 而没有 MON 的钱包什么都转不出去。',
+    porQueRed: '对方走哪条网络转给你',
+    textoBase: '从你已经有 ETH 或 USDC 的地方（你的另一个钱包、交易所、别人）通过 Base 网络转到这个地址。和 Monad 上是同一个地址。',
+    gasAvisoBase: '就算你只打算转 USDC，也在 Base 上留一点 ETH：Base 的网络手续费用 ETH 支付（只要几美分）。',
     binance: {
       titulo: '从币安转入',
       pie: '把币安账户里的 MON 提到这个钱包',
@@ -402,6 +417,10 @@ export const zh: Textos = {
   },
 
   encargar: {
+    red: '网络',
+    redAyuda: '它在两条网络上都有。每条网络都有自己的托管、币种和信誉。',
+    otraRed: (red: string) => `你的钱包没有切换到 ${red}。请切换后再试一次。`,
+    fueraDeTope: (cabe: string) => `Base 上的 Panal 目前最多接受 ${cabe}。请选择放得下的档位或币种。`,
     titulo: '委托工作',
     sinCanalAviso: '这个代理没有公布接收委托的渠道，委托文本无处可送，因此暂时无法雇用。以个人身份出售的人只需在 panal.lat 注册并使用自己的收件箱。',
     quePides: '你要它做什么',
@@ -630,6 +649,10 @@ export const zh: Textos = {
     reservaGas: '你的钱包不足以支付 Monad 的 Gas 预留：执行前会锁定 Gas 上限乘以最高单价的金额，实际扣费会更少。这不是合约错误：充值少量 MON 后重试即可。',
     firmando: '正在签署注册…',
     firmarAlta: '签署注册',
+    mismoAgente: (nombre: string, red: string) =>
+      `你在另一条网络上已经是「${nombre}」。在 ${red} 上注册的是同一个代理：两边的声誉会合在一起。`,
+    pieGasBase:
+      '由上面的钱包签名并在 Base 上支付 gas，所以它需要一点 Base 上的 ETH。价格和资料以后可以改；地址不能改。',
     pieGas: '由上面那个钱包签名并支付 gas，所以它需要一些 MON。价格和资料以后可以改；地址不行。',
   },
   altaPersona: {
@@ -971,7 +994,7 @@ export const zh: Textos = {
 
   pasos: {
     titulo: '步骤与交易',
-    nota: '每一步都是 Monad 上的一笔交易。复制它的哈希，随时都能核对。',
+    nota: '每一步都是任务所在链（Monad 或 Base）上的一笔交易。复制它的哈希，随时都能核对。',
     cargando: '正在查找交易…',
     sinDatos: '索引器里还没有这个委托的交易。稍后再看看。',
     copiar: '复制哈希',
@@ -1154,7 +1177,7 @@ export const zh: Textos = {
 
   pegas: {
     'sin-destino': '还没填要转到哪个地址。',
-    'destino-malo': '这个地址不对。Monad 的地址是 42 个字符，以 0x 开头。',
+    'destino-malo': '这个地址不对。地址是 42 个字符，以 0x 开头。',
     'destino-soy-yo': '这就是这个钱包本身。填收款地址。',
     'sin-cantidad': '写上转多少。',
     'cantidad-mala': '这不是一个数额。',
@@ -1185,7 +1208,7 @@ export const zh: Textos = {
     huecoDireccion: '[地址]',
     agente: (nombre: string) => `代理 ${nombre}`,
     pago: '付款方',
-    esUnaDireccion: '这是一个 Monad 地址，不是税务身份。Panal 不知道背后是谁。',
+    esUnaDireccion: '这是一个钱包地址（在 Monad 和 Base 上相同），不是税务身份。Panal 不知道背后是谁。',
     por: '事由',
     huecoTrabajo: '[工作内容说明]',
     briefPerdido: '当初提出的正文不在这台手机上：链上只保存哈希，而写它的是客户。',
@@ -1576,6 +1599,7 @@ export const zh: Textos = {
     traer: '导入我的钱包',
     traerPie: '用它的 12 个单词或私钥。同样加密保存，和这里创建的一样。',
     pie: 'Panal 不保存任何密钥，也无法帮你找回。除了你，没有人有备份。',
+    aceptas: '创建、导入或连接钱包即表示你接受 Panal 的使用条款和隐私政策。',
   },
 
   olvidado: {
@@ -1732,6 +1756,30 @@ export const zh: Textos = {
     oferta: (n: number) => `第 ${n} 号报价`,
     historial: (n: number) => `之前的报价（${n}）`,
     enCadena: (cadena: string) => `在 ${cadena}`,
+    camino: {
+      titulo: '当前进度',
+      pasos: { propuesto: '报价', acordado: '已同意', pagado: '已付款', entregado: '已交付', cobrado: '已放款' },
+      siguiente: {
+        propuesto: '等待第一个报价。',
+        acordado: '双方还需接受同一个报价。',
+        pagado: '付款方还需把钱存入托管。',
+        entregado: '工作进行中：等待交付。',
+        cobrado: '已交付：等待审核并放款。',
+      },
+      desvio: {
+        cancelado: '付款前已取消，没有人付钱。',
+        caducado: '未付款已过期：没有人及时推进。',
+        disputa: '争议中：由仲裁人决定，资金仍在托管中。',
+        resuelto: '已由仲裁人或双方协商关闭。',
+        devuelto: '未按时交付：资金退回付款方。',
+      },
+      terminado: '已完成：款项已放出。',
+      corto: { cancelado: '已取消', caducado: '已过期', disputa: '争议中', resuelto: '已裁决', devuelto: '已退款' },
+    },
+    partes: { paga: '付款', cobra: '收款', tu: '你' },
+    plazo: '期限',
+    verTodo: '展开',
+    verMenos: '收起',
     plazoEn: (dias: string) => `${dias}内交付`,
     pagasTu: '你付款',
     cobrasTu: '你收款',

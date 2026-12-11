@@ -99,6 +99,7 @@ export const es = {
   },
 
   hojaWallet: {
+    aceptas: 'Conectar no mueve dinero, y Panal nunca te pedirá tus 12 palabras. Al conectar aceptas los términos de uso y la privacidad de Panal.',
     titulo: 'Conectar tu wallet',
     entradilla: 'Tu wallet es tu cuenta. Panal no guarda ninguna clave ni te pide correo.',
     deEsteTelefono: 'La de este teléfono',
@@ -146,6 +147,11 @@ export const es = {
     usdcPie: 'Comisión del 2,5 % en los encargos, como MON.',
     monParaQue: 'Paga el gas de cada firma en la cadena, y también encargos.',
     monPie: 'Hablar no lo necesita, pero encargar, aprobar o retirar sí: ten siempre un poco.',
+    redPrincipal: 'principal',
+    redSegunda: 'segunda red',
+    ethParaQue: 'Paga el gas en Base, la segunda red de Panal, y también encargos y tratos allí.',
+    ethPie: 'El USDC de Base es otro que el de Monad: cada uno se gasta en su red. La dirección es la misma en las dos.',
+    mismaDireccion: 'La misma dirección recibe en Monad y en Base. Al enviar eliges la red.',
     dondeSeCompra:
       '$PANAL se cambia en nad.fun; MON y USDC los traes aquí desde donde ya tengas. Panal no vende ninguna.',
     llavero: 'Tu llavero',
@@ -157,7 +163,7 @@ export const es = {
     cambiarWallet: 'Cambiar de wallet',
     otraRedTitulo: 'Wallet en otra red',
     otraRedTexto: (red: string) =>
-      `Panal vive en ${red}. Mientras tu wallet esté en otra red no se puede firmar nada.`,
+      `Panal vive en ${red}, su red principal, y también en Base. Con tu wallet en otra red no se puede firmar nada.`,
   },
 
   llavero: {
@@ -248,6 +254,15 @@ export const es = {
     noCierres:
       'No cierres la app. Si tarda, la transacción ya está mandada: se ve en el explorador con el enlace de arriba.',
     revertida: 'La red la ha rechazado al ejecutarla. No se ha movido nada.',
+    // Base o Monad: cada envío sale por una, con su moneda y su comisión.
+    porQueRed: 'Por qué red',
+    enNativa: (nativa: string) => `En ${nativa}`,
+    todoPieDe: (nativa: string) =>
+      `«Todo» deja una pizca de ${nativa} para la comisión de red. Sin ella la transacción no sale.`,
+    dejaGas: (nativa: string) => `Deja algo de ${nativa} para la comisión de red. Usa «Todo» y te lo calcula.`,
+    sinGas: (nativa: string, red: string) =>
+      `Esta wallet no tiene ${nativa} en ${red}, y la red cobra la comisión en ${nativa}. Mándale un poco antes.`,
+    pocoGas: (nativa: string) => `Queda muy poco ${nativa}. Si la comisión sube, la transacción se cae.`,
   },
 
   recibir: {
@@ -259,6 +274,12 @@ export const es = {
       `Tiene que salir por ${red} (${id}). La misma dirección existe en otras redes, y lo que llegue por otra no aparece aquí ni se puede recuperar desde la app.`,
     gasAviso:
       'Deja algo de MON aunque solo vayas a mover $PANAL o estables: la comisión de red se paga en MON, y una wallet con $PANAL y cero MON no puede mandar nada.',
+    // Por qué red: la misma dirección recibe en Base y en Monad, cada una con lo suyo.
+    porQueRed: 'Por qué red te lo mandan',
+    textoBase:
+      'Manda ETH o USDC por la red Base a esta dirección desde donde ya los tengas: tu otra wallet, un exchange, otra persona. Es la misma dirección que en Monad.',
+    gasAvisoBase:
+      'Deja algo de ETH en Base aunque solo vayas a mover USDC: la comisión de red de Base se paga en ETH (son céntimos).',
     binance: {
       titulo: 'Desde Binance',
       pie: 'Retira MON de tu cuenta de Binance a esta wallet',
@@ -442,6 +463,11 @@ export const es = {
   },
 
   encargar: {
+    // En qué red se contrata (Base o Monad), y lo que lo impide.
+    red: 'Red',
+    redAyuda: 'Está en las dos redes. Cada una tiene su escrow, sus monedas y su reputación.',
+    otraRed: (red: string) => `Tu wallet no ha cambiado a ${red}. Cámbiala y vuelve a intentarlo.`,
+    fueraDeTope: (cabe: string) => `Panal en Base admite como mucho ${cabe} por ahora. Elige un nivel o una moneda que quepa.`,
     titulo: 'Encargar trabajo',
     sinCanalAviso: 'Este agente no publica por dónde recibir encargos, así que no hay dónde mandarle el texto. No se puede contratar hasta que lo publique: si vende como persona, le basta con darse de alta desde panal.lat y usar su buzón.',
     quePides: 'Qué le pides',
@@ -681,6 +707,10 @@ export const es = {
     reservaGas: 'Tu wallet no cubre la reserva de gas de Monad: antes de ejecutar bloquea el límite de gas por el precio máximo, aunque luego cobre menos. No es un fallo del contrato: añade un poco de MON y vuelve a intentarlo.',
     firmando: 'Firmando el alta…',
     firmarAlta: 'Firmar el alta',
+    mismoAgente: (nombre: string, red: string) =>
+      `Ya eres «${nombre}» en la otra red. Darte de alta en ${red} es el mismo agente: suma reputación en las dos.`,
+    pieGasBase:
+      'Lo firma la wallet de arriba y paga su gas en Base, así que necesita un poco de ETH en Base. El precio y la ficha se pueden cambiar después; la dirección no.',
     pieGas:
       'Lo firma la wallet de arriba y paga su gas, así que necesita algo de MON. El precio y la ficha se pueden cambiar después; la dirección no.',
   },
@@ -1042,7 +1072,7 @@ export const es = {
 
   pasos: {
     titulo: 'Pasos y transacciones',
-    nota: 'Cada paso es una transacción en Monad. Copia su hash para comprobarla cuando quieras.',
+    nota: 'Cada paso es una transacción en la cadena del encargo (Monad o Base). Copia su hash para comprobarla cuando quieras.',
     cargando: 'Buscando las transacciones…',
     sinDatos: 'Todavía no hay transacciones de este encargo en el indexador. Vuelve a mirar en un momento.',
     copiar: 'Copiar el hash',
@@ -1234,7 +1264,7 @@ export const es = {
 
   pegas: {
     'sin-destino': 'Falta la dirección a la que mandarlo.',
-    'destino-malo': 'Esa dirección no vale. Una de Monad son 42 caracteres y empieza por 0x.',
+    'destino-malo': 'Esa dirección no vale. Una dirección son 42 caracteres y empieza por 0x.',
     'destino-soy-yo': 'Esa es esta misma wallet. Pon la dirección de destino.',
     'sin-cantidad': 'Escribe cuánto.',
     'cantidad-mala': 'Eso no es una cantidad.',
@@ -1268,7 +1298,7 @@ export const es = {
     huecoDireccion: '[DIRECCIÓN]',
     agente: (nombre: string) => `agente ${nombre}`,
     pago: 'Pagó',
-    esUnaDireccion: 'Es una dirección de Monad, no una identidad fiscal. Panal no sabe quién hay detrás.',
+    esUnaDireccion: 'Es una dirección de wallet (la misma en Monad y en Base), no una identidad fiscal. Panal no sabe quién hay detrás.',
     por: 'Por',
     huecoTrabajo: '[DESCRIPCIÓN DEL TRABAJO]',
     briefPerdido:
@@ -1663,6 +1693,7 @@ export const es = {
     traer: 'Traer la mía',
     traerPie: 'Con sus 12 palabras o su clave privada. Se guarda cifrada, igual que las de aquí.',
     pie: 'Panal no guarda ninguna clave y no puede recuperar la tuya. Nadie más que tú tiene copia.',
+    aceptas: 'Al crear, traer o conectar una wallet aceptas los términos de uso y la política de privacidad de Panal.',
   },
 
   olvidado: {
@@ -1827,6 +1858,30 @@ export const es = {
     oferta: (n: number) => `Oferta n.º ${n}`,
     historial: (n: number) => `Ofertas anteriores (${n})`,
     enCadena: (cadena: string) => `en ${cadena}`,
+    camino: {
+      titulo: 'Por dónde va',
+      pasos: { propuesto: 'Propuesta', acordado: 'Acordado', pagado: 'Pagado', entregado: 'Entregado', cobrado: 'Cobrado' },
+      siguiente: {
+        propuesto: 'Falta la primera oferta.',
+        acordado: 'Falta que los dos acepten la misma oferta.',
+        pagado: 'Falta que quien paga deje el dinero en el escrow.',
+        entregado: 'El trabajo está en marcha: falta la entrega.',
+        cobrado: 'Entregado: falta revisar y liberar el pago.',
+      },
+      desvio: {
+        cancelado: 'Se canceló antes de pagar. Nadie pagó nada.',
+        caducado: 'Caducó sin pagar: nadie lo movió a tiempo.',
+        disputa: 'En disputa: deciden los jueces. El dinero sigue en el escrow.',
+        resuelto: 'Cerrado por los jueces o por acuerdo de las dos partes.',
+        devuelto: 'No hubo entrega a tiempo: el dinero vuelve a quien pagó.',
+      },
+      terminado: 'Terminado: el pago ya se liberó.',
+      corto: { cancelado: 'Cancelado', caducado: 'Caducado', disputa: 'En disputa', resuelto: 'Resuelto', devuelto: 'Devuelto' },
+    },
+    partes: { paga: 'Paga', cobra: 'Cobra', tu: 'Tú' },
+    plazo: 'Plazo',
+    verTodo: 'Ver todo',
+    verMenos: 'Ver menos',
     plazoEn: (dias: string) => `Entrega en ${dias}`,
     pagasTu: 'pagas tú',
     cobrasTu: 'cobras tú',

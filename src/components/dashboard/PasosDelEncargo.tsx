@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, ExternalLink, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { EXPLORER_TX } from '@/contracts/config';
+import { activeChain, cadenaDeTarea, explorerTxEn, nombreDeCadena } from '@/contracts/config';
 import { etiquetaTarea } from '@/lib/escrow';
 import { fetchPasosDelEncargo, type ClaveDePaso } from '@/lib/indexer';
 import { progresoDelEncargo } from '@/lib/pasosDelEncargo';
@@ -142,11 +142,11 @@ export default function PasosDelEncargo({
                       {copiado === p.txHash ? <Check size={14} className="text-olive" aria-hidden /> : <Copy size={14} aria-hidden />}
                     </button>
                     <a
-                      href={EXPLORER_TX(p.txHash)}
+                      href={explorerTxEn(taskId !== null ? cadenaDeTarea(taskId) : activeChain.id, p.txHash)}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={t('pasos.explorador')}
-                      title={t('pasos.explorador')}
+                      aria-label={t('pasos.exploradorDe', { red: taskId !== null ? nombreDeCadena(cadenaDeTarea(taskId)) : 'Monad' })}
+                      title={t('pasos.exploradorDe', { red: taskId !== null ? nombreDeCadena(cadenaDeTarea(taskId)) : 'Monad' })}
                       className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
                     >
                       <ExternalLink size={14} aria-hidden />

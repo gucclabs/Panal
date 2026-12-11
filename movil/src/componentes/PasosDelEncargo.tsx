@@ -10,7 +10,7 @@
  */
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { EXPLORER_TX } from '@/contracts/config';
+import { cadenaDeTarea, explorerTxEn } from '@/contracts/config';
 import { fetchPasosDelEncargo, type ClaveDePaso } from '@/lib/indexer';
 import { progresoDelEncargo } from '@/lib/pasosDelEncargo';
 import { copiar } from '~/lib/wallets';
@@ -116,7 +116,8 @@ export default function PasosDelEncargo({ id }: { id: string }): React.ReactElem
                     />
                   </button>
                   <a
-                    href={EXPLORER_TX(p.txHash)}
+                    // En el explorador de SU cadena: un encargo de Base no está en MonadVision.
+                    href={explorerTxEn(cadenaDeTarea(BigInt(id)), p.txHash)}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={T.pasos.explorador}

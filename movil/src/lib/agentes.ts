@@ -39,12 +39,13 @@ import {
   activeChain,
   publicClient,
   registroDe,
+  simboloEn,
 } from '@/contracts/config';
 import { esBuzon, extractBotUrl } from '@/lib/botEndpoint';
 import { esDireccion, partirFicha } from '~/lib/ficha';
 import type { FilaCartera } from '~/lib/cartera';
 import { fetchTaskIdsOf } from '@/lib/indexer';
-import { leerMisTareasDeBase, type TareaDeBase } from '@/lib/tareasDeBase';
+import { leerMisTareasDeBase, ultimasTareasDeBase, type TareaDeBase } from '@/lib/tareasDeBase';
 
 export { armarFicha, dejarDeSeguir, esDireccion, partirFicha, seguidos, seguir } from '~/lib/ficha';
 
@@ -88,22 +89,27 @@ export function esFichaDePersona(f: Pick<Ficha, 'botUrl' | 'metadataURI'> | null
   return !!f && (esBuzon(f.botUrl) || leerTipo(f.metadataURI) === 'persona');
 }
 
-export function useFicha(direccion: string | undefined) {
+/**
+ * La ficha de un agente. Sin `cadenaPedida`, la de Monad si está allí y si no
+ * la de Base; con ella, solo la de esa red (el panel, con una en cada red).
+ */
+export function useFicha(direccion: string | undefined, cadenaPedida?: number, activa = true) {
   return useQuery<Ficha>({
-    queryKey: ['ficha-agente', activeChain.id, direccion?.toLowerCase()],
-    enabled: !!direccion && esDireccion(direccion),
+    queryKey: ['ficha-agente', cadenaPedida ?? activeChain.id, cadenaPedida === undefined ? 'auto' : 'fija', direccion?.toLowerCase()],
+    enabled: activa && !!direccion && esDireccion(direccion) && (cadenaPedida !== CADENA_BASE || BASE_ENABLED),
     staleTime: 20_000,
     queryFn: async () => {
-      let f = (await publicClient.readContract({
-        address: PANAL_REGISTRY_V3_ADDRESS,
+      const soloBase = cadenaPedida === CADENA_BASE;
+      let f = (await (soloBase ? baseClient : publicClient).readContract({
+        address: soloBase ? registroDe(CADENA_BASE) : PANAL_REGISTRY_V3_ADDRESS,
         abi: panalRegistryV2Abi,
         functionName: 'getAgent',
         args: [direccion as Address],
       })) as AgenteDelRegistro;
       // Sin alta en Monad, la de Base: sin esto, quien solo cobra tratos de
       // Base veía «sin registrar» en su panel y no podía aceptar ni entregar.
-      let cadena: number | undefined;
-      if (f.registeredAt === 0n && BASE_ENABLED) {
+      let cadena: number | undefined = soloBase ? CADENA_BASE : undefined;
+      if (cadenaPedida === undefined && f.registeredAt === 0n && BASE_ENABLED) {
         const enBase = (await baseClient
           .readContract({ address: registroDe(CADENA_BASE), abi: panalRegistryV2Abi, functionName: 'getAgent', args: [direccion as Address] })
           .catch(() => null)) as AgenteDelRegistro | null;
@@ -493,21 +499,28 @@ export function useCartera(direcciones: string[]) {
 
       const filas = await Promise.all(
         claves.map(async (dir): Promise<FilaCartera> => {
-          const [ficha, pendiente] = await Promise.all([
+          type Ficha = { metadataURI: string; pricePerTask: bigint; active: boolean; registeredAt: bigint; currency: Address };
+          const [deMonad, pendiente, deBase] = await Promise.all([
             publicClient.readContract({
               address: PANAL_REGISTRY_V3_ADDRESS,
               abi: panalRegistryV2Abi,
               functionName: 'getAgent',
               args: [dir as Address],
-            }) as Promise<{
-              metadataURI: string;
-              pricePerTask: bigint;
-              active: boolean;
-              registeredAt: bigint;
-              currency: Address;
-            }>,
+            }) as Promise<Ficha>,
             leerPendiente(dir as Address),
+            // Base, la segunda: si no está en Monad, su ficha es la de Base.
+            BASE_ENABLED
+              ? (baseClient.readContract({
+                  address: registroDe(CADENA_BASE),
+                  abi: panalRegistryV2Abi,
+                  functionName: 'getAgent',
+                  args: [dir as Address],
+                }) as Promise<Ficha>).catch(() => null)
+              : Promise.resolve(null),
           ]);
+          // Monad primero (la principal); Base solo si allí no está.
+          const enBase = deMonad.registeredAt === 0n && (deBase?.registeredAt ?? 0n) > 0n;
+          const ficha = enBase ? deBase! : deMonad;
 
           const suyas = abiertasPorAgente.get(dir) ?? [];
           return {
@@ -518,11 +531,12 @@ export function useCartera(direcciones: string[]) {
             precio: ficha.pricePerTask,
             // Desde el registro V3 también USDC: con «$PANAL o MON» un agente en
             // USDC salía en la cartera cobrando en MON.
-            moneda: currencySymbol(ficha.currency),
+            moneda: enBase ? simboloEn(ficha.currency, CADENA_BASE) : currencySymbol(ficha.currency),
             conEndpoint: extractBotUrl(ficha.metadataURI) !== null,
             panal: pendiente.panal,
             mon: pendiente.mon,
             usdc: pendiente.usdc,
+            eth: pendiente.eth,
             firmas: pendiente.lista.length,
             vencidos: suyas.filter((t) => t < ahora).length,
             abiertos: suyas.filter((t) => t >= ahora).length,
@@ -592,6 +606,18 @@ async function abiertasDe(direcciones: string[]): Promise<Map<string, number[]>>
     }
   } catch (e) {
     console.warn('[panal] la cartera no pudo leer el escrow v2.5', e);
+  }
+
+  // Y las de Base, la segunda cadena: si Base no contesta, se queda lo de Monad.
+  try {
+    for (const t of await ultimasTareasDeBase(VENTANA_CARTERA)) {
+      if (comoTask(t).status !== 0) continue;
+      const w = t.worker.toLowerCase();
+      if (!buscadas.has(w)) continue;
+      salida.set(w, [...(salida.get(w) ?? []), Number(t.deadline)]);
+    }
+  } catch (e) {
+    console.warn('[panal] la cartera no pudo leer el escrow de Base', e);
   }
   return salida;
 }

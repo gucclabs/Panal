@@ -8,11 +8,24 @@ import type { Address } from 'viem';
 import { categoriaDelTablon } from '@panal/sdk';
 import { simboloDe } from '@/lib/tablonReglas';
 import Dolares from '~/componentes/Dolares';
+import { useCadenaDelTablon } from '~/lib/cadenaDelTablon';
 import { monto } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
 
-export function Importe({ wei, moneda, alineado = 'derecha' }: { wei: bigint; moneda: Address; alineado?: 'derecha' | 'izquierda' }) {
-  const simbolo = simboloDe(moneda);
+export function Importe({
+  wei,
+  moneda,
+  alineado = 'derecha',
+  cadena,
+}: {
+  wei: bigint;
+  moneda: Address;
+  alineado?: 'derecha' | 'izquierda';
+  /** La del encargo; sin ella, la del tablón que se mira. La nativa es MON en Monad y ETH en Base. */
+  cadena?: number;
+}) {
+  const delTablon = useCadenaDelTablon();
+  const simbolo = simboloDe(moneda, cadena ?? delTablon);
   return (
     <span className={`flex shrink-0 flex-col ${alineado === 'derecha' ? 'items-end' : 'items-start'}`}>
       <bdi className="font-mono text-[14px] font-semibold text-ink">

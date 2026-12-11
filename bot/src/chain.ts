@@ -291,10 +291,11 @@ export interface ChainClients {
 }
 
 export function createClients(cfg: BotConfig): ChainClients {
+  // El indexador de Base usa este mismo cliente, con la cadena de Base.
   const publicClient = createPublicClient({
-    chain: monad,
+    chain: cfg.cadena === 'base' ? base : monad,
     transport: http(cfg.rpcUrl, { timeout: 20_000 }),
-  });
+  }) as PublicClient;
   const baseClient = cfg.base
     ? (createPublicClient({ chain: base, transport: http(cfg.base.rpcUrl, { timeout: 20_000 }) }) as PublicClient)
     : undefined;
@@ -662,7 +663,7 @@ export async function getRegistryAgent(
   cfg: BotConfig,
   agent: Address,
 ): Promise<RegistryAgent> {
-  return withRetry(`getAgent(${agent})`, () =>
+  const deMonad = await withRetry(`getAgent(${agent})`, () =>
     clients.publicClient.readContract({
       address: registroParaLeer(cfg),
       abi: registryAbi,
@@ -670,6 +671,14 @@ export async function getRegistryAgent(
       args: [agent],
     }),
   );
+  // Quien solo se dio de alta en Base también tiene ficha: la de Base. Con las
+  // dos, manda la de Monad (la de siempre).
+  if (deMonad.registeredAt !== 0n || !cfg.base?.registry || !clients.base) return deMonad;
+  const registro = cfg.base.registry;
+  const enLaDeBase = clients.base;
+  return withRetry(`getAgent(${agent}) en Base`, () =>
+    enLaDeBase.readContract({ address: registro, abi: registryAbi, functionName: 'getAgent', args: [agent] }),
+  ).catch(() => deMonad);
 }
 
 /** Balance nativo (MON) de una cuenta. */
@@ -948,9 +957,14 @@ export async function getTablonJob(
   tablon: Address,
   jobId: bigint,
   v2_5: ConfigV2_5 | null = null,
+  /** Base (su cliente y su configuración, de `enBase`), para los encargos de su tablón. */
+  deBase: { clients: ChainClients; cfg: ConfigV2_5 } | null = null,
 ): Promise<TrabajoTablon> {
-  // El tablón de Base todavía no se sirve desde aquí.
-  if (esDeBase(jobId)) throw new Error(`encargo ${jobId} del tablón de Base, que todavía no se lee aquí`);
+  // Desde dos mil millones, del tablón de Base.
+  if (esDeBase(jobId)) {
+    if (!deBase) throw new Error(`encargo ${jobId} del tablón de Base, y Base está apagado`);
+    return getTrabajoV2_5(deBase.clients, deBase.cfg, idEnLaCadena(jobId));
+  }
   // Desde mil millones, del tablón v2.5 (ver v2_5.ts).
   if (esDelV2_5(jobId)) {
     if (!v2_5) throw new Error(`encargo ${jobId} del tablón V3, y el V3 está apagado`);

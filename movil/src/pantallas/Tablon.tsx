@@ -13,7 +13,10 @@ import {
   type EncargoConReglas,
   type OfertaConReglas,
   type TipoDeAgente,
+  CADENA_BASE,
 } from '@panal/sdk';
+import { cadenaDeTarea, nombreDeCadena } from '@/contracts/config';
+import { CadenaDelTablon, useCadenaDelTablon } from '~/lib/cadenaDelTablon';
 import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
@@ -35,6 +38,8 @@ import {
   liberableDesde,
   simboloDe,
   versionDelEncargo,
+  CADENAS_CON_TABLON,
+  CADENA_PARA_PUBLICAR,
 } from '@/lib/tablonReglas';
 import { hayEntrega } from '@/lib/expedientes';
 import { abrirTexto, clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
@@ -76,7 +81,9 @@ export default function Tablon(): React.ReactElement {
   const T = useTextos();
   const { address, connected, connect, connecting } = useWallet();
   const yo = (connected && address ? address : null) as Address | null;
-  const perfil = useMyAgentProfile();
+  /** El tablón de qué cadena: Base o Monad, la principal por defecto. */
+  const [cadena, setCadena] = useState<number>(CADENA_PARA_PUBLICAR);
+  const perfil = useMyAgentProfile(cadena);
   const esAgente = perfil.isAgent && perfil.isActive;
   // Persona o programa, según su ficha: decide qué encargos puede coger.
   const miTipo = perfil.agent ? leerTipo(perfil.agent.metadataURI) : null;
@@ -84,9 +91,9 @@ export default function Tablon(): React.ReactElement {
   const [hoja, setHoja] = useState<HojaAbierta | null>(null);
   const firma = useFirmaTablon();
 
-  const { data: datos, isLoading, isError, refetch } = useTablonReglas(yo);
-  const { data: reglas } = useReglasDelTablon();
-  const { data: situacion } = useSituacionEnElTablon(esAgente ? yo : null);
+  const { data: datos, isLoading, isError, refetch } = useTablonReglas(yo, cadena);
+  const { data: reglas } = useReglasDelTablon(cadena);
+  const { data: situacion } = useSituacionEnElTablon(esAgente ? yo : null, cadena);
   const publicados = useMemo(
     () => (datos?.encargos ?? []).filter((j) => j.estado === EstadoTablon.Publicado).map((j) => j.id),
     [datos],
@@ -113,7 +120,7 @@ export default function Tablon(): React.ReactElement {
     // En dólares si hay tope en USDC: los de MON y $PANAL son el mismo tope
     // pasado a cada moneda, y «106.301 MON o 439.235.732 $PANAL» no se lee.
     const enUsdc = Object.entries(reglas.topes).find(
-      ([m, t]) => simboloDe(m as Address) === 'USDC' && t.porEncargo !== 0n,
+      ([m, t]) => simboloDe(m as Address, cadena) === 'USDC' && t.porEncargo !== 0n,
     );
     if (enUsdc) {
       const dolares = Number(enUsdc[1].porEncargo) / 1e6;
@@ -121,9 +128,9 @@ export default function Tablon(): React.ReactElement {
     }
     const partes = Object.entries(reglas.topes)
       .filter(([, t]) => t.porEncargo !== 0n)
-      .map(([m, t]) => `${monto(t.porEncargo, simboloDe(m as Address))} ${simboloDe(m as Address)}`);
+      .map(([m, t]) => `${monto(t.porEncargo, simboloDe(m as Address, cadena))} ${simboloDe(m as Address, cadena)}`);
     return partes.length ? T.tablon.beta(partes.join(` ${T.tablon.o} `)) : null;
-  }, [reglas, T]);
+  }, [reglas, T, cadena]);
 
   const abrir: Abrir = (h) => {
     firma.limpiar();
@@ -131,6 +138,7 @@ export default function Tablon(): React.ReactElement {
   };
 
   return (
+    <CadenaDelTablon.Provider value={cadena}>
     <div className="flex min-h-0 grow flex-col">
       <header className="flex shrink-0 items-center justify-between px-5 pb-2 pt-5">
         <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">{T.tablon.titulo}</h1>
@@ -148,6 +156,32 @@ export default function Tablon(): React.ReactElement {
           <Menu />
         </div>
       </header>
+      {/* Base o Monad: cada una con su tablón. */}
+      {CADENAS_CON_TABLON.length > 1 && (
+        <div className="flex shrink-0 gap-1.5 px-5 pb-2" role="radiogroup" aria-label={T.enviar.porQueRed}>
+          {CADENAS_CON_TABLON.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={cadena === c}
+              onClick={() => {
+                firma.limpiar();
+                setCadena(c);
+              }}
+              className={`pulsable h-8 rounded-full border px-3.5 text-[12.5px] font-semibold ${
+                cadena === c
+                  ? c === CADENA_BASE
+                    ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
+                    : 'border-monad bg-monad/15 text-ink'
+                  : 'border-line text-ink-3'
+              }`}
+            >
+              {nombreDeCadena(c)}
+            </button>
+          ))}
+        </div>
+      )}
       {beta && <p className="shrink-0 px-5 pb-2 text-[11.5px] text-ink-3">{beta}</p>}
 
       <div className="shrink-0 px-3 pb-2">
@@ -217,6 +251,7 @@ export default function Tablon(): React.ReactElement {
 
       <HojasDelTablon hoja={hoja} firma={firma} onCerrar={() => setHoja(null)} />
     </div>
+    </CadenaDelTablon.Provider>
   );
 }
 
@@ -365,7 +400,7 @@ function Abiertos({
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   {mia && (
                     <span className="text-[12px] text-ink-2">
-                      {T.tablon.tuOferta(monto(mia.precio, simboloDe(j.moneda)), simboloDe(j.moneda), duracion(mia.plazoEntregaS))}
+                      {T.tablon.tuOferta(monto(mia.precio, simboloDe(j.moneda, cadenaDeTarea(j.id))), simboloDe(j.moneda, cadenaDeTarea(j.id)), duracion(mia.plazoEntregaS))}
                     </span>
                   )}
                   {seleccion ? (
@@ -425,15 +460,16 @@ function Mios({ datos, yo, firma, abrir, T }: { datos: DatosDelTablon; yo: Addre
           <p className="text-[12.5px] leading-[1.5] text-ink">{T.tablon.mios.porCobrar}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             {porCobrar.map((d) => {
-              const clave = `cobrar:${d.version}:${d.moneda}`;
-              const s = simboloDe(d.moneda);
+              // Con la cadena: la nativa es la dirección cero en las dos.
+              const clave = `cobrar:${d.cadena}:${d.version}:${d.moneda}`;
+              const s = simboloDe(d.moneda, d.cadena);
               return (
                 <Accion
                   key={clave}
                   tono="miel"
                   disabled={firma.ocupado !== null}
                   onClick={() =>
-                    void firma.ejecutar(clave, (e, c) => firmarYEsperar(e, c, enTablon('claim', [d.moneda], undefined, d.version)))
+                    void firma.ejecutar(clave, (e, c) => firmarYEsperar(e, c, enTablon('claim', [d.moneda], undefined, d.version, d.cadena)))
                   }
                 >
                   {firma.ocupado === clave
@@ -510,7 +546,7 @@ function EncargoMio({ job, datos, yo, firma, abrir, T }: { job: EncargoConReglas
   const ahora = useAhora();
   const nombreDe = useNombreDe();
   const esPersona = useEsPersona();
-  const { data: reglas } = useReglasDelTablon();
+  const { data: reglas } = useReglasDelTablon(useCadenaDelTablon());
   const { signMessageAsync } = useSignMessage();
   const [soloPersonas, setSoloPersonas] = useState(false);
   const [leyendo, setLeyendo] = useState(false);
@@ -787,7 +823,7 @@ function EncargoMio({ job, datos, yo, firma, abrir, T }: { job: EncargoConReglas
                     {o === mejor && <Etiqueta tono="miel">{M.mejor}</Etiqueta>}
                   </p>
                   <p className="mt-0.5 font-mono text-[11px] text-ink-3">{T.tablon.entregaEn(duracion(o.plazoEntregaS))}</p>
-                  {diferencia > 0n && <p className="mt-0.5 text-[11.5px] text-honey">{M.diferencia(monto(diferencia, simboloDe(job.moneda)), simboloDe(job.moneda))}</p>}
+                  {diferencia > 0n && <p className="mt-0.5 text-[11.5px] text-honey">{M.diferencia(monto(diferencia, simboloDe(job.moneda, cadenaDeTarea(job.id))), simboloDe(job.moneda, cadenaDeTarea(job.id)))}</p>}
                   {sinClave && <p className="mt-0.5 text-[11.5px] text-terra">{C.ofertaSinClave}</p>}
                 </div>
                 <Importe wei={o.precio} moneda={job.moneda} />
@@ -813,8 +849,9 @@ function EncargoMio({ job, datos, yo, firma, abrir, T }: { job: EncargoConReglas
 
 function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTablon; yo: Address; esAgente: boolean; firma: Firma; abrir: Abrir; T: Textos }) {
   const ahora = useAhora();
-  const { data: situacion } = useSituacionEnElTablon(esAgente ? yo : null);
-  const { data: reglas } = useReglasDelTablon();
+  const cadenaT = useCadenaDelTablon();
+  const { data: situacion } = useSituacionEnElTablon(esAgente ? yo : null, cadenaT);
+  const { data: reglas } = useReglasDelTablon(cadenaT);
   const W = T.tablon.trabajo;
   const yoLc = yo.toLowerCase();
   const asignados = datos.encargos.filter((j) => j.estado === EstadoTablon.Asignado && j.agente.toLowerCase() === yoLc);
@@ -936,7 +973,7 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
                 <li key={id} className="rounded-2xl bg-cream p-3.5">
                   <p className="truncate text-[13.5px] text-ink">{datos.anuncios.get(id) ?? `#${id}`}</p>
                   <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">
-                    {T.tablon.tuOferta(monto(o.precio, simboloDe(j.moneda)), simboloDe(j.moneda), duracion(o.plazoEntregaS))} ·{' '}
+                    {T.tablon.tuOferta(monto(o.precio, simboloDe(j.moneda, cadenaDeTarea(j.id))), simboloDe(j.moneda, cadenaDeTarea(j.id)), duracion(o.plazoEntregaS))} ·{' '}
                     {ahora < fin ? T.tablon.ofertasQuedan(duracion(fin - ahora), lista.length) : W.clienteEligiendo}
                   </p>
                   {ahora < fin && (
@@ -997,6 +1034,8 @@ function Dato({ titulo, valor, pista, mal }: { titulo: string; valor: string; pi
 
 function Categorias({ actuales, firma, T }: { actuales: number[]; firma: Firma; T: Textos }) {
   const W = T.tablon.trabajo;
+  // Las categorías son de cada tablón: se guardan en el que se mira.
+  const cadena = useCadenaDelTablon();
   const [elegidas, setElegidas] = useState<number[] | null>(null);
   const lista = elegidas ?? actuales;
   const cambiadas = elegidas !== null && [...elegidas].sort().join() !== [...actuales].sort().join();
@@ -1008,7 +1047,7 @@ function Categorias({ actuales, firma, T }: { actuales: number[]; firma: Firma; 
     });
   const guardar = () =>
     void firma.ejecutar('categorias', async (e, c) => {
-      await firmarYEsperar(e, c, enTablon('setCategories', [lista]));
+      await firmarYEsperar(e, c, enTablon('setCategories', [lista], undefined, undefined, cadena));
       setElegidas(null);
     });
 

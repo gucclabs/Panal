@@ -9,12 +9,26 @@ import type { Address } from 'viem';
 import { categoriaDelTablon } from '@panal/sdk';
 import Dolares from '@/components/Dolares';
 import { simboloDe } from '@/lib/tablonReglas';
+import { activeChain } from '@/contracts/config';
 import { cn } from '@/lib/utils';
 import { cantidad } from './util';
 
 /** «1.5 MON ≈ $0.05», con el símbolo que toca. */
-export function Importe({ wei, moneda, className, enLinea }: { wei: bigint; moneda: Address; className?: string; enLinea?: boolean }) {
-  const simbolo = simboloDe(moneda);
+export function Importe({
+  wei,
+  moneda,
+  className,
+  enLinea,
+  cadena = activeChain.id,
+}: {
+  wei: bigint;
+  moneda: Address;
+  className?: string;
+  enLinea?: boolean;
+  /** La cadena del encargo: la nativa es MON en Monad y ETH en Base. */
+  cadena?: number;
+}) {
+  const simbolo = simboloDe(moneda, cadena);
   return (
     <span className={cn('font-mono text-ink', className)}>
       {/* Aislado: en árabe y urdu, «0.3 MON» salía como «MON 0.3». */}

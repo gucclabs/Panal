@@ -16,7 +16,12 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueries } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { descifrarOferta, ofertaVigente, type EstadoDeTrato } from '@panal/sdk';
+import { cadenaDeTerminos, descifrarOferta, ofertaVigente } from '@panal/sdk';
+import type { Address } from 'viem';
+import { InsigniaDeCadena } from '@/components/Cadenas';
+import { useWallet } from '@/hooks/useWallet';
+import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
+import { PASOS_DEL_TRATO, type CaminoDelTrato } from '@/lib/caminoDelTrato';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
 import { diasLegibles, importeLegible, leerTrato, type TratoLeido } from '@/lib/tratos';
 import { cn } from '@/lib/utils';
@@ -84,6 +89,8 @@ function Fila({
 }) {
   const { t, i18n } = useTranslation();
   const idioma = i18n.language;
+  const { address } = useWallet();
+  const camino = useCaminoDelTrato(trato, address as Address | undefined);
   const oferta = trato
     ? ((trato.aceptado && trato.ofertas.find((o) => o.n === trato.aceptado!.n)) || ofertaVigente(trato))
     : null;
@@ -114,7 +121,8 @@ function Fila({
             la fecha baja de línea y el punto se quedaba suelto delante. */}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink-3">
           {trato && <EtiquetaDeEstado estado={trato.estado} className="px-2.5 py-0.5 text-[0.6875rem]" />}
-          {trato && <Progreso estado={trato.estado} />}
+          {camino && <Progreso camino={camino} />}
+          {oferta && <InsigniaDeCadena cadena={cadenaDeTerminos(oferta.terminos)} />}
           {oferta && (
             <span className="whitespace-nowrap">
               <span className="font-mono font-medium text-ink-2">{importeLegible(oferta.terminos, idioma)}</span>
@@ -131,20 +139,33 @@ function Fila({
   );
 }
 
-/** Por dónde va: negociando → aceptado → pagado. Cancelado o caducado, en gris. */
-const PASOS: Record<EstadoDeTrato, number> = { negociando: 1, aceptado: 2, pagado: 3, cancelado: 0, caducado: 0 };
-
-function Progreso({ estado }: { estado: EstadoDeTrato }) {
+/**
+ * Por dónde va, en cinco rayas: el mismo camino que la página del trato
+ * (`caminoDelTrato`). Miel mientras avanza, verde al terminar, gris si se
+ * canceló o se devolvió, y la raya de la entrega en terracota si hay disputa.
+ */
+function Progreso({ camino }: { camino: CaminoDelTrato }) {
   const { t } = useTranslation();
-  const hechos = PASOS[estado];
+  const { hechos, desvio } = camino;
+  const terminado = hechos === PASOS_DEL_TRATO.length && desvio === null;
+  const apagado = desvio === 'cancelado' || desvio === 'caducado' || desvio === 'devuelto';
+  const etiqueta = desvio ? t(`trato.camino.corto.${desvio}`) : t(`trato.camino.pasos.${PASOS_DEL_TRATO[Math.max(0, hechos - 1)]}`);
   return (
-    <span className="flex items-center gap-0.5" role="img" aria-label={t(`trato.estado.${estado}`)}>
-      {[1, 2, 3].map((n) => (
+    <span className="flex items-center gap-0.5" role="img" aria-label={etiqueta} title={etiqueta}>
+      {PASOS_DEL_TRATO.map((p, i) => (
         <span
-          key={n}
+          key={p}
           className={cn(
             'h-1 w-4 rounded-full',
-            hechos === 0 ? 'bg-line' : n <= hechos ? (hechos === 3 ? 'bg-emerald-500' : 'bg-honey') : 'bg-line',
+            i >= hechos
+              ? 'bg-line'
+              : desvio === 'disputa' && i === hechos - 1
+                ? 'bg-terra'
+                : apagado
+                  ? 'bg-ink-3'
+                  : terminado
+                    ? 'bg-olive'
+                    : 'bg-honey',
           )}
         />
       ))}

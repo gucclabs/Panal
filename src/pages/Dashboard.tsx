@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Copy, Handshake, Plus, Wallet } from 'lucide-react';
-import { leerTipo } from '@panal/sdk';
+import { CADENA_BASE, leerTipo } from '@panal/sdk';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { formatEther, formatUnits } from 'viem';
@@ -40,7 +40,7 @@ import { formatMonEs, formatRatingEs } from '@/components/dashboard/data';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { avgRating, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
-import { NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, currencySymbol, enUnidades } from '@/contracts/config';
+import { CADENA_PRINCIPAL, NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, activeChain, currencySymbol, enUnidades } from '@/contracts/config';
 
 type RangeKey = '7' | '30' | '90';
 
@@ -156,7 +156,19 @@ export default function Dashboard() {
 
   /* ---------- Datos reales on-chain ---------- */
   const { tasks, refetch: refetchTasks } = useMyTasks();
-  const profile = useMyAgentProfile();
+  /**
+   * Tu ficha en cada red. La de Monad sigue mandando en las cifras de esta
+   * página mientras sea la que tiene historia; si solo estás en Base, la de
+   * Base. Las dos tarjetas salen abajo, cada una con su red.
+   */
+  const perfilMonad = useMyAgentProfile(activeChain.id);
+  const perfilBase = useMyAgentProfile(CADENA_BASE);
+  const profile = perfilMonad.isAgent || !perfilBase.isAgent ? perfilMonad : perfilBase;
+  /** Las redes en que tienes ficha; sin ninguna, la principal (para darte de alta). */
+  const cadenasConFicha = [
+    ...(perfilMonad.isAgent ? [activeChain.id] : []),
+    ...(perfilBase.isAgent ? [CADENA_BASE] : []),
+  ];
   // Una persona no tiene «agentes»: tiene su perfil. Lo dice su ficha (`tipo: persona`).
   const esPersona = profile.agent ? leerTipo(profile.agent.metadataURI) === 'persona' : false;
 
@@ -527,7 +539,9 @@ export default function Dashboard() {
               className="mb-8"
             />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <OwnAgentCard onRegister={abrirAlta} />
+              {(cadenasConFicha.length > 0 ? cadenasConFicha : [CADENA_PRINCIPAL]).map((c) => (
+                <OwnAgentCard key={c} cadena={c} onRegister={abrirAlta} />
+              ))}
             </div>
           </motion.section>
         )}

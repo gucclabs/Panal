@@ -24,6 +24,7 @@ import { keccak256, toBytes, verifyMessage } from 'viem';
 import * as sdk from '@panal/sdk';
 import { composeAgentMetadata, parseAgentMetadata } from '../src/lib/agentMetadata';
 import { armarFicha, partirFicha } from '../movil/src/lib/ficha';
+import { caminoDelTrato } from '../src/lib/caminoDelTrato';
 import * as botPrivado from '../bot/src/privado';
 import * as bot from '../bot/src/tratos-formato';
 import {
@@ -716,6 +717,26 @@ console.log('\n── Un trato que el buzón no puede falsear ──\n');
   check('  ya pagado (de antes de la prueba): no es alarma, el pago lo mira la cadena', motivoConClave(pagadoSinPrueba, claveV) === null);
   const ajeno = await tratoComprobado({ ...negociado, ofertas: [o1, o2] }, idV);
   check('  pero un sobre que no se abre es alarma en cualquier estado', motivoConClave({ ...ajeno, estado: 'pagado', ofertas: [o1, { ...o2, sobre: 'x' }] }, claveV) === 'sobre');
+}
+
+console.log('\n── El camino del trato (lo que pintan la web y la app) ──\n');
+{
+  const c = (estado: sdk.EstadoDeTrato, aceptado: boolean, encargo?: { status: number; cierre?: number } | null) =>
+    caminoDelTrato({ estado, aceptado: aceptado ? { n: 1 } : undefined }, encargo);
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  check('negociando: 1 de 5, lo siguiente es acordar', eq(c('negociando', false), { hechos: 1, siguiente: 'acordado', desvio: null }));
+  check('aceptado: 2 de 5, lo siguiente es pagar', eq(c('aceptado', true), { hechos: 2, siguiente: 'pagado', desvio: null }));
+  check('cancelado antes de acordar: 1 y en gris', eq(c('cancelado', false), { hechos: 1, siguiente: null, desvio: 'cancelado' }));
+  check('caducado ya acordado: 2 y en gris', eq(c('caducado', true), { hechos: 2, siguiente: null, desvio: 'caducado' }));
+  check('pagado sin leer el encargo: se queda en pagado', eq(c('pagado', true), { hechos: 3, siguiente: 'entregado', desvio: null }));
+  check('pagado y abierto: falta la entrega', eq(c('pagado', true, { status: 0 }), { hechos: 3, siguiente: 'entregado', desvio: null }));
+  check('entregado: falta cobrar', eq(c('pagado', true, { status: 1 }), { hechos: 4, siguiente: 'cobrado', desvio: null }));
+  check('en disputa: entregado y con aviso', eq(c('pagado', true, { status: 3 }), { hechos: 4, siguiente: 'cobrado', desvio: 'disputa' }));
+  check('aprobado: los cinco', eq(c('pagado', true, { status: 2, cierre: 1 }), { hechos: 5, siguiente: null, desvio: null }));
+  check('  liberado por tiempo, también', eq(c('pagado', true, { status: 2, cierre: 2 }), { hechos: 5, siguiente: null, desvio: null }));
+  check('  por los jueces: cerrado, pero «resuelto»', c('pagado', true, { status: 2, cierre: 3 }).desvio === 'resuelto');
+  check('  por acuerdo: «resuelto»', c('pagado', true, { status: 2, cierre: 5 }).desvio === 'resuelto');
+  check('vencido sin entrega: el dinero vuelve', eq(c('pagado', true, { status: 4, cierre: 7 }), { hechos: 3, siguiente: null, desvio: 'devuelto' }));
 }
 
 console.log('\n── Avisos ──\n');

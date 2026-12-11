@@ -24,6 +24,7 @@ const contenido = {
   nivel: 'Un documento largo',
   nivelWei: '2000000000000000000000',
   horas: 24,
+  cadena: 'base' as const,
 };
 const id = 'I919k9rGnVPVbj18pbkh6Q';
 const { cifrado, clave } = cerrarBorrador(contenido, id);
@@ -37,6 +38,16 @@ console.log('\n─── la web la abre ───');
 const abierto = await abrirBorrador(cifrado, clave, id);
 check('con su clave y su id', JSON.stringify(abierto) === JSON.stringify(contenido), JSON.stringify(abierto));
 check('y Node lo abre igual', JSON.stringify(abrirBorradorEnNode(cifrado, clave, id)) === JSON.stringify(contenido));
+
+console.log('\n─── la cadena en que se presupuestó ───');
+{
+  // Un MCP anterior no la mandaba: la web la deja en null y contrata en la principal.
+  const { cadena: _quitada, ...sinCadena } = contenido;
+  const viejo = cerrarBorrador(sinCadena, id);
+  check('uno de un MCP anterior (sin cadena) se abre, con la cadena en null', (await abrirBorrador(viejo.cifrado, viejo.clave, id))?.cadena === null);
+  const raro = cerrarBorrador({ ...contenido, cadena: 'solana' as unknown as 'base' }, id);
+  check('una cadena que no es de Panal no pasa: null', (await abrirBorrador(raro.cifrado, raro.clave, id))?.cadena === null);
+}
 
 console.log('\n─── y no abre lo que no debe ───');
 const otra = cerrarBorrador(contenido, id).clave;

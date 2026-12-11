@@ -1,9 +1,9 @@
 /**
  * La wallet del teléfono en Base: qué firma y qué no.
  *
- * En Base solo se firma lo de los tratos —el escrow de Base, su registro, el
- * `approve` de USDC de Base a ese escrow y el regalo de gas en ETH—, y todo
- * se mira POR CADENA: varias direcciones de Base son en Monad otros contratos
+ * En Base se firma lo de Panal en Base —el escrow, el registro, el tablón,
+ * los precios, el `approve` de USDC de Base a ellos y el regalo de gas en
+ * ETH—, y todo se mira POR CADENA: varias direcciones de Base son en Monad otros contratos
  * (el escrow de Base está donde la reputación del v2.5 de Monad), así que lo
  * que vale en una no puede valer en la otra. Lo mismo para el puente de
  * WalletConnect, que lee cada petición en la cadena que trae.
@@ -188,9 +188,9 @@ check('ETH suelto en Base: se enseña como pago en Base', gas.tipo === 'pagoMon'
 armar(gas, AHORA);
 check('  y aceptado, sale solo en Base', bloqueada(pasa({ to: cobra, value: regalo }, MONAD)) && pasa({ to: cobra, value: regalo }, BASE) === true);
 const tablonBase = describir('eth_sendTransaction', tx(getAddress(BASE_MAINNET.tablon), retirar(USDC_BASE)), yo, AHORA, BASE);
-check('el tablón de Base (aún no es de Panal en la app): bloqueado', tablonBase.tipo === 'bloqueada');
+check('al tablón de Base, una llamada que no es suya: bloqueada', tablonBase.tipo === 'bloqueada');
 const enEth = describir('eth_sendTransaction', tx(ESCROW_BASE, retirar(USDC_BASE)), yo, AHORA, 1);
 check('una petición en Ethereum: bloqueada', enEth.tipo === 'bloqueada');
 
-console.log(fallos ? `\n${fallos} fallo(s).\n` : '\n✅ La wallet del teléfono solo firma en Base lo de los tratos\n');
+console.log(fallos ? `\n${fallos} fallo(s).\n` : '\n✅ La wallet del teléfono solo firma en Base lo de Panal, y cada cosa en su cadena\n');
 process.exit(fallos ? 1 : 0);

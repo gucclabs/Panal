@@ -81,6 +81,12 @@ export interface BotConfig {
    */
   base: ConfigBase | null;
   /**
+   * La cadena de ESTE proceso: Monad, como siempre, o Base para el indexador
+   * de Base, que corre junto al de Monad con su propia configuración (ver
+   * `configDelIndiceDeBase`).
+   */
+  cadena: 'monad' | 'base';
+  /**
    * Chat de Telegram al que el indexador manda las señales de vigilancia del
    * tablón (contracts/TABLON-SECURITY.md), con el mismo TELEGRAM_BOT_TOKEN.
    * Sin él, van solo al log.
@@ -392,6 +398,7 @@ export function loadConfig(): BotConfig {
             names: getAddress(BASE_MAINNET.names),
             desdeBloque: BASE_MAINNET.desdeBloque,
           },
+    cadena: 'monad',
     vigilanciaChatId: env('VIGILANCIA_TELEGRAM_CHAT_ID') ?? null,
     dashboardUrl: env('DASHBOARD_URL') ?? 'https://panal.lat/dashboard',
     lang: resolveLang(env('BOT_LANG')),
@@ -462,4 +469,34 @@ export function loadConfig(): BotConfig {
   }
 
   return cfg;
+}
+
+/**
+ * La configuración del indexador de Base, sacada de la de Monad: los mismos
+ * contratos que el V3 de Monad, en Base, sin escrow v2, ni tablón v1, ni
+ * $PANAL, ni el v2.5 de antes. Su índice va aparte (`<INDEX_DIR>/base`) y no
+ * abre puerto: lo sirve el de Monad, que junta los dos.
+ *
+ * `null` con Base apagado (`BASE_ESCROW_ADDRESS=off`) o con `INDEX_BASE=off`.
+ */
+export function configDelIndiceDeBase(cfg: BotConfig): BotConfig | null {
+  if (!cfg.base || !cfg.base.registry || env('INDEX_BASE')?.toLowerCase() === 'off') return null;
+  const CERO = '0x0000000000000000000000000000000000000000' as Address;
+  return {
+    ...cfg,
+    cadena: 'base',
+    rpcUrl: cfg.base.rpcUrl,
+    // Sin escrow ni registro v2: el indexador de Base solo lee el V3.
+    escrowAddress: CERO,
+    registryAddress: cfg.base.registry,
+    panalTokenAddress: CERO,
+    namesAddress: null,
+    tablonAddress: null,
+    tablonDesdeBloque: null,
+    v2_5: { ...cfg.base },
+    base: null,
+    vigilanciaChatId: null,
+    indexDir: `${sinBarraFinal(cfg.indexDir)}/base`,
+    indexHttpPort: 0,
+  };
 }

@@ -508,6 +508,10 @@ jobs:
         working-directory: bot
         run: pnpm exec tsx scripts/test-clientes.ts
 
+      - name: Monad y Base juntos (una ficha por wallet, reputación sumada)
+        working-directory: bot
+        run: pnpm exec tsx scripts/test-dos-cadenas.ts
+
       - name: Vista previa de un agente (la imagen, su huella y sus rutas)
         working-directory: bot
         run: pnpm exec tsx scripts/test-vista-previa.ts

@@ -7,8 +7,7 @@ import HexAvatar from '@/components/HexAvatar';
 import { FadeUp } from '@/components/market/motion';
 import { badges } from '@/components/market/detail-data';
 import type { Agent } from '@/data/agents';
-import { currencySymbol } from '@/contracts/config';
-import { isOnchainAgent, marcaDe } from '@/hooks/usePanalAgents';
+import { marcaDe, simboloDe } from '@/hooks/usePanalAgents';
 import { formatMon, formatRating } from '@/data/agents';
 import { ESCROW_AUTO_RELEASE_H, PROTOCOL_FEE } from '@/data/protocol';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
@@ -134,7 +133,7 @@ export function SimilarAgentsCard({ agent }: { agent: Agent }) {
               <span className="block truncate text-[0.875rem] font-medium text-ink">{a.name}</span>
               <span className="font-mono text-[11px] text-ink-3">★ {formatRating(a.rating)}</span>
             </span>
-            <span className="font-mono text-[11px] text-ink-2">{formatMon(a.pricePerTask)} {isOnchainAgent(a) ? currencySymbol(a.currency) : 'MON'}</span>
+            <span className="font-mono text-[11px] text-ink-2">{formatMon(a.pricePerTask)} {simboloDe(a)}</span>
           </Link>
         ))}
       </div>

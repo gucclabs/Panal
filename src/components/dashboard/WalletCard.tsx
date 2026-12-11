@@ -38,15 +38,29 @@ import { Input } from '@/components/ui/input';
 import TxHash from '@/components/TxHash';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
-import { ensureActiveChain } from '@/lib/ensureChain';
-import { EXPLORER_TX, NATIVE_CURRENCY, PANAL_ESCROW_ADDRESS, PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, activeChain, publicClient , IS_MAINNET, PANAL_TOKEN_ADDRESS, V2_5_ENABLED, V2_ENABLED } from '@/contracts/config';
+import { ensureChain } from '@/lib/ensureChain';
+import { BASE_ENABLED, CADENA_SECUNDARIA, CADENAS_DE_PANAL, USDC_BASE_ADDRESS, explorerTxEn } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { CADENA_PRINCIPAL, nombreDeCadena, NATIVE_CURRENCY, PANAL_ESCROW_ADDRESS, PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, activeChain, publicClient , IS_MAINNET, PANAL_TOKEN_ADDRESS, V2_5_ENABLED, V2_ENABLED } from '@/contracts/config';
 import { usePendientes } from '@/hooks/usePendientes';
 import { panalEscrowAbi } from '@/contracts/abis';
-import { MONEDAS_ENVIO, maximo, monedaEnvio, revisar } from '@/lib/envio';
+import { MONEDAS_ENVIO, maximo, monedaEnvio, monedasEnvioEn, nativaDeEnvio, revisar } from '@/lib/envio';
 import type { Moneda, Pega } from '@/lib/envio';
 import { WalletSparkline } from './charts';
 import { formatMonEs } from './data';
 import Dolares from '@/components/Dolares';
+import { InsigniaDeCadena } from '@/components/Cadenas';
+
+/** El rótulo de una red en la tarjeta: su insignia, si es la principal o la segunda, y una raya. */
+function RotuloDeRed({ cadena, etiqueta }: { cadena: number; etiqueta: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <InsigniaDeCadena cadena={cadena} />
+      <span className="eyebrow text-ink-3">{etiqueta}</span>
+      <span className="h-px grow bg-line" aria-hidden />
+    </div>
+  );
+}
 
 /** Las estables de la lista de Panal: las de token, menos $PANAL, que tiene su propio bloque. */
 const ESTABLES = MONEDAS_ENVIO.filter((m) => m.token !== null && m.simbolo !== '$PANAL');
@@ -205,7 +219,7 @@ function WalletBlock({
 
 export default function WalletCard() {
   const { t } = useTranslation();
-  const { connected, address, addressShort, wrongNetwork, switchToMonad, connect, chainId } = useWallet();
+  const { connected, address, addressShort, wrongNetwork, cambiarARedDePanal, connect, chainId } = useWallet();
   const { switchChainAsync } = useSwitchChain();
   const addr = (address ?? null) as `0x${string}` | null;
 
@@ -215,6 +229,21 @@ export default function WalletCard() {
     address: addr ?? undefined,
     chainId: activeChain.id,
     query: { enabled: !!addr, refetchInterval: 15_000, retry: 1 },
+  });
+
+  // En Base: ETH (paga el gas allí) y el USDC de Base, que no es el de Monad.
+  const { data: ethBase } = useBalance({
+    address: addr ?? undefined,
+    chainId: CADENA_BASE,
+    query: { enabled: !!addr && BASE_ENABLED, refetchInterval: 15_000, retry: 1 },
+  });
+  const { data: usdcBase } = useReadContract({
+    address: USDC_BASE_ADDRESS,
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: addr ? [addr] : undefined,
+    chainId: CADENA_BASE,
+    query: { enabled: !!addr && BASE_ENABLED, refetchInterval: 15_000, retry: 1 },
   });
 
   // v1: pendingWithdrawals(me) — se mantiene mientras !V2_ENABLED.
@@ -328,7 +357,24 @@ export default function WalletCard() {
   const [amount, setAmount] = useState('');
   /* Solo hay dos monedas y solo en mainnet: en testnet no existe el token, así
      que allí el selector no aparece en vez de ofrecer algo que no se puede. */
-  const [moneda, setMoneda] = useState<Moneda>('MON');
+  /**
+   * Por qué red sale: Base o Monad. La principal, salvo que no tengas nada
+   * allí y sí en la otra (abrir en una red vacía haría pensar que no hay).
+   */
+  const [cadenaElegida, setCadena] = useState<number | null>(null);
+  const nadaEnBase = (ethBase?.value ?? 0n) === 0n && ((usdcBase as bigint | undefined) ?? 0n) === 0n;
+  // Mientras el saldo de Monad no ha llegado no se da por vacío: se queda en la principal.
+  const nadaEn = (c: number): boolean => (c === CADENA_BASE ? nadaEnBase : balance !== undefined && balance.value === 0n);
+  const cadena =
+    cadenaElegida ??
+    (BASE_ENABLED && CADENA_SECUNDARIA !== null && nadaEn(CADENA_PRINCIPAL) && !nadaEn(CADENA_SECUNDARIA)
+      ? CADENA_SECUNDARIA
+      : CADENA_PRINCIPAL);
+  const enBase = cadena === CADENA_BASE;
+  const nativa = nativaDeEnvio(cadena);
+  const [monedaElegida, setMoneda] = useState<Moneda>('MON');
+  // Una moneda de la otra red no vale en esta: la nativa de esta.
+  const moneda: Moneda = monedasEnvioEn(cadena).some((m) => m.simbolo === monedaElegida) ? monedaElegida : nativa;
   const [qrUrl, setQrUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -381,7 +427,7 @@ export default function WalletCard() {
   } = useWriteContract();
   const txHash = monHash ?? panalHash;
   const signing = signingMon || signingPanal;
-  const { confirming, mined, reverted } = useTxReceipt(txHash);
+  const { confirming, mined, reverted } = useTxReceipt(txHash, cadena);
   const toastedHash = useRef<string | null>(null);
 
   useEffect(() => {
@@ -414,19 +460,28 @@ export default function WalletCard() {
    * $PANAL son 18 decimales —leídos del contrato en mainnet—, los mismos que
    * MON, así que `revisar` los da por buenos sin preguntar.
    */
-  const monBal = balance?.value;
+  // El saldo de la nativa de la red elegida (MON o ETH), que paga el gas.
+  const monBal = enBase ? ethBase?.value : balance?.value;
   const saldoDe = (m: Moneda): bigint | undefined =>
-    m === 'MON' ? monBal : m === '$PANAL' ? panalBal : saldosEstables.find((e) => e.simbolo === m)?.valor;
-  /** MON y $PANAL siempre; las estables, si hay algo que mandar. */
-  const ofrecidas: Moneda[] = [
-    'MON',
-    '$PANAL',
-    ...saldosEstables.filter((e) => (e.valor ?? 0n) > 0n).map((e) => e.simbolo),
-  ];
-  const { decimales } = monedaEnvio(moneda);
+    enBase
+      ? m === 'ETH'
+        ? ethBase?.value
+        : m === 'USDC'
+          ? (usdcBase as bigint | undefined)
+          : undefined
+      : m === 'MON'
+        ? balance?.value
+        : m === '$PANAL'
+          ? panalBal
+          : saldosEstables.find((e) => e.simbolo === m)?.valor;
+  /** En Monad, MON y $PANAL siempre y las estables si hay algo; en Base, ETH y USDC. */
+  const ofrecidas: Moneda[] = enBase
+    ? monedasEnvioEn(cadena).map((m) => m.simbolo)
+    : ['MON', '$PANAL', ...saldosEstables.filter((e) => (e.valor ?? 0n) > 0n).map((e) => e.simbolo)];
+  const { decimales } = monedaEnvio(moneda, cadena);
   /* Con el saldo sin llegar todavía no se puede decir «no tienes tanto»: sería
      acusar de no tener a quien puede que tenga. Se calla y no deja firmar. */
-  const saldosListos = monBal !== undefined && (moneda === 'MON' || saldoDe(moneda) !== undefined);
+  const saldosListos = monBal !== undefined && (moneda === nativa || saldoDe(moneda) !== undefined);
   const revision = revisar({
     moneda,
     importe: amount,
@@ -434,6 +489,7 @@ export default function WalletCard() {
     mio: addr ?? '',
     saldoMon: monBal ?? 0n,
     saldo: saldoDe(moneda) ?? 0n,
+    cadena,
   });
 
   const pegaTexto = (p: Pega): string | null => {
@@ -449,9 +505,9 @@ export default function WalletCard() {
       case 'no-hay-tanto':
         return t('wallet.notEnough', { coin: moneda });
       case 'deja-gas':
-        return t('wallet.keepGas');
+        return enBase ? t('wallet.keepGasDe', { nativa }) : t('wallet.keepGas');
       case 'sin-mon-para-gas':
-        return t('wallet.noGas');
+        return enBase ? t('wallet.noGasDe', { nativa, red: nombreDeCadena(cadena) }) : t('wallet.noGas');
       default:
         // sin-destino / sin-cantidad: el hueco vacío ya lo está diciendo.
         return null;
@@ -474,10 +530,11 @@ export default function WalletCard() {
     // Guarda de red contra la chain REAL de la wallet (eth_chainId): si el
     // estado de wagmi va desincronizado, wrongNetwork sería false y la tx
     // fallaría con el error crudo de viem.
-    const chainOk = await ensureActiveChain({ connected, chainId, switchChainAsync });
+    // La wallet, en la red por la que sale: la misma firma no vale en la otra.
+    const chainOk = await ensureChain({ connected, chainId, switchChainAsync }, cadena);
     if (!chainOk) {
       toast(t('wallet.wrongChainToast'), {
-        description: t('wallet.wrongChainToastDesc', { network: `${activeChain.name} · ${activeChain.id}` }),
+        description: t('wallet.wrongChainToastDesc', { network: `${nombreDeCadena(cadena)} · ${cadena}` }),
       });
       return;
     }
@@ -487,17 +544,19 @@ export default function WalletCard() {
           description: err.message.includes('User rejected') ? t('hire.step3.rejected') : err.message.split('\n')[0],
         }),
     };
-    if (moneda === 'MON') {
-      sendTransaction({ to: destTrim as `0x${string}`, value: revision.wei, chainId: activeChain.id }, alFallar);
+    const { token } = monedaEnvio(moneda, cadena);
+    if (token === null) {
+      sendTransaction({ to: destTrim as `0x${string}`, value: revision.wei, chainId: cadena }, alFallar);
       return;
     }
     writeContract(
       {
-        address: monedaEnvio(moneda).token!,
+        // El token en SU cadena: el USDC de Base no es el de Monad.
+        address: token,
         abi: erc20Abi,
         functionName: 'transfer',
         args: [destTrim as `0x${string}`, revision.wei],
-        chainId: activeChain.id,
+        chainId: cadena,
       },
       alFallar,
     );
@@ -530,29 +589,56 @@ export default function WalletCard() {
         </div>
       ) : (
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-          {/* 3 bloques mono (columna en móvil) */}
-          <div className={`grid flex-1 grid-cols-1 gap-5 sm:gap-8 ${IS_MAINNET ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
-            <WalletBlock label={t('wallet.available')} value={availableStr} wei={balance?.value} />
-            <WalletBlock label={t('wallet.inEscrow')} value={escrowStr} hint={escrowHint} wei={pendingEscrow} />
-            <WalletBlock
-              label={t('wallet.totalEarned')}
-              value={totalStr}
-              hint={withdrawals && totalEarned === 0n ? t('wallet.noWithdrawals') : undefined}
-              wei={withdrawals?.total}
-            />
-            {IS_MAINNET && (
-              <WalletBlock label="$PANAL" value={panalStr} hint={t('wallet.tokenOfficial')} suffix="PANAL" wei={panalBal} />
+          {/* Cada red con su bloque: Monad, la principal, arriba; Base debajo,
+              siempre (aunque esté a cero), para que se vea que la misma
+              wallet también recibe y paga allí. */}
+          <div className="flex flex-1 flex-col gap-5">
+            <RotuloDeRed cadena={CADENA_PRINCIPAL} etiqueta={t('wallet.redPrincipal')} />
+            <div className={`-mt-2 grid grid-cols-1 gap-5 sm:gap-8 ${IS_MAINNET ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
+              <WalletBlock label={t('wallet.available')} value={availableStr} wei={balance?.value} />
+              <WalletBlock label={t('wallet.inEscrow')} value={escrowStr} hint={escrowHint} wei={pendingEscrow} />
+              <WalletBlock
+                label={t('wallet.totalEarned')}
+                value={totalStr}
+                hint={withdrawals && totalEarned === 0n ? t('wallet.noWithdrawals') : undefined}
+                wei={withdrawals?.total}
+              />
+              {IS_MAINNET && (
+                <WalletBlock label="$PANAL" value={panalStr} hint={t('wallet.tokenOfficial')} suffix="PANAL" wei={panalBal} />
+              )}
+              {saldosEstables
+                .filter((e) => (e.valor ?? 0n) > 0n)
+                .map((e) => (
+                  <WalletBlock
+                    key={e.simbolo}
+                    label={e.simbolo}
+                    value={formatCompact(Number(formatUnits(e.valor!, e.decimales)))}
+                    suffix={e.simbolo}
+                  />
+                ))}
+            </div>
+            {BASE_ENABLED && (
+              <>
+                <RotuloDeRed cadena={CADENA_BASE} etiqueta={t('wallet.redSegunda')} />
+                <div className="-mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
+                  <WalletBlock
+                    label="ETH"
+                    value={ethBase ? formatMon4(Number(formatEther(ethBase.value))) : '—'}
+                    suffix="ETH"
+                  />
+                  <WalletBlock
+                    label="USDC"
+                    value={
+                      (usdcBase as bigint | undefined) !== undefined
+                        ? formatCompact(Number(formatUnits(usdcBase as bigint, 6)))
+                        : '—'
+                    }
+                    suffix="USDC"
+                  />
+                </div>
+                <p className="-mt-2 text-[0.75rem] text-ink-3">{t('wallet.mismaDireccion')}</p>
+              </>
             )}
-            {saldosEstables
-              .filter((e) => (e.valor ?? 0n) > 0n)
-              .map((e) => (
-                <WalletBlock
-                  key={e.simbolo}
-                  label={e.simbolo}
-                  value={formatCompact(Number(formatUnits(e.valor!, e.decimales)))}
-                  suffix={e.simbolo}
-                />
-              ))}
           </div>
 
           {/* Sparkline (solo con datos reales suficientes) + acciones */}
@@ -592,7 +678,7 @@ export default function WalletCard() {
                       <TxHash hash={txHash} className="rounded-full border border-line bg-cream px-4 py-2" />
                       <div className="flex w-full flex-col gap-2 sm:flex-row">
                         <a
-                          href={EXPLORER_TX(txHash)}
+                          href={explorerTxEn(cadena, txHash)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex flex-1 items-center justify-center gap-2 btn-monad px-5 py-3 text-[0.875rem] font-semibold"
@@ -637,7 +723,7 @@ export default function WalletCard() {
                       <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
                       <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
                       <a
-                        href={EXPLORER_TX(txHash)}
+                        href={explorerTxEn(cadena, txHash)}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -651,6 +737,33 @@ export default function WalletCard() {
                     <form onSubmit={submitSend} className="flex flex-col gap-4">
                       {/* El selector solo en mainnet: en testnet no hay token
                           que elegir, y una pestaña muerta sobra. */}
+                      {/* Por qué red: Base o Monad, cada una con sus monedas. */}
+                      {CADENAS_DE_PANAL.length > 1 && (
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-[0.8125rem] font-medium text-ink-2">{t('wallet.red')}</span>
+                          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('wallet.red')}>
+                            {CADENAS_DE_PANAL.map((c) => (
+                              <button
+                                key={c}
+                                type="button"
+                                role="radio"
+                                aria-checked={cadena === c}
+                                onClick={() => {
+                                  setCadena(c);
+                                  setAmount('');
+                                }}
+                                className={`rounded-xl border px-4 py-2.5 text-[0.8125rem] font-semibold transition-colors ${
+                                  cadena === c
+                                    ? 'border-honey bg-honey-soft text-ink'
+                                    : 'border-line bg-paper text-ink-2 hover:border-honey/50'
+                                }`}
+                              >
+                                {nombreDeCadena(c)}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       {IS_MAINNET && (
                         <div className="flex flex-col gap-1.5">
                           <span className="text-[0.8125rem] font-medium text-ink-2">{t('wallet.coin')}</span>
@@ -703,7 +816,7 @@ export default function WalletCard() {
                             <button
                               type="button"
                               onClick={() =>
-                                setAmount(formatUnits(maximo(moneda, monBal ?? 0n, saldoDe(moneda) ?? 0n), decimales))
+                                setAmount(formatUnits(maximo(moneda, monBal ?? 0n, saldoDe(moneda) ?? 0n, cadena), decimales))
                               }
                               className="text-[0.75rem] font-medium text-honey-deep underline-offset-2 hover:underline"
                             >
@@ -731,16 +844,16 @@ export default function WalletCard() {
                       {revision.aviso === 'poco-mon' && saldosListos && (
                         <p className="flex items-start gap-1.5 rounded-xl bg-honey-soft px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">
                           <TriangleAlert size={12} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
-                          {t('wallet.lowGas')}
+                          {enBase ? t('wallet.lowGasDe', { nativa }) : t('wallet.lowGas')}
                         </p>
                       )}
                       {wrongNetwork ? (
                         <button
                           type="button"
-                          onClick={switchToMonad}
+                          onClick={cambiarARedDePanal}
                           className="btn-monad inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold"
                         >
-                          {t('wallet.switchNetwork')}
+                          {t('wallet.switchNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
                         </button>
                       ) : (
                         <button
@@ -771,7 +884,9 @@ export default function WalletCard() {
                 <DialogContent className="w-[calc(100vw-2rem)] border-line bg-paper sm:max-w-sm">
                   <DialogHeader>
                     <DialogTitle className="font-display text-ink">{t('wallet.receiveTitle')}</DialogTitle>
-                    <DialogDescription className="text-ink-2">{t('wallet.receiveDesc')}</DialogDescription>
+                    <DialogDescription className="text-ink-2">
+                      {BASE_ENABLED ? t('wallet.receiveDescDos') : t('wallet.receiveDesc')}
+                    </DialogDescription>
                   </DialogHeader>
                   <div className="flex flex-col items-center gap-4 py-2">
                     <div className="rounded-xl bg-monad-soft p-3">

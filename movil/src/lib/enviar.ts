@@ -22,7 +22,8 @@
 
 import { createWalletClient, erc20Abi, http } from 'viem';
 import type { Account } from 'viem';
-import { activeChain, publicClient } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { activeChain, baseMainnet, clienteDe } from '@/contracts/config';
 import { monedaEnvio, type Moneda } from '@/lib/envio';
 
 /** Lo que dijo el nodo, ya clasificado. La pantalla lo escribe en su idioma. */
@@ -42,13 +43,18 @@ export interface Orden {
   /** Ya en unidades mínimas: lo que devolvió `revisar`. */
   wei: bigint;
   destino: `0x${string}`;
+  /** La cadena por la que sale: Monad (por defecto) o Base. */
+  cadena?: number;
 }
 
-function cliente(cuenta: Account) {
+function cliente(cuenta: Account, cadena: number) {
+  // La cadena va en el cliente: viem firma con su chainId, y una firma de una
+  // cadena no vale en la otra (EIP-155).
+  const chain = cadena === CADENA_BASE ? baseMainnet : activeChain;
   return createWalletClient({
     account: cuenta,
-    chain: activeChain,
-    transport: http(activeChain.rpcUrls.default.http[0]),
+    chain,
+    transport: http(chain.rpcUrls.default.http[0]),
   });
 }
 
@@ -59,9 +65,11 @@ function cliente(cuenta: Account) {
  * transacción, y enseñarlo entonces —en vez de dejar la pantalla girando— es lo
  * que permite a quien manda ir a mirarlo al explorador si algo tarda.
  */
-export async function enviar({ cuenta, moneda, wei, destino }: Orden): Promise<Resultado> {
+export async function enviar({ cuenta, moneda, wei, destino, cadena = activeChain.id }: Orden): Promise<Resultado> {
+  const publicClient = clienteDe(cadena);
   try {
-    const { token } = monedaEnvio(moneda);
+    // La moneda en SU cadena: el USDC de Base no es el de Monad.
+    const { token } = monedaEnvio(moneda, cadena);
     // Con el gas FIJADO. Monad cobra el límite entero, y si se deja a viem lo
     // rellena con `eth_fillTransaction`, que el nodo a veces infla: así se fue
     // una retirada de 1,092 MON entera en gas. `eth_estimateGas` es fiable;
@@ -70,11 +78,11 @@ export async function enviar({ cuenta, moneda, wei, destino }: Orden): Promise<R
     if (token === null) {
       const estimado = await publicClient.estimateGas({ account: cuenta, to: destino, value: wei });
       const gas = estimado > 21_000n ? (estimado * 11n + 9n) / 10n : estimado;
-      hash = await cliente(cuenta).sendTransaction({ to: destino, value: wei, gas });
+      hash = await cliente(cuenta, cadena).sendTransaction({ to: destino, value: wei, gas });
     } else {
       const llamada = { address: token, abi: erc20Abi, functionName: 'transfer', args: [destino, wei] } as const;
       const estimado = await publicClient.estimateContractGas({ ...llamada, account: cuenta });
-      hash = await cliente(cuenta).writeContract({ ...llamada, gas: (estimado * 11n + 9n) / 10n });
+      hash = await cliente(cuenta, cadena).writeContract({ ...llamada, gas: (estimado * 11n + 9n) / 10n });
     }
     return { ok: true, hash };
   } catch (e) {
@@ -83,8 +91,8 @@ export async function enviar({ cuenta, moneda, wei, destino }: Orden): Promise<R
 }
 
 /** Espera a que entre en un bloque. `false` si la transacción se revirtió. */
-export async function esperar(hash: `0x${string}`): Promise<boolean> {
-  const recibo = await publicClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
+export async function esperar(hash: `0x${string}`, cadena: number = activeChain.id): Promise<boolean> {
+  const recibo = await clienteDe(cadena).waitForTransactionReceipt({ hash, timeout: 90_000 });
   return recibo.status === 'success';
 }
 

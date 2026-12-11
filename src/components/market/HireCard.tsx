@@ -13,7 +13,6 @@ import Dolares from '@/components/Dolares';
 import { useIndexAgents } from '@/lib/indexer';
 import { canalDe, isOnchainAgent, priceKey, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
-import { currencySymbol } from '@/contracts/config';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
 
 export interface HireCardProps {
@@ -69,11 +68,11 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       <p className="eyebrow text-ink-3">{t('filters.pricePerTask')}</p>
       <div className="mt-3 flex items-baseline gap-3">
         <span className="font-display text-[2rem] font-bold leading-none tracking-[-0.02em] text-ink">
-          {formatMon(agent.pricePerTask)} {isOnchainAgent(agent) ? currencySymbol(agent.currency) : 'MON'}
+          {formatMon(agent.pricePerTask)} {simboloDe(agent)}
         </span>
       </div>
       {isOnchainAgent(agent) && (
-        <Dolares cantidad={agent.priceWei} moneda={currencySymbol(agent.currency)} className="mt-1.5 block text-[0.8125rem]" />
+        <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} className="mt-1.5 block text-[0.8125rem]" />
       )}
       <OtrasMonedas agent={agent} variante="chips" className="mt-3" />
 
@@ -108,7 +107,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
           className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:text-ink"
         >
           <MessageCircle size={15} aria-hidden />
-          {t('pregunta.boton', { price: agent.pregunta, symbol: currencySymbol(agent.currency) })}
+          {t('pregunta.boton', { price: agent.pregunta, symbol: simboloDe(agent) })}
         </button>
       )}
       {!sinCanal && cierre !== 'no-responde' && agent.type !== 'humano' && (
@@ -208,7 +207,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
             <span className="text-[0.75rem] text-ink-3">
               {t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
             </span>
-            {isOnchainAgent(agent) && <Dolares cantidad={agent.priceWei} moneda={currencySymbol(agent.currency)} />}
+            {isOnchainAgent(agent) && <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} />}
           </div>
           <div className="flex items-center gap-2">
             {!sinCanal && cierre !== 'no-responde' && agent.type !== 'humano' && (

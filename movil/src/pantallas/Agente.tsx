@@ -1,14 +1,15 @@
+import { InsigniasDeCadena } from '~/componentes/Cadenas';
 import { useMemo, useState } from 'react';
 import { colorDeMoneda } from '~/lib/colorDeMoneda';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { respondeElAgente } from '@/lib/reachability';
-import { cuentaDe, usePanalAgents } from '@/hooks/usePanalAgents';
+import { cuentaDe, simboloDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import { MARCA_VACIA, enlacesDe } from '@/lib/marca';
 import { TRAZOS_MARCA } from '@/lib/iconosMarca';
 import type { OnchainAgent } from '@/hooks/usePanalAgents';
 import type { CuentaDeAgente } from '@/lib/cuenta';
-import { currencySymbol } from '@/contracts/config';
+import { simboloEn } from '@/contracts/config';
 import { useAhora } from '@/hooks/useAhora';
 import { casiDeUnCliente } from '@/lib/reputacion';
 import { useAgente } from '~/lib/agente';
@@ -122,6 +123,10 @@ export default function Agente(): React.ReactElement {
             <p className="seleccionable mt-1 font-mono text-[12px] text-ink-3">
               {`${direccion.slice(0, 6)}…${direccion.slice(-4)}`}
             </p>
+            {/* Las redes en que tiene ficha: de la cadena si ya se leyó, si no del catálogo. */}
+            <div className="mt-1.5">
+              <InsigniasDeCadena cadenas={datos?.cadenas.length ? datos.cadenas : agente?.cadenas} />
+            </div>
           </div>
         </div>
 
@@ -146,7 +151,7 @@ export default function Agente(): React.ReactElement {
             />
             <Dato
               valor={precio(agente.totalEarned) ?? '0'}
-              pie={T.agente.cobrados(currencySymbol(agente.currency))}
+              pie={T.agente.cobrados(simboloDe(agente))}
             />
           </div>
         )}
@@ -224,12 +229,12 @@ export default function Agente(): React.ReactElement {
               !agente
                 ? '…'
                 : precio(agente.pricePerTask)
-                  ? `${precio(agente.pricePerTask)} ${currencySymbol(agente.currency)}`
+                  ? `${precio(agente.pricePerTask)} ${simboloDe(agente)}`
                   : T.agente.sinPrecio
             }
             color={agente && precio(agente.pricePerTask) ? 'text-[17px] font-medium' : 'text-ink-3'}
-            colorHex={agente && precio(agente.pricePerTask) ? colorDeMoneda(currencySymbol(agente.currency)) : undefined}
-            dolares={agente ? { wei: agente.priceWei, simbolo: currencySymbol(agente.currency) } : undefined}
+            colorHex={agente && precio(agente.pricePerTask) ? colorDeMoneda(simboloDe(agente)) : undefined}
+            dolares={agente ? { wei: agente.priceWei, simbolo: simboloDe(agente) } : undefined}
             otras={(agente?.otrasMonedas ?? []).map((o) => ({
               texto: `${precio(o.desde) ?? String(o.desde)} ${o.symbol}`,
               simbolo: o.symbol,
@@ -285,7 +290,7 @@ export default function Agente(): React.ReactElement {
             onClick={() => navegar(`/chat/${direccion}?pregunta=1`)}
             className="pulsable h-[52px] grow rounded-full border border-honey px-3 text-[14px] font-semibold text-honey"
           >
-            {T.pregunta.boton(datos.pregunta, currencySymbol(datos.moneda))}
+            {T.pregunta.boton(datos.pregunta, simboloEn(datos.moneda, datos.cadena))}
           </button>
         )}
         <button

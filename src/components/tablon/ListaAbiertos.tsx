@@ -14,7 +14,7 @@ import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
 import { Lock, TriangleAlert } from 'lucide-react';
 import { formatUnits, parseUnits, type Address } from 'viem';
-import { decimalesDe } from '@/contracts/config';
+import { cadenaDeTarea, decimalesDe } from '@/contracts/config';
 import {
   CATEGORIAS_TABLON,
   ModoTablon,
@@ -280,14 +280,14 @@ function TarjetaAbierta({
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end">
           <div className="flex items-baseline justify-between gap-3 sm:flex-col sm:items-end sm:gap-0">
             {seleccion && <span className="text-[0.6875rem] uppercase tracking-[0.08em] text-ink-3">{t('tablon.presupuesto')}</span>}
-            <Importe wei={job.importe} moneda={job.moneda} className="text-right text-[0.9375rem] font-semibold" />
+            <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.9375rem] font-semibold" />
           </div>
           {!esMio &&
             (seleccion ? (
               miOferta ? (
                 <div className="flex flex-col items-end gap-1.5 text-right">
                   <span className="text-[0.75rem] text-ink-2">
-                    {t('tablon.tuOferta', { n: cantidad(miOferta.precio, job.moneda), moneda: simboloDe(job.moneda), dur: duracion(miOferta.plazoEntregaS) })}
+                    {t('tablon.tuOferta', { n: cantidad(miOferta.precio, job.moneda), moneda: simboloDe(job.moneda, cadenaDeTarea(job.id)), dur: duracion(miOferta.plazoEntregaS) })}
                   </span>
                   <div className="flex gap-1.5">
                     <button type="button" onClick={() => setOfertando((v) => !v)} disabled={ocupado !== null} className={BOTON_LINEA}>
@@ -344,7 +344,7 @@ function FormOferta({ job, previa, onHecho }: { job: EncargoConReglas; previa?: 
   const { t } = useTranslation();
   const duracion = useDuracion();
   const { ejecutar, ocupado } = useFirmaDelTablon();
-  const simbolo = simboloDe(job.moneda);
+  const simbolo = simboloDe(job.moneda, cadenaDeTarea(job.id));
   // Sin separadores de miles: el campo se relee como número. Con `cantidad()`
   // salía «100,000», la coma pasaba a punto y la oferta se mandaba por 100.
   const [precio, setPrecio] = useState(formatUnits(previa?.precio ?? job.importe, decimalesDe(job.moneda)));
@@ -391,7 +391,7 @@ function FormOferta({ job, previa, onHecho }: { job: EncargoConReglas; previa?: 
           {previa ? t('tablon.oferta.cambiar') : t('tablon.oferta.enviar')}
         </button>
       </div>
-      {precioWei !== null && precioWei > 0n && <Importe wei={precioWei} moneda={job.moneda} className="text-[0.75rem] text-ink-3" enLinea />}
+      {precioWei !== null && precioWei > 0n && <Importe wei={precioWei} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-[0.75rem] text-ink-3" enLinea />}
       <p className="text-[0.75rem] leading-relaxed text-ink-3">
         {porEncima ? t('tablon.oferta.porEncima') : t('tablon.oferta.pista')}
       </p>

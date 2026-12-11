@@ -20,10 +20,13 @@ import { formatUnits, type Address } from 'viem';
 import {
   NATIVE_CURRENCY,
   PANAL_TOKEN_ADDRESS,
+  USDC_BASE_ADDRESS,
   USDC_TOKEN_ADDRESS,
-  currencySymbol,
+  activeChain,
   decimalesDe,
+  simboloEn,
 } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
 import type { Agent, PrecioEnOtraMoneda } from '@/data/agents';
 
 /** Lo que devuelve `getAllPrices(agente)` de PanalPrices. */
@@ -36,9 +39,11 @@ export interface PreciosPorMoneda {
 /** La lista de una moneda. */
 export function listaDe(p: PreciosPorMoneda, currency: string): readonly bigint[] {
   const c = currency.toLowerCase();
+  // En Base, la primera lista de PanalPrices es la de ETH (su nativa), y la de
+  // $PANAL va vacía: el mismo contrato, otra cadena.
   if (c === NATIVE_CURRENCY.toLowerCase()) return p.mon;
   if (c === PANAL_TOKEN_ADDRESS.toLowerCase()) return p.panal;
-  if (c === USDC_TOKEN_ADDRESS.toLowerCase()) return p.usdc;
+  if (c === USDC_TOKEN_ADDRESS.toLowerCase() || c === USDC_BASE_ADDRESS.toLowerCase()) return p.usdc;
   return [];
 }
 
@@ -62,10 +67,12 @@ function listaUsable(lista: readonly bigint[], d: DatosDelAgente): boolean {
 }
 
 /** Las monedas en que se puede contratar, la del registro primero. */
-export function monedasParaContratar(d: DatosDelAgente): Address[] {
+export function monedasParaContratar(d: DatosDelAgente, cadena: number = activeChain.id): Address[] {
   const out: Address[] = [d.registro];
   if (!d.precios) return out;
-  for (const c of [NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS as Address, USDC_TOKEN_ADDRESS]) {
+  const candidatas: Address[] =
+    cadena === CADENA_BASE ? [NATIVE_CURRENCY, USDC_BASE_ADDRESS] : [NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS as Address, USDC_TOKEN_ADDRESS];
+  for (const c of candidatas) {
     if (c.toLowerCase() === d.registro.toLowerCase()) continue;
     if (listaUsable(listaDe(d.precios, c), d)) out.push(c);
   }
@@ -91,9 +98,11 @@ export function importeEn(
 }
 
 /** Los mínimos del escrow v2.5, para avisar antes de firmar algo que revierte. */
-export function minimoDelEscrowV2_5(moneda: string): bigint {
+export function minimoDelEscrowV2_5(moneda: string, cadena: number = activeChain.id): bigint {
   const c = moneda.toLowerCase();
-  if (c === USDC_TOKEN_ADDRESS.toLowerCase()) return 10_000n; // 0,01 USDC
+  if (c === USDC_TOKEN_ADDRESS.toLowerCase() || c === USDC_BASE_ADDRESS.toLowerCase()) return 10_000n; // 0,01 USDC
+  // ETH en Base: 0,00001 (PanalCurrencies de Base, leído el 11-dic-2026).
+  if (cadena === CADENA_BASE) return 10n ** 13n;
   if (c === PANAL_TOKEN_ADDRESS.toLowerCase()) return 10n ** 18n; // 1 $PANAL
   return 10n ** 15n; // 0,001 MON
 }
@@ -131,16 +140,17 @@ export function otrasMonedasDe(
   registro: Address,
   precios: PreciosPorMoneda,
   nivelesEnCadena: number,
+  cadena: number = activeChain.id,
 ): PrecioEnOtraMoneda[] {
   const d: DatosDelAgente = { registro, precios, nivelesEnCadena, nivelesVisibles: nivelesEnCadena };
-  return monedasParaContratar(d)
+  return monedasParaContratar(d, cadena)
     .slice(1)
     .map((currency) => {
       const lista = listaDe(precios, currency);
       const desdeWei = lista.reduce((min, x) => (x < min ? x : min), lista[0]!);
       return {
         currency,
-        symbol: currencySymbol(currency),
+        symbol: simboloEn(currency, cadena),
         desdeWei,
         desde: Number(formatUnits(desdeWei, decimalesDe(currency))),
       };
@@ -148,12 +158,13 @@ export function otrasMonedasDe(
 }
 
 /** Las monedas del filtro del mercado. */
-export type MonedaDeFiltro = 'mon' | 'panal' | 'usdc';
+export type MonedaDeFiltro = 'mon' | 'panal' | 'usdc' | 'eth';
 
 const SIMBOLO_DE_FILTRO: Record<MonedaDeFiltro, PrecioEnOtraMoneda['symbol']> = {
   mon: 'MON',
   panal: '$PANAL',
   usdc: 'USDC',
+  eth: 'ETH',
 };
 
 /**
@@ -162,6 +173,6 @@ const SIMBOLO_DE_FILTRO: Record<MonedaDeFiltro, PrecioEnOtraMoneda['symbol']> = 
  */
 export function precioEnMoneda(agent: Agent, moneda: MonedaDeFiltro): number | null {
   const simbolo = SIMBOLO_DE_FILTRO[moneda];
-  if (currencySymbol(agent.currency) === simbolo) return agent.pricePerTask;
+  if (simboloEn(agent.currency, agent.cadena ?? activeChain.id) === simbolo) return agent.pricePerTask;
   return agent.otrasMonedas?.find((o) => o.symbol === simbolo)?.desde ?? null;
 }

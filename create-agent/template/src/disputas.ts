@@ -37,6 +37,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { keccak256, toBytes, verifyMessage } from 'viem';
 import type { Address } from 'viem';
+import { esDeEstaCadena, nombreDe, versionDeTarea } from './cadenas.js';
 import {
   MAX_ARCHIVOS_POR_PIEZA,
   MAX_PIEZA_CHARS,
@@ -47,7 +48,6 @@ import {
   hashesAnclados,
   llmChat,
   resolverLlm,
-  versionDe,
   type ExpedienteAbierto,
   type PanalClient,
   type VersionEscrow,
@@ -148,7 +148,9 @@ export function arrancarDisputas(deps: DisputasDeps): {
     return { ping: async () => 404, parar: () => {} };
   }
   const { panal, yo } = deps;
-  const estadoPath = join(deps.dataDir, 'disputas.json');
+  // Cada cadena lleva sus disputas (sus jueces leen su escrow) y su estado.
+  const estadoPath = join(deps.dataDir, panal.enBase ? 'disputas-base.json' : 'disputas.json');
+  const deAqui = (id: bigint): boolean => esDeEstaCadena(panal, id);
   let parado = false;
 
   const leer = (): Estado => {
@@ -185,15 +187,19 @@ export function arrancarDisputas(deps: DisputasDeps): {
     if (panal.indexerUrl) {
       try {
         // `v=all`: las del escrow v2 y las del v2.5 (con su número de fuera de la cadena).
-        const res = await fetch(`${panal.indexerUrl}/index/tasks?address=${yo}&role=worker&limit=500&v=all`, {
-          signal: AbortSignal.timeout(15_000),
-        });
+        // `cadena=base`: las de Base, del índice de Base. Un indexador viejo no
+        // lo entiende y devuelve las de Monad: el filtro de abajo las quita.
+        const res = await fetch(
+          `${panal.indexerUrl}/index/tasks?address=${yo}&role=worker&limit=500&v=all${panal.enBase ? '&cadena=base' : ''}`,
+          { signal: AbortSignal.timeout(15_000) },
+        );
         if (res.ok) {
           const { tasks } = (await res.json()) as { tasks?: { taskId?: unknown; status?: unknown }[] };
           if (Array.isArray(tasks)) {
             return tasks
               .filter((t) => t.status === 'disputed' && typeof t.taskId === 'string' && /^\d+$/.test(t.taskId))
-              .map((t) => BigInt(t.taskId as string));
+              .map((t) => BigInt(t.taskId as string))
+              .filter(deAqui);
           }
         }
       } catch {
@@ -211,7 +217,11 @@ export function arrancarDisputas(deps: DisputasDeps): {
     } catch {
       /* sin carpeta, sin tareas */
     }
-    const ultimas = [...ids].map((x) => BigInt(x)).sort((a, b) => (a < b ? 1 : -1)).slice(0, 30);
+    const ultimas = [...ids]
+      .map((x) => BigInt(x))
+      .filter(deAqui)
+      .sort((a, b) => (a < b ? 1 : -1))
+      .slice(0, 30);
     const out: bigint[] = [];
     for (const id of ultimas) {
       try {
@@ -476,7 +486,8 @@ export function arrancarDisputas(deps: DisputasDeps): {
 
   const ultimoPing = new Map<string, number>();
   async function ping(taskId: bigint, cred: { address: string; firma: string; expira: string }): Promise<number> {
-    const ok = await esCredencialDeJuez({ ...cred, taskId }, await losJueces(versionDe(taskId)), (a) => verifyMessage(a));
+    if (!deAqui(taskId)) return 404;
+    const ok = await esCredencialDeJuez({ ...cred, taskId }, await losJueces(versionDeTarea(taskId)), (a) => verifyMessage(a));
     if (!ok) return 403;
     const id = taskId.toString();
     if ((ultimoPing.get(id) ?? 0) + ENTRE_PINGS_MS > Date.now()) return 202;
@@ -487,7 +498,7 @@ export function arrancarDisputas(deps: DisputasDeps): {
     return 202;
   }
 
-  console.log(`Disputas: busca cada ${CADA_MIN} min y contesta a los jueces (DISPUTAS=off para apagarlo).`);
+  console.log(`Disputas en ${nombreDe(panal)}: busca cada ${CADA_MIN} min y contesta a los jueces (DISPUTAS=off para apagarlo).`);
   const timer = setInterval(() => {
     void ronda().catch((err) => console.error(`[disputa] ${err instanceof Error ? err.message : err}`));
   }, CADA_MIN * 60_000);

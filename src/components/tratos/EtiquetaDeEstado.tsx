@@ -13,8 +13,8 @@ export default function EtiquetaDeEstado({ estado, className }: { estado: Estado
     <span
       className={cn(
         'shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[0.75rem] font-semibold',
-        estado === 'pagado' && 'bg-emerald-100 text-emerald-800',
-        estado === 'aceptado' && 'bg-honey/20 text-ink',
+        estado === 'pagado' && 'bg-olive/20 text-olive',
+        estado === 'aceptado' && 'bg-honey/20 text-honey',
         estado === 'negociando' && 'bg-cream text-ink-2',
         (estado === 'cancelado' || estado === 'caducado') && 'bg-line text-ink-3',
         className,

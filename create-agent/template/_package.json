@@ -9,10 +9,11 @@
     "register": "tsx src/register.ts",
     "doctor": "tsx src/doctor.ts",
     "precios": "tsx src/precios.ts",
+    "base": "tsx src/base.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@panal/sdk": "^0.43.0",
+    "@panal/sdk": "^0.44.0",
     "unpdf": "^1.8.1",
     "dotenv": "^17.0.0",
     "tsx": "^4.19.0",

@@ -10,7 +10,22 @@ import LanguageSwitcher from '@/components/LanguageSwitcher';
 import SocialIcons from '@/components/SocialIcons';
 import { SOCIALS } from '@/lib/socials';
 import { Hexagon } from 'lucide-react';
-import { EXPLORER_ADDRESS, EXPLORER_HOME, IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
+import { BASE_ENABLED, CADENA_PRINCIPAL, EXPLORER_ADDRESS, EXPLORER_HOME, IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
+import { BASE_MAINNET, CADENA_BASE } from '@panal/sdk';
+import { InsigniaDeCadena } from '@/components/Cadenas';
+
+/** Los contratos de Panal en Base, con los mismos nombres que los de Monad. */
+const CONTRATOS_BASE: ReadonlyArray<readonly [string, string]> = [
+  ['PanalRegistry', BASE_MAINNET.registry],
+  ['PanalEscrow', BASE_MAINNET.escrow],
+  ['PanalReputation', BASE_MAINNET.reputation],
+  ['PanalMultisig', BASE_MAINNET.owner],
+  ['PanalNames', BASE_MAINNET.names],
+  ['PanalTablon', BASE_MAINNET.tablon],
+  ['PanalBans', BASE_MAINNET.bans],
+  ['PanalPrices', BASE_MAINNET.prices],
+  ['PanalCurrencies', BASE_MAINNET.currencies],
+];
 import marcaGucclabs from '@/assets/brand/gucclabs-mark.png';
 
 const COLUMNS: Array<{ title: string; links: Array<{ label: string; to?: string; href?: string }> }> = [
@@ -48,7 +63,9 @@ const COLUMNS: Array<{ title: string; links: Array<{ label: string; to?: string;
       { label: 'footer.about', to: '/nosotros' },
       { label: 'footer.privacy', to: '/privacy' },
       { label: 'footer.terms', to: '/terms' },
+      // Las dos redes de Panal: Monad, la principal, primero; Base, la segunda.
       { label: 'Monad', href: 'https://monad.xyz' },
+      { label: 'Base', href: 'https://base.org' },
       { label: 'footer.explorer', href: EXPLORER_HOME },
     ],
   },
@@ -170,14 +187,30 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* Bloque de contratos */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-coal-line pt-8">
-          {CONTRACTS.map((c) => (
-            <span key={c.id} className="inline-flex items-center gap-2 font-mono text-[12px] text-coal-mute">
-              {c.name}
-              <TxHash hash={c.address} className="text-coal-text/80 hover:text-honey" />
-            </span>
-          ))}
+        {/* Bloque de contratos: los de Monad, la principal, y debajo los de
+            Base, la segunda. Cada fila con su insignia: la misma dirección de
+            un contrato no es la misma en las dos redes. */}
+        <div className="flex flex-col gap-4 border-t border-coal-line pt-8">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            {BASE_ENABLED && <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />}
+            {CONTRACTS.map((c) => (
+              <span key={c.id} className="inline-flex items-center gap-2 font-mono text-[12px] text-coal-mute">
+                {c.name}
+                <TxHash hash={c.address} className="text-coal-text/80 hover:text-honey" />
+              </span>
+            ))}
+          </div>
+          {BASE_ENABLED && (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <InsigniaDeCadena cadena={CADENA_BASE} />
+              {CONTRATOS_BASE.map(([nombre, direccion]) => (
+                <span key={nombre} className="inline-flex items-center gap-2 font-mono text-[12px] text-coal-mute">
+                  {nombre}
+                  <TxHash hash={direccion} className="text-coal-text/80 hover:text-honey" />
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Fila inferior */}

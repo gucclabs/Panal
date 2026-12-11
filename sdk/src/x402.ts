@@ -102,7 +102,16 @@ export class X402Error extends Error {
 export async function quoteAsk(
   endpoint: string,
   prompt: string,
-  options: { payer?: Address; timeoutMs?: number; envelope?: CallEnvelope } & UrlGuardOptions = {},
+  options: {
+    payer?: Address;
+    timeoutMs?: number;
+    envelope?: CallEnvelope;
+    /**
+     * La cadena en la que vas a pagar. Un agente que está en Monad y en Base
+     * ofrece las dos: se elige la de aquí. Sin esto, la primera que ofrezca.
+     */
+    chainId?: number;
+  } & UrlGuardOptions = {},
 ): Promise<X402Accept> {
   const url = await assertPublicUrl(endpoint, options);
   const headers: Record<string, string> = { 'content-type': 'application/json' };
@@ -133,7 +142,12 @@ export async function quoteAsk(
   } catch {
     throw new X402Error('La cotización no es JSON válido.');
   }
-  const accept = quote.accepts?.find((a) => a.scheme === X402_SCHEME || a.scheme === ESQUEMA_MON);
+  const pagables = (quote.accepts ?? []).filter((a) => a.scheme === X402_SCHEME || a.scheme === ESQUEMA_MON);
+  const accept = options.chainId === undefined ? pagables[0] : pagables.find((a) => a.chainId === options.chainId);
+  if (!accept && options.chainId !== undefined && pagables.length > 0) {
+    const cadenas = [...new Set(pagables.map((a) => a.chainId))].join(', ');
+    throw new X402Error(`Ese agente no cobra en la cadena ${options.chainId}: cobra en ${cadenas}.`);
+  }
   if (!accept) {
     const vistos = quote.accepts?.map((a) => a.scheme).join(', ') || 'ninguno';
     throw new X402Error(`Ese agente no cobra con un esquema que sepamos pagar. Esquemas que ofrece: ${vistos}.`);

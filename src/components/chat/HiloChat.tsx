@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { useWalletClient } from 'wagmi';
+import { useSwitchChain, useWalletClient } from 'wagmi';
 import { formatUnits } from 'viem';
 import { Download, FileText, Loader2, Paperclip, Send, TriangleAlert, X } from 'lucide-react';
 import { FileVerificationError, type HashedFile, type X402Accept } from '@panal/sdk';
@@ -53,6 +53,8 @@ import { claveDeEntrada, encargosDelCliente, fusionarHilo } from '@/lib/conversa
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { activeChain, currencySymbol } from '@/contracts/config';
+import { ensureChain } from '@/lib/ensureChain';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import FirmarMensajeDialog from '@/components/chat/FirmarMensajeDialog';
@@ -79,8 +81,9 @@ export interface HiloChatProps {
 
 export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloChatProps) {
   const { t } = useTranslation();
-  const { address, connected, connect } = useWallet();
+  const { address, connected, connect, chainId } = useWallet();
   const { data: walletClient } = useWalletClient();
+  const { switchChainAsync } = useSwitchChain();
   const { tasks, refetch } = useMyTasks();
 
   /**
@@ -113,7 +116,14 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   const [clavePrevia, setClavePrevia] = useState(claveHilo);
   const [mensajes, setMensajes] = useState<Mensaje[]>(() => (address ? leerHilo(address, agente) : []));
   /** `undefined` = todavía no se sabe · `null` = no cobra por llamada. */
-  const [cobro, setCobro] = useState<CobroPorLlamada | null | undefined>(botUrl ? undefined : null);
+  const [cobroLeido, setCobro] = useState<CobroPorLlamada | null | undefined>(botUrl ? undefined : null);
+  /**
+   * Pagar los mensajes en Base en vez de en Monad (la principal). Solo cuenta
+   * si el agente cobra también allí.
+   */
+  const [chatEnBase, setChatEnBase] = useState(false);
+  const cobro = cobroLeido && chatEnBase && cobroLeido.enBase ? cobroLeido.enBase : cobroLeido;
+  const cadenaDelChat = cobro?.chainId ?? activeChain.id;
   const [borrador, setBorrador] = useState('');
   const [cotizacion, setCotizacion] = useState<X402Accept | null>(null);
   const [pidiendo, setPidiendo] = useState(false);
@@ -130,6 +140,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
     setClavePrevia(claveHilo);
     setMensajes(address ? leerHilo(address, agente) : []);
     setCobro(botUrl ? undefined : null);
+    setChatEnBase(false);
     setCotizacion(null);
     setAdjuntos([]);
   }
@@ -227,6 +238,12 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   /** Paso 2: firmar y enviar. Aquí es donde se cobra. */
   const confirmar = useCallback(async () => {
     if (!cobro || !cotizacion || !walletClient || !address) return;
+    // La wallet en la red del pago: MetaMask no firma un permiso de otra
+    // cadena que la que tiene puesta. Si no cambia, no se firma nada.
+    if (!(await ensureChain({ connected, chainId: chainId ?? activeChain.id, switchChainAsync }, cadenaDelChat))) {
+      toast.error(t('chat.sendFailed'), { description: t('wallet.wrongChainToastDesc', { network: cadenaDelChat === activeChain.id ? 'Monad' : 'Base' }) });
+      return;
+    }
     const texto = borrador.trim();
     const conArchivos = adjuntos;
     setCotizacion(null);
@@ -280,7 +297,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         // la rechazaba por pasarse del tope.
         topeMaximo: BigInt(cotizacion.amount),
         cotizacion,
-        chainId: activeChain.id,
+        chainId: cadenaDelChat,
         archivos,
       });
       setMensajes(
@@ -304,7 +321,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
       setSubiendo(false);
       setEnviando(false);
     }
-  }, [cobro, cotizacion, walletClient, address, borrador, adjuntos, agente, t]);
+  }, [cobro, cotizacion, walletClient, address, borrador, adjuntos, agente, t, connected, chainId, switchChainAsync, cadenaDelChat]);
 
   const puedeEnviar = estadoCobro === 'listo' && connected && borrador.trim().length > 0 && !enviando && !pidiendo;
 
@@ -481,6 +498,34 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               </button>
             </div>
 
+            {/* Si el agente cobra también en Base: en qué red se pagan los
+                mensajes. Monad, la principal, primero y por defecto. */}
+            {cobroLeido?.enBase && (
+              <div className="mt-2 flex items-center gap-2 px-1" role="radiogroup" aria-label={t('hire.red')}>
+                <span className="text-[0.6875rem] text-ink-3">{t('hire.red')}</span>
+                {[activeChain.id, cobroLeido.enBase.chainId!].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={c === cadenaDelChat}
+                    disabled={enviando || pidiendo}
+                    onClick={() => {
+                      setChatEnBase(c !== activeChain.id);
+                      setCotizacion(null);
+                    }}
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors disabled:opacity-50',
+                      c === cadenaDelChat
+                        ? 'border-honey bg-honey-soft text-honey-deep'
+                        : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                    )}
+                  >
+                    <InsigniaDeCadena cadena={c} className="px-1" />
+                  </button>
+                ))}
+              </div>
+            )}
             {/* El precio, siempre. Y la limitación del historial, dicha una vez. */}
             <p className="mt-2 px-1 text-[0.6875rem] leading-snug text-ink-3">
               {estadoCobro === 'leyendo'

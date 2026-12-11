@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { falloDePregunta } from '@/lib/agentMetadata';
-import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { useQuery } from '@tanstack/react-query';
 import { formatEther, parseUnits } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import {
-  PANAL_REGISTRY_V3_ADDRESS,
-  direccionDeMoneda,
-  falloDePrecio,
-  publicClient,
+  CADENA_PRINCIPAL,
+  CADENAS_DE_PANAL,
+  clienteDe,
+  falloDePrecioEn,
+  monedaEn,
+  monedasDeLaCadena,
+  nombreDeCadena,
+  registroDe,
   type SimboloMoneda,
 } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { ensureChain } from '@/lib/ensureChain';
 import { esFaltaDeReserva, monHaciaArriba, reservaParaContrato, type Reserva } from '@/lib/reservaDeGas';
 import Icono from '~/componentes/Icono';
 import CamposMarca from '~/componentes/CamposMarca';
@@ -54,11 +61,20 @@ export default function Alta(): React.ReactElement {
   const [params] = useSearchParams();
   const tipo: TipoDeAgente = params.get('tipo') === 'persona' ? 'persona' : 'bot';
   const [precio, setPrecio] = useState('');
-  /** La moneda del registro: desde el registro V3, cualquiera de la lista. */
-  const [simbolo, setSimbolo] = useState<SimboloMoneda>('$PANAL');
+  /**
+   * En qué red se da de alta: Monad por defecto (la principal); Base, la
+   * segunda, a un toque. La misma wallet puede tener ficha en las dos: es el
+   * mismo agente.
+   */
+  const [cadena, setCadena] = useState<number>(CADENA_PRINCIPAL);
+  const enBase = cadena === CADENA_BASE;
+  /** La moneda del registro, de las de esa red (Base: USDC o ETH). */
+  const [simboloElegido, setSimbolo] = useState<SimboloMoneda | 'ETH'>(enBase ? 'USDC' : '$PANAL');
+  const ofrecidas = monedasDeLaCadena(cadena);
+  const simbolo: SimboloMoneda | 'ETH' = ofrecidas.includes(simboloElegido) ? simboloElegido : ofrecidas[0]!;
   /** Lo que cobra por contestar una pregunta (solo personas). Vacío: no contesta preguntas. */
   const [precioPregunta, setPrecioPregunta] = useState('');
-  const falloPregunta = tipo === 'persona' ? falloDePregunta(precioPregunta, simbolo) : null;
+  const falloPregunta = tipo === 'persona' ? falloDePregunta(precioPregunta, simbolo === 'ETH' ? 'MON' : simbolo) : null;
   /** Logo y enlaces del creador. Todo opcional; lo vacío no escribe nada. */
   const [marca, setMarca] = useState<Marca>(MARCA_VACIA);
   const T = useTextos();
@@ -66,11 +82,32 @@ export default function Alta(): React.ReactElement {
   const A = tipo === 'persona' ? { ...T.alta, ...T.altaPersona } : T.alta;
 
   const { writeContract, data: hash, isPending, error } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const { switchChainAsync } = useSwitchChain();
+  const [otraRed, setOtraRed] = useState(false);
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  useAvisoDeRecibo(recibo, hash, cadena);
 
-  // Ya registrado: no se puede volver a dar de alta la misma wallet.
+  // Ya registrado: el nombre, de la ficha que haya (Monad o Base).
   const { data: yaEs } = useFicha(connected ? (address ?? undefined) : undefined);
+  /**
+   * ¿Ya tiene ficha EN ESTA RED? Es lo que bloquea el alta: en la otra red sí
+   * puede darse de alta (mismo agente, otra cadena), y el registro de cada
+   * una rechaza un segundo alta de la misma wallet.
+   */
+  const { data: yaEnEstaRed } = useQuery({
+    queryKey: ['alta-registrado-en', cadena, address?.toLowerCase()],
+    enabled: connected && !!address,
+    staleTime: 20_000,
+    queryFn: async () => {
+      const f = (await clienteDe(cadena).readContract({
+        address: registroDe(cadena),
+        abi: panalRegistryV2Abi,
+        functionName: 'getAgent',
+        args: [address as `0x${string}`],
+      })) as { registeredAt: bigint };
+      return f.registeredAt > 0n;
+    },
+  });
 
   // Del llavero salen los candidatos, y se marca si alguno es el conectado.
   const [delLlavero] = useState(() => listar());
@@ -83,8 +120,8 @@ export default function Alta(): React.ReactElement {
   // Una persona no escribe dirección: recibe en el buzón de Panal, a su nombre.
   const donde = tipo === 'persona' ? (address ? urlDeBuzon(address) : '') : bot;
   const ficha = armarFicha(nombre, descripcion, donde, marca, [], tipo, [], tipo === 'persona' ? precioPregunta.replace(',', '.') : '');
-  const falloDelPrecio = precio.trim() ? falloDePrecio(precio, simbolo) : null;
-  const wei = parsear(precio, simbolo);
+  const falloDelPrecio = precio.trim() ? falloDePrecioEn(precio, simbolo, cadena) : null;
+  const wei = parsear(precio, simbolo, cadena);
   /**
    * Lo que falta para la reserva de gas de Monad, mirado antes de firmar.
    * El porqué entero está en `lib/reservaDeGas.ts`, que comparte con la web.
@@ -92,7 +129,7 @@ export default function Alta(): React.ReactElement {
   const [faltaGas, setFaltaGas] = useState<Reserva | null>(null);
   const [mirandoGas, setMirandoGas] = useState(false);
   const trabajando = isPending || recibo.isLoading || mirandoGas;
-  const listo = connected && !!nombre.trim() && wei !== null && !yaEs?.registrado && falloPregunta === null;
+  const listo = connected && !!nombre.trim() && wei !== null && yaEnEstaRed === false && falloPregunta === null;
 
   return (
     <div className="flex min-h-0 grow flex-col">
@@ -123,9 +160,15 @@ export default function Alta(): React.ReactElement {
                 ? A.delLlavero
                 : A.laConectada}
             </p>
-            {yaEs?.registrado && (
+            {yaEs?.registrado && yaEnEstaRed && (
               <p className="mt-2 text-[12px] leading-[1.5] text-terra">
                 {A.yaRegistrada(yaEs.nombre)}
+              </p>
+            )}
+            {/* Con ficha en la otra red: el alta aquí es el mismo agente, no otro. */}
+            {yaEs?.registrado && yaEnEstaRed === false && (
+              <p className="mt-2 text-[12px] leading-[1.5] text-ink-2">
+                {T.alta.mismoAgente(yaEs.nombre, nombreDeCadena(cadena))}
               </p>
             )}
           </div>
@@ -219,6 +262,33 @@ export default function Alta(): React.ReactElement {
           titulo={tipo === 'persona' ? T.altaPersona.tuMarca : undefined}
         />
 
+        {/* En qué red: Monad (la principal) o Base. Cada una, su registro y sus monedas. */}
+        {CADENAS_DE_PANAL.length > 1 && (
+          <>
+            <Titulo>{T.encargar.red}</Titulo>
+            <div className="grid shrink-0 grid-cols-2 gap-2" role="radiogroup" aria-label={T.encargar.red}>
+              {CADENAS_DE_PANAL.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={cadena === c}
+                  onClick={() => {
+                    setCadena(c);
+                    setFaltaGas(null);
+                    setOtraRed(false);
+                  }}
+                  className={`pulsable tocable rounded-[12px] border py-2.5 text-[13px] font-semibold ${
+                    cadena === c ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
+                  }`}
+                >
+                  {nombreDeCadena(c)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
         <Titulo>{A.loQueCobra}</Titulo>
         <div className="flex shrink-0 items-center gap-2.5 rounded-[14px] border border-line p-3.5">
           <input
@@ -228,8 +298,8 @@ export default function Alta(): React.ReactElement {
             placeholder="0"
             className="min-w-0 grow bg-transparent font-mono text-[22px] text-ink outline-none placeholder:text-ink-3"
           />
-          <div className="flex shrink-0 gap-1.5">
-            {(['$PANAL', 'MON', 'USDC'] as const).map((m) => (
+          <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+            {ofrecidas.map((m) => (
               <button
                 key={m}
                 type="button"
@@ -299,6 +369,10 @@ export default function Alta(): React.ReactElement {
           </p>
         )}
 
+        {otraRed && (
+          <p className="shrink-0 px-1 text-[12px] text-terra">{T.encargar.otraRed(nombreDeCadena(cadena))}</p>
+        )}
+
         {error && (
           <p className="shrink-0 px-1 text-[12px] text-terra">
             {esFaltaDeReserva(error)
@@ -312,14 +386,21 @@ export default function Alta(): React.ReactElement {
         <button
           type="button"
           onClick={async () => {
-            const args = [ficha, wei!, direccionDeMoneda(simbolo)] as const;
+            const args = [ficha, wei!, monedaEn(cadena, simbolo)] as const;
+            // La wallet, en la red del alta: la firma de una no vale en la otra.
+            setOtraRed(false);
+            if (!(await ensureChain({ connected, chainId: null, switchChainAsync }, cadena))) {
+              setOtraRed(true);
+              return;
+            }
             // Antes de firmar: una wallet recién cargada con «lo justo» no
             // cubre lo que Monad reserva, y el rechazo no dice cuánto falta.
-            if (address) {
+            // Base no reserva así: allí no hace falta mirarlo.
+            if (address && !enBase) {
               setMirandoGas(true);
-              const reserva = await reservaParaContrato(publicClient as never, {
+              const reserva = await reservaParaContrato(clienteDe(cadena) as never, {
                 account: address as `0x${string}`,
-                address: PANAL_REGISTRY_V3_ADDRESS,
+                address: registroDe(cadena),
                 abi: panalRegistryV2Abi as never,
                 functionName: 'registerAgent',
                 args,
@@ -332,10 +413,11 @@ export default function Alta(): React.ReactElement {
             }
             setFaltaGas(null);
             writeContract({
-              address: PANAL_REGISTRY_V3_ADDRESS,
+              address: registroDe(cadena),
               abi: panalRegistryV2Abi,
               functionName: 'registerAgent',
               args,
+              chainId: cadena,
             });
           }}
           disabled={!listo || trabajando}
@@ -344,7 +426,7 @@ export default function Alta(): React.ReactElement {
           {trabajando ? A.firmando : A.firmarAlta}
         </button>
         <p className="shrink-0 px-1 text-[11.5px] leading-[1.5] text-ink-3">
-          {A.pieGas}
+          {enBase ? A.pieGasBase : A.pieGas}
         </p>
       </div>
     </div>
@@ -392,8 +474,8 @@ function Campo({
  * más decimales de los que tiene (USDC lleva 6) o por debajo del mínimo de la
  * lista, que el registro V3 rechazaría.
  */
-function parsear(texto: string, simbolo: SimboloMoneda): bigint | null {
+function parsear(texto: string, simbolo: SimboloMoneda | 'ETH', cadena: number): bigint | null {
   const limpio = texto.trim().replace(',', '.');
-  if (falloDePrecio(limpio, simbolo) !== null) return null;
+  if (falloDePrecioEn(limpio, simbolo, cadena) !== null) return null;
   return parseUnits(limpio, simbolo === 'USDC' ? 6 : 18);
 }

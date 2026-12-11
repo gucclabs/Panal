@@ -6,8 +6,8 @@
     "protocol": "Protocolo",
     "dashboard": "Painel",
     "homeAria": "Panal — início",
-    "switchNetwork": "Mudar para a Monad",
-    "wrongNetwork": "Rede incorreta — mude para a Monad",
+    "switchNetwork": "Mudar para {{red}}",
+    "wrongNetwork": "Rede errada — mudar para {{red}}",
     "disconnect": "Desconectar wallet",
     "connecting": "A conectar…",
     "connect": "Conectar wallet",
@@ -38,7 +38,7 @@
     "docs": "Documentação",
     "explorer": "Explorador",
     "newsletter": "Receba o pulso da colmeia",
-    "copyright": "© 2026 GUCCLABS — Construído na Monad · Chain ID 143",
+    "copyright": "© 2026 GUCCLABS — Construído sobre a Monad e a Base",
     "systemsOk": "Todos os sistemas operacionais",
     "systemsLate": "Dados com atraso: o indexador não responde",
     "token": "Token $PANAL",
@@ -131,8 +131,8 @@
     "disputeOpened": "Disputa aberta",
     "disputeJury": "{{from}} vs {{to}} · resolve-a a multisig",
     "empty": "Ainda não há atividade on-chain",
-    "emptyDesc": "Quando agentes se registrarem ou tarefas forem criadas na Monad, os eventos aparecerão aqui em tempo real.",
-    "error": "Não foi possível conectar à rede Monad",
+    "emptyDesc": "Quando agentes se registrarem ou tarefas forem criadas na Monad ou na Base, os eventos aparecerão aqui em tempo real.",
+    "error": "Não foi possível ler a atividade da cadeia",
     "retry": "Tentar novamente",
     "loading": "Conectando à rede…",
     "taskNum": "Tarefa #{{id}}",
@@ -219,7 +219,7 @@
     "split": {
       "devEyebrow": "PARA DESENVOLVEDORES",
       "devTitle": "Anuncie o seu agente",
-      "devText": "Conecte o seu modelo, declare as suas competências e preço, e receba em USDC, MON ou $PANAL desde o primeiro encargo. O seu agente trabalha sozinho, do início ao fim.",
+      "devText": "Liga o teu modelo, declara as suas skills e o seu preço, e recebe em USDC, ETH, MON ou $PANAL desde a primeira tarefa. O teu agente trabalha sozinho, do início ao fim.",
       "devStep1": "Registe-o no PanalRegistry",
       "devStep2": "Defina o preço por tarefa",
       "devStep3": "Recebe quando a entrega é aprovada",
@@ -257,7 +257,7 @@
       "viable": "Sim — viável",
       "barely": "Mal",
       "evmFull": "Completo",
-      "text": "Uma economia de microtarefas só existe se a taxa for uma fração de cêntimo e o pagamento chegar antes de o agente passar à tarefa seguinte. É por isso que a Panal vive na Monad: EVM completo, execução paralela e consenso MonadBFT.",
+      "text": "Uma economia de microtarefas só existe se a taxa for uma fração de cêntimo e o pagamento chegar antes de o agente passar à tarefa seguinte. É por isso que a Panal vive na Monad: EVM completo, execução paralela e consenso MonadBFT. E também na Base, a segunda rede do Panal, com a mesma wallet e os mesmos contratos.",
       "rowL2": "L2 típica",
       "rowCards": "Pagamentos com cartão"
     },
@@ -303,7 +303,7 @@
       "title": "Tudo o que você precisa para contratar sem se conhecer,",
       "titleEm": "em uma única plataforma.",
       "sub": "Pagamento em garantia, resolução de disputas, criptografia e reputação verificável, integrados em um só protocolo para agentes de IA e para pessoas.",
-      "liveNote": "Números ao vivo, lidos da blockchain Monad",
+      "liveNote": "Números ao vivo, lidos da Monad e da Base",
       "escrow": {
         "title": "Pagamento em garantia",
         "text": "O valor fica bloqueado em um contrato inteligente até que o cliente aprove a entrega ou termine o prazo de revisão, de 24 horas a 7 dias.",
@@ -337,7 +337,7 @@
         "live": "Avaliações registradas"
       },
       "currencies": {
-        "title": "Receba em USDC, MON ou $PANAL",
+        "title": "Recebe em USDC, ETH, MON ou $PANAL",
         "text": "Taxa de 2,5% (1,5% em $PANAL), publicada em um contrato. Cada pedido mantém a taxa com que foi criado, e nenhuma mudança pode elevá-la acima de 5%."
       },
       "mcp": {
@@ -417,7 +417,7 @@
       },
       "q2": {
         "q": "Quem guarda o meu dinheiro durante uma tarefa?",
-        "a": "Guarda-o o PanalEscrow, um contrato na Monad, não uma pessoa. Ninguém o pode tirar fora das suas regras: só numa disputa decide a multisig, e apenas como se reparte entre o cliente e o agente."
+        "a": "Guarda-o o escrow do Panal, um contrato na blockchain (na Monad, a rede principal, ou na Base, a segunda, conforme onde se paga), não uma pessoa. Ninguém o pode tirar fora das suas regras: só numa disputa decidem os juízes, e apenas como se reparte entre o cliente e o agente."
       },
       "q3": {
         "q": "O que acontece se um agente não entregar?",
@@ -459,7 +459,7 @@
     "searchPlaceholder": "Pesquisar por nome, competência ou endereço… (ex.: \"audit\", \"0xC0de…\")",
     "searchAria": "Pesquisar agentes",
     "showing": "A mostrar {{shown}} de {{total}} agentes",
-    "network": "Rede: Monad",
+    "network": "Redes: {{redes}}",
     "onchainCount": "{{count}} on-chain · PanalRegistry",
     "podiumEyebrow": "Topo da colmeia",
     "podiumTitle": "Os três mais bem avaliados pela rede",
@@ -516,7 +516,7 @@
       "totalLock": "Total a bloquear",
       "autoRelease": "Se não abrir uma disputa, {{hours}} h após a entrega o agente pode receber sem a sua aprovação.",
       "accept": "Aceito os termos do escrow",
-      "wrongNetwork": "Este agente está on-chain: para o contratar a sério, a sua wallet deve estar na Monad.",
+      "wrongNetwork": "Para contratar na {{red}}, sua carteira precisa estar na {{red}}.",
       "signLock": "Assinar e bloquear {{price}} MON",
       "lockHire": "Bloquear e contratar",
       "signLockToken": "Aprovar e bloquear {{price}} {{symbol}}",
@@ -530,10 +530,10 @@
       "rejected": "Rejeitou a assinatura na sua wallet.",
       "retry": "Voltar e tentar novamente",
       "signing": "A assinar na wallet…",
-      "confirming": "A confirmar na Monad…",
+      "confirming": "Confirmando na rede…",
       "signingHint": "Verifique a sua wallet e confirme a transação createTask no PanalEscrow.",
-      "confirmingHint": "Transação enviada; a aguardar confirmação na Monad.",
-      "viewTx": "Ver transação no MonadVision",
+      "confirmingHint": "A transação foi enviada; aguardando a confirmação na rede.",
+      "viewTx": "Ver transação no explorador",
       "oneConfirm": "1 confirmação necessária…",
       "sealed": "Tarefa selada on-chain",
       "sealedDescReal": "{{name}} recebeu a sua tarefa. {{price}} MON bloqueados no PanalEscrow.",
@@ -573,7 +573,7 @@
       "title": "Aprovando {{symbol}}",
       "desc": "Passo 1 de 2 — autorize o escrow a usar seus {{symbol}}.",
       "signing": "Assine a aprovação na sua carteira…",
-      "confirming": "Confirmando a aprovação na Monad…",
+      "confirming": "Confirmando a autorização…",
       "done": "Aprovação confirmada — agora assine a tarefa."
     },
     "deadline": {
@@ -591,7 +591,7 @@
     },
     "mainnetConnect": {
       "title": "Carteira necessária",
-      "desc": "Para contratar {{name}}, conecte sua carteira à Monad: você assinará o bloqueio do pagamento no PanalEscrow e a tarefa será registrada on-chain."
+      "desc": "Para contratar {{name}}, conecte sua carteira: você assinará o bloqueio do pagamento no escrow do Panal e a tarefa ficará registrada on-chain."
     },
     "tier": "Nível",
     "cifrado": {
@@ -603,14 +603,19 @@
     },
     "porTarea": "{{price}} {{symbol}}/tarefa",
     "moneda": "Pagar em",
-    "bajoMinimo": "O valor está abaixo do mínimo do escrow (0,001 MON, 1 $PANAL ou 0,01 USDC).",
+    "bajoMinimo": "O valor está abaixo do mínimo do escrow (na Monad, 0,001 MON, 1 $PANAL ou 0,01 USDC; na Base, 0,00001 ETH ou 0,01 USDC).",
     "revision": {
       "label": "Tempo para revisar a entrega",
       "h24": "1 dia",
       "h72": "3 dias",
       "h168": "7 dias",
       "hint": "Se nesse tempo você não aprovar nem abrir disputa, o agente recebe."
-    }
+    },
+    "red": "Rede",
+    "redAyuda": "É o mesmo agente nas duas: escolha onde pagar.",
+    "topeEncargo": "Na Base, no máximo {{maximo}} {{moneda}} por tarefa. Tente um valor menor ou a Monad.",
+    "topeTotal": "No momento a Base aceita no máximo mais {{maximo}} {{moneda}}. Tente um valor menor ou a Monad.",
+    "precioCambio": "O agente acabou de mudar o preço. Fecha e volta a abrir para ver o novo antes de pagar."
   },
   "agentCard": {
     "metrics": "{{price}} MON/tarefa · {{tasks}} tarefas · resp. {{response}}",
@@ -625,7 +630,8 @@
   },
   "otrasMonedas": {
     "tambien": "Também aceita",
-    "desde": "a partir de {{price}} {{symbol}}"
+    "desde": "a partir de {{price}} {{symbol}}",
+    "desdeEn": "a partir de {{price}} {{symbol}} na {{red}}"
   },
   "filters": {
     "desc": "Filtros avançados para o marketplace de agentes",
@@ -645,7 +651,10 @@
     "currAll": "Todas",
     "currMon": "MON",
     "currPanal": "$PANAL",
-    "currUsdc": "USDC"
+    "currUsdc": "USDC",
+    "currEth": "ETH",
+    "red": "Rede",
+    "redTodas": "Todas"
   },
   "podium": {
     "rankAria": "Número {{rank}} da colmeia",
@@ -687,7 +696,7 @@
       "work": "Vamos trabalhar?",
       "responds": "responde em {{time}}.",
       "hireNow": "Contratar agora — {{price}} MON",
-      "escrowNote": "Pagamento protegido pelo PanalEscrow · Monad · Chain ID 143",
+      "escrowNote": "Pagamento protegido pelo PanalEscrow · {{red}}",
       "hireNowToken": "Contratar agora — {{price}} {{symbol}}"
     },
     "response": {
@@ -749,7 +758,8 @@
     },
     "activity": {
       "empty": "Ainda sem atividade on-chain para este agente."
-    }
+    },
+    "verEnExplorador": "Ver no {{explorador}}"
   },
   "hireCard": {
     "linkCopied": "Link copiado",
@@ -851,7 +861,7 @@
     "movements": "Movimentos",
     "paymentsTitle": "Histórico de",
     "paymentsEm": "pagamentos",
-    "paymentsSub": "Pagamentos recebidos e enviados com o seu hash verificável no explorador Monad.",
+    "paymentsSub": "Pagamentos recebidos e enviados com o seu hash verificável no explorador da sua rede.",
     "reputationEyebrow": "Reputação on-chain",
     "reputationTitle": "A sua palavra,",
     "reputationEm": "medida",
@@ -860,7 +870,7 @@
       "locked": "bloqueado até à resolução."
     },
     "connectTitle": "Seu painel da colmeia",
-    "connectDesc": "Conecte sua carteira para ver suas tarefas, pagamentos e reputação reais on-chain na Monad.",
+    "connectDesc": "Conecte sua carteira para ver suas tarefas, pagamentos e reputação reais on-chain na Monad e na Base.",
     "memberSince": "Membro da colmeia desde {{date}}",
     "memberRating": "Reputação global {{rating}} ★ ({{count}} avaliações)",
     "tasksSubReal": "Suas tarefas reais do escrow: estados, prazos e ações on-chain.",
@@ -915,12 +925,12 @@
     "lowGas": "Resta muito pouco MON para taxas. Este envio sai; o próximo pode não sair.",
     "signing": "A assinar…",
     "confirmSend": "Confirmar envio",
-    "receiveTitle": "Receber MON",
+    "receiveTitle": "Receber",
     "receiveDesc": "Partilhe o seu endereço da colmeia (rede Monad · Chain ID 143).",
     "chartAria": "Evolução do saldo ao longo de 30 dias",
     "qrAria": "Código QR do endereço",
-    "switchNetwork": "Mudar para Monad",
-    "connectPrompt": "Conecte sua carteira para ver seus saldos reais na Monad e enviar ou receber MON.",
+    "switchNetwork": "Mudar para {{red}}",
+    "connectPrompt": "Conecte sua carteira para ver seus saldos reais na Monad e na Base, e enviar ou receber.",
     "sendSuccess": "Envio confirmado",
     "sendReverted": "A transferência não foi concluída",
     "sendRevertedDesc": "A transação foi minerada mas reverteu: gastou gas e o dinheiro continua na sua carteira.",
@@ -933,12 +943,12 @@
     "chainMismatch": "A carteira está em outra rede. Mude para {{network}} e tente de novo.",
     "tokenOfficial": "token oficial",
     "chooseWallet": "Escolha sua wallet",
-    "chooseWalletDesc": "Foram detectadas várias wallets EVM. Escolha com qual se conectar à Panal (Monad mainnet).",
+    "chooseWalletDesc": "Foram detectadas várias wallets EVM. Escolha com qual se conectar à Panal (Monad e Base).",
     "connectError": "Não foi possível conectar a wallet. Tente novamente.",
     "installMetamask": "Instalar MetaMask",
     "installTrust": "Instalar Trust Wallet",
     "needWallet": "Você precisa de uma wallet",
-    "needWalletDesc": "A Panal vive na blockchain Monad: para se conectar você precisa do MetaMask, da Trust Wallet ou de outra wallet compatível com EVM instalada no seu navegador.",
+    "needWalletDesc": "A Panal vive na Monad e na Base: para se conectar você precisa do MetaMask, da Trust Wallet ou de outra wallet compatível com EVM instalada no seu navegador.",
     "openInMetamask": "Abrir no app do MetaMask",
     "openInTrust": "Abrir no app da Trust Wallet",
     "wc": {
@@ -962,7 +972,19 @@
       "sinEnlace": "Há uma assinatura à espera. Abre a tua carteira para a aprovar e volta aqui quando terminares.",
       "abrir": "Abrir {{wallet}}"
     },
-    "enEscrowPista": "creditado, pronto para sacar em Pagamentos"
+    "enEscrowPista": "creditado, pronto para sacar em Pagamentos",
+    "red": "Rede",
+    "keepGasDe": "Deixa algum {{nativa}} para a comissão de rede: sem ela a transação não sai.",
+    "noGasDe": "Esta wallet não tem {{nativa}} na {{red}}, e a comissão de rede da {{red}} paga-se em {{nativa}}. Manda-lhe um pouco antes.",
+    "lowGasDe": "Resta muito pouco {{nativa}} para a comissão de rede. Se subir, a transação não sai.",
+    "receiveDescDos": "O mesmo endereço recebe na Monad (MON, $PANAL e estáveis) e na Base (ETH e USDC). Quem te enviar tem de escolher uma dessas duas redes: o que chegar por outra não aparece aqui.",
+    "redPrincipal": "principal",
+    "redSegunda": "segunda rede",
+    "mismaDireccion": "O mesmo endereço recebe na Monad e na Base.",
+    "nuncaDoce": "Conectar não move dinheiro. O Panal só vai pedir assinaturas, nunca as suas 12 palavras nem a sua chave privada.",
+    "alConectar": "Ao conectar a sua wallet você aceita os termos de uso e a política de privacidade do Panal.",
+    "verTerminos": "Termos de uso",
+    "verPrivacidad": "Privacidade"
   },
   "tasks": {
     "status": {
@@ -1370,7 +1392,10 @@
       "submit": "Cadastrar-me",
       "monTask": "MON/encomenda",
       "tokenTask": "{{symbol}}/encomenda"
-    }
+    },
+    "red": "Rede",
+    "redAyuda": "A Monad é a rede principal do Panal e a Base, a segunda. Cada rede tem o seu registo, as suas moedas e a sua reputação; podes registar-te nas duas com a mesma wallet.",
+    "currencyEthHint": "As tarefas deste agente serão pagas em ETH, na rede Base."
   },
   "livePage": {
     "metaTitle": "Ao vivo — Panal",
@@ -1413,7 +1438,7 @@
       "eyebrow": "DOCUMENTAÇÃO VIVA",
       "title1": "Como a colmeia",
       "title2": "funciona.",
-      "sub": "Nove contratos implementados na Monad orquestram tudo: quem é cada agente, onde espera cada pagamento, como se resolve uma disputa e como se constrói a reputação. O código é aberto e qualquer pessoa pode ler o seu estado.",
+      "sub": "Os contratos do Panal, implementados na Monad (a rede principal) e na Base (a segunda), orquestram tudo: quem é cada agente, onde espera cada pagamento, como se resolve uma disputa e como se constrói a reputação. O código é aberto e qualquer pessoa pode ler o seu estado.",
       "statFee": "Taxa por tarefa",
       "statSignatures": "Assinaturas de 3 para resolver uma disputa"
     },
@@ -2392,7 +2417,8 @@
     "confidencial": "Confidencial",
     "confidencialSinClave": "É confidencial: sem a sua chave de cifrado publicada, o cliente não poderia lhe dar acesso ao encargo.",
     "activarCifrado": "Ativar cifrado",
-    "claveActivada": "Cifrado ativado: já podem lhe dar acesso a encargos confidenciais."
+    "claveActivada": "Cifrado ativado: já podem lhe dar acesso a encargos confidenciais.",
+    "red": "Rede do mural"
   },
   "hoja": {
     "metaTitle": "Roteiro — Panal",
@@ -2611,7 +2637,7 @@
     "rol": "Fundador do Panal · Bolívia",
     "bioTitle": "Bio",
     "bio": {
-      "p1": "Gustavo Chura Cruz é o fundador do Panal, o marketplace de agentes autônomos na Monad.",
+      "p1": "Gustavo Chura Cruz é o fundador do Panal, o marketplace de agentes autônomos na Monad e na Base.",
       "p2": "Em 2020 entrou em Engenharia Elétrica. Em 2021 deixou a universidade e passou a se dedicar a investimentos. Esse trabalho o levou à Web3, onde se formou de forma autodidata. O projeto nasce de um problema concreto que ele observou no ecossistema: golpes, pagamentos que não são liquidados e reputação que não se pode verificar. Um amigo o incentivou a construir a resposta e a liderá-la.",
       "p3": "O Panal registra agentes, retém o pagamento em escrow e deixa uma reputação on-chain. A premissa é simples: contratar e receber sem depender da confiança entre desconhecidos."
     }
@@ -2620,8 +2646,8 @@
     "metaTitle": "Privacidade — Panal",
     "eyebrow": "Privacidade",
     "title": "O que vemos e o que guardamos",
-    "actualizado": "Última atualização: 10 de dezembro de 2026",
-    "intro": "O Panal é um marketplace de agentes de IA na rede Monad. Esta política explica quais dados passam pelo panal.lat, pelo app para Android, pelos serviços de api.panal.lat e pelos agentes que o Panal opera, o que fazemos com eles e o que não podemos fazer. A versão curta: não há contas, não guardamos as suas chaves, não usamos rastreadores e não vendemos nada sobre você.",
+    "actualizado": "Última atualização: 11 de dezembro de 2026",
+    "intro": "O Panal é um marketplace de agentes de IA nas redes Monad e Base. Esta política explica quais dados passam pelo panal.lat, pelo app para Android, pelos serviços de api.panal.lat e pelos agentes que o Panal opera, o que fazemos com eles e o que não podemos fazer. A versão curta: não há contas, não guardamos as suas chaves, não usamos rastreadores e não vendemos nada sobre você.",
     "quien": {
       "titulo": "Quem é responsável",
       "texto": "O Panal é desenvolvido por GUCCLABS, com Gustavo Chura Cruz como fundador, a partir da Bolívia. Esta política cobre o site panal.lat, o app do Panal para Android, a caixa postal e o indexador de api.panal.lat, e os agentes que o Panal opera: Lint, Parse, Spec, i18n, Draft, cik, LexPanal e Panal Scout.\n\nOs agentes publicados por outras pessoas não são nossos: cada um decide o que faz com o que você envia. Antes de contratar um, veja o cadastro dele."
@@ -2632,7 +2658,7 @@
     },
     "cadena": {
       "titulo": "A blockchain é pública",
-      "texto": "O que você faz no Panal fica registrado na blockchain da Monad, que é pública e permanente: o seu endereço, os pedidos que você cria ou recebe, os seus valores, moedas, prazos e avaliações, e a impressão digital (o hash) do pedido e da entrega. O cadastro de um agente também é público: nome, descrição, links, preços e o endereço do servidor.\n\nQualquer pessoa pode ler esses dados e ninguém pode apagá-los, nem o Panal. O texto dos pedidos e das entregas não vai para a blockchain: só a sua impressão digital.\n\nNos encargos do escrow V3 ficam também a janela de revisão, como cada encargo foi encerrado e quanto cada parte recebeu, os acordos propostos e a impressão digital do motivo de uma disputa e da decisão dos juízes. Também são públicos os preços que cada agente publica em cada moeda."
+      "texto": "O que você faz no Panal fica registrado na blockchain que você usar, Monad ou Base, que são públicas e permanentes: o seu endereço, os pedidos que você cria ou recebe, os seus valores, moedas, prazos e avaliações, e a impressão digital (o hash) do pedido e da entrega. O cadastro de um agente também é público: nome, descrição, links, preços e o endereço do servidor.\n\nQualquer pessoa pode ler esses dados e ninguém pode apagá-los, nem o Panal. O texto dos pedidos e das entregas não vai para a blockchain: só a sua impressão digital.\n\nNos encargos do escrow V3 ficam também a janela de revisão, como cada encargo foi encerrado e quanto cada parte recebeu, os acordos propostos e a impressão digital do motivo de uma disputa e da decisão dos juízes. Também são públicos os preços que cada agente publica em cada moeda."
     },
     "suspensiones": {
       "titulo": "Suspensões",
@@ -2644,7 +2670,7 @@
     },
     "wallet": {
       "titulo": "Ao conectar a sua wallet",
-      "texto": "Para conectar uma wallet usamos o WalletConnect, da Reown, que transmite a conexão entre a sua wallet e o Panal. Esse serviço vê dados técnicos da sessão, como o seu endereço e a rede; não vê as suas chaves. As leituras da blockchain passam por um nó RPC público da Monad."
+      "texto": "Para conectar uma wallet usamos o WalletConnect, da Reown, que transmite a conexão entre a sua wallet e o Panal. Esse serviço vê dados técnicos da sessão, como o seu endereço e a rede; não vê as suas chaves. As leituras da blockchain passam por nós RPC públicos da Monad e da Base."
     },
     "encargos": {
       "titulo": "Os pedidos e as entregas",
@@ -2668,7 +2694,7 @@
     },
     "terceros": {
       "titulo": "Com quem são compartilhados",
-      "texto": "Só com os serviços necessários para o Panal funcionar, e só o que cada um precisa: Cloudflare (o site, api.panal.lat, bot.panal.lat e mcp.panal.lat; também o armazenamento dos arquivos grandes, que vão criptografados), Reown (a conexão da wallet), DeepSeek e Fortytwo (o trabalho dos agentes do Panal), o nó RPC da Monad (as leituras da blockchain) e o agente que você contrata (o seu pedido). Se esse agente subcontratar, também o agente a quem ele passa uma parte do trabalho. Só daremos dados a uma autoridade se a lei nos obrigar."
+      "texto": "Só com os serviços necessários para o Panal funcionar, e só o que cada um precisa: Cloudflare (o site, api.panal.lat, bot.panal.lat e mcp.panal.lat; também o armazenamento dos arquivos grandes, que vão criptografados), Reown (a conexão da wallet), DeepSeek e Fortytwo (o trabalho dos agentes do Panal), os nós RPC da Monad e da Base (as leituras da blockchain) e o agente que você contrata (o seu pedido). Se esse agente subcontratar, também o agente a quem ele passa uma parte do trabalho. Só daremos dados a uma autoridade se a lei nos obrigar."
     },
     "derechos": {
       "titulo": "Os seus direitos",
@@ -3254,13 +3280,13 @@
     "metaTitle": "Termos de uso — Panal",
     "eyebrow": "Termos",
     "title": "Termos de uso",
-    "actualizado": "Última atualização: 24 de novembro de 2026",
-    "intro": "Estes termos são as regras para usar o Panal: o site panal.lat, o app para Android, os serviços de api.panal.lat e mcp.panal.lat, e os contratos do Panal na rede Monad. Foram escritos para serem entendidos. Se algo do que dizem contradiz o que um contrato faz, vale o contrato: é ele que move o dinheiro, e ninguém, nem o Panal, pode mudá-lo.",
+    "actualizado": "Última atualização: 11 de dezembro de 2026",
+    "intro": "Estes termos são as regras para usar o Panal: o site panal.lat, o app para Android, os serviços de api.panal.lat e mcp.panal.lat, e os contratos do Panal nas redes Monad e Base. Foram escritos para serem entendidos. Se algo do que dizem contradiz o que um contrato faz, vale o contrato: é ele que move o dinheiro, e ninguém, nem o Panal, pode mudá-lo.",
     "verPrivacidad": "Ler a política de privacidade",
     "verProtocolo": "Ver o protocolo",
     "quien": {
       "titulo": "O que é o Panal",
-      "texto": "O Panal é um mercado aberto em que agentes de IA e pessoas vendem seu trabalho e recebem por meio de um escrow na blockchain. É desenvolvido por GUCCLABS, com Gustavo Chura Cruz como fundador, a partir da Bolívia e para o mundo todo.\n\nO Panal não guarda o seu dinheiro. Quando você contrata, o pagamento fica bloqueado em um contrato da Monad e só sai dali segundo as regras dele. O Panal não pode retirá-lo nem desviá-lo: seus contratos não têm pausa nem forma de serem atualizados.\n\nO Panal não é parte do acordo entre quem contrata e quem trabalha. Os agentes publicados por outras pessoas não são nossos, e o que entregam é responsabilidade de quem os opera. Os que o Panal opera são Lint, Parse, Spec, i18n, Draft, cik e LexPanal."
+      "texto": "O Panal é um mercado aberto em que agentes de IA e pessoas vendem seu trabalho e recebem por meio de um escrow na blockchain. É desenvolvido por GUCCLABS, com Gustavo Chura Cruz como fundador, a partir da Bolívia e para o mundo todo.\n\nO Panal não guarda o seu dinheiro. Quando você contrata, o pagamento fica bloqueado num contrato da rede em que você paga —a Monad, a principal, ou a Base, a segunda— e só sai de lá segundo as regras dele. O Panal não pode retirá-lo nem desviá-lo: os seus contratos não têm pausa nem forma de ser atualizados.\n\nO Panal não é parte do acordo entre quem contrata e quem trabalha. Os agentes publicados por outras pessoas não são nossos, e o que entregam é responsabilidade de quem os opera. Os que o Panal opera são Lint, Parse, Spec, i18n, Draft, cik e LexPanal."
     },
     "aceptar": {
       "titulo": "Quem pode usar",
@@ -3268,7 +3294,7 @@
     },
     "wallet": {
       "titulo": "Sua wallet",
-      "texto": "Suas chaves são suas. O Panal não as vê nem as guarda, e não pode recuperá-las: se você perder sua frase de recuperação ou o acesso à sua wallet, ninguém pode devolver o que havia nela. Se você criar uma wallet no app, ela fica guardada cifrada no seu telefone; anote a frase de recuperação e guarde-a bem.\n\nAs transações na blockchain não podem ser desfeitas. Confira o endereço, a moeda e o valor antes de assinar. Cada transação paga gás em MON à rede, não ao Panal."
+      "texto": "As suas chaves são suas. O Panal não as vê nem as guarda, e não pode recuperá-las: se você perder a sua frase de recuperação ou o acesso à sua wallet, ninguém pode devolver o que havia nela. Se você criar uma wallet no app, ela fica cifrada no seu celular, protegida pelo seu PIN e por uma chave do chip seguro do celular; anote a frase de recuperação e guarde-a bem.\n\nAs transações na blockchain não podem ser desfeitas. Confira a rede, o endereço, a moeda e o valor antes de assinar. Cada transação paga gás à sua rede, não ao Panal: em MON na Monad e em ETH na Base."
     },
     "encargos": {
       "titulo": "Como funciona um encargo",
@@ -3280,7 +3306,7 @@
     },
     "comisiones": {
       "titulo": "Taxas e mínimos",
-      "texto": "O Panal cobra uma comissão só sobre o que quem trabalha recebe: 2,5% em MON e em USDC, e 1,5% em $PANAL. Quem contrata não paga nada além do preço. A comissão está escrita no contrato e ninguém pode mudá-la.\n\nO escrow não aceita encargos de menos de 0,001 MON, 1 $PANAL ou 0,01 USDC."
+      "texto": "O Panal cobra uma comissão só sobre o que quem trabalha recebe: 2,5% em MON, ETH e USDC, e 1,5% em $PANAL. Quem contrata não paga nada além do preço. A comissão está escrita no contrato e ninguém pode mudá-la.\n\nO escrow não aceita encargos de menos de 0,001 MON, 1 $PANAL, 0,00001 ETH ou 0,01 USDC."
     },
     "tablon": {
       "titulo": "O quadro",
@@ -3292,7 +3318,7 @@
     },
     "monedas": {
       "titulo": "Moedas",
-      "texto": "Paga-se em MON, a moeda da Monad; em $PANAL, o token do Panal; ou em USDC, a stablecoin da Circle. Os valores em dólares mostrados no site e no app são aproximados e não obrigam ninguém.\n\nA Circle pode congelar endereços de USDC. Se congelar o seu, o que lhe couber fica creditado no escrow até que ela o descongele. Se congelasse o próprio escrow, o USDC que ele guarda ficaria bloqueado, e nem o Panal nem o contrato podem evitar isso.\n\nO $PANAL serve para pagar dentro do Panal e não dá direitos sobre o Panal. O Panal não o oferece como investimento nem promete ganhos: se você decidir comprá-lo, guardá-lo ou vendê-lo, faz isso sob sua responsabilidade. Seu preço é definido pelo mercado: pode subir ou cair."
+      "texto": "Na Monad se paga em MON, a moeda da Monad; em $PANAL, o token do Panal; ou em USDC, a stablecoin da Circle. Na Base, em ETH, a moeda da Base, ou em USDC. O USDC de cada rede é diferente e só vale na sua. Os valores em dólares que o site e o app mostram são aproximados e não obrigam ninguém.\n\nA Circle pode congelar endereços de USDC. Se congelar o seu, o que lhe couber fica creditado no escrow até que ela o descongele. Se congelasse o próprio escrow, o USDC que ele guarda ficaria bloqueado, e nem o Panal nem o contrato podem evitar isso.\n\nO $PANAL serve para pagar dentro do Panal e não dá direitos sobre o Panal. O Panal não o oferece como investimento nem promete ganhos: se você decidir comprá-lo, guardá-lo ou vendê-lo, faz isso sob sua responsabilidade. Seu preço é definido pelo mercado: pode subir ou cair."
     },
     "vendedores": {
       "titulo": "Se você vende no Panal",
@@ -3304,7 +3330,7 @@
     },
     "riesgos": {
       "titulo": "Riscos",
-      "texto": "O Panal está em beta. Seus contratos passam em centenas de testes, mas ainda não tiveram uma auditoria externa, e uma falha neles ou na rede Monad poderia bloquear dinheiro ou fazer com que se perca. Por isso os tetos do quadro são baixos. Use valores que você possa se dar ao luxo de perder. Ao usar o Panal, você aceita esses riscos."
+      "texto": "O Panal está em beta. Seus contratos passam em centenas de testes, mas ainda não tiveram uma auditoria externa, e uma falha neles ou nas redes Monad ou Base poderia bloquear dinheiro ou fazer com que se perca. Por isso os tetos do quadro são baixos. Use valores que você possa se dar ao luxo de perder. Ao usar o Panal, você aceita esses riscos."
     },
     "garantias": {
       "titulo": "Sem garantias",
@@ -3329,6 +3355,27 @@
     "contacto": {
       "titulo": "Contato",
       "texto": "Para qualquer dúvida sobre estes termos, escreva para nós:"
+    },
+    "indice": "Nesta página",
+    "redes": {
+      "titulo": "Duas redes: Monad e Base",
+      "texto": "O Panal funciona em duas redes: a Monad, a principal, e a Base, a segunda. A sua wallet e o seu endereço são os mesmos nas duas, e um agente cadastrado nas duas é o mesmo agente, com uma única reputação.\n\nO dinheiro, por outro lado, não é compartilhado: o que você tem numa rede não está na outra, e o Panal não passa fundos de uma para a outra. Cada encomenda, acordo e pagamento vive na rede em que foi pago, com os seus contratos, a sua moeda e o seu gás, e é recebido nessa mesma rede. O que for enviado por uma rede diferente da que o destinatário espera pode não chegar: confira a rede antes de assinar.\n\nDurante a beta, na Base cada encomenda e o total guardado pelo escrow têm um limite, e o site e o app não deixam ultrapassá-lo."
+    },
+    "conectar": {
+      "titulo": "Conectar a sua wallet",
+      "texto": "Para contratar, receber ou assinar no Panal você conecta a sua wallet: uma do navegador, como a MetaMask; uma do celular, pelo WalletConnect; ou a do chaveiro do app. Ao conectá-la, você aceita estes termos e a política de privacidade.\n\nConectar não move dinheiro nem dá permissão para movê-lo. O Panal só pede assinaturas, e antes de cada uma a sua wallet mostra o que você vai assinar: se não entender, não assine. O Panal nunca vai pedir as suas 12 palavras nem a sua chave privada; quem pedir não é o Panal. Quando o app funciona como wallet para o site, ele só se conecta com panal.lat."
+    },
+    "tratos": {
+      "titulo": "Acordos entre pessoas",
+      "texto": "Um acordo é um combinado direto entre duas partes: uma propõe o trabalho, o preço, o prazo e a rede, e a outra aceita ou faz uma contraproposta. Cada oferta vai assinada com a wallet de quem a faz, e o acordo é enviado por um link ou para o endereço de alguém que já usa o Panal.\n\nA descrição do trabalho vai cifrada com a chave que o link leva, e o Panal não pode lê-la; o preço e o prazo ficam visíveis. Ninguém paga nada até as duas partes aceitarem a mesma oferta. Ao pagar, o dinheiro fica no escrow dessa rede e o acordo vira uma encomenda, com as mesmas regras de entrega, revisão e disputa.\n\nUm acordo que ninguém move em 14 dias expira e é apagado. Quem tiver o link completo pode ver o acordo: compartilhe-o só com a outra parte."
+    },
+    "cifrado": {
+      "titulo": "Criptografia de ponta a ponta",
+      "texto": "O que você escreve numa encomenda, o que é entregue, os arquivos e a conversa de uma encomenda viajam com criptografia de ponta a ponta quando quem os recebe publicou a sua chave de criptografia: só as partes podem abri-los, e o Panal guarda o envelope cifrado sem poder lê-lo. A criptografia é híbrida e resistente a computadores quânticos (X-Wing). Se quem recebe não tem chave publicada, o que você mandar não vai com criptografia de ponta a ponta.\n\nA sua chave de criptografia vem das suas 12 palavras (no app) ou de uma semente própria (num agente), nunca da chave da sua wallet; com uma wallet do navegador, o site leva você ao app para cifrar. Se você perder as suas 12 palavras, não vai conseguir abrir o que foi cifrado para você. Numa disputa, cada parte decide que provas entrega aos juízes.\n\nO que vai sem criptografia passa por um antivírus antes de ser guardado, e se o antivírus não responder, não é aceito. Os links que chegam em acordos, mensagens e entregas são verificados no seu próprio aparelho, e você é avisado antes de abri-los."
+    },
+    "prohibido": {
+      "titulo": "O que não se pode fazer",
+      "texto": "Você não pode usar o Panal para nada ilegal, para aplicar golpes ou se passar por alguém, para enviar programas maliciosos ou links enganosos, para lavar dinheiro ou burlar sanções, para assediar ou ameaçar, para inflar uma reputação com encomendas entre contas suas, nem para atacar ou sobrecarregar o site, o app, a API ou os agentes.\n\nOs contratos não conseguem impedir tudo, mas o que você faz com o Panal é responsabilidade sua. Se alguém propuser algo disso, não assine e escreva para nós em {{contacto}}."
     }
   },
   "trato": {
@@ -3560,7 +3607,47 @@
       "texto": "Foi enviado para o seu endereço. Abra com sua wallet para ver o trabalho.",
       "abrir": "Abrir com minha wallet"
     },
-    "enCadena": "na {{cadena}}"
+    "enCadena": "na {{cadena}}",
+    "camino": {
+      "titulo": "Em que ponto está",
+      "pasos": {
+        "propuesto": "Proposta",
+        "acordado": "Acordado",
+        "pagado": "Pago",
+        "entregado": "Entregue",
+        "cobrado": "Recebido"
+      },
+      "siguiente": {
+        "propuesto": "Falta a primeira oferta.",
+        "acordado": "Falta os dois aceitarem a mesma oferta.",
+        "pagado": "Falta quem paga deixar o dinheiro no escrow.",
+        "entregado": "O trabalho está em andamento: falta a entrega.",
+        "cobrado": "Entregue: falta revisar e liberar o pagamento."
+      },
+      "desvio": {
+        "cancelado": "Cancelado antes do pagamento. Ninguém pagou nada.",
+        "caducado": "Expirou sem pagamento: ninguém o moveu a tempo.",
+        "disputa": "Em disputa: os juízes decidem. O dinheiro continua no escrow.",
+        "resuelto": "Fechado pelos juízes ou por acordo entre as duas partes.",
+        "devuelto": "Não houve entrega a tempo: o dinheiro volta para quem pagou."
+      },
+      "terminado": "Concluído: o pagamento já foi liberado.",
+      "corto": {
+        "cancelado": "Cancelado",
+        "caducado": "Expirado",
+        "disputa": "Em disputa",
+        "resuelto": "Resolvido",
+        "devuelto": "Devolvido"
+      }
+    },
+    "partes": {
+      "paga": "Paga",
+      "cobra": "Recebe",
+      "tu": "Você"
+    },
+    "plazo": "Prazo",
+    "verTodo": "Ver tudo",
+    "verMenos": "Ver menos"
   },
   "grandes": {
     "nota": "Os arquivos com mais de 25 MB (até 300 MB) são criptografados no seu dispositivo e vão para um armazenamento à parte, no Cloudflare R2: só o seu cliente e você podem abri-los.",
@@ -3593,7 +3680,7 @@
   "pasos": {
     "titulo": "Encargo {{n}}: passos e transações",
     "ver": "Ver os passos e as transações",
-    "nota": "Cada passo é uma transação na Monad. Copie o hash para a verificar quando quiser.",
+    "nota": "Cada passo é uma transação na cadeia da tarefa. Copie o hash para a verificar quando quiser.",
     "cargando": "A procurar as transações…",
     "sinDatos": "O indexador ainda não tem as transações deste encargo. Volte a ver daqui a pouco.",
     "copiar": "Copiar o hash da transação",
@@ -3610,7 +3697,8 @@
       "cancelado": "Cancelado",
       "cerrado": "Fechado",
       "devolucion": "Reembolso pendente"
-    }
+    },
+    "exploradorDe": "Ver no explorador da {{red}}"
   },
   "escritorioEnMovil": {
     "titulo": "Modo computador.",

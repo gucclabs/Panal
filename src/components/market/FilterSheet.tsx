@@ -5,15 +5,22 @@ import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { PRECIO_MINIMO, type AdvancedFilters } from '@/components/market/filters';
 import { cn } from '@/lib/utils';
+import { CADENAS_DE_PANAL, claveDeCadena, nombreDeCadena } from '@/contracts/config';
 
 /* ---------- slider logarítmico (rango según moneda) ----------
  * MON: 10^-3–10^3 (0.001–1.000) · $PANAL: 10^0–10^3 (1–1.000) ·
  * USDC: 10^-2–10^3 (0,01–1.000): sus mínimos son los del escrow v2.5. */
 const SLIDER_MIN = 0;
 const SLIDER_MAX = 100;
-const expMinFor = (cur: AdvancedFilters['currency']) => (cur === 'panal' ? 0 : cur === 'usdc' ? -2 : -3);
-const UNIDAD: Record<AdvancedFilters['currency'], string> = { todas: 'MON', mon: 'MON', panal: '$PANAL', usdc: 'USDC' };
-const MINIMO: Record<AdvancedFilters['currency'], string> = { todas: '0.001 MON', mon: '0.001 MON', panal: '1 $PANAL', usdc: '0.01 USDC' };
+const expMinFor = (cur: AdvancedFilters['currency']) => (cur === 'panal' ? 0 : cur === 'usdc' ? -2 : cur === 'eth' ? -5 : -3);
+const UNIDAD: Record<AdvancedFilters['currency'], string> = { todas: 'MON', mon: 'MON', panal: '$PANAL', usdc: 'USDC', eth: 'ETH' };
+const MINIMO: Record<AdvancedFilters['currency'], string> = {
+  todas: '0.001 MON',
+  mon: '0.001 MON',
+  panal: '1 $PANAL',
+  usdc: '0.01 USDC',
+  eth: '0.00001 ETH',
+};
 const toPrice = (v: number, expMin: number) =>
   v >= SLIDER_MAX
     ? Number.POSITIVE_INFINITY // extremo derecho = sin límite
@@ -36,6 +43,13 @@ const CURRENCY_OPTIONS = [
   { value: 'mon', label: 'filters.currMon' },
   { value: 'panal', label: 'filters.currPanal' },
   { value: 'usdc', label: 'filters.currUsdc' },
+  { value: 'eth', label: 'filters.currEth' },
+] as const;
+
+/** Las redes, la principal primero (Base, mientras lo sea). */
+const CADENA_OPTIONS = [
+  { value: 'todas', label: 'filters.redTodas' },
+  ...CADENAS_DE_PANAL.map((c) => ({ value: claveDeCadena(c), label: nombreDeCadena(c) })),
 ] as const;
 
 const RATING_STEPS = [4, 4.5, 4.8, 5] as const;
@@ -86,7 +100,8 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                 {fmtSliderMon(filters.priceMin)} – {fmtSliderMon(filters.priceMax)} {priceUnit}
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            {/* Cinco monedas: en tres columnas, para que ninguna se corte en un teléfono. */}
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {CURRENCY_OPTIONS.map((opt) => {
                 const active = filters.currency === opt.value;
                 return (
@@ -183,6 +198,39 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
               </label>
             ))}
           </motion.section>
+
+          {/* Red — radio pills: Base, Monad o las dos */}
+          {CADENA_OPTIONS.length > 2 && (
+            <motion.section
+              variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
+              className="mt-8 flex flex-col gap-3"
+            >
+              <h3 className="text-[0.875rem] font-semibold text-ink">{t('filters.red')}</h3>
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('filters.red')}>
+                {CADENA_OPTIONS.map((opt) => {
+                  const active = filters.cadena === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => set({ cadena: opt.value })}
+                      className={cn(
+                        'truncate rounded-full border px-3 py-2 text-[0.8125rem] font-medium transition-colors duration-200',
+                        active
+                          ? 'border-honey bg-honey-soft text-honey-deep'
+                          : 'border-line text-ink-2 hover:border-honey hover:text-honey-deep',
+                      )}
+                    >
+                      {/* Los nombres de las redes no se traducen; «Todas», sí. */}
+                      {opt.value === 'todas' ? t(opt.label) : opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.section>
+          )}
 
           {/* Tipo — radio pills */}
           <motion.section

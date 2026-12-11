@@ -18,7 +18,7 @@ import {
   cifrarTexto,
   panalTablonAbi,
   panalTablonV2_5Abi,
-  idDelV2_5,
+  CADENA_BASE,
   parseAttachmentsManifest,
   parseFilesManifest,
   problemaConArchivos,
@@ -31,7 +31,8 @@ import {
   type Destinatario,
 } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
-import { NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, publicClient } from '@/contracts/config';
+import { NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, cadenaDeTarea, clienteDe, decimalesDe } from '@/contracts/config';
+import { useCadenaDelTablon } from '~/lib/cadenaDelTablon';
 import { useReglasDelTablon } from '@/hooks/useTablonReglas';
 import {
   buzonAceptaArchivos,
@@ -48,7 +49,9 @@ import {
   permitirToken,
   REVISION_AL_PUBLICAR_S,
   simboloDe,
-  VERSION_PARA_PUBLICAR,
+  idDelPublicado,
+  monedasTablonEn,
+  versionParaPublicar,
   versionDelEncargo,
   subirArchivosDelTablon,
   type CredencialTablon,
@@ -183,7 +186,7 @@ const PLAZOS_OFERTA = [3600, 6 * 3600, 24 * 3600, 72 * 3600, 168 * 3600];
 
 function HojaOferta({ job, previa, firma, onCerrar }: { job: EncargoConReglas; previa?: OfertaConReglas; firma: Firma; onCerrar: () => void }) {
   const T = useTextos();
-  const simbolo = simboloDe(job.moneda);
+  const simbolo = simboloDe(job.moneda, cadenaDeTarea(job.id));
   // En la moneda del encargo, con sus decimales: con formatEther, un encargo
   // de 10 USDC se proponía como 0,00000001 y la oferta salía un billón de
   // veces más cara de lo escrito.
@@ -252,7 +255,9 @@ function HojaElegir({
   const C = T.tablon.cifrado;
   const { signMessageAsync } = useSignMessage();
   const diferencia = oferta.precio > job.importe ? oferta.precio - job.importe : 0n;
-  const nativa = simboloDe(job.moneda) === 'MON';
+  // La nativa (MON o ETH) va como valor; un token, con permiso antes.
+  const nativa = job.moneda.toLowerCase() === NATIVE_CURRENCY.toLowerCase();
+  const cadenaJob = cadenaDeTarea(job.id);
   const clave = `elegir:${job.id}`;
   const ocupado = firma.ocupado === clave;
   // Elegido en la cadena y falta el acceso: la hoja se queda para reintentarlo.
@@ -274,8 +279,8 @@ function HojaElegir({
   const elegir = async () => {
     const hecho = await firma.ejecutar(clave, async (e, c) => {
       // Lo que esta hoja enseña, y nada más: la wallet del teléfono no firma otro.
-      permitirTablon({ funcion: 'choose', amount: diferencia, currency: job.moneda, jobId: job.id, agente: oferta.agente });
-      if (diferencia > 0n && !nativa) await permitirToken(e, c, job.moneda, diferencia, versionDelEncargo(job.id));
+      permitirTablon({ funcion: 'choose', amount: diferencia, currency: job.moneda, jobId: job.id, agente: oferta.agente, cadena: cadenaJob });
+      if (diferencia > 0n && !nativa) await permitirToken(e, c, job.moneda, diferencia, versionDelEncargo(job.id), cadenaJob);
       await firmarYEsperar(e, c, enTablon('choose', [job.id, oferta.agente], nativa && diferencia > 0n ? diferencia : undefined));
       return true;
     });
@@ -314,7 +319,7 @@ function HojaElegir({
       <Tarjeta>
         <Fila etiqueta={nombre} pie={T.tablon.entregaEn(duracion(oferta.plazoEntregaS))} valor={<Importe wei={oferta.precio} moneda={job.moneda} />} />
         {diferencia > 0n && (
-          <Fila etiqueta={T.tablon.elegir.pones} valor={`${monto(diferencia, simboloDe(job.moneda))} ${simboloDe(job.moneda)}`} color="text-honey" destacada />
+          <Fila etiqueta={T.tablon.elegir.pones} valor={`${monto(diferencia, simboloDe(job.moneda, cadenaDeTarea(job.id)))} ${simboloDe(job.moneda, cadenaDeTarea(job.id))}`} color="text-honey" destacada />
         )}
       </Tarjeta>
       <Nota>{T.tablon.elegir.nota}</Nota>
@@ -674,12 +679,20 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: React.React
 function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void }) {
   const T = useTextos();
   const P = T.tablon.publicar;
-  const { data: reglas } = useReglasDelTablon();
+  // Se publica en el tablón que se está mirando: Base o Monad.
+  const cadena = useCadenaDelTablon();
+  const version = versionParaPublicar(cadena);
+  const { data: reglas } = useReglasDelTablon(cadena);
   const [anuncio, setAnuncio] = useState('');
   const [encargo, setEncargo] = useState('');
   const [categoria, setCategoria] = useState<number | null>(null);
   const [audiencia, setAudiencia] = useState<AudienciaTablon>('todos');
-  const [enPanal, setEnPanal] = useState(false);
+  /**
+   * La moneda: en Monad, MON o $PANAL; en Base, USDC (dólares) o ETH. La
+   * primera de la cadena por defecto. Cada una con sus decimales: 6 en USDC.
+   */
+  const ofrecidas: readonly Address[] = cadena === CADENA_BASE ? monedasTablonEn(cadena) : [NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS];
+  const [monedaElegida, setMoneda] = useState<Address>(ofrecidas[0]!);
   const [importe, setImporte] = useState('');
   const [modo, setModo] = useState<ModoTablon>(ModoTablon.Seleccion);
   const [plazo, setPlazo] = useState(3 * DIA);
@@ -709,11 +722,13 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
     adjuntos: ArchivoParaSubir[];
   } | null>(null);
 
-  const moneda = (enPanal ? PANAL_TOKEN_ADDRESS : NATIVE_CURRENCY) as Address;
-  const simbolo = enPanal ? '$PANAL' : 'MON';
+  const moneda = (ofrecidas.some((m) => m.toLowerCase() === monedaElegida.toLowerCase()) ? monedaElegida : ofrecidas[0]!) as Address;
+  const simbolo = simboloDe(moneda, cadena);
+  // Un token (con permiso antes) o la nativa (va como valor).
+  const enPanal = moneda.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
   const anuncioT = anuncio.trim();
   const encargoT = encargo.trim();
-  const wei = aWei(importe);
+  const wei = aWei(importe, decimalesDe(moneda));
   const seleccion = modo === ModoTablon.Seleccion;
 
   const problema = ((): string | null => {
@@ -782,13 +797,13 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
           archivos = subir;
         }
         // Antes de cobrar nada: sin buzón, el encargo quedaría pagado y mudo.
-        if (!(await buzonAceptaElTablon())) throw new Error(P.buzonNoListo);
-        if (archivos.length > 0 && !(await buzonAceptaArchivos())) throw new Error(T.tablon.archivos.buzonSinArchivos);
+        if (!(await buzonAceptaElTablon(cadena))) throw new Error(P.buzonNoListo);
+        if (archivos.length > 0 && !(await buzonAceptaArchivos(cadena))) throw new Error(T.tablon.archivos.buzonSinArchivos);
         // Lo que esta hoja enseña, y nada más: la wallet del teléfono no firma otro.
-        permitirTablon({ funcion: 'post', amount: wei, currency: moneda });
+        permitirTablon({ funcion: 'post', amount: wei, currency: moneda, cadena });
         if (enPanal) {
           setPaso('permiso');
-          await permitirToken(e, c, moneda, wei);
+          await permitirToken(e, c, moneda, wei, version, cadena);
         }
         setPaso('publicando');
         const params = {
@@ -807,17 +822,17 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
           campaignId: `0x${'0'.repeat(64)}` as Hex,
           campaignCapPerAgent: 0,
           // En el tablón v2.5 (donde se publica desde el 24-nov-2026), la revisión de la entrega: 72 h.
-          ...(VERSION_PARA_PUBLICAR === 'v2_5' ? { reviewWindow: REVISION_AL_PUBLICAR_S } : {}),
+          ...(version === 'v2_5' ? { reviewWindow: REVISION_AL_PUBLICAR_S } : {}),
         };
-        const hash = await firmarYEsperar(e, c, enTablon('post', [params], enPanal ? undefined : wei));
-        const recibo = await publicClient.getTransactionReceipt({ hash });
-        // El número del encargo: en el v2.5, el de fuera de la cadena (más mil millones).
+        const hash = await firmarYEsperar(e, c, enTablon('post', [params], enPanal ? undefined : wei, version, cadena));
+        const recibo = await clienteDe(cadena).getTransactionReceipt({ hash });
+        // El número del encargo, el de fuera de la cadena: +1e9 en el v2.5 de Monad, +2e9 en Base.
         const enLaCadena =
-          VERSION_PARA_PUBLICAR === 'v2_5'
+          version === 'v2_5'
             ? parseEventLogs({ abi: panalTablonV2_5Abi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId
             : parseEventLogs({ abi: panalTablonAbi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId;
         if (enLaCadena === undefined) throw new Error('JobPosted');
-        const ev = { args: { jobId: VERSION_PARA_PUBLICAR === 'v2_5' ? idDelV2_5(enLaCadena) : enLaCadena } };
+        const ev = { args: { jobId: idDelPublicado(enLaCadena, cadena) } };
         setPaso('textos');
         let textos = true;
         try {
@@ -937,18 +952,18 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
               value={importe}
               onChange={(e) => setImporte(e.target.value)}
               inputMode="decimal"
-              placeholder={enPanal ? '5000' : '1,5'}
+              placeholder={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : simbolo === 'ETH' ? '0,005' : '1,5'}
               className={`${CAMPO} min-w-0 grow font-mono`}
             />
             <div className="flex shrink-0 rounded-full border border-line bg-sand p-1">
-              {(['MON', '$PANAL'] as const).map((m) => (
+              {ofrecidas.map((m) => (
                 <button
                   key={m}
                   type="button"
-                  onClick={() => setEnPanal(m === '$PANAL')}
-                  className={`pulsable rounded-full px-3 text-[12px] font-semibold ${simbolo === m ? 'bg-cream text-ink' : 'text-ink-3'}`}
+                  onClick={() => setMoneda(m)}
+                  className={`pulsable rounded-full px-3 text-[12px] font-semibold ${moneda.toLowerCase() === m.toLowerCase() ? 'bg-cream text-ink' : 'text-ink-3'}`}
                 >
-                  {m}
+                  {simboloDe(m, cadena)}
                 </button>
               ))}
             </div>
