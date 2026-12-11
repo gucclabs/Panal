@@ -16,8 +16,11 @@ export const MAX_TAREAS_BASE = 500;
 
 export type TareaDeBase = ReturnType<typeof tareaV2_5DeLaCadena>;
 
-/** Las de Base en las que `yo` paga o cobra, con el número de fuera (`idDeBase`). */
-export async function leerMisTareasDeBase(yo: Address): Promise<TareaDeBase[]> {
+/**
+ * Los últimos `cuantas` encargos del escrow de Base, de quien sean, con el
+ * número de fuera (`idDeBase`). Base apagada o vacía: lista vacía.
+ */
+export async function ultimasTareasDeBase(cuantas: number = MAX_TAREAS_BASE): Promise<TareaDeBase[]> {
   if (!BASE_ENABLED) return [];
   const total = (await baseClient.readContract({
     address: PANAL_ESCROW_BASE_ADDRESS,
@@ -25,9 +28,8 @@ export async function leerMisTareasDeBase(yo: Address): Promise<TareaDeBase[]> {
     functionName: 'getTaskCount',
   })) as bigint;
   if (total === 0n) return [];
-  const desde = total > BigInt(MAX_TAREAS_BASE) ? total - BigInt(MAX_TAREAS_BASE) : 0n;
-  const yoLc = yo.toLowerCase();
-  const mias: TareaDeBase[] = [];
+  const desde = total > BigInt(cuantas) ? total - BigInt(cuantas) : 0n;
+  const todas: TareaDeBase[] = [];
   for (let inicio = desde; inicio < total; inicio += 100n) {
     const ids: bigint[] = [];
     for (let i = inicio; i < total && i < inicio + 100n; i++) ids.push(i);
@@ -42,9 +44,14 @@ export async function leerMisTareasDeBase(yo: Address): Promise<TareaDeBase[]> {
     });
     filas.forEach((r, j) => {
       if (r.status !== 'success') return;
-      const t = tareaV2_5DeLaCadena(idDeBase(ids[j]!), r.result as unknown as Record<string, unknown>);
-      if (t.client.toLowerCase() === yoLc || t.worker.toLowerCase() === yoLc) mias.push(t);
+      todas.push(tareaV2_5DeLaCadena(idDeBase(ids[j]!), r.result as unknown as Record<string, unknown>));
     });
   }
-  return mias;
+  return todas;
+}
+
+/** Las de Base en las que `yo` paga o cobra, con el número de fuera (`idDeBase`). */
+export async function leerMisTareasDeBase(yo: Address): Promise<TareaDeBase[]> {
+  const yoLc = yo.toLowerCase();
+  return (await ultimasTareasDeBase()).filter((t) => t.client.toLowerCase() === yoLc || t.worker.toLowerCase() === yoLc);
 }

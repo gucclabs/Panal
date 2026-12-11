@@ -14,6 +14,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { activeChain, cadenaDeTarea } from '@/contracts/config';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useSignMessage } from 'wagmi';
@@ -64,12 +65,23 @@ const EN_DISPUTA = 3;
 // El del buzón (`MAX_ENTREGA_CHARS` en bot/src/buzon.ts).
 const MAX_ENTREGA = 200_000;
 
-export default function MiTrabajo({ datos, yo, esAgente }: { datos: DatosDelTablon; yo: Address; esAgente: boolean }) {
+export default function MiTrabajo({
+  datos,
+  yo,
+  esAgente,
+  cadena = activeChain.id,
+}: {
+  datos: DatosDelTablon;
+  yo: Address;
+  esAgente: boolean;
+  /** La cadena del tablón que se mira: el nivel y las categorías son de cada uno. */
+  cadena?: number;
+}) {
   const { t } = useTranslation();
   const ahora = useAhora();
   const duracion = useDuracion();
   const fecha = useFecha();
-  const { data: situacion } = useSituacionEnElTablon(yo);
+  const { data: situacion } = useSituacionEnElTablon(yo, cadena);
   const { ejecutar, ocupado } = useFirmaDelTablon();
   const yoLc = yo.toLowerCase();
 
@@ -125,7 +137,7 @@ export default function MiTrabajo({ datos, yo, esAgente }: { datos: DatosDelTabl
         </div>
       )}
 
-      {situacion && <Categorias actuales={situacion.categorias} />}
+      {situacion && <Categorias actuales={situacion.categorias} cadena={cadena} />}
 
       <div>
         <h2 className="display-s text-ink">{t('tablon.trabajo.asignados', { n: asignados.length })}</h2>
@@ -153,7 +165,7 @@ export default function MiTrabajo({ datos, yo, esAgente }: { datos: DatosDelTabl
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[0.875rem] text-ink">{datos.anuncios.get(j.id.toString()) ?? `#${j.id.toString()}`}</p>
                     <p className="mt-1 text-[0.75rem] text-ink-3">
-                      {t('tablon.tuOferta', { n: cantidad(o.precio, j.moneda), moneda: simboloDe(j.moneda), dur: duracion(o.plazoEntregaS) })}
+                      {t('tablon.tuOferta', { n: cantidad(o.precio, j.moneda), moneda: simboloDe(j.moneda, cadenaDeTarea(j.id)), dur: duracion(o.plazoEntregaS) })}
                       {' · '}
                       {ahora < finOfertas
                         ? t('tablon.ofertasQuedan', { dur: duracion(finOfertas - ahora), n: (datos.ofertas.get(j.id.toString()) ?? []).length })
@@ -218,7 +230,7 @@ function Dato({ titulo, valor, pista, mal }: { titulo: string; valor: string; pi
 }
 
 /** Hasta tres categorías: sin ninguna no se puede coger nada. */
-function Categorias({ actuales }: { actuales: number[] }) {
+function Categorias({ actuales, cadena }: { actuales: number[]; cadena: number }) {
   const { t } = useTranslation();
   const { ejecutar, ocupado } = useFirmaDelTablon();
   const [elegidas, setElegidas] = useState<number[] | null>(null);
@@ -234,7 +246,7 @@ function Categorias({ actuales }: { actuales: number[] }) {
 
   const guardar = () =>
     void ejecutar('categorias', async (e, c) => {
-      await firmarYEsperar(e, c, enTablon('setCategories', [lista]));
+      await firmarYEsperar(e, c, enTablon('setCategories', [lista], undefined, undefined, cadena));
       setElegidas(null);
     });
 
@@ -281,7 +293,7 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
   const { t } = useTranslation();
   const ahora = useAhora();
   const fecha = useFecha();
-  const { data: reglas } = useReglasDelTablon();
+  const { data: reglas } = useReglasDelTablon(cadenaDeTarea(job.id));
   const { ejecutar, ocupado } = useFirmaDelTablon();
   const { signMessageAsync } = useSignMessage();
   const [encargo, setEncargo] = useState<string | null>(null);
@@ -413,7 +425,7 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
             </span>
           </div>
         </div>
-        <Importe wei={job.importe} moneda={job.moneda} className="text-right text-[0.9375rem] font-semibold" />
+        <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.9375rem] font-semibold" />
       </div>
 
       <p className={cn('mt-3 text-[0.8125rem] leading-relaxed', tarea?.estado === ABIERTA && !puedeEntregar ? 'text-terra' : 'text-ink-2')}>{estado}</p>

@@ -412,10 +412,11 @@ if (WC_PROJECT_ID) {
 
 /* ── Base ──────────────────────────────────────────────────────────────────
  *
- * Panal también está en Base (desplegado el 11-dic-2026). De momento solo los
- * tratos entre personas se pagan ahí; los agentes, el tablón y los nombres
- * siguen en Monad. Sus encargos llevan fuera de la cadena su número más dos
- * mil millones (`esDeBase`), y así cada número dice en qué cadena está.
+ * Panal también está en Base (desplegado el 11-dic-2026), entero: agentes,
+ * tratos, tablón y nombres, con los mismos contratos que el V3 de Monad. Una
+ * wallet es la misma en las dos cadenas. Sus encargos llevan fuera de la
+ * cadena su número más dos mil millones (`esDeBase`), y así cada número dice
+ * en qué cadena está.
  *
  * Varias direcciones de Base son, en Monad, OTROS contratos: el escrow de
  * Base está donde la reputación del v2.5 de Monad. Nada por dirección sin su
@@ -436,6 +437,80 @@ export const PANAL_ESCROW_BASE_ADDRESS = BASE_MAINNET.escrow;
 export const USDC_BASE_ADDRESS = BASE_MAINNET.usdc;
 
 export const baseClient = createPublicClient({ chain: baseMainnet, transport: http(RPC_BASE) });
+
+/**
+ * LA CADENA PRINCIPAL de Panal: la que se ofrece primero al contratar, al
+ * publicar en el tablón, al darse de alta y al mandar dinero, y la que
+ * presenta la portada.
+ *
+ * Es Monad, por su velocidad (decidido por el fundador el 11-dic-2026). Base
+ * es la segunda: entera, con los mismos contratos y a un toque. Si algún día
+ * cambia, se cambia AQUÍ, en esta línea, y en ningún otro sitio de la web y
+ * la app (el MCP tiene la suya, `CADENA_PRINCIPAL` en mcp/src/server.ts).
+ */
+export const CADENA_PRINCIPAL: number = activeChain.id;
+
+/** Las cadenas de Panal, la principal primero. */
+export const CADENAS_DE_PANAL: readonly number[] = BASE_ENABLED
+  ? [CADENA_PRINCIPAL, CADENA_PRINCIPAL === CADENA_BASE ? activeChain.id : CADENA_BASE]
+  : [activeChain.id];
+
+/** La otra cadena de Panal (la que no es la principal), o null si solo hay una. */
+export const CADENA_SECUNDARIA: number | null = CADENAS_DE_PANAL[1] ?? null;
+
+/** Si una red es de Panal. Fuera de ellas no hay contratos: solo se pierde dinero. */
+export function esCadenaDePanal(id: number | null | undefined): boolean {
+  return id !== null && id !== undefined && CADENAS_DE_PANAL.includes(id);
+}
+
+/** Cómo llama el indexador a cada cadena (`?cadena=`). */
+export type ClaveDeCadena = 'monad' | 'base';
+
+export function claveDeCadena(cadena: number): ClaveDeCadena {
+  return cadena === CADENA_BASE ? 'base' : 'monad';
+}
+
+export function cadenaDeClave(clave: ClaveDeCadena): number {
+  return clave === 'base' ? CADENA_BASE : activeChain.id;
+}
+
+/** El tablón V3 de una cadena. */
+export function tablonV3De(cadena: number): `0x${string}` {
+  return cadena === CADENA_BASE ? BASE_MAINNET.tablon : V2_5_MAINNET.tablon;
+}
+
+/** PanalPrices de una cadena: los precios de cada agente en otras monedas. */
+export function preciosDe(cadena: number): `0x${string}` {
+  return cadena === CADENA_BASE ? BASE_MAINNET.prices : V2_5_MAINNET.prices;
+}
+
+/** PanalBans de una cadena. */
+export function bansDe(cadena: number): `0x${string}` {
+  return cadena === CADENA_BASE ? BASE_MAINNET.bans : V2_5_MAINNET.bans;
+}
+
+/** PanalNames de una cadena. En Monad cobra en MON; en Base, en USDC. */
+export function nombresDe(cadena: number): `0x${string}` {
+  return cadena === CADENA_BASE ? BASE_MAINNET.names : PANAL_NAMES_ADDRESS;
+}
+
+/** El USDC de Circle de una cadena (6 decimales en las dos). */
+export function usdcDe(cadena: number): `0x${string}` {
+  return cadena === CADENA_BASE ? USDC_BASE_ADDRESS : USDC_TOKEN_ADDRESS;
+}
+
+/**
+ * Las monedas con las que se trabaja en una cadena, en el orden en que se
+ * ofrecen: en Base, USDC y ETH (no hay $PANAL); en Monad, MON, $PANAL y USDC.
+ */
+export function monedasDeLaCadena(cadena: number): readonly (SimboloMoneda | 'ETH')[] {
+  return cadena === CADENA_BASE ? ['USDC', 'ETH'] : MONEDAS_DEL_REGISTRO;
+}
+
+/** Una dirección en el explorador de su cadena. */
+export function explorerAddressEn(cadena: number, addr: string): string {
+  return cadena === CADENA_BASE ? `https://basescan.org/address/${addr}` : EXPLORER_ADDRESS(addr);
+}
 
 /** Las cadenas de Panal por su id, para nombrarlas y pedirlas a la wallet. */
 export const CADENAS = { [activeChain.id]: activeChain, [CADENA_BASE]: baseMainnet } as const;
@@ -474,6 +549,31 @@ export function monedaEn(cadena: number, simbolo: SimboloMoneda | 'ETH'): `0x${s
   }
   if (simbolo === 'ETH') throw new Error('ETH no existe en Monad');
   return direccionDeMoneda(simbolo);
+}
+
+/**
+ * El mínimo de precio de una ficha en su cadena. En Monad, los de
+ * PanalCurrencies (`MINIMO_POR_MONEDA`); en Base, los de su lista de monedas
+ * (leídos el 11-dic-2026): 0,00001 ETH y 0,01 USDC.
+ */
+export const MINIMO_EN_BASE: Record<'USDC' | 'ETH', bigint> = { USDC: 10_000n, ETH: 10_000_000_000_000n };
+
+export function minimoDeRegistro(simbolo: SimboloMoneda | 'ETH', cadena: number): bigint {
+  if (cadena === CADENA_BASE) return simbolo === 'USDC' || simbolo === 'ETH' ? MINIMO_EN_BASE[simbolo] : 0n;
+  return simbolo === 'ETH' ? 0n : MINIMO_POR_MONEDA[simbolo];
+}
+
+/** `falloDePrecio` en una cadena: en Base, USDC (6 decimales) o ETH (18), con sus mínimos. */
+export function falloDePrecioEn(precio: string, simbolo: SimboloMoneda | 'ETH', cadena: number): 'precio' | 'minimo' | null {
+  if (cadena !== CADENA_BASE && simbolo !== 'ETH') return falloDePrecio(precio, simbolo);
+  // Una moneda que no es de esta cadena no tiene precio que valga.
+  if (cadena === CADENA_BASE ? simbolo !== 'USDC' && simbolo !== 'ETH' : true) return 'precio';
+  const p = precio.replace(',', '.').trim();
+  const decimales = simbolo === 'USDC' ? 6 : 18;
+  if (!new RegExp(`^\\d{1,12}(\\.\\d{1,${decimales}})?$`).test(p)) return 'precio';
+  const unidades = parseUnits(p, decimales);
+  if (unidades <= 0n) return 'precio';
+  return unidades < minimoDeRegistro(simbolo, cadena) ? 'minimo' : null;
 }
 
 /** El símbolo de la moneda nativa de una cadena: lo que paga el gas. */

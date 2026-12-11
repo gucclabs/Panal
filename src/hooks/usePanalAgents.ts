@@ -24,8 +24,12 @@ import { formatUnits } from 'viem';
 import type { Address } from 'viem';
 import {
   MULTICALL3_ADDRESS,
+  CADENAS_DE_PANAL,
+  activeChain,
+  cadenaDeClave,
+  claveDeCadena,
+  simboloEn,
   NATIVE_CURRENCY,
-  currencySymbol,
   decimalesDe,
   enUnidades,
   PANAL_NAMES_ADDRESS,
@@ -40,7 +44,7 @@ import {
   publicClient,
 } from '@/contracts/config';
 import { panalNamesAbi, panalRegistryAbi, panalRegistryV2Abi, panalReputationAbi } from '@/contracts/abis';
-import type { Agent, AgentCategory } from '@/data/agents';
+import type { Agent, AgentCategory, PrecioEnOtraMoneda } from '@/data/agents';
 import {
   esTokenDeEjemplo,
   esTokenDeNivel,
@@ -62,6 +66,7 @@ import {
   useIndexAgents,
   type AgentStats,
   type CatalogAgent,
+  type FichaEnUnaCadena,
   type NombreDeAgente,
 } from '@/lib/indexer';
 import { losQueRespondenPrimero, noRespondeSegunIndexador } from '@/lib/reachability';
@@ -128,6 +133,11 @@ export interface OnchainAgent extends Agent {
    * saber si su precio en otra moneda vale. Ver lib/monedasDeContratacion.ts.
    */
   nivelesEnCadena: number;
+  /**
+   * Lo de cada cadena en que está (por id): su precio, su moneda, si está
+   * activo y su reputación allí. Vacío si la ficha se leyó de la cadena.
+   */
+  porCadena?: Record<number, FichaEnUnaCadena & { priceWei: bigint }>;
 }
 
 /**
@@ -251,8 +261,9 @@ export function priceKey(base: string, agent: Agent): string {
  * El símbolo de la moneda del registro del agente, para el `{{symbol}}` de las
  * claves `…Token`: `$PANAL`, y desde el registro V3 también `USDC`.
  */
-export function simboloDe(agent: Agent): ReturnType<typeof currencySymbol> {
-  return isOnchainAgent(agent) ? currencySymbol(agent.currency) : 'MON';
+export function simboloDe(agent: Agent): ReturnType<typeof simboloEn> {
+  // La nativa es MON en Monad y ETH en Base: la dirección sola no lo dice.
+  return isOnchainAgent(agent) ? simboloEn(agent.currency, agent.cadena ?? activeChain.id) : 'MON';
 }
 
 /**
@@ -354,14 +365,17 @@ interface RawAgentTuple {
  * una con sus decimales (USDC lleva 6: con `formatEther` salía un billón de
  * veces más pequeña).
  */
-const MONEDAS_DE_VOLUMEN = ['MON', '$PANAL', 'USDC'] as const;
+const MONEDAS_DE_VOLUMEN = ['MON', '$PANAL', 'USDC', 'ETH'] as const;
 
 function volumenDe(
   st: AgentStats | null,
   currency: Address,
+  cadena: number = activeChain.id,
 ): Pick<OnchainAgent, 'totalEarned' | 'earnedOthers'> {
   if (!st) return { totalEarned: 0 };
-  const propia = currencySymbol(currency);
+  // El volumen viene sumado de las dos cadenas, por moneda: el USDC de las dos
+  // es el mismo dólar; el ETH de Base y el MON de Monad, cada uno aparte.
+  const propia = simboloEn(currency, cadena);
   const cuanto = (s: (typeof MONEDAS_DE_VOLUMEN)[number]) =>
     Number(formatUnits(BigInt(st.volume[s] ?? '0'), s === 'USDC' ? 6 : 18));
   const otras = MONEDAS_DE_VOLUMEN.filter((s) => s !== propia)
@@ -388,6 +402,41 @@ function descripcionEnIdioma(f: CatalogAgent, idioma: string): string {
   return f.idiomas?.[base]?.trim() || f.description;
 }
 
+/**
+ * En qué cadenas está una ficha del catálogo (ids), la principal primero. Sin
+ * `cadenas` (un indexador anterior a Base), solo Monad.
+ */
+export function cadenasDeLaFicha(f: Pick<CatalogAgent, 'cadenas'>): number[] {
+  const claves = f.cadenas && f.cadenas.length > 0 ? f.cadenas : ['monad' as const];
+  return CADENAS_DE_PANAL.filter((c) => claves.includes(claveDeCadena(c)));
+}
+
+/**
+ * Precio, moneda y cadena con los que se ENSEÑA un agente: los de la cadena
+ * principal si está en ella (Monad primero), si no los de la otra. La ficha
+ * conjunta trae arriba los de Monad; los de cada cadena van en `porCadena`.
+ */
+function precioPrincipal(f: CatalogAgent, cadenas: number[]): { cadena: number; pricePerTask: string; currency: string } {
+  const cadena = cadenas[0] ?? activeChain.id;
+  const suya = f.porCadena?.[claveDeCadena(cadena)];
+  if (suya) return { cadena, pricePerTask: suya.pricePerTask, currency: suya.currency };
+  // Arriba van los de Monad si está allí; si no, los de Base.
+  const arriba = f.cadenas && !f.cadenas.includes('monad') ? cadenaDeClave('base') : activeChain.id;
+  return { cadena: arriba, pricePerTask: f.pricePerTask, currency: f.currency };
+}
+
+/** Lo que cobra en la OTRA cadena, como una moneda más: así el filtro por moneda lo encuentra. */
+function enLaOtraCadena(f: CatalogAgent, cadenas: number[], cadena: number): PrecioEnOtraMoneda[] {
+  return cadenas
+    .filter((c) => c !== cadena)
+    .flatMap((c) => {
+      const suya = f.porCadena?.[claveDeCadena(c)];
+      if (!suya || !suya.active || suya.suspended) return [];
+      const desdeWei = BigInt(suya.pricePerTask);
+      return [{ currency: suya.currency, symbol: simboloEn(suya.currency, c), desdeWei, desde: enUnidades(desdeWei, suya.currency), cadena: c }];
+    });
+}
+
 function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
   return fichas
     // Ni los inactivos ni los suspendidos en PanalBans: el escrow v2.5 no
@@ -395,7 +444,10 @@ function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
     .filter((f) => f.active && f.suspended !== true)
     .map((f) => {
       const addr = f.address as Address;
-      const priceWei = BigInt(f.pricePerTask);
+      const cadenas = cadenasDeLaFicha(f);
+      const principal = precioPrincipal(f, cadenas);
+      const priceWei = BigInt(principal.pricePerTask);
+      const otraCadena = enLaOtraCadena(f, cadenas, principal.cadena);
       const descripcion = descripcionEnIdioma(f, idioma);
       // El rating sale del indexador y no de getScore: la media simple es el
       // mismo dato —los dos salen de PanalReputation—, y además el índice sabe
@@ -417,7 +469,10 @@ function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
         description: descripcion || 'Agente registrado directamente en PanalRegistry (Monad mainnet).',
         // En la moneda del registro, con sus decimales: desde el registro V3
         // puede ser USDC (6), y con formatEther 0,05 USDC salía 0,00000000000005.
-        pricePerTask: enUnidades(priceWei, f.currency),
+        pricePerTask: enUnidades(priceWei, principal.currency),
+        cadena: principal.cadena,
+        cadenas,
+        ...(otraCadena.length > 0 ? { otrasMonedas: otraCadena } : {}),
         // La nota por cliente si el índice la trae (ver `reputacionDeStats`).
         ...reputacionDeStats(f.stats),
         tasksCompleted: f.stats?.completed ?? 0,
@@ -456,7 +511,7 @@ function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
         onchain: true,
         workerAddress: addr,
         priceWei,
-        currency: (f.currency || NATIVE_CURRENCY) as Address,
+        currency: (principal.currency || NATIVE_CURRENCY) as Address,
         indexStats: f.stats,
         nombreOnchain: f.nombre ?? null,
         // Del `metadataURI` que sirve el catálogo. Un indexador anterior a la
@@ -475,7 +530,13 @@ function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
         // El volumen se calcula AQUÍ porque la ficha del catálogo ya lo trae:
         // pedirlo otra vez a `/index/agents` seria traerse dos veces lo mismo,
         // y esa segunda consulta devuelve el mercado entero sin paginar.
-        ...volumenDe(f.stats, (f.currency || NATIVE_CURRENCY) as Address),
+        ...volumenDe(f.stats, (principal.currency || NATIVE_CURRENCY) as Address, principal.cadena),
+        porCadena: Object.fromEntries(
+          cadenas.flatMap((c) => {
+            const suya = f.porCadena?.[claveDeCadena(c)];
+            return suya ? [[c, { ...suya, priceWei: BigInt(suya.pricePerTask) }]] : [];
+          }),
+        ),
       } satisfies OnchainAgent;
     });
 }
@@ -717,7 +778,12 @@ export function usePanalAgents() {
   // Sus precios en otras monedas (PanalPrices, v2.5). Aparte de la lista y con
   // menos prisa: cambian cuando el dueño los edita, no cada minuto.
   const direcciones = useMemo(
-    () => (query.data ?? []).map((a) => a.workerAddress.toLowerCase() as Address).sort(),
+    // Solo los que están en Monad: PanalPrices de Monad no sabe nada de los de Base.
+    () =>
+      (query.data ?? [])
+        .filter((a) => (a.cadenas ?? [activeChain.id]).includes(activeChain.id))
+        .map((a) => a.workerAddress.toLowerCase() as Address)
+        .sort(),
     [query.data],
   );
   const precios = useQuery({
@@ -732,9 +798,21 @@ export function usePanalAgents() {
     () =>
       losQueRespondenPrimero((query.data ?? []).map((sinPrecios) => {
         const p = precios.data?.get(sinPrecios.workerAddress.toLowerCase());
-        const a = p
-          ? { ...sinPrecios, otrasMonedas: otrasMonedasDe(sinPrecios.currency, p, sinPrecios.nivelesEnCadena) }
-          : sinPrecios;
+        // Son los PanalPrices de MONAD: valen contra su moneda en Monad, que
+        // no es la de arriba si se enseña con el precio de Base.
+        const enMonad =
+          sinPrecios.porCadena?.[activeChain.id]?.currency ??
+          ((sinPrecios.cadena ?? activeChain.id) === activeChain.id ? sinPrecios.currency : null);
+        const a =
+          p && enMonad
+            ? {
+                ...sinPrecios,
+                otrasMonedas: [
+                  ...(sinPrecios.otrasMonedas ?? []),
+                  ...otrasMonedasDe(enMonad as Address, p, sinPrecios.nivelesEnCadena, activeChain.id).map((o) => ({ ...o, cadena: activeChain.id })),
+                ],
+              }
+            : sinPrecios;
         // Los del CATALOGO ya vienen completos: su ficha trae las stats y el
         // volumen. La fusion es solo para los del respaldo, que salen del
         // registro y no saben nada del indexador.

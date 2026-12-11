@@ -99,13 +99,30 @@ const MAINNET: readonly X402Currency[] = [
 /** En testnet no hay ninguno de estos tokens, pero MON sí. */
 const TESTNET: readonly X402Currency[] = [MON];
 
+/**
+ * Base: USDC de Circle (con `permit`, como en Monad) y ETH nativo. Las mismas
+ * que acepta el escrow de Base; $PANAL no existe allí.
+ */
+const BASE: readonly X402Currency[] = [
+  {
+    symbol: 'USDC',
+    address: getAddress('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'),
+    decimals: 6,
+    scheme: 'eip2612-permit',
+    issuerCanFreeze: true,
+  },
+  { symbol: 'ETH', address: X402_NATIVE, decimals: 18, scheme: 'native-transfer', issuerCanFreeze: false },
+];
+
 /** Las monedas aceptadas en una red, en el orden en que se ofrecen. */
 export function x402Currencies(network: PanalNetwork = 'mainnet'): readonly X402Currency[] {
+  if (network === 'base') return BASE;
   return network === 'mainnet' ? MAINNET : TESTNET;
 }
 
-/** La red de un chainId de Monad, o `null` si no es ninguna de las dos. */
+/** La red de Panal de un chainId (Monad, su testnet o Base), o `null`. */
 export function networkOfChain(chainId: number): PanalNetwork | null {
+  if (chainId === 8453) return 'base';
   return chainId === 143 ? 'mainnet' : chainId === 10143 ? 'testnet' : null;
 }
 

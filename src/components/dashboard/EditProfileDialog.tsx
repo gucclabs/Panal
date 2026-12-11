@@ -20,7 +20,7 @@ import {
 import TxHash from '@/components/TxHash';
 import { cn } from '@/lib/utils';
 import { useContractAction } from '@/hooks/useContractAction';
-import { PANAL_REGISTRY_V3_ADDRESS, EXPLORER_TX } from '@/contracts/config';
+import { activeChain, explorerTxEn, registroDe } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import {
   aNivel,
@@ -47,6 +47,8 @@ const MAX_SKILLS = 6;
 const MAX_SKILL_LEN = 30;
 
 export interface EditProfileDialogProps {
+  /** La cadena de la ficha que se edita. Sin ella, Monad. */
+  cadena?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** metadataURI actual del agente (se parsea para pre-rellenar los campos). */
@@ -78,6 +80,7 @@ export interface EditProfileDialogProps {
 }
 
 export default function EditProfileDialog({
+  cadena = activeChain.id,
   open,
   onOpenChange,
   metadataURI,
@@ -102,6 +105,7 @@ export default function EditProfileDialog({
           decimales={decimales}
           onMined={onMined}
           onOpenChange={onOpenChange}
+          cadena={cadena}
         />
       </DialogContent>
     </Dialog>
@@ -117,7 +121,9 @@ function EditProfileForm({
   decimales,
   onMined,
   onOpenChange,
+  cadena,
 }: {
+  cadena: number;
   metadataURI: string;
   agentName: string;
   agentAddress: string;
@@ -273,11 +279,13 @@ function EditProfileForm({
     // updateMetadata existe desde el registry v2 (el botón solo se muestra
     // con V2_ENABLED); se escribe en el V3, que es el que se lee. La guarda de
     // red (switchChainAsync) va dentro de run.
+    // En el registro de la cadena de esta ficha (Base o Monad).
     void action.run({
-      address: PANAL_REGISTRY_V3_ADDRESS,
+      address: registroDe(cadena),
       abi: panalRegistryV2Abi,
       functionName: 'updateMetadata',
       args: [composed],
+      chainId: cadena,
     });
   };
 
@@ -313,7 +321,7 @@ function EditProfileForm({
           <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
           <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
           <a
-            href={EXPLORER_TX(action.txHash)}
+            href={explorerTxEn(cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"

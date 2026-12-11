@@ -59,6 +59,11 @@ export interface Quote {
   tier: string | null;
   currency: Address;
   symbol: string;
+  /**
+   * La cadena donde se cotizó: ahí se paga y ahí se cuenta. Va en el
+   * presupuesto para que contratar no elija otra entre la cotización y el sí.
+   */
+  cadena: CadenaDeGasto;
   botUrl: string | null;
   adjuntos: AdjuntoPresupuestado[];
   /**
@@ -123,9 +128,20 @@ export class QuoteBook {
   }
 }
 
-/** Clave de un contador: la dirección de la moneda, en minúsculas. */
-function clave(currency: Address): string {
-  return currency.toLowerCase();
+/** En qué cadena se gasta: cada una con sus topes y su cuenta. */
+export type CadenaDeGasto = 'monad' | 'base';
+
+/**
+ * Clave de un contador: la dirección de la moneda, en minúsculas; en Base,
+ * con `base:` delante.
+ *
+ * La cadena va en la clave porque la moneda nativa es la dirección cero en las
+ * dos: sin ella, el tope de 500 MON (unos 12 dólares) valdría también para
+ * 500 ETH. Monad conserva la clave de siempre: los archivos de gasto de antes
+ * siguen contando lo que contaban.
+ */
+function clave(currency: Address, cadena: CadenaDeGasto = 'monad'): string {
+  return cadena === 'base' ? `base:${currency.toLowerCase()}` : currency.toLowerCase();
 }
 
 /**
@@ -195,13 +211,14 @@ export class SpendLedger {
     return out;
   }
 
-  spentToday(currency: Address): bigint {
-    return this.leer().get(clave(currency)) ?? 0n;
+  spentToday(currency: Address, cadena: CadenaDeGasto = 'monad'): bigint {
+    return this.leer().get(clave(currency, cadena)) ?? 0n;
   }
 
-  record(currency: Address, wei: bigint): void {
+  record(currency: Address, wei: bigint, cadena: CadenaDeGasto = 'monad'): void {
     const todo = this.leer();
-    todo.set(clave(currency), (todo.get(clave(currency)) ?? 0n) + wei);
+    const k = clave(currency, cadena);
+    todo.set(k, (todo.get(k) ?? 0n) + wei);
     const spent: Record<string, string> = {};
     for (const [k, v] of todo) spent[k] = v.toString();
     try {
@@ -231,8 +248,15 @@ export interface CurrencyLimit {
 
 export interface Limits {
   deadlineHours: number;
-  /** Topes por moneda, indexados por dirección en minúsculas. */
+  /** Topes por moneda, indexados por dirección en minúsculas (las de Base, con `base:` delante). */
   porMoneda: Map<string, CurrencyLimit>;
+}
+
+/** Las monedas con tope, cada una con su cadena. */
+export function monedasConTope(limits: Limits): { moneda: Address; cadena: CadenaDeGasto }[] {
+  return [...limits.porMoneda.keys()].map((k) =>
+    k.startsWith('base:') ? { moneda: k.slice(5) as Address, cadena: 'base' as const } : { moneda: k as Address, cadena: 'monad' as const },
+  );
 }
 
 /** La moneda nativa en el escrow de Panal: la dirección cero. */
@@ -248,8 +272,8 @@ const PANAL = '0x2e2e44e7fa6178822d4397299f719e89d1a67777' as Address;
  * exige un tipo de cambio que nadie tiene. Un agente que cobre en un token
  * desconocido no se contrata hasta que alguien decida cuánto vale.
  */
-export function limitFor(limits: Limits, currency: Address): CurrencyLimit | null {
-  return limits.porMoneda.get(clave(currency)) ?? null;
+export function limitFor(limits: Limits, currency: Address, cadena: CadenaDeGasto = 'monad'): CurrencyLimit | null {
+  return limits.porMoneda.get(clave(currency, cadena)) ?? null;
 }
 
 export function limitsFromEnv(): Limits {
@@ -300,6 +324,28 @@ export function limitsFromEnv(): Limits {
     const nombre = c.symbol.replace(/^\$/, '');
     const unidad = 10n ** BigInt(c.decimals);
     porMoneda.set(clave(c.address), {
+      maxPerTaskWei: parse(`MCP_MAX_PER_TASK_${nombre}_UNITS`, unidad),
+      dailyBudgetWei: parse(`MCP_DAILY_BUDGET_${nombre}_UNITS`, 5n * unidad),
+      envMaxPerTask: `MCP_MAX_PER_TASK_${nombre}_UNITS`,
+      envDailyBudget: `MCP_DAILY_BUDGET_${nombre}_UNITS`,
+    });
+  }
+
+  // Base (11-dic-2026), con sus propias variables: un tope puesto pensando en
+  // MON no dice nada del ETH. ETH: unos 12 dólares por encargo y cinco veces
+  // eso al día, como MON, a unos 3.000 dólares el ETH; fijos por lo mismo que
+  // los de arriba. USDC de Base: 1 y 5, como el de Monad, con su cuenta aparte.
+  porMoneda.set(clave(NATIVO, 'base'), {
+    maxPerTaskWei: parse('MCP_MAX_PER_TASK_ETH_WEI', 4n * 10n ** 15n),
+    dailyBudgetWei: parse('MCP_DAILY_BUDGET_ETH_WEI', 20n * 10n ** 15n),
+    envMaxPerTask: 'MCP_MAX_PER_TASK_ETH_WEI',
+    envDailyBudget: 'MCP_DAILY_BUDGET_ETH_WEI',
+  });
+  for (const c of x402Currencies('base')) {
+    if (c.scheme === 'native-transfer') continue;
+    const nombre = `${c.symbol.replace(/^\$/, '')}_BASE`;
+    const unidad = 10n ** BigInt(c.decimals);
+    porMoneda.set(clave(c.address, 'base'), {
       maxPerTaskWei: parse(`MCP_MAX_PER_TASK_${nombre}_UNITS`, unidad),
       dailyBudgetWei: parse(`MCP_DAILY_BUDGET_${nombre}_UNITS`, 5n * unidad),
       envMaxPerTask: `MCP_MAX_PER_TASK_${nombre}_UNITS`,

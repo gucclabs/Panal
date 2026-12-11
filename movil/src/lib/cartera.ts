@@ -27,8 +27,10 @@ export interface FilaCartera {
   /** Ganado y todavía dentro del depósito (los dos escrows sumados). */
   panal: bigint;
   mon: bigint;
-  /** En USDC, que solo cobra el escrow v2.5 (24-nov-2026). */
+  /** En USDC, que solo cobra el escrow v2.5 (24-nov-2026). Monad y Base sumados. */
   usdc?: bigint;
+  /** En ETH, en el escrow de Base (la segunda cadena). */
+  eth?: bigint;
   /**
    * Cuántas firmas hacen falta para sacarlo: una por escrow y moneda con
    * saldo. Sin él, una por moneda con saldo, que era lo de antes del v2.5.
@@ -44,6 +46,8 @@ export interface Totales {
   panal: bigint;
   mon: bigint;
   usdc: bigint;
+  /** ETH en el escrow de Base. */
+  eth: bigint;
   /**
    * Cuántas firmas hacen falta para recogerlo todo.
    *
@@ -105,13 +109,14 @@ export function tono(f: FilaCartera): 'rojo' | 'miel' | 'gris' | null {
 }
 
 function conSaldo(f: FilaCartera): boolean {
-  return f.panal > 0n || f.mon > 0n || (f.usdc ?? 0n) > 0n;
+  return f.panal > 0n || f.mon > 0n || (f.usdc ?? 0n) > 0n || (f.eth ?? 0n) > 0n;
 }
 
 export function totales(filas: FilaCartera[]): Totales {
   let panal = 0n;
   let mon = 0n;
   let usdc = 0n;
+  let eth = 0n;
   let firmas = 0;
   let activos = 0;
   let pausados = 0;
@@ -121,6 +126,7 @@ export function totales(filas: FilaCartera[]): Totales {
     panal += f.panal;
     mon += f.mon;
     usdc += f.usdc ?? 0n;
+    eth += f.eth ?? 0n;
     // Una firma por escrow y moneda con saldo. Un agente con las dos monedas
     // en el mismo escrow cuenta dos; con MON en los dos escrows, también dos.
     firmas += f.firmas ?? (f.panal > 0n ? 1 : 0) + (f.mon > 0n ? 1 : 0);
@@ -129,5 +135,5 @@ export function totales(filas: FilaCartera[]): Totales {
     if (f.vencidos > 0) enRiesgo++;
   }
 
-  return { panal, mon, usdc, firmas, activos, pausados, enRiesgo };
+  return { panal, mon, usdc, eth, firmas, activos, pausados, enRiesgo };
 }

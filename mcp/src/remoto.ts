@@ -51,7 +51,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isAddress } from 'viem';
 import { leerNivelesDeMetadata, leerTipo, sinBarraFinal } from '@panal/sdk';
-import { importe, otrasMonedasDe, precioParaNivel } from './monedas.js';
+import { importe, otrasMonedasDe, precioParaNivel, type OtraMoneda } from './monedas.js';
 import { cerrarBorrador, type ContenidoDelBorrador } from './borrador-cifrado.js';
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ process.env.MCP_ENABLE_WRITES = 'false';
 process.env.PANAL_MCP_REMOTO = '1';
 
 const mcp = await import('./server.js');
-const { panal, resolverEncargo, responder, usd, recibeEnElBuzon, refrescarPrecios } = mcp;
+const { resolverEncargo, responder, usd, recibeEnElBuzon, refrescarPrecios } = mcp;
 type Tool = import('./server.js').Tool;
 type RpcRequest = import('./server.js').RpcRequest;
 
@@ -218,11 +218,17 @@ const prepararContratacion: Tool = {
       return `The deadline has to be one of ${PLAZOS.join(', ')} hours.`;
     }
 
-    const [agent] = await Promise.all([panal.getAgent(address), refrescarPrecios()]);
+    // En la cadena en que la web lo contrata: la principal (Monad) si está
+    // dado de alta allí, si no Base. La misma regla que `cadenasDeLaFicha` de
+    // la web, y el borrador la lleva para que la página no elija otra.
+    const [donde] = await Promise.all([mcp.dondeContratar(address, null), refrescarPrecios()]);
+    if ('error' in donde) return 'That address is not a registered agent on Panal.';
+    const { agent, cadena, enLaOtra } = donde;
+    const p = mcp.clienteDe(cadena);
     const nombre = agent.metadata.name || agent.address;
-    if (!agent.active) return `${nombre} is delisted and does not take jobs.`;
+    if (!agent.active) return `${nombre} is delisted on ${mcp.NOMBRE_DE_CADENA[cadena]} and does not take jobs there.`;
 
-    const resuelto = await resolverEncargo(agent, brief, tier);
+    const resuelto = await resolverEncargo(agent, brief, tier, cadena);
     if ('error' in resuelto) {
       return paraElRemoto(
         resuelto.error
@@ -240,14 +246,14 @@ const prepararContratacion: Tool = {
     const otras =
       niveles.length > 0 && enCadena === 0
         ? []
-        : ((await otrasMonedasDe(panal, [agent])).get(agent.address.toLowerCase()) ?? []);
+        : ((await otrasMonedasDe(p, [agent]).catch(() => new Map<string, OtraMoneda[]>())).get(agent.address.toLowerCase()) ?? []);
     const indice = elegido ? Math.max(0, niveles.indexOf(elegido)) : 0;
 
     const persona = leerTipo(agent.metadataURI) === 'persona';
     // Desde la web, con quien recibe en el buzón y publicó su clave, el
     // encargo y la entrega van cifrados de punta a punta sin que nadie lo pida.
     const enBuzon = recibeEnElBuzon(agent.metadata.botUrl);
-    const suya = enBuzon ? await panal.getRecipient(agent.address).catch(() => null) : null;
+    const suya = enBuzon ? await p.getRecipient(agent.address).catch(() => null) : null;
     const cifrado = suya !== null;
 
     const { id, clave } = guardarBorrador({
@@ -256,13 +262,15 @@ const prepararContratacion: Tool = {
       nivel: elegido?.name ?? null,
       nivelWei: elegido ? elegido.wei.toString() : null,
       horas: horasPedidas,
+      cadena,
     });
     const enlace = `${WEB_URL}/contratar/${id}#${clave}`;
     log(`borrador preparado para ${agent.address}`);
 
     return [
       `Ready to hire ${nombre} (${persona ? 'a person' : 'an AI agent'}):`,
-      `  Price: ${formatearImporte(amount)} ${symbol}${usd(amount, agent.currency)}${elegido ? ` — size "${elegido.name}"` : ''}`,
+      `  Price: ${formatearImporte(amount)} ${symbol}${usd(amount, agent.currency, cadena)}${elegido ? ` — size "${elegido.name}"` : ''}`,
+      `  Chain: ${mcp.NOMBRE_DE_CADENA[cadena]}${enLaOtra ? ` (it also works on ${mcp.NOMBRE_DE_CADENA[cadena === 'base' ? 'monad' : 'base']}; the person can switch on the page, at that chain's price)` : ''}`,
       ...(otras.length > 0
         ? [`  Can also be paid in: ${otras.map((o) => importe(o, precioParaNivel(o, indice))).join(' or ')} — the person picks the currency on the page`]
         : []),

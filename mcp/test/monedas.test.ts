@@ -160,5 +160,36 @@ for (const basura of ['', '{', 'null', '[]', '{"day":"' + hoy + '","spent":{"0xa
   check('un token cualquiera sigue sin presupuesto', limitFor(lim, '0x4444444444444444444444444444444444444444' as Address) === null);
 }
 
+// --- Base: sus topes y su cuenta, aparte ------------------------------------
+//
+// La moneda nativa es la dirección cero en las dos cadenas. Sin la cadena en
+// la clave, el tope de 500 MON (unos 12 dólares) habría valido para 500 ETH, y
+// gastar en una habría agotado el presupuesto de la otra.
+{
+  delete process.env.MCP_MAX_PER_TASK_ETH_WEI;
+  delete process.env.MCP_DAILY_BUDGET_ETH_WEI;
+  const lim = limitsFromEnv();
+  const eth = limitFor(lim, MON, 'base');
+  check('el ETH de Base tiene su tope: 0,004 por encargo', eth?.maxPerTaskWei === 4n * 10n ** 15n, String(eth?.maxPerTaskWei));
+  check('  y 0,02 al día', eth?.dailyBudgetWei === 20n * 10n ** 15n, String(eth?.dailyBudgetWei));
+  check('  con sus variables', eth?.envMaxPerTask === 'MCP_MAX_PER_TASK_ETH_WEI' && eth?.envDailyBudget === 'MCP_DAILY_BUDGET_ETH_WEI');
+  check('el MON sigue con los suyos', limitFor(lim, MON)?.maxPerTaskWei === 500n * 10n ** 18n);
+  const usdcBase = limitFor(lim, '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as Address, 'base');
+  check('el USDC de Base, 1 por encargo y 5 al día', usdcBase?.maxPerTaskWei === 1_000_000n && usdcBase.dailyBudgetWei === 5_000_000n);
+  check('  con su variable', usdcBase?.envMaxPerTask === 'MCP_MAX_PER_TASK_USDC_BASE_UNITS', usdcBase?.envMaxPerTask);
+  check('el USDC de Base no vale como de Monad', limitFor(lim, '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as Address) === null);
+  check('ni $PANAL en Base', limitFor(lim, PANAL, 'base') === null);
+
+  process.env.MCP_MAX_PER_TASK_ETH_WEI = '1000000000000000'; // 0,001 ETH
+  check('subir el del ETH no toca el del MON', limitFor(limitsFromEnv(), MON)?.maxPerTaskWei === 500n * 10n ** 18n && limitFor(limitsFromEnv(), MON, 'base')?.maxPerTaskWei === 10n ** 15n);
+  delete process.env.MCP_MAX_PER_TASK_ETH_WEI;
+
+  const l = nuevoLedger();
+  l.record(MON, 3n * 10n ** 15n, 'base');
+  check('gastar ETH en Base no toca el MON de hoy', l.spentToday(MON) === 0n && l.spentToday(MON, 'base') === 3n * 10n ** 15n);
+  l.record(MON, 7n * 10n ** 18n);
+  check('  ni al revés', l.spentToday(MON, 'base') === 3n * 10n ** 15n && l.spentToday(MON) === 7n * 10n ** 18n);
+}
+
 console.log(fallos === 0 ? '\n✅ Todas las comprobaciones de monedas pasaron' : `\n❌ ${fallos} fallo(s)`);
 process.exit(fallos === 0 ? 0 : 1);

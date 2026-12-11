@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatMon, type Agent } from '@/data/agents';
 import { cn } from '@/lib/utils';
+import { activeChain, nombreDeCadena } from '@/contracts/config';
 
 /**
  * «También acepta: desde 0,01 USDC».
@@ -26,11 +27,20 @@ export default function OtrasMonedas({
   const { t } = useTranslation();
   const otras = agent.otrasMonedas ?? [];
   if (otras.length === 0) return null;
-  const precios = otras.map((o) => ({
-    clave: o.symbol,
-    // USDC con hasta 6 decimales: 0,0125 no puede salir como 0,013.
-    texto: t('otrasMonedas.desde', { price: formatMon(o.desde, o.symbol === 'USDC' ? 6 : 3), symbol: o.symbol }),
-  }));
+  const suya = agent.cadena ?? activeChain.id;
+  const precios = otras.map((o) => {
+    // USDC con hasta 6 decimales: 0,0125 no puede salir como 0,013. ETH, con
+    // 6 también: un encargo de 0,0004 ETH no puede salir como 0.
+    const price = formatMon(o.desde, o.symbol === 'USDC' || o.symbol === 'ETH' ? 6 : 3);
+    const otraCadena = o.cadena !== undefined && o.cadena !== suya;
+    return {
+      clave: `${o.symbol}-${o.cadena ?? suya}`,
+      // El de la otra cadena dice cuál: «0,5 USDC en Monad» no es lo mismo que en Base.
+      texto: otraCadena
+        ? t('otrasMonedas.desdeEn', { price, symbol: o.symbol, red: nombreDeCadena(o.cadena!) })
+        : t('otrasMonedas.desde', { price, symbol: o.symbol }),
+    };
+  });
 
   if (variante === 'chips') {
     return (

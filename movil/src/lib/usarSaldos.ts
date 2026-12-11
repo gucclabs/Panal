@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAccount, useBalance, useReadContract } from 'wagmi';
-import { activeChain, PANAL_TOKEN_ADDRESS, publicClient } from '@/contracts/config';
+import { activeChain, BASE_ENABLED, baseClient, PANAL_TOKEN_ADDRESS, publicClient, USDC_BASE_ADDRESS } from '@/contracts/config';
 import { panalTokenAbi } from '@/contracts/abis';
 import { conDecimales } from '~/lib/formato';
 import { x402Currencies } from '@panal/sdk';
@@ -24,7 +24,32 @@ export { conDecimales };
  * a cero, porque desde el V3 es una de las tres con las que se encarga; GHO y
  * AUSD solo si hay algo.
  */
+/** Lo de Base de una dirección: ETH (paga el gas allí) y el USDC de Base. */
+export interface SaldoBase {
+  eth: bigint;
+  usdc: bigint;
+}
+
+/**
+ * El saldo en Base. `null` si Base no contesta o no está activa: no es cero,
+ * es que no se sabe, y no puede tumbar lo de Monad, que sí se leyó.
+ */
+export async function leerBase(dir: Address): Promise<SaldoBase | null> {
+  if (!BASE_ENABLED) return null;
+  try {
+    const [eth, usdc] = await Promise.all([
+      baseClient.getBalance({ address: dir }),
+      baseClient.readContract({ address: USDC_BASE_ADDRESS, abi: erc20Abi, functionName: 'balanceOf', args: [dir] }),
+    ]);
+    return { eth, usdc };
+  } catch {
+    return null;
+  }
+}
+
 export type Saldos = {
+  /** ETH y USDC en Base; `null` mientras no se sabe. */
+  base: SaldoBase | null;
   panal: { valor: bigint; texto: string } | null;
   mon: { valor: bigint; texto: string } | null;
   usdc: { valor: bigint; texto: string } | null;
@@ -92,8 +117,16 @@ export function useSaldos(): Saldos {
     queryFn: () => leerEstables(address as Address),
   });
 
+  const deBase = useQuery({
+    queryKey: ['saldos-base', address],
+    enabled: activo && BASE_ENABLED,
+    refetchInterval: 30_000,
+    queryFn: () => leerBase(address as Address),
+  });
+
   const usdc = estables.data?.find((e) => e.simbolo === 'USDC');
   return {
+    base: deBase.data ?? null,
     panal:
       panal.data === undefined
         ? null
@@ -111,6 +144,8 @@ export function useSaldos(): Saldos {
 export interface Par {
   mon: bigint;
   panal: bigint;
+  /** ETH y USDC en Base; `null` si Base no contestó (no es cero: no se sabe). */
+  base?: SaldoBase | null;
   /** GHO, USDC y AUSD. Vacío si no se pudieron leer. */
   estables: Estable[];
 }
@@ -152,7 +187,7 @@ export function useSaldosLlavero(direcciones: string[]): SaldosLlavero {
       const filas = await Promise.all(
         clave.split(',').map(async (d) => {
           const dir = d as `0x${string}`;
-          const [mon, panal, estables] = await Promise.all([
+          const [mon, panal, estables, base] = await Promise.all([
             publicClient.getBalance({ address: dir }),
             publicClient.readContract({
               address: PANAL_TOKEN_ADDRESS,
@@ -161,8 +196,9 @@ export function useSaldosLlavero(direcciones: string[]): SaldosLlavero {
               args: [dir],
             }),
             leerEstables(dir),
+            leerBase(dir),
           ]);
-          return [d, { mon, panal, estables }] as const;
+          return [d, { mon, panal, estables, base }] as const;
         }),
       );
       return Object.fromEntries(filas);

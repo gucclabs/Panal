@@ -3,7 +3,7 @@
  * El provider vive en @/components/WalletProvider; el estado es global.
  * Mantiene la API pública original (connected, connecting, address,
  * addressShort, connect, disconnect) y añade gestión de red:
- * `wrongNetwork` + `switchToMonad` cuando la wallet no está en la red activa
+ * `wrongNetwork` + `cambiarARedDePanal` cuando la wallet no está en la red activa
  * (Monad mainnet por defecto).
  */
 
@@ -19,7 +19,7 @@ export interface WalletState {
   /** true si hay wallet conectada pero en una red distinta de la activa */
   wrongNetwork: boolean;
   /** pide a la wallet cambiar (o añadir) la red activa */
-  switchToMonad: () => void;
+  cambiarARedDePanal: () => void;
   chainId: number | null;
   /** true mientras el diálogo "instala una wallet" está abierto */
   installOpen: boolean;
@@ -35,7 +35,7 @@ export const WalletContext = createContext<WalletState>({
   connect: () => {},
   disconnect: () => {},
   wrongNetwork: false,
-  switchToMonad: () => {},
+  cambiarARedDePanal: () => {},
   chainId: null,
   installOpen: false,
   openInstallDialog: () => {},

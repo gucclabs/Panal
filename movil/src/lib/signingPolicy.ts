@@ -79,8 +79,10 @@ import {
   registroDe,
 } from '@/contracts/config';
 import {
+  BASE_MAINNET,
   CADENA_BASE,
   X402_NATIVE,
+  idDeBase,
   idDelV2_5,
   panalEscrowV2_5Abi,
   panalPricesAbi,
@@ -248,6 +250,8 @@ interface TablonArmado {
   /** Al elegir: qué encargo y a quién. */
   jobId?: bigint;
   agente?: Address;
+  /** La cadena del tablón (sin ella, Monad): lo armado para Base no se gasta en Monad. */
+  cadena?: number;
   vence: number;
 }
 
@@ -365,34 +369,7 @@ export function revisarTransaccion(
   }
 
   const tablonV = esTablon(t.to);
-  if (tablonV) {
-    const llamada = decodificar(abiDelTablon(tablonV), datos, 'el tablón');
-    const fn = llamada.functionName;
-    if (fn !== 'post' && fn !== 'choose') {
-      if (!TABLON_SIN_HOJA.has(fn)) bloquear(`PanalTablon.${fn}, que no es de lo que firma esta app`);
-      if (valor !== 0n) bloquear(`MON a PanalTablon.${fn}, que no lo cobra`);
-      return;
-    }
-    const a = tablon;
-    if (!a || a.vence < ahora || a.funcion !== fn) bloquear(`un ${fn} del tablón que ninguna hoja ha confirmado`);
-    const nativa = isAddressEqual(a.currency, NATIVE_CURRENCY);
-    if (fn === 'post') {
-      const [p] = llamada.args as readonly [{ amount: bigint; currency: Address }];
-      if (p.amount !== a.amount || !isAddressEqual(p.currency, a.currency)) {
-        bloquear(`publicar por ${p.amount} en ${p.currency}, y la hoja confirmó ${a.amount} en ${a.currency}`);
-      }
-    } else {
-      const [enLaCadena, agente] = llamada.args as readonly [bigint, Address];
-      // Las hojas arman el número de fuera de la cadena: en el v2.5, mil millones más.
-      const jobId = tablonV === 'v2_5' ? idDelV2_5(enLaCadena) : enLaCadena;
-      if (jobId !== a.jobId || !a.agente || !isAddressEqual(agente, a.agente)) {
-        bloquear(`elegir a ${agente} en el #${jobId}, y la hoja confirmó a ${String(a.agente)} en el #${String(a.jobId)}`);
-      }
-    }
-    if (valor !== (nativa ? a.amount : 0n)) bloquear(`${fn} manda ${valor} wei de MON, y la hoja confirmó ${a.amount}`);
-    tablon = null;
-    return;
-  }
+  if (tablonV) return revisarEnElTablon(abiDelTablon(tablonV), tablonV === 'v2_5' ? idDelV2_5 : (n) => n, datos, valor, ahora, cadena);
 
   // El registro V3 (interfaz del v2). El V2 ya no: lo que se escribiera ahí
   // después de que el agente tocara el V3 no lo vería nadie.
@@ -421,7 +398,7 @@ export function revisarTransaccion(
       // A un tablón, solo lo que la hoja enseñó en esa moneda. No se gasta
       // aquí: detrás viene el `post` o el `choose`, que es lo que lo consume.
       const a = tablon;
-      if (!a || a.vence < ahora || !isAddressEqual(a.currency, t.to) || cuanto !== a.amount) {
+      if (!a || a.vence < ahora || (a.cadena ?? activeChain.id) !== activeChain.id || !isAddressEqual(a.currency, t.to) || cuanto !== a.amount) {
         bloquear(`aprobar ${cuanto} ${nombre} al tablón, y ninguna hoja lo ha confirmado`);
       }
     } else if (!aEscrow || (esUsdc && aEscrow !== 'v2_5')) {
@@ -436,7 +413,53 @@ export function revisarTransaccion(
 }
 
 /**
- * Lo que se firma en Base: solo lo de los tratos. Las direcciones son las de
+ * Una llamada a un tablón con reglas, en su cadena. Publicar y elegir mueven
+ * dinero: pasan solo si una hoja lo acaba de enseñar, por ese importe, en esa
+ * moneda y EN ESA CADENA. Lo demás de `TABLON_SIN_HOJA` no cobra nada.
+ *
+ * `deFuera` pasa el número de la cadena al de fuera, que es el que arman las
+ * hojas: tal cual en el v2, +1e9 en el v2.5 de Monad, +2e9 en Base.
+ */
+function revisarEnElTablon(
+  abi: Abi,
+  deFuera: (enLaCadena: bigint) => bigint,
+  datos: Hex,
+  valor: bigint,
+  ahora: number,
+  cadena: number,
+): void {
+  const nativa = cadena === CADENA_BASE ? 'ETH' : 'MON';
+  const llamada = decodificar(abi, datos, 'el tablón');
+  const fn = llamada.functionName;
+  if (fn !== 'post' && fn !== 'choose') {
+    if (!TABLON_SIN_HOJA.has(fn)) bloquear(`PanalTablon.${fn}, que no es de lo que firma esta app`);
+    if (valor !== 0n) bloquear(`${nativa} a PanalTablon.${fn}, que no lo cobra`);
+    return;
+  }
+  const a = tablon;
+  if (!a || a.vence < ahora || a.funcion !== fn || (a.cadena ?? activeChain.id) !== cadena) {
+    bloquear(`un ${fn} del tablón que ninguna hoja ha confirmado`);
+  }
+  const enNativa = isAddressEqual(a.currency, NATIVE_CURRENCY);
+  if (fn === 'post') {
+    const [p] = llamada.args as readonly [{ amount: bigint; currency: Address }];
+    if (p.amount !== a.amount || !isAddressEqual(p.currency, a.currency)) {
+      bloquear(`publicar por ${p.amount} en ${p.currency}, y la hoja confirmó ${a.amount} en ${a.currency}`);
+    }
+  } else {
+    const [enLaCadena, agente] = llamada.args as readonly [bigint, Address];
+    const jobId = deFuera(enLaCadena);
+    if (jobId !== a.jobId || !a.agente || !isAddressEqual(agente, a.agente)) {
+      bloquear(`elegir a ${agente} en el #${jobId}, y la hoja confirmó a ${String(a.agente)} en el #${String(a.jobId)}`);
+    }
+  }
+  if (valor !== (enNativa ? a.amount : 0n)) bloquear(`${fn} manda ${valor} wei de ${nativa}, y la hoja confirmó ${a.amount}`);
+  tablon = null;
+}
+
+/**
+ * Lo que se firma en Base: los tratos y, desde que Panal está entero en Base,
+ * el tablón y los precios. Las direcciones son las de
  * Base y no se miran las de Monad (y al revés): una misma dirección es otro
  * contrato en cada cadena.
  */
@@ -473,24 +496,45 @@ function revisarEnBase(t: { to: Address; data?: Hex; value?: bigint }, ahora: nu
     return;
   }
 
-  // El registro de Base: el alta de quien cobra un trato (y editarla).
+  // El tablón de Base (la interfaz del V3), con las mismas reglas que el de Monad.
+  if (isAddressEqual(t.to, BASE_MAINNET.tablon)) {
+    return revisarEnElTablon(abiDelTablon('v2_5'), idDeBase, datos, valor, ahora, CADENA_BASE);
+  }
+
+  // El registro de Base: el alta (de un agente o de quien cobra un trato) y editarla.
   if (isAddressEqual(t.to, registroDe(CADENA_BASE))) {
     decodificar(panalRegistryV2Abi, datos, 'el registro de Base');
     if (valor !== 0n) bloquear('ETH al registro de Base');
     return;
   }
 
-  // USDC de Base: solo `approve`, y solo al escrow de Base.
+  // Los precios propios en otras monedas, en Base: no mueven dinero de nadie.
+  if (isAddressEqual(t.to, BASE_MAINNET.prices)) {
+    const llamada = decodificar(panalPricesAbi as unknown as Abi, datos, 'PanalPrices de Base');
+    if (llamada.functionName !== 'setPrices') bloquear(`PanalPrices.${llamada.functionName}`);
+    if (valor !== 0n) bloquear('ETH a PanalPrices');
+    return;
+  }
+
+  // USDC de Base: solo `approve`, y solo al escrow de Base o a su tablón.
   if (isAddressEqual(t.to, USDC_BASE_ADDRESS)) {
     const llamada = decodificar(erc20Abi as Abi, datos, 'USDC de Base');
     if (llamada.functionName !== 'approve') bloquear(`USDC de Base.${llamada.functionName}: solo se firma approve`);
-    const [beneficiario] = (llamada.args ?? []) as readonly [Address, bigint];
-    if (!isAddressEqual(beneficiario, PANAL_ESCROW_BASE_ADDRESS)) bloquear(`USDC de Base.approve a ${beneficiario}`);
+    const [beneficiario, cuanto] = (llamada.args ?? []) as readonly [Address, bigint];
+    if (isAddressEqual(beneficiario, BASE_MAINNET.tablon)) {
+      // Al tablón, solo lo que la hoja enseñó: detrás viene el `post` o el `choose`.
+      const a = tablon;
+      if (!a || a.vence < ahora || a.cadena !== CADENA_BASE || !isAddressEqual(a.currency, t.to) || cuanto !== a.amount) {
+        bloquear(`aprobar ${cuanto} USDC al tablón de Base, y ninguna hoja lo ha confirmado`);
+      }
+    } else if (!isAddressEqual(beneficiario, PANAL_ESCROW_BASE_ADDRESS)) {
+      bloquear(`USDC de Base.approve a ${beneficiario}`);
+    }
     if (valor !== 0n) bloquear('ETH a USDC');
     return;
   }
 
-  bloquear(`una transacción en Base a ${t.to}, que no es de los tratos de Panal`);
+  bloquear(`una transacción en Base a ${t.to}, que no es un contrato de Panal en Base`);
 }
 
 /**
@@ -535,10 +579,14 @@ export function revisarTipado(tipado: TypedDataDefinition, dueno: Address, ahora
   if (tipado.primaryType !== 'Permit') bloquear(`datos tipados de tipo ${String(tipado.primaryType)}`);
 
   const dominio = tipado.domain ?? {};
-  if (!dominio.verifyingContract || !x402Currency(dominio.verifyingContract)) {
-    bloquear(`un permit de ${String(dominio.verifyingContract)}, que no es una moneda que Panal acepte`);
+  // Monad (la principal) o Base, cada una con SU lista de monedas: el USDC de
+  // Base no es una moneda de Monad, ni al revés.
+  const cadenaDelPermit = Number(dominio.chainId);
+  if (cadenaDelPermit !== activeChain.id && cadenaDelPermit !== CADENA_BASE) bloquear(`un permit para la cadena ${String(dominio.chainId)}`);
+  const enBase = cadenaDelPermit === CADENA_BASE;
+  if (!dominio.verifyingContract || !x402Currency(dominio.verifyingContract, enBase ? 'base' : undefined)) {
+    bloquear(`un permit de ${String(dominio.verifyingContract)}, que no es una moneda que Panal acepte${enBase ? ' en Base' : ''}`);
   }
-  if (Number(dominio.chainId) !== activeChain.id) bloquear(`un permit para la cadena ${String(dominio.chainId)}`);
 
   const campos = (tipado.types as Record<string, readonly { name: string; type: string }[]>).Permit;
   if (JSON.stringify(campos?.map((c) => [c.name, c.type])) !== JSON.stringify(CAMPOS_PERMIT)) {
@@ -556,6 +604,8 @@ export function revisarTipado(tipado: TypedDataDefinition, dueno: Address, ahora
 
   const p = pago;
   if (!p || p.vence < ahora) bloquear('un permit que ninguna hoja ha confirmado');
+  // Lo confirmado para una cadena no se firma en la otra.
+  if (p.cadena !== cadenaDelPermit) bloquear(`un permit en la cadena ${cadenaDelPermit}, y la hoja confirmó un pago en la ${p.cadena}`);
   if (!isAddressEqual(dominio.verifyingContract, p.token)) {
     bloquear(`un permit en ${String(dominio.verifyingContract)}, y la hoja confirmó un pago en ${p.token}`);
   }

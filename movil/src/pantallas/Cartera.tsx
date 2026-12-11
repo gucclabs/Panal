@@ -95,7 +95,8 @@ export default function Cartera(): React.ReactElement {
                   {t.panal > 0n && <Cifra valor={t.panal} simbolo="$PANAL" />}
                   {t.mon > 0n && <Cifra valor={t.mon} simbolo="MON" />}
                   {t.usdc > 0n && <Cifra valor={t.usdc} simbolo="USDC" />}
-                  {t.panal === 0n && t.mon === 0n && t.usdc === 0n && (
+                  {t.eth > 0n && <Cifra valor={t.eth} simbolo="ETH" />}
+                  {t.panal === 0n && t.mon === 0n && t.usdc === 0n && t.eth === 0n && (
                     <p className="text-[13px] text-ink-2">{T.cartera.nadaDentro}</p>
                   )}
                 </div>
@@ -207,7 +208,7 @@ function Fila({
   const frase = aviso ? redactar(aviso, T) : null;
   const t = tono(fila);
   const c = t ? COLORES[t] : null;
-  const conDinero = fila.panal > 0n || fila.mon > 0n || (fila.usdc ?? 0n) > 0n;
+  const conDinero = fila.panal > 0n || fila.mon > 0n || (fila.usdc ?? 0n) > 0n || (fila.eth ?? 0n) > 0n;
 
   return (
     <div className={`shrink-0 rounded-[14px] border bg-cream ${c?.borde ?? 'border-line'}`}>
@@ -250,6 +251,9 @@ function Fila({
                 )}
                 {(fila.usdc ?? 0n) > 0n && (
                   <p className="font-mono text-[13.5px] text-ink">{montoCuadro(fila.usdc!, 'USDC')} USDC</p>
+                )}
+                {(fila.eth ?? 0n) > 0n && (
+                  <p className="font-mono text-[13.5px] text-ink">{montoCuadro(fila.eth!)} ETH</p>
                 )}
                 <p className="mt-0.5 text-[10.5px] text-ink-3">{T.cartera.sinCobrar}</p>
               </>

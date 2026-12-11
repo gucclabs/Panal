@@ -58,8 +58,15 @@ import { allowedOrigin, clientIp, crearLimitador, escuchar } from './net.js';
 import { huellaDeAgente, vistaPrevia } from './vista-previa.js';
 import type { BotConfig } from './config.js';
 import {
+  contrapartesDeUno,
+  juntarPorCliente,
   versionDe,
+  type AgenteDelCatalogo,
   type AgenteEnElTablon,
+  type AgentStats,
+  type Contrapartes,
+  type DayStats,
+  type PorCliente,
   type CampanaIndexada,
   type IndexStore,
   type MetricasTablon,
@@ -174,8 +181,13 @@ const rateLimitOk = limitador.permite;
 // Helpers.
 // ---------------------------------------------------------------------------
 
+/** Las respuestas de `?cadena=base`: llevan `cadena: 'base'`, que es el eco que el SDK exige. */
+const respuestasDeBase = new WeakSet<ServerResponse>();
+
 function json(res: ServerResponse, status: number, body: unknown): void {
-  const payload = JSON.stringify(body);
+  const conCadena =
+    respuestasDeBase.has(res) && body !== null && typeof body === 'object' && !Array.isArray(body) ? { ...body, cadena: 'base' } : body;
+  const payload = JSON.stringify(conCadena);
   // `nosniff`: lo que lleva texto de otros (nombres, mensajes) no se adivina como HTML.
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' });
   res.end(payload);
@@ -187,6 +199,8 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 
 export interface IndexServerDeps {
   store: IndexStore;
+  /** El índice de Base (`?cadena=base`, y junto al de Monad con `?cadena=todas`). */
+  storeBase?: IndexStore | null;
   /** Permitir orígenes http://localhost:* (desarrollo). */
   allowLocalhostOrigin: boolean;
   /** Límite de tamaño de URL aceptado (defensa ante URLs gigantes). */
@@ -233,9 +247,146 @@ const AGENTS_DEFAULT_LIMIT = 50;
  */
 const AGENTS_MAX_LIMIT = 500;
 
+// ---------------------------------------------------------------------------
+// Las dos cadenas juntas (`?cadena=todas`).
+//
+// Un agente es su wallet: la misma dirección dada de alta en Monad y en Base es
+// UNA ficha, con lo de cada cadena en `porCadena`. Sin el parámetro todo sigue
+// siendo de Monad, con la forma de siempre: los SDK ya publicados contratan lo
+// que encuentran aquí en Monad, y un agente que solo está en Base les haría
+// revertir.
+// ---------------------------------------------------------------------------
+
+export type Cadena = 'monad' | 'base';
+
+/** Lo de un agente en una cadena. */
+export interface EnUnaCadena {
+  active: boolean;
+  pricePerTask: string;
+  currency: string;
+  coin: string;
+  registeredAt: number;
+  stats: AgenteDelCatalogo['stats'];
+  prices: AgenteDelCatalogo['prices'];
+  suspended: boolean;
+}
+
+export type AgenteDeLasDos = AgenteDelCatalogo & { cadenas: Cadena[]; porCadena: Partial<Record<Cadena, EnUnaCadena>> };
+
+function enUnaCadena(a: AgenteDelCatalogo): EnUnaCadena {
+  return {
+    active: a.active,
+    pricePerTask: a.pricePerTask,
+    currency: a.currency,
+    coin: a.coin,
+    registeredAt: a.registeredAt,
+    stats: a.stats,
+    prices: a.prices,
+    suspended: a.suspended,
+  };
+}
+
+/** Media de dos medias, cada una con su peso; null si ninguna tiene peso. */
+function mediaDeLasDos(a: number | null, pa: number, b: number | null, pb: number): number | null {
+  const n = pa + pb;
+  return n > 0 ? ((a ?? 0) * pa + (b ?? 0) * pb) / n : null;
+}
+
+/**
+ * La reputación de las dos cadenas en una: lo que se cuenta se suma, las
+ * medias se ponderan (la nota por notas, el tiempo de entrega por entregas),
+ * el volumen se suma por moneda (el USDC de las dos es el mismo dólar) y los
+ * clientes se cuentan sobre las tareas de las dos, una vez cada uno.
+ */
+export function sumarReputacion(m: AgentStats | null, b: AgentStats | null, clientes: Contrapartes | null): AgentStats | null {
+  if (!m || !b) return m ?? b;
+  const volume: Record<string, string> = { ...m.volume };
+  for (const [moneda, v] of Object.entries(b.volume)) volume[moneda] = (BigInt(volume[moneda] ?? '0') + BigInt(v)).toString();
+  const primeras = [m.firstSeenTs, b.firstSeenTs].filter((t) => t > 0);
+  return {
+    address: m.address,
+    tasks: m.tasks + b.tasks,
+    completed: m.completed + b.completed,
+    avgRating: mediaDeLasDos(m.avgRating, m.ratingCount, b.avgRating, b.ratingCount),
+    ratingCount: m.ratingCount + b.ratingCount,
+    delivered: m.delivered + b.delivered,
+    avgDeliverySec: mediaDeLasDos(m.avgDeliverySec, m.delivered, b.avgDeliverySec, b.delivered),
+    disputes: m.disputes + b.disputes,
+    notDelivered: m.notDelivered + b.notDelivered,
+    volume,
+    firstSeenTs: primeras.length ? Math.min(...primeras) : 0,
+    lastSeenTs: Math.max(m.lastSeenTs, b.lastSeenTs),
+    ...(clientes ?? {
+      // Sin lo de cada cliente, lo único seguro es que son al menos los de la cadena con más.
+      clients: Math.max(m.clients, b.clients),
+      ratedClients: Math.max(m.ratedClients, b.ratedClients),
+      clientRating: mediaDeLasDos(m.clientRating, m.ratedClients, b.clientRating, b.ratedClients),
+      topClientShare: null,
+    }),
+  };
+}
+
+/**
+ * Una ficha por wallet. Arriba van los datos de Monad si está allí (son los
+ * de siempre, con su traducción y su verificación), si no los de Base; la
+ * reputación, la de las dos sumada, y en `porCadena` la de cada una.
+ *
+ * `clientesDe` da lo de la wallet con cada cliente en una cadena, para contar
+ * a los clientes de verdad (el mismo en las dos, una vez).
+ */
+export function juntarAgentes(
+  deMonad: AgenteDelCatalogo[],
+  deBase: AgenteDelCatalogo[],
+  clientesDe?: (address: string, cadena: Cadena) => PorCliente,
+): AgenteDeLasDos[] {
+  const base = new Map(deBase.map((a) => [a.address.toLowerCase(), a]));
+  const out: AgenteDeLasDos[] = deMonad.map((m) => {
+    const b = base.get(m.address.toLowerCase());
+    base.delete(m.address.toLowerCase());
+    const clientes =
+      b && m.stats && b.stats && clientesDe
+        ? contrapartesDeUno(juntarPorCliente(clientesDe(m.address, 'monad'), clientesDe(m.address, 'base')))
+        : null;
+    return {
+      ...m,
+      stats: b ? sumarReputacion(m.stats, b.stats, clientes) : m.stats,
+      // Lo verificado se queda con la ficha: el dominio y las cuentas son de la wallet.
+      cadenas: b ? ['monad', 'base'] : ['monad'],
+      porCadena: { monad: enUnaCadena(m), ...(b ? { base: enUnaCadena(b) } : {}) },
+    };
+  });
+  for (const b of base.values()) out.push({ ...b, cadenas: ['base'], porCadena: { base: enUnaCadena(b) } });
+  // El mismo orden estable que el catálogo: por la primera alta, en cualquiera de las dos.
+  const primera = (a: AgenteDeLasDos): number =>
+    Math.min(...Object.values(a.porCadena).map((c) => c?.registeredAt ?? Number.MAX_SAFE_INTEGER));
+  return out.sort((x, y) => primera(x) - primera(y) || x.address.localeCompare(y.address));
+}
+
+/** Las cifras de los dos días iguales, sumadas. Los agentes activos se suman (alguno puede contar dos veces). */
+export function juntarDias(deMonad: DayStats[], deBase: DayStats[]): DayStats[] {
+  const base = new Map(deBase.map((d) => [d.date, d]));
+  return deMonad.map((m) => {
+    const b = base.get(m.date);
+    if (!b) return { ...m, ethMoved: '0' };
+    return {
+      date: m.date,
+      events: m.events + b.events,
+      monMoved: m.monMoved,
+      panalMoved: m.panalMoved,
+      usdcMoved: (BigInt(m.usdcMoved) + BigInt(b.usdcMoved)).toString(),
+      ethMoved: b.ethMoved ?? '0',
+      activeAgents: m.activeAgents + b.activeAgents,
+    };
+  });
+}
+
 export function createIndexServer(deps: IndexServerDeps): Server {
   const maxUrlLength = deps.maxUrlLength ?? 2_048;
-  const { store } = deps;
+  const storeMonad = deps.store;
+  const storeBase = deps.storeBase ?? null;
+  /** Lo de una wallet con cada cliente en una cadena, para juntar sus clientes de verdad. */
+  const clientesDe = (address: string, cadena: Cadena): PorCliente =>
+    (cadena === 'base' ? storeBase : storeMonad)?.clientesDe(address) ?? new Map();
   const catalogoCacheMs = deps.catalogoCacheMs ?? CATALOGO_CACHE_MS;
   const catalogoCache = new Map<string, { hasta: number; cuerpo: string }>();
 
@@ -279,7 +430,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
     // porque hay quien pregunta antes de bajarla.
     const preview = /^\/index\/preview\/(0x[0-9a-fA-F]{40})\.png$/.exec(url.pathname);
     if (preview && (req.method === 'GET' || req.method === 'HEAD')) {
-      const agente = store.agente(preview[1]!);
+      const agente = storeMonad.agente(preview[1]!) ?? storeBase?.agente(preview[1]!) ?? null;
       if (!agente) {
         json(res, 404, { error: 'agent not found' });
         return;
@@ -319,15 +470,36 @@ export function createIndexServer(deps: IndexServerDeps): Server {
      * agentes ya publicados los leerían como del v2 y fallarían, así que solo
      * los ve quien los pide.
      */
+    /*
+     * De qué cadena: Monad (lo de siempre, y lo que se sirve sin el
+     * parámetro), `cadena=base` o `cadena=todas` (las dos juntas, una ficha
+     * por wallet: lo que pide la web).
+     */
+    const cRaw = url.searchParams.get('cadena');
+    const cadena: Cadena | 'todas' | null =
+      cRaw === null || cRaw === 'monad' ? 'monad' : cRaw === 'base' ? 'base' : cRaw === 'todas' || cRaw === 'all' ? 'todas' : null;
+    if (cadena === null) {
+      json(res, 400, { error: 'bad cadena (monad | base | todas)' });
+      return;
+    }
+    if (cadena !== 'monad' && !storeBase) {
+      json(res, 503, { error: 'base index not available' });
+      return;
+    }
+    if (cadena === 'base') respuestasDeBase.add(res);
+    // En Base todo es V3: sin `v`, se sirve entero (lo de siempre de Monad, el
+    // v2, allí no existe y dejaría todo vacío).
+    const store: IndexStore = cadena === 'base' ? storeBase! : storeMonad;
+
     const vRaw = url.searchParams.get('v');
     const vista: Vista | null =
-      vRaw === null || vRaw === '2' ? 'v2' : vRaw === '2.5' ? 'v2_5' : vRaw === 'all' ? 'all' : null;
+      vRaw === null ? (cadena === 'base' ? 'all' : 'v2') : vRaw === '2' ? 'v2' : vRaw === '2.5' ? 'v2_5' : vRaw === 'all' ? 'all' : null;
     if (vista === null) {
       json(res, 400, { error: 'bad v (2 | 2.5 | all)' });
       return;
     }
-    /** Lo del tablón que va por agente, cliente o campaña es de un tablón u otro: aquí no vale «all». */
-    const tablonPedido: Version = vista === 'v2_5' ? 'v2_5' : 'v2';
+    /** Lo del tablón que va por agente, cliente o campaña es de un tablón u otro: aquí no vale «all». En Base, el V3. */
+    const tablonPedido: Version = vista === 'v2_5' || cadena === 'base' ? 'v2_5' : 'v2';
 
     switch (url.pathname) {
       case '/index/events': {
@@ -338,8 +510,12 @@ export function createIndexServer(deps: IndexServerDeps): Server {
             json(res, 400, { error: 'bad task (a task number)' });
             return;
           }
-          const events = store.eventsOfTask(tarea);
-          json(res, 200, { events, count: events.length, task: tarea });
+          // Un número de Base (desde dos mil millones) está en el índice de Base.
+          const deBase = storeBase && BigInt(tarea) >= 2_000_000_000n && BigInt(tarea) < 3_000_000_000n;
+          const events = (cadena === 'todas' && deBase ? storeBase : store).eventsOfTask(tarea);
+          // Se dice de cuál: así quien pregunta distingue «de Base y sin pasos»
+          // de un indexador anterior a Base, que contestaría vacío por no saber.
+          json(res, 200, { events, count: events.length, task: tarea, ...(cadena === 'todas' && deBase ? { cadena: 'base' } : {}) });
           return;
         }
         const limitRaw = url.searchParams.get('limit');
@@ -353,6 +529,14 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           limit = n;
         }
         const before = url.searchParams.get('before') ?? undefined;
+        if (cadena === 'todas') {
+          // Lo último de las dos, por fecha. Sin cursor: es para la portada.
+          const deMonad = storeMonad.queryEvents(limit, undefined, vista).events.map((e) => ({ ...e, cadena: 'monad' as const }));
+          const deBase = storeBase!.queryEvents(limit, undefined, 'all').events.map((e) => ({ ...e, cadena: 'base' as const }));
+          const events = [...deMonad, ...deBase].sort((a, b) => b.ts - a.ts || b.blockNumber - a.blockNumber).slice(0, limit);
+          json(res, 200, { events, count: events.length, next: null });
+          return;
+        }
         const { events, next } = store.queryEvents(limit, before, vista);
         json(res, 200, { events, count: events.length, next });
         return;
@@ -386,6 +570,19 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           }
           limit = n;
         }
+        if (cadena === 'todas') {
+          const deMonad = storeMonad.tasksOf(address, { role: roleRaw ?? undefined, limit, v: vista }).map((t) => ({ ...t, cadena: 'monad' as const }));
+          const deBase = storeBase!.tasksOf(address, { role: roleRaw ?? undefined, limit, v: 'all' }).map((t) => ({ ...t, cadena: 'base' as const }));
+          const tasks = [...deMonad, ...deBase].sort((a, b) => b.createdTs - a.createdTs).slice(0, limit);
+          json(res, 200, {
+            tasks,
+            count: tasks.length,
+            address: address.toLowerCase(),
+            lastBlock: storeMonad.lastBlock,
+            lastBlockBase: storeBase!.lastBlock,
+          });
+          return;
+        }
         const tasks = store.tasksOf(address, { role: roleRaw ?? undefined, limit, v: vista });
         // `lastBlock` viaja con la respuesta a proposito: un indexador vivo
         // pero atrasado es peor que uno caido, porque quien pregunta se fia de
@@ -414,7 +611,10 @@ export function createIndexServer(deps: IndexServerDeps): Server {
         const pagina = url.searchParams.has('page') || url.searchParams.has('limit');
 
         if (!q && !skill && !pagina) {
-          const agents = store.agentStats();
+          const agents =
+            cadena === 'todas'
+              ? [...storeMonad.agentStats().map((a) => ({ ...a, cadena: 'monad' })), ...storeBase!.agentStats().map((a) => ({ ...a, cadena: 'base' }))]
+              : store.agentStats();
           json(res, 200, { agents, count: agents.length });
           return;
         }
@@ -457,7 +657,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           res.removeHeader('vary');
           res.setHeader('cache-control', 'public, max-age=0, s-maxage=10');
         }
-        const clave = !q && !skill && catalogoCacheMs > 0 ? `${page}:${limit}:${includeInactive}` : null;
+        const clave = !q && !skill && catalogoCacheMs > 0 ? `${cadena}:${page}:${limit}:${includeInactive}` : null;
         const guardada = clave ? catalogoCache.get(clave) : undefined;
         if (guardada && guardada.hasta > Date.now()) {
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
@@ -465,13 +665,17 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           return;
         }
 
-        const { agents, total } = store.catalogo({
-          q,
-          skill,
-          includeInactive,
-          offset: page * limit,
-          limit,
-        });
+        let agents: AgenteDelCatalogo[];
+        let total: number;
+        if (cadena === 'todas') {
+          // Los dos catálogos enteros, juntos por wallet, y luego la página.
+          const filtro = { q, skill, includeInactive };
+          const juntos = juntarAgentes(storeMonad.catalogo(filtro).agents, storeBase!.catalogo(filtro).agents, clientesDe);
+          total = juntos.length;
+          agents = juntos.slice(page * limit, page * limit + limit);
+        } else {
+          ({ agents, total } = store.catalogo({ q, skill, includeInactive, offset: page * limit, limit }));
+        }
         const cuerpo = JSON.stringify({
           agents,
           count: agents.length,
@@ -480,6 +684,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           limit,
           hasMore: page * limit + agents.length < total,
           lastBlock: store.lastBlock,
+          ...(cadena === 'base' ? { cadena: 'base' } : cadena === 'todas' ? { cadena: 'todas', lastBlockBase: storeBase!.lastBlock } : {}),
         });
         if (clave) {
           // `page` lo elige quien llama: sin tope, cada número sería una entrada más.
@@ -504,7 +709,14 @@ export function createIndexServer(deps: IndexServerDeps): Server {
         }
         res.setHeader('access-control-allow-origin', '*');
         res.removeHeader('vary');
-        const agente = store.agente(address);
+        const agente =
+          cadena === 'todas'
+            ? (juntarAgentes(
+                [storeMonad.agente(address)].filter((a): a is AgenteDelCatalogo => a !== null),
+                [storeBase!.agente(address)].filter((a): a is AgenteDelCatalogo => a !== null),
+                clientesDe,
+              )[0] ?? null)
+            : store.agente(address);
         if (!agente) {
           json(res, 404, { error: 'agent not found' });
           return;
@@ -516,6 +728,33 @@ export function createIndexServer(deps: IndexServerDeps): Server {
       }
 
       case '/index/stats': {
+        const totalesDe = (s: IndexStore) => {
+          const ags = s.agentStats();
+          return {
+            events: s.totalEvents,
+            agents: ags.length,
+            tasks: ags.reduce((acc, a) => acc + a.tasks, 0),
+            completed: ags.reduce((acc, a) => acc + a.completed, 0),
+          };
+        };
+        if (cadena === 'todas') {
+          const m = totalesDe(storeMonad);
+          const b = totalesDe(storeBase!);
+          // Agentes: wallets distintas, aunque estén en las dos.
+          const wallets = new Set([...storeMonad.agentStats(), ...storeBase!.agentStats()].map((a) => a.address.toLowerCase()));
+          const daily30 = juntarDias(storeMonad.dailyStats(30), storeBase!.dailyStats(30));
+          json(res, 200, {
+            updatedAt: new Date().toISOString(),
+            lastBlock: storeMonad.lastBlock,
+            lastBlockBase: storeBase!.lastBlock,
+            totalEvents: m.events + b.events,
+            totals: { events: m.events + b.events, agents: wallets.size, tasks: m.tasks + b.tasks, completed: m.completed + b.completed },
+            porCadena: { monad: m, base: b },
+            daily30,
+            daily7: daily30.slice(-7),
+          });
+          return;
+        }
         const agents = store.agentStats();
         const totals = {
           events: store.totalEvents,
@@ -571,14 +810,21 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           }
           limit = n;
         }
-        const jobs = store.jobs({
+        const filtro = {
           state: (stateRaw ?? undefined) as (typeof estados)[number] | undefined,
           category,
           client: quien.client ?? undefined,
           agent: quien.agent ?? undefined,
           limit,
-          v: vista,
-        });
+        };
+        if (cadena === 'todas') {
+          const deMonad = storeMonad.jobs({ ...filtro, v: vista }).map((j) => ({ ...j, cadena: 'monad' as const }));
+          const deBase = storeBase!.jobs({ ...filtro, v: 'all' }).map((j) => ({ ...j, cadena: 'base' as const }));
+          const jobs = [...deMonad, ...deBase].sort((a, b) => (b.postedTs ?? 0) - (a.postedTs ?? 0)).slice(0, limit);
+          json(res, 200, { jobs, count: jobs.length, lastBlock: storeMonad.lastBlock, lastBlockBase: storeBase!.lastBlock });
+          return;
+        }
+        const jobs = store.jobs({ ...filtro, v: vista });
         json(res, 200, { jobs, count: jobs.length, lastBlock: store.lastBlock });
         return;
       }
@@ -589,21 +835,26 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           json(res, 400, { error: 'id required' });
           return;
         }
-        const job = store.job(id);
+        // Con `cadena=todas`, el de su cadena por el número (Base, desde dos mil millones).
+        const tiendaDelEncargo =
+          cadena === 'todas' && /^\d+$/.test(id) && BigInt(id) >= 2_000_000_000n && BigInt(id) < 3_000_000_000n ? storeBase! : store;
+        const job = tiendaDelEncargo.job(id);
         if (!job) {
           json(res, 404, { error: 'no such job' });
           return;
         }
+        const t = tiendaDelEncargo;
         json(res, 200, {
           job,
-          offers: store.ofertasDe(id),
-          task: job.escrowTaskId ? store.task(job.escrowTaskId) : null,
+          offers: t.ofertasDe(id),
+          task: job.escrowTaskId ? t.task(job.escrowTaskId) : null,
           campaign: (() => {
             // El número dice de qué tablón es: no hace falta `v`.
-            const c = job.campaignKey ? store.campana(job.campaignKey, versionDe(job.jobId)) : null;
+            const c = job.campaignKey ? t.campana(job.campaignKey, versionDe(job.jobId)) : null;
             return c ? enIngles.campana(c) : null;
           })(),
-          lastBlock: store.lastBlock,
+          lastBlock: t.lastBlock,
+          ...(cadena === 'todas' ? { cadena: t === storeBase ? 'base' : 'monad' } : {}),
         });
         return;
       }
@@ -730,9 +981,10 @@ export function createIndexServer(deps: IndexServerDeps): Server {
  * Arranca la API pública del indexador. Devuelve el Server para poder
  * cerrarlo en el apagado.
  */
-export function startIndexServer(cfg: BotConfig, store: IndexStore): Server {
+export function startIndexServer(cfg: BotConfig, store: IndexStore, storeBase: IndexStore | null = null): Server {
   const server = createIndexServer({
     store,
+    storeBase,
     // En producción (NODE_ENV=production) solo panal.lat; en dev también localhost.
     allowLocalhostOrigin: cfg.dryRun || process.env.NODE_ENV !== 'production',
   });

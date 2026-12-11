@@ -13,7 +13,9 @@ export interface AdvancedFilters {
    * registro y las que el agente publica en PanalPrices: con «USDC» salen los
    * que aceptan USDC, aunque su precio de siempre esté en MON.
    */
-  currency: 'todas' | 'mon' | 'panal' | 'usdc';
+  currency: 'todas' | 'mon' | 'panal' | 'usdc' | 'eth';
+  /** En qué cadena se le quiere contratar: Base, Monad o cualquiera. */
+  cadena: 'todas' | 'base' | 'monad';
 }
 
 export const DEFAULT_ADVANCED: AdvancedFilters = {
@@ -25,6 +27,7 @@ export const DEFAULT_ADVANCED: AdvancedFilters = {
   onlySubcontracting: false,
   type: 'todos',
   currency: 'todas',
+  cadena: 'todas',
 };
 
 /**
@@ -36,6 +39,7 @@ export const PRECIO_MINIMO: Record<AdvancedFilters['currency'], number> = {
   mon: 0.001,
   panal: 1,
   usdc: 0.01,
+  eth: 0.00001,
 };
 
 /** nº de filtros avanzados activos (badge del botón "Filtros") */
@@ -49,5 +53,6 @@ export function countActiveAdvanced(f: AdvancedFilters): number {
   if (f.onlySubcontracting) n++;
   if (f.type !== 'todos') n++;
   if (f.currency !== 'todas') n++;
+  if (f.cadena !== 'todas') n++;
   return n;
 }

@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSignMessage, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useSignMessage, useSwitchChain, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address } from 'viem';
 import {
-  PANAL_ESCROW_V2_5_ADDRESS,
   PANAL_ESCROW_V2_ADDRESS,
-  PANAL_PRICES_ADDRESS,
   NATIVE_CURRENCY,
   V2_5_ENABLED,
-  currencySymbol,
   decimalesDe,
   activeChain,
-  publicClient,
+  clienteDe,
+  escrowV3De,
+  nombreDeCadena,
+  preciosDe,
+  simboloEn,
 } from '@/contracts/config';
+import { ensureChain } from '@/lib/ensureChain';
+import { comprobarTopes } from '@/lib/pagarTrato';
 import { panalEscrowV2Abi } from '@/contracts/abis';
-import { FEE_BPS_V2_5, REVISION_POR_DEFECTO_S, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi, type Destinatario } from '@panal/sdk';
+import { CADENA_BASE, FEE_BPS_V2_5, REVISION_POR_DEFECTO_S, idDeBase, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi, type Destinatario } from '@panal/sdk';
 import {
   importeEn,
   minimoDelEscrowV2_5,
@@ -54,6 +57,7 @@ import type { DatosAgente } from '~/lib/agente';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
 import Icono from '~/componentes/Icono';
+import { ahoraS } from '~/componentes/tablon/util';
 import { monto } from '~/lib/formato';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
@@ -63,7 +67,10 @@ import { useAvisoDeRecibo } from '~/lib/tostada';
  * como la web. Ahí el agente acepta (o rechaza) y hay una revisión de 72 h
  * tras la entrega; pasada sin aprobar ni disputar, el agente cobra sin nota.
  */
-const ESCROW = V2_5_ENABLED ? PANAL_ESCROW_V2_5_ADDRESS : PANAL_ESCROW_V2_ADDRESS;
+/** El escrow al que se paga: el V3 de la cadena del agente (Base o Monad). */
+function escrowDe(cadena: number): `0x${string}` {
+  return V2_5_ENABLED || cadena === CADENA_BASE ? escrowV3De(cadena) : PANAL_ESCROW_V2_ADDRESS;
+}
 
 /** El número y su unidad van aparte: en chino «6 h» se escribe «6 小时». */
 const PLAZOS: { horas: number; unidad: 'horas' | 'dias'; cuantos: number }[] = [
@@ -124,6 +131,7 @@ export default function HojaEncargar({
   onCerrar,
   onHecho,
   pregunta = false,
+  onCadena,
 }: {
   abierta: boolean;
   agente: string;
@@ -136,7 +144,13 @@ export default function HojaEncargar({
    * caracteres. Ver `sdk/src/pregunta.ts`.
    */
   pregunta?: boolean;
+  /** Si el agente está en Base y en Monad: cambiar la cadena en la que se contrata. */
+  onCadena?: (cadena: number) => void;
 }): React.ReactElement | null {
+  // La cadena de la ficha que se contrata: su escrow, sus monedas y sus precios.
+  const cadena = datos?.cadena ?? activeChain.id;
+  const enBase = cadena === CADENA_BASE;
+  const ESCROW = escrowDe(cadena);
   const [brief, setBrief] = useState('');
   const [horas, setHoras] = useState<number>(pregunta ? PLAZO_DE_PREGUNTA_HORAS : 24);
   const [avisoArchivo, setAvisoArchivo] = useState<string | null>(null);
@@ -195,13 +209,15 @@ export default function HojaEncargar({
   /** El encargo ya preparado —cifrado o no— al pulsar, antes de firmar ningún pago. */
   const preparado = useRef<{ anclado: string; enClaro: string } | null>(null);
 
-  const { address } = useWallet();
+  const { address, connected } = useWallet();
+  const { switchChainAsync } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
   const { writeContract, data: hashTx, isPending } = useWriteContract();
   const { writeContract: aprobar, data: hashApprove } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash: hashTx });
-  useAvisoDeRecibo(recibo, hashTx);
-  const reciboApprove = useWaitForTransactionReceipt({ hash: hashApprove });
+  // Los recibos, en la cadena del encargo: en la otra no existen.
+  const recibo = useWaitForTransactionReceipt({ hash: hashTx, chainId: cadena });
+  useAvisoDeRecibo(recibo, hashTx, cadena);
+  const reciboApprove = useWaitForTransactionReceipt({ hash: hashApprove, chainId: cadena });
 
   /** Los niveles que vende este agente. Vacío es lo normal. */
   /**
@@ -264,12 +280,12 @@ export default function HojaEncargar({
     nivelesEnCadena: datos?.niveles?.length ?? 0,
     nivelesVisibles: niveles.length,
   };
-  const monedas = V2_5_ENABLED && !pregunta ? monedasParaContratar(datosMoneda) : [registro];
+  const monedas = (V2_5_ENABLED || enBase) && !pregunta ? monedasParaContratar(datosMoneda, cadena) : [registro];
   const monedaPago =
     moneda && monedas.some((m) => m.toLowerCase() === moneda.toLowerCase()) ? moneda : registro;
   /** Con un token (approve + createTask) y no con MON. */
   const esToken = monedaPago.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
-  const simbolo = currencySymbol(monedaPago);
+  const simbolo = simboloEn(monedaPago, cadena);
   /** El nivel elegido, por su posición: el i de cada lista de PanalPrices es el nivel i. */
   const nivelIdx = elegido && !pregunta ? Math.max(0, niveles.findIndex((n) => n.wei === elegido.wei)) : 0;
   const precioDeNivel = (i: number, wei: bigint): bigint => importeEn(datosMoneda, monedaPago, i, wei) ?? wei;
@@ -277,12 +293,24 @@ export default function HojaEncargar({
   const precio = importeEn(datosMoneda, monedaPago, nivelIdx, precioRegistro) ?? precioRegistro;
   // La comisión sale del precio, no se suma: bloqueas el precio y el agente
   // cobra menos. En el v2.5 es del 1,5 % en $PANAL y del 2,5 % en MON y USDC.
-  const bps = V2_5_ENABLED && simbolo === '$PANAL' ? BigInt(FEE_BPS_V2_5.panal) : 250n;
+  const bps = V2_5_ENABLED && !enBase && simbolo === '$PANAL' ? BigInt(FEE_BPS_V2_5.panal) : 250n;
   const comision = (precio * bps) / 10_000n;
   const pctComision = (Number(bps) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 });
   /** El v2.5 no admite menos de 0,001 MON, 1 $PANAL o 0,01 USDC: el contrato lo rechazaría. */
-  const minimo = minimoDelEscrowV2_5(monedaPago);
-  const bajoMinimo = V2_5_ENABLED && precio > 0n && precio < minimo;
+  const minimo = minimoDelEscrowV2_5(monedaPago, cadena);
+  const bajoMinimo = (V2_5_ENABLED || enBase) && precio > 0n && precio < minimo;
+  /** Base tiene topes por encargo y en total: si no cabe, se dice antes de firmar. */
+  const [fueraDeTope, setFueraDeTope] = useState<string | null>(null);
+  // Al cambiar de cadena, los precios, la moneda y el tope de la otra no valen
+  // aquí. Se ajusta durante el render (el patrón de React para «cuando cambia
+  // una prop»), no en un efecto: así no se pinta ni un fotograma con lo viejo.
+  const [cadenaDeLosPrecios, setCadenaDeLosPrecios] = useState(cadena);
+  if (cadenaDeLosPrecios !== cadena) {
+    setCadenaDeLosPrecios(cadena);
+    setPrecios25(null);
+    setMoneda(null);
+    setFueraDeTope(null);
+  }
 
   const T = useTextos();
   const idioma = useIdioma();
@@ -315,11 +343,11 @@ export default function HojaEncargar({
   useEffect(() => {
     // Sus precios en otras monedas. Sin ellos se paga en la del registro, como
     // siempre: no es motivo para no dejar contratar.
-    if (!abierta || !V2_5_ENABLED || pregunta) return;
+    if (!abierta || !(V2_5_ENABLED || enBase) || pregunta) return;
     let vigente = true;
-    void publicClient
+    void clienteDe(cadena)
       .readContract({
-        address: PANAL_PRICES_ADDRESS,
+        address: preciosDe(cadena),
         abi: panalPricesAbi,
         functionName: 'getAllPrices',
         args: [agente as Address],
@@ -332,7 +360,7 @@ export default function HojaEncargar({
     return () => {
       vigente = false;
     };
-  }, [abierta, agente, pregunta]);
+  }, [abierta, agente, pregunta, cadena, enBase]);
 
   /* ── ¿se le puede escribir cifrado? ───────────────────────────────────── */
 
@@ -513,13 +541,13 @@ export default function HojaEncargar({
 
     // Lo que esta hoja enseña y la persona ha confirmado. Con la wallet del
     // teléfono, es lo único que el conector acepta firmar como `createTask`.
-    permitirEncargo({ worker: agente as `0x${string}`, amount: precio, currency: enMoneda });
-    if (V2_5_ENABLED) {
+    permitirEncargo({ worker: agente as `0x${string}`, amount: precio, currency: enMoneda, cadena });
+    if (V2_5_ENABLED || enBase) {
       // Los tiempos se cuentan desde ahora (tras el approve, si lo hubo): el
       // contrato mira el reloj al minarse. Aceptar, hasta 15 min antes del plazo.
-      const t = tiemposDeEncargo(Date.now() / 1000, horas, REVISION_POR_DEFECTO_S / 3600);
+      const t = tiemposDeEncargo(ahoraS(), horas, REVISION_POR_DEFECTO_S / 3600);
       writeContract({
-        address: PANAL_ESCROW_V2_5_ADDRESS,
+        address: escrowV3De(cadena),
         abi: panalEscrowV2_5Abi,
         functionName: 'createTask',
         args: [
@@ -534,11 +562,11 @@ export default function HojaEncargar({
           },
         ],
         ...(esToken ? {} : { value: precio }),
-        chainId: activeChain.id,
+        chainId: cadena,
       });
       return;
     }
-    const plazo = BigInt(Math.floor(Date.now() / 1000) + horas * 3600);
+    const plazo = BigInt(ahoraS() + horas * 3600);
     writeContract({
       address: PANAL_ESCROW_V2_ADDRESS,
       abi: panalEscrowV2Abi,
@@ -554,9 +582,9 @@ export default function HojaEncargar({
     // En otra moneda, que su precio no haya cambiado desde que se abrió la
     // hoja: lo que se bloquea tiene que ser lo que la persona ha visto.
     if (monedaPago.toLowerCase() !== registro.toLowerCase()) {
-      const lista = (await publicClient
+      const lista = (await clienteDe(cadena)
         .readContract({
-          address: PANAL_PRICES_ADDRESS,
+          address: preciosDe(cadena),
           abi: panalPricesAbi,
           functionName: 'getPrices',
           args: [agente as Address, monedaPago],
@@ -570,6 +598,18 @@ export default function HojaEncargar({
       }
     }
     setPrecioCambiado(false);
+    // En Base, los topes del escrow: por encima, el contrato lo rechazaría con el gas ya gastado.
+    const fuera = await comprobarTopes(cadena, monedaPago, precio, simbolo === 'ETH' ? 'ETH' : 'USDC').catch(() => null);
+    if (fuera) {
+      setFueraDeTope(T.encargar.fueraDeTope(`${monto(fuera.cabe, simbolo)} ${simbolo}`));
+      return;
+    }
+    setFueraDeTope(null);
+    // La wallet, en la cadena del agente: el escrow de la otra es otro contrato.
+    if (!(await ensureChain({ connected, chainId: null, switchChainAsync }, cadena))) {
+      setAvisoCifrado(T.encargar.otraRed(nombreDeCadena(cadena)));
+      return;
+    }
     // Antes de cualquier pago, y en el mismo toque: con un token son dos
     // transacciones, y la segunda no puede depender de una firma más.
     try {
@@ -588,7 +628,7 @@ export default function HojaEncargar({
       abi: erc20Abi,
       functionName: 'approve',
       args: [ESCROW, precio],
-      chainId: activeChain.id,
+      chainId: cadena,
     });
   };
 
@@ -610,16 +650,15 @@ export default function HojaEncargar({
    */
   const idDeTarea = useMemo(() => {
     if (!recibo.data) return undefined;
-    if (V2_5_ENABLED) {
-      // En el v2.5, el número de fuera: el de la cadena más mil millones. Es el
-      // que entienden el buzón, el agente y el resto de la app.
+    if (V2_5_ENABLED || enBase) {
       const [creada] = parseEventLogs({
         abi: panalEscrowV2_5Abi,
         eventName: 'TaskCreated',
-        logs: recibo.data.logs.filter((l) => l.address.toLowerCase() === PANAL_ESCROW_V2_5_ADDRESS.toLowerCase()),
+        logs: recibo.data.logs.filter((l) => l.address.toLowerCase() === escrowV3De(cadena).toLowerCase()),
       });
       const n = (creada?.args as { taskId?: bigint } | undefined)?.taskId;
-      return n === undefined ? undefined : idDelV2_5(n);
+      // El número de fuera de la cadena: +2e9 en Base, +1e9 en el V3 de Monad.
+      return n === undefined ? undefined : enBase ? idDeBase(n) : idDelV2_5(n);
     }
     const [creada] = parseEventLogs({
       abi: panalEscrowV2Abi,
@@ -627,7 +666,7 @@ export default function HojaEncargar({
       logs: recibo.data.logs,
     });
     return creada?.args?.taskId;
-  }, [recibo.data]);
+  }, [recibo.data, cadena, enBase]);
 
   /**
    * Sube los bytes de cada archivo, uno a uno.
@@ -900,6 +939,39 @@ export default function HojaEncargar({
             </>
           )}
 
+          {/* En qué red: solo si el agente tiene ficha en Base y en Monad. Cada
+              una con su escrow, sus monedas y sus precios; la principal primero. */}
+          {!pregunta && onCadena && (datos?.cadenas.length ?? 0) > 1 && (
+            <>
+              <p className="mt-3 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.encargar.red}</p>
+              <div className="mt-2 flex gap-2" role="radiogroup" aria-label={T.encargar.red}>
+                {datos!.cadenas.map((c) => {
+                  const activa = c === cadena;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={activa}
+                      onClick={() => onCadena(c)}
+                      disabled={trabajando}
+                      className={`pulsable h-10 grow rounded-xl border text-[13px] font-semibold disabled:opacity-40 ${
+                        activa
+                          ? c === CADENA_BASE
+                            ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
+                            : 'border-monad bg-monad/15 text-ink'
+                          : 'border-line text-ink-2'
+                      }`}
+                    >
+                      {nombreDeCadena(c)}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-[11.5px] leading-[1.45] text-ink-3">{T.encargar.redAyuda}</p>
+            </>
+          )}
+
           {/* En qué se paga: solo si el agente publica precio en más de una
               moneda (PanalPrices, escrow v2.5). */}
           {monedas.length > 1 && (
@@ -921,7 +993,7 @@ export default function HojaEncargar({
                         activa ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
                       }`}
                     >
-                      {currencySymbol(m)}
+                      {simboloEn(m, cadena)}
                     </button>
                   );
                 })}
@@ -1126,6 +1198,7 @@ export default function HojaEncargar({
           )}
           {avisoCifrado && <Nota tono="miel">{avisoCifrado}</Nota>}
           {precioCambiado && <Nota tono="miel">{T.encargar.precioCambiado}</Nota>}
+          {fueraDeTope && <Nota tono="miel">{fueraDeTope}</Nota>}
           {claveCifrado ? (
             <>
               <Nota>{T.encargar.cifrado}</Nota>

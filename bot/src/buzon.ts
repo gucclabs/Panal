@@ -631,6 +631,11 @@ export interface BuzonDeps {
    */
   tablonV2_5?: Address | null;
   /**
+   * El tablón de Base (11-dic-2026): como el V3 de Monad, con números desde
+   * dos mil millones. `fetchJob` lee de Base los que lo son.
+   */
+  tablonBase?: Address | null;
+  /**
    * Los tratos entre personas (`/buzon/trato/:id`). Sin esto, esas rutas no
    * existen: viven aquí porque son lo de antes de un encargo del buzón.
    */
@@ -1943,7 +1948,9 @@ export function createBuzonServer(deps: BuzonDeps): Server {
    */
   const clienteDe = async (task: Task, taskId: bigint, url: URL, res: ServerResponse): Promise<string | null | undefined> => {
     const cliente = task.client.toLowerCase();
-    if (cliente !== deps.tablon?.toLowerCase() && cliente !== deps.tablonV2_5?.toLowerCase()) return cliente;
+    if (cliente !== deps.tablon?.toLowerCase() && cliente !== deps.tablonV2_5?.toLowerCase() && cliente !== deps.tablonBase?.toLowerCase()) {
+      return cliente;
+    }
     const job = url.searchParams.get('job');
     if (!deps.fetchJob || !job || !/^\d{1,20}$/.test(job)) return null;
     let encargo: TrabajoTablon;
@@ -3148,13 +3155,19 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     // El tablón con reglas, antes que nada: su dirección no es un agente.
     const esTablonV2 = !!deps.tablon && agente === getAddress(deps.tablon);
     const esTablonV2_5 = !!deps.tablonV2_5 && agente === getAddress(deps.tablonV2_5);
-    if (deps.fetchJob && (esTablonV2 || esTablonV2_5)) {
-      // Cada tablón, con sus números: los del v2.5 desde mil millones. Un
-      // número del otro tablón por esta ruta no es un encargo de este.
+    const esTablonBase = !!deps.tablonBase && agente === getAddress(deps.tablonBase);
+    if (deps.fetchJob && (esTablonV2 || esTablonV2_5 || esTablonBase)) {
+      // Cada tablón, con sus números: los del v2.5 desde mil millones y los de
+      // Base desde dos mil millones. Un número de otro tablón por esta ruta no
+      // es un encargo de este.
       const num = /^(?:[a-z-]+\/)?(\d{1,20})(?:\/|$)/.exec(resto);
-      if (num && (esDeBase(BigInt(num[1]!)) || esDelV2_5(BigInt(num[1]!)) !== esTablonV2_5)) {
-        json(res, 404, { error: 'no such job' });
-        return;
+      if (num) {
+        const n = BigInt(num[1]!);
+        const deEste = esTablonBase ? esDeBase(n) : !esDeBase(n) && esDelV2_5(n) === esTablonV2_5;
+        if (!deEste) {
+          json(res, 404, { error: 'no such job' });
+          return;
+        }
       }
       await tablonConReglas(agente, resto, url, req, res);
       return;
@@ -3389,9 +3402,10 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     allowLocalhostOrigin: process.env.NODE_ENV !== 'production',
     tablon: cfg.tablonAddress,
     tablonV2_5: cfg.v2_5?.tablon ?? null,
+    tablonBase: cfg.base && clients.base ? cfg.base.tablon : null,
     fetchJob:
       cfg.tablonAddress || cfg.v2_5
-        ? (jobId) => getTablonJob(clients, cfg.tablonAddress!, jobId, cfg.v2_5)
+        ? (jobId) => getTablonJob(clients, cfg.tablonAddress!, jobId, cfg.v2_5, cfg.base && clients.base ? enBase(clients, cfg) : null)
         : undefined,
     fetchArbitros: arbitrosConCache(() => getArbitros(clients, cfg)),
     antivirus: cfg.clamd ? antivirusDeClamd(cfg.clamd) : undefined,

@@ -7,15 +7,20 @@ import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import {
-  PANAL_REGISTRY_V3_ADDRESS,
   activeChain,
+  CADENA_PRINCIPAL,
+  CADENAS_DE_PANAL,
   clienteDe,
   currencySymbol,
-  direccionDeMoneda,
+  falloDePrecioEn,
+  monedaEn,
+  monedasDeLaCadena,
+  nombreDeCadena,
+  registroDe,
   simboloEn,
-  falloDePrecio,
   type SimboloMoneda,
 } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
 import { llamadaDeRetirar, numeroVisible, quePuede } from '@/lib/escrow';
 import { useEnSuCadena } from '~/lib/enSuCadena';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
@@ -83,7 +88,20 @@ export default function PanelAgente(): React.ReactElement {
   const { address, connected } = useWallet();
 
   const dir = (direccion ?? '').toLowerCase();
-  const { data: ficha, isLoading: cargandoFicha, refetch: releerFicha } = useFicha(dir);
+  const { data: fichaAuto, isLoading: cargandoFicha, refetch: releerAuto } = useFicha(dir);
+  /**
+   * Con ficha en Monad, mirar también Base: la misma wallet puede estar en las
+   * dos (es el mismo agente) y cada red tiene sus mandos. Con una sola, nada
+   * que elegir.
+   */
+  const conMonad = !!fichaAuto?.registrado && fichaAuto.cadena === undefined;
+  const { data: fichaBase, refetch: releerBase } = useFicha(dir, CADENA_BASE, conMonad);
+  const dosRedes = conMonad && !!fichaBase?.registrado;
+  const [redElegida, setRedElegida] = useState<number>(CADENA_PRINCIPAL);
+  const ficha = dosRedes && redElegida === CADENA_BASE ? fichaBase : fichaAuto;
+  /** La red de la ficha que se ve: a su registro van los mandos. */
+  const cadenaFicha = ficha?.cadena ?? activeChain.id;
+  const releerFicha = () => Promise.all([releerAuto(), releerBase()]);
   // Las otras monedas en que cobra (PricesV3), del mismo catálogo que el
   // mercado: una sola petición compartida, no una lectura más a la cadena.
   const { agents } = usePanalAgents();
@@ -198,9 +216,27 @@ export default function PanelAgente(): React.ReactElement {
         {/* Los tres mandos. Debajo de cada título, lo que hay ahora en palabras:
             antes iba el nombre de la función del contrato (setActive…), que no
             le dice nada a quien no programa. */}
-        {/* Los mandos firman en el registro de Monad. Quien solo cobra tratos de
-            Base está dado de alta allí, y de momento su ficha no se edita aquí. */}
-        {ficha.cadena === undefined && (
+        {/* Con ficha en las dos redes, cuál se mira y se toca: cada una tiene
+            su precio, su estado y su texto en su propio registro. */}
+        {dosRedes && (
+          <div className="grid shrink-0 grid-cols-2 gap-2" role="radiogroup" aria-label={T.encargar.red}>
+            {CADENAS_DE_PANAL.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={redElegida === c}
+                onClick={() => setRedElegida(c)}
+                className={`pulsable tocable rounded-[12px] border py-2 text-[13px] font-semibold ${
+                  redElegida === c ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
+                }`}
+              >
+                {nombreDeCadena(c)}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* Los mandos firman en el registro de la red de esta ficha. */}
         <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
           <Mando
             icono="reloj"
@@ -234,7 +270,7 @@ export default function PanelAgente(): React.ReactElement {
             onTocar={() => setHoja('precio')}
             derecha={
               <span className="font-mono text-[13px] text-ink-2">
-                {monto(ficha.precio, currencySymbol(ficha.moneda))} {currencySymbol(ficha.moneda)}
+                {monto(ficha.precio, simboloEn(ficha.moneda, cadenaFicha))} {simboloEn(ficha.moneda, cadenaFicha)}
               </span>
             }
           />
@@ -256,7 +292,6 @@ export default function PanelAgente(): React.ReactElement {
             }
           />
         </div>
-        )}
 
         {!ficha.botUrl && (
           <Nota tono="miel">
@@ -426,6 +461,7 @@ export default function PanelAgente(): React.ReactElement {
       )}
       {hoja === 'precio' && (
         <HojaPrecio
+          cadena={cadenaFicha}
           precio={ficha.precio}
           moneda={ficha.moneda}
           conNiveles={leerNivelesDeMetadata(ficha.metadataURI).length > 0}
@@ -435,6 +471,7 @@ export default function PanelAgente(): React.ReactElement {
       )}
       {hoja === 'estado' && (
         <HojaEstado
+          cadena={cadenaFicha}
           activo={ficha.activo}
           persona={esFichaDePersona(ficha)}
           onCerrar={() => setHoja(null)}
@@ -443,9 +480,10 @@ export default function PanelAgente(): React.ReactElement {
       )}
       {hoja === 'ficha' && (
         <HojaFicha
+          cadena={cadenaFicha}
           uri={ficha.metadataURI}
           direccion={dir}
-          simbolo={currencySymbol(ficha.moneda)}
+          simbolo={simboloEn(ficha.moneda, cadenaFicha)}
           persona={esFichaDePersona(ficha)}
           onCerrar={() => setHoja(null)}
           onHecho={() => void releerFicha()}
@@ -601,12 +639,15 @@ function LineaCobro({
 /* ── precio ──────────────────────────────────────────────────────────────── */
 
 function HojaPrecio({
+  cadena,
   precio,
   moneda,
   conNiveles,
   onCerrar,
   onHecho,
 }: {
+  /** La red de la ficha: su registro y sus monedas (Base: USDC y ETH). */
+  cadena: number;
   precio: bigint;
   moneda: Address;
   /** Si publica niveles: al cambiar de moneda pasan a cobrarse en la nueva. */
@@ -614,12 +655,14 @@ function HojaPrecio({
   onCerrar: () => void;
   onHecho: () => void;
 }): React.ReactElement {
-  const [texto, setTexto] = useState(() => monto(precio, currencySymbol(moneda)).replace(/\./g, ''));
-  /** La moneda del registro: desde el registro V3, cualquiera de la lista. */
-  const [simbolo, setSimbolo] = useState<SimboloMoneda>(currencySymbol(moneda));
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const actual = simboloEn(moneda, cadena) as SimboloMoneda | 'ETH';
+  const [texto, setTexto] = useState(() => monto(precio, actual).replace(/\./g, ''));
+  /** La moneda del registro: una de las de su red. */
+  const [simbolo, setSimbolo] = useState<SimboloMoneda | 'ETH'>(actual);
+  const { writeContractAsync, data: hash, isPending } = useWriteContract();
+  const enSuCadena = useEnSuCadena();
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  useAvisoDeRecibo(recibo, hash, cadena);
 
   useEffect(() => {
     if (!recibo.isSuccess) return;
@@ -628,8 +671,8 @@ function HojaPrecio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recibo.isSuccess]);
 
-  const nuevo = parsear(texto, simbolo);
-  const fallo = texto.trim() ? falloDePrecio(texto, simbolo) : null;
+  const nuevo = parsear(texto, simbolo, cadena);
+  const fallo = texto.trim() ? falloDePrecioEn(texto, simbolo, cadena) : null;
   const trabajando = isPending || recibo.isLoading;
   const T = useTextos();
 
@@ -644,8 +687,8 @@ function HojaPrecio({
           inputMode="decimal"
           className="min-w-0 grow bg-transparent font-mono text-[22px] text-ink outline-none"
         />
-        <div className="flex shrink-0 gap-1.5">
-          {(['$PANAL', 'MON', 'USDC'] as const).map((m) => (
+        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+          {monedasDeLaCadena(cadena).map((m) => (
             <button
               key={m}
               type="button"
@@ -669,7 +712,7 @@ function HojaPrecio({
       )}
 
       {/* Los niveles se escriben sin moneda: son de la del registro. */}
-      {conNiveles && simbolo !== currencySymbol(moneda) && (
+      {conNiveles && simbolo !== actual && (
         <p className="mt-2 px-1 text-[11.5px] leading-[1.45] text-honey">{T.panel.monedaCambiaNiveles(simbolo)}</p>
       )}
 
@@ -681,12 +724,15 @@ function HojaPrecio({
         </Boton>
         <Boton
           onClick={() =>
-            writeContract({
-              address: PANAL_REGISTRY_V3_ADDRESS,
-              abi: panalRegistryV2Abi,
-              functionName: 'updatePrice',
-              args: [nuevo!, direccionDeMoneda(simbolo)],
-            })
+            void enSuCadena(cadena, () =>
+              writeContractAsync({
+                address: registroDe(cadena),
+                abi: panalRegistryV2Abi,
+                functionName: 'updatePrice',
+                args: [nuevo!, monedaEn(cadena, simbolo)],
+                chainId: cadena,
+              }),
+            ).catch(() => undefined)
           }
           disabled={nuevo === null || trabajando}
         >
@@ -700,19 +746,23 @@ function HojaPrecio({
 /* ── pausar y reactivar ──────────────────────────────────────────────────── */
 
 function HojaEstado({
+  cadena,
   activo,
   persona,
   onCerrar,
   onHecho,
 }: {
+  /** La red de la ficha: allí se pausa o se reactiva. */
+  cadena: number;
   activo: boolean;
   persona: boolean;
   onCerrar: () => void;
   onHecho: () => void;
 }): React.ReactElement {
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const { writeContractAsync, data: hash, isPending } = useWriteContract();
+  const enSuCadena = useEnSuCadena();
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  useAvisoDeRecibo(recibo, hash, cadena);
 
   useEffect(() => {
     if (!recibo.isSuccess) return;
@@ -742,12 +792,15 @@ function HojaEstado({
         <Boton
           variante={activo ? 'peligro' : 'principal'}
           onClick={() =>
-            writeContract({
-              address: PANAL_REGISTRY_V3_ADDRESS,
-              abi: panalRegistryV2Abi,
-              functionName: 'setActive',
-              args: [!activo],
-            })
+            void enSuCadena(cadena, () =>
+              writeContractAsync({
+                address: registroDe(cadena),
+                abi: panalRegistryV2Abi,
+                functionName: 'setActive',
+                args: [!activo],
+                chainId: cadena,
+              }),
+            ).catch(() => undefined)
           }
           disabled={trabajando}
         >
@@ -761,6 +814,7 @@ function HojaEstado({
 /* ── la ficha ────────────────────────────────────────────────────────────── */
 
 function HojaFicha({
+  cadena,
   uri,
   direccion,
   simbolo,
@@ -768,6 +822,8 @@ function HojaFicha({
   onCerrar,
   onHecho,
 }: {
+  /** La red de la ficha: a su registro va el texto nuevo. */
+  cadena: number;
   uri: string;
   persona: boolean;
   direccion: string;
@@ -802,9 +858,10 @@ function HojaFicha({
     const parte = uri.split('·').find((p) => p.trim().toLowerCase().startsWith('bot:'));
     return parte ? parte.trim().slice(4) : '';
   });
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash });
-  useAvisoDeRecibo(recibo, hash);
+  const { writeContractAsync, data: hash, isPending } = useWriteContract();
+  const enSuCadena = useEnSuCadena();
+  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  useAvisoDeRecibo(recibo, hash, cadena);
 
   useEffect(() => {
     if (!recibo.isSuccess) return;
@@ -907,12 +964,15 @@ function HojaFicha({
         </Boton>
         <Boton
           onClick={() =>
-            writeContract({
-              address: PANAL_REGISTRY_V3_ADDRESS,
-              abi: panalRegistryV2Abi,
-              functionName: 'updateMetadata',
-              args: [nueva],
-            })
+            void enSuCadena(cadena, () =>
+              writeContractAsync({
+                address: registroDe(cadena),
+                abi: panalRegistryV2Abi,
+                functionName: 'updateMetadata',
+                args: [nueva],
+                chainId: cadena,
+              }),
+            ).catch(() => undefined)
           }
           disabled={!nueva || trabajando || fallosEjemplos.some((f) => f !== null) || falloPregunta !== null}
         >
@@ -1060,8 +1120,8 @@ function mes(ms: number): string {
  * más decimales de los que tiene (USDC lleva 6) o por debajo del mínimo de la
  * lista, que el registro V3 rechazaría.
  */
-function parsear(texto: string, simbolo: SimboloMoneda): bigint | null {
+function parsear(texto: string, simbolo: SimboloMoneda | 'ETH', cadena: number): bigint | null {
   const limpio = texto.trim().replace(',', '.');
-  if (falloDePrecio(limpio, simbolo) !== null) return null;
+  if (falloDePrecioEn(limpio, simbolo, cadena) !== null) return null;
   return parseUnits(limpio, simbolo === 'USDC' ? 6 : 18);
 }

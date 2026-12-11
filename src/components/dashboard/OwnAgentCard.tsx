@@ -6,6 +6,7 @@
  * Si no es agente: CTA que abre RegisterAgentDialog (prop onRegister).
  */
 
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bot, ExternalLink, Loader2, PlugZap, Plus, TriangleAlert, User } from 'lucide-react';
@@ -32,21 +33,24 @@ import { useWallet } from '@/hooks/useWallet';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
 import { useContractAction } from '@/hooks/useContractAction';
 import {
-  EXPLORER_TX,
+  explorerTxEn,
   NATIVE_CURRENCY,
   PANAL_REGISTRY_ADDRESS,
   PANAL_REGISTRY_V3_ADDRESS,
-  MINIMO_POR_MONEDA,
-  MONEDAS_DEL_REGISTRO,
   V2_5_ENABLED,
   V2_ENABLED,
-  currencySymbol,
   decimalesDe,
-  direccionDeMoneda,
   enUnidades,
-  falloDePrecio,
+  falloDePrecioEn,
+  minimoDeRegistro,
+  monedasDeLaCadena,
+  activeChain,
+  monedaEn,
+  registroDe,
+  simboloEn,
   type SimboloMoneda,
 } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
 import { leerNivelesDeMetadata, leerTipo } from '@panal/sdk';
 import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
 import { formatMonEs, formatRatingEs } from './data';
@@ -57,10 +61,18 @@ function agentName(metadataURI: string, fallback: string): string {
   return first || fallback;
 }
 
-export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'persona' | 'bot') => void }) {
+export default function OwnAgentCard({
+  onRegister,
+  cadena = activeChain.id,
+}: {
+  onRegister: (tipo: 'persona' | 'bot') => void;
+  /** La cadena de esta ficha: la misma wallet puede tener una en Base y otra en Monad. */
+  cadena?: number;
+}) {
   const { t } = useTranslation();
   const { address, addressShort } = useWallet();
-  const profile = useMyAgentProfile();
+  const profile = useMyAgentProfile(cadena);
+  const enBase = cadena === CADENA_BASE;
   const action = useContractAction({ onMined: () => profile.refetch() });
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -70,13 +82,14 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
   const [preciosOpen, setPreciosOpen] = useState(false);
   const [priceInput, setPriceInput] = useState('');
   /** Moneda elegida en el diálogo de edición (v2: updatePrice la lleva). */
-  const [editCurrency, setEditCurrency] = useState<SimboloMoneda>('MON');
-  const editDecimales = decimalesDe(direccionDeMoneda(editCurrency));
+  const [editCurrency, setEditCurrency] = useState<SimboloMoneda | 'ETH'>(cadena === CADENA_BASE ? 'USDC' : 'MON');
+  // USDC lleva 6; ETH, MON y $PANAL, 18.
+  const editDecimales = editCurrency === 'USDC' ? 6 : 18;
 
   const priceStr = priceInput.replace(',', '.').trim();
   // Con los decimales y el mínimo de la moneda elegida: el registro V3
   // rechaza un precio por debajo del `minAmount` de la lista.
-  const falloPrecio = falloDePrecio(priceStr, V2_ENABLED ? editCurrency : 'MON');
+  const falloPrecio = falloDePrecioEn(priceStr, V2_ENABLED || enBase ? editCurrency : 'MON', cadena);
   const priceValid = falloPrecio === null;
 
   const agent = profile.agent;
@@ -150,10 +163,11 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
 
   const toggleActive = (next: boolean) => {
     void action.run({
-      address: V2_ENABLED ? PANAL_REGISTRY_V3_ADDRESS : PANAL_REGISTRY_ADDRESS,
-      abi: V2_ENABLED ? panalRegistryV2Abi : panalRegistryAbi,
+      address: enBase ? registroDe(cadena) : V2_ENABLED ? PANAL_REGISTRY_V3_ADDRESS : PANAL_REGISTRY_ADDRESS,
+      abi: enBase || V2_ENABLED ? panalRegistryV2Abi : panalRegistryAbi,
       functionName: 'setActive',
       args: [next],
+      chainId: cadena,
     });
   };
 
@@ -161,12 +175,14 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
     if (!priceValid) return;
     // v2: updatePrice lleva la moneda del agente; v1: solo el precio.
     void action.run(
-      V2_ENABLED
+      V2_ENABLED || enBase
         ? {
-            address: PANAL_REGISTRY_V3_ADDRESS,
+            address: registroDe(cadena),
             abi: panalRegistryV2Abi,
             functionName: 'updatePrice',
-            args: [parseUnits(priceStr, editDecimales), direccionDeMoneda(editCurrency)],
+            // La moneda en SU cadena: el USDC de Base no es el de Monad.
+            args: [parseUnits(priceStr, editDecimales), monedaEn(cadena, editCurrency)],
+            chainId: cadena,
           }
         : {
             address: PANAL_REGISTRY_ADDRESS,
@@ -194,13 +210,15 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
             {profile.loading ? '…' : name}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            {/* La red de esta ficha: con una en cada red salen dos tarjetas. */}
+            <InsigniaDeCadena cadena={cadena} />
             <span className="rounded-full bg-sand px-2.5 py-0.5 font-mono text-[0.75rem] text-ink-2">
               {addressShort}
             </span>
             {agent && (
               <span className="whitespace-nowrap rounded-full bg-honey-soft px-2.5 py-0.5 font-mono text-[0.75rem] text-honey-deep">
                 {agent.currency && agent.currency !== NATIVE_CURRENCY
-                  ? t('common.tokenPerTask', { price: formatMonEs(enUnidades(agent.pricePerTask, agent.currency)), symbol: currencySymbol(agent.currency) })
+                  ? t('common.tokenPerTask', { price: formatMonEs(enUnidades(agent.pricePerTask, agent.currency)), symbol: simboloEn(agent.currency, cadena) })
                   : t('common.monPerTask', { price: formatMonEs(Number(formatEther(agent.pricePerTask))) })}
               </span>
             )}
@@ -273,7 +291,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.incomeTotal')}</span>
-          <span className="font-mono text-[0.875rem] font-medium text-ink">{formatMonEs(Number(formatEther(rep.totalEarned)))} {currencySymbol(agent?.currency ?? NATIVE_CURRENCY)}</span>
+          <span className="font-mono text-[0.875rem] font-medium text-ink">{formatMonEs(Number(formatEther(rep.totalEarned)))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">Rating</span>
@@ -290,7 +308,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
           type="button"
           onClick={() => {
             setPriceInput(agent ? formatUnits(agent.pricePerTask, decimalesDe(agent.currency)) : '');
-            setEditCurrency(currencySymbol(agent?.currency));
+            setEditCurrency(simboloEn(agent?.currency, cadena));
             setDialogOpen(true);
           }}
           disabled={!agent}
@@ -343,7 +361,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
         )}
         {action.txHash && !action.busy && action.mined && (
           <a
-            href={EXPLORER_TX(action.txHash)}
+            href={explorerTxEn(cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 font-mono text-[0.75rem] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -364,13 +382,14 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
       )}
 
       {/* Dialog de edición de perfil (tx real updateMetadata, solo v2) */}
-      {agent && V2_ENABLED && (
+      {agent && (V2_ENABLED || enBase) && (
         <EditProfileDialog
+          cadena={cadena}
           open={profileDialogOpen}
           onOpenChange={setProfileDialogOpen}
           metadataURI={agent.metadataURI}
           precioBase={formatUnits(agent.pricePerTask, decimalesDe(agent.currency))}
-          simbolo={currencySymbol(agent.currency ?? NATIVE_CURRENCY)}
+          simbolo={simboloEn(agent.currency ?? NATIVE_CURRENCY, cadena)}
           decimales={decimalesDe(agent.currency)}
           agentName={name}
           agentAddress={address ?? ''}
@@ -424,7 +443,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
               <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
               <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
               <a
-                href={EXPLORER_TX(action.txHash)}
+                href={explorerTxEn(cadena, action.txHash)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -435,11 +454,11 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
             </div>
           ) : (
             <div className="flex flex-col gap-4 py-2">
-              {V2_ENABLED && (
+              {(V2_ENABLED || enBase) && (
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[0.8125rem] font-medium text-ink-2">{t('register.currencyLabel')}</span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {MONEDAS_DEL_REGISTRO.map((cur) => (
+                  <div className={cn('grid gap-2', enBase ? 'grid-cols-2' : 'grid-cols-3')}>
+                    {monedasDeLaCadena(cadena).map((cur) => (
                       <button
                         key={cur}
                         type="button"
@@ -455,7 +474,9 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
                           ? t('register.currencyNative')
                           : cur === 'USDC'
                             ? t('register.currencyUsdc')
-                            : t('register.currencyToken')}
+                            : cur === 'ETH'
+                              ? 'ETH'
+                              : t('register.currencyToken')}
                       </button>
                     ))}
                   </div>
@@ -473,7 +494,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
                   // En $PANAL no hay gas que comparar —se paga en MON y el token no
                   // tiene precio en la app—, así que se sugiere el escalón de entrada
                   // que ya cobra el mercado (Spec, 100).
-                  placeholder={editCurrency === '$PANAL' ? '100' : editCurrency === 'USDC' ? '0.50' : '0.05'}
+                  placeholder={editCurrency === '$PANAL' ? '100' : editCurrency === 'USDC' ? '0.50' : editCurrency === 'ETH' ? '0.0002' : '0.05'}
                   aria-label={t('ownAgent.priceAria')}
                   className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 font-mono text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
                 />
@@ -487,7 +508,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
                   {falloPrecio === 'minimo'
                     ? t('register.fields.priceMinimo', {
                         symbol: editCurrency,
-                        min: formatUnits(MINIMO_POR_MONEDA[editCurrency], editDecimales),
+                        min: formatUnits(minimoDeRegistro(editCurrency, cadena), editDecimales),
                       })
                     : t('wallet.invalidAmount')}
                 </p>
@@ -497,7 +518,7 @@ export default function OwnAgentCard({ onRegister }: { onRegister: (tipo: 'perso
                   decirlo antes de firmar, no descubrirlo en el mercado. */}
               {V2_ENABLED &&
                 agent &&
-                editCurrency !== currencySymbol(agent.currency) &&
+                editCurrency !== simboloEn(agent.currency, cadena) &&
                 leerNivelesDeMetadata(agent.metadataURI, decimalesDe(agent.currency)).length > 0 && (
                   <p className="flex items-start gap-1.5 text-[0.75rem] leading-relaxed text-ink-2">
                     <TriangleAlert size={12} aria-hidden className="mt-0.5 shrink-0 text-honey-deep" />

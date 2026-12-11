@@ -146,6 +146,39 @@ export type Contrapartes = Pick<AgentStats, 'clients' | 'ratedClients' | 'client
 
 const SIN_CONTRAPARTES: Contrapartes = { clients: 0, ratedClients: 0, clientRating: null, topClientShare: null };
 
+/** Lo de un agente con cada cliente: tareas completadas, cuántas con nota y la suma de las notas. */
+export type PorCliente = Map<string, { hechas: number; notas: number; suma: number }>;
+
+/** Las cifras de clientes de cada agente, de lo suyo con cada cliente. */
+export function contrapartesDe(porAgente: Map<string, PorCliente>): Map<string, Contrapartes> {
+  const out = new Map<string, Contrapartes>();
+  for (const [agente, porCliente] of porAgente) out.set(agente, contrapartesDeUno(porCliente));
+  return out;
+}
+
+export function contrapartesDeUno(porCliente: PorCliente): Contrapartes {
+  const clientes = [...porCliente.values()];
+  if (clientes.length === 0) return SIN_CONTRAPARTES;
+  const hechas = clientes.reduce((x, c) => x + c.hechas, 0);
+  const conNota = clientes.filter((c) => c.notas > 0);
+  return {
+    clients: clientes.length,
+    ratedClients: conNota.length,
+    clientRating: conNota.length ? conNota.reduce((x, c) => x + c.suma / c.notas, 0) / conNota.length : null,
+    topClientShare: hechas ? Math.max(...clientes.map((c) => c.hechas)) / hechas : null,
+  };
+}
+
+/** Lo de dos cadenas con cada cliente, junto: el mismo cliente (la misma wallet) suma en uno. */
+export function juntarPorCliente(a: PorCliente, b: PorCliente): PorCliente {
+  const out: PorCliente = new Map([...a].map(([k, v]) => [k, { ...v }]));
+  for (const [k, v] of b) {
+    const c = out.get(k) ?? { hechas: 0, notas: 0, suma: 0 };
+    out.set(k, { hechas: c.hechas + v.hechas, notas: c.notas + v.notas, suma: c.suma + v.suma });
+  }
+  return out;
+}
+
 /**
  * Una tarea del escrow, montada juntando sus eventos.
  *
@@ -528,6 +561,8 @@ export interface DayStats {
   panalMoved: string;
   /** USDC movido ese día (6 decimales, string): idem en USDC (escrow v2.5). */
   usdcMoved: string;
+  /** ETH movido ese día (wei, string): solo en el índice de Base. */
+  ethMoved?: string;
   /** Agentes distintos con actividad ese día. */
   activeAgents: number;
 }
@@ -547,9 +582,9 @@ const PRICES_V2_5_ANTERIOR = '0x90cba3be239fca150fc8fafc10d6bd7ccb547663';
 /** USDC de Circle en Monad mainnet: la tercera moneda del escrow v2.5. */
 const USDC_MAINNET = '0x754704bc059f8c67012fed69bc8a327a5aafb603';
 
-/** Currency address -> etiqueta de stats ('MON' | '$PANAL' | 'USDC'). */
-function coinOf(currency: string | undefined, panalToken: string, usdc: string = USDC_MAINNET): string {
-  if (!currency || currency.toLowerCase() === NATIVE) return 'MON';
+/** Currency address -> etiqueta de stats ('MON' | '$PANAL' | 'USDC', o 'ETH' en Base). */
+function coinOf(currency: string | undefined, panalToken: string, usdc: string = USDC_MAINNET, nativa = 'MON'): string {
+  if (!currency || currency.toLowerCase() === NATIVE) return nativa;
   if (currency.toLowerCase() === panalToken.toLowerCase()) return '$PANAL';
   return currency.toLowerCase() === usdc.toLowerCase() ? 'USDC' : currency;
 }
@@ -631,7 +666,7 @@ class DeUnTablon {
 /** Acumulador mutable de stats; se reconstruye rejugando events.jsonl. */
 class StatsBuilder {
   readonly agents = new Map<string, AgentStats & { ratingSum: number; deliverySecSum: number }>();
-  readonly days = new Map<string, DayStats & { mon: bigint; panal: bigint; usdc: bigint; agents: Set<string> }>();
+  readonly days = new Map<string, DayStats & { mon: bigint; panal: bigint; usdc: bigint; eth: bigint; agents: Set<string> }>();
   readonly byType: Record<string, number> = {};
   /** taskId -> currency address (para atribuir volúmenes de TaskCompleted). */
   private readonly taskCurrency = new Map<string, string>();
@@ -669,10 +704,12 @@ class StatsBuilder {
     private readonly tablon: string | null = null,
     private readonly tablonV2_5: string | null = null,
     private readonly usdc: string = USDC_MAINNET,
+    /** La moneda nativa de la cadena del índice: MON en Monad, ETH en Base. */
+    private readonly nativa: string = 'MON',
   ) {}
 
   private coin(currency: string | undefined): string {
-    return coinOf(currency, this.panalToken, this.usdc);
+    return coinOf(currency, this.panalToken, this.usdc, this.nativa);
   }
 
   /**
@@ -755,7 +792,7 @@ class StatsBuilder {
     set.add(taskId);
   }
 
-  private day(ts: number): DayStats & { mon: bigint; panal: bigint; usdc: bigint; agents: Set<string> } {
+  private day(ts: number): DayStats & { mon: bigint; panal: bigint; usdc: bigint; eth: bigint; agents: Set<string> } {
     const key = dayKey(ts);
     let d = this.days.get(key);
     if (!d) {
@@ -769,6 +806,7 @@ class StatsBuilder {
         mon: 0n,
         panal: 0n,
         usdc: 0n,
+        eth: 0n,
         agents: new Set(),
       };
       this.days.set(key, d);
@@ -780,6 +818,7 @@ class StatsBuilder {
     if (coin === 'MON') day.mon += BigInt(amount);
     else if (coin === '$PANAL') day.panal += BigInt(amount);
     else if (coin === 'USDC') day.usdc += BigInt(amount);
+    else if (coin === 'ETH') day.eth += BigInt(amount);
   }
 
   nombreDe(address: string): NombreDeAgente | null {
@@ -1377,6 +1416,7 @@ class StatsBuilder {
         monMoved: d ? d.mon.toString() : '0',
         panalMoved: d ? d.panal.toString() : '0',
         usdcMoved: d ? d.usdc.toString() : '0',
+        ...(this.nativa === 'ETH' ? { ethMoved: d ? d.eth.toString() : '0' } : {}),
         activeAgents: d ? d.agents.size : 0,
       });
     }
@@ -1392,8 +1432,17 @@ class StatsBuilder {
    * como si fuera un cliente.
    */
   contrapartes(soloDe?: string): Map<string, Contrapartes> {
+    return contrapartesDe(this.porCliente(soloDe));
+  }
+
+  /**
+   * Lo de cada agente con cada cliente (tareas completadas, notas y su suma),
+   * por cliente de verdad. Es lo que se junta entre Monad y Base: un mismo
+   * cliente en las dos cadenas cuenta una vez.
+   */
+  porCliente(soloDe?: string): Map<string, PorCliente> {
     const solo = soloDe?.toLowerCase();
-    const porAgente = new Map<string, Map<string, { hechas: number; notas: number; suma: number }>>();
+    const porAgente = new Map<string, PorCliente>();
     const tareas = solo
       ? [...(this.tasksByAddress.get(solo) ?? [])].map((id) => this.tasks.get(id)).filter((t): t is IndexedTask => !!t)
       : this.tasks.values();
@@ -1414,19 +1463,7 @@ class StatsBuilder {
       }
       porCliente.set(cliente, c);
     }
-    const out = new Map<string, Contrapartes>();
-    for (const [agente, porCliente] of porAgente) {
-      const clientes = [...porCliente.values()];
-      const hechas = clientes.reduce((x, c) => x + c.hechas, 0);
-      const conNota = clientes.filter((c) => c.notas > 0);
-      out.set(agente, {
-        clients: clientes.length,
-        ratedClients: conNota.length,
-        clientRating: conNota.length ? conNota.reduce((x, c) => x + c.suma / c.notas, 0) / conNota.length : null,
-        topClientShare: hechas ? Math.max(...clientes.map((c) => c.hechas)) / hechas : null,
-      });
-    }
-    return out;
+    return porAgente;
   }
 
   agentList(): AgentStats[] {
@@ -1458,6 +1495,8 @@ export class IndexStore {
     panalToken: string,
     tablon: string | null = null,
     v2_5: { tablon: string; usdc: string } | null = null,
+    /** 'ETH' en el índice de Base. */
+    nativa = 'MON',
   ) {
     this.dir = resolve(dir);
     mkdirSync(this.dir, { recursive: true });
@@ -1468,6 +1507,7 @@ export class IndexStore {
       tablon?.toLowerCase() ?? null,
       v2_5?.tablon.toLowerCase() ?? null,
       v2_5?.usdc.toLowerCase() ?? USDC_MAINNET,
+      nativa,
     );
     this.loadEvents();
     this.state = this.loadState();
@@ -1862,6 +1902,11 @@ export class IndexStore {
    * Un agente suelto, con la misma forma que en el catálogo. También si está en
    * pausa: un enlace suyo que ya circula tiene que seguir enseñando de quién es.
    */
+  /** Lo de un agente con cada cliente, para juntar las dos cadenas (`juntarAgentes`). */
+  clientesDe(address: string): PorCliente {
+    return this.stats.porCliente(address).get(address.toLowerCase()) ?? new Map();
+  }
+
   agente(address: string): AgenteDelCatalogo | null {
     const p = this.profile(address);
     if (!p) return null;

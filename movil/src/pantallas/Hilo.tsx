@@ -18,11 +18,11 @@ import type { Adjunto, ProblemaConAdjuntos } from '@/lib/archivosDelChat';
 import { formatBytes } from '@/lib/deliveredFiles';
 import { subcontratosDeJson } from '@/lib/subcontratos';
 import type { Mensaje } from '@/lib/historial';
-import { FileVerificationError, X402_NATIVE_SCHEME, X402Error } from '@panal/sdk';
+import { FileVerificationError, X402_NATIVE_SCHEME, X402Error, CADENA_BASE } from '@panal/sdk';
 import type { HashedFile } from '@panal/sdk';
 import { encargosDelCliente, fusionarHilo, claveDeEntrada, ESTADO } from '@/lib/conversaciones';
 import type { Entrada } from '@/lib/conversaciones';
-import { currencySymbol, activeChain } from '@/contracts/config';
+import { currencySymbol, activeChain, nombreDeCadena } from '@/contracts/config';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import type { X402Accept } from '@panal/sdk';
 import { useAgente } from '~/lib/agente';
@@ -71,7 +71,9 @@ export default function Hilo(): React.ReactElement {
    *
    * No saber no es lo mismo que saber que no. Mientras no se sabe, se calla.
    */
-  const { data: datos, isPending: cargandoFicha } = useAgente(agente);
+  /** La red en que se contrata, si el agente está en las dos y se elige otra. */
+  const [cadenaElegida, setCadenaElegida] = useState<number | undefined>(undefined);
+  const { data: datos, isPending: cargandoFicha } = useAgente(agente, cadenaElegida);
   const { data: walletClient } = useWalletClient();
 
   const [mensajes, setMensajes] = useState(() => (address ? leerHilo(address, agente) : []));
@@ -122,6 +124,13 @@ export default function Hilo(): React.ReactElement {
   const T = useTextos();
   const [encargoRevisando, setEncargoRevisando] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
+  /**
+   * Pagar los mensajes en Base en vez de en Monad (la principal). Solo cuenta
+   * si el agente cobra también allí; si no, se paga en Monad como siempre.
+   */
+  const [chatEnBase, setChatEnBase] = useState(false);
+  const cobro = chatEnBase && datos?.cobro?.enBase ? datos.cobro.enBase : (datos?.cobro ?? null);
+  const cadenaDelChat = cobro?.chainId ?? activeChain.id;
   const [descargas, setDescargas] = useState<Record<string, Bajada>>({});
   const elegir = useRef<HTMLInputElement>(null);
 
@@ -165,15 +174,15 @@ export default function Hilo(): React.ReactElement {
   /** Pide el precio ANTES de enseñar la hoja: se firma lo que se ve. */
   const abrirFirma = useCallback(async () => {
     if (!connected) return connect();
-    if (!datos?.cobro || !address || !borrador.trim()) return;
+    if (!cobro || !address || !borrador.trim()) return;
     setError(null);
     setOcupado(true);
     try {
-      const q = await cotizar(datos.cobro, borrador.trim(), address as `0x${string}`);
+      const q = await cotizar(cobro, borrador.trim(), address as `0x${string}`);
       // Si no acepta estos archivos, se dice aquí: sin subir nada ni abrir la hoja.
       const problema = problemaConAdjuntos(q, adjuntos);
       if (problema) {
-        setError(textoDelProblema(problema, datos.nombre ?? T.copia.elAgente, T));
+        setError(textoDelProblema(problema, datos?.nombre ?? T.copia.elAgente, T));
         return;
       }
       setCotizacion(q);
@@ -183,7 +192,7 @@ export default function Hilo(): React.ReactElement {
     } finally {
       setOcupado(false);
     }
-  }, [address, adjuntos, borrador, connect, connected, datos, T]);
+  }, [address, adjuntos, borrador, cobro, connect, connected, datos, T]);
 
   /** Lo elegido se lee entero aquí: lo que pasa de los topes ni se añade. */
   const alElegir = async (lista: FileList | null): Promise<void> => {
@@ -239,7 +248,7 @@ export default function Hilo(): React.ReactElement {
   };
 
   const confirmarFirma = useCallback(async () => {
-    if (!datos?.cobro || !walletClient || !address || !cotizacion) return;
+    if (!cobro || !walletClient || !address || !cotizacion) return;
     setOcupado(true);
     setError(null);
     const texto = borrador.trim();
@@ -267,9 +276,11 @@ export default function Hilo(): React.ReactElement {
         spender: getAddress(cotizacion.payTo),
         value: BigInt(cotizacion.amount),
         token: getAddress(cotizacion.asset),
+        // La del cobro elegido: un permit de Base no se firma armado para Monad.
+        cadena: cadenaDelChat,
       });
       const res = await enviarMensaje({
-        cobro: datos.cobro,
+        cobro,
         mensaje: texto,
         // En cuanto la firma está hecha, la hoja sobra: lo que queda es esperar
         // al agente, y eso se espera EN EL HILO, viendo el mensaje mandado. La
@@ -288,7 +299,7 @@ export default function Hilo(): React.ReactElement {
         // agente sube el precio entre la firma y el cobro, el SDK no firma.
         topeMaximo: BigInt(cotizacion.amount),
         cotizacion,
-        chainId: activeChain.id,
+        chainId: cadenaDelChat,
         archivos,
       });
 
@@ -301,7 +312,7 @@ export default function Hilo(): React.ReactElement {
         // parecía instantánea.
         cuando: mandado,
         pagado: res.pagado.toString(),
-        simbolo: datos.cobro.simbolo,
+        simbolo: cobro.simbolo,
         // De lo que mandaste queda la lista, con el hash de lo que tú tenías.
         ...(conArchivos.length
           ? {
@@ -338,7 +349,7 @@ export default function Hilo(): React.ReactElement {
       setOcupado(false);
       setEnVuelo(null);
     }
-  }, [address, adjuntos, agente, borrador, cotizacion, datos, walletClient, T]);
+  }, [address, adjuntos, agente, borrador, cadenaDelChat, cobro, cotizacion, walletClient, T]);
 
   const enRevision = encargos.find((e) => e.id === encargoRevisando) ?? null;
 
@@ -378,10 +389,10 @@ export default function Hilo(): React.ReactElement {
             <p className="text-[11.5px] text-ink-3">
               {cargandoFicha ? (
                 '…'
-              ) : datos?.cobro ? (
+              ) : cobro ? (
                 <>
                   <span className="font-mono text-ink-2">
-                    {monto(datos.cobro.amount, datos.cobro.decimales)} {datos.cobro.simbolo}
+                    {monto(cobro.amount, cobro.decimales)} {cobro.simbolo}
                   </span>{' '}
                   {T.hilo.porMensaje}
                 </>
@@ -506,13 +517,45 @@ export default function Hilo(): React.ReactElement {
             <Icono nombre="atras" tamano={19} color="#14111E" grosor={2.2} className="rotate-180" />
           </button>
         </div>
+        {/* Si el agente cobra también en Base: en qué red se pagan los mensajes.
+            Monad, la principal, primero y por defecto. */}
+        {datos?.cobro?.enBase && (
+          <div className="mt-2 flex items-center gap-2 pl-1.5" role="radiogroup" aria-label={T.encargar.red}>
+            <span className="text-[11px] uppercase tracking-[0.06em] text-ink-3">{T.encargar.red}</span>
+            {[activeChain.id, CADENA_BASE].map((c) => {
+              const activa = c === cadenaDelChat;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={activa}
+                  disabled={ocupado || enVuelo !== null}
+                  onClick={() => {
+                    setChatEnBase(c === CADENA_BASE);
+                    setCotizacion(null);
+                  }}
+                  className={`pulsable h-8 rounded-lg border px-3 text-[12px] font-semibold disabled:opacity-40 ${
+                    activa
+                      ? c === CADENA_BASE
+                        ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
+                        : 'border-monad bg-monad/15 text-ink'
+                      : 'border-line text-ink-2'
+                  }`}
+                >
+                  {nombreDeCadena(c)}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <p className="mt-2 pl-1.5 text-[11.5px] text-ink-3">
           {cargandoFicha
             ? '…'
-            : datos?.cobro
-              ? (datos.cobro.moneda.scheme === X402_NATIVE_SCHEME ? T.hilo.piePrecioMon : T.hilo.piePrecio)(
-                  monto(datos.cobro.amount, datos.cobro.decimales),
-                  datos.cobro.simbolo,
+            : cobro
+              ? (cobro.moneda.scheme === X402_NATIVE_SCHEME ? T.hilo.piePrecioMon : T.hilo.piePrecio)(
+                  monto(cobro.amount, cobro.decimales),
+                  cobro.simbolo,
                 )
               : T.hilo.sinCobroPie}
         </p>
@@ -520,7 +563,7 @@ export default function Hilo(): React.ReactElement {
 
       <HojaFirmar
         abierta={hoja === 'firmar'}
-        cobro={datos?.cobro ?? null}
+        cobro={cobro}
         cotizacion={cotizacion}
         enviando={ocupado}
         archivos={adjuntos.length}
@@ -537,6 +580,7 @@ export default function Hilo(): React.ReactElement {
         agente={agente}
         datos={datos ?? null}
         pregunta={modoPregunta}
+        onCadena={setCadenaElegida}
         onCerrar={() => {
           setHoja(null);
           setModoPregunta(false);

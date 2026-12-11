@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { usePublicClient } from 'wagmi';
 import type { Address } from 'viem';
-import { BASE_ENABLED, PANAL_REGISTRY_V3_ADDRESS, baseClient, decimalesDe, registroDe } from '@/contracts/config';
+import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, clienteDe, decimalesDe, registroDe } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import { partirFicha } from '~/lib/ficha';
 import { extractBotUrl } from '@/lib/botEndpoint';
@@ -35,6 +34,10 @@ export interface DatosAgente {
   activo: boolean;
   /** Lo que cobra por contestar una pregunta (`pregunta:` en la ficha), o null. */
   pregunta: string | null;
+  /** La cadena de esta ficha (la que se contrata): Base o Monad. */
+  cadena: number;
+  /** Las cadenas en que tiene ficha, la principal primero. Vacía si en ninguna. */
+  cadenas: number[];
 }
 
 /**
@@ -44,30 +47,34 @@ export interface DatosAgente {
  * descargue por ahí: la tarjeta declara a quién se paga, y si la URL saliera
  * de la propia tarjeta una manipulada podría mandarse el pago a sí misma.
  */
-export function useAgente(direccion: string | undefined) {
-  const publicClient = usePublicClient();
-
+export function useAgente(direccion: string | undefined, cadenaPedida?: number) {
   return useQuery<DatosAgente>({
-    queryKey: ['agente', direccion],
-    enabled: !!direccion && !!publicClient,
+    queryKey: ['agente', direccion, cadenaPedida ?? null],
+    enabled: !!direccion,
     staleTime: 60_000,
+    // Al cambiar de red en la hoja de contratar, la ficha de antes hasta que
+    // llegue la otra: sin esto la hoja se quedaba un momento sin agente.
+    placeholderData: (antes) => antes,
     queryFn: async () => {
       type FichaLeida = { metadataURI?: string; pricePerTask?: bigint; currency?: Address; active?: boolean; registeredAt?: bigint };
-      let ficha = (await publicClient!.readContract({
-        address: PANAL_REGISTRY_V3_ADDRESS,
-        abi: panalRegistryV2Abi,
-        functionName: 'getAgent',
-        args: [direccion as Address],
-      })) as FichaLeida;
-      // Quien solo cobra tratos de Base está dado de alta en el registro de
-      // Base: sin esto, su buzón no aparecía (ni la conversación, ni el acceso
-      // de los jueces a lo cifrado al disputar).
-      if (!ficha.registeredAt && BASE_ENABLED) {
-        const enBase = (await baseClient
-          .readContract({ address: registroDe(CADENA_BASE), abi: panalRegistryV2Abi, functionName: 'getAgent', args: [direccion as Address] })
-          .catch(() => null)) as FichaLeida | null;
-        if (enBase?.registeredAt) ficha = enBase;
-      }
+      /*
+       * Las dos fichas a la vez, cada una con el cliente de SU cadena. No con
+       * el `usePublicClient` de wagmi: ese es el de la cadena en que esté la
+       * wallet, y desde que se queda en Base leería el registro de Monad en
+       * una dirección de Base (otro contrato).
+       */
+      const leer = (cadena: number) =>
+        clienteDe(cadena)
+          .readContract({ address: registroDe(cadena), abi: panalRegistryV2Abi, functionName: 'getAgent', args: [direccion as Address] })
+          .catch(() => null) as Promise<FichaLeida | null>;
+      const [deMonad, deBase] = await Promise.all([leer(activeChain.id), BASE_ENABLED ? leer(CADENA_BASE) : Promise.resolve(null)]);
+      const cadenas = [
+        ...(deMonad?.registeredAt ? [activeChain.id] : []),
+        ...(deBase?.registeredAt ? [CADENA_BASE] : []),
+      ].sort((x, y) => (x === CADENA_PRINCIPAL ? -1 : y === CADENA_PRINCIPAL ? 1 : 0));
+      // La pedida si tiene ficha allí; si no, la primera que tenga (la principal antes).
+      const cadena = cadenaPedida !== undefined && cadenas.includes(cadenaPedida) ? cadenaPedida : (cadenas[0] ?? activeChain.id);
+      const ficha: FichaLeida = (cadena === CADENA_BASE ? deBase : deMonad) ?? deMonad ?? {};
 
       const botUrl = extractBotUrl(ficha.metadataURI);
       const cobro = botUrl ? await leerCobroPorLlamada(botUrl, direccion as Address) : null;
@@ -103,6 +110,8 @@ export function useAgente(direccion: string | undefined) {
         ejemplos: leerEjemplosDeMetadata(ficha.metadataURI),
         pregunta: leerPrecioDePregunta(ficha.metadataURI),
         activo: ficha.active ?? true,
+        cadena,
+        cadenas,
       };
     },
   });

@@ -34,7 +34,10 @@ export const CAMPO =
 export function cantidad(wei: bigint, moneda?: string | null): string {
   // En el idioma de quien lee: en español «106.301», no «106,301». Es solo para
   // mostrar; un campo que se relee como número no puede partir de aquí.
-  return Number(formatUnits(wei, decimalesDe(moneda))).toLocaleString(idiomaDelDocumento(), { maximumFractionDigits: 3 });
+  // Con dos cifras significativas como poco: 0,0004 ETH en Base no puede salir como «0».
+  const n = Number(formatUnits(wei, decimalesDe(moneda)));
+  const cifras = n !== 0 && Math.abs(n) < 0.01 ? Math.min(8, 1 - Math.floor(Math.log10(Math.abs(n)))) : 3;
+  return n.toLocaleString(idiomaDelDocumento(), { maximumFractionDigits: Math.max(3, cifras) });
 }
 
 /**

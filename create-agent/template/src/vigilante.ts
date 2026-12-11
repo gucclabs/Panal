@@ -67,12 +67,11 @@ import {
   EstadoV2_5,
   TaskStatus,
   comoTask,
-  esDelV2_5,
   finDeLaRevision,
-  idDelV2_5,
   type PanalClient,
   type TareaV2_5,
 } from '@panal/sdk';
+import { esV3, idV3En } from './cadenas.js';
 
 /**
  * Cuánto antes de `acceptBy` se acepta una tarea del v2.5 que se está
@@ -211,7 +210,9 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
     return { parar: () => {} };
   }
 
-  const estadoPath = join(deps.dataDir, 'vigilante.json');
+  // Cada cadena lleva su vigilante y su estado: sus contadores no tienen nada que ver.
+  const estadoPath = join(deps.dataDir, deps.panal.enBase ? 'vigilante-base.json' : 'vigilante.json');
+  const V = deps.panal.enBase ? 'vigilante · Base' : 'vigilante';
   /**
    * Cuándo se vio por primera vez una tarea sin encargo.
    *
@@ -278,7 +279,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
       const tiradas = lista.slice(0, lista.length - MAX_PENDIENTES);
       lista = lista.slice(-MAX_PENDIENTES);
       console.error(
-        `[vigilante] la lista de pendientes pasó de ${MAX_PENDIENTES}: dejo de seguir ` +
+        `[${V}] la lista de pendientes pasó de ${MAX_PENDIENTES}: dejo de seguir ` +
           `${tiradas.length} tarea(s) vieja(s) (#${tiradas[0]}…#${tiradas[tiradas.length - 1]}). ` +
           'Míralas a mano si alguna sigue abierta.',
       );
@@ -297,13 +298,14 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
       );
     } catch (err) {
       // Perder el estado cuesta repetir el repaso, así que no se para nada.
-      console.error(`[vigilante] no se pudo guardar el estado: ${err instanceof Error ? err.message : err}`);
+      console.error(`[${V}] no se pudo guardar el estado: ${err instanceof Error ? err.message : err}`);
     }
   };
 
   /** true si encontro algo que atender: eso es lo que decide el ritmo. */
   async function repasar(): Promise<boolean> {
-    const total = await deps.panal.getTaskCount();
+    // En Base no hay escrow v2: solo el V3, que va abajo con su número.
+    const total = deps.panal.enBase ? 0n : await deps.panal.getTaskCount();
     const estado = leerEstado();
     const { visto, pendientes } = estado;
     // La primera vez se miran las últimas REPASO_INICIAL en vez de las 30.000
@@ -322,10 +324,10 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
       try {
         const total25 = await deps.panal.getTaskCountV2_5();
         const desde25 = visto25 >= 0n ? visto25 + 1n : total25 > REPASO_INICIAL ? total25 - REPASO_INICIAL : 0n;
-        for (let i = desde25; i < total25; i++) aMirar.add(idDelV2_5(i).toString());
+        for (let i = desde25; i < total25; i++) aMirar.add(idV3En(deps.panal, i).toString());
         visto25 = total25 - 1n;
       } catch (err) {
-        console.error(`[vigilante] el contador del escrow V3 no respondió: ${err instanceof Error ? err.message : err}`);
+        console.error(`[${V}] el contador del escrow V3 no respondió: ${err instanceof Error ? err.message : err}`);
       }
     }
 
@@ -336,7 +338,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
     if (aMirar.size === 0) {
       guardar(aMirar);
       await cobrarRevisadas(porCobrar).catch((err) =>
-        console.error(`[vigilante] cobrar lo revisado: ${err instanceof Error ? err.message : err}`),
+        console.error(`[${V}] cobrar lo revisado: ${err instanceof Error ? err.message : err}`),
       );
       guardar(aMirar);
       return false;
@@ -356,7 +358,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
         veredicto = await revisarUna(taskId, porCobrar);
       } catch (err) {
         console.error(
-          `[vigilante] #${taskId}: ${err instanceof Error ? err.message : err} — sigue pendiente`,
+          `[${V}] #${taskId}: ${err instanceof Error ? err.message : err} — sigue pendiente`,
         );
       }
       if (veredicto === 'resuelta') restantes.delete(id);
@@ -364,7 +366,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
     guardar(restantes);
     if (!parado) {
       await cobrarRevisadas(porCobrar).catch((err) =>
-        console.error(`[vigilante] cobrar lo revisado: ${err instanceof Error ? err.message : err}`),
+        console.error(`[${V}] cobrar lo revisado: ${err instanceof Error ? err.message : err}`),
       );
       guardar(restantes);
     }
@@ -401,7 +403,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
 
   async function revisarUna(taskId: bigint, porCobrar: Set<string>): Promise<Veredicto> {
     // Del v2.5 se lee entera: hacen falta `acceptBy` y si ya se aceptó.
-    const v25 = esDelV2_5(taskId) ? await deps.panal.getTaskV2_5(taskId) : null;
+    const v25 = esV3(taskId) ? await deps.panal.getTaskV2_5(taskId) : null;
     const task = v25 ? comoTask(v25) : await deps.panal.getTask(taskId);
     const id = taskId.toString();
 
@@ -428,7 +430,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
         vistas.delete(id);
         avisadas.delete(id);
         console.error(
-          `[vigilante] #${taskId} pasó su tiempo de aceptar sin aceptarla ni entregarla: ya no se puede ` +
+          `[${V}] #${taskId} pasó su tiempo de aceptar sin aceptarla ni entregarla: ya no se puede ` +
             'hacer nada con ella. El cliente puede cancelarla y recuperar su dinero.',
         );
         return 'resuelta';
@@ -438,9 +440,9 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
       if (deps.enCurso(taskId) && deps.aceptar && v25.acceptBy - ahora < BigInt(ACEPTAR_SI_QUEDAN_S)) {
         try {
           await deps.aceptar(taskId);
-          console.log(`[vigilante] #${taskId} aceptada en la cadena: el trabajo se alarga y su tiempo de aceptar se acababa`);
+          console.log(`[${V}] #${taskId} aceptada en la cadena: el trabajo se alarga y su tiempo de aceptar se acababa`);
         } catch (err) {
-          console.error(`[vigilante] #${taskId} no se pudo aceptar: ${err instanceof Error ? err.message : err}`);
+          console.error(`[${V}] #${taskId} no se pudo aceptar: ${err instanceof Error ? err.message : err}`);
         }
       }
     }
@@ -472,7 +474,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
     // Si `reentregar` falla, lanza: sube a `repasar`, que la deja pendiente.
     const resultado = deps.resultadoGuardado(taskId);
     if (resultado !== null) {
-      console.log(`[vigilante] #${taskId} tenía resultado sin anclar: se reintenta la entrega`);
+      console.log(`[${V}] #${taskId} tenía resultado sin anclar: se reintenta la entrega`);
       await deps.reentregar(taskId, resultado);
       vistas.delete(id);
       return 'resuelta';
@@ -492,20 +494,20 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
         if (!quejadas.has(id)) {
           quejadas.add(id);
           console.error(
-            `[vigilante] #${taskId} el encargo guardado NO cuadra con el taskHash de la cadena: ` +
+            `[${V}] #${taskId} el encargo guardado NO cuadra con el taskHash de la cadena: ` +
               'no se trabaja sobre él. Que el cliente lo reenvíe.',
           );
         }
         return 'pendiente';
       }
-      console.log(`[vigilante] #${taskId} se quedó a medias: se retoma el trabajo`);
+      console.log(`[${V}] #${taskId} se quedó a medias: se retoma el trabajo`);
       const entregada = await deps.trabajar(taskId, brief);
       vistas.delete(id);
       // AQUÍ vivía el segundo fallo: se daba por resuelta sin mirar si lo
       // estaba. Un modelo que devuelve 429 dos veces seguidas se veía igual
       // que una entrega perfecta.
       if (!entregada) {
-        console.log(`[vigilante] #${taskId} no quedó entregada: sigue en la lista para la próxima vuelta`);
+        console.log(`[${V}] #${taskId} no quedó entregada: sigue en la lista para la próxima vuelta`);
       }
       return entregada ? 'resuelta' : 'pendiente';
     }
@@ -531,7 +533,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
           ? `en ${restanMin} min`
           : `en ${Math.floor(restanMin / 60)} h ${restanMin % 60} min`;
     console.error(
-      `[vigilante] #${taskId} PAGADA Y SIN ENCARGO. ${task.client} bloqueó su pago hace más de ` +
+      `[${V}] #${taskId} PAGADA Y SIN ENCARGO. ${task.client} bloqueó su pago hace más de ` +
         `${Math.round(GRACIA_MS / 60000)} min y el texto no ha llegado nunca. No se puede adivinar: el escrow ` +
         `solo guarda su hash.\n` +
         `  Que lo reenvíe desde ${deps.urlPublica ? `${deps.urlPublica}/reenviar?task=${taskId}` : 'tu /reenviar'}` +
@@ -546,7 +548,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
   console.log(`Vigilante activo: repasa cada ${CADA} s (VIGILANTE=off para apagarlo).`);
   // Una pasada al arrancar, que es cuando más falta hace: recoge todo lo que
   // se perdió mientras el proceso estaba caído.
-  void repasar().catch((err) => console.error(`[vigilante] primer repaso: ${err instanceof Error ? err.message : err}`));
+  void repasar().catch((err) => console.error(`[${V}] primer repaso: ${err instanceof Error ? err.message : err}`));
 
   // El ritmo se reprograma en vez de usar un intervalo fijo: así puede
   // aflojar solo cuando lleva un rato sin encontrar nada.
@@ -561,19 +563,19 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
         try {
           hizoAlgo = await repasar();
         } catch (err) {
-          console.error(`[vigilante] ${err instanceof Error ? err.message : err}`);
+          console.error(`[${V}] ${err instanceof Error ? err.message : err}`);
         }
 
         if (hizoAlgo) {
           enBlanco = 0;
           if (tranquilo) {
             tranquilo = false;
-            console.log(`[vigilante] hay movimiento: vuelvo a mirar cada ${CADA} s`);
+            console.log(`[${V}] hay movimiento: vuelvo a mirar cada ${CADA} s`);
           }
         } else if (++enBlanco >= VUELTAS_EN_BLANCO && !tranquilo) {
           tranquilo = true;
           console.log(
-            `[vigilante] ${VUELTAS_EN_BLANCO} vueltas sin nada: paso a mirar cada ${CADA_TRANQUILO} s ` +
+            `[${V}] ${VUELTAS_EN_BLANCO} vueltas sin nada: paso a mirar cada ${CADA_TRANQUILO} s ` +
               'para no cargar el RPC compartido. Vuelvo al ritmo corto en cuanto haya algo.',
           );
         }

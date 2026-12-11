@@ -42,8 +42,12 @@ import {
   REVISION_POR_DEFECTO_S,
   comoTask,
   esDelV2_5,
+  esDeBase,
+  idDeBase,
   idDelV2_5,
   idEnLaCadena,
+  BASE_MAINNET,
+  CADENA_BASE,
   panalCurrenciesAbi,
   panalEscrowV2_5Abi,
   panalTablonV2_5Abi,
@@ -78,9 +82,14 @@ import {
   PANAL_TABLON_V2_5_ADDRESS,
   PANAL_TOKEN_ADDRESS,
   USDC_TOKEN_ADDRESS,
+  USDC_BASE_ADDRESS,
   V2_5_ENABLED,
-  currencySymbol,
-  publicClient,
+  BASE_ENABLED,
+  CADENA_PRINCIPAL,
+  activeChain,
+  cadenaDeTarea,
+  clienteDe,
+  simboloEn,
   type SimboloMoneda,
 } from '@/contracts/config';
 import { panalEscrowV2Abi } from '@/contracts/abis';
@@ -98,21 +107,58 @@ export const VERSION_PARA_PUBLICAR: VersionEscrow = V2_5_ENABLED ? 'v2_5' : 'v2'
 
 /** De qué tablón es un encargo, por su número de fuera de la cadena. */
 export function versionDelEncargo(jobId: bigint): VersionEscrow {
-  return esDelV2_5(jobId) ? 'v2_5' : 'v2';
+  // Los de Base son del mismo contrato que el V3 de Monad: el mismo ABI.
+  return esDelV2_5(jobId) || esDeBase(jobId) ? 'v2_5' : 'v2';
 }
 
-function tablonDe(version: VersionEscrow): { address: Address; abi: Abi } {
-  return version === 'v2_5' ? { address: TABLON_V2_5, abi: ABI_V2_5 } : { address: TABLON, abi: ABI };
+/**
+ * En qué cadena se publica por defecto: la principal (`CADENA_PRINCIPAL`).
+ * Cada pantalla deja elegir la otra; un encargo ya publicado va siempre a la
+ * suya, que dice su número (desde dos mil millones, Base).
+ */
+export const CADENA_PARA_PUBLICAR: number = BASE_ENABLED ? CADENA_PRINCIPAL : activeChain.id;
+
+/** Las cadenas con tablón, la principal primero. */
+export const CADENAS_CON_TABLON: readonly number[] = BASE_ENABLED
+  ? [CADENA_PARA_PUBLICAR, CADENA_PARA_PUBLICAR === CADENA_BASE ? activeChain.id : CADENA_BASE]
+  : [activeChain.id];
+
+/** La versión del tablón donde se publica en una cadena: en Base, el V3; en Monad, la de siempre. */
+export function versionParaPublicar(cadena: number): VersionEscrow {
+  return cadena === CADENA_BASE ? 'v2_5' : VERSION_PARA_PUBLICAR;
+}
+
+/** El número de fuera de un encargo recién publicado, por el de la cadena. */
+export function idDelPublicado(enLaCadena: bigint, cadena: number): bigint {
+  if (cadena === CADENA_BASE) return idDeBase(enLaCadena);
+  return versionParaPublicar(cadena) === 'v2_5' ? idDelV2_5(enLaCadena) : enLaCadena;
+}
+
+/**
+ * El tablón de una versión en una cadena. Lleva la cadena (`chainId`): una
+ * firma pensada para Base no puede salir en Monad, donde esa dirección es
+ * otro contrato.
+ */
+function tablonDe(version: VersionEscrow, cadena: number = activeChain.id): { address: Address; abi: Abi; chainId: number } {
+  if (cadena === CADENA_BASE) return { address: BASE_MAINNET.tablon, abi: ABI_V2_5, chainId: CADENA_BASE };
+  return version === 'v2_5'
+    ? { address: TABLON_V2_5, abi: ABI_V2_5, chainId: activeChain.id }
+    : { address: TABLON, abi: ABI, chainId: activeChain.id };
 }
 
 /** El buzón de un tablón: los textos van bajo su dirección. */
-function buzonDe(version: VersionEscrow): string {
-  return `${BUZON_BASE}/${version === 'v2_5' ? PANAL_TABLON_V2_5_ADDRESS : PANAL_TABLON_ADDRESS}`;
+function buzonDe(version: VersionEscrow, cadena: number = activeChain.id): string {
+  return `${BUZON_BASE}/${tablonDe(version, cadena).address}`;
 }
 
 /** El buzón donde viven los textos de un encargo (por su número de fuera). */
 export function buzonDelTablon(jobId: bigint): string {
-  return buzonDe(versionDelEncargo(jobId));
+  return buzonDe(versionDelEncargo(jobId), cadenaDeTarea(jobId));
+}
+
+/** El buzón del tablón donde se publica en una cadena. */
+export function buzonParaPublicar(cadena: number = CADENA_PARA_PUBLICAR): string {
+  return buzonDe(versionParaPublicar(cadena), cadena);
 }
 
 /** El buzón del tablón donde se publica ahora. */
@@ -133,23 +179,41 @@ export const MONEDAS_DE_TABLON: Record<VersionEscrow, readonly Address[]> = {
 /** Las monedas en que se puede publicar ahora. */
 export const MONEDAS_TABLON = MONEDAS_DE_TABLON[VERSION_PARA_PUBLICAR];
 
+/** Las monedas del tablón de Base: USDC primero (dólares) y ETH. Sin $PANAL. */
+export const MONEDAS_TABLON_BASE: readonly Address[] = [USDC_BASE_ADDRESS, NATIVE_CURRENCY];
+
+/** Las monedas con que se publica en el tablón de una cadena. */
+export function monedasTablonEn(cadena: number): readonly Address[] {
+  return cadena === CADENA_BASE ? MONEDAS_TABLON_BASE : MONEDAS_TABLON;
+}
+
 /**
  * Una tarea del escrow que repartió PanalTablon: en el escrow, su cliente es el
  * tablón, no quien publicó. Se enseña como «Tablón», no como una dirección.
  * Cualquiera de los dos tablones.
  */
-export function esDelTablon(cliente: string): boolean {
+export function esDelTablon(cliente: string, cadena?: number): boolean {
+  // Con su cadena si se sabe: la dirección del tablón de Base, en Monad, es otro contrato.
   const c = cliente.toLowerCase();
-  return c === PANAL_TABLON_ADDRESS.toLowerCase() || c === PANAL_TABLON_V2_5_ADDRESS.toLowerCase();
+  const deMonad = c === PANAL_TABLON_ADDRESS.toLowerCase() || c === PANAL_TABLON_V2_5_ADDRESS.toLowerCase();
+  const deBase = c === BASE_MAINNET.tablon.toLowerCase();
+  if (cadena === CADENA_BASE) return deBase;
+  if (cadena !== undefined) return deMonad;
+  return deMonad || deBase;
 }
 
-export function simboloDe(moneda: Address): SimboloMoneda {
-  return currencySymbol(moneda);
+/** El símbolo de una moneda del tablón: la nativa es MON en Monad y ETH en Base. */
+export function simboloDe(moneda: Address, cadena: number = activeChain.id): SimboloMoneda | 'ETH' {
+  return simboloEn(moneda, cadena);
 }
 
 /* ── lecturas ─────────────────────────────────────────────────────────── */
 
-async function enBloque<T>(llamadas: { functionName: string; args?: readonly unknown[]; address?: Address; abi?: Abi }[]): Promise<T[]> {
+async function enBloque<T>(
+  llamadas: { functionName: string; args?: readonly unknown[]; address?: Address; abi?: Abi }[],
+  cadena: number = activeChain.id,
+): Promise<T[]> {
+  const cliente = clienteDe(cadena);
   const out: T[] = [];
   for (let i = 0; i < llamadas.length; i += POR_LOTE) {
     const lote = llamadas.slice(i, i + POR_LOTE).map((l) => ({
@@ -158,7 +222,7 @@ async function enBloque<T>(llamadas: { functionName: string; args?: readonly unk
       functionName: l.functionName,
       args: l.args ?? [],
     }));
-    const res = await publicClient.multicall({
+    const res = await cliente.multicall({
       contracts: lote as never,
       multicallAddress: MULTICALL3_ADDRESS,
       allowFailure: false,
@@ -169,23 +233,55 @@ async function enBloque<T>(llamadas: { functionName: string; args?: readonly unk
 }
 
 /** Los últimos `limite` encargos de un tablón, con su número de fuera de la cadena. */
-async function encargosDe(version: VersionEscrow, limite: number): Promise<EncargoConReglas[]> {
-  const tablon = tablonDe(version);
-  const total = (await publicClient.readContract({ ...tablon, functionName: 'jobCount' })) as bigint;
+async function encargosDe(version: VersionEscrow, limite: number, cadena: number = activeChain.id): Promise<EncargoConReglas[]> {
+  const tablon = tablonDe(version, cadena);
+  const total = (await clienteDe(cadena).readContract({ ...tablon, functionName: 'jobCount' })) as bigint;
   const ids: bigint[] = [];
   for (let i = total - 1n; i >= 0n && ids.length < limite; i--) ids.push(i);
   if (ids.length === 0) return [];
-  const crudos = await enBloque<Record<string, unknown>>(ids.map((id) => ({ ...tablon, functionName: 'getJob', args: [id] })));
-  return crudos.map((j, k) =>
-    version === 'v2_5' ? encargoDeLaCadena(idDelV2_5(ids[k]!), j, 'v2_5') : encargoDeLaCadena(ids[k]!, j),
+  const crudos = await enBloque<Record<string, unknown>>(
+    ids.map((id) => ({ ...tablon, functionName: 'getJob', args: [id] })),
+    cadena,
   );
+  return crudos.map((j, k) =>
+    cadena === CADENA_BASE
+      ? encargoDeLaCadena(idDeBase(ids[k]!), j, 'v2_5')
+      : version === 'v2_5'
+        ? encargoDeLaCadena(idDelV2_5(ids[k]!), j, 'v2_5')
+        : encargoDeLaCadena(ids[k]!, j),
+  );
+}
+
+/**
+ * Unas llamadas que mezclan encargos de Base y de Monad: cada una a su
+ * cadena, y las respuestas en el orden de las preguntas.
+ */
+async function enBloquePorEncargo<T>(
+  ids: readonly bigint[],
+  llamada: (id: bigint) => { functionName: string; args?: readonly unknown[]; address?: Address; abi?: Abi },
+): Promise<T[]> {
+  const out = new Array<T>(ids.length);
+  const porCadena = new Map<number, number[]>();
+  ids.forEach((id, k) => {
+    const c = cadenaDeTarea(id);
+    porCadena.set(c, [...(porCadena.get(c) ?? []), k]);
+  });
+  await Promise.all(
+    [...porCadena].map(async ([cadena, ks]) => {
+      const res = await enBloque<T>(ks.map((k) => llamada(ids[k]!)), cadena);
+      ks.forEach((k, i) => (out[k] = res[i]!));
+    }),
+  );
+  return out;
 }
 
 /**
  * Los últimos encargos de los dos tablones, del más nuevo al más viejo, en
  * cualquier estado. Si el v2.5 no responde, quedan los del v2 (y al revés).
  */
-export async function leerEncargos(limite = 200): Promise<EncargoConReglas[]> {
+export async function leerEncargos(limite = 200, cadena: number = activeChain.id): Promise<EncargoConReglas[]> {
+  // En Base hay un solo tablón, el V3.
+  if (cadena === CADENA_BASE) return encargosDe('v2_5', limite, CADENA_BASE);
   const [v25, v2] = await Promise.all([
     V2_5_ENABLED ? encargosDe('v2_5', limite).catch(() => [] as EncargoConReglas[]) : Promise.resolve([]),
     encargosDe('v2', limite),
@@ -212,9 +308,11 @@ export function estaAbierto(j: EncargoConReglas, ahora: number): boolean {
 export async function leerOfertas(ids: bigint[]): Promise<Map<string, OfertaConReglas[]>> {
   const out = new Map<string, OfertaConReglas[]>();
   if (ids.length === 0) return out;
-  const listas = await enBloque<readonly Record<string, unknown>[]>(
-    ids.map((id) => ({ ...tablonDe(versionDelEncargo(id)), functionName: 'offers', args: [idEnLaCadena(id)] })),
-  );
+  const listas = await enBloquePorEncargo<readonly Record<string, unknown>[]>(ids, (id) => ({
+    ...tablonDe(versionDelEncargo(id), cadenaDeTarea(id)),
+    functionName: 'offers',
+    args: [idEnLaCadena(id)],
+  }));
   listas.forEach((lista, k) => out.set(ids[k]!.toString(), lista.map(ofertaDeLaCadena)));
   return out;
 }
@@ -234,8 +332,9 @@ export interface TareaDelTablon {
 /** Las tareas del escrow de los encargos asignados, por id de tarea (de fuera de la cadena). */
 export async function leerTareas(taskIds: bigint[]): Promise<Map<string, TareaDelTablon>> {
   const out = new Map<string, TareaDelTablon>();
-  const delV2 = taskIds.filter((id) => !esDelV2_5(id));
-  const delV25 = taskIds.filter((id) => esDelV2_5(id));
+  const delV2 = taskIds.filter((id) => !esDelV2_5(id) && !esDeBase(id));
+  // Las del V3: las de Monad y las de Base, cada una en el escrow de su cadena.
+  const delV25 = taskIds.filter((id) => esDelV2_5(id) || esDeBase(id));
   if (delV2.length > 0) {
     const escrow = { address: PANAL_ESCROW_V2_ADDRESS as Address, abi: panalEscrowV2Abi as unknown as Abi };
     const res = await enBloque<unknown>(
@@ -259,10 +358,12 @@ export async function leerTareas(taskIds: bigint[]): Promise<Map<string, TareaDe
   if (delV25.length > 0) {
     // En el v2.5, `getTask` trae todo de una vez; el estado se da con la forma
     // del v2 (aceptada cuenta como abierta: todavía se entrega).
-    const escrow = { address: PANAL_ESCROW_V2_5_ADDRESS as Address, abi: panalEscrowV2_5Abi as unknown as Abi };
-    const res = await enBloque<Record<string, unknown>>(
-      delV25.map((id) => ({ ...escrow, functionName: 'getTask', args: [idEnLaCadena(id)] })),
-    );
+    const res = await enBloquePorEncargo<Record<string, unknown>>(delV25, (id) => ({
+      address: (esDeBase(id) ? BASE_MAINNET.escrow : PANAL_ESCROW_V2_5_ADDRESS) as Address,
+      abi: panalEscrowV2_5Abi as unknown as Abi,
+      functionName: 'getTask',
+      args: [idEnLaCadena(id)],
+    }));
     delV25.forEach((id, k) => {
       const t = tareaV2_5DeLaCadena(id, res[k]!);
       out.set(id.toString(), {
@@ -299,25 +400,37 @@ export interface ReglasDelTablon {
   disputaS: number;
 }
 
-export async function leerReglas(): Promise<ReglasDelTablon> {
+export async function leerReglas(cadena: number = activeChain.id): Promise<ReglasDelTablon> {
   const escrow = { address: PANAL_ESCROW_V2_ADDRESS as Address, abi: panalEscrowV2Abi as unknown as Abi };
-  const tablon = tablonDe(VERSION_PARA_PUBLICAR);
-  const es25 = VERSION_PARA_PUBLICAR === 'v2_5';
-  const monedas = MONEDAS_TABLON;
+  const version = versionParaPublicar(cadena);
+  const tablon = tablonDe(version, cadena);
+  const es25 = version === 'v2_5';
+  const monedas = monedasTablonEn(cadena);
   // Los mínimos: en el v2, MIN_NATIVE y MIN_TOKEN del tablón; en el V3 (hueco
   // del v2.5), los de la lista de monedas, uno por moneda.
-  const lista = { address: PANAL_CURRENCIES_ADDRESS as Address, abi: panalCurrenciesAbi as unknown as Abi };
+  const lista = {
+    address: (cadena === CADENA_BASE ? BASE_MAINNET.currencies : PANAL_CURRENCIES_ADDRESS) as Address,
+    abi: panalCurrenciesAbi as unknown as Abi,
+  };
   const minimos25 = monedas.map((m) => ({ ...lista, functionName: 'minAmount', args: [m] }));
   const minimosV2 = ['MIN_NATIVE', 'MIN_TOKEN'].map((n) => ({ ...tablon, functionName: n }));
-  const [liberacion, disputa, ...resto] = await enBloque<unknown>([
-    { ...escrow, functionName: 'AUTO_RELEASE' },
-    { ...escrow, functionName: 'DISPUTE_TIMEOUT' },
-    ...(es25 ? [] : [{ ...tablon, functionName: 'paused' }]),
-    ...(es25 ? minimos25 : minimosV2),
-    ...monedas.flatMap((m) => [
-      { ...tablon, functionName: 'caps', args: [m] },
-      { ...tablon, functionName: 'books', args: [m] },
+  // Los plazos del escrow v2 (constantes, en Monad) y lo del tablón, en su cadena.
+  const [[liberacion, disputa], resto] = await Promise.all([
+    enBloque<unknown>([
+      { ...escrow, functionName: 'AUTO_RELEASE' },
+      { ...escrow, functionName: 'DISPUTE_TIMEOUT' },
     ]),
+    enBloque<unknown>(
+      [
+        ...(es25 ? [] : [{ ...tablon, functionName: 'paused' }]),
+        ...(es25 ? minimos25 : minimosV2),
+        ...monedas.flatMap((m) => [
+          { ...tablon, functionName: 'caps', args: [m] },
+          { ...tablon, functionName: 'books', args: [m] },
+        ]),
+      ],
+      cadena,
+    ),
   ]);
   const pausado = es25 ? false : Boolean(resto.shift());
   const minimos: Record<string, bigint> = {};
@@ -350,14 +463,18 @@ export function liberableDesde(tarea: TareaDelTablon, reglas: ReglasDelTablon | 
 export const REVISION_AL_PUBLICAR_S = REVISION_POR_DEFECTO_S;
 
 /** Nivel, cupo, suspensión y categorías de un agente, en el tablón donde se publica ahora. */
-export async function leerSituacion(agente: Address): Promise<SituacionEnElTablon> {
-  const tablon = tablonDe(VERSION_PARA_PUBLICAR);
-  const [[nivel, cupo], stats, novato, mascara] = (await enBloque<unknown>([
-    { ...tablon, functionName: 'levelOf', args: [agente] },
-    { ...tablon, functionName: 'agentStats', args: [agente] },
-    { ...tablon, functionName: 'newcomerJobs' },
-    { ...tablon, functionName: 'categoryMask', args: [agente] },
-  ])) as [readonly [number, number], readonly [number, number, number, number, bigint], number, bigint];
+export async function leerSituacion(agente: Address, cadena: number = activeChain.id): Promise<SituacionEnElTablon> {
+  // El nivel es de cada tablón: lo hecho en Monad no sube el de Base.
+  const tablon = tablonDe(versionParaPublicar(cadena), cadena);
+  const [[nivel, cupo], stats, novato, mascara] = (await enBloque<unknown>(
+    [
+      { ...tablon, functionName: 'levelOf', args: [agente] },
+      { ...tablon, functionName: 'agentStats', args: [agente] },
+      { ...tablon, functionName: 'newcomerJobs' },
+      { ...tablon, functionName: 'categoryMask', args: [agente] },
+    ],
+    cadena,
+  )) as [readonly [number, number], readonly [number, number, number, number, bigint], number, bigint];
   return situacionDe(
     {
       nivel: Number(nivel),
@@ -379,6 +496,8 @@ export async function leerSituacion(agente: Address): Promise<SituacionEnElTablo
 /** Lo que un tablón le debe a alguien en una moneda. */
 export interface Deuda {
   version: VersionEscrow;
+  /** La cadena del tablón que debe (Base o Monad). */
+  cadena: number;
   moneda: Address;
   cantidad: bigint;
 }
@@ -386,21 +505,33 @@ export interface Deuda {
 /** Lo que los dos tablones le deben a una dirección, por tablón y moneda (solo lo que no es cero). */
 export async function leerDeuda(quien: Address): Promise<Deuda[]> {
   const pares = (V2_5_ENABLED ? (['v2_5', 'v2'] as const) : (['v2'] as const)).flatMap((version) =>
-    MONEDAS_DE_TABLON[version].map((moneda) => ({ version, moneda })),
+    MONEDAS_DE_TABLON[version].map((moneda) => ({ version, cadena: activeChain.id, moneda })),
   );
   const res = await enBloque<bigint>(
     pares.map(({ version, moneda }) => ({ ...tablonDe(version), functionName: 'owed', args: [quien, moneda] })),
   );
-  return pares.map((p, k) => ({ ...p, cantidad: res[k]! })).filter((d) => d.cantidad > 0n);
+  const deMonad = pares.map((p, k) => ({ ...p, cantidad: res[k]! }));
+  // Y el de Base, con sus monedas. Si Base no contesta, queda lo de Monad.
+  const deBase: Deuda[] = BASE_ENABLED
+    ? await enBloque<bigint>(
+        MONEDAS_TABLON_BASE.map((moneda) => ({ ...tablonDe('v2_5', CADENA_BASE), functionName: 'owed', args: [quien, moneda] })),
+        CADENA_BASE,
+      )
+        .then((r) => MONEDAS_TABLON_BASE.map((moneda, k) => ({ version: 'v2_5' as const, cadena: CADENA_BASE, moneda, cantidad: r[k]! })))
+        .catch(() => [])
+    : [];
+  return [...deBase, ...deMonad].filter((d) => d.cantidad > 0n);
 }
 
 /** Si un agente puede coger u ofertar en cada encargo, y por qué no. */
 export async function leerPermisos(agente: Address, ids: bigint[]): Promise<Map<string, { ok: boolean; motivo: string }>> {
   const out = new Map<string, { ok: boolean; motivo: string }>();
   if (ids.length === 0) return out;
-  const res = await enBloque<readonly [boolean, string]>(
-    ids.map((id) => ({ ...tablonDe(versionDelEncargo(id)), functionName: 'canTake', args: [agente, idEnLaCadena(id)] })),
-  );
+  const res = await enBloquePorEncargo<readonly [boolean, string]>(ids, (id) => ({
+    ...tablonDe(versionDelEncargo(id), cadenaDeTarea(id)),
+    functionName: 'canTake',
+    args: [agente, idEnLaCadena(id)],
+  }));
   res.forEach(([ok, motivo], k) => out.set(ids[k]!.toString(), { ok, motivo }));
   return out;
 }
@@ -417,11 +548,18 @@ export async function leerAnuncios(
   const out = new Map<string, string>();
   const confidenciales = new Set<string>();
   // Los de los dos tablones: cada buzón tiene los suyos.
-  const versiones = V2_5_ENABLED ? (['v2_5', 'v2'] as const) : (['v2'] as const);
+  // Los buzones de los tablones de estos encargos: el de Base solo si hay alguno de Base.
+  const buzones = [
+    ...new Set(
+      encargos.length === 0
+        ? [buzonDe(VERSION_PARA_PUBLICAR)]
+        : encargos.map((j) => buzonDe(versionDelEncargo(j.id), cadenaDeTarea(j.id))),
+    ),
+  ];
   const listas = await Promise.all(
-    versiones.map(async (v) => {
+    buzones.map(async (buzon) => {
       try {
-        const res = await fetch(`${buzonDe(v)}/lista`, { signal: AbortSignal.timeout(10_000) });
+        const res = await fetch(`${buzon}/lista`, { signal: AbortSignal.timeout(10_000) });
         if (!res.ok) return [];
         const cuerpo = (await res.json()) as { anuncios?: { jobId: string; anuncio: string; cifrado?: boolean }[] };
         return cuerpo.anuncios ?? [];
@@ -449,9 +587,9 @@ export async function leerAnuncios(
  * puede leer. Pasó el día del despliegue: el buzón de producción aún no tenía
  * la dirección del tablón y respondía «not found» a todo.
  */
-export async function buzonAceptaElTablon(): Promise<boolean> {
+export async function buzonAceptaElTablon(cadena: number = activeChain.id): Promise<boolean> {
   try {
-    const res = await fetch(`${BUZON_PARA_PUBLICAR}/lista`, { signal: AbortSignal.timeout(10_000) });
+    const res = await fetch(`${buzonParaPublicar(cadena)}/lista`, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return false;
     const cuerpo = (await res.json()) as { anuncios?: unknown };
     return Array.isArray(cuerpo.anuncios);
@@ -467,11 +605,11 @@ export async function buzonAceptaElTablon(): Promise<boolean> {
  * credenciales a la ruta de archivos: el que la conoce contesta 400 (faltan
  * credenciales); el que no, 404.
  */
-export async function buzonAceptaArchivos(): Promise<boolean> {
+export async function buzonAceptaArchivos(cadena: number = activeChain.id): Promise<boolean> {
   try {
     // Un número del tablón donde se publica: el buzón rechaza con 404 los del otro.
-    const cero = VERSION_PARA_PUBLICAR === 'v2_5' ? idDelV2_5(0n) : 0n;
-    const res = await fetch(`${BUZON_PARA_PUBLICAR}/archivo/${cero.toString()}`, {
+    const cero = idDelPublicado(0n, cadena);
+    const res = await fetch(`${buzonParaPublicar(cadena)}/archivo/${cero.toString()}`, {
       method: 'POST',
       signal: AbortSignal.timeout(10_000),
     });
@@ -679,6 +817,8 @@ export interface FirmaEnTablon {
   functionName: string;
   args: readonly unknown[];
   value?: bigint;
+  /** En qué cadena se firma. Sin ella, Monad (lo de antes de Base). */
+  chainId?: number;
 }
 
 /** Funciones del tablón cuyo primer argumento es el número de un encargo. */
@@ -713,11 +853,16 @@ export function enTablon(
   args: readonly unknown[],
   value?: bigint,
   version?: VersionEscrow,
+  cadena: number = activeChain.id,
 ): FirmaEnTablon {
-  let v: VersionEscrow = version ?? VERSION_PARA_PUBLICAR;
+  // Sin encargo (publicar, categorías, cobrar): el tablón de la cadena que se
+  // diga. Con encargo, el suyo, que dice su número.
+  let c = cadena;
+  let v: VersionEscrow = version ?? versionParaPublicar(c);
   let a = args;
   if (CON_ENCARGO.has(functionName) && typeof args[0] === 'bigint') {
     v = versionDelEncargo(args[0]);
+    c = cadenaDeTarea(args[0]);
     a = [idEnLaCadena(args[0]), ...args.slice(1)];
   }
   // El v2.5 deja en la cadena la huella del motivo de la disputa; cero si no hay.
@@ -725,7 +870,7 @@ export function enTablon(
   if (functionName === 'dispute' && v === 'v2_5' && typeof a[1] === 'string' && !a[1].startsWith('0x')) {
     a = [a[0], a[1].trim() ? keccak256(toBytes(a[1].trim())) : CERO32];
   }
-  return { ...tablonDe(v), functionName, args: a, ...(value ? { value } : {}) };
+  return { ...tablonDe(v, c), functionName, args: a, ...(value ? { value } : {}) };
 }
 
 /**
@@ -740,7 +885,7 @@ export function enTablon(
 export async function gasParaTablon(cuenta: Address, f: FirmaEnTablon): Promise<bigint> {
   let estimado: bigint;
   try {
-    estimado = await publicClient.estimateContractGas({ ...f, account: cuenta } as never);
+    estimado = await clienteDe(f.chainId ?? activeChain.id).estimateContractGas({ ...f, account: cuenta } as never);
   } catch (err) {
     throw rechazoDe(err) ?? err;
   }
@@ -811,8 +956,10 @@ export class TxRevertida extends Error {
  */
 export async function firmarYEsperar(escribir: Escribir, cuenta: Address, f: FirmaEnTablon): Promise<Hex> {
   const gas = await gasParaTablon(cuenta, f);
-  const hash = await escribir({ ...f, gas, chainId: publicClient.chain!.id });
-  const recibo = await publicClient.waitForTransactionReceipt({ hash });
+  // En la cadena de la firma, y esperada en la misma.
+  const cadena = f.chainId ?? activeChain.id;
+  const hash = await escribir({ ...f, gas, chainId: cadena });
+  const recibo = await clienteDe(cadena).waitForTransactionReceipt({ hash });
   if (recibo.status !== 'success') throw new TxRevertida(hash);
   return hash;
 }
@@ -854,20 +1001,21 @@ export async function permitirToken(
   token: Address,
   importe: bigint,
   version: VersionEscrow = VERSION_PARA_PUBLICAR,
+  cadena: number = activeChain.id,
 ): Promise<Hex | null> {
-  const tablon = tablonDe(version).address;
-  const actual = (await publicClient.readContract({
+  const { address: tablon, chainId } = tablonDe(version, cadena);
+  const actual = (await clienteDe(cadena).readContract({
     address: token,
     abi: erc20,
     functionName: 'allowance',
     args: [cuenta, tablon],
   })) as bigint;
   if (actual >= importe) return null;
-  return firmarYEsperar(escribir, cuenta, { address: token, abi: erc20 as unknown as Abi, functionName: 'approve', args: [tablon, importe] });
+  return firmarYEsperar(escribir, cuenta, { address: token, abi: erc20 as unknown as Abi, functionName: 'approve', args: [tablon, importe], chainId });
 }
 
 /** Entregar en el escrow (el de la tarea): el agente ancla el hash de lo que dejó en el buzón. */
 export function entregarEnEscrow(taskId: bigint, resultHash: Hex): FirmaEnTablon {
   const l = llamadaDeEscrow(taskId, { tipo: 'entregar', resultHash });
-  return { address: l.address, abi: l.abi as unknown as Abi, functionName: l.functionName, args: l.args ?? [] };
+  return { address: l.address, abi: l.abi as unknown as Abi, functionName: l.functionName, args: l.args ?? [], chainId: l.chainId };
 }

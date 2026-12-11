@@ -131,7 +131,7 @@ export function metaDeTrato(idioma: 'es' | 'en'): Meta {
     titulo: es ? 'Un trato en Panal' : 'A deal on Panal',
     descripcion: es
       ? 'Te mandaron un trato. Abre el enlace entero para ver la oferta: el pago espera en un escrow en Monad hasta que se entregue.'
-      : "You've been sent a deal. Open the full link to see the offer: the payment waits in an escrow on Monad until the work is delivered.",
+      : "You've been sent a deal. Open the full link to see the offer: the payment waits in an escrow (on Base or Monad) until the work is delivered.",
     url: null,
     imagen: `${SITIO}/vista-previa/trato.png`,
     alt: es ? 'Un trato en Panal' : 'A deal on Panal',

@@ -31,6 +31,7 @@
  */
 
 import { parseAbiItem, type Address } from 'viem';
+import { base } from 'viem/chains';
 import { esTokenDeMarca } from './marca.js';
 import { esTokenDeEjemplo } from './ejemplos.js';
 import { esTokenDeNivel } from './niveles.js';
@@ -46,7 +47,7 @@ import { leerMarca } from './marca.js';
 import { verificarDominio } from './verificar-dominio.js';
 import { normalizarUsuario, verificarCuenta } from './verificar-cuenta.js';
 import { Telegram } from './telegram.js';
-import { BANS_EVENTS, ESCROW_V2_5_EVENTS, PRICES_EVENTS, PRIMER_ID_V2_5, V2_5_ANTERIOR } from './v2_5.js';
+import { BANS_EVENTS, ESCROW_V2_5_EVENTS, PRICES_EVENTS, PRIMER_ID_BASE, PRIMER_ID_V2_5, V2_5_ANTERIOR } from './v2_5.js';
 
 // ---------------------------------------------------------------------------
 // ABIs y eventos (firmas exactas de contracts/src/v2/).
@@ -221,8 +222,23 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 // getLogs troceado con auto-detección del límite de rango del RPC.
 // ---------------------------------------------------------------------------
 
-/** Rango máximo de eth_getLogs que acepta el RPC (mutable: se auto-detecta). */
-let maxLogRange = INITIAL_LOG_RANGE;
+/**
+ * Rango máximo de eth_getLogs que acepta el RPC de cada cadena (se
+ * auto-detecta). Por cadena: el indexador de Base corre en el mismo proceso
+ * que el de Monad, y el límite de un RPC no es el del otro.
+ */
+const rangoPorCadena = new Map<number, bigint>();
+/** El RPC público de Base deja rangos bastante más largos que el de Monad. */
+const RANGO_INICIAL_BASE = 1_000n;
+
+function rangoDe(clients: ChainClients): bigint {
+  const id = clients.publicClient.chain?.id ?? 0;
+  return rangoPorCadena.get(id) ?? (id === base.id ? RANGO_INICIAL_BASE : INITIAL_LOG_RANGE);
+}
+
+function fijarRango(clients: ChainClients, r: bigint): void {
+  rangoPorCadena.set(clients.publicClient.chain?.id ?? 0, r);
+}
 
 /** Extrae el límite de rango de eth_getLogs del mensaje de error del RPC. */
 function parseRangeLimit(err: unknown): bigint | null {
@@ -233,6 +249,21 @@ function parseRangeLimit(err: unknown): bigint | null {
     msg.match(/(?:max(?:imum)?|limit(?:ed)?)[^\d]*([\d,]+)\s*blocks?/i);
   return m && m[1] !== undefined ? BigInt(m[1].replace(/,/g, '')) : null;
 }
+
+/**
+ * Si el RPC dice que vamos demasiado rápido (no que el rango es grande). El
+ * público de Base contesta «request limit reached» (-32011); otros, 429.
+ * Achicar la ventana ahí solo multiplica las peticiones: se espera.
+ */
+function esLimiteDePeticiones(err: unknown): boolean {
+  const anyErr = err as { cause?: { message?: string; code?: number }; message?: string; code?: number; status?: number };
+  const msg = String(anyErr?.cause?.message ?? anyErr?.message ?? err);
+  return /request limit|rate limit|too many requests|\b429\b/i.test(msg) || anyErr?.code === -32011 || anyErr?.cause?.code === -32011 || anyErr?.status === 429;
+}
+
+/** Cuánto se espera ante un límite de peticiones, y cuántas veces seguidas como mucho. */
+const ESPERA_POR_LIMITE_MS = 15_000;
+const LIMITES_SEGUIDOS_MAX = 8;
 
 /** Una sola ventana de getLogs con reintentos cortos (backoff manual). */
 async function fetchWindow(
@@ -248,8 +279,8 @@ async function fetchWindow(
       const logs = await clients.publicClient.getLogs({ address, events, fromBlock, toBlock });
       return logs as unknown as DecodedLog[];
     } catch (err) {
-      // Los errores de rango se gestionan fuera (ajustando maxLogRange).
-      if (parseRangeLimit(err) !== null) throw err;
+      // Los errores de rango y los límites de peticiones se gestionan fuera.
+      if (parseRangeLimit(err) !== null || esLimiteDePeticiones(err)) throw err;
       lastError = err;
       await sleep(1_000 * 2 ** attempt);
     }
@@ -267,22 +298,33 @@ async function getLogsChunked(
 ): Promise<DecodedLog[]> {
   const out: DecodedLog[] = [];
   let f = fromBlock;
+  let limitesSeguidos = 0;
   while (f <= toBlock) {
+    const maxLogRange = rangoDe(clients);
     let t = f + maxLogRange - 1n;
     if (t > toBlock) t = toBlock;
     try {
       const logs = await fetchWindow(clients, address, events, f, t);
       out.push(...logs);
       f = t + 1n;
+      limitesSeguidos = 0;
       await politePause(120);
     } catch (err) {
+      if (esLimiteDePeticiones(err) && limitesSeguidos < LIMITES_SEGUIDOS_MAX) {
+        limitesSeguidos += 1;
+        console.warn(`[index] el RPC pide ir más despacio: espero ${ESPERA_POR_LIMITE_MS / 1000}s y repito la misma ventana`);
+        await sleep(ESPERA_POR_LIMITE_MS);
+        continue;
+      }
+      // Demasiados seguidos: que lo reintente la vuelta siguiente, sin tocar la ventana.
+      if (esLimiteDePeticiones(err)) throw err;
       const limit = parseRangeLimit(err);
       if (limit !== null && limit >= 1n && limit < maxLogRange) {
-        maxLogRange = limit; // reintenta el mismo tramo con el nuevo límite
+        fijarRango(clients, limit); // reintenta el mismo tramo con el nuevo límite
         console.warn(`[index] RPC limita getLogs a ${limit} bloques: ajustando ventana`);
       } else if (limit === null && maxLogRange > 4n) {
-        maxLogRange /= 2n;
-        console.warn(`[index] error de rango sin límite explícito: reduciendo ventana a ${maxLogRange}`);
+        fijarRango(clients, maxLogRange / 2n);
+        console.warn(`[index] error de rango sin límite explícito: reduciendo ventana a ${maxLogRange / 2n}`);
       } else {
         throw err;
       }
@@ -321,7 +363,9 @@ async function getLogsV2_5(clients: ChainClients, cfg: BotConfig, fromBlock: big
   const vacio: LogsDelV3 = { escrow25: [], tablon25: [], bans: [], prices: [], registry3: [], names2: [] };
   if (!v) return vacio;
   const desde = (bloque: number): bigint => (fromBlock < BigInt(bloque) ? BigInt(bloque) : fromBlock);
-  const delAnterior = toBlock >= BigInt(V2_5_ANTERIOR.desdeBloque);
+  // En Base no hubo v2.5 de antes, y sus direcciones de Monad allí son OTROS
+  // contratos (el escrow de Base está donde la reputación de aquel): ni se piden.
+  const delAnterior = cfg.cadena !== 'base' && toBlock >= BigInt(V2_5_ANTERIOR.desdeBloque);
   const bans = delAnterior ? await getLogsChunked(clients, v.bans, BANS_EVENTS, desde(V2_5_ANTERIOR.desdeBloque), toBlock) : [];
   const preciosDeAntes =
     delAnterior && v.prices.toLowerCase() !== V2_5_ANTERIOR.prices.toLowerCase()
@@ -346,6 +390,8 @@ async function getLogsBoth(
   fromBlock: bigint,
   toBlock: bigint,
 ): Promise<LogsDeVentana> {
+  // En Base solo hay V3: su registro y sus nombres van en `getLogsV2_5`.
+  if (cfg.cadena === 'base') return { registry: [], escrow: [], names: [], tablon: [], ...(await getLogsV2_5(clients, cfg, fromBlock, toBlock)) };
   const registry = await getLogsChunked(clients, cfg.registryAddress, REGISTRY_EVENTS, fromBlock, toBlock);
   const escrow = await getLogsChunked(clients, cfg.escrowAddress, ESCROW_EVENTS, fromBlock, toBlock);
   // Sin PanalNames desplegado no se pide nada: seria una llamada RPC por
@@ -491,11 +537,13 @@ async function taskTimestamps(clients: ChainClients, cfg: BotConfig): Promise<nu
 // Decodificado: DecodedLog -> IndexedEvent (con timestamp de bloque).
 // ---------------------------------------------------------------------------
 
+/** Fecha de cada bloque, con la cadena en la clave: el 5 de Monad no es el 5 de Base. */
 const blockTsCache = new Map<string, number>();
+const claveDeBloque = (clients: ChainClients, bloque: bigint | string): string => `${clients.publicClient.chain?.id ?? 0}:${bloque}`;
 
 async function fetchBlockTimestamps(clients: ChainClients, blockNumbers: bigint[]): Promise<void> {
   const missing = [...new Set(blockNumbers.map((b) => b.toString()))].filter(
-    (k) => !blockTsCache.has(k),
+    (k) => !blockTsCache.has(claveDeBloque(clients, k)),
   );
   for (let i = 0; i < missing.length; i += 5) {
     const batch = missing.slice(i, i + 5);
@@ -508,7 +556,7 @@ async function fetchBlockTimestamps(clients: ChainClients, blockNumbers: bigint[
       ),
     );
     blocks.forEach((ts, j) => {
-      if (ts !== null) blockTsCache.set(batch[j]!, ts);
+      if (ts !== null) blockTsCache.set(claveDeBloque(clients, batch[j]!), ts);
     });
     if (i + 5 < missing.length) await politePause(120);
   }
@@ -532,10 +580,16 @@ function serializeArg(value: unknown): string | number | boolean {
  * Los números del v2.5, con el desplazamiento de fuera de la cadena (más mil
  * millones, ver v2_5.ts): así su encargo 5 no pisa al 5 del v2 en el índice.
  */
-export function desplazarV2_5(contract: IndexedEvent['contract'], args: Record<string, string | number | boolean>): void {
+export function desplazarV2_5(
+  contract: IndexedEvent['contract'],
+  args: Record<string, string | number | boolean>,
+  cadena: BotConfig['cadena'] = 'monad',
+): void {
+  // En Base, desde dos mil millones: su encargo 5 tampoco pisa al 5 del V3 de Monad.
+  const desplazamiento = cadena === 'base' ? PRIMER_ID_BASE : PRIMER_ID_V2_5;
   const mas = (k: string): void => {
     const v = args[k];
-    if (typeof v === 'string' && /^\d+$/.test(v)) args[k] = (BigInt(v) + PRIMER_ID_V2_5).toString();
+    if (typeof v === 'string' && /^\d+$/.test(v)) args[k] = (BigInt(v) + desplazamiento).toString();
   };
   if (contract === 'escrow25') mas('taskId');
   if (contract === 'tablon25') {
@@ -554,10 +608,10 @@ async function toIndexedEvents(
   const out: IndexedEvent[] = [];
   for (const log of logs) {
     if (!log.eventName) continue;
-    const ts = blockTsCache.get(log.blockNumber.toString()) ?? Math.floor(Date.now() / 1000);
+    const ts = blockTsCache.get(claveDeBloque(clients, log.blockNumber)) ?? Math.floor(Date.now() / 1000);
     const args: Record<string, string | number | boolean> = {};
     for (const [k, v] of Object.entries(log.args ?? {})) args[k] = serializeArg(v);
-    desplazarV2_5(contract, args);
+    desplazarV2_5(contract, args, clients.publicClient.chain?.id === base.id ? 'base' : 'monad');
     out.push({
       id: `${log.transactionHash}-${log.logIndex}`,
       contract,
@@ -645,6 +699,7 @@ async function sweepBackwards(
   let used = 0;
   while (used < SWEEP_BATCH_PER_TICK && used < budget && floor > 0) {
     const to: bigint = BigInt(floor) - 1n;
+    const maxLogRange = rangoDe(clients);
     const from: bigint = to + 1n > maxLogRange ? to + 1n - maxLogRange : 0n;
     const added = store.append(await eventosDe(clients, await getLogsBoth(clients, cfg, from, to)));
     floor = Number(from);
@@ -681,7 +736,7 @@ async function ponerseAlDiaConElTablon(cfg: BotConfig, clients: ChainClients, st
   if (!cfg.tablonAddress || cfg.tablonDesdeBloque === null) return;
   const desde = Math.max((store.tablonHasta ?? cfg.tablonDesdeBloque - 1) + 1, cfg.tablonDesdeBloque);
   if (desde > store.lastBlock) return;
-  const hasta = Math.min(desde + Number(maxLogRange) * TABLON_VENTANAS_POR_VUELTA - 1, store.lastBlock);
+  const hasta = Math.min(desde + Number(rangoDe(clients)) * TABLON_VENTANAS_POR_VUELTA - 1, store.lastBlock);
   const logs = await getLogsChunked(clients, cfg.tablonAddress, TABLON_EVENTS, BigInt(desde), BigInt(hasta));
   const added = store.append(await toIndexedEvents(clients, 'tablon', logs));
   store.setTablonHasta(hasta);
@@ -704,7 +759,7 @@ async function ponerseAlDiaConElV2_5(cfg: BotConfig, clients: ChainClients, stor
   if (!v) return;
   const desde = Math.max((store.v3Hasta ?? v.desdeBloque - 1) + 1, v.desdeBloque);
   if (desde > store.lastBlock) return;
-  const hasta = Math.min(desde + Number(maxLogRange) * TABLON_VENTANAS_POR_VUELTA - 1, store.lastBlock);
+  const hasta = Math.min(desde + Number(rangoDe(clients)) * TABLON_VENTANAS_POR_VUELTA - 1, store.lastBlock);
   const logs = await getLogsV2_5(clients, cfg, BigInt(desde), BigInt(hasta));
   const added = store.append([
     ...(await toIndexedEvents(clients, 'escrow25', logs.escrow25)),
@@ -921,7 +976,14 @@ async function refrescarFichas(cfg: BotConfig, clients: ChainClients, store: Ind
             metadataURI: ag.metadataURI ?? '',
             pricePerTask: ag.pricePerTask.toString(),
             currency,
-            coin: currency.toLowerCase() === cfg.panalTokenAddress.toLowerCase() ? '$PANAL' : 'MON',
+            coin:
+              cfg.cadena === 'base'
+                ? currency.toLowerCase() === cfg.v2_5?.usdc.toLowerCase()
+                  ? 'USDC'
+                  : 'ETH'
+                : currency.toLowerCase() === cfg.panalTokenAddress.toLowerCase()
+                  ? '$PANAL'
+                  : 'MON',
             active: ag.active,
             registeredAt: Number(ag.registeredAt),
             fetchedTs: Math.floor(Date.now() / 1000),
@@ -1145,7 +1207,16 @@ export async function runIndexer(
 ): Promise<void> {
   const head = await withRetry('getBlockNumber', () => clients.publicClient.getBlockNumber());
 
-  if (store.lastBlock === 0) {
+  if (store.lastBlock === 0 && cfg.cadena === 'base' && cfg.v2_5) {
+    // Base empezó el 11-dic-2026: no hay pasado que buscar por puntos. Se lee
+    // desde su despliegue hacia delante con el sondeo de siempre, y el barrido
+    // hacia atrás no tiene nada que hacer.
+    store.setLastBlock(cfg.v2_5.desdeBloque - 1);
+    store.setV3Hasta(cfg.v2_5.desdeBloque - 1);
+    store.setSweepFloor(0);
+    store.saveState();
+    console.log(`[index:base] desde el despliegue de Base (bloque ${cfg.v2_5.desdeBloque})`);
+  } else if (store.lastBlock === 0) {
     await bootstrapByPoints(cfg, clients, store, head);
   } else {
     console.log(
@@ -1161,7 +1232,8 @@ export async function runIndexer(
       const newHead = await withRetry('getBlockNumber', () => clients.publicClient.getBlockNumber());
       await incremental(cfg, clients, store, newHead);
       await ponerseAlDiaConElTablon(cfg, clients, store);
-      await ponerseAlDiaConElV2_5(cfg, clients, store);
+      // En Base el sondeo ya lee el V3 desde su despliegue: no hay nada que recuperar.
+      if (cfg.cadena !== 'base') await ponerseAlDiaConElV2_5(cfg, clients, store);
       // Los topes de campaña, de los dos tablones: el del v2.5 aunque no haya v2.
       if (cfg.tablonAddress || cfg.v2_5) await leerTopesDeCampana(cfg, clients, store);
       if (cfg.tablonAddress) await vigilar(cfg, store);

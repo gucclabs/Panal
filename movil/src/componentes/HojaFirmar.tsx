@@ -3,6 +3,7 @@ import type { CobroPorLlamada } from '@/lib/chat';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import { monto } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
+import { activeChain, nombreDeCadena } from '@/contracts/config';
 
 /**
  * Pagar un mensaje: x402.
@@ -56,6 +57,8 @@ export default function HojaFirmar({
           valor={`${monto(importe, cobro.decimales)} ${cobro.simbolo}`}
           color="text-ink"
         />
+        {/* En qué red se paga: el USDC de Base y el de Monad se llaman igual. */}
+        <Fila etiqueta={T.encargar.red} valor={nombreDeCadena(cobro.chainId ?? activeChain.id)} color="text-ink" />
         {/* En MON no se firma un permiso: se manda una transferencia, y su gas lo
             paga quien la manda. */}
         <Fila

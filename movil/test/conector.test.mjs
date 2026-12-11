@@ -256,6 +256,25 @@ dice(
   'la hoja enseñó $PANAL y se pide firmar en USDC, no',
   await parado('eth_signTypedData_v4', [wallet.direccion, permitDe({ value: '50' }, enUsdc)]),
 );
+// Base, la segunda cadena: el USDC de Base, con su dominio (chainId 8453), y
+// solo si la hoja lo armó PARA BASE. Lo armado en una cadena no vale en la otra.
+const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
+const enUsdcBase = { verifyingContract: USDC_BASE, name: 'USD Coin', version: '2', chainId: 8453 };
+politica.permitirPago({ spender: AGENTE, value: 50_000n, token: USDC_BASE, cadena: 8453 });
+dice('en el USDC de Base, armado para Base, sí', !(await parado('eth_signTypedData_v4', [wallet.direccion, permitDe({ value: '50000' }, enUsdcBase)])));
+dice('y una sola vez', await parado('eth_signTypedData_v4', [wallet.direccion, permitDe({ value: '50000' }, enUsdcBase)]));
+politica.permitirPago({ spender: AGENTE, value: 50_000n, token: USDC_BASE });
+dice('armado para Monad y firmado en Base, no', await parado('eth_signTypedData_v4', [wallet.direccion, permitDe({ value: '50000' }, enUsdcBase)]));
+politica.permitirPago({ spender: AGENTE, value: 50_000n, token: USDC, cadena: 8453 });
+dice(
+  'el USDC de Monad con el chainId de Base, no (no es una moneda de Base)',
+  await parado('eth_signTypedData_v4', [wallet.direccion, permitDe({ value: '50000' }, { ...enUsdc, chainId: 8453 })]),
+);
+politica.permitirPago({ spender: AGENTE, value: 50_000n, token: USDC_BASE, cadena: 8453 });
+dice(
+  'un permit para otra cadena (Ethereum), no',
+  await parado('eth_signTypedData_v4', [wallet.direccion, permitDe({ value: '50000' }, { ...enUsdcBase, chainId: 1 })]),
+);
 politica.permitirPago({ spender: AGENTE, value: 50n, token: TOKEN });
 dice(
   'y un tipado que no es un permit, no',

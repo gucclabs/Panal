@@ -4,12 +4,14 @@ import { motion } from 'framer-motion';
 import { Loader2, Megaphone, RefreshCw } from 'lucide-react';
 import type { Address } from 'viem';
 import { EstadoTablon, leerTipo } from '@panal/sdk';
-import { EXPLORER_ADDRESS, PANAL_TABLON_ADDRESS, PANAL_TABLON_V2_5_ADDRESS, V2_5_ENABLED, V2_ENABLED } from '@/contracts/config';
+import { CADENA_BASE, BASE_MAINNET } from '@panal/sdk';
+import { PANAL_TABLON_ADDRESS, PANAL_TABLON_V2_5_ADDRESS, V2_5_ENABLED, V2_ENABLED, explorerAddressEn, nombreDeCadena } from '@/contracts/config';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
 import { usePermisosEnElTablon, useReglasDelTablon, useSituacionEnElTablon, useTablonReglas } from '@/hooks/useTablonReglas';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
-import { simboloDe } from '@/lib/tablonReglas';
+import { CADENAS_CON_TABLON, CADENA_PARA_PUBLICAR, simboloDe } from '@/lib/tablonReglas';
 import { cn } from '@/lib/utils';
 import FormPublicar from '@/components/tablon/FormPublicar';
 import ListaAbiertos from '@/components/tablon/ListaAbiertos';
@@ -48,11 +50,22 @@ function pestanaDelEnlace(): Pestana {
   return (PESTANAS as string[]).includes(h) ? (h as Pestana) : 'abiertos';
 }
 
+/** La cadena del enlace (`/tablon?cadena=monad`), o la principal. */
+function cadenaDelEnlace(): number {
+  const c = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('cadena');
+  return CADENAS_CON_TABLON.find((x) => nombreDeCadena(x).toLowerCase() === c) ?? CADENA_PARA_PUBLICAR;
+}
+
 export default function Tablon() {
   useTituloDePagina('tablon.metaTitle');
   const { t } = useTranslation();
   const { address, connected } = useWallet();
-  const perfil = useMyAgentProfile();
+  /**
+   * El tablón de qué cadena: Base o Monad, cada uno con sus encargos, sus
+   * reglas y su nivel. La principal por defecto; la otra a un toque.
+   */
+  const [cadena, setCadena] = useState<number>(cadenaDelEnlace);
+  const perfil = useMyAgentProfile(cadena);
   const yo = (connected && address ? address : null) as Address | null;
   const esAgente = perfil.isAgent && perfil.isActive;
   // Persona o programa, según su ficha: decide qué encargos puede coger.
@@ -64,9 +77,9 @@ export default function Tablon() {
     window.history.replaceState(null, '', pestana === 'abiertos' ? window.location.pathname : `#${pestana}`);
   }, [pestana]);
 
-  const { data: datos, isLoading, isError, refetch } = useTablonReglas(yo);
-  const { data: reglas } = useReglasDelTablon();
-  const { data: situacion } = useSituacionEnElTablon(esAgente ? yo : null);
+  const { data: datos, isLoading, isError, refetch } = useTablonReglas(yo, cadena);
+  const { data: reglas } = useReglasDelTablon(cadena);
+  const { data: situacion } = useSituacionEnElTablon(esAgente ? yo : null, cadena);
 
   const publicados = useMemo(
     () => (datos?.encargos ?? []).filter((j) => j.estado === EstadoTablon.Publicado).map((j) => j.id),
@@ -93,9 +106,9 @@ export default function Tablon() {
     if (!reglas) return null;
     const partes = Object.entries(reglas.topes)
       .filter(([, tope]) => tope.porEncargo !== 0n)
-      .map(([moneda, tope]) => `${cantidad(tope.porEncargo, moneda)} ${simboloDe(moneda as Address)}`);
+      .map(([moneda, tope]) => `${cantidad(tope.porEncargo, moneda)} ${simboloDe(moneda as Address, cadena)}`);
     return partes.length ? partes.join(` ${t('tablon.o')} `) : null;
-  }, [reglas, t]);
+  }, [reglas, t, cadena]);
 
   if (!V2_ENABLED) {
     return (
@@ -120,7 +133,10 @@ export default function Tablon() {
         <p className="mt-3 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-3">
           {beta ? t('tablon.beta', { topes: beta }) : null}{' '}
           <a
-            href={EXPLORER_ADDRESS(V2_5_ENABLED ? PANAL_TABLON_V2_5_ADDRESS : PANAL_TABLON_ADDRESS)}
+            href={explorerAddressEn(
+              cadena,
+              cadena === CADENA_BASE ? BASE_MAINNET.tablon : V2_5_ENABLED ? PANAL_TABLON_V2_5_ADDRESS : PANAL_TABLON_ADDRESS,
+            )}
             target="_blank"
             rel="noreferrer"
             className="font-mono text-honey-deep underline decoration-dotted underline-offset-4"
@@ -130,7 +146,33 @@ export default function Tablon() {
         </p>
       </header>
 
-      <div className="container-hive pb-6">
+      <div className="container-hive flex flex-wrap items-center gap-3 pb-6">
+        {/* La cadena del tablón: cada una tiene el suyo (la principal primero). */}
+        {CADENAS_CON_TABLON.length > 1 && (
+          <div className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-cream p-1" role="radiogroup" aria-label={t('tablon.red')}>
+            {CADENAS_CON_TABLON.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={cadena === c}
+                onClick={() => {
+                  setCadena(c);
+                  const url = new URL(window.location.href);
+                  if (c === CADENA_PARA_PUBLICAR) url.searchParams.delete('cadena');
+                  else url.searchParams.set('cadena', nombreDeCadena(c).toLowerCase());
+                  window.history.replaceState(null, '', url);
+                }}
+                className={cn(
+                  'rounded-full px-2 py-1 transition-colors',
+                  cadena === c ? 'bg-paper shadow-sm' : 'opacity-60 hover:opacity-100',
+                )}
+              >
+                <InsigniaDeCadena cadena={c} />
+              </button>
+            ))}
+          </div>
+        )}
         <div className="relative inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-cream p-1" role="tablist" aria-label={t('tablon.eyebrow')}>
           {PESTANAS.map((p) => (
             <button
@@ -195,18 +237,19 @@ export default function Tablon() {
           ) : !yo ? (
             <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.conecta')}</p>
           ) : pestana === 'mios' ? (
-            <MisEncargos datos={datos} yo={yo} />
+            <MisEncargos datos={datos} yo={yo} cadena={cadena} />
           ) : (
-            <MiTrabajo datos={datos} yo={yo} esAgente={esAgente} />
+            <MiTrabajo datos={datos} yo={yo} esAgente={esAgente} cadena={cadena} />
           )}
 
-          {pestana === 'abiertos' && <TablonAnterior esAgente={esAgente} />}
+          {/* El tablón v2, de antes del V3: solo existe en Monad. */}
+          {pestana === 'abiertos' && cadena !== CADENA_BASE && <TablonAnterior esAgente={esAgente} />}
         </div>
 
         {conFormulario && (
           <aside className="h-fit min-w-0 rounded-2xl border border-line bg-paper p-6 shadow-card lg:sticky lg:top-24">
             <h2 className="display-s text-ink">{t('tablon.publicar')}</h2>
-            <FormPublicar onPublicado={() => setPestana('mios')} />
+            <FormPublicar cadena={cadena} onPublicado={() => setPestana('mios')} />
           </aside>
         )}
       </div>

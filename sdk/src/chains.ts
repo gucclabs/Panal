@@ -11,6 +11,7 @@
 
 import { defineChain } from 'viem';
 import type { Address, Chain } from 'viem';
+import { BASE_MAINNET, base } from './base.js';
 
 // `monad`, `monadTestnet` y `chainFor` llevan el tipo `Chain` escrito. Inferido,
 // el tipo de `defineChain` arrastra tipos que viem no exporta (desde 2.57.12, el
@@ -35,7 +36,13 @@ export const monadTestnet: Chain = defineChain({
   testnet: true,
 });
 
-export type PanalNetwork = 'mainnet' | 'testnet';
+/**
+ * Dónde trabaja un cliente. `mainnet` es Monad (la de siempre) y `base`, Base
+ * mainnet: los mismos contratos que el V3 de Monad, desplegados el 11-dic-2026
+ * (ver base.ts). Un agente con la misma wallet puede estar en las dos: un
+ * cliente por cadena.
+ */
+export type PanalNetwork = 'mainnet' | 'testnet' | 'base';
 
 export interface PanalAddresses {
   /**
@@ -112,15 +119,39 @@ export const TESTNET_ADDRESSES: PanalAddresses = {
   tablon: '0x0000000000000000000000000000000000000000',
 };
 
-/** `address(0)` significa MON nativo en todo el protocolo. */
+/** `address(0)` significa la moneda nativa: MON en Monad, ETH en Base. */
 export const NATIVE_CURRENCY: Address = '0x0000000000000000000000000000000000000000';
 
+/**
+ * Base: el registro, los nombres y los jueces. Sin escrow v2 ni tablón v1 (en
+ * Base todo va por el V3, ver `direccionesV2_5For`) y sin $PANAL: a cero, y el
+ * cliente lo dice en vez de firmar contra la dirección cero.
+ */
+export const BASE_ADDRESSES: PanalAddresses = {
+  registry: BASE_MAINNET.registry,
+  escrow: NATIVE_CURRENCY,
+  panalToken: NATIVE_CURRENCY,
+  arbitrator: BASE_MAINNET.arbitrator,
+  names: BASE_MAINNET.names,
+  tablon: NATIVE_CURRENCY,
+};
+
 export function addressesFor(network: PanalNetwork): PanalAddresses {
+  if (network === 'base') return BASE_ADDRESSES;
   return network === 'mainnet' ? MAINNET_ADDRESSES : TESTNET_ADDRESSES;
 }
 
 export function chainFor(network: PanalNetwork): Chain {
+  if (network === 'base') return base as Chain;
   return network === 'mainnet' ? monad : monadTestnet;
+}
+
+/** La red de Panal de un chainId (143 → mainnet, 8453 → base), o null. */
+export function redDeCadena(chainId: number): PanalNetwork | null {
+  if (chainId === monad.id) return 'mainnet';
+  if (chainId === monadTestnet.id) return 'testnet';
+  if (chainId === base.id) return 'base';
+  return null;
 }
 
 /** Comisión del protocolo, en puntos básicos (250 = 2,5 %). */

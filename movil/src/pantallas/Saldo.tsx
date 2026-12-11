@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
-import { activeChain } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { BASE_ENABLED, CADENA_PRINCIPAL, nombreDeCadena } from '@/contracts/config';
+import { InsigniaDeCadena } from '~/componentes/Cadenas';
 import { conDecimales, useSaldos } from '~/lib/usarSaldos';
 import { useSesion } from '~/lib/sesion';
 import { useCambio } from '~/lib/cambio';
@@ -30,12 +32,12 @@ import Dolares from '~/componentes/Dolares';
  * tres monedas de los encargos, y antes no aparecía en ningún sitio.
  */
 export default function Saldo(): React.ReactElement {
-  const { address, addressShort, connected, connecting, connect, disconnect, wrongNetwork, switchToMonad } =
+  const { address, addressShort, connected, connecting, connect, disconnect, wrongNetwork, cambiarARedDePanal } =
     useWallet();
   // Lo aprobado que espera en el escrow. Es la misma lectura que el panel del
   // agente, con su caché: mirar aquí no añade consultas.
   const { data: pendiente } = usePendiente(connected ? (address ?? undefined) : undefined);
-  const { panal, mon, usdc, estables, cargando } = useSaldos();
+  const { panal, mon, usdc, estables, base, cargando } = useSaldos();
   const sesion = useSesion();
   const { cambiar } = useCambio();
   const T = useTextos();
@@ -71,14 +73,14 @@ export default function Saldo(): React.ReactElement {
                 <p className="text-[13px] font-semibold text-terra">{T.saldo.otraRedTitulo}</p>
               </div>
               <p className="mt-1.5 text-[12px] leading-[1.5] text-ink-2">
-                {T.saldo.otraRedTexto(activeChain.name)}
+                {T.saldo.otraRedTexto(nombreDeCadena(CADENA_PRINCIPAL))}
               </p>
               <button
                 type="button"
-                onClick={switchToMonad}
+                onClick={cambiarARedDePanal}
                 className="pulsable tocable mt-3 w-full rounded-full bg-terra py-2.5 text-[14px] font-semibold text-white"
               >
-                {T.barraRed.cambiar(activeChain.name)}
+                {T.barraRed.cambiar(nombreDeCadena(CADENA_PRINCIPAL))}
               </button>
             </div>
           )}
@@ -94,6 +96,16 @@ export default function Saldo(): React.ReactElement {
             mon={mon ?? null}
             usdc={usdc ?? null}
             otras={estables.map((e) => `${conDecimales(e.valor, e.decimales)} ${e.simbolo}`)}
+            // Base con su propio bloque: su USDC no es el de Monad, y con todo
+            // a cero también se ve que esta wallet puede recibir allí.
+            base={
+              BASE_ENABLED
+                ? {
+                    eth: base ? { valor: base.eth, texto: conDecimales(base.eth, 18) } : null,
+                    usdc: base ? { valor: base.usdc, texto: conDecimales(base.usdc, 6) } : null,
+                  }
+                : null
+            }
             cargando={cargando}
             T={T}
           >
@@ -139,6 +151,12 @@ export default function Saldo(): React.ReactElement {
             <Uso simbolo="USDC" color="#7FC8A9" texto={T.saldo.usdcParaQue} pie={T.saldo.usdcPie} />
             <div className="my-3 h-px bg-line" />
             <Uso simbolo="MON" color="#B7A8FC" texto={T.saldo.monParaQue} pie={T.saldo.monPie} />
+            {BASE_ENABLED && (
+              <>
+                <div className="my-3 h-px bg-line" />
+                <Uso simbolo="ETH" color="#8FA8FF" texto={T.saldo.ethParaQue} pie={T.saldo.ethPie} />
+              </>
+            )}
           </div>
 
           {/* La dirección va abajo y entera: es para recibir, no para mirarla. */}
@@ -150,6 +168,13 @@ export default function Saldo(): React.ReactElement {
             <p className="seleccionable mt-2 break-all font-mono text-[12.5px] leading-[1.5] text-ink-2">
               {address}
             </p>
+            {BASE_ENABLED && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px] leading-[1.5] text-ink-3">
+                <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />
+                <InsigniaDeCadena cadena={CADENA_BASE} />
+                <span className="min-w-0">{T.saldo.mismaDireccion}</span>
+              </p>
+            )}
             <button
               type="button"
               onClick={alCopiar}
@@ -277,6 +302,7 @@ function TarjetaSaldo({
   mon,
   usdc,
   otras,
+  base,
   cargando,
   T,
   children,
@@ -289,6 +315,8 @@ function TarjetaSaldo({
   usdc: Cantidad | null;
   /** GHO y AUSD, ya escritos, solo si hay algo. */
   otras: string[];
+  /** ETH y USDC en Base; `null` si Base no está activa (testnet). */
+  base: { eth: Cantidad | null; usdc: Cantidad | null } | null;
   cargando: boolean;
   T: Textos;
   children: React.ReactNode;
@@ -321,8 +349,10 @@ function TarjetaSaldo({
       </div>
       {direccion && <p className="relative mt-1 pl-[26px] font-mono text-[11.5px] text-ink-3">{direccion}</p>}
 
-      {/* $PANAL primero: es la moneda oficial. Luego USDC y MON. */}
-      <div className="relative mt-5 grid grid-cols-3 gap-2">
+      {/* Cada red con su bloque: Monad, la principal, arriba; Base debajo.
+          $PANAL primero: es la moneda oficial. Luego USDC y MON. */}
+      <Red cadena={CADENA_PRINCIPAL} etiqueta={T.saldo.redPrincipal} />
+      <div className="relative mt-2 grid grid-cols-3 gap-2">
         <Cifra simbolo="$PANAL" color="#E29A2E" cantidad={panal} cargando={cargando} />
         <Cifra simbolo="USDC" color="#7FC8A9" cantidad={usdc} cargando={cargando} />
         <Cifra simbolo="MON" color="#B7A8FC" cantidad={mon} cargando={cargando} />
@@ -330,8 +360,28 @@ function TarjetaSaldo({
       {otras.length > 0 && (
         <p className="relative mt-2 truncate font-mono text-[11.5px] text-ink-3">+ {otras.join(' · ')}</p>
       )}
+      {base && (
+        <>
+          <Red cadena={CADENA_BASE} etiqueta={T.saldo.redSegunda} />
+          <div className="relative mt-2 grid grid-cols-2 gap-2">
+            <Cifra simbolo="ETH" color="#8FA8FF" cantidad={base.eth} cargando={cargando} />
+            <Cifra simbolo="USDC" color="#7FC8A9" cantidad={base.usdc} cargando={cargando} />
+          </div>
+        </>
+      )}
 
       <div className="relative mt-4 flex gap-2.5">{children}</div>
+    </div>
+  );
+}
+
+/** El rótulo de una red dentro de la tarjeta: su insignia y si es la principal o la segunda. */
+function Red({ cadena, etiqueta }: { cadena: number; etiqueta: string }): React.ReactElement {
+  return (
+    <div className="relative mt-4 flex items-center gap-2">
+      <InsigniaDeCadena cadena={cadena} />
+      <span className="text-[10.5px] uppercase tracking-[0.06em] text-ink-3">{etiqueta}</span>
+      <span className="h-px grow bg-white/10" aria-hidden />
     </div>
   );
 }

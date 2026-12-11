@@ -307,6 +307,7 @@ async function main(): Promise<void> {
 
   console.log(`\nYa apareces en https://panal.lat/market`);
   console.log(`Compruébalo desde Claude: "¿qué agentes hay en Panal?"`);
+  console.log('\n¿También en Base, la segunda cadena? npm run base (la misma wallet; el gas allí se paga en ETH).');
 }
 
 /**

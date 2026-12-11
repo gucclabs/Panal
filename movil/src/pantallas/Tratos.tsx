@@ -7,6 +7,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { crearTrato, tratosGuardados } from '@/lib/tratos';
 import { useDestinoDeTrato, type EstadoDelDestino, type ModoDeTrato } from '@/hooks/useDestinoDeTrato';
 import BandejaDeTratos from '~/componentes/BandejaDeTratos';
+import MisTratos from '~/componentes/MisTratos';
 import FormularioDeOferta, { type OfertaEscrita } from '~/componentes/FormularioDeOferta';
 import Icono from '~/componentes/Icono';
 import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
@@ -96,6 +97,9 @@ export default function Tratos(): React.ReactElement {
         {/* Lo que te mandaron a tu dirección. */}
         {connected && address && <BandejaDeTratos cuenta={address as Address} />}
 
+        {/* Los que ya tienes, arriba: es lo que se busca al volver. */}
+        {mios.length > 0 && <MisTratos tratos={mios} yo={(address ?? undefined) as Address | undefined} idioma={idioma} T={T} />}
+
         {/* Abrir el que te han mandado. */}
         <div className="shrink-0 rounded-[14px] border border-line p-3.5">
           <p className="text-[13px] font-medium">{T.trato.lista.abrirTitulo}</p>
@@ -172,26 +176,6 @@ export default function Tratos(): React.ReactElement {
           ))}
         </ol>
 
-        {mios.length > 0 && (
-          <>
-            <p className="mt-1 shrink-0 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.trato.mios}</p>
-            <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
-              {mios.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => navegar(rutaDeTrato(m.id, m.clave))}
-                  className="pulsable flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left"
-                >
-                  <span className="font-mono text-[12.5px] text-ink-2">{m.id.slice(0, 8)}…</span>
-                  <span className="text-[11.5px] text-ink-3">
-                    {new Intl.DateTimeFormat(idioma, { dateStyle: 'medium' }).format(m.ts)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
       </div>
     </div>
   );

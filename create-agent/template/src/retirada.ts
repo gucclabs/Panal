@@ -178,13 +178,24 @@ export async function repasarRetirada(deps: DepsRetirada): Promise<string[]> {
   if (deps.ocupado()) return hecho;
 
   const { panal, yo, opciones } = deps;
-  type Simbolo = 'MON' | '$PANAL' | 'USDC';
-  const monedas: Array<{ direccion: Address; simbolo: Simbolo; version: VersionEscrow }> = [
-    { direccion: NATIVE_CURRENCY, simbolo: 'MON', version: 'v2' },
-    { direccion: panal.addresses.panalToken, simbolo: '$PANAL', version: 'v2' },
-  ];
+  type Simbolo = 'MON' | '$PANAL' | 'USDC' | 'ETH';
+  // La moneda del gas de esta cadena: MON en Monad, ETH en Base.
+  const nativa = panal.enBase ? 'ETH' : 'MON';
+  const monedas: Array<{ direccion: Address; simbolo: Simbolo; version: VersionEscrow }> = panal.enBase
+    ? []
+    : [
+        { direccion: NATIVE_CURRENCY, simbolo: 'MON', version: 'v2' },
+        { direccion: panal.addresses.panalToken, simbolo: '$PANAL', version: 'v2' },
+      ];
+  // En Base solo hay el V3, en ETH o USDC (sin $PANAL).
+  if (panal.enBase && panal.v2_5) {
+    monedas.push(
+      { direccion: NATIVE_CURRENCY, simbolo: 'ETH', version: 'v2_5' },
+      { direccion: panal.v2_5.usdc, simbolo: 'USDC', version: 'v2_5' },
+    );
+  }
   // El v2.5, donde la red lo tiene: su saldo es aparte, y también paga en USDC.
-  if (panal.v2_5) {
+  if (!panal.enBase && panal.v2_5) {
     monedas.push(
       { direccion: NATIVE_CURRENCY, simbolo: 'MON', version: 'v2_5' },
       { direccion: panal.addresses.panalToken, simbolo: '$PANAL', version: 'v2_5' },
@@ -197,7 +208,7 @@ export async function repasarRetirada(deps: DepsRetirada): Promise<string[]> {
   let retiradas = 0;
   for (const { direccion, simbolo: moneda, version } of monedas) {
     // En el log, de qué escrow sale cuando hay dos.
-    const simbolo = version === 'v2_5' ? `${moneda} (V3)` : moneda;
+    const simbolo = panal.enBase ? `${moneda} (Base)` : version === 'v2_5' ? `${moneda} (V3)` : moneda;
     try {
       const pendiente = await panal.getPendingWithdrawal(yo, direccion, version);
       if (pendiente === 0n) continue;
@@ -221,7 +232,7 @@ export async function repasarRetirada(deps: DepsRetirada): Promise<string[]> {
       if (gas > TOPE_GAS) {
         anotar(
           `[retirada] la estimación de gas para retirar ${simbolo} salió en ${estimado}, por encima del tope ` +
-            `de ${TOPE_GAS}: no se firma nada. Monad cobra el límite entero.`,
+            `de ${TOPE_GAS}: no se firma nada.${panal.enBase ? '' : ' Monad cobra el límite entero.'}`,
         );
         continue;
       }
@@ -231,12 +242,12 @@ export async function repasarRetirada(deps: DepsRetirada): Promise<string[]> {
       // MON: que el gas no se coma más de maxGasPct de lo que se retira. Se
       // compara con la RESERVA, que es la cota alta: si compensa con ella,
       // compensa con lo que de verdad se cobre.
-      if (moneda === 'MON' && reserva * 10_000n > pendiente * BigInt(Math.round(opciones.maxGasPct * 100))) continue;
+      if ((moneda === 'MON' || moneda === 'ETH') && reserva * 10_000n > pendiente * BigInt(Math.round(opciones.maxGasPct * 100))) continue;
 
       if (saldo < reserva) {
         anotar(
           `[retirada] ${cifra(pendiente, moneda)} ${simbolo} esperan en el escrow, pero la wallet tiene ` +
-            `${formatEther(saldo)} MON y retirar reserva ${formatEther(reserva)} MON de gas. Recarga un poco de MON.`,
+            `${formatEther(saldo)} ${nativa} y retirar reserva ${formatEther(reserva)} ${nativa} de gas. Recarga un poco de ${nativa}.`,
         );
         continue;
       }
@@ -359,10 +370,13 @@ export async function liberarRevisadas(deps: DepsLiberar): Promise<boolean> {
 export function arrancarRetirada(deps: DepsRetirada): void {
   const { opciones } = deps;
   console.log(
-    `Retirada automática: cada ${opciones.minutos} min · MON cuando el gas no pase del ${opciones.maxGasPct} % · ` +
-      `$PANAL desde ${formatEther(opciones.panalDesde)}` +
-      (deps.panal.v2_5 ? ` · USDC desde ${formatUnits(opciones.usdcDesde, USDC_DECIMALES)}` : '') +
-      ' (RETIRADA=off la apaga).',
+    deps.panal.enBase
+      ? `Retirada automática en Base: cada ${opciones.minutos} min · ETH cuando el gas no pase del ${opciones.maxGasPct} % · ` +
+          `USDC desde ${formatUnits(opciones.usdcDesde, USDC_DECIMALES)} (RETIRADA=off la apaga).`
+      : `Retirada automática: cada ${opciones.minutos} min · MON cuando el gas no pase del ${opciones.maxGasPct} % · ` +
+          `$PANAL desde ${formatEther(opciones.panalDesde)}` +
+          (deps.panal.v2_5 ? ` · USDC desde ${formatUnits(opciones.usdcDesde, USDC_DECIMALES)}` : '') +
+          ' (RETIRADA=off la apaga).',
   );
   let enMarcha = false;
   const ronda = async (): Promise<void> => {

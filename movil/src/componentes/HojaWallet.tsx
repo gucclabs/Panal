@@ -5,6 +5,7 @@ import Icono from '~/componentes/Icono';
 import type { WalletGuardada } from '~/lib/llavero';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import AvisoTerminos from '~/componentes/AvisoTerminos';
 
 /**
  * La hoja de conectar la wallet.
@@ -97,6 +98,8 @@ export default function HojaWallet({
         <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">
           {enUso ? T.hojaWallet.entradillaCambiar : T.hojaWallet.entradilla}
         </p>
+        {/* Antes de elegir: lo que se acepta al conectar y lo que Panal nunca pide. */}
+        <AvisoTerminos texto={T.hojaWallet.aceptas} T={T} className="mt-2.5 !text-left" />
 
         <DelTelefono
           wallets={ordenar(delTelefono, recordada)}

@@ -61,7 +61,20 @@ export interface CobroPorLlamada {
   moneda: X402Currency;
   /** Quién cobra. Se compara con la cotización antes de firmar. */
   payTo: Address;
+  /**
+   * La cadena en la que se paga ESTE cobro. Sin ella, la principal (Monad,
+   * `activeChain`); 8453 es Base.
+   */
+  chainId?: number;
+  /**
+   * El mismo agente cobrando también en Base (USDC de Base), si su ficha lo
+   * anuncia: la misma URL y la misma wallet, otra cadena y otra moneda.
+   */
+  enBase?: CobroPorLlamada;
 }
+
+/** El chainId de Base. Aquí y no de la configuración: este archivo corre también en Node. */
+export const CHAIN_ID_BASE = 8453;
 
 /**
  * Lee de la tarjeta del agente si cobra por llamada y cuánto.
@@ -88,7 +101,15 @@ export async function leerCobroPorLlamada(
     if (!res.ok) return null;
     const card = (await res.json()) as {
       endpoints?: {
-        x402Ask?: { url?: string; path?: string; asset?: string; assetSymbol?: string; amount?: string; payTo?: string };
+        x402Ask?: {
+          url?: string;
+          path?: string;
+          asset?: string;
+          assetSymbol?: string;
+          amount?: string;
+          payTo?: string;
+          otherChains?: { chainId?: number; asset?: string; amount?: string }[];
+        };
       };
     };
     const x = card.endpoints?.x402Ask;
@@ -111,6 +132,29 @@ export async function leerCobroPorLlamada(
     // Se cobra a la dirección del agente registrado o no se ofrece el chat.
     if (!isAddress(x.payTo) || !isAddressEqual(x.payTo, agente)) return null;
 
+    // Base, si la anuncia: con las mismas reglas (moneda de la lista DE BASE,
+    // importe positivo) y siempre a la misma wallet y la misma URL.
+    const deBase = Array.isArray(x.otherChains) ? x.otherChains.find((o) => o?.chainId === CHAIN_ID_BASE) : undefined;
+    const monedaBase = deBase?.asset ? x402Currency(deBase.asset, 'base') : null;
+    let enBase: CobroPorLlamada | undefined;
+    try {
+      const importeBase = deBase?.amount ? BigInt(deBase.amount) : 0n;
+      if (monedaBase && monedaBase.scheme !== 'native-transfer' && importeBase > 0n) {
+        enBase = {
+          endpoint,
+          amount: importeBase,
+          asset: monedaBase.address,
+          simbolo: monedaBase.symbol,
+          decimales: monedaBase.decimals,
+          moneda: monedaBase,
+          payTo: x.payTo as Address,
+          chainId: CHAIN_ID_BASE,
+        };
+      }
+    } catch {
+      // Un importe que no es un número: Base no se ofrece, Monad sí.
+    }
+
     return {
       endpoint,
       amount,
@@ -119,6 +163,7 @@ export async function leerCobroPorLlamada(
       decimales: moneda.decimals,
       moneda,
       payTo: x.payTo as Address,
+      ...(enBase ? { enBase } : {}),
     };
   } catch {
     return null;
@@ -137,7 +182,13 @@ export async function cotizar(
   mensaje: string,
   pagador: Address,
 ): Promise<X402Accept> {
-  return quoteAsk(cobro.endpoint, mensaje, { payer: pagador, timeoutMs: 20_000 });
+  // Con la cadena del cobro: el agente cotiza en las dos y sin decirla se
+  // tomaría la primera (Monad) aunque se haya elegido pagar en Base.
+  return quoteAsk(cobro.endpoint, mensaje, {
+    payer: pagador,
+    timeoutMs: 20_000,
+    ...(cobro.chainId !== undefined ? { chainId: cobro.chainId } : {}),
+  });
 }
 
 export interface EnviarOpciones {

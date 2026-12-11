@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
-import { activeChain } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { CADENA_PRINCIPAL, CADENAS_DE_PANAL, nombreDeCadena } from '@/contracts/config';
 import Hoja, { Nota } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
 import { abrirFuera, copiar } from '~/lib/wallets';
@@ -47,6 +48,13 @@ export default function HojaRecibir({
 }): React.ReactElement {
   const [copiado, setCopiado] = useState(false);
   const [conBinance, setConBinance] = useState(false);
+  /**
+   * Por qué red se lo mandan. La dirección es la misma en las dos; lo que
+   * cambia es qué monedas llegan y con qué se paga la comisión, y eso es lo
+   * que se le tiene que decir a quien manda.
+   */
+  const [cadena, setCadena] = useState<number>(CADENA_PRINCIPAL);
+  const enBase = cadena === CADENA_BASE;
 
   const alCopiar = async (): Promise<void> => {
     if (await copiar(wallet.direccion)) {
@@ -73,7 +81,32 @@ export default function HojaRecibir({
 
   return (
     <Hoja abierta titulo={T.recibir.titulo(wallet.nombre)} onCerrar={onCerrar}>
-      <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{T.recibir.texto}</p>
+      {CADENAS_DE_PANAL.length > 1 && (
+        <>
+          <p className="mt-2 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.recibir.porQueRed}</p>
+          <div className="mt-2 flex gap-2" role="radiogroup" aria-label={T.recibir.porQueRed}>
+            {CADENAS_DE_PANAL.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={cadena === c}
+                onClick={() => setCadena(c)}
+                className={`pulsable tocable grow rounded-full border py-2 text-[13px] font-semibold ${
+                  cadena === c
+                    ? c === CADENA_BASE
+                      ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
+                      : 'border-monad bg-monad/15 text-ink'
+                    : 'border-line text-ink-3'
+                }`}
+              >
+                {nombreDeCadena(c)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="mt-3 text-[13.5px] leading-[1.55] text-ink-2">{enBase ? T.recibir.textoBase : T.recibir.texto}</p>
 
       <div className="mt-4 rounded-[14px] border border-line bg-cream p-4">
         <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.comun.suDireccion}</p>
@@ -116,6 +149,8 @@ export default function HojaRecibir({
 
       {/* Desde Binance: abrió los retiros de MON por la red Monad el 3-dic-2026.
           Plegado, para que la hoja siga siendo corta para quien no lo usa. */}
+      {/* Lo de Binance es para MON por la red Monad: en Base no se enseña. */}
+      {!enBase && (
       <div className="mt-3 rounded-[14px] border border-line">
         <button
           type="button"
@@ -156,12 +191,13 @@ export default function HojaRecibir({
           </div>
         )}
       </div>
+      )}
 
       {/* La red equivocada es la forma más común de perder dinero recibiendo, y
           no la avisa nadie: la transacción sale bien, solo que en otra cadena. */}
-      <Nota tono="miel">{T.recibir.redAviso(activeChain.name, activeChain.id)}</Nota>
+      <Nota tono="miel">{T.recibir.redAviso(nombreDeCadena(cadena), cadena)}</Nota>
 
-      <Nota>{T.recibir.gasAviso}</Nota>
+      <Nota>{enBase ? T.recibir.gasAvisoBase : T.recibir.gasAviso}</Nota>
 
       <div className="pb-2" />
     </Hoja>

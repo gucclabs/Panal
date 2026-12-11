@@ -13,7 +13,7 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import { useSwitchChain } from 'wagmi';
-import { activeChain } from '@/contracts/config';
+import { activeChain, esCadenaDePanal } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
 import { ensureChain } from '@/lib/ensureChain';
 
@@ -62,7 +62,10 @@ export function useEnSuCadena(): <T>(cadena: number, firmar: () => Promise<T>) =
         return await firmar();
       } finally {
         if (!enMonad) {
-          await switchChainAsync({ chainId: activeChain.id }).catch(() => undefined);
+          // Desde que Panal está entero en Base, Base y Monad son las dos de
+          // Panal: la wallet se queda en la que firmó. Solo se vuelve a Monad
+          // si la cadena no es de Panal (no debería pasar).
+          if (!esCadenaDePanal(cadena)) await switchChainAsync({ chainId: activeChain.id }).catch(() => undefined);
           cambiar(-1);
         }
       }

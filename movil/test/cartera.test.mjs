@@ -89,5 +89,13 @@ console.log('\nel escrow v2.5: USDC y una firma por escrow');
   dice('pausado con solo USDC dentro sigue siendo «con dinero»', avisar(agente({ activo: false, usdc: 1n }))?.clave.startsWith('pausado-con-dinero'));
 }
 
+console.log('\nBase: ETH en su escrow');
+{
+  const t3 = totales([agente({ eth: 7n, firmas: 1 }), agente({ usdc: 2n, eth: 1n, firmas: 2 })]);
+  dice('el ETH de Base se suma aparte', t3.eth === 8n && t3.usdc === 2n && t3.mon === 0n);
+  dice('pausado con solo ETH de Base dentro sigue siendo «con dinero»', avisar(agente({ activo: false, eth: 1n }))?.clave.startsWith('pausado-con-dinero'));
+  dice('sin ETH, cero', totales([agente()]).eth === 0n);
+}
+
 console.log(`\n${bien} bien, ${mal} mal\n`);
 process.exit(mal ? 1 : 0);

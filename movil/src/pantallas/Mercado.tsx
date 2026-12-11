@@ -1,7 +1,7 @@
+import { InsigniasDeCadena } from '~/componentes/Cadenas';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { cuentaDe, marcaDe, usePanalAgents } from '@/hooks/usePanalAgents';
-import { currencySymbol } from '@/contracts/config';
+import { cuentaDe, marcaDe, simboloDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import type { Agent, AgentCategory } from '@/data/agents';
 import type { CuentaDeAgente } from '@/lib/cuenta';
 import { TRAZOS_MARCA } from '@/lib/iconosMarca';
@@ -174,7 +174,7 @@ function Filtro({
 }
 
 function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElement {
-  const moneda = currencySymbol(agente.currency);
+  const moneda = simboloDe(agente);
   // Escribía «0 MON / tarea» para casi todos, y no porque no tuvieran precio:
   // `formatMon(x, 0)` redondea a cero cualquier cosa por debajo de 1 MON, que
   // es lo que cobra la mayoría. Decía «gratis» de un servicio de pago.
@@ -208,12 +208,16 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
             <Sello estado={agente.verification} cuenta={cuentaDe(agente)} T={T} />
           </div>
 
-          <span
-            className="mt-1 inline-flex items-center rounded-full px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.05em]"
-            style={{ color: colorCategoria, backgroundColor: `${colorCategoria}1F` }}
-          >
-            {T.tablon.cat[agente.category]}
-          </span>
+          <div className="mt-1 flex flex-wrap items-center gap-1">
+            <span
+              className="inline-flex items-center rounded-full px-2 py-[3px] text-[10.5px] font-semibold uppercase tracking-[0.05em]"
+              style={{ color: colorCategoria, backgroundColor: `${colorCategoria}1F` }}
+            >
+              {T.tablon.cat[agente.category]}
+            </span>
+            {/* En qué redes se le puede contratar: Base, Monad o las dos. */}
+            <InsigniasDeCadena cadenas={agente.cadenas} />
+          </div>
 
           <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.45] text-ink-2">{agente.tagline}</p>
         </div>

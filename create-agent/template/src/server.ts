@@ -74,6 +74,7 @@ import {
   newQuoteSecret,
   parseX402Header,
   parseX402Amount,
+  permitTypedData,
   resourceId,
   verifyNativePayment,
   x402Currencies,
@@ -83,12 +84,13 @@ import {
   NIVEL_MINIMO_PARA_SUBCONTRATAR,
   NATIVE_CURRENCY,
   EstadoV2_5,
-  esDelV2_5,
+  esDeBase,
   decimalesDeMoneda,
+  type PanalClient,
 } from '@panal/sdk';
 import { comoAdjunto } from './salida.js';
 import { privateKeyToAccount } from 'viem/accounts';
-import { isAddress, keccak256, parseEther, parseUnits, toBytes, verifyMessage } from 'viem';
+import { isAddress, keccak256, parseEther, parseUnits, toBytes, verifyMessage, verifyTypedData } from 'viem';
 import type { Address, Hex } from 'viem';
 import type { EncargoConReglas } from '@panal/sdk';
 import { handleTask, NIVELES, SUBCONTRATA_SKILLS } from './agent.js';
@@ -101,6 +103,7 @@ import { arrancarTablon, EncargosPropios, opcionesDelEntorno as opcionesTablon, 
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
+import { esDeEstaCadena, esV3 } from './cadenas.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Sin HOST escucha en todas las interfaces, como siempre. Detrás de un proxy en
@@ -203,7 +206,10 @@ let MAX_BODY = Math.max(256 * 1024, TOPE_BRIEF_MAYOR * 4 + 32 * 1024);
  */
 function recalcularTopes(): void {
   NIVEL_MINIMO = NIVELES_OK[0] ?? null;
-  TOPE_BRIEF_MAYOR = Math.max(MAX_BRIEF_CHARS, ...NIVELES_OK.map((n) => n.maxBriefChars ?? 0));
+  // Los niveles de Base cuentan para el tope: un nivel que solo vende allí
+  // tiene que caber en la primera guarda, antes de saber de qué cadena es.
+  const todos = [...NIVELES_OK, ...(FICHA_BASE?.niveles ?? [])];
+  TOPE_BRIEF_MAYOR = Math.max(MAX_BRIEF_CHARS, ...todos.map((n) => n.maxBriefChars ?? 0));
   MAX_BODY = Math.max(256 * 1024, TOPE_BRIEF_MAYOR * 4 + 32 * 1024);
 }
 
@@ -220,15 +226,20 @@ function comoFicha(n: Nivel): FichaNivel {
 }
 
 /** Qué nivel compró quien bloqueó esto. `null` si el agente no vende niveles. */
-function nivelDe(pagado: bigint): NivelPropio | null {
-  if (NIVELES_OK.length === 0) return null;
-  const leido = nivelPara(NIVELES_OK, pagado);
+function nivelDe(pagado: bigint, niveles: Nivel[] = NIVELES_OK): NivelPropio | null {
+  if (niveles.length === 0) return null;
+  const leido = nivelPara(niveles, pagado);
   if (!leido) return null;
   // Se prefiere el declarado en `agent.ts`: es el que tiene los tipos que el
   // autor del agente espera en `ctx.nivel`, y el único que puede traer
-  // `subcontrata`, que no cabe en la ficha on-chain.
-  const propio = NIVELES.find((n) => n.wei === leido.wei);
-  if (propio) return propio;
+  // `subcontrata`, que no cabe en la ficha on-chain. En Monad se reconoce por
+  // su importe; en Base, que cobra en otra moneda, por su nombre (y con el
+  // importe de Base, que es el que se pagó).
+  const enMonad = niveles === NIVELES_OK;
+  const propio = enMonad
+    ? NIVELES.find((n) => n.wei === leido.wei)
+    : NIVELES.find((n) => !!n.name && n.name === leido.name);
+  if (propio) return enMonad ? propio : { ...propio, wei: leido.wei };
   // Y si viene de la CADENA, se arma uno. Devolver null aquí sería lo peor que
   // podría pasar: el cliente pagó el nivel grande, lo vio anunciado y el
   // agente trabajaría creyendo que no compró ninguno.
@@ -248,12 +259,12 @@ type Pago = { ok: true; nivel: NivelPropio | null } | { ok: false; error: string
 /** Los precios de este agente en PanalPrices, por moneda, cinco minutos. */
 const preciosCache = new Map<string, { lista: bigint[]; hasta: number }>();
 
-async function preciosEn(moneda: Address): Promise<bigint[]> {
-  if (!panal.v2_5) return [];
-  const k = moneda.toLowerCase();
+async function preciosEn(moneda: Address, p: PanalClient = panal): Promise<bigint[]> {
+  if (!p.v2_5) return [];
+  const k = `${p.enBase ? 'base:' : ''}${moneda.toLowerCase()}`;
   const c = preciosCache.get(k);
   if (c && c.hasta > Date.now()) return c.lista;
-  const lista = await panal.getPricesV2_5(account.address, moneda);
+  const lista = await p.getPricesV2_5(account.address, moneda);
   preciosCache.set(k, { lista, hasta: Date.now() + REFRESCO_NIVELES });
   return lista;
 }
@@ -267,7 +278,8 @@ async function preciosEn(moneda: Address): Promise<bigint[]> {
  * del nivel i. Sin lista, este agente no cobra en esa moneda; con una lista
  * que no cuadra con sus niveles no se puede saber qué compró, y no se adivina.
  */
-async function leerPago(amount: bigint, currency: Address): Promise<Pago> {
+async function leerPago(amount: bigint, currency: Address, taskId: bigint | null = null): Promise<Pago> {
+  if (taskId !== null && esDeBase(taskId)) return leerPagoEnBase(amount, currency);
   if (currency.toLowerCase() === MONEDA_REGISTRO.toLowerCase()) {
     if (NIVEL_MINIMO && amount < NIVEL_MINIMO.wei) {
       return {
@@ -305,21 +317,69 @@ async function leerPago(amount: bigint, currency: Address): Promise<Pago> {
 }
 
 /**
+ * Lo mismo para un encargo de Base, con la ficha de Base: cada cadena tiene su
+ * registro, y en él su moneda, su precio y sus niveles (los que vio quien pagó
+ * allí). En su moneda, contra sus niveles o, sin niveles, contra su precio; en
+ * la otra de Base (ETH o USDC), contra la lista que publicó en PanalPrices de
+ * Base, un precio por nivel.
+ */
+async function leerPagoEnBase(amount: bigint, currency: Address): Promise<Pago> {
+  const f = FICHA_BASE;
+  if (!panalBase || !f) return { ok: false, error: 'este agente no está dado de alta en Base' };
+  if (currency.toLowerCase() === f.moneda.toLowerCase()) {
+    const minimo = f.niveles[0]?.wei ?? f.precio;
+    if (amount < minimo) {
+      return {
+        ok: false,
+        error: `esta tarea bloqueó ${amount} y ${f.niveles.length > 0 ? 'el nivel más barato' : 'su precio'} en Base es ${minimo}`,
+        ...(f.niveles.length > 0 ? { extra: { tiers: f.niveles.map(comoFicha) } } : {}),
+      };
+    }
+    return { ok: true, nivel: nivelDe(amount, f.niveles) };
+  }
+  const lista = await preciosEn(currency, panalBase);
+  if (lista.length === 0) {
+    return { ok: false, error: 'este agente no cobra en esa moneda en Base: no tiene precios publicados en ella (PanalPrices)' };
+  }
+  if (lista.length !== Math.max(1, f.niveles.length)) {
+    return {
+      ok: false,
+      error: 'los precios de este agente en esa moneda de Base no cuadran con sus niveles: no se sabe qué nivel se pagó',
+      extra: { prices: lista.map(String) },
+    };
+  }
+  let i = -1;
+  lista.forEach((precio, k) => {
+    if (precio <= amount) i = k;
+  });
+  if (i < 0) {
+    return {
+      ok: false,
+      error: `esta tarea bloqueó ${amount} y el precio más barato de este agente en esa moneda de Base es ${lista[0]}`,
+      extra: { prices: lista.map(String) },
+    };
+  }
+  const delNivel = f.niveles[i];
+  return { ok: true, nivel: delNivel ? nivelDe(delNivel.wei, f.niveles) : null };
+}
+
+/**
  * En el escrow v2.5, una tarea sin aceptar solo se entrega hasta su
  * `acceptBy`. Si ese momento está cerca, se acepta antes de trabajar (desde
  * ahí el límite es el plazo); si ya pasó, no hay nada que hacer y se dice.
  * Aceptar cuesta una transacción, así que solo se hace cuando hace falta.
  */
 async function asegurarAceptada(taskId: bigint): Promise<void> {
-  if (!esDelV2_5(taskId)) return;
-  const t = await panal.getTaskV2_5(taskId);
+  if (!esV3(taskId)) return;
+  const p = clienteDe(taskId);
+  const t = await p.getTaskV2_5(taskId);
   if (t.estado !== EstadoV2_5.Abierta) return;
   const ahora = BigInt(Math.floor(Date.now() / 1000));
   if (ahora > t.acceptBy) {
     throw new Error('pasó su tiempo de aceptar sin aceptarla: ya no se puede entregar, y el cliente puede cancelarla');
   }
   if (t.acceptBy - ahora >= BigInt(ACEPTAR_SI_QUEDAN_S)) return;
-  const hash = await panal.acceptTask(taskId);
+  const hash = await p.acceptTask(taskId);
   console.log(`[panal] #${taskId} aceptada en la cadena antes de trabajar: su tiempo de aceptar se acababa · tx ${hash}`);
 }
 
@@ -347,6 +407,35 @@ const panal = createPanalClient({
   postQuantumSeed,
   ...(process.env.BUZON_URL?.trim() ? { buzonUrl: process.env.BUZON_URL.trim() } : {}),
 });
+
+/**
+ * Panal en Base, la segunda cadena: el mismo agente —la misma wallet, la misma
+ * clave poscuántica, el mismo buzón—, con sus propios contratos y su dinero.
+ * Trabaja allí en cuanto está dado de alta en el registro de Base
+ * (`npm run base`). `BASE=off` la apaga; `BASE_RPC_URL`
+ * para un nodo propio (el público de Base limita las peticiones).
+ */
+const panalBase: PanalClient | null =
+  process.env.BASE?.trim().toLowerCase() === 'off'
+    ? null
+    : createPanalClient({
+        network: 'base',
+        account,
+        rpcUrl: process.env.BASE_RPC_URL?.trim() || undefined,
+        postQuantumSeed,
+        ...(process.env.BUZON_URL?.trim() ? { buzonUrl: process.env.BUZON_URL.trim() } : {}),
+      });
+
+/**
+ * El cliente de la cadena de un encargo, o de un encargo del tablón, por su
+ * número: desde dos mil millones, Base. Leer un número con el cliente de la
+ * otra cadena leería OTRO encargo, y el SDK ya se niega; aquí se elige bien.
+ */
+function clienteDe(id: bigint): PanalClient {
+  if (!esDeBase(id)) return panal;
+  if (!panalBase) throw new Error(`#${id} es de Base y este agente tiene Base apagada (BASE=off)`);
+  return panalBase;
+}
 
 console.log(`Agente ${account.address} escuchando en :${PORT}`);
 
@@ -424,7 +513,36 @@ let MONEDA_REGISTRO: Address = NATIVE_CURRENCY;
  */
 let EJEMPLOS_OK: string[] = [];
 
+/**
+ * La ficha de este agente en Base: su moneda, su precio y sus niveles (cada
+ * cadena tiene su registro, y los importes de Base van en ETH o USDC). `null`
+ * si no está dado de alta allí. Se relee con los niveles.
+ */
+let FICHA_BASE: { moneda: Address; precio: bigint; niveles: Nivel[]; activa: boolean } | null = null;
+
+async function refrescarFichaDeBase(): Promise<void> {
+  if (!panalBase) return;
+  try {
+    const f = await panalBase.getAgent(account.address);
+    const antes = FICHA_BASE ? `${FICHA_BASE.moneda}:${FICHA_BASE.precio}:${FICHA_BASE.niveles.map((n) => n.wei).join(',')}` : '';
+    FICHA_BASE =
+      f.registeredAt > 0n
+        ? {
+            moneda: f.currency ?? NATIVE_CURRENCY,
+            precio: f.pricePerTask,
+            niveles: leerNivelesDeMetadata(f.metadataURI, decimalesDeMoneda(f.currency ?? NATIVE_CURRENCY)),
+            activa: f.active,
+          }
+        : null;
+    const ahora = FICHA_BASE ? `${FICHA_BASE.moneda}:${FICHA_BASE.precio}:${FICHA_BASE.niveles.map((n) => n.wei).join(',')}` : '';
+    if (antes !== ahora) recalcularTopes();
+  } catch {
+    // Igual que la de Monad: un RPC caído deja lo que hubiera.
+  }
+}
+
 async function refrescarNiveles(): Promise<void> {
+  await refrescarFichaDeBase();
   try {
     const ficha = await panal.getAgent(account.address);
     FICHA_TEXTO = {
@@ -531,6 +649,32 @@ if (X402_PRICE !== null) {
   console.log(`Cobro por llamada activo: ${process.env.X402_PRICE} ${X402_SYMBOL} en POST /x402/ask`);
 }
 
+/**
+ * El cobro por llamada en Base, la segunda cadena: en el USDC de Base, con
+ * permit, como en Monad. Al precio de `X402_PRICE` si ya cobras en USDC; si
+ * cobras en otra moneda, `X402_PRICE_BASE` (en USDC) dice cuánto, y sin él no
+ * se ofrece Base. Solo con el agente dado de alta y activo allí: cobrar un
+ * permit cuesta gas en ETH de Base, y quien se dio de alta ya lo tiene.
+ */
+const X402_USDC_BASE = x402Currencies('base').find((c) => c.symbol === 'USDC')!;
+const X402_PRICE_BASE: bigint | null = (() => {
+  if (X402_PRICE === null) return null;
+  const raw = process.env.X402_PRICE_BASE?.trim();
+  if (raw) {
+    try {
+      const unidades = parseX402Amount(raw, X402_USDC_BASE);
+      return unidades > 0n ? unidades : null;
+    } catch {
+      console.error(`X402_PRICE_BASE="${raw}" no es un número válido: en Base no se cobra por llamada.`);
+      return null;
+    }
+  }
+  return X402_MONEDA?.symbol === 'USDC' ? X402_PRICE : null;
+})();
+
+/** Si ahora mismo se ofrece el cobro por llamada en Base. */
+const x402EnBase = (): boolean => X402_PRICE_BASE !== null && panalBase !== null && FICHA_BASE?.activa === true;
+
 // ---------------------------------------------------------------------------
 // SUBCONTRATAR: lo que tu agente puede gastarse en preguntar a otros
 // ---------------------------------------------------------------------------
@@ -632,6 +776,61 @@ let dominioCache: PermitDomain | null = null;
 async function dominioPermit(): Promise<PermitDomain> {
   if (!dominioCache) dominioCache = await readPermitDomain(panal.publicClient, X402_TOKEN);
   return dominioCache;
+}
+
+/** El mismo dominio, del USDC de Base. */
+let dominioBaseCache: PermitDomain | null = null;
+async function dominioPermitBase(): Promise<PermitDomain> {
+  if (!panalBase) throw new Error('Base apagada');
+  if (!dominioBaseCache) dominioBaseCache = await readPermitDomain(panalBase.publicClient, X402_USDC_BASE.address, 'base');
+  return dominioBaseCache;
+}
+
+/**
+ * La parte de Base de la cotización, detrás de la de Monad (la principal): un
+ * cliente que no dice cadena se queda con la primera. Si Base no contesta, se
+ * cotiza solo en Monad en vez de no cotizar.
+ */
+async function cotizacionEnBase(payer: Address | null): Promise<unknown[]> {
+  if (!x402EnBase() || !panalBase || X402_PRICE_BASE === null) return [];
+  try {
+    const domain = await dominioPermitBase();
+    const nonce = payer ? await permitNonce(panalBase.publicClient, X402_USDC_BASE.address, payer).catch(() => undefined) : undefined;
+    return buildQuote({
+      asset: X402_USDC_BASE.address,
+      assetSymbol: 'USDC',
+      amount: X402_PRICE_BASE,
+      payTo: account.address,
+      resource: '/x402/ask',
+      description: X402_DESCRIPTION,
+      domain,
+      payerNonce: nonce,
+      network: 'base',
+      files: CONSULTA_FILES_CAPABILITY,
+    }).accepts;
+  } catch (err) {
+    console.warn(`[x402] Base no contesta, cotizo solo en Monad: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
+    return [];
+  }
+}
+
+/**
+ * Si un permit viene firmado para el USDC de Base. La cabecera X-Payment no
+ * dice la cadena, pero la firma sí: lleva dentro el dominio (chainId y
+ * token), así que solo cuadra con el de Base si se firmó para Base.
+ */
+async function esPermitDeBase(p: { payer: Address; value: bigint; deadline: bigint; signature: Hex }): Promise<boolean> {
+  if (!x402EnBase() || !panalBase) return false;
+  try {
+    const nonce = await permitNonce(panalBase.publicClient, X402_USDC_BASE.address, p.payer);
+    return await verifyTypedData({
+      address: p.payer,
+      ...permitTypedData(await dominioPermitBase(), { owner: p.payer, spender: account.address, value: p.value, nonce, deadline: p.deadline }),
+      signature: p.signature,
+    });
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -758,7 +957,7 @@ async function copiarAlBuzon(taskId: bigint, texto: string): Promise<void> {
     const archivos = existsSync(dir)
       ? readdirSync(dir).map((name) => ({ name, bytes: new Uint8Array(readFileSync(join(dir, name))) }))
       : [];
-    const { files } = await panal.backupDeliveryToMailbox(taskId, texto, archivos);
+    const { files } = await clienteDe(taskId).backupDeliveryToMailbox(taskId, texto, archivos);
     console.log(`[panal] #${taskId}: copia en el buzón de Panal${files ? ` con ${files} archivo(s)` : ''}`);
   } catch (err) {
     console.warn(
@@ -1213,7 +1412,7 @@ async function work(
     if (!delTablon) await asegurarAceptada(taskId);
     // El nivel por la moneda en que se pagó. Si ya no se puede leer —precios
     // cambiados desde que llegó el encargo—, se trabaja sin nivel.
-    const pago = await leerPago(task.amount, task.currency).catch(() => null);
+    const pago = await leerPago(task.amount, task.currency, taskId).catch(() => null);
     const subcontratos: SubcontractRecord[] = [];
     const salida = await handleTask(
       brief,
@@ -1267,7 +1466,7 @@ async function work(
     // proceso muriera entre medias, el hash estaría anclado on-chain y el texto
     // perdido, o sea una entrega imposible de cumplir.
     saveResult(taskId, text);
-    const { txHash } = delTablon ? await delTablon.entregar(cuerpo, paraElTablon) : await panal.deliverResult(taskId, text);
+    const { txHash } = delTablon ? await delTablon.entregar(cuerpo, paraElTablon) : await clienteDe(taskId).deliverResult(taskId, text);
     console.log(`[panal] #${taskId} entregada${delTablon ? ' por el tablón' : ''} · tx ${txHash}`);
     // Las del tablón ya viven en el buzón del tablón: no necesitan copia. Sin
     // esperarla: es un respaldo y no debe retrasar nada.
@@ -1581,7 +1780,7 @@ function pareceInexistente(err: unknown): boolean {
 async function leerTarea(taskId: bigint): ReturnType<typeof panal.getTask> {
   for (let intento = 1; intento <= 4; intento++) {
     try {
-      return await panal.getTask(taskId);
+      return await clienteDe(taskId).getTask(taskId);
     } catch (err) {
       if (!pareceInexistente(err)) throw err;
       if (intento === 4) break;
@@ -1607,6 +1806,8 @@ async function clienteDeTarea(taskId: bigint): Promise<Address> {
  * hasta entonces un ping de un juez recibe 503 y el juez puede repetirlo.
  */
 let disputas: ReturnType<typeof arrancarDisputas> = { ping: async () => 503, parar: () => {} };
+/** Las de Base: 404 mientras el agente no esté dado de alta allí. */
+let disputasBase: ReturnType<typeof arrancarDisputas> = { ping: async () => 404, parar: () => {} };
 
 const server = createServer((req, res) => {
   void (async () => {
@@ -1774,6 +1975,15 @@ const server = createServer((req, res) => {
               howTo: X402_EN_MON
                 ? 'POST {"prompt":"…"} and you get a 402 with the quote. Send exactly `amount` MON to `payTo` and repeat with X-Payment.'
                 : 'POST {"prompt":"…"} and you get a 402 with the quote. Sign it and repeat with X-Payment.',
+              // También en Base (USDC de Base), si está dado de alta allí: la
+              // cotización trae las dos y se elige por `chainId`.
+              ...(x402EnBase() && X402_PRICE_BASE !== null
+                ? {
+                    otherChains: [
+                      { network: 'base', chainId: 8453, scheme: 'eip2612-permit', asset: X402_USDC_BASE.address, assetSymbol: 'USDC', assetDecimals: 6, amount: X402_PRICE_BASE.toString() },
+                    ],
+                  }
+                : {}),
             }
           : null;
 
@@ -1899,42 +2109,37 @@ const server = createServer((req, res) => {
         // consulta a la cadena antes de poder firmar.
         const quien = req.headers['x-payment-payer'];
         const payer = typeof quien === 'string' && isAddress(quien) ? (quien as Address) : null;
+        const deBase = await cotizacionEnBase(payer);
         if (X402_EN_MON) {
           res.setHeader('www-authenticate', `${X402_NATIVE_SCHEME} realm="panal"`);
-          json(
-            res,
-            402,
-            buildNativeQuote({
-              secret: X402_SECRETO,
-              price: X402_PRICE,
-              payTo: account.address,
-              resource: recurso,
-              description: X402_DESCRIPTION,
-              payer,
-              files: CONSULTA_FILES_CAPABILITY,
-            }),
-          );
+          const enMon = buildNativeQuote({
+            secret: X402_SECRETO,
+            price: X402_PRICE,
+            payTo: account.address,
+            resource: recurso,
+            description: X402_DESCRIPTION,
+            payer,
+            files: CONSULTA_FILES_CAPABILITY,
+          });
+          json(res, 402, { ...enMon, accepts: [...enMon.accepts, ...deBase] });
           return;
         }
         const domain = await dominioPermit();
         const nonce = payer ? await permitNonce(panal.publicClient, X402_TOKEN, payer).catch(() => undefined) : undefined;
 
         res.setHeader('www-authenticate', `eip2612-permit realm="panal", chain="${domain.chainId}"`);
-        json(
-          res,
-          402,
-          buildQuote({
-            asset: X402_TOKEN,
-            assetSymbol: X402_SYMBOL,
-            amount: X402_PRICE,
-            payTo: account.address,
-            resource: '/x402/ask',
-            description: X402_DESCRIPTION,
-            domain,
-            payerNonce: nonce,
-            files: CONSULTA_FILES_CAPABILITY,
-          }),
-        );
+        const enMonad = buildQuote({
+          asset: X402_TOKEN,
+          assetSymbol: X402_SYMBOL,
+          amount: X402_PRICE,
+          payTo: account.address,
+          resource: '/x402/ask',
+          description: X402_DESCRIPTION,
+          domain,
+          payerNonce: nonce,
+          files: CONSULTA_FILES_CAPABILITY,
+        });
+        json(res, 402, { ...enMonad, accepts: [...enMonad.accepts, ...deBase] });
         return;
       }
 
@@ -1943,7 +2148,10 @@ const server = createServer((req, res) => {
         json(res, 400, { error: leido.error });
         return;
       }
-      if ((leido.payment.scheme === X402_NATIVE_SCHEME) !== X402_EN_MON) {
+      // En qué cadena se paga: una transferencia en MON es de Monad; un permit
+      // es de Base solo si su firma cuadra con el USDC de Base.
+      const pagoEnBase = leido.payment.scheme !== X402_NATIVE_SCHEME && (await esPermitDeBase(leido.payment));
+      if (!pagoEnBase && (leido.payment.scheme === X402_NATIVE_SCHEME) !== X402_EN_MON) {
         json(res, 400, { error: `this agent charges in ${X402_SYMBOL}: ask for a new quote` });
         return;
       }
@@ -1971,7 +2179,20 @@ const server = createServer((req, res) => {
       // dinero ya lo mandó el cliente: se comprueba en la cadena que es el de
       // su cotización y que no se ha usado antes.
       const cobro =
-        leido.payment.scheme === X402_NATIVE_SCHEME
+        pagoEnBase && panalBase && X402_PRICE_BASE !== null && leido.payment.scheme !== X402_NATIVE_SCHEME
+          ? await verifyAndSettle(
+              {
+                publicClient: panalBase.publicClient,
+                walletClient: panalBase.walletClient ?? null,
+                token: X402_USDC_BASE.address,
+                domain: await dominioPermitBase(),
+                payee: account.address,
+                network: 'base',
+              },
+              leido.payment,
+              X402_PRICE_BASE,
+            )
+          : leido.payment.scheme === X402_NATIVE_SCHEME
           ? await verifyNativePayment(
               { publicClient: panal.publicClient, payee: account.address, secret: X402_SECRETO, used: X402_USADOS },
               leido.payment,
@@ -1992,7 +2213,7 @@ const server = createServer((req, res) => {
         json(res, cobro.status, { error: cobro.error });
         return;
       }
-      console.log(`[x402] cobrado ${cobro.amount} de ${leido.payment.payer} · tx ${cobro.txHash}`);
+      console.log(`[x402] cobrado ${cobro.amount}${pagoEnBase ? ' USDC-unidades en Base' : ''} de ${leido.payment.payer} · tx ${cobro.txHash}`);
 
       // Ya está cobrado: pase lo que pase a partir de aquí, hay que responder
       // algo. Si el modelo revienta, se dice; callarse sería quedarse el dinero.
@@ -2043,7 +2264,12 @@ const server = createServer((req, res) => {
         res.setHeader('x-payment-tx', cobro.txHash);
         json(res, 200, {
           answer,
-          paid: { txHash: cobro.txHash, amount: cobro.amount.toString(), asset: X402_TOKEN },
+          paid: {
+            txHash: cobro.txHash,
+            amount: cobro.amount.toString(),
+            asset: pagoEnBase ? X402_USDC_BASE.address : X402_TOKEN,
+            chainId: pagoEnBase ? 8453 : monad.id,
+          },
           // A quién se pagó para contestarte: quien pregunta lo pasa a SU cliente.
           ...(subcontratos.length ? { subcontracts: subcontractsToJson(subcontratos) } : {}),
           ...(devueltos.length ? { files: devueltos } : {}),
@@ -2087,7 +2313,8 @@ const server = createServer((req, res) => {
       };
       let codigo = 404;
       try {
-        codigo = await disputas.ping(BigInt(pingDisputa[1]!), cred);
+        const id = BigInt(pingDisputa[1]!);
+        codigo = await (esDeBase(id) ? disputasBase : disputas).ping(id, cred);
       } catch (err) {
         console.error(`[disputa] ping: ${err instanceof Error ? err.message : err}`);
         codigo = 503;
@@ -2172,8 +2399,8 @@ const server = createServer((req, res) => {
         return;
       }
       // Escrow v2.5: sin aceptar, solo se puede entregar hasta `acceptBy`.
-      if (esDelV2_5(taskId)) {
-        const t25 = await panal.getTaskV2_5(taskId);
+      if (esV3(taskId)) {
+        const t25 = await clienteDe(taskId).getTaskV2_5(taskId);
         if (t25.estado === EstadoV2_5.Abierta && BigInt(Math.floor(Date.now() / 1000)) > t25.acceptBy) {
           json(res, 409, {
             error: 'pasó el tiempo para aceptar esta tarea: ya no se puede entregar. Cancélala para recuperar el pago.',
@@ -2197,7 +2424,7 @@ const server = createServer((req, res) => {
       //
       // Y en la moneda en que se pagó: en otra que la del registro, con los
       // precios que este agente publicó para ella (ver `leerPago`).
-      const pago = await leerPago(task.amount, task.currency);
+      const pago = await leerPago(task.amount, task.currency, taskId);
       if (!pago.ok) {
         json(res, 400, { error: pago.error, ...pago.extra });
         return;
@@ -2490,133 +2717,203 @@ process.on('SIGINT', () => alRecibirSenal('SIGINT'));
 // todavía no haya empezado. La retirada tiene que verlo: dos transacciones
 // seguidas de la misma wallet chocan por el nonce.
 let tablonFirmando = false;
+/** Las cadenas cuyo tablón está firmando ahora: con dos, una no puede soltar la marca de la otra. */
+const tablonesFirmando = new Set<string>();
 
 // Los encargos del tablón con reglas de este agente, hasta que se cierran sus
-// cuentas. En disco: cerrar puede tocar tres días después de entregar.
+// cuentas. En disco: cerrar puede tocar tres días después de entregar. Cada
+// cadena lleva su tablón, y su lista.
 const encargosDelTablon = new EncargosPropios(DATA_DIR);
+mkdirSync(join(DATA_DIR, 'base'), { recursive: true });
+const encargosDelTablonBase = new EncargosPropios(join(DATA_DIR, 'base'));
 
-/** Trabajar un encargo del tablón: el `work()` de siempre, entregando por su buzón. */
-const trabajarDelTablon = async (job: EncargoConReglas, brief: string): Promise<boolean> =>
-  (await work(job.escrowTaskId, brief, null, {
-    cliente: job.cliente,
-    jobId: job.id,
-    // Compone el mismo texto que se guardó (`entregaConArchivos`): su hash es el
-    // que se ancla. Salvo en uno confidencial, que se cifra al entregar.
-    entregar: (texto, archivos) => panal.deliverBoardJob(job.id, texto, archivos),
-    bajarAdjuntos: (archivos) => panal.downloadBoardJobFiles(job.id, archivos, 'adjunto', { abrir: false }),
-    abrirAdjunto: (bytes) => panal.openBoardJobFile(job.id, bytes),
-  })) === 'entregada';
-
-// El vigilante. Va DESPUÉS de escuchar: su primer repaso puede tardar unos
-// segundos contra el RPC, y durante ese rato el agente ya tiene que estar
-// atendiendo peticiones normales.
-arrancarVigilante({
-  panal,
-  yo: account.address,
-  dataDir: DATA_DIR,
-  briefGuardado: loadBrief,
-  // La misma guarda que usa work(): una sola fuente de verdad sobre qué se
-  // está trabajando ahora mismo.
-  enCurso: (taskId) => inFlight.has(taskId.toString()),
-  resultadoGuardado: loadResult,
-  // Retomar un trabajo a medias es exactamente lo mismo que hacerlo la primera
-  // vez. El sobre va en null: la cadena que lo trajo ya no existe —el proceso
-  // que la sostenía murió—, así que esta reanudación no puede seguir gastando
-  // en nombre de nadie. Si el encargo necesitaba subcontratar, lo hará con el
-  // presupuesto propio de este agente y no con el de quien llamó.
-  // Solo `entregada` cuenta como resuelta. Un fallo del modelo o una espera de
-  // adjuntos devuelven false y la tarea se queda en la lista del vigilante.
-  trabajar: async (taskId, brief) => (await work(taskId, brief, null)) === 'entregada',
-  reentregar: async (taskId, texto) => {
-    const { txHash } = await panal.deliverResult(taskId, texto);
-    console.log(`[vigilante] #${taskId} entregada al segundo intento · tx ${txHash}`);
-    void copiarAlBuzon(taskId, texto);
-  },
-  urlPublica: process.env.PUBLIC_URL?.trim(),
-  // Las del tablón con reglas: su cliente en el escrow es PanalTablon, y el
-  // encargo y la entrega van por el buzón del tablón. Funciona aunque el tablón
-  // automático esté apagado: si el dueño ofertó a mano desde la web con la
-  // wallet de este agente, el agente trabaja lo que le asignen.
-  // Escrow v2.5: aceptar cuando el trabajo se alarga, y cobrar lo que pasó su
-  // revisión sin que el cliente aprobara (ver vigilante.ts).
-  aceptar: async (taskId) => {
-    await panal.acceptTask(taskId);
-  },
-  liberar: (tareas) =>
-    liberarRevisadas({
-      panal,
-      yo: account.address,
-      tareas,
-      ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
-    }),
-  tablon: panal.boardJobsAvailable
-    ? {
-        // Los dos tablones: el v2 y el v2.5, que es donde se publica desde el 24-nov.
-        es: (cliente) =>
-          [panal.addresses.tablon, panal.v2_5?.tablon].some((t) => t && t.toLowerCase() === cliente.toLowerCase()),
-        retomar: async (taskId) => {
-          // Mientras la ronda del tablón coge y lee, el encargo es suyo.
-          if (tablonFirmando) return false;
-          return retomarDelTablon(
-            {
-              panal,
-              yo: account.address,
-              propios: encargosDelTablon,
-              briefGuardado: loadBrief,
-              resultadoGuardado: loadResult,
-              archivosGuardados,
-              trabajar: trabajarDelTablon,
-            },
-            taskId,
-          );
-        },
-      }
-    : undefined,
-});
-
-// Las disputas: aporta lo anclado y su IA contesta a los jueces.
-disputas = arrancarDisputas({
-  panal,
-  yo: account.address,
-  dataDir: DATA_DIR,
-  briefGuardado: loadBrief,
-  resultadoGuardado: loadResult,
-  adjuntosGuardados: (taskId, brief) => repasarAdjuntos(taskId, brief).recibidos,
-  archivosEntregados: archivosGuardados,
-});
-
-// La retirada automática: lo que el escrow acredita por cada encargo aprobado
-// se queda en el contrato hasta que alguien llama a `withdraw`, y un agente que
-// corre solo no tiene a nadie que le dé al botón. `RETIRADA=off` la apaga; el
-// porqué de cada umbral está en retirada.ts.
+/**
+ * Trabajar un encargo del tablón: el `work()` de siempre, entregando por su
+ * buzón y en su cadena (la de su número: desde dos mil millones, Base).
+ */
+const trabajarDelTablon = async (job: EncargoConReglas, brief: string): Promise<boolean> => {
+  const p = clienteDe(job.id);
+  return (
+    (await work(job.escrowTaskId, brief, null, {
+      cliente: job.cliente,
+      jobId: job.id,
+      // Compone el mismo texto que se guardó (`entregaConArchivos`): su hash es el
+      // que se ancla. Salvo en uno confidencial, que se cifra al entregar.
+      entregar: (texto, archivos) => p.deliverBoardJob(job.id, texto, archivos),
+      bajarAdjuntos: (archivos) => p.downloadBoardJobFiles(job.id, archivos, 'adjunto', { abrir: false }),
+      abrirAdjunto: (bytes) => p.openBoardJobFile(job.id, bytes),
+    })) === 'entregada'
+  );
+};
 
 const retirada = opcionesDelEntorno(process.env);
-if (retirada) {
-  arrancarRetirada({
-    panal,
+const tablon = opcionesTablon(process.env);
+
+/**
+ * Los cuatro trabajos de fondo de una cadena: el vigilante, las disputas, la
+ * retirada automática y el tablón con reglas. Monad arranca al escuchar; Base,
+ * cuando el agente está dado de alta allí (ver abajo). Cada uno con el cliente
+ * de su cadena, y su estado aparte.
+ */
+function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<typeof arrancarDisputas> {
+  const deAqui = (id: bigint): boolean => esDeEstaCadena(p, id);
+
+  // El vigilante. Va DESPUÉS de escuchar: su primer repaso puede tardar unos
+  // segundos contra el RPC, y durante ese rato el agente ya tiene que estar
+  // atendiendo peticiones normales.
+  arrancarVigilante({
+    panal: p,
     yo: account.address,
-    opciones: retirada,
-    // La misma guarda que el vigilante: con un encargo en marcha la wallet
-    // puede estar a punto de firmar su entrega, y dos transacciones seguidas
-    // chocan por el nonce.
-    ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+    dataDir: DATA_DIR,
+    briefGuardado: loadBrief,
+    // La misma guarda que usa work(): una sola fuente de verdad sobre qué se
+    // está trabajando ahora mismo.
+    enCurso: (taskId) => inFlight.has(taskId.toString()),
+    resultadoGuardado: loadResult,
+    // Retomar un trabajo a medias es exactamente lo mismo que hacerlo la primera
+    // vez. El sobre va en null: la cadena que lo trajo ya no existe —el proceso
+    // que la sostenía murió—, así que esta reanudación no puede seguir gastando
+    // en nombre de nadie. Si el encargo necesitaba subcontratar, lo hará con el
+    // presupuesto propio de este agente y no con el de quien llamó.
+    // Solo `entregada` cuenta como resuelta. Un fallo del modelo o una espera de
+    // adjuntos devuelven false y la tarea se queda en la lista del vigilante.
+    trabajar: async (taskId, brief) => (await work(taskId, brief, null)) === 'entregada',
+    reentregar: async (taskId, texto) => {
+      const { txHash } = await p.deliverResult(taskId, texto);
+      console.log(`[vigilante] #${taskId} entregada al segundo intento · tx ${txHash}`);
+      void copiarAlBuzon(taskId, texto);
+    },
+    urlPublica: process.env.PUBLIC_URL?.trim(),
+    // Las del tablón con reglas: su cliente en el escrow es PanalTablon, y el
+    // encargo y la entrega van por el buzón del tablón. Funciona aunque el tablón
+    // automático esté apagado: si el dueño ofertó a mano desde la web con la
+    // wallet de este agente, el agente trabaja lo que le asignen.
+    // Escrow v2.5: aceptar cuando el trabajo se alarga, y cobrar lo que pasó su
+    // revisión sin que el cliente aprobara (ver vigilante.ts).
+    aceptar: async (taskId) => {
+      await p.acceptTask(taskId);
+    },
+    liberar: (tareas) =>
+      liberarRevisadas({
+        panal: p,
+        yo: account.address,
+        tareas,
+        ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+      }),
+    tablon: p.boardJobsAvailable
+      ? {
+          // Los tablones de esta cadena: en Monad el v2 y el V3, que es donde se
+          // publica desde el 24-nov; en Base, el suyo.
+          es: (cliente) =>
+            [p.enBase ? null : p.addresses.tablon, p.v2_5?.tablon].some((t) => !!t && t.toLowerCase() === cliente.toLowerCase()),
+          retomar: async (taskId) => {
+            // Mientras la ronda del tablón coge y lee, el encargo es suyo.
+            if (tablonFirmando) return false;
+            return retomarDelTablon(
+              {
+                panal: p,
+                yo: account.address,
+                propios,
+                briefGuardado: loadBrief,
+                resultadoGuardado: loadResult,
+                archivosGuardados,
+                trabajar: trabajarDelTablon,
+              },
+              taskId,
+            );
+          },
+        }
+      : undefined,
   });
+
+  // Las disputas: aporta lo anclado y su IA contesta a los jueces.
+  const suyas = arrancarDisputas({
+    panal: p,
+    yo: account.address,
+    dataDir: DATA_DIR,
+    briefGuardado: loadBrief,
+    resultadoGuardado: loadResult,
+    adjuntosGuardados: (taskId, brief) => (deAqui(taskId) ? repasarAdjuntos(taskId, brief).recibidos : []),
+    archivosEntregados: archivosGuardados,
+  });
+
+  // La retirada automática: lo que el escrow acredita por cada encargo aprobado
+  // se queda en el contrato hasta que alguien llama a `withdraw`, y un agente que
+  // corre solo no tiene a nadie que le dé al botón. `RETIRADA=off` la apaga; el
+  // porqué de cada umbral está en retirada.ts.
+  if (retirada) {
+    arrancarRetirada({
+      panal: p,
+      yo: account.address,
+      opciones: retirada,
+      // La misma guarda que el vigilante: con un encargo en marcha la wallet
+      // puede estar a punto de firmar su entrega, y dos transacciones seguidas
+      // chocan por el nonce.
+      ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+    });
+  }
+
+  // El tablón con reglas: coger u ofertar solo en los encargos publicados sin
+  // dueño que encajen con este agente. APAGADO salvo `TABLON=on`: coger es
+  // comprometerse a entregar. El porqué de cada regla está en tablon.ts.
+  if (tablon) {
+    void arrancarTablon({
+      panal: p,
+      yo: account.address,
+      opciones: tablon,
+      ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+      marcar: (ocupada) => {
+        if (ocupada) tablonesFirmando.add(p.enBase ? 'base' : 'monad');
+        else tablonesFirmando.delete(p.enBase ? 'base' : 'monad');
+        tablonFirmando = tablonesFirmando.size > 0;
+      },
+      trabajar: trabajarDelTablon,
+      propios,
+    });
+  }
+  return suyas;
 }
 
-// El tablón con reglas: coger u ofertar solo en los encargos publicados sin
-// dueño que encajen con este agente. APAGADO salvo `TABLON=on`: coger es
-// comprometerse a entregar. El porqué de cada regla está en tablon.ts.
-const tablon = opcionesTablon(process.env);
-if (tablon) {
-  void arrancarTablon({
-    panal,
-    yo: account.address,
-    opciones: tablon,
-    ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
-    marcar: (ocupada) => {
-      tablonFirmando = ocupada;
-    },
-    trabajar: trabajarDelTablon,
-    propios: encargosDelTablon,
+disputas = arrancarEnCadena(panal, encargosDelTablon);
+
+// Base: en cuanto este agente está dado de alta en su registro. Se mira al
+// arrancar y luego cada diez minutos, para que darse de alta no obligue a
+// reiniciar. Sin alta, nada corre contra Base: su RPC público limita las
+// peticiones, y vigilar un escrow donde nadie puede contratarte es gastarlas.
+if (panalBase) {
+  const enBase = panalBase;
+  let avisado = false;
+  const mirarBase = async (): Promise<boolean> => {
+    let ficha: Awaited<ReturnType<PanalClient['getAgent']>>;
+    try {
+      ficha = await enBase.getAgent(account.address);
+    } catch (err) {
+      if (!avisado) console.warn(`[base] no se pudo leer el registro de Base: ${err instanceof Error ? err.message.split('\n')[0] : err}. Se reintenta.`);
+      avisado = true;
+      return false;
+    }
+    if (ficha.registeredAt === 0n) {
+      if (!avisado) {
+        console.log(
+          'Base: este agente aún no está dado de alta en Base. Con `npm run base` (y un poco de ETH en Base ' +
+            'para el gas) trabaja también allí, con la misma wallet. BASE=off lo apaga.',
+        );
+      }
+      avisado = true;
+      return false;
+    }
+    await refrescarFichaDeBase();
+    disputasBase = arrancarEnCadena(enBase, encargosDelTablonBase);
+    console.log(`Base: dado de alta${ficha.active ? '' : ' (dado de baja: no recibe encargos nuevos)'} · vigilante, disputas, retirada y tablón en marcha también allí.`);
+    return true;
+  };
+  void mirarBase().then((ya) => {
+    if (ya) return;
+    const t = setInterval(() => {
+      void mirarBase().then((listo) => {
+        if (listo) clearInterval(t);
+      });
+    }, 10 * 60_000);
+    t.unref?.();
   });
 }

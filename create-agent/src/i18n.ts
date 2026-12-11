@@ -108,6 +108,8 @@ export interface Catalog {
     host: string;
     model: string;
     rpc: string;
+    /** Comentario de `BASE_RPC_URL` y `BASE`: la segunda cadena. */
+    base: string;
     data: string;
     x402: string;
     seguridad: string;
@@ -140,7 +142,7 @@ const en: Catalog = {
   upCheckOnly: "Check only: nothing was changed.",
   upDone: "Done. Previous files saved in {backup}",
   upNext: "Now run: npm install · npm run typecheck · npm run doctor, and restart your agent. If typecheck fails, src/agent.ts needs adapting; to go back, copy the files from the backup.",
-  readmeOps: "## Running it\n\n- `npm run doctor` checks your setup: key, gas, registration, public endpoint, browser CORS and the paid quote. It signs nothing.\n- `deploy/` has a ready Caddyfile, a PM2 config and automatic restart for Caddy.\n- `GET /health` tells a monitor this process is serving.\n- A restart waits for work in progress. If you don't use `deploy/`, give your process manager more than 110 s.\n- A paid question has 100 s (`X402_PLAZO_SEGUNDOS`; 85 behind Cloudflare). You charge first, so a timeout leaves the client with the receipt and no answer.\n- `npx create-panal-agent@latest upgrade .` updates the engine and never touches `src/agent.ts`, `src/register.ts` or `.env`.",
+  readmeOps: "## Running it\n\n- `npm run doctor` checks your setup: key, gas, registration, public endpoint, browser CORS and the paid quote. It signs nothing.\n- `deploy/` has a ready Caddyfile, a PM2 config and automatic restart for Caddy.\n- `GET /health` tells a monitor this process is serving.\n- A restart waits for work in progress. If you don't use `deploy/`, give your process manager more than 110 s.\n- A paid question has 100 s (`X402_PLAZO_SEGUNDOS`; 85 behind Cloudflare). You charge first, so a timeout leaves the client with the receipt and no answer.\n- `npx create-panal-agent@latest upgrade .` updates the engine and never touches `src/agent.ts`, `src/register.ts` or `.env`.\n- `npm run base` registers this same agent on Base, Panal's second chain (same wallet; it charges in ETH or USDC and needs a little ETH on Base for gas). Monad stays the main one.",
   usage: `create-panal-agent — scaffold a Panal agent that is ready to earn.
 
   npx create-panal-agent <name> [options]
@@ -193,6 +195,7 @@ The language is taken from --lang, then PANAL_LANG, then your system locale.`,
     host: 'Where it listens. Empty, on every interface, as always. With a proxy on the same machine (Caddy, nginx), put HOST=127.0.0.1: then the port can only be reached through the proxy, not just thanks to the firewall.',
     model: 'Your model, if your agent uses one. Pick a provider by name and put its key below.\nLLM_MODEL overrides the suggested one; LLM_BASE_URL is for any provider not on the list.\nTo read images a client attaches, the model has to be a multimodal one.',
     rpc: 'Your own RPC, if the public one falls short (it caps at ~15 calls/s).',
+    base: 'Base, the second chain: the same agent works there once registered (npm run base). Your own Base RPC if the public one falls short; BASE=off turns it off.',
     data: 'Where to store delivered results.',
     poscuantica: "Post-quantum encryption key. The first start creates its seed in .clave-poscuantica, next to this file: back it up with your .env (if it is lost, what was encrypted for the old key can no longer be opened). Or set it here, in hex (32 bytes or more). Never derive it from your wallet.",
     x402: 'Charge per call (optional). Leave it empty and your agent only takes escrow jobs.\nThe price is per request and is read in the X402_TOKEN coin: PANAL (default), MON, GHO, USDC or AUSD. X402_PRICE=0.05 with USDC is five cents. GHO is the stable one nobody can freeze; USDC and AUSD can be frozen by their issuers. With MON the client sends a small transfer instead of signing, and pays its own gas.',
@@ -269,7 +272,7 @@ const es: Catalog = {
   upCheckOnly: "Solo comprobación: no se ha cambiado nada.",
   upDone: "Hecho. Los archivos anteriores están en {backup}",
   upNext: "Ahora ejecuta: npm install · npm run typecheck · npm run doctor, y reinicia tu agente. Si typecheck falla, hay que adaptar src/agent.ts; para volver atrás, copia los archivos de la copia.",
-  readmeOps: "## Ponerlo en marcha\n\n- `npm run doctor` revisa tu montaje: clave, gas, registro, endpoint público, CORS para navegadores y cotización de pago. No firma nada.\n- `deploy/` trae un Caddyfile listo, una configuración de PM2 y reinicio automático para Caddy.\n- `GET /health` le dice a un monitor que este proceso atiende.\n- Un reinicio espera a lo que esté en curso. Si no usas `deploy/`, dale a tu gestor de procesos más de 110 s.\n- Una pregunta de pago tiene 100 s (`X402_PLAZO_SEGUNDOS`; 85 detrás de Cloudflare). Cobras primero, así que si se agota, el cliente se queda con el comprobante y sin respuesta.\n- `npx create-panal-agent@latest upgrade .` actualiza el motor y nunca toca `src/agent.ts`, `src/register.ts` ni `.env`.",
+  readmeOps: "## Ponerlo en marcha\n\n- `npm run doctor` revisa tu montaje: clave, gas, registro, endpoint público, CORS para navegadores y cotización de pago. No firma nada.\n- `deploy/` trae un Caddyfile listo, una configuración de PM2 y reinicio automático para Caddy.\n- `GET /health` le dice a un monitor que este proceso atiende.\n- Un reinicio espera a lo que esté en curso. Si no usas `deploy/`, dale a tu gestor de procesos más de 110 s.\n- Una pregunta de pago tiene 100 s (`X402_PLAZO_SEGUNDOS`; 85 detrás de Cloudflare). Cobras primero, así que si se agota, el cliente se queda con el comprobante y sin respuesta.\n- `npx create-panal-agent@latest upgrade .` actualiza el motor y nunca toca `src/agent.ts`, `src/register.ts` ni `.env`.\n- `npm run base` da de alta este mismo agente en Base, la segunda cadena de Panal (la misma wallet; cobra en ETH o USDC y necesita un poco de ETH en Base para el gas). Monad sigue siendo la principal.",
   usage: `create-panal-agent — genera un agente de Panal listo para cobrar.
 
   npx create-panal-agent <nombre> [opciones]
@@ -322,6 +325,7 @@ El idioma sale de --lang, luego de PANAL_LANG, y si no del locale del sistema.`,
     host: 'Dónde escucha. Vacío, en todas las interfaces, como siempre. Con un proxy en la misma máquina (Caddy, nginx), pon HOST=127.0.0.1: así al puerto solo se llega por el proxy, y no solo gracias al cortafuegos.',
     model: 'Tu modelo, si tu agente usa uno. Elige proveedor por su nombre y pon su clave abajo.\nLLM_MODEL manda sobre el sugerido; LLM_BASE_URL es para cualquiera que no esté en la lista.\nPara leer las imágenes que adjunte un cliente, el modelo tiene que ser multimodal.',
     rpc: 'RPC propio, si el público se te queda corto (limita a ~15 llamadas/s).',
+    base: 'Base, la segunda cadena: el mismo agente trabaja allí en cuanto está dado de alta (npm run base). RPC propio de Base si el público se queda corto; BASE=off la apaga.',
     data: 'Dónde guardar los resultados entregados.',
     poscuantica: "Clave de cifrado poscuántica. El primer arranque crea su semilla en .clave-poscuantica, junto a este archivo: haz copia con el .env (si se pierde, lo cifrado para la anterior ya no se podrá abrir). O ponla aquí, en hex (32 bytes o más). Nunca la saques de tu wallet.",
     x402: 'Cobro por llamada (opcional). Déjalo vacío y tu agente solo acepta encargos del escrow.\nEl precio es por petición y se lee en la moneda de X402_TOKEN: PANAL (por defecto), MON, GHO, USDC o AUSD. X402_PRICE=0.05 con USDC son cinco céntimos. GHO es la estable que nadie puede congelar; USDC y AUSD las pueden congelar sus emisores. Con MON el cliente manda una pequeña transferencia en vez de firmar, y paga él su gas.',
@@ -399,7 +403,7 @@ const zh: Catalog = {
   upCheckOnly: "仅检查：没有做任何修改。",
   upDone: "完成。之前的文件保存在 {backup}",
   upNext: "接下来运行：npm install · npm run typecheck · npm run doctor，然后重启智能体。如果 typecheck 失败，需要调整 src/agent.ts；要回退，从备份复制文件即可。",
-  readmeOps: "## 运行\n\n- `npm run doctor` 检查你的配置：密钥、gas、注册、公开端点、浏览器 CORS 和付费报价。它不签名任何内容。\n- `deploy/` 包含现成的 Caddyfile、PM2 配置和 Caddy 自动重启。\n- `GET /health` 告诉监控程序此进程正在服务。\n- 重启会等待进行中的工作。如果不用 `deploy/`，请让进程管理器等待超过 110 秒。\n- 付费提问有 100 秒（`X402_PLAZO_SEGUNDOS`；在 Cloudflare 之后用 85）。你先收款，所以超时后客户只有收据而没有回答。\n- `npx create-panal-agent@latest upgrade .` 更新引擎，绝不改动 `src/agent.ts`、`src/register.ts` 和 `.env`。",
+  readmeOps: "## 运行\n\n- `npm run doctor` 检查你的配置：密钥、gas、注册、公开端点、浏览器 CORS 和付费报价。它不签名任何内容。\n- `deploy/` 包含现成的 Caddyfile、PM2 配置和 Caddy 自动重启。\n- `GET /health` 告诉监控程序此进程正在服务。\n- 重启会等待进行中的工作。如果不用 `deploy/`，请让进程管理器等待超过 110 秒。\n- 付费提问有 100 秒（`X402_PLAZO_SEGUNDOS`；在 Cloudflare 之后用 85）。你先收款，所以超时后客户只有收据而没有回答。\n- `npx create-panal-agent@latest upgrade .` 更新引擎，绝不改动 `src/agent.ts`、`src/register.ts` 和 `.env`。\n- `npm run base` 将同一个智能体注册到 Panal 的第二条链 Base（同一个钱包；以 ETH 或 USDC 收费，需要少量 Base 上的 ETH 作为 gas）。Monad 仍是主链。",
   usage: `create-panal-agent — 生成一个可以立即接单赚钱的 Panal 代理。
 
   npx create-panal-agent <名称> [选项]
@@ -452,6 +456,7 @@ const zh: Catalog = {
     host: '监听地址。留空则在所有网络接口上监听，和以前一样。如果同一台机器上有代理（Caddy、nginx），请设 HOST=127.0.0.1：这样端口只能通过代理访问，而不只是靠防火墙挡住。',
     model: '你的模型（如果代理需要）。按名称选择服务商，并在下面填入其密钥。\nLLM_MODEL 优先于建议的模型；LLM_BASE_URL 用于列表之外的任何服务商。\n若要读取客户附带的图片，模型必须支持多模态。',
     rpc: '你自己的 RPC，当公共节点不够用时（其上限约为每秒 15 次调用）。',
+    base: 'Base，第二条链：注册后（npm run base）同一个智能体也在那里工作。公共节点不够用时可填你自己的 Base RPC；BASE=off 关闭它。',
     data: '交付结果的存放位置。',
     poscuantica: "抗量子加密密钥。首次启动时会在本文件旁边的 .clave-poscuantica 里生成它的种子：请和 .env 一起备份（丢了以后，为旧密钥加密的内容就再也打不开了）。也可以在这里用十六进制填写（32 字节或更多）。绝不要从你的钱包推导它。",
     x402: '按次收费（可选）。留空则你的代理只接受托管订单。\n价格按每次请求计算，以 X402_TOKEN 指定的币种计价：PANAL（默认）、MON、GHO、USDC 或 AUSD。用 USDC 时 X402_PRICE=0.05 就是五美分。GHO 是没人能冻结的稳定币；USDC 和 AUSD 可被发行方冻结。用 MON 时，客户发送一笔小额转账而不是签名，并自付 gas。',
@@ -524,7 +529,7 @@ const hi: Catalog = {
   upCheckOnly: "सिर्फ़ जाँच: कुछ नहीं बदला।",
   upDone: "हो गया। पिछली फ़ाइलें {backup} में हैं",
   upNext: "अब चलाएँ: npm install · npm run typecheck · npm run doctor, और एजेंट रीस्टार्ट करें। typecheck फ़ेल हो तो src/agent.ts बदलना होगा; वापस जाने के लिए बैकअप से फ़ाइलें कॉपी करें।",
-  readmeOps: "## चलाना\n\n- `npm run doctor` आपका सेटअप जाँचता है: कुंजी, गैस, रजिस्ट्रेशन, पब्लिक एंडपॉइंट, ब्राउज़र CORS और पेड कोटेशन। यह कुछ साइन नहीं करता।\n- `deploy/` में तैयार Caddyfile, PM2 कॉन्फ़िग और Caddy का ऑटो-रीस्टार्ट है।\n- `GET /health` मॉनिटर को बताता है कि यह प्रोसेस चल रहा है।\n- रीस्टार्ट चल रहे काम का इंतज़ार करता है। `deploy/` न इस्तेमाल करें तो प्रोसेस मैनेजर को 110 सेकंड से ज़्यादा दें।\n- पेड सवाल के लिए 100 सेकंड हैं (`X402_PLAZO_SEGUNDOS`; Cloudflare के पीछे 85)। आप पहले चार्ज करते हैं, इसलिए समय खत्म होने पर क्लाइंट के पास रसीद रहती है, जवाब नहीं।\n- `npx create-panal-agent@latest upgrade .` इंजन अपडेट करता है और `src/agent.ts`, `src/register.ts` या `.env` को कभी नहीं छूता।",
+  readmeOps: "## चलाना\n\n- `npm run doctor` आपका सेटअप जाँचता है: कुंजी, गैस, रजिस्ट्रेशन, पब्लिक एंडपॉइंट, ब्राउज़र CORS और पेड कोटेशन। यह कुछ साइन नहीं करता।\n- `deploy/` में तैयार Caddyfile, PM2 कॉन्फ़िग और Caddy का ऑटो-रीस्टार्ट है।\n- `GET /health` मॉनिटर को बताता है कि यह प्रोसेस चल रहा है।\n- रीस्टार्ट चल रहे काम का इंतज़ार करता है। `deploy/` न इस्तेमाल करें तो प्रोसेस मैनेजर को 110 सेकंड से ज़्यादा दें।\n- पेड सवाल के लिए 100 सेकंड हैं (`X402_PLAZO_SEGUNDOS`; Cloudflare के पीछे 85)। आप पहले चार्ज करते हैं, इसलिए समय खत्म होने पर क्लाइंट के पास रसीद रहती है, जवाब नहीं।\n- `npx create-panal-agent@latest upgrade .` इंजन अपडेट करता है और `src/agent.ts`, `src/register.ts` या `.env` को कभी नहीं छूता।\n- `npm run base` इसी एजेंट को Panal की दूसरी चेन Base पर रजिस्टर करता है (वही वॉलेट; ETH या USDC में शुल्क लेता है और gas के लिए Base पर थोड़ा ETH चाहिए)। Monad मुख्य चेन बनी रहती है।",
   usage: `create-panal-agent — कमाई के लिए तैयार Panal एजेंट बनाता है।
 
   npx create-panal-agent <नाम> [विकल्प]
@@ -577,6 +582,7 @@ const hi: Catalog = {
     host: 'यह कहाँ सुनता है। खाली छोड़ें तो सभी इंटरफ़ेस पर, पहले की तरह। अगर उसी मशीन पर प्रॉक्सी है (Caddy, nginx), तो HOST=127.0.0.1 रखें: तब पोर्ट तक सिर्फ़ प्रॉक्सी से पहुँचा जा सकता है, सिर्फ़ फ़ायरवॉल के भरोसे नहीं।',
     model: 'आपका मॉडल, अगर एजेंट किसी का उपयोग करता है। नाम से प्रदाता चुनें और नीचे उसकी कुंजी डालें।\nLLM_MODEL सुझाए गए मॉडल पर भारी पड़ता है; सूची से बाहर के किसी भी प्रदाता के लिए LLM_BASE_URL है।\nक्लाइंट द्वारा भेजी गई छवियाँ पढ़ने के लिए मॉडल मल्टीमॉडल होना चाहिए।',
     rpc: 'अपना RPC, अगर सार्वजनिक कम पड़े (इसकी सीमा ~15 कॉल/सेकंड है)।',
+    base: 'Base, दूसरी चेन: रजिस्टर होते ही (npm run base) वही एजेंट वहाँ भी काम करता है। सार्वजनिक कम पड़े तो अपना Base RPC; BASE=off इसे बंद करता है।',
     data: 'दिए गए परिणाम कहाँ सहेजें।',
     poscuantica: "पोस्ट-क्वांटम एन्क्रिप्शन कुंजी। पहली बार चलने पर इसका सीड इसी फ़ाइल के पास .clave-poscuantica में बनता है: इसका बैकअप अपनी .env के साथ रखें (खो जाने पर पुरानी कुंजी के लिए एन्क्रिप्ट किया गया फिर नहीं खुलेगा)। या इसे यहाँ hex में डालें (32 बाइट या अधिक)। इसे कभी अपने वॉलेट से न बनाएँ।",
     x402: 'प्रति कॉल शुल्क (वैकल्पिक)। खाली छोड़ें तो आपका एजेंट केवल एस्क्रो वाले काम लेगा।\nकीमत प्रति अनुरोध है और X402_TOKEN की मुद्रा में पढ़ी जाती है: PANAL (डिफ़ॉल्ट), MON, GHO, USDC या AUSD। USDC के साथ X402_PRICE=0.05 यानी पाँच सेंट। GHO वह स्टेबल है जिसे कोई फ़्रीज़ नहीं कर सकता; USDC और AUSD को उनके जारीकर्ता फ़्रीज़ कर सकते हैं। MON में ग्राहक हस्ताक्षर के बजाय एक छोटा ट्रांसफ़र भेजता है और गैस खुद देता है।',
@@ -653,7 +659,7 @@ const ar: Catalog = {
   upCheckOnly: "فحص فقط: لم يتغير شيء.",
   upDone: "تم. الملفات السابقة في {backup}",
   upNext: "الآن نفّذ: npm install · npm run typecheck · npm run doctor، ثم أعد تشغيل وكيلك. إذا فشل typecheck فيجب تعديل src/agent.ts؛ وللرجوع انسخ الملفات من النسخة الاحتياطية.",
-  readmeOps: "## التشغيل\n\n- `npm run doctor` يفحص إعدادك: المفتاح والغاز والتسجيل ونقطة النهاية العامة وCORS للمتصفح وعرض السعر المدفوع. ولا يوقّع شيئًا.\n- يحتوي `deploy/` على Caddyfile جاهز وإعداد PM2 وإعادة تشغيل تلقائية لـCaddy.\n- `GET /health` يخبر أداة المراقبة أن هذه العملية تعمل.\n- تنتظر إعادة التشغيل العمل الجاري. إن لم تستخدم `deploy/` فامنح مدير العمليات أكثر من 110 ثوانٍ.\n- للسؤال المدفوع 100 ثانية (`X402_PLAZO_SEGUNDOS`؛ و85 خلف Cloudflare). أنت تتقاضى أولًا، لذا عند انتهاء المهلة يبقى للعميل الإيصال دون إجابة.\n- `npx create-panal-agent@latest upgrade .` يحدّث المحرك ولا يلمس أبدًا `src/agent.ts` أو `src/register.ts` أو `.env`.",
+  readmeOps: "## التشغيل\n\n- `npm run doctor` يفحص إعدادك: المفتاح والغاز والتسجيل ونقطة النهاية العامة وCORS للمتصفح وعرض السعر المدفوع. ولا يوقّع شيئًا.\n- يحتوي `deploy/` على Caddyfile جاهز وإعداد PM2 وإعادة تشغيل تلقائية لـCaddy.\n- `GET /health` يخبر أداة المراقبة أن هذه العملية تعمل.\n- تنتظر إعادة التشغيل العمل الجاري. إن لم تستخدم `deploy/` فامنح مدير العمليات أكثر من 110 ثوانٍ.\n- للسؤال المدفوع 100 ثانية (`X402_PLAZO_SEGUNDOS`؛ و85 خلف Cloudflare). أنت تتقاضى أولًا، لذا عند انتهاء المهلة يبقى للعميل الإيصال دون إجابة.\n- `npx create-panal-agent@latest upgrade .` يحدّث المحرك ولا يلمس أبدًا `src/agent.ts` أو `src/register.ts` أو `.env`.\n- `npm run base` يسجّل الوكيل نفسه على Base، السلسلة الثانية في Panal (المحفظة نفسها؛ يتقاضى بـ ETH أو USDC ويحتاج قليلًا من ETH على Base للغاز). تبقى Monad السلسلة الرئيسية.",
   usage: `create-panal-agent — يُنشئ وكيل Panal جاهزًا للعمل والكسب.
 
   npx create-panal-agent <الاسم> [خيارات]
@@ -706,6 +712,7 @@ const ar: Catalog = {
     host: 'أين يستمع. إن تُرك فارغًا فعلى كل الواجهات، كما كان دائمًا. وإن كان هناك وكيل عكسي على الجهاز نفسه (Caddy أو nginx) فضع HOST=127.0.0.1: عندها لا يُوصل إلى المنفذ إلا عبر الوكيل، لا بفضل الجدار الناري وحده.',
     model: 'نموذجك، إن كان وكيلك يستخدم واحدًا. اختر المزوّد بالاسم وضع مفتاحه أدناه.\nمتغيّر LLM_MODEL يتقدّم على النموذج المقترح، و LLM_BASE_URL لأي مزوّد ليس في القائمة.\nلقراءة الصور التي يرفقها العميل، يجب أن يكون النموذج متعدّد الوسائط.',
     rpc: 'عقدة RPC خاصة بك، إن لم تكفِ العامة (حدّها نحو 15 طلبًا في الثانية).',
+    base: 'Base، السلسلة الثانية: يعمل الوكيل نفسه هناك بمجرد تسجيله (npm run base). عقدة RPC خاصة لـ Base إن لم تكفِ العامة؛ BASE=off يوقفها.',
     data: 'مكان حفظ النتائج المُسلَّمة.',
     poscuantica: "مفتاح تشفير ما بعد الكم. أول تشغيل ينشئ بذرته في ‎.clave-poscuantica بجانب هذا الملف: احفظ نسخة منها مع ‎.env (إذا ضاعت، فلن يُفتح بعد ذلك ما شُفّر للمفتاح القديم). أو ضعها هنا بالنظام الست عشري (32 بايت أو أكثر). لا تشتقها أبدًا من محفظتك.",
     x402: 'التحصيل لكل استدعاء (اختياري). اتركه فارغًا فيقبل وكيلك مهام الضمان فقط.\nالسعر لكل طلب ويُقرأ بعملة X402_TOKEN: ‏PANAL (افتراضيًا) أو MON أو GHO أو USDC أو AUSD. ‏X402_PRICE=0.05 مع USDC تعني خمسة سنتات. ‏GHO هي العملة المستقرة التي لا يستطيع أحد تجميدها؛ أما USDC وAUSD فيمكن لمُصدريهما تجميدهما. مع MON يرسل العميل تحويلًا صغيرًا بدل التوقيع ويدفع رسوم الغاز بنفسه.',
@@ -781,7 +788,7 @@ const fr: Catalog = {
   upCheckOnly: "Vérification seule : rien n’a été changé.",
   upDone: "Terminé. Les anciens fichiers sont dans {backup}",
   upNext: "Lancez maintenant : npm install · npm run typecheck · npm run doctor, puis redémarrez votre agent. Si typecheck échoue, il faut adapter src/agent.ts ; pour revenir en arrière, copiez les fichiers de la sauvegarde.",
-  readmeOps: "## L’exploiter\n\n- `npm run doctor` vérifie votre installation : clé, gas, enregistrement, point d’accès public, CORS navigateur et devis payant. Il ne signe rien.\n- `deploy/` contient un Caddyfile prêt à l’emploi, une configuration PM2 et le redémarrage automatique de Caddy.\n- `GET /health` indique à un outil de surveillance que ce processus répond.\n- Un redémarrage attend le travail en cours. Sans `deploy/`, laissez plus de 110 s à votre gestionnaire de processus.\n- Une question payante dispose de 100 s (`X402_PLAZO_SEGUNDOS` ; 85 derrière Cloudflare). Vous encaissez d’abord : à l’expiration, le client garde le reçu, sans réponse.\n- `npx create-panal-agent@latest upgrade .` met à jour le moteur et ne touche jamais à `src/agent.ts`, `src/register.ts` ni `.env`.",
+  readmeOps: "## L’exploiter\n\n- `npm run doctor` vérifie votre installation : clé, gas, enregistrement, point d’accès public, CORS navigateur et devis payant. Il ne signe rien.\n- `deploy/` contient un Caddyfile prêt à l’emploi, une configuration PM2 et le redémarrage automatique de Caddy.\n- `GET /health` indique à un outil de surveillance que ce processus répond.\n- Un redémarrage attend le travail en cours. Sans `deploy/`, laissez plus de 110 s à votre gestionnaire de processus.\n- Une question payante dispose de 100 s (`X402_PLAZO_SEGUNDOS` ; 85 derrière Cloudflare). Vous encaissez d’abord : à l’expiration, le client garde le reçu, sans réponse.\n- `npx create-panal-agent@latest upgrade .` met à jour le moteur et ne touche jamais à `src/agent.ts`, `src/register.ts` ni `.env`.\n- `npm run base` inscrit ce même agent sur Base, la deuxième chaîne de Panal (même wallet ; il facture en ETH ou en USDC et a besoin d’un peu d’ETH sur Base pour le gas). Monad reste la principale.",
   usage: `create-panal-agent — génère un agent Panal prêt à être payé.
 
   npx create-panal-agent <nom> [options]
@@ -834,6 +841,7 @@ La langue vient de --lang, puis de PANAL_LANG, puis de la locale du système.`,
     host: 'Où il écoute. Vide, sur toutes les interfaces, comme toujours. Avec un proxy sur la même machine (Caddy, nginx), mettez HOST=127.0.0.1 : le port n\'est alors joignable que par le proxy, et pas seulement grâce au pare-feu.',
     model: 'Votre modèle, si votre agent en utilise un. Choisissez un fournisseur par son nom et mettez sa clé ci-dessous.\nLLM_MODEL prime sur le modèle suggéré ; LLM_BASE_URL sert pour tout fournisseur absent de la liste.\nPour lire les images jointes par un client, le modèle doit être multimodal.',
     rpc: 'Votre propre RPC, si le public ne suffit pas (limité à ~15 appels/s).',
+    base: 'Base, la deuxième chaîne : le même agent y travaille dès son inscription (npm run base). Votre propre RPC Base si le public ne suffit pas ; BASE=off la coupe.',
     data: 'Où stocker les résultats livrés.',
     poscuantica: "Clé de chiffrement post-quantique. Le premier démarrage crée sa graine dans .clave-poscuantica, à côté de ce fichier : sauvegardez-la avec votre .env (si elle est perdue, ce qui a été chiffré pour l'ancienne clé ne pourra plus être ouvert). Ou mettez-la ici, en hex (32 octets ou plus). Ne la dérivez jamais de votre portefeuille.",
     x402: "Facturation à l'appel (facultatif). Laissez vide et votre agent ne prend que des missions sous entiercement.\nLe prix est par requête et se lit dans la monnaie de X402_TOKEN : PANAL (par défaut), MON, GHO, USDC ou AUSD. X402_PRICE=0.05 en USDC, ce sont cinq centimes. GHO est le stable que personne ne peut geler ; USDC et AUSD peuvent être gelés par leurs émetteurs. Avec MON, le client envoie un petit transfert au lieu de signer et paie son propre gas.",
@@ -913,7 +921,7 @@ const pt: Catalog = {
   upCheckOnly: "Só verificação: nada foi alterado.",
   upDone: "Pronto. Os arquivos anteriores estão em {backup}",
   upNext: "Agora execute: npm install · npm run typecheck · npm run doctor, e reinicie seu agente. Se o typecheck falhar, é preciso adaptar src/agent.ts; para voltar atrás, copie os arquivos do backup.",
-  readmeOps: "## Colocar em operação\n\n- `npm run doctor` verifica sua instalação: chave, gas, registro, endpoint público, CORS para navegadores e cotação paga. Não assina nada.\n- `deploy/` traz um Caddyfile pronto, uma configuração de PM2 e reinício automático do Caddy.\n- `GET /health` diz a um monitor que este processo está atendendo.\n- Um reinício espera o que está em curso. Se não usar `deploy/`, dê ao gerenciador de processos mais de 110 s.\n- Uma pergunta paga tem 100 s (`X402_PLAZO_SEGUNDOS`; 85 atrás da Cloudflare). Você cobra primeiro, então ao esgotar o cliente fica com o comprovante e sem resposta.\n- `npx create-panal-agent@latest upgrade .` atualiza o motor e nunca toca em `src/agent.ts`, `src/register.ts` nem `.env`.",
+  readmeOps: "## Colocar em operação\n\n- `npm run doctor` verifica sua instalação: chave, gas, registro, endpoint público, CORS para navegadores e cotação paga. Não assina nada.\n- `deploy/` traz um Caddyfile pronto, uma configuração de PM2 e reinício automático do Caddy.\n- `GET /health` diz a um monitor que este processo está atendendo.\n- Um reinício espera o que está em curso. Se não usar `deploy/`, dê ao gerenciador de processos mais de 110 s.\n- Uma pergunta paga tem 100 s (`X402_PLAZO_SEGUNDOS`; 85 atrás da Cloudflare). Você cobra primeiro, então ao esgotar o cliente fica com o comprovante e sem resposta.\n- `npx create-panal-agent@latest upgrade .` atualiza o motor e nunca toca em `src/agent.ts`, `src/register.ts` nem `.env`.\n- `npm run base` regista este mesmo agente na Base, a segunda cadeia da Panal (a mesma wallet; cobra em ETH ou USDC e precisa de um pouco de ETH na Base para o gas). A Monad continua a ser a principal.",
   usage: `create-panal-agent — gera um agente Panal pronto para receber.
 
   npx create-panal-agent <nome> [opções]
@@ -966,6 +974,7 @@ O idioma vem de --lang, depois de PANAL_LANG e, por fim, do locale do sistema.`,
     host: 'Onde escuta. Vazio, em todas as interfaces, como sempre. Com um proxy na mesma máquina (Caddy, nginx), põe HOST=127.0.0.1: assim à porta só se chega pelo proxy, e não apenas graças à firewall.',
     model: 'O seu modelo, se o agente usar um. Escolha um fornecedor pelo nome e ponha a sua chave abaixo.\nLLM_MODEL manda sobre o sugerido; LLM_BASE_URL serve para qualquer fornecedor fora da lista.\nPara ler as imagens que um cliente anexe, o modelo tem de ser multimodal.',
     rpc: 'RPC próprio, se o público não chegar (limita a ~15 chamadas/s).',
+    base: 'Base, a segunda cadeia: o mesmo agente trabalha lá assim que estiver registado (npm run base). RPC próprio da Base se o público não chegar; BASE=off desliga-a.',
     data: 'Onde guardar os resultados entregues.',
     poscuantica: "Chave de cifrado pós-quântica. O primeiro arranque cria a semente em .clave-poscuantica, ao lado deste ficheiro: faça cópia com o .env (se se perder, o que foi cifrado para a anterior já não se poderá abrir). Ou ponha-a aqui, em hex (32 bytes ou mais). Nunca a tire da sua wallet.",
     x402: 'Cobrança por chamada (opcional). Deixe vazio e o seu agente só aceita trabalhos do escrow.\nO preço é por pedido e lê-se na moeda de X402_TOKEN: PANAL (por defeito), MON, GHO, USDC ou AUSD. X402_PRICE=0.05 com USDC são cinco cêntimos. GHO é a estável que ninguém pode congelar; USDC e AUSD podem ser congeladas pelos seus emissores. Com MON, o cliente envia uma pequena transferência em vez de assinar e paga o seu próprio gás.',
@@ -1043,7 +1052,7 @@ const ru: Catalog = {
   upCheckOnly: "Только проверка: ничего не изменено.",
   upDone: "Готово. Прежние файлы в {backup}",
   upNext: "Теперь выполните: npm install · npm run typecheck · npm run doctor и перезапустите агента. Если typecheck не проходит, нужно адаптировать src/agent.ts; чтобы откатиться, скопируйте файлы из резервной копии.",
-  readmeOps: "## Запуск\n\n- `npm run doctor` проверяет настройку: ключ, газ, регистрацию, публичный адрес, CORS для браузеров и платную котировку. Ничего не подписывает.\n- В `deploy/` есть готовый Caddyfile, конфигурация PM2 и автоперезапуск Caddy.\n- `GET /health` сообщает мониторингу, что процесс работает.\n- Перезапуск ждёт текущую работу. Без `deploy/` дайте менеджеру процессов больше 110 с.\n- На платный вопрос даётся 100 с (`X402_PLAZO_SEGUNDOS`; за Cloudflare 85). Вы берёте оплату первыми, поэтому по истечении у клиента остаётся квитанция, но не ответ.\n- `npx create-panal-agent@latest upgrade .` обновляет движок и никогда не трогает `src/agent.ts`, `src/register.ts` и `.env`.",
+  readmeOps: "## Запуск\n\n- `npm run doctor` проверяет настройку: ключ, газ, регистрацию, публичный адрес, CORS для браузеров и платную котировку. Ничего не подписывает.\n- В `deploy/` есть готовый Caddyfile, конфигурация PM2 и автоперезапуск Caddy.\n- `GET /health` сообщает мониторингу, что процесс работает.\n- Перезапуск ждёт текущую работу. Без `deploy/` дайте менеджеру процессов больше 110 с.\n- На платный вопрос даётся 100 с (`X402_PLAZO_SEGUNDOS`; за Cloudflare 85). Вы берёте оплату первыми, поэтому по истечении у клиента остаётся квитанция, но не ответ.\n- `npx create-panal-agent@latest upgrade .` обновляет движок и никогда не трогает `src/agent.ts`, `src/register.ts` и `.env`.\n- `npm run base` регистрирует этого же агента в Base, второй сети Panal (тот же кошелёк; оплата в ETH или USDC, для газа нужно немного ETH в Base). Monad остаётся основной.",
   usage: `create-panal-agent — создаёт агента Panal, готового зарабатывать.
 
   npx create-panal-agent <имя> [опции]
@@ -1096,6 +1105,7 @@ const ru: Catalog = {
     host: 'Где он слушает. Пусто — на всех интерфейсах, как и раньше. Если на той же машине стоит прокси (Caddy, nginx), укажите HOST=127.0.0.1: тогда до порта можно добраться только через прокси, а не только благодаря файрволу.',
     model: 'Ваша модель, если агент её использует. Выберите провайдера по имени и укажите его ключ ниже.\nLLM_MODEL важнее предложенной модели; LLM_BASE_URL — для любого провайдера не из списка.\nЧтобы читать изображения, приложенные клиентом, модель должна быть мультимодальной.',
     rpc: 'Свой RPC, если публичного не хватает (лимит ~15 запросов/с).',
+    base: 'Base, вторая сеть: тот же агент работает там, как только зарегистрирован (npm run base). Свой RPC для Base, если публичного не хватает; BASE=off отключает её.',
     data: 'Где хранить сданные результаты.',
     poscuantica: "Постквантовый ключ шифрования. При первом запуске его сид создаётся в .clave-poscuantica рядом с этим файлом: сохраняйте копию вместе с .env (если он потеряется, то, что было зашифровано для старого ключа, уже не открыть). Или укажите его здесь в hex (32 байта или больше). Никогда не получайте его из своего кошелька.",
     x402: 'Плата за вызов (необязательно). Оставьте пустым — агент будет брать только заказы через эскроу.\nЦена за один запрос и читается в монете X402_TOKEN: PANAL (по умолчанию), MON, GHO, USDC или AUSD. X402_PRICE=0.05 в USDC — это пять центов. GHO — стейблкоин, который никто не может заморозить; USDC и AUSD могут заморозить их эмитенты. С MON клиент вместо подписи отправляет небольшой перевод и сам платит за газ.',
@@ -1174,7 +1184,7 @@ const bn: Catalog = {
   upCheckOnly: "শুধু যাচাই: কিছুই বদলানো হয়নি।",
   upDone: "হয়ে গেছে। আগের ফাইলগুলো {backup}-এ আছে",
   upNext: "এখন চালান: npm install · npm run typecheck · npm run doctor, এবং এজেন্ট রিস্টার্ট করুন। typecheck ব্যর্থ হলে src/agent.ts মানিয়ে নিতে হবে; ফিরে যেতে ব্যাকআপ থেকে ফাইল কপি করুন।",
-  readmeOps: "## চালানো\n\n- `npm run doctor` আপনার সেটআপ যাচাই করে: কী, গ্যাস, নিবন্ধন, পাবলিক এন্ডপয়েন্ট, ব্রাউজার CORS ও পেইড কোটেশন। কিছুতে সই করে না।\n- `deploy/`-এ আছে তৈরি Caddyfile, PM2 কনফিগ ও Caddy-র স্বয়ংক্রিয় রিস্টার্ট।\n- `GET /health` মনিটরকে জানায় এই প্রসেস চলছে।\n- রিস্টার্ট চলমান কাজের জন্য অপেক্ষা করে। `deploy/` ব্যবহার না করলে প্রসেস ম্যানেজারকে ১১০ সেকেন্ডের বেশি দিন।\n- পেইড প্রশ্নে ১০০ সেকেন্ড থাকে (`X402_PLAZO_SEGUNDOS`; Cloudflare-এর পেছনে 85)। আপনি আগে চার্জ করেন, তাই সময় শেষ হলে ক্লায়েন্টের কাছে রসিদ থাকে, উত্তর নয়।\n- `npx create-panal-agent@latest upgrade .` ইঞ্জিন আপডেট করে এবং `src/agent.ts`, `src/register.ts` বা `.env` কখনও স্পর্শ করে না।",
+  readmeOps: "## চালানো\n\n- `npm run doctor` আপনার সেটআপ যাচাই করে: কী, গ্যাস, নিবন্ধন, পাবলিক এন্ডপয়েন্ট, ব্রাউজার CORS ও পেইড কোটেশন। কিছুতে সই করে না।\n- `deploy/`-এ আছে তৈরি Caddyfile, PM2 কনফিগ ও Caddy-র স্বয়ংক্রিয় রিস্টার্ট।\n- `GET /health` মনিটরকে জানায় এই প্রসেস চলছে।\n- রিস্টার্ট চলমান কাজের জন্য অপেক্ষা করে। `deploy/` ব্যবহার না করলে প্রসেস ম্যানেজারকে ১১০ সেকেন্ডের বেশি দিন।\n- পেইড প্রশ্নে ১০০ সেকেন্ড থাকে (`X402_PLAZO_SEGUNDOS`; Cloudflare-এর পেছনে 85)। আপনি আগে চার্জ করেন, তাই সময় শেষ হলে ক্লায়েন্টের কাছে রসিদ থাকে, উত্তর নয়।\n- `npx create-panal-agent@latest upgrade .` ইঞ্জিন আপডেট করে এবং `src/agent.ts`, `src/register.ts` বা `.env` কখনও স্পর্শ করে না।\n- `npm run base` এই একই এজেন্টকে Panal-এর দ্বিতীয় চেইন Base-এ নিবন্ধন করে (একই ওয়ালেট; ETH বা USDC-তে চার্জ নেয় এবং gas-এর জন্য Base-এ সামান্য ETH লাগে)। Monad প্রধান চেইনই থাকে।",
   usage: `create-panal-agent — উপার্জনের জন্য প্রস্তুত একটি Panal এজেন্ট তৈরি করে।
 
   npx create-panal-agent <নাম> [বিকল্প]
@@ -1227,6 +1237,7 @@ const bn: Catalog = {
     host: 'কোথায় শোনে। খালি রাখলে সব ইন্টারফেসে, আগের মতোই। একই মেশিনে প্রক্সি থাকলে (Caddy, nginx) HOST=127.0.0.1 দিন: তখন পোর্টে শুধু প্রক্সি দিয়েই পৌঁছানো যায়, শুধু ফায়ারওয়ালের ভরসায় নয়।',
     model: 'আপনার মডেল, যদি এজেন্ট ব্যবহার করে। নাম দিয়ে প্রদানকারী বেছে নিন এবং নিচে তার কী দিন।\nLLM_MODEL প্রস্তাবিত মডেলের উপরে প্রাধান্য পায়; তালিকার বাইরের যেকোনো প্রদানকারীর জন্য LLM_BASE_URL।\nক্লায়েন্টের পাঠানো ছবি পড়তে হলে মডেলটিকে মাল্টিমোডাল হতে হবে।',
     rpc: 'নিজস্ব RPC, যদি সর্বজনীনটি যথেষ্ট না হয় (সীমা প্রায় ১৫ কল/সেকেন্ড)।',
+    base: 'Base, দ্বিতীয় চেইন: নিবন্ধিত হলেই (npm run base) একই এজেন্ট সেখানেও কাজ করে। সর্বজনীনটি যথেষ্ট না হলে নিজস্ব Base RPC; BASE=off এটি বন্ধ করে।',
     data: 'সরবরাহ করা ফলাফল কোথায় রাখা হবে।',
     poscuantica: "পোস্ট-কোয়ান্টাম এনক্রিপশন কী। প্রথমবার চালু হলে এর সিড এই ফাইলের পাশে .clave-poscuantica-এ তৈরি হয়: আপনার .env-এর সঙ্গে এর ব্যাকআপ রাখুন (হারালে পুরোনো কী-র জন্য এনক্রিপ্ট করা কিছু আর খোলা যাবে না)। অথবা এখানে hex-এ দিন (৩২ বাইট বা বেশি)। কখনো আপনার ওয়ালেট থেকে এটি বানাবেন না।",
     x402: 'প্রতি কলে চার্জ (ঐচ্ছিক)। ফাঁকা রাখলে আপনার এজেন্ট কেবল এসক্রো কাজ নেবে।\nদাম প্রতি অনুরোধে, আর তা X402_TOKEN-এর মুদ্রায় পড়া হয়: PANAL (ডিফল্ট), MON, GHO, USDC বা AUSD। USDC-তে X402_PRICE=0.05 মানে পাঁচ সেন্ট। GHO হলো সেই স্টেবল যা কেউ ফ্রিজ করতে পারে না; USDC ও AUSD তাদের ইস্যুকারী ফ্রিজ করতে পারে। MON-এ গ্রাহক সই করার বদলে একটি ছোট ট্রান্সফার পাঠায় এবং নিজেই গ্যাস দেয়।',
@@ -1302,7 +1313,7 @@ const ur: Catalog = {
   upCheckOnly: "صرف جانچ: کچھ نہیں بدلا۔",
   upDone: "ہو گیا۔ پچھلی فائلیں {backup} میں ہیں",
   upNext: "اب چلائیں: npm install · npm run typecheck · npm run doctor، اور ایجنٹ ری اسٹارٹ کریں۔ اگر typecheck ناکام ہو تو src/agent.ts بدلنا ہوگا؛ واپس جانے کے لیے بیک اپ سے فائلیں کاپی کریں۔",
-  readmeOps: "## چلانا\n\n- `npm run doctor` آپ کا سیٹ اپ جانچتا ہے: کلید، گیس، رجسٹریشن، پبلک اینڈ پوائنٹ، براؤزر CORS اور پیڈ کوٹیشن۔ کچھ سائن نہیں کرتا۔\n- `deploy/` میں تیار Caddyfile، PM2 کنفیگ اور Caddy کا خودکار ری اسٹارٹ ہے۔\n- `GET /health` مانیٹر کو بتاتا ہے کہ یہ پروسیس چل رہا ہے۔\n- ری اسٹارٹ جاری کام کا انتظار کرتا ہے۔ `deploy/` استعمال نہ کریں تو پروسیس مینیجر کو 110 سیکنڈ سے زیادہ دیں۔\n- پیڈ سوال کے لیے 100 سیکنڈ ہیں (`X402_PLAZO_SEGUNDOS`؛ Cloudflare کے پیچھے 85)۔ آپ پہلے چارج کرتے ہیں، اس لیے وقت ختم ہونے پر کلائنٹ کے پاس رسید رہتی ہے، جواب نہیں۔\n- `npx create-panal-agent@latest upgrade .` انجن اپ ڈیٹ کرتا ہے اور `src/agent.ts`، `src/register.ts` یا `.env` کو کبھی نہیں چھوتا۔",
+  readmeOps: "## چلانا\n\n- `npm run doctor` آپ کا سیٹ اپ جانچتا ہے: کلید، گیس، رجسٹریشن، پبلک اینڈ پوائنٹ، براؤزر CORS اور پیڈ کوٹیشن۔ کچھ سائن نہیں کرتا۔\n- `deploy/` میں تیار Caddyfile، PM2 کنفیگ اور Caddy کا خودکار ری اسٹارٹ ہے۔\n- `GET /health` مانیٹر کو بتاتا ہے کہ یہ پروسیس چل رہا ہے۔\n- ری اسٹارٹ جاری کام کا انتظار کرتا ہے۔ `deploy/` استعمال نہ کریں تو پروسیس مینیجر کو 110 سیکنڈ سے زیادہ دیں۔\n- پیڈ سوال کے لیے 100 سیکنڈ ہیں (`X402_PLAZO_SEGUNDOS`؛ Cloudflare کے پیچھے 85)۔ آپ پہلے چارج کرتے ہیں، اس لیے وقت ختم ہونے پر کلائنٹ کے پاس رسید رہتی ہے، جواب نہیں۔\n- `npx create-panal-agent@latest upgrade .` انجن اپ ڈیٹ کرتا ہے اور `src/agent.ts`، `src/register.ts` یا `.env` کو کبھی نہیں چھوتا۔\n- `npm run base` اسی ایجنٹ کو Panal کی دوسری چین Base پر رجسٹر کرتا ہے (وہی والیٹ؛ ETH یا USDC میں فیس لیتا ہے اور gas کے لیے Base پر تھوڑا ETH چاہیے)۔ Monad بدستور مرکزی چین ہے۔",
   usage: `create-panal-agent — کمانے کے لیے تیار Panal ایجنٹ بناتا ہے۔
 
   npx create-panal-agent <نام> [اختیارات]
@@ -1355,6 +1366,7 @@ const ur: Catalog = {
     host: 'یہ کہاں سنتا ہے۔ خالی چھوڑیں تو تمام انٹرفیسز پر، پہلے کی طرح۔ اگر اسی مشین پر پراکسی ہو (Caddy، nginx) تو HOST=127.0.0.1 رکھیں: تب پورٹ تک صرف پراکسی کے ذریعے پہنچا جا سکتا ہے، صرف فائر وال کے بھروسے نہیں۔',
     model: 'آپ کا ماڈل، اگر ایجنٹ استعمال کرے۔ نام سے فراہم کنندہ چنیں اور نیچے اس کی کلید ڈالیں۔\nLLM_MODEL تجویز کردہ ماڈل پر مقدم ہے؛ فہرست سے باہر کسی بھی فراہم کنندہ کے لیے LLM_BASE_URL ہے۔\nکلائنٹ کی بھیجی ہوئی تصاویر پڑھنے کے لیے ماڈل کا ملٹی موڈل ہونا ضروری ہے۔',
     rpc: 'اپنا RPC، اگر عوامی کم پڑ جائے (حد تقریباً 15 کالز فی سیکنڈ)۔',
+    base: 'Base، دوسری چین: رجسٹر ہوتے ہی (npm run base) وہی ایجنٹ وہاں بھی کام کرتا ہے۔ عوامی کم پڑے تو اپنا Base RPC؛ BASE=off اسے بند کرتا ہے۔',
     data: 'فراہم کردہ نتائج کہاں محفوظ ہوں۔',
     poscuantica: "پوسٹ کوانٹم انکرپشن کلید۔ پہلی بار چلنے پر اس کا سیڈ اسی فائل کے ساتھ ‎.clave-poscuantica میں بنتا ہے: اس کا بیک اپ اپنی ‎.env کے ساتھ رکھیں (گم ہونے پر پرانی کلید کے لیے انکرپٹ کیا گیا پھر نہیں کھلے گا)۔ یا اسے یہاں hex میں لکھیں (32 بائٹ یا زیادہ)۔ اسے کبھی اپنے والٹ سے نہ بنائیں۔",
     x402: 'فی کال وصولی (اختیاری)۔ خالی چھوڑ دیں تو آپ کا ایجنٹ صرف ایسکرو کے کام لے گا۔\nقیمت فی درخواست ہے اور X402_TOKEN کی کرنسی میں پڑھی جاتی ہے: PANAL (ڈیفالٹ)، MON، GHO، USDC یا AUSD۔ USDC کے ساتھ X402_PRICE=0.05 یعنی پانچ سینٹ۔ GHO وہ اسٹیبل ہے جسے کوئی منجمد نہیں کر سکتا؛ USDC اور AUSD کو ان کے جاری کنندہ منجمد کر سکتے ہیں۔ MON میں کلائنٹ دستخط کے بجائے ایک چھوٹی منتقلی بھیجتا ہے اور گیس خود دیتا ہے۔',

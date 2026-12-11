@@ -20,6 +20,7 @@
 
 import { encodeAbiParameters, keccak256, toBytes, type Address, type Hex } from 'viem';
 import type { TipoDeAgente } from './tipo.js';
+import { esDeBase, idDeBase } from './base.js';
 import {
   REVISION_MAXIMA_S,
   REVISION_MINIMA_S,
@@ -225,7 +226,9 @@ export function encargoDeLaCadena(id: bigint, j: Record<string, unknown>, versio
     const asignado = Number(j.state) !== EstadoTablon.Publicado && !/^0x0{40}$/i.test(agente);
     return {
       ...encargoDeLaCadena(id, { ...j, attested: false, refundPending: false, workerShareBps: 0 }),
-      escrowTaskId: asignado ? idDelV2_5(j.escrowTaskId as bigint) : 0n,
+      // La tarea, con el número de fuera de SU cadena: la del encargo (un
+      // encargo de Base, desde dos mil millones, crea tareas en el escrow de Base).
+      escrowTaskId: asignado ? (esDeBase(id) ? idDeBase(j.escrowTaskId as bigint) : idDelV2_5(j.escrowTaskId as bigint)) : 0n,
       version,
       ventanaRevisionS: Number(j.reviewWindow),
     };

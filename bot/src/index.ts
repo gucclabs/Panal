@@ -13,7 +13,7 @@
  *   DRY_RUN=true npm start   (prueba en seco, sin Telegram ni firmas)
  */
 
-import { loadConfig } from './config.js';
+import { configDelIndiceDeBase, loadConfig } from './config.js';
 import { createClients } from './chain.js';
 import { Store } from './store.js';
 import { Telegram } from './telegram.js';
@@ -54,9 +54,17 @@ async function main(): Promise<void> {
       cfg.tablonAddress,
       cfg.v2_5 ? { tablon: cfg.v2_5.tablon, usdc: cfg.v2_5.usdc } : null,
     );
+    // Base, en el mismo proceso: su propio índice (INDEX_DIR/base) y su RPC,
+    // servido por la misma API (`?cadena=base` y `?cadena=todas`).
+    const cfgBase = configDelIndiceDeBase(cfg);
+    const indexStoreBase =
+      cfgBase && cfgBase.v2_5
+        ? new IndexStore(cfgBase.indexDir, cfgBase.panalTokenAddress, null, { tablon: cfgBase.v2_5.tablon, usdc: cfgBase.v2_5.usdc }, 'ETH')
+        : null;
+    if (cfgBase) console.log(`   Índice de Base: ${cfgBase.indexDir} · RPC ${cfgBase.rpcUrl}`);
     let indexServer: Server | undefined;
     if (cfg.indexHttpPort > 0) {
-      indexServer = startIndexServer(cfg, indexStore);
+      indexServer = startIndexServer(cfg, indexStore, indexStoreBase);
     }
     const indexStop: StopSignal = { stopped: false };
     const indexShutdown = (signal: string) => {
@@ -64,11 +72,20 @@ async function main(): Promise<void> {
       indexStop.stopped = true;
       indexServer?.close();
       indexStore.saveState();
+      indexStoreBase?.saveState();
       setTimeout(() => process.exit(0), 1500).unref();
     };
     process.on('SIGINT', () => indexShutdown('SIGINT'));
     process.on('SIGTERM', () => indexShutdown('SIGTERM'));
-    await runIndexer(cfg, clients, indexStore, indexStop);
+    await Promise.all([
+      runIndexer(cfg, clients, indexStore, indexStop),
+      // Si Base falla al arrancar, Monad sigue: se dice y se deja.
+      cfgBase && indexStoreBase
+        ? runIndexer(cfgBase, createClients(cfgBase), indexStoreBase, indexStop).catch((err) => {
+            console.error(`[index:base] parado: ${err instanceof Error ? err.message : err}`);
+          })
+        : Promise.resolve(),
+    ]);
     return;
   }
 

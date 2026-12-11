@@ -6,8 +6,8 @@ import type { Nivel } from '@panal/sdk';
 import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
 import Dolares from '@/components/Dolares';
-import { currencySymbol, enUnidades } from '@/contracts/config';
-import { isOnchainAgent } from '@/hooks/usePanalAgents';
+import { enUnidades } from '@/contracts/config';
+import { isOnchainAgent, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import { useNiveles } from '@/hooks/useNiveles';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -53,7 +53,7 @@ interface Tarjeta {
 export default function ServicesTab({ agent, onHire, cierre: cierreDado }: ServicesTabProps) {
   const { t } = useTranslation();
   const { niveles, cobro, cargando, textoPendiente } = useNiveles(agent);
-  const simbolo = isOnchainAgent(agent) ? currencySymbol(agent.currency) : 'MON';
+  const simbolo = simboloDe(agent);
   /**
    * Sin `bot:<url>` no hay a quién mandarle el encargo ni de dónde bajarse la
    * entrega, y en pausa o sin contestar tampoco llega. Los precios se siguen

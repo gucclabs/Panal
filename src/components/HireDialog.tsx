@@ -17,6 +17,8 @@ import {
   MAX_PREGUNTA_CHARS,
   PLAZO_DE_PREGUNTA_HORAS,
   FEE_BPS_V2_5,
+  CADENA_BASE,
+  idDeBase,
   idDelV2_5,
   panalEscrowV2_5Abi,
   panalPricesAbi,
@@ -31,7 +33,9 @@ import {
 } from '@/lib/monedasDeContratacion';
 import { clavePublicaDe, hayAbridorPoscuantico, miDestinatario, nombreEnBuzon } from '@/lib/cifrado';
 import type { Destinatario } from '@panal/sdk';
-import { ensureActiveChain } from '@/lib/ensureChain';
+import { ensureChain } from '@/lib/ensureChain';
+import { comprobarTopes, FueraDeLosTopes } from '@/lib/pagarTrato';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import {
   briefSignMessage,
@@ -64,22 +68,25 @@ import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
 import { canalDe, isOnchainAgent, marcaDe, type Canal } from '@/hooks/usePanalAgents';
 import {
-  EXPLORER_TX,
   NATIVE_CURRENCY,
   PANAL_ESCROW_ADDRESS,
   PANAL_ESCROW_V2_ADDRESS,
   PANAL_REGISTRY_ADDRESS,
   PANAL_REGISTRY_V3_ADDRESS,
   PANAL_TOKEN_ADDRESS,
-  PANAL_ESCROW_V2_5_ADDRESS,
-  PANAL_PRICES_ADDRESS,
   V2_5_ENABLED,
   enUnidades,
   V2_ENABLED,
   activeChain,
-  currencySymbol,
+  cadenaDeClave,
+  clienteDe,
   decimalesDe,
-  publicClient,
+  escrowV3De,
+  explorerTxEn,
+  nombreDeCadena,
+  preciosDe,
+  registroDe,
+  simboloEn,
 } from '@/contracts/config';
 import { panalEscrowAbi, panalEscrowV2Abi, panalRegistryAbi, panalRegistryV2Abi, panalTokenAbi } from '@/contracts/abis';
 import { respondeElAgente } from '@/lib/reachability';
@@ -127,6 +134,14 @@ const DEADLINE_OPTIONS = [6, 24, 72, 168] as const;
  * así cada apertura empieza de cero. TODO es real: solo agentes on-chain y solo
  * con wallet conectada (fail-closed, sin sellado simulado).
  */
+/**
+ * La hora en segundos, fuera de los componentes: se lee al pagar (en el
+ * manejador), no al pintar, y así el linter de React no lo toma por impuro.
+ */
+function ahoraEnSegundos(): number {
+  return Date.now() / 1000;
+}
+
 export default function HireDialog({
   agent,
   open,
@@ -274,6 +289,22 @@ function HireWizard({
   /** La moneda de ese importe: el approve y el createTask tienen que hablar de la misma. */
   const monedaFirmada = useRef<Address | null>(null);
   const [accepted, setAccepted] = useState(false);
+  /**
+   * En qué cadena se contrata: Base o Monad. La principal si el agente está en
+   * ella (las cadenas del agente vienen con la principal primero). Todo lo que
+   * se lee y se firma desde aquí va a ESTA cadena: su registro, sus precios, su
+   * escrow y sus monedas.
+   */
+  const cadenasDelAgente = isOnchainAgent(agent) ? (agent.cadenas ?? [agent.cadena ?? activeChain.id]) : [activeChain.id];
+  // Con un borrador del asistente, la cadena en que lo presupuestó (si el
+  // agente está en ella): el precio de la página es el que se le dijo.
+  const delBorrador = borrador?.cadena ? cadenaDeClave(borrador.cadena) : null;
+  const [cadena, setCadena] = useState<number>(
+    delBorrador !== null && cadenasDelAgente.includes(delBorrador) ? delBorrador : (cadenasDelAgente[0] ?? activeChain.id),
+  );
+  const cliente = clienteDe(cadena);
+  /** Lo que el registro de ESTA cadena dice de él: su precio y su moneda ahí. null hasta leerlo. */
+  const [registroLeido, setRegistroLeido] = useState<{ priceWei: bigint; currency: Address } | null>(null);
   /** PanalPrices del agente (v2.5): sus precios en otras monedas. null si no hay o no se leyó. */
   const [precios25, setPrecios25] = useState<PreciosPorMoneda | null>(null);
   /** Cuántos niveles tiene en la ficha de la CADENA (las listas de PanalPrices van por ellos). */
@@ -284,7 +315,7 @@ function HireWizard({
   const [revisionH, setRevisionH] = useState<number>(72);
 
   /* ---------- contratación real (PanalEscrow) ---------- */
-  const { connected, connecting, wrongNetwork, switchToMonad, chainId, connect, address } = useWallet();
+  const { connected, connecting, wrongNetwork, chainId, connect, address } = useWallet();
 
   useEffect(() => {
     if (!address || !claveDelAgente) return;
@@ -299,8 +330,17 @@ function HireWizard({
   const { switchChainAsync } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
   const onchain = isOnchainAgent(agent);
-  /** Moneda del agente en el registro (v2): address(0) = MON, PANAL_TOKEN = $PANAL. */
-  const agentCurrency = (onchain ? agent.currency : NATIVE_CURRENCY) as Address;
+  /**
+   * Lo del agente en la cadena elegida, antes de leerla: lo que trajo el
+   * catálogo para esa cadena (`porCadena`), o lo de arriba si es la suya.
+   */
+  const delCatalogo = onchain
+    ? (agent.porCadena?.[cadena] ?? ((agent.cadena ?? activeChain.id) === cadena ? { priceWei: agent.priceWei, currency: agent.currency } : null))
+    : null;
+  /** Moneda del agente en el registro de esta cadena: address(0) = la nativa (MON o ETH). */
+  const agentCurrency = (registroLeido?.currency ?? delCatalogo?.currency ?? NATIVE_CURRENCY) as Address;
+  /** Su precio en el registro de esta cadena. */
+  const precioDelRegistro = registroLeido?.priceWei ?? delCatalogo?.priceWei ?? (onchain ? agent.priceWei : 0n);
   /**
    * Las monedas en que se le puede pagar: la del registro y, en el v2.5, las
    * que publique en PanalPrices cuadrando con sus niveles. Ver
@@ -312,20 +352,22 @@ function HireWizard({
     nivelesEnCadena,
     nivelesVisibles: niveles.length,
   };
-  const monedas = V2_5_ENABLED && onchain ? monedasParaContratar(datosMoneda) : [agentCurrency];
+  const monedas = V2_5_ENABLED && onchain ? monedasParaContratar(datosMoneda, cadena) : [agentCurrency];
   const monedaPago =
     moneda && monedas.some((m) => m.toLowerCase() === moneda.toLowerCase()) ? moneda : agentCurrency;
-  const isPanal = V2_ENABLED && monedaPago.toLowerCase() === PANAL_TOKEN_ADDRESS.toLowerCase();
+  // $PANAL solo existe en Monad: en Base, la misma dirección no es nada.
+  const isPanal = V2_ENABLED && cadena !== CADENA_BASE && monedaPago.toLowerCase() === PANAL_TOKEN_ADDRESS.toLowerCase();
   /** Se paga con un token (approve + createTask) y no con MON. */
   const esToken = V2_ENABLED && monedaPago.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
-  const symbol = currencySymbol(monedaPago);
+  // MON, $PANAL o USDC en Monad; ETH o USDC en Base.
+  const symbol = simboloEn(monedaPago, cadena);
   /**
    * Lo que se bloquea: el nivel elegido (o el precio del registro) en la
    * moneda del registro; en otra moneda, su precio de PanalPrices para ese
    * mismo nivel.
    */
   const nivelIdx = elegido ? Math.max(0, niveles.findIndex((n) => n.wei === elegido.wei)) : 0;
-  const precioRegistro = elegido?.wei ?? (isOnchainAgent(agent) ? agent.priceWei : 0n);
+  const precioRegistro = elegido?.wei ?? precioDelRegistro;
   const precioWei = importeEn(datosMoneda, monedaPago, nivelIdx, precioRegistro) ?? precioRegistro;
   /** El precio de un nivel en la moneda elegida, para la lista de niveles. */
   const precioDeNivel = (i: number, wei: bigint): bigint => importeEn(datosMoneda, monedaPago, i, wei) ?? wei;
@@ -336,7 +378,8 @@ function HireWizard({
     error: writeError,
     reset: resetWrite,
   } = useWriteContract();
-  const { confirming, mined, reverted, receipt } = useTxReceipt(realTxHash);
+  // Esperado en la cadena en que se firmó.
+  const { confirming, mined, reverted, receipt } = useTxReceipt(realTxHash, cadena);
 
   /* Paso approve previo (solo agentes en $PANAL): approve(escrowV2, price) */
   const [approvePhase, setApprovePhase] = useState<'idle' | 'approving' | 'approved'>('idle');
@@ -351,7 +394,7 @@ function HireWizard({
     confirming: approveConfirming,
     mined: approveMined,
     reverted: approveReverted,
-  } = useTxReceipt(approveTxHash);
+  } = useTxReceipt(approveTxHash, cadena);
 
   // Se pregunta una vez, al abrir. El diálogo se desmonta al cerrarse, así que
   // volver a entrar vuelve a preguntar y un agente recién actualizado se nota
@@ -361,12 +404,16 @@ function HireWizard({
     let vigente = true;
     void (async () => {
       try {
-        const meta = (await publicClient.readContract({
-          address: PANAL_REGISTRY_V3_ADDRESS,
+        // El registro de la cadena elegida: en Base, el suyo (otra dirección).
+        const meta = (await cliente.readContract({
+          address: registroDe(cadena),
           abi: panalRegistryV2Abi,
           functionName: 'getAgent',
           args: [agent.workerAddress],
-        })) as { metadataURI?: string; currency?: string };
+        })) as { metadataURI?: string; currency?: string; pricePerTask?: bigint };
+        if (vigente && meta.pricePerTask !== undefined && meta.currency !== undefined) {
+          setRegistroLeido({ priceWei: meta.pricePerTask, currency: meta.currency as Address });
+        }
         const botUrl = extractBotUrl(meta.metadataURI);
         if (vigente) {
           botUrlRef.current = botUrl;
@@ -405,14 +452,15 @@ function HireWizard({
         // Sus precios en otras monedas (v2.5). Sin ellos se paga en la del
         // registro, como siempre: no es motivo para no dejar contratar.
         if (V2_5_ENABLED) {
-          void publicClient
+          void cliente
             .readContract({
-              address: PANAL_PRICES_ADDRESS,
+              address: preciosDe(cadena),
               abi: panalPricesAbi,
               functionName: 'getAllPrices',
               args: [agent.workerAddress as Address],
             })
             .then((r) => {
+              // En Base, la primera lista es la de ETH y la de $PANAL va vacía.
               const [mon, panal, usdc] = r as readonly [readonly bigint[], readonly bigint[], readonly bigint[]];
               if (vigente) setPrecios25({ mon, panal, usdc });
             })
@@ -449,7 +497,22 @@ function HireWizard({
     return () => {
       vigente = false;
     };
-  }, [agent, i18n.language, borrador]);
+  }, [agent, i18n.language, borrador, cadena, cliente]);
+
+  /**
+   * Cambiar de cadena es cambiar de registro, de precios y de monedas: lo
+   * elegido en la otra no vale aquí (un nivel de 0,5 USDC en Base no es uno de
+   * 0,5 MON en Monad), así que se vuelve a leer todo y a elegir desde cero.
+   */
+  const elegirCadena = (c: number): void => {
+    if (c === cadena) return;
+    setRegistroLeido(null);
+    setPrecios25(null);
+    setNivelesEnCadena(0);
+    setMoneda(null);
+    setElegido(null);
+    setCadena(c);
+  };
 
   /** Si se pueden adjuntar grandes: van cifrados para los dos, así que hace falta su clave. */
   const puedeGrandes = recibeEnBuzon && !!claveDelAgente && !!address && isOnchainAgent(agent);
@@ -553,36 +616,39 @@ function HireWizard({
     // Guarda de red: verificar la chain REAL de la wallet (eth_chainId), no
     // solo el estado de wagmi, y re-verificar tras el cambio. Si no, la tx
     // falla con el error crudo de viem (chain de la wallet != chain objetivo).
-    const chainOk = await ensureActiveChain({ connected, chainId, switchChainAsync });
+    // A LA CADENA ELEGIDA: la wallet puede estar en la otra de Panal, y una
+    // firma en la equivocada mandaría el dinero a otro contrato (en Base, el
+    // escrow está donde en Monad vive otra cosa).
+    const chainOk = await ensureChain({ connected, chainId, switchChainAsync }, cadena);
     if (!chainOk) {
       toast(t('wallet.wrongChainToast'), {
-        description: t('wallet.wrongChainToastDesc', { network: `${activeChain.name} · ${activeChain.id}` }),
+        description: t('wallet.wrongChainToastDesc', { network: `${nombreDeCadena(cadena)} · ${cadena}` }),
       });
       return;
     }
     // Revalidar el precio on-chain justo antes de firmar: el agente puede
     // haberlo cambiado desde que se cargó la lista (protección económica).
     try {
-      const fresh = (await publicClient.readContract({
-        address: V2_ENABLED ? PANAL_REGISTRY_V3_ADDRESS : PANAL_REGISTRY_ADDRESS,
+      const fresh = (await cliente.readContract({
+        address: !V2_ENABLED ? PANAL_REGISTRY_ADDRESS : cadena === CADENA_BASE ? registroDe(cadena) : PANAL_REGISTRY_V3_ADDRESS,
         abi: V2_ENABLED ? panalRegistryV2Abi : panalRegistryAbi,
         functionName: 'getAgent',
         args: [agent.workerAddress],
       })) as { pricePerTask: bigint; currency?: string };
-      if (fresh.pricePerTask !== agent.priceWei || (V2_ENABLED && fresh.currency !== undefined && fresh.currency.toLowerCase() !== agentCurrency.toLowerCase())) {
-        toast.error(t('wallet.txError'));
+      if (fresh.pricePerTask !== precioDelRegistro || (V2_ENABLED && fresh.currency !== undefined && fresh.currency.toLowerCase() !== agentCurrency.toLowerCase())) {
+        toast.error(t('hire.precioCambio'));
         return;
       }
       // En otra moneda, lo mismo con PanalPrices: que no haya cambiado desde que se leyó.
       if (monedaPago.toLowerCase() !== agentCurrency.toLowerCase()) {
-        const lista = (await publicClient.readContract({
-          address: PANAL_PRICES_ADDRESS,
+        const lista = (await cliente.readContract({
+          address: preciosDe(cadena),
           abi: panalPricesAbi,
           functionName: 'getPrices',
           args: [agent.workerAddress as Address, monedaPago],
         })) as readonly bigint[];
         if (lista[Math.min(nivelIdx, lista.length - 1)] !== precioWei) {
-          toast.error(t('wallet.txError'));
+          toast.error(t('hire.precioCambio'));
           return;
         }
       }
@@ -599,9 +665,25 @@ function HireWizard({
      */
     const aBloquear = precioWei;
     // Por debajo del mínimo del escrow, el contrato revierte: se dice antes de firmar.
-    if (V2_5_ENABLED && aBloquear < minimoDelEscrowV2_5(monedaPago)) {
+    if (V2_5_ENABLED && aBloquear < minimoDelEscrowV2_5(monedaPago, cadena)) {
       toast.error(t('hire.bajoMinimo'));
       return;
+    }
+    // Los topes de Base (por encargo y en total), dichos antes de firmar: el
+    // escrow revertiría, y con el approve ya firmado.
+    try {
+      const fuera = await comprobarTopes(cadena, monedaPago, aBloquear, symbol === 'ETH' ? 'ETH' : 'USDC');
+      if (fuera) {
+        toast.error(
+          fuera.tope === 'encargo'
+            ? t('hire.topeEncargo', { maximo: formatMon(enUnidades(fuera.cabe, monedaPago), 6), moneda: symbol })
+            : t('hire.topeTotal', { maximo: formatMon(enUnidades(fuera.cabe, monedaPago), 6), moneda: symbol }),
+        );
+        return;
+      }
+    } catch (e) {
+      if (e instanceof FueraDeLosTopes) return;
+      // Sin poder leer los topes se sigue: el contrato tiene la última palabra.
     }
     importeFirmado.current = aBloquear;
     monedaFirmada.current = monedaPago;
@@ -621,13 +703,13 @@ function HireWizard({
     const taskHash = keccak256(toBytes(brief));
     saveTaskBrief(taskHash, preparado.enClaro); // caché local: el trabajador verá QUÉ se pidió
     if (brief !== preparado.enClaro) saveTaskSobre(taskHash, brief);
-    const deadline = BigInt(Math.floor(Date.now() / 1000) + deadlineHours * 3600);
+    const deadline = BigInt(Math.floor(ahoraEnSegundos()) + deadlineHours * 3600);
     if (V2_5_ENABLED) {
       // Escrow v2.5: plazo para aceptar, revisión elegida y tres monedas.
       if (!esToken) {
-        const tiempos = tiemposDeEncargo(Date.now() / 1000, deadlineHours, revisionH);
+        const tiempos = tiemposDeEncargo(ahoraEnSegundos(), deadlineHours, revisionH);
         writeContract({
-          address: PANAL_ESCROW_V2_5_ADDRESS,
+          address: escrowV3De(cadena),
           abi: panalEscrowV2_5Abi,
           functionName: 'createTask',
           args: [
@@ -642,7 +724,7 @@ function HireWizard({
             },
           ],
           value: aBloquear,
-          chainId: activeChain.id,
+          chainId: cadena,
         });
       } else {
         // $PANAL o USDC: primero approve(escrow v2.5, importe); el createTask
@@ -652,8 +734,8 @@ function HireWizard({
           address: monedaPago,
           abi: erc20Abi,
           functionName: 'approve',
-          args: [PANAL_ESCROW_V2_5_ADDRESS, aBloquear],
-          chainId: activeChain.id,
+          args: [escrowV3De(cadena), aBloquear],
+          chainId: cadena,
         });
       }
     } else if (!V2_ENABLED) {
@@ -707,7 +789,7 @@ function HireWizard({
     briefFirmado.current = brief;
     const taskHash = keccak256(toBytes(brief));
     saveTaskBrief(taskHash, briefEnClaro.current ?? brief); // caché local: el trabajador verá QUÉ se pidió
-    const deadline = BigInt(Math.floor(Date.now() / 1000) + deadlineHours * 3600);
+    const deadline = BigInt(Math.floor(ahoraEnSegundos()) + deadlineHours * 3600);
     // EL MISMO importe que aprobó `hire`, no uno recalculado: aquí sólo se
     // encadena lo que ya se decidió. El approve se firmó por esa cantidad y
     // createTask tiene que pedir exactamente esa.
@@ -715,9 +797,9 @@ function HireWizard({
     if (V2_5_ENABLED) {
       // Los tiempos se cuentan desde ahora, no desde el approve: el contrato
       // mira el reloj al minarse el createTask.
-      const tiempos = tiemposDeEncargo(Date.now() / 1000, deadlineHours, revisionH);
+      const tiempos = tiemposDeEncargo(ahoraEnSegundos(), deadlineHours, revisionH);
       writeContract({
-        address: PANAL_ESCROW_V2_5_ADDRESS,
+        address: escrowV3De(cadena),
         abi: panalEscrowV2_5Abi,
         functionName: 'createTask',
         args: [
@@ -732,7 +814,7 @@ function HireWizard({
           },
         ],
         value: 0n,
-        chainId: activeChain.id,
+        chainId: cadena,
       });
       return;
     }
@@ -836,7 +918,9 @@ function HireWizard({
       const enLaCadena = V2_5_ENABLED
         ? parseEventLogs({ abi: panalEscrowV2_5Abi, eventName: 'TaskCreated', logs: receipt.logs })[0]?.args?.taskId
         : parseEventLogs({ abi: panalEscrowV2Abi, eventName: 'TaskCreated', logs: receipt.logs })[0]?.args?.taskId;
-      const taskId = enLaCadena === undefined ? undefined : V2_5_ENABLED ? idDelV2_5(enLaCadena) : enLaCadena;
+      // En Base, más dos mil millones: el número de fuera dice la cadena.
+      const taskId =
+        enLaCadena === undefined ? undefined : cadena === CADENA_BASE ? idDeBase(enLaCadena) : V2_5_ENABLED ? idDelV2_5(enLaCadena) : enLaCadena;
       if (taskId === undefined) {
         // Sin id no hay a dónde mandar el brief. Antes se salía en silencio y
         // el cliente se quedaba mirando una pantalla de éxito sin saber que su
@@ -853,8 +937,8 @@ function HireWizard({
         botUrlRef.current ??
         extractBotUrl(
           (
-            (await publicClient.readContract({
-              address: PANAL_REGISTRY_V3_ADDRESS,
+            (await cliente.readContract({
+              address: registroDe(cadena),
               abi: panalRegistryV2Abi,
               functionName: 'getAgent',
               args: [agent.workerAddress],
@@ -891,7 +975,7 @@ function HireWizard({
       setBriefEstado('fallo');
       toast.warning(t('hire.step3.briefFailed'));
     }
-  }, [receipt, address, agent, componerBrief, adjuntos.length, grandes.length, subirAdjuntos, signMessageAsync, t]);
+  }, [receipt, address, agent, componerBrief, adjuntos.length, grandes.length, subirAdjuntos, signMessageAsync, t, cadena, cliente]);
 
   /* Push del brief al bot del agente (entrega máquina-a-máquina, headless).
      Tras minarse createTask: si el agente publica "bot:<url>" en su metadata
@@ -1164,6 +1248,33 @@ function HireWizard({
                       })}
                     </div>
                   )}
+                  {/* En qué cadena: solo si está en las dos. La principal va
+                      primero y es la elegida al abrir; la otra, a un toque. */}
+                  {cadenasDelAgente.length > 1 && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-[0.8125rem] font-medium text-ink-2">{t('hire.red')}</span>
+                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('hire.red')}>
+                        {cadenasDelAgente.map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            role="radio"
+                            aria-checked={c === cadena}
+                            onClick={() => elegirCadena(c)}
+                            className={cn(
+                              'inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[0.8125rem] font-medium transition-colors',
+                              c === cadena
+                                ? 'border-honey bg-honey-soft text-honey-deep'
+                                : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                            )}
+                          >
+                            <InsigniaDeCadena cadena={c} className="px-1.5" />
+                          </button>
+                        ))}
+                      </div>
+                      <span className="text-[0.75rem] text-ink-3">{t('hire.redAyuda')}</span>
+                    </div>
+                  )}
                   {/* En qué se paga: solo si el agente publica precio en más de
                       una moneda (PanalPrices, escrow v2.5). */}
                   {monedas.length > 1 && (
@@ -1183,7 +1294,7 @@ function HireWizard({
                                 : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
                             )}
                           >
-                            {currencySymbol(m)}
+                            {simboloEn(m, cadena)}
                           </button>
                         ))}
                       </div>
@@ -1448,11 +1559,11 @@ function HireWizard({
                       <ExternalLink size={12} />
                     </a>
                   </div>
-                  {onchain && connected && wrongNetwork ? (
+                  {onchain && connected && (wrongNetwork || chainId !== cadena) ? (
                     <div className="mt-1 flex flex-col gap-3">
                       <p className="flex items-start gap-2 rounded-xl border border-honey bg-honey-soft px-4 py-3 text-[0.8125rem] text-honey-deep">
                         <TriangleAlert size={15} className="mt-0.5 shrink-0" />
-                        {t('hire.step2.wrongNetwork')}
+                        {t('hire.step2.wrongNetwork', { red: nombreDeCadena(cadena) })}
                       </p>
                       <div className="flex gap-3">
                         <button
@@ -1464,10 +1575,10 @@ function HireWizard({
                         </button>
                         <button
                           type="button"
-                          onClick={switchToMonad}
-                          className="btn-monad inline-flex flex-1 px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+                          onClick={() => void switchChainAsync({ chainId: cadena }).catch(() => undefined)}
+                          className="btn-monad inline-flex flex-1 justify-center px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
                         >
-                          {t('nav.switchNetwork')}
+                          {t('nav.switchNetwork', { red: nombreDeCadena(cadena) })}
                         </button>
                       </div>
                     </div>
@@ -1486,8 +1597,9 @@ function HireWizard({
                         disabled={!accepted || signing || approveSigning}
                         className="flex-1 rounded-full bg-honey px-5 py-3 text-[0.875rem] font-semibold text-ink transition-colors hover:bg-honey-deep hover:text-paper disabled:opacity-40"
                       >
-                        {esToken
-                          ? t('hire.step2.signLockToken', { price: formatMon(price), symbol })
+                        {/* Con el símbolo siempre que no sea MON: en Base la nativa es ETH. */}
+                        {esToken || symbol !== 'MON'
+                          ? t('hire.step2.signLockToken', { price: formatMon(price, symbol === 'ETH' ? 6 : undefined), symbol })
                           : t('hire.step2.signLock', { price: formatMon(price) })}
                       </button>
                     </div>
@@ -1569,7 +1681,7 @@ function HireWizard({
                       </div>
                       {(realTxHash ?? approveTxHash) && (
                         <a
-                          href={EXPLORER_TX((realTxHash ?? approveTxHash)!)}
+                          href={explorerTxEn(cadena, (realTxHash ?? approveTxHash)!)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -1606,7 +1718,7 @@ function HireWizard({
                       </div>
                       {approveTxHash && (
                         <a
-                          href={EXPLORER_TX(approveTxHash)}
+                          href={explorerTxEn(cadena, approveTxHash)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -1631,7 +1743,7 @@ function HireWizard({
                       </div>
                       {realTxHash && (
                         <a
-                          href={EXPLORER_TX(realTxHash)}
+                          href={explorerTxEn(cadena, realTxHash)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -1671,7 +1783,7 @@ function HireWizard({
                       <div>
                         <p className="display-m text-ink">{t('hire.step3.sealed')}</p>
                         <p className="mt-1 text-[0.875rem] text-ink-2">
-                          {esToken
+                          {esToken || symbol !== 'MON'
                             ? t('hire.step3.sealedDescRealToken', { name: agent.name, price: formatMon(price), symbol })
                             : t('hire.step3.sealedDescReal', { name: agent.name, price: formatMon(price) })}
                         </p>
@@ -1730,7 +1842,7 @@ function HireWizard({
                         </Link>
                         {realTxHash && (
                           <a
-                            href={EXPLORER_TX(realTxHash)}
+                            href={explorerTxEn(cadena, realTxHash)}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"

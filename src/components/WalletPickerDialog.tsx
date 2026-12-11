@@ -3,11 +3,12 @@
  * varias wallets EVM disponibles (MetaMask, Trust Wallet, Rabby… detectadas
  * vía EIP-6963 o por conector dirigido). Cada entrada conecta con su
  * conector wagmi; con una sola wallet instalada se conecta directo y este
- * diálogo no llega a mostrarse.
+ * diálogo no llega a mostrarse, salvo la primera vez: abajo van los términos
+ * que se aceptan al conectar, y tienen que verse antes.
  */
 
 import { useTranslation } from 'react-i18next';
-import { Wallet } from 'lucide-react';
+import { ShieldCheck, Wallet } from 'lucide-react';
 import type { Connector } from 'wagmi';
 import {
   Dialog,
@@ -77,6 +78,23 @@ export default function WalletPickerDialog({
                 </button>
               );
             })}
+          </div>
+          {/* Lo que se acepta al conectar, y lo único que Panal nunca pide. */}
+          <div className="rounded-xl border border-line bg-cream/60 px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+            <p className="flex gap-2">
+              <ShieldCheck size={16} className="mt-0.5 shrink-0 text-olive" aria-hidden />
+              <span>{t('wallet.nuncaDoce')}</span>
+            </p>
+            <p className="mt-2 text-ink-3">
+              {t('wallet.alConectar')}{' '}
+              <a href="/terms" target="_blank" rel="noreferrer" className="font-medium text-honey-deep underline underline-offset-2">
+                {t('wallet.verTerminos')}
+              </a>
+              {' · '}
+              <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-honey-deep underline underline-offset-2">
+                {t('wallet.verPrivacidad')}
+              </a>
+            </p>
           </div>
         </div>
       </DialogContent>

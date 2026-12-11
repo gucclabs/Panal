@@ -131,6 +131,14 @@ dice('un permit de x402 se lee: a quién y cuánto', d.tipo === 'permit' && d.a 
 dice('y cuánto le queda', d.tipo === 'permit' && d.caduca > 240_000 && d.caduca <= 300_000);
 dice('un permit a nombre de otro, no', pu.describir('eth_signTypedData_v4', [yo, JSON.stringify(permit(otro, agente, 1n, plazo))], yo).tipo === 'bloqueada');
 dice('otros datos tipados, no', pu.describir('eth_signTypedData_v4', [yo, JSON.stringify(permit(yo, agente, 1n, plazo, 'Order'))], yo).tipo === 'bloqueada');
+// Del chat de la web pagando en Base: el dominio dice la cadena, y es la que se arma.
+const enBase = { ...permit(yo, agente, 50000n, plazo), domain: { name: 'USD Coin', version: '2', chainId: 8453, verifyingContract: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' } };
+d = pu.describir('eth_signTypedData_v4', [yo, JSON.stringify(enBase)], yo);
+dice('un permit en el USDC de Base se lee con su cadena', d.tipo === 'permit' && d.cadena === 8453 && d.importe === 50000n);
+dice(
+  'un permit para otra cadena (Ethereum), no',
+  pu.describir('eth_signTypedData_v4', [yo, JSON.stringify({ ...enBase, domain: { ...enBase.domain, chainId: 1 } })], yo).tipo === 'bloqueada',
+);
 
 const crear = encodeFunctionData({
   abi: panalEscrowV2Abi,
@@ -465,6 +473,77 @@ console.log('\nabrir lo poscuántico para la web');
   ses.cerrarSesion();
   dice('con la sesión cerrada no abre nada (la semilla ya no está)', lanza(() => abrirPartesConMiSemilla(yo, [parte], web.publica)));
   dice('y la semilla se borró', ses.semillaDeLaSesion(yo) === null && semilla.every((b) => b === 0));
+}
+
+// ── el tablón de Base: las mismas reglas que el de Monad, y cada uno en su cadena ──
+console.log('\nel tablón de Base');
+{
+  const B = 8453;
+  const tablonB = sdk.BASE_MAINNET.tablon;
+  const usdcB = sdk.BASE_MAINNET.usdc;
+  const ahora = Date.now();
+  politica.olvidarPermisos();
+  const postB = encodeFunctionData({
+    abi: sdk.panalTablonV2_5Abi,
+    functionName: 'post',
+    args: [{
+      taskHash: `0x${'01'.repeat(32)}`, advertHash: `0x${'02'.repeat(32)}`, category: 1, currency: usdcB,
+      amount: 5_000_000n, workDuration: 3600n, expiresAt: 1800000000n, mode: 0, applyWindow: 0n, chooseWindow: 0n,
+      experiencedOnly: false, relist: false, campaignId: `0x${'0'.repeat(64)}`, campaignCapPerAgent: 0, reviewWindow: 259200,
+    }],
+  });
+  let d = pu.describir('eth_sendTransaction', [{ from: yo, to: tablonB, data: postB }], yo, ahora, B);
+  dice('publicar en el tablón de Base se lee, con su cadena', d.tipo === 'tablon' && d.funcion === 'post' && d.importe === 5_000_000n && d.cadena === B);
+  dice('sin aceptar, la política no lo deja', lanza(() => politica.revisarTransaccion({ to: tablonB, data: postB, value: 0n }, ahora, B)));
+  pu.armar(d, ahora);
+  dice('aceptado, pasa', !lanza(() => politica.revisarTransaccion({ to: tablonB, data: postB, value: 0n }, ahora, B)));
+  dice('y una sola vez', lanza(() => politica.revisarTransaccion({ to: tablonB, data: postB, value: 0n }, ahora, B)));
+
+  // Lo aceptado para Base no se gasta en Monad (ni al revés).
+  const postNativa = (cur, amount) => encodeFunctionData({
+    abi: sdk.panalTablonV2_5Abi, functionName: 'post',
+    args: [{ taskHash: `0x${'01'.repeat(32)}`, advertHash: `0x${'02'.repeat(32)}`, category: 1, currency: cur, amount, workDuration: 3600n, expiresAt: 1800000000n, mode: 0, applyWindow: 0n, chooseWindow: 0n, experiencedOnly: false, relist: false, campaignId: `0x${'0'.repeat(64)}`, campaignCapPerAgent: 0, reviewWindow: 259200 }],
+  });
+  const enEth = postNativa(cfg.NATIVE_CURRENCY, 10n ** 15n);
+  politica.permitirTablon({ funcion: 'post', amount: 10n ** 15n, currency: cfg.NATIVE_CURRENCY, cadena: B }, ahora);
+  dice('un post en ETH aceptado para Base no vale en el tablón de Monad', lanza(() => politica.revisarTransaccion({ to: cfg.PANAL_TABLON_V2_5_ADDRESS, data: enEth, value: 10n ** 15n }, ahora)));
+  politica.permitirTablon({ funcion: 'post', amount: 10n ** 15n, currency: cfg.NATIVE_CURRENCY }, ahora);
+  dice('y uno aceptado para Monad no vale en el de Base', lanza(() => politica.revisarTransaccion({ to: tablonB, data: enEth, value: 10n ** 15n }, ahora, B)));
+  politica.olvidarPermisos();
+  politica.permitirTablon({ funcion: 'post', amount: 10n ** 15n, currency: cfg.NATIVE_CURRENCY, cadena: B }, ahora);
+  dice('con más ETH del aceptado, no', lanza(() => politica.revisarTransaccion({ to: tablonB, data: enEth, value: 10n ** 15n + 1n }, ahora, B)));
+  politica.olvidarPermisos();
+
+  // Elegir: el número de fuera en Base es +2e9; el 7 del v2.5 de Monad no vale por el 7 de Base.
+  const elegirB = encodeFunctionData({ abi: sdk.panalTablonV2_5Abi, functionName: 'choose', args: [7n, agente] });
+  d = pu.describir('eth_sendTransaction', [{ from: yo, to: tablonB, data: elegirB }], yo, ahora, B);
+  dice('elegir en Base se lee con su número de fuera (+2e9)', d.tipo === 'tablon' && d.jobId === 2_000_000_007n);
+  pu.armar(d, ahora);
+  dice('aceptado, pasa', !lanza(() => politica.revisarTransaccion({ to: tablonB, data: elegirB, value: 0n }, ahora, B)));
+  politica.permitirTablon({ funcion: 'choose', amount: 0n, currency: cfg.NATIVE_CURRENCY, jobId: 1_000_000_007n, agente, cadena: B }, ahora);
+  dice('el 7 del v2.5 de Monad no vale por el 7 de Base', lanza(() => politica.revisarTransaccion({ to: tablonB, data: elegirB, value: 0n }, ahora, B)));
+  politica.olvidarPermisos();
+
+  // USDC de Base al tablón: solo lo aceptado; a otro, nunca.
+  const usdcAlTablonB = encodeFunctionData({ abi: erc20, functionName: 'approve', args: [tablonB, 5_000_000n] });
+  d = pu.describir('eth_sendTransaction', [{ from: yo, to: usdcB, data: usdcAlTablonB }], yo, ahora, B);
+  dice('aprobar USDC de Base al tablón se lee', d.tipo === 'aprobar' && d.para === 'tablon' && d.cadena === B);
+  dice('sin aceptar, no pasa', lanza(() => politica.revisarTransaccion({ to: usdcB, data: usdcAlTablonB, value: 0n }, ahora, B)));
+  pu.armar(d, ahora);
+  dice('aceptado, pasa', !lanza(() => politica.revisarTransaccion({ to: usdcB, data: usdcAlTablonB, value: 0n }, ahora, B)));
+  const usdcBAOtro = encodeFunctionData({ abi: erc20, functionName: 'approve', args: [otro, 1n] });
+  dice('aprobar USDC de Base a cualquiera, bloqueado', pu.describir('eth_sendTransaction', [{ from: yo, to: usdcB, data: usdcBAOtro }], yo, ahora, B).tipo === 'bloqueada');
+  const usdcBFuera = encodeFunctionData({ abi: erc20, functionName: 'transfer', args: [otro, 1n] });
+  dice('mandar USDC de Base a otro por la web, bloqueado', pu.describir('eth_sendTransaction', [{ from: yo, to: usdcB, data: usdcBFuera }], yo, ahora, B).tipo === 'bloqueada');
+  const topesB = encodeFunctionData({ abi: sdk.panalTablonV2_5Abi, functionName: 'setCaps', args: [usdcB, 1n, 1n] });
+  dice('lo del dueño del tablón de Base, bloqueado', pu.describir('eth_sendTransaction', [{ from: yo, to: tablonB, data: topesB }], yo, ahora, B).tipo === 'bloqueada');
+  const preciosB = encodeFunctionData({ abi: sdk.panalPricesAbi, functionName: 'setPrices', args: [usdcB, [1_000_000n]] });
+  d = pu.describir('eth_sendTransaction', [{ from: yo, to: sdk.BASE_MAINNET.prices, data: preciosB }], yo, ahora, B);
+  dice('poner precios en Base se lee', d.tipo === 'precios' && d.cadena === B);
+  dice('con ETH pegado a los precios, bloqueado', pu.describir('eth_sendTransaction', [{ from: yo, to: sdk.BASE_MAINNET.prices, data: preciosB, value: '0x1' }], yo, ahora, B).tipo === 'bloqueada');
+  // La dirección del tablón de Base en Monad es otro contrato: no se trata como tablón.
+  dice('el tablón de Base pedido en Monad, bloqueado', pu.describir('eth_sendTransaction', [{ from: yo, to: tablonB, data: postB }], yo, ahora).tipo === 'bloqueada');
+  politica.olvidarPermisos();
 }
 
 politica.olvidarPermisos();

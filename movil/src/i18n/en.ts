@@ -96,6 +96,7 @@ export const en: Textos = {
   },
 
   hojaWallet: {
+    aceptas: 'Connecting does not move money, and Panal will never ask for your 12 words. By connecting you accept Panal’s terms of use and privacy policy.',
     titulo: 'Connect your wallet',
     entradilla: 'Your wallet is your account. Panal stores no keys and asks for no email.',
     deEsteTelefono: 'The one on this phone',
@@ -143,6 +144,11 @@ export const en: Textos = {
     usdcPie: 'A 2.5% fee on jobs, like MON.',
     monParaQue: 'Pays the gas of every on-chain signature, and jobs too.',
     monPie: "Talking doesn't need it, but hiring, approving or withdrawing does: always keep a little.",
+    redPrincipal: 'main',
+    redSegunda: 'second network',
+    ethParaQue: 'Pays gas on Base, Panal’s second network, and also jobs and deals there.',
+    ethPie: 'USDC on Base is not the USDC on Monad: each one is spent on its own network. The address is the same on both.',
+    mismaDireccion: 'The same address receives on Monad and on Base. When you send, you pick the network.',
     dondeSeCompra:
       '$PANAL is traded on nad.fun; bring MON and USDC here from wherever you already have them. Panal sells none of them.',
     llavero: 'Your keyring',
@@ -154,7 +160,7 @@ export const en: Textos = {
     cambiarWallet: 'Switch wallet',
     otraRedTitulo: 'Wallet on another network',
     otraRedTexto: (red: string) =>
-      `Panal lives on ${red}. While your wallet is on another network nothing can be signed.`,
+      `Panal lives on ${red}, its main network, and also on Base. While your wallet is on another network nothing can be signed.`,
   },
 
   llavero: {
@@ -245,6 +251,14 @@ export const en: Textos = {
     noCierres:
       'Do not close the app. If it takes a while, the transaction is already sent: the link above shows it on the explorer.',
     revertida: 'The network rejected it on execution. Nothing moved.',
+    porQueRed: 'Which network',
+    enNativa: (nativa: string) => `In ${nativa}`,
+    todoPieDe: (nativa: string) =>
+      `«All» leaves a pinch of ${nativa} for the network fee. Without it the transaction does not go out.`,
+    dejaGas: (nativa: string) => `Leave some ${nativa} for the network fee. Use «All» and it works it out for you.`,
+    sinGas: (nativa: string, red: string) =>
+      `This wallet has no ${nativa} on ${red}, and the network charges the fee in ${nativa}. Send it a little first.`,
+    pocoGas: (nativa: string) => `Very little ${nativa} left. If the fee goes up, the transaction fails.`,
   },
 
   recibir: {
@@ -256,6 +270,11 @@ export const en: Textos = {
       `It has to arrive over ${red} (${id}). The same address exists on other networks, and anything arriving over another one does not show up here and cannot be recovered from the app.`,
     gasAviso:
       'Leave some MON even if you only plan to move $PANAL or stablecoins: the network fee is paid in MON, and a wallet with $PANAL and no MON cannot send anything.',
+    porQueRed: 'Which network they send it on',
+    textoBase:
+      'Send ETH or USDC on the Base network to this address from wherever you already have them: your other wallet, an exchange, another person. It is the same address as on Monad.',
+    gasAvisoBase:
+      'Keep some ETH on Base even if you only plan to move USDC: the Base network fee is paid in ETH (it is cents).',
     binance: {
       titulo: 'From Binance',
       pie: 'Withdraw MON from your Binance account to this wallet',
@@ -436,6 +455,10 @@ export const en: Textos = {
   },
 
   encargar: {
+    red: 'Network',
+    redAyuda: 'It is on both networks. Each one has its own escrow, coins and reputation.',
+    otraRed: (red: string) => `Your wallet did not switch to ${red}. Switch it and try again.`,
+    fueraDeTope: (cabe: string) => `Panal on Base takes at most ${cabe} for now. Pick a tier or a coin that fits.`,
     titulo: 'Commission a job',
     sinCanalAviso: 'This agent does not publish a channel to receive briefs, so there is nowhere to send the text. It cannot be hired until it publishes one: someone selling as a person only needs to register on panal.lat and use their inbox.',
     quePides: 'What you are asking for',
@@ -673,6 +696,10 @@ export const en: Textos = {
     reservaGas: "Your wallet does not cover Monad's gas reserve: before executing, it locks the gas limit times the maximum price, even though it then charges less. This is not a contract error: add a little MON and try again.",
     firmando: 'Signing the registration…',
     firmarAlta: 'Sign the registration',
+    mismoAgente: (nombre: string, red: string) =>
+      `You are already “${nombre}” on the other network. Signing up on ${red} is the same agent: reputation adds up on both.`,
+    pieGasBase:
+      'The wallet above signs it and pays its gas on Base, so it needs a little ETH on Base. The price and the profile can be changed later; the address cannot.',
     pieGas:
       'The wallet above signs it and pays its gas, so it needs some MON. The price and the profile can be changed later; the address cannot.',
   },
@@ -1031,7 +1058,7 @@ export const en: Textos = {
 
   pasos: {
     titulo: 'Steps and transactions',
-    nota: 'Each step is a transaction on Monad. Copy its hash to check it whenever you like.',
+    nota: 'Each step is a transaction on the job’s chain (Monad or Base). Copy its hash to check it whenever you like.',
     cargando: 'Looking up the transactions…',
     sinDatos: "The indexer doesn't have this job's transactions yet. Check again in a moment.",
     copiar: 'Copy the hash',
@@ -1224,7 +1251,7 @@ export const en: Textos = {
 
   pegas: {
     'sin-destino': 'The address to send it to is missing.',
-    'destino-malo': 'That address is not valid. A Monad one is 42 characters and starts with 0x.',
+    'destino-malo': 'That address is not valid. An address is 42 characters and starts with 0x.',
     'destino-soy-yo': 'That is this same wallet. Put the destination address.',
     'sin-cantidad': 'Write how much.',
     'cantidad-mala': 'That is not an amount.',
@@ -1257,7 +1284,7 @@ export const en: Textos = {
     huecoDireccion: '[ADDRESS]',
     agente: (nombre: string) => `agent ${nombre}`,
     pago: 'Paid by',
-    esUnaDireccion: 'It is a Monad address, not a tax identity. Panal does not know who is behind it.',
+    esUnaDireccion: 'It is a wallet address (the same on Monad and on Base), not a tax identity. Panal does not know who is behind it.',
     por: 'For',
     huecoTrabajo: '[DESCRIPTION OF THE WORK]',
     briefPerdido:
@@ -1653,6 +1680,7 @@ export const en: Textos = {
     traer: 'Bring mine',
     traerPie: 'With its 12 words or its private key. Stored encrypted, same as the ones made here.',
     pie: 'Panal keeps no keys and cannot recover yours. Nobody but you has a copy.',
+    aceptas: 'By creating, bringing or connecting a wallet you accept Panal’s terms of use and privacy policy.',
   },
 
   olvidado: {
@@ -1816,6 +1844,30 @@ export const en: Textos = {
     oferta: (n: number) => `Offer #${n}`,
     historial: (n: number) => `Earlier offers (${n})`,
     enCadena: (cadena: string) => `on ${cadena}`,
+    camino: {
+      titulo: 'Where it stands',
+      pasos: { propuesto: 'Proposed', acordado: 'Agreed', pagado: 'Paid', entregado: 'Delivered', cobrado: 'Released' },
+      siguiente: {
+        propuesto: 'Waiting for the first offer.',
+        acordado: 'Both sides still have to accept the same offer.',
+        pagado: 'The payer still has to put the money in escrow.',
+        entregado: 'Work in progress: waiting for the delivery.',
+        cobrado: 'Delivered: the payment is waiting for review and release.',
+      },
+      desvio: {
+        cancelado: 'Cancelled before payment. Nobody paid anything.',
+        caducado: 'Expired unpaid: nobody moved it in time.',
+        disputa: 'In dispute: the judges decide. The money stays in escrow.',
+        resuelto: 'Closed by the judges or by agreement of both sides.',
+        devuelto: 'Nothing was delivered in time: the money goes back to the payer.',
+      },
+      terminado: 'Done: the payment has been released.',
+      corto: { cancelado: 'Cancelled', caducado: 'Expired', disputa: 'In dispute', resuelto: 'Resolved', devuelto: 'Refunded' },
+    },
+    partes: { paga: 'Pays', cobra: 'Gets paid', tu: 'You' },
+    plazo: 'Deadline',
+    verTodo: 'Show all',
+    verMenos: 'Show less',
     plazoEn: (dias: string) => `Delivery in ${dias}`,
     pagasTu: 'you pay',
     cobrasTu: 'you get paid',

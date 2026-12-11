@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { formatUnits } from 'viem';
-import { EXPLORER_TX, activeChain } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
+import { BASE_ENABLED, CADENA_PRINCIPAL, CADENA_SECUNDARIA, CADENAS_DE_PANAL, explorerTxEn, nombreDeCadena } from '@/contracts/config';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
 import { pegar } from '~/lib/wallets';
 import { cuentaDe } from '~/lib/llavero';
 import type { Llave, WalletGuardada } from '~/lib/llavero';
-import { MONEDAS_ENVIO, maximo, monedaEnvio, revisar } from '@/lib/envio';
+import { maximo, monedaEnvio, monedasEnvioEn, nativaDeEnvio, revisar } from '@/lib/envio';
 import type { Moneda } from '@/lib/envio';
 import { enviar, esperar } from '~/lib/enviar';
 import { vibrar } from '~/lib/tacto';
@@ -43,7 +44,23 @@ export default function HojaEnviar({
   onHecho: () => void;
   T: Textos;
 }): React.ReactElement {
-  const [moneda, setMoneda] = useState<Moneda>('MON');
+  /**
+   * Por qué red sale: Monad o Base. La principal, salvo que esta wallet no
+   * tenga nada allí y sí en la otra: abrir en una cadena vacía haría pensar
+   * que el dinero se ha ido.
+   */
+  const sinNadaEnBase = !saldos.base || (saldos.base.eth === 0n && saldos.base.usdc === 0n);
+  const sinNadaEn = (c: number): boolean => (c === CADENA_BASE ? sinNadaEnBase : saldos.mon === 0n);
+  const [cadena, setCadena] = useState<number>(
+    BASE_ENABLED && CADENA_SECUNDARIA !== null && sinNadaEn(CADENA_PRINCIPAL) && !sinNadaEn(CADENA_SECUNDARIA)
+      ? CADENA_SECUNDARIA
+      : CADENA_PRINCIPAL,
+  );
+  const enBase = cadena === CADENA_BASE;
+  const nativa = nativaDeEnvio(cadena);
+  const [monedaElegida, setMoneda] = useState<Moneda>(nativa);
+  // Una moneda de la otra red no vale en esta: al cambiar, la nativa.
+  const moneda: Moneda = monedasEnvioEn(cadena).some((m) => m.simbolo === monedaElegida) ? monedaElegida : nativa;
   const [destino, setDestino] = useState('');
   const [importe, setImporte] = useState('');
   const [paso, setPaso] = useState<'escribir' | 'confirmar' | 'yendo' | 'hecho'>('escribir');
@@ -52,18 +69,35 @@ export default function HojaEnviar({
 
   /** El saldo de cada moneda, y las que se ofrecen: MON y $PANAL siempre, las estables si hay. */
   const saldoDe = (m: Moneda): bigint =>
-    m === 'MON' ? saldos.mon : m === '$PANAL' ? saldos.panal : (saldos.estables.find((e) => e.simbolo === m)?.valor ?? 0n);
-  const ofrecidas = MONEDAS_ENVIO.map((m) => m.simbolo).filter((m) => m === 'MON' || m === '$PANAL' || saldoDe(m) > 0n);
+    enBase
+      ? m === 'ETH'
+        ? (saldos.base?.eth ?? 0n)
+        : m === 'USDC'
+          ? (saldos.base?.usdc ?? 0n)
+          : 0n
+      : m === 'MON'
+        ? saldos.mon
+        : m === '$PANAL'
+          ? saldos.panal
+          : (saldos.estables.find((e) => e.simbolo === m)?.valor ?? 0n);
+  /** El de la nativa de esta red, que paga el gas. */
+  const saldoNativa = enBase ? (saldos.base?.eth ?? 0n) : saldos.mon;
+  const ofrecidas = enBase
+    ? monedasEnvioEn(cadena).map((m) => m.simbolo)
+    : monedasEnvioEn(cadena)
+        .map((m) => m.simbolo)
+        .filter((m) => m === 'MON' || m === '$PANAL' || saldoDe(m) > 0n);
   const saldo = saldoDe(moneda);
-  const { decimales } = monedaEnvio(moneda);
+  const { decimales } = monedaEnvio(moneda, cadena);
 
   const chequeo = revisar({
     moneda,
     importe,
     destino,
     mio: wallet.direccion,
-    saldoMon: saldos.mon,
+    saldoMon: saldoNativa,
     saldo,
+    cadena,
   });
 
   const alPegar = async (): Promise<void> => {
@@ -80,7 +114,7 @@ export default function HojaEnviar({
   };
 
   const alTodo = (): void => {
-    const m = maximo(moneda, saldos.mon, saldo);
+    const m = maximo(moneda, saldoNativa, saldo, cadena);
     // Con la coma, que es lo que la casilla acepta y lo que se lee en español.
     setImporte(formatUnits(m, decimales).replace('.', ','));
   };
@@ -94,6 +128,7 @@ export default function HojaEnviar({
       moneda,
       wei: chequeo.wei,
       destino: destino.trim() as `0x${string}`,
+      cadena,
     });
     if (!r.ok) {
       setPega(T.pegas[r.pega]);
@@ -102,7 +137,7 @@ export default function HojaEnviar({
     }
     setHash(r.hash);
     try {
-      const bien = await esperar(r.hash);
+      const bien = await esperar(r.hash, cadena);
       vibrar(bien ? 'exito' : 'error');
       if (!bien) {
         setPega(T.enviar.revertida);
@@ -144,7 +179,7 @@ export default function HojaEnviar({
 
         {hash && (
           <a
-            href={EXPLORER_TX(hash)}
+            href={explorerTxEn(cadena, hash)}
             target="_blank"
             rel="noreferrer"
             className="pulsable tocable flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
@@ -186,8 +221,8 @@ export default function HojaEnviar({
           {/* Sin redondear: lo que se lee aquí es exactamente lo que se firma. */}
           <Fila etiqueta={T.enviar.cantidad} valor={`${exacto(chequeo.wei, decimales)} ${moneda}`} destacada />
           <Fila etiqueta={T.enviar.desde} pie={wallet.nombre} valor={corta(wallet.direccion)} />
-          <Fila etiqueta={T.enviar.red} valor={activeChain.name} />
-          <Fila etiqueta={T.enviar.comision} pie={T.enviar.comisionPie} valor={T.enviar.enMon} />
+          <Fila etiqueta={T.enviar.red} valor={nombreDeCadena(cadena)} />
+          <Fila etiqueta={T.enviar.comision} pie={T.enviar.comisionPie} valor={T.enviar.enNativa(nativa)} />
         </Tarjeta>
 
         <Nota tono="miel">{T.enviar.sinVuelta}</Nota>
@@ -212,6 +247,34 @@ export default function HojaEnviar({
 
   return (
     <Hoja abierta titulo={T.enviar.titulo(wallet.nombre)} onCerrar={onCerrar}>
+      {CADENAS_DE_PANAL.length > 1 && (
+        <>
+          <p className="mt-3 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.enviar.porQueRed}</p>
+          <div className="mt-2 flex gap-2" role="radiogroup" aria-label={T.enviar.porQueRed}>
+            {CADENAS_DE_PANAL.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={cadena === c}
+                onClick={() => {
+                  setCadena(c);
+                  setImporte('');
+                }}
+                className={`pulsable tocable grow rounded-full border py-2 text-[13px] font-semibold ${
+                  cadena === c
+                    ? c === CADENA_BASE
+                      ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
+                      : 'border-monad bg-monad/15 text-ink'
+                    : 'border-line text-ink-3'
+                }`}
+              >
+                {nombreDeCadena(c)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="mt-3.5 flex flex-wrap gap-2">
         {ofrecidas.map((m) => (
           <button
@@ -279,13 +342,17 @@ export default function HojaEnviar({
         <p className="mt-3 text-[12.5px] leading-[1.5] text-terra">
           {chequeo.pega === 'no-hay-tanto'
             ? T.pegas['no-hay-tanto'](moneda)
-            : T.pegas[chequeo.pega]}
+            : chequeo.pega === 'deja-gas'
+              ? T.enviar.dejaGas(nativa)
+              : chequeo.pega === 'sin-mon-para-gas'
+                ? T.enviar.sinGas(nativa, nombreDeCadena(cadena))
+                : T.pegas[chequeo.pega]}
         </p>
       )}
-      {chequeo.aviso && <Nota tono="miel">{T.pegas[chequeo.aviso]}</Nota>}
+      {chequeo.aviso && <Nota tono="miel">{T.enviar.pocoGas(nativa)}</Nota>}
 
-      {moneda === 'MON' && (
-        <p className="mt-3 text-[11.5px] leading-[1.5] text-ink-3">{T.enviar.todoPie}</p>
+      {moneda === nativa && (
+        <p className="mt-3 text-[11.5px] leading-[1.5] text-ink-3">{T.enviar.todoPieDe(nativa)}</p>
       )}
 
       <div className="mt-[18px] pb-1">

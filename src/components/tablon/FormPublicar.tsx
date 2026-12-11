@@ -29,7 +29,6 @@ import {
   appendAttachmentsManifest,
   attachmentFrom,
   cifrarTexto,
-  idDelV2_5,
   panalTablonAbi,
   panalTablonV2_5Abi,
   problemaConArchivos,
@@ -39,7 +38,7 @@ import {
 import Dolares from '@/components/Dolares';
 import { Checkbox } from '@/components/ui/checkbox';
 import TxHash from '@/components/TxHash';
-import { NATIVE_CURRENCY, decimalesDe, publicClient } from '@/contracts/config';
+import { NATIVE_CURRENCY, activeChain, clienteDe, decimalesDe } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
 import { useFirmaDelTablon } from '@/hooks/useFirmaDelTablon';
 import { useReglasDelTablon } from '@/hooks/useTablonReglas';
@@ -49,12 +48,13 @@ import {
   enTablon,
   firmarYEsperar,
   guardarTextos,
-  MONEDAS_TABLON,
+  monedasTablonEn,
+  idDelPublicado,
+  versionParaPublicar,
   permitirToken,
   REVISION_AL_PUBLICAR_S,
   simboloDe,
   subirArchivosDelTablon,
-  VERSION_PARA_PUBLICAR,
 } from '@/lib/tablonReglas';
 import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
@@ -137,11 +137,14 @@ function Opciones<T extends number>({
   );
 }
 
-export default function FormPublicar({ onPublicado }: { onPublicado?: () => void }) {
+export default function FormPublicar({ onPublicado, cadena = activeChain.id }: { onPublicado?: () => void; cadena?: number }) {
   const { t } = useTranslation();
   const { address, connected, connect, connecting } = useWallet();
   const { ejecutar, ocupado } = useFirmaDelTablon();
-  const { data: reglas } = useReglasDelTablon();
+  // Las reglas, las monedas y el tablón de la cadena elegida en la página.
+  const { data: reglas } = useReglasDelTablon(cadena);
+  const MONEDAS_TABLON = monedasTablonEn(cadena);
+  const VERSION_PARA_PUBLICAR = versionParaPublicar(cadena);
   const duracion = useDuracion();
 
   const [anuncio, setAnuncio] = useState('');
@@ -151,7 +154,10 @@ export default function FormPublicar({ onPublicado }: { onPublicado?: () => void
   const [adjuntos, setAdjuntos] = useState<ArchivoParaSubir[]>([]);
   const { signMessageAsync } = useSignMessage();
   /** La moneda del encargo: MON, $PANAL o (en el tablón v2.5) USDC. */
-  const [moneda, setMoneda] = useState<Address>(NATIVE_CURRENCY);
+  // La primera de la cadena: en Base, USDC; en Monad, MON.
+  const [monedaElegida, setMoneda] = useState<Address>(MONEDAS_TABLON[0] ?? NATIVE_CURRENCY);
+  // Al cambiar de cadena, una moneda de la otra no vale aquí: la primera de esta.
+  const moneda = MONEDAS_TABLON.some((m) => m.toLowerCase() === monedaElegida.toLowerCase()) ? monedaElegida : (MONEDAS_TABLON[0] ?? NATIVE_CURRENCY);
   const [importe, setImporte] = useState('');
   const [modo, setModo] = useState<ModoTablon>(ModoTablon.Seleccion);
   const [plazo, setPlazo] = useState<number>(3 * DIA);
@@ -170,7 +176,7 @@ export default function FormPublicar({ onPublicado }: { onPublicado?: () => void
   const [paso, setPaso] = useState<'permiso' | 'publicando' | 'textos' | 'archivos' | null>(null);
   const [hecho, setHecho] = useState<Hecho | null>(null);
 
-  const simbolo = simboloDe(moneda);
+  const simbolo = simboloDe(moneda, cadena);
   const enToken = moneda.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
   const decimales = decimalesDe(moneda);
   const anuncioT = anuncio.trim();
@@ -266,11 +272,11 @@ export default function FormPublicar({ onPublicado }: { onPublicado?: () => void
       }
       try {
         // Antes de cobrar nada: sin buzón, el encargo quedaría pagado y mudo.
-        if (!(await buzonAceptaElTablon())) throw new Error(t('tablon.pub.buzonNoListo'));
-        if (archivos.length > 0 && !(await buzonAceptaArchivos())) throw new Error(t('tablon.archivos.buzonSinArchivos'));
+        if (!(await buzonAceptaElTablon(cadena))) throw new Error(t('tablon.pub.buzonNoListo'));
+        if (archivos.length > 0 && !(await buzonAceptaArchivos(cadena))) throw new Error(t('tablon.archivos.buzonSinArchivos'));
         if (enToken) {
           setPaso('permiso');
-          await permitirToken(escribir, cuenta, moneda, importeWei);
+          await permitirToken(escribir, cuenta, moneda, importeWei, VERSION_PARA_PUBLICAR, cadena);
         }
         setPaso('publicando');
         const params = {
@@ -291,15 +297,16 @@ export default function FormPublicar({ onPublicado }: { onPublicado?: () => void
           // El tablón v2.5 pide además la revisión de la entrega (72 h).
           ...(VERSION_PARA_PUBLICAR === 'v2_5' ? { reviewWindow: REVISION_AL_PUBLICAR_S } : {}),
         };
-        const hash = await firmarYEsperar(escribir, cuenta, enTablon('post', [params], enToken ? undefined : importeWei));
-        const recibo = await publicClient.getTransactionReceipt({ hash });
+        const hash = await firmarYEsperar(escribir, cuenta, enTablon('post', [params], enToken ? undefined : importeWei, VERSION_PARA_PUBLICAR, cadena));
+        const recibo = await clienteDe(cadena).getTransactionReceipt({ hash });
         // El número del encargo: en el v2.5, el de fuera de la cadena (más mil millones).
         const enLaCadena =
           VERSION_PARA_PUBLICAR === 'v2_5'
             ? parseEventLogs({ abi: panalTablonV2_5Abi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId
             : parseEventLogs({ abi: panalTablonAbi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId;
         if (enLaCadena === undefined) throw new Error('JobPosted');
-        const jobId = VERSION_PARA_PUBLICAR === 'v2_5' ? idDelV2_5(enLaCadena) : enLaCadena;
+        // Con el número de fuera de SU cadena: en Base, desde dos mil millones.
+        const jobId = idDelPublicado(enLaCadena, cadena);
         setPaso('textos');
         let textos = true;
         try {
@@ -485,7 +492,7 @@ export default function FormPublicar({ onPublicado }: { onPublicado?: () => void
                   moneda.toLowerCase() === m.toLowerCase() ? 'bg-paper text-ink shadow-sm' : 'text-ink-3 hover:text-ink-2',
                 )}
               >
-                {simboloDe(m)}
+                {simboloDe(m, cadena)}
               </button>
             ))}
           </div>

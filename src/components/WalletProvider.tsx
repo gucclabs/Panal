@@ -27,9 +27,10 @@ import { WalletContext, shortAddress } from '@/hooks/useWallet';
 import type { WalletState } from '@/hooks/useWallet';
 import InstallWalletDialog from '@/components/InstallWalletDialog';
 import WalletPickerDialog from '@/components/WalletPickerDialog';
+import { aceptarTerminos, terminosAceptados } from '@/lib/aceptoTerminos';
 import WalletConnectDialog from '@/components/WalletConnectDialog';
 import AvisoFirmaWallet from '@/components/AvisoFirmaWallet';
-import { activeChain } from '@/contracts/config';
+import { CADENA_PRINCIPAL, esCadenaDePanal } from '@/contracts/config';
 import { elegirWallets, WALLETCONNECT_ID } from '@/lib/wallets';
 import { fijarAbridorPoscuantico } from '@/lib/cifrado';
 import { abridorDeLaApp, sabeAbrirPoscuantico, type ProveedorQueAbre } from '@/lib/abrirConLaApp';
@@ -191,7 +192,10 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
       setInstallOpen(true);
       return;
     }
-    if (walletOptions.length === 1) {
+    // Con una sola wallet se conecta directo, salvo la primera vez: entonces
+    // sale el selector, que es donde se enseñan los términos que se aceptan
+    // al conectar.
+    if (walletOptions.length === 1 && terminosAceptados()) {
       connectWith(walletOptions[0]);
       return;
     }
@@ -291,10 +295,13 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
     };
   }, [isConnected, enMarcha]);
 
-  const wrongNetwork = isConnected && chainId !== activeChain.id;
+  // Base y Monad son las dos de Panal: en cualquiera de ellas la red es buena.
+  // Cada firma pide además la suya (`ensureChain`), que es la que manda.
+  const wrongNetwork = isConnected && !esCadenaDePanal(chainId);
 
-  const switchToMonad = useCallback(() => {
-    switchChain({ chainId: activeChain.id });
+  /** A la cadena principal (`CADENA_PRINCIPAL`), que es la que se ofrece primero. */
+  const cambiarARedDePanal = useCallback(() => {
+    switchChain({ chainId: CADENA_PRINCIPAL });
   }, [switchChain]);
 
   const value = useMemo<WalletState>(
@@ -306,12 +313,12 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
       connect: doConnect,
       disconnect: doDisconnect,
       wrongNetwork,
-      switchToMonad,
+      cambiarARedDePanal,
       chainId: isConnected ? chainId : null,
       installOpen,
       openInstallDialog,
     }),
-    [isConnected, connecting, address, doConnect, doDisconnect, wrongNetwork, switchToMonad, chainId, installOpen, openInstallDialog],
+    [isConnected, connecting, address, doConnect, doDisconnect, wrongNetwork, cambiarARedDePanal, chainId, installOpen, openInstallDialog],
   );
 
   return (
@@ -322,7 +329,10 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
         onOpenChange={setPickerOpen}
         connectors={walletOptions}
         connecting={connecting}
-        onSelect={connectWith}
+        onSelect={(c) => {
+          aceptarTerminos();
+          connectWith(c);
+        }}
       />
       <WalletConnectDialog uri={wcUri} open={wcOpen} onOpenChange={setWcOpen} />
       <AvisoFirmaWallet firma={firma} onAbrir={abrirWallet} />

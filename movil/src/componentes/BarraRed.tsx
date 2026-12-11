@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
-import { BASE_ENABLED, activeChain } from '@/contracts/config';
+import { BASE_ENABLED, CADENA_PRINCIPAL, nombreDeCadena } from '@/contracts/config';
 import Icono from '~/componentes/Icono';
 import { useFirmandoFueraDeMonad } from '~/lib/enSuCadena';
 import { useTextos } from '~/i18n/idiomas';
@@ -15,12 +15,12 @@ import { useTextos } from '~/i18n/idiomas';
  * no explica nada. Enseñarlo antes convierte diez minutos de confusión en un
  * toque.
  *
- * Salvo Base en la pantalla de un trato, o mientras se firma algo de un
- * encargo de Base: la wallet está ahí a propósito y vuelve a Monad al salir
- * de la pantalla o en cuanto sale la firma (`~/lib/enSuCadena`).
+ * «Otra red» es una que no es de Panal: Base y Monad lo son las dos (desde
+ * el 11-dic), así que con la wallet en cualquiera de ellas no sale la barra.
+ * El botón lleva a la principal (`CADENA_PRINCIPAL`).
  */
 export default function BarraRed(): React.ReactElement | null {
-  const { wrongNetwork, switchToMonad, chainId } = useWallet();
+  const { wrongNetwork, cambiarARedDePanal, chainId } = useWallet();
   const { pathname } = useLocation();
   const firmandoFuera = useFirmandoFueraDeMonad();
   const T = useTextos();
@@ -30,7 +30,7 @@ export default function BarraRed(): React.ReactElement | null {
   return (
     <button
       type="button"
-      onClick={switchToMonad}
+      onClick={cambiarARedDePanal}
       className="pulsable flex w-full shrink-0 items-center gap-2 bg-terra px-4 py-2 text-left"
     >
       <Icono nombre="info" tamano={15} color="#fff" grosor={2} />
@@ -38,7 +38,7 @@ export default function BarraRed(): React.ReactElement | null {
         {T.barraRed.otraRed}
       </span>
       <span className="shrink-0 text-[12.5px] font-semibold text-white underline">
-        {T.barraRed.cambiar(activeChain.name)}
+        {T.barraRed.cambiar(nombreDeCadena(CADENA_PRINCIPAL))}
       </span>
     </button>
   );

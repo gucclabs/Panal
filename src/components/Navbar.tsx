@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import LiveDot from '@/components/LiveDot';
 import HexAvatar from '@/components/HexAvatar';
 import { useWallet } from '@/hooks/useWallet';
-import { activeChain } from '@/contracts/config';
+import { CADENA_PRINCIPAL, activeChain, nombreDeCadena } from '@/contracts/config';
 import { cn } from '@/lib/utils';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 
@@ -27,7 +27,7 @@ const NAV_LINKS = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const { connected, connecting, addressShort, address, connect, disconnect, wrongNetwork, switchToMonad } = useWallet();
+  const { connected, connecting, addressShort, address, connect, disconnect, wrongNetwork, cambiarARedDePanal } = useWallet();
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -95,16 +95,16 @@ export default function Navbar() {
           {connected && wrongNetwork ? (
             <button
               type="button"
-              onClick={switchToMonad}
-              title={t('nav.wrongNetwork')}
-              aria-label={t('nav.wrongNetwork')}
+              onClick={cambiarARedDePanal}
+              title={t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
+              aria-label={t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
               className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 font-mono text-[12px] font-medium text-terra transition-colors hover:bg-terra/20 md:inline-flex xl:px-2.5"
             >
               {/* Junto a la navegación, solo el icono (el texto va en `title` y
                   `aria-label`): con la wallet conectada, el texto entero no cabe. */}
               <LiveDot variant="terra" className="xl:hidden" />
               <TriangleAlert size={14} className="hidden xl:block" aria-hidden />
-              <span className="xl:hidden">{t('nav.wrongNetwork')}</span>
+              <span className="xl:hidden">{t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}</span>
             </button>
           ) : (
             <span className="chip-monad hidden whitespace-nowrap px-3 py-1.5 md:inline-flex xl:hidden">
@@ -201,11 +201,11 @@ export default function Navbar() {
                   {connected && wrongNetwork ? (
                     <button
                       type="button"
-                      onClick={switchToMonad}
+                      onClick={cambiarARedDePanal}
                       className="inline-flex w-fit items-center gap-2 rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 font-mono text-[12px] font-medium text-terra"
                     >
                       <LiveDot variant="terra" />
-                      {t('nav.wrongNetwork')}
+                      {t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
                     </button>
                   ) : (
                     <span className="chip-monad inline-flex w-fit px-3 py-1.5">

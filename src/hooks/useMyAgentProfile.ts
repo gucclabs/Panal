@@ -26,7 +26,8 @@ import {
   activeChain,
   publicClient,
 } from '@/contracts/config';
-import { panalReputationV2_5Abi } from '@panal/sdk';
+import { BASE_MAINNET, CADENA_BASE, panalReputationV2_5Abi } from '@panal/sdk';
+import { baseClient } from '@/contracts/config';
 import { panalRegistryAbi, panalRegistryV2Abi, panalReputationAbi } from '@/contracts/abis';
 
 /** Registry/reputation activos: v2 cuando esté desplegado, v1 mientras tanto. */
@@ -163,14 +164,53 @@ export function avgRating(rep: MyReputation): number | null {
   return Number(rep.ratingSum) / Number(rep.ratingCount);
 }
 
-export function useMyAgentProfile(): MyAgentProfile {
+/**
+ * La ficha de quien está conectado en el registro de Base (el suyo, con su
+ * reputación del V3 de Base desde cero). La misma wallet puede estar en los
+ * dos registros, cada uno con su precio y su moneda.
+ */
+async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | null; isActive: boolean; reputation: MyReputation }> {
+  const [agent, isActive] = await Promise.all([
+    baseClient
+      .readContract({ address: BASE_MAINNET.registry, abi: panalRegistryV2Abi, functionName: 'getAgent', args: [me] })
+      .catch(() => null) as Promise<MyAgentData | null>,
+    baseClient
+      .readContract({ address: BASE_MAINNET.registry, abi: panalRegistryV2Abi, functionName: 'isActiveAgent', args: [me] })
+      .catch(() => false) as Promise<boolean>,
+  ]);
+  const registrado = agent !== null && agent.registeredAt > 0n;
+  let reputation = ZERO_REPUTATION;
+  try {
+    const [propia, cobrado] = await Promise.all([
+      baseClient.readContract({
+        address: BASE_MAINNET.reputation,
+        abi: panalReputationV2_5Abi,
+        functionName: 'getOwnReputation',
+        args: [me],
+      }) as Promise<{ tasksCompleted: bigint; ratingSum: bigint; ratingCount: bigint }>,
+      baseClient.readContract({
+        address: BASE_MAINNET.reputation,
+        abi: panalReputationV2_5Abi,
+        functionName: 'earned',
+        args: [me, agent?.currency ?? NATIVE_CURRENCY],
+      }) as Promise<bigint>,
+    ]);
+    reputation = { tasksCompleted: propia.tasksCompleted, totalEarned: cobrado, ratingSum: propia.ratingSum, ratingCount: propia.ratingCount };
+  } catch {
+    // Sin reputación leída, a cero: es lo que hay en Base para quien empieza.
+  }
+  return { agent: registrado ? agent : null, isActive: Boolean(isActive) && registrado, reputation };
+}
+
+/** Tu ficha de agente en una cadena: Monad (por defecto, la de siempre) o Base. */
+export function useMyAgentProfile(cadena: number = activeChain.id): MyAgentProfile {
   const { address, connected } = useWallet();
   const addr = (connected && address ? address : null) as Address | null;
 
   const query = useQuery({
-    queryKey: ['my-agent-profile', activeChain.id, addr],
+    queryKey: ['my-agent-profile', cadena, addr],
     enabled: !!addr,
-    queryFn: () => fetchProfile(addr as Address),
+    queryFn: () => (cadena === CADENA_BASE ? fetchProfileEnBase(addr as Address) : fetchProfile(addr as Address)),
     staleTime: 15_000,
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,

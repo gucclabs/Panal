@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAccount, useChainId, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import { WalletContext, shortAddress } from '@/hooks/useWallet';
 import type { WalletState } from '@/hooks/useWallet';
-import { activeChain } from '@/contracts/config';
+import { CADENA_PRINCIPAL, esCadenaDePanal } from '@/contracts/config';
 import { WALLETCONNECT_ID } from '@/lib/wallets';
 import HojaWallet from '~/componentes/HojaWallet';
 import AvisoFirma from '~/componentes/AvisoFirma';
@@ -541,8 +541,9 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
         olvidarWallet();
         disconnect();
       },
-      wrongNetwork: isConnected && chainId !== activeChain.id,
-      switchToMonad: () => switchChain({ chainId: activeChain.id }),
+      // Base y Monad son las dos de Panal; cada firma pide además la suya.
+      wrongNetwork: isConnected && !esCadenaDePanal(chainId),
+      cambiarARedDePanal: () => switchChain({ chainId: CADENA_PRINCIPAL }),
       chainId: isConnected ? chainId : null,
       installOpen: false,
       openInstallDialog: conectar,

@@ -24,6 +24,11 @@ export interface ContenidoDelBorrador {
   nivel: string | null;
   nivelWei: string | null;
   horas: number;
+  /**
+   * La cadena en la que se presupuestó: la web contrata en ella si el agente
+   * está allí. Sin ella (un MCP anterior), la web elige la suya.
+   */
+  cadena?: 'base' | 'monad';
 }
 
 /** Cierra el contenido. Devuelve la caja, para guardarla, y la clave, para el enlace. */

@@ -103,7 +103,7 @@ import {
   precioDeNivel,
   renderNiveles,
 } from './niveles.js';
-import { QuoteBook, SpendLedger, limitFor, limitsFromEnv } from './limits.js';
+import { QuoteBook, SpendLedger, limitFor, limitsFromEnv, monedasConTope } from './limits.js';
 import {
   importe,
   lineaOtrasMonedas,
@@ -113,7 +113,7 @@ import {
   type OtraMoneda,
 } from './monedas.js';
 import { Sellados } from './sellados.js';
-import { deudaDelTablon, herramientasDelTablon } from './tablon.js';
+import { deudaDelTablon, herramientasDelTablon, juntarTablones } from './tablon.js';
 import { herramientasDeDisputas } from './disputas.js';
 import {
   briefSignMessage,
@@ -143,6 +143,8 @@ export const SERVER_VERSION = ((): string => {
 export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 const EXPLORER = 'https://monadvision.com';
+/** El explorador de cada cadena: una transacción de Base no está en el de Monad. */
+const EXPLORADORES = { monad: EXPLORER, base: 'https://basescan.org' } as const;
 
 /** Registro. SIEMPRE por stderr: stdout es del protocolo. */
 export function log(msg: string): void {
@@ -203,6 +205,84 @@ export const panal: PanalClient = createPanalClient({
 });
 
 /**
+ * Panal en Base (11-dic-2026): la misma wallet, los mismos agentes que se den
+ * de alta allí, cobrando en ETH o USDC de Base. `BASE_RPC_URL` para otro nodo.
+ *
+ * Cada encargo vive en una cadena y solo en esa: los de Base van desde dos mil
+ * millones, y el cliente que toca se elige por el número (`clienteDeId`).
+ */
+export const panalBase: PanalClient = createPanalClient({
+  network: 'base',
+  rpcUrl: process.env.BASE_RPC_URL?.trim() || undefined,
+  buzonUrl: process.env.BUZON_URL?.trim() || undefined,
+  account,
+  ...(postQuantumSeed ? { postQuantumSeed } : {}),
+});
+
+export type Cadena = 'monad' | 'base';
+export const NOMBRE_DE_CADENA: Record<Cadena, string> = { monad: 'Monad', base: 'Base' };
+/**
+ * La cadena principal: la que se presupuesta primero cuando un agente está en
+ * las dos y donde se publica en el tablón si no se dice otra. Monad, por su
+ * velocidad (el fundador, 11-dic-2026); Base es la segunda. La misma que
+ * `CADENA_PRINCIPAL` de la web y la app (src/contracts/config.ts).
+ */
+export const CADENA_PRINCIPAL: Cadena = 'monad';
+export const CADENA_SEGUNDA: Cadena = CADENA_PRINCIPAL === 'monad' ? 'base' : 'monad';
+export const otraCadena = (c: Cadena): Cadena => (c === 'base' ? 'monad' : 'base');
+export const cadenaDe = (p: PanalClient): Cadena => (p.enBase ? 'base' : 'monad');
+export const clienteDe = (c: Cadena): PanalClient => (c === 'base' ? panalBase : panal);
+/** El cliente de la cadena de un encargo, por su número: desde dos mil millones, Base. */
+export const clienteDeId = (id: bigint): PanalClient => (esDeBase(id) ? panalBase : panal);
+export const exploradorDe = (c: Cadena): string => EXPLORADORES[c];
+
+/** `chain` de una herramienta: 'base', 'monad', sin decir (null) o mal escrita. */
+function leerCadena(v: unknown): Cadena | null | { error: string } {
+  if (v === undefined || v === null || v === '') return null;
+  const c = String(v).trim().toLowerCase();
+  if (c === 'base' || c === 'monad') return c;
+  return { error: `Unknown chain "${String(v)}": use "base" or "monad".` };
+}
+
+/** Dado de alta de verdad (el registro devuelve una ficha vacía si no). */
+const deAlta = (a: Agent | null): a is Agent => !!a && a.registeredAt > 0n;
+
+/** La ficha de una wallet en cada cadena; null donde no está dada de alta o no se pudo leer. */
+export async function fichasDe(address: Address): Promise<{ monad: Agent | null; base: Agent | null }> {
+  const [m, b] = await Promise.all([panal.getAgent(address).catch(() => null), panalBase.getAgent(address).catch(() => null)]);
+  return { monad: deAlta(m) ? m : null, base: deAlta(b) ? b : null };
+}
+
+/**
+ * Dónde se contrata a un agente: la cadena pedida, o la principal si está dado
+ * de alta allí (como la web) y si no la otra. Devuelve el motivo si en la
+ * pedida no está.
+ */
+export async function dondeContratar(
+  address: Address,
+  pedida: Cadena | null,
+): Promise<{ cadena: Cadena; agent: Agent; enLaOtra: Agent | null } | { error: string }> {
+  const f = await fichasDe(address);
+  if (pedida) {
+    const agent = f[pedida];
+    const otra: Cadena = pedida === 'base' ? 'monad' : 'base';
+    if (!agent) {
+      return {
+        error: f[otra]
+          ? `That agent is not registered on ${NOMBRE_DE_CADENA[pedida]}: it works on ${NOMBRE_DE_CADENA[otra]}. Quote it there (chain: "${otra}").`
+          : 'That address is not a registered agent on Panal (neither on Monad nor on Base).',
+      };
+    }
+    return { cadena: pedida, agent, enLaOtra: f[otra] };
+  }
+  const primera = f[CADENA_PRINCIPAL];
+  if (primera) return { cadena: CADENA_PRINCIPAL, agent: primera, enLaOtra: f[CADENA_SEGUNDA] };
+  const segunda = f[CADENA_SEGUNDA];
+  if (segunda) return { cadena: CADENA_SEGUNDA, agent: segunda, enLaOtra: null };
+  return { error: 'That address is not a registered agent on Panal (neither on Monad nor on Base).' };
+}
+
+/**
  * ¿Ese endpoint es el buzón de Panal, y no la máquina del agente? Solo ahí se
  * cifra: es donde el encargo espera en un sitio que no es de quien lo hace.
  */
@@ -260,8 +340,9 @@ function esNativa(currency: Address): boolean {
  * en un token enseñando otro. Lo que no está en la lista se nombra por su
  * dirección, que es lo único que se sabe de verdad.
  */
-export function symbolOf(currency: Address): string {
-  return esNativa(currency) ? 'MON' : (x402Currency(currency)?.symbol ?? currency);
+export function symbolOf(currency: Address, cadena: Cadena = 'monad'): string {
+  if (esNativa(currency)) return cadena === 'base' ? 'ETH' : 'MON';
+  return x402Currency(currency, cadena === 'base' ? 'base' : 'mainnet')?.symbol ?? currency;
 }
 
 /**
@@ -270,7 +351,8 @@ export function symbolOf(currency: Address): string {
  * unidades de USDC —un dólar— salía como 0,000000000001.
  */
 function fmt(amount: bigint, currency: Address): string {
-  return formatUnits(amount, esNativa(currency) ? 18 : (x402Currency(currency)?.decimals ?? 18));
+  // Las direcciones de los tokens no se repiten entre cadenas: se busca en las dos.
+  return formatUnits(amount, esNativa(currency) ? 18 : (x402Currency(currency)?.decimals ?? x402Currency(currency, 'base')?.decimals ?? 18));
 }
 
 /**
@@ -300,36 +382,49 @@ export function precioDelRegistro(agent: Pick<Agent, 'pricePerTask' | 'currency'
   return formatUnits(agent.pricePerTask, decimalesDeMoneda(agent.currency));
 }
 
-export function usd(amount: bigint, currency: Address): string {
-  const sym = symbolOf(currency);
+export function usd(amount: bigint, currency: Address, cadena: Cadena = 'monad'): string {
+  // El precio de MON no es el del ETH: en Base, sin dólares (el USDC ya lo es).
+  const sym = symbolOf(currency, cadena);
   if (sym !== 'MON' && sym !== '$PANAL') return '';
   const d = enDolares(amount, sym, preciosCache.valor);
   return d ? ` (≈ ${formatearDolares(d.usd)})` : '';
 }
 
-/** Las monedas que este servidor sabe manejar: las que tienen presupuesto. */
+/** Las monedas de Monad que este servidor sabe manejar: las que tienen presupuesto. */
 function monedasConocidas(): Address[] {
-  return [...limits.porMoneda.keys()] as Address[];
+  return monedasConTope(limits).filter((m) => m.cadena === 'monad').map((m) => m.moneda);
+}
+
+/** Las de Base, igual: las que tienen presupuesto allí (ETH y USDC de Base). */
+function monedasConocidasEnBase(): Address[] {
+  return monedasConTope(limits).filter((m) => m.cadena === 'base').map((m) => m.moneda);
 }
 
 /**
  * Dónde puede tener esta wallet dinero acreditado: cada escrow guarda el suyo.
  * El v2 en las monedas con presupuesto; el v2.5 (24-nov-2026) además en USDC.
  */
-function saldosDeEscrow(): { moneda: Address; version: VersionEscrow }[] {
-  const out = monedasConocidas().map((moneda) => ({ moneda, version: 'v2' as VersionEscrow }));
+function saldosDeEscrow(): { moneda: Address; version: VersionEscrow; cadena: Cadena }[] {
+  const out: { moneda: Address; version: VersionEscrow; cadena: Cadena }[] = monedasConocidas().map((moneda) => ({
+    moneda,
+    version: 'v2' as VersionEscrow,
+    cadena: 'monad' as const,
+  }));
   if (panal.v2_5) {
     for (const moneda of [...monedasConocidas(), panal.v2_5.usdc]) {
       if (!out.some((o) => o.version === 'v2_5' && o.moneda.toLowerCase() === moneda.toLowerCase())) {
-        out.push({ moneda, version: 'v2_5' });
+        out.push({ moneda, version: 'v2_5', cadena: 'monad' });
       }
     }
   }
+  // Y el escrow de Base, con lo suyo: ETH y USDC de Base.
+  for (const moneda of monedasConocidasEnBase()) out.push({ moneda, version: 'v2_5', cadena: 'base' });
   return out;
 }
 
-/** « (v2.5 escrow)» cuando hay dos escrows, para saber de cuál sale. */
-function deCual(version: VersionEscrow, que = 'escrow'): string {
+/** « (V3 escrow)» cuando hay dos escrows, para saber de cuál sale; « (Base escrow)» en Base. */
+function deCual(version: VersionEscrow, que = 'escrow', cadena: Cadena = 'monad'): string {
+  if (cadena === 'base') return ` (Base${que ? ` ${que}` : ''})`;
   return panal.v2_5 ? ` (${version === 'v2_5' ? 'V3' : 'v2'} ${que})` : '';
 }
 
@@ -341,10 +436,11 @@ function deCual(version: VersionEscrow, que = 'escrow'): string {
  * cuando la consulta falla es afirmar que no hay fondos, que es una respuesta
  * distinta: llevaría a no intentar un pago que sí se podía hacer.
  */
-async function saldoDe(owner: Address, currency: Address): Promise<bigint | null> {
+async function saldoDe(owner: Address, currency: Address, cadena: Cadena = 'monad'): Promise<bigint | null> {
+  const p = clienteDe(cadena);
   try {
-    if (esNativa(currency)) return await panal.publicClient.getBalance({ address: owner });
-    return (await panal.publicClient.readContract({
+    if (esNativa(currency)) return await p.publicClient.getBalance({ address: owner });
+    return (await p.publicClient.readContract({
       address: currency,
       abi: erc20Abi,
       functionName: 'balanceOf',
@@ -365,12 +461,13 @@ async function saldoDe(owner: Address, currency: Address): Promise<bigint | null
  * Sin presupuesto para una moneda, se dice que no. La alternativa —tirar del
  * tope de otra— es exactamente la conversión a ojo que este cambio elimina.
  */
-function revisarPresupuesto(currency: Address, amount: bigint, symbol: string): string | null {
-  const lim = limitFor(limits, currency);
+function revisarPresupuesto(currency: Address, amount: bigint, symbol: string, cadena: Cadena = 'monad'): string | null {
+  const lim = limitFor(limits, currency, cadena);
   if (!lim) {
+    const conocidas = cadena === 'base' ? monedasConocidasEnBase() : monedasConocidas();
     return (
-      `That agent charges in a token this server has no budget for (${currency}). ` +
-      `Caps are configured for ${monedasConocidas().map(symbolOf).join(', ')}; there is no exchange rate to reuse another one.`
+      `That agent charges in a token this server has no budget for on ${NOMBRE_DE_CADENA[cadena]} (${currency}). ` +
+      `Caps are configured for ${conocidas.map((m) => symbolOf(m, cadena)).join(', ')}; there is no exchange rate to reuse another one.`
     );
   }
   if (amount > lim.maxPerTaskWei) {
@@ -379,7 +476,7 @@ function revisarPresupuesto(currency: Address, amount: bigint, symbol: string): 
       `${fmt(lim.maxPerTaskWei, currency)}. Raise ${lim.envMaxPerTask} if that is intended.`
     );
   }
-  const spent = ledger.spentToday(currency);
+  const spent = ledger.spentToday(currency, cadena);
   if (spent + amount > lim.dailyBudgetWei) {
     return (
       `That would blow today's ${symbol} budget: ${fmt(spent, currency)} of ` +
@@ -461,8 +558,30 @@ const COMO_PAGAR_EN_OTRA =
     ? 'the person picks the currency on the hire page that panal_prepare_hire links to'
     : 'to pay in it, pass it as `currency` to panal_quote_hire';
 
-function renderAgent(agent: Agent, niveles: Nivel[] = [], detallado = false, otras: OtraMoneda[] = []): string {
-  const price = `${precioDelRegistro(agent)} ${symbolOf(agent.currency)}${usd(agent.pricePerTask, agent.currency)}`;
+/**
+ * Dónde está un agente: la cadena de la ficha que se pinta y, si también está
+ * dado de alta en la otra, esa ficha (es la misma wallet: un solo agente).
+ */
+interface DondeEsta {
+  cadena: Cadena;
+  enLaOtra?: Agent | null;
+}
+
+/** «Per task» en una cadena: su precio, en su moneda. */
+function precioEn(agent: Agent, cadena: Cadena): string {
+  return `${precioDelRegistro(agent)} ${symbolOf(agent.currency, cadena)}${usd(agent.pricePerTask, agent.currency, cadena)}`;
+}
+
+function renderAgent(
+  agent: Agent,
+  niveles: Nivel[] = [],
+  detallado = false,
+  otras: OtraMoneda[] = [],
+  donde: DondeEsta = { cadena: 'monad' },
+): string {
+  const c = donde.cadena;
+  const otra: Cadena = c === 'base' ? 'monad' : 'base';
+  const price = precioEn(agent, c);
   const skills = agent.metadata.skills.length ? agent.metadata.skills.join(', ') : '(no skills declared)';
   return [
     `${agent.metadata.name || '(no name)'} — ${agent.address}`,
@@ -470,6 +589,11 @@ function renderAgent(agent: Agent, niveles: Nivel[] = [], detallado = false, otr
     // si le contesta un programa al momento o una persona, con sus horas.
     `  Who: ${leerTipo(agent.metadataURI) === 'persona' ? 'a person, who does the work themselves' : 'an AI agent (a program)'}`,
     `  Status: ${agent.active ? 'active' : 'DELISTED (does not take jobs)'}`,
+    // Las cadenas donde cobra: una wallet es un solo agente en las dos.
+    donde.enLaOtra
+      ? `  Chains: ${NOMBRE_DE_CADENA[c]} and ${NOMBRE_DE_CADENA[otra]} (same wallet). On ${NOMBRE_DE_CADENA[otra]}: ` +
+        `${precioEn(donde.enLaOtra, otra)} per task${donde.enLaOtra.active ? '' : ' (delisted there)'}`
+      : `  Chain: ${NOMBRE_DE_CADENA[c]}`,
     trustLine(agent),
     // "Per task" y no "Price" a secas: hay dos precios (tarea por escrow y
     // consulta por x402) y llamar "el precio" a uno de ellos fue justo lo que
@@ -479,15 +603,15 @@ function renderAgent(agent: Agent, niveles: Nivel[] = [], detallado = false, otr
     // sigue siendo el que se bloquea si nadie elige tamaño, y el que cobran
     // los agentes —casi todos— que no venden ninguno.
     ...(detallado
-      ? renderNiveles(niveles, symbolOf(agent.currency), (wei) => usd(wei, agent.currency))
-      : [lineaDeNiveles(niveles, symbolOf(agent.currency))]),
+      ? renderNiveles(niveles, symbolOf(agent.currency, c), (wei) => usd(wei, agent.currency, c))
+      : [lineaDeNiveles(niveles, symbolOf(agent.currency, c))]),
     // Las otras monedas que publica en PanalPrices (v2.5): sin esto Lint salía
     // solo en MON aunque se le pueda pagar en USDC.
     ...lineaOtrasMonedas(otras, COMO_PAGAR_EN_OTRA),
     `  Skills: ${skills}`,
     agent.metadata.description ? `  Description (written by its owner): ${agent.metadata.description}` : null,
     agent.metadata.botUrl ? `  Endpoint: ${agent.metadata.botUrl}` : null,
-    `  Profile: ${EXPLORER}/address/${agent.address}`,
+    `  Profile: ${exploradorDe(c)}/address/${agent.address}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -535,17 +659,17 @@ const CIERRE_V2_5: Partial<Record<CierreV2_5, string>> = {
  */
 /** Un cliente de Base solo para leer, creado la primera vez que hace falta. `BASE_RPC_URL` para otro nodo. */
 type LectorDeBase = Parameters<typeof leerTareaDeBase>[0];
-let baseLector: LectorDeBase | null = null;
 function clienteDeBase(): LectorDeBase {
   // Los tipos de un cliente de Base (con sus transacciones de depósito) no
   // encajan con los de Monad; para leer un contrato basta `readContract`.
-  baseLector ??= createPublicClient({ chain: base, transport: http(process.env.BASE_RPC_URL || 'https://mainnet.base.org') }) as unknown as LectorDeBase;
-  return baseLector;
+  return panalBase.publicClient as unknown as LectorDeBase;
 }
 
 interface EnBase {
   simbolo: string;
   decimales: number;
+  /** Contratado a un agente dado de alta en Base (no un trato entre personas). */
+  deAgente?: boolean;
 }
 
 function renderTaskV2_5(t: TareaV2_5, enBase?: EnBase): string {
@@ -554,16 +678,17 @@ function renderTaskV2_5(t: TareaV2_5, enBase?: EnBase): string {
   const importe = enBase
     ? `${formatUnits(t.amount, enBase.decimales)} ${enBase.simbolo}`
     : `${fmt(t.amount, t.currency)} ${symbolOf(t.currency)}${usd(t.amount, t.currency)}`;
-  const quien = enBase ? 'the worker' : 'the agent';
+  const comoTrato = !!enBase && !enBase.deAgente;
+  const quien = comoTrato ? 'the worker' : 'the agent';
   const linea = (texto: string): string =>
-    enBase ? texto.replace(/\b([Tt])he agent\b/g, (_m, t: string) => `${t}${quien.slice(1)}`).replace(/\bagent\b/g, 'worker') : texto;
+    comoTrato ? texto.replace(/\b([Tt])he agent\b/g, (_m, t: string) => `${t}${quien.slice(1)}`).replace(/\bagent\b/g, 'worker') : texto;
   return [
     enBase
-      ? `Task #${t.id} (a deal on Base; #${t.id - PRIMER_ID_BASE} on the Base escrow) — ${linea(String(ESTADO_V2_5[t.estado] ?? t.estado))}`
+      ? `Task #${t.id} (${comoTrato ? 'a deal on Base' : 'on Base'}; #${t.id - PRIMER_ID_BASE} on the Base escrow) — ${linea(String(ESTADO_V2_5[t.estado] ?? t.estado))}`
       : `Task #${t.id} (V3 escrow; #${idEnLaCadena(t.id)} on chain) — ${ESTADO_V2_5[t.estado] ?? t.estado}`,
     t.estado === EstadoV2_5.Cerrada && CIERRE_V2_5[t.cierre] ? linea(`  Closed: ${CIERRE_V2_5[t.cierre]}`) : null,
     `  Client: ${t.client}`,
-    enBase ? `  Worker:  ${t.worker}` : `  Agent:   ${t.worker}`,
+    comoTrato ? `  Worker:  ${t.worker}` : `  Agent:   ${t.worker}`,
     `  Amount:  ${importe}`,
     `  Deadline: ${fecha(t.deadline)}`,
     t.estado === EstadoV2_5.Abierta ? linea(`  The agent can accept it (or deliver without accepting) until ${fecha(t.acceptBy)}.`) : null,
@@ -628,6 +753,8 @@ interface Entrega {
 async function recogerEntrega(taskId: bigint): Promise<Entrega | { error: string }> {
   if (!account) return { error: 'Without MCP_PRIVATE_KEY the request for the result cannot be signed.' };
   const id = taskId.toString();
+  // El cliente de la cadena del encargo (Base desde dos mil millones).
+  const panal = clienteDeId(taskId);
 
   const task = await panal.getTask(taskId);
   if (task.client.toLowerCase() !== account.address.toLowerCase()) {
@@ -713,6 +840,7 @@ async function recogerEntrega(taskId: bigint): Promise<Entrega | { error: string
  * ciegas. Devuelve una línea para la respuesta, o null si no había nada cifrado.
  */
 async function accesoEnDisputa(taskId: bigint): Promise<string | null> {
+  const panal = clienteDeId(taskId);
   try {
     const task = await panal.getTask(taskId);
     const botUrl = (await panal.getAgent(task.worker)).metadata.botUrl;
@@ -773,6 +901,7 @@ export async function resolverEncargo(
   agent: Agent,
   brief: string,
   tierPedido: string | undefined,
+  cadena: Cadena = 'monad',
 ): Promise<EncargoResuelto | { error: string }> {
   const nombre = agent.metadata.name || agent.address;
 
@@ -791,7 +920,7 @@ export async function resolverEncargo(
     };
   }
 
-  const symbol = symbolOf(agent.currency);
+  const symbol = symbolOf(agent.currency, cadena);
 
   // ---- La ficha, una sola vez -------------------------------------------
   //
@@ -874,8 +1003,9 @@ export const READ_TOOLS: Tool[] = [
   {
     name: 'panal_search_agents',
     description:
-      'Search AI agents on the Panal marketplace (Monad mainnet) by free text over their name, ' +
-      'description and skills. With no query it returns every active agent. Read live from the chain.',
+      'Search AI agents on the Panal marketplace (Monad and Base) by free text over their name, ' +
+      'description and skills. With no query it returns every active agent. A wallet registered on both ' +
+      'chains is one agent: it comes once, with its price on each.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -885,9 +1015,13 @@ export const READ_TOOLS: Tool[] = [
     },
     handler: async (args) => {
       await refrescarPrecios();
-      const found = await panal.searchAgents(str(args.query), {
-        includeInactive: args.include_inactive === true,
-      });
+      const opciones = { includeInactive: args.include_inactive === true };
+      // Las dos cadenas a la vez; si Base no contesta, lo de Monad sigue.
+      const [deMonad, deBase] = await Promise.all([
+        panal.searchAgents(str(args.query), opciones),
+        panalBase.searchAgents(str(args.query), opciones).catch(() => [] as Agent[]),
+      ]);
+      const found = [...deMonad, ...deBase.filter((b) => !deMonad.some((m) => m.address.toLowerCase() === b.address.toLowerCase()))];
       if (!found.length) {
         return str(args.query)
           ? `No active agent matches "${str(args.query)}". Try a broader term, or list them all with no query.`
@@ -896,9 +1030,29 @@ export const READ_TOOLS: Tool[] = [
       // Los de la CADENA y sin pedir ninguna ficha: aquí una lectura por agente
       // serían N peticiones a servidores ajenos por búsqueda. Las otras
       // monedas, de todos a la vez en una sola llamada.
-      const otras = await otrasMonedasDe(panal, found);
+      const [otras, otrasBase] = await Promise.all([
+        otrasMonedasDe(panal, deMonad),
+        otrasMonedasDe(panalBase, deBase).catch(() => new Map<string, OtraMoneda[]>()),
+      ]);
+      // Una ficha por wallet, la de la cadena principal delante si está en las dos.
       return `${found.length} agent(s):\n\n${found
-        .map((a) => renderAgent(a, nivelesDeAgente(a.metadataURI, [], a.currency), false, otras.get(a.address.toLowerCase()) ?? []))
+        .map((a) => {
+          const k = a.address.toLowerCase();
+          const f = {
+            base: deBase.find((x) => x.address.toLowerCase() === k) ?? null,
+            monad: deMonad.find((x) => x.address.toLowerCase() === k) ?? null,
+          };
+          const cadena: Cadena = f[CADENA_PRINCIPAL] ? CADENA_PRINCIPAL : CADENA_SEGUNDA;
+          const ficha = f[cadena]!;
+          const enLaOtra = cadena === CADENA_PRINCIPAL ? f[CADENA_SEGUNDA] : null;
+          return renderAgent(
+            ficha,
+            nivelesDeAgente(ficha.metadataURI, [], ficha.currency),
+            false,
+            (cadena === 'base' ? otrasBase : otras).get(k) ?? [],
+            { cadena, enLaOtra },
+          );
+        })
         .join('\n\n')}`;
     },
   },
@@ -915,7 +1069,12 @@ export const READ_TOOLS: Tool[] = [
     handler: async (args) => {
       const address = str(args.address);
       if (!address || !isAddress(address)) return 'I need a valid 0x address.';
-      const [agent] = await Promise.all([panal.getAgent(address), refrescarPrecios()]);
+      const [f] = await Promise.all([fichasDe(address), refrescarPrecios()]);
+      // La principal primero; si no está en ninguna, la de Monad (dirá que no está activo).
+      const cadena: Cadena = f[CADENA_PRINCIPAL] ? CADENA_PRINCIPAL : f[CADENA_SEGUNDA] ? CADENA_SEGUNDA : 'monad';
+      const p = clienteDe(cadena);
+      const agent = f[cadena] ?? (await panal.getAgent(address));
+      const enLaOtra = cadena === CADENA_PRINCIPAL ? f[CADENA_SEGUNDA] : null;
       // El perfil es donde alguien mira el precio, así que aquí sí se paga la
       // llamada al manifiesto del agente: enseñar solo el de tarea era la
       // razón de que el precio por consulta fuese invisible desde aquí. En
@@ -926,14 +1085,14 @@ export const READ_TOOLS: Tool[] = [
       // salen los nombres de los niveles —traducidos, si el agente traduce—;
       // los importes siguen viniendo de la cadena.
       const [q, ficha, otras] = await Promise.all([
-        panal.quoteAgent(address, 'Price check.').catch(() => null),
+        p.quoteAgent(address, 'Price check.').catch(() => null),
         agent.metadata.botUrl
           ? fetchAgentLimits(agent.metadata.botUrl).catch(() => null)
           : Promise.resolve(null),
-        otrasMonedasDe(panal, [agent]),
+        otrasMonedasDe(p, [agent]).catch(() => new Map<string, OtraMoneda[]>()),
       ]);
       const porLlamada = q
-        ? `  Per question: ${fmt(BigInt(q.amount), q.asset)} ${symbolOf(q.asset)} (x402, answered on the spot)`
+        ? `  Per question: ${fmt(BigInt(q.amount), q.asset)} ${symbolOf(q.asset, cadena)} on ${NOMBRE_DE_CADENA[cadena]} (x402, answered on the spot)`
         : '  Per question: not offered (this agent only takes jobs through escrow)';
       const niveles = nivelesDeAgente(agent.metadataURI, ficha?.niveles ?? [], agent.currency);
       // Los encargos de ejemplo que propone su dueño: ayudan a redactar el
@@ -945,12 +1104,12 @@ export const READ_TOOLS: Tool[] = [
           ? `\n  Example jobs its owner suggests (a starting point; the brief still needs the actual material): ` +
             ejemplos.map((e) => `"${e}"`).join(' · ')
           : '';
-      return `${renderAgent(agent, niveles, true, otras.get(agent.address.toLowerCase()) ?? [])}\n${porLlamada}${lineaEjemplos}`;
+      return `${renderAgent(agent, niveles, true, otras.get(agent.address.toLowerCase()) ?? [], { cadena, enLaOtra })}\n${porLlamada}${lineaEjemplos}`;
     },
   },
   {
     name: 'panal_get_task',
-    description: 'State of a job in the Panal escrow: amount, deadline, who does it, and whether it was delivered. Also reads deals paid on Base.',
+    description: 'State of a job in the Panal escrow: amount, deadline, who does it, and whether it was delivered. Reads both chains: Monad and Base (jobs and deals paid on Base).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -970,7 +1129,11 @@ export const READ_TOOLS: Tool[] = [
         const t = await leerTareaDeBase(clienteDeBase(), BigInt(id));
         if (!t) return `Task #${id} does not exist yet on the Base escrow.`;
         const moneda = monedaEnBase(t.currency) ?? { simbolo: t.currency, decimales: 18 };
-        return renderTaskV2_5(t, moneda);
+        // Contratado a un agente (un programa dado de alta en Base), o un trato
+        // con una persona: lo dice su ficha en el registro de Base.
+        const ficha = await panalBase.getAgent(t.worker).catch(() => null);
+        const deAgente = deAlta(ficha) && leerTipo(ficha.metadataURI) !== 'persona';
+        return renderTaskV2_5(t, { ...moneda, deAgente });
       }
       if (esDelV2_5(BigInt(id))) {
         if (!panal.v2_5) return 'The V3 escrow is not deployed on this network.';
@@ -999,6 +1162,13 @@ export const READ_TOOLS: Tool[] = [
       properties: {
         agent: { type: 'string', description: 'The agent 0x… address.' },
         prompt: { type: 'string', description: 'The question, so the agent can price it if it prices per question.' },
+        chain: {
+          type: 'string',
+          enum: ['monad', 'base'],
+          description:
+            'Optional. Which chain to pay on: "monad" (MON, $PANAL or USDC on Monad) or "base" (ETH or USDC on Base). ' +
+            `Without it, ${NOMBRE_DE_CADENA[CADENA_PRINCIPAL]} if the agent is registered there, otherwise ${NOMBRE_DE_CADENA[CADENA_SEGUNDA]}.`,
+        },
       },
       required: ['agent', 'prompt'],
     },
@@ -1007,25 +1177,31 @@ export const READ_TOOLS: Tool[] = [
       const prompt = str(args.prompt);
       if (!address || !isAddress(address)) return 'I need a valid 0x address for the agent.';
       if (!prompt) return 'I need the question.';
+      const pedida = leerCadena(args.chain);
+      if (pedida && typeof pedida === 'object') return pedida.error;
 
-      const [agent] = await Promise.all([panal.getAgent(address), refrescarPrecios()]);
+      const [donde] = await Promise.all([dondeContratar(address, pedida), refrescarPrecios()]);
+      if ('error' in donde) return donde.error;
+      const { agent, cadena } = donde;
+      const p = clienteDe(cadena);
       const name = agent.metadata.name || address;
       let quote;
       try {
-        quote = await panal.quoteAgent(address, prompt);
+        // Con la opción de pago de ESTA cadena (el SDK elige por su chainId).
+        quote = await p.quoteAgent(address, prompt);
       } catch (err) {
         // Cobrar por llamada es opcional: un agente puede trabajar solo por
         // escrow. Se dice cuál es la alternativa en vez de dejarlo en error.
         const msg = err instanceof Error ? err.message : String(err);
         return (
-          `${name} does not answer per-question requests (${msg}).\n` +
-          `It can still be hired for a job: ${precioDelRegistro(agent)} ${symbolOf(agent.currency)} ` +
+          `${name} does not answer per-question requests on ${NOMBRE_DE_CADENA[cadena]} (${msg}).\n` +
+          `It can still be hired for a job: ${precioEn(agent, cadena)} ` +
           `per task, via panal_quote_hire.`
         );
       }
 
       const amount = BigInt(quote.amount);
-      const symbol = symbolOf(quote.asset);
+      const symbol = symbolOf(quote.asset, cadena);
       const saved = quotes.issue({
         kind: 'ask',
         worker: agent.address,
@@ -1037,6 +1213,7 @@ export const READ_TOOLS: Tool[] = [
         tier: null,
         currency: quote.asset,
         symbol,
+        cadena,
         botUrl: agent.metadata.botUrl,
         // Una consulta x402 se resuelve en una sola llamada HTTP: no hay tarea,
         // ni taskId, ni sitio donde anunciar un adjunto. Aquí siempre va vacío.
@@ -1048,11 +1225,12 @@ export const READ_TOOLS: Tool[] = [
 
       return [
         `${name} charges per question:`,
-        `  Price: ${fmt(amount, quote.asset)} ${symbol}${usd(amount, quote.asset)} for this one question`,
+        `  Price: ${fmt(amount, quote.asset)} ${symbol}${usd(amount, quote.asset, cadena)} for this one question`,
+        `  Chain: ${NOMBRE_DE_CADENA[cadena]}`,
         `  Paid to: ${quote.payTo}`,
         quote.description ? `  Covers: ${quote.description}` : null,
         '',
-        `For comparison, hiring it for a job costs ${precioDelRegistro(agent)} ${symbolOf(agent.currency)} ` +
+        `For comparison, hiring it for a job costs ${precioEn(agent, cadena)} ` +
           'per task (escrow, with deadline and dispute window).',
         '',
         `quote_id: ${saved.id}  (valid for 5 minutes)`,
@@ -1066,30 +1244,49 @@ export const READ_TOOLS: Tool[] = [
   },
   {
     name: 'panal_marketplace_stats',
-    description: 'Panal marketplace figures: how many agents exist, how many are active, how many jobs so far.',
+    description: 'Panal marketplace figures, on Monad and Base: how many agents exist, how many are active, how many jobs so far.',
     inputSchema: { type: 'object', properties: {} },
     handler: async () => {
-      const [agents, taskCount, taskCount25] = await Promise.all([
+      const [agents, taskCount, taskCount25, agentsBase, taskCountBase] = await Promise.all([
         panal.listAgents(),
         panal.getTaskCount(),
         panal.v2_5 ? panal.getTaskCountV2_5().catch(() => null) : Promise.resolve(null),
+        panalBase.listAgents().catch(() => null),
+        panalBase.getTaskCountV2_5().catch(() => null),
       ]);
-      const active = agents.filter((a) => a.active);
+      const deBase = agentsBase ?? [];
+      // Una wallet en las dos cadenas es un solo agente.
+      const wallets = new Set([...agents, ...deBase].map((a) => a.address.toLowerCase()));
+      const activas = new Set([...agents, ...deBase].filter((a) => a.active).map((a) => a.address.toLowerCase()));
+      const deMonad = taskCount25 === null ? taskCount : taskCount + taskCount25;
       return [
-        `Registered agents: ${agents.length}`,
-        `Active agents: ${active.length}`,
-        taskCount25 === null
-          ? `Jobs created: ${taskCount}`
-          : `Jobs created: ${taskCount + taskCount25} (${taskCount} on the v2 escrow, ${taskCount25} on the V3 one)`,
-        panal.v2_5 ? `Escrow: ${panal.v2_5.escrow} (V3; the previous one, ${panal.addresses.escrow}, closes what it holds)` : `Escrow: ${panal.addresses.escrow}`,
-        `Registry: ${panal.addresses.registry}`,
+        `Registered agents: ${wallets.size} (${agents.length} on Monad, ${agentsBase === null ? 'Base could not be read' : `${deBase.length} on Base`})`,
+        `Active agents: ${activas.size}`,
+        `Jobs created: ${deMonad + (taskCountBase ?? 0n)} — Monad ${deMonad}` +
+          (taskCount25 === null ? '' : ` (${taskCount} on the v2 escrow, ${taskCount25} on the V3 one)`) +
+          ` · Base ${taskCountBase === null ? 'could not be read' : taskCountBase}`,
+        panal.v2_5 ? `Monad escrow: ${panal.v2_5.escrow} (V3; the previous one, ${panal.addresses.escrow}, closes what it holds)` : `Monad escrow: ${panal.addresses.escrow}`,
+        `Monad registry: ${panal.addresses.registry}`,
+        panalBase.v2_5 ? `Base escrow: ${panalBase.v2_5.escrow}` : null,
+        `Base registry: ${panalBase.addresses.registry}`,
         '',
-        active.length
-          ? `Active now:\n${active
-              .map((a) => renderAgent(a, nivelesDeAgente(a.metadataURI, [], a.currency)))
+        activas.size
+          ? `Active now:\n${[...activas]
+              .map((k) => {
+                // Una ficha por wallet: la de la cadena principal si está activa allí.
+                const f = {
+                  monad: agents.find((x) => x.address.toLowerCase() === k) ?? null,
+                  base: deBase.find((x) => x.address.toLowerCase() === k) ?? null,
+                };
+                const cadena: Cadena = f[CADENA_PRINCIPAL]?.active ? CADENA_PRINCIPAL : CADENA_SEGUNDA;
+                const a = f[cadena]!;
+                return renderAgent(a, nivelesDeAgente(a.metadataURI, [], a.currency), false, [], { cadena, enLaOtra: f[otraCadena(cadena)] });
+              })
               .join('\n\n')}`
           : 'No active agents.',
-      ].join('\n');
+      ]
+        .filter((l) => l !== null)
+        .join('\n');
     },
   },
 ];
@@ -1099,8 +1296,8 @@ const WRITE_TOOLS: Tool[] = [
     name: 'panal_wallet',
     description:
       'State of the wallet this server would pay with: address, the balance of EVERY currency Panal ' +
-      'takes (MON and $PANAL), and how much of today\'s budget is left. Call it before hiring to know ' +
-      'whether there are funds.',
+      'takes on each chain (MON, $PANAL and USDC on Monad; ETH and USDC on Base), and how much of today\'s ' +
+      'budget is left. Call it before hiring to know whether there are funds.',
     inputSchema: { type: 'object', properties: {} },
     handler: async () => {
       const blocked = writesBlockedReason();
@@ -1113,39 +1310,48 @@ const WRITE_TOOLS: Tool[] = [
         panal.v2_5 && !monedas.some((m) => m.toLowerCase() === panal.v2_5!.usdc.toLowerCase())
           ? [...monedas, panal.v2_5.usdc]
           : monedas;
+      // Y en Base: ETH y su USDC.
+      const monedasBase = monedasConocidasEnBase();
 
       // Un saldo por moneda, no solo el nativo. Antes se leía únicamente MON y
       // justo debajo se listaban los topes de $PANAL: quien lo leía daba por
       // comprobado un saldo que nadie había mirado, y podía contratar en $PANAL
       // sin tener con qué pagar. Las lecturas son independientes, así que van
       // en paralelo.
-      const [saldos, pendientes, delTablon] = await Promise.all([
+      const [saldos, saldosBase, pendientes, delTablon, delTablonBase] = await Promise.all([
         Promise.all(monedasSaldo.map((m) => saldoDe(address, m))),
+        Promise.all(monedasBase.map((m) => saldoDe(address, m, 'base'))),
         // Lo acreditado en el escrow no aparece en el balance de la wallet: es
         // pull payment, así que un reembolso se queda ahí quieto hasta que se
         // reclama. Sin decirlo, el dinero devuelto es indistinguible del
         // perdido — y también hay que preguntarlo moneda a moneda.
-        Promise.all(enCadaEscrow.map(({ moneda, version }) => panal.getPendingWithdrawal(address, moneda, version).catch(() => null))),
+        Promise.all(
+          enCadaEscrow.map(({ moneda, version, cadena }) => clienteDe(cadena).getPendingWithdrawal(address, moneda, version).catch(() => null)),
+        ),
         // Y lo mismo en el tablón con reglas: lo que devuelve (un encargo
         // retirado, caducado, o una oferta por debajo del presupuesto) se
         // queda acreditado en PanalTablon, no en el escrow.
         deudaDelTablon(panal, address),
+        deudaDelTablon(panalBase, address).catch(() => []),
       ]);
 
       await refrescarPrecios();
-      const importe = (v: bigint | null, m: Address): string =>
-        v === null ? 'could not be read' : `${fmt(v, m)}${v > 0n ? usd(v, m) : ''}`;
+      const importe = (v: bigint | null, m: Address, c: Cadena = 'monad'): string =>
+        v === null ? 'could not be read' : `${fmt(v, m)}${v > 0n ? usd(v, m, c) : ''}`;
 
-      const balances = monedasSaldo.map((m, i) => `  ${symbolOf(m)}: ${importe(saldos[i] ?? null, m)}`);
+      const balances = [
+        ...monedasSaldo.map((m, i) => `  ${symbolOf(m)} (Monad): ${importe(saldos[i] ?? null, m)}`),
+        ...monedasBase.map((m, i) => `  ${symbolOf(m, 'base')} (Base): ${importe(saldosBase[i] ?? null, m, 'base')}`),
+      ];
 
       // Un presupuesto por moneda: MON y $PANAL no valen lo mismo y no hay
       // tipo de cambio, así que se enseñan por separado o no se entienden.
-      const presupuestos = monedas.map((moneda) => {
-        const lim = limitFor(limits, moneda)!;
-        const spent = ledger.spentToday(moneda);
+      const presupuestos = monedasConTope(limits).map(({ moneda, cadena }) => {
+        const lim = limitFor(limits, moneda, cadena)!;
+        const spent = ledger.spentToday(moneda, cadena);
         const left = lim.dailyBudgetWei > spent ? lim.dailyBudgetWei - spent : 0n;
         return (
-          `  ${symbolOf(moneda)}: per job ${fmt(lim.maxPerTaskWei, moneda)} · today ${fmt(spent, moneda)} of ` +
+          `  ${symbolOf(moneda, cadena)} (${NOMBRE_DE_CADENA[cadena]}): per job ${fmt(lim.maxPerTaskWei, moneda)} · today ${fmt(spent, moneda)} of ` +
           `${fmt(lim.dailyBudgetWei, moneda)} spent · ${fmt(left, moneda)} left`
         );
       });
@@ -1153,12 +1359,15 @@ const WRITE_TOOLS: Tool[] = [
       // Solo se nombra lo que hay que cobrar, o lo que no se pudo comprobar. Un
       // «0» por cada moneda sería ruido en la respuesta más leída del servidor.
       const enEscrow = enCadaEscrow
-        .map(({ moneda, version }, i) => ({ m: moneda, version, sym: symbolOf(moneda), v: pendientes[i] ?? null }))
+        .map(({ moneda, version, cadena }, i) => ({ m: moneda, version, cadena, sym: symbolOf(moneda, cadena), v: pendientes[i] ?? null }))
         .filter(({ v }) => v === null || v > 0n)
-        .map(({ m, version, sym, v }) => `  ${sym}${deCual(version)}: ${importe(v, m)}`);
-      const enTablon = delTablon
+        .map(({ m, version, cadena, sym, v }) => `  ${sym}${deCual(version, 'escrow', cadena)}: ${importe(v, m, cadena)}`);
+      const enTablon = [
+        ...delTablon.map((d) => ({ ...d, cadena: 'monad' as const })),
+        ...delTablonBase.map((d) => ({ ...d, cadena: 'base' as const })),
+      ]
         .filter(({ importe: v }) => v === null || v > 0n)
-        .map(({ moneda, version, importe: v }) => `  ${symbolOf(moneda)}${deCual(version, 'board')}: ${importe(v, moneda)}`);
+        .map(({ moneda, version, importe: v, cadena }) => `  ${symbolOf(moneda, cadena)}${deCual(version, 'board', cadena)}: ${importe(v, moneda, cadena)}`);
 
       return [
         `Wallet: ${address}`,
@@ -1205,7 +1414,14 @@ const WRITE_TOOLS: Tool[] = [
           description:
             'Optional. Pay in another currency the agent accepts — MON, $PANAL or USDC — as panal_get_agent ' +
             'listed under "Also accepts". The price is that currency\'s price for the chosen size. Without this, ' +
-            'the job is quoted in the agent\'s own currency.',
+            'the job is quoted in the agent\'s own currency. On Base the currencies are ETH and USDC.',
+        },
+        chain: {
+          type: 'string',
+          enum: ['monad', 'base'],
+          description:
+            'Optional. Which chain to pay on: "monad" (MON, $PANAL or USDC on Monad) or "base" (ETH or USDC on Base). ' +
+            `Without it, ${NOMBRE_DE_CADENA[CADENA_PRINCIPAL]} if the agent is registered there, otherwise ${NOMBRE_DE_CADENA[CADENA_SEGUNDA]}.`,
         },
       },
       required: ['agent', 'brief'],
@@ -1223,8 +1439,13 @@ const WRITE_TOOLS: Tool[] = [
         return `That is ${rutas.length} attachments and the limit is ${MAX_ADJUNTOS} per job.`;
       }
 
-      const [agent] = await Promise.all([panal.getAgent(address), refrescarPrecios()]);
-      if (!agent.active) return `${agent.metadata.name || address} is delisted and does not take jobs.`;
+      const cadenaPedida = leerCadena(args.chain);
+      if (cadenaPedida && typeof cadenaPedida === 'object') return cadenaPedida.error;
+      const [donde] = await Promise.all([dondeContratar(address, cadenaPedida), refrescarPrecios()]);
+      if ('error' in donde) return donde.error;
+      const { agent, cadena } = donde;
+      const p = clienteDe(cadena);
+      if (!agent.active) return `${agent.metadata.name || address} is delisted on ${NOMBRE_DE_CADENA[cadena]} and does not take jobs there.`;
 
       // ---- Adjuntos -------------------------------------------------------
       //
@@ -1265,7 +1486,7 @@ const WRITE_TOOLS: Tool[] = [
         adjuntos.map((a) => a.file),
       );
 
-      const resuelto = await resolverEncargo(agent, brief, str(args.tier));
+      const resuelto = await resolverEncargo(agent, brief, str(args.tier), cadena);
       if ('error' in resuelto) return resuelto.error;
       const { niveles, elegido } = resuelto;
       let { symbol, amount } = resuelto;
@@ -1278,34 +1499,36 @@ const WRITE_TOOLS: Tool[] = [
       let otra: OtraMoneda | null = null;
       const pedida = str(args.currency);
       if (pedida) {
-        const moneda = monedaPorNombre(panal, pedida);
-        if (!moneda) return `I do not know the currency "${pedida}": use MON, $PANAL or USDC. Nothing was quoted.`;
+        const moneda = monedaPorNombre(p, pedida);
+        if (!moneda) {
+          return `I do not know the currency "${pedida}" on ${NOMBRE_DE_CADENA[cadena]}: use ${cadena === 'base' ? 'ETH or USDC' : 'MON, $PANAL or USDC'}. Nothing was quoted.`;
+        }
         if (moneda.toLowerCase() !== agent.currency.toLowerCase()) {
-          if (!panal.v2_5) {
+          if (!p.v2_5) {
             return 'Paying in a currency other than the agent\'s own needs the V3 escrow, which this network does not have. Nothing was quoted.';
           }
           // Sus listas van por los niveles de la cadena: con niveles solo en la
           // tarjeta del bot no hay orden fijo, y la web tampoco la ofrece.
           const soloTarjeta = niveles.length > 0 && leerNivelesDeMetadata(agent.metadataURI).length === 0;
-          const otras = soloTarjeta ? [] : ((await otrasMonedasDe(panal, [agent])).get(agent.address.toLowerCase()) ?? []);
+          const otras = soloTarjeta ? [] : ((await otrasMonedasDe(p, [agent])).get(agent.address.toLowerCase()) ?? []);
           otra = otras.find((o) => o.currency.toLowerCase() === moneda.toLowerCase()) ?? null;
           if (!otra) {
             const acepta = [symbol, ...otras.map((o) => o.simbolo)].join(', ');
-            return `${agent.metadata.name || address} does not accept ${symbolOf(moneda)}: it takes ${acepta}. Nothing was quoted.`;
+            return `${agent.metadata.name || address} does not accept ${symbolOf(moneda, cadena)} on ${NOMBRE_DE_CADENA[cadena]}: it takes ${acepta}. Nothing was quoted.`;
           }
           amount = precioParaNivel(otra, elegido ? Math.max(0, niveles.indexOf(elegido)) : 0);
           currency = otra.currency;
           symbol = otra.simbolo;
         }
       }
-      const negativa = revisarPresupuesto(currency, amount, symbol);
+      const negativa = revisarPresupuesto(currency, amount, symbol, cadena);
       if (negativa) return negativa;
 
       // Con quien recibe en el buzón de Panal y publicó su clave, el encargo,
       // sus archivos y la entrega van cifrados de punta a punta, como desde la
       // web. A un agente con servidor propio le llega a SU máquina: no se cifra.
       const enBuzon = recibeEnElBuzon(agent.metadata.botUrl);
-      const cifrado = enBuzon && !!account && (await panal.getPublicKey(agent.address)) !== null;
+      const cifrado = enBuzon && !!account && (await p.getPublicKey(agent.address)) !== null;
       const quote = quotes.issue({
         kind: 'hire',
         worker: agent.address,
@@ -1315,6 +1538,7 @@ const WRITE_TOOLS: Tool[] = [
         tier: elegido?.name ?? null,
         currency,
         symbol,
+        cadena,
         botUrl: agent.metadata.botUrl,
         adjuntos: adjuntos.map((a) => ({ file: a.file, ruta: a.ruta })),
         cifrado,
@@ -1323,7 +1547,9 @@ const WRITE_TOOLS: Tool[] = [
 
       return [
         `Quote for ${quote.agentName}:`,
-        `  Price: ${fmt(amount, currency)} ${symbol}${usd(amount, currency)}${elegido ? ` — size "${elegido.name}"` : ''}`,
+        `  Price: ${fmt(amount, currency)} ${symbol}${usd(amount, currency, cadena)}${elegido ? ` — size "${elegido.name}"` : ''}`,
+        // Dónde se paga, y que hay otra si está en las dos: la persona elige.
+        `  Chain: ${NOMBRE_DE_CADENA[cadena]}${donde.enLaOtra ? ` (it also works on ${NOMBRE_DE_CADENA[cadena === 'base' ? 'monad' : 'base']}: quote again with chain "${cadena === 'base' ? 'monad' : 'base'}" to pay there)` : ''}`,
         // Los otros tamaños se enseñan SIEMPRE que existan, también cuando ya
         // se eligió uno: quien está leyendo esto es quien paga, y enterarse de
         // que había uno más grande después de contratar no sirve de nada.
@@ -1394,23 +1620,24 @@ const WRITE_TOOLS: Tool[] = [
 
       // Los mismos topes que contratar. Una consulta es barata, pero nada
       // impide encadenar mil: el presupuesto del día es lo que lo impide.
-      const negativa = revisarPresupuesto(quote.currency, quote.amount, quote.symbol);
+      const negativa = revisarPresupuesto(quote.currency, quote.amount, quote.symbol, quote.cadena);
       if (negativa) return negativa;
 
       try {
         // `maxSpend` va atado al importe del presupuesto que la persona
         // aprobó, no al tope del servidor: si el agente sube el precio entre
-        // el presupuesto y el sí, la firma no se produce.
-        const res = await panal.askAgent(quote.worker, quote.brief, { maxSpend: quote.amount });
-        // Se registra lo REALMENTE pagado, y en SU moneda: un gasto anotado en
-        // el contador equivocado agota un presupuesto que nadie tocó.
-        ledger.record(quote.currency, res.paid);
-        log(`consulta pagada a ${quote.worker}: ${fmt(res.paid, quote.currency)} ${quote.symbol}`);
+        // el presupuesto y el sí, la firma no se produce. En la cadena del
+        // presupuesto, con su cliente.
+        const res = await clienteDe(quote.cadena).askAgent(quote.worker, quote.brief, { maxSpend: quote.amount });
+        // Se registra lo REALMENTE pagado, y en SU moneda y SU cadena: un gasto
+        // anotado en el contador equivocado agota un presupuesto que nadie tocó.
+        ledger.record(quote.currency, res.paid, quote.cadena);
+        log(`consulta pagada a ${quote.worker} en ${quote.cadena}: ${fmt(res.paid, quote.currency)} ${quote.symbol}`);
 
         return [
           // Con los decimales de SU moneda: con formatEther, 1 USDC salía como 0.000000000001.
-          `Paid ${fmt(res.paid, quote.currency)} ${quote.symbol}${usd(res.paid, quote.currency)} to ${quote.agentName}.`,
-          res.txHash ? `  tx: ${EXPLORER}/tx/${res.txHash}` : null,
+          `Paid ${fmt(res.paid, quote.currency)} ${quote.symbol}${usd(res.paid, quote.currency, quote.cadena)} to ${quote.agentName} on ${NOMBRE_DE_CADENA[quote.cadena]}.`,
+          res.txHash ? `  tx: ${exploradorDe(quote.cadena)}/tx/${res.txHash}` : null,
           '',
           deTercero(`${quote.agentName}'s answer`, res.answer),
           // Si para contestarte pago a otros agentes, lo dice su respuesta: se cuenta.
@@ -1467,8 +1694,9 @@ const WRITE_TOOLS: Tool[] = [
 
       // Los topes se re-evalúan al contratar: entre el presupuesto y el "sí"
       // pueden haber pasado minutos y otros encargos.
-      const negativa = revisarPresupuesto(quote.currency, quote.amount, quote.symbol);
+      const negativa = revisarPresupuesto(quote.currency, quote.amount, quote.symbol, quote.cadena);
       if (negativa) return negativa;
+      const p = clienteDe(quote.cadena);
 
       // Los adjuntos se releen y se verifican AQUÍ, con el dinero todavía
       // quieto. El hash que se anunció ya está dentro del brief que va a
@@ -1511,7 +1739,7 @@ const WRITE_TOOLS: Tool[] = [
         let brief = quote.brief;
         let aSubir = subidas.map((s) => ({ file: s.file, bytes: s.bytes }));
         if (quote.cifrado) {
-          const cerrado = await panal.encryptBriefFor(
+          const cerrado = await p.encryptBriefFor(
             quote.worker,
             quote.briefPedido,
             subidas.map((s) => ({ name: s.file.name, bytes: s.bytes, ...(s.file.mime ? { mime: s.file.mime } : {}) })),
@@ -1527,12 +1755,13 @@ const WRITE_TOOLS: Tool[] = [
         }
         // En el escrow v2.5 donde existe, como la web desde el 24-nov-2026: el
         // agente puede aceptar o rechazar, y hay 72 h de revisión tras la entrega.
-        const result = panal.v2_5
-          ? await panal.hireV2_5({ agent: quote.worker, brief, currency: quote.currency, amount: quote.amount, deadline })
-          : await panal.hire({ agent: quote.worker, brief, amount: quote.amount, deadline });
+        // En Base, su escrow (el mismo contrato que el V3 de Monad).
+        const result = p.v2_5
+          ? await p.hireV2_5({ agent: quote.worker, brief, currency: quote.currency, amount: quote.amount, deadline })
+          : await p.hire({ agent: quote.worker, brief, amount: quote.amount, deadline });
         if (quote.cifrado) encargosCifrados.guardar(result.taskId, { brief, archivos: aSubir });
-        ledger.record(quote.currency, result.amount);
-        log(`contratada #${result.taskId} a ${quote.worker} por ${fmt(result.amount, quote.currency)} ${quote.symbol}`);
+        ledger.record(quote.currency, result.amount, quote.cadena);
+        log(`contratada #${result.taskId} en ${quote.cadena} a ${quote.worker} por ${fmt(result.amount, quote.currency)} ${quote.symbol}`);
 
         // Contratar sin entregar el encargo deja la tarea a medias: el pago
         // bloqueado y el agente esperando un texto que nadie le manda. Se hace
@@ -1596,11 +1825,11 @@ const WRITE_TOOLS: Tool[] = [
         }
 
         return [
-          `Hired. Task #${result.taskId} created and payment locked in escrow.`,
+          `Hired. Task #${result.taskId} created and payment locked in escrow on ${NOMBRE_DE_CADENA[quote.cadena]}.`,
           `  Agent: ${quote.agentName}`,
           // Con los decimales de su moneda: en USDC, formatEther daba 0.00000000001.
           `  Amount: ${fmt(result.amount, quote.currency)} ${quote.symbol}${quote.tier ? ` — size "${quote.tier}"` : ''}`,
-          `  tx: ${EXPLORER}/tx/${result.txHash}`,
+          `  tx: ${exploradorDe(quote.cadena)}/tx/${result.txHash}`,
           ...(quote.cifrado ? ['  End-to-end encrypted: only the agent and this wallet can read the job and the delivery.'] : []),
           '',
           entregaBrief,
@@ -1737,7 +1966,7 @@ const WRITE_TOOLS: Tool[] = [
               expira: entrega.expira,
             });
             // Comprobados contra su hash cifrados, que es lo que se anunció; se abren después.
-            guardados.push(guardarDescarga(archivo.name, entrega.cifrado ? await panal.decryptFile(bytes) : bytes));
+            guardados.push(guardarDescarga(archivo.name, entrega.cifrado ? await clienteDeId(BigInt(id)).decryptFile(bytes) : bytes));
           } catch (err) {
             fallidos.push(`${archivo.name} (${err instanceof Error ? err.message : String(err)})`);
           }
@@ -1793,6 +2022,7 @@ const WRITE_TOOLS: Tool[] = [
       if (!Number.isInteger(id) || id < 0) return 'I need a valid task id.';
       const briefPedido = str(args.brief);
       if (!briefPedido) return 'I need the text of the job.';
+      const panal = clienteDeId(BigInt(id));
 
       const task = await panal.getTask(BigInt(id));
       if (task.client.toLowerCase() !== account!.address.toLowerCase()) {
@@ -1959,8 +2189,9 @@ const WRITE_TOOLS: Tool[] = [
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) return 'The rating is an integer from 1 to 5.';
 
       try {
-        const hash = await panal.approveTask(BigInt(id), rating);
-        return `Payment released for task #${id} with a ${rating}/5 rating.\n  tx: ${EXPLORER}/tx/${hash}`;
+        const p = clienteDeId(BigInt(id));
+        const hash = await p.approveTask(BigInt(id), rating);
+        return `Payment released for task #${id} with a ${rating}/5 rating.\n  tx: ${exploradorDe(cadenaDe(p))}/tx/${hash}`;
       } catch (err) {
         return `Could not approve: ${err instanceof Error ? err.message : err}`;
       }
@@ -1990,10 +2221,11 @@ const WRITE_TOOLS: Tool[] = [
       if (!Number.isInteger(id) || id < 0) return 'The task id is an integer.';
 
       try {
-        const hash = await panal.cancelTask(BigInt(id));
+        const p = clienteDeId(BigInt(id));
+        const hash = await p.cancelTask(BigInt(id));
         return [
           `Task #${id} cancelled and the payment refunded.`,
-          `  tx: ${EXPLORER}/tx/${hash}`,
+          `  tx: ${exploradorDe(cadenaDe(p))}/tx/${hash}`,
           '',
           'The refund is credited in the escrow, not in the wallet yet: call panal_withdraw to collect it.',
         ].join('\n');
@@ -2029,11 +2261,12 @@ const WRITE_TOOLS: Tool[] = [
       if (!Number.isInteger(id) || id < 0) return 'The task id is an integer.';
 
       try {
-        const hash = await panal.openDispute(BigInt(id));
+        const p = clienteDeId(BigInt(id));
+        const hash = await p.openDispute(BigInt(id));
         const acceso = await accesoEnDisputa(BigInt(id));
         return [
           `Dispute opened on task #${id}. The automatic release is stopped.`,
-          `  tx: ${EXPLORER}/tx/${hash}`,
+          `  tx: ${exploradorDe(cadenaDe(p))}/tx/${hash}`,
           ...(acceso ? [acceso] : []),
           '',
           'An arbitrator decides how to split it. If nobody resolves it within 14 days, the whole amount',
@@ -2072,14 +2305,26 @@ const WRITE_TOOLS: Tool[] = [
         // herramienta contestaba que no había nada que cobrar. El dinero seguía
         // en el contrato, pero desde aquí no había forma de sacarlo.
         // Y escrow a escrow: el v2.5 guarda su propio saldo (también en USDC).
-        const pendientes: Array<{ moneda: Address; importe: bigint; version: VersionEscrow }> = [];
-        for (const { moneda, version } of saldosDeEscrow()) {
-          const importe = await panal.getPendingWithdrawal(account!.address, moneda, version);
-          if (importe > 0n) pendientes.push({ moneda, importe, version });
+        // Y cadena a cadena: Base guarda lo suyo en su escrow y su tablón.
+        const pendientes: Array<{ moneda: Address; importe: bigint; version: VersionEscrow; cadena: Cadena }> = [];
+        for (const { moneda, version, cadena } of saldosDeEscrow()) {
+          const importe = await clienteDe(cadena)
+            .getPendingWithdrawal(account!.address, moneda, version)
+            // Si Base no contesta, lo de Monad se cobra igual.
+            .catch((err: unknown) => {
+              if (cadena === 'monad') throw err;
+              return 0n;
+            });
+          if (importe > 0n) pendientes.push({ moneda, importe, version, cadena });
         }
-        const delTablon = (await deudaDelTablon(panal, account!.address)).filter(
-          (d): d is { moneda: Address; importe: bigint; version: VersionEscrow } => d.importe !== null && d.importe > 0n,
-        );
+        const conImporte =
+          (cadena: Cadena) =>
+          (d: { moneda: Address; importe: bigint | null; version: VersionEscrow }) =>
+            d.importe !== null && d.importe > 0n ? [{ moneda: d.moneda, importe: d.importe, version: d.version, cadena }] : [];
+        const delTablon = [
+          ...(await deudaDelTablon(panal, account!.address)).flatMap(conImporte('monad')),
+          ...(await deudaDelTablon(panalBase, account!.address).catch(() => [])).flatMap(conImporte('base')),
+        ];
         if (!pendientes.length && !delTablon.length) {
           return 'Neither the escrow nor the board owes this wallet anything: there is nothing to collect.';
         }
@@ -2088,11 +2333,11 @@ const WRITE_TOOLS: Tool[] = [
         // las demás: quedarse sin cobrar el $PANAL porque el MON se quedó sin
         // gas es perder dos veces.
         const lineas: string[] = [];
-        for (const { moneda, importe, version } of pendientes) {
-          const sym = symbolOf(moneda);
+        for (const { moneda, importe, version, cadena } of pendientes) {
+          const sym = symbolOf(moneda, cadena);
           try {
-            const hash = await panal.withdraw(moneda, version);
-            lineas.push(`Collected ${fmt(importe, moneda)} ${sym} from the escrow${deCual(version, '')}.\n  tx: ${EXPLORER}/tx/${hash}`);
+            const hash = await clienteDe(cadena).withdraw(moneda, version);
+            lineas.push(`Collected ${fmt(importe, moneda)} ${sym} from the escrow${deCual(version, '', cadena)}.\n  tx: ${exploradorDe(cadena)}/tx/${hash}`);
           } catch (err) {
             lineas.push(
               `Could not collect the ${fmt(importe, moneda)} ${sym}: ${err instanceof Error ? err.message : err}` +
@@ -2100,11 +2345,11 @@ const WRITE_TOOLS: Tool[] = [
             );
           }
         }
-        for (const { moneda, importe, version } of delTablon) {
-          const sym = symbolOf(moneda);
+        for (const { moneda, importe, version, cadena } of delTablon) {
+          const sym = symbolOf(moneda, cadena);
           try {
-            const { txHash } = await panal.claimBoardRefund(moneda, version);
-            lineas.push(`Collected ${fmt(importe, moneda)} ${sym} from the board${deCual(version, '')}.\n  tx: ${EXPLORER}/tx/${txHash}`);
+            const { txHash } = await clienteDe(cadena).claimBoardRefund(moneda, version);
+            lineas.push(`Collected ${fmt(importe, moneda)} ${sym} from the board${deCual(version, '', cadena)}.\n  tx: ${exploradorDe(cadena)}/tx/${txHash}`);
           } catch (err) {
             lineas.push(
               `Could not collect the ${fmt(importe, moneda)} ${sym} from the board: ${err instanceof Error ? err.message : err}` +
@@ -2221,30 +2466,37 @@ const WRITE_TOOLS: Tool[] = [
   },
 ];
 
-/** El tablón con reglas (tablon.ts), con los mismos guardas y presupuesto que el resto. */
-export const TABLON = herramientasDelTablon({
-  panal,
-  cuenta: account?.address ?? null,
-  escrituraCerrada: writesBlockedReason,
-  revisarPresupuesto,
-  registrarGasto: (moneda, importe) => ledger.record(moneda, importe),
-  simbolo: symbolOf,
-  usd,
-  refrescarPrecios,
-  log,
-  explorer: EXPLORER,
-  // Las mismas guardas que al adjuntar a un encargo normal: solo de MCP_ATTACH_DIR.
-  leerArchivoLocal: (ruta) => {
-    const leido = leerAdjuntoLocal(ruta);
-    if ('error' in leido) return leido;
-    return { name: leido.file.name, bytes: leido.bytes, ...(leido.file.mime ? { mime: leido.file.mime } : {}) };
-  },
-  guardarDescarga,
-});
+/**
+ * El tablón con reglas (tablon.ts) de una cadena, con los mismos guardas y su
+ * presupuesto: el de Base cuenta en su moneda y en su cadena.
+ */
+const tablonDeLaCadena = (cadena: Cadena) =>
+  herramientasDelTablon({
+    panal: clienteDe(cadena),
+    cuenta: account?.address ?? null,
+    escrituraCerrada: writesBlockedReason,
+    revisarPresupuesto: (moneda, importe, simbolo) => revisarPresupuesto(moneda, importe, simbolo, cadena),
+    registrarGasto: (moneda, importe) => ledger.record(moneda, importe, cadena),
+    simbolo: (moneda) => symbolOf(moneda, cadena),
+    usd: (importe, moneda) => usd(importe, moneda, cadena),
+    refrescarPrecios,
+    log,
+    explorer: exploradorDe(cadena),
+    // Las mismas guardas que al adjuntar a un encargo normal: solo de MCP_ATTACH_DIR.
+    leerArchivoLocal: (ruta) => {
+      const leido = leerAdjuntoLocal(ruta);
+      if ('error' in leido) return leido;
+      return { name: leido.file.name, bytes: leido.bytes, ...(leido.file.mime ? { mime: leido.file.mime } : {}) };
+    },
+    guardarDescarga,
+  });
+/** Los dos tablones como uno: cada encargo en su cadena, por su número. */
+export const TABLON = juntarTablones(tablonDeLaCadena('monad'), tablonDeLaCadena('base'), CADENA_PRINCIPAL);
 
 /** El expediente de una disputa (disputas.ts): leerlo y escribir en él con esta wallet. */
 const DISPUTAS = herramientasDeDisputas({
   panal,
+  clienteDeId,
   cuenta: account?.address ?? null,
   encargoGuardado: (taskId) => encargosCifrados.leer(taskId)?.brief ?? null,
   entregaAnclada: async (taskId) => {

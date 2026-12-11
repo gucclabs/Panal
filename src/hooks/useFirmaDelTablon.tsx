@@ -20,7 +20,7 @@ import type { Address, Hex } from 'viem';
 import TxHash from '@/components/TxHash';
 import { useWallet } from '@/hooks/useWallet';
 import { useRefrescarTablon } from '@/hooks/useTablonReglas';
-import { ensureActiveChain } from '@/lib/ensureChain';
+import { ensureChain } from '@/lib/ensureChain';
 import { claveDeMotivo, rechazoDe, TxRevertida, type Escribir } from '@/lib/tablonReglas';
 
 export interface FirmaDelTablon {
@@ -60,15 +60,15 @@ export function useFirmaDelTablon(): FirmaDelTablon {
   const ejecutar = useCallback(
     async <T,>(clave: string, paso: (escribir: Escribir, cuenta: Address) => Promise<T>): Promise<T | null> => {
       if (!address) return null;
-      const enRed = await ensureActiveChain({ connected, chainId, switchChainAsync });
-      if (!enRed) {
-        toast(t('wallet.wrongChainToast'));
-        return null;
-      }
       setOcupado(clave);
       // Lo último que se firmó, para enseñarlo en el aviso.
       let ultimo: Hex | null = null;
+      // Cada firma, en SU cadena: la del tablón o la tarea que toca (Base o
+      // Monad). La wallet se cambia antes de cada una si hace falta; firmar
+      // en la otra mandaría el dinero a otro contrato.
       const escribir: Escribir = async (req) => {
+        const enRed = await ensureChain({ connected, chainId, switchChainAsync }, req.chainId);
+        if (!enRed) throw new Error(t('wallet.wrongChainToast'));
         ultimo = await writeContractAsync(req as never);
         return ultimo;
       };

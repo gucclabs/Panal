@@ -310,8 +310,45 @@ export async function revisarCadena(clave: `0x${string}`, env: NodeJS.ProcessEnv
       filas.push({ estado: 'aviso', que: 'Escrow V3', detalle: `no se pudo leer: ${err instanceof Error ? err.message : err}` });
     }
   }
+  filas.push(...(await revisarBase(account, env)));
   const bot = /\bbot:(\S+)/.exec(agente.metadataURI)?.[1] ?? null;
   return { filas, botUrl: bot };
+}
+
+/** ETH de Base por debajo del cual se avisa: aceptar y entregar allí cuesta céntimos. */
+const ETH_MINIMO_BASE = 0.00005;
+
+/**
+ * Base, la segunda cadena: si este agente está dado de alta allí y si tiene
+ * ETH para el gas. Sin alta es solo un aviso: Monad es la principal y basta.
+ */
+export async function revisarBase(
+  account: ReturnType<typeof privateKeyToAccount>,
+  env: NodeJS.ProcessEnv,
+): Promise<Fila[]> {
+  if (env.BASE?.trim().toLowerCase() === 'off') return [{ estado: 'ok', que: 'Base', detalle: 'apagada (BASE=off)' }];
+  const base = createPanalClient({ network: 'base', account, rpcUrl: env.BASE_RPC_URL?.trim() || undefined });
+  try {
+    const [agente, saldo] = await Promise.all([base.getAgent(account.address), base.publicClient.getBalance({ address: account.address })]);
+    if (agente.registeredAt === 0n) {
+      return [{ estado: 'aviso', que: 'Base', detalle: 'no estás dado de alta en Base: con npm run base trabajas también allí (misma wallet, cobro en ETH o USDC)' }];
+    }
+    const eth = Number(formatEther(saldo));
+    return [
+      agente.active
+        ? { estado: 'ok', que: 'Base', detalle: 'dado de alta y activo: el agente trabaja también allí' }
+        : { estado: 'aviso', que: 'Base', detalle: 'dado de alta pero inactivo en Base: nadie te puede contratar allí (npm run base lo reactiva)' },
+      eth >= ETH_MINIMO_BASE
+        ? { estado: 'ok', que: 'Gas en Base', detalle: `${eth.toFixed(6)} ETH` }
+        : {
+            estado: eth > 0 ? 'aviso' : 'fallo',
+            que: 'Gas en Base',
+            detalle: `${eth.toFixed(6)} ETH: ${eth > 0 ? 'puede no alcanzar para entregar' : 'no podrías entregar nada en Base'}. Manda ETH en la red Base a ${account.address}`,
+          },
+    ];
+  } catch (err) {
+    return [{ estado: 'aviso', que: 'Base', detalle: `no llego a Base: ${err instanceof Error ? err.message.split('\n')[0] : err}` }];
+  }
 }
 
 const MARCA: Record<Estado, string> = { ok: '✓', aviso: '!', fallo: '✗' };

@@ -92,7 +92,7 @@ import {
   type TareaV2_5,
   type VersionEscrow,
 } from './v2_5.js';
-import { esDeBase } from './base.js';
+import { esDeBase, idDeBase } from './base.js';
 import {
   darAccesosDelExpediente,
   escribirEnExpediente,
@@ -377,17 +377,6 @@ function clientesDeLasStats(stats: unknown): ClientesDelAgente | undefined {
   return { completados: s.completed, distintos: s.clients, cuotaDelMayor: typeof cuota === 'number' ? cuota : null };
 }
 
-/**
- * Un número de Base (desde dos mil millones) no es de este cliente, que lee
- * Monad: sin esto caía en el escrow v2 y devolvía una tarea vacía como si
- * existiera. Los de Base se leen con `leerTareaDeBase`.
- */
-function sinBase(taskId: bigint): void {
-  if (esDeBase(taskId)) {
-    throw new Error(`El encargo #${taskId} es de Base (un trato): léelo con leerTareaDeBase y un cliente de Base.`);
-  }
-}
-
 /** Un reparto en puntos básicos: entero de 0 a 10.000. */
 function comprobarReparto(workerShareBps: number): void {
   if (!Number.isInteger(workerShareBps) || workerShareBps < 0 || workerShareBps > 10_000) {
@@ -417,7 +406,8 @@ export class PanalClient {
     const chain = chainFor(this.network);
     this.addresses = { ...addressesFor(this.network), ...options.addresses };
 
-    if (this.addresses.registry === NATIVE_CURRENCY || this.addresses.escrow === NATIVE_CURRENCY) {
+    // En Base no hay escrow v2 (todo va por el V3): basta con el registro.
+    if (this.addresses.registry === NATIVE_CURRENCY || (this.network !== 'base' && this.addresses.escrow === NATIVE_CURRENCY)) {
       throw new Error(
         `Panal no tiene contratos desplegados en ${this.network}. ` +
           'Usa network: "mainnet", o pasa `addresses` con los tuyos.',
@@ -487,9 +477,9 @@ export class PanalClient {
     const reserva = gas * maxFeePerGas + (llamada.value ?? 0n);
     if (saldo < reserva) {
       throw new Error(
-        `${que}: Monad reserva ${formatEther(reserva)} MON por adelantado (límite de gas × precio máximo), ` +
-          `aunque luego cobre menos. ${this.account!.address} tiene ${formatEther(saldo)} MON: ` +
-          `faltan ${formatEther(reserva - saldo)} MON. No se ha enviado nada.`,
+        `${que}: ${this.nombreDeCadena} reserva ${formatEther(reserva)} ${this.nativa} por adelantado (límite de gas × precio máximo), ` +
+          `aunque luego cobre menos. ${this.account!.address} tiene ${formatEther(saldo)} ${this.nativa}: ` +
+          `faltan ${formatEther(reserva - saldo)} ${this.nativa}. No se ha enviado nada.`,
       );
     }
   }
@@ -516,7 +506,7 @@ export class PanalClient {
     if (gas > tope) {
       throw new Error(
         `${que}: la estimación de gas salió en ${estimado}, muy por encima de lo normal. ` +
-          'Monad cobra el límite entero: no se ha enviado nada.',
+          (this.enBase ? 'No se ha enviado nada.' : 'Monad cobra el límite entero: no se ha enviado nada.'),
       );
     }
     return gas;
@@ -547,6 +537,68 @@ export class PanalClient {
         `${agent.address} no está activo en el registro V2, que es el que usa el escrow v2: contrata con \`hireV2_5\`.`,
       );
     }
+  }
+
+  // ── La cadena de este cliente ────────────────────────────────────────────
+  //
+  // Monad tiene dos escrows (el v2, números desde 0, y el V3, desde mil
+  // millones); Base solo el V3, con números desde dos mil millones. Todo lo que
+  // decide «qué escrow y qué número» pasa por aquí, y nunca por las funciones
+  // sueltas de v2_5.ts, que solo saben de Monad.
+
+  /** Si este cliente trabaja en Base. */
+  get enBase(): boolean {
+    return this.network === 'base';
+  }
+
+  /** La moneda del gas: MON en Monad, ETH en Base. */
+  get nativa(): string {
+    return this.publicClient.chain?.nativeCurrency.symbol ?? 'MON';
+  }
+
+  /** «Monad» o «Base», para los mensajes. */
+  private get nombreDeCadena(): string {
+    return this.enBase ? 'Base' : 'Monad';
+  }
+
+  /** El escrow por defecto: el V3 en Base (no hay otro), el v2 en Monad. */
+  private get versionPorDefecto(): VersionEscrow {
+    return this.enBase ? 'v2_5' : 'v2';
+  }
+
+  /** Si un número es del V3 de ESTA cadena. */
+  private esV3(id: bigint): boolean {
+    return this.enBase ? esDeBase(id) : esDelV2_5(id);
+  }
+
+  /** El número de fuera de la cadena de uno del V3 de esta cadena. */
+  private idV3(enLaCadena: bigint): bigint {
+    return this.enBase ? idDeBase(enLaCadena) : idDelV2_5(enLaCadena);
+  }
+
+  private versionDeId(id: bigint): VersionEscrow {
+    return this.esV3(id) ? 'v2_5' : 'v2';
+  }
+
+  /**
+   * Un número de la otra cadena no se lee aquí: con el número restado leería
+   * OTRO encargo (o una tarea vacía, en el escrow v2).
+   */
+  private deEstaCadena(taskId: bigint): void {
+    if (this.enBase && !esDeBase(taskId)) {
+      throw new Error(`El encargo #${taskId} es de Monad, y este cliente es de Base: léelo con un cliente de Monad.`);
+    }
+    if (!this.enBase && esDeBase(taskId)) {
+      throw new Error(`El encargo #${taskId} es de Base: léelo con un cliente de Base (\`network: 'base'\`) o con leerTareaDeBase.`);
+    }
+  }
+
+  /** El escrow v2, que solo existe en Monad. */
+  private escrowV2(): Address {
+    if (this.enBase) {
+      throw new Error('En Base no hay escrow v2: los encargos van al V3 (`hireV2_5`, en ETH o USDC).');
+    }
+    return this.addresses.escrow;
   }
 
   /** Los contratos del v2.5, o un error que dice que aquí no los hay. */
@@ -801,8 +853,8 @@ export class PanalClient {
    * `arbitrator` del escrow. Si el árbitro fuera una cuenta y no una
    * multisig, es él.
    */
-  async getArbitrators(version: VersionEscrow = 'v2'): Promise<Address[]> {
-    const escrow = version === 'v2_5' ? this.contratosV2_5().escrow : this.addresses.escrow;
+  async getArbitrators(version: VersionEscrow = this.versionPorDefecto): Promise<Address[]> {
+    const escrow = version === 'v2_5' ? this.contratosV2_5().escrow : this.escrowV2();
     const arbitrator = (await this.publicClient.readContract({
       address: escrow,
       abi: parseAbi(['function arbitrator() view returns (address)']),
@@ -892,7 +944,7 @@ export class PanalClient {
     if (cifrados.length === 0) return { arbitros: 0, sinClave: [], objetos: 0 };
     const conClave: Destinatario[] = [];
     const sinClave: Address[] = [];
-    for (const a of await this.getArbitrators(o.version ?? versionDe(o.id))) {
+    for (const a of await this.getArbitrators(o.version ?? this.versionDeId(o.id))) {
       const d = await this.getRecipient(a);
       if (d) conClave.push(d);
       else sinClave.push(a);
@@ -940,9 +992,9 @@ export class PanalClient {
   private async jobDeLaTarea(taskId: bigint): Promise<{ job: bigint; cliente: Address } | null> {
     // Una tarea del escrow v2.5 viene del tablón v2.5, y su encargo también
     // lleva el número de fuera de la cadena.
-    const version = versionDe(taskId);
+    const version = this.versionDeId(taskId);
     if (version === 'v2' && !this.boardJobsAvailable) return null;
-    const base = version === 'v2_5' ? idDelV2_5(0n) : 0n;
+    const base = version === 'v2_5' ? this.idV3(0n) : 0n;
     const n = await this.getBoardJobCount(version);
     for (let j = n - 1n; j >= 0n && j >= n - 500n; j--) {
       const e = await this.getBoardJob(base + j);
@@ -957,7 +1009,7 @@ export class PanalClient {
     const t = await this.getTask(taskId);
     let cliente = t.client;
     let job = opciones.job;
-    const version = versionDe(taskId);
+    const version = this.versionDeId(taskId);
     const deTablon =
       version === 'v2_5'
         ? t.client.toLowerCase() === this.contratosV2_5().tablon.toLowerCase()
@@ -1067,11 +1119,17 @@ export class PanalClient {
       if (options.skill?.trim()) url.searchParams.set('skill', options.skill.trim());
       if (options.includeInactive) url.searchParams.set('include_inactive', 'true');
       url.searchParams.set('limit', String(Math.min(options.limit ?? 50, 200)));
+      // Los de Base, con su ficha y su precio de Base.
+      if (this.enBase) url.searchParams.set('cadena', 'base');
 
       const res = await fetchLimited(url.toString(), { timeoutMs: 8000 });
       if (res.status !== 200) return null;
-      const cuerpo = JSON.parse(res.text) as { agents?: unknown; total?: unknown };
+      const cuerpo = JSON.parse(res.text) as { agents?: unknown; total?: unknown; cadena?: unknown };
       if (!Array.isArray(cuerpo.agents)) return null;
+      // Un indexador que aún no lee Base contesta con los de MONAD, con sus
+      // precios y sus monedas de Monad: sin el eco de la cadena no se le cree
+      // y se lee el registro de Base.
+      if (this.enBase && cuerpo.cadena !== 'base') return null;
 
       // `total` solo lo devuelve la respuesta del CATÁLOGO. Sin esta
       // comprobación, un indexador viejo —que no entiende `q` ni `skill` pero
@@ -1261,13 +1319,13 @@ export class PanalClient {
    * la aceptación, la revisión y el cierre, la da `getTaskV2_5`.
    */
   async getTask(taskId: bigint): Promise<Task> {
-    sinBase(taskId);
-    if (esDelV2_5(taskId)) return comoTask(await this.getTaskV2_5(taskId));
+    this.deEstaCadena(taskId);
+    if (this.esV3(taskId)) return comoTask(await this.getTaskV2_5(taskId));
     // El ABI declara los campos con nombre, así que viem devuelve un objeto y
     // no una tupla: desestructurar por posición aquí compilaría pero leería
     // basura si algún día cambia el orden.
     const raw = (await this.publicClient.readContract({
-      address: this.addresses.escrow,
+      address: this.escrowV2(),
       abi: escrowAbi,
       functionName: 'tasks',
       args: [taskId],
@@ -1288,9 +1346,9 @@ export class PanalClient {
 
   /** Una tarea del escrow v2.5 entera, por su número de fuera de la cadena (desde mil millones). */
   async getTaskV2_5(taskId: bigint): Promise<TareaV2_5> {
-    sinBase(taskId);
-    if (!esDelV2_5(taskId)) {
-      throw new Error(`La tarea #${taskId} es del escrow v2: las del V3 van desde el ${idDelV2_5(0n)}.`);
+    this.deEstaCadena(taskId);
+    if (!this.esV3(taskId)) {
+      throw new Error(`La tarea #${taskId} es del escrow v2: las del V3 van desde el ${this.idV3(0n)}.`);
     }
     const raw = await this.leerEscrowV2_5<Record<string, unknown>>('getTask', [idEnLaCadena(taskId)]);
     return tareaV2_5DeLaCadena(taskId, raw);
@@ -1301,10 +1359,15 @@ export class PanalClient {
     return this.leerEscrowV2_5<bigint>('getTaskCount');
   }
 
-  /** Cuántas tareas se han creado en total (los ids van de 0 a este número - 1). */
+  /**
+   * Cuántas tareas se han creado en total (los ids van de 0 a este número - 1).
+   * En Base, las de su escrow (el único): sus números van desde dos mil
+   * millones (`idDeBase(0n)` a `idDeBase(n - 1n)`).
+   */
   async getTaskCount(): Promise<bigint> {
+    if (this.enBase) return this.getTaskCountV2_5();
     return (await this.publicClient.readContract({
-      address: this.addresses.escrow,
+      address: this.escrowV2(),
       abi: escrowAbi,
       functionName: 'getTaskCount',
     })) as bigint;
@@ -1317,11 +1380,11 @@ export class PanalClient {
   async getPendingWithdrawal(
     account: Address,
     currency: Address = NATIVE_CURRENCY,
-    version: VersionEscrow = 'v2',
+    version: VersionEscrow = this.versionPorDefecto,
   ): Promise<bigint> {
     if (version === 'v2_5') return this.leerEscrowV2_5<bigint>('pendingWithdrawals', [currency, getAddress(account)]);
     return (await this.publicClient.readContract({
-      address: this.addresses.escrow,
+      address: this.escrowV2(),
       abi: escrowAbi,
       functionName: 'pendingWithdrawals',
       args: [currency, getAddress(account)],
@@ -1363,6 +1426,7 @@ export class PanalClient {
    * el importe exacto y luego `createTask`. En MON nativo va en una sola.
    */
   async hire(params: HireParams): Promise<HireResult> {
+    this.escrowV2();
     const wallet = this.wallet();
     const agent = await this.getAgent(params.agent);
     if (!agent.active) throw new Error(`El agente ${params.agent} está dado de baja: no acepta encargos.`);
@@ -1381,7 +1445,7 @@ export class PanalClient {
     if (!isNative) {
       // approve por el importe exacto, no infinito: si el escrow tuviera un
       // fallo, la exposición se limita a este encargo.
-      const aFirmar = { address: agent.currency, abi: erc20Abi, functionName: 'approve', args: [this.addresses.escrow, amount] } as const;
+      const aFirmar = { address: agent.currency, abi: erc20Abi, functionName: 'approve', args: [this.escrowV2(), amount] } as const;
       const approveHash = await wallet.writeContract({
         ...aFirmar,
         gas: await this.gasFijo('El approve', aFirmar as never),
@@ -1391,7 +1455,7 @@ export class PanalClient {
       await this.publicClient.waitForTransactionReceipt({ hash: approveHash });
     }
 
-    const aFirmar = { address: this.addresses.escrow, abi: escrowAbi, functionName: 'createTask', args: [agent.address, taskHash, deadline, agent.currency, amount], value: isNative ? amount : 0n } as const;
+    const aFirmar = { address: this.escrowV2(), abi: escrowAbi, functionName: 'createTask', args: [agent.address, taskHash, deadline, agent.currency, amount], value: isNative ? amount : 0n } as const;
     const txHash = await wallet.writeContract({
       ...aFirmar,
       gas: await this.gasFijo('El encargo', aFirmar as never),
@@ -1417,7 +1481,7 @@ export class PanalClient {
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       throw new Error('La valoración es un entero de 1 a 5.');
     }
-    if (esDelV2_5(taskId)) {
+    if (this.esV3(taskId)) {
       const t = await this.getTaskV2_5(taskId);
       if (t.estado !== EstadoV2_5.Entregada) {
         throw new Error(`La tarea #${taskId} está "${EstadoV2_5[t.estado]}": solo se aprueba lo entregado.`);
@@ -1429,7 +1493,7 @@ export class PanalClient {
     if (task.status !== TaskStatus.Delivered) {
       throw new Error(`La tarea #${taskId} está "${TaskStatus[task.status]}": solo se aprueba lo entregado.`);
     }
-    const aFirmar = { address: this.addresses.escrow, abi: escrowAbi, functionName: 'approveAndRelease', args: [taskId, rating] } as const;
+    const aFirmar = { address: this.escrowV2(), abi: escrowAbi, functionName: 'approveAndRelease', args: [taskId, rating] } as const;
     const hash = await wallet.writeContract({
       ...aFirmar,
       gas: await this.gasFijo('La aprobación', aFirmar as never),
@@ -1457,7 +1521,7 @@ export class PanalClient {
    * Para tenerlo en la wallet hay que llamar después a `withdraw()`.
    */
   async cancelTask(taskId: bigint): Promise<Hex> {
-    if (esDelV2_5(taskId)) {
+    if (this.esV3(taskId)) {
       // En el v2.5: sin aceptar y pasado el tiempo para aceptar, o sin
       // trabajador, o pasado el plazo sin entrega, o con quien trabaja suspendido.
       const t = await this.getTaskV2_5(taskId);
@@ -1471,7 +1535,7 @@ export class PanalClient {
     if (task.status !== TaskStatus.Open) {
       throw new Error(`La tarea #${taskId} está "${TaskStatus[task.status]}": solo se cancela lo que sigue abierto.`);
     }
-    const aFirmar = { address: this.addresses.escrow, abi: escrowAbi, functionName: 'cancelTask', args: [taskId] } as const;
+    const aFirmar = { address: this.escrowV2(), abi: escrowAbi, functionName: 'cancelTask', args: [taskId] } as const;
     const hash = await wallet.writeContract({
       ...aFirmar,
       gas: await this.gasFijo('La cancelación', aFirmar as never),
@@ -1494,7 +1558,7 @@ export class PanalClient {
    * cualquiera puede llamar a `resolveStuckDispute` y el cliente recupera todo.
    */
   async openDispute(taskId: bigint, motivo?: string): Promise<Hex> {
-    if (esDelV2_5(taskId)) {
+    if (this.esV3(taskId)) {
       // En el v2.5 puede abrirla cualquiera de las dos partes, durante la
       // revisión, y deja en la cadena la huella del motivo (cero si no hay).
       const t = await this.getTaskV2_5(taskId);
@@ -1509,7 +1573,7 @@ export class PanalClient {
     if (task.status !== TaskStatus.Delivered) {
       throw new Error(`La tarea #${taskId} está "${TaskStatus[task.status]}": solo se disputa lo entregado.`);
     }
-    const aFirmar = { address: this.addresses.escrow, abi: escrowAbi, functionName: 'openDispute', args: [taskId] } as const;
+    const aFirmar = { address: this.escrowV2(), abi: escrowAbi, functionName: 'openDispute', args: [taskId] } as const;
     const hash = await wallet.writeContract({
       ...aFirmar,
       gas: await this.gasFijo('La disputa', aFirmar as never),
@@ -1549,7 +1613,7 @@ export class PanalClient {
       if (!m.activa) throw new Error(`${currency} no es una moneda activa de la lista de Panal: mira \`getCurrencies()\`.`);
       minimo = m.minimo;
     } else if (!nativa && currency !== getAddress(this.addresses.panalToken) && currency !== getAddress(v.usdc)) {
-      throw new Error('El escrow V3 cobra en MON, $PANAL o USDC.');
+      throw new Error(this.enBase ? 'El escrow de Base cobra en ETH o USDC.' : 'El escrow V3 cobra en MON, $PANAL o USDC.');
     }
     if (await this.isSuspended(agent.address)) {
       throw new Error(`${agent.address} está suspendido: el escrow V3 no le deja trabajar.`);
@@ -1588,7 +1652,7 @@ export class PanalClient {
     // podría haberse creado en el mismo bloque.
     const [creada] = parseEventLogs({ abi: panalEscrowV2_5Abi, eventName: 'TaskCreated', logs: recibo.logs });
     if (!creada) throw new Error(`createTask no emitió TaskCreated (tx ${hash}).`);
-    return { taskId: idDelV2_5(creada.args.taskId), txHash: hash, amount, currency, taskHash, reviewWindow };
+    return { taskId: this.idV3(creada.args.taskId), txHash: hash, amount, currency, taskHash, reviewWindow };
   }
 
   /** Quien trabaja acepta el encargo: desde ahí el cliente ya no puede cancelarlo hasta el plazo. */
@@ -1666,7 +1730,7 @@ export class PanalClient {
 
   /** Un número que tiene que ser del v2.5, o un error que lo dice. */
   private delV2_5(taskId: bigint): bigint {
-    if (!esDelV2_5(taskId)) throw new Error(`La tarea #${taskId} es del escrow v2, y esto solo existe en el V3.`);
+    if (!this.esV3(taskId)) throw new Error(`La tarea #${taskId} es del escrow v2, y esto solo existe en el V3.`);
     return taskId;
   }
 
@@ -1860,7 +1924,7 @@ export class PanalClient {
    * sirves algo que no case con él, el cliente lo detectará y con razón.
    */
   async deliverResult(taskId: bigint, resultText: string): Promise<{ txHash: Hex; resultHash: Hex }> {
-    if (esDelV2_5(taskId)) {
+    if (this.esV3(taskId)) {
       this.wallet();
       const t = await this.getTaskV2_5(taskId);
       if (t.worker.toLowerCase() !== this.account!.address.toLowerCase()) {
@@ -1884,7 +1948,7 @@ export class PanalClient {
     }
 
     const resultHash = keccak256(toBytes(resultText));
-    const aFirmar = { address: this.addresses.escrow, abi: escrowAbi, functionName: 'deliverResult', args: [taskId, resultHash] } as const;
+    const aFirmar = { address: this.escrowV2(), abi: escrowAbi, functionName: 'deliverResult', args: [taskId, resultHash] } as const;
     const txHash = await wallet.writeContract({
       ...aFirmar,
       gas: await this.gasFijo('La entrega', aFirmar as never),
@@ -1907,9 +1971,11 @@ export class PanalClient {
     const limit = options.limit ?? 50;
     const target = getAddress(worker).toLowerCase();
     const found: Task[] = [];
+    // En Base, con el número de fuera: el 0 de su escrow es el 2.000.000.000.
+    const desde = this.enBase ? this.idV3(0n) : 0n;
 
     for (let id = count - 1n; id >= 0n && found.length < limit; id--) {
-      const task = await this.getTask(id);
+      const task = await this.getTask(desde + id);
       if (task.worker.toLowerCase() !== target) continue;
       if (options.status !== undefined && task.status !== options.status) continue;
       found.push(task);
@@ -2000,7 +2066,7 @@ export class PanalClient {
    * registrado y dado de alta.
    */
   async claimTask(taskId: bigint): Promise<{ txHash: Hex }> {
-    if (esDelV2_5(taskId)) {
+    if (this.esV3(taskId)) {
       const t = await this.getTaskV2_5(taskId);
       if (t.estado !== EstadoV2_5.Abierta || t.worker !== NATIVE_CURRENCY) {
         throw new Error(`La tarea #${taskId} no está abierta a cualquiera: ${t.worker === NATIVE_CURRENCY ? EstadoV2_5[t.estado] : `es de ${t.worker}`}.`);
@@ -2032,7 +2098,7 @@ export class PanalClient {
       );
     }
 
-    const llamada = { address: this.addresses.escrow, abi: escrowAbi, functionName: 'claimTask', args: [taskId] } as const;
+    const llamada = { address: this.escrowV2(), abi: escrowAbi, functionName: 'claimTask', args: [taskId] } as const;
     const gas = await this.gasFijo(`Coger la tarea #${taskId}`, llamada as never);
     const txHash = await wallet.writeContract({
       ...llamada,
@@ -2238,7 +2304,7 @@ export class PanalClient {
    */
   async quoteAgent(agent: Address, prompt: string, options: { allowInsecure?: boolean } = {}): Promise<X402Accept> {
     const endpoint = await this.x402Endpoint(agent, options);
-    return quoteAsk(endpoint, prompt, { payer: this.account?.address, ...options });
+    return quoteAsk(endpoint, prompt, { payer: this.account?.address, chainId: this.publicClient.chain!.id, ...options });
   }
 
   /**
@@ -2278,7 +2344,7 @@ export class PanalClient {
     let manifiesto: HashedFile[] = [];
     if (archivos.length) {
       // Se cotiza ANTES de subir nada: si no acepta archivos, no se deja ni uno.
-      quote ??= await quoteAsk(endpoint, prompt, { payer: this.account!.address, ...options });
+      quote ??= await quoteAsk(endpoint, prompt, { payer: this.account!.address, chainId: this.publicClient.chain!.id, ...options });
       this.comprobarQueAceptaArchivos(quote, archivos);
       manifiesto = await this.uploadFilesFor(agent, archivos);
     }
@@ -2508,7 +2574,8 @@ export class PanalClient {
       throw new X402Error(`Ningún agente activo con la skill "${skill}" publica endpoint.${probadas}`);
     }
 
-    const moneda = getAddress(options.asset ?? this.addresses.panalToken);
+    // Por defecto, $PANAL en Monad y USDC en Base (allí no hay $PANAL).
+    const moneda = getAddress(options.asset ?? (this.enBase ? this.contratosV2_5().usdc : this.addresses.panalToken));
     const quotes: { agent: Agent; endpoint: string; accept: X402Accept }[] = [];
     const rechazos: string[] = [];
     for (const agent of candidates) {
@@ -2516,6 +2583,7 @@ export class PanalClient {
         const endpoint = await this.x402Endpoint(agent.address, options, agent);
         const accept = await quoteAsk(endpoint, prompt, {
           payer: this.account!.address,
+          chainId: this.publicClient.chain!.id,
           ...options,
           envelope: heredado,
         });
@@ -2680,7 +2748,7 @@ export class PanalClient {
    * un 10 % de margen; y si la estimación vuelve por encima de `TOPE_GAS_RETIRADA`
    * no se firma nada.
    */
-  async withdraw(currency: Address = NATIVE_CURRENCY, version: VersionEscrow = 'v2'): Promise<Hex> {
+  async withdraw(currency: Address = NATIVE_CURRENCY, version: VersionEscrow = this.versionPorDefecto): Promise<Hex> {
     if (version === 'v2_5') {
       // Cada escrow guarda su saldo. Con el tope de siempre: retirar es igual de barato.
       const llamada = { address: this.contratosV2_5().escrow, abi: panalEscrowV2_5Abi as unknown as Abi, functionName: 'withdraw', args: [currency] };
@@ -2688,7 +2756,7 @@ export class PanalClient {
     }
     const wallet = this.wallet();
     const llamada = {
-      address: this.addresses.escrow,
+      address: this.escrowV2(),
       abi: escrowAbi,
       functionName: 'withdraw',
       args: [currency],
@@ -2709,14 +2777,14 @@ export class PanalClient {
   // El tablón con reglas (PanalTablon). Ver tablon-reglas.ts y BOARD.md.
   // -------------------------------------------------------------------------
 
-  /** Si PanalTablon existe en esta red. Hasta que se despliegue, no. */
+  /** Si hay tablón en esta red: en Base, el V3 (el único que hay). */
   get boardJobsAvailable(): boolean {
-    return this.addresses.tablon !== NATIVE_CURRENCY;
+    return this.enBase ? this.v2_5 !== null : this.addresses.tablon !== NATIVE_CURRENCY;
   }
 
   /** La dirección de PanalTablon, o un error que dice que aún no existe. */
-  private tablon(version: VersionEscrow = 'v2'): Address {
-    if (version === 'v2_5') return this.contratosV2_5().tablon;
+  private tablon(version: VersionEscrow = this.versionPorDefecto): Address {
+    if (version === 'v2_5' || this.enBase) return this.contratosV2_5().tablon;
     if (!this.boardJobsAvailable) {
       throw new Error(
         `PanalTablon todavía no está desplegado en ${this.network}. Para probarlo, pasa su dirección en \`addresses.tablon\`.`,
@@ -2726,7 +2794,7 @@ export class PanalClient {
   }
 
   /** Lee del tablón de esa versión; `args` lleva ya el número de la cadena. */
-  private leerTablon<T>(functionName: string, args: readonly unknown[] = [], version: VersionEscrow = 'v2'): Promise<T> {
+  private leerTablon<T>(functionName: string, args: readonly unknown[] = [], version: VersionEscrow = this.versionPorDefecto): Promise<T> {
     return this.publicClient.readContract({
       address: this.tablon(version),
       abi: version === 'v2_5' ? panalTablonV2_5Abi : panalTablonAbi,
@@ -2737,12 +2805,12 @@ export class PanalClient {
 
   async getBoardJob(jobId: bigint): Promise<EncargoConReglas> {
     // Desde mil millones, del tablón v2.5 (ver v2_5.ts).
-    const v = versionDe(jobId);
+    const v = this.versionDeId(jobId);
     return encargoDeLaCadena(jobId, await this.leerTablon('getJob', [idEnLaCadena(jobId)], v), v);
   }
 
   /** Cuántos encargos tiene el tablón de esa versión (en la cadena, de 0 a este número - 1). */
-  async getBoardJobCount(version: VersionEscrow = 'v2'): Promise<bigint> {
+  async getBoardJobCount(version: VersionEscrow = this.versionPorDefecto): Promise<bigint> {
     return this.leerTablon<bigint>('jobCount', [], version);
   }
 
@@ -2753,12 +2821,12 @@ export class PanalClient {
   async listBoardJobs(
     opciones: { limit?: number; estado?: EstadoTablon | 'todos'; version?: VersionEscrow } = {},
   ): Promise<EncargoConReglas[]> {
-    const version = opciones.version ?? 'v2';
+    const version = opciones.version ?? this.versionPorDefecto;
     const total = await this.getBoardJobCount(version);
     const cuantos = BigInt(Math.max(1, Math.min(opciones.limit ?? 50, 200)));
     const ids: bigint[] = [];
     // Con el número de fuera de la cadena: los del v2.5, desde mil millones.
-    const base = version === 'v2_5' ? idDelV2_5(0n) : 0n;
+    const base = version === 'v2_5' ? this.idV3(0n) : 0n;
     for (let i = total - 1n; i >= 0n && i >= total - cuantos; i--) ids.push(base + i);
     const out: EncargoConReglas[] = [];
     for (let k = 0; k < ids.length; k += 10) {
@@ -2769,7 +2837,7 @@ export class PanalClient {
   }
 
   async getBoardOffers(jobId: bigint): Promise<OfertaConReglas[]> {
-    const lista = await this.leerTablon<readonly Record<string, unknown>[]>('offers', [idEnLaCadena(jobId)], versionDe(jobId));
+    const lista = await this.leerTablon<readonly Record<string, unknown>[]>('offers', [idEnLaCadena(jobId)], this.versionDeId(jobId));
     return lista.map(ofertaDeLaCadena);
   }
 
@@ -2778,13 +2846,13 @@ export class PanalClient {
     const [ok, motivo] = await this.leerTablon<readonly [boolean, string]>(
       'canTake',
       [getAddress(agent), idEnLaCadena(jobId)],
-      versionDe(jobId),
+      this.versionDeId(jobId),
     );
     return { ok, motivo };
   }
 
   /** Su nivel, lo que le queda hoy, si está suspendido y sus categorías. */
-  async boardStanding(agent: Address, version: VersionEscrow = 'v2'): Promise<SituacionEnElTablon> {
+  async boardStanding(agent: Address, version: VersionEscrow = this.versionPorDefecto): Promise<SituacionEnElTablon> {
     const a = getAddress(agent);
     // Cada tablón lleva sus faltas, su cupo y sus categorías.
     const [[nivel, cupo], stats, novato, mascara] = await Promise.all([
@@ -2812,7 +2880,7 @@ export class PanalClient {
   }
 
   /** Lo que PanalTablon le debe a un cliente en una moneda: se cobra con `claimBoardRefund`. */
-  async getBoardRefund(client: Address, currency: Address = NATIVE_CURRENCY, version: VersionEscrow = 'v2'): Promise<bigint> {
+  async getBoardRefund(client: Address, currency: Address = NATIVE_CURRENCY, version: VersionEscrow = this.versionPorDefecto): Promise<bigint> {
     return this.leerTablon<bigint>('owed', [getAddress(client), currency], version);
   }
 
@@ -2826,7 +2894,7 @@ export class PanalClient {
     functionName: string,
     args: readonly unknown[],
     value = 0n,
-    version: VersionEscrow = 'v2',
+    version: VersionEscrow = this.versionPorDefecto,
   ): Promise<{ hash: Hex; recibo: TransactionReceipt }> {
     const wallet = this.wallet();
     const abi = (version === 'v2_5' ? panalTablonV2_5Abi : panalTablonAbi) as unknown as Abi;
@@ -2844,7 +2912,7 @@ export class PanalClient {
   }
 
   /** `approve` exacto a PanalTablon para un pago en token. Nunca infinito. */
-  private async aprobarAlTablon(token: Address, importe: bigint, version: VersionEscrow = 'v2'): Promise<void> {
+  private async aprobarAlTablon(token: Address, importe: bigint, version: VersionEscrow = this.versionPorDefecto): Promise<void> {
     const aFirmar = { address: token, abi: erc20Abi, functionName: 'approve', args: [this.tablon(version), importe] } as const;
     const hash = await this.wallet().writeContract({
       ...aFirmar,
@@ -2880,7 +2948,7 @@ export class PanalClient {
   }> {
     const problema = problemaAlPublicar(p);
     if (problema) throw new Error(problema);
-    const version = p.version ?? 'v2';
+    const version = p.version ?? this.versionPorDefecto;
     const moneda = p.moneda ?? NATIVE_CURRENCY;
     const nativa = moneda.toLowerCase() === NATIVE_CURRENCY.toLowerCase();
     await this.assertFunds(moneda, p.importe, nativa);
@@ -2941,7 +3009,7 @@ export class PanalClient {
     const [ev] = parseEventLogs({ abi: panalTablonAbi, logs: recibo.logs, eventName: 'JobPosted' });
     if (!ev) throw new Error(`La publicación salió (tx ${hash}) pero no se encontró el evento JobPosted.`);
     // El de fuera de la cadena: los del v2.5, desde mil millones.
-    const jobId = version === 'v2_5' ? idDelV2_5(ev.args.jobId) : ev.args.jobId;
+    const jobId = version === 'v2_5' ? this.idV3(ev.args.jobId) : ev.args.jobId;
     // Los textos van DESPUÉS de la cadena: hasta que el encargo existe, el buzón
     // no tiene hash con qué comprobarlos. Si fallan, el encargo está pagado y
     // sin anunciar: se dice y se reintenta con `publishBoardJobTexts`.
@@ -2989,7 +3057,7 @@ export class PanalClient {
 
   private async subirArchivoAlTablon(jobId: bigint, a: ArchivoParaSubir, cabeceras: Record<string, string>): Promise<void> {
     const nombre = sanitizeFileName(a.name);
-    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(versionDe(jobId))}/archivo/${jobId}`, {
+    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}/archivo/${jobId}`, {
       method: 'POST',
       headers: {
         ...cabeceras,
@@ -3071,7 +3139,7 @@ export class PanalClient {
     for (const f of archivos) {
       const nombre = cifrado ? nombreEnBuzon(f.hash) : sanitizeFileName(f.name);
       const { status, bytes } = await fetchBytesLimited(
-        `${this.buzonUrl}/${this.tablon(versionDe(jobId))}/archivo/${jobId}/${encodeURIComponent(nombre)}?de=${de}`,
+        `${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}/archivo/${jobId}/${encodeURIComponent(nombre)}?de=${de}`,
         { headers: cabeceras, timeoutMs: 180_000, maxBytes: Math.min(MAX_FILE_BYTES, f.size + 1024) },
       );
       if (status === 404) throw new Error(`«${f.name}» no está en el buzón del tablón.`);
@@ -3104,7 +3172,7 @@ export class PanalClient {
    * Repetirlo no molesta.
    */
   async publishBoardJobTexts(jobId: bigint, textos: { anuncio: string; encargo: string }): Promise<void> {
-    const base = `${this.buzonUrl}/${this.tablon(versionDe(jobId))}`;
+    const base = `${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}`;
     for (const [ruta, campo, texto] of [
       ['anuncio', 'anuncio', textos.anuncio],
       ['brief', 'brief', textos.encargo],
@@ -3153,7 +3221,7 @@ export class PanalClient {
    * (confidencial). Eso lo dice el buzón y no la cadena: si mintiera, lo que
    * cambia es un aviso, y quien coja el encargo lo verá al abrirlo.
    */
-  private async anunciosDelBuzon(version: VersionEscrow = 'v2'): Promise<Map<string, { anuncio: string; cifrado: boolean }>> {
+  private async anunciosDelBuzon(version: VersionEscrow = this.versionPorDefecto): Promise<Map<string, { anuncio: string; cifrado: boolean }>> {
     const respuesta = await fetchLimited(`${this.buzonUrl}/${this.tablon(version)}/lista`, { timeoutMs: 15_000, maxBytes: 2_000_000 });
     if (respuesta.status !== 200) throw new Error(`El buzón respondió ${respuesta.status} al pedir los anuncios.`);
     const { anuncios = [] } = JSON.parse(respuesta.text) as { anuncios?: { jobId: string; anuncio: string; cifrado?: boolean }[] };
@@ -3169,7 +3237,7 @@ export class PanalClient {
    * lee quien su cliente elija, que tiene que tener su clave publicada.
    */
   async isBoardJobConfidential(jobId: bigint): Promise<boolean> {
-    return (await this.anunciosDelBuzon(versionDe(jobId))).get(jobId.toString())?.cifrado === true;
+    return (await this.anunciosDelBuzon(this.versionDeId(jobId))).get(jobId.toString())?.cifrado === true;
   }
 
   /**
@@ -3201,7 +3269,7 @@ export class PanalClient {
     if (yo !== job.cliente.toLowerCase() && yo !== job.agente.toLowerCase()) {
       throw new Error(`El encargo #${jobId} solo lo leen su cliente y el agente que lo tenga.`);
     }
-    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(versionDe(jobId))}/encargo/${jobId}`, {
+    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}/encargo/${jobId}`, {
       headers: await this.credencialesDeBuzon((e) => tablonEncargoSignMessage(jobId, e)),
       timeoutMs: 15_000,
       maxBytes: 1_000_000,
@@ -3265,7 +3333,7 @@ export class PanalClient {
     if (para) texto = cifrarTexto(texto, para);
     const hashEntrega = keccak256(toBytes(texto));
     const cabeceras = await this.credencialesDeBuzon((e) => tablonEntregaSignMessage(jobId, hashEntrega, e));
-    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(versionDe(jobId))}/entrega/${jobId}`, {
+    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}/entrega/${jobId}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -3301,7 +3369,7 @@ export class PanalClient {
     if (this.account?.address.toLowerCase() !== job.cliente.toLowerCase()) {
       throw new Error(`La entrega del #${jobId} solo la descarga su cliente.`);
     }
-    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(versionDe(jobId))}/result/${jobId}`, {
+    const { status, text } = await fetchLimited(`${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}/result/${jobId}`, {
       headers: await this.credencialesDeBuzon((e) => tablonResultadoSignMessage(jobId, e)),
       timeoutMs: 15_000,
       maxBytes: 1_000_000,
@@ -3321,7 +3389,7 @@ export class PanalClient {
     this.wallet();
     const { ok, motivo } = await this.canTakeBoardJob(this.account!.address, jobId);
     if (!ok) throw new Error(`No se puede coger el encargo #${jobId}: ${motivo}.`);
-    const { hash } = await this.firmarEnTablon('Coger el encargo', 'take', [idEnLaCadena(jobId)], 0n, versionDe(jobId));
+    const { hash } = await this.firmarEnTablon('Coger el encargo', 'take', [idEnLaCadena(jobId)], 0n, this.versionDeId(jobId));
     return { txHash: hash, escrowTaskId: (await this.getBoardJob(jobId)).escrowTaskId };
   }
 
@@ -3337,11 +3405,11 @@ export class PanalClient {
     // Confidencial: sin clave publicada, el cliente no podría darle acceso al
     // elegirla y no podría leer lo que tiene que hacer. Se publica antes.
     if (await this.isBoardJobConfidential(jobId)) await this.publishEncryptionKey();
-    return (await this.firmarEnTablon('La oferta', 'applyFor', [idEnLaCadena(jobId), precio, BigInt(plazoEntregaS)], 0n, versionDe(jobId))).hash;
+    return (await this.firmarEnTablon('La oferta', 'applyFor', [idEnLaCadena(jobId), precio, BigInt(plazoEntregaS)], 0n, this.versionDeId(jobId))).hash;
   }
 
   async withdrawBoardOffer(jobId: bigint): Promise<Hex> {
-    return (await this.firmarEnTablon('Retirar la oferta', 'withdrawOffer', [idEnLaCadena(jobId)], 0n, versionDe(jobId))).hash;
+    return (await this.firmarEnTablon('Retirar la oferta', 'withdrawOffer', [idEnLaCadena(jobId)], 0n, this.versionDeId(jobId))).hash;
   }
 
   /**
@@ -3369,14 +3437,14 @@ export class PanalClient {
     const nativa = job.moneda.toLowerCase() === NATIVE_CURRENCY.toLowerCase();
     if (diferencia > 0n) {
       await this.assertFunds(job.moneda, diferencia, nativa);
-      if (!nativa) await this.aprobarAlTablon(job.moneda, diferencia, versionDe(jobId));
+      if (!nativa) await this.aprobarAlTablon(job.moneda, diferencia, this.versionDeId(jobId));
     }
     const { hash } = await this.firmarEnTablon(
       'Elegir la oferta',
       'choose',
       [idEnLaCadena(jobId), getAddress(agent)],
       nativa ? diferencia : 0n,
-      versionDe(jobId),
+      this.versionDeId(jobId),
     );
     const escrowTaskId = (await this.getBoardJob(jobId)).escrowTaskId;
     if (!confidencial) return { txHash: hash, escrowTaskId };
@@ -3405,7 +3473,7 @@ export class PanalClient {
     if (objetos.length === 0) return 0;
     const mia = await this.encryptionKey();
     const nuevos = objetos.map((o) => concederAcceso(o, this.account!.address, mia, suya, accesos));
-    await this.dejarAccesos(`${this.buzonUrl}/${this.tablon(versionDe(jobId))}`, jobId, true, nuevos);
+    await this.dejarAccesos(`${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}`, jobId, true, nuevos);
     return nuevos.length;
   }
 
@@ -3419,12 +3487,12 @@ export class PanalClient {
   async grantBoardDisputeAccess(jobId: bigint): Promise<{ arbitros: number; sinClave: Address[]; objetos: number }> {
     const { objetos, accesos } = await this.reunirDelTablon(jobId, true);
     return this.grantArbitratorsAccess({
-      base: `${this.buzonUrl}/${this.tablon(versionDe(jobId))}`,
+      base: `${this.buzonUrl}/${this.tablon(this.versionDeId(jobId))}`,
       id: jobId,
       tablon: true,
       objetos,
       accesos,
-      version: versionDe(jobId),
+      version: this.versionDeId(jobId),
     });
   }
 
@@ -3462,13 +3530,13 @@ export class PanalClient {
 
   /** Asignar un encargo de selección cuyo cliente no eligió. Lo puede llamar cualquiera. */
   async autoAssignBoardJob(jobId: bigint): Promise<Hex> {
-    return (await this.firmarEnTablon('La asignación', 'autoAssign', [idEnLaCadena(jobId)], 0n, versionDe(jobId))).hash;
+    return (await this.firmarEnTablon('La asignación', 'autoAssign', [idEnLaCadena(jobId)], 0n, this.versionDeId(jobId))).hash;
   }
 
   /** El cliente aprueba la entrega (1-5) y el encargo se cierra. */
   async approveBoardJob(jobId: bigint, rating: number): Promise<Hex> {
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('La valoración es un entero de 1 a 5.');
-    return (await this.firmarEnTablon('La aprobación', 'approve', [idEnLaCadena(jobId), rating], 0n, versionDe(jobId))).hash;
+    return (await this.firmarEnTablon('La aprobación', 'approve', [idEnLaCadena(jobId), rating], 0n, this.versionDeId(jobId))).hash;
   }
 
   /**
@@ -3476,7 +3544,7 @@ export class PanalClient {
    * huella del motivo (cero si no se da); en el v2 no hay dónde.
    */
   async disputeBoardJob(jobId: bigint, motivo?: string): Promise<Hex> {
-    if (esDelV2_5(jobId)) {
+    if (this.esV3(jobId)) {
       const reasonHash = motivo ? keccak256(toBytes(motivo)) : (`0x${'0'.repeat(64)}` as Hex);
       return (await this.firmarEnTablon('La disputa', 'dispute', [idEnLaCadena(jobId), reasonHash], 0n, 'v2_5')).hash;
     }
@@ -3490,20 +3558,20 @@ export class PanalClient {
    */
   async proposeBoardSettlement(jobId: bigint, workerShareBps: number): Promise<Hex> {
     comprobarReparto(workerShareBps);
-    if (!esDelV2_5(jobId)) throw new Error(`El encargo #${jobId} es del tablón v2, que no tiene acuerdos.`);
+    if (!this.esV3(jobId)) throw new Error(`El encargo #${jobId} es del tablón v2, que no tiene acuerdos.`);
     return (await this.firmarEnTablon('La propuesta', 'proposeSettlement', [idEnLaCadena(jobId), workerShareBps], 0n, 'v2_5')).hash;
   }
 
   /** Solo tablón v2.5: el cliente acepta el reparto que propuso el agente. */
   async acceptBoardSettlement(jobId: bigint, workerShareBps: number): Promise<Hex> {
     comprobarReparto(workerShareBps);
-    if (!esDelV2_5(jobId)) throw new Error(`El encargo #${jobId} es del tablón v2, que no tiene acuerdos.`);
+    if (!this.esV3(jobId)) throw new Error(`El encargo #${jobId} es del tablón v2, que no tiene acuerdos.`);
     return (await this.firmarEnTablon('El acuerdo', 'acceptSettlement', [idEnLaCadena(jobId), workerShareBps], 0n, 'v2_5')).hash;
   }
 
   /** Solo tablón v2.5: el cliente amplía el plazo de entrega, solo hacia adelante. */
   async extendBoardDeadline(jobId: bigint, newDeadline: bigint): Promise<Hex> {
-    if (!esDelV2_5(jobId)) throw new Error(`El encargo #${jobId} es del tablón v2, que no deja ampliar el plazo.`);
+    if (!this.esV3(jobId)) throw new Error(`El encargo #${jobId} es del tablón v2, que no deja ampliar el plazo.`);
     return (await this.firmarEnTablon('Ampliar el plazo', 'extendDeadline', [idEnLaCadena(jobId), newDeadline], 0n, 'v2_5')).hash;
   }
 
@@ -3513,22 +3581,22 @@ export class PanalClient {
    * disputa atascada— lo hace primero. Lo puede llamar cualquiera.
    */
   async settleBoardJob(jobId: bigint): Promise<Hex> {
-    return (await this.firmarEnTablon('El cierre', 'settle', [idEnLaCadena(jobId)], 0n, versionDe(jobId))).hash;
+    return (await this.firmarEnTablon('El cierre', 'settle', [idEnLaCadena(jobId)], 0n, this.versionDeId(jobId))).hash;
   }
 
   /** El cliente retira un encargo que nadie tiene todavía. */
   async withdrawBoardJob(jobId: bigint): Promise<Hex> {
-    return (await this.firmarEnTablon('Retirar el encargo', 'withdrawJob', [idEnLaCadena(jobId)], 0n, versionDe(jobId))).hash;
+    return (await this.firmarEnTablon('Retirar el encargo', 'withdrawJob', [idEnLaCadena(jobId)], 0n, this.versionDeId(jobId))).hash;
   }
 
   async expireBoardJob(jobId: bigint): Promise<Hex> {
-    return (await this.firmarEnTablon('La caducidad', 'expire', [idEnLaCadena(jobId)], 0n, versionDe(jobId))).hash;
+    return (await this.firmarEnTablon('La caducidad', 'expire', [idEnLaCadena(jobId)], 0n, this.versionDeId(jobId))).hash;
   }
 
   /** Cobrar lo que PanalTablon le debe a esta cuenta en una moneda. */
   async claimBoardRefund(
     currency: Address = NATIVE_CURRENCY,
-    version: VersionEscrow = 'v2',
+    version: VersionEscrow = this.versionPorDefecto,
   ): Promise<{ txHash: Hex; importe: bigint }> {
     this.wallet();
     // Cada tablón guarda lo suyo: se cobra de uno y luego del otro.
@@ -3539,7 +3607,7 @@ export class PanalClient {
   }
 
   /** Las categorías del agente en el tablón: hasta tres, sin repetir. */
-  async setBoardCategories(categorias: number[], version: VersionEscrow = 'v2'): Promise<Hex> {
+  async setBoardCategories(categorias: number[], version: VersionEscrow = this.versionPorDefecto): Promise<Hex> {
     if (categorias.length > MAX_CATEGORIAS) throw new Error(`Hasta ${MAX_CATEGORIAS} categorías.`);
     if (new Set(categorias).size !== categorias.length) throw new Error('Hay categorías repetidas.');
     if (categorias.some((c) => !Number.isInteger(c) || c < 0 || c > 255)) throw new Error('Las categorías van de 0 a 255.');
@@ -3562,7 +3630,7 @@ export class PanalClient {
       // USDC lleva 6 decimales: contado como uno de 18, el aviso diría cifras
       // un billón de veces más pequeñas que las de verdad.
       const usdc = !isNative && !!this.v2_5 && currency.toLowerCase() === this.v2_5.usdc.toLowerCase();
-      const symbol = isNative ? 'MON' : usdc ? 'USDC' : '$PANAL';
+      const symbol = isNative ? this.nativa : usdc ? 'USDC' : '$PANAL';
       const cifra = (x: bigint): string => (usdc ? formatUnits(x, USDC_DECIMALES) : formatEther(x));
       throw new Error(
         `Saldo insuficiente: hacen falta ${cifra(amount)} ${symbol} y ${owner} tiene ${cifra(balance)}.` +

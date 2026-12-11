@@ -23,19 +23,32 @@ import { Link } from 'react-router-dom';
  *     nunca quitan dinero;
  *   - los pagos x402 del chat van directos a la wallet del agente, sin escrow.
  * Los casos en que se suspende y la ley aplicable los decidió el usuario.
+ *
+ * El 11-dic-2026 se añadieron las dos redes (Monad, la principal, y Base, la
+ * segunda: misma dirección, dinero separado, topes de la beta en Base), qué
+ * supone conectar la wallet, los tratos entre personas (oferta firmada,
+ * descripción cifrada con la clave del enlace, caducan a los 14 días), el
+ * cifrado de extremo a extremo (X-Wing, clave de las 12 palabras o de una
+ * semilla, antivirus para lo que va en claro, enlaces revisados en el
+ * aparato) y lo que no se puede hacer. Los motivos de suspensión no cambian.
  */
 
 const SECCIONES = [
   'quien',
   'aceptar',
+  'redes',
+  'conectar',
   'wallet',
   'encargos',
+  'tratos',
   'disputas',
   'comisiones',
   'tablon',
   'directos',
   'monedas',
+  'cifrado',
   'vendedores',
+  'prohibido',
   'suspensiones',
   'riesgos',
   'garantias',
@@ -66,6 +79,22 @@ export default function Terminos() {
         <h1 className="display-l mt-4 text-ink">{t('terminos.title')}</h1>
         <p className="mt-4 text-[0.9375rem] text-ink-3">{t('terminos.actualizado')}</p>
         <p className="mt-8 text-lg leading-[1.65] text-ink-2">{t('terminos.intro')}</p>
+
+        {/* Un índice: son veintidós secciones, y quien busca lo de las redes o
+            lo del cifrado no tiene por qué leer las otras para llegar. */}
+        <nav aria-label={t('terminos.indice')} className="mt-10 rounded-2xl border border-line bg-paper p-5 md:p-6">
+          <p className="eyebrow text-ink-3">{t('terminos.indice')}</p>
+          <ol className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+            {SECCIONES.map((s, i) => (
+              <li key={s} className="flex min-w-0 gap-2 text-[0.9375rem]">
+                <span className="w-6 shrink-0 text-right font-mono text-[0.8125rem] leading-6 text-ink-3">{i + 1}</span>
+                <a href={`#${s}`} className="min-w-0 leading-6 text-ink-2 hover:text-honey-deep hover:underline">
+                  {t(`terminos.${s}.titulo`)}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
         {SECCIONES.map((s) => (
           <section key={s} id={s} className="mt-12 scroll-mt-28">

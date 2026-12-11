@@ -25,6 +25,7 @@ import {
   enqueueByPayer,
   parsePaymentHeader,
   permitTypedData,
+  readPermitDomain,
   resourceId,
   splitSignature,
   type PermitDomain,
@@ -288,6 +289,48 @@ console.log('\n── 7. MON: cobrar una transferencia que manda el cliente ─�
   check('sin un código de pago de verdad, no', !sinCodigo.ok);
   const permit = parseX402Header(cabecera({ scheme: X402_SERVER_SCHEME, payer: cliente.address, value: '1', deadline: '9', signature: '0x' + '11'.repeat(65) }));
   check('y la del permit se sigue leyendo igual', permit.ok && permit.payment.scheme === X402_SERVER_SCHEME);
+}
+
+// ── Base, la segunda cadena ──────────────────────────────────────────────────
+console.log('\nBase: el dominio del permit y la cotización en ETH');
+{
+  // Un USDC de mentira: sin eip712Domain, con name/version y el separador de
+  // Base. Antes se calculaba siempre con el chainId de Monad y no casaba nunca.
+  const { hashDomain } = await import('viem');
+  const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as Address;
+  const sep = (chainId: number) =>
+    hashDomain({
+      domain: { name: 'USD Coin', version: '2', chainId: BigInt(chainId), verifyingContract: USDC_BASE },
+      types: {
+        EIP712Domain: [
+          { name: 'name', type: 'string' },
+          { name: 'version', type: 'string' },
+          { name: 'chainId', type: 'uint256' },
+          { name: 'verifyingContract', type: 'address' },
+        ],
+      },
+    });
+  const lector = (chainId: number) =>
+    ({
+      chain: { id: chainId },
+      readContract: async ({ functionName }: { functionName: string }) => {
+        if (functionName === 'name') return 'USD Coin';
+        if (functionName === 'version') return '2';
+        if (functionName === 'DOMAIN_SEPARATOR') return sep(8453);
+        throw new Error('no existe');
+      },
+    }) as unknown as PublicClient;
+  const conCliente = await readPermitDomain(lector(8453), USDC_BASE).catch(() => null);
+  check('con un cliente de Base, el chainId sale del cliente (8453)', conCliente?.chainId === 8453, JSON.stringify(conCliente));
+  const dicho = await readPermitDomain(lector(143), USDC_BASE, 'base').catch(() => null);
+  check('y diciendo la red, manda la red', dicho?.chainId === 8453);
+  const otra = await readPermitDomain(lector(143), USDC_BASE).catch((e: Error) => e.message);
+  check('con el separador de Base y un cliente de Monad, no se firma', typeof otra === 'string' && otra.includes('DOMAIN_SEPARATOR'));
+
+  const nativaBase = buildNativeQuote({ secret: newQuoteSecret(), price: 10n, payTo: AGENTE, resource: resourceId('POST', '/x402/ask', 'x'), description: 'x', network: 'base' }).accepts[0]!;
+  check('la cotización nativa en Base dice ETH y base', nativaBase.assetSymbol === 'ETH' && nativaBase.network === 'base' && nativaBase.chainId === 8453);
+  const nativaMonad = buildNativeQuote({ secret: newQuoteSecret(), price: 10n, payTo: AGENTE, resource: resourceId('POST', '/x402/ask', 'x'), description: 'x' }).accepts[0]!;
+  check('y en Monad, MON y monad', nativaMonad.assetSymbol === 'MON' && nativaMonad.network === 'monad');
 }
 
 console.log('');

@@ -90,7 +90,7 @@ type Paso =
   | { que: 'pin'; para: 'huella' }
   | { que: 'secreto'; wallet: WalletGuardada; secreto: Secreto; recien: boolean };
 
-const SIN_SALDO: Par = { mon: 0n, panal: 0n, estables: [] };
+const SIN_SALDO: Par = { mon: 0n, panal: 0n, estables: [], base: null };
 
 /** Un color para las tres estables: no son de Panal ni de Monad, y no compiten con esos dos. */
 const COLOR_ESTABLE = '#7FC8A9';
@@ -458,7 +458,7 @@ export default function Llavero(): React.ReactElement {
               <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180" />
             </div>
 
-            <div className="mt-3 flex items-center gap-4 border-t border-line pt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3">
               <Cifra
                 simbolo="MON"
                 color="#B7A8FC"
@@ -486,6 +486,26 @@ export default function Llavero(): React.ReactElement {
                     fallo={saldos.fallo}
                   />
                 ))}
+              {/* Lo de Base, si hay algo: ETH (su gas) y su USDC, que no es el de Monad. */}
+              {(saldos.por[w.direccion.toLowerCase()]?.base?.eth ?? 0n) > 0n && (
+                <Cifra
+                  simbolo="ETH · Base"
+                  color="#0052FF"
+                  valor={saldos.por[w.direccion.toLowerCase()]?.base?.eth}
+                  cargando={saldos.cargando}
+                  fallo={saldos.fallo}
+                />
+              )}
+              {(saldos.por[w.direccion.toLowerCase()]?.base?.usdc ?? 0n) > 0n && (
+                <Cifra
+                  simbolo="USDC · Base"
+                  color={COLOR_ESTABLE}
+                  valor={saldos.por[w.direccion.toLowerCase()]?.base?.usdc}
+                  decimales={6}
+                  cargando={saldos.cargando}
+                  fallo={saldos.fallo}
+                />
+              )}
             </div>
 
             {!w.copiada && (

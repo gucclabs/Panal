@@ -348,8 +348,15 @@ async function main(): Promise<void> {
         .split('\n')
         .filter((l) => l.startsWith('  ') && l.includes('per job'));
 
-      check('el informe trae el saldo en MON', saldos.some((l) => l.trim().startsWith('MON:')), saldos.join(' | '));
-      check('y también el saldo en $PANAL', saldos.some((l) => l.trim().startsWith('$PANAL:')), saldos.join(' | '));
+      check('el informe trae el saldo en MON', saldos.some((l) => l.trim().startsWith('MON (Monad):')), saldos.join(' | '));
+      check('y también el saldo en $PANAL', saldos.some((l) => l.trim().startsWith('$PANAL (Monad):')), saldos.join(' | '));
+      // Y los de Base, con su cadena: el ETH no es MON aunque los dos sean la dirección cero.
+      check('y el ETH y el USDC de Base', saldos.some((l) => l.trim().startsWith('ETH (Base):')) && saldos.some((l) => l.trim().startsWith('USDC (Base):')), saldos.join(' | '));
+      check(
+        'los topes de Base van aparte, con sus variables',
+        topes.some((l) => l.trim().startsWith('ETH (Base): per job 0.004')) && topes.some((l) => l.trim().startsWith('MON (Monad): per job 500')),
+        topes.join(' | '),
+      );
       // Estructural a propósito: si mañana se acepta una tercera moneda, este
       // test falla hasta que su saldo se lea también. Es justo lo que se quiere.
       check(

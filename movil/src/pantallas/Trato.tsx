@@ -24,7 +24,7 @@ import {
   type Trato,
 } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
-import { activeChain, cadenaDeTarea, clienteDe, nativaDe, nombreDeCadena, simboloEn } from '@/contracts/config';
+import { activeChain, cadenaDeTarea, clienteDe, nativaDe, simboloEn } from '@/contracts/config';
 import { ensureChain } from '@/lib/ensureChain';
 import { prepararLogo } from '@/lib/logoImagen';
 import {
@@ -69,6 +69,10 @@ import {
 } from '@/lib/registrarParaCobrar';
 import FormularioDeOferta, { type OfertaEscrita } from '~/componentes/FormularioDeOferta';
 import Hexagono from '~/componentes/Hexagono';
+import CaminoDelTrato from '~/componentes/CaminoDelTrato';
+import { InsigniaDeCadena } from '~/componentes/Cadenas';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
+import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
 import Icono from '~/componentes/Icono';
 import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
 import { permitirEncargo, permitirRegaloDeGas } from '~/lib/signingPolicy';
@@ -186,6 +190,10 @@ export default function Trato(): React.ReactElement {
     [trato, clave, id],
   );
 
+  // Por dónde va (arriba de la pantalla): con el pago comprobado y el encargo
+  // leído en su cadena, con la misma caché que `Pagado`.
+  const camino = useCaminoDelTrato(consulta.data, address as Address | undefined);
+
   const firmar: Firmar = (message) => signMessageAsync({ message });
   const firmarTrato = firmaDeTrato(firmar);
 
@@ -297,12 +305,17 @@ export default function Trato(): React.ReactElement {
           </div>
         )}
 
+        {camino && <CaminoDelTrato camino={camino} T={T} />}
+
         <TarjetaDeOferta
           oferta={vigente}
           contenido={contenidoVigente}
           hayClave={!!clave}
           titulo={trato.aceptado ? T.trato.acordado : T.trato.sobreLaMesa}
-          nombre={nombreDe(vigente.rol)}
+          nombrePaga={nombreDe('paga')}
+          nombreCobra={nombreDe('cobra')}
+          yoPago={!!yo && !!paga && paga.toLowerCase() === yo.toLowerCase()}
+          yoCobro={!!yo && !!cobra && cobra.toLowerCase() === yo.toLowerCase()}
           esMia={!!yo && vigente.de.toLowerCase() === yo.toLowerCase()}
           idioma={idioma}
           T={T}
@@ -445,12 +458,24 @@ function Estado({ estado, T }: { estado: TratoLeido['estado']; T: Textos }): Rea
   return <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${color}`}>{T.trato.estado[estado]}</span>;
 }
 
+/** A partir de cuántos caracteres la descripción sale plegada, con «Ver todo». */
+const PLIEGUE = 360;
+
+/**
+ * La oferta que manda (la acordada o la última): el importe grande con su
+ * moneda y su cadena, quién paga y quién cobra con una flecha entre los dos, el
+ * plazo, y la descripción —plegada si es larga, para que el camino y los
+ * botones no queden tres pantallas más abajo—.
+ */
 function TarjetaDeOferta({
   oferta,
   contenido,
   hayClave,
   titulo,
-  nombre,
+  nombrePaga,
+  nombreCobra,
+  yoPago,
+  yoCobro,
   esMia,
   idioma,
   T,
@@ -459,32 +484,76 @@ function TarjetaDeOferta({
   contenido: ContenidoDeOferta | null;
   hayClave: boolean;
   titulo: string;
-  nombre: string;
+  nombrePaga: string;
+  nombreCobra: string;
+  yoPago: boolean;
+  yoCobro: boolean;
   esMia: boolean;
   idioma: string;
   T: Textos;
 }): React.ReactElement {
+  const [abierta, setAbierta] = useState(false);
+  const cadena = cadenaDeTerminos(oferta.terminos);
+  const moneda = oferta.terminos.moneda;
+  const color = colorDeMoneda(moneda);
+  const cantidad = new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(oferta.terminos.precio));
+  const larga = !!contenido && (contenido.descripcion.length > PLIEGUE || contenido.descripcion.split('\n').length > 7);
   return (
-    <div className={TARJETA}>
-      <p className="text-[11px] uppercase tracking-[0.06em] text-ink-3">
-        {titulo} · {T.trato.oferta(oferta.n)}
-      </p>
-      <p className="mt-2.5 font-mono text-[26px] font-semibold leading-none">{importe(oferta.terminos, idioma)}</p>
-      <p className="mt-2 text-[12.5px] text-ink-2">
-        {T.trato.plazoEn(dias(oferta.terminos.plazoDias, idioma))} ·{' '}
-        {oferta.terminos.cadena !== undefined && <>{T.trato.enCadena(nombreDeCadena(oferta.terminos.cadena))} · </>}
-        {esMia
-          ? oferta.rol === 'paga'
-            ? T.trato.pagasTu
-            : T.trato.cobrasTu
-          : oferta.rol === 'paga'
-            ? T.trato.pagaNombre(nombre)
-            : T.trato.cobraNombre(nombre)}
-      </p>
-      <div className="mt-3 border-t border-line pt-3">
+    <div className="shrink-0 overflow-hidden rounded-[18px] border border-line bg-cream">
+      <div
+        className="px-4 pb-4 pt-3.5"
+        style={{ background: `radial-gradient(120% 90% at 100% 0%, ${color}22 0%, transparent 60%)` }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3">
+            {titulo} · {T.trato.oferta(oferta.n)}
+          </p>
+          <InsigniaDeCadena cadena={cadena} />
+        </div>
+        <p className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2 font-mono">
+          <span className="text-[34px] font-semibold leading-none -tracking-[0.02em]">{cantidad}</span>
+          <span className="text-[16px] font-semibold" style={{ color }}>
+            {moneda}
+          </span>
+        </p>
+        <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-sand px-2.5 py-1 text-[11.5px] text-ink-2">
+          <Icono nombre="reloj" tamano={12} color="#948DAE" />
+          {T.trato.plazo}: {dias(oferta.terminos.plazoDias, idioma)}
+        </p>
+      </div>
+
+      {/* Quién paga → quién cobra. Los nombres son los que firmó cada parte;
+          uno largo se corta con «…» y no ensancha la tarjeta. */}
+      <div className="flex items-center gap-2 border-t border-line px-4 py-3">
+        <Parte rol={T.trato.partes.paga} nombre={yoPago ? T.trato.partes.tu : nombrePaga} semilla={`paga${nombrePaga}`} />
+        <span className="flex shrink-0 items-center" aria-hidden>
+          <span className="h-[2px] w-4 rounded-full" style={{ background: color }} />
+          <svg width="8" height="10" viewBox="0 0 8 10">
+            <path d="M0 0 L8 5 L0 10 Z" fill={color} />
+          </svg>
+        </span>
+        <Parte rol={T.trato.partes.cobra} nombre={yoCobro ? T.trato.partes.tu : nombreCobra} semilla={`cobra${nombreCobra}`} />
+      </div>
+
+      <div className="border-t border-line px-4 py-3.5">
         {contenido ? (
           <>
-            <p className="whitespace-pre-wrap break-words text-[13.5px] leading-[1.55] [overflow-wrap:anywhere]">{contenido.descripcion}</p>
+            <p
+              className={`whitespace-pre-wrap break-words text-[13.5px] leading-[1.55] [overflow-wrap:anywhere] ${
+                larga && !abierta ? 'line-clamp-6' : ''
+              }`}
+            >
+              {contenido.descripcion}
+            </p>
+            {larga && (
+              <button
+                type="button"
+                onClick={() => setAbierta((a) => !a)}
+                className="pulsable mt-1.5 text-[12.5px] font-semibold text-honey"
+              >
+                {abierta ? T.trato.verMenos : T.trato.verTodo}
+              </button>
+            )}
             {/* Antes de pagar no hay archivos ni chat: si llega una estafa, llega por aquí. */}
             {!esMia && <AvisoDeTexto texto={contenido.descripcion} nombre={contenido.nombre} T={T} />}
           </>
@@ -494,6 +563,18 @@ function TarjetaDeOferta({
             {hayClave ? T.trato.ilegible : T.trato.sinClave}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+function Parte({ rol, nombre, semilla }: { rol: string; nombre: string; semilla: string }): React.ReactElement {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2">
+      <Hexagono semilla={semilla} inicial={(nombre.trim()[0] ?? '?').toUpperCase()} tamano={30} />
+      <div className="min-w-0">
+        <p className="text-[10.5px] uppercase tracking-[0.05em] text-ink-3">{rol}</p>
+        <p className="truncate text-[13px] font-semibold text-ink">{nombre}</p>
       </div>
     </div>
   );

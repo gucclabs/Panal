@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { formatUnits } from 'viem';
 import { Check, Paperclip, ShieldQuestion } from 'lucide-react';
 import { X402_NATIVE_SCHEME, networkOfChain, x402Currency, type X402Accept } from '@panal/sdk';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 export interface FirmarMensajeDialogProps {
@@ -39,8 +40,11 @@ export default function FirmarMensajeDialog({
   if (!cotizacion) return null;
 
   // Con los decimales de SU moneda: con 18 fijos, 0,5 USDC salía como 0,0000000000005.
-  const decimales = x402Currency(cotizacion.asset, networkOfChain(cotizacion.chainId) ?? 'mainnet')?.decimals ?? 18;
-  const importe = `${formatUnits(BigInt(cotizacion.amount), decimales)} ${cotizacion.assetSymbol ?? '$PANAL'}`;
+  // Nombre y decimales de la lista de Panal de SU cadena, no de la cotización:
+  // la escribe el agente, y el USDC de Base y el de Monad se llaman igual.
+  const moneda = x402Currency(cotizacion.asset, networkOfChain(cotizacion.chainId) ?? 'mainnet');
+  const decimales = moneda?.decimals ?? 18;
+  const importe = `${formatUnits(BigInt(cotizacion.amount), decimales)} ${moneda?.symbol ?? cotizacion.assetSymbol ?? '$PANAL'}`;
   // En MON no se firma un permiso: se MANDA una transferencia, y su gas lo paga
   // quien la manda.
   const enMon = cotizacion.scheme === X402_NATIVE_SCHEME;
@@ -66,6 +70,10 @@ export default function FirmarMensajeDialog({
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.cost')}</span>
               <span className="font-mono text-[0.9375rem] text-ink">{importe}</span>
+            </div>
+            <div className="flex items-center justify-between px-4 py-3.5">
+              <span className="text-[0.8125rem] text-ink-2">{t('hire.red')}</span>
+              <InsigniaDeCadena cadena={cotizacion.chainId} />
             </div>
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.gas')}</span>

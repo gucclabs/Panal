@@ -20,7 +20,7 @@
  * guarda la cadena.
  */
 
-import { BaseError, ContractFunctionRevertedError, formatEther, keccak256, parseEther, toBytes, type Address } from 'viem';
+import { BaseError, ContractFunctionRevertedError, formatUnits, keccak256, parseUnits, toBytes, type Address } from 'viem';
 import {
   CATEGORIAS_TABLON,
   EstadoTablon,
@@ -35,6 +35,8 @@ import {
   attachmentFrom,
   audienciaAdmite,
   categoriaDelTablon,
+  decimalesDeMoneda,
+  esDeBase,
   parseAttachmentsManifest,
   parseFilesManifest,
   problemaConArchivos,
@@ -226,11 +228,14 @@ function parseJobId(v: unknown): bigint | null {
   return BigInt(s);
 }
 
-/** «1.5» → wei. `null` si no es un número. */
-function parseImporte(v: unknown): bigint | null {
+/**
+ * «1.5» → unidades mínimas de esa moneda: 18 decimales en MON, $PANAL y ETH, 6
+ * en USDC. `null` si no es un número o trae más decimales de los que tiene.
+ */
+function parseImporte(v: unknown, decimales = 18): bigint | null {
   const s = (typeof v === 'number' ? String(v) : texto(v))?.replace(',', '.');
-  if (!s || !/^\d+(\.\d{1,18})?$/.test(s)) return null;
-  return parseEther(s);
+  if (!s || !new RegExp(`^\\d+(\\.\\d{1,${decimales}})?$`).test(s)) return null;
+  return parseUnits(s, decimales);
 }
 
 export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; escritura: Herramienta[] } {
@@ -240,7 +245,8 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
    * el v2, que sigue con lo suyo. Los encargos del v2.5 llevan, fuera de la
    * cadena, su número + 1.000.000.000, y el SDK elige tablón por el número.
    */
-  const versiones = (): VersionEscrow[] => (panal.v2_5 ? ['v2_5', 'v2'] : ['v2']);
+  // En Base hay un solo tablón: el de su V3.
+  const versiones = (): VersionEscrow[] => (panal.enBase ? ['v2_5'] : panal.v2_5 ? ['v2_5', 'v2'] : ['v2']);
   const tablonDe = (v: VersionEscrow): Address => (v === 'v2_5' && panal.v2_5 ? panal.v2_5.tablon : panal.addresses.tablon);
   /** Donde se publica: el v2.5 donde existe. */
   const publicarEn = (): VersionEscrow => (panal.v2_5 ? 'v2_5' : 'v2');
@@ -255,13 +261,24 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
     if (primerFallo && leidos.every((r) => r.status === 'rejected')) throw primerFallo.reason;
     return bien;
   }
+  /** Las monedas del tablón de esta cadena: MON, $PANAL y USDC en Monad; USDC (por defecto) y ETH en Base. */
+  const monedasAdmitidas = panal.enBase ? '"USDC" (default) or "ETH"' : '"MON" (default), "PANAL" or "USDC"';
   const monedaDe = (nombre: string | undefined): Address | null => {
-    const n = (nombre ?? 'MON').trim().toUpperCase().replace('$', '');
+    const n = (nombre ?? (panal.enBase ? 'USDC' : 'MON')).trim().toUpperCase().replace('$', '');
+    if (panal.enBase) {
+      if (n === 'ETH') return NATIVE_CURRENCY;
+      if (n === 'USDC') return panal.v2_5?.usdc ?? null;
+      return null;
+    }
     if (n === 'MON') return NATIVE_CURRENCY;
     if (n === 'PANAL') return panal.addresses.panalToken;
+    // El USDC, solo en el tablón V3 (donde se publica).
+    if (n === 'USDC') return panal.v2_5?.usdc ?? null;
     return null;
   };
-  const importe = (wei: bigint, moneda: Address): string => `${formatEther(wei)} ${d.simbolo(moneda)}${d.usd(wei, moneda)}`;
+  /** Con los decimales de SU moneda: con formatEther, 1 USDC salía como 0,000000000001. */
+  const importe = (wei: bigint, moneda: Address): string =>
+    `${formatUnits(wei, decimalesDeMoneda(moneda))} ${d.simbolo(moneda)}${d.usd(wei, moneda)}`;
   const tx = (hash: string): string => `${d.explorer}/tx/${hash}`;
   const disponible = (): string | null =>
     panal.boardJobsAvailable ? null : 'The board with rules (PanalTablon) is not deployed on this network.';
@@ -476,7 +493,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
         // poder cogerlo. No tiene categorías, así que con filtro no sale.
         const [nuevos, anteriores] = await Promise.all([
           disponible() ? Promise.resolve(disponible()!) : abiertosConReglas(filtro).catch((err) => `Could not read the board: ${fallo(err)}`),
-          filtro === null ? panal.listBoard().catch(() => []) : Promise.resolve([]),
+          filtro === null && !panal.enBase ? panal.listBoard().catch(() => []) : Promise.resolve([]),
           d.refrescarPrecios(),
         ]);
         const viejos = anteriores.length
@@ -548,7 +565,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
           if (ofertas.length) {
             lineas.push(`  Offers (${ofertas.length}):`);
             for (const o of ofertas.slice(0, 20)) {
-              const encima = o.precio > j.importe ? ` — above the budget by ${formatEther(o.precio - j.importe)}` : '';
+              const encima = o.precio > j.importe ? ` — above the budget by ${formatUnits(o.precio - j.importe, decimalesDeMoneda(j.moneda))}` : '';
               lineas.push(
                 `    ${await nombreYTipo(o.agente)} — level ${o.nivel}, ${importe(o.precio, j.moneda)}, delivers in ${duracion(o.plazoEntregaS)}${encima}`,
               );
@@ -711,7 +728,10 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
           brief: { type: 'string', description: 'The private job, exactly as the agent will receive it.' },
           category: { type: 'string', description: 'A category name or number.' },
           amount: { type: 'string', description: 'What you pay, e.g. "1.5". In selection, the budget.' },
-          currency: { type: 'string', description: '"MON" (default) or "PANAL".' },
+          currency: {
+            type: 'string',
+            description: 'On Monad: "MON" (default), "PANAL" or "USDC". On Base: "USDC" (default) or "ETH".',
+          },
           mode: { type: 'string', description: '"selection" (default) or "immediate".' },
           audience: { type: 'string', description: '"everyone" (default), "people" or "agents".' },
           delivery_hours: { type: 'number', description: 'Time to deliver once assigned. At least 1. Default 72.' },
@@ -783,8 +803,8 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
         const categoria = categoriaDeTexto(texto(args.category) ?? '');
         if (categoria === null) return `category is required and must be one of: ${LISTA_CATEGORIAS}.`;
         const moneda = monedaDe(texto(args.currency));
-        if (!moneda) return 'currency is "MON" or "PANAL".';
-        const cuanto = parseImporte(args.amount);
+        if (!moneda) return `currency is ${monedasAdmitidas}.`;
+        const cuanto = parseImporte(args.amount, decimalesDeMoneda(moneda));
         if (cuanto === null || cuanto === 0n) return 'amount must be a positive number, like "1.5".';
         const modo = (texto(args.mode) ?? 'selection').toLowerCase() === 'immediate' ? ModoTablon.Inmediato : ModoTablon.Seleccion;
         if (audiencia === 'personas' && modo === ModoTablon.Inmediato) {
@@ -832,7 +852,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
           const r = await panal.postBoardJob(p);
           if (p.confidencial) publicadosCifrados.set(r.jobId.toString(), { anuncio, encargo: r.encargo, archivos: r.archivos });
           d.registrarGasto(moneda, cuanto);
-          d.log(`publicado en el tablón #${r.jobId} por ${formatEther(cuanto)} ${simbolo}`);
+          d.log(`publicado en el tablón #${r.jobId} por ${formatUnits(cuanto, decimalesDeMoneda(moneda))} ${simbolo}`);
           return [
             `Posted: board job #${r.jobId}, ${importe(cuanto, moneda)} locked in PanalTablon.`,
             `  tx: ${tx(r.txHash)}`,
@@ -1231,7 +1251,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
         const j = await leerEncargo(id);
         if (typeof j === 'string') return j;
         if (j.modo !== ModoTablon.Seleccion) return `Board job #${id} is immediate: take it with panal_take_board_job.`;
-        const precio = parseImporte(args.price);
+        const precio = parseImporte(args.price, decimalesDeMoneda(j.moneda));
         if (precio === null || precio === 0n) return 'price must be a positive number, like "0.8".';
         const segundos = typeof args.delivery_hours === 'number' && args.delivery_hours > 0 ? Math.round(args.delivery_hours * 3600) : 0;
         const fuera = fueraDeAudiencia(await audienciaDe(j), await miTipo());
@@ -1351,6 +1371,18 @@ export async function deudaDelTablon(
   quien: Address,
 ): Promise<{ moneda: Address; importe: bigint | null; version: VersionEscrow }[]> {
   if (!panal.boardJobsAvailable) return [];
+  // En Base, un solo tablón (el de su V3) y sus monedas: ETH y USDC.
+  if (panal.enBase) {
+    if (!panal.v2_5) return [];
+    const v = panal.v2_5;
+    return Promise.all(
+      [NATIVE_CURRENCY, v.usdc].map(async (moneda) => ({
+        moneda,
+        version: 'v2_5' as VersionEscrow,
+        importe: await panal.getBoardRefund(quien, moneda, 'v2_5').catch(() => null),
+      })),
+    );
+  }
   const pedir: { moneda: Address; version: VersionEscrow }[] = [
     { moneda: NATIVE_CURRENCY, version: 'v2' },
     { moneda: panal.addresses.panalToken, version: 'v2' },
@@ -1369,4 +1401,117 @@ export async function deudaDelTablon(
       importe: await panal.getBoardRefund(quien, moneda, version).catch(() => null),
     })),
   );
+}
+
+/* ── Los tablones de las dos cadenas ─────────────────────────────────────── */
+
+type Juego = { lectura: Herramienta[]; escritura: Herramienta[] };
+
+/** Las que van sobre un encargo: la cadena la dice su número (Base, desde dos mil millones). */
+const POR_NUMERO = new Set([
+  'panal_board_job',
+  'panal_choose_board_offer',
+  'panal_board_result',
+  'panal_approve_board_job',
+  'panal_dispute_board_job',
+  'panal_grant_board_access',
+  'panal_close_board_job',
+  'panal_take_board_job',
+  'panal_offer_board_job',
+  'panal_deliver_board_job',
+  'panal_download_board_file',
+]);
+/** Las que enseñan el tablón entero: las dos cadenas, la principal delante. */
+const DE_LAS_DOS = new Set(['panal_board', 'panal_board_mine']);
+/** Las que eligen cadena con `chain`: publicar (en la principal por defecto) y las categorías (las dos por defecto). */
+const CON_CADENA: Record<string, { porDefecto: 'la principal' | 'las dos'; texto: (principal: 'monad' | 'base') => string }> = {
+  panal_post_board_job: {
+    porDefecto: 'la principal',
+    texto: (principal) => {
+      const monad = '"monad" (MON, $PANAL or USDC on Monad)';
+      const base = '"base" (USDC or ETH on Base)';
+      return principal === 'monad'
+        ? `Optional. Where to post: ${monad.replace('(', '(default; ')} or ${base}.`
+        : `Optional. Where to post: ${base.replace('(', '(default; ')} or ${monad}.`;
+    },
+  },
+  panal_set_board_categories: {
+    porDefecto: 'las dos',
+    texto: () => 'Optional. "monad" or "base" to set them on one chain only; without it, on both (each chain keeps its own).',
+  },
+};
+
+const NOTA_CADENAS =
+  ' Works on Monad and Base: board jobs on Base are numbered from 2,000,000,000, and the tool picks the chain by the number.';
+
+/**
+ * Las herramientas del tablón de Monad y las del de Base como un solo juego:
+ * cada una se llama igual y hace lo mismo, en la cadena que toca. `base` null
+ * deja solo Monad, como antes. `principal` es la que va delante al enseñar las
+ * dos y donde se publica si no se dice otra (`CADENA_PRINCIPAL` del servidor).
+ */
+export function juntarTablones(monad: Juego, base: Juego | null, principal: 'monad' | 'base' = 'monad'): Juego {
+  if (!base) return monad;
+  const deBase = new Map([...base.lectura, ...base.escritura].map((h) => [h.name, h]));
+  const etiquetar = (cadena: string, texto: string): string => `On ${cadena}:\n${texto}`;
+
+  const juntar = (h: Herramienta): Herramienta => {
+    const b = deBase.get(h.name);
+    if (!b) return h;
+    if (POR_NUMERO.has(h.name)) {
+      return {
+        ...h,
+        description: h.description + NOTA_CADENAS,
+        handler: async (args) => {
+          // `retry_job_id` no está aquí: es de publicar. Un número que no se
+          // entiende lo rechaza la de Monad con su mensaje de siempre.
+          const id = parseJobId(args.job_id);
+          return (id !== null && esDeBase(id) ? b : h).handler(args);
+        },
+      };
+    }
+    if (DE_LAS_DOS.has(h.name)) {
+      return {
+        ...h,
+        description: `${h.description} Shows Monad and Base.`,
+        handler: async (args) => {
+          const [enBase, enMonad] = await Promise.all([
+            b.handler(args).catch((err) => `Could not read it: ${fallo(err)}`),
+            h.handler(args).catch((err) => `Could not read it: ${fallo(err)}`),
+          ]);
+          const partes = [etiquetar('Monad', enMonad), etiquetar('Base', enBase)];
+          return (principal === 'monad' ? partes : partes.reverse()).join('\n\n');
+        },
+      };
+    }
+    const conCadena = CON_CADENA[h.name];
+    if (conCadena) {
+      const props = ((h.inputSchema as { properties?: Record<string, unknown> }).properties ?? {}) as Record<string, unknown>;
+      return {
+        ...h,
+        description: h.description + NOTA_CADENAS,
+        inputSchema: {
+          ...h.inputSchema,
+          properties: { ...props, chain: { type: 'string', enum: ['monad', 'base'], description: conCadena.texto(principal) } },
+        },
+        handler: async (args) => {
+          const c = typeof args.chain === 'string' ? args.chain.trim().toLowerCase() : '';
+          if (c && c !== 'base' && c !== 'monad') return `Unknown chain "${String(args.chain)}": use "monad" or "base".`;
+          // Reintentar textos de un encargo ya publicado: en la cadena de SU número.
+          const reintento = parseJobId(args.retry_job_id);
+          if (reintento !== null) return (esDeBase(reintento) ? b : h).handler(args);
+          if (c === 'base') return b.handler(args);
+          if (c === 'monad') return h.handler(args);
+          if (conCadena.porDefecto === 'la principal') return (principal === 'base' ? b : h).handler(args);
+          // En las dos, una detrás de otra: cada una firma en su cadena.
+          const enMonad = await h.handler(args).catch((err) => `Could not set them: ${fallo(err)}`);
+          const enBase = await b.handler(args).catch((err) => `Could not set them: ${fallo(err)}`);
+          const partes = [etiquetar('Monad', enMonad), etiquetar('Base', enBase)];
+          return (principal === 'monad' ? partes : partes.reverse()).join('\n\n');
+        },
+      };
+    }
+    return h;
+  };
+  return { lectura: monad.lectura.map(juntar), escritura: monad.escritura.map(juntar) };
 }

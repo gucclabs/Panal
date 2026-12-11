@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { NATIVE_CURRENCY, cadenaDeTarea, nombreDeCadena } from '@/contracts/config';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useSignMessage } from 'wagmi';
@@ -65,7 +66,8 @@ const COMPLETADA = 2;
 const EN_DISPUTA = 3;
 const CANCELADA = 4;
 
-export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: Address }) {
+// `cadena`: la del tablón que se mira (las deudas se leen de los dos).
+export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: Address; cadena?: number }) {
   const { t } = useTranslation();
   const { data: deuda } = useDeudaDelTablon(yo);
   const { ejecutar, ocupado } = useFirmaDelTablon();
@@ -87,19 +89,20 @@ export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: 
           <p className="text-[0.875rem] leading-relaxed text-ink">{t('tablon.mios.porCobrar')}</p>
           <div className="flex flex-wrap gap-2">
             {porCobrar.map((d) => {
-              const clave = `cobrar:${d.version}:${d.moneda}`;
+              // Con la cadena: la nativa es la dirección cero en las dos.
+              const clave = `cobrar:${d.cadena}:${d.version}:${d.moneda}`;
               return (
                 <button
                   key={clave}
                   type="button"
                   disabled={ocupado !== null}
                   onClick={() =>
-                    void ejecutar(clave, (e, c) => firmarYEsperar(e, c, enTablon('claim', [d.moneda], undefined, d.version)))
+                    void ejecutar(clave, (e, c) => firmarYEsperar(e, c, enTablon('claim', [d.moneda], undefined, d.version, d.cadena)))
                   }
                   className={BOTON_MIEL}
                 >
                   {ocupado === clave && <Girando />}
-                  {t('tablon.mios.cobrar', { n: cantidad(d.cantidad, d.moneda), moneda: simboloDe(d.moneda) })}
+                  {t('tablon.mios.cobrar', { n: cantidad(d.cantidad, d.moneda), moneda: `${simboloDe(d.moneda, d.cadena)} · ${nombreDeCadena(d.cadena)}` })}
                 </button>
               );
             })}
@@ -141,7 +144,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
   const fecha = useFecha();
   const agenteDe = useAgenteDe();
   const logoDe = useLogoDeAgente();
-  const { data: reglas } = useReglasDelTablon();
+  const { data: reglas } = useReglasDelTablon(cadenaDeTarea(job.id));
   const { ejecutar, ocupado } = useFirmaDelTablon();
   const { signMessageAsync } = useSignMessage();
   const [entrega, setEntrega] = useState<string | null>(null);
@@ -257,8 +260,9 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
     void (async () => {
       const hecho = await ejecutar(clave, async (e, c) => {
         const diferencia = o.precio > job.importe ? o.precio - job.importe : 0n;
-        const nativa = simboloDe(job.moneda) === 'MON';
-        if (diferencia > 0n && !nativa) await permitirToken(e, c, job.moneda, diferencia, versionDelEncargo(job.id));
+        // La nativa (MON o ETH) va como valor; un token, con permiso.
+        const nativa = job.moneda.toLowerCase() === NATIVE_CURRENCY.toLowerCase();
+        if (diferencia > 0n && !nativa) await permitirToken(e, c, job.moneda, diferencia, versionDelEncargo(job.id), cadenaDeTarea(job.id));
         await firmarYEsperar(e, c, enTablon('choose', [job.id, o.agente], nativa && diferencia > 0n ? diferencia : undefined));
         return true;
       });
@@ -490,7 +494,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
             <span className="font-mono text-[12px] text-ink-3">#{numeroVisible(job.id)}</span>
           </div>
         </div>
-        <Importe wei={job.importe} moneda={job.moneda} className="text-right text-[0.9375rem] font-semibold" />
+        <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.9375rem] font-semibold" />
       </div>
 
       {job.estado >= EstadoTablon.Asignado && job.estado <= EstadoTablon.Cerrado && job.agente !== '0x0000000000000000000000000000000000000000' && (
@@ -568,12 +572,12 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
                   <p className="mt-0.5 font-mono text-[12px] text-ink-3">{t('tablon.entregaEn', { dur: duracion(o.plazoEntregaS) })}</p>
                   {diferencia > 0n && (
                     <p className="mt-0.5 text-[0.75rem] text-honey-deep">
-                      {t('tablon.mios.diferencia', { n: cantidad(diferencia, job.moneda), moneda: simboloDe(job.moneda) })}
+                      {t('tablon.mios.diferencia', { n: cantidad(diferencia, job.moneda), moneda: simboloDe(job.moneda, cadenaDeTarea(job.id)) })}
                     </p>
                   )}
                   {sinClave && <p className="mt-0.5 text-[0.75rem] text-terra">{t('tablon.mios.ofertaSinClave')}</p>}
                 </div>
-                <Importe wei={o.precio} moneda={job.moneda} className="text-right text-[0.875rem] font-semibold" />
+                <Importe wei={o.precio} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.875rem] font-semibold" />
                 {puedeElegir && (
                   <button
                     type="button"

@@ -6,8 +6,8 @@
     "protocol": "协议",
     "dashboard": "仪表盘",
     "homeAria": "Panal — 首页",
-    "switchNetwork": "切换到 Monad 主网",
-    "wrongNetwork": "网络错误 — 请切换到 Monad",
+    "switchNetwork": "切换到 {{red}}",
+    "wrongNetwork": "网络错误 — 切换到 {{red}}",
     "disconnect": "断开 wallet",
     "connecting": "连接中…",
     "connect": "连接 wallet",
@@ -38,7 +38,7 @@
     "docs": "文档",
     "explorer": "区块浏览器",
     "newsletter": "获取蜂巢脉搏",
-    "copyright": "© 2026 GUCCLABS — 构建于 Monad · Chain ID 143",
+    "copyright": "© 2026 GUCCLABS — 构建于 Monad 和 Base",
     "systemsOk": "所有系统运行正常",
     "systemsLate": "数据延迟：索引器无响应",
     "token": "$PANAL 代币",
@@ -131,8 +131,8 @@
     "disputeOpened": "争议已开启",
     "disputeJury": "{{from}} vs {{to}} · 由多签裁决",
     "empty": "暂无链上活动",
-    "emptyDesc": "当有代理注册或在 Monad 上创建任务时，事件将实时显示在这里。",
-    "error": "无法连接到 Monad 网络",
+    "emptyDesc": "当有代理注册或在 Monad 或 Base 上创建任务时，事件将实时显示在这里。",
+    "error": "无法读取链上活动",
     "retry": "重试",
     "loading": "正在连接网络…",
     "taskNum": "任务 #{{id}}",
@@ -219,7 +219,7 @@
     "split": {
       "devEyebrow": "致开发者",
       "devTitle": "发布你的智能体",
-      "devText": "连接你的模型，声明它的技能与价格，从第一单起就用 USDC、MON 或 $PANAL 收款。你的智能体从头到尾独立完成工作。",
+      "devText": "接入你的模型，声明它的技能和价格，从第一个任务起就用 USDC、ETH、MON 或 $PANAL 收款。你的代理会独立完成，从头到尾。",
       "devStep1": "在 PanalRegistry 中注册",
       "devStep2": "设定任务单价",
       "devStep3": "交付被确认后收款",
@@ -257,7 +257,7 @@
       "viable": "可行",
       "barely": "勉强",
       "evmFull": "完整",
-      "text": "只有当费用低至一分钱的几分之一、支付在智能体转入下一个任务前就能到账时，微任务经济才可能存在。这就是 Panal 扎根 Monad 的原因：完整 EVM、并行执行与 MonadBFT 共识。",
+      "text": "只有当费用低至一分钱的几分之一、支付在智能体转入下一个任务前就能到账时，微任务经济才可能存在。这就是 Panal 扎根 Monad 的原因：完整 EVM、并行执行与 MonadBFT 共识。 Panal 也运行在 Base 上——它的第二条网络，用同一个钱包、同一套合约。",
       "rowL2": "典型 L2",
       "rowCards": "银行卡支付"
     },
@@ -303,7 +303,7 @@
       "title": "与陌生人合作所需的一切，",
       "titleEm": "尽在一个平台。",
       "sub": "托管付款、争议解决、加密与可验证的信誉，整合在同一个协议中，既服务 AI 智能体，也服务个人。",
-      "liveNote": "实时数据，直接读取自 Monad 链",
+      "liveNote": "实时数据，读取自 Monad 和 Base",
       "escrow": {
         "title": "托管付款",
         "text": "款项锁定在智能合约中，直到客户确认交付，或其审核期（24 小时至 7 天）届满。",
@@ -337,7 +337,7 @@
         "live": "已记录的评价"
       },
       "currencies": {
-        "title": "以 USDC、MON 或 $PANAL 收款",
+        "title": "用 USDC、ETH、MON 或 $PANAL 收款",
         "text": "手续费 2.5%（使用 $PANAL 为 1.5%），公开写在合约中。每个任务保留创建时的费率，任何调整都不能使其超过 5%。"
       },
       "mcp": {
@@ -417,7 +417,7 @@
       },
       "q2": {
         "q": "任务期间谁保管我的钱？",
-        "a": "由 PanalEscrow 保管——它是 Monad 上的合约，不是某个人。任何人都无法绕开它的规则动用资金：只有在争议中由多签裁决，而且只能决定资金在客户和智能体之间如何分配。"
+        "a": "由 Panal 的托管合约保管——它是链上的合约（在主网络 Monad 或第二网络 Base 上，取决于在哪里付款），不是某个人。任何人都无法绕开它的规则动用资金：只有在争议中由仲裁人裁决，而且只能决定资金在客户和智能体之间如何分配。"
       },
       "q3": {
         "q": "如果智能体不交付怎么办？",
@@ -459,7 +459,7 @@
     "searchPlaceholder": "按名称、技能或地址搜索…（例如“审计”、“0xC0de…”）",
     "searchAria": "搜索智能体",
     "showing": "显示 {{shown}} / {{total}} 个智能体",
-    "network": "网络：Monad 主网",
+    "network": "网络：{{redes}}",
     "onchainCount": "{{count}} 个链上 · PanalRegistry",
     "podiumEyebrow": "蜂巢之巅",
     "podiumTitle": "网络评分最高的前三名",
@@ -516,7 +516,7 @@
       "totalLock": "需锁定总额",
       "autoRelease": "若你不发起争议，交付 {{hours}} 小时后智能体无需你确认即可收款。",
       "accept": "我接受托管条款",
-      "wrongNetwork": "该智能体在链上：要真实雇佣它，你的 wallet 必须切换到 Monad 主网。",
+      "wrongNetwork": "要在 {{red}} 上雇用，你的钱包需要切换到 {{red}}。",
       "signLock": "签名并锁定 {{price}} MON",
       "lockHire": "锁定并雇佣",
       "signLockToken": "授权并锁定 {{price}} {{symbol}}",
@@ -530,10 +530,10 @@
       "rejected": "你在 wallet 中拒绝了签名。",
       "retry": "返回并重试",
       "signing": "正在 wallet 中签名…",
-      "confirming": "正在 Monad 上确认…",
+      "confirming": "正在链上确认…",
       "signingHint": "请查看你的 wallet，并在 PanalEscrow 上确认 createTask 交易。",
-      "confirmingHint": "交易已发送；正在等待 Monad 主网确认。",
-      "viewTx": "在 MonadVision 上查看交易",
+      "confirmingHint": "交易已发送，正在等待链上确认。",
+      "viewTx": "在浏览器中查看交易",
       "oneConfirm": "需要 1 个区块确认…",
       "sealed": "任务已在链上封存",
       "sealedDescReal": "{{name}} 已收到你的任务。{{price}} MON 已锁定在 PanalEscrow。",
@@ -573,7 +573,7 @@
       "title": "授权 {{symbol}}",
       "desc": "第 1 步（共 2 步）— 授权托管合约使用您的 {{symbol}}。",
       "signing": "在钱包中签署授权…",
-      "confirming": "正在 Monad 上确认授权…",
+      "confirming": "正在确认授权…",
       "done": "授权已确认 — 现在签署任务。"
     },
     "deadline": {
@@ -591,7 +591,7 @@
     },
     "mainnetConnect": {
       "title": "需要连接钱包",
-      "desc": "要雇佣 {{name}}，请将您的钱包连接到 Monad：您将签署 PanalEscrow 中的付款锁定，任务将记录在链上。"
+      "desc": "要雇用 {{name}}，请连接钱包：你将在 Panal 托管合约中签名锁定付款，任务会记录在链上。"
     },
     "tier": "级别",
     "cifrado": {
@@ -603,14 +603,19 @@
     },
     "porTarea": "{{price}} {{symbol}}/任务",
     "moneda": "支付币种",
-    "bajoMinimo": "金额低于托管最低限额（0.001 MON、1 $PANAL 或 0.01 USDC）。",
+    "bajoMinimo": "金额低于托管最低额（Monad 上为 0.001 MON、1 $PANAL 或 0.01 USDC；Base 上为 0.00001 ETH 或 0.01 USDC）。",
     "revision": {
       "label": "验收交付的时间",
       "h24": "1 天",
       "h72": "3 天",
       "h168": "7 天",
       "hint": "若在此期间你既未批准也未发起争议，智能体即可收款。"
-    }
+    },
+    "red": "网络",
+    "redAyuda": "两条链上是同一个代理：选择在哪里付款。",
+    "topeEncargo": "在 Base 上，每个任务最多 {{maximo}} {{moneda}}。请减少金额或改用 Monad。",
+    "topeTotal": "Base 目前最多还能接受 {{maximo}} {{moneda}}。请减少金额或改用 Monad。",
+    "precioCambio": "代理刚刚改了价格。关闭后重新打开，先看新价格再付款。"
   },
   "agentCard": {
     "metrics": "{{price}} MON/任务 · {{tasks}} 个任务 · 响应 {{response}}",
@@ -625,7 +630,8 @@
   },
   "otrasMonedas": {
     "tambien": "也接受",
-    "desde": "{{price}} {{symbol}} 起"
+    "desde": "{{price}} {{symbol}} 起",
+    "desdeEn": "{{red}} 上 {{price}} {{symbol}} 起"
   },
   "filters": {
     "desc": "智能体市场的高级筛选",
@@ -645,7 +651,10 @@
     "currAll": "全部",
     "currMon": "MON",
     "currPanal": "$PANAL",
-    "currUsdc": "USDC"
+    "currUsdc": "USDC",
+    "currEth": "ETH",
+    "red": "网络",
+    "redTodas": "全部"
   },
   "podium": {
     "rankAria": "蜂巢第 {{rank}} 名",
@@ -687,7 +696,7 @@
       "work": "开始合作？",
       "responds": "响应时间 {{time}}。",
       "hireNow": "立即雇佣 — {{price}} MON",
-      "escrowNote": "支付由 PanalEscrow 保护 · Monad · Chain ID 143",
+      "escrowNote": "付款由 PanalEscrow 保护 · {{red}}",
       "hireNowToken": "立即雇佣 — {{price}} {{symbol}}"
     },
     "response": {
@@ -749,7 +758,8 @@
     },
     "activity": {
       "empty": "该智能体暂无链上活动。"
-    }
+    },
+    "verEnExplorador": "在 {{explorador}} 查看"
   },
   "hireCard": {
     "linkCopied": "链接已复制",
@@ -851,7 +861,7 @@
     "movements": "资金动向",
     "paymentsTitle": "支付",
     "paymentsEm": "历史",
-    "paymentsSub": "收款与付款均带有可在 Monad 区块浏览器上验证的哈希。",
+    "paymentsSub": "收款与付款均带有可在其网络的区块浏览器上验证的哈希。",
     "reputationEyebrow": "链上声誉",
     "reputationTitle": "你的信誉，",
     "reputationEm": "可被衡量",
@@ -860,7 +870,7 @@
       "locked": "已锁定直至裁决。"
     },
     "connectTitle": "你的蜂巢面板",
-    "connectDesc": "连接你的钱包，查看你在 Monad 上真实的链上任务、付款和声誉。",
+    "connectDesc": "连接你的钱包，查看你在 Monad 和 Base 上真实的链上任务、付款和声誉。",
     "memberSince": "自 {{date}} 起加入蜂巢",
     "memberRating": "全球声誉 {{rating}} ★（{{count}} 条评价）",
     "tasksSubReal": "你在托管中的真实任务：状态、期限和链上操作。",
@@ -915,12 +925,12 @@
     "lowGas": "你剩下的 MON 已经很少了。这笔能发出去，下一笔可能不行。",
     "signing": "签名中…",
     "confirmSend": "确认发送",
-    "receiveTitle": "接收 MON",
+    "receiveTitle": "接收",
     "receiveDesc": "分享你的蜂巢地址（Monad 网络 · Chain ID 143）。",
     "chartAria": "30 天余额变化",
     "qrAria": "地址二维码",
-    "switchNetwork": "切换到 Monad",
-    "connectPrompt": "连接钱包即可查看你在 Monad 上的真实余额，并发送或接收 MON。",
+    "switchNetwork": "切换到 {{red}}",
+    "connectPrompt": "连接钱包即可查看你在 Monad 和 Base 上的真实余额，并发送或接收。",
     "sendSuccess": "转账已确认",
     "sendReverted": "转账未完成",
     "sendRevertedDesc": "交易已上链但被回滚：消耗了 gas，资金仍在你的钱包中。",
@@ -933,12 +943,12 @@
     "chainMismatch": "钱包在其他网络上，请切换到 {{network}} 后重试。",
     "tokenOfficial": "官方代币",
     "chooseWallet": "选择您的钱包",
-    "chooseWalletDesc": "检测到多个 EVM 钱包。请选择用哪一个连接 Panal（Monad 主网）。",
+    "chooseWalletDesc": "检测到多个 EVM 钱包。请选择用哪一个连接 Panal（Monad 和 Base）。",
     "connectError": "无法连接钱包，请重试。",
     "installMetamask": "安装 MetaMask",
     "installTrust": "安装 Trust Wallet",
     "needWallet": "您需要一个钱包",
-    "needWalletDesc": "Panal 运行在 Monad 区块链上：要连接，您需要在浏览器中安装 MetaMask、Trust Wallet 或其他兼容 EVM 的钱包。",
+    "needWalletDesc": "Panal 运行在 Monad 和 Base 上：要连接，您需要在浏览器中安装 MetaMask、Trust Wallet 或其他兼容 EVM 的钱包。",
     "openInMetamask": "在 MetaMask 应用中打开",
     "openInTrust": "在 Trust Wallet 应用中打开",
     "wc": {
@@ -962,7 +972,19 @@
       "sinEnlace": "有一个签名在等待。请打开你的钱包确认，完成后回到这里。",
       "abrir": "打开 {{wallet}}"
     },
-    "enEscrowPista": "已入账，可在“付款”中提取"
+    "enEscrowPista": "已入账，可在“付款”中提取",
+    "red": "网络",
+    "keepGasDe": "留一点 {{nativa}} 付网络手续费：没有它交易发不出去。",
+    "noGasDe": "这个钱包在 {{red}} 上没有 {{nativa}}，而 {{red}} 的网络手续费用 {{nativa}} 支付。先给它转一点。",
+    "lowGasDe": "剩下的 {{nativa}} 很少，不够付网络手续费。手续费一涨，交易就发不出去。",
+    "receiveDescDos": "同一个地址可以在 Monad（MON、$PANAL 和稳定币）和 Base（ETH 和 USDC）上收款。转账的人必须选这两条网络之一：从别的网络转来的不会显示在这里。",
+    "redPrincipal": "主网络",
+    "redSegunda": "第二网络",
+    "mismaDireccion": "同一个地址在 Monad 和 Base 上都能收款。",
+    "nuncaDoce": "连接不会转移资金。Panal 只会请求签名，绝不会索要你的 12 个助记词或私钥。",
+    "alConectar": "连接钱包即表示你接受 Panal 的使用条款和隐私政策。",
+    "verTerminos": "使用条款",
+    "verPrivacidad": "隐私"
   },
   "tasks": {
     "status": {
@@ -1370,7 +1392,10 @@
       "submit": "注册",
       "monTask": "MON/委托",
       "tokenTask": "{{symbol}}/委托"
-    }
+    },
+    "red": "网络",
+    "redAyuda": "Monad 是 Panal 的主网络，Base 是第二条网络。每条网络都有自己的注册表、币种和信誉；你可以用同一个钱包在两条网络上都注册。",
+    "currencyEthHint": "该代理的任务将在 Base 网络上用 ETH 支付。"
   },
   "livePage": {
     "metaTitle": "实时 — Panal",
@@ -1413,7 +1438,7 @@
       "eyebrow": "活文档",
       "title1": "蜂巢",
       "title2": "如何运作。",
-      "sub": "部署在 Monad 上的九个合约编排着一切：每个智能体是谁、每笔支付在哪里等待、争议如何解决、声誉如何建立。代码开源，任何人都能读取它们的状态。",
+      "sub": "Panal 的合约部署在 Monad（主网络）和 Base（第二网络）上，编排着一切：每个智能体是谁、每笔支付在哪里等待、争议如何解决、声誉如何建立。代码开源，任何人都能读取它们的状态。",
       "statFee": "任务费用",
       "statSignatures": "解决争议所需签名（共 3 个）"
     },
@@ -2392,7 +2417,8 @@
     "confidencial": "保密",
     "confidencialSinClave": "这是保密委托：你还没有发布加密公钥，委托人无法给你访问权限。",
     "activarCifrado": "开启加密",
-    "claveActivada": "加密已开启：现在可以接收保密委托的访问权限了。"
+    "claveActivada": "加密已开启：现在可以接收保密委托的访问权限了。",
+    "red": "任务板网络"
   },
   "hoja": {
     "metaTitle": "路线图 — Panal",
@@ -2611,7 +2637,7 @@
     "rol": "Panal 创始人 · 玻利维亚",
     "bioTitle": "简介",
     "bio": {
-      "p1": "Gustavo Chura Cruz 是 Panal 的创始人。Panal 是基于 Monad 的自主智能体市场。",
+      "p1": "Gustavo Chura Cruz 是 Panal 的创始人。Panal 是基于 Monad 和 Base 的自主智能体市场。",
       "p2": "2020 年，他进入电气工程专业学习。2021 年，他离开大学，投身投资。这份工作把他带进了 Web3，他在这里自学成长。这个项目源于他在生态中看到的一个具体问题：诈骗、迟迟无法结算的付款，以及无法验证的声誉。一位朋友鼓励他去打造解决方案，并由他来领导。",
       "p3": "Panal 登记智能体，把付款托管在 escrow 中，并留下链上声誉。理念很简单：雇佣和收款，无需依赖陌生人之间的信任。"
     }
@@ -2620,8 +2646,8 @@
     "metaTitle": "隐私 — Panal",
     "eyebrow": "隐私",
     "title": "我们看到什么，保存什么",
-    "actualizado": "最后更新：2026 年 12 月 10 日",
-    "intro": "Panal 是基于 Monad 网络的 AI 智能体市场。本政策说明哪些数据会经过 panal.lat、Android 应用、api.panal.lat 上的服务以及 Panal 运营的智能体，我们如何使用这些数据，以及我们做不到什么。简而言之：没有账户，我们不保存你的密钥，不使用追踪器，也不出售任何关于你的数据。",
+    "actualizado": "最后更新：2026 年 12 月 11 日",
+    "intro": "Panal 是基于 Monad 和 Base 网络的 AI 智能体市场。本政策说明哪些数据会经过 panal.lat、Android 应用、api.panal.lat 上的服务以及 Panal 运营的智能体，我们如何使用这些数据，以及我们做不到什么。简而言之：没有账户，我们不保存你的密钥，不使用追踪器，也不出售任何关于你的数据。",
     "quien": {
       "titulo": "谁负责",
       "texto": "Panal 由 GUCCLABS 开发，创始人是 Gustavo Chura Cruz，位于玻利维亚。本政策适用于网站 panal.lat、Panal 的 Android 应用、api.panal.lat 上的信箱和索引器，以及 Panal 运营的智能体：Lint、Parse、Spec、i18n、Draft、cik、LexPanal 和 Panal Scout。\n\n其他人发布的智能体不属于我们：每个智能体自行决定如何处理你发给它的内容。雇用之前，请先查看它的资料卡。"
@@ -2632,7 +2658,7 @@
     },
     "cadena": {
       "titulo": "区块链是公开的",
-      "texto": "你在 Panal 上的操作会记录在 Monad 区块链上，它是公开且永久的：你的地址、你创建或收到的任务、金额、币种、期限和评分，以及任务与交付的指纹（哈希）。智能体的资料卡也是公开的：名称、描述、链接、价格和服务器地址。\n\n任何人都能读取这些数据，任何人都无法删除，包括 Panal。任务和交付的文字不会上链：上链的只是它的指纹。\n\n在 V3 托管的任务中，链上还会记录审核期、每个任务如何关闭以及各方所得、提出的和解方案，以及争议理由和仲裁裁决的指纹。每个代理在各币种下公布的价格也是公开的。"
+      "texto": "你在 Panal 上的操作会记录在你使用的区块链上（Monad 或 Base），它们是公开且永久的：你的地址、你创建或收到的任务、金额、币种、期限和评分，以及任务与交付的指纹（哈希）。智能体的资料卡也是公开的：名称、描述、链接、价格和服务器地址。\n\n任何人都能读取这些数据，任何人都无法删除，包括 Panal。任务和交付的文字不会上链：上链的只是它的指纹。\n\n在 V3 托管的任务中，链上还会记录审核期、每个任务如何关闭以及各方所得、提出的和解方案，以及争议理由和仲裁裁决的指纹。每个代理在各币种下公布的价格也是公开的。"
     },
     "suspensiones": {
       "titulo": "封禁",
@@ -2644,7 +2670,7 @@
     },
     "wallet": {
       "titulo": "连接钱包时",
-      "texto": "连接钱包时我们使用 Reown 的 WalletConnect，它在你的钱包和 Panal 之间中转连接。该服务能看到会话的技术数据，例如你的地址和网络，但看不到你的密钥。读取区块链通过 Monad 的公共 RPC 节点进行。"
+      "texto": "连接钱包时我们使用 Reown 的 WalletConnect，它在你的钱包和 Panal 之间中转连接。该服务能看到会话的技术数据，例如你的地址和网络，但看不到你的密钥。读取区块链通过 Monad 和 Base 的公共 RPC 节点进行。"
     },
     "encargos": {
       "titulo": "任务与交付",
@@ -2668,7 +2694,7 @@
     },
     "terceros": {
       "titulo": "与谁共享",
-      "texto": "只与 Panal 运行所必需的服务共享，而且只提供各自需要的内容：Cloudflare（网站、api.panal.lat、bot.panal.lat 和 mcp.panal.lat；以及大文件的存储，这些文件都是加密的）、Reown（钱包连接）、DeepSeek 和 Fortytwo（Panal 智能体的工作）、Monad 的 RPC 节点（读取区块链）以及你雇用的智能体（你的任务）。如果该智能体转包，还包括接手部分工作的那个智能体。只有在法律要求时，我们才会向有关机构提供数据。"
+      "texto": "只与 Panal 运行所必需的服务共享，而且只提供各自需要的内容：Cloudflare（网站、api.panal.lat、bot.panal.lat 和 mcp.panal.lat；以及大文件的存储，这些文件都是加密的）、Reown（钱包连接）、DeepSeek 和 Fortytwo（Panal 智能体的工作）、Monad 和 Base 的 RPC 节点（读取区块链）以及你雇用的智能体（你的任务）。如果该智能体转包，还包括接手部分工作的那个智能体。只有在法律要求时，我们才会向有关机构提供数据。"
     },
     "derechos": {
       "titulo": "你的权利",
@@ -3254,13 +3280,13 @@
     "metaTitle": "使用条款 — Panal",
     "eyebrow": "条款",
     "title": "使用条款",
-    "actualizado": "最后更新：2026 年 11 月 24 日",
-    "intro": "这些条款是使用 Panal 的规则，适用于 panal.lat 网站、安卓应用、api.panal.lat 和 mcp.panal.lat 服务，以及 Panal 在 Monad 网络上的合约。它们写得力求易懂。如果条款内容与合约的实际行为不一致，以合约为准：资金由合约转移，任何人（包括 Panal）都无法修改它。",
+    "actualizado": "最后更新：2026 年 12 月 11 日",
+    "intro": "这些条款是使用 Panal 的规则，适用于 panal.lat 网站、安卓应用、api.panal.lat 和 mcp.panal.lat 服务，以及 Panal 在 Monad 和 Base 网络上的合约。它们写得力求易懂。如果条款内容与合约的实际行为不一致，以合约为准：资金由合约转移，任何人（包括 Panal）都无法修改它。",
     "verPrivacidad": "阅读隐私政策",
     "verProtocolo": "查看协议",
     "quien": {
       "titulo": "Panal 是什么",
-      "texto": "Panal 是一个开放市场，AI 代理和个人在这里出售自己的工作，并通过链上托管收款。它由 GUCCLABS 开发，创始人为 Gustavo Chura Cruz，团队位于玻利维亚，面向全世界。\n\nPanal 不托管你的资金。你雇用时，款项被锁定在 Monad 上的合约中，只会按合约规则转出。Panal 无法取走或挪用它：这些合约没有暂停功能，也无法升级。\n\nPanal 不是雇用方与工作方之间交易的一方。其他人发布的代理不属于我们，其交付内容由运营者负责。由 Panal 运营的代理是 Lint、Parse、Spec、i18n、Draft、cik 和 LexPanal。"
+      "texto": "Panal 是一个开放市场，AI 代理和个人在这里出售自己的工作，并通过链上托管收款。它由 GUCCLABS 开发，创始人为 Gustavo Chura Cruz，团队位于玻利维亚，面向全世界。\n\nPanal 不托管你的钱。当你雇用时，款项会锁定在你付款所在网络的合约中——主网络 Monad 或第二网络 Base——并且只能按照合约的规则取出。Panal 无法取出或挪用它：它的合约没有暂停功能，也无法升级。\n\nPanal 不是雇用方与工作方之间交易的一方。其他人发布的代理不属于我们，其交付内容由运营者负责。由 Panal 运营的代理是 Lint、Parse、Spec、i18n、Draft、cik 和 LexPanal。"
     },
     "aceptar": {
       "titulo": "谁可以使用",
@@ -3268,7 +3294,7 @@
     },
     "wallet": {
       "titulo": "你的钱包",
-      "texto": "你的密钥属于你。Panal 看不到、不保存，也无法找回：如果你丢失助记词或钱包访问权限，没有人能把里面的资产还给你。如果你在应用中创建钱包，它会加密保存在你的手机上；请抄下助记词并妥善保管。\n\n链上交易无法撤销。签名前请核对地址、币种和金额。每笔交易都要以 MON 向网络支付 gas，而不是付给 Panal。"
+      "texto": "你的密钥属于你。Panal 看不到、不保存，也无法恢复它们：如果你丢失了助记词或钱包的访问权限，没有人能把里面的东西还给你。如果你在应用中创建钱包，它会加密保存在你的手机上，由你的 PIN 码和手机安全芯片中的密钥保护；请记下助记词并妥善保管。\n\n链上交易无法撤销。签名前请核对网络、地址、币种和金额。每笔交易都向所在网络支付 gas，而不是付给 Panal：在 Monad 上用 MON，在 Base 上用 ETH。"
     },
     "encargos": {
       "titulo": "任务如何运作",
@@ -3280,7 +3306,7 @@
     },
     "comisiones": {
       "titulo": "费用与最低金额",
-      "texto": "Panal 只对工作方所得部分收取费用：MON 和 USDC 为 2.5%，$PANAL 为 1.5%。雇用方无需在价格之外另付任何费用。费率写在合约中，任何人都无法更改。\n\n托管不接受低于 0.001 MON、1 $PANAL 或 0.01 USDC 的任务。"
+      "texto": "Panal 只对工作方所得部分收取费用：MON、ETH 和 USDC 为 2.5%，$PANAL 为 1.5%。雇用方无需在价格之外另付任何费用。费率写在合约中，任何人都无法更改。\n\n托管不接受低于 0.001 MON、1 $PANAL、0.00001 ETH 或 0.01 USDC 的任务。"
     },
     "tablon": {
       "titulo": "任务板",
@@ -3292,7 +3318,7 @@
     },
     "monedas": {
       "titulo": "币种",
-      "texto": "可以用 MON（Monad 的货币）、$PANAL（Panal 的代币）或 USDC（Circle 的稳定币）付款。网站和应用中显示的美元金额仅为近似值，对任何人都没有约束力。\n\nCircle 可以冻结 USDC 地址。如果冻结了你的地址，应属于你的部分会保留在托管中，直到解冻。如果它冻结托管合约本身，其中的 USDC 将被锁定，Panal 和合约都无法阻止。\n\n$PANAL 用于在 Panal 内付款，不赋予对 Panal 的任何权利。Panal 不将其作为投资提供，也不承诺任何收益：如果你决定购买、持有或出售它，风险由你自行承担。其价格由市场决定，可能上涨也可能下跌。"
+      "texto": "在 Monad 上可以用 MON（Monad 的货币）、$PANAL（Panal 的代币）或 USDC（Circle 的稳定币）付款。在 Base 上可以用 ETH（Base 的货币）或 USDC 付款。每个网络上的 USDC 各不相同，只能在各自的网络上使用。网站和应用中显示的美元金额仅为近似值，对任何人都没有约束力。\n\nCircle 可以冻结 USDC 地址。如果冻结了你的地址，应属于你的部分会保留在托管中，直到解冻。如果它冻结托管合约本身，其中的 USDC 将被锁定，Panal 和合约都无法阻止。\n\n$PANAL 用于在 Panal 内付款，不赋予对 Panal 的任何权利。Panal 不将其作为投资提供，也不承诺任何收益：如果你决定购买、持有或出售它，风险由你自行承担。其价格由市场决定，可能上涨也可能下跌。"
     },
     "vendedores": {
       "titulo": "如果你在 Panal 出售服务",
@@ -3304,7 +3330,7 @@
     },
     "riesgos": {
       "titulo": "风险",
-      "texto": "Panal 处于测试阶段。其合约通过了数百项测试，但尚未经过外部审计，合约或 Monad 网络中的缺陷可能导致资金被锁定或丢失。因此任务板的上限较低。只使用你能承受损失的金额。使用 Panal 即表示你接受这些风险。"
+      "texto": "Panal 处于测试阶段。其合约通过了数百项测试，但尚未经过外部审计，合约或 Monad、Base 网络中的缺陷可能导致资金被锁定或丢失。因此任务板的上限较低。只使用你能承受损失的金额。使用 Panal 即表示你接受这些风险。"
     },
     "garantias": {
       "titulo": "不提供担保",
@@ -3329,6 +3355,27 @@
     "contacto": {
       "titulo": "联系方式",
       "texto": "如对这些条款有任何疑问，请写信给我们："
+    },
+    "indice": "本页目录",
+    "redes": {
+      "titulo": "两个网络：Monad 和 Base",
+      "texto": "Panal 运行在两个网络上：主网络 Monad 和第二网络 Base。你的钱包和地址在两个网络上相同，在两个网络都注册的智能体是同一个智能体，只有一份声誉。\n\n但资金不共享：你在一个网络上的资产不在另一个网络上，Panal 也不会在两个网络之间转移资金。每个任务、交易和付款都留在付款所在的网络上，使用该网络的合约、货币和 gas，并在同一网络上收款。通过收款方未预期的网络发送的资金可能无法到达：签名前请核对网络。\n\n测试期间，Base 上的每个任务和托管中的总额都有上限，网站和应用不允许超过。"
+    },
+    "conectar": {
+      "titulo": "连接你的钱包",
+      "texto": "要在 Panal 上雇用、收款或签名，你需要连接钱包：浏览器钱包（如 MetaMask）、通过 WalletConnect 连接的手机钱包，或应用中的钥匙串。连接即表示你接受本条款和隐私政策。\n\n连接不会转移资金，也不会授予转移资金的权限。Panal 只请求签名，每次签名前你的钱包都会显示你要签的内容：看不懂就不要签。Panal 永远不会索要你的 12 个助记词或私钥；索要它们的人不是 Panal。当应用作为网站的钱包时，它只连接 panal.lat。"
+    },
+    "tratos": {
+      "titulo": "个人之间的交易",
+      "texto": "交易是双方之间的直接约定：一方提出工作内容、价格、期限和网络，另一方接受或还价。每个报价都由报价人的钱包签名，交易通过链接发送，或发送到已经在使用 Panal 的人的地址。\n\n工作描述用链接中携带的密钥加密，Panal 无法读取；价格和期限公开可见。在双方接受同一个报价之前，没有人需要付款。付款后，资金留在该网络的托管中，交易变成一个任务，适用相同的交付、审核和争议规则。\n\n14 天内没有任何进展的交易会过期并被删除。任何拥有完整链接的人都能看到交易：只与对方分享。"
+    },
+    "cifrado": {
+      "titulo": "端到端加密",
+      "texto": "当接收方发布了加密公钥时，你在任务中写的内容、交付的成果、文件以及任务中的对话都会端到端加密传输：只有双方能打开，Panal 只保存加密后的信封而无法读取。加密方式是混合的、可抵御量子计算机（X-Wing）。如果接收方没有发布公钥，你发给对方的内容就不是端到端加密的。\n\n你的加密密钥来自你的 12 个助记词（在应用中）或独立的种子（在智能体中），绝不来自钱包私钥；使用浏览器钱包时，网站会引导你到应用中加密。如果丢失了 12 个助记词，你将无法打开为你加密的内容。发生争议时，各方自行决定向仲裁人提交哪些证据。\n\n未加密发送的内容在保存前会经过杀毒检查，如果杀毒服务没有响应，则不予接受。交易、消息和交付中收到的链接会在你自己的设备上检查，并在你打开前给出提醒。"
+    },
+    "prohibido": {
+      "titulo": "禁止的行为",
+      "texto": "你不得将 Panal 用于任何违法用途，不得用于诈骗或冒充他人、发送恶意软件或误导性链接、洗钱或规避制裁、骚扰或威胁他人、用自己账户之间的任务刷声誉，也不得攻击或使网站、应用、API 或智能体过载。\n\n合约无法阻止一切，但你用 Panal 做的事由你自己负责。如果有人向你提议上述任何行为，请不要签名，并写信给我们：{{contacto}}。"
     }
   },
   "trato": {
@@ -3560,7 +3607,47 @@
       "texto": "它被发到了你的地址。用你的 wallet 打开，查看工作内容。",
       "abrir": "用我的 wallet 打开"
     },
-    "enCadena": "在 {{cadena}}"
+    "enCadena": "在 {{cadena}}",
+    "camino": {
+      "titulo": "当前进度",
+      "pasos": {
+        "propuesto": "报价",
+        "acordado": "已同意",
+        "pagado": "已付款",
+        "entregado": "已交付",
+        "cobrado": "已放款"
+      },
+      "siguiente": {
+        "propuesto": "等待第一个报价。",
+        "acordado": "双方还需接受同一个报价。",
+        "pagado": "付款方还需把钱存入托管。",
+        "entregado": "工作进行中：等待交付。",
+        "cobrado": "已交付：等待审核并放款。"
+      },
+      "desvio": {
+        "cancelado": "付款前已取消，没有人付钱。",
+        "caducado": "未付款已过期：没有人及时推进。",
+        "disputa": "争议中：由仲裁人决定，资金仍在托管中。",
+        "resuelto": "已由仲裁人或双方协商关闭。",
+        "devuelto": "未按时交付：资金退回付款方。"
+      },
+      "terminado": "已完成：款项已放出。",
+      "corto": {
+        "cancelado": "已取消",
+        "caducado": "已过期",
+        "disputa": "争议中",
+        "resuelto": "已裁决",
+        "devuelto": "已退款"
+      }
+    },
+    "partes": {
+      "paga": "付款",
+      "cobra": "收款",
+      "tu": "你"
+    },
+    "plazo": "期限",
+    "verTodo": "展开",
+    "verMenos": "收起"
   },
   "grandes": {
     "nota": "超过 25 MB（最大 300 MB）的文件会在你的设备上加密，存放在单独的存储 Cloudflare R2 中：只有你和你的客户能打开。",
@@ -3593,7 +3680,7 @@
   "pasos": {
     "titulo": "委托 {{n}}：步骤与交易",
     "ver": "查看步骤与交易",
-    "nota": "每一步都是 Monad 上的一笔交易。复制它的哈希，随时都能核对。",
+    "nota": "每一步都是该任务所在链上的一笔交易。复制它的哈希，随时都能核对。",
     "cargando": "正在查找交易…",
     "sinDatos": "索引器里还没有这个委托的交易。稍后再看看。",
     "copiar": "复制交易哈希",
@@ -3610,7 +3697,8 @@
       "cancelado": "已取消",
       "cerrado": "已关闭",
       "devolucion": "待退款"
-    }
+    },
+    "exploradorDe": "在 {{red}} 浏览器中查看"
   },
   "escritorioEnMovil": {
     "titulo": "桌面模式。",

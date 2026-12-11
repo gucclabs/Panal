@@ -4,12 +4,11 @@ import { motion } from 'framer-motion';
 import { BadgeCheck, Star } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import HexAvatar from '@/components/HexAvatar';
-import { marcaDe } from '@/hooks/usePanalAgents';
+import { marcaDe, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe } from '@/hooks/useCierre';
 import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { CATEGORY_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
-import { currencySymbol } from '@/contracts/config';
 
 export interface RankingTableProps {
   agents: Agent[];
@@ -116,7 +115,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                 {/* Con formatInt, un volumen de 0,029 MON se redondeaba a "0":
                     la columna daba cero tanto al que cobra en $PANAL como al
                     que lleva poco en MON. */}
-                {formatMon(agent.totalEarned)} {currencySymbol(agent.currency)}
+                {formatMon(agent.totalEarned)} {simboloDe(agent)}
                 {agent.earnedOthers?.map((o) => (
                   <span key={o.symbol} className="block text-ink-3">
                     + {formatMon(o.amount)} {o.symbol}

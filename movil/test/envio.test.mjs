@@ -149,5 +149,31 @@ console.log('\nlas estables, con SUS decimales');
   dice('MON es la nativa', e.monedaEnvio('MON').token === null);
 }
 
+console.log('\nen Base: ETH y el USDC de Base');
+{
+  const BASE = 8453;
+  const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
+  const USDC_MONAD = e.monedaEnvio('USDC').token;
+  dice('en Base se mandan ETH y USDC', e.monedasEnvioEn(BASE).map((m) => m.simbolo).join() === 'ETH,USDC');
+  dice('ETH es la nativa de Base', e.monedaEnvio('ETH', BASE).token === null && e.nativaDeEnvio(BASE) === 'ETH');
+  dice('el USDC de Base es el de Circle en Base', e.monedaEnvio('USDC', BASE).token === USDC_BASE);
+  dice('y no el de Monad', USDC_MONAD !== null && USDC_MONAD.toLowerCase() !== USDC_BASE.toLowerCase());
+  dice('$PANAL en Base no existe: la nativa, nunca la de Monad', e.monedaEnvio('$PANAL', BASE).simbolo === 'ETH');
+  dice('ETH en Monad tampoco: MON', e.monedaEnvio('ETH').simbolo === 'MON');
+  const eth = { moneda: 'ETH', importe: '0,001', destino: OTRO, mio: YO, saldoMon: UNO / 100n, saldo: UNO / 100n, cadena: BASE };
+  const r = e.revisar(eth);
+  dice('0,001 ETH con 0,01 pasa', r.ok === true && r.wei === UNO / 1000n);
+  dice('«Todo» en ETH deja la reserva de Base, no la de Monad', e.maximo('ETH', UNO / 100n, 0n, BASE) === UNO / 100n - e.RESERVA_GAS_BASE);
+  dice('la reserva de Base es más pequeña', e.RESERVA_GAS_BASE < e.RESERVA_GAS);
+  dice('todo el ETH no sale: deja el gas', e.revisar({ ...eth, importe: '0,01' }).pega === 'deja-gas');
+  const usdcB = { ...eth, moneda: 'USDC', importe: '1,5', saldo: 2_000_000n };
+  dice('1,5 USDC de Base, con 6 decimales', e.revisar(usdcB).ok && e.revisar(usdcB).wei === 1_500_000n);
+  dice('sin ETH para el gas, el USDC no sale', e.revisar({ ...usdcB, saldoMon: 0n }).pega === 'sin-mon-para-gas');
+  dice('con poco ETH, avisa', e.revisar({ ...usdcB, saldoMon: 1000n }).aviso === 'poco-mon');
+  dice('MON por Base no se manda', e.revisar({ ...eth, moneda: 'MON' }).ok === false);
+  dice('$PANAL por Base no se manda', e.revisar({ ...eth, moneda: '$PANAL', saldo: UNO }).ok === false);
+  dice('ETH por Monad no se manda', e.revisar({ ...eth, cadena: undefined }).ok === false);
+}
+
 console.log(`\n${bien} bien · ${mal} mal\n`);
 process.exit(mal === 0 ? 0 : 1);

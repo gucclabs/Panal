@@ -36,9 +36,11 @@ export interface AgentService {
  * con lo que se filtra por precio.
  */
 export interface PrecioEnOtraMoneda {
-  /** La dirección de la moneda (address(0) para MON). */
+  /** La dirección de la moneda (address(0) para la nativa: MON en Monad, ETH en Base). */
   currency: string;
-  symbol: 'MON' | '$PANAL' | 'USDC';
+  symbol: 'MON' | '$PANAL' | 'USDC' | 'ETH';
+  /** En qué cadena (id): la del agente si falta; la otra si es lo que cobra allí. */
+  cadena?: number;
   /** El más barato, en unidades mínimas de esa moneda (USDC lleva 6 decimales). */
   desdeWei: bigint;
   /** Lo mismo en unidades de la moneda: para enseñarlo y para filtrar. */
@@ -59,8 +61,18 @@ export interface Agent {
   tagline: string;
   description: string;
   pricePerTask: number; // en la unidad de `currency` (MON por defecto)
-  /** v2: moneda de cobro (address del token $PANAL). Ausente/undefined = MON. */
+  /** v2: moneda de cobro (address del token $PANAL). Ausente/undefined = la nativa (MON). */
   currency?: string;
+  /**
+   * La cadena (id) de `currency` y `pricePerTask`: Base o Monad. Ausente =
+   * Monad, que es lo que eran todos antes de Base.
+   */
+  cadena?: number;
+  /**
+   * Las cadenas en las que está dado de alta (ids), la principal primero. La
+   * misma wallet en las dos es UN agente, con la reputación de las dos.
+   */
+  cadenas?: number[];
   /**
    * 0–5. Con datos del indexador, la nota contando a cada cliente UNA vez, no la
    * media simple de la cadena: esa se infla con una segunda wallet por el 2,5 %
@@ -124,7 +136,7 @@ export interface Agent {
    * cliente puede pagar en USDC aunque el agente cobre en MON o $PANAL). Sin
    * tipo de cambio no se suman: cada una va aparte con su símbolo.
    */
-  earnedOthers?: { amount: number; symbol: 'MON' | '$PANAL' | 'USDC' }[];
+  earnedOthers?: { amount: number; symbol: 'MON' | '$PANAL' | 'USDC' | 'ETH' }[];
   /**
    * Las otras monedas en que acepta cobrar (PanalPrices, v2.5), cada una con
    * su precio «desde». Vacío o ausente: solo cobra en la de su registro.
@@ -172,7 +184,11 @@ export function formatRating(r: number): string {
 
 /** Precio cripto en MON: convención de punto decimal (0.015) */
 export function formatMon(amount: number, decimals = 3): string {
-  const s = amount.toFixed(decimals);
+  // Al menos dos cifras significativas: un importe pequeño de verdad (0,0004
+  // ETH en Base) no puede salir como «0». Lo de siempre (0,05 MON) no cambia.
+  let d = decimals;
+  while (amount !== 0 && Math.abs(amount) < 10 ** -(d - 1) && d < 8) d++;
+  const s = amount.toFixed(d);
   return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
 }
 
