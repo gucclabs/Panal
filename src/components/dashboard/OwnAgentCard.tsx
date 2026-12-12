@@ -404,6 +404,7 @@ export default function OwnAgentCard({
           agente={address as `0x${string}`}
           metadataURI={agent.metadataURI}
           monedaDelRegistro={agent.currency ?? NATIVE_CURRENCY}
+          cadena={cadena}
         />
       )}
 

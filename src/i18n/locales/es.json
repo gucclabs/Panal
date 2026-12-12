@@ -1215,7 +1215,10 @@
     "badgeJuror": {
       "name": "Jurado de honor",
       "detail": "Llegará con el jurado de la hoja de ruta: hoy las disputas las resuelve la multisig."
-    }
+    },
+    "sumadaNota": "Sumada de las dos redes, como en el mercado.",
+    "desgloseRed": "{{nota}} · {{resenas}} reseñas · {{encargos}} encargos",
+    "bulletEarnedEn": "{{cifras}} ganados en {{red}}"
   },
   "ownAgent": {
     "paused": "{{name}} pausado — no recibirá tareas nuevas",
@@ -3294,6 +3297,7 @@
     "nivel": "Nivel {{n}}",
     "porEncargo": "Por encargo",
     "bajoMinimo": "Hay un precio por debajo del mínimo del escrow (0,001 MON, 1 $PANAL o 0,01 USDC).",
+    "bajoMinimoBase": "Hay un precio por debajo del mínimo del escrow de Base (0,00001 ETH o 0,01 USDC).",
     "guardar": "Publicar precios en {{moneda}}",
     "noAceptar": "No aceptar {{moneda}}",
     "nota": "Una transacción por moneda. Si cambias tus niveles, vuelve a publicar estos precios: si no cuadran con ellos, la web no ofrece esa moneda.",

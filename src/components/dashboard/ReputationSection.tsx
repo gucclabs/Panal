@@ -11,14 +11,17 @@
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BadgeCheck, Hexagon, Lock, Rocket, Scale, ShieldCheck, Trophy } from 'lucide-react';
-import { formatEther } from 'viem';
+import { formatUnits } from 'viem';
+import { CADENA_BASE } from '@panal/sdk';
 import RatingStars from '@/components/RatingStars';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import { avgRating, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
-import { NATIVE_CURRENCY, currencySymbol } from '@/contracts/config';
-import { formatMonEs, formatRatingEs } from './data';
+import { BASE_ENABLED, CADENA_PRINCIPAL, NATIVE_CURRENCY, decimalesDe, nombreDeCadena, simboloEn } from '@/contracts/config';
+import { InsigniaDeCadena } from '@/components/Cadenas';
+import type { MyReputation } from '@/hooks/useMyAgentProfile';
+import { formatRatingEs } from './data';
 
 type BadgeTone = 'honey' | 'olive' | 'ink' | 'terra';
 type BadgeIcon = 'trophy' | 'hexagon' | 'rocket' | 'shield' | 'scale';
@@ -91,11 +94,15 @@ function HexBadge({ badge, index }: { badge: RealBadge; index: number }) {
 }
 
 export default function ReputationSection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const profile = useMyAgentProfile();
+  // La de Base va aparte (su propio PanalReputation, desde cero el 11-dic):
+  // aquí se suma, como hace el indexador en el mercado, y se desglosa debajo.
+  const perfilBase = useMyAgentProfile(CADENA_BASE);
   const { tasks } = useMyTasks();
+  const conBase = BASE_ENABLED && perfilBase.isAgent;
 
-  const rep = profile.reputation;
+  const rep: MyReputation = conBase ? sumar(profile.reputation, perfilBase.reputation) : profile.reputation;
   const rating = avgRating(rep);
   const ratingCount = Number(rep.ratingCount);
   const tasksCompleted = Number(rep.tasksCompleted);
@@ -145,16 +152,28 @@ export default function ReputationSection() {
     },
   ];
 
+  // Lo ganado en cada moneda de cada red, con SUS decimales (con `formatEther`
+  // a secas, lo cobrado en USDC salía un billón de veces más pequeño) y sin
+  // sumar monedas distintas. Una red sin nada ganado dice 0 en la moneda de su
+  // registro. Las cifras pequeñas (0,00000975 ETH) con sus cifras significativas.
+  const cifra = (x: number) =>
+    new Intl.NumberFormat(i18n.language, x >= 1 ? { maximumFractionDigits: 2 } : { maximumSignificantDigits: 3 }).format(x);
+  const ganadoEn = (p: typeof profile, cadena: number) => {
+    // Lo que no se pudo leer sale como «—», no como 0: un 0 falso dice que no
+    // ganaste lo que sí ganaste.
+    const con = p.ganado.filter((g) => g.cantidad === null || g.cantidad > 0n);
+    const lista = con.length > 0 ? con : [{ moneda: p.agent?.currency ?? NATIVE_CURRENCY, cantidad: 0n as bigint | null }];
+    return t('reputation.bulletEarnedEn', {
+      cifras: lista
+        .map((g) => `${g.cantidad === null ? '—' : cifra(Number(formatUnits(g.cantidad, decimalesDe(g.moneda))))} ${simboloEn(g.moneda, cadena)}`)
+        .join(' + '),
+      red: nombreDeCadena(cadena),
+    });
+  };
   const bullets = [
     t('reputation.bulletTasks', { count: tasksCompleted }),
-    // PanalReputation guarda `totalEarned` sin moneda, asi que la cifra sola
-    // no dice en que se cobro. La moneda la declara el agente en su registro:
-    // decir "MON" a secas anunciaba los ingresos de un agente de $PANAL en la
-    // moneda que no era.
-    t('reputation.bulletEarned', {
-      amount: formatMonEs(Number(formatEther(rep.totalEarned))),
-      symbol: currencySymbol(profile.agent?.currency ?? NATIVE_CURRENCY),
-    }),
+    ganadoEn(profile, CADENA_PRINCIPAL),
+    ...(conBase ? [ganadoEn(perfilBase, CADENA_BASE)] : []),
     openDisputes === 0
       ? t('reputation.bulletNoDisputes')
       : t('reputation.bulletDisputes', { count: openDisputes }),
@@ -178,6 +197,29 @@ export default function ReputationSection() {
           </div>
           {rating === null && (
             <p className="mt-3 text-[0.8125rem] text-ink-3">{t('reputation.noRatings')}</p>
+          )}
+
+          {/* Cada red por separado, Monad (la principal) primero. */}
+          {conBase && (
+            <div className="mt-4 flex flex-col gap-1.5">
+              <p className="text-[0.75rem] text-ink-3">{t('reputation.sumadaNota')}</p>
+              {[
+                { cadena: CADENA_PRINCIPAL, r: profile.reputation },
+                { cadena: CADENA_BASE, r: perfilBase.reputation },
+              ].map(({ cadena, r }) => {
+                const media = avgRating(r);
+                return (
+                  <p key={cadena} className="flex flex-wrap items-center gap-2 font-mono text-[0.8125rem] text-ink-2">
+                    <InsigniaDeCadena cadena={cadena} />
+                    {t('reputation.desgloseRed', {
+                      nota: media !== null ? formatRatingEs(media) : '—',
+                      resenas: Number(r.ratingCount),
+                      encargos: Number(r.tasksCompleted),
+                    })}
+                  </p>
+                );
+              })}
+            </div>
           )}
 
           {/* Bullets reales */}
@@ -206,4 +248,14 @@ export default function ReputationSection() {
       </div>
     </TooltipProvider>
   );
+}
+
+/** Las dos reputaciones juntas: encargos, notas y reseñas se suman. Lo ganado no (son monedas distintas). */
+function sumar(a: MyReputation, b: MyReputation): MyReputation {
+  return {
+    tasksCompleted: a.tasksCompleted + b.tasksCompleted,
+    totalEarned: a.totalEarned,
+    ratingSum: a.ratingSum + b.ratingSum,
+    ratingCount: a.ratingCount + b.ratingCount,
+  };
 }
