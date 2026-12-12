@@ -1362,7 +1362,7 @@ export const zh: Textos = {
     paraCoger: '要接单，需要先注册为活跃代理。请在「你的代理」中注册。',
     pausado: '任务板已暂停：不能发布或接取新的委托。',
     beta: (topes: string) => `测试期：每单最多 ${topes}。`,
-    betaDolares: (n: string) => `测试期：每单最多 ${n} 美元，或等值的 $PANAL、MON。`,
+    betaDolares: (n: string, otras: string) => `测试期：每单最多 ${n} 美元${otras ? `，或等值的 ${otras}` : ''}。`,
     o: '或',
     noSePudo: '未能完成。',
     hecho: '完成。',

@@ -77,6 +77,9 @@ type Vista = 'abiertos' | 'mios' | 'trabajo';
 type Firma = ReturnType<typeof useFirmaTablon>;
 type Abrir = (h: HojaAbierta) => void;
 
+/** El orden en que se nombran las monedas del tope de la beta. */
+const ORDEN_DE_MONEDAS = ['$PANAL', 'MON', 'ETH'];
+
 export default function Tablon(): React.ReactElement {
   const T = useTextos();
   const { address, connected, connect, connecting } = useWallet();
@@ -124,7 +127,13 @@ export default function Tablon(): React.ReactElement {
     );
     if (enUsdc) {
       const dolares = Number(enUsdc[1].porEncargo) / 1e6;
-      return T.tablon.betaDolares(dolares.toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 2 }));
+      // Las otras monedas con tope, las de ESTA cadena: en Monad $PANAL y MON,
+      // en Base ETH. Antes decía «$PANAL o MON» también en Base, donde no hay.
+      const otras = Object.entries(reglas.topes)
+        .filter(([m, t]) => t.porEncargo !== 0n && m !== enUsdc[0])
+        .map(([m]) => simboloDe(m as Address, cadena))
+        .sort((x, y) => ORDEN_DE_MONEDAS.indexOf(x) - ORDEN_DE_MONEDAS.indexOf(y));
+      return T.tablon.betaDolares(dolares.toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 2 }), otras.join(` ${T.tablon.o} `));
     }
     const partes = Object.entries(reglas.topes)
       .filter(([, t]) => t.porEncargo !== 0n)
