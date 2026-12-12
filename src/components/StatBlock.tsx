@@ -12,6 +12,11 @@ export interface StatBlockProps {
   dark?: boolean;
   className?: string;
   durationMs?: number;
+  /**
+   * Encoge la cifra si es larga (más de 6 caracteres), para que quepa en una
+   * columna estrecha: «0,00000975» en la banda de seis de la ficha de un agente.
+   */
+  shrinkLong?: boolean;
 }
 
 /**
@@ -27,6 +32,7 @@ export default function StatBlock({
   dark = false,
   className,
   durationMs = 1400,
+  shrinkLong = false,
 }: StatBlockProps) {
   const { i18n } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
@@ -70,6 +76,13 @@ export default function StatBlock({
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(reduced ? value : shown);
+  // Se mide con el valor final, no con el que va contando, para que la letra
+  // no cambie de tamaño a mitad del count-up.
+  const largo =
+    (prefix ?? '').length +
+    new Intl.NumberFormat(i18n.language, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value)
+      .length;
+  const escala = shrinkLong && largo > 6 ? Math.max(0.5, 5.5 / largo) : 1;
 
   return (
     <div ref={ref} className={cn('flex flex-col gap-2', className)}>
@@ -78,7 +91,9 @@ export default function StatBlock({
           es `gap`, no un margen a la izquierda: así vale también de derecha a
           izquierda. */}
       <span className={cn('stat-number inline-flex flex-wrap items-baseline gap-x-1', dark ? 'text-coal-text' : 'text-ink')}>
-        <span>
+        {/* La altura de línea compensa la escala: la caja mide lo mismo que las de al
+            lado y la etiqueta de debajo queda alineada con las demás. */}
+        <span style={escala < 1 ? { fontSize: `${escala}em`, lineHeight: 1 / escala } : undefined}>
           {prefix}
           {text}
         </span>
