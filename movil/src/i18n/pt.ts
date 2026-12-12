@@ -53,6 +53,7 @@ export const pt: Textos = {
     archivo: 'Arquivo',
     saldo: 'Saldo',
     tablon: 'Quadro',
+    tratos: 'Acordos',
   },
 
   menu: {
@@ -609,6 +610,11 @@ export const pt: Textos = {
     completado: 'Concluído',
     disputado: 'Em disputa · o pagamento está congelado',
     cancelado: 'Cancelado · o pagamento voltou',
+    pasos: { pagado: 'Pago', entregado: 'Entregue', cerrado: 'Fechado' },
+    pagadoAlAgente: (importe: string) => `${importe} libertados para o agente`,
+    devueltoATi: (importe: string) => `${importe} de volta ao teu saldo no escrow`,
+    verEntrega: 'Ver a entrega',
+    agenteTrabaja: 'O agente está a trabalhar',
     cancelaste: 'Cancelaste a assinatura. Não se cobrou nada.',
     sinRed: 'Não foi possível falar com o agente. Se não chegou a responder, não se cobrou nada.',
   },

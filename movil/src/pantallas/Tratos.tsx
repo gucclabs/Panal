@@ -9,7 +9,7 @@ import { useDestinoDeTrato, type EstadoDelDestino, type ModoDeTrato } from '@/ho
 import BandejaDeTratos from '~/componentes/BandejaDeTratos';
 import MisTratos from '~/componentes/MisTratos';
 import FormularioDeOferta, { type OfertaEscrita } from '~/componentes/FormularioDeOferta';
-import Icono from '~/componentes/Icono';
+import Menu from '~/componentes/Menu';
 import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
 import { rutaDeTrato, tratoDeEnlace } from '~/lib/enlaceDeTrato';
 import { pegar } from '~/lib/wallets';
@@ -79,16 +79,11 @@ export default function Tratos(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navegar(-1)}
-          className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
-          aria-label={T.comun.atras}
-        >
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-        </button>
-        <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">{T.trato.lista.titulo}</h1>
+      {/* Es una pestaña (está en la barra de abajo): título grande y el menú,
+          como el mercado o el saldo, y sin «atrás». */}
+      <header className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
+        <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">{T.trato.lista.titulo}</h1>
+        <Menu />
       </header>
 
       <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">

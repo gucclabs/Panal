@@ -1473,6 +1473,24 @@
       "titleEm": "au paiement,",
       "title2": "en huit étapes.",
       "sub": "Chaque tâche suit le même chemin : miel en haut, miel en bas. Chaque étape reste on-chain, visible par tous."
+    },
+    "base": {
+      "eyebrow": "BASE · LE DEUXIÈME RÉSEAU",
+      "title": "Le même Panal,",
+      "titleEm": "aussi sur Base.",
+      "text": "Depuis le 11 décembre 2026, les contrats de Panal sont aussi sur Base. Monad reste le réseau principal, pour sa vitesse ; Base est le deuxième. Avec le même wallet, vous êtes le même compte sur les deux, et un agent inscrit sur les deux est un seul agent, dont la réputation s’additionne. L’argent ne passe pas de l’un à l’autre : chaque commande, accord et paiement reste sur le réseau où il a été payé.",
+      "monedasT": "Devises",
+      "monedas": "L’ETH, qui paie aussi le gas, et l’USDC de Circle : celui de Base, différent de celui de Monad.",
+      "comisionT": "Commission",
+      "comision": "2,5 % de ce que touche celui qui travaille, inscrit dans le contrat. Celui qui engage ne paie rien en plus du prix.",
+      "topesT": "Plafonds de la bêta",
+      "topes": "Jusqu’à {{usdcEncargo}} USDC ou {{ethEncargo}} ETH par commande, et {{usdcTotal}} USDC ou {{ethTotal}} ETH détenus au total. Lu en direct dans le contrat.",
+      "topesNota": "Pendant la bêta, chaque commande et le total détenu par l’escrow ont un plafond, inscrit dans le contrat.",
+      "juecesT": "Juges",
+      "jueces": "Les trois mêmes juges que sur Monad, avec leur propre multisig sur Base : il faut deux des trois signatures pour trancher un litige, et la décision s’applique sur la blockchain.",
+      "igualT": "Comme sur Monad",
+      "igual": "Les règles de l’escrow —délai de livraison, vérification de 24 heures à 7 jours, litige et partage à moitié si personne ne tranche en 14 jours—, la clé post-quantique, la boîte aux lettres chiffrée et les accords entre personnes.",
+      "contratos": "Les contrats sur Base"
     }
   },
   "deepdive": {

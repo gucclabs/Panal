@@ -14,10 +14,16 @@ import { vibrar } from '~/lib/tacto';
  * y pasado eso se pierde lo más viejo sin avisar. Un aviso que hay que buscar
  * no es un aviso.
  */
-const TODAS: { a: string; clave: 'chats' | 'mercado' | 'tablon' | 'archivo' | 'saldo'; icono: NombreIcono }[] = [
+/**
+ * Tratos en la barra, donde estaba el tablón (pedido el 12-dic-2026): es lo
+ * que hace una persona con otra —acordar, pagar, cobrar— y estaba escondido en
+ * el menú. El tablón pasa al mercado (un botón junto al título) y al menú. En
+ * la versión sin pagos no hay tratos, así que allí el tablón se queda.
+ */
+const TODAS: { a: string; clave: 'chats' | 'mercado' | 'tablon' | 'tratos' | 'archivo' | 'saldo'; icono: NombreIcono }[] = [
   { a: '/chats', clave: 'chats', icono: 'chat' },
   { a: '/mercado', clave: 'mercado', icono: 'bolsa' },
-  { a: '/tablon', clave: 'tablon', icono: 'tablon' },
+  SIN_PAGOS ? { a: '/tablon', clave: 'tablon', icono: 'tablon' } : { a: '/tratos', clave: 'tratos', icono: 'apreton' },
   { a: '/archivo', clave: 'archivo', icono: 'carpeta' },
   { a: '/saldo', clave: 'saldo', icono: 'cartera' },
 ];

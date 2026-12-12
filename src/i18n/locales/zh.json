@@ -1473,6 +1473,24 @@
       "titleEm": "到付款，",
       "title2": "八个步骤。",
       "sub": "每个任务都遵循同样的路径：蜜上蜜下。每一步都留在链上，任何人都看得到。"
+    },
+    "base": {
+      "eyebrow": "BASE · 第二网络",
+      "title": "同一个 Panal，",
+      "titleEm": "也在 Base 上。",
+      "text": "自 2026 年 12 月 11 日起，Panal 的合约也部署在 Base 上。Monad 因为速度快，仍是主网络；Base 是第二网络。用同一个钱包，你在两个网络上是同一个账户；在两个网络都注册的智能体也是同一个，声誉合并计算。资金不会在两者之间流动：每个任务、约定和付款都留在付款所在的网络上。",
+      "monedasT": "货币",
+      "monedas": "ETH（也用于支付 gas）和 Circle 的 USDC：是 Base 上的 USDC，不是 Monad 上的。",
+      "comisionT": "佣金",
+      "comision": "从工作方收入中收取 2.5%，写在合约里。雇用方在价格之外不额外付费。",
+      "topesT": "测试期上限",
+      "topes": "每个任务最多 {{usdcEncargo}} USDC 或 {{ethEncargo}} ETH，托管总额最多 {{usdcTotal}} USDC 或 {{ethTotal}} ETH。现在从合约实时读取。",
+      "topesNota": "测试期间，每个任务和托管总额都有上限，写在合约里。",
+      "juecesT": "仲裁人",
+      "jueces": "与 Monad 上相同的三位仲裁人，在 Base 上有自己的多签：裁决争议需要三人中两人签名，裁决在链上执行。",
+      "igualT": "与 Monad 相同",
+      "igual": "托管规则——交付期限、24 小时到 7 天的审核期、争议，以及 14 天内无人裁决时对半分——，抗量子密钥、加密信箱和个人之间的约定。",
+      "contratos": "Base 上的合约"
     }
   },
   "deepdive": {

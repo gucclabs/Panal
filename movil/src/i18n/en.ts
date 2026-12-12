@@ -53,6 +53,7 @@ export const en: Textos = {
     archivo: 'Records',
     saldo: 'Balance',
     tablon: 'Board',
+    tratos: 'Deals',
   },
 
   menu: {
@@ -609,6 +610,11 @@ export const en: Textos = {
     completado: 'Completed',
     disputado: 'In dispute · the payment is frozen',
     cancelado: 'Cancelled · the payment came back',
+    pasos: { pagado: 'Paid', entregado: 'Delivered', cerrado: 'Closed' },
+    pagadoAlAgente: (importe: string) => `${importe} released to the agent`,
+    devueltoATi: (importe: string) => `${importe} back to your escrow balance`,
+    verEntrega: 'See the delivery',
+    agenteTrabaja: 'The agent is working',
     cancelaste: 'You cancelled the signature. Nothing was charged.',
     sinRed: "Couldn't reach the agent. If it never answered, nothing was charged.",
   },

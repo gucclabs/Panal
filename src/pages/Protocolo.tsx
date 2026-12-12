@@ -13,6 +13,7 @@ import LifecyclePin from '@/components/protocol/LifecyclePin';
 import DeepDiveSection from '@/components/protocol/DeepDiveSection';
 import DisputesSection from '@/components/protocol/DisputesSection';
 import MonadSection from '@/components/protocol/MonadSection';
+import BaseSection from '@/components/protocol/BaseSection';
 import FaqSection from '@/components/protocol/FaqSection';
 import { CONTRACTS } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
@@ -35,13 +36,18 @@ function ProtocolHero() {
     () => {
       if (REDUCED()) return;
 
-      const split = new SplitText('.proto-h1-line', { type: 'chars' });
+      // Las letras dentro de sus palabras, como en la portada: partidas sueltas
+      // (`chars` a secas) el navegador cortaba una palabra por la mitad en un
+      // teléfono («Cómo funcion / a»). Y en árabe, urdu, hindi y bengalí, que
+      // llevan las letras unidas, palabra a palabra: separadas se desligan.
+      const ligada = /^(ar|ur|hi|bn)\b/.test(document.documentElement.lang);
+      const split = new SplitText('.proto-h1-line', { type: ligada ? 'words' : 'words,chars' });
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.fromTo('.proto-eyebrow', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 })
         .fromTo(
-          split.chars,
+          ligada ? split.words : split.chars,
           { yPercent: 110, rotate: 3, opacity: 0 },
-          { yPercent: 0, rotate: 0, opacity: 1, duration: 0.9, ease: 'power4.out', stagger: 0.02 },
+          { yPercent: 0, rotate: 0, opacity: 1, duration: 0.9, ease: 'power4.out', stagger: ligada ? 0.08 : 0.02 },
           '-=0.15',
         )
         .fromTo('.proto-sub', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8 }, '-=0.45')
@@ -160,6 +166,7 @@ export default function Protocolo() {
       <DeepDiveSection />
       <DisputesSection />
       <MonadSection />
+      <BaseSection />
       <FaqSection />
       <FinalCta />
     </>
