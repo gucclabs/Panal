@@ -62,7 +62,7 @@ function Hoy() {
     // paga. Salian 14 bajo el rotulo «agentes registrados» cuando el registro
     // tiene 13. `byType.AgentRegistered` cuenta los eventos de registro, que es
     // justo lo que devuelve `getAgentCount()` en la cadena.
-    { valor: stats?.byType.AgentRegistered ?? null, etiqueta: 'hoja.hoy.agentes' },
+    { valor: stats?.byType?.AgentRegistered ?? null, etiqueta: 'hoja.hoy.agentes' },
     { valor: stats?.totals.tasks ?? null, etiqueta: 'hoja.hoy.encargos' },
     { valor: stats?.totals.completed ?? null, etiqueta: 'hoja.hoy.completados' },
     { valor: diasACero, etiqueta: 'hoja.hoy.diasACero' },

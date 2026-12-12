@@ -228,8 +228,13 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
  * que el de Monad, y el límite de un RPC no es el del otro.
  */
 const rangoPorCadena = new Map<number, bigint>();
-/** El RPC público de Base deja rangos bastante más largos que el de Monad. */
-const RANGO_INICIAL_BASE = 1_000n;
+/**
+ * Base saca 5 bloques por segundo (432.000 al día): con ventanas de mil, ponerse
+ * al día tras un día parado son más de 400 por contrato. Se empieza en diez mil
+ * y, si el RPC pone otro tope, se ajusta solo leyendo su mensaje
+ * (`parseRangeLimit`): publicnode deja 50.000; dRPC gratis, 100; 1RPC, 50.
+ */
+const RANGO_INICIAL_BASE = 10_000n;
 
 function rangoDe(clients: ChainClients): bigint {
   const id = clients.publicClient.chain?.id ?? 0;
@@ -241,11 +246,17 @@ function fijarRango(clients: ChainClients, r: bigint): void {
 }
 
 /** Extrae el límite de rango de eth_getLogs del mensaje de error del RPC. */
-function parseRangeLimit(err: unknown): bigint | null {
+export function parseRangeLimit(err: unknown): bigint | null {
   const anyErr = err as { cause?: { message?: string }; message?: string };
   const msg = String(anyErr?.cause?.message ?? anyErr?.message ?? err);
   const m =
     msg.match(/limited to a ([\d,]+) range/i) ??
+    // publicnode: «exceed maximum block range: 50000»
+    msg.match(/maximum block range:?\s*([\d,]+)/i) ??
+    // 1RPC: «eth_getLogs is limited to 0 - 50 blocks range»
+    msg.match(/limited to 0\s*-\s*([\d,]+)\s*blocks?/i) ??
+    // dRPC gratis: «ranges over 100 blocks are not supported»
+    msg.match(/ranges? over ([\d,]+) blocks?/i) ??
     msg.match(/(?:max(?:imum)?|limit(?:ed)?)[^\d]*([\d,]+)\s*blocks?/i);
   return m && m[1] !== undefined ? BigInt(m[1].replace(/,/g, '')) : null;
 }
@@ -665,7 +676,27 @@ async function bootstrapByPoints(
   console.log(`[index] bootstrap por puntos listo: ${total} eventos nuevos (total ${store.totalEvents})`);
 }
 
-/** Poll incremental: getLogs desde lastBlock+1 hasta head (en ventanas). */
+/** Ventanas de getLogs que el sondeo recorre como mucho por vuelta. */
+export const VENTANAS_INCREMENTALES_POR_VUELTA = 20;
+
+/**
+ * Hasta dónde llega una vuelta del sondeo: la cabeza, o `ventanas` ventanas
+ * desde `desde` si la cabeza está más lejos.
+ */
+export function tramoIncremental(desde: bigint, cabeza: bigint, rango: bigint, ventanas = VENTANAS_INCREMENTALES_POR_VUELTA): bigint {
+  const tope = desde + rango * BigInt(ventanas) - 1n;
+  return tope < cabeza ? tope : cabeza;
+}
+
+/**
+ * Poll incremental: getLogs desde lastBlock+1 hacia head, por tramos.
+ *
+ * Cada vuelta cubre como mucho VENTANAS_INCREMENTALES_POR_VUELTA ventanas y
+ * guarda hasta dónde llegó. Antes pedía de golpe todo lo que faltara hasta la
+ * cabeza y solo guardaba al final: en Base, que empezó con un día de atraso
+ * (432.000 bloques), un fallo cualquiera a mitad tiraba lo leído y la vuelta
+ * siguiente volvía a empezar desde el mismo bloque, así que no avanzaba nunca.
+ */
 async function incremental(
   cfg: BotConfig,
   clients: ChainClients,
@@ -674,10 +705,14 @@ async function incremental(
 ): Promise<number> {
   const from = BigInt(store.lastBlock) + 1n;
   if (from > head) return 0;
-  const added = store.append(await eventosDe(clients, await getLogsBoth(clients, cfg, from, head)));
-  store.setLastBlock(Number(head));
-  if (added > 0) {
-    console.log(`[index] incremental [${from},${head}]: ${added} eventos nuevos (total ${store.totalEvents})`);
+  const hasta = tramoIncremental(from, head, rangoDe(clients));
+  const added = store.append(await eventosDe(clients, await getLogsBoth(clients, cfg, from, hasta)));
+  store.setLastBlock(Number(hasta));
+  if (added > 0 || hasta < head) {
+    console.log(
+      `[index] incremental [${from},${hasta}]: ${added} eventos nuevos (total ${store.totalEvents})` +
+        (hasta < head ? ` — faltan ${head - hasta} bloques` : ''),
+    );
   }
   return added;
 }

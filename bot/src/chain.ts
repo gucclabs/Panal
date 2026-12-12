@@ -45,7 +45,8 @@ export const base = defineChain({
   id: 8453,
   name: 'Base',
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-  rpcUrls: { default: { http: ['https://mainnet.base.org'] } },
+  // El mismo que `BASE_RPC_URL` por defecto (config.ts): mainnet.base.org no da eventos.
+  rpcUrls: { default: { http: ['https://base-rpc.publicnode.com'] } },
   blockExplorers: { default: { name: 'Basescan', url: 'https://basescan.org' } },
 });
 

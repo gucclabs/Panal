@@ -24,6 +24,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { IndexStore, type AgentProfile, type IndexedEvent } from '../src/indexer-store.js';
 import { createIndexServer, juntarAgentes, juntarDias } from '../src/indexer-http.js';
+import { parseRangeLimit, tramoIncremental, VENTANAS_INCREMENTALES_POR_VUELTA } from '../src/indexer.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -43,7 +44,10 @@ const SOLO_MONAD = '0xC200000000000000000000000000000000000002';
 const OTRO_DE_BASE = '0xC300000000000000000000000000000000000003';
 
 let n = 0;
-const ahora = Math.floor(Date.now() / 1000) - 3600;
+// Hace una hora, pero sin salir del día de hoy (UTC): en la primera hora del
+// día «hace una hora» era ayer, y las cifras de «hoy» salían a cero (fallaba
+// entre las 00:00 y la 01:00 UTC).
+const ahora = Math.max(Math.floor(Date.now() / 86_400_000) * 86_400, Math.floor(Date.now() / 1000) - 3600);
 const ev = (contract: IndexedEvent['contract'], event: string, args: Record<string, string | number>): IndexedEvent => {
   n += 1;
   const h = `0x${n.toString(16).padStart(64, '0')}`;
@@ -152,12 +156,53 @@ try {
     check('el catálogo con cadena=todas, igual', catalogo.total === 2 && catalogo.agents.find((x) => x.address === AGENTE.toLowerCase())?.stats.clients === 3, JSON.stringify(catalogo).slice(0, 300));
     const stats = (await api('/index/stats?cadena=todas')) as { totals: { agents: number; tasks: number }; porCadena: { monad: { tasks: number }; base: { tasks: number } } };
     check('las cifras: 2 wallets, 5 encargos (2 + 3)', stats.totals.agents === 2 && stats.totals.tasks === 5 && stats.porCadena.monad.tasks === 2 && stats.porCadena.base.tasks === 3, JSON.stringify(stats.totals));
+    // La web lee `byType` (portada y hoja de ruta) sin más: el 12-dic faltaba en
+    // esta respuesta y la web entera no arrancaba.
+    const porTipo = (stats as unknown as { byType?: Record<string, number> }).byType;
+    const solo = (await api('/index/stats')) as { byType: Record<string, number> };
+    const deBaseSolo = (await api('/index/stats?cadena=base')) as { byType: Record<string, number> };
+    check('con cadena=todas también van los eventos por tipo', !!porTipo && typeof porTipo === 'object', JSON.stringify(porTipo));
+    check(
+      '  sumados: los TaskCreated de Monad más los de Base',
+      (porTipo?.TaskCreated ?? -1) === (solo.byType.TaskCreated ?? 0) + (deBaseSolo.byType.TaskCreated ?? 0),
+      `${porTipo?.TaskCreated} = ${solo.byType.TaskCreated} + ${deBaseSolo.byType.TaskCreated}`,
+    );
   } finally {
     server.close();
   }
 } finally {
   rmSync(dirM, { recursive: true, force: true });
   rmSync(dirB, { recursive: true, force: true });
+}
+
+console.log('\n── El índice de Base se pone al día por tramos ──');
+{
+  // Lo que dice cada RPC cuando el rango de eth_getLogs es demasiado largo.
+  const limite = (m: string) => parseRangeLimit(new Error(m));
+  check('publicnode: «exceed maximum block range: 50000» → 50.000', limite('exceed maximum block range: 50000') === 50_000n);
+  check('1RPC: «limited to 0 - 50 blocks range» → 50', limite('eth_getLogs is limited to 0 - 50 blocks range') === 50n);
+  check('dRPC gratis: «ranges over 100 blocks are not supported» → 100', limite('ranges over 100 blocks are not supported on free plan') === 100n);
+  check('Monad: «limited to a 100 range» → 100 (como antes)', limite('eth_getLogs is limited to a 100 range') === 100n);
+  check('«request limit reached» no es un límite de rango', limite('request limit reached') === null);
+
+  // Una vuelta no pide más de VENTANAS_INCREMENTALES_POR_VUELTA ventanas.
+  const desde = 68_802_137n;
+  const cabeza = 69_223_043n; // un día de Base: 420.906 bloques
+  const t = tramoIncremental(desde, cabeza, 10_000n);
+  check('con un día de atraso, una vuelta cubre 20 ventanas y no todo', t === desde + 10_000n * BigInt(VENTANAS_INCREMENTALES_POR_VUELTA) - 1n, String(t));
+  check('cerca de la cabeza, llega justo a la cabeza', tramoIncremental(cabeza - 50n, cabeza, 10_000n) === cabeza);
+  // Las vueltas encadenadas cubren todo sin huecos ni solapes.
+  let f = desde;
+  let vueltas = 0;
+  let bien = true;
+  while (f <= cabeza && vueltas < 1000) {
+    const h = tramoIncremental(f, cabeza, 10_000n);
+    if (h < f) bien = false;
+    f = h + 1n;
+    vueltas += 1;
+  }
+  check('las vueltas seguidas llegan a la cabeza sin huecos', bien && f === cabeza + 1n, `${vueltas} vueltas`);
+  check('  y en pocas vueltas (3 para un día de Base)', vueltas === 3, String(vueltas));
 }
 
 console.log(fallos === 0 ? '\nTodo bien.' : `\n${fallos} fallo(s)`);

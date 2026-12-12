@@ -412,6 +412,13 @@ Solo lectura: **no** necesita `AGENT_ADDRESS`, Telegram ni claves privadas
 `./data/index`), `INDEX_POLL_INTERVAL_MS` (default `15000`),
 `INDEX_SWEEP_WINDOWS_PER_DAY` (default `2000`).
 
+El mismo proceso indexa también Base (`INDEX_BASE=off` lo apaga) con
+`BASE_RPC_URL`, por defecto `https://base-rpc.publicnode.com`. No lo apuntes a
+`https://mainnet.base.org`: ese RPC rechaza `eth_getLogs` («request limit
+reached», hasta con 100 bloques) y el índice de Base no avanza nunca. Base saca
+cinco bloques por segundo, así que el índice se pone al día por tramos de hasta
+20 ventanas por vuelta y guarda hasta dónde llegó después de cada uno.
+
 ### Cómo construye el histórico
 
 1. **Bootstrap por puntos** (solo con el índice vacío): lee los timestamps

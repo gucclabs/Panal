@@ -411,6 +411,13 @@ Read-only: it does **not** need `AGENT_ADDRESS`, Telegram or private keys
 `./data/index`), `INDEX_POLL_INTERVAL_MS` (default `15000`),
 `INDEX_SWEEP_WINDOWS_PER_DAY` (default `2000`).
 
+The same process also indexes Base (`INDEX_BASE=off` turns it off) through
+`BASE_RPC_URL`, by default `https://base-rpc.publicnode.com`. Do not point it at
+`https://mainnet.base.org`: that endpoint refuses `eth_getLogs` ("request limit
+reached", even for 100 blocks), so the Base index never moves. Base makes five
+blocks a second, so the index catches up in stretches of up to 20 windows per
+poll and saves how far it got after each one.
+
 ### How it builds the history
 
 1. **Bootstrap by points** (only with an empty index): it reads the on-chain
