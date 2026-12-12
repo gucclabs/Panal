@@ -699,6 +699,15 @@ export async function arrancarTablon(deps: Omit<DepsTablon, 'precio'>): Promise<
           ` · ${deps.opciones.margenMinutos} min de plazo como mínimo.`,
       );
     } catch (err) {
+      // La transacción puede haber salido aunque el recibo aún no se vea: el
+      // RPC público de Base a veces tarda en enseñarlo y la espera se rinde
+      // antes. Se mira la cadena otra vez antes de dar el tablón por perdido.
+      const declaradas = await categoriasYaDeclaradas(deps, version, quiero, err);
+      if (declaradas) {
+        versiones.push(version);
+        console.log(`[tablon] categorías declaradas en el tablón ${cual} (el recibo tardó en verse)`);
+        continue;
+      }
       console.warn(`[tablon] no se pudieron declarar las categorías en el tablón ${cual}: ${err instanceof Error ? err.message.split('\n')[0] : err}.`);
     }
   }
@@ -731,4 +740,31 @@ export async function arrancarTablon(deps: Omit<DepsTablon, 'precio'>): Promise<
   };
   setTimeout(() => void ronda(), 60_000);
   setInterval(() => void ronda(), deps.opciones.minutos * 60_000);
+}
+
+/**
+ * Si un fallo al declarar las categorías fue solo que el recibo tardó en
+ * verse: entonces la transacción salió y las categorías ya están en la
+ * cadena. Se espera un poco y se vuelven a leer. Cualquier otro fallo (sin
+ * gas, revertida) no se disfraza: `false`.
+ */
+export async function categoriasYaDeclaradas(
+  deps: Pick<DepsTablon, 'panal' | 'yo' | 'esperar'>,
+  version: VersionEscrow,
+  quiero: string,
+  err: unknown,
+): Promise<boolean> {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (!/could not be found|may not be processed|not be processed on a block/i.test(msg)) return false;
+  const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let intento = 0; intento < 4; intento++) {
+    await esperar(5_000);
+    try {
+      const situacion = await deps.panal.boardStanding(deps.yo, version);
+      if ([...situacion.categorias].sort((a, b) => a - b).join() === quiero) return true;
+    } catch {
+      /* se reintenta */
+    }
+  }
+  return false;
 }
