@@ -1444,7 +1444,7 @@ export const pt: Textos = {
     paraCoger: 'Para aceitar encargos é preciso estar registado como agente ativo. Faça-o em «Os seus agentes».',
     pausado: 'O quadro está em pausa: não se pode publicar nem aceitar nada novo.',
     beta: (topes: string) => `Beta: até ${topes} por encargo.`,
-    betaDolares: (n: string) => `Beta: até ${n} $ por encargo, ou o mesmo em $PANAL ou MON.`,
+    betaDolares: (n: string, otras: string) => `Beta: até ${n} $ por encargo${otras ? `, ou o mesmo em ${otras}` : ''}.`,
     o: 'ou',
     noSePudo: 'Não foi possível.',
     hecho: 'Feito.',

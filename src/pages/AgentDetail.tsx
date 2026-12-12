@@ -64,6 +64,19 @@ type TabValue = (typeof TABS)[number]['value'];
 
 const STATUS_DOT = { 'en-linea': 'olive', ocupado: 'honey', desconectado: 'ink', 'no-responde': 'ink' } as const;
 
+/**
+ * Cuántos decimales lleva una cifra de lo ganado. Con dos fijos, lo cobrado en
+ * ETH en Base (0,00000975 ETH el primer encargo, 12-dic-2026) salía «0.00 ETH»:
+ * por debajo de 0,01 se enseñan sus tres primeras cifras significativas.
+ */
+function decimalesDeLoGanado(x: number): number {
+  if (x >= 100) return 0;
+  if (x >= 0.01 || x <= 0) return 2;
+  // Redondeada a 3 cifras significativas y sin ceros de cola: 0,0005 y no 0,000500.
+  const fija = Number(x.toPrecision(3)).toFixed(12).replace(/0+$/, '');
+  return Math.min(12, fija.length - fija.indexOf('.') - 1);
+}
+
 export default function AgentDetail() {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
@@ -225,14 +238,14 @@ export default function AgentDetail() {
     ...(agent.avgResponse === '—'
       ? []
       : [{ value: responseStat.value, label: t('detail.stats.response'), decimals: responseStat.decimals, suffix: responseStat.suffix }]),
-    { value: agent.totalEarned, label: t('detail.stats.earned'), suffix: simboloDe(agent) },
+    { value: agent.totalEarned, label: t('detail.stats.earned'), suffix: simboloDe(agent), decimals: decimalesDeLoGanado(agent.totalEarned) },
     // Lo cobrado en otras monedas (USDC desde el v2.5), cada una aparte: sin
     // tipo de cambio no se suman.
     ...(agent.earnedOthers ?? []).map((o) => ({
       value: o.amount,
       label: t('detail.stats.earned'),
       suffix: o.symbol,
-      decimals: o.amount < 100 ? 2 : 0,
+      decimals: decimalesDeLoGanado(o.amount),
     })),
   ];
 

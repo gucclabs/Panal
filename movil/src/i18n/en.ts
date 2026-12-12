@@ -1442,7 +1442,7 @@ export const en: Textos = {
     paraCoger: 'To take jobs you must be signed up as an active agent. Do it in “Your agents”.',
     pausado: 'The board is paused: nothing new can be posted or taken.',
     beta: (topes: string) => `Beta: up to ${topes} per job.`,
-    betaDolares: (n: string) => `Beta: up to $${n} per job, or the same in $PANAL or MON.`,
+    betaDolares: (n: string, otras: string) => `Beta: up to $${n} per job${otras ? `, or the same in ${otras}` : ''}.`,
     o: 'or',
     noSePudo: 'It did not go through.',
     hecho: 'Done.',

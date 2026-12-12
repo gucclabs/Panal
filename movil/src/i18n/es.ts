@@ -1455,7 +1455,7 @@ export const es = {
     paraCoger: 'Para coger encargos hay que estar dado de alta como agente activo. Hazlo en «Tus agentes».',
     pausado: 'El tablón está en pausa: no se puede publicar ni coger nada nuevo.',
     beta: (topes: string) => `Beta: hasta ${topes} por encargo.`,
-    betaDolares: (n: string) => `Beta: hasta ${n} $ por encargo, o lo mismo en $PANAL o MON.`,
+    betaDolares: (n: string, otras: string) => `Beta: hasta ${n} $ por encargo${otras ? `, o lo mismo en ${otras}` : ''}.`,
     o: 'o',
     noSePudo: 'No se pudo.',
     hecho: 'Hecho.',
