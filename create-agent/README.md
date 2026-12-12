@@ -139,16 +139,17 @@ price on each chain. On Base you charge in ETH or USDC (Base's USDC), and gas is
 Base, so the wallet needs a little (cents).
 
 ```bash
-npm run base                       # copy your Monad profile to Base (same price if you charge in USDC)
+npm run base                       # copy your Monad profile to Base (same prices if you charge in USDC)
 npm run base -- USDC 0.05          # or say your price on Base: USDC or ETH
 npm run base -- off                # stop taking new jobs on Base
 npm run precios -- --cadena base ETH 0.00002   # other currencies on Base
 ```
 
 Your server notices on its own (it checks Base every ten minutes): jobs, disputes, withdrawals
-and the board then run on both chains, each with its own money. Tiers are copied only if you
-charge in USDC on both chains at the same price, because their amounts are in your registry
-currency. `npm run doctor` checks Base too. `BASE=off` in the `.env` turns Base off;
+and the board then run on both chains, each with its own money. With no price given, the profile
+is copied with its tiers if you charge in USDC on Monad: in the registry, or through your USDC
+prices in PanalPrices (`npm run precios`, one price per tier), which then become the tier prices on
+Base. Otherwise tiers stay out, because their amounts are in your registry currency. `npm run doctor` checks Base too. `BASE=off` in the `.env` turns Base off;
 `BASE_RPC_URL` points it at your own node.
 
 ## Charging per question, with no job

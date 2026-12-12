@@ -1,7 +1,8 @@
 /**
  * `npm run base`: dar de alta este agente también en Base, la segunda cadena.
  *
- *   npm run base                    → copia tu ficha de Monad a Base (si cobras en USDC, al mismo precio)
+ *   npm run base                    → copia tu ficha de Monad a Base (si cobras en USDC —en el registro o con
+ *                                     `npm run precios`—, a los mismos precios, nivel a nivel)
  *   npm run base -- USDC 0.05       → cobrando 0,05 USDC por encargo en Base
  *   npm run base -- ETH 0.00002     → o en ETH
  *   npm run base -- off             → darte de baja en Base (no recibes encargos nuevos allí)
@@ -13,10 +14,11 @@
  * cobra en ETH o USDC (el USDC de Base, no el de Monad), y el gas se paga en
  * ETH de Base, así que la wallet necesita un poco (céntimos).
  *
- * Los niveles se copian solo si cobras en USDC en las dos: sus importes van en
- * la moneda del registro, y un nivel de 5 MON leído como USDC sería otro
- * precio. Con otra moneda se quedan fuera y cobras un precio único; luego
- * puedes poner niveles en Base desde el panel de panal.lat.
+ * Los niveles se copian si en Monad cobras en USDC, en el registro o con tus
+ * precios de PanalPrices (uno por nivel): sus importes van en la moneda del
+ * registro, y un nivel de 5 MON leído como USDC sería otro precio. Si no, se
+ * quedan fuera y cobras un precio único; luego puedes poner niveles en Base
+ * desde el panel de panal.lat.
  *
  * El servidor del agente se entera solo (mira el registro de Base cada diez
  * minutos): no hace falta reiniciarlo.
@@ -33,7 +35,10 @@ import {
   BASE_MAINNET,
   createPanalClient,
   esTokenDeNivel,
+  leerNivelDeSegmento,
+  leerNivelesDeMetadata,
   registryAbi,
+  weiAPrecio,
 } from '@panal/sdk';
 import { gasConMargen } from './retirada.js';
 import { MINIMO } from './precios.js';
@@ -70,20 +75,60 @@ export function sinNiveles(metadataURI: string): string {
 }
 
 /**
+ * La ficha de Monad con los niveles pasados a USDC, con la lista de precios en
+ * USDC que el agente publicó en PanalPrices de Monad (`npm run precios`).
+ *
+ * Esa lista lleva un precio por nivel, del más barato al más caro (es como el
+ * servidor la lee al cobrar en USDC en Monad). Aquí se le pone a cada nivel su
+ * precio en USDC y se deja todo lo demás —nombre, descripción, topes— igual,
+ * así que en Base se cobra exactamente lo mismo que en Monad en USDC.
+ *
+ * `null` si no cuadran (otro número de precios que de niveles): no se adivina
+ * qué nivel es cuál.
+ */
+export function nivelesEnUsdc(metadataURI: string, preciosUsdc: readonly bigint[], decimalesRegistro = 18): string | null {
+  if (preciosUsdc.length === 0) return null;
+  const segmentos = metadataURI.split('·').map((x) => x.trim()).filter(Boolean);
+  const niveles = segmentos
+    .map((seg, i) => ({ i, nivel: leerNivelDeSegmento(seg, decimalesRegistro) }))
+    .filter((x): x is { i: number; nivel: NonNullable<ReturnType<typeof leerNivelDeSegmento>> } => x.nivel !== null)
+    .sort((a, b) => (a.nivel.wei < b.nivel.wei ? -1 : a.nivel.wei > b.nivel.wei ? 1 : 0));
+  // Sin niveles, un solo precio: el primero de la lista.
+  if (niveles.length === 0) return preciosUsdc.length === 1 ? segmentos.join(' · ') : null;
+  if (niveles.length !== preciosUsdc.length) return null;
+  niveles.forEach(({ i }, k) => {
+    const seg = segmentos[i]!;
+    const dosPuntos = seg.indexOf(':');
+    const barra = seg.indexOf('|', dosPuntos);
+    segmentos[i] = `nivel:${weiAPrecio(preciosUsdc[k]!, USDC_DECIMALES)}${seg.slice(barra)}`;
+  });
+  return segmentos.join(' · ');
+}
+
+/**
  * Qué ficha, precio y moneda llevar a Base a partir de la de Monad.
  *
- * Sin precio pedido, solo se copia si en Monad cobras en USDC: el mismo
- * importe en el USDC de Base, con niveles y todo. En MON o $PANAL no hay
- * cambio que valga —sus precios se mueven—, y se pide el precio de Base.
+ * Sin precio pedido, se copia si en Monad cobras en USDC: el mismo importe en
+ * el USDC de Base, con niveles y todo. Si el registro va en MON o $PANAL pero
+ * publicaste precios en USDC (`npm run precios`), se usan esos, nivel a nivel
+ * (`nivelesEnUsdc`). Si no hay ninguna de las dos cosas, no hay cambio que
+ * valga —los precios de MON y $PANAL se mueven— y se pide el precio de Base.
  */
 export function fichaParaBase(
   monad: { metadataURI: string; pricePerTask: bigint; currency: Address },
   pedido: PedidoBase,
+  /** Lo que cobra en USDC en Monad por PanalPrices (un precio por nivel), si no cobra en USDC en el registro. */
+  preciosUsdcEnMonad: readonly bigint[] = [],
 ): { ok: true; metadataURI: string; precio: bigint; moneda: Address } | { ok: false; motivo: string } {
   const usdcEnMonad = monad.currency.toLowerCase() === V2_5_MAINNET.usdc.toLowerCase();
   if (pedido.tipo === 'error') return { ok: false, motivo: pedido.motivo };
   if (pedido.tipo === 'baja') return { ok: false, motivo: 'off no lleva ficha' };
   if (pedido.tipo === 'copiar') {
+    // Cobra en MON o $PANAL en el registro, pero tiene precios en USDC: esos.
+    const conUsdc = !usdcEnMonad ? nivelesEnUsdc(monad.metadataURI, preciosUsdcEnMonad) : null;
+    if (conUsdc !== null) {
+      return { ok: true, metadataURI: conUsdc, precio: preciosUsdcEnMonad[0]!, moneda: BASE_MAINNET.usdc as Address };
+    }
     if (!usdcEnMonad) {
       return {
         ok: false,
@@ -119,10 +164,12 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const [enMonad, enBase, saldo] = await Promise.all([
+  const [enMonad, enBase, saldo, preciosUsdc] = await Promise.all([
     monad.getAgent(account.address),
     base.getAgent(account.address),
     base.publicClient.getBalance({ address: account.address }),
+    // Lo que cobra en USDC en Monad (`npm run precios`), por si el registro va en MON o $PANAL.
+    monad.getPricesV2_5(account.address, V2_5_MAINNET.usdc as Address).catch(() => [] as bigint[]),
   ]);
   const yaEnBase = enBase.registeredAt > 0n;
   console.log(`Wallet:  ${account.address}`);
@@ -144,6 +191,7 @@ async function main(): Promise<void> {
   const ficha = fichaParaBase(
     { metadataURI: enMonad.metadataURI, pricePerTask: enMonad.pricePerTask, currency: enMonad.currency ?? NATIVE_CURRENCY },
     pedido,
+    preciosUsdc,
   );
   if (!ficha.ok) {
     console.error(`No te doy de alta en Base: ${ficha.motivo}`);
@@ -154,7 +202,14 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   console.log(`Precio en Base: ${legible(ficha.precio, ficha.moneda)} por encargo`);
-  if (ficha.metadataURI !== enMonad.metadataURI) console.log('(Sin los niveles de Monad: van en otra moneda. Ponlos en Base desde el panel de panal.lat.)');
+  // Lo que se va a publicar, nivel a nivel; o el aviso de que los de Monad no pasan.
+  const decimalesBase = ficha.moneda.toLowerCase() === NATIVE_CURRENCY ? 18 : USDC_DECIMALES;
+  const nivelesBase = leerNivelesDeMetadata(ficha.metadataURI, decimalesBase);
+  if (nivelesBase.length > 0) {
+    console.log(`Niveles en Base: ${nivelesBase.map((n) => `${n.name} ${legible(n.wei, ficha.moneda)}`).join(' · ')}`);
+  } else if (leerNivelesDeMetadata(enMonad.metadataURI).length > 0) {
+    console.log('(Sin los niveles de Monad: van en otra moneda. Ponlos en Base desde el panel de panal.lat.)');
+  }
 
   const wallet = base.walletClient;
   if (!wallet) throw new Error('el cliente no tiene cuenta para firmar');

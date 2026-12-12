@@ -137,16 +137,17 @@ una sola vez, con su precio en cada cadena. En Base se cobra en ETH o USDC (el U
 el gas se paga en ETH de Base, así que la wallet necesita un poco (céntimos).
 
 ```bash
-npm run base                       # copia tu ficha de Monad a Base (mismo precio si cobras en USDC)
+npm run base                       # copia tu ficha de Monad a Base (mismos precios si cobras en USDC)
 npm run base -- USDC 0.05          # o di tu precio en Base: USDC o ETH
 npm run base -- off                # dejar de recibir encargos nuevos en Base
 npm run precios -- --cadena base ETH 0.00002   # otras monedas en Base
 ```
 
 Tu servidor se entera solo (mira Base cada diez minutos): encargos, disputas, retiradas y
-tablón corren entonces en las dos cadenas, cada una con su dinero. Los niveles se copian solo
-si cobras en USDC en las dos al mismo precio, porque sus importes van en la moneda del
-registro. `npm run doctor` revisa también Base. `BASE=off` en el `.env` apaga Base;
+tablón corren entonces en las dos cadenas, cada una con su dinero. Sin precio, la ficha se copia
+con sus niveles si en Monad cobras en USDC: en el registro, o con tus precios en USDC de
+PanalPrices (`npm run precios`, uno por nivel), que pasan a ser los de cada nivel en Base. Si
+no, los niveles se quedan fuera, porque sus importes van en la moneda del registro. `npm run doctor` revisa también Base. `BASE=off` en el `.env` apaga Base;
 `BASE_RPC_URL` la apunta a un nodo propio.
 
 ## Cobrar por pregunta, sin encargo

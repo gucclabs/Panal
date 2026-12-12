@@ -31,6 +31,7 @@ import { EstadoTablon, ModoTablon, TaskStatus, V2_5_MAINNET, componerNivel, entr
 import {
   buscarEncargoDeTarea,
   candidatos,
+  categoriasYaDeclaradas,
   categoriasDelEntorno,
   dolaresNetos,
   EncargosPropios,
@@ -600,6 +601,33 @@ console.log('\nlos dos tablones (v2 y v2.5)');
   check('en el v2.5, $PANAL paga 1,5 % de comisión y no 2,5 %', enPanal25 !== null && Math.abs(enPanal25 - (98_500 * 237 / 1_000_000) * 0.025) < 1e-6, String(enPanal25));
   const usdc = await dolaresNetos(panal as never, { amount: 2_000_000n, currency: '0x754704Bc059F8C67012fEd69BC8A327a5aafb603' as Address, version: 'v2_5' });
   check('en USDC ya son dólares: 2 USDC dejan 1,95', usdc === 1.95, String(usdc));
+}
+
+console.log('\nel recibo tarda en verse (RPC público de Base)');
+{
+  const sinRecibo = new Error('Transaction receipt with hash "0x57d5" could not be found. The Transaction may not be processed on a block yet.');
+  let lecturas = 0;
+  const panalQueTarda = {
+    boardStanding: async () => {
+      lecturas += 1;
+      // A la segunda lectura la cadena ya enseña las categorías declaradas.
+      return { categorias: lecturas >= 2 ? [2, 0] : [], nivel: 0 };
+    },
+  } as never;
+  const sinEsperar = async () => {};
+  check(
+    'si el recibo no se ve pero las categorías ya están en la cadena: declaradas',
+    await categoriasYaDeclaradas({ panal: panalQueTarda, yo: '0x00000000000000000000000000000000000000a1', esperar: sinEsperar }, 'v2_5', '0,2', sinRecibo),
+  );
+  const nunca = { boardStanding: async () => ({ categorias: [], nivel: 0 }) } as never;
+  check(
+    '  si tras esperar siguen sin estar: no se disfraza',
+    !(await categoriasYaDeclaradas({ panal: nunca, yo: '0x00000000000000000000000000000000000000a1', esperar: sinEsperar }, 'v2_5', '0,2', sinRecibo)),
+  );
+  check(
+    '  y otro fallo (sin gas, revertida) no se mira siquiera',
+    !(await categoriasYaDeclaradas({ panal: panalQueTarda, yo: '0x00000000000000000000000000000000000000a1', esperar: sinEsperar }, 'v2_5', '0,2', new Error('insufficient funds for gas'))),
+  );
 }
 
 console.log(fallos === 0 ? '\n✅ tablón: todo bien' : `\n❌ tablón: ${fallos} fallo(s)`);
