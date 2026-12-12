@@ -76,9 +76,22 @@
 	}
 }
 
+# Solo por HTTPS, también la próxima vez: con HSTS el navegador ya no intenta
+# http:// durante dos años (lo mismo que manda la web, `max-age=63072000`). Sin
+# `includeSubDomains` ni `preload`: un subdominio que no sirva HTTPS quedaría
+# inalcanzable y salir de la lista de precarga tarda meses. Y que el navegador
+# no adivine el tipo de lo que se le manda.
+(seguridad) {
+	header {
+		Strict-Transport-Security "max-age=63072000"
+		X-Content-Type-Options "nosniff"
+	}
+}
+
 # Endpoint de resultados del bot (puerto interno 8787)
 bot.panal.lat {
 	import acceso
+	import seguridad
 	import hacia 8787
 }
 
@@ -89,6 +102,7 @@ bot.panal.lat {
 # activar Bot Fight Mode: bloquearía justo a esos servidores.
 mcp.panal.lat {
 	import acceso
+	import seguridad
 	import hacia 8790
 }
 
@@ -103,6 +117,7 @@ mcp.panal.lat {
 # sin él, pero así lo que se ve en el log es lo que el agente publicó).
 api.panal.lat {
 	import acceso
+	import seguridad
 	handle /buzon/* {
 		import hacia 8789
 	}
