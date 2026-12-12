@@ -10,6 +10,10 @@
  * Es informativo, como el precio del registro: el escrow no lo comprueba. La
  * web lo usa para ofrecer esa moneda al contratar; el agente, para saber qué
  * importe esperar.
+ *
+ * Cada cadena tiene su PanalPrices: el de Monad (MON, $PANAL y USDC) y el de
+ * Base (ETH y su USDC). Hasta el 12-dic-2026 la tarjeta de Base abría este
+ * diálogo contra el de Monad: leía y guardaba en la cadena equivocada.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -17,22 +21,25 @@ import { useTranslation } from 'react-i18next';
 import { ExternalLink, Loader2, TriangleAlert } from 'lucide-react';
 import { formatUnits, parseUnits, type Address } from 'viem';
 import { useReadContract } from 'wagmi';
-import { leerNivelesDeMetadata, panalPricesAbi } from '@panal/sdk';
+import { BASE_MAINNET, CADENA_BASE, leerNivelesDeMetadata, panalPricesAbi } from '@panal/sdk';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
-  EXPLORER_TX,
   NATIVE_CURRENCY,
   PANAL_PRICES_ADDRESS,
   PANAL_TOKEN_ADDRESS,
+  USDC_BASE_ADDRESS,
   USDC_TOKEN_ADDRESS,
   activeChain,
-  currencySymbol,
   decimalesDe,
+  explorerTxEn,
+  simboloEn,
 } from '@/contracts/config';
 import { useContractAction } from '@/hooks/useContractAction';
 import { minimoDelEscrowV2_5 } from '@/lib/monedasDeContratacion';
 
-const MONEDAS: Address[] = [NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS as Address, USDC_TOKEN_ADDRESS];
+/** Las monedas de cada PanalPrices. En Base, ETH y su USDC ($PANAL no existe allí). */
+const MONEDAS_MONAD: Address[] = [NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS as Address, USDC_TOKEN_ADDRESS];
+const MONEDAS_BASE: Address[] = [NATIVE_CURRENCY, USDC_BASE_ADDRESS as Address];
 
 /** Lo que se escribe en una casilla, en unidades mínimas; null si no es un número válido. */
 function leerImporte(texto: string, moneda: Address): bigint | null {
@@ -49,13 +56,19 @@ export default function PreciosEnMonedas({
   agente,
   metadataURI,
   monedaDelRegistro,
+  cadena = activeChain.id,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   agente: Address;
   metadataURI: string;
   monedaDelRegistro: Address;
+  /** La cadena de la ficha: su PanalPrices y sus monedas. Sin ella, Monad. */
+  cadena?: number;
 }) {
+  const enBase = cadena === CADENA_BASE;
+  const PRECIOS = (enBase ? BASE_MAINNET.prices : PANAL_PRICES_ADDRESS) as Address;
+  const MONEDAS = enBase ? MONEDAS_BASE : MONEDAS_MONAD;
   const { t } = useTranslation();
   // Los niveles de la CADENA: las listas van por ellos, en su orden.
   const niveles = useMemo(
@@ -66,11 +79,11 @@ export default function PreciosEnMonedas({
   const otras = MONEDAS.filter((m) => m.toLowerCase() !== monedaDelRegistro.toLowerCase());
 
   const { data, refetch } = useReadContract({
-    address: PANAL_PRICES_ADDRESS,
+    address: PRECIOS,
     abi: panalPricesAbi,
     functionName: 'getAllPrices',
     args: [agente],
-    chainId: activeChain.id,
+    chainId: cadena,
     query: { enabled: open },
   });
   const action = useContractAction({ onMined: () => void refetch() });
@@ -79,11 +92,13 @@ export default function PreciosEnMonedas({
   // Al abrir (o al llegar lo publicado), las casillas con lo que hay.
   useEffect(() => {
     if (!open || !data) return;
-    const [mon, panal, usdc] = data as readonly [readonly bigint[], readonly bigint[], readonly bigint[]];
+    // Las tres listas en el mismo orden en las dos cadenas: la nativa (MON o
+    // ETH), $PANAL (vacía en Base) y el USDC de esa cadena.
+    const [nativa, panal, usdc] = data as readonly [readonly bigint[], readonly bigint[], readonly bigint[]];
     const listas: Record<string, readonly bigint[]> = {
-      [NATIVE_CURRENCY.toLowerCase()]: mon,
+      [NATIVE_CURRENCY.toLowerCase()]: nativa,
       [PANAL_TOKEN_ADDRESS.toLowerCase()]: panal,
-      [USDC_TOKEN_ADDRESS.toLowerCase()]: usdc,
+      [(enBase ? USDC_BASE_ADDRESS : USDC_TOKEN_ADDRESS).toLowerCase()]: usdc,
     };
     const iniciales: Record<string, string[]> = {};
     for (const m of otras) {
@@ -101,11 +116,13 @@ export default function PreciosEnMonedas({
     const lista = textos[moneda.toLowerCase()] ?? [];
     const importes = vaciar ? [] : lista.map((x) => leerImporte(x, moneda));
     if (importes.some((x) => x === null)) return;
+    // En su cadena: la wallet cambia de red antes de firmar.
     void action.run({
-      address: PANAL_PRICES_ADDRESS,
+      address: PRECIOS,
       abi: panalPricesAbi,
       functionName: 'setPrices',
       args: [moneda, importes as bigint[]],
+      chainId: cadena,
     });
   };
 
@@ -131,7 +148,7 @@ export default function PreciosEnMonedas({
             </p>
             {action.txHash && (
               <a
-                href={EXPLORER_TX(action.txHash)}
+                href={explorerTxEn(cadena, action.txHash)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
@@ -153,12 +170,12 @@ export default function PreciosEnMonedas({
         ) : (
           <div className="flex flex-col gap-5 py-1">
             {otras.map((m) => {
-              const simbolo = currencySymbol(m);
+              const simbolo = simboloEn(m, cadena);
               const lista = textos[m.toLowerCase()] ?? Array.from({ length: casillas }, () => '');
               const importes = lista.map((x) => leerImporte(x, m));
               const malas = lista.some((x, i) => x.trim() !== '' && importes[i] === null);
               const completas = importes.every((x) => x !== null);
-              const bajoMinimo = importes.some((x) => x !== null && x < minimoDelEscrowV2_5(m));
+              const bajoMinimo = importes.some((x) => x !== null && x < minimoDelEscrowV2_5(m, cadena));
               // El contrato los quiere de menor a mayor, como los niveles: si no, revierte.
               const desordenados = importes.some((x, i) => i > 0 && x !== null && importes[i - 1] != null && x < importes[i - 1]!);
               return (
@@ -179,7 +196,7 @@ export default function PreciosEnMonedas({
                           })
                         }
                         inputMode="decimal"
-                        placeholder={simbolo === 'USDC' ? '2.50' : simbolo === '$PANAL' ? '100' : '0.05'}
+                        placeholder={simbolo === 'USDC' ? '2.50' : simbolo === '$PANAL' ? '100' : simbolo === 'ETH' ? '0.00002' : '0.05'}
                         aria-label={`${simbolo} ${i + 1}`}
                         className="w-32 rounded-xl border border-line bg-paper px-3 py-2 font-mono text-[0.8125rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
                       />
@@ -191,7 +208,7 @@ export default function PreciosEnMonedas({
                       {t('wallet.invalidAmount')}
                     </p>
                   )}
-                  {bajoMinimo && <p className="text-[0.75rem] text-terra">{t('precios.bajoMinimo')}</p>}
+                  {bajoMinimo && <p className="text-[0.75rem] text-terra">{t(enBase ? 'precios.bajoMinimoBase' : 'precios.bajoMinimo')}</p>}
                   {desordenados && <p className="text-[0.75rem] text-terra">{t('precios.desordenados')}</p>}
                   <div className="mt-1 flex flex-wrap gap-2">
                     <button

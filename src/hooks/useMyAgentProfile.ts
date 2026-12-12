@@ -21,6 +21,8 @@ import {
   PANAL_REPUTATION_V2_ADDRESS,
   PANAL_REPUTATION_V2_5_ADDRESS,
   NATIVE_CURRENCY,
+  PANAL_TOKEN_ADDRESS,
+  USDC_TOKEN_ADDRESS,
   V2_5_ENABLED,
   V2_ENABLED,
   activeChain,
@@ -53,12 +55,37 @@ export interface MyReputation {
   ratingCount: bigint;
 }
 
+/**
+ * Lo ganado en una moneda de una cadena (lo que el escrow le pagó, ya sin
+ * comisión). `null` si no se pudo leer: mejor «—» que un 0 que no es verdad.
+ */
+export interface GanadoEnMoneda {
+  moneda: Address;
+  cantidad: bigint | null;
+}
+
+/** Una lectura que se reintenta una vez: el RPC público de Monad corta a ratos. */
+async function conReintento(leer: () => Promise<bigint>): Promise<bigint | null> {
+  try {
+    return await leer();
+  } catch {
+    await new Promise((r) => setTimeout(r, 800));
+    return leer().catch(() => null);
+  }
+}
+
 export interface MyAgentProfile {
   /** true si la wallet está registrada como agente (getAgent no revierte) */
   isAgent: boolean;
   isActive: boolean;
   agent: MyAgentData | null;
   reputation: MyReputation;
+  /**
+   * Lo ganado en CADA moneda de su cadena: en Monad MON, $PANAL y USDC; en Base
+   * ETH y USDC. `reputation.totalEarned` es solo la moneda del registro, y un
+   * agente que cobra también en otras (PanalPrices) salía con 0 en lo demás.
+   */
+  ganado: GanadoEnMoneda[];
   loading: boolean;
   error: Error | null;
   refetch: () => void;
@@ -75,6 +102,7 @@ async function fetchProfile(me: Address): Promise<{
   agent: MyAgentData | null;
   isActive: boolean;
   reputation: MyReputation;
+  ganado: GanadoEnMoneda[];
 }> {
   const [agent, isActive, reputation] = await Promise.all([
     publicClient
@@ -103,6 +131,7 @@ async function fetchProfile(me: Address): Promise<{
       .catch(() => ZERO_REPUTATION) as Promise<MyReputation>,
   ]);
   const conLaDelV2_5 = await sumarLaDelV2_5(me, reputation ?? ZERO_REPUTATION, agent?.currency ?? NATIVE_CURRENCY);
+  const ganado = await ganadoEnMonad(me, (reputation ?? ZERO_REPUTATION).totalEarned, agent?.currency ?? NATIVE_CURRENCY);
 
   // `getAgent` NO revierte para una wallet sin registrar: devuelve la Agent a
   // ceros, porque en Solidity leer un mapping vacío no es un error. Por eso no
@@ -119,7 +148,35 @@ async function fetchProfile(me: Address): Promise<{
     agent: registrado ? agent : null,
     isActive: Boolean(isActive) && registrado,
     reputation: conLaDelV2_5,
+    ganado,
   };
+}
+
+/**
+ * Lo ganado en Monad por moneda: lo del escrow v2.5 (`earned`, una cifra por
+ * moneda) y, en la moneda del registro, lo del v2 (que no guarda moneda).
+ */
+async function ganadoEnMonad(me: Address, delV2: bigint, registro: Address): Promise<GanadoEnMoneda[]> {
+  const monedas: Address[] = [NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS as Address, USDC_TOKEN_ADDRESS];
+  const deV2_5: (bigint | null)[] = V2_5_ENABLED
+    ? await Promise.all(
+        monedas.map((m) =>
+          conReintento(
+            () =>
+              publicClient.readContract({
+                address: PANAL_REPUTATION_V2_5_ADDRESS,
+                abi: panalReputationV2_5Abi,
+                functionName: 'earned',
+                args: [me, m],
+              }) as Promise<bigint>,
+          ),
+        ),
+      )
+    : monedas.map(() => 0n);
+  return monedas.map((m, i) => {
+    const v = deV2_5[i]!;
+    return { moneda: m, cantidad: v === null ? null : v + (m.toLowerCase() === registro.toLowerCase() ? delV2 : 0n) };
+  });
 }
 
 /**
@@ -169,7 +226,7 @@ export function avgRating(rep: MyReputation): number | null {
  * reputación del V3 de Base desde cero). La misma wallet puede estar en los
  * dos registros, cada uno con su precio y su moneda.
  */
-async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | null; isActive: boolean; reputation: MyReputation }> {
+async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | null; isActive: boolean; reputation: MyReputation; ganado: GanadoEnMoneda[] }> {
   const [agent, isActive] = await Promise.all([
     baseClient
       .readContract({ address: BASE_MAINNET.registry, abi: panalRegistryV2Abi, functionName: 'getAgent', args: [me] })
@@ -180,6 +237,7 @@ async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | n
   ]);
   const registrado = agent !== null && agent.registeredAt > 0n;
   let reputation = ZERO_REPUTATION;
+  let ganado: GanadoEnMoneda[] = [];
   try {
     const [propia, cobrado] = await Promise.all([
       baseClient.readContract({
@@ -196,10 +254,28 @@ async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | n
       }) as Promise<bigint>,
     ]);
     reputation = { tasksCompleted: propia.tasksCompleted, totalEarned: cobrado, ratingSum: propia.ratingSum, ratingCount: propia.ratingCount };
+    // Lo ganado en las dos monedas de Base, cobre en la que cobre su registro:
+    // el primer encargo de Panal en Base (12-dic) se pagó en ETH a un agente que
+    // cobra en USDC, y el panel decía «0 USDC ganados».
+    const monedas: Address[] = [NATIVE_CURRENCY, BASE_MAINNET.usdc as Address];
+    ganado = await Promise.all(
+      monedas.map(async (m) => ({
+        moneda: m,
+        cantidad: await conReintento(
+          () =>
+            baseClient.readContract({
+              address: BASE_MAINNET.reputation,
+              abi: panalReputationV2_5Abi,
+              functionName: 'earned',
+              args: [me, m],
+            }) as Promise<bigint>,
+        ),
+      })),
+    );
   } catch {
     // Sin reputación leída, a cero: es lo que hay en Base para quien empieza.
   }
-  return { agent: registrado ? agent : null, isActive: Boolean(isActive) && registrado, reputation };
+  return { agent: registrado ? agent : null, isActive: Boolean(isActive) && registrado, reputation, ganado };
 }
 
 /** Tu ficha de agente en una cadena: Monad (por defecto, la de siempre) o Base. */
@@ -223,6 +299,7 @@ export function useMyAgentProfile(cadena: number = activeChain.id): MyAgentProfi
     isActive: data?.isActive ?? false,
     agent: data?.agent ?? null,
     reputation: data?.reputation ?? ZERO_REPUTATION,
+    ganado: data?.ganado ?? [],
     loading: !!addr && query.isLoading,
     error: query.isError ? (query.error as Error) : null,
     refetch: () => void query.refetch(),

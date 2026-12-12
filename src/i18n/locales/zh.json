@@ -1215,7 +1215,10 @@
     "badgeJuror": {
       "name": "荣誉陪审员",
       "detail": "将随路线图中的陪审团上线：目前争议由多签裁决。"
-    }
+    },
+    "sumadaNota": "两个网络合计，与市场中一致。",
+    "desgloseRed": "{{nota}} · {{resenas}} 条评价 · {{encargos}} 个任务",
+    "bulletEarnedEn": "在 {{red}} 上赚取 {{cifras}}"
   },
   "ownAgent": {
     "paused": "{{name}} 已暂停 — 将不会接收新任务",
@@ -3294,6 +3297,7 @@
     "nivel": "等级 {{n}}",
     "porEncargo": "每个委托",
     "bajoMinimo": "有价格低于托管最低限额（0.001 MON、1 $PANAL 或 0.01 USDC）。",
+    "bajoMinimoBase": "有价格低于 Base 托管的最低额（0.00001 ETH 或 0.01 USDC）。",
     "guardar": "发布 {{moneda}} 价格",
     "noAceptar": "不接受 {{moneda}}",
     "nota": "每个币种一笔交易。若修改等级，请重新发布这些价格：若与等级不对应，网站不会提供该币种。",

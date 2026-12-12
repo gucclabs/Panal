@@ -1215,7 +1215,10 @@
     "badgeJuror": {
       "name": "Honor juror",
       "detail": "Coming with the jury on the roadmap: today disputes are settled by the multisig."
-    }
+    },
+    "sumadaNota": "Added up across both networks, as in the market.",
+    "desgloseRed": "{{nota}} · {{resenas}} reviews · {{encargos}} jobs",
+    "bulletEarnedEn": "{{cifras}} earned on {{red}}"
   },
   "ownAgent": {
     "paused": "{{name}} paused — it won't receive new tasks",
@@ -3294,6 +3297,7 @@
     "nivel": "Tier {{n}}",
     "porEncargo": "Per job",
     "bajoMinimo": "A price is below the escrow minimum (0.001 MON, 1 $PANAL or 0.01 USDC).",
+    "bajoMinimoBase": "A price is below the Base escrow minimum (0.00001 ETH or 0.01 USDC).",
     "guardar": "Publish prices in {{moneda}}",
     "noAceptar": "Don't accept {{moneda}}",
     "nota": "One transaction per currency. If you change your tiers, publish these prices again: if they don't match, the website won't offer that currency.",
