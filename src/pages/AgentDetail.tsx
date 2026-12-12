@@ -500,7 +500,7 @@ export default function AgentDetail() {
         <div className="container-hive grid grid-cols-2 gap-x-6 gap-y-10 py-10 md:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-line">
           {stats.map((s, i) => (
             <div key={`${s.label}-${s.suffix ?? ''}`} className="relative pb-3 lg:pl-6 lg:first:pl-0">
-              <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} label={s.label} />
+              <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} label={s.label} shrinkLong />
               <motion.span
                 className="absolute bottom-0 left-0 h-[2px] w-full bg-honey lg:left-6"
                 initial={{ scaleX: 0 }}
