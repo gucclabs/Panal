@@ -387,7 +387,10 @@ export function loadConfig(): BotConfig {
       env('BASE_ESCROW_ADDRESS')?.toLowerCase() === 'off'
         ? null
         : {
-            rpcUrl: env('BASE_RPC_URL') ?? 'https://mainnet.base.org',
+            // mainnet.base.org no deja leer eventos (eth_getLogs da «request
+            // limit reached» hasta con 100 bloques), y sin eventos el índice de
+            // Base no avanza. publicnode los da en tramos de hasta 50.000.
+            rpcUrl: env('BASE_RPC_URL') ?? 'https://base-rpc.publicnode.com',
             escrow: envAddress('BASE_ESCROW_ADDRESS', false) ?? getAddress(BASE_MAINNET.escrow),
             tablon: getAddress(BASE_MAINNET.tablon),
             reputation: getAddress(BASE_MAINNET.reputation),

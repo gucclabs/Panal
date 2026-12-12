@@ -139,7 +139,12 @@ export interface IndexStats {
   updatedAt: string;
   lastBlock: number;
   totalEvents: number;
-  byType: Record<string, number>;
+  /**
+   * Eventos por tipo. Opcional: la respuesta de las dos cadenas juntas
+   * (`?cadena=todas`) no lo traía, y leerlo sin mirar tumbó la portada entera
+   * el 12-dic al actualizar el indexador.
+   */
+  byType?: Record<string, number>;
   totals: { events: number; agents: number; tasks: number; completed: number };
   daily30: DayStats[];
   daily7: DayStats[];

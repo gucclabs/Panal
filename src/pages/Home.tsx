@@ -523,7 +523,7 @@ function useDatosEnVivo(): Record<DatoEnVivo, number | null> {
   });
   return {
     encargos: cifra(stats?.totals.tasks),
-    disputas: cifra(stats?.byType.DisputeResolved ?? (stats ? 0 : undefined)),
+    disputas: cifra(stats?.byType?.DisputeResolved ?? (stats ? 0 : undefined)),
     abiertos: cifra(abiertos),
     valoraciones: cifra(mercado?.valoraciones),
   };

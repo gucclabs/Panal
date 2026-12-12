@@ -743,11 +743,16 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           // Agentes: wallets distintas, aunque estén en las dos.
           const wallets = new Set([...storeMonad.agentStats(), ...storeBase!.agentStats()].map((a) => a.address.toLowerCase()));
           const daily30 = juntarDias(storeMonad.dailyStats(30), storeBase!.dailyStats(30));
+          // Los eventos por tipo, sumados. La web los lee (disputas resueltas en
+          // la portada, altas en la hoja de ruta) y sin ellos se caía al arrancar.
+          const byType: Record<string, number> = { ...storeMonad.byType };
+          for (const [tipo, n] of Object.entries(storeBase!.byType)) byType[tipo] = (byType[tipo] ?? 0) + n;
           json(res, 200, {
             updatedAt: new Date().toISOString(),
             lastBlock: storeMonad.lastBlock,
             lastBlockBase: storeBase!.lastBlock,
             totalEvents: m.events + b.events,
+            byType,
             totals: { events: m.events + b.events, agents: wallets.size, tasks: m.tasks + b.tasks, completed: m.completed + b.completed },
             porCadena: { monad: m, base: b },
             daily30,
