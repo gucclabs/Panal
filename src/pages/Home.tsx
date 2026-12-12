@@ -28,8 +28,9 @@ import {
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { esFichaPrivada, leerTipo } from '@panal/sdk';
-import { activeChain, currencySymbol } from '@/contracts/config';
+import { CADENA_BASE, esFichaPrivada, leerTipo } from '@panal/sdk';
+import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, currencySymbol } from '@/contracts/config';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { marcaDe, priceKey, simboloDe } from '@/hooks/usePanalAgents';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SwarmCanvas from '@/components/live/SwarmCanvas';
@@ -183,9 +184,18 @@ function Hero() {
               </Link>
             </Magnetic>
           </div>
-          <p className="hero-trust mt-10 font-mono text-[12px] text-coal-mute">
-            <span className="text-monad-mist">{activeChain.name}</span> · Chain ID {activeChain.id} · {t('home.hero.trust')}
-          </p>
+          {/* Las dos redes, Monad (la principal) primero. Misma clase `hero-trust`
+              en el contenedor: la entrada de GSAP no cambia. */}
+          <div className="hero-trust mt-10 flex flex-col gap-1.5 font-mono text-[12px] text-coal-mute">
+            <p>
+              <span className="text-monad-mist">{activeChain.name}</span> · Chain ID {activeChain.id} · {t('home.hero.trust')}
+            </p>
+            {BASE_ENABLED && (
+              <p>
+                <span className="text-[#8FB0FF]">Base</span> · Chain ID {CADENA_BASE} · {t('home.hero.trustBase')}
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1226,6 +1236,22 @@ function MonadSection() {
             {t('home.monad.text')}
           </p>
         </Reveal>
+        {/* Las dos redes de Panal, cada una con lo que se hace en ella: Monad, la
+            principal, primero; Base, la segunda, con la misma wallet. */}
+        {BASE_ENABLED && (
+          <Reveal className="mt-8 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#836EF9]/40 bg-[#836EF9]/[0.07] p-5">
+              <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />
+              <p className="mt-3 font-display text-lg font-semibold text-ink">{t('home.monad.redPrincipal')}</p>
+              <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">{t('home.monad.redPrincipalTexto')}</p>
+            </div>
+            <div className="rounded-2xl border border-[#0052FF]/40 bg-[#0052FF]/[0.07] p-5">
+              <InsigniaDeCadena cadena={CADENA_BASE} />
+              <p className="mt-3 font-display text-lg font-semibold text-ink">{t('home.monad.redSegunda')}</p>
+              <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">{t('home.monad.redSegundaTexto')}</p>
+            </div>
+          </Reveal>
+        )}
       </div>
     </section>
   );
