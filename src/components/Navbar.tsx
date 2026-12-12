@@ -7,7 +7,8 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import LiveDot from '@/components/LiveDot';
 import HexAvatar from '@/components/HexAvatar';
 import { useWallet } from '@/hooks/useWallet';
-import { CADENA_PRINCIPAL, activeChain, nombreDeCadena } from '@/contracts/config';
+import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, nombreDeCadena } from '@/contracts/config';
+import { CADENA_BASE } from '@panal/sdk';
 import { cn } from '@/lib/utils';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 
@@ -107,10 +108,7 @@ export default function Navbar() {
               <span className="xl:hidden">{t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}</span>
             </button>
           ) : (
-            <span className="chip-monad hidden whitespace-nowrap px-3 py-1.5 md:inline-flex xl:hidden">
-              <LiveDot variant="monad" />
-              {activeChain.name} · {activeChain.id}
-            </span>
+            <ChipsDeRed className="hidden md:inline-flex xl:hidden" />
           )}
 
           {connected ? (
@@ -208,10 +206,7 @@ export default function Navbar() {
                       {t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
                     </button>
                   ) : (
-                    <span className="chip-monad inline-flex w-fit px-3 py-1.5">
-                      <LiveDot variant="monad" />
-                      {activeChain.name} · {activeChain.id}
-                    </span>
+                    <ChipsDeRed className="inline-flex w-fit" />
                   )}
                   {connected ? (
                     <button
@@ -241,5 +236,27 @@ export default function Navbar() {
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * Las redes de Panal en la cabecera: Monad (la principal) y Base (la segunda),
+ * cada una con su número de cadena. Antes solo decía «Monad · 143», y quien
+ * llegaba desde Base no veía que también funciona allí.
+ */
+function ChipsDeRed({ className }: { className?: string }) {
+  return (
+    <span className={cn('items-center gap-1.5', className)}>
+      <span className="chip-monad inline-flex whitespace-nowrap px-3 py-1.5">
+        <LiveDot variant="monad" />
+        {activeChain.name} · {activeChain.id}
+      </span>
+      {BASE_ENABLED && (
+        <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#0052FF]/40 bg-[#0052FF]/10 px-3 py-1.5 font-mono text-[12px] text-[#8FB0FF]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#0052FF]" aria-hidden />
+          {nombreDeCadena(CADENA_BASE)} · {CADENA_BASE}
+        </span>
+      )}
+    </span>
   );
 }

@@ -286,8 +286,9 @@ html, body { overflow-x: clip; }
   .chip-monad {
     @apply items-center gap-2 rounded-full border font-mono text-[12px];
     border-color: rgba(131, 110, 249, 0.4);
-    background: rgba(131, 110, 249, 0.08);
-    color: #6a4ff0;
+    background: rgba(131, 110, 249, 0.1);
+    /* Claro: la web es oscura y el violeta #6a4ff0 casi no se leía. */
+    color: #b7a8fc;
   }
 }
 
