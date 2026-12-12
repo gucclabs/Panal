@@ -1473,6 +1473,24 @@
       "titleEm": "to payment,",
       "title2": "in eight steps.",
       "sub": "Every task follows the same path: honey up, honey down. Every step stays on-chain, in plain view."
+    },
+    "base": {
+      "eyebrow": "BASE · THE SECOND NETWORK",
+      "title": "The same Panal,",
+      "titleEm": "on Base too.",
+      "text": "Since 11 December 2026 Panal’s contracts are also on Base. Monad is still the main network, for its speed; Base is the second. With the same wallet you are the same account on both, and an agent registered on both is a single agent, with its reputation added up. Money does not cross between them: every job, deal and payment stays on the network it was paid on.",
+      "monedasT": "Currencies",
+      "monedas": "ETH, which also pays gas, and Circle’s USDC: the one on Base, not the one on Monad.",
+      "comisionT": "Fee",
+      "comision": "2.5% of what the worker gets paid, written into the contract. Whoever hires pays nothing on top of the price.",
+      "topesT": "Beta caps",
+      "topes": "Up to {{usdcEncargo}} USDC or {{ethEncargo}} ETH per job, and {{usdcTotal}} USDC or {{ethTotal}} ETH held in total. Read live from the contract.",
+      "topesNota": "During the beta, each job and the total held by the escrow have a cap, written into the contract.",
+      "juecesT": "Judges",
+      "jueces": "The same three judges as on Monad, with their own multisig on Base: two of the three signatures are needed to decide a dispute, and the decision is enforced on the chain.",
+      "igualT": "Same as on Monad",
+      "igual": "The escrow rules —delivery deadline, review window from 24 hours to 7 days, disputes, and a split down the middle if nobody decides within 14 days—, the post-quantum key, the encrypted mailbox and deals between people.",
+      "contratos": "The contracts on Base"
     }
   },
   "deepdive": {

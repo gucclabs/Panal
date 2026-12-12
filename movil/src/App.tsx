@@ -77,7 +77,9 @@ function useEnlacesDeTrato(): void {
 }
 
 /** Las rutas con pestañas abajo. Un hilo o una ficha ocupan la pantalla entera. */
-const CON_PESTANAS = ['/chats', '/mercado', '/tablon', '/archivo', '/saldo'];
+// El tablón conserva la barra aunque ya no sea una pestaña (se llega desde el
+// mercado y el menú): así se sale de él a cualquier sitio de un toque.
+const CON_PESTANAS = ['/chats', '/mercado', '/tablon', '/tratos', '/archivo', '/saldo'];
 
 export default function App(): React.ReactElement {
   const { pathname } = useLocation();

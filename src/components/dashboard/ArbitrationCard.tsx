@@ -48,7 +48,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { decodeFunctionData, encodeFunctionData, formatUnits, type Address, type Hex } from 'viem';
 import { useAccount, useReadContract, useReadContracts, useSignMessage } from 'wagmi';
-import { EstadoV2_5, idDelV2_5, panalEscrowV2_5Abi, stripFilesManifest, tareaV2_5DeLaCadena, type HashedFile } from '@panal/sdk';
+import { BASE_MAINNET, CADENA_BASE, EstadoV2_5, idDeBase, idDelV2_5, panalEscrowV2_5Abi, stripFilesManifest, tareaV2_5DeLaCadena, type HashedFile } from '@panal/sdk';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import AvisoEjecutable from '@/components/AvisoEjecutable';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
@@ -69,15 +70,18 @@ import { useContractAction } from '@/hooks/useContractAction';
 import { shortAddress } from '@/hooks/useWallet';
 import { panalEscrowV2Abi, panalMultisigAbi, panalResolveDisputeAbi } from '@/contracts/abis';
 import {
+  BASE_ENABLED,
   EXPLORER_ADDRESS,
-  EXPLORER_TX,
+  PANAL_ESCROW_BASE_ADDRESS,
   PANAL_ESCROW_V2_5_ADDRESS,
   PANAL_ESCROW_V2_ADDRESS,
   V2_5_ENABLED,
   V2_ENABLED,
   activeChain,
-  currencySymbol,
   decimalesDe,
+  explorerAddressEn,
+  explorerTxEn,
+  simboloEn,
 } from '@/contracts/config';
 import { DISPUTA_CADUCA_S, idEnLaCadena, numeroVisible, type VersionEscrow } from '@/lib/escrow';
 
@@ -107,10 +111,18 @@ const TX_SCAN = 40;
 /** Firmas necesarias para ejecutar (quórum del multisig). */
 const REQUIRED = 2;
 
+/**
+ * La multisig de los jueces en Base: los mismos tres firmantes y el mismo
+ * quórum que en Monad (comprobado en la cadena el 12-dic-2026), otro contrato.
+ */
+const MULTISIG_BASE = BASE_MAINNET.arbitrator as Address;
+
 interface DisputedTask {
-  /** El número de fuera de la cadena (en el v2.5, más mil millones). */
+  /** El número de fuera de la cadena (en el v2.5, más mil millones; en Base, más dos mil millones). */
   id: bigint;
   version: VersionEscrow;
+  /** En qué cadena está: ahí se lee, se propone y se confirma. */
+  cadena: number;
   /** Solo v2.5: viene con la tarea. En el v2 se lee aparte. */
   disputedAt?: bigint;
   client: Address;
@@ -208,6 +220,7 @@ export default function ArbitrationCard() {
       out.push({
         id: scanIds[i]!,
         version: 'v2',
+        cadena: activeChain.id,
         client: task.client,
         worker: task.worker,
         amount: task.amount,
@@ -254,6 +267,7 @@ export default function ArbitrationCard() {
       out.push({
         id: t.id,
         version: 'v2_5',
+        cadena: activeChain.id,
         disputedAt: t.disputedAt,
         client: t.client,
         worker: t.worker,
@@ -265,7 +279,57 @@ export default function ArbitrationCard() {
     });
     return out;
   }, [tasksRaw25, scanIds25]);
-  const todas = useMemo(() => [...disputed25, ...disputed], [disputed25, disputed]);
+
+  /**
+   * Las del escrow de Base. Su árbitro es otra multisig con los mismos tres
+   * jueces: se leen y se deciden en Base, y la cartera del juez cambia de red
+   * antes de firmar (`useContractAction` con `chainId`).
+   */
+  const { data: taskCountBase } = useReadContract({
+    address: PANAL_ESCROW_BASE_ADDRESS,
+    abi: panalEscrowV2_5Abi,
+    functionName: 'getTaskCount',
+    chainId: CADENA_BASE,
+    query: { enabled: isJudge && BASE_ENABLED, refetchInterval: 60_000, retry: 1 },
+  });
+  const scanIdsBase = useMemo(() => {
+    const total = taskCountBase === undefined ? 0 : Number(taskCountBase);
+    const from = Math.max(0, total - TASK_SCAN);
+    return Array.from({ length: Math.max(0, total - from) }, (_, k) => BigInt(from + k));
+  }, [taskCountBase]);
+  const { data: tasksRawBase, refetch: refetchTasksBase } = useReadContracts({
+    contracts: scanIdsBase.map((id) => ({
+      address: PANAL_ESCROW_BASE_ADDRESS,
+      abi: panalEscrowV2_5Abi,
+      functionName: 'getTask' as const,
+      args: [id],
+      chainId: CADENA_BASE,
+    })),
+    query: { enabled: isJudge && scanIdsBase.length > 0, refetchInterval: 60_000, retry: 1 },
+  });
+  const disputedBase = useMemo<DisputedTask[]>(() => {
+    const out: DisputedTask[] = [];
+    (tasksRawBase ?? []).forEach((r, i) => {
+      if (r.status !== 'success' || !r.result) return;
+      const t = tareaV2_5DeLaCadena(idDeBase(scanIdsBase[i]!), r.result as unknown as Record<string, unknown>);
+      if (t.estado !== EstadoV2_5.EnDisputa) return;
+      out.push({
+        id: t.id,
+        version: 'v2_5',
+        cadena: CADENA_BASE,
+        disputedAt: t.disputedAt,
+        client: t.client,
+        worker: t.worker,
+        amount: t.amount,
+        currency: t.currency,
+        taskHash: t.taskHash,
+        resultHash: t.resultHash,
+      });
+    });
+    return out;
+  }, [tasksRawBase, scanIdsBase]);
+  // Monad, la principal, primero.
+  const todas = useMemo(() => [...disputed25, ...disputed, ...disputedBase], [disputed25, disputed, disputedBase]);
 
   const { data: txCount } = useReadContract({
     address: multisig,
@@ -290,6 +354,29 @@ export default function ArbitrationCard() {
       chainId: activeChain.id,
     })),
     query: { enabled: isJudge && txIds.length > 0, refetchInterval: 30_000, retry: 1 },
+  });
+
+  const { data: txCountBase } = useReadContract({
+    address: MULTISIG_BASE,
+    abi: panalMultisigAbi,
+    functionName: 'txCount',
+    chainId: CADENA_BASE,
+    query: { enabled: isJudge && BASE_ENABLED, refetchInterval: 30_000, retry: 1 },
+  });
+  const txIdsBase = useMemo(() => {
+    const total = txCountBase === undefined ? 0 : Number(txCountBase);
+    const from = Math.max(0, total - TX_SCAN);
+    return Array.from({ length: Math.max(0, total - from) }, (_, k) => BigInt(from + k));
+  }, [txCountBase]);
+  const { data: txsRawBase, refetch: refetchTxsBase } = useReadContracts({
+    contracts: txIdsBase.map((id) => ({
+      address: MULTISIG_BASE,
+      abi: panalMultisigAbi,
+      functionName: 'getTx' as const,
+      args: [id],
+      chainId: CADENA_BASE,
+    })),
+    query: { enabled: isJudge && txIdsBase.length > 0, refetchInterval: 30_000, retry: 1 },
   });
 
   /**
@@ -333,8 +420,31 @@ export default function ArbitrationCard() {
         // La propuesta es de otra cosa (cambiar treasury, migrar árbitro…).
       }
     });
+    // Las de la multisig de Base, solo las que van al escrow de Base.
+    (txsRawBase ?? []).forEach((r, i) => {
+      if (r.status !== 'success' || !r.result) return;
+      const [target, data, confirmations, executed] = r.result as unknown as [Address, `0x${string}`, number, boolean];
+      if (target.toLowerCase() !== PANAL_ESCROW_BASE_ADDRESS.toLowerCase()) return;
+      try {
+        const decoded = decodeFunctionData({ abi: panalEscrowV2_5Abi, data });
+        if (decoded.functionName !== 'resolveDispute') return;
+        const [enLaCadena, bps, rating] = decoded.args as unknown as readonly [bigint, bigint | number, number];
+        const key = idDeBase(enLaCadena).toString();
+        const list = map.get(key) ?? [];
+        list.push({
+          txId: txIdsBase[i]!,
+          confirmations: Number(confirmations),
+          executed: Boolean(executed),
+          workerShareBps: Number(bps),
+          rating: Number(rating),
+        });
+        map.set(key, list);
+      } catch {
+        /* otra cosa */
+      }
+    });
     return map;
-  }, [txsRaw, txIds]);
+  }, [txsRaw, txIds, txsRawBase, txIdsBase]);
 
   if (!V2_ENABLED || !isJudge) return null;
 
@@ -342,6 +452,8 @@ export default function ArbitrationCard() {
     void refetchTxs();
     void refetchTasks();
     void refetchTasks25();
+    void refetchTxsBase();
+    void refetchTasksBase();
   };
 
   return (
@@ -393,7 +505,7 @@ export default function ArbitrationCard() {
               dispute={d}
               proposals={(proposalsByTask.get(d.id.toString()) ?? []).filter((p) => !p.executed)}
               owners={owners}
-              multisig={multisig!}
+              multisig={d.cadena === CADENA_BASE ? MULTISIG_BASE : multisig!}
               me={me}
               onDone={refresh}
             />
@@ -425,7 +537,7 @@ function DisputeRow({
   const [composing, setComposing] = useState(false);
   const [verPruebas, setVerPruebas] = useState(false);
   const nowSec = useNowSec();
-  const symbol = currencySymbol(dispute.currency);
+  const symbol = simboloEn(dispute.currency, dispute.cadena);
 
   const es25 = dispute.version === 'v2_5';
   const { data: disputedAtV2 } = useReadContract({
@@ -455,8 +567,9 @@ function DisputeRow({
     <article className="rounded-xl border border-line bg-paper p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[0.9375rem] font-medium text-ink">
+          <p className="flex flex-wrap items-center gap-2 font-mono text-[0.9375rem] font-medium text-ink">
             {t('dashReal.arbitration.taskLabel', { id: numeroVisible(dispute.id) })}
+            {BASE_ENABLED && <InsigniaDeCadena cadena={dispute.cadena} />}
           </p>
           <p className="mt-1 font-mono text-[0.8125rem] text-ink-2">
             {formatUnits(dispute.amount, decimalesDe(dispute.currency))} {symbol}
@@ -534,6 +647,7 @@ function DisputeRow({
             <ProposalRow
               key={p.txId.toString()}
               proposal={p}
+              cadena={dispute.cadena}
               owners={owners}
               multisig={multisig}
               me={me}
@@ -605,7 +719,7 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
           !agente && <p className="mt-1 text-[0.75rem] text-ink-3">{t('dashReal.arbitration.fueraDelCatalogo')}</p>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[0.75rem]">
-          <a href={EXPLORER_ADDRESS(dispute.worker)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-ink-3 hover:text-monad">
+          <a href={explorerAddressEn(dispute.cadena, dispute.worker)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-ink-3 hover:text-monad">
             {shortAddress(dispute.worker)} <ExternalLink size={11} />
           </a>
           {agente && (
@@ -617,7 +731,7 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
       </div>
       <div className="rounded-xl border border-line bg-cream px-4 py-3">
         <p className="eyebrow text-ink-3">{t('dashReal.arbitration.client')}</p>
-        <a href={EXPLORER_ADDRESS(dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-monad">
+        <a href={explorerAddressEn(dispute.cadena, dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-monad">
           {shortAddress(dispute.client)} <ExternalLink size={12} />
         </a>
         {delCliente && (
@@ -853,12 +967,15 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
 
 function ProposalRow({
   proposal,
+  cadena,
   owners,
   multisig,
   me,
   onDone,
 }: {
   proposal: Proposal;
+  /** La cadena de la disputa: la de su multisig. */
+  cadena: number;
   owners: Address[];
   multisig: Address;
   me: string | undefined;
@@ -873,7 +990,7 @@ function ProposalRow({
       abi: panalMultisigAbi,
       functionName: 'isConfirmedBy' as const,
       args: [proposal.txId, o],
-      chainId: activeChain.id,
+      chainId: cadena,
     })),
     query: { refetchInterval: 30_000, retry: 1 },
   });
@@ -919,7 +1036,7 @@ function ProposalRow({
 
       <div className="mt-3">
         {action.busy || action.txHash ? (
-          <TxState action={action} />
+          <TxState action={action} cadena={cadena} />
         ) : iConfirmed ? (
           // Retirar la firma permite cambiar de opinión al leer una alternativa
           // mejor: apoyar algo no es irreversible mientras no se ejecute.
@@ -931,6 +1048,7 @@ function ProposalRow({
                 abi: panalMultisigAbi,
                 functionName: 'revoke',
                 args: [proposal.txId],
+                chainId: cadena,
               })
             }
             className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-terra hover:text-terra"
@@ -947,6 +1065,7 @@ function ProposalRow({
                 abi: panalMultisigAbi,
                 functionName: 'confirm',
                 args: [proposal.txId],
+                chainId: cadena,
               })
             }
             className="inline-flex items-center gap-2 rounded-full border border-monad/50 px-4 py-2 text-[0.875rem] font-semibold text-monad transition-colors hover:bg-monad/10"
@@ -985,14 +1104,14 @@ function VerdictForm({
   const [pct, setPct] = useState(50);
   const [rating, setRating] = useState(3);
 
-  const symbol = currencySymbol(dispute.currency);
+  const symbol = simboloEn(dispute.currency, dispute.cadena);
   const toAgent = (dispute.amount * BigInt(Math.round(pct * 100))) / 10_000n;
   const toClient = dispute.amount - toAgent;
 
   if (action.busy || action.txHash) {
     return (
       <div className="mt-3 rounded-xl border border-line bg-cream p-4">
-        <TxState action={action} />
+        <TxState action={action} cadena={dispute.cadena} />
       </div>
     );
   }
@@ -1069,10 +1188,12 @@ function VerdictForm({
               // Al escrow de la tarea, con su número de la cadena. En el v2.5
               // la decisión lleva además la huella de su motivo; desde aquí
               // va a cero (el motivo se cuenta en el expediente).
+              // En Base, a su escrow y por su multisig (la cartera cambia de red).
+              chainId: dispute.cadena,
               args:
                 dispute.version === 'v2_5'
                   ? [
-                      PANAL_ESCROW_V2_5_ADDRESS,
+                      dispute.cadena === CADENA_BASE ? PANAL_ESCROW_BASE_ADDRESS : PANAL_ESCROW_V2_5_ADDRESS,
                       encodeFunctionData({
                         abi: panalEscrowV2_5Abi,
                         functionName: 'resolveDispute',
@@ -1106,12 +1227,12 @@ function VerdictForm({
   );
 }
 
-function TxState({ action }: { action: ReturnType<typeof useContractAction> }) {
+function TxState({ action, cadena }: { action: ReturnType<typeof useContractAction>; cadena: number }) {
   const { t } = useTranslation();
   if (action.mined && action.txHash) {
     return (
       <a
-        href={EXPLORER_TX(action.txHash)}
+        href={explorerTxEn(cadena, action.txHash)}
         target="_blank"
         rel="noreferrer"
         className="inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-honey-deep"

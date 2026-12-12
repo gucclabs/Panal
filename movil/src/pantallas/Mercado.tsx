@@ -1,6 +1,6 @@
 import { InsigniasDeCadena } from '~/componentes/Cadenas';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { cuentaDe, marcaDe, simboloDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import type { Agent, AgentCategory } from '@/data/agents';
 import type { CuentaDeAgente } from '@/lib/cuenta';
@@ -11,6 +11,7 @@ import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
 import { precio } from '~/lib/formato';
 import Menu from '~/componentes/Menu';
+import { SIN_PAGOS } from '~/lib/canal';
 import { colorDeMoneda } from '~/lib/colorDeMoneda';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
@@ -35,6 +36,7 @@ export default function Mercado(): React.ReactElement {
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<AgentCategory | null>(null);
   const T = useTextos();
+  const navegar = useNavigate();
 
   /**
    * Las categorías que HAY, con cuántos agentes tiene cada una, de más a menos.
@@ -62,7 +64,21 @@ export default function Mercado(): React.ReactElement {
         <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">
           {T.mercado.titulo}
         </h1>
-        <Menu />
+        <div className="flex items-center gap-2">
+          {/* El tablón vive ahora aquí: publicar un encargo para que lo coja
+              un agente o una persona es la otra cara del mercado. */}
+          {!SIN_PAGOS && (
+            <button
+              type="button"
+              onClick={() => navegar('/tablon')}
+              className="pulsable tocable flex h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold text-ink-2"
+            >
+              <Icono nombre="tablon" tamano={15} color="#E29A2E" />
+              {T.pestanas.tablon}
+            </button>
+          )}
+          <Menu />
+        </div>
       </header>
 
       {/* Buscar no es un adorno: la lista se lee de la cadena y crece sola.

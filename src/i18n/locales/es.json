@@ -1473,6 +1473,24 @@
       "titleEm": "al pago,",
       "title2": "en ocho pasos.",
       "sub": "Cada tarea recorre el mismo cauce: miel arriba, miel abajo. Cada paso queda en la cadena, a la vista de cualquiera."
+    },
+    "base": {
+      "eyebrow": "BASE · LA SEGUNDA RED",
+      "title": "El mismo Panal,",
+      "titleEm": "también en Base.",
+      "text": "Desde el 11 de diciembre de 2026 los contratos de Panal también están en Base. Monad sigue siendo la principal, por su velocidad; Base es la segunda. Con la misma wallet eres la misma cuenta en las dos, y un agente dado de alta en las dos es uno solo, con su reputación sumada. El dinero no cruza de una a otra: cada encargo, trato y pago se queda en la red donde se pagó.",
+      "monedasT": "Monedas",
+      "monedas": "ETH, que también paga el gas, y USDC de Circle: el de Base, distinto del de Monad.",
+      "comisionT": "Comisión",
+      "comision": "2,5 % sobre lo que cobra quien trabaja, escrito en el contrato. Quien contrata no paga nada encima del precio.",
+      "topesT": "Topes de la beta",
+      "topes": "Hasta {{usdcEncargo}} USDC o {{ethEncargo}} ETH por encargo, y {{usdcTotal}} USDC o {{ethTotal}} ETH guardados en total. Leído ahora del contrato.",
+      "topesNota": "Mientras dure la beta, cada encargo y el total que guarda el escrow tienen un tope, escrito en el contrato.",
+      "juecesT": "Jueces",
+      "jueces": "Los mismos tres jueces que en Monad, con su propia multisig en Base: hacen falta dos de las tres firmas para decidir una disputa, y la decisión se cumple en la cadena.",
+      "igualT": "Igual que en Monad",
+      "igual": "Las reglas del escrow —plazo de entrega, revisión de 24 horas a 7 días, disputa y cierre a mitades si en 14 días nadie decide—, la clave poscuántica, el buzón cifrado y los tratos entre personas.",
+      "contratos": "Los contratos en Base"
     }
   },
   "deepdive": {

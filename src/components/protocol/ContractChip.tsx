@@ -8,13 +8,15 @@ import { cn } from '@/lib/utils';
 export interface ContractChipProps {
   contract: ContractInfo;
   className?: string;
+  /** El explorador de su cadena. Por defecto, MonadVision (los de Monad). */
+  explorador?: { nombre: string; direccion: (addr: string) => string };
 }
 
 /**
  * Chip de contrato (protocolo.md S1): pill mono con hairline, icono FileCode2,
  * copy de la dirección (toast) y link a MonadVision. Hover: y -2 + borde honey.
  */
-export default function ContractChip({ contract, className }: ContractChipProps) {
+export default function ContractChip({ contract, className, explorador }: ContractChipProps) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
@@ -45,12 +47,12 @@ export default function ContractChip({ contract, className }: ContractChipProps)
         </button>
         <span className="h-3.5 w-px bg-line" aria-hidden />
         <a
-          href={`https://monadvision.com/address/${contract.address}`}
+          href={explorador ? explorador.direccion(contract.address) : `https://monadvision.com/address/${contract.address}`}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-0.5 text-honey-deep transition-colors hover:text-honey"
         >
-          MonadVision
+          {explorador?.nombre ?? 'MonadVision'}
           <ArrowUpRight size={11} aria-hidden />
         </a>
       </div>

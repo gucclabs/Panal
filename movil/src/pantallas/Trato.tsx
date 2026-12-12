@@ -52,6 +52,7 @@ import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntos
 import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import HojaConversacion from '~/componentes/HojaConversacion';
 import HojaRevisar from '~/componentes/HojaRevisar';
+import HojaPruebas from '~/componentes/HojaPruebas';
 import AccionDelEncargo from '~/componentes/AccionDelEncargo';
 import { leerTareaV3 } from '@/hooks/useMyTasks';
 import type { EncargoEnHilo } from '@/lib/conversaciones';
@@ -112,6 +113,9 @@ function dias(n: number, idioma: string): string {
 function importe(t: TerminosDeTrato, idioma: string): string {
   return `${new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(t.precio))} ${t.moneda}`;
 }
+
+/** `TaskStatus.Disputed`: en disputa (el V3 lo da así en `comoTask`). */
+const ESTADO_EN_DISPUTA = 3;
 
 const TARJETA = 'shrink-0 rounded-[14px] border border-line bg-cream p-3.5';
 const PRINCIPAL =
@@ -634,6 +638,11 @@ function Pagado({
   });
   const porRevisar = useEncargoPorRevisar(tarea.data ?? undefined);
   const [revisando, setRevisando] = useState<EncargoEnHilo | null>(null);
+  // En disputa, cada parte aporta sus pruebas: antes un trato no llevaba a
+  // ningún sitio donde hacerlo (solo el expediente o el panel), y quien estaba
+  // en el trato no podía defenderse desde aquí.
+  const [conPruebas, setConPruebas] = useState(false);
+  const enDisputa = tarea.data?.status === ESTADO_EN_DISPUTA;
   const encargo = useMemo(
     () => (paga && cobra && /^\d{1,20}$/.test(taskId) ? { id: BigInt(taskId), client: paga, worker: cobra } : null),
     [paga, cobra, taskId],
@@ -689,6 +698,19 @@ function Pagado({
                 {T.trato.pagado.revisar}
               </button>
             )}
+            {enDisputa && (
+              <button
+                type="button"
+                onClick={() => setConPruebas(true)}
+                className="pulsable tocable flex w-full items-center gap-3 rounded-[14px] border border-terra/50 bg-terra/10 p-3.5 text-left"
+              >
+                <Icono nombre="escudo" tamano={18} color="#C9653B" className="shrink-0" />
+                <div className="min-w-0 grow">
+                  <p className="text-[13.5px] font-semibold text-ink">{T.pruebas.boton}</p>
+                  <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-2">{T.pruebas.botonPie}</p>
+                </div>
+              </button>
+            )}
             {tarea.data && (
               <AccionDelEncargo
                 tarea={tarea.data}
@@ -726,6 +748,9 @@ function Pagado({
       )}
       {conversando && buzon.data && encargo && (
         <HojaConversacion encargo={encargo} base={buzon.data} onCerrar={() => setConversando(false)} />
+      )}
+      {conPruebas && encargo && (
+        <HojaPruebas encargo={encargo} botUrl={buzon.data ?? null} onCerrar={() => setConPruebas(false)} />
       )}
       {revisando && (
         <HojaRevisar

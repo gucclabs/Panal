@@ -22,7 +22,9 @@ import { FileVerificationError, X402_NATIVE_SCHEME, X402Error, CADENA_BASE } fro
 import type { HashedFile } from '@panal/sdk';
 import { encargosDelCliente, fusionarHilo, claveDeEntrada, ESTADO } from '@/lib/conversaciones';
 import type { Entrada } from '@/lib/conversaciones';
-import { currencySymbol, activeChain, nombreDeCadena } from '@/contracts/config';
+import { currencySymbol, activeChain, cadenaDeTarea, nombreDeCadena } from '@/contracts/config';
+import { InsigniaDeCadena } from '~/componentes/Cadenas';
+import HojaPruebas from '~/componentes/HojaPruebas';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import type { X402Accept } from '@panal/sdk';
 import { useAgente } from '~/lib/agente';
@@ -123,6 +125,8 @@ export default function Hilo(): React.ReactElement {
   const [error, setError] = useState<string | null>(null);
   const T = useTextos();
   const [encargoRevisando, setEncargoRevisando] = useState<string | null>(null);
+  // El encargo en disputa cuyas pruebas se están aportando desde el hilo.
+  const [pruebasDe, setPruebasDe] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
   /**
    * Pagar los mensajes en Base en vez de en Monad (la principal). Solo cuenta
@@ -438,6 +442,7 @@ export default function Hilo(): React.ReactElement {
               onVerExpediente={() => {
                 if (e.clase === 'encargo') navegar(`/expediente/${e.encargo.id}`);
               }}
+              onPruebas={() => setPruebasDe(e.clase === 'encargo' ? e.encargo.id : null)}
               T={T}
             />
           </Fragment>
@@ -592,6 +597,14 @@ export default function Hilo(): React.ReactElement {
       />
       )}
 
+      {pruebasDe && address && (
+        <HojaPruebas
+          encargo={{ id: BigInt(pruebasDe), client: address as Address, worker: agente as Address }}
+          botUrl={datos?.botUrl ?? null}
+          onCerrar={() => setPruebasDe(null)}
+        />
+      )}
+
       {enRevision && (
       <HojaRevisar
         encargo={enRevision}
@@ -634,7 +647,7 @@ function Esperando({ texto, T }: { texto: string; T: Textos }): React.ReactEleme
             />
           ))}
         </div>
-        <span className="px-1 text-[10.5px] text-ink-3">{T.hilo.trabajando}</span>
+        <span className="px-1 text-[10.5px] text-ink-3">{T.hilo.agenteTrabaja}</span>
       </div>
     </>
   );
@@ -646,6 +659,7 @@ function EntradaHilo({
   onBajar,
   onRevisar,
   onVerExpediente,
+  onPruebas,
   T,
 }: {
   entrada: Entrada;
@@ -654,6 +668,8 @@ function EntradaHilo({
   onRevisar: () => void;
   /** Abrir el expediente del encargo: lo pedido, el estado y lo entregado. */
   onVerExpediente: () => void;
+  /** En disputa: aportar pruebas (la hoja de pruebas). */
+  onPruebas: () => void;
   T: Textos;
 }): React.ReactElement {
   if (entrada.clase === 'mensaje') {
@@ -689,123 +705,140 @@ function EntradaHilo({
   }
 
   const e = entrada.encargo;
-  const estados: Record<number, { texto: string; color: string; fondo: string; accion: boolean }> = {
-    [ESTADO.Abierto]: {
-      texto: T.hilo.abierto,
-      color: 'text-honey',
-      fondo: '',
-      accion: false,
-    },
-    [ESTADO.Entregado]: {
-      texto: T.hilo.entregado,
-      color: 'text-olive',
-      fondo: 'bg-sand',
-      accion: true,
-    },
-    [ESTADO.Completado]: {
-      texto: T.hilo.completado,
-      color: 'text-ink-3',
-      fondo: '',
-      accion: false,
-    },
-    [ESTADO.Disputado]: {
-      texto: T.hilo.disputado,
-      color: 'text-terra',
-      fondo: 'bg-terra/10',
-      accion: false,
-    },
-    [ESTADO.Cancelado]: {
-      texto: T.hilo.cancelado,
-      color: 'text-ink-3',
-      fondo: '',
-      accion: false,
-    },
-  };
-  const st = estados[e.estado] ?? estados[ESTADO.Abierto];
+  const cadena = cadenaDeTarea(BigInt(e.id));
+  const importe = `${monto(e.importe, e.simbolo)} ${e.simbolo}`;
+  const completado = e.estado === ESTADO.Completado;
+  const cancelado = e.estado === ESTADO.Cancelado;
+  const disputado = e.estado === ESTADO.Disputado;
+  const entregado = e.estado === ESTADO.Entregado;
+  // El color de toda la tarjeta dice dónde está el dinero: miel mientras está
+  // en el escrow, verde al liberarse, terracota en disputa y gris si volvió.
+  const tono = completado ? OLIVA : disputado ? TERRA : cancelado ? GRIS : MIEL;
+  // Pagado → entregado → cerrado. Una disputa se queda en la entrega, en terracota.
+  const hechos = completado ? 3 : entregado || disputado ? 2 : 1;
 
   // La cabecera dice dónde está el dinero. En el escrow mientras quede algo por
   // decidir —también entregado o en disputa—; al cerrarse, pagado al agente o
   // devuelto. Antes decía «pago bloqueado» siempre, también de uno ya pagado.
-  const cabecera =
-    e.estado === ESTADO.Completado
-      ? { texto: T.hilo.cabeceraPagado, icono: 'check' as const, color: 'text-olive' }
-      : e.estado === ESTADO.Cancelado
-        ? { texto: T.hilo.cabeceraDevuelto, icono: 'recargar' as const, color: 'text-ink-3' }
-        : { texto: T.hilo.cabeceraBloqueado, icono: 'candado' as const, color: 'text-honey' };
+  const cabecera = completado
+    ? { texto: T.hilo.cabeceraPagado, icono: 'check' as const }
+    : cancelado
+      ? { texto: T.hilo.cabeceraDevuelto, icono: 'recargar' as const }
+      : { texto: T.hilo.cabeceraBloqueado, icono: 'candado' as const };
 
   return (
-    /* `shrink-0` NO es de adorno, y este es el caso que lo demuestra.
-       En una columna flex los hijos llevan `min-height: auto`, que los protege
-       de encogerse por debajo de su contenido — pero esa protección SOLO vale
-       mientras `overflow` sea `visible`. Esta tarjeta lleva `overflow-hidden`
-       para redondear las esquinas, así que la pierde: medido, se quedaba en
-       2 px de alto contra los 174 que ocupa de verdad. Por eso el historial de
-       encargos salía como rayas y los mensajes no: los mensajes no llevan
-       `overflow-hidden`. */
-    /* Tocar el encargo abre su expediente, que es donde vive lo que se entregó:
-       desde el hilo no había forma de llegar, y el encargo es justo el sitio
-       desde el que se busca.
-
-       `onClick` en la tarjeta y no un `<Link>` envolviendo todo, para no perder
-       el poder seleccionar el brief: en un móvil, seleccionar es mantener
-       pulsado y eso no dispara el click, pero dentro de un enlace el navegador
-       arrastra el enlace en vez de dejarte marcar el texto.
-
-       Y a todos los estados, no solo a los entregados: el expediente de uno
-       abierto enseña lo que pediste, lo que bloqueaste y cuánto queda de plazo,
-       que es lo que se quiere mirar mientras esperas. */
+    /* `shrink-0` NO es de adorno: con `overflow-hidden` la tarjeta pierde la
+       protección de `min-height: auto` de la columna flex y se quedaba en 2 px.
+       Tocarla abre su expediente, donde vive lo pedido y lo entregado; con
+       `onClick` y no un `<Link>`, para poder seguir seleccionando el texto. */
     <article
       onClick={onVerExpediente}
-      className="pulsable shrink-0 self-stretch overflow-hidden rounded-2xl border border-honey bg-cream"
+      className="pulsable shrink-0 self-stretch overflow-hidden rounded-2xl border bg-cream"
+      style={{ borderColor: `${tono}88` }}
     >
-      <div className={`flex items-center gap-2 bg-honey-soft px-3.5 py-2.5 ${cabecera.color}`}>
-        <Icono nombre={cabecera.icono} tamano={15} grosor={2} />
-        <span className="text-[12px] font-semibold uppercase tracking-[0.04em]">
-          {cabecera.texto}
-        </span>
+      <div
+        className="flex items-center gap-2 px-3.5 py-2.5"
+        style={{ background: `linear-gradient(90deg, ${tono}2E 0%, ${tono}0F 100%)`, color: tono }}
+      >
+        <Icono nombre={cabecera.icono} tamano={15} grosor={2.2} />
+        <span className="min-w-0 grow truncate text-[12px] font-semibold uppercase tracking-[0.04em]">{cabecera.texto}</span>
+        <InsigniaDeCadena cadena={cadena} />
       </div>
-      <div className="px-3.5 py-3">
-        <p className="seleccionable break-words text-[14px] font-medium leading-[1.5]">
+      <div className="px-3.5 pb-3.5 pt-3">
+        <p className="seleccionable line-clamp-4 break-words text-[14px] font-medium leading-[1.5] [overflow-wrap:anywhere]">
           {e.brief ?? T.hilo.encargoNumero(numeroVisible(BigInt(e.id)))}
         </p>
-        <div className="mt-3 flex gap-5">
-          <div>
+
+        {/* El camino del encargo en tres pasos. */}
+        <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label={T.hilo.numero}>
+          {(['pagado', 'entregado', 'cerrado'] as const).map((paso, i) => {
+            const hecho = i < hechos;
+            const color = disputado && i === 1 ? TERRA : hecho ? tono : 'rgba(148,141,174,.22)';
+            return (
+              <div key={paso} className="min-w-0">
+                <span className="block h-[5px] rounded-full" style={{ background: color }} />
+                <span className={`mt-1 block truncate text-[10.5px] ${hecho ? 'font-semibold text-ink-2' : 'text-ink-3'}`}>
+                  {T.hilo.pasos[paso]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 flex items-end justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-[10.5px] uppercase tracking-[0.08em] text-ink-3">{T.hilo.precio}</p>
-            <p className="mt-0.5 font-mono text-[15px]">
-              {monto(e.importe, e.simbolo)} {e.simbolo}
+            <p className="mt-0.5 font-mono text-[17px] font-semibold" style={{ color: completado ? OLIVA : undefined }}>
+              {importe}
             </p>
           </div>
-          <div>
-            <p className="text-[10.5px] uppercase tracking-[0.08em] text-ink-3">{T.hilo.numero}</p>
-            <p className="mt-0.5 font-mono text-[15px]">{etiquetaTarea(BigInt(e.id))}</p>
-          </div>
+          <p className="shrink-0 font-mono text-[11.5px] text-ink-3">
+            {T.hilo.numero} {etiquetaTarea(BigInt(e.id))}
+          </p>
         </div>
-        {/* `stopPropagation` para que revisar no acabe abriendo el expediente:
-            está DENTRO de la tarjeta, que ahora también es pulsable, y sin esto
-            un toque en «revisar» dispararía las dos cosas. Revisar es firmar la
-            nota o disputar, y no puede ser el mismo gesto que mirar. */}
-        <button
-          type="button"
-          onClick={
-            st.accion
-              ? (ev) => {
-                  ev.stopPropagation();
-                  onRevisar();
-                }
-              : undefined
-          }
-          disabled={!st.accion}
-          className={`pulsable mt-3 flex w-full items-center gap-2 rounded-[10px] px-3 py-2.5 ${st.fondo}`}
-        >
-          <span className={`grow text-left text-[12.5px] ${st.color}`}>{st.texto}</span>
-          {st.accion && (
-            <Icono nombre="atras" tamano={15} grosor={2.2} className={`rotate-180 ${st.color}`} />
-          )}
-        </button>
+
+        {/* Lo que toca hacer, o lo que pasó con el dinero. Los botones paran el
+            toque para no abrir además el expediente. */}
+        {entregado && (
+          <button
+            type="button"
+            onClick={(ev) => {
+              ev.stopPropagation();
+              onRevisar();
+            }}
+            className="pulsable mt-3 flex w-full items-center gap-2 rounded-[11px] bg-miel px-3 py-2.5 text-noche"
+          >
+            <span className="grow text-left text-[13px] font-semibold">{T.hilo.entregado}</span>
+            <Icono nombre="atras" tamano={15} grosor={2.4} color="#14111E" className="rotate-180" />
+          </button>
+        )}
+        {e.estado === ESTADO.Abierto && (
+          <p className="mt-3 flex items-center gap-2 rounded-[11px] bg-honey-soft px-3 py-2.5 text-[12.5px] text-honey">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-honey" />
+            {T.hilo.agenteTrabaja}
+          </p>
+        )}
+        {completado && (
+          <div className="mt-3 flex items-center gap-2 rounded-[11px] px-3 py-2.5" style={{ background: `${OLIVA}1F` }}>
+            <Icono nombre="check" tamano={15} color={OLIVA} grosor={2.4} />
+            <span className="min-w-0 grow text-[12.5px] font-medium" style={{ color: OLIVA }}>
+              {T.hilo.pagadoAlAgente(importe)}
+            </span>
+            <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-ink-2">
+              {T.hilo.verEntrega}
+              <Icono nombre="atras" tamano={13} grosor={2.2} color="#C8C3DC" className="rotate-180" />
+            </span>
+          </div>
+        )}
+        {disputado && (
+          <>
+            <p className="mt-3 rounded-[11px] bg-terra/10 px-3 py-2.5 text-[12.5px] text-terra">{T.hilo.disputado}</p>
+            <button
+              type="button"
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onPruebas();
+              }}
+              className="pulsable mt-2 flex w-full items-center gap-2 rounded-[11px] border border-terra/50 px-3 py-2.5"
+            >
+              <Icono nombre="escudo" tamano={15} color={TERRA} />
+              <span className="grow text-left text-[13px] font-semibold text-ink">{T.pruebas.boton}</span>
+              <Icono nombre="atras" tamano={14} grosor={2.2} color="#C8C3DC" className="rotate-180" />
+            </button>
+          </>
+        )}
+        {cancelado && (
+          <p className="mt-3 rounded-[11px] bg-sand px-3 py-2.5 text-[12.5px] text-ink-2">{T.hilo.devueltoATi(importe)}</p>
+        )}
       </div>
     </article>
   );
 }
+
+const MIEL = '#E29A2E';
+const OLIVA = '#92A268';
+const TERRA = '#C9653B';
+const GRIS = '#948DAE';
 
 /** Por qué estos archivos no van con este mensaje, en el idioma de la app. */
 function textoDelProblema(p: ProblemaConAdjuntos, agente: string, T: Textos): string {

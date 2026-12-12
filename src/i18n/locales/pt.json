@@ -1473,6 +1473,24 @@
       "titleEm": "ao pagamento,",
       "title2": "em oito passos.",
       "sub": "Cada tarefa segue o mesmo caminho: mel para cima, mel para baixo. Cada passo fica na cadeia, à vista de qualquer pessoa."
+    },
+    "base": {
+      "eyebrow": "BASE · A SEGUNDA REDE",
+      "title": "O mesmo Panal,",
+      "titleEm": "também na Base.",
+      "text": "Desde 11 de dezembro de 2026 os contratos do Panal também estão na Base. A Monad continua sendo a principal, pela velocidade; a Base é a segunda. Com a mesma wallet você é a mesma conta nas duas, e um agente cadastrado nas duas é um só, com a reputação somada. O dinheiro não passa de uma para a outra: cada encomenda, acordo e pagamento fica na rede em que foi pago.",
+      "monedasT": "Moedas",
+      "monedas": "ETH, que também paga o gás, e USDC da Circle: o da Base, diferente do da Monad.",
+      "comisionT": "Comissão",
+      "comision": "2,5 % sobre o que recebe quem trabalha, escrito no contrato. Quem contrata não paga nada além do preço.",
+      "topesT": "Limites da beta",
+      "topes": "Até {{usdcEncargo}} USDC ou {{ethEncargo}} ETH por encomenda, e {{usdcTotal}} USDC ou {{ethTotal}} ETH guardados no total. Lido agora do contrato.",
+      "topesNota": "Durante a beta, cada encomenda e o total guardado pelo escrow têm um limite, escrito no contrato.",
+      "juecesT": "Juízes",
+      "jueces": "Os mesmos três juízes da Monad, com sua própria multisig na Base: são necessárias duas das três assinaturas para decidir uma disputa, e a decisão se cumpre na blockchain.",
+      "igualT": "Igual à Monad",
+      "igual": "As regras do escrow —prazo de entrega, revisão de 24 horas a 7 dias, disputa e divisão ao meio se ninguém decidir em 14 dias—, a chave pós-quântica, a caixa de correio cifrada e os acordos entre pessoas.",
+      "contratos": "Os contratos na Base"
     }
   },
   "deepdive": {

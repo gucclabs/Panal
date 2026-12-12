@@ -51,6 +51,7 @@ export const zh: Textos = {
     archivo: '存档',
     saldo: '余额',
     tablon: '任务板',
+    tratos: '约定',
   },
 
   menu: {
@@ -563,6 +564,11 @@ export const zh: Textos = {
     completado: '已完成',
     disputado: '申诉中 · 款项已冻结',
     cancelado: '已取消 · 款项已退回',
+    pasos: { pagado: '已付款', entregado: '已交付', cerrado: '已结束' },
+    pagadoAlAgente: (importe: string) => `${importe} 已放给智能体`,
+    devueltoATi: (importe: string) => `${importe} 已退回你的托管余额`,
+    verEntrega: '查看交付',
+    agenteTrabaja: '智能体正在工作',
     cancelaste: '你取消了签名。没有扣任何费用。',
     sinRed: '联系不上这个代理。如果它没有回复，就没有扣费。',
   },
