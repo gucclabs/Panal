@@ -8,6 +8,7 @@ import { SOCIALS } from '@/lib/socials';
  * X, Telegram y GitHub salen de `@/lib/iconosMarca`, que los comparte con la
  * ficha de cada agente.
  * X: https://x.com/panal_mon · YouTube: https://www.youtube.com/@panal-gucc ·
+ * TikTok: https://www.tiktok.com/@panal.lat ·
  * Discord: https://discord.gg/hcjGwtUVN7 · Telegram: https://t.me/panal_agent · GitHub: el repo.
  */
 
