@@ -52,6 +52,49 @@ export function noRespondeSegunIndexador(f: VerificacionDelIndexador, ahoraS = D
 }
 
 /**
+ * Cuánto tiempo sin moverse en la cadena tiene que llevar un agente que no
+ * contesta para salir del mercado.
+ */
+const DIAS_PARA_RETIRAR = 30;
+
+/**
+ * Si un agente está ABANDONADO: no contesta y lleva más de un mes sin un solo
+ * evento en la cadena (ni encargos, ni entregas, ni cambios de ficha).
+ *
+ * «No responde» solo lo manda al final de la lista, porque un servidor se cae
+ * y vuelve. Pero Audit, Lente y Traza llevaban de dos a tres meses apagados y
+ * seguían ocupando sitio en el mercado y en el podio, y su dueño, el único que
+ * puede quitar la marca de activo, no aparece. Con las dos condiciones a la
+ * vez, una caída de un rato no esconde a nadie, y un agente parado que sigue
+ * contestando tampoco. Si su servidor vuelve, el indexador lo ve en su
+ * siguiente vuelta y reaparece solo. Su página sigue abierta por el enlace,
+ * con «no responde» y sin dejar pagar.
+ *
+ * `ultimaActividadS`: el último evento del agente en la cadena, o su alta si
+ * no tiene ninguno. Sin ese dato no se esconde a nadie.
+ */
+export function abandonadoSegunIndexador(
+  f: VerificacionDelIndexador,
+  ultimaActividadS: number | null | undefined,
+  ahoraS = Date.now() / 1000,
+): boolean {
+  if (!ultimaActividadS || !noRespondeSegunIndexador(f, ahoraS)) return false;
+  return ahoraS - ultimaActividadS > DIAS_PARA_RETIRAR * 86_400;
+}
+
+/**
+ * Lo mismo, con una ficha del catálogo del indexador: su última actividad es su
+ * último evento en la cadena, o su alta si no tiene ninguno. Lo usan el mercado
+ * y la cifra de la portada, que tienen que contar a los mismos.
+ */
+export function abandonadoEnElCatalogo(
+  f: VerificacionDelIndexador & { registeredAt?: number; stats?: { lastSeenTs?: number } | null },
+  ahoraS = Date.now() / 1000,
+): boolean {
+  return abandonadoSegunIndexador(f, Math.max(f.stats?.lastSeenTs ?? 0, f.registeredAt ?? 0), ahoraS);
+}
+
+/**
  * Pregunta al agente si está.
  *
  * Con `no-cors`: no hace falta leer la respuesta, solo saber si llega. Así

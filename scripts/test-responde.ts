@@ -20,7 +20,13 @@
  */
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { losQueRespondenPrimero, noRespondeSegunIndexador, respondeElAgente } from '../src/lib/reachability.js';
+import {
+  abandonadoEnElCatalogo,
+  abandonadoSegunIndexador,
+  losQueRespondenPrimero,
+  noRespondeSegunIndexador,
+  respondeElAgente,
+} from '../src/lib/reachability.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -48,6 +54,46 @@ check('verificado → contesta', !noRespondeSegunIndexador(visto('', 3600, true)
 check('en el buzón de Panal → contesta', !noRespondeSegunIndexador(visto('recibe en el buzon de Panal', 3600, 'sin-dominio'), ahora));
 check('sin mirar todavía → no se acusa', !noRespondeSegunIndexador({}, ahora));
 check('mirado hace dos días → ya no vale', !noRespondeSegunIndexador(visto('el endpoint no responde', 2 * 86_400), ahora));
+
+console.log('\nabandonados: fuera del mercado');
+const dias = (n: number) => ahora - n * 86_400;
+check(
+  'no contesta y lleva 69 días sin moverse (Lente) → fuera',
+  abandonadoSegunIndexador(visto('el endpoint no responde'), dias(69), ahora),
+);
+check(
+  'no contesta, pero se movió hace 3 días → se queda (una caída)',
+  !abandonadoSegunIndexador(visto('el endpoint no responde'), dias(3), ahora),
+);
+check(
+  'contesta, aunque lleve 98 días parado → se queda',
+  !abandonadoSegunIndexador(visto('', 3600, true), dias(98), ahora),
+);
+check(
+  'un 404 con 90 días parado → se queda (hay servidor)',
+  !abandonadoSegunIndexador(visto('el endpoint responde 404'), dias(90), ahora),
+);
+check(
+  'en el buzón de Panal → se queda',
+  !abandonadoSegunIndexador(visto('recibe en el buzon de Panal', 3600, 'sin-dominio'), dias(90), ahora),
+);
+check(
+  'el indexador miró hace dos días → no se esconde con un dato viejo',
+  !abandonadoSegunIndexador(visto('el endpoint no responde', 2 * 86_400), dias(90), ahora),
+);
+check('sin fecha de actividad → no se esconde', !abandonadoSegunIndexador(visto('el endpoint no responde'), null, ahora));
+
+console.log('\nabandonados, con la ficha del catálogo (mercado y portada)');
+const ficha = (alta: number, ultimo: number | null) => ({
+  ...visto('el endpoint no responde'),
+  registeredAt: alta,
+  stats: ultimo === null ? null : { lastSeenTs: ultimo },
+});
+check('último evento hace 69 días → fuera', abandonadoEnElCatalogo(ficha(dias(120), dias(69)), ahora));
+check('alta antigua pero un evento hace 3 días → se queda', !abandonadoEnElCatalogo(ficha(dias(120), dias(3)), ahora));
+check('sin eventos, dado de alta hace 98 días → fuera (cuenta el alta)', abandonadoEnElCatalogo(ficha(dias(98), null), ahora));
+check('sin eventos, dado de alta hace 2 días → se queda', !abandonadoEnElCatalogo(ficha(dias(2), null), ahora));
+check('sin alta ni eventos → no se esconde', !abandonadoEnElCatalogo({ ...visto('el endpoint no responde') }, ahora));
 
 console.log('\nel orden');
 const orden = losQueRespondenPrimero([

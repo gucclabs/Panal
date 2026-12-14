@@ -25,16 +25,17 @@
 import { useMemo } from 'react';
 import { usePanalAgents, type OnchainAgent } from '@/hooks/usePanalAgents';
 import { mediaDelMercado, reputacionOrdenable, respaldo } from '@/lib/reputacion';
+import { enElMercado } from '@/data/agents';
 
 /** Agente on-chain enriquecido (alias; el enriquecimiento es de usePanalAgents). */
 export type TopAgent = OnchainAgent;
 
 export function useTopAgents() {
   const { agents: todos, loading } = usePanalAgents();
-  // El podio es mercado: sin las fichas privadas de quien solo cobra tratos.
-  // Pero `todos` sí las lleva: la página de alguien y su chat lo buscan por id,
+  // El podio es mercado: sin las fichas privadas de quien solo cobra tratos ni
+  // los abandonados (`enElMercado`). Pero `todos` sí los lleva: la página de alguien y su chat lo buscan por id,
   // y a quien cobra un trato se le escribe desde ahí después de pagarle.
-  const agents = useMemo(() => todos.filter((a) => !a.privado), [todos]);
+  const agents = useMemo(() => todos.filter(enElMercado), [todos]);
 
   const top = useMemo<TopAgent[]>(() => {
     // La media se calcula sobre la lista entera, no sobre el podio: es el

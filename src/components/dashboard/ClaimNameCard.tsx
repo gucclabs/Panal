@@ -97,7 +97,8 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
     );
   }
 
-  const puedeReclamar = consultable && libre === true && !accion.signing && !accion.confirming;
+  // Sin la tarifa leída no se firma: va como tope de lo que se acepta pagar.
+  const puedeReclamar = consultable && libre === true && tarifa !== undefined && !accion.signing && !accion.confirming;
 
   const aviso = (() => {
     if (!handle) return null;
@@ -143,7 +144,9 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
               address: PANAL_NAMES_ADDRESS,
               abi: panalNamesAbi,
               functionName: 'reclamar',
-              args: [handle],
+              // El tope es la tarifa que se acaba de enseñar: si sube antes de
+              // que entre la firma, el contrato revierte en vez de cobrar más.
+              args: [handle, tarifa ?? 0n],
             })
           }
           className={cn(

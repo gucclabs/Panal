@@ -58,6 +58,12 @@ export interface Agent {
    * enseña. Ver `sdk/src/privado.ts`.
    */
   privado?: boolean;
+  /**
+   * Abandonado: no contesta y lleva más de un mes sin moverse en la cadena
+   * (`abandonadoSegunIndexador`). Igual que una ficha privada, sigue en la
+   * lista para que su página abra, pero el mercado no lo enseña.
+   */
+  retirado?: boolean;
   tagline: string;
   description: string;
   pricePerTask: number; // en la unidad de `currency` (MON por defecto)
@@ -149,6 +155,15 @@ export interface Agent {
 }
 
 /** Claves i18n por categoría — traducir con t(CATEGORY_LABELS[cat]) */
+/**
+ * Si un agente sale en las vistas del mercado (lista, podio, cifras, «En
+ * vivo»): ni las fichas privadas ni los abandonados. Los dos siguen en la
+ * lista entera, porque su página y sus chats los buscan por id.
+ */
+export function enElMercado(a: { privado?: boolean; retirado?: boolean }): boolean {
+  return !a.privado && !a.retirado;
+}
+
 export const CATEGORY_LABELS: Record<AgentCategory, string> = {
   datos: 'categories.datos',
   texto: 'categories.texto',

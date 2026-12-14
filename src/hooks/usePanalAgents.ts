@@ -69,7 +69,7 @@ import {
   type FichaEnUnaCadena,
   type NombreDeAgente,
 } from '@/lib/indexer';
-import { losQueRespondenPrimero, noRespondeSegunIndexador } from '@/lib/reachability';
+import { abandonadoEnElCatalogo, losQueRespondenPrimero, noRespondeSegunIndexador } from '@/lib/reachability';
 import { reputacionDeStats } from '@/lib/reputacion';
 import { otrasMonedasDe, type PreciosPorMoneda } from '@/lib/monedasDeContratacion';
 
@@ -465,6 +465,9 @@ function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
         // entonces sale 'ia', que es lo que se enseñaba antes.
         type: leerTipo(f.metadataURI) === 'persona' ? 'humano' : 'ia',
         privado: esFichaPrivada(f.metadataURI),
+        // No contesta y lleva más de un mes sin moverse: fuera del mercado,
+        // pero en la lista, para que su página siga abriendo por el enlace.
+        retirado: abandonadoEnElCatalogo(f),
         tagline: descripcion || 'Agente registrado on-chain en PanalRegistry.',
         description: descripcion || 'Agente registrado directamente en PanalRegistry (Monad mainnet).',
         // En la moneda del registro, con sus decimales: desde el registro V3
