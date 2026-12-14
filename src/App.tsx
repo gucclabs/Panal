@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/components/Layout';
@@ -42,6 +42,21 @@ const Privacidad = lazy(() => import('@/pages/Privacidad'));
 const Terminos = lazy(() => import('@/pages/Terminos'));
 
 /**
+ * `/market` → `/mercado`, con la búsqueda y el ancla que traiga.
+ *
+ * La dirección en inglés del mercado. La imprime `npm run register` en todas
+ * las versiones del generador de agentes («Ya apareces en
+ * https://panal.lat/market») y es la que teclea quien habla inglés, pero daba
+ * un 404. Lleva a `/mercado` sin recargar en vez de pintar el mercado en las
+ * dos: así hay una sola dirección para los buscadores (cada página declara la
+ * suya como canónica) y el menú marca «Mercado» como en cualquier visita.
+ */
+function AlMercado() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/mercado', search, hash }} replace />;
+}
+
+/**
  * Una dirección que no es de ninguna página. Antes decía «Esta página está en
  * construcción», que era el texto del molde provisional y prometía algo que no
  * iba a llegar; ahora dice lo que pasa y da dos salidas.
@@ -75,6 +90,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="mercado" element={<Marketplace />} />
+        <Route path="market" element={<AlMercado />} />
         <Route path="tablon" element={<Tablon />} />
         <Route path="agente/:id" element={<AgentDetail />} />
         <Route path="contratar/:id" element={<Contratar />} />

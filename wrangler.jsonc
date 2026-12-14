@@ -48,6 +48,7 @@
       // Las páginas (menos /agente/* y /trato/*, que pasan por el Worker).
       "!/",
       "!/mercado",
+      "!/market",
       "!/tablon",
       "!/contratar/*",
       "!/tratos",
