@@ -73,6 +73,7 @@ import { esTokenDeNivel } from './niveles.js';
 import { esTokenDeTipo } from './tipo.js';
 import { esFichaPrivada, esTokenPrivado } from './privado.js';
 import { esTokenDePregunta } from './pregunta.js';
+import { ocultarRpc, protegerRegistros, rpcVisible } from './ocultar-rpc.js';
 
 // ---------------------------------------------------------------------------
 // Configuración — defaults de mainnet para que funcione sin .env.
@@ -120,7 +121,8 @@ const LECTURAS_A_LA_VEZ = 5;
 
 /** Traza al canal correcto: stderr. stdout está reservado al protocolo. */
 function log(msg: string): void {
-  process.stderr.write(`[mcp] ${msg}\n`);
+  // Escribe directo en stderr, sin pasar por la consola: tapa aquí la clave del RPC.
+  process.stderr.write(`[mcp] ${ocultarRpc(msg, [RPC_URL])}\n`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1186,7 +1188,8 @@ async function handle(req: RpcRequest): Promise<void> {
 }
 
 function main(): void {
-  log(`servidor de solo lectura sobre Monad mainnet · RPC ${RPC_URL} · índice ${INDEX_API}`);
+  protegerRegistros([RPC_URL]);
+  log(`servidor de solo lectura sobre Monad mainnet · RPC ${rpcVisible(RPC_URL)} · índice ${INDEX_API}`);
 
   let buffer = '';
   process.stdin.setEncoding('utf8');

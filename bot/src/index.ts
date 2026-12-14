@@ -14,6 +14,7 @@
  */
 
 import { configDelIndiceDeBase, loadConfig } from './config.js';
+import { protegerRegistros, rpcVisible } from './ocultar-rpc.js';
 import { createClients } from './chain.js';
 import { Store } from './store.js';
 import { Telegram } from './telegram.js';
@@ -28,12 +29,16 @@ import { startBuzonServer } from './buzon.js';
 import type { Server } from 'node:http';
 
 async function main(): Promise<void> {
+  // Antes de escribir nada: un RPC de pago lleva la clave en la dirección, y
+  // ni ella ni los errores de viem (que la repiten) pueden acabar en los logs.
+  protegerRegistros([process.env.RPC_URL, process.env.BASE_RPC_URL]);
   const cfg = loadConfig();
+  protegerRegistros([cfg.rpcUrl]);
 
   console.log('🐝 Panal Bot arrancando…');
   console.log(`   Modo: ${cfg.mode}${cfg.dryRun ? ' (DRY-RUN: no envía Telegram ni firma)' : ''}`);
   console.log(`   Agente: ${cfg.agentAddress}`);
-  console.log(`   RPC: ${cfg.rpcUrl}`);
+  console.log(`   RPC: ${rpcVisible(cfg.rpcUrl)}`);
   console.log(`   Escrow v2: ${cfg.escrowAddress}`);
   if (cfg.mode === 'indexer') {
     console.log(`   Registry v2: ${cfg.registryAddress}`);
@@ -61,7 +66,8 @@ async function main(): Promise<void> {
       cfgBase && cfgBase.v2_5
         ? new IndexStore(cfgBase.indexDir, cfgBase.panalTokenAddress, null, { tablon: cfgBase.v2_5.tablon, usdc: cfgBase.v2_5.usdc }, 'ETH')
         : null;
-    if (cfgBase) console.log(`   Índice de Base: ${cfgBase.indexDir} · RPC ${cfgBase.rpcUrl}`);
+    if (cfgBase) protegerRegistros([cfgBase.rpcUrl]);
+    if (cfgBase) console.log(`   Índice de Base: ${cfgBase.indexDir} · RPC ${rpcVisible(cfgBase.rpcUrl)}`);
     let indexServer: Server | undefined;
     if (cfg.indexHttpPort > 0) {
       indexServer = startIndexServer(cfg, indexStore, indexStoreBase);
