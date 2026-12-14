@@ -29,17 +29,20 @@
  * ───────────────────────────────────────────────────────────────────────────
  */
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { sinBarraFinal } from '@panal/sdk';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSignMessage } from 'wagmi';
 import { formatUnits } from 'viem';
-import { ExternalLink, FileText, Loader2, SendHorizontal } from 'lucide-react';
+import { CheckCircle2, ExternalLink, FileText, Loader2, SendHorizontal } from 'lucide-react';
 import { ESTADO, type EncargoEnHilo } from '@/lib/conversaciones';
 import type { RealTask } from '@/hooks/useMyTasks';
 import AccionesDelEncargo from '@/components/chat/AccionesDelEncargo';
 import { briefSignMessage, buildBriefUrl, enviarBriefConReintento } from '@/lib/botEndpoint';
+import { briefRecibido, marcarBriefRecibido } from '@/lib/briefRecibido';
+import { siCuadra } from '@/lib/ancladoParaPruebas';
+import { getTaskSobre } from '@/lib/taskBriefs';
 import { useWallet } from '@/hooks/useWallet';
 import { decimalesDeSimbolo } from '@/contracts/config';
 import { cn } from '@/lib/utils';
@@ -92,6 +95,22 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   const { address } = useWallet();
   const { signMessageAsync } = useSignMessage();
   const [enviando, setEnviando] = useState(false);
+  // El agente contestó «aceptado» desde esta tarjeta. Lo de antes (al contratar
+  // o en otra visita) lo dice el almacén: `briefRecibido`.
+  const [marcado, setMarcado] = useState(false);
+  const recibido = marcado || briefRecibido(encargo.id, encargo.taskHash);
+
+  /* Lo que se reenvía es lo que se ANCLÓ, no lo que se lee. En un encargo
+     cifrado son cosas distintas: la cadena guarda la huella del sobre, y el
+     agente compara keccak256(brief) con ella. Reenviar el texto en claro
+     acababa siempre en un 409 («ese texto no es el que se registró»), después
+     de haberle pedido a la persona una firma. Si ni el sobre ni el texto
+     cuadran con la huella, no se ofrece firmar nada: queda la página del
+     agente para pegarlo a mano. */
+  const anclado = useMemo(
+    () => siCuadra(getTaskSobre(encargo.taskHash) ?? encargo.brief, encargo.taskHash),
+    [encargo.taskHash, encargo.brief],
+  );
 
   const { clave, color } = estadoDe(encargo.estado);
   // Con los decimales de su moneda: con 18 fijos, 0,8 USDC salía «0.0000000000008 USDC».
@@ -99,7 +118,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   const abierto = encargo.estado === ESTADO.Abierto;
 
   const reenviar = useCallback(async () => {
-    if (!botUrl || !encargo.brief || !address) return;
+    if (!botUrl || !anclado || !address) return;
     const taskId = BigInt(encargo.id);
     setEnviando(true);
     try {
@@ -108,10 +127,13 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
       const res = await enviarBriefConReintento(buildBriefUrl(botUrl, taskId), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ brief: encargo.brief, address, signature }),
+        body: JSON.stringify({ brief: anclado, address, signature }),
       });
-      if (res.ok) toast.success(t('chat.order.resent'));
-      else toast.error(t('chat.order.resendFailed'), { description: await motivoDelAgente(res) });
+      if (res.ok) {
+        marcarBriefRecibido(taskId, encargo.taskHash);
+        setMarcado(true);
+        toast.success(t('chat.order.resent'));
+      } else toast.error(t('chat.order.resendFailed'), { description: await motivoDelAgente(res) });
     } catch (err) {
       toast.error(t('chat.order.resendFailed'), {
         description: err instanceof Error ? err.message.split('\n')[0] : String(err),
@@ -119,7 +141,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
     } finally {
       setEnviando(false);
     }
-  }, [botUrl, encargo.brief, encargo.id, address, signMessageAsync, t]);
+  }, [botUrl, anclado, encargo.id, encargo.taskHash, address, signMessageAsync, t]);
 
   return (
     <div className="mx-auto w-full max-w-[92%] rounded-2xl border border-line bg-sand/60 px-4 py-3.5">
@@ -160,11 +182,20 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
         {tarea && <AccionesDelEncargo tarea={tarea} onCambio={onCambio ?? (() => undefined)} />}
       </div>
 
-      {/* Mientras siga abierta, se puede volver a mandar. Después no hace falta. */}
-      {abierto && botUrl && (
+      {/* Mientras siga abierta, se puede volver a mandar. Después no hace falta.
+          Y tampoco si consta que el agente ya lo tiene: el aviso de reenviar,
+          con un agente que tarda unos minutos, hacía pensar que no le había
+          llegado, y se reenviaba firmando otra vez para nada. */}
+      {abierto && botUrl && recibido && (
+        <p className="mt-2.5 flex items-start gap-1.5 border-t border-line pt-2.5 text-[0.75rem] leading-relaxed text-ink-2">
+          <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-olive" aria-hidden />
+          {t('chat.order.received')}
+        </p>
+      )}
+      {abierto && botUrl && !recibido && (
         <div className="mt-2.5 border-t border-line pt-2.5">
           <p className="text-[0.6875rem] leading-relaxed text-ink-3">{t('chat.order.notArrived')}</p>
-          {encargo.brief ? (
+          {anclado ? (
             <button
               type="button"
               onClick={() => void reenviar()}
@@ -179,9 +210,9 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
               {t('chat.order.resend')}
             </button>
           ) : (
-            // Sin el texto en este navegador no podemos reenviarlo nosotros: el
-            // agente comprueba keccak256(brief) contra el taskHash. Su propia
-            // página de reenvío acepta que lo pegues a mano.
+            // Sin el texto anclado en este navegador no podemos reenviarlo
+            // nosotros: el agente comprueba keccak256(brief) contra el
+            // taskHash. Su propia página de reenvío acepta que lo pegues a mano.
             <a
               href={`${sinBarraFinal(botUrl)}/reenviar?task=${encargo.id}`}
               target="_blank"

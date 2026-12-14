@@ -172,6 +172,13 @@ jobs:
       - name: Los enlaces llevan a la wallet del teléfono
         run: pnpm exec tsx scripts/test-deeplinks.ts
 
+      # La tarjeta del encargo en el chat deja de invitar a reenviarlo cuando
+      # consta que el agente lo aceptó, y lo que reenvía es lo anclado (el sobre
+      # si iba cifrado). Lo que lee del almacén del navegador puede estar
+      # manipulado: aquí se le mete de todo y no puede romperla.
+      - name: El chat sabe qué encargos ya tiene el agente
+        run: pnpm exec tsx scripts/test-brief-recibido.ts
+
       # «Activo» en la cadena no es «en linea»: lo pone el dueño y se queda
       # aunque su servidor lleve semanas apagado. El mercado lo lee del
       # indexador y la hoja de contratar se lo pregunta al agente antes de dejar

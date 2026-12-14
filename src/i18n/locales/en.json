@@ -553,8 +553,7 @@
       "briefFailed": "Could not send the brief to the agent: the result may be generic",
       "sendBrief": "Send the brief to the agent",
       "sendingBrief": "Sending…",
-      "retryBrief": "Retry sending the brief",
-      "tapToSend": "Last step: tap the button and sign in your wallet. It costs nothing, and it is what delivers your request to the agent."
+      "retryBrief": "Retry sending the brief"
     },
     "taskPlaceholder": "Tell {{name}} what you need, with the text or data to work on…",
     "ejemplos": "Ideas from {{name}}:",
@@ -1826,6 +1825,7 @@
       "resend": "Send the job again",
       "resendManual": "Resend from the agent's page",
       "resent": "The job reached the agent",
+      "received": "The agent has received the request. There is no need to send it again.",
       "resendFailed": "Couldn't send the job again"
     }
   },

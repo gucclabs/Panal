@@ -47,7 +47,7 @@ import {
   leerCapacidades,
   type CapacidadesAgente,
 } from '@/lib/botEndpoint';
-import { esMovil } from '@/lib/deepLinks';
+import { marcarBriefRecibido } from '@/lib/briefRecibido';
 import { MAX_ADJUNTO_BYTES, appendAttachmentsManifest, tamanoLegible } from '@/lib/adjuntos';
 import { claveDePara, claveDelFallo, claveDelFalloAlSubirAdjunto, subirAdjuntosGrandes } from '@/lib/archivosGrandes';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
@@ -961,6 +961,9 @@ function HireWizard({
         body: JSON.stringify({ brief, address, signature }),
       });
       if (res.ok) {
+        // Para que la tarjeta del chat no invite a reenviarlo. La huella es la
+        // de lo enviado: con un 2xx, el agente ya comprobó que es la anclada.
+        marcarBriefRecibido(taskId, keccak256(toBytes(brief)));
         setBriefEstado('enviado');
         toast(t('hire.step3.briefSent'));
         // Y ahora los bytes, que el agente ya sabe cuáles espera. Con la MISMA
@@ -990,25 +993,15 @@ function HireWizard({
      comería el único intento y el brief no se enviaría nunca, sin un solo
      aviso. Por eso además existe el botón manual del paso 3: en el navegador de
      una wallet, una firma que no nace de un toque del usuario se ignora a
-     menudo.
-
-     EN UN TELÉFONO NO SE FIRMA SOLO. Con Trust Wallet por WalletConnect, la
-     firma llegaba sin que nadie tocara nada, y el Chrome del teléfono no deja
-     abrir otra app sin un toque: Trust Wallet no salía, la petición esperaba
-     sin que se viera y el botón se quedaba en «Enviando…» hasta que caducaba.
-     El encargo no llegaba a la primera. Dentro del navegador de una wallet
-     pasa lo mismo. Así que en el teléfono el paso 3 enseña el botón, y ese
-     toque es el que abre la wallet: se firma y llega a la primera. */
+     menudo. */
   const briefPushedFor = useRef<string | null>(null);
-  const firmaATocar = esMovil();
   useEffect(() => {
     if (!mined || !receipt || !realTxHash) return;
     if (!V2_ENABLED || !address || !isOnchainAgent(agent)) return;
-    if (firmaATocar) return;
     if (briefPushedFor.current === realTxHash) return;
     briefPushedFor.current = realTxHash;
     void enviarBrief();
-  }, [mined, receipt, realTxHash, address, agent, enviarBrief, firmaATocar]);
+  }, [mined, receipt, realTxHash, address, agent, enviarBrief]);
 
   const price = isOnchainAgent(agent) ? enUnidades(precioWei, monedaPago) : agent.pricePerTask;
   // La comisión del escrow que se usa: en el v2.5, 1,5 % en $PANAL y 2,5 % en MON y USDC.
@@ -1800,6 +1793,12 @@ function HireWizard({
                         </p>
                       </div>
                       {realTxHash && <TxHash hash={realTxHash} className="rounded-full border border-line bg-cream px-4 py-2" />}
+                      {/* Que llegó, a la vista y no solo en un aviso que se va: en
+                          el móvil ese aviso sale mientras la persona sigue en su
+                          wallet, y al volver ya no está. */}
+                      {adjuntos.length + grandes.length === 0 && briefEstado === 'enviado' && (
+                        <p className="text-[0.8125rem] text-ink-2">{t('hire.step3.briefSent')}</p>
+                      )}
                       {/* Envío manual del brief. Visible hasta que conste enviado:
                           en el navegador de una wallet el envío automático se
                           pierde a menudo, y sin brief el agente entrega genérico. */}
@@ -1815,9 +1814,6 @@ function HireWizard({
                               ? t('hire.attach.uploaded', { n: adjuntos.length + grandes.length })
                               : t('hire.attach.failed', { n: adjuntos.length + grandes.length })}
                         </p>
-                      )}
-                      {firmaATocar && briefEstado === 'pendiente' && (
-                        <p className="max-w-xs text-[0.8125rem] leading-relaxed text-ink-2">{t('hire.step3.tapToSend')}</p>
                       )}
                       {(briefEstado !== 'enviado' || adjuntosEstado === 'fallo') && (
                         <button
