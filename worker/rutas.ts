@@ -14,6 +14,8 @@
 export const RUTAS = [
   '/',
   '/mercado',
+  // En inglés: la web la lleva a /mercado (ver `AlMercado` en src/App.tsx).
+  '/market',
   '/tablon',
   '/agente/:id',
   '/contratar/:id',
