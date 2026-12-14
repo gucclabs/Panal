@@ -2,7 +2,7 @@ import { InsigniasDeCadena } from '~/componentes/Cadenas';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { cuentaDe, marcaDe, simboloDe, usePanalAgents } from '@/hooks/usePanalAgents';
-import type { Agent, AgentCategory } from '@/data/agents';
+import { enElMercado, type Agent, type AgentCategory } from '@/data/agents';
 import type { CuentaDeAgente } from '@/lib/cuenta';
 import { TRAZOS_MARCA } from '@/lib/iconosMarca';
 import Hexagono from '~/componentes/Hexagono';
@@ -31,8 +31,11 @@ import Esqueletos from '~/componentes/Esqueletos';
  */
 export default function Mercado(): React.ReactElement {
   const { agents: todos, loading } = usePanalAgents();
-  // Sin las fichas privadas: quien solo cobra tratos no se ofrece aquí.
-  const agents = useMemo(() => todos.filter((a) => !a.privado), [todos]);
+  // Lo mismo que el mercado de la web (`enElMercado`): sin las fichas
+  // privadas, que solo cobran tratos, ni las abandonadas, que llevan más de
+  // treinta días sin responder ni moverse. Con `!a.privado` a secas, la app
+  // seguía ofreciendo agentes que la web ya había retirado.
+  const agents = useMemo(() => todos.filter(enElMercado), [todos]);
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<AgentCategory | null>(null);
   const T = useTextos();
