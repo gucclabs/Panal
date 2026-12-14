@@ -553,8 +553,7 @@
       "briefFailed": "Não foi possível enviar o brief ao agente: o resultado pode ser genérico",
       "sendBrief": "Enviar o brief ao agente",
       "sendingBrief": "Enviando…",
-      "retryBrief": "Tentar enviar o brief novamente",
-      "tapToSend": "Último passo: toque no botão e assine na sua carteira. Não custa nada e é o que faz a encomenda chegar ao agente."
+      "retryBrief": "Tentar enviar o brief novamente"
     },
     "taskPlaceholder": "Diga a {{name}} o que precisa, com o texto ou os dados com que tem de trabalhar…",
     "ejemplos": "Ideias de {{name}}:",
@@ -1826,6 +1825,7 @@
       "resend": "Reenviar a encomenda",
       "resendManual": "Reenviar pela página do agente",
       "resent": "A encomenda chegou ao agente",
+      "received": "O agente já recebeu a encomenda. Não é preciso reenviá-la.",
       "resendFailed": "Não foi possível reenviar a encomenda"
     }
   },

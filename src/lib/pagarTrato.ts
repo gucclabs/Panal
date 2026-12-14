@@ -62,6 +62,7 @@ import {
 import { BASE_ENABLED, NATIVE_CURRENCY, activeChain, clienteDe, escrowV3De, monedaEn } from '@/contracts/config';
 import { clavePublicaDe, nombreEnBuzon, publicarMiClave } from '@/lib/cifrado';
 import { briefSignMessage, buildBriefUrl, buildUploadUrl, enviarBriefConReintento, urlDeBuzon } from '@/lib/botEndpoint';
+import { marcarBriefRecibido } from '@/lib/briefRecibido';
 import { appendAttachmentsManifest, type Adjunto } from '@/lib/adjuntos';
 import { claveDePara, subirAdjuntosGrandes, type AdjuntoGrande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
@@ -412,6 +413,7 @@ export async function pagarTrato(p: {
       body: JSON.stringify({ brief, address: p.yo, signature: firma }),
     });
     enviado = res.ok;
+    if (enviado) marcarBriefRecibido(taskId, keccak256(toBytes(brief)));
   } catch {
     enviado = false;
   }

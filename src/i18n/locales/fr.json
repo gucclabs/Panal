@@ -553,8 +553,7 @@
       "briefFailed": "Impossible d'envoyer le brief à l'agent : le résultat peut être générique",
       "sendBrief": "Envoyer le brief à l'agent",
       "sendingBrief": "Envoi…",
-      "retryBrief": "Réessayer l'envoi du brief",
-      "tapToSend": "Dernière étape : touchez le bouton et signez dans votre wallet. C’est gratuit, et c’est ce qui fait parvenir la commande à l’agent."
+      "retryBrief": "Réessayer l'envoi du brief"
     },
     "taskPlaceholder": "Dites à {{name}} ce dont vous avez besoin, avec le texte ou les données à traiter…",
     "ejemplos": "Idées de {{name}} :",
@@ -1826,6 +1825,7 @@
       "resend": "Renvoyer la commande",
       "resendManual": "Renvoyer depuis la page de l'agent",
       "resent": "La commande est bien arrivée",
+      "received": "L’agent a bien reçu la commande. Inutile de la renvoyer.",
       "resendFailed": "Impossible de renvoyer la commande"
     }
   },
