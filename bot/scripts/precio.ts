@@ -58,8 +58,11 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { monad, NATIVE_CURRENCY, registryAbi } from '../src/chain.js';
+import { protegerRegistros, rpcVisible } from '../src/ocultar-rpc.js';
 
 const RPC_URL = process.env.RPC_URL?.trim() || 'https://rpc.monad.xyz';
+// La clave de un RPC de pago va en la dirección: que no salga en pantalla ni en los errores.
+protegerRegistros([RPC_URL]);
 const REGISTRY = getAddress(process.env.REGISTRY_ADDRESS?.trim() || '0x89a812BFb1c35fc814ef25a3E6Ca75068B16Ac51');
 
 function salir(mensaje: string): never {
@@ -102,7 +105,7 @@ const FIRMAR = args.includes('--firmar');
 /** Emite una transacción ya firmada y espera el recibo. No necesita la clave. */
 async function emitir(crudo: Hex): Promise<never> {
   const publicClient = createPublicClient({ chain: monad, transport: http(RPC_URL, { timeout: 20_000 }) });
-  console.log(`rpc      ${RPC_URL}`);
+  console.log(`rpc      ${rpcVisible(RPC_URL)}`);
   const hash = await publicClient
     .sendRawTransaction({ serializedTransaction: crudo })
     .catch((err: unknown) => salir(`\nNo se pudo emitir: ${mensajeDe(err)}`));
@@ -142,7 +145,7 @@ const publicClient = createPublicClient({ chain: monad, transport: http(RPC_URL)
 // que lo ejecuta sin saber siquiera si la clave era la que creía.
 console.log(`agente   ${account.address}`);
 console.log(`registro ${REGISTRY}`);
-console.log(`rpc      ${RPC_URL}`);
+console.log(`rpc      ${rpcVisible(RPC_URL)}`);
 
 const ficha = await publicClient
   .readContract({ address: REGISTRY, abi: registryAbi, functionName: 'getAgent', args: [account.address] })

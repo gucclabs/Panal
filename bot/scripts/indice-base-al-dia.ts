@@ -17,6 +17,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { protegerRegistros, rpcVisible } from '../src/ocultar-rpc.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -46,7 +47,8 @@ if (!cfgBase?.v2_5) {
   process.exit(1);
 }
 const clientes = createClients(cfgBase);
-const rpc = process.env.BASE_RPC_URL ?? '(por defecto)';
+protegerRegistros([cfgBase.rpcUrl]);
+const rpc = rpcVisible(process.env.BASE_RPC_URL);
 const cabeza = await clientes.publicClient.getBlockNumber();
 const atraso = cabeza - BigInt(cfgBase.v2_5.desdeBloque) + 1n;
 console.log(`RPC ${rpc} · desde ${cfgBase.v2_5.desdeBloque} hasta ${cabeza}: ${atraso} bloques de atraso`);

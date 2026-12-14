@@ -456,6 +456,12 @@ jobs:
         working-directory: bot
         run: pnpm exec tsx scripts/test-hardening.ts
 
+      # Un RPC de pago lleva la clave en la direccion, y viem la repite en cada
+      # error de red: ni el arranque ni un fallo pueden dejarla en los logs.
+      - name: La clave del RPC no sale en los registros
+        working-directory: bot
+        run: pnpm exec tsx scripts/test-ocultar-rpc.ts
+
       - name: Endpoints HTTP (/result y /brief, firmas EIP-191, CORS, rate limit)
         working-directory: bot
         run: pnpm exec tsx scripts/test-http.ts
