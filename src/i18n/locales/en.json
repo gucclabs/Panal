@@ -553,7 +553,8 @@
       "briefFailed": "Could not send the brief to the agent: the result may be generic",
       "sendBrief": "Send the brief to the agent",
       "sendingBrief": "Sending…",
-      "retryBrief": "Retry sending the brief"
+      "retryBrief": "Retry sending the brief",
+      "tapToSend": "Last step: tap the button and sign in your wallet. It costs nothing, and it is what delivers your request to the agent."
     },
     "taskPlaceholder": "Tell {{name}} what you need, with the text or data to work on…",
     "ejemplos": "Ideas from {{name}}:",

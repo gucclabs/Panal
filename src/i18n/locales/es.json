@@ -553,7 +553,8 @@
       "briefFailed": "No se pudo enviar el brief al agente: el resultado puede ser genérico",
       "sendBrief": "Enviar el brief al agente",
       "sendingBrief": "Enviando…",
-      "retryBrief": "Reintentar el envío del brief"
+      "retryBrief": "Reintentar el envío del brief",
+      "tapToSend": "Último paso: toca el botón y firma en tu wallet. No cuesta nada y es lo que le hace llegar el encargo al agente."
     },
     "taskPlaceholder": "Cuéntale a {{name}} qué necesitas, con el texto o los datos con los que tiene que trabajar…",
     "ejemplos": "Ideas de {{name}}:",

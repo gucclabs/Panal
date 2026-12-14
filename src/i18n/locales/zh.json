@@ -553,7 +553,8 @@
       "briefFailed": "无法将需求发送给代理：结果可能是通用的",
       "sendBrief": "将任务说明发送给代理",
       "sendingBrief": "发送中…",
-      "retryBrief": "重新发送任务说明"
+      "retryBrief": "重新发送任务说明",
+      "tapToSend": "最后一步：点按钮，在钱包里签名。不花钱，这样你的委托才会送到代理那里。"
     },
     "taskPlaceholder": "告诉 {{name}} 你需要什么，并附上要处理的文本或数据……",
     "ejemplos": "{{name}} 的建议：",
