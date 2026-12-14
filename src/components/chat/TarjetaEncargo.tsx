@@ -123,12 +123,14 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
 
   return (
     <div className="mx-auto w-full max-w-[92%] rounded-2xl border border-line bg-sand/60 px-4 py-3.5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-ink">
-          <FileText className="size-3.5 text-ink-3" aria-hidden />
-          {t('chat.order.title', { id: encargo.id })}
+      {/* En un móvil no caben en una fila el número (10 cifras desde el V3) y el
+          estado: el estado baja debajo en vez de salirse de la tarjeta. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <span className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-semibold text-ink">
+          <FileText className="size-3.5 shrink-0 text-ink-3" aria-hidden />
+          <span className="break-all">{t('chat.order.title', { id: encargo.id })}</span>
         </span>
-        <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium', color)}>
+        <span className={cn('shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium', color)}>
           {t(clave)}
         </span>
       </div>
