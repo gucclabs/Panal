@@ -110,9 +110,15 @@ minimumReleaseAgeExclude:
 #   - glob 13.0.6 → 13.0.7 (rimraf, de la CLI de Capacitor): un aviso moderado,
 #     en el mismo rango que pide rimraf.
 # Siguen sin arreglo dentro de su versión mayor, y se quedan: zod 3 y
-# decode-uri-component (ver arriba), glob 13 (dos avisos que solo arregla la 14)
-# y minimatch 10 (solo la 11). glob y minimatch son de herramientas de
-# desarrollo (eslint, la CLI de Capacitor) y no entran en la web ni en el APK.
+# decode-uri-component (ver arriba).
+#
+# 2026-12-14: rimraf 6.1.3 → 6.1.5 (de la CLI de Capacitor, que pide ^6.0.1).
+# La 6.1.5 pasa a glob 15 y este a minimatch 11.0.12, y eso cierra los dos
+# avisos moderados de glob 13 (GHSA-qxr8-q827-836c y GHSA-c6wh-w8c3-cv3g, solo
+# arreglados desde la 14.0.6) y los dos de minimatch 10 (GHSA-g3hv-75wg-m249 y
+# GHSA-c859-jr93-m5j4, desde la 11.0.8). Todo dentro del rango que pide cada
+# uno. El minimatch 3 de eslint no está en el rango de ninguno de los dos
+# avisos. Son herramientas de desarrollo: no entran en la web ni en el APK.
 overrides:
   axios: ^1.20.0
   'ws@>=8.0.0 <8.23.0': ^8.23.0
@@ -124,3 +130,4 @@ overrides:
   'hono@<4.13.16': ^4.13.16
   'tar@<8.0.2': ^8.1.6
   'glob@>=13.0.0 <13.0.7': ^13.0.7
+  'rimraf@>=6.0.0 <6.1.5': ^6.1.5
