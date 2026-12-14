@@ -990,7 +990,13 @@ export const panalNamesAbi = [
     type: 'function',
     name: 'reclamar',
     stateMutability: 'nonpayable',
-    inputs: [{ name: 'nombre', type: 'string' }],
+    // El contrato de nombres de V3 pide también la tarifa máxima que se acepta
+    // pagar: la relee al ejecutar y revierte si subió entre la lectura y la
+    // firma. La firma de un solo argumento ya no existe y revertía sin motivo.
+    inputs: [
+      { name: 'nombre', type: 'string' },
+      { name: 'maxTarifa', type: 'uint256' },
+    ],
     outputs: [],
   },
 ] as const;

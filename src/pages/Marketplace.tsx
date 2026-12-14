@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { porReputacion } from '@/lib/reputacion';
 import { atajo } from '@/lib/teclado';
 import type { Agent, AgentCategory } from '@/data/agents';
-import { CATEGORY_LABELS } from '@/data/agents';
+import { CATEGORY_LABELS, enElMercado } from '@/data/agents';
 import { CADENAS_DE_PANAL, PANAL_TOKEN_ADDRESS, activeChain, cadenaDeClave, nombreDeCadena, simboloEn } from '@/contracts/config';
 import { precioEnMoneda, type MonedaDeFiltro } from '@/lib/monedasDeContratacion';
 import { usePanalAgents, isOnchainAgent } from '@/hooks/usePanalAgents';
@@ -217,8 +217,9 @@ export default function Marketplace() {
   /* ---------- agentes on-chain (PanalRegistry · Monad mainnet) ---------- */
   const { agents: onchainAgents, hasOnchain } = usePanalAgents();
   // Sin fallback a datos demo en ninguna red: solo agentes reales on-chain.
-  // Sin las fichas privadas: quien solo cobra tratos no se ofrece aquí.
-  const allAgents = useMemo<Agent[]>(() => onchainAgents.filter((a) => !a.privado), [onchainAgents]);
+  // Sin las fichas privadas (quien solo cobra tratos no se ofrece aquí) ni los
+  // abandonados: no contestan y llevan más de un mes sin moverse.
+  const allAgents = useMemo<Agent[]>(() => onchainAgents.filter(enElMercado), [onchainAgents]);
   // Podio real: top 3 por actividad/reputación del indexador (useTopAgents).
   const { top: topAgents } = useTopAgents();
   const podiumAgents = useMemo(() => topAgents.slice(0, 3), [topAgents]);

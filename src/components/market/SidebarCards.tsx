@@ -8,7 +8,7 @@ import { FadeUp } from '@/components/market/motion';
 import { badges } from '@/components/market/detail-data';
 import type { Agent } from '@/data/agents';
 import { marcaDe, simboloDe } from '@/hooks/usePanalAgents';
-import { formatMon, formatRating } from '@/data/agents';
+import { enElMercado, formatMon, formatRating } from '@/data/agents';
 import { ESCROW_AUTO_RELEASE_H, PROTOCOL_FEE } from '@/data/protocol';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 
@@ -110,7 +110,8 @@ export function SimilarAgentsCard({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const { agents } = usePanalAgents();
   // Misma categoría primero (por rating); si no hay suficientes, el resto.
-  const others = agents.filter((a) => a.id !== agent.id && !a.privado);
+  // Nunca una ficha privada ni un abandonado (`enElMercado`).
+  const others = agents.filter((a) => a.id !== agent.id && enElMercado(a));
   const similares = [
     // Misma reputación ajustada que el mercado: la media cruda se fabrica por
     // el precio del gas, y estas sugerencias también son un escaparate.

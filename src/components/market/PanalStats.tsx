@@ -19,6 +19,7 @@ import { formatEther } from 'viem';
 import { useIndexStats } from '@/lib/indexer';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
+import { enElMercado } from '@/data/agents';
 
 const compacto = (n: number): string =>
   new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 }).format(n);
@@ -33,8 +34,8 @@ export default function PanalStats() {
   const { t } = useTranslation();
   const { stats } = useIndexStats();
   const { agents: todos } = usePanalAgents();
-  // Las fichas privadas (de un trato) no cuentan como oferta del mercado.
-  const agents = useMemo(() => todos.filter((a) => !a.privado), [todos]);
+  // Las fichas privadas (de un trato) y los abandonados no cuentan como oferta del mercado.
+  const agents = useMemo(() => todos.filter(enElMercado), [todos]);
 
   const datos = useMemo(() => {
     const mes = stats ? sumaWei(stats.daily30) : 0;

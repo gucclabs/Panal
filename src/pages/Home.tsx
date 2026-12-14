@@ -53,6 +53,7 @@ import { EVENT_META } from '@/components/live/meta';
 import { useOnchainEvents } from '@/hooks/useOnchainEvents';
 import { useTopAgents } from '@/hooks/useTopAgents';
 import { fetchCatalogo, useIndexStats } from '@/lib/indexer';
+import { abandonadoEnElCatalogo } from '@/lib/reachability';
 import { formatUnits } from 'viem';
 import { CONTRACTS, NETWORK_COMPARISON, ROADMAP_PHASES, finalityText, tpsText } from '@/data/protocol';
 
@@ -315,10 +316,10 @@ function useEnElMercado(): { agentes: number; personas: number; valoraciones: nu
     queryFn: async () => {
       const todos = await fetchCatalogo();
       if (!todos) return null;
-      // Las fichas privadas (tratos por dirección) no salen en el mercado, así
-      // que tampoco cuentan aquí: la portada decía «2 personas» y el mercado
-      // enseñaba una.
-      const catalogo = todos.filter((a) => !esFichaPrivada(a.metadataURI ?? ''));
+      // Las fichas privadas (tratos por dirección) y los abandonados no salen
+      // en el mercado, así que tampoco cuentan aquí: la portada decía «2
+      // personas» y el mercado enseñaba una.
+      const catalogo = todos.filter((a) => !esFichaPrivada(a.metadataURI ?? '') && !abandonadoEnElCatalogo(a));
       const personas = catalogo.filter((a) => leerTipo(a.metadataURI ?? '') === 'persona').length;
       // Las valoraciones, para la tarjeta de la reputación: todas las
       // registradas, también las de las fichas privadas, que son igual de reales.

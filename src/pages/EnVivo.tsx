@@ -12,7 +12,7 @@ import { useNetworkStats } from '@/hooks/useNetworkStats';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { useAhora } from '@/hooks/useAhora';
 import type { StreamEntry } from '@/components/live/useLiveStream';
-import { formatMon } from '@/data/agents';
+import { enElMercado, formatMon } from '@/data/agents';
 import { timeAgo, truncateHash } from '@/data/events';
 import { useTopTasks } from '@/hooks/useTopTasks';
 import { getTaskBrief } from '@/lib/taskBriefs';
@@ -381,8 +381,8 @@ export default function EnVivo() {
    * «agentes registrados», aquí se vendía como actividad de este momento.
    */
   const { agents: todosLosAgentes, loading: cargandoAgentes } = usePanalAgents();
-  // Sin las fichas privadas (de un trato): no se ofrecen a nadie.
-  const agentes = useMemo(() => todosLosAgentes.filter((a) => !a.privado), [todosLosAgentes]);
+  // Sin las fichas privadas (de un trato) ni los abandonados: no se ofrecen a nadie.
+  const agentes = useMemo(() => todosLosAgentes.filter(enElMercado), [todosLosAgentes]);
   // Las personas aparte: un programa y una persona no son lo mismo, y
   // contarlas juntas como «agentes» las escondía.
   const enLinea = cargandoAgentes ? null : agentes.filter((a) => a.status === 'en-linea' && a.type !== 'humano').length;

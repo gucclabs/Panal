@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BadgeCheck, X } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
-import { CATEGORY_LABELS, formatInt, formatMon } from '@/data/agents';
+import { CATEGORY_LABELS, enElMercado, formatInt, formatMon } from '@/data/agents';
 import type { LiveEvent } from '@/data/events';
 import { currencySymbol, enUnidades, publicClient, type SimboloMoneda } from '@/contracts/config';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
@@ -414,7 +414,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
   const { agents } = usePanalAgents();
   const { byAddress } = useIndexAgents();
 
-  const specs = useMemo(() => buildSpecs(agents.filter((a) => !a.privado), byAddress), [agents, byAddress]);
+  const specs = useMemo(() => buildSpecs(agents.filter(enElMercado), byAddress), [agents, byAddress]);
 
   const nodesRef = useRef<SwarmNode[] | null>(null);
   const byNameRef = useRef<Map<string, SwarmNode>>(new Map());
