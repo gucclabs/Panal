@@ -208,7 +208,11 @@ async function enElNavegador(nombre: string, o: { mime?: string; bajar: Bajador 
   if (!(await revisarGrandeAntesDeGuardar(nombre, fuenteDeBlob(blob), o.mime))) {
     return { ok: false, porque: textos().revision.noGuardado, cancelado: true };
   }
-  const url = URL.createObjectURL(blob);
+  // Como binario, nunca con el tipo que dijo quien lo mandó (ese solo sirve
+  // para revisarlo): un Blob se abre en el origen de la página, y un navegador
+  // que ignora `download` abriría un HTML o un SVG dentro de ella, con su
+  // código. `slice` cambia el tipo sin copiar los bytes.
+  const url = URL.createObjectURL(blob.slice(0, blob.size, 'application/octet-stream'));
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;

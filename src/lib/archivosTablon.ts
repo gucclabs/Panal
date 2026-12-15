@@ -57,7 +57,7 @@ export function tamano(bytes: number): string {
  */
 export async function guardarComoArchivo(nombre: string, bytes: Uint8Array, mime?: string): Promise<boolean> {
   if (!(await revisarAntesDeGuardar(nombre, bytes, mime))) return false;
-  descargarBlob(nombre, new Blob([bytes as BlobPart], { type: mime || 'application/octet-stream' }));
+  descargarBlob(nombre, new Blob([bytes as BlobPart]));
   return true;
 }
 
@@ -71,8 +71,17 @@ export async function guardarGrandeComoArchivo(nombre: string, blob: Blob, mime?
   return true;
 }
 
+/**
+ * El enlace va SIEMPRE como `application/octet-stream`, nunca con el tipo que
+ * declaró quien mandó el archivo; ese tipo solo sirve para revisarlo. Un Blob
+ * se abre en el origen de panal.lat: un navegador que ignora `download` (algunos
+ * móviles, algunos WebViews) navegaría al Blob, y un HTML o un SVG con el tipo
+ * que dijo el remitente se ejecutaría DENTRO del sitio, con su sesión y su
+ * wallet conectada. Como binario, lo único que puede hacer es bajarse.
+ * `slice` cambia el tipo sin copiar los bytes, que en uno grande son cientos de MB.
+ */
 function descargarBlob(nombre: string, blob: Blob): void {
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob.slice(0, blob.size, 'application/octet-stream'));
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;

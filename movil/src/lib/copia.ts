@@ -28,6 +28,17 @@ import { etiquetaIdioma, idioma, textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
 import { COMPARTIR, borrarViejos, cacheDeCapacitor } from '~/lib/cacheTemporal';
 
+/**
+ * La política de la copia: no carga nada de fuera ni ejecuta nada. Todo lo que
+ * escribió otro (el encargo, la entrega, la conversación) ya va escapado; esto
+ * es por si algún día no lo fuera: un `<script>` o un `<img src=https://…>`
+ * colado no corre ni llama a nadie, ni un formulario manda nada. La copia no lo
+ * necesita: estilos en línea, letras del sistema, ninguna imagen y enlaces solo
+ * a sus propias secciones (`#e…`), que la política no corta.
+ */
+const CSP_DE_LA_COPIA =
+  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`;
+
 function escapar(s: string): string {
   return s
     .replace(/&/g, '&amp;')
@@ -109,6 +120,7 @@ export function aHtml(e: Expediente): string {
   return `<!doctype html>
 <html lang="${idioma()}"><head>
 <meta charset="utf-8">
+${CSP_DE_LA_COPIA}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panal · encargo #${escapar(e.id)}</title>
 <style>
@@ -277,7 +289,11 @@ export async function guardarArchivo(nombreQueLlega: string, datos: Blob): Promi
   }
   if (!Capacitor.isNativePlatform()) {
     try {
-      const url = URL.createObjectURL(datos);
+      // Como binario, nunca con el tipo que dijo quien lo mandó (ese solo
+      // sirve para revisarlo): un Blob se abre en el origen de la página, y un
+      // navegador que ignora `download` abriría un HTML o un SVG dentro de ella,
+      // con su código. `slice` cambia el tipo sin copiar los bytes.
+      const url = URL.createObjectURL(datos.slice(0, datos.size, 'application/octet-stream'));
       const a = document.createElement('a');
       a.href = url;
       a.download = nombre;
@@ -350,6 +366,7 @@ export function todoAHtml(expedientes: Expediente[], quien: string): string {
   return `<!doctype html>
 <html lang="${idioma()}"><head>
 <meta charset="utf-8">
+${CSP_DE_LA_COPIA}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panal · tus expedientes</title>
 <style>

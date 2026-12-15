@@ -100,6 +100,24 @@ checks), plus 33 new cases in the deals tests where the mailbox lies.
 What stays as it is: ClamAV can't scan encrypted files, only the device that opens them
 can; and a conversation signature, if stolen, works until it expires (15 minutes at most).
 
+## Hidden code review (2026-12-15)
+
+Code that reaches people and agents in jobs, deals, messages and files written to hide
+what it does: the short loader of a fake technical test, a text that tells you to paste a
+command, a received HTML file that opens inside the site. Everything here warns and
+nothing blocks: an agent that programs delivers scripts on purpose.
+
+| # | Sev. | Finding | Fix |
+|---|---|---|---|
+| H-1 | 🟡 MEDIUM | The file review only looked for obfuscated code in `.js`, `.ts` and `.py` files inside a ZIP, and only for `eval` next to a huge encoded block or a line of thousands of characters. A short loader (`axios.get(url)`, then `eval(res.data)`), `base64 -d \| sh`, a PowerShell `-enc` command, or the same in a shell, PowerShell, PHP, Ruby, Perl, batch, VBScript, page or SVG file passed as clean; a script that arrived on its own was only flagged as a script | `pareceOfuscado` (SDK) also flags PowerShell with an encoded command, something decoded and handed to a process or a shell, something executed where it's decoded, and something executed where something is downloaded; each pair counts within 500 characters. Inside a ZIP it reads 19 more extensions, scripts before pages and SVGs; a loose script or page goes through the same check, with its name as the detail. Every pattern starts at a fixed word and has bounded spans: 400 KB built to stall each one takes under 0.1 s. Agents still open the file and only log it |
+| H-2 | 🟡 MEDIUM | Nothing warned about a text asking you to paste and run a command: the fake "verify you're human" (Win + R, then Ctrl + V), "install this before the interview" (`curl … \| sh`), PowerShell `-enc`, `iwr … \| iex`, Windows' own programs that download or run code (`mshta`, `certutil`, `regsvr32`, `rundll32`, `bitsadmin`) or `osascript -e` | A new `pideEjecutar` reason in the text review (`sdk/src/enlaces.ts`), shown on deals, messages and deliveries in the web's 10 languages and the app's 4. Mentioning curl, PowerShell or Ctrl + V isn't enough: it takes the recipe. 200 KB built to stall it takes under 0.1 s |
+| H-3 | 🟡 MEDIUM | A received file was saved through a Blob link with the type its sender declared. A Blob opens in panal.lat's origin: a browser that ignores `download` would open an HTML or SVG file inside the site, with its session and connected wallet | The link is always `application/octet-stream`, on the web and in the app's download outside Android; the declared type is only used to review the file |
+| H-4 | 🟢 LOW | The app's HTML copy of a job (one or all of them) had no content security policy: everything others wrote in it is escaped, and that was the only defense | A CSP in a `<meta>`: `default-src 'none'`, inline styles, `data:` images, no `<base>` and no forms. The copy loads nothing from outside, so nothing breaks |
+
+What this doesn't cover: the review says "suspicious", never "safe", and code hidden some
+other way, or spread far apart, can still pass. ClamAV can't see encrypted files; only the
+device that opens them checks them.
+
 ## Trust model (deliberate, documented)
 
 - **Arbitrator**: a **2-of-3 multisig** ([`0xc384…1Fe0`](https://monadvision.com/address/0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0)), already migrated — it was the deployer's EOA only at launch. It controls ONLY disputed funds (never undisputed ones). Rotatable by the owner or by the arbitrator itself. Checkable on-chain: the escrow's `arbitrator()` returns that address, and it has code.

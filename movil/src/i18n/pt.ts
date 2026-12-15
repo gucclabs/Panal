@@ -765,6 +765,7 @@ export const pt: Textos = {
     texto: {
       pideSecretos: 'Fala das suas 12 palavras ou da sua chave privada. Nenhum trabalho precisa delas, nem o Panal: nunca as passe para ninguém.',
       pagarFuera: 'Propõe pagar por fora do escrow. O que você pagar por fora, o Panal não pode devolver.',
+      pideEjecutar: 'Pede para você colar e executar um comando que baixa ou decodifica código. É assim que se instala malware: nenhum trabalho precisa disso, não execute.',
       textoInvertido: 'Tem caracteres que invertem o texto: o que você lê pode não ser o que está escrito.',
       nombreOficial: 'Diz ser do Panal ou do suporte dele. O Panal não abre acordos com você nem escreve por aqui.',
     },
