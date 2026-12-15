@@ -603,8 +603,7 @@
       "si": "Cifrado de ponta a ponta: só {{name}} e você podem ler este encargo e os seus ficheiros. Nem a Panal.",
       "no": "{{name}} ainda não ativou o cifrado: a caixa de correio da Panal poderá ler este encargo.",
       "error": "Não foi possível preparar o cifrado. Não se pagou nada; tente novamente.",
-      "poscuanticoParcial": "A parte de {{name}} vai também com proteção pós-quântica. A sua não: uma carteira do navegador não consegue guardar a semente necessária. Para que a sua também vá, contrate a partir da app Panal ou ligue-a como carteira deste site (com uma carteira de 12 palavras).",
-      "poscuanticoEntero": "As duas partes vão também com proteção pós-quântica: a de {{name}} e a sua, que a app Panal ligada como carteira vai abrir."
+      "poscuanticoParcial": "A parte de {{name}} vai também com proteção pós-quântica. A sua não: uma carteira do navegador não consegue guardar a semente necessária. Para que a sua também vá, contrate a partir da app Panal, com uma carteira de 12 palavras."
     },
     "porTarea": "{{price}} {{symbol}}/tarefa",
     "moneda": "Pagar em",
@@ -950,6 +949,7 @@
     "chooseWallet": "Escolha sua wallet",
     "chooseWalletDesc": "Foram detectadas várias wallets EVM. Escolha com qual se conectar à Panal (Monad e Base).",
     "connectError": "Não foi possível conectar a wallet. Tente novamente.",
+    "appYaNoEsWallet": "A app Panal já não se liga como carteira do site. Ligue outra carteira aqui, ou use a app diretamente.",
     "installMetamask": "Instalar MetaMask",
     "installTrust": "Instalar Trust Wallet",
     "needWallet": "Você precisa de uma wallet",
@@ -966,8 +966,6 @@
       "copy": "Copiar ligação",
       "copied": "Ligação copiada",
       "openIn": "Abrir em {{name}}",
-      "openPanal": "Abrir na app da Panal",
-      "panalHint": "Assina com a carteira do teu telemóvel. Se não tens a app, leva-te a descarregá-la.",
       "qrAlt": "Código QR da ligação"
     },
     "firma": {
@@ -3117,6 +3115,7 @@
       "comprimidoConProgramas": "Há programas ou scripts dentro: {{detalle}}.",
       "comprimidoCerrado": "Está protegido por senha: não dá para examinar por dentro.",
       "comprimidoOpaco": "É um arquivo compactado {{detalle}}: não dá para examinar por dentro.",
+      "comprimidoAnidado": "Há ficheiros comprimidos lá dentro que não foram examinados: {{detalle}}.",
       "comprimidoBomba": "Descompactado ocuparia {{detalle}}: pode encher o seu disco.",
       "ilegible": "Não foi possível examinar por dentro."
     }
@@ -3701,9 +3700,9 @@
     }
   },
   "cifradoPq": {
-    "enLaApp": "Isto está cifrado com a chave pós-quântica da sua conta, e este navegador não tem a semente dela. Abra-o na app da Panal, ou ligue a app como wallet desta web e aceite no telemóvel quando lho pedir: as suas 12 palavras não saem dele.",
-    "activaEnLaApp": "Proteção pós-quântica ativa: a app ativou-a com as suas 12 palavras. O que for cifrado para si com ela abre-se na app, ou aqui se ligar a app como wallet: vai pedir-lhe que aceite no telemóvel, e as suas palavras não saem dele.",
-    "soloClasico": "O seu cifrado é o clássico: esta conta não tem chave pós-quântica, porque uma carteira do navegador não consegue guardar a semente. Para a ter, use esta mesma conta na app Panal, como carteira de 12 palavras: lá ativa-se sozinha, e depois pode ligar a app como carteira deste site."
+    "enLaApp": "Isto está cifrado com a chave pós-quântica da sua conta, e este navegador não tem a semente dela. Abra-o na app da Panal: as suas 12 palavras não saem do telemóvel.",
+    "activaEnLaApp": "Proteção pós-quântica ativa: a app ativou-a com as suas 12 palavras. O que for cifrado para si com ela abre-se na app, e as suas palavras não saem do telemóvel.",
+    "soloClasico": "O seu cifrado é o clássico: esta conta não tem chave pós-quântica, porque uma carteira do navegador não consegue guardar a semente. Para a ter, use esta mesma conta na app Panal, como carteira de 12 palavras: lá ativa-se sozinha."
   },
   "pasos": {
     "titulo": "Encargo {{n}}: passos e transações",

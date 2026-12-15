@@ -49,7 +49,7 @@ export function enlaceWallet(id: WalletMovil['id'], uri: string, enAndroid: bool
       // propio sirve para las mismas rutas (`trust://wc?uri=`, lo que usa
       // AppKit en los móviles), y como `intent:` de Chrome con su paquete va
       // directo a la app; si no está instalada, a la página para bajarla.
-      // Igual que la app de Panal (`enlaceAppPanal`).
+      // Igual que «Abrir en la app» de un trato (`enlaceTratoEnApp`).
       if (enAndroid) {
         return (
           `intent://wc?uri=${wc}#Intent;scheme=trust;package=${PAQUETE_TRUST};` +
@@ -75,35 +75,21 @@ export const DESCARGAR_TRUST = 'https://trustwallet.com/download';
  * Es el respaldo de lo que la wallet manda de sí misma al conectar (su
  * `redirect`): la mayoría lo manda, y entonces manda lo suyo.
  */
-export const VUELTA: Readonly<Record<WalletMovil['id'] | 'panal', string>> = {
+export const VUELTA: Readonly<Record<WalletMovil['id'], string>> = {
   metamask: 'metamask://',
   trust: 'trust://',
-  panal: 'panal://',
 };
 
 /**
- * La app de Panal para Android, como wallet de esta web.
+ * La app de Panal para Android: el APK directo (`lat.panal.app`), que es la
+ * que tiene pagos (la de Google Play no paga ni cobra), y la página para
+ * bajarla si no está.
  *
- * No está en `WALLETS_MOVIL` a propósito: esa lista la usa también la app para
- * ofrecer wallets de fuera, y ofrecerse a sí misma sería un botón que abre la
- * app que ya está abierta.
- *
- * El enlace es un `intent:` de Chrome para Android y no un `panal://` a secas:
- * si la app no está instalada, un esquema propio deja un error del navegador,
- * y el `intent:` cae en `browser_fallback_url`, que es la página para
- * descargarla. Lleva el paquete del APK directo (`lat.panal.app`) porque es la
- * única que firma para la web: la de Google Play no puede cobrar ni pagar.
+ * La app ya no hace de wallet de esta web: de aquí solo sale «Abrir en la
+ * app» para un trato (`enlaceTratoEnApp`). No está en `WALLETS_MOVIL`.
  */
 export const PAQUETE_APP_PANAL = 'lat.panal.app';
 export const DESCARGAR_APP_PANAL = 'https://panal.lat/app';
-
-export function enlaceAppPanal(uri: string): string {
-  return (
-    `intent://wc?uri=${encodeURIComponent(uri)}` +
-    `#Intent;scheme=panal;package=${PAQUETE_APP_PANAL};` +
-    `S.browser_fallback_url=${encodeURIComponent(DESCARGAR_APP_PANAL)};end`
-  );
-}
 
 /**
  * Abrir un trato en la app (`/trato/:id` → `panal://trato/<id>?k=<clave>`).

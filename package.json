@@ -31,7 +31,6 @@
     "test:movil-firmas": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-firmas.ts",
     "test:movil-base": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-base.ts",
     "test:poscuantico-web": "tsx scripts/test-poscuantico-web.ts",
-    "test:poscuantico-puente": "tsx --tsconfig movil/tsconfig.json scripts/test-poscuantico-puente.ts",
     "test:movil-wallets": "tsx scripts/test-movil-wallets.ts",
     "test:pino-wc": "tsx scripts/test-pino-wc.ts",
     "preview": "vite preview"

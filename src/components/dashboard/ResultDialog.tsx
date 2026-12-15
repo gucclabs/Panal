@@ -21,7 +21,7 @@ import { AlertTriangle, BadgeCheck, FileDown, Loader2, Lock, RefreshCw, ShieldX 
 import { keccak256, toBytes, type Address } from 'viem';
 import { esTextoCifrado } from '@panal/sdk';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
-import { miClave, faltaLaSemilla, abrirTexto, abrirBytes, hayAbridorPoscuantico, tengoMiClave } from '@/lib/cifrado';
+import { miClave, faltaLaSemilla, abrirTexto, abrirBytes } from '@/lib/cifrado';
 import { useSignMessage } from 'wagmi';
 import {
   PANAL_REGISTRY_ADDRESS,
@@ -172,13 +172,6 @@ export default function ResultDialog({ task }: { task: RealTask }) {
     if (!address) return;
     try {
       setPhase('signing');
-      // Con la app de Panal de wallet, la clave de cifrado se pide A LA VEZ que
-      // la firma de leer: le llegan juntas y se firman seguidas, sin volver al
-      // navegador entre una y otra (Chrome no deja reabrir la app sin un toque).
-      // Lo que falle aquí se vuelve a pedir al abrir el texto, como siempre.
-      if (hayAbridorPoscuantico() && !tengoMiClave(address as Address)) {
-        void miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje })).catch(() => undefined);
-      }
       // La firma caduca, y la caducidad va dentro de lo firmado. Se guarda con
       // ella porque el agente la necesita para reconstruir el mensaje, y porque
       // la MISMA firma abre luego cada archivo de la entrega.

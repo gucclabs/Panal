@@ -21,6 +21,20 @@ export const GENERIC_INJECTED_ID = 'injected';
 /** ID del conector de WalletConnect. */
 export const WALLETCONNECT_ID = 'walletConnect';
 
+/**
+ * ¿Esta sesión de WalletConnect es con la app de Panal haciendo de wallet de
+ * la web? Hasta la 2.59.0 la app lo hacía, y aprobaba siempre su método propio
+ * `panal_abrirPoscuantico`; ninguna otra wallet lo aprueba. Desde la 2.60.0 ya
+ * no lo hace, y la web cierra esas sesiones (`WalletProvider`): una que quedó
+ * de antes se quedaría sin nadie que conteste, y con una app sin actualizar
+ * seguiría hablando con lo que se quitó.
+ */
+export function esSesionConLaApp(
+  p: { session?: { namespaces?: Record<string, { methods?: string[] } | undefined> } } | null | undefined,
+): boolean {
+  return Object.values(p?.session?.namespaces ?? {}).some((n) => !!n?.methods?.includes('panal_abrirPoscuantico'));
+}
+
 /** Lo que se necesita de un conector para decidir si se ofrece. */
 export interface ConectorOfrecible {
   id: string;

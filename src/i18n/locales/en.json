@@ -603,8 +603,7 @@
       "si": "End-to-end encrypted: only {{name}} and you can read this job and its files. Not even Panal.",
       "no": "{{name}} hasn’t turned on encryption yet: Panal’s mailbox will be able to read this job.",
       "error": "Encryption couldn’t be set up. Nothing has been paid; try again.",
-      "poscuanticoParcial": "{{name}}'s part also gets post-quantum protection. Yours doesn't: a browser wallet can't hold the seed it needs. To protect yours too, hire from the Panal app or connect it as this site's wallet (with a 12-word wallet).",
-      "poscuanticoEntero": "Both parts also get post-quantum protection: {{name}}'s and yours, which the Panal app connected as your wallet will open."
+      "poscuanticoParcial": "{{name}}'s part also gets post-quantum protection. Yours doesn't: a browser wallet can't hold the seed it needs. To protect yours too, hire from the Panal app, with a 12-word wallet."
     },
     "porTarea": "{{price}} {{symbol}}/task",
     "moneda": "Pay in",
@@ -941,6 +940,7 @@
     "chooseWallet": "Choose your wallet",
     "chooseWalletDesc": "Several EVM wallets were detected. Pick which one to connect to Panal (Monad and Base).",
     "connectError": "Could not connect the wallet. Please try again.",
+    "appYaNoEsWallet": "The Panal app no longer connects as this website's wallet. Connect another wallet here, or use the app directly.",
     "chartAria": "Balance evolution over 30 days",
     "qrAria": "QR code of the address",
     "switchNetwork": "Switch to {{red}}",
@@ -966,8 +966,6 @@
       "copy": "Copy link",
       "copied": "Link copied",
       "openIn": "Open in {{name}}",
-      "openPanal": "Open in the Panal app",
-      "panalHint": "Sign with your phone's own wallet. If you don't have the app, it takes you to download it.",
       "qrAlt": "Connection QR code"
     },
     "firma": {
@@ -3117,6 +3115,7 @@
       "comprimidoConProgramas": "There are programs or scripts inside: {{detalle}}.",
       "comprimidoCerrado": "It's password-protected: its contents can't be checked.",
       "comprimidoOpaco": "It's a {{detalle}} archive: its contents can't be checked.",
+      "comprimidoAnidado": "There are archives inside that weren't checked: {{detalle}}.",
       "comprimidoBomba": "Unpacked it would take {{detalle}}: it can fill your disk.",
       "ilegible": "Its contents couldn't be checked."
     }
@@ -3701,9 +3700,9 @@
     }
   },
   "cifradoPq": {
-    "enLaApp": "This is encrypted with your account's post-quantum key, and this browser doesn't have its seed. Open it in the Panal app, or connect the app as this website's wallet and accept on the phone when it asks: your 12 words never leave it.",
-    "activaEnLaApp": "Post-quantum protection on: the app turned it on with your 12 words. What's encrypted for you with it opens in the app, or here if you connect the app as your wallet: it will ask you to accept on the phone, and your words never leave it.",
-    "soloClasico": "Your encryption is the classic kind: this account has no post-quantum key, because a browser wallet can't hold its seed. To get one, use this same account in the Panal app as a 12-word wallet: it turns on by itself there, and then you can connect the app as this site's wallet."
+    "enLaApp": "This is encrypted with your account's post-quantum key, and this browser doesn't have its seed. Open it in the Panal app: your 12 words never leave the phone.",
+    "activaEnLaApp": "Post-quantum protection on: the app turned it on with your 12 words. What's encrypted for you with it opens in the app, and your words never leave the phone.",
+    "soloClasico": "Your encryption is the classic kind: this account has no post-quantum key, because a browser wallet can't hold its seed. To get one, use this same account in the Panal app as a 12-word wallet: it turns on by itself there."
   },
   "pasos": {
     "titulo": "Job {{n}}: steps and transactions",

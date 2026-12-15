@@ -10,31 +10,29 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Los enlaces `panal://` y la vuelta al navegador.
+ * Los enlaces `panal://trato/…`: abrir en la app un trato que llegó al
+ * navegador del teléfono (`movil/src/lib/enlaceDeTrato.ts`).
  *
- * Es lo que hace falta para que la app sirva de wallet a panal.lat abierta en
- * el Chrome del teléfono (`movil/src/lib/puente.ts`):
+ * La web ofrece «Abrir en la app» en la página de un trato. Con la app
+ * cerrada el enlace llega en el intent con el que arranca (`inicial`); con la
+ * app ya abierta, en uno nuevo (`enlace`), porque la actividad es
+ * `singleTask` y Android no crea otra.
  *
- *   - LLEGAR. La web abre `panal://wc?uri=…` para conectar y `panal://` a
- *     secas para que la app salga al frente cuando hay algo que firmar. Con la
- *     app cerrada el enlace llega en el intent con el que arranca
- *     (`inicial`); con la app ya abierta, en uno nuevo (`enlace`), porque la
- *     actividad es `singleTask` y Android no crea otra.
- *
- *   - VOLVER. Después de firmar, `volver` manda la app al fondo y queda
- *     delante lo que hubiera debajo, que es el navegador desde el que se vino.
- *     Es lo que hacen las wallets: la persona no tiene que buscar la pestaña.
+ * Aquí solo pasan los de un trato. Antes también llegaba `panal://wc?uri=…`,
+ * con el que panal.lat se conectaba a esta app como wallet por WalletConnect;
+ * eso se quitó, y un enlace que no es de un trato ni se le pasa a la página.
  *
  * No se usa el plugin `@capacitor/app`, que lo trae hecho, porque además se
  * queda con el botón ATRÁS, y ése lo lleva `MainActivity` a propósito.
  *
- * Solo en el APK directo: la app de Google Play no puede pagar ni cobrar
- * consultas, así que tampoco firma pagos para la web.
+ * Solo en el APK directo: en la app de Google Play no hay pagos, así que
+ * tampoco se abren tratos desde fuera.
  */
 @CapacitorPlugin(name = "Enlaces")
 public class Enlaces extends Plugin {
 
     private static final String ESQUEMA = "panal";
+    private static final String DE_UN_TRATO = "trato";
 
     /** El enlace con el que se abrió la app, una sola vez: después ya no es nuevo. */
     @PluginMethod
@@ -45,17 +43,10 @@ public class Enlaces extends Plugin {
         if (url != null) {
             r.put("url", url);
             // Gastado: si la actividad se recrea (girar la pantalla, volver de
-            // segundo plano), el mismo intent no debe volver a emparejar.
+            // segundo plano), el mismo intent no debe volver a abrir el trato.
             intent.setData(null);
         }
         call.resolve(r);
-    }
-
-    /** Al fondo: delante queda el navegador desde el que se vino. */
-    @PluginMethod
-    public void volver(PluginCall call) {
-        if (getActivity() != null) getActivity().moveTaskToBack(true);
-        call.resolve();
     }
 
     @Override
@@ -69,10 +60,11 @@ public class Enlaces extends Plugin {
         notifyListeners("enlace", r, true);
     }
 
+    /** Solo `panal://trato/…`; cualquier otro enlace se queda aquí. */
     private static String enlaceDe(Intent intent) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
         Uri datos = intent.getData();
-        if (datos == null || !ESQUEMA.equals(datos.getScheme())) return null;
+        if (datos == null || !ESQUEMA.equals(datos.getScheme()) || !DE_UN_TRATO.equals(datos.getHost())) return null;
         return datos.toString();
     }
 }

@@ -29,11 +29,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import QRCode from 'qrcode';
-import { Check, Copy, Hexagon, Loader2, Smartphone } from 'lucide-react';
+import { Check, Copy, Loader2, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { VUELTA, WALLETS_MOVIL, enlaceAppPanal, enlaceWallet, esAndroid, esMovil } from '@/lib/deepLinks';
+import { VUELTA, WALLETS_MOVIL, enlaceWallet, esMovil } from '@/lib/deepLinks';
 import { olvidarWallet, recordarWallet } from '@/lib/vueltaWallet';
 
 export interface WalletConnectDialogProps {
@@ -55,7 +55,6 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
   const [qr, setQr] = useState<{ uri: string; dataUrl: string } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const movil = esMovil();
-  const android = esAndroid();
 
   // El QR solo hace falta en escritorio, y se regenera si la URI cambia: una
   // sesión caducada y su QR viejo se parecen demasiado.
@@ -117,24 +116,6 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
             </div>
           ) : movil ? (
             <div className="flex w-full flex-col gap-3">
-              {android && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    recordarWallet(VUELTA.panal);
-                    window.location.href = enlaceAppPanal(uri);
-                  }}
-                  className="flex w-full items-center gap-3 rounded-xl border border-honey/50 bg-honey/10 px-4 py-3 text-left transition-colors hover:bg-honey/15"
-                >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-honey/20 text-honey">
-                    <Hexagon className="size-4.5" aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-ink">{t('wallet.wc.openPanal')}</span>
-                    <span className="block text-[0.75rem] leading-snug text-ink-3">{t('wallet.wc.panalHint')}</span>
-                  </span>
-                </button>
-              )}
               {WALLETS_MOVIL.map((w) => (
                 <Button
                   key={w.id}

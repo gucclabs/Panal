@@ -84,10 +84,13 @@ const sha = async (b) => Array.from(new Uint8Array(await crypto.subtle.digest('S
     const revision = await sdk.revisarArchivoGrande('video.mp4', sdk.fuenteDeBlob(bajado), 'video/mp4');
     check('la revisión a pedazos lee el Blob', revision.veredicto === 'limpio', JSON.stringify(revision.motivos));
 
-    // Por la conversación, como manda la web un archivo de 30 MB.
+    // Por la conversación, no: allí el tope volvió a 25 MB (los grandes van
+    // en el encargo o en la entrega), y el buzón lo dice antes de subir nada.
     const foto = new Blob([plano.subarray(0, 30 * 1024 * 1024)]);
-    const r = await sdk.subirArchivoGrande({ base: C.base, taskId: 7n, para: 'conversacion', archivo: sdk.fuenteDeBlob(foto), destinatarios: C.para, cabeceras: () => C.credConversacion });
-    check('y 30 MB por la conversación', /^0x[0-9a-f]{64}$/.test(r.hash));
+    const porLaConversacion = await sdk
+      .subirArchivoGrande({ base: C.base, taskId: 7n, para: 'conversacion', archivo: sdk.fuenteDeBlob(foto), destinatarios: C.para, cabeceras: () => C.credConversacion })
+      .then(() => 'subido', (e) => String(e && e.message));
+    check('y 30 MB por la conversación, no: allí el tope es 25 MB', /403/.test(porLaConversacion), porLaConversacion);
   } catch (err) {
     check('sin excepciones', false, (err && err.stack) || err);
   }

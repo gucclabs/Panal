@@ -12,6 +12,7 @@ import ProveedorWallet from '~/ProveedorWallet';
 import App from '~/App';
 import { prepararLlavero } from '~/lib/llavero';
 import { prepararPoscuantica } from '~/lib/poscuantica';
+import { limpiarLaCache } from '~/lib/cacheTemporal';
 import '~/estilos.css';
 
 const cola = new QueryClient({
@@ -30,6 +31,8 @@ const cola = new QueryClient({
 // que se pinta igual.
 // La semilla poscuántica sale de la sesión: la fuente se pone antes de abrir ninguna.
 prepararPoscuantica();
+// Lo que se compartió hace más de una hora no se queda en la caché.
+void limpiarLaCache();
 void prepararLlavero().finally(() => pintar());
 
 function pintar(): void {

@@ -5,8 +5,7 @@
  * pantalla pide Base (`switchChain`) y todo —firmar, estimar el gas, leer—
  * va a Base hasta que se pida Monad otra vez. Al desconectar vuelve a Monad.
  *
- * Aparte del conector para que el puente de WalletConnect la cambie (firma lo
- * que pide la web en la cadena que la web dice) sin cargar wagmi.
+ * Aparte del conector (`conector.ts`) para poder leerla sin cargar wagmi.
  */
 import { BASE_ENABLED, activeChain } from '@/contracts/config';
 

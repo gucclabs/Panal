@@ -35,11 +35,9 @@ import {
   type GrandePreparado,
   type ParaQueGrande,
   type ProgresoDeArchivoGrande,
-  cabeceraDeArchivoGrande,
 } from '@panal/sdk';
 import type { Address } from 'viem';
 import { limpiarNombre } from '@/lib/adjuntos';
-import { hayAbridorPoscuantico, pedirPartesALaApp } from '@/lib/cifrado';
 
 export { ErrorDeArchivoGrande, esArchivoGrande, MAX_LARGE_FILE_BYTES as MAX_GRANDE_BYTES };
 export type { ParaQueGrande, ProgresoDeArchivoGrande };
@@ -245,13 +243,6 @@ export function bajadorDeGrande(o: {
   alProgresar?: (parte: number) => void;
 }): Bajador {
   return async (guardar) => {
-    // Con la poscuántica de esta cuenta y sin su semilla aquí: la app conectada
-    // abre su parte. Hace falta la cabecera, que son los primeros bytes.
-    const clave = o.secreta;
-    if (!(clave instanceof Uint8Array) && !clave.poscuantica && hayAbridorPoscuantico()) {
-      const cabecera = await cabeceraDeArchivoGrande(o.url);
-      await pedirPartesALaApp(o.yo, [{ hash: o.archivo.hash, cabecera }], o.accesos ?? []);
-    }
     return bajarArchivoGrande({
       url: o.url,
       hash: o.archivo.hash,

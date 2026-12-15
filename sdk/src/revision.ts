@@ -39,6 +39,8 @@ export type CodigoDeRevision =
   | 'comprimidoConProgramas'
   | 'comprimidoCerrado'
   | 'comprimidoOpaco'
+  /** ZIP dentro de ZIP que la revisión no abrió (un tercer nivel, pasados diez o de más de 1 MB). */
+  | 'comprimidoAnidado'
   | 'comprimidoBomba'
   | 'ilegible';
 
@@ -82,6 +84,8 @@ const INOCENTES = new Set([
   'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'txt', 'md', 'csv', 'json',
   'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'mp3', 'mp4', 'mov', 'wav', 'ogg', 'webm', 'zip',
 ]);
+/** De los inocentes, los que por dentro SON un ZIP: un .docx con forma de ZIP es lo normal. */
+const ZIP_POR_DENTRO = new Set(['zip', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp']);
 /** Scripts de npm que corren solos en `npm install`. */
 const SCRIPTS_DE_INSTALACION = ['preinstall', 'install', 'postinstall', 'prepare', 'prepublish', 'preprepare', 'postprepare'];
 
@@ -194,6 +198,12 @@ async function revisar(
   // `factura.pdf.exe`: el sistema mira la última; quien lo lee, la penúltima.
   if ((PROGRAMAS.has(ext) || SCRIPTS.has(ext) || LANZABLES.has(ext)) && INOCENTES.has(penultima)) {
     motivos.push({ codigo: 'disfrazado', detalle: `.${penultima}.${ext}` });
+  }
+  // Un ZIP con nombre de foto, de PDF o de texto: quien lo abre espera lo que
+  // dice el nombre, y dentro puede ir cualquier cosa. Los documentos de Office
+  // y de LibreOffice SÍ son ZIP por dentro: esos no se marcan.
+  if (contenido === 'zip' && INOCENTES.has(ext) && !ZIP_POR_DENTRO.has(ext)) {
+    motivos.push({ codigo: 'disfrazado', detalle: `.${ext}` });
   }
 
   if (contenido === 'pdf') revisarPdf(grande?.muestra ?? bytes, motivos);
@@ -378,6 +388,12 @@ async function revisarZip(nombre: string, b: LectorDeBytes, motivos: MotivoDeRev
   if (nombres.includes('META-INF/MANIFEST.MF') && nombres.some((n) => n.endsWith('.class'))) motivos.push({ codigo: 'programa' });
   // Un documento de Office con macros.
   if (nombres.some((n) => /(^|\/)vbaProject\.bin$/i.test(n))) motivos.push({ codigo: 'macros' });
+  // Un .docx o un .odt de verdad traen siempre su índice (`[Content_Types].xml`,
+  // `mimetype`). Sin él es un ZIP cualquiera con nombre de documento.
+  const faltaIndice =
+    (['docx', 'xlsx', 'pptx'].includes(ext) && !nombres.includes('[Content_Types].xml')) ||
+    (['odt', 'ods', 'odp'].includes(ext) && !nombres.includes('mimetype'));
+  if (faltaIndice) motivos.push({ codigo: 'disfrazado', detalle: `.${ext}` });
   // Si es un documento de Office, lo demás no aplica: no es un proyecto.
   if (nombres.includes('[Content_Types].xml') && ext !== 'zip') return;
 
@@ -430,13 +446,21 @@ async function revisarZip(nombre: string, b: LectorDeBytes, motivos: MotivoDeRev
     }
   }
 
-  // Un ZIP dentro de otro, un nivel: no hace falta más para esconder algo.
-  if (nivel < 1) {
-    for (const e of entradas.filter((x) => extension(x.nombre) === 'zip').slice(0, 10)) {
-      const datos = await leerEntrada(b, e);
-      if (datos) await revisar(e.nombre, datos, '', motivos, nivel + 1);
-    }
+  // Un ZIP dentro de otro, un nivel y los diez primeros: con eso se mira lo
+  // normal sin que un archivo hecho a propósito deje colgada la revisión. Lo
+  // que se queda SIN MIRAR —un tercer nivel, pasados los diez, o uno de más
+  // de 1 MB— se dice: no revisado no es lo mismo que limpio. Con su propio
+  // código y no como un RAR (`comprimidoOpaco`), porque el de fuera sí se
+  // revisó: un agente lo sigue abriendo. Los cifrados no, que ya salen como
+  // `comprimidoCerrado`.
+  const sinMirar: string[] = [];
+  const anidados = entradas.filter((x) => extension(x.nombre) === 'zip' && !x.cifrada);
+  for (const [i, e] of anidados.entries()) {
+    const datos = nivel < 1 && i < 10 ? await leerEntrada(b, e) : null;
+    if (datos) await revisar(e.nombre, datos, '', motivos, nivel + 1);
+    else sinMirar.push(e.nombre);
   }
+  if (sinMirar.length) motivos.push({ codigo: 'comprimidoAnidado', detalle: resumen(sinMirar) });
 }
 
 /**

@@ -15,8 +15,7 @@
  */
 import type { Address } from 'viem';
 import { clavePublicaDe, fijarFuenteDeSemillaPoscuantica, publicarMiClave } from '@/lib/cifrado';
-import { clavePoscuanticaDeSemilla, type LlavesSelladas, type PartePoscuantica } from '@panal/sdk';
-import { abrirPartesConSemilla } from '~/lib/abrirParaLaWeb';
+import { clavePoscuanticaDeSemilla } from '@panal/sdk';
 import { alAbrirSesion, cuentaViva, semillaDeLaSesion } from '~/lib/sesion';
 
 /** Una vez por cuenta y arranque: no se vuelve a mirar el buzón en cada desbloqueo. */
@@ -40,19 +39,6 @@ export async function ponerAlDiaLaPoscuantica(yo: Address): Promise<'activa' | '
   } catch {
     return 'error';
   }
-}
-
-/**
- * Lo que la web conectada pide abrir (`panal_abrirPoscuantico`, lib/puente.ts),
- * ya aceptado en la hoja: la clave de contenido de cada parte (o null si no iba
- * envuelta para esta cuenta con esta semilla), selladas para la clave de un
- * solo uso de la web. Nunca sale la semilla ni el secreto de X-Wing: solo la
- * llave de cada sobre, que es lo que la web necesita para enseñarlo.
- */
-export function abrirPartesConMiSemilla(cuenta: Address, partes: PartePoscuantica[], para: string): LlavesSelladas {
-  const semilla = semillaDeLaSesion(cuenta);
-  if (!semilla) throw new Error('esta wallet no tiene clave poscuántica: entró con su clave privada, sin 12 palabras');
-  return abrirPartesConSemilla(cuenta, partes, semilla, para);
 }
 
 /** Al arrancar la app: la fuente de la semilla y la puesta al día en cada sesión. */

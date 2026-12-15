@@ -37,7 +37,7 @@ import {
   leerEncargoDelBuzon,
   resultSignMessage,
 } from '@/lib/botEndpoint';
-import { abrirBytes, abrirTexto, clavePublicaDe, darAccesoALosArbitros, darAccesos, miClave, nombreEnBuzon, type Firmar, type ObjetoCifrable, pedirPartesALaApp } from '@/lib/cifrado';
+import { abrirBytes, abrirTexto, clavePublicaDe, darAccesoALosArbitros, darAccesos, miClave, nombreEnBuzon, type Firmar, type ObjetoCifrable } from '@/lib/cifrado';
 import { bajarGrande, urlDeGrande } from '@/lib/archivosGrandes';
 import {
   buzonDelTablon,
@@ -97,7 +97,6 @@ export async function darAccesoAlElegido(job: EncargoConReglas, agente: Address,
   const { objetos, accesos } = await reunirDelTablon(job, yo, firmar, null);
   if (objetos.length === 0) return 0;
   const mia = await miClave(yo, firmar);
-  await pedirPartesALaApp(yo, objetos, accesos);
   const nuevos = objetos.map((o) => concederAcceso(o, yo, mia, { ...suya, cuenta: agente }, accesos));
   await darAccesos(buzonDelTablon(job.id), job.id, true, nuevos, yo, firmar);
   return nuevos.length;

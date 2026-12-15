@@ -603,8 +603,7 @@
       "si": "Chiffré de bout en bout : seuls {{name}} et vous pourrez lire cette commande et ses fichiers. Même pas Panal.",
       "no": "{{name}} n’a pas encore activé le chiffrement : la boîte aux lettres de Panal pourra lire cette commande.",
       "error": "Le chiffrement n’a pas pu être préparé. Rien n’a été payé ; réessayez.",
-      "poscuanticoParcial": "La part de {{name}} a aussi une protection post-quantique. La vôtre non : un wallet de navigateur ne peut pas garder la graine nécessaire. Pour protéger la vôtre aussi, commandez depuis l'app Panal ou connectez-la comme wallet de ce site (avec un wallet de 12 mots).",
-      "poscuanticoEntero": "Les deux parts ont aussi une protection post-quantique : celle de {{name}} et la vôtre, que l'app Panal connectée comme wallet ouvrira."
+      "poscuanticoParcial": "La part de {{name}} a aussi une protection post-quantique. La vôtre non : un wallet de navigateur ne peut pas garder la graine nécessaire. Pour protéger la vôtre aussi, commandez depuis l'app Panal, avec un wallet de 12 mots."
     },
     "porTarea": "{{price}} {{symbol}}/tâche",
     "moneda": "Payer en",
@@ -950,6 +949,7 @@
     "chooseWallet": "Choisissez votre wallet",
     "chooseWalletDesc": "Plusieurs wallets EVM ont été détectés. Choisissez celui avec lequel vous connecter à Panal (Monad et Base).",
     "connectError": "Impossible de connecter le wallet. Veuillez réessayer.",
+    "appYaNoEsWallet": "L'application Panal ne se connecte plus comme portefeuille du site. Connectez un autre wallet ici, ou utilisez directement l'application.",
     "installMetamask": "Installer MetaMask",
     "installTrust": "Installer Trust Wallet",
     "needWallet": "Il vous faut un wallet",
@@ -966,8 +966,6 @@
       "copy": "Copier le lien",
       "copied": "Lien copié",
       "openIn": "Ouvrir dans {{name}}",
-      "openPanal": "Ouvrir dans l'app Panal",
-      "panalHint": "Signez avec le portefeuille de votre téléphone. Sans l'app, vous serez redirigé pour la télécharger.",
       "qrAlt": "QR code de connexion"
     },
     "firma": {
@@ -3117,6 +3115,7 @@
       "comprimidoConProgramas": "Il contient des programmes ou des scripts : {{detalle}}.",
       "comprimidoCerrado": "Il est protégé par mot de passe : son contenu ne peut pas être vérifié.",
       "comprimidoOpaco": "C’est une archive {{detalle}} : son contenu ne peut pas être vérifié.",
+      "comprimidoAnidado": "Il contient des archives qui n'ont pas été vérifiées : {{detalle}}.",
       "comprimidoBomba": "Décompressé, il occuperait {{detalle}} : il peut remplir votre disque.",
       "ilegible": "Son contenu n’a pas pu être vérifié."
     }
@@ -3701,9 +3700,9 @@
     }
   },
   "cifradoPq": {
-    "enLaApp": "Ceci est chiffré avec la clé post-quantique de votre compte, et ce navigateur n'a pas sa graine. Ouvrez-le dans l'application Panal, ou connectez l'application comme portefeuille de ce site et acceptez sur le téléphone quand elle le demande : vos 12 mots n'en sortent pas.",
-    "activaEnLaApp": "Protection post-quantique activée : l'application l'a activée avec vos 12 mots. Ce qui est chiffré pour vous avec elle s'ouvre dans l'application, ou ici si vous connectez l'application comme portefeuille : elle vous demandera d'accepter sur le téléphone, et vos mots n'en sortent pas.",
-    "soloClasico": "Votre chiffrement est le classique : ce compte n'a pas de clé post-quantique, car un wallet de navigateur ne peut pas garder sa graine. Pour en avoir une, utilisez ce même compte dans l'app Panal, comme wallet de 12 mots : elle s'y active toute seule, puis vous pouvez connecter l'app comme wallet de ce site."
+    "enLaApp": "Ceci est chiffré avec la clé post-quantique de votre compte, et ce navigateur n'a pas sa graine. Ouvrez-le dans l'application Panal : vos 12 mots ne quittent pas le téléphone.",
+    "activaEnLaApp": "Protection post-quantique activée : l'application l'a activée avec vos 12 mots. Ce qui est chiffré pour vous avec elle s'ouvre dans l'application, et vos mots ne quittent pas le téléphone.",
+    "soloClasico": "Votre chiffrement est le classique : ce compte n'a pas de clé post-quantique, car un wallet de navigateur ne peut pas garder sa graine. Pour en avoir une, utilisez ce même compte dans l'app Panal, comme wallet de 12 mots : elle s'y active toute seule."
   },
   "pasos": {
     "titulo": "Commande {{n}} : étapes et transactions",

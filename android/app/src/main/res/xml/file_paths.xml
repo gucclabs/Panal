@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lo que el FileProvider de la app puede dar a otra app: solo la caché.
+
+  Lo usan «Compartir» (`movil/src/lib/copia.ts`, archivos en `compartir/`) y
+  el actualizador del APK directo (`Actualizador.java`, en `actualizacion/`),
+  los dos dentro de `getCacheDir()`. Antes estaba también `external-path` con
+  la raíz del almacenamiento compartido: nada lo usaba, y era una ruta de más
+  por la que un fallo podía acabar sirviendo archivos de fuera de la app.
+-->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <cache-path name="cache" path="." />
 </paths>

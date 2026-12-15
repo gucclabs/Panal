@@ -202,6 +202,11 @@ pe.set([0x50, 0x45, 0, 0], 0x40);
 const factura = await leerAdjuntos([{ name: 'factura.pdf', bytes: pe }]);
 check('un programa con nombre de factura no se abre', factura.texto.includes('por dentro es un programa'), factura.texto);
 check('  y se pide avisar al cliente', factura.texto.includes('Avísale al cliente'));
+// Un ZIP con otro ZIP en el tercer nivel: la revisión avisa de lo que no miró
+// (`comprimidoAnidado`), pero el de fuera sí se revisó y el agente lo abre.
+const fondo = zipA([{ nombre: 'fondo.zip', datos: zipA([{ nombre: 'nota.txt', datos: bytes('hola') }]) }]);
+const anidado = await leerAdjuntos([{ name: 'envoltorio.zip', bytes: zipA([{ nombre: 'medio.zip', datos: fondo }, { nombre: 'leeme.txt', datos: bytes('LEEME-DE-FUERA') }]) }]);
+check('un ZIP con comprimidos dentro sin revisar se sigue abriendo', anidado.texto.includes('LEEME-DE-FUERA') && !anidado.texto.includes('no abre'), anidado.texto);
 const exe = await leerAdjuntos([{ name: 'setup.exe', bytes: pe }]);
 check('un programa que dice serlo, tampoco', exe.texto.includes('un agente no abre programas'), exe.texto);
 

@@ -13,6 +13,18 @@
  * NINGÚN aviso mueve dinero: cada movimiento necesita una firma y desde una
  * notificación no se puede firmar. Por eso las acciones son «ver» y «revisar».
  *
+ * QUÉ PUEDE DECIR UN AVISO. El número del encargo, el importe y el plazo: lo
+ * que hace falta para saber que hay que abrir la app. El TEXTO DEL ENCARGO,
+ * nunca. Una notificación sale de la app: se ve en la pantalla de bloqueo, se
+ * queda en el historial de notificaciones de Android, llega al reloj y la lee
+ * cualquier app con acceso a las notificaciones. Y ese texto puede ir cifrado
+ * en la cadena precisamente para que no lo lea nadie más que el agente.
+ *
+ * El plugin ya marca cada aviso como privado (`VISIBILITY_PRIVATE`, y el canal
+ * no lo pisa): si el teléfono tiene puesto «ocultar contenido sensible», en la
+ * pantalla de bloqueo sale solo «Panal». Eso depende de un ajuste que decide
+ * cada persona; lo de arriba no.
+ *
  * Sin el plugin nativo (en el navegador, o si no está instalado) esto no falla:
  * no hace nada. La app tiene que funcionar igual.
  */

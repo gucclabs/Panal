@@ -23,7 +23,7 @@ import {
   urlDeBuzon,
   type Credencial,
 } from '@/lib/botEndpoint';
-import { clavePublicaDe, comoDestinatarioAqui, miClave, nombreEnBuzon, pedirPartesALaApp, abrirBytes } from '@/lib/cifrado';
+import { clavePublicaDe, comoDestinatario, miClave, nombreEnBuzon, abrirBytes } from '@/lib/cifrado';
 import { appendFilesManifest, type DeliveredFile } from '@/lib/deliveredFiles';
 import type { Adjunto } from '@/lib/adjuntos';
 import { GrandesSinClave, credencialQueSeRenueva, subirGrandes, type Grande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
@@ -56,7 +56,6 @@ export async function leerLoPedido(p: { botUrl: string; taskId: bigint; yo: Addr
     // Cifrado para esta cuenta: se abre aquí, con su clave. El texto en claro
     // no sale del dispositivo.
     const clave = await miClave(p.yo, p.firmar);
-    await pedirPartesALaApp(p.yo, [texto]);
     return { texto: descifrarTexto(texto, p.yo, clave), cifrado: true, cred };
   }
   return { texto, cifrado: false, cred };
@@ -119,7 +118,7 @@ export async function entregarEnBuzon(p: {
   const suClave = await clavePublicaDe(p.cliente);
   if (grandes.length > 0 && !suClave) throw new GrandesSinClave();
   const para: Destinatario[] | null = suClave
-    ? [{ ...suClave, cuenta: p.cliente }, await comoDestinatarioAqui(p.yo, await miClave(p.yo, p.firmar))]
+    ? [{ ...suClave, cuenta: p.cliente }, comoDestinatario(p.yo, await miClave(p.yo, p.firmar))]
     : null;
   const entregados: DeliveredFile[] = [];
   for (const a of p.adjuntos) {

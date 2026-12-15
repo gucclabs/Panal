@@ -62,6 +62,7 @@ import { textos } from '~/i18n/idiomas';
 import { capaDelChip, type CapaSegura, type Sobre } from '~/lib/secureKey';
 import { semillaDePalabras } from '~/lib/semillaDePalabras';
 import { CLAVE_HUELLA } from '~/lib/huella';
+import { leerReloj, type Reloj } from '~/lib/reloj';
 
 const CLAVE = 'panal:llavero:v1';
 
@@ -381,23 +382,40 @@ export async function crearLlavero(pin: string): Promise<Llave> {
  * esperas, a partir del décimo fallo cada intento cuesta una hora, y probarlas
  * todas pasa de cien años. Los cinco primeros no esperan: equivocarse al
  * teclear es normal.
+ *
+ * Las esperas se miden con el reloj del arranque (`reloj.ts`), no con la hora
+ * del teléfono: esa se adelanta en Ajustes, y adelantarla se saltaba la
+ * espera. Ver `faltaParaProbar`.
  */
 const CLAVE_FALLOS = 'panal:llavero:fallos:v1';
 const ESPERAS_MS = [30_000, 60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000, 60 * 60_000];
 const LIBRES = 5;
 
-interface Fallos {
+export interface Fallos {
   n: number;
+  /** La hora de pared del último fallo: solo cuenta sin reloj del arranque. */
   ultimo: number;
+  /** El reloj del arranque en el último fallo, si lo había. */
+  desdeArranque?: number;
 }
 
 function leerFallos(): Fallos {
   try {
     const f = JSON.parse(localStorage.getItem(CLAVE_FALLOS) ?? 'null') as Partial<Fallos> | null;
-    return f && Number.isFinite(f.n) && Number.isFinite(f.ultimo) ? { n: Number(f.n), ultimo: Number(f.ultimo) } : { n: 0, ultimo: 0 };
+    if (!f || !Number.isFinite(f.n) || !Number.isFinite(f.ultimo)) return { n: 0, ultimo: 0 };
+    const leido: Fallos = { n: Number(f.n), ultimo: Number(f.ultimo) };
+    if (Number.isFinite(f.desdeArranque) && Number(f.desdeArranque) >= 0) leido.desdeArranque = Number(f.desdeArranque);
+    return leido;
   } catch {
     return { n: 0, ultimo: 0 };
   }
+}
+
+/** Un fallo más, con la hora de los dos relojes. */
+function fallo(n: number, r: Reloj): Fallos {
+  const f: Fallos = { n, ultimo: r.pared };
+  if (r.desdeArranque !== undefined) f.desdeArranque = r.desdeArranque;
+  return f;
 }
 
 function guardarFallos(f: Fallos | null): void {
@@ -416,18 +434,41 @@ export function esperaTrasFallos(n: number): number {
 }
 
 /**
- * Cuánto falta para poder probar otro PIN, en ms (0: ya se puede).
- * Un reloj que vuelve atrás no acorta la espera: cuenta entera desde ahora.
+ * Cuánto falta para probar otro PIN tras estos fallos, según este reloj, en
+ * ms (0: ya se puede). Pura: `corregir`, si viene, es lo que hay que guardar.
+ *
+ * Con el reloj del arranque en el fallo y ahora, lo que ha pasado es, como
+ * poco:
+ *   - si la lectura de ahora es mayor, la diferencia. En el mismo arranque es
+ *     exacta; si entre medias se reinició, se queda corta (pasó también lo de
+ *     antes de reiniciar) y se espera de más, nunca de menos;
+ *   - si es menor, el teléfono se reinició: lo que lleva encendido, porque el
+ *     fallo fue antes de encender. Reiniciar no salta nada.
+ * La hora del teléfono no entra en la cuenta. Tampoco el contador de
+ * arranques del sistema: se cambia con `adb` y fingiría un reinicio.
+ *
+ * Sin reloj del arranque en alguno de los dos lados (el navegador, o un fallo
+ * guardado por una versión anterior), la hora de pared, como antes: un reloj
+ * que vuelve atrás no acorta la espera, cuenta entera desde ahora.
  */
-export function esperaDelPin(ahora = Date.now()): number {
-  const f = leerFallos();
+export function faltaParaProbar(f: Fallos, r: Reloj): { falta: number; corregir?: Fallos } {
   const espera = esperaTrasFallos(f.n);
-  if (!espera) return 0;
-  if (ahora < f.ultimo) {
-    guardarFallos({ n: f.n, ultimo: ahora });
-    return espera;
+  if (!espera) return { falta: 0 };
+  if (f.desdeArranque !== undefined && r.desdeArranque !== undefined) {
+    const pasado = r.desdeArranque >= f.desdeArranque ? r.desdeArranque - f.desdeArranque : r.desdeArranque;
+    return { falta: Math.max(0, espera - pasado) };
   }
-  return Math.max(0, f.ultimo + espera - ahora);
+  if (r.pared < f.ultimo) return { falta: espera, corregir: { ...f, ultimo: r.pared } };
+  return { falta: Math.max(0, f.ultimo + espera - r.pared) };
+}
+
+/** Cuánto falta para poder probar otro PIN, en ms (0: ya se puede). */
+export async function esperaDelPin(): Promise<number> {
+  const f = leerFallos();
+  if (!esperaTrasFallos(f.n)) return 0;
+  const { falta, corregir } = faltaParaProbar(f, await leerReloj());
+  if (corregir) guardarFallos(corregir);
+  return falta;
 }
 
 /**
@@ -438,7 +479,7 @@ export function esperaDelPin(ahora = Date.now()): number {
 export async function abrir(pin: string, o: { deHuella?: boolean } = {}): Promise<Llave | null> {
   const g = leer();
   if (!g) return null;
-  if (!o.deHuella && esperaDelPin() > 0) return null;
+  if (!o.deHuella && (await esperaDelPin()) > 0) return null;
   const llave = await derivar(pin, deBase64(g.sal));
   let bien = false;
   try {
@@ -447,7 +488,7 @@ export async function abrir(pin: string, o: { deHuella?: boolean } = {}): Promis
     bien = false;
   }
   if (bien) guardarFallos(null);
-  else if (!o.deHuella) guardarFallos({ n: leerFallos().n + 1, ultimo: Date.now() });
+  else if (!o.deHuella) guardarFallos(fallo(leerFallos().n + 1, await leerReloj()));
   return bien ? llave : null;
 }
 

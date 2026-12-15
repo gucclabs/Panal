@@ -551,7 +551,7 @@ const FORMA_DE_TRATO = /^Panal · (trato [0-9a-f]{32}|tratos: (bloqueo|desbloque
  */
 const MENSAJE_DE_BANDEJA = /^Panal · mis tratos\nCuenta: (0x[0-9a-f]{40})\nHasta: \d+$/;
 
-/** Si un texto es de un trato: el puente lo enseña entero y lo arma al aceptar. */
+/** Si un texto es de un trato (las firmas de ofertas, aceptaciones y cancelaciones). */
 export function esMensajeDeTrato(texto: string): boolean {
   return FORMA_DE_TRATO.test(texto);
 }

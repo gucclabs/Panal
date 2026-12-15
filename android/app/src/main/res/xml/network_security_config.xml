@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Las conexiones de la app, por escrito: solo HTTPS, y solo con las
+  autoridades de certificados del sistema.
+
+  Con `targetSdk` 28 o más esto ya es lo que hace Android por defecto, y
+  `capacitor.config.ts` pide lo mismo (`cleartext: false`). Se escribe igual
+  para que no dependa de un valor por defecto: una librería que declare
+  `usesCleartextTraffic`, o un certificado instalado a mano en el teléfono
+  (los de usuario, con los que se espía el tráfico), no cambian nada aquí.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

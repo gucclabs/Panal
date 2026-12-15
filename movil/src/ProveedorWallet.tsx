@@ -8,7 +8,6 @@ import { CADENA_PRINCIPAL, esCadenaDePanal } from '@/contracts/config';
 import { WALLETCONNECT_ID } from '@/lib/wallets';
 import HojaWallet from '~/componentes/HojaWallet';
 import AvisoFirma from '~/componentes/AvisoFirma';
-import HojaPuente from '~/componentes/HojaPuente';
 import { abrirFuera } from '~/lib/wallets';
 import { PIDE_FIRMA, enlaceDeVuelta, olvidarWallet, walletRecordada } from '~/lib/regreso';
 import type { Redireccion } from '~/lib/regreso';
@@ -309,7 +308,7 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
         // Con la huella, un PIN que no abre es un PIN guardado que ya no vale
         // (el llavero se rehízo con otro). Fuera, para no volver a usarlo.
         if (deHuella) huella.desactivar();
-        const espera = deHuella ? 0 : esperaDelPin();
+        const espera = deHuella ? 0 : await esperaDelPin();
         setErrorPin(deHuella ? T.huella.yaNoVale : espera > 0 ? T.llavero.pinEspera(cuantoFalta(espera)) : T.llavero.pinMalo);
         return;
       }
@@ -801,9 +800,6 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
       {/* Con la wallet del teléfono no hay a dónde ir: se firma aquí. */}
       <AvisoFirma visible={firmando && !sesion.abierta} enlace={vuelta} />
 
-      {/* La app como wallet de panal.lat abierta en el navegador: conectar y
-          cada firma que pida la web. Espera a que se haya puesto el PIN. */}
-      <HojaPuente esperandoPin={!!pidiendoPin} />
     </WalletContext.Provider>
   );
 }
