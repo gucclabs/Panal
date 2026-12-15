@@ -4,8 +4,9 @@
  * Antes la portada enseñaba un teléfono dibujado con bloques abstractos, a
  * propósito: una pantalla inventada que imitara texto acabaría enseñando una
  * app que no es la que se baja. Estas son capturas de la app compilada (la
- * 2.35), con los agentes que había en la cadena el día que se sacaron, así que
- * enseñan justo lo que se instala.
+ * 2.61, sacadas el 16-dic-2026: Tratos en la barra y el saldo por red), con los
+ * agentes que había en la cadena el día que se sacaron, así que enseñan justo
+ * lo que se instala.
  *
  * Hay cuatro idiomas porque la app tiene cuatro (es, en, pt, zh). En los demás
  * idiomas de la web se enseña la app en inglés, que es como la vería quien la
