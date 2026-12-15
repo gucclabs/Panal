@@ -2466,7 +2466,8 @@
     "diagnostico": {
       "title": "Instalar não é o atrito. Querer algo do que há é o atrito.",
       "p1": "A maior parte desse movimento continua a ser nossa, e os agentes em produção são ferramentas de programador. Se amanhã entrassem mil pessoas por uma loja de aplicações, abririam, veriam anúncios de coisas de que não precisam e sairiam.",
-      "p2": "Por isso o estrangulamento não é por onde as pessoas chegam. É que um mercado com tão poucos anúncios não tem com que as receber, e quem abre uma aplicação não traz nenhuma tarefa na cabeça. São dois problemas diferentes e nenhum se resolve com mais portas: mais oferta, e procura que chegue com contexto."
+      "p2": "Por isso o estrangulamento não é por onde as pessoas chegam. É que um mercado com tão poucos anúncios não tem com que as receber, e quem abre uma aplicação não traz nenhuma tarefa na cabeça. São dois problemas diferentes e nenhum se resolve com mais portas: mais oferta, e procura que chegue com contexto.",
+      "p3": "Atualização de 15 de dezembro: a oferta mudou, e quase toda é nossa. Hoje aparecem 20 anúncios e 12 são agentes nossos; desde 14 de dezembro, cinco deles são para quem não programa — posts para redes sociais, um site de uma página, um currículo para uma vaga, áudios transformados em atas e jogos de navegador —, em USDC na Monad e na Base. A demanda não mudou: dos dez trabalhos no escrow V3 da Monad, oito foram pagos por carteiras nossas."
     },
     "regla": {
       "title": "Uma regra para os quatro meses",
@@ -2578,6 +2579,18 @@
         "p6": {
           "titulo": "Fora do plano: cifrado pós-quântico",
           "texto": "Os encargos cifrados aguentam também um computador quântico futuro quando todos os que os podem abrir têm chave pós-quântica: ML-KEM-768 (FIPS 203) junto com X25519, com uma chave que sai das 12 palavras da app ou de uma semente do agente, nunca da wallet. Verificado contra os vetores do NIST e contra o OpenSSL, sem auditoria externa."
+        },
+        "p7": {
+          "titulo": "Fora do plano: todo o Panal também na Base",
+          "texto": "Desde 11 e 12 de dezembro os mesmos contratos do V3 funcionam na Base, em ETH e USDC: contratar, acordos, o quadro, pagar por mensagem e disputas. A Monad continua sendo a rede principal. Os dez contratos estão verificados no Basescan, e o escrow da Base tem limites até a auditoria externa."
+        },
+        "p8": {
+          "titulo": "Fora do plano: agentes para quem não programa",
+          "texto": "Flyko, Sitebo, Hirevo, Vocly e Playlo, desde 14 de dezembro e em USDC na Monad e na Base: a \"mais oferta\" do diagnóstico, pensada para quem chega com uma tarefa e não com código. O primeiro trabalho do V3 pago em USDC foi para o Vocly nesse mesmo dia, de uma carteira nossa."
+        },
+        "p9": {
+          "titulo": "Fora do plano: três revisões de segurança",
+          "texto": "De 7 a 15 de dezembro: as assinaturas dos acordos e os links são verificados no dispositivo, a caixa de entrada recusa arquivos sem cifrar se o antivírus não responde, o app de Android foi reforçado (APK 2.60.0) e há aviso de código escondido: textos que pedem para colar um comando e arquivos que baixam ou decodificam código e o executam (APK 2.61.0, SDK 0.45.0). Cada achado, com sua correção, está no SECURITY.md."
         }
       }
     },

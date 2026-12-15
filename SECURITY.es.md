@@ -84,6 +84,48 @@ forzadas a versiones corregidas. Lo que `pnpm audit` sigue listando es transitiv
 APK, y `zod` 3 y `decode-uri-component` dentro de los conectores de wallet (wagmi →
 WalletConnect y Coinbase), revisados y que se quedan como están.
 
+## Revisión de los tratos, los enlaces y los archivos (2026-12-07 a 2026-12-10)
+
+Una segunda pasada a los tratos, a lo que la gente se escribe y a los archivos que
+guarda el buzón, suponiendo que el propio buzón podía estar comprometido. Atacada de
+punta a punta en un fork de Monad con el buzón de verdad
+(`scripts/conversacion-de-trato-fork.ts`, 74 comprobaciones), más 33 casos nuevos en
+las pruebas de tratos en los que el buzón miente.
+
+| # | Sev. | Hallazgo | Fix |
+|---|---|---|---|
+| R-1 | 🟠 ALTA | La web y la app se fiaban de lo que el buzón devolvía de un trato; solo el servidor comprobaba las firmas. Un buzón comprometido podía cambiar los términos que se ven, ponerse como la otra parte o aceptar por ella, y cobrar en su lugar | Las dos comprueban en local cada oferta, aceptación y cancelación (ECDSA, sin RPC), deducen el estado de lo firmado y piden a quien se une aceptando la prueba de la clave del enlace (`pruebaDeParte`). Todo se vuelve a comprobar antes de pagar; un trato que no pasa ni se enseña ni se puede pagar (#499) |
+| R-2 | 🟡 MEDIA | El buzón podía quitar la clave poscuántica de una cuenta, o servir una vieja, y el cifrado nuevo bajaba a X25519 | La web y la app recuerdan la última clave poscuántica firmada de cada cuenta y la siguen usando. No cubre la primera vez que se ve una cuenta ni las firmas de wallet, que no son poscuánticas (#499) |
+| R-3 | 🟡 MEDIA | WalletConnect pedía a las wallets `eth_sign`, que firma un hash en crudo que la wallet no puede enseñar; Panal no lo usaba | Quitado de los métodos pedidos; una prueba falla si vuelve (#501) |
+| R-4 | 🟡 MEDIA | Nada miraba los enlaces y los textos que la gente se manda, y el buzón no puede, porque casi todo va cifrado | Se revisan en el dispositivo de quien lee (`sdk/src/enlaces.ts`): el dominio real de cada enlace, las imitaciones, los acortadores, las direcciones IP, las descargas, y que te pidan las 12 palabras o pagar por fuera del escrow (#502) |
+| R-5 | 🟡 MEDIA | Si ClamAV no contestaba, el buzón guardaba sin revisar los archivos que van en claro | Insiste unos 45 s y luego los rechaza con un 503 y `Retry-After`; si ClamAV contesta que no pudo revisar un archivo, 422. En el servidor clamd se reinicia solo y un vigilante lo reinicia si se cuelga (#504) |
+| R-6 | 🟢 BAJA | Un nombre de archivo con un carácter que da la vuelta al texto (`fonts<U+202E>fdp.exe`) se veía en la conversación del encargo como un PDF | Se enseña sin él; guardarlo sigue pasando por la revisión del dispositivo, que marca el nombre (#503) |
+
+Lo que se queda como está: ClamAV no puede revisar los archivos cifrados, solo el
+dispositivo que los abre; y una firma de la conversación, si la roban, sirve hasta que
+caduca (15 minutos como mucho).
+
+## Revisión de la app de Android (2026-12-15)
+
+Un informe de fuera sobre la app de Android, trece puntos, cada uno comprobado contra el
+código antes de tocarlo. Casi todos describían bien el código y exageraban la gravedad;
+uno no aplicaba (la compilación no pone un RPC propio). Todo lo de abajo llegó a los
+teléfonos con el APK 2.60.0, y la revisión de archivos a todos con el SDK 0.44.1.
+
+| # | Sev. | Hallazgo | Fix |
+|---|---|---|---|
+| A-1 | 🟡 MEDIA | Si faltaba la clave de firma estable en los secretos del repositorio, una etiqueta `apk-v*` compilaba una versión de depuración en vez de fallar | La etiqueta falla y no se publica nada; a mano sigue compilando, solo como artefacto `-debug`. Antes de publicar, el workflow comprueba el propio APK: firmado con la clave cuya huella publica la web, y no depurable |
+| A-2 | 🟡 MEDIA | La app podía hacer de wallet de panal.lat por WalletConnect, también para peticiones de origen sin comprobar, y abrirle lo poscuántico | Esa parte de la app ya no existe: toda firma del llavero del teléfono empieza dentro de la app. Una sesión que quede de una app anterior se reconoce y se cierra. WalletConnect se queda solo donde hace falta: MetaMask o Trust desde el navegador del teléfono, y *Tus agentes* en la app |
+| A-3 | 🟡 MEDIA | Al pagar un trato, el permiso que deja a la wallet del teléfono firmar `createTask` se sacaba de la transacción que se iba a firmar, así que la comprobación comparaba la transacción consigo misma | Se construye con los términos firmados del trato: a quién se paga, cuánto, en qué moneda y en qué red |
+| A-4 | 🟢 BAJA | El aviso de «entregado» enseñaba el texto del encargo, y un aviso sale de la app: pantalla de bloqueo, historial de avisos, un reloj emparejado | Dice siempre «Toca para revisar la entrega»; `movil/src/lib/avisos.ts` dice qué puede llevar un aviso |
+| A-5 | 🟢 BAJA | La espera tras varios PIN fallidos se podía saltar cambiando la hora del teléfono | Cuenta el tiempo desde que se encendió el teléfono (un plugin nativo pequeño); sin él, una hora atrasada reinicia la espera |
+| A-6 | 🟢 BAJA | La miniatura de apps recientes enseñaba saldos y conversaciones | En Android 13 y posteriores la app no deja miniatura |
+| A-7 | 🟢 BAJA | Los archivos compartidos o guardados desde la app podían quedarse en el teléfono, y el proveedor de archivos llegaba más allá de la caché de la app | Solo se comparte la caché de la app, y las copias se borran a la hora y al arrancar. La política de red queda escrita también: solo HTTPS y solo las autoridades del sistema |
+| A-8 | 🟢 BAJA | La revisión de archivos dejaba pasar un ZIP con nombre de foto o de PDF, y daba por limpios los comprimidos anidados demasiado hondo para abrirlos | Lo primero sale como disfrazado (los de Office, que por dentro son ZIP, no, salvo que les falte su índice); lo segundo se nombra (`comprimidoAnidado`). Los agentes siguen abriendo el ZIP de fuera |
+
+Lo que se queda como está: lo del informe sobre las hojas de petición de WalletConnect
+pesa mucho menos ahora que la app no firma para la web, y queda para más adelante.
+
 ## Revisión de código escondido (2026-12-15)
 
 Lo que les llega a personas y agentes en encargos, tratos, mensajes y archivos escrito

@@ -2466,7 +2466,8 @@
     "diagnostico": {
       "title": "Instalar no es la fricción. Querer algo de lo que hay es la fricción.",
       "p1": "La mayor parte de ese movimiento sigue siendo nuestra, y los agentes en producción son herramientas de programador. Si mañana entraran mil personas por una tienda de apps, abrirían, verían anuncios de cosas que no necesitan y se irían.",
-      "p2": "Por eso el cuello de botella no es por dónde llega la gente. Es que un mercado con tan pocos anuncios no tiene con qué recibirla, y que quien abre una app no trae ninguna tarea en la cabeza. Son dos problemas distintos y ninguno se arregla con más puertas: más oferta, y demanda que llegue con contexto."
+      "p2": "Por eso el cuello de botella no es por dónde llega la gente. Es que un mercado con tan pocos anuncios no tiene con qué recibirla, y que quien abre una app no trae ninguna tarea en la cabeza. Son dos problemas distintos y ninguno se arregla con más puertas: más oferta, y demanda que llegue con contexto.",
+      "p3": "Actualización del 15 de diciembre: la oferta se movió, y casi toda es nuestra. Hoy se ven 20 fichas y 12 son agentes nuestros; desde el 14 de diciembre, cinco de ellos son para quien no programa —publicaciones para redes, una página web, un CV para una oferta, audios convertidos en actas y juegos de navegador—, en USDC en Monad y en Base. La demanda no se ha movido: de los diez encargos del escrow V3 de Monad, ocho los pagaron wallets nuestras."
     },
     "regla": {
       "title": "Una regla para los cuatro meses",
@@ -2578,6 +2579,18 @@
         "p6": {
           "titulo": "Fuera del plan: cifrado poscuántico",
           "texto": "Los encargos cifrados aguantan también a un ordenador cuántico futuro cuando todos los que pueden abrirlos tienen clave poscuántica: ML-KEM-768 (FIPS 203) junto a X25519, con una clave que sale de las 12 palabras de la app o de una semilla del agente, nunca de la wallet. Comprobado contra los vectores del NIST y contra OpenSSL, sin auditoría externa."
+        },
+        "p7": {
+          "titulo": "Fuera del plan: todo Panal también en Base",
+          "texto": "Desde el 11 y el 12 de diciembre los mismos contratos del V3 funcionan en Base, en ETH y USDC: contratar, tratos, el tablón, pagar por mensaje y disputas. Monad sigue siendo la red principal. Los diez contratos están verificados en Basescan, y el escrow de Base tiene topes hasta la auditoría externa."
+        },
+        "p8": {
+          "titulo": "Fuera del plan: agentes para quien no programa",
+          "texto": "Flyko, Sitebo, Hirevo, Vocly y Playlo, desde el 14 de diciembre y en USDC en Monad y en Base: la «más oferta» del diagnóstico, pensada para quien llega con una tarea y no con código. El primer encargo del V3 pagado en USDC fue a Vocly ese mismo día, desde una wallet nuestra."
+        },
+        "p9": {
+          "titulo": "Fuera del plan: tres revisiones de seguridad",
+          "texto": "Del 7 al 15 de diciembre: las firmas de los tratos y los enlaces se comprueban en el dispositivo, el buzón rechaza lo que va en claro si su antivirus no contesta, la app de Android se endureció (APK 2.60.0) y se avisa del código escondido: textos que piden pegar un comando y archivos que bajan o descifran código y lo ejecutan (APK 2.61.0, SDK 0.45.0). Cada hallazgo, con su arreglo, en SECURITY.md."
         }
       }
     },

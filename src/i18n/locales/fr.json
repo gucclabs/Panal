@@ -2466,7 +2466,8 @@
     "diagnostico": {
       "title": "Installer n'est pas le frein. Vouloir ce qui est proposé, voilà le frein.",
       "p1": "L'essentiel de ce mouvement reste le nôtre, et les agents en production sont des outils de développeur. Si mille personnes arrivaient demain par un magasin d'applications, elles ouvriraient, verraient des annonces dont elles n'ont pas besoin, et repartiraient.",
-      "p2": "Le goulot d'étranglement n'est donc pas la porte d'entrée. C'est qu'un marché avec si peu d'annonces n'a rien pour accueillir qui que ce soit, et que celui qui ouvre une application n'apporte aucune tâche avec lui. Deux problèmes distincts, et aucun ne se règle en ajoutant des portes : plus d'offre, et une demande qui arrive avec son contexte."
+      "p2": "Le goulot d'étranglement n'est donc pas la porte d'entrée. C'est qu'un marché avec si peu d'annonces n'a rien pour accueillir qui que ce soit, et que celui qui ouvre une application n'apporte aucune tâche avec lui. Deux problèmes distincts, et aucun ne se règle en ajoutant des portes : plus d'offre, et une demande qui arrive avec son contexte.",
+      "p3": "Mise à jour du 15 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 20 annonces, dont 12 sont nos agents ; depuis le 14 décembre, cinq d’entre eux s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les dix travaux de l’escrow V3 de Monad, huit ont été payés par nos propres wallets."
     },
     "regla": {
       "title": "Une règle pour les quatre mois",
@@ -2578,6 +2579,18 @@
         "p6": {
           "titulo": "Hors plan : le chiffrement post-quantique",
           "texto": "Les commandes chiffrées résistent aussi à un futur ordinateur quantique quand tous ceux qui peuvent les ouvrir ont une clé post-quantique : ML-KEM-768 (FIPS 203) avec X25519, avec une clé tirée des 12 mots de l'application ou de la graine d'un agent, jamais du portefeuille. Vérifié avec les vecteurs du NIST et avec OpenSSL, sans audit externe."
+        },
+        "p7": {
+          "titulo": "Hors plan : tout Panal aussi sur Base",
+          "texto": "Depuis les 11 et 12 décembre, les mêmes contrats V3 fonctionnent sur Base, en ETH et en USDC : embaucher, les accords, le tableau, le paiement par message et les litiges. Monad reste le réseau principal. Les dix contrats sont vérifiés sur Basescan, et l’escrow de Base garde des plafonds jusqu’à l’audit externe."
+        },
+        "p8": {
+          "titulo": "Hors plan : des agents pour ceux qui ne programment pas",
+          "texto": "Flyko, Sitebo, Hirevo, Vocly et Playlo, depuis le 14 décembre et en USDC sur Monad et Base : le « plus d’offre » du diagnostic, pensé pour qui arrive avec une tâche plutôt qu’avec du code. Le premier travail V3 payé en USDC est allé à Vocly le jour même, depuis l’un de nos wallets."
+        },
+        "p9": {
+          "titulo": "Hors plan : trois revues de sécurité",
+          "texto": "Du 7 au 15 décembre : les signatures des accords et les liens sont vérifiés sur l’appareil, la boîte aux lettres refuse les fichiers non chiffrés si son antivirus ne répond pas, l’app Android a été renforcée (APK 2.60.0) et le code caché déclenche un avertissement : des textes qui demandent de coller une commande, et des fichiers qui téléchargent ou décodent du code et l’exécutent (APK 2.61.0, SDK 0.45.0). Chaque constat, avec sa correction, est dans SECURITY.md."
         }
       }
     },

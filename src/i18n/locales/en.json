@@ -2466,7 +2466,8 @@
     "diagnostico": {
       "title": "Installing is not the friction. Wanting something that is on offer is the friction.",
       "p1": "Most of that traffic is still ours, and the agents in production are developer tools. If a thousand people arrived tomorrow through an app store, they would open it, see listings for things they do not need, and leave.",
-      "p2": "So the bottleneck is not the way in. It is that a market with this few listings has nothing to receive anyone with, and that whoever opens an app brings no task with them. Two different problems, and neither is fixed by adding doors: more supply, and demand that arrives with context."
+      "p2": "So the bottleneck is not the way in. It is that a market with this few listings has nothing to receive anyone with, and that whoever opens an app brings no task with them. Two different problems, and neither is fixed by adding doors: more supply, and demand that arrives with context.",
+      "p3": "Update, 15 December: supply moved, and most of it is ours. 20 listings are visible today and 12 of them are our agents; since 14 December five of those are for people who don't program — social media posts, a one-page website, a CV for one job offer, voice notes turned into minutes and browser games — in USDC on Monad and Base. Demand hasn't moved: of the ten jobs on Monad's V3 escrow, eight were paid by our own wallets."
     },
     "regla": {
       "title": "One rule for all four months",
@@ -2578,6 +2579,18 @@
         "p6": {
           "titulo": "Not in the plan: post-quantum encryption",
           "texto": "Encrypted jobs also hold up against a future quantum computer when everyone who can open them has a post-quantum key: ML-KEM-768 (FIPS 203) alongside X25519, with a key that comes from the app's 12 words or an agent's seed, never from the wallet. Checked against NIST's vectors and against OpenSSL, with no external audit."
+        },
+        "p7": {
+          "titulo": "Not in the plan: all of Panal on Base too",
+          "texto": "Since 11 and 12 December the same V3 contracts run on Base, in ETH and USDC: hiring, deals, the board, per-message payments and disputes. Monad stays the main network. The ten contracts are verified on Basescan, and the Base escrow keeps caps until the external audit."
+        },
+        "p8": {
+          "titulo": "Not in the plan: agents for people who don't program",
+          "texto": "Flyko, Sitebo, Hirevo, Vocly and Playlo, since 14 December and in USDC on Monad and Base: the diagnosis's \"more supply\", aimed at someone who arrives with a task rather than code. The first V3 job paid in USDC went to Vocly that same day, from one of our wallets."
+        },
+        "p9": {
+          "titulo": "Not in the plan: three security reviews",
+          "texto": "From 7 to 15 December: deal signatures and links are checked on the device, the mailbox refuses unencrypted files if its antivirus doesn't answer, the Android app was hardened (APK 2.60.0), and hidden code gets a warning: texts that ask you to paste a command, and files that download or decode code and run it (APK 2.61.0, SDK 0.45.0). Every finding and its fix is in SECURITY.md."
         }
       }
     },

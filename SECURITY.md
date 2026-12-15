@@ -100,6 +100,27 @@ checks), plus 33 new cases in the deals tests where the mailbox lies.
 What stays as it is: ClamAV can't scan encrypted files, only the device that opens them
 can; and a conversation signature, if stolen, works until it expires (15 minutes at most).
 
+## Android app review (2026-12-15)
+
+An outside report on the Android app, thirteen points, each checked against the code
+before touching it. Most described the code accurately and overstated how serious it
+was; one didn't apply (the build sets no custom RPC). Everything below reached phones
+with APK 2.60.0, and the file checks every client with SDK 0.44.1.
+
+| # | Sev. | Finding | Fix |
+|---|---|---|---|
+| A-1 | 🟡 MEDIUM | If the stable signing key was missing from the repository secrets, an `apk-v*` tag fell back to a debug build instead of failing | The tag fails and nothing is published; a manual run still builds, as a `-debug` artifact only. Before publishing, the workflow checks the APK itself: signed with the key whose fingerprint the website publishes, and not debuggable |
+| A-2 | 🟡 MEDIUM | The app could act as panal.lat's wallet over WalletConnect, including for requests whose origin wasn't verified, and open post-quantum content for it | That side of the app is gone: every signature the phone's keyring makes starts inside the app. A session left over with an older app is recognised and closed. WalletConnect stays only where it's needed: MetaMask or Trust from a phone's browser, and *Your agents* in the app |
+| A-3 | 🟡 MEDIUM | Paying a deal, the permit that lets the phone's wallet sign `createTask` was read from the transaction about to be signed, so the check compared the transaction with itself | It is built from the deal's signed terms: who gets paid, amount, currency and chain |
+| A-4 | 🟢 LOW | The "delivered" notification showed the brief's text, which leaves the app: lock screen, notification history, a paired watch | It always says "Tap to review the delivery"; `movil/src/lib/avisos.ts` says what a notification may carry |
+| A-5 | 🟢 LOW | The wait after several wrong PINs could be skipped by changing the phone's clock | It counts the time since the phone started (a small native plugin); without it, a clock moved backwards restarts the wait |
+| A-6 | 🟢 LOW | The recent-apps thumbnail showed balances and conversations | On Android 13 and later the app leaves no thumbnail |
+| A-7 | 🟢 LOW | Files shared or saved from the app could stay on the phone, and the file provider reached beyond the app's cache | Only the app's cache is shared, and copies are deleted after an hour and at start-up. The network policy is written down too: HTTPS only, system certificate authorities only |
+| A-8 | 🟢 LOW | The file check let a ZIP named like a photo or a PDF through, and called clean the archives nested too deep to open | The first is flagged as disguised (Office files, which are ZIPs inside, are not unless they lack their index); the second is named (`comprimidoAnidado`). Agents still open the outer ZIP |
+
+What stays as it is: the parts of the report about WalletConnect's request sheets matter
+far less with the app no longer signing for the website, and are left for later.
+
 ## Hidden code review (2026-12-15)
 
 Code that reaches people and agents in jobs, deals, messages and files written to hide
