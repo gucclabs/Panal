@@ -3,9 +3,9 @@
  *
  * El enlace llega de tres maneras —la página de la web, el `panal://trato/…`
  * del botón «Abrir en la app» y pegado a mano— y las tres tienen que dar la
- * misma ruta, con la clave. Y un `panal://trato/…` no es del puente: si el
- * puente lo tomara por una sesión de WalletConnect, la app intentaría
- * emparejarse con nada y diría «sin red».
+ * misma ruta, con la clave. Y solo los de un trato: cualquier otro `panal://`
+ * (como los `panal://wc` de cuando la app hacía de wallet de la web) no abre
+ * nada.
  */
 const t = await import('../src/lib/enlaceDeTrato.ts');
 
@@ -49,6 +49,21 @@ dice('pero no deja nada que abrir', t.recogerEnlaceDeTrato() === null && avisos 
 dejar();
 t.abrirEnlaceDeTrato(`panal://trato/${ID}#k=${CLAVE}`);
 dice('sin oyente, queda pendiente para cuando monte la app', avisos === 1 && t.recogerEnlaceDeTrato() === RUTA);
+
+/*
+ * Y se puede cargar fuera de la app: `scripts/test-tratos.ts` lo importa en
+ * Node, sin el alias `~/` ni Capacitor. Lo nativo va en `enlacesNativos.ts`.
+ */
+console.log('\nse carga fuera de la app');
+{
+  const { readFileSync } = await import('node:fs');
+  const fuente = readFileSync(new URL('../src/lib/enlaceDeTrato.ts', import.meta.url), 'utf8');
+  dice('sin imports de `~/`', !/from '~\//.test(fuente));
+  dice('ni de Capacitor', !/@capacitor\//.test(fuente));
+  const nativo = readFileSync(new URL('../src/lib/enlacesNativos.ts', import.meta.url), 'utf8');
+  dice('el oyente nativo solo pasa los enlaces a abrirEnlaceDeTrato', /addListener\('enlace', \(\{ url \}\) => void abrirEnlaceDeTrato\(url\)\)/.test(nativo));
+  dice('y en Play no escucha', /if \(EN_PLAY \|\|/.test(nativo));
+}
 
 console.log(`\n${bien} bien · ${mal} mal\n`);
 process.exit(mal === 0 ? 0 : 1);

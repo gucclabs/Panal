@@ -7,7 +7,6 @@ import { leerTipo } from '@panal/sdk';
 import { useFicha } from '~/lib/agentes';
 import { ESTADO } from '@/lib/conversaciones';
 import { currencySymbol } from '@/contracts/config';
-import { getTaskBrief } from '@/lib/taskBriefs';
 import { AUTO_RELEASE_MS, monto } from '~/lib/formato';
 import { avisosEncendidos, hayAvisos, idDe, pedirPermiso, programar } from '~/lib/avisos';
 import { textos } from '~/i18n/idiomas';
@@ -233,7 +232,6 @@ export function useAvisos(): void {
         // se disputa o se recupera el depósito. Antes llevaban al chat del
         // agente, al que un trato (con una persona) no tiene por qué llegar.
         const simbolo = currencySymbol(t.currency);
-        const brief = getTaskBrief(t.taskHash);
 
         if (t.status === ESTADO.Entregado && t.deliveredAt) {
           const entrega = idDe(id, 'entrega');
@@ -242,7 +240,9 @@ export function useAvisos(): void {
             nuevos.push({
               id: entrega,
               titulo: T.avisos.entregaTitulo(numeroVisible(t.id)),
-              cuerpo: brief ?? T.avisos.entregaCuerpo,
+              // Nunca el texto del encargo: ver «QUÉ PUEDE DECIR UN AVISO» en
+              // lib/avisos.ts. Antes iba aquí, y salía en la pantalla de bloqueo.
+              cuerpo: T.avisos.entregaCuerpo,
               ruta: `/expediente/${id}`,
             });
           }

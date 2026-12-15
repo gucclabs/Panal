@@ -11,8 +11,9 @@
  * `=` dentro, y sin escapar el sistema operativo se queda con el primer tramo.
  */
 import { readFileSync } from 'node:fs';
-import { DESCARGAR_TRUST, PAQUETE_TRUST, VUELTA, WALLETS_MOVIL, enlaceAppPanal, enlaceWallet } from '../src/lib/deepLinks.js';
+import { DESCARGAR_TRUST, PAQUETE_TRUST, VUELTA, WALLETS_MOVIL, enlaceWallet } from '../src/lib/deepLinks.js';
 import { PIDE_FIRMA, enlaceDeVuelta } from '../src/lib/vueltaWallet.js';
+import { esSesionConLaApp } from '../src/lib/wallets.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -94,36 +95,25 @@ check(
   decodeURIComponent(enlaceWallet('trust', 'wc:a@2?x=1&y=2', false).split('?uri=')[1]!) === 'wc:a@2?x=1&y=2',
 );
 
-console.log('\n── La app de Panal ──\n');
+console.log('\n── La app de Panal ya no es wallet de la web ──\n');
 
-{
-  const enlace = enlaceAppPanal(URI);
-  const uriParte = enlace.slice('intent://wc?uri='.length, enlace.indexOf('#Intent;'));
-  check('es un intent de Chrome para Android', enlace.startsWith('intent://wc?uri=') && enlace.endsWith(';end'), enlace);
-  check('la URI se recupera intacta', decodeURIComponent(uriParte) === URI, decodeURIComponent(uriParte));
-  check('no quedan & ni = sin escapar en la URI', !uriParte.includes('&') && !uriParte.includes('='), uriParte);
-  check('abre el esquema panal del APK directo', enlace.includes('#Intent;scheme=panal;package=lat.panal.app;'), enlace);
-  const vuelta = /S\.browser_fallback_url=([^;]+);/.exec(enlace)?.[1];
-  check(
-    'sin la app instalada, lleva a la página para descargarla',
-    vuelta !== undefined && decodeURIComponent(vuelta) === 'https://panal.lat/app',
-    String(vuelta),
-  );
-  check(
-    'no está en la lista de wallets de fuera (la app se ofrecería a sí misma)',
-    !WALLETS_MOVIL.some((w) => (w.id as string) === 'panal'),
-  );
-}
+check('no está en la lista de wallets', !WALLETS_MOVIL.some((w) => (w.id as string) === 'panal'));
+check('ni tiene enlace para volver a ella', !('panal' in VUELTA));
+// Una sesión con una app de antes (2.59 o anterior) se reconoce por el método
+// propio que aprobaba siempre, y la web la cierra.
+const metodosWallet = ['eth_sendTransaction', 'personal_sign', 'eth_signTypedData_v4'];
+check('una sesión con la app de antes se reconoce', esSesionConLaApp({ session: { namespaces: { eip155: { methods: [...metodosWallet, 'panal_abrirPoscuantico'] } } } }));
+check('  la de MetaMask o Trust, no', !esSesionConLaApp({ session: { namespaces: { eip155: { methods: metodosWallet } } } }));
+check('  ni sin sesión', !esSesionConLaApp(undefined) && !esSesionConLaApp({}));
 
 console.log('\n── Volver a la wallet para firmar ──\n');
 
 check('cada wallet tiene su esquema para volver', Object.values(VUELTA).every((v) => /^[a-z]+:\/\/$/.test(v)));
-check('la de Panal vuelve por panal://', VUELTA.panal === 'panal://');
 check(
   'lo que manda la wallet al conectar gana a lo que se tocó',
   enlaceDeVuelta({ native: 'metamask://' }, VUELTA.trust) === 'metamask://',
 );
-check('sin nada de la wallet, vale lo que se tocó', enlaceDeVuelta(undefined, VUELTA.panal) === 'panal://');
+check('sin nada de la wallet, vale lo que se tocó', enlaceDeVuelta(undefined, VUELTA.trust) === 'trust://');
 check('sin nada de nada, no hay enlace', enlaceDeVuelta(undefined, null) === null);
 check('firmar y cambiar de red llevan a la wallet', PIDE_FIRMA.has('eth_signTypedData_v4') && PIDE_FIRMA.has('eth_sendTransaction'));
 check('una lectura no saca a nadie de la página', !PIDE_FIRMA.has('eth_chainId') && !PIDE_FIRMA.has('eth_call'));
@@ -140,6 +130,8 @@ console.log('\n── Lo que la web pide a la wallet ──\n');
   check('la web declara su lista de métodos', metodos.includes('personal_sign') && metodos.includes('eth_sendTransaction'), lista);
   check('la web no pide eth_sign', !metodos.includes('eth_sign'));
   check('ni lo trata como firma', !PIDE_FIRMA.has('eth_sign'));
+  check('ni pide métodos propios de Panal (la app ya no es wallet de la web)', !metodos.some((m) => m.startsWith('panal_')));
+  check('ni espera firmas de ellos', ![...PIDE_FIRMA].some((m) => m.startsWith('panal_')));
 }
 
 console.log(

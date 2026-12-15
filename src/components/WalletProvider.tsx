@@ -31,9 +31,7 @@ import { aceptarTerminos, terminosAceptados } from '@/lib/aceptoTerminos';
 import WalletConnectDialog from '@/components/WalletConnectDialog';
 import AvisoFirmaWallet from '@/components/AvisoFirmaWallet';
 import { CADENA_PRINCIPAL, esCadenaDePanal } from '@/contracts/config';
-import { elegirWallets, WALLETCONNECT_ID } from '@/lib/wallets';
-import { fijarAbridorPoscuantico } from '@/lib/cifrado';
-import { abridorDeLaApp, sabeAbrirPoscuantico, type ProveedorQueAbre } from '@/lib/abrirConLaApp';
+import { elegirWallets, esSesionConLaApp, WALLETCONNECT_ID } from '@/lib/wallets';
 import { esMovil } from '@/lib/deepLinks';
 import { PIDE_FIRMA, enlaceDeVuelta, olvidarWallet, walletRecordada } from '@/lib/vueltaWallet';
 import type { Redireccion } from '@/lib/vueltaWallet';
@@ -41,14 +39,17 @@ import type { Redireccion } from '@/lib/vueltaWallet';
 /** Lo poco que hace falta saber del proveedor de WalletConnect. */
 interface ProveedorWC {
   request: (args: { method: string; params?: unknown }) => Promise<unknown>;
-  session?: { peer?: { metadata?: { name?: string; redirect?: Redireccion } } };
+  session?: {
+    peer?: { metadata?: { name?: string; redirect?: Redireccion } };
+    namespaces?: Record<string, { methods?: string[] } | undefined>;
+  };
   __panalEnvuelto?: boolean;
 }
 
 /**
  * Trae la wallet al frente.
  *
- * Un esquema propio (`metamask://`, `panal://`) se abre con `location.href`:
+ * Un esquema propio (`metamask://`, `trust://`) se abre con `location.href`:
  * es una navegación que Android entrega a la app sin que la página se vaya a
  * ninguna parte. Un https NO: si el sistema no lo asocia a la app, cargaría la
  * web de la wallet EN ESTA pestaña, en mitad de una firma. Ese va a otra.
@@ -249,8 +250,7 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
         enCamino.current += 1;
         setFirma({ enlace: salida, nombre });
         // Con la página detrás, la wallet está delante: es una firma seguida
-        // de la anterior y le llega allí (la app de Panal espera un poco antes
-        // de volver, para esto). Abrirla desde aquí no haría nada útil.
+        // de la anterior y le llega allí. Abrirla desde aquí no haría nada útil.
         if (salida && document.visibilityState !== 'hidden') abrirWallet(salida);
         try {
           return await original(args);
@@ -275,25 +275,24 @@ export default function WalletProvider({ children }: { children: ReactNode }) {
   }, [isConnected, enMarcha, t]);
 
   /**
-   * Con la app de Panal conectada, lo cifrado con la clave poscuántica de esta
-   * cuenta se abre pidiéndoselo a la app (src/lib/abrirConLaApp.ts). En
-   * escritorio también: la petición llega al teléfono y se acepta allí.
+   * La app de Panal ya no hace de wallet de esta web (desde la 2.60.0). Una
+   * sesión con ella —que quedó de antes, o con una app sin actualizar— se
+   * cierra al verla, y se dice por qué: si no, cada firma esperaría a una app
+   * que ya no contesta. Ver `esSesionConLaApp`.
    */
   useEffect(() => {
-    if (!isConnected || !enMarcha || enMarcha.id !== WALLETCONNECT_ID) {
-      fijarAbridorPoscuantico(null);
-      return;
-    }
+    if (!isConnected || !enMarcha || enMarcha.id !== WALLETCONNECT_ID) return;
     let vivo = true;
     void (async () => {
-      const p = (await enMarcha.getProvider()) as ProveedorQueAbre;
-      if (vivo) fijarAbridorPoscuantico(sabeAbrirPoscuantico(p) ? abridorDeLaApp(p) : null);
+      const p = (await enMarcha.getProvider()) as ProveedorWC;
+      if (!vivo || !esSesionConLaApp(p)) return;
+      doDisconnect();
+      toast.info(t('wallet.appYaNoEsWallet'));
     })();
     return () => {
       vivo = false;
-      fijarAbridorPoscuantico(null);
     };
-  }, [isConnected, enMarcha]);
+  }, [isConnected, enMarcha, doDisconnect, t]);
 
   // Base y Monad son las dos de Panal: en cualquiera de ellas la red es buena.
   // Cada firma pide además la suya (`ensureChain`), que es la que manda.

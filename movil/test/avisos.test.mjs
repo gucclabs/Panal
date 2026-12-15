@@ -73,5 +73,20 @@ console.log('\ny lo que no es un número no rompe nada');
   dice('y uno con letras también', Number.isInteger(idDe('no-es-un-id', 'plazo')));
 }
 
+/*
+ * Y lo que dicen. El texto del encargo no sale en un aviso: se vería en la
+ * pantalla de bloqueo, en el historial de Android y en el reloj, y puede ir
+ * cifrado para que no lo lea nadie más (ver «QUÉ PUEDE DECIR UN AVISO» en
+ * src/lib/avisos.ts). Los avisos se arman en usarAvisos.ts; el texto guardado
+ * se lee con `getTaskBrief`. Si vuelve a aparecer allí, es para ponerlo en uno.
+ */
+console.log('\nel texto del encargo no sale en un aviso');
+{
+  const { readFileSync } = await import('node:fs');
+  const fuente = readFileSync(new URL('../src/lib/usarAvisos.ts', import.meta.url), 'utf8');
+  dice('usarAvisos.ts no lee el texto guardado del encargo', !/getTaskBrief|taskBriefs/.test(fuente));
+  dice('y el aviso de entrega lleva el texto fijo', /cuerpo: T\.avisos\.entregaCuerpo,/.test(fuente));
+}
+
 console.log(`\n${bien} bien · ${mal} mal\n`);
 process.exit(mal === 0 ? 0 : 1);

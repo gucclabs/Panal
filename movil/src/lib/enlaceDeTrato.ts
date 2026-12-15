@@ -6,8 +6,10 @@
  * app» (`panal://trato/<id>#k=<clave>`) y la app deja también pegarlo a mano.
  * Los tres caminos acaban en la ruta `/trato/<id>#k=<clave>`.
  *
- * Aparte de `tratos.ts` porque lo usa el puente (`puente.ts`), que recibe
- * todos los `panal://`, y no tiene por qué cargar nada más de los tratos.
+ * Aparte de `tratos.ts` porque lo usa `enlacesNativos.ts`, que escucha los
+ * enlaces desde que arranca la app, y no tiene por qué cargar nada más de los
+ * tratos. Y SIN NADA NATIVO NI `~/`: las pruebas de la web
+ * (`scripts/test-tratos.ts`) lo cargan en Node, sin la configuración de la app.
  */
 
 import { esClaveDeTrato, esIdDeTrato, leerEnlaceDeTrato } from '@panal/sdk';
@@ -39,7 +41,7 @@ let pendiente: string | null = null;
 const oyentes = new Set<() => void>();
 
 /**
- * Lo llama el puente con cada `panal://`. `true` si era de un trato.
+ * Con cada `panal://` que llega (`enlacesNativos.ts`). `true` si era de un trato.
  *
  * El botón de la web manda la clave en la consulta (`?k=`), porque en un
  * `intent://` el `#` es de Android; a mano puede llegar con `#k=`. Valen las dos.
@@ -47,7 +49,7 @@ const oyentes = new Set<() => void>();
 export function abrirEnlaceDeTrato(url: string): boolean {
   if (!/^panal:\/\/trato\//i.test(url)) return false;
   const t = tratoDeEnlace(url.includes('#') ? url : url.replace('?k=', '#k='));
-  if (!t) return true; // de un trato, pero roto: no es para emparejar nada
+  if (!t) return true; // de un trato, pero roto: no se abre nada
   pendiente = rutaDeTrato(t.id, t.clave);
   oyentes.forEach((f) => f());
   return true;

@@ -1,6 +1,7 @@
 package lat.panal.app;
 
 import android.content.pm.ApplicationInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
 
@@ -11,8 +12,10 @@ import com.getcapacitor.BridgeActivity;
 /**
  * Panal para Android.
  *
- * Dos cosas: el botón ATRÁS y el registro del plugin que tapa la pantalla
- * cuando hay una semilla a la vista (`Pantalla.java`).
+ * El botón ATRÁS, el registro de los plugins propios (la pantalla que se
+ * tapa con la semilla a la vista, el chip seguro, la huella y el reloj) y lo
+ * que la app no deja ver desde fuera: ni la depuración del WebView ni su foto
+ * en «Recientes».
  *
  * Lo del botón atrás: Capacitor no lo conecta con la historia de la web, así
  * que sin esto atrás cierra la app entera desde cualquier pantalla —estés en
@@ -33,6 +36,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(Pantalla.class);
         registerPlugin(SecureKey.class);
         registerPlugin(Huella.class);
+        registerPlugin(Reloj.class);
         // Los que solo lleva una de las dos apps: en el APK directo, el
         // actualizador; en la de Google Play, ninguno (`src/<canal>/`).
         PluginsDelCanal.registrar(this);
@@ -50,6 +54,17 @@ public class MainActivity extends BridgeActivity {
         // la de la gente no se deja inspeccionar.
         boolean depurable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         WebView.setWebContentsDebuggingEnabled(depurable);
+
+        // La foto de la app en «Recientes». Android la saca al salir y la
+        // guarda en disco: con ella se veían el saldo, un encargo o una
+        // conversación a quien cogiera el teléfono, sin abrir la app ni pasar
+        // por el PIN. Desde Android 13 se puede pedir que no la saque, y sale
+        // la app en blanco. En los anteriores solo queda `FLAG_SECURE`, que
+        // prohíbe también las capturas de pantalla: ese va solo con la semilla
+        // a la vista (`Pantalla.java`).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(false);
+        }
 
         // El dispatcher y no `onBackPressed()`: ese está desaprobado y con el
         // gesto predictivo de Android moderno deja de llamarse.

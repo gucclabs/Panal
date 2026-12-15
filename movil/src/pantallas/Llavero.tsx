@@ -178,7 +178,7 @@ export default function Llavero(): React.ReactElement {
       // Con la huella, un PIN que no abre es un PIN guardado que ya no vale:
       // fuera, para no volver a ofrecerlo.
       if (deHuella) huella.desactivar();
-      const espera = deHuella ? 0 : esperaDelPin();
+      const espera = deHuella ? 0 : await esperaDelPin();
       setError(deHuella ? T.huella.yaNoVale : espera > 0 ? T.llavero.pinEspera(cuantoFalta(espera)) : T.llavero.pinMalo);
       return;
     }
@@ -294,7 +294,7 @@ export default function Llavero(): React.ReactElement {
     const k = await abrir(pin);
     if (!k) {
       setOcupado(false);
-      const espera = esperaDelPin();
+      const espera = await esperaDelPin();
       setError(espera > 0 ? T.llavero.pinEspera(cuantoFalta(espera)) : T.llavero.pinMalo);
       return;
     }

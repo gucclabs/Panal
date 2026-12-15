@@ -157,6 +157,63 @@ const crudo2 = disco.get('panal:llavero:v1');
 dice('no está la frase importada', !crudo2.includes(FRASE));
 dice('no está la clave importada', !crudo2.includes(CLAVE.slice(2)));
 
+console.log('\nlas esperas del PIN no se saltan con el reloj');
+{
+  const H = 60 * 60_000;
+  // Diez fallos: una hora de espera.
+  const f = (o = {}) => ({ n: 10, ultimo: 1_000_000, ...o });
+  const falta = (fallos, reloj) => ll.faltaParaProbar(fallos, reloj).falta;
+
+  // Sin reloj del arranque (el navegador, o un fallo de la versión anterior): la hora de pared.
+  dice('pared: a la media hora falta media hora', falta(f(), { pared: 1_000_000 + H / 2 }) === H / 2);
+  const atras = ll.faltaParaProbar(f(), { pared: 500 });
+  dice('pared: un reloj que vuelve atrás cuenta entera desde ahora', atras.falta === H && atras.corregir?.ultimo === 500);
+
+  // Con él, la hora del teléfono no entra en la cuenta.
+  const enElFallo = { desdeArranque: 5_000 };
+  dice(
+    'adelantar la hora del teléfono un día no salta la espera',
+    falta(f(enElFallo), { pared: 1_000_000 + 24 * H, desdeArranque: 65_000 }) === H - 60_000,
+  );
+  dice('atrasarla tampoco la alarga', falta(f(enElFallo), { pared: 0, desdeArranque: 65_000 }) === H - 60_000);
+  dice('pasada la hora de verdad, ya se puede', falta(f(enElFallo), { pared: 0, desdeArranque: 5_000 + H }) === 0);
+  dice(
+    'reiniciar no salta nada: cuenta solo lo que lleva encendido',
+    falta(f({ desdeArranque: 50_000 }), { pared: 1_000_000 + 24 * H, desdeArranque: 20_000 }) === H - 20_000,
+  );
+  dice('tras un reinicio de hace más de una hora, ya se puede', falta(f({ desdeArranque: 50_000 }), { pared: 0, desdeArranque: 2 * H }) === 0);
+  dice(
+    'un reinicio con más tiempo encendido que en el fallo cuenta la diferencia (se espera de más, nunca de menos)',
+    falta(f({ desdeArranque: 50_000 }), { pared: 0, desdeArranque: 51_000 }) === H - 1_000,
+  );
+  dice(
+    'un contador de arranques en el registro (de un `adb`) no cambia nada',
+    falta(f({ desdeArranque: 50_000, arranques: 1 }), { pared: 0, desdeArranque: 51_000, arranques: 2 }) === H - 1_000,
+  );
+  dice('con cuatro fallos no hay espera', falta({ n: 4, ultimo: 0 }, { pared: 0 }) === 0);
+
+  // De punta a punta en Node (sin plugin: hora de pared).
+  for (let i = 0; i < 5; i++) await ll.abrir('000000');
+  const espera = await ll.esperaDelPin();
+  dice('tras cinco fallos toca esperar medio minuto', espera > 29_000 && espera <= 30_000);
+  dice('durante la espera ni el PIN bueno abre', (await ll.abrir('123456')) === null);
+  const guardado = JSON.parse(disco.get('panal:llavero:fallos:v1'));
+  dice('el intento durante la espera no cuenta como fallo', guardado.n === 5);
+  disco.set('panal:llavero:fallos:v1', JSON.stringify({ ...guardado, ultimo: guardado.ultimo - 31_000 }));
+  dice('pasada la espera, el PIN bueno abre', (await ll.abrir('123456')) !== null);
+  dice('y los fallos vuelven a cero', !disco.has('panal:llavero:fallos:v1'));
+
+  // Un fallo guardado con el reloj del arranque se lee entero; lo raro se descarta.
+  disco.set('panal:llavero:fallos:v1', JSON.stringify({ n: 5, ultimo: Date.now(), desdeArranque: 'x' }));
+  dice('un registro con basura en los relojes sigue esperando por la pared', (await ll.esperaDelPin()) > 29_000);
+  disco.delete('panal:llavero:fallos:v1');
+
+  const rl = await import('../src/lib/reloj.ts');
+  dice('fuera de Android el reloj solo da la pared', Object.keys(await rl.leerReloj()).join() === 'pared');
+  dice('lectura buena', JSON.stringify(rl.lecturaValida(1, { desdeArranque: 9 })) === '{"pared":1,"desdeArranque":9}');
+  dice('un reloj negativo o raro no vale', JSON.stringify(rl.lecturaValida(1, { desdeArranque: -5 })) === '{"pared":1}' && JSON.stringify(rl.lecturaValida(1, null)) === '{"pared":1}');
+}
+
 console.log('\nwallets escritas por la versión anterior');
 const anterior = JSON.parse(crudo2);
 delete anterior.wallets[0].tipo;

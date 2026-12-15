@@ -9,6 +9,11 @@
  * En Android se escribe en la caché de la app y se pasa al menú de compartir,
  * que es donde el teléfono ya sabe guardar en Drive, en Archivos o mandarlo por
  * donde sea. Un `<a download>` no vale: el WebView de Capacitor no lo baja.
+ *
+ * Lo que se comparte va en `compartir/<hora>/` y no se queda: lo de hace más
+ * de una hora se borra al compartir otra cosa y al abrir la app
+ * (`limpiarLaCache`). Antes caía suelto en la raíz de la caché y ahí seguía,
+ * con encargos y entregas en claro, hasta que Android hiciera sitio.
  */
 
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
@@ -21,6 +26,7 @@ import { revisarAntesDeGuardar } from '@/lib/revisionDeArchivos';
 import { monto } from '~/lib/formato';
 import { etiquetaIdioma, idioma, textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
+import { COMPARTIR, borrarViejos, cacheDeCapacitor } from '~/lib/cacheTemporal';
 
 function escapar(s: string): string {
   return s
@@ -197,17 +203,12 @@ export async function guardarCopia(
   try {
     // A la caché y no a Documents: Documents pide permiso de almacenamiento en
     // Android viejos, y el archivo se va a compartir al momento de todos modos.
-    const escrito = await Filesystem.writeFile({
-      path: nombre,
-      data: contenido,
-      directory: Directory.Cache,
-      encoding: Encoding.UTF8,
-    });
+    const uri = await escribirParaCompartir(nombre, contenido, Encoding.UTF8);
     await Share.share({
       title: nombre,
       // Sin `text`: algunas apps de destino mandan el texto y sueltan el
       // archivo, y lo que hay que compartir es el archivo.
-      url: escrito.uri,
+      url: uri,
       dialogTitle: textos().copia.guardarExpediente,
     });
     return { ok: true, donde: textos().copia.elTelefono };
@@ -217,6 +218,20 @@ export async function guardarCopia(
     if (/cancel/i.test(msg)) return { ok: true, donde: textos().copia.elTelefono };
     return { ok: false, porque: msg };
   }
+}
+
+/** Escribe en `compartir/<hora>/<nombre>`, tras borrar lo viejo, y devuelve su URI. */
+async function escribirParaCompartir(nombre: string, data: string, encoding?: Encoding): Promise<string> {
+  const ahora = Date.now();
+  await borrarViejos(cacheDeCapacitor(), COMPARTIR, ahora);
+  const escrito = await Filesystem.writeFile({
+    path: `${COMPARTIR}/${ahora}/${nombre}`,
+    data,
+    directory: Directory.Cache,
+    recursive: true,
+    ...(encoding ? { encoding } : {}),
+  });
+  return escrito.uri;
 }
 
 /**
@@ -278,14 +293,10 @@ export async function guardarArchivo(nombreQueLlega: string, datos: Blob): Promi
   }
 
   try {
-    const escrito = await Filesystem.writeFile({
-      path: nombre,
-      data: await aBase64(datos),
-      directory: Directory.Cache,
-    });
+    const uri = await escribirParaCompartir(nombre, await aBase64(datos));
     await Share.share({
       title: nombre,
-      url: escrito.uri,
+      url: uri,
       dialogTitle: textos().copia.guardarArchivo,
     });
     return { ok: true, donde: textos().copia.elTelefono };

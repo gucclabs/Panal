@@ -110,6 +110,4 @@ export const PIDE_FIRMA: ReadonlySet<string> = new Set([
   'eth_signTypedData_v4',
   'wallet_switchEthereumChain',
   'wallet_addEthereumChain',
-  // La app de Panal abriendo lo poscuántico para la web: también espera en la hoja.
-  'panal_abrirPoscuantico',
 ]);

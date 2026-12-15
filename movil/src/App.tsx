@@ -20,6 +20,7 @@ import Cartera from '~/pantallas/Cartera';
 import Tratos from '~/pantallas/Tratos';
 import Trato from '~/pantallas/Trato';
 import { alLlegarEnlaceDeTrato, recogerEnlaceDeTrato } from '~/lib/enlaceDeTrato';
+import { arrancarEnlaces } from '~/lib/enlacesNativos';
 import { useAvisos } from '~/lib/usarAvisos';
 import { INICIO, SIN_PAGOS } from '~/lib/canal';
 import HojaRevision from '~/componentes/HojaRevision';
@@ -59,8 +60,8 @@ function useArribaAlNavegar(): void {
 
 /**
  * Un `panal://trato/…` que abrió la app (o llegó con ella ya abierta): a su
- * pantalla. El puente lo deja apuntado (`~/lib/enlaceDeTrato`) porque puede llegar
- * antes de que haya rutas que lo reciban. En la versión de Play no hay pagos:
+ * pantalla. `~/lib/enlaceDeTrato` lo deja apuntado porque puede llegar antes de
+ * que haya rutas que lo reciban. En la versión de Play no hay pagos:
  * ni se abre.
  */
 function useEnlacesDeTrato(): void {
@@ -71,8 +72,10 @@ function useEnlacesDeTrato(): void {
       const ruta = recogerEnlaceDeTrato();
       if (ruta) navegar(ruta);
     };
+    const dejar = alLlegarEnlaceDeTrato(ir);
+    arrancarEnlaces();
     ir();
-    return alLlegarEnlaceDeTrato(ir);
+    return dejar;
   }, [navegar]);
 }
 

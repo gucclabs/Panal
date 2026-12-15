@@ -603,8 +603,7 @@
       "si": "Cifrado de punta a punta: solo {{name}} y tú podréis leer este encargo y sus archivos. Ni Panal.",
       "no": "{{name}} aún no ha activado el cifrado: el buzón de Panal podrá leer este encargo.",
       "error": "No se pudo preparar el cifrado. No se ha pagado nada; inténtalo de nuevo.",
-      "poscuanticoParcial": "La parte de {{name}} va además con protección poscuántica. La tuya no: una wallet del navegador no puede guardar la semilla que hace falta. Para que la tuya también lo sea, contrata desde la app de Panal o conéctala como wallet de esta web (con una wallet de 12 palabras).",
-      "poscuanticoEntero": "Las dos partes van además con protección poscuántica: la de {{name}} y la tuya, que abrirá la app de Panal conectada como wallet."
+      "poscuanticoParcial": "La parte de {{name}} va además con protección poscuántica. La tuya no: una wallet del navegador no puede guardar la semilla que hace falta. Para que la tuya también lo sea, contrata desde la app de Panal, con una wallet de 12 palabras."
     },
     "porTarea": "{{price}} {{symbol}}/tarea",
     "moneda": "Pagar en",
@@ -941,6 +940,7 @@
     "chooseWallet": "Elige tu wallet",
     "chooseWalletDesc": "Se han detectado varias wallets EVM. Elige con cuál conectarte a Panal (Monad y Base).",
     "connectError": "No se pudo conectar la wallet. Inténtalo de nuevo.",
+    "appYaNoEsWallet": "La app de Panal ya no se conecta como wallet de la web. Conecta otra wallet aquí, o usa la app directamente.",
     "chartAria": "Evolución del saldo en 30 días",
     "qrAria": "Código QR de la dirección",
     "switchNetwork": "Cambiar a {{red}}",
@@ -966,8 +966,6 @@
       "copy": "Copiar enlace",
       "copied": "Enlace copiado",
       "openIn": "Abrir en {{name}}",
-      "openPanal": "Abrir en la app de Panal",
-      "panalHint": "Firma con la wallet de tu teléfono. Si no tienes la app, te lleva a descargarla.",
       "qrAlt": "Código QR de la conexión"
     },
     "firma": {
@@ -3117,6 +3115,7 @@
       "comprimidoConProgramas": "Dentro hay programas o scripts: {{detalle}}.",
       "comprimidoCerrado": "Está cerrado con contraseña: no se puede revisar por dentro.",
       "comprimidoOpaco": "Es un comprimido {{detalle}}: no se puede revisar por dentro.",
+      "comprimidoAnidado": "Dentro hay comprimidos que no se revisaron: {{detalle}}.",
       "comprimidoBomba": "Al descomprimirlo ocuparía {{detalle}}: puede llenar tu disco.",
       "ilegible": "No se pudo revisar por dentro."
     }
@@ -3701,9 +3700,9 @@
     }
   },
   "cifradoPq": {
-    "enLaApp": "Esto va cifrado con la clave poscuántica de tu cuenta, y este navegador no tiene su semilla. Ábrelo en la app de Panal, o conecta la app como wallet de esta web y acepta en el teléfono cuando te lo pida: tus 12 palabras no salen de él.",
-    "activaEnLaApp": "Protección poscuántica activa: la activó la app con tus 12 palabras. Lo que te cifren con ella se abre en la app, o aquí si conectas la app como wallet: te pedirá aceptarlo en el teléfono, y tus palabras no salen de él.",
-    "soloClasico": "Tu cifrado es el clásico: esta cuenta no tiene clave poscuántica, porque una wallet del navegador no puede guardar su semilla. Para tenerla, usa esta misma cuenta en la app de Panal, como wallet de 12 palabras: allí se activa sola, y luego puedes conectar la app como wallet de esta web."
+    "enLaApp": "Esto va cifrado con la clave poscuántica de tu cuenta, y este navegador no tiene su semilla. Ábrelo en la app de Panal: tus 12 palabras no salen del teléfono.",
+    "activaEnLaApp": "Protección poscuántica activa: la activó la app con tus 12 palabras. Lo que te cifren con ella se abre en la app, y tus palabras no salen del teléfono.",
+    "soloClasico": "Tu cifrado es el clásico: esta cuenta no tiene clave poscuántica, porque una wallet del navegador no puede guardar su semilla. Para tenerla, usa esta misma cuenta en la app de Panal, como wallet de 12 palabras: allí se activa sola."
   },
   "pasos": {
     "titulo": "Encargo {{n}}: pasos y transacciones",

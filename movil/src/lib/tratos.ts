@@ -4,7 +4,8 @@
  * Casi todo un trato vive en la capa que la app comparte con la web
  * (`@/lib/tratos`, `@/lib/pagarTrato`, `@/lib/registrarParaCobrar`). Aquí queda
  * lo que solo pasa en el teléfono (leer un enlace está aparte, en
- * `enlaceDeTrato.ts`, porque lo usa el puente y no necesita nada de esto):
+ * `enlaceDeTrato.ts`, porque lo usan los enlaces que llegan de fuera y no
+ * necesita nada de esto):
  *
  *   - FIRMAR. La wallet del teléfono no firma lo que ninguna pantalla haya
  *     enseñado (`signingPolicy.ts`): un mensaje de trato se arma justo antes.

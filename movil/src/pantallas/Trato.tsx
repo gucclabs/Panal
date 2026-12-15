@@ -12,6 +12,7 @@ import {
   enlaceDeTrato,
   esClaveDeTrato,
   esIdDeTrato,
+  importeDeTrato,
   leTocaA,
   ofertaVigente,
   partesDe,
@@ -24,7 +25,7 @@ import {
   type Trato,
 } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
-import { activeChain, cadenaDeTarea, clienteDe, nativaDe, simboloEn } from '@/contracts/config';
+import { activeChain, cadenaDeTarea, clienteDe, monedaEn, nativaDe, simboloEn } from '@/contracts/config';
 import { ensureChain } from '@/lib/ensureChain';
 import { prepararLogo } from '@/lib/logoImagen';
 import {
@@ -398,9 +399,16 @@ export default function Trato(): React.ReactElement {
                   await aLaCadena(ll.chainId);
                   // El `createTask` que se firma es el que enseña esta pantalla:
                   // a quien cobra, por lo acordado, en su moneda y en su cadena.
+                  // El permiso sale de los términos firmados y no de lo que se
+                  // va a mandar: si lo armado no coincide, la firma se para.
                   if (ll.functionName === 'createTask') {
-                    const [p] = ll.args as readonly [{ worker: Address; amount: bigint; currency: Address }];
-                    permitirEncargo({ worker: p.worker, amount: p.amount, currency: p.currency, cadena: ll.chainId });
+                    const cadena = cadenaDeTerminos(acordada.terminos);
+                    permitirEncargo({
+                      worker: cobra,
+                      amount: importeDeTrato(acordada.terminos),
+                      currency: monedaEn(cadena, acordada.terminos.moneda),
+                      cadena,
+                    });
                   }
                   return writeContractAsync(ll as never);
                 }}

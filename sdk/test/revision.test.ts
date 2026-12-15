@@ -165,6 +165,42 @@ test('comprimidos', async () => {
   assert.ok((await codigos('bomba.zip', bomba)).includes('comprimidoBomba'));
 });
 
+test('ZIP con nombre de otra cosa', async () => {
+  const cualquiera = zip([{ nombre: 'leeme.txt', datos: 'hola' }]);
+  assert.deepEqual((await revisarArchivo('foto.jpg', cualquiera)).motivos, [{ codigo: 'disfrazado', detalle: '.jpg' }]);
+  assert.deepEqual((await revisarArchivo('factura.pdf', cualquiera)).motivos, [{ codigo: 'disfrazado', detalle: '.pdf' }]);
+  // Un .docx falso: un ZIP cualquiera, sin el índice que trae siempre uno de verdad.
+  assert.deepEqual((await revisarArchivo('contrato.docx', cualquiera)).motivos, [{ codigo: 'disfrazado', detalle: '.docx' }]);
+  assert.deepEqual((await revisarArchivo('hoja.ods', cualquiera)).motivos, [{ codigo: 'disfrazado', detalle: '.ods' }]);
+  // Y los de verdad salen limpios.
+  const docx = zip([{ nombre: '[Content_Types].xml', datos: '<Types/>' }, { nombre: 'word/document.xml', datos: '<w:document/>' }]);
+  assert.deepEqual((await revisarArchivo('contrato.docx', docx)).motivos, []);
+  const odt = zip([{ nombre: 'mimetype', datos: 'application/vnd.oasis.opendocument.text' }, { nombre: 'content.xml', datos: '<x/>' }]);
+  assert.deepEqual((await revisarArchivo('carta.odt', odt)).motivos, []);
+  assert.deepEqual((await revisarArchivo('cosas.zip', cualquiera)).motivos, []);
+});
+
+test('ZIP dentro de ZIP: lo que no se mira, se dice', async () => {
+  const hoja = zip([{ nombre: 'leeme.txt', datos: 'hola' }]);
+  // Un nivel con algo normal dentro: limpio, como siempre.
+  assert.deepEqual((await revisarArchivo('envoltorio.zip', zip([{ nombre: 'interior.zip', datos: hoja }]))).motivos, []);
+  // Tres niveles: el tercero no se abre, y se avisa con su nombre.
+  const medio = zip([{ nombre: 'fondo.zip', datos: hoja }]);
+  assert.deepEqual((await revisarArchivo('envoltorio.zip', zip([{ nombre: 'medio.zip', datos: medio }]))).motivos, [
+    { codigo: 'comprimidoAnidado', detalle: 'fondo.zip' },
+  ]);
+  // Once dentro: los diez primeros se miran, el undécimo no.
+  const once = zip(Array.from({ length: 11 }, (_, i) => ({ nombre: `parte${i + 1}.zip`, datos: hoja })));
+  assert.deepEqual((await revisarArchivo('lote.zip', once)).motivos, [{ codigo: 'comprimidoAnidado', detalle: 'parte11.zip' }]);
+  // Y uno de más de 1 MB, que no se descomprime para mirarlo.
+  const grande = zip([{ nombre: 'datos.zip', datos: new Uint8Array(1024 * 1024 + 1) }]);
+  assert.deepEqual((await revisarArchivo('copia.zip', grande)).motivos, [{ codigo: 'comprimidoAnidado', detalle: 'datos.zip' }]);
+  // Un programa en el tercer nivel ya no se ve, pero la revisión no se calla.
+  const conExe = zip([{ nombre: 'abrir.exe', datos: programaDeWindows() }]);
+  const escondido = zip([{ nombre: 'a.zip', datos: zip([{ nombre: 'b.zip', datos: conExe }]) }]);
+  assert.ok((await codigos('regalo.zip', escondido)).includes('comprimidoAnidado'));
+});
+
 test('nunca lanza: lo que no se puede leer, se dice', async () => {
   const roto = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
   assert.deepEqual((await revisarArchivo('roto.zip', roto)).motivos, [{ codigo: 'ilegible' }]);
