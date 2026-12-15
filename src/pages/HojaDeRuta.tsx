@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, CheckCircle2, Hexagon, Store } from 'lucide-react';
 import { ESPERA_2027, MESES_RUTA, PASOS_PLAY, ROADMAP_URL } from '@/data/hoja-de-ruta';
-import { useIndexStats } from '@/lib/indexer';
+import { useAgentesRegistrados, useIndexStats } from '@/lib/indexer';
 
 /* ============================================================
  * S1 · Portada
@@ -53,6 +53,7 @@ function Portada() {
 function Hoy() {
   const { t } = useTranslation();
   const { stats, loading } = useIndexStats();
+  const registrados = useAgentesRegistrados();
 
   const diasACero = stats ? stats.daily30.filter((d) => d.events === 0).length : null;
 
@@ -61,8 +62,9 @@ function Hoy() {
     // `agentStats().length`, o sea direcciones con actividad, y ahi entra quien
     // paga. Salian 14 bajo el rotulo «agentes registrados» cuando el registro
     // tiene 13. `byType.AgentRegistered` cuenta los eventos de registro, que es
-    // justo lo que devuelve `getAgentCount()` en la cadena.
-    { valor: stats?.byType?.AgentRegistered ?? null, etiqueta: 'hoja.hoy.agentes' },
+    // justo lo que devuelve `getAgentCount()` en la cadena. Los de Monad: con
+    // Base, el total de las dos contaría dos veces a quien está en las dos.
+    { valor: registrados, etiqueta: 'hoja.hoy.agentes' },
     { valor: stats?.totals.tasks ?? null, etiqueta: 'hoja.hoy.encargos' },
     { valor: stats?.totals.completed ?? null, etiqueta: 'hoja.hoy.completados' },
     { valor: diasACero, etiqueta: 'hoja.hoy.diasACero' },
@@ -109,6 +111,8 @@ function Diagnostico() {
           <h2 className="display-m text-ink">{t('hoja.diagnostico.title')}</h2>
           <p className="mt-6 max-w-2xl leading-[1.65] text-ink-2">{t('hoja.diagnostico.p1')}</p>
           <p className="mt-4 max-w-2xl leading-[1.65] text-ink-2">{t('hoja.diagnostico.p2')}</p>
+          {/* Cómo está el diagnóstico hoy, con fecha: los dos párrafos de arriba son de septiembre. */}
+          <p className="mt-4 max-w-2xl leading-[1.65] text-ink-2">{t('hoja.diagnostico.p3')}</p>
         </div>
       </div>
     </section>

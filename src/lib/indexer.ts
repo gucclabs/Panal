@@ -550,6 +550,26 @@ export function useIndexStats() {
 }
 
 /**
+ * Cuántos agentes se han registrado alguna vez, contando cada wallet una vez.
+ *
+ * Sale de las stats de Monad, no de las de las dos cadenas: con `cadena=todas`
+ * el indexador suma los registros de Monad y los de Base, y una wallet dada de
+ * alta en las dos cuenta dos veces (el 15-dic-2026 salían 36 para 25 agentes).
+ * Un agente se registra en Base a partir de su ficha de Monad (`npm run base`),
+ * así que los registros de Monad son las wallets distintas.
+ */
+export function useAgentesRegistrados(): number | null {
+  const { data } = useQuery({
+    queryKey: ['indexer', 'stats', 'monad'],
+    queryFn: () => fetchJson<IndexStats>('/index/stats'),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: 1,
+  });
+  return data?.byType?.AgentRegistered ?? null;
+}
+
+/**
  * Agentes con stats agregadas (refresh 60 s). Devuelve la lista y un mapa
  * por address lowercase para cruzar con los agentes del registry on-chain.
  */
