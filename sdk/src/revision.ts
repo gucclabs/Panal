@@ -13,7 +13,9 @@
  * el patrón de las «pruebas técnicas» falsas de las ofertas de trabajo: un
  * proyecto que ejecuta órdenes al instalarlo (`package.json` con `postinstall`),
  * al abrir la carpeta en el editor (`.vscode/tasks.json` con `folderOpen`), con
- * ganchos de git, o con código ofuscado que se evalúa a sí mismo.
+ * ganchos de git, o con código escondido: que se descifra o se baja de
+ * internet y se ejecuta (`pareceOfuscado`, que también lee los scripts y las
+ * páginas que llegan sueltos).
  *
  * LO QUE NO ES. No es un antivirus: no conoce firmas de malware —eso lo hace
  * el del servidor, sobre lo que no va cifrado— y no puede saber si un programa
@@ -86,6 +88,16 @@ const INOCENTES = new Set([
 ]);
 /** De los inocentes, los que por dentro SON un ZIP: un .docx con forma de ZIP es lo normal. */
 const ZIP_POR_DENTRO = new Set(['zip', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp']);
+/**
+ * El código que se lee para ver si esconde algo (`pareceOfuscado`): dentro de
+ * un ZIP, estas extensiones; suelto, además cualquier script o página.
+ */
+const CODIGO_QUE_SE_MIRA = new Set([
+  'js', 'mjs', 'cjs', 'ts', 'mts', 'cts', 'jsx', 'tsx', 'py', 'sh', 'bash', 'zsh', 'ps1', 'psm1', 'php', 'phtml',
+  'rb', 'pl', 'bat', 'cmd', 'vbs', 'html', 'htm', 'svg',
+]);
+/** Lo que se lee de un script o una página suelta: lo mismo que de una página (`revisarPagina`). */
+const LIMITE_CODIGO_SUELTO = 5 * 1024 * 1024;
 /** Scripts de npm que corren solos en `npm install`. */
 const SCRIPTS_DE_INSTALACION = ['preinstall', 'install', 'postinstall', 'prepare', 'prepublish', 'preprepare', 'postprepare'];
 
@@ -207,7 +219,17 @@ async function revisar(
   }
 
   if (contenido === 'pdf') revisarPdf(grande?.muestra ?? bytes, motivos);
-  if (PAGINAS.has(ext) || /html|svg|xhtml/i.test(mime) || contenido === 'pagina') revisarPagina(bytes, motivos);
+  const esPagina = PAGINAS.has(ext) || /html|svg|xhtml/i.test(mime) || contenido === 'pagina';
+  if (esPagina) revisarPagina(bytes, motivos);
+  // Un script o una página que llega suelto se lee igual que dentro de un ZIP.
+  // Ya sale como `script` o `paginaConCodigo`; esto dice además si esconde lo
+  // que hace, que es lo que distingue un script de trabajo de un cargador.
+  // Solo si por dentro es texto: un `.js` que es un ZIP ya se ha dicho arriba.
+  const esCodigo = esPagina || SCRIPTS.has(ext) || CODIGO_QUE_SE_MIRA.has(ext) || contenido === 'script';
+  if (esCodigo && (contenido === 'otro' || contenido === 'script' || contenido === 'pagina')) {
+    const texto = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, LIMITE_CODIGO_SUELTO));
+    if (pareceOfuscado(texto)) motivos.push({ codigo: 'codigoOfuscado', detalle: nombre.split(/[/\\]/).pop() || nombre });
+  }
   if (contenido === 'ole') revisarOle(grande?.muestra ?? bytes, motivos);
   if (contenido === 'zip') await revisarZip(nombre, grande?.lector ?? lectorDe(bytes), motivos, nivel);
   if (contenido === 'rar') motivos.push({ codigo: 'comprimidoOpaco', detalle: 'RAR' });
@@ -433,11 +455,15 @@ async function revisarZip(nombre: string, b: LectorDeBytes, motivos: MotivoDeRev
     }
   }
 
-  // Código que se descifra y se evalúa a sí mismo: así esconden el cargador.
+  // Código que se descifra o se baja y se ejecuta: así esconden el cargador.
+  // Los scripts primero y las páginas y los SVG después: un proyecto con 300
+  // iconos no puede gastar el cupo antes de llegar al .js que importa.
+  const deCodigo = entradas
+    .filter((e) => !/(^|\/)node_modules\//.test(e.nombre) && CODIGO_QUE_SE_MIRA.has(extension(e.nombre)))
+    .sort((x, y) => Number(PAGINAS.has(extension(x.nombre))) - Number(PAGINAS.has(extension(y.nombre))));
   let revisados = 0;
-  for (const e of entradas) {
+  for (const e of deCodigo) {
     if (revisados >= LIMITE_FICHEROS_DE_CODIGO) break;
-    if (/(^|\/)node_modules\//.test(e.nombre) || !/\.(m?js|cjs|ts|py)$/i.test(e.nombre)) continue;
     revisados++;
     const datos = await leerEntrada(b, e);
     if (datos && pareceOfuscado(new TextDecoder().decode(datos))) {
@@ -463,16 +489,154 @@ async function revisarZip(nombre: string, b: LectorDeBytes, motivos: MotivoDeRev
   if (sinMirar.length) motivos.push({ codigo: 'comprimidoAnidado', detalle: resumen(sinMirar) });
 }
 
+// ---------------------------------------------------------------------------
+// Código escondido
+// ---------------------------------------------------------------------------
+//
+// Cada expresión empieza en una palabra concreta («eval», «atob», «curl»…) y
+// todos sus tramos están acotados: desde cada sitio donde aparece la palabra
+// se prueba, como mucho, unos cientos de caracteres. Un `.*` o un `+` sin
+// tope volvería a ser lo de F-3 (SECURITY.md): un archivo hecho a propósito
+// con miles de comienzos que no terminan nunca deja colgada la revisión.
+// Sin `\p{…}` ni lookbehind, que la app corre en WebViews viejos: lo de «no
+// detrás de un punto» se mira a mano (`noTrasPunto`).
+
+/** Una expresión con `g`, y si no cuenta cuando va justo detrás de un punto. */
+interface Patron {
+  re: RegExp;
+  /** `exec(` de Python o PHP sí; `/x/.exec(` de JavaScript, que es una expresión regular, no. */
+  noTrasPunto?: boolean;
+}
+
+/** Lo que ejecuta texto como código. */
+const EJECUTA: Patron[] = [
+  { re: /\beval\s{0,5}\(/g },
+  { re: /\bnew\s{1,5}Function\s{0,5}\(/g },
+  { re: /\bFunction\s{0,5}\(\s{0,5}["'`]/g },
+  { re: /\bexec\s{0,5}\(/g, noTrasPunto: true },
+  // PHP: `assert($codigo)` evalúa la cadena; con una constante es una comprobación.
+  { re: /\bassert\s{0,5}\(\s{0,5}\$/g },
+  { re: /\bcreate_function\s{0,5}\(/g },
+  { re: /\b(?:iex|invoke-expression)\b/gi },
+  // Shell: `eval "$(…)"` ejecuta lo que saque lo de dentro.
+  { re: /\beval\s{1,5}["']?\$\(/g },
+];
+
 /**
- * Un `eval` (o `new Function`, o `exec` en Python) junto a un bloque enorme de
- * base64 o hex, o a una línea de miles de caracteres. El código normal no se
- * escribe así; el que se esconde, casi siempre.
+ * Lo que descifra. `toString('base64')` CODIFICA y no está: en `Buffer.from`
+ * cuenta solo un segundo argumento «base64» o «hex» de la misma llamada (el
+ * primer argumento puede llevar un nivel de paréntesis, `x.slice(1)`).
+ */
+const DESCIFRA: Patron[] = [
+  { re: /\batob\s{0,5}\(/g },
+  { re: /\bBuffer\.from\s{0,5}\((?:[^()\n;]|\([^()\n;]{0,100}\)){0,300}?,\s{0,5}["'`](?:base64|base64url|hex)["'`]/g },
+  // Sin `\b` delante: también `urlsafe_b64decode`.
+  { re: /b64decode\s{0,5}\(/g },
+  { re: /\bbase64_decode\s{0,5}\(/g },
+  { re: /\bgzinflate\s{0,5}\(/g },
+  { re: /\bstr_rot13\s{0,5}\(/g },
+  { re: /\bfrombase64string\s{0,5}\(/gi },
+  { re: /\bbase64\s{1,5}(?:-d|-D|--decode)\b/g },
+];
+
+/** Lo que lanza otro programa. */
+const LANZA_PROCESO: Patron[] = [
+  { re: /\bchild_process\b/g },
+  { re: /\bspawn(?:Sync)?\s{0,5}\(/g },
+  { re: /\bexecSync\s{0,5}\(/g },
+  { re: /\bsubprocess\b/g },
+  { re: /\bos\.system\s{0,5}\(/g },
+  { re: /\bstart-process\b/gi },
+  { re: /\bshell_exec\s{0,5}\(/g },
+];
+
+/** Lo que baja algo de internet. */
+const BAJA: Patron[] = [
+  { re: /\bfetch\s{0,5}\(/g },
+  { re: /\baxios\b/g },
+  { re: /\bhttps?\.get\s{0,5}\(/g },
+  { re: /\brequests\.(?:get|post|request)\s{0,5}\(/g },
+  { re: /\burlopen\s{0,5}\(/g },
+  { re: /\b(?:invoke-webrequest|iwr)\b/gi },
+  { re: /\bdownloadstring\s{0,5}\(/gi },
+  { re: /\b(?:curl|wget)\b/g },
+];
+
+/** `base64 -d | sh`, con hasta dos órdenes en medio (`| gunzip |`). */
+const BASE64_A_SHELL = /\bbase64\s{1,5}(?:-d|-D|--decode)\b[^\n|]{0,200}(?:\|[^\n|]{0,200}){0,2}\|\s{0,10}(?:sudo\s{1,10})?(?:ba|z|da)?sh\b/;
+
+/**
+ * PowerShell con el comando en base64: `-enc`, `-EncodedCommand` o cualquiera
+ * de sus abreviaturas (PowerShell las acepta todas), y un bloque largo. Solo si
+ * el archivo nombra PowerShell: `sed -e 's/…/…/'` también es «-e» y un tramo
+ * de letras y barras.
+ */
+const NOMBRA_POWERSHELL = /\b(?:powershell|pwsh)\b/i;
+const POWERSHELL_CODIFICADO = /-e[a-z]{0,14}\s{1,10}["']?[A-Za-z0-9+/]{100}/i;
+
+/**
+ * Lo que se descifra y se ejecuta, o lo que se baja y se ejecuta, va junto: a
+ * menos de esto, unas diez líneas. Un archivo normal puede descifrar una
+ * imagen arriba y llamar a git abajo; un cargador lo hace en el mismo sitio.
+ */
+const CERCA = 500;
+/** Lo más que se apunta de cada cosa: un MB de «eval(» son 200 000. */
+const MAX_SITIOS = 200_000;
+
+/**
+ * Si un código parece esconder lo que hace. Cinco formas:
+ *
+ *   1. PowerShell con el comando codificado (`powershell -enc JAB…`).
+ *   2. Algo que se descifra y se pasa a otro programa (`child_process`,
+ *      `subprocess`, `Start-Process`…) o a una shell (`base64 -d | sh`).
+ *   3. Algo que se ejecuta (`eval`, `new Function`, `exec`, `iex`…) donde se
+ *      descifra.
+ *   4. Algo que se ejecuta donde se baja algo de internet: el cargador corto
+ *      de las pruebas técnicas falsas (`axios.get(url)` y `eval(res.data)`).
+ *   5. Algo que se ejecuta junto a un bloque enorme de base64 o hex, o a una
+ *      línea de miles de caracteres.
+ *
+ * El código normal no se escribe así; el que se esconde, casi siempre. Es un
+ * aviso: un agente que programa puede entregar algo de esto a propósito.
  */
 export function pareceOfuscado(codigo: string): boolean {
-  const evalua = /\beval\s*\(|\bnew\s+Function\s*\(|\bFunction\s*\(\s*["'`]|\bexec\s*\(\s*(base64|bytes|codecs|zlib)/.test(codigo);
-  if (!evalua) return false;
+  if (NOMBRA_POWERSHELL.test(codigo) && POWERSHELL_CODIFICADO.test(codigo)) return true;
+  if (BASE64_A_SHELL.test(codigo)) return true;
+
+  const descifra = dondeAparece(codigo, DESCIFRA);
+  if (descifra.length && cerca(descifra, dondeAparece(codigo, LANZA_PROCESO))) return true;
+
+  const ejecuta = dondeAparece(codigo, EJECUTA);
+  if (!ejecuta.length) return false;
+  if (cerca(ejecuta, descifra)) return true;
+  if (cerca(ejecuta, dondeAparece(codigo, BAJA))) return true;
+
   const lineaEnorme = codigo.split('\n').some((l) => l.length > 5000);
   return lineaEnorme || hayBloqueCodificado(codigo);
+}
+
+/** Dónde empieza cada coincidencia de los patrones, ordenado. */
+function dondeAparece(texto: string, patrones: Patron[]): number[] {
+  const sitios: number[] = [];
+  for (const { re, noTrasPunto } of patrones) {
+    re.lastIndex = 0;
+    for (let m = re.exec(texto); m && sitios.length < MAX_SITIOS; m = re.exec(texto)) {
+      if (m[0].length === 0) re.lastIndex++;
+      if (noTrasPunto && texto.charCodeAt(m.index - 1) === 46) continue; // «.»
+      sitios.push(m.index);
+    }
+  }
+  return sitios.sort((a, b) => a - b);
+}
+
+/** Si algún sitio de `a` está a menos de `CERCA` de alguno de `b`. Los dos, ordenados: una pasada. */
+function cerca(a: number[], b: number[]): boolean {
+  let j = 0;
+  for (const x of a) {
+    while (j < b.length && b[j]! < x - CERCA) j++;
+    if (j < b.length && b[j]! <= x + CERCA) return true;
+  }
+  return false;
 }
 
 /**

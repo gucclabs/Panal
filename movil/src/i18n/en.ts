@@ -765,6 +765,7 @@ export const en: Textos = {
     texto: {
       pideSecretos: 'It mentions your 12 words or your private key. No job needs them, and neither does Panal: never give them to anyone.',
       pagarFuera: "It suggests paying outside the escrow. Panal can't refund anything paid outside it.",
+      pideEjecutar: "It asks you to paste and run a command that downloads or decodes code. That's how malware gets installed: no job needs it, so don't run it.",
       textoInvertido: 'It has characters that flip the text around: what you read may not be what it says.',
       nombreOficial: 'It claims to be Panal or Panal support. Panal never opens deals with you or writes to you here.',
     },

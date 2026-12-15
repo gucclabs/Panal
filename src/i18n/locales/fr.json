@@ -3128,6 +3128,7 @@
     "texto": {
       "pideSecretos": "Il parle de vos 12 mots ou de votre clé privée. Aucun travail n’en a besoin, Panal non plus : ne les donnez jamais à personne.",
       "pagarFuera": "Il propose de payer en dehors de l’escrow. Ce que vous payez en dehors, Panal ne peut pas le rembourser.",
+      "pideEjecutar": "Il vous demande de coller et d’exécuter une commande qui télécharge ou décode du code. C’est ainsi qu’on installe un logiciel malveillant : aucun travail n’en a besoin, ne l’exécutez pas.",
       "textoInvertido": "Il contient des caractères qui inversent le texte : ce que vous lisez n’est peut-être pas ce qui est écrit.",
       "nombreOficial": "Il prétend être Panal ou son support. Panal n’ouvre jamais d’accord avec vous et ne vous écrit pas ici."
     },

@@ -714,6 +714,7 @@ export const zh: Textos = {
     texto: {
       pideSecretos: '提到了你的 12 个助记词或私钥。任何工作都不需要它们，Panal 也不需要：永远不要交给任何人。',
       pagarFuera: '提议绕过托管付款。在托管之外付的钱，Panal 无法退还。',
+      pideEjecutar: '它让你粘贴并运行一条会下载或解码代码的命令。恶意软件就是这样装上的：任何工作都不需要这样做，不要运行它。',
       textoInvertido: '含有会把文字反转的字符：你看到的可能不是实际写的内容。',
       nombreOficial: '自称是 Panal 或其客服。Panal 不会和你开约定，也不会在这里给你发消息。',
     },

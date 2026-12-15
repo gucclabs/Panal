@@ -5,8 +5,8 @@
  * descripción de un trato, un mensaje de la conversación, una entrega. Por ahí
  * llegan las estafas que no necesitan archivo: un enlace a una página que
  * imita a Panal o a tu wallet, un acortador que esconde a dónde lleva, uno que
- * baja un programa, o alguien que te pide tus 12 palabras o que le pagues por
- * fuera del escrow.
+ * baja un programa, o alguien que te pide tus 12 palabras, que le pagues por
+ * fuera del escrow o que pegues y ejecutes un comando.
  *
  * DÓNDE SE HACE. En el dispositivo de quien lee, como la de archivos: el buzón
  * no puede, porque lo de un trato y la conversación van cifrados y no tiene la
@@ -44,7 +44,7 @@ export type CodigoDeEnlace =
   | 'mensajeria';
 
 /** Lo que pide o hace el texto, aunque no lleve enlaces. */
-export type CodigoDeTexto = 'pideSecretos' | 'pagarFuera' | 'textoInvertido' | 'nombreOficial';
+export type CodigoDeTexto = 'pideSecretos' | 'pagarFuera' | 'pideEjecutar' | 'textoInvertido' | 'nombreOficial';
 
 export interface MotivoDeEnlace {
   codigo: CodigoDeEnlace;
@@ -288,6 +288,41 @@ const PAGAR_FUERA = [
   /вне\s+panal|без\s+эскроу|оплат\S*\s+напрямую|переве\S*\s+напрямую/,
 ];
 
+/**
+ * Pegar y ejecutar un comando que baja o descifra código: así se instala
+ * malware sin archivo de por medio. Es la «verificación» falsa que pide abrir
+ * Ejecutar y pegar (ClickFix), el «instala esto para la prueba técnica»
+ * (`curl … | sh`) y los comandos de Windows que bajan y lanzan algo con
+ * programas del propio sistema (`mshta`, `certutil`, `regsvr32`, `bitsadmin`).
+ * Hablar de `curl`, de PowerShell o de Ctrl + V no basta: cuenta la receta.
+ *
+ * El texto llega en minúsculas. Cada expresión empieza en el nombre de la
+ * orden y sus tramos están acotados (como en `revision.ts`, ver F-3 en
+ * SECURITY.md): un texto con miles de «curl» sin tubería tarda lo mismo que uno
+ * normal de su tamaño.
+ */
+const PIDE_EJECUTAR = [
+  // PowerShell con el comando en base64 (`-enc`, `-EncodedCommand` o sus abreviaturas).
+  /\b(?:powershell|pwsh)(?:\.exe)?\b[^\n]{0,200}?\s-e[a-z]{0,14}\s{1,10}["']?[a-z0-9+/]{40}/,
+  // Bajar con PowerShell y ejecutar lo bajado, en cualquier orden.
+  /\b(?:iwr|irm|invoke-webrequest|invoke-restmethod|downloadstring)\b[\s\S]{0,300}?\b(?:iex|invoke-expression)\b/,
+  /\b(?:iex|invoke-expression)\b[\s\S]{0,300}?\b(?:iwr|irm|invoke-webrequest|invoke-restmethod|downloadstring)\b/,
+  // Lo que baja curl o wget, o lo que descifra base64, a una shell: `| sh`, `| sudo bash`, `bash <(curl …)`.
+  /\b(?:curl|wget)\b[^\n|]{0,300}\|\s{0,10}(?:sudo\s{1,10}(?:-[a-z]{1,10}\s{1,10}){0,3})?(?:ba|z|da)?sh\b/,
+  /\bbase64\s{1,5}(?:-d|--decode)\b[^\n|]{0,300}\|\s{0,10}(?:sudo\s{1,10}(?:-[a-z]{1,10}\s{1,10}){0,3})?(?:ba|z|da)?sh\b/,
+  /\b(?:ba|z|da)?sh\s{1,5}<\(\s{0,5}(?:curl|wget)\b/,
+  // `sh -c "$(curl …)"`.
+  /\b(?:ba|z|da)?sh\s{1,5}-c\s{1,5}["']?\$\(\s{0,5}(?:curl|wget)\b/,
+  // Programas de Windows que bajan o lanzan código.
+  /\bmshta(?:\.exe)?\b[^\n]{0,100}?(?:https?:\/\/|vbscript:|javascript:)/,
+  /\bcertutil(?:\.exe)?\b[^\n]{0,100}?[-/](?:urlcache|decodehex|decode)\b/,
+  /\b(?:regsvr32|rundll32)(?:\.exe)?\b[^\n]{0,200}?(?:https?:\/\/|javascript:|scrobj)/,
+  /\bbitsadmin(?:\.exe)?\b[^\n]{0,100}?[-/]transfer\b/,
+  /\bosascript\s{1,10}-e\b/,
+  // ClickFix: «pulsa Windows + R» y, poco después, «Ctrl + V».
+  /\bwin(?:dows)?(?:\s{1,3}key)?\s{0,3}\+\s{0,3}r\b[\s\S]{0,300}?\b(?:ctrl|control)\s{0,3}\+\s{0,3}v\b/,
+];
+
 /** Los caracteres que dan la vuelta al texto: lo que se lee no es lo que hay. */
 const INVIERTEN = /[‪-‮⁦-⁩]/;
 
@@ -324,6 +359,7 @@ export function revisarTexto(texto: string, nombre?: string): RevisionDeTexto {
   const bajo = corto.toLowerCase();
   if (PIDE_SECRETOS.some((r) => r.test(bajo))) motivos.push('pideSecretos');
   if (PAGAR_FUERA.some((r) => r.test(bajo))) motivos.push('pagarFuera');
+  if (PIDE_EJECUTAR.some((r) => r.test(bajo))) motivos.push('pideEjecutar');
   if (INVIERTEN.test(corto) || (nombre !== undefined && INVIERTEN.test(nombre))) motivos.push('textoInvertido');
   if (nombre !== undefined && pareceOficial(nombre)) motivos.push('nombreOficial');
 

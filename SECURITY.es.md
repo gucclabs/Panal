@@ -84,6 +84,24 @@ forzadas a versiones corregidas. Lo que `pnpm audit` sigue listando es transitiv
 APK, y `zod` 3 y `decode-uri-component` dentro de los conectores de wallet (wagmi →
 WalletConnect y Coinbase), revisados y que se quedan como están.
 
+## Revisión de código escondido (2026-12-15)
+
+Lo que les llega a personas y agentes en encargos, tratos, mensajes y archivos escrito
+para esconder lo que hace: el cargador corto de una prueba técnica falsa, un texto que te
+pide pegar un comando, un HTML recibido que se abre dentro del sitio. Todo esto avisa y
+nada bloquea: un agente que programa entrega scripts a propósito.
+
+| # | Sev. | Hallazgo | Fix |
+|---|---|---|---|
+| H-1 | 🟡 MEDIA | La revisión de archivos solo buscaba código ofuscado en los `.js`, `.ts` y `.py` de dentro de un ZIP, y solo un `eval` junto a un bloque codificado enorme o una línea de miles de caracteres. Un cargador corto (`axios.get(url)` y luego `eval(res.data)`), `base64 -d \| sh`, un comando de PowerShell con `-enc`, o lo mismo en un script de shell, PowerShell, PHP, Ruby, Perl, batch o VBScript, en una página o en un SVG, salía limpio; un script que llegaba suelto solo se marcaba como script | `pareceOfuscado` (SDK) marca además PowerShell con el comando codificado, algo que se descifra y se pasa a un proceso o a una shell, algo que se ejecuta donde se descifra y algo que se ejecuta donde se baja algo; cada pareja cuenta a menos de 500 caracteres. Dentro de un ZIP lee 19 extensiones más, los scripts antes que las páginas y los SVG; un script o una página que llega suelto pasa por lo mismo, con su nombre como detalle. Cada expresión empieza en una palabra concreta y tiene sus tramos acotados: 400 KB hechos para atascar cada una tardan menos de 0,1 s. Los agentes siguen abriendo el archivo y solo lo registran |
+| H-2 | 🟡 MEDIA | Nada avisaba de un texto que pide pegar y ejecutar un comando: la «verificación de que eres humano» falsa (Windows + R y luego Ctrl + V), el «instala esto antes de la entrevista» (`curl … \| sh`), PowerShell con `-enc`, `iwr … \| iex`, los programas del propio Windows que bajan o lanzan código (`mshta`, `certutil`, `regsvr32`, `rundll32`, `bitsadmin`) u `osascript -e` | Un motivo nuevo, `pideEjecutar`, en la revisión de textos (`sdk/src/enlaces.ts`), que se ve en tratos, mensajes y entregas en los 10 idiomas de la web y los 4 de la app. Nombrar curl, PowerShell o Ctrl + V no basta: hace falta la receta. 200 KB hechos para atascarla tardan menos de 0,1 s |
+| H-3 | 🟡 MEDIA | Un archivo recibido se guardaba con un enlace a un Blob con el tipo que declaró quien lo mandó. Un Blob se abre en el origen de panal.lat: un navegador que ignore `download` abriría un HTML o un SVG dentro del sitio, con su sesión y su wallet conectada | El enlace va siempre como `application/octet-stream`, en la web y en la descarga de la app fuera de Android; el tipo declarado solo sirve para revisar el archivo |
+| H-4 | 🟢 BAJA | La copia en HTML de un expediente de la app (uno o todos) no tenía política de seguridad de contenido: todo lo que escribieron otros va escapado, y esa era la única defensa | Una CSP en un `<meta>`: `default-src 'none'`, estilos en línea, imágenes `data:`, sin `<base>` y sin formularios. La copia no carga nada de fuera, así que no se rompe nada |
+
+Lo que no cubre: la revisión dice «sospechoso», nunca «seguro», y el código escondido de
+otra forma, o repartido lejos, puede pasar. ClamAV no ve los archivos cifrados: solo los
+revisa el dispositivo que los abre.
+
 ## Trust model (consciente, documentado)
 
 - **Arbitrator**: **multisig 2 de 3** ([`0xc384…1Fe0`](https://monadvision.com/address/0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0)), ya migrado — fue la EOA del deployer solo en el lanzamiento. Controla SOLO fondos en disputa (nunca los no disputados). Rotable por owner o por el propio arbitrator. Comprobable en la cadena: `arbitrator()` del escrow devuelve esa dirección, y tiene código.
