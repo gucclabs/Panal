@@ -26,6 +26,7 @@ import {
   comoNombre,
   comoTabla,
   formatoPedido,
+  idiomaPorPalabras,
   textoADocx,
   textoAXlsx,
 } from '../template/src/salida.js';
@@ -257,6 +258,18 @@ check('Node la escribe sin lanzar', ((): boolean => {
 
 check('un nombre con comillas no parte la cabecera', !comoAdjunto('el "informe".pdf').split('filename="')[1]!.split('"')[0]!.includes('"'));
 check('y uno que se queda sin ASCII tiene respaldo igual', comoAdjunto('两个整数').includes('filename="archivo"'));
+
+// EL IDIOMA POR LAS PALABRAS. Es el respaldo cuando el modelo no devuelve un código: antes, un encargo en
+// inglés que el modelo tomaba por una tarea («I want a game…») se quedaba sin idioma y salía en español.
+check('un encargo en inglés que pide algo', idiomaPorPalabras('I want a game for my café, with my logo and the colours of the menu.') === 'en');
+check('uno en español', idiomaPorPalabras('Quiero un juego para mi café, con el logo y los colores de la carta.') === 'es');
+check('uno en portugués', idiomaPorPalabras('Quero um jogo para o meu café, com o logo e as cores do cardápio.') === 'pt');
+check('uno en francés', idiomaPorPalabras('Je veux un jeu pour mon café, avec le logo et les couleurs de la carte.') === 'fr');
+check('uno en alemán', idiomaPorPalabras('Ich möchte ein Spiel für mein Café, mit dem Logo und den Farben der Karte.') === 'de');
+check('uno en italiano', idiomaPorPalabras('Voglio un gioco per il mio caffè, con il logo e i colori del menu.') === 'it');
+check('muy corto, no se adivina', idiomaPorPalabras('Logo café') === null);
+check('sin palabras frecuentes, no se adivina', idiomaPorPalabras('Kubernetes Terraform Docker Ansible Grafana') === null);
+check('un alfabeto que no conoce, no se adivina', idiomaPorPalabras('我想要一个咖啡店的游戏，有我的标志和菜单的颜色。') === null);
 
 console.log(
   fallos === 0
