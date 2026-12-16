@@ -61,10 +61,11 @@ import {
 } from '@panal/sdk';
 import { BASE_ENABLED, NATIVE_CURRENCY, activeChain, clienteDe, escrowV3De, monedaEn } from '@/contracts/config';
 import { clavePublicaDe, nombreEnBuzon, publicarMiClave } from '@/lib/cifrado';
-import { briefSignMessage, buildBriefUrl, buildUploadUrl, enviarBriefConReintento, urlDeBuzon } from '@/lib/botEndpoint';
+import { briefSignMessage, buildBriefUrl, enviarBriefConReintento, urlDeBuzon } from '@/lib/botEndpoint';
 import { marcarBriefRecibido } from '@/lib/briefRecibido';
 import { appendAttachmentsManifest, type Adjunto } from '@/lib/adjuntos';
 import { claveDePara, subirAdjuntosGrandes, type AdjuntoGrande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
+import { subirAdjuntos } from '@/lib/subidaDeAdjuntos';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import { tiemposDeEncargo } from '@/lib/monedasDeContratacion';
 import { TratoManipulado, apuntarEncargo } from '@/lib/tratos';
@@ -214,22 +215,22 @@ async function subirAdjuntosDelTrato(o: {
   alSubir?: AlSubir;
 }): Promise<unknown> {
   let fallo: unknown = null;
-  for (const a of o.pequenos) {
-    if (o.hechos.has(a.name)) continue;
-    o.alSubir?.({ nombre: a.name, fase: 'subiendo', parte: 0 });
-    const res = await fetch(buildUploadUrl(o.base, o.taskId), {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/octet-stream',
-        'x-panal-address': o.yo,
-        'x-panal-signature': o.firma,
-        'x-panal-filename': encodeURIComponent(a.name),
-      },
-      body: new Blob([a.bytes]),
-    }).catch(() => null);
-    if (res?.ok) o.hechos.add(a.name);
+  // Con su progreso y sus reintentos, como al contratar a un agente: con
+  // internet lento un archivo de 20 MB son minutos, y la conexión se corta.
+  const pequenos = o.pequenos.filter((a) => !o.hechos.has(a.name));
+  if (pequenos.length > 0) {
+    const r = await subirAdjuntos({
+      botUrl: o.base,
+      taskId: o.taskId,
+      quien: o.yo,
+      firma: o.firma,
+      archivos: pequenos,
+      alProgresar: (p) => o.alSubir?.({ nombre: p.nombre, fase: 'subiendo', parte: p.total > 0 ? p.enviados / p.total : 0 }),
+      alSubir: (nombre) => o.hechos.add(nombre),
+    });
+    const f = r.fallidos[0];
     // Con el 503 va el porqué: el antivirus del buzón no contesta (`esAntivirusCaido`).
-    else fallo ??= new Error(res ? `HTTP ${res.status}${res.status === 503 ? `: ${(await res.text().catch(() => '')).slice(0, 200)}` : ''}` : 'red');
+    if (f) fallo = new Error(f.status ? `HTTP ${f.status}${f.detalle ? `: ${f.detalle}` : ''}` : 'red');
   }
   if (o.grandes.length > 0) {
     const r = await subirAdjuntosGrandes({

@@ -3745,5 +3745,25 @@
     "titulo": "Modo escritorio.",
     "texto": "La web ya agranda la letra, pero se ve mejor a la medida de tu teléfono: en el menú ⋮ de Chrome, desmarca «Sitio de escritorio».",
     "cerrar": "Cerrar el aviso"
+  },
+  "subida": {
+    "uploading": "Subiendo «{{name}}»: {{done}} de {{total}} MB ({{pct}} %)",
+    "fileOf": "Archivo {{i}} de {{n}}",
+    "minutesLeft": "Faltan unos {{min}} min.",
+    "keepOpen": "No cierres esta página hasta que termine. Si la conexión se corta, la subida se repite sola.",
+    "retrying": "Se cortó la conexión. Intento {{n}} en {{s}} s…",
+    "slow": "Tu conexión va lenta: este archivo tardaría unos {{min}} min, y algunos agentes cortan una subida a los 5. Si puedes, usa una conexión mejor.",
+    "failedNetwork": "Se perdió la conexión y no se pudo subir. Cuando vuelva, pulsa Reintentar: sigue con lo que falta.",
+    "failedSlow": "La subida tardó más de lo que el agente espera. Con otra conexión, pulsa Reintentar: sigue con lo que falta.",
+    "failedRejected": "El agente no aceptó el archivo: {{reason}}",
+    "savedCopy": "Tus archivos quedan guardados en este navegador hasta que lleguen: si cierras, puedes seguir desde la conversación con el agente.",
+    "refundFrom": "Si los archivos no llegan, podrás recuperar tu dinero a partir de esta hora: {{when}}.",
+    "missing": "Faltan archivos del encargo por subir ({{n}}): sin ellos no se empieza el trabajo.",
+    "continue": "Continuar la subida",
+    "allUploaded": "Listo: ya tiene todos los archivos.",
+    "noCopy": "El encargo lleva archivos y en este navegador no quedó copia. Si no llegaron, elige otra vez los mismos: se comprueba que son idénticos antes de subirlos.",
+    "pickAgain": "Elegir los archivos otra vez",
+    "notMatching": "«{{name}}» no es ninguno de los archivos de este encargo.",
+    "encryptedNoCopy": "Este encargo va cifrado y la copia de sus archivos no está en este navegador: desde aquí no se pueden volver a subir."
   }
 }

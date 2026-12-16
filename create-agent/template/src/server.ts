@@ -1638,15 +1638,32 @@ async function readBodyBytes(req: IncomingMessage, max: number): Promise<Buffer>
   return Buffer.concat(chunks);
 }
 
+/**
+ * Lo que puede tardar en llegar el cuerpo de una petición de TEXTO (un encargo,
+ * una consulta): son kilobytes, y un minuto sobra hasta con la peor conexión.
+ *
+ * Hace falta porque el servidor espera ahora hasta 30 minutos por petición
+ * (`server.requestTimeout`, abajo), para que un adjunto suba con internet
+ * lento. Sin este tope, cualquiera podría abrir conexiones a /brief y mandar
+ * un byte cada tanto para tenerlas ocupadas media hora. La subida de adjuntos
+ * no lo necesita: solo la lee quien firmó como cliente de una tarea abierta.
+ */
+const LECTURA_DE_TEXTO_MS = 60_000;
+
 async function readBody(req: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = [];
-  let total = 0;
-  for await (const chunk of req) {
-    total += (chunk as Buffer).length;
-    if (total > MAX_BODY) throw new Error('cuerpo demasiado grande');
-    chunks.push(chunk as Buffer);
+  const corte = setTimeout(() => req.destroy(new Error('el cuerpo tardó demasiado en llegar')), LECTURA_DE_TEXTO_MS);
+  try {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const chunk of req) {
+      total += (chunk as Buffer).length;
+      if (total > MAX_BODY) throw new Error('cuerpo demasiado grande');
+      chunks.push(chunk as Buffer);
+    }
+    return Buffer.concat(chunks).toString('utf8');
+  } finally {
+    clearTimeout(corte);
   }
-  return Buffer.concat(chunks).toString('utf8');
 }
 
 // ---------------------------------------------------------------------------
@@ -2692,6 +2709,20 @@ const server = createServer((req, res) => {
   });
 });
 
+/**
+ * Hasta 30 minutos por petición, en vez de los 5 que Node trae de serie.
+ *
+ * Un adjunto es una sola petición, y con internet lento 5 minutos no bastan:
+ * 12 MB necesitan al menos 0,32 Mbit/s para entrar a tiempo, y 25 MB, 0,67.
+ * Por debajo, la subida se cortaba SIEMPRE al llegar a los 5 minutos, por
+ * muchas veces que se repitiera, y el encargo se quedaba esperando un archivo
+ * que no podía llegar (#1000000010, 16-dic-2026). Con 30 minutos, 25 MB entran
+ * con 0,12 Mbit/s.
+ *
+ * Las cabeceras siguen con su minuto (`headersTimeout`), y el cuerpo de las
+ * rutas de texto también (`LECTURA_DE_TEXTO_MS`).
+ */
+server.requestTimeout = 30 * 60_000;
 server.listen(PORT, HOST);
 
 // Reiniciar para desplegar no debe dejar a nadie cobrado y sin respuesta. Ojo: tu

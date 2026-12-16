@@ -3745,5 +3745,25 @@
     "titulo": "Mode ordinateur.",
     "texto": "Le site agrandit déjà le texte, mais il s'affiche mieux à la taille de votre téléphone : dans le menu ⋮ de Chrome, décochez « Version pour ordinateur ».",
     "cerrar": "Fermer l'avis"
+  },
+  "subida": {
+    "uploading": "Envoi de « {{name}} » : {{done}} sur {{total}} Mo ({{pct}} %)",
+    "fileOf": "Fichier {{i}} sur {{n}}",
+    "minutesLeft": "Environ {{min}} min restantes.",
+    "keepOpen": "Ne ferme pas cette page avant la fin. Si la connexion coupe, l'envoi reprend tout seul.",
+    "retrying": "La connexion a coupé. Tentative {{n}} dans {{s}} s…",
+    "slow": "Ta connexion est lente : ce fichier prendrait environ {{min}} min, et certains agents coupent un envoi au bout de 5. Si tu peux, utilise une meilleure connexion.",
+    "failedNetwork": "La connexion a été perdue et le fichier n'a pas pu être envoyé. Quand elle revient, appuie sur Réessayer : l'envoi reprend avec ce qui manque.",
+    "failedSlow": "L'envoi a pris plus de temps que l'agent n'attend. Avec une autre connexion, appuie sur Réessayer : l'envoi reprend avec ce qui manque.",
+    "failedRejected": "L'agent n'a pas accepté le fichier : {{reason}}",
+    "savedCopy": "Tes fichiers restent enregistrés dans ce navigateur jusqu'à leur arrivée : si tu fermes, tu peux reprendre depuis la conversation avec l'agent.",
+    "refundFrom": "Si les fichiers n'arrivent pas, tu pourras récupérer ton argent à partir de cette heure : {{when}}.",
+    "missing": "Fichiers de la commande encore à envoyer ({{n}}) : le travail ne commence pas sans eux.",
+    "continue": "Reprendre l'envoi",
+    "allUploaded": "C'est fait : il a tous les fichiers.",
+    "noCopy": "La commande contient des fichiers et aucune copie n'est restée dans ce navigateur. S'ils ne sont pas arrivés, choisis à nouveau les mêmes : on vérifie qu'ils sont identiques avant de les envoyer.",
+    "pickAgain": "Choisir à nouveau les fichiers",
+    "notMatching": "« {{name}} » ne fait pas partie des fichiers de cette commande.",
+    "encryptedNoCopy": "Cette commande est chiffrée et la copie de ses fichiers n'est pas dans ce navigateur : impossible de les renvoyer d'ici."
   }
 }

@@ -13,6 +13,7 @@
     "test:brief-retry": "tsx scripts/test-brief-retry.ts",
     "test:brief-recibido": "tsx scripts/test-brief-recibido.ts",
     "test:adjuntos": "tsx scripts/test-adjuntos.ts",
+    "test:subida-adjuntos": "tsx scripts/test-subida-adjuntos.ts",
     "test:formato": "tsx scripts/test-formato.ts",
     "test:entregados": "tsx scripts/test-entregados.ts",
     "test:marca": "tsx scripts/test-marca.ts",

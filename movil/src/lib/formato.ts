@@ -224,3 +224,19 @@ function separar(entera: string, decimal: string): string {
   const conMiles = entera.replace(/\B(?=(\d{3})+(?!\d))/g, miles);
   return decimal ? `${conMiles}${coma}${decimal}` : conMiles;
 }
+
+/**
+ * «08:08» si es hoy; «17 dic, 08:08» si no. Para decir desde cuándo se puede
+ * hacer algo, como recuperar el dinero de un encargo que no llegó.
+ */
+export function horaDe(ms: number, ahora = Date.now()): string {
+  const d = new Date(ms);
+  const hora = d.toLocaleTimeString(etiquetaIdioma(), { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date(ahora).toDateString()) return hora;
+  return `${d.toLocaleDateString(etiquetaIdioma(), { day: 'numeric', month: 'short' })}, ${hora}`;
+}
+
+/** Megas con un decimal, en el idioma de la app: «4,2». */
+export function megasDe(bytes: number): string {
+  return (bytes / 1_048_576).toLocaleString(etiquetaIdioma(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
