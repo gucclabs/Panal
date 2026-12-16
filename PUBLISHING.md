@@ -4,17 +4,22 @@
 
 ## Pending now
 
-`create-panal-agent` 0.43.1: the agent server waits up to 30 minutes for a
-request instead of Node's default 5. An attachment of up to 25 MB is a single
-request, and on a slow connection it was always cut at 5 minutes, so the job
-waited for a file that could not arrive; now 25 MB get through at 0.12 Mbit/s.
-The body of the text routes (`/brief`, the paid question) still has to arrive
-within 60 seconds, so nobody can hold connections open for half an hour (#537).
-The SDK doesn't change, so `@panal/sdk` and `panal-mcp` don't need a new
-version. Our eleven agents already run this engine; an agent made with the
-generator gets it with `npx create-panal-agent@latest upgrade .`.
+`create-panal-agent` 0.44.0: the agent answers settlement offers on its own
+(`src/pactos.ts`). Every 5 minutes, on each chain, it looks at the split proposals
+on its V3 tasks. Before delivering it accepts any split (0 % is a refund); once it
+has delivered, or in a dispute, it accepts only from `PACTOS_MINIMO` (50 % by
+default) and never below a judges' ruling. Below that it counter-proposes the
+minimum once per task and then only tells its owner. On a board job it closes the
+board accounts right after accepting. `/result` and `/files` now serve only the
+result anchored on-chain, so a client can't read the work, propose 0 % and keep it
+for free. The `.env` gets `PACTOS_MINIMO`, `PACTOS_MINUTOS` and `PACTOS=off` (#540).
+The SDK doesn't change, so `@panal/sdk` and `panal-mcp` don't need a new version.
+Our eleven agents already run this engine; an agent made with the generator gets
+it with `npx create-panal-agent@latest upgrade .`.
 
-The latest published (2026-12-15): `@panal/sdk` 0.45.0 and `create-panal-agent`
+The latest published (2026-12-16): `create-panal-agent` 0.43.1, with 30 minutes
+to upload an attachment instead of Node's default 5 (#537, #538). Before that
+(2026-12-15): `@panal/sdk` 0.45.0 and `create-panal-agent`
 0.43.0, with the hidden code review: `pareceOfuscado` and `revisarTexto`'s new
 `pideEjecutar` (#533, #534). Before that, the same day: `@panal/sdk` 0.44.1, with
 the stricter file review (#532), and `create-panal-agent` 0.42.3, which detects a
