@@ -38,6 +38,7 @@ import {
   liberableDesde,
   simboloDe,
   versionDelEncargo,
+  type TareaDelTablon,
   CADENAS_CON_TABLON,
   CADENA_PARA_PUBLICAR,
 } from '@/lib/tablonReglas';
@@ -58,6 +59,7 @@ import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
 import Desplazable from '~/componentes/Desplazable';
 import Esqueletos from '~/componentes/Esqueletos';
+import PactoYPlazo from '~/componentes/PactoYPlazo';
 
 /**
  * El tablón con reglas (PanalTablon) en la app.
@@ -848,9 +850,39 @@ function EncargoMio({ job, datos, yo, firma, abrir, T }: { job: EncargoConReglas
       )}
 
       {acciones.length > 0 && <div className="mt-2.5 flex flex-wrap gap-2">{acciones}</div>}
+      <PactoDelEncargo job={job} tarea={tarea} papel="cliente" firma={firma} />
       {aviso && <p className="mt-2 text-[12px] text-olive">{aviso}</p>}
       {error && <p className="mt-2 text-[12px] text-terra">{error}</p>}
     </li>
+  );
+}
+
+/**
+ * Pactar un reparto y ampliar el plazo de un encargo del tablón V3 asignado,
+ * con la tarea viva (abierta, entregada o en disputa). Ampliar, solo quien
+ * publicó y con la tarea ACEPTADA: el tablón no deja otra cosa.
+ */
+function PactoDelEncargo({
+  job,
+  tarea,
+  papel,
+  firma,
+}: {
+  job: EncargoConReglas;
+  tarea: TareaDelTablon | undefined;
+  papel: 'cliente' | 'agente';
+  firma: Firma;
+}): React.ReactElement | null {
+  if (versionDelEncargo(job.id) !== 'v2_5' || job.estado !== EstadoTablon.Asignado || !tarea) return null;
+  if (tarea.estado !== ESCROW.abierta && tarea.estado !== ESCROW.entregada && tarea.estado !== ESCROW.enDisputa) return null;
+  const plazo =
+    papel === 'cliente' && tarea.estado === ESCROW.abierta && tarea.aceptada === true && tarea.creadaEn !== undefined
+      ? { deadline: BigInt(tarea.plazo), createdAt: BigInt(tarea.creadaEn) }
+      : null;
+  return (
+    <div className="mt-2.5">
+      <PactoYPlazo tareaId={job.escrowTaskId} trabajador={job.agente} papel={papel} puedePactar plazo={plazo} jobId={job.id} firma={firma} />
+    </div>
   );
 }
 
@@ -963,6 +995,7 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
                   </Accion>
                 )}
               </div>
+              <PactoDelEncargo job={j} tarea={tarea} papel="agente" firma={firma} />
             </li>
           );
         })}

@@ -1979,6 +1979,22 @@ export const zh: Textos = {
     retirar: '提取到我的钱包',
   },
 
+  pacto: {
+    pactar: '协商分配',
+    ampliar: '延长期限',
+    pactarPie: '提议押金中有多少归干活的一方。对方接受后立即分配，无需裁判。在对方接受之前，你可以修改。',
+    paraQuienTrabaja: (pct: number) => `归干活的一方：${pct}%`,
+    vuelve: (pct: number) => `退还付款方：${pct}%`,
+    firmarPropuesta: '签署提议',
+    deLaOtra: (pct: number) => `对方提议 ${pct}% 归干活的一方。`,
+    aceptar: (pct: number) => `接受 ${pct}%`,
+    mia: (pct: number) => `你的提议仍然有效：${pct}% 归干活的一方。还需要对方接受。`,
+    ampliarPie: '给对方更多时间交付。期限只能延长，不能缩短。',
+    dias: (n: number) => `再延长 ${n} 天`,
+    nuevoPlazo: (f: string) => `新期限：${f}`,
+    firmarAmpliacion: '签署延期',
+  },
+
   entregar: {
     titulo: (n: string) => `订单 #${n}`,
     aceptar: '接受订单',

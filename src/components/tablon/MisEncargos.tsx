@@ -54,6 +54,7 @@ import { darAccesoAlElegido, darAccesoALosArbitrosDelTablon } from '@/lib/acceso
 import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
 import { ListaDeArchivos } from './Archivos';
+import PactoYPlazo from './PactoYPlazo';
 import { Chip, Girando, Importe, NombreDeCategoria } from './comun';
 import { BOTON_LINEA, BOTON_MIEL, BOTON_OLIVA, BOTON_PELIGRO, cantidad, useAgenteDe, useDuracion, useFecha } from './util';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
@@ -145,7 +146,8 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
   const agenteDe = useAgenteDe();
   const logoDe = useLogoDeAgente();
   const { data: reglas } = useReglasDelTablon(cadenaDeTarea(job.id));
-  const { ejecutar, ocupado } = useFirmaDelTablon();
+  const firma = useFirmaDelTablon();
+  const { ejecutar, ocupado } = firma;
   const { signMessageAsync } = useSignMessage();
   const [entrega, setEntrega] = useState<string | null>(null);
   // La firma con la que se abrió la entrega: abre también sus archivos.
@@ -596,6 +598,8 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
       )}
 
       {acciones && <div className="mt-4 flex flex-wrap items-center gap-2">{acciones}</div>}
+      {/* Pactar un reparto (y ampliar el plazo, aceptada): por el tablón. */}
+      <PactoYPlazo job={job} tarea={tarea} papel="cliente" firma={firma} />
 
       {errorEntrega && <p className="mt-3 text-[0.8125rem] text-terra">{errorEntrega}</p>}
       {entrega !== null && (

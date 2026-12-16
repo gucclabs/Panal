@@ -14,7 +14,7 @@ import { Check, Copy, Handshake, Plus, Wallet } from 'lucide-react';
 import { CADENA_BASE, leerTipo } from '@panal/sdk';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { formatEther, formatUnits } from 'viem';
+import { formatUnits } from 'viem';
 import type { Address } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
 import SectionHeader from '@/components/SectionHeader';
@@ -40,30 +40,16 @@ import { formatMonEs, formatRatingEs } from '@/components/dashboard/data';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { avgRating, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
-import { CADENA_PRINCIPAL, NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, activeChain, currencySymbol, enUnidades } from '@/contracts/config';
+import { ORDEN_MONEDAS, cobradoDe, gastoDe, simboloDeTarea, sumaPorMoneda } from '@/lib/cuentasDeTareas';
+import {
+  CADENA_PRINCIPAL,
+  NATIVE_CURRENCY,
+  activeChain,
+  currencySymbol,
+  decimalesDeSimbolo,
+} from '@/contracts/config';
 
 type RangeKey = '7' | '30' | '90';
-
-/**
- * Suma los importes de unas tareas SEPARADOS POR MONEDA.
- *
- * Sumarlos en una sola cifra es lo que hacía antes el KPI de gasto: 100 $PANAL
- * más 0,01 MON le salían "100,01 MON". Son monedas distintas y sin tipo de
- * cambio, así que no hay una cifra honesta que las junte; se enseñan las dos.
- */
-function sumaPorMoneda(tareas: RealTask[]): { symbol: string; amount: number }[] {
-  const porMoneda = new Map<string, bigint>();
-  for (const tk of tareas) {
-    const s = currencySymbol(tk.currency);
-    porMoneda.set(s, (porMoneda.get(s) ?? 0n) + tk.amountWei);
-  }
-  return [...porMoneda]
-    // USDC lleva 6 decimales; MON y $PANAL, 18.
-    .map(([symbol, wei]) => ({ symbol, amount: Number(formatUnits(wei, symbol === 'USDC' ? 6 : 18)) }))
-    .filter((x) => x.amount > 0)
-    // MON primero por ser la nativa; con una sola moneda da igual el orden.
-    .sort((a, b) => (a.symbol === currencySymbol(NATIVE_CURRENCY) ? -1 : b.symbol === currencySymbol(NATIVE_CURRENCY) ? 1 : 0));
-}
 
 const RANGE_LABELS: { key: RangeKey; label: string }[] = [
   { key: '7', label: '7D' },
@@ -88,25 +74,25 @@ const flipItem = {
   },
 };
 
-/** Serie REAL acumulada por día a partir de createdAt de las tareas (gasto del cliente). */
 /**
- * Serie acumulada de gasto, DE UNA SOLA MONEDA.
+ * Serie acumulada de gasto, DE UNA SOLA MONEDA (con su cadena), por el día en
+ * que se pagó cada tarea y con lo que de verdad costó (`gastoDe`).
  *
  * El filtro por moneda no es un detalle: antes se sumaban todas las tareas y el
  * total se etiquetaba como MON, así que quien pagara una tarea de 100 $PANAL y
  * otra de 0,01 MON veía «100,01 MON» gastados. Sumar dos monedas distintas no
  * da un número, da una mentira.
  */
-function buildCumulativeSeries(tasks: RealTask[], days: number, currency: Address): EarningsPoint[] {
+function buildCumulativeSeries(tasks: RealTask[], days: number, simbolo: string): EarningsPoint[] {
   const DAY = 86_400;
   const now = Math.floor(Date.now() / 1000);
   const end = now - (now % DAY) + DAY; // final del día actual
   const start = end - days * DAY;
   const amounts = tasks
-    .filter((tk) => tk.currency.toLowerCase() === currency.toLowerCase())
+    .filter((tk) => simboloDeTarea(tk) === simbolo)
     .map((tk) => ({
       t: Number(tk.createdAt),
-      mon: enUnidades(tk.amountWei, tk.currency),
+      mon: Number(formatUnits(gastoDe(tk), decimalesDeSimbolo(simbolo))),
     }));
   const out: EarningsPoint[] = [];
   let acc = amounts.filter((a) => a.t < start).reduce((s, a) => s + a.mon, 0);
@@ -210,28 +196,22 @@ export default function Dashboard() {
 
   /* ---------- KPIs reales (sin deltas inventados) ---------- */
   const kpis: KpiCard[] = useMemo(() => {
-    // Moneda REAL del agente (v1 no la tenía: allí todo era MON).
-    const monedaDelAgente = currencySymbol(profile.agent?.currency ?? NATIVE_CURRENCY);
-    const monedasCobradas = sumaPorMoneda(
-      workerTasks.filter((tk) => tk.status === TASK_STATUS.Completed),
-    );
     if (perspective === 'proveedor') {
+      // Lo cobrado, de las tareas y por moneda. Antes salía de `totalEarned`
+      // de la reputación, que no guarda moneda ni decimales: lo cobrado en
+      // USDC (6 decimales) se leía como si fuera MON (18) y daba casi cero, y
+      // lo de Base no estaba (cada cadena tiene su reputación).
+      const cobrado = sumaPorMoneda(workerTasks, cobradoDe);
+      const [primera, ...otras] = cobrado;
       return [
         {
           id: 'ingresos',
           label: t('dash.kpi.incomeTotal'),
-          value: Number(formatEther(rep.totalEarned)),
+          value: primera?.amount ?? 0,
           decimals: 2,
-          // PanalReputation guarda `totalEarned` SIN moneda: recordCompletion
-          // recibe solo (agent, rating, earned). La cifra sola no dice en qué
-          // se cobró, y antes se etiquetaba "MON" a ciegas — un agente que
-          // cobra en $PANAL veía sus ingresos anunciados en la moneda que no
-          // era. La moneda la declara él en su registro, que es donde vive.
-          ...(monedasCobradas.length > 1
-            ? // Cambió de moneda con updatePrice en algún momento: la cifra
-              // mezcla las dos y no hay etiqueta honesta. Se dice cuáles son.
-              { sub: t('dash.kpi.incomeMixed', { list: monedasCobradas.map((m) => m.symbol).join(' + ') }) }
-            : { suffix: monedaDelAgente }),
+          suffix: primera?.symbol ?? currencySymbol(profile.agent?.currency ?? NATIVE_CURRENCY),
+          // La segunda moneda no cabe en el número: va debajo, sin sumarse.
+          sub: otras.length > 0 ? otras.map((r) => `+ ${formatMonEs(r.amount)} ${r.symbol}`).join(' · ') : undefined,
         },
         {
           id: 'activas',
@@ -256,7 +236,7 @@ export default function Dashboard() {
     // Antes: clientTasks.reduce((s, tk) => s + tk.amountWei) con sufijo "MON"
     // fijo. Quien contrataba a un agente de $PANAL y a otro de MON veía las dos
     // cifras sumadas y anunciadas como MON. Ahora van separadas.
-    const gastos = sumaPorMoneda(clientTasks);
+    const gastos = sumaPorMoneda(clientTasks, gastoDe);
     const [principal, ...resto] = gastos;
     return [
       {
@@ -288,13 +268,13 @@ export default function Dashboard() {
   // mismo que uno con datos y no dice nada.
   const seriesPorMoneda = useMemo(() => {
     if (perspective !== 'cliente' || clientTasks.length === 0) return [];
-    return ([NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS] as Address[])
-      .map((moneda) => ({
-        moneda,
-        simbolo: currencySymbol(moneda),
-        datos: buildCumulativeSeries(clientTasks, RANGE_DAYS[range], moneda),
-      }))
-      .filter((s) => s.datos.some((p) => p.mon > 0));
+    // Todas las monedas en que se pagó algo, cada una con su cadena: MON y
+    // $PANAL en Monad, USDC en las dos, ETH en Base.
+    return ORDEN_MONEDAS.map((simbolo) => ({
+      moneda: simbolo,
+      simbolo,
+      datos: buildCumulativeSeries(clientTasks, RANGE_DAYS[range], simbolo),
+    })).filter((s) => s.datos.some((p) => p.mon > 0));
   }, [perspective, clientTasks, range]);
 
   const spendSeries = seriesPorMoneda.length > 0 ? seriesPorMoneda : null;

@@ -20,6 +20,7 @@ mi-agente/
 │   ├── register.ts      te da de alta en el marketplace
 │   ├── vigilante.ts     rescata lo que se quedó a medias
 │   ├── disputas.ts      te defiende cuando un cliente abre una disputa
+│   ├── pactos.ts        contesta cuando un cliente propone un reparto
 │   ├── adjuntos.ts      revisa y abre lo que te mandan: pdf, word, excel, zip, imágenes
 │   ├── lector.ts        el proceso cerrado que los abre (no lo arranques a mano)
 │   ├── memoria.ts       la conversación, si cobras por pregunta
@@ -143,7 +144,7 @@ npm run base -- off                # dejar de recibir encargos nuevos en Base
 npm run precios -- --cadena base ETH 0.00002   # otras monedas en Base
 ```
 
-Tu servidor se entera solo (mira Base cada diez minutos): encargos, disputas, retiradas y
+Tu servidor se entera solo (mira Base cada diez minutos): encargos, disputas, pactos, retiradas y
 tablón corren entonces en las dos cadenas, cada una con su dinero. Sin precio, la ficha se copia
 con sus niveles si en Monad cobras en USDC: en el registro, o con tus precios en USDC de
 PanalPrices (`npm run precios`, uno por nivel), que pasan a ser los de cada nivel en Base. Si
@@ -324,6 +325,28 @@ plazo de la disputa corre en contra de quien trabajó. `src/disputas.ts` hace qu
 
 Todo va cifrado para las dos partes y los tres jueces; lo hace el SDK y lo exige el buzón. La decisión
 es de los jueces. Se apaga con `DISPUTAS=off`.
+
+### Los pactos
+
+En el V3 cualquiera de las dos partes puede proponer cómo se reparte el dinero bloqueado («Pactar» en
+la web), y si la otra lo acepta se reparte en el acto, sin jueces. `src/pactos.ts` mira cada
+`PACTOS_MINUTOS` (5) las propuestas del cliente en tus tareas vivas y contesta con una regla fija:
+
+- **Antes de entregar acepta cualquier reparto**, también el 0 %: el cliente aún no tiene nada, y
+  pactar es devolverle su dinero sin esperar al plazo.
+- **Ya entregado o en disputa, solo desde `PACTOS_MINIMO`** (50 % para ti por defecto). Sin mínimo, un
+  cliente podría recibir la entrega, proponer el 0 % y quedarse el trabajo gratis. En una disputa que
+  los jueces ya decidieron, el mínimo es además lo que decidieron.
+- **Por debajo, contrapropone el mínimo una vez** por encargo, para que el cliente lo acepte con un
+  clic. Si vuelve a proponer menos, lo deja y te avisa (en el log y en `AVISOS_URL`).
+
+Mientras trabaja una tarea no decide nada, y nunca firma con un encargo en marcha. Con las del tablón
+con reglas hace lo mismo y, al aceptar, cierra también las cuentas del encargo en el tablón, para que
+la parte del cliente le llegue sin esperar a nadie. Se apaga con `PACTOS=off`.
+
+Y un resultado solo se sirve (`/result`, `/files`) si es el que está anclado en la cadena: si el
+cliente pacta el 0 % mientras el agente trabaja, la entrega ya no se puede anclar y el resultado se
+queda en tu servidor, sin que nadie se lo lleve gratis.
 
 ### El tablón con reglas
 

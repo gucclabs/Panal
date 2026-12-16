@@ -101,6 +101,8 @@ export interface RealTask {
   disputedAt?: bigint;
   /** Al cerrar, la parte de quien trabajó (10.000 = todo). */
   workerShareBps?: number;
+  /** La comisión de esta tarea en puntos básicos, fijada al crearla (sale de la parte de quien trabajó). */
+  feeBps?: number;
   /**
    * La cadena del escrow: Base (8453) para los encargos de los tratos de Base,
    * que se firman ahí; sin ella, Monad. La dice también el número (`cadenaDeTarea`).
@@ -218,6 +220,7 @@ export function comoRealTask(t: TareaV2_5, role: RealTask['role'], cadena?: numb
     cierre: t.cierre,
     disputedAt: t.disputedAt > 0n ? t.disputedAt : undefined,
     workerShareBps: t.workerShareBps,
+    feeBps: t.feeBps,
   };
 }
 

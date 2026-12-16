@@ -305,11 +305,12 @@ async function main(): Promise<void> {
   /* ── el cliente se la lleva ───────────────────────────────────────────── */
   console.log('\n── Y se la lleva quien la pagó ──\n');
 
-  const bajarEntrega = async (taskId: bigint, quien: typeof cliente) => {
+  const bajarEntrega = async (taskId: bigint, quien: typeof cliente, extra: Record<string, string> = {}) => {
     const expira = enUnMinuto();
     const firma = await quien.signMessage({ message: resultSignMessageConCaducidad(taskId, expira) });
     return fetch(`${base}/result/${taskId}`, {
       headers: {
+        ...extra,
         'x-panal-address': quien.address,
         'x-panal-signature': firma,
         'x-panal-expira': String(expira),
@@ -327,6 +328,16 @@ async function main(): Promise<void> {
 
   const r15 = await bajarEntrega(2n, intruso);
   check('403 un tercero no descarga', r15.status === 403, `status=${r15.status}`);
+
+  // La tarea 1 tiene entrega guardada pero sin anclar. Si el cliente pudiera
+  // llevársela así, le bastaría con que el anclaje no llegara —o con pactar el
+  // 0 % mientras tanto— para quedarse el trabajo y recuperar el dinero.
+  // Con su propia IP: lo nuevo no gasta el cupo de las comprobaciones de siempre.
+  const IP_ANCLAJE = { 'x-forwarded-for': '10.7.7.7' };
+  const r15b = await bajarEntrega(1n, cliente, IP_ANCLAJE);
+  check('404 sin anclar, el cliente no se lleva la entrega', r15b.status === 404, `status=${r15b.status}`);
+  const r15c = await bajarEntrega(1n, persona, IP_ANCLAJE);
+  check('200 quien la entregó sí puede releer la suya', r15c.status === 200, `status=${r15c.status}`);
 
   const r16 = await bajarEntrega(3n, cliente);
   check('404 lo que no está entregado no se descarga', r16.status === 404, `status=${r16.status}`);
@@ -444,7 +455,7 @@ async function main(): Promise<void> {
     guardados.join(' '),
   );
 
-  const bajarArchivo = async (nombre: string, quien: typeof cliente, comoCliente: boolean) => {
+  const bajarArchivo = async (nombre: string, quien: typeof cliente, comoCliente: boolean, extra: Record<string, string> = {}) => {
     const expira = enUnMinuto();
     const mensaje = comoCliente
       ? resultSignMessageConCaducidad(1n, expira)
@@ -452,6 +463,7 @@ async function main(): Promise<void> {
     const firma = await quien.signMessage({ message: mensaje });
     return fetch(`${base}/archivo/1/${encodeURIComponent(nombre)}`, {
       headers: {
+        ...extra,
         'x-panal-address': quien.address,
         'x-panal-signature': firma,
         'x-panal-expira': String(expira),
@@ -459,6 +471,16 @@ async function main(): Promise<void> {
     });
   };
 
+  const r24a = await bajarArchivo('traducción.pdf', cliente, true, IP_ANCLAJE);
+  check('404 un archivo de la entrega, al cliente, no antes de anclarla', r24a.status === 404, `status=${r24a.status}`);
+  const r24b = await bajarArchivo('contrato ñ.pdf', cliente, true, IP_ANCLAJE);
+  check('200 pero los que él adjuntó, siempre', r24b.status === 200, `status=${r24b.status}`);
+  const r24c = await bajarArchivo('traducción.pdf', persona, false, IP_ANCLAJE);
+  check('200 y quien entrega baja los suyos', r24c.status === 200, `status=${r24c.status}`);
+
+  // Se ancla la entrega de la tarea 1 (lo que haría `deliverResult`).
+  const tarea1SinAnclar = TAREAS['1']!;
+  TAREAS['1'] = { ...tarea1SinAnclar, status: TaskStatus.Delivered, resultHash: keccak256(toBytes(ENTREGA)) };
   const r24 = await bajarArchivo('traducción.pdf', cliente, true);
   const bytes24 = new Uint8Array(await r24.arrayBuffer());
   check(
@@ -467,6 +489,7 @@ async function main(): Promise<void> {
     `status=${r24.status}`,
   );
   check('y se baja, no se pinta', r24.headers.get('content-disposition') === 'attachment');
+  TAREAS['1'] = tarea1SinAnclar;
 
   const r25 = await bajarArchivo('contrato ñ.pdf', persona, false);
   check('200 el trabajador se baja lo que le adjuntaron', r25.status === 200, `status=${r25.status}`);
@@ -682,13 +705,18 @@ async function main(): Promise<void> {
 
   const v16 = await getV2('result/1', persona, (e) => tablonResultadoSignMessage(1n, e));
   check('403 la entrega no la descarga su agente', v16.status === 403, `status=${v16.status}`);
+  const v17a = await getV2('result/1', cliente, (e) => tablonResultadoSignMessage(1n, e));
+  check('404 sin anclar en el escrow, su cliente todavía no se la lleva', v17a.status === 404, `status=${v17a.status}`);
+  const tarea1DelTablon = TAREAS['1']!;
+  TAREAS['1'] = { ...tarea1DelTablon, status: TaskStatus.Delivered, resultHash: keccak256(toBytes(ENTREGA)) };
   const v17 = await getV2('result/1', cliente, (e) => tablonResultadoSignMessage(1n, e));
   const b17 = (await v17.json()) as { resultText?: string; resultHash?: string };
   check(
-    '200 su cliente de verdad sí, aunque en el escrow el cliente sea el contrato',
+    '200 anclada, su cliente de verdad sí, aunque en el escrow el cliente sea el contrato',
     v17.status === 200 && b17.resultText === ENTREGA && b17.resultHash === keccak256(toBytes(ENTREGA)),
     `status=${v17.status}`,
   );
+  TAREAS['1'] = tarea1DelTablon;
   const v18 = await getV2('result/1', cliente, (e) => resultSignMessageConCaducidad(1n, e));
   check('403 con la firma de una tarea, no', v18.status === 403, `status=${v18.status}`);
 
@@ -744,8 +772,16 @@ async function main(): Promise<void> {
   const igual = (a: Uint8Array | null, b: Uint8Array) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
   const z1 = await bajarDelTablon('archivo/5/hoja.csv?de=adjunto', persona, (e) => tablonEncargoSignMessage(5n, e));
   check('200 su agente baja el adjunto con la firma de leer el encargo', z1.status === 200 && igual(z1.bytes, ADJUNTO), `status=${z1.status}`);
+  const z2a = await bajarDelTablon('archivo/5/hoja.csv?de=entrega', cliente, (e) => tablonResultadoSignMessage(5n, e));
+  check('404 el de la entrega, al cliente, no antes de anclarla', z2a.status === 404, `status=${z2a.status}`);
+  // Se deja la entrega y se ancla en la tarea 5 del escrow.
+  const ENTREGA_5 = 'Hoja revisada, con el archivo.';
+  store.guardarEntrega(TABLON_V2, 5n, ENTREGA_5);
+  const tarea5SinAnclar = TAREAS['5']!;
+  TAREAS['5'] = { ...tarea5SinAnclar, status: TaskStatus.Delivered, resultHash: keccak256(toBytes(ENTREGA_5)) };
   const z2 = await bajarDelTablon('archivo/5/hoja.csv?de=entrega', cliente, (e) => tablonResultadoSignMessage(5n, e));
-  check('200 su cliente baja el de la entrega con la de llevársela', z2.status === 200 && igual(z2.bytes, DE_LA_ENTREGA), `status=${z2.status}`);
+  check('200 anclada, su cliente baja el de la entrega con la de llevársela', z2.status === 200 && igual(z2.bytes, DE_LA_ENTREGA), `status=${z2.status}`);
+  TAREAS['5'] = tarea5SinAnclar;
   const z3 = await bajarDelTablon('archivo/5/hoja.csv?de=adjunto', cliente, (e) => tablonEncargoSignMessage(5n, e));
   check('y el suyo propio, sin confundirlo con el del agente', z3.status === 200 && igual(z3.bytes, ADJUNTO), `status=${z3.status}`);
   const z4 = await bajarDelTablon('archivo/5/hoja.csv?de=adjunto', intruso, (e) => tablonEncargoSignMessage(5n, e));

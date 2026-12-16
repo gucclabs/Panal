@@ -97,9 +97,10 @@ import { handleTask, NIVELES, SUBCONTRATA_SKILLS } from './agent.js';
 import { frasesGuardadas, pedirTraduccion } from './traduccion.js';
 import type { AdjuntoRecibido, ArchivoParaConsultar, NivelPropio, TaskContext, TaskFile, TaskResult } from './agent.js';
 import { ACEPTAR_SI_QUEDAN_S, arrancarVigilante } from './vigilante.js';
-import { arrancarDisputas } from './disputas.js';
+import { arrancarDisputas, avisarAlDueno } from './disputas.js';
+import { arrancarPactos, opcionesDePactos } from './pactos.js';
 import { arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
-import { arrancarTablon, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
+import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
@@ -1807,6 +1808,22 @@ async function leerTarea(taskId: bigint): ReturnType<typeof panal.getTask> {
   throw new TareaAunNoVisible(taskId);
 }
 
+/**
+ * Si el texto guardado es la entrega ANCLADA en la cadena: su keccak256 es el
+ * `resultHash` de la tarea. Lo que se sirve al cliente es eso y nada más.
+ *
+ * Antes se servía todo lo que hubiera en disco, y con los pactos eso es un
+ * agujero: un cliente que pacta el 0 % antes de la entrega y manda el encargo
+ * mientras se mina el acuerdo hace que el agente trabaje, que la entrega falle
+ * (la tarea ya está cerrada) y que el resultado se quede en disco. Sin esta
+ * comprobación, se lo bajaría gratis. Es la misma que hacen las disputas.
+ */
+async function esLaEntregaAnclada(taskId: bigint, texto: string): Promise<boolean> {
+  const tarea = await leerTarea(taskId);
+  const anclada = String(tarea.resultHash).toLowerCase();
+  return !/^0x0*$/.test(anclada) && keccak256(toBytes(texto)).toLowerCase() === anclada;
+}
+
 async function clienteDeTarea(taskId: bigint): Promise<Address> {
   const k = taskId.toString();
   const ahora = Date.now();
@@ -2628,7 +2645,7 @@ const server = createServer((req, res) => {
         return;
       }
       const text = loadResult(taskId);
-      if (!text) {
+      if (!text || !(await esLaEntregaAnclada(taskId, text))) {
         json(res, 404, { error: 'todavía no hay resultado para esa tarea' });
         return;
       }
@@ -2658,6 +2675,13 @@ const server = createServer((req, res) => {
       }
       if (!(await credencialValida(taskId, cred.signature, cred.expira, cliente))) {
         json(res, 401, { error: 'firma inválida o caducada' });
+        return;
+      }
+
+      // Los archivos son de la entrega: sin entrega anclada, no hay archivos.
+      const entregada = loadResult(taskId);
+      if (!entregada || !(await esLaEntregaAnclada(taskId, entregada))) {
+        json(res, 404, { error: 'esa tarea no tiene ese archivo' });
         return;
       }
 
@@ -2779,10 +2803,12 @@ const trabajarDelTablon = async (job: EncargoConReglas, brief: string): Promise<
 
 const retirada = opcionesDelEntorno(process.env);
 const tablon = opcionesTablon(process.env);
+const pactos = opcionesDePactos(process.env);
+if (!pactos) console.log('Pactos automáticos desactivados (PACTOS=off).');
 
 /**
- * Los cuatro trabajos de fondo de una cadena: el vigilante, las disputas, la
- * retirada automática y el tablón con reglas. Monad arranca al escuchar; Base,
+ * Los cinco trabajos de fondo de una cadena: el vigilante, las disputas, los
+ * pactos, la retirada automática y el tablón con reglas. Monad arranca al escuchar; Base,
  * cuando el agente está dado de alta allí (ver abajo). Cada uno con el cliente
  * de su cadena, y su estado aparte.
  */
@@ -2868,6 +2894,38 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     archivosEntregados: archivosGuardados,
   });
 
+  // Los pactos: contesta solo cuando el cliente propone un reparto. Antes de
+  // entregar acepta cualquiera; ya entregado, desde PACTOS_MINIMO, y por debajo
+  // contrapropone una vez. `PACTOS=off` lo apaga; el porqué, en pactos.ts.
+  if (pactos) {
+    arrancarPactos({
+      panal: p,
+      yo: account.address,
+      dataDir: DATA_DIR,
+      opciones: pactos,
+      enCurso: (taskId) => inFlight.has(taskId.toString()),
+      resultadoGuardado: loadResult,
+      // La misma guarda que la retirada: dos transacciones seguidas chocan por el nonce.
+      ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+      avisar: (texto) => avisarAlDueno(texto, {}, 'pacto'),
+      // Las del tablón con reglas: su cliente en el escrow es el tablón. Al
+      // aceptar, el escrow las cierra; las cuentas del tablón —la devolución al
+      // cliente de verdad— se cierran aquí mismo, sin esperar a nadie.
+      tablon: p.boardJobsAvailable
+        ? {
+            es: (cliente) =>
+              [p.enBase ? null : p.addresses.tablon, p.v2_5?.tablon].some((t) => !!t && t.toLowerCase() === cliente.toLowerCase()),
+            cerrar: async (taskId) => {
+              const job = await buscarEncargoDeTarea(p, taskId, account.address);
+              if (!job) throw new Error('no encuentro su encargo del tablón');
+              await p.settleBoardJob(job.id);
+              return job.id;
+            },
+          }
+        : undefined,
+    });
+  }
+
   // La retirada automática: lo que el escrow acredita por cada encargo aprobado
   // se queda en el contrato hasta que alguien llama a `withdraw`, y un agente que
   // corre solo no tiene a nadie que le dé al botón. `RETIRADA=off` la apaga; el
@@ -2935,7 +2993,7 @@ if (panalBase) {
     }
     await refrescarFichaDeBase();
     disputasBase = arrancarEnCadena(enBase, encargosDelTablonBase);
-    console.log(`Base: dado de alta${ficha.active ? '' : ' (dado de baja: no recibe encargos nuevos)'} · vigilante, disputas, retirada y tablón en marcha también allí.`);
+    console.log(`Base: dado de alta${ficha.active ? '' : ' (dado de baja: no recibe encargos nuevos)'} · vigilante, disputas, pactos, retirada y tablón en marcha también allí.`);
     return true;
   };
   void mirarBase().then((ya) => {

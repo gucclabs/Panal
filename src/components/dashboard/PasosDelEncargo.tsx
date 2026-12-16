@@ -63,7 +63,7 @@ export default function PasosDelEncargo({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* `minmax(0,1fr)`: sin esto el hash, que no se parte, ensancha la columna y la ventana se sale de la pantalla del móvil. */}
       <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto border-line bg-paper sm:max-w-lg">
-        <DialogHeader className="text-left">
+        <DialogHeader className="px-0 pr-7 text-left">
           <DialogTitle className="font-display text-ink">
             {taskId !== null && t('pasos.titulo', { n: etiquetaTarea(taskId) })}
           </DialogTitle>

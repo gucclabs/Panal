@@ -118,8 +118,8 @@ interface EstadoDeUna {
 type Estado = Record<string, EstadoDeUna>;
 
 /** Una línea al log y, si hay `AVISOS_URL`, un POST (vale para Slack, Discord y ntfy). */
-export async function avisarAlDueno(texto: string, extra: Record<string, unknown> = {}): Promise<void> {
-  console.log(`[disputa] ${texto}`);
+export async function avisarAlDueno(texto: string, extra: Record<string, unknown> = {}, etiqueta = 'disputa'): Promise<void> {
+  console.log(`[${etiqueta}] ${texto}`);
   const url = process.env.AVISOS_URL?.trim();
   if (!url) return;
   try {
@@ -131,7 +131,7 @@ export async function avisarAlDueno(texto: string, extra: Record<string, unknown
       signal: AbortSignal.timeout(10_000),
     });
   } catch (err) {
-    console.error(`[disputa] no se pudo avisar a AVISOS_URL: ${err instanceof Error ? err.message : err}`);
+    console.error(`[${etiqueta}] no se pudo avisar a AVISOS_URL: ${err instanceof Error ? err.message : err}`);
   }
 }
 

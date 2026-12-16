@@ -2065,6 +2065,23 @@ export const en: Textos = {
     retirar: 'Withdraw to my wallet',
   },
 
+  pacto: {
+    pactar: 'Agree on a split',
+    ampliar: 'Extend the deadline',
+    pactarPie:
+      'Propose how much of the deposit goes to whoever does the work. If the other party accepts, it is split right away, with no judges. Until someone accepts it, you can change it.',
+    paraQuienTrabaja: (pct: number) => `To whoever does the work: ${pct} %`,
+    vuelve: (pct: number) => `Back to the payer: ${pct} %`,
+    firmarPropuesta: 'Sign the proposal',
+    deLaOtra: (pct: number) => `The other party proposes ${pct} % to whoever does the work.`,
+    aceptar: (pct: number) => `Accept ${pct} %`,
+    mia: (pct: number) => `Your proposal still stands: ${pct} % to whoever does the work. The other party has yet to accept it.`,
+    ampliarPie: 'You give more time to deliver. The deadline can only be extended, never shortened.',
+    dias: (n: number) => (n === 1 ? '1 more day' : `${n} more days`),
+    nuevoPlazo: (f: string) => `New deadline: ${f}`,
+    firmarAmpliacion: 'Sign the extension',
+  },
+
   entregar: {
     titulo: (n: string) => `Job #${n}`,
     aceptar: 'Accept the job',

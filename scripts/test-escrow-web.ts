@@ -31,6 +31,7 @@ import {
   DISPUTA_CADUCA_S,
   ESTADO,
   diasAmpliables,
+  plazoAmpliado,
   disputaCaducada,
   etiquetaTarea,
   finDeRevision,
@@ -51,6 +52,7 @@ import {
   tiemposDeEncargo,
   type DatosDelAgente,
 } from '../src/lib/monedasDeContratacion';
+import { cobradoDe, gastoDe, simboloDeTarea, sumaPorMoneda } from '../src/lib/cuentasDeTareas';
 import type { Agent } from '../src/data/agents';
 
 let fallos = 0;
@@ -200,8 +202,25 @@ const t25 = (c: Partial<TareaParaReglas>): TareaParaReglas => ({
   check('en disputa: solo pactar', disputa.pactar && !disputa.aprobar && !disputa.cancelar && !disputa.entregar, json(disputa));
 
   const alTope = t25({ createdAt: A - DIA, deadline: A - DIA + 365n * DIA });
-  check('el plazo no pasa de 365 días desde que se creó', diasAmpliables(alTope) === 0 && !quePuede(alTope, AHORA).ampliarPlazo);
-  check('días que se pueden añadir', diasAmpliables({ createdAt: 0n, deadline: 7n * DIA }) === 358);
+  check('el plazo no pasa de 365 días desde que se creó', diasAmpliables(alTope, AHORA) === 0 && !quePuede(alTope, AHORA).ampliarPlazo);
+  check('días que se pueden añadir', diasAmpliables({ createdAt: A, deadline: A + 7n * DIA }, AHORA) === 358);
+
+  // Ampliar una vencida: se cuenta desde ahora, no desde el plazo pasado.
+  const vencidaHace10 = { createdAt: A - 30n * DIA, deadline: A - 10n * DIA };
+  check('vencida: los días se cuentan desde ahora', diasAmpliables(vencidaHace10, AHORA) === 335, String(diasAmpliables(vencidaHace10, AHORA)));
+  const nuevo = plazoAmpliado(vencidaHace10, 3, AHORA);
+  check('vencida hace 10 días, +3: el plazo nuevo queda 3 días por delante de ahora', nuevo === A + 3n * DIA, String(nuevo));
+  check('…y por delante del plazo viejo, que es lo que pide el contrato', nuevo > vencidaHace10.deadline);
+  check('a tiempo: se suma al plazo', plazoAmpliado({ createdAt: A, deadline: A + 2n * DIA }, 3, AHORA) === A + 5n * DIA);
+  const cercaDelTope = { createdAt: A - 360n * DIA, deadline: A + DIA };
+  check('nunca pasa del año: pide 30 y da los 4 que quedan', plazoAmpliado(cercaDelTope, 30, AHORA) === A + 5n * DIA, String(plazoAmpliado(cercaDelTope, 30, AHORA)));
+  check('…y el resultado cabe en MAX_DURATION', plazoAmpliado(cercaDelTope, 30, AHORA) <= cercaDelTope.createdAt + 365n * DIA);
+
+  // Pasado su tiempo de aceptar, el contrato ya no deja ni aceptar ni entregar.
+  const sinAceptarTarde = quePuede(t25({ acceptBy: A - 1n }), AHORA);
+  check('sin aceptar y pasado su tiempo de aceptar: no se ofrece ampliar', !sinAceptarTarde.ampliarPlazo, json(sinAceptarTarde));
+  const aceptadaVencida = quePuede(t25({ aceptada: true, acceptBy: A - DIA, deadline: A - 1n }), AHORA);
+  check('aceptada y vencida: sí se puede ampliar (y cancelar)', aceptadaVencida.ampliarPlazo && aceptadaVencida.cancelar, json(aceptadaVencida));
 }
 
 console.log('\n─── qué se puede hacer: v2 ───');
@@ -319,6 +338,40 @@ console.log('\nel registro de la web y la app es PanalRegistryV3');
     .map((x) => x.name);
   check('y devuelve lo mismo', distintas.length === 0, distintas.join(','));
   check('la dirección es la del SDK', PANAL_REGISTRY_V3_ADDRESS === MAINNET_ADDRESSES.registry, PANAL_REGISTRY_V3_ADDRESS);
+}
+
+console.log('\n─── lo gastado y lo cobrado (Dashboard) ───');
+{
+  const UN_MON = 10n ** 18n;
+  const UN_USDC = 1_000_000n;
+  const base = { version: 'v2_5' as const, feeBps: 250 };
+  // Las cuatro del usuario el 16-dic: dos en MON aprobadas, una en USDC aprobada y una en USDC pactada al 0 %.
+  const monAprobada = { ...base, id: 1_000_000_011n, status: ESTADO.Completada, amountWei: UN_MON, currency: NATIVE_CURRENCY, workerShareBps: 10_000 };
+  const usdcAprobada = { ...base, id: 1_000_000_009n, status: ESTADO.Completada, amountWei: UN_USDC, currency: USDC_TOKEN_ADDRESS, workerShareBps: 10_000 };
+  const usdcPactada0 = { ...base, id: 1_000_000_010n, status: ESTADO.Completada, amountWei: UN_USDC, currency: USDC_TOKEN_ADDRESS, workerShareBps: 0 };
+  const ethEnBase = { ...base, id: 2_000_000_003n, cadena: 8453, status: ESTADO.Completada, amountWei: UN_MON / 1000n, currency: NATIVE_CURRENCY, workerShareBps: 10_000 };
+  const cancelada = { ...base, id: 1_000_000_012n, status: ESTADO.Cancelada, amountWei: UN_MON, currency: NATIVE_CURRENCY };
+  const viva = { ...base, id: 1_000_000_013n, status: ESTADO.Abierta, amountWei: 2n * UN_USDC, currency: USDC_TOKEN_ADDRESS };
+  const pactada30 = { ...base, id: 1_000_000_014n, status: ESTADO.Completada, amountWei: 10n * UN_USDC, currency: USDC_TOKEN_ADDRESS, workerShareBps: 3000 };
+  const deV2 = { version: 'v2' as const, id: 7n, status: ESTADO.Completada, amountWei: UN_MON, currency: NATIVE_CURRENCY };
+
+  check('el ETH de Base es ETH, no MON', simboloDeTarea(ethEnBase) === 'ETH' && simboloDeTarea(monAprobada) === 'MON');
+  check('pactada al 0 %: no se gastó nada (volvió entera)', gastoDe(usdcPactada0) === 0n);
+  check('pactada al 30 %: se gastó el 30 %', gastoDe(pactada30) === 3n * UN_USDC);
+  check('cancelada: nada', gastoDe(cancelada) === 0n);
+  check('viva: cuenta entera (está bloqueada en el escrow)', gastoDe(viva) === 2n * UN_USDC);
+  check('cobrado del V3: su parte menos su comisión', cobradoDe(pactada30) === 3n * UN_USDC - (3n * UN_USDC * 250n) / 10_000n);
+  check('cobrado del v2: menos el 2,5 %', cobradoDe(deV2) === UN_MON - UN_MON / 40n);
+  check('cobrado de una viva o devuelta: nada', cobradoDe(viva) === 0n && cobradoDe(usdcPactada0) === 0n);
+
+  const gasto = sumaPorMoneda([monAprobada, monAprobada, usdcAprobada, usdcPactada0, ethEnBase, cancelada], gastoDe);
+  check(
+    'el gasto, separado: 2 MON, 1 USDC (no 2) y 0,001 ETH, en ese orden',
+    json(gasto) === json([{ symbol: 'MON', amount: 2 }, { symbol: 'USDC', amount: 1 }, { symbol: 'ETH', amount: 0.001 }]),
+    json(gasto),
+  );
+  const ingresos = sumaPorMoneda([usdcAprobada, pactada30], cobradoDe);
+  check('lo cobrado en USDC, con 6 decimales (antes salía casi cero)', json(ingresos) === json([{ symbol: 'USDC', amount: 0.975 + 2.925 }]), json(ingresos));
 }
 
 console.log(fallos === 0 ? '\n✅ todo en orden\n' : `\n❌ ${fallos} fallo(s)\n`);

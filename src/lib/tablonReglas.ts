@@ -40,6 +40,7 @@ import {
 import {
   MAX_FILE_BYTES,
   REVISION_POR_DEFECTO_S,
+  EstadoV2_5,
   comoTask,
   esDelV2_5,
   esDeBase,
@@ -327,6 +328,13 @@ export interface TareaDelTablon {
   disputadaEn: number;
   /** Solo v2.5: la revisión de esta tarea, en segundos (en el v2, la de `ReglasDelTablon`). */
   revisionS?: number;
+  /**
+   * Solo v2.5: si quien la cogió ya la aceptó en el escrow. El tablón solo
+   * deja ampliar el plazo de una aceptada (`extendDeadline`).
+   */
+  aceptada?: boolean;
+  /** Solo v2.5: cuándo se creó en el escrow; el plazo no pasa de un año desde ahí. */
+  creadaEn?: number;
 }
 
 /** Las tareas del escrow de los encargos asignados, por id de tarea (de fuera de la cadena). */
@@ -373,6 +381,8 @@ export async function leerTareas(taskIds: bigint[]): Promise<Map<string, TareaDe
         entregadaEn: Number(t.deliveredAt),
         disputadaEn: Number(t.disputedAt),
         revisionS: t.reviewWindow,
+        aceptada: t.estado === EstadoV2_5.Aceptada,
+        creadaEn: Number(t.createdAt),
       });
     });
   }
