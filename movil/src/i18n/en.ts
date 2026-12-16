@@ -516,11 +516,11 @@ export const en: Textos = {
     reintentando: (intento: number, s: number) => `The connection dropped. Attempt ${intento} in ${s} s…`,
     conexionLenta: (min: number) =>
       `Your connection is slow: this file would take about ${min} min, and some agents cut an upload at 5. If you can, switch to wifi.`,
-    falloRed: 'The connection was lost and the file could not be uploaded. When you have signal again, tap Retry: it carries on with what is missing.',
-    falloLento: 'The upload took longer than the agent waits. On wifi or another connection, tap Retry: it carries on with what is missing.',
+    falloRed: 'The connection was lost and the file could not be uploaded. When you have signal again, try again: it carries on with what is missing.',
+    falloLento: 'The upload took longer than the agent waits. Try again on wifi or another connection: it carries on with what is missing.',
     falloRechazado: (motivo: string) => `The agent did not accept the file: ${motivo}`,
     copiaEnTelefono:
-      'Your files stay saved on this phone until they arrive: if you close this, you can carry on from the job, in Archive.',
+      'Your files stay saved on this phone until they arrive: if you close this, you can carry on from the job, in Records.',
     recuperarDesde: (cuando: string) => `If the files do not arrive, you can get your money back from this time: ${cuando}.`,
     firmaCancelada: 'You cancelled the signature.',
     noSePudoHablar: 'Could not reach the agent.',

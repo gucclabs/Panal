@@ -475,10 +475,10 @@ export const zh: Textos = {
     reintentando: (intento: number, s: number) => `连接中断了。${s} 秒后进行第 ${intento} 次尝试…`,
     conexionLenta: (min: number) =>
       `你的网络较慢：这个文件大约需要 ${min} 分钟，而有些 Agent 会在 5 分钟时中断上传。可以的话请连上 Wi-Fi。`,
-    falloRed: '网络断开，文件没能上传。恢复信号后点「重试」：会接着上传缺少的部分。',
-    falloLento: '上传时间超过了 Agent 的等待时间。换成 Wi-Fi 或其他网络后点「重试」：会接着上传缺少的部分。',
+    falloRed: '网络断开，文件没能上传。恢复信号后再试一次：会接着上传缺少的部分。',
+    falloLento: '上传时间超过了 Agent 的等待时间。换成 Wi-Fi 或其他网络后再试一次：会接着上传缺少的部分。',
     falloRechazado: (motivo: string) => `Agent 没有接受这个文件：${motivo}`,
-    copiaEnTelefono: '文件会保存在这台手机上，直到送达为止：即使关掉，也可以在「档案」里的委托中继续上传。',
+    copiaEnTelefono: '文件会保存在这台手机上，直到送达为止：即使关掉，也可以在「存档」里的委托中继续上传。',
     recuperarDesde: (cuando: string) => `如果文件没有送达，你可以从这个时间起取回你的钱：${cuando}。`,
     firmaCancelada: '你取消了签名。',
     noSePudoHablar: '无法与 Agent 通信。',

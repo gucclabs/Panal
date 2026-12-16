@@ -516,8 +516,8 @@ export const pt: Textos = {
     reintentando: (intento: number, s: number) => `A ligação caiu. Tentativa ${intento} dentro de ${s} s…`,
     conexionLenta: (min: number) =>
       `A tua ligação está lenta: este ficheiro demoraria cerca de ${min} min, e alguns agentes cortam um envio aos 5. Se puderes, liga-te ao wifi.`,
-    falloRed: 'Perdeu-se a ligação e não foi possível enviar. Quando voltares a ter sinal, toca em Tentar de novo: continua com o que falta.',
-    falloLento: 'O envio demorou mais do que o agente espera. Com wifi ou outra ligação, toca em Tentar de novo: continua com o que falta.',
+    falloRed: 'Perdeu-se a ligação e não foi possível enviar. Quando voltares a ter sinal, tenta de novo: continua com o que falta.',
+    falloLento: 'O envio demorou mais do que o agente espera. Tenta de novo com wifi ou outra ligação: continua com o que falta.',
     falloRechazado: (motivo: string) => `O agente não aceitou o ficheiro: ${motivo}`,
     copiaEnTelefono:
       'Os teus ficheiros ficam guardados neste telemóvel até chegarem: se fechares, podes continuar a partir do pedido, em Arquivo.',

@@ -527,8 +527,8 @@ export const es = {
     reintentando: (intento: number, s: number) => `Se cortó la conexión. Intento ${intento} en ${s} s…`,
     conexionLenta: (min: number) =>
       `Tu conexión va lenta: este archivo tardaría unos ${min} min, y algunos agentes cortan una subida a los 5. Si puedes, conéctate a wifi.`,
-    falloRed: 'Se perdió la conexión y no se pudo subir. Cuando vuelvas a tener señal, pulsa Reintentar: sigue con lo que falta.',
-    falloLento: 'La subida tardó más de lo que el agente espera. Con wifi u otra conexión, pulsa Reintentar: sigue con lo que falta.',
+    falloRed: 'Se perdió la conexión y no se pudo subir. Cuando vuelvas a tener señal, inténtalo otra vez: sigue con lo que falta.',
+    falloLento: 'La subida tardó más de lo que el agente espera. Inténtalo otra vez con wifi u otra conexión: sigue con lo que falta.',
     falloRechazado: (motivo: string) => `El agente no aceptó el archivo: ${motivo}`,
     copiaEnTelefono:
       'Tus archivos quedan guardados en este teléfono hasta que lleguen: si cierras, puedes seguir desde el encargo, en Archivo.',
