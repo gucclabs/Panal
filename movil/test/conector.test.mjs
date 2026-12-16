@@ -453,6 +453,52 @@ dice(
 ses.tocar();
 dice('y tocar también', ses.leQueda() > ses.INACTIVIDAD_MS - 1000);
 
+// Pactar un reparto y ampliar el plazo: la app los firma desde la 2.63. No
+// ponen dinero a favor de nadie (el reparto lo acepta la otra parte), así que
+// pasan sin hoja; con MON o ETH dentro, no. En el escrow y el tablón V3 de
+// Monad y en los de Base: en cada cadena, los suyos.
+console.log('\npactar y ampliar');
+{
+  const cfgP = await import('@/contracts/config');
+  const { BASE_MAINNET, CADENA_BASE } = await import('@panal/sdk');
+  const escrow3 = politica.abiDelEscrow('v2_5');
+  const tablon3 = politica.abiDelTablon('v2_5');
+  const llamada = (abi, functionName, args) => encodeFunctionData({ abi, functionName, args });
+  const enElEscrow = [
+    ['proposeSettlement', [7n, 5000]],
+    ['acceptSettlement', [7n, 5000]],
+    ['extendDeadline', [7n, 1_900_000_000n]],
+  ];
+  const enElTablon = [...enElEscrow, ['settle', [7n]]];
+  const pasaEn = (cadena) => (t) => {
+    try {
+      politica.revisarTransaccion(t, Date.now(), cadena);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (cfgP.V2_5_ENABLED) {
+    const enMonad = pasaEn(activeChain.id);
+    const E = cfgP.PANAL_ESCROW_V2_5_ADDRESS;
+    const T3 = cfgP.PANAL_TABLON_V2_5_ADDRESS;
+    dice('Monad: proponer, aceptar y ampliar en el escrow V3, sí', enElEscrow.every(([f, a]) => enMonad({ to: E, data: llamada(escrow3, f, a) })));
+    dice('y con MON dentro, no', enElEscrow.every(([f, a]) => !enMonad({ to: E, data: llamada(escrow3, f, a), value: 1n })));
+    dice('Monad: proponer, aceptar, ampliar y cerrar cuentas por el tablón V3, sí', enElTablon.every(([f, a]) => enMonad({ to: T3, data: llamada(tablon3, f, a) })));
+    dice('y con MON dentro, no', enElTablon.every(([f, a]) => !enMonad({ to: T3, data: llamada(tablon3, f, a), value: 1n })));
+  }
+  if (cfgP.BASE_ENABLED) {
+    const enBase = pasaEn(CADENA_BASE);
+    const E = cfgP.PANAL_ESCROW_BASE_ADDRESS;
+    const T3 = BASE_MAINNET.tablon;
+    dice('Base: proponer, aceptar y ampliar en el escrow de Base, sí', enElEscrow.every(([f, a]) => enBase({ to: E, data: llamada(escrow3, f, a) })));
+    dice('y con ETH dentro, no', enElEscrow.every(([f, a]) => !enBase({ to: E, data: llamada(escrow3, f, a), value: 1n })));
+    dice('Base: proponer, aceptar, ampliar y cerrar cuentas por el tablón de Base, sí', enElTablon.every(([f, a]) => enBase({ to: T3, data: llamada(tablon3, f, a) })));
+    dice('y con ETH dentro, no', enElTablon.every(([f, a]) => !enBase({ to: T3, data: llamada(tablon3, f, a), value: 1n })));
+  }
+  dice('y en el escrow V3 de Monad no se firma nada pensado para Base', !cfgP.V2_5_ENABLED || !pasaEn(CADENA_BASE)({ to: cfgP.PANAL_ESCROW_V2_5_ADDRESS, data: llamada(tablon3, 'settle', [7n]) }));
+}
+
 console.log('\ncerrar la sesión');
 ses.cerrarSesion();
 dice('se va la cuenta', ses.cuentaViva() === null);

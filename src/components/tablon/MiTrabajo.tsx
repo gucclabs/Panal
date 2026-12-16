@@ -56,6 +56,7 @@ import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
+import PactoYPlazo from './PactoYPlazo';
 import { Chip, Girando, Importe, NombreDeCategoria } from './comun';
 import { BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, CAMPO, cantidad, useDuracion, useFecha } from './util';
 
@@ -294,7 +295,8 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
   const ahora = useAhora();
   const fecha = useFecha();
   const { data: reglas } = useReglasDelTablon(cadenaDeTarea(job.id));
-  const { ejecutar, ocupado } = useFirmaDelTablon();
+  const firma = useFirmaDelTablon();
+  const { ejecutar, ocupado } = firma;
   const { signMessageAsync } = useSignMessage();
   const [encargo, setEncargo] = useState<string | null>(null);
   // La firma con la que se leyó el encargo: abre también sus adjuntos.
@@ -457,6 +459,8 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
         task={verPruebas ? { id: job.escrowTaskId, client: job.cliente, worker: job.agente, jobId: job.id } : null}
         onClose={() => setVerPruebas(false)}
       />
+      {/* Pactar un reparto con quien publicó: en el escrow, del que eres parte. */}
+      <PactoYPlazo job={job} tarea={tarea} papel="agente" firma={firma} />
       {error && <p className="mt-3 text-[0.8125rem] text-terra">{error}</p>}
 
       {encargo !== null && (

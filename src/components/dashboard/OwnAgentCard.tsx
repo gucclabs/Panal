@@ -217,7 +217,8 @@ export default function OwnAgentCard({
             </span>
             {agent && (
               <span className="whitespace-nowrap rounded-full bg-honey-soft px-2.5 py-0.5 font-mono text-[0.75rem] text-honey-deep">
-                {agent.currency && agent.currency !== NATIVE_CURRENCY
+                {/* En Base la nativa es ETH: «MON por tarea» solo en Monad. */}
+                {(agent.currency && agent.currency !== NATIVE_CURRENCY) || cadena === CADENA_BASE
                   ? t('common.tokenPerTask', { price: formatMonEs(enUnidades(agent.pricePerTask, agent.currency)), symbol: simboloEn(agent.currency, cadena) })
                   : t('common.monPerTask', { price: formatMonEs(Number(formatEther(agent.pricePerTask))) })}
               </span>
@@ -291,7 +292,7 @@ export default function OwnAgentCard({
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.incomeTotal')}</span>
-          <span className="font-mono text-[0.875rem] font-medium text-ink">{formatMonEs(Number(formatEther(rep.totalEarned)))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
+          <span className="font-mono text-[0.875rem] font-medium text-ink">{formatMonEs(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">Rating</span>

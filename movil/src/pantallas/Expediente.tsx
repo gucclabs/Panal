@@ -8,6 +8,9 @@ import { ESTADO } from '@/lib/conversaciones';
 import type { EncargoEnHilo } from '@/lib/conversaciones';
 import HojaRevisar from '~/componentes/HojaRevisar';
 import AccionDelEncargo from '~/componentes/AccionDelEncargo';
+import PactoYPlazo from '~/componentes/PactoYPlazo';
+import { useFirmaTablon } from '~/lib/usarFirmaTablon';
+import { useAhora } from '@/hooks/useAhora';
 import { useEncargoPorRevisar } from '~/lib/revisarEntrega';
 import {
   briefSignMessage,
@@ -59,7 +62,7 @@ import HojaConversacion from '~/componentes/HojaConversacion';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
-import { numeroVisible } from '@/lib/escrow';
+import { numeroVisible, quePuede } from '@/lib/escrow';
 
 /**
  * Un encargo, entero.
@@ -123,6 +126,9 @@ export default function Expediente(): React.ReactElement {
   const [version, setVersion] = useState(0);
 
   const tarea = tasks.find((t) => t.id.toString() === id);
+  // Pactar y ampliar: firma con el gas fijado y el «no» del contrato antes (la del tablón vale para el escrow).
+  const firmaPacto = useFirmaTablon();
+  const ahoraS = useAhora();
   const { data: datosAgente } = useAgente(tarea?.worker);
 
   /**
@@ -609,6 +615,30 @@ export default function Expediente(): React.ReactElement {
         {/* Recuperar el depósito, cobrar tras la revisión o cerrar la disputa:
             lo que antes solo se podía hacer desde la web. */}
         {tarea && <AccionDelEncargo tarea={tarea} simbolo={e.cadena.simbolo} onHecho={() => void refetch()} />}
+
+        {/* Pactar un reparto y ampliar el plazo (V3): antes, solo en la web.
+            Los del tablón se pactan en el tablón: allí quien publicó firma por
+            el contrato del tablón, que es la parte de la tarea. */}
+        {tarea &&
+          tarea.version === 'v2_5' &&
+          !esDelTablon(tarea.client) &&
+          (() => {
+            const puede = quePuede(tarea, ahoraS);
+            const papel = tarea.role === 'worker' ? 'agente' : 'cliente';
+            return (
+              <PactoYPlazo
+                key={tarea.id.toString()}
+                tareaId={tarea.id}
+                trabajador={tarea.worker}
+                papel={papel}
+                puedePactar={puede.pactar}
+                plazo={papel === 'cliente' && puede.ampliarPlazo ? { deadline: tarea.deadline, createdAt: tarea.createdAt } : null}
+                firma={firmaPacto}
+                conResultado
+                onHecho={() => void refetch()}
+              />
+            );
+          })()}
 
         {/* Con quien recibe en el buzón —una persona— se puede hablar dentro
             del encargo, que ya está pagado. Uno con servidor propio no lo lee. */}

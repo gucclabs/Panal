@@ -2079,6 +2079,23 @@ export const es = {
     retirar: 'Retirar a mi wallet',
   },
 
+  pacto: {
+    pactar: 'Pactar un reparto',
+    ampliar: 'Ampliar el plazo',
+    pactarPie:
+      'Propón qué parte del depósito se lleva quien trabaja. Si la otra parte acepta, se reparte en el acto, sin jueces. Mientras nadie la acepte, puedes cambiarla.',
+    paraQuienTrabaja: (pct: number) => `Para quien trabaja: ${pct} %`,
+    vuelve: (pct: number) => `Vuelve a quien paga: ${pct} %`,
+    firmarPropuesta: 'Firmar la propuesta',
+    deLaOtra: (pct: number) => `La otra parte propone ${pct} % para quien trabaja.`,
+    aceptar: (pct: number) => `Aceptar ${pct} %`,
+    mia: (pct: number) => `Tu propuesta sigue en pie: ${pct} % para quien trabaja. Falta que la otra parte la acepte.`,
+    ampliarPie: 'Das más tiempo para entregar. El plazo solo se alarga, nunca se acorta.',
+    dias: (n: number) => (n === 1 ? '1 día más' : `${n} días más`),
+    nuevoPlazo: (f: string) => `Nuevo plazo: ${f}`,
+    firmarAmpliacion: 'Firmar la ampliación',
+  },
+
   entregar: {
     titulo: (n: string) => `Encargo #${n}`,
     aceptar: 'Aceptar el encargo',

@@ -795,6 +795,18 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     return task;
   };
 
+  /**
+   * Si una entrega guardada es la ANCLADA en la cadena: su keccak256 es el
+   * `resultHash` de su tarea. Al cliente solo se le da eso.
+   *
+   * Quien trabaja sube la entrega aquí y DESPUÉS la ancla. Si entre medias el
+   * cliente ya pudiera llevársela, le bastaría con que el anclaje no llegara
+   * —la app cerrada a medias, el plazo vencido, o un pacto al 0 % aceptado
+   * mientras tanto— para quedarse el trabajo y además recuperar su dinero.
+   */
+  const estaAnclada = (entrega: string, task: Task): boolean =>
+    task.resultHash.toLowerCase() !== SIN_HASH && keccak256(toBytes(entrega)).toLowerCase() === task.resultHash.toLowerCase();
+
   // ---- GET /clave — la clave pública de cifrado de una cuenta ----------------
   const darClave = (cuenta: Address, res: ServerResponse): void => {
     const c = deps.store.leerClave(cuenta);
@@ -1292,6 +1304,13 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 404, { error: 'not delivered yet' });
       return;
     }
+    // Al cliente, solo la anclada (ver `estaAnclada`). Quien la entregó puede
+    // releer la suya siempre.
+    const esQuienEntrego = address.toLowerCase() === task.worker.toLowerCase();
+    if (!esQuienEntrego && !estaAnclada(encargo.entrega, task)) {
+      json(res, 404, { error: 'not delivered yet' });
+      return;
+    }
     // El hash se RECALCULA aquí y el cliente lo vuelve a comprobar contra el de
     // la cadena. Devolver el guardado sería devolver la palabra del buzón.
     json(res, 200, {
@@ -1689,7 +1708,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     const task = await tareaDe(agente, taskId, res);
     if (!task) return;
 
-    if (!(await parteQueBajaLaEntrega(address, signature, expira, task, taskId))) {
+    const parte = await parteQueBajaLaEntrega(address, signature, expira, task, taskId);
+    if (!parte) {
       json(res, 403, { error: 'not a party' });
       return;
     }
@@ -1698,6 +1718,15 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     if (!guardado) {
       json(res, 404, { error: 'file not here' });
       return;
+    }
+    // Un archivo de la entrega, al cliente, solo con la entrega ya anclada:
+    // lo mismo que su texto. Los adjuntos del encargo son suyos.
+    if (parte === 'cliente' && guardado.archivo.de === 'trabajador') {
+      const entrega = deps.store.leer(agente, taskId)?.entrega;
+      if (!entrega || !estaAnclada(entrega, task)) {
+        json(res, 404, { error: 'file not here' });
+        return;
+      }
     }
     res.writeHead(200, {
       'content-type': guardado.archivo.mime || 'application/octet-stream',
@@ -2128,6 +2157,22 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 404, { error: 'file not here' });
       return;
     }
+    // Un archivo de la entrega, al cliente, solo con la entrega anclada en la
+    // tarea del escrow (ver `estaAnclada`).
+    if (esCliente && guardado.archivo.de === 'trabajador') {
+      const entrega = deps.store.leer(tablon, jobId)?.entrega;
+      let task: Task;
+      try {
+        task = await deps.fetchTask(job.escrowTaskId);
+      } catch {
+        json(res, 502, { error: 'rpc error' });
+        return;
+      }
+      if (!entrega || !estaAnclada(entrega, task)) {
+        json(res, 404, { error: 'file not here' });
+        return;
+      }
+    }
     res.writeHead(200, {
       'content-type': guardado.archivo.mime || 'application/octet-stream',
       'content-length': String(guardado.bytes.byteLength),
@@ -2266,6 +2311,18 @@ export function createBuzonServer(deps: BuzonDeps): Server {
         return;
       }
       if (!guardado?.entrega) {
+        json(res, 404, { error: 'not delivered yet' });
+        return;
+      }
+      // Solo la anclada en la tarea del escrow (ver `estaAnclada`).
+      let tareaDelEncargo: Task;
+      try {
+        tareaDelEncargo = await deps.fetchTask(job.escrowTaskId);
+      } catch {
+        json(res, 502, { error: 'rpc error' });
+        return;
+      }
+      if (!estaAnclada(guardado.entrega, tareaDelEncargo)) {
         json(res, 404, { error: 'not delivered yet' });
         return;
       }

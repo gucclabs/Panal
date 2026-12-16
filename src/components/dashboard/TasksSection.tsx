@@ -60,7 +60,7 @@ import { esDelTablon } from '@/lib/tablonReglas';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import { usePendientes } from '@/hooks/usePendientes';
 import { panalEscrowV2_5Abi } from '@panal/sdk';
-import { diasAmpliables, esDeBase, etiquetaTarea, finDeRevision, idEnLaCadena, llamadaDeEscrow, quePuede } from '@/lib/escrow';
+import { diasAmpliables, esDeBase, etiquetaTarea, finDeRevision, idEnLaCadena, llamadaDeEscrow, plazoAmpliado as plazoTrasAmpliar, quePuede } from '@/lib/escrow';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import ResultDialog from '@/components/dashboard/ResultDialog';
@@ -369,9 +369,13 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     }
   };
 
-  /** El plazo nuevo: los días elegidos, sin pasar del año desde la contratación. */
-  const plazoAmpliado = (task: RealTask): bigint =>
-    task.deadline + BigInt(Math.min(Math.max(1, Math.round(diasMas) || 1), Math.max(1, diasAmpliables(task))) * 86_400);
+  /**
+   * El plazo nuevo: los días elegidos, desde ahora si ya venció, sin pasar del
+   * año desde la contratación. `nowSec` puede ir hasta 30 s por detrás, y da
+   * igual: se cuenta desde el mayor de los dos, así que el plazo nuevo siempre
+   * queda por delante del de ahora y dentro del año.
+   */
+  const plazoAmpliado = (task: RealTask): bigint => plazoTrasAmpliar(task, diasMas, nowSec);
 
   const openDialog = (kind: DialogKind, task: RealTask) => {
     action.reset();
@@ -1255,7 +1259,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                       <input
                         type="number"
                         min={1}
-                        max={Math.max(1, diasAmpliables(dialog.task))}
+                        max={Math.max(1, diasAmpliables(dialog.task, nowSec))}
                         value={diasMas}
                         onChange={(e) => setDiasMas(Number(e.target.value))}
                         className="w-28 rounded-xl border border-line bg-paper px-3 py-2 font-mono text-[0.875rem] text-ink focus:border-honey focus:outline-none"

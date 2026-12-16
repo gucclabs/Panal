@@ -200,11 +200,31 @@ export const DISPUTA_CADUCA_S = 14 * 24 * 60 * 60;
 /** El v2.5 no deja que el plazo pase de un año desde que se contrató (`MAX_DURATION`). */
 export const DURACION_MAXIMA_S = 365 * 24 * 60 * 60;
 
-/** Cuántos días enteros se le pueden añadir al plazo de una tarea del v2.5 (0 si ninguno). */
-export function diasAmpliables(t: { deadline: bigint; createdAt?: bigint }): number {
+/**
+ * Desde dónde se amplía: el plazo, o ahora si ya pasó. Sumar los días al plazo
+ * vencido podía dar un plazo «nuevo» que seguía en el pasado: se firmaba, se
+ * pagaba el gas y la tarea seguía vencida.
+ */
+function desdeDondeSeAmplia(deadline: bigint, ahoraS: number): bigint {
+  const ahora = BigInt(Math.floor(ahoraS));
+  return deadline > ahora ? deadline : ahora;
+}
+
+/** Cuántos días enteros se le pueden añadir al plazo de una tarea del v2.5, contando desde ahora si ya venció (0 si ninguno). */
+export function diasAmpliables(t: { deadline: bigint; createdAt?: bigint }, ahoraS: number): number {
   if (t.createdAt === undefined) return 0;
-  const hueco = t.createdAt + BigInt(DURACION_MAXIMA_S) - t.deadline;
+  const hueco = t.createdAt + BigInt(DURACION_MAXIMA_S) - desdeDondeSeAmplia(t.deadline, ahoraS);
   return hueco > 0n ? Number(hueco / 86_400n) : 0;
+}
+
+/**
+ * El plazo nuevo al ampliar `dias` días: desde el plazo, o desde ahora si ya
+ * venció, y sin pasar del año desde la contratación (`MAX_DURATION`). Siempre
+ * por delante del plazo de ahora, que es lo que pide el contrato.
+ */
+export function plazoAmpliado(t: { deadline: bigint; createdAt?: bigint }, dias: number, ahoraS: number): bigint {
+  const n = Math.min(Math.max(1, Math.round(dias) || 1), Math.max(1, diasAmpliables(t, ahoraS)));
+  return desdeDondeSeAmplia(t.deadline, ahoraS) + BigInt(n) * 86_400n;
 }
 
 const CERO = '0x0000000000000000000000000000000000000000';
@@ -273,7 +293,10 @@ export function quePuede(t: TareaParaReglas, ahoraS: number, revisionV2S = REVIS
     // puede, pero eso lo dice el contrato.)
     cancelar: abierta && (vencida || (sinAceptar && (!conTrabajador || !aTiempoDeAceptar))),
     liberar: entregada && fin !== null && ahora >= fin,
-    ampliarPlazo: abierta && diasAmpliables(t) >= 1,
+    // Solo si todavía se puede entregar: aceptada, o sin aceptar pero a tiempo
+    // de aceptarla. Pasado su tiempo de aceptar, el contrato ya no deja ni
+    // aceptar ni entregar, y ampliar solo tendría el dinero parado más tiempo.
+    ampliarPlazo: abierta && (aceptada || (sinAceptar && aTiempoDeAceptar)) && diasAmpliables(t, ahoraS) >= 1,
     aceptar: sinAceptar && conTrabajador && aTiempoDeAceptar && !vencida,
     rechazar: abierta && conTrabajador,
     // Sin aceptar, hasta su tiempo de aceptar; aceptada, hasta el plazo.
