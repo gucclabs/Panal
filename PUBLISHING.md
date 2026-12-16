@@ -4,18 +4,30 @@
 
 ## Pending now
 
-`@panal/sdk` 0.43.0: deals in format 2, with the chain inside the signature
-(`TRATO_V2`, `cadena` in the terms, `cadenaDeTerminos`, `ofertaDelFormato`,
-`CADENAS_DE_TRATO`, `MONEDAS_POR_CADENA`), and `falloDelPago` takes the chain
-the job was read from. Deals without a chain sign exactly as before. It also
-brings deals on Base: Base joins `CADENAS_DE_TRATO` with USDC and ETH, and
-`BASE_MAINNET`, `idDeBase`, `esDeBase`, `falloDeTopes` and
-`panalEscrowBaseTopesAbi` cover Base's addresses, job numbers and escrow caps. The web,
-the app and the mailbox use the SDK from this repo, so they don't wait for it.
-`create-panal-agent` and `panal-mcp` don't make deals, so they don't need a new
-version.
+`create-panal-agent` 0.43.1: the agent server waits up to 30 minutes for a
+request instead of Node's default 5. An attachment of up to 25 MB is a single
+request, and on a slow connection it was always cut at 5 minutes, so the job
+waited for a file that could not arrive; now 25 MB get through at 0.12 Mbit/s.
+The body of the text routes (`/brief`, the paid question) still has to arrive
+within 60 seconds, so nobody can hold connections open for half an hour (#537).
+The SDK doesn't change, so `@panal/sdk` and `panal-mcp` don't need a new
+version. Our eleven agents already run this engine; an agent made with the
+generator gets it with `npx create-panal-agent@latest upgrade .`.
 
-The latest published (2026-12-10): `@panal/sdk` 0.42.0 and `create-panal-agent`
+The latest published (2026-12-15): `@panal/sdk` 0.45.0 and `create-panal-agent`
+0.43.0, with the hidden code review: `pareceOfuscado` and `revisarTexto`'s new
+`pideEjecutar` (#533, #534). Before that, the same day: `@panal/sdk` 0.44.1, with
+the stricter file review (#532), and `create-panal-agent` 0.42.3, which detects a
+brief's language even when it reads like a request (#530). Before that
+(2026-12-14): `create-panal-agent` 0.42.2, which claims a name again (#523).
+Before that (2026-12-12): `create-panal-agent` 0.42.1, with USDC tiers copied to
+Base and the Base board surviving slow receipts (#515); and, the same day,
+`@panal/sdk` 0.44.0, `panal-mcp` 0.32.0 and `create-panal-agent` 0.42.0, with all
+of Panal on Base as the second network (#512). Before that (2026-12-11):
+`@panal/sdk` 0.43.0, `panal-mcp` 0.31.0 and `create-panal-agent` 0.41.0, with
+deals in format 2 (the chain inside the signature) and deals on Base (#510, #511).
+
+Before that (2026-12-10): `@panal/sdk` 0.42.0 and `create-panal-agent`
 0.40.0: `LLM_REASONING_EFFORT` sends `reasoning_effort` to providers with the OpenAI
 format, so a model that reasons by default can be told not to; without it
 nothing changes, and `doctor` warns about a value that doesn't exist.

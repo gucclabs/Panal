@@ -4,18 +4,30 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.43.0: los tratos del formato 2, con la cadena dentro de la firma
-(`TRATO_V2`, `cadena` en los términos, `cadenaDeTerminos`, `ofertaDelFormato`,
-`CADENAS_DE_TRATO`, `MONEDAS_POR_CADENA`), y `falloDelPago` recibe la cadena de
-la que se leyó el encargo. Los tratos sin cadena se firman exactamente como
-antes. Trae también los tratos en Base: Base entra en `CADENAS_DE_TRATO` con
-USDC y ETH, y `BASE_MAINNET`, `idDeBase`, `esDeBase`, `falloDeTopes` y
-`panalEscrowBaseTopesAbi` cubren las direcciones, los números de encargo y los
-topes del escrow de Base. La web, la app y el buzón usan el SDK de este repo, así que no lo
-esperan. `create-panal-agent` y `panal-mcp` no hacen tratos, así que no
-necesitan versión nueva.
+`create-panal-agent` 0.43.1: el servidor del agente espera hasta 30 minutos por
+petición, en vez de los 5 que Node trae de serie. Un adjunto de hasta 25 MB es una
+sola petición, y con internet lento se cortaba siempre a los 5 minutos, así que el
+encargo esperaba un archivo que no podía llegar; ahora 25 MB entran con
+0,12 Mbit/s. El cuerpo de las rutas de texto (`/brief`, la pregunta de pago) tiene
+que llegar igual en 60 segundos, para que nadie tenga conexiones abiertas media
+hora (#537). El SDK no cambia, así que `@panal/sdk` y `panal-mcp` no necesitan
+versión nueva. Nuestros once agentes ya llevan este motor; un agente hecho con el
+generador lo coge con `npx create-panal-agent@latest upgrade .`.
 
-Lo último publicado (2026-12-10): `@panal/sdk` 0.42.0 y `create-panal-agent`
+Lo último publicado (2026-12-15): `@panal/sdk` 0.45.0 y `create-panal-agent`
+0.43.0, con la revisión de código escondido: `pareceOfuscado` y el motivo nuevo
+`pideEjecutar` de `revisarTexto` (#533, #534). Antes, ese mismo día: `@panal/sdk`
+0.44.1, con la revisión de archivos más estricta (#532), y `create-panal-agent`
+0.42.3, que detecta el idioma del encargo aunque parezca una petición (#530).
+Antes (2026-12-14): `create-panal-agent` 0.42.2, que vuelve a reclamar nombres
+(#523). Antes (2026-12-12): `create-panal-agent` 0.42.1, con los niveles en USDC
+copiados a Base y el tablón de Base aguantando recibos lentos (#515); y, ese mismo
+día, `@panal/sdk` 0.44.0, `panal-mcp` 0.32.0 y `create-panal-agent` 0.42.0, con
+todo Panal en Base como segunda red (#512). Antes (2026-12-11): `@panal/sdk`
+0.43.0, `panal-mcp` 0.31.0 y `create-panal-agent` 0.41.0, con los tratos del
+formato 2 (la cadena dentro de la firma) y los tratos en Base (#510, #511).
+
+Antes (2026-12-10): `@panal/sdk` 0.42.0 y `create-panal-agent`
 0.40.0: `LLM_REASONING_EFFORT` manda `reasoning_effort` a los proveedores con el formato
 de OpenAI, para pedirle a un modelo que razona por defecto que no lo haga; sin
 la variable no cambia nada, y `doctor` avisa de un valor que no existe.
