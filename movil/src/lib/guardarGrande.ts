@@ -31,6 +31,7 @@ import { Capacitor } from '@capacitor/core';
 import { fuenteDeBlob, type LectorDeBytes } from '@panal/sdk';
 import { ErrorDeArchivoGrande, aBlob, claveDelFallo, esAntivirusCaido, type Bajador } from '@/lib/archivosGrandes';
 import { revisarGrandeAntesDeGuardar } from '@/lib/revisionDeArchivos';
+import { motivoPrincipal, type FalloDeArchivo } from '@/lib/subidaDeAdjuntos';
 import { textos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/es';
 import { aBase64, nombreSeguro, type Resultado } from '~/lib/copia';
@@ -237,4 +238,22 @@ export function textoDelFallo(T: Textos, err: unknown): string {
   if (err instanceof NoSeEscribe) return T.grandes.noSeEscribe;
   const clave = claveDelFallo(err).split('.').pop() as keyof Textos['grandes']['error'];
   return T.grandes.error[clave] ?? T.grandes.error.red;
+}
+
+/**
+ * Por qué no subieron los archivos de siempre, en una frase que dice qué hacer.
+ *
+ * Distingue lo que se arregla reintentando con señal (`red`), lo que pide otra
+ * conexión (`lento`: la misma volvería a pasarse del tiempo del agente) y lo
+ * que el agente rechazó, con su motivo, que reintentar no cambia.
+ */
+export function textoDelFalloDeSubida(T: Textos, fallidos: readonly FalloDeArchivo[]): string {
+  const cuantos = T.encargar.archivosFallaron(fallidos.length);
+  const motivo = motivoPrincipal(fallidos);
+  if (motivo === 'rechazado') {
+    const f = fallidos.find((x) => x.motivo === 'rechazado')!;
+    return `${cuantos} ${T.encargar.falloRechazado(f.detalle ?? T.encargar.agenteRespondio(f.status))}`;
+  }
+  if (motivo === 'lento') return `${cuantos} ${T.encargar.falloLento}`;
+  return `${cuantos} ${T.encargar.falloRed}`;
 }

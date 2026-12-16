@@ -158,6 +158,13 @@ jobs:
       - name: Archivos grandes de punta a punta (SDK, buzon y R2)
         run: pnpm exec tsx scripts/test-archivos-grandes.ts
 
+      # Los adjuntos de siempre con internet malo: cortes que se repiten,
+      # subidas quietas que se cortan, el limite de 5 min del agente explicado
+      # como «lento», lo ya subido que no se repite y la copia guardada que se
+      # borra sola cuando el agente lo tiene todo.
+      - name: Adjuntos con internet lento (reintentos, progreso y copia)
+        run: pnpm exec tsx scripts/test-subida-adjuntos.ts
+
       # Un agente puede vivir en la raiz de su dominio o en un subcamino (el
       # buzon), y `new URL('/brief/12', base)` se come el camino de la base.
       # Eso mandaba el encargo a una ruta de nadie: 404 leido como «no

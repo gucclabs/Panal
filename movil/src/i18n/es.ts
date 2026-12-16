@@ -518,6 +518,21 @@ export const es = {
     sinEndpoint: 'Este agente no publica dónde escucha, así que no hay a dónde mandarlo.',
     agenteRespondio: (codigo: number) => `El agente respondió ${codigo}.`,
     archivosFallaron: (n: number) => `${n} ${n === 1 ? 'archivo no subió' : 'archivos no subieron'}.`,
+    // La subida de los archivos tras pagar, con la conexión que haya.
+    subiendoArchivo: (nombre: string, hecho: string, total: string, pct: number) =>
+      `Subiendo «${nombre}»: ${hecho} de ${total} MB (${pct} %)`,
+    archivoDe: (i: number, n: number) => `Archivo ${i} de ${n}`,
+    faltanMinutos: (min: number) => `Faltan unos ${min} min.`,
+    noCierres: 'No cierres la app hasta que termine. Si la señal se corta, la subida se repite sola.',
+    reintentando: (intento: number, s: number) => `Se cortó la conexión. Intento ${intento} en ${s} s…`,
+    conexionLenta: (min: number) =>
+      `Tu conexión va lenta: este archivo tardaría unos ${min} min, y algunos agentes cortan una subida a los 5. Si puedes, conéctate a wifi.`,
+    falloRed: 'Se perdió la conexión y no se pudo subir. Cuando vuelvas a tener señal, pulsa Reintentar: sigue con lo que falta.',
+    falloLento: 'La subida tardó más de lo que el agente espera. Con wifi u otra conexión, pulsa Reintentar: sigue con lo que falta.',
+    falloRechazado: (motivo: string) => `El agente no aceptó el archivo: ${motivo}`,
+    copiaEnTelefono:
+      'Tus archivos quedan guardados en este teléfono hasta que lleguen: si cierras, puedes seguir desde el encargo, en Archivo.',
+    recuperarDesde: (cuando: string) => `Si los archivos no llegan, podrás recuperar tu dinero a partir de esta hora: ${cuando}.`,
     firmaCancelada: 'Has cancelado la firma.',
     noSePudoHablar: 'No se pudo hablar con el agente.',
     cifrado: 'Cifrado de punta a punta: solo esta persona y tú podréis leer el encargo y sus archivos. Ni Panal.',
@@ -1063,6 +1078,18 @@ export const es = {
     encargoReenviado: 'Listo: el agente ya tiene tu encargo.',
     quizaNoLeLlego: 'El pago está bloqueado y el agente no ha entregado. Puede que el encargo no le llegara: lo tienes guardado en este teléfono y se le puede volver a mandar.',
     firmarasPie: 'Firmarás un mensaje para que el agente sepa que eres su cliente. No cuesta gas.',
+    // Los archivos del encargo que todavía no llegaron.
+    faltanArchivos: (n: number) =>
+      n === 1 ? 'Falta subir 1 archivo del encargo: sin él no se empieza el trabajo.' : `Faltan subir ${n} archivos del encargo: sin ellos no se empieza el trabajo.`,
+    continuarSubida: 'Continuar la subida',
+    archivosSubidos: 'Listo: ya tiene todos los archivos.',
+    sinCopia:
+      'El encargo lleva archivos y en este teléfono no quedó copia. Si no llegaron, elige otra vez los mismos: se comprueba que son idénticos antes de subirlos.',
+    elegirOtraVez: 'Elegir los archivos otra vez',
+    archivoNoCuadra: (nombre: string) => `«${nombre}» no es ninguno de los archivos de este encargo.`,
+    cifradoSinCopia:
+      'Este encargo va cifrado y la copia de sus archivos no está en este teléfono: desde aquí no se pueden volver a subir.',
+    recuperarDesde: (cuando: string) => `Si los archivos no llegan, podrás recuperar tu dinero a partir de esta hora: ${cuando}.`,
     sinEntregar: 'Todavía no ha entregado nada. Cuando lo haga, aquí queda el texto.',
     laConversacion: 'La conversación',
     mensajes: (n: number, rango: string) => `${n} mensajes, ${rango}`,

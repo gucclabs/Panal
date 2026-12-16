@@ -40,7 +40,6 @@ import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import {
   briefSignMessage,
   buildBriefUrl,
-  buildUploadUrl,
   enviarBriefConReintento,
   esBuzon,
   extractBotUrl,
@@ -51,6 +50,17 @@ import { marcarBriefRecibido } from '@/lib/briefRecibido';
 import { MAX_ADJUNTO_BYTES, appendAttachmentsManifest, tamanoLegible } from '@/lib/adjuntos';
 import { claveDePara, claveDelFallo, claveDelFalloAlSubirAdjunto, subirAdjuntosGrandes } from '@/lib/archivosGrandes';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
+import {
+  claveDelFalloDeSubida,
+  cuerpoDe,
+  horaLocal,
+  segunElAgente,
+  subirAdjuntos as subirConReintentos,
+  type ArchivoASubir,
+  type ProgresoDeSubida,
+} from '@/lib/subidaDeAdjuntos';
+import { guardarPendientes, marcarSubido, olvidarPendientes } from '@/lib/adjuntosPendientes';
+import BarraDeSubida from '@/components/BarraDeSubida';
 import {
   Dialog,
   DialogContent,
@@ -211,6 +221,20 @@ function HireWizard({
   const [subiendoGrande, setSubiendoGrande] = useState<{ nombre: string; fase: string; parte: number } | null>(null);
   /** Los grandes que ya subieron: un reintento solo sube los que faltan. */
   const grandesSubidos = useRef<Set<string>>(new Set());
+  /** Cómo va la subida de los archivos de siempre: megas, velocidad, reintentos. */
+  const [progreso, setProgreso] = useState<ProgresoDeSubida | null>(null);
+  /** Por qué no subieron, con lo que hay que hacer. */
+  const [porQueNoSubieron, setPorQueNoSubieron] = useState<string | null>(null);
+  /** Los de siempre que el agente ya confirmó: un reintento solo sube los que faltan. */
+  const subidosChicos = useRef<Set<string>>(new Set());
+  /** El `taskHash` de lo que se pagó: la clave de la copia guardada de los archivos. */
+  const hashDelEncargo = useRef<string | null>(null);
+  /**
+   * La firma de `Panal brief #<id>`, para el texto, los archivos y cada
+   * reintento: el mensaje no cambia, y pedirla otra vez solo sería otra
+   * confirmación en la wallet para quien ya pagó.
+   */
+  const firmaDelEncargo = useRef<{ taskId: bigint; firma: string } | null>(null);
   const inputArchivos = useRef<HTMLInputElement>(null);
   /**
    * ¿Este agente acepta archivos?
@@ -264,7 +288,7 @@ function HireWizard({
    * nombre opaco si el encargo va cifrado. Fijado al contratar por lo mismo
    * que `briefFirmado`: cifrar es aleatorio, y otra vuelta daría otros bytes.
    */
-  const archivosASubir = useRef<{ name: string; bytes: Uint8Array<ArrayBuffer> }[] | null>(null);
+  const archivosASubir = useRef<ArchivoASubir[] | null>(null);
   /**
    * La clave pública de quien recibe, si recibe en el buzón de Panal y la ha
    * publicado. `undefined` mientras se pregunta; `null` si no hay: entonces el
@@ -574,6 +598,18 @@ function HireWizard({
     return appendAttachmentsManifest(texto, [...adjuntos, ...grandes]);
   }, [taskText, params, adjuntos, grandes]);
 
+  /**
+   * Los archivos de siempre tal y como se suben: los cifrados, fijados al
+   * preparar; si no va cifrado, los elegidos.
+   */
+  const archivosParaSubir = (): ArchivoASubir[] =>
+    archivosASubir.current ?? adjuntos.map((a) => ({ name: a.name, bytes: a.bytes }));
+
+  // Si al final no se paga, la copia de los archivos sobra: son megas.
+  useEffect(() => {
+    if (writeError && hashDelEncargo.current) void olvidarPendientes(hashDelEncargo.current);
+  }, [writeError]);
+
 
   /**
    * El encargo que se ancla, cifrado si quien lo recibe publicó su clave.
@@ -601,7 +637,7 @@ function HireWizard({
       const hash = keccak256(bytes);
       return { ...a, bytes, hash, size: bytes.byteLength };
     });
-    archivosASubir.current = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), bytes: c.bytes }));
+    archivosASubir.current = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), visible: c.name, bytes: c.bytes }));
     // Los grandes ya se cifraron al elegirlos; tienen que haberse cifrado para estos dos.
     if (grandes.some((g) => g.para !== claveDePara(para))) {
       toast.error(t('hire.attach.grandesOtraVez'));
@@ -704,6 +740,12 @@ function HireWizard({
     const taskHash = keccak256(toBytes(brief));
     saveTaskBrief(taskHash, preparado.enClaro); // caché local: el trabajador verá QUÉ se pidió
     if (brief !== preparado.enClaro) saveTaskSobre(taskHash, brief);
+    // Y los archivos, por lo mismo: se suben DESPUÉS de pagar, con la conexión
+    // que haya, y si esta página se cierra a mitad, la tarjeta del encargo en
+    // la conversación los sube desde esta copia. Son los bytes exactos que se
+    // anuncian —cifrados, si va cifrado—: otros tendrían otro hash.
+    hashDelEncargo.current = taskHash;
+    if (adjuntos.length > 0) void guardarPendientes(taskHash, archivosParaSubir());
     const deadline = BigInt(Math.floor(ahoraEnSegundos()) + deadlineHours * 3600);
     if (V2_5_ENABLED) {
       // Escrow v2.5: plazo para aceptar, revisión elegida y tres monedas.
@@ -855,29 +897,32 @@ function HireWizard({
   const subirAdjuntos = useCallback(
     async (botUrl: string, taskId: bigint, signature: string, quien: string): Promise<void> => {
       setAdjuntosEstado('subiendo');
+      setPorQueNoSubieron(null);
       let fallos = 0;
       const total = adjuntos.length + grandes.length;
-      for (const a of archivosASubir.current ?? adjuntos) {
-        try {
-          const res = await fetch(buildUploadUrl(botUrl, taskId), {
-            method: 'POST',
-            headers: {
-              'content-type': 'application/octet-stream',
-              'x-panal-address': quien,
-              'x-panal-signature': signature,
-              'x-panal-filename': encodeURIComponent(a.name),
-            },
-            body: new Blob([a.bytes]),
-          });
-          if (!res.ok) {
-            fallos += 1;
-            console.warn(`[panal] el agente rechazó el adjunto "${a.name}" con ${res.status}`);
-          }
-        } catch (err) {
-          fallos += 1;
-          console.warn(
-            `[panal] no se pudo subir "${a.name}": ${err instanceof Error ? err.message.split('\n')[0] : err}`,
-          );
+      const archivos = archivosParaSubir();
+      if (archivos.length > 0) {
+        // Con su barra y sus reintentos: con internet lento, un audio de 12 MB
+        // son minutos, y la conexión se corta. Cada uno que el agente confirma
+        // se apunta al momento en la copia guardada, para no subirlo otra vez.
+        const r = await subirConReintentos({
+          botUrl,
+          taskId,
+          quien,
+          firma: signature,
+          archivos,
+          yaSubidos: subidosChicos.current,
+          alProgresar: setProgreso,
+          alSubir: (nombre) => {
+            subidosChicos.current.add(nombre);
+            if (hashDelEncargo.current) void marcarSubido(hashDelEncargo.current, nombre);
+          },
+        });
+        setProgreso(null);
+        fallos += r.fallidos.length;
+        if (r.fallidos.length > 0) {
+          const { clave, vars } = claveDelFalloDeSubida(r.fallidos);
+          setPorQueNoSubieron(t(clave, vars));
         }
       }
       // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al prepararlos.
@@ -907,8 +952,22 @@ function HireWizard({
         toast.warning(t('hire.attach.failed', { n: fallos }));
       }
     },
+    // `archivosParaSubir` lee refs y `adjuntos`, que ya está aquí.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [adjuntos, grandes, t],
   );
+
+  /**
+   * Desde cuándo se puede recuperar el dinero si el agente no acepta: el
+   * `acceptBy` del `TaskCreated`. Se enseña mientras suben los archivos, que es
+   * cuando importa: si la subida no termina, el pago no se queda atrapado.
+   */
+  const recuperarDesdeMs = useMemo(() => {
+    if (!receipt || !V2_5_ENABLED) return null;
+    const [creada] = parseEventLogs({ abi: panalEscrowV2_5Abi, eventName: 'TaskCreated', logs: receipt.logs });
+    const s = (creada?.args as { acceptBy?: bigint } | undefined)?.acceptBy;
+    return s === undefined ? null : Number(s) * 1000;
+  }, [receipt]);
 
   const enviarBrief = useCallback(async (): Promise<void> => {
     if (!receipt || !address || !isOnchainAgent(agent)) return;
@@ -954,7 +1013,11 @@ function HireWizard({
       }
       // El que se firmó, no el que compondría el estado de ahora.
       const brief = briefFirmado.current ?? componerBrief();
-      const signature = await signMessageAsync({ message: briefSignMessage(taskId) });
+      const signature =
+        firmaDelEncargo.current?.taskId === taskId
+          ? firmaDelEncargo.current.firma
+          : await signMessageAsync({ message: briefSignMessage(taskId) });
+      firmaDelEncargo.current = { taskId, firma: signature };
       const res = await enviarBriefConReintento(buildBriefUrl(botUrl, taskId), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -967,8 +1030,17 @@ function HireWizard({
         setBriefEstado('enviado');
         toast(t('hire.step3.briefSent'));
         // Y ahora los bytes, que el agente ya sabe cuáles espera. Con la MISMA
-        // firma: a quien acaba de pagar no se le pide nada más.
-        if (adjuntos.length + grandes.length > 0) await subirAdjuntos(botUrl, taskId, signature, address);
+        // firma: a quien acaba de pagar no se le pide nada más. Lo que el
+        // agente ya tiene, según él, no se sube otra vez: en un reintento puede
+        // que la subida entrara y se perdiera solo la respuesta.
+        if (adjuntos.length + grandes.length > 0) {
+          const quedan = archivosParaSubir().filter((a) => !subidosChicos.current.has(a.name));
+          for (const nombre of segunElAgente(quedan, await cuerpoDe(res)).yaLosTiene) {
+            subidosChicos.current.add(nombre);
+            if (hashDelEncargo.current) void marcarSubido(hashDelEncargo.current, nombre);
+          }
+          await subirAdjuntos(botUrl, taskId, signature, address);
+        }
       } else {
         console.warn(`[panal] POST brief al bot respondió ${res.status}; el brief sigue en local`);
         setBriefEstado('fallo');
@@ -979,6 +1051,8 @@ function HireWizard({
       setBriefEstado('fallo');
       toast.warning(t('hire.step3.briefFailed'));
     }
+    // `archivosParaSubir` lee refs y `adjuntos`, que ya cambia `subirAdjuntos`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [receipt, address, agent, componerBrief, adjuntos.length, grandes.length, subirAdjuntos, signMessageAsync, t, cadena, cliente]);
 
   /* Push del brief al bot del agente (entrega máquina-a-máquina, headless).
@@ -1809,6 +1883,22 @@ function HireWizard({
                             : adjuntosEstado === 'subidos'
                               ? t('hire.attach.uploaded', { n: adjuntos.length + grandes.length })
                               : t('hire.attach.failed', { n: adjuntos.length + grandes.length })}
+                        </p>
+                      )}
+                      {adjuntosEstado === 'subiendo' && progreso && !subiendoGrande && (
+                        <div className="w-full max-w-sm text-left">
+                          <BarraDeSubida progreso={progreso} />
+                        </div>
+                      )}
+                      {adjuntosEstado === 'fallo' && (
+                        <div className="w-full max-w-sm space-y-1.5 text-left text-[0.75rem] leading-relaxed">
+                          {porQueNoSubieron && <p className="text-terra">{porQueNoSubieron}</p>}
+                          {adjuntos.length > 0 && <p className="text-ink-3">{t('subida.savedCopy')}</p>}
+                        </div>
+                      )}
+                      {(adjuntosEstado === 'subiendo' || adjuntosEstado === 'fallo') && recuperarDesdeMs !== null && (
+                        <p className="w-full max-w-sm text-left text-[0.6875rem] leading-relaxed text-ink-3">
+                          {t('subida.refundFrom', { when: horaLocal(recuperarDesdeMs, i18n.language) })}
                         </p>
                       )}
                       {(briefEstado !== 'enviado' || adjuntosEstado === 'fallo') && (

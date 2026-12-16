@@ -3745,5 +3745,25 @@
     "titulo": "Desktop mode.",
     "texto": "The site already enlarges the text, but it looks better sized for your phone: in Chrome's ⋮ menu, untick «Desktop site».",
     "cerrar": "Close this notice"
+  },
+  "subida": {
+    "uploading": "Uploading “{{name}}”: {{done}} of {{total}} MB ({{pct}}%)",
+    "fileOf": "File {{i}} of {{n}}",
+    "minutesLeft": "About {{min}} min left.",
+    "keepOpen": "Keep this page open until it finishes. If the connection drops, the upload repeats by itself.",
+    "retrying": "The connection dropped. Attempt {{n}} in {{s}} s…",
+    "slow": "Your connection is slow: this file would take about {{min}} min, and some agents cut an upload at 5. If you can, use a better connection.",
+    "failedNetwork": "The connection was lost and the file could not be uploaded. When it is back, press Retry: it carries on with what is missing.",
+    "failedSlow": "The upload took longer than the agent waits. On another connection, press Retry: it carries on with what is missing.",
+    "failedRejected": "The agent did not accept the file: {{reason}}",
+    "savedCopy": "Your files stay saved in this browser until they arrive: if you close this, you can carry on from the conversation with the agent.",
+    "refundFrom": "If the files do not arrive, you can get your money back from this time: {{when}}.",
+    "missing": "Files of the job still to upload ({{n}}): the work does not start without them.",
+    "continue": "Carry on uploading",
+    "allUploaded": "Done: it has all the files.",
+    "noCopy": "The job has files and no copy was left in this browser. If they did not arrive, choose the same ones again: they are checked to be identical before uploading.",
+    "pickAgain": "Choose the files again",
+    "notMatching": "“{{name}}” is not one of this job's files.",
+    "encryptedNoCopy": "This job is encrypted and its files' copy is not in this browser: they cannot be uploaded again from here."
   }
 }

@@ -507,6 +507,21 @@ export const en: Textos = {
     sinEndpoint: 'This agent does not publish where it listens, so there is nowhere to send it.',
     agenteRespondio: (codigo: number) => `The agent answered ${codigo}.`,
     archivosFallaron: (n: number) => `${n} ${n === 1 ? 'file' : 'files'} failed to upload.`,
+    // Uploading the files after paying, on whatever connection there is.
+    subiendoArchivo: (nombre: string, hecho: string, total: string, pct: number) =>
+      `Uploading “${nombre}”: ${hecho} of ${total} MB (${pct}%)`,
+    archivoDe: (i: number, n: number) => `File ${i} of ${n}`,
+    faltanMinutos: (min: number) => `About ${min} min left.`,
+    noCierres: 'Keep the app open until it finishes. If the signal drops, the upload repeats by itself.',
+    reintentando: (intento: number, s: number) => `The connection dropped. Attempt ${intento} in ${s} s…`,
+    conexionLenta: (min: number) =>
+      `Your connection is slow: this file would take about ${min} min, and some agents cut an upload at 5. If you can, switch to wifi.`,
+    falloRed: 'The connection was lost and the file could not be uploaded. When you have signal again, tap Retry: it carries on with what is missing.',
+    falloLento: 'The upload took longer than the agent waits. On wifi or another connection, tap Retry: it carries on with what is missing.',
+    falloRechazado: (motivo: string) => `The agent did not accept the file: ${motivo}`,
+    copiaEnTelefono:
+      'Your files stay saved on this phone until they arrive: if you close this, you can carry on from the job, in Archive.',
+    recuperarDesde: (cuando: string) => `If the files do not arrive, you can get your money back from this time: ${cuando}.`,
     firmaCancelada: 'You cancelled the signature.',
     noSePudoHablar: 'Could not reach the agent.',
     cifrado: 'End-to-end encrypted: only this person and you can read the job and its files. Not even Panal.',
@@ -1049,6 +1064,18 @@ export const en: Textos = {
     encargoReenviado: 'Done: the agent has your brief.',
     quizaNoLeLlego: 'The payment is locked and the agent has not delivered. The brief may never have reached it: it is saved on this phone and can be sent again.',
     firmarasPie: 'You will sign a message so the agent knows you are its client. It costs no gas.',
+    // The job's files that have not arrived yet.
+    faltanArchivos: (n: number) =>
+      n === 1 ? '1 file of the job is still to upload: the work does not start without it.' : `${n} files of the job are still to upload: the work does not start without them.`,
+    continuarSubida: 'Carry on uploading',
+    archivosSubidos: 'Done: it has all the files.',
+    sinCopia:
+      'The job has files and no copy was left on this phone. If they did not arrive, choose the same ones again: they are checked to be identical before uploading.',
+    elegirOtraVez: 'Choose the files again',
+    archivoNoCuadra: (nombre: string) => `“${nombre}” is not one of this job's files.`,
+    cifradoSinCopia:
+      "This job is encrypted and its files' copy is not on this phone: they cannot be uploaded again from here.",
+    recuperarDesde: (cuando: string) => `If the files do not arrive, you can get your money back from this time: ${cuando}.`,
     sinEntregar: 'It has not delivered anything yet. When it does, the text stays here.',
     laConversacion: 'The conversation',
     mensajes: (n: number, rango: string) => `${n} messages, ${rango}`,

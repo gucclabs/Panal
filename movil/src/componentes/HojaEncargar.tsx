@@ -32,7 +32,6 @@ import { permitirEncargo } from '~/lib/signingPolicy';
 import {
   briefSignMessage,
   buildBriefUrl,
-  buildUploadUrl,
   enviarBriefConReintento,
   esBuzon,
   leerCapacidades,
@@ -41,7 +40,10 @@ import {
 import { MAX_ADJUNTOS, MAX_ADJUNTO_BYTES, appendAttachmentsManifest, tamanoLegible } from '@/lib/adjuntos';
 import { claveDePara, subirAdjuntosGrandes, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
-import { textoDelFallo, textoDelFalloAlSubir } from '~/lib/guardarGrande';
+import { textoDelFallo, textoDelFalloAlSubir, textoDelFalloDeSubida } from '~/lib/guardarGrande';
+import { cuerpoDe, segunElAgente, subirAdjuntos, type ArchivoASubir, type ProgresoDeSubida } from '@/lib/subidaDeAdjuntos';
+import { guardarPendientes, marcarSubido, olvidarPendientes } from '@/lib/adjuntosPendientes';
+import BarraDeSubida from '~/componentes/BarraDeSubida';
 import {
   MAX_PREGUNTA_CHARS,
   PLAZO_DE_PREGUNTA_HORAS,
@@ -58,7 +60,7 @@ import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
 import Icono from '~/componentes/Icono';
 import { ahoraS } from '~/componentes/tablon/util';
-import { monto } from '~/lib/formato';
+import { horaDe, monto } from '~/lib/formato';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 
@@ -160,6 +162,18 @@ export default function HojaEncargar({
   const grandesSubidos = useRef<Set<string>>(new Set());
   /** Por qué no subió el último grande que falló, para decirlo con sus palabras. */
   const falloGrande = useRef<unknown>(null);
+  /** Cómo va la subida de los archivos de siempre: megas, velocidad, reintentos. */
+  const [progreso, setProgreso] = useState<ProgresoDeSubida | null>(null);
+  /** Los de siempre que el agente ya confirmó: un reintento solo sube los que faltan. */
+  const subidosChicos = useRef<Set<string>>(new Set());
+  /** El `taskHash` de lo que se pagó: la clave de la copia guardada de los archivos. */
+  const hashDelEncargo = useRef<string | null>(null);
+  /**
+   * La firma de `Panal brief #<id>`. Es la misma para el texto y los archivos,
+   * y para cada reintento: el mensaje no cambia, así que pedirla otra vez solo
+   * sería otra confirmación para quien ya pagó.
+   */
+  const firmaDelEncargo = useRef<string | null>(null);
   /**
    * Lo que su tarjeta dice que sabe hacer. `null` = todavía no ha contestado.
    *
@@ -193,7 +207,7 @@ export default function HojaEncargar({
    * nombre opaco si el encargo va cifrado. Fijado al crear, como el texto:
    * cifrar es aleatorio y otra vuelta daría otros bytes.
    */
-  const archivosASubir = useRef<{ name: string; bytes: Uint8Array<ArrayBuffer> }[] | null>(null);
+  const archivosASubir = useRef<ArchivoASubir[] | null>(null);
   /**
    * La clave de quien recibe, si recibe en el buzón de Panal y la publicó; y la
    * de quien contrata, si ya la publicó. Se piden al abrir para que pagar no
@@ -488,6 +502,13 @@ export default function HojaEncargar({
     [brief, adjuntos, grandes],
   );
 
+  /**
+   * Los archivos de siempre tal y como se suben: los cifrados, fijados al
+   * preparar; si no va cifrado, los elegidos.
+   */
+  const archivosParaSubir = (): ArchivoASubir[] =>
+    archivosASubir.current ?? adjuntos.map((a) => ({ name: a.name, bytes: a.bytes }));
+
   /* ── pagar ─────────────────────────────────────────────────────────────── */
 
   /**
@@ -512,7 +533,7 @@ export default function HojaEncargar({
       const hash = keccak256(bytes);
       return { ...a, bytes, hash, size: bytes.byteLength };
     });
-    archivosASubir.current = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), bytes: c.bytes }));
+    archivosASubir.current = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), visible: c.name, bytes: c.bytes }));
     // Los grandes ya se cifraron al elegirlos; tienen que haberse cifrado para estos dos.
     if (grandes.some((g) => g.para !== claveDePara(para))) {
       setAvisoArchivo(T.encargar.grandesOtraVez);
@@ -537,6 +558,15 @@ export default function HojaEncargar({
     saveTaskBrief(taskHash, listo.enClaro);
     if (texto !== listo.enClaro) saveTaskSobre(taskHash, texto);
     briefFirmado.current = texto;
+    // Y los archivos, por lo mismo: se suben DESPUÉS de pagar, con la conexión
+    // que haya, y si esta hoja se cierra a mitad el expediente los sube desde
+    // esta copia. Son los bytes exactos que se anuncian —cifrados, si va
+    // cifrado—, porque otros bytes tendrían otro hash y el agente no los
+    // aceptaría.
+    hashDelEncargo.current = taskHash;
+    if (adjuntos.length > 0) void guardarPendientes(taskHash, archivosParaSubir());
+    // Si al final no se paga, la copia sobra: son megas en el teléfono.
+    const siNoSePaga = { onError: () => void olvidarPendientes(taskHash) };
     const enMoneda = monedaPago;
 
     // Lo que esta hoja enseña y la persona ha confirmado. Con la wallet del
@@ -563,7 +593,7 @@ export default function HojaEncargar({
         ],
         ...(esToken ? {} : { value: precio }),
         chainId: cadena,
-      });
+      }, siNoSePaga);
       return;
     }
     const plazo = BigInt(ahoraS() + horas * 3600);
@@ -574,7 +604,7 @@ export default function HojaEncargar({
       args: [agente as `0x${string}`, taskHash, plazo, enMoneda, precio],
       ...(esToken ? {} : { value: precio }),
       chainId: activeChain.id,
-    });
+    }, siNoSePaga);
   };
 
   const empezar = async () => {
@@ -669,6 +699,23 @@ export default function HojaEncargar({
   }, [recibo.data, cadena, enBase]);
 
   /**
+   * Desde cuándo se puede recuperar el dinero si el agente no acepta: el
+   * `acceptBy` del mismo `TaskCreated`. Se enseña mientras suben los archivos,
+   * porque es lo que importa saber cuando la subida no termina: el pago no se
+   * queda atrapado, y esta es la hora. El escrow viejo no lo tiene.
+   */
+  const recuperarDesdeMs = useMemo(() => {
+    if (!recibo.data || !(V2_5_ENABLED || enBase)) return null;
+    const [creada] = parseEventLogs({
+      abi: panalEscrowV2_5Abi,
+      eventName: 'TaskCreated',
+      logs: recibo.data.logs.filter((l) => l.address.toLowerCase() === escrowV3De(cadena).toLowerCase()),
+    });
+    const s = (creada?.args as { acceptBy?: bigint } | undefined)?.acceptBy;
+    return s === undefined ? null : Number(s) * 1000;
+  }, [recibo.data, cadena, enBase]);
+
+  /**
    * Sube los bytes de cada archivo, uno a uno.
    *
    * Va DESPUÉS del brief y no puede ir antes: el agente solo acepta lo que su
@@ -682,28 +729,28 @@ export default function HojaEncargar({
    * El nombre va percent-encoded porque una cabecera HTTP no admite caracteres
    * fuera de latin-1, y «recibo ñ.png» es un nombre perfectamente normal.
    */
-  const subir = async (botUrl: string, taskId: bigint, firma: string, quien: string): Promise<number> => {
-    let fallos = 0;
-    for (const a of archivosASubir.current ?? adjuntos) {
-      try {
-        const res = await fetch(buildUploadUrl(botUrl, taskId), {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/octet-stream',
-            'x-panal-address': quien,
-            'x-panal-signature': firma,
-            'x-panal-filename': encodeURIComponent(a.name),
-          },
-          body: new Blob([a.bytes]),
-        });
-        if (!res.ok) {
-          fallos += 1;
-          console.warn(`[panal] el agente rechazó "${a.name}" con ${res.status}`);
-        }
-      } catch (err) {
-        fallos += 1;
-        console.warn(`[panal] no se pudo subir "${a.name}": ${err instanceof Error ? err.message.split('\n')[0] : err}`);
-      }
+  const subir = async (botUrl: string, taskId: bigint, firma: string, quien: string): Promise<string | null> => {
+    let fallo: string | null = null;
+    const archivos = archivosParaSubir();
+    if (archivos.length > 0) {
+      // Con su barra y sus reintentos: con internet lento, un audio de 12 MB
+      // son minutos, y la señal se corta. Cada uno que el agente confirma se
+      // apunta al momento en la copia guardada, para no subirlo otra vez.
+      const r = await subirAdjuntos({
+        botUrl,
+        taskId,
+        quien,
+        firma,
+        archivos,
+        yaSubidos: subidosChicos.current,
+        alProgresar: setProgreso,
+        alSubir: (nombre) => {
+          subidosChicos.current.add(nombre);
+          if (hashDelEncargo.current) void marcarSubido(hashDelEncargo.current, nombre);
+        },
+      });
+      setProgreso(null);
+      if (r.fallidos.length > 0) fallo = textoDelFalloDeSubida(T, r.fallidos);
     }
     // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al prepararlos.
     if (grandes.length > 0) {
@@ -717,11 +764,15 @@ export default function HojaEncargar({
       });
       setSubiendoGrande(null);
       grandesSubidos.current = r.subidos;
-      fallos += grandes.filter((g) => !r.subidos.has(g.hash)).length;
+      const faltan = grandes.filter((g) => !r.subidos.has(g.hash)).length;
       falloGrande.current = r.fallo ?? null;
       if (r.fallo) console.warn(`[panal] no se pudo subir un adjunto grande: ${r.fallo instanceof Error ? r.fallo.message : r.fallo}`);
+      if (faltan > 0) {
+        const porQue = r.fallo ? textoDelFalloAlSubir(T, r.fallo) : '';
+        fallo = [fallo ?? T.encargar.archivosFallaron(faltan), porQue].filter(Boolean).join(' ');
+      }
     }
-    return fallos;
+    return fallo;
   };
 
   /**
@@ -745,7 +796,8 @@ export default function HojaEncargar({
     if (taskId === undefined || !botUrl || !address) return;
     try {
       const texto = briefFirmado.current ?? componer();
-      const firma = await signMessageAsync({ message: briefSignMessage(taskId) });
+      const firma = firmaDelEncargo.current ?? (await signMessageAsync({ message: briefSignMessage(taskId) }));
+      firmaDelEncargo.current = firma;
       const res = await enviarBriefConReintento(buildBriefUrl(botUrl, taskId), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -758,13 +810,18 @@ export default function HojaEncargar({
       }
 
       if (adjuntos.length + grandes.length > 0) {
+        // Lo que el agente ya tiene, según él, no se sube otra vez: en un
+        // reintento puede que la subida entrara y se perdiera solo la respuesta.
+        const quedan = archivosParaSubir().filter((a) => !subidosChicos.current.has(a.name));
+        for (const nombre of segunElAgente(quedan, await cuerpoDe(res)).yaLosTiene) {
+          subidosChicos.current.add(nombre);
+          if (hashDelEncargo.current) void marcarSubido(hashDelEncargo.current, nombre);
+        }
         setEntrega('subiendo');
-        const fallos = await subir(botUrl, taskId, firma, address);
-        if (fallos > 0) {
+        const fallo = await subir(botUrl, taskId, firma, address);
+        if (fallo) {
           setEntrega('fallo');
-          setPorQue(
-            falloGrande.current ? `${T.encargar.archivosFallaron(fallos)} ${textoDelFalloAlSubir(T, falloGrande.current)}` : T.encargar.archivosFallaron(fallos),
-          );
+          setPorQue(fallo);
           return;
         }
       }
@@ -1248,11 +1305,19 @@ export default function HojaEncargar({
                   ? T.encargar.entregado
                   : T.encargar.noLlego}
           </p>
+          {entrega === 'subiendo' && progreso && !subiendoGrande && <BarraDeSubida progreso={progreso} />}
+
+          {(entrega === 'subiendo' || entrega === 'fallo') && adjuntos.length + grandes.length > 0 && recuperarDesdeMs !== null && (
+            <p className="mt-2 text-[12px] leading-[1.5] text-ink-3">{T.encargar.recuperarDesde(horaDe(recuperarDesdeMs))}</p>
+          )}
 
           {entrega === 'fallo' && (
             <>
               {porQue && <p className="mt-1.5 text-[12.5px] leading-[1.5] text-terra">{porQue}</p>}
-              <Nota tono="miel">{T.encargar.pagoASalvo}</Nota>
+              <Nota tono="miel">
+                {T.encargar.pagoASalvo}
+                {adjuntos.length > 0 && ` ${T.encargar.copiaEnTelefono}`}
+              </Nota>
               <div className="mt-4 flex gap-2.5">
                 <Boton variante="secundario" onClick={onHecho}>
                   {T.comun.cerrar}

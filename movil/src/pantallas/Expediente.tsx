@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSignMessage } from 'wagmi';
 import { useWallet } from '@/hooks/useWallet';
@@ -37,8 +37,19 @@ import { armar, guardarEntrega } from '@/lib/expedientes';
 import type { Expediente as Expe } from '@/lib/expedientes';
 import { aHtml, guardarArchivo, guardarCopia, nombreDe } from '~/lib/copia';
 import { ErrorDeArchivoGrande, bajadorDeGrande, urlDeGrande } from '@/lib/archivosGrandes';
-import { guardarArchivoGrande, NoSeEscribe, textoDelFallo } from '~/lib/guardarGrande';
-import { monto } from '~/lib/formato';
+import { guardarArchivoGrande, NoSeEscribe, textoDelFallo, textoDelFalloDeSubida } from '~/lib/guardarGrande';
+import { horaDe, monto } from '~/lib/formato';
+import {
+  adjuntosAnunciados,
+  cuadraConElEncargo,
+  cuerpoDe,
+  segunElAgente,
+  subirAdjuntos,
+  type ArchivoASubir,
+  type ProgresoDeSubida,
+} from '@/lib/subidaDeAdjuntos';
+import { leerPendientes, marcarSubido, olvidarPendientes, type Pendientes } from '@/lib/adjuntosPendientes';
+import BarraDeSubida from '~/componentes/BarraDeSubida';
 import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import Icono from '~/componentes/Icono';
 import Subcontratados from '~/componentes/Subcontratados';
@@ -113,6 +124,34 @@ export default function Expediente(): React.ReactElement {
 
   const tarea = tasks.find((t) => t.id.toString() === id);
   const { data: datosAgente } = useAgente(tarea?.worker);
+
+  /**
+   * La copia de los archivos del encargo en este teléfono, la que guardó la
+   * hoja de contratar al pagar. `undefined` mientras se lee; `null` si no hay
+   * (se pagó desde otro sitio, o antes de que existiera la copia).
+   */
+  const [pendientes, setPendientes] = useState<Pendientes | null | undefined>(undefined);
+  /** Cómo va la subida desde aquí. */
+  const [progreso, setProgreso] = useState<ProgresoDeSubida | null>(null);
+  const entradaArchivos = useRef<HTMLInputElement>(null);
+  const abiertaSinAceptar = tarea !== undefined && tarea.status === ESTADO.Abierto && !tarea.aceptada;
+  useEffect(() => {
+    if (!tarea) return;
+    // Aceptada, entregada o cerrada, la tarea ya no espera archivos: la copia
+    // sobra. Un agente no acepta hasta tenerlos todos.
+    if (!abiertaSinAceptar) {
+      void olvidarPendientes(tarea.taskHash);
+      return;
+    }
+    let vivo = true;
+    void leerPendientes(tarea.taskHash).then((p) => {
+      if (vivo) setPendientes(p);
+    });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tarea?.taskHash, abiertaSinAceptar]);
   // Quien recibe en el buzón de Panal es una persona (un trato): nada de «el agente».
   const esPersona = esBuzon(datosAgente?.botUrl ?? null);
   const T = esPersona ? { ...T0, expediente: { ...T0.expediente, ...T0.expediente.persona } } : T0;
@@ -167,6 +206,15 @@ export default function Expediente(): React.ReactElement {
   const estado = ESTADOS[e.cadena.estado];
   const rotulo = estado ? (T.expediente[estado.clave] as string) : '—';
   const color = estado?.color ?? '#948DAE';
+
+  // Los archivos del encargo, para el reenvío: los que anuncia, los que faltan
+  // según la copia de este teléfono, y si no hay copia, si se pueden volver a
+  // elegir (en claro sí; cifrados, cifrar otra vez daría otros bytes).
+  const anunciados = adjuntosAnunciados(getTaskBrief(e.cadena.taskHash));
+  const faltanArchivos = pendientes?.faltan ?? 0;
+  const sinCopiaDeArchivos = abiertaSinAceptar && anunciados.length > 0 && pendientes === null;
+  const vaCifrado = getTaskSobre(e.cadena.taskHash) !== null;
+  const recuperarDesdeMs = tarea?.acceptBy !== undefined ? Number(tarea.acceptBy) * 1000 : null;
 
   /**
    * Baja un archivo de la entrega, comprueba sus bytes y lo pasa al teléfono.
@@ -328,7 +376,7 @@ export default function Expediente(): React.ReactElement {
    * `keccak256` con el que se ancló en la cadena y rechaza lo que no sea
    * exactamente eso.
    */
-  const alReenviar = async (): Promise<void> => {
+  const alReenviar = async (elegidos?: ArchivoASubir[]): Promise<void> => {
     const botUrl = datosAgente?.botUrl;
     // Si iba cifrado, lo que se reenvía es el sobre: es lo que se ancló.
     const guardado = getTaskSobre(e.cadena.taskHash) ?? getTaskBrief(e.cadena.taskHash);
@@ -339,6 +387,7 @@ export default function Expediente(): React.ReactElement {
     setReenviando(true);
     setFallo(null);
     try {
+      // Una firma para el texto y los archivos: es el mismo mensaje.
       const firma = await signMessageAsync({ message: briefSignMessage(tarea.id) });
       const res = await enviarBriefConReintento(buildBriefUrl(botUrl, tarea.id), {
         method: 'POST',
@@ -347,17 +396,72 @@ export default function Expediente(): React.ReactElement {
       });
       if (!res.ok) {
         setReenvio('fallo');
-        setFallo(`El agente respondió ${res.status}.`);
+        setFallo(T.encargar.agenteRespondio(res.status));
         return;
       }
+
+      // Y los archivos, que antes no se reenviaban: el texto llegaba, anunciaba
+      // un audio que no iba detrás, y el agente lo esperaba hasta la hora
+      // límite. Los de la copia que faltan, o los elegidos otra vez; y de esos,
+      // solo los que el agente dice que le faltan.
+      const { archivos, yaLosTiene } = segunElAgente(elegidos ?? pendientes?.archivos ?? [], await cuerpoDe(res));
+      for (const nombre of yaLosTiene) await marcarSubido(tarea.taskHash, nombre);
+      if (archivos.length > 0) {
+        const r = await subirAdjuntos({
+          botUrl,
+          taskId: tarea.id,
+          quien: address,
+          firma,
+          archivos,
+          alProgresar: setProgreso,
+          alSubir: (nombre) => void marcarSubido(tarea.taskHash, nombre),
+        });
+        setProgreso(null);
+        if (r.fallidos.length > 0) {
+          setPendientes(await leerPendientes(tarea.taskHash));
+          setReenvio('fallo');
+          setFallo(textoDelFalloDeSubida(T0, r.fallidos));
+          return;
+        }
+      }
+      // Todo dentro. Si los archivos se eligieron otra vez, no había copia que
+      // apuntar: se deja dicho que llegaron con una lista sin bytes.
+      setPendientes(await leerPendientes(tarea.taskHash));
+      if (elegidos) setPendientes({ archivos: [], subidos: new Set(elegidos.map((x) => x.name)), faltan: 0 });
       setReenvio('hecho');
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      setProgreso(null);
       setReenvio('fallo');
       setFallo(/reject|denied|user/i.test(msg) ? null : T.expediente.noSePudoHablar);
     } finally {
       setReenviando(false);
     }
+  };
+
+  /**
+   * Los archivos elegidos OTRA VEZ, cuando en este teléfono no quedó copia.
+   *
+   * Solo valen si son exactamente los anunciados: se compara el hash, como
+   * hará el agente. Así un archivo equivocado se dice aquí, con su nombre, y
+   * no después como un 403 que nadie entiende.
+   */
+  const alElegirOtraVez = async (lista: FileList | null): Promise<void> => {
+    const archivos = Array.from(lista ?? []);
+    if (entradaArchivos.current) entradaArchivos.current.value = '';
+    if (archivos.length === 0) return;
+    const anunciados = adjuntosAnunciados(getTaskBrief(e.cadena.taskHash));
+    const listos: ArchivoASubir[] = [];
+    for (const f of archivos) {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const cuadra = cuadraConElEncargo(anunciados, bytes, f.name);
+      if (!cuadra) {
+        setFallo(T.expediente.archivoNoCuadra(f.name));
+        return;
+      }
+      listos.push(cuadra);
+    }
+    await alReenviar(listos);
   };
 
   /**
@@ -714,13 +818,21 @@ export default function Expediente(): React.ReactElement {
                 <>
                   {reenvio === 'hecho' ? (
                     <p className="mt-3 text-[12.5px] leading-[1.55] text-olive">
-                      {T.expediente.encargoReenviado}
+                      {anunciados.length > 0 && pendientes?.faltan === 0
+                        ? T.expediente.archivosSubidos
+                        : T.expediente.encargoReenviado}
                     </p>
                   ) : (
                     <>
                       <p className="mt-3 text-[12.5px] leading-[1.55] text-ink-2">
-                        {T.expediente.quizaNoLeLlego}
+                        {faltanArchivos > 0 ? T.expediente.faltanArchivos(faltanArchivos) : T.expediente.quizaNoLeLlego}
                       </p>
+                      {sinCopiaDeArchivos && (
+                        <p className="mt-2 text-[12px] leading-[1.55] text-ink-3">
+                          {vaCifrado ? T.expediente.cifradoSinCopia : T.expediente.sinCopia}
+                        </p>
+                      )}
+                      {progreso && <BarraDeSubida progreso={progreso} />}
                       <button
                         type="button"
                         onClick={() => void alReenviar()}
@@ -728,11 +840,42 @@ export default function Expediente(): React.ReactElement {
                         className="pulsable tocable mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2 disabled:opacity-50"
                       >
                         <Icono nombre="recargar" tamano={15} color="#948DAE" />
-                        {reenviando ? T.expediente.reenviando : T.expediente.reenviarEncargo}
+                        {reenviando
+                          ? T.expediente.reenviando
+                          : faltanArchivos > 0
+                            ? T.expediente.continuarSubida
+                            : T.expediente.reenviarEncargo}
                       </button>
+                      {sinCopiaDeArchivos && !vaCifrado && (
+                        <>
+                          <input
+                            ref={entradaArchivos}
+                            type="file"
+                            multiple
+                            className="hidden"
+                            onChange={(ev) => void alElegirOtraVez(ev.target.files)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => entradaArchivos.current?.click()}
+                            disabled={reenviando}
+                            className="pulsable tocable mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2 disabled:opacity-50"
+                          >
+                            <Icono nombre="carpeta" tamano={15} color="#948DAE" />
+                            {T.expediente.elegirOtraVez}
+                          </button>
+                        </>
+                      )}
                       <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">
                         {T.expediente.firmarasPie}
                       </p>
+                      {/* Pasada esa hora sigue siendo verdad, y el botón de
+                          recuperar el depósito ya está arriba. */}
+                      {(faltanArchivos > 0 || sinCopiaDeArchivos) && recuperarDesdeMs !== null && (
+                        <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">
+                          {T.expediente.recuperarDesde(horaDe(recuperarDesdeMs))}
+                        </p>
+                      )}
                     </>
                   )}
                   {fallo && <p className="mt-2 text-[12px] text-terra">{fallo}</p>}

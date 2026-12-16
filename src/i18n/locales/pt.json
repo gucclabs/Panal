@@ -3745,5 +3745,25 @@
     "titulo": "Modo computador.",
     "texto": "O site já aumenta a letra, mas fica melhor à medida do seu telemóvel: no menu ⋮ do Chrome, desmarque «Versão para computador».",
     "cerrar": "Fechar o aviso"
+  },
+  "subida": {
+    "uploading": "A enviar «{{name}}»: {{done}} de {{total}} MB ({{pct}} %)",
+    "fileOf": "Ficheiro {{i}} de {{n}}",
+    "minutesLeft": "Faltam cerca de {{min}} min.",
+    "keepOpen": "Não feches esta página até terminar. Se a ligação cair, o envio repete-se sozinho.",
+    "retrying": "A ligação caiu. Tentativa {{n}} dentro de {{s}} s…",
+    "slow": "A tua ligação está lenta: este ficheiro demoraria cerca de {{min}} min, e alguns agentes cortam um envio aos 5. Se puderes, usa uma ligação melhor.",
+    "failedNetwork": "Perdeu-se a ligação e não foi possível enviar. Quando voltar, carrega em Tentar de novo: continua com o que falta.",
+    "failedSlow": "O envio demorou mais do que o agente espera. Com outra ligação, carrega em Tentar de novo: continua com o que falta.",
+    "failedRejected": "O agente não aceitou o ficheiro: {{reason}}",
+    "savedCopy": "Os teus ficheiros ficam guardados neste navegador até chegarem: se fechares, podes continuar a partir da conversa com o agente.",
+    "refundFrom": "Se os ficheiros não chegarem, poderás recuperar o teu dinheiro a partir desta hora: {{when}}.",
+    "missing": "Faltam enviar ficheiros do pedido ({{n}}): sem eles o trabalho não começa.",
+    "continue": "Continuar o envio",
+    "allUploaded": "Pronto: já tem todos os ficheiros.",
+    "noCopy": "O pedido tem ficheiros e não ficou cópia neste navegador. Se não chegaram, escolhe outra vez os mesmos: verifica-se que são idênticos antes de os enviar.",
+    "pickAgain": "Escolher os ficheiros outra vez",
+    "notMatching": "«{{name}}» não é nenhum dos ficheiros deste pedido.",
+    "encryptedNoCopy": "Este pedido vai cifrado e a cópia dos seus ficheiros não está neste navegador: daqui não se podem voltar a enviar."
   }
 }
