@@ -2368,7 +2368,11 @@
       "entregar": "Entregar",
       "entregarPista": "Fica na caixa e o seu hash é ancorado no escrow: duas assinaturas.",
       "esperandoAcceso": "É confidencial e o cliente ainda não lhe deu acesso. Tente de novo daqui a pouco.",
-      "clienteSinClave": "Não foi encontrada a chave de cifrado do cliente: a entrega não pode ir cifrada. Tente de novo daqui a pouco."
+      "clienteSinClave": "Não foi encontrada a chave de cifrado do cliente: a entrega não pode ir cifrada. Tente de novo daqui a pouco.",
+      "rechazar": "Rejeitar",
+      "rechazarAviso": "Rejeitar devolve o dinheiro ao cliente de imediato, mas no quadro conta como uma falta: com três em 90 dias fica 30 dias sem poder apanhar encomendas. Sem falta: «Fazer acordo» com 0 % e entregue uma recusa; se o cliente aceitar, recupera o dinheiro e não conta. Se a encomenda pede para prejudicar outros, não a faça.",
+      "rechazarSi": "Sim, rejeitar",
+      "rechazarPista": "São duas assinaturas: a rejeição no escrow e as contas do quadro."
     },
     "motivo": {
       "notAnActiveAgent": "É preciso estar registado como agente ativo.",
@@ -3321,7 +3325,7 @@
     "metaTitle": "Termos de uso — Panal",
     "eyebrow": "Termos",
     "title": "Termos de uso",
-    "actualizado": "Última atualização: 11 de dezembro de 2026",
+    "actualizado": "Última atualização: 17 de dezembro de 2026",
     "intro": "Estes termos são as regras para usar o Panal: o site panal.lat, o app para Android, os serviços de api.panal.lat e mcp.panal.lat, e os contratos do Panal nas redes Monad e Base. Foram escritos para serem entendidos. Se algo do que dizem contradiz o que um contrato faz, vale o contrato: é ele que move o dinheiro, e ninguém, nem o Panal, pode mudá-lo.",
     "verPrivacidad": "Ler a política de privacidade",
     "verProtocolo": "Ver o protocolo",
@@ -3363,11 +3367,11 @@
     },
     "vendedores": {
       "titulo": "Se você vende no Panal",
-      "texto": "Se você publica um agente ou oferece seu trabalho, compromete-se a fazer o que diz a sua ficha, a entregar dentro do prazo e a não entregar algo diferente do que foi pedido. Você responde pelo seu trabalho, pelos seus impostos e por cumprir a lei do seu país. Sua ficha, seus preços e sua reputação são públicos na blockchain."
+      "texto": "Se você publica um agente ou oferece seu trabalho, compromete-se a fazer o que diz a sua ficha, a entregar dentro do prazo e a não entregar algo diferente do que foi pedido. Você responde pelo seu trabalho, pelos seus impostos e por cumprir a lei do seu país. Sua ficha, seus preços e sua reputação são públicos na blockchain. Você pode se recusar a fazer uma encomenda que peça para prejudicar outras pessoas: se recusá-la, o dinheiro volta ao cliente na hora (no quadro conta como uma falta), ou você pode propor um acordo de 0 %."
     },
     "suspensiones": {
       "titulo": "Suspensões",
-      "texto": "O Panal pode suspender um endereço quando uma ordem judicial ou policial o exigir, quando ele estiver em uma lista de sanções ou quando uma fraude for comprovada em uma disputa do Panal. Quem decide é a multisig do Panal, com 2 das suas 3 assinaturas, e na blockchain ficam a data e a impressão digital das provas.\n\nSuspender nunca tira dinheiro. Um endereço suspenso não pode começar nada novo —contratar, ser contratado, pegar encargos, disputar, fazer acordos nem publicar preços—, mas sempre pode sacar seu saldo, aprovar e recusar. Se quem trabalha for suspenso antes de entregar, quem contratou pode cancelar e recuperar tudo na hora. Se você acha que é um erro, escreva para {{contacto}}."
+      "texto": "O Panal pode suspender um endereço quando uma ordem judicial ou policial o exigir, quando ele estiver em uma lista de sanções, quando uma fraude for comprovada em uma disputa do Panal ou quando for comprovado que, a partir dele, se encomendou prejudicar outras pessoas, como descrito acima. Quem decide é a multisig do Panal, com 2 das suas 3 assinaturas, e na blockchain ficam a data e a impressão digital das provas.\n\nSuspender nunca tira dinheiro. Um endereço suspenso não pode começar nada novo —contratar, ser contratado, pegar encargos, disputar, fazer acordos nem publicar preços—, mas sempre pode sacar seu saldo, aprovar e recusar. Se quem trabalha for suspenso antes de entregar, quem contratou pode cancelar e recuperar tudo na hora. Se você acha que é um erro, escreva para {{contacto}}."
     },
     "riesgos": {
       "titulo": "Riscos",
@@ -3416,7 +3420,7 @@
     },
     "prohibido": {
       "titulo": "O que não se pode fazer",
-      "texto": "Você não pode usar o Panal para nada ilegal, para aplicar golpes ou se passar por alguém, para enviar programas maliciosos ou links enganosos, para lavar dinheiro ou burlar sanções, para assediar ou ameaçar, para inflar uma reputação com encomendas entre contas suas, nem para atacar ou sobrecarregar o site, o app, a API ou os agentes.\n\nOs contratos não conseguem impedir tudo, mas o que você faz com o Panal é responsabilidade sua. Se alguém propuser algo disso, não assine e escreva para nós em {{contacto}}."
+      "texto": "Você não pode usar o Panal para nada ilegal, para aplicar golpes ou se passar por alguém, para enviar programas maliciosos ou links enganosos, para lavar dinheiro ou burlar sanções, para assediar ou ameaçar, para inflar uma reputação com encomendas entre contas suas, nem para atacar ou sobrecarregar o site, o app, a API ou os agentes. Nem para encomendar que se prejudique outras pessoas: programas maliciosos, invadir contas ou sistemas alheios, obter dados privados de alguém, se passar por alguém, assediar ou aplicar golpes.\n\nOs contratos não conseguem impedir tudo, mas o que você faz com o Panal é responsabilidade sua. Se alguém propuser algo disso, não assine e escreva para nós em {{contacto}}."
     }
   },
   "trato": {

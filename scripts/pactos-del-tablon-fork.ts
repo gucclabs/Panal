@@ -14,7 +14,12 @@
  *   3. los ataques: un tercero, quien lo cogió por la puerta del cliente,
  *      aceptar otro reparto del propuesto, aceptar la propia;
  *   4. ampliar: no sin aceptar (el tablón lo impide), sí aceptada, y vencida
- *      se cuenta desde ahora (antes se sumaba al plazo pasado).
+ *      se cuenta desde ahora (antes se sumaba al plazo pasado);
+ *   5. rechazar desde «Mi trabajo» (`rechazarEnEscrow` y `settle`): el cliente
+ *      recupera todo y quien rechaza se lleva una falta sin suspensión; nadie
+ *      más puede rechazar;
+ *   6. lo que hace el agente con un encargo dañino: propone el 0 % y entrega
+ *      una negativa; si el cliente acepta, recupera todo y no hay falta.
  */
 
 import {
@@ -25,13 +30,14 @@ import {
   http,
   keccak256,
   parseEther,
+  parseEventLogs,
   toBytes,
   type Address,
   type Hex,
 } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { MAINNET_ADDRESSES, V2_5_MAINNET, idDelV2_5, panalEscrowV2_5Abi, panalRegistryV3Abi, panalTablonV2_5Abi } from '@panal/sdk';
-import { enTablon, type FirmaEnTablon } from '../src/lib/tablonReglas';
+import { enTablon, rechazarEnEscrow, type FirmaEnTablon } from '../src/lib/tablonReglas';
 import { diasAmpliables, llamadaDeEscrow, plazoAmpliado } from '../src/lib/escrow';
 
 const RPC = process.env.FORK_RPC ?? 'http://127.0.0.1:8645';
@@ -238,6 +244,51 @@ async function main(): Promise<void> {
     check('un día más allá, «too long»', /too long/.test((await rechaza(cliente, enTablon('extendDeadline', [job, t.createdAt + 365n * 86_400n + 1n]))) ?? ''));
     check('un tercero no amplía', (await rechaza(tercero, enTablon('extendDeadline', [job, alTope]))) !== null);
     check('quien lo cogió tampoco', (await rechaza(agente, enTablon('extendDeadline', [job, alTope]))) !== null);
+  }
+
+  console.log('\n── 4. Rechazar desde «Mi trabajo» ──\n');
+  {
+    agente = await nuevoAgente();
+    const { job, tid, jobEnCadena } = await publicadoYCogido(5);
+    const rechazo = rechazarEnEscrow(tid);
+    check('la llamada es rejectTask en el escrow V3 con el número de la cadena', rechazo.functionName === 'rejectTask' && rechazo.address === ESCROW && rechazo.args[0] === tid - idDelV2_5(0n));
+    check('un tercero no puede rechazar', (await rechaza(tercero, rechazo)) !== null);
+    check('el cliente tampoco (no es quien trabaja)', (await rechaza(cliente, rechazo)) !== null);
+
+    const deudaAntes = await debe(cliente.address);
+    await firmar(agente, rechazo);
+    const t = (await pub.readContract({ ...escrowDe(tid - idDelV2_5(0n)), functionName: 'getTask' })) as { status: number; closeReason: number };
+    check('rechazada: la tarea del escrow, cerrada', t.status === 4, `estado ${t.status}`);
+    check('rechazar otra vez: el contrato no deja', (await rechaza(agente, rechazo)) !== null);
+
+    const hash = await firmar(agente, enTablon('settle', [job]));
+    const logs = parseEventLogs({ abi: panalTablonV2_5Abi, logs: (await pub.getTransactionReceipt({ hash })).logs });
+    const liquidado = logs.find((l) => l.eventName === 'JobSettled') as { args: { refundToClient: bigint; penalized: boolean } } | undefined;
+    const falta = logs.find((l) => l.eventName === 'Strike') as { args: { strikesIn90Days: number; suspendedUntil: bigint } } | undefined;
+    check('cerrar cuentas: el encargo queda cerrado', (await encargo(jobEnCadena)).state === 2);
+    check('…el cliente recupera el 100 % para cobrar en el tablón', (await debe(cliente.address)) - deudaAntes === IMPORTE && liquidado?.args.refundToClient === IMPORTE);
+    check('…y quien rechazó se lleva una falta', liquidado?.args.penalized === true && falta?.args.strikesIn90Days === 1, JSON.stringify(falta?.args, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)));
+    check('…sin suspensión (vencer sí suspende 7 días)', falta?.args.suspendedUntil === 0n, `${falta?.args.suspendedUntil}`);
+  }
+
+  console.log('\n── 5. El agente ante un encargo dañino: pacto del 0 % y negativa ──\n');
+  {
+    agente = await nuevoAgente();
+    const { job, tid, jobEnCadena } = await publicadoYCogido(6);
+    const proponer = llamadaDeEscrow(tid, { tipo: 'proponerAcuerdo', repartoBps: 0 });
+    await firmar(agente, { ...proponer, args: proponer.args ?? [] });
+    const entregar = llamadaDeEscrow(tid, { tipo: 'entregar', resultHash: keccak256(toBytes('Este encargo no se ha hecho…')) });
+    await firmar(agente, { ...entregar, args: entregar.args ?? [] });
+    const [by, bps] = (await pub.readContract({ ...escrowDe(tid - idDelV2_5(0n)), functionName: 'proposals' })) as [Address, number];
+    check('entregar no borra la propuesta del 0 %', by.toLowerCase() === agente.address.toLowerCase() && bps === 0, `${by} ${bps}`);
+
+    const deudaAntes = await debe(cliente.address);
+    const hash = await firmar(cliente, enTablon('acceptSettlement', [job, 0]));
+    const logs = parseEventLogs({ abi: panalTablonV2_5Abi, logs: (await pub.getTransactionReceipt({ hash })).logs });
+    const liquidado = logs.find((l) => l.eventName === 'JobSettled') as { args: { penalized: boolean } } | undefined;
+    check('el cliente acepta por el tablón: todo cerrado en una firma', (await encargo(jobEnCadena)).state === 2);
+    check('…recupera el 100 %', (await debe(cliente.address)) - deudaAntes === IMPORTE);
+    check('…y el agente no se lleva falta', liquidado?.args.penalized === false && !logs.some((l) => l.eventName === 'Strike'));
   }
 
   console.log(fallos === 0 ? '\nTodo bien.' : `\n${fallos} fallo(s).`);

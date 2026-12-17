@@ -41,6 +41,7 @@ import {
   leerNivelesDeMetadata,
   normalizarIdioma,
   resolverLlm,
+  llmChat,
   LoopDetected,
   MAINNET_ADDRESSES,
   monad,
@@ -99,6 +100,8 @@ import type { AdjuntoRecibido, ArchivoParaConsultar, NivelPropio, TaskContext, T
 import { ACEPTAR_SI_QUEDAN_S, arrancarVigilante } from './vigilante.js';
 import { arrancarDisputas, avisarAlDueno } from './disputas.js';
 import { arrancarPactos, opcionesDePactos } from './pactos.js';
+import { filtroEncendido, NOMBRES, Rehusados, respuestaDeNegativa, revisarEncargo, textoDeNegativa, type Rehuso, type Veredicto } from './filtro.js';
+import { leerAdjuntos, type TopesTexto } from './adjuntos.js';
 import { arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
 import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
@@ -370,6 +373,29 @@ async function leerPagoEnBase(amount: bigint, currency: Address): Promise<Pago> 
  * ahí el límite es el plazo); si ya pasó, no hay nada que hacer y se dice.
  * Aceptar cuesta una transacción, así que solo se hace cuando hace falta.
  */
+/**
+ * Las firmas de los encargos, de una en una y con una pausa entre dos.
+ *
+ * Dos encargos que acaban a la vez firmaban a la vez desde la misma wallet, y
+ * la segunda transacción chocaba por el nonce: se vio en el fork con dos
+ * encargos dañinos llegados juntos, uno rechazado y el otro «Transaction
+ * creation failed». Y Monad rechaza a veces un envío justo detrás de otro de
+ * la misma wallet aunque se espere el recibo: de ahí la pausa. La primera
+ * firma sale en el acto; solo espera la que llega detrás.
+ *
+ * Pasan por aquí aceptar, entregar, rechazar y proponer un pacto, desde un
+ * encargo o desde el vigilante. Lo demás (pactos, retirada, tablón) ya espera
+ * a que no haya encargos en curso.
+ */
+const PAUSA_ENTRE_FIRMAS_MS = 15_000;
+let colaDeFirmas: Promise<unknown> = Promise.resolve();
+function enFila<T>(firmar: () => Promise<T>): Promise<T> {
+  const turno = colaDeFirmas.then(firmar, firmar);
+  const pausa = () => new Promise<void>((fin) => setTimeout(fin, PAUSA_ENTRE_FIRMAS_MS));
+  colaDeFirmas = turno.then(pausa, pausa);
+  return turno;
+}
+
 async function asegurarAceptada(taskId: bigint): Promise<void> {
   if (!esV3(taskId)) return;
   const p = clienteDe(taskId);
@@ -380,7 +406,7 @@ async function asegurarAceptada(taskId: bigint): Promise<void> {
     throw new Error('pasó su tiempo de aceptar sin aceptarla: ya no se puede entregar, y el cliente puede cancelarla');
   }
   if (t.acceptBy - ahora >= BigInt(ACEPTAR_SI_QUEDAN_S)) return;
-  const hash = await p.acceptTask(taskId);
+  const hash = await enFila(() => p.acceptTask(taskId));
   console.log(`[panal] #${taskId} aceptada en la cadena antes de trabajar: su tiempo de aceptar se acababa · tx ${hash}`);
 }
 
@@ -485,6 +511,47 @@ const LLM_FICHA: LlmConfig | null = (() => {
     return null;
   }
 })();
+
+/**
+ * El filtro de encargos que piden dañar a otros (filtro.ts): el mismo modelo
+ * que trabaja, sin temperatura —la misma pregunta, la misma respuesta— y con
+ * un plazo corto. Sin modelo no hay con qué mirar, y se dice al arrancar.
+ */
+const LLM_FILTRO: LlmConfig | null = filtroEncendido() && LLM_FICHA ? { ...LLM_FICHA, temperature: 0, timeoutMs: 60_000 } : null;
+if (!filtroEncendido()) console.warn('[filtro] FILTRO=off: este agente trabaja cualquier encargo, también los que piden dañar a otros.');
+else if (!LLM_FILTRO) console.warn('[filtro] sin modelo (LLM_API_KEY) no se pueden revisar los encargos: se trabajan sin mirar si piden dañar a otros.');
+else console.log('Filtro activo: los encargos que piden dañar a otros no se trabajan (FILTRO=off lo apaga).');
+/** Los encargos ya vistos dañinos y los rechazos del día, en disco. */
+const rehusados = new Rehusados(join(DATA_DIR, 'filtro.json'));
+
+/** ¿Pide dañar a otros? Con el filtro apagado o sin modelo, nunca. Lanza `FiltroIndeciso`. */
+async function revisarConElModelo(texto: string): Promise<Veredicto> {
+  const cfg = LLM_FILTRO;
+  if (!cfg) return { danino: false };
+  return revisarEncargo(texto, (system, user) => llmChat(cfg, { system, user }));
+}
+
+/** Los topes de texto de los adjuntos en un nivel: los mismos con los que los lee `handleTask`. */
+function topesDelNivel(nivel: { maxAttachChars?: number; maxAttachCharsTotal?: number } | null): TopesTexto {
+  return {
+    ...(nivel?.maxAttachChars === undefined ? {} : { porAdjunto: nivel.maxAttachChars }),
+    ...(nivel?.maxAttachCharsTotal === undefined ? {} : { total: nivel.maxAttachCharsTotal }),
+  };
+}
+
+/**
+ * El encargo y el texto de sus adjuntos, revisados juntos: lo que leerá el
+ * modelo. Los adjuntos se abren con el mismo lector aislado que usa el trabajo.
+ */
+async function revisarConAdjuntos(
+  texto: string,
+  adjuntos: AdjuntoRecibido[],
+  nivel: { maxAttachChars?: number; maxAttachCharsTotal?: number } | null,
+): Promise<Veredicto> {
+  if (!LLM_FILTRO) return { danino: false };
+  const leido = adjuntos.length ? await leerAdjuntos(adjuntos, topesDelNivel(nivel)) : null;
+  return revisarConElModelo(leido?.texto ? `${texto}\n\n${leido.texto}` : texto);
+}
 
 /** Los de `agent.ts`, para poder volver a ellos si la ficha se queda sin niveles. */
 const NIVELES_DEL_CODIGO = NIVELES_OK;
@@ -1311,7 +1378,10 @@ function contexto(
  * relanzar el error: una tarea a la que le faltan adjuntos sale de aquí sin
  * ningún error y sin haberse entregado.
  */
-export type ResultadoTrabajo = 'entregada' | 'esperando' | 'fallo' | 'en-curso';
+export type ResultadoTrabajo = 'entregada' | 'esperando' | 'fallo' | 'en-curso' | 'rehusada';
+
+/** Resuelta: entregada, o rehusada por pedir dañar a otros. Ninguna de las dos se vuelve a trabajar. */
+export const resuelta = (r: ResultadoTrabajo): boolean => r === 'entregada' || r === 'rehusada';
 
 /**
  * Un encargo del tablón con reglas no se entrega como los demás: su cliente en
@@ -1355,6 +1425,118 @@ function archivosGuardados(taskId: bigint, texto: string): ArchivoParaSubir[] {
   });
 }
 
+/**
+ * Lo que se hace con un encargo que pide dañar a otros (filtro.ts). Se puede
+ * repetir: mira la cadena antes de cada paso, así que un reinicio a mitad no
+ * firma dos veces lo mismo. En el log y en los avisos, la categoría y nunca el
+ * texto del encargo.
+ *
+ *   - Directo, en el V3: se rechaza en el escrow y el dinero vuelve al cliente
+ *     en el acto. Con un tope de rechazos por cliente y por día, porque cada
+ *     uno cuesta gas: pasado el tope no se trabaja ni se rechaza, y el cliente
+ *     lo recupera él mismo al acabar su tiempo de aceptar.
+ *   - Del tablón V3: rechazar ahí es una falta, y con tres en 90 días el
+ *     agente queda un mes fuera; quien quisiera apartarlo solo tendría que
+ *     publicarle encargos así. Por eso se le propone devolverle el 100 % (un
+ *     pacto, que no es falta) y se le entrega una negativa que dice cómo
+ *     recuperar el dinero. Mientras dure la revisión puede aceptar o disputar.
+ *   - Del escrow antiguo (v1 y v2), que no deja rechazar ni pactar: no se
+ *     trabaja, y el cliente lo recupera al vencer el plazo.
+ */
+async function cumplirRehuso(taskId: bigint, r: Rehuso, delTablon: ComoEntregar | null): Promise<ResultadoTrabajo> {
+  if (r.hecho === 'rechazada' || r.hecho === 'negativa') return 'rehusada';
+  const que = NOMBRES[r.categoria].es;
+  if (!esV3(taskId)) {
+    if (!r.hecho) {
+      rehusados.hecho(taskId, 'nada');
+      await avisarAlDueno(
+        `#${taskId}: no se hace, pide ${que}. Es del escrow antiguo, que no deja rechazar: no se trabaja, y el cliente recupera el dinero al vencer el plazo.`,
+        {},
+        'filtro',
+      );
+    }
+    return 'rehusada';
+  }
+  const p = clienteDe(taskId);
+  const t = await p.getTaskV2_5(taskId);
+  const sinEntregar = t.estado === EstadoV2_5.Abierta || t.estado === EstadoV2_5.Aceptada;
+  const viva = sinEntregar || t.estado === EstadoV2_5.Entregada || t.estado === EstadoV2_5.EnDisputa;
+
+  if (delTablon) {
+    // Entregar solo se puede hasta el plazo (y, sin aceptar, hasta `acceptBy`).
+    // Pasado, queda la propuesta: el cliente aún puede aceptarla.
+    const ahora = BigInt(Math.floor(Date.now() / 1000));
+    const aTiempo = ahora <= t.deadline && (t.estado !== EstadoV2_5.Abierta || ahora <= t.acceptBy);
+    if (viva) {
+      const propuesta = await p.getSettlementProposal(taskId);
+      const yaPropuesta = propuesta?.by.toLowerCase() === account.address.toLowerCase() && propuesta.workerShareBps === 0;
+      if (!yaPropuesta) {
+        // En fila: la entrega de detrás ya espera su pausa (`enFila`).
+        const tx = await enFila(() => p.proposeSettlement(taskId, 0));
+        console.log(`[filtro] #${taskId}: propuesto devolver el 100 % al cliente · tx ${tx}`);
+      }
+    }
+    if (sinEntregar && aTiempo) {
+      // Como una entrega normal: primero en disco y luego en la cadena.
+      const texto = textoDeNegativa(r.categoria);
+      saveResult(taskId, texto);
+      const { txHash } = await enFila(() => delTablon.entregar(texto, []));
+      console.log(`[filtro] #${taskId}: entregada la negativa por el tablón · tx ${txHash}`);
+    } else if (sinEntregar) {
+      // Ya no se puede entregar: vencería, que en el tablón es falta y 7 días
+      // fuera. Rechazar es falta sin apartarlo, y el cliente cobra en el acto.
+      const tx = await enFila(() => p.rejectTask(taskId));
+      rehusados.hecho(taskId, 'rechazada');
+      await avisarAlDueno(
+        `#${taskId} (encargo #${delTablon.jobId} del tablón): no se hace, pide ${que}. Ya no daba tiempo a entregar una negativa: rechazado (una falta, sin suspensión) · tx ${tx}`,
+        {},
+        'filtro',
+      );
+      return 'rehusada';
+    }
+    rehusados.hecho(taskId, viva ? 'negativa' : 'nada');
+    if (viva) {
+      await avisarAlDueno(
+        `#${taskId} (encargo #${delTablon.jobId} del tablón): no se hace, pide ${que}. Entregada una negativa y propuesto devolverle el 100 % al cliente.`,
+        {},
+        'filtro',
+      );
+    }
+    return 'rehusada';
+  }
+
+  if (!sinEntregar) {
+    // Ya cerrada (la canceló el cliente) o, raro, entregada antes: nada que rechazar.
+    rehusados.hecho(taskId, 'nada');
+    return 'rehusada';
+  }
+  if (!rehusados.puedeRechazar(r.cliente)) {
+    console.warn(
+      `[filtro] #${taskId}: pide ${que}, y ya se llegó al tope de rechazos del día (de este cliente o de todos). ` +
+        'No se trabaja ni se rechaza: el cliente lo recupera al acabar su tiempo de aceptar.',
+    );
+    return 'rehusada';
+  }
+  // El tope se mira y se cuenta DENTRO de la fila: dos rechazos del mismo
+  // cliente a la vez no pueden pasar los dos con un hueco solo.
+  const tx = await enFila(async () => {
+    if (!rehusados.puedeRechazar(r.cliente)) return null;
+    const hash = await p.rejectTask(taskId);
+    rehusados.contarRechazo(r.cliente);
+    return hash;
+  });
+  if (tx === null) {
+    console.warn(
+      `[filtro] #${taskId}: pide ${que}, y ya se llegó al tope de rechazos del día (de este cliente o de todos). ` +
+        'No se trabaja ni se rechaza: el cliente lo recupera al acabar su tiempo de aceptar.',
+    );
+    return 'rehusada';
+  }
+  rehusados.hecho(taskId, 'rechazada');
+  await avisarAlDueno(`#${taskId}: rechazado, pide ${que}. El dinero vuelve al cliente · tx ${tx}`, {}, 'filtro');
+  return 'rehusada';
+}
+
 async function work(
   taskId: bigint,
   brief: string,
@@ -1371,6 +1553,11 @@ async function work(
     // Lo PRIMERO, antes de trabajar: si el proceso muere a mitad, esto es lo
     // único que permite retomarlo. Guardarlo después sería guardarlo nunca.
     saveBrief(taskId, brief);
+
+    // Ya visto dañino —antes de un reinicio, o el rechazo no llegó a firmarse—:
+    // ni se pregunta otra vez ni, sobre todo, se trabaja.
+    const yaRehusado = rehusados.de(taskId);
+    if (yaRehusado) return await cumplirRehuso(taskId, yaRehusado, delTablon);
 
     // Si el encargo anuncia adjuntos, no se empieza hasta tenerlos todos.
     //
@@ -1409,11 +1596,20 @@ async function work(
     if (recibidos.length > 0) console.log(`[panal] #${taskId} con ${recibidos.length} adjunto(s) del cliente`);
 
     const task = await leerTarea(taskId);
-    // Las del tablón v2.5 no hace falta: su tiempo de aceptar es el plazo.
-    if (!delTablon) await asegurarAceptada(taskId);
     // El nivel por la moneda en que se pagó. Si ya no se puede leer —precios
     // cambiados desde que llegó el encargo—, se trabaja sin nivel.
     const pago = await leerPago(task.amount, task.currency, taskId).catch(() => null);
+    // ¿Pide dañar a otros? Con el texto de los adjuntos, que es lo que leerá el
+    // modelo, y antes de aceptar: no se acepta lo que luego se va a rechazar.
+    // Si el modelo no contesta bien, lanza y la tarea se reintenta más tarde,
+    // sin trabajarla (filtro.ts).
+    const veredicto = await revisarConAdjuntos(brief, recibidos, pago?.ok ? pago.nivel : null);
+    if (veredicto.danino) {
+      console.warn(`[filtro] #${taskId}: pide ${NOMBRES[veredicto.categoria].es}. No se trabaja.`);
+      return await cumplirRehuso(taskId, rehusados.anotar(taskId, task.client, veredicto.categoria), delTablon);
+    }
+    // Las del tablón v2.5 no hace falta: su tiempo de aceptar es el plazo.
+    if (!delTablon) await asegurarAceptada(taskId);
     const subcontratos: SubcontractRecord[] = [];
     const salida = await handleTask(
       brief,
@@ -1467,7 +1663,7 @@ async function work(
     // proceso muriera entre medias, el hash estaría anclado on-chain y el texto
     // perdido, o sea una entrega imposible de cumplir.
     saveResult(taskId, text);
-    const { txHash } = delTablon ? await delTablon.entregar(cuerpo, paraElTablon) : await clienteDe(taskId).deliverResult(taskId, text);
+    const { txHash } = await enFila(() => (delTablon ? delTablon.entregar(cuerpo, paraElTablon) : clienteDe(taskId).deliverResult(taskId, text)));
     console.log(`[panal] #${taskId} entregada${delTablon ? ' por el tablón' : ''} · tx ${txHash}`);
     // Las del tablón ya viven en el buzón del tablón: no necesitan copia. Sin
     // esperarla: es un respaldo y no debe retrasar nada.
@@ -2252,6 +2448,26 @@ const server = createServer((req, res) => {
       // Ya está cobrado: pase lo que pase a partir de aquí, hay que responder
       // algo. Si el modelo revienta, se dice; callarse sería quedarse el dinero.
       try {
+        // ¿Pide dañar a otros? DESPUÉS de cobrar, a propósito: antes, cualquiera
+        // con una firma que nunca se cobra tendría el modelo gratis, una llamada
+        // por pregunta. Si lo pide, se contesta que no, sin trabajarlo, sin
+        // subcontratar a nadie y sin guardarlo en la memoria de la conversación.
+        const filtrado = await conPlazo(revisarConAdjuntos(prompt, adjuntosDeLaPregunta, null), PLAZO_X402_MS);
+        if (filtrado.danino) {
+          console.warn(`[filtro] pregunta de pago de ${leido.payment.payer}: pide ${NOMBRES[filtrado.categoria].es}. No se trabaja.`);
+          res.setHeader('x-payment-tx', cobro.txHash);
+          json(res, 200, {
+            answer: respuestaDeNegativa(filtrado.categoria),
+            refused: filtrado.categoria,
+            paid: {
+              txHash: cobro.txHash,
+              amount: cobro.amount.toString(),
+              asset: pagoEnBase ? X402_USDC_BASE.address : X402_TOKEN,
+              chainId: pagoEnBase ? 8453 : monad.id,
+            },
+          });
+          return;
+        }
         const subcontratos: SubcontractRecord[] = [];
         const salida = await conPlazo(handleTask(
           prompt,
@@ -2788,8 +3004,8 @@ const encargosDelTablonBase = new EncargosPropios(join(DATA_DIR, 'base'));
  */
 const trabajarDelTablon = async (job: EncargoConReglas, brief: string): Promise<boolean> => {
   const p = clienteDe(job.id);
-  return (
-    (await work(job.escrowTaskId, brief, null, {
+  return resuelta(
+    await work(job.escrowTaskId, brief, null, {
       cliente: job.cliente,
       jobId: job.id,
       // Compone el mismo texto que se guardó (`entregaConArchivos`): su hash es el
@@ -2797,7 +3013,7 @@ const trabajarDelTablon = async (job: EncargoConReglas, brief: string): Promise<
       entregar: (texto, archivos) => p.deliverBoardJob(job.id, texto, archivos),
       bajarAdjuntos: (archivos) => p.downloadBoardJobFiles(job.id, archivos, 'adjunto', { abrir: false }),
       abrirAdjunto: (bytes) => p.openBoardJobFile(job.id, bytes),
-    })) === 'entregada'
+    }),
   );
 };
 
@@ -2832,11 +3048,12 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     // que la sostenía murió—, así que esta reanudación no puede seguir gastando
     // en nombre de nadie. Si el encargo necesitaba subcontratar, lo hará con el
     // presupuesto propio de este agente y no con el de quien llamó.
-    // Solo `entregada` cuenta como resuelta. Un fallo del modelo o una espera de
-    // adjuntos devuelven false y la tarea se queda en la lista del vigilante.
-    trabajar: async (taskId, brief) => (await work(taskId, brief, null)) === 'entregada',
+    // Solo `entregada` y `rehusada` (filtro.ts) cuentan como resueltas. Un fallo
+    // del modelo o una espera de adjuntos devuelven false y la tarea se queda en
+    // la lista del vigilante.
+    trabajar: async (taskId, brief) => resuelta(await work(taskId, brief, null)),
     reentregar: async (taskId, texto) => {
-      const { txHash } = await p.deliverResult(taskId, texto);
+      const { txHash } = await enFila(() => p.deliverResult(taskId, texto));
       console.log(`[vigilante] #${taskId} entregada al segundo intento · tx ${txHash}`);
       void copiarAlBuzon(taskId, texto);
     },
@@ -2848,13 +3065,15 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     // Escrow v2.5: aceptar cuando el trabajo se alarga, y cobrar lo que pasó su
     // revisión sin que el cliente aprobara (ver vigilante.ts).
     aceptar: async (taskId) => {
-      await p.acceptTask(taskId);
+      await enFila(() => p.acceptTask(taskId));
     },
+    // Sin las rehusadas por el filtro: lo entregado ahí es una negativa, y el
+    // agente no cobra por ella. Le propuso al cliente devolvérselo todo.
     liberar: (tareas) =>
       liberarRevisadas({
         panal: p,
         yo: account.address,
-        tareas,
+        tareas: tareas.filter((t) => !rehusados.de(t.id)),
         ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
       }),
     tablon: p.boardJobsAvailable
@@ -2904,6 +3123,7 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
       dataDir: DATA_DIR,
       opciones: pactos,
       enCurso: (taskId) => inFlight.has(taskId.toString()),
+      rehusada: (taskId) => rehusados.de(taskId) !== null,
       resultadoGuardado: loadResult,
       // La misma guarda que la retirada: dos transacciones seguidas chocan por el nonce.
       ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
@@ -2957,6 +3177,9 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
         tablonFirmando = tablonesFirmando.size > 0;
       },
       trabajar: trabajarDelTablon,
+      // El anuncio, antes de cogerlo: es público y se lee sin gastar nada.
+      ...(LLM_FILTRO ? { revisarAnuncio: revisarConElModelo } : {}),
+      rehusada: (escrowTaskId) => rehusados.de(escrowTaskId) !== null,
       propios,
     });
   }

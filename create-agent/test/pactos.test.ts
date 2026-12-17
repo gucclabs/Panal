@@ -72,6 +72,7 @@ const base = (o: Partial<Entrada> & { estado?: EstadoV2_5; resultHash?: Hex; bps
   minimoBps: o.minimoBps ?? 5000,
   falloBps: o.falloBps ?? null,
   yaContrapropuesto: o.yaContrapropuesto ?? false,
+  rehusada: o.rehusada ?? false,
 });
 const d = (o: Parameters<typeof base>[0]) => decidirPacto(base(o));
 
@@ -129,6 +130,19 @@ check('mínimo 0: entregada, 0 % se acepta', d({ estado: EstadoV2_5.Entregada, b
   const r = d({ estado: EstadoV2_5.Entregada, bps: 9999, minimoBps: 10_000 });
   check('mínimo 100: 99,99 % contrapropone el 100 %', r.accion === 'contraproponer' && r.bps === 10_000, JSON.stringify(r));
 }
+
+// Rehusada por el filtro (pide dañar a otros): lo entregado es una negativa.
+{
+  const r = d({ estado: EstadoV2_5.Entregada, bps: 0, rehusada: true });
+  check('rehusada y entregada la negativa, 0 %: acepta', r.accion === 'aceptar' && r.bps === 0, JSON.stringify(r));
+}
+{
+  const r = d({ estado: EstadoV2_5.Entregada, bps: 3000, rehusada: true, yaContrapropuesto: false });
+  check('rehusada, 30 %: acepta sin contraproponer', r.accion === 'aceptar' && r.bps === 3000, JSON.stringify(r));
+}
+check('rehusada, la propuesta en pie es la mía: nada', d({ by: YO, bps: 0, rehusada: true }).accion === 'nada');
+check('rehusada y trabajándola todavía: espera', d({ bps: 0, rehusada: true, trabajando: true }).accion === 'esperar');
+check('rehusada, la propone un tercero: nada', d({ by: OTRO, bps: 0, rehusada: true }).accion === 'nada');
 
 // ── La ronda ──────────────────────────────────────────────────────────────
 const A = idDelV2_5(1n); // antes de entregar, el cliente propone 0 %

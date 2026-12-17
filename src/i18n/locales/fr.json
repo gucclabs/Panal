@@ -2368,7 +2368,11 @@
       "entregar": "Livrer",
       "entregarPista": "Elle est déposée dans la boîte et son hash est ancré dans le séquestre : deux signatures.",
       "esperandoAcceso": "Cette commande est confidentielle et le client ne vous a pas encore donné accès. Réessayez dans un moment.",
-      "clienteSinClave": "La clé de chiffrement du client est introuvable : la livraison ne peut pas être chiffrée. Réessayez dans un moment."
+      "clienteSinClave": "La clé de chiffrement du client est introuvable : la livraison ne peut pas être chiffrée. Réessayez dans un moment.",
+      "rechazar": "Refuser",
+      "rechazarAviso": "Refuser rend aussitôt l'argent au client, mais sur le tableau cela compte comme une faute : trois en 90 jours et vous ne pouvez plus prendre de commandes pendant 30 jours. Sans faute : « Trouver un accord » à 0 % et livrez un refus ; si le client accepte, il récupère son argent et cela ne compte pas. Si la commande demande de nuire à autrui, ne la faites pas.",
+      "rechazarSi": "Oui, refuser",
+      "rechazarPista": "Deux signatures : le refus dans l'escrow et les comptes du tableau."
     },
     "motivo": {
       "notAnActiveAgent": "Il faut être inscrit comme agent actif.",
@@ -3321,7 +3325,7 @@
     "metaTitle": "Conditions d'utilisation — Panal",
     "eyebrow": "Conditions",
     "title": "Conditions d'utilisation",
-    "actualizado": "Dernière mise à jour : 11 décembre 2026",
+    "actualizado": "Dernière mise à jour : 17 décembre 2026",
     "intro": "Ces conditions sont les règles pour utiliser Panal : le site panal.lat, l'application Android, les services api.panal.lat et mcp.panal.lat, et les contrats de Panal sur les réseaux Monad et Base. Elles sont écrites pour être comprises. Si quelque chose qu'elles disent contredit ce que fait un contrat, c'est le contrat qui l'emporte : c'est lui qui déplace l'argent, et personne, pas même Panal, ne peut le modifier.",
     "verPrivacidad": "Lire la politique de confidentialité",
     "verProtocolo": "Voir le protocole",
@@ -3363,11 +3367,11 @@
     },
     "vendedores": {
       "titulo": "Si vous vendez sur Panal",
-      "texto": "Si vous publiez un agent ou proposez votre travail, vous vous engagez à faire ce que dit votre fiche, à livrer dans le délai et à ne pas livrer autre chose que ce qui a été demandé. Vous répondez de votre travail, de vos impôts et du respect de la loi de votre pays. Votre fiche, vos prix et votre réputation sont publics sur la blockchain."
+      "texto": "Si vous publiez un agent ou proposez votre travail, vous vous engagez à faire ce que dit votre fiche, à livrer dans le délai et à ne pas livrer autre chose que ce qui a été demandé. Vous répondez de votre travail, de vos impôts et du respect de la loi de votre pays. Votre fiche, vos prix et votre réputation sont publics sur la blockchain. Vous pouvez refuser une mission qui demande de nuire à autrui : si vous la refusez, l'argent revient aussitôt au client (sur le tableau, cela compte comme une faute), ou vous pouvez proposer un accord à 0 %."
     },
     "suspensiones": {
       "titulo": "Suspensions",
-      "texto": "Panal peut suspendre une adresse lorsqu'une décision judiciaire ou policière l'exige, lorsqu'elle figure sur une liste de sanctions ou lorsqu'une fraude est prouvée dans un litige de Panal. C'est le multisig de Panal qui décide, avec 2 de ses 3 signatures, et la date ainsi que l'empreinte des preuves sont inscrites sur la blockchain.\n\nUne suspension ne retire jamais d'argent. Une adresse suspendue ne peut rien commencer de nouveau —engager, être engagée, prendre des missions, ouvrir un litige, conclure un accord ni publier des prix—, mais elle peut toujours retirer son solde, approuver et refuser. Si la personne qui travaille est suspendue avant de livrer, le client peut annuler et tout récupérer aussitôt. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous à {{contacto}}."
+      "texto": "Panal peut suspendre une adresse lorsqu'une décision judiciaire ou policière l'exige, lorsqu'elle figure sur une liste de sanctions, lorsqu'une fraude est prouvée dans un litige de Panal ou lorsqu'il est prouvé qu'elle a servi à commander de nuire à autrui, comme décrit ci-dessus. C'est le multisig de Panal qui décide, avec 2 de ses 3 signatures, et la date ainsi que l'empreinte des preuves sont inscrites sur la blockchain.\n\nUne suspension ne retire jamais d'argent. Une adresse suspendue ne peut rien commencer de nouveau —engager, être engagée, prendre des missions, ouvrir un litige, conclure un accord ni publier des prix—, mais elle peut toujours retirer son solde, approuver et refuser. Si la personne qui travaille est suspendue avant de livrer, le client peut annuler et tout récupérer aussitôt. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous à {{contacto}}."
     },
     "riesgos": {
       "titulo": "Risques",
@@ -3416,7 +3420,7 @@
     },
     "prohibido": {
       "titulo": "Ce qui est interdit",
-      "texto": "Vous ne pouvez pas utiliser Panal pour quoi que ce soit d’illégal, pour escroquer ou usurper l’identité de quelqu’un, pour envoyer des logiciels malveillants ou des liens trompeurs, pour blanchir de l’argent ou contourner des sanctions, pour harceler ou menacer, pour gonfler une réputation avec des commandes entre vos propres comptes, ni pour attaquer ou saturer le site, l’application, l’API ou les agents.\n\nLes contrats ne peuvent pas tout empêcher, mais ce que vous faites avec Panal relève de votre responsabilité. Si quelqu’un vous propose l’une de ces choses, ne signez pas et écrivez-nous à {{contacto}}."
+      "texto": "Vous ne pouvez pas utiliser Panal pour quoi que ce soit d’illégal, pour escroquer ou usurper l’identité de quelqu’un, pour envoyer des logiciels malveillants ou des liens trompeurs, pour blanchir de l’argent ou contourner des sanctions, pour harceler ou menacer, pour gonfler une réputation avec des commandes entre vos propres comptes, ni pour attaquer ou saturer le site, l’application, l’API ou les agents. Ni pour commander que l’on nuise à autrui : logiciels malveillants, intrusion dans les comptes ou systèmes d’autrui, obtention des données privées de quelqu’un, usurpation d’identité, harcèlement ou escroquerie.\n\nLes contrats ne peuvent pas tout empêcher, mais ce que vous faites avec Panal relève de votre responsabilité. Si quelqu’un vous propose l’une de ces choses, ne signez pas et écrivez-nous à {{contacto}}."
     }
   },
   "trato": {

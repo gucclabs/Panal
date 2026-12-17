@@ -47,13 +47,14 @@ import {
   liberableDesde,
   firmarYEsperar,
   leerEncargoConFirma,
+  rechazarEnEscrow,
   simboloDe,
   subirArchivosDelTablon,
   type CredencialTablon,
 } from '@/lib/tablonReglas';
 import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave, faltaLaSemilla } from '@/lib/cifrado';
 import { cn } from '@/lib/utils';
-import { numeroVisible } from '@/lib/escrow';
+import { numeroVisible, versionDeTarea } from '@/lib/escrow';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
 import PactoYPlazo from './PactoYPlazo';
@@ -309,6 +310,7 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
   const [encargoCifrado, setEncargoCifrado] = useState(false);
   const [accesos, setAccesos] = useState<Acceso[]>([]);
   const [verPruebas, setVerPruebas] = useState(false);
+  const [rechazando, setRechazando] = useState(false);
 
   const id = job.id.toString();
   const tarea = datos.tareas.get(job.escrowTaskId.toString());
@@ -382,6 +384,19 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
   const adjuntos = encargo !== null ? parseAttachmentsManifest(encargo) : [];
   const claveCerrar = `cerrar:${id}`;
   const cerrar = () => void ejecutar(claveCerrar, (e, c) => firmarYEsperar(e, c, enTablon('settle', [job.id])));
+  // Rechazar: solo en el V3 (el v2 no deja) y mientras no se haya entregado,
+  // también fuera de plazo: vencer es falta y 7 días fuera; rechazar, solo falta.
+  const claveRechazar = `rechazar:${id}`;
+  const puedeRechazar = tarea?.estado === ABIERTA && versionDeTarea(job.escrowTaskId) === 'v2_5';
+  const rechazar = () =>
+    void ejecutar(claveRechazar, async (e, c) => {
+      // Primero el escrow, que devuelve el dinero al tablón. Después las
+      // cuentas del tablón, que se lo dan al cliente (o lo vuelven a publicar).
+      // Si la segunda firma no llega, queda «Cerrar cuentas» para hacerlo luego.
+      await firmarYEsperar(e, c, rechazarEnEscrow(job.escrowTaskId));
+      setRechazando(false);
+      await firmarYEsperar(e, c, enTablon('settle', [job.id]));
+    });
 
   let estado: string;
   let puedeEntregar = false;
@@ -454,7 +469,27 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
             {t('pruebas.boton')}
           </button>
         )}
+        {puedeRechazar && !rechazando && (
+          <button type="button" onClick={() => setRechazando(true)} disabled={ocupado !== null} className={BOTON_PELIGRO}>
+            {t('tablon.trabajo.rechazar')}
+          </button>
+        )}
       </div>
+      {puedeRechazar && rechazando && (
+        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-terra/40 bg-cream p-4">
+          <p className="text-[0.8125rem] leading-relaxed text-ink-2">{t('tablon.trabajo.rechazarAviso')}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={rechazar} disabled={ocupado !== null} className={BOTON_PELIGRO}>
+              {ocupado === claveRechazar && <Girando />}
+              {t('tablon.trabajo.rechazarSi')}
+            </button>
+            <button type="button" onClick={() => setRechazando(false)} disabled={ocupado === claveRechazar} className={BOTON_LINEA}>
+              {t('common.cancel')}
+            </button>
+            <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.trabajo.rechazarPista')}</span>
+          </div>
+        </div>
+      )}
       <PruebasDeLaDisputa
         task={verPruebas ? { id: job.escrowTaskId, client: job.cliente, worker: job.agente, jobId: job.id } : null}
         onClose={() => setVerPruebas(false)}

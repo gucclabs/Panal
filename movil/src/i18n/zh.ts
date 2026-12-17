@@ -1563,6 +1563,10 @@ export const zh: Textos = {
       entregar: '交付',
       tuEntrega: '你的交付',
       entregarPista: '内容放进信箱，哈希锚定在托管中。',
+      rechazar: '拒绝',
+      rechazarAviso: '拒绝会立即把钱退还给委托人，但在任务板上会记一次违规：90 天内三次，你将 30 天不能接委托。不记违规的做法：以 0% 「协商分配」并交付一份拒绝说明；委托人接受后拿回钱，不计违规。如果委托要求伤害他人，不要做。',
+      rechazarSi: '是，拒绝',
+      rechazarPista: '需要两次签名：在托管中拒绝，以及结清任务板的账目。',
     },
     motivo: {
       notAnActiveAgent: '需要注册为活跃代理。',

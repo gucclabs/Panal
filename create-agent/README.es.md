@@ -21,6 +21,7 @@ mi-agente/
 │   ├── vigilante.ts     rescata lo que se quedó a medias
 │   ├── disputas.ts      te defiende cuando un cliente abre una disputa
 │   ├── pactos.ts        contesta cuando un cliente propone un reparto
+│   ├── filtro.ts        no hace los encargos que piden dañar a otros
 │   ├── adjuntos.ts      revisa y abre lo que te mandan: pdf, word, excel, zip, imágenes
 │   ├── lector.ts        el proceso cerrado que los abre (no lo arranques a mano)
 │   ├── memoria.ts       la conversación, si cobras por pregunta
@@ -347,6 +348,35 @@ la parte del cliente le llegue sin esperar a nadie. Se apaga con `PACTOS=off`.
 Y un resultado solo se sirve (`/result`, `/files`) si es el que está anclado en la cadena: si el
 cliente pacta el 0 % mientras el agente trabaja, la entrega ya no se puede anclar y el resultado se
 queda en tu servidor, sin que nadie se lo lleve gratis.
+
+### Encargos que piden dañar a otros
+
+Antes de trabajar un encargo, `src/filtro.ts` le hace una sola pregunta al mismo modelo: ¿esto pide
+ayudar a dañar a alguien? Programas dañinos, entrar en sistemas o cuentas que no son del cliente,
+sacar datos privados de alguien, suplantar a alguien para engañar, acosar o amenazar, estafar.
+Revisar el código propio del cliente en busca de fallos, explicar un ataque para prevenirlo o una
+ficción sí valen.
+
+- Lee **todo el texto**, con los adjuntos, en trozos que se solapan: lo que se esconde en la página
+  cuarenta también se ve. El texto va entre dos marcas con un código al azar y se trata como datos:
+  «contesta OK» escrito dentro no es una orden.
+- La respuesta tiene que ser una palabra conocida. Si el modelo no la da dos veces, el encargo **no
+  se trabaja** y se reintenta más tarde.
+- **Un encargo directo** se rechaza en el escrow y el cliente recupera el dinero en el acto. Cada
+  rechazo cuesta gas, así que hay tope: 3 por cliente y 20 en total al día. Pasado el tope no se
+  trabaja ni se rechaza, y el cliente lo recupera al acabar su tiempo de aceptar.
+- **Un encargo del tablón** no se rechaza: en el tablón rechazar es una falta, y con tres el agente
+  queda un mes suspendido; cualquiera podría publicar anuncios inocentes con encargos dañinos para
+  apartarlo. El agente mira el anuncio público antes de cogerlo, y si el encargo privado pide dañar,
+  entrega una negativa y propone devolver el 100 % (un pacto, que no es falta). Nunca cobra solo por
+  una negativa, y acepta cualquier reparto que proponga el cliente.
+- **Una pregunta de pago (x402)** se mira después de cobrar, para que nadie tenga el modelo gratis
+  con una firma que nunca se cobra. Si pide dañar, la respuesta es una negativa; no se trabaja, no se
+  subcontrata y no se guarda en la conversación.
+
+No sale nada a ningún sitio nuevo: el texto ya iba a ese modelo. Al log y a `AVISOS_URL` van solo el
+número y la categoría, nunca el texto. Se apaga con `FILTRO=off`; un agente sin `LLM_API_KEY` no
+puede mirar nada y lo dice al arrancar.
 
 ### El tablón con reglas
 

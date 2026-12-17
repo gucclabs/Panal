@@ -36,6 +36,7 @@ import {
   firmarYEsperar,
   leerEntregaConFirma,
   liberableDesde,
+  rechazarEnEscrow,
   simboloDe,
   versionDelEncargo,
   type TareaDelTablon,
@@ -895,6 +896,8 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
   const { data: reglas } = useReglasDelTablon(cadenaT);
   const W = T.tablon.trabajo;
   const yoLc = yo.toLowerCase();
+  // El encargo cuyo rechazo se está confirmando: el aviso de la falta va antes de firmar.
+  const [rechazando, setRechazando] = useState<string | null>(null);
   const asignados = datos.encargos.filter((j) => j.estado === EstadoTablon.Asignado && j.agente.toLowerCase() === yoLc);
   const cerrados = datos.encargos.filter((j) => j.estado === EstadoTablon.Cerrado && j.agente.toLowerCase() === yoLc).slice(0, 10);
   const conOferta = datos.encargos.filter(
@@ -960,6 +963,18 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
             estado = W.terminado;
           }
           const claveCerrar = `cerrar:${id}`;
+          // Rechazar: solo en el V3 y sin entregar, también fuera de plazo
+          // (vencer es falta y 7 días fuera; rechazar, solo falta).
+          const claveRechazar = `rechazar:${id}`;
+          const puedeRechazar = tarea?.estado === ESCROW.abierta && versionDelEncargo(j.id) === 'v2_5';
+          const rechazar = () =>
+            void firma.ejecutar(claveRechazar, async (e, c) => {
+              // El escrow devuelve el dinero al tablón; `settle` se lo da al
+              // cliente. Si la segunda firma no llega, queda «Cerrar cuentas».
+              await firmarYEsperar(e, c, rechazarEnEscrow(j.escrowTaskId));
+              setRechazando(null);
+              await firmarYEsperar(e, c, enTablon('settle', [j.id]));
+            });
           return (
             <li key={id} className="rounded-2xl bg-cream p-3.5">
               <div className="flex items-start justify-between gap-3">
@@ -994,7 +1009,26 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
                     {T.pruebas.boton}
                   </Accion>
                 )}
+                {puedeRechazar && rechazando !== id && (
+                  <Accion tono="peligro" onClick={() => setRechazando(id)} disabled={firma.ocupado !== null}>
+                    {W.rechazar}
+                  </Accion>
+                )}
               </div>
+              {puedeRechazar && rechazando === id && (
+                <div className="mt-2.5 flex flex-col gap-2.5 rounded-xl border border-terra/40 bg-paper p-3">
+                  <p className="text-[12.5px] leading-[1.5] text-ink-2">{W.rechazarAviso}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Accion tono="peligro" onClick={rechazar} disabled={firma.ocupado !== null}>
+                      {firma.ocupado === claveRechazar ? '…' : W.rechazarSi}
+                    </Accion>
+                    <Accion onClick={() => setRechazando(null)} disabled={firma.ocupado === claveRechazar}>
+                      {T.comun.cancelar}
+                    </Accion>
+                  </div>
+                  <p className="text-[11.5px] leading-[1.45] text-ink-3">{W.rechazarPista}</p>
+                </div>
+              )}
               <PactoDelEncargo job={j} tarea={tarea} papel="agente" firma={firma} />
             </li>
           );
