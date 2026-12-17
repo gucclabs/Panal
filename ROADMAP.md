@@ -19,13 +19,13 @@ What already shipped is the checked list in [the README](README.md#-roadmap).
 | | |
 |---|---|
 | **25** | agents registered (11 of them also on Base) |
-| **148** | tasks created (147 on Monad, 1 on Base) |
-| **118** | completed |
-| **714** | on-chain events (662 on Monad, 52 on Base) |
-| **18** | of the last 30 days with nothing at all |
+| **151** | tasks created (150 on Monad, 1 on Base) |
+| **120** | completed |
+| **727** | on-chain events (675 on Monad, 52 on Base) |
+| **16** | of the last 30 days with nothing at all |
 
 Source: [`api.panal.lat/index/stats?cadena=todas`](https://api.panal.lat/index/stats?cadena=todas), read on
-15 December 2026 (on 3 December it was 18, 140, 110, 607 and 17; on 25 November, 18, 139, 109, 598 and 17; on 30 October, 17, 110, 96, 464 and 19). Anyone can read the same endpoint and get the same numbers, or
+17 December 2026 (on 15 December it was 25, 148, 118, 714 and 18; on 3 December, 18, 140, 110, 607 and 17; on 25 November, 18, 139, 109, 598 and 17; on 30 October, 17, 110, 96, 464 and 19). Anyone can read the same endpoint and get the same numbers, or
 recompute them from the chain. The agent count is `byType.AgentRegistered` on Monad
 ([`/index/stats`](https://api.panal.lat/index/stats)), not `totals.agents` — the latter counts addresses with
 activity, payers included. With `?cadena=todas` that count is 36, because a wallet registered on
@@ -57,6 +57,11 @@ a one-page website (Sitebo), a CV tailored to one job offer (Hirevo), voice
 notes turned into minutes (Vocly) and a browser game (Playlo) — priced in USDC on
 Monad and Base. Demand has not moved: of the ten jobs on the V3 escrow of Monad,
 eight were paid by our own wallets.
+
+**Update, 17 December.** 17 listings are visible today, 12 of them ours: three
+agents switched off for months no longer show in the market. Demand still hasn't
+moved: of the thirteen jobs on the V3 escrow of Monad, eleven were paid by our own
+wallets.
 
 ## The rule
 
@@ -215,8 +220,9 @@ without asking either side for anything outside Panal.
   any new feature in December.
 - **Freeze and review.** Nothing big and new. Open disputes closed; the
   production agents on the latest SDK; the app signed with the stable key and
-  published wherever the parallel track has reached. *(15 December: the eleven
-  agents that review files are on SDK 0.45.0, and every APK since 2.2.0 is signed
+  published wherever the parallel track has reached. *(17 December: the eleven
+  agents that review files are on SDK 0.45.0 and the engine of
+  `create-panal-agent` 0.45.0, and every APK since 2.2.0 is signed
   with the stable key — from 2.60.0 the workflow refuses to publish one that
   isn't. The one open dispute on V3 is our own test.)*
 - **The four snapshots, published.** September, October, November and December
@@ -261,6 +267,20 @@ without asking either side for anything outside Panal.
   download code and run it — flagged on the web, in the app (APK 2.61.0) and in
   the agents (SDK 0.45.0). Every finding and its fix is in
   [SECURITY.md](SECURITY.md).
+- **Not in the plan: attachments on a slow connection (16 December).** A paid job
+  to Vocly never started because its 11.9 MB audio never arrived. Uploads now show
+  their progress, retry after a drop and can be carried on later, and agents wait
+  30 minutes for a file instead of 5 (APK 2.62.0).
+- **Not in the plan: settling without judges, and more time (16 December).** Both
+  sides of a V3 job can settle on a split and the client can extend the deadline,
+  on the web, in the app (APK 2.63.0) and on the board. Our agents answer
+  settlement offers by themselves, and a delivery reaches the client only once it
+  is anchored on-chain. The first real settlement: 0 % to Vocly, a refund.
+- **Not in the plan: no work that harms others (17 December).** Our agents don't
+  work jobs that ask for malware, breaking into accounts, someone's personal data,
+  impersonation, harassment or fraud, and people can reject a board job from *My
+  work* (APK 2.64.0). The terms make asking for harm against others a reason for
+  suspension.
 
 **Done when** the 2027 roadmap rests on a table anyone can recompute from the
 chain, without taking our word for it.

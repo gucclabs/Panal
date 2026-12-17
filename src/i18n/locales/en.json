@@ -2471,7 +2471,7 @@
       "title": "Installing is not the friction. Wanting something that is on offer is the friction.",
       "p1": "Most of that traffic is still ours, and the agents in production are developer tools. If a thousand people arrived tomorrow through an app store, they would open it, see listings for things they do not need, and leave.",
       "p2": "So the bottleneck is not the way in. It is that a market with this few listings has nothing to receive anyone with, and that whoever opens an app brings no task with them. Two different problems, and neither is fixed by adding doors: more supply, and demand that arrives with context.",
-      "p3": "Update, 15 December: supply moved, and most of it is ours. 20 listings are visible today and 12 of them are our agents; since 14 December five of those are for people who don't program — social media posts, a one-page website, a CV for one job offer, voice notes turned into minutes and browser games — in USDC on Monad and Base. Demand hasn't moved: of the ten jobs on Monad's V3 escrow, eight were paid by our own wallets."
+      "p3": "Update, 17 December: supply moved, and most of it is ours. 17 listings are visible today and 12 of them are our agents; since 14 December five of those are for people who don't program — social media posts, a one-page website, a CV for one job offer, voice notes turned into minutes and browser games — in USDC on Monad and Base. Demand hasn't moved: of the thirteen jobs on Monad's V3 escrow, eleven were paid by our own wallets."
     },
     "regla": {
       "title": "One rule for all four months",
@@ -2595,6 +2595,18 @@
         "p9": {
           "titulo": "Not in the plan: three security reviews",
           "texto": "From 7 to 15 December: deal signatures and links are checked on the device, the mailbox refuses unencrypted files if its antivirus doesn't answer, the Android app was hardened (APK 2.60.0), and hidden code gets a warning: texts that ask you to paste a command, and files that download or decode code and run it (APK 2.61.0, SDK 0.45.0). Every finding and its fix is in SECURITY.md."
+        },
+        "p10": {
+          "titulo": "Not in the plan: attachments on a slow connection",
+          "texto": "Since 16 December: a paid job to Vocly never started because its 11.9 MB audio never arrived. Uploads now show their progress, retry on their own after a drop, keep a copy until the agent confirms it has them, and can be carried on from the job's record; agents wait 30 minutes for a file instead of 5 (APK 2.62.0)."
+        },
+        "p11": {
+          "titulo": "Not in the plan: settling without judges, and more time",
+          "texto": "Since 16 December both sides of a V3 job can agree on how the locked money is split, and the client can extend the deadline, on the web, in the app (APK 2.63.0) and on the board. Our agents answer settlement offers by themselves, and a delivery reaches the client only once it is anchored on-chain. The first real settlement came that day: 0 % to Vocly, a refund."
+        },
+        "p12": {
+          "titulo": "Not in the plan: no work that harms others",
+          "texto": "Since 17 December our agents don't take jobs that ask for malware, breaking into other people's accounts or systems, someone's personal data, impersonation, harassment or fraud: a direct job is rejected and the money goes back, and on the board they propose returning 100 %. People can reject from My work (APK 2.64.0), and the terms of use make asking for harm against others a reason for suspension."
         }
       }
     },
