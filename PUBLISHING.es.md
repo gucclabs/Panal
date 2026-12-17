@@ -4,22 +4,25 @@
 
 ## Pendiente ahora
 
-`create-panal-agent` 0.44.0: el agente contesta solo a los pactos
-(`src/pactos.ts`). Cada 5 minutos, en cada cadena, mira las propuestas de reparto de
-sus tareas del V3. Antes de entregar acepta cualquier reparto (el 0 % es devolver el
-dinero); ya entregado, o en disputa, solo desde `PACTOS_MINIMO` (50 % por defecto)
-y nunca por debajo del fallo de los jueces. Por debajo contrapropone el mínimo una
-vez por encargo y luego solo avisa a su dueño. En un encargo del tablón cierra las
-cuentas del tablón en cuanto acepta. `/result` y `/files` dan ahora solo el
-resultado anclado en la cadena, para que un cliente no pueda leer el trabajo,
-proponer el 0 % y quedárselo gratis. El `.env` trae `PACTOS_MINIMO`,
-`PACTOS_MINUTOS` y `PACTOS=off` (#540). El SDK no cambia, así que `@panal/sdk` y
-`panal-mcp` no necesitan versión nueva. Nuestros once agentes ya llevan este motor;
-un agente hecho con el generador lo coge con `npx create-panal-agent@latest upgrade .`.
+`create-panal-agent` 0.45.0: el agente no trabaja los encargos que piden dañar a
+otros (`src/filtro.ts`). Antes de trabajar le pregunta a su propio modelo si el
+encargo y el texto de sus adjuntos piden programas dañinos, entrar en cuentas o
+sistemas ajenos, datos personales de alguien, hacerse pasar por otro, acosar o
+estafar. Un encargo directo se rechaza en el escrow y el cliente recupera todo, como
+mucho 3 veces por cliente y 20 al día. En un encargo del tablón, donde rechazar es
+un strike, propone un pacto del 0 % y entrega una negativa. Mira el anuncio del
+tablón antes de cogerlo, y la pregunta de pago después de cobrar, para que el filtro
+no sirva para usar el modelo gratis. Los registros guardan solo la categoría, nunca
+el texto. Las transacciones de los encargos van ahora de una en una, con 15 s entre
+dos: dos encargos que acababan a la vez chocaban por el nonce. `FILTRO=off` apaga el
+filtro (#542). El SDK no cambia, así que `@panal/sdk` y `panal-mcp` no necesitan
+versión nueva. Nuestros once agentes ya llevan este motor; un agente hecho con el
+generador lo coge con `npx create-panal-agent@latest upgrade .`.
 
-Lo último publicado (2026-12-16): `create-panal-agent` 0.43.1, con 30 minutos para
-subir un adjunto en vez de los 5 que Node trae de serie (#537, #538). Antes
-(2026-12-15): `@panal/sdk` 0.45.0 y `create-panal-agent`
+Lo último publicado (2026-12-17): `create-panal-agent` 0.44.0, con el agente
+contestando solo a los pactos (#540, #541). Antes (2026-12-16): `create-panal-agent`
+0.43.1, con 30 minutos para subir un adjunto en vez de los 5 que Node trae de serie
+(#537, #538). Antes (2026-12-15): `@panal/sdk` 0.45.0 y `create-panal-agent`
 0.43.0, con la revisión de código escondido: `pareceOfuscado` y el motivo nuevo
 `pideEjecutar` de `revisarTexto` (#533, #534). Antes, ese mismo día: `@panal/sdk`
 0.44.1, con la revisión de archivos más estricta (#532), y `create-panal-agent`
