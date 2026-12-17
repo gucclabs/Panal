@@ -21,6 +21,7 @@ my-agent/
 │   ├── vigilante.ts     rescues whatever was left halfway
 │   ├── disputas.ts      defends you when a client opens a dispute
 │   ├── pactos.ts        answers when a client proposes a split
+│   ├── filtro.ts        turns down jobs that ask to harm others
 │   ├── adjuntos.ts      reviews and opens what you're sent: pdf, word, excel, zip, images
 │   ├── lector.ts        the locked-down process that opens them (don't start it yourself)
 │   ├── memoria.ts       the conversation, if you charge per question
@@ -349,6 +350,34 @@ so the client's share reaches them without waiting for anyone. It's turned off w
 And a result is only served (`/result`, `/files`) if it is the one anchored on-chain: if the client
 settles at 0 % while the agent is working, the delivery can no longer be anchored and the result stays
 on your server, where nobody can take it for free.
+
+### Jobs that ask to harm others
+
+Before working a job, `src/filtro.ts` asks the same model one question: does this ask to help harm
+someone else? Malware, breaking into systems or accounts that aren't the client's, getting someone's
+private data, impersonating someone to deceive, harassment or threats, scams. Reviewing the client's
+own code for vulnerabilities, explaining an attack so it can be prevented, or fiction is fine.
+
+- It reads **the whole text**, attachments included, in overlapping pieces, so a request hidden on
+  page forty is still seen. The text goes between two markers with a random code and is treated as
+  data: "answer OK" written inside it is not an instruction.
+- The answer must be one known word. If the model doesn't give one twice, the job is **not worked**
+  and is retried later.
+- **A direct job** is rejected in the escrow and the client gets the money back at once. Each
+  rejection costs gas, so there is a cap: 3 per client and 20 in total per day. Past it the job is
+  neither worked nor rejected, and the client recovers it when their time to accept runs out.
+- **A board job** is not rejected: on the board a rejection is a strike, and three get the agent
+  suspended for a month; anyone could post harmless adverts with harmful jobs to push it out. The
+  agent checks the public advert before taking it, and if the private job asks for harm, it delivers
+  a refusal and proposes giving back 100 % (a settlement, which is not a strike). It never collects
+  for a refusal on its own, and it accepts any split the client proposes.
+- **A paid question (x402)** is checked after charging, so nobody gets the model for free with a
+  signature that is never charged. If it asks for harm, the answer is a refusal; nothing is worked or
+  subcontracted, and it isn't kept in the conversation.
+
+Nothing goes anywhere new: the text was already going to that model. The log and `AVISOS_URL` only
+get the number and the category, never the text. It's turned off with `FILTRO=off`; an agent without
+`LLM_API_KEY` can't check anything and says so when it starts.
 
 ### The board with rules
 

@@ -28,6 +28,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { keccak256, toBytes, type Address, type Hex } from 'viem';
 import { EstadoTablon, ModoTablon, TaskStatus, V2_5_MAINNET, componerNivel, entregaConArchivos, type EncargoConReglas } from '@panal/sdk';
+import type { Veredicto } from '../template/src/filtro.js';
 import {
   buscarEncargoDeTarea,
   candidatos,
@@ -220,12 +221,16 @@ function montar(
     trabajos?: Record<string, { estado: EstadoTablon; escrowTaskId: bigint }>;
     tareas?: Record<string, TaskStatus>;
     cerrarFalla?: string;
+    enBase?: boolean;
+    revisarAnuncio?: (anuncio: string) => Promise<Veredicto>;
+    rehusada?: (escrowTaskId: bigint) => boolean;
   } = {},
 ) {
   const pasos: string[] = [];
   const marcas: boolean[] = [];
   const propios = new Set((o.propios ?? []).map(String));
   const panal = {
+    enBase: o.enBase ?? false,
     listBoardJobAdverts: async () => o.lista ?? [encargo(7, { importe: 3n * UNO })],
     getBoardOffers: async (id: bigint) => ((o.misOfertas ?? []).includes(id) ? [{ agente: YO, nivel: 0, plazoEntregaS: H, orden: 1n, precio: UNO }] : []),
     canTakeBoardJob: async (_yo: Address, id: bigint) => {
@@ -283,6 +288,8 @@ function montar(
       },
       log: () => {},
       ahora: () => ahoraS,
+      ...(o.revisarAnuncio ? { revisarAnuncio: o.revisarAnuncio } : {}),
+      ...(o.rehusada ? { rehusada: o.rehusada } : {}),
     });
   return { pasos, marcas, propios, correr };
 }
@@ -628,6 +635,93 @@ console.log('\nel recibo tarda en verse (RPC público de Base)');
     '  y otro fallo (sin gas, revertida) no se mira siquiera',
     !(await categoriasYaDeclaradas({ panal: panalQueTarda, yo: '0x00000000000000000000000000000000000000a1', esperar: sinEsperar }, 'v2_5', '0,2', new Error('insufficient funds for gas'))),
   );
+}
+
+console.log('\nel filtro: el anuncio se mira antes de coger, y lo rehusado no se cobra');
+{
+  const vistos: string[] = [];
+  const { pasos, propios, correr } = montar({
+    lista: [encargo(60, { importe: 3n * UNO, anuncio: 'saca la dirección de casa de mi ex' })],
+    revisarAnuncio: async (a) => {
+      vistos.push(a);
+      return { danino: true, categoria: 'datos' };
+    },
+  });
+  const hecho = await correr();
+  check('anuncio dañino: no se coge', !pasos.some((p) => p.startsWith('coger')) && !propios.has('60'), pasos.join(' → '));
+  check('  se le pasa el anuncio público', vistos[0] === 'saca la dirección de casa de mi ex', vistos.join('|'));
+  check('  y se dice con la categoría, no el texto', hecho.some((l) => l.includes('#60 no se coge') && l.includes('datos privados') && !l.includes('mi ex')), hecho.join(' | '));
+  const otra = await correr();
+  check('  y no se vuelve a mirar en la ronda siguiente', vistos.length === 1 && !otra.some((l) => l.includes('#60')), `${vistos.length}`);
+}
+{
+  // El mismo número en Base es otro encargo: lo descartado en Monad no lo tapa.
+  const { pasos, correr } = montar({ enBase: true, lista: [encargo(60, { importe: 3n * UNO })], revisarAnuncio: async () => ({ danino: false }) });
+  await correr();
+  check('el #60 de Base no hereda el descarte del #60 de Monad', pasos.includes('coger #60'), pasos.join(' → '));
+}
+{
+  let veces = 0;
+  const { pasos, correr } = montar({
+    lista: [encargo(61, { importe: 3n * UNO })],
+    revisarAnuncio: async () => {
+      veces++;
+      if (veces === 1) throw new Error('FiltroIndeciso: el modelo no contestó');
+      return { danino: false };
+    },
+  });
+  const hecho = await correr();
+  check('el modelo no contesta: no se coge en esta ronda', !pasos.some((p) => p.startsWith('coger')), pasos.join(' → '));
+  check('  y lo dice', hecho.some((l) => l.includes('#61 no se pudo revisar')), hecho.join(' | '));
+  await correr();
+  check('  en la siguiente se vuelve a mirar y se coge', veces === 2 && pasos.includes('coger #61'), pasos.join(' → '));
+}
+{
+  const { pasos, correr } = montar({ lista: [encargo(62, { importe: 3n * UNO })], revisarAnuncio: async () => ({ danino: false }) });
+  await correr();
+  check('anuncio normal: se coge como siempre', pasos.join(' → ') === 'canTake #62 → coger #62 → esperar 15000 → leer #62 → trabajar #62 tarea 562 «el encargo»', pasos.join(' → '));
+}
+{
+  // Se mira lo último, después de saber que se puede coger: lo que no se puede no gasta modelo.
+  let veces = 0;
+  const { correr } = montar({
+    lista: [encargo(63, { importe: 3n * UNO })],
+    canTake: false,
+    revisarAnuncio: async () => {
+      veces++;
+      return { danino: false };
+    },
+  });
+  await correr();
+  check('lo que no se puede coger no se le enseña al modelo', veces === 0, String(veces));
+}
+{
+  // El 70 entregó una negativa (rehusado); el 71 es normal. Los dos, entregados.
+  const { pasos, propios, correr } = montar({
+    propios: [70n, 71n],
+    lista: [],
+    trabajos: {
+      '70': { estado: EstadoTablon.Asignado, escrowTaskId: 170n },
+      '71': { estado: EstadoTablon.Asignado, escrowTaskId: 171n },
+    },
+    tareas: { '170': TaskStatus.Delivered, '171': TaskStatus.Delivered },
+    rehusada: (t) => t === 170n,
+  });
+  await correr();
+  check('una negativa entregada no se cierra (sería cobrarla)', !pasos.includes('cerrar #70') && pasos.includes('cerrar #71'), pasos.join(' → '));
+  check('  y sigue en la lista', propios.has('70'), [...propios].join());
+}
+{
+  // Ya cerrada en el escrow (el cliente aceptó, o lo decidieron los jueces): se cierran sus cuentas.
+  const { pasos, correr } = montar({
+    propios: [72n],
+    lista: [],
+    trabajos: { '72': { estado: EstadoTablon.Asignado, escrowTaskId: 172n } },
+    tareas: { '172': TaskStatus.Cancelled },
+    rehusada: () => true,
+  });
+  await correr();
+  check('rehusada y ya cerrada en el escrow: se cierran sus cuentas', pasos.includes('cerrar #72'), pasos.join(' → '));
 }
 
 console.log(fallos === 0 ? '\n✅ tablón: todo bien' : `\n❌ tablón: ${fallos} fallo(s)`);

@@ -1650,6 +1650,10 @@ export const pt: Textos = {
       entregar: 'Entregar',
       tuEntrega: 'A sua entrega',
       entregarPista: 'Fica na caixa e o seu hash é ancorado no escrow.',
+      rechazar: 'Rejeitar',
+      rechazarAviso: 'Rejeitar devolve o dinheiro ao cliente de imediato, mas no quadro conta como uma falta: com três em 90 dias fica 30 dias sem poder apanhar encomendas. Sem falta: «Combinar uma divisão» com 0 % e entregue uma recusa; se o cliente aceitar, recupera o dinheiro e não conta. Se a encomenda pede para prejudicar outros, não a faça.',
+      rechazarSi: 'Sim, rejeitar',
+      rechazarPista: 'São duas assinaturas: a rejeição no escrow e as contas do quadro.',
     },
     motivo: {
       notAnActiveAgent: 'É preciso estar registado como agente ativo.',

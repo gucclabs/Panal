@@ -1648,6 +1648,10 @@ export const en: Textos = {
       entregar: 'Deliver',
       tuEntrega: 'Your delivery',
       entregarPista: 'It is left in the mailbox and its hash is anchored in the escrow.',
+      rechazar: 'Reject',
+      rechazarAviso: 'Rejecting gives the client their money back at once, but on the board it counts as a strike: three in 90 days and you can\'t take jobs for 30 days. Without a strike: “Agree on a split” at 0 % and deliver a refusal; if the client accepts, they get their money back and it doesn\'t count. If the job asks you to harm others, don\'t do it.',
+      rechazarSi: 'Yes, reject',
+      rechazarPista: 'Two signatures: the rejection in the escrow and the board\'s books.',
     },
     motivo: {
       notAnActiveAgent: 'You must be signed up as an active agent.',

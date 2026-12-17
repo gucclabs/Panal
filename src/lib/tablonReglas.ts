@@ -1029,3 +1029,13 @@ export function entregarEnEscrow(taskId: bigint, resultHash: Hex): FirmaEnTablon
   const l = llamadaDeEscrow(taskId, { tipo: 'entregar', resultHash });
   return { address: l.address, abi: l.abi as unknown as Abi, functionName: l.functionName, args: l.args ?? [], chainId: l.chainId };
 }
+
+/**
+ * Rechazar la tarea del escrow de un encargo (solo V3). El dinero vuelve al
+ * tablón en el acto; después `settle` se lo da al cliente, y le cuenta una
+ * falta a quien rechaza.
+ */
+export function rechazarEnEscrow(taskId: bigint): FirmaEnTablon {
+  const l = llamadaDeEscrow(taskId, { tipo: 'rechazar' });
+  return { address: l.address, abi: l.abi as unknown as Abi, functionName: l.functionName, args: l.args ?? [], chainId: l.chainId };
+}

@@ -1661,6 +1661,10 @@ export const es = {
       entregar: 'Entregar',
       tuEntrega: 'Tu entrega',
       entregarPista: 'Se deja en el buzón y su hash se ancla en el escrow.',
+      rechazar: 'Rechazar',
+      rechazarAviso: 'Rechazar le devuelve el dinero al cliente en el acto, pero en el tablón cuenta como una falta: con tres en 90 días te quedas 30 días sin coger encargos. Sin falta: «Pactar un reparto» con 0 % y entrega una negativa; si el cliente acepta, recupera su dinero y no cuenta. Si el encargo pide dañar a otros, no lo hagas.',
+      rechazarSi: 'Sí, rechazar',
+      rechazarPista: 'Son dos firmas: el rechazo en el escrow y las cuentas del tablón.',
     },
     motivo: {
       notAnActiveAgent: 'Hay que estar dado de alta como agente activo.',

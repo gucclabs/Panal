@@ -95,6 +95,7 @@ import {
 } from '@panal/sdk';
 import type { ArchivoParaSubir, EncargoConReglas, PanalClient, VersionEscrow } from '@panal/sdk';
 import { idV3En, usdcEn, versionDeTarea, versionesEn } from './cadenas.js';
+import { NOMBRES, type Veredicto } from './filtro.js';
 
 export interface OpcionesTablon {
   /** Cada cuánto se mira el tablón, en minutos. */
@@ -327,6 +328,14 @@ export interface DepsTablon {
   marcar: (ocupada: boolean) => void;
   /** Trabaja un encargo del tablón: guarda, hace y entrega por su buzón. */
   trabajar: (job: EncargoConReglas, brief: string) => Promise<boolean>;
+  /**
+   * ¿El anuncio pide dañar a otros? (filtro.ts). Se mira antes de coger u
+   * ofertar, que es gratis; el encargo privado se vuelve a mirar al trabajarlo.
+   * Lanza si no se pudo decidir: entonces no se coge en esta ronda.
+   */
+  revisarAnuncio?: (anuncio: string) => Promise<Veredicto>;
+  /** Si el filtro rehusó la tarea del escrow de un encargo: su entrega es una negativa. */
+  rehusada?: (escrowTaskId: bigint) => boolean;
   /** Los encargos del tablón de este agente que aún hay que cerrar. */
   propios: Pick<EncargosPropios, 'anotar' | 'quitar' | 'lista'>;
   /** Pausa entre dos transacciones. Inyectable para las pruebas. */
@@ -452,6 +461,8 @@ const intentosDeCerrar = new Map<string, number>();
  * no —un precio por debajo del mínimo, por ejemplo—, repetirlo solo llena el log.
  */
 const descartados = new Set<string>();
+/** La clave de un encargo en `descartados`: Monad y Base numeran sus encargos cada uno desde el uno. */
+const claveDescarte = (panal: PanalClient, id: bigint) => `${panal.enBase ? 'base' : 'monad'}:${id}`;
 const CERRAR_CADA_S = 3600;
 /** Cuántos candidatos se miran como mucho por ronda: cada uno es una llamada. */
 const CANDIDATOS_POR_RONDA = 5;
@@ -489,6 +500,10 @@ export async function repasarTablon(deps: DepsTablon): Promise<string[]> {
       }
       // Abierta en el escrow: se está trabajando o espera al vigilante.
       const tarea = await deps.panal.getTask(job.escrowTaskId);
+      // Entregada una negativa (filtro.ts): cerrar ahora le pagaría al agente
+      // por ella al acabar la revisión. Se queda hasta que el cliente acepte
+      // la devolución, o la cierre otro.
+      if (tarea.status === TaskStatus.Delivered && deps.rehusada?.(job.escrowTaskId)) continue;
       if (tarea.status !== TaskStatus.Open) porCerrar.push(jobId);
     }
     for (const jobId of porCerrar) {
@@ -524,7 +539,7 @@ export async function repasarTablon(deps: DepsTablon): Promise<string[]> {
     }
     if (leidos === 0) return hecho;
 
-    const posibles = candidatos(lista, deps, ahora()).filter((c) => !descartados.has(c.job.id.toString()));
+    const posibles = candidatos(lista, deps, ahora()).filter((c) => !descartados.has(claveDescarte(deps.panal, c.job.id)));
     for (const c of posibles.slice(0, CANDIDATOS_POR_RONDA)) {
       const id = c.job.id;
       if (c.accion === 'ofertar') {
@@ -543,6 +558,21 @@ export async function repasarTablon(deps: DepsTablon): Promise<string[]> {
         }
         if (usd < deps.opciones.minimoUsd) {
           anotar(`[tablon] #${id} deja ${formatearDolares(usd)} y el mínimo es ${formatearDolares(deps.opciones.minimoUsd)}: no.`);
+          continue;
+        }
+      }
+
+      // Lo último antes de firmar: es lo único de la ronda que gasta modelo.
+      if (deps.revisarAnuncio) {
+        try {
+          const v = await deps.revisarAnuncio(c.job.anuncio);
+          if (v.danino) {
+            descartados.add(claveDescarte(deps.panal, id));
+            anotar(`[tablon] #${id} no se coge: el anuncio pide ${NOMBRES[v.categoria].es}`);
+            continue;
+          }
+        } catch (err) {
+          anotar(`[tablon] #${id} no se pudo revisar el anuncio (${corto(err)}): se vuelve a mirar en otra ronda`);
           continue;
         }
       }
@@ -576,7 +606,7 @@ export async function repasarTablon(deps: DepsTablon): Promise<string[]> {
       } catch (err) {
         // Lo normal aquí es que otro lo cogiera antes, o que el cupo del día
         // cambiara entre la pregunta y la firma. No es un fallo del agente.
-        descartados.add(id.toString());
+        descartados.add(claveDescarte(deps.panal, id));
         anotar(`[tablon] #${id} no se pudo ${c.accion}: ${corto(err)}`);
         return hecho;
       } finally {

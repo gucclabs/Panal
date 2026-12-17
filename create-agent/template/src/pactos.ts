@@ -101,6 +101,8 @@ export function decidirPacto(o: {
   falloBps: number | null;
   /** Si ya se contrapropuso en esta tarea. */
   yaContrapropuesto: boolean;
+  /** Si el filtro lo rehusó por pedir dañar a otros (filtro.ts): no se cobra por una negativa. */
+  rehusada?: boolean;
 }): Decision {
   const { propuesta, tarea } = o;
   const yo = o.yo.toLowerCase();
@@ -113,6 +115,7 @@ export function decidirPacto(o: {
   const bps = propuesta.workerShareBps;
   if (!Number.isInteger(bps) || bps < 0 || bps > TODO_BPS) return { accion: 'nada', motivo: 'reparto imposible' };
   if (o.trabajando) return { accion: 'esperar', motivo: 'se está trabajando: se decide al terminar' };
+  if (o.rehusada) return { accion: 'aceptar', bps, motivo: 'encargo rehusado por pedir dañar a otros: se acepta cualquier reparto' };
 
   const entregado =
     tarea.estado === EstadoV2_5.Entregada ||
@@ -144,6 +147,8 @@ export interface PactosDeps {
   opciones: OpcionesDePactos;
   /** Si se está trabajando esa tarea ahora (la misma guarda que `work`). */
   enCurso: (taskId: bigint) => boolean;
+  /** Si el filtro la rehusó: se acepta lo que proponga el cliente y nunca se contrapropone. */
+  rehusada?: (taskId: bigint) => boolean;
   /** El resultado guardado, si ya se calculó. */
   resultadoGuardado: (taskId: bigint) => string | null;
   /** La wallet está ocupada: un encargo en marcha o el tablón firmando. */
@@ -201,6 +206,7 @@ export async function repasarPactos(deps: PactosDeps, ids: bigint[], estado: Est
         minimoBps: deps.opciones.minimoBps,
         falloBps: tarea.estado === EstadoV2_5.EnDisputa ? await falloDe(panal, id) : null,
         yaContrapropuesto: e.contrapropuesta !== undefined,
+        rehusada: deps.rehusada?.(id) ?? false,
       });
       const deQuien = `${propuesta.by}:${propuesta.workerShareBps}`;
       if (decision.accion === 'esperar') continue;

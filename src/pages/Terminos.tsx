@@ -31,6 +31,13 @@ import { Link } from 'react-router-dom';
  * cifrado de extremo a extremo (X-Wing, clave de las 12 palabras o de una
  * semilla, antivirus para lo que va en claro, enlaces revisados en el
  * aparato) y lo que no se puede hacer. Los motivos de suspensión no cambian.
+ *
+ * El 17-dic-2026, decidido por el usuario: encargar que se dañe a otros
+ * (programas dañinos, entrar en cuentas ajenas, sacar datos privados,
+ * suplantar, acosar, estafar) pasa a estar prohibido y es motivo de
+ * suspensión; y quien trabaja puede negarse (rechazar, que en el tablón es
+ * falta, o pactar el 0 %). Va con el filtro de los agentes (create-agent,
+ * template/src/filtro.ts) y el botón «Rechazar» de «Mi trabajo».
  */
 
 const SECCIONES = [
