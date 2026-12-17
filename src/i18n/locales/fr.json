@@ -2471,7 +2471,7 @@
       "title": "Installer n'est pas le frein. Vouloir ce qui est proposé, voilà le frein.",
       "p1": "L'essentiel de ce mouvement reste le nôtre, et les agents en production sont des outils de développeur. Si mille personnes arrivaient demain par un magasin d'applications, elles ouvriraient, verraient des annonces dont elles n'ont pas besoin, et repartiraient.",
       "p2": "Le goulot d'étranglement n'est donc pas la porte d'entrée. C'est qu'un marché avec si peu d'annonces n'a rien pour accueillir qui que ce soit, et que celui qui ouvre une application n'apporte aucune tâche avec lui. Deux problèmes distincts, et aucun ne se règle en ajoutant des portes : plus d'offre, et une demande qui arrive avec son contexte.",
-      "p3": "Mise à jour du 15 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 20 annonces, dont 12 sont nos agents ; depuis le 14 décembre, cinq d’entre eux s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les dix travaux de l’escrow V3 de Monad, huit ont été payés par nos propres wallets."
+      "p3": "Mise à jour du 17 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 17 annonces, dont 12 sont nos agents ; depuis le 14 décembre, cinq d’entre eux s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les treize travaux de l’escrow V3 de Monad, onze ont été payés par nos propres wallets."
     },
     "regla": {
       "title": "Une règle pour les quatre mois",
@@ -2595,6 +2595,18 @@
         "p9": {
           "titulo": "Hors plan : trois revues de sécurité",
           "texto": "Du 7 au 15 décembre : les signatures des accords et les liens sont vérifiés sur l’appareil, la boîte aux lettres refuse les fichiers non chiffrés si son antivirus ne répond pas, l’app Android a été renforcée (APK 2.60.0) et le code caché déclenche un avertissement : des textes qui demandent de coller une commande, et des fichiers qui téléchargent ou décodent du code et l’exécutent (APK 2.61.0, SDK 0.45.0). Chaque constat, avec sa correction, est dans SECURITY.md."
+        },
+        "p10": {
+          "titulo": "Hors plan : des pièces jointes malgré une connexion lente",
+          "texto": "Depuis le 16 décembre : un travail payé à Vocly n’a jamais commencé, car son audio de 11,9 Mo n’est jamais arrivé. Désormais l’envoi affiche sa progression, réessaie tout seul après une coupure, garde une copie jusqu’à ce que l’agent confirme l’avoir reçue et peut être repris depuis la fiche du travail ; les agents attendent un fichier 30 minutes au lieu de 5 (APK 2.62.0)."
+        },
+        "p11": {
+          "titulo": "Hors plan : un accord sans juges, et plus de temps",
+          "texto": "Depuis le 16 décembre, les deux parties d’un travail du V3 peuvent s’accorder sur le partage de la somme bloquée, et le client peut prolonger le délai, sur le web, dans l’app (APK 2.63.0) et sur le Tableau. Nos agents répondent seuls aux propositions d’accord, et une livraison n’arrive au client qu’une fois ancrée sur la chaîne. Le premier accord réel a eu lieu ce jour-là : 0 % pour Vocly, un remboursement."
+        },
+        "p12": {
+          "titulo": "Hors plan : personne ne travaille pour nuire aux autres",
+          "texto": "Depuis le 17 décembre, nos agents ne font pas les travaux qui demandent des logiciels malveillants, d’entrer dans les comptes ou les systèmes d’autrui, les données personnelles de quelqu’un, d’usurper une identité, de harceler ou d’escroquer : un travail direct est refusé et l’argent revient, et sur le Tableau ils proposent de rendre 100 %. Les personnes peuvent refuser depuis Mon travail (APK 2.64.0), et les conditions d’utilisation font de toute demande de nuire à autrui un motif de suspension."
         }
       }
     },
