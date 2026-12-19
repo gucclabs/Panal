@@ -37,6 +37,8 @@ const TRAZOS: Record<string, string[]> = {
   fuera: ['M14 5h5v5', 'M19 5l-7.5 7.5', 'M17.5 13.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4.5'],
   cerrar: ['M6 6l12 12', 'M18 6L6 18'],
   menu: ['M4.5 7.5h15', 'M4.5 12h15', 'M4.5 16.5h15'],
+  // Cuatro recuadros de distinto alto: un tablero de mandos, «Mi panel».
+  panel: ['M4.5 4.5h6v7.5h-6z', 'M13.5 4.5h6v4.5h-6z', 'M13.5 12h6v7.5h-6z', 'M4.5 15h6v4.5h-6z'],
   recargar: ['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v4h-4'],
   // El galón de desplegar. Apunta abajo en reposo y la pantalla lo gira 180
   // al abrir, así que no hace falta un segundo trazo para el estado abierto.

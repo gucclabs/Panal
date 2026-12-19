@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { esDelTablon } from '@/lib/tablonReglas';
 import Icono from '~/componentes/Icono';
 import Hoja, { Boton } from '~/componentes/Hoja';
 import { useFicha, useTareasDe } from '~/lib/agentes';
-import { armar, enPeriodo, periodosDe, traerEventos, traerTareas } from '~/lib/informe';
+import { enPeriodo, periodosDe } from '~/lib/informe';
 import type { Cuentas, Linea, Periodo } from '~/lib/informe';
+import { useCuentas } from '~/lib/usarCuentas';
 import { informeCsv, reciboHtml } from '~/lib/recibo';
 import { guardarCopia } from '~/lib/copia';
 import { montoCuadro } from '~/lib/formato';
@@ -42,15 +42,8 @@ export default function Informe(): React.ReactElement {
   const T = useTextos();
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const consulta = useQuery({
-    queryKey: ['informe', dir],
-    enabled: !!dir,
-    staleTime: 60_000,
-    queryFn: async (): Promise<Cuentas[]> => {
-      const [tareas, eventos] = await Promise.all([traerTareas(dir), traerEventos()]);
-      return armar(tareas, eventos, dir);
-    },
-  });
+  // La misma caché que el panel: los eventos se bajan una vez para los dos.
+  const consulta = useCuentas(dir);
 
   const todo = useMemo(() => consulta.data ?? [], [consulta.data]);
   const periodos = useMemo(() => periodosDe(todo), [todo]);

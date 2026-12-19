@@ -94,11 +94,20 @@ export function esFichaDePersona(f: Pick<Ficha, 'botUrl' | 'metadataURI'> | null
  * la de Base; con ella, solo la de esa red (el panel, con una en cada red).
  */
 export function useFicha(direccion: string | undefined, cadenaPedida?: number, activa = true) {
-  return useQuery<Ficha>({
+  return useQuery<Ficha>(opcionesDeFicha(direccion, cadenaPedida, activa));
+}
+
+/**
+ * La consulta de `useFicha`, suelta: «Mi panel» lee varias fichas a la vez
+ * (la wallet conectada y las del llavero) con `useQueries`, y con las mismas
+ * opciones comparte la caché con el panel de cada una.
+ */
+export function opcionesDeFicha(direccion: string | undefined, cadenaPedida?: number, activa = true) {
+  return {
     queryKey: ['ficha-agente', cadenaPedida ?? activeChain.id, cadenaPedida === undefined ? 'auto' : 'fija', direccion?.toLowerCase()],
     enabled: activa && !!direccion && esDireccion(direccion) && (cadenaPedida !== CADENA_BASE || BASE_ENABLED),
     staleTime: 20_000,
-    queryFn: async () => {
+    queryFn: async (): Promise<Ficha> => {
       const soloBase = cadenaPedida === CADENA_BASE;
       let f = (await (soloBase ? baseClient : publicClient).readContract({
         address: soloBase ? registroDe(CADENA_BASE) : PANAL_REGISTRY_V3_ADDRESS,
@@ -136,7 +145,7 @@ export function useFicha(direccion: string | undefined, cadenaPedida?: number, a
         ...(cadena !== undefined ? { cadena } : {}),
       };
     },
-  });
+  };
 }
 
 /* ── lo ganado y sin cobrar ──────────────────────────────────────────────── */

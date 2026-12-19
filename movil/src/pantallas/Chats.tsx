@@ -16,6 +16,7 @@ import Menu from '~/componentes/Menu';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { numeroVisible } from '@/lib/escrow';
+import { salud } from '@/lib/expedientes';
 
 /**
  * La bandeja. Es la pantalla de inicio de la app, como en cualquier
@@ -59,6 +60,10 @@ export default function Chats(): React.ReactElement {
     return fusionarBandeja(listarHilos(address), encargos);
   }, [address, tasks]);
 
+  // Se mira con las tareas, como el archivo: son las nuevas las que traen briefs.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const lleno = useMemo(() => salud(), [tasks]);
+
   if (!connected || conversaciones.length === 0) return <Arranque />;
 
   return (
@@ -78,6 +83,25 @@ export default function Chats(): React.ReactElement {
         </Link>
         </div>
       </header>
+
+      {/* El archivo casi lleno, dicho aquí: desde que no es una pestaña, es la
+          pantalla que se abre siempre la que tiene que avisar. Pasado el tope
+          se pierden los briefs más viejos sin preguntar. */}
+      {lleno.apretado && (
+        <Link
+          to="/archivo"
+          className="pulsable mx-5 mb-2 flex shrink-0 items-center gap-3 rounded-[14px] border border-honey-line bg-honey-soft p-3"
+        >
+          <Icono nombre="carpeta" tamano={18} color="#E29A2E" className="shrink-0" />
+          <span className="min-w-0 grow">
+            <span className="block text-[13px] font-semibold text-honey">{T.chats.archivoLlenoTitulo}</span>
+            <span className="mt-0.5 block text-[11.5px] leading-[1.45] text-ink-2">
+              {T.chats.archivoLlenoTexto(lleno.briefs, lleno.briefsTope)}
+            </span>
+          </span>
+          <Icono nombre="atras" tamano={14} color="#E29A2E" className="rotate-180 shrink-0" />
+        </Link>
+      )}
 
       <ul className="min-h-0 grow overflow-y-auto px-3 pb-3">
         {conversaciones.map((c) => (

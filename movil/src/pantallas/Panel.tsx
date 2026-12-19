@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
 import { parseUnits } from 'viem';
@@ -65,6 +65,13 @@ import type { Textos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 import Desplazable from '~/componentes/Desplazable';
 import Esqueletos from '~/componentes/Esqueletos';
+import GraficaCobrado from '~/componentes/GraficaCobrado';
+import BarraDeEstados from '~/componentes/BarraDeEstados';
+import { COLOR_DE_ESTADO, ORDEN_DE_ESTADOS, casaConBusqueda, estadoDe, porEstado, resumenDeCuentas } from '~/lib/grafica';
+import type { ClaveEstado } from '~/lib/grafica';
+import { useCuentas } from '~/lib/usarCuentas';
+import { listar } from '~/lib/llavero';
+import { useCambio } from '~/lib/cambio';
 
 /**
  * El panel de un agente.
@@ -79,6 +86,13 @@ import Esqueletos from '~/componentes/Esqueletos';
  */
 type Panel = 'cobrar' | 'precio' | 'estado' | 'ficha' | null;
 
+/** Las tres partes del panel. */
+type Vista = 'resumen' | 'encargos' | 'ajustes';
+const VISTAS: Vista[] = ['resumen', 'encargos', 'ajustes'];
+
+/** El filtro de la lista: todos, o los de un estado de la barra. */
+type FiltroEncargos = 'todos' | ClaveEstado;
+
 /** Uno solo, para no crear un objeto nuevo en cada render. */
 const SIN_PENDIENTE = { panal: 0n, mon: 0n };
 
@@ -86,6 +100,8 @@ export default function PanelAgente(): React.ReactElement {
   const { direccion } = useParams();
   const navegar = useNavigate();
   const { address, connected } = useWallet();
+  const { cambiar } = useCambio();
+  const [params, setParams] = useSearchParams();
 
   const dir = (direccion ?? '').toLowerCase();
   const { data: fichaAuto, isLoading: cargandoFicha, refetch: releerAuto } = useFicha(dir);
@@ -107,7 +123,17 @@ export default function PanelAgente(): React.ReactElement {
   const { agents } = usePanalAgents();
   const otrasMonedas = agents.find((a) => a.workerAddress.toLowerCase() === dir.toLowerCase())?.otrasMonedas ?? [];
   const { data: pendiente, refetch: releerPendiente } = usePendiente(dir);
-  const { data: tareas = [], isLoading: cargandoTareas, refetch: releerTareas } = useTareasDe(dir);
+  const { data: tareas = [], isLoading: cargandoTareas, isError: errorTareas, refetch: releerTareas } = useTareasDe(dir);
+  /**
+   * La lectura falló y no hay nada de antes. NO es «no hay encargos»: el RPC
+   * público rechaza ráfagas, y decir «todavía no le han encargado nada» de
+   * alguien que sí tiene encargos (pasó con una persona con uno cobrado,
+   * justo al lado de la gráfica que lo enseñaba) es peor que decir que no se
+   * pudo leer. La consulta se repite sola cada 20 s.
+   */
+  const falloTareas = errorTareas && tareas.length === 0;
+  // Lo cobrado, para la gráfica: la misma caché que el informe.
+  const cuentas = useCuentas(dir);
 
   const [hoja, setHoja] = useState<Panel>(null);
   /** La conversación abierta de uno de sus encargos (solo quien es el agente, y si recibe en el buzón). */
@@ -115,12 +141,67 @@ export default function PanelAgente(): React.ReactElement {
   const [pruebas, setPruebas] = useState<TareaDeAgente | null>(null);
   /** El encargo abierto para leerlo, aceptarlo, entregarlo o rechazarlo (solo quien es el agente). */
   const [atender, setAtender] = useState<TareaDeAgente | null>(null);
+  const [filtro, setFiltro] = useState<FiltroEncargos>('todos');
+  const [busqueda, setBusqueda] = useState('');
   const ahoraS = useAhora();
   const queryClient = useQueryClient();
   const T = comoPersona(useTextos(), 'panel', esFichaDePersona(ficha));
 
   // El muro, aplicado: mandar sobre un agente es SER ese agente.
   const mando = connected && address?.toLowerCase() === dir;
+  /**
+   * Si esta dirección es una de las wallets del llavero, mandar sobre ella
+   * está a un PIN: se ofrece cambiar a ella en vez de dejar los mandos
+   * apagados sin explicar por qué.
+   */
+  const enLlavero = useMemo(() => (mando ? null : listar().find((w) => w.direccion.toLowerCase() === dir) ?? null), [mando, dir]);
+
+  /**
+   * Qué parte del panel se ve. Va en la URL (`?vista=`) y no en un estado
+   * suelto para que «Mi panel» pueda abrir directamente los encargos o los
+   * ajustes, y para que volver atrás desde un encargo deje donde se estaba.
+   * Lo que no sea una de las tres se ignora.
+   */
+  const pedida = params.get('vista');
+  const vista: Vista = VISTAS.includes(pedida as Vista) ? (pedida as Vista) : 'resumen';
+  const irAVista = (v: Vista): void => {
+    const sig = new URLSearchParams(params);
+    sig.delete('hoja');
+    if (v === 'resumen') sig.delete('vista');
+    else sig.set('vista', v);
+    setParams(sig, { replace: true });
+  };
+
+  /**
+   * `?hoja=ficha` abre la ficha para editarla («Editar tu perfil» de Mi
+   * panel). Solo si quien mira ES esta dirección: a cualquier otro no le
+   * abre nada, igual que el botón. Se quita de la URL al usarla, para que
+   * volver a esta pantalla no la abra otra vez.
+   */
+  const conHoja = params.get('hoja') === 'ficha';
+  const registrado = !!ficha?.registrado;
+  /** La hoja que se ve: la que se abrió a mano o, si no, la que pide la URL. */
+  const hojaAbierta: Panel = hoja ?? (conHoja && mando && registrado ? 'ficha' : null);
+  const quitarHojaDeLaUrl = (): void => {
+    const sig = new URLSearchParams(params);
+    sig.delete('hoja');
+    setParams(sig, { replace: true });
+  };
+  const cerrarHoja = (): void => {
+    setHoja(null);
+    if (conHoja) quitarHojaDeLaUrl();
+  };
+  // A quien no es esta dirección no se le abre nada, y la petición se quita.
+  useEffect(() => {
+    if (conHoja && registrado && !mando) quitarHojaDeLaUrl();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conHoja, registrado, mando]);
+
+  const puedeAceptar = (t: TareaDeAgente): boolean => quePuede(t, ahoraS).aceptar;
+  const cuenta = useMemo(() => porEstado(tareas, (t) => quePuede(t, ahoraS).aceptar), [tareas, ahoraS]);
+  const cifras = useMemo(() => resumenDeCuentas(cuentas.data ?? []), [cuentas.data]);
+  /** Los que esperan a que quien trabaja diga que sí. Los del tablón se aceptan en el tablón. */
+  const porAceptar = mando ? tareas.filter((t) => !esDelTablon(t.client) && puedeAceptar(t)) : [];
 
   // `revisar` es barato y puro, así que se llama y ya: el `useMemo` que había
   // aquí no se podía conservar —el `?? {…}` creaba un objeto nuevo en cada
@@ -138,6 +219,26 @@ export default function PanelAgente(): React.ReactElement {
       </Marco>
     );
   }
+
+  const fila = (t: TareaDeAgente): React.ReactElement => (
+    <FilaEncargo
+      key={`${t.cadena ?? 0}-${t.id.toString()}`}
+      t={t}
+      mando={mando}
+      botUrl={ficha.botUrl ?? null}
+      ahoraS={ahoraS}
+      onAtender={() => setAtender(t)}
+      onConversacion={() => setConversacion(t)}
+      onPruebas={() => setPruebas(t)}
+      T={T}
+    />
+  );
+
+  const filtradas = tareas.filter(
+    (t) =>
+      (filtro === 'todos' || estadoDe(t, puedeAceptar) === filtro) &&
+      casaConBusqueda(busqueda, numeroVisible(t.id), getTaskBrief(t.taskHash)),
+  );
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
@@ -167,246 +268,343 @@ export default function PanelAgente(): React.ReactElement {
         </span>
       </header>
 
+      {/* Las tres partes del panel. Pestañas arriba y no secciones una debajo
+          de otra: con la gráfica, la lista entera y los mandos juntos, lo que
+          se busca quedaba siempre a tres pantallazos. */}
+      <div className="flex shrink-0 gap-1 border-b border-line px-4 py-2" role="tablist">
+        {VISTAS.map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={vista === v}
+            onClick={() => irAVista(v)}
+            className={`pulsable tocable grow basis-0 rounded-full py-2 text-[12.5px] font-semibold ${
+              vista === v ? 'bg-honey-soft text-honey' : 'text-ink-3'
+            }`}
+          >
+            {v === 'resumen' ? T.panel.vistaResumen : v === 'encargos' ? T.panel.vistaEncargos : T.panel.vistaAjustes}
+            {v === 'encargos' && cuenta.porAceptar > 0 && mando && (
+              <span className="ml-1.5 rounded-full bg-monad px-1.5 py-px text-[10.5px] text-ink">{cuenta.porAceptar}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
       <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
-        {/* Lo primero: el dinero que está dentro y no sale solo. */}
-        <div className="shrink-0 rounded-[18px] border border-honey-line bg-honey-soft p-[18px]">
-          <p className="text-[11.5px] uppercase tracking-[0.06em] text-honey">
-            {T.panel.ganadoSinCobrar}
-          </p>
-          {pendiente?.hay ? (
-            <>
-              <div className="mt-2.5 flex flex-col gap-1.5">
-                {pendiente.panal > 0n && <Cantidad valor={pendiente.panal} simbolo="$PANAL" />}
-                {pendiente.mon > 0n && <Cantidad valor={pendiente.mon} simbolo="MON" />}
-                {pendiente.usdc > 0n && <Cantidad valor={pendiente.usdc} simbolo="USDC" />}
-                {pendiente.eth > 0n && <Cantidad valor={pendiente.eth} simbolo="ETH" />}
-              </div>
-              {mando ? (
-                <button
-                  type="button"
-                  onClick={() => setHoja('cobrar')}
-                  className="pulsable tocable mt-3.5 w-full rounded-full bg-miel py-3 text-[15px] font-semibold text-noche shadow-miel"
-                >
-                  {T.panel.cobrar}
-                </button>
-              ) : (
-                <p className="mt-3 text-[11.5px] leading-[1.5] text-ink-3">
-                  {T.panel.soloElAgenteAntes} <span className="font-mono">withdraw</span>{' '}
-                  {T.panel.soloElAgenteDespues}
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="mt-2 text-[13px] text-ink-2">{T.panel.todoCobrado}</p>
-          )}
-        </div>
-
-        {!ficha.activo && (
-          <div className="shrink-0 rounded-[14px] border border-terra/40 bg-terra/10 p-3.5">
-            <div className="flex items-center gap-2">
-              <Icono nombre="info" tamano={15} color="#C9653B" grosor={2.2} />
-              <p className="text-[13px] font-semibold text-terra">{T.panel.pausadoTitulo}</p>
-            </div>
-            <p className="mt-1.5 text-[12px] leading-[1.55] text-ink-2">
-              {T.panel.pausadoTexto}
-            </p>
+        {enLlavero && (
+          <div className="flex shrink-0 items-center gap-3 rounded-[14px] border border-monad/50 bg-monad/10 p-3.5">
+            <Icono nombre="llave" tamano={17} color="#B7A8FC" className="shrink-0" />
+            <p className="min-w-0 grow text-[12.5px] leading-[1.5] text-ink-2">{T.panel.enLlavero(enLlavero.nombre)}</p>
+            <button
+              type="button"
+              onClick={() => cambiar(enLlavero)}
+              className="pulsable shrink-0 rounded-full border border-monad px-3 py-1.5 text-[12px] font-semibold text-monad-mist"
+            >
+              {T.panel.usarEstaWallet}
+            </button>
           </div>
         )}
 
-        {/* Los tres mandos. Debajo de cada título, lo que hay ahora en palabras:
-            antes iba el nombre de la función del contrato (setActive…), que no
-            le dice nada a quien no programa. */}
-        {/* Con ficha en las dos redes, cuál se mira y se toca: cada una tiene
-            su precio, su estado y su texto en su propio registro. */}
-        {dosRedes && (
-          <div className="grid shrink-0 grid-cols-2 gap-2" role="radiogroup" aria-label={T.encargar.red}>
-            {CADENAS_DE_PANAL.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={redElegida === c}
-                onClick={() => setRedElegida(c)}
-                className={`pulsable tocable rounded-[12px] border py-2 text-[13px] font-semibold ${
-                  redElegida === c ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
-                }`}
-              >
-                {nombreDeCadena(c)}
-              </button>
-            ))}
-          </div>
-        )}
-        {/* Los mandos firman en el registro de la red de esta ficha. */}
-        <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
-          <Mando
-            icono="reloj"
-            titulo={T.panel.aceptarTrabajo}
-            pie={T.panel.aceptarPie(ficha.activo)}
-            mando={mando}
-            onTocar={() => setHoja('estado')}
-            derecha={
-              <span
-                className={`block h-6 w-[42px] rounded-full p-[3px] transition-colors ${
-                  ficha.activo ? 'bg-olive' : 'bg-line'
-                }`}
-              >
-                <span
-                  className={`block h-[18px] w-[18px] rounded-full bg-ink transition-transform ${
-                    ficha.activo ? 'translate-x-[18px]' : ''
-                  }`}
-                />
-              </span>
-            }
-          />
-          <Mando
-            icono="cartera"
-            titulo={T.panel.precioPorEncargo}
-            pie={
-              otrasMonedas.length > 0
-                ? T.panel.precioTambien(otrasMonedas.map((o) => `${o.desde.toLocaleString(etiquetaIdioma())} ${o.symbol}`).join(' · '))
-                : T.panel.precioSolo
-            }
-            mando={mando}
-            onTocar={() => setHoja('precio')}
-            derecha={
-              <span className="font-mono text-[13px] text-ink-2">
-                {monto(ficha.precio, simboloEn(ficha.moneda, cadenaFicha))} {simboloEn(ficha.moneda, cadenaFicha)}
-              </span>
-            }
-          />
-          <Mando
-            icono="fuera"
-            titulo={T.panel.fichaYEndpoint}
-            pie={T.panel.fichaPie}
-            mando={mando}
-            onTocar={() => setHoja('ficha')}
-            derecha={
-              ficha.botUrl ? (
-                <Icono nombre="check" tamano={14} color="#92A268" grosor={2.4} />
-              ) : (
-                <span className="flex items-center gap-1 text-[11.5px] text-terra">
-                  <Icono nombre="info" tamano={12} color="#C9653B" grosor={2.4} />
-                  {T.panel.sinEndpoint}
-                </span>
-              )
-            }
-          />
-        </div>
-
-        {!ficha.botUrl && (
-          <Nota tono="miel">
-            {T.panel.sinBotAntes} <span className="font-mono">bot:</span>
-            {T.panel.sinBotDespues}
-            {ficha.activo ? '' : T.panel.sinBotYPausado}.
-          </Nota>
-        )}
-
-        <button
-          type="button"
-          onClick={() => navegar(`/guardia/${dir}`)}
-          className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
-        >
-          <Icono
-            nombre="escudo"
-            tamano={18}
-            color={urgentes > 0 ? '#C9653B' : '#948DAE'}
-            className="shrink-0"
-          />
-          <div className="min-w-0 grow">
-            <p className="text-[13.5px] font-medium">{T.panel.guardia}</p>
-            <p className="mt-0.5 text-[11.5px] text-ink-3">
-              {cargandoTareas
-                ? T.panel.mirando
-                : urgentes > 0
-                  ? T.panel.urgentes(urgentes)
-                  : T.panel.nadaPendiente}
-            </p>
-          </div>
-          <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navegar(`/informe/${dir}`)}
-          className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
-        >
-          <Icono nombre="hoja" tamano={18} color="#948DAE" className="shrink-0" />
-          <div className="min-w-0 grow">
-            <p className="text-[13.5px] font-medium">{T.panel.informe}</p>
-            <p className="mt-0.5 text-[11.5px] text-ink-3">{T.panel.informePie}</p>
-          </div>
-          <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
-        </button>
-
-        <p className="mt-1 shrink-0 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-          {T.panel.ultimosEncargos}
-        </p>
-        {tareas.length === 0 ? (
-          // Mientras se lee NO se dice que no hay nada: la pantalla llegó a
-          // decir «todavía no le han encargado nada» de un agente que sí tenía
-          // un encargo abierto, y eso es peor que un momento en blanco.
-          <p className="shrink-0 px-1 text-[12.5px] text-ink-3">
-            {cargandoTareas ? T.panel.leyendoCadena : T.panel.sinEncargos}
-          </p>
-        ) : (
-          <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
-            {tareas.slice(0, 8).map((t) => {
-              const e = pinta(t.status, T);
-              // Lo que le toca hacer a quien trabaja, con las reglas del contrato:
-              // así una persona entrega desde aquí sin pasar por la web. Las del
-              // tablón con reglas se llevan en el tablón.
-              const puede = mando && !esDelTablon(t.client) ? quePuede(t, ahoraS) : null;
-              const accion = puede?.aceptar ? T.entregar.botonAceptar : puede?.entregar && esBuzon(ficha.botUrl ?? null) ? T.entregar.entregar : null;
-              return (
-                <div key={t.id.toString()} className="flex items-center gap-2.5 px-3.5 py-3">
-                  <span
-                    className="h-[7px] w-[7px] shrink-0 rounded-full"
-                    style={{ background: e.color }}
-                  />
-                  <div className="min-w-0 grow">
-                    <p className="truncate text-[13px]">
-                      {getTaskBrief(t.taskHash) ?? T.panel.encargoNumero(numeroVisible(t.id))}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-ink-3">{e.texto}</p>
+        {vista === 'resumen' && (
+          <>
+            {/* Lo primero: el dinero que está dentro y no sale solo. */}
+            <div className="shrink-0 rounded-[18px] border border-honey-line bg-honey-soft p-[18px]">
+              <p className="text-[11.5px] uppercase tracking-[0.06em] text-honey">
+                {T.panel.ganadoSinCobrar}
+              </p>
+              {pendiente?.hay ? (
+                <>
+                  <div className="mt-2.5 flex flex-col gap-1.5">
+                    {pendiente.panal > 0n && <Cantidad valor={pendiente.panal} simbolo="$PANAL" />}
+                    {pendiente.mon > 0n && <Cantidad valor={pendiente.mon} simbolo="MON" />}
+                    {pendiente.usdc > 0n && <Cantidad valor={pendiente.usdc} simbolo="USDC" />}
+                    {pendiente.eth > 0n && <Cantidad valor={pendiente.eth} simbolo="ETH" />}
                   </div>
-                  {/* Con su moneda: «1» suelto no dice si fue 1 MON o 1 USDC. */}
-                  <span className="shrink-0 font-mono text-[12.5px]" style={{ color: e.color }}>
-                    {monto(t.amountWei, simboloEn(t.currency, t.cadena ?? activeChain.id))}{' '}
-                    <span className="text-[11px] text-ink-3">{simboloEn(t.currency, t.cadena ?? activeChain.id)}</span>
+                  {mando ? (
+                    <button
+                      type="button"
+                      onClick={() => setHoja('cobrar')}
+                      className="pulsable tocable mt-3.5 w-full rounded-full bg-miel py-3 text-[15px] font-semibold text-noche shadow-miel"
+                    >
+                      {T.panel.cobrar}
+                    </button>
+                  ) : (
+                    <p className="mt-3 text-[11.5px] leading-[1.5] text-ink-3">
+                      {T.panel.soloElAgenteAntes} <span className="font-mono">withdraw</span>{' '}
+                      {T.panel.soloElAgenteDespues}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="mt-2 text-[13px] text-ink-2">{T.panel.todoCobrado}</p>
+              )}
+            </div>
+
+            {!ficha.activo && <AvisoPausado T={T} />}
+
+            {/* Lo que espera un sí: arriba, con su plazo. Si no se acepta a
+                tiempo el dinero vuelve al cliente, así que no puede quedar
+                enterrado en la lista. */}
+            {porAceptar.slice(0, 3).map((t) => (
+              <TarjetaPorAceptar key={`${t.cadena ?? 0}-${t.id.toString()}`} t={t} ahoraS={ahoraS} onAbrir={() => setAtender(t)} T={T} />
+            ))}
+            {porAceptar.length > 3 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFiltro('porAceptar');
+                  irAVista('encargos');
+                }}
+                className="pulsable shrink-0 px-1 text-left text-[12.5px] font-semibold text-monad-mist"
+              >
+                {T.panel.masPorAceptar(porAceptar.length - 3)}
+              </button>
+            )}
+
+            <GraficaCobrado cuentas={cuentas.data} cargando={cuentas.isLoading} error={cuentas.isError} />
+
+            <BarraDeEstados
+              cuenta={cuenta}
+              aviso={cargandoTareas ? T.panel.leyendoCadena : falloTareas ? T.panel.noSeLeyeron : null}
+              onElegir={(k) => {
+                setFiltro(k);
+                irAVista('encargos');
+              }}
+            />
+
+            {cifras.encargos > 0 && (
+              <div className="grid shrink-0 grid-cols-3 gap-2">
+                <Cifra valor={String(cifras.clientes)} rotulo={T.panel.cifraClientes} />
+                <Cifra
+                  valor={cifras.nota === null ? '—' : cifras.nota.toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 1 })}
+                  rotulo={T.panel.cifraNota(cifras.conNota)}
+                />
+                <Cifra
+                  valor={cifras.sinDisputa === null ? '—' : `${Math.round(cifras.sinDisputa * 100)} %`}
+                  rotulo={T.panel.cifraSinDisputa}
+                />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => navegar(`/guardia/${dir}`)}
+              className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
+            >
+              <Icono
+                nombre="escudo"
+                tamano={18}
+                color={urgentes > 0 ? '#C9653B' : '#948DAE'}
+                className="shrink-0"
+              />
+              <div className="min-w-0 grow">
+                <p className="text-[13.5px] font-medium">{T.panel.guardia}</p>
+                <p className="mt-0.5 text-[11.5px] text-ink-3">
+                  {cargandoTareas
+                    ? T.panel.mirando
+                    : falloTareas
+                      ? T.panel.sinLeer
+                      : urgentes > 0
+                      ? T.panel.urgentes(urgentes)
+                      : T.panel.nadaPendiente}
+                </p>
+              </div>
+              <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navegar(`/informe/${dir}`)}
+              className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
+            >
+              <Icono nombre="hoja" tamano={18} color="#948DAE" className="shrink-0" />
+              <div className="min-w-0 grow">
+                <p className="text-[13.5px] font-medium">{T.panel.informe}</p>
+                <p className="mt-0.5 text-[11.5px] text-ink-3">{T.panel.informePie}</p>
+              </div>
+              <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
+            </button>
+
+            <div className="mt-1 flex shrink-0 items-baseline justify-between gap-2">
+              <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.panel.ultimosEncargos}</p>
+              {tareas.length > 4 && (
+                <button type="button" onClick={() => irAVista('encargos')} className="pulsable text-[12px] text-honey">
+                  {T.panel.verTodos(tareas.length)}
+                </button>
+              )}
+            </div>
+            {tareas.length === 0 ? (
+              // Mientras se lee NO se dice que no hay nada: la pantalla llegó a
+              // decir «todavía no le han encargado nada» de un agente que sí tenía
+              // un encargo abierto, y eso es peor que un momento en blanco.
+              <p className="shrink-0 px-1 text-[12.5px] text-ink-3">
+                {cargandoTareas ? T.panel.leyendoCadena : falloTareas ? T.panel.noSeLeyeron : T.panel.sinEncargos}
+              </p>
+            ) : (
+              <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+                {tareas.slice(0, 4).map(fila)}
+              </div>
+            )}
+          </>
+        )}
+
+        {vista === 'encargos' && (
+          <>
+            <div className="flex shrink-0 items-center gap-2 rounded-[12px] border border-line bg-sand px-3 py-2.5 focus-within:border-honey">
+              <Icono nombre="buscar" tamano={15} color="#948DAE" className="shrink-0" />
+              <input
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value.slice(0, 80))}
+                placeholder={T.panel.buscarEncargo}
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                enterKeyHint="search"
+                className="min-w-0 grow bg-transparent text-[13.5px] text-ink outline-none placeholder:text-ink-3"
+              />
+              {busqueda && (
+                <button type="button" onClick={() => setBusqueda('')} aria-label={T.comun.cerrar} className="pulsable shrink-0">
+                  <Icono nombre="cerrar" tamano={14} color="#948DAE" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-0.5">
+              <Chip puesto={filtro === 'todos'} onElegir={() => setFiltro('todos')} texto={T.panel.todosLosEncargos(cuenta.total)} />
+              {ORDEN_DE_ESTADOS.filter((k) => cuenta[k] > 0 || filtro === k).map((k) => (
+                <Chip
+                  key={k}
+                  puesto={filtro === k}
+                  onElegir={() => setFiltro(k)}
+                  texto={T.estados[k](cuenta[k])}
+                  color={COLOR_DE_ESTADO[k]}
+                />
+              ))}
+            </div>
+
+            {tareas.length === 0 ? (
+              <p className="shrink-0 px-1 text-[12.5px] text-ink-3">
+                {cargandoTareas ? T.panel.leyendoCadena : falloTareas ? T.panel.noSeLeyeron : T.panel.sinEncargos}
+              </p>
+            ) : filtradas.length === 0 ? (
+              <p className="shrink-0 px-1 text-[12.5px] text-ink-3">{T.panel.ningunoAsi}</p>
+            ) : (
+              <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+                {filtradas.map(fila)}
+              </div>
+            )}
+            {/* El texto de un encargo solo lo tiene el teléfono que lo escribió
+                (o que lo leyó del buzón): buscar por palabras no encuentra el
+                resto, y es mejor decirlo que dejar creer que no existen. */}
+            {busqueda.trim() && <p className="shrink-0 px-1 text-[11.5px] leading-[1.5] text-ink-3">{T.panel.buscarPie}</p>}
+          </>
+        )}
+
+        {vista === 'ajustes' && (
+          <>
+            {!ficha.activo && <AvisoPausado T={T} />}
+            {!mando && !enLlavero && (
+              <p className="shrink-0 px-1 text-[12px] leading-[1.55] text-ink-3">{T.panel.soloMirasAjustes}</p>
+            )}
+
+            {/* Con ficha en las dos redes, cuál se mira y se toca: cada una tiene
+                su precio, su estado y su texto en su propio registro. */}
+            {dosRedes && (
+              <div className="grid shrink-0 grid-cols-2 gap-2" role="radiogroup" aria-label={T.encargar.red}>
+                {CADENAS_DE_PANAL.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={redElegida === c}
+                    onClick={() => setRedElegida(c)}
+                    className={`pulsable tocable rounded-[12px] border py-2 text-[13px] font-semibold ${
+                      redElegida === c ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
+                    }`}
+                  >
+                    {nombreDeCadena(c)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {/* Los tres mandos. Debajo de cada título, lo que hay ahora en
+                palabras: antes iba el nombre de la función del contrato
+                (setActive…), que no le dice nada a quien no programa. Firman
+                en el registro de la red de esta ficha. */}
+            <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+              <Mando
+                icono="reloj"
+                titulo={T.panel.aceptarTrabajo}
+                pie={T.panel.aceptarPie(ficha.activo)}
+                mando={mando}
+                onTocar={() => setHoja('estado')}
+                derecha={
+                  <span
+                    className={`block h-6 w-[42px] rounded-full p-[3px] transition-colors ${
+                      ficha.activo ? 'bg-olive' : 'bg-line'
+                    }`}
+                  >
+                    <span
+                      className={`block h-[18px] w-[18px] rounded-full bg-ink transition-transform ${
+                        ficha.activo ? 'translate-x-[18px]' : ''
+                      }`}
+                    />
                   </span>
-                  {accion && (
-                    <button
-                      type="button"
-                      onClick={() => setAtender(t)}
-                      className="pulsable shrink-0 rounded-full bg-miel px-3 py-1.5 text-[12px] font-semibold text-noche"
-                    >
-                      {accion}
-                    </button>
-                  )}
-                  {mando && esBuzon(ficha.botUrl ?? null) && !esDelTablon(t.client) && (
-                    <button
-                      type="button"
-                      onClick={() => setConversacion(t)}
-                      aria-label={T.conversacion.boton}
-                      className="pulsable tocable -mr-1 flex h-9 w-9 shrink-0 items-center justify-center"
-                    >
-                      <Icono nombre="chat" tamano={17} color="#B7A8FC" />
-                    </button>
-                  )}
-                  {mando && t.status === ESTADO.Disputado && !esDelTablon(t.client) && (
-                    <button
-                      type="button"
-                      onClick={() => setPruebas(t)}
-                      aria-label={T.pruebas.boton}
-                      className="pulsable tocable -mr-1 flex h-9 w-9 shrink-0 items-center justify-center"
-                    >
-                      <Icono nombre="escudo" tamano={17} color="#C9653B" />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                }
+              />
+              <Mando
+                icono="cartera"
+                titulo={T.panel.precioPorEncargo}
+                pie={
+                  otrasMonedas.length > 0
+                    ? T.panel.precioTambien(otrasMonedas.map((o) => `${o.desde.toLocaleString(etiquetaIdioma())} ${o.symbol}`).join(' · '))
+                    : T.panel.precioSolo
+                }
+                mando={mando}
+                onTocar={() => setHoja('precio')}
+                derecha={
+                  <span className="font-mono text-[13px] text-ink-2">
+                    {monto(ficha.precio, simboloEn(ficha.moneda, cadenaFicha))} {simboloEn(ficha.moneda, cadenaFicha)}
+                  </span>
+                }
+              />
+              <Mando
+                icono="lapiz"
+                titulo={T.panel.fichaYEndpoint}
+                pie={T.panel.fichaPie}
+                mando={mando}
+                onTocar={() => setHoja('ficha')}
+                derecha={
+                  ficha.botUrl ? (
+                    <Icono nombre="check" tamano={14} color="#92A268" grosor={2.4} />
+                  ) : (
+                    <span className="flex items-center gap-1 text-[11.5px] text-terra">
+                      <Icono nombre="info" tamano={12} color="#C9653B" grosor={2.4} />
+                      {T.panel.sinEndpoint}
+                    </span>
+                  )
+                }
+              />
+            </div>
+
+            {!ficha.botUrl && (
+              <Nota tono="miel">
+                {T.panel.sinBotAntes} <span className="font-mono">bot:</span>
+                {T.panel.sinBotDespues}
+                {ficha.activo ? '' : T.panel.sinBotYPausado}.
+              </Nota>
+            )}
+
+            {/* Lo que la ficha dice ahora, tal cual está en la cadena: así se
+                ve qué se va a cambiar antes de abrir el editor. */}
+            <div className="shrink-0 rounded-[14px] border border-line p-3.5">
+              <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.panel.fichaAhora}</p>
+              <p className="seleccionable mt-1.5 font-mono text-[11.5px] leading-[1.5] text-ink-2 [overflow-wrap:anywhere]">
+                {resumirFicha(ficha.metadataURI) || '—'}
+              </p>
+            </div>
+          </>
         )}
       </Desplazable>
 
@@ -427,10 +625,11 @@ export default function PanelAgente(): React.ReactElement {
             // barrido— y mientras tanto la fila seguiría ofreciendo «Entregar»:
             // una segunda entrega pisaría en el buzón la que ya está anclada.
             const id = atender.id;
+            const cadenaDeEsta = atender.cadena;
             const ahora = BigInt(Math.floor(Date.now() / 1000));
             queryClient.setQueryData<TareaDeAgente[]>(claveDeTareas(dir), (lista) =>
               lista?.map((x) =>
-                x.id !== id
+                x.id !== id || x.cadena !== cadenaDeEsta
                   ? x
                   : hecho === 'aceptar'
                     ? { ...x, aceptada: true }
@@ -451,45 +650,212 @@ export default function PanelAgente(): React.ReactElement {
           onCerrar={() => setPruebas(null)}
         />
       )}
-      {hoja === 'cobrar' && pendiente && (
+      {hojaAbierta === 'cobrar' && pendiente && (
         <HojaCobrar
           pendiente={pendiente}
           persona={esFichaDePersona(ficha)}
-          onCerrar={() => setHoja(null)}
+          onCerrar={cerrarHoja}
           onHecho={() => void releerPendiente()}
         />
       )}
-      {hoja === 'precio' && (
+      {hojaAbierta === 'precio' && (
         <HojaPrecio
           cadena={cadenaFicha}
           precio={ficha.precio}
           moneda={ficha.moneda}
           conNiveles={leerNivelesDeMetadata(ficha.metadataURI).length > 0}
-          onCerrar={() => setHoja(null)}
+          onCerrar={cerrarHoja}
           onHecho={() => void releerFicha()}
         />
       )}
-      {hoja === 'estado' && (
+      {hojaAbierta === 'estado' && (
         <HojaEstado
           cadena={cadenaFicha}
           activo={ficha.activo}
           persona={esFichaDePersona(ficha)}
-          onCerrar={() => setHoja(null)}
+          onCerrar={cerrarHoja}
           onHecho={() => void releerFicha()}
         />
       )}
-      {hoja === 'ficha' && (
+      {hojaAbierta === 'ficha' && (
         <HojaFicha
           cadena={cadenaFicha}
           uri={ficha.metadataURI}
           direccion={dir}
           simbolo={simboloEn(ficha.moneda, cadenaFicha)}
           persona={esFichaDePersona(ficha)}
-          onCerrar={() => setHoja(null)}
+          onCerrar={cerrarHoja}
           onHecho={() => void releerFicha()}
         />
       )}
     </div>
+  );
+}
+
+/* ── un encargo de la lista ──────────────────────────────────────────────── */
+
+function FilaEncargo({
+  t,
+  mando,
+  botUrl,
+  ahoraS,
+  onAtender,
+  onConversacion,
+  onPruebas,
+  T,
+}: {
+  t: TareaDeAgente;
+  mando: boolean;
+  botUrl: string | null;
+  ahoraS: number;
+  onAtender: () => void;
+  onConversacion: () => void;
+  onPruebas: () => void;
+  T: Textos;
+}): React.ReactElement {
+  const e = pinta(t.status, T);
+  // Lo que le toca hacer a quien trabaja, con las reglas del contrato: así una
+  // persona entrega desde aquí sin pasar por la web. Las del tablón con
+  // reglas se llevan en el tablón.
+  const puede = mando && !esDelTablon(t.client) ? quePuede(t, ahoraS) : null;
+  const accion = puede?.aceptar ? T.entregar.botonAceptar : puede?.entregar && esBuzon(botUrl) ? T.entregar.entregar : null;
+  const simbolo = simboloEn(t.currency, t.cadena ?? activeChain.id);
+  return (
+    <div className="flex items-center gap-2.5 px-3.5 py-3">
+      <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: e.color }} />
+      <div className="min-w-0 grow">
+        <p className="truncate text-[13px]">{getTaskBrief(t.taskHash) ?? T.panel.encargoNumero(numeroVisible(t.id))}</p>
+        <p className="mt-0.5 text-[11px] text-ink-3">{puede?.aceptar ? T.panel.tPorAceptar : e.texto}</p>
+      </div>
+      {/* Con su moneda: «1» suelto no dice si fue 1 MON o 1 USDC. */}
+      <span className="shrink-0 font-mono text-[12.5px]" style={{ color: e.color }}>
+        {monto(t.amountWei, simbolo)} <span className="text-[11px] text-ink-3">{simbolo}</span>
+      </span>
+      {accion && (
+        <button
+          type="button"
+          onClick={onAtender}
+          className="pulsable shrink-0 rounded-full bg-miel px-3 py-1.5 text-[12px] font-semibold text-noche"
+        >
+          {accion}
+        </button>
+      )}
+      {mando && esBuzon(botUrl) && !esDelTablon(t.client) && (
+        <button
+          type="button"
+          onClick={onConversacion}
+          aria-label={T.conversacion.boton}
+          className="pulsable tocable -mr-1 flex h-9 w-9 shrink-0 items-center justify-center"
+        >
+          <Icono nombre="chat" tamano={17} color="#B7A8FC" />
+        </button>
+      )}
+      {mando && t.status === ESTADO.Disputado && !esDelTablon(t.client) && (
+        <button
+          type="button"
+          onClick={onPruebas}
+          aria-label={T.pruebas.boton}
+          className="pulsable tocable -mr-1 flex h-9 w-9 shrink-0 items-center justify-center"
+        >
+          <Icono nombre="escudo" tamano={17} color="#C9653B" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Un encargo que espera a que quien trabaja lo acepte.
+ *
+ * El dinero ya está en el depósito; lo que falta es el sí. Se dice el tiempo
+ * que queda porque al pasar el contrato ya no deja aceptar, y se dice la nota
+ * de siempre: aceptar es comprometerse a entregar en plazo. El botón abre la
+ * misma hoja que la lista (leer, aceptar o rechazar), no firma nada aquí.
+ */
+function TarjetaPorAceptar({
+  t,
+  ahoraS,
+  onAbrir,
+  T,
+}: {
+  t: TareaDeAgente;
+  ahoraS: number;
+  onAbrir: () => void;
+  T: Textos;
+}): React.ReactElement {
+  const simbolo = simboloEn(t.currency, t.cadena ?? activeChain.id);
+  const queda = t.acceptBy !== undefined ? Math.max(0, Number(t.acceptBy) - Math.floor(ahoraS)) : null;
+  return (
+    <div className="shrink-0 rounded-[16px] border border-monad/50 bg-monad/10 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-monad-mist">{T.panel.porAceptarTitulo}</p>
+        {queda !== null && (
+          <p className="shrink-0 text-[11.5px] font-semibold text-honey">
+            {T.panel.aceptarEn(Math.floor(queda / 3600), Math.max(1, Math.ceil((queda % 3600) / 60)))}
+          </p>
+        )}
+      </div>
+      <p className="mt-2 line-clamp-2 text-[14px] font-medium">
+        {getTaskBrief(t.taskHash) ?? T.panel.encargoNumero(numeroVisible(t.id))}
+      </p>
+      <p className="mt-1 font-mono text-[12.5px] text-ink-2">
+        {T.panel.yaEnDeposito(`${monto(t.amountWei, simbolo)} ${simbolo}`)}
+      </p>
+      <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">{T.entregar.aceptarNota}</p>
+      <button
+        type="button"
+        onClick={onAbrir}
+        className="pulsable tocable mt-3 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche shadow-miel"
+      >
+        {T.panel.verYAceptar}
+      </button>
+    </div>
+  );
+}
+
+function AvisoPausado({ T }: { T: Textos }): React.ReactElement {
+  return (
+    <div className="shrink-0 rounded-[14px] border border-terra/40 bg-terra/10 p-3.5">
+      <div className="flex items-center gap-2">
+        <Icono nombre="info" tamano={15} color="#C9653B" grosor={2.2} />
+        <p className="text-[13px] font-semibold text-terra">{T.panel.pausadoTitulo}</p>
+      </div>
+      <p className="mt-1.5 text-[12px] leading-[1.55] text-ink-2">{T.panel.pausadoTexto}</p>
+    </div>
+  );
+}
+
+function Cifra({ valor, rotulo }: { valor: string; rotulo: string }): React.ReactElement {
+  return (
+    <div className="rounded-[14px] border border-line bg-cream px-3 py-3">
+      <p className="font-mono text-[18px] font-medium leading-none text-ink">{valor}</p>
+      <p className="mt-1.5 text-[11px] leading-[1.35] text-ink-3">{rotulo}</p>
+    </div>
+  );
+}
+
+function Chip({
+  puesto,
+  onElegir,
+  texto,
+  color,
+}: {
+  puesto: boolean;
+  onElegir: () => void;
+  texto: string;
+  color?: string;
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      onClick={onElegir}
+      className={`pulsable flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] ${
+        puesto ? 'border-honey bg-honey-soft font-semibold text-honey' : 'border-line text-ink-3'
+      }`}
+    >
+      {color && <span className="h-2 w-2 rounded-full" style={{ background: color }} />}
+      {texto}
+    </button>
   );
 }
 
@@ -1023,7 +1389,7 @@ function Mando({
   onTocar,
   derecha,
 }: {
-  icono: 'reloj' | 'cartera' | 'fuera';
+  icono: 'reloj' | 'cartera' | 'fuera' | 'lapiz';
   titulo: string;
   pie: string;
   mando: boolean;

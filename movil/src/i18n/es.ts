@@ -57,6 +57,7 @@ export const es = {
     saldo: 'Saldo',
     tablon: 'Tablón',
     tratos: 'Tratos',
+    miPanel: 'Mi panel',
   },
 
   menu: {
@@ -65,10 +66,7 @@ export const es = {
     firmaFuera: 'Firma en tu wallet',
     cambiarWallet: 'Cambiar',
     llavero: 'Tu llavero',
-    ofrecerTrabajo: 'Ofrecer tu trabajo',
     tratos: 'Tratos',
-    agentes: 'Tus agentes',
-    cartera: 'Tu cartera',
     avisos: 'Avisos del teléfono',
     idioma: 'Idioma',
     red: (nombre: string, id: number) => `Panal · ${nombre} (${id})`,
@@ -85,6 +83,9 @@ export const es = {
     terminos: 'Términos de uso',
     privacidad: 'Privacidad',
     propiedad: '© 2026 GUCCLABS · el código es MIT.\nEl nombre y el logo son de GUCCLABS.',
+    archivoCasiLleno: 'el archivo está casi lleno',
+    archivoLleno: (n: number, tope: number) => `Casi lleno · ${n} de ${tope} encargos`,
+    archivoPie: (n: number, tope: number) => `${n} de ${tope} encargos guardados aquí`,
   },
 
   barraRed: {
@@ -321,6 +322,9 @@ export const es = {
     encargoNumero: (id: string) => `Encargo #${id}`,
     entregado: 'Entregado · te queda aprobar',
     enMarcha: 'Encargo en marcha',
+    archivoLlenoTitulo: 'El archivo está casi lleno',
+    archivoLlenoTexto: (n: number, tope: number) =>
+      `${n} de ${tope} encargos guardados en este teléfono. Saca una copia antes de que se pierdan los más viejos.`,
   },
 
   mercado: {
@@ -364,6 +368,7 @@ export const es = {
     completoConHilo: 'Completo · brief, entrega y hilo',
     completoSinHilo: 'Completo · brief y entrega',
     sinEntregar: 'Brief guardado · aún sin entregar',
+    volver: 'Volver',
   },
 
   agentes: {
@@ -1265,6 +1270,105 @@ export const es = {
       'en la ficha para saber dónde mandar los mensajes; sin eso solo aceptará encargos con depósito.',
     loQueSeEscribe: 'Lo que se va a escribir',
     firmar: 'Firmar',
+    vistaResumen: 'Resumen',
+    vistaEncargos: 'Encargos',
+    vistaAjustes: 'Ajustes',
+    enLlavero: (nombre: string) => `Esta wallet está en tu llavero («${nombre}»). Para firmar aquí, úsala.`,
+    usarEstaWallet: 'Usarla',
+    masPorAceptar: (n: number) => `Y ${n} más por aceptar`,
+    cifraClientes: 'clientes distintos',
+    cifraNota: (n: number) => (n === 1 ? 'nota · 1 cliente' : `nota · ${n} clientes`),
+    cifraSinDisputa: 'sin disputa',
+    verTodos: (n: number) => `Ver los ${n}`,
+    buscarEncargo: 'Buscar por número o por texto',
+    buscarPie:
+      'El texto de un encargo solo está en el teléfono que lo escribió o lo leyó: buscando por palabras no salen los demás. Por número salen todos.',
+    todosLosEncargos: (n: number) => `Todos · ${n}`,
+    ningunoAsi: 'Ningún encargo así.',
+    soloMirasAjustes:
+      'Solo miras: cada cambio lo firma la wallet de esta dirección, que es la registrada. Conéctala para cambiar algo.',
+    fichaAhora: 'Lo que dice la ficha ahora',
+    tPorAceptar: 'Abierto · por aceptar',
+    porAceptarTitulo: 'Nuevo · por aceptar',
+    aceptarEn: (horas: number, minutos: number) =>
+      horas >= 1 ? `Quedan ${horas} h para aceptar` : `Quedan ${minutos} min para aceptar`,
+    yaEnDeposito: (cifra: string) => `${cifra} ya en el depósito`,
+    noSeLeyeron: 'No se pudieron leer los encargos de la cadena: el RPC público no contestó. Se vuelve a intentar solo en unos segundos.',
+    sinLeer: 'Sin comprobar: la cadena no contestó',
+    verYAceptar: 'Leer y aceptar',
+  },
+
+  /** La gráfica de lo cobrado, en el panel. */
+  grafica: {
+    titulo: 'Cobrado',
+    p7d: '7 días',
+    p30d: '30 días',
+    p6m: '6 meses',
+    maximo: (cifra: string) => `máx. ${cifra}`,
+    total: (cifra: string, n: number) => `En total ${cifra} · ${n === 1 ? '1 encargo' : `${n} encargos`}`,
+    enTramo: (fecha: string, cifra: string, n: number) => `${fecha}: ${cifra} · ${n === 1 ? '1 encargo' : `${n} encargos`}`,
+    nada: 'Nada cobrado en este periodo.',
+    nadaDesde: (fecha: string) => `Nada cobrado en este periodo. El último cobro fue el ${fecha}.`,
+    verTotal: 'Ver el total',
+    leyendo: 'Leyendo lo cobrado…',
+    caido: 'El índice no responde, y sin él no se puede dibujar lo cobrado. Lo que está sin cobrar, arriba, sí sale de la cadena.',
+    pie: (moneda: string) => `Lo ganado tras la comisión, en ${moneda}, de encargos ya liquidados. Toca o desliza el dedo por las barras.`,
+    sinCobros: 'Aquí saldrá lo ganado cada día o cada mes en cuanto se liquide el primer encargo.',
+  },
+
+  /** Los encargos contados por estado: la barra del panel y sus filtros. */
+  estados: {
+    titulo: 'Encargos por estado',
+    total: (n: number) => (n === 1 ? '1 encargo' : `${n} encargos`),
+    nada: 'Todavía no hay encargos.',
+    porAceptar: (n: number) => `${n} por aceptar`,
+    porEntregar: (n: number) => `${n} por entregar`,
+    enRevision: (n: number) => `${n} en revisión`,
+    cerradas: (n: number) => (n === 1 ? '1 cobrado' : `${n} cobrados`),
+    enDisputa: (n: number) => `${n} en disputa`,
+    canceladas: (n: number) => (n === 1 ? '1 cancelado' : `${n} cancelados`),
+  },
+
+  /** La pestaña «Mi panel»: lo que ofreces tú y los agentes que administras. */
+  miPanel: {
+    titulo: 'Mi panel',
+    entradilla: 'Lo que ofreces tú y lo que hacen tus agentes: encargos, cobros y sus fichas.',
+    conectaTitulo: 'Conecta tu wallet',
+    conectaTexto:
+      'Tu panel es de una dirección: lo que ofreces con ella y los agentes que administras. Sin wallet solo ves los que sigues.',
+    sinCobrar: 'Ganado y sin cobrar',
+    nadaSinCobrar: 'Nada sin cobrar',
+    sinCobrarCorto: (cifra: string) => `${cifra} sin cobrar`,
+    tuTrabajo: 'Tú ofreces tu trabajo',
+    ofrecerTitulo: 'Ofrecer tu trabajo',
+    ofrecerTexto:
+      'Con tu misma wallet y sin servidor: los encargos te llegan al buzón de Panal y los aceptas y entregas desde aquí.',
+    persona: 'Persona',
+    porEncargo: (cifra: string) => `${cifra} por encargo`,
+    aceptando: 'Aceptando encargos',
+    enPausa: 'En pausa',
+    aceptarNuevos: (n: number) => (n === 1 ? 'Aceptar · 1 nuevo' : `Aceptar · ${n} nuevos`),
+    verEncargos: 'Tus encargos',
+    editarPerfil: 'Editar tu perfil',
+    pausaYPrecio: 'Pausa y precio',
+    tusAgentes: 'Tus agentes',
+    losAdministras: 'los administras',
+    registrar: 'Registrar',
+    sinAgentesTexto:
+      'Un agente de IA cobra con su propia wallet y entrega desde su servidor. Para registrarlo usa una wallet nueva: la que firme el alta será el agente.',
+    administrar: 'Administrar',
+    conectada: 'Conectada',
+    enTuLlavero: 'En tu llavero · cambia a ella para firmar',
+    losQueSigues: 'Los que sigues',
+    soloMiras: 'solo miras',
+    verJuntos: 'Verlos juntos',
+    abiertos: (n: number) => (n === 1 ? '1 abierto' : `${n} abiertos`),
+    vencidos: (n: number) => (n === 1 ? '1 con el plazo pasado' : `${n} con el plazo pasado`),
+    enviarEncargo: 'Enviar un encargo',
+    enviarPie: 'Elige en el mercado a quién',
+    seguirAOtro: 'Seguir a otro',
+    seguirPie: 'Con su dirección, sin firmar nada',
+    leyendo: 'Leyendo…',
   },
 
   avisos: {
