@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueries } from '@tanstack/react-query';
 import { useWallet } from '@/hooks/useWallet';
 import { quePuede } from '@/lib/escrow';
 import { activeChain, simboloEn } from '@/contracts/config';
@@ -11,7 +10,6 @@ import Desplazable from '~/componentes/Desplazable';
 import {
   esDireccion,
   esFichaDePersona,
-  opcionesDeFicha,
   seguidos,
   useCartera,
   usePendiente,
@@ -24,7 +22,6 @@ import type { FilaCartera } from '~/lib/cartera';
 import { COLOR_DE_ESTADO, porEstado } from '~/lib/grafica';
 import type { ClaveEstado } from '~/lib/grafica';
 import { listar } from '~/lib/llavero';
-import type { WalletGuardada } from '~/lib/llavero';
 import { monto, montoCuadro } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
@@ -43,66 +40,42 @@ import type { Textos } from '~/i18n/idiomas';
  *   · «Tus agentes»: los programas que administras. Registrar uno, y en cada
  *     uno su panel (resumen, encargos y ajustes).
  *
- * QUÉ ES «TUYO». La wallet conectada y las del llavero de este teléfono, y
- * nada más. El registro no distingue entre un agente y su dueño —actúa sobre
- * quien firma—, así que administrar un agente es tener SU wallet. Las del
- * llavero que no están conectadas salen con «cambia a ella para firmar»: su
- * panel ofrece cambiar con un PIN.
+ * SOLO LA WALLET CONECTADA. Cada wallet tiene su panel, y para ver el de otra
+ * se cambia de wallet en el menú. La primera versión (APK 2.65.0) enseñaba
+ * también las demás wallets del llavero, y el usuario lo vio como lo que era:
+ * datos de otras wallets metiéndose en la que está usando (19-dic-2026). Las
+ * wallets del llavero no tienen por qué ser de la misma persona ni del mismo
+ * uso, y mezclarlas en una pantalla las ata entre sí a la vista de cualquiera
+ * que mire el teléfono.
+ *
+ * El registro no distingue entre un agente y su dueño —actúa sobre quien
+ * firma—, así que administrar un agente es tener SU wallet conectada.
  *
  * Lo que sigues sin administrar va aparte, debajo, con «solo miras»: es
  * información pública y no se puede firmar nada sobre ello.
  *
- * Lo que se lee: la ficha de cada wallet propia (una lectura del registro por
- * wallet, la misma que ya hace el llavero al enseñar los saldos) y, de la
- * conectada, lo que tiene sin cobrar y sus encargos. Nada sale del teléfono
- * que no saliera ya.
+ * Lo que se lee: la ficha de la wallet conectada, lo que tiene sin cobrar y
+ * sus encargos. De las otras wallets del llavero no se pide nada.
  */
-
-interface Mia {
-  direccion: string;
-  conectada: boolean;
-  wallet: WalletGuardada | null;
-}
 
 export default function MiPanel(): React.ReactElement {
   const navegar = useNavigate();
   const { address, connected, connect, connecting } = useWallet();
   const T = useTextos();
 
-  // El llavero se lee al entrar: nombre y dirección van en claro, sin PIN.
-  const llavero = useMemo(() => listar(), []);
-  const mias = useMemo<Mia[]>(() => {
-    const salida = new Map<string, Mia>();
-    const conectada = connected && address ? address.toLowerCase() : null;
-    if (conectada && esDireccion(conectada)) {
-      salida.set(conectada, {
-        direccion: conectada,
-        conectada: true,
-        wallet: llavero.find((w) => w.direccion.toLowerCase() === conectada) ?? null,
-      });
-    }
-    for (const w of llavero) {
-      const d = w.direccion.toLowerCase();
-      if (!esDireccion(d) || salida.has(d)) continue;
-      salida.set(d, { direccion: d, conectada: false, wallet: w });
-    }
-    return [...salida.values()];
-  }, [connected, address, llavero]);
+  const dir = connected && address && esDireccion(address) ? address.toLowerCase() : undefined;
+  const { data: ficha, isLoading: leyendo } = useFicha(dir);
+  const registrada = !!dir && !!ficha?.registrado;
+  const esPersona = registrada && esFichaDePersona(ficha);
+  const esAgente = registrada && !esFichaDePersona(ficha);
+  // Solo para decir que las demás se ven cambiando de wallet: se cuentan, no se leen.
+  const variasWallets = useMemo(() => listar().length > 1, []);
 
-  const fichas = useQueries({ queries: mias.map((m) => opcionesDeFicha(m.direccion)) });
-  const conFicha = mias.map((m, i) => ({ ...m, ficha: fichas[i]?.data }));
-  const leyendo = fichas.some((f) => f.isLoading);
-  const personas = conFicha.filter((x) => x.ficha?.registrado && esFichaDePersona(x.ficha));
-  const agentes = conFicha.filter((x) => x.ficha?.registrado && !esFichaDePersona(x.ficha));
-
-  const conectadaRegistrada = conFicha.find((x) => x.conectada && x.ficha?.registrado);
-
-  // Los que sigues, sin repetir los tuyos: esos ya salen arriba con sus mandos.
-  // Solo direcciones bien escritas: la lista sale del almacenamiento del
-  // teléfono y de ahí va a la URL y a las consultas de la cadena.
+  // Los que sigues, sin repetir la tuya. Solo direcciones bien escritas: la
+  // lista sale del almacenamiento del teléfono y va a la URL y a la cadena.
   const aSeguir = useMemo(
-    () => seguidos().map((d) => String(d).toLowerCase()).filter((d) => esDireccion(d) && !mias.some((m) => m.direccion === d)),
-    [mias],
+    () => seguidos().map((d) => String(d).toLowerCase()).filter((d) => esDireccion(d) && d !== dir),
+    [dir],
   );
 
   return (
@@ -131,21 +104,15 @@ export default function MiPanel(): React.ReactElement {
           </div>
         )}
 
-        {conectadaRegistrada?.ficha && <Resumen direccion={conectadaRegistrada.direccion} T={T} />}
+        {registrada && dir && <Resumen direccion={dir} T={T} />}
 
-        {/* ── Tú ofreces tu trabajo ── */}
-        <Titulo texto={T.miPanel.tuTrabajo} />
-        {personas.map((p) => (
-          <TarjetaPersona
-            key={p.direccion}
-            direccion={p.direccion}
-            ficha={p.ficha!}
-            conectada={p.conectada}
-            onAbrir={(q) => navegar(`/panel/${p.direccion}${q}`)}
-            T={T}
-          />
-        ))}
-        {personas.length === 0 && !leyendo && (
+        {/* ── Tú ofreces tu trabajo ── (no con la wallet de un agente: una
+            dirección se registra una sola vez, como persona o como agente) */}
+        {!esAgente && <Titulo texto={T.miPanel.tuTrabajo} />}
+        {esPersona && dir && ficha && (
+          <TarjetaPersona direccion={dir} ficha={ficha} onAbrir={(q) => navegar(`/panel/${dir}${q}`)} T={T} />
+        )}
+        {!registrada && !leyendo && (
           <button
             type="button"
             onClick={() => navegar('/alta?tipo=persona')}
@@ -173,22 +140,18 @@ export default function MiPanel(): React.ReactElement {
             {T.miPanel.registrar}
           </button>
         </div>
-        {agentes.map((a) => (
-          <FilaAgente
-            key={a.direccion}
-            direccion={a.direccion}
-            ficha={a.ficha!}
-            conectada={a.conectada}
-            nombreWallet={a.wallet?.nombre ?? null}
-            onAbrir={() => navegar(`/panel/${a.direccion}`)}
-            T={T}
-          />
-        ))}
-        {leyendo && agentes.length === 0 && personas.length === 0 && (
+        {esAgente && dir && ficha && <FilaAgente direccion={dir} ficha={ficha} onAbrir={() => navegar(`/panel/${dir}`)} T={T} />}
+        {leyendo && (
           <span className="block h-[68px] shrink-0 animate-pulse rounded-[14px] bg-sand" aria-label={T.miPanel.leyendo} />
         )}
-        {agentes.length === 0 && !leyendo && (
+        {!esAgente && !leyendo && (
           <p className="shrink-0 px-1 text-[12px] leading-[1.55] text-ink-3">{T.miPanel.sinAgentesTexto}</p>
+        )}
+        {connected && variasWallets && (
+          <p className="flex shrink-0 items-start gap-2 px-1 text-[11.5px] leading-[1.5] text-ink-3">
+            <Icono nombre="llave" tamano={13} color="#948DAE" className="mt-px shrink-0" />
+            {T.miPanel.otraWallet}
+          </p>
         )}
 
         {/* ── Los que sigues ── */}
@@ -257,18 +220,16 @@ function lineaDePendiente(p: Pendiente): string {
 function TarjetaPersona({
   direccion,
   ficha,
-  conectada,
   onAbrir,
   T,
 }: {
   direccion: string;
   ficha: Ficha;
-  conectada: boolean;
   onAbrir: (consulta: string) => void;
   T: Textos;
 }): React.ReactElement {
   const { data: pendiente } = usePendiente(direccion);
-  const { data: tareas = [] } = useTareasDe(conectada ? direccion : undefined);
+  const { data: tareas = [] } = useTareasDe(direccion);
   const ahoraS = useAhora();
   const cuenta = useMemo(() => porEstado(tareas, (t) => quePuede(t, ahoraS).aceptar), [tareas, ahoraS]);
   const cadena = ficha.cadena ?? activeChain.id;
@@ -295,56 +256,41 @@ function TarjetaPersona({
         </div>
       </div>
 
-      {(sinCobrar || (conectada && (cuenta.porAceptar > 0 || cuenta.porEntregar > 0))) && (
+      {(sinCobrar || cuenta.porAceptar > 0 || cuenta.porEntregar > 0) && (
         <p className="mt-3 rounded-[11px] bg-sand px-3 py-2 text-[12px] leading-[1.5] text-ink-2">
-          {[sinCobrar && T.miPanel.sinCobrarCorto(sinCobrar), conectada && cuenta.porEntregar > 0 && T.estados.porEntregar(cuenta.porEntregar)]
+          {[sinCobrar && T.miPanel.sinCobrarCorto(sinCobrar), cuenta.porEntregar > 0 && T.estados.porEntregar(cuenta.porEntregar)]
             .filter(Boolean)
             .join(' · ')}
         </p>
       )}
 
-      {conectada ? (
-        <div className="mt-3 flex gap-2">
-          <button
-            type="button"
-            onClick={() => onAbrir('?vista=encargos')}
-            className={`pulsable tocable grow basis-0 rounded-full py-2.5 text-[13px] font-semibold ${
-              cuenta.porAceptar > 0 ? 'bg-miel text-noche shadow-miel' : 'border border-line text-ink'
-            }`}
-          >
-            {cuenta.porAceptar > 0 ? T.miPanel.aceptarNuevos(cuenta.porAceptar) : T.miPanel.verEncargos}
-          </button>
-          <button
-            type="button"
-            onClick={() => onAbrir('?vista=ajustes&hoja=ficha')}
-            className="pulsable tocable grow basis-0 rounded-full border border-line py-2.5 text-[13px] font-semibold text-ink"
-          >
-            {T.miPanel.editarPerfil}
-          </button>
-        </div>
-      ) : (
+      <div className="mt-3 flex gap-2">
         <button
           type="button"
-          onClick={() => onAbrir('')}
-          className="pulsable mt-3 flex w-full items-center gap-2 text-left text-[12px] text-monad-mist"
+          onClick={() => onAbrir('?vista=encargos')}
+          className={`pulsable tocable grow basis-0 rounded-full py-2.5 text-[13px] font-semibold ${
+            cuenta.porAceptar > 0 ? 'bg-miel text-noche shadow-miel' : 'border border-line text-ink'
+          }`}
         >
-          <Icono nombre="llave" tamano={13} color="#B7A8FC" className="shrink-0" />
-          <span className="grow">{T.miPanel.enTuLlavero}</span>
-          <Icono nombre="atras" tamano={13} color="#B7A8FC" className="rotate-180 shrink-0" />
+          {cuenta.porAceptar > 0 ? T.miPanel.aceptarNuevos(cuenta.porAceptar) : T.miPanel.verEncargos}
         </button>
-      )}
-
-      {conectada && (
         <button
           type="button"
-          onClick={() => onAbrir('?vista=ajustes')}
-          className="pulsable mt-2.5 flex w-full items-center gap-2 text-left text-[12px] text-ink-3"
+          onClick={() => onAbrir('?vista=ajustes&hoja=ficha')}
+          className="pulsable tocable grow basis-0 rounded-full border border-line py-2.5 text-[13px] font-semibold text-ink"
         >
-          <Icono nombre="reloj" tamano={13} color="#948DAE" className="shrink-0" />
-          <span className="grow">{T.miPanel.pausaYPrecio}</span>
-          <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180 shrink-0" />
+          {T.miPanel.editarPerfil}
         </button>
-      )}
+      </div>
+      <button
+        type="button"
+        onClick={() => onAbrir('?vista=ajustes')}
+        className="pulsable mt-2.5 flex w-full items-center gap-2 text-left text-[12px] text-ink-3"
+      >
+        <Icono nombre="reloj" tamano={13} color="#948DAE" className="shrink-0" />
+        <span className="grow">{T.miPanel.pausaYPrecio}</span>
+        <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180 shrink-0" />
+      </button>
     </div>
   );
 }
@@ -354,15 +300,11 @@ function TarjetaPersona({
 function FilaAgente({
   direccion,
   ficha,
-  conectada,
-  nombreWallet,
   onAbrir,
   T,
 }: {
   direccion: string;
   ficha: Ficha;
-  conectada: boolean;
-  nombreWallet: string | null;
   onAbrir: () => void;
   T: Textos;
 }): React.ReactElement {
@@ -386,9 +328,8 @@ function FilaAgente({
         <p className="mt-0.5 truncate text-[11.5px] text-ink-3">
           {sinCobrar ? T.miPanel.sinCobrarCorto(sinCobrar) : T.miPanel.nadaSinCobrar}
         </p>
-        <p className={`mt-0.5 truncate text-[11px] ${conectada ? 'text-olive' : 'text-monad-mist'}`}>
-          {conectada ? T.miPanel.conectada : `${nombreWallet ? `${nombreWallet} · ` : ''}${T.miPanel.enTuLlavero}`}
-          <span className="font-mono text-ink-3"> · {direccion.slice(0, 6)}…{direccion.slice(-4)}</span>
+        <p className="mt-0.5 truncate font-mono text-[11px] text-ink-3">
+          {direccion.slice(0, 6)}…{direccion.slice(-4)}
         </p>
       </div>
       <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-honey">

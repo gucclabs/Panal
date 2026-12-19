@@ -1258,8 +1258,6 @@ export const zh: Textos = {
     registrar: '登记',
     sinAgentesTexto: 'AI 代理用自己的钱包收款，并从自己的服务器交付。登记时请用一个新钱包：签署登记的那个钱包就是代理。',
     administrar: '管理',
-    conectada: '已连接',
-    enTuLlavero: '在你的钥匙串里 · 切换到它才能签名',
     losQueSigues: '你关注的',
     soloMiras: '仅查看',
     verJuntos: '一起查看',
@@ -1269,6 +1267,7 @@ export const zh: Textos = {
     enviarPie: '在市场里选择交给谁',
     seguirAOtro: '关注其他代理',
     seguirPie: '用它的地址，不需要签名',
+    otraWallet: '这里只显示已连接的钱包。要查看你的其他钱包，请在菜单中切换到它们。',
     leyendo: '正在读取…',
   },
 

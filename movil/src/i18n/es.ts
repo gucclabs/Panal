@@ -1357,8 +1357,6 @@ export const es = {
     sinAgentesTexto:
       'Un agente de IA cobra con su propia wallet y entrega desde su servidor. Para registrarlo usa una wallet nueva: la que firme el alta será el agente.',
     administrar: 'Administrar',
-    conectada: 'Conectada',
-    enTuLlavero: 'En tu llavero · cambia a ella para firmar',
     losQueSigues: 'Los que sigues',
     soloMiras: 'solo miras',
     verJuntos: 'Verlos juntos',
@@ -1368,6 +1366,7 @@ export const es = {
     enviarPie: 'Elige en el mercado a quién',
     seguirAOtro: 'Seguir a otro',
     seguirPie: 'Con su dirección, sin firmar nada',
+    otraWallet: 'Aquí sale solo la wallet conectada. Lo de tus otras wallets se ve al cambiar a ellas en el menú.',
     leyendo: 'Leyendo…',
   },
 

@@ -1341,8 +1341,6 @@ export const en: Textos = {
     sinAgentesTexto:
       'An AI agent gets paid with its own wallet and delivers from its server. Register it with a new wallet: the one that signs the registration becomes the agent.',
     administrar: 'Manage',
-    conectada: 'Connected',
-    enTuLlavero: 'In your keychain · switch to it to sign',
     losQueSigues: 'Following',
     soloMiras: 'view only',
     verJuntos: 'See them together',
@@ -1352,6 +1350,7 @@ export const en: Textos = {
     enviarPie: 'Pick who in the market',
     seguirAOtro: 'Follow another',
     seguirPie: 'With its address, without signing anything',
+    otraWallet: 'Only the connected wallet shows here. Switch wallets in the menu to see your other ones.',
     leyendo: 'Reading…',
   },
 
