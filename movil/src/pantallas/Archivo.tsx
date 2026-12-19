@@ -11,7 +11,7 @@ import { armar, salud } from '@/lib/expedientes';
 import type { Expediente } from '@/lib/expedientes';
 import { guardarCopia, todoAHtml } from '~/lib/copia';
 import { monto, cuando } from '~/lib/formato';
-import Menu from '~/componentes/Menu';
+import { INICIO } from '~/lib/canal';
 import { useTextos, textos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
@@ -244,17 +244,33 @@ function primeraLinea(texto: string): string {
   return l.length > 68 ? `${l.slice(0, 68)}…` : l;
 }
 
+/**
+ * Con «Volver» y sin menú: desde el 19-dic-2026 el archivo se abre desde el
+ * menú (o desde el aviso de los chats) y ya no es una pestaña. Si se llegó sin
+ * nada detrás —un enlace—, volver lleva al inicio en vez de a ninguna parte.
+ */
 function Cabecera(): React.ReactElement {
   const T = useTextos();
+  const navegar = useNavigate();
+  const volver = (): void => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navegar(-1);
+    else navegar(INICIO, { replace: true });
+  };
   return (
-    <header className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-5">
-      <div className="min-w-0">
-        <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">
-          {T.archivo.titulo}
-        </h1>
-        <p className="mt-0.5 text-[12.5px] text-ink-3">{T.archivo.subtitulo}</p>
+    <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
+      <button
+        type="button"
+        onClick={volver}
+        className="pulsable tocable -ml-1 flex h-9 w-9 shrink-0 items-center justify-center"
+        aria-label={T.archivo.volver}
+      >
+        <Icono nombre="atras" tamano={19} color="#F2EFFA" />
+      </button>
+      <div className="min-w-0 grow">
+        <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">{T.archivo.titulo}</h1>
+        <p className="truncate text-[11.5px] text-ink-3">{T.archivo.subtitulo}</p>
       </div>
-      <Menu />
     </header>
   );
 }

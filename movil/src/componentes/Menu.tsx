@@ -11,6 +11,7 @@ import { instalador, useInstalador } from '~/lib/instalador';
 import { useCambio } from '~/lib/cambio';
 import { abrirFuera } from '~/lib/wallets';
 import { SIN_PAGOS } from '~/lib/canal';
+import { salud } from '@/lib/expedientes';
 import { IDIOMAS, cambiarIdioma, useIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -34,19 +35,34 @@ import type { Textos } from '~/i18n/idiomas';
 export default function Menu(): React.ReactElement {
   const [abierto, setAbierto] = useState(false);
   const T = useTextos();
+  /**
+   * El archivo casi lleno se dice en el propio botón, con un punto: desde que
+   * «Archivo» no es una pestaña, un aviso que solo saliera al abrir el menú
+   * no lo vería nadie a tiempo. Se mira al montar y al cerrar el menú (por si
+   * se acaba de sacar la copia): `salud()` lee localStorage, es barato.
+   */
+  const [lleno, setLleno] = useState(() => salud().apretado);
 
   return (
     <>
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        aria-label={T.comun.menu}
-        className="pulsable tocable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line"
+        aria-label={lleno ? `${T.comun.menu} · ${T.menu.archivoCasiLleno}` : T.comun.menu}
+        className="pulsable tocable relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line"
       >
         <Icono nombre="menu" tamano={18} color="#C8C3DC" grosor={1.9} />
+        {lleno && <span className="absolute right-[7px] top-[7px] h-2.5 w-2.5 rounded-full border-2 border-paper bg-honey" />}
       </button>
 
-      {abierto && <Panel onCerrar={() => setAbierto(false)} />}
+      {abierto && (
+        <Panel
+          onCerrar={() => {
+            setAbierto(false);
+            setLleno(salud().apretado);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -199,14 +215,15 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
             </>
           ) : (
             <>
+          {/* El archivo, primero: dejó la barra de abajo para hacer sitio a
+              «Mi panel», y con él casi lleno es lo que hay que ver antes. */}
+          <FilaArchivo onClick={() => ir('/archivo')} T={T} />
           <Fila icono="llave" texto={T.menu.llavero} onClick={() => ir('/llavero')} />
           {/* Un trato es pagar por el escrow: en la versión de Play no hay. */}
           {/* Los tratos están ya en la barra de abajo; aquí, el tablón, que dejó su sitio. */}
           {!SIN_PAGOS && <Fila icono="tablon" texto={T.pestanas.tablon} onClick={() => ir('/tablon')} />}
-          {/* Una persona que ofrece su trabajo entra aquí, no por «Tus agentes». */}
-          <Fila icono="mas" texto={T.menu.ofrecerTrabajo} onClick={() => ir('/alta?tipo=persona')} />
-          <Fila icono="hexagono" texto={T.menu.agentes} onClick={() => ir('/agentes')} />
-          <Fila icono="cartera" texto={T.menu.cartera} onClick={() => ir('/cartera')} />
+          {/* «Ofrecer tu trabajo», «Tus agentes» y «Tu cartera» viven ahora en
+              la pestaña «Mi panel», con todo lo de quien trabaja junto. */}
 
           <button
             type="button"
@@ -403,6 +420,31 @@ function Fila({
     >
       <Icono nombre={icono} tamano={17} color="#948DAE" className="shrink-0" />
       <span className="grow text-[13.5px]">{texto}</span>
+      <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180" />
+    </button>
+  );
+}
+
+/**
+ * La fila del archivo: con cuántos encargos guarda el teléfono y, si está casi
+ * lleno, en miel y con su punto, como el botón del menú.
+ */
+function FilaArchivo({ onClick, T }: { onClick: () => void; T: Textos }): React.ReactElement {
+  const s = salud();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="pulsable flex w-full items-center gap-3 px-4 py-3 text-left"
+    >
+      <Icono nombre="carpeta" tamano={17} color={s.apretado ? '#E29A2E' : '#948DAE'} className="shrink-0" />
+      <span className="min-w-0 grow">
+        <span className="block text-[13.5px]">{T.pestanas.archivo}</span>
+        <span className={`block text-[11px] ${s.apretado ? 'text-honey' : 'text-ink-3'}`}>
+          {s.apretado ? T.menu.archivoLleno(s.briefs, s.briefsTope) : T.menu.archivoPie(s.briefs, s.briefsTope)}
+        </span>
+      </span>
+      {s.apretado && <span className="h-2 w-2 shrink-0 rounded-full bg-honey" />}
       <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180" />
     </button>
   );

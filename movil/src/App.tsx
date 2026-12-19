@@ -9,6 +9,7 @@ import Saldo from '~/pantallas/Saldo';
 import Hilo from '~/pantallas/Hilo';
 import Agente from '~/pantallas/Agente';
 import Archivo from '~/pantallas/Archivo';
+import MiPanel from '~/pantallas/MiPanel';
 import Expediente from '~/pantallas/Expediente';
 import Llavero from '~/pantallas/Llavero';
 import Agentes from '~/pantallas/Agentes';
@@ -81,8 +82,9 @@ function useEnlacesDeTrato(): void {
 
 /** Las rutas con pestañas abajo. Un hilo o una ficha ocupan la pantalla entera. */
 // El tablón conserva la barra aunque ya no sea una pestaña (se llega desde el
-// mercado y el menú): así se sale de él a cualquier sitio de un toque.
-const CON_PESTANAS = ['/chats', '/mercado', '/tablon', '/tratos', '/archivo', '/saldo'];
+// mercado y el menú): así se sale de él a cualquier sitio de un toque. El
+// archivo, desde que vive en el menú, se abre a pantalla entera con «Volver».
+const CON_PESTANAS = ['/chats', '/mercado', '/tablon', '/tratos', '/mi-panel', '/saldo'];
 
 export default function App(): React.ReactElement {
   const { pathname } = useLocation();
@@ -107,6 +109,7 @@ export default function App(): React.ReactElement {
           <Route path="/mercado" element={<Mercado />} />
           <Route path="/tablon" element={<Tablon />} />
           <Route path="/archivo" element={<Archivo />} />
+          <Route path="/mi-panel" element={<MiPanel />} />
           <Route path="/expediente/:id" element={<Expediente />} />
           <Route path="/saldo" element={<Saldo />} />
           <Route path="/llavero" element={<Llavero />} />

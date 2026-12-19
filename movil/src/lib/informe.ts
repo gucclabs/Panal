@@ -46,8 +46,12 @@ export async function traerEventos(): Promise<IndexedEvent[]> {
 }
 
 export async function traerTareas(direccion: string): Promise<TareaIndexada[]> {
+  // Solo una dirección bien escrita llega a la URL: viene de la ruta, y sin
+  // esto `0x…&role=client` cambiaría lo que se le pregunta al indexador.
+  const dir = direccion.trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(dir)) return [];
   const res = await fetch(
-    `${INDEXER_URL}/index/tasks?address=${direccion}&role=worker&limit=200&v=all`,
+    `${INDEXER_URL}/index/tasks?address=${encodeURIComponent(dir)}&role=worker&limit=200&v=all`,
   );
   if (!res.ok) return [];
   const datos = (await res.json()) as { tasks: TareaIndexada[] };

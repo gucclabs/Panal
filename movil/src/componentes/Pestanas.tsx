@@ -6,13 +6,16 @@ import { SIN_PAGOS } from '~/lib/canal';
 import { vibrar } from '~/lib/tacto';
 
 /**
- * Cuatro pestañas. La web tiene nueve rutas; aquí no cabe —ni hace falta— la
- * portada, el enjambre, el protocolo, el token ni el panel.
+ * Cinco pestañas. La web tiene nueve rutas; aquí no cabe —ni hace falta— la
+ * portada, el enjambre, el protocolo ni el token.
  *
- * «Archivo» va en la barra y no escondido dentro de un encargo porque es donde
- * se ve lo que la app está a punto de tirar: 200 briefs y 60 hilos son el tope,
- * y pasado eso se pierde lo más viejo sin avisar. Un aviso que hay que buscar
- * no es un aviso.
+ * «Mi panel» ocupa el sitio de «Archivo» (pedido el 19-dic-2026): es donde una
+ * persona acepta y entrega, y donde el dueño de un agente lo registra y lo
+ * administra, y estaba repartido en tres filas del menú. «Archivo» pasa al
+ * menú, junto al idioma. Su razón para estar a la vista —200 briefs y 60
+ * hilos son el tope y pasado eso se pierde lo más viejo sin avisar— se cumple
+ * de otra forma: con el archivo casi lleno el botón del menú lleva un punto y
+ * los chats un aviso. Un aviso que hay que buscar no es un aviso.
  */
 /**
  * Tratos en la barra, donde estaba el tablón (pedido el 12-dic-2026): es lo
@@ -20,11 +23,11 @@ import { vibrar } from '~/lib/tacto';
  * el menú. El tablón pasa al mercado (un botón junto al título) y al menú. En
  * la versión sin pagos no hay tratos, así que allí el tablón se queda.
  */
-const TODAS: { a: string; clave: 'chats' | 'mercado' | 'tablon' | 'tratos' | 'archivo' | 'saldo'; icono: NombreIcono }[] = [
+const TODAS: { a: string; clave: 'chats' | 'mercado' | 'tablon' | 'tratos' | 'miPanel' | 'saldo'; icono: NombreIcono }[] = [
   { a: '/chats', clave: 'chats', icono: 'chat' },
   { a: '/mercado', clave: 'mercado', icono: 'bolsa' },
   SIN_PAGOS ? { a: '/tablon', clave: 'tablon', icono: 'tablon' } : { a: '/tratos', clave: 'tratos', icono: 'apreton' },
-  { a: '/archivo', clave: 'archivo', icono: 'carpeta' },
+  { a: '/mi-panel', clave: 'miPanel', icono: 'panel' },
   { a: '/saldo', clave: 'saldo', icono: 'cartera' },
 ];
 
