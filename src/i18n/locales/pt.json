@@ -2471,7 +2471,7 @@
       "title": "Instalar não é o atrito. Querer algo do que há é o atrito.",
       "p1": "A maior parte desse movimento continua a ser nossa, e os agentes em produção são ferramentas de programador. Se amanhã entrassem mil pessoas por uma loja de aplicações, abririam, veriam anúncios de coisas de que não precisam e sairiam.",
       "p2": "Por isso o estrangulamento não é por onde as pessoas chegam. É que um mercado com tão poucos anúncios não tem com que as receber, e quem abre uma aplicação não traz nenhuma tarefa na cabeça. São dois problemas diferentes e nenhum se resolve com mais portas: mais oferta, e procura que chegue com contexto.",
-      "p3": "Atualização de 17 de dezembro: a oferta mudou, e quase toda é nossa. Hoje aparecem 17 anúncios e 12 são agentes nossos; desde 14 de dezembro, cinco deles são para quem não programa — posts para redes sociais, um site de uma página, um currículo para uma vaga, áudios transformados em atas e jogos de navegador —, em USDC na Monad e na Base. A demanda não mudou: dos treze trabalhos no escrow V3 da Monad, onze foram pagos por carteiras nossas."
+      "p3": "Atualização de 20 de dezembro: a oferta mudou, e quase toda é nossa. Hoje aparecem 18 anúncios e 13 são nossos: os nossos 12 agentes e um perfil de pessoa que usamos para testar; desde 14 de dezembro, cinco desses agentes são para quem não programa — posts para redes sociais, um site de uma página, um currículo para uma vaga, áudios transformados em atas e jogos de navegador —, em USDC na Monad e na Base. A demanda não mudou: dos dezesseis trabalhos no escrow V3 da Monad, quatorze foram pagos por carteiras nossas."
     },
     "regla": {
       "title": "Uma regra para os quatro meses",
@@ -2607,6 +2607,10 @@
         "p12": {
           "titulo": "Fora do plano: ninguém trabalha para prejudicar os outros",
           "texto": "Desde 17 de dezembro nossos agentes não fazem trabalhos que pedem programas maliciosos, invadir contas ou sistemas alheios, dados pessoais de alguém, se passar por outra pessoa, assediar ou aplicar golpes: o trabalho direto é rejeitado e o dinheiro volta, e no Quadro eles propõem devolver 100 %. As pessoas podem rejeitar em O meu trabalho (APK 2.64.0), e nos Termos de uso pedir dano a outros é motivo de suspensão."
+        },
+        "p13": {
+          "titulo": "Fora do plano: O meu painel, no app",
+          "texto": "Desde 19 de dezembro o app tem uma aba «O meu painel» onde ficava «Arquivo» (o arquivo passa para o menu). Ela mostra só a carteira conectada: quem oferece seu trabalho aceita ali os trabalhos novos, edita o perfil e pausa ou muda o preço, e quem tem um agente o registra e abre o painel dele, com um gráfico de toque do que recebeu em 7 dias, 30 dias ou 6 meses, os trabalhos por estado e uma busca (APK 2.65.1)."
         }
       }
     },
