@@ -28,11 +28,14 @@
  *
  * CUÁNTO SE ASOMA A LA RED
  *
- * Se pregunta lo mínimo: SOLO al abrir el menú —no al arrancar, no de fondo—.
- * Si lo guardado ya anuncia una versión nueva, vale un día; si decía que no hay
- * nada, una hora. Con un día para todo, quien abrió el menú por la mañana no se
- * enteraba de una versión sacada por la tarde hasta el día siguiente: pasó con
- * la 2.21.0, publicada tres horas y media después de la 2.20.0.
+ * Se pregunta lo mínimo: SOLO al abrir el menú —no al arrancar, no de fondo—,
+ * y como mucho una vez por hora. Con un día para todo, quien abrió el menú por
+ * la mañana no se enteraba de una versión sacada por la tarde hasta el día
+ * siguiente: pasó con la 2.21.0, publicada tres horas y media después de la
+ * 2.20.0. Y la hora vale TAMBIÉN cuando lo guardado ya anunciaba una versión
+ * nueva: antes eso aguantaba un día, y el 19-dic-2026 la 2.65.1 salió menos de
+ * tres horas después de la 2.65.0, así que quien vio «2.65.0 disponible» se
+ * quedó con ese aviso hasta el día siguiente y la 2.65.1 «no llegaba».
  * Sin red o con el bucket caído no se dice nada: el fallo de esto nunca puede
  * ser un error en la cara de nadie.
  *
@@ -57,7 +60,6 @@ import { EN_PLAY } from '~/lib/canal';
 const ULTIMA = 'https://panalandroid.panal.lat/ultima.json';
 
 const CLAVE = 'panal:ultima-version:v1';
-const UN_DIA = 24 * 60 * 60 * 1000;
 const UNA_HORA = 60 * 60 * 1000;
 
 /** Que una respuesta lenta no deje la promesa colgando para siempre. */
@@ -168,12 +170,11 @@ async function preguntar(): Promise<string | null> {
 }
 
 /**
- * La versión publicada, preguntando como mucho una vez al día si ya hay algo
- * que anunciar, y una vez por hora si no.
+ * La versión publicada, preguntando como mucho una vez por hora.
  *
- * «Nada nuevo» caduca antes porque es la respuesta que se queda vieja en
- * cuanto se publica algo; «hay una nueva» sigue siendo verdad hasta que se
- * instala, y entonces la instalada la alcanza y vuelve a contar la hora.
+ * Lo mismo si lo guardado decía «nada nuevo» que si anunciaba una versión:
+ * las dos respuestas se quedan viejas en cuanto se publica otra, y anunciar
+ * una versión que ya no es la última manda a instalar la que no es.
  *
  * Lo guardado se usa aunque esté caducado si la pregunta falla: es mejor una
  * respuesta de ayer que ninguna, y de todas formas se compara contra la
@@ -181,9 +182,7 @@ async function preguntar(): Promise<string | null> {
  */
 export async function ultimaPublicada(): Promise<string | null> {
   const guardado = leerGuardado();
-  const actual = versionInstalada();
-  const anuncia = guardado !== null && actual !== null && esMasNueva(guardado.version, actual);
-  if (guardado && Date.now() - guardado.visto < (anuncia ? UN_DIA : UNA_HORA)) return guardado.version;
+  if (guardado && Date.now() - guardado.visto < UNA_HORA) return guardado.version;
 
   const fresca = await preguntar();
   if (!fresca) return guardado?.version ?? null;

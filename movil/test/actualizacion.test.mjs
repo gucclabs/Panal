@@ -117,8 +117,18 @@ globalThis.localStorage.setItem(
   JSON.stringify({ visto: Date.now() - 2 * 60 * 60 * 1000, version: '2.6.0' }),
 );
 espia = fingeManifiesto({ cuerpo: { version: '2.7.0' } });
-dice('pero si ya anunciaba una nueva, aguanta el día', (await a.ultimaPublicada()) === '2.6.0');
-dice('  sin preguntar', espia.llamadas === 0);
+// Lo que pasó con la 2.65.1: salió menos de tres horas después de la 2.65.0, y
+// quien ya veía «2.65.0 disponible» se quedó con ese aviso un día entero.
+dice('si anunciaba una nueva hace dos horas, pregunta y ve la más nueva', (await a.ultimaPublicada()) === '2.7.0');
+dice('  una llamada', espia.llamadas === 1);
+olvida();
+globalThis.localStorage.setItem(
+  'panal:ultima-version:v1',
+  JSON.stringify({ visto: Date.now() - 10 * 60 * 1000, version: '2.6.0' }),
+);
+espia = fingeManifiesto({ cuerpo: { version: '2.7.0' } });
+dice('y si la anunció hace diez minutos, no vuelve a preguntar', (await a.ultimaPublicada()) === '2.6.0');
+dice('  ninguna llamada', espia.llamadas === 0);
 
 console.log('\nlo que llega de la red no se cree sin mirarlo');
 olvida();
