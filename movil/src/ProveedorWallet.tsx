@@ -185,11 +185,16 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
    * del agente, así que la única forma de traerla al teléfono sin sacarla de
    * donde está es WalletConnect.
    *
+   * «Mi panel» también cuenta: desde el 19-dic-2026 es la entrada a los
+   * agentes que administras, y enseña solo la wallet conectada, así que quien
+   * tiene la de su agente en MetaMask o Trust tiene que poder conectarla ahí.
+   * En la 2.65 se quedó fuera y desde esa pestaña solo se ofrecía el llavero.
+   *
    * En el resto de la app no aparece: para hablar y encargar sirve la wallet
    * de este teléfono, que además es la que evita salir a otra aplicación en
    * cada firma.
    */
-  const conFuera = /^\/(agentes|panel|guardia|alta)(\/|$)/.test(pathname);
+  const conFuera = /^\/(mi-panel|agentes|panel|guardia|alta)(\/|$)/.test(pathname);
 
   const wc = useMemo(() => connectors.find((c) => c.id === WALLETCONNECT_ID), [connectors]);
 
