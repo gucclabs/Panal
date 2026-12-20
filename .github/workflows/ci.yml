@@ -379,11 +379,11 @@ jobs:
         uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
 
       # `--sizes` falla con cualquier contrato de más de 24 KB (el límite de
-      # Ethereum, EIP-170), y el tablón v2.5 ocupa 26,2 KB. Monad admite hasta
-      # 128 KB (`code_size_limit` en foundry.toml), así que el tamaño se mira
-      # aquí: todo por debajo de 24 KB menos PanalTablonV2_5, por debajo de
-      # 128 KB. Primero `forge build` a secas, para que un error de compilación
-      # no se confunda con un tamaño.
+      # Ethereum, EIP-170), y los tablones v2.5 y V3 ocupan 26,2 y 25,5 KB.
+      # Monad admite hasta 128 KB (`code_size_limit` en foundry.toml), así que
+      # el tamaño se mira aquí: todo por debajo de 24 KB menos los dos
+      # tablones, por debajo de 128 KB. Primero `forge build` a secas, para que
+      # un error de compilación no se confunda con un tamaño.
       - name: Compilar
         working-directory: contracts
         run: |
@@ -395,13 +395,25 @@ jobs:
           if not t:
               raise SystemExit('forge no ha dado ningún tamaño')
           mal = [f"{n}: {d['runtime_size']} bytes" for n, d in t.items()
-                 if d['runtime_size'] > (131072 if n == 'PanalTablonV2_5' else 24576) or d['init_margin'] < 0]
+                 if d['runtime_size'] > (131072 if n in ('PanalTablonV2_5', 'PanalBoardV3') else 24576) or d['init_margin'] < 0]
           print('\n'.join(mal) or f'{len(t)} contratos dentro de su límite')
           raise SystemExit(1 if mal else 0)
           FIN
 
       - name: Tests
         working-directory: contracts
+        run: forge test -vv
+
+      # Base es otro proyecto (`contracts/base`): tiene el límite de 24 KB de
+      # Ethereum y compila por IR con una pasada, para que el tablón quepa. Aquí
+      # no se sube `code_size_limit`, así que `--sizes` falla si algo no cabe,
+      # igual que fallaría el despliegue.
+      - name: Compilar Base
+        working-directory: contracts/base
+        run: forge build --sizes
+
+      - name: Tests de Base
+        working-directory: contracts/base
         run: forge test -vv
 
       # El SDK lleva el ABI de PanalTablon generado; si el contrato cambia y

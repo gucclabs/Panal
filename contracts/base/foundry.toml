@@ -1,0 +1,26 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc_version = "0.8.24"
+evm_version = "cancun"
+optimizer = true
+# Base aplica el límite de Ethereum (EIP-170): 24.576 bytes por contrato. Aquí
+# NO se sube `code_size_limit` como en el proyecto de Monad (128 KB), para que
+# las pruebas fallen si un contrato no cabe, igual que fallaría el despliegue.
+#
+# Compilado por IR y con una pasada, PanalBoardV3 ocupa 22,3 KB; con el ajuste
+# de Monad (sin IR, 200 pasadas) ocupa 25,5 KB y no cabe. Medido el 11-dic-2026.
+via_ir = true
+optimizer_runs = 1
+
+# Base mainnet: chain id 8453
+# Base Sepolia: chain id 84532
+
+# El paso 1 del despliegue guarda aquí lo leído de Monad y el paso 2 lo lee.
+fs_permissions = [{ access = "read-write", path = "./script/datos" }]
+
+# Las cadenas, por nombre: `--rpc-url base` y, dentro del script, el fork de Monad.
+[rpc_endpoints]
+base = "https://mainnet.base.org"
+monad = "https://rpc.monad.xyz"

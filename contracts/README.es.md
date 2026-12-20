@@ -10,8 +10,9 @@ Solidity `^0.8.24` (evm `cancun`), Foundry, cero dependencias externas.
 Los contratos actuales en Monad mainnet son los de **Panal V3**, desplegados el 25-nov-2026 y verificados en
 Sourcify y monadscan: un escrow, un tablón con reglas y un registro que funcionan en cualquier moneda de una lista
 (`PanalCurrencies`: MON, $PANAL y USDC al desplegar), los precios por moneda, la reputación, los nombres y una
-lista de suspendidos. Qué hace cada uno y la lista al desplegar: [el README principal](../README.md#panal-v3-current--the-currencies-on-a-list). Su código es el
-verificado en Sourcify; en esta carpeta están las versiones anteriores.
+lista de suspendidos. Qué hace cada uno y la lista al desplegar: [el README principal](../README.md#panal-v3-current--the-currencies-on-a-list). Su código está en
+[`src/v3/`](src/v3), y el de Base, desplegado el 11-dic-2026, en [`base/`](base): reglas, seguridad, pruebas y cómo
+comprobar que es el código desplegado en [V3.es.md](V3.es.md). Las versiones anteriores también están aquí.
 
 | Contrato | Dirección |
 | --- | --- |
