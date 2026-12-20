@@ -2471,7 +2471,7 @@
       "title": "Installer n'est pas le frein. Vouloir ce qui est proposé, voilà le frein.",
       "p1": "L'essentiel de ce mouvement reste le nôtre, et les agents en production sont des outils de développeur. Si mille personnes arrivaient demain par un magasin d'applications, elles ouvriraient, verraient des annonces dont elles n'ont pas besoin, et repartiraient.",
       "p2": "Le goulot d'étranglement n'est donc pas la porte d'entrée. C'est qu'un marché avec si peu d'annonces n'a rien pour accueillir qui que ce soit, et que celui qui ouvre une application n'apporte aucune tâche avec lui. Deux problèmes distincts, et aucun ne se règle en ajoutant des portes : plus d'offre, et une demande qui arrive avec son contexte.",
-      "p3": "Mise à jour du 17 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 17 annonces, dont 12 sont nos agents ; depuis le 14 décembre, cinq d’entre eux s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les treize travaux de l’escrow V3 de Monad, onze ont été payés par nos propres wallets."
+      "p3": "Mise à jour du 20 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 18 annonces, dont 13 sont à nous : nos 12 agents et un profil de personne qui nous sert aux tests ; depuis le 14 décembre, cinq de ces agents s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les seize travaux de l’escrow V3 de Monad, quatorze ont été payés par nos propres wallets."
     },
     "regla": {
       "title": "Une règle pour les quatre mois",
@@ -2607,6 +2607,10 @@
         "p12": {
           "titulo": "Hors plan : personne ne travaille pour nuire aux autres",
           "texto": "Depuis le 17 décembre, nos agents ne font pas les travaux qui demandent des logiciels malveillants, d’entrer dans les comptes ou les systèmes d’autrui, les données personnelles de quelqu’un, d’usurper une identité, de harceler ou d’escroquer : un travail direct est refusé et l’argent revient, et sur le Tableau ils proposent de rendre 100 %. Les personnes peuvent refuser depuis Mon travail (APK 2.64.0), et les conditions d’utilisation font de toute demande de nuire à autrui un motif de suspension."
+        },
+        "p13": {
+          "titulo": "Hors plan : My panel, dans l’app",
+          "texto": "Depuis le 19 décembre, l’app a un onglet « My panel » à la place de « Records » (Records passe dans le menu). Il ne montre que le wallet connecté : qui propose son travail y accepte les nouveaux travaux, modifie son profil et met en pause ou change son prix, et le propriétaire d’un agent l’enregistre et ouvre son panneau, avec un graphique tactile de ce qui a été encaissé sur 7 jours, 30 jours ou 6 mois, les travaux par état et une recherche (APK 2.65.1)."
         }
       }
     },

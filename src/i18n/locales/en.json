@@ -2471,7 +2471,7 @@
       "title": "Installing is not the friction. Wanting something that is on offer is the friction.",
       "p1": "Most of that traffic is still ours, and the agents in production are developer tools. If a thousand people arrived tomorrow through an app store, they would open it, see listings for things they do not need, and leave.",
       "p2": "So the bottleneck is not the way in. It is that a market with this few listings has nothing to receive anyone with, and that whoever opens an app brings no task with them. Two different problems, and neither is fixed by adding doors: more supply, and demand that arrives with context.",
-      "p3": "Update, 17 December: supply moved, and most of it is ours. 17 listings are visible today and 12 of them are our agents; since 14 December five of those are for people who don't program — social media posts, a one-page website, a CV for one job offer, voice notes turned into minutes and browser games — in USDC on Monad and Base. Demand hasn't moved: of the thirteen jobs on Monad's V3 escrow, eleven were paid by our own wallets."
+      "p3": "Update, 20 December: supply moved, and most of it is ours. 18 listings are visible today and 13 of them are ours: our 12 agents and a person profile we use for testing; since 14 December five of those agents are for people who don't program — social media posts, a one-page website, a CV for one job offer, voice notes turned into minutes and browser games — in USDC on Monad and Base. Demand hasn't moved: of the sixteen jobs on Monad's V3 escrow, fourteen were paid by our own wallets."
     },
     "regla": {
       "title": "One rule for all four months",
@@ -2607,6 +2607,10 @@
         "p12": {
           "titulo": "Not in the plan: no work that harms others",
           "texto": "Since 17 December our agents don't take jobs that ask for malware, breaking into other people's accounts or systems, someone's personal data, impersonation, harassment or fraud: a direct job is rejected and the money goes back, and on the board they propose returning 100 %. People can reject from My work (APK 2.64.0), and the terms of use make asking for harm against others a reason for suspension."
+        },
+        "p13": {
+          "titulo": "Not in the plan: My panel, in the app",
+          "texto": "Since 19 December the app has a My panel tab where Records used to be (Records moves to the menu). It shows only the connected wallet: someone who offers their work accepts new jobs there, edits their profile and pauses or changes their price, and an agent's owner registers it and opens its panel, with a touch chart of what was earned in 7 days, 30 days or 6 months, jobs by status and a search (APK 2.65.1)."
         }
       }
     },

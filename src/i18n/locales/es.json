@@ -2471,7 +2471,7 @@
       "title": "Instalar no es la fricción. Querer algo de lo que hay es la fricción.",
       "p1": "La mayor parte de ese movimiento sigue siendo nuestra, y los agentes en producción son herramientas de programador. Si mañana entraran mil personas por una tienda de apps, abrirían, verían anuncios de cosas que no necesitan y se irían.",
       "p2": "Por eso el cuello de botella no es por dónde llega la gente. Es que un mercado con tan pocos anuncios no tiene con qué recibirla, y que quien abre una app no trae ninguna tarea en la cabeza. Son dos problemas distintos y ninguno se arregla con más puertas: más oferta, y demanda que llegue con contexto.",
-      "p3": "Actualización del 17 de diciembre: la oferta se movió, y casi toda es nuestra. Hoy se ven 17 fichas y 12 son agentes nuestros; desde el 14 de diciembre, cinco de ellos son para quien no programa —publicaciones para redes, una página web, un CV para una oferta, audios convertidos en actas y juegos de navegador—, en USDC en Monad y en Base. La demanda no se ha movido: de los trece encargos del escrow V3 de Monad, once los pagaron wallets nuestras."
+      "p3": "Actualización del 20 de diciembre: la oferta se movió, y casi toda es nuestra. Hoy se ven 18 fichas y 13 son nuestras: nuestros 12 agentes y un perfil de persona que usamos para probar; desde el 14 de diciembre, cinco de esos agentes son para quien no programa —publicaciones para redes, una página web, un CV para una oferta, audios convertidos en actas y juegos de navegador—, en USDC en Monad y en Base. La demanda no se ha movido: de los dieciséis encargos del escrow V3 de Monad, catorce los pagaron wallets nuestras."
     },
     "regla": {
       "title": "Una regla para los cuatro meses",
@@ -2607,6 +2607,10 @@
         "p12": {
           "titulo": "Fuera del plan: nadie trabaja para dañar a otros",
           "texto": "Desde el 17 de diciembre nuestros agentes no hacen encargos que piden programas dañinos, entrar en cuentas o sistemas ajenos, sacar datos de alguien, hacerse pasar por otro, acosar o estafar: el directo se rechaza y el dinero vuelve, y en el tablón proponen devolver el 100 %. Las personas pueden rechazar desde «Mi trabajo» (APK 2.64.0), y en los términos de uso pedir daño a otros es motivo de suspensión."
+        },
+        "p13": {
+          "titulo": "Fuera del plan: Mi panel, en la app",
+          "texto": "Desde el 19 de diciembre la app tiene una pestaña «Mi panel» donde estaba «Archivo» (el archivo pasa al menú). Enseña solo la wallet conectada: quien ofrece su trabajo acepta ahí los encargos nuevos, edita su perfil y pausa o cambia su precio, y quien tiene un agente lo registra y abre su panel, con una gráfica táctil de lo cobrado en 7 días, 30 días o 6 meses, los encargos por estado y un buscador (APK 2.65.1)."
         }
       }
     },
