@@ -34,6 +34,7 @@ import {
   buildBriefUrl,
   enviarBriefConReintento,
   esBuzon,
+  urlDeBuzon,
   leerCapacidades,
   type CapacidadesAgente,
 } from '@/lib/botEndpoint';
@@ -395,6 +396,33 @@ export default function HojaEncargar({
   /** La que vale: solo si recibe en el buzón; con servidor propio, ninguna. */
   const claveCifrado = esBuzon(datos?.botUrl) ? claveDelAgente : null;
 
+  /**
+   * Un agente con servidor propio que acepta adjuntos GRANDES (su ficha lo
+   * anuncia): hasta cuánto, y su clave para cifrárselos. El encargo le sigue
+   * llegando en claro, como siempre; solo los grandes van cifrados, por el
+   * buzón de Panal, porque es el único camino que tienen.
+   */
+  const topeGrandeAgente = datos?.botUrl && !esBuzon(datos.botUrl) ? (capacidades?.maxGrandeBytes ?? null) : null;
+  // Con el agente al que pertenece: la de otro nunca vale para este.
+  const [claveGrandes, setClaveGrandes] = useState<{ de: string; clave: Destinatario | null } | null>(null);
+  const claveGrandesAgente = claveGrandes?.de === agente ? claveGrandes.clave : null;
+  useEffect(() => {
+    if (!topeGrandeAgente) return;
+    let vigente = true;
+    void clavePublicaDe(agente as Address).then((c) => {
+      if (vigente) setClaveGrandes({ de: agente, clave: c });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [topeGrandeAgente, agente]);
+  /**
+   * Para quién se cifran los grandes: el agente del buzón, o el que los acepta
+   * en su ficha, y a este solo con su clave POSCUÁNTICA: sus grandes van
+   * cifrados únicamente para él, con X-Wing. Sin ella, no se le ofrecen.
+   */
+  const claveParaGrandes = claveCifrado ?? (topeGrandeAgente && claveGrandesAgente?.poscuantica ? claveGrandesAgente : null);
+
   useEffect(() => {
     if (!address || !claveCifrado) return;
     let vigente = true;
@@ -454,14 +482,18 @@ export default function HojaEncargar({
    */
   const destinatariosGrandes = useMemo(
     () =>
-      claveCifrado && address
-        ? async () => {
-            const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
-            setMiClavePublicada(yo);
-            return [{ ...claveCifrado, cuenta: agente as Address }, yo];
-          }
+      claveParaGrandes && address
+        ? claveCifrado
+          ? async () => {
+              const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
+              setMiClavePublicada(yo);
+              return [{ ...claveParaGrandes, cuenta: agente as Address }, yo];
+            }
+          : // Al agente, solo para él: quien paga ya tiene el original, y una parte
+            // para una clave clásica bastaría para abrir el archivo entero.
+            async () => [{ ...claveParaGrandes, cuenta: agente as Address }]
         : null,
-    [claveCifrado, address, agente, miClavePublicada, signMessageAsync],
+    [claveParaGrandes, claveCifrado, address, agente, miClavePublicada, signMessageAsync],
   );
   const avisarDeAdjuntos = useCallback(
     (a: AvisoDeAdjuntos) => {
@@ -487,7 +519,13 @@ export default function HojaEncargar({
     lleno,
     anadir: anadirDeVerdad,
     quitar: quitarAdjunto,
-  } = useAdjuntosDelEncargo({ tope: topeArchivo, destinatarios: destinatariosGrandes, avisar: avisarDeAdjuntos });
+  } = useAdjuntosDelEncargo({
+    tope: topeArchivo,
+    destinatarios: destinatariosGrandes,
+    // A un agente, hasta lo que anuncie; en el buzón, hasta 300 MB.
+    ...(topeGrandeAgente ? { topeGrande: topeGrandeAgente } : {}),
+    avisar: avisarDeAdjuntos,
+  });
   const anadirArchivos = (lista: FileList | null): void => {
     setAvisoArchivo(null);
     void anadirDeVerdad(lista);
@@ -519,8 +557,17 @@ export default function HojaEncargar({
   const preparar = async (): Promise<{ anclado: string; enClaro: string }> => {
     const claveDelAgente = claveCifrado;
     if (!claveDelAgente || !address) {
-      // Un grande solo viaja cifrado: sin clave no hay cómo mandarlo.
-      if (grandes.length > 0) throw new Error('grandes sin cifrado');
+      // Un grande solo viaja cifrado: sin clave no hay cómo mandarlo. A un
+      // agente con servidor propio el encargo va en claro, como siempre, y sus
+      // grandes cifrados solo para él, con su clave poscuántica.
+      if (grandes.length > 0) {
+        if (!topeGrandeAgente || !claveGrandesAgente?.poscuantica) throw new Error('grandes sin cifrado');
+        const para = [{ ...claveGrandesAgente, cuenta: agente as Address }];
+        if (grandes.some((g) => g.para !== claveDePara(para))) {
+          setAvisoArchivo(T.encargar.grandesOtraVez);
+          throw new Error('grandes para otros');
+        }
+      }
       archivosASubir.current = null;
       const texto = componer();
       return { anclado: texto, enClaro: texto };
@@ -752,10 +799,12 @@ export default function HojaEncargar({
       setProgreso(null);
       if (r.fallidos.length > 0) fallo = textoDelFalloDeSubida(T, r.fallidos);
     }
-    // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al prepararlos.
+    // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al
+    // prepararlos. A un agente con servidor propio, por SU buzón de Panal: de
+    // ahí los baja él.
     if (grandes.length > 0) {
       const r = await subirAdjuntosGrandes({
-        base: botUrl,
+        base: esBuzon(botUrl) ? botUrl : urlDeBuzon(agente),
         taskId,
         grandes,
         cabeceras: async () => ({ 'x-panal-address': quien, 'x-panal-signature': firma }),
@@ -1179,7 +1228,11 @@ export default function HojaEncargar({
                 {T.encargar.archivosPie(MAX_ADJUNTOS, tamanoLegible(topeArchivo))}
               </p>
               {destinatariosGrandes && (
-                <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">{T.encargar.grandesPie}</p>
+                <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">
+                  {topeGrandeAgente && !claveCifrado
+                    ? T.encargar.grandesPieAgente(tamanoLegible(topeGrandeAgente))
+                    : T.encargar.grandesPie}
+                </p>
               )}
               {avisoArchivo && <p className="mt-1 text-[11.5px] text-terra">{avisoArchivo}</p>}
             </>

@@ -6,7 +6,7 @@ import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { anadirMensaje, leerHilo, nuevoId } from '@/lib/historial';
-import { cotizar, enviarMensaje } from '@/lib/chat';
+import { cotizar, enviarMensaje, fechaCorta, regaloVigente } from '@/lib/chat';
 import {
   MAX_ADJUNTOS,
   MAX_BYTES_ADJUNTO,
@@ -18,7 +18,7 @@ import type { Adjunto, ProblemaConAdjuntos } from '@/lib/archivosDelChat';
 import { formatBytes } from '@/lib/deliveredFiles';
 import { subcontratosDeJson } from '@/lib/subcontratos';
 import type { Mensaje } from '@/lib/historial';
-import { FileVerificationError, X402_NATIVE_SCHEME, X402Error, CADENA_BASE } from '@panal/sdk';
+import { FileVerificationError, X402_NATIVE_SCHEME, X402Error, CADENA_BASE, giftMessage, isGiftAccept } from '@panal/sdk';
 import type { HashedFile } from '@panal/sdk';
 import { encargosDelCliente, fusionarHilo, claveDeEntrada, ESTADO } from '@/lib/conversaciones';
 import type { Entrada } from '@/lib/conversaciones';
@@ -29,7 +29,7 @@ import { getTaskBrief } from '@/lib/taskBriefs';
 import type { X402Accept } from '@panal/sdk';
 import { useAgente } from '~/lib/agente';
 import { avisandoAlFirmar } from '~/lib/firma';
-import { permitirPago } from '~/lib/signingPolicy';
+import { permitirMensajeDeRegalo, permitirPago } from '~/lib/signingPolicy';
 import { guardarArchivo } from '~/lib/copia';
 import Hexagono from '~/componentes/Hexagono';
 import Vacio from '~/componentes/Vacio';
@@ -123,6 +123,8 @@ export default function Hilo(): React.ReactElement {
    */
   const [enVuelo, setEnVuelo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Tras un mensaje de regalo: los gratis que quedan hoy. */
+  const [quedanDeRegalo, setQuedanDeRegalo] = useState<number | null>(null);
   const T = useTextos();
   const [encargoRevisando, setEncargoRevisando] = useState<string | null>(null);
   // El encargo en disputa cuyas pruebas se están aportando desde el hilo.
@@ -134,6 +136,9 @@ export default function Hilo(): React.ReactElement {
    */
   const [chatEnBase, setChatEnBase] = useState(false);
   const cobro = chatEnBase && datos?.cobro?.enBase ? datos.cobro.enBase : (datos?.cobro ?? null);
+  // El regalo es del agente, no de la cadena del pago: el de la ficha principal.
+  const regaloAnunciado = datos?.cobro?.regalo && regaloVigente(datos.cobro.regalo) ? datos.cobro.regalo : null;
+  const idioma = etiquetaIdioma();
   const cadenaDelChat = cobro?.chainId ?? activeChain.id;
   const [descargas, setDescargas] = useState<Record<string, Bajada>>({});
   const elegir = useRef<HTMLInputElement>(null);
@@ -253,6 +258,7 @@ export default function Hilo(): React.ReactElement {
 
   const confirmarFirma = useCallback(async () => {
     if (!cobro || !walletClient || !address || !cotizacion) return;
+    const gratis = isGiftAccept(cotizacion);
     setOcupado(true);
     setError(null);
     const texto = borrador.trim();
@@ -273,31 +279,49 @@ export default function Hilo(): React.ReactElement {
         });
         setSubiendo(false);
       }
-      // El permit que esta hoja enseña: a quién y cuánto. Con la wallet del
-      // teléfono, es lo único que el conector acepta firmar como pago. Después
-      // de subir: el permiso caduca, y unos vídeos tardan en subir.
-      permitirPago({
-        spender: getAddress(cotizacion.payTo),
-        value: BigInt(cotizacion.amount),
-        token: getAddress(cotizacion.asset),
-        // La del cobro elegido: un permit de Base no se firma armado para Monad.
-        cadena: cadenaDelChat,
-      });
+      if (gratis) {
+        // El mensaje de regalo que enseña la hoja, el mismo texto que firma el
+        // SDK: el conector no firma otro, ni a nombre de otra wallet.
+        permitirMensajeDeRegalo(
+          giftMessage({
+            agent: getAddress(cotizacion.payTo),
+            payer: address as Address,
+            challenge: cotizacion.challenge as `0x${string}`,
+            deadline: cotizacion.deadline,
+          }),
+        );
+      } else {
+        // El permit que esta hoja enseña: a quién y cuánto. Con la wallet del
+        // teléfono, es lo único que el conector acepta firmar como pago. Después
+        // de subir: el permiso caduca, y unos vídeos tardan en subir.
+        permitirPago({
+          spender: getAddress(cotizacion.payTo),
+          value: BigInt(cotizacion.amount),
+          token: getAddress(cotizacion.asset),
+          // La del cobro elegido: un permit de Base no se firma armado para Monad.
+          cadena: cadenaDelChat,
+        });
+      }
       const res = await enviarMensaje({
         cobro,
         mensaje: texto,
         // En cuanto la firma está hecha, la hoja sobra: lo que queda es esperar
         // al agente, y eso se espera EN EL HILO, viendo el mensaje mandado. La
         // hoja tapaba justo eso hasta que llegaba la respuesta.
-        wallet: avisandoAlFirmar(walletClient, () => {
-          setOcupado(false);
-          setHoja(null);
-          setCotizacion(null);
-          setBorrador('');
-          setAdjuntos([]);
-          mandado = Date.now();
-          setEnVuelo(texto);
-        }),
+        wallet: avisandoAlFirmar(
+          walletClient,
+          () => {
+            setOcupado(false);
+            setHoja(null);
+            setCotizacion(null);
+            setBorrador('');
+            setAdjuntos([]);
+            mandado = Date.now();
+            setEnVuelo(texto);
+          },
+          // En un regalo lo que se firma es un mensaje, no un permiso.
+          { mensajes: gratis },
+        ),
         account: walletClient.account,
         // El tope es lo que dijo la cotización que se está enseñando: si el
         // agente sube el precio entre la firma y el cobro, el SDK no firma.
@@ -340,6 +364,7 @@ export default function Hilo(): React.ReactElement {
       setMensajes(lista);
       setHoja(null);
       setCotizacion(null);
+      setQuedanDeRegalo(res.regalo ? res.regalo.quedanHoy : null);
     } catch (err) {
       setError(motivo(err, T));
       setHoja(null);
@@ -457,6 +482,24 @@ export default function Hilo(): React.ReactElement {
       {error && (
         <p className="shrink-0 bg-terra/15 px-4 py-2.5 text-[12.5px] leading-snug text-terra">
           {error}
+        </p>
+      )}
+
+      {/* El regalo: lo que queda hoy tras uno gratis o, si no, la promoción de la ficha. */}
+      {!error && (quedanDeRegalo !== null || regaloAnunciado) && (
+        <p className="shrink-0 bg-olive/15 px-4 py-2 text-[12px] leading-snug text-olive">
+          {quedanDeRegalo !== null
+            ? quedanDeRegalo > 0
+              ? T.regalo.enviado(quedanDeRegalo)
+              : T.regalo.ultimo
+            : regaloAnunciado
+              ? T.regalo.pista(
+                  regaloAnunciado.dias,
+                  fechaCorta(regaloAnunciado.desde, idioma),
+                  fechaCorta(regaloAnunciado.hasta, idioma),
+                  regaloAnunciado.porDia,
+                )
+              : null}
         </p>
       )}
 

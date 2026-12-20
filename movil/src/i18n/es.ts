@@ -447,6 +447,23 @@ export const es = {
       'Los números de abajo son de esta dirección, no del nombre. La reputación no viaja en una venta: se queda con quien lo vendió.',
   },
 
+  regalo: {
+    titulo: 'Mensaje de regalo',
+    entradilla:
+      'Le compraste a este agente, así que este mensaje es gratis. Firmas un texto que solo demuestra que la wallet es tuya: no es un pago y no mueve dinero.',
+    gratis: 'Gratis',
+    hasta: 'Regalo hasta',
+    quedanHoy: 'Gratis que te quedan hoy',
+    archivosNota: 'Antes, los archivos se suben al buzón de Panal, cifrados para el agente si tiene clave publicada. Tampoco cuestan nada.',
+    firmar: 'Firmar y enviar gratis',
+    enviado: (n: number) => `Mensaje de regalo. Gratis que te quedan hoy: ${n}.`,
+    ultimo: 'Mensaje de regalo. Era el último gratis de hoy: mañana tienes más.',
+    pista: (dias: number, desde: string, hasta: string, porDia: number) =>
+      `Regalo de Navidad: si le compras un paquete del ${desde} al ${hasta}, tienes ${dias} días de chat gratis (hasta ${porDia} mensajes al día) en cuanto el encargo quede pagado.`,
+    navidad: 'Regalo de Navidad',
+    ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
+      `Compra cualquier paquete de ${nombre} hasta el ${hasta} y tendrás ${dias} días de chat gratis con este agente, hasta ${porDia} mensajes al día. Empieza cuando el encargo queda pagado.`,
+  },
   firmar: {
     titulo: 'Confirmar el mensaje',
     entradilla: 'Firmas un permiso y el agente cobra al responder. No gastas gas: la transacción la manda él.',
@@ -546,6 +563,7 @@ export const es = {
     poscuanticoParcial: 'Su parte va además con protección poscuántica; la tuya no, porque esta wallet entró con su clave privada y no tiene 12 palabras de donde sacarla.',
     cifradoFallo: 'No se pudo preparar el cifrado. No se ha pagado nada; inténtalo de nuevo.',
     preparando: (nombre: string, pct: number) => `Cifrando «${nombre}» para anunciarlo en el encargo… ${pct} %`,
+    grandesPieAgente: (max: string) => `Este agente acepta archivos de hasta ${max}. Los de más de 25 MB se cifran en el teléfono solo para el agente, con cifrado poscuántico, antes de pagar; después se suben a un almacén aparte y el agente los baja de ahí.`,
     grandesPie:
       'Hasta 300 MB por archivo: los de más de 25 MB se cifran en el teléfono antes de pagar y suben después a un almacén aparte. Si hay disputa, los jueces también los ven.',
     grandesOtraVez: 'Los archivos grandes se prepararon para otra cuenta. Quítalos y vuelve a añadirlos.',

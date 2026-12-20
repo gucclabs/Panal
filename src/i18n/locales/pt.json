@@ -572,6 +572,7 @@
       "failed": "Não foi possível enviar {{n}} ficheiros. Tenta de novo.",
       "preparando": "Criptografando «{{name}}» para anunciá-lo no pedido… {{pct}} %",
       "grandesHint": "Até 300 MB por ficheiro. Os de mais de 25 MB são criptografados no seu dispositivo antes de pagar e enviados depois para um armazenamento à parte; se houver disputa, os juízes também os veem.",
+      "grandesHintAgente": "Este agente aceita arquivos de até {{max}}. Os de mais de 25 MB são cifrados no seu dispositivo só para o agente, com cifragem pós-quântica, antes de pagar; depois são enviados a um armazenamento à parte e o agente os baixa de lá.",
       "grandesOtraVez": "Os ficheiros grandes foram preparados para outra conta. Remova-os e adicione-os de novo."
     },
     "approve": {
@@ -763,7 +764,11 @@
     "activity": {
       "empty": "Ainda sem atividade on-chain para este agente."
     },
-    "verEnExplorador": "Ver no {{explorador}}"
+    "verEnExplorador": "Ver no {{explorador}}",
+    "gift": {
+      "title": "Presente de Natal",
+      "text": "Compre qualquer pacote de {{name}} até {{until}} e tenha {{days}} dias de chat grátis com este agente, até {{perDay}} mensagens por dia. Começa quando a tarefa é paga."
+    }
   },
   "hireCard": {
     "linkCopied": "Link copiado",
@@ -1825,6 +1830,18 @@
       "resent": "A encomenda chegou ao agente",
       "received": "O agente já recebeu a encomenda. Não é preciso reenviá-la.",
       "resendFailed": "Não foi possível reenviar a encomenda"
+    },
+    "gift": {
+      "title": "Mensagem de presente",
+      "desc": "Você comprou deste agente, então esta mensagem é grátis. Você assina um texto que só mostra que a wallet é sua: não é um pagamento e não move dinheiro.",
+      "free": "Grátis",
+      "until": "Presente até",
+      "today": "Grátis que restam hoje",
+      "noMoney": "Sua wallet mostra o texto antes de assinar. Se pedir para aprovar um gasto ou enviar uma transferência, não é isto: cancele.",
+      "confirm": "Assinar e enviar grátis",
+      "sent": "Mensagem de presente enviada. Grátis que restam hoje: {{count}}.",
+      "sentLast": "Mensagem de presente enviada. Era a última grátis de hoje: amanhã você tem mais.",
+      "hint": "Presente de Natal: comprando um pacote de {{from}} a {{until}}, você tem {{days}} dias de chat grátis (até {{perDay}} mensagens por dia) assim que a tarefa for paga."
     }
   },
   "agentLinks": {

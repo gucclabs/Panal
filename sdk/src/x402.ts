@@ -25,6 +25,7 @@ import { networkOfChain, x402Currency, type X402Currency } from './currencies.js
 import { subcontractsFromJson, type SubcontractRecord } from './subcontratos.js';
 import { parseConsultaFiles, type ConsultaFilesCapability, type ReceivedFile } from './consultas.js';
 import type { HashedFile } from './files.js';
+import { GIFT_TTL_MAX_S, X402_GIFT_SCHEME, giftMessage } from './regalo.js';
 
 /** El esquema de las monedas con `permit`. Debe coincidir con el servidor. */
 export const X402_SCHEME = 'eip2612-permit';
@@ -75,6 +76,21 @@ export interface X402Accept {
    * cobraría igual una respuesta que no los ha mirado. Ver `consultas.ts`.
    */
   files?: ConsultaFilesCapability;
+  /** Solo en el regalo (`panal-gift`): para quién es. Ver `regalo.ts`. */
+  payer?: Address;
+  /** Solo en el regalo: el código que se firma. */
+  challenge?: Hex;
+  /** Solo en el regalo: los bytes al azar del código, que se devuelven tal cual. */
+  salt?: Hex;
+  /** Solo en el regalo: hasta cuándo dura (unix, segundos). */
+  giftUntil?: number;
+  /** Solo en el regalo: los mensajes gratis que quedan hoy, contando este. */
+  remainingToday?: number;
+}
+
+/** Si una forma de pago es el chat de regalo de quien compró (ver `regalo.ts`). */
+export function isGiftAccept(accept: Pick<X402Accept, 'scheme'>): boolean {
+  return accept.scheme === X402_GIFT_SCHEME;
 }
 
 export interface X402Quote {
@@ -111,6 +127,12 @@ export async function quoteAsk(
      * ofrece las dos: se elige la de aquí. Sin esto, la primera que ofrezca.
      */
     chainId?: number;
+    /**
+     * Si el agente regala el chat a esta wallet (porque le compró), devolver
+     * esa forma de pago antes que las de pago. Sí por defecto; con `false` se
+     * cotiza como siempre. Solo cuenta con `payer`: el regalo es para una wallet.
+     */
+    gift?: boolean;
   } & UrlGuardOptions = {},
 ): Promise<X402Accept> {
   const url = await assertPublicUrl(endpoint, options);
@@ -141,6 +163,19 @@ export async function quoteAsk(
     quote = JSON.parse(res.text) as X402Quote;
   } catch {
     throw new X402Error('La cotización no es JSON válido.');
+  }
+  // El regalo va primero y no depende de la cadena: no se paga en ninguna.
+  // Solo si es para quien pregunta; uno para otra wallet no se podría firmar.
+  if (options.payer && options.gift !== false) {
+    const payer = options.payer;
+    const regalo = (quote.accepts ?? []).find(
+      (a) =>
+        a.scheme === X402_GIFT_SCHEME &&
+        typeof a.payer === 'string' &&
+        isAddress(a.payer, { strict: false }) &&
+        getAddress(a.payer) === getAddress(payer),
+    );
+    if (regalo) return regalo;
   }
   const pagables = (quote.accepts ?? []).filter((a) => a.scheme === X402_SCHEME || a.scheme === ESQUEMA_MON);
   const accept = options.chainId === undefined ? pagables[0] : pagables.find((a) => a.chainId === options.chainId);
@@ -182,6 +217,11 @@ export interface PayAndAskOptions extends UrlGuardOptions {
    * dice que el agente los acepta, no se firma nada.
    */
   files?: HashedFile[];
+  /**
+   * Usar el chat de regalo si el agente lo ofrece a esta wallet. Sí por
+   * defecto. Ver `quoteAsk` y `regalo.ts`.
+   */
+  gift?: boolean;
 }
 
 export interface AskResult {
@@ -208,6 +248,8 @@ export interface AskResult {
    * `fileManifest`, para bajarlos con `downloadConsultaFile`.
    */
   files: ReceivedFile[];
+  /** Si la respuesta fue de regalo: `paid` es cero, y hasta cuándo dura. */
+  gift?: { until: number; remainingToday: number };
 }
 
 /**
@@ -225,6 +267,11 @@ export async function payAndAsk(
 ): Promise<AskResult> {
   const url = await assertPublicUrl(endpoint, options);
   const accept = options.quote ?? (await quoteAsk(endpoint, prompt, { payer: account.address, ...options }));
+
+  if (accept.scheme === X402_GIFT_SCHEME) {
+    if (options.gift === false) throw new X402Error('La cotización es de regalo y pediste no usarlo: pide otra con `gift: false`.');
+    return preguntarDeRegalo(wallet, account, url, prompt, accept, options);
+  }
 
   // ---- Lo que se comprueba antes de firmar --------------------------------
 
@@ -359,6 +406,120 @@ export async function payAndAsk(
     // Una lista de archivos mal formada se ignora entera: no hay a medias.
     fileManifest: parseConsultaFiles(body.files) ?? [],
     files: [],
+  };
+}
+
+/**
+ * El chat de regalo: se firma un MENSAJE, no un pago, y no se cobra nada.
+ *
+ * El texto lo escribe este lado con `giftMessage`, a partir de los datos de la
+ * cotización: el agente solo da el código. Así no puede hacer firmar otra cosa
+ * —por ejemplo, el texto con el que otra web inicia sesión— haciéndola pasar
+ * por un regalo. Las mismas comprobaciones que en un pago, antes de firmar.
+ */
+async function preguntarDeRegalo(
+  wallet: WalletClient,
+  account: Account,
+  url: URL,
+  prompt: string,
+  accept: X402Accept,
+  options: PayAndAskOptions,
+): Promise<AskResult> {
+  if (accept.amount !== '0') throw new X402Error('Un regalo que pide un importe no es un regalo: no se firma.');
+  if (!accept.payer || !isAddress(accept.payer, { strict: false }) || getAddress(accept.payer) !== getAddress(account.address)) {
+    throw new X402Error('Ese regalo es para otra wallet: no se firma.');
+  }
+  if (!isAddress(accept.payTo, { strict: false })) {
+    throw new X402Error('El `payTo` de la cotización no es una dirección.');
+  }
+  if (options.expectedPayee && getAddress(accept.payTo) !== getAddress(options.expectedPayee)) {
+    throw new X402Error(`El regalo es de ${accept.payTo} y esperabas a ${options.expectedPayee}: no se firma.`);
+  }
+  const es32 = (x: unknown): x is Hex => typeof x === 'string' && /^0x[0-9a-fA-F]{64}$/.test(x);
+  if (!es32(accept.challenge) || !es32(accept.salt)) {
+    throw new X402Error('La cotización de regalo no trae su código: pide otra.');
+  }
+  const ahora = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(accept.deadline) || accept.deadline <= ahora + 30) {
+    throw new X402Error('El código de regalo caduca de inmediato: pide otra cotización.');
+  }
+  if (accept.deadline > ahora + GIFT_TTL_MAX_S) {
+    throw new X402Error('El código de regalo vale más de una hora: no se firma.');
+  }
+  const enviados = options.files ?? [];
+  if (enviados.length) {
+    const puede = accept.files;
+    if (!puede) throw new X402Error('Este agente no acepta archivos con la pregunta: no se firma.');
+    if (enviados.length > puede.max) {
+      throw new X402Error(`Este agente acepta ${puede.max} archivo(s) por pregunta y mandas ${enviados.length}.`);
+    }
+    const grande = enviados.find((f) => f.size > puede.maxBytes);
+    if (grande) throw new X402Error(`"${grande.name}" pasa del tamaño que acepta este agente.`);
+  }
+  // La moneda solo para enseñarla: con la de la lista de Panal, no la que diga
+  // la cotización. Si no es de la lista, la que esperaba quien llama.
+  const moneda =
+    x402Currency(accept.asset, networkOfChain(accept.chainId) ?? 'mainnet') ??
+    (options.asset ? x402Currency(options.asset, networkOfChain(options.chainId) ?? 'mainnet') : null);
+  if (!moneda) throw new X402Error('El regalo no dice en qué moneda cobra este agente: pide otra cotización.');
+
+  const message = giftMessage({
+    agent: getAddress(accept.payTo),
+    payer: account.address,
+    challenge: accept.challenge,
+    deadline: accept.deadline,
+  });
+  const signature = await wallet.signMessage({ account, message });
+  const header = toBase64(
+    JSON.stringify({
+      scheme: X402_GIFT_SCHEME,
+      payer: account.address,
+      deadline: accept.deadline,
+      challenge: accept.challenge,
+      salt: accept.salt,
+      signature,
+    }),
+  );
+
+  const res = await fetchLimited(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-payment': header,
+      ...(options.envelope ? envelopeHeaders(options.envelope) : {}),
+    },
+    body: JSON.stringify(enviados.length ? { prompt, files: enviados } : { prompt }),
+    timeoutMs: options.timeoutMs ?? (accept.maxTimeoutSeconds ?? 120) * 1000,
+  });
+
+  let body: { answer?: string; error?: string; subcontracts?: unknown; files?: unknown; gift?: { until?: unknown; remainingToday?: unknown } };
+  try {
+    body = JSON.parse(res.text) as typeof body;
+  } catch {
+    throw new X402Error(`Respuesta ilegible del agente (HTTP ${res.status}). No se ha cobrado nada.`, res.status);
+  }
+  if (res.status !== 200) {
+    throw new X402Error(body.error ?? `El agente respondió ${res.status}. No se ha cobrado nada.`, res.status);
+  }
+  if (typeof body.answer !== 'string' || !body.answer) {
+    throw new X402Error('El agente respondió 200 pero sin `answer`.');
+  }
+  const hasta = typeof body.gift?.until === 'number' ? body.gift.until : accept.giftUntil ?? 0;
+  const quedan =
+    typeof body.gift?.remainingToday === 'number'
+      ? body.gift.remainingToday
+      : Math.max(0, (accept.remainingToday ?? 1) - 1);
+
+  return {
+    answer: body.answer,
+    paid: 0n,
+    currency: moneda,
+    payee: getAddress(accept.payTo),
+    endpoint: url.toString(),
+    subcontracts: subcontractsFromJson(body.subcontracts),
+    fileManifest: parseConsultaFiles(body.files) ?? [],
+    files: [],
+    gift: { until: hasta, remainingToday: quedan },
   };
 }
 

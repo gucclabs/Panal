@@ -113,6 +113,23 @@ try {
 
   // El caso que motiva todo esto: la plantilla anterior responde su tarjeta
   // tan feliz, sin `postAttachment`, y aceptaría el encargo igual.
+  check('sin anunciar grandes, no se le ofrecen', nuevo.maxGrandeBytes === undefined);
+
+  // Los grandes (más de 25 MB), por el buzón: solo si los anuncia, y nunca por
+  // encima de los 300 MB de Panal.
+  const MB = 1024 * 1024;
+  const conGrandes = async (valor: unknown) => {
+    conTarjeta({
+      ok: true,
+      body: { endpoints: { postAttachment: { path: '/upload/:taskId', maxAttachmentBytes: 25 * MB, maxLargeAttachmentBytes: valor } } },
+    });
+    return (await leerCapacidades('https://grandes.example')).maxGrandeBytes;
+  };
+  check('un agente que anuncia 300 MB los acepta', (await conGrandes(300 * MB)) === 300 * MB);
+  check('uno que anuncia de más se queda en 300 MB', (await conGrandes(5000 * MB)) === 300 * MB);
+  check('25 MB o menos no es un grande', (await conGrandes(25 * MB)) === undefined);
+  check('ni un texto, ni un decimal', (await conGrandes('300')) === undefined && (await conGrandes(30 * MB + 0.5)) === undefined);
+
   conTarjeta({ ok: true, body: { endpoints: { postBrief: { path: '/brief/:taskId' } } } });
   check('un agente anterior a la función NO', (await leerCapacidades('https://viejo.example')).adjuntos === false);
 

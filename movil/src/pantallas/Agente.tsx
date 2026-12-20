@@ -17,7 +17,8 @@ import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
 import { monto, precio } from '~/lib/formato';
 import Dolares from '~/componentes/Dolares';
-import { useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
+import { fechaCorta, regaloAbierto } from '@/lib/chat';
 import type { Textos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
 
@@ -242,6 +243,22 @@ export default function Agente(): React.ReactElement {
             tambien={T.agente.tambienEn}
           />
         </div>
+
+        {/* El regalo de chat por comprar, si la ficha lo anuncia y aún cuenta
+            comprar. Sin pagos (Play) o con el agente cerrado, no se anuncia. */}
+        {!SIN_PAGOS && !cierre && datos?.cobro?.regalo && regaloAbierto(datos.cobro.regalo) && (
+          <div className="shrink-0 rounded-[14px] border border-honey/40 bg-honey-soft px-3.5 py-3">
+            <p className="text-[13.5px] font-semibold text-honey">{T.regalo.navidad}</p>
+            <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-2">
+              {T.regalo.ficha(
+                datos.nombre,
+                datos.cobro.regalo.dias,
+                fechaCorta(datos.cobro.regalo.hasta, etiquetaIdioma()),
+                datos.cobro.regalo.porDia,
+              )}
+            </p>
+          </div>
+        )}
 
         {loading && !agente && (
           <p className="shrink-0 pt-4 text-center text-[13px] text-ink-3">{T.agente.buscando}</p>

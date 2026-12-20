@@ -13,7 +13,7 @@
  */
 
 import { keccak256, toBytes } from 'viem';
-import { fichaEnIdioma, leerEjemplos, leerNiveles, sinBarraFinal } from '@panal/sdk';
+import { MAX_FILE_BYTES as MAX_ADJUNTO_BYTES_AGENTE, MAX_LARGE_FILE_BYTES, fichaEnIdioma, leerEjemplos, leerNiveles, sinBarraFinal } from '@panal/sdk';
 import { FileVerificationError } from '@/lib/deliveredFiles';
 import type { Nivel } from '@panal/sdk';
 
@@ -365,6 +365,12 @@ export interface CapacidadesAgente {
   /** El tope por archivo que anuncia, si lo dice. */
   maxAdjuntoBytes?: number;
   /**
+   * Hasta cuánto acepta un archivo GRANDE (más de 25 MB), si lo anuncia: van
+   * cifrados por el buzón de Panal (`ADJUNTOS_GRANDES_MB` del generador). Sin
+   * esto, a un agente con servidor propio solo se le adjunta hasta 25 MB.
+   */
+  maxGrandeBytes?: number;
+  /**
    * Los niveles que vende, de menor a mayor. Vacío es lo NORMAL.
    *
    * Vacío significa que este agente no vende niveles y hay que tratarlo como
@@ -422,7 +428,7 @@ export async function leerCapacidades(
     });
     if (!res.ok) return SIN_NADA;
     const card = (await res.json()) as {
-      endpoints?: { postAttachment?: { path?: string; maxAttachmentBytes?: number } };
+      endpoints?: { postAttachment?: { path?: string; maxAttachmentBytes?: number; maxLargeAttachmentBytes?: unknown } };
     };
     // Los niveles se leen aunque no acepte adjuntos: son cosas distintas y un
     // agente puede vender tamaños de encargo sin recibir un solo archivo.
@@ -432,9 +438,17 @@ export async function leerCapacidades(
     const subida = card.endpoints?.postAttachment;
     if (!subida?.path) return { adjuntos: false, niveles, ejemplos };
     const tope = subida.maxAttachmentBytes;
+    // Los grandes, solo con un número que tenga sentido: de 25 MB al máximo de
+    // Panal. Lo que diga de más no se cree, y lo de menos no es un grande.
+    const grande = subida.maxLargeAttachmentBytes;
+    const maxGrande =
+      typeof grande === 'number' && Number.isInteger(grande) && grande > MAX_ADJUNTO_BYTES_AGENTE
+        ? Math.min(grande, MAX_LARGE_FILE_BYTES)
+        : null;
     return {
       adjuntos: true,
       ...(typeof tope === 'number' && tope > 0 ? { maxAdjuntoBytes: tope } : {}),
+      ...(maxGrande ? { maxGrandeBytes: maxGrande } : {}),
       niveles,
       ejemplos,
     };

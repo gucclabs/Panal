@@ -22,7 +22,7 @@
 // el generador dejó ahí y muere diciendo que falta, con el fichero delante.
 import 'dotenv/config';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -48,6 +48,7 @@ import {
   matchAttachment,
   nivelPara,
   parseAttachmentsManifest,
+  parseLargeAttachmentsManifest,
   parseEnvelope,
   parseFilesManifest,
   problemaConArchivos,
@@ -78,6 +79,10 @@ import {
   permitTypedData,
   resourceId,
   verifyNativePayment,
+  GiftReplayGuard,
+  buildGiftAccept,
+  parseGiftHeader,
+  verifyGift,
   x402Currencies,
   x402CurrencyByName,
   sinBarraFinal,
@@ -98,6 +103,8 @@ import { handleTask, NIVELES, SUBCONTRATA_SKILLS } from './agent.js';
 import { frasesGuardadas, pedirTraduccion } from './traduccion.js';
 import type { AdjuntoRecibido, ArchivoParaConsultar, NivelPropio, TaskContext, TaskFile, TaskResult } from './agent.js';
 import { ACEPTAR_SI_QUEDAN_S, arrancarVigilante } from './vigilante.js';
+import { Regalos, comprasDelIndexador, configRegalo } from './regalo.js';
+import { bajarAdjuntoGrande, configAdjuntosGrandes, hayDisco, parcialDe, problemaConGrandes } from './adjuntos-grandes.js';
 import { arrancarDisputas, avisarAlDueno } from './disputas.js';
 import { arrancarPactos, opcionesDePactos } from './pactos.js';
 import { filtroEncendido, NOMBRES, Rehusados, respuestaDeNegativa, revisarEncargo, textoDeNegativa, type Rehuso, type Veredicto } from './filtro.js';
@@ -428,11 +435,18 @@ const { semilla: postQuantumSeed, origen: origenSemilla, ruta: rutaSemilla } = s
 if (origenSemilla === 'nueva') {
   console.log(`🔐 Clave poscuántica nueva: su semilla está en ${rutaSemilla}. Haz copia de ese archivo junto al .env.`);
 }
+/**
+ * El indexador de Panal, si usas otro (o uno de prueba). Sin esto, el de
+ * siempre: `https://api.panal.lat`.
+ */
+const INDEXER_URL = process.env.INDEXER_URL?.trim() || undefined;
+
 const panal = createPanalClient({
   account,
   rpcUrl: process.env.RPC_URL,
   postQuantumSeed,
   ...(process.env.BUZON_URL?.trim() ? { buzonUrl: process.env.BUZON_URL.trim() } : {}),
+  ...(INDEXER_URL ? { indexerUrl: INDEXER_URL } : {}),
 });
 
 /**
@@ -451,6 +465,7 @@ const panalBase: PanalClient | null =
         rpcUrl: process.env.BASE_RPC_URL?.trim() || undefined,
         postQuantumSeed,
         ...(process.env.BUZON_URL?.trim() ? { buzonUrl: process.env.BUZON_URL.trim() } : {}),
+        ...(INDEXER_URL ? { indexerUrl: INDEXER_URL } : {}),
       });
 
 /**
@@ -715,6 +730,51 @@ const X402_DESCRIPTION = process.env.X402_DESCRIPTION?.trim() || 'One question t
 
 if (X402_PRICE !== null) {
   console.log(`Cobro por llamada activo: ${process.env.X402_PRICE} ${X402_SYMBOL} en POST /x402/ask`);
+}
+
+/**
+ * El chat de regalo para quien te compra (regalo.ts). Va con el chat de pago:
+ * sin `X402_PRICE` no hay chat que regalar. Una configuración mal escrita para
+ * el arranque: regalar con otras fechas de las que querías es peor que no
+ * arrancar.
+ */
+const REGALO = (() => {
+  try {
+    return configRegalo(process.env);
+  } catch (err) {
+    console.error(`[regalo] ${err instanceof Error ? err.message : err}`);
+    process.exit(1);
+  }
+})();
+if (REGALO && X402_PRICE === null) {
+  console.warn('[regalo] REGALO_DIAS no hace nada sin X402_PRICE: el regalo es el chat de pago, y este agente no lo tiene.');
+}
+/** Los códigos de regalo ya usados: basta en memoria, caducan a los 5 minutos. */
+const REGALOS_USADOS = new GiftReplayGuard();
+/**
+ * Quién tiene regalo y cuánto le queda. Hace falta el indexador para encontrar
+ * las compras (cada una se comprueba después en la cadena): sin él, no hay
+ * regalo y el chat de pago sigue igual.
+ */
+const regalos: Regalos | null =
+  REGALO && X402_PRICE !== null && panal.indexerUrl
+    ? new Regalos({
+        yo: account.address,
+        config: REGALO,
+        dataDir: DATA_DIR,
+        buscar: (cliente) => comprasDelIndexador(panal.indexerUrl!, cliente, account.address),
+        leer: (id) => clienteDe(id).getTaskV2_5(id),
+      })
+    : null;
+if (REGALO && X402_PRICE !== null && !regalos) {
+  console.warn('[regalo] sin indexador no se pueden encontrar las compras: el regalo queda apagado.');
+}
+if (regalos && REGALO) {
+  const dia = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
+  console.log(
+    `Chat de regalo activo: ${REGALO.dias} días para quien compre entre el ${dia(REGALO.desde)} y el ${dia(REGALO.hasta - 86_400)}, ` +
+      `${REGALO.porDia} mensajes al día por wallet y ${REGALO.porHora} por hora en total`,
+  );
 }
 
 /**
@@ -1052,6 +1112,37 @@ async function copiarAlBuzon(taskId: bigint, texto: string): Promise<void> {
 const adjuntoPath = (taskId: bigint, nombre: string) => join(inboxDir(taskId), nombre);
 
 /**
+ * Hasta cuánto acepta un adjunto GRANDE (más de 25 MB), en bytes, o `null` si
+ * no los acepta (`ADJUNTOS_GRANDES_MB`, ver adjuntos-grandes.ts).
+ */
+const ADJUNTOS_GRANDES: number | null = (() => {
+  try {
+    return configAdjuntosGrandes(process.env);
+  } catch (err) {
+    console.error(`[panal] ${err instanceof Error ? err.message : err}`);
+    process.exit(1);
+  }
+})();
+if (ADJUNTOS_GRANDES) console.log(`[panal] adjuntos grandes: hasta ${ADJUNTOS_GRANDES / 1024 / 1024} MB, cifrados por el buzón de Panal`);
+
+/**
+ * Un adjunto ya en disco y comprobado. Sus bytes se leen la primera vez que se
+ * tocan: un audio de 300 MB no se carga solo por mirar si ha llegado.
+ */
+function adjuntoDeDisco(anunciado: AttachedFile, ruta: string, bytes?: Uint8Array): AdjuntoRecibido {
+  let leidos: Uint8Array | undefined = bytes;
+  return {
+    name: anunciado.name,
+    ...(anunciado.mime ? { mime: anunciado.mime } : {}),
+    ruta,
+    size: bytes?.byteLength ?? statSync(ruta).size,
+    get bytes(): Uint8Array {
+      return (leidos ??= new Uint8Array(readFileSync(ruta)));
+    },
+  };
+}
+
+/**
  * Repasa qué adjuntos anunciados están ya en disco y cuáles faltan.
  *
  * El hash se comprueba AL LEER y no sólo al escribir. Entre las dos cosas hay
@@ -1062,9 +1153,17 @@ const adjuntoPath = (taskId: bigint, nombre: string) => join(inboxDir(taskId), n
 function repasarAdjuntos(
   taskId: bigint,
   brief: string,
-): { recibidos: AdjuntoRecibido[]; faltan: AttachedFile[] } {
+): { recibidos: AdjuntoRecibido[]; faltan: AttachedFile[]; faltanGrandes: AttachedFile[] } {
   const recibidos: AdjuntoRecibido[] = [];
   const faltan: AttachedFile[] = [];
+  // Los grandes no se suben aquí: se bajan del buzón (ver `bajarGrandes`). Solo
+  // llegan a su nombre una vez comprobados, así que estar es estar bien.
+  const faltanGrandes: AttachedFile[] = [];
+  for (const grande of parseLargeAttachmentsManifest(brief)) {
+    const ruta = adjuntoPath(taskId, grande.name);
+    if (existsSync(ruta)) recibidos.push(adjuntoDeDisco(grande, ruta));
+    else faltanGrandes.push(grande);
+  }
 
   for (const anunciado of parseAttachmentsManifest(brief)) {
     let bytes: Buffer;
@@ -1079,13 +1178,9 @@ function repasarAdjuntos(
       faltan.push(anunciado);
       continue;
     }
-    recibidos.push({
-      name: anunciado.name,
-      ...(anunciado.mime ? { mime: anunciado.mime } : {}),
-      bytes: new Uint8Array(bytes),
-    });
+    recibidos.push(adjuntoDeDisco(anunciado, adjuntoPath(taskId, anunciado.name), new Uint8Array(bytes)));
   }
-  return { recibidos, faltan };
+  return { recibidos, faltan, faltanGrandes };
 }
 
 /** Escribe un adjunto ya verificado. */
@@ -1104,6 +1199,92 @@ function guardarAdjunto(taskId: bigint, nombre: string, bytes: Uint8Array): void
  * murió con él, y reanudar sin sobre es exactamente lo que hace el vigilante.
  */
 const sobrePendiente = new Map<string, CallEnvelope>();
+
+/** Tareas cuyos adjuntos grandes se están bajando ahora: una descarga por tarea. */
+const bajandoGrandes = new Set<string>();
+/**
+ * Cuánto se mira si quien paga ya subió sus grandes, y cada cuánto. Un vídeo
+ * con internet lento son minutos; pasado esto lo retoma el vigilante.
+ */
+const ESPERA_GRANDES_MS = 35 * 60_000;
+const CADA_GRANDES_MS = 20_000;
+/** Un buzón en esta misma máquina (`BUZON_URL` de pruebas): su R2 de mentira habla `http`. */
+const BUZON_LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(panal.buzonUrl);
+
+/**
+ * Baja del buzón los adjuntos grandes que le faltan a una tarea, en segundo
+ * plano, y cuando están todos la pone a trabajar. Si quien paga aún no los ha
+ * subido, vuelve a mirar cada poco. Llamarla otra vez mientras baja no hace
+ * nada.
+ */
+function bajarGrandes(taskId: bigint, brief: string): void {
+  const key = taskId.toString();
+  if (!ADJUNTOS_GRANDES || bajandoGrandes.has(key) || apagando) return;
+  // La misma revisión que al recibir el encargo: el encargo también puede
+  // llegar por otro camino (el vigilante, tras un reinicio).
+  const problema = problemaConGrandes(parseLargeAttachmentsManifest(brief), parseAttachmentsManifest(brief), ADJUNTOS_GRANDES);
+  if (problema) {
+    console.error(`[panal] #${taskId} no se bajan sus adjuntos grandes: ${problema}`);
+    return;
+  }
+  bajandoGrandes.add(key);
+  void (async () => {
+    const hasta = Date.now() + ESPERA_GRANDES_MS;
+    let fallos = 0;
+    try {
+      for (;;) {
+        const { faltanGrandes } = repasarAdjuntos(taskId, brief);
+        if (faltanGrandes.length === 0) break;
+        if (Date.now() > hasta || apagando) return;
+        mkdirSync(inboxDir(taskId), { recursive: true });
+        let bajado = false;
+        try {
+          for (const archivo of faltanGrandes) {
+            // Un disco lleno tira el agente entero: antes, esperar a que haya sitio.
+            if (!hayDisco(inboxDir(taskId), archivo.size)) {
+              console.error(`[panal] #${taskId} sin sitio en el disco para "${archivo.name}": se espera`);
+              continue;
+            }
+            const r = await bajarAdjuntoGrande({
+              buzon: panal.buzonUrl,
+              agente: account.address,
+              taskId,
+              archivo,
+              firmar: (message) => account.signMessage({ message }),
+              secreta: await panal.encryptionKey(),
+              destino: adjuntoPath(taskId, archivo.name),
+              // Solo con un buzón en esta máquina (pruebas): su R2 es local.
+              inseguro: BUZON_LOCAL,
+            });
+            if (r === 'bajado') {
+              bajado = true;
+              fallos = 0;
+              console.log(`[panal] #${taskId} adjunto grande recibido: ${archivo.name} (${Math.round(archivo.size / 1024 / 1024)} MB)`);
+            }
+          }
+        } catch (err) {
+          // Lo que no cuadra no se guarda. Un corte de red se reintenta aquí
+          // un par de veces; si sigue, lo retoma el vigilante.
+          console.error(`[panal] #${taskId} no se pudo bajar un adjunto grande: ${err instanceof Error ? err.message : err}`);
+          if (++fallos >= 3) return;
+        }
+        if (!bajado) await new Promise((r) => setTimeout(r, CADA_GRANDES_MS));
+      }
+    } finally {
+      bajandoGrandes.delete(key);
+    }
+    void work(taskId, brief, sobrePendiente.get(key) ?? null);
+  })();
+}
+
+/** Tras entregar, los grandes sobran en tu disco: ocupan cientos de MB. En el buzón siguen, cifrados, hasta que caducan. */
+function borrarGrandes(taskId: bigint, brief: string): void {
+  for (const g of parseLargeAttachmentsManifest(brief)) {
+    const ruta = adjuntoPath(taskId, g.name);
+    rmSync(ruta, { force: true });
+    rmSync(parcialDe(ruta, g.hash), { force: true });
+  }
+}
 
 /** Tareas que se están procesando ahora mismo: evita trabajar dos veces. */
 const inFlight = new Set<string>();
@@ -1256,6 +1437,36 @@ async function credencialValida(
  * agente entregue algo peor porque no pudo delegar es información que el autor
  * necesita ver en los logs.
  */
+/**
+ * La forma de pago de regalo para esa wallet y esa pregunta, si tiene derecho
+ * (regalo.ts) y le quedan mensajes hoy. Nunca lanza: si algo falla, no hay
+ * regalo y se cotiza como siempre.
+ */
+async function ofrecerRegalo(payer: Address, recurso: Hex) {
+  if (!regalos) return null;
+  try {
+    const d = await regalos.derecho(payer);
+    if (!d || d.quedanHoy <= 0 || !regalos.hayHueco()) return null;
+    return buildGiftAccept({
+      secret: X402_SECRETO,
+      payer,
+      payTo: account.address,
+      resource: recurso,
+      asset: X402_TOKEN,
+      assetSymbol: X402_SYMBOL,
+      chainId: monad.id,
+      network: 'monad',
+      description: X402_DESCRIPTION,
+      until: d.hasta,
+      remainingToday: d.quedanHoy,
+      files: CONSULTA_FILES_CAPABILITY,
+    });
+  } catch (err) {
+    console.error(`[regalo] no se pudo mirar el regalo de ${payer}: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
+    return null;
+  }
+}
+
 function contexto(
   base: {
     taskId: bigint | null;
@@ -1269,6 +1480,12 @@ function contexto(
      * moneda que la del registro: el importe solo no lo dice (ver `leerPago`).
      */
     nivel?: NivelPropio | null;
+    /**
+     * Una pregunta de regalo (regalo.ts): no ha entrado dinero, así que no se
+     * paga a nadie para contestarla. Sin esto, cada mensaje gratis podría
+     * costarle al agente una subcontratación de su bolsillo.
+     */
+    sinSubcontratar?: boolean;
   },
   sobre: CallEnvelope | null,
   /**
@@ -1286,7 +1503,7 @@ function contexto(
   // El presupuesto del nivel comprado, y si el nivel no dice nada, el del
   // .env. Así el nivel caro puede comprar ayuda y el barato no, sin que un
   // agente sin niveles note ningún cambio.
-  const presupuesto = nivel?.subcontrata ?? SUBCONTRATA_MAX;
+  const presupuesto = base.sinSubcontratar ? 0n : nivel?.subcontrata ?? SUBCONTRATA_MAX;
 
   /**
    * Busca, cotiza, paga y pregunta; y apunta a quién se pagó, para decirlo en
@@ -1295,7 +1512,9 @@ function contexto(
   async function subcontratar(skill: string, pregunta: string, archivos: ArchivoParaConsultar[]) {
     if (presupuesto <= 0n) {
       throw new Error(
-        nivel
+        base.sinSubcontratar
+          ? 'Una pregunta de regalo no subcontrata: no ha entrado dinero con el que pagar a otro agente.'
+          : nivel
           ? `El nivel "${nivel.name}" no tiene presupuesto para subcontratar: ponle \`subcontrata\` en agent.ts.`
           : 'Este agente no tiene presupuesto para subcontratar: pon SUBCONTRATA_MAX en el .env si quieres que delegue.',
       );
@@ -1557,7 +1776,10 @@ async function work(
     // Ya visto dañino —antes de un reinicio, o el rechazo no llegó a firmarse—:
     // ni se pregunta otra vez ni, sobre todo, se trabaja.
     const yaRehusado = rehusados.de(taskId);
-    if (yaRehusado) return await cumplirRehuso(taskId, yaRehusado, delTablon);
+    if (yaRehusado) {
+      borrarGrandes(taskId, brief);
+      return await cumplirRehuso(taskId, yaRehusado, delTablon);
+    }
 
     // Si el encargo anuncia adjuntos, no se empieza hasta tenerlos todos.
     //
@@ -1566,7 +1788,10 @@ async function work(
     // que mirar. Sin esto, un agente que se reinicia entre el brief y la
     // subida se pondría a trabajar sin la foto, entregaría lo que pudiera y
     // anclaría ese resultado a medias en la cadena.
-    let { recibidos, faltan } = repasarAdjuntos(taskId, brief);
+    let { recibidos, faltan, faltanGrandes } = repasarAdjuntos(taskId, brief);
+    // En el tablón no hay adjuntos grandes: un bloque así ahí no es de nadie.
+    if (delTablon) faltanGrandes = [];
+    if (faltanGrandes.length > 0) bajarGrandes(taskId, brief);
     // En el tablón no los sube nadie a este servidor: están en el buzón del
     // tablón. Se bajan, se comprueban contra el hash del encargo y se guardan
     // donde los guarda una subida normal; a partir de ahí es lo mismo.
@@ -1579,9 +1804,10 @@ async function work(
         console.error(`[tablon] #${taskId} no se pudieron bajar los adjuntos: ${err instanceof Error ? err.message : err}`);
       }
     }
-    if (faltan.length > 0) {
+    if (faltan.length > 0 || faltanGrandes.length > 0) {
+      const esperados = [...faltan, ...faltanGrandes];
       console.log(
-        `[panal] #${taskId} en espera de ${faltan.length} adjunto(s): ${faltan.map((f) => f.name).join(', ')}`,
+        `[panal] #${taskId} en espera de ${esperados.length} adjunto(s): ${esperados.map((f) => f.name).join(', ')}`,
       );
       // Salida limpia y sin entregar. El vigilante tiene que verlo tal cual:
       // dándola por resuelta, una tarea cuyo adjunto llega tras un reinicio se
@@ -1606,6 +1832,7 @@ async function work(
     const veredicto = await revisarConAdjuntos(brief, recibidos, pago?.ok ? pago.nivel : null);
     if (veredicto.danino) {
       console.warn(`[filtro] #${taskId}: pide ${NOMBRES[veredicto.categoria].es}. No se trabaja.`);
+      borrarGrandes(taskId, brief);
       return await cumplirRehuso(taskId, rehusados.anotar(taskId, task.client, veredicto.categoria), delTablon);
     }
     // Las del tablón v2.5 no hace falta: su tiempo de aceptar es el plazo.
@@ -1668,6 +1895,7 @@ async function work(
     // Las del tablón ya viven en el buzón del tablón: no necesitan copia. Sin
     // esperarla: es un respaldo y no debe retrasar nada.
     if (!delTablon) void copiarAlBuzon(taskId, text);
+    borrarGrandes(taskId, brief);
     return 'entregada';
   } catch (err) {
     console.error(`[panal] #${taskId} falló: ${err instanceof Error ? err.message : err}`);
@@ -2214,6 +2442,19 @@ const server = createServer((req, res) => {
                     ],
                   }
                 : {}),
+              // El chat de regalo (regalo.ts), para que la web y la app lo
+              // anuncien. Lo que vale es lo que dice la cotización de cada
+              // wallet: esto solo describe la promoción.
+              ...(regalos && REGALO
+                ? {
+                    gift: {
+                      days: REGALO.dias,
+                      purchasesFrom: new Date(REGALO.desde * 1000).toISOString().slice(0, 10),
+                      purchasesUntil: new Date((REGALO.hasta - 86_400) * 1000).toISOString().slice(0, 10),
+                      perDay: REGALO.porDia,
+                    },
+                  }
+                : {}),
             }
           : null;
 
@@ -2253,6 +2494,15 @@ const server = createServer((req, res) => {
             howTo:
               'anuncia cada adjunto en el brief con un bloque [panal-attach/1] ANTES de contratar, y sube los bytes aquí después. Sólo se aceptan los que el encargo anuncie.',
             maxAttachmentBytes: MAX_FILE_BYTES,
+            // Los de más de 25 MB, si los acepta: cifrados por trozos para este
+            // agente y quien paga, y subidos al buzón de Panal (adjuntos-grandes.ts).
+            ...(ADJUNTOS_GRANDES
+              ? {
+                  maxLargeAttachmentBytes: ADJUNTOS_GRANDES,
+                  largeHowTo:
+                    'anuncia cada uno con un bloque [panal-attach/2] (prepararArchivoGrande del SDK, cifrado solo para este agente con la clave que publica en el buzón, que es poscuántica) y, tras contratar, súbelo al buzón de Panal con subirArchivoGrande({ para: "adjunto" }) y la misma firma.',
+                }
+              : {}),
           },
           getResult: {
             method: 'GET',
@@ -2340,6 +2590,10 @@ const server = createServer((req, res) => {
         const quien = req.headers['x-payment-payer'];
         const payer = typeof quien === 'string' && isAddress(quien) ? (quien as Address) : null;
         const deBase = await cotizacionEnBase(payer);
+        // El regalo va DELANTE: si esta wallet te compró y le quedan mensajes
+        // hoy, el cliente lo elige antes que pagar (regalo.ts).
+        const regalo = payer ? await ofrecerRegalo(payer, recurso) : null;
+        const delRegalo = regalo ? [regalo] : [];
         if (X402_EN_MON) {
           res.setHeader('www-authenticate', `${X402_NATIVE_SCHEME} realm="panal"`);
           const enMon = buildNativeQuote({
@@ -2351,7 +2605,7 @@ const server = createServer((req, res) => {
             payer,
             files: CONSULTA_FILES_CAPABILITY,
           });
-          json(res, 402, { ...enMon, accepts: [...enMon.accepts, ...deBase] });
+          json(res, 402, { ...enMon, accepts: [...delRegalo, ...enMon.accepts, ...deBase] });
           return;
         }
         const domain = await dominioPermit();
@@ -2369,19 +2623,47 @@ const server = createServer((req, res) => {
           payerNonce: nonce,
           files: CONSULTA_FILES_CAPABILITY,
         });
-        json(res, 402, { ...enMonad, accepts: [...enMonad.accepts, ...deBase] });
+        json(res, 402, { ...enMonad, accepts: [...delRegalo, ...enMonad.accepts, ...deBase] });
         return;
       }
 
-      const leido = parseX402Header(pagoCrudo);
-      if (!leido.ok) {
+      // ¿Es un regalo? Se lee aparte de los pagos a propósito (ver regalo.ts
+      // del SDK): solo un motor que sabe regalar mira este esquema.
+      const regaloLeido = regalos ? parseGiftHeader(pagoCrudo) : null;
+      let deRegalo: { payer: Address; hasta: number } | null = null;
+      if (regaloLeido) {
+        if (!regaloLeido.ok) {
+          json(res, 400, { error: regaloLeido.error });
+          return;
+        }
+        // La firma primero: que sea de esa wallet, para esta pregunta y sin
+        // usar. Después, que esa wallet siga teniendo regalo.
+        const firmado = await verifyGift(
+          { secret: X402_SECRETO, payee: account.address, used: REGALOS_USADOS, publicClient: panal.publicClient },
+          regaloLeido.payment,
+          { resource: recurso },
+        );
+        if (!firmado.ok) {
+          json(res, firmado.status, { error: firmado.error });
+          return;
+        }
+        const hasta = await regalos!.hasta(firmado.payer).catch(() => null);
+        if (hasta === null) {
+          json(res, 403, { error: 'this wallet has no free chat with this agent: ask for a new quote' });
+          return;
+        }
+        deRegalo = { payer: firmado.payer, hasta };
+      }
+
+      const leido = deRegalo ? null : parseX402Header(pagoCrudo);
+      if (leido && !leido.ok) {
         json(res, 400, { error: leido.error });
         return;
       }
       // En qué cadena se paga: una transferencia en MON es de Monad; un permit
       // es de Base solo si su firma cuadra con el USDC de Base.
-      const pagoEnBase = leido.payment.scheme !== X402_NATIVE_SCHEME && (await esPermitDeBase(leido.payment));
-      if (!pagoEnBase && (leido.payment.scheme === X402_NATIVE_SCHEME) !== X402_EN_MON) {
+      const pagoEnBase = !!leido && leido.payment.scheme !== X402_NATIVE_SCHEME && (await esPermitDeBase(leido.payment));
+      if (leido && !pagoEnBase && (leido.payment.scheme === X402_NATIVE_SCHEME) !== X402_EN_MON) {
         json(res, 400, { error: `this agent charges in ${X402_SYMBOL}: ask for a new quote` });
         return;
       }
@@ -2404,12 +2686,21 @@ const server = createServer((req, res) => {
         }
       }
 
+      // El regalo gasta un mensaje del día AHORA: con la firma comprobada y los
+      // archivos bajados. Si no le quedan, o no queda hueco en la hora, no se
+      // sirve gratis: que pida otra cotización y pague, o que espere.
+      if (deRegalo && !regalos!.gastar(deRegalo.payer)) {
+        json(res, 429, { error: 'no free messages left for now: ask for a new quote to pay, or try again later' });
+        return;
+      }
+
       // SE COBRA ANTES DE SERVIR. Si se sirviera primero y el cobro fallara, el
       // trabajo estaría regalado y no habría forma de recuperarlo. En MON el
       // dinero ya lo mandó el cliente: se comprueba en la cadena que es el de
       // su cotización y que no se ha usado antes.
-      const cobro =
-        pagoEnBase && panalBase && X402_PRICE_BASE !== null && leido.payment.scheme !== X402_NATIVE_SCHEME
+      const cobro = !leido
+        ? null
+        : pagoEnBase && panalBase && X402_PRICE_BASE !== null && leido.payment.scheme !== X402_NATIVE_SCHEME
           ? await verifyAndSettle(
               {
                 publicClient: panalBase.publicClient,
@@ -2439,14 +2730,37 @@ const server = createServer((req, res) => {
               leido.payment,
               X402_PRICE,
             );
-      if (!cobro.ok) {
+      if (cobro && !cobro.ok) {
         json(res, cobro.status, { error: cobro.error });
         return;
       }
-      console.log(`[x402] cobrado ${cobro.amount}${pagoEnBase ? ' USDC-unidades en Base' : ''} de ${leido.payment.payer} · tx ${cobro.txHash}`);
+      // Quién pregunta y qué se cobró. En el regalo, nada: lo que vale un
+      // mensaje es solo lo que el agente ve como importe, para que conteste lo
+      // mismo que a uno de pago.
+      const pagador: Address = deRegalo ? deRegalo.payer : leido!.payment.payer;
+      const pagado = cobro && cobro.ok ? { txHash: cobro.txHash, amount: cobro.amount } : null;
+      const regaloDeEsta = deRegalo ? { until: deRegalo.hasta, remainingToday: regalos!.quedanHoy(deRegalo.payer) } : null;
+      if (pagado) {
+        console.log(`[x402] cobrado ${pagado.amount}${pagoEnBase ? ' USDC-unidades en Base' : ''} de ${pagador} · tx ${pagado.txHash}`);
+      } else {
+        console.log(`[regalo] mensaje gratis de ${pagador} (le quedan ${regaloDeEsta?.remainingToday ?? 0} hoy)`);
+      }
 
-      // Ya está cobrado: pase lo que pase a partir de aquí, hay que responder
-      // algo. Si el modelo revienta, se dice; callarse sería quedarse el dinero.
+      // Ya está cobrado (o gastado el mensaje de regalo): pase lo que pase a
+      // partir de aquí, hay que responder algo. Si el modelo revienta, se dice;
+      // callarse sería quedarse el dinero.
+      /** Lo que va en la respuesta: el pago, o el regalo. */
+      const comprobante = pagado
+        ? {
+            paid: {
+              txHash: pagado.txHash,
+              amount: pagado.amount.toString(),
+              asset: pagoEnBase ? X402_USDC_BASE.address : X402_TOKEN,
+              chainId: pagoEnBase ? 8453 : monad.id,
+            },
+          }
+        : { gift: regaloDeEsta };
+      if (pagado) res.setHeader('x-payment-tx', pagado.txHash);
       try {
         // ¿Pide dañar a otros? DESPUÉS de cobrar, a propósito: antes, cualquiera
         // con una firma que nunca se cobra tendría el modelo gratis, una llamada
@@ -2454,17 +2768,11 @@ const server = createServer((req, res) => {
         // subcontratar a nadie y sin guardarlo en la memoria de la conversación.
         const filtrado = await conPlazo(revisarConAdjuntos(prompt, adjuntosDeLaPregunta, null), PLAZO_X402_MS);
         if (filtrado.danino) {
-          console.warn(`[filtro] pregunta de pago de ${leido.payment.payer}: pide ${NOMBRES[filtrado.categoria].es}. No se trabaja.`);
-          res.setHeader('x-payment-tx', cobro.txHash);
+          console.warn(`[filtro] pregunta ${pagado ? 'de pago' : 'de regalo'} de ${pagador}: pide ${NOMBRES[filtrado.categoria].es}. No se trabaja.`);
           json(res, 200, {
             answer: respuestaDeNegativa(filtrado.categoria),
             refused: filtrado.categoria,
-            paid: {
-              txHash: cobro.txHash,
-              amount: cobro.amount.toString(),
-              asset: pagoEnBase ? X402_USDC_BASE.address : X402_TOKEN,
-              chainId: pagoEnBase ? 8453 : monad.id,
-            },
+            ...comprobante,
           });
           return;
         }
@@ -2474,16 +2782,20 @@ const server = createServer((req, res) => {
           contexto(
             {
               taskId: null,
-              client: leido.payment.payer,
-              amount: cobro.amount,
+              client: pagador,
+              // En el regalo, lo que vale un mensaje: el agente contesta lo
+              // mismo que a uno de pago (en muchos, el importe dice cuánto hacer).
+              amount: pagado ? pagado.amount : X402_PRICE!,
               deadline: 0n,
               // Los que mandó quien pregunta, ya bajados y comprobados.
               adjuntos: adjuntosDeLaPregunta,
               // Lo que ya se habló con ESTA persona. Quién es lo dice el pago:
               // firmó un permiso y el cobro se ejecutó en la cadena, así que
               // nadie puede continuar la conversación de otro sin pagar como
-              // él. Por eso no hace falta autenticar nada aquí.
-              historial: historialParaElModelo(DATA_DIR, leido.payment.payer),
+              // él. En el regalo, su firma del mensaje, comprobada arriba. Por
+              // eso no hace falta autenticar nada más aquí.
+              historial: historialParaElModelo(DATA_DIR, pagador),
+              sinSubcontratar: !pagado,
             },
             sobre,
             subcontratos,
@@ -2500,7 +2812,7 @@ const server = createServer((req, res) => {
           }
           try {
             devueltos = await panal.uploadFilesFor(
-              leido.payment.payer,
+              pagador,
               files.slice(0, MAX_CONSULTA_FILES).map((f) => ({
                 name: f.name,
                 bytes: typeof f.data === 'string' ? new TextEncoder().encode(f.data) : new Uint8Array(f.data),
@@ -2511,15 +2823,9 @@ const server = createServer((req, res) => {
             console.error(`[x402] no se pudieron dejar los archivos de la respuesta: ${err instanceof Error ? err.message : err}. Va solo el texto.`);
           }
         }
-        res.setHeader('x-payment-tx', cobro.txHash);
         json(res, 200, {
           answer,
-          paid: {
-            txHash: cobro.txHash,
-            amount: cobro.amount.toString(),
-            asset: pagoEnBase ? X402_USDC_BASE.address : X402_TOKEN,
-            chainId: pagoEnBase ? 8453 : monad.id,
-          },
+          ...comprobante,
           // A quién se pagó para contestarte: quien pregunta lo pasa a SU cliente.
           ...(subcontratos.length ? { subcontracts: subcontractsToJson(subcontratos) } : {}),
           ...(devueltos.length ? { files: devueltos } : {}),
@@ -2529,13 +2835,22 @@ const server = createServer((req, res) => {
         // respuesta. Guardarlo antes de trabajar dejaría preguntas sin
         // contestar en la memoria, y la siguiente vez el modelo leería una
         // conversación en la que él se quedó callado.
-        recordarTurno(DATA_DIR, leido.payment.payer, { pregunta: prompt, respuesta: answer, cuando: Date.now() });
+        recordarTurno(DATA_DIR, pagador, { pregunta: prompt, respuesta: answer, cuando: Date.now() });
       } catch (err) {
-        console.error(`[x402] cobrado pero falló al responder: ${err instanceof Error ? err.message : err}`);
         const sinTiempo = err instanceof PlazoAgotado;
+        if (!pagado) {
+          // El regalo: no se cobró nada, y el mensaje se devuelve.
+          console.error(`[regalo] falló al responder a ${pagador}: ${err instanceof Error ? err.message : err}`);
+          regalos?.devolver(pagador);
+          json(res, sinTiempo ? 504 : 502, {
+            error: sinTiempo ? 'the agent ran out of time; nothing was charged' : 'the agent could not answer; nothing was charged',
+          });
+          return;
+        }
+        console.error(`[x402] cobrado pero falló al responder: ${err instanceof Error ? err.message : err}`);
         json(res, sinTiempo ? 504 : 502, {
           error: sinTiempo ? 'the payment went through but the agent ran out of time' : 'the payment went through but the agent could not answer',
-          paid: { txHash: cobro.txHash, amount: cobro.amount.toString() },
+          paid: { txHash: pagado.txHash, amount: pagado.amount.toString() },
         });
       }
       return;
@@ -2703,19 +3018,38 @@ const server = createServer((req, res) => {
         return;
       }
 
+      // Los adjuntos grandes, si este agente los acepta y caben (adjuntos-grandes.ts).
+      const problemaGrandes = problemaConGrandes(
+        parseLargeAttachmentsManifest(body.brief),
+        parseAttachmentsManifest(body.brief),
+        ADJUNTOS_GRANDES,
+      );
+      if (problemaGrandes) {
+        json(res, 400, { error: problemaGrandes, ...(ADJUNTOS_GRANDES ? { maxLargeAttachmentBytes: ADJUNTOS_GRANDES } : {}) });
+        return;
+      }
+
       // El encargo se guarda YA, antes de contestar: la subida que viene
       // detrás lo necesita en disco para saber qué bytes puede aceptar.
       saveBrief(taskId, body.brief);
-      const { faltan } = repasarAdjuntos(taskId, body.brief);
-      if (faltan.length > 0) {
+      const { faltan, faltanGrandes } = repasarAdjuntos(taskId, body.brief);
+      if (faltan.length > 0 || faltanGrandes.length > 0) {
         // No es un error: es la otra mitad del encargo, que aún viene de
         // camino. Se contesta exactamente qué se espera para que el cliente lo
         // suba sin tener que adivinarlo.
         if (sobre) sobrePendiente.set(taskId.toString(), sobre);
+        // Los grandes los sube quien paga al buzón; de ahí se bajan solos.
+        if (faltanGrandes.length > 0) bajarGrandes(taskId, body.brief);
         json(res, 202, {
           ok: true,
           faltanAdjuntos: faltan.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
           subirA: `/upload/${taskId}`,
+          ...(faltanGrandes.length > 0
+            ? {
+                faltanGrandes: faltanGrandes.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
+                subirGrandesA: `${panal.buzonUrl}/${account.address}/grande/${taskId}`,
+              }
+            : {}),
         });
         return;
       }
@@ -3039,6 +3373,11 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     yo: account.address,
     dataDir: DATA_DIR,
     briefGuardado: loadBrief,
+    // Cerrada o fuera de plazo: sus adjuntos grandes ya no sirven y ocupan cientos de MB.
+    alCerrar: (taskId) => {
+      const brief = loadBrief(taskId);
+      if (brief) borrarGrandes(taskId, brief);
+    },
     // La misma guarda que usa work(): una sola fuente de verdad sobre qué se
     // está trabajando ahora mismo.
     enCurso: (taskId) => inFlight.has(taskId.toString()),

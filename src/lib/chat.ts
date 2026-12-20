@@ -26,6 +26,7 @@
  */
 
 import {
+  isGiftAccept,
   payAndAsk,
   quoteAsk,
   sinBarraFinal,
@@ -71,6 +72,61 @@ export interface CobroPorLlamada {
    * anuncia: la misma URL y la misma wallet, otra cadena y otra moneda.
    */
   enBase?: CobroPorLlamada;
+  /**
+   * El chat de regalo para quien le compra, si su ficha lo anuncia. Es solo
+   * para enseñarlo: quién lo tiene de verdad lo dice la cotización de cada
+   * wallet, que el agente comprueba en la cadena.
+   */
+  regalo?: RegaloAnunciado;
+}
+
+/** La promoción tal como la anuncia la ficha del agente. */
+export interface RegaloAnunciado {
+  /** Días de chat gratis desde que el encargo queda pagado. */
+  dias: number;
+  /** Primer y último día de compra que cuentan (AAAA-MM-DD, UTC). */
+  desde: string;
+  hasta: string;
+  /** Mensajes gratis por wallet y día. */
+  porDia: number;
+}
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Lo que dice la ficha sobre el regalo, o nada si no cuadra. */
+function leerRegalo(g: unknown): RegaloAnunciado | undefined {
+  if (!g || typeof g !== 'object') return undefined;
+  const r = g as { days?: unknown; purchasesFrom?: unknown; purchasesUntil?: unknown; perDay?: unknown };
+  const entero = (v: unknown, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
+  const fecha = (v: unknown): v is string => typeof v === 'string' && FECHA.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+  if (!entero(r.days, 365) || !entero(r.perDay, 1000) || !fecha(r.purchasesFrom) || !fecha(r.purchasesUntil)) return undefined;
+  if (r.purchasesUntil < r.purchasesFrom) return undefined;
+  return { dias: r.days as number, desde: r.purchasesFrom, hasta: r.purchasesUntil, porDia: r.perDay as number };
+}
+
+/** «20 dic.» en el idioma de quien mira, para una fecha AAAA-MM-DD de la ficha. */
+export function fechaCorta(dia: string, idioma: string): string {
+  try {
+    return new Date(`${dia}T12:00:00Z`).toLocaleDateString(idioma, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  } catch {
+    return dia;
+  }
+}
+
+/**
+ * Si todavía cuenta comprar para llevarse el regalo: hasta el final (UTC) del
+ * último día de compras. Después solo lo tiene quien ya compró.
+ */
+export function regaloAbierto(r: RegaloAnunciado, ahora = Date.now()): boolean {
+  return ahora < Date.parse(`${r.hasta}T00:00:00Z`) + 86_400_000;
+}
+
+/**
+ * Si alguien puede tener todavía chat de regalo: quien compró el último día
+ * lo tiene `dias` más, contados desde que le pagan el encargo.
+ */
+export function regaloVigente(r: RegaloAnunciado, ahora = Date.now()): boolean {
+  return ahora < Date.parse(`${r.hasta}T00:00:00Z`) + 86_400_000 * (r.dias + 31);
 }
 
 /** El chainId de Base. Aquí y no de la configuración: este archivo corre también en Node. */
@@ -109,6 +165,7 @@ export async function leerCobroPorLlamada(
           amount?: string;
           payTo?: string;
           otherChains?: { chainId?: number; asset?: string; amount?: string }[];
+          gift?: unknown;
         };
       };
     };
@@ -155,6 +212,7 @@ export async function leerCobroPorLlamada(
       // Un importe que no es un número: Base no se ofrece, Monad sí.
     }
 
+    const regalo = leerRegalo(x.gift);
     return {
       endpoint,
       amount,
@@ -164,6 +222,7 @@ export async function leerCobroPorLlamada(
       moneda,
       payTo: x.payTo as Address,
       ...(enBase ? { enBase } : {}),
+      ...(regalo ? { regalo } : {}),
     };
   } catch {
     return null;
@@ -235,6 +294,8 @@ export interface Respuesta {
    * como lo guarda el historial; se lee con `subcontratosDeJson`.
    */
   subcontratos: SubcontractJson[];
+  /** Si fue de regalo: hasta cuándo (epoch en segundos) y cuántos quedan hoy. */
+  regalo?: { hasta: number; quedanHoy: number };
 }
 
 /**
@@ -263,7 +324,13 @@ export async function enviarMensaje(opciones: EnviarOpciones): Promise<Respuesta
     ...(res.txHash ? { txHash: res.txHash } : {}),
     archivos: res.fileManifest,
     subcontratos: subcontractsToJson(res.subcontracts),
+    ...(res.gift ? { regalo: { hasta: res.gift.until, quedanHoy: res.gift.remainingToday } } : {}),
   };
+}
+
+/** Si la cotización es un mensaje de regalo: se firma un texto, no un pago. */
+export function esDeRegalo(c: X402Accept | null | undefined): boolean {
+  return !!c && isGiftAccept(c);
 }
 
 /**

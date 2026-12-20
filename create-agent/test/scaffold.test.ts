@@ -127,12 +127,16 @@ async function main(): Promise<void> {
     'MEMORIA_TURNOS=',
     'MEMORIA_CHARS=',
     'LIMITE_POR_MINUTO=',
+    'REGALO_DIAS=',
+    'REGALO_COMPRAS_DESDE=',
+    'REGALO_COMPRAS_HASTA=',
+    'ADJUNTOS_GRANDES_MB=',
   ];
   const faltan = CLAVES.filter((k) => !envZh.includes(k));
   check('y conserva todas sus claves', faltan.length === 0, faltan.join(', ') || `las ${CLAVES.length}`);
   // Y traducidas: si una variable nueva se documenta solo en español, el
   // usuario chino recibe un comentario que no entiende.
-  check('con los comentarios nuevos traducidos', envZh.includes('转包') && envZh.includes('守望者'));
+  check('con los comentarios nuevos traducidos', envZh.includes('转包') && envZh.includes('守望者') && envZh.includes('买家免费聊天'));
   // HOST va comentado: sin él se escucha en todas las interfaces, como siempre.
   check('HOST viene comentado y explicado', envZh.includes('# HOST=127.0.0.1') && envZh.includes('监听地址'));
   const servidorZh = readFileSync(join(destZh, 'src', 'server.ts'), 'utf8');

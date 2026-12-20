@@ -108,6 +108,15 @@ console.log('\ntodo lo demás pasa sin tocarse');
   dice('lo que no existe sigue sin existir', envuelta.noExiste === undefined);
 }
 
+console.log('\nel mensaje de regalo: avisa al firmar el mensaje, solo si se pide');
+{
+  const w = walletDeMentira();
+  let avisos = 0;
+  const envuelta = avisandoAlFirmar(w, () => avisos++, { mensajes: true });
+  dice('firmar el mensaje sigue yendo', (await envuelta.signMessage({})) === '0xotra');
+  dice('y ahora sí avisa', avisos === 1);
+}
+
 /* ── contra el SDK de verdad ─────────────────────────────────────────────── */
 
 /**
