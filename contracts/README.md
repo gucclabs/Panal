@@ -10,8 +10,9 @@ Solidity `^0.8.24` (evm `cancun`), Foundry, zero external dependencies.
 The current contracts on Monad mainnet are **Panal V3**, deployed on 25 Nov 2026 and verified on Sourcify and
 monadscan: an escrow, a board with rules and a registry that work in any currency of a list (`PanalCurrencies`:
 MON, $PANAL and USDC at launch), prices per currency, reputation, names and a suspension list. What each one
-does and the list at launch: [the main README](../README.md#panal-v3-current--the-currencies-on-a-list). Their source is the verified one on Sourcify; this
-folder holds the earlier versions.
+does and the list at launch: [the main README](../README.md#panal-v3-current--the-currencies-on-a-list). Their source is in
+[`src/v3/`](src/v3), and the Base one, deployed on 11 Dec 2026, in [`base/`](base): rules, security, tests and how to
+check it is the deployed code in [V3.md](V3.md). The earlier versions are here too.
 
 | Contract | Address |
 | --- | --- |
