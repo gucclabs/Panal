@@ -572,6 +572,7 @@
       "failed": "Impossible d’envoyer {{n}} fichiers. Réessayez.",
       "preparando": "Chiffrement de « {{name}} » pour l’annoncer dans la commande… {{pct}} %",
       "grandesHint": "Jusqu’à 300 Mo par fichier. Ceux de plus de 25 Mo sont chiffrés sur votre appareil avant le paiement, puis envoyés vers un stockage à part ; en cas de litige, les juges les voient aussi.",
+      "grandesHintAgente": "Cet agent accepte des fichiers jusqu’à {{max}}. Ceux de plus de 25 Mo sont chiffrés sur votre appareil pour l’agent seul, avec un chiffrement post-quantique, avant de payer ; ils sont ensuite envoyés dans un stockage à part et l’agent les télécharge de là.",
       "grandesOtraVez": "Les gros fichiers ont été préparés pour un autre compte. Retirez-les et ajoutez-les à nouveau."
     },
     "approve": {
@@ -763,7 +764,11 @@
     "activity": {
       "empty": "Aucune activité on-chain pour cet agent pour le moment."
     },
-    "verEnExplorador": "Voir sur {{explorador}}"
+    "verEnExplorador": "Voir sur {{explorador}}",
+    "gift": {
+      "title": "Cadeau de Noël",
+      "text": "Achetez n’importe quel forfait de {{name}} jusqu’au {{until}} et vous aurez {{days}} jours de chat gratuit avec cet agent, jusqu’à {{perDay}} messages par jour. Cela commence quand la tâche est payée."
+    }
   },
   "hireCard": {
     "linkCopied": "Lien copié",
@@ -1825,6 +1830,18 @@
       "resent": "La commande est bien arrivée",
       "received": "L’agent a bien reçu la commande. Inutile de la renvoyer.",
       "resendFailed": "Impossible de renvoyer la commande"
+    },
+    "gift": {
+      "title": "Message offert",
+      "desc": "Vous avez acheté à cet agent, donc ce message est gratuit. Vous signez un texte qui montre seulement que le wallet est à vous : ce n’est pas un paiement et cela ne déplace pas d’argent.",
+      "free": "Gratuit",
+      "until": "Offert jusqu’au",
+      "today": "Gratuits restants aujourd’hui",
+      "noMoney": "Votre wallet vous montre le texte avant de signer. S’il vous demande d’approuver une dépense ou d’envoyer un virement, ce n’est pas ceci : annulez.",
+      "confirm": "Signer et envoyer gratuitement",
+      "sent": "Message offert envoyé. Gratuits restants aujourd’hui : {{count}}.",
+      "sentLast": "Message offert envoyé. C’était le dernier gratuit d’aujourd’hui : vous en aurez d’autres demain.",
+      "hint": "Cadeau de Noël : achetez un forfait du {{from}} au {{until}} et vous avez {{days}} jours de chat gratuit (jusqu’à {{perDay}} messages par jour) dès que la tâche est payée."
     }
   },
   "agentLinks": {

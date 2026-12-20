@@ -25,13 +25,16 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useSwitchChain, useWalletClient } from 'wagmi';
 import { formatUnits } from 'viem';
-import { Download, FileText, Loader2, Paperclip, Send, TriangleAlert, X } from 'lucide-react';
+import { Download, FileText, Gift, Loader2, Paperclip, Send, TriangleAlert, X } from 'lucide-react';
 import { FileVerificationError, type HashedFile, type X402Accept } from '@panal/sdk';
 import {
   cotizar,
   enviarMensaje,
+  esDeRegalo,
+  fechaCorta,
   leerCobroPorLlamada,
   motivoLegible,
+  regaloVigente,
   type CobroPorLlamada,
 } from '@/lib/chat';
 import {
@@ -80,7 +83,7 @@ export interface HiloChatProps {
 }
 
 export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloChatProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { address, connected, connect, chainId } = useWallet();
   const { data: walletClient } = useWalletClient();
   const { switchChainAsync } = useSwitchChain();
@@ -168,6 +171,8 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   }, [entradas.length, enviando]);
 
   const precio = cobro ? `${formatUnits(cobro.amount, cobro.decimales)} ${cobro.simbolo}` : '';
+  // El regalo es del agente, no de la cadena del pago: se anuncia igual en Base.
+  const regalo = cobroLeido?.regalo && regaloVigente(cobroLeido.regalo) ? cobroLeido.regalo : null;
 
   const textoDelProblema = useCallback(
     (p: ProblemaConAdjuntos): string => {
@@ -238,9 +243,11 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   /** Paso 2: firmar y enviar. Aquí es donde se cobra. */
   const confirmar = useCallback(async () => {
     if (!cobro || !cotizacion || !walletClient || !address) return;
+    // Un mensaje de regalo se firma como texto, sin red: no hace falta cambiarla.
+    const gratis = esDeRegalo(cotizacion);
     // La wallet en la red del pago: MetaMask no firma un permiso de otra
     // cadena que la que tiene puesta. Si no cambia, no se firma nada.
-    if (!(await ensureChain({ connected, chainId: chainId ?? activeChain.id, switchChainAsync }, cadenaDelChat))) {
+    if (!gratis && !(await ensureChain({ connected, chainId: chainId ?? activeChain.id, switchChainAsync }, cadenaDelChat))) {
       toast.error(t('chat.sendFailed'), { description: t('wallet.wrongChainToastDesc', { network: cadenaDelChat === activeChain.id ? 'Monad' : 'Base' }) });
       return;
     }
@@ -312,6 +319,9 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
           ...(res.subcontratos.length ? { subcontratos: res.subcontratos } : {}),
         }),
       );
+      if (res.regalo) {
+        toast.success(res.regalo.quedanHoy > 0 ? t('chat.gift.sent', { count: res.regalo.quedanHoy }) : t('chat.gift.sentLast'));
+      }
     } catch (err) {
       toast.error(t('chat.sendFailed'), { description: motivoLegible(err) });
       // El borrador vuelve para que no haya que reescribirlo, y los archivos con él.
@@ -534,6 +544,18 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               {' · '}
               {t('chat.localHistory')}
             </p>
+            {/* El regalo para quien compró: lo decide la cotización, esto solo lo cuenta. */}
+            {regalo && (
+              <p className="mt-1 flex items-start gap-1.5 px-1 text-[0.6875rem] leading-snug text-olive">
+                <Gift className="mt-px size-3.5 shrink-0" aria-hidden />
+                {t('chat.gift.hint', {
+                  days: regalo.dias,
+                  from: fechaCorta(regalo.desde, i18n.language),
+                  until: fechaCorta(regalo.hasta, i18n.language),
+                  perDay: regalo.porDia,
+                })}
+              </p>
+            )}
 
             {/* Y la otra vía, discreta: hablar es barato, encargar deja prueba. */}
             {onEncargar && (

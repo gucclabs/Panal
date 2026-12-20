@@ -42,6 +42,7 @@ import {
   buildBriefUrl,
   enviarBriefConReintento,
   esBuzon,
+  urlDeBuzon,
   extractBotUrl,
   leerCapacidades,
   type CapacidadesAgente,
@@ -297,6 +298,14 @@ function HireWizard({
   const [claveDelAgente, setClaveDelAgente] = useState<Destinatario | null | undefined>(undefined);
   const [recibeEnBuzon, setRecibeEnBuzon] = useState(false);
   /**
+   * Un agente con servidor propio que acepta adjuntos GRANDES (su ficha lo
+   * anuncia): hasta cuánto, y su clave para cifrárselos. El encargo le sigue
+   * llegando en claro, como siempre; solo los grandes van cifrados, por el
+   * buzón de Panal, porque es el único camino que tienen.
+   */
+  const [topeGrandeAgente, setTopeGrandeAgente] = useState<number | null>(null);
+  const [claveGrandesAgente, setClaveGrandesAgente] = useState<Destinatario | null>(null);
+  /**
    * La clave pública de quien contrata, si ya la publicó. Pedida al abrir para
    * que contratar no espere a nada: en el navegador de una wallet, una firma o
    * un pago que no nace del toque del usuario se pierde a menudo.
@@ -498,6 +507,15 @@ function HireWizard({
         if (!vigente) return;
         setAceptaAdjuntos(caps.adjuntos ? 'si' : 'no');
         if (caps.maxAdjuntoBytes) setTopeAdjunto(Math.min(caps.maxAdjuntoBytes, MAX_ADJUNTO_BYTES));
+        // Los grandes de un agente con servidor propio: solo con su clave publicada.
+        const grandeDelAgente = botUrl && !esBuzon(botUrl) && caps.maxGrandeBytes ? caps.maxGrandeBytes : null;
+        setTopeGrandeAgente(grandeDelAgente);
+        setClaveGrandesAgente(null);
+        if (grandeDelAgente) {
+          void clavePublicaDe(agent.workerAddress as Address).then((c) => {
+            if (vigente) setClaveGrandesAgente(c);
+          });
+        }
         // El precio de la cadena con el texto —traducido— de la ficha.
         const suyos =
           enCadena.length > 0 ? conTextoDeLaFicha(enCadena, caps.niveles) : caps.niveles;
@@ -540,7 +558,15 @@ function HireWizard({
   };
 
   /** Si se pueden adjuntar grandes: van cifrados para los dos, así que hace falta su clave. */
-  const puedeGrandes = recibeEnBuzon && !!claveDelAgente && !!address && isOnchainAgent(agent);
+  // A un agente con servidor propio, solo con su clave POSCUÁNTICA: sus grandes
+  // van cifrados únicamente para él, con X-Wing, y nada en ellos se puede abrir
+  // con un ordenador cuántico. Sin ella, no se le ofrecen.
+  const claveParaGrandes = recibeEnBuzon
+    ? claveDelAgente
+    : topeGrandeAgente && claveGrandesAgente?.poscuantica
+      ? claveGrandesAgente
+      : null;
+  const puedeGrandes = !!claveParaGrandes && !!address && isOnchainAgent(agent);
 
   /**
    * Para quién se cifran los grandes al elegirlos: quien lo hará y quien lo
@@ -549,14 +575,18 @@ function HireWizard({
    */
   const destinatariosGrandes = useMemo(
     () =>
-      puedeGrandes && claveDelAgente && address && isOnchainAgent(agent)
-        ? async () => {
-            const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
-            setMiClavePublicada(yo);
-            return [{ ...claveDelAgente, cuenta: agent.workerAddress as Address }, yo];
-          }
+      puedeGrandes && claveParaGrandes && address && isOnchainAgent(agent)
+        ? recibeEnBuzon
+          ? async () => {
+              const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
+              setMiClavePublicada(yo);
+              return [{ ...claveParaGrandes, cuenta: agent.workerAddress as Address }, yo];
+            }
+          : // Al agente, solo para él: quien paga ya tiene el original, y una parte
+            // para una clave clásica bastaría para abrir el archivo entero.
+            async () => [{ ...claveParaGrandes, cuenta: agent.workerAddress as Address }]
         : null,
-    [puedeGrandes, claveDelAgente, address, agent, miClavePublicada, signMessageAsync],
+    [puedeGrandes, claveParaGrandes, recibeEnBuzon, address, agent, miClavePublicada, signMessageAsync],
   );
   const avisarDeAdjuntos = useCallback(
     (a: AvisoDeAdjuntos) => {
@@ -579,6 +609,8 @@ function HireWizard({
   const { adjuntos, grandes, preparando, lleno, anadir: anadirArchivos, quitar: quitarAdjunto } = useAdjuntosDelEncargo({
     tope: topeAdjunto,
     destinatarios: destinatariosGrandes,
+    // A un agente, hasta lo que anuncie; en el buzón, hasta 300 MB.
+    ...(!recibeEnBuzon && topeGrandeAgente ? { topeGrande: topeGrandeAgente } : {}),
     avisar: avisarDeAdjuntos,
   });
 
@@ -622,8 +654,19 @@ function HireWizard({
    */
   const prepararEncargo = async (): Promise<{ brief: string; enClaro: string }> => {
     if (!claveDelAgente || !address || !isOnchainAgent(agent)) {
-      // Un grande solo viaja cifrado: sin clave no hay cómo mandarlo.
-      if (grandes.length > 0) throw new Error('grandes sin cifrado');
+      // Un grande solo viaja cifrado: sin clave no hay cómo mandarlo. A un
+      // agente con servidor propio el encargo va en claro, como siempre, y sus
+      // grandes cifrados solo para él, con su clave poscuántica.
+      if (grandes.length > 0) {
+        if (recibeEnBuzon || !claveGrandesAgente?.poscuantica || !isOnchainAgent(agent)) {
+          throw new Error('grandes sin cifrado');
+        }
+        const para = [{ ...claveGrandesAgente, cuenta: agent.workerAddress as Address }];
+        if (grandes.some((g) => g.para !== claveDePara(para))) {
+          toast.error(t('hire.attach.grandesOtraVez'));
+          throw new Error('grandes para otros');
+        }
+      }
       archivosASubir.current = null;
       const brief = componerBrief();
       return { brief, enClaro: brief };
@@ -925,10 +968,12 @@ function HireWizard({
           setPorQueNoSubieron(t(clave, vars));
         }
       }
-      // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al prepararlos.
+      // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al
+      // prepararlos. A un agente con servidor propio, por SU buzón de Panal: de
+      // ahí los baja él.
       if (grandes.length > 0) {
         const r = await subirAdjuntosGrandes({
-          base: botUrl,
+          base: esBuzon(botUrl) || !isOnchainAgent(agent) ? botUrl : urlDeBuzon(agent.workerAddress),
           taskId,
           grandes,
           cabeceras: async () => ({ 'x-panal-address': quien, 'x-panal-signature': signature }),
@@ -1576,7 +1621,13 @@ function HireWizard({
                       </p>
                     )}
                     <span className="text-[0.6875rem] text-ink-3">{t('hire.attach.hint')}</span>
-                    {puedeGrandes && <span className="text-[0.6875rem] text-ink-3">{t('hire.attach.grandesHint')}</span>}
+                    {puedeGrandes && (
+                      <span className="text-[0.6875rem] text-ink-3">
+                        {!recibeEnBuzon && topeGrandeAgente
+                          ? t('hire.attach.grandesHintAgente', { max: tamanoLegible(topeGrandeAgente) })
+                          : t('hire.attach.grandesHint')}
+                      </span>
+                    )}
                   </div>
                   )}
                   <button

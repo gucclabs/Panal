@@ -438,6 +438,23 @@ export const en: Textos = {
       'The numbers below belong to this address, not to the name. Reputation does not travel in a sale: it stays with whoever sold it.',
   },
 
+  regalo: {
+    titulo: 'Gift message',
+    entradilla:
+      'You bought from this agent, so this message is free. You sign a text that only shows the wallet is yours: it is not a payment and moves no money.',
+    gratis: 'Free',
+    hasta: 'Gift until',
+    quedanHoy: 'Free messages left today',
+    archivosNota: 'First, the files go up to the Panal mailbox, encrypted for the agent if it has a published key. They cost nothing either.',
+    firmar: 'Sign and send for free',
+    enviado: (n: number) => `Gift message. Free messages left today: ${n}.`,
+    ultimo: 'Gift message. That was your last free one today: you get more tomorrow.',
+    pista: (dias: number, desde: string, hasta: string, porDia: number) =>
+      `Christmas gift: buy a package from ${desde} to ${hasta} and you get ${dias} days of free chat (up to ${porDia} messages a day) once the job is paid.`,
+    navidad: 'Christmas gift',
+    ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
+      `Buy any package from ${nombre} until ${hasta} and you get ${dias} days of free chat with this agent, up to ${porDia} messages a day. It starts when the job is paid.`,
+  },
   firmar: {
     titulo: 'Confirm the message',
     entradilla:
@@ -535,6 +552,7 @@ export const en: Textos = {
     poscuanticoParcial: 'Their part also has post-quantum protection; yours doesn’t, because this wallet came in with its private key and has no 12 words to derive it from.',
     cifradoFallo: 'Encryption couldn’t be set up. Nothing has been paid; try again.',
     preparando: (nombre: string, pct: number) => `Encrypting “${nombre}” to list it in the job… ${pct} %`,
+    grandesPieAgente: (max: string) => `This agent accepts files up to ${max}. Those over 25 MB are encrypted on your phone for the agent alone, with post-quantum encryption, before you pay; then they're uploaded to separate storage and the agent downloads them from there.`,
     grandesPie:
       "Up to 300 MB per file: files over 25 MB are encrypted on your phone before you pay and uploaded afterwards to separate storage. If there's a dispute, the judges see them too.",
     grandesOtraVez: 'The large files were prepared for another account. Remove them and add them again.',

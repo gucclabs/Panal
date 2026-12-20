@@ -55,7 +55,16 @@ import { esZip, leerZip } from './zip.js';
 export interface AdjuntoRecibido {
   name: string;
   mime?: string;
+  /**
+   * Su contenido. En un adjunto grande (más de 25 MB) se lee del disco la
+   * primera vez que se toca: si tu agente solo necesita el archivo, usa `ruta`
+   * y no lo cargues en memoria.
+   */
   bytes: Uint8Array;
+  /** Dónde está en disco, ya comprobado: para pasárselo a otro programa sin copiarlo. */
+  ruta?: string;
+  /** Su tamaño en bytes. */
+  size?: number;
 }
 
 /** Una imagen lista para enseñársela al modelo. */
@@ -494,6 +503,9 @@ async function revisar(a: AdjuntoRecibido): Promise<MotivoDeRevision[]> {
   }
 }
 
+/** Hasta aquí se lee un adjunto para el modelo: lo de la subida de siempre. */
+const MAX_LEIBLE_BYTES = 25 * 1024 * 1024;
+
 /**
  * Abre todos los adjuntos de un encargo.
  *
@@ -532,6 +544,17 @@ export async function leerAdjuntos(
 
   for (const a of adjuntos) {
     const nombre = nombreVisible(a.name);
+    // Un adjunto GRANDE (más de 25 MB, adjuntos-grandes.ts) no se lee aquí: no
+    // cabe en el lector ni en el modelo, y tocar `bytes` lo cargaría entero en
+    // memoria. Lo trabaja tu agente desde `ruta`; al modelo se le nombra.
+    if (a.ruta && (a.size ?? 0) > MAX_LEIBLE_BYTES) {
+      noSePudo(
+        nombre,
+        a.mime,
+        `pesa ${Math.round((a.size ?? 0) / 1024 / 1024)} MB, demasiado para leerlo como texto aquí`,
+      );
+      continue;
+    }
     const tipo = tipoDe(a.bytes);
     const motivos = await revisar(a);
     // Solo se decodifica como texto lo que no tiene otro lector: un PDF o un

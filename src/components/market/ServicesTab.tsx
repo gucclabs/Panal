@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { Gift } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { formatEther, formatUnits } from 'viem';
@@ -10,6 +11,7 @@ import { enUnidades } from '@/contracts/config';
 import { isOnchainAgent, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import { useNiveles } from '@/hooks/useNiveles';
+import { fechaCorta, regaloAbierto } from '@/lib/chat';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export interface ServicesTabProps {
@@ -51,7 +53,7 @@ interface Tarjeta {
  * agente declara en su tarjeta y lo que ya está en la cadena, y nada más.
  */
 export default function ServicesTab({ agent, onHire, cierre: cierreDado }: ServicesTabProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { niveles, cobro, cargando, textoPendiente } = useNiveles(agent);
   const simbolo = simboloDe(agent);
   /**
@@ -143,8 +145,28 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
             : []),
         ];
 
+  // El regalo de chat por comprar, si la ficha lo anuncia y aún cuenta comprar.
+  // Con el agente cerrado no se anuncia: no se le puede comprar.
+  const regalo = !cierre && cobro?.regalo && regaloAbierto(cobro.regalo) ? cobro.regalo : null;
+
   return (
     <div className="flex flex-col gap-4">
+      {regalo && (
+        <div className="flex items-start gap-3 rounded-2xl border border-honey/60 bg-honey-soft px-5 py-4">
+          <Gift className="mt-0.5 size-5 shrink-0 text-honey-deep" aria-hidden />
+          <div className="min-w-0">
+            <p className="font-display text-[0.9375rem] font-semibold text-ink">{t('detail.gift.title')}</p>
+            <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
+              {t('detail.gift.text', {
+                name: agent.name,
+                days: regalo.dias,
+                until: fechaCorta(regalo.hasta, i18n.language),
+                perDay: regalo.porDia,
+              })}
+            </p>
+          </div>
+        </div>
+      )}
       {tarjetas.map((c, i) => (
         <motion.article
           key={c.clave}

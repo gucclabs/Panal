@@ -13,8 +13,9 @@
  *   · y que la cotización que llega coincide con lo que anunciaba la tarjeta,
  *     que es de lo que dependen las comprobaciones previas a la firma.
  */
-import { leerCobroPorLlamada, cotizar, motivoLegible } from '../src/lib/chat.js';
-import { X402Error } from '@panal/sdk';
+import { createServer } from 'node:http';
+import { leerCobroPorLlamada, cotizar, motivoLegible, regaloAbierto, regaloVigente, esDeRegalo } from '../src/lib/chat.js';
+import { X402Error, X402_GIFT_SCHEME, x402CurrencyByName } from '@panal/sdk';
 
 const AGENTE = 'https://lint.panal.lat';
 /** La dirección de Lint en la cadena: quien cobra tiene que ser ella. */
@@ -81,6 +82,64 @@ check(
   'y un mensaje de error se traduce a algo legible',
   motivoLegible(new X402Error('La cotización caduca de inmediato: pide otra.')).length > 10,
 );
+
+console.log('\n── El chat de regalo que anuncia la ficha ──\n');
+
+{
+  // Una ficha servida aquí: lo que se prueba es la lectura, no un agente.
+  let regaloDeLaFicha: unknown = null;
+  const usdc = x402CurrencyByName('USDC')!;
+  const servidor = createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        endpoints: {
+          x402Ask: {
+            path: '/x402/ask',
+            asset: usdc.address,
+            amount: '50000',
+            payTo: DIRECCION,
+            ...(regaloDeLaFicha ? { gift: regaloDeLaFicha } : {}),
+          },
+        },
+      }),
+    );
+  });
+  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const puerto = (servidor.address() as { port: number }).port;
+  const url = `http://127.0.0.1:${puerto}`;
+  const bueno = { days: 30, purchasesFrom: '2026-12-20', purchasesUntil: '2027-01-06', perDay: 5 };
+
+  regaloDeLaFicha = bueno;
+  const conRegalo = await leerCobroPorLlamada(url, DIRECCION);
+  check(
+    'se lee el regalo de la ficha',
+    conRegalo?.regalo?.dias === 30 && conRegalo.regalo.desde === '2026-12-20' && conRegalo.regalo.hasta === '2027-01-06' && conRegalo.regalo.porDia === 5,
+    JSON.stringify(conRegalo?.regalo),
+  );
+  for (const [nombre, malo] of [
+    ['cero días', { ...bueno, days: 0 }],
+    ['días con decimales', { ...bueno, days: 1.5 }],
+    ['una fecha que no lo es', { ...bueno, purchasesUntil: '2027-13-45' }],
+    ['una fecha con más cosas', { ...bueno, purchasesFrom: '2026-12-20<img>' }],
+    ['fechas al revés', { ...bueno, purchasesFrom: '2027-02-01' }],
+    ['sin tope por día', { ...bueno, perDay: undefined }],
+  ] as const) {
+    regaloDeLaFicha = malo;
+    const c = await leerCobroPorLlamada(url, DIRECCION);
+    check(`con ${nombre}, sin regalo pero con chat`, c !== null && c.regalo === undefined, JSON.stringify(c?.regalo));
+  }
+  regaloDeLaFicha = null;
+  check('sin regalo en la ficha, nada', (await leerCobroPorLlamada(url, DIRECCION))?.regalo === undefined);
+  servidor.close();
+
+  const r = { dias: 30, desde: '2026-12-20', hasta: '2027-01-06', porDia: 5 };
+  check('se puede comprar todo el último día (UTC)', regaloAbierto(r, Date.parse('2027-01-06T23:59:59Z')));
+  check('y no al día siguiente', !regaloAbierto(r, Date.parse('2027-01-07T00:00:00Z')));
+  check('quien compró sigue teniéndolo después', regaloVigente(r, Date.parse('2027-02-01T00:00:00Z')));
+  check('y se deja de anunciar al acabar', !regaloVigente(r, Date.parse('2027-04-01T00:00:00Z')));
+  check('una cotización de regalo se reconoce', esDeRegalo({ scheme: X402_GIFT_SCHEME } as never) && !esDeRegalo({ scheme: 'eip2612-permit' } as never) && !esDeRegalo(null));
+}
 
 console.log(
   fallos === 0

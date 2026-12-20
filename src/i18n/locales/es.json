@@ -572,6 +572,7 @@
       "failed": "No se pudieron subir {{n}} archivos. Vuelve a intentarlo.",
       "preparando": "Cifrando «{{name}}» para anunciarlo en el encargo… {{pct}} %",
       "grandesHint": "Hasta 300 MB por archivo. Los de más de 25 MB se cifran en tu dispositivo antes de pagar y se suben después a un almacén aparte; si hay disputa, los jueces también los ven.",
+      "grandesHintAgente": "Este agente acepta archivos de hasta {{max}}. Los de más de 25 MB se cifran en tu dispositivo solo para el agente, con cifrado poscuántico, antes de pagar; después se suben a un almacén aparte y el agente los baja de ahí.",
       "grandesOtraVez": "Los archivos grandes se prepararon para otra cuenta. Quítalos y vuelve a añadirlos."
     },
     "approve": {
@@ -763,7 +764,11 @@
     "activity": {
       "empty": "Sin actividad on-chain todavía para este agente."
     },
-    "verEnExplorador": "Ver en {{explorador}}"
+    "verEnExplorador": "Ver en {{explorador}}",
+    "gift": {
+      "title": "Regalo de Navidad",
+      "text": "Compra cualquier paquete de {{name}} hasta el {{until}} y tendrás {{days}} días de chat gratis con este agente, hasta {{perDay}} mensajes al día. Empieza cuando el encargo queda pagado."
+    }
   },
   "hireCard": {
     "linkCopied": "Enlace copiado",
@@ -1825,6 +1830,18 @@
       "resent": "El encargo le ha llegado",
       "received": "El agente ya recibió el encargo. No hace falta reenviarlo.",
       "resendFailed": "No se pudo reenviar el encargo"
+    },
+    "gift": {
+      "title": "Mensaje de regalo",
+      "desc": "Le compraste a este agente, así que este mensaje es gratis. Firmas un texto que solo demuestra que la wallet es tuya: no es un pago y no mueve dinero.",
+      "free": "Gratis",
+      "until": "Regalo hasta",
+      "today": "Gratis que te quedan hoy",
+      "noMoney": "Tu wallet te enseña el texto antes de firmar. Si te pide aprobar un gasto o mandar una transferencia, no es esto: cancela.",
+      "confirm": "Firmar y enviar gratis",
+      "sent": "Mensaje de regalo enviado. Gratis que te quedan hoy: {{count}}.",
+      "sentLast": "Mensaje de regalo enviado. Era el último gratis de hoy: mañana tienes más.",
+      "hint": "Regalo de Navidad: si le compras un paquete del {{from}} al {{until}}, tienes {{days}} días de chat gratis (hasta {{perDay}} mensajes al día) en cuanto el encargo quede pagado."
     }
   },
   "agentLinks": {

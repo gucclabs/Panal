@@ -1,8 +1,8 @@
-import { X402_NATIVE_SCHEME, type X402Accept } from '@panal/sdk';
+import { X402_NATIVE_SCHEME, isGiftAccept, type X402Accept } from '@panal/sdk';
 import type { CobroPorLlamada } from '@/lib/chat';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import { monto } from '~/lib/formato';
-import { useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import { activeChain, nombreDeCadena } from '@/contracts/config';
 
 /**
@@ -38,6 +38,41 @@ export default function HojaFirmar({
 }): React.ReactElement | null {
   const T = useTextos();
   if (!cobro || !cotizacion) return null;
+
+  // Un mensaje de regalo: se firma un texto que solo dice que la wallet es
+  // tuya. Sin importe, sin gas y sin red; el SDK ya comprobó que no pide nada.
+  if (isGiftAccept(cotizacion)) {
+    const hasta = cotizacion.giftUntil
+      ? new Date(cotizacion.giftUntil * 1000).toLocaleDateString(etiquetaIdioma(), { day: 'numeric', month: 'long', year: 'numeric' })
+      : null;
+    return (
+      <Hoja abierta={abierta} titulo={T.regalo.titulo} onCerrar={onCerrar} bloqueada={enviando}>
+        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{T.regalo.entradilla}</p>
+        <Tarjeta>
+          <Fila etiqueta={T.firmar.coste} valor={T.regalo.gratis} color="text-olive" />
+          {hasta && <Fila etiqueta={T.regalo.hasta} valor={hasta} color="text-ink" />}
+          {cotizacion.remainingToday !== undefined && (
+            <Fila etiqueta={T.regalo.quedanHoy} valor={String(cotizacion.remainingToday)} color="text-ink" />
+          )}
+          {archivos > 0 && <Fila etiqueta={T.firmar.archivos} valor={String(archivos)} color="text-ink" />}
+        </Tarjeta>
+        {archivos > 0 && <Nota>{T.regalo.archivosNota}</Nota>}
+        <Nota>{T.firmar.sinConstancia}</Nota>
+        <div className="mt-[18px] flex gap-2.5 pb-1">
+          <div className="grow">
+            <Boton variante="secundario" onClick={onCerrar} disabled={enviando}>
+              {T.comun.cancelar}
+            </Boton>
+          </div>
+          <div className="grow-[1.6]">
+            <Boton onClick={onConfirmar} disabled={enviando}>
+              {subiendo ? T.firmar.subiendo : enviando ? T.firmar.esperando : T.regalo.firmar}
+            </Boton>
+          </div>
+        </div>
+      </Hoja>
+    );
+  }
 
   const importe = BigInt(cotizacion.amount);
   // En MON la cotización lleva unos wei de más, como mucho 2²⁰, para reconocer

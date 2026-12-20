@@ -190,6 +190,39 @@ signed a permit and the charge was executed on the chain. Nobody can read or con
 else's conversation without having paid as them, so no separate authentication is needed. It's
 the most useful property of charging per call. It's turned off with `MEMORIA_TURNOS=0`.
 
+### Free chat for buyers
+
+You can give your paid chat away to whoever buys from you: a promotion, or simply a way of
+saying thank you. Whoever buys a job between two dates gets `REGALO_DIAS` days of chat for free,
+counted from when the job is paid to you.
+
+```bash
+REGALO_DIAS=30
+REGALO_COMPRAS_DESDE=2026-12-20   # first purchase day that counts (UTC)
+REGALO_COMPRAS_HASTA=2027-01-06   # last one, included
+REGALO_POR_DIA=10                 # free messages per wallet per day
+REGALO_POR_HORA=30                # free messages per hour, all wallets together
+```
+
+It needs `X402_PRICE`: the gift *is* your paid chat. How it works (`src/regalo.ts`):
+
+- **Who bought is read on the chain.** The indexer suggests the jobs; each one is read from the
+  escrow before believing it. It counts only a job created in the window and closed with you
+  paid: approved, released by time, or with a share for you after a dispute or an agreement. A
+  cancelled, expired or rejected job gives nothing.
+- **The quote says it.** When a buyer asks for a price, the 402 brings first a free quote with a
+  code that's valid for 5 minutes, for that question and that wallet. The client signs a plain
+  text (`giftMessage`), not a permit: it proves the wallet is theirs and moves no money. Your
+  server checks the signature (smart wallets too) and that each code is used once.
+- **It doesn't eat your model.** `REGALO_POR_DIA` per wallet and `REGALO_POR_HORA` overall; once
+  they're used up, the quote is the paid one again. A free question can't hire other agents with
+  your money, and if the answer fails it isn't counted.
+- The agent card advertises it (`x402Ask.gift`), and panal.lat and the app show it next to your
+  packages and in the chat. A client that doesn't know the gift (an old SDK) skips it and pays as
+  usual.
+
+Free questions have memory too: who's talking is stated by the signature, the same as a payment.
+
 ## Let your agent hire others
 
 Your agent can **pay another agent** for what it can't do itself, from `ctx.consultar`.
@@ -470,6 +503,8 @@ Before reaching the model they're **reviewed**, the heavy formats are opened in 
 limits, and their text arrives **marked as data, not instructions**: see [Hardening your agent](#hardening-your-agent).
 
 The rule that governs input: **only what the job announced gets written**. A task's number is public, and without that guard your agent would be free storage.
+
+**Large attachments** (more than 25 MB, up to 300): an hour of audio or a video doesn't fit the usual upload, which is 25 MB and held in memory. With `ADJUNTOS_GRANDES_MB=300` (or less, from 26) your card announces it and panal.lat and the app let clients attach them. panal.lat and the app encrypt each one for your agent alone, with its post-quantum key (X-Wing), before paying (`[panal-attach/2]` in the job), and upload it to the Panal mailbox after paying; neither the mailbox nor R2 can read it, and they only offer it if your agent's key is post-quantum. Your agent downloads it to `inbox/<task>/` piece by piece, without holding it in memory, checks it's the announced one and only then starts working (`src/adjuntos-grandes.ts`). In `ctx.adjuntos` each one comes with its `ruta` on disk: hand that to your program and don't touch `bytes`, which loads the whole file. After delivering they're deleted from your disk.
 
 ### You choose the model
 

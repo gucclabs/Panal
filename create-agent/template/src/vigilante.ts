@@ -117,6 +117,8 @@ export interface VigilanteDeps {
   enCurso: (taskId: bigint) => boolean;
   /** El encargo recibido, si se guardó. */
   briefGuardado: (taskId: bigint) => string | null;
+  /** Una tarea que sale de la lista porque se cerró o ya no se puede hacer: para tirar lo que ocupe (los adjuntos grandes). */
+  alCerrar?: (taskId: bigint) => void;
   /** El resultado ya calculado, si lo hay. */
   resultadoGuardado: (taskId: bigint) => string | null;
   /** Reintenta anclar un resultado que ya está calculado. */
@@ -401,6 +403,14 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
     if (await deps.liberar(listas)) for (const t of listas) porCobrar.delete(t.id.toString());
   }
 
+  function cerrada(taskId: bigint): void {
+    try {
+      deps.alCerrar?.(taskId);
+    } catch (err) {
+      console.error(`[${V}] #${taskId}: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+
   async function revisarUna(taskId: bigint, porCobrar: Set<string>): Promise<Veredicto> {
     // Del v2.5 se lee entera: hacen falta `acceptBy` y si ya se aceptó.
     const v25 = esV3(taskId) ? await deps.panal.getTaskV2_5(taskId) : null;
@@ -418,6 +428,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
       vistas.delete(id);
       avisadas.delete(id);
       quejadas.delete(id);
+      cerrada(taskId);
       // Entregada en el v2.5: queda cobrarla si el cliente no aprueba a tiempo.
       if (v25?.estado === EstadoV2_5.Entregada && deps.liberar) porCobrar.add(id);
       return 'resuelta';
@@ -429,6 +440,7 @@ export function arrancarVigilante(deps: VigilanteDeps): { parar: () => void } {
       if (ahora > v25.acceptBy) {
         vistas.delete(id);
         avisadas.delete(id);
+        cerrada(taskId);
         console.error(
           `[${V}] #${taskId} pasó su tiempo de aceptar sin aceptarla ni entregarla: ya no se puede ` +
             'hacer nada con ella. El cliente puede cancelarla y recuperar su dinero.',

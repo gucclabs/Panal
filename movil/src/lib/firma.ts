@@ -38,12 +38,22 @@
 
 import type { WalletClient } from 'viem';
 
-export function avisandoAlFirmar(wallet: WalletClient, alFirmar: () => void): WalletClient {
+export function avisandoAlFirmar(
+  wallet: WalletClient,
+  alFirmar: () => void,
+  /**
+   * Avisar también al firmar un mensaje suelto. Solo para el mensaje de regalo
+   * del chat, que es lo ÚNICO que se firma ahí: con archivos o en un pago,
+   * un `signMessage` no es el momento de cerrar la hoja.
+   */
+  opciones: { mensajes?: boolean } = {},
+): WalletClient {
   return new Proxy(wallet, {
     get(destino, prop, receptor) {
       // `sendTransaction` es el momento del pago en MON: no se firma un
       // permiso, se manda la transferencia, y a partir de ahí la hoja sobra.
-      if (prop !== 'signTypedData' && prop !== 'sendTransaction') return Reflect.get(destino, prop, receptor);
+      const avisa = prop === 'signTypedData' || prop === 'sendTransaction' || (opciones.mensajes === true && prop === 'signMessage');
+      if (!avisa) return Reflect.get(destino, prop, receptor);
       const original = Reflect.get(destino, prop, receptor) as (
         ...args: unknown[]
       ) => Promise<unknown>;

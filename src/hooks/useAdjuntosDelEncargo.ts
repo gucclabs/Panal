@@ -51,6 +51,8 @@ export function useAdjuntosDelEncargo(o: {
    * primera vez, publicar la clave de quien paga). `null`, sin grandes.
    */
   destinatarios: (() => Promise<Destinatario[]>) | null;
+  /** El tope de un grande: el que anuncie quien recibe (un agente), 300 MB como mucho. */
+  topeGrande?: number;
   avisar: (a: AvisoDeAdjuntos) => void;
 }): AdjuntosDelEncargo {
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
@@ -58,6 +60,7 @@ export function useAdjuntosDelEncargo(o: {
   const [preparando, setPreparando] = useState<{ nombre: string; parte: number } | null>(null);
   const ocupados = adjuntos.length + grandes.length;
   const { tope, destinatarios, avisar } = o;
+  const topeGrande = Math.min(o.topeGrande ?? MAX_GRANDE_BYTES, MAX_GRANDE_BYTES);
 
   const anadir = useCallback(
     async (lista: FileList | File[] | null): Promise<void> => {
@@ -70,7 +73,7 @@ export function useAdjuntosDelEncargo(o: {
           avisar({ tipo: 'demasiados', max: MAX_ADJUNTOS });
           break;
         }
-        if (destinatarios && esArchivoGrande(file.size) && file.size <= MAX_GRANDE_BYTES) {
+        if (destinatarios && esArchivoGrande(file.size) && file.size <= topeGrande) {
           porPreparar.push(file);
           libres--;
           continue;
@@ -78,7 +81,7 @@ export function useAdjuntosDelEncargo(o: {
         // Rechazarlo aquí evita que se descubra subiendo, con el pago ya bloqueado.
         if (file.size > tope || (destinatarios && esArchivoGrande(file.size))) {
           // El tope que se ha pasado: el de los grandes si lo era, si no el de quien recibe.
-          avisar({ tipo: 'muyGrande', nombre: file.name, max: destinatarios && esArchivoGrande(file.size) ? MAX_GRANDE_BYTES : tope });
+          avisar({ tipo: 'muyGrande', nombre: file.name, max: destinatarios && esArchivoGrande(file.size) ? topeGrande : tope });
           continue;
         }
         // El nombre se comprueba APARTE de leer los bytes, y no es lo mismo: uno
@@ -128,7 +131,7 @@ export function useAdjuntosDelEncargo(o: {
         setPreparando(null);
       }
     },
-    [tope, destinatarios, avisar, ocupados],
+    [tope, topeGrande, destinatarios, avisar, ocupados],
   );
 
   const quitar = useCallback((hash: string) => {

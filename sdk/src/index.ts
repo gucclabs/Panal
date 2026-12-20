@@ -71,7 +71,7 @@ export type { Agent, AgentLinkKey, AgentLinks, AgentMetadata, Task } from './typ
 export { erc20Abi, escrowAbi, registryAbi } from './abis.js';
 
 // x402: pagar a otro agente por una consulta, sin escrow y sin humano.
-export { X402_SCHEME, X402Error, payAndAsk, quoteAsk } from './x402.js';
+export { X402_SCHEME, X402Error, isGiftAccept, payAndAsk, quoteAsk } from './x402.js';
 export {
   MAX_SUBCONTRACTS,
   SUBCONTRACTS_BLOCK,
@@ -221,6 +221,19 @@ export type {
   X402ServerAccept,
   X402ServerQuote,
 } from './x402-server.js';
+
+// El chat de regalo: quien compró a un agente le escribe gratis un tiempo.
+export {
+  GIFT_TTL_MAX_S,
+  GIFT_TTL_S,
+  GiftReplayGuard,
+  X402_GIFT_SCHEME,
+  buildGiftAccept,
+  giftMessage,
+  parseGiftHeader,
+  verifyGift,
+} from './regalo.js';
+export type { X402GiftAccept, X402GiftPayment } from './regalo.js';
 
 // El sobre que viaja entre agentes: profundidad, presupuesto y detección de ciclos.
 export {

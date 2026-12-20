@@ -402,6 +402,22 @@ export const zh: Textos = {
     nombreReciente: '下面的数字属于这个地址，不属于这个名字。声誉不会随交易转移：它留在卖家那边。',
   },
 
+  regalo: {
+    titulo: '赠送消息',
+    entradilla: '你向这个代理购买过，所以这条消息免费。你签署的文字只证明这个钱包是你的：这不是付款，也不会转走任何钱。',
+    gratis: '免费',
+    hasta: '赠送截止',
+    quedanHoy: '今天剩余免费条数',
+    archivosNota: '文件会先上传到 Panal 信箱，如果代理公开了密钥就为它加密。同样不收费。',
+    firmar: '签名并免费发送',
+    enviado: (n: number) => `赠送消息已发送。今天剩余免费条数：${n}。`,
+    ultimo: '赠送消息已发送。这是今天最后一条免费消息：明天还有。',
+    pista: (dias: number, desde: string, hasta: string, porDia: number) =>
+      `圣诞礼物：在 ${desde} 到 ${hasta} 期间购买套餐，委托付款后即可免费聊天 ${dias} 天（每天最多 ${porDia} 条）。`,
+    navidad: '圣诞礼物',
+    ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
+      `在 ${hasta} 之前购买 ${nombre} 的任意套餐，即可与这个代理免费聊天 ${dias} 天，每天最多 ${porDia} 条。委托付款后开始。`,
+  },
   firmar: {
     titulo: '确认这条消息',
     entradilla: '你签一份授权，代理回复时扣款。你不用出 gas：交易由它来发。',
@@ -493,6 +509,7 @@ export const zh: Textos = {
     poscuanticoParcial: '对方那一份还有抗量子保护；你这一份没有，因为这个钱包是用私钥导入的，没有 12 个助记词来生成它。',
     cifradoFallo: '加密没能准备好。还没有付款；请再试一次。',
     preparando: (nombre: string, pct: number) => `正在加密「${nombre}」以写入委托… ${pct} %`,
+    grandesPieAgente: (max: string) => `该代理接受最大 ${max} 的文件。超过 25 MB 的文件会在付款前在手机上只为该代理加密，采用抗量子加密，之后上传到单独的存储空间，代理从那里下载。`,
     grandesPie: '每个文件最大 300 MB：超过 25 MB 的文件会在付款前在手机上加密，付款后上传到单独的存储。如有争议，裁判也能看到。',
     grandesOtraVez: '这些大文件是为另一个账户准备的。请移除后重新添加。',
   },

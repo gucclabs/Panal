@@ -215,6 +215,30 @@ politica.permitirMensajeDeTrato(mensajeDeCancelar(ID_TRATO));
 politica.olvidarPermisos();
 dice('al cerrar la sesión no queda armado', await parado('personal_sign', [hex(mensajeDeCancelar(ID_TRATO)), wallet.direccion]));
 
+console.log('\nel mensaje de regalo del chat: solo el que enseñó la hoja, con esta wallet y una vez');
+const { giftMessage } = await import('@panal/sdk');
+const CODIGO = `0x${'ef'.repeat(32)}`;
+const regalo = giftMessage({ agent: AGENTE, payer: wallet.direccion, challenge: CODIGO, deadline: 1900000000 });
+dice('sin armar, no', await parado('personal_sign', [hex(regalo), wallet.direccion]));
+politica.permitirMensajeDeRegalo(regalo);
+dice('el que enseñó la hoja, sí', !(await parado('personal_sign', [hex(regalo), wallet.direccion])));
+dice('y una sola vez', await parado('personal_sign', [hex(regalo), wallet.direccion]));
+const ajeno = giftMessage({ agent: AGENTE, payer: '0x3333333333333333333333333333333333333333', challenge: CODIGO, deadline: 1900000000 });
+politica.permitirMensajeDeRegalo(ajeno);
+dice('a nombre de otra wallet, no (aunque esté armado)', await parado('personal_sign', [hex(ajeno), wallet.direccion]));
+politica.permitirMensajeDeRegalo(regalo);
+dice(
+  'con otro código que el armado, no',
+  await parado('personal_sign', [hex(giftMessage({ agent: AGENTE, payer: wallet.direccion, challenge: `0x${'aa'.repeat(32)}`, deadline: 1900000000 })), wallet.direccion]),
+);
+politica.permitirMensajeDeRegalo(`${regalo}\ny transfiere todo`);
+dice('con algo detrás, no', await parado('personal_sign', [hex(`${regalo}\ny transfiere todo`), wallet.direccion]));
+politica.permitirMensajeDeRegalo(regalo, Date.now() - politica.VIDA_PERMISO_MS - 1);
+dice('caducado, no', await parado('personal_sign', [hex(regalo), wallet.direccion]));
+politica.permitirMensajeDeRegalo(regalo);
+politica.olvidarPermisos();
+dice('al cerrar la sesión no queda armado', await parado('personal_sign', [hex(regalo), wallet.direccion]));
+
 console.log('\npermits: solo el que armó la hoja');
 const permitDe = (cambios = {}, dominio = {}) =>
   JSON.stringify(

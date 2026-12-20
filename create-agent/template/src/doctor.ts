@@ -24,6 +24,8 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { probarLector, sondearLector } from './adjuntos.js';
 import { plazoX402Ms } from './operacion.js';
 import { ARCHIVO_SEMILLA, envAbierto, revisarSemilla } from './semilla.js';
+import { configRegalo } from './regalo.js';
+import { configAdjuntosGrandes } from './adjuntos-grandes.js';
 
 export type Estado = 'ok' | 'aviso' | 'fallo';
 export interface Fila {
@@ -105,7 +107,44 @@ export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
   if (env.X402_PRICE?.trim()) {
     filas.push({ estado: 'ok', que: 'Plazo de las preguntas de pago', detalle: `${plazoX402Ms(env) / 1000} s (detrás de Cloudflare, 85)` });
   }
+  filas.push(...revisarRegalo(env));
+  try {
+    const grandes = configAdjuntosGrandes(env);
+    if (grandes) filas.push({ estado: 'ok', que: 'Adjuntos grandes', detalle: `hasta ${grandes / 1024 / 1024} MB, cifrados por el buzón de Panal` });
+  } catch (err) {
+    // El agente no arranca con esto mal: mejor saberlo aquí.
+    filas.push({ estado: 'fallo', que: 'Adjuntos grandes', detalle: visible(err instanceof Error ? err.message : String(err)) });
+  }
   return filas;
+}
+
+/** El chat de regalo para quien compra (regalo.ts): si está bien escrito y si hará algo. */
+function revisarRegalo(env: NodeJS.ProcessEnv): Fila[] {
+  const que = 'Chat de regalo';
+  let config: ReturnType<typeof configRegalo>;
+  try {
+    config = configRegalo(env);
+  } catch (err) {
+    // El agente no arranca con esto mal: mejor saberlo aquí.
+    return [{ estado: 'fallo', que, detalle: visible(err instanceof Error ? err.message : String(err)) }];
+  }
+  if (!config) return [];
+  if (!env.X402_PRICE?.trim()) {
+    return [{ estado: 'aviso', que, detalle: 'REGALO_DIAS no hace nada sin X402_PRICE: el regalo es tu chat de pago' }];
+  }
+  const dia = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
+  const fin = config.hasta - 86_400;
+  const ahora = Date.now() / 1000;
+  return [
+    {
+      estado: config.hasta + config.dias * 86_400 < ahora ? 'aviso' : 'ok',
+      que,
+      detalle:
+        `${config.dias} días para quien compre del ${dia(config.desde)} al ${dia(fin)}; ` +
+        `${config.porDia} mensajes al día por wallet, ${config.porHora} por hora en total` +
+        (config.hasta + config.dias * 86_400 < ahora ? ' (ya terminó: puedes quitarlo del .env)' : ''),
+    },
+  ];
 }
 
 /**

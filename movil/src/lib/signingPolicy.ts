@@ -259,6 +259,7 @@ let encargo: EncargoArmado | null = null;
 let pago: PagoArmado | null = null;
 let tablon: TablonArmado | null = null;
 let mensajeDeTrato: { texto: string; vence: number } | null = null;
+let mensajeDeRegalo: { texto: string; vence: number } | null = null;
 
 /** La hoja de encargar, justo antes de pedir el `createTask`. */
 export function permitirEncargo(
@@ -300,12 +301,23 @@ export function permitirMensajeDeTrato(texto: string, ahora = Date.now()): void 
   mensajeDeTrato = { texto, vence: ahora + VIDA_PERMISO_MS };
 }
 
+/**
+ * La hoja del chat, justo antes de firmar un mensaje de regalo (`giftMessage`
+ * del SDK): quien compró a un agente demuestra que la wallet es suya y
+ * pregunta gratis. No mueve dinero, pero pasa solo el texto que la hoja acaba
+ * de enseñar, entero y una vez, como los de un trato.
+ */
+export function permitirMensajeDeRegalo(texto: string, ahora = Date.now()): void {
+  mensajeDeRegalo = { texto, vence: ahora + VIDA_PERMISO_MS };
+}
+
 /** Al cerrar la sesión no queda nada armado para la siguiente. */
 export function olvidarPermisos(): void {
   encargo = null;
   pago = null;
   tablon = null;
   mensajeDeTrato = null;
+  mensajeDeRegalo = null;
 }
 
 /* ── las comprobaciones ─────────────────────────────────────────────────── */
@@ -551,6 +563,13 @@ const FORMA_DE_TRATO = /^Panal · (trato [0-9a-f]{32}|tratos: (bloqueo|desbloque
  */
 const MENSAJE_DE_BANDEJA = /^Panal · mis tratos\nCuenta: (0x[0-9a-f]{40})\nHasta: \d+$/;
 
+/**
+ * El mensaje de regalo del chat (`giftMessage` del SDK), con la wallet que
+ * firma en su sitio: un texto así a nombre de otra cuenta no se firma nunca.
+ */
+const FORMA_DE_REGALO =
+  /^Panal: free chat for buyers\n\nThis signature only shows that this wallet bought from this agent\. It does not move money\.\n\nAgent: 0x[0-9a-fA-F]{40}\nWallet: (0x[0-9a-fA-F]{40})\nValid until: \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\nCode: 0x[0-9a-f]{64}$/;
+
 /** Si un texto es de un trato (las firmas de ofertas, aceptaciones y cancelaciones). */
 export function esMensajeDeTrato(texto: string): boolean {
   return FORMA_DE_TRATO.test(texto);
@@ -565,6 +584,15 @@ export function revisarMensaje(datos: string, dueno: Address, ahora = Date.now()
       bloquear(`un mensaje de trato que la pantalla no ha enseñado: «${texto.slice(0, 80)}»`);
     }
     mensajeDeTrato = null;
+    return;
+  }
+  if (texto.startsWith('Panal: free chat for buyers')) {
+    const m = mensajeDeRegalo;
+    const wallet = FORMA_DE_REGALO.exec(texto)?.[1];
+    if (!m || m.vence < ahora || m.texto !== texto || !wallet || wallet.toLowerCase() !== dueno.toLowerCase()) {
+      bloquear(`un mensaje de regalo que la pantalla no ha enseñado: «${texto.slice(0, 80)}»`);
+    }
+    mensajeDeRegalo = null;
     return;
   }
   // Las del cifrado, solo para la cuenta de este llavero: ver `firmaCifrado.ts`.

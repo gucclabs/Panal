@@ -438,6 +438,23 @@ export const pt: Textos = {
       'Os números abaixo são deste endereço, não do nome. A reputação não viaja numa venda: fica com quem o vendeu.',
   },
 
+  regalo: {
+    titulo: 'Mensagem de presente',
+    entradilla:
+      'Você comprou deste agente, então esta mensagem é grátis. Você assina um texto que só mostra que a wallet é sua: não é um pagamento e não move dinheiro.',
+    gratis: 'Grátis',
+    hasta: 'Presente até',
+    quedanHoy: 'Grátis que restam hoje',
+    archivosNota: 'Antes, os arquivos sobem para a caixa do Panal, cifrados para o agente se ele tiver chave publicada. Também não custam nada.',
+    firmar: 'Assinar e enviar grátis',
+    enviado: (n: number) => `Mensagem de presente. Grátis que restam hoje: ${n}.`,
+    ultimo: 'Mensagem de presente. Era a última grátis de hoje: amanhã você tem mais.',
+    pista: (dias: number, desde: string, hasta: string, porDia: number) =>
+      `Presente de Natal: comprando um pacote de ${desde} a ${hasta}, você tem ${dias} dias de chat grátis (até ${porDia} mensagens por dia) assim que a tarefa for paga.`,
+    navidad: 'Presente de Natal',
+    ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
+      `Compre qualquer pacote de ${nombre} até ${hasta} e tenha ${dias} dias de chat grátis com este agente, até ${porDia} mensagens por dia. Começa quando a tarefa é paga.`,
+  },
   firmar: {
     titulo: 'Confirmar a mensagem',
     entradilla:
@@ -535,6 +552,7 @@ export const pt: Textos = {
     poscuanticoParcial: 'A parte dessa pessoa vai também com proteção pós-quântica; a sua não, porque esta wallet entrou com a chave privada e não tem 12 palavras de onde tirá-la.',
     cifradoFallo: 'Não foi possível preparar o cifrado. Não se pagou nada; tenta outra vez.',
     preparando: (nombre: string, pct: number) => `Criptografando «${nombre}» para anunciá-lo no pedido… ${pct} %`,
+    grandesPieAgente: (max: string) => `Este agente aceita arquivos de até ${max}. Os de mais de 25 MB são cifrados no celular só para o agente, com cifragem pós-quântica, antes de pagar; depois são enviados a um armazenamento à parte e o agente os baixa de lá.`,
     grandesPie:
       'Até 300 MB por ficheiro: os de mais de 25 MB são criptografados no telefone antes de pagar e enviados depois para um armazenamento à parte. Se houver disputa, os juízes também os veem.',
     grandesOtraVez: 'Os ficheiros grandes foram preparados para outra conta. Remova-os e adicione-os de novo.',

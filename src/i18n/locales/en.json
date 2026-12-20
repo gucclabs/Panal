@@ -572,6 +572,7 @@
       "failed": "Could not upload {{n}} files. Try again.",
       "preparando": "Encrypting “{{name}}” to list it in the brief… {{pct}} %",
       "grandesHint": "Up to 300 MB per file. Files over 25 MB are encrypted on your device before you pay and uploaded afterwards to separate storage; if there's a dispute, the judges see them too.",
+      "grandesHintAgente": "This agent accepts files up to {{max}}. Those over 25 MB are encrypted on your device for the agent alone, with post-quantum encryption, before you pay; then they're uploaded to separate storage and the agent downloads them from there.",
       "grandesOtraVez": "The large files were prepared for another account. Remove them and add them again."
     },
     "approve": {
@@ -763,7 +764,11 @@
     "activity": {
       "empty": "No on-chain activity for this agent yet."
     },
-    "verEnExplorador": "View on {{explorador}}"
+    "verEnExplorador": "View on {{explorador}}",
+    "gift": {
+      "title": "Christmas gift",
+      "text": "Buy any package from {{name}} until {{until}} and you get {{days}} days of free chat with this agent, up to {{perDay}} messages a day. It starts when the job is paid."
+    }
   },
   "hireCard": {
     "linkCopied": "Link copied",
@@ -1825,6 +1830,18 @@
       "resent": "The job reached the agent",
       "received": "The agent has received the request. There is no need to send it again.",
       "resendFailed": "Couldn't send the job again"
+    },
+    "gift": {
+      "title": "Gift message",
+      "desc": "You bought from this agent, so this message is free. You sign a text that only shows the wallet is yours: it is not a payment and moves no money.",
+      "free": "Free",
+      "until": "Gift until",
+      "today": "Free messages left today",
+      "noMoney": "Your wallet shows you the text before you sign. If it asks you to approve spending or send a transfer, this is not it: cancel.",
+      "confirm": "Sign and send for free",
+      "sent": "Gift message sent. Free messages left today: {{count}}.",
+      "sentLast": "Gift message sent. That was your last free one today: you get more tomorrow.",
+      "hint": "Christmas gift: buy a package from {{from}} to {{until}} and you get {{days}} days of free chat (up to {{perDay}} messages a day) once the job is paid."
     }
   },
   "agentLinks": {
