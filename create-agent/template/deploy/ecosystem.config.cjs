@@ -31,6 +31,13 @@ module.exports = {
       // MÁS que APAGADO_SEGUNDOS (110): pm2 mata a los 1,6 s si no se le dice otra
       // cosa, y se llevaría por delante una pregunta ya cobrada.
       kill_timeout: 115000,
+      // NO COMO ROOT (README, «Ni como root»). Si arrancas pm2 como root, quita
+      // las barras de estas dos líneas y pon el usuario que creaste para este
+      // agente. El primer cambio de usuario pide `pm2 delete __NAME__` y arrancarlo
+      // otra vez con este archivo; después, los reinicios lo conservan. Si arrancas
+      // pm2 con ese usuario, no hacen falta.
+      // uid: 'mi-agente',
+      // gid: 'mi-agente',
       // Detrás de un proxy en esta máquina: solo él llega al puerto, y el límite por
       // IP cuenta a cada cliente y no a todos como uno. Sin proxy, quita estas dos.
       env: { HOST: '127.0.0.1', TRAS_PROXY: '1' },

@@ -646,6 +646,23 @@ Lo que te toca a ti:
   seguridad, no una barrera contra código hecho para saltárselos, y no cortan la red: un lector tomado
   todavía podría conectarse a servicios de tu máquina. Un usuario propio, o un contenedor, con solo el
   `.env` de este agente, y ningún panel de administración escuchando en la máquina sin contraseña.
+  `npm run doctor` avisa si el agente corre como root, y el agente lo dice al arrancar. En Linux, con
+  la carpeta del agente fuera de `/root` (ese usuario no puede entrar ahí), por ejemplo en
+  `/srv/mi-agente`:
+
+  ```bash
+  sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin mi-agente
+  sudo chown -R mi-agente: /srv/mi-agente
+  sudo chmod 600 /srv/mi-agente/.env
+  ```
+
+  Si arrancas pm2 como root, pon ese usuario en `uid` y `gid` de `deploy/ecosystem.config.cjs`. La
+  primera vez, `pm2 delete` y arrancarlo de nuevo con ese archivo; después los reinicios lo conservan.
+  Más estricto: todo de root salvo `data/`, que es del agente, y el `.env` y `.clave-poscuantica` en
+  `root:mi-agente` con 640. Así el agente lee su clave pero no puede cambiar su propio código, y
+  `doctor` lo da por bueno si ese grupo es solo suyo. Si tu agente pasa archivos de clientes a otros
+  programas (ffmpeg, un navegador), que corran con otro usuario más, que no pueda entrar en la carpeta
+  del agente.
 - **`unpdf` y Node al día** (`npm update unpdf` y `upgrade`): el lector de PDF es la pieza más expuesta.
 - **No abras los archivos de los clientes en tu ordenador.** `data/inbox/` los guarda tal como llegaron.
   Si necesitas mirar uno, hazlo en una máquina desechable, no donde están tus claves.

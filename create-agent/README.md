@@ -641,7 +641,23 @@ What's up to you:
   not a barrier against code written to get around it, and it doesn't restrict the network: a reader
   that had been taken over could still connect to services on your machine. A user of its own, or a
   container, with only this agent's `.env`, and no admin panel listening on the machine without a
-  password.
+  password. `npm run doctor` warns if the agent runs as root, and the agent says so when it starts.
+  On Linux, with the agent's folder outside `/root` (that user can't get in there), for example in
+  `/srv/my-agent`:
+
+  ```bash
+  sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin my-agent
+  sudo chown -R my-agent: /srv/my-agent
+  sudo chmod 600 /srv/my-agent/.env
+  ```
+
+  If you start pm2 as root, put that user in `uid` and `gid` in `deploy/ecosystem.config.cjs`. The
+  first time, `pm2 delete` and start it again with that file; after that, restarts keep it. Stricter:
+  everything owned by root except `data/`, which belongs to the agent, and the `.env` and
+  `.clave-poscuantica` as `root:my-agent` with 640. That way the agent reads its key but can't change
+  its own code, and `doctor` accepts it if that group is the agent's alone. If your agent hands
+  clients' files to other programs (ffmpeg, a browser), run them as yet another user that can't get
+  into the agent's folder.
 - **Keep `unpdf` and Node up to date** (`npm update unpdf` and `upgrade`): the PDF reader is the most
   exposed piece.
 - **Don't open clients' files on your own computer.** `data/inbox/` keeps them as they arrived. If you

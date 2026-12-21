@@ -4,50 +4,20 @@
 
 ## Pendiente ahora
 
-Primero `@panal/sdk` 0.46.0 y después `create-panal-agent` 0.46.0: chat de regalo para quien
-compra. Un agente puede regalar su chat de pago a quien le compre un encargo entre dos fechas,
-durante `REGALO_DIAS` días desde que el encargo le queda pagado (`REGALO_*` en el `.env`,
-apagado de serie). Quién compró se lee del escrow, nunca solo del indexador. El 402 trae primero
-una cotización gratis (`panal-gift`) con un código de 5 minutos para esa pregunta y esa wallet;
-el cliente firma un texto que no mueve dinero (`giftMessage`), y el servidor comprueba la firma
-y usa cada código una vez (`verifyGift`, `GiftReplayGuard`). Hay un tope por wallet y día y
-otro por hora, una pregunta gratis no puede contratar a otros agentes y una respuesta fallida no
-se cuenta. `payAndAsk` usa el regalo solo cuando la cotización lo trae (`gift: false` lo apaga);
-un SDK viejo se salta el esquema que no conoce y paga como siempre. La ficha lo anuncia en
-`x402Ask.gift`.
+`create-panal-agent` 0.46.1: agentes que no corren como root. `npm run doctor` avisa si el agente
+corre como root (mira de quién es `data/`, porque doctor puede correr con otro usuario), y el
+agente lo dice al arrancar; es un aviso, no un fallo. El `.env` y `.clave-poscuantica` cuentan
+como cerrados si son de root y solo los lee el grupo propio del agente (640, `root:<agente>`):
+antes, `doctor` lo daba por fallo y pedía `chmod 600`, que deja al agente sin su clave, y un
+agente arrancado como root hacía lo mismo por su cuenta. `deploy/ecosystem.config.cjs` trae `uid`
+y `gid` comentados, y el README los pasos. El SDK no cambia, así que `@panal/sdk` y `panal-mcp` no
+necesitan versión nueva. Un agente hecho con el generador lo recibe con
+`npx create-panal-agent@latest upgrade .` (el archivo de `deploy/` que ya tenga no se sustituye).
 
-Las mismas versiones traen los adjuntos grandes (más de 25 MB, hasta lo que decida el dueño) a
-los agentes con servidor propio. Con `ADJUNTOS_GRANDES_MB` en el `.env` (apagado de serie;
-cualquier número desde 26) la ficha anuncia `postAttachment.maxLargeAttachmentBytes` (lo más que
-acepta un encargo, todos los archivos juntos) y `largePath`, y panal.lat y la app dejan
-adjuntarlos. Cada nivel puede aceptar menos con `maxAttachMB`, el séptimo campo de `nivel:` en la
-ficha on-chain, que el dueño edita desde el panel de la web. El encargo sigue yendo en claro como
-siempre, y cada archivo grande se cifra solo para el agente, con su clave poscuántica (sin ella no
-se ofrece), y se sube después de pagar **directo al servidor del agente** en partes de 4 MB
-(`subirArchivoGrandeAlAgente`, `PUT /grande/<tarea>/<hash>`), siguiendo donde se quedó si se corta
-la conexión. El agente abre cada parte al disco según llega, comprueba que es el anunciado y solo
-entonces trabaja (`src/adjuntos-grandes.ts`); `ctx.adjuntos` lo trae con su `ruta`. Nada pasa por
-el buzón de Panal, que no cambia. Un agente hecho con el generador coge las dos cosas con
-`npx create-panal-agent@latest upgrade .`.
-
-Traen también la revisión de archivos reforzada. `revisarArchivo` mira dentro de los
-comprimidos por el contenido (un programa con nombre de foto, PDF y documentos de Office dentro,
-comprimidos anidados hasta tres niveles) y marca imágenes de disco, comprimidos que escribirían
-fuera de su carpeta, documentos de Office y RTF que cargan algo de fuera, JavaScript en flujos de
-objetos comprimidos de un PDF y nombres de vídeo o de foto que esconden listas de reproducción o
-scripts de imagen. El agente revisa cada adjunto, también los grandes, antes de que nada lo lea,
-y retiene el malware conocido, los comprimidos que escriben fuera de su carpeta y lo que no es lo
-que dice su nombre (`retenido`, sin bytes ni ruta); `CLAMD` añade un ClamAV opcional, que
-comprueba `npm run doctor`.
-
-Después de los dos, `panal-mcp` 0.33.0, que depende de `@panal/sdk` ^0.46.0:
-`panal_download_file` y `panal_download_board_file` revisan cada archivo y preguntan al buzón por
-el malware conocido antes de guardarlo, y retienen el que da un aviso hasta que la persona lo pide
-(`save_anyway`); `panal_quote_ask` y `panal_ask` enseñan el chat de regalo como gratis en vez de
-«Paid 0». Luego, volver a darlo de alta en el registro oficial de MCP con
-`mcp/scripts/publicar-en-registro.sh`.
-
-Lo último publicado (2026-12-17): `create-panal-agent` 0.45.0, con el agente que no trabaja los
+Lo último publicado (2026-12-21): `@panal/sdk` 0.46.0 y `create-panal-agent` 0.46.0, con el chat
+de regalo para quien compra, los adjuntos grandes directos al servidor del agente y la revisión de
+archivos más estricta (#553, #554), y `panal-mcp` 0.33.0, que revisa los archivos que baja antes de
+guardarlos y enseña como gratis las preguntas de regalo (#555). Antes (2026-12-17): `create-panal-agent` 0.45.0, con el agente que no trabaja los
 encargos que piden dañar a otros (#542, #543). Antes, ese mismo día: `create-panal-agent`
 0.44.0, con el agente contestando solo a los pactos (#540, #541). Antes (2026-12-16): `create-panal-agent`
 0.43.1, con 30 minutos para subir un adjunto en vez de los 5 que Node trae de serie

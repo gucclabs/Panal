@@ -8,6 +8,8 @@
  * ha pagado. Sale con 1 si algo está mal, así que también sirve en un script.
  */
 
+import { statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   ESFUERZOS_DE_RAZONAMIENTO,
@@ -69,9 +71,32 @@ export function revisarTls(versiones: { node: string; openssl?: string } = { nod
   };
 }
 
+/**
+ * Con qué usuario corre el agente. Como root, quien lograra ejecutar código en
+ * él —un archivo hecho para saltarse el lector, una dependencia comprometida—
+ * leería la máquina entera: tus otras claves y las de otros agentes. Lo dice el
+ * dueño de `data/`, donde escribe el agente (doctor puede correr con otro
+ * usuario); si aún no existe, quien ejecuta esto. Es un aviso: no impide trabajar.
+ */
+export function revisarUsuario(dataDir: string, uidPropio: number | null = process.getuid?.() ?? null): Fila | null {
+  if (uidPropio === null) return null; // Windows: no hay root que mirar
+  let uid = uidPropio;
+  try {
+    uid = statSync(dataDir).uid;
+  } catch {
+    // Aún no hay data/: el agente no ha arrancado nunca.
+  }
+  const que = 'Usuario';
+  return uid === 0
+    ? { estado: 'aviso', que, detalle: 'el agente corre como root: si alguien lograra ejecutar código en él, leería toda la máquina. Dale un usuario propio (README, «Ni como root»)' }
+    : { estado: 'ok', que, detalle: 'el agente no corre como root' };
+}
+
 /** Lo que se puede decir solo con el `.env`, sin red. */
 export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
   const filas: Fila[] = [revisarTls()];
+  const usuario = revisarUsuario(resolve(env.DATA_DIR?.trim() || './data'));
+  if (usuario) filas.push(usuario);
   const clave = env.AGENT_PRIVATE_KEY?.trim();
   filas.push(
     clave && /^0x[0-9a-fA-F]{64}$/.test(clave)
@@ -331,7 +356,7 @@ export async function revisarCadena(clave: `0x${string}`, env: NodeJS.ProcessEnv
   }
   filas.push(await revisarPoscuantica(panal, account.address, env));
   if (envAbierto() === true) {
-    filas.push({ estado: 'fallo', que: 'Archivo .env', detalle: 'lleva la clave privada y lo pueden leer otros usuarios: chmod 600 .env (el agente lo hace solo al arrancar)' });
+    filas.push({ estado: 'fallo', que: 'Archivo .env', detalle: 'lleva la clave privada y lo pueden leer otros usuarios: chmod 600 .env (el agente lo hace solo al arrancar si es su dueño), o 640 con dueño root y el grupo propio del agente' });
   }
   const agente = await panal.getAgent(account.address).catch(() => null);
   if (!agente || agente.registeredAt === 0n) {

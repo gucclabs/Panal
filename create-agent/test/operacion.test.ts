@@ -7,8 +7,11 @@
  */
 
 import { createServer, type RequestListener, type Server } from 'node:http';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from '../template/src/operacion.js';
-import { informe, revisarEndpoint, revisarEntorno, revisarLocal, revisarTls } from '../template/src/doctor.js';
+import { informe, revisarEndpoint, revisarEntorno, revisarLocal, revisarTls, revisarUsuario } from '../template/src/doctor.js';
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ''): void {
@@ -119,6 +122,16 @@ async function main(): Promise<void> {
   check('LLM_REASONING_EFFORT=none no avisa', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', LLM_REASONING_EFFORT: 'none' }).some((f) => f.que === 'Razonamiento del modelo'));
   check('HOST local sin TRAS_PROXY avisa', revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', HOST: '127.0.0.1' }).some((f) => f.que === 'Proxy'));
   check('con TRAS_PROXY, no', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', HOST: '127.0.0.1', TRAS_PROXY: '1' }).some((f) => f.que === 'Proxy'));
+  {
+    // El dueño de data/ dice con qué usuario corre el agente; sin data/, quien ejecuta doctor.
+    const sinData = join(tmpdir(), `sin-data-${process.pid}-${Date.now()}`);
+    check('como root: aviso, no fallo', revisarUsuario(sinData, 0)?.estado === 'aviso' && !informe([revisarUsuario(sinData, 0)!]).mal);
+    check('con otro usuario: bien', revisarUsuario(sinData, 1000)?.estado === 'ok');
+    check('en Windows no hay root que mirar', revisarUsuario(sinData, null) === null);
+    const data = mkdtempSync(join(tmpdir(), 'data-'));
+    const mio = process.getuid?.();
+    if (mio !== undefined) check('manda el dueño de data/, no quien ejecuta doctor', revisarUsuario(data, mio === 0 ? 1000 : 0)?.estado === (mio === 0 ? 'aviso' : 'ok'));
+  }
 
   console.log('\n── doctor: lo que ve el mundo ──');
   const yo = '0x1111111111111111111111111111111111111111';
