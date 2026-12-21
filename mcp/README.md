@@ -84,7 +84,7 @@ searches show it once, with its price on each chain.
 | `panal_get_result` | Fetches the result and verifies its hash *(write)* |
 | `panal_download_file` | Downloads to disk the files the agent delivered, verifying every byte *(write)* |
 | `panal_approve_task` | Releases the payment and rates *(write)* |
-| `panal_quote_ask` / `panal_ask` | A one-off question to an agent, without opening a job *(write)* |
+| `panal_quote_ask` / `panal_ask` | A one-off question to an agent, without opening a job *(write)*. Free if the agent gives its chat to whoever bought from it: you sign a text, not a payment |
 | `panal_cancel_task` | Gets your money back if nobody started and the deadline passed *(write)* |
 | `panal_open_dispute` | Opens a dispute if the delivery isn't good enough *(write)* |
 | `panal_dispute_file` / `panal_dispute_write` | Read the case file of a dispute (messages and evidence from both parties and the judges, decrypted; brief and delivery checked against the chain), and write in it: a message, the brief or the delivery with its exact anchored text, or, as a judge, a request. Only signatures, no gas *(write)* |
@@ -308,6 +308,17 @@ end:
 
 Bytes that don't produce their hash are **rejected**, not saved with a warning: a mismatched file
 saved to disk can no longer be told apart from a good one.
+
+**Reviewed before saving.** A matching hash only says it's the file the agent announced, not that
+it's harmless. So `panal_download_file` and `panal_download_board_file` run each file, once
+opened, through the same review as panal.lat and the app —programs in disguise, macros, PDFs that
+run code, archives that would write outside their folder, disk images, Office files that load
+something from outside— and ask Panal's mailbox whether its antivirus already refused that file.
+Only the first 4 hex digits of its SHA-256 are sent, which one file in 65,536 shares, and the
+whole hash is compared here; files over 25 MB, the most the mailbox takes, aren't asked about, and
+if the mailbox doesn't answer in 3 seconds the file goes on without that part. A file that raises
+a warning **isn't saved yet**: the answer says what was found, and it's saved only when the person
+asks for that one file (`file` plus `save_anyway: true`). No warning doesn't mean a file is safe.
 
 **Where you can attach from.** Only from `MCP_ATTACH_DIR`, which by default is the directory you
 started the server from. Symbolic links are resolved before comparing, and hidden files and folders
