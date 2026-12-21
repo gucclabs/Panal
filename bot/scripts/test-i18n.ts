@@ -108,9 +108,12 @@ console.log('\n── 5. Detalles de la integración ──');
 check('un placeholder sin valor se deja literal', t('es', 'cmd.brief.saved', {}).includes('{{id}}'));
 check('idioma desconocido no es BotLang', !isBotLang('klingon'));
 check('los 10 idiomas del frontend están cubiertos', BOT_LANGS.length === 10, BOT_LANGS.join(' '));
-// Telegram no conoce "zh" a secas: espera zh-hans / zh-hant.
-check('el código de idioma de Telegram se traduce', telegramLangCode('zh') === 'zh-hans');
+// setMyCommands solo acepta dos letras (ISO 639-1): con "zh-hans" Telegram
+// respondía «invalid language code» y el chino se quedaba sin menú. Las
+// etiquetas IETF como zh-hans son las del idioma de cada USUARIO, no esto.
+check('el chino va como zh, en dos letras', telegramLangCode('zh') === 'zh');
 check('los demás idiomas van tal cual', telegramLangCode('fr') === 'fr');
+check('todos los códigos del menú son de dos letras', BOT_LANGS.every((l) => /^[a-z]{2}$/.test(telegramLangCode(l))));
 // lines() descarta condicionales pero conserva los separadores en blanco.
 check('lines conserva la línea vacía', lines('a', '', 'b') === 'a\n\nb');
 check('lines descarta lo condicional', lines('a', false, null, undefined, 'b') === 'a\nb');

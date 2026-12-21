@@ -1091,10 +1091,15 @@ const ur: Catalog = {
 
 const CATALOG: Record<BotLang, Catalog> = { es, en, pt, fr, ru, zh, hi, bn, ar, ur };
 
-/** Idiomas que Telegram etiqueta distinto de nuestro código ISO. */
-const TELEGRAM_LANG_CODE: Partial<Record<BotLang, string>> = { zh: 'zh-hans' };
+/**
+ * Idiomas que Telegram etiqueta distinto de nuestro código ISO: ninguno, hoy.
+ * setMyCommands solo acepta dos letras (ISO 639-1). Con `zh-hans` respondía
+ * «invalid language code» en cada arranque y el chino se quedaba sin su menú,
+ * con la lista predeterminada en su lugar.
+ */
+const TELEGRAM_LANG_CODE: Partial<Record<BotLang, string>> = {};
 
-/** El `language_code` que espera setMyCommands. */
+/** El `language_code` que espera setMyCommands: dos letras. */
 export function telegramLangCode(lang: BotLang): string {
   return TELEGRAM_LANG_CODE[lang] ?? lang;
 }
