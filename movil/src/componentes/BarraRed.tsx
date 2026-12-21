@@ -31,13 +31,13 @@ export default function BarraRed(): React.ReactElement | null {
     <button
       type="button"
       onClick={cambiarARedDePanal}
-      className="pulsable flex w-full shrink-0 items-center gap-2 bg-terra px-4 py-2 text-left"
+      className="pulsable flex w-full shrink-0 items-center gap-2.5 bg-terra-deep px-5 py-2.5 text-left"
     >
       <Icono nombre="info" tamano={15} color="#fff" grosor={2} />
-      <span className="grow text-[12.5px] font-semibold text-white">
+      <span className="min-w-0 grow text-[13px] font-semibold text-white">
         {T.barraRed.otraRed}
       </span>
-      <span className="shrink-0 text-[12.5px] font-semibold text-white underline">
+      <span className="shrink-0 rounded-full bg-white/20 px-3 py-1 text-[12.5px] font-semibold text-white">
         {T.barraRed.cambiar(nombreDeCadena(CADENA_PRINCIPAL))}
       </span>
     </button>

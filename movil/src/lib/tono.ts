@@ -5,7 +5,7 @@
  * en el reflejo de su ficha del mercado. Cinco de la marca y ninguno más, para
  * que la lista no parezca una caja de lápices.
  */
-const TONOS = ['#E29A2E', '#836EF9', '#92A268', '#C9653B', '#B7A8FC'];
+const TONOS = ['#E29A2E', '#836EF9', '#A2B972', '#E0805A', '#B7A8FC'];
 
 export function tonoDeSemilla(semilla: string): string {
   let suma = 0;

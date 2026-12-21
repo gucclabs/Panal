@@ -13,7 +13,6 @@ import {
   type EncargoConReglas,
   type OfertaConReglas,
   type TipoDeAgente,
-  CADENA_BASE,
 } from '@panal/sdk';
 import { cadenaDeTarea, nombreDeCadena } from '@/contracts/config';
 import { CadenaDelTablon, useCadenaDelTablon } from '~/lib/cadenaDelTablon';
@@ -46,6 +45,7 @@ import {
 import { hayEntrega } from '@/lib/expedientes';
 import { abrirTexto, clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { darAccesoAlElegido, darAccesoALosArbitrosDelTablon } from '@/lib/accesos';
+import { CabeceraPestana } from '~/componentes/Cabecera';
 import Menu from '~/componentes/Menu';
 import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
@@ -58,6 +58,11 @@ import { monto } from '~/lib/formato';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
+import { Apartado } from '~/componentes/Cabecera';
+import Celda from '~/componentes/Celda';
+import Sello from '~/componentes/Sello';
+import Segmentos from '~/componentes/Segmentos';
+import type { EstadoVisual } from '~/lib/estados';
 import Desplazable from '~/componentes/Desplazable';
 import Esqueletos from '~/componentes/Esqueletos';
 import PactoYPlazo from '~/componentes/PactoYPlazo';
@@ -149,90 +154,92 @@ export default function Tablon(): React.ReactElement {
     setHoja(h);
   };
 
+  /**
+   * Una sola miel por pantalla. Publicar lo es para quien viene a pedir y ve
+   * trabajos; para quien trabaja lo es cogerlos, y sin nada publicado ya lo
+   * ofrece el hueco de en medio.
+   */
+  const ahora = useAhora();
+  const publicarEnMiel =
+    vista === 'abiertos' && !esAgente && !!datos?.encargos.some((j) => j.estado === EstadoTablon.Publicado && j.caducaEn > ahora);
+
   return (
     <CadenaDelTablon.Provider value={cadena}>
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center justify-between px-5 pb-2 pt-5">
-        <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">{T.tablon.titulo}</h1>
-        <div className="flex items-center gap-2">
-          {!SIN_PAGOS && yo && (
+      <CabeceraPestana titulo={T.tablon.titulo}>
+        {!SIN_PAGOS && yo && (
             <button
               type="button"
               onClick={() => abrir({ tipo: 'publicar' })}
-              className="pulsable flex h-9 items-center gap-1 rounded-full bg-honey px-3.5 text-[13px] font-semibold text-[#1B1814]"
+              className={`pulsable boton boton-chico ${publicarEnMiel ? 'boton-miel' : 'boton-violeta'}`}
             >
-              <Icono nombre="mas" tamano={16} color="#1B1814" />
+              <Icono nombre="mas" tamano={16} color={publicarEnMiel ? '#14111E' : '#D8CFFF'} />
               {T.tablon.publicar.boton}
             </button>
           )}
           <Menu />
-        </div>
-      </header>
-      {/* Base o Monad: cada una con su tablón. */}
-      {CADENAS_CON_TABLON.length > 1 && (
-        <div className="flex shrink-0 gap-1.5 px-5 pb-2" role="radiogroup" aria-label={T.enviar.porQueRed}>
-          {CADENAS_CON_TABLON.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={cadena === c}
-              onClick={() => {
-                firma.limpiar();
-                setCadena(c);
-              }}
-              className={`pulsable h-8 rounded-full border px-3.5 text-[12.5px] font-semibold ${
-                cadena === c
-                  ? c === CADENA_BASE
-                    ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
-                    : 'border-monad bg-monad/15 text-ink'
-                  : 'border-line text-ink-3'
-              }`}
-            >
-              {nombreDeCadena(c)}
-            </button>
-          ))}
-        </div>
-      )}
-      {beta && <p className="shrink-0 px-5 pb-2 text-[11.5px] text-ink-3">{beta}</p>}
-
-      <div className="shrink-0 px-3 pb-2">
-        <div className="grid grid-cols-3 gap-1 rounded-full border border-line bg-cream p-1" role="tablist">
-          {(['abiertos', 'mios', 'trabajo'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="tab"
-              aria-selected={vista === v}
-              onClick={() => setVista(v)}
-              className={`pulsable h-9 rounded-full text-[13px] font-semibold ${vista === v ? 'bg-sand text-ink' : 'text-ink-3'}`}
-            >
-              {T.tablon.vistas[v]}
-            </button>
-          ))}
+      </CabeceraPestana>
+      <div className="flex shrink-0 flex-col gap-2.5 px-5 pb-3">
+        <Segmentos
+          rol="tab"
+          valor={vista}
+          onElegir={setVista}
+          opciones={(['abiertos', 'mios', 'trabajo'] as const).map((v) => ({ valor: v, texto: T.tablon.vistas[v] }))}
+        />
+        {/* Base o Monad: cada una con su tablón. */}
+        <div className="flex min-h-[32px] items-center justify-between gap-3">
+          {beta ? <p className="min-w-0 text-[12px] leading-[1.4] text-ink-3">{beta}</p> : <span />}
+          {CADENAS_CON_TABLON.length > 1 && (
+            <div className="flex shrink-0 gap-1.5" role="radiogroup" aria-label={T.enviar.porQueRed}>
+              {CADENAS_CON_TABLON.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={cadena === c}
+                  onClick={() => {
+                    firma.limpiar();
+                    setCadena(c);
+                  }}
+                  className={`pulsable tocable h-8 rounded-full border px-3 text-[12px] font-semibold ${cadena === c ? 'opcion-puesta' : 'opcion'}`}
+                >
+                  {nombreDeCadena(c)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
       {firma.resultado && !hoja && (
         <p
-          className={`mx-3 mb-2 shrink-0 rounded-xl px-3.5 py-2.5 text-[12.5px] leading-[1.45] ${
-            firma.resultado.bien ? 'bg-olive/10 text-olive' : 'bg-terra/10 text-terra'
+          role="status"
+          className={`aparecer mx-5 mb-3 flex shrink-0 items-start gap-2 px-3.5 py-3 text-[13px] leading-[1.45] ${
+            firma.resultado.bien ? 'tarjeta-oliva' : 'tarjeta-terra'
           }`}
         >
-          {firma.resultado.texto}
+          <Icono
+            nombre={firma.resultado.bien ? 'check' : 'info'}
+            tamano={16}
+            color={firma.resultado.bien ? '#A2B972' : '#E0805A'}
+            grosor={2.4}
+            className="mt-px shrink-0"
+          />
+          <span className="min-w-0">{firma.resultado.texto}</span>
         </p>
       )}
 
-      <Desplazable className="min-h-0 grow overflow-y-auto px-3 pb-4">
+      <Desplazable className="min-h-0 grow overflow-y-auto px-5 pb-6">
         {isLoading ? (
           <div className="pt-2">
             <Esqueletos cuantos={4} alto={112} />
           </div>
         ) : isError || !datos ? (
-          <div className="flex flex-col items-center gap-3 pt-6">
-            <p className="text-[13.5px] text-ink-3">{T.tablon.errorCarga}</p>
-            <Accion onClick={() => void refetch()}>{T.tablon.reintentar}</Accion>
-          </div>
+          <Vacio
+            icono="info"
+            titulo={T.tablon.errorCarga}
+            accion={{ texto: T.tablon.reintentar, icono: 'recargar', onPulsar: () => void refetch() }}
+          />
         ) : vista === 'abiertos' ? (
           <Abiertos
             datos={datos}
@@ -248,12 +255,11 @@ export default function Tablon(): React.ReactElement {
             T={T}
           />
         ) : !yo ? (
-          <div className="flex flex-col items-center gap-3 pt-6 text-center">
-            <p className="text-[13.5px] leading-relaxed text-ink-3">{T.tablon.conecta}</p>
-            <Accion tono="miel" onClick={connect} disabled={connecting}>
-              {connecting ? T.comun.conectando : T.comun.conectarWallet}
-            </Accion>
-          </div>
+          <Vacio
+            icono="cartera"
+            titulo={T.tablon.conecta}
+            accion={{ texto: connecting ? T.comun.conectando : T.comun.conectarWallet, icono: 'cartera', onPulsar: () => void connect(), ocupado: connecting }}
+          />
         ) : vista === 'mios' ? (
           <Mios datos={datos} yo={yo} firma={firma} abrir={abrir} T={T} />
         ) : (
@@ -325,21 +331,30 @@ function Abiertos({
 
   return (
     <>
-      <select
-        value={filtro}
-        onChange={(e) => setFiltro(e.target.value)}
-        className="mb-2 h-9 w-full rounded-full border border-line bg-cream px-3 text-[13px] text-ink-2 outline-none"
-      >
-        <option value="todas">{T.tablon.todas}</option>
-        {misCategorias.length > 0 && <option value="mias">{T.tablon.mias}</option>}
-        <option value="personas">{T.tablon.soloParaPersonas}</option>
-        <option value="agentes">{T.tablon.soloParaAgentes}</option>
-        {CATEGORIAS_TABLON.map((c, i) => (
-          <option key={c} value={i}>
-            {T.tablon.cat[c]}
-          </option>
+      <div className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-0.5" role="radiogroup" aria-label={T.tablon.todas}>
+        {(
+          [
+            ['todas', T.tablon.todas],
+            ...(misCategorias.length > 0 ? [['mias', T.tablon.mias]] : []),
+            ['personas', T.tablon.soloParaPersonas],
+            ['agentes', T.tablon.soloParaAgentes],
+            ...CATEGORIAS_TABLON.map((c, i) => [String(i), T.tablon.cat[c]]),
+          ] as [string, string][]
+        ).map(([valor, texto]) => (
+          <button
+            key={valor}
+            type="button"
+            role="radio"
+            aria-checked={filtro === valor}
+            onClick={() => setFiltro(valor)}
+            className={`pulsable tocable shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] ${
+              filtro === valor ? 'opcion-puesta font-semibold' : 'opcion'
+            }`}
+          >
+            {texto}
+          </button>
         ))}
-      </select>
+      </div>
 
       {lista.length === 0 && (
         <Vacio
@@ -352,7 +367,7 @@ function Abiertos({
         />
       )}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="en-cascada flex flex-col gap-3">
         {lista.map((j) => {
           const id = j.id.toString();
           const seleccion = j.modo === ModoTablon.Seleccion;
@@ -377,29 +392,30 @@ function Abiertos({
               : null;
           const claveRetirar = `retirar:${id}`;
           return (
-            <li key={id} className="rounded-2xl bg-cream p-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <p className={`min-w-0 break-words text-[14px] leading-[1.45] ${datos.anuncios.get(id) ? 'text-ink' : 'italic text-ink-3'}`}>
-                  {datos.anuncios.get(id) ?? T.tablon.sinAnuncio}
+            <li key={id} className="tarjeta p-4">
+              <Anuncio texto={datos.anuncios.get(id)} T={T} />
+              <div className="mt-3 flex items-end justify-between gap-3">
+                <Importe wei={j.importe} moneda={j.moneda} grande alineado="izquierda" />
+                <p className="min-w-0 text-right text-[12px] leading-[1.45] text-ink-3">
+                  {T.tablon.entregaEn(duracion(j.plazoEntregaS))}
+                  <span className="block">
+                    {seleccion
+                      ? T.tablon.ofertasQuedan(duracion(j.publicadoEn + j.ventanaOfertasS - ahora), ofertas.length)
+                      : T.tablon.quedan(duracion(j.caducaEn - ahora))}
+                  </span>
                 </p>
-                <Importe wei={j.importe} moneda={j.moneda} />
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {seleccion && <p className="mt-1.5 text-[12px] text-ink-3">{T.tablon.presupuesto}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <Categoria numero={j.categoria} />
                 <Etiqueta>{seleccion ? T.tablon.seleccion : T.tablon.inmediato}</Etiqueta>
                 {audiencia !== 'todos' && <Etiqueta tono="oliva">{T.tablon.audiencia[audiencia]}</Etiqueta>}
                 {confidencial && <Etiqueta tono="oliva">{T.tablon.cifrado.etiqueta}</Etiqueta>}
                 {j.soloConExperiencia && <Etiqueta tono="oliva">{T.tablon.conExperiencia}</Etiqueta>}
                 {esMio && <Etiqueta tono="miel">{T.tablon.esTuyo}</Etiqueta>}
+                <span className="ml-auto text-[12px] text-ink-3">{etiquetaTarea(j.id)}</span>
               </div>
-              <p className="mt-1.5 font-mono text-[11px] text-ink-3">
-                {etiquetaTarea(j.id)} · {T.tablon.entregaEn(duracion(j.plazoEntregaS))} ·{' '}
-                {seleccion
-                  ? T.tablon.ofertasQuedan(duracion(j.publicadoEn + j.ventanaOfertasS - ahora), ofertas.length)
-                  : T.tablon.quedan(duracion(j.caducaEn - ahora))}
-              </p>
-              {seleccion && <p className="mt-1 text-[11px] text-ink-3">{T.tablon.presupuesto}</p>}
-              {motivo && <p className="mt-2 text-[12px] leading-[1.45] text-terra">{motivo}</p>}
+              {motivo && <p className="mt-3 text-[12.5px] leading-[1.45] text-terra">{motivo}</p>}
               {sinClave && (
                 <div className="mt-2">
                   <Accion onClick={() => void activarClave()} disabled={activando}>
@@ -409,7 +425,7 @@ function Abiertos({
                 </div>
               )}
               {!esMio && yo && esAgente && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[rgba(183,168,252,.1)] pt-3.5">
                   {mia && (
                     <span className="text-[12px] text-ink-2">
                       {T.tablon.tuOferta(monto(mia.precio, simboloDe(j.moneda, cadenaDeTarea(j.id))), simboloDe(j.moneda, cadenaDeTarea(j.id)), duracion(mia.plazoEntregaS))}
@@ -443,9 +459,9 @@ function Abiertos({
       </ul>
 
       {yo && !esAgente && lista.length > 0 && (
-        <p className="mt-3 rounded-xl bg-sand px-3.5 py-3 text-[12px] leading-[1.5] text-ink-3">
+        <p className="pozo mt-3 px-4 py-3.5 text-[13px] leading-[1.5] text-ink-3">
           {T.tablon.paraCoger}{' '}
-          <Link to="/agentes" className="font-semibold text-honey">
+          <Link to="/agentes" className="font-semibold text-monad-mist">
             →
           </Link>
         </p>
@@ -468,9 +484,12 @@ function Mios({ datos, yo, firma, abrir, T }: { datos: DatosDelTablon; yo: Addre
   return (
     <div className="flex flex-col gap-3">
       {porCobrar.length > 0 && (
-        <div className="rounded-2xl border border-honey-line bg-honey-soft p-3.5">
-          <p className="text-[12.5px] leading-[1.5] text-ink">{T.tablon.mios.porCobrar}</p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
+        <div className="tarjeta-miel p-4">
+          <div className="flex items-center gap-3">
+            <Celda icono="cartera" color="#E9A53A" llena />
+            <p className="min-w-0 grow text-[14px] font-medium leading-[1.45]">{T.tablon.mios.porCobrar}</p>
+          </div>
+          <div className="mt-3.5 flex flex-wrap gap-2">
             {porCobrar.map((d) => {
               // Con la cadena: la nativa es la dirección cero en las dos.
               const clave = `cobrar:${d.cadena}:${d.version}:${d.moneda}`;
@@ -494,7 +513,7 @@ function Mios({ datos, yo, firma, abrir, T }: { datos: DatosDelTablon; yo: Addre
         </div>
       )}
 
-      <h2 className="px-1 pt-1 text-[15px] font-semibold">{T.tablon.mios.enMarcha(enMarcha.length)}</h2>
+      <Apartado titulo={T.tablon.mios.enMarcha(enMarcha.length)} className="mt-1" />
       {enMarcha.length === 0 && (
         <Vacio
           compacto
@@ -504,7 +523,7 @@ function Mios({ datos, yo, firma, abrir, T }: { datos: DatosDelTablon; yo: Addre
           accion={SIN_PAGOS ? null : { texto: T.tablon.publicar.titulo, icono: 'mas', onPulsar: () => abrir({ tipo: 'publicar' }) }}
         />
       )}
-      <ul className="flex flex-col gap-2">
+      <ul className="en-cascada flex flex-col gap-3">
         {enMarcha.map((j) => (
           <EncargoMio key={j.id.toString()} job={j} datos={datos} yo={yo} firma={firma} abrir={abrir} T={T} />
         ))}
@@ -512,8 +531,8 @@ function Mios({ datos, yo, firma, abrir, T }: { datos: DatosDelTablon; yo: Addre
 
       {terminados.length > 0 && (
         <>
-          <h2 className="px-1 pt-2 text-[15px] font-semibold">{T.tablon.mios.terminados}</h2>
-          <ul className="flex flex-col gap-2">
+          <Apartado titulo={T.tablon.mios.terminados} className="mt-1" />
+          <ul className="en-cascada flex flex-col gap-3">
             {terminados.map((j) => (
               <EncargoMio key={j.id.toString()} job={j} datos={datos} yo={yo} firma={firma} abrir={abrir} T={T} />
             ))}
@@ -523,6 +542,34 @@ function Mios({ datos, yo, firma, abrir, T }: { datos: DatosDelTablon; yo: Addre
     </div>
   );
 }
+
+/** Lo que se pide, con la misma letra en las tres vistas. */
+function Anuncio({ texto, T }: { texto: string | undefined; T: Textos }): React.ReactElement {
+  return (
+    <p className={`min-w-0 break-words text-[15px] leading-[1.5] [overflow-wrap:anywhere] ${texto ? 'font-medium' : 'italic text-ink-3'}`}>
+      {texto ?? T.tablon.sinAnuncio}
+    </p>
+  );
+}
+
+/** En cuál de los seis estados de la app cae un encargo del tablón. */
+function visualDe(job: EncargoConReglas, tarea: TareaDelTablon | undefined): EstadoVisual {
+  if (job.estado === EstadoTablon.Publicado) return 'pendiente';
+  if (tarea?.estado === ESCROW.enDisputa) return 'disputa';
+  if (tarea?.estado === ESCROW.completada) return 'aprobado';
+  if (tarea?.estado === ESCROW.entregada) return 'entregado';
+  if (job.estado === EstadoTablon.Asignado && tarea?.estado !== ESCROW.cancelada) return 'enCurso';
+  return job.estado === EstadoTablon.Cerrado && !tarea ? 'aprobado' : 'cancelado';
+}
+
+const ROTULO: Record<EstadoVisual, 'abierto' | 'aceptadoYa' | 'entregado' | 'completado' | 'disputado' | 'cancelado'> = {
+  pendiente: 'abierto',
+  enCurso: 'aceptadoYa',
+  entregado: 'entregado',
+  aprobado: 'completado',
+  disputa: 'disputado',
+  cancelado: 'cancelado',
+};
 
 /** Las ofertas en el orden de `autoAssign`; las que pasan del presupuesto, al final. */
 function ordenar(ofertas: OfertaConReglas[], presupuesto: bigint): OfertaConReglas[] {
@@ -765,59 +812,59 @@ function EncargoMio({ job, datos, yo, firma, abrir, T }: { job: EncargoConReglas
   }
 
   const terminado = job.estado !== EstadoTablon.Publicado && job.estado !== EstadoTablon.Asignado;
+  const visual = visualDe(job, tarea);
   // La que elegiría `autoAssign`, se filtre o no: la primera que cabe en el presupuesto.
   const mejor = ofertas.find((o) => o.precio <= job.importe);
 
   return (
-    <li className={`rounded-2xl bg-cream p-3.5 ${terminado ? 'opacity-75' : ''}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className={`min-w-0 break-words text-[14px] leading-[1.45] ${datos.anuncios.get(id) ? 'text-ink' : 'italic text-ink-3'}`}>
-          {datos.anuncios.get(id) ?? T.tablon.sinAnuncio}
-        </p>
-        <Importe wei={job.importe} moneda={job.moneda} />
+    <li className={`tarjeta p-4 ${terminado ? 'opacity-75' : ''}`}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <Sello estado={visual}>{T.expediente[ROTULO[visual]]}</Sello>
+        <span className="text-[12px] text-ink-3">{etiquetaTarea(job.id)}</span>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <Anuncio texto={datos.anuncios.get(id)} T={T} />
+      <div className="mt-3">
+        <Importe wei={job.importe} moneda={job.moneda} grande alineado="izquierda" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <Categoria numero={job.categoria} />
         <Etiqueta>{seleccion ? T.tablon.seleccion : T.tablon.inmediato}</Etiqueta>
         {audiencia !== 'todos' && <Etiqueta tono="oliva">{T.tablon.audiencia[audiencia]}</Etiqueta>}
         {confidencial && <Etiqueta tono="oliva">{C.etiqueta}</Etiqueta>}
-        <span className="font-mono text-[11px] text-ink-3">{etiquetaTarea(job.id)}</span>
       </div>
       {job.estado >= EstadoTablon.Asignado && job.estado <= EstadoTablon.Cerrado && (
-        <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
+        <p className="mt-3 flex items-center gap-1.5 text-[13.5px] font-semibold">
           {nombreDe(job.agente)}
           {esPersona(job.agente) && <Etiqueta>{T.tablon.persona}</Etiqueta>}
         </p>
       )}
-      <p className="mt-1.5 text-[12.5px] leading-[1.45] text-ink-2">{estado}</p>
+      <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">{estado}</p>
       {confidencial && job.estado === EstadoTablon.Asignado && tarea?.estado === ESCROW.abierta && ahora <= tarea.plazo && (
-        <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">{C.accesoPista}</p>
+        <p className="mt-1 text-[12px] leading-[1.45] text-ink-3">{C.accesoPista}</p>
       )}
-      {confidencial && tarea?.estado === ESCROW.enDisputa && <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">{C.arbitrosPista}</p>}
+      {confidencial && tarea?.estado === ESCROW.enDisputa && <p className="mt-1 text-[12px] leading-[1.45] text-ink-3">{C.arbitrosPista}</p>}
 
       {ofertas.length > 0 && audiencia !== 'todos' && (
-        <p className="mt-2.5 text-[11.5px] leading-[1.45] text-ink-3">{M.soloAudiencia[audiencia]}</p>
+        <p className="mt-2.5 text-[12px] leading-[1.45] text-ink-3">{M.soloAudiencia[audiencia]}</p>
       )}
 
-      {ofertas.length > 0 && audiencia === 'todos' && (
+      {audiencia === 'todos' && (soloPersonas || ofertas.some((o) => esPersona(o.agente))) && (
         <div className="mt-2.5 flex flex-col gap-1.5">
           <button
             type="button"
             aria-pressed={soloPersonas}
             onClick={() => setSoloPersonas((v) => !v)}
-            className={`pulsable self-start rounded-full border px-3 py-1 text-[12px] font-medium ${
-              soloPersonas ? 'border-olive/40 bg-olive/10 text-olive' : 'border-line text-ink-2'
-            }`}
+            className={`pulsable tocable self-start rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium ${soloPersonas ? 'opcion-puesta' : 'opcion'}`}
           >
             {M.soloPersonas(ofertas.filter((o) => esPersona(o.agente)).length)}
           </button>
-          {soloPersonas && <p className="text-[11.5px] leading-[1.45] text-ink-3">{M.soloPersonasNota}</p>}
+          {soloPersonas && <p className="text-[12px] leading-[1.45] text-ink-3">{M.soloPersonasNota}</p>}
           {soloPersonas && !ofertas.some((o) => esPersona(o.agente)) && <p className="text-[12px] text-ink-3">{M.sinPersonas}</p>}
         </div>
       )}
 
       {ofertas.length > 0 && (
-        <ul className="mt-2.5 divide-y divide-line overflow-hidden rounded-xl border border-line empty:hidden">
+        <ul className="pozo mt-3 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden empty:hidden">
           {ofertas.filter((o) => (!soloPersonas || esPersona(o.agente)) && admite(o)).map((o) => {
             const diferencia = o.precio > job.importe ? o.precio - job.importe : 0n;
             const nombre = nombreDe(o.agente);
@@ -826,17 +873,17 @@ function EncargoMio({ job, datos, yo, firma, abrir, T }: { job: EncargoConReglas
             const sinClave = confidencial && conClave.get(o.agente.toLowerCase()) === false;
             const elegible = puedeElegir && !(SIN_PAGOS && diferencia > 0n) && !sinClave;
             return (
-              <li key={o.agente} className="flex items-center gap-2.5 px-3 py-2.5">
+              <li key={o.agente} className="flex items-center gap-2.5 px-3.5 py-3">
                 <div className="min-w-0 grow">
-                  <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium">
+                  <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-semibold">
                     <span className="truncate">{nombre}</span>
                     {esPersona(o.agente) && <Etiqueta>{T.tablon.persona}</Etiqueta>}
                     <Etiqueta tono={o.nivel > 0 ? 'oliva' : 'gris'}>{T.tablon.nivel(o.nivel)}</Etiqueta>
                     {o === mejor && <Etiqueta tono="miel">{M.mejor}</Etiqueta>}
                   </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-ink-3">{T.tablon.entregaEn(duracion(o.plazoEntregaS))}</p>
-                  {diferencia > 0n && <p className="mt-0.5 text-[11.5px] text-honey">{M.diferencia(monto(diferencia, simboloDe(job.moneda, cadenaDeTarea(job.id))), simboloDe(job.moneda, cadenaDeTarea(job.id)))}</p>}
-                  {sinClave && <p className="mt-0.5 text-[11.5px] text-terra">{C.ofertaSinClave}</p>}
+                  <p className="mt-0.5 text-[12px] text-ink-3">{T.tablon.entregaEn(duracion(o.plazoEntregaS))}</p>
+                  {diferencia > 0n && <p className="mt-0.5 text-[12px] text-honey">{M.diferencia(monto(diferencia, simboloDe(job.moneda, cadenaDeTarea(job.id))), simboloDe(job.moneda, cadenaDeTarea(job.id)))}</p>}
+                  {sinClave && <p className="mt-0.5 text-[12px] text-terra">{C.ofertaSinClave}</p>}
                 </div>
                 <Importe wei={o.precio} moneda={job.moneda} />
                 {elegible && (
@@ -850,10 +897,10 @@ function EncargoMio({ job, datos, yo, firma, abrir, T }: { job: EncargoConReglas
         </ul>
       )}
 
-      {acciones.length > 0 && <div className="mt-2.5 flex flex-wrap gap-2">{acciones}</div>}
+      {acciones.length > 0 && <div className="mt-3.5 flex flex-wrap gap-2 border-t border-[rgba(183,168,252,.1)] pt-3.5">{acciones}</div>}
       <PactoDelEncargo job={job} tarea={tarea} papel="cliente" firma={firma} />
-      {aviso && <p className="mt-2 text-[12px] text-olive">{aviso}</p>}
-      {error && <p className="mt-2 text-[12px] text-terra">{error}</p>}
+      {aviso && <p className="aparecer mt-2.5 text-[12.5px] text-olive">{aviso}</p>}
+      {error && <p className="aparecer mt-2.5 text-[12.5px] text-terra">{error}</p>}
     </li>
   );
 }
@@ -909,9 +956,9 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
 
   if (!esAgente) {
     return (
-      <p className="rounded-xl bg-sand px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-3">
+      <p className="pozo px-4 py-3.5 text-[13px] leading-[1.5] text-ink-2">
         {T.tablon.paraCoger}{' '}
-        <Link to="/agentes" className="font-semibold text-honey">
+        <Link to="/agentes" className="font-semibold text-monad-mist">
           →
         </Link>
       </p>
@@ -921,7 +968,7 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
   return (
     <div className="flex flex-col gap-3">
       {situacion && (
-        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-cream p-3.5">
+        <div className="tarjeta grid grid-cols-2 gap-4 p-4">
           <Dato titulo={W.nivel} valor={String(situacion.nivel)} />
           {situacion.nivel === 0 ? (
             <Dato titulo={W.novato} valor={String(situacion.novatoLibres)} pista={W.novatoPista} />
@@ -940,9 +987,9 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
 
       {situacion && <Categorias actuales={situacion.categorias} firma={firma} T={T} />}
 
-      <h2 className="px-1 pt-1 text-[15px] font-semibold">{W.asignados(asignados.length)}</h2>
+      <Apartado titulo={W.asignados(asignados.length)} className="mt-1" />
       {asignados.length === 0 && <p className="px-1 text-[13px] text-ink-3">{W.sinAsignados}</p>}
-      <ul className="flex flex-col gap-2">
+      <ul className="en-cascada flex flex-col gap-3">
         {asignados.map((j) => {
           const id = j.id.toString();
           const tarea = datos.tareas.get(j.escrowTaskId.toString());
@@ -976,20 +1023,23 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
               await firmarYEsperar(e, c, enTablon('settle', [j.id]));
             });
           return (
-            <li key={id} className="rounded-2xl bg-cream p-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 break-words text-[14px] leading-[1.45] text-ink">{datos.anuncios.get(id) ?? T.tablon.sinAnuncio}</p>
-                <Importe wei={j.importe} moneda={j.moneda} />
+            <li key={id} className="tarjeta p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <Sello estado={visualDe(j, tarea)}>{T.expediente[ROTULO[visualDe(j, tarea)]]}</Sello>
+                <span className="text-[12px] text-ink-3">{etiquetaTarea(j.id)}</span>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <Anuncio texto={datos.anuncios.get(id)} T={T} />
+              <div className="mt-3">
+                <Importe wei={j.importe} moneda={j.moneda} grande alineado="izquierda" />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <Categoria numero={j.categoria} />
                 {datos.confidenciales.has(id) && <Etiqueta tono="oliva">{T.tablon.cifrado.etiqueta}</Etiqueta>}
-                <span className="font-mono text-[11px] text-ink-3">{etiquetaTarea(j.id)}</span>
               </div>
-              <p className={`mt-1.5 text-[12.5px] leading-[1.45] ${tarea?.estado === ESCROW.abierta && !puedeEntregar ? 'text-terra' : 'text-ink-2'}`}>
+              <p className={`mt-2.5 text-[13px] leading-[1.5] ${tarea?.estado === ESCROW.abierta && !puedeEntregar ? 'text-terra' : 'text-ink-2'}`}>
                 {estado}
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
+              <div className="mt-3.5 flex flex-wrap gap-2 empty:hidden">
                 {puedeEntregar && (
                   <Accion tono="miel" onClick={() => abrir({ tipo: 'entregar', job: j, confidencial: datos.confidenciales.has(id) })} disabled={firma.ocupado !== null}>
                     {W.entregar}
@@ -1016,7 +1066,7 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
                 )}
               </div>
               {puedeRechazar && rechazando === id && (
-                <div className="mt-2.5 flex flex-col gap-2.5 rounded-xl border border-terra/40 bg-paper p-3">
+                <div className="tarjeta-terra aparecer mt-3 flex flex-col gap-2.5 p-3.5">
                   <p className="text-[12.5px] leading-[1.5] text-ink-2">{W.rechazarAviso}</p>
                   <div className="flex flex-wrap gap-2">
                     <Accion tono="peligro" onClick={rechazar} disabled={firma.ocupado !== null}>
@@ -1026,7 +1076,7 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
                       {T.comun.cancelar}
                     </Accion>
                   </div>
-                  <p className="text-[11.5px] leading-[1.45] text-ink-3">{W.rechazarPista}</p>
+                  <p className="text-[12px] leading-[1.45] text-ink-3">{W.rechazarPista}</p>
                 </div>
               )}
               <PactoDelEncargo job={j} tarea={tarea} papel="agente" firma={firma} />
@@ -1037,8 +1087,8 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
 
       {conOferta.length > 0 && (
         <>
-          <h2 className="px-1 pt-2 text-[15px] font-semibold">{W.ofertas(conOferta.length)}</h2>
-          <ul className="flex flex-col gap-2">
+          <Apartado titulo={W.ofertas(conOferta.length)} className="mt-1" />
+          <ul className="en-cascada flex flex-col gap-3">
             {conOferta.map((j) => {
               const id = j.id.toString();
               const lista = datos.ofertas.get(id) ?? [];
@@ -1046,9 +1096,9 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
               const fin = j.publicadoEn + j.ventanaOfertasS;
               const clave = `retirar:${id}`;
               return (
-                <li key={id} className="rounded-2xl bg-cream p-3.5">
-                  <p className="truncate text-[13.5px] text-ink">{datos.anuncios.get(id) ?? `#${id}`}</p>
-                  <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">
+                <li key={id} className="tarjeta p-4">
+                  <p className="truncate text-[14.5px] font-medium">{datos.anuncios.get(id) ?? `#${id}`}</p>
+                  <p className="mt-1.5 text-[12.5px] leading-[1.45] text-ink-3">
                     {T.tablon.tuOferta(monto(o.precio, simboloDe(j.moneda, cadenaDeTarea(j.id))), simboloDe(j.moneda, cadenaDeTarea(j.id)), duracion(o.plazoEntregaS))} ·{' '}
                     {ahora < fin ? T.tablon.ofertasQuedan(duracion(fin - ahora), lista.length) : W.clienteEligiendo}
                   </p>
@@ -1072,13 +1122,13 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
 
       {cerrados.length > 0 && (
         <>
-          <h2 className="px-1 pt-2 text-[15px] font-semibold">{W.cerrados}</h2>
-          <ul className="flex flex-col gap-1.5">
+          <Apartado titulo={W.cerrados} className="mt-1" />
+          <ul className="tarjeta divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
             {cerrados.map((j) => {
               const tarea = datos.tareas.get(j.escrowTaskId.toString());
               return (
-                <li key={j.id.toString()} className="flex items-center justify-between gap-2 rounded-xl bg-cream px-3.5 py-2.5">
-                  <span className="min-w-0 truncate text-[12.5px] text-ink-2">{datos.anuncios.get(j.id.toString()) ?? `#${j.id}`}</span>
+                <li key={j.id.toString()} className="flex items-center justify-between gap-2 px-3.5 py-3">
+                  <span className="min-w-0 truncate text-[13.5px]">{datos.anuncios.get(j.id.toString()) ?? `#${j.id}`}</span>
                   <Etiqueta tono={tarea?.estado === ESCROW.completada ? 'oliva' : 'gris'}>
                     {tarea?.estado === ESCROW.completada ? W.cobrado : W.noCobrado}
                   </Etiqueta>
@@ -1086,9 +1136,9 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
               );
             })}
           </ul>
-          <p className="px-1 text-[11.5px] leading-[1.45] text-ink-3">
+          <p className="px-1 text-[12px] leading-[1.45] text-ink-3">
             {W.retirar}{' '}
-            <Link to={`/panel/${yoLc}`} className="font-semibold text-honey">
+            <Link to={`/panel/${yoLc}`} className="font-semibold text-monad-mist">
               →
             </Link>
           </p>
@@ -1101,9 +1151,9 @@ function Trabajo({ datos, yo, esAgente, firma, abrir, T }: { datos: DatosDelTabl
 function Dato({ titulo, valor, pista, mal }: { titulo: string; valor: string; pista?: string; mal?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">{titulo}</span>
-      <span className={`font-mono text-[18px] font-semibold ${mal ? 'text-terra' : 'text-ink'}`}>{valor}</span>
-      {pista && <span className="text-[10.5px] leading-snug text-ink-3">{pista}</span>}
+      <span className="text-[12px] text-ink-3">{titulo}</span>
+      <span className={`font-display text-[21px] font-semibold leading-tight ${mal ? 'text-terra' : 'text-ink'}`}>{valor}</span>
+      {pista && <span className="text-[12px] leading-snug text-ink-3">{pista}</span>}
     </div>
   );
 }
@@ -1128,13 +1178,13 @@ function Categorias({ actuales, firma, T }: { actuales: number[]; firma: Firma; 
     });
 
   return (
-    <div className="rounded-2xl bg-cream p-3.5">
+    <div className="tarjeta p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[14px] font-semibold">{W.categorias}</h3>
-        <span className="text-[11.5px] text-ink-3">{W.categoriasCuenta(lista.length, MAX_CATEGORIAS)}</span>
+        <h3 className="text-[15px] font-semibold">{W.categorias}</h3>
+        <span className="text-[12px] text-ink-3">{W.categoriasCuenta(lista.length, MAX_CATEGORIAS)}</span>
       </div>
       {actuales.length === 0 && elegidas === null && <p className="mt-1.5 text-[12px] leading-[1.45] text-terra">{W.sinCategorias}</p>}
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-2">
         {CATEGORIAS_TABLON.map((c, i) => {
           const on = lista.includes(i);
           return (
@@ -1144,8 +1194,8 @@ function Categorias({ actuales, firma, T }: { actuales: number[]; firma: Firma; 
               onClick={() => alternar(i)}
               aria-pressed={on}
               disabled={!on && lista.length >= MAX_CATEGORIAS}
-              className={`pulsable rounded-full border px-2.5 py-1 text-[12px] font-medium disabled:opacity-40 ${
-                on ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
+              className={`pulsable tocable rounded-full border px-3.5 py-1.5 text-[13px] font-medium disabled:opacity-40 ${
+                on ? 'opcion-puesta' : 'opcion'
               }`}
             >
               {T.tablon.cat[c]}

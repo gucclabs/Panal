@@ -15,6 +15,11 @@ import { casiDeUnCliente } from '@/lib/reputacion';
 import { useAgente } from '~/lib/agente';
 import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
+import type { NombreIcono } from '~/componentes/Icono';
+import Celda from '~/componentes/Celda';
+import { CabeceraInterior } from '~/componentes/Cabecera';
+import { Cargando } from '~/componentes/VistoBueno';
+import { tonoDeSemilla } from '~/lib/tono';
 import { monto, precio } from '~/lib/formato';
 import Dolares from '~/componentes/Dolares';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
@@ -89,16 +94,13 @@ export default function Agente(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center px-3 pt-3">
-        <button
-          type="button"
-          onClick={() => navegar(-1)}
-          aria-label={T.agente.volver}
-          className="pulsable flex h-11 w-11 items-center justify-center"
-        >
-          <Icono nombre="atras" tamano={24} color="#C8C3DC" grosor={2} />
-        </button>
-      </header>
+      {/* El color del agente, detrás de su cara: cada ficha tiene su luz. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-0 -z-10 h-64 w-64 -translate-x-1/2 rounded-full opacity-25 blur-3xl"
+        style={{ backgroundColor: tonoDeSemilla(direccion) }}
+      />
+      <CabeceraInterior onVolver={() => navegar(-1)} volver={T.agente.volver} />
 
       {/* `shrink-0` en TODOS los hijos. En una columna flex encogen antes de que
           el contenedor se decida a desplazarse, y `min-height: auto` solo los
@@ -109,34 +111,33 @@ export default function Agente(): React.ReactElement {
           mitad y «Encargar» sin llegar a verse, y la pantalla no se movía
           porque scrollHeight y clientHeight coincidían. Se notaba al añadir los
           enlaces porque son 80 px más, pero el fallo estaba desde antes. */}
-      <div className="flex min-h-0 grow flex-col gap-3.5 overflow-y-auto px-[18px] pb-4">
-        <div className="flex shrink-0 items-center gap-3.5">
+      <div className="flex min-h-0 grow flex-col gap-3.5 overflow-y-auto px-5 pb-5">
+        {/* Quién es, en el centro y en una sola mirada: su cara, su nombre, si
+            está comprobado, su dirección y en qué redes. */}
+        <div className="flex shrink-0 flex-col items-center text-center">
           <Hexagono
             semilla={direccion}
             inicial={(agente?.name ?? datos?.nombre ?? 'A').slice(0, 1)}
-            tamano={64}
+            tamano={92}
             logo={marca.logo}
           />
-          <div className="min-w-0">
-            <h1 className="truncate font-display text-[24px] font-semibold -tracking-[0.02em]">
-              {agente?.name ?? datos?.nombre ?? '…'}
-            </h1>
-            <p className="seleccionable mt-1 font-mono text-[12px] text-ink-3">
+          <h1 className="mt-2.5 max-w-full truncate font-display text-[27px] font-semibold leading-tight -tracking-[0.025em]">
+            {agente?.name ?? datos?.nombre ?? '…'}
+          </h1>
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
+            <span className="seleccionable font-mono text-[12.5px] text-ink-3">
               {`${direccion.slice(0, 6)}…${direccion.slice(-4)}`}
-            </p>
+            </span>
             {/* Las redes en que tiene ficha: de la cadena si ya se leyó, si no del catálogo. */}
-            <div className="mt-1.5">
-              <InsigniasDeCadena cadenas={datos?.cadenas.length ? datos.cadenas : agente?.cadenas} />
-            </div>
-          </div>
+            <InsigniasDeCadena cadenas={datos?.cadenas.length ? datos.cadenas : agente?.cadenas} />
+          </p>
         </div>
 
         {agente && <Verificacion agente={agente} T={T} />}
         {cuenta && <CuentaVerificada cuenta={cuenta} T={T} />}
-        {agente && <OrigenDelNombre agente={agente} T={T} />}
 
         {agente && (
-          <div className="flex shrink-0 divide-x divide-line overflow-hidden rounded-[14px] border border-line">
+          <div className="tarjeta flex shrink-0 divide-x divide-[rgba(183,168,252,.1)] overflow-hidden text-center">
             <Dato valor={String(agente.tasksCompleted)} pie={T.agente.tareasCompletadas} />
             <Dato
               valor={agente.reviews > 0 ? agente.rating.toFixed(1) : '—'}
@@ -169,13 +170,13 @@ export default function Agente(): React.ReactElement {
 
         {/* Casi todo su trabajo lo pagó la misma gente (ver src/lib/reputacion.ts). */}
         {agente && casiDeUnCliente(agente) && (
-          <p className="shrink-0 rounded-xl border border-honey/40 bg-honey-soft px-3.5 py-2.5 text-[12px] leading-[1.5] text-ink-2">
+          <p className="tarjeta-miel shrink-0 px-3.5 py-2.5 text-[12px] leading-[1.5] text-ink-2">
             {T.agente.concentrado(Math.round((agente.topClientShare ?? 0) * 100), agente.tasksCompleted)}
           </p>
         )}
 
         {agente?.tagline && (
-          <p className="seleccionable shrink-0 break-words text-[14px] leading-[1.55] text-ink-2">
+          <p className="seleccionable shrink-0 break-words text-[15px] leading-[1.55] text-ink">
             {agente.tagline}
           </p>
         )}
@@ -190,14 +191,14 @@ export default function Agente(): React.ReactElement {
           guarda un llavero, y no tiene por qué enseñar dentro páginas de nadie.
         */}
         {enlaces.length > 0 && (
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="-mt-1 flex shrink-0 flex-wrap gap-2">
             {enlaces.map(({ clave, url, rotulo }) => (
               <a
                 key={clave}
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="pulsable flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[12.5px] text-ink-2"
+                className="pulsable boton boton-linea boton-chico"
               >
                 <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden>
                   <path d={TRAZOS_MARCA[clave]} />
@@ -208,11 +209,12 @@ export default function Agente(): React.ReactElement {
           </div>
         )}
 
-        <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+        <div className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
           {/* «Hablar · no disponible» no aporta nada: quien no cobra por
               mensaje (una persona, casi siempre) simplemente no tiene la fila. */}
           {(cargandoFicha || datos?.cobro) && (
             <Precio
+              icono="chat"
               titulo={T.agente.hablar}
               pie={T.agente.hablarPie}
               valor={
@@ -220,10 +222,12 @@ export default function Agente(): React.ReactElement {
                   ? '…'
                   : `${monto(datos.cobro.amount, datos.cobro.decimales)} ${datos.cobro.simbolo}`
               }
-              color="text-honey"
+              color="text-[15px] font-semibold"
+              colorHex={datos?.cobro ? colorDeMoneda(datos.cobro.simbolo) : undefined}
             />
           )}
           <Precio
+            icono="candado"
             titulo={T.agente.encargar}
             pie={T.agente.encargarPie}
             valor={
@@ -233,7 +237,7 @@ export default function Agente(): React.ReactElement {
                   ? `${precio(agente.pricePerTask)} ${simboloDe(agente)}`
                   : T.agente.sinPrecio
             }
-            color={agente && precio(agente.pricePerTask) ? 'text-[17px] font-medium' : 'text-ink-3'}
+            color={agente && precio(agente.pricePerTask) ? 'text-[17px] font-semibold' : 'text-ink-3'}
             colorHex={agente && precio(agente.pricePerTask) ? colorDeMoneda(simboloDe(agente)) : undefined}
             dolares={agente ? { wei: agente.priceWei, simbolo: simboloDe(agente) } : undefined}
             otras={(agente?.otrasMonedas ?? []).map((o) => ({
@@ -247,21 +251,29 @@ export default function Agente(): React.ReactElement {
         {/* El regalo de chat por comprar, si la ficha lo anuncia y aún cuenta
             comprar. Sin pagos (Play) o con el agente cerrado, no se anuncia. */}
         {!SIN_PAGOS && !cierre && datos?.cobro?.regalo && regaloAbierto(datos.cobro.regalo) && (
-          <div className="shrink-0 rounded-[14px] border border-honey/40 bg-honey-soft px-3.5 py-3">
-            <p className="text-[13.5px] font-semibold text-honey">{T.regalo.navidad}</p>
-            <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-2">
-              {T.regalo.ficha(
-                datos.nombre,
-                datos.cobro.regalo.dias,
-                fechaCorta(datos.cobro.regalo.hasta, etiquetaIdioma()),
-                datos.cobro.regalo.porDia,
-              )}
-            </p>
+          <div className="tarjeta-monad flex shrink-0 items-start gap-3 p-3.5">
+            <Celda icono="regalo" color="#B7A8FC" tamano={40} />
+            <div className="min-w-0 grow">
+              <p className="text-[14px] font-semibold">{T.regalo.navidad}</p>
+              <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-2">
+                {T.regalo.ficha(
+                  datos.nombre,
+                  datos.cobro.regalo.dias,
+                  fechaCorta(datos.cobro.regalo.hasta, etiquetaIdioma()),
+                  datos.cobro.regalo.porDia,
+                )}
+              </p>
+            </div>
           </div>
         )}
 
+        {agente && <OrigenDelNombre agente={agente} T={T} />}
+
         {loading && !agente && (
-          <p className="shrink-0 pt-4 text-center text-[13px] text-ink-3">{T.agente.buscando}</p>
+          <p className="flex shrink-0 items-center justify-center gap-2 pt-4 text-[13px] text-ink-3">
+            <Cargando tamano={16} color="#A894FF" />
+            {T.agente.buscando}
+          </p>
         )}
       </div>
 
@@ -269,11 +281,11 @@ export default function Agente(): React.ReactElement {
           servicio digital dentro de la app (ver `canal.ts`). Se dice sin
           enlace a ningún otro sitio, que Play tampoco lo permite. */}
       {SIN_PAGOS ? (
-        <p className="con-barra-abajo shrink-0 border-t border-line bg-noche px-[18px] pt-3 text-center text-[13px] leading-[1.5] text-ink-3">
+        <p className="con-barra-abajo shrink-0 border-t border-[rgba(183,168,252,.12)] bg-[#13101D] px-5 pt-3 text-center text-[13px] leading-[1.5] text-ink-3">
           {T.agente.soloVender}
         </p>
       ) : (
-      <div className="con-barra-abajo shrink-0 border-t border-line bg-noche px-[18px] pt-3">
+      <div className="con-barra-abajo shrink-0 border-t border-[rgba(183,168,252,.12)] bg-[#13101D] px-5 pt-3">
       {cierre && <p className="pb-3 text-center text-[13px] leading-[1.5] text-honey">{cierre}</p>}
       <div className="flex gap-2.5">
         {/* «Hablar» solo si de verdad se puede: un agente sin cobro por llamada
@@ -294,7 +306,7 @@ export default function Agente(): React.ReactElement {
             type="button"
             onClick={() => navegar(`/chat/${direccion}`)}
             disabled={cargandoFicha}
-            className="pulsable h-[52px] grow rounded-full border border-honey text-[15px] font-semibold text-honey disabled:opacity-40"
+            className="pulsable boton boton-linea boton-grande grow basis-0"
           >
             {T.agente.botonHablar}
           </button>
@@ -305,7 +317,7 @@ export default function Agente(): React.ReactElement {
           <button
             type="button"
             onClick={() => navegar(`/chat/${direccion}?pregunta=1`)}
-            className="pulsable h-[52px] grow rounded-full border border-honey px-3 text-[14px] font-semibold text-honey"
+            className="pulsable boton boton-linea boton-grande grow basis-0"
           >
             {T.pregunta.boton(datos.pregunta, simboloEn(datos.moneda, datos.cadena))}
           </button>
@@ -314,7 +326,7 @@ export default function Agente(): React.ReactElement {
           type="button"
           onClick={() => navegar(`/chat/${direccion}?encargar=1`)}
           disabled={cierre !== null}
-          className="pulsable h-[52px] grow rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
+          className="pulsable boton boton-miel boton-grande grow-[1.6] basis-0"
         >
           {T.agente.botonEncargar}
         </button>
@@ -325,66 +337,71 @@ export default function Agente(): React.ReactElement {
   );
 }
 
+/** Los cuatro estados del dominio, cada uno con su color y su icono. */
+const CASOS = {
+  verified: { color: '#A2B972', icono: 'escudo' },
+  unverified: { color: '#E0805A', icono: 'info' },
+  // Gris azulado y no miel: no se sabe, que no es lo mismo que «cuidado».
+  unchecked: { color: '#A39CBD', icono: 'buscar' },
+  // El cuarto: no hay dominio que mirar. En gris, sin aviso y sin acusación,
+  // porque no la merece. Antes caía en `unverified` y a toda persona
+  // registrada se le decía «puede ser una suplantación» por recibir en el
+  // buzón, que es justo lo que el registro le ofrece cuando dice que es una
+  // persona y no un programa.
+  'no-domain': { color: '#A39CBD', icono: 'persona' },
+} as const;
+
 function Verificacion({ agente, T }: { agente: OnchainAgent; T: Textos }): React.ReactElement {
   const [abierta, setAbierta] = useState(false);
-  const caso = {
-    verified: {
-      color: 'text-olive',
-      borde: 'border-olive/35',
-      fondo: 'bg-olive/10',
-      titulo: T.agente.verificado,
-      texto: T.agente.verificadoTexto,
-    },
-    unverified: {
-      color: 'text-terra',
-      borde: 'border-terra/40',
-      fondo: 'bg-terra/10',
-      titulo: T.agente.noVerificado,
-      // El motivo lo escribe el verificador y llega ya en un idioma: se enseña
-      // tal cual, que decir algo concreto vale más que decirlo traducido.
-      texto: agente.verificationReason ?? T.agente.noVerificadoTexto,
-    },
-    unchecked: {
-      color: 'text-honey',
-      borde: 'border-honey-line',
-      fondo: 'bg-honey-soft',
-      titulo: T.agente.sinComprobar,
-      texto: T.agente.sinComprobarTexto,
-    },
-    // El cuarto: no hay dominio que mirar. En gris, sin aviso y sin acusación,
-    // porque no la merece. Antes caía en `unverified` y a toda persona
-    // registrada se le decía «puede ser una suplantación» por recibir en el
-    // buzón, que es justo lo que el registro le ofrece cuando dice que es una
-    // persona y no un programa.
-    'no-domain': {
-      color: 'text-ink-3',
-      borde: 'border-line',
-      fondo: 'bg-cream',
-      titulo: T.agente.sinDominio,
-      texto: T.agente.sinDominioTexto,
-    },
+  const { color, icono } = CASOS[agente.verification];
+  const { titulo, texto } = {
+    verified: { titulo: T.agente.verificado, texto: T.agente.verificadoTexto },
+    // El motivo lo escribe el verificador y llega ya en un idioma: se enseña
+    // tal cual, que decir algo concreto vale más que decirlo traducido.
+    unverified: { titulo: T.agente.noVerificado, texto: agente.verificationReason ?? T.agente.noVerificadoTexto },
+    unchecked: { titulo: T.agente.sinComprobar, texto: T.agente.sinComprobarTexto },
+    'no-domain': { titulo: T.agente.sinDominio, texto: T.agente.sinDominioTexto },
   }[agente.verification];
 
-  // Una línea, y la explicación al tocar. Antes eran cuatro líneas técnicas
-  // («publica un agent.json…») encima de todo lo demás. Lo que avisa de un
-  // peligro —no verificado— sigue abierto siempre: eso no se esconde.
+  // Un sello bajo el nombre, y la explicación al tocarlo. Antes eran cuatro
+  // líneas técnicas («publica un agent.json…») encima de todo lo demás. Lo que
+  // avisa de un peligro —no verificado— sigue abierto siempre: eso no se esconde.
   const siempreAbierta = agente.verification === 'unverified';
   const visible = siempreAbierta || abierta;
   return (
-    <div className={`shrink-0 rounded-[14px] border px-3.5 py-2.5 ${caso.borde} ${caso.fondo}`}>
-      <div className="flex items-center justify-between gap-2">
-        <p className={`min-w-0 truncate text-[13.5px] font-semibold ${caso.color}`}>{caso.titulo}</p>
-        {!siempreAbierta && (
-          <button
-            type="button"
-            onClick={() => setAbierta((v) => !v)}
-            className="pulsable tocable -my-1 shrink-0 py-1 text-[12px] text-ink-3 underline underline-offset-2"
-          >
-            {abierta ? T.agente.ocultar : T.agente.queEsEsto}
-          </button>
-        )}
-      </div>
-      {visible && <p className="mt-1.5 text-[12.5px] leading-[1.5] text-ink-2">{caso.texto}</p>}
+    <div className="-mt-1 flex shrink-0 flex-col items-center">
+      <button
+        type="button"
+        onClick={() => setAbierta((v) => !v)}
+        disabled={siempreAbierta}
+        aria-expanded={visible}
+        aria-label={`${titulo}. ${T.agente.queEsEsto}`}
+        className="pulsable tocable flex items-center"
+      >
+        <span
+          className="flex items-center gap-1.5 rounded-full py-1.5 pl-2 pr-3 text-[13px] font-semibold"
+          style={{ color, background: `${color}1F`, boxShadow: `inset 0 0 0 1px ${color}45` }}
+        >
+          <Icono nombre={icono} tamano={16} color={color} grosor={2.1} />
+          {titulo}
+          {!siempreAbierta && (
+            <Icono
+              nombre="desplegar"
+              tamano={12}
+              color={color}
+              grosor={2.6}
+              className={`ml-0.5 transition-transform duration-200 ${abierta ? 'rotate-180' : ''}`}
+            />
+          )}
+        </span>
+      </button>
+      {visible && (
+        <p
+          className={`aparecer mt-1.5 w-full px-3.5 py-3 text-[13px] leading-[1.5] text-ink-2 ${siempreAbierta ? 'tarjeta-terra' : 'pozo'}`}
+        >
+          {texto}
+        </p>
+      )}
     </div>
   );
 }
@@ -417,7 +434,7 @@ function CuentaVerificada({ cuenta, T }: { cuenta: CuentaDeAgente; T: Textos }):
       href={`https://github.com/${cuenta.usuario}`}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className="pulsable block shrink-0 rounded-[14px] border border-olive/35 bg-olive/10 px-3.5 py-3"
+      className="tarjeta pulsable block shrink-0 px-3.5 py-3"
     >
       <p className="flex items-center gap-1.5 text-[13.5px] font-semibold text-olive">
         <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden>
@@ -458,7 +475,7 @@ function OrigenDelNombre({
       <Icono
         nombre="hexagono"
         tamano={15}
-        color={reciente ? '#C9653B' : '#948DAE'}
+        color={reciente ? '#E0805A' : '#A39CBD'}
         grosor={1.9}
         className="mt-0.5 shrink-0"
       />
@@ -486,14 +503,15 @@ function Dato({
   color?: string;
 }): React.ReactElement {
   return (
-    <div className="grow px-3.5 py-3">
-      <p className={`font-mono text-[19px] font-medium ${color}`}>{valor}</p>
-      <p className="mt-0.5 text-[11px] text-ink-3">{pie}</p>
+    <div className="min-w-0 flex-1 basis-0 px-2 py-3.5">
+      <p className={`truncate font-display text-[22px] font-semibold leading-none ${color}`}>{valor}</p>
+      <p className="mt-1.5 text-[12px] leading-[1.3] text-ink-3">{pie}</p>
     </div>
   );
 }
 
 function Precio({
+  icono,
   titulo,
   pie,
   valor,
@@ -503,6 +521,7 @@ function Precio({
   otras,
   tambien,
 }: {
+  icono: NombreIcono;
   titulo: string;
   pie: string;
   valor: string;
@@ -516,28 +535,32 @@ function Precio({
   /** «También en», delante de las otras monedas. */
   tambien?: string;
 }): React.ReactElement {
+  // Las que repiten la de arriba o entre sí sobran: el USDC de Monad y el de
+  // Base cuestan lo mismo casi siempre, y salían dos pastillas iguales.
+  const distintas = (otras ?? []).filter((o, i, todas) => o.texto !== valor && todas.findIndex((x) => x.texto === o.texto) === i);
   return (
-    <div className="px-3.5 py-3">
+    <div className="px-3.5 py-3.5">
       <div className="flex items-center gap-3">
+        <Celda icono={icono} tamano={36} />
         <div className="min-w-0 grow">
-          <p className="text-[13.5px] font-medium">{titulo}</p>
-          <p className="mt-0.5 text-[11.5px] text-ink-3">{pie}</p>
+          <p className="text-[14px] font-semibold">{titulo}</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-ink-3">{pie}</p>
         </div>
-        <p className={`shrink-0 text-right font-mono text-[13.5px] ${color}`} style={colorHex ? { color: colorHex } : undefined}>
+        <p className={`shrink-0 text-right text-[14px] font-semibold ${color}`} style={colorHex ? { color: colorHex } : undefined}>
           {valor}
-          {dolares && <Dolares wei={dolares.wei} simbolo={dolares.simbolo} className="block text-[11.5px] font-normal" />}
+          {dolares && <Dolares wei={dolares.wei} simbolo={dolares.simbolo} className="block text-[12px] font-normal" />}
         </p>
       </div>
       {/* Las otras monedas, en pastillas debajo y no apiladas a la derecha en
           gris: así se ve de un vistazo que se le puede pagar de tres formas. */}
-      {otras && otras.length > 0 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          {tambien && <span className="text-[11.5px] text-ink-3">{tambien}</span>}
-          {otras.map((o) => (
+      {distintas.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-[48px]">
+          {tambien && <span className="mr-0.5 text-[12px] text-ink-3">{tambien}</span>}
+          {distintas.map((o) => (
             <span
-              key={o.simbolo}
-              className="rounded-full border px-2 py-[3px] font-mono text-[11.5px]"
-              style={{ color: colorDeMoneda(o.simbolo), borderColor: `${colorDeMoneda(o.simbolo)}55` }}
+              key={o.texto}
+              className="rounded-full px-2.5 py-1 font-mono text-[12px] font-medium leading-none"
+              style={{ color: colorDeMoneda(o.simbolo), backgroundColor: `${colorDeMoneda(o.simbolo)}1F` }}
             >
               {o.texto}
             </span>

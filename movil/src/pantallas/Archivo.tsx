@@ -5,15 +5,19 @@ import { useMyTasks } from '@/hooks/useMyTasks';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { cadenaDeTarea, simboloEn } from '@/contracts/config';
 import { ESTADO } from '@/lib/conversaciones';
+import { CabeceraInterior } from '~/componentes/Cabecera';
+import Celda from '~/componentes/Celda';
+import Enlace from '~/componentes/Enlace';
+import Esqueletos from '~/componentes/Esqueletos';
+import Segmentos from '~/componentes/Segmentos';
 import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
 import { armar, salud } from '@/lib/expedientes';
 import type { Expediente } from '@/lib/expedientes';
 import { guardarCopia, todoAHtml } from '~/lib/copia';
 import { monto, cuando } from '~/lib/formato';
-import { INICIO } from '~/lib/canal';
+import { useVolver } from '~/lib/volver';
 import { useTextos, textos } from '~/i18n/idiomas';
-import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
 import Desplazable from '~/componentes/Desplazable';
 
@@ -77,13 +81,16 @@ export default function Archivo(): React.ReactElement {
     return (
       <div className="flex min-h-0 grow flex-col">
         <Cabecera />
-        <Vacia
-          titulo={T.archivo.conectaTitulo}
-          texto={T.archivo.conectaTexto}
-          conectando={connecting}
-          onConectar={connect}
-          T={T}
-        />
+        <div className="flex min-h-0 grow flex-col items-center justify-center overflow-y-auto pb-10">
+          {/* CON BOTÓN, que es la mitad que faltaba: Chats y Saldo ofrecen
+              conectar desde su propio hueco, y ésta decía lo mismo sin salida. */}
+          <Vacio
+            icono="carpeta"
+            titulo={T.archivo.conectaTitulo}
+            texto={T.archivo.conectaTexto}
+            accion={{ texto: connecting ? T.comun.conectando : T.comun.conectarWallet, icono: 'cartera', onPulsar: connect, ocupado: connecting }}
+          />
+        </div>
       </div>
     );
   }
@@ -92,82 +99,64 @@ export default function Archivo(): React.ReactElement {
     <div className="flex min-h-0 grow flex-col">
       <Cabecera />
 
-      <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-5">
+      <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
         {/* La salud del archivo va ARRIBA del todo, no al final: cuando se lea
             abajo ya se habrá tirado el primer brief. */}
-        <div
-          className={`shrink-0 rounded-[14px] border ${
-            s.apretado ? 'border-honey-line bg-honey-soft p-3.5' : 'border-line px-3.5 py-2.5'
-          }`}
-        >
-          <div className="flex items-baseline justify-between gap-2">
-            <p className={`text-[13px] font-semibold ${s.apretado ? 'text-honey' : 'text-ink'}`}>
-              {s.apretado ? T.archivo.apretado(s.briefsTope - s.briefs) : T.archivo.holgado}
-            </p>
-            <p className="shrink-0 font-mono text-[12px] text-ink-3">
-              {T.archivo.deTantos(s.briefs, s.briefsTope)}
-            </p>
+        <div className={`shrink-0 p-4 ${s.apretado ? 'tarjeta-terra' : 'tarjeta'}`}>
+          <div className="flex items-center gap-3">
+            <Celda icono={s.apretado ? 'info' : 'check'} color={s.apretado ? '#E0805A' : '#A2B972'} tamano={38} />
+            <div className="min-w-0 grow">
+              <p className={`text-[14.5px] font-semibold leading-snug ${s.apretado ? 'text-[#F0A081]' : ''}`}>
+                {s.apretado ? T.archivo.apretado(s.briefsTope - s.briefs) : T.archivo.holgado}
+              </p>
+              <p className="mt-0.5 text-[12px] text-ink-3">{T.archivo.deTantos(s.briefs, s.briefsTope)}</p>
+            </div>
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sand">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/30">
             <div
-              className={`h-full rounded-full ${s.apretado ? 'bg-honey' : 'bg-olive'}`}
+              className={`crecer h-full rounded-full ${s.apretado ? 'bg-terra' : 'bg-olive'}`}
               style={{ width: `${Math.min(100, (s.briefs / s.briefsTope) * 100)}%` }}
             />
           </div>
           {/* La explicación larga, solo cuando hace falta: con el archivo
               holgado era un párrafo técnico encima de todo lo demás. */}
           {s.apretado && (
-            <p className="mt-2.5 text-[12px] leading-[1.55] text-ink-2">
+            <p className="mt-3 text-[13px] leading-[1.55] text-ink-2">
               {T.archivo.salud(s.briefsTope, s.hilosTope, s.hilos)}
             </p>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={alCopiarTodo}
+        {/* Con el archivo a punto de llenarse, la copia es LO que hay que hacer. */}
+        <Enlace
+          onPulsar={() => void alCopiarTodo()}
           disabled={copiando || expedientes.length === 0}
-          className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line bg-cream p-3.5 text-left disabled:opacity-50"
-        >
-          <Icono nombre="bajar" tamano={18} color="#B7A8FC" grosor={1.9} className="shrink-0" />
-          <div className="min-w-0 grow">
-            <p className="text-[13.5px] font-medium">
-              {copiando ? T.archivo.preparando : T.archivo.sacarCopia}
-            </p>
-            <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-3">
-              {T.archivo.sacarCopiaPie}
-            </p>
-          </div>
-        </button>
+          icono="bajar"
+          tono={s.apretado ? 'miel' : undefined}
+          titulo={copiando ? T.archivo.preparando : T.archivo.sacarCopia}
+          pie={T.archivo.sacarCopiaPie}
+        />
 
-        {aviso && <p className="shrink-0 px-1 text-[12px] text-ink-2">{aviso}</p>}
-
-        <div className="flex shrink-0 gap-2 overflow-x-auto pb-0.5">
-          {(
-            [
-              ['todos', T.archivo.todos(expedientes.length)],
-              ['completos', T.archivo.completos(completos)],
-              ['huecos', T.archivo.conHuecos(expedientes.length - completos)],
-            ] as [Filtro, string][]
-          ).map(([id, texto]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setFiltro(id)}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] ${
-                filtro === id
-                  ? 'border-honey bg-honey-soft text-honey'
-                  : 'border-line text-ink-3'
-              }`}
-            >
-              {texto}
-            </button>
-          ))}
-        </div>
-
-        {loading && expedientes.length === 0 && (
-          <p className="shrink-0 px-1 text-[12.5px] text-ink-3">{T.archivo.leyendo}</p>
+        {aviso && (
+          <p role="status" className="aparecer shrink-0 px-1 text-[12.5px] leading-[1.5] text-ink-2">
+            {aviso}
+          </p>
         )}
+
+        {expedientes.length > 0 && (
+          <Segmentos
+            etiqueta={T.archivo.titulo}
+            valor={filtro}
+            onElegir={setFiltro}
+            opciones={[
+              { valor: 'todos' as Filtro, texto: T.archivo.todos(expedientes.length) },
+              { valor: 'completos' as Filtro, texto: T.archivo.completos(completos) },
+              { valor: 'huecos' as Filtro, texto: T.archivo.conHuecos(expedientes.length - completos) },
+            ]}
+          />
+        )}
+
+        {loading && expedientes.length === 0 && <Esqueletos cuantos={4} alto={96} />}
 
         {!loading && expedientes.length === 0 && (
           <Vacio
@@ -185,29 +174,28 @@ export default function Archivo(): React.ReactElement {
               key={e.id}
               type="button"
               onClick={() => navegar(`/expediente/${e.id}`)}
-              className="pulsable shrink-0 rounded-[14px] border border-line bg-cream p-3.5 text-left"
+              className="tarjeta pulsable flex shrink-0 items-start gap-3 p-3.5 text-left"
             >
-              <div className="flex items-start gap-2.5">
-                <p className="min-w-0 grow break-words text-[14px] font-medium leading-[1.4]">
+              <Celda icono={roto ? 'info' : 'hoja'} color={roto ? '#E0805A' : '#A2B972'} tamano={38} />
+              <span className="min-w-0 grow">
+                <span className="line-clamp-2 break-words text-[14.5px] font-semibold leading-[1.4]">
                   {e.local.brief ? primeraLinea(e.local.brief) : T.archivo.sinBrief}
-                </p>
-                <span className="shrink-0 font-mono text-[12px] text-ink-3">{etiquetaTarea(BigInt(e.id))}</span>
-              </div>
-              <p className="mt-1 text-[11.5px] text-ink-3">
-                {nombreDeAgente(e.agente)} · {cuando(e.cadena.creado)} · {monto(e.cadena.importe, e.cadena.simbolo)}{' '}
-                {e.cadena.simbolo}
-              </p>
-              <div className="mt-2.5 flex items-center gap-1.5 border-t border-line pt-2.5">
-                <Icono
-                  nombre={roto ? 'info' : 'check'}
-                  tamano={12}
-                  color={roto ? '#C9653B' : '#92A268'}
-                  grosor={2.4}
-                />
-                <span className={`text-[11.5px] ${roto ? 'text-terra' : 'text-olive'}`}>
+                </span>
+                <span className="mt-1 block text-[12.5px] text-ink-2">
+                  {nombreDeAgente(e.agente)} · {monto(e.cadena.importe, e.cadena.simbolo)} {e.cadena.simbolo}
+                </span>
+                <span className="mt-0.5 block text-[12px] text-ink-3">
+                  {etiquetaTarea(BigInt(e.id))} · {cuando(e.cadena.creado)}
+                </span>
+                <span
+                  className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium leading-snug ${
+                    roto ? 'bg-terra/15 text-[#F0A081]' : 'bg-olive/15 text-olive'
+                  }`}
+                >
                   {resumen(e)}
                 </span>
-              </div>
+              </span>
+              <Icono nombre="atras" tamano={16} color="#A39CBD" grosor={2} className="mt-2.5 shrink-0 rotate-180" />
             </button>
           );
         })}
@@ -251,68 +239,7 @@ function primeraLinea(texto: string): string {
  */
 function Cabecera(): React.ReactElement {
   const T = useTextos();
-  const navegar = useNavigate();
-  const volver = (): void => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) navegar(-1);
-    else navegar(INICIO, { replace: true });
-  };
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-      <button
-        type="button"
-        onClick={volver}
-        className="pulsable tocable -ml-1 flex h-9 w-9 shrink-0 items-center justify-center"
-        aria-label={T.archivo.volver}
-      >
-        <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-      </button>
-      <div className="min-w-0 grow">
-        <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">{T.archivo.titulo}</h1>
-        <p className="truncate text-[11.5px] text-ink-3">{T.archivo.subtitulo}</p>
-      </div>
-    </header>
-  );
-}
-
-/**
- * La pantalla vacía.
- *
- * CON BOTÓN cuando lo que falta es la wallet, que es la mitad que faltaba: las
- * otras dos pestañas —Chats y Saldo— ofrecen conectar desde su propio hueco, y
- * ésta enseñaba el mismo caso sin ninguna salida. Media pantalla en blanco
- * diciéndole a alguien lo que le falta y sin dónde pulsar para conseguirlo.
- */
-function Vacia({
-  titulo,
-  texto,
-  conectando,
-  onConectar,
-  T,
-}: {
-  titulo: string;
-  texto: string;
-  conectando?: boolean;
-  onConectar?: () => void;
-  T: Textos;
-}): React.ReactElement {
-  return (
-    <div className="flex min-h-0 grow flex-col items-center justify-center px-8 pb-12">
-      <Icono nombre="carpeta" tamano={44} color="#342E4A" grosor={1.5} />
-      <h2 className="mt-4 text-center font-display text-[19px] font-semibold">{titulo}</h2>
-      <p className="mt-2 max-w-[280px] text-pretty text-center text-[13px] leading-[1.55] text-ink-2">
-        {texto}
-      </p>
-      {onConectar && (
-        <button
-          type="button"
-          onClick={onConectar}
-          disabled={conectando}
-          className="pulsable mt-7 flex h-[52px] w-full max-w-[300px] items-center justify-center rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
-        >
-          {conectando ? T.comun.conectando : T.comun.conectarWallet}
-        </button>
-      )}
-    </div>
+    <CabeceraInterior titulo={T.archivo.titulo} sub={T.archivo.subtitulo} onVolver={useVolver()} volver={T.archivo.volver} />
   );
 }

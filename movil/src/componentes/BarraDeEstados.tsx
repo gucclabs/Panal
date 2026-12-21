@@ -1,4 +1,5 @@
-import { COLOR_DE_ESTADO, ORDEN_DE_ESTADOS } from '~/lib/grafica';
+import Sello from '~/componentes/Sello';
+import { COLOR_DE_ESTADO, ORDEN_DE_ESTADOS, VISUAL_DE_ESTADO } from '~/lib/grafica';
 import type { ClaveEstado, PorEstado } from '~/lib/grafica';
 import { useTextos } from '~/i18n/idiomas';
 
@@ -26,35 +27,29 @@ export default function BarraDeEstados({
   const presentes = ORDEN_DE_ESTADOS.filter((k) => cuenta[k] > 0);
 
   return (
-    <div className="shrink-0 rounded-[18px] border border-line bg-cream p-[18px]">
+    <div className="tarjeta shrink-0 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[13px] font-semibold">{T.estados.titulo}</p>
-        {(cuenta.total > 0 || !aviso) && <p className="shrink-0 text-[11.5px] text-ink-3">{T.estados.total(cuenta.total)}</p>}
+        <h2 className="font-display text-[17px] font-semibold">{T.estados.titulo}</h2>
+        {(cuenta.total > 0 || !aviso) && <p className="shrink-0 text-[12px] text-ink-3">{T.estados.total(cuenta.total)}</p>}
       </div>
 
       {cuenta.total === 0 ? (
         <p className="mt-2.5 text-[12.5px] leading-[1.5] text-ink-3">{aviso ?? T.estados.nada}</p>
       ) : (
         <>
-          <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-sand" role="img" aria-label={presentes.map((k) => T.estados[k](cuenta[k])).join(', ')}>
+          <div className="mt-3.5 flex h-2.5 gap-[3px]" role="img" aria-label={presentes.map((k) => T.estados[k](cuenta[k])).join(', ')}>
             {presentes.map((k) => (
               <span
                 key={k}
-                className="h-full border-r-2 border-cream last:border-r-0"
-                style={{ width: `${(cuenta[k] / cuenta.total) * 100}%`, minWidth: 6, background: COLOR_DE_ESTADO[k] }}
+                className="h-full rounded-full transition-all duration-500"
+                style={{ flex: `${cuenta[k]} 1 0%`, minWidth: 8, background: COLOR_DE_ESTADO[k] }}
               />
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-3.5 flex flex-wrap gap-2">
             {presentes.map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => onElegir(k)}
-                className="pulsable flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1.5 text-[11.5px] text-ink-2"
-              >
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: COLOR_DE_ESTADO[k] }} />
-                {T.estados[k](cuenta[k])}
+              <button key={k} type="button" onClick={() => onElegir(k)} className="pulsable tocable">
+                <Sello estado={VISUAL_DE_ESTADO[k]}>{T.estados[k](cuenta[k])}</Sello>
               </button>
             ))}
           </div>

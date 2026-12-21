@@ -78,12 +78,12 @@ export default function Desplazable({
           className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center"
           style={{ transform: `translateY(${alto - 36}px)`, opacity: Math.min(1, alto / UMBRAL) }}
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-sand shadow-[0_6px_18px_-6px_rgba(0,0,0,.6)]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(183,168,252,.24)] bg-[#2A2542] shadow-[0_8px_20px_-6px_rgba(0,0,0,.7)]">
             <span
               className={`flex ${recargando ? 'animate-spin' : ''}`}
               style={recargando ? undefined : { transform: `rotate(${tiron * 3}deg)` }}
             >
-              <Icono nombre="recargar" tamano={17} color={tiron >= UMBRAL || recargando ? '#E29A2E' : '#948DAE'} />
+              <Icono nombre="recargar" tamano={17} color={tiron >= UMBRAL || recargando ? '#B7A8FC' : '#A39CBD'} />
             </span>
           </span>
         </div>

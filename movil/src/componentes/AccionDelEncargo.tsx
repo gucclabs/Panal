@@ -29,10 +29,11 @@ import { queToca, type Que } from '~/lib/accionesDelEncargo';
 import { monto } from '~/lib/formato';
 import { useEnSuCadena } from '~/lib/enSuCadena';
 import { useAvisoDeRecibo } from '~/lib/tostada';
+import Celda from '~/componentes/Celda';
+import VistoBueno, { Cargando } from '~/componentes/VistoBueno';
 import { useTextos } from '~/i18n/idiomas';
 
-const PRINCIPAL =
-  'pulsable tocable mt-3 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche shadow-miel disabled:opacity-50';
+const PRINCIPAL = 'pulsable boton boton-miel mt-3.5 w-full !min-h-[48px]';
 
 const LLAMADA: Record<Que, AccionDeEscrow> = {
   recuperar: { tipo: 'cancelar' },
@@ -95,8 +96,9 @@ export default function AccionDelEncargo({
   // Ya firmada: lo que toque está en el escrow, y se retira desde la guardia.
   if (recibo.isSuccess && address) {
     return (
-      <div className="shrink-0 rounded-[14px] border border-olive/40 bg-olive/10 p-3.5">
-        <p className="text-[13px] leading-[1.55] text-ink-2">{A.hecho}</p>
+      <div className="tarjeta-oliva aparecer shrink-0 p-4 text-center">
+        <VistoBueno tamano={64} />
+        <p className="text-[13.5px] leading-[1.55] text-ink">{A.hecho}</p>
         <button type="button" onClick={() => navegar(`/guardia/${address.toLowerCase()}`)} className={PRINCIPAL}>
           {A.retirar}
         </button>
@@ -122,10 +124,16 @@ export default function AccionDelEncargo({
   };
 
   return (
-    <div className="shrink-0 rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
-      <p className="text-[13.5px] font-semibold text-honey">{titulo}</p>
-      <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">{texto}</p>
+    <div className="tarjeta-miel shrink-0 p-4">
+      <div className="flex items-start gap-3">
+        <Celda icono={que === 'cobrar' ? 'cartera' : que === 'recuperar' ? 'vuelta' : 'balanza'} color="#E9A53A" llena />
+        <div className="min-w-0 grow">
+          <p className="text-[15px] font-semibold leading-snug">{titulo}</p>
+          <p className="mt-1 text-[13px] leading-[1.55] text-ink-2">{texto}</p>
+        </div>
+      </div>
       <button type="button" onClick={firmar} disabled={trabajando} className={PRINCIPAL}>
+        {trabajando && <Cargando />}
         {trabajando ? A.firmando : boton}
       </button>
       {isError && !trabajando && <p className="mt-2 text-[12px] leading-[1.5] text-terra">{A.noSeFirmo}</p>}

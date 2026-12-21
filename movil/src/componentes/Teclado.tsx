@@ -86,10 +86,10 @@ export default function Teclado({
     <div className="flex min-h-0 grow flex-col items-center justify-center px-7 pb-6">
       <Sello ocupado={!!ocupado} />
 
-      <h1 className="mt-5 text-center font-display text-[23px] font-semibold -tracking-[0.015em]">
+      <h1 className="mt-5 text-center font-display text-[25px] font-semibold leading-tight -tracking-[0.02em]">
         {titulo}
       </h1>
-      <p className="mt-2 max-w-[300px] text-pretty text-center text-[13px] leading-[1.55] text-ink-2">
+      <p className="mt-2 max-w-[300px] text-pretty text-center text-[13.5px] leading-[1.55] text-ink-2">
         {explicacion}
       </p>
 
@@ -106,10 +106,10 @@ export default function Teclado({
               key={i}
               className={`h-3 w-3 rounded-full border transition-all duration-150 ${
                 error && !lleno
-                  ? 'border-terra/70 bg-transparent'
+                  ? 'border-terra bg-transparent'
                   : lleno
                     ? 'scale-110 border-honey bg-honey shadow-[0_0_10px_rgba(226,154,46,.55)]'
-                    : 'border-line bg-transparent'
+                    : 'border-[#5B5478] bg-transparent'
               }`}
             />
           );
@@ -118,7 +118,7 @@ export default function Teclado({
 
       {/* El hueco se reserva siempre: sin esto el teclado da un salto cada vez
           que aparece o desaparece el aviso. */}
-      <p className="mt-3 min-h-4 max-w-[300px] text-center text-[12px] leading-[1.4] text-terra">
+      <p role="alert" className="mt-3 min-h-[19px] max-w-[300px] text-center text-[13px] font-medium leading-[1.4] text-[#F0A081]">
         {error ?? ''}
       </p>
 
@@ -135,7 +135,7 @@ export default function Teclado({
             aria-label={huella.etiqueta}
             className={`pulsable flex ${TECLA} items-center justify-center rounded-full disabled:opacity-40`}
           >
-            <Icono nombre="huella" tamano={30} color="#E29A2E" grosor={1.7} />
+            <Icono nombre="huella" tamano={32} color="#B7A8FC" grosor={1.7} />
           </button>
         ) : (
           <span />
@@ -150,11 +150,11 @@ export default function Teclado({
           aria-label={T.comun.borrar}
           className={`pulsable flex ${TECLA} items-center justify-center rounded-full disabled:opacity-30`}
         >
-          <Icono nombre="borrar" tamano={26} color="#948DAE" grosor={1.7} />
+          <Icono nombre="borrar" tamano={26} color="#A39CBD" grosor={1.7} />
         </button>
       </div>
 
-      <p className="mt-4 h-4 text-[12px] text-ink-3">{ocupado ? T.comun.abriendo : ''}</p>
+      <p role="status" className="mt-4 h-5 text-[13px] text-ink-2">{ocupado ? T.comun.abriendo : ''}</p>
     </div>
   );
 }
@@ -173,7 +173,7 @@ function Tecla({
       type="button"
       disabled={ocupado}
       onClick={onPulsar}
-      className={`pulsable flex ${TECLA} items-center justify-center rounded-full border border-line/70 bg-cream font-display text-[26px] font-medium text-ink active:bg-sand disabled:opacity-40`}
+      className={`pulsable flex ${TECLA} items-center justify-center rounded-full border border-[rgba(183,168,252,.14)] bg-[rgba(183,168,252,.07)] font-display text-[27px] font-medium text-ink transition-colors active:border-monad active:bg-monad/30 disabled:opacity-40`}
     >
       {digito}
     </button>

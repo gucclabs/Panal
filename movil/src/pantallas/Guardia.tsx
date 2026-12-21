@@ -16,6 +16,13 @@ import {
 import { llamadaDeEscrow, llamadaDeRetirar } from '@/lib/escrow';
 import { useEnSuCadena } from '~/lib/enSuCadena';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
+import { CabeceraInterior } from '~/componentes/Cabecera';
+import Celda from '~/componentes/Celda';
+import Esqueletos from '~/componentes/Esqueletos';
+import { Problema } from '~/componentes/PiezasDeHoja';
+import Segmentos from '~/componentes/Segmentos';
+import Vacio from '~/componentes/Vacio';
+import { Cargando } from '~/componentes/VistoBueno';
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
 import { esFichaDePersona, useFicha, usePendiente, useTareasDe } from '~/lib/agentes';
@@ -39,11 +46,11 @@ import { useAvisoDeRecibo } from '~/lib/tostada';
  * cumplir.
  */
 /** El color y el icono no cambian de idioma; el título sí, y sale de `T`. */
-const PINTA: Record<Motivo, { clave: keyof Textos['guardia']; color: string; icono: NombreIcono }> = {
-  'sin-entregar': { clave: 'motivoSinEntregar', color: '#C9653B', icono: 'reloj' },
-  'sin-cobrar': { clave: 'motivoSinCobrar', color: '#E29A2E', icono: 'cartera' },
-  'sin-aprobar': { clave: 'motivoSinAprobar', color: '#92A268', icono: 'check' },
-  disputa: { clave: 'motivoDisputa', color: '#B7A8FC', icono: 'info' },
+const PINTA: Record<Motivo, { clave: keyof Textos['guardia']; color: string; texto: string; icono: NombreIcono; tarjeta: string }> = {
+  'sin-entregar': { clave: 'motivoSinEntregar', color: '#E0805A', texto: '#F0A081', icono: 'reloj', tarjeta: 'tarjeta-terra' },
+  'sin-cobrar': { clave: 'motivoSinCobrar', color: '#E9A53A', texto: '#F1BE68', icono: 'cartera', tarjeta: 'tarjeta-miel' },
+  'sin-aprobar': { clave: 'motivoSinAprobar', color: '#A2B972', texto: '#A2B972', icono: 'check', tarjeta: 'tarjeta-oliva' },
+  disputa: { clave: 'motivoDisputa', color: '#A894FF', texto: '#B7A8FC', icono: 'info', tarjeta: 'tarjeta-monad' },
 };
 
 export default function Guardia(): React.ReactElement {
@@ -77,66 +84,32 @@ export default function Guardia(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navegar(-1)}
-          className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
-          aria-label={T.guardia.volver}
-        >
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-        </button>
-        <div className="min-w-0 grow">
-          <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">
-            {T.guardia.titulo}
-          </h1>
-          <p className="truncate text-[11.5px] text-ink-3">
-            {ficha?.nombre ?? T.guardia.subtitulo}
-          </p>
-        </div>
+      <CabeceraInterior titulo={T.guardia.titulo} sub={ficha?.nombre ?? T.guardia.subtitulo} onVolver={() => navegar(-1)} volver={T.guardia.volver}>
         {urgentes > 0 && (
-          <span className="shrink-0 rounded-full border border-terra/40 bg-terra/10 px-2.5 py-1 text-[11px] text-terra">
+          <span className="shrink-0 rounded-full bg-terra/20 px-3 py-1.5 text-[12px] font-semibold text-[#F0A081]">
             {T.guardia.sinCerrar(urgentes)}
           </span>
         )}
-      </header>
+      </CabeceraInterior>
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
         {filas.length > 1 && (
-          <div className="flex shrink-0 gap-2">
-            {[
-              [false, T.guardia.todo(filas.length)],
-              [true, T.guardia.correPrisa(urgentes)],
-            ].map(([valor, texto]) => (
-              <button
-                key={String(valor)}
-                type="button"
-                onClick={() => setSoloUrgentes(valor as boolean)}
-                className={`rounded-full border px-3.5 py-1.5 text-[12.5px] ${
-                  soloUrgentes === valor
-                    ? 'border-honey bg-honey-soft text-honey'
-                    : 'border-line text-ink-3'
-                }`}
-              >
-                {texto as string}
-              </button>
-            ))}
-          </div>
+          <Segmentos
+            etiqueta={T.guardia.titulo}
+            valor={soloUrgentes ? 'prisa' : 'todo'}
+            onElegir={(v) => setSoloUrgentes(v === 'prisa')}
+            opciones={[
+              { valor: 'todo', texto: T.guardia.todo(filas.length) },
+              { valor: 'prisa', texto: T.guardia.correPrisa(urgentes) },
+            ]}
+          />
         )}
 
-        {isLoading && filas.length === 0 && (
-          <p className="shrink-0 px-1 text-[12.5px] text-ink-3">{T.guardia.leyendo}</p>
-        )}
+        {isLoading && filas.length === 0 && <Esqueletos cuantos={3} alto={112} />}
 
         {!isLoading && filas.length === 0 && (
-          <div className="flex grow flex-col items-center justify-center px-6 pb-10">
-            <Icono nombre="escudo" tamano={40} color="#342E4A" grosor={1.5} />
-            <p className="mt-4 text-center font-display text-[17px] font-semibold">
-              {T.guardia.nadaTitulo}
-            </p>
-            <p className="mt-2 max-w-[270px] text-pretty text-center text-[12.5px] leading-[1.55] text-ink-2">
-              {T.guardia.nadaTexto}
-            </p>
+          <div className="flex grow flex-col items-center justify-center pb-10">
+            <Vacio icono="escudo" titulo={T.guardia.nadaTitulo} texto={T.guardia.nadaTexto} />
           </div>
         )}
 
@@ -157,7 +130,7 @@ export default function Guardia(): React.ReactElement {
         ))}
 
         {filas.length > 0 && (
-          <p className="mt-1 shrink-0 px-1 text-[11.5px] leading-[1.55] text-ink-3">
+          <p className="mt-1 shrink-0 px-1 text-[12px] leading-[1.55] text-ink-3">
             {T.guardia.deLaCadena}
           </p>
         )}
@@ -237,26 +210,24 @@ function FilaGuardia({
   };
 
   return (
-    <div
-      className="shrink-0 rounded-[14px] border p-3.5"
-      style={{ borderColor: `${p.color}55`, background: `${p.color}12` }}
-    >
-      <div className="flex items-center gap-2">
-        <Icono nombre={p.icono} tamano={15} color={p.color} grosor={2.1} />
-        <p className="grow text-[13px] font-semibold" style={{ color: p.color }}>
+    <div className={`shrink-0 p-4 ${p.tarjeta}`}>
+      <div className="flex items-center gap-3">
+        <Celda icono={p.icono} color={p.color} tamano={38} llena={fila.motivo === 'sin-cobrar'} />
+        <p className="min-w-0 grow text-[15px] font-semibold leading-snug" style={{ color: p.texto }}>
           {T.guardia[p.clave] as string}
         </p>
-        {fila.ref && (
-          <span className="shrink-0 font-mono text-[12px]" style={{ color: p.color }}>
-            {fila.ref}
-          </span>
-        )}
+        {fila.ref && <span className="shrink-0 text-[12.5px] font-medium text-ink-3">{fila.ref}</span>}
       </div>
 
-      <p className="mt-2 text-[12.5px] leading-[1.55] text-ink-2">{explicar(fila, vencida, T)}</p>
+      <p className="mt-3 text-[13.5px] leading-[1.55] text-ink-2">{explicar(fila, vencida, T)}</p>
 
       {fila.vence !== null && (
-        <p className={`mt-2 font-mono text-[12px] ${vencida ? 'text-terra' : 'text-ink-3'}`}>
+        <p
+          className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ${
+            vencida ? 'bg-terra/20 text-[#F0A081]' : 'bg-black/25 text-ink-2'
+          }`}
+        >
+          <Icono nombre="reloj" tamano={13} color={vencida ? '#F0A081' : '#CBC6DF'} grosor={2.2} />
           {vencida ? T.guardia.plazoVencio : T.guardia.quedan} {queda(fila.vence, ahora, T)}
         </p>
       )}
@@ -266,25 +237,20 @@ function FilaGuardia({
           type="button"
           onClick={() => void cobrar()}
           disabled={trabajando}
-          className="pulsable tocable mt-3 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche shadow-miel disabled:opacity-50"
+          className="pulsable boton boton-miel mt-3.5 w-full"
         >
+          {trabajando && <Cargando color="#14111E" />}
           {trabajando ? T.guardia.firmando : T.guardia.cobrar(monto(fila.importe, fila.simbolo), fila.simbolo)}
         </button>
       )}
-      {sinFirmar && <p className="mt-2 text-[12px] leading-[1.5] text-terra">{T.panel.retiradaNoSeFirmo}</p>}
+      {sinFirmar && <Problema>{T.panel.retiradaNoSeFirmo}</Problema>}
 
       {fila.motivo === 'sin-entregar' && (
-        <p className="mt-2.5 border-t pt-2.5 text-[11.5px] leading-[1.5] text-ink-3" style={{ borderColor: `${p.color}33` }}>
-          {T.guardia.noSePuedeEntregar}
-        </p>
+        <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] leading-[1.5] text-ink-3">{T.guardia.noSePuedeEntregar}</p>
       )}
       {/* Una persona entrega desde su panel: aquí se lo lleva de un toque. */}
       {fila.motivo === 'sin-entregar' && persona && mando && !vencida && (
-        <button
-          type="button"
-          onClick={() => navegar(`/panel/${dir}`)}
-          className="pulsable tocable mt-3 w-full rounded-full border border-line py-2.5 text-[14px] text-ink-2"
-        >
+        <button type="button" onClick={() => navegar(`/panel/${dir}`)} className="pulsable boton boton-miel mt-3.5 w-full">
           {T.guardia.persona.irAlPanel}
         </button>
       )}
@@ -293,14 +259,15 @@ function FilaGuardia({
           type="button"
           onClick={cobrarTrasRevision}
           disabled={trabajando}
-          className="pulsable tocable mt-3 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche shadow-miel disabled:opacity-50"
+          className="pulsable boton boton-miel mt-3.5 w-full"
         >
+          {trabajando && <Cargando color="#14111E" />}
           {trabajando ? T.guardia.firmando : T.accion.cobrar}
         </button>
       )}
 
       {fila.motivo === 'disputa' && (
-        <p className="mt-2.5 border-t pt-2.5 text-[11.5px] leading-[1.5] text-ink-3" style={{ borderColor: `${p.color}33` }}>
+        <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] leading-[1.5] text-ink-3">
           {(fila.version === 'v2_5' ? T.guardia.disputaPie25 : T.guardia.disputaPie)(Math.round(DISPUTA_MS / 86_400_000))}
         </p>
       )}

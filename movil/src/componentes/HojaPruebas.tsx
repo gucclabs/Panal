@@ -20,7 +20,7 @@ import { useReadContract, useSignMessage } from 'wagmi';
 import { MAX_PIEZA_CHARS, anclaDeLaPieza, cuerpoDePieza, panalEscrowV2_5Abi, type Acceso, type Destinatario } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain, cadenaDeTarea, escrowV3De } from '@/contracts/config';
-import { escrowDe, idEnLaCadena, versionDeTarea } from '@/lib/escrow';
+import { escrowDe, idEnLaCadena, numeroVisible, versionDeTarea } from '@/lib/escrow';
 import { abrirBytes, abrirTexto, darAccesoA, leerArbitros, publicarMiClave, destinatarioParaCifrar } from '@/lib/cifrado';
 import {
   abrirPieza,
@@ -43,7 +43,9 @@ import { puedeAportar, textoAncladoParaAportar, type QueAnclado } from '@/lib/an
 import { formatBytes } from '@/lib/deliveredFiles';
 import { guardarArchivo } from '~/lib/copia';
 import { useTextos } from '~/i18n/idiomas';
-import Hoja from './Hoja';
+import Hoja, { Boton } from '~/componentes/Hoja';
+import { AbrirConFirma, Espera, FilaDeArchivo, Problema } from '~/componentes/PiezasDeHoja';
+import Vacio from '~/componentes/Vacio';
 import Icono from './Icono';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
 
@@ -354,73 +356,72 @@ export default function HojaPruebas({
   const ofrecer = (que: QueAnclado) => puedeAportar({ que, rol: miRol, taskId: encargo.id, huellas, botUrl, delTablon });
   const yaAportado = (que: QueAnclado) => vistas.some((p) => p.de === miRol && p.tipo === que && p.ancla === 'coincide');
 
-  const botonChico =
-    'pulsable tocable rounded-full border border-line px-3.5 py-2 text-[12.5px] font-medium text-ink-2 disabled:opacity-50';
-  const etiqueta = 'rounded-full bg-paper px-2 py-0.5 text-[10.5px] font-semibold';
+  const botonChico = 'pulsable boton boton-linea !min-h-[42px] !text-[13px]';
+  const etiqueta = 'rounded-full bg-black/30 px-2.5 py-1 text-[11px] font-semibold leading-none';
 
   return (
-    <Hoja abierta titulo={P.titulo(String(encargo.id))} onCerrar={onCerrar}>
-      <p className="mt-1.5 text-[12.5px] leading-[1.5] text-ink-3">{P.desc}</p>
+    <Hoja abierta titulo={P.titulo(numeroVisible(encargo.id))} onCerrar={onCerrar}>
+      <p className="text-[13px] leading-[1.5] text-ink-2">{P.desc}</p>
 
       {estado === 'inicio' || estado === 'firmando' || estado === 'error' ? (
-        <div className="mt-4 flex flex-col gap-3 pb-5">
-          <p className="text-[12.5px] leading-[1.55] text-ink-2">{P.abrirNota}</p>
-          <button
-            type="button"
-            onClick={() => void empezar()}
-            disabled={estado === 'firmando'}
-            className="pulsable tocable rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche disabled:opacity-60"
-          >
-            {estado === 'firmando' ? P.firmando : P.abrir}
-          </button>
-          {estado === 'error' && <p className="text-[12.5px] text-terra">{P.errorCargar}</p>}
-        </div>
+        <AbrirConFirma
+          icono="balanza"
+          texto={P.abrirNota}
+          boton={estado === 'firmando' ? P.firmando : P.abrir}
+          cargando={estado === 'firmando'}
+          error={estado === 'error' ? P.errorCargar : undefined}
+          onPulsar={() => void empezar()}
+        />
       ) : estado === 'cargando' ? (
-        <p className="py-8 text-center text-[13px] text-ink-3">{P.cargando}</p>
+        <Espera texto={P.cargando} />
       ) : (
         <div className="mt-3 flex flex-col gap-3 pb-5">
-          <p className={`text-[12px] leading-[1.45] ${abierto ? 'text-ink-2' : 'text-terra'}`}>
+          <p className={`flex items-start gap-2 px-3.5 py-3 text-[13px] leading-[1.45] ${abierto ? 'pozo text-ink-2' : 'tarjeta-terra'}`}>
+            <Icono nombre="reloj" tamano={15} color={abierto ? '#A39CBD' : '#E0805A'} grosor={2} className="mt-px shrink-0" />
             {plazo === 0 ? P.sinPlazo : abierto ? P.plazoHasta(fecha(plazo * 1000), dias) : P.plazoTerminado(fecha(plazo * 1000))}
           </p>
-          <p className="flex items-start gap-1.5 text-[11.5px] leading-[1.45] text-olive">
-            <Icono nombre="candado" tamano={12} color="currentColor" className="mt-[2px] shrink-0" />
+          <p className="flex items-start gap-2 text-[12.5px] leading-[1.45] text-olive">
+            <Icono nombre="candado" tamano={14} color="currentColor" grosor={2} className="mt-px shrink-0" />
             {P.cifrado}
           </p>
-          {sinClave.length > 0 && <p className="text-[11.5px] leading-[1.45] text-ink-3">{P.faltanClave(sinClave.map(nombreDe).join(', '))}</p>}
-          {sinAbrir > 0 && <p className="text-[11.5px] leading-[1.45] text-terra">{P.sinAbrir(sinAbrir)}</p>}
+          {sinClave.length > 0 && <p className="text-[12.5px] leading-[1.45] text-ink-3">{P.faltanClave(sinClave.map(nombreDe).join(', '))}</p>}
+          {sinAbrir > 0 && <p className="text-[12.5px] leading-[1.45] text-terra">{P.sinAbrir(sinAbrir)}</p>}
 
           {/* Lo que te han pedido los jueces */}
           {abierto && pendientes.length > 0 && (
-            <div className="flex flex-col gap-2 rounded-[14px] border border-honey-line bg-honey-soft p-3">
+            <div className="tarjeta-miel flex flex-col gap-3 p-4">
               {pendientes.map((que) => (
                 <div key={que} className="flex flex-col gap-1.5">
-                  <p className="text-[13px] text-ink">{que === 'encargo' ? P.teHanPedidoEncargo : P.teHanPedidoEntrega}</p>
+                  <p className="text-[14px] font-medium leading-[1.45]">{que === 'encargo' ? P.teHanPedidoEncargo : P.teHanPedidoEntrega}</p>
                   {ofrecer(que) ? (
-                    <button type="button" disabled={!puedo || enviando !== null} onClick={() => void compartir(que)} className={`${botonChico} self-start bg-paper`}>
+                    <button type="button" disabled={!puedo || enviando !== null} onClick={() => void compartir(que)} className={`${botonChico} self-start`}>
                       {enviando === que ? P.aportando : que === 'encargo' ? P.compartirEncargo : P.compartirEntrega}
                     </button>
                   ) : (
-                    <p className="text-[11.5px] text-ink-3">{P.sinCopia}</p>
+                    <p className="text-[12.5px] text-ink-3">{P.sinCopia}</p>
                   )}
                 </div>
               ))}
             </div>
           )}
 
-          <div className="max-h-[46vh] min-h-[9rem] overflow-y-auto rounded-[14px] border border-line bg-paper p-3">
+          <div className="pozo max-h-[46vh] min-h-[9rem] overflow-y-auto p-3">
             {vistas.length === 0 ? (
-              <p className="py-6 text-center text-[12.5px] text-ink-3">{P.vacio}</p>
+              <Vacio compacto icono="balanza" titulo={P.vacio} />
             ) : (
               <ol className="flex flex-col gap-2.5">
                 {vistas.map((p, i) => (
-                  <li key={`${p.recibida}-${i}`} className={`rounded-[14px] border bg-cream p-3 ${p.de === 'juez' ? 'border-monad/40' : 'border-line'}`}>
+                  <li key={`${p.recibida}-${i}`} className={`${p.de === 'juez' ? 'tarjeta-monad' : 'tarjeta'} p-3.5`}>
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <p className="text-[11.5px] font-medium text-ink-2">
+                      <p className="text-[13px] font-semibold">
                         {quien(p)}
                         {p.dirigida && <span className="font-normal text-ink-3"> → {p.dirigida === miRol ? P.tu : p.dirigida === 'cliente' ? P.cliente : P.trabajador}</span>}
                         <span className="font-normal text-ink-3"> · {fecha(p.fecha)}</span>
                       </p>
-                      <span className={`text-[10.5px] ${p.firmaOk ? 'text-olive' : 'text-terra'}`}>{p.firmaOk ? P.firmaOk : P.firmaMal}</span>
+                      <span className={`flex items-center gap-1 text-[12px] ${p.firmaOk ? 'text-olive' : 'text-[#F0A081]'}`}>
+                        <Icono nombre={p.firmaOk ? 'check' : 'info'} tamano={12} grosor={2.6} />
+                        {p.firmaOk ? P.firmaOk : P.firmaMal}
+                      </span>
                     </div>
 
                     {(p.tipo === 'encargo' || p.tipo === 'entrega' || p.auto) && (
@@ -436,7 +437,7 @@ export default function HojaPruebas({
                     {p.texto === null ? (
                       <p className="mt-1.5 text-[12.5px] italic text-ink-3">{P.noLegible}</p>
                     ) : p.tipo === 'peticion' ? (
-                      <p className="mt-1.5 text-[13.5px] font-medium leading-[1.5] text-ink">
+                      <p className="mt-2 text-[14px] font-medium leading-[1.5] text-ink">
                         {p.pide === 'entrega'
                           ? p.dirigida === 'cliente'
                             ? P.pideEntregaCliente
@@ -447,24 +448,22 @@ export default function HojaPruebas({
                         {p.texto ? <span className="mt-1 block font-normal text-ink-2">{p.texto}</span> : null}
                       </p>
                     ) : (
-                      <p className="mt-1.5 max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-[13.5px] leading-[1.5] text-ink">{claros[i] ?? p.texto}</p>
+                      <p className="mt-1.5 max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-[14px] leading-[1.55] text-ink">{claros[i] ?? p.texto}</p>
                     )}
 
                     {p.archivos.map((a) =>
                       a.anclado ? (
-                        <button
-                          key={a.hash}
-                          type="button"
-                          onClick={() => void bajar(a)}
-                          disabled={bajando === a.hash}
-                          className="pulsable mt-1.5 flex w-full items-center gap-2 rounded-[10px] border border-line bg-paper px-2.5 py-1.5 text-left text-[12px] text-ink-2"
-                        >
-                          <Icono nombre="bajar" tamano={13} color="#948DAE" className="shrink-0" />
-                          <span className="min-w-0 truncate">{a.name}</span>
-                          <span className="ml-auto shrink-0 font-mono text-ink-3">{formatBytes(a.size)}</span>
-                        </button>
+                        <div key={a.hash} className="mt-2">
+                          <FilaDeArchivo
+                            nombre={a.name}
+                            tamano={formatBytes(a.size)}
+                            onPulsar={() => void bajar(a)}
+                            bajando={bajando === a.hash}
+                            disabled={bajando === a.hash}
+                          />
+                        </div>
                       ) : (
-                        <p key={a.hash} className="mt-1.5 flex items-center gap-2 rounded-[10px] border border-dashed border-line px-2.5 py-1.5 text-[12px] text-ink-3">
+                        <p key={a.hash} className="tarjeta-hueco mt-2 flex items-center gap-2 px-3 py-2.5 text-[12.5px] text-ink-3">
                           <span className="min-w-0 truncate">{a.name}</span>
                           <span className="ml-auto shrink-0 text-terra">{P.noAnclado}</span>
                         </p>
@@ -476,7 +475,7 @@ export default function HojaPruebas({
             )}
           </div>
 
-          {aviso && <p className={`text-[12.5px] ${aviso.bien ? 'text-olive' : 'text-terra'}`}>{aviso.texto}</p>}
+          {aviso && (aviso.bien ? <p className="tarjeta-oliva aparecer px-3.5 py-3 text-[13px]">{aviso.texto}</p> : <Problema className="">{aviso.texto}</Problema>)}
 
           {faltan.length > 0 && (
             <button type="button" onClick={() => void darAcceso()} disabled={dandoAcceso} className={botonChico}>
@@ -489,12 +488,12 @@ export default function HojaPruebas({
               {P.firmarOtraVez}
             </button>
           ) : !abierto ? (
-            <p className="text-[12.5px] text-ink-3">{P.cerrado}</p>
+            <p className="pozo px-3.5 py-3 text-[13px] text-ink-2">{P.cerrado}</p>
           ) : !puedo ? (
             // Sin clave no se escribe: lo que se escribe va cifrado para todos, quien escribe incluido.
-            <div className="flex flex-col gap-2 rounded-[14px] border border-honey-line bg-honey-soft p-3">
-              <p className="text-[12.5px] leading-[1.5] text-ink-2">{P.sinClaveMia}</p>
-              <button type="button" onClick={() => void activarClave()} disabled={activando} className={`${botonChico} self-start bg-paper`}>
+            <div className="tarjeta-miel flex flex-col gap-3 p-4">
+              <p className="text-[13px] leading-[1.5] text-ink-2">{P.sinClaveMia}</p>
+              <button type="button" onClick={() => void activarClave()} disabled={activando} className={`${botonChico} self-start`}>
                 {activando ? P.firmando : P.activarClave}
               </button>
             </div>
@@ -509,26 +508,25 @@ export default function HojaPruebas({
                         {enviando === q ? P.aportando : q === 'encargo' ? P.compartirEncargo : P.compartirEntrega}
                       </button>
                     ))}
-                  <p className="w-full text-[10.5px] leading-[1.45] text-ink-3">{P.compartirNota}</p>
+                  <p className="w-full text-[12px] leading-[1.45] text-ink-3">{P.compartirNota}</p>
                 </div>
               )}
-              <p className="text-[11.5px] leading-[1.45] text-ink-3">{vistas.some((p) => p.de === miRol) ? P.otra : P.primera}</p>
+              <p className="text-[12.5px] leading-[1.45] text-ink-3">{vistas.some((p) => p.de === miRol) ? P.otra : P.primera}</p>
               <textarea
                 value={borrador}
                 onChange={(e) => setBorrador(e.target.value.slice(0, MAX_PIEZA_CHARS))}
                 rows={4}
                 placeholder={P.escribe}
-                className="min-w-0 resize-none rounded-[14px] border border-line bg-paper px-3 py-2 text-[14px] text-ink outline-none placeholder:text-ink-3"
+                className="campo min-w-0 resize-none px-4 py-3 text-[15px] leading-[1.5]"
               />
-              <button
-                type="button"
+              <Boton
                 onClick={() => void enviarMensaje()}
                 disabled={enviando !== null || !borrador.trim()}
-                className="pulsable tocable h-11 rounded-full bg-miel px-4 text-[13.5px] font-semibold text-noche disabled:opacity-50"
+                cargando={enviando === 'mensaje'}
               >
                 {enviando === 'mensaje' ? P.aportando : P.aportar}
-              </button>
-              <p className="text-[10.5px] leading-[1.45] text-ink-3">{P.firmaNota}</p>
+              </Boton>
+              <p className="text-center text-[12px] leading-[1.45] text-ink-3">{P.firmaNota}</p>
             </>
           )}
         </div>

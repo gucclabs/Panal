@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { activeChain, explorerTxEn } from '@/contracts/config';
 import { quitarTostada, useTostada } from '~/lib/tostada';
-import Icono from '~/componentes/Icono';
+import Celda from '~/componentes/Celda';
 import { useTextos } from '~/i18n/idiomas';
 
 /** Cuánto se queda a la vista. Lo bastante para leerla y tocar «Ver». */
@@ -28,20 +28,17 @@ export default function Tostadas({ conPestanas }: { conPestanas: boolean }): Rea
       role="status"
       aria-live="polite"
       className={`pointer-events-none absolute inset-x-0 z-40 flex justify-center px-4 ${
-        conPestanas ? 'bottom-[84px]' : 'bottom-6'
+        conPestanas ? 'bottom-[92px]' : 'bottom-6'
       }`}
     >
       <div
         key={t.id}
         onClick={() => quitarTostada(t.id)}
-        className="aparecer pointer-events-auto flex max-w-[420px] grow items-center gap-2.5 rounded-2xl border border-line bg-sand px-3.5 py-3 shadow-[0_12px_32px_-12px_rgba(0,0,0,.7)]"
+        className="aparecer pointer-events-auto relative flex max-w-[420px] grow items-center gap-3 overflow-hidden rounded-[18px] border bg-[#262138] py-3 pl-3 pr-4 shadow-[0_16px_40px_-12px_rgba(0,0,0,.85)]"
+        style={{ borderColor: bien ? 'rgba(162,185,114,.45)' : 'rgba(224,128,90,.5)' }}
       >
-        <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-            bien ? 'bg-olive/20' : 'bg-terra/20'
-          }`}
-        >
-          <Icono nombre={bien ? 'check' : 'info'} tamano={15} color={bien ? '#92A268' : '#C9653B'} grosor={2.4} />
+        <span className="brotar">
+          <Celda icono={bien ? 'check' : 'info'} color={bien ? '#A2B972' : '#E0805A'} tamano={32} llena />
         </span>
         <p className="min-w-0 grow text-[13px] font-medium leading-snug">{t.texto}</p>
         {t.hash && (
@@ -50,7 +47,7 @@ export default function Tostadas({ conPestanas }: { conPestanas: boolean }): Rea
             target="_blank"
             rel="noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="tocable shrink-0 text-[12.5px] font-semibold text-honey"
+            className="tocable flex shrink-0 items-center text-[13px] font-semibold text-monad-mist"
           >
             {T.comun.verTx}
           </a>

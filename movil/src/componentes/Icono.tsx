@@ -10,9 +10,17 @@
  * Todos van sobre 24x24 con trazo de 1,8 y remates redondos, que es lo que
  * hace que un juego de iconos parezca un juego y no una colección.
  */
-const TRAZOS: Record<string, string[]> = {
-  // Pestañas
-  chat: ['M20.5 12a8 8 0 0 1-11.6 7.15L4 20.5l1.36-4.86A8 8 0 1 1 20.5 12Z'],
+const TRAZOS = {
+  // Pestañas. Las cuatro que son de Panal van con la celda dentro (21-dic-2026):
+  // el bocadillo es una celda con su cola, el mercado tres celdas encajadas y
+  // el panel una celda con sus barras. Las manos del trato y la cartera se
+  // quedan: ya se entienden y no hay celda que las mejore.
+  chat: ['M12 3 19.6 7.3v8.1L12 19.7l-3-1.7-4.6 2.7V7.3z', 'M8.9 10h6.2', 'M8.9 13.3h3.7'],
+  mercado: [
+    'M12 3.7l4 2.3v4.6l-4 2.3-4-2.3V6z',
+    'M8 10.6l4 2.3v4.6l-4 2.3-4-2.3v-4.6z',
+    'M16 10.6l4 2.3v4.6l-4 2.3-4-2.3v-4.6z',
+  ],
   // Los eventos (el regalo de Navidad): una caja con su lazo.
   regalo: ['M4.5 11h15v9h-15z', 'M3.5 7.5h17V11h-17z', 'M12 7.5V20', 'M12 7.5C10.5 4 7 3.8 7 5.9 7 7.3 9.4 7.5 12 7.5Zm0 0c1.5-3.5 5-3.7 5-1.6 0 1.4-2.4 1.6-5 1.6Z'],
   // El asa iba POR FUERA y medía 1,4 unidades: a 21 px es un pelo, y la bolsa
@@ -38,15 +46,34 @@ const TRAZOS: Record<string, string[]> = {
   copiar: ['M9.5 9.5h9v9h-9z', 'M6.5 14.5h-1v-9h9v1'],
   fuera: ['M14 5h5v5', 'M19 5l-7.5 7.5', 'M17.5 13.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4.5'],
   cerrar: ['M6 6l12 12', 'M18 6L6 18'],
+  // Mandar sale hacia arriba, recibir entra hacia abajo.
+  enviar: ['M6.6 17.4 17.4 6.6', 'M8.8 6.6h8.6v8.6'],
+  recibir: ['M17.4 6.6 6.6 17.4', 'M15.2 17.4H6.6V8.8'],
+  // Adjuntar es un clip; el eslabón queda para lo que de verdad enlaza.
+  clip: ['M19.6 11.4l-7.7 7.7a4.7 4.7 0 0 1-6.6-6.6l7.9-7.9a3.1 3.1 0 0 1 4.4 4.4l-7.9 7.9a1.6 1.6 0 0 1-2.2-2.2l7.2-7.2'],
+  subir: ['M12 19.5v-14', 'M6.5 11 12 5.5l5.5 5.5'],
+  mundo: [
+    'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17z',
+    'M3.6 12h16.8',
+    'M12 3.5c2.5 2.4 3.7 5.2 3.7 8.5s-1.2 6.1-3.7 8.5c-2.5-2.4-3.7-5.2-3.7-8.5S9.5 5.9 12 3.5z',
+  ],
+  campana: ['M6.2 10.4a5.8 5.8 0 0 1 11.6 0c0 4.6 1.9 6 1.9 6H4.3s1.9-1.4 1.9-6z', 'M10 19.4a2.2 2.2 0 0 0 4 0'],
+  persona: ['M12 4.2a3.9 3.9 0 1 1 0 7.8 3.9 3.9 0 0 1 0-7.8z', 'M4.8 20a7.2 7.2 0 0 1 14.4 0'],
   menu: ['M4.5 7.5h15', 'M4.5 12h15', 'M4.5 16.5h15'],
-  // Cuatro recuadros de distinto alto: un tablero de mandos, «Mi panel».
-  panel: ['M4.5 4.5h6v7.5h-6z', 'M13.5 4.5h6v4.5h-6z', 'M13.5 12h6v7.5h-6z', 'M4.5 15h6v4.5h-6z'],
+  // Una celda con tres barras: lo que ganas y lo que te toca, «Mi panel».
+  panel: ['M12 2.6 20.2 7.2v9.6L12 21.4l-8.2-4.6V7.2z', 'M8.5 15.2v-3', 'M12 15.9V8.3', 'M15.5 15.2v-4.7'],
   recargar: ['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v4h-4'],
   // El galón de desplegar. Apunta abajo en reposo y la pantalla lo gira 180
   // al abrir, así que no hace falta un segundo trazo para el estado abierto.
   desplegar: ['M5.5 9.5 12 16l6.5-6.5'],
 
-  // Estado
+  // Estado (los de `lib/estados.ts`). El paquete es un cubo, que visto de
+  // esquina es una celda: la entrega, en la forma de la marca.
+  rayo: ['M13.2 3 5.8 13.4h5.4L10.4 21l7.8-10.8h-5.4z'],
+  paquete: ['M12 2.9 19.9 7.3v9.4L12 21.1l-7.9-4.4V7.3z', 'M4.4 7.4 12 11.7l7.6-4.3', 'M12 11.7V21', 'M8.2 5.1l7.6 4.3'],
+  balanza: ['M12 4v16', 'M8.2 20h7.6', 'M5 7.4h14', 'M5 7.4 2.4 13.2a2.9 2.9 0 0 0 5.2 0z', 'M19 7.4l-2.6 5.8a2.9 2.9 0 0 0 5.2 0z'],
+  vuelta: ['M8.4 5 4.4 9l4 4', 'M4.4 9H14a5.4 5.4 0 0 1 0 10.8h-3'],
+  estrella: ['M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.8l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z'],
   escudo: ['M12 3l7.5 3.2v5c0 4.6-3.1 8.8-7.5 10-4.4-1.2-7.5-5.4-7.5-10v-5z', 'M9 12l2 2 4-4'],
   candado: ['M5.8 10.5h12.4v9H5.8z', 'M8.75 10.5V7.6a3.25 3.25 0 0 1 6.5 0v2.9'],
   reloj: ['M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17z', 'M12 7.5V12l3 1.8'],
@@ -86,7 +113,7 @@ const TRAZOS: Record<string, string[]> = {
     'M3 4h8',
   ],
   imagen: ['M4.5 5.5h15v13h-15z', 'M4.5 15.6 9 11.1l3.6 3.6 3-3 3.9 3.9', 'M9.2 9.2h.01'],
-};
+} satisfies Record<string, string[]>;
 
 export type NombreIcono = keyof typeof TRAZOS;
 

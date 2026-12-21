@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import BarraRed from '~/componentes/BarraRed';
 import Pestanas from '~/componentes/Pestanas';
@@ -81,6 +81,45 @@ function useEnlacesDeTrato(): void {
   }, [navegar]);
 }
 
+/**
+ * El paso de una pantalla a otra.
+ *
+ * Entrar viene de la derecha, volver de la izquierda, y entre pestañas del lado
+ * en que está la que se toca: sin eso, las pantallas se cambian de golpe y no
+ * se sabe si se ha entrado o se ha salido. Con la API de animaciones y no con
+ * una clase ni con una `key` en el contenedor: una `key` obligaría a desmontar
+ * la pantalla cuando la ruta nueva usa el mismo componente, y al terminar no
+ * queda ningún `transform` puesto (rompería las hojas, que van a pantalla
+ * entera). Un WebView que no la tenga cambia de golpe, como antes.
+ */
+function usePasoDePantalla(): React.RefObject<HTMLDivElement | null> {
+  const caja = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
+  const tipo = useNavigationType();
+  const antes = useRef(pathname);
+
+  useLayoutEffect(() => {
+    const previa = antes.current;
+    antes.current = pathname;
+    const el = caja.current;
+    if (previa === pathname || !el || typeof el.animate !== 'function') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const de = CON_PESTANAS.indexOf(previa);
+    const a = CON_PESTANAS.indexOf(pathname);
+    const px = de >= 0 && a >= 0 ? (a > de ? 14 : -14) : tipo === 'POP' ? -24 : 28;
+    el.animate(
+      [
+        { opacity: 0, transform: `translateX(${px}px)` },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: de >= 0 && a >= 0 ? 200 : 260, easing: 'cubic-bezier(.2,.8,.25,1)' },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  return caja;
+}
+
 /** Las rutas con pestañas abajo. Un hilo o una ficha ocupan la pantalla entera. */
 // El tablón conserva la barra aunque ya no sea una pestaña (se llega desde el
 // mercado y el menú): así se sale de él a cualquier sitio de un toque. El
@@ -95,11 +134,13 @@ export default function App(): React.ReactElement {
   useAvisos();
   useArribaAlNavegar();
   useEnlacesDeTrato();
+  const pantalla = usePasoDePantalla();
 
   return (
-    <div className="con-barra-arriba relative flex h-full flex-col overflow-hidden bg-paper">
+    <div className="con-barra-arriba relative isolate flex h-full flex-col overflow-hidden bg-paper">
+      <div className="ambiente -z-10" aria-hidden />
       <BarraRed />
-      <div data-pantalla className="flex min-h-0 grow flex-col">
+      <div ref={pantalla} data-pantalla className="flex min-h-0 grow flex-col">
         <Routes>
           {/* Se abre en los chats, como cualquier app de mensajería; en la
               versión de Play, que no los tiene, en el mercado. */}

@@ -3,6 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { conDecimales, useSaldos } from '~/lib/usarSaldos';
 import { useSesion } from '~/lib/sesion';
+import { CabeceraPestana } from '~/componentes/Cabecera';
+import Celda, { Numero } from '~/componentes/Celda';
+import { Panal } from '~/componentes/Vacio';
+import { Cargando } from '~/componentes/VistoBueno';
 import Icono from '~/componentes/Icono';
 import Menu from '~/componentes/Menu';
 import HojaRecibir from '~/componentes/HojaRecibir';
@@ -51,20 +55,19 @@ export default function Arranque(): React.ReactElement {
       {/* El menú también aquí: esta es la primera pantalla de la app, y sin
           él quien acaba de instalarla no tiene ninguna forma de llegar al
           llavero ni de ver en qué red está. */}
-      <header className="flex shrink-0 items-center justify-between px-5 pb-1 pt-5">
-        <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">
-          {T.arranque.titulo}
-        </h1>
+      <CabeceraPestana titulo={T.arranque.titulo}>
         <Menu />
-      </header>
+      </CabeceraPestana>
 
       {/* `shrink-0` en TODOS los hijos, y no por costumbre: sin él este mismo
           bloque se aplastaba. En una columna flex los hijos encogen antes de
           que el contenedor decida desplazarse, así que la tarjeta de abajo
           —que lleva `overflow-hidden`— perdía media fila: se veía «Encargar un
           trabajo» cortado por la mitad, sin su precio ni su estado. */}
-      <div className="flex min-h-0 grow flex-col overflow-y-auto px-5 pb-5">
-        <PanalVacio />
+      <div className="aparecer flex min-h-0 grow flex-col overflow-y-auto px-5 pb-5">
+        <div className="flex shrink-0 justify-center pb-1">
+          <Panal icono="chat" tamano={150} />
+        </div>
 
         {connected ? (
           <Dentro saldos={saldos} sinNada={sinNada} T={T} />
@@ -74,25 +77,25 @@ export default function Arranque(): React.ReactElement {
 
         {sinNada ? (
           <>
-            <ol className="mt-5 shrink-0 overflow-hidden rounded-2xl border border-line">
+            <ol className="tarjeta mt-5 shrink-0 overflow-hidden">
               <Paso n={1} titulo={T.arranque.paso1Titulo} pie={T.arranque.paso1Pie} />
-              <div className="h-px bg-line" />
+              <div className="h-px bg-[rgba(183,168,252,.1)]" />
               <Paso n={2} titulo={T.arranque.paso2Titulo} pie={T.arranque.paso2Pie} />
-              <div className="h-px bg-line" />
+              <div className="h-px bg-[rgba(183,168,252,.1)]" />
               <Paso n={3} titulo={T.arranque.paso3Titulo} pie={T.arranque.paso3Pie} />
             </ol>
             <button
               type="button"
               onClick={() => setRecibiendo(true)}
-              className="pulsable mt-4 flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel"
+              className="pulsable boton boton-miel boton-grande mt-4 shrink-0"
             >
-              <Icono nombre="mas" tamano={17} color="#14111E" />
+              <Icono nombre="recibir" tamano={17} color="#14111E" grosor={2.2} />
               {T.arranque.verDireccion}
             </button>
           </>
         ) : (
           <>
-            <div className="mt-5 shrink-0 overflow-hidden rounded-2xl border border-line">
+            <div className="tarjeta mt-5 shrink-0 overflow-hidden">
               <Puerta
                 icono="chat"
                 titulo={T.arranque.hablarTitulo}
@@ -100,7 +103,7 @@ export default function Arranque(): React.ReactElement {
                 estado={T.arranque.hablarEstado}
                 bueno
               />
-              <div className="h-px bg-line" />
+              <div className="h-px bg-[rgba(183,168,252,.1)]" />
               <Puerta
                 icono="candado"
                 titulo={T.arranque.encargarTitulo}
@@ -109,7 +112,7 @@ export default function Arranque(): React.ReactElement {
               />
             </div>
 
-            <p className="mt-3 shrink-0 rounded-xl bg-sand px-3.5 py-3 text-[12px] leading-[1.5] text-ink-3">
+            <p className="pozo mt-3 shrink-0 px-3.5 py-3 text-[12px] leading-[1.5] text-ink-3">
               {T.arranque.dondeSeCompra}
             </p>
           </>
@@ -118,12 +121,12 @@ export default function Arranque(): React.ReactElement {
         <button
           type="button"
           onClick={() => navegar('/mercado')}
-          className="pulsable mt-4 flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full border border-line text-[15px] font-semibold text-ink-2"
+          className="pulsable boton boton-linea boton-grande mt-4 shrink-0"
         >
-          <Icono nombre="bolsa" tamano={18} color="#C8C3DC" />
+          <Icono nombre="mercado" tamano={18} color="#CBC6DF" />
           {T.arranque.verMercado}
         </button>
-        <p className="mt-2 shrink-0 text-center text-[11.5px] text-ink-3">
+        <p className="mt-2 shrink-0 text-center text-[12px] text-ink-3">
           {T.arranque.verMercadoPie}
         </p>
       </div>
@@ -142,16 +145,14 @@ export default function Arranque(): React.ReactElement {
   );
 }
 
-/** Un paso de «Empieza aquí»: su número en miel, qué hacer y por qué. */
+/** Un paso de «Empieza aquí»: su número en su celda, qué hacer y por qué. */
 function Paso({ n, titulo, pie }: { n: number; titulo: string; pie: string }): React.ReactElement {
   return (
     <li className="flex items-start gap-3 px-3.5 py-3.5">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-honey-soft font-mono text-[12px] font-semibold text-honey">
-        {n}
-      </span>
+      <Numero n={n} />
       <div className="min-w-0 grow">
-        <p className="text-[13.5px] font-medium">{titulo}</p>
-        <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-3">{pie}</p>
+        <p className="text-[14px] font-semibold">{titulo}</p>
+        <p className="mt-0.5 text-[12px] leading-[1.45] text-ink-3">{pie}</p>
       </div>
     </li>
   );
@@ -169,7 +170,7 @@ function Fuera({
 }): React.ReactElement {
   return (
     <>
-      <h2 className="shrink-0 text-pretty text-center font-display text-[22px] font-semibold -tracking-[0.015em]">
+      <h2 className="shrink-0 text-pretty text-center font-display text-[24px] font-semibold leading-tight -tracking-[0.02em]">
         {T.arranque.fueraTitulo}
       </h2>
       <p className="mt-2 shrink-0 text-pretty text-center text-[14px] leading-[1.55] text-ink-2">
@@ -179,8 +180,9 @@ function Fuera({
         type="button"
         onClick={onConectar}
         disabled={conectando}
-        className="pulsable mt-5 flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-miel text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
+        className="pulsable boton boton-miel boton-grande mt-5 shrink-0"
       >
+        {conectando && <Cargando />}
         {conectando ? T.comun.conectando : T.comun.conectarWallet}
       </button>
     </>
@@ -201,7 +203,7 @@ function Dentro({
 
   return (
     <>
-      <h2 className="shrink-0 text-pretty text-center font-display text-[22px] font-semibold -tracking-[0.015em]">
+      <h2 className="shrink-0 text-pretty text-center font-display text-[24px] font-semibold leading-tight -tracking-[0.02em]">
         {sinNada ? T.arranque.aCero : T.arranque.sinHablar}
       </h2>
       <p className="mt-2 shrink-0 text-pretty text-center text-[14px] leading-[1.55] text-ink-2">
@@ -242,18 +244,18 @@ function Bolsillo({
   cargando: boolean;
 }): React.ReactElement {
   return (
-    <div className="min-w-0 grow rounded-[14px] border border-line bg-cream px-3 py-3">
+    <div className="tarjeta min-w-0 grow px-3 py-3">
       {cargando && valor === null ? (
-        <span className="my-0.5 block h-[22px] w-14 animate-pulse rounded bg-sand" />
+        <span className="esqueleto my-0.5 block h-[22px] w-14 rounded" />
       ) : (
         <p
-          className={`truncate font-mono font-medium leading-tight ${(valor ?? '').length > 6 ? 'text-[15px]' : 'text-[20px]'}`}
+          className={`truncate font-display font-semibold leading-tight ${(valor ?? '').length > 6 ? 'text-[15px]' : 'text-[20px]'}`}
           style={{ color }}
         >
           {valor ?? '—'}
         </p>
       )}
-      <p className="mt-1 text-[11.5px] font-semibold" style={{ color }}>
+      <p className="mt-1 text-[12px] font-semibold" style={{ color }}>
         {simbolo}
       </p>
     </div>
@@ -275,47 +277,12 @@ function Puerta({
 }): React.ReactElement {
   return (
     <div className="flex items-center gap-3 px-3.5 py-3.5">
-      <Icono nombre={icono} tamano={18} color="#948DAE" className="shrink-0" />
+      <Celda icono={icono} tamano={38} color={bueno ? '#A2B972' : '#A894FF'} />
       <div className="min-w-0 grow">
-        <p className="text-[13.5px] font-medium">{titulo}</p>
-        <p className="mt-0.5 text-[11.5px] leading-[1.4] text-ink-3">{pie}</p>
+        <p className="text-[14px] font-semibold">{titulo}</p>
+        <p className="mt-0.5 text-[12px] leading-[1.4] text-ink-3">{pie}</p>
       </div>
-      <span className={`shrink-0 font-mono text-[12px] ${bueno ? 'text-olive' : 'text-ink-3'}`}>
-        {estado}
-      </span>
-    </div>
-  );
-}
-
-/** Celdas vacías y una encendida: el panal es la marca y dice «aquí no hay nada todavía». */
-function PanalVacio(): React.ReactElement {
-  const celdas = [
-    [24, -18],
-    [24, 18],
-    [0, -36],
-    [0, 36],
-    [-24, -18],
-    [-24, 18],
-  ];
-  return (
-    <div className="flex shrink-0 justify-center pb-2 pt-2">
-      <svg width="88" height="102" viewBox="-6 -20 92 120" fill="none" aria-hidden>
-        <g stroke="#2B2540" strokeWidth="1.4">
-          {celdas.map(([x, y]) => (
-            <polygon
-              key={`${x},${y}`}
-              points="20,2 36,11 36,29 20,38 4,29 4,11"
-              transform={`translate(${x},${y})`}
-            />
-          ))}
-        </g>
-        <polygon
-          points="20,2 36,11 36,29 20,38 4,29 4,11"
-          fill="#2E2510"
-          stroke="#E29A2E"
-          strokeWidth="1.6"
-        />
-      </svg>
+      <span className={`shrink-0 text-[12px] font-semibold ${bueno ? 'text-olive' : 'text-monad-mist'}`}>{estado}</span>
     </div>
   );
 }

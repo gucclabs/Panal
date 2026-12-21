@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import Segmentos from '~/componentes/Segmentos';
 import { montoCuadro } from '~/lib/formato';
 import { PERIODOS_GRAFICA, barraEn, enTramos, periodoInicial, techoDe, totalDe, tramosDe, ultimoCobro } from '~/lib/grafica';
 import type { BarraTramo, PeriodoGrafica } from '~/lib/grafica';
@@ -64,56 +65,48 @@ export default function GraficaCobrado({
   };
 
   return (
-    <div className="shrink-0 rounded-[18px] border border-line bg-cream p-[18px]">
+    <div className="tarjeta shrink-0 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[13px] font-semibold">{T.grafica.titulo}</p>
+        <h2 className="font-display text-[17px] font-semibold">{T.grafica.titulo}</h2>
         {mayor > 0n && (
-          <p className="shrink-0 font-mono text-[11.5px] text-ink-3">
+          <p className="shrink-0 text-[12px] text-ink-3">
             {T.grafica.maximo(`${montoCuadro(mayor, simbolo)} ${simbolo}`)}
           </p>
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={T.grafica.titulo}>
-        {PERIODOS_GRAFICA.map((p) => (
-          <button
-            key={p}
-            type="button"
-            role="radio"
-            aria-checked={periodo === p}
-            onClick={() => cambiarPeriodo(p)}
-            className={`pulsable rounded-full border px-3 py-1.5 text-[12px] ${
-              periodo === p ? 'border-honey bg-honey-soft font-semibold text-honey' : 'border-line text-ink-3'
-            }`}
-          >
-            {nombrePeriodo(p, T)}
-          </button>
-        ))}
-        {lista.length > 1 && (
-          <span className="ml-auto flex gap-1">
-            {lista.map((x) => (
-              <button
-                key={x.moneda}
-                type="button"
-                onClick={() => {
-                  setMoneda(x.moneda);
-                  setElegida(null);
-                }}
-                className={`pulsable rounded-full border px-2.5 py-1 text-[11px] ${
-                  x.moneda === simbolo ? 'border-honey text-honey' : 'border-line text-ink-3'
-                }`}
-              >
-                {x.moneda}
-              </button>
-            ))}
-          </span>
-        )}
-      </div>
+      <Segmentos
+        className="mt-3.5"
+        etiqueta={T.grafica.titulo}
+        valor={periodo}
+        onElegir={cambiarPeriodo}
+        opciones={PERIODOS_GRAFICA.map((p) => ({ valor: p, texto: nombrePeriodo(p, T) }))}
+      />
+      {lista.length > 1 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {lista.map((x) => (
+            <button
+              key={x.moneda}
+              type="button"
+              aria-pressed={x.moneda === simbolo}
+              onClick={() => {
+                setMoneda(x.moneda);
+                setElegida(null);
+              }}
+              className={`pulsable tocable rounded-full border px-3.5 py-1.5 text-[12.5px] ${
+                x.moneda === simbolo ? 'opcion-puesta font-semibold' : 'opcion'
+              }`}
+            >
+              {x.moneda}
+            </button>
+          ))}
+        </div>
+      )}
 
       {cargando && !cuentas ? (
         <>
-          <span className="mt-4 block h-4 w-40 animate-pulse rounded bg-sand" />
-          <span className="mt-3 block h-[96px] animate-pulse rounded-[10px] bg-sand" />
+          <span className="esqueleto mt-4 block h-4 w-40 rounded" />
+          <span className="esqueleto mt-3 block h-[120px] rounded-[12px]" />
           <span className="sr-only">{T.grafica.leyendo}</span>
         </>
       ) : error && !cuentas ? (
@@ -123,7 +116,7 @@ export default function GraficaCobrado({
           {/* Lo de la barra tocada o el total: siempre una línea, para que la
               gráfica no salte al tocar. */}
           <div className="mt-3.5 flex min-h-[36px] items-start justify-between gap-2" aria-live="polite">
-            <p className="min-w-0 text-[12.5px] leading-[1.4] text-ink-2">
+            <p className="min-w-0 text-[14px] font-medium leading-[1.4]">
               {sel
                 ? T.grafica.enTramo(fechaDe(sel, true), `${montoCuadro(sel.neto, simbolo)} ${simbolo}`, sel.cuantos)
                 : total.cuantos > 0
@@ -133,7 +126,7 @@ export default function GraficaCobrado({
                     : T.grafica.nada}
             </p>
             {sel && (
-              <button type="button" onClick={() => setElegida(null)} className="pulsable shrink-0 text-[11.5px] text-honey">
+              <button type="button" onClick={() => setElegida(null)} className="pulsable tocable shrink-0 text-[12.5px] font-semibold text-monad-mist">
                 {T.grafica.verTotal}
               </button>
             )}
@@ -146,7 +139,7 @@ export default function GraficaCobrado({
               // Con ratón, solo arrastrando; con el dedo, siempre que toca.
               if (e.pointerType !== 'mouse' || e.buttons === 1) tocar(e);
             }}
-            className="mt-2.5 flex h-[96px] cursor-pointer select-none items-end gap-[3px]"
+            className="mt-2.5 flex h-[120px] cursor-pointer select-none items-end gap-[3px] border-b border-[rgba(183,168,252,.16)]"
             style={{ touchAction: 'pan-y' }}
             role="img"
             aria-label={
@@ -158,18 +151,13 @@ export default function GraficaCobrado({
             {barras.map((b, i) => (
               <div key={b.clave} className="flex h-full grow basis-0 flex-col justify-end">
                 <div
-                  className={`w-full rounded-t-[3px] transition-colors ${
-                    b.neto === 0n
-                      ? elegida === i
-                        ? 'bg-ink-3'
-                        : 'bg-line'
-                      : elegida === null || elegida === i
-                        ? 'bg-honey'
-                        : 'bg-honey/35'
-                  }`}
+                  key={periodo}
+                  className={`crecer w-full rounded-t-[5px] transition-opacity duration-200 ${
+                    b.neto === 0n ? (elegida === i ? 'bg-ink-3' : 'bg-[#3A3353]') : 'bg-gradient-to-t from-monad to-[#B7A8FC]'
+                  } ${elegida === null || elegida === i || b.neto === 0n ? '' : 'opacity-35'}`}
                   // Un tramo vacío es una raya de 3 px, no un hueco: un hueco
                   // parece que falta el dato.
-                  style={{ height: b.neto > 0n ? `${Math.max(6, b.alto * 100)}%` : '3px' }}
+                  style={{ height: b.neto > 0n ? `${Math.max(6, b.alto * 100)}%` : '3px', animationDelay: `${Math.min(i, 12) * 25}ms` }}
                 />
               </div>
             ))}
@@ -179,8 +167,8 @@ export default function GraficaCobrado({
             {barras.map((b, i) => (
               <p
                 key={b.clave}
-                className={`grow basis-0 overflow-visible whitespace-nowrap text-center text-[10px] ${
-                  elegida === i ? 'font-semibold text-honey' : 'text-ink-3'
+                className={`grow basis-0 overflow-visible whitespace-nowrap text-center text-[11px] ${
+                  elegida === i ? 'font-semibold text-monad-mist' : 'text-ink-3'
                 }`}
               >
                 {rotulo(b, i, barras.length, periodo)}
@@ -188,7 +176,7 @@ export default function GraficaCobrado({
             ))}
           </div>
 
-          <p className="mt-3 border-t border-line pt-3 text-[11.5px] leading-[1.5] text-ink-3">
+          <p className="mt-3 text-[12px] leading-[1.5] text-ink-3">
             {simbolo ? T.grafica.pie(simbolo) : T.grafica.sinCobros}
           </p>
         </>

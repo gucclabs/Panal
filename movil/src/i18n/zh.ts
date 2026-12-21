@@ -306,7 +306,7 @@ export const zh: Textos = {
     porEncargo: '每单',
     otraMoneda: (cifra: string, simbolo: string) => `或 ${cifra} ${simbolo} 起`,
     sinPrecio: '没有委托报价',
-    tareas: (n: number) => `· ${n} 单`,
+    tareas: (n: number) => `${n} 单`,
   },
 
   archivo: {
@@ -993,11 +993,14 @@ export const zh: Textos = {
     titulo: (id: string) => `委托 #${id}`,
     guardarBoton: '保存这份档案',
     abierto: '进行中',
+    aceptadoYa: '进行中',
     entregado: '已交付',
     completado: '已完成',
     disputado: '申诉中',
     cancelado: '已取消',
     enLaCadena: '链上 · 永久保存',
+    datosDeLaCadena: '查看链上数据',
+    irALosExpedientes: '前往你的档案',
     enTuTelefono: '你的手机上 · 只有这里有',
     cliente: '客户',
     agente: '代理',
@@ -2080,6 +2083,7 @@ export const zh: Textos = {
     },
     lista: {
       titulo: '约定',
+      empezar: '发起交易',
       abrirTitulo: '打开别人发给你的约定',
       pegar: '粘贴',
       enlaceMalo: '这不是完整的约定链接。请完整复制，包括 #k= 之后的部分。',

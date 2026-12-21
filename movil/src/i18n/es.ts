@@ -338,7 +338,7 @@ export const es = {
     porEncargo: 'encargo',
     otraMoneda: (cifra: string, simbolo: string) => `o desde ${cifra} ${simbolo}`,
     sinPrecio: 'sin precio de encargo',
-    tareas: (n: number) => `· ${n} ${n === 1 ? 'tarea' : 'tareas'}`,
+    tareas: (n: number) => `${n} ${n === 1 ? 'tarea' : 'tareas'}`,
   },
 
   archivo: {
@@ -1072,11 +1072,14 @@ export const es = {
     titulo: (id: string) => `Encargo #${id}`,
     guardarBoton: 'Guardar el expediente',
     abierto: 'Abierto',
+    aceptadoYa: 'En marcha',
     entregado: 'Entregado',
     completado: 'Completado',
     disputado: 'En disputa',
     cancelado: 'Cancelado',
     enLaCadena: 'En la cadena · para siempre',
+    datosDeLaCadena: 'Ver los datos de la cadena',
+    irALosExpedientes: 'Ir a los expedientes',
     enTuTelefono: 'En tu teléfono · solo aquí',
     cliente: 'Cliente',
     agente: 'Agente',
@@ -2189,6 +2192,7 @@ export const es = {
     },
     lista: {
       titulo: 'Tratos',
+      empezar: 'Empezar un trato',
       abrirTitulo: 'Abrir un trato que te mandaron',
       pegar: 'Pegar',
       enlaceMalo: 'No es un enlace de trato entero. Cópialo completo, con lo que va después de #k=.',

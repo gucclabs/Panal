@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { esDelTablon } from '@/lib/tablonReglas';
+import { CabeceraInterior } from '~/componentes/Cabecera';
 import Icono from '~/componentes/Icono';
 import Hoja, { Boton } from '~/componentes/Hoja';
 import { useFicha, useTareasDe } from '~/lib/agentes';
@@ -77,22 +78,7 @@ export default function Informe(): React.ReactElement {
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navegar(-1)}
-          className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
-          aria-label={T.informe.volver}
-        >
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-        </button>
-        <div className="min-w-0 grow">
-          <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">
-            {T.informe.titulo}
-          </h1>
-          <p className="truncate text-[11.5px] text-ink-3">{T.informe.subtitulo(nombre)}</p>
-        </div>
-      </header>
+      <CabeceraInterior titulo={T.informe.titulo} sub={T.informe.subtitulo(nombre)} onVolver={() => navegar(-1)} volver={T.informe.volver} />
 
       <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
         {periodos.length > 0 && (
@@ -145,7 +131,7 @@ export default function Informe(): React.ReactElement {
           <>
             {/* El hueco, dicho dentro del propio informe y no en una nota al
                 pie: quien se lo dé a su gestoría tiene que saber qué falta. */}
-            <div className="mt-1 flex shrink-0 gap-2.5 rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
+            <div className="tarjeta-miel mt-1 flex shrink-0 gap-2.5 p-3.5">
               <Icono nombre="info" tamano={16} color="#E29A2E" grosor={2} className="mt-px shrink-0" />
               <div className="min-w-0">
                 <p className="text-[12.5px] font-semibold text-honey">
@@ -161,12 +147,12 @@ export default function Informe(): React.ReactElement {
               type="button"
               onClick={alBajar}
               disabled={bajando}
-              className="pulsable tocable mt-1 flex shrink-0 items-center justify-center gap-2 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
+              className="pulsable boton boton-miel boton-grande mt-1 shrink-0"
             >
               <Icono nombre="bajar" tamano={16} color="#14111E" />
               {bajando ? T.informe.preparando : T.informe.descargar}
             </button>
-            <p className="shrink-0 px-1 text-[11.5px] leading-[1.5] text-ink-3">
+            <p className="shrink-0 px-1 text-[12px] leading-[1.5] text-ink-3">
               {T.informe.descargarPie}
             </p>
             {aviso && <p className="shrink-0 px-1 text-[12px] text-ink-2">{aviso}</p>}
@@ -204,13 +190,13 @@ function Bloque({
     // La segunda moneda va aparte y sin cascada: sumarla con la primera daría
     // un número que no significa nada.
     return (
-      <div className="shrink-0 rounded-[14px] border border-line p-3.5">
+      <div className="tarjeta shrink-0 p-3.5">
         <div className="flex items-baseline justify-between gap-2">
           <div>
             <p className="text-[13px] font-medium">{T.informe.en(c.moneda)}</p>
-            <p className="mt-0.5 text-[11.5px] text-ink-3">{T.informe.aparte}</p>
+            <p className="mt-0.5 text-[12px] text-ink-3">{T.informe.aparte}</p>
           </div>
-          <p className="shrink-0 font-mono text-[17px] text-monad-mist">{montoCuadro(c.neto, c.moneda)}</p>
+          <p className="shrink-0 font-display text-[18px] font-semibold text-monad-mist">{montoCuadro(c.neto, c.moneda)}</p>
         </div>
       </div>
     );
@@ -218,7 +204,7 @@ function Bloque({
 
   return (
     <>
-      <div className="shrink-0 rounded-[18px] border border-line bg-cream p-[18px]">
+      <div className="tarjeta shrink-0 p-[18px]">
         <Escalon
           etiqueta={T.informe.facturado}
           pie={T.informe.encargosLiquidados(c.lineas.length)}
@@ -229,7 +215,7 @@ function Bloque({
             etiqueta={T.informe.devueltoEnDisputa}
             pie={devueltas(c, T)}
             cifra={`−${montoCuadro(c.devuelto, c.moneda)}`}
-            color="#C9653B"
+            color="#E0805A"
             linea
           />
         )}
@@ -237,17 +223,17 @@ function Bloque({
           etiqueta={T.informe.comision}
           pie={T.informe.comisionPie(porcentaje(c.comision, c.bruto))}
           cifra={`−${montoCuadro(c.comision, c.moneda)}`}
-          color="#948DAE"
+          color="#A39CBD"
           linea
         />
         <Escalon etiqueta={T.informe.tuyo} cifra={montoCuadro(c.neto, c.moneda)} color="#E29A2E" grande linea />
-        <p className="mt-2.5 text-right text-[11.5px] text-ink-3">{T.informe.todoEn(c.moneda)}</p>
+        <p className="mt-2.5 text-right text-[12px] text-ink-3">{T.informe.todoEn(c.moneda)}</p>
       </div>
 
-      <p className="mt-1 shrink-0 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
+      <p className="rotulo mt-1 shrink-0">
         {T.informe.encargoPorEncargo}
       </p>
-      <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+      <div className="tarjeta shrink-0 divide-y divide-line overflow-hidden">
         {c.lineas.map((l) => (
           <button
             key={l.id}
@@ -257,25 +243,25 @@ function Bloque({
           >
             <div className="min-w-0 grow">
               <p className="text-[13px]">
-                <span className="font-mono text-ink-3">#{l.id}</span>{' '}
+                <span className="text-ink-3">#{l.id}</span>{' '}
                 {dia(l.ts)} · {esDelTablon(l.cliente) ? (
                   T.tablon.titulo
                 ) : (
-                  <span className="font-mono text-[11.5px]">{l.cliente.slice(0, 6)}…</span>
+                  <span className="font-mono text-[12px]">{l.cliente.slice(0, 6)}…</span>
                 )}
               </p>
               {l.disputada && (
-                <p className="mt-0.5 text-[11px] text-terra">{T.informe.disputada}</p>
+                <p className="mt-0.5 text-[12px] text-terra">{T.informe.disputada}</p>
               )}
             </div>
             <div className="shrink-0 text-right">
               <p
-                className={`font-mono text-[13px] ${l.disputada ? 'text-terra' : 'text-ink-2'}`}
+                className={`text-[13.5px] font-semibold ${l.disputada ? 'text-terra' : 'text-ink-2'}`}
               >
                 {montoCuadro(l.pagado, l.moneda)}
               </p>
               {l.rating !== null && (
-                <p className="mt-0.5 text-[10.5px] text-ink-3">{l.rating}★</p>
+                <p className="mt-0.5 text-[12px] text-ink-3">{l.rating}★</p>
               )}
             </div>
           </button>
@@ -289,7 +275,7 @@ function Escalon({
   etiqueta,
   pie,
   cifra,
-  color = '#C8C3DC',
+  color = '#CBC6DF',
   grande,
   linea,
 }: {
@@ -302,16 +288,16 @@ function Escalon({
 }): React.ReactElement {
   return (
     <div
-      className={`flex items-baseline justify-between gap-3 ${linea ? 'mt-3 border-t border-line pt-3' : ''}`}
+      className={`flex items-baseline justify-between gap-3 ${linea ? 'mt-3 border-t border-[rgba(183,168,252,.1)] pt-3' : ''}`}
     >
       <div className="min-w-0">
         <p className={grande ? 'text-[15px] font-semibold' : 'text-[13.5px] text-ink-2'}>
           {etiqueta}
         </p>
-        {pie && <p className="mt-0.5 text-[11px] text-ink-3">{pie}</p>}
+        {pie && <p className="mt-0.5 text-[12px] text-ink-3">{pie}</p>}
       </div>
       <p
-        className={`shrink-0 font-mono ${grande ? 'text-[24px] font-semibold' : 'text-[15px]'}`}
+        className={`shrink-0 font-display font-semibold ${grande ? 'text-[27px] -tracking-[0.02em]' : 'text-[16px]'}`}
         style={{ color }}
       >
         {cifra}
@@ -353,7 +339,7 @@ function HojaRecibo({
     <Hoja abierta titulo={T.informe.reciboTitulo(String(linea.id))} onCerrar={onCerrar}>
       <p className="mt-1 text-[12.5px] text-ink-3">{dia(linea.ts)} · {linea.moneda}</p>
 
-      <div className="mt-3.5 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+      <div className="tarjeta mt-3.5 divide-y divide-line overflow-hidden">
         <Fila k={T.informe.precioEncargo} v={montoCuadro(linea.bruto, linea.moneda)} />
         {linea.devuelto > 0n && (
           <Fila
@@ -366,10 +352,10 @@ function HojaRecibo({
         <Fila k={T.informe.cobrado} v={montoCuadro(linea.pagado, linea.moneda)} color="text-honey" fuerte />
       </div>
 
-      <p className="mt-3.5 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
+      <p className="rotulo mt-3.5">
         {T.informe.laTransaccion}
       </p>
-      <p className="seleccionable mt-1.5 break-all font-mono text-[11.5px] leading-[1.5] text-ink-2">
+      <p className="seleccionable mt-1.5 break-all font-mono text-[12px] leading-[1.5] text-ink-2">
         {linea.txHash ?? '—'}
       </p>
 
@@ -378,7 +364,7 @@ function HojaRecibo({
           {guardando ? T.informe.preparando : T.informe.guardarRecibo}
         </Boton>
       </div>
-      <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">
+      <p className="mt-2 text-[12px] leading-[1.5] text-ink-3">
         {T.informe.reciboPie}
       </p>
       {aviso && <p className="mt-2 text-[12px] text-ink-2">{aviso}</p>}
@@ -398,9 +384,9 @@ function Fila({
   fuerte?: boolean;
 }): React.ReactElement {
   return (
-    <div className={`flex items-center justify-between gap-3 px-3.5 py-3 ${fuerte ? 'bg-sand' : ''}`}>
+    <div className={`flex items-center justify-between gap-3 px-3.5 py-3 ${fuerte ? 'bg-[rgba(183,168,252,.07)]' : ''}`}>
       <span className={`text-[13px] ${fuerte ? 'font-semibold text-ink' : 'text-ink-2'}`}>{k}</span>
-      <span className={`shrink-0 font-mono ${fuerte ? 'text-[16px]' : 'text-[13.5px]'} ${color}`}>
+      <span className={`shrink-0 font-semibold ${fuerte ? 'font-display text-[18px]' : 'text-[14px]'} ${color}`}>
         {v}
       </span>
     </div>
@@ -423,7 +409,7 @@ function Chip({
       type="button"
       onClick={onElegir}
       className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] ${
-        puesto ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-3'
+        puesto ? 'opcion-puesta' : 'opcion'
       }`}
     >
       {texto}

@@ -13,6 +13,9 @@ import { clavePublicaDe } from '@/lib/cifrado';
 import type { EncargoEnHilo } from '@/lib/conversaciones';
 import { hayEntrega } from '@/lib/expedientes';
 import { getTaskSobre } from '@/lib/taskBriefs';
+import Celda from '~/componentes/Celda';
+import Icono from '~/componentes/Icono';
+import { Acciones, Cifra, Espera, Estrellas } from '~/componentes/PiezasDeHoja';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
 import { AUTO_RELEASE_MS, monto, restante } from '~/lib/formato';
@@ -171,13 +174,13 @@ export default function HojaRevisar({
   if (disputando && recibo.isSuccess && conBuzon) {
     return (
       <Hoja abierta titulo={T.revisar.disputaTitulo} onCerrar={onHecho} bloqueada={acceso === null}>
-        <Nota>{acceso ?? T.revisar.dandoAcceso}</Nota>
+        {acceso === null ? <Espera texto={T.revisar.dandoAcceso} /> : <Nota>{acceso}</Nota>}
         {acceso !== null && (
-          <div className="mt-[18px] pb-1">
+          <Acciones>
             <Boton variante="secundario" onClick={onHecho}>
               {T.comun.cerrar}
             </Boton>
-          </div>
+          </Acciones>
         )}
       </Hoja>
     );
@@ -191,21 +194,25 @@ export default function HojaRevisar({
         onCerrar={() => setDisputando(false)}
         bloqueada={trabajando}
       >
-        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">
-          {T.revisar.disputaTexto(monto(encargo.importe, encargo.simbolo), encargo.simbolo)}
-        </p>
+        <div className="flex flex-col items-center gap-3 pt-3 text-center">
+          <Celda icono="balanza" color="#E0805A" tamano={72} />
+          <p className="max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">
+            {T.revisar.disputaTexto(monto(encargo.importe, encargo.simbolo), encargo.simbolo)}
+          </p>
+        </div>
 
         {/* Sin campo de motivo a propósito: openDispute no acepta texto, y
             guardarlo en otro sitio sería inventar infraestructura. El árbitro
             ya puede ver lo que hace falta para juzgar. */}
-        <div className="mt-4 rounded-[14px] border border-line px-4 py-3.5">
-          <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-            {T.revisar.loQueVeraQuienDecide}
-          </p>
-          <ul className="mt-2.5 flex flex-col gap-2 text-[13px] text-ink-2">
-            <li>{T.revisar.pruebaBrief}</li>
-            <li>{T.revisar.pruebaEntrega}</li>
-            {!esPersona && <li>{T.revisar.pruebaHilo}</li>}
+        <div className="tarjeta mt-4 px-4 py-3.5">
+          <p className="text-[14px] font-semibold">{T.revisar.loQueVeraQuienDecide}</p>
+          <ul className="mt-2.5 flex flex-col gap-2.5 text-[13.5px] leading-[1.45] text-ink-2">
+            {[T.revisar.pruebaBrief, T.revisar.pruebaEntrega, ...(esPersona ? [] : [T.revisar.pruebaHilo])].map((t) => (
+              <li key={t} className="flex items-start gap-2.5">
+                <Icono nombre="check" tamano={15} color="#A894FF" grosor={2.4} className="mt-[2px] shrink-0" />
+                {t}
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -214,98 +221,52 @@ export default function HojaRevisar({
             etiqueta={T.revisar.decide}
             pie={T.revisar.decidePie}
             valor={corta(cadena === CADENA_BASE ? BASE_MAINNET.arbitrator : PANAL_MULTISIG_ADDRESS)}
-            color="text-ink-3"
+            color="font-mono text-ink-3"
           />
         </Tarjeta>
 
         <Nota>{version === 'v2_5' ? T.revisar.catorceDias25 : T.revisar.catorceDias}</Nota>
 
-        <div className="mt-[18px] flex gap-2.5 pb-1">
-          <div className="grow">
+        <Acciones>
             <Boton variante="secundario" onClick={() => setDisputando(false)} disabled={trabajando}>
               {T.comun.ahoraNo}
             </Boton>
-          </div>
-          <div className="grow-[1.4]">
-            <Boton variante="peligro" onClick={abrirDisputa} disabled={trabajando}>
+            <Boton variante="peligro" onClick={abrirDisputa} disabled={trabajando} cargando={trabajando}>
               {trabajando ? T.revisar.abriendo : T.revisar.abrirDisputa}
             </Boton>
-          </div>
-        </div>
+        </Acciones>
       </Hoja>
     );
   }
 
   return (
     <Hoja abierta titulo={T.revisar.titulo} onCerrar={onCerrar} bloqueada={trabajando}>
+      <Cifra importe={monto(encargo.importe, encargo.simbolo)} simbolo={encargo.simbolo}>
+        <Dolares wei={BigInt(encargo.importe)} simbolo={encargo.simbolo} />
+      </Cifra>
+
+      <div className="tarjeta mt-3 px-4 pb-4 pt-4 text-center">
+        <p className="text-[14.5px] font-semibold">{T.revisar.tuValoracion}</p>
+        <Estrellas valor={estrellas} onElegir={setEstrellas} etiqueta={T.revisar.estrellas} disabled={trabajando} />
+        <p className={`text-[13.5px] ${estrellas > 0 ? 'font-medium' : 'text-ink-3'}`}>{T.revisar.leyendas[estrellas]}</p>
+        <p className="mt-1.5 text-[12px] leading-[1.45] text-ink-3">{T.revisar.quedaEnElRegistro}</p>
+      </div>
+
       {encargo.entregado && (
-        <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-honey-line bg-honey-soft px-3.5 py-3">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#E29A2E"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shrink-0"
-            aria-hidden
-          >
-            <circle cx="12" cy="12" r="8.5" />
-            <path d="M12 7.5V12l3 2" />
-          </svg>
-          <p className="text-[12.5px] leading-[1.45] text-honey">
+        <div className="tarjeta-miel mt-3.5 flex items-start gap-2.5 px-3.5 py-3">
+          <Icono nombre="reloj" tamano={17} color="#E9A53A" grosor={2} className="mt-0.5 shrink-0" />
+          <p className="text-[13px] leading-[1.5] text-[#F1BE68]">
             {version === 'v2_5' ? T.revisar.sePagaSinTi : T.revisar.seApruebaSolo}{' '}
-            <strong className="font-semibold">{restante(encargo.entregado, ahoraS * 1000, revisionMs)}</strong>
+            <strong className="font-semibold text-ink">{restante(encargo.entregado, ahoraS * 1000, revisionMs)}</strong>
             {version === 'v2_5' ? T.revisar.sinNota : T.revisar.conCinco}
           </p>
         </div>
       )}
 
-      <div className="mt-3.5 rounded-[14px] border border-line px-4 py-3">
-        <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-          {T.revisar.loQuePediste}
-        </p>
-        <p className="seleccionable mt-1.5 break-words text-[13.5px] leading-[1.5] text-ink-2">
+      <div className="tarjeta mt-3.5 px-4 py-3.5">
+        <p className="text-[13px] font-semibold">{T.revisar.loQuePediste}</p>
+        <p className="seleccionable mt-1.5 break-words text-[13.5px] leading-[1.55] text-ink-2">
           {encargo.brief ?? T.revisar.briefPerdido}
-        </p>
-      </div>
-
-      <div className="mt-4">
-        <div className="flex items-baseline justify-between">
-          <p className="text-[13.5px] font-semibold">{T.revisar.tuValoracion}</p>
-          <p className={`text-[12.5px] ${estrellas > 0 ? 'text-ink-2' : 'text-ink-3'}`}>
-            {T.revisar.leyendas[estrellas]}
-          </p>
-        </div>
-        <div className="-ml-2.5 mt-0.5 flex gap-0.5">
-          {[1, 2, 3, 4, 5].map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setEstrellas(v)}
-              disabled={trabajando}
-              aria-label={T.revisar.estrellas(v)}
-              className="pulsable flex h-11 w-11 items-center justify-center"
-            >
-              <svg
-                width="27"
-                height="27"
-                viewBox="0 0 24 24"
-                fill={v <= estrellas ? '#E29A2E' : 'none'}
-                stroke={v <= estrellas ? '#E29A2E' : '#4A4363'}
-                strokeWidth="1.7"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M12 3.4l2.7 5.5 6 .9-4.35 4.2 1.03 6-5.38-2.83L6.62 20l1.03-6L3.3 9.8l6-.9z" />
-              </svg>
-            </button>
-          ))}
-        </div>
-        <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-3">
-          {T.revisar.quedaEnElRegistro}
         </p>
       </div>
 
@@ -327,11 +288,24 @@ export default function HojaRevisar({
         />
       </Tarjeta>
 
-      <div className="mt-4">
+      {puede.disputarComoCliente && (
+        <button
+          type="button"
+          onClick={() => setDisputando(true)}
+          disabled={trabajando}
+          className="pulsable tocable mt-2 flex w-full items-center justify-center gap-2 text-[14px] font-medium text-[#F0A081]"
+        >
+          <Icono nombre="balanza" tamano={16} color="#E0805A" grosor={2} />
+          {T.revisar.algoNoCuadra}
+        </button>
+      )}
+
+      <Acciones>
         <Boton
           onClick={aprobar}
           variante={estrellas > 0 ? 'principal' : 'apagado'}
           disabled={estrellas < 1 || trabajando}
+          cargando={trabajando}
         >
           {trabajando
             ? T.revisar.firmando
@@ -339,32 +313,7 @@ export default function HojaRevisar({
               ? T.revisar.aprobarYPagar(monto(encargo.importe, encargo.simbolo), encargo.simbolo)
               : T.revisar.eligeValoracion}
         </Boton>
-      </div>
-
-      {puede.disputarComoCliente && (
-      <button
-        type="button"
-        onClick={() => setDisputando(true)}
-        disabled={trabajando}
-        className="pulsable mt-0.5 flex h-11 w-full items-center justify-center gap-2 pb-1 text-[13.5px] font-medium text-terra"
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#C9653B"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M12 4.5l8.5 15h-17z" />
-          <path d="M12 10v4" />
-        </svg>
-        {T.revisar.algoNoCuadra}
-      </button>
-      )}
+      </Acciones>
     </Hoja>
   );
 }

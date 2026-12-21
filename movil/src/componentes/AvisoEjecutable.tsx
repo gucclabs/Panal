@@ -22,8 +22,8 @@ export default function AvisoEjecutable({
   const T = useTextos();
   if (!puedeEjecutarCodigo(nombre, mime)) return null;
   return (
-    <p className={`flex items-start gap-1 text-[11px] leading-[1.4] text-terra ${className}`}>
-      <Icono nombre="info" tamano={12} grosor={2} className="mt-px shrink-0" />
+    <p className={`flex items-start gap-1.5 text-[12px] leading-[1.45] text-[#F0A081] ${className}`}>
+      <Icono nombre="info" tamano={13} color="#E0805A" grosor={2.2} className="mt-px shrink-0" />
       {T.comun.archivoEjecutable}
     </p>
   );

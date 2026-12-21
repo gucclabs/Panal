@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
+import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
+import Celda from '~/componentes/Celda';
+import Enlace from '~/componentes/Enlace';
+import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
 import { esDireccion, seguidos, seguir, useFicha } from '~/lib/agentes';
+import { useVolver } from '~/lib/volver';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -39,68 +44,65 @@ export default function Agentes(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="shrink-0 px-5 pb-3 pt-5">
-        <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">
-          {T.agentes.titulo}
-        </h1>
-        <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">{T.agentes.entradilla}</p>
-      </header>
+      <CabeceraInterior titulo={T.agentes.titulo} onVolver={useVolver()} />
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-5">
-        <Opcion
-          puesta={modo === 'seguir'}
-          onElegir={() => setModo('seguir')}
-          titulo={T.agentes.seguirTitulo}
-          texto={T.agentes.seguirTexto}
-          pie={T.agentes.seguirPie}
-          pieColor="text-olive"
-          icono="buscar"
-        />
+      <div className="en-cascada flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6">
+        <p className="shrink-0 text-pretty pb-1 text-[13.5px] leading-[1.5] text-ink-2">{T.agentes.entradilla}</p>
 
-        <Opcion
-          puesta={modo === 'administrar'}
-          onElegir={() => setModo('administrar')}
-          titulo={T.agentes.administrarTitulo}
-          texto={T.agentes.administrarTexto}
-          pie={T.agentes.administrarPie}
-          pieColor="text-honey"
-          icono="llave"
-        />
+        <div role="radiogroup" aria-label={T.agentes.titulo} className="flex shrink-0 flex-col gap-2.5">
+          <Opcion
+            puesta={modo === 'seguir'}
+            onElegir={() => setModo('seguir')}
+            titulo={T.agentes.seguirTitulo}
+            texto={T.agentes.seguirTexto}
+            pie={T.agentes.seguirPie}
+            icono="buscar"
+          />
+          <Opcion
+            puesta={modo === 'administrar'}
+            onElegir={() => setModo('administrar')}
+            titulo={T.agentes.administrarTitulo}
+            texto={T.agentes.administrarTexto}
+            pie={T.agentes.administrarPie}
+            icono="llave"
+          />
+        </div>
 
         {modo === 'seguir' ? (
-          <div className="shrink-0 rounded-[14px] border border-line p-3.5">
-            <p className="text-[13px] font-medium">{T.agentes.laDireccion}</p>
+          <div key="seguir" className="aparecer shrink-0">
+            <label className="etiqueta" htmlFor="direccion-del-agente">
+              {T.agentes.laDireccion}
+            </label>
             <input
+              id="direccion-del-agente"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder="0x…"
               spellCheck={false}
               autoCapitalize="none"
               autoCorrect="off"
-              className="mt-2.5 w-full rounded-[11px] border border-line bg-sand px-3 py-2.5 font-mono text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-honey"
+              className="campo mt-2 w-full px-3.5 py-3.5 font-mono text-[14px] text-ink"
             />
             <button
               type="button"
               onClick={alSeguir}
               disabled={!esDireccion(texto)}
-              className="pulsable tocable mt-2.5 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
+              className="pulsable boton boton-miel boton-grande mt-3"
             >
               {T.agentes.verlo}
             </button>
           </div>
         ) : (
-          <div className="shrink-0 rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
-            <p className="text-[12.5px] leading-[1.55] text-ink-2">
-              {T.agentes.registroNoDistingue}{' '}
-              <span className="font-mono text-[11.5px] text-honey">updatePrice</span> +{' '}
-              <span className="font-mono text-[11.5px] text-honey">setActive</span>{' '}
-              {T.agentes.actuanSobreQuienFirma}
+          <div key="administrar" className="aparecer shrink-0">
+            <p className="text-[13px] leading-[1.55] text-ink-2">
+              {T.agentes.registroNoDistingue} <span className="font-mono text-[12px] text-monad-mist">updatePrice</span> +{' '}
+              <span className="font-mono text-[12px] text-monad-mist">setActive</span> {T.agentes.actuanSobreQuienFirma}
             </p>
             {connected ? (
               <button
                 type="button"
                 onClick={() => navegar(`/panel/${address!.toLowerCase()}`)}
-                className="pulsable tocable mt-3 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel"
+                className="pulsable boton boton-miel boton-grande mt-3"
               >
                 {T.agentes.administrarA(`${address!.slice(0, 6)}…${address!.slice(-4)}`)}
               </button>
@@ -109,7 +111,7 @@ export default function Agentes(): React.ReactElement {
                 type="button"
                 onClick={connect}
                 disabled={connecting}
-                className="pulsable tocable mt-3 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-60"
+                className="pulsable boton boton-miel boton-grande mt-3"
               >
                 {connecting ? T.comun.conectando : T.agentes.conectarLaDelAgente}
               </button>
@@ -119,37 +121,26 @@ export default function Agentes(): React.ReactElement {
 
         {lista.length > 0 && (
           <>
-            <div className="mt-1 flex shrink-0 items-baseline justify-between gap-2">
-              <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-                {T.agentes.losQueSigues}
-              </p>
+            <Apartado titulo={T.agentes.losQueSigues} className="mt-3">
               {lista.length > 1 && (
                 <button
                   type="button"
                   onClick={() => navegar('/cartera')}
-                  className="pulsable text-[12px] text-honey"
+                  className="pulsable tocable -my-2 px-1 text-[13px] font-semibold text-monad-mist"
                 >
                   {T.agentes.verlosJuntos}
                 </button>
               )}
-            </div>
+            </Apartado>
             {lista.map((d) => (
               <FilaSeguido key={d} direccion={d} onAbrir={() => navegar(`/panel/${d}`)} T={T} />
             ))}
           </>
         )}
 
-        <button
-          type="button"
-          onClick={() => navegar('/alta')}
-          className="pulsable mt-1 flex shrink-0 items-center gap-3 rounded-[14px] border border-dashed border-line p-3.5 text-left"
-        >
-          <Icono nombre="mas" tamano={18} color="#948DAE" grosor={1.9} className="shrink-0" />
-          <div className="min-w-0 grow">
-            <p className="text-[13.5px] font-medium">{T.agentes.altaTitulo}</p>
-            <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-3">{T.agentes.altaPie}</p>
-          </div>
-        </button>
+        <div className="mt-2 shrink-0">
+          <Enlace onPulsar={() => navegar('/alta')} icono="mas" titulo={T.agentes.altaTitulo} pie={T.agentes.altaPie} />
+        </div>
       </div>
     </div>
   );
@@ -161,7 +152,6 @@ function Opcion({
   titulo,
   texto,
   pie,
-  pieColor,
   icono,
 }: {
   puesta: boolean;
@@ -169,28 +159,30 @@ function Opcion({
   titulo: string;
   texto: string;
   pie: string;
-  pieColor: string;
   icono: 'buscar' | 'llave';
 }): React.ReactElement {
   return (
     <button
       type="button"
+      role="radio"
+      aria-checked={puesta}
       onClick={onElegir}
-      className={`pulsable shrink-0 rounded-[14px] border p-3.5 text-left ${
-        puesta ? 'border-honey bg-cream shadow-miel' : 'border-line'
-      }`}
+      className={`pulsable flex gap-3 rounded-[18px] border p-4 text-left ${puesta ? 'opcion-puesta' : 'opcion'}`}
     >
-      <div className="flex items-center gap-2.5">
-        <Icono nombre={icono} tamano={17} color={puesta ? '#E29A2E' : '#948DAE'} />
-        <p className="grow text-[14.5px] font-semibold">{titulo}</p>
-        <span
-          className={`h-[18px] w-[18px] shrink-0 rounded-full border-[5px] ${
-            puesta ? 'border-honey' : 'border-line'
-          }`}
-        />
-      </div>
-      <p className="mt-2 text-[12.5px] leading-[1.55] text-ink-2">{texto}</p>
-      <p className={`mt-2 text-[11.5px] ${pieColor}`}>{pie}</p>
+      <Celda icono={icono} color={puesta ? '#B7A8FC' : '#A39CBD'} tamano={40} />
+      <span className="min-w-0 grow">
+        <span className="block text-[15px] font-semibold leading-snug text-ink">{titulo}</span>
+        <span className="mt-1 block text-[13px] leading-[1.5] text-ink-2">{texto}</span>
+        <span className={`mt-1.5 block text-[12px] ${puesta ? 'text-monad-mist' : 'text-ink-3'}`}>{pie}</span>
+      </span>
+      <span
+        aria-hidden
+        className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+          puesta ? 'border-monad-mist' : 'border-[#4A4366]'
+        }`}
+      >
+        {puesta && <span className="brotar h-2.5 w-2.5 rounded-full bg-monad-mist" />}
+      </span>
     </button>
   );
 }
@@ -211,18 +203,19 @@ function FilaSeguido({
     <button
       type="button"
       onClick={onAbrir}
-      className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line bg-cream p-3.5 text-left"
+      className="tarjeta pulsable flex shrink-0 items-center gap-3 p-3.5 text-left"
     >
+      <Hexagono semilla={direccion} inicial={(ficha?.nombre ?? direccion.slice(2)).slice(0, 1).toUpperCase()} tamano={42} />
       <div className="min-w-0 grow">
-        <p className="truncate text-[14px] font-medium">
+        <p className="truncate text-[14.5px] font-semibold">
           {ficha?.nombre ?? `${direccion.slice(0, 6)}…${direccion.slice(-4)}`}
         </p>
-        <p className="mt-0.5 font-mono text-[11px] text-ink-3">
+        <p className="mt-0.5 font-mono text-[12px] text-ink-3">
           {direccion.slice(0, 6)}…{direccion.slice(-4)}
-          {ficha && !ficha.activo && <span className="ml-2 text-terra">{T.agentes.pausado}</span>}
+          {ficha && !ficha.activo && <span className="ml-2 font-sans text-[#F0A081]">{T.agentes.pausado}</span>}
         </p>
       </div>
-      <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
+      <Icono nombre="atras" tamano={16} color="#A39CBD" grosor={2} className="shrink-0 rotate-180" />
     </button>
   );
 }

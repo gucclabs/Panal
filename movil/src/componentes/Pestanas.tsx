@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
+import { HEX } from '~/componentes/Celda';
 import { useTextos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
 import { vibrar } from '~/lib/tacto';
@@ -25,7 +26,7 @@ import { vibrar } from '~/lib/tacto';
  */
 const TODAS: { a: string; clave: 'chats' | 'mercado' | 'tablon' | 'tratos' | 'miPanel' | 'saldo'; icono: NombreIcono }[] = [
   { a: '/chats', clave: 'chats', icono: 'chat' },
-  { a: '/mercado', clave: 'mercado', icono: 'bolsa' },
+  { a: '/mercado', clave: 'mercado', icono: 'mercado' },
   SIN_PAGOS ? { a: '/tablon', clave: 'tablon', icono: 'tablon' } : { a: '/tratos', clave: 'tratos', icono: 'apreton' },
   { a: '/mi-panel', clave: 'miPanel', icono: 'panel' },
   { a: '/saldo', clave: 'saldo', icono: 'cartera' },
@@ -38,29 +39,41 @@ export default function Pestanas(): React.ReactElement {
   const T = useTextos();
 
   return (
-    <nav className="con-barra-abajo flex shrink-0 border-t border-line bg-noche px-2 pt-1.5">
+    <nav className="con-barra-abajo relative flex shrink-0 border-t border-[rgba(183,168,252,.12)] bg-[#13101D] px-1.5 pt-1.5">
       {PESTANAS.map((p) => (
         <NavLink
           onClick={() => vibrar('ligero')}
           key={p.a}
           to={p.a}
-          className="pulsable tocable flex grow flex-col items-center gap-1 py-1.5"
+          className="pulsable tocable flex flex-1 basis-0 flex-col items-center gap-0.5 py-1"
         >
           {({ isActive }) => (
             <>
-              {/* La pestaña activa se marca con una pastilla detrás del icono,
-                  no solo con el color: en una barra oscura, miel sobre gris es
-                  poca diferencia a la primera ojeada. */}
-              <span
-                className={`flex h-7 w-[46px] items-center justify-center rounded-full transition-colors ${
-                  isActive ? 'bg-honey-soft' : ''
-                }`}
-              >
-                <Icono nombre={p.icono} tamano={21} color={isActive ? '#E29A2E' : '#948DAE'} />
+              {/* La pestaña activa es una celda llena, no solo otro color: en una
+                  barra oscura, un tono sobre gris es poca diferencia a la
+                  primera ojeada. En violeta, que es «dónde estás»; la miel se
+                  queda para el botón de cada pantalla. */}
+              <span className="relative flex h-[34px] w-[38px] items-center justify-center">
+                {isActive && (
+                  <svg viewBox="0 0 40 40" className="brotar absolute -inset-[3px] h-[40px] w-[44px]" aria-hidden>
+                    <defs>
+                      <linearGradient id="pestana-puesta" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0" stopColor="#9B87FF" />
+                        <stop offset="1" stopColor="#5F45E0" />
+                      </linearGradient>
+                    </defs>
+                    <polygon points={HEX} fill="url(#pestana-puesta)" stroke="url(#pestana-puesta)" strokeWidth="2" strokeLinejoin="round" />
+                  </svg>
+                )}
+                <Icono
+                  nombre={p.icono}
+                  tamano={isActive ? 19 : 22}
+                  color={isActive ? '#FFFFFF' : '#A39CBD'}
+                  grosor={isActive ? 2 : 1.7}
+                  className="relative"
+                />
               </span>
-              <span
-                className={`text-[10.5px] font-semibold ${isActive ? 'text-honey' : 'text-ink-3'}`}
-              >
+              <span className={`whitespace-nowrap text-[clamp(10px,2.95vw,11px)] font-semibold ${isActive ? 'text-monad-mist' : 'text-ink-3'}`}>
                 {T.pestanas[p.clave]}
               </span>
             </>

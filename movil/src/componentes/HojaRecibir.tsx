@@ -3,8 +3,10 @@ import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { CADENA_BASE } from '@panal/sdk';
 import { CADENA_PRINCIPAL, CADENAS_DE_PANAL, nombreDeCadena } from '@/contracts/config';
-import Hoja, { Nota } from '~/componentes/Hoja';
+import { Numero } from '~/componentes/Celda';
+import Hoja, { Boton, Nota } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
+import { ElegirRed } from '~/componentes/PiezasDeHoja';
 import { abrirFuera, copiar } from '~/lib/wallets';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -82,34 +84,12 @@ export default function HojaRecibir({
   return (
     <Hoja abierta titulo={T.recibir.titulo(wallet.nombre)} onCerrar={onCerrar}>
       {CADENAS_DE_PANAL.length > 1 && (
-        <>
-          <p className="mt-2 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.recibir.porQueRed}</p>
-          <div className="mt-2 flex gap-2" role="radiogroup" aria-label={T.recibir.porQueRed}>
-            {CADENAS_DE_PANAL.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={cadena === c}
-                onClick={() => setCadena(c)}
-                className={`pulsable tocable grow rounded-full border py-2 text-[13px] font-semibold ${
-                  cadena === c
-                    ? c === CADENA_BASE
-                      ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
-                      : 'border-monad bg-monad/15 text-ink'
-                    : 'border-line text-ink-3'
-                }`}
-              >
-                {nombreDeCadena(c)}
-              </button>
-            ))}
-          </div>
-        </>
+        <ElegirRed className="mt-1" cadenas={CADENAS_DE_PANAL} valor={cadena} etiqueta={T.recibir.porQueRed} onElegir={setCadena} />
       )}
       <p className="mt-3 text-[13.5px] leading-[1.55] text-ink-2">{enBase ? T.recibir.textoBase : T.recibir.texto}</p>
 
-      <div className="mt-4 rounded-[14px] border border-line bg-cream p-4">
-        <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.comun.suDireccion}</p>
+      <div className="tarjeta-monad mt-4 p-4">
+        <p className="text-[13px] font-semibold">{T.comun.suDireccion}</p>
         {/* Entera y de corrido, no en grupos de cuatro. Aquí la dirección es
             TUYA y lo normal es copiarla o compartirla, no cantarla dígito a
             dígito: los espacios solo la hacían parecer rota. En `HojaEnviar`
@@ -119,75 +99,59 @@ export default function HojaRecibir({
             `break-all` porque una dirección no tiene espacios donde partir: sin
             él, el navegador la trata como una palabra de 42 letras y la deja
             desbordar la tarjeta. */}
-        <p className="seleccionable mt-2.5 break-all font-mono text-[14px] leading-[1.7] tracking-[0.02em]">
+        <p className="seleccionable mt-2.5 break-all font-mono text-[15.5px] leading-[1.7] tracking-[0.02em]">
           {wallet.direccion}
         </p>
       </div>
 
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => void alCopiar()}
-          className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
-        >
-          <Icono
-            nombre={copiado ? 'check' : 'copiar'}
-            tamano={15}
-            color={copiado ? '#92A268' : '#948DAE'}
-          />
+      <div className="mt-3.5 flex gap-2.5">
+        <Boton onClick={() => void alCopiar()}>
+          <Icono nombre={copiado ? 'check' : 'copiar'} tamano={17} color="#14111E" grosor={2.2} />
           {copiado ? T.comun.copiada : T.comun.copiar}
-        </button>
-        <button
-          type="button"
-          onClick={() => void alCompartir()}
-          className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
-        >
-          <Icono nombre="fuera" tamano={15} color="#948DAE" />
+        </Boton>
+        <Boton variante="secundario" onClick={() => void alCompartir()}>
+          <Icono nombre="fuera" tamano={16} color="#CBC6DF" grosor={2} />
           {T.recibir.compartir}
-        </button>
+        </Boton>
       </div>
 
       {/* Desde Binance: abrió los retiros de MON por la red Monad el 3-dic-2026.
           Plegado, para que la hoja siga siendo corta para quien no lo usa. */}
       {/* Lo de Binance es para MON por la red Monad: en Base no se enseña. */}
       {!enBase && (
-      <div className="mt-3 rounded-[14px] border border-line">
+      <div className="tarjeta mt-4 overflow-hidden">
         <button
           type="button"
           onClick={() => setConBinance((v) => !v)}
           aria-expanded={conBinance}
-          className="pulsable flex w-full items-center gap-3 px-3.5 py-3 text-left"
+          className="pulsable flex w-full items-center gap-3 px-4 py-3.5 text-left"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F0B90B] text-[13px] font-bold text-[#1B1814]">
-            B
-          </span>
+          <Numero n="B" tamano={38} color="#F0B90B" />
           <span className="min-w-0 grow">
-            <span className="block text-[13.5px] font-medium">{T.recibir.binance.titulo}</span>
-            <span className="block text-[11.5px] text-ink-3">{T.recibir.binance.pie}</span>
+            <span className="block text-[14.5px] font-semibold">{T.recibir.binance.titulo}</span>
+            <span className="mt-0.5 block text-[12px] text-ink-3">{T.recibir.binance.pie}</span>
           </span>
-          <Icono nombre="desplegar" tamano={15} color="#948DAE" className={conBinance ? 'rotate-180' : ''} />
+          <Icono nombre="desplegar" tamano={15} color="#A39CBD" className={`shrink-0 transition-transform duration-200 ${conBinance ? 'rotate-180' : ''}`} />
         </button>
         {conBinance && (
-          <div className="border-t border-line px-3.5 pb-3.5 pt-3">
+          <div className="aparecer border-t border-[rgba(183,168,252,.1)] px-4 pb-4 pt-3.5">
             <ol className="flex flex-col gap-2.5">
               {T.recibir.binance.pasos.map((paso, i) => (
-                <li key={i} className="flex gap-2.5 text-[12.5px] leading-[1.5] text-ink-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line font-mono text-[10.5px] text-ink-3">
-                    {i + 1}
-                  </span>
-                  <span>{paso}</span>
+                <li key={i} className="flex gap-3 text-[13px] leading-[1.5] text-ink-2">
+                  <Numero n={i + 1} tamano={26} />
+                  <span className="pt-0.5">{paso}</span>
                 </li>
               ))}
             </ol>
             <button
               type="button"
               onClick={() => abrirFuera(BINANCE_RETIRAR_MON)}
-              className="pulsable tocable mt-3.5 flex w-full items-center justify-center gap-2 rounded-full bg-[#F0B90B] py-2.5 text-[13.5px] font-semibold text-[#1B1814]"
+              className="pulsable tocable mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#F0B90B] py-3 text-[14px] font-semibold text-[#1B1814]"
             >
               <Icono nombre="fuera" tamano={15} color="#1B1814" />
               {T.recibir.binance.abrir}
             </button>
-            <p className="mt-2.5 text-[11.5px] leading-[1.5] text-ink-3">{T.recibir.binance.seed}</p>
+            <p className="mt-2.5 text-[12px] leading-[1.5] text-ink-3">{T.recibir.binance.seed}</p>
           </div>
         )}
       </div>

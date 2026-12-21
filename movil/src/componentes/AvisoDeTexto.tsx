@@ -40,15 +40,13 @@ export default function AvisoDeTexto({
   return (
     <div
       role={sospechoso ? 'alert' : undefined}
-      className={`${className} rounded-[12px] border px-3 py-2.5 text-[12px] leading-[1.5] ${
-        sospechoso ? 'border-terra/40 bg-terra/10 text-ink' : 'border-line bg-sand text-ink-2'
-      }`}
+      className={`${className} px-3.5 py-3 text-[12.5px] leading-[1.5] ${sospechoso ? 'tarjeta-terra text-ink' : 'pozo text-ink-2'}`}
     >
       <p className="flex items-center gap-1.5 font-semibold">
         <Icono
           nombre={sospechoso ? 'escudo' : 'eslabon'}
           tamano={14}
-          color={sospechoso ? '#C9653B' : '#948DAE'}
+          color={sospechoso ? '#E0805A' : '#A39CBD'}
           grosor={2}
           className="shrink-0"
         />
@@ -66,11 +64,11 @@ export default function AvisoDeTexto({
           {vistos.map((e) => (
             <li key={`${e.dominio}|${e.texto}`} className="min-w-0">
               {/* El dominio de verdad, que es lo que hay que mirar: con `xn--` si engaña con las letras. */}
-              <span className={`break-all font-mono text-[11.5px] ${e.peligroso ? 'font-semibold text-terra' : 'text-ink'}`}>
+              <span className={`break-all font-mono text-[12px] ${e.peligroso ? 'font-semibold text-terra' : 'text-ink'}`}>
                 {e.dominio}
               </span>
               {e.motivos.map((m) => (
-                <span key={m.codigo} className="block text-[11.5px] text-ink-2">
+                <span key={m.codigo} className="block text-[12px] text-ink-2">
                   · {T.enlaces.motivos[m.codigo].replace('{detalle}', m.detalle ?? '')}
                 </span>
               ))}
@@ -78,9 +76,9 @@ export default function AvisoDeTexto({
           ))}
         </ul>
       )}
-      {resto > 0 && <p className="mt-1 text-[11.5px] text-ink-3">{T.enlaces.mas(resto)}</p>}
+      {resto > 0 && <p className="mt-1 text-[12px] text-ink-3">{T.enlaces.mas(resto)}</p>}
       {(r.enlaces.length > 0 || r.motivos.includes('pideSecretos')) && (
-        <p className="mt-1.5 text-[11.5px] text-ink-3">{T.enlaces.nota}</p>
+        <p className="mt-1.5 text-[12px] text-ink-3">{T.enlaces.nota}</p>
       )}
     </div>
   );

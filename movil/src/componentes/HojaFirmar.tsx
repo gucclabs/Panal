@@ -1,6 +1,8 @@
 import { X402_NATIVE_SCHEME, isGiftAccept, type X402Accept } from '@panal/sdk';
 import type { CobroPorLlamada } from '@/lib/chat';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
+import Celda from '~/componentes/Celda';
+import { Acciones, Cifra } from '~/componentes/PiezasDeHoja';
 import { monto } from '~/lib/formato';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import { activeChain, nombreDeCadena } from '@/contracts/config';
@@ -47,9 +49,12 @@ export default function HojaFirmar({
       : null;
     return (
       <Hoja abierta={abierta} titulo={T.regalo.titulo} onCerrar={onCerrar} bloqueada={enviando}>
-        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{T.regalo.entradilla}</p>
+        <div className="flex flex-col items-center gap-3 pb-1 pt-4 text-center">
+          <Celda icono="regalo" color="#A2B972" tamano={72} />
+          <p className="font-display text-[26px] font-semibold leading-none text-olive">{T.regalo.gratis}</p>
+          <p className="max-w-[320px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{T.regalo.entradilla}</p>
+        </div>
         <Tarjeta>
-          <Fila etiqueta={T.firmar.coste} valor={T.regalo.gratis} color="text-olive" />
           {hasta && <Fila etiqueta={T.regalo.hasta} valor={hasta} color="text-ink" />}
           {cotizacion.remainingToday !== undefined && (
             <Fila etiqueta={T.regalo.quedanHoy} valor={String(cotizacion.remainingToday)} color="text-ink" />
@@ -58,18 +63,14 @@ export default function HojaFirmar({
         </Tarjeta>
         {archivos > 0 && <Nota>{T.regalo.archivosNota}</Nota>}
         <Nota>{T.firmar.sinConstancia}</Nota>
-        <div className="mt-[18px] flex gap-2.5 pb-1">
-          <div className="grow">
+        <Acciones>
             <Boton variante="secundario" onClick={onCerrar} disabled={enviando}>
               {T.comun.cancelar}
             </Boton>
-          </div>
-          <div className="grow-[1.6]">
-            <Boton onClick={onConfirmar} disabled={enviando}>
+            <Boton onClick={onConfirmar} disabled={enviando} cargando={enviando}>
               {subiendo ? T.firmar.subiendo : enviando ? T.firmar.esperando : T.regalo.firmar}
             </Boton>
-          </div>
-        </div>
+        </Acciones>
       </Hoja>
     );
   }
@@ -84,14 +85,11 @@ export default function HojaFirmar({
 
   return (
     <Hoja abierta={abierta} titulo={T.firmar.titulo} onCerrar={onCerrar} bloqueada={enviando}>
-      <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{enMon ? T.firmar.entradillaMon : T.firmar.entradilla}</p>
+      <Cifra importe={monto(importe, cobro.decimales)} simbolo={cobro.simbolo}>
+        <p className="mt-1 max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{enMon ? T.firmar.entradillaMon : T.firmar.entradilla}</p>
+      </Cifra>
 
       <Tarjeta>
-        <Fila
-          etiqueta={T.firmar.coste}
-          valor={`${monto(importe, cobro.decimales)} ${cobro.simbolo}`}
-          color="text-ink"
-        />
         {/* En qué red se paga: el USDC de Base y el de Monad se llaman igual. */}
         <Fila etiqueta={T.encargar.red} valor={nombreDeCadena(cobro.chainId ?? activeChain.id)} color="text-ink" />
         {/* En MON no se firma un permiso: se manda una transferencia, y su gas lo
@@ -115,18 +113,14 @@ export default function HojaFirmar({
       {archivos > 0 && <Nota>{T.firmar.archivosNota}</Nota>}
       <Nota>{T.firmar.sinConstancia}</Nota>
 
-      <div className="mt-[18px] flex gap-2.5 pb-1">
-        <div className="grow">
+      <Acciones>
           <Boton variante="secundario" onClick={onCerrar} disabled={enviando}>
             {T.comun.cancelar}
           </Boton>
-        </div>
-        <div className="grow-[1.6]">
-          <Boton onClick={onConfirmar} disabled={enviando}>
+          <Boton onClick={onConfirmar} disabled={enviando} cargando={enviando}>
             {subiendo ? T.firmar.subiendo : enviando ? T.firmar.esperando : T.firmar.firmarYEnviar}
           </Boton>
-        </div>
-      </div>
+      </Acciones>
     </Hoja>
   );
 }

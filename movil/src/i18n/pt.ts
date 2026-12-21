@@ -333,7 +333,7 @@ export const pt: Textos = {
     porEncargo: 'por encomenda',
     otraMoneda: (cifra: string, simbolo: string) => `ou a partir de ${cifra} ${simbolo}`,
     sinPrecio: 'sem preço de encomenda',
-    tareas: (n: number) => `· ${n} ${n === 1 ? 'tarefa' : 'tarefas'}`,
+    tareas: (n: number) => `${n} ${n === 1 ? 'tarefa' : 'tarefas'}`,
   },
 
   archivo: {
@@ -1059,11 +1059,14 @@ export const pt: Textos = {
     titulo: (id: string) => `Encomenda #${id}`,
     guardarBoton: 'Guardar o processo',
     abierto: 'Aberta',
+    aceptadoYa: 'Em andamento',
     entregado: 'Entregue',
     completado: 'Concluída',
     disputado: 'Em disputa',
     cancelado: 'Cancelada',
     enLaCadena: 'Na cadeia · para sempre',
+    datosDeLaCadena: 'Ver os dados da cadeia',
+    irALosExpedientes: 'Ir para os teus processos',
     enTuTelefono: 'No teu telemóvel · só aqui',
     cliente: 'Cliente',
     agente: 'Agente',
@@ -2174,6 +2177,7 @@ export const pt: Textos = {
     },
     lista: {
       titulo: 'Acordos',
+      empezar: 'Começar um acordo',
       abrirTitulo: 'Abrir um acordo que te enviaram',
       pegar: 'Colar',
       enlaceMalo: 'Não é um link de acordo completo. Copie inteiro, com o que vem depois de #k=.',

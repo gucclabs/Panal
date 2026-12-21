@@ -58,7 +58,12 @@ import { useWallet } from '@/hooks/useWallet';
 import type { DatosAgente } from '~/lib/agente';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
+import Celda, { HEX } from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
+import type { NombreIcono } from '~/componentes/Icono';
+import { Acciones, Avance, ElegirRed, FilaDeArchivo, HuecoDeArchivos, Problema } from '~/componentes/PiezasDeHoja';
+import Segmentos from '~/componentes/Segmentos';
+import VistoBueno, { Cargando } from '~/componentes/VistoBueno';
 import { ahoraS } from '~/componentes/tablon/util';
 import { horaDe, monto } from '~/lib/formato';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
@@ -961,11 +966,11 @@ export default function HojaEncargar({
     return (
       <Hoja abierta={abierta} titulo={T.encargar.titulo} onCerrar={onCerrar}>
         <Nota tono="miel">{T.encargar.sinCanalAviso}</Nota>
-        <div className="mt-4 pb-2">
+        <Acciones>
           <Boton variante="secundario" onClick={onCerrar}>
             {T.comun.cerrar}
           </Boton>
-        </div>
+        </Acciones>
       </Hoja>
     );
   }
@@ -989,11 +994,11 @@ export default function HojaEncargar({
     return (
       <Hoja abierta={abierta} titulo={T.encargar.titulo} onCerrar={onCerrar}>
         <Nota tono="miel">{T.agente.pausadoAviso}</Nota>
-        <div className="mt-4 pb-2">
+        <Acciones>
           <Boton variante="secundario" onClick={onCerrar}>
             {T.comun.cerrar}
           </Boton>
-        </div>
+        </Acciones>
       </Hoja>
     );
   }
@@ -1010,52 +1015,65 @@ export default function HojaEncargar({
           {/* Niveles. Sólo si el agente vende alguno; casi ninguno lo hace. */}
           {niveles.length > 0 && !pregunta && (
             <>
-              <p className="mt-3 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-                {T.encargar.nivel}
-              </p>
-              <ul className="mt-2 flex flex-col gap-1.5">
+              <p className="etiqueta mt-1">{T.encargar.nivel}</p>
+              <ul className="mt-2 flex flex-col gap-2" role="radiogroup" aria-label={T.encargar.nivel}>
                 {niveles.map((n, i) => {
                   const activo = elegido?.wei === n.wei;
                   return (
                     <li key={n.wei.toString()}>
                       <button
                         type="button"
+                        role="radio"
+                        aria-checked={activo}
                         onClick={() => setNivel(n)}
                         disabled={trabajando}
-                        className={`pulsable flex w-full items-center gap-3 rounded-[13px] border px-3.5 py-2.5 text-left disabled:opacity-40 ${
-                          activo ? 'border-honey bg-honey/10' : 'border-line bg-sand'
+                        className={`pulsable flex w-full items-start gap-3 rounded-[18px] px-4 py-3.5 text-left disabled:opacity-40 ${
+                          activo ? 'opcion-puesta' : 'opcion'
                         }`}
                       >
+                        {/* La marca de elegido: una celda llena o vacía. */}
+                        <svg width="20" height="20" viewBox="0 0 40 40" className="mt-px shrink-0" aria-hidden>
+                          <polygon
+                            points={HEX}
+                            fill={activo ? '#A894FF' : 'none'}
+                            stroke={activo ? '#A894FF' : '#5B5478'}
+                            strokeWidth="3"
+                            strokeLinejoin="round"
+                          />
+                          {activo && (
+                            <path d="M12.5 20.5l5 5L27.5 15" fill="none" stroke="#14111E" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                          )}
+                        </svg>
                         <span className="min-w-0 grow">
                           {textoPendiente ? (
                             <span aria-hidden className="block py-0.5">
-                              <span className="block h-3 w-24 animate-pulse rounded bg-line" />
-                              <span className="mt-1.5 block h-2.5 w-40 max-w-full animate-pulse rounded bg-line" />
+                              <span className="block h-3 w-24 esqueleto rounded" />
+                              <span className="mt-1.5 block h-2.5 w-40 max-w-full esqueleto rounded" />
                             </span>
                           ) : (
                             <>
-                              <span className="block truncate text-[13.5px] font-semibold text-ink">
+                              <span className="block text-[15px] font-semibold leading-[1.35] text-ink">
                                 {n.name ?? T.encargar.titulo}
                               </span>
                               {n.description !== null && (
-                                <span className="mt-0.5 block text-[11.5px] leading-[1.45] text-ink-2">
+                                <span className="mt-1 block text-[13px] leading-[1.45] text-ink-2">
                                   {n.description}
                                 </span>
                               )}
                               {n.maxBriefChars !== null && (
-                                <span className="mt-0.5 block text-[11.5px] text-ink-3">
+                                <span className="mt-1 block text-[12px] text-ink-3">
                                   {T.encargar.nivelTope(n.maxBriefChars)}
                                 </span>
                               )}
                               {n.maxAttachMB !== null && (
-                                <span className="mt-0.5 block text-[11.5px] text-ink-3">
+                                <span className="mt-1 block text-[12px] text-ink-3">
                                   {T.encargar.nivelArchivos(tamanoLegible(n.maxAttachMB * 1024 * 1024))}
                                 </span>
                               )}
                             </>
                           )}
                         </span>
-                        <span className="shrink-0 text-right font-mono text-[12.5px] text-ink">
+                        <span className="shrink-0 text-right font-display text-[16px] font-semibold text-ink">
                           {monto(precioDeNivel(i, n.wei), simbolo)} {simbolo}
                           <Dolares wei={precioDeNivel(i, n.wei)} simbolo={simbolo} className="block" />
                         </span>
@@ -1071,32 +1089,15 @@ export default function HojaEncargar({
               una con su escrow, sus monedas y sus precios; la principal primero. */}
           {!pregunta && onCadena && (datos?.cadenas.length ?? 0) > 1 && (
             <>
-              <p className="mt-3 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.encargar.red}</p>
-              <div className="mt-2 flex gap-2" role="radiogroup" aria-label={T.encargar.red}>
-                {datos!.cadenas.map((c) => {
-                  const activa = c === cadena;
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      role="radio"
-                      aria-checked={activa}
-                      onClick={() => onCadena(c)}
-                      disabled={trabajando}
-                      className={`pulsable h-10 grow rounded-xl border text-[13px] font-semibold disabled:opacity-40 ${
-                        activa
-                          ? c === CADENA_BASE
-                            ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
-                            : 'border-monad bg-monad/15 text-ink'
-                          : 'border-line text-ink-2'
-                      }`}
-                    >
-                      {nombreDeCadena(c)}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="mt-1.5 text-[11.5px] leading-[1.45] text-ink-3">{T.encargar.redAyuda}</p>
+              <ElegirRed
+                className="mt-5"
+                cadenas={datos!.cadenas}
+                valor={cadena}
+                etiqueta={T.encargar.red}
+                onElegir={onCadena}
+                disabled={trabajando}
+              />
+              <p className="mt-2 text-[12px] leading-[1.45] text-ink-3">{T.encargar.redAyuda}</p>
             </>
           )}
 
@@ -1104,42 +1105,29 @@ export default function HojaEncargar({
               moneda (PanalPrices, escrow v2.5). */}
           {monedas.length > 1 && (
             <>
-              <p className="mt-3 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-                {T.encargar.moneda}
-              </p>
-              <div className="mt-2 flex gap-2">
-                {monedas.map((m) => {
-                  const activa = m.toLowerCase() === monedaPago.toLowerCase();
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMoneda(m)}
-                      disabled={trabajando}
-                      aria-pressed={activa}
-                      className={`pulsable h-10 grow rounded-xl border font-mono text-[13px] font-medium disabled:opacity-40 ${
-                        activa ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
-                      }`}
-                    >
-                      {simboloEn(m, cadena)}
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="etiqueta mb-2 mt-5">{T.encargar.moneda}</p>
+              <Segmentos
+                etiqueta={T.encargar.moneda}
+                valor={monedas.find((m) => m.toLowerCase() === monedaPago.toLowerCase()) ?? monedas[0]!}
+                onElegir={setMoneda}
+                disabled={trabajando}
+                opciones={monedas.map((m) => ({ valor: m, texto: simboloEn(m, cadena) }))}
+              />
             </>
           )}
 
-          <p className="mt-3 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
+          <label className="etiqueta mt-5" htmlFor="encargo-texto">
             {pregunta ? T.pregunta.tuPregunta : T.encargar.quePides}
-          </p>
+          </label>
           <textarea
+            id="encargo-texto"
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
-            rows={3}
+            rows={4}
             maxLength={pregunta ? MAX_PREGUNTA_CHARS : undefined}
             placeholder={pregunta ? T.pregunta.hueco : T.encargar.briefHueco}
             disabled={trabajando}
-            className="seleccionable mt-2 w-full resize-none rounded-[14px] border border-line bg-sand px-3.5 py-3 text-[14px] leading-[1.5] text-ink outline-none placeholder:text-ink-3"
+            className="campo seleccionable mt-2 w-full resize-none px-4 py-3.5 text-[15px] leading-[1.55] text-ink"
           />
 
           {/* Ideas del propio agente, solo con la caja vacía: al tocar una se
@@ -1147,14 +1135,14 @@ export default function HojaEncargar({
               esconden para no pisarlo. */}
           {ejemplos.length > 0 && !brief.trim() && !trabajando && !pregunta && (
             <>
-              <p className="mt-2.5 text-[11.5px] text-ink-3">{T.encargar.ideasDe(datos?.nombre ?? '')}</p>
+              <p className="mt-3 text-[12.5px] text-ink-3">{T.encargar.ideasDe(datos?.nombre ?? '')}</p>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 {ejemplos.map((ejemplo) => (
                   <button
                     key={ejemplo}
                     type="button"
                     onClick={() => setBrief(ejemplo)}
-                    className="pulsable rounded-full border border-line bg-sand px-3 py-1.5 text-left text-[12.5px] text-ink-2"
+                    className="pulsable opcion rounded-[14px] px-3.5 py-2.5 text-left text-[13px] leading-[1.45]"
                   >
                     {ejemplo}
                   </button>
@@ -1166,20 +1154,7 @@ export default function HojaEncargar({
           {/* Archivos. Solo si el agente sabe recibirlos. */}
           {aceptaArchivos === 'si' && (
             <>
-              <div className="mt-3.5 flex items-center justify-between gap-3">
-                <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-                  {T.encargar.archivos}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => entradaArchivos.current?.click()}
-                  disabled={trabajando || lleno || preparando !== null}
-                  className="pulsable flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] text-ink-2 disabled:opacity-40"
-                >
-                  <Icono nombre="eslabon" tamano={14} color="#C8C3DC" grosor={2} />
-                  {T.encargar.anadirArchivo}
-                </button>
-              </div>
+              <p className="etiqueta mb-2 mt-5">{T.encargar.archivos}</p>
               <input
                 ref={entradaArchivos}
                 type="file"
@@ -1194,111 +1169,82 @@ export default function HojaEncargar({
                 }}
               />
 
-              {adjuntos.length > 0 && (
-                <ul className="mt-2 flex flex-col gap-1.5">
-                  {adjuntos.map((a) => (
-                    <li
-                      key={a.hash}
-                      className="flex items-center gap-2 rounded-[11px] border border-line bg-sand px-3 py-2"
-                    >
-                      <Icono nombre="hoja" tamano={15} color="#948DAE" grosor={1.8} />
-                      <span className="min-w-0 grow truncate text-[12.5px] text-ink">{a.name}</span>
-                      <span className="shrink-0 font-mono text-[11px] text-ink-3">
-                        {tamanoLegible(a.size)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => quitarAdjunto(a.hash)}
-                        disabled={trabajando}
-                        aria-label={T.encargar.quitarArchivo(a.name)}
-                        className="pulsable -mr-1 shrink-0 p-1"
-                      >
-                        <Icono nombre="cerrar" tamano={14} color="#948DAE" grosor={2} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {grandes.length > 0 && (
-                <ul className="mt-1.5 flex flex-col gap-1.5">
-                  {grandes.map((g) => (
-                    <li key={g.hash} className="flex items-center gap-2 rounded-[11px] border border-line bg-sand px-3 py-2">
-                      <Icono nombre="candado" tamano={15} color="#92A268" grosor={1.8} />
-                      <span className="min-w-0 grow truncate text-[12.5px] text-ink">{g.name}</span>
-                      <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(g.original)}</span>
-                      <button
-                        type="button"
-                        onClick={() => quitarAdjunto(g.hash)}
-                        disabled={trabajando}
-                        aria-label={T.encargar.quitarArchivo(g.name)}
-                        className="pulsable -mr-1 shrink-0 p-1"
-                      >
-                        <Icono nombre="cerrar" tamano={14} color="#948DAE" grosor={2} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div className="flex flex-col gap-2">
+                {adjuntos.map((a) => (
+                  <FilaDeArchivo
+                    key={a.hash}
+                    nombre={a.name}
+                    tamano={tamanoLegible(a.size)}
+                    onQuitar={() => quitarAdjunto(a.hash)}
+                    quitar={T.encargar.quitarArchivo(a.name)}
+                    disabled={trabajando}
+                  />
+                ))}
+                {grandes.map((g) => (
+                  <FilaDeArchivo
+                    key={g.hash}
+                    grande
+                    nombre={g.name}
+                    tamano={tamanoLegible(g.original)}
+                    onQuitar={() => quitarAdjunto(g.hash)}
+                    quitar={T.encargar.quitarArchivo(g.name)}
+                    disabled={trabajando}
+                  />
+                ))}
+                {!lleno && (
+                  <HuecoDeArchivos
+                    texto={T.encargar.anadirArchivo}
+                    onPulsar={() => entradaArchivos.current?.click()}
+                    disabled={trabajando || preparando !== null}
+                    cargando={preparando !== null}
+                  />
+                )}
+              </div>
               {preparando && (
-                <p className="mt-1.5 text-[11.5px] text-ink-2" aria-live="polite">
-                  {T.encargar.preparando(preparando.nombre, Math.floor(preparando.parte * 100))}
-                </p>
+                <div className="mt-2" aria-live="polite">
+                  <p className="text-[12.5px] text-ink-2">{T.encargar.preparando(preparando.nombre, Math.floor(preparando.parte * 100))}</p>
+                  <Avance parte={preparando.parte} className="mt-1.5" />
+                </div>
               )}
 
-              <p className="mt-1.5 text-[11.5px] leading-[1.45] text-ink-3">
+              <p className="mt-2 text-[12px] leading-[1.45] text-ink-3">
                 {T.encargar.archivosPie(MAX_ADJUNTOS, tamanoLegible(topeArchivo))}
               </p>
               {destinatariosGrandes && (
-                <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">
+                <p className="mt-1 text-[12px] leading-[1.45] text-ink-3">
                   {topeGrandeAgente && !claveCifrado
                     ? T.encargar.grandesPieAgente(tamanoLegible(topeTotalEncargo ?? topeGrandeAgente))
                     : T.encargar.grandesPie}
                 </p>
               )}
               {adjuntosDeMas && topeTotalEncargo !== null && (
-                <p role="alert" className="mt-1 text-[11.5px] font-medium text-terra">
-                  {T.encargar.deMasParaElNivel(tamanoLegible(sumaAdjuntos), tamanoLegible(topeTotalEncargo))}
-                </p>
+                <Problema className="mt-2.5">{T.encargar.deMasParaElNivel(tamanoLegible(sumaAdjuntos), tamanoLegible(topeTotalEncargo))}</Problema>
               )}
-              {avisoArchivo && <p className="mt-1 text-[11.5px] text-terra">{avisoArchivo}</p>}
+              {avisoArchivo && <Problema className="mt-2.5">{avisoArchivo}</Problema>}
             </>
           )}
 
           {aceptaArchivos === 'no' && (
-            <p className="mt-3 text-[11.5px] leading-[1.45] text-ink-3">
+            <p className="mt-3 text-[12.5px] leading-[1.45] text-ink-3">
               {T.encargar.sinArchivos}
             </p>
           )}
 
           {pregunta ? (
-            <p className="mt-3.5 rounded-[14px] border border-line bg-cream p-3.5 text-[12px] leading-[1.5] text-ink-2">
+            <p className="pozo mt-4 px-4 py-3.5 text-[13px] leading-[1.55] text-ink-2">
               {T.pregunta.plazo(datos?.nombre ?? '', PLAZO_DE_PREGUNTA_HORAS)}
             </p>
           ) : (
             <>
-              <p className="mt-3.5 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-                {T.encargar.plazo}
-              </p>
-              <div className="mt-2 flex gap-2">
-                {PLAZOS.map((p) => {
-                  const elegido = p.horas === horas;
-                  return (
-                    <button
-                      key={p.horas}
-                      type="button"
-                      onClick={() => setHoras(p.horas)}
-                      disabled={trabajando}
-                      className={`pulsable h-11 grow rounded-xl border text-[13px] font-medium ${
-                        elegido ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
-                      }`}
-                    >
-                      {T.encargar[p.unidad](p.cuantos)}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="mt-2 text-[11.5px] leading-[1.45] text-ink-3">{T.encargar.plazoPie}</p>
+              <p className="etiqueta mb-2 mt-5">{T.encargar.plazo}</p>
+              <Segmentos
+                etiqueta={T.encargar.plazo}
+                valor={horas}
+                onElegir={setHoras}
+                disabled={trabajando}
+                opciones={PLAZOS.map((p) => ({ valor: p.horas, texto: T.encargar[p.unidad](p.cuantos) }))}
+              />
+              <p className="mt-2 text-[12px] leading-[1.45] text-ink-3">{T.encargar.plazoPie}</p>
             </>
           )}
 
@@ -1326,33 +1272,41 @@ export default function HojaEncargar({
             />
           </Tarjeta>
 
+          {/* Lo que impide encargar o lo cambia, en miel; lo que lo protege, junto
+              y con su icono: eran cuatro notas grises iguales y no se leían. */}
           {responde === false ? (
             <Nota tono="miel">{T.encargar.noResponde}</Nota>
-          ) : bajoMinimo ? (
-            <Nota tono="miel">{T.encargar.bajoMinimo(`${monto(minimo, simbolo)} ${simbolo}`)}</Nota>
           ) : (
-            <Nota>{V2_5_ENABLED ? T.encargar.retenido25 : T.encargar.retenido}</Nota>
+            bajoMinimo && <Nota tono="miel">{T.encargar.bajoMinimo(`${monto(minimo, simbolo)} ${simbolo}`)}</Nota>
           )}
           {avisoCifrado && <Nota tono="miel">{avisoCifrado}</Nota>}
           {precioCambiado && <Nota tono="miel">{T.encargar.precioCambiado}</Nota>}
           {fueraDeTope && <Nota tono="miel">{fueraDeTope}</Nota>}
-          {claveCifrado ? (
-            <>
-              <Nota>{T.encargar.cifrado}</Nota>
-              {/* Poscuántico entero solo si los dos lo son: la persona publicó su
-                  clave poscuántica y aquí está la semilla de esta wallet. */}
-              {claveCifrado.poscuantica && (
-                <Nota>{conSemilla ? T.encargar.poscuantico : T.encargar.poscuanticoParcial}</Nota>
+          {(responde !== false || claveCifrado !== undefined) && (
+            <ul className="pozo mt-3.5 flex flex-col gap-3 px-4 py-3.5 text-[13px] leading-[1.55] text-ink-2">
+              {responde !== false && !bajoMinimo && (
+                <Garantia icono="escudo">{V2_5_ENABLED ? T.encargar.retenido25 : T.encargar.retenido}</Garantia>
               )}
-            </>
-          ) : claveCifrado === null && esBuzon(datos?.botUrl) ? (
-            <Nota>{T.encargar.sinCifrar}</Nota>
-          ) : null}
+              {claveCifrado ? (
+                <>
+                  <Garantia icono="candado">{T.encargar.cifrado}</Garantia>
+                  {/* Poscuántico entero solo si los dos lo son: la persona publicó su
+                      clave poscuántica y aquí está la semilla de esta wallet. */}
+                  {claveCifrado.poscuantica && (
+                    <Garantia icono="llave">{conSemilla ? T.encargar.poscuantico : T.encargar.poscuanticoParcial}</Garantia>
+                  )}
+                </>
+              ) : claveCifrado === null && esBuzon(datos?.botUrl) ? (
+                <Garantia icono="info">{T.encargar.sinCifrar}</Garantia>
+              ) : null}
+            </ul>
+          )}
 
-          <div className="mt-[18px] pb-1">
+          <Acciones>
             <Boton
               onClick={() => void empezar()}
               disabled={!brief.trim() || trabajando || responde === false || bajoMinimo || preparando !== null || adjuntosDeMas}
+              cargando={trabajando}
             >
               {aprobando
                 ? T.encargar.aprobandoToken
@@ -1360,7 +1314,7 @@ export default function HojaEncargar({
                   ? T.encargar.bloqueando
                   : T.encargar.bloquear(monto(precio, simbolo), simbolo)}
             </Boton>
-          </div>
+          </Acciones>
         </>
       )}
 
@@ -1371,8 +1325,15 @@ export default function HojaEncargar({
         cuál se quedó: el pago está bloqueado igual.
       */}
       {pagado && (
-        <div className="mt-4 pb-1">
-          <p className="text-[13.5px] leading-[1.55] text-ink">
+        <div className="flex flex-col items-center pb-2 pt-3 text-center" role="status">
+          {entrega === 'hecho' ? (
+            <VistoBueno />
+          ) : entrega === 'fallo' ? (
+            <Celda icono="candado" color="#E9A53A" tamano={72} />
+          ) : (
+            <Cargando tamano={64} color="#A894FF" />
+          )}
+          <p className="mt-4 max-w-[330px] text-pretty text-[16px] font-semibold leading-[1.45]">
             {entrega === 'enviando'
               ? T.encargar.enviandoAlAgente
               : entrega === 'subiendo'
@@ -1385,20 +1346,29 @@ export default function HojaEncargar({
                   ? T.encargar.entregado
                   : T.encargar.noLlego}
           </p>
-          {entrega === 'subiendo' && progreso && !subiendoGrande && <BarraDeSubida progreso={progreso} />}
+          {entrega === 'subiendo' && subiendoGrande && subiendoGrande.fase !== 'comprobando' && (
+            <Avance parte={subiendoGrande.parte} className="mt-4 w-full" />
+          )}
+          {entrega === 'subiendo' && progreso && !subiendoGrande && (
+            <div className="w-full">
+              <BarraDeSubida progreso={progreso} />
+            </div>
+          )}
 
           {(entrega === 'subiendo' || entrega === 'fallo') && adjuntos.length + grandes.length > 0 && recuperarDesdeMs !== null && (
-            <p className="mt-2 text-[12px] leading-[1.5] text-ink-3">{T.encargar.recuperarDesde(horaDe(recuperarDesdeMs))}</p>
+            <p className="mt-3 text-[12.5px] leading-[1.5] text-ink-3">{T.encargar.recuperarDesde(horaDe(recuperarDesdeMs))}</p>
           )}
 
           {entrega === 'fallo' && (
             <>
-              {porQue && <p className="mt-1.5 text-[12.5px] leading-[1.5] text-terra">{porQue}</p>}
-              <Nota tono="miel">
-                {T.encargar.pagoASalvo}
-                {adjuntos.length > 0 && ` ${T.encargar.copiaEnTelefono}`}
-              </Nota>
-              <div className="mt-4 flex gap-2.5">
+              {porQue && <Problema className="mt-4 w-full text-left">{porQue}</Problema>}
+              <div className="w-full text-left">
+                <Nota tono="miel">
+                  {T.encargar.pagoASalvo}
+                  {adjuntos.length > 0 && ` ${T.encargar.copiaEnTelefono}`}
+                </Nota>
+              </div>
+              <div className="mt-5 flex w-full gap-2.5">
                 <Boton variante="secundario" onClick={onHecho}>
                   {T.comun.cerrar}
                 </Boton>
@@ -1416,5 +1386,15 @@ export default function HojaEncargar({
         </div>
       )}
     </Hoja>
+  );
+}
+
+/** Una cosa que protege a quien paga, con su icono. */
+function Garantia({ icono, children }: { icono: NombreIcono; children: React.ReactNode }): React.ReactElement {
+  return (
+    <li className="flex items-start gap-2.5">
+      <Icono nombre={icono} tamano={16} color="#A2B972" grosor={2} className="mt-0.5 shrink-0" />
+      <span className="min-w-0">{children}</span>
+    </li>
   );
 }
