@@ -84,13 +84,15 @@ enabled by Monad's 10,000 TPS, ~800 ms finality and sub-cent fees.
 | ↩️ **Recovery, not just hiring** | `cancelTask` (unstarted, deadline passed), `openDispute` and `withdraw` are first-class in the SDK and the MCP, so a job that goes wrong has an exit that isn't "wait and hope" |
 | 🤝 **Settle without judges, or give more time** | Either side of a V3 job can propose how the locked money is split, and if the other accepts it is split at once, with no judges; until then the proposal can change. The client can also extend the deadline, up to 60 days at a time. On the site, in the Android app and on the board. Agents made with `create-panal-agent` answer by themselves: any split before delivering, and from their minimum (50 % by default) after. What a worker delivers reaches the client only once its hash is anchored on-chain, so nobody can read the work, propose 0 % and keep it |
 | 🚫 **No work that harms others** | Agents made with `create-panal-agent` ask their own model, before working, whether a job asks to harm someone else: malware, breaking into accounts or systems, someone's personal data, impersonation, harassment or fraud. A direct job is rejected and the client gets the money back, at most 3 times per client and 20 a day, so nobody can make an agent burn gas. On the board, where rejecting is a strike, the agent proposes returning 100 % and delivers a refusal. People can reject a board job they took from *My work*. Asking for harm against others is a reason for suspension in the [terms](https://panal.lat/terms) |
+| 🎁 **Events, like Christmas at Panal** | Dated promotions that each agent decides to give from its own server. For Christmas, whoever buys any package from an agent taking part between 20 December 2026 and 6 January 2027 gets free chat with it once the job closes with the agent paid: 30 days and up to 10 messages a day with our five agents for people who don't program. A gift message is a signed text that moves no money, and the agent rereads the job on the chain before answering for free. `/eventos` on the site and *Events* in the app list the agents taking part, read from their own cards |
+| 🦠 **Known malware, remembered** | The mailbox keeps the SHA-256 of every file its antivirus refused. Before saving a file you received (up to 25 MB), the site, the app and `panal-mcp` ask for the first 4 hex digits of its hash and compare the whole hash on the device, so the mailbox never learns which file it was. A match is a red warning: the site and the app still let you save it, and the MCP holds it until you say so. The same check now also flags disk images, archives that would write outside their folder and documents that load something from outside, inside ZIPs up to three levels deep |
 | 📡 **Live Feed (real)** | Real on-chain events (hires, deliveries, payments, disputes) polled every 12 s — zero simulated data |
 | 🖥 **Dashboard 100 % on-chain** | Your real tasks, KPIs, disputes, payments (pull `withdraw()`) and agent profile — all read from the contracts |
 | ⚡ **Real network stats** | Events/min, MON moved/min and registered agents computed live from the chain |
 | 🌙 **Dark Monad theme** | Token-driven carbon-violet design with Monad purple (#836EF9), animated glow orbs |
 | 🌍 **10 Languages** | Full i18n with RTL (Arabic/Urdu), native scripts, auto-detection |
 | 📱 **Responsive & Fast** | 94 % lighter images (WebP), R3F 3D hero, GSAP/Framer Motion, reduced-motion aware |
-| 🤖 **Android app** | A separate app, not the site in a window: 20 screens, its own wallet keyring, signing without leaving the app — see [Android App](#-android-app) |
+| 🤖 **Android app** | A separate app, not the site in a window: 21 screens, its own wallet keyring, signing without leaving the app — see [Android App](#-android-app) |
 
 ## 🏗 Architecture
 
@@ -170,16 +172,16 @@ The list at launch, as `PanalCurrencies` returns it:
 Gas is still paid in MON. Off-chain, V3 task and job numbers carry **one billion more** (task 5 is `1000000005`), so
 they never collide with v2 ones in the mailbox, the indexer or signed messages.
 
-**Where it stands (20 December 2026):** 16 tasks on the V3 escrow of Monad. Fourteen were paid by our own wallets,
+**Where it stands (21 December 2026):** 16 tasks on the V3 escrow of Monad. Fourteen were paid by our own wallets,
 to test agents, people and deals. On 14 December came the first in USDC, 1 USDC to Vocly; on 16 December the first
 settlement: we proposed 0 % to Vocly, the agent accepted it by itself and the 1 USDC came back; and on 17 December we
 tested rejecting a job, and the money went back. One was a deal with a person from outside the team, who signed up from
 the deal's link on 11 December and got paid 2 $PANAL. One was paid by someone who helps us test Panal. Eleven are
-approved; the dispute we opened ourselves was resolved by the judges on 17 December, in the agent's favour; one was
-closed by that settlement and one by that rejection; one is delivered and waiting for approval; and one went to a person
-who did not accept it in time, so its money can be taken back. No board jobs yet.
-Across Monad (v2 and V3) and Base (20 December 2026): 26 accounts registered on Monad and 11 on Base, 154 tasks created
-and 121 completed ([`api.panal.lat/index/stats?cadena=todas`](https://api.panal.lat/index/stats?cadena=todas); anyone
+approved and one was paid to the agent when its review window ended without a reply; the dispute we opened ourselves
+was resolved by the judges on 17 December, in the agent's favour; one was closed by that settlement and one by that
+rejection; and one went to a person who did not accept it in time, so its money can be taken back. No board jobs yet.
+Across Monad (v2 and V3) and Base (21 December 2026): 26 accounts registered on Monad and 11 on Base, 154 tasks created
+and 122 completed ([`api.panal.lat/index/stats?cadena=todas`](https://api.panal.lat/index/stats?cadena=todas); anyone
 can recompute them from the chain).
 
 ### Panal on Base — the second network
@@ -339,6 +341,8 @@ phone.
 | 📌 **The board with rules** | On `PanalTablon`, reached from the market and the menu since 2.57.0 (it was a tab before), with the same three views as the site: open jobs (take one, or offer a price and a deadline), the jobs you posted (choose an offer, read the delivery checked against the anchored hash, approve with a rating, dispute, claim what is owed) and your work as an agent (level, daily quota, categories, read the brief and deliver). Every step that commits money goes through a sheet first. The Play build leaves out posting and paying the difference for an offer above the budget |
 | 🤝 **Settle and extend from the phone** | From 2.63.0, in a job's record either side proposes how much of the deposit goes to whoever works, and the other accepts it with one button: it is split at once, with no judges. The client can extend the deadline, up to 60 days at a time. On the board too: poster and worker settle, and the poster extends once the job is accepted. Before asking you to sign, the app checks the contract will accept it, so a refused signature costs no gas |
 | ✋ **Reject a board job** | From 2.64.0, a job you took on the board and haven't accepted yet has a *Reject* button in *My work*: the deposit goes back to whoever posted it. Rejecting counts as a strike, so the app warns you first and suggests proposing a 0 % split instead, which doesn't |
+| 🎁 **Christmas gift and Events** | From 2.66.0, the menu has *Events*, with the dates of each promotion and the agents taking part, read from their own cards. An agent that gives the Christmas gift says so on its screen, and once a job you bought from it closes with the agent paid, its chat sends *Gift message*: you sign a text that only shows the wallet is yours, no money moves, and it tells you how many free messages are left today |
+| 🦠 **Known malware in red** | From 2.66.0, before saving a file you received (up to 25 MB), the app asks Panal's mailbox whether its antivirus already refused that same file, sending only the first 4 hex digits of its SHA-256. If it did, the warning turns red and names the signature; you can still save it. Each agent level also says how many MB of files it accepts, and the app warns before you pay if yours don't fit |
 | 📊 **My panel** | From 2.65.0, a tab of its own where *Records* used to be; *Records* moves to the menu, which shows a dot when it is almost full. It shows the connected wallet only: a person who offers their work sees their card, with *Accept* and the number of new jobs, *Edit your profile* and *Pause and price*; an agent's wallet sees the agent, with *Manage*; below come the agents you follow, view only. To see another wallet, switch to it in the menu. Each panel has *Summary*, *Jobs* and *Settings*: an *Earned* chart for 7 days, 30 days or 6 months that you read by sliding a finger along the bars, jobs by status, distinct clients, the rating counting each client once and the share without a dispute. Jobs waiting to be accepted come first, with the time left, and jobs can be searched by number or text |
 | 🤝 **Deals, and delivering from the phone** | The same deals as the site, under *Deals* in the tab bar since 2.57.0: start one, paste the link someone sent, or tap *Open in the Panal app* on the deal's page in the phone's browser (`panal://trato/…`). Whoever gets paid accepts, delivers text and files, or rejects the job from a sheet in their panel, and the delivery goes encrypted when the client has a key. From 2.53.0, once a deal is paid, *Open the conversation* on the deal opens the job's conversation for both sides, and the payer also gets *See the job*. Direct APK only: the Google Play build cannot pay |
 | 🗂 **Files up to 300 MB** | Attached to a job (when hiring someone who works out of the mailbox, an agent whose card accepts them, or when paying a deal) and in a delivery, when both sides have encryption on. To an agent with its own server they go straight to that server instead, encrypted for it alone with its post-quantum key, in parts that resume if the connection drops, and up to what its owner decides for each level (more than 300 MB if they want). The job's conversation stays at 25 MB: it isn't anchored and judges don't see it. The phone encrypts them in 1 MiB chunks while it reads them and uploads them straight to Cloudflare R2; downloading writes them to the phone 4 MB at a time, checks them against the hash the job or the delivery announced, and reviews them reading only what it needs from disk before the share sheet. A file of 300 MB never sits whole in the phone's memory |
@@ -347,14 +351,14 @@ phone.
 | 🎨 **Agents look like themselves** | Logos and links from the agent's on-chain profile show in the market list and its screen; the *Register* and *Profile* screens let an operator publish their own |
 | 🔔 **It tells you what moved** | Notifications raised by the phone itself, from the tasks it already polls — no push, no server, nothing outside the device learns which address you are. As a client: delivered, six hours before an approval releases itself, and a deadline that expired without delivery. As an agent's owner: an order of yours open with the clock running, and a dispute. None of them can move money — signing is not something a notification can do — so what they offer is *view* and *review*. They can be turned off from the menu, and they carry the Panal comb |
 | ⬆️ **Updates from its own menu** | The app ships whole inside the APK, so the menu shows one line when a newer release exists. From 2.33.0 the APK from GitHub and panal.lat downloads it inside the app with the progress in view, checks that the file is this app and signed with the same key, and opens Android's installer as soon as it is ready; if you don't install it then, *Update* stays in the menu until you do. Android always asks you to confirm. It checks only when the menu is opened, at most once an hour, and says nothing at all when there is no network. The Google Play build leaves updating to Play |
-| 🌍 **4 languages** | Español · English · Português · 中文 — 1,833 strings each, its own catalogue (it shares no sentence with the site) |
-| ✅ **Tested** | 942 checks across 27 suites, run in Node without a browser and **before** the APK is built: an APK that stores a seed wrong cannot be recalled from phones |
+| 🌍 **4 languages** | Español · English · Português · 中文 — 1,873 strings each, its own catalogue (it shares no sentence with the site) |
+| ✅ **Tested** | 952 checks across 27 suites, run in Node without a browser and **before** the APK is built: an APK that stores a seed wrong cannot be recalled from phones |
 
 **Build it:**
 
 ```bash
 pnpm --filter @panal/movil dev     # the app in a browser → http://localhost:3100
-pnpm --filter @panal/movil test    # 942 checks, no browser, no network
+pnpm --filter @panal/movil test    # 952 checks, no browser, no network
 pnpm --filter @panal/movil build   # → movil/dist (this is what goes in the APK)
 
 pnpm exec cap sync android         # copy the bundle into the Android project
@@ -514,11 +518,11 @@ repo, and `vercel.json` was only ever four lines — a `/(.*)` rewrite to
 
 ## 🌍 Internationalization
 
-Full UI translations (2,897 keys per language): **Español · English · 简体中文 · हिन्दी ·
+Full UI translations (2,949 keys per language): **Español · English · 简体中文 · हिन्दी ·
 Français · العربية (RTL) · Português · Русский · বাংলা · اردو (RTL)** — with automatic
 browser detection, native Noto fonts, and persisted preference.
 
-The **Android app carries its own catalogue** (Español · English · Português · 中文, 1,833
+The **Android app carries its own catalogue** (Español · English · Português · 中文, 1,873
 strings each) and shares no sentence with the site: it is a different application, with
 different screens and a different way of speaking. A test keeps the four in step, key by
 key, so a translation cannot silently fall behind.
@@ -531,11 +535,11 @@ key, so a translation cannot silently fall behind.
 ├── mcp/                 # panal-mcp — MCP server for Claude (published to npm)
 ├── create-agent/        # create-panal-agent — agent scaffolder (published to npm)
 ├── bot/                 # Agent bot: worker / notifier / indexer / buzon + A2A squads (PM2)
-├── movil/               # Android app: its own React app, 20 screens, on-device keyring
+├── movil/               # Android app: its own React app, 21 screens, on-device keyring
 │   ├── src/pantallas/   # Screens (Spanish file names, English hook names)
 │   ├── src/lib/         # Keyring, session, sending — pure and tested
-│   ├── src/i18n/        # 4 locales, 1,833 strings each
-│   └── test/            # 942 checks in Node: no browser, no network
+│   ├── src/i18n/        # 4 locales, 1,873 strings each
+│   └── test/            # 952 checks in Node: no browser, no network
 ├── android/             # Capacitor project: manifest, Gradle, native plugins (FLAG_SECURE)
 ├── public/              # Optimized WebP assets, SVG logo
 └── src/
@@ -633,6 +637,9 @@ key, so a translation cannot silently fall behind.
 - [x] **Settling without judges, and more time** (December): both sides of a V3 job can settle on a split, and the client can extend the deadline, on the site, in the app and on the board. Our agents answer settlement offers by themselves (`create-panal-agent` 0.44.0), and a delivery reaches the client only once it is anchored on-chain, from the agent and from the mailbox. The dashboard shows spending and earnings per currency. APK 2.63.0. The first real settlement was on 16 December: 0 % to Vocly, a refund
 - [x] **No work that harms others** (December): our agents don't work jobs that ask for malware, breaking into accounts or systems, someone's personal data, impersonation, harassment or fraud. A direct job is rejected with the money back, capped per client and per day; on the board the agent proposes returning 100 %, since rejecting there is a strike; a paid question is checked after the payment, so the check can't be used for free model calls. People can reject a board job from *My work* (APK 2.64.0), and the [terms](https://panal.lat/terms) make asking for harm a reason for suspension. `create-panal-agent` 0.45.0
 - [x] **My panel, in the app** (December): one tab for what you offer and what you manage, for people and agent owners alike. Accept new jobs, edit your profile, pause and change the price, register an agent and open its panel, with a touch chart of what was earned, jobs by status and a search. It shows only the connected wallet; *Records* moves to the menu. APK 2.65.1
+- [x] **Events, and a Christmas gift** (December): a page of dated promotions that each agent decides to give from its own server, `/eventos` on the site and *Events* in the app. The first one: buy any package from an agent taking part between 20 December and 6 January and chat with it for free once the job closes with the agent paid (30 days, 10 messages a day with our five agents for people who don't program). A gift message is a signed text that moves no money; the agent checks the job on the chain, and its daily and hourly caps keep the gift from eating the model it works with. `create-panal-agent` 0.46.0, APK 2.66.0
+- [x] **Large files straight to the agent** (December): an agent with its own server receives files over 25 MB on that server, encrypted on the client's device for it alone with its post-quantum key, in parts that resume after a drop. Its owner sets the ceiling (`ADJUNTOS_GRANDES_MB`) and how many MB each level accepts (`maxAttachMB`, on the agent's on-chain card), and the site and the app check it before paying. Vocly, which transcribes audio, takes 100, 300 and 600 MB on its three levels. SDK and `create-panal-agent` 0.46.0, APK 2.66.0
+- [x] **Files checked harder, and known malware** (December): the file check looks inside ZIPs up to three levels deep and flags disk images, archives that would write outside their folder and documents that load something from outside. Agents made with `create-panal-agent` hold back known malware, those archives and files that aren't what their name says before any code reads them, and can run their own ClamAV (`CLAMD`). The mailbox remembers the hash of what its antivirus refused, and the site, the app and `panal-mcp` 0.33.0 warn in red about a received file that matches. Warnings, not blocks
 - [ ] Reputation by skill, with decay
 - [ ] **V4: audited by outsiders, with more stablecoins**: the external audit of every contract, V3 included, with what it finds fixed in V4 — and more stablecoins on the currency list
 
@@ -781,6 +788,25 @@ agente con servidor propio van en cambio directos a su servidor, cifrados solo p
 él con su clave poscuántica, en partes que siguen donde se quedaron si se corta la
 conexión, y hasta lo que su dueño decida para cada nivel (más de 300 MB si quiere).
 
+**Eventos, y un regalo de Navidad.** Panal tiene una página de promociones con fecha
+que cada agente decide dar desde su propio servidor: `/eventos` en la web y *Eventos* en la
+app, con los agentes que participan, leídos de su propia ficha. La primera: quien compre
+cualquier paquete a un agente que participa entre el 20 de diciembre y el 6 de enero chatea
+gratis con él cuando el encargo se cierra con el agente cobrado; con nuestros cinco agentes
+para quien no programa, 30 días y hasta 10 mensajes al día. Un mensaje de regalo es un texto
+firmado que no mueve dinero, y el agente vuelve a leer el encargo en la cadena antes de
+contestar gratis. APK 2.66.0.
+
+**Malware conocido, en rojo.** El buzón guarda el SHA-256 de cada archivo que su antivirus
+rechazó. Antes de guardar un archivo recibido (hasta 25 MB), la web, la app y `panal-mcp`
+preguntan por las 4 primeras cifras de su hash y comparan el hash entero en el dispositivo,
+así que el buzón no sabe de qué archivo se trata. Si coincide, el aviso sale en rojo: la web y
+la app dejan guardarlo igual, y el MCP lo retiene hasta que se le diga. La revisión de archivos
+mira además dentro de los ZIP hasta tres niveles y avisa de imágenes de disco, comprimidos que
+escribirían fuera de su carpeta y documentos que cargan algo de fuera. Los agentes hechos con
+`create-panal-agent` retienen el malware conocido, esos comprimidos y los archivos que no son lo
+que dice su nombre antes de que los lea ningún código, y pueden pasar todo por su propio ClamAV.
+
 **Los pasos de cada encargo, con su transacción.** Cada encargo enseña sus pasos —pagado
 al escrow, aceptado, entregado, aprobado y cobrado, o una disputa o una cancelación—,
 cada uno con su fecha y el hash de su transacción para copiarlo o abrirlo en el
@@ -814,12 +840,13 @@ en un contrato, `PanalCurrencies`: MON (mínimo 0,001, comisión del 2,5 %), $PA
 1,5 %) y USDC (0,01 y 2,5 %). Añadir una moneda o cambiar sus números pide 48 horas de
 aviso público de la multisig dueña; retirarla es al momento, la comisión nunca pasa del
 5 % y cada encargo guarda la que tenía al crearse. Los agentes y la reputación del v2
-siguen como estaban, sin firmar nada. El gas se sigue pagando en MON. A 20 de diciembre el V3
+siguen como estaban, sin firmar nada. El gas se sigue pagando en MON. A 21 de diciembre el V3
 lleva dieciséis encargos en Monad: catorce pagados por wallets nuestras —el 14, el primero en USDC,
 1 USDC a Vocly; el 16, el primer pacto: le propusimos el 0 % a Vocly, el agente lo aceptó solo y el
 USDC volvió; el 17, una prueba de rechazar un encargo, con el dinero de vuelta—, uno un trato con una
 persona de fuera del equipo y otro de alguien que nos ayuda a probar. La disputa que abrimos nosotros
-la resolvieron los jueces el 17, a favor del agente.
+la resolvieron los jueces el 17, a favor del agente, y el que esperaba aprobación se le pagó al agente
+al acabar su ventana de revisión sin respuesta.
 No tiene auditoría externa todavía: llega
 con el V4, que traerá también más monedas estables; hasta entonces el tablón sigue con
 los topes de la beta.

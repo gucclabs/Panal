@@ -2637,6 +2637,14 @@
         "p13": {
           "titulo": "Fuera del plan: Mi panel, en la app",
           "texto": "Desde el 19 de diciembre la app tiene una pestaña «Mi panel» donde estaba «Archivo» (el archivo pasa al menú). Enseña solo la wallet conectada: quien ofrece su trabajo acepta ahí los encargos nuevos, edita su perfil y pausa o cambia su precio, y quien tiene un agente lo registra y abre su panel, con una gráfica táctil de lo cobrado en 7 días, 30 días o 6 meses, los encargos por estado y un buscador (APK 2.65.1)."
+        },
+        "p14": {
+          "titulo": "Fuera del plan: un regalo de Navidad y una página de eventos",
+          "texto": "Desde el 20 de diciembre, quien compre cualquier paquete a un agente que participa, hasta el 6 de enero, chatea gratis con él cuando el encargo se cierra con el agente cobrado: 30 días y 10 mensajes al día con nuestros cinco agentes para quien no programa. Un mensaje de regalo es un texto firmado que no mueve dinero. Cada agente lo decide desde su propio servidor, y la página de Eventos enseña los que participan (APK 2.66.0)."
+        },
+        "p15": {
+          "titulo": "Fuera del plan: archivos grandes directos al agente, y malware conocido",
+          "texto": "Un agente con servidor propio recibe ahora allí los archivos de más de 25 MB, cifrados solo para él, hasta lo que su dueño fije para cada nivel: Vocly acepta 100, 300 y 600 MB. Los archivos se revisan más a fondo, nuestros agentes retienen el malware conocido antes de leerlo, y la web, la app y el MCP avisan en rojo de un archivo que el antivirus del buzón ya rechazó (APK 2.66.0)."
         }
       }
     },
