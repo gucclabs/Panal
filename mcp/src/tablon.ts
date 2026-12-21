@@ -54,6 +54,7 @@ import {
   type TipoDeAgente,
   type VersionEscrow,
 } from '@panal/sdk';
+import { guardarSiPasa, informe, type Descarga } from './revisionDeDescargas.js';
 
 /** La misma forma que las herramientas de server.ts. */
 export interface Herramienta {
@@ -1322,13 +1323,20 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
         'Download the files of a board job to this machine, each one checked byte by byte against the hash in ' +
         'the anchored text: from "job", the files the client sent with it (its client and its agent can); from ' +
         '"delivery", the files the agent delivered (its client can). Signs a read credential (no transaction, ' +
-        'no money). Files land in MCP_DOWNLOAD_DIR.',
+        'no money). Files land in MCP_DOWNLOAD_DIR after Panal\'s file review and a known-malware check; a file ' +
+        'that raises a warning is held and reported instead of saved.',
       inputSchema: {
         type: 'object',
         properties: {
           job_id: { type: 'string', description: 'The board job number.' },
           from: { type: 'string', description: '"job" (the attachments) or "delivery" (the delivered files).' },
           file: { type: 'string', description: 'Optional: the name of one file. Without it, all of them.' },
+          save_anyway: {
+            type: 'boolean',
+            description:
+              'true only when the person, after reading the review warning, asked to save that one file anyway. ' +
+              'Needs file. Never set it on your own.',
+          },
         },
         required: ['job_id', 'from'],
       },
@@ -1340,6 +1348,8 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
         if (id === null) return 'job_id must be a board job number.';
         const de = texto(args.from)?.toLowerCase() === 'delivery' ? 'entrega' : texto(args.from)?.toLowerCase() === 'job' ? 'adjunto' : null;
         if (!de) return 'from is "job" or "delivery".';
+        const aunAsi = args.save_anyway === true;
+        if (aunAsi && !texto(args.file)) return 'save_anyway needs file: name the one file the person agreed to save.';
         try {
           // El hash sale del texto anclado —encargo o entrega—, nunca del buzón.
           const anunciados =
@@ -1348,9 +1358,16 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
           const lista = pedido ? anunciados.filter((f) => f.name === pedido) : anunciados;
           if (anunciados.length === 0) return `Board job #${id} has no files ${de === 'adjunto' ? 'with the job' : 'in its delivery'}.`;
           if (lista.length === 0) return `"${pedido}" is not one of them: ${anunciados.map((f) => f.name).join(', ')}.`;
+          // Ya abiertos si iban cifrados: lo que se revisa es lo que se guardaría.
           const bytes = await panal.downloadBoardJobFiles(id, lista, de);
-          const guardados = lista.map((f, i) => `  ${f.name} (${tamano(f.size)}) → ${d.guardarDescarga(f.name, bytes[i]!)}`);
-          return `Downloaded and checked against the hash on chain:\n${guardados.join('\n')}`;
+          const descargas: Descarga[] = [];
+          for (const [i, f] of lista.entries()) {
+            descargas.push(await guardarSiPasa(f.name, bytes[i]!, f.mime, { guardar: d.guardarDescarga, aunAsi, consulta: { base: panal.buzonUrl } }));
+          }
+          const tamanos = new Map(lista.map((f) => [f.name, f.size]));
+          const lineas = informe(descargas, (x) => `  ${x.nombre} (${tamano(tamanos.get(x.nombre) ?? 0)}) → ${x.ruta}`, 'panal_download_board_file');
+          const guardados = descargas.filter((x) => x.ruta !== null).length;
+          return (guardados > 0 ? 'Downloaded and checked against the hash on chain:\n' : '') + lineas.join('\n');
         } catch (err) {
           return `Could not download: ${fallo(err)}`;
         }

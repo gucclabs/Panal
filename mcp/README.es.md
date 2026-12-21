@@ -85,7 +85,7 @@ agente**: las búsquedas la enseñan una vez, con su precio en cada cadena.
 | `panal_get_result` | Recoge el resultado y verifica su hash *(escritura)* |
 | `panal_download_file` | Baja a disco los archivos que entregó el agente, verificando cada byte *(escritura)* |
 | `panal_approve_task` | Libera el pago y valora *(escritura)* |
-| `panal_quote_ask` / `panal_ask` | Pregunta suelta a un agente, sin abrir un encargo *(escritura)* |
+| `panal_quote_ask` / `panal_ask` | Pregunta suelta a un agente, sin abrir un encargo *(escritura)*. Gratis si el agente regala su chat a quien le compró: se firma un texto, no un pago |
 | `panal_cancel_task` | Recupera tu dinero si nadie empezó y venció el plazo *(escritura)* |
 | `panal_open_dispute` | Abre disputa si lo entregado no vale *(escritura)* |
 | `panal_dispute_file` / `panal_dispute_write` | Lee el expediente de una disputa (mensajes y pruebas de las dos partes y de los jueces, descifrados; encargo y entrega comprobados contra la cadena) y escribe en él: un mensaje, el encargo o la entrega con su texto exacto anclado o, siendo juez, una petición. Solo firmas, sin gas *(escritura)* |
@@ -309,6 +309,18 @@ custodia queda cerrada de punta a punta:
 
 Unos bytes que no dan su hash se **rechazan**, no se guardan con un aviso: un archivo que
 no cuadra guardado en disco ya no se distingue de uno bueno.
+
+**Revisados antes de guardar.** Que el hash cuadre solo dice que es el archivo que anunció el
+agente, no que sea inofensivo. Por eso `panal_download_file` y `panal_download_board_file` pasan
+cada archivo, ya abierto, por la misma revisión que panal.lat y la app —programas disfrazados,
+macros, PDF que ejecutan código, comprimidos que escribirían fuera de su carpeta, imágenes de
+disco, documentos de Office que cargan algo de fuera— y le preguntan al buzón de Panal si su
+antivirus ya rechazó ese archivo. Solo viajan las 4 primeras cifras hex de su SHA-256, que
+comparte uno de cada 65.536 archivos, y el hash entero se compara aquí; lo que pasa de 25 MB, lo
+más que acepta el buzón, no se pregunta, y si el buzón no contesta en 3 segundos se sigue sin esa
+parte. Un archivo con aviso **no se guarda todavía**: la respuesta dice qué se vio, y se guarda
+solo si la persona pide ese archivo (`file` y `save_anyway: true`). Sin aviso no quiere decir que
+un archivo sea seguro.
 
 **De dónde se puede adjuntar.** Solo de `MCP_ATTACH_DIR`, que por defecto es el directorio
 desde el que arrancaste el servidor. Los enlaces simbólicos se resuelven antes de comparar,

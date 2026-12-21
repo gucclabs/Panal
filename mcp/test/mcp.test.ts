@@ -196,6 +196,17 @@ async function main(): Promise<void> {
       'todas traen descripción y esquema',
       (list?.tools ?? []).every((t: { description?: string; inputSchema?: unknown }) => t.description && t.inputSchema),
     );
+    // Las dos descargas revisan antes de guardar, y guardar algo sospechoso
+    // pide nombrar EL archivo: un «sí» no vale para toda la entrega.
+    const conAunAsi = (list?.tools ?? []).filter((t: { name: string; inputSchema?: { properties?: Record<string, unknown> } }) =>
+      Boolean(t.inputSchema?.properties?.save_anyway),
+    );
+    check(
+      'las dos descargas tienen save_anyway',
+      ['panal_download_file', 'panal_download_board_file'].every((n) => conAunAsi.some((t: { name: string }) => t.name === n)),
+    );
+    const sinNombre = await mcp.callTool('panal_download_file', { task_id: 1, save_anyway: true });
+    check('save_anyway sin file se niega antes de bajar nada', sinNombre.startsWith('save_anyway needs file'), sinNombre);
 
     console.log('\n── 3. Lectura contra Monad mainnet ──');
 

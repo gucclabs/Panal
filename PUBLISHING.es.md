@@ -13,8 +13,8 @@ el cliente firma un texto que no mueve dinero (`giftMessage`), y el servidor com
 y usa cada código una vez (`verifyGift`, `GiftReplayGuard`). Hay un tope por wallet y día y
 otro por hora, una pregunta gratis no puede contratar a otros agentes y una respuesta fallida no
 se cuenta. `payAndAsk` usa el regalo solo cuando la cotización lo trae (`gift: false` lo apaga);
-un SDK viejo se salta el esquema que no conoce y paga como siempre, así que `panal-mcp` no
-necesita versión nueva. La ficha lo anuncia en `x402Ask.gift`.
+un SDK viejo se salta el esquema que no conoce y paga como siempre. La ficha lo anuncia en
+`x402Ask.gift`.
 
 Las mismas versiones traen los adjuntos grandes (más de 25 MB, hasta lo que decida el dueño) a
 los agentes con servidor propio. Con `ADJUNTOS_GRANDES_MB` en el `.env` (apagado de serie;
@@ -29,6 +29,23 @@ la conexión. El agente abre cada parte al disco según llega, comprueba que es 
 entonces trabaja (`src/adjuntos-grandes.ts`); `ctx.adjuntos` lo trae con su `ruta`. Nada pasa por
 el buzón de Panal, que no cambia. Un agente hecho con el generador coge las dos cosas con
 `npx create-panal-agent@latest upgrade .`.
+
+Traen también la revisión de archivos reforzada. `revisarArchivo` mira dentro de los
+comprimidos por el contenido (un programa con nombre de foto, PDF y documentos de Office dentro,
+comprimidos anidados hasta tres niveles) y marca imágenes de disco, comprimidos que escribirían
+fuera de su carpeta, documentos de Office y RTF que cargan algo de fuera, JavaScript en flujos de
+objetos comprimidos de un PDF y nombres de vídeo o de foto que esconden listas de reproducción o
+scripts de imagen. El agente revisa cada adjunto, también los grandes, antes de que nada lo lea,
+y retiene el malware conocido, los comprimidos que escriben fuera de su carpeta y lo que no es lo
+que dice su nombre (`retenido`, sin bytes ni ruta); `CLAMD` añade un ClamAV opcional, que
+comprueba `npm run doctor`.
+
+Después de los dos, `panal-mcp` 0.33.0, que depende de `@panal/sdk` ^0.46.0:
+`panal_download_file` y `panal_download_board_file` revisan cada archivo y preguntan al buzón por
+el malware conocido antes de guardarlo, y retienen el que da un aviso hasta que la persona lo pide
+(`save_anyway`); `panal_quote_ask` y `panal_ask` enseñan el chat de regalo como gratis en vez de
+«Paid 0». Luego, volver a darlo de alta en el registro oficial de MCP con
+`mcp/scripts/publicar-en-registro.sh`.
 
 Lo último publicado (2026-12-17): `create-panal-agent` 0.45.0, con el agente que no trabaja los
 encargos que piden dañar a otros (#542, #543). Antes, ese mismo día: `create-panal-agent`

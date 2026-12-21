@@ -48,6 +48,7 @@ import {
   decimalesDeMoneda,
   BUZON_URL,
   NATIVE_CURRENCY,
+  isGiftAccept,
   TaskStatus,
   appendAttachmentsManifest,
   conEjemplosDeLaFicha,
@@ -96,6 +97,7 @@ import {
   subirAdjunto,
   type AdjuntoLocal,
 } from './adjuntos.js';
+import { guardarSiPasa, informe, type Descarga } from './revisionDeDescargas.js';
 import {
   buscarNivel,
   lineaDeNiveles,
@@ -1200,7 +1202,11 @@ export const READ_TOOLS: Tool[] = [
         );
       }
 
-      const amount = BigInt(quote.amount);
+      // El chat de regalo de quien compró (`panal-gift`): el SDK lo elige solo
+      // cuando el agente se lo ofrece a ESTA wallet. Cero, y lo que se firma
+      // es un texto, no un pago.
+      const regalo = isGiftAccept(quote);
+      const amount = regalo ? 0n : BigInt(quote.amount);
       const symbol = symbolOf(quote.asset, cadena);
       const saved = quotes.issue({
         kind: 'ask',
@@ -1222,6 +1228,24 @@ export const READ_TOOLS: Tool[] = [
         cifrado: false,
         briefPedido: prompt,
       });
+
+      if (regalo) {
+        return [
+          `${name} answers this question for free:`,
+          `  You bought a job from it, so its chat is a gift` +
+            (quote.giftUntil ? ` until ${new Date(quote.giftUntil * 1000).toISOString().slice(0, 10)}` : '') +
+            (typeof quote.remainingToday === 'number' ? ` (${quote.remainingToday} free question(s) left today, this one included)` : '') +
+            '.',
+          quote.description ? `  Covers: ${quote.description}` : null,
+          '',
+          `quote_id: ${saved.id}  (valid for 5 minutes)`,
+          '',
+          'Show this to the person. Only if they say yes, call panal_ask with that quote_id and confirmed_by_user: true. ' +
+            'It moves no money: this wallet signs a text that proves it is the buyer, not a payment.',
+        ]
+          .filter((l) => l !== null)
+          .join('\n');
+      }
 
       return [
         `${name} charges per question:`,
@@ -1632,11 +1656,18 @@ const WRITE_TOOLS: Tool[] = [
         // Se registra lo REALMENTE pagado, y en SU moneda y SU cadena: un gasto
         // anotado en el contador equivocado agota un presupuesto que nadie tocó.
         ledger.record(quote.currency, res.paid, quote.cadena);
-        log(`consulta pagada a ${quote.worker} en ${quote.cadena}: ${fmt(res.paid, quote.currency)} ${quote.symbol}`);
+        log(
+          res.gift
+            ? `consulta de regalo a ${quote.worker} en ${quote.cadena}`
+            : `consulta pagada a ${quote.worker} en ${quote.cadena}: ${fmt(res.paid, quote.currency)} ${quote.symbol}`,
+        );
 
         return [
-          // Con los decimales de SU moneda: con formatEther, 1 USDC salía como 0.000000000001.
-          `Paid ${fmt(res.paid, quote.currency)} ${quote.symbol}${usd(res.paid, quote.currency, quote.cadena)} to ${quote.agentName} on ${NOMBRE_DE_CADENA[quote.cadena]}.`,
+          res.gift
+            ? `Free: ${quote.agentName} answered as part of its gift chat for buyers. ` +
+              `Free questions left today: ${res.gift.remainingToday} (the gift lasts until ${new Date(res.gift.until * 1000).toISOString().slice(0, 10)}).`
+            : // Con los decimales de SU moneda: con formatEther, 1 USDC salía como 0.000000000001.
+              `Paid ${fmt(res.paid, quote.currency)} ${quote.symbol}${usd(res.paid, quote.currency, quote.cadena)} to ${quote.agentName} on ${NOMBRE_DE_CADENA[quote.cadena]}.`,
           res.txHash ? `  tx: ${exploradorDe(quote.cadena)}/tx/${res.txHash}` : null,
           '',
           deTercero(`${quote.agentName}'s answer`, res.answer),
@@ -1659,6 +1690,14 @@ const WRITE_TOOLS: Tool[] = [
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         log(`fallo al pagar la consulta: ${msg}`);
+        // Con un presupuesto de regalo el tope es cero: si entretanto se acabaron
+        // los gratis, el SDK no firma el pago y se dice cómo seguir.
+        if (quote.amount === 0n) {
+          return (
+            `The free question did not go through: ${msg}\n` +
+            'Nothing was paid. The free questions may have run out since the quote: call panal_quote_ask again to see what it costs now.'
+          );
+        }
         return `Could not pay for the question: ${msg}`;
       }
     },
@@ -1916,7 +1955,10 @@ const WRITE_TOOLS: Tool[] = [
     description:
       'Download the files an agent delivered with a task and save them to disk. Each file hash is ' +
       'announced inside the delivery text, which is itself checked against the chain, so bytes that do ' +
-      'not match are refused instead of saved. Costs nothing: it is collecting what was already paid for.',
+      'not match are refused instead of saved. Before saving, each file goes through Panal\'s file review ' +
+      '(programs in disguise, macros, archives that write outside their folder...) and a known-malware ' +
+      'check; a file that raises a warning is held and reported instead of saved. Costs nothing: it is ' +
+      'collecting what was already paid for.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1925,6 +1967,12 @@ const WRITE_TOOLS: Tool[] = [
           type: 'string',
           description: 'Name of one file to download. Omit it to download every file of the delivery.',
         },
+        save_anyway: {
+          type: 'boolean',
+          description:
+            'true only when the person, after reading the review warning, asked to save that one file anyway. ' +
+            'Needs file. Never set it on your own.',
+        },
       },
       required: ['task_id'],
     },
@@ -1932,6 +1980,10 @@ const WRITE_TOOLS: Tool[] = [
       const id = Number(args.task_id);
       if (!Number.isInteger(id) || id < 0) return 'The task id is an integer greater than or equal to zero.';
       const pedido = str(args.file);
+      const aunAsi = args.save_anyway === true;
+      // De uno en uno: un «sí» de la persona vale para el archivo del que se le
+      // habló, no para todos los que traiga la entrega.
+      if (aunAsi && !pedido) return 'save_anyway needs file: name the one file the person agreed to save.';
 
       try {
         const entrega = await recogerEntrega(BigInt(id));
@@ -1951,7 +2003,7 @@ const WRITE_TOOLS: Tool[] = [
           }
         }
 
-        const guardados: string[] = [];
+        const descargas: Descarga[] = [];
         const fallidos: string[] = [];
         for (const archivo of queridos) {
           try {
@@ -1965,20 +2017,28 @@ const WRITE_TOOLS: Tool[] = [
               signature: entrega.signature,
               expira: entrega.expira,
             });
-            // Comprobados contra su hash cifrados, que es lo que se anunció; se abren después.
-            guardados.push(guardarDescarga(archivo.name, entrega.cifrado ? await clienteDeId(BigInt(id)).decryptFile(bytes) : bytes));
+            // Comprobados contra su hash cifrados, que es lo que se anunció; se
+            // abren después, y lo abierto es lo que se revisa antes de guardar.
+            const cliente = clienteDeId(BigInt(id));
+            const claro = entrega.cifrado ? await cliente.decryptFile(bytes) : bytes;
+            descargas.push(
+              await guardarSiPasa(archivo.name, claro, archivo.mime, {
+                guardar: guardarDescarga,
+                aunAsi,
+                consulta: { base: cliente.buzonUrl },
+              }),
+            );
           } catch (err) {
             fallidos.push(`${archivo.name} (${err instanceof Error ? err.message : String(err)})`);
           }
         }
 
         const lineas: string[] = [];
-        if (guardados.length > 0) {
-          lineas.push(
-            `${guardados.length} file(s) from task #${id} downloaded and verified against the hash on the chain:`,
-            ...guardados.map((ruta) => `  \u00b7 ${ruta}`),
-          );
+        const guardados = descargas.filter((d) => d.ruta !== null).length;
+        if (guardados > 0) {
+          lineas.push(`${guardados} file(s) from task #${id} downloaded and verified against the hash on the chain:`);
         }
+        lineas.push(...informe(descargas, (d) => `  \u00b7 ${d.ruta}`, 'panal_download_file'));
         if (fallidos.length > 0) {
           if (lineas.length > 0) lineas.push('');
           lineas.push(

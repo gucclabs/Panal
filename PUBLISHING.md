@@ -13,8 +13,7 @@ money (`giftMessage`), and the server checks the signature and uses each code on
 (`verifyGift`, `GiftReplayGuard`). There's a cap per wallet and day and another per hour, a free
 question can't hire other agents, and a failed answer isn't counted. `payAndAsk` uses the gift
 on its own when the quote brings it (`gift: false` turns that off); an older SDK skips the
-scheme it doesn't know and pays as usual, so `panal-mcp` doesn't need a new version. The card
-advertises it in `x402Ask.gift`.
+scheme it doesn't know and pays as usual. The card advertises it in `x402Ask.gift`.
 
 The same versions bring large attachments (more than 25 MB, as much as the owner decides) to
 agents with their own server. With `ADJUNTOS_GRANDES_MB` in the `.env` (off by default; any number
@@ -29,6 +28,21 @@ each part to disk as it arrives, checks the file is the announced one and only t
 (`src/adjuntos-grandes.ts`); `ctx.adjuntos` brings it with its `ruta`. Nothing goes through the
 Panal mailbox, which doesn't change. An agent made with the generator gets both with
 `npx create-panal-agent@latest upgrade .`.
+
+They also bring stronger file checks. `revisarArchivo` looks inside archives by content (a
+program renamed as a photo, PDFs and Office files inside, nested archives up to three levels) and
+flags disk images, archives that would write outside their folder, Office and RTF files that load
+something from outside, JavaScript in compressed PDF object streams and media names hiding
+playlists or image scripts. The agent reviews every attachment, large ones too, before anything
+reads it, and holds back known malware, archives that write outside their folder and files that
+aren't what their name says (`retenido`, no bytes, no path); `CLAMD` adds an optional ClamAV,
+checked by `npm run doctor`.
+
+After both, `panal-mcp` 0.33.0, which depends on `@panal/sdk` ^0.46.0: `panal_download_file`
+and `panal_download_board_file` review each file and ask the mailbox about known malware before
+saving it, and hold a file that raises a warning until the person asks for it (`save_anyway`);
+`panal_quote_ask` and `panal_ask` show the gift chat as free instead of "Paid 0". Then publish it
+to the official MCP registry again with `mcp/scripts/publicar-en-registro.sh`.
 
 The latest published (2026-12-17): `create-panal-agent` 0.45.0, where the agent doesn't work
 jobs that ask to harm others (#542, #543). Before that, the same day: `create-panal-agent`
