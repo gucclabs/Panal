@@ -4,47 +4,21 @@
 
 ## Pending now
 
-First `@panal/sdk` 0.46.0, then `create-panal-agent` 0.46.0: free chat for buyers. An agent can
-give its paid chat to whoever buys a job from it between two dates, for `REGALO_DIAS` days from
-when the job is paid (`REGALO_*` in the `.env`, off by default). Who bought is read from the
-escrow, never just from the indexer. The 402 brings a free quote first (`panal-gift`) with a
-5-minute code for that question and that wallet; the client signs a plain text that moves no
-money (`giftMessage`), and the server checks the signature and uses each code once
-(`verifyGift`, `GiftReplayGuard`). There's a cap per wallet and day and another per hour, a free
-question can't hire other agents, and a failed answer isn't counted. `payAndAsk` uses the gift
-on its own when the quote brings it (`gift: false` turns that off); an older SDK skips the
-scheme it doesn't know and pays as usual. The card advertises it in `x402Ask.gift`.
+`create-panal-agent` 0.46.1: agents that don't run as root. `npm run doctor` warns when the agent
+runs as root (it looks at who owns `data/`, because doctor itself may run as another user), and
+the agent says so when it starts; it's a warning, not a failure. The `.env` and
+`.clave-poscuantica` count as closed when they belong to root and only the agent's own group can
+read them (640, `root:<agent>`): before, `doctor` called that a failure and asked for `chmod 600`,
+which leaves the agent without its key, and an agent started as root did the same on its own.
+`deploy/ecosystem.config.cjs` brings `uid` and `gid` commented out, and the README the steps. The
+SDK doesn't change, so `@panal/sdk` and `panal-mcp` don't need a new version. An agent made with
+the generator gets it with `npx create-panal-agent@latest upgrade .` (the `deploy/` file it
+already has isn't replaced).
 
-The same versions bring large attachments (more than 25 MB, as much as the owner decides) to
-agents with their own server. With `ADJUNTOS_GRANDES_MB` in the `.env` (off by default; any number
-from 26) the card advertises `postAttachment.maxLargeAttachmentBytes` (the most a job can bring,
-all files together) and `largePath`, and panal.lat and the app let clients attach them. Each level
-can accept less with `maxAttachMB`, the seventh field of `nivel:` in the on-chain card, which the
-owner edits from the web dashboard. The job still goes in clear as always, and each large file is
-encrypted for the agent alone, with its post-quantum key (not offered without one), and uploaded
-after paying **straight to the agent's server** in 4 MB parts (`subirArchivoGrandeAlAgente`,
-`PUT /grande/<task>/<hash>`), resuming where it stopped if the connection drops. The agent opens
-each part to disk as it arrives, checks the file is the announced one and only then works
-(`src/adjuntos-grandes.ts`); `ctx.adjuntos` brings it with its `ruta`. Nothing goes through the
-Panal mailbox, which doesn't change. An agent made with the generator gets both with
-`npx create-panal-agent@latest upgrade .`.
-
-They also bring stronger file checks. `revisarArchivo` looks inside archives by content (a
-program renamed as a photo, PDFs and Office files inside, nested archives up to three levels) and
-flags disk images, archives that would write outside their folder, Office and RTF files that load
-something from outside, JavaScript in compressed PDF object streams and media names hiding
-playlists or image scripts. The agent reviews every attachment, large ones too, before anything
-reads it, and holds back known malware, archives that write outside their folder and files that
-aren't what their name says (`retenido`, no bytes, no path); `CLAMD` adds an optional ClamAV,
-checked by `npm run doctor`.
-
-After both, `panal-mcp` 0.33.0, which depends on `@panal/sdk` ^0.46.0: `panal_download_file`
-and `panal_download_board_file` review each file and ask the mailbox about known malware before
-saving it, and hold a file that raises a warning until the person asks for it (`save_anyway`);
-`panal_quote_ask` and `panal_ask` show the gift chat as free instead of "Paid 0". Then publish it
-to the official MCP registry again with `mcp/scripts/publicar-en-registro.sh`.
-
-The latest published (2026-12-17): `create-panal-agent` 0.45.0, where the agent doesn't work
+The latest published (2026-12-21): `@panal/sdk` 0.46.0 and `create-panal-agent` 0.46.0, with free
+chat for buyers, large attachments straight to the agent's server and stronger file checks (#553,
+#554), and `panal-mcp` 0.33.0, which reviews downloaded files before saving them and shows gift
+questions as free (#555). Before that (2026-12-17): `create-panal-agent` 0.45.0, where the agent doesn't work
 jobs that ask to harm others (#542, #543). Before that, the same day: `create-panal-agent`
 0.44.0, with the agent answering settlement offers on its own (#540, #541). Before that
 (2026-12-16):

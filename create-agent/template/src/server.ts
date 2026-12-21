@@ -447,6 +447,11 @@ const account = privateKeyToAccount(key as `0x${string}`);
 // clave nueva dejaría sin abrir lo cifrado para la de antes.
 // El .env lleva la clave privada: si otros usuarios del servidor lo podían leer, se cierra.
 protegerEnv();
+// Como root, un fallo en el lector de archivos o en una dependencia daría la
+// máquina entera. Solo un aviso: `npm run doctor` lo repite.
+if (process.getuid?.() === 0) {
+  console.warn('[seguridad] El agente corre como root: si alguien lograra ejecutar código en él, leería toda la máquina. Dale un usuario propio (README, «Ni como root»).');
+}
 const { semilla: postQuantumSeed, origen: origenSemilla, ruta: rutaSemilla } = semillaPoscuantica();
 if (origenSemilla === 'nueva') {
   console.log(`🔐 Clave poscuántica nueva: su semilla está en ${rutaSemilla}. Haz copia de ese archivo junto al .env.`);

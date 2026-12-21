@@ -9,7 +9,7 @@ import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { ARCHIVO_SEMILLA, envAbierto, protegerEnv, revisarSemilla, semillaPoscuantica } from '../template/src/semilla.js';
+import { ARCHIVO_SEMILLA, cerradoParaOtros, envAbierto, esGrupoPropio, protegerEnv, revisarSemilla, semillaPoscuantica } from '../template/src/semilla.js';
 
 const carpeta = () => mkdtempSync(join(tmpdir(), 'semilla-'));
 
@@ -68,4 +68,32 @@ test('un .env que leen otros usuarios se cierra al arrancar (agentes de antes de
   // Ya cerrado no hace nada, y sin archivo tampoco.
   assert.equal(protegerEnv(ruta), false);
   assert.equal(envAbierto(join(tmpdir(), 'no-existe-' + Date.now(), '.env')), null);
+});
+
+test('640 de root con el grupo propio del agente cuenta como cerrado; con otro grupo, no', () => {
+  const grupos = ['root:x:0:', 'adm:x:4:syslog,ana', 'mi-agente:x:990:', 'compartido:x:991:', 'equipo:x:992:'].join('\n');
+  const usuarios = [
+    'root:x:0:0:root:/root:/bin/bash',
+    'mi-agente:x:990:990::/nonexistent:/usr/sbin/nologin',
+    'uno:x:1001:991::/home/uno:/bin/bash',
+    'dos:x:1002:991::/home/dos:/bin/bash',
+  ].join('\n');
+  assert.equal(esGrupoPropio(990, grupos, usuarios), true);
+  assert.equal(esGrupoPropio(4, grupos, usuarios), false, 'con miembros añadidos');
+  assert.equal(esGrupoPropio(991, grupos, usuarios), false, 'principal de dos usuarios');
+  assert.equal(esGrupoPropio(992, grupos, usuarios), false, 'de nadie');
+  assert.equal(esGrupoPropio(993, grupos, usuarios), false, 'no está en /etc/group (LDAP)');
+  assert.equal(esGrupoPropio(990, null, usuarios), false, 'sin /etc/group');
+  assert.equal(esGrupoPropio(0, grupos, usuarios), false);
+
+  const propio = (gid: number) => esGrupoPropio(gid, grupos, usuarios);
+  const archivo = (mode: number, uid: number, gid: number) => cerradoParaOtros({ mode: 0o100000 | mode, uid, gid }, propio);
+  assert.equal(archivo(0o600, 990, 990), true, '600 de su dueño');
+  assert.equal(archivo(0o640, 0, 990), true, 'root:mi-agente 640');
+  assert.equal(archivo(0o640, 0, 991), false, 'root:compartido 640');
+  assert.equal(archivo(0o640, 0, 4), false, 'root:adm 640');
+  assert.equal(archivo(0o660, 0, 990), false, 'el grupo puede escribir');
+  assert.equal(archivo(0o644, 0, 990), false, 'lo leen todos');
+  assert.equal(archivo(0o640, 990, 990), false, 'del agente con su grupo: mejor 600, y el agente lo cierra solo');
+  assert.equal(archivo(0o640, 0, 0), false, 'root:root 640');
 });
