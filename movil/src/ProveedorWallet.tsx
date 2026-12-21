@@ -12,6 +12,7 @@ import { abrirFuera } from '~/lib/wallets';
 import { PIDE_FIRMA, enlaceDeVuelta, olvidarWallet, walletRecordada } from '~/lib/regreso';
 import type { Redireccion } from '~/lib/regreso';
 import Teclado from '~/componentes/Teclado';
+import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
 import { ID_LLAVERO, conectorLlavero } from '~/lib/conector';
 import { abrirSesion, caducar, cerrarSesion, idRecordado, tocar, useSesion } from '~/lib/sesion';
@@ -702,8 +703,9 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
       />
 
       {pidiendoPin && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-paper">
-          <div className="con-barra-arriba flex shrink-0 items-center justify-between px-4 pt-3">
+        <div className="fixed inset-0 z-50 isolate flex flex-col bg-paper">
+          <div className="ambiente" aria-hidden />
+          <div className="con-barra-arriba relative flex shrink-0 items-center justify-between px-4 pt-3">
             {/* Se llega aquí directo al abrir la app, así que tiene que haber
                 una salida a elegir otra wallet — o la de siempre. Sin esto, la
                 única forma de cambiar sería borrar la del llavero. */}
@@ -714,7 +716,7 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
                 setErrorPin(null);
                 abrirHoja();
               }}
-              className="pulsable tocable rounded-full px-2 py-1.5 text-[13px] font-medium text-ink-3"
+              className="pulsable tocable rounded-full px-2.5 text-[13.5px] font-medium text-ink-2"
             >
               {T.hojaWallet.usarOtra}
             </button>
@@ -726,7 +728,7 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
               <button
                 type="button"
                 onClick={() => setOlvidado(true)}
-                className="pulsable tocable rounded-full px-2 py-1.5 text-[12.5px] font-medium text-ink-3"
+                className="pulsable tocable rounded-full px-2.5 text-[13.5px] font-medium text-ink-2"
               >
                 {T.olvidado.enlace}
               </button>
@@ -737,10 +739,10 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
                   setAbriendo(null);
                   setErrorPin(null);
                 }}
-                className="pulsable tocable flex h-9 w-9 items-center justify-center rounded-full border border-line"
+                className="pulsable redondo"
                 aria-label={T.comun.cerrar}
               >
-                <Icono nombre="cerrar" tamano={15} color="#C8C3DC" grosor={1.9} />
+                <Icono nombre="cerrar" tamano={16} color="#CBC6DF" grosor={2} />
               </button>
             )}
           </div>
@@ -762,39 +764,36 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
           fuera la cierra sin más (se volverá a ofrecer); «Ahora no» la cierra
           para siempre, y desde el llavero se puede activar igual. */}
       {ofreciendoHuella && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-[rgba(12,10,18,.72)]">
-          <button type="button" aria-label={T.comun.cerrar} className="grow" onClick={() => cerrarOferta(false, false)} />
-          <div className="aparecer con-barra-abajo rounded-t-[22px] border-t border-line bg-cream px-5 pt-2.5 shadow-hoja">
-            <div className="mx-auto mb-5 h-1 w-[38px] rounded-full bg-line" />
+        <div className="fixed inset-0 z-50 flex flex-col justify-end">
+          <button
+            type="button"
+            aria-label={T.comun.cerrar}
+            className="velo absolute inset-0 bg-[rgba(8,6,14,.72)]"
+            onClick={() => cerrarOferta(false, false)}
+          />
+          <div className="hoja-sube con-barra-abajo relative rounded-t-[28px] border-t border-[rgba(183,168,252,.2)] bg-[#1A1728] px-5 pt-3 shadow-hoja">
+            <div className="mx-auto mb-6 h-[5px] w-11 rounded-full bg-[#3A3353]" />
             <div className="flex flex-col items-center text-center">
-              <span className="relative flex h-16 w-16 items-center justify-center">
-                <span className="absolute inset-0 rounded-full bg-honey/20 blur-xl" aria-hidden />
-                <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-honey-line bg-honey-soft">
-                  <Icono nombre="huella" tamano={34} color="#E29A2E" grosor={1.6} />
-                </span>
+              <span className="relative">
+                <span className="absolute inset-0 rounded-full bg-monad/30 blur-2xl" aria-hidden />
+                <Celda icono="huella" tamano={84} className="brotar" />
               </span>
-              <h2 className="mt-4 font-display text-[21px] font-semibold -tracking-[0.015em]">
-                {T.huella.ofrecerTitulo}
-              </h2>
-              <p className="mt-2 max-w-[320px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">
-                {T.huella.ofrecerTexto}
-              </p>
-              <p className="mt-2 max-w-[320px] text-pretty text-[12px] leading-[1.5] text-ink-3">
-                {T.huella.ofrecerPie}
-              </p>
+              <h2 className="mt-4 font-display text-[23px] font-semibold -tracking-[0.02em]">{T.huella.ofrecerTitulo}</h2>
+              <p className="mt-2 max-w-[320px] text-pretty text-[14px] leading-[1.55] text-ink-2">{T.huella.ofrecerTexto}</p>
+              <p className="mt-2 max-w-[320px] text-pretty text-[12.5px] leading-[1.5] text-ink-3">{T.huella.ofrecerPie}</p>
             </div>
             <button
               type="button"
               onClick={() => cerrarOferta(true, false)}
-              className="pulsable mt-6 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-honey text-[15px] font-semibold text-[#1B1814]"
+              className="pulsable boton boton-miel boton-grande mt-6"
             >
-              <Icono nombre="huella" tamano={18} color="#1B1814" grosor={2} />
+              <Icono nombre="huella" tamano={19} color="#14111E" grosor={2} />
               {T.huella.activar}
             </button>
             <button
               type="button"
               onClick={() => cerrarOferta(false, true)}
-              className="pulsable tocable mt-1.5 w-full rounded-full py-3 text-[14px] font-medium text-ink-3"
+              className="pulsable tocable mt-1.5 w-full rounded-full py-3 text-[14px] font-medium text-ink-2"
             >
               {T.huella.ahoraNo}
             </button>

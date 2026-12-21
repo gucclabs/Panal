@@ -2,12 +2,16 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
-import { usePanalAgents } from '@/hooks/usePanalAgents';
+import { marcaDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import { listarHilos } from '@/lib/historial';
 import { encargosDelCliente, fusionarBandeja, ESTADO } from '@/lib/conversaciones';
 import type { ResumenConversacion } from '@/lib/conversaciones';
 import { currencySymbol } from '@/contracts/config';
 import { getTaskBrief } from '@/lib/taskBriefs';
+import { CabeceraPestana } from '~/componentes/Cabecera';
+import Enlace from '~/componentes/Enlace';
+import Sello from '~/componentes/Sello';
+import type { EstadoVisual } from '~/lib/estados';
 import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
 import Arranque from '~/pantallas/Arranque';
@@ -36,7 +40,8 @@ export default function Chats(): React.ReactElement {
   const { tasks } = useMyTasks();
 
   /**
-   * Dirección → nombre, para poner en la bandeja a quién le hablas.
+   * Dirección → nombre y logo, para poner en la bandeja a quién le hablas: con
+   * su cara, la misma del mercado, se encuentra una conversación sin leer.
    *
    * Sale del MISMO `usePanalAgents` que el mercado, y eso importa: es una sola
    * petición al catálogo del indexador, compartida por react-query entre las
@@ -49,8 +54,8 @@ export default function Chats(): React.ReactElement {
    */
   const { agents } = usePanalAgents();
   const nombres = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const a of agents) m.set(a.workerAddress.toLowerCase(), a.name);
+    const m = new Map<string, { nombre: string; logo?: string }>();
+    for (const a of agents) m.set(a.workerAddress.toLowerCase(), { nombre: a.name, logo: marcaDe(a).logo });
     return m;
   }, [agents]);
 
@@ -68,45 +73,41 @@ export default function Chats(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
-        <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">
-          {T.chats.titulo}
-        </h1>
-        <div className="flex items-center gap-2">
+      <CabeceraPestana titulo={T.chats.titulo}>
         <Menu />
         <Link
           to="/mercado"
           aria-label={T.chats.buscarAgente}
-          className="pulsable flex h-11 w-11 items-center justify-center rounded-full bg-miel shadow-miel"
+          className="pulsable boton boton-miel !h-11 !w-11 !p-0"
         >
           <Icono nombre="mas" tamano={19} color="#14111E" grosor={2.2} />
         </Link>
-        </div>
-      </header>
+      </CabeceraPestana>
 
       {/* El archivo casi lleno, dicho aquí: desde que no es una pestaña, es la
           pantalla que se abre siempre la que tiene que avisar. Pasado el tope
           se pierden los briefs más viejos sin preguntar. */}
       {lleno.apretado && (
-        <Link
-          to="/archivo"
-          className="pulsable mx-5 mb-2 flex shrink-0 items-center gap-3 rounded-[14px] border border-honey-line bg-honey-soft p-3"
-        >
-          <Icono nombre="carpeta" tamano={18} color="#E29A2E" className="shrink-0" />
-          <span className="min-w-0 grow">
-            <span className="block text-[13px] font-semibold text-honey">{T.chats.archivoLlenoTitulo}</span>
-            <span className="mt-0.5 block text-[11.5px] leading-[1.45] text-ink-2">
-              {T.chats.archivoLlenoTexto(lleno.briefs, lleno.briefsTope)}
-            </span>
-          </span>
-          <Icono nombre="atras" tamano={14} color="#E29A2E" className="rotate-180 shrink-0" />
-        </Link>
+        <div className="shrink-0 px-4 pb-3">
+          <Enlace
+            a="/archivo"
+            tono="miel"
+            icono="carpeta"
+            titulo={T.chats.archivoLlenoTitulo}
+            pie={T.chats.archivoLlenoTexto(lleno.briefs, lleno.briefsTope)}
+          />
+        </div>
       )}
 
-      <ul className="min-h-0 grow overflow-y-auto px-3 pb-3">
+      <ul className="en-cascada min-h-0 grow overflow-y-auto px-2 pb-3">
         {conversaciones.map((c) => (
           <li key={c.agente}>
-            <Fila conversacion={c} nombre={nombres.get(c.agente.toLowerCase()) ?? null} T={T} />
+            <Fila
+              conversacion={c}
+              nombre={nombres.get(c.agente.toLowerCase())?.nombre ?? null}
+              logo={nombres.get(c.agente.toLowerCase())?.logo}
+              T={T}
+            />
           </li>
         ))}
       </ul>
@@ -117,11 +118,13 @@ export default function Chats(): React.ReactElement {
 function Fila({
   conversacion,
   nombre,
+  logo,
   T,
 }: {
   conversacion: ResumenConversacion;
   /** El del catálogo, o `null` si ese agente no está: entonces, la dirección. */
   nombre: string | null;
+  logo?: string;
   T: Textos;
 }): React.ReactElement {
   const { adelanto, agente, abiertos } = conversacion;
@@ -133,33 +136,31 @@ function Fila({
       : (adelanto.encargo.brief ?? T.chats.encargoNumero(numeroVisible(BigInt(adelanto.encargo.id))));
 
   // Un encargo entregado pide algo de ti; uno abierto solo espera.
-  const chip =
-    adelanto.clase === 'encargo' && adelanto.encargo.estado === ESTADO.Entregado
-      ? { texto: T.chats.entregado, color: 'text-olive', borde: 'border-olive/35' }
-      : abiertos > 0
-        ? { texto: T.chats.enMarcha, color: 'text-honey', borde: 'border-honey/35' }
-        : null;
+  const teToca = adelanto.clase === 'encargo' && adelanto.encargo.estado === ESTADO.Entregado;
+  const sello: { texto: string; estado: EstadoVisual } | null = teToca
+    ? { texto: T.chats.entregado, estado: 'entregado' }
+    : abiertos > 0
+      ? { texto: T.chats.enMarcha, estado: 'enCurso' }
+      : null;
 
   return (
-    <Link to={`/chat/${agente}`} className="pulsable flex gap-3 rounded-[14px] p-2.5">
+    <Link to={`/chat/${agente}`} className="pulsable flex items-center gap-3.5 rounded-[18px] px-3 py-1 active:bg-[rgba(183,168,252,.07)]">
       {/* La semilla sigue siendo la DIRECCIÓN y no el nombre: es lo que fija el
           color del hexágono, y atarlo al nombre haría que un agente cambiara de
           color al renombrarse, o que dos con el mismo nombre salieran iguales. */}
-      <Hexagono semilla={agente} inicial={comoSeLlama.slice(0, 1)} tamano={42} />
-      <div className="min-w-0 grow">
+      <Hexagono semilla={agente} inicial={comoSeLlama.slice(0, 1)} tamano={52} logo={logo} />
+      <div className="min-w-0 grow border-b border-[rgba(183,168,252,.09)] py-3">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-[15px] font-semibold">{comoSeLlama}</p>
-          <span className="shrink-0 font-mono text-[11px] text-ink-3">
+          <p className="truncate text-[16px] font-semibold">{comoSeLlama}</p>
+          <span className={`shrink-0 text-[12px] ${teToca ? 'font-semibold text-[#F1BE68]' : 'text-ink-3'}`}>
             {formatoCuando(conversacion.cuando)}
           </span>
         </div>
-        <p className="mt-0.5 truncate text-[13px] leading-[1.45] text-ink-2">{texto}</p>
-        {chip && (
-          <span
-            className={`mt-1.5 inline-block rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${chip.color} ${chip.borde}`}
-          >
-            {chip.texto}
-          </span>
+        <p className="mt-0.5 truncate text-[13.5px] leading-[1.45] text-ink-2">{texto}</p>
+        {sello && (
+          <div className="mt-2 flex">
+            <Sello estado={sello.estado}>{sello.texto}</Sello>
+          </div>
         )}
       </div>
     </Link>

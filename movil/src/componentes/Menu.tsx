@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain } from '@/contracts/config';
+import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
+import { Interruptor } from '~/componentes/PiezasDeHoja';
 import type { NombreIcono } from '~/componentes/Icono';
 import { avisosEncendidos, encenderAvisos, hayAvisos, pedirPermiso } from '~/lib/avisos';
 import { useSesion } from '~/lib/sesion';
@@ -49,9 +51,9 @@ export default function Menu(): React.ReactElement {
         type="button"
         onClick={() => setAbierto(true)}
         aria-label={lleno ? `${T.comun.menu} · ${T.menu.archivoCasiLleno}` : T.comun.menu}
-        className="pulsable tocable relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line"
+        className="pulsable redondo relative"
       >
-        <Icono nombre="menu" tamano={18} color="#C8C3DC" grosor={1.9} />
+        <Icono nombre="menu" tamano={18} color="#CBC6DF" grosor={1.9} />
         {lleno && <span className="absolute right-[7px] top-[7px] h-2.5 w-2.5 rounded-full border-2 border-paper bg-honey" />}
       </button>
 
@@ -108,53 +110,43 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
       <button
         type="button"
         aria-label={T.comun.cerrar}
-        className="absolute inset-0 bg-[rgba(12,10,18,.45)]"
+        className="velo absolute inset-0 bg-[rgba(10,8,16,.62)]"
         onClick={onCerrar}
       />
 
-      <div className="con-barra-arriba pointer-events-none absolute inset-x-0 top-0 flex justify-end px-4 pt-[52px]">
-        <div className="pointer-events-auto w-[270px] overflow-hidden rounded-[16px] border border-line bg-cream shadow-hoja">
+      <div className="con-barra-arriba pointer-events-none absolute inset-x-0 top-0 flex justify-end px-4 pt-[60px]">
+        <div className="desplegado pointer-events-auto flex max-h-[calc(100vh-96px)] w-[300px] flex-col overflow-y-auto rounded-[24px] border border-[rgba(183,168,252,.18)] bg-[#1A1728] shadow-hoja">
           {/* La wallet primero: es lo que decide si el resto se puede usar. */}
-          <div className="border-b border-line px-4 py-3.5">
-            {connected ? (
-              <>
-                {/* El NOMBRE primero cuando lo hay. Con varias wallets en el
-                    llavero, cuatro direcciones cortadas no se distinguen de un
-                    vistazo, y ésta es la línea que contesta con cuál se paga. */}
-                {sesion.wallet ? (
-                  <p className="truncate text-[13.5px] font-semibold">{sesion.wallet.nombre}</p>
-                ) : null}
-                <p
-                  className={`font-mono text-[13px] ${
-                    sesion.wallet ? 'mt-0.5 text-ink-3' : 'font-medium'
-                  }`}
-                >
-                  {addressShort}
-                </p>
-                <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-ink-3">
-                  <Icono
-                    nombre={sesion.abierta ? 'llave' : 'eslabon'}
-                    tamano={12}
-                    color={sesion.abierta ? '#E29A2E' : '#948DAE'}
-                  />
-                  {sesion.abierta ? T.menu.firmaAqui : T.menu.firmaFuera}
-                </p>
-              </>
-            ) : (
-              <p className="text-[13px] text-ink-2">{T.menu.sinWallet}</p>
-            )}
+          <div className="m-2 rounded-[18px] bg-gradient-to-br from-[#33295C] to-[#221C3A] p-3.5">
+            <div className="flex items-center gap-3">
+              <Celda icono={!connected ? 'cartera' : sesion.abierta ? 'llave' : 'eslabon'} tamano={42} color={sesion.abierta ? '#E9A53A' : '#A894FF'} llena={connected} />
+              <div className="min-w-0 grow">
+                {connected ? (
+                  <>
+                    {/* El NOMBRE primero cuando lo hay. Con varias wallets en el
+                        llavero, cuatro direcciones cortadas no se distinguen de un
+                        vistazo, y ésta es la línea que contesta con cuál se paga. */}
+                    {sesion.wallet ? <p className="truncate font-display text-[16px] font-semibold">{sesion.wallet.nombre}</p> : null}
+                    <p className={`font-mono text-[13px] ${sesion.wallet ? 'text-ink-2' : 'font-medium'}`}>{addressShort}</p>
+                    <p className="mt-0.5 text-[12px] text-ink-3">{sesion.abierta ? T.menu.firmaAqui : T.menu.firmaFuera}</p>
+                  </>
+                ) : (
+                  <p className="text-[13.5px] leading-[1.45] text-ink-2">{T.menu.sinWallet}</p>
+                )}
+              </div>
+            </div>
             {connected ? (
               // Dos botones y no uno. Antes solo estaba «Desconectar», y para
               // cambiarse había que pulsarlo: un botón que dice que te saca de
               // la app no es donde se busca «quiero pagar con la otra».
-              <div className="mt-2.5 flex gap-2">
+              <div className="mt-3 flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     onCerrar();
                     cambiar();
                   }}
-                  className="pulsable grow basis-0 rounded-full border border-honey-line bg-honey-soft py-2 text-[12.5px] font-semibold text-honey"
+                  className="pulsable boton boton-violeta boton-chico grow basis-0"
                 >
                   {T.menu.cambiarWallet}
                 </button>
@@ -164,7 +156,7 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
                     onCerrar();
                     disconnect();
                   }}
-                  className="pulsable grow basis-0 rounded-full border border-line py-2 text-[12.5px] font-medium text-ink-2"
+                  className="pulsable boton boton-linea boton-chico grow basis-0"
                 >
                   {T.comun.desconectar}
                 </button>
@@ -176,7 +168,7 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
                   onCerrar();
                   connect();
                 }}
-                className="pulsable mt-2.5 w-full rounded-full border border-line py-2 text-[12.5px] font-medium text-ink-2"
+                className="pulsable boton boton-miel mt-3 w-full"
               >
                 {T.comun.conectarWallet}
               </button>
@@ -198,18 +190,18 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
                     // justo la pantalla que la persona acaba de cambiar.
                     onCerrar();
                   }}
-                  className="pulsable flex w-full items-center gap-3 border-t border-line px-4 py-3 text-left"
+                  className="pulsable flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
                 >
-                  <span className="grow text-[13.5px]">{i.nombre}</span>
-                  {i.codigo === idioma && <Icono nombre="check" tamano={15} color="#92A268" grosor={2.4} />}
+                  <span className="grow text-[14.5px] font-medium">{i.nombre}</span>
+                  {i.codigo === idioma && <Icono nombre="check" tamano={15} color="#A2B972" grosor={2.4} />}
                 </button>
               ))}
               <button
                 type="button"
                 onClick={() => setEligiendoIdioma(false)}
-                className="pulsable flex w-full items-center gap-3 border-t border-line px-4 py-3 text-left"
+                className="pulsable flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
               >
-                <Icono nombre="atras" tamano={15} color="#948DAE" className="shrink-0" />
+                <Icono nombre="atras" tamano={15} color="#A39CBD" className="shrink-0" />
                 <span className="grow text-[13.5px] text-ink-2">{T.comun.atras}</span>
               </button>
             </>
@@ -230,10 +222,10 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
           <button
             type="button"
             onClick={() => setEligiendoIdioma(true)}
-            className="pulsable flex w-full items-center gap-3 border-t border-line px-4 py-3 text-left"
+            className="pulsable flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
           >
-            <Icono nombre="hoja" tamano={17} color="#948DAE" className="shrink-0" />
-            <span className="grow text-[13.5px]">{T.menu.idioma}</span>
+            <Celda icono="mundo" tamano={32} />
+            <span className="grow text-[14.5px] font-medium">{T.menu.idioma}</span>
             <span className="shrink-0 text-[12.5px] text-ink-3">
               {IDIOMAS.find((i) => i.codigo === idioma)?.nombre}
             </span>
@@ -245,10 +237,10 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
             <button
               type="button"
               onClick={() => void cambiarAvisos()}
-              className="pulsable flex w-full items-center gap-3 border-t border-line px-4 py-3 text-left"
+              className="pulsable flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
             >
-              <Icono nombre="reloj" tamano={17} color="#948DAE" className="shrink-0" />
-              <span className="grow text-[13.5px]">{T.menu.avisos}</span>
+              <Celda icono="campana" tamano={32} />
+              <span className="grow text-[14.5px] font-medium">{T.menu.avisos}</span>
               <Interruptor encendido={avisos} />
             </button>
           )}
@@ -257,9 +249,9 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
             </>
           )}
 
-          <div className="border-t border-line px-4 py-3">
-            <p className="text-[11px] text-ink-3">{T.menu.red(activeChain.name, activeChain.id)}</p>
-            <p className="mt-0.5 text-[11px] text-ink-3">{version(T)}</p>
+          <div className="mt-2 border-t border-[rgba(183,168,252,.1)] px-4 py-3.5">
+            <p className="text-[12px] text-ink-3">{T.menu.red(activeChain.name, activeChain.id)}</p>
+            <p className="mt-0.5 text-[12px] text-ink-3">{version(T)}</p>
 
             {/* Solo cuando de verdad hay una más nueva. No hay «estás al día»:
                 una línea que aparece siempre deja de leerse, y entonces no se
@@ -270,17 +262,17 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
                 licencia MIT cubre el código, no el nombre ni el logo. Son dos
                 frases, cada una en su línea (el texto lleva un salto): seguidas,
                 el panel las partía por la mitad y la segunda parecía cortada. */}
-            <p className="mt-2 whitespace-pre-line text-[10.5px] leading-snug text-ink-3">{T.menu.propiedad}</p>
+            <p className="mt-2 whitespace-pre-line text-[12px] leading-snug text-ink-3">{T.menu.propiedad}</p>
 
             {/* Con www delante a propósito: el WebView ya se llama panal.lat, y
                 una dirección de ese mismo dominio se abriría dentro de la app
                 como una ruta suya. Con www sale al navegador y el 301 la deja
                 en panal.lat. */}
-            <p className="mt-1.5 flex gap-3 text-[11px]">
-              <button type="button" onClick={() => abrirFuera('https://www.panal.lat/terms')} className="pulsable text-ink-3 underline underline-offset-2">
+            <p className="mt-2.5 flex gap-4 text-[12.5px]">
+              <button type="button" onClick={() => abrirFuera('https://www.panal.lat/terms')} className="pulsable tocable font-medium text-monad-mist">
                 {T.menu.terminos}
               </button>
-              <button type="button" onClick={() => abrirFuera('https://www.panal.lat/privacy')} className="pulsable text-ink-3 underline underline-offset-2">
+              <button type="button" onClick={() => abrirFuera('https://www.panal.lat/privacy')} className="pulsable tocable font-medium text-monad-mist">
                 {T.menu.privacidad}
               </button>
             </p>
@@ -333,7 +325,7 @@ function LineaVersion({
       target="_blank"
       rel="noopener noreferrer"
       onClick={onCerrar}
-      className="pulsable mt-2 flex items-center gap-1.5 text-[11.5px] font-semibold text-honey"
+      className="pulsable mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-honey"
     >
       <Icono nombre="bajar" tamano={13} color="#E29A2E" grosor={2} className="shrink-0" />
       {texto}
@@ -345,12 +337,12 @@ function LineaVersion({
   if (estado.fase === 'bajando') {
     return (
       <div className="mt-2" role="status" aria-live="polite">
-        <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-honey">
+        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-honey">
           <Icono nombre="bajar" tamano={13} color="#E29A2E" grosor={2} className="shrink-0" />
           <span className="grow">{T.menu.descargando(version)}</span>
           {estado.pct !== null && <span className="shrink-0 tabular-nums">{estado.pct} %</span>}
         </p>
-        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/30">
           <div
             className={`h-full rounded-full bg-honey transition-[width] ${estado.pct === null ? 'w-1/3 animate-pulse' : ''}`}
             style={estado.pct === null ? undefined : { width: `${estado.pct}%` }}
@@ -365,16 +357,16 @@ function LineaVersion({
       <button
         type="button"
         onClick={instalar}
-        className="pulsable mt-2 flex items-center gap-1.5 text-left text-[11.5px] font-semibold text-honey"
+        className="pulsable boton boton-miel boton-chico mt-3 w-full"
       >
-        <Icono nombre="bajar" tamano={13} color="#E29A2E" grosor={2} className="shrink-0" />
+        <Icono nombre="bajar" tamano={14} color="#14111E" grosor={2.4} className="shrink-0" />
         {T.menu.lista(version)} · {T.menu.actualizar}
       </button>
     );
   }
 
   if (estado.fase === 'error' && estado.motivo === 'noEsNuestra') {
-    return <p className="mt-2 text-[11.5px] leading-snug text-terra">{T.menu.noEsNuestra}</p>;
+    return <p className="mt-2 text-[12.5px] leading-snug text-terra">{T.menu.noEsNuestra}</p>;
   }
 
   if (estado.fase === 'error') {
@@ -383,9 +375,9 @@ function LineaVersion({
         <button
           type="button"
           onClick={descargar}
-          className="pulsable mt-2 flex w-full items-start gap-1.5 text-left text-[11.5px] leading-snug text-terra"
+          className="pulsable mt-2 flex w-full items-start gap-1.5 text-left text-[12.5px] leading-snug text-terra"
         >
-          <Icono nombre="bajar" tamano={13} color="#C9653B" grosor={2} className="mt-px shrink-0" />
+          <Icono nombre="bajar" tamano={13} color="#E0805A" grosor={2} className="mt-px shrink-0" />
           {T.menu.falloDescarga}
         </button>
         {conNavegador(T.menu.conNavegador)}
@@ -397,9 +389,9 @@ function LineaVersion({
     <button
       type="button"
       onClick={descargar}
-      className="pulsable mt-2 flex items-center gap-1.5 text-left text-[11.5px] font-semibold text-honey"
+      className="pulsable boton boton-miel boton-chico mt-3 w-full"
     >
-      <Icono nombre="bajar" tamano={13} color="#E29A2E" grosor={2} className="shrink-0" />
+      <Icono nombre="bajar" tamano={14} color="#14111E" grosor={2.4} className="shrink-0" />
       {T.menu.hayVersion(version)} · {T.menu.descargar}
     </button>
   );
@@ -418,11 +410,11 @@ function Fila({
     <button
       type="button"
       onClick={onClick}
-      className="pulsable flex w-full items-center gap-3 border-t border-line px-4 py-3 text-left first:border-t-0"
+      className="pulsable flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
     >
-      <Icono nombre={icono} tamano={17} color="#948DAE" className="shrink-0" />
-      <span className="grow text-[13.5px]">{texto}</span>
-      <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180" />
+      <Celda icono={icono} tamano={32} />
+      <span className="grow text-[14.5px] font-medium">{texto}</span>
+      <Icono nombre="atras" tamano={13} color="#A39CBD" className="rotate-180" />
     </button>
   );
 }
@@ -437,35 +429,18 @@ function FilaArchivo({ onClick, T }: { onClick: () => void; T: Textos }): React.
     <button
       type="button"
       onClick={onClick}
-      className="pulsable flex w-full items-center gap-3 px-4 py-3 text-left"
+      className="pulsable flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
     >
-      <Icono nombre="carpeta" tamano={17} color={s.apretado ? '#E29A2E' : '#948DAE'} className="shrink-0" />
+      <Celda icono="carpeta" tamano={32} color={s.apretado ? '#E9A53A' : '#A894FF'} />
       <span className="min-w-0 grow">
-        <span className="block text-[13.5px]">{T.pestanas.archivo}</span>
-        <span className={`block text-[11px] ${s.apretado ? 'text-honey' : 'text-ink-3'}`}>
+        <span className="block text-[14.5px] font-medium">{T.pestanas.archivo}</span>
+        <span className={`block text-[12px] ${s.apretado ? 'text-honey' : 'text-ink-3'}`}>
           {s.apretado ? T.menu.archivoLleno(s.briefs, s.briefsTope) : T.menu.archivoPie(s.briefs, s.briefsTope)}
         </span>
       </span>
       {s.apretado && <span className="h-2 w-2 shrink-0 rounded-full bg-honey" />}
-      <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180" />
+      <Icono nombre="atras" tamano={13} color="#A39CBD" className="rotate-180" />
     </button>
-  );
-}
-
-/** `block` porque un `<span>` es en línea y sin él la altura no se aplica. */
-function Interruptor({ encendido }: { encendido: boolean }): React.ReactElement {
-  return (
-    <span
-      className={`block h-6 w-[42px] shrink-0 rounded-full p-0.5 transition-colors ${
-        encendido ? 'bg-olive' : 'bg-line'
-      }`}
-    >
-      <span
-        className={`block h-5 w-5 rounded-full bg-cream transition-transform ${
-          encendido ? 'translate-x-[18px]' : ''
-        }`}
-      />
-    </span>
   );
 }
 

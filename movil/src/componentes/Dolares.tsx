@@ -42,11 +42,11 @@ export default function Dolares({
   const d = enDolares(wei, simbolo, precios, ahora);
   if (!d) {
     if (!avisarSinPrecio) return null;
-    return <span className={`text-[11.5px] text-ink-3 ${className}`}>{T.comun.sinPrecioDolares}</span>;
+    return <span className={`text-[12px] text-ink-3 ${className}`}>{T.comun.sinPrecioDolares}</span>;
   }
   return (
     <span
-      className={`font-mono text-[11.5px] text-ink-3 ${className}`}
+      className={`text-[12px] text-ink-3 ${className}`}
       title={T.comun.precioDeHace(Math.max(0, ahora - d.actualizado), FUENTE[d.fuente])}
     >
       {/* Por debajo de un céntimo, «≈ < $0.000001» no le dice nada a nadie:

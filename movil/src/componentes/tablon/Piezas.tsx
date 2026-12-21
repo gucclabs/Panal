@@ -16,11 +16,14 @@ export function Importe({
   wei,
   moneda,
   alineado = 'derecha',
+  grande = false,
   cadena,
 }: {
   wei: bigint;
   moneda: Address;
   alineado?: 'derecha' | 'izquierda';
+  /** La cifra de la tarjeta, no la de una fila. */
+  grande?: boolean;
   /** La del encargo; sin ella, la del tablón que se mira. La nativa es MON en Monad y ETH en Base. */
   cadena?: number;
 }) {
@@ -28,8 +31,8 @@ export function Importe({
   const simbolo = simboloDe(moneda, cadena ?? delTablon);
   return (
     <span className={`flex shrink-0 flex-col ${alineado === 'derecha' ? 'items-end' : 'items-start'}`}>
-      <bdi className="font-mono text-[14px] font-semibold text-ink">
-        {monto(wei, simbolo)} {simbolo}
+      <bdi className={`font-display font-semibold text-ink ${grande ? 'text-[24px] leading-none -tracking-[0.02em]' : 'text-[15px]'}`}>
+        {monto(wei, simbolo)} <span className={grande ? 'text-[15px] tracking-normal text-ink-2' : ''}>{simbolo}</span>
       </bdi>
       <Dolares wei={wei} simbolo={simbolo} />
     </span>
@@ -39,11 +42,11 @@ export function Importe({
 export function Etiqueta({ children, tono = 'gris' }: { children: ReactNode; tono?: 'gris' | 'miel' | 'oliva' }) {
   const estilo =
     tono === 'miel'
-      ? 'border-honey-line bg-honey-soft text-honey'
+      ? 'border-monad/45 bg-monad/15 text-monad-mist'
       : tono === 'oliva'
-        ? 'border-olive/30 bg-olive/10 text-olive'
-        : 'border-line bg-sand text-ink-2';
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${estilo}`}>{children}</span>;
+        ? 'border-olive/35 bg-olive/10 text-olive'
+        : 'border-[rgba(183,168,252,.16)] bg-[rgba(183,168,252,.07)] text-ink-2';
+  return <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[12px] font-medium leading-none ${estilo}`}>{children}</span>;
 }
 
 export function Categoria({ numero }: { numero: number }) {
@@ -65,13 +68,13 @@ export function Accion({
   tono?: 'linea' | 'miel' | 'peligro';
 }) {
   const estilo =
-    tono === 'miel' ? 'bg-honey text-[#1B1814]' : tono === 'peligro' ? 'border border-terra/40 text-terra' : 'border border-line text-ink-2';
+    tono === 'miel' ? 'boton-miel' : tono === 'peligro' ? 'boton-peligro-linea' : 'boton-linea';
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`pulsable inline-flex h-9 items-center justify-center rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-40 ${estilo}`}
+      className={`pulsable boton !min-h-[40px] !px-4 !text-[13px] ${estilo}`}
     >
       {children}
     </button>

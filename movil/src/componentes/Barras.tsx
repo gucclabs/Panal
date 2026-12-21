@@ -32,20 +32,20 @@ export default function Barras({ cuentas }: { cuentas: Cuentas }): React.ReactEl
   const conDatos = barras.filter((b) => b.neto > 0n).length;
 
   return (
-    <div className="shrink-0 rounded-[18px] border border-line bg-cream p-[18px]">
+    <div className="tarjeta shrink-0 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[13px] font-semibold">{T.informe.grafico}</p>
-        <p className="shrink-0 font-mono text-[12px] text-ink-3">{montoCuadro(mayor, cuentas.moneda)}</p>
+        <h2 className="font-display text-[17px] font-semibold">{T.informe.grafico}</h2>
+        <p className="shrink-0 text-[12px] text-ink-3">{montoCuadro(mayor, cuentas.moneda)}</p>
       </div>
 
       {/* `items-end` para que crezcan desde abajo, que es de donde crece el
-          dinero. `h-[96px]` fijo: sin altura la barra al 100 % no tiene contra
+          dinero. `h-[120px]` fijo: sin altura la barra al 100 % no tiene contra
           qué medirse y todas salen del mismo tamaño. */}
-      <div className="mt-3.5 flex h-[96px] items-end gap-1.5">
+      <div className="mt-4 flex h-[120px] items-end gap-1.5 border-b border-[rgba(183,168,252,.16)]">
         {barras.map((b) => (
           <div key={b.clave} className="flex h-full grow basis-0 flex-col justify-end">
             <div
-              className={`w-full rounded-t-[4px] ${b.neto > 0n ? 'bg-honey' : 'bg-line'}`}
+              className={`crecer w-full rounded-t-[5px] ${b.neto > 0n ? 'bg-gradient-to-t from-monad to-[#B7A8FC]' : 'bg-[#3A3353]'}`}
               style={{
                 // Mínimo de 2 px para que un mes vacío se vea como una raya y
                 // no como un hueco: un hueco parece que falta el dato.
@@ -61,7 +61,7 @@ export default function Barras({ cuentas }: { cuentas: Cuentas }): React.ReactEl
           <p
             key={b.clave}
             className={`grow basis-0 text-center text-[10.5px] ${
-              b.neto > 0n ? 'text-ink-3' : 'text-line'
+              b.neto > 0n ? 'text-ink-2' : 'text-ink-3'
             }`}
           >
             {mesCorto(b.anio, b.mes)}
@@ -69,7 +69,7 @@ export default function Barras({ cuentas }: { cuentas: Cuentas }): React.ReactEl
         ))}
       </div>
 
-      <p className="mt-3 border-t border-line pt-3 text-[11.5px] leading-[1.5] text-ink-3">
+      <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">
         {conDatos < 2
           ? T.informe.unSoloMes
           : v === null || Math.abs(v) < 0.005
@@ -78,7 +78,7 @@ export default function Barras({ cuentas }: { cuentas: Cuentas }): React.ReactEl
               ? T.informe.subio(pct(v))
               : T.informe.bajo(pct(-v))}
       </p>
-      <p className="mt-1 text-[11.5px] leading-[1.5] text-ink-3">
+      <p className="mt-1 text-[12px] leading-[1.5] text-ink-3">
         {T.informe.graficoPie(cuentas.moneda)}
       </p>
     </div>

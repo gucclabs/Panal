@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useSignMessage } from 'wagmi';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { cadenaDeTarea, simboloEn } from '@/contracts/config';
 import { ESTADO } from '@/lib/conversaciones';
 import type { EncargoEnHilo } from '@/lib/conversaciones';
+import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
+import { InsigniaDeCadena } from '~/componentes/Cadenas';
+import CaminoDelEncargo from '~/componentes/CaminoDelEncargo';
+import Celda from '~/componentes/Celda';
+import Enlace from '~/componentes/Enlace';
+import Plegable from '~/componentes/Plegable';
+import Sello from '~/componentes/Sello';
+import { Panal } from '~/componentes/Vacio';
+import { Cargando } from '~/componentes/VistoBueno';
+import { estadoDelEscrow } from '~/lib/estados';
 import HojaRevisar from '~/componentes/HojaRevisar';
 import AccionDelEncargo from '~/componentes/AccionDelEncargo';
 import PactoYPlazo from '~/componentes/PactoYPlazo';
@@ -78,13 +88,13 @@ import { numeroVisible, quePuede } from '@/lib/escrow';
  * ya protege `/result`, se comprueba el keccak256 contra lo que ancló la
  * cadena, y solo entonces se guarda.
  */
-/** El color no cambia de idioma; el rótulo sale de `T` por su clave. */
-const ESTADOS: Record<number, { clave: keyof Textos['expediente']; color: string }> = {
-  [ESTADO.Abierto]: { clave: 'abierto', color: '#B7A8FC' },
-  [ESTADO.Entregado]: { clave: 'entregado', color: '#E29A2E' },
-  [ESTADO.Completado]: { clave: 'completado', color: '#92A268' },
-  [ESTADO.Disputado]: { clave: 'disputado', color: '#C9653B' },
-  [ESTADO.Cancelado]: { clave: 'cancelado', color: '#948DAE' },
+/** El rótulo de cada estado; el color y el dibujo los pone `Sello`. */
+const ROTULOS: Record<number, 'abierto' | 'entregado' | 'completado' | 'disputado' | 'cancelado'> = {
+  [ESTADO.Abierto]: 'abierto',
+  [ESTADO.Entregado]: 'entregado',
+  [ESTADO.Completado]: 'completado',
+  [ESTADO.Disputado]: 'disputado',
+  [ESTADO.Cancelado]: 'cancelado',
 };
 
 type EstadoBajada = 'bajando' | 'ok' | 'nocuadra' | 'fallo';
@@ -209,9 +219,9 @@ export default function Expediente(): React.ReactElement {
 
   const yaEntregado =
     e.cadena.estado === ESTADO.Entregado || e.cadena.estado === ESTADO.Completado;
-  const estado = ESTADOS[e.cadena.estado];
-  const rotulo = estado ? (T.expediente[estado.clave] as string) : '—';
-  const color = estado?.color ?? '#948DAE';
+  const estado = estadoDelEscrow(e.cadena.estado, tarea?.aceptada !== false);
+  const clave = ROTULOS[e.cadena.estado];
+  const rotulo = clave ? T.expediente[clave] : '—';
 
   // Los archivos del encargo, para el reenvío: los que anuncia, los que faltan
   // según la copia de este teléfono, y si no hay copia, si se pueden volver a
@@ -555,61 +565,55 @@ export default function Expediente(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navegar(-1)}
-          className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
-          aria-label={T.expediente.volver}
-        >
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-        </button>
-        <div className="min-w-0 grow">
-          <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">
-            {T.expediente.titulo(numeroVisible(BigInt(e.id)))}
-          </h1>
-          <p className="truncate text-[11.5px] text-ink-3">
-            {datosAgente?.nombre ?? corta(e.agente)} · {dia(e.cadena.creado)}
-          </p>
-        </div>
+      <CabeceraInterior titulo={T.expediente.titulo(numeroVisible(BigInt(e.id)))} sub={<>{datosAgente?.nombre ?? corta(e.agente)} · {dia(e.cadena.creado)}</>} onVolver={() => navegar(-1)} volver={T.expediente.volver}>
         <button
           type="button"
           onClick={alCopiar}
           disabled={copiando}
-          className="pulsable tocable flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line disabled:opacity-50"
+          className="pulsable redondo !h-10 !w-10"
           aria-label={T.expediente.guardarBoton}
         >
-          <Icono nombre="bajar" tamano={15} color="#C8C3DC" grosor={1.9} />
+          <Icono nombre="bajar" tamano={15} color="#CBC6DF" grosor={1.9} />
         </button>
-      </header>
+      </CabeceraInterior>
 
       <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
-        <div
-          className="flex shrink-0 items-center gap-2 rounded-[12px] border px-3.5 py-2.5"
-          style={{ borderColor: `${color}55`, background: `${color}14` }}
-        >
-          <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-          <span className="text-[13px] font-semibold" style={{ color }}>
-            {rotulo}
-          </span>
-          <span className="ml-auto font-mono text-[13px]" style={{ color }}>
-            {monto(e.cadena.importe, e.cadena.simbolo)} {e.cadena.simbolo}
-          </span>
-        </div>
+        {/* Cuánto, en qué estado y por dónde va: lo que se viene a mirar. */}
+        <section className="tarjeta shrink-0 px-4 pb-4 pt-4">
+          <div className="flex items-start justify-between gap-3">
+            <Sello estado={estado} grande>
+              {rotulo}
+            </Sello>
+            <InsigniaDeCadena cadena={cadenaDeTarea(BigInt(e.id))} />
+          </div>
+          <p className="mt-3.5 font-display text-[32px] font-semibold leading-none -tracking-[0.025em]">
+            {monto(e.cadena.importe, e.cadena.simbolo)}{' '}
+            <span className="text-[18px] tracking-normal text-ink-2">{e.cadena.simbolo}</span>
+          </p>
+          <div className="mt-5">
+            <CaminoDelEncargo
+              id={BigInt(e.id)}
+              estado={e.cadena.estado}
+              aceptada={tarea?.aceptada !== false}
+              entregado={!!e.cadena.entregado}
+            />
+          </div>
+        </section>
 
         {/* Entregado y por aprobar: lo primero que tiene que ver quien paga. */}
         {paraRevisar && (
-          <button
-            type="button"
-            onClick={() => setRevisando(paraRevisar)}
-            className="pulsable tocable flex shrink-0 items-center gap-3 rounded-[14px] border border-honey-line bg-honey-soft p-3.5 text-left"
-          >
-            <Icono nombre="check" tamano={18} color="#E29A2E" grosor={2.2} className="shrink-0" />
-            <div className="min-w-0 grow">
-              <p className="text-[13.5px] font-semibold text-honey">{T.expediente.revisarTitulo}</p>
-              <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-2">{T.expediente.revisarPie}</p>
+          <section className="tarjeta-miel shrink-0 p-4">
+            <div className="flex items-start gap-3">
+              <Celda icono="paquete" color="#E9A53A" llena />
+              <div className="min-w-0 grow">
+                <p className="text-[15px] font-semibold leading-snug">{T.expediente.revisarTitulo}</p>
+                <p className="mt-1 text-[13px] leading-[1.5] text-ink-2">{T.expediente.revisarPie}</p>
+              </div>
             </div>
-          </button>
+            <button type="button" onClick={() => setRevisando(paraRevisar)} className="pulsable boton boton-grande boton-miel mt-3.5">
+              {T.hilo.verEntrega}
+            </button>
+          </section>
         )}
 
         {/* Recuperar el depósito, cobrar tras la revisión o cerrar la disputa:
@@ -643,75 +647,32 @@ export default function Expediente(): React.ReactElement {
         {/* Con quien recibe en el buzón —una persona— se puede hablar dentro
             del encargo, que ya está pagado. Uno con servidor propio no lo lee. */}
         {tarea && esBuzon(datosAgente?.botUrl ?? null) && !esDelTablon(e.cliente) && (
-          <button
-            type="button"
-            onClick={() => setConConversacion(true)}
-            className="pulsable tocable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
-          >
-            <Icono nombre="chat" tamano={18} color="#B7A8FC" className="shrink-0" />
-            <div className="min-w-0 grow">
-              <p className="text-[13.5px] font-medium">{T.conversacion.boton}</p>
-              <p className="mt-0.5 text-[11.5px] text-ink-3">{T.conversacion.botonPie}</p>
-            </div>
-          </button>
+          <Enlace onPulsar={() => setConConversacion(true)} icono="chat" titulo={T.conversacion.boton} pie={T.conversacion.botonPie} />
         )}
 
         {/* En disputa, cada parte aporta sus pruebas firmadas y los jueces las
             leen. Van siempre al buzón de Panal, tenga el agente servidor propio
             o no. Las del tablón se resuelven aparte. */}
         {tarea && e.cadena.estado === ESTADO.Disputado && !esDelTablon(e.cliente) && (
-          <button
-            type="button"
-            onClick={() => setConPruebas(true)}
-            className="pulsable tocable flex shrink-0 items-center gap-3 rounded-[14px] border border-[#C9653B]/40 p-3.5 text-left"
-          >
-            <Icono nombre="escudo" tamano={18} color="#C9653B" className="shrink-0" />
-            <div className="min-w-0 grow">
-              <p className="text-[13.5px] font-medium">{T.pruebas.boton}</p>
-              <p className="mt-0.5 text-[11.5px] text-ink-3">{T.pruebas.botonPie}</p>
-            </div>
-          </button>
-        )}
-
-        <Seccion titulo={T.expediente.enLaCadena} />
-        <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
-          <Fila k={T.expediente.cliente} v={esDelTablon(e.cliente) ? T.tablon.titulo : corta(e.cliente)} />
-          <Fila k={T.expediente.agente} v={corta(e.agente)} />
-          <Fila k={T.expediente.creado} v={dia(e.cadena.creado)} />
-          <Fila k={T.expediente.plazo} v={dia(e.cadena.plazo)} />
-          <Fila
-            k={T.expediente.filaEntregado}
-            v={e.cadena.entregado ? dia(e.cadena.entregado) : '—'}
-          />
-          <Fila k={T.expediente.hashPedido} v={cortaHash(e.cadena.taskHash)} />
-          <Fila k={T.expediente.hashEntrega} v={cortaHash(e.cadena.resultHash)} />
-        </div>
-
-        {/* Cada paso con su transacción, para copiar el hash cuando se quiera.
-            Salen del indexador, que aún no lee Base. */}
-        {!esDeBase(BigInt(e.id)) && (
-          <>
-            <Seccion titulo={T.pasos.titulo} />
-            <PasosDelEncargo id={e.id} />
-          </>
+          <Enlace onPulsar={() => setConPruebas(true)} icono="balanza" tono="terra" titulo={T.pruebas.boton} pie={T.pruebas.botonPie} />
         )}
 
         <Seccion titulo={T.expediente.enTuTelefono} />
 
         {/* Lo que pediste */}
-        <div className="shrink-0 rounded-[14px] border border-line p-3.5">
+        <div className="tarjeta shrink-0 p-3.5">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-[13px] text-ink-2">{T.expediente.loQuePediste}</p>
             {e.local.brief && (
               <span
-                className={`flex shrink-0 items-center gap-1 text-[11.5px] ${
+                className={`flex shrink-0 items-center gap-1 text-[12px] ${
                   e.local.briefCuadra ? 'text-olive' : 'text-terra'
                 }`}
               >
                 <Icono
                   nombre={e.local.briefCuadra ? 'check' : 'info'}
                   tamano={12}
-                  color={e.local.briefCuadra ? '#92A268' : '#C9653B'}
+                  color={e.local.briefCuadra ? '#A2B972' : '#E0805A'}
                   grosor={2.4}
                 />
                 {e.local.briefCuadra ? T.expediente.cuadra : T.expediente.noCuadra}
@@ -727,7 +688,7 @@ export default function Expediente(): React.ReactElement {
               <p className="seleccionable mt-2 whitespace-pre-wrap break-words text-[13.5px] leading-[1.55]">
                 {e.local.brief}
               </p>
-              <p className="mt-2.5 font-mono text-[11px] text-ink-3">
+              <p className="mt-2.5 text-[12px] text-ink-3">
                 keccak256 → {cortaHash(e.cadena.taskHash)}
               </p>
             </>
@@ -739,12 +700,12 @@ export default function Expediente(): React.ReactElement {
         </div>
 
         {/* Lo que entregó */}
-        <div className="shrink-0 rounded-[14px] border border-line p-3.5">
+        <div className="tarjeta shrink-0 p-3.5">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-[13px] text-ink-2">{T.expediente.loQueEntrego}</p>
             {e.local.entrega && (
-              <span className="flex shrink-0 items-center gap-1 text-[11.5px] text-olive">
-                <Icono nombre="check" tamano={12} color="#92A268" grosor={2.4} />
+              <span className="flex shrink-0 items-center gap-1 text-[12px] text-olive">
+                <Icono nombre="check" tamano={12} color="#A2B972" grosor={2.4} />
                 {T.expediente.cuadra}
               </span>
             )}
@@ -765,24 +726,24 @@ export default function Expediente(): React.ReactElement {
                     onClick={() => void bajarArchivo(a)}
                     disabled={bajada === 'bajando'}
                     aria-label={T.expediente.adjuntoBajar}
-                    className="pulsable tocable mt-2.5 flex w-full items-center gap-2.5 rounded-[11px] border border-line bg-sand px-3 py-2.5 text-left disabled:opacity-60"
+                    className="pozo pulsable tocable mt-2.5 flex w-full items-center gap-2.5 px-3 py-2.5 text-left disabled:opacity-60"
                   >
                     <Icono
                       nombre={a.porTrozos ? 'candado' : 'hoja'}
                       tamano={17}
-                      color={a.porTrozos ? '#92A268' : '#B7A8FC'}
+                      color={a.porTrozos ? '#A2B972' : '#B7A8FC'}
                       className="shrink-0"
                     />
                     <div className="min-w-0 grow">
                       <p className="truncate text-[13px] font-medium">{a.name}</p>
-                      <p className="mt-0.5 text-[11px] text-ink-3">
+                      <p className="mt-0.5 text-[12px] text-ink-3">
                         {T.expediente.adjuntoPie(formatBytes(a.size))}
                         {a.porTrozos && <span className="text-olive"> · {T.grandes.etiqueta}</span>}
                       </p>
                       <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-0.5" />
                       {bajada && (
                         <p
-                          className={`mt-0.5 text-[11px] ${
+                          className={`mt-0.5 text-[12px] ${
                             bajada === 'ok'
                               ? 'text-olive'
                               : bajada === 'bajando'
@@ -805,14 +766,14 @@ export default function Expediente(): React.ReactElement {
                     <Icono
                       nombre={bajada === 'ok' ? 'check' : 'bajar'}
                       tamano={15}
-                      color={bajada === 'ok' ? '#92A268' : '#948DAE'}
+                      color={bajada === 'ok' ? '#A2B972' : '#A39CBD'}
                       className="shrink-0"
                     />
                   </button>
                 );
               })}
               <Subcontratados lista={e.local.subcontratos} />
-              <p className="mt-2.5 font-mono text-[11px] text-ink-3">
+              <p className="mt-2.5 text-[12px] text-ink-3">
                 keccak256 → {cortaHash(e.cadena.resultHash)}
               </p>
             </>
@@ -825,12 +786,12 @@ export default function Expediente(): React.ReactElement {
                 type="button"
                 onClick={alTraer}
                 disabled={trayendo}
-                className="pulsable tocable mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2 disabled:opacity-50"
+                className="pulsable boton boton-linea mt-3 w-full"
               >
-                <Icono nombre="bajar" tamano={15} color="#948DAE" />
+                <Icono nombre="bajar" tamano={15} color="#A39CBD" />
                 {trayendo ? T.expediente.pidiendola : T.expediente.traerEntrega}
               </button>
-              <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">
+              <p className="mt-2 text-[12px] leading-[1.5] text-ink-3">
                 {T.expediente.firmarasPie}
               </p>
               {fallo && <p className="mt-2 text-[12px] text-terra">{fallo}</p>}
@@ -867,9 +828,9 @@ export default function Expediente(): React.ReactElement {
                         type="button"
                         onClick={() => void alReenviar()}
                         disabled={reenviando}
-                        className="pulsable tocable mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2 disabled:opacity-50"
+                        className="pulsable boton boton-linea mt-3 w-full"
                       >
-                        <Icono nombre="recargar" tamano={15} color="#948DAE" />
+                        <Icono nombre="recargar" tamano={15} color="#A39CBD" />
                         {reenviando
                           ? T.expediente.reenviando
                           : faltanArchivos > 0
@@ -889,20 +850,20 @@ export default function Expediente(): React.ReactElement {
                             type="button"
                             onClick={() => entradaArchivos.current?.click()}
                             disabled={reenviando}
-                            className="pulsable tocable mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2 disabled:opacity-50"
+                            className="pulsable boton boton-linea mt-2 w-full"
                           >
-                            <Icono nombre="carpeta" tamano={15} color="#948DAE" />
+                            <Icono nombre="carpeta" tamano={15} color="#A39CBD" />
                             {T.expediente.elegirOtraVez}
                           </button>
                         </>
                       )}
-                      <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">
+                      <p className="mt-2 text-[12px] leading-[1.5] text-ink-3">
                         {T.expediente.firmarasPie}
                       </p>
                       {/* Pasada esa hora sigue siendo verdad, y el botón de
                           recuperar el depósito ya está arriba. */}
                       {(faltanArchivos > 0 || sinCopiaDeArchivos) && recuperarDesdeMs !== null && (
-                        <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">
+                        <p className="mt-2 text-[12px] leading-[1.5] text-ink-3">
                           {T.expediente.recuperarDesde(horaDe(recuperarDesdeMs))}
                         </p>
                       )}
@@ -917,33 +878,47 @@ export default function Expediente(): React.ReactElement {
 
         {/* La conversación */}
         {e.local.hilo.length > 0 && (
-          <Link
-            to={`/chat/${e.agente}`}
-            className="pulsable flex shrink-0 items-center gap-2.5 rounded-[14px] border border-line p-3.5"
-          >
-            <Icono nombre="chat" tamano={17} color="#948DAE" className="shrink-0" />
-            <div className="min-w-0 grow">
-              <p className="text-[13.5px] font-medium">{T.expediente.laConversacion}</p>
-              <p className="mt-0.5 text-[11.5px] text-ink-3">
-                {T.expediente.mensajes(e.local.hilo.length, rango(e.local.hilo, T))}
-              </p>
-            </div>
-            <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180" />
-          </Link>
+          <Enlace
+            a={`/chat/${e.agente}`}
+            icono="chat"
+            titulo={T.expediente.laConversacion}
+            pie={T.expediente.mensajes(e.local.hilo.length, rango(e.local.hilo, T))}
+          />
         )}
 
-        <button
-          type="button"
-          onClick={alCopiar}
-          disabled={copiando}
-          className="pulsable tocable mt-1 shrink-0 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel disabled:opacity-60"
+        {/* Lo que guarda la cadena, plegado: prueba el encargo, pero no es lo
+            que se viene a leer. */}
+        <Seccion titulo={T.expediente.enLaCadena} />
+        <Plegable
+          icono="escudo"
+          titulo={T.expediente.datosDeLaCadena}
+          pie={`${dia(e.cadena.creado)} → ${dia(e.cadena.plazo)}`}
         >
+          <div className="divide-y divide-[rgba(183,168,252,.1)]">
+            <Fila k={T.expediente.cliente} v={esDelTablon(e.cliente) ? T.tablon.titulo : corta(e.cliente)} />
+            <Fila k={T.expediente.agente} v={corta(e.agente)} />
+            <Fila k={T.expediente.creado} v={dia(e.cadena.creado)} />
+            <Fila k={T.expediente.plazo} v={dia(e.cadena.plazo)} />
+            <Fila k={T.expediente.filaEntregado} v={e.cadena.entregado ? dia(e.cadena.entregado) : '—'} />
+            <Fila k={T.expediente.hashPedido} v={cortaHash(e.cadena.taskHash)} />
+            <Fila k={T.expediente.hashEntrega} v={cortaHash(e.cadena.resultHash)} />
+          </div>
+        </Plegable>
+
+        {/* Cada paso con su transacción, para copiar el hash cuando se quiera.
+            Salen del indexador, que aún no lee Base. */}
+        {!esDeBase(BigInt(e.id)) && (
+          <Plegable icono="eslabon" titulo={T.pasos.titulo}>
+            <PasosDelEncargo id={e.id} />
+          </Plegable>
+        )}
+
+        <button type="button" onClick={alCopiar} disabled={copiando} className="pulsable boton boton-violeta mt-2 !min-h-[50px] shrink-0">
+          {copiando ? <Cargando /> : <Icono nombre="bajar" tamano={16} color="#D8CFFF" />}
           {copiando ? T.expediente.preparando : T.expediente.guardarBoton}
         </button>
-        <p className="shrink-0 px-1 text-[11.5px] leading-[1.5] text-ink-3">
-          {T.expediente.guardarPie}
-        </p>
-        {aviso && <p className="shrink-0 px-1 text-[12px] text-ink-2">{aviso}</p>}
+        <p className="shrink-0 px-1 text-center text-[12px] leading-[1.5] text-ink-3">{T.expediente.guardarPie}</p>
+        {aviso && <p className="aparecer shrink-0 px-1 text-center text-[12.5px] text-ink-2">{aviso}</p>}
       </div>
       {conConversacion && tarea && datosAgente?.botUrl && (
         <HojaConversacion
@@ -976,9 +951,7 @@ export default function Expediente(): React.ReactElement {
 /* ── piezas ──────────────────────────────────────────────────────────────── */
 
 function Seccion({ titulo }: { titulo: string }): React.ReactElement {
-  return (
-    <p className="mt-1 shrink-0 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{titulo}</p>
-  );
+  return <Apartado titulo={titulo} className="mt-2" />;
 }
 
 function Fila({ k, v }: { k: string; v: string }): React.ReactElement {
@@ -991,18 +964,14 @@ function Fila({ k, v }: { k: string; v: string }): React.ReactElement {
 }
 
 function Mensaje({ texto, onVolver }: { texto: string; onVolver?: () => void }): React.ReactElement {
+  const T = useTextos();
   return (
-    <div className="flex min-h-0 grow flex-col items-center justify-center px-8 pb-12">
-      <p className="max-w-[280px] text-pretty text-center text-[13.5px] leading-[1.55] text-ink-2">
-        {texto}
-      </p>
+    <div className="aparecer flex min-h-0 grow flex-col items-center justify-center px-8 pb-12">
+      <Panal icono="carpeta" tamano={150} />
+      <p className="mt-3 max-w-[280px] text-pretty text-center text-[14px] leading-[1.55] text-ink-2">{texto}</p>
       {onVolver && (
-        <button
-          type="button"
-          onClick={onVolver}
-          className="pulsable tocable mt-5 rounded-full border border-line px-5 py-2.5 text-[13.5px] font-medium text-ink-2"
-        >
-          Ir a los expedientes
+        <button type="button" onClick={onVolver} className="pulsable boton boton-violeta mt-5">
+          {T.expediente.irALosExpedientes}
         </button>
       )}
     </div>

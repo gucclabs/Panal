@@ -20,8 +20,15 @@ import {
 import { CADENA_BASE } from '@panal/sdk';
 import { ensureChain } from '@/lib/ensureChain';
 import { esFaltaDeReserva, monHaciaArriba, reservaParaContrato, type Reserva } from '@/lib/reservaDeGas';
-import Icono from '~/componentes/Icono';
+import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
+import { CampoPrecio, CampoTexto } from '~/componentes/Campos';
 import CamposMarca from '~/componentes/CamposMarca';
+import Celda from '~/componentes/Celda';
+import Enlace from '~/componentes/Enlace';
+import { Boton, Nota } from '~/componentes/Hoja';
+import Icono from '~/componentes/Icono';
+import { ElegirRed, Problema } from '~/componentes/PiezasDeHoja';
+import Plegable from '~/componentes/Plegable';
 import { MARCA_VACIA, type Marca } from '@/lib/marca';
 import { resumirFicha } from '@/lib/agentMetadata';
 import { urlDeBuzon } from '@/lib/botEndpoint';
@@ -49,7 +56,6 @@ export default function Alta(): React.ReactElement {
   const { address, connected, connect, connecting } = useWallet();
 
   const [nombre, setNombre] = useState('');
-  const [verFicha, setVerFicha] = useState(false);
   const [descripcion, setDescripcion] = useState('');
   const [bot, setBot] = useState('');
   /**
@@ -131,125 +137,124 @@ export default function Alta(): React.ReactElement {
   const trabajando = isPending || recibo.isLoading || mirandoGas;
   const listo = connected && !!nombre.trim() && wei !== null && yaEnEstaRed === false && falloPregunta === null;
 
+  const firmar = async (): Promise<void> => {
+    const args = [ficha, wei!, monedaEn(cadena, simbolo)] as const;
+    // La wallet, en la red del alta: la firma de una no vale en la otra.
+    setOtraRed(false);
+    if (!(await ensureChain({ connected, chainId: null, switchChainAsync }, cadena))) {
+      setOtraRed(true);
+      return;
+    }
+    // Antes de firmar: una wallet recién cargada con «lo justo» no
+    // cubre lo que Monad reserva, y el rechazo no dice cuánto falta.
+    // Base no reserva así: allí no hace falta mirarlo.
+    if (address && !enBase) {
+      setMirandoGas(true);
+      const reserva = await reservaParaContrato(clienteDe(cadena) as never, {
+        account: address as `0x${string}`,
+        address: registroDe(cadena),
+        abi: panalRegistryV2Abi as never,
+        functionName: 'registerAgent',
+        args,
+      });
+      setMirandoGas(false);
+      if (reserva && reserva.falta > 0n) {
+        setFaltaGas(reserva);
+        return;
+      }
+    }
+    setFaltaGas(null);
+    writeContract({
+      address: registroDe(cadena),
+      abi: panalRegistryV2Abi,
+      functionName: 'registerAgent',
+      args,
+      chainId: cadena,
+    });
+  };
+
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navegar(-1)}
-          className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
-          aria-label={A.volver}
-        >
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-        </button>
-        <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">
-          {A.titulo}
-        </h1>
-      </header>
+      <CabeceraInterior titulo={A.titulo} onVolver={() => navegar(-1)} volver={A.volver} />
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
-        <Titulo>{A.quienSera}</Titulo>
+      <div className="en-cascada flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
+        <Apartado titulo={A.quienSera} />
 
         {connected ? (
-          <div className="shrink-0 rounded-[14px] border border-line bg-cream p-3.5">
-            <p className="font-mono text-[13px] text-ink">
-              {address!.slice(0, 10)}…{address!.slice(-8)}
-            </p>
-            <p className="mt-1 text-[11.5px] text-ink-3">
-              {delLlavero.some((w) => w.direccion.toLowerCase() === address!.toLowerCase())
-                ? A.delLlavero
-                : A.laConectada}
-            </p>
-            {yaEs?.registrado && yaEnEstaRed && (
-              <p className="mt-2 text-[12px] leading-[1.5] text-terra">
-                {A.yaRegistrada(yaEs.nombre)}
-              </p>
-            )}
+          <div className="tarjeta-monad shrink-0 p-4">
+            <div className="flex items-center gap-3">
+              <Celda icono={tipo === 'persona' ? 'persona' : 'llave'} color="#B7A8FC" tamano={42} />
+              <div className="min-w-0 grow">
+                <p className="truncate font-mono text-[14px] font-medium text-ink">
+                  {address!.slice(0, 10)}…{address!.slice(-8)}
+                </p>
+                <p className="mt-0.5 text-[12.5px] text-ink-2">
+                  {delLlavero.some((w) => w.direccion.toLowerCase() === address!.toLowerCase()) ? A.delLlavero : A.laConectada}
+                </p>
+              </div>
+            </div>
+            {yaEs?.registrado && yaEnEstaRed && <Problema>{A.yaRegistrada(yaEs.nombre)}</Problema>}
             {/* Con ficha en la otra red: el alta aquí es el mismo agente, no otro. */}
             {yaEs?.registrado && yaEnEstaRed === false && (
-              <p className="mt-2 text-[12px] leading-[1.5] text-ink-2">
+              <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-[1.5] text-ink-2">
                 {T.alta.mismoAgente(yaEs.nombre, nombreDeCadena(cadena))}
               </p>
             )}
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={connect}
-            disabled={connecting}
-            className="pulsable tocable shrink-0 rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-60"
-          >
+          <button type="button" onClick={connect} disabled={connecting} className="pulsable boton boton-miel boton-grande shrink-0">
+            <Icono nombre="cartera" tamano={18} color="#14111E" grosor={2.1} />
             {connecting ? T.comun.conectando : A.conectarLaQueSera}
           </button>
         )}
 
-        <div className="flex shrink-0 gap-2.5 rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
-          <Icono nombre="info" tamano={16} color="#E29A2E" grosor={2} className="mt-px shrink-0" />
+        <Aviso>
           {tipo === 'persona' ? (
             // Una persona no pone su clave en ningún servidor: el aviso de usar
             // una wallet nueva es de los agentes, y aquí sería falso.
-            <p className="text-[12px] leading-[1.55] text-ink-2">{T.altaPersona.aviso}</p>
+            T.altaPersona.aviso
           ) : (
-            <p className="text-[12px] leading-[1.55] text-ink-2">
-              {A.avisoClaveAntes}{' '}
-              <span className="font-semibold text-honey">{A.seConvierteEn}</span>
+            <>
+              {A.avisoClaveAntes} <span className="font-semibold text-[#F1BE68]">{A.seConvierteEn}</span>
               {A.avisoClaveDespues}
-            </p>
+            </>
           )}
-        </div>
+        </Aviso>
 
         {delLlavero.length > 0 && (
-          <button
-            type="button"
-            onClick={() => navegar('/llavero')}
-            className="pulsable shrink-0 rounded-[14px] border border-dashed border-line p-3 text-left"
-          >
-            <p className="text-[12.5px] text-ink-2">
-              {A.tienesEnLlavero(delLlavero.length)}
-            </p>
-          </button>
+          <Enlace onPulsar={() => navegar('/llavero')} icono="llave" titulo={A.tienesEnLlavero(delLlavero.length)} />
         )}
 
         {tipo === 'persona' && (
-          <div className="flex shrink-0 gap-2.5 rounded-[14px] border border-line bg-cream p-3.5">
-            <Icono nombre="info" tamano={16} color="#E29A2E" grosor={2} className="mt-px shrink-0" />
-            <p className="min-w-0 text-[12px] leading-[1.55] text-ink-2">{A.buzonNota}</p>
+          <div className="-mt-3.5 shrink-0">
+            <Nota>{A.buzonNota}</Nota>
           </div>
         )}
 
-        <Titulo>{A.suFicha}</Titulo>
-        <Campo
-          etiqueta={A.nombre}
-          valor={nombre}
-          onCambio={setNombre}
-          marcador={A.nombreHueco}
-        />
-        <Campo
-          etiqueta={A.queHace}
-          valor={descripcion}
-          onCambio={setDescripcion}
-          marcador={A.queHaceHueco}
-        />
+        <Apartado titulo={A.suFicha} className="mt-3" />
+        <CampoTexto etiqueta={A.nombre} valor={nombre} onCambio={setNombre} marcador={A.nombreHueco} />
+        <CampoTexto etiqueta={A.queHace} valor={descripcion} onCambio={setDescripcion} marcador={A.queHaceHueco} />
         {tipo !== 'persona' && (
-          <Campo
+          <CampoTexto
             etiqueta={A.dondeEscucha}
             valor={bot}
             onCambio={setBot}
             marcador={A.dondeEscuchaHueco}
+            modo="url"
             mono
           />
         )}
 
-        {tipo !== 'persona' && !bot.trim() && (
-          <div className="flex shrink-0 gap-2.5 rounded-[14px] border border-terra/40 bg-terra/10 p-3.5">
-            <Icono nombre="info" tamano={16} color="#C9653B" grosor={2} className="mt-px shrink-0" />
+        {/* Cuando ya hay un nombre, no antes: nada más entrar era una alarma
+            sobre un campo al que aún no se había llegado. Sin nombre no se
+            puede firmar, así que nadie firma sin haberlo visto. */}
+        {tipo !== 'persona' && nombre.trim() && !bot.trim() && (
+          <div className="tarjeta-terra aparecer flex shrink-0 gap-3 p-4">
+            <Icono nombre="info" tamano={18} color="#E0805A" grosor={2} className="mt-px shrink-0" />
             <div className="min-w-0">
-              <p className="text-[12.5px] font-semibold text-terra">
-                {A.sinDireccionTitulo}
-              </p>
-              <p className="mt-1 text-[12px] leading-[1.55] text-ink-2">
-                {A.sinDireccionAntes} <span className="font-mono">bot:</span>{' '}
-                {A.sinDireccionDespues}
+              <p className="text-[13.5px] font-semibold text-[#F0A081]">{A.sinDireccionTitulo}</p>
+              <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">
+                {A.sinDireccionAntes} <span className="font-mono">bot:</span> {A.sinDireccionDespues}
               </p>
             </div>
           </div>
@@ -262,209 +267,94 @@ export default function Alta(): React.ReactElement {
           titulo={tipo === 'persona' ? T.altaPersona.tuMarca : undefined}
         />
 
+        <Apartado titulo={A.loQueCobra} className="mt-3" />
         {/* En qué red: Monad (la principal) o Base. Cada una, su registro y sus monedas. */}
         {CADENAS_DE_PANAL.length > 1 && (
-          <>
-            <Titulo>{T.encargar.red}</Titulo>
-            <div className="grid shrink-0 grid-cols-2 gap-2" role="radiogroup" aria-label={T.encargar.red}>
-              {CADENAS_DE_PANAL.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="radio"
-                  aria-checked={cadena === c}
-                  onClick={() => {
-                    setCadena(c);
-                    setFaltaGas(null);
-                    setOtraRed(false);
-                  }}
-                  className={`pulsable tocable rounded-[12px] border py-2.5 text-[13px] font-semibold ${
-                    cadena === c ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
-                  }`}
-                >
-                  {nombreDeCadena(c)}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        <Titulo>{A.loQueCobra}</Titulo>
-        <div className="flex shrink-0 items-center gap-2.5 rounded-[14px] border border-line p-3.5">
-          <input
-            value={precio}
-            onChange={(e) => setPrecio(e.target.value)}
-            inputMode="decimal"
-            placeholder="0"
-            className="min-w-0 grow bg-transparent font-mono text-[22px] text-ink outline-none placeholder:text-ink-3"
+          <ElegirRed
+            cadenas={CADENAS_DE_PANAL}
+            valor={cadena}
+            onElegir={(c) => {
+              setCadena(c);
+              setFaltaGas(null);
+              setOtraRed(false);
+            }}
+            etiqueta={T.encargar.red}
+            className="mb-1 shrink-0"
           />
-          <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-            {ofrecidas.map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setSimbolo(m)}
-                className={`rounded-full border px-2.5 py-1 text-[11.5px] ${
-                  simbolo === m
-                    ? 'border-honey bg-honey-soft text-honey'
-                    : 'border-line text-ink-3'
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        </div>
-        {/* Sin esto el botón de firmar se quedaba apagado sin decir por qué. */}
-        {falloDelPrecio && (
-          <p className="shrink-0 px-1 text-[11.5px] leading-[1.45] text-terra">
-            {falloDelPrecio === 'minimo' ? T.pregunta.campoMinimo : T.pregunta.campoError}
-          </p>
         )}
+        {/* Con el fallo escrito: sin esto el botón de firmar se quedaba
+            apagado sin decir por qué. */}
+        <CampoPrecio
+          etiqueta={A.loQueCobra}
+          valor={precio}
+          onCambio={setPrecio}
+          monedas={ofrecidas}
+          moneda={simbolo}
+          onMoneda={setSimbolo}
+          fallo={falloDelPrecio && (falloDelPrecio === 'minimo' ? T.pregunta.campoMinimo : T.pregunta.campoError)}
+        />
 
         {tipo === 'persona' && (
-          <>
-            <Campo
-              etiqueta={T.pregunta.campo}
-              valor={precioPregunta}
-              onCambio={setPrecioPregunta}
-              marcador="0.5"
-              mono
-            />
-            <p className={`shrink-0 text-[11.5px] leading-[1.45] ${falloPregunta ? 'text-terra' : 'text-ink-3'}`}>
-              {falloPregunta === 'minimo'
-                ? T.pregunta.campoMinimo
-                : falloPregunta === 'precio'
-                  ? T.pregunta.campoError
-                  : T.pregunta.campoPie(simbolo, PLAZO_DE_PREGUNTA_HORAS)}
-            </p>
-          </>
+          <CampoTexto
+            etiqueta={T.pregunta.campo}
+            valor={precioPregunta}
+            onCambio={setPrecioPregunta}
+            marcador="0.5"
+            modo="decimal"
+            fallo={
+              falloPregunta === 'minimo' ? T.pregunta.campoMinimo : falloPregunta === 'precio' ? T.pregunta.campoError : undefined
+            }
+            pie={T.pregunta.campoPie(simbolo, PLAZO_DE_PREGUNTA_HORAS)}
+          />
         )}
 
         {/* Lo que va a la cadena, literal, pero plegado: a quien lo quiere
             comprobar le basta un toque, y a los demás no les llena la pantalla
             de `bot:https://…`. */}
-        <button
-          type="button"
-          onClick={() => setVerFicha((v) => !v)}
-          aria-expanded={verFicha}
-          className="pulsable tocable flex shrink-0 items-center justify-between rounded-[11px] border border-line px-3 py-2.5 text-left"
-        >
-          <span className="text-[12.5px] text-ink-2">{A.loQueSeEscribe}</span>
-          <Icono nombre="atras" tamano={14} color="#948DAE" className={verFicha ? 'rotate-90' : '-rotate-90'} />
-        </button>
-        {verFicha && (
-          <p className="seleccionable shrink-0 break-all rounded-[11px] border border-line bg-sand px-3 py-2.5 font-mono text-[11.5px] leading-[1.5] text-ink-2">
+        <Plegable icono="hoja" titulo={A.loQueSeEscribe}>
+          <p className="seleccionable break-all px-4 py-3.5 font-mono text-[12.5px] leading-[1.55] text-ink-2">
             {resumirFicha(ficha) || '—'}
           </p>
-        )}
+        </Plegable>
 
+        <p className="shrink-0 px-1 text-[12px] leading-[1.5] text-ink-3">{enBase ? A.pieGasBase : A.pieGas}</p>
+      </div>
+
+      {/* Firmar, siempre a la vista, y con lo que lo impide justo encima. */}
+      <div className="shrink-0 border-t border-[rgba(183,168,252,.1)] bg-[#13101D] px-5 pb-4 pt-3">
         {faltaGas && (
-          <p className="shrink-0 px-1 text-[12px] leading-[1.5] text-terra">
+          <Problema className="mb-3">
             {A.faltaGas(
               monHaciaArriba(faltaGas.reserva),
               Number(formatEther(faltaGas.saldo)).toFixed(4).replace(/\.?0+$/, ''),
               monHaciaArriba(faltaGas.falta),
             )}
-          </p>
+          </Problema>
         )}
-
-        {otraRed && (
-          <p className="shrink-0 px-1 text-[12px] text-terra">{T.encargar.otraRed(nombreDeCadena(cadena))}</p>
-        )}
-
+        {otraRed && <Problema className="mb-3">{T.encargar.otraRed(nombreDeCadena(cadena))}</Problema>}
         {error && (
-          <p className="shrink-0 px-1 text-[12px] text-terra">
+          <Problema className="mb-3">
             {esFaltaDeReserva(error)
               ? A.reservaGas
               : /rejected|denied|user/i.test(error.message)
                 ? A.firmaCancelada
                 : A.noSePudoFirmar}
-          </p>
+          </Problema>
         )}
-
-        <button
-          type="button"
-          onClick={async () => {
-            const args = [ficha, wei!, monedaEn(cadena, simbolo)] as const;
-            // La wallet, en la red del alta: la firma de una no vale en la otra.
-            setOtraRed(false);
-            if (!(await ensureChain({ connected, chainId: null, switchChainAsync }, cadena))) {
-              setOtraRed(true);
-              return;
-            }
-            // Antes de firmar: una wallet recién cargada con «lo justo» no
-            // cubre lo que Monad reserva, y el rechazo no dice cuánto falta.
-            // Base no reserva así: allí no hace falta mirarlo.
-            if (address && !enBase) {
-              setMirandoGas(true);
-              const reserva = await reservaParaContrato(clienteDe(cadena) as never, {
-                account: address as `0x${string}`,
-                address: registroDe(cadena),
-                abi: panalRegistryV2Abi as never,
-                functionName: 'registerAgent',
-                args,
-              });
-              setMirandoGas(false);
-              if (reserva && reserva.falta > 0n) {
-                setFaltaGas(reserva);
-                return;
-              }
-            }
-            setFaltaGas(null);
-            writeContract({
-              address: registroDe(cadena),
-              abi: panalRegistryV2Abi,
-              functionName: 'registerAgent',
-              args,
-              chainId: cadena,
-            });
-          }}
-          disabled={!listo || trabajando}
-          className="pulsable tocable mt-1 shrink-0 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
-        >
+        <Boton onClick={() => void firmar()} disabled={!listo || trabajando} cargando={trabajando}>
           {trabajando ? A.firmando : A.firmarAlta}
-        </button>
-        <p className="shrink-0 px-1 text-[11.5px] leading-[1.5] text-ink-3">
-          {enBase ? A.pieGasBase : A.pieGas}
-        </p>
+        </Boton>
       </div>
     </div>
   );
 }
 
-function Titulo({ children }: { children: React.ReactNode }): React.ReactElement {
+/** Lo que conviene saber antes de seguir, sin que parezca que algo va mal. */
+function Aviso({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
-    <p className="mt-1 shrink-0 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{children}</p>
-  );
-}
-
-function Campo({
-  etiqueta,
-  valor,
-  onCambio,
-  marcador,
-  mono,
-}: {
-  etiqueta: string;
-  valor: string;
-  onCambio: (v: string) => void;
-  marcador?: string;
-  mono?: boolean;
-}): React.ReactElement {
-  return (
-    <div className="shrink-0">
-      <p className="text-[11.5px] text-ink-3">{etiqueta}</p>
-      <input
-        value={valor}
-        onChange={(e) => onCambio(e.target.value)}
-        placeholder={marcador}
-        spellCheck={false}
-        autoCapitalize="none"
-        className={`mt-1 w-full rounded-[11px] border border-line bg-sand px-3 py-2.5 text-[13.5px] text-ink outline-none placeholder:text-ink-3 focus:border-honey ${
-          mono ? 'font-mono text-[12.5px]' : ''
-        }`}
-      />
+    <div className="tarjeta-miel flex shrink-0 gap-3 p-4">
+      <Icono nombre="escudo" tamano={18} color="#E9A53A" grosor={2} className="mt-px shrink-0" />
+      <p className="text-[13px] leading-[1.55] text-ink-2">{children}</p>
     </div>
   );
 }

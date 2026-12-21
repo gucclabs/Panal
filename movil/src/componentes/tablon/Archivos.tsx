@@ -21,10 +21,9 @@ import {
 import { archivosElegidos, tamano } from '@/lib/archivosTablon';
 import { bajarArchivoDelTablon, type CredencialTablon } from '@/lib/tablonReglas';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
-import Icono from '~/componentes/Icono';
+import { FilaDeArchivo, HuecoDeArchivos } from '~/componentes/PiezasDeHoja';
 import { guardarArchivo } from '~/lib/copia';
 import { useTextos } from '~/i18n/idiomas';
-import { Accion } from './Piezas';
 
 export function ElegirArchivos({
   archivos,
@@ -56,39 +55,21 @@ export function ElegirArchivos({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="px-1 text-[12.5px] font-medium text-ink-2">{A.opcional}</span>
-      <button
-        type="button"
-        onClick={() => entrada.current?.click()}
-        disabled={disabled || leyendo}
-        className="pulsable flex h-10 items-center justify-center gap-2 rounded-full border border-line text-[13px] font-medium text-ink-2 disabled:opacity-40"
-      >
-        <Icono nombre="eslabon" tamano={16} color="currentColor" />
-        {leyendo ? '…' : A.elegir}
-      </button>
+    <div className="flex flex-col gap-2">
+      <span className="etiqueta">{A.opcional}</span>
+      {archivos.map((a) => (
+        <FilaDeArchivo
+          key={a.name}
+          nombre={a.name}
+          tamano={tamano(a.bytes.byteLength)}
+          onQuitar={() => onChange(archivos.filter((x) => x !== a))}
+          quitar={A.quitar(a.name)}
+          disabled={disabled}
+        />
+      ))}
+      <HuecoDeArchivos texto={A.elegir} onPulsar={() => entrada.current?.click()} disabled={disabled || leyendo} cargando={leyendo} />
       <input ref={entrada} type="file" multiple hidden onChange={(e) => void leer(e)} />
-      {archivos.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-          {archivos.map((a) => (
-            <li key={a.name} className="flex items-center gap-2 px-3 py-2 text-[12.5px]">
-              <Icono nombre="hoja" tamano={15} color="#8F89A8" className="shrink-0" />
-              <span className="min-w-0 grow truncate text-ink">{a.name}</span>
-              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamano(a.bytes.byteLength)}</span>
-              <button
-                type="button"
-                onClick={() => onChange(archivos.filter((x) => x !== a))}
-                disabled={disabled}
-                aria-label={A.quitar(a.name)}
-                className="pulsable shrink-0 p-1"
-              >
-                <Icono nombre="cerrar" tamano={14} color="#C9653B" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <span className={`px-1 text-[11.5px] leading-[1.45] ${problema ? 'text-terra' : 'text-ink-3'}`}>
+      <span className={`text-[12px] leading-[1.45] ${problema ? 'text-terra' : 'text-ink-3'}`}>
         {problema ?? A.pista(MAX_ARCHIVOS_TABLON, MAX_BYTES_ARCHIVOS_TABLON / 1024 / 1024)}
       </span>
     </div>
@@ -136,19 +117,20 @@ export function ListaDeArchivos({
   };
 
   return (
-    <div className="mt-3">
-      <p className="px-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">{titulo}</p>
-      <ul className="mt-1.5 divide-y divide-line overflow-hidden rounded-xl border border-line">
+    <div className="mt-4">
+      <p className="etiqueta">{titulo}</p>
+      <ul className="mt-2 flex flex-col gap-2">
         {archivos.map((f) => (
-          <li key={f.name} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[12.5px]">
-            <Icono nombre="hoja" tamano={15} color="#8F89A8" className="shrink-0" />
-            <span className="min-w-0 grow truncate text-ink">{f.name}</span>
-            <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamano(f.size)}</span>
-            <Accion onClick={() => void bajar(f)} disabled={bajando !== null}>
-              {bajando === f.name ? '…' : A.bajar}
-            </Accion>
-            <AvisoEjecutable nombre={f.name} mime={f.mime} className="w-full" />
-            {estado[f.name] && <span className="w-full text-[11.5px] text-ink-3">{estado[f.name]}</span>}
+          <li key={f.name}>
+            <FilaDeArchivo
+              nombre={f.name}
+              tamano={tamano(f.size)}
+              pie={estado[f.name] || undefined}
+              onPulsar={() => void bajar(f)}
+              bajando={bajando === f.name}
+              disabled={bajando !== null}
+            />
+            <AvisoEjecutable nombre={f.name} mime={f.mime} className="mt-1.5 px-1" />
           </li>
         ))}
       </ul>

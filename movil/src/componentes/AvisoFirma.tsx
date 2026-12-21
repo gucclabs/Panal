@@ -1,4 +1,5 @@
 import Icono from '~/componentes/Icono';
+import { Cargando } from '~/componentes/VistoBueno';
 import { abrirFuera } from '~/lib/wallets';
 import { useTextos } from '~/i18n/idiomas';
 
@@ -25,12 +26,12 @@ export default function AvisoFirma({
   if (!visible) return null;
 
   return (
-    <div className="con-barra-abajo fixed inset-x-0 bottom-0 z-40 border-t border-honey-line bg-honey-soft px-5 pt-3.5">
-      <div className="flex items-start gap-2.5">
-        <span className="mt-px h-4 w-4 shrink-0 animate-pulse rounded-full bg-honey/40" />
+    <div className="hoja-sube con-barra-abajo fixed inset-x-0 bottom-0 z-40 rounded-t-[24px] border-t border-[rgba(233,165,58,.4)] bg-[#2A2130] px-5 pt-4 shadow-hoja">
+      <div className="flex items-start gap-3.5">
+        <Cargando tamano={34} color="#E9A53A" />
         <div className="min-w-0 grow">
-          <p className="text-[13px] font-semibold text-honey">{T.avisoFirma.titulo}</p>
-          <p className="mt-1 text-[12px] leading-[1.5] text-ink-2">
+          <p className="text-[15px] font-semibold">{T.avisoFirma.titulo}</p>
+          <p className="mt-0.5 text-[13px] leading-[1.5] text-ink-2">
             {enlace ? T.avisoFirma.conEnlace : T.avisoFirma.sinEnlace}
           </p>
         </div>
@@ -40,7 +41,7 @@ export default function AvisoFirma({
         <button
           type="button"
           onClick={() => abrirFuera(enlace)}
-          className="pulsable tocable mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-honey py-2.5 text-[14px] font-semibold text-paper"
+          className="pulsable boton boton-miel boton-grande mt-3.5"
         >
           <Icono nombre="fuera" tamano={15} color="#161320" grosor={2} />
           {T.avisoFirma.abrir}

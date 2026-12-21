@@ -34,6 +34,8 @@ import { sinMiles } from '@/lib/tratos';
 import { BASE_ENABLED, monedaEn } from '@/contracts/config';
 import { comprobarTopes } from '@/lib/pagarTrato';
 import Icono from '~/componentes/Icono';
+import Segmentos from '~/componentes/Segmentos';
+import { Cargando } from '~/componentes/VistoBueno';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
 
 export interface OfertaEscrita {
@@ -43,7 +45,7 @@ export interface OfertaEscrita {
 }
 
 const CAMPO =
-  'w-full rounded-[11px] border border-line bg-sand px-3 py-2.5 text-[14px] text-ink outline-none placeholder:text-ink-3 focus:border-honey';
+  'campo w-full px-4 py-3 text-[15px] text-ink';
 
 export default function FormularioDeOferta({
   inicial,
@@ -111,13 +113,13 @@ export default function FormularioDeOferta({
   };
 
   const F = T.trato.campos;
-  const error = (texto: string) => <p className="mt-1.5 text-[11.5px] text-terra">{texto}</p>;
+  const error = (texto: string) => <p className="mt-1.5 text-[12px] text-terra">{texto}</p>;
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-5">
       {!rolFijo && (
         <div>
-          <p className="mb-2 text-[12.5px] font-medium text-ink-2">{T.trato.nuevo.rolPregunta}</p>
+          <p className="etiqueta mb-2">{T.trato.nuevo.rolPregunta}</p>
           <div className="grid grid-cols-2 gap-2">
             {(['paga', 'cobra'] as const).map((r) => (
               <button
@@ -125,10 +127,11 @@ export default function FormularioDeOferta({
                 type="button"
                 onClick={() => setRol(r)}
                 aria-pressed={rol === r}
-                className={`pulsable rounded-[12px] border px-3 py-3 text-[14px] font-semibold ${
-                  rol === r ? 'border-honey bg-honey-soft text-ink' : 'border-line text-ink-2'
+                className={`pulsable flex items-center justify-center gap-2.5 rounded-[16px] border px-3 py-3.5 text-[15px] font-semibold ${
+                  rol === r ? 'opcion-puesta' : 'opcion'
                 }`}
               >
+                <Icono nombre={r === 'paga' ? 'enviar' : 'recibir'} tamano={17} color={rol === r ? '#B7A8FC' : '#A39CBD'} grosor={2.2} />
                 {r === 'paga' ? T.trato.nuevo.yoPago : T.trato.nuevo.yoCobro}
               </button>
             ))}
@@ -137,7 +140,7 @@ export default function FormularioDeOferta({
       )}
 
       <label className="block">
-        <span className="text-[12.5px] font-medium text-ink-2">{F.nombre}</span>
+        <span className="etiqueta">{F.nombre}</span>
         <input
           className={`${CAMPO} mt-1.5`}
           value={nombre}
@@ -145,19 +148,19 @@ export default function FormularioDeOferta({
           onChange={(e) => setNombre(e.target.value)}
           autoComplete="name"
         />
-        <span className="mt-1 block text-[11.5px] text-ink-3">{F.nombreAyuda}</span>
+        <span className="mt-1 block text-[12px] text-ink-3">{F.nombreAyuda}</span>
         {tocado && fallo === 'nombre' && error(F.fallo.nombre)}
       </label>
 
       <label className="block">
-        <span className="text-[12.5px] font-medium text-ink-2">{F.descripcion}</span>
+        <span className="etiqueta">{F.descripcion}</span>
         <textarea
           className={`${CAMPO} mt-1.5 min-h-[120px] leading-[1.5]`}
           value={descripcion}
           maxLength={MAX_DESCRIPCION_TRATO}
           onChange={(e) => setDescripcion(e.target.value)}
         />
-        <span className="mt-1 flex justify-between gap-3 text-[11.5px] text-ink-3">
+        <span className="mt-1 flex justify-between gap-3 text-[12px] text-ink-3">
           <span>{F.descripcionAyuda}</span>
           <span className="shrink-0 font-mono">
             {descripcion.length}/{MAX_DESCRIPCION_TRATO}
@@ -165,7 +168,7 @@ export default function FormularioDeOferta({
         </span>
         {tocado && fallo === 'descripcion' && error(F.fallo.descripcion)}
         {contieneEnlaces(descripcion) && (
-          <span className="mt-2 flex items-start gap-2 rounded-xl border border-honey-line bg-honey-soft px-3 py-2.5 text-[12px] leading-[1.5] text-honey">
+          <span className="tarjeta-miel mt-2 flex items-start gap-2 px-3 py-2.5 text-[12px] leading-[1.5] text-ink-2">
             <Icono nombre="info" tamano={15} color="#E29A2E" className="mt-0.5 shrink-0" />
             {F.enlaces}
           </span>
@@ -174,62 +177,56 @@ export default function FormularioDeOferta({
 
       {!rolFijo && BASE_ENABLED && (
         <div>
-          <p className="mb-2 text-[12.5px] font-medium text-ink-2">{F.cadena}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {[CADENA_MONAD, CADENA_BASE].map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => elegirCadena(c)}
-                aria-pressed={cadena === c}
-                className={`pulsable rounded-[12px] border px-3 py-3 text-[14px] font-semibold ${
-                  cadena === c ? 'border-honey bg-honey-soft text-ink' : 'border-line text-ink-2'
-                }`}
-              >
-                {NOMBRE_DE_CADENA[c]}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1.5 text-[11.5px] text-ink-3">{F.cadenaAyuda}</p>
+          <p className="etiqueta mb-2">{F.cadena}</p>
+          <Segmentos
+            etiqueta={F.cadena}
+            valor={cadena}
+            onElegir={elegirCadena}
+            opciones={[CADENA_MONAD, CADENA_BASE].map((c) => ({ valor: c, texto: NOMBRE_DE_CADENA[c] }))}
+          />
+          <p className="mt-1.5 text-[12px] text-ink-3">{F.cadenaAyuda}</p>
         </div>
       )}
 
-      <div className="grid grid-cols-[1fr_auto] gap-2.5">
+      <div>
         <label className="block">
-          <span className="text-[12.5px] font-medium text-ink-2">{F.precio}</span>
-          <input
-            className={`${CAMPO} mt-1.5 font-mono`}
-            value={precio}
-            inputMode="decimal"
-            onChange={(e) => setPrecio(e.target.value)}
-            placeholder="5"
-          />
+          <span className="etiqueta">{F.precio}</span>
+          <span className="campo mt-1.5 flex items-baseline gap-2 px-4 py-2.5">
+            <input
+              className="min-w-0 grow bg-transparent font-display text-[28px] font-semibold leading-tight text-ink outline-none"
+              value={precio}
+              inputMode="decimal"
+              onChange={(e) => setPrecio(e.target.value)}
+              placeholder="5"
+            />
+            <span className="shrink-0 text-[15px] font-semibold text-ink-2">{moneda}</span>
+          </span>
         </label>
-        <label className="block">
-          <span className="text-[12.5px] font-medium text-ink-2">{F.moneda}</span>
-          <select
-            className={`${CAMPO} mt-1.5 pr-7`}
-            value={moneda}
-            onChange={(e) => setMoneda(e.target.value as MonedaDeTrato)}
-          >
-            {monedas.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div role="radiogroup" aria-label={F.moneda} className="mt-2.5 flex flex-wrap gap-2">
+          {monedas.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={moneda === m}
+              onClick={() => setMoneda(m)}
+              className={`pulsable tocable rounded-full border px-4 py-2 text-[13px] font-semibold ${moneda === m ? 'opcion-puesta' : 'opcion'}`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
       </div>
       {precioCanonico && (
-        <p className="-mt-2 font-mono text-[11.5px] text-ink-3">
+        <p className="-mt-3 text-[12.5px] text-ink-3">
           = {new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(precioCanonico))} {moneda}
         </p>
       )}
       {tocado && (fallo === 'precio' || fallo === 'minimo') && (
-        <div className="-mt-2">{error(fallo === 'precio' ? F.fallo.precio : F.fallo.minimo(MINIMO_DE_TRATO[moneda], moneda))}</div>
+        <div className="-mt-3">{error(fallo === 'precio' ? F.fallo.precio : F.fallo.minimo(MINIMO_DE_TRATO[moneda], moneda))}</div>
       )}
       {fueraDeTopes && (
-        <div className="-mt-2">
+        <div className="-mt-3">
           {error(
             (fueraDeTopes.tope === 'encargo' ? F.fallo.tope : F.fallo.topeTotal)(
               new Intl.NumberFormat(idioma, { maximumFractionDigits: 6 }).format(
@@ -241,27 +238,48 @@ export default function FormularioDeOferta({
         </div>
       )}
 
-      <label className="block">
-        <span className="text-[12.5px] font-medium text-ink-2">{F.plazo}</span>
-        <input
-          className={`${CAMPO} mt-1.5 w-28 font-mono`}
-          type="number"
-          inputMode="numeric"
-          min={PLAZO_MIN_DIAS}
-          max={PLAZO_MAX_DIAS}
-          step={1}
-          value={plazo}
-          onChange={(e) => setPlazo(e.target.value)}
-        />
+      <div className="block">
+        <span className="etiqueta">{F.plazo}</span>
+        <span className="mt-1.5 flex items-center gap-2.5">
+          <button
+            type="button"
+            aria-label={`${F.plazo} −1`}
+            onClick={() => setPlazo(String(Math.max(PLAZO_MIN_DIAS, (plazoDias || PLAZO_MIN_DIAS) - 1)))}
+            disabled={plazoDias <= PLAZO_MIN_DIAS}
+            className="pulsable redondo"
+          >
+            <span className="h-[2.4px] w-3.5 rounded-full bg-ink" />
+          </button>
+          <input
+            className="campo w-24 px-3 py-2.5 text-center font-display text-[20px] font-semibold text-ink"
+            type="number"
+            inputMode="numeric"
+            min={PLAZO_MIN_DIAS}
+            max={PLAZO_MAX_DIAS}
+            step={1}
+            value={plazo}
+            onChange={(e) => setPlazo(e.target.value)}
+          />
+          <button
+            type="button"
+            aria-label={`${F.plazo} +1`}
+            onClick={() => setPlazo(String(Math.min(PLAZO_MAX_DIAS, (plazoDias || 0) + 1)))}
+            disabled={plazoDias >= PLAZO_MAX_DIAS}
+            className="pulsable redondo"
+          >
+            <Icono nombre="mas" tamano={17} color="#F2EFFA" grosor={2.4} />
+          </button>
+        </span>
         {tocado && fallo === 'plazo' && error(F.fallo.plazo(PLAZO_MIN_DIAS, PLAZO_MAX_DIAS))}
-      </label>
+      </div>
 
       <button
         type="button"
         onClick={enviar}
         disabled={enviando || bloqueado}
-        className="pulsable tocable mt-1 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-60"
+        className="pulsable boton boton-grande boton-miel mt-1"
       >
+        {enviando && <Cargando />}
         {enviando ? T.trato.firmando : textoBoton}
       </button>
       {onVolver && (
@@ -269,7 +287,7 @@ export default function FormularioDeOferta({
           type="button"
           onClick={onVolver}
           disabled={enviando}
-          className="pulsable w-full rounded-full border border-line py-2.5 text-[13.5px] text-ink-2"
+          className="pulsable boton boton-linea w-full"
         >
           {T.trato.acciones.volver}
         </button>

@@ -18,6 +18,8 @@
  */
 
 import type { Cuentas } from '~/lib/cuentas';
+import { ESTADOS } from '~/lib/estados';
+import type { EstadoVisual } from '~/lib/estados';
 
 export type PeriodoGrafica = '7d' | '30d' | '6m';
 
@@ -269,13 +271,22 @@ export type ClaveEstado = Exclude<keyof PorEstado, 'total'>;
  * Los colores de cada estado: los mismos en la barra, en sus filtros y en el
  * resumen de «Mi panel», para que un estado se vea igual en todas partes.
  */
+export const VISUAL_DE_ESTADO: Record<ClaveEstado, EstadoVisual> = {
+  porAceptar: 'pendiente',
+  porEntregar: 'enCurso',
+  enRevision: 'entregado',
+  cerradas: 'aprobado',
+  enDisputa: 'disputa',
+  canceladas: 'cancelado',
+};
+
 export const COLOR_DE_ESTADO: Record<ClaveEstado, string> = {
-  porAceptar: '#836EF9',
-  porEntregar: '#B7A8FC',
-  enRevision: '#E29A2E',
-  cerradas: '#92A268',
-  enDisputa: '#C9653B',
-  canceladas: '#948DAE',
+  porAceptar: ESTADOS.pendiente.color,
+  porEntregar: ESTADOS.enCurso.color,
+  enRevision: ESTADOS.entregado.color,
+  cerradas: ESTADOS.aprobado.color,
+  enDisputa: ESTADOS.disputa.color,
+  canceladas: ESTADOS.cancelado.color,
 };
 
 /** El orden en que se leen: lo que pide hacer algo, primero. */

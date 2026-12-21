@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import Hoja, { Boton, Nota } from '~/componentes/Hoja';
+import Icono from '~/componentes/Icono';
+import { Acciones, Problema } from '~/componentes/PiezasDeHoja';
 import { importarWallet } from '~/lib/llavero';
 import type { Llave, WalletGuardada } from '~/lib/llavero';
 import { claseDeSecreto } from '~/lib/envio';
@@ -62,7 +64,7 @@ export default function HojaImportar({
     <Hoja abierta titulo={T.importar.titulo} onCerrar={onCerrar} bloqueada={ocupado}>
       <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{T.importar.texto}</p>
 
-      <label className="mt-4 block text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
+      <label className="etiqueta mt-5">
         {T.importar.etiqueta}
       </label>
       <textarea
@@ -73,15 +75,16 @@ export default function HojaImportar({
         autoCorrect="off"
         spellCheck={false}
         placeholder={T.importar.hueco}
-        className="mt-2 w-full resize-none rounded-[12px] border border-line bg-cream px-3.5 py-3 font-mono text-[13px] leading-[1.6] outline-none placeholder:text-ink-3 focus:border-monad"
+        className="campo mt-2 w-full resize-none px-4 py-3.5 font-mono text-[14px] leading-[1.6]"
       />
       {clase && (
-        <p className="mt-1.5 text-[11.5px] text-ink-3">
+        <p className="aparecer mt-2 flex items-center gap-1.5 text-[12.5px] text-olive">
+          <Icono nombre="check" tamano={14} color="#A2B972" grosor={2.4} />
           {clase === 'clave' ? T.importar.pareceClave : T.importar.parecenPalabras}
         </p>
       )}
 
-      <label className="mt-4 block text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
+      <label className="etiqueta mt-5">
         {T.importar.comoLaLlamas}
       </label>
       <input
@@ -89,18 +92,18 @@ export default function HojaImportar({
         onChange={(e) => setNombre(e.target.value)}
         placeholder={T.importar.huecoNombre}
         maxLength={28}
-        className="mt-2 w-full rounded-[12px] border border-line bg-cream px-3.5 py-3 text-[14px] outline-none placeholder:text-ink-3 focus:border-monad"
+        className="campo mt-2 w-full px-4 py-3 text-[15px]"
       />
 
-      {pega && <p className="mt-3 text-[12.5px] leading-[1.5] text-terra">{pega}</p>}
+      {pega && <Problema>{pega}</Problema>}
 
       <Nota tono="miel">{T.importar.aviso}</Nota>
 
-      <div className="mt-[18px] pb-1">
-        <Boton onClick={() => void alImportar()} disabled={ocupado || !secreto.trim()}>
+      <Acciones>
+        <Boton onClick={() => void alImportar()} disabled={ocupado || !secreto.trim()} cargando={ocupado}>
           {ocupado ? T.importar.comprobando : T.importar.boton}
         </Boton>
-      </div>
+      </Acciones>
     </Hoja>
   );
 }

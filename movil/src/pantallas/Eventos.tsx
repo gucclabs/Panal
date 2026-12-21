@@ -3,8 +3,12 @@ import { Link } from 'react-router-dom';
 import { isOnchainAgent, marcaDe, usePanalAgents, type OnchainAgent } from '@/hooks/usePanalAgents';
 import { fechaCorta } from '@/lib/chat';
 import { EVENTOS, estadoDe, participantesDe, type Evento, type Participante } from '@/lib/eventos';
+import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
+import { Numero } from '~/componentes/Celda';
+import Esqueletos from '~/componentes/Esqueletos';
 import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
+import { useVolver } from '~/lib/volver';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -17,11 +21,9 @@ export default function Eventos(): React.ReactElement {
   const T = useTextos();
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="shrink-0 px-5 pb-3 pt-5">
-        <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">{T.eventos.titulo}</h1>
-        <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">{T.eventos.entradilla}</p>
-      </header>
-      <div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-5 pb-5">
+      <CabeceraInterior titulo={T.eventos.titulo} onVolver={useVolver()} />
+      <div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-5 pb-6">
+        <p className="shrink-0 text-pretty text-[13.5px] leading-[1.5] text-ink-2">{T.eventos.entradilla}</p>
         {EVENTOS.map((e) => (
           <TarjetaDeEvento key={e.id} evento={e} T={T} />
         ))}
@@ -60,72 +62,90 @@ function TarjetaDeEvento({ evento, T }: { evento: Evento; T: Textos }): React.Re
   const pasos = [n.paso1, n.paso2(evento.dias), n.paso3(evento.porDia)];
 
   return (
-    <section className="rounded-2xl border border-line bg-cream p-4">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-honey-soft">
-          <Icono nombre="regalo" tamano={22} color="#E29A2E" />
-        </span>
-        <div className="min-w-0 grow">
-          <h2 className="text-[17px] font-semibold">{n.titulo}</h2>
-          <p className="mt-0.5 text-[12px] text-ink-2">{T.eventos.fechas(desde, hasta)}</p>
+    <section className="flex shrink-0 flex-col gap-5">
+      {/* El cartel: qué es, hasta cuándo y si sigue abierto, sin leer nada más. */}
+      <div className="tarjeta-miel relative overflow-hidden p-5">
+        <Adorno />
+        <div className="relative">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold ${
+              estado === 'abierto' ? 'bg-olive/20 text-olive' : 'bg-white/10 text-ink-2'
+            }`}
+          >
+            {estado === 'abierto' && <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-olive" />}
+            {estado === 'abierto'
+              ? T.eventos.abierto(hasta)
+              : estado === 'pronto'
+                ? T.eventos.pronto(desde)
+                : estado === 'en-curso'
+                  ? T.eventos.enCurso
+                  : T.eventos.terminado}
+          </span>
+          <h2 className="mt-4 max-w-[230px] text-balance font-display text-[26px] font-semibold leading-[1.12] -tracking-[0.02em]">
+            {n.titulo}
+          </h2>
+          <p className="mt-1.5 text-[13px] font-medium text-[#F1BE68]">{T.eventos.fechas(desde, hasta)}</p>
+          <p className="mt-3 text-[13.5px] leading-[1.55] text-ink-2">{n.texto(evento.dias, evento.porDia, hasta)}</p>
         </div>
       </div>
-      <span
-        className={`mt-3 inline-block rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
-          estado === 'abierto' ? 'bg-miel text-noche' : 'border border-line text-ink-2'
-        }`}
-      >
-        {estado === 'abierto'
-          ? T.eventos.abierto(hasta)
-          : estado === 'pronto'
-            ? T.eventos.pronto(desde)
-            : estado === 'en-curso'
-              ? T.eventos.enCurso
-              : T.eventos.terminado}
-      </span>
 
-      <p className="mt-3 text-[13px] leading-[1.55] text-ink-2">{n.texto(evento.dias, evento.porDia, hasta)}</p>
-
-      <ol className="mt-3 flex flex-col gap-2">
+      <ol className="tarjeta p-4">
         {pasos.map((p, i) => (
-          <li key={i} className="flex gap-2.5 rounded-xl border border-line/70 bg-paper p-3">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-honey-soft font-mono text-[11.5px] font-semibold text-honey">
-              {i + 1}
-            </span>
-            <span className="text-[12.5px] leading-[1.5] text-ink-2">{p}</span>
+          <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
+            {i < pasos.length - 1 && (
+              <span aria-hidden className="absolute bottom-0 left-[15px] top-[34px] w-[2px] rounded-full bg-monad/30" />
+            )}
+            <Numero n={i + 1} tamano={32} />
+            <span className="min-w-0 grow pt-[6px] text-[13.5px] leading-[1.5] text-ink-2">{p}</span>
           </li>
         ))}
       </ol>
 
       {estado !== 'terminado' && (
-        <>
-          <h3 className="mt-5 text-[14px] font-semibold">{T.eventos.participantes}</h3>
+        <div>
+          <Apartado titulo={T.eventos.participantes} className="mb-2.5" />
           {loading || (candidatos.length > 0 && lista === null) ? (
-            <p className="mt-2 text-[12.5px] text-ink-3">{T.eventos.buscando}</p>
+            <div role="status" aria-label={T.eventos.buscando}>
+              <Esqueletos cuantos={3} alto={76} />
+            </div>
           ) : !lista || lista.length === 0 ? (
-            <p className="mt-2 text-[12.5px] text-ink-3">{T.eventos.ninguno}</p>
+            <p className="tarjeta-hueco px-4 py-5 text-center text-[13px] leading-[1.5] text-ink-2">{T.eventos.ninguno}</p>
           ) : (
-            <ul className="mt-2 flex flex-col gap-2">
+            <ul className="en-cascada flex flex-col gap-2.5">
               {lista.map(({ agente }) => (
                 <li key={agente.workerAddress}>
-                  <Link
-                    to={`/agente/${agente.wallet}`}
-                    className="pulsable flex items-center gap-3 rounded-xl border border-line/70 bg-paper p-2.5"
-                  >
-                    <Hexagono semilla={agente.wallet} inicial={agente.name.slice(0, 1)} tamano={38} logo={marcaDe(agente).logo} />
+                  <Link to={`/agente/${agente.wallet}`} className="tarjeta pulsable flex items-center gap-3 p-3.5">
+                    <Hexagono
+                      semilla={agente.wallet}
+                      inicial={agente.name.slice(0, 1)}
+                      tamano={44}
+                      logo={marcaDe(agente).logo}
+                    />
                     <span className="min-w-0 grow">
-                      <span className="block truncate text-[14px] font-semibold">{agente.name}</span>
-                      <span className="block text-[11.5px] text-ink-3">{T.eventos.verPaquetes}</span>
+                      <span className="block truncate text-[15px] font-semibold">{agente.name}</span>
+                      <span className="mt-0.5 block text-[12.5px] text-monad-mist">{T.eventos.verPaquetes}</span>
                     </span>
-                    <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180" />
+                    <Icono nombre="atras" tamano={16} color="#A39CBD" grosor={2} className="shrink-0 rotate-180" />
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-3 text-[11.5px] leading-[1.5] text-ink-3">{n.nota}</p>
-        </>
+          <p className="mt-3 px-1 text-[12px] leading-[1.55] text-ink-3">{n.nota}</p>
+        </div>
       )}
     </section>
+  );
+}
+
+/** El regalo, grande y asomando por la esquina: un adorno, no un icono más. */
+function Adorno(): React.ReactElement {
+  return (
+    <span aria-hidden className="pointer-events-none absolute -right-5 -top-5 flex h-[132px] w-[132px] items-center justify-center">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full">
+        <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="rgba(233,165,58,.16)" stroke="rgba(233,165,58,.35)" strokeWidth=".6" />
+      </svg>
+      <Icono nombre="regalo" tamano={50} color="#E9A53A" grosor={1.6} />
+    </span>
   );
 }

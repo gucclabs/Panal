@@ -1,5 +1,6 @@
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
+import { Cargando } from '~/componentes/VistoBueno';
 
 /**
  * Lo que se ve cuando una lista no tiene nada.
@@ -25,7 +26,7 @@ export default function Vacio({
   icono: NombreIcono;
   titulo: string;
   texto?: string;
-  accion?: { texto: string; onPulsar: () => void; icono?: NombreIcono } | null;
+  accion?: { texto: string; onPulsar: () => void; icono?: NombreIcono; ocupado?: boolean } | null;
   compacto?: boolean;
 }): React.ReactElement {
   return (
@@ -34,10 +35,10 @@ export default function Vacio({
         compacto ? 'px-2 py-5' : 'px-4 pb-8 pt-8'
       }`}
     >
-      <Panal icono={icono} tamano={compacto ? 92 : 128} />
+      <Panal icono={icono} tamano={compacto ? 104 : 152} />
       <h2
         className={`font-display font-semibold -tracking-[0.01em] ${
-          compacto ? 'mt-3 text-[16px]' : 'mt-4 text-[19px]'
+          compacto ? 'mt-3 text-[16.5px]' : 'mt-5 text-[21px]'
         }`}
       >
         {titulo}
@@ -49,9 +50,14 @@ export default function Vacio({
         <button
           type="button"
           onClick={accion.onPulsar}
-          className="pulsable tocable mt-5 flex items-center justify-center gap-2 rounded-full bg-honey px-5 text-[14px] font-semibold text-[#1B1814]"
+          disabled={accion.ocupado}
+          className="pulsable boton boton-miel mt-6 min-w-[200px] !min-h-[50px] px-6"
         >
-          {accion.icono && <Icono nombre={accion.icono} tamano={16} color="#1B1814" grosor={2} />}
+          {accion.ocupado ? (
+            <Cargando />
+          ) : (
+            accion.icono && <Icono nombre={accion.icono} tamano={16} color="#14111E" grosor={2.2} />
+          )}
           {accion.texto}
         </button>
       )}
@@ -65,7 +71,7 @@ export default function Vacio({
  * a 27), no están puestas a ojo: un panal mal teselado se nota aunque no se
  * sepa decir por qué.
  */
-function Panal({ icono, tamano }: { icono: NombreIcono; tamano: number }): React.ReactElement {
+export function Panal({ icono, tamano }: { icono: NombreIcono; tamano: number }): React.ReactElement {
   const vecinas: [number, number, number][] = [
     [-32, 0, 0.9],
     [32, 0, 0.9],
@@ -83,24 +89,24 @@ function Panal({ icono, tamano }: { icono: NombreIcono; tamano: number }): React
   const HEX = '0,-18 16,-9 16,9 0,18 -16,9 -16,-9';
   return (
     <span className="relative flex shrink-0 items-center justify-center" style={{ width: tamano, height: tamano }}>
-      <svg viewBox="-66 -66 132 132" className="absolute inset-0 h-full w-full" fill="none" aria-hidden>
+      <svg viewBox="-76 -76 152 152" className="absolute inset-0 h-full w-full" fill="none" aria-hidden>
         <defs>
           <radialGradient id="vacio-halo">
-            <stop offset="0" stopColor="#E29A2E" stopOpacity="0.22" />
-            <stop offset="1" stopColor="#E29A2E" stopOpacity="0" />
+            <stop offset="0" stopColor="#836EF9" stopOpacity="0.34" />
+            <stop offset="1" stopColor="#836EF9" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="vacio-miel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#3A2C10" />
-            <stop offset="1" stopColor="#241B0B" />
+            <stop offset="0" stopColor="#4A3812" />
+            <stop offset="1" stopColor="#2A1F0C" />
           </linearGradient>
         </defs>
-        <circle r="54" fill="url(#vacio-halo)" />
-        <g stroke="#2B2540" strokeWidth="1.2">
+        <circle r="62" fill="url(#vacio-halo)" />
+        <g stroke="#4A3F78" strokeWidth="1.2">
           {lejanas.map(([x, y]) => (
             <polygon key={`${x},${y}`} points={HEX} transform={`translate(${x},${y})`} opacity="0.45" />
           ))}
         </g>
-        <g stroke="#342E4A" strokeWidth="1.3">
+        <g stroke="#5B4E92" strokeWidth="1.3" fill="rgba(131,110,249,.07)">
           {vecinas.map(([x, y, o]) => (
             <polygon key={`${x},${y}`} points={HEX} transform={`translate(${x},${y})`} opacity={o} />
           ))}

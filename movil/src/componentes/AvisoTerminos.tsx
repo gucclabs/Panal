@@ -13,7 +13,7 @@ import type { Textos } from '~/i18n/idiomas';
 
 export default function AvisoTerminos({ texto, T, className = '' }: { texto: string; T: Textos; className?: string }): React.ReactElement {
   return (
-    <p className={`text-pretty text-center text-[11.5px] leading-[1.55] text-ink-3 ${className}`}>
+    <p className={`text-pretty text-center text-[12px] leading-[1.6] text-ink-3 ${className}`}>
       {texto}{' '}
       <button type="button" onClick={() => abrirFuera('https://www.panal.lat/terms')} className="pulsable text-ink-2 underline underline-offset-2">
         {T.menu.terminos}

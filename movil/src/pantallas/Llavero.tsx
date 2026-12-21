@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Apartado, CabeceraInterior, CabeceraPestana } from '~/componentes/Cabecera';
+import Celda, { Numero } from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
+import type { NombreIcono } from '~/componentes/Icono';
 import Hoja from '~/componentes/Hoja';
+import { Acciones, Interruptor, Problema } from '~/componentes/PiezasDeHoja';
+import Vacio from '~/componentes/Vacio';
 import Teclado from '~/componentes/Teclado';
 import HojaEnviar from '~/componentes/HojaEnviar';
 import HojaRecibir from '~/componentes/HojaRecibir';
@@ -28,6 +33,7 @@ import type { Llave, Secreto, WalletGuardada } from '~/lib/llavero';
 import { abrirSesion, idRecordado, renombrarEnSesion, useSesion } from '~/lib/sesion';
 import { useCambio } from '~/lib/cambio';
 import { useSinCapturas } from '~/lib/pantalla';
+import { useVolver } from '~/lib/volver';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { INICIO } from '~/lib/canal';
@@ -97,6 +103,7 @@ const COLOR_ESTABLE = '#7FC8A9';
 
 export default function Llavero(): React.ReactElement {
   const navegar = useNavigate();
+  const volver = useVolver();
   const [parametros] = useSearchParams();
   /** `crear` o `traer` si se llega desde la bienvenida; si no, nada. */
   const hacer = parametros.get('hacer');
@@ -347,10 +354,10 @@ export default function Llavero(): React.ReactElement {
               setError(null);
               setPaso({ que: 'abierto' });
             }}
-            className="pulsable tocable flex h-9 w-9 items-center justify-center rounded-full border border-line"
+            className="pulsable redondo"
             aria-label={T.comun.cancelar}
           >
-            <Icono nombre="atras" tamano={16} color="#C8C3DC" grosor={1.9} />
+            <Icono nombre="atras" tamano={19} color="#F2EFFA" grosor={2.1} className="-ml-0.5" />
           </button>
         </div>
         <Teclado
@@ -396,159 +403,118 @@ export default function Llavero(): React.ReactElement {
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-end justify-between px-5 pb-3 pt-5">
-        <div>
-          <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">
-            {T.llavero.titulo}
-          </h1>
-          <p className="mt-0.5 text-[12.5px] text-ink-3">
-            {wallets.length === 0 ? T.llavero.vacio : T.llavero.cuantas(wallets.length)}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {wallets.length > 0 && (
-            <button
-              type="button"
-              onClick={saldos.refrescar}
-              className="pulsable tocable flex h-9 w-9 items-center justify-center rounded-full border border-line"
-              aria-label={T.llavero.refrescar}
-            >
-              <Icono nombre="recargar" tamano={15} color="#C8C3DC" grosor={1.9} />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              // Cerrar es tirar la clave descifrada. Lo guardado sigue cifrado.
-              setLlave(null);
-              setConHuella(false);
-              setError(null);
-              setPaso({ que: 'bloqueado' });
-            }}
-            className="pulsable tocable flex h-9 w-9 items-center justify-center rounded-full border border-line"
-            aria-label={T.llavero.bloquear}
-          >
-            <Icono nombre="candado" tamano={15} color="#C8C3DC" grosor={1.9} />
+      <CabeceraInterior
+        titulo={T.llavero.titulo}
+        sub={wallets.length > 0 ? T.llavero.cuantas(wallets.length) : undefined}
+        onVolver={volver}
+      >
+        {wallets.length > 0 && (
+          <button type="button" onClick={saldos.refrescar} className="pulsable redondo" aria-label={T.llavero.refrescar}>
+            <Icono nombre="recargar" tamano={17} color="#CBC6DF" grosor={1.9} className={saldos.cargando ? 'animate-spin' : ''} />
           </button>
-        </div>
-      </header>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            // Cerrar es tirar la clave descifrada. Lo guardado sigue cifrado.
+            setLlave(null);
+            setConHuella(false);
+            setError(null);
+            setPaso({ que: 'bloqueado' });
+          }}
+          className="pulsable redondo"
+          aria-label={T.llavero.bloquear}
+        >
+          <Icono nombre="candado" tamano={17} color="#CBC6DF" grosor={1.9} />
+        </button>
+      </CabeceraInterior>
 
-      <div className="flex min-h-0 grow flex-col gap-2.5 overflow-y-auto px-5 pb-5">
-        {wallets.map((w) => (
-          <button
-            key={w.id}
-            type="button"
-            onClick={() => setAbierta(w)}
-            className="pulsable shrink-0 rounded-[14px] border border-line bg-cream p-3.5 text-left"
-          >
-            <div className="flex items-center gap-3">
-              <Hexagono texto={w.nombre.slice(0, 1).toUpperCase()} tono={tonoDe(w.id)} />
-              <div className="min-w-0 grow">
-                <p className="truncate text-[14.5px] font-semibold">{w.nombre}</p>
-                <p className="mt-0.5 font-mono text-[11px] text-ink-3">{corta(w.direccion)}</p>
+      <div className="en-cascada flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
+        {wallets.length === 0 && <Vacio icono="llave" titulo={T.llavero.vacio} compacto />}
+
+        {wallets.map((w) => {
+          const s = saldos.por[w.direccion.toLowerCase()];
+          const puesta = w.id === enUso;
+          return (
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => setAbierta(w)}
+              className={`pulsable shrink-0 p-4 text-left ${puesta ? 'tarjeta-monad' : 'tarjeta'}`}
+            >
+              <div className="flex items-center gap-3">
+                <Numero n={w.nombre.slice(0, 1).toUpperCase()} tamano={42} color={tonoDe(w.id)} />
+                <div className="min-w-0 grow">
+                  <p className="truncate text-[15.5px] font-semibold leading-tight">{w.nombre}</p>
+                  <p className="mt-1 font-mono text-[12px] text-ink-3">{corta(w.direccion)}</p>
+                </div>
+                {/* Con cuál se está pagando, aquí y no solo dentro de la ficha:
+                    es la pregunta que trae a esta pantalla a quien tiene más de
+                    una, y abrir cuatro fichas para averiguarlo no es contestarla. */}
+                {puesta && (
+                  <span className="flex shrink-0 items-center gap-1 rounded-full bg-monad/25 px-2.5 py-1 text-[12px] font-semibold text-monad-mist">
+                    <Icono nombre="check" tamano={11} color="#B7A8FC" grosor={2.8} />
+                    {T.hojaWallet.enUso}
+                  </span>
+                )}
+                <Icono nombre="atras" tamano={16} color="#A39CBD" grosor={2} className="shrink-0 rotate-180" />
               </div>
-              {/* Con cuál se está pagando, aquí y no solo dentro de la ficha:
-                  es la pregunta que trae a esta pantalla a quien tiene más de
-                  una, y abrir cuatro fichas para averiguarlo no es contestarla. */}
-              {w.id === enUso && (
-                <span className="shrink-0 rounded-full border border-honey-line bg-honey-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-honey">
-                  {T.hojaWallet.enUso}
-                </span>
-              )}
-              <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180" />
-            </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3">
-              <Cifra
-                simbolo="MON"
-                color="#B7A8FC"
-                valor={saldos.por[w.direccion.toLowerCase()]?.mon}
-                cargando={saldos.cargando}
-                fallo={saldos.fallo}
-              />
-              <Cifra
-                simbolo="$PANAL"
-                color="#E29A2E"
-                valor={saldos.por[w.direccion.toLowerCase()]?.panal}
-                cargando={saldos.cargando}
-                fallo={saldos.fallo}
-              />
-              {(saldos.por[w.direccion.toLowerCase()]?.estables ?? [])
-                .filter((e) => e.valor > 0n)
-                .map((e) => (
+              <div className="mt-3.5 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-[rgba(183,168,252,.1)] pt-3.5">
+                <Cifra simbolo="MON" color="#B7A8FC" valor={s?.mon} cargando={saldos.cargando} fallo={saldos.fallo} />
+                <Cifra simbolo="$PANAL" color="#E9A53A" valor={s?.panal} cargando={saldos.cargando} fallo={saldos.fallo} />
+                {(s?.estables ?? [])
+                  .filter((e) => e.valor > 0n)
+                  .map((e) => (
+                    <Cifra
+                      key={e.simbolo}
+                      simbolo={e.simbolo}
+                      color={COLOR_ESTABLE}
+                      valor={e.valor}
+                      decimales={e.decimales}
+                      cargando={saldos.cargando}
+                      fallo={saldos.fallo}
+                    />
+                  ))}
+                {/* Lo de Base, si hay algo: ETH (su gas) y su USDC, que no es el de Monad. */}
+                {(s?.base?.eth ?? 0n) > 0n && (
+                  <Cifra simbolo="ETH · Base" color="#8FA8FF" valor={s?.base?.eth} cargando={saldos.cargando} fallo={saldos.fallo} />
+                )}
+                {(s?.base?.usdc ?? 0n) > 0n && (
                   <Cifra
-                    key={e.simbolo}
-                    simbolo={e.simbolo}
+                    simbolo="USDC · Base"
                     color={COLOR_ESTABLE}
-                    valor={e.valor}
-                    decimales={e.decimales}
+                    valor={s?.base?.usdc}
+                    decimales={6}
                     cargando={saldos.cargando}
                     fallo={saldos.fallo}
                   />
-                ))}
-              {/* Lo de Base, si hay algo: ETH (su gas) y su USDC, que no es el de Monad. */}
-              {(saldos.por[w.direccion.toLowerCase()]?.base?.eth ?? 0n) > 0n && (
-                <Cifra
-                  simbolo="ETH · Base"
-                  color="#0052FF"
-                  valor={saldos.por[w.direccion.toLowerCase()]?.base?.eth}
-                  cargando={saldos.cargando}
-                  fallo={saldos.fallo}
-                />
-              )}
-              {(saldos.por[w.direccion.toLowerCase()]?.base?.usdc ?? 0n) > 0n && (
-                <Cifra
-                  simbolo="USDC · Base"
-                  color={COLOR_ESTABLE}
-                  valor={saldos.por[w.direccion.toLowerCase()]?.base?.usdc}
-                  decimales={6}
-                  cargando={saldos.cargando}
-                  fallo={saldos.fallo}
-                />
-              )}
-            </div>
-
-            {!w.copiada && (
-              <div className="mt-2.5 flex items-center gap-1.5">
-                <Icono nombre="info" tamano={12} color="#C9653B" grosor={2.4} />
-                <span className="text-[11.5px] text-terra">{T.llavero.sinCopia}</span>
+                )}
               </div>
-            )}
-          </button>
-        ))}
 
-        <div className="flex shrink-0 gap-2.5">
-          <button
-            type="button"
-            onClick={() => void alCrearWallet()}
+              {!w.copiada && (
+                <p className="mt-3.5 flex items-center gap-2 rounded-[12px] bg-terra/15 px-3 py-2 text-[12.5px] font-medium text-[#F0A081]">
+                  <Icono nombre="info" tamano={14} color="#E0805A" grosor={2.3} className="shrink-0" />
+                  {T.llavero.sinCopia}
+                </p>
+              )}
+            </button>
+          );
+        })}
+
+        {error && <Problema className="">{error}</Problema>}
+        {saldos.fallo && wallets.length > 0 && <Problema className="">{T.llavero.noSePudoLeer}</Problema>}
+
+        <div className="flex shrink-0 gap-3">
+          <Anadir
+            icono="mas"
+            titulo={ocupado ? T.llavero.creando : T.llavero.crear}
+            pie={T.llavero.crearPie}
+            onPulsar={() => void alCrearWallet()}
             disabled={ocupado}
-            className="pulsable flex grow basis-0 flex-col gap-1.5 rounded-[14px] border border-dashed border-line p-3.5 text-left disabled:opacity-50"
-          >
-            <Icono nombre="mas" tamano={18} color="#948DAE" grosor={1.9} />
-            <p className="text-[13.5px] font-medium">
-              {ocupado ? T.llavero.creando : T.llavero.crear}
-            </p>
-            <p className="text-[11.5px] leading-[1.45] text-ink-3">{T.llavero.crearPie}</p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setImportando(true)}
-            className="pulsable flex grow basis-0 flex-col gap-1.5 rounded-[14px] border border-dashed border-line p-3.5 text-left"
-          >
-            <Icono nombre="bajar" tamano={18} color="#948DAE" grosor={1.9} />
-            <p className="text-[13.5px] font-medium">{T.llavero.traer}</p>
-            <p className="text-[11.5px] leading-[1.45] text-ink-3">{T.llavero.traerPie}</p>
-          </button>
+          />
+          <Anadir icono="bajar" titulo={T.llavero.traer} pie={T.llavero.traerPie} onPulsar={() => setImportando(true)} />
         </div>
-
-        {error && <p className="shrink-0 px-1 text-[12px] text-terra">{error}</p>}
-
-        {saldos.fallo && wallets.length > 0 && (
-          <p className="shrink-0 px-1 text-[12px] leading-[1.5] text-terra">
-            {T.llavero.noSePudoLeer}
-          </p>
-        )}
 
         {/* La huella, donde está lo que abre. Sale si el teléfono puede, o si
             ya estaba activada (para poder quitarla aunque se hayan borrado
@@ -559,38 +525,25 @@ export default function Llavero(): React.ReactElement {
             role="switch"
             aria-checked={estadoHuella.activada}
             onClick={alCambiarHuella}
-            className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
+            className="tarjeta pulsable flex shrink-0 items-center gap-3 p-3.5 text-left"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-honey-soft">
-              <Icono nombre="huella" tamano={19} color="#E29A2E" grosor={1.8} />
-            </span>
-            <div className="min-w-0 grow">
-              <p className="text-[13.5px] font-medium">{T.huella.ajuste}</p>
-              <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-3">
+            <Celda icono="huella" tamano={40} />
+            <span className="min-w-0 grow">
+              <span className="block text-[14px] font-semibold leading-snug">{T.huella.ajuste}</span>
+              <span className="mt-0.5 block text-[12px] leading-[1.45] text-ink-3">
                 {estadoHuella.activada ? T.huella.ajusteSi : T.huella.ajusteNo}
-              </p>
-            </div>
-            <span
-              className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
-                estadoHuella.activada ? 'bg-honey' : 'bg-line'
-              }`}
-              aria-hidden
-            >
-              <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
-                  estadoHuella.activada ? 'left-[18px]' : 'left-0.5'
-                }`}
-              />
+              </span>
             </span>
+            <Interruptor encendido={estadoHuella.activada} />
           </button>
         )}
 
         {/* El límite, dicho donde se decide y no en letra pequeña. */}
-        <div className="mt-3 flex shrink-0 gap-2.5 rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
-          <Icono nombre="info" tamano={16} color="#E29A2E" grosor={2} className="mt-px shrink-0" />
+        <div className="tarjeta-miel flex shrink-0 gap-3 p-4">
+          <Icono nombre="escudo" tamano={18} color="#E9A53A" grosor={2} className="mt-px shrink-0" />
           <div className="min-w-0">
-            <p className="text-[12.5px] font-semibold text-honey">{T.llavero.hastaDonde}</p>
-            <p className="mt-1 text-[12px] leading-[1.55] text-ink-2">{T.llavero.hastaDondeTexto}</p>
+            <p className="text-[13.5px] font-semibold text-[#F1BE68]">{T.llavero.hastaDonde}</p>
+            <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">{T.llavero.hastaDondeTexto}</p>
           </div>
         </div>
       </div>
@@ -703,17 +656,55 @@ function Cifra({
     <div className="min-w-0">
       {valor === undefined ? (
         cargando ? (
-          <span className="my-0.5 block h-[15px] w-16 animate-pulse rounded bg-sand" />
+          <span className="esqueleto my-0.5 block h-[18px] w-20 rounded" />
         ) : (
-          <span className="font-mono text-[15px] text-ink-3">{fallo ? '?' : '—'}</span>
+          <span className="block font-display text-[18px] font-semibold leading-tight text-ink-3">{fallo ? '?' : '—'}</span>
         )
       ) : (
-        <span className="font-mono text-[15px] font-medium" style={{ color }}>
+        <span className="block truncate font-display text-[18px] font-semibold leading-tight -tracking-[0.01em]">
           {conDecimales(valor, decimales)}
         </span>
       )}
-      <p className="text-[10.5px] uppercase tracking-[0.06em] text-ink-3">{simbolo}</p>
+      <Moneda simbolo={simbolo} color={color} />
     </div>
+  );
+}
+
+/** El nombre de la moneda con su punto de color: el color ayuda, el nombre manda. */
+function Moneda({ simbolo, color }: { simbolo: string; color: string }): React.ReactElement {
+  return (
+    <p className="mt-1 flex items-center gap-1.5 text-[12px] font-medium text-ink-3">
+      <span aria-hidden className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ backgroundColor: color }} />
+      {simbolo}
+    </p>
+  );
+}
+
+/** Crear o traer: dos huecos del panal por llenar. */
+function Anadir({
+  icono,
+  titulo,
+  pie,
+  onPulsar,
+  disabled,
+}: {
+  icono: NombreIcono;
+  titulo: string;
+  pie: string;
+  onPulsar: () => void;
+  disabled?: boolean;
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      onClick={onPulsar}
+      disabled={disabled}
+      className="tarjeta-hueco pulsable flex grow basis-0 flex-col p-3.5 text-left disabled:opacity-50"
+    >
+      <Celda icono={icono} tamano={36} />
+      <span className="mt-2.5 block text-[14px] font-semibold leading-snug">{titulo}</span>
+      <span className="mt-1 block text-[12px] leading-[1.45] text-ink-3">{pie}</span>
+    </button>
   );
 }
 
@@ -740,54 +731,37 @@ function SecretoEnPantalla({
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="shrink-0 px-5 pb-2 pt-5">
-        <h1 className="font-display text-[24px] font-semibold -tracking-[0.015em]">
-          {secreto.tipo === 'palabras'
-            ? T.llavero.palabrasTitulo(palabras.length)
-            : T.llavero.claveTitulo}
-        </h1>
-        <p className="mt-1.5 text-[13px] leading-[1.55] text-ink-2">
-          {secreto.tipo === 'palabras'
-            ? T.llavero.palabrasTexto(wallet.nombre)
-            : T.llavero.claveTexto(wallet.nombre)}
-        </p>
-      </header>
+      <CabeceraPestana
+        titulo={secreto.tipo === 'palabras' ? T.llavero.palabrasTitulo(palabras.length) : T.llavero.claveTitulo}
+        sub={secreto.tipo === 'palabras' ? T.llavero.palabrasTexto(wallet.nombre) : T.llavero.claveTexto(wallet.nombre)}
+      />
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-5">
+      <div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-5 pb-5">
         {secreto.tipo === 'palabras' ? (
-          <div className="grid shrink-0 grid-cols-2 gap-x-2.5 gap-y-1.5">
+          <div className="en-cascada grid shrink-0 grid-cols-2 gap-2.5">
             {palabras.map((p, i) => (
-              <div
-                key={p + i}
-                className="flex items-baseline gap-2 rounded-[11px] border border-line bg-cream px-3 py-2.5"
-              >
-                <span className="w-4 shrink-0 text-right font-mono text-[11px] text-ink-3">
-                  {i + 1}
-                </span>
+              <div key={p + i} className="tarjeta flex min-h-[48px] items-center gap-2.5 px-3">
+                <Numero n={i + 1} tamano={26} />
                 {/* Seleccionable pero sin botón de copiar: mandarlas al
                     portapapeles las deja donde puede leerlas cualquier cosa. */}
-                <span className="seleccionable text-[14px] font-medium">{p}</span>
+                <span className="seleccionable min-w-0 truncate text-[15px] font-semibold">{p}</span>
               </div>
             ))}
           </div>
         ) : (
-          <div className="shrink-0 rounded-[14px] border border-line bg-cream p-4">
-            <p className="seleccionable break-all font-mono text-[13px] leading-[1.7]">
-              {secreto.texto}
-            </p>
+          <div className="tarjeta shrink-0 p-4">
+            <p className="seleccionable break-all font-mono text-[14px] leading-[1.7]">{secreto.texto}</p>
           </div>
         )}
 
-        <div className="flex shrink-0 gap-2.5 rounded-[14px] border border-terra/40 bg-terra/10 p-3.5">
-          <Icono nombre="info" tamano={16} color="#C9653B" grosor={2} className="mt-px shrink-0" />
-          <p className="text-[12px] leading-[1.55] text-ink-2">{T.llavero.peligro}</p>
+        <div className="tarjeta-terra flex shrink-0 gap-3 p-4">
+          <Icono nombre="escudo" tamano={18} color="#E0805A" grosor={2} className="mt-px shrink-0" />
+          <p className="text-[13px] leading-[1.55] text-ink-2">{T.llavero.peligro}</p>
         </div>
+      </div>
 
-        <button
-          type="button"
-          onClick={onListo}
-          className="pulsable tocable mt-1 shrink-0 rounded-full bg-miel py-3.5 text-[15px] font-semibold text-noche shadow-miel"
-        >
+      <div className="shrink-0 px-5 pb-5 pt-2">
+        <button type="button" onClick={onListo} className="pulsable boton boton-miel boton-grande">
           {recien ? T.llavero.yaApuntadas : T.comun.listo}
         </button>
       </div>
@@ -843,51 +817,22 @@ function Detalle({
 
   return (
     <Hoja abierta titulo={wallet.nombre} onCerrar={onCerrar}>
-      <div className="mt-3.5 flex gap-2.5">
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
         <Saldo simbolo="MON" color="#B7A8FC" valor={saldo.mon} sinLeer={sinLeer} />
-        <Saldo simbolo="$PANAL" color="#E29A2E" valor={saldo.panal} sinLeer={sinLeer} />
+        <Saldo simbolo="$PANAL" color="#E9A53A" valor={saldo.panal} sinLeer={sinLeer} />
+        {saldo.estables
+          .filter((e) => e.valor > 0n)
+          .map((e) => (
+            <Saldo
+              key={e.simbolo}
+              simbolo={e.simbolo}
+              color={COLOR_ESTABLE}
+              valor={e.valor}
+              decimales={e.decimales}
+              sinLeer={sinLeer}
+            />
+          ))}
       </div>
-      {saldo.estables.some((e) => e.valor > 0n) && (
-        <div className="mt-2.5 flex gap-2.5">
-          {saldo.estables
-            .filter((e) => e.valor > 0n)
-            .map((e) => (
-              <Saldo
-                key={e.simbolo}
-                simbolo={e.simbolo}
-                color={COLOR_ESTABLE}
-                valor={e.valor}
-                decimales={e.decimales}
-                sinLeer={sinLeer}
-              />
-            ))}
-        </div>
-      )}
-
-      <div className="mt-3 flex gap-2.5">
-        <button
-          type="button"
-          onClick={onEnviar}
-          disabled={vacia}
-          className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full bg-miel py-3 text-[14px] font-semibold text-noche shadow-miel disabled:opacity-40 disabled:shadow-none"
-        >
-          <Icono nombre="fuera" tamano={15} color="#14111E" />
-          {T.llavero.mandar}
-        </button>
-        <button
-          type="button"
-          onClick={onRecibir}
-          className="pulsable tocable flex grow items-center justify-center gap-2 rounded-full border border-line py-3 text-[14px] font-semibold text-ink-2"
-        >
-          <Icono nombre="bajar" tamano={15} color="#948DAE" />
-          {T.llavero.recibir}
-        </button>
-      </div>
-      {vacia && (
-        <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">
-          {T.llavero.vaciaPie}
-        </p>
-      )}
 
       {/* Lo que faltaba: pasar a pagar con ésta.
           Antes esta pantalla solo servía para mirar y para mandar dinero, así
@@ -895,147 +840,153 @@ function Detalle({
           hablar con un agente ni encargarle nada desde ella— y no había ni un
           sitio donde eso se pudiera cambiar. */}
       {enUso ? (
-        <p className="mt-3 flex items-center justify-center gap-1.5 rounded-full border border-honey-line bg-honey-soft py-2.5 text-[13px] font-medium text-honey">
-          <Icono nombre="check" tamano={15} color="#E29A2E" grosor={2.2} />
+        <p className="tarjeta-monad mt-3 flex items-center gap-2.5 px-4 py-3 text-[13.5px] font-medium text-monad-mist">
+          <Icono nombre="check" tamano={16} color="#B7A8FC" grosor={2.4} className="shrink-0" />
           {T.llavero.esLaQueUsas}
         </p>
       ) : (
-        <>
-          <button
-            type="button"
-            onClick={onUsar}
-            className="pulsable tocable mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-honey-line bg-honey-soft py-3 text-[14px] font-semibold text-honey"
-          >
-            <Icono nombre="llave" tamano={15} color="#E29A2E" grosor={2} />
-            {T.llavero.usarEsta}
-          </button>
-          <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">{T.llavero.usarEstaPie}</p>
-        </>
+        <button
+          type="button"
+          onClick={onUsar}
+          className="tarjeta-monad pulsable mt-3 flex w-full items-center gap-3 p-3.5 text-left"
+        >
+          <Celda icono="llave" tamano={38} />
+          <span className="min-w-0 grow">
+            <span className="block text-[14.5px] font-semibold leading-snug">{T.llavero.usarEsta}</span>
+            <span className="mt-0.5 block text-[12px] leading-[1.45] text-ink-2">{T.llavero.usarEstaPie}</span>
+          </span>
+          <Icono nombre="atras" tamano={16} color="#B7A8FC" grosor={2} className="shrink-0 rotate-180" />
+        </button>
       )}
 
-      <div className="my-4 h-px bg-line" />
-
-      <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.comun.suDireccion}</p>
-      <p className="seleccionable mt-2 break-all font-mono text-[12.5px] leading-[1.5] text-ink-2">
-        {wallet.direccion}
-      </p>
-
+      <Apartado titulo={T.comun.suDireccion} className="mb-2 mt-5" />
       <button
         type="button"
         onClick={() => void alCopiar()}
-        className="pulsable tocable mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
+        aria-label={copiado ? T.comun.copiada : T.comun.copiarDireccion}
+        className="pozo pulsable flex w-full items-center gap-3 px-3.5 py-3 text-left"
       >
+        <span className="min-w-0 grow break-all font-mono text-[13px] leading-[1.55] text-ink-2">{wallet.direccion}</span>
         <Icono
+          key={copiado ? 'si' : 'no'}
           nombre={copiado ? 'check' : 'copiar'}
-          tamano={15}
-          color={copiado ? '#92A268' : '#948DAE'}
+          tamano={17}
+          color={copiado ? '#A2B972' : '#B7A8FC'}
+          grosor={2}
+          className={`shrink-0 ${copiado ? 'brotar' : ''}`}
         />
-        {copiado ? T.comun.copiada : T.comun.copiarDireccion}
       </button>
 
-      <button
-        type="button"
-        onClick={onVerSecreto}
-        className="pulsable tocable mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
-      >
-        <Icono nombre="llave" tamano={15} color="#948DAE" />
-        {wallet.tipo === 'clave' ? T.llavero.verClave : T.llavero.verPalabras}
-      </button>
-
-      {/* El nombre se podía poner al traer una wallet de fuera y nunca más.
-          Las que nacen aquí se llamaban «Wallet 1» para siempre, que con una
-          sola daba igual y con cuatro es la única forma de saber cuál es cuál
-          antes de pagar. Se escribe donde se lee, sin salir de la ficha. */}
-      {borrador === null ? (
-        <button
-          type="button"
-          onClick={() => setBorrador(wallet.nombre)}
-          className="pulsable tocable mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
-        >
-          <Icono nombre="lapiz" tamano={15} color="#948DAE" />
-          {T.llavero.cambiarNombre}
-        </button>
-      ) : (
-        <div className="mt-2 rounded-[14px] border border-line bg-cream p-3">
-          <label className="block text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-            {T.importar.comoLaLlamas}
-          </label>
-          <input
-            value={borrador}
-            onChange={(e) => setBorrador(e.target.value)}
-            maxLength={MAX_NOMBRE}
-            autoFocus
-            placeholder={wallet.nombre}
-            className="mt-2 w-full rounded-[12px] border border-line bg-paper px-3.5 py-2.5 text-[14px] outline-none placeholder:text-ink-3 focus:border-monad"
-          />
-          <div className="mt-2.5 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setBorrador(null)}
-              className="pulsable tocable grow basis-0 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
-            >
-              {T.comun.cancelar}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onRenombrar(borrador);
-                setBorrador(null);
-              }}
-              className="pulsable tocable grow basis-0 rounded-full bg-miel py-2.5 text-[13.5px] font-semibold text-noche shadow-miel"
-            >
-              {T.comun.guardar}
-            </button>
+      <div className="tarjeta mt-4 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
+        <Accion
+          icono="llave"
+          texto={wallet.tipo === 'clave' ? T.llavero.verClave : T.llavero.verPalabras}
+          onPulsar={onVerSecreto}
+        />
+        {/* El nombre se podía poner al traer una wallet de fuera y nunca más.
+            Las que nacen aquí se llamaban «Wallet 1» para siempre, que con una
+            sola daba igual y con cuatro es la única forma de saber cuál es cuál
+            antes de pagar. Se escribe donde se lee, sin salir de la ficha. */}
+        {borrador === null ? (
+          <Accion icono="lapiz" texto={T.llavero.cambiarNombre} onPulsar={() => setBorrador(wallet.nombre)} />
+        ) : (
+          <div className="aparecer p-3.5">
+            <label className="etiqueta" htmlFor="nombre-de-la-wallet">
+              {T.importar.comoLaLlamas}
+            </label>
+            <input
+              id="nombre-de-la-wallet"
+              value={borrador}
+              onChange={(e) => setBorrador(e.target.value)}
+              maxLength={MAX_NOMBRE}
+              autoFocus
+              placeholder={wallet.nombre}
+              className="campo mt-2 w-full px-3.5 py-3 text-[15px]"
+            />
+            <div className="mt-2.5 flex gap-2.5">
+              <button type="button" onClick={() => setBorrador(null)} className="pulsable boton boton-linea grow basis-0">
+                {T.comun.cancelar}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onRenombrar(borrador);
+                  setBorrador(null);
+                }}
+                className="pulsable boton boton-violeta grow basis-0"
+              >
+                {T.comun.guardar}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+        {!seguro && <Accion icono="papelera" color="#E0805A" texto={T.llavero.borrarDelTelefono} onPulsar={() => setSeguro(true)} />}
+      </div>
 
-      <p className="mt-3 text-[12px] leading-[1.55] text-ink-3">
-        {wallet.importada ? T.llavero.importada : T.llavero.creadaAqui}
-      </p>
-      {/* De dónde sale (o por qué no hay) su protección poscuántica: lib/poscuantica.ts. */}
-      <p className="mt-2 text-[12px] leading-[1.55] text-ink-3">
-        {wallet.tipo === 'clave' ? T.llavero.sinPoscuantica : T.llavero.conPoscuantica}
-      </p>
-
-      <div className="my-4 h-px bg-line" />
-
-      {!seguro ? (
-        <button
-          type="button"
-          onClick={() => setSeguro(true)}
-          className="pulsable tocable flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-[13.5px] font-medium text-terra"
-        >
-          <Icono nombre="papelera" tamano={15} color="#C9653B" />
-          {T.llavero.borrarDelTelefono}
-        </button>
-      ) : (
-        <div className="rounded-[14px] border border-terra/40 bg-terra/10 p-3.5">
-          <p className="text-[13px] font-semibold text-terra">
+      {seguro && (
+        <div className="tarjeta-terra aparecer mt-3 p-4" role="alert">
+          <p className="text-[14px] font-semibold text-[#F0A081]">
             {wallet.copiada ? T.llavero.seguro : T.llavero.sinApuntar}
           </p>
-          <p className="mt-1 text-[12px] leading-[1.55] text-ink-2">
+          <p className="mt-1 text-[13px] leading-[1.55] text-ink-2">
             {wallet.copiada ? T.llavero.seguroTexto : T.llavero.sinApuntarTexto}
           </p>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={() => setSeguro(false)}
-              className="pulsable tocable grow rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
-            >
+          <div className="mt-3.5 flex gap-2.5">
+            <button type="button" onClick={() => setSeguro(false)} className="pulsable boton boton-linea grow basis-0">
               {T.comun.ahoraNo}
             </button>
-            <button
-              type="button"
-              onClick={onBorrar}
-              className="pulsable tocable grow rounded-full bg-terra py-2.5 text-[13.5px] font-semibold text-white"
-            >
+            <button type="button" onClick={onBorrar} className="pulsable boton boton-peligro grow basis-0">
               {T.comun.borrar}
             </button>
           </div>
         </div>
       )}
+
+      <div className="mt-4 flex flex-col gap-2 px-1 text-[12.5px] leading-[1.55] text-ink-3">
+        <p>{wallet.importada ? T.llavero.importada : T.llavero.creadaAqui}</p>
+        {/* De dónde sale (o por qué no hay) su protección poscuántica: lib/poscuantica.ts. */}
+        <p>{wallet.tipo === 'clave' ? T.llavero.sinPoscuantica : T.llavero.conPoscuantica}</p>
+      </div>
+
+      {/* Sin nada que mandar, lo que toca es que llegue algo: la miel se muda. */}
+      <Acciones nota={vacia ? T.llavero.vaciaPie : undefined}>
+        <button type="button" onClick={onEnviar} disabled={vacia} className={`pulsable boton grow ${vacia ? 'boton-linea' : 'boton-miel'}`}>
+          <Icono nombre="fuera" tamano={17} color="currentColor" grosor={2.2} />
+          {T.llavero.mandar}
+        </button>
+        <button type="button" onClick={onRecibir} className={`pulsable boton grow ${vacia ? 'boton-miel' : 'boton-linea'}`}>
+          <Icono nombre="bajar" tamano={17} color="currentColor" grosor={2.2} />
+          {T.llavero.recibir}
+        </button>
+      </Acciones>
     </Hoja>
+  );
+}
+
+/** Una cosa que se puede hacer con la wallet. */
+function Accion({
+  icono,
+  texto,
+  color = '#A894FF',
+  onPulsar,
+}: {
+  icono: NombreIcono;
+  texto: string;
+  color?: string;
+  onPulsar: () => void;
+}): React.ReactElement {
+  return (
+    <button
+      type="button"
+      onClick={onPulsar}
+      className={`pulsable flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2.5 text-left text-[14px] font-medium ${
+        color === '#E0805A' ? 'text-[#F0A081]' : ''
+      }`}
+    >
+      <Celda icono={icono} color={color} tamano={34} />
+      <span className="min-w-0 grow">{texto}</span>
+      <Icono nombre="atras" tamano={15} color="#A39CBD" grosor={2} className="shrink-0 rotate-180" />
+    </button>
   );
 }
 
@@ -1054,22 +1005,22 @@ function Saldo({
   decimales?: number;
 }): React.ReactElement {
   return (
-    <div className="grow basis-0 rounded-[14px] border border-line bg-cream p-3.5">
+    <div className="tarjeta min-w-0 p-3.5">
       {sinLeer ? (
-        <span className="my-1 block h-6 w-20 animate-pulse rounded bg-sand" />
+        <span className="esqueleto my-1 block h-6 w-20 rounded" />
       ) : (
-        <span className="block font-mono text-[22px] font-medium leading-none" style={{ color }}>
+        <span className="block truncate font-display text-[23px] font-semibold leading-none -tracking-[0.02em]">
           {conDecimales(valor, decimales)}
         </span>
       )}
-      <p className="mt-2 text-[11px] uppercase tracking-[0.06em] text-ink-3">{simbolo}</p>
+      <Moneda simbolo={simbolo} color={color} />
     </div>
   );
 }
 
 /* ── adornos ─────────────────────────────────────────────────────────────── */
 
-const TONOS = ['#E29A2E', '#836EF9', '#92A268', '#C9653B', '#B7A8FC'];
+const TONOS = ['#E9A53A', '#A894FF', '#A2B972', '#E0805A', '#8FA8FF'];
 
 /** Un color estable por wallet: el mismo id da siempre el mismo tono. */
 function tonoDe(id: string): string {
@@ -1080,22 +1031,4 @@ function tonoDe(id: string): string {
 
 function corta(dir: string): string {
   return `${dir.slice(0, 6)}…${dir.slice(-4)}`;
-}
-
-function Hexagono({ texto, tono }: { texto: string; tono: string }): React.ReactElement {
-  return (
-    <span className="relative flex h-[34px] w-[34px] shrink-0 items-center justify-center">
-      <svg width="34" height="34" viewBox="0 0 40 40" className="absolute inset-0" aria-hidden>
-        <polygon
-          points="20,2 36,11 36,29 20,38 4,29 4,11"
-          fill="#232035"
-          stroke={tono}
-          strokeWidth="1.3"
-        />
-      </svg>
-      <span className="relative font-display text-[13px] font-bold" style={{ color: tono }}>
-        {texto}
-      </span>
-    </span>
-  );
 }

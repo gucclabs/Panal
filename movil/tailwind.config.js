@@ -16,10 +16,15 @@ export default {
         sand: '#232035',
         line: '#342E4A',
         noche: '#14111E',
-        ink: { DEFAULT: '#F2EFFA', 2: '#C8C3DC', 3: '#948DAE' },
+        // `ink-3` y los dos avisos van más claros que en la web (21-dic-2026):
+        // aquí se leen a 11 px sobre fondo oscuro y al sol, y con los de la web
+        // el contraste se quedaba justo.
+        ink: { DEFAULT: '#F2EFFA', 2: '#CBC6DF', 3: '#A39CBD' },
         honey: { DEFAULT: '#E29A2E', deep: '#D9982B', soft: '#2E2510', line: '#4A3A18' },
-        olive: '#92A268',
-        terra: '#C9653B',
+        olive: '#A2B972',
+        terra: { DEFAULT: '#E0805A', deep: '#B94E2B' },
+        // Lo que espera a que alguien lo acepte (`lib/estados.ts`).
+        cielo: '#8FA8FF',
         monad: { DEFAULT: '#836EF9', deep: '#6A4FF0', mist: '#B7A8FC' },
       },
       fontFamily: {
@@ -35,7 +40,7 @@ export default {
       boxShadow: {
         monad: '0 1px 0 rgba(255,255,255,.22) inset, 0 8px 24px -8px rgba(131,110,249,.55)',
         miel: '0 1px 0 rgba(255,255,255,.28) inset, 0 8px 24px -8px rgba(226,154,46,.5)',
-        hoja: '0 -12px 40px -8px rgba(0,0,0,.6)',
+        hoja: '0 -1px 0 rgba(183,168,252,.16), 0 -18px 50px -12px rgba(0,0,0,.75)',
       },
     },
   },

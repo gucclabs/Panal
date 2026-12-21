@@ -333,7 +333,7 @@ export const en: Textos = {
     porEncargo: 'per job',
     otraMoneda: (cifra: string, simbolo: string) => `or from ${cifra} ${simbolo}`,
     sinPrecio: 'no job price',
-    tareas: (n: number) => `· ${n} ${n === 1 ? 'task' : 'tasks'}`,
+    tareas: (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`,
   },
 
   archivo: {
@@ -1058,11 +1058,14 @@ export const en: Textos = {
     titulo: (id: string) => `Job #${id}`,
     guardarBoton: 'Save the record',
     abierto: 'Open',
+    aceptadoYa: 'In progress',
     entregado: 'Delivered',
     completado: 'Completed',
     disputado: 'In dispute',
     cancelado: 'Cancelled',
     enLaCadena: 'On the chain · forever',
+    datosDeLaCadena: 'See the on-chain data',
+    irALosExpedientes: 'Go to your records',
     enTuTelefono: 'On your phone · only here',
     cliente: 'Client',
     agente: 'Agent',
@@ -2172,6 +2175,7 @@ export const en: Textos = {
     },
     lista: {
       titulo: 'Deals',
+      empezar: 'Start a deal',
       abrirTitulo: 'Open a deal you were sent',
       pegar: 'Paste',
       enlaceMalo: 'This isn’t a complete deal link. Copy all of it, including what comes after #k=.',

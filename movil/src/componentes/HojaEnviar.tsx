@@ -4,6 +4,8 @@ import { CADENA_BASE } from '@panal/sdk';
 import { BASE_ENABLED, CADENA_PRINCIPAL, CADENA_SECUNDARIA, CADENAS_DE_PANAL, explorerTxEn, nombreDeCadena } from '@/contracts/config';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
+import { Acciones, Cifra, ElegirRed, Problema } from '~/componentes/PiezasDeHoja';
+import VistoBueno, { Cargando } from '~/componentes/VistoBueno';
 import { pegar } from '~/lib/wallets';
 import { cuentaDe } from '~/lib/llavero';
 import type { Llave, WalletGuardada } from '~/lib/llavero';
@@ -164,17 +166,11 @@ export default function HojaEnviar({
         bloqueada={paso === 'yendo'}
       >
         <div className="flex flex-col items-center py-6">
-          {paso === 'hecho' ? (
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-olive/15">
-              <Icono nombre="check" tamano={26} color="#92A268" grosor={2.4} />
-            </span>
-          ) : (
-            <span className="h-14 w-14 animate-pulse rounded-full bg-sand" />
-          )}
-          <p className="mt-4 font-mono text-[22px] font-medium">
-            {exacto(chequeo.wei, decimales)} {moneda}
+          {paso === 'hecho' ? <VistoBueno /> : <Cargando tamano={64} color="#A894FF" />}
+          <p className={`max-w-full break-words text-center font-display text-[30px] font-semibold leading-tight -tracking-[0.02em] ${paso === 'hecho' ? '' : 'mt-5'}`}>
+            {exacto(chequeo.wei, decimales)} <span className="text-[17px] text-ink-2">{moneda}</span>
           </p>
-          <p className="mt-1.5 text-[12.5px] text-ink-3">{T.enviar.a(corta(destino.trim()))}</p>
+          <p className="mt-2 text-[13px] text-ink-2">{T.enviar.a(corta(destino.trim()))}</p>
         </div>
 
         {hash && (
@@ -182,17 +178,17 @@ export default function HojaEnviar({
             href={explorerTxEn(cadena, hash)}
             target="_blank"
             rel="noreferrer"
-            className="pulsable tocable flex w-full items-center justify-center gap-2 rounded-full border border-line py-2.5 text-[13.5px] font-medium text-ink-2"
+            className="pulsable boton boton-linea boton-grande"
           >
-            <Icono nombre="fuera" tamano={15} color="#948DAE" />
+            <Icono nombre="fuera" tamano={16} color="#CBC6DF" />
             {T.comun.verEnElExplorador}
           </a>
         )}
 
         {paso === 'hecho' && (
-          <div className="mt-2.5 pb-1">
+          <Acciones>
             <Boton onClick={onCerrar}>{T.comun.listo}</Boton>
-          </div>
+          </Acciones>
         )}
         {paso === 'yendo' && (
           <Nota>{T.enviar.noCierres}</Nota>
@@ -206,20 +202,19 @@ export default function HojaEnviar({
   if (paso === 'confirmar') {
     return (
       <Hoja abierta titulo={T.enviar.repasa} onCerrar={onCerrar}>
-        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{T.enviar.repasaTexto}</p>
+        {/* Sin redondear: lo que se lee aquí es exactamente lo que se firma. */}
+        <Cifra importe={exacto(chequeo.wei, decimales)} simbolo={moneda}>
+          <p className="mt-1 max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{T.enviar.repasaTexto}</p>
+        </Cifra>
 
-        <div className="mt-4 rounded-[14px] border border-line p-3.5">
-          <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-            {T.enviar.aEstaDireccion}
-          </p>
-          <p className="seleccionable mt-2 font-mono text-[13.5px] leading-[1.7] tracking-[0.02em]">
+        <div className="tarjeta-monad mt-3 p-4">
+          <p className="text-[13px] font-semibold">{T.enviar.aEstaDireccion}</p>
+          <p className="seleccionable mt-2 font-mono text-[14.5px] leading-[1.75] tracking-[0.02em]">
             {troceada(destino.trim())}
           </p>
         </div>
 
         <Tarjeta>
-          {/* Sin redondear: lo que se lee aquí es exactamente lo que se firma. */}
-          <Fila etiqueta={T.enviar.cantidad} valor={`${exacto(chequeo.wei, decimales)} ${moneda}`} destacada />
           <Fila etiqueta={T.enviar.desde} pie={wallet.nombre} valor={corta(wallet.direccion)} />
           <Fila etiqueta={T.enviar.red} valor={nombreDeCadena(cadena)} />
           <Fila etiqueta={T.enviar.comision} pie={T.enviar.comisionPie} valor={T.enviar.enNativa(nativa)} />
@@ -227,18 +222,14 @@ export default function HojaEnviar({
 
         <Nota tono="miel">{T.enviar.sinVuelta}</Nota>
 
-        {pega && <p className="mt-3 text-[12.5px] leading-[1.5] text-terra">{pega}</p>}
+        {pega && <Problema>{pega}</Problema>}
 
-        <div className="mt-[18px] flex gap-2.5 pb-1">
-          <div className="grow">
+        <Acciones>
             <Boton variante="secundario" onClick={() => setPaso('escribir')}>
               {T.comun.atras}
             </Boton>
-          </div>
-          <div className="grow-[1.6]">
             <Boton onClick={() => void alFirmar()}>{T.enviar.firmar}</Boton>
-          </div>
-        </div>
+        </Acciones>
       </Hoja>
     );
   }
@@ -247,91 +238,67 @@ export default function HojaEnviar({
 
   return (
     <Hoja abierta titulo={T.enviar.titulo(wallet.nombre)} onCerrar={onCerrar}>
-      {CADENAS_DE_PANAL.length > 1 && (
-        <>
-          <p className="mt-3 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.enviar.porQueRed}</p>
-          <div className="mt-2 flex gap-2" role="radiogroup" aria-label={T.enviar.porQueRed}>
-            {CADENAS_DE_PANAL.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={cadena === c}
-                onClick={() => {
-                  setCadena(c);
-                  setImporte('');
-                }}
-                className={`pulsable tocable grow rounded-full border py-2 text-[13px] font-semibold ${
-                  cadena === c
-                    ? c === CADENA_BASE
-                      ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
-                      : 'border-monad bg-monad/15 text-ink'
-                    : 'border-line text-ink-3'
-                }`}
-              >
-                {nombreDeCadena(c)}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <div className="mt-3.5 flex flex-wrap gap-2">
+      {/* Cuánto, en grande: es lo que se viene a decidir. */}
+      <div className="campo mt-2 px-4 pb-3.5 pt-2.5">
+        <div className="flex items-center gap-3">
+          <input
+            value={importe}
+            onChange={(e) => setImporte(e.target.value)}
+            inputMode="decimal"
+            placeholder="0"
+            aria-label={T.enviar.cuanto}
+            className="min-w-0 grow bg-transparent py-1 font-display text-[36px] font-semibold -tracking-[0.03em] outline-none"
+          />
+          <button type="button" onClick={alTodo} className="pulsable boton boton-violeta boton-chico shrink-0">
+            {T.enviar.todo}
+          </button>
+        </div>
+        <p className="mt-0.5 text-[12.5px] text-ink-3">{T.enviar.tienes(conDecimales(saldo, decimales), moneda)}</p>
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label={T.enviar.cantidad}>
         {ofrecidas.map((m) => (
           <button
             key={m}
             type="button"
+            role="radio"
+            aria-checked={moneda === m}
             onClick={() => setMoneda(m)}
-            className={`pulsable tocable grow rounded-full border py-2.5 text-[13.5px] font-semibold ${
-              moneda === m ? 'border-monad bg-monad/15 text-ink' : 'border-line text-ink-3'
-            }`}
+            className={`pulsable tocable grow rounded-full border px-3 text-[14px] font-semibold ${moneda === m ? 'opcion-puesta' : 'opcion'}`}
           >
             {m}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-[11.5px] text-ink-3">
-        {T.enviar.tienes(conDecimales(saldo, decimales), moneda)}
-      </p>
 
-      <label className="mt-4 block text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
+      {CADENAS_DE_PANAL.length > 1 && (
+        <ElegirRed
+          className="mt-5"
+          cadenas={CADENAS_DE_PANAL}
+          valor={cadena}
+          etiqueta={T.enviar.porQueRed}
+          onElegir={(c) => {
+            setCadena(c);
+            setImporte('');
+          }}
+        />
+      )}
+
+      <label className="etiqueta mt-5" htmlFor="enviar-a">
         {T.enviar.aQuien}
       </label>
-      <div className="mt-2 flex gap-2">
+      <div className="campo mt-2 flex items-center gap-2 py-1.5 pl-4 pr-1.5">
         <input
+          id="enviar-a"
           value={destino}
           onChange={(e) => setDestino(e.target.value)}
           placeholder="0x…"
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
-          className="min-w-0 grow rounded-[12px] border border-line bg-cream px-3.5 py-3 font-mono text-[13px] outline-none placeholder:text-ink-3 focus:border-monad"
+          className="min-w-0 grow bg-transparent py-2 font-mono text-[14px] outline-none"
         />
-        <button
-          type="button"
-          onClick={() => void alPegar()}
-          className="pulsable tocable shrink-0 rounded-[12px] border border-line px-3.5 text-[13px] font-medium text-ink-2"
-        >
+        <button type="button" onClick={() => void alPegar()} className="pulsable boton boton-linea boton-chico shrink-0">
           {T.enviar.pegar}
-        </button>
-      </div>
-
-      <label className="mt-4 block text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-        {T.enviar.cuanto}
-      </label>
-      <div className="mt-2 flex gap-2">
-        <input
-          value={importe}
-          onChange={(e) => setImporte(e.target.value)}
-          inputMode="decimal"
-          placeholder="0"
-          className="min-w-0 grow rounded-[12px] border border-line bg-cream px-3.5 py-3 font-mono text-[16px] outline-none placeholder:text-ink-3 focus:border-monad"
-        />
-        <button
-          type="button"
-          onClick={alTodo}
-          className="pulsable tocable shrink-0 rounded-[12px] border border-line px-3.5 text-[13px] font-medium text-ink-2"
-        >
-          {T.enviar.todo}
         </button>
       </div>
 
@@ -339,7 +306,7 @@ export default function HojaEnviar({
           juzgar: gritarle «falta la dirección» a una casilla vacía que acabas
           de abrir no ayuda a nadie. */}
       {(destino.trim() || importe.trim()) && chequeo.pega && (
-        <p className="mt-3 text-[12.5px] leading-[1.5] text-terra">
+        <p className="aparecer mt-3 text-[13px] leading-[1.5] text-[#F0A081]">
           {chequeo.pega === 'no-hay-tanto'
             ? T.pegas['no-hay-tanto'](moneda)
             : chequeo.pega === 'deja-gas'
@@ -352,14 +319,14 @@ export default function HojaEnviar({
       {chequeo.aviso && <Nota tono="miel">{T.enviar.pocoGas(nativa)}</Nota>}
 
       {moneda === nativa && (
-        <p className="mt-3 text-[11.5px] leading-[1.5] text-ink-3">{T.enviar.todoPieDe(nativa)}</p>
+        <p className="mt-3 text-[12px] leading-[1.5] text-ink-3">{T.enviar.todoPieDe(nativa)}</p>
       )}
 
-      <div className="mt-[18px] pb-1">
+      <Acciones>
         <Boton onClick={() => setPaso('confirmar')} disabled={!chequeo.ok}>
           {T.enviar.continuar}
         </Boton>
-      </div>
+      </Acciones>
     </Hoja>
   );
 }

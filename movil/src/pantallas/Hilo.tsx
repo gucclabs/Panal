@@ -34,6 +34,11 @@ import { guardarArchivo } from '~/lib/copia';
 import Hexagono from '~/componentes/Hexagono';
 import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
+import CaminoPanal from '~/componentes/CaminoPanal';
+import Sello from '~/componentes/Sello';
+import { Cargando } from '~/componentes/VistoBueno';
+import { ESTADOS, estadoDelEscrow } from '~/lib/estados';
+import { marcaDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import Subcontratados from '~/componentes/Subcontratados';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import HojaFirmar from '~/componentes/HojaFirmar';
@@ -76,6 +81,12 @@ export default function Hilo(): React.ReactElement {
   /** La red en que se contrata, si el agente está en las dos y se elige otra. */
   const [cadenaElegida, setCadenaElegida] = useState<number | undefined>(undefined);
   const { data: datos, isPending: cargandoFicha } = useAgente(agente, cadenaElegida);
+  // El logo sale del catálogo, que ya está en caché: el mismo que en la bandeja.
+  const { agents } = usePanalAgents();
+  const logo = useMemo(() => {
+    const a = agents.find((x) => x.workerAddress.toLowerCase() === agente.toLowerCase());
+    return a && marcaDe(a).logo;
+  }, [agents, agente]);
   const { data: walletClient } = useWalletClient();
 
   const [mensajes, setMensajes] = useState(() => (address ? leerHilo(address, agente) : []));
@@ -400,34 +411,20 @@ export default function Hilo(): React.ReactElement {
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line bg-noche px-4 pb-3 pt-4">
-        <button
-          type="button"
-          onClick={() => navegar('/chats')}
-          aria-label={T.hilo.volver}
-          className="pulsable flex h-11 w-8 items-center"
-        >
-          <Icono nombre="atras" tamano={24} color="#C8C3DC" grosor={2} />
+      <header className="relative flex shrink-0 items-center gap-3 border-b border-[rgba(183,168,252,.1)] px-4 pb-3 pt-3.5">
+        <button type="button" onClick={() => navegar('/chats')} aria-label={T.hilo.volver} className="pulsable redondo">
+          <Icono nombre="atras" tamano={19} color="#F2EFFA" grosor={2.1} className="-ml-0.5" />
         </button>
-        <Link to={`/agente/${agente}`} className="pulsable flex min-w-0 grow items-center gap-3">
-          <Hexagono semilla={agente} inicial={(datos?.nombre ?? 'A').slice(0, 1)} tamano={34} />
+        <Link to={`/agente/${agente}`} className="pulsable flex min-w-0 grow items-center gap-2.5">
+          <Hexagono semilla={agente} inicial={(datos?.nombre ?? 'A').slice(0, 1)} tamano={42} logo={logo} />
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold">{datos?.nombre ?? '…'}</p>
-            {/* Igual que en el mercado: la cifra en mono, la explicación no.
-                «solo acepta encargos» en monoespaciada parecía un dato. */}
-            <p className="text-[11.5px] text-ink-3">
-              {cargandoFicha ? (
-                '…'
-              ) : cobro ? (
-                <>
-                  <span className="font-mono text-ink-2">
-                    {monto(cobro.amount, cobro.decimales)} {cobro.simbolo}
-                  </span>{' '}
-                  {T.hilo.porMensaje}
-                </>
-              ) : (
-                T.hilo.soloEncargos
-              )}
+            <p className="truncate font-display text-[17px] font-semibold leading-tight">{datos?.nombre ?? '…'}</p>
+            <p className="mt-0.5 truncate text-[12px] text-ink-3">
+              {cargandoFicha
+                ? '…'
+                : cobro
+                  ? `${monto(cobro.amount, cobro.decimales)} ${cobro.simbolo} ${T.hilo.porMensaje}`
+                  : T.hilo.soloEncargos}
             </p>
           </div>
         </Link>
@@ -438,7 +435,7 @@ export default function Hilo(): React.ReactElement {
             if (connected) setHoja('encargar');
             else void connect();
           }}
-          className="pulsable h-[34px] shrink-0 rounded-full border border-honey px-3.5 text-[12px] font-semibold text-honey"
+          className="pulsable boton boton-violeta boton-chico shrink-0"
         >
           {T.hilo.encargar}
         </button>
@@ -480,14 +477,15 @@ export default function Hilo(): React.ReactElement {
       </div>
 
       {error && (
-        <p className="shrink-0 bg-terra/15 px-4 py-2.5 text-[12.5px] leading-snug text-terra">
-          {error}
+        <p role="alert" className="tarjeta-terra aparecer mx-3 mb-2 flex shrink-0 items-start gap-2 px-3.5 py-2.5 text-[13px] leading-snug text-ink">
+          <Icono nombre="info" tamano={15} color="#E0805A" grosor={2} className="mt-px shrink-0" />
+          <span className="min-w-0">{error}</span>
         </p>
       )}
 
       {/* El regalo: lo que queda hoy tras uno gratis o, si no, la promoción de la ficha. */}
       {!error && (quedanDeRegalo !== null || regaloAnunciado) && (
-        <p className="shrink-0 bg-olive/15 px-4 py-2 text-[12px] leading-snug text-olive">
+        <p className="tarjeta-oliva mx-3 mb-2 shrink-0 px-3.5 py-2.5 text-[12.5px] leading-[1.45] text-[#C4DB93]">
           {quedanDeRegalo !== null
             ? quedanDeRegalo > 0
               ? T.regalo.enviado(quedanDeRegalo)
@@ -503,17 +501,17 @@ export default function Hilo(): React.ReactElement {
         </p>
       )}
 
-      <div className="con-barra-abajo shrink-0 border-t border-line bg-noche px-3 pt-2.5">
+      <div className="con-barra-abajo shrink-0 border-t border-[rgba(183,168,252,.1)] bg-[#13101D] px-3 pt-2.5">
         {adjuntos.length > 0 && (
           <ul className="mb-2 flex flex-col gap-1.5">
             {adjuntos.map((a, i) => (
               <li
                 key={`${a.name}-${i}`}
-                className="flex items-center gap-2 rounded-[11px] border border-line bg-sand px-3 py-2"
+                className="pozo flex items-center gap-2 px-3 py-2"
               >
-                <Icono nombre="hoja" tamano={15} color="#948DAE" grosor={1.8} />
+                <Icono nombre="hoja" tamano={15} color="#A39CBD" grosor={1.8} />
                 <span className="min-w-0 grow truncate text-[12.5px] text-ink">{a.name}</span>
-                <span className="shrink-0 font-mono text-[11px] text-ink-3">{formatBytes(a.bytes.byteLength)}</span>
+                <span className="shrink-0 text-[12px] text-ink-3">{formatBytes(a.bytes.byteLength)}</span>
                 <button
                   type="button"
                   onClick={() => setAdjuntos((l) => l.filter((_, j) => j !== i))}
@@ -521,7 +519,7 @@ export default function Hilo(): React.ReactElement {
                   aria-label={T.hilo.quitarAdjunto(a.name)}
                   className="pulsable -mr-1 shrink-0 p-1"
                 >
-                  <Icono nombre="cerrar" tamano={14} color="#948DAE" grosor={2} />
+                  <Icono nombre="cerrar" tamano={14} color="#A39CBD" grosor={2} />
                 </button>
               </li>
             ))}
@@ -544,32 +542,32 @@ export default function Hilo(): React.ReactElement {
             onClick={() => elegir.current?.click()}
             disabled={!datos?.cobro || ocupado || enVuelo !== null || adjuntos.length >= MAX_ADJUNTOS}
             aria-label={T.hilo.adjuntar}
-            className="pulsable flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line disabled:opacity-40"
+            className="pulsable redondo"
           >
-            <Icono nombre="eslabon" tamano={18} color="#C8C3DC" grosor={2} />
+            <Icono nombre="clip" tamano={18} color="#CBC6DF" grosor={2} />
           </button>
           <input
             value={borrador}
             onChange={(ev) => setBorrador(ev.target.value)}
             placeholder={cargandoFicha ? '…' : datos?.cobro ? T.hilo.escribeHueco : T.hilo.sinCobroHueco}
             disabled={!datos?.cobro || ocupado || enVuelo !== null}
-            className="seleccionable h-11 grow rounded-full border border-line bg-sand px-4 text-[14px] text-ink outline-none placeholder:text-ink-3 disabled:opacity-60"
+            className="campo seleccionable h-11 min-w-0 grow !rounded-full px-4 text-[14.5px] text-ink disabled:opacity-60"
           />
           <button
             type="button"
             onClick={abrirFirma}
             disabled={!datos?.cobro || !borrador.trim() || ocupado || enVuelo !== null}
             aria-label={T.hilo.enviar}
-            className="pulsable flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-miel shadow-miel disabled:opacity-40"
+            className="pulsable boton-miel flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
           >
-            <Icono nombre="atras" tamano={19} color="#14111E" grosor={2.2} className="rotate-180" />
+            <Icono nombre="subir" tamano={19} color="#14111E" grosor={2.4} />
           </button>
         </div>
         {/* Si el agente cobra también en Base: en qué red se pagan los mensajes.
             Monad, la principal, primero y por defecto. */}
         {datos?.cobro?.enBase && (
           <div className="mt-2 flex items-center gap-2 pl-1.5" role="radiogroup" aria-label={T.encargar.red}>
-            <span className="text-[11px] uppercase tracking-[0.06em] text-ink-3">{T.encargar.red}</span>
+            <span className="text-[12px] text-ink-3">{T.encargar.red}</span>
             {[activeChain.id, CADENA_BASE].map((c) => {
               const activa = c === cadenaDelChat;
               return (
@@ -583,12 +581,8 @@ export default function Hilo(): React.ReactElement {
                     setChatEnBase(c === CADENA_BASE);
                     setCotizacion(null);
                   }}
-                  className={`pulsable h-8 rounded-lg border px-3 text-[12px] font-semibold disabled:opacity-40 ${
-                    activa
-                      ? c === CADENA_BASE
-                        ? 'border-[#0052FF] bg-[#0052FF]/10 text-ink'
-                        : 'border-monad bg-monad/15 text-ink'
-                      : 'border-line text-ink-2'
+                  className={`pulsable tocable h-8 rounded-full border px-3.5 text-[12.5px] font-semibold disabled:opacity-40 ${
+                    activa ? 'opcion-puesta' : 'opcion text-ink-2'
                   }`}
                 >
                   {nombreDeCadena(c)}
@@ -597,7 +591,7 @@ export default function Hilo(): React.ReactElement {
             })}
           </div>
         )}
-        <p className="mt-2 pl-1.5 text-[11.5px] text-ink-3">
+        <p className="mt-2 text-center text-[12px] text-ink-3">
           {cargandoFicha
             ? '…'
             : cobro
@@ -674,23 +668,17 @@ function Esperando({ texto, T }: { texto: string; T: Textos }): React.ReactEleme
   return (
     <>
       <div className="flex shrink-0 flex-col items-end gap-0.5">
-        <div className="seleccionable max-w-[82%] shrink-0 self-end rounded-2xl rounded-br-[5px] border border-[#4A3E75] bg-[#2A2340] px-3.5 py-2.5 opacity-70">
+        <div className="seleccionable max-w-[84%] shrink-0 self-end rounded-[20px] rounded-br-[6px] bg-[#3A2F66] px-4 py-2.5 opacity-70">
           <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.5]">{texto}</p>
         </div>
-        <span className="px-1 text-[10.5px] text-ink-3">{T.hilo.enviado}</span>
+        <span className="px-1 text-[12px] text-ink-3">{T.hilo.enviado}</span>
       </div>
 
       <div className="flex shrink-0 flex-col items-start gap-0.5">
-        <div className="flex shrink-0 items-center gap-2 self-start rounded-2xl rounded-bl-[5px] border border-line bg-cream px-3.5 py-3">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink-3"
-              style={{ animationDelay: `${i * 180}ms` }}
-            />
-          ))}
+        <div className="aparecer flex shrink-0 items-center self-start rounded-[20px] rounded-bl-[6px] bg-[#221E33] px-4 py-3">
+          <Cargando tamano={22} color="#A894FF" />
         </div>
-        <span className="px-1 text-[10.5px] text-ink-3">{T.hilo.agenteTrabaja}</span>
+        <span className="px-1 text-[12px] text-ink-3">{T.hilo.agenteTrabaja}</span>
       </div>
     </>
   );
@@ -722,10 +710,10 @@ function EntradaHilo({
         className={`flex shrink-0 flex-col gap-0.5 ${mio ? 'items-end' : 'items-start'}`}
       >
       <div
-        className={`seleccionable max-w-[82%] shrink-0 rounded-2xl border px-3.5 py-2.5 ${
+        className={`seleccionable max-w-[84%] shrink-0 rounded-[20px] px-4 py-2.5 ${
           mio
-            ? 'self-end rounded-br-[5px] border-[#4A3E75] bg-[#2A2340]'
-            : 'self-start rounded-bl-[5px] border-line bg-cream'
+            ? 'self-end rounded-br-[6px] bg-[#3A2F66]'
+            : 'self-start rounded-bl-[6px] bg-[#221E33] shadow-[inset_0_0_0_1px_rgba(183,168,252,.1)]'
         }`}
       >
         <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.5]">
@@ -740,7 +728,7 @@ function EntradaHilo({
         ) : null}
       </div>
         {/* La hora, fuera de la burbuja y en pequeño: se consulta, no se lee. */}
-        <span className="px-1 font-mono text-[10.5px] text-ink-3">
+        <span className="px-1 text-[12px] text-ink-3">
           {hora(entrada.mensaje.cuando)}
         </span>
       </div>
@@ -754,20 +742,13 @@ function EntradaHilo({
   const cancelado = e.estado === ESTADO.Cancelado;
   const disputado = e.estado === ESTADO.Disputado;
   const entregado = e.estado === ESTADO.Entregado;
-  // El color de toda la tarjeta dice dónde está el dinero: miel mientras está
-  // en el escrow, verde al liberarse, terracota en disputa y gris si volvió.
-  const tono = completado ? OLIVA : disputado ? TERRA : cancelado ? GRIS : MIEL;
-  // Pagado → entregado → cerrado. Una disputa se queda en la entrega, en terracota.
-  const hechos = completado ? 3 : entregado || disputado ? 2 : 1;
-
-  // La cabecera dice dónde está el dinero. En el escrow mientras quede algo por
-  // decidir —también entregado o en disputa—; al cerrarse, pagado al agente o
-  // devuelto. Antes decía «pago bloqueado» siempre, también de uno ya pagado.
-  const cabecera = completado
-    ? { texto: T.hilo.cabeceraPagado, icono: 'check' as const }
-    : cancelado
-      ? { texto: T.hilo.cabeceraDevuelto, icono: 'recargar' as const }
-      : { texto: T.hilo.cabeceraBloqueado, icono: 'candado' as const };
+  const estado = estadoDelEscrow(e.estado);
+  const { color } = ESTADOS[estado];
+  // Pagado → entregado → cerrado. En disputa, lo que está en el aire es el cierre.
+  const hechos = completado ? 3 : entregado || disputado || (cancelado && !!e.entregado) ? 2 : 1;
+  // Dónde está el dinero: en el escrow mientras quede algo por decidir
+  // —también entregado o en disputa—; al cerrarse, pagado o devuelto.
+  const dinero = completado ? T.hilo.cabeceraPagado : cancelado ? T.hilo.cabeceraDevuelto : T.hilo.cabeceraBloqueado;
 
   return (
     /* `shrink-0` NO es de adorno: con `overflow-hidden` la tarjeta pierde la
@@ -776,48 +757,40 @@ function EntradaHilo({
        `onClick` y no un `<Link>`, para poder seguir seleccionando el texto. */
     <article
       onClick={onVerExpediente}
-      className="pulsable shrink-0 self-stretch overflow-hidden rounded-2xl border bg-cream"
-      style={{ borderColor: `${tono}88` }}
+      className="tarjeta pulsable shrink-0 self-stretch overflow-hidden"
+      style={{ borderColor: `${color}59` }}
     >
-      <div
-        className="flex items-center gap-2 px-3.5 py-2.5"
-        style={{ background: `linear-gradient(90deg, ${tono}2E 0%, ${tono}0F 100%)`, color: tono }}
-      >
-        <Icono nombre={cabecera.icono} tamano={15} grosor={2.2} />
-        <span className="min-w-0 grow truncate text-[12px] font-semibold uppercase tracking-[0.04em]">{cabecera.texto}</span>
-        <InsigniaDeCadena cadena={cadena} />
-      </div>
-      <div className="px-3.5 pb-3.5 pt-3">
-        <p className="seleccionable line-clamp-4 break-words text-[14px] font-medium leading-[1.5] [overflow-wrap:anywhere]">
+      <div className="p-4">
+        <div className="flex items-center justify-between gap-2">
+          <Sello estado={estado}>{T.expediente[ROTULOS[e.estado] ?? 'abierto']}</Sello>
+          <InsigniaDeCadena cadena={cadena} />
+        </div>
+
+        <p className="seleccionable mt-3 line-clamp-4 break-words text-[15px] font-medium leading-[1.5] [overflow-wrap:anywhere]">
           {e.brief ?? T.hilo.encargoNumero(numeroVisible(BigInt(e.id)))}
         </p>
 
-        {/* El camino del encargo en tres pasos. */}
-        <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label={T.hilo.numero}>
-          {(['pagado', 'entregado', 'cerrado'] as const).map((paso, i) => {
-            const hecho = i < hechos;
-            const color = disputado && i === 1 ? TERRA : hecho ? tono : 'rgba(148,141,174,.22)';
-            return (
-              <div key={paso} className="min-w-0">
-                <span className="block h-[5px] rounded-full" style={{ background: color }} />
-                <span className={`mt-1 block truncate text-[10.5px] ${hecho ? 'font-semibold text-ink-2' : 'text-ink-3'}`}>
-                  {T.hilo.pasos[paso]}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
         <div className="mt-3 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10.5px] uppercase tracking-[0.08em] text-ink-3">{T.hilo.precio}</p>
-            <p className="mt-0.5 font-mono text-[17px] font-semibold" style={{ color: completado ? OLIVA : undefined }}>
-              {importe}
-            </p>
+            <p className="font-display text-[24px] font-semibold leading-none -tracking-[0.02em]">{importe}</p>
+            <p className="mt-1.5 text-[12px] text-ink-3">{dinero}</p>
           </div>
-          <p className="shrink-0 font-mono text-[11.5px] text-ink-3">
+          <p className="shrink-0 text-[12px] text-ink-3">
             {T.hilo.numero} {etiquetaTarea(BigInt(e.id))}
           </p>
+        </div>
+
+        {/* El camino del encargo en tres pasos. */}
+        <div className="mt-4">
+          <CaminoPanal
+            compacto
+            color={completado ? ESTADOS.aprobado.color : cancelado ? ESTADOS.cancelado.color : ESTADOS.enCurso.color}
+            pasos={(['pagado', 'entregado', 'cerrado'] as const).map((paso, i) => ({
+              clave: paso,
+              texto: T.hilo.pasos[paso],
+              estado: disputado && i === 2 ? 'problema' : i < hechos ? 'hecho' : i === hechos && !cancelado ? 'actual' : 'falta',
+            }))}
+          />
         </div>
 
         {/* Lo que toca hacer, o lo que pasó con el dinero. Los botones paran el
@@ -829,59 +802,59 @@ function EntradaHilo({
               ev.stopPropagation();
               onRevisar();
             }}
-            className="pulsable mt-3 flex w-full items-center gap-2 rounded-[11px] bg-miel px-3 py-2.5 text-noche"
+            className="pulsable boton boton-miel mt-4 w-full"
           >
-            <span className="grow text-left text-[13px] font-semibold">{T.hilo.entregado}</span>
+            {T.hilo.entregado}
             <Icono nombre="atras" tamano={15} grosor={2.4} color="#14111E" className="rotate-180" />
           </button>
         )}
         {e.estado === ESTADO.Abierto && (
-          <p className="mt-3 flex items-center gap-2 rounded-[11px] bg-honey-soft px-3 py-2.5 text-[12.5px] text-honey">
-            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-honey" />
+          <p className="pozo mt-4 flex items-center gap-2.5 px-3.5 py-2.5 text-[13px] text-ink-2">
+            <Cargando tamano={16} color="#A894FF" />
             {T.hilo.agenteTrabaja}
           </p>
         )}
         {completado && (
-          <div className="mt-3 flex items-center gap-2 rounded-[11px] px-3 py-2.5" style={{ background: `${OLIVA}1F` }}>
-            <Icono nombre="check" tamano={15} color={OLIVA} grosor={2.4} />
-            <span className="min-w-0 grow text-[12.5px] font-medium" style={{ color: OLIVA }}>
-              {T.hilo.pagadoAlAgente(importe)}
-            </span>
-            <span className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-ink-2">
+          <div className="mt-4 flex items-center gap-2 border-t border-[rgba(183,168,252,.1)] pt-3">
+            <span className="min-w-0 grow text-[13px] font-medium text-olive">{T.hilo.pagadoAlAgente(importe)}</span>
+            <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold text-monad-mist">
               {T.hilo.verEntrega}
-              <Icono nombre="atras" tamano={13} grosor={2.2} color="#C8C3DC" className="rotate-180" />
+              <Icono nombre="atras" tamano={13} grosor={2.2} color="#B7A8FC" className="rotate-180" />
             </span>
           </div>
         )}
         {disputado && (
           <>
-            <p className="mt-3 rounded-[11px] bg-terra/10 px-3 py-2.5 text-[12.5px] text-terra">{T.hilo.disputado}</p>
+            <p className="mt-4 text-[13px] leading-[1.5] text-ink-2">{T.hilo.disputado}</p>
             <button
               type="button"
               onClick={(ev) => {
                 ev.stopPropagation();
                 onPruebas();
               }}
-              className="pulsable mt-2 flex w-full items-center gap-2 rounded-[11px] border border-terra/50 px-3 py-2.5"
+              className="pulsable boton boton-peligro-linea mt-2.5 w-full"
             >
-              <Icono nombre="escudo" tamano={15} color={TERRA} />
-              <span className="grow text-left text-[13px] font-semibold text-ink">{T.pruebas.boton}</span>
-              <Icono nombre="atras" tamano={14} grosor={2.2} color="#C8C3DC" className="rotate-180" />
+              <Icono nombre="balanza" tamano={16} color="#E0805A" />
+              {T.pruebas.boton}
             </button>
           </>
         )}
         {cancelado && (
-          <p className="mt-3 rounded-[11px] bg-sand px-3 py-2.5 text-[12.5px] text-ink-2">{T.hilo.devueltoATi(importe)}</p>
+          <p className="mt-4 border-t border-[rgba(183,168,252,.1)] pt-3 text-[13px] text-ink-2">{T.hilo.devueltoATi(importe)}</p>
         )}
       </div>
     </article>
   );
 }
 
-const MIEL = '#E29A2E';
-const OLIVA = '#92A268';
-const TERRA = '#C9653B';
-const GRIS = '#948DAE';
+/** El rótulo de cada estado del escrow; el color y el dibujo los pone `Sello`. */
+const ROTULOS: Record<number, 'abierto' | 'entregado' | 'completado' | 'disputado' | 'cancelado'> = {
+  [ESTADO.Abierto]: 'abierto',
+  [ESTADO.Entregado]: 'entregado',
+  [ESTADO.Completado]: 'completado',
+  [ESTADO.Disputado]: 'disputado',
+  [ESTADO.Cancelado]: 'cancelado',
+};
 
 /** Por qué estos archivos no van con este mensaje, en el idioma de la app. */
 function textoDelProblema(p: ProblemaConAdjuntos, agente: string, T: Textos): string {
@@ -917,7 +890,7 @@ function ArchivosDelMensaje({
               <p className="truncate text-[12.5px] font-medium">{a.name}</p>
               {delAgente && <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-0.5" />}
               <p
-                className={`mt-0.5 text-[11px] ${
+                className={`mt-0.5 text-[12px] ${
                   bajada === 'ok' ? 'text-olive' : bajada === 'nocuadra' || bajada === 'fallo' ? 'text-terra' : 'text-ink-3'
                 }`}
               >
@@ -942,18 +915,18 @@ function ArchivosDelMensaje({
                 onClick={() => onBajar(a)}
                 disabled={bajada === 'bajando'}
                 aria-label={T.hilo.bajarAdjunto(a.name)}
-                className="pulsable flex w-full items-center gap-2.5 rounded-[11px] border border-line bg-sand px-3 py-2 text-left disabled:opacity-60"
+                className="pozo pulsable flex w-full items-center gap-2.5 px-3 py-2 text-left disabled:opacity-60"
               >
                 {fila}
                 <Icono
                   nombre={bajada === 'ok' ? 'check' : 'bajar'}
                   tamano={15}
-                  color={bajada === 'ok' ? '#92A268' : '#948DAE'}
+                  color={bajada === 'ok' ? '#A2B972' : '#A39CBD'}
                   className="shrink-0"
                 />
               </button>
             ) : (
-              <div className="flex items-center gap-2.5 rounded-[11px] border border-[#4A3E75] px-3 py-2">{fila}</div>
+              <div className="flex items-center gap-2.5 rounded-[13px] bg-black/20 px-3 py-2">{fila}</div>
             )}
           </li>
         );
@@ -1020,9 +993,9 @@ function Dia({ cuando }: { cuando: number }): React.ReactElement {
 
   return (
     <div className="my-1 flex shrink-0 items-center gap-3">
-      <div className="h-px grow bg-line" />
-      <span className="text-[11px] uppercase tracking-[0.06em] text-ink-3">{texto}</span>
-      <div className="h-px grow bg-line" />
+      <div className="h-px grow bg-[rgba(183,168,252,.1)]" />
+      <span className="rotulo">{texto}</span>
+      <div className="h-px grow bg-[rgba(183,168,252,.1)]" />
     </div>
   );
 }

@@ -4,6 +4,11 @@ import { useWallet } from '@/hooks/useWallet';
 import { quePuede } from '@/lib/escrow';
 import { activeChain, simboloEn } from '@/contracts/config';
 import { useAhora } from '@/hooks/useAhora';
+import { Apartado, CabeceraPestana } from '~/componentes/Cabecera';
+import Celda, { Numero } from '~/componentes/Celda';
+import Enlace from '~/componentes/Enlace';
+import Sello from '~/componentes/Sello';
+import { Cargando } from '~/componentes/VistoBueno';
 import Icono from '~/componentes/Icono';
 import Menu from '~/componentes/Menu';
 import Desplazable from '~/componentes/Desplazable';
@@ -19,7 +24,7 @@ import {
   type Pendiente,
 } from '~/lib/agentes';
 import type { FilaCartera } from '~/lib/cartera';
-import { COLOR_DE_ESTADO, porEstado } from '~/lib/grafica';
+import { VISUAL_DE_ESTADO, porEstado } from '~/lib/grafica';
 import type { ClaveEstado } from '~/lib/grafica';
 import { listar } from '~/lib/llavero';
 import { monto, montoCuadro } from '~/lib/formato';
@@ -80,25 +85,27 @@ export default function MiPanel(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-5">
-        <div className="min-w-0">
-          <h1 className="font-display text-[26px] font-semibold -tracking-[0.015em]">{T.miPanel.titulo}</h1>
-          <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-2">{T.miPanel.entradilla}</p>
-        </div>
+      <CabeceraPestana titulo={T.miPanel.titulo} sub={T.miPanel.entradilla}>
         <Menu />
-      </header>
+      </CabeceraPestana>
 
       <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-5">
         {!connected && (
-          <div className="shrink-0 rounded-[16px] border border-line bg-cream p-4">
-            <p className="text-[14.5px] font-semibold">{T.miPanel.conectaTitulo}</p>
-            <p className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-2">{T.miPanel.conectaTexto}</p>
+          <div className="tarjeta-monad shrink-0 p-4">
+            <div className="flex items-start gap-3">
+              <Celda icono="panel" tamano={44} />
+              <div className="min-w-0 grow">
+                <p className="text-[15.5px] font-semibold">{T.miPanel.conectaTitulo}</p>
+                <p className="mt-1 text-[13px] leading-[1.5] text-ink-2">{T.miPanel.conectaTexto}</p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={connect}
               disabled={connecting}
-              className="pulsable tocable mt-3 w-full rounded-full bg-miel py-3 text-[14.5px] font-semibold text-noche shadow-miel disabled:opacity-60"
+              className="pulsable boton boton-grande boton-miel mt-4"
             >
+              {connecting && <Cargando />}
               {connecting ? T.comun.conectando : T.comun.conectarWallet}
             </button>
           </div>
@@ -113,43 +120,32 @@ export default function MiPanel(): React.ReactElement {
           <TarjetaPersona direccion={dir} ficha={ficha} onAbrir={(q) => navegar(`/panel/${dir}${q}`)} T={T} />
         )}
         {!registrada && !leyendo && (
-          <button
-            type="button"
-            onClick={() => navegar('/alta?tipo=persona')}
-            className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-dashed border-line p-3.5 text-left"
-          >
-            <Icono nombre="mas" tamano={18} color="#E29A2E" grosor={1.9} className="shrink-0" />
-            <div className="min-w-0 grow">
-              <p className="text-[13.5px] font-medium">{T.miPanel.ofrecerTitulo}</p>
-              <p className="mt-0.5 text-[11.5px] leading-[1.45] text-ink-3">{T.miPanel.ofrecerTexto}</p>
-            </div>
-          </button>
+          <Enlace
+            onPulsar={() => navegar('/alta?tipo=persona')}
+            icono="persona"
+            color="#A2B972"
+            titulo={T.miPanel.ofrecerTitulo}
+            pie={T.miPanel.ofrecerTexto}
+          />
         )}
 
         {/* ── Tus agentes ── */}
-        <div className="mt-2 flex shrink-0 items-center justify-between gap-2">
-          <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-            {T.miPanel.tusAgentes} <span className="normal-case tracking-normal text-ink-3">· {T.miPanel.losAdministras}</span>
-          </p>
-          <button
-            type="button"
-            onClick={() => navegar('/alta')}
-            className="pulsable flex shrink-0 items-center gap-1 rounded-full border border-honey-line bg-honey-soft px-3 py-1.5 text-[12px] font-semibold text-honey"
-          >
-            <Icono nombre="mas" tamano={12} color="#E29A2E" grosor={2.4} />
+        <Apartado titulo={T.miPanel.tusAgentes} detalle={T.miPanel.losAdministras} className="mt-3">
+          <button type="button" onClick={() => navegar('/alta')} className="pulsable boton boton-violeta boton-chico shrink-0">
+            <Icono nombre="mas" tamano={13} color="#D8CFFF" grosor={2.6} />
             {T.miPanel.registrar}
           </button>
-        </div>
+        </Apartado>
         {esAgente && dir && ficha && <FilaAgente direccion={dir} ficha={ficha} onAbrir={() => navegar(`/panel/${dir}`)} T={T} />}
         {leyendo && (
-          <span className="block h-[68px] shrink-0 animate-pulse rounded-[14px] bg-sand" aria-label={T.miPanel.leyendo} />
+          <span className="esqueleto block h-[72px] shrink-0 rounded-[18px]" aria-label={T.miPanel.leyendo} />
         )}
         {!esAgente && !leyendo && (
-          <p className="shrink-0 px-1 text-[12px] leading-[1.55] text-ink-3">{T.miPanel.sinAgentesTexto}</p>
+          <p className="shrink-0 px-1 text-[12.5px] leading-[1.55] text-ink-3">{T.miPanel.sinAgentesTexto}</p>
         )}
         {connected && variasWallets && (
-          <p className="flex shrink-0 items-start gap-2 px-1 text-[11.5px] leading-[1.5] text-ink-3">
-            <Icono nombre="llave" tamano={13} color="#948DAE" className="mt-px shrink-0" />
+          <p className="flex shrink-0 items-start gap-2 px-1 text-[12px] leading-[1.5] text-ink-3">
+            <Icono nombre="llave" tamano={13} color="#A39CBD" className="mt-px shrink-0" />
             {T.miPanel.otraWallet}
           </p>
         )}
@@ -157,8 +153,8 @@ export default function MiPanel(): React.ReactElement {
         {/* ── Los que sigues ── */}
         {aSeguir.length > 0 && <Seguidos direcciones={aSeguir} onAbrir={(d) => navegar(`/panel/${d}`)} onJuntos={() => navegar('/cartera')} T={T} />}
 
-        <div className="mt-1 grid shrink-0 grid-cols-2 gap-2">
-          <Atajo icono="bolsa" titulo={T.miPanel.enviarEncargo} pie={T.miPanel.enviarPie} onPulsar={() => navegar('/mercado')} />
+        <div className="mt-1 grid shrink-0 grid-cols-2 gap-3">
+          <Atajo icono="mercado" titulo={T.miPanel.enviarEncargo} pie={T.miPanel.enviarPie} onPulsar={() => navegar('/mercado')} />
           <Atajo icono="buscar" titulo={T.miPanel.seguirAOtro} pie={T.miPanel.seguirPie} onPulsar={() => navegar('/agentes')} />
         </div>
       </Desplazable>
@@ -174,22 +170,40 @@ function Resumen({ direccion, T }: { direccion: string; T: Textos }): React.Reac
   const ahoraS = useAhora();
   const cuenta = useMemo(() => porEstado(tareas, (t) => quePuede(t, ahoraS).aceptar), [tareas, ahoraS]);
   const pide: ClaveEstado[] = ['porAceptar', 'porEntregar', 'enDisputa'];
+  const partes = pendiente ? partesDePendiente(pendiente) : [];
+  const linea = partes.length > 0;
 
   return (
-    <div className="shrink-0 rounded-[18px] border border-honey-line bg-honey-soft p-[18px]">
-      <p className="text-[11.5px] uppercase tracking-[0.06em] text-honey">{T.miPanel.sinCobrar}</p>
-      <p className="mt-2 font-mono text-[22px] font-medium leading-tight text-honey">
-        {pendiente ? lineaDePendiente(pendiente) || T.miPanel.nadaSinCobrar : '…'}
-      </p>
+    <div className={`shrink-0 p-5 ${linea ? 'tarjeta-miel' : 'tarjeta'}`}>
+      <div className="flex items-center gap-4">
+        <Celda icono="cartera" tamano={48} color={linea ? '#E9A53A' : '#A39CBD'} llena={linea} />
+        <div className="min-w-0 grow">
+          <p className="text-[13px] text-ink-2">{T.miPanel.sinCobrar}</p>
+          {pendiente ? (
+            linea ? (
+              // Cada moneda en su renglón: seguidas, el corte de línea separaba
+              // la cifra de su nombre.
+              partes.map(([cifra, moneda]) => (
+                <p key={moneda} className="font-display text-[25px] font-semibold leading-[1.25] -tracking-[0.02em]">
+                  {cifra} <span className="text-[15px] tracking-normal text-ink-2">{moneda}</span>
+                </p>
+              ))
+            ) : (
+              <p className="mt-0.5 font-display text-[18px] font-semibold text-ink-2">{T.miPanel.nadaSinCobrar}</p>
+            )
+          ) : (
+            <span className="esqueleto mt-1.5 block h-6 w-32 rounded-md" />
+          )}
+        </div>
+      </div>
       {pide.some((k) => cuenta[k] > 0) && (
-        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
+        <div className="mt-4 flex flex-wrap gap-2">
           {pide
             .filter((k) => cuenta[k] > 0)
             .map((k) => (
-              <span key={k} className="flex items-center gap-1.5 text-[12px] text-ink-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: COLOR_DE_ESTADO[k] }} />
+              <Sello key={k} estado={VISUAL_DE_ESTADO[k]}>
                 {T.estados[k](cuenta[k])}
-              </span>
+              </Sello>
             ))}
         </div>
       )}
@@ -197,14 +211,21 @@ function Resumen({ direccion, T }: { direccion: string; T: Textos }): React.Reac
   );
 }
 
-/** «19,50 USDC + 0,20 MON», solo con las monedas que tienen algo. */
+/** «19,50 USDC + 0,20 MON», para meterlo en una frase. */
 function lineaDePendiente(p: Pendiente): string {
-  const partes: string[] = [];
-  if (p.usdc > 0n) partes.push(`${montoCuadro(p.usdc, 'USDC')} USDC`);
-  if (p.mon > 0n) partes.push(`${montoCuadro(p.mon, 'MON')} MON`);
-  if (p.eth > 0n) partes.push(`${montoCuadro(p.eth, 'ETH')} ETH`);
-  if (p.panal > 0n) partes.push(`${montoCuadro(p.panal, '$PANAL')} $PANAL`);
-  return partes.join(' + ');
+  return partesDePendiente(p)
+    .map((x) => x.join(' '))
+    .join(' + ');
+}
+
+/** Lo que hay por cobrar, moneda a moneda, solo con las que tienen algo. */
+function partesDePendiente(p: Pendiente): [string, string][] {
+  const partes: [string, string][] = [];
+  if (p.usdc > 0n) partes.push([montoCuadro(p.usdc, 'USDC'), 'USDC']);
+  if (p.mon > 0n) partes.push([montoCuadro(p.mon, 'MON'), 'MON']);
+  if (p.eth > 0n) partes.push([montoCuadro(p.eth, 'ETH'), 'ETH']);
+  if (p.panal > 0n) partes.push([montoCuadro(p.panal, '$PANAL'), '$PANAL']);
+  return partes;
 }
 
 /* ── la persona ──────────────────────────────────────────────────────────── */
@@ -237,47 +258,43 @@ function TarjetaPersona({
   const sinCobrar = pendiente ? lineaDePendiente(pendiente) : '';
 
   return (
-    <div className="shrink-0 rounded-[16px] border border-line bg-cream p-4">
+    <div className="tarjeta shrink-0 p-4">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-honey-soft font-display text-[17px] font-semibold text-honey">
-          {inicial(ficha.nombre)}
-        </span>
+        <Numero n={inicial(ficha.nombre)} tamano={50} />
         <div className="min-w-0 grow">
           <div className="flex items-center gap-2">
-            <p className="truncate text-[15px] font-semibold">{ficha.nombre}</p>
-            <span className="shrink-0 rounded-full border border-olive/50 px-2 py-px text-[10.5px] text-olive">{T.miPanel.persona}</span>
+            <p className="truncate font-display text-[17px] font-semibold">{ficha.nombre}</p>
+            <span className="shrink-0 rounded-full bg-olive/15 px-2 py-0.5 text-[12px] font-medium text-olive">{T.miPanel.persona}</span>
           </div>
-          {ficha.descripcion && <p className="mt-0.5 line-clamp-2 text-[12px] leading-[1.45] text-ink-2">{ficha.descripcion}</p>}
-          <p className="mt-1 text-[11.5px] text-ink-3">
-            <span className="font-mono">{T.miPanel.porEncargo(`${monto(ficha.precio, simbolo)} ${simbolo}`)}</span>
-            {' · '}
-            <span className={ficha.activo ? 'text-olive' : 'text-terra'}>{ficha.activo ? T.miPanel.aceptando : T.miPanel.enPausa}</span>
+          {ficha.descripcion && <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.45] text-ink-2">{ficha.descripcion}</p>}
+          <p className="mt-1.5 text-[12.5px] text-ink-2">{T.miPanel.porEncargo(`${monto(ficha.precio, simbolo)} ${simbolo}`)}</p>
+          <p className={`mt-1 flex items-center gap-1.5 text-[12.5px] font-medium ${ficha.activo ? 'text-olive' : 'text-terra'}`}>
+            <span className={`h-2 w-2 rounded-full ${ficha.activo ? 'bg-olive' : 'bg-terra'}`} aria-hidden />
+            {ficha.activo ? T.miPanel.aceptando : T.miPanel.enPausa}
           </p>
         </div>
       </div>
 
       {(sinCobrar || cuenta.porAceptar > 0 || cuenta.porEntregar > 0) && (
-        <p className="mt-3 rounded-[11px] bg-sand px-3 py-2 text-[12px] leading-[1.5] text-ink-2">
+        <p className="pozo mt-3 px-3 py-2 text-[12px] leading-[1.5] text-ink-2">
           {[sinCobrar && T.miPanel.sinCobrarCorto(sinCobrar), cuenta.porEntregar > 0 && T.estados.porEntregar(cuenta.porEntregar)]
             .filter(Boolean)
             .join(' · ')}
         </p>
       )}
 
-      <div className="mt-3 flex gap-2">
+      <div className="mt-4 flex gap-2.5">
         <button
           type="button"
           onClick={() => onAbrir('?vista=encargos')}
-          className={`pulsable tocable grow basis-0 rounded-full py-2.5 text-[13px] font-semibold ${
-            cuenta.porAceptar > 0 ? 'bg-miel text-noche shadow-miel' : 'border border-line text-ink'
-          }`}
+          className={`pulsable boton !px-3 grow basis-0 ${cuenta.porAceptar > 0 ? 'boton-miel' : 'boton-violeta'}`}
         >
           {cuenta.porAceptar > 0 ? T.miPanel.aceptarNuevos(cuenta.porAceptar) : T.miPanel.verEncargos}
         </button>
         <button
           type="button"
           onClick={() => onAbrir('?vista=ajustes&hoja=ficha')}
-          className="pulsable tocable grow basis-0 rounded-full border border-line py-2.5 text-[13px] font-semibold text-ink"
+          className="pulsable boton boton-linea !px-3 grow basis-0"
         >
           {T.miPanel.editarPerfil}
         </button>
@@ -285,11 +302,11 @@ function TarjetaPersona({
       <button
         type="button"
         onClick={() => onAbrir('?vista=ajustes')}
-        className="pulsable mt-2.5 flex w-full items-center gap-2 text-left text-[12px] text-ink-3"
+        className="pulsable tocable -mb-2 mt-1.5 flex w-full items-center gap-2 text-left text-[13px] text-ink-2"
       >
-        <Icono nombre="reloj" tamano={13} color="#948DAE" className="shrink-0" />
+        <Icono nombre="reloj" tamano={15} color="#A39CBD" className="shrink-0" />
         <span className="grow">{T.miPanel.pausaYPrecio}</span>
-        <Icono nombre="atras" tamano={13} color="#948DAE" className="rotate-180 shrink-0" />
+        <Icono nombre="atras" tamano={13} color="#A39CBD" className="rotate-180 shrink-0" />
       </button>
     </div>
   );
@@ -312,31 +329,30 @@ function FilaAgente({
   const sinCobrar = pendiente ? lineaDePendiente(pendiente) : '';
 
   return (
-    <button
-      type="button"
-      onClick={onAbrir}
-      className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line bg-cream p-3.5 text-left"
-    >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-monad/15">
-        <Icono nombre="hexagono" tamano={19} color="#B7A8FC" />
-      </span>
-      <div className="min-w-0 grow">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-[14px] font-semibold">{ficha.nombre}</p>
-          {!ficha.activo && <span className="shrink-0 text-[11px] text-terra">{T.miPanel.enPausa}</span>}
-        </div>
-        <p className="mt-0.5 truncate text-[11.5px] text-ink-3">
+    <Enlace
+      onPulsar={onAbrir}
+      icono="hexagono"
+      titulo={
+        <span className="flex items-center gap-2">
+          <span className="min-w-0 truncate">{ficha.nombre}</span>
+          {!ficha.activo && <span className="shrink-0 text-[12px] font-medium text-terra">{T.miPanel.enPausa}</span>}
+        </span>
+      }
+      pie={
+        <>
           {sinCobrar ? T.miPanel.sinCobrarCorto(sinCobrar) : T.miPanel.nadaSinCobrar}
-        </p>
-        <p className="mt-0.5 truncate font-mono text-[11px] text-ink-3">
-          {direccion.slice(0, 6)}…{direccion.slice(-4)}
-        </p>
-      </div>
-      <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-honey">
-        {T.miPanel.administrar}
-        <Icono nombre="atras" tamano={13} color="#E29A2E" className="rotate-180" />
-      </span>
-    </button>
+          <span className="block font-mono text-[12px]">
+            {direccion.slice(0, 6)}…{direccion.slice(-4)}
+          </span>
+        </>
+      }
+      derecha={
+        <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold text-monad-mist">
+          {T.miPanel.administrar}
+          <Icono nombre="atras" tamano={14} color="#B7A8FC" grosor={2.2} className="rotate-180" />
+        </span>
+      }
+    />
   );
 }
 
@@ -358,16 +374,13 @@ function Seguidos({
 
   return (
     <>
-      <div className="mt-2 flex shrink-0 items-baseline justify-between gap-2">
-        <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-          {T.miPanel.losQueSigues} <span className="normal-case tracking-normal">· {T.miPanel.soloMiras}</span>
-        </p>
+      <Apartado titulo={T.miPanel.losQueSigues} detalle={T.miPanel.soloMiras} className="mt-3">
         {direcciones.length > 1 && (
-          <button type="button" onClick={onJuntos} className="pulsable shrink-0 text-[12px] text-honey">
+          <button type="button" onClick={onJuntos} className="pulsable tocable shrink-0 text-[13px] font-semibold text-monad-mist">
             {T.miPanel.verJuntos}
           </button>
         )}
-      </div>
+      </Apartado>
       {direcciones.map((d) => (
         <FilaSeguido key={d} direccion={d} fila={porDir.get(d)} leyendo={isLoading} onAbrir={() => onAbrir(d)} T={T} />
       ))}
@@ -407,16 +420,16 @@ function FilaSeguido({
     <button
       type="button"
       onClick={onAbrir}
-      className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
+      className="tarjeta pulsable flex shrink-0 items-center gap-3 p-3.5 text-left"
     >
       <div className="min-w-0 grow">
-        <p className="truncate text-[13.5px] font-medium">{fila?.nombre ?? ficha?.nombre ?? `${direccion.slice(0, 6)}…${direccion.slice(-4)}`}</p>
-        <p className={`mt-0.5 truncate text-[11.5px] ${fila && fila.vencidos > 0 ? 'text-terra' : 'text-ink-3'}`}>
+        <p className="truncate text-[14px] font-semibold">{fila?.nombre ?? ficha?.nombre ?? `${direccion.slice(0, 6)}…${direccion.slice(-4)}`}</p>
+        <p className={`mt-0.5 truncate text-[12px] ${fila && fila.vencidos > 0 ? 'text-terra' : 'text-ink-3'}`}>
           {fila ? partes.join(' · ') : leyendo ? T.miPanel.leyendo : `${direccion.slice(0, 6)}…${direccion.slice(-4)}`}
           {fila && !fila.activo && <span className="text-terra"> · {T.miPanel.enPausa}</span>}
         </p>
       </div>
-      <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
+      <Icono nombre="atras" tamano={15} color="#A39CBD" className="rotate-180 shrink-0" />
     </button>
   );
 }
@@ -424,7 +437,7 @@ function FilaSeguido({
 /* ── piezas ──────────────────────────────────────────────────────────────── */
 
 function Titulo({ texto }: { texto: string }): React.ReactElement {
-  return <p className="mt-2 shrink-0 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{texto}</p>;
+  return <Apartado titulo={texto} className="mt-2" />;
 }
 
 function Atajo({
@@ -433,7 +446,7 @@ function Atajo({
   pie,
   onPulsar,
 }: {
-  icono: 'bolsa' | 'buscar';
+  icono: 'mercado' | 'buscar';
   titulo: string;
   pie: string;
   onPulsar: () => void;
@@ -442,11 +455,11 @@ function Atajo({
     <button
       type="button"
       onClick={onPulsar}
-      className="pulsable flex flex-col items-start gap-1.5 rounded-[14px] border border-dashed border-line p-3.5 text-left"
+      className="tarjeta pulsable flex flex-col items-start p-4 text-left"
     >
-      <Icono nombre={icono} tamano={17} color="#948DAE" />
-      <p className="text-[13px] font-medium">{titulo}</p>
-      <p className="text-[11px] leading-[1.4] text-ink-3">{pie}</p>
+      <Celda icono={icono} tamano={36} />
+      <p className="mt-2.5 text-[14px] font-semibold leading-snug">{titulo}</p>
+      <p className="mt-0.5 text-[12px] leading-[1.4] text-ink-3">{pie}</p>
     </button>
   );
 }

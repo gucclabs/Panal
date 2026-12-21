@@ -75,7 +75,7 @@ const EXTRA: Wallet[] = [
     id: 'rainbow',
     nombre: 'Rainbow',
     sigla: 'R',
-    color: '#C9653B',
+    color: '#E0805A',
     base: 'https://rnbwapp.com',
     enlace: (uri) => `https://rnbwapp.com/wc?uri=${encodeURIComponent(uri)}`,
   },
@@ -94,7 +94,7 @@ export const WALLETS: Wallet[] = [
     id: w.id,
     nombre: w.nombre,
     sigla: SELLO[w.id]?.sigla ?? w.nombre.slice(0, 1),
-    color: SELLO[w.id]?.color ?? '#948DAE',
+    color: SELLO[w.id]?.color ?? '#A39CBD',
     base: SELLO[w.id]?.base ?? '',
     // Siempre el universal: el `intent:` que la web usa en Android para Trust
     // es cosa de Chrome, y desde el WebView de la app sale de otra manera.

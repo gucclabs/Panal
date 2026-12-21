@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -33,15 +34,11 @@ export default function Olvidado({
   const [seguro, setSeguro] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-paper">
-      <div className="con-barra-arriba flex shrink-0 items-center px-4 pt-3">
-        <button
-          type="button"
-          onClick={onVolver}
-          className="pulsable tocable flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[13px] font-medium text-ink-3"
-        >
-          <Icono nombre="atras" tamano={15} color="#948DAE" />
-          {T.olvidado.volver}
+    <div className="fixed inset-0 z-50 isolate flex flex-col overflow-y-auto bg-paper">
+      <div className="ambiente" aria-hidden />
+      <div className="con-barra-arriba relative flex shrink-0 items-center px-4 pt-3">
+        <button type="button" onClick={onVolver} aria-label={T.olvidado.volver} className="pulsable redondo">
+          <Icono nombre="atras" tamano={19} color="#F2EFFA" grosor={2.1} className="-ml-0.5" />
         </button>
       </div>
 
@@ -50,34 +47,35 @@ export default function Olvidado({
           no se puede desplazar: el principio queda cortado bajo la barra de
           arriba. Sin él, el bloque mide al menos lo que su contenido y la
           pantalla se desplaza desde arriba; si cabe, sigue centrado igual. */}
-      <div className="flex grow flex-col justify-center px-6 pb-8">
-        <h1 className="shrink-0 text-pretty font-display text-[23px] font-semibold -tracking-[0.015em]">
+      <div className="relative flex grow flex-col justify-center px-6 pb-8 pt-4">
+        <Celda icono="candado" color="#E0805A" tamano={60} />
+        <h1 className="mt-5 shrink-0 text-pretty font-display text-[27px] leading-tight font-semibold -tracking-[0.015em]">
           {T.olvidado.titulo}
         </h1>
-        <p className="mt-3 shrink-0 text-[13.5px] leading-[1.6] text-ink-2">{T.olvidado.texto}</p>
+        <p className="mt-3 shrink-0 text-[14.5px] leading-[1.6] text-ink-2">{T.olvidado.texto}</p>
 
-        <div className="mt-5 flex shrink-0 gap-2.5 rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
-          <Icono nombre="llave" tamano={16} color="#E29A2E" grosor={2} className="mt-px shrink-0" />
-          <p className="text-[12.5px] leading-[1.55] text-ink-2">{T.olvidado.conPalabras}</p>
+        <div className="tarjeta-miel mt-5 flex shrink-0 gap-3 p-4">
+          <Icono nombre="llave" tamano={18} color="#E9A53A" grosor={2} className="mt-px shrink-0" />
+          <p className="text-[13.5px] leading-[1.55] text-ink-2">{T.olvidado.conPalabras}</p>
         </div>
 
         {seguro ? (
           <>
-            <div className="mt-5 flex shrink-0 gap-2.5 rounded-[14px] border border-terra/40 bg-terra/10 p-3.5">
-              <Icono nombre="info" tamano={16} color="#C9653B" grosor={2} className="mt-px shrink-0" />
-              <p className="text-[12.5px] leading-[1.55] text-ink-2">{T.olvidado.seguroTexto}</p>
+            <div role="alert" className="tarjeta-terra aparecer mt-3 flex shrink-0 gap-3 p-4">
+              <Icono nombre="info" tamano={18} color="#E0805A" grosor={2} className="mt-px shrink-0" />
+              <p className="text-[13.5px] leading-[1.55] text-ink-2">{T.olvidado.seguroTexto}</p>
             </div>
             <button
               type="button"
               onClick={onBorrar}
-              className="pulsable tocable mt-4 shrink-0 rounded-full bg-terra py-3.5 text-[15px] font-semibold text-white"
+              className="pulsable boton boton-peligro boton-grande mt-5 shrink-0"
             >
               {T.olvidado.borrarSeguro}
             </button>
             <button
               type="button"
               onClick={() => setSeguro(false)}
-              className="pulsable tocable mt-2.5 shrink-0 rounded-full border border-line py-3 text-[14px] font-medium text-ink-2"
+              className="pulsable boton boton-linea boton-grande mt-2.5 shrink-0"
             >
               {T.comun.cancelar}
             </button>
@@ -86,7 +84,7 @@ export default function Olvidado({
           <button
             type="button"
             onClick={() => setSeguro(true)}
-            className="pulsable tocable mt-6 shrink-0 rounded-full border border-terra/50 py-3.5 text-[14.5px] font-semibold text-terra"
+            className="pulsable boton boton-peligro-linea boton-grande mt-7 shrink-0"
           >
             {T.olvidado.borrar}
           </button>

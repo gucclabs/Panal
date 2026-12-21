@@ -24,7 +24,10 @@ import {
   type ProgresoDeArchivoGrande,
 } from '@/lib/archivosGrandes';
 import Hoja, { Boton, Nota } from '~/componentes/Hoja';
+import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
+import { Acciones, Avance, Cifra, FilaDeArchivo, Problema } from '~/componentes/PiezasDeHoja';
+import { Cargando } from '~/componentes/VistoBueno';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import { guardarArchivo } from '~/lib/copia';
 import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
@@ -270,25 +273,25 @@ export default function HojaEntregar({
   if (rechazando) {
     return (
       <Hoja abierta titulo={E.rechazarTitulo} onCerrar={() => setRechazando(false)} bloqueada={trabajando}>
-        <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">
-          {E.rechazarTexto(monto(tarea.amountWei, simbolo), simbolo)}
-        </p>
-        <div className="mt-[18px] flex gap-2.5 pb-1">
-          <div className="grow">
-            <Boton variante="secundario" onClick={() => setRechazando(false)} disabled={trabajando}>
-              {T.comun.ahoraNo}
-            </Boton>
-          </div>
-          <div className="grow-[1.4]">
-            <Boton
-              variante="peligro"
-              onClick={() => firmarEnCadena('rechazar', llamadaDeEscrow(tarea.id, { tipo: 'rechazar' }))}
-              disabled={trabajando}
-            >
-              {textoDelBoton('rechazar', E.rechazar)}
-            </Boton>
-          </div>
+        <div className="flex flex-col items-center gap-3 pt-3 text-center">
+          <Celda icono="vuelta" color="#E0805A" tamano={72} />
+          <p className="max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">
+            {E.rechazarTexto(monto(tarea.amountWei, simbolo), simbolo)}
+          </p>
         </div>
+        <Acciones>
+          <Boton variante="secundario" onClick={() => setRechazando(false)} disabled={trabajando}>
+            {T.comun.ahoraNo}
+          </Boton>
+          <Boton
+            variante="peligro"
+            onClick={() => firmarEnCadena('rechazar', llamadaDeEscrow(tarea.id, { tipo: 'rechazar' }))}
+            disabled={trabajando}
+            cargando={trabajando}
+          >
+            {textoDelBoton('rechazar', E.rechazar)}
+          </Boton>
+        </Acciones>
       </Hoja>
     );
   }
@@ -300,77 +303,75 @@ export default function HojaEntregar({
 
   return (
     <Hoja abierta titulo={E.titulo(numeroVisible(tarea.id))} onCerrar={onCerrar} bloqueada={trabajando}>
-      <p className="mt-1 font-mono text-[13px] text-ink-2">
-        {monto(tarea.amountWei, simbolo)} {simbolo} · {E.plazo(cuando(tarea.deadline))}
-      </p>
+      <Cifra importe={monto(tarea.amountWei, simbolo)} simbolo={simbolo}>
+        <p className="flex items-center gap-1.5 text-[13px] text-ink-2">
+          <Icono nombre="reloj" tamano={14} color="#A39CBD" grosor={2} />
+          {E.plazo(cuando(tarea.deadline))}
+        </p>
+      </Cifra>
 
       {/* Lo que le piden. Sin el buzón de Panal, lo lee y lo entrega su propio servidor. */}
       {!buzon ? (
         <Nota>{E.sinBuzon}</Nota>
       ) : (
-      <div className="mt-3.5 rounded-[14px] border border-line px-4 py-3">
-        <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{E.loQueTePiden}</p>
+      <div className="tarjeta mt-3.5 p-4">
+        <p className="text-[14.5px] font-semibold">{E.loQueTePiden}</p>
         {pedido.estado === 'leido' ? (
           pedido.texto === null ? (
-            <p className="mt-1.5 text-[13px] leading-[1.5] text-ink-3">{E.nadaEnBuzon}</p>
+            <p className="mt-2 text-[13.5px] leading-[1.5] text-ink-3">{E.nadaEnBuzon}</p>
           ) : (
             <>
-              <p className="seleccionable mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-[1.5] text-ink-2">
+              <p className="seleccionable mt-2 whitespace-pre-wrap break-words text-[14.5px] leading-[1.6] text-ink">
                 {stripFilesManifest(pedido.texto)}
               </p>
               {/* El texto de un desconocido que ya ha pagado: también se revisa. */}
               <AvisoDeTexto texto={stripFilesManifest(pedido.texto)} T={T} />
               {pedido.cifrado && (
-                <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-ink-3">
-                  <Icono nombre="candado" tamano={13} color="#948DAE" />
+                <p className="mt-3 flex items-center gap-1.5 text-[12px] text-olive">
+                  <Icono nombre="candado" tamano={13} color="#A2B972" grosor={2} />
                   {E.cifrado}
                 </p>
               )}
               {archivos.map((a) => (
-                <div key={a.hash} className="mt-2">
-                  <button
-                    type="button"
-                    onClick={() => void bajar(a)}
+                <div key={a.hash} className="mt-2.5">
+                  <FilaDeArchivo
+                    nombre={a.name}
+                    tamano={tamanoLegible(a.size)}
+                    onPulsar={() => void bajar(a)}
+                    bajando={bajando === a.hash}
                     disabled={bajando !== null}
-                    className="pulsable flex w-full items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-left disabled:opacity-50"
-                  >
-                    <Icono nombre={bajando === a.hash ? 'reloj' : 'bajar'} tamano={14} color="#B7A8FC" className="shrink-0" />
-                    <span className="min-w-0 grow truncate text-[12.5px]">{a.name}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(a.size)}</span>
-                  </button>
-                  <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
+                  />
+                  <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1.5 px-1" />
                 </div>
               ))}
               {archivosGrandes.map((a) => (
-                <div key={a.hash} className="mt-2">
-                  <button
-                    type="button"
-                    onClick={() => void bajarGrande(a)}
+                <div key={a.hash} className="mt-2.5">
+                  <FilaDeArchivo
+                    grande
+                    nombre={a.name}
+                    tamano={tamanoLegible(a.size)}
+                    onPulsar={() => void bajarGrande(a)}
+                    bajando={bajando === a.hash}
+                    avance={avanceBajada}
                     disabled={bajando !== null}
-                    className="pulsable flex w-full items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-left disabled:opacity-50"
-                  >
-                    <Icono nombre={bajando === a.hash ? 'reloj' : 'candado'} tamano={14} color="#92A268" className="shrink-0" />
-                    <span className="min-w-0 grow truncate text-[12.5px]">{a.name}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-ink-3">
-                      {bajando === a.hash && avanceBajada !== null ? `${Math.floor(avanceBajada * 100)} %` : tamanoLegible(a.size)}
-                    </span>
-                  </button>
-                  <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
+                  />
+                  <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1.5 px-1" />
                 </div>
               ))}
             </>
           )
         ) : (
           <>
-            <p className="mt-1.5 text-[12.5px] leading-[1.5] text-ink-3">
+            <p className={`mt-1.5 text-[13px] leading-[1.55] ${pedido.estado === 'error' ? 'text-[#F0A081]' : 'text-ink-2'}`}>
               {pedido.estado === 'error' ? E.leerFallo : E.leerPie}
             </p>
             <button
               type="button"
               onClick={() => void leer()}
               disabled={pedido.estado === 'leyendo'}
-              className="pulsable mt-2.5 w-full rounded-full border border-honey py-2.5 text-[13.5px] font-semibold text-honey disabled:opacity-50"
+              className="pulsable boton boton-violeta boton-grande mt-3.5"
             >
+              {pedido.estado === 'leyendo' ? <Cargando /> : <Icono nombre="candado" tamano={16} grosor={2} />}
               {pedido.estado === 'leyendo' ? E.leyendo : E.leer}
             </button>
           </>
@@ -385,6 +386,7 @@ export default function HojaEntregar({
           <Boton
             onClick={() => firmarEnCadena('aceptar', llamadaDeEscrow(tarea.id, { tipo: 'aceptar' }))}
             disabled={trabajando}
+            cargando={trabajando && accion === 'aceptar'}
           >
             {textoDelBoton('aceptar', E.aceptar)}
           </Boton>
@@ -392,54 +394,43 @@ export default function HojaEntregar({
       )}
 
       {buzon && puede.entregar && (
-        <div className="mt-4">
-          <p className="text-[13.5px] font-semibold">{E.entregarTitulo}</p>
+        <div className="mt-6">
+          <p className="etiqueta">{E.entregarTitulo}</p>
           <textarea
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder={E.textoHueco}
             disabled={trabajando}
-            className="mt-2 min-h-[110px] w-full rounded-[11px] border border-line bg-sand px-3 py-2.5 text-[13.5px] leading-[1.5] text-ink outline-none placeholder:text-ink-3 focus:border-honey"
+            className="campo mt-2 min-h-[130px] w-full px-4 py-3 text-[15px] leading-[1.55] text-ink"
           />
           {adjuntos.map((a) => (
-            <div key={a.hash} className="mt-2 flex items-center gap-2 rounded-[10px] border border-line px-3 py-2">
-              <Icono nombre="hoja" tamano={14} color="#948DAE" className="shrink-0" />
-              <span className="min-w-0 grow truncate text-[12.5px]">{a.name}</span>
-              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(a.size)}</span>
-              <button
-                type="button"
-                onClick={() => setAdjuntos((l) => l.filter((b) => b.hash !== a.hash))}
+            <div key={a.hash} className="mt-2">
+              <FilaDeArchivo
+                nombre={a.name}
+                tamano={tamanoLegible(a.size)}
+                onQuitar={() => setAdjuntos((l) => l.filter((b) => b.hash !== a.hash))}
+                quitar={E.quitarArchivo}
                 disabled={trabajando}
-                aria-label={E.quitarArchivo}
-                className="pulsable -mr-1 flex h-7 w-7 shrink-0 items-center justify-center"
-              >
-                <Icono nombre="cerrar" tamano={13} color="#948DAE" />
-              </button>
+              />
             </div>
           ))}
           {grandes.map((g) => (
-            <div key={`${g.name}-${g.size}`} className="mt-2 flex items-center gap-2 rounded-[10px] border border-line px-3 py-2">
-              <Icono nombre="candado" tamano={14} color="#92A268" className="shrink-0" />
-              <div className="min-w-0 grow">
-                <p className="truncate text-[12.5px]">{g.name}</p>
-                <p className="text-[10.5px] text-olive">{T.grandes.etiqueta}</p>
-              </div>
-              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(g.size)}</span>
-              <button
-                type="button"
-                onClick={() => setGrandes((l) => l.filter((b) => b !== g))}
+            <div key={`${g.name}-${g.size}`} className="mt-2">
+              <FilaDeArchivo
+                grande
+                nombre={g.name}
+                tamano={tamanoLegible(g.size)}
+                pie={<span className="text-olive">{T.grandes.etiqueta}</span>}
+                onQuitar={() => setGrandes((l) => l.filter((b) => b !== g))}
+                quitar={E.quitarArchivo}
                 disabled={trabajando}
-                aria-label={E.quitarArchivo}
-                className="pulsable -mr-1 flex h-7 w-7 shrink-0 items-center justify-center"
-              >
-                <Icono nombre="cerrar" tamano={13} color="#948DAE" />
-              </button>
+              />
             </div>
           ))}
-          {grandes.length > 0 && <p className="mt-2 text-[11.5px] leading-[1.45] text-ink-3">{T.grandes.notaEntrega}</p>}
+          {grandes.length > 0 && <p className="mt-2 text-[12px] leading-[1.45] text-ink-3">{T.grandes.notaEntrega}</p>}
           {adjuntos.length + grandes.length < MAX_ADJUNTOS && (
-            <label className="pulsable mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-line py-2.5 text-[13px] text-ink-2">
-              <Icono nombre="mas" tamano={14} color="#948DAE" />
+            <label className="pulsable tarjeta-hueco mt-2 flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 px-4 py-3 text-[14px] font-medium text-ink-2">
+              <Icono nombre="clip" tamano={17} color="#B7A8FC" grosor={2} />
               {T.hilo.adjuntar}
               <input
                 type="file"
@@ -454,18 +445,22 @@ export default function HojaEntregar({
             </label>
           )}
           {progreso && (
-            <p className="mt-2 break-words text-[12px] text-ink-2" aria-live="polite">
-              {progreso.fase === 'comprobando'
-                ? T.grandes.comprobando(progreso.nombre)
-                : T.grandes.subiendo(progreso.nombre, Math.floor(progreso.parte * 100))}
-            </p>
+            <div className="mt-3" aria-live="polite">
+              <p className="break-words text-[13px] text-ink-2">
+                {progreso.fase === 'comprobando'
+                  ? T.grandes.comprobando(progreso.nombre)
+                  : T.grandes.subiendo(progreso.nombre, Math.floor(progreso.parte * 100))}
+              </p>
+              {progreso.fase !== 'comprobando' && <Avance parte={progreso.parte} />}
+            </div>
           )}
-          {aviso && <p className="mt-2 text-[12px] text-terra">{aviso}</p>}
+          {aviso && <Problema className="mt-2.5">{aviso}</Problema>}
           <Nota>{E.entregarNota}</Nota>
-          <div className="mt-3.5">
+          <div className="mt-4">
             <Boton
               onClick={() => void entregar()}
               disabled={trabajando || (!texto.trim() && adjuntos.length === 0 && grandes.length === 0)}
+              cargando={subiendo || (trabajando && accion === 'entregar')}
             >
               {subiendo ? E.subiendo : textoDelBoton('entregar', E.entregar)}
             </Boton>
@@ -480,7 +475,7 @@ export default function HojaEntregar({
           type="button"
           onClick={() => setRechazando(true)}
           disabled={trabajando}
-          className="pulsable mt-3 w-full py-2 text-[12.5px] text-ink-3 underline underline-offset-2 disabled:opacity-50"
+          className="pulsable tocable mt-3 w-full text-[14px] font-medium text-[#F0A081] disabled:opacity-50"
         >
           {E.rechazar}
         </button>

@@ -1,8 +1,11 @@
 import { useRef, useState } from 'react';
 import { CLAVES_MARCA, bytesDeLogo, normalizarMarca, type ClaveMarca, type Marca } from '@/lib/marca';
 import { ErrorDeLogo, LOGO_ACEPTA, prepararLogo, type FalloDeLogo } from '@/lib/logoImagen';
+import { CampoTexto } from '~/componentes/Campos';
 import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
+import Plegable from '~/componentes/Plegable';
+import { Cargando } from '~/componentes/VistoBueno';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
 
 /**
@@ -44,7 +47,7 @@ export default function CamposMarca({
 }): React.ReactElement {
   const T = useTextos();
   const idioma = useIdioma();
-  const [abierto, setAbierto] = useState(() => CLAVES_MARCA.some((c) => marca[c] !== ''));
+  const [abiertoAlEntrar] = useState(() => CLAVES_MARCA.some((c) => marca[c] !== ''));
   const [tocados, setTocados] = useState<Partial<Record<ClaveMarca, boolean>>>({});
 
   /** El input de archivo real: lo dispara el botón, que sí se puede pintar. */
@@ -81,134 +84,102 @@ export default function CamposMarca({
   };
 
   return (
-    <div className="mt-3.5 shrink-0 overflow-hidden rounded-[14px] border border-line">
-      <button
-        type="button"
-        onClick={() => setAbierto((v) => !v)}
-        aria-expanded={abierto}
-        className="pulsable flex w-full items-center gap-3 px-3.5 py-3 text-left"
-      >
-        <div className="min-w-0 grow">
-          <p className="text-[13px] font-medium text-ink">{titulo ?? T.marca.titulo}</p>
-          <p className="mt-0.5 text-[11.5px] text-ink-3">
-            {puestos > 0 ? T.marca.puestos(puestos) : T.marca.opcional}
-          </p>
-        </div>
-        <span className={`shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`}>
-          <Icono nombre="desplegar" tamano={16} color="#948DAE" grosor={2} />
-        </span>
-      </button>
+    <Plegable
+      icono="imagen"
+      titulo={titulo ?? T.marca.titulo}
+      pie={puestos > 0 ? T.marca.puestos(puestos) : T.marca.opcional}
+      abiertoAlEntrar={abiertoAlEntrar}
+    >
+      <div className="flex flex-col gap-4 p-4">
+        <p className="text-[12.5px] leading-[1.55] text-ink-3">{T.marca.pie}</p>
 
-      {abierto && (
-        <div className="border-t border-line px-3.5 pb-3.5">
-          <p className="mt-3 text-[11.5px] leading-[1.55] text-ink-3">{T.marca.pie}</p>
-
-          {CLAVES_MARCA.map((clave) => {
-            const crudo = marca[clave];
-            const roto = !!tocados[clave] && crudo.trim() !== '' && normalizarMarca(clave, crudo) === '';
-            return (
-              <div key={clave} className="mt-3">
-                <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-                  {T.marca.campos[clave]}
-                </p>
-
-                {clave === 'logo' && (
-                  <>
-                    {/* El input de verdad no se pinta: cada navegador escribe
-                        un texto distinto en su botón y no se le da estilo. */}
-                    <input
-                      ref={selector}
-                      type="file"
-                      accept={LOGO_ACEPTA}
-                      className="hidden"
-                      onChange={(e) => {
-                        const archivo = e.target.files?.[0];
-                        // Se vacía para que elegir DOS VECES el mismo archivo
-                        // vuelva a disparar el evento; si no, reintentar tras
-                        // un error no hacía nada.
-                        e.target.value = '';
-                        void tomarArchivo(archivo);
-                      }}
-                    />
-                    <div className="mt-1.5 flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => selector.current?.click()}
-                        disabled={preparando}
-                        className="pulsable inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-2 text-[12.5px] font-medium text-ink-2 disabled:opacity-50"
-                      >
-                        <Icono nombre="imagen" tamano={14} color="#6A6280" grosor={1.8} />
-                        {incrustado ? T.marca.cambiarLogo : T.marca.elegirLogo}
-                      </button>
-                      {incrustado && (
-                        <>
-                          <span className="min-w-0 grow truncate text-[11.5px] text-ink-3">
-                            {T.marca.logoDentro(kbLogo)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFalloLogo(null);
-                              onCambio({ ...marca, logo: '' });
-                            }}
-                            aria-label={T.marca.quitarLogo}
-                            className="pulsable shrink-0 rounded-full border border-line p-1.5"
-                          >
-                            <Icono nombre="cerrar" tamano={13} color="#948DAE" grosor={2} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                    {falloLogo && (
-                      <p className="mt-1 text-[11.5px] text-terra">{T.marca.erroresLogo[falloLogo]}</p>
-                    )}
-                    <p className="mt-1 text-[11.5px] leading-[1.5] text-ink-3">
-                      {incrustado ? T.marca.logoDentroPie : T.marca.oPegaUrl}
-                    </p>
-                  </>
-                )}
-
-                {/* Con la imagen dentro de la ficha el campo de URL sobra, y
-                    dejarlo enseñando miles de caracteres de base64 sería
-                    ilegible en una pantalla de teléfono. */}
-                {!(clave === 'logo' && incrustado) && (
-                  <input
-                    value={crudo}
-                    onChange={(e) => onCambio({ ...marca, [clave]: e.target.value })}
-                    onBlur={() => setTocados((p) => ({ ...p, [clave]: true }))}
-                    placeholder={T.marca.huecos[clave]}
-                    inputMode={clave === 'logo' || clave === 'web' ? 'url' : 'text'}
-                    spellCheck={false}
-                    autoCapitalize="none"
-                    aria-invalid={roto}
-                    className={`mt-1.5 w-full rounded-[11px] border bg-sand px-3 py-2.5 font-mono text-[12.5px] text-ink outline-none placeholder:font-sans placeholder:text-ink-3 focus:border-honey ${
-                      roto ? 'border-terra' : 'border-line'
-                    }`}
-                  />
-                )}
-                {roto && <p className="mt-1 text-[11.5px] text-terra">{T.marca.errores[clave]}</p>}
-              </div>
-            );
-          })}
-
-          {/*
-            Cómo va a quedar. El logo lo sirve el dominio del agente, así que
-            esto es además la única forma de enterarse aquí de que no carga: si
-            no llega, se ve la inicial de siempre, que es lo que verá el mercado.
-          */}
-          <div className="mt-3.5 flex items-center gap-3 rounded-[11px] bg-sand px-3 py-2.5">
-            <Hexagono
-              semilla={semilla}
-              inicial={(marca.web || semilla || 'A').replace(/^https?:\/\//, '').slice(0, 1)}
-              tamano={40}
-              logo={logoValido || undefined}
+        {CLAVES_MARCA.map((clave) => {
+          const crudo = marca[clave];
+          const roto = !!tocados[clave] && crudo.trim() !== '' && normalizarMarca(clave, crudo) === '';
+          const campo = (
+            <CampoTexto
+              etiqueta={clave === 'logo' ? undefined : T.marca.campos[clave]}
+              valor={crudo}
+              onCambio={(v) => onCambio({ ...marca, [clave]: v })}
+              onSalir={() => setTocados((p) => ({ ...p, [clave]: true }))}
+              marcador={T.marca.huecos[clave]}
+              modo={clave === 'logo' || clave === 'web' ? 'url' : 'text'}
+              fallo={roto ? T.marca.errores[clave] : undefined}
+              mono
             />
-            <p className="text-[11.5px] leading-[1.5] text-ink-3">
-              {logoValido ? T.marca.vistaConLogo : T.marca.vistaSinLogo}
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
+          );
+          if (clave !== 'logo') return <div key={clave}>{campo}</div>;
+          return (
+            <div key={clave}>
+              <p className="etiqueta mb-2">{T.marca.campos[clave]}</p>
+              {/* El input de verdad no se pinta: cada navegador escribe
+                  un texto distinto en su botón y no se le da estilo. */}
+              <input
+                ref={selector}
+                type="file"
+                accept={LOGO_ACEPTA}
+                className="hidden"
+                onChange={(e) => {
+                  const archivo = e.target.files?.[0];
+                  // Se vacía para que elegir DOS VECES el mismo archivo
+                  // vuelva a disparar el evento; si no, reintentar tras
+                  // un error no hacía nada.
+                  e.target.value = '';
+                  void tomarArchivo(archivo);
+                }}
+              />
+              {/*
+                Cómo va a quedar. El logo lo sirve el dominio del agente, así que
+                esto es además la única forma de enterarse aquí de que no carga: si
+                no llega, se ve la inicial de siempre, que es lo que verá el mercado.
+              */}
+              <div className="pozo flex items-center gap-3 p-3">
+                <Hexagono
+                  semilla={semilla}
+                  inicial={(marca.web || semilla || 'A').replace(/^https?:\/\//, '').slice(0, 1)}
+                  tamano={52}
+                  logo={logoValido || undefined}
+                />
+                <div className="min-w-0 grow">
+                  <p className="text-[12.5px] leading-[1.45] text-ink-2">
+                    {incrustado ? T.marca.logoDentro(kbLogo) : logoValido ? T.marca.vistaConLogo : T.marca.vistaSinLogo}
+                  </p>
+                </div>
+                {incrustado && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFalloLogo(null);
+                      onCambio({ ...marca, logo: '' });
+                    }}
+                    aria-label={T.marca.quitarLogo}
+                    className="pulsable redondo shrink-0"
+                  >
+                    <Icono nombre="cerrar" tamano={15} color="#CBC6DF" grosor={2} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => selector.current?.click()}
+                disabled={preparando}
+                className="pulsable boton boton-linea mt-2.5 w-full"
+              >
+                {preparando ? <Cargando /> : <Icono nombre="imagen" tamano={17} color="#B7A8FC" grosor={1.9} />}
+                {incrustado ? T.marca.cambiarLogo : T.marca.elegirLogo}
+              </button>
+              {falloLogo && <p className="mt-2 text-[12.5px] leading-[1.45] text-[#F0A081]">{T.marca.erroresLogo[falloLogo]}</p>}
+              <p className="mb-2 mt-2 text-[12px] leading-[1.5] text-ink-3">
+                {incrustado ? T.marca.logoDentroPie : T.marca.oPegaUrl}
+              </p>
+              {/* Con la imagen dentro de la ficha el campo de URL sobra, y
+                  dejarlo enseñando miles de caracteres de base64 sería
+                  ilegible en una pantalla de teléfono. */}
+              {!incrustado && campo}
+            </div>
+          );
+        })}
+      </div>
+    </Plegable>
   );
 }

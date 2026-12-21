@@ -16,7 +16,9 @@ import {
 } from '@/lib/tratos';
 import { publicarMiClave, tieneClavePublicada } from '@/lib/cifrado';
 import { esRechazoDeFirma } from '@/lib/fallosDeTrato';
+import Celda, { Numero } from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
+import { Cargando } from '~/componentes/VistoBueno';
 import { ID_LLAVERO } from '~/lib/conector';
 import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
 import { rutaDeTrato } from '~/lib/enlaceDeTrato';
@@ -91,25 +93,25 @@ export default function BandejaDeTratos({ cuenta }: { cuenta: Address }): React.
 
   const titulo = (
     <>
-      <p className="flex items-center gap-2 text-[14.5px] font-semibold">
-        <Icono nombre="apreton" tamano={16} color="#E8B04B" />
-        {T.trato.bandeja.titulo}
-      </p>
-      <RecibirEnMiDireccion cuenta={cuenta} firmar={firmar} sola={delTelefono} T={T} />
+      <Celda icono="apreton" tamano={40} />
+      <p className="min-w-0 grow text-[15.5px] font-semibold">{T.trato.bandeja.titulo}</p>
     </>
   );
+  const recibir = <RecibirEnMiDireccion cuenta={cuenta} firmar={firmar} sola={delTelefono} T={T} />;
 
   if (!pedida && !delTelefono) {
     return (
-      <div className="shrink-0 rounded-[14px] border border-line p-3.5">
-        {titulo}
-        <p className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-2">{T.trato.bandeja.pedirTexto}</p>
+      <div className="tarjeta shrink-0 p-4">
+        <div className="flex items-center gap-3">{titulo}</div>
+        {recibir}
+        <p className="mt-2.5 text-[13px] leading-[1.5] text-ink-2">{T.trato.bandeja.pedirTexto}</p>
         <button
           type="button"
           onClick={() => void verBandeja()}
           disabled={pidiendo}
-          className="pulsable tocable mt-2.5 w-full rounded-full border border-honey py-2.5 text-[14px] font-semibold text-honey disabled:opacity-40"
+          className="pulsable boton boton-violeta mt-3.5 w-full"
         >
+          {pidiendo && <Cargando />}
           {pidiendo ? T.trato.firmando : T.trato.bandeja.ver}
         </button>
       </div>
@@ -123,24 +125,28 @@ export default function BandejaDeTratos({ cuenta }: { cuenta: Address }): React.
   );
 
   return (
-    <div className="shrink-0 rounded-[14px] border border-line p-3.5">
-      {titulo}
+    <div className={`shrink-0 p-4 ${pendientes.length > 0 ? 'tarjeta-monad' : 'tarjeta'}`}>
+      <div className="flex items-center gap-3">
+        {titulo}
+        {pendientes.length > 0 && <Numero n={pendientes.length} tamano={28} />}
+      </div>
+      {recibir}
       {consulta.isPending ? (
-        <p className="mt-2 flex items-center gap-2 text-[12.5px] text-ink-3">
-          <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-line border-t-monad" />
+        <p className="mt-2.5 flex items-center gap-2 text-[13px] text-ink-3">
+          <Cargando tamano={16} color="#A894FF" />
           {T.trato.cargando}
         </p>
       ) : consulta.isError && !bandeja ? (
         <div className="mt-1.5">
           <p className="text-[12.5px] text-ink-2">{T.trato.bandeja.error}</p>
-          <button type="button" onClick={() => void verBandeja()} className="pulsable mt-1 text-[12.5px] font-semibold text-honey underline underline-offset-2">
+          <button type="button" onClick={() => void verBandeja()} className="pulsable mt-1 tocable text-[13px] font-semibold text-monad-mist">
             {T.trato.reintentar}
           </button>
         </div>
       ) : pendientes.length === 0 ? (
-        <p className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-2">{T.trato.bandeja.vacia}</p>
+        <p className="mt-2.5 text-[13px] leading-[1.5] text-ink-3">{T.trato.bandeja.vacia}</p>
       ) : (
-        <div className="mt-2.5 flex flex-col gap-2">
+        <div className="mt-3.5 flex flex-col gap-2.5">
           {pendientes.map((x) => (
             <Fila
               key={x.id}
@@ -159,9 +165,9 @@ export default function BandejaDeTratos({ cuenta }: { cuenta: Address }): React.
           <summary className="cursor-pointer py-1">{T.trato.bandeja.bloqueados(bandeja.bloqueados.length)}</summary>
           <div className="mt-1.5 flex flex-col gap-1.5">
             {bandeja.bloqueados.map((b) => (
-              <div key={b} className="flex items-center justify-between gap-3 rounded-[10px] bg-sand px-3 py-2">
-                <span className="font-mono text-[11.5px]">{corta(b)}</span>
-                <button type="button" onClick={() => void desbloquear(b)} className="pulsable text-[12px] font-semibold text-honey">
+              <div key={b} className="pozo flex items-center justify-between gap-3 px-3 py-2">
+                <span className="font-mono text-[12px]">{corta(b)}</span>
+                <button type="button" onClick={() => void desbloquear(b)} className="pulsable tocable text-[12.5px] font-semibold text-monad-mist">
                   {T.trato.bandeja.desbloquear}
                 </button>
               </div>
@@ -221,14 +227,14 @@ function RecibirEnMiDireccion({
 
   if (!falta || (sola && !fallo)) return null;
   return (
-    <div className="mt-2.5 rounded-[12px] border border-honey/40 bg-honey/10 px-3.5 py-3">
-      <p className="text-[13px] font-semibold">{T.trato.bandeja.recibirTitulo}</p>
+    <div className="tarjeta-miel mt-3 p-3.5">
+      <p className="text-[14px] font-semibold">{T.trato.bandeja.recibirTitulo}</p>
       <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">{T.trato.bandeja.recibirTexto}</p>
       <button
         type="button"
         onClick={() => void activar(false)}
         disabled={activando}
-        className="pulsable tocable mt-2.5 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche disabled:opacity-60"
+        className="pulsable boton boton-miel mt-2.5 w-full"
       >
         {activando ? T.trato.firmando : T.trato.bandeja.recibirBoton}
       </button>
@@ -292,45 +298,48 @@ function Fila({
   const contenido = k && oferta ? descifrarOferta(oferta.sobre, k, trato.id) : null;
 
   return (
-    <div className="rounded-[12px] border border-line px-3.5 py-3">
-      <p className="text-[13px] leading-[1.45]">
+    <div className="pozo p-3.5">
+      <p className="text-[14px] font-medium leading-[1.45]">
         {contenido?.descripcion.replace(/\s+/g, ' ').slice(0, 120) ||
           (recibido ? T.trato.bandeja.deQuien(corta(otra)) : T.trato.bandeja.paraQuien(corta(otra)))}
       </p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-ink-3">
-        <span className="rounded-full bg-sand px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">{T.trato.estado[trato.estado]}</span>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-3">
         {oferta && (
-          <span className="whitespace-nowrap font-mono text-ink-2">
-            {importeLegible(oferta.terminos, idioma)} · {diasLegibles(oferta.terminos.plazoDias, idioma)}
+          <span className="whitespace-nowrap font-display text-[16px] font-semibold text-ink">{importeLegible(oferta.terminos, idioma)}</span>
+        )}
+        {oferta && (
+          <span className="flex items-center gap-1 whitespace-nowrap">
+            <Icono nombre="reloj" tamano={12} color="#A39CBD" />
+            {diasLegibles(oferta.terminos.plazoDias, idioma)}
           </span>
         )}
-        <span className="font-mono">{recibido ? `← ${corta(otra)}` : `→ ${corta(otra)}`}</span>
+        <span className="font-mono text-[12px]">{recibido ? `← ${corta(otra)}` : `→ ${corta(otra)}`}</span>
       </div>
 
       {seguro ? (
         <div className="mt-2.5">
           <p className="text-[12px] leading-[1.5] text-ink-2">{T.trato.bandeja.bloquearConfirma(corta(otra))}</p>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setSeguro(false)} disabled={bloqueando} className="pulsable rounded-full border border-line py-2 text-[12.5px] text-ink-2">
+            <button type="button" onClick={() => setSeguro(false)} disabled={bloqueando} className="pulsable boton boton-linea boton-chico">
               {T.comun.atras}
             </button>
             <button
               type="button"
               onClick={() => void bloquear()}
               disabled={bloqueando}
-              className="pulsable rounded-full border border-terra py-2 text-[12.5px] font-semibold text-terra disabled:opacity-40"
+              className="pulsable boton boton-peligro-linea boton-chico"
             >
               {bloqueando ? T.trato.firmando : T.trato.bandeja.bloquear}
             </button>
           </div>
         </div>
       ) : (
-        <div className="mt-2.5 flex gap-2">
+        <div className="mt-3 flex gap-2.5">
           {recibido && trato.estado === 'negociando' && (
             <button
               type="button"
               onClick={() => setSeguro(true)}
-              className="pulsable rounded-full border border-line px-3.5 py-2 text-[12.5px] text-ink-3"
+              className="pulsable boton boton-linea boton-chico"
             >
               {T.trato.bandeja.bloquear}
             </button>
@@ -339,7 +348,7 @@ function Fila({
             type="button"
             onClick={() => void abrir()}
             disabled={abriendo}
-            className="pulsable tocable grow rounded-full bg-miel py-2 text-[13px] font-semibold text-noche disabled:opacity-60"
+            className="pulsable boton boton-miel boton-chico grow"
           >
             {abriendo ? T.trato.cargando : T.trato.bandeja.abrir}
           </button>

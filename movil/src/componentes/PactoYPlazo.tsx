@@ -20,6 +20,7 @@
  * PRIVACIDAD: la propuesta vive en la cadena (`proposals`) y la ve cualquiera,
  * como el importe. Aquí no se manda nada a ningún otro sitio.
  */
+import Celda from '~/componentes/Celda';
 import { useState } from 'react';
 import { useReadContract } from 'wagmi';
 import type { Address } from 'viem';
@@ -159,16 +160,25 @@ export default function PactoYPlazo({
   return (
     <div className="flex shrink-0 flex-col gap-2.5">
       {puedePactar && enPie && !enPie.mia && !firmada && (
-        <div className="rounded-[14px] border border-honey-line bg-honey-soft p-3.5">
-          <p className="text-[13px] leading-[1.5] text-ink">{P.deLaOtra(enPie.bps / 100)}</p>
-          <div className="mt-2.5">
+        <div className="tarjeta-miel p-4">
+          <div className="flex items-start gap-3">
+            <Celda icono="apreton" color="#E9A53A" llena />
+            <p className="min-w-0 grow text-[14px] font-medium leading-[1.5]">{P.deLaOtra(enPie.bps / 100)}</p>
+          </div>
+          <Reparto pct={enPie.bps / 100} />
+          <div className="mt-3.5">
             <Accion tono="miel" onClick={() => aceptar(enPie.bps)} disabled={bloqueado}>
               {ocupado === clave('aceptar') ? T.accion.firmando : P.aceptar(enPie.bps / 100)}
             </Accion>
           </div>
         </div>
       )}
-      {puedePactar && enPie && enPie.mia && <p className="text-[12.5px] leading-[1.5] text-ink-2">{P.mia(enPie.bps / 100)}</p>}
+      {puedePactar && enPie && enPie.mia && (
+        <div className="tarjeta p-4">
+          <p className="text-[13.5px] leading-[1.5] text-ink-2">{P.mia(enPie.bps / 100)}</p>
+          <Reparto pct={enPie.bps / 100} />
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {puedePactar && (
@@ -184,9 +194,9 @@ export default function PactoYPlazo({
       </div>
 
       {abierto === 'pactar' && puedePactar && (
-        <div className="rounded-[14px] border border-line bg-cream p-3.5">
-          <p className="text-[12.5px] leading-[1.55] text-ink-2">{P.pactarPie}</p>
-          <label className="mt-3 flex flex-col gap-2 text-[13px] font-medium text-ink">
+        <div className="tarjeta aparecer p-4">
+          <p className="text-[13px] leading-[1.55] text-ink-2">{P.pactarPie}</p>
+          <label className="mt-4 flex flex-col gap-2 text-[15px] font-semibold">
             {P.paraQuienTrabaja(pct)}
             <input
               type="range"
@@ -195,10 +205,11 @@ export default function PactoYPlazo({
               step={5}
               value={pct}
               onChange={(e) => setPct(Number(e.target.value))}
-              className="accent-honey"
+              className="deslizador"
             />
-            <span className="text-[12px] font-normal text-ink-3">{P.vuelve(100 - pct)}</span>
+            <span className="text-[12.5px] font-normal text-ink-3">{P.vuelve(100 - pct)}</span>
           </label>
+          <Reparto pct={pct} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Accion tono="miel" onClick={proponer} disabled={bloqueado}>
               {ocupado === clave('pactar') ? T.accion.firmando : P.firmarPropuesta}
@@ -209,9 +220,9 @@ export default function PactoYPlazo({
       )}
 
       {abierto === 'ampliar' && puedeAmpliar && plazo && (
-        <div className="rounded-[14px] border border-line bg-cream p-3.5">
-          <p className="text-[12.5px] leading-[1.55] text-ink-2">{P.ampliarPie}</p>
-          <label className="mt-3 flex flex-col gap-2 text-[13px] font-medium text-ink">
+        <div className="tarjeta aparecer p-4">
+          <p className="text-[13px] leading-[1.55] text-ink-2">{P.ampliarPie}</p>
+          <label className="mt-4 flex flex-col gap-2 text-[15px] font-semibold">
             {P.dias(diasElegidos)}
             {/* Hasta 60 días por firma: un deslizador de un año no se atina con
                 el dedo. Se puede volver a ampliar, hasta el año desde que se creó. */}
@@ -222,9 +233,9 @@ export default function PactoYPlazo({
               step={1}
               value={diasElegidos}
               onChange={(e) => setDias(Number(e.target.value))}
-              className="accent-honey"
+              className="deslizador"
             />
-            <span className="text-[12px] font-normal text-ink-3">{P.nuevoPlazo(fecha(Number(plazoAmpliado(plazo, diasElegidos, ahora))))}</span>
+            <span className="text-[12.5px] font-normal text-ink-3">{P.nuevoPlazo(fecha(Number(plazoAmpliado(plazo, diasElegidos, ahora))))}</span>
           </label>
           <div className="mt-3 flex flex-wrap gap-2">
             <Accion tono="miel" onClick={ampliar} disabled={bloqueado}>
@@ -237,13 +248,22 @@ export default function PactoYPlazo({
 
       {conResultado && firma.resultado && (
         <p
-          className={`rounded-xl px-3.5 py-2.5 text-[12.5px] leading-[1.45] ${
-            firma.resultado.bien ? 'bg-olive/10 text-olive' : 'bg-terra/10 text-terra'
-          }`}
+          role="status"
+          className={`aparecer px-3.5 py-3 text-[13px] leading-[1.45] ${firma.resultado.bien ? 'tarjeta-oliva' : 'tarjeta-terra'}`}
         >
           {firma.resultado.texto}
         </p>
       )}
+    </div>
+  );
+}
+
+/** El reparto dibujado: lo que se queda quien trabaja y lo que vuelve. */
+function Reparto({ pct }: { pct: number }): React.ReactElement {
+  return (
+    <div aria-hidden className="mt-3.5 flex h-2.5 gap-1">
+      <span className="rounded-full bg-gradient-to-r from-[#6A4FF0] to-[#A894FF] transition-[flex-grow] duration-200" style={{ flexGrow: pct, flexBasis: 0 }} />
+      <span className="rounded-full bg-[rgba(183,168,252,.18)] transition-[flex-grow] duration-200" style={{ flexGrow: 100 - pct, flexBasis: 0 }} />
     </div>
   );
 }

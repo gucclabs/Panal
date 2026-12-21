@@ -12,7 +12,7 @@ import { useRef } from 'react';
 import { tamanoLegible } from '@/lib/adjuntos';
 import type { AdjuntosDelEncargo } from '@/hooks/useAdjuntosDelEncargo';
 import type { Textos } from '~/i18n/idiomas';
-import Icono from './Icono';
+import { FilaDeArchivo, HuecoDeArchivos, Problema } from '~/componentes/PiezasDeHoja';
 
 export default function AdjuntosDelTrato({
   a,
@@ -31,19 +31,8 @@ export default function AdjuntosDelTrato({
     ...a.grandes.map((x) => ({ hash: x.hash, name: x.name, size: x.original, grande: true })),
   ];
   return (
-    <div className="mt-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.trato.adjuntos.titulo}</p>
-        <button
-          type="button"
-          onClick={() => entrada.current?.click()}
-          disabled={bloqueado || a.lleno || a.preparando !== null}
-          className="pulsable flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] text-ink-2 disabled:opacity-40"
-        >
-          <Icono nombre="eslabon" tamano={14} color="#C8C3DC" grosor={2} />
-          {T.encargar.anadirArchivo}
-        </button>
-      </div>
+    <div className="mt-4">
+      <p className="etiqueta mb-2">{T.trato.adjuntos.titulo}</p>
       <input
         ref={entrada}
         type="file"
@@ -55,33 +44,34 @@ export default function AdjuntosDelTrato({
           e.target.value = '';
         }}
       />
-      {filas.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {filas.map((f) => (
-            <li key={f.hash} className="flex items-center gap-2 rounded-[11px] border border-line bg-sand px-3 py-2">
-              <Icono nombre={f.grande ? 'candado' : 'hoja'} tamano={15} color={f.grande ? '#92A268' : '#948DAE'} grosor={1.8} />
-              <span className="min-w-0 grow truncate text-[12.5px] text-ink">{f.name}</span>
-              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(f.size)}</span>
-              <button
-                type="button"
-                onClick={() => a.quitar(f.hash)}
-                disabled={bloqueado}
-                aria-label={T.encargar.quitarArchivo(f.name)}
-                className="pulsable -mr-1 shrink-0 p-1"
-              >
-                <Icono nombre="cerrar" tamano={14} color="#948DAE" grosor={2} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-col gap-2">
+        {filas.map((f) => (
+          <FilaDeArchivo
+            key={f.hash}
+            grande={f.grande}
+            nombre={f.name}
+            tamano={tamanoLegible(f.size)}
+            onQuitar={() => a.quitar(f.hash)}
+            quitar={T.encargar.quitarArchivo(f.name)}
+            disabled={bloqueado}
+          />
+        ))}
+        {!a.lleno && (
+          <HuecoDeArchivos
+            texto={T.encargar.anadirArchivo}
+            onPulsar={() => entrada.current?.click()}
+            disabled={bloqueado || a.preparando !== null}
+            cargando={a.preparando !== null}
+          />
+        )}
+      </div>
       {a.preparando && (
-        <p className="mt-1.5 text-[11.5px] text-ink-2" aria-live="polite">
+        <p className="mt-2 text-[12.5px] text-ink-2" aria-live="polite">
           {T.encargar.preparando(a.preparando.nombre, Math.floor(a.preparando.parte * 100))}
         </p>
       )}
-      <p className="mt-1.5 text-[11.5px] leading-[1.45] text-ink-3">{T.trato.adjuntos.nota}</p>
-      {aviso && <p className="mt-1 text-[11.5px] text-terra">{aviso}</p>}
+      <p className="mt-2 text-[12px] leading-[1.45] text-ink-3">{T.trato.adjuntos.nota}</p>
+      {aviso && <Problema className="mt-2">{aviso}</Problema>}
     </div>
   );
 }

@@ -26,9 +26,19 @@ import { useEnSuCadena } from '~/lib/enSuCadena';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
 import { ESTADO } from '@/lib/conversaciones';
 import { getTaskBrief } from '@/lib/taskBriefs';
+import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
+import Celda from '~/componentes/Celda';
+import Enlace from '~/componentes/Enlace';
+import Segmentos from '~/componentes/Segmentos';
+import Sello from '~/componentes/Sello';
+import { ESTADOS, estadoDelEscrow } from '~/lib/estados';
 import Hoja, { Boton, Nota } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
 import CamposMarca from '~/componentes/CamposMarca';
+import { CampoPrecio, CampoTexto } from '~/componentes/Campos';
+import { Acciones, Interruptor, Problema } from '~/componentes/PiezasDeHoja';
+import Plegable from '~/componentes/Plegable';
+import { Cargando as Girando } from '~/componentes/VistoBueno';
 import type { Marca } from '@/lib/marca';
 import { falloDePregunta, resumirFicha } from '@/lib/agentMetadata';
 import {
@@ -242,64 +252,47 @@ export default function PanelAgente(): React.ReactElement {
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={() => navegar(-1)}
-          className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
-          aria-label={T.panel.volver}
-        >
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-        </button>
-        <div className="min-w-0 grow">
-          <h1 className="truncate font-display text-[19px] font-semibold -tracking-[0.015em]">
-            {ficha.nombre}
-          </h1>
-          <p className="truncate font-mono text-[11px] text-ink-3">
-            {dir.slice(0, 6)}…{dir.slice(-4)} · {T.panel.desde(mes(ficha.desde))}
-          </p>
-        </div>
+      <CabeceraInterior titulo={ficha.nombre} sub={<>{dir.slice(0, 6)}…{dir.slice(-4)} · {T.panel.desde(mes(ficha.desde))}</>} onVolver={() => navegar(-1)} volver={T.panel.volver}>
         <span
-          className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] ${
-            mando ? 'border-monad text-monad-mist' : 'border-line text-ink-3'
+          className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold ${
+            mando ? 'bg-monad/20 text-monad-mist' : 'bg-[rgba(183,168,252,.08)] text-ink-3'
           }`}
         >
+          <Icono nombre={mando ? 'llave' : 'campana'} tamano={12} color={mando ? '#B7A8FC' : '#A39CBD'} grosor={2.2} />
           {mando ? T.panel.administras : T.panel.sigues}
         </span>
-      </header>
+      </CabeceraInterior>
 
       {/* Las tres partes del panel. Pestañas arriba y no secciones una debajo
           de otra: con la gráfica, la lista entera y los mandos juntos, lo que
           se busca quedaba siempre a tres pantallazos. */}
-      <div className="flex shrink-0 gap-1 border-b border-line px-4 py-2" role="tablist">
-        {VISTAS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={vista === v}
-            onClick={() => irAVista(v)}
-            className={`pulsable tocable grow basis-0 rounded-full py-2 text-[12.5px] font-semibold ${
-              vista === v ? 'bg-honey-soft text-honey' : 'text-ink-3'
-            }`}
-          >
-            {v === 'resumen' ? T.panel.vistaResumen : v === 'encargos' ? T.panel.vistaEncargos : T.panel.vistaAjustes}
-            {v === 'encargos' && cuenta.porAceptar > 0 && mando && (
-              <span className="ml-1.5 rounded-full bg-monad px-1.5 py-px text-[10.5px] text-ink">{cuenta.porAceptar}</span>
-            )}
-          </button>
-        ))}
+      <div className="shrink-0 px-5 pb-1">
+        <Segmentos
+          rol="tab"
+          valor={vista}
+          onElegir={irAVista}
+          opciones={VISTAS.map((v) => ({
+            valor: v,
+            texto: v === 'resumen' ? T.panel.vistaResumen : v === 'encargos' ? T.panel.vistaEncargos : T.panel.vistaAjustes,
+            insignia:
+              v === 'encargos' && cuenta.porAceptar > 0 && mando ? (
+                <span className="flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-honey px-1 text-[12px] font-bold leading-none text-noche">
+                  {cuenta.porAceptar}
+                </span>
+              ) : undefined,
+          }))}
+        />
       </div>
 
       <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
         {enLlavero && (
-          <div className="flex shrink-0 items-center gap-3 rounded-[14px] border border-monad/50 bg-monad/10 p-3.5">
-            <Icono nombre="llave" tamano={17} color="#B7A8FC" className="shrink-0" />
+          <div className="tarjeta-monad flex shrink-0 items-center gap-3 p-3.5">
+            <Celda icono="llave" tamano={36} />
             <p className="min-w-0 grow text-[12.5px] leading-[1.5] text-ink-2">{T.panel.enLlavero(enLlavero.nombre)}</p>
             <button
               type="button"
               onClick={() => cambiar(enLlavero)}
-              className="pulsable shrink-0 rounded-full border border-monad px-3 py-1.5 text-[12px] font-semibold text-monad-mist"
+              className="pulsable boton boton-violeta boton-chico shrink-0"
             >
               {T.panel.usarEstaWallet}
             </button>
@@ -309,36 +302,38 @@ export default function PanelAgente(): React.ReactElement {
         {vista === 'resumen' && (
           <>
             {/* Lo primero: el dinero que está dentro y no sale solo. */}
-            <div className="shrink-0 rounded-[18px] border border-honey-line bg-honey-soft p-[18px]">
-              <p className="text-[11.5px] uppercase tracking-[0.06em] text-honey">
-                {T.panel.ganadoSinCobrar}
-              </p>
-              {pendiente?.hay ? (
-                <>
-                  <div className="mt-2.5 flex flex-col gap-1.5">
-                    {pendiente.panal > 0n && <Cantidad valor={pendiente.panal} simbolo="$PANAL" />}
-                    {pendiente.mon > 0n && <Cantidad valor={pendiente.mon} simbolo="MON" />}
-                    {pendiente.usdc > 0n && <Cantidad valor={pendiente.usdc} simbolo="USDC" />}
-                    {pendiente.eth > 0n && <Cantidad valor={pendiente.eth} simbolo="ETH" />}
-                  </div>
-                  {mando ? (
-                    <button
-                      type="button"
-                      onClick={() => setHoja('cobrar')}
-                      className="pulsable tocable mt-3.5 w-full rounded-full bg-miel py-3 text-[15px] font-semibold text-noche shadow-miel"
-                    >
-                      {T.panel.cobrar}
-                    </button>
+            <div className={`shrink-0 p-5 ${pendiente?.hay ? 'tarjeta-miel' : 'tarjeta'}`}>
+              <div className="flex items-center gap-4">
+                <Celda icono="cartera" tamano={48} color={pendiente?.hay ? '#E9A53A' : '#A39CBD'} llena={!!pendiente?.hay} />
+                <div className="min-w-0 grow">
+                  <p className="text-[13px] text-ink-2">{T.panel.ganadoSinCobrar}</p>
+                  {pendiente?.hay ? (
+                    <div className="mt-1 flex flex-col gap-0.5">
+                      {pendiente.panal > 0n && <Cantidad valor={pendiente.panal} simbolo="$PANAL" />}
+                      {pendiente.mon > 0n && <Cantidad valor={pendiente.mon} simbolo="MON" />}
+                      {pendiente.usdc > 0n && <Cantidad valor={pendiente.usdc} simbolo="USDC" />}
+                      {pendiente.eth > 0n && <Cantidad valor={pendiente.eth} simbolo="ETH" />}
+                    </div>
                   ) : (
-                    <p className="mt-3 text-[11.5px] leading-[1.5] text-ink-3">
-                      {T.panel.soloElAgenteAntes} <span className="font-mono">withdraw</span>{' '}
-                      {T.panel.soloElAgenteDespues}
-                    </p>
+                    <p className="mt-0.5 text-[15px] font-semibold text-ink-2">{T.panel.todoCobrado}</p>
                   )}
-                </>
-              ) : (
-                <p className="mt-2 text-[13px] text-ink-2">{T.panel.todoCobrado}</p>
-              )}
+                </div>
+              </div>
+              {pendiente?.hay &&
+                (mando ? (
+                  // Lo que caduca va antes: con algo por aceptar, la miel es suya.
+                  <button
+                    type="button"
+                    onClick={() => setHoja('cobrar')}
+                    className={`pulsable boton boton-grande mt-4 ${porAceptar.length > 0 ? 'boton-linea' : 'boton-miel'}`}
+                  >
+                    {T.panel.cobrar}
+                  </button>
+                ) : (
+                  <p className="mt-3.5 text-[12px] leading-[1.5] text-ink-3">
+                    {T.panel.soloElAgenteAntes} <span className="font-mono">withdraw</span> {T.panel.soloElAgenteDespues}
+                  </p>
+                ))}
             </div>
 
             {!ficha.activo && <AvisoPausado T={T} />}
@@ -356,7 +351,7 @@ export default function PanelAgente(): React.ReactElement {
                   setFiltro('porAceptar');
                   irAVista('encargos');
                 }}
-                className="pulsable shrink-0 px-1 text-left text-[12.5px] font-semibold text-monad-mist"
+                className="pulsable tocable shrink-0 px-1 text-left text-[13px] font-semibold text-monad-mist"
               >
                 {T.panel.masPorAceptar(porAceptar.length - 3)}
               </button>
@@ -374,7 +369,7 @@ export default function PanelAgente(): React.ReactElement {
             />
 
             {cifras.encargos > 0 && (
-              <div className="grid shrink-0 grid-cols-3 gap-2">
+              <div className="tarjeta grid shrink-0 grid-cols-3 divide-x divide-[rgba(183,168,252,.1)] py-4">
                 <Cifra valor={String(cifras.clientes)} rotulo={T.panel.cifraClientes} />
                 <Cifra
                   valor={cifras.nota === null ? '—' : cifras.nota.toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 1 })}
@@ -387,53 +382,34 @@ export default function PanelAgente(): React.ReactElement {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => navegar(`/guardia/${dir}`)}
-              className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
-            >
-              <Icono
-                nombre="escudo"
-                tamano={18}
-                color={urgentes > 0 ? '#C9653B' : '#948DAE'}
-                className="shrink-0"
-              />
-              <div className="min-w-0 grow">
-                <p className="text-[13.5px] font-medium">{T.panel.guardia}</p>
-                <p className="mt-0.5 text-[11.5px] text-ink-3">
-                  {cargandoTareas
-                    ? T.panel.mirando
-                    : falloTareas
-                      ? T.panel.sinLeer
-                      : urgentes > 0
+            <Enlace
+              onPulsar={() => navegar(`/guardia/${dir}`)}
+              icono="escudo"
+              tono={urgentes > 0 ? 'terra' : undefined}
+              titulo={T.panel.guardia}
+              pie={
+                cargandoTareas
+                  ? T.panel.mirando
+                  : falloTareas
+                    ? T.panel.sinLeer
+                    : urgentes > 0
                       ? T.panel.urgentes(urgentes)
-                      : T.panel.nadaPendiente}
-                </p>
-              </div>
-              <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
-            </button>
+                      : T.panel.nadaPendiente
+              }
+            />
+            <Enlace onPulsar={() => navegar(`/informe/${dir}`)} icono="hoja" titulo={T.panel.informe} pie={T.panel.informePie} />
 
-            <button
-              type="button"
-              onClick={() => navegar(`/informe/${dir}`)}
-              className="pulsable flex shrink-0 items-center gap-3 rounded-[14px] border border-line p-3.5 text-left"
-            >
-              <Icono nombre="hoja" tamano={18} color="#948DAE" className="shrink-0" />
-              <div className="min-w-0 grow">
-                <p className="text-[13.5px] font-medium">{T.panel.informe}</p>
-                <p className="mt-0.5 text-[11.5px] text-ink-3">{T.panel.informePie}</p>
-              </div>
-              <Icono nombre="atras" tamano={15} color="#948DAE" className="rotate-180 shrink-0" />
-            </button>
-
-            <div className="mt-1 flex shrink-0 items-baseline justify-between gap-2">
-              <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.panel.ultimosEncargos}</p>
+            <Apartado titulo={T.panel.ultimosEncargos} className="mt-2">
               {tareas.length > 4 && (
-                <button type="button" onClick={() => irAVista('encargos')} className="pulsable text-[12px] text-honey">
+                <button
+                  type="button"
+                  onClick={() => irAVista('encargos')}
+                  className="pulsable tocable shrink-0 text-[13px] font-semibold text-monad-mist"
+                >
                   {T.panel.verTodos(tareas.length)}
                 </button>
               )}
-            </div>
+            </Apartado>
             {tareas.length === 0 ? (
               // Mientras se lee NO se dice que no hay nada: la pantalla llegó a
               // decir «todavía no le han encargado nada» de un agente que sí tenía
@@ -442,7 +418,7 @@ export default function PanelAgente(): React.ReactElement {
                 {cargandoTareas ? T.panel.leyendoCadena : falloTareas ? T.panel.noSeLeyeron : T.panel.sinEncargos}
               </p>
             ) : (
-              <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+              <div className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
                 {tareas.slice(0, 4).map(fila)}
               </div>
             )}
@@ -451,8 +427,8 @@ export default function PanelAgente(): React.ReactElement {
 
         {vista === 'encargos' && (
           <>
-            <div className="flex shrink-0 items-center gap-2 rounded-[12px] border border-line bg-sand px-3 py-2.5 focus-within:border-honey">
-              <Icono nombre="buscar" tamano={15} color="#948DAE" className="shrink-0" />
+            <div className="campo flex h-12 shrink-0 items-center gap-2.5 !rounded-full px-4">
+              <Icono nombre="buscar" tamano={15} color="#A39CBD" className="shrink-0" />
               <input
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value.slice(0, 80))}
@@ -465,12 +441,12 @@ export default function PanelAgente(): React.ReactElement {
               />
               {busqueda && (
                 <button type="button" onClick={() => setBusqueda('')} aria-label={T.comun.cerrar} className="pulsable shrink-0">
-                  <Icono nombre="cerrar" tamano={14} color="#948DAE" />
+                  <Icono nombre="cerrar" tamano={14} color="#A39CBD" />
                 </button>
               )}
             </div>
 
-            <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-0.5">
+            <div className="-mx-5 flex shrink-0 gap-2 overflow-x-auto px-5 pb-0.5">
               <Chip puesto={filtro === 'todos'} onElegir={() => setFiltro('todos')} texto={T.panel.todosLosEncargos(cuenta.total)} />
               {ORDEN_DE_ESTADOS.filter((k) => cuenta[k] > 0 || filtro === k).map((k) => (
                 <Chip
@@ -490,14 +466,14 @@ export default function PanelAgente(): React.ReactElement {
             ) : filtradas.length === 0 ? (
               <p className="shrink-0 px-1 text-[12.5px] text-ink-3">{T.panel.ningunoAsi}</p>
             ) : (
-              <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+              <div className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
                 {filtradas.map(fila)}
               </div>
             )}
             {/* El texto de un encargo solo lo tiene el teléfono que lo escribió
                 (o que lo leyó del buzón): buscar por palabras no encuentra el
                 resto, y es mejor decirlo que dejar creer que no existen. */}
-            {busqueda.trim() && <p className="shrink-0 px-1 text-[11.5px] leading-[1.5] text-ink-3">{T.panel.buscarPie}</p>}
+            {busqueda.trim() && <p className="shrink-0 px-1 text-[12px] leading-[1.5] text-ink-3">{T.panel.buscarPie}</p>}
           </>
         )}
 
@@ -511,47 +487,25 @@ export default function PanelAgente(): React.ReactElement {
             {/* Con ficha en las dos redes, cuál se mira y se toca: cada una tiene
                 su precio, su estado y su texto en su propio registro. */}
             {dosRedes && (
-              <div className="grid shrink-0 grid-cols-2 gap-2" role="radiogroup" aria-label={T.encargar.red}>
-                {CADENAS_DE_PANAL.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="radio"
-                    aria-checked={redElegida === c}
-                    onClick={() => setRedElegida(c)}
-                    className={`pulsable tocable rounded-[12px] border py-2 text-[13px] font-semibold ${
-                      redElegida === c ? 'border-honey bg-honey-soft text-honey' : 'border-line text-ink-2'
-                    }`}
-                  >
-                    {nombreDeCadena(c)}
-                  </button>
-                ))}
-              </div>
+              <Segmentos
+                etiqueta={T.encargar.red}
+                valor={redElegida}
+                onElegir={setRedElegida}
+                opciones={CADENAS_DE_PANAL.map((c) => ({ valor: c, texto: nombreDeCadena(c) }))}
+              />
             )}
             {/* Los tres mandos. Debajo de cada título, lo que hay ahora en
                 palabras: antes iba el nombre de la función del contrato
                 (setActive…), que no le dice nada a quien no programa. Firman
                 en el registro de la red de esta ficha. */}
-            <div className="shrink-0 divide-y divide-line overflow-hidden rounded-[14px] border border-line">
+            <div className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
               <Mando
                 icono="reloj"
                 titulo={T.panel.aceptarTrabajo}
                 pie={T.panel.aceptarPie(ficha.activo)}
                 mando={mando}
                 onTocar={() => setHoja('estado')}
-                derecha={
-                  <span
-                    className={`block h-6 w-[42px] rounded-full p-[3px] transition-colors ${
-                      ficha.activo ? 'bg-olive' : 'bg-line'
-                    }`}
-                  >
-                    <span
-                      className={`block h-[18px] w-[18px] rounded-full bg-ink transition-transform ${
-                        ficha.activo ? 'translate-x-[18px]' : ''
-                      }`}
-                    />
-                  </span>
-                }
+                derecha={<Interruptor encendido={ficha.activo} />}
               />
               <Mando
                 icono="cartera"
@@ -564,7 +518,7 @@ export default function PanelAgente(): React.ReactElement {
                 mando={mando}
                 onTocar={() => setHoja('precio')}
                 derecha={
-                  <span className="font-mono text-[13px] text-ink-2">
+                  <span className="text-[14px] font-semibold text-ink">
                     {monto(ficha.precio, simboloEn(ficha.moneda, cadenaFicha))} {simboloEn(ficha.moneda, cadenaFicha)}
                   </span>
                 }
@@ -577,10 +531,10 @@ export default function PanelAgente(): React.ReactElement {
                 onTocar={() => setHoja('ficha')}
                 derecha={
                   ficha.botUrl ? (
-                    <Icono nombre="check" tamano={14} color="#92A268" grosor={2.4} />
+                    <Icono nombre="check" tamano={14} color="#A2B972" grosor={2.4} />
                   ) : (
-                    <span className="flex items-center gap-1 text-[11.5px] text-terra">
-                      <Icono nombre="info" tamano={12} color="#C9653B" grosor={2.4} />
+                    <span className="flex items-center gap-1 text-[12px] font-medium text-[#F0A081]">
+                      <Icono nombre="info" tamano={13} color="#E0805A" grosor={2.4} />
                       {T.panel.sinEndpoint}
                     </span>
                   )
@@ -598,9 +552,9 @@ export default function PanelAgente(): React.ReactElement {
 
             {/* Lo que la ficha dice ahora, tal cual está en la cadena: así se
                 ve qué se va a cambiar antes de abrir el editor. */}
-            <div className="shrink-0 rounded-[14px] border border-line p-3.5">
-              <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.panel.fichaAhora}</p>
-              <p className="seleccionable mt-1.5 font-mono text-[11.5px] leading-[1.5] text-ink-2 [overflow-wrap:anywhere]">
+            <Apartado titulo={T.panel.fichaAhora} className="mt-2" />
+            <div className="pozo shrink-0 px-3.5 py-3">
+              <p className="seleccionable font-mono text-[12px] leading-[1.5] text-ink-2 [overflow-wrap:anywhere]">
                 {resumirFicha(ficha.metadataURI) || '—'}
               </p>
             </div>
@@ -713,7 +667,9 @@ function FilaEncargo({
   onPruebas: () => void;
   T: Textos;
 }): React.ReactElement {
-  const e = pinta(t.status, T);
+  const estado = estadoDelEscrow(t.status, t.aceptada !== false);
+  const clave = PINTA[t.status];
+  const texto = clave ? (T.panel[clave] as string) : '—';
   // Lo que le toca hacer a quien trabaja, con las reglas del contrato: así una
   // persona entrega desde aquí sin pasar por la web. Las del tablón con
   // reglas se llevan en el tablón.
@@ -721,21 +677,25 @@ function FilaEncargo({
   const accion = puede?.aceptar ? T.entregar.botonAceptar : puede?.entregar && esBuzon(botUrl) ? T.entregar.entregar : null;
   const simbolo = simboloEn(t.currency, t.cadena ?? activeChain.id);
   return (
-    <div className="flex items-center gap-2.5 px-3.5 py-3">
-      <span className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: e.color }} />
+    <div className="flex items-center gap-3 px-3.5 py-3">
+      <Celda icono={ESTADOS[estado].icono} color={ESTADOS[estado].color} tamano={34} />
       <div className="min-w-0 grow">
-        <p className="truncate text-[13px]">{getTaskBrief(t.taskHash) ?? T.panel.encargoNumero(numeroVisible(t.id))}</p>
-        <p className="mt-0.5 text-[11px] text-ink-3">{puede?.aceptar ? T.panel.tPorAceptar : e.texto}</p>
+        <p className="truncate text-[14px] font-medium">{getTaskBrief(t.taskHash) ?? T.panel.encargoNumero(numeroVisible(t.id))}</p>
+        <p className="mt-0.5 flex items-baseline gap-1.5 text-[12px]">
+          {/* Con su moneda: «1» suelto no dice si fue 1 MON o 1 USDC. */}
+          <span className="shrink-0 font-semibold text-ink-2">
+            {monto(t.amountWei, simbolo)} {simbolo}
+          </span>
+          <span className="min-w-0 truncate" style={{ color: ESTADOS[estado].color }}>
+            {puede?.aceptar ? T.panel.tPorAceptar : texto}
+          </span>
+        </p>
       </div>
-      {/* Con su moneda: «1» suelto no dice si fue 1 MON o 1 USDC. */}
-      <span className="shrink-0 font-mono text-[12.5px]" style={{ color: e.color }}>
-        {monto(t.amountWei, simbolo)} <span className="text-[11px] text-ink-3">{simbolo}</span>
-      </span>
       {accion && (
         <button
           type="button"
           onClick={onAtender}
-          className="pulsable shrink-0 rounded-full bg-miel px-3 py-1.5 text-[12px] font-semibold text-noche"
+          className="pulsable boton boton-miel boton-chico shrink-0"
         >
           {accion}
         </button>
@@ -745,7 +705,7 @@ function FilaEncargo({
           type="button"
           onClick={onConversacion}
           aria-label={T.conversacion.boton}
-          className="pulsable tocable -mr-1 flex h-9 w-9 shrink-0 items-center justify-center"
+          className="pulsable redondo -mr-1 !h-10 !w-10"
         >
           <Icono nombre="chat" tamano={17} color="#B7A8FC" />
         </button>
@@ -755,9 +715,9 @@ function FilaEncargo({
           type="button"
           onClick={onPruebas}
           aria-label={T.pruebas.boton}
-          className="pulsable tocable -mr-1 flex h-9 w-9 shrink-0 items-center justify-center"
+          className="pulsable redondo -mr-1 !h-10 !w-10"
         >
-          <Icono nombre="escudo" tamano={17} color="#C9653B" />
+          <Icono nombre="balanza" tamano={17} color="#E0805A" />
         </button>
       )}
     </div>
@@ -786,50 +746,45 @@ function TarjetaPorAceptar({
   const simbolo = simboloEn(t.currency, t.cadena ?? activeChain.id);
   const queda = t.acceptBy !== undefined ? Math.max(0, Number(t.acceptBy) - Math.floor(ahoraS)) : null;
   return (
-    <div className="shrink-0 rounded-[16px] border border-monad/50 bg-monad/10 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-monad-mist">{T.panel.porAceptarTitulo}</p>
+    <div className="tarjeta-monad shrink-0 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5">
+        <Sello estado="pendiente">{T.panel.porAceptarTitulo}</Sello>
         {queda !== null && (
-          <p className="shrink-0 text-[11.5px] font-semibold text-honey">
+          <p className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#F1BE68]">
+            <Icono nombre="reloj" tamano={13} color="#E9A53A" grosor={2.2} />
             {T.panel.aceptarEn(Math.floor(queda / 3600), Math.max(1, Math.ceil((queda % 3600) / 60)))}
           </p>
         )}
       </div>
-      <p className="mt-2 line-clamp-2 text-[14px] font-medium">
+      <p className="mt-3 line-clamp-2 text-[15px] font-medium leading-[1.45]">
         {getTaskBrief(t.taskHash) ?? T.panel.encargoNumero(numeroVisible(t.id))}
       </p>
-      <p className="mt-1 font-mono text-[12.5px] text-ink-2">
-        {T.panel.yaEnDeposito(`${monto(t.amountWei, simbolo)} ${simbolo}`)}
-      </p>
-      <p className="mt-2 text-[11.5px] leading-[1.5] text-ink-3">{T.entregar.aceptarNota}</p>
-      <button
-        type="button"
-        onClick={onAbrir}
-        className="pulsable tocable mt-3 w-full rounded-full bg-miel py-2.5 text-[14px] font-semibold text-noche shadow-miel"
-      >
+      <p className="mt-2 text-[14px] font-semibold text-ink-2">{T.panel.yaEnDeposito(`${monto(t.amountWei, simbolo)} ${simbolo}`)}</p>
+      <button type="button" onClick={onAbrir} className="pulsable boton boton-miel mt-3.5 w-full">
         {T.panel.verYAceptar}
       </button>
+      <p className="mt-2.5 text-[12px] leading-[1.5] text-ink-3">{T.entregar.aceptarNota}</p>
     </div>
   );
 }
 
 function AvisoPausado({ T }: { T: Textos }): React.ReactElement {
   return (
-    <div className="shrink-0 rounded-[14px] border border-terra/40 bg-terra/10 p-3.5">
-      <div className="flex items-center gap-2">
-        <Icono nombre="info" tamano={15} color="#C9653B" grosor={2.2} />
-        <p className="text-[13px] font-semibold text-terra">{T.panel.pausadoTitulo}</p>
+    <div className="tarjeta-terra flex shrink-0 items-start gap-3 p-4">
+      <Celda icono="reloj" color="#E0805A" tamano={36} />
+      <div className="min-w-0 grow">
+        <p className="text-[14px] font-semibold">{T.panel.pausadoTitulo}</p>
+        <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-2">{T.panel.pausadoTexto}</p>
       </div>
-      <p className="mt-1.5 text-[12px] leading-[1.55] text-ink-2">{T.panel.pausadoTexto}</p>
     </div>
   );
 }
 
 function Cifra({ valor, rotulo }: { valor: string; rotulo: string }): React.ReactElement {
   return (
-    <div className="rounded-[14px] border border-line bg-cream px-3 py-3">
-      <p className="font-mono text-[18px] font-medium leading-none text-ink">{valor}</p>
-      <p className="mt-1.5 text-[11px] leading-[1.35] text-ink-3">{rotulo}</p>
+    <div className="px-2 text-center">
+      <p className="font-display text-[22px] font-semibold leading-none">{valor}</p>
+      <p className="mt-1.5 text-[12px] leading-[1.3] text-ink-3">{rotulo}</p>
     </div>
   );
 }
@@ -849,8 +804,8 @@ function Chip({
     <button
       type="button"
       onClick={onElegir}
-      className={`pulsable flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] ${
-        puesto ? 'border-honey bg-honey-soft font-semibold text-honey' : 'border-line text-ink-3'
+      className={`pulsable tocable flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] ${
+        puesto ? 'opcion-puesta font-semibold' : 'opcion'
       }`}
     >
       {color && <span className="h-2 w-2 rounded-full" style={{ background: color }} />}
@@ -932,7 +887,7 @@ function HojaCobrar({
   return (
     <Hoja abierta titulo={T.panel.cobrarTitulo} onCerrar={onCerrar} bloqueada={trabajando}>
       <Nota>{T.panel.cobrarNota}</Nota>
-      {sinFirmar && <p className="mt-2 px-1 text-[12px] leading-[1.5] text-terra">{T.panel.retiradaNoSeFirmo}</p>}
+      {sinFirmar && <Problema>{T.panel.retiradaNoSeFirmo}</Problema>}
 
       <div className="mt-3.5 flex flex-col gap-2.5">
         {pendiente.lista.map((s) => (
@@ -949,15 +904,7 @@ function HojaCobrar({
         ))}
       </div>
 
-      <p className="mt-3.5 text-[11.5px] leading-[1.5] text-ink-3">
-        {T.panel.vaASuDireccion}
-      </p>
-
-      <div className="mt-4">
-        <Boton variante="secundario" onClick={onCerrar} disabled={trabajando}>
-          {T.comun.cerrar}
-        </Boton>
-      </div>
+      <p className="mt-3.5 px-1 text-[12.5px] leading-[1.5] text-ink-3">{T.panel.vaASuDireccion}</p>
     </Hoja>
   );
 }
@@ -981,12 +928,12 @@ function LineaCobro({
   T: Textos;
 }): React.ReactElement {
   return (
-    <div className="flex items-center gap-3 rounded-[14px] border border-line p-3.5">
+    <div className="tarjeta flex items-center gap-3 p-4">
       <div className="min-w-0 grow">
-        <p className="font-mono text-[17px] text-ink">
-          {monto(valor, simbolo)} <span className="text-[13px] text-ink-2">{simbolo}</span>
+        <p className="font-display text-[24px] font-semibold leading-tight -tracking-[0.02em]">
+          {monto(valor, simbolo)} <span className="text-[14px] tracking-normal text-ink-2">{simbolo}</span>
         </p>
-        <p className="mt-0.5 text-[11px] text-ink-3">
+        <p className="mt-0.5 text-[12px] text-ink-3">
           {escrow ? `${T.panel.unaFirma} · escrow ${escrow}` : T.panel.unaFirma}
         </p>
       </div>
@@ -994,8 +941,9 @@ function LineaCobro({
         type="button"
         onClick={onSacar}
         disabled={deshabilitado}
-        className="pulsable tocable shrink-0 rounded-full bg-miel px-4 py-2 text-[13.5px] font-semibold text-noche disabled:opacity-40"
+        className="pulsable boton boton-miel shrink-0 px-6"
       >
+        {trabajando && <Girando color="#14111E" />}
         {trabajando ? T.panel.firmando : T.panel.sacar}
       </button>
     </div>
@@ -1044,47 +992,27 @@ function HojaPrecio({
 
   return (
     <Hoja abierta titulo={T.panel.precioPorEncargo} onCerrar={onCerrar} bloqueada={trabajando}>
-      <p className="mt-2 text-[12.5px] leading-[1.55] text-ink-2">{T.panel.precioTexto}</p>
+      <p className="mt-2 text-[13.5px] leading-[1.55] text-ink-2">{T.panel.precioTexto}</p>
 
-      <div className="mt-3.5 flex items-center gap-2.5 rounded-[14px] border border-line p-3.5">
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          inputMode="decimal"
-          className="min-w-0 grow bg-transparent font-mono text-[22px] text-ink outline-none"
-        />
-        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-          {monedasDeLaCadena(cadena).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setSimbolo(m)}
-              className={`rounded-full border px-2.5 py-1 text-[11.5px] ${
-                simbolo === m
-                  ? 'border-honey bg-honey-soft text-honey'
-                  : 'border-line text-ink-3'
-              }`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {fallo && (
-        <p className="mt-2 px-1 text-[11.5px] leading-[1.45] text-terra">
-          {fallo === 'minimo' ? T.pregunta.campoMinimo : T.pregunta.campoError}
-        </p>
-      )}
+      <CampoPrecio
+        etiqueta={T.panel.precioPorEncargo}
+        valor={texto}
+        onCambio={setTexto}
+        monedas={monedasDeLaCadena(cadena)}
+        moneda={simbolo}
+        onMoneda={setSimbolo}
+        fallo={fallo && (fallo === 'minimo' ? T.pregunta.campoMinimo : T.pregunta.campoError)}
+        className="mt-4"
+      />
 
       {/* Los niveles se escriben sin moneda: son de la del registro. */}
       {conNiveles && simbolo !== actual && (
-        <p className="mt-2 px-1 text-[11.5px] leading-[1.45] text-honey">{T.panel.monedaCambiaNiveles(simbolo)}</p>
+        <Nota tono="miel">{T.panel.monedaCambiaNiveles(simbolo)}</Nota>
       )}
 
       <Nota>{T.panel.precioNota}</Nota>
 
-      <div className="mt-4 flex gap-2.5">
+      <Acciones>
         <Boton variante="secundario" onClick={onCerrar} disabled={trabajando}>
           {T.comun.cancelar}
         </Boton>
@@ -1101,10 +1029,11 @@ function HojaPrecio({
             ).catch(() => undefined)
           }
           disabled={nuevo === null || trabajando}
+          cargando={trabajando}
         >
           {trabajando ? T.panel.firmando : T.panel.firmarCambio}
         </Boton>
-      </div>
+      </Acciones>
     </Hoja>
   );
 }
@@ -1147,11 +1076,11 @@ function HojaEstado({
       onCerrar={onCerrar}
       bloqueada={trabajando}
     >
-      <p className="mt-2 text-[12.5px] leading-[1.55] text-ink-2">
+      <p className="mt-2 text-[14px] leading-[1.6] text-ink-2">
         {activo ? T.panel.pausarTexto : T.panel.reactivarTexto}
       </p>
 
-      <div className="mt-4 flex gap-2.5">
+      <Acciones>
         <Boton variante="secundario" onClick={onCerrar} disabled={trabajando}>
           {T.comun.ahoraNo}
         </Boton>
@@ -1169,10 +1098,11 @@ function HojaEstado({
             ).catch(() => undefined)
           }
           disabled={trabajando}
+          cargando={trabajando}
         >
           {trabajando ? T.panel.firmando : activo ? T.panel.pausar : T.panel.reactivar}
         </Boton>
-      </div>
+      </Acciones>
     </Hoja>
   );
 }
@@ -1256,17 +1186,19 @@ function HojaFicha({
 
   return (
     <Hoja abierta titulo={T.panel.fichaYEndpoint} onCerrar={onCerrar} bloqueada={trabajando}>
-      <Campo etiqueta={T.panel.nombre} valor={nombre} onCambio={setNombre} />
-      <Campo etiqueta={T.panel.queHace} valor={descripcion} onCambio={setDescripcion} />
+      <CampoTexto etiqueta={T.panel.nombre} valor={nombre} onCambio={setNombre} className="mt-4" />
+      <CampoTexto etiqueta={T.panel.queHace} valor={descripcion} onCambio={setDescripcion} className="mt-4" />
       {/* Una persona recibe en su buzón de Panal: si lo cambiara dejaría de
           recibir los tratos y las conversaciones, así que no se enseña. */}
       {!(persona && esBuzon(extractBotUrl(uri))) && (
-        <Campo
+        <CampoTexto
           etiqueta={T.panel.dondeEscucha}
           valor={bot}
           onCambio={setBot}
           marcador={T.panel.dondeEscuchaHueco}
+          modo="url"
           mono
+          className="mt-4"
         />
       )}
 
@@ -1277,54 +1209,57 @@ function HojaFicha({
         </Nota>
       )}
 
-      <CamposMarca marca={marca} onCambio={setMarca} semilla={direccion} />
+      <div className="mt-4">
+        <CamposMarca marca={marca} onCambio={setMarca} semilla={direccion} />
+      </div>
 
       {/* Solo a una persona: un programa contesta al momento por el chat de pago. */}
       {inicial.tipo === 'persona' && (
-        <>
-          <Campo etiqueta={T.pregunta.campo} valor={precioPregunta} onCambio={setPrecioPregunta} marcador="0.5" mono />
-          <p className={`mt-1 text-[11.5px] leading-[1.45] ${falloPregunta ? 'text-terra' : 'text-ink-3'}`}>
-            {falloPregunta === 'minimo'
-              ? T.pregunta.campoMinimo
-              : falloPregunta === 'precio'
-                ? T.pregunta.campoError
-                : T.pregunta.campoPie(simbolo, PLAZO_DE_PREGUNTA_HORAS)}
-          </p>
-        </>
+        <CampoTexto
+          etiqueta={T.pregunta.campo}
+          valor={precioPregunta}
+          onCambio={setPrecioPregunta}
+          marcador="0.5"
+          modo="decimal"
+          fallo={
+            falloPregunta === 'minimo' ? T.pregunta.campoMinimo : falloPregunta === 'precio' ? T.pregunta.campoError : undefined
+          }
+          pie={T.pregunta.campoPie(simbolo, PLAZO_DE_PREGUNTA_HORAS)}
+          className="mt-4"
+        />
       )}
 
-      <p className="mt-3.5 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{T.panel.ejemplos}</p>
-      <p className="mt-1 text-[12px] leading-[1.45] text-ink-3">{T.panel.ejemplosNota}</p>
+      <Apartado titulo={T.panel.ejemplos} className="mt-5" />
+      <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-3">{T.panel.ejemplosNota}</p>
       {ejemplos.map((ejemplo, i) => (
-        <div key={i} className="mt-2">
-          <input
-            value={ejemplo}
-            onChange={(e) => setEjemplos((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
-            placeholder={T.panel.ejemploHueco(i + 1)}
-            maxLength={MAX_EJEMPLO + 1}
-            className={`w-full rounded-[11px] border bg-sand px-3 py-2.5 text-[13.5px] text-ink outline-none placeholder:text-ink-3 focus:border-honey ${
-              fallosEjemplos[i] ? 'border-terra' : 'border-line'
-            }`}
-          />
-          {fallosEjemplos[i] === 'separador' && (
-            <p className="mt-1 text-[11.5px] text-terra">{T.panel.ejemploSeparador}</p>
-          )}
-          {fallosEjemplos[i] === 'largo' && (
-            <p className="mt-1 text-[11.5px] text-terra">{T.panel.ejemploLargo(MAX_EJEMPLO)}</p>
-          )}
-        </div>
+        <CampoTexto
+          key={i}
+          valor={ejemplo}
+          onCambio={(v) => setEjemplos((antes) => antes.map((x, j) => (j === i ? v : x)))}
+          marcador={T.panel.ejemploHueco(i + 1)}
+          largo={MAX_EJEMPLO + 1}
+          fallo={
+            fallosEjemplos[i] === 'separador'
+              ? T.panel.ejemploSeparador
+              : fallosEjemplos[i] === 'largo'
+                ? T.panel.ejemploLargo(MAX_EJEMPLO)
+                : undefined
+          }
+          className="mt-2.5"
+        />
       ))}
 
-      <p className="mt-3.5 text-[11.5px] uppercase tracking-[0.06em] text-ink-3">
-        {T.panel.loQueSeEscribe}
-      </p>
       {/* Se enseña literalmente: la ficha es texto libre separado por «·», no
           un JSON, y descubrir el formato al ver tu agente mal listado es peor. */}
-      <p className="seleccionable mt-1.5 break-all rounded-[11px] border border-line bg-sand px-3 py-2.5 font-mono text-[11.5px] leading-[1.5] text-ink-2">
-        {resumirFicha(nueva) || '—'}
-      </p>
+      <div className="mt-4">
+        <Plegable icono="hoja" titulo={T.panel.loQueSeEscribe}>
+          <p className="seleccionable break-all px-4 py-3.5 font-mono text-[12.5px] leading-[1.55] text-ink-2">
+            {resumirFicha(nueva) || '—'}
+          </p>
+        </Plegable>
+      </div>
 
-      <div className="mt-4 flex gap-2.5">
+      <Acciones>
         <Boton variante="secundario" onClick={onCerrar} disabled={trabajando}>
           {T.comun.cancelar}
         </Boton>
@@ -1341,45 +1276,16 @@ function HojaFicha({
             ).catch(() => undefined)
           }
           disabled={!nueva || trabajando || fallosEjemplos.some((f) => f !== null) || falloPregunta !== null}
+          cargando={trabajando}
         >
           {trabajando ? T.panel.firmando : T.panel.firmar}
         </Boton>
-      </div>
+      </Acciones>
     </Hoja>
   );
 }
 
 /* ── piezas ──────────────────────────────────────────────────────────────── */
-
-function Campo({
-  etiqueta,
-  valor,
-  onCambio,
-  marcador,
-  mono,
-}: {
-  etiqueta: string;
-  valor: string;
-  onCambio: (v: string) => void;
-  marcador?: string;
-  mono?: boolean;
-}): React.ReactElement {
-  return (
-    <div className="mt-3.5">
-      <p className="text-[11.5px] uppercase tracking-[0.06em] text-ink-3">{etiqueta}</p>
-      <input
-        value={valor}
-        onChange={(e) => onCambio(e.target.value)}
-        placeholder={marcador}
-        spellCheck={false}
-        autoCapitalize="none"
-        className={`mt-1.5 w-full rounded-[11px] border border-line bg-sand px-3 py-2.5 text-[13.5px] text-ink outline-none placeholder:text-ink-3 focus:border-honey ${
-          mono ? 'font-mono text-[12.5px]' : ''
-        }`}
-      />
-    </div>
-  );
-}
 
 function Mando({
   icono,
@@ -1401,12 +1307,12 @@ function Mando({
       type="button"
       onClick={mando ? onTocar : undefined}
       disabled={!mando}
-      className="flex w-full items-center gap-3 px-3.5 py-3.5 text-left disabled:opacity-70"
+      className="pulsable flex w-full items-center gap-3 px-3.5 py-3.5 text-left disabled:opacity-70"
     >
-      <Icono nombre={icono} tamano={17} color="#948DAE" className="shrink-0" />
+      <Celda icono={icono} tamano={36} />
       <div className="min-w-0 grow">
-        <p className="text-[13.5px] font-medium">{titulo}</p>
-        <p className="mt-0.5 truncate text-[11.5px] text-ink-3">{pie}</p>
+        <p className="text-[14px] font-semibold">{titulo}</p>
+        <p className="mt-0.5 truncate text-[12px] text-ink-3">{pie}</p>
       </div>
       <span className="shrink-0">{derecha}</span>
     </button>
@@ -1415,12 +1321,9 @@ function Mando({
 
 function Cantidad({ valor, simbolo }: { valor: bigint; simbolo: string }): React.ReactElement {
   return (
-    <div className="flex items-baseline gap-2">
-      <span className="font-mono text-[26px] font-medium leading-none text-honey">
-        {monto(valor, simbolo)}
-      </span>
-      <span className="text-[13px] font-semibold text-honey">{simbolo}</span>
-    </div>
+    <p className="font-display text-[26px] font-semibold leading-tight -tracking-[0.02em]">
+      {monto(valor, simbolo)} <span className="text-[16px] tracking-normal text-ink-2">{simbolo}</span>
+    </p>
   );
 }
 
@@ -1436,17 +1339,7 @@ function Marco({
   const T = useTextos();
   return (
     <div className="flex min-h-0 grow flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <button
-          type="button"
-          onClick={onVolver}
-          className="pulsable tocable -ml-1 flex h-9 w-9 items-center justify-center"
-          aria-label={T.panel.volver}
-        >
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" />
-        </button>
-        <h1 className="font-display text-[19px] font-semibold -tracking-[0.015em]">{titulo}</h1>
-      </header>
+      <CabeceraInterior titulo={titulo} onVolver={onVolver} volver={T.panel.volver} />
       <div className="grow pt-4">{children}</div>
     </div>
   );
@@ -1462,17 +1355,12 @@ function Cargando(): React.ReactElement {
   );
 }
 
-const PINTA: Record<number, { clave: keyof Textos['panel']; color: string }> = {
-  [ESTADO.Abierto]: { clave: 'tAbierto', color: '#B7A8FC' },
-  [ESTADO.Entregado]: { clave: 'tEntregado', color: '#E29A2E' },
-  [ESTADO.Completado]: { clave: 'tCompletado', color: '#92A268' },
-  [ESTADO.Disputado]: { clave: 'tDisputado', color: '#C9653B' },
-  [ESTADO.Cancelado]: { clave: 'tCancelado', color: '#948DAE' },
-};
-
-const pinta = (estado: number, T: Textos): { texto: string; color: string } => {
-  const p = PINTA[estado];
-  return p ? { texto: T.panel[p.clave] as string, color: p.color } : { texto: '—', color: '#948DAE' };
+const PINTA: Record<number, 'tAbierto' | 'tEntregado' | 'tCompletado' | 'tDisputado' | 'tCancelado'> = {
+  [ESTADO.Abierto]: 'tAbierto',
+  [ESTADO.Entregado]: 'tEntregado',
+  [ESTADO.Completado]: 'tCompletado',
+  [ESTADO.Disputado]: 'tDisputado',
+  [ESTADO.Cancelado]: 'tCancelado',
 };
 
 /** «ago 2026», en el idioma puesto. */

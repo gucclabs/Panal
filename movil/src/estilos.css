@@ -86,6 +86,7 @@
     margin: 0;
     background: #121019;
     color: #f2effa;
+    color-scheme: dark;
     font-family: Inter, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     /* Un enlace, una dirección o una palabra larga sin espacios (lo que escribe
@@ -167,18 +168,31 @@
    * reserva por si el toque era un doble toque para hacer zoom. Sin esto cada
    * botón de la app responde tarde, y «tarde» es exactamente la sensación de
    * que esto es una web y no una app.
+   *
+   * Se hunde al instante y vuelve con un poco de muelle: la bajada tiene que
+   * notarse en el dedo, y la vuelta es la que da la sensación de pieza física.
    */
   .pulsable {
     cursor: pointer;
     touch-action: manipulation;
     transition:
-      opacity 120ms ease,
-      transform 120ms ease;
+      opacity 140ms ease,
+      transform 260ms cubic-bezier(0.34, 1.5, 0.64, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 180ms ease;
   }
 
   .pulsable:active {
-    opacity: 0.72;
-    transform: scale(0.985);
+    opacity: 0.82;
+    transform: scale(0.975);
+    transition-duration: 60ms;
+  }
+
+  .pulsable:disabled:active {
+    opacity: 1;
+    transform: none;
   }
 
   /* La altura mínima que un dedo acierta. 44 px es el mínimo de las dos guías
@@ -186,10 +200,345 @@
   .tocable {
     min-height: 44px;
   }
+
+  /* ── el sistema visual (21-dic-2026) ─────────────────────────────────────
+   *
+   * Tres reglas, y todo lo de abajo sale de ellas:
+   *
+   *   1. LA MIEL ES PARA ACTUAR. El botón que hace avanzar cada pantalla va en
+   *      miel, y casi nada más. Antes también lo eran la pestaña, el filtro
+   *      puesto, lo elegido y los avisos: con seis cosas en miel, el botón que
+   *      importaba no destacaba.
+   *   2. EL VIOLETA ES DÓNDE ESTÁS. Pestaña activa, opción elegida, foco de un
+   *      campo, lo que está en curso.
+   *   3. UN SOLO RADIO Y UNA SOLA TARJETA. Había ocho radios y tres bordes.
+   *
+   * Los fondos son violeta translúcido y no un color fijo, para que la misma
+   * tarjeta valga sobre la pantalla y dentro de una hoja.
+   */
+
+  /* El cielo de cada pantalla: un resplandor violeta y el panal asomando. */
+  .ambiente {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 340px;
+    pointer-events: none;
+    background: radial-gradient(90% 100% at 78% -18%, rgba(131, 110, 249, 0.26) 0%, rgba(131, 110, 249, 0) 68%),
+      radial-gradient(70% 70% at 0% -10%, rgba(226, 154, 46, 0.08) 0%, rgba(226, 154, 46, 0) 70%);
+  }
+
+  .ambiente::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='81' viewBox='0 0 32 54'%3E%3Cpath d='M0 9 16 0 32 9M0 9V27L16 36 32 27M16 36V54' fill='none' stroke='%23b7a8fc' stroke-opacity='.17' stroke-width='.8'/%3E%3C/svg%3E");
+    background-size: 48px 81px;
+    -webkit-mask-image: radial-gradient(75% 90% at 92% 0%, #000 0%, transparent 72%);
+    mask-image: radial-gradient(75% 90% at 92% 0%, #000 0%, transparent 72%);
+  }
+
+  .tarjeta,
+  .tarjeta-miel,
+  .tarjeta-terra,
+  .tarjeta-oliva,
+  .tarjeta-monad,
+  .tarjeta-hueco {
+    border-radius: 18px;
+    border: 1px solid rgba(183, 168, 252, 0.13);
+  }
+
+  .tarjeta {
+    background: linear-gradient(180deg, rgba(183, 168, 252, 0.085) 0%, rgba(183, 168, 252, 0.045) 100%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.045) inset;
+  }
+
+  .tarjeta-miel {
+    border-color: rgba(226, 154, 46, 0.34);
+    background: linear-gradient(160deg, rgba(226, 154, 46, 0.17) 0%, rgba(226, 154, 46, 0.06) 100%);
+    box-shadow: 0 1px 0 rgba(255, 214, 140, 0.09) inset;
+  }
+
+  .tarjeta-terra {
+    border-color: rgba(224, 128, 90, 0.42);
+    background: linear-gradient(160deg, rgba(224, 128, 90, 0.16) 0%, rgba(224, 128, 90, 0.07) 100%);
+  }
+
+  .tarjeta-oliva {
+    border-color: rgba(162, 185, 114, 0.38);
+    background: linear-gradient(160deg, rgba(162, 185, 114, 0.15) 0%, rgba(162, 185, 114, 0.06) 100%);
+  }
+
+  .tarjeta-monad {
+    border-color: rgba(131, 110, 249, 0.5);
+    background: linear-gradient(160deg, rgba(131, 110, 249, 0.22) 0%, rgba(131, 110, 249, 0.08) 100%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  }
+
+  /* Un hueco por llenar: seguir a alguien, publicar algo, añadir. */
+  .tarjeta-hueco {
+    border-style: dashed;
+    border-color: rgba(183, 168, 252, 0.26);
+    background: rgba(183, 168, 252, 0.025);
+  }
+
+  /* Un recuadro DENTRO de una tarjeta: se hunde en vez de levantarse. */
+  .pozo {
+    border-radius: 13px;
+    background: rgba(9, 7, 15, 0.38);
+    box-shadow: 0 0 0 1px rgba(183, 168, 252, 0.07) inset;
+  }
+
+  .boton {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    padding: 0 18px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .boton-grande {
+    min-height: 52px;
+    width: 100%;
+    font-size: 15px;
+  }
+
+  .boton-chico {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  /* La acción de la pantalla. Una por pantalla. */
+  .boton-miel {
+    color: #14111e;
+    background-image: linear-gradient(120deg, #f6bf63 0%, #e9a53a 50%, #d8891d 100%);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.38) inset,
+      0 10px 26px -10px rgba(226, 154, 46, 0.6);
+  }
+
+  .boton-miel:active {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.38) inset,
+      0 4px 14px -6px rgba(226, 154, 46, 0.75);
+  }
+
+  /* La segunda opción: se ve que es un botón y no compite con la miel. */
+  .boton-linea {
+    color: #f2effa;
+    border-color: rgba(183, 168, 252, 0.22);
+    background-color: rgba(183, 168, 252, 0.07);
+  }
+
+  .boton-violeta {
+    color: #d8cfff;
+    border-color: rgba(131, 110, 249, 0.55);
+    background-color: rgba(131, 110, 249, 0.2);
+  }
+
+  .boton-peligro {
+    color: #fff;
+    background-image: linear-gradient(120deg, #cf603a 0%, #b94e2b 100%);
+  }
+
+  .boton-peligro-linea {
+    color: #f0a081;
+    border-color: rgba(224, 128, 90, 0.45);
+    background-color: rgba(224, 128, 90, 0.08);
+  }
+
+  /* Apagado de verdad: ni miel desteñida (parecía un botón sucio) ni texto que
+     no se lee. */
+  .boton:disabled,
+  .boton-miel:disabled,
+  .boton-peligro:disabled {
+    color: #8f88aa;
+    border-color: rgba(183, 168, 252, 0.12);
+    background: rgba(183, 168, 252, 0.08);
+    box-shadow: none;
+  }
+
+  /* El botón redondo de un icono: menú, volver, copiar. */
+  .redondo {
+    display: flex;
+    height: 44px;
+    width: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid rgba(183, 168, 252, 0.16);
+    background-color: rgba(183, 168, 252, 0.07);
+  }
+
+  .redondo:disabled {
+    opacity: 0.5;
+  }
+
+  /* Donde se escribe. El foco, en violeta: se ve cuál está activo aunque el
+     teclado tape media pantalla. */
+  .campo {
+    border-radius: 14px;
+    border: 1px solid rgba(183, 168, 252, 0.16);
+    background-color: rgba(9, 7, 15, 0.35);
+    outline: none;
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .campo:focus,
+  .campo:focus-within {
+    border-color: rgba(131, 110, 249, 0.85);
+    box-shadow: 0 0 0 3px rgba(131, 110, 249, 0.2);
+  }
+
+  .campo::placeholder,
+  .campo input::placeholder {
+    color: #7e779a;
+  }
+
+  /* Los botones del final de una hoja: pegados abajo mientras se desplaza lo
+     de encima. El margen negativo se come el relleno de la hoja, para que al
+     llegar al final no den un salto. */
+  .acciones-hoja {
+    --bajo: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+    position: sticky;
+    /* Chrome descuenta el relleno de quien se desplaza: con `bottom: 0` se
+       quedaba 10 px por encima del borde y se veía pasar la lista por debajo. */
+    bottom: calc(-1 * var(--bajo));
+    z-index: 2;
+    margin: 18px -20px calc(-1 * var(--bajo));
+    padding: 16px 20px var(--bajo);
+    background-image: linear-gradient(to top, #1a1728 calc(100% - 16px), rgba(26, 23, 40, 0));
+  }
+
+  .acciones-hoja > div > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* El que hace avanzar, más ancho que el de volver. */
+  .acciones-hoja > div > :last-child:not(:first-child) {
+    flex-grow: 1.7;
+  }
+
+  /* Un deslizador que se agarra con el pulgar: el de serie mide 16 px. */
+  .deslizador {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 34px;
+    width: 100%;
+    background: transparent;
+    touch-action: pan-y;
+  }
+
+  .deslizador::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(183, 168, 252, 0.2);
+  }
+
+  .deslizador::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    margin-top: -11px;
+    height: 28px;
+    width: 28px;
+    border-radius: 999px;
+    border: 4px solid #1a1728;
+    background: #a894ff;
+    box-shadow:
+      0 0 0 2px #a894ff,
+      0 6px 16px -6px rgba(131, 110, 249, 0.9);
+  }
+
+  /* Una opción entre varias, y la elegida. */
+  .opcion {
+    border: 1px solid rgba(183, 168, 252, 0.16);
+    background-color: rgba(183, 168, 252, 0.045);
+    color: #cbc6df;
+  }
+
+  .opcion-puesta {
+    border: 1px solid rgba(147, 128, 255, 0.95);
+    background-color: rgba(131, 110, 249, 0.24);
+    color: #f2effa;
+    box-shadow: 0 6px 20px -12px rgba(131, 110, 249, 0.95);
+  }
+
+  /* El rótulo de un apartado, con su celdilla. */
+  .rotulo {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #a39cbd;
+  }
+
+  .rotulo::before {
+    content: '';
+    height: 9px;
+    width: 8px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #a08dff, #6a4ff0);
+    -webkit-clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  /* El nombre de un campo o de un grupo de opciones, sin mayúsculas. */
+  .etiqueta {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #f2effa;
+  }
+
+  .titulo-pantalla {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.022em;
+  }
+
+  /* Lo que se está cargando: un brillo que cruza, no un latido. */
+  .esqueleto {
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(183, 168, 252, 0.075);
+  }
+
+  .esqueleto::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(183, 168, 252, 0.13) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: brillo 1.5s ease-in-out infinite;
+    animation-delay: inherit;
+  }
 }
 
 /**
  * Movimiento, poco y con motivo.
+ *
+ * Todo con `transform` y `opacity`, que es lo que un teléfono barato mueve sin
+ * tirones, y con `backwards` en vez de `both`: al terminar no queda nada
+ * puesto, así que ninguna animación deja atrás un contexto de apilado que
+ * rompa un `position: fixed` de dentro.
  *
  * `sacudir`: el PIN equivocado. Los puntos tiemblan, que es como lo dice
  * cualquier teléfono, y se entiende antes de leer el aviso.
@@ -222,21 +571,190 @@
 @keyframes aparecer {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(8px);
   }
 }
 
 .aparecer {
-  animation: aparecer 260ms ease both;
+  animation: aparecer 280ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+}
+
+/* Las tarjetas de una lista entran una detrás de otra. Solo las primeras: las
+   de más abajo no se ven, y hacerlas esperar sería retrasar la lista. */
+.en-cascada > * {
+  animation: aparecer 340ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+}
+.en-cascada > :nth-child(2) {
+  animation-delay: 45ms;
+}
+.en-cascada > :nth-child(3) {
+  animation-delay: 90ms;
+}
+.en-cascada > :nth-child(4) {
+  animation-delay: 135ms;
+}
+.en-cascada > :nth-child(5) {
+  animation-delay: 180ms;
+}
+.en-cascada > :nth-child(n + 6) {
+  animation-delay: 215ms;
+}
+
+@keyframes brillo {
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* La hoja sube y el velo oscurece. */
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.hoja-sube {
+  animation: subir 340ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+
+@keyframes velo {
+  from {
+    opacity: 0;
+  }
+}
+
+.velo {
+  animation: velo 220ms ease backwards;
+}
+
+/* El menú sale de su botón, arriba a la derecha. */
+@keyframes desplegar {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-8px);
+  }
+}
+
+.desplegado {
+  transform-origin: 92% 0;
+  animation: desplegar 200ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+/* Lo que acaba de encenderse: la pestaña, un paso hecho, una insignia. */
+@keyframes brotar {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.brotar {
+  animation: brotar 340ms cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
+}
+
+/* El paso en el que está algo: una onda que sale de la celda. */
+@keyframes onda {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.onda {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: onda 2s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+
+/* Una celda recorriendo su propio borde: «espera, estoy en ello». */
+@keyframes recorrer {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+.recorrer {
+  stroke-dasharray: 28 72;
+  animation: recorrer 1.15s linear infinite;
+}
+
+/* El visto bueno: se dibuja la celda, se dibuja la marca y saltan seis celdillas. */
+@keyframes trazar {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+.trazar {
+  stroke-dasharray: 100;
+  animation: trazar 460ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+
+.trazar-despues {
+  animation-delay: 300ms;
+  animation-duration: 320ms;
+}
+
+@keyframes saltar {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+
+.saltar {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: saltar 820ms cubic-bezier(0.15, 0.7, 0.3, 1) 420ms;
+}
+
+/* Una barra que crece desde abajo (las gráficas). */
+@keyframes crecer {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.crecer {
+  transform-origin: bottom;
+  animation: crecer 460ms cubic-bezier(0.2, 0.85, 0.3, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sacudir,
-  .aparecer {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  .onda,
+  .esqueleto::after {
+    display: none;
+  }
+
+  /* El que gira sigue marcando que hay algo en marcha, quieto. */
+  .recorrer {
+    stroke-dasharray: none;
   }
 }
