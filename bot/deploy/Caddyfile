@@ -6,6 +6,11 @@
 # delante»), pero acota el daño y deja rastro. Reiniciarse solo y el tope de
 # memoria van aparte, en deploy/caddy-resiliencia.conf.
 {
+	# La API de administración, en un socket que solo pueden usar caddy y root.
+	# En 127.0.0.1:2019 cualquier proceso del servidor podía cambiar la
+	# configuración. La carpeta la crea systemd (RuntimeDirectory=caddy).
+	admin "unix//run/caddy/admin.sock|0600"
+
 	# Los errores van a un archivo con tope: bajo avalancha son miles por segundo,
 	# y ese día journald se atascó hasta que systemd lo mató.
 	log default {

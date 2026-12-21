@@ -17,11 +17,17 @@
 #
 # Lo que no lleva pm2 (Caddy, logrotate) solo lo avisa: se instala a mano.
 #
+# Los procesos pueden correr cada uno con su usuario (ver ecosystem.config.cjs): antes de
+# reiniciar nada comprueba que otro usuario puede leer los archivos versionados y node_modules.
+#
 # Los mensajes van en inglés, como el resto de lo que se ve en GitHub.
 #
 # Salida: 0 bien · 1 algo falló (lo dice) · 2 no empezó (rama, cambios locales, otra en marcha).
 
 set -euo pipefail
+# Lo que escriban git y pnpm, legible para los demás usuarios. Un `git pull` con umask 077
+# dejó una vez nueve archivos en 600, y un proceso con su propio usuario no arrancaría.
+umask 022
 
 # Todo va dentro de main(): bash lee el script a trozos mientras lo ejecuta, y el merge de
 # más abajo puede reescribir este mismo archivo a mitad de camino.
@@ -147,13 +153,15 @@ main() {
 
   # Lo que pm2 no recoge: hay que copiarlo a su sitio a mano.
   local manual
-  manual=$(git diff --name-only "$antes" "$nuevo" -- bot/deploy/Caddyfile bot/deploy/caddy-resiliencia.conf bot/deploy/logrotate.conf)
+  manual=$(git diff --name-only "$antes" "$nuevo" -- bot/deploy/Caddyfile bot/deploy/caddy-resiliencia.conf bot/deploy/caddy-admin-socket.conf bot/deploy/logrotate.conf)
   if [ -n "$manual" ]; then
     echo "→ Heads up: these changed and aren't installed by this script (copy them into place and reload what uses them):"
     sed 's/^/    /' <<<"$manual"
   fi
 
   if [ "$modo" = mirar ]; then
+    # Sobre lo que hay ahora en disco: lo nuevo aún no se ha traído.
+    se_puede_leer || echo "  (A real run would stop there, before restarting anything.)"
     echo "Dry run: nothing was touched."
     return 0
   fi
@@ -184,6 +192,12 @@ main() {
       no_reinicio "$antes" "$nuevo"
       return 1
     fi
+  fi
+
+  # Y que lo puedan leer: un archivo en 600 tumbaría al proceso que corre con su usuario.
+  if ! se_puede_leer; then
+    no_reinicio "$antes" "$nuevo"
+    return 1
   fi
 
   for nombre in "${reiniciar[@]}"; do
@@ -234,6 +248,41 @@ apuntar() {
   local archivo=$1 nombre=$2 commit=$3
   { grep -v "^$nombre " "$archivo" 2>/dev/null || true; echo "$nombre $commit"; } >"$archivo.tmp"
   mv "$archivo.tmp" "$archivo"
+}
+
+# Que otro usuario pueda leer los archivos versionados y node_modules, y cruzar sus carpetas.
+# Si no, los lista (hasta 50) y devuelve 1. bot/.env no está versionado: sigue en 600.
+se_puede_leer() {
+  local malos n
+  if ! malos=$(ilegibles); then
+    echo "✗ Couldn't check whether other users can read the code."
+    return 1
+  fi
+  [ -n "$malos" ] || return 0
+  n=$(wc -l <<<"$malos")
+  echo "✗ Other users can't read $n file(s) or folder(s), and a process that runs as its own user would fail:"
+  head -n 50 <<<"$malos" | sed 's|^\./||; s/^/    /'
+  [ "$n" -le 50 ] || echo "    … and $((n - 50)) more."
+  echo "  Fix them with chmod (o+r on files, o+rx on folders) and run this again."
+  return 1
+}
+
+# Una ruta por línea: archivos versionados o de node_modules sin lectura para «otros», y
+# carpetas (la del repo, las versionadas y las de node_modules) sin lectura y paso.
+ilegibles() {
+  local -a nm=()
+  local d
+  for d in node_modules bot/node_modules mcp/node_modules sdk/node_modules; do
+    if [ -d "$d" ]; then nm+=("$d"); fi
+  done
+  # A find, las rutas delante de la expresión; con «./» delante, ninguna parece una opción.
+  git ls-files -z | sed -z 's|^|./|' \
+    | xargs -0 -r sh -c 'find "$@" -maxdepth 0 ! -type l ! -perm -o=r -print' sh
+  { printf '.\0'; git ls-tree -d -r -z --name-only HEAD | sed -z 's|^|./|'; } \
+    | xargs -0 -r sh -c 'find "$@" -maxdepth 0 ! -perm -o=rx -print' sh
+  if [ ${#nm[@]} -gt 0 ]; then
+    find "${nm[@]}" \( -type f ! -perm -o=r -o -type d ! -perm -o=rx \) -print
+  fi
 }
 
 no_reinicio() {
