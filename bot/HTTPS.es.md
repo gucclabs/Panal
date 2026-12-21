@@ -101,11 +101,15 @@ caído casi una hora. Hay dos capas, y la primera no sustituye a la segunda.
 ```bash
 mkdir -p /etc/systemd/system/caddy.service.d
 cp /root/Panal/bot/deploy/caddy-resiliencia.conf /etc/systemd/system/caddy.service.d/resiliencia.conf
+cp /root/Panal/bot/deploy/caddy-admin-socket.conf /etc/systemd/system/caddy.service.d/admin-socket.conf
 systemctl daemon-reload && systemctl restart caddy
 
 caddy validate --adapter caddyfile --config /root/Panal/bot/deploy/Caddyfile
 cp /root/Panal/bot/deploy/Caddyfile /etc/caddy/Caddyfile
 systemctl reload caddy
+# La primera vez que el Caddyfile pasa la administración al socket, la línea de
+# arriba no encuentra a Caddy (aún escucha en 127.0.0.1:2019). Esa vez:
+#   caddy reload --config /etc/caddy/Caddyfile --address localhost:2019
 
 cd /root/Panal/bot && pm2 startOrReload ecosystem.config.cjs --update-env
 ss -ltnp | grep -E ':(8787|8788|8789) '   # tienen que salir en 127.0.0.1

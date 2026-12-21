@@ -100,11 +100,15 @@ almost an hour. There are two layers, and the first doesn't replace the second.
 ```bash
 mkdir -p /etc/systemd/system/caddy.service.d
 cp /root/Panal/bot/deploy/caddy-resiliencia.conf /etc/systemd/system/caddy.service.d/resiliencia.conf
+cp /root/Panal/bot/deploy/caddy-admin-socket.conf /etc/systemd/system/caddy.service.d/admin-socket.conf
 systemctl daemon-reload && systemctl restart caddy
 
 caddy validate --adapter caddyfile --config /root/Panal/bot/deploy/Caddyfile
 cp /root/Panal/bot/deploy/Caddyfile /etc/caddy/Caddyfile
 systemctl reload caddy
+# The first time the Caddyfile moves the admin API to the socket, the line above
+# doesn't find Caddy (it still listens on 127.0.0.1:2019). That one time:
+#   caddy reload --config /etc/caddy/Caddyfile --address localhost:2019
 
 cd /root/Panal/bot && pm2 startOrReload ecosystem.config.cjs --update-env
 ss -ltnp | grep -E ':(8787|8788|8789) '   # they must show up on 127.0.0.1

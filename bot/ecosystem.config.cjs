@@ -28,7 +28,36 @@
  *   pm2 delete panal-buzon && pm2 start ecosystem.config.cjs --only panal-buzon
  *
  * Nunca `pm2 delete all`: en la máquina puede haber otros procesos.
+ *
+ * CADA PROCESO CON SU USUARIO. Lo que depende de la máquina no va aquí, que es
+ * público, sino en un archivo suyo, fuera del repo: /etc/panal/pm2.json. Por
+ * nombre de proceso, cualquiera de `uid`, `gid`, `cwd` y `env` (que se suma al
+ * de aquí; ahí va DOTENV_CONFIG_PATH, el .env con solo lo de ese servicio):
+ *
+ *   { "<proceso>": { "uid": "<usuario>", "gid": "<grupo>", "cwd": "<carpeta>",
+ *                    "env": { "DOTENV_CONFIG_PATH": "<su .env>" } } }
+ *
+ * Así, quien logre ejecutar código en un servicio no lee las claves de los
+ * demás. Sin ese archivo todo funciona como siempre. Si existe pero está mal
+ * escrito, pm2 no arranca nada: mejor eso que arrancar con más permisos.
+ * El primer cambio de usuario de un proceso que ya corre pide borrarlo por su
+ * nombre y crearlo otra vez, como el paso a fork de arriba; después
+ * `startOrReload` lo conserva.
  */
+const POR_MAQUINA = '/etc/panal/pm2.json';
+let porMaquina = {};
+try {
+  porMaquina = JSON.parse(require('node:fs').readFileSync(POR_MAQUINA, 'utf8'));
+} catch (err) {
+  if (err.code !== 'ENOENT') throw new Error(`${POR_MAQUINA}: ${err.message}`);
+}
+const deEstaMaquina = (app) => {
+  const m = porMaquina[app.name];
+  if (!m) return app;
+  const { uid, gid, cwd, env } = m;
+  return { ...app, ...(uid && { uid }), ...(gid && { gid }), ...(cwd && { cwd }), env: { ...app.env, ...env } };
+};
+
 module.exports = {
   apps: [
     {
@@ -141,5 +170,5 @@ module.exports = {
       max_memory_restart: '300M',
       env: { PORT: '8790', HOST: '127.0.0.1', TRAS_PROXY: '1' },
     },
-  ],
+  ].map(deEstaMaquina),
 };
