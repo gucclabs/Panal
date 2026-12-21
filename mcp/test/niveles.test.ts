@@ -23,6 +23,7 @@ const nivel = (name: string, precio: string, maxBriefChars: number | null = null
   maxBriefChars,
   maxAttachChars: null,
   maxAttachCharsTotal: null,
+  maxAttachMB: null,
 });
 
 // --- de dónde sale cada mitad -----------------------------------------------

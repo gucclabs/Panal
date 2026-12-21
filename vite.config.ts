@@ -27,6 +27,8 @@ const ROUTES = [
   "/protocolo",
   "/token",
   "/hoja-de-ruta",
+  // Los eventos (la Navidad, y los que vengan): se buscan por su nombre.
+  "/eventos",
   // La descarga de la app. Entra en el mapa porque es de las pocas paginas que
   // alguien busca por su cuenta —«panal apk», «panal android»— y porque es la
   // que hay que encontrar antes de instalar nada: si no aparece, se llega al

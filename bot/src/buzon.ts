@@ -112,6 +112,7 @@ import type { BotConfig } from './config.js';
 import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore, type ParaDeGrande } from './buzon-store.js';
 import { TratosStore, crearTratos, type CadenaDeTratos, type EncargoLeido, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus, type ResultadoAntivirus } from './antivirus.js';
+import { MalwareConocido, hashDeMalware } from './malware-conocido.js';
 import {
   CupoDiario,
   MAX_BYTES_GRANDES_POR_CUENTA_Y_DIA,
@@ -658,6 +659,13 @@ export interface BuzonDeps {
    */
   antivirusVivo?: () => Promise<boolean>;
   /**
+   * Los archivos que el antivirus ya rechazó, por su hash (malware-conocido.ts).
+   * Se apunta cada rechazo y se pregunta por prefijo en `/buzon/malware/<4 hex>`:
+   * la web y la app avisan si un archivo que reciben por otro camino es uno de
+   * ellos. Sin esto, no se apunta nada y la ruta contesta una lista vacía.
+   */
+  malware?: MalwareConocido;
+  /**
    * Cuánto se insiste con ClamAV si no contesta, antes de rechazar el archivo
    * (45 s si no se dice). Por debajo de los 100 s que Cloudflare espera una
    * respuesta. Las pruebas lo acortan.
@@ -720,6 +728,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       antivirusCaidoHasta = 0;
       ultimoPing = { vivo: true, ts: Date.now() };
       console.warn(`[buzon] ANTIVIRUS: rechazado ${que}: ${r.firma}`);
+      deps.malware?.anotar(hashDeMalware(bytes), r.firma);
       json(res, 422, { error: `malware detected: ${r.firma}`, firma: r.firma });
       return false;
     }
@@ -3190,6 +3199,18 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 200, { ok: true, antivirus: await estadoDelAntivirus() });
       return;
     }
+    // El malware que el antivirus ya rechazó, por las cuatro primeras cifras de
+    // su hash: quien pregunta busca el suyo en su dispositivo, y el buzón no
+    // sabe cuál era (malware-conocido.ts). Pública y sin firma, como health.
+    const malware = /^(?:\/buzon)?\/malware\/([0-9a-fA-F]{4})\/?$/.exec(url.pathname);
+    if (malware && (req.method === 'GET' || req.method === 'HEAD')) {
+      const prefijo = malware[1]!.toLowerCase();
+      // `private`: que lo guarde el navegador y no Cloudflare, que lo serviría
+      // con la cabecera CORS del primer origen que lo pidió (la web) a la app.
+      res.setHeader('cache-control', 'private, max-age=300');
+      json(res, 200, { prefijo, malware: deps.malware?.conPrefijo(prefijo) ?? [] });
+      return;
+    }
     // Los tratos, antes que las rutas de agente: `trato` no es una dirección.
     const trato = /^\/buzon\/trato\/([^/]+)(?:\/([a-z]+))?\/?$/.exec(url.pathname);
     if (trato && deps.tratos) {
@@ -3467,6 +3488,7 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     fetchArbitros: arbitrosConCache(() => getArbitros(clients, cfg)),
     antivirus: cfg.clamd ? antivirusDeClamd(cfg.clamd) : undefined,
     antivirusVivo: cfg.clamd ? () => comprobarClamd(cfg.clamd!) : undefined,
+    malware: new MalwareConocido(join(cfg.buzonDir, 'malware-conocido.json')),
     tratos: tratosStore
       ? crearTratos({
           store: tratosStore,

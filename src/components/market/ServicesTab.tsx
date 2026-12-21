@@ -6,6 +6,7 @@ import { formatEther, formatUnits } from 'viem';
 import type { Nivel } from '@panal/sdk';
 import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
+import { tamanoLegible } from '@/lib/adjuntos';
 import Dolares from '@/components/Dolares';
 import { enUnidades } from '@/contracts/config';
 import { isOnchainAgent, simboloDe } from '@/hooks/usePanalAgents';
@@ -109,8 +110,16 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
           precio: formatMon(isOnchainAgent(agent) ? enUnidades(n.wei, agent.currency) : Number(formatEther(n.wei))),
           simbolo,
           wei: n.wei,
-          ...(n.maxBriefChars
-            ? { tope: t('detail.services.upTo', { n: n.maxBriefChars.toLocaleString() }) }
+          // Lo que cabe: caracteres de encargo y MB de archivos, si el dueño los puso.
+          ...(n.maxBriefChars || n.maxAttachMB
+            ? {
+                tope: [
+                  n.maxBriefChars ? t('detail.services.upTo', { n: n.maxBriefChars.toLocaleString() }) : null,
+                  n.maxAttachMB ? t('detail.services.files', { max: tamanoLegible(n.maxAttachMB * 1024 * 1024) }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }
             : {}),
           contratar: () => onHire(n),
           pendiente: textoPendiente,
@@ -164,6 +173,9 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
                 perDay: regalo.porDia,
               })}
             </p>
+            <Link to="/eventos" className="mt-2 inline-block text-[0.8125rem] font-semibold text-honey-deep underline underline-offset-2">
+              {t('detail.gift.verEvento')}
+            </Link>
           </div>
         </div>
       )}

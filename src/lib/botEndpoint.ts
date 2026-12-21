@@ -13,8 +13,9 @@
  */
 
 import { keccak256, toBytes } from 'viem';
-import { MAX_FILE_BYTES as MAX_ADJUNTO_BYTES_AGENTE, MAX_LARGE_FILE_BYTES, fichaEnIdioma, leerEjemplos, leerNiveles, sinBarraFinal } from '@panal/sdk';
+import { MAX_FILE_BYTES as MAX_ADJUNTO_BYTES_AGENTE, MAX_AGENT_LARGE_FILE_BYTES, fichaEnIdioma, leerEjemplos, leerNiveles, sinBarraFinal } from '@panal/sdk';
 import { FileVerificationError } from '@/lib/deliveredFiles';
+import { jsonConTope } from '@/lib/jsonConTope';
 import type { Nivel } from '@panal/sdk';
 
 /**
@@ -359,15 +360,21 @@ export function buildBriefUrl(botUrl: string, taskId: bigint): string {
 /**
  * Lo que un agente dice que sabe hacer, leído de su tarjeta (`/agent.json`).
  */
+/** La ruta por la que un agente recibe los grandes, por partes: si la anuncia, habla esto. */
+const RUTA_DE_GRANDES = '/grande/:taskId/:hash';
+
 export interface CapacidadesAgente {
   /** ¿Acepta archivos del cliente? Un agente anterior a la función NO. */
   adjuntos: boolean;
   /** El tope por archivo que anuncia, si lo dice. */
   maxAdjuntoBytes?: number;
   /**
-   * Hasta cuánto acepta un archivo GRANDE (más de 25 MB), si lo anuncia: van
-   * cifrados por el buzón de Panal (`ADJUNTOS_GRANDES_MB` del generador). Sin
-   * esto, a un agente con servidor propio solo se le adjunta hasta 25 MB.
+   * Si acepta archivos GRANDES (más de 25 MB): lo más que acepta en un
+   * encargo, todos los archivos juntos (`ADJUNTOS_GRANDES_MB` del generador,
+   * lo decide su dueño). Van cifrados solo para él y DIRECTOS a su servidor,
+   * por partes (`subirArchivoGrandeAlAgente`). Cada nivel puede bajarlo
+   * (`maxAttachMB`). Sin esto, a un agente con servidor propio solo se le
+   * adjunta hasta 25 MB por archivo.
    */
   maxGrandeBytes?: number;
   /**
@@ -427,8 +434,10 @@ export async function leerCapacidades(
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return SIN_NADA;
-    const card = (await res.json()) as {
-      endpoints?: { postAttachment?: { path?: string; maxAttachmentBytes?: number; maxLargeAttachmentBytes?: unknown } };
+    const card = (await jsonConTope(res)) as {
+      endpoints?: {
+        postAttachment?: { path?: string; maxAttachmentBytes?: number; maxLargeAttachmentBytes?: unknown; largePath?: unknown };
+      };
     };
     // Los niveles se leen aunque no acepte adjuntos: son cosas distintas y un
     // agente puede vender tamaños de encargo sin recibir un solo archivo.
@@ -438,12 +447,16 @@ export async function leerCapacidades(
     const subida = card.endpoints?.postAttachment;
     if (!subida?.path) return { adjuntos: false, niveles, ejemplos };
     const tope = subida.maxAttachmentBytes;
-    // Los grandes, solo con un número que tenga sentido: de 25 MB al máximo de
-    // Panal. Lo que diga de más no se cree, y lo de menos no es un grande.
+    // Los grandes, solo si los recibe por partes en su servidor (`largePath`)
+    // y con un número que tenga sentido: de 25 MB a 1 TiB, que es donde un
+    // número de una ficha ajena se da por mal escrito. Lo de menos no es un grande.
     const grande = subida.maxLargeAttachmentBytes;
     const maxGrande =
-      typeof grande === 'number' && Number.isInteger(grande) && grande > MAX_ADJUNTO_BYTES_AGENTE
-        ? Math.min(grande, MAX_LARGE_FILE_BYTES)
+      subida.largePath === RUTA_DE_GRANDES &&
+      typeof grande === 'number' &&
+      Number.isInteger(grande) &&
+      grande > MAX_ADJUNTO_BYTES_AGENTE
+        ? Math.min(grande, MAX_AGENT_LARGE_FILE_BYTES)
         : null;
     return {
       adjuntos: true,

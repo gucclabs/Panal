@@ -91,13 +91,10 @@ console.log('\n── Sólo se ofrece el clip a quien sabe recibirlo ──\n');
 function conTarjeta(respuesta: { ok: boolean; body?: unknown } | 'revienta'): void {
   globalThis.fetch = (async () => {
     if (respuesta === 'revienta') throw new Error('red caída');
-    return {
-      ok: respuesta.ok,
-      json: async () => {
-        if (respuesta.body === undefined) throw new Error('no es JSON');
-        return respuesta.body;
-      },
-    } as Response;
+    // Una Response de verdad: la tarjeta se lee con tope (`jsonConTope`), por su cuerpo.
+    return new Response(respuesta.body === undefined ? 'esto no es JSON' : JSON.stringify(respuesta.body), {
+      status: respuesta.ok ? 200 : 500,
+    });
   }) as unknown as typeof fetch;
 }
 
@@ -115,18 +112,20 @@ try {
   // tan feliz, sin `postAttachment`, y aceptaría el encargo igual.
   check('sin anunciar grandes, no se le ofrecen', nuevo.maxGrandeBytes === undefined);
 
-  // Los grandes (más de 25 MB), por el buzón: solo si los anuncia, y nunca por
-  // encima de los 300 MB de Panal.
+  // Los grandes (más de 25 MB), directos al agente: solo si los anuncia con su
+  // ruta por partes, y con el tope que ponga su dueño (sin el techo de 300 MB).
   const MB = 1024 * 1024;
-  const conGrandes = async (valor: unknown) => {
+  const conGrandes = async (valor: unknown, largePath: unknown = '/grande/:taskId/:hash') => {
     conTarjeta({
       ok: true,
-      body: { endpoints: { postAttachment: { path: '/upload/:taskId', maxAttachmentBytes: 25 * MB, maxLargeAttachmentBytes: valor } } },
+      body: { endpoints: { postAttachment: { path: '/upload/:taskId', maxAttachmentBytes: 25 * MB, maxLargeAttachmentBytes: valor, largePath } } },
     });
     return (await leerCapacidades('https://grandes.example')).maxGrandeBytes;
   };
   check('un agente que anuncia 300 MB los acepta', (await conGrandes(300 * MB)) === 300 * MB);
-  check('uno que anuncia de más se queda en 300 MB', (await conGrandes(5000 * MB)) === 300 * MB);
+  check('y uno que anuncia 2 GB, también: lo decide su dueño', (await conGrandes(2048 * MB)) === 2048 * MB);
+  check('más de 1 TiB es un número mal escrito: se queda en 1 TiB', (await conGrandes(5 * 1024 * 1024 * MB)) === 1024 * 1024 * MB);
+  check('sin la ruta por partes, no se le ofrecen (no sabría recibirlos)', (await conGrandes(300 * MB, null)) === undefined && (await conGrandes(300 * MB, '/otra')) === undefined);
   check('25 MB o menos no es un grande', (await conGrandes(25 * MB)) === undefined);
   check('ni un texto, ni un decimal', (await conGrandes('300')) === undefined && (await conGrandes(30 * MB + 0.5)) === undefined);
 

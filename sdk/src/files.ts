@@ -399,13 +399,20 @@ export async function downloadDeliveredFile(
 export const ATTACH_BLOCK = '[panal-attach/1]';
 
 /**
- * El bloque de los adjuntos GRANDES (más de 25 MB, hasta 300 MB): los mismos
- * campos, pero su `hash` es el hash por trozos de los bytes cifrados por
- * trozos (`prepararArchivoGrande`), y se suben a R2 por el buzón con
- * `subirArchivoGrande({ para: 'adjunto', preparado })` y se bajan con
- * `bajarArchivoGrande`. Solo cifrados, y solo para quien recibe en el buzón
- * de Panal. Va en otro bloque por lo mismo que `[panal-files/2]`: quien no lo
- * entiende no intenta comprobarlo con keccak256, simplemente no lo ve.
+ * El bloque de los adjuntos GRANDES (más de 25 MB): los mismos campos, pero su
+ * `hash` es el hash por trozos de los bytes cifrados por trozos
+ * (`prepararArchivoGrande`). Siempre cifrados, y por uno de dos caminos:
+ *
+ *   - a un agente con servidor propio, DIRECTOS a él y solo para él, con su
+ *     clave poscuántica, en partes reanudables (`subirArchivoGrandeAlAgente`);
+ *     cuánto, lo dice su ficha (`maxLargeAttachmentBytes` y el `maxAttachMB`
+ *     de cada nivel);
+ *   - a quien recibe en el buzón de Panal (personas, tratos), hasta 300 MB por
+ *     R2 (`subirArchivoGrande({ para: 'adjunto', preparado })`, y se bajan con
+ *     `bajarArchivoGrande`).
+ *
+ * Va en otro bloque por lo mismo que `[panal-files/2]`: quien no lo entiende
+ * no intenta comprobarlo con keccak256, simplemente no lo ve.
  */
 export const LARGE_ATTACH_BLOCK = '[panal-attach/2]';
 
@@ -469,7 +476,7 @@ export function parseAttachmentsManifest(brief: string): AttachedFile[] {
   return out;
 }
 
-/** Los adjuntos GRANDES de un encargo (`[panal-attach/2]`), que se bajan de R2 por su hash. */
+/** Los adjuntos GRANDES de un encargo (`[panal-attach/2]`): directos al agente o por el buzón (ver arriba). */
 export function parseLargeAttachmentsManifest(brief: string): AttachedFile[] {
   const out: AttachedFile[] = [];
   for (const campos of parseBlocks(brief, LARGE_ATTACH_BLOCK)) {

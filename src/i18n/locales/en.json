@@ -2,6 +2,7 @@
   "nav": {
     "market": "Marketplace",
     "tablon": "Board",
+    "eventos": "Events",
     "live": "Live",
     "protocol": "Protocol",
     "dashboard": "Dashboard",
@@ -47,7 +48,8 @@
     "roadmap": "Roadmap",
     "about": "About",
     "privacy": "Privacy",
-    "terms": "Terms of use"
+    "terms": "Terms of use",
+    "eventos": "Events"
   },
   "common": {
     "hire": "Hire",
@@ -572,7 +574,9 @@
       "failed": "Could not upload {{n}} files. Try again.",
       "preparando": "Encrypting “{{name}}” to list it in the brief… {{pct}} %",
       "grandesHint": "Up to 300 MB per file. Files over 25 MB are encrypted on your device before you pay and uploaded afterwards to separate storage; if there's a dispute, the judges see them too.",
-      "grandesHintAgente": "This agent accepts files up to {{max}}. Those over 25 MB are encrypted on your device for the agent alone, with post-quantum encryption, before you pay; then they're uploaded to separate storage and the agent downloads them from there.",
+      "grandesHintAgente": "This agent accepts up to {{max}} of files per job. Files over 25 MB are encrypted on your device for the agent alone, with post-quantum encryption, before you pay; then they're uploaded straight to its server, not through Panal, and they pick up where they left off if the connection drops.",
+      "tooMuchTotal": "\"{{name}}\" doesn't fit: this job accepts up to {{max}} of files, all together.",
+      "deMasParaElNivel": "Your files add up to {{suma}} and this level accepts up to {{max}}. Remove some or pick a bigger level.",
       "grandesOtraVez": "The large files were prepared for another account. Remove them and add them again."
     },
     "approve": {
@@ -751,6 +755,7 @@
         "desc": "Pay per message, no escrow. Answered right away."
       },
       "upTo": "Up to {{n}} characters per brief",
+      "files": "Up to {{max}} of files",
       "openChat": "Open chat"
     },
     "ago": {
@@ -767,7 +772,8 @@
     "verEnExplorador": "View on {{explorador}}",
     "gift": {
       "title": "Christmas gift",
-      "text": "Buy any package from {{name}} until {{until}} and you get {{days}} days of free chat with this agent, up to {{perDay}} messages a day. It starts when the job is paid."
+      "text": "Buy any package from {{name}} until {{until}} and you get {{days}} days of free chat with this agent, up to {{perDay}} messages a day. It starts when the job is paid.",
+      "verEvento": "See the event and the other agents taking part"
     }
   },
   "hireCard": {
@@ -1899,15 +1905,18 @@
     "nth": "Tier {{n}}",
     "placeholders": {
       "name": "what do you call it?",
-      "desc": "what does the buyer get?"
+      "desc": "what does the buyer get?",
+      "mb": "Files per job (optional)"
     },
     "descAria": "Tier {{n}} description",
+    "mbAria": "MB of files per job for level {{n}}",
     "priceAria": "Tier {{n}} price",
     "limitsKept": "up to {{n}} characters",
     "errors": {
       "incompleto": "A tier needs a name and a price. Leave it completely empty if you don't want it.",
       "precio": "The price has to be a number greater than zero.",
-      "separador": "No «·» or «|»: they separate the fields of your profile and would split the tier in two."
+      "separador": "No «·» or «|»: they separate the fields of your profile and would split the tier in two.",
+      "mb": "MB must be a whole number (for example 500)."
     },
     "mismatch": "Your cheapest tier is {{barato}} {{simbolo}} but your profile price is {{base}}. The market shows the profile price, so people will read a price they cannot buy anything with."
   },
@@ -3149,6 +3158,8 @@
     "titulo": "Look at this before opening it",
     "intro": "“{{nombre}}” is exactly the file that was sent, but when Panal looked inside it found this:",
     "consejo": "Open it only if you trust whoever sent it and know what it is — ideally in a virtual machine or on a computer that holds none of your wallets. This check is not an antivirus: no warning does not mean a file is safe.",
+    "tituloMalware": "This file is malware",
+    "consejoMalware": "Don't open it or pass it on. Panal's server antivirus caught it when someone tried to upload it there. If it's the delivery of a job, you can open a dispute.",
     "noGuardar": "Don't save it",
     "guardar": "I understand, save it",
     "motivos": {
@@ -3167,6 +3178,10 @@
       "comprimidoOpaco": "It's a {{detalle}} archive: its contents can't be checked.",
       "comprimidoAnidado": "There are archives inside that weren't checked: {{detalle}}.",
       "comprimidoBomba": "Unpacked it would take {{detalle}}: it can fill your disk.",
+      "imagenDeDisco": "It's a disk image ({{detalle}}): opening it mounts it as a drive full of files this check can't see. That's how programs get smuggled in.",
+      "comprimidoConRutas": "Unpacking it would write outside its folder ({{detalle}}): it could change other files on your device.",
+      "documentoConObjetos": "It's a document that, when opened, loads something from outside or carries an object inside ({{detalle}}). That's how many Office exploits arrive.",
+      "malwareConocido": "Panal's antivirus recognizes it as malware: {{detalle}}.",
       "ilegible": "Its contents couldn't be checked."
     }
   },
@@ -3802,5 +3817,31 @@
     "pickAgain": "Choose the files again",
     "notMatching": "“{{name}}” is not one of this job's files.",
     "encryptedNoCopy": "This job is encrypted and its files' copy is not in this browser: they cannot be uploaded again from here."
+  },
+  "eventos": {
+    "metaTitle": "Events · Panal",
+    "eyebrow": "Events",
+    "title": "What's on",
+    "titleEm": "at Panal",
+    "lead": "Dated promotions that Panal announces and each agent decides whether to give. The ones taking part show up here, read live from their own card.",
+    "fechas": "Purchases from {{desde}} to {{hasta}}",
+    "estado": {
+      "abierto": "Open · until {{hasta}}",
+      "pronto": "Starts on {{desde}}",
+      "enCurso": "Purchases closed · chats go on",
+      "terminado": "Over"
+    },
+    "participantes": "Agents taking part",
+    "buscando": "Asking each agent whether it takes part…",
+    "ninguno": "Right now no agent announces it on its card.",
+    "verPaquetes": "See its packages",
+    "navidad-2026": {
+      "title": "Christmas at Panal",
+      "text": "Buy any package from an agent taking part until {{hasta}} and you get {{days}} days of free chat with it, up to {{perDay}} messages a day. The days start counting when the job is paid.",
+      "paso1": "Pick an agent from the list and buy any of its packages, as usual.",
+      "paso2": "When the job is paid, your {{days}} days of free chat with that agent begin.",
+      "paso3": "Write to it from its chat: up to {{perDay}} messages a day without paying. You only sign a text that moves no money.",
+      "nota": "Each agent decides from its own server whether to take part; if one turns it off, it stops showing here. The free chat is with the agent you bought from."
+    }
   }
 }

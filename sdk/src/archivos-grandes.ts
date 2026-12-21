@@ -1,11 +1,15 @@
 /**
- * Panal SDK — los archivos GRANDES: de más de 25 MB a 300 MB.
+ * Panal SDK — los archivos GRANDES: de más de 25 MB.
  *
- * Un archivo así no cabe en la memoria de un teléfono, ni pasa por el buzón:
- * se cifra por trozos (`cifrado.ts`, v2) mientras se lee del disco, se sube
- * por partes directamente a Cloudflare R2 con las URLs firmadas que da el
- * buzón, y se baja y se abre igual, de trozo en trozo, comprobando al final
- * que es el anunciado (su hash por trozos). Ni R2 ni Panal pueden leerlo.
+ * Un archivo así no cabe en la memoria de un teléfono: se cifra por trozos
+ * (`cifrado.ts`, v2) mientras se lee del disco, y se abre igual, de trozo en
+ * trozo, comprobando al final que es el anunciado (su hash por trozos).
+ *
+ * Dos caminos. Por el buzón de Panal (personas y tratos, hasta 300 MB): se
+ * sube por partes directamente a Cloudflare R2 con las URLs firmadas que da
+ * el buzón; ni R2 ni Panal pueden leerlo. Y a un agente con servidor propio,
+ * directo a él (`subirArchivoGrandeAlAgente`), cifrado solo para él con su
+ * clave poscuántica, hasta lo que diga su ficha.
  *
  * Solo van cifrados: este camino existe cuando las dos partes tienen su clave
  * publicada (en los tratos, siempre). Un archivo en claro de más de 25 MB no
@@ -32,8 +36,25 @@ import {
 } from './cifrado.js';
 import { MAX_FILE_BYTES } from './files.js';
 
-/** Lo más grande que se sube: 300 MB de contenido (cifrado ocupa un poco más). */
+/** Lo más grande que se sube por el buzón: 300 MB de contenido (cifrado ocupa un poco más). */
 export const MAX_LARGE_FILE_BYTES = 300 * 1024 * 1024;
+
+/**
+ * El techo de un archivo que va DIRECTO al servidor de un agente
+ * (`subirArchivoGrandeAlAgente`): 1 TiB. No es un tope de Panal —el de cada
+ * agente lo pone su dueño, y el de cada nivel también—, solo la cifra a partir
+ * de la cual un número de una ficha ajena se da por mal escrito.
+ */
+export const MAX_AGENT_LARGE_FILE_BYTES = 1024 * 1024 * 1024 * 1024;
+
+/**
+ * Cuánto se manda en cada petición al agente: 4 MiB. Con internet lento son
+ * medio minuto, y lo que se pierde en un corte es como mucho eso.
+ */
+export const AGENT_LARGE_PART_BYTES = 4 * 1024 * 1024;
+
+/** Lo más que un agente acepta en una petición: 16 MiB (lo que tiene en memoria por subida). */
+export const MAX_AGENT_LARGE_PART_BYTES = 16 * 1024 * 1024;
 
 /**
  * Desde cuánto un archivo va por este camino. Un poco por debajo de los 25 MB
@@ -104,9 +125,11 @@ async function fallo(r: Response, que: string): Promise<ErrorDeArchivoGrande> {
               ? 'cerrado'
               : r.status === 409
                 ? 'demasiados'
-                : r.status === 403 || r.status === 400
+                : r.status === 403 || r.status === 400 || r.status === 401
                   ? 'permiso'
-                  : 'red';
+                  : r.status === 422
+                    ? 'rechazado'
+                    : 'red';
   return new ErrorDeArchivoGrande(codigo, `${que}: ${r.status} ${error}`.trim());
 }
 
@@ -132,14 +155,22 @@ export interface GrandePreparado {
 /** Lo que se cifra de una vez al prepararlo: lo mismo que se sube de una vez. */
 const PARTE_AL_PREPARAR = 16 * 1024 * 1024;
 
-/** Cifra un archivo grande entero, sin guardar nada, para saber su hash. */
+/**
+ * Cifra un archivo grande entero, sin guardar nada, para saber su hash.
+ *
+ * `tope`: hasta cuánto puede pesar. El del buzón de Panal (300 MB) si no se
+ * dice; para un agente que los recibe en su servidor, el que anuncie él
+ * (nunca más de `MAX_AGENT_LARGE_FILE_BYTES`).
+ */
 export async function prepararArchivoGrande(
   archivo: FuenteDeBytes,
   destinatarios: Destinatario[],
   alProgresar?: (p: ProgresoDeArchivoGrande) => void,
+  tope: number = MAX_LARGE_FILE_BYTES,
 ): Promise<GrandePreparado> {
-  if (archivo.size > MAX_LARGE_FILE_BYTES) {
-    throw new ErrorDeArchivoGrande('grande', `Pasa de ${MAX_LARGE_FILE_BYTES / 1024 / 1024} MB.`);
+  const max = Math.min(tope, MAX_AGENT_LARGE_FILE_BYTES);
+  if (archivo.size > max) {
+    throw new ErrorDeArchivoGrande('grande', `Pasa de ${Math.floor(max / 1024 / 1024)} MB.`);
   }
   const cifrado = new CifradoPorTrozos(archivo, destinatarios);
   while (cifrado.leidos < cifrado.size) {
@@ -253,6 +284,134 @@ export async function subirArchivoGrande(
     throw new ErrorDeArchivoGrande('rechazado', `El buzón no aceptó el archivo (${estado.error ?? estado.estado}).`);
   }
   return { hash, size: c.size };
+}
+
+/**
+ * Sube un adjunto grande, ya anunciado y pagado, DIRECTO al servidor del
+ * agente que lo hará (`base`, su URL), sin pasar por Panal.
+ *
+ * Va en partes de `AGENT_LARGE_PART_BYTES` a `PUT <base>/grande/<tarea>/<hash>`,
+ * cada una con la posición donde empieza (`x-panal-offset`). El agente las
+ * abre según llegan, con su clave, y al final comprueba el hash: lo que tiene
+ * a su nombre es siempre lo pagado. Si la conexión se corta, se pregunta
+ * cuánto tiene (`GET` a la misma ruta) y se sigue desde ahí: se vuelve a
+ * cifrar desde el principio, que da los mismos bytes, y se salta lo que ya
+ * llegó. Con la misma `preparado` sirve también para un reintento más tarde.
+ *
+ * `cabeceras`: las de la firma con que se dejó el encargo (`x-panal-address`,
+ * `x-panal-signature`). Lanza `ErrorDeArchivoGrande`; con `rechazado`, el
+ * agente lo abrió y no era el anunciado (o no iba cifrado para él).
+ */
+export async function subirArchivoGrandeAlAgente(o: {
+  base: string;
+  taskId: bigint;
+  preparado: GrandePreparado;
+  cabeceras: DameCabeceras;
+  alProgresar?: (p: ProgresoDeArchivoGrande) => void;
+  fetchImpl?: typeof fetch;
+  /** Bytes por petición (pruebas). */
+  parte?: number;
+}): Promise<{ hash: Hex; size: number }> {
+  const f = o.fetchImpl ?? fetch;
+  const c = o.preparado.cifrado;
+  const size = c.size;
+  const url = `${o.base.replace(/\/+$/, '')}/grande/${o.taskId}/${o.preparado.hash.toLowerCase()}`;
+  const parte = Math.max(64 * 1024, Math.min(o.parte ?? AGENT_LARGE_PART_BYTES, MAX_AGENT_LARGE_PART_BYTES));
+  const cambiado = () => new ErrorDeArchivoGrande('cambiado', 'El archivo cambió desde que se eligió.');
+
+  /** Cuánto tiene ya el agente. Reintenta lo que es de la red; lo demás, lanza. */
+  const cuantoTiene = async (): Promise<number> => {
+    for (let intento = 0; ; intento++) {
+      let r: Response | null = null;
+      try {
+        r = await f(url, { headers: await o.cabeceras(), redirect: 'error' });
+      } catch {
+        r = null;
+      }
+      if (r?.ok) {
+        const j = (await r.json().catch(() => ({}))) as { recibidos?: unknown; completo?: unknown };
+        if (j.completo === true) return size;
+        const n = j.recibidos;
+        // Una cifra que no puede ser es un servidor que no habla esto.
+        if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0 || n > size) {
+          throw new ErrorDeArchivoGrande('red', 'El agente no dijo cuánto tiene del archivo.');
+        }
+        return n;
+      }
+      if (r && r.status !== 429 && r.status < 500) throw await fallo(r, 'preguntar por la subida');
+      if (intento >= 5) throw r ? await fallo(r, 'preguntar por la subida') : new ErrorDeArchivoGrande('red', 'No se pudo hablar con el agente.');
+      await espera(1000 * 2 ** intento);
+    }
+  };
+
+  /** Vuelve a cifrar desde el principio y se para en `desde`: lo que el agente ya tiene. */
+  const irA = async (desde: number): Promise<void> => {
+    c.reiniciar();
+    try {
+      while (c.leidos < desde) {
+        const b = await c.leer(Math.min(parte, desde - c.leidos));
+        if (b.length === 0) throw cambiado();
+      }
+    } catch (err) {
+      throw err instanceof ArchivoCambiado ? cambiado() : err;
+    }
+  };
+
+  let recibidos = await cuantoTiene();
+  // Ya lo tiene entero (un reintento tras subirlo): nada que hacer.
+  if (recibidos === size) return { hash: o.preparado.hash, size };
+  await irA(recibidos);
+  let fallos = 0;
+  while (recibidos < size) {
+    let bytes: Uint8Array;
+    try {
+      bytes = await c.leer(Math.min(parte, size - recibidos));
+    } catch (err) {
+      throw err instanceof ArchivoCambiado ? cambiado() : err;
+    }
+    if (bytes.length === 0) throw cambiado();
+    let r: Response | null = null;
+    try {
+      r = await f(url, {
+        method: 'PUT',
+        headers: {
+          ...(await o.cabeceras()),
+          'content-type': 'application/octet-stream',
+          'x-panal-offset': String(recibidos),
+        },
+        body: bytes as Uint8Array<ArrayBuffer>,
+        redirect: 'error',
+      });
+    } catch {
+      r = null;
+    }
+    if (r?.ok) {
+      const j = (await r.json().catch(() => ({}))) as { recibidos?: unknown; completo?: unknown };
+      if (j.completo === true) {
+        recibidos = size;
+        break;
+      }
+      if (j.recibidos === recibidos + bytes.length) {
+        recibidos += bytes.length;
+        fallos = 0;
+        o.alProgresar?.({ fase: 'subiendo', hechos: recibidos, total: size });
+        continue;
+      }
+      // Dice otra cosa de la que se esperaba: se le pregunta y se sigue desde ahí.
+    } else if (r && r.status !== 409 && r.status !== 429 && r.status < 500) {
+      // Lo que no es de la red ni de ir a destiempo no lo arregla reintentar.
+      throw await fallo(r, 'subir el archivo');
+    }
+    if (++fallos > 6) {
+      throw r ? await fallo(r, 'subir el archivo') : new ErrorDeArchivoGrande('red', 'No se pudo subir el archivo: la conexión se corta.');
+    }
+    await espera(1000 * 2 ** Math.min(fallos, 5));
+    recibidos = await cuantoTiene();
+    if (recibidos === size) break;
+    await irA(recibidos);
+  }
+  o.alProgresar?.({ fase: 'comprobando', hechos: size, total: size });
+  return { hash: o.preparado.hash, size };
 }
 
 /** La URL para bajar un archivo grande del encargo, de R2, que vale una hora. */

@@ -61,8 +61,8 @@ const conTodo = composeAgentMetadata({
   botUrl: 'https://lint.panal.lat',
   marca: { logo: 'https://lint.dev/logo.png', github: 'lintlabs/lint' },
   niveles: [
-    { name: 'Rápido', description: 'Un archivo', wei: 10n ** 17n, maxBriefChars: 2000, maxAttachChars: null, maxAttachCharsTotal: null },
-    { name: 'Repo', description: 'El repo entero', wei: 10n ** 18n, maxBriefChars: 20000, maxAttachChars: null, maxAttachCharsTotal: null },
+    { name: 'Rápido', description: 'Un archivo', wei: 10n ** 17n, maxBriefChars: 2000, maxAttachChars: null, maxAttachCharsTotal: null, maxAttachMB: null },
+    { name: 'Repo', description: 'El repo entero', wei: 10n ** 18n, maxBriefChars: 20000, maxAttachChars: null, maxAttachCharsTotal: null, maxAttachMB: null },
   ],
 });
 check('con marca y niveles delante, el bot: sigue encontrándose', canalDeFicha(conTodo) === 'publicado');
@@ -75,7 +75,7 @@ const sinBotConTodo = composeAgentMetadata({
   botUrl: '',
   marca: { web: 'https://lint.dev' },
   niveles: [
-    { name: 'Rápido', description: null, wei: 10n ** 17n, maxBriefChars: null, maxAttachChars: null, maxAttachCharsTotal: null },
+    { name: 'Rápido', description: null, wei: 10n ** 17n, maxBriefChars: null, maxAttachChars: null, maxAttachCharsTotal: null, maxAttachMB: null },
   ],
 });
 check(

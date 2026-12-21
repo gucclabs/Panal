@@ -34,7 +34,6 @@ import {
   buildBriefUrl,
   enviarBriefConReintento,
   esBuzon,
-  urlDeBuzon,
   leerCapacidades,
   type CapacidadesAgente,
 } from '@/lib/botEndpoint';
@@ -260,7 +259,7 @@ export default function HojaEncargar({
   const weiPregunta = pregunta && datos?.pregunta ? precioAWei(datos.pregunta, decimalesDe(datos.moneda)) : null;
   const elegido: Nivel | null =
     weiPregunta !== null
-      ? { name: null, description: null, wei: weiPregunta, maxBriefChars: MAX_PREGUNTA_CHARS, maxAttachChars: null, maxAttachCharsTotal: null }
+      ? { name: null, description: null, wei: weiPregunta, maxBriefChars: MAX_PREGUNTA_CHARS, maxAttachChars: null, maxAttachCharsTotal: null, maxAttachMB: null }
       : (nivel ?? niveles[0] ?? null);
   /**
    * ¿Se sabe ya cómo se llaman?
@@ -502,6 +501,7 @@ export default function HojaEncargar({
       else if (a.tipo === 'nombre') setAvisoArchivo(T.encargar.archivoSinNombre(a.nombre));
       else if (a.tipo === 'noSeLee') setAvisoArchivo(T.encargar.archivoNoSeLee(a.nombre));
       else if (a.tipo === 'preparar') setAvisoArchivo(textoDelFallo(T, a.error));
+      else if (a.tipo === 'total') setAvisoArchivo(T.encargar.archivosDeMasTotal(a.nombre, tamanoLegible(a.max)));
       else if (!/reject|denied|user/i.test(a.error instanceof Error ? a.error.message : '')) setAvisoArchivo(T.encargar.cifradoFallo);
     },
     [T],
@@ -510,13 +510,24 @@ export default function HojaEncargar({
    * Los archivos: sus hashes viajan DENTRO del encargo y se calculan al
    * elegirlos, antes de pagar, porque es lo que hace que el escrow los cubra.
    * El tope de los pequeños es el del AGENTE, que puede ser menor que el
-   * nuestro; los grandes, hasta 300 MB, solo cifrados.
+   * nuestro; los grandes, solo cifrados: a una persona hasta 300 MB, a un
+   * agente hasta lo que diga su dueño.
    */
+  /**
+   * Lo más que acepta este encargo en archivos, todos juntos: el del nivel
+   * elegido (`maxAttachMB`) y, en un agente que recibe grandes, el suyo; el
+   * menor. `null`, sin tope de suma (los de siempre).
+   */
+  const topesDeSuma = [elegido?.maxAttachMB ? elegido.maxAttachMB * 1024 * 1024 : null, topeGrandeAgente].filter(
+    (n): n is number => n !== null,
+  );
+  const topeTotalEncargo = topesDeSuma.length > 0 ? Math.min(...topesDeSuma) : null;
   const {
     adjuntos,
     grandes,
     preparando,
     lleno,
+    suma: sumaAdjuntos,
     anadir: anadirDeVerdad,
     quitar: quitarAdjunto,
   } = useAdjuntosDelEncargo({
@@ -524,8 +535,11 @@ export default function HojaEncargar({
     destinatarios: destinatariosGrandes,
     // A un agente, hasta lo que anuncie; en el buzón, hasta 300 MB.
     ...(topeGrandeAgente ? { topeGrande: topeGrandeAgente } : {}),
+    topeTotal: topeTotalEncargo,
     avisar: avisarDeAdjuntos,
   });
+  /** Lo elegido ya no cabe (se cambió a un nivel más pequeño): no se paga hasta quitar algo. */
+  const adjuntosDeMas = topeTotalEncargo !== null && sumaAdjuntos > topeTotalEncargo;
   const anadirArchivos = (lista: FileList | null): void => {
     setAvisoArchivo(null);
     void anadirDeVerdad(lista);
@@ -803,8 +817,11 @@ export default function HojaEncargar({
     // prepararlos. A un agente con servidor propio, por SU buzón de Panal: de
     // ahí los baja él.
     if (grandes.length > 0) {
+      // A una persona, por su buzón; a un agente, directos a su servidor y por
+      // partes que siguen donde se quedaron si se corta.
       const r = await subirAdjuntosGrandes({
-        base: esBuzon(botUrl) ? botUrl : urlDeBuzon(agente),
+        base: botUrl,
+        alAgente: !esBuzon(botUrl),
         taskId,
         grandes,
         cabeceras: async () => ({ 'x-panal-address': quien, 'x-panal-signature': firma }),
@@ -1030,6 +1047,11 @@ export default function HojaEncargar({
                                   {T.encargar.nivelTope(n.maxBriefChars)}
                                 </span>
                               )}
+                              {n.maxAttachMB !== null && (
+                                <span className="mt-0.5 block text-[11.5px] text-ink-3">
+                                  {T.encargar.nivelArchivos(tamanoLegible(n.maxAttachMB * 1024 * 1024))}
+                                </span>
+                              )}
                             </>
                           )}
                         </span>
@@ -1230,8 +1252,13 @@ export default function HojaEncargar({
               {destinatariosGrandes && (
                 <p className="mt-1 text-[11.5px] leading-[1.45] text-ink-3">
                   {topeGrandeAgente && !claveCifrado
-                    ? T.encargar.grandesPieAgente(tamanoLegible(topeGrandeAgente))
+                    ? T.encargar.grandesPieAgente(tamanoLegible(topeTotalEncargo ?? topeGrandeAgente))
                     : T.encargar.grandesPie}
+                </p>
+              )}
+              {adjuntosDeMas && topeTotalEncargo !== null && (
+                <p role="alert" className="mt-1 text-[11.5px] font-medium text-terra">
+                  {T.encargar.deMasParaElNivel(tamanoLegible(sumaAdjuntos), tamanoLegible(topeTotalEncargo))}
                 </p>
               )}
               {avisoArchivo && <p className="mt-1 text-[11.5px] text-terra">{avisoArchivo}</p>}
@@ -1325,7 +1352,7 @@ export default function HojaEncargar({
           <div className="mt-[18px] pb-1">
             <Boton
               onClick={() => void empezar()}
-              disabled={!brief.trim() || trabajando || responde === false || bajoMinimo || preparando !== null}
+              disabled={!brief.trim() || trabajando || responde === false || bajoMinimo || preparando !== null || adjuntosDeMas}
             >
               {aprobando
                 ? T.encargar.aprobandoToken

@@ -102,6 +102,8 @@ export interface FichaNivel {
   maxAttachChars?: number;
   /** Y el de todos los adjuntos juntos. */
   maxAttachCharsTotal?: number;
+  /** Cuántos MB de archivos acepta en un encargo de este nivel, todos juntos. */
+  maxAttachMB?: number;
 }
 
 /** Dónde deja el cliente los bytes de lo que su encargo anuncia. */
@@ -111,6 +113,13 @@ export interface FichaPostAttachment {
   path?: string;
   /** Tope por archivo, en bytes. */
   maxAttachmentBytes?: number;
+  /**
+   * Si recibe archivos de más de 25 MB: lo más que acepta en un encargo, en
+   * bytes, todos los archivos juntos. Cada nivel puede bajarlo (`maxAttachMB`).
+   */
+  maxLargeAttachmentBytes?: number;
+  /** Dónde se suben esos, por partes (`subirArchivoGrandeAlAgente`): `/grande/:taskId/:hash`. */
+  largePath?: string;
 }
 
 export interface AgentCard {
@@ -220,6 +229,11 @@ export interface Nivel {
   maxBriefChars: number | null;
   maxAttachChars: number | null;
   maxAttachCharsTotal: number | null;
+  /**
+   * Cuántos MB de archivos acepta en un encargo de este nivel, todos juntos
+   * (pequeños y grandes). `null`: los topes del agente, sin uno por nivel.
+   */
+  maxAttachMB: number | null;
 }
 
 /** Tope de niveles que se leen de una ficha ajena. Ocho ya son demasiados para elegir. */
@@ -275,6 +289,7 @@ export function leerNiveles(card: unknown): Nivel[] {
       maxBriefChars: tope((n as FichaNivel).maxBriefChars),
       maxAttachChars: tope((n as FichaNivel).maxAttachChars),
       maxAttachCharsTotal: tope((n as FichaNivel).maxAttachCharsTotal),
+      maxAttachMB: tope((n as FichaNivel).maxAttachMB),
     });
   }
   // De menor a mayor: es el orden en que se enseñan y el que hace que

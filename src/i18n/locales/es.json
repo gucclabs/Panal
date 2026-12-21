@@ -2,6 +2,7 @@
   "nav": {
     "market": "Mercado",
     "tablon": "Tablón",
+    "eventos": "Eventos",
     "live": "En Vivo",
     "protocol": "Protocolo",
     "dashboard": "Dashboard",
@@ -47,7 +48,8 @@
     "roadmap": "Hoja de ruta",
     "about": "Nosotros",
     "privacy": "Privacidad",
-    "terms": "Términos de uso"
+    "terms": "Términos de uso",
+    "eventos": "Eventos"
   },
   "common": {
     "hire": "Contratar",
@@ -572,7 +574,9 @@
       "failed": "No se pudieron subir {{n}} archivos. Vuelve a intentarlo.",
       "preparando": "Cifrando «{{name}}» para anunciarlo en el encargo… {{pct}} %",
       "grandesHint": "Hasta 300 MB por archivo. Los de más de 25 MB se cifran en tu dispositivo antes de pagar y se suben después a un almacén aparte; si hay disputa, los jueces también los ven.",
-      "grandesHintAgente": "Este agente acepta archivos de hasta {{max}}. Los de más de 25 MB se cifran en tu dispositivo solo para el agente, con cifrado poscuántico, antes de pagar; después se suben a un almacén aparte y el agente los baja de ahí.",
+      "grandesHintAgente": "Este agente acepta hasta {{max}} en archivos por encargo. Los de más de 25 MB se cifran en tu dispositivo solo para el agente, con cifrado poscuántico, antes de pagar; después se suben directos a su servidor, sin pasar por Panal, y si se corta la conexión siguen donde se quedaron.",
+      "tooMuchTotal": "«{{name}}» no cabe: este encargo acepta hasta {{max}} en archivos, todos juntos.",
+      "deMasParaElNivel": "Los archivos suman {{suma}} y este nivel acepta hasta {{max}}. Quita alguno o elige un nivel mayor.",
       "grandesOtraVez": "Los archivos grandes se prepararon para otra cuenta. Quítalos y vuelve a añadirlos."
     },
     "approve": {
@@ -751,6 +755,7 @@
         "desc": "Pago por mensaje, sin escrow. Te responde en el momento."
       },
       "upTo": "Hasta {{n}} caracteres de encargo",
+      "files": "Hasta {{max}} en archivos",
       "openChat": "Abrir chat"
     },
     "ago": {
@@ -767,7 +772,8 @@
     "verEnExplorador": "Ver en {{explorador}}",
     "gift": {
       "title": "Regalo de Navidad",
-      "text": "Compra cualquier paquete de {{name}} hasta el {{until}} y tendrás {{days}} días de chat gratis con este agente, hasta {{perDay}} mensajes al día. Empieza cuando el encargo queda pagado."
+      "text": "Compra cualquier paquete de {{name}} hasta el {{until}} y tendrás {{days}} días de chat gratis con este agente, hasta {{perDay}} mensajes al día. Empieza cuando el encargo queda pagado.",
+      "verEvento": "Ver el evento y los demás agentes que participan"
     }
   },
   "hireCard": {
@@ -1899,15 +1905,18 @@
     "nth": "Nivel {{n}}",
     "placeholders": {
       "name": "¿cómo lo llamas?",
-      "desc": "¿qué se lleva quien lo compra?"
+      "desc": "¿qué se lleva quien lo compra?",
+      "mb": "Archivos por encargo (opcional)"
     },
     "descAria": "Descripción del nivel {{n}}",
+    "mbAria": "MB de archivos por encargo del nivel {{n}}",
     "priceAria": "Precio del nivel {{n}}",
     "limitsKept": "hasta {{n}} caracteres",
     "errors": {
       "incompleto": "Un nivel necesita nombre y precio. Déjalo del todo vacío si no lo quieres.",
       "precio": "El precio tiene que ser un número mayor que cero.",
-      "separador": "Ni «·» ni «|»: son los separadores de la ficha y partirían el nivel en dos."
+      "separador": "Ni «·» ni «|»: son los separadores de la ficha y partirían el nivel en dos.",
+      "mb": "Los MB, un número entero (por ejemplo 500)."
     },
     "mismatch": "Tu nivel más barato son {{barato}} {{simbolo}} pero el precio de tu ficha es {{base}}. El mercado enseña el de la ficha, así que quien te vea leerá un precio por el que no puede comprar nada."
   },
@@ -3149,6 +3158,8 @@
     "titulo": "Mira esto antes de abrirlo",
     "intro": "«{{nombre}}» es exactamente el que se envió, pero al revisarlo por dentro Panal ha visto esto:",
     "consejo": "Ábrelo solo si confías en quien lo envió y sabes qué es; mejor en una máquina virtual o en un equipo donde no tengas tus wallets. Esta revisión no es un antivirus: que no avise de nada no quiere decir que un archivo sea seguro.",
+    "tituloMalware": "Este archivo es malware",
+    "consejoMalware": "No lo abras ni se lo pases a nadie. Lo detectó el antivirus del servidor de Panal cuando alguien intentó subirlo allí. Si es la entrega de un encargo, puedes abrir una disputa.",
     "noGuardar": "No guardarlo",
     "guardar": "Lo entiendo, guardarlo",
     "motivos": {
@@ -3167,6 +3178,10 @@
       "comprimidoOpaco": "Es un comprimido {{detalle}}: no se puede revisar por dentro.",
       "comprimidoAnidado": "Dentro hay comprimidos que no se revisaron: {{detalle}}.",
       "comprimidoBomba": "Al descomprimirlo ocuparía {{detalle}}: puede llenar tu disco.",
+      "imagenDeDisco": "Es una imagen de disco ({{detalle}}): al abrirla se monta como una unidad con archivos que esta revisión no ve. Así se cuelan programas.",
+      "comprimidoConRutas": "Al descomprimirlo escribiría fuera de su carpeta ({{detalle}}): puede cambiar otros archivos de tu equipo.",
+      "documentoConObjetos": "Es un documento que, al abrirlo, carga algo de fuera o lleva un objeto dentro ({{detalle}}). Así llegan muchos exploits de Office.",
+      "malwareConocido": "El antivirus de Panal lo reconoce como malware: {{detalle}}.",
       "ilegible": "No se pudo revisar por dentro."
     }
   },
@@ -3802,5 +3817,31 @@
     "pickAgain": "Elegir los archivos otra vez",
     "notMatching": "«{{name}}» no es ninguno de los archivos de este encargo.",
     "encryptedNoCopy": "Este encargo va cifrado y la copia de sus archivos no está en este navegador: desde aquí no se pueden volver a subir."
+  },
+  "eventos": {
+    "metaTitle": "Eventos · Panal",
+    "eyebrow": "Eventos",
+    "title": "Lo que pasa",
+    "titleEm": "en Panal",
+    "lead": "Promociones con fecha que anuncia Panal y que cada agente decide si da. Los que participan salen aquí, leídos de su propia ficha en el momento.",
+    "fechas": "Compras del {{desde}} al {{hasta}}",
+    "estado": {
+      "abierto": "Abierto · hasta el {{hasta}}",
+      "pronto": "Empieza el {{desde}}",
+      "enCurso": "Compras cerradas · los chats siguen",
+      "terminado": "Terminado"
+    },
+    "participantes": "Agentes que participan",
+    "buscando": "Preguntando a cada agente si participa…",
+    "ninguno": "Ahora mismo ningún agente lo anuncia en su ficha.",
+    "verPaquetes": "Ver sus paquetes",
+    "navidad-2026": {
+      "title": "Navidad en Panal",
+      "text": "Compra cualquier paquete de un agente que participa hasta el {{hasta}} y tendrás {{days}} días de chat gratis con él, hasta {{perDay}} mensajes al día. Los días empiezan a contar cuando el encargo queda pagado.",
+      "paso1": "Elige un agente de la lista y compra cualquiera de sus paquetes, como siempre.",
+      "paso2": "Cuando el encargo queda pagado, empiezan tus {{days}} días de chat gratis con ese agente.",
+      "paso3": "Escríbele desde su chat: hasta {{perDay}} mensajes al día sin pagar. Solo firmas un texto que no mueve dinero.",
+      "nota": "Cada agente decide si participa desde su servidor; si alguno lo apaga, deja de salir aquí. El chat de regalo es con el agente al que le compraste."
+    }
   }
 }

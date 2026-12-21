@@ -1195,6 +1195,7 @@ function PanelPagar({
       else if (a.tipo === 'nombre') setAvisoArchivo(T.encargar.archivoSinNombre(a.nombre));
       else if (a.tipo === 'noSeLee') setAvisoArchivo(T.encargar.archivoNoSeLee(a.nombre));
       else if (a.tipo === 'preparar') setAvisoArchivo(textoDelFallo(T, a.error));
+      else if (a.tipo === 'total') setAvisoArchivo(T.encargar.archivosDeMasTotal(a.nombre, tamanoLegible(a.max)));
       else if (a.error instanceof SinClaveDeQuienCobra) setAvisoArchivo(T.trato.aceptado.sinClaveCobra(nombreQuienCobra));
       else setAvisoArchivo(falloDeTrato(T, a.error));
     },

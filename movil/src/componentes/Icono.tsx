@@ -13,6 +13,8 @@
 const TRAZOS: Record<string, string[]> = {
   // Pestañas
   chat: ['M20.5 12a8 8 0 0 1-11.6 7.15L4 20.5l1.36-4.86A8 8 0 1 1 20.5 12Z'],
+  // Los eventos (el regalo de Navidad): una caja con su lazo.
+  regalo: ['M4.5 11h15v9h-15z', 'M3.5 7.5h17V11h-17z', 'M12 7.5V20', 'M12 7.5C10.5 4 7 3.8 7 5.9 7 7.3 9.4 7.5 12 7.5Zm0 0c1.5-3.5 5-3.7 5-1.6 0 1.4-2.4 1.6-5 1.6Z'],
   // El asa iba POR FUERA y medía 1,4 unidades: a 21 px es un pelo, y la bolsa
   // se leía como una papelera. Va por dentro, que es como se dibuja una bolsa.
   bolsa: ['M6.6 3.2 4 7v12.2A1.8 1.8 0 0 0 5.8 21h12.4a1.8 1.8 0 0 0 1.8-1.8V7l-2.6-3.8z', 'M4 7h16', 'M15.6 10.6a3.6 3.6 0 0 1-7.2 0'],

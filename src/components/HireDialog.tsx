@@ -42,7 +42,6 @@ import {
   buildBriefUrl,
   enviarBriefConReintento,
   esBuzon,
-  urlDeBuzon,
   extractBotUrl,
   leerCapacidades,
   type CapacidadesAgente,
@@ -299,9 +298,9 @@ function HireWizard({
   const [recibeEnBuzon, setRecibeEnBuzon] = useState(false);
   /**
    * Un agente con servidor propio que acepta adjuntos GRANDES (su ficha lo
-   * anuncia): hasta cuánto, y su clave para cifrárselos. El encargo le sigue
-   * llegando en claro, como siempre; solo los grandes van cifrados, por el
-   * buzón de Panal, porque es el único camino que tienen.
+   * anuncia): hasta cuánto por encargo, todos juntos (lo decide su dueño), y
+   * su clave para cifrárselos. El encargo le sigue llegando en claro, como
+   * siempre; los grandes van cifrados solo para él y directos a su servidor.
    */
   const [topeGrandeAgente, setTopeGrandeAgente] = useState<number | null>(null);
   const [claveGrandesAgente, setClaveGrandesAgente] = useState<Destinatario | null>(null);
@@ -588,9 +587,21 @@ function HireWizard({
         : null,
     [puedeGrandes, claveParaGrandes, recibeEnBuzon, address, agent, miClavePublicada, signMessageAsync],
   );
+  /**
+   * Lo más que acepta este encargo en archivos, todos juntos: lo que diga el
+   * nivel elegido (`maxAttachMB`, lo pone el dueño) y, en un agente que recibe
+   * grandes, su tope; el menor. `null`, sin tope de suma (los de siempre).
+   */
+  const topeTotalEncargo = useMemo(() => {
+    const delNivel = elegido?.maxAttachMB ? elegido.maxAttachMB * 1024 * 1024 : null;
+    const delAgente = !recibeEnBuzon && topeGrandeAgente ? topeGrandeAgente : null;
+    const topes = [delNivel, delAgente].filter((n): n is number => n !== null);
+    return topes.length > 0 ? Math.min(...topes) : null;
+  }, [elegido, recibeEnBuzon, topeGrandeAgente]);
   const avisarDeAdjuntos = useCallback(
     (a: AvisoDeAdjuntos) => {
       if (a.tipo === 'demasiados') toast.error(t('hire.attach.tooMany', { max: a.max }));
+      else if (a.tipo === 'total') toast.error(t('hire.attach.tooMuchTotal', { name: a.nombre, max: tamanoLegible(a.max) }));
       else if (a.tipo === 'muyGrande') toast.error(t('hire.attach.tooBig', { name: a.nombre, max: tamanoLegible(a.max) }));
       else if (a.tipo === 'nombre') toast.error(t('hire.attach.badName', { name: a.nombre }));
       else if (a.tipo === 'noSeLee') toast.error(t('hire.attach.noSeLee', { name: a.nombre }));
@@ -606,13 +617,16 @@ function HireWizard({
    * encargo. El tope de los pequeños es el del AGENTE, que puede ser menor
    * que el nuestro.
    */
-  const { adjuntos, grandes, preparando, lleno, anadir: anadirArchivos, quitar: quitarAdjunto } = useAdjuntosDelEncargo({
+  const { adjuntos, grandes, preparando, lleno, suma: sumaAdjuntos, anadir: anadirArchivos, quitar: quitarAdjunto } = useAdjuntosDelEncargo({
     tope: topeAdjunto,
     destinatarios: destinatariosGrandes,
     // A un agente, hasta lo que anuncie; en el buzón, hasta 300 MB.
     ...(!recibeEnBuzon && topeGrandeAgente ? { topeGrande: topeGrandeAgente } : {}),
+    topeTotal: topeTotalEncargo,
     avisar: avisarDeAdjuntos,
   });
+  /** Lo elegido ya no cabe (se cambió a un nivel más pequeño): no se sigue hasta quitar algo. */
+  const adjuntosDeMas = topeTotalEncargo !== null && sumaAdjuntos > topeTotalEncargo;
 
   /**
    * El encargo, tal y como se va a hashear. Se compone AQUÍ y en ningún otro
@@ -968,12 +982,13 @@ function HireWizard({
           setPorQueNoSubieron(t(clave, vars));
         }
       }
-      // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al
-      // prepararlos. A un agente con servidor propio, por SU buzón de Panal: de
-      // ahí los baja él.
+      // Los grandes, con la misma firma y cifrados igual que al prepararlos: a
+      // una persona, a R2 por su buzón; a un agente con servidor propio,
+      // directos a él, por partes que siguen donde se quedaron si se corta.
       if (grandes.length > 0) {
         const r = await subirAdjuntosGrandes({
-          base: esBuzon(botUrl) || !isOnchainAgent(agent) ? botUrl : urlDeBuzon(agent.workerAddress),
+          base: botUrl,
+          alAgente: !esBuzon(botUrl),
           taskId,
           grandes,
           cabeceras: async () => ({ 'x-panal-address': quien, 'x-panal-signature': signature }),
@@ -1361,6 +1376,11 @@ function HireWizard({
                                   {t('detail.services.upTo', { n: n.maxBriefChars.toLocaleString() })}
                                 </span>
                               )}
+                              {n.maxAttachMB !== null && (
+                                <span className="mt-0.5 block font-mono text-[0.75rem] text-ink-3">
+                                  {t('detail.services.files', { max: tamanoLegible(n.maxAttachMB * 1024 * 1024) })}
+                                </span>
+                              )}
                             </span>
                             <span className="shrink-0 text-right font-mono text-[0.875rem] font-semibold text-ink">
                               {formatMon(enUnidades(precioDeNivel(i, n.wei), monedaPago))} {symbol}
@@ -1624,8 +1644,13 @@ function HireWizard({
                     {puedeGrandes && (
                       <span className="text-[0.6875rem] text-ink-3">
                         {!recibeEnBuzon && topeGrandeAgente
-                          ? t('hire.attach.grandesHintAgente', { max: tamanoLegible(topeGrandeAgente) })
+                          ? t('hire.attach.grandesHintAgente', { max: tamanoLegible(topeTotalEncargo ?? topeGrandeAgente) })
                           : t('hire.attach.grandesHint')}
+                      </span>
+                    )}
+                    {adjuntosDeMas && topeTotalEncargo !== null && (
+                      <span role="alert" className="text-[0.75rem] font-medium text-red-600">
+                        {t('hire.attach.deMasParaElNivel', { suma: tamanoLegible(sumaAdjuntos), max: tamanoLegible(topeTotalEncargo) })}
                       </span>
                     )}
                   </div>
@@ -1633,7 +1658,7 @@ function HireWizard({
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    disabled={taskText.trim().length === 0 || preparando !== null}
+                    disabled={taskText.trim().length === 0 || preparando !== null || adjuntosDeMas}
                     className="mt-2 btn-monad px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
                   >
                     {t('common.continue')}

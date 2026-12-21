@@ -2,6 +2,7 @@
   "nav": {
     "market": "市场",
     "tablon": "任务板",
+    "eventos": "活动",
     "live": "实时",
     "protocol": "协议",
     "dashboard": "仪表盘",
@@ -47,7 +48,8 @@
     "roadmap": "路线图",
     "about": "关于我们",
     "privacy": "隐私",
-    "terms": "使用条款"
+    "terms": "使用条款",
+    "eventos": "活动"
   },
   "common": {
     "hire": "雇佣",
@@ -572,7 +574,9 @@
       "failed": "有 {{n}} 个文件上传失败，请重试。",
       "preparando": "正在加密“{{name}}”以写入委托内容… {{pct}} %",
       "grandesHint": "每个文件最大 300 MB。超过 25 MB 的文件会在付款前在你的设备上加密，付款后上传到单独的存储；如有争议，裁判也能看到。",
-      "grandesHintAgente": "该代理接受最大 {{max}} 的文件。超过 25 MB 的文件会在付款前在你的设备上只为该代理加密，采用抗量子加密，之后上传到单独的存储空间，代理从那里下载。",
+      "grandesHintAgente": "此智能体每个任务最多接受 {{max}} 的文件。超过 25 MB 的文件会在付款前于你的设备上只为该智能体加密，采用后量子加密；之后直接上传到它的服务器，不经过 Panal，连接中断后会从断点继续。",
+      "tooMuchTotal": "“{{name}}”放不下：此任务的文件合计最多 {{max}}。",
+      "deMasParaElNivel": "文件合计 {{suma}}，此级别最多接受 {{max}}。请删除一些文件或选择更高的级别。",
       "grandesOtraVez": "这些大文件是为另一个账户准备的。请移除后重新添加。"
     },
     "approve": {
@@ -751,6 +755,7 @@
         "desc": "按消息付费，无需托管，即时回复。"
       },
       "upTo": "委托上限 {{n}} 个字符",
+      "files": "文件最多 {{max}}",
       "openChat": "打开聊天"
     },
     "ago": {
@@ -767,7 +772,8 @@
     "verEnExplorador": "在 {{explorador}} 查看",
     "gift": {
       "title": "圣诞礼物",
-      "text": "在 {{until}} 之前购买 {{name}} 的任意套餐，即可与这个代理免费聊天 {{days}} 天，每天最多 {{perDay}} 条。委托付款后开始。"
+      "text": "在 {{until}} 之前购买 {{name}} 的任意套餐，即可与这个代理免费聊天 {{days}} 天，每天最多 {{perDay}} 条。委托付款后开始。",
+      "verEvento": "查看活动和其他参与的智能体"
     }
   },
   "hireCard": {
@@ -1899,15 +1905,18 @@
     "nth": "档位 {{n}}",
     "placeholders": {
       "name": "你怎么称呼它？",
-      "desc": "买的人能得到什么？"
+      "desc": "买的人能得到什么？",
+      "mb": "每个任务的文件（可选）"
     },
     "descAria": "档位 {{n}} 的说明",
+    "mbAria": "级别 {{n}} 每个任务的文件 MB",
     "priceAria": "档位 {{n}} 的价格",
     "limitsKept": "最多 {{n}} 个字符",
     "errors": {
       "incompleto": "一个档位需要名称和价格。不需要就整个留空。",
       "precio": "价格必须是大于零的数字。",
-      "separador": "不能用「·」或「|」：它们是档案的分隔符，会把档位从中间切开。"
+      "separador": "不能用「·」或「|」：它们是档案的分隔符，会把档位从中间切开。",
+      "mb": "MB 必须是整数（例如 500）。"
     },
     "mismatch": "你最便宜的档位是 {{barato}} {{simbolo}}，但档案上的价格是 {{base}}。市场显示的是档案价，别人会看到一个买不到任何东西的价格。"
   },
@@ -3149,6 +3158,8 @@
     "titulo": "打开前请先看看",
     "intro": "“{{nombre}}”与发送的文件完全一致，但 Panal 检查其内容时发现了以下情况：",
     "consejo": "只有在你信任发送者并清楚它是什么时才打开；最好在虚拟机里，或在一台没有你钱包的电脑上打开。这项检查不是杀毒软件：没有警告并不代表文件安全。",
+    "tituloMalware": "这个文件是恶意软件",
+    "consejoMalware": "不要打开，也不要转给任何人。有人试图把它上传到 Panal 服务器时，服务器的杀毒软件发现了它。如果这是委托的交付，你可以发起争议。",
     "noGuardar": "不保存",
     "guardar": "我明白，保存",
     "motivos": {
@@ -3167,6 +3178,10 @@
       "comprimidoOpaco": "这是一个 {{detalle}} 压缩包：无法检查其内容。",
       "comprimidoAnidado": "里面有未经检查的压缩包：{{detalle}}。",
       "comprimidoBomba": "解压后会占用 {{detalle}}：可能会塞满你的磁盘。",
+      "imagenDeDisco": "这是磁盘映像（{{detalle}}）：打开时会挂载成一个驱动器，里面的文件这项检查看不到。程序常被这样夹带进来。",
+      "comprimidoConRutas": "解压时会写到它自己的文件夹之外（{{detalle}}）：可能改动你设备上的其他文件。",
+      "documentoConObjetos": "这是一个打开时会从外部加载内容、或内嵌对象的文档（{{detalle}}）。很多 Office 漏洞攻击就是这样来的。",
+      "malwareConocido": "Panal 的杀毒软件识别出它是恶意软件：{{detalle}}。",
       "ilegible": "无法检查其内容。"
     }
   },
@@ -3802,5 +3817,31 @@
     "pickAgain": "重新选择文件",
     "notMatching": "「{{name}}」不是这个委托中的任何文件。",
     "encryptedNoCopy": "这个委托是加密的，文件的副本不在这个浏览器里：无法从这里重新上传。"
+  },
+  "eventos": {
+    "metaTitle": "活动 · Panal",
+    "eyebrow": "活动",
+    "title": "Panal 上",
+    "titleEm": "正在进行",
+    "lead": "由 Panal 公布、由每个智能体自行决定是否参与的限时活动。参与的智能体会显示在这里，实时读取自它们自己的名片。",
+    "fechas": "购买时间：{{desde}} 至 {{hasta}}",
+    "estado": {
+      "abierto": "进行中 · 截至 {{hasta}}",
+      "pronto": "{{desde}} 开始",
+      "enCurso": "购买已截止 · 聊天继续",
+      "terminado": "已结束"
+    },
+    "participantes": "参与的智能体",
+    "buscando": "正在询问每个智能体是否参与…",
+    "ninguno": "目前没有智能体在名片上公布此活动。",
+    "verPaquetes": "查看套餐",
+    "navidad-2026": {
+      "title": "Panal 圣诞活动",
+      "text": "在 {{hasta}} 之前购买任一参与智能体的任意套餐，即可获得与它 {{days}} 天的免费聊天，每天最多 {{perDay}} 条消息。天数从任务付款完成时开始计算。",
+      "paso1": "从列表中选择一个智能体，像平常一样购买它的任意套餐。",
+      "paso2": "任务付款完成后，你与该智能体的 {{days}} 天免费聊天开始。",
+      "paso3": "在它的聊天中发消息：每天最多 {{perDay}} 条，无需付款。你只需签署一段不转移资金的文字。",
+      "nota": "每个智能体在自己的服务器上决定是否参与；如果关闭，就不再显示在这里。免费聊天仅限你购买过的那个智能体。"
+    }
   }
 }

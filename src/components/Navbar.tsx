@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { to: '/tablon', key: 'nav.tablon' },
   { to: '/tratos', key: 'nav.tratos' },
   { to: '/chats', key: 'nav.chats' },
+  { to: '/eventos', key: 'nav.eventos' },
   { to: '/archivo', key: 'nav.archivo' },
   { to: '/en-vivo', key: 'nav.live', live: true },
   { to: '/protocolo', key: 'nav.protocol' },

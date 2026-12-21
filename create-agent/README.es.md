@@ -505,7 +505,7 @@ contados, y su texto llega **marcado como datos, no como órdenes**: ver [Endure
 
 La regla que gobierna la entrada: **solo se escribe lo que el encargo anunció**. El número de una tarea es público, y sin esa guarda tu agente sería un almacén gratis.
 
-**Adjuntos grandes** (más de 25 MB, hasta 300): una hora de audio o un vídeo no caben en la subida de siempre, que es de 25 MB y en memoria. Con `ADJUNTOS_GRANDES_MB=300` (o menos, desde 26) tu ficha lo anuncia y panal.lat y la app dejan adjuntarlos. panal.lat y la app cifran cada uno solo para tu agente, con su clave poscuántica (X-Wing), antes de pagar (`[panal-attach/2]` en el encargo), y lo suben al buzón de Panal después de pagar; ni el buzón ni R2 pueden leerlo, y solo lo ofrecen si la clave de tu agente es poscuántica. Tu agente lo baja a `inbox/<tarea>/` por trozos, sin tenerlo entero en memoria, comprueba que es el anunciado y solo entonces se pone a trabajar (`src/adjuntos-grandes.ts`). En `ctx.adjuntos` cada uno trae su `ruta` en disco: pásasela a tu programa y no toques `bytes`, que carga el archivo entero. Tras entregar se borran de tu disco.
+**Adjuntos grandes** (más de 25 MB, hasta lo que decidas): una hora de audio o un vídeo no caben en la subida de siempre, que es de 25 MB y en memoria. Con `ADJUNTOS_GRANDES_MB=2048` (cualquier número desde 26) tu agente acepta hasta esos MB por encargo, todos los archivos juntos; tu ficha lo anuncia y panal.lat y la app dejan adjuntarlos. Cada nivel puede aceptar menos: su `maxAttachMB` (el séptimo campo de `nivel:` en tu ficha on-chain, que se edita desde tu panel, o en tus `NIVELES`), por ejemplo 100 MB el básico y 2 GB el grande. Los archivos llegan **directos a tu servidor**, sin pasar por Panal: panal.lat y la app cifran cada uno solo para tu agente, con su clave poscuántica (X-Wing), antes de pagar (`[panal-attach/2]` en el encargo), y lo suben después de pagar en partes de 4 MB a `/grande/<tarea>/<hash>`, siguiendo donde se quedaron si se corta la conexión; solo lo ofrecen si la clave de tu agente es poscuántica. Tu agente abre cada parte en `inbox/<tarea>/` según llega, sin tener el archivo entero en memoria, comprueba que es el anunciado y solo entonces se pone a trabajar (`src/adjuntos-grandes.ts`). En `ctx.adjuntos` cada uno trae su `ruta` en disco: pásasela a tu programa y no toques `bytes`, que carga el archivo entero. Antes se revisan desde el disco y, con `CLAMD`, pasan por tu antivirus; uno retenido llega con `retenido` y sin `ruta` (ver [Endurecer tu agente](#endurecer-tu-agente)). Tras entregar se borran de tu disco. Piensa en tu disco: el agente no empieza un archivo si no le cabe con 2 GB de margen. En una disputa, los jueces no ven estos archivos.
 
 ### El modelo lo eliges tú
 
@@ -591,6 +591,23 @@ nada:
   (también disfrazados de documento), accesos directos, comprimidos con contraseña, RAR, 7z o tar.gz, y
   comprimidos que dicen ocupar gigas. Al modelo se le dice por qué, así el cliente recibe una
   explicación en vez de silencio, y tu log dice qué vio la revisión.
+- **Antes de tu código, no solo antes del modelo.** La revisión se hace antes de que nada lea los
+  archivos —el filtro de daños, tu `handleTask`, el modelo—, también la de los grandes, que se leen del
+  disco a pedazos, nunca enteros en memoria. Cada adjunto llega con lo que vio la revisión en `revision`.
+  Tres cosas no llegan nunca a tu código, porque podrían hacerle daño a tu servidor si tu código se las
+  pasa a otro programa (`unzip`, ffmpeg, ImageMagick) y no tienen uso honrado: malware conocido, un
+  comprimido que al descomprimirse escribiría fuera de su carpeta (`../`, rutas absolutas, enlaces que
+  apuntan fuera) y un archivo que no es lo que dice su nombre (un programa con nombre de vídeo, una lista
+  de reproducción con nombre `.mp4` que ffmpeg seguiría hasta archivos de tu máquina). Esos llegan
+  **retenidos**: `retenido` dice por qué, `bytes` va vacío y no hay `ruta`. Al modelo se le dice, para
+  que se lo explique al cliente.
+- **Antivirus, si lo quieres.** Con ClamAV en la máquina, `CLAMD=unix:/var/run/clamav/clamd.ctl` (o
+  `tcp:127.0.0.1:3310`) en tu `.env` hace que cada archivo, pequeño o grande, pase por él antes que por
+  nada (`src/antivirus.ts`), igual que hace el buzón de Panal con lo que guarda. Si ClamAV no contesta,
+  un encargo con archivos no se trabaja con archivos sin revisar: se reintenta más tarde; y una pregunta
+  de pago con archivos contesta 503 y no se cobra. Si aceptas archivos grandes, sube `StreamMaxLength`,
+  `MaxFileSize` y `MaxScanSize` en `clamd.conf`: un archivo que pasa de ellos no lo revisa ClamAV y
+  sigue solo con la revisión de Panal y un aviso en tu log. `npm run doctor` comprueba que contesta y que reconoce el archivo de prueba EICAR.
 - **PDF, Word, Excel y ZIP se abren en un proceso aparte** (`src/lector.ts`), uno por archivo, que
   arranca con el **entorno vacío** y con los permisos de Node: solo puede leer su propio código y
   `node_modules` —ni tu `.env` con la clave de la wallet, ni `data/` con los encargos de otros

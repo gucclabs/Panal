@@ -177,6 +177,9 @@ export function armarFicha(
         maxBriefChars: n.maxBriefChars,
         maxAttachChars: n.maxAttachChars,
         maxAttachCharsTotal: n.maxAttachCharsTotal,
+        // Los MB de archivos los pone el dueño desde la web: editar la ficha
+        // desde la app no puede borrarlos.
+        maxAttachMB: n.maxAttachMB,
       }),
     ),
     ...ejemplos.map((e) => componerEjemplo(e)),

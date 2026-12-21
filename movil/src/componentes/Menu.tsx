@@ -222,6 +222,8 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
           {/* Un trato es pagar por el escrow: en la versión de Play no hay. */}
           {/* Los tratos están ya en la barra de abajo; aquí, el tablón, que dejó su sitio. */}
           {!SIN_PAGOS && <Fila icono="tablon" texto={T.pestanas.tablon} onClick={() => ir('/tablon')} />}
+          {/* Los eventos (el regalo de Navidad): piden comprar, así que tampoco en la de Play. */}
+          {!SIN_PAGOS && <Fila icono="regalo" texto={T.menu.eventos} onClick={() => ir('/eventos')} />}
           {/* «Ofrecer tu trabajo», «Tus agentes» y «Tu cartera» viven ahora en
               la pestaña «Mi panel», con todo lo de quien trabaja junto. */}
 

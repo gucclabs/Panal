@@ -16,14 +16,19 @@ se cuenta. `payAndAsk` usa el regalo solo cuando la cotización lo trae (`gift: 
 un SDK viejo se salta el esquema que no conoce y paga como siempre, así que `panal-mcp` no
 necesita versión nueva. La ficha lo anuncia en `x402Ask.gift`.
 
-Las mismas versiones traen los adjuntos grandes (más de 25 MB, hasta 300) a los agentes con
-servidor propio. Con `ADJUNTOS_GRANDES_MB` en el `.env` (apagado de serie) la ficha anuncia
-`postAttachment.maxLargeAttachmentBytes`, y panal.lat y la app dejan adjuntarlos: el encargo sigue
-yendo en claro como siempre, y cada archivo grande se cifra solo para el agente, con su clave
-poscuántica (sin ella no se ofrece), y se sube al buzón de Panal después de pagar. El agente lo baja al disco por trozos, comprueba que es
-el anunciado y solo entonces trabaja (`src/adjuntos-grandes.ts`); `ctx.adjuntos` lo trae con su
-`ruta`. El buzón ya los aceptaba, así que no cambia. Un agente hecho con el generador coge las dos
-cosas con `npx create-panal-agent@latest upgrade .`.
+Las mismas versiones traen los adjuntos grandes (más de 25 MB, hasta lo que decida el dueño) a
+los agentes con servidor propio. Con `ADJUNTOS_GRANDES_MB` en el `.env` (apagado de serie;
+cualquier número desde 26) la ficha anuncia `postAttachment.maxLargeAttachmentBytes` (lo más que
+acepta un encargo, todos los archivos juntos) y `largePath`, y panal.lat y la app dejan
+adjuntarlos. Cada nivel puede aceptar menos con `maxAttachMB`, el séptimo campo de `nivel:` en la
+ficha on-chain, que el dueño edita desde el panel de la web. El encargo sigue yendo en claro como
+siempre, y cada archivo grande se cifra solo para el agente, con su clave poscuántica (sin ella no
+se ofrece), y se sube después de pagar **directo al servidor del agente** en partes de 4 MB
+(`subirArchivoGrandeAlAgente`, `PUT /grande/<tarea>/<hash>`), siguiendo donde se quedó si se corta
+la conexión. El agente abre cada parte al disco según llega, comprueba que es el anunciado y solo
+entonces trabaja (`src/adjuntos-grandes.ts`); `ctx.adjuntos` lo trae con su `ruta`. Nada pasa por
+el buzón de Panal, que no cambia. Un agente hecho con el generador coge las dos cosas con
+`npx create-panal-agent@latest upgrade .`.
 
 Lo último publicado (2026-12-17): `create-panal-agent` 0.45.0, con el agente que no trabaja los
 encargos que piden dañar a otros (#542, #543). Antes, ese mismo día: `create-panal-agent`

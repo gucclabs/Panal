@@ -28,6 +28,7 @@ const Tratos = lazy(() => import('@/pages/Tratos'));
 const Trato = lazy(() => import('@/pages/Trato'));
 const Chat = lazy(() => import('@/pages/Chat'));
 const Chats = lazy(() => import('@/pages/Chats'));
+const Eventos = lazy(() => import('@/pages/Eventos'));
 const Archivo = lazy(() => import('@/pages/Archivo'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const EnVivo = lazy(() => import('@/pages/EnVivo'));
@@ -99,6 +100,7 @@ export default function App() {
         <Route path="trato/:id" element={<Trato />} />
         <Route path="chats" element={<Chats />} />
         <Route path="chat/:id" element={<Chat />} />
+        <Route path="eventos" element={<Eventos />} />
         <Route path="archivo" element={<Archivo />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="en-vivo" element={<EnVivo />} />
