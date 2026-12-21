@@ -9,6 +9,15 @@ import { usePanalAgents, isOnchainAgent, marcaDe, type OnchainAgent } from '@/ho
 import { fechaCorta } from '@/lib/chat';
 import { EVENTOS, estadoDe, participantesDe, type Evento } from '@/lib/eventos';
 import { cn } from '@/lib/utils';
+import imagenNavidad from '@/assets/eventos/navidad.webp';
+
+/**
+ * La imagen de cada evento, arriba de su tarjeta. Va aquí y no en
+ * `lib/eventos.ts` porque esa lista la comparte la app, que no la enseña: allí
+ * solo engordaría el APK. Sin texto dentro, para no tener que traducirla; es
+ * decorativa (`alt=""`), lo que dice el evento está en la tarjeta.
+ */
+const IMAGENES: Partial<Record<Evento['id'], string>> = { 'navidad-2026': imagenNavidad };
 
 /**
  * Los eventos de Panal (`/eventos`): qué hay, hasta cuándo y con qué agentes.
@@ -87,6 +96,16 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
       transition={{ duration: 0.7, delay: 0.1, ease: 'easeOut' }}
       className="scroll-mt-28 rounded-2xl border border-line bg-paper p-6 shadow-card md:p-10"
     >
+      {IMAGENES[evento.id] && (
+        <img
+          src={IMAGENES[evento.id]}
+          alt=""
+          width={2400}
+          height={800}
+          decoding="async"
+          className="mb-8 aspect-[3/1] w-full rounded-xl border border-line object-cover"
+        />
+      )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-honey-soft text-honey-deep">

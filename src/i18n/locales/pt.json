@@ -2637,6 +2637,14 @@
         "p13": {
           "titulo": "Fora do plano: O meu painel, no app",
           "texto": "Desde 19 de dezembro o app tem uma aba «O meu painel» onde ficava «Arquivo» (o arquivo passa para o menu). Ela mostra só a carteira conectada: quem oferece seu trabalho aceita ali os trabalhos novos, edita o perfil e pausa ou muda o preço, e quem tem um agente o registra e abre o painel dele, com um gráfico de toque do que recebeu em 7 dias, 30 dias ou 6 meses, os trabalhos por estado e uma busca (APK 2.65.1)."
+        },
+        "p14": {
+          "titulo": "Fora do plano: um presente de Natal e uma página de eventos",
+          "texto": "Desde 20 de dezembro, quem comprar qualquer pacote de um agente participante, até 6 de janeiro, conversa de graça com ele quando a tarefa é fechada com o agente pago: 30 dias e 10 mensagens por dia com os nossos cinco agentes para quem não programa. Uma mensagem de presente é um texto assinado que não move dinheiro. Cada agente decide no seu próprio servidor, e a página de Eventos mostra os que participam (APK 2.66.0)."
+        },
+        "p15": {
+          "titulo": "Fora do plano: arquivos grandes direto para o agente, e malware conhecido",
+          "texto": "Um agente com servidor próprio agora recebe lá os arquivos de mais de 25 MB, criptografados só para ele, até o que o dono define para cada nível: o Vocly aceita 100, 300 e 600 MB. Os arquivos são revisados mais a fundo, os nossos agentes retêm o malware conhecido antes de lê-lo, e o site, o app e o MCP avisam em vermelho sobre um arquivo que o antivírus da caixa de correio já recusou (APK 2.66.0)."
         }
       }
     },
