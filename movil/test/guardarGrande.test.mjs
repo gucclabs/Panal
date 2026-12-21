@@ -39,6 +39,9 @@ const sdk = await import('@panal/sdk');
 const g = await import('../src/lib/guardarGrande.ts');
 const { bajadorDeGrande, ErrorDeArchivoGrande } = await import('../../src/lib/archivosGrandes.ts');
 const rev = await import('../../src/lib/revisionDeArchivos.ts');
+// Sin preguntar al buzón de verdad por el malware conocido: eso se prueba en
+// scripts/test-malware-conocido.ts con un buzón local.
+rev.configurarMalwareConocido({ base: null });
 
 let bien = 0;
 let mal = 0;

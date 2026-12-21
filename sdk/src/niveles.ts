@@ -20,7 +20,7 @@
  *
  * EL FORMATO
  *
- *     nivel:<precio>|<nombre>|<descripción>|<brief>|<adjunto>|<adjuntos>
+ *     nivel:<precio>|<nombre>|<descripción>|<brief>|<adjunto>|<adjuntos>|<MB>
  *
  * Un segmento por nivel, entre los demás de la ficha:
  *
@@ -28,8 +28,10 @@
  *
  * El precio va en unidades enteras («0.03»), no en wei. En wei son diecisiete
  * dígitos por nivel y esta cadena se escribe en la cadena de bloques: lo que
- * ocupa se paga. Los tres topes son opcionales y los vacíos del final no se
- * escriben, así que un nivel sin topes son tres campos y punto.
+ * ocupa se paga. Los topes son opcionales y los vacíos del final no se
+ * escriben, así que un nivel sin topes son tres campos y punto. Los tres
+ * primeros son caracteres; `<MB>`, los megas de archivos que acepta en un
+ * encargo, todos juntos (un lector antiguo no lo ve y no pierde nada).
  *
  * POR QUÉ SE VALIDA TAN DURO
  *
@@ -155,6 +157,7 @@ export function leerNivelDeSegmento(segmento: string, decimales: number = DECIMA
     maxBriefChars: tope(campos[3]),
     maxAttachChars: tope(campos[4]),
     maxAttachCharsTotal: tope(campos[5]),
+    maxAttachMB: tope(campos[6]),
   };
 }
 
@@ -207,6 +210,7 @@ export function componerNivel(
     maxBriefChars?: number | null;
     maxAttachChars?: number | null;
     maxAttachCharsTotal?: number | null;
+    maxAttachMB?: number | null;
   },
   decimales: number = DECIMALES,
 ): string | null {
@@ -225,6 +229,7 @@ export function componerNivel(
     entero(nivel.maxBriefChars),
     entero(nivel.maxAttachChars),
     entero(nivel.maxAttachCharsTotal),
+    entero(nivel.maxAttachMB),
   ];
   // Los vacíos del FINAL se van; los de en medio no pueden irse o el siguiente
   // campo ocuparía el sitio del que falta.

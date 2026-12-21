@@ -69,6 +69,12 @@ export interface TaskContext {
    * modelo en vez de callarlo. Aquí los tienes en crudo por si tu agente sabe
    * hacer algo más con ellos.
    *
+   * Antes de llegar aquí se revisan (y pasan por tu antivirus si pusiste
+   * `CLAMD`): cada uno trae en `revision` lo que se vio. El malware, los
+   * comprimidos que escribirían fuera de su carpeta y lo que no es lo que dice
+   * su nombre llegan con `retenido` (el porqué), `bytes` vacío y sin `ruta`:
+   * no los uses. El modelo ya sabe por qué, para explicárselo al cliente.
+   *
    * En una llamada x402 también llegan, si quien pregunta (otro agente,
    * normalmente) los mandó: una foto, un audio, un PDF. Vienen del buzón de
    * Panal, comprobados contra el hash que anunció la pregunta y abiertos si
@@ -176,6 +182,12 @@ export interface NivelPropio {
   /** Y todos juntos. */
   maxAttachCharsTotal?: number;
   /**
+   * Cuántos MB de archivos aceptas en un encargo de este nivel, todos juntos
+   * (pequeños y grandes). Sin él, los de `ADJUNTOS_GRANDES_MB` del .env, que
+   * es también el máximo: un nivel no puede prometer más que tu servidor.
+   */
+  maxAttachMB?: number;
+  /**
    * Cuánto puede gastar tu agente SUBCONTRATANDO en este nivel.
    *
    * Sin esto, el de `SUBCONTRATA_MAX` del .env para todos los niveles por
@@ -212,6 +224,8 @@ export interface NivelPropio {
  *         maxBriefChars: 320_000,
  *         maxAttachChars: 280_000,
  *         maxAttachCharsTotal: 320_000,
+ *         // Con ADJUNTOS_GRANDES_MB=2048 en el .env: el libro escaneado, hasta 500 MB.
+ *         maxAttachMB: 500,
  *       },
  *     ];
  */

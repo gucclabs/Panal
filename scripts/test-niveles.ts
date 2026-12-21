@@ -330,5 +330,20 @@ console.log('\nLOS TEXTOS CON PRECIO: la variante «Token» lleva el símbolo, n
   }
 }
 
+console.log('\n─── los MB de archivos por encargo, que pone el dueño ───');
+{
+  const FICHA = 'Vocly · Transcribe · audio · bot:https://vocly.panal.lat · nivel:1|Corto|||||100 · nivel:3|Largo|Horas de audio||||2048';
+  const leida = parseAgentMetadata(FICHA);
+  check('se leen de la ficha', leida.niveles?.map((n) => n.maxAttachMB).join(',') === '100,2048');
+  check('y vuelven a escribirse igual desde la web', composeAgentMetadata({ ...leida, niveles: leida.niveles }) === FICHA, composeAgentMetadata({ ...leida, niveles: leida.niveles }));
+  check('y desde la app, que no los edita pero no los borra', armarFicha('Vocly', 'Transcribe · audio', 'https://vocly.panal.lat', {}, leida.niveles ?? []).includes('nivel:3|Largo|Horas de audio||||2048'));
+  const ed = aNivelEditable(leida.niveles![1]!);
+  check('en el formulario salen como texto', ed.mb === '2048');
+  check('vacío no pone tope', aNivel({ ...ed, mb: '' })?.maxAttachMB === null);
+  check('un número se escribe', aNivel({ ...ed, mb: '500' })?.maxAttachMB === 500);
+  check('lo que no es un entero se canta, no se tira', falloDeNivel({ ...ed, mb: '1,5' }) === 'mb' && falloDeNivel({ ...ed, mb: '0' }) === 'mb');
+  check('una fila con solo MB es una fila a medias', falloDeNivel({ ...NIVEL_VACIO, mb: '100' }) === 'incompleto');
+}
+
 console.log(fallos === 0 ? '\nTodo bien.' : `\n${fallos} mal.`);
 process.exit(fallos === 0 ? 0 : 1);

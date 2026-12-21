@@ -192,6 +192,7 @@ export function composeAgentMetadata(
         maxBriefChars: nivel.maxBriefChars,
         maxAttachChars: nivel.maxAttachChars,
         maxAttachCharsTotal: nivel.maxAttachCharsTotal,
+        maxAttachMB: nivel.maxAttachMB,
       },
       decimales,
     );
@@ -259,9 +260,11 @@ export function isHttpsUrl(s: string): boolean {
  * por un estado que no es un número, y convertirlo en cada tecla le borraría
  * el punto mientras escribe.
  *
- * Los tres topes no se editan aquí —serían dieciocho campos en pantalla para
- * algo que casi nadie toca— pero se arrastran: un agente que los declaró desde
- * su código no puede perderlos porque su dueño corrigiera una tilde en la web.
+ * Los tres topes de caracteres no se editan aquí —serían dieciocho campos en
+ * pantalla para algo que casi nadie toca— pero se arrastran: un agente que los
+ * declaró desde su código no puede perderlos porque su dueño corrigiera una
+ * tilde en la web. Los MB de archivos por encargo sí: es lo que decide cuánto
+ * recibe cada nivel, y es texto por lo mismo que el precio.
  */
 export interface NivelEditable {
   name: string;
@@ -270,6 +273,16 @@ export interface NivelEditable {
   maxBriefChars: number | null;
   maxAttachChars: number | null;
   maxAttachCharsTotal: number | null;
+  /** MB de archivos por encargo, todos juntos. Vacío: los del agente. */
+  mb: string;
+}
+
+/** Los MB tecleados → el número, o `null` si está vacío o no es un entero de 1 a 1 TiB. */
+function mbDe(texto: string): number | null {
+  const t = texto.trim();
+  if (!/^\d{1,7}$/.test(t)) return null;
+  const n = Number(t);
+  return n > 0 && n <= 1024 * 1024 ? n : null;
 }
 
 export const NIVEL_VACIO: NivelEditable = {
@@ -279,6 +292,7 @@ export const NIVEL_VACIO: NivelEditable = {
   maxBriefChars: null,
   maxAttachChars: null,
   maxAttachCharsTotal: null,
+  mb: '',
 };
 
 /** Lo leído de la cadena → lo que se edita. `decimales`: los de la moneda del registro. */
@@ -290,6 +304,7 @@ export function aNivelEditable(n: Nivel, decimales = 18): NivelEditable {
     maxBriefChars: n.maxBriefChars,
     maxAttachChars: n.maxAttachChars,
     maxAttachCharsTotal: n.maxAttachCharsTotal,
+    mb: n.maxAttachMB ? String(n.maxAttachMB) : '',
   };
 }
 
@@ -311,6 +326,7 @@ export function aNivel(e: NivelEditable, decimales = 18): Nivel | null {
     maxBriefChars: e.maxBriefChars,
     maxAttachChars: e.maxAttachChars,
     maxAttachCharsTotal: e.maxAttachCharsTotal,
+    maxAttachMB: mbDe(e.mb),
   };
 }
 
@@ -334,12 +350,14 @@ export function falloDePregunta(precio: string, simbolo: string): 'precio' | 'mi
   return falloDePrecio(p, simbolo === '$PANAL' || simbolo === 'USDC' ? simbolo : 'MON');
 }
 
-export function falloDeNivel(e: NivelEditable, decimales = 18): 'incompleto' | 'precio' | 'separador' | null {
+export function falloDeNivel(e: NivelEditable, decimales = 18): 'incompleto' | 'precio' | 'separador' | 'mb' | null {
   const precio = e.precio.replace(',', '.').trim();
   const name = e.name.trim();
-  if (!precio && !name && !e.description.trim()) return null;
+  if (!precio && !name && !e.description.trim() && !e.mb.trim()) return null;
   if (!precio || !name) return 'incompleto';
   if (precioAWei(precio, decimales) === null) return 'precio';
   if (/[·|]/.test(name) || /[·|]/.test(e.description)) return 'separador';
+  // Unos MB que no se pueden escribir no se tiran en silencio: se dice.
+  if (e.mb.trim() && mbDe(e.mb) === null) return 'mb';
   return null;
 }

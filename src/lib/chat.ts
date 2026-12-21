@@ -41,6 +41,7 @@ import {
 import { isAddress, isAddressEqual } from 'viem';
 import type { Account, Address, WalletClient } from 'viem';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
+import { jsonConTope } from '@/lib/jsonConTope';
 
 /** Lo que el agente publica en su tarjeta sobre el cobro por llamada. */
 export interface CobroPorLlamada {
@@ -155,7 +156,7 @@ export async function leerCobroPorLlamada(
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return null;
-    const card = (await res.json()) as {
+    const card = (await jsonConTope(res)) as {
       endpoints?: {
         x402Ask?: {
           url?: string;

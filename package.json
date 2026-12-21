@@ -26,6 +26,8 @@
     "test:wallets": "tsx scripts/test-wallets.ts",
     "test:deeplinks": "tsx scripts/test-deeplinks.ts",
     "test:chat": "tsx scripts/test-chat.ts",
+    "test:eventos": "tsx scripts/test-eventos.ts",
+    "test:malware-conocido": "tsx scripts/test-malware-conocido.ts",
     "test:historial": "tsx scripts/test-historial.ts",
     "test:conversaciones": "tsx scripts/test-conversaciones.ts",
     "test:movil-importes": "tsx --tsconfig movil/tsconfig.json scripts/test-movil-importes.ts",

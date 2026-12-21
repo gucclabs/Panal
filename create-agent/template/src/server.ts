@@ -104,11 +104,20 @@ import { frasesGuardadas, pedirTraduccion } from './traduccion.js';
 import type { AdjuntoRecibido, ArchivoParaConsultar, NivelPropio, TaskContext, TaskFile, TaskResult } from './agent.js';
 import { ACEPTAR_SI_QUEDAN_S, arrancarVigilante } from './vigilante.js';
 import { Regalos, comprasDelIndexador, configRegalo } from './regalo.js';
-import { bajarAdjuntoGrande, configAdjuntosGrandes, hayDisco, parcialDe, problemaConGrandes } from './adjuntos-grandes.js';
+import {
+  ErrorAlRecibir,
+  MAX_PARTE,
+  RecepcionDeGrandes,
+  configAdjuntosGrandes,
+  hayDisco,
+  parcialDe,
+  problemaConGrandes,
+} from './adjuntos-grandes.js';
 import { arrancarDisputas, avisarAlDueno } from './disputas.js';
 import { arrancarPactos, opcionesDePactos } from './pactos.js';
 import { filtroEncendido, NOMBRES, Rehusados, respuestaDeNegativa, revisarEncargo, textoDeNegativa, type Rehuso, type Veredicto } from './filtro.js';
-import { leerAdjuntos, type TopesTexto } from './adjuntos.js';
+import { AntivirusSinRespuesta, leerAdjuntos, protegerAdjuntos, type TopesTexto } from './adjuntos.js';
+import { antivirusDelEntorno, comprobarClamd } from './antivirus.js';
 import { arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
 import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
@@ -233,6 +242,7 @@ function comoFicha(n: Nivel): FichaNivel {
     ...(n.maxBriefChars === null ? {} : { maxBriefChars: n.maxBriefChars }),
     ...(n.maxAttachChars === null ? {} : { maxAttachChars: n.maxAttachChars }),
     ...(n.maxAttachCharsTotal === null ? {} : { maxAttachCharsTotal: n.maxAttachCharsTotal }),
+    ...(n.maxAttachMB === null ? {} : { maxAttachMB: n.maxAttachMB }),
   };
 }
 
@@ -250,7 +260,12 @@ function nivelDe(pagado: bigint, niveles: Nivel[] = NIVELES_OK): NivelPropio | n
   const propio = enMonad
     ? NIVELES.find((n) => n.wei === leido.wei)
     : NIVELES.find((n) => !!n.name && n.name === leido.name);
-  if (propio) return enMonad ? propio : { ...propio, wei: leido.wei };
+  // Los MB de archivos, los de la cadena si los pone: es lo que vio quien pagó.
+  if (propio) {
+    const mb = leido.maxAttachMB ?? propio.maxAttachMB;
+    const conMb = mb ? { ...propio, maxAttachMB: mb } : propio;
+    return enMonad ? conMb : { ...conMb, wei: leido.wei };
+  }
   // Y si viene de la CADENA, se arma uno. Devolver null aquí sería lo peor que
   // podría pasar: el cliente pagó el nivel grande, lo vio anunciado y el
   // agente trabajaría creyendo que no compró ninguno.
@@ -261,6 +276,7 @@ function nivelDe(pagado: bigint, niveles: Nivel[] = NIVELES_OK): NivelPropio | n
     ...(leido.maxBriefChars === null ? {} : { maxBriefChars: leido.maxBriefChars }),
     ...(leido.maxAttachChars === null ? {} : { maxAttachChars: leido.maxAttachChars }),
     ...(leido.maxAttachCharsTotal === null ? {} : { maxAttachCharsTotal: leido.maxAttachCharsTotal }),
+    ...(leido.maxAttachMB === null ? {} : { maxAttachMB: leido.maxAttachMB }),
   };
 }
 
@@ -1112,8 +1128,9 @@ async function copiarAlBuzon(taskId: bigint, texto: string): Promise<void> {
 const adjuntoPath = (taskId: bigint, nombre: string) => join(inboxDir(taskId), nombre);
 
 /**
- * Hasta cuánto acepta un adjunto GRANDE (más de 25 MB), en bytes, o `null` si
- * no los acepta (`ADJUNTOS_GRANDES_MB`, ver adjuntos-grandes.ts).
+ * Lo más que acepta un encargo en archivos, todos juntos, si acepta GRANDES
+ * (más de 25 MB), en bytes; o `null` si no los acepta (`ADJUNTOS_GRANDES_MB`,
+ * ver adjuntos-grandes.ts). Cada nivel puede bajarlo con su `maxAttachMB`.
  */
 const ADJUNTOS_GRANDES: number | null = (() => {
   try {
@@ -1123,7 +1140,44 @@ const ADJUNTOS_GRANDES: number | null = (() => {
     process.exit(1);
   }
 })();
-if (ADJUNTOS_GRANDES) console.log(`[panal] adjuntos grandes: hasta ${ADJUNTOS_GRANDES / 1024 / 1024} MB, cifrados por el buzón de Panal`);
+if (ADJUNTOS_GRANDES) {
+  console.log(`[panal] adjuntos grandes: hasta ${ADJUNTOS_GRANDES / 1024 / 1024} MB por encargo, directos a este servidor y cifrados solo para ti`);
+}
+
+/**
+ * El antivirus (ClamAV), si hay `CLAMD` en el .env: cada archivo que te
+ * mandan pasa por él antes de llegar a tu código (antivirus.ts). Mal escrito,
+ * no se arranca: mejor eso que creer que hay antivirus y no haberlo.
+ */
+const ANTIVIRUS = (() => {
+  try {
+    return antivirusDelEntorno(process.env);
+  } catch (err) {
+    console.error(`[panal] ${err instanceof Error ? err.message : err}`);
+    process.exit(1);
+  }
+})();
+if (ANTIVIRUS) {
+  void comprobarClamd(ANTIVIRUS.destino).then((vivo) =>
+    vivo
+      ? console.log(`[panal] antivirus: ClamAV en ${ANTIVIRUS.destino}; los archivos que te manden pasan por él antes de llegar a tu código`)
+      : console.warn(
+          `[panal] antivirus: ClamAV no contesta en ${ANTIVIRUS.destino}. Hasta que conteste, los encargos con archivos esperan ` +
+            'y las preguntas con archivos no se cobran. Míralo con npm run doctor.',
+        ),
+  );
+}
+// Un nivel no puede prometer más que el servidor: se aplica el menor, y se dice.
+for (const n of NIVELES_OK) {
+  const mb = n.maxAttachMB;
+  if (!mb) continue;
+  const delServidor = ADJUNTOS_GRANDES ? ADJUNTOS_GRANDES / 1024 / 1024 : null;
+  if (delServidor !== null && mb > delServidor) {
+    console.warn(`[panal] el nivel "${n.name ?? ''}" dice ${mb} MB por encargo y ADJUNTOS_GRANDES_MB es ${delServidor}: se aceptan ${delServidor}`);
+  } else if (delServidor === null && mb > 25) {
+    console.warn(`[panal] el nivel "${n.name ?? ''}" dice ${mb} MB por encargo, pero sin ADJUNTOS_GRANDES_MB cada archivo llega hasta 25 MB`);
+  }
+}
 
 /**
  * Un adjunto ya en disco y comprobado. Sus bytes se leen la primera vez que se
@@ -1156,7 +1210,7 @@ function repasarAdjuntos(
 ): { recibidos: AdjuntoRecibido[]; faltan: AttachedFile[]; faltanGrandes: AttachedFile[] } {
   const recibidos: AdjuntoRecibido[] = [];
   const faltan: AttachedFile[] = [];
-  // Los grandes no se suben aquí: se bajan del buzón (ver `bajarGrandes`). Solo
+  // Los grandes llegan por su ruta (`/grande/…`, ver `RecepcionDeGrandes`). Solo
   // llegan a su nombre una vez comprobados, así que estar es estar bien.
   const faltanGrandes: AttachedFile[] = [];
   for (const grande of parseLargeAttachmentsManifest(brief)) {
@@ -1200,85 +1254,44 @@ function guardarAdjunto(taskId: bigint, nombre: string, bytes: Uint8Array): void
  */
 const sobrePendiente = new Map<string, CallEnvelope>();
 
-/** Tareas cuyos adjuntos grandes se están bajando ahora: una descarga por tarea. */
-const bajandoGrandes = new Set<string>();
 /**
- * Cuánto se mira si quien paga ya subió sus grandes, y cada cuánto. Un vídeo
- * con internet lento son minutos; pasado esto lo retoma el vigilante.
+ * Los adjuntos grandes que están llegando (adjuntos-grandes.ts). Se abren con
+ * tu clave según llegan; la tuya es la única que puede.
  */
-const ESPERA_GRANDES_MS = 35 * 60_000;
-const CADA_GRANDES_MS = 20_000;
-/** Un buzón en esta misma máquina (`BUZON_URL` de pruebas): su R2 de mentira habla `http`. */
-const BUZON_LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(panal.buzonUrl);
-
+const recepcion = new RecepcionDeGrandes({ yo: account.address, secreta: () => panal.encryptionKey() });
+/** Quien empezó a subir y se fue: lo suyo sobra en el disco tras dos horas sin moverse. */
+setInterval(() => recepcion.barrer(2 * 60 * 60_000), 10 * 60_000).unref();
 /**
- * Baja del buzón los adjuntos grandes que le faltan a una tarea, en segundo
- * plano, y cuando están todos la pone a trabajar. Si quien paga aún no los ha
- * subido, vuelve a mirar cada poco. Llamarla otra vez mientras baja no hace
- * nada.
+ * Partes de un grande en memoria a la vez, de todos: cada una son hasta 16 MB.
+ * Pasado esto se contesta 429 y quien sube espera un poco y sigue.
  */
-function bajarGrandes(taskId: bigint, brief: string): void {
-  const key = taskId.toString();
-  if (!ADJUNTOS_GRANDES || bajandoGrandes.has(key) || apagando) return;
-  // La misma revisión que al recibir el encargo: el encargo también puede
-  // llegar por otro camino (el vigilante, tras un reinicio).
-  const problema = problemaConGrandes(parseLargeAttachmentsManifest(brief), parseAttachmentsManifest(brief), ADJUNTOS_GRANDES);
-  if (problema) {
-    console.error(`[panal] #${taskId} no se bajan sus adjuntos grandes: ${problema}`);
-    return;
-  }
-  bajandoGrandes.add(key);
-  void (async () => {
-    const hasta = Date.now() + ESPERA_GRANDES_MS;
-    let fallos = 0;
-    try {
-      for (;;) {
-        const { faltanGrandes } = repasarAdjuntos(taskId, brief);
-        if (faltanGrandes.length === 0) break;
-        if (Date.now() > hasta || apagando) return;
-        mkdirSync(inboxDir(taskId), { recursive: true });
-        let bajado = false;
-        try {
-          for (const archivo of faltanGrandes) {
-            // Un disco lleno tira el agente entero: antes, esperar a que haya sitio.
-            if (!hayDisco(inboxDir(taskId), archivo.size)) {
-              console.error(`[panal] #${taskId} sin sitio en el disco para "${archivo.name}": se espera`);
-              continue;
-            }
-            const r = await bajarAdjuntoGrande({
-              buzon: panal.buzonUrl,
-              agente: account.address,
-              taskId,
-              archivo,
-              firmar: (message) => account.signMessage({ message }),
-              secreta: await panal.encryptionKey(),
-              destino: adjuntoPath(taskId, archivo.name),
-              // Solo con un buzón en esta máquina (pruebas): su R2 es local.
-              inseguro: BUZON_LOCAL,
-            });
-            if (r === 'bajado') {
-              bajado = true;
-              fallos = 0;
-              console.log(`[panal] #${taskId} adjunto grande recibido: ${archivo.name} (${Math.round(archivo.size / 1024 / 1024)} MB)`);
-            }
-          }
-        } catch (err) {
-          // Lo que no cuadra no se guarda. Un corte de red se reintenta aquí
-          // un par de veces; si sigue, lo retoma el vigilante.
-          console.error(`[panal] #${taskId} no se pudo bajar un adjunto grande: ${err instanceof Error ? err.message : err}`);
-          if (++fallos >= 3) return;
-        }
-        if (!bajado) await new Promise((r) => setTimeout(r, CADA_GRANDES_MS));
-      }
-    } finally {
-      bajandoGrandes.delete(key);
-    }
-    void work(taskId, brief, sobrePendiente.get(key) ?? null);
-  })();
-}
+const MAX_PARTES_A_LA_VEZ = 8;
+let partesAhora = 0;
+/**
+ * Y de un mismo cliente, 2: el plazo de una petición es largo a propósito
+ * (internet lento, ver `requestTimeout`), y sin esto uno solo, mandando
+ * despacio, podría tener todos los huecos durante media hora.
+ */
+const MAX_PARTES_POR_CLIENTE = 2;
+const partesDe = new Map<string, number>();
 
-/** Tras entregar, los grandes sobran en tu disco: ocupan cientos de MB. En el buzón siguen, cifrados, hasta que caducan. */
+/** Tras entregar, los grandes sobran en tu disco: ocupan cientos de MB. */
+/**
+ * La tarea para las partes de un adjunto grande, cacheada 30 segundos: un
+ * vídeo son cientos de partes y cada una pasa por aquí. Al cerrarse la tarea
+ * aquí (`borrarGrandes`) se apunta en `grandesCerrados` y se olvida la caché:
+ * si no, durante esos segundos aún se aceptarían partes, y lo que llegara
+ * después de borrar se quedaría en disco.
+ */
+const tareasDeSubida = new Map<string, { tarea: Awaited<ReturnType<typeof panal.getTask>>; hasta: number }>();
+const grandesCerrados = new Set<string>();
+
 function borrarGrandes(taskId: bigint, brief: string): void {
+  const k = taskId.toString();
+  tareasDeSubida.delete(k);
+  if (grandesCerrados.size > 5000) grandesCerrados.clear();
+  grandesCerrados.add(k);
+  recepcion.olvidarTarea(taskId);
   for (const g of parseLargeAttachmentsManifest(brief)) {
     const ruta = adjuntoPath(taskId, g.name);
     rmSync(ruta, { force: true });
@@ -1790,8 +1803,8 @@ async function work(
     // anclaría ese resultado a medias en la cadena.
     let { recibidos, faltan, faltanGrandes } = repasarAdjuntos(taskId, brief);
     // En el tablón no hay adjuntos grandes: un bloque así ahí no es de nadie.
+    // Fuera de él, los sube quien paga a `/grande/…`; con el último, se trabaja.
     if (delTablon) faltanGrandes = [];
-    if (faltanGrandes.length > 0) bajarGrandes(taskId, brief);
     // En el tablón no los sube nadie a este servidor: están en el buzón del
     // tablón. Se bajan, se comprueban contra el hash del encargo y se guardan
     // donde los guarda una subida normal; a partir de ahí es lo mismo.
@@ -1817,9 +1830,31 @@ async function work(
     // Un encargo confidencial los trae cifrados: se abren justo antes de
     // trabajar, que en disco quedan como los cubre su hash.
     if (delTablon && recibidos.length > 0) {
-      recibidos = await Promise.all(recibidos.map(async (r) => ({ ...r, bytes: await delTablon.abrirAdjunto(r.bytes) })));
+      // Abiertos, en memoria: su `ruta` es la del archivo CIFRADO, y pasársela
+      // a tu código (o al antivirus) sería darle lo que no es.
+      recibidos = await Promise.all(
+        recibidos.map(async (r) => {
+          const bytes = await delTablon.abrirAdjunto(r.bytes);
+          return { name: r.name, ...(r.mime ? { mime: r.mime } : {}), size: bytes.byteLength, bytes };
+        }),
+      );
     }
     if (recibidos.length > 0) console.log(`[panal] #${taskId} con ${recibidos.length} adjunto(s) del cliente`);
+    // Antes de que nada los lea —ni el filtro, ni tu código, ni el modelo—: el
+    // antivirus si lo hay, y la revisión de Panal, también de los grandes. Lo
+    // peligroso llega retenido, sin bytes ni ruta (adjuntos.ts). Si el
+    // antivirus no contesta, no se trabaja con archivos sin revisar: lanza y
+    // la tarea se reintenta más tarde.
+    if (recibidos.length > 0) {
+      try {
+        recibidos = await protegerAdjuntos(recibidos, { antivirus: ANTIVIRUS, siNoContesta: 'lanzar' });
+      } catch (err) {
+        if (err instanceof AntivirusSinRespuesta) console.warn(`[antivirus] #${taskId}: ${err.message}; se vuelve a intentar más tarde`);
+        throw err;
+      }
+      const retenidos = recibidos.filter((r) => r.retenido);
+      if (retenidos.length) console.warn(`[panal] #${taskId}: ${retenidos.length} adjunto(s) retenido(s), no llegan a tu código`);
+    }
 
     const task = await leerTarea(taskId);
     // El nivel por la moneda en que se pagó. Si ya no se puede leer —precios
@@ -2148,11 +2183,19 @@ function ipDe(req: IncomingMessage): string {
   return req.socket.remoteAddress ?? 'desconocida';
 }
 
-/** true si hay que rechazar. Ventana fija de un minuto, que sobra aquí. */
-function pasaDelLimite(req: IncomingMessage): boolean {
+/**
+ * true si hay que rechazar. Ventana fija de un minuto, que sobra aquí.
+ *
+ * Las partes de un adjunto grande van en su propio cubo, diez veces mayor: un
+ * vídeo de 2 GB son 500 peticiones de 4 MB, y con buena conexión pasan de 60
+ * por minuto. Solo las lee quien firmó como cliente de una tarea abierta.
+ */
+function pasaDelLimite(req: IncomingMessage, ruta = ''): boolean {
   if (LIMITE_POR_MINUTO === 0) return false;
   const ahora = Date.now();
-  const ip = ipDe(req);
+  const deGrandes = ruta.startsWith('/grande/');
+  const limite = deGrandes ? LIMITE_POR_MINUTO * 10 : LIMITE_POR_MINUTO;
+  const ip = (deGrandes ? 'grande:' : '') + ipDe(req);
   const cubo = cubos.get(ip);
   if (!cubo || cubo.hasta <= ahora) {
     // Se limpia aquí y no con un temporizador: sin esto el mapa crece sin fin
@@ -2162,7 +2205,7 @@ function pasaDelLimite(req: IncomingMessage): boolean {
     return false;
   }
   cubo.n += 1;
-  return cubo.n > LIMITE_POR_MINUTO;
+  return cubo.n > limite;
 }
 
 /**
@@ -2219,6 +2262,16 @@ function pareceInexistente(err: unknown): boolean {
  * Cuatro intentos con espera creciente cubren de sobra un bloque de Monad
  * (~800 ms) sin castigar al RPC compartido.
  */
+async function tareaDeSubida(taskId: bigint): ReturnType<typeof panal.getTask> {
+  const k = taskId.toString();
+  const c = tareasDeSubida.get(k);
+  if (c && c.hasta > Date.now()) return c.tarea;
+  const tarea = await leerTarea(taskId);
+  if (tareasDeSubida.size > 1000) tareasDeSubida.clear();
+  tareasDeSubida.set(k, { tarea, hasta: Date.now() + 30_000 });
+  return tarea;
+}
+
 async function leerTarea(taskId: bigint): ReturnType<typeof panal.getTask> {
   for (let intento = 1; intento <= 4; intento++) {
     try {
@@ -2293,7 +2346,7 @@ const server = createServer((req, res) => {
       return;
     }
 
-    if (pasaDelLimite(req)) {
+    if (pasaDelLimite(req, url.pathname)) {
       res.setHeader('retry-after', '60');
       json(res, 429, { error: 'too many requests' });
       return;
@@ -2304,7 +2357,7 @@ const server = createServer((req, res) => {
     res.setHeader('access-control-allow-origin', 'https://panal.lat');
     res.setHeader('vary', 'origin');
     if (req.method === 'OPTIONS') {
-      res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+      res.setHeader('access-control-allow-methods', 'GET, POST, PUT, OPTIONS');
       // Las credenciales van en cabeceras propias, y esas NO son simples: sin
       // declararlas aquí el navegador bloquea la descarga en el preflight.
       //
@@ -2315,7 +2368,7 @@ const server = createServer((req, res) => {
       // del agente.
       res.setHeader(
         'access-control-allow-headers',
-        'content-type, x-panal-address, x-panal-signature, x-panal-expira, x-panal-filename, x-payment, x-payment-payer',
+        'content-type, x-panal-address, x-panal-signature, x-panal-expira, x-panal-filename, x-panal-offset, x-payment, x-payment-payer',
       );
       res.setHeader('access-control-max-age', '86400');
       res.writeHead(204).end();
@@ -2494,13 +2547,15 @@ const server = createServer((req, res) => {
             howTo:
               'anuncia cada adjunto en el brief con un bloque [panal-attach/1] ANTES de contratar, y sube los bytes aquí después. Sólo se aceptan los que el encargo anuncie.',
             maxAttachmentBytes: MAX_FILE_BYTES,
-            // Los de más de 25 MB, si los acepta: cifrados por trozos para este
-            // agente y quien paga, y subidos al buzón de Panal (adjuntos-grandes.ts).
+            // Los de más de 25 MB, si los acepta: cifrados por trozos solo para
+            // este agente y subidos aquí mismo, por partes (adjuntos-grandes.ts).
+            // El tope es de TODO el encargo; cada nivel puede bajarlo (`tiers`).
             ...(ADJUNTOS_GRANDES
               ? {
                   maxLargeAttachmentBytes: ADJUNTOS_GRANDES,
+                  largePath: '/grande/:taskId/:hash',
                   largeHowTo:
-                    'anuncia cada uno con un bloque [panal-attach/2] (prepararArchivoGrande del SDK, cifrado solo para este agente con la clave que publica en el buzón, que es poscuántica) y, tras contratar, súbelo al buzón de Panal con subirArchivoGrande({ para: "adjunto" }) y la misma firma.',
+                    'anuncia cada uno con un bloque [panal-attach/2] (prepararArchivoGrande del SDK, cifrado solo para este agente con la clave que publica en el buzón, que es poscuántica) y, tras contratar, súbelo aquí con subirArchivoGrandeAlAgente y la misma firma. Todos los archivos del encargo juntos, hasta maxLargeAttachmentBytes, o hasta el maxAttachMB del nivel pagado si es menor.',
                 }
               : {}),
           },
@@ -2682,6 +2737,16 @@ const server = createServer((req, res) => {
         } catch (err) {
           console.error(`[x402] no se pudieron bajar los archivos de la pregunta: ${err instanceof Error ? err.message : err}`);
           json(res, 400, { error: 'could not fetch the attached files from the Panal buzón; nothing was charged' });
+          return;
+        }
+        // Revisados también ANTES de cobrar: si el antivirus no contesta, no se
+        // cobra una respuesta que no podría mirarlos.
+        try {
+          adjuntosDeLaPregunta = await protegerAdjuntos(adjuntosDeLaPregunta, { antivirus: ANTIVIRUS, siNoContesta: 'lanzar' });
+        } catch (err) {
+          console.warn(`[x402] no se pudieron revisar los archivos de la pregunta: ${err instanceof Error ? err.message : err}`);
+          res.setHeader('retry-after', '60');
+          json(res, 503, { error: "this agent's antivirus is not answering right now; nothing was charged, try again in a minute" });
           return;
         }
       }
@@ -3018,14 +3083,23 @@ const server = createServer((req, res) => {
         return;
       }
 
-      // Los adjuntos grandes, si este agente los acepta y caben (adjuntos-grandes.ts).
+      // Los adjuntos, si este agente acepta los grandes y todos caben en lo
+      // que acepta él y en lo que acepta el nivel pagado (adjuntos-grandes.ts).
+      // El nivel lo dice el importe, no el encargo: igual que el tope de texto.
+      const delNivel = nivel?.maxAttachMB ?? null;
       const problemaGrandes = problemaConGrandes(
         parseLargeAttachmentsManifest(body.brief),
         parseAttachmentsManifest(body.brief),
         ADJUNTOS_GRANDES,
+        { mb: delNivel, nombre: nivel?.name ?? null },
       );
       if (problemaGrandes) {
-        json(res, 400, { error: problemaGrandes, ...(ADJUNTOS_GRANDES ? { maxLargeAttachmentBytes: ADJUNTOS_GRANDES } : {}) });
+        const tope = Math.min(ADJUNTOS_GRANDES ?? Infinity, delNivel ? delNivel * 1024 * 1024 : Infinity);
+        json(res, 400, {
+          error: problemaGrandes,
+          ...(ADJUNTOS_GRANDES ? { maxLargeAttachmentBytes: ADJUNTOS_GRANDES } : {}),
+          ...(Number.isFinite(tope) ? { maxAttachmentBytesTotal: tope } : {}),
+        });
         return;
       }
 
@@ -3038,8 +3112,7 @@ const server = createServer((req, res) => {
         // camino. Se contesta exactamente qué se espera para que el cliente lo
         // suba sin tener que adivinarlo.
         if (sobre) sobrePendiente.set(taskId.toString(), sobre);
-        // Los grandes los sube quien paga al buzón; de ahí se bajan solos.
-        if (faltanGrandes.length > 0) bajarGrandes(taskId, body.brief);
+        // Los grandes los sube quien paga aquí mismo, por partes (`/grande/…`).
         json(res, 202, {
           ok: true,
           faltanAdjuntos: faltan.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
@@ -3047,7 +3120,7 @@ const server = createServer((req, res) => {
           ...(faltanGrandes.length > 0
             ? {
                 faltanGrandes: faltanGrandes.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
-                subirGrandesA: `${panal.buzonUrl}/${account.address}/grande/${taskId}`,
+                subirGrandesA: `/grande/${taskId}/:hash`,
               }
             : {}),
         });
@@ -3170,6 +3243,152 @@ const server = createServer((req, res) => {
         const sobreGuardado = sobrePendiente.get(taskId.toString()) ?? null;
         sobrePendiente.delete(taskId.toString());
         void work(taskId, brief, sobreGuardado);
+      }
+      return;
+    }
+
+    // ---- Los adjuntos grandes, por partes y directos a este servidor -------
+    //
+    // `GET` dice cuánto ha llegado; `PUT` trae la parte siguiente, con
+    // `x-panal-offset` (dónde empieza). Misma firma que el encargo y mismas
+    // guardas que `/upload`: solo el cliente de una tarea abierta de este
+    // agente, y solo un archivo que su encargo anunció. Lo que llega se abre
+    // con tu clave según llega y se comprueba contra el hash del encargo
+    // (adjuntos-grandes.ts); a su nombre solo llega lo pagado.
+    const grande = /^\/grande\/(\d{1,30})\/(0x[0-9a-fA-F]{64})$/.exec(url.pathname);
+    if (grande && (req.method === 'GET' || req.method === 'PUT')) {
+      const taskId = BigInt(grande[1]!);
+      const hash = grande[2]!.toLowerCase();
+      const rechazar = (status: number, cuerpo: unknown): void => {
+        req.resume();
+        json(res, status, cuerpo);
+      };
+      if (!ADJUNTOS_GRANDES) {
+        rechazar(404, { error: 'este agente no acepta adjuntos de más de 25 MB' });
+        return;
+      }
+      // Lo local primero, que no cuesta ni RPC ni ancho de banda.
+      // `task closed`, como el buzón: el SDK lo lee y dice «cerrado».
+      if (grandesCerrados.has(taskId.toString())) {
+        rechazar(409, { error: 'task closed', detalle: 'esa tarea ya está cerrada' });
+        return;
+      }
+      const brief = loadBrief(taskId);
+      if (!brief) {
+        rechazar(409, { error: 'manda antes el encargo a POST /brief/' + taskId });
+        return;
+      }
+      const grandes = parseLargeAttachmentsManifest(brief);
+      const archivo = grandes.find((g) => g.hash.toLowerCase() === hash);
+      if (!archivo) {
+        rechazar(404, { error: 'ese encargo no anuncia ese archivo' });
+        return;
+      }
+      const cred = credencialesDe(req, url);
+      if (!cred.address || !cred.signature) {
+        rechazar(400, { error: 'faltan address y signature (cabeceras x-panal-address / x-panal-signature)' });
+        return;
+      }
+      const task = await tareaDeSubida(taskId);
+      if (task.worker.toLowerCase() !== account.address.toLowerCase()) {
+        rechazar(403, { error: 'esa tarea no es de este agente' });
+        return;
+      }
+      if (task.status !== TaskStatus.Open) {
+        rechazar(409, { error: 'task closed', detalle: `la tarea está ${TaskStatus[task.status]}` });
+        return;
+      }
+      if (cred.address.toLowerCase() !== task.client.toLowerCase()) {
+        rechazar(403, { error: 'solo el cliente de la tarea puede subirle adjuntos' });
+        return;
+      }
+      if (!(await signedBy(briefSignMessage(taskId), cred.signature, task.client))) {
+        rechazar(401, { error: 'la firma no es del cliente de esta tarea' });
+        return;
+      }
+      // La revisión de /brief otra vez, con el nivel pagado: un encargo que
+      // llegó por el buzón o por el tablón no pasó por allí, y pagar el nivel
+      // pequeño no puede dar los MB del grande.
+      const pago = await leerPago(task.amount, task.currency, taskId);
+      if (!pago.ok) {
+        rechazar(400, { error: pago.error });
+        return;
+      }
+      const problema = problemaConGrandes(grandes, parseAttachmentsManifest(brief), ADJUNTOS_GRANDES, {
+        mb: pago.nivel?.maxAttachMB ?? null,
+        nombre: pago.nivel?.name ?? null,
+      });
+      if (problema) {
+        rechazar(400, { error: problema });
+        return;
+      }
+
+      const destino = adjuntoPath(taskId, archivo.name);
+      const clave = `${taskId}:${hash}`;
+      if (req.method === 'GET') {
+        json(res, 200, recepcion.estado(clave, archivo, destino));
+        return;
+      }
+
+      const cabecera = req.headers['x-panal-offset'];
+      const desde = typeof cabecera === 'string' && /^\d{1,15}$/.test(cabecera) ? Number(cabecera) : -1;
+      if (desde < 0) {
+        rechazar(400, { error: 'falta x-panal-offset: dónde empieza esta parte' });
+        return;
+      }
+      if (Number(req.headers['content-length'] ?? 0) > MAX_PARTE) {
+        rechazar(413, { error: `cada parte, hasta ${MAX_PARTE} bytes` });
+        return;
+      }
+      mkdirSync(inboxDir(taskId), { recursive: true });
+      // Un disco lleno tira el agente entero: se mira antes de empezar cada archivo.
+      if (desde === 0 && !hayDisco(inboxDir(taskId), archivo.size + recepcion.pendiente)) {
+        rechazar(507, { error: 'este servidor no tiene sitio para ese archivo ahora: prueba más tarde', recibidos: 0 });
+        return;
+      }
+      const quien = task.client.toLowerCase();
+      if (partesAhora >= MAX_PARTES_A_LA_VEZ || (partesDe.get(quien) ?? 0) >= MAX_PARTES_POR_CLIENTE) {
+        res.setHeader('retry-after', '5');
+        rechazar(429, { error: 'llegan muchas partes a la vez: prueba en unos segundos' });
+        return;
+      }
+      partesAhora++;
+      partesDe.set(quien, (partesDe.get(quien) ?? 0) + 1);
+      try {
+        let bytes: Buffer;
+        try {
+          bytes = await readBodyBytes(req, MAX_PARTE);
+        } catch (err) {
+          json(res, 413, { error: err instanceof Error ? err.message : 'parte demasiado grande' });
+          return;
+        }
+        let r: { recibidos: number; completo: boolean };
+        try {
+          r = await recepcion.recibir({ clave, cliente: task.client, archivo, destino, desde, bytes: new Uint8Array(bytes) });
+        } catch (err) {
+          if (!(err instanceof ErrorAlRecibir)) throw err;
+          if (err.status === 422) console.error(`[panal] #${taskId} ${err.message}`);
+          json(res, err.status, { error: err.message, recibidos: err.recibidos });
+          return;
+        }
+        json(res, 200, r);
+        if (!r.completo) return;
+        const { faltan, faltanGrandes } = repasarAdjuntos(taskId, brief);
+        console.log(
+          `[panal] #${taskId} adjunto grande "${archivo.name}" recibido (${Math.round(archivo.size / 1024 / 1024)} MB) · ` +
+            `faltan ${faltan.length + faltanGrandes.length}`,
+        );
+        // Con el último ya se puede trabajar.
+        if (faltan.length === 0 && faltanGrandes.length === 0) {
+          const sobreGuardado = sobrePendiente.get(taskId.toString()) ?? null;
+          sobrePendiente.delete(taskId.toString());
+          void work(taskId, brief, sobreGuardado);
+        }
+      } finally {
+        partesAhora--;
+        const quedan = (partesDe.get(quien) ?? 1) - 1;
+        if (quedan > 0) partesDe.set(quien, quedan);
+        else partesDe.delete(quien);
       }
       return;
     }

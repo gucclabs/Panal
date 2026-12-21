@@ -209,6 +209,7 @@ export default function AgentDetail() {
       maxBriefChars: MAX_PREGUNTA_CHARS,
       maxAttachChars: null,
       maxAttachCharsTotal: null,
+      maxAttachMB: null,
     });
     setPregunta(true);
     setBorrador(null);

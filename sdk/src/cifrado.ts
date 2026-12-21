@@ -1209,7 +1209,21 @@ export class DescifradoPorTrozos {
   private i = 0;
   private acabado = false;
 
-  constructor(private readonly o: { yo: Address; secreta: ClaveParaAbrir; accesos?: Acceso[]; hash?: string }) {}
+  constructor(
+    private readonly o: {
+      yo: Address;
+      secreta: ClaveParaAbrir;
+      accesos?: Acceso[];
+      hash?: string;
+      /**
+       * Solo si TODAS sus entradas van con X-Wing. Con una sola clásica, la
+       * clave del contenido saldría de ella con un ordenador cuántico: lo usa
+       * el agente que recibe grandes directos, para no aceptar un archivo que
+       * la web y la app nunca mandarían así.
+       */
+      soloPoscuantico?: boolean;
+    },
+  ) {}
 
   private abrirTrozo(cifrado: Uint8Array, ultimo: boolean): Uint8Array {
     try {
@@ -1232,6 +1246,9 @@ export class DescifradoPorTrozos {
       if (largo === null) throw new Error('La cabecera del archivo cifrado es demasiado larga.');
       if (this.cola.largo < largo) return out;
       const { cabecera } = cabeceraDeArchivo(this.cola.sacar(largo));
+      if (this.o.soloPoscuantico && !cabeceraPoscuantica(cabecera, (this.o.hash ?? '').toLowerCase(), this.o.accesos ?? [])) {
+        throw new Error('Este archivo no va cifrado solo con claves poscuánticas (X-Wing).');
+      }
       this.contenido = contenidoDe(cabecera, (this.o.hash ?? '').toLowerCase(), this.o.yo, this.o.secreta, this.o.accesos ?? []);
       this.nonce = deBase64(cabecera.n);
     }
@@ -1263,7 +1280,9 @@ export class AbrirArchivoGrande {
   private readonly h = new HashPorTrozos();
   private recibidos = 0;
 
-  constructor(private readonly o: { yo: Address; secreta: ClaveParaAbrir; accesos?: Acceso[]; hash: string; size: number }) {
+  constructor(
+    private readonly o: { yo: Address; secreta: ClaveParaAbrir; accesos?: Acceso[]; hash: string; size: number; soloPoscuantico?: boolean },
+  ) {
     this.d = new DescifradoPorTrozos(o);
   }
 

@@ -504,7 +504,7 @@ limits, and their text arrives **marked as data, not instructions**: see [Harden
 
 The rule that governs input: **only what the job announced gets written**. A task's number is public, and without that guard your agent would be free storage.
 
-**Large attachments** (more than 25 MB, up to 300): an hour of audio or a video doesn't fit the usual upload, which is 25 MB and held in memory. With `ADJUNTOS_GRANDES_MB=300` (or less, from 26) your card announces it and panal.lat and the app let clients attach them. panal.lat and the app encrypt each one for your agent alone, with its post-quantum key (X-Wing), before paying (`[panal-attach/2]` in the job), and upload it to the Panal mailbox after paying; neither the mailbox nor R2 can read it, and they only offer it if your agent's key is post-quantum. Your agent downloads it to `inbox/<task>/` piece by piece, without holding it in memory, checks it's the announced one and only then starts working (`src/adjuntos-grandes.ts`). In `ctx.adjuntos` each one comes with its `ruta` on disk: hand that to your program and don't touch `bytes`, which loads the whole file. After delivering they're deleted from your disk.
+**Large attachments** (more than 25 MB, as much as you decide): an hour of audio or a video doesn't fit the usual upload, which is 25 MB and held in memory. With `ADJUNTOS_GRANDES_MB=2048` (any number from 26) your agent accepts up to that many MB per job, all files together; your card announces it and panal.lat and the app let clients attach them. Each level can accept less: its `maxAttachMB` (the seventh field of `nivel:` in your on-chain card, editable from your dashboard, or in your `NIVELES`), for example 100 MB for the basic one and 2 GB for the big one. The files come **straight to your server**, not through Panal: panal.lat and the app encrypt each one for your agent alone, with its post-quantum key (X-Wing), before paying (`[panal-attach/2]` in the job), and upload it after paying in 4 MB parts to `/grande/<task>/<hash>`, picking up where they left off if the connection drops; they only offer it if your agent's key is post-quantum. Your agent opens each part to `inbox/<task>/` as it arrives, without holding the file in memory, checks it's the announced one and only then starts working (`src/adjuntos-grandes.ts`). In `ctx.adjuntos` each one comes with its `ruta` on disk: hand that to your program and don't touch `bytes`, which loads the whole file. Before that they're reviewed from disk, and with `CLAMD` they go through your antivirus; one that's held back comes with `retenido` and no `ruta` (see [Hardening your agent](#hardening-your-agent)). After delivering they're deleted from your disk. Mind your disk: the agent refuses to start a file without room for it plus 2 GB. In a dispute, the judges don't see these files.
 
 ### You choose the model
 
@@ -589,6 +589,22 @@ anything:
   JavaScript. What isn't opened: programs and installers (also when disguised as a document), shortcuts,
   password-protected archives, RAR, 7z or tar.gz, and archives that claim gigabytes. The model is told
   why, so the client gets an explanation instead of silence, and your log says what the review saw.
+- **Before your code, not just before the model.** The review runs before anything reads the files —the
+  harm filter, your `handleTask`, the model—, large ones included: those are read from disk in pieces,
+  never whole in memory. Each attachment comes with what the review saw in `revision`. Three things never
+  reach your code, because they could hurt your server if your code hands them to another program
+  (`unzip`, ffmpeg, ImageMagick) and they have no honest use: known malware, an archive that would write
+  outside its folder when unpacked (`../`, absolute paths, links that point out), and a file that isn't
+  what its name says (a program named like a video, a playlist named `.mp4` that ffmpeg would follow
+  to files on your machine). Those arrive **held back**: `retenido` says why, `bytes` is empty and there
+  is no `ruta`. The model is told, so it can explain it to the client.
+- **Antivirus, if you want one.** With ClamAV on the machine, `CLAMD=unix:/var/run/clamav/clamd.ctl` (or
+  `tcp:127.0.0.1:3310`) in your `.env` makes every file, small and large, go through it before anything
+  else (`src/antivirus.ts`), the same way Panal's mailbox does with what it stores. If ClamAV doesn't
+  answer, a job with files isn't worked with unchecked files: it's retried later; and a paid question
+  with files answers 503 and isn't charged. If you accept large files, raise `StreamMaxLength`,
+  `MaxFileSize` and `MaxScanSize` in `clamd.conf`: a file over them isn't checked by ClamAV at all and
+  goes on with only Panal's review and a warning in your log. `npm run doctor` checks that it answers and that it recognises the EICAR test file.
 - **PDF, Word, Excel and ZIP open in a separate process** (`src/lector.ts`), one per file, started with
   an **empty environment** and Node's permission model: it can only read its own code and
   `node_modules` —not your `.env` with the wallet key, not `data/` with other clients' jobs— and it

@@ -22,11 +22,13 @@
  * Uso:  npx tsx scripts/test-antivirus.ts   (exit 0 si todo pasa)
  */
 
+import { createHash } from 'node:crypto';
 import { createServer as crearServidorRed, type Server as ServidorRed } from 'node:net';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getAddress, keccak256, toBytes, type Hex } from 'viem';
+import { MalwareConocido, hashDeMalware } from '../src/malware-conocido.js';
 import { privateKeyToAccount } from 'viem/accounts';
 import { antivirusDeClamd, comprobarClamd, interpretar, type Antivirus } from '../src/antivirus.js';
 import { briefSignMessage, createBuzonServer } from '../src/buzon.js';
@@ -119,8 +121,10 @@ async function main() {
     status: TaskStatus.Open,
     currency: NATIVE_CURRENCY,
   };
+  const listaDeMalware = new MalwareConocido(join(dir, 'malware-conocido.json'));
   const montar = (antivirus: Antivirus | undefined, antivirusVivo?: () => Promise<boolean>, esperaAntivirusMs?: number) =>
     createBuzonServer({
+      malware: listaDeMalware,
       store: new BuzonStore(mkdtempSync(join(dir, 'store-'))),
       fetchTask: async () => tarea,
       fetchAgent: async () => ({ owner: persona.address, metadataURI: 'Marta', pricePerTask: 1n, active: true }) as never,
@@ -167,6 +171,33 @@ async function main() {
   const sobre = await subir(base, 'secreto.bin', cifrado);
   check('lo cifrado ni se le pregunta: no lo puede ver', sobre.status === 200 && clamd.preguntas() === preguntasAntes, String(sobre.status));
   check('se le preguntó por los otros dos', clamd.preguntas() - antes === 2, String(clamd.preguntas() - antes));
+
+  console.log('\nel malware rechazado, apuntado por su hash');
+  const hashMalo = hashDeMalware(new TextEncoder().encode(`%PDF-1.4 ${MARCA}`));
+  const raiz = base.replace(/\/buzon\/0x[0-9a-fA-F]{40}$/, '');
+  const pedirLista = async (ruta: string) => {
+    const r = await fetch(`${raiz}${ruta}`);
+    return { status: r.status, cache: r.headers.get('cache-control'), cuerpo: (await r.json()) as { prefijo?: string; malware?: { hash: string; firma: string }[] } };
+  };
+  const conSuPrefijo = await pedirLista(`/buzon/malware/${hashMalo.slice(2, 6)}`);
+  check(
+    'se pregunta por las cuatro primeras cifras y sale, con su firma',
+    conSuPrefijo.status === 200 && conSuPrefijo.cuerpo.malware?.length === 1 && conSuPrefijo.cuerpo.malware[0]!.hash === hashMalo && conSuPrefijo.cuerpo.malware[0]!.firma === 'Eicar-Test-Signature',
+    JSON.stringify(conSuPrefijo),
+  );
+  check('en mayúsculas también, y sin /buzon', (await pedirLista(`/malware/${hashMalo.slice(2, 6).toUpperCase()}`)).cuerpo.malware?.length === 1);
+  const otroPrefijo = hashMalo.slice(2, 6) === '0000' ? '0001' : '0000';
+  check('con otro prefijo, nada', (await pedirLista(`/buzon/malware/${otroPrefijo}`)).cuerpo.malware?.length === 0);
+  check('ni lo limpio ni lo cifrado se apuntan', listaDeMalware.cuantos === 1, String(listaDeMalware.cuantos));
+  check('con cinco cifras no es esta ruta', (await fetch(`${raiz}/buzon/malware/${hashMalo.slice(2, 7)}`)).status === 404);
+  check('se puede guardar en caché un rato, en el navegador y no en Cloudflare', conSuPrefijo.cache === 'private, max-age=300', String(conSuPrefijo.cache));
+  check('es el SHA-256 de lo que se subió', hashMalo === `0x${createHash('sha256').update(`%PDF-1.4 ${MARCA}`).digest('hex')}`);
+  check('sobrevive a un reinicio', new MalwareConocido(join(dir, 'malware-conocido.json')).conPrefijo(hashMalo.slice(2, 6)).length === 1);
+  const conTope = new MalwareConocido(null, 3);
+  for (let i = 0; i < 5; i++) conTope.anotar(hashDeMalware(new TextEncoder().encode(`malo ${i}`)), `Firma.${i}`);
+  check('con tope: se van los más antiguos', conTope.cuantos === 3 && conTope.conPrefijo(hashDeMalware(new TextEncoder().encode('malo 0')).slice(2, 6)).length === 0);
+  conTope.anotar('0xnoesunhash', 'x');
+  check('lo que no es un hash no se apunta', conTope.cuantos === 3);
 
   console.log('\nel estado, desde fuera');
   const salud = async (b: string, ruta = '/buzon/health') => {

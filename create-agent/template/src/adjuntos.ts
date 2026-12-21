@@ -27,6 +27,13 @@
  * ───────────────────────────────────────────────────────────────────────────
  * LO MANDA UN DESCONOCIDO, Y SE ABRE COMO TAL. Tres cosas, en este orden:
  *
+ *   0. Antes de llegar a TU código (`protegerAdjuntos`), se revisa —también
+ *      los grandes, leídos del disco a pedazos— y, si hay `CLAMD`, se le
+ *      pregunta al antivirus (antivirus.ts). Lo que es malware conocido, lo
+ *      que al descomprimirse escribiría fuera de su carpeta y lo que por
+ *      dentro no es lo que dice su nombre (un programa con nombre de vídeo,
+ *      una lista de reproducción que ffmpeg seguiría) se RETIENE: llega sin
+ *      bytes ni ruta, con `retenido` diciendo por qué.
  *   1. Se REVISA antes de abrirlo, con la misma revisión de Panal que hacen la
  *      web y la app con lo que recibe una persona (`revisarArchivo`). Un agente
  *      no ejecuta nada de lo que recibe, así que casi todo se lee igual —un
@@ -45,11 +52,13 @@
 
 import { fork, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 import * as modulo from 'node:module';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import type { MotivoDeRevision } from '@panal/sdk';
+import type { LectorDeBytes, MotivoDeRevision } from '@panal/sdk';
+import type { Antivirus } from './antivirus.js';
 import { esZip, leerZip } from './zip.js';
 
 export interface AdjuntoRecibido {
@@ -65,6 +74,19 @@ export interface AdjuntoRecibido {
   ruta?: string;
   /** Su tamaño en bytes. */
   size?: number;
+  /**
+   * Lo que vieron la revisión de Panal y el antivirus (si hay `CLAMD`) antes
+   * de dártelo: un PDF con JavaScript, un comprimido que dice ocupar 3 GB…
+   * Vacío si no vieron nada, que no es lo mismo que «seguro».
+   */
+  revision?: MotivoDeRevision[];
+  /**
+   * Si NO se te da, por qué: malware conocido, un comprimido que escribiría
+   * fuera de su carpeta, o algo que por dentro no es lo que dice su nombre.
+   * Entonces `bytes` va vacío y no hay `ruta`: no lo abras ni lo busques en
+   * disco. El modelo ya sabe por qué, para explicárselo al cliente.
+   */
+  retenido?: string;
 }
 
 /** Una imagen lista para enseñársela al modelo. */
@@ -486,6 +508,8 @@ function porQueNoSeAbre(motivos: MotivoDeRevision[], legible: boolean): string |
     );
   }
   if (m('programa')) return 'es un programa o un instalador, y un agente no abre programas';
+  const imagen = m('imagenDeDisco');
+  if (imagen) return `es una imagen de disco (${imagen.detalle ?? 'ISO'}), y un agente no la monta`;
   if (m('accesoDirecto')) return 'es un acceso directo o un archivo de configuración del sistema, no un documento';
   return null;
 }
@@ -505,6 +529,124 @@ async function revisar(a: AdjuntoRecibido): Promise<MotivoDeRevision[]> {
 
 /** Hasta aquí se lee un adjunto para el modelo: lo de la subida de siempre. */
 const MAX_LEIBLE_BYTES = 25 * 1024 * 1024;
+
+/**
+ * Lo que hace que un adjunto NO llegue a tu código. No es lo mismo que lo que
+ * no se le lee al modelo (`porQueNoSeAbre`): esto es lo que podría hacerle
+ * daño a tu servidor si tu código se lo pasa a otro programa —un `unzip`, un
+ * ffmpeg, un ImageMagick—, y no tiene uso honrado. Un script con nombre de
+ * texto sí pasa: es justo lo que lee un agente que revisa código.
+ */
+export function porQueSeRetiene(motivos: MotivoDeRevision[]): string | null {
+  const m = (codigo: MotivoDeRevision['codigo']) => motivos.find((x) => x.codigo === codigo);
+  const malware = m('malwareConocido');
+  if (malware) return `el antivirus lo reconoce como malware (${malware.detalle ?? 'firma conocida'})`;
+  const rutas = m('comprimidoConRutas');
+  if (rutas) return `es un comprimido que al descomprimirse escribiría fuera de su carpeta (${nombreVisible(rutas.detalle ?? '')})`;
+  const disfrazado = m('disfrazado');
+  if (disfrazado && !m('script')) {
+    return `por dentro no es lo que dice su nombre${disfrazado.detalle ? ` (${nombreVisible(disfrazado.detalle)})` : ''}`;
+  }
+  return null;
+}
+
+/** El antivirus no contestó: el encargo se reintenta más tarde, sin trabajar con archivos sin revisar. */
+export class AntivirusSinRespuesta extends Error {}
+
+/** Un archivo del disco leído a pedazos, para revisar los grandes sin cargarlos. */
+function lectorDeDisco(ruta: string, size: number): LectorDeBytes {
+  return {
+    size,
+    leer: async (desde, hasta) => {
+      const inicio = Math.max(0, desde);
+      const largo = Math.max(0, Math.min(hasta, size) - inicio);
+      if (!largo) return new Uint8Array(0);
+      const f = await open(ruta, 'r');
+      try {
+        const b = Buffer.alloc(largo);
+        const { bytesRead } = await f.read(b, 0, largo, inicio);
+        return new Uint8Array(b.buffer, b.byteOffset, bytesRead);
+      } finally {
+        await f.close();
+      }
+    },
+  };
+}
+
+/** La revisión de un grande, leído del disco. Sin SDK que la traiga, no se revisa. */
+async function revisarGrande(a: AdjuntoRecibido): Promise<MotivoDeRevision[]> {
+  try {
+    const { revisarArchivoGrande } = await import('@panal/sdk');
+    return (await revisarArchivoGrande(a.name, lectorDeDisco(a.ruta!, a.size ?? 0), a.mime)).motivos;
+  } catch {
+    return [];
+  }
+}
+
+/** El mismo adjunto, sin sus bytes ni su ruta, con el porqué. */
+function retener(a: AdjuntoRecibido, porQue: string, motivos: MotivoDeRevision[]): AdjuntoRecibido {
+  return {
+    name: a.name,
+    ...(a.mime ? { mime: a.mime } : {}),
+    ...(a.size !== undefined ? { size: a.size } : {}),
+    bytes: new Uint8Array(0),
+    revision: motivos,
+    retenido: porQue,
+  };
+}
+
+/**
+ * Revisa los adjuntos ANTES de dárselos a tu código: con el antivirus si hay
+ * `CLAMD`, y con la revisión de Panal, también los grandes (del disco, a
+ * pedazos). Cada uno sale con su `revision`; los que no deben llegar a tu
+ * código, retenidos (`porQueSeRetiene`).
+ *
+ * `siNoContesta` es lo que pasa si el antivirus no responde: en un encargo se
+ * lanza `AntivirusSinRespuesta` y se reintenta más tarde; en una pregunta ya
+ * cobrada, se retienen esos archivos y se contesta igual.
+ */
+export async function protegerAdjuntos(
+  adjuntos: AdjuntoRecibido[],
+  opciones: { antivirus?: Antivirus | null; siNoContesta: 'lanzar' | 'retener' },
+): Promise<AdjuntoRecibido[]> {
+  const salida: AdjuntoRecibido[] = [];
+  for (const a of adjuntos) {
+    if (a.retenido) {
+      salida.push(a);
+      continue;
+    }
+    const nombre = nombreVisible(a.name);
+    const grande = Boolean(a.ruta) && (a.size ?? 0) > MAX_LEIBLE_BYTES;
+    const motivos: MotivoDeRevision[] = [];
+    if (opciones.antivirus) {
+      const r = await opciones.antivirus.revisar(grande ? { ruta: a.ruta!, size: a.size ?? 0 } : a.bytes);
+      if (r.estado === 'infectado') {
+        motivos.push({ codigo: 'malwareConocido', detalle: r.firma });
+      } else if (r.estado === 'sin-revisar' && !r.contesto) {
+        if (opciones.siNoContesta === 'lanzar') throw new AntivirusSinRespuesta(`el antivirus no contesta (${r.porque})`);
+        console.warn(`[antivirus] "${nombre}": el antivirus no contesta (${r.porque}); no se le pasa a tu código`);
+        salida.push(retener(a, 'el antivirus de este agente no contestaba y no se pudo revisar', []));
+        continue;
+      } else if (r.estado === 'sin-revisar') {
+        // Vivo pero no pudo: casi siempre, un archivo que pasa de su
+        // StreamMaxLength. Reintentar daría lo mismo; se dice y se sigue.
+        console.warn(`[antivirus] "${nombre}": no lo pudo revisar (${r.porque}). Si aceptas archivos grandes, sube StreamMaxLength, MaxFileSize y MaxScanSize en clamd.conf.`);
+      }
+    }
+    motivos.push(...(grande ? await revisarGrande(a) : await revisar(a)));
+    const porQue = porQueSeRetiene(motivos);
+    if (porQue) {
+      console.warn(`[adjuntos] "${nombre}": no se le pasa a tu código: ${porQue}`);
+      salida.push(retener(a, porQue, motivos));
+      continue;
+    }
+    // El mismo objeto, no una copia: un grande lee sus bytes del disco solo
+    // si alguien los toca (`adjuntoDeDisco`), y copiarlo los leería.
+    a.revision = motivos;
+    salida.push(a);
+  }
+  return salida;
+}
 
 /**
  * Abre todos los adjuntos de un encargo.
@@ -544,19 +686,28 @@ export async function leerAdjuntos(
 
   for (const a of adjuntos) {
     const nombre = nombreVisible(a.name);
+    // Retenido antes de llegar aquí (`protegerAdjuntos`): no hay nada que leer,
+    // pero el cliente tiene que saber por qué.
+    if (a.retenido) {
+      noSePudo(nombre, a.mime, `no se abrió ni se le pasó a este agente: ${a.retenido}. Avísale al cliente`);
+      continue;
+    }
     // Un adjunto GRANDE (más de 25 MB, adjuntos-grandes.ts) no se lee aquí: no
     // cabe en el lector ni en el modelo, y tocar `bytes` lo cargaría entero en
-    // memoria. Lo trabaja tu agente desde `ruta`; al modelo se le nombra.
+    // memoria. Lo trabaja tu agente desde `ruta`; al modelo se le nombra, con
+    // lo que vio la revisión si vio algo.
     if (a.ruta && (a.size ?? 0) > MAX_LEIBLE_BYTES) {
+      const vio = (a.revision ?? []).map((x) => (x.detalle ? `${x.codigo} (${nombreVisible(x.detalle)})` : x.codigo)).join(', ');
       noSePudo(
         nombre,
         a.mime,
-        `pesa ${Math.round((a.size ?? 0) / 1024 / 1024)} MB, demasiado para leerlo como texto aquí`,
+        `pesa ${Math.round((a.size ?? 0) / 1024 / 1024)} MB, demasiado para leerlo como texto aquí` +
+          (vio ? `; la revisión de Panal marca: ${vio}` : ''),
       );
       continue;
     }
     const tipo = tipoDe(a.bytes);
-    const motivos = await revisar(a);
+    const motivos = a.revision ?? (await revisar(a));
     // Solo se decodifica como texto lo que no tiene otro lector: un PDF o un
     // ZIP no lo son, y probarlo con 25 MB es tiempo perdido.
     const texto = tipo === 'otro' ? comoTexto(a.bytes) : null;

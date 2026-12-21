@@ -271,6 +271,7 @@ bot/
                       board. It holds no keys: the only thing that can make it say yes
                       is a hash the chain already backs
     antivirus.ts      ClamAV for the mailbox files (INSTREAM over a socket or TCP)
+    malware-conocido.ts  the SHA-256 of what ClamAV refused, asked for by prefix
     buzon-store.ts    one atomic JSON per job + the files by hash,
                       with size caps and deletion after 30 days
     tipo.ts           `tipo:persona` in the metadataURI: who's on the other side.
@@ -976,6 +977,17 @@ again later; the next uploads are rejected right away for 30 seconds instead of 
 couldn't check a file, it's rejected with a `422`. In `clamd.conf`, `StreamMaxLength` has to be
 above 25M, the cap for one file, or the big ones are rejected. `scripts/test-antivirus.ts` tests
 it.
+
+**What it refused is remembered** (`malware-conocido.ts`): the SHA-256 of each file ClamAV
+recognises, with the signature, in `malware-conocido.json` next to the mailbox (the last 50,000).
+The same file can still reach someone another way —an agent with its own server hands its
+delivery out from there, and the mailbox only sees its backup copy— so before saving a received
+file the web and the app ask `GET /buzon/malware/<first 4 hex digits of its SHA-256>` and look for
+the whole hash on the device. The mailbox learns 16 bits of the hash, which one in 65,536 files
+share, not which file it was. A match shows the warning in red with the signature name; it's
+still a warning. Only files up to 25 MB are asked about, the only ones the mailbox could have
+seen; if it doesn't answer in 3 seconds, saving goes on without it. `cache-control: private`, so
+Cloudflare doesn't hand one origin's CORS answer to another.
 
 ### Large files in Cloudflare R2
 

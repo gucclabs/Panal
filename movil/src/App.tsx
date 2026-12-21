@@ -12,6 +12,7 @@ import Archivo from '~/pantallas/Archivo';
 import MiPanel from '~/pantallas/MiPanel';
 import Expediente from '~/pantallas/Expediente';
 import Llavero from '~/pantallas/Llavero';
+import Eventos from '~/pantallas/Eventos';
 import Agentes from '~/pantallas/Agentes';
 import PanelAgente from '~/pantallas/Panel';
 import Guardia from '~/pantallas/Guardia';
@@ -113,6 +114,8 @@ export default function App(): React.ReactElement {
           <Route path="/expediente/:id" element={<Expediente />} />
           <Route path="/saldo" element={<Saldo />} />
           <Route path="/llavero" element={<Llavero />} />
+          {/* Comprar un paquete es lo que da el regalo: en la versión de Play no hay. */}
+          <Route path="/eventos" element={SIN_PAGOS ? <Navigate to={INICIO} replace /> : <Eventos />} />
           <Route path="/agentes" element={<Agentes />} />
           <Route path="/panel/:direccion" element={<PanelAgente />} />
           <Route path="/guardia/:direccion" element={<Guardia />} />

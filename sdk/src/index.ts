@@ -151,17 +151,22 @@ export {
 } from './files.js';
 export type { AttachedFile, DeliveredFile, DownloadOptions, HashedFile } from './files.js';
 
-// Los archivos grandes (más de 25 MB, hasta 300 MB): cifrados por trozos en el
-// dispositivo y subidos por partes a R2 con URLs que firma el buzón.
+// Los archivos grandes (más de 25 MB): cifrados por trozos en el dispositivo y
+// subidos por partes, a R2 con URLs que firma el buzón (hasta 300 MB) o directo
+// al servidor del agente que los recibe (hasta lo que diga su dueño).
 export {
+  AGENT_LARGE_PART_BYTES,
   ErrorDeArchivoGrande,
   LARGE_FILE_THRESHOLD,
+  MAX_AGENT_LARGE_FILE_BYTES,
+  MAX_AGENT_LARGE_PART_BYTES,
   MAX_LARGE_FILE_BYTES,
   bajarArchivoGrande,
   cabeceraDeArchivoGrande,
   esArchivoGrande,
   prepararArchivoGrande,
   subirArchivoGrande,
+  subirArchivoGrandeAlAgente,
   urlDeArchivoGrande,
   type GrandePreparado,
   type ParaQueGrande,

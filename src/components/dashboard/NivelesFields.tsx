@@ -32,6 +32,13 @@ import { falloDeNivel, NIVEL_VACIO, type NivelEditable } from '@/lib/agentMetada
  * que sí hacen falta— fuera de la pantalla justo en el registro, que es donde
  * peor sienta perderse. Se abre solo si ya hay niveles escritos.
  *
+ * LOS MB DE ARCHIVOS
+ *
+ * Cada nivel puede decir cuántos MB de archivos acepta en un encargo, todos
+ * juntos (`maxAttachMB`): el básico 100 MB, el grande 2 GB. Es opcional y va
+ * debajo de la descripción. Nunca da más de lo que acepta el servidor del
+ * agente (`ADJUNTOS_GRANDES_MB`): ahí se aplica el menor.
+ *
  * LO QUE NO HACE
  *
  * No toca los topes de caracteres. Se leen, se arrastran y se vuelven a
@@ -179,6 +186,22 @@ export default function NivelesFields({
                   aria-invalid={fallo === 'separador'}
                   className={campo(fallo === 'separador', '')}
                 />
+
+                <span className="relative">
+                  <input
+                    value={nivel.mb}
+                    onChange={(e) => cambiar(i, { mb: e.target.value.replace(/[^\d]/g, '').slice(0, 7) })}
+                    onBlur={() => setTocadas((v) => ({ ...v, [i]: true }))}
+                    inputMode="numeric"
+                    placeholder={t('niveles.placeholders.mb')}
+                    aria-label={t('niveles.mbAria', { n: i + 1 })}
+                    aria-invalid={fallo === 'mb'}
+                    className={campo(fallo === 'mb', 'w-full pr-12')}
+                  />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] text-ink-3">
+                    MB
+                  </span>
+                </span>
 
                 {fallo && <p className="text-[0.75rem] text-terra">{t(`niveles.errors.${fallo}`)}</p>}
               </div>

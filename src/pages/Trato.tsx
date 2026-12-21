@@ -1128,6 +1128,7 @@ function PanelPagar({
       else if (a.tipo === 'nombre') toast.error(t('hire.attach.badName', { name: a.nombre }));
       else if (a.tipo === 'noSeLee') toast.error(t('hire.attach.noSeLee', { name: a.nombre }));
       else if (a.tipo === 'preparar') toast.error(t(claveDelFallo(a.error)));
+      else if (a.tipo === 'total') toast.error(t('hire.attach.tooMuchTotal', { name: a.nombre, max: tamanoLegible(a.max) }));
       else if (a.error instanceof SinClaveDeQuienCobra) toast.error(t('trato.aceptado.sinClaveCobra', { nombre: nombreQuienCobra }));
       else if (!esRechazoDeFirma(a.error)) toast.error(t('trato.errores.generico'));
     },

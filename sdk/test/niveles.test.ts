@@ -25,7 +25,7 @@ import {
   precioAWei,
   weiAPrecio,
 } from '../src/niveles.js';
-import { nivelPara } from '../src/agent-card.js';
+import { leerNiveles, nivelPara } from '../src/agent-card.js';
 import { V2_5_MAINNET, decimalesDeMoneda } from '../src/v2_5.js';
 
 /** `JSON.stringify` no sabe serializar un bigint, y el precio lo es. */
@@ -158,6 +158,24 @@ check(
     maxAttachCharsTotal: 200000,
   }) === 'nivel:0.3|El repositorio|Un proyecto entero|120000|120000|200000',
 );
+
+console.log('\nlos MB de archivos por encargo, el séptimo campo');
+{
+  check(
+    'se escriben detrás de los topes de caracteres',
+    componerNivel({ name: 'Vídeo', precio: '2', maxAttachMB: 2048 }) === 'nivel:2|Vídeo|||||2048',
+  );
+  const leido = leerNivelDeSegmento('nivel:2|Vídeo|||||2048');
+  check('y se leen', leido?.maxAttachMB === 2048 && leido.maxBriefChars === null, vista(leido));
+  check('un nivel de antes no tiene', leerNivelDeSegmento('nivel:0.3|Entero|Todo|1|2|3')?.maxAttachMB === null);
+  check('lo que no es un entero positivo no vale', leerNivelDeSegmento('nivel:2|V|||||-5')?.maxAttachMB === null && leerNivelDeSegmento('nivel:2|V|||||1.5')?.maxAttachMB === null);
+  check(
+    'en la ficha del bot también',
+    leerNiveles({ tiers: [{ name: 'V', amountWei: '1', maxAttachMB: 700 }, { name: 'W', amountWei: '2', maxAttachMB: 'mucho' }] })
+      .map((n) => n.maxAttachMB)
+      .join(',') === '700,',
+  );
+}
 
 console.log('\ny se NIEGA a escribir lo que diría otra cosa al leerse');
 check('un «·» partiría la ficha en dos', componerNivel({ name: 'Un · archivo', precio: '0.03' }) === null);

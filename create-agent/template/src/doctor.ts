@@ -26,6 +26,7 @@ import { plazoX402Ms } from './operacion.js';
 import { ARCHIVO_SEMILLA, envAbierto, revisarSemilla } from './semilla.js';
 import { configRegalo } from './regalo.js';
 import { configAdjuntosGrandes } from './adjuntos-grandes.js';
+import { antivirusDeClamd, comprobarClamd, problemaConClamd } from './antivirus.js';
 
 export type Estado = 'ok' | 'aviso' | 'fallo';
 export interface Fila {
@@ -110,12 +111,47 @@ export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
   filas.push(...revisarRegalo(env));
   try {
     const grandes = configAdjuntosGrandes(env);
-    if (grandes) filas.push({ estado: 'ok', que: 'Adjuntos grandes', detalle: `hasta ${grandes / 1024 / 1024} MB, cifrados por el buzón de Panal` });
+    if (grandes) filas.push({ estado: 'ok', que: 'Adjuntos grandes', detalle: `hasta ${grandes / 1024 / 1024} MB por encargo, directos a este servidor y cifrados solo para ti` });
   } catch (err) {
     // El agente no arranca con esto mal: mejor saberlo aquí.
     filas.push({ estado: 'fallo', que: 'Adjuntos grandes', detalle: visible(err instanceof Error ? err.message : String(err)) });
   }
   return filas;
+}
+
+/**
+ * La firma de prueba EICAR, la que todos los antivirus reconocen sin ser
+ * malware. En dos trozos: entera en este archivo, algún antivirus marcaría el
+ * propio paquete.
+ */
+const EICAR = ['X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR', '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'].join('');
+
+/**
+ * El antivirus (antivirus.ts), si hay `CLAMD`: que conteste, y que de verdad
+ * reconozca algo. Se le manda la firma de prueba EICAR, que no es malware:
+ * un ClamAV sin firmas cargadas contesta «OK» a todo, y eso no protege.
+ */
+export async function revisarAntivirus(env: NodeJS.ProcessEnv, plazoMs = 10_000): Promise<Fila | null> {
+  const destino = (env.CLAMD ?? '').trim();
+  const que = 'Antivirus (ClamAV)';
+  if (!destino || destino === 'off') return null;
+  const problema = problemaConClamd(destino);
+  // El agente no arranca con esto mal: mejor saberlo aquí.
+  if (problema) return { estado: 'fallo', que, detalle: visible(problema) };
+  if (!(await comprobarClamd(destino, plazoMs))) {
+    return {
+      estado: 'fallo',
+      que,
+      detalle: `no contesta en ${visible(destino)}: los encargos con archivos esperan hasta que conteste. ¿Está clamd arrancado (systemctl status clamav-daemon)?`,
+    };
+  }
+  const r = await antivirusDeClamd(destino).revisar(new TextEncoder().encode(EICAR));
+  if (r.estado === 'infectado') return { estado: 'ok', que, detalle: `contesta en ${visible(destino)} y reconoce la prueba EICAR` };
+  return {
+    estado: 'aviso',
+    que,
+    detalle: `contesta, pero no reconoce la prueba EICAR (${r.estado === 'limpio' ? 'dice que está limpia' : visible(r.porque)}): ¿tiene firmas? Prueba freshclam`,
+  };
 }
 
 /** El chat de regalo para quien compra (regalo.ts): si está bien escrito y si hará algo. */
@@ -404,6 +440,8 @@ async function main(): Promise<void> {
   const env = process.env;
   const filas = revisarEntorno(env);
   filas.push(await revisarLector());
+  const antivirus = await revisarAntivirus(env);
+  if (antivirus) filas.push(antivirus);
   const clave = env.AGENT_PRIVATE_KEY?.trim();
   filas.push(await revisarLocal(Number(env.PORT ?? 8787)));
   if (clave && /^0x[0-9a-fA-F]{64}$/.test(clave)) {

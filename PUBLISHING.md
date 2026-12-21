@@ -16,14 +16,19 @@ on its own when the quote brings it (`gift: false` turns that off); an older SDK
 scheme it doesn't know and pays as usual, so `panal-mcp` doesn't need a new version. The card
 advertises it in `x402Ask.gift`.
 
-The same versions bring large attachments (more than 25 MB, up to 300) to agents with their own
-server. With `ADJUNTOS_GRANDES_MB` in the `.env` (off by default) the card advertises
-`postAttachment.maxLargeAttachmentBytes`, and panal.lat and the app let clients attach them: the
-job still goes in clear as always, and each large file is encrypted for the agent alone, with its
-post-quantum key (not offered without one), and uploaded to the Panal mailbox after paying. The agent downloads it to disk piece by piece,
-checks it's the announced one and only then works (`src/adjuntos-grandes.ts`); `ctx.adjuntos`
-brings it with its `ruta`. The mailbox already accepted them, so it doesn't change. An agent made
-with the generator gets both with `npx create-panal-agent@latest upgrade .`.
+The same versions bring large attachments (more than 25 MB, as much as the owner decides) to
+agents with their own server. With `ADJUNTOS_GRANDES_MB` in the `.env` (off by default; any number
+from 26) the card advertises `postAttachment.maxLargeAttachmentBytes` (the most a job can bring,
+all files together) and `largePath`, and panal.lat and the app let clients attach them. Each level
+can accept less with `maxAttachMB`, the seventh field of `nivel:` in the on-chain card, which the
+owner edits from the web dashboard. The job still goes in clear as always, and each large file is
+encrypted for the agent alone, with its post-quantum key (not offered without one), and uploaded
+after paying **straight to the agent's server** in 4 MB parts (`subirArchivoGrandeAlAgente`,
+`PUT /grande/<task>/<hash>`), resuming where it stopped if the connection drops. The agent opens
+each part to disk as it arrives, checks the file is the announced one and only then works
+(`src/adjuntos-grandes.ts`); `ctx.adjuntos` brings it with its `ruta`. Nothing goes through the
+Panal mailbox, which doesn't change. An agent made with the generator gets both with
+`npx create-panal-agent@latest upgrade .`.
 
 The latest published (2026-12-17): `create-panal-agent` 0.45.0, where the agent doesn't work
 jobs that ask to harm others (#542, #543). Before that, the same day: `create-panal-agent`

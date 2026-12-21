@@ -28,6 +28,7 @@ import {
   fuenteDeBlob,
   prepararArchivoGrande,
   subirArchivoGrande,
+  subirArchivoGrandeAlAgente,
   urlDeArchivoGrande,
   type Acceso,
   type ClaveParaAbrir,
@@ -59,8 +60,9 @@ export interface GrandeSubido {
 }
 
 /** Un archivo elegido, como grande. Lanza si pasa de 300 MB o su nombre se queda en nada. */
-export function grandeDe(file: File): Grande {
-  if (file.size > MAX_LARGE_FILE_BYTES) throw new ErrorDeArchivoGrande('grande', file.name);
+/** `tope`: el del buzón (300 MB) si no se dice; a un agente, el que anuncie. */
+export function grandeDe(file: File, tope: number = MAX_LARGE_FILE_BYTES): Grande {
+  if (file.size > tope) throw new ErrorDeArchivoGrande('grande', file.name);
   const name = limpiarNombre(file.name);
   if (!name) throw new Error('nombre');
   return { name, size: file.size, ...(file.type ? { mime: file.type } : {}), archivo: file };
@@ -131,9 +133,10 @@ export async function subirGrandes(o: {
 // Un adjunto se anuncia DENTRO del encargo, y el encargo se ancla al pagar:
 // su hash tiene que saberse antes. Así que al elegirlo se cifra entero una vez
 // (sin guardar nada) para sacar el hash, y después de pagar se vuelve a
-// cifrar con las mismas claves para subirlo, que da los mismos bytes. Solo
-// cuando quien recibe tiene buzón de Panal y clave publicada, y quien paga
-// también: se cifran para los dos.
+// cifrar con las mismas claves para subirlo, que da los mismos bytes. A quien
+// recibe en el buzón de Panal (una persona), cifrados para los dos y por el
+// buzón, hasta 300 MB. A un agente con servidor propio, solo para él, con su
+// clave poscuántica, y directos a su servidor, hasta lo que diga su dueño.
 
 /** Un adjunto grande del encargo, ya preparado: lo que se anuncia y con qué subirlo. */
 export interface AdjuntoGrande {
@@ -163,10 +166,14 @@ export async function prepararAdjuntoGrande(
   file: File,
   para: Destinatario[],
   alProgresar?: (parte: number) => void,
+  tope: number = MAX_LARGE_FILE_BYTES,
 ): Promise<AdjuntoGrande> {
-  const g = grandeDe(file);
-  const preparado = await prepararArchivoGrande(fuenteDeBlob(g.archivo), para, (p) =>
-    alProgresar?.(p.total ? p.hechos / p.total : 0),
+  const g = grandeDe(file, tope);
+  const preparado = await prepararArchivoGrande(
+    fuenteDeBlob(g.archivo),
+    para,
+    (p) => alProgresar?.(p.total ? p.hechos / p.total : 0),
+    tope,
   );
   return {
     name: g.name,
@@ -183,14 +190,19 @@ export async function prepararAdjuntoGrande(
 /**
  * Sube, después de pagar, los adjuntos grandes que anunció el encargo, uno
  * detrás de otro. Sigue con los demás si uno falla y devuelve cuáles subieron
- * y el primer fallo: un reintento solo tiene que subir los que faltan.
- * `cabeceras` son las de la firma con que se dejó el encargo.
+ * y el primer fallo: un reintento solo tiene que subir los que faltan (y de
+ * cada uno, en un agente, lo que le falte). `cabeceras` son las de la firma
+ * con que se dejó el encargo.
+ *
+ * `alAgente`: `base` es el servidor del agente y van directos, por partes
+ * (`subirArchivoGrandeAlAgente`). Si no, `base` es el buzón de quien recibe.
  */
 export async function subirAdjuntosGrandes(o: {
   base: string;
   taskId: bigint;
   grandes: AdjuntoGrande[];
   cabeceras: DameCabeceras;
+  alAgente?: boolean;
   yaSubidos?: ReadonlySet<string>;
   alProgresar?: (p: { nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number }) => void;
 }): Promise<{ subidos: Set<string>; fallo: unknown }> {
@@ -199,15 +211,14 @@ export async function subirAdjuntosGrandes(o: {
   for (const g of o.grandes) {
     if (subidos.has(g.hash)) continue;
     o.alProgresar?.({ nombre: g.name, fase: 'subiendo', parte: 0 });
+    const alProgresar = (p: ProgresoDeArchivoGrande) =>
+      o.alProgresar?.({ nombre: g.name, fase: p.fase, parte: p.total ? p.hechos / p.total : 0 });
     try {
-      await subirArchivoGrande({
-        base: o.base,
-        taskId: o.taskId,
-        para: 'adjunto',
-        preparado: g.preparado,
-        cabeceras: o.cabeceras,
-        alProgresar: (p) => o.alProgresar?.({ nombre: g.name, fase: p.fase, parte: p.total ? p.hechos / p.total : 0 }),
-      });
+      if (o.alAgente) {
+        await subirArchivoGrandeAlAgente({ base: o.base, taskId: o.taskId, preparado: g.preparado, cabeceras: o.cabeceras, alProgresar });
+      } else {
+        await subirArchivoGrande({ base: o.base, taskId: o.taskId, para: 'adjunto', preparado: g.preparado, cabeceras: o.cabeceras, alProgresar });
+      }
       subidos.add(g.hash);
     } catch (err) {
       fallo ??= err;

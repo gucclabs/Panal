@@ -54,6 +54,7 @@
       "!/tratos",
       "!/chats",
       "!/chat/*",
+      "!/eventos",
       "!/archivo",
       "!/dashboard",
       "!/en-vivo",
