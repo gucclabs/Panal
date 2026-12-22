@@ -85,7 +85,7 @@ export default function BaseSection() {
           eyebrow={t('protocolPage.base.eyebrow')}
           title={
             <WordReveal>
-              {t('protocolPage.base.title')} <em className="serif-accent text-monad-mist">{t('protocolPage.base.titleEm')}</em>
+              {t('protocolPage.base.title')} <em className="serif-accent text-honey">{t('protocolPage.base.titleEm')}</em>
             </WordReveal>
           }
         />

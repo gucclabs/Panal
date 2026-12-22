@@ -721,11 +721,11 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
           !agente && <p className="mt-1 text-[0.75rem] text-ink-3">{t('dashReal.arbitration.fueraDelCatalogo')}</p>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[0.75rem]">
-          <a href={explorerAddressEn(dispute.cadena, dispute.worker)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-ink-3 hover:text-monad-mist">
+          <a href={explorerAddressEn(dispute.cadena, dispute.worker)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-ink-3 hover:text-honey">
             {shortAddress(dispute.worker)} <ExternalLink size={11} />
           </a>
           {agente && (
-            <Link to={`/agente/${agente.id}`} className="font-medium text-monad-mist hover:underline">
+            <Link to={`/agente/${agente.id}`} className="font-medium text-honey hover:underline">
               {t('dashReal.arbitration.verFicha')}
             </Link>
           )}
@@ -733,7 +733,7 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
       </div>
       <div className="pozo px-4 py-3">
         <p className="eyebrow text-ink-3">{t('dashReal.arbitration.client')}</p>
-        <a href={explorerAddressEn(dispute.cadena, dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-monad-mist">
+        <a href={explorerAddressEn(dispute.cadena, dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-honey">
           {shortAddress(dispute.client)} <ExternalLink size={12} />
         </a>
         {delCliente && (
@@ -787,7 +787,7 @@ function MiClaveDeArbitro({ me }: { me: Address }) {
         type="button"
         onClick={() => void activar()}
         disabled={activando}
-        className="btn btn-s btn-violeta"
+        className="btn btn-s btn-miel-suave"
       >
         {activando ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Lock size={13} aria-hidden />}
         {t('dashReal.arbitration.activarClave')}
@@ -1120,7 +1120,7 @@ function VerdictForm({
 
   return (
     <div className="tarjeta mt-3 p-4">
-      <p className="eyebrow text-monad-mist">{t('dashReal.arbitration.verdictLabel')}</p>
+      <p className="eyebrow text-honey">{t('dashReal.arbitration.verdictLabel')}</p>
       <p className="mt-2 text-[0.8125rem] leading-relaxed text-ink-3">
         {t('dashReal.arbitration.verdictHelp')}
       </p>
@@ -1220,7 +1220,7 @@ function TxState({ action, cadena }: { action: ReturnType<typeof useContractActi
         href={explorerTxEn(cadena, action.txHash)}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-monad-mist"
+        className="inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-honey"
       >
         {t('hire.step3.viewTx')}
         <ExternalLink size={13} />

@@ -93,7 +93,7 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
 
   const etiqueta = 'text-[0.8125rem] font-medium text-ink-2';
   const casilla =
-    'mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink';
+    'mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper';
 
   return (
     <section id="politica" className="border-b border-line bg-paper py-20">

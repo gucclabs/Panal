@@ -88,7 +88,7 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
   const titulo = (
     <>
       <h2 className="titulo-ficha con-icono gap-2.5">
-        <Inbox size={17} className="text-monad-mist" aria-hidden />
+        <Inbox size={17} className="text-honey" aria-hidden />
         {t('trato.bandeja.titulo')}
       </h2>
       <RecibirEnMiDireccion cuenta={cuenta} firmar={firmar} />
@@ -104,7 +104,7 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
           type="button"
           onClick={() => void verBandeja()}
           disabled={pidiendo}
-          className="btn btn-s btn-violeta mt-3"
+          className="btn btn-s btn-miel-suave mt-3"
         >
           {pidiendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
           {t('trato.bandeja.ver')}
@@ -153,7 +153,7 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
             {bandeja.bloqueados.map((b) => (
               <li key={b} className="flex items-center justify-between gap-3 pozo px-3 py-2">
                 <span className="font-mono text-[0.75rem]">{corta(b)}</span>
-                <button type="button" onClick={() => void desbloquear(b)} className="text-[0.75rem] font-semibold text-monad-mist hover:underline">
+                <button type="button" onClick={() => void desbloquear(b)} className="text-[0.75rem] font-semibold text-honey hover:underline">
                   {t('trato.bandeja.desbloquear')}
                 </button>
               </li>
@@ -194,7 +194,7 @@ function RecibirEnMiDireccion({ cuenta, firmar }: { cuenta: Address; firmar: (m:
   return (
     <div className="pozo mt-3 px-4 py-3">
       <p className="con-icono gap-2 text-[0.875rem] font-semibold text-ink">
-        <KeyRound size={15} className="text-monad-mist" aria-hidden />
+        <KeyRound size={15} className="text-honey" aria-hidden />
         {t('trato.bandeja.recibirTitulo')}
       </p>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">{t('trato.bandeja.recibirTexto')}</p>
@@ -202,7 +202,7 @@ function RecibirEnMiDireccion({ cuenta, firmar }: { cuenta: Address; firmar: (m:
         type="button"
         onClick={() => void activar()}
         disabled={activando}
-        className="btn btn-s btn-violeta mt-2.5"
+        className="btn btn-s btn-miel-suave mt-2.5"
       >
         {activando && <Loader2 size={14} className="animate-spin" aria-hidden />}
         {t('trato.bandeja.recibirBoton')}

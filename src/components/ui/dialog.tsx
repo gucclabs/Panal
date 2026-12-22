@@ -71,7 +71,7 @@ function DialogContent({
           // centro de la primera línea (24 px de margen + 9 del título).
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring absolute top-4 end-4 inline-flex size-8 items-center justify-center rounded-full text-ink-3 opacity-90 transition-colors hover:bg-monad/20 hover:text-ink hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="ring-offset-background focus:ring-ring absolute top-4 end-4 inline-flex size-8 items-center justify-center rounded-full text-ink-3 opacity-90 transition-colors hover:bg-honey/15 hover:text-ink hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">{t('common.close')}</span>

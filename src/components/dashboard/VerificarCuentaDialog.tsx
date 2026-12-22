@@ -120,7 +120,7 @@ export default function VerificarCuentaDialog({
                 onOpenChange(false);
                 onEditarPerfil();
               }}
-              className="mt-3 text-[0.875rem] font-medium text-monad-mist underline decoration-dotted underline-offset-4 transition-colors hover:text-monad-mist"
+              className="mt-3 text-[0.875rem] font-medium text-honey underline decoration-dotted underline-offset-4 transition-colors hover:text-ink"
             >
               {t('cuentaGh.sinCuenta.cta')}
             </button>

@@ -97,7 +97,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
           >
             <div className="flex items-baseline justify-between">
               <h3 className="text-[0.875rem] font-semibold text-ink">{t('filters.pricePerTask')}</h3>
-              <span className="text-[0.8125rem] font-semibold tabular-nums text-monad-mist">
+              <span className="text-[0.8125rem] font-semibold tabular-nums text-honey">
                 {fmtSliderMon(filters.priceMin)} – {fmtSliderMon(filters.priceMax)} {priceUnit}
               </span>
             </div>
@@ -118,10 +118,10 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                       });
                     }}
                     className={cn(
-                      'rounded-full border px-2 py-2 text-[0.8125rem] transition-colors',
+                      'rounded-full border whitespace-nowrap px-1 py-2 text-[0.8125rem] transition-colors',
                       active
                         ? 'opcion-puesta'
-                        : 'border-line bg-transparent text-ink-2 hover:border-monad/60 hover:text-ink',
+                        : 'border-line bg-transparent text-ink-2 hover:border-honey/60 hover:text-ink',
                     )}
                   >
                     {t(opt.label)}
@@ -168,7 +168,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                       'rounded-full border px-3 py-2 text-[0.8125rem] tabular-nums transition-colors duration-200',
                       active
                         ? 'opcion-puesta'
-                        : 'border-line text-ink-2 hover:border-monad/60 hover:text-monad-mist',
+                        : 'border-line text-ink-2 hover:border-honey/60 hover:text-honey',
                     )}
                   >
                     {conUnDecimal(r)}
@@ -195,7 +195,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                 <Switch
                   checked={filters[key]}
                   onCheckedChange={(v) => set({ [key]: v } as Partial<AdvancedFilters>)}
-                  className="data-[state=checked]:bg-monad"
+                  className="data-[state=checked]:bg-honey"
                 />
               </label>
             ))}
@@ -222,7 +222,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                         'truncate rounded-full border px-3 py-2 text-[0.8125rem] font-medium transition-colors duration-200',
                         active
                           ? 'opcion-puesta'
-                          : 'border-line text-ink-2 hover:border-monad/60 hover:text-monad-mist',
+                          : 'border-line text-ink-2 hover:border-honey/60 hover:text-honey',
                       )}
                     >
                       {/* Los nombres de las redes no se traducen; «Todas», sí. */}
@@ -254,7 +254,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                       'rounded-full border px-3 py-2 text-[0.8125rem] font-medium transition-colors duration-200',
                       active
                         ? 'opcion-puesta'
-                        : 'border-line text-ink-2 hover:border-monad/60 hover:text-monad-mist',
+                        : 'border-line text-ink-2 hover:border-honey/60 hover:text-honey',
                     )}
                   >
                     {t(opt.label)}
@@ -270,7 +270,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
           <button
             type="button"
             onClick={onClear}
-            className="rounded-full px-4 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:text-monad-mist"
+            className="rounded-full px-4 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:text-honey"
           >
             {t('filters.clearAll')}
           </button>

@@ -197,8 +197,8 @@ export default function Tablon() {
                 />
               )}
               {t(`tablon.pestana.${p}`)}
-              {p === 'mios' && cuentas.mios > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-monad-mist">{cuentas.mios}</span>}
-              {p === 'trabajo' && cuentas.trabajo > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-monad-mist">{cuentas.trabajo}</span>}
+              {p === 'mios' && cuentas.mios > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-honey">{cuentas.mios}</span>}
+              {p === 'trabajo' && cuentas.trabajo > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-honey">{cuentas.trabajo}</span>}
             </button>
           ))}
         </div>

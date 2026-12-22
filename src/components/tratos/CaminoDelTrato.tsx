@@ -1,6 +1,6 @@
 /**
  * El camino de un trato en cinco pasos, arriba de su página: propuesta →
- * acordado → pagado → entregado → cobrado. Lo hecho va en violeta (en verde si
+ * acordado → pagado → entregado → cobrado. Lo hecho va en miel (en verde si
  * terminó), el paso en el que está late, y lo que se salió del camino
  * (cancelado, disputa, dinero devuelto…) se dice debajo con su color.
  *

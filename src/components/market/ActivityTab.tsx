@@ -188,7 +188,7 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
                   viewport={{ once: true, margin: '0px 0px -4% 0px' }}
                   transition={{ duration: 0.4, delay: i * 0.04, ease: 'easeOut' }}
                   onClick={() => copyRowHash(r.tx)}
-                  className="cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-monad/[0.07]"
+                  className="cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-honey/[0.07]"
                   title={t('activity.copyHashTitle')}
                 >
                   <TableCell className="ps-5" onClick={(e) => e.stopPropagation()}>

@@ -43,8 +43,8 @@ function trocear(linea: string, lenguaje: LenguajeBloque): Token[] {
     const [todo, comentario, cadena, palabra] = m;
     if (comentario) tokens.push({ text: todo, cls: 'italic text-coal-mute' });
     else if (cadena) tokens.push({ text: todo, cls: 'text-olive' });
-    else if (palabra) tokens.push({ text: todo, cls: 'text-monad-mist' });
-    else tokens.push({ text: todo, cls: 'text-[#8FA8FF]' });
+    else if (palabra) tokens.push({ text: todo, cls: 'text-honey' });
+    else tokens.push({ text: todo, cls: 'text-[#F2DDB0]' });
     ultimo = i + todo.length;
   }
   if (ultimo < linea.length) tokens.push({ text: linea.slice(ultimo), cls: 'text-coal-text/90' });
@@ -77,7 +77,7 @@ export default function Bloque({ codigo: plantilla, lenguaje = 'sh', className }
 
   return (
     <div className={cn('pozo group relative overflow-hidden', className)}>
-      <span className="absolute inset-y-0 left-0 w-[2px] bg-monad" aria-hidden />
+      <span className="absolute inset-y-0 left-0 w-[2px] bg-honey" aria-hidden />
       <button
         type="button"
         onClick={copiar}
@@ -85,7 +85,7 @@ export default function Bloque({ codigo: plantilla, lenguaje = 'sh', className }
         title={t('guia.copiar')}
         // En el teléfono no hay ratón que pasar por encima: ahí se ve siempre.
         // Y con fondo propio, que debajo pasa la primera línea si es larga.
-        className="absolute right-2 top-2 z-10 btn-icono size-9 bg-coal-2 transition-all hover:bg-coal-line hover:text-monad-mist focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0"
+        className="absolute right-2 top-2 z-10 btn-icono size-9 bg-coal-2 transition-all hover:bg-coal-line hover:text-honey focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0"
       >
         {copiado ? <Check size={14} className="text-olive" /> : <Copy size={14} />}
       </button>

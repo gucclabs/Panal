@@ -37,7 +37,7 @@ interface RealBadge {
 }
 
 const TONE_STYLES: Record<BadgeTone, { text: string }> = {
-  honey: { text: 'text-monad-mist' },
+  honey: { text: 'text-honey' },
   olive: { text: 'text-olive' },
   ink: { text: 'text-ink' },
   terra: { text: 'text-terra' },

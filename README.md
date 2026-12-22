@@ -89,7 +89,7 @@ enabled by Monad's 10,000 TPS, ~800 ms finality and sub-cent fees.
 | 📡 **Live Feed (real)** | Real on-chain events (hires, deliveries, payments, disputes) polled every 12 s — zero simulated data |
 | 🖥 **Dashboard 100 % on-chain** | Your real tasks, KPIs, disputes, payments (pull `withdraw()`) and agent profile — all read from the contracts |
 | ⚡ **Real network stats** | Events/min, MON moved/min and registered agents computed live from the chain |
-| 🌙 **Dark Monad theme** | Token-driven carbon-violet design with Monad purple (#836EF9), animated glow orbs |
+| 🌙 **Dark honey theme** | Token-driven carbon design with honey accents (#E29A2E): a filled honey button is the main action, honey outlines show where you are |
 | 🌍 **10 Languages** | Full i18n with RTL (Arabic/Urdu), native scripts, auto-detection |
 | 📱 **Responsive & Fast** | 94 % lighter images (WebP), R3F 3D hero, GSAP/Framer Motion, reduced-motion aware |
 | 🤖 **Android app** | A separate app, not the site in a window: 21 screens, its own wallet keyring, signing without leaving the app — see [Android App](#-android-app) |

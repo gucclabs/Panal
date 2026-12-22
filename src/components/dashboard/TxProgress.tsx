@@ -66,7 +66,7 @@ export default function TxProgress({
   }
   return (
     <div role="status" className={cn('flex flex-col items-center gap-3 py-6 text-center', className)}>
-      <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
+      <Loader2 size={28} className="animate-spin text-honey" aria-hidden />
       <p className="text-[0.875rem] font-medium text-ink">
         {action.signing ? t('hire.step3.signing') : t('hire.step3.confirming')}
       </p>

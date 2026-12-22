@@ -83,7 +83,7 @@ export default function Navbar() {
                   {isActive && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-monad"
+                      className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-honey"
                       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                     />
                   )}
@@ -128,7 +128,7 @@ export default function Navbar() {
               type="button"
               onClick={connect}
               disabled={connecting}
-              className="btn btn-s btn-violeta hidden whitespace-nowrap sm:inline-flex"
+              className="btn btn-s btn-miel-suave hidden whitespace-nowrap sm:inline-flex"
             >
               {connecting ? t('nav.connecting') : t('nav.connect')}
             </button>
@@ -166,7 +166,7 @@ export default function Navbar() {
                         onClick={() => setOpen(false)}
                         className={cn(
                           'flex min-h-[44px] items-center gap-3 rounded-2xl px-4 py-2.5 font-display text-[1.125rem] font-semibold transition-colors',
-                          pathname === link.to ? 'segmento-puesto text-ink' : 'text-ink-2 hover:bg-monad/10 hover:text-ink',
+                          pathname === link.to ? 'segmento-puesto text-ink' : 'text-ink-2 hover:bg-honey/10 hover:text-ink',
                         )}
                         aria-current={pathname === link.to ? 'page' : undefined}
                       >
@@ -190,11 +190,11 @@ export default function Navbar() {
                   <Link
                     to="/cik"
                     onClick={() => setOpen(false)}
-                    className="group mt-3 flex items-start gap-3 tarjeta-violeta p-4 transition-colors hover:border-monad"
+                    className="group mt-3 flex items-start gap-3 tarjeta-miel p-4 transition-colors hover:border-honey"
                   >
-                    <Cpu size={20} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
+                    <Cpu size={20} className="mt-0.5 shrink-0 text-honey" aria-hidden />
                     <span>
-                      <span className="block font-display text-[1.125rem] font-semibold text-ink group-hover:text-monad-mist">
+                      <span className="block font-display text-[1.125rem] font-semibold text-ink group-hover:text-honey">
                         cik
                       </span>
                       <span className="mt-1 block text-[0.8125rem] leading-snug text-ink-2">{t('nav.cikDesc')}</span>

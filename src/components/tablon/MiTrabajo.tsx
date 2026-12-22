@@ -427,7 +427,7 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
             {datos.anuncios.get(id) ?? t('tablon.sinAnuncio')}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Chip tono="violeta">
+            <Chip tono="miel">
               <NombreDeCategoria numero={job.categoria} />
             </Chip>
             {confidencial && (

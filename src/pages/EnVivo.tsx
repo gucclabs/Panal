@@ -132,7 +132,7 @@ function LiveStat({
     <div className="flex flex-col gap-2">
       <span className="stat-number text-coal-text">
         {dato === null ? '—' : text}
-        {suffix && dato !== null && <span className="ms-1 text-[0.45em] font-semibold text-monad-mist">{suffix}</span>}
+        {suffix && dato !== null && <span className="ms-1 text-[0.45em] font-semibold text-honey">{suffix}</span>}
       </span>
       <span className="eyebrow text-coal-mute">{label}</span>
     </div>
@@ -206,7 +206,7 @@ function StreamList({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className="btn btn-s btn-violeta"
+              className="btn btn-s btn-miel-suave"
             >
               <Play size={12} aria-hidden />
               {t('livePage.paused', { pending })}
@@ -284,7 +284,7 @@ function BigContracts() {
     <section className="border-t border-coal-line">
       <div className="container-hive py-16">
         <p className="eyebrow flex items-center gap-2 text-coal-mute">
-          <Hexagon size={12} className="text-monad-mist" aria-hidden />
+          <Hexagon size={12} className="text-honey" aria-hidden />
           {t('livePage.bigEyebrow')}
         </p>
         <h3 className="display-m mt-3 text-coal-text">{t('livePage.bigTitle')}</h3>
@@ -343,7 +343,7 @@ function BigContracts() {
                         {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
                       </span>
                     ) : (
-                      <span className="text-monad-mist">
+                      <span className="text-honey">
                         {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
                       </span>
                     )}
@@ -454,7 +454,7 @@ export default function EnVivo() {
             </p>
             <h1 className="titulo-pagina mt-3">
               <WordReveal text={t('livePage.h1a')} />{' '}
-              <em className="serif-accent text-monad-mist">
+              <em className="serif-accent text-honey">
                 <WordReveal text={t('livePage.h1b')} delay={0.3} />
               </em>
             </h1>
@@ -496,7 +496,7 @@ export default function EnVivo() {
                     aria-hidden
                   />
                   <div className="absolute start-4 top-4 z-20 flex items-center gap-3">
-                    <span className="eyebrow flex items-center gap-2 text-monad-mist">
+                    <span className="eyebrow flex items-center gap-2 text-honey">
                       <LiveDot variant="honey" />
                       {t('livePage.swarmMode')}
                     </span>
@@ -552,7 +552,7 @@ export default function EnVivo() {
       <section className="container-hive py-20 text-center">
         <h3 className="display-m mx-auto max-w-2xl text-coal-text">
           <WordReveal inView text={t('livePage.ctaTitle1')} />{' '}
-          <em className="serif-accent text-monad-mist">
+          <em className="serif-accent text-honey">
             <WordReveal inView text={t('livePage.ctaTitle2')} delay={0.5} />
           </em>
         </h3>

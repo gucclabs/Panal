@@ -82,11 +82,11 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
       <div className="ambiente" aria-hidden />
       <div className="container-hive relative">
         <p className="rotulo flex items-center gap-2">
-          <Cpu size={13} className="text-monad-mist" aria-hidden />
+          <Cpu size={13} className="text-honey" aria-hidden />
           {t('cik.hero.eyebrow')}
         </p>
         <h1 className="display-xl mt-5 text-ink">
-          {t('cik.hero.title1')} <em className="serif-accent text-monad-mist">{t('cik.hero.title2')}</em>
+          {t('cik.hero.title1')} <em className="serif-accent text-honey">{t('cik.hero.title2')}</em>
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-[1.6] text-ink-2">{t('cik.hero.sub')}</p>
 
@@ -161,7 +161,7 @@ function Detras({ parametros }: { parametros: Parametros | null }) {
                   <span className="block font-medium text-ink">{c.nombre}</span>
                   <span className="font-mono text-[0.75rem] text-ink-3">{corta(c.direccion)}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1 text-[0.75rem] text-monad-mist">
+                <span className="flex shrink-0 items-center gap-1 text-[0.75rem] text-honey">
                   {t('cik.detras.verificado')}
                   <ArrowUpRight size={12} aria-hidden />
                 </span>

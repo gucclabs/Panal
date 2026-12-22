@@ -179,7 +179,7 @@ export default function Archivo() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     {ruta ? (
-                      <Link to={ruta} className="text-[0.9375rem] font-semibold text-ink hover:text-monad-mist">
+                      <Link to={ruta} className="text-[0.9375rem] font-semibold text-ink hover:text-honey">
                         {nombre}
                       </Link>
                     ) : (
@@ -223,7 +223,7 @@ export default function Archivo() {
                 <button
                   type="button"
                   onClick={() => setAbierta(task)}
-                  className="btn btn-s btn-violeta w-full shrink-0 sm:w-auto"
+                  className="btn btn-s btn-miel-suave w-full shrink-0 sm:w-auto"
                 >
                   <FileText size={14} aria-hidden />
                   {t('archivo.view')}

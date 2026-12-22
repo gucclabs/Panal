@@ -140,7 +140,7 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
                 href={EXPLORER_TX(r.tx)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-monad-mist transition-colors hover:text-ink"
+                className="inline-flex items-center gap-1 text-honey transition-colors hover:text-ink"
                 aria-label={t('hire.step3.viewExplorer')}
               >
                 <ExternalLink size={11} aria-hidden />

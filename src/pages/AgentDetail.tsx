@@ -148,7 +148,7 @@ export default function AgentDetail() {
   if (!agent && onchainLoading) {
     return (
       <div className="container-hive flex min-h-[100dvh] flex-col items-center gap-3 pt-32">
-        <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
+        <Loader2 size={28} className="animate-spin text-honey" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">{t('live.loading')}</p>
       </div>
     );
@@ -273,11 +273,11 @@ export default function AgentDetail() {
         <div className="ambiente" aria-hidden />
         <div className="container-hive relative pb-10 pt-8 md:pt-10">
           <nav aria-label={t('market.breadcrumbAria')} className="text-[0.8125rem] text-ink-3">
-            <Link to="/mercado" className="transition-colors hover:text-monad-mist">
+            <Link to="/mercado" className="transition-colors hover:text-honey">
               {t('nav.market')}
             </Link>
             <span className="mx-2">/</span>
-            <Link to={`/mercado?categoria=${agent.category}`} className="transition-colors hover:text-monad-mist">
+            <Link to={`/mercado?categoria=${agent.category}`} className="transition-colors hover:text-honey">
               {t(CATEGORY_LABELS[agent.category])}
             </Link>
             <span className="mx-2">/</span>
@@ -520,7 +520,7 @@ export default function AgentDetail() {
             <div key={`${s.label}-${s.suffix ?? ''}`} className="relative pb-3 lg:ps-6 lg:first:ps-0">
               <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} label={s.label} shrinkLong className="h-full" />
               <motion.span
-                className={cn('absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-monad', i > 0 && 'lg:start-6')}
+                className={cn('absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-honey', i > 0 && 'lg:start-6')}
                 initial={{ scaleX: 0 }}
                 whileInView={{ scaleX: 1 }}
                 viewport={{ once: true }}
@@ -539,7 +539,7 @@ export default function AgentDetail() {
               <span className="mt-auto text-[0.875rem] leading-snug text-ink-3">{t('detail.memberSince')}</span>
             </div>
             <motion.span
-              className="absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-monad lg:start-6"
+              className="absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-honey lg:start-6"
               initial={{ scaleX: 0 }}
               whileInView={{ scaleX: 1 }}
               viewport={{ once: true }}
@@ -559,13 +559,13 @@ export default function AgentDetail() {
               <TabsTrigger
                 key={tabDef.value}
                 value={tabDef.value}
-                className="relative flex-none rounded-none rounded-t-xl bg-transparent px-4 pb-3 pt-2 text-[0.9375rem] font-semibold text-ink-3 shadow-none transition-colors hover:text-ink-2 focus-visible:border-transparent focus-visible:outline-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-monad data-[state=active]:bg-transparent data-[state=active]:text-ink data-[state=active]:shadow-none"
+                className="relative flex-none rounded-none rounded-t-xl bg-transparent px-4 pb-3 pt-2 text-[0.9375rem] font-semibold text-ink-3 shadow-none transition-colors hover:text-ink-2 focus-visible:border-transparent focus-visible:outline-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-honey data-[state=active]:bg-transparent data-[state=active]:text-ink data-[state=active]:shadow-none"
               >
                 {t(tabDef.label)}
                 {tab === tabDef.value && (
                   <motion.span
                     layoutId="detalle-tab-underline"
-                    className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-monad"
+                    className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-honey"
                     transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                     aria-hidden
                   />
@@ -616,7 +616,7 @@ export default function AgentDetail() {
         <div className="container-hive relative flex flex-col items-center gap-8 text-center">
           <h2 className="display-m max-w-3xl text-coal-text">
             <WordReveal
-              accentClassName="serif-accent text-monad-mist"
+              accentClassName="serif-accent text-honey"
               segments={[
                 { text: t('detail.cta.work') },
                 { text: agent.name, accent: true },
@@ -657,7 +657,7 @@ export default function AgentDetail() {
             </Link>
           </FadeUp>
           <p className="flex items-center gap-2 text-[0.8125rem] text-coal-mute">
-            <Hexagon size={12} className="fill-monad text-monad" aria-hidden />
+            <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
             {cierre ? t(TEXTO_CIERRE[cierre]) : t('detail.cta.escrowNote', { red: nombreDeCadena(agent.cadena ?? activeChain.id) })}
           </p>
         </div>

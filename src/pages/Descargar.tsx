@@ -58,7 +58,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
           <p className="rotulo">{t('descargar.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
             {t('descargar.title')}{' '}
-            <em className="serif-accent text-monad-mist">{t('descargar.titleEm')}</em>
+            <em className="serif-accent text-honey">{t('descargar.titleEm')}</em>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-[1.6] text-ink-2">{t('descargar.sub')}</p>
 

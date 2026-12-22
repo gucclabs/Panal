@@ -24,7 +24,7 @@ export default function MonadSection() {
           eyebrow={t('monadPage.eyebrow')}
           title={
             <WordReveal>
-              {t('monadPage.title')} <em className="serif-accent text-monad-mist">{t('monadPage.titleEm')}</em>
+              {t('monadPage.title')} <em className="serif-accent text-honey">{t('monadPage.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -54,7 +54,7 @@ export default function MonadSection() {
               className={cn(
                 'relative grid items-center gap-3 border-b border-line py-5 max-md:grid-cols-2 max-md:gap-y-2',
                 GRID_COLS,
-                row.highlight && 'rounded-xl border-transparent bg-monad/15 px-4',
+                row.highlight && 'rounded-xl border-transparent bg-honey/10 px-4',
               )}
             >
               <span className="font-display font-semibold text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
@@ -76,7 +76,7 @@ export default function MonadSection() {
                 )}
                 {row.microtask === 'apenas' && (
                   <>
-                    <Minus size={16} className="text-monad-mist" strokeWidth={3} />
+                    <Minus size={16} className="text-honey" strokeWidth={3} />
                     <span className="text-ink-2">{t(row.microtaskLabel)}</span>
                   </>
                 )}
@@ -88,7 +88,7 @@ export default function MonadSection() {
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.7, delay: 0.3 }}
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-monad"
+                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-honey"
                   aria-hidden
                 />
               )}
@@ -103,7 +103,7 @@ export default function MonadSection() {
             whileInView={{ scaleY: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="absolute start-0 top-0 h-full w-[2px] origin-top bg-monad"
+            className="absolute start-0 top-0 h-full w-[2px] origin-top bg-honey"
             aria-hidden
           />
           <p className="serif-accent text-[clamp(1.5rem,3vw,2.1rem)] leading-[1.35] text-ink">
@@ -122,7 +122,7 @@ export default function MonadSection() {
             href="https://monad.xyz"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-monad-mist transition-colors hover:text-monad-mist"
+            className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-honey transition-colors hover:text-ink"
           >
             monad.xyz
             <ArrowUpRight size={15} aria-hidden />

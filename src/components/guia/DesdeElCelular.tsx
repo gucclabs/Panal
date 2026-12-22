@@ -119,7 +119,7 @@ export default function DesdeElCelular() {
                 {p === 'p4' && (
                   <a
                     href="#servidor"
-                    className="mt-3 inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-monad-mist hover:underline"
+                    className="mt-3 inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-honey hover:underline"
                   >
                     {t('guia.movil.p4link')}
                     <ArrowDown size={15} aria-hidden />
@@ -174,7 +174,7 @@ export default function DesdeElCelular() {
         </ol>
 
         <div className="mt-14 flex max-w-3xl items-start gap-4 tarjeta-miel p-6">
-          <AlertTriangle size={20} className="mt-[2px] shrink-0 text-monad-mist" strokeWidth={2} />
+          <AlertTriangle size={20} className="mt-[2px] shrink-0 text-honey" strokeWidth={2} />
           <div className="flex flex-col gap-2">
             <p className="font-semibold text-ink">{t('guia.movil.avisos.titulo')}</p>
             <p className="leading-[1.6] text-ink-2">{t('guia.movil.avisos.a1')}</p>

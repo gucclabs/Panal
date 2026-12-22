@@ -101,7 +101,7 @@ export default function AdminCard() {
             href={EXPLORER_ADDRESS(roles.data.arbitrator)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-monad-mist hover:underline"
+            className="inline-flex items-center gap-1 text-honey hover:underline"
           >
             {roles.data.arbitrator.slice(0, 8)}…{roles.data.arbitrator.slice(-6)}
             <ExternalLink size={10} aria-hidden />
@@ -127,7 +127,7 @@ export default function AdminCard() {
           </p>
         ) : (
           <p className="flex items-start gap-1.5 text-[0.75rem] text-coal-mute">
-            <TriangleAlert size={12} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
+            <TriangleAlert size={12} className="mt-0.5 shrink-0 text-honey" aria-hidden />
             {t('admin.warning')}
           </p>
         )}

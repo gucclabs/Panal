@@ -76,7 +76,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
   // «Ver resultado» en cuanto hay entrega, y ya para siempre: aprobar no puede
   // dejarte sin lo que acabas de pagar.
   if (hayEntrega(tarea.resultHash)) {
-    acciones.push({ clase: 'result', texto: t('tasks.viewResult'), estilo: 'btn-violeta' });
+    acciones.push({ clase: 'result', texto: t('tasks.viewResult'), estilo: 'btn-miel-suave' });
   }
   if (puede.aprobar) {
     acciones.push({ clase: 'approve', texto: t('tasks.approve'), estilo: 'btn-miel' });
@@ -85,7 +85,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
     acciones.push({ clase: 'dispute', texto: t('tasks.openDispute'), estilo: 'btn-peligro-linea' });
   }
   if (puede.liberar) {
-    acciones.push({ clase: 'autoRelease', texto: t('tasks.autoReleaseBtn'), estilo: 'btn-violeta' });
+    acciones.push({ clase: 'autoRelease', texto: t('tasks.autoReleaseBtn'), estilo: 'btn-miel-suave' });
   }
   if (puede.cancelar) {
     acciones.push({ clase: 'cancel', texto: t('tasks.cancelTask'), estilo: 'btn-peligro-linea' });

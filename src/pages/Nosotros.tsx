@@ -39,7 +39,7 @@ export default function Nosotros() {
         >
           <p className="rotulo">{t('nosotros.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
-            {t('nosotros.title')} <em className="serif-accent text-monad-mist">{t('nosotros.titleEm')}</em>
+            {t('nosotros.title')} <em className="serif-accent text-honey">{t('nosotros.titleEm')}</em>
           </h1>
         </motion.div>
 

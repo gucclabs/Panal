@@ -340,7 +340,7 @@ export default function Dashboard() {
                   </motion.span>
                 ))}
                 <motion.span
-                  className="serif-accent inline-flex items-center gap-2 text-monad-mist"
+                  className="serif-accent inline-flex items-center gap-2 text-honey"
                   variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                 >
                   {addressShort}
@@ -450,7 +450,7 @@ export default function Dashboard() {
             >
               {texto}
               {n !== null && n > 0 && (
-                <span className="rounded-full bg-monad/30 px-1.5 text-[0.6875rem] tabular-nums text-monad-mist">{n}</span>
+                <span className="rounded-full bg-honey/25 px-1.5 text-[0.6875rem] tabular-nums text-honey">{n}</span>
               )}
             </button>
           ))}
@@ -464,7 +464,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.disputeTitle')} <em className="serif-accent text-monad-mist">{t('dash.disputeEm')}</em>
+                {t('dash.disputeTitle')} <em className="serif-accent text-honey">{t('dash.disputeEm')}</em>
               </>
             }
             className="mb-4"
@@ -487,7 +487,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.tasksTitle')} <em className="serif-accent text-monad-mist">{t('dash.tasksEm')}</em>
+                {t('dash.tasksTitle')} <em className="serif-accent text-honey">{t('dash.tasksEm')}</em>
               </>
             }
             sub={t('dash.tasksSubReal')}
@@ -504,7 +504,7 @@ export default function Dashboard() {
               title={
                 <>
                   {t(esPersona ? 'dash.myProfileTitle' : 'dash.myAgentsTitle')}{' '}
-                  <em className="serif-accent text-monad-mist">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
+                  <em className="serif-accent text-honey">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
                 </>
               }
               sub={t(esPersona ? 'dash.myProfileSub' : 'dash.myAgentsSub')}
@@ -525,7 +525,7 @@ export default function Dashboard() {
           compacto
           title={
             <>
-              {t('dash.deals.title')} <em className="serif-accent text-monad-mist">{t('dash.deals.em')}</em>
+              {t('dash.deals.title')} <em className="serif-accent text-honey">{t('dash.deals.em')}</em>
             </>
           }
           sub={t('dash.deals.sub')}
@@ -563,7 +563,7 @@ export default function Dashboard() {
           compacto
           title={
             <>
-              {t('dash.paymentsTitle')} <em className="serif-accent text-monad-mist">{t('dash.paymentsEm')}</em>
+              {t('dash.paymentsTitle')} <em className="serif-accent text-honey">{t('dash.paymentsEm')}</em>
             </>
           }
           sub={t('dash.paymentsSub')}
@@ -593,7 +593,7 @@ export default function Dashboard() {
               compacto
               title={
                 <>
-                  {t('dash.stats.title')} <em className="serif-accent text-monad-mist">{t('dash.stats.em')}</em>
+                  {t('dash.stats.title')} <em className="serif-accent text-honey">{t('dash.stats.em')}</em>
                 </>
               }
               className="mb-4"
@@ -699,7 +699,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.reputationTitle')} <em className="serif-accent text-monad-mist">{t('dash.reputationEm')}</em>
+                {t('dash.reputationTitle')} <em className="serif-accent text-honey">{t('dash.reputationEm')}</em>
               </>
             }
             className="mb-4"

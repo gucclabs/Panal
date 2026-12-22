@@ -85,7 +85,7 @@ export default function TokenCard() {
             {connected && (
               <>
                 {'  ·  '}
-                {t('token.yourBalance')}: <span className="text-monad-mist">{balance !== undefined ? compacto(Number(formatUnits(balance, 18))) : '…'}</span>
+                {t('token.yourBalance')}: <span className="text-honey">{balance !== undefined ? compacto(Number(formatUnits(balance, 18))) : '…'}</span>
               </>
             )}
           </p>
@@ -94,7 +94,7 @@ export default function TokenCard() {
               href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-mono text-[12px] text-coal-mute transition-colors hover:text-monad-mist"
+              className="inline-flex items-center gap-1.5 font-mono text-[12px] text-coal-mute transition-colors hover:text-honey"
             >
               {short} <ExternalLink size={11} aria-hidden />
             </a>
@@ -115,7 +115,7 @@ export default function TokenCard() {
         type="button"
         onClick={addToWallet}
         disabled={watching}
-        className="btn btn-violeta w-full md:w-auto"
+        className="btn btn-miel-suave w-full md:w-auto"
       >
         {watching ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} aria-hidden />}
         {t('token.addToWallet')}

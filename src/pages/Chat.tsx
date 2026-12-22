@@ -80,7 +80,7 @@ export default function Chat() {
   if (!agent || !isOnchainAgent(agent)) {
     return (
       <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-4 py-24 text-center">
-        <TriangleAlert className="size-7 text-monad-mist" aria-hidden />
+        <TriangleAlert className="size-7 text-honey" aria-hidden />
         <p className="text-ink-2">{t('chat.notFound')}</p>
         <Link to="/mercado" className="btn btn-linea">
           {t('chat.backToMarket')}

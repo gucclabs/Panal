@@ -573,7 +573,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
           <Checkbox
             checked={confidencial}
             onCheckedChange={(v) => setConfidencial(v === true)}
-            className="mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
+            className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
           />
           <span>
             <span className="inline-flex items-center gap-1 font-medium text-ink">
@@ -615,7 +615,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
         <Checkbox
           checked={experiencia}
           onCheckedChange={(v) => setExperiencia(v === true)}
-          className="mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
+          className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
         />
         <span>{t('tablon.pub.experiencia')}</span>
       </label>
@@ -623,7 +623,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
         <Checkbox
           checked={republicar}
           onCheckedChange={(v) => setRepublicar(v === true)}
-          className="mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
+          className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
         />
         <span>{t('tablon.pub.republicar')}</span>
       </label>
@@ -659,7 +659,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
       )}
 
       <p className="con-icono gap-2 border-t border-[rgba(183,168,252,.12)] pt-4 text-[0.75rem] leading-relaxed text-ink-3">
-        <Hexagon size={12} className="fill-monad text-monad" aria-hidden />
+        <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
         <span className="min-w-0 break-words">
           {t(confidencial && seleccion ? 'tablon.pub.notaConfidencial' : 'tablon.pub.nota')}{' '}
           <Link to="/protocolo" className="enlace">

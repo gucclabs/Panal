@@ -30,8 +30,8 @@ function tokenize(line: string): Token[] {
     const [full, comment, str, keyword, type] = m;
     if (comment) tokens.push({ text: full, cls: 'italic text-coal-mute' });
     else if (str) tokens.push({ text: full, cls: 'text-olive' });
-    else if (keyword) tokens.push({ text: full, cls: 'text-monad-mist' });
-    else if (type) tokens.push({ text: full, cls: 'text-[#8FA8FF]' });
+    else if (keyword) tokens.push({ text: full, cls: 'text-honey' });
+    else if (type) tokens.push({ text: full, cls: 'text-[#F2DDB0]' });
     last = idx + full.length;
   }
   if (last < line.length) tokens.push({ text: line.slice(last), cls: 'text-coal-text/90' });
@@ -78,7 +78,7 @@ export default function CodeSnippet({ code, className }: CodeSnippetProps) {
       ref={ref}
       className={cn('pozo relative overflow-hidden', className)}
     >
-      <span className="snippet-bar absolute inset-y-0 left-0 w-[2px] bg-monad" aria-hidden />
+      <span className="snippet-bar absolute inset-y-0 left-0 w-[2px] bg-honey" aria-hidden />
       <pre dir="ltr" className="overflow-x-auto p-5 ps-6 font-mono text-[0.8125rem] leading-[1.75]">
         <code>
           {lines.map((line, i) => (

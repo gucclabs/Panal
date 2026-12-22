@@ -89,7 +89,7 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
   if (yaTengo) {
     return (
       <div className="pozo flex items-center gap-3 px-4 py-3">
-        <AtSign size={16} className="shrink-0 text-monad-mist" aria-hidden />
+        <AtSign size={16} className="shrink-0 text-honey" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">
           {t('ownAgent.name.yours')} <span className="tabular-nums text-ink">@{String(yaTengo)}</span>
         </p>
@@ -149,7 +149,7 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
               args: [handle, tarifa ?? 0n],
             })
           }
-          className="btn btn-violeta"
+          className="btn btn-miel-suave"
         >
           {accion.signing || accion.confirming ? (
             <span className="flex items-center gap-2">

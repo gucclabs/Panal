@@ -61,7 +61,7 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
   useEffect(() => {
     if (!uri || movil) return;
     let vigente = true;
-    void QRCode.toDataURL(uri, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#E9E4FF' } })
+    void QRCode.toDataURL(uri, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#F2EFFA' } })
       .then((dataUrl) => {
         if (vigente) setQr({ uri, dataUrl });
       })

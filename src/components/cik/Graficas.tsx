@@ -121,7 +121,7 @@ export function CaminoDecision({ a }: { a: Analisis }) {
               key={paso}
               className={cn(
                 'relative rounded-xl border px-3 py-2.5',
-                esEste ? 'border-monad bg-monad/15' : 'border-line',
+                esEste ? 'border-honey bg-honey/10' : 'border-line',
                 despues && 'opacity-50',
               )}
             >
@@ -138,7 +138,7 @@ export function CaminoDecision({ a }: { a: Analisis }) {
                 </p>
               )}
               {esEste && (
-                <span className="mt-1.5 inline-flex rounded-full bg-monad-deep px-2 py-0.5 text-[0.75rem] font-semibold text-ink">
+                <span className="mt-1.5 inline-flex rounded-full bg-honey px-2 py-0.5 text-[0.75rem] font-semibold text-paper">
                   {t('cik.graf.decidio')}
                 </span>
               )}
@@ -283,7 +283,7 @@ export function DesgloseRiesgo({ motivos, score }: { motivos: Motivo[]; score: n
               <span className="shrink-0 tabular-nums text-ink">+{m.puntos}</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-line">
-              <div className="h-1.5 rounded-full bg-monad" style={{ width: `${m.puntos}%` }} />
+              <div className="h-1.5 rounded-full bg-honey" style={{ width: `${m.puntos}%` }} />
             </div>
           </li>
         ))}
@@ -337,7 +337,7 @@ export function MapaFeatures({ features }: { features: number[] }) {
                     key={i}
                     title={`[${g.desde + i}] = ${v}`}
                     className="h-3.5 w-3.5 rounded-[2px] border border-line"
-                    style={{ backgroundColor: v ? `rgba(131, 110, 249, ${0.15 + (0.85 * v) / 127})` : 'transparent' }}
+                    style={{ backgroundColor: v ? `rgba(226, 154, 46, ${0.15 + (0.85 * v) / 127})` : 'transparent' }}
                   />
                 ))}
               </div>

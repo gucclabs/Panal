@@ -49,7 +49,7 @@ function Slider({
         <SliderPrimitive.Range
           data-slot="slider-range"
           className={cn(
-            "bg-monad absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
+            "bg-honey absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
           )}
         />
       </SliderPrimitive.Track>
@@ -58,7 +58,7 @@ function Slider({
           data-slot="slider-thumb"
           key={index}
           aria-label={nombres?.[index]}
-          className="border-monad ring-ring/40 block size-5 shrink-0 rounded-full border-[3px] bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          className="border-honey ring-ring/40 block size-5 shrink-0 rounded-full border-[3px] bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />
       ))}
     </SliderPrimitive.Root>

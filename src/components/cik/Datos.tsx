@@ -105,7 +105,7 @@ function Ficha({ a, d }: { a: Analisis; d: DatosToken }) {
     </div>
   );
   const enlace = (href: string, texto: string, mono = true) => (
-    <a href={href} target="_blank" rel="noreferrer" className={cn('inline-flex items-center gap-1 hover:text-monad-mist', mono && 'font-mono')}>
+    <a href={href} target="_blank" rel="noreferrer" className={cn('inline-flex items-center gap-1 hover:text-honey', mono && 'font-mono')}>
       {texto}
       <ArrowUpRight size={11} aria-hidden />
     </a>
@@ -253,7 +253,7 @@ function Mercados({ d }: { d: DatosToken }) {
                   href={EXPLORER_ADDRESS(m.direccion)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-ink-2 hover:text-monad-mist"
+                  className="inline-flex items-center gap-1 text-ink-2 hover:text-honey"
                 >
                   {nombre(m)}
                   <ArrowUpRight size={11} aria-hidden />
@@ -265,7 +265,7 @@ function Mercados({ d }: { d: DatosToken }) {
               <div className="mt-1 h-1.5 rounded-full bg-line" title={m.wmon === null ? undefined : `${wmon(m.wmon)} MON`}>
                 {m.wmon !== null && maxWmon > 0n && (
                   <div
-                    className="h-1.5 rounded-full bg-monad"
+                    className="h-1.5 rounded-full bg-honey"
                     style={{ width: `${Math.max(Number((m.wmon * 10_000n) / maxWmon) / 100, m.wmon > 0n ? 1 : 0)}%` }}
                   />
                 )}

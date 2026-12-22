@@ -199,9 +199,10 @@ function WalletBlock({
   return (
     <div className="flex flex-col gap-1">
       <span className="text-[0.8125rem] text-ink-3">{label}</span>
-      <span className="font-display text-[1.5rem] font-bold leading-tight tabular-nums text-ink md:text-[1.625rem]">
-        {value}
-        <span className="ms-1.5 text-[0.6em] font-semibold text-ink-3">{suffix}</span>
+      {/* La unidad baja entera cuando no cabe, sin partirse ni dejar sangría. */}
+      <span className="flex flex-wrap items-baseline gap-x-1.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums text-ink md:text-[1.625rem]">
+        <span>{value}</span>
+        <span className="whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{suffix}</span>
       </span>
       {wei !== undefined && wei > 0n && (
         <Dolares cantidad={wei} moneda={suffix === 'PANAL' ? '$PANAL' : suffix} className="text-[0.8125rem]" />
@@ -381,7 +382,7 @@ export default function WalletCard() {
       return;
     }
     let alive = true;
-    QRCode.toDataURL(addr, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#E9E4FF' } })
+    QRCode.toDataURL(addr, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#F2EFFA' } })
       .then((url) => alive && setQrUrl(url))
       .catch(() => alive && setQrUrl(null));
     return () => {
@@ -705,7 +706,7 @@ export default function WalletCard() {
                     </div>
                   ) : txHash ? (
                     <div className="flex flex-col items-center gap-3 py-2 text-center">
-                      <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
+                      <Loader2 size={28} className="animate-spin text-honey" aria-hidden />
                       <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
                       <a
                         href={explorerTxEn(cadena, txHash)}
@@ -828,7 +829,7 @@ export default function WalletCard() {
                           tan poco MON que la siguiente puede no salir. */}
                       {revision.aviso === 'poco-mon' && saldosListos && (
                         <p className="flex items-start gap-1.5 pozo px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">
-                          <TriangleAlert size={12} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
+                          <TriangleAlert size={12} className="mt-0.5 shrink-0 text-honey" aria-hidden />
                           {enBase ? t('wallet.lowGasDe', { nativa }) : t('wallet.lowGas')}
                         </p>
                       )}
@@ -871,7 +872,7 @@ export default function WalletCard() {
                     </DialogDescription>
                   </DialogHeader>
                   <div className="flex flex-col items-center gap-4 py-2">
-                    <div className="rounded-xl bg-monad-soft p-3">
+                    <div className="rounded-xl bg-ink p-3">
                       {qrUrl ? (
                         <img src={qrUrl} width={168} height={168} alt={t('wallet.qrAria')} className="block" />
                       ) : (
@@ -883,7 +884,7 @@ export default function WalletCard() {
                     <button
                       type="button"
                       onClick={copyAddress}
-                      className="pozo group flex w-full min-w-0 items-center gap-2.5 px-3.5 py-3 text-start font-mono text-[0.8125rem] leading-relaxed text-ink transition-colors hover:text-monad-mist"
+                      className="pozo group flex w-full min-w-0 items-center gap-2.5 px-3.5 py-3 text-start font-mono text-[0.8125rem] leading-relaxed text-ink transition-colors hover:text-honey"
                     >
                       <span className="min-w-0 flex-1 break-all">{addr}</span>
                       {copied ? (

@@ -202,7 +202,7 @@ export default function Trato() {
   if (consulta.isLoading) {
     return (
       <Centro cargando>
-        <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
+        <Loader2 size={28} className="animate-spin text-honey" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">{t('trato.cargando')}</p>
       </Centro>
     );
@@ -265,7 +265,7 @@ export default function Trato() {
                 .catch((err: unknown) => toast.error(mensajeDeFallo(t, err)))
                 .finally(() => setAbriendo(false));
             }}
-            className="btn btn-s btn-violeta mt-3"
+            className="btn btn-s btn-miel-suave mt-3"
           >
             {abriendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
             {t('trato.invitacion.abrir')}
@@ -439,7 +439,7 @@ function Aviso({ icono, children, tono = 'ambar' }: { icono: React.ReactNode; ch
         tono === 'ambar' ? 'tarjeta-terra text-ink-2' : 'pozo text-ink-2',
       )}
     >
-      <span className={cn('mt-0.5 shrink-0', tono === 'ambar' ? 'text-terra' : 'text-monad-mist')}>{icono}</span>
+      <span className={cn('mt-0.5 shrink-0', tono === 'ambar' ? 'text-terra' : 'text-honey')}>{icono}</span>
       <div className="min-w-0 [&_strong]:text-ink">{children}</div>
     </div>
   );
@@ -466,11 +466,11 @@ function Conectar({ conectado, conectar }: { conectado: boolean; conectar: () =>
 /** A partir de cuántos caracteres la descripción sale plegada, con «Ver todo». */
 const PLIEGUE = 480;
 
-/** El color de cada moneda, el mismo que en la app. */
+/** El color de cada moneda. El de la app, menos el violeta de MON: la web no lo lleva. */
 function colorDeMoneda(simbolo: string): string {
   if (simbolo === '$PANAL') return '#E29A2E';
-  if (simbolo === 'MON') return '#B7A8FC';
-  if (simbolo === 'ETH') return '#8FA8FF';
+  if (simbolo === 'MON') return '#C8C3DC';
+  if (simbolo === 'ETH') return '#8FB0FF';
   return '#7FC8A9';
 }
 
@@ -578,7 +578,7 @@ function Parte({ rol, nombre }: { rol: string; nombre: string }) {
   const nadie = nombre === t('trato.laOtraPersona');
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-monad/20 text-[0.9375rem] font-semibold text-monad-mist">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-honey/15 text-[0.9375rem] font-semibold text-honey">
         {nadie ? <User size={17} aria-hidden /> : (nombre.trim()[0] ?? '?').toUpperCase()}
       </span>
       <div className="min-w-0">

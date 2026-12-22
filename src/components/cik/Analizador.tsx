@@ -83,7 +83,7 @@ export default function Analizador({
               onClick={() => setPestana(p)}
               className={cn(
                 'rounded-full px-4 py-1.5 text-[0.8125rem] font-medium transition-colors',
-                pestana === p ? 'bg-monad/15 text-monad-mist' : 'text-ink-2 hover:text-ink',
+                pestana === p ? 'segmento-puesto text-ink' : 'text-ink-2 hover:text-ink',
               )}
             >
               {t(p === 'direccion' ? 'cik.analizar.tabDireccion' : 'cik.analizar.tabCodigo')}
@@ -234,7 +234,7 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
             href={EXPLORER_ADDRESS(a.direccion)}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 break-all font-mono text-[0.75rem] text-ink-3 hover:text-monad-mist"
+            className="mt-1 inline-flex items-center gap-1 break-all font-mono text-[0.75rem] text-ink-3 hover:text-honey"
           >
             {a.direccion}
             <ArrowUpRight size={12} aria-hidden />

@@ -45,12 +45,12 @@ export function Importe({
   );
 }
 
-export function Chip({ children, tono = 'neutro' }: { children: ReactNode; tono?: 'neutro' | 'violeta' | 'oliva' | 'terra' }) {
+export function Chip({ children, tono = 'neutro' }: { children: ReactNode; tono?: 'neutro' | 'miel' | 'oliva' | 'terra' }) {
   return (
     <span
       className={cn(
         'chip',
-        tono === 'violeta' && 'bg-monad/20 text-monad-mist',
+        tono === 'miel' && 'bg-honey/15 text-honey',
         tono === 'oliva' && 'bg-olive/15 text-olive',
         tono === 'terra' && 'bg-terra/15 text-terra',
       )}

@@ -352,7 +352,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
 
       {phase === 'noEndpoint' && (
         <div className="flex flex-col items-center gap-3 pozo px-4 py-8 text-center">
-          <AlertTriangle size={24} className="text-monad-mist" />
+          <AlertTriangle size={24} className="text-honey" />
           <p className="max-w-sm text-[0.875rem] text-ink-2">{t('tasks.resultNoEndpoint')}</p>
           {/* Sin servidor publicado puede quedar la copia del buzón. */}
           <button
@@ -425,7 +425,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                     key={file.name}
                     className="flex items-center gap-3 pozo px-3 py-2.5"
                   >
-                    <FileDown size={16} className="shrink-0 text-monad-mist" aria-hidden />
+                    <FileDown size={16} className="shrink-0 text-honey" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[0.875rem] font-medium text-ink">{file.name}</p>
                       <p className="tabular-nums text-[11px] text-ink-3">
@@ -510,7 +510,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                 <button
                   type="button"
                   onClick={() => void signAndFetch()}
-                  className="font-medium text-monad-mist underline underline-offset-2 hover:text-monad-mist"
+                  className="font-medium text-honey underline underline-offset-2 hover:text-ink"
                 >
                   {t('tasks.resultRefetch')}
                 </button>

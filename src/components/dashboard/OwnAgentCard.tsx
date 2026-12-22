@@ -274,7 +274,7 @@ export default function OwnAgentCard({
               <button
                 type="button"
                 onClick={() => setProfileDialogOpen(true)}
-                className="mt-1.5 text-[0.8125rem] font-medium text-monad-mist underline decoration-dotted underline-offset-4 transition-colors hover:text-monad-mist"
+                className="mt-1.5 text-[0.8125rem] font-medium text-honey underline decoration-dotted underline-offset-4 transition-colors hover:text-ink"
               >
                 {t('ownAgent.sinCanal.cta')}
               </button>
@@ -499,7 +499,7 @@ export default function OwnAgentCard({
                 editCurrency !== simboloEn(agent.currency, cadena) &&
                 leerNivelesDeMetadata(agent.metadataURI, decimalesDe(agent.currency)).length > 0 && (
                   <p className="flex items-start gap-1.5 text-[0.75rem] leading-relaxed text-ink-2">
-                    <TriangleAlert size={12} aria-hidden className="mt-0.5 shrink-0 text-monad-mist" />
+                    <TriangleAlert size={12} aria-hidden className="mt-0.5 shrink-0 text-honey" />
                     {t('ownAgent.currencyChangeLevels', { symbol: editCurrency })}
                   </p>
                 )}

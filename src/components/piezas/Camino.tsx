@@ -74,7 +74,7 @@ export default function Camino({
                 {p.estado === 'actual' && <polygon points={HEX} fill="none" stroke={color} strokeWidth="2" className="onda" />}
                 <polygon
                   points={HEX}
-                  fill={lleno ? tono : p.estado === 'actual' ? '#221C3A' : '#1B1828'}
+                  fill={lleno ? tono : p.estado === 'actual' ? '#2A2214' : '#1B1828'}
                   stroke={lleno || p.estado === 'actual' ? tono : '#443C60'}
                   strokeWidth={p.estado === 'actual' ? 2.6 : 2}
                   strokeLinejoin="round"

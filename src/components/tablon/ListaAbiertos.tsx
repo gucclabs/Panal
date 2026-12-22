@@ -144,7 +144,7 @@ export default function ListaAbiertos({ datos, yo, esAgente, misCategorias, miTi
 
       {!esAgente && abiertos.length > 0 && (
         <p className="mt-5 flex items-start gap-2 pozo px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
-          <TriangleAlert size={14} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
+          <TriangleAlert size={14} className="mt-0.5 shrink-0 text-honey" aria-hidden />
           <span>
             {t('tablon.paraCoger')}{' '}
             <Link to="/dashboard" className="enlace">
@@ -251,7 +251,7 @@ function TarjetaAbierta({
             <p className="text-[0.875rem] italic text-ink-3">{t('tablon.sinAnuncio')}</p>
           )}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <Chip tono="violeta">
+            <Chip tono="miel">
               <NombreDeCategoria numero={job.categoria} />
             </Chip>
             <Chip>{seleccion ? t('tablon.modo.seleccion') : t('tablon.modo.inmediato')}</Chip>
@@ -265,7 +265,7 @@ function TarjetaAbierta({
               </Chip>
             )}
             {job.soloConExperiencia && <Chip tono="oliva">{t('tablon.soloExperiencia')}</Chip>}
-            {esMio && <Chip tono="violeta">{t('tablon.esTuyo')}</Chip>}
+            {esMio && <Chip tono="miel">{t('tablon.esTuyo')}</Chip>}
           </div>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-ink-3">
             <span>#{numeroVisible(job.id)}</span>

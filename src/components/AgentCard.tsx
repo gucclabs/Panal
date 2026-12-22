@@ -111,7 +111,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
               }}
               className="btn-icono -me-2 -mt-1.5"
             >
-              <Bookmark size={16} className={cn(saved && 'fill-monad-mist text-monad-mist')} />
+              <Bookmark size={16} className={cn(saved && 'fill-honey text-honey')} />
             </button>
           </div>
 

@@ -12,7 +12,7 @@ import { HEX } from '@/components/piezas/hex';
  */
 export default function Celda({
   Icono,
-  color = '#A894FF',
+  color = '#E9A53A',
   tamano = 44,
   llena = false,
   className,
@@ -50,7 +50,7 @@ export default function Celda({
 export function Numero({
   n,
   tamano = 32,
-  color = '#A894FF',
+  color = '#E9A53A',
   className,
 }: {
   n: number | string;

@@ -62,7 +62,7 @@ export default function LanguageSwitcher({ className }: { className?: string }) 
             <span aria-hidden>{LANG_META[lng].flag}</span>
             <span className="flex-1">{LANG_META[lng].native}</span>
             <span className="tabular-nums text-[11px] uppercase text-ink-3">{lng}</span>
-            {lng === active && <Check size={14} className="text-monad-mist" aria-hidden />}
+            {lng === active && <Check size={14} className="text-honey" aria-hidden />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

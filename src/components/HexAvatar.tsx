@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-const CELL_COLORS = ['#E29A2E', '#836EF9', '#C8C3DC', '#6E7B4E', '#1B1814']; // honey · monad · sand · olive · ink
+const CELL_COLORS = ['#E29A2E', '#B4781B', '#C8C3DC', '#6E7B4E', '#1B1814']; // honey · honey oscura · sand · olive · ink
 const BASE_COLORS = ['#EFEAF8', '#F2EFFA', '#C8C3DC']; // cream · honey-soft · sand
 
 function hashSeed(seed: string): number {

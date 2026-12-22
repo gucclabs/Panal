@@ -70,8 +70,8 @@ export default function WalletPickerDialog({
                   {icon ? (
                     <img src={icon} alt="" className="size-7 rounded-md" />
                   ) : (
-                    <span className="grid size-7 place-items-center rounded-md bg-monad/20">
-                      <Wallet size={16} className="text-monad-mist" aria-hidden />
+                    <span className="grid size-7 place-items-center rounded-md bg-honey/15">
+                      <Wallet size={16} className="text-honey" aria-hidden />
                     </span>
                   )}
                   <span className="font-medium text-ink">{c.name}</span>
@@ -87,11 +87,11 @@ export default function WalletPickerDialog({
             </p>
             <p className="mt-2 text-ink-3">
               {t('wallet.alConectar')}{' '}
-              <a href="/terms" target="_blank" rel="noreferrer" className="font-medium text-monad-mist underline underline-offset-2">
+              <a href="/terms" target="_blank" rel="noreferrer" className="font-medium text-honey underline underline-offset-2">
                 {t('wallet.verTerminos')}
               </a>
               {' · '}
-              <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-monad-mist underline underline-offset-2">
+              <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-honey underline underline-offset-2">
                 {t('wallet.verPrivacidad')}
               </a>
             </p>

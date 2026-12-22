@@ -133,7 +133,7 @@ function Fila({
           <span className="ms-auto whitespace-nowrap">{fecha}</span>
         </div>
       </div>
-      <ChevronRight size={16} className="shrink-0 text-ink-3 transition-colors group-hover:text-monad-mist rtl:-scale-x-100" aria-hidden />
+      <ChevronRight size={16} className="shrink-0 text-ink-3 transition-colors group-hover:text-honey rtl:-scale-x-100" aria-hidden />
     </Link>
   );
 }

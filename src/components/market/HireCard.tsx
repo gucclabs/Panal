@@ -154,7 +154,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
             saved ? 'opcion-puesta' : 'opcion',
           )}
         >
-          <Bookmark size={14} className={cn(saved && 'fill-monad text-monad-mist')} aria-hidden />
+          <Bookmark size={14} className={cn(saved && 'fill-honey text-honey')} aria-hidden />
           {saved ? t('hireCard.saved') : t('hireCard.save')}
         </button>
         <button
@@ -168,7 +168,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       </div>
 
       <p className="con-icono mt-5 gap-2 border-t border-[rgba(183,168,252,.12)] pt-4 text-[0.8125rem] leading-[1.5] text-ink-2">
-        <Shield size={15} className="text-monad-mist" aria-hidden />
+        <Shield size={15} className="text-honey" aria-hidden />
         {t('hireCard.escrowNote')}
       </p>
     </motion.aside>

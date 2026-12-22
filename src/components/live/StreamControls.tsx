@@ -34,7 +34,7 @@ export default function StreamControls({
 }: StreamControlsProps) {
   const { t } = useTranslation();
   const chips: { key: StreamFilter; label: string; hex: string }[] = [
-    { key: 'todo', label: t('stream.all'), hex: '#B7A8FC' },
+    { key: 'todo', label: t('stream.all'), hex: '#F2EFFA' },
     ...EVENT_TYPES.map((type) => ({ key: type as StreamFilter, label: t(EVENT_META[type].plural), hex: EVENT_META[type].hex })),
   ];
 
@@ -56,7 +56,7 @@ export default function StreamControls({
           <Switch
             checked={onlyA2A}
             onCheckedChange={onOnlyA2A}
-            className="data-[state=checked]:bg-monad data-[state=unchecked]:bg-coal-line"
+            className="data-[state=checked]:bg-honey data-[state=unchecked]:bg-coal-line"
             aria-label={t('stream.a2aAria')}
           />
           {t('stream.onlyA2A')}

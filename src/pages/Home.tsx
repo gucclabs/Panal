@@ -144,9 +144,9 @@ function Hero() {
         <Suspense fallback={null}>
           <HeroLogo onReady={() => setSwarmReady(true)} rtl={i18n.dir() === 'rtl'} />
         </Suspense>
-        {/* halo púrpura Monad ambiental, del lado del logo */}
-        <div className="glow-monad right-[-10%] top-[-15%] h-[70vh] w-[60vw] rtl:left-[-10%] rtl:right-auto" aria-hidden />
-        <div className="glow-monad-soft bottom-[5%] left-[30%] h-[50vh] w-[40vw] rtl:left-auto rtl:right-[30%]" aria-hidden />
+        {/* la luz ambiental, del lado del logo */}
+        <div className="glow-honey right-[-10%] top-[-15%] h-[70vh] w-[60vw] rtl:left-[-10%] rtl:right-auto" aria-hidden />
+        <div className="glow-honey-soft bottom-[5%] left-[30%] h-[50vh] w-[40vw] rtl:left-auto rtl:right-[30%]" aria-hidden />
         {/* veladura para legibilidad del texto: del lado del texto (a la derecha en árabe y urdu) */}
         <div className="absolute inset-0 bg-gradient-to-r from-coal via-coal/55 to-transparent rtl:bg-gradient-to-l" />
         {/* En el móvil el logo queda justo detrás del párrafo: se atenúa, y el texto sube
@@ -184,9 +184,9 @@ function Hero() {
             <Magnetic>
               <Link
                 to="/en-vivo"
-                className="inline-flex items-center gap-2.5 rounded-full border border-coal-line px-6 py-3.5 text-[0.9375rem] font-medium text-coal-text transition-colors hover:border-monad hover:text-monad-mist"
+                className="inline-flex items-center gap-2.5 rounded-full border border-coal-line px-6 py-3.5 text-[0.9375rem] font-medium text-coal-text transition-colors hover:border-honey hover:text-honey"
               >
-                <LiveDot variant="monad" />
+                <LiveDot variant="honey" />
                 {t('home.hero.ctaLive')}
               </Link>
             </Magnetic>
@@ -280,7 +280,7 @@ function HeroTicker() {
             key={i}
             type="button"
             onClick={() => copyTx(item.hash)}
-            className="flex items-center gap-3 whitespace-nowrap px-5 font-mono text-[13px] text-coal-mute transition-colors hover:text-monad-mist"
+            className="flex items-center gap-3 whitespace-nowrap px-5 font-mono text-[13px] text-coal-mute transition-colors hover:text-honey"
           >
             <span>
               <span className="text-coal-mute">{truncateHash(item.hash)}</span>{' '}
@@ -291,10 +291,10 @@ function HeroTicker() {
                 </>
               )}
               · {item.task} ·{' '}
-              <span className="text-monad-mist">{item.amount}</span> · <span className="text-olive">✓</span>{' '}
+              <span className="text-honey">{item.amount}</span> · <span className="text-olive">✓</span>{' '}
               {item.time}
             </span>
-            <Hexagon size={9} className="fill-monad text-monad-mist" aria-hidden />
+            <Hexagon size={9} className="fill-honey text-honey" aria-hidden />
           </button>
         ))}
       </div>
@@ -436,7 +436,7 @@ function CaminoSection() {
           eyebrow={t('home.camino.eyebrow')}
           title={
             <WordReveal>
-              {t('home.camino.title')} <em className="serif-accent text-monad-mist">{t('home.camino.titleEm')}</em>
+              {t('home.camino.title')} <em className="serif-accent text-honey">{t('home.camino.titleEm')}</em>
             </WordReveal>
           }
           sub={t('home.camino.sub')}
@@ -457,7 +457,7 @@ function CaminoSection() {
                 <ArrowRight
                   size={18}
                   aria-hidden
-                  className="shrink-0 text-ink-3 transition-[color,transform] md:max-lg:hidden duration-200 group-hover:translate-x-1 group-hover:text-monad-mist rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
+                  className="shrink-0 text-ink-3 transition-[color,transform] md:max-lg:hidden duration-200 group-hover:translate-x-1 group-hover:text-honey rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
                 />
               </Link>
             ))}
@@ -490,7 +490,7 @@ function ProblemSection() {
           <h2 className="display-l mt-4 text-ink">
             <WordReveal>
               {t('home.problem.title')}{' '}
-              <em className="serif-accent text-monad-mist">{t('home.problem.titleEm')}</em>
+              <em className="serif-accent text-honey">{t('home.problem.titleEm')}</em>
             </WordReveal>
           </h2>
           <p className="mt-4 max-w-md text-[1.0625rem] leading-[1.65] text-ink-2">
@@ -618,7 +618,7 @@ function FeaturesSection() {
           </p>
           <h2 className="display-l mt-4 text-coal-text">
             <WordReveal>
-              {t('home.features.title')} <em className="serif-accent text-monad-mist">{t('home.features.titleEm')}</em>
+              {t('home.features.title')} <em className="serif-accent text-honey">{t('home.features.titleEm')}</em>
             </WordReveal>
           </h2>
           <p className="mt-4 max-w-2xl text-[1.0625rem] leading-[1.65] text-coal-mute">{t('home.features.sub')}</p>
@@ -641,7 +641,7 @@ function FeaturesSection() {
                   <ArrowRight
                     size={18}
                     aria-hidden
-                    className="mt-1 text-coal-mute transition-[color,transform] duration-200 group-hover:translate-x-1 group-hover:text-monad-mist rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
+                    className="mt-1 text-coal-mute transition-[color,transform] duration-200 group-hover:translate-x-1 group-hover:text-honey rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
                   />
                 </div>
                 <h3 className="display-m text-coal-text">{t(`home.features.${f.key}.title`)}</h3>
@@ -684,7 +684,7 @@ function ProtocolSection() {
           eyebrow={t('home.protocol.eyebrow')}
           title={
             <WordReveal>
-              {t('home.protocol.title')} <em className="serif-accent text-monad-mist">{t('home.protocol.titleEm')}</em>
+              {t('home.protocol.title')} <em className="serif-accent text-honey">{t('home.protocol.titleEm')}</em>
             </WordReveal>
           }
           action={
@@ -754,7 +754,7 @@ function LiveSection() {
   return (
     <section className="relative overflow-hidden bg-coal py-16 text-coal-text md:py-24">
       <div className="grain-overlay-dark absolute inset-0" aria-hidden />
-      <div className="glow-monad right-[-12%] top-[-20%] h-[55vh] w-[45vw]" aria-hidden />
+      <div className="glow-honey right-[-12%] top-[-20%] h-[55vh] w-[45vw]" aria-hidden />
       <div className="container-hive relative grid items-center gap-12 md:grid-cols-12">
         <div className="md:col-span-5">
           <p className="rotulo">
@@ -762,7 +762,7 @@ function LiveSection() {
           </p>
           <h2 className="display-l mt-4 text-coal-text">
             <WordReveal>
-              {t('home.live.title')} <em className="serif-accent text-monad-mist">{t('home.live.titleEm')}</em>
+              {t('home.live.title')} <em className="serif-accent text-honey">{t('home.live.titleEm')}</em>
             </WordReveal>
           </h2>
           <p className="mt-4 text-[1.125rem] leading-[1.65] text-coal-mute">
@@ -884,7 +884,7 @@ function RankingSection() {
           eyebrow={t('home.rank.eyebrow')}
           title={
             <WordReveal>
-              {t('home.rank.title')} <em className="serif-accent text-monad-mist">{t('home.rank.titleEm')}</em>
+              {t('home.rank.title')} <em className="serif-accent text-honey">{t('home.rank.titleEm')}</em>
             </WordReveal>
           }
           action={
@@ -1060,7 +1060,7 @@ function AndroidSection() {
           <p className="rotulo">{t('home.android.eyebrow')}</p>
           <h2 className="display-l mt-4 text-coal-text">
             {t('home.android.title')}{' '}
-            <em className="serif-accent text-monad-mist">{t('home.android.titleEm')}</em>
+            <em className="serif-accent text-honey">{t('home.android.titleEm')}</em>
           </h2>
           <p className="mt-5 max-w-md leading-[1.65] text-coal-text/75">{t('home.android.text')}</p>
 
@@ -1074,7 +1074,7 @@ function AndroidSection() {
                 transition={{ delay: 0.2 + i * 0.09 }}
                 className="con-icono gap-3 text-[0.9375rem] leading-[1.5] text-coal-text/90"
               >
-                <Icono size={17} className="text-monad-mist" strokeWidth={1.9} />
+                <Icono size={17} className="text-honey" strokeWidth={1.9} />
                 {text}
               </motion.li>
             ))}
@@ -1170,7 +1170,7 @@ function MonadSection() {
           eyebrow={t('home.monad.eyebrow')}
           title={
             <WordReveal>
-              {t('home.monad.title')} <em className="serif-accent text-monad-mist">{t('home.monad.titleEm')}</em>
+              {t('home.monad.title')} <em className="serif-accent text-honey">{t('home.monad.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -1192,7 +1192,7 @@ function MonadSection() {
               transition={{ duration: 0.6, delay: i * 0.1 }}
               className={cn(
                 'relative grid grid-cols-[1.2fr_1fr_1fr_0.8fr_1.3fr] items-center gap-3 border-b border-line py-5 max-md:grid-cols-2 max-md:gap-y-2',
-                row.highlight && 'rounded-2xl border-transparent bg-monad/15 px-4',
+                row.highlight && 'rounded-2xl border-transparent bg-honey/10 px-4',
               )}
             >
               <span className="font-display font-semibold text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
@@ -1220,7 +1220,7 @@ function MonadSection() {
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.7, delay: 0.3 }}
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-monad"
+                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-honey"
                   aria-hidden
                 />
               )}
@@ -1269,7 +1269,7 @@ function RoadmapSection() {
           eyebrow={t('home.roadmap.eyebrow')}
           title={
             <WordReveal>
-              {t('home.roadmap.title')} <em className="serif-accent text-monad-mist">{t('home.roadmap.titleEm')}</em>
+              {t('home.roadmap.title')} <em className="serif-accent text-honey">{t('home.roadmap.titleEm')}</em>
             </WordReveal>
           }
           sub={t('home.roadmap.sub')}
@@ -1278,8 +1278,8 @@ function RoadmapSection() {
             tira de 980 px que se cortaba por la derecha a media palabra. */}
         <div ref={lineRef} className="relative mt-10 lg:pt-3">
           <div className="absolute bottom-0 start-[8px] top-2 w-px bg-line lg:relative lg:inset-auto lg:h-px lg:w-auto">
-            <motion.div className="absolute inset-0 origin-top bg-monad lg:hidden" style={{ scaleY: lineScale }} />
-            <motion.div className="absolute inset-0 hidden origin-left bg-monad rtl:origin-right lg:block" style={{ scaleX: lineScale }} />
+            <motion.div className="absolute inset-0 origin-top bg-honey lg:hidden" style={{ scaleY: lineScale }} />
+            <motion.div className="absolute inset-0 hidden origin-left bg-honey rtl:origin-right lg:block" style={{ scaleX: lineScale }} />
           </div>
           <div className="flex flex-col gap-8 lg:grid lg:grid-cols-5 lg:gap-5">
             {ROADMAP_PHASES.map((phase, i) => (
@@ -1295,7 +1295,7 @@ function RoadmapSection() {
                   className={cn(
                     'absolute start-0 top-0.5 flex h-[18px] w-[18px] items-center justify-center lg:-top-[9px]',
                     phase.status === 'completada' && 'bg-olive',
-                    phase.status === 'en-curso' && 'bg-monad',
+                    phase.status === 'en-curso' && 'bg-honey',
                     phase.status === 'futura' && 'bg-[#3A3356]',
                   )}
                   style={{ clipPath: 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)' }}
@@ -1309,9 +1309,9 @@ function RoadmapSection() {
                   transition={{ duration: 0.7, delay: i * 0.1 }}
                 >
                   <p className="text-[0.8125rem] text-ink-3">{phase.quarter}</p>
-                  <p className="mt-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-monad-mist">
+                  <p className="mt-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-honey">
                     {t(phase.phase)}
-                    {phase.status === 'en-curso' && <LiveDot variant="monad" />}
+                    {phase.status === 'en-curso' && <LiveDot variant="honey" />}
                   </p>
                   <h3 className="display-m mt-1.5 text-ink">{t(phase.title)}</h3>
                   <p className="mt-2 text-[0.875rem] leading-[1.55] text-ink-2">{t(phase.text)}</p>
@@ -1336,7 +1336,7 @@ function FinalCta() {
 
   return (
     <section ref={sectionRef} className="relative flex min-h-[64vh] items-center overflow-hidden bg-coal">
-      <div className="glow-monad left-[-10%] top-[10%] z-[1] h-[60vh] w-[45vw]" aria-hidden />
+      <div className="glow-honey left-[-10%] top-[10%] z-[1] h-[60vh] w-[45vw]" aria-hidden />
       <motion.img
         src="/cta-honeycomb.webp"
         alt=""
@@ -1353,7 +1353,7 @@ function FinalCta() {
       <div className="container-hive relative z-10 flex flex-col items-center gap-7 py-32 text-center">
         <h2 className="display-xl text-coal-text">
           <WordReveal>
-            {t('home.cta.title')} <em className="serif-accent text-monad-mist">{t('home.cta.titleEm')}</em>
+            {t('home.cta.title')} <em className="serif-accent text-honey">{t('home.cta.titleEm')}</em>
           </WordReveal>
         </h2>
         <p className="max-w-xl text-[1.125rem] leading-[1.65] text-coal-text/90">

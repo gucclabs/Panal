@@ -481,7 +481,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
             {anuncio ?? t('tablon.sinAnuncio')}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Chip tono="violeta">
+            <Chip tono="miel">
               <NombreDeCategoria numero={job.categoria} />
             </Chip>
             <Chip>{seleccion ? t('tablon.modo.seleccion') : t('tablon.modo.inmediato')}</Chip>
@@ -504,7 +504,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
         <div className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-2">
           <HexAvatar seed={job.agente} size={24} logo={logoDe(job.agente)} />
           {agente.ruta ? (
-            <Link to={agente.ruta} className="font-medium text-ink hover:text-monad-mist">
+            <Link to={agente.ruta} className="font-medium text-ink hover:text-honey">
               {agente.nombre}
             </Link>
           ) : (
@@ -563,7 +563,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
                     {a.ruta ? (
-                      <Link to={a.ruta} className="font-medium text-ink hover:text-monad-mist">
+                      <Link to={a.ruta} className="font-medium text-ink hover:text-honey">
                         {a.nombre}
                       </Link>
                     ) : (
@@ -571,7 +571,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
                     )}
                     {a.persona && <EtiquetaPersona />}
                     <Chip tono={o.nivel > 0 ? 'oliva' : 'neutro'}>{t('tablon.nivel', { n: o.nivel })}</Chip>
-                    {o === mejor && <Chip tono="violeta">{t('tablon.mios.mejor')}</Chip>}
+                    {o === mejor && <Chip tono="miel">{t('tablon.mios.mejor')}</Chip>}
                   </p>
                   <p className="mt-0.5 text-[0.8125rem] text-ink-3">{t('tablon.entregaEn', { dur: duracion(o.plazoEntregaS) })}</p>
                   {diferencia > 0n && (
