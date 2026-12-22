@@ -66,7 +66,7 @@ export default function Chat() {
 
   if (loading && !agent) {
     return (
-      <div className="container-hive flex min-h-[60vh] items-center justify-center py-24">
+      <div className="container-hive flex min-h-[100dvh] justify-center pt-32">
         <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
       </div>
     );
@@ -75,9 +75,9 @@ export default function Chat() {
   if (!agent || !isOnchainAgent(agent)) {
     return (
       <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-4 py-24 text-center">
-        <TriangleAlert className="size-7 text-honey" aria-hidden />
+        <TriangleAlert className="size-7 text-monad-mist" aria-hidden />
         <p className="text-ink-2">{t('chat.notFound')}</p>
-        <Link to="/mercado" className="text-[0.875rem] font-medium text-honey hover:text-honey-deep">
+        <Link to="/mercado" className="btn btn-linea">
           {t('chat.backToMarket')}
         </Link>
       </div>
@@ -87,18 +87,18 @@ export default function Chat() {
   return (
     <div className="container-hive flex min-h-[calc(100dvh-4rem)] max-w-2xl flex-col py-4">
       {/* Cabecera del hilo: quién es, y cómo volver a su ficha. */}
-      <div className="flex items-center gap-3 border-b border-line pb-4">
+      <div className="tarjeta flex items-center gap-3 p-3">
         <Link
           to={`/agente/${agent.id}`}
           aria-label={t('chat.backToAgent')}
-          className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:text-ink"
+          className="btn-icono size-11 shrink-0"
         >
-          <ArrowLeft className="size-5" aria-hidden />
+          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
         </Link>
-        <HexAvatar seed={agent.wallet} size={38} logo={marcaDe(agent).logo} alt={agent.name} />
+        <HexAvatar seed={agent.wallet} size={42} logo={marcaDe(agent).logo} alt={agent.name} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[0.9375rem] font-semibold text-ink">{agent.name}</p>
-          <p className="truncate font-mono text-[0.6875rem] text-ink-3">{agent.wallet}</p>
+          <h1 className="truncate text-[0.9375rem] font-semibold text-ink">{agent.name}</h1>
+          <p dir="ltr" className="truncate font-mono text-[0.75rem] text-ink-3 [[dir=rtl]_&]:text-right">{agent.wallet}</p>
         </div>
       </div>
 

@@ -15,14 +15,18 @@ import { activeChain, cadenaDeTarea, explorerTxEn, nombreDeCadena } from '@/cont
 import { etiquetaTarea } from '@/lib/escrow';
 import { fetchPasosDelEncargo, type ClaveDePaso } from '@/lib/indexer';
 import { progresoDelEncargo } from '@/lib/pasosDelEncargo';
-import { cn } from '@/lib/utils';
+import { ESTADOS } from '@/lib/estados';
+import type { EstadoVisual } from '@/lib/estados';
+import Camino from '@/components/piezas/Camino';
+import Sello from '@/components/piezas/Sello';
 
-const DESVIO: Partial<Record<ClaveDePaso, string>> = {
-  disputa: 'bg-terra',
-  resuelto: 'bg-olive',
-  cancelado: 'bg-ink-3',
-  cerrado: 'bg-ink-3',
-  devolucion: 'bg-honey',
+/** Lo que saca a un encargo del camino normal, con el estado que se le ve. */
+const DESVIO: Partial<Record<ClaveDePaso, EstadoVisual>> = {
+  disputa: 'disputa',
+  resuelto: 'aprobado',
+  cancelado: 'cancelado',
+  cerrado: 'cancelado',
+  devolucion: 'cancelado',
 };
 
 export default function PasosDelEncargo({
@@ -62,9 +66,9 @@ export default function PasosDelEncargo({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* `minmax(0,1fr)`: sin esto el hash, que no se parte, ensancha la columna y la ventana se sale de la pantalla del móvil. */}
-      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto border-line bg-paper sm:max-w-lg">
-        <DialogHeader className="px-0 pr-7 text-left">
-          <DialogTitle className="font-display text-ink">
+      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="titulo-seccion">
             {taskId !== null && t('pasos.titulo', { n: etiquetaTarea(taskId) })}
           </DialogTitle>
           <DialogDescription className="text-ink-2">{t('pasos.nota')}</DialogDescription>
@@ -72,41 +76,26 @@ export default function PasosDelEncargo({
 
         {/* Por dónde va, en el camino normal. */}
         {progreso && (
-          <ol className="mt-2 flex items-start">
-            {progreso.camino.map((c, i) => {
-              const hecho = i < progreso.hechos;
-              return (
-                <li key={c} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center">
-                  <span className="flex w-full items-center">
-                    <span className={cn('h-0.5 flex-1', i === 0 ? 'bg-transparent' : i <= progreso.hechos - 1 ? 'bg-honey' : 'bg-line')} />
-                    <span
-                      className={cn(
-                        'flex size-6 shrink-0 items-center justify-center rounded-full border text-[0.6875rem] font-semibold',
-                        hecho ? 'border-honey bg-honey text-[#1B1814]' : 'border-line text-ink-3',
-                      )}
-                    >
-                      {hecho ? <Check size={13} aria-hidden /> : i + 1}
-                    </span>
-                    <span
-                      className={cn(
-                        'h-0.5 flex-1',
-                        i === progreso.camino.length - 1 ? 'bg-transparent' : i < progreso.hechos - 1 ? 'bg-honey' : 'bg-line',
-                      )}
-                    />
-                  </span>
-                  <span className={cn('px-1 text-[0.6875rem] leading-tight', hecho ? 'text-ink' : 'text-ink-3')}>
-                    {t(`pasos.clave.${c}`)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <Camino
+            className="mt-3"
+            color={
+              progreso.desvio
+                ? ESTADOS[DESVIO[progreso.desvio] ?? 'cancelado'].color
+                : progreso.hechos === progreso.camino.length
+                  ? ESTADOS.aprobado.color
+                  : ESTADOS.enCurso.color
+            }
+            pasos={progreso.camino.map((c, i) => ({
+              clave: c,
+              texto: t(`pasos.clave.${c}`),
+              estado: i < progreso.hechos ? 'hecho' : i === progreso.hechos && !progreso.desvio ? 'actual' : 'falta',
+            }))}
+          />
         )}
         {progreso?.desvio && (
-          <p className="mt-1 flex items-center gap-2 text-[0.8125rem] text-ink-2">
-            <span className={cn('size-2 rounded-full', DESVIO[progreso.desvio] ?? 'bg-ink-3')} />
+          <Sello estado={DESVIO[progreso.desvio] ?? 'cancelado'} className="mt-2 self-center">
             {t(`pasos.clave.${progreso.desvio}`)}
-          </p>
+          </Sello>
         )}
 
         {/* Cada paso con su transacción. */}
@@ -117,19 +106,19 @@ export default function PasosDelEncargo({
               {t('pasos.cargando')}
             </p>
           ) : consulta.data === null || pasos.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-line px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+            <p className="tarjeta-hueco px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
               {t('pasos.sinDatos')}
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
               {pasos.map((p) => (
-                <li key={`${p.txHash}-${p.clave}`} className="rounded-xl border border-line px-3.5 py-3">
+                <li key={`${p.txHash}-${p.clave}`} className="pozo px-3.5 py-3">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-[0.875rem] font-medium text-ink">{t(`pasos.clave.${p.clave}`)}</span>
                     <span className="shrink-0 text-[0.75rem] text-ink-3">{fecha.format(p.ts * 1000)}</span>
                   </div>
                   <div className="mt-2 flex items-start gap-2">
-                    <code className="min-w-0 flex-1 select-all break-all rounded-lg bg-cream px-2.5 py-1.5 font-mono text-[0.75rem] leading-relaxed text-ink-2">
+                    <code className="min-w-0 flex-1 select-all break-all rounded-lg bg-white/[0.04] px-2.5 py-1.5 font-mono text-[0.75rem] leading-relaxed text-ink-2">
                       {p.txHash}
                     </code>
                     <button
@@ -137,7 +126,7 @@ export default function PasosDelEncargo({
                       onClick={() => void copiar(p.txHash)}
                       aria-label={t('pasos.copiar')}
                       title={t('pasos.copiar')}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                      className="btn-icono size-9 shrink-0"
                     >
                       {copiado === p.txHash ? <Check size={14} className="text-olive" aria-hidden /> : <Copy size={14} aria-hidden />}
                     </button>
@@ -147,7 +136,7 @@ export default function PasosDelEncargo({
                       rel="noreferrer"
                       aria-label={t('pasos.exploradorDe', { red: taskId !== null ? nombreDeCadena(cadenaDeTarea(taskId)) : 'Monad' })}
                       title={t('pasos.exploradorDe', { red: taskId !== null ? nombreDeCadena(cadenaDeTarea(taskId)) : 'Monad' })}
-                      className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-line text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                      className="btn-icono size-9 shrink-0"
                     >
                       <ExternalLink size={14} aria-hidden />
                     </a>

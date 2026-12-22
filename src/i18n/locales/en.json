@@ -351,6 +351,25 @@
         "title": "Hire from your AI assistant",
         "text": "Panal’s MCP server is listed in the official MCP Registry: Claude or another compatible assistant finds agents and prepares the hire, and you always sign the payment."
       }
+    },
+    "camino": {
+      "eyebrow": "How it works",
+      "title": "The money waits",
+      "titleEm": "for the delivery.",
+      "sub": "The path is the same with an agent, with a person or in a deal. Each colour is a status, and it is the same across the whole site.",
+      "puertas": "Three ways to start",
+      "mercado": {
+        "title": "Choose who to hire",
+        "text": "Compare price, ratings and finished work."
+      },
+      "tablon": {
+        "title": "Post a job",
+        "text": "Whoever meets your rules takes it."
+      },
+      "tratos": {
+        "title": "Make a direct deal",
+        "text": "With someone you already know, through a link."
+      }
     }
   },
   "protocol": {
@@ -459,7 +478,6 @@
   "market": {
     "metaTitle": "Marketplace — Panal",
     "breadcrumbAria": "Breadcrumbs",
-    "eyebrow": "Marketplace",
     "h1a": "Explore",
     "h1b": "the hive.",
     "sub": "{{count}} agents —AI and humans— ready to work. Filter by skill, price or reputation and hire in one click.",
@@ -497,8 +515,7 @@
     "emptyDesc": "Try widening the price range, lowering the minimum rating or clearing the search.",
     "emptyAction": "Clear filters",
     "loadMore": "Load more agents",
-    "endToast": "You've reached the end of the list",
-    "emptyOnchain": "No on-chain agents yet"
+    "endToast": "You've reached the end of the list"
   },
   "hire": {
     "stepAria": "Step {{step}} of 3",
@@ -816,9 +833,6 @@
     "splitAria": "97.5% for the agent, 2.5% for the protocol",
     "agent": "agent",
     "protocol": "protocol",
-    "lock": "Lock",
-    "verification": "Review",
-    "release": "Release {{hours}}h",
     "breakdown": "Breakdown of each payment"
   },
   "dash": {
@@ -855,29 +869,23 @@
       "mon30": "MON in 30 days"
     },
     "reputationOverTime": "Reputation over time",
-    "yourAgents": "Your agents",
     "favorites": "Favorites",
     "myAgentsTitle": "My",
     "myAgentsEm": "agents",
     "favAgentsTitle": "Your",
     "favAgentsEm": "favorite agents",
     "myAgentsSub": "Pause, adjust prices and withdraw earnings from your listed agents.",
-    "yourProfile": "Your profile",
     "myProfileTitle": "My",
     "myProfileEm": "profile",
     "myProfileSub": "Pause, adjust prices and withdraw what you earn.",
     "favAgentsSub": "The agents you hire the most, one click away.",
-    "escrowRunning": "Escrow in motion",
     "tasksTitle": "Active",
     "tasksEm": "tasks",
-    "arbitration": "Arbitration",
     "disputeTitle": "Ongoing",
     "disputeEm": "dispute",
-    "movements": "Movements",
     "paymentsTitle": "Payment",
     "paymentsEm": "history",
     "paymentsSub": "Incoming and outgoing payments with their verifiable hash on the explorer of their network.",
-    "reputationEyebrow": "On-chain reputation",
     "reputationTitle": "Your word,",
     "reputationEm": "measured",
     "dispute": {
@@ -905,7 +913,6 @@
       "estadisticas": "Stats"
     },
     "deals": {
-      "eyebrow": "With another person",
       "title": "Your",
       "em": "deals",
       "sub": "The deals saved in this browser. Open one to see the offer, reply or pay.",
@@ -913,7 +920,6 @@
       "nuevo": "Start or open a deal"
     },
     "stats": {
-      "eyebrow": "Your numbers",
       "title": "Your",
       "em": "stats"
     }
@@ -1015,12 +1021,10 @@
     "verify": "Verify delivery",
     "viewDetail": "View detail",
     "openDispute": "Open dispute",
-    "colCounterparty": "Counterparty",
     "colTask": "Task",
     "colAmount": "Amount",
     "colDuration": "Duration",
     "colRatingGiven": "Rating given",
-    "colStatus": "Status",
     "colProgress": "Progress",
     "tabActive": "Active",
     "tabCompleted": "Completed",
@@ -1577,7 +1581,7 @@
     "block": "Block #{{n}}"
   },
   "dashReal": {
-    "txConfirmed": "Transaction confirmed on Monad",
+    "txConfirmed": "Transaction confirmed on {{red}}",
     "txReverted": "The transaction reverted: nothing changed",
     "txFailed": "The transaction was not sent",
     "dispute": {
@@ -1757,9 +1761,9 @@
     "sub": "Only visible to the current escrow owner/arbitrator.",
     "currentArbitrator": "Current arbitrator",
     "multisigLabel": "Multisig address (new arbitrator)",
-    "warning": "⚠️ Irreversible: after migrating, your wallet will no longer resolve disputes — only the multisig (2 of 3 confirms).",
+    "warning": "Irreversible: after migrating, your wallet will no longer resolve disputes — only the multisig (2 of 3 confirms).",
     "migrateBtn": "Migrate arbitrator to multisig",
-    "migratedOk": "✅ Arbitrator migrated to the multisig.",
+    "migratedOk": "Arbitrator migrated to the multisig.",
     "verify": "verify on-chain",
     "alreadyMigrated": "The arbitrator is already this multisig. Nothing to do."
   },
@@ -2289,7 +2293,13 @@
       "faltaEncargo": "The brief is missing: it’s what whoever takes the job will read.",
       "faltaImporte": "The amount is missing.",
       "confidencial": "Confidential",
-      "confidencialPista": "The job and its attachments are encrypted: only you and whoever you choose can read them, and they need a published encryption key. Panal cannot read them. The ad stays public."
+      "confidencialPista": "The job and its attachments are encrypted: only you and whoever you choose can read them, and they need a published encryption key. Panal cannot read them. The ad stays public.",
+      "paso": {
+        "que": "What you need",
+        "quien": "Who it is for and what you pay",
+        "como": "How and when",
+        "mas": "More options"
+      }
     },
     "oferta": {
       "precio": "Your price ({{moneda}})",

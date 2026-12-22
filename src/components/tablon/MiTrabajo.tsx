@@ -56,9 +56,10 @@ import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave
 import { cn } from '@/lib/utils';
 import { numeroVisible, versionDeTarea } from '@/lib/escrow';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
+import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
 import PactoYPlazo from './PactoYPlazo';
-import { Chip, Girando, Importe, NombreDeCategoria } from './comun';
+import { Chip, Girando, Importe, NombreDeCategoria, PuntoDelEncargo } from './comun';
 import { BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, CAMPO, cantidad, useDuracion, useFecha } from './util';
 
 const ABIERTA = 0;
@@ -108,10 +109,10 @@ export default function MiTrabajo({
 
   if (!esAgente) {
     return (
-      <section className="rounded-2xl border border-line bg-cream p-6">
+      <section className="tarjeta p-6">
         <p className="text-[0.9375rem] leading-relaxed text-ink-2">
           {t('tablon.paraCoger')}{' '}
-          <Link to="/dashboard" className="font-medium text-honey-deep underline decoration-dotted underline-offset-4">
+          <Link to="/dashboard" className="enlace">
             {t('tablon.paraCogerEnlace')}
           </Link>
         </p>
@@ -122,7 +123,7 @@ export default function MiTrabajo({
   return (
     <section className="flex min-w-0 flex-col gap-6">
       {situacion && (
-        <div className="grid gap-3 rounded-2xl border border-line bg-paper p-5 shadow-card sm:grid-cols-4">
+        <div className="tarjeta grid grid-cols-2 gap-x-6 gap-y-4 p-5 sm:grid-cols-4">
           <Dato titulo={t('tablon.trabajo.nivel')} valor={String(situacion.nivel)} />
           {situacion.nivel === 0 ? (
             <Dato titulo={t('tablon.trabajo.novato')} valor={`${situacion.novatoLibres}`} pista={t('tablon.trabajo.novatoPista')} />
@@ -142,7 +143,7 @@ export default function MiTrabajo({
       {situacion && <Categorias actuales={situacion.categorias} cadena={cadena} />}
 
       <div>
-        <h2 className="display-s text-ink">{t('tablon.trabajo.asignados', { n: asignados.length })}</h2>
+        <TituloConCuenta>{t('tablon.trabajo.asignados', { n: asignados.length })}</TituloConCuenta>
         {asignados.length === 0 ? (
           <p className="mt-4 text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.trabajo.sinAsignados')}</p>
         ) : (
@@ -156,16 +157,16 @@ export default function MiTrabajo({
 
       {conOferta.length > 0 && (
         <div>
-          <h2 className="display-s text-ink">{t('tablon.trabajo.ofertas', { n: conOferta.length })}</h2>
+          <TituloConCuenta>{t('tablon.trabajo.ofertas', { n: conOferta.length })}</TituloConCuenta>
           <ul className="mt-5 flex flex-col gap-3">
             {conOferta.map((j) => {
               const o = datos.ofertas.get(j.id.toString())!.find((x) => x.agente.toLowerCase() === yoLc)!;
               const finOfertas = j.publicadoEn + j.ventanaOfertasS;
               const clave = `retirar:${j.id.toString()}`;
               return (
-                <li key={j.id.toString()} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper px-5 py-4">
+                <li key={j.id.toString()} className="flex flex-wrap items-center gap-3 tarjeta px-5 py-4">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.875rem] text-ink">{datos.anuncios.get(j.id.toString()) ?? `#${j.id.toString()}`}</p>
+                    <p className="truncate text-[0.875rem] text-ink">{datos.anuncios.get(j.id.toString()) ?? `#${numeroVisible(j.id)}`}</p>
                     <p className="mt-1 text-[0.75rem] text-ink-3">
                       {t('tablon.tuOferta', { n: cantidad(o.precio, j.moneda), moneda: simboloDe(j.moneda, cadenaDeTarea(j.id)), dur: duracion(o.plazoEntregaS) })}
                       {' · '}
@@ -194,14 +195,14 @@ export default function MiTrabajo({
 
       {cerrados.length > 0 && (
         <div>
-          <h2 className="display-s text-ink">{t('tablon.trabajo.cerrados')}</h2>
+          <h2 className="titulo-seccion">{t('tablon.trabajo.cerrados')}</h2>
           <ul className="mt-5 flex flex-col gap-2">
             {cerrados.map((j) => {
               const tarea = datos.tareas.get(j.escrowTaskId.toString());
               return (
-                <li key={j.id.toString()} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-[0.8125rem]">
-                  <span className="min-w-0 flex-1 truncate text-ink-2">{datos.anuncios.get(j.id.toString()) ?? `#${j.id.toString()}`}</span>
-                  <Importe wei={j.importe} moneda={j.moneda} className="text-[0.8125rem]" enLinea />
+                <li key={j.id.toString()} className="flex flex-wrap items-center justify-between gap-3 pozo px-4 py-3 text-[0.8125rem]">
+                  <span className="min-w-0 flex-1 truncate text-ink-2">{datos.anuncios.get(j.id.toString()) ?? `#${numeroVisible(j.id)}`}</span>
+                  <Importe wei={j.importe} moneda={j.moneda} cadena={cadenaDeTarea(j.id)} className="text-[0.8125rem]" enLinea />
                   <Chip tono={tarea?.estado === 2 ? 'oliva' : 'terra'}>
                     {tarea?.estado === 2 ? t('tablon.trabajo.cobrado') : t('tablon.trabajo.noCobrado')}
                   </Chip>
@@ -211,7 +212,7 @@ export default function MiTrabajo({
           </ul>
           <p className="mt-3 text-[0.75rem] leading-relaxed text-ink-3">
             {t('tablon.trabajo.retirar')}{' '}
-            <Link to="/dashboard#pagos" className="text-honey-deep underline decoration-dotted underline-offset-4">
+            <Link to="/dashboard#pagos" className="enlace">
               {t('tablon.trabajo.retirarEnlace')}
             </Link>
           </p>
@@ -223,10 +224,10 @@ export default function MiTrabajo({
 
 function Dato({ titulo, valor, pista, mal }: { titulo: string; valor: string; pista?: string; mal?: boolean }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{titulo}</span>
-      <span className={cn('font-mono text-[1.25rem] font-semibold', mal ? 'text-terra' : 'text-ink')}>{valor}</span>
-      {pista && <span className="text-[0.6875rem] leading-snug text-ink-3">{pista}</span>}
+    <div className="flex min-w-0 flex-col">
+      <span className={cn('font-display text-[1.5rem] font-bold leading-tight tabular-nums', mal ? 'text-terra' : 'text-ink')}>{valor}</span>
+      <span className="mt-0.5 text-[0.8125rem] leading-snug text-ink-3">{titulo}</span>
+      {pista && <span className="mt-0.5 text-[0.75rem] leading-snug text-ink-3">{pista}</span>}
     </div>
   );
 }
@@ -253,7 +254,7 @@ function Categorias({ actuales, cadena }: { actuales: number[]; cadena: number }
     });
 
   return (
-    <div className="rounded-2xl border border-line bg-paper p-5">
+    <div className="tarjeta p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-[0.9375rem] font-semibold text-ink">{t('tablon.trabajo.categorias')}</h3>
         <span className="text-[0.75rem] text-ink-3">{t('tablon.trabajo.categoriasCuenta', { n: lista.length, max: MAX_CATEGORIAS })}</span>
@@ -272,8 +273,8 @@ function Categorias({ actuales, cadena }: { actuales: number[]; cadena: number }
               aria-pressed={on}
               disabled={!on && lista.length >= MAX_CATEGORIAS}
               className={cn(
-                'rounded-full border px-3 py-1 text-[0.75rem] font-medium transition-colors disabled:opacity-40',
-                on ? 'border-honey bg-honey-soft text-honey-deep' : 'border-line text-ink-2 hover:border-honey',
+                'min-h-[36px] rounded-full border px-3 py-1 text-[0.8125rem] font-medium transition-colors disabled:opacity-40',
+                on ? 'opcion-puesta' : 'opcion',
               )}
             >
               {t(`tablon.cat.${c}`)}
@@ -419,14 +420,14 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
   }
 
   return (
-    <li className="rounded-2xl border border-line bg-paper p-5 shadow-card">
+    <li className="tarjeta p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-[1.55] text-ink">
             {datos.anuncios.get(id) ?? t('tablon.sinAnuncio')}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Chip tono="miel">
+            <Chip tono="violeta">
               <NombreDeCategoria numero={job.categoria} />
             </Chip>
             {confidencial && (
@@ -437,15 +438,16 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
                 </span>
               </Chip>
             )}
-            <span className="font-mono text-[12px] text-ink-3">
+            <span className="text-[0.8125rem] text-ink-3">
               #{numeroVisible(job.id)} · {t('tablon.trabajo.tarea', { id: numeroVisible(job.escrowTaskId) })}
             </span>
           </div>
         </div>
-        <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.9375rem] font-semibold" />
+        <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.0625rem] font-bold" />
       </div>
 
-      <p className={cn('mt-3 text-[0.8125rem] leading-relaxed', tarea?.estado === ABIERTA && !puedeEntregar ? 'text-terra' : 'text-ink-2')}>{estado}</p>
+      <PuntoDelEncargo job={job} tarea={tarea} />
+      <p className={cn('mt-3 text-[0.875rem] leading-relaxed', tarea?.estado === ABIERTA && !puedeEntregar ? 'text-terra' : 'text-ink-2')}>{estado}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {encargo === null && (
@@ -476,7 +478,7 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
         )}
       </div>
       {puedeRechazar && rechazando && (
-        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-terra/40 bg-cream p-4">
+        <div className="tarjeta-terra mt-3 flex flex-col gap-3 p-4">
           <p className="text-[0.8125rem] leading-relaxed text-ink-2">{t('tablon.trabajo.rechazarAviso')}</p>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={rechazar} disabled={ocupado !== null} className={BOTON_PELIGRO}>
@@ -499,8 +501,8 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
       {error && <p className="mt-3 text-[0.8125rem] text-terra">{error}</p>}
 
       {encargo !== null && (
-        <div className="mt-4 rounded-xl border border-line bg-cream p-4">
-          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('tablon.trabajo.elEncargo')}</p>
+        <div className="mt-4 pozo p-4">
+          <p className="text-[0.8125rem] font-semibold text-ink-3">{t('tablon.trabajo.elEncargo')}</p>
           <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
             {stripFilesManifest(encargo)}
           </p>

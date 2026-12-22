@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Compass } from 'lucide-react';
+import Celda from '@/components/piezas/Celda';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
@@ -65,18 +66,18 @@ function AlMercado() {
 function NoEncontrada() {
   const { t } = useTranslation();
   return (
-    <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-5 py-32 text-center">
-      <p className="eyebrow text-ink-3">Panal</p>
-      <h1 className="display-l text-ink">{t('common.notFound')}</h1>
+    <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-5 py-20 text-center">
+      <Celda Icono={Compass} tamano={84} />
+      <h1 className="titulo-pagina">{t('common.notFound')}</h1>
       <p className="max-w-md leading-relaxed text-ink-2">{t('common.notFoundText')}</p>
       <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
-        <Link to="/" className="btn-monad group inline-flex px-6 py-3 text-[0.9375rem] font-semibold">
+        <Link to="/" className="btn btn-miel group">
           {t('common.goHome')}
           <ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" />
         </Link>
         <Link
           to="/mercado"
-          className="inline-flex items-center rounded-full border border-line px-6 py-3 text-[0.9375rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+          className="btn btn-linea"
         >
           {t('home.hero.ctaMarket')}
         </Link>

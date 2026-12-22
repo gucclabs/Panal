@@ -6,6 +6,7 @@ import { ArrowRight, Bot } from 'lucide-react';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import { useTranslation } from 'react-i18next';
+import Celda, { Numero } from '@/components/piezas/Celda';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -50,28 +51,28 @@ export default function DisputesSection() {
   );
 
   return (
-    <section className="border-t border-line bg-paper py-24 md:py-32">
+    <section className="border-t border-line bg-paper py-16 md:py-24">
       <div className="container-hive">
         <SectionHeader
           eyebrow={t('disputes.eyebrow')}
           title={
             <WordReveal>
-              {t('disputes.title')} <em className="serif-accent text-honey-deep">{t('disputes.titleEm')}</em>
+              {t('disputes.title')} <em className="serif-accent text-monad-mist">{t('disputes.titleEm')}</em>
             </WordReveal>
           }
         />
 
-        <div ref={flowRef} className="mt-14 flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-0">
+        <div ref={flowRef} className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-0">
           {DISPUTE_STEPS.map((step, i) => (
             <Fragment key={step.n}>
-              <div className="dispute-card flex-1 rounded-2xl border border-line bg-paper p-6 shadow-card transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-honey hover:shadow-card-hover">
-                <span className="font-mono text-[12px] font-semibold text-honey-deep">{step.n}</span>
-                <h3 className="mt-3 font-display text-[1.1rem] font-semibold text-ink">{t(step.title)}</h3>
+              <div className="dispute-card tarjeta flex-1 p-5">
+                <Numero n={Number(step.n)} tamano={38} />
+                <h3 className="mt-3 titulo-ficha">{t(step.title)}</h3>
                 <p className="mt-2 text-[0.875rem] leading-[1.6] text-ink-2">{t(step.text)}</p>
               </div>
               {i < DISPUTE_STEPS.length - 1 && (
                 <div className="dispute-arrow flex items-center justify-center py-1 text-ink-3 lg:px-2 lg:py-0" aria-hidden>
-                  <ArrowRight size={20} className="max-lg:rotate-90" />
+                  <ArrowRight size={20} className="max-lg:rotate-90 lg:rtl:-scale-x-100" />
                 </div>
               )}
             </Fragment>
@@ -79,10 +80,8 @@ export default function DisputesSection() {
         </div>
 
         <Reveal className="mt-10">
-          <div className="flex max-w-3xl gap-4 rounded-2xl border border-honey/40 bg-honey-soft p-6">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-paper/70">
-              <Bot size={18} className="text-honey-deep" aria-hidden />
-            </span>
+          <div className="pozo flex max-w-3xl items-start gap-4 p-5">
+            <Celda Icono={Bot} tamano={40} className="shrink-0" />
             <p className="text-[0.9375rem] leading-[1.65] text-ink-2">
               {t('disputes.note')}
             </p>

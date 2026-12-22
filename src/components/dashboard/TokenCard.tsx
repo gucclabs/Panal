@@ -7,6 +7,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Celda from '@/components/piezas/Celda';
 import { Check, Copy, ExternalLink, Hexagon, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useReadContract, useWatchAsset } from 'wagmi';
@@ -73,17 +74,15 @@ export default function TokenCard() {
   const short = `${PANAL_TOKEN_ADDRESS.slice(0, 8)}…${PANAL_TOKEN_ADDRESS.slice(-6)}`;
 
   return (
-    <div className="ring-glow-monad flex flex-col gap-5 rounded-2xl border border-monad/30 bg-coal-2 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+    <div className="tarjeta flex flex-col gap-5 p-5 md:flex-row md:items-center md:justify-between md:p-6">
       {/* Identidad + supply + balance */}
       <div className="flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-monad/15">
-          <Hexagon size={20} className="fill-honey text-honey" aria-hidden />
-        </span>
+        <Celda Icono={Hexagon} tamano={44} llena />
         <div className="flex flex-col gap-1.5">
           <p className="font-display text-[1.05rem] font-semibold text-coal-text">
             $PANAL <span className="font-body text-[0.8125rem] font-normal text-coal-mute">· {t('token.official')}</span>
           </p>
-          <p className="font-mono text-[12px] text-coal-mute">
+          <p className="text-[0.8125rem] text-coal-mute">
             {t('token.supply')}: <span className="text-coal-text">{supply !== undefined ? compact(Number(formatUnits(supply, 18))) : '…'}</span>
             {connected && (
               <>
@@ -105,7 +104,7 @@ export default function TokenCard() {
               type="button"
               onClick={copy}
               aria-label={t('token.copy')}
-              className="inline-flex items-center justify-center rounded-full border border-coal-line p-1.5 text-coal-mute transition-colors hover:border-monad hover:text-monad-mist"
+              className="btn-icono h-8 w-8"
             >
               {copied ? <Check size={11} className="text-olive" /> : <Copy size={11} />}
             </button>
@@ -118,7 +117,7 @@ export default function TokenCard() {
         type="button"
         onClick={addToWallet}
         disabled={watching}
-        className="btn-monad inline-flex w-full items-center justify-center gap-2 px-5 py-2.5 text-[0.875rem] font-semibold disabled:opacity-50 md:w-auto"
+        className="btn btn-violeta w-full md:w-auto"
       >
         {watching ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} aria-hidden />}
         {t('token.addToWallet')}

@@ -7,14 +7,14 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Smartphone } from 'lucide-react';
+import { ExternalLink, Smartphone, Wallet } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import Celda from '@/components/piezas/Celda';
 
 export interface InstallWalletDialogProps {
   open: boolean;
@@ -34,13 +34,11 @@ export default function InstallWalletDialog({ open, onOpenChange }: InstallWalle
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
         <div className="flex flex-col items-center gap-5 px-7 py-9 text-center">
-          <div className="grid size-20 place-items-center rounded-2xl bg-honey/15">
-            <img src="/logo.svg" alt="" className="size-12" />
-          </div>
+          <Celda Icono={Wallet} tamano={64} />
           <div className="space-y-2">
-            <DialogTitle className="font-display text-2xl font-semibold text-ink">
+            <DialogTitle className="titulo-seccion">
               {t('wallet.needWallet')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">
@@ -50,49 +48,47 @@ export default function InstallWalletDialog({ open, onOpenChange }: InstallWalle
           <div className="flex w-full flex-col gap-3">
             {IS_MOBILE ? (
               <>
-                <Button
-                  size="lg"
-                  className="w-full gap-2"
+                <button
+                  type="button"
+                  className="btn btn-l btn-miel w-full"
                   onClick={() =>
                     openExternal(`https://metamask.app.link/dapp/${window.location.host}`)
                   }
                 >
-                  <Smartphone className="size-4" />
+                  <Smartphone className="size-4" aria-hidden />
                   {t('wallet.openInMetamask')}
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full gap-2"
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-l btn-linea w-full"
                   onClick={() =>
                     openExternal(
                       `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(window.location.href)}`,
                     )
                   }
                 >
-                  <Smartphone className="size-4" />
+                  <Smartphone className="size-4" aria-hidden />
                   {t('wallet.openInTrust')}
-                </Button>
+                </button>
               </>
             ) : (
               <>
-                <Button
-                  size="lg"
-                  className="w-full gap-2"
+                <button
+                  type="button"
+                  className="btn btn-l btn-miel w-full"
                   onClick={() => openExternal('https://metamask.io/download')}
                 >
-                  <ExternalLink className="size-4" />
+                  <ExternalLink className="size-4" aria-hidden />
                   {t('wallet.installMetamask')}
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full gap-2"
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-l btn-linea w-full"
                   onClick={() => openExternal('https://trustwallet.com/download')}
                 >
-                  <ExternalLink className="size-4" />
+                  <ExternalLink className="size-4" aria-hidden />
                   {t('wallet.installTrust')}
-                </Button>
+                </button>
               </>
             )}
           </div>

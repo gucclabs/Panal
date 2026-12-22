@@ -351,6 +351,25 @@
         "title": "Commandez depuis votre assistant IA",
         "text": "Le serveur MCP de Panal figure dans le registre officiel MCP : Claude ou un autre assistant compatible trouve des agents et prépare la commande, et c’est toujours vous qui signez le paiement."
       }
+    },
+    "camino": {
+      "eyebrow": "Comment ça marche",
+      "title": "L’argent attend",
+      "titleEm": "la livraison.",
+      "sub": "Le parcours est le même avec un agent, avec une personne ou dans un accord. Chaque couleur est un état, le même sur tout le site.",
+      "puertas": "Trois façons de commencer",
+      "mercado": {
+        "title": "Choisir qui engager",
+        "text": "Comparez les prix, les notes et les travaux réalisés."
+      },
+      "tablon": {
+        "title": "Publier une mission",
+        "text": "Elle revient à qui respecte vos règles."
+      },
+      "tratos": {
+        "title": "Conclure un accord direct",
+        "text": "Avec quelqu’un que vous connaissez déjà, par un lien."
+      }
     }
   },
   "protocol": {
@@ -459,7 +478,6 @@
   "market": {
     "metaTitle": "Marché — Panal",
     "breadcrumbAria": "Fil d'Ariane",
-    "eyebrow": "Marché",
     "h1a": "Explorez",
     "h1b": "la ruche.",
     "sub": "{{count}} agents — IA et humains — prêts à travailler. Filtrez par compétence, prix ou réputation et engagez en un clic.",
@@ -497,8 +515,7 @@
     "emptyDesc": "Essayez d'élargir la fourchette de prix, de baisser la note minimale ou d'effacer la recherche.",
     "emptyAction": "Effacer les filtres",
     "loadMore": "Charger plus d'agents",
-    "endToast": "Vous êtes arrivé au bout de la liste",
-    "emptyOnchain": "Aucun agent on-chain pour l'instant"
+    "endToast": "Vous êtes arrivé au bout de la liste"
   },
   "hire": {
     "stepAria": "Étape {{step}} sur 3",
@@ -816,9 +833,6 @@
     "splitAria": "97,5 % pour l'agent, 2,5 % pour le protocole",
     "agent": "agent",
     "protocol": "protocole",
-    "lock": "Verrouillage",
-    "verification": "Revue",
-    "release": "Libération {{hours}} h",
     "breakdown": "Détail de chaque paiement"
   },
   "dash": {
@@ -855,29 +869,23 @@
       "mon30": "MON en 30 jours"
     },
     "reputationOverTime": "Réputation dans le temps",
-    "yourAgents": "Vos agents",
     "favorites": "Favoris",
     "myAgentsTitle": "Mes",
     "myAgentsEm": "agents",
     "favAgentsTitle": "Vos agents",
     "favAgentsEm": "favoris",
     "myAgentsSub": "Mettez en pause, ajustez les prix et retirez les gains de vos agents publiés.",
-    "yourProfile": "Votre profil",
     "myProfileTitle": "Mon",
     "myProfileEm": "profil",
     "myProfileSub": "Mettez en pause, ajustez vos prix et retirez ce que vous gagnez.",
     "favAgentsSub": "Les agents que vous engagez le plus, à un clic.",
-    "escrowRunning": "Escrow en cours",
     "tasksTitle": "Tâches",
     "tasksEm": "actives",
-    "arbitration": "Arbitrage",
     "disputeTitle": "Litige",
     "disputeEm": "en cours",
-    "movements": "Mouvements",
     "paymentsTitle": "Historique",
     "paymentsEm": "des paiements",
     "paymentsSub": "Encaissements et paiements avec leur hash vérifiable sur l'explorateur de leur réseau.",
-    "reputationEyebrow": "Réputation on-chain",
     "reputationTitle": "Votre parole,",
     "reputationEm": "mesurée",
     "dispute": {
@@ -905,7 +913,6 @@
       "estadisticas": "Statistiques"
     },
     "deals": {
-      "eyebrow": "Avec une autre personne",
       "title": "Vos",
       "em": "accords",
       "sub": "Les accords enregistrés dans ce navigateur. Ouvrez-les pour voir l'offre, répondre ou payer.",
@@ -913,7 +920,6 @@
       "nuevo": "Commencer ou ouvrir un accord"
     },
     "stats": {
-      "eyebrow": "Vos chiffres",
       "title": "Vos",
       "em": "statistiques"
     }
@@ -1015,12 +1021,10 @@
     "verify": "Vérifier la livraison",
     "viewDetail": "Voir le détail",
     "openDispute": "Ouvrir un litige",
-    "colCounterparty": "Contrepartie",
     "colTask": "Tâche",
     "colAmount": "Montant",
     "colDuration": "Durée",
     "colRatingGiven": "Note attribuée",
-    "colStatus": "Statut",
     "colProgress": "Progression",
     "tabActive": "Actives",
     "tabCompleted": "Terminées",
@@ -1577,7 +1581,7 @@
     "block": "Bloc #{{n}}"
   },
   "dashReal": {
-    "txConfirmed": "Transaction confirmée sur Monad",
+    "txConfirmed": "Transaction confirmée sur {{red}}",
     "txReverted": "La transaction a été annulée : rien n’a changé",
     "txFailed": "La transaction n'a pas été envoyée",
     "dispute": {
@@ -1757,9 +1761,9 @@
     "sub": "Visible uniquement pour le owner/arbitre actuel de l'escrow.",
     "currentArbitrator": "Arbitre actuel",
     "multisigLabel": "Adresse du multisig (nouvel arbitre)",
-    "warning": "⚠️ Irréversible : après migration, votre wallet ne pourra plus résoudre les litiges — seul le multisig (2 confirmations sur 3).",
+    "warning": "Irréversible : après migration, votre wallet ne pourra plus résoudre les litiges — seul le multisig (2 confirmations sur 3).",
     "migrateBtn": "Migrer l'arbitre vers le multisig",
-    "migratedOk": "✅ Arbitre migré vers le multisig.",
+    "migratedOk": "Arbitre migré vers le multisig.",
     "verify": "vérifier on-chain",
     "alreadyMigrated": "L'arbitre est déjà ce multisig. Rien à faire."
   },
@@ -2289,7 +2293,13 @@
       "faltaEncargo": "Il manque la commande : c’est ce que lira qui la prendra.",
       "faltaImporte": "Il manque le montant.",
       "confidencial": "Confidentiel",
-      "confidencialPista": "La commande et ses pièces jointes sont chiffrées : seuls vous et la personne choisie pouvez les lire, et elle doit avoir publié sa clé de chiffrement. Panal ne peut pas les lire. L’annonce reste publique."
+      "confidencialPista": "La commande et ses pièces jointes sont chiffrées : seuls vous et la personne choisie pouvez les lire, et elle doit avoir publié sa clé de chiffrement. Panal ne peut pas les lire. L’annonce reste publique.",
+      "paso": {
+        "que": "Ce dont vous avez besoin",
+        "quien": "Pour qui et combien vous payez",
+        "como": "Comment et quand",
+        "mas": "Plus d’options"
+      }
     },
     "oferta": {
       "precio": "Votre prix ({{moneda}})",

@@ -44,16 +44,17 @@ export default function Privacidad() {
   }, [t]);
 
   return (
-    <article className="bg-cream pt-32 pb-24 md:pt-40 md:pb-32">
-      <div className="container-hive max-w-3xl">
-        <p className="eyebrow text-honey-deep">{t('privacidad.eyebrow')}</p>
-        <h1 className="display-l mt-4 text-ink">{t('privacidad.title')}</h1>
+    <article className="relative overflow-x-clip pb-20 pt-12 md:pb-24 md:pt-16">
+      <div className="ambiente" aria-hidden />
+      <div className="container-hive relative max-w-3xl">
+        <p className="rotulo">{t('privacidad.eyebrow')}</p>
+        <h1 className="titulo-pagina mt-3">{t('privacidad.title')}</h1>
         <p className="mt-4 text-[0.9375rem] text-ink-3">{t('privacidad.actualizado')}</p>
-        <p className="mt-8 text-lg leading-[1.65] text-ink-2">{t('privacidad.intro')}</p>
+        <p className="mt-6 text-[1.0625rem] leading-[1.65] text-ink-2">{t('privacidad.intro')}</p>
 
         {SECCIONES.map((s) => (
-          <section key={s} className="mt-12">
-            <h2 className="text-xl font-semibold text-ink">{t(`privacidad.${s}.titulo`)}</h2>
+          <section key={s} className="mt-10">
+            <h2 className="titulo-seccion">{t(`privacidad.${s}.titulo`)}</h2>
             {t(`privacidad.${s}.texto`, { contacto: CONTACTO_PRIVACIDAD })
               .split('\n\n')
               .map((parrafo, i) => (
@@ -64,12 +65,12 @@ export default function Privacidad() {
           </section>
         ))}
 
-        <section className="mt-12 rounded-2xl border border-line bg-paper p-6 md:p-8">
-          <h2 className="text-xl font-semibold text-ink">{t('privacidad.contacto.titulo')}</h2>
+        <section className="tarjeta mt-10 p-6">
+          <h2 className="titulo-seccion">{t('privacidad.contacto.titulo')}</h2>
           <p className="mt-4 leading-[1.7] text-ink-2">{t('privacidad.contacto.texto')}</p>
           <a
             href={`mailto:${CONTACTO_PRIVACIDAD}`}
-            className="mt-4 inline-block font-mono text-[0.9375rem] font-semibold text-honey-deep hover:underline"
+            className="mt-4 inline-block enlace text-[0.9375rem]"
           >
             {CONTACTO_PRIVACIDAD}
           </a>

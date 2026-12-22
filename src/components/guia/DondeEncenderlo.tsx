@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, Cloud, Laptop } from 'lucide-react';
 import Bloque from '@/components/guia/Bloque';
 import { cn } from '@/lib/utils';
+import { Numero } from '@/components/piezas/Celda';
 
 /**
  * Dónde encender el agente: en un servidor en la nube o en la máquina propia.
@@ -154,7 +155,7 @@ function MaquinaPropia() {
 
   return (
     <div className="mt-10 max-w-3xl">
-      <div role="tablist" aria-label={t('guia.servidor.local.sistema')} className="inline-flex rounded-full border border-coal-line bg-coal-2 p-1">
+      <div role="tablist" aria-label={t('guia.servidor.local.sistema')} className="segmentos inline-flex">
         {SISTEMAS.map((s) => (
           <button
             key={s}
@@ -164,7 +165,7 @@ function MaquinaPropia() {
             onClick={() => setSistema(s)}
             className={cn(
               'rounded-full px-4 py-1.5 text-[0.875rem] font-semibold transition-colors',
-              sistema === s ? 'bg-honey text-[#1B1814]' : 'text-coal-text/75 hover:text-honey',
+              sistema === s ? 'segmento-puesto text-ink' : 'text-ink-2 hover:text-ink',
             )}
           >
             {t(`guia.servidor.local.so.${s}`)}
@@ -178,12 +179,7 @@ function MaquinaPropia() {
           const nota = paso.nota?.[sistema];
           return (
             <li key={paso.texto} className="grid gap-4 md:grid-cols-[auto_1fr] md:gap-6">
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-honey/40 font-mono text-[0.875rem] text-honey"
-                aria-hidden
-              >
-                {i + 1}
-              </span>
+              <Numero n={i + 1} tamano={36} />
               <div className="min-w-0">
                 <p className="leading-[1.65] text-coal-text/80">{t(paso.texto)}</p>
                 <Bloque codigo={codigo} lenguaje="sh" className="mt-4" />
@@ -204,7 +200,7 @@ export default function DondeEncenderlo() {
   return (
     <section id="servidor" className="scroll-mt-24 border-t border-coal-line bg-coal py-24 text-coal-text md:py-28">
       <div className="container-hive">
-        <p className="eyebrow text-honey">{t('guia.servidor.eyebrow')}</p>
+        <p className="rotulo">{t('guia.servidor.eyebrow')}</p>
         <h2 className="display-l mt-4 max-w-2xl text-coal-text">{t('guia.servidor.title')}</h2>
         <p className="mt-5 max-w-2xl leading-[1.65] text-coal-text/75">{t('guia.servidor.text')}</p>
 
@@ -226,14 +222,14 @@ export default function DondeEncenderlo() {
               aria-selected={opcion === id}
               onClick={() => setOpcion(id)}
               className={cn(
-                'flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors',
+                'flex flex-col items-start gap-1.5 rounded-xl border p-4 text-start transition-colors',
                 opcion === id
-                  ? 'border-honey bg-honey/[0.08]'
-                  : 'border-coal-line bg-coal-2 hover:border-honey/50',
+                  ? 'opcion-puesta'
+                  : 'border-coal-line bg-coal-2 hover:border-monad/60',
               )}
             >
               <span className="flex items-center gap-2 font-semibold text-coal-text">
-                <Icono size={16} className="text-honey" strokeWidth={1.9} />
+                <Icono size={16} className="text-monad-mist" strokeWidth={1.9} />
                 {t(`guia.servidor.${id}.titulo`)}
               </span>
               <span className="text-[0.875rem] leading-[1.45] text-coal-mute">{t(`guia.servidor.${id}.sub`)}</span>
@@ -246,12 +242,7 @@ export default function DondeEncenderlo() {
         <ol role="tabpanel" hidden={opcion === 'local'} className="mt-10 flex max-w-3xl flex-col gap-9">
           {PASOS[opcion].map((paso, i) => (
             <li key={paso.texto} className="grid gap-4 md:grid-cols-[auto_1fr] md:gap-6">
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-honey/40 font-mono text-[0.875rem] text-honey"
-                aria-hidden
-              >
-                {i + 1}
-              </span>
+              <Numero n={i + 1} tamano={36} />
               <div className="min-w-0">
                 <p className="leading-[1.65] text-coal-text/80">{t(paso.texto)}</p>
                 {paso.codigo && <Bloque codigo={paso.codigo} lenguaje={paso.lenguaje} className="mt-4" />}
@@ -262,15 +253,15 @@ export default function DondeEncenderlo() {
 
         {opcion === 'local' && (
           <p className="mt-8 flex max-w-3xl items-start gap-2.5 text-[0.9375rem] leading-[1.55] text-coal-text/75">
-            <AlertTriangle size={16} className="mt-[3px] shrink-0 text-honey/80" strokeWidth={1.9} />
+            <AlertTriangle size={16} className="mt-[3px] shrink-0 text-monad-mist" strokeWidth={1.9} />
             {t('guia.servidor.local.aviso')}
           </p>
         )}
 
         <div className="mt-14 max-w-3xl">
-          <div className="rounded-xl border border-honey/40 bg-honey/[0.07] p-6">
+          <div className="tarjeta-terra p-6">
             <p className="flex items-center gap-2 font-semibold text-coal-text">
-              <AlertTriangle size={16} className="text-honey" strokeWidth={2} />
+              <AlertTriangle size={16} className="text-monad-mist" strokeWidth={2} />
               {t('guia.servidor.evitar.titulo')}
             </p>
             <ul className="mt-3 flex flex-col gap-3">

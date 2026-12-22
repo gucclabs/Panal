@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
-import { ArrowUpRight, Hexagon } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
 import StatBlock from '@/components/StatBlock';
 import ContractChip from '@/components/protocol/ContractChip';
@@ -70,16 +70,16 @@ function ProtocolHero() {
   );
 
   return (
-    <section ref={sectionRef} className="bg-paper pb-20 pt-32">
-      <div className="container-hive flex flex-col items-center text-center">
-        <p className="proto-eyebrow eyebrow flex items-center gap-2 text-ink-3">
-          <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
+    <section ref={sectionRef} className="relative overflow-hidden pb-14 pt-14 md:pb-16 md:pt-20">
+      <div className="ambiente" aria-hidden />
+      <div className="container-hive relative flex flex-col items-center text-center">
+        <p className="rotulo proto-eyebrow">
           {t('protocolPage.hero.eyebrow')}
         </p>
 
         <h1 className="display-xl mt-6 text-ink">
           <span className="proto-h1-line block">{t('protocolPage.hero.title1')}</span>
-          <span className="proto-h1-line serif-accent block text-honey-deep">{t('protocolPage.hero.title2')}</span>
+          <span className="proto-h1-line serif-accent block text-monad-mist">{t('protocolPage.hero.title2')}</span>
         </h1>
 
         <p className="proto-sub mt-6 max-w-2xl text-[1.125rem] leading-[1.65] text-ink-2">
@@ -87,14 +87,14 @@ function ProtocolHero() {
         </p>
 
         {/* Chips de contratos */}
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-8 flex max-w-5xl flex-wrap items-center justify-center gap-2.5">
           {CONTRACTS.map((c) => (
             <ContractChip key={c.id} contract={c} className="proto-chip" />
           ))}
         </div>
 
         {/* Mini-stats */}
-        <div className="mt-14 flex flex-wrap items-start justify-center gap-x-14 gap-y-8">
+        <div className="mt-10 flex flex-wrap items-start justify-center gap-x-14 gap-y-6">
           <StatBlock value={2.5} decimals={1} suffix="%" label={t('protocolPage.hero.statFee')} className="proto-stat items-center" />
           <StatBlock value={72} suffix="h" label="Auto-release" className="proto-stat items-center" />
           <StatBlock value={2} label={t('protocolPage.hero.statSignatures')} className="proto-stat items-center" />
@@ -110,20 +110,19 @@ function ProtocolHero() {
 function FinalCta() {
   const { t } = useTranslation();
   return (
-    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-24 md:py-32">
+    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-24">
       <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
       <div className="glow-monad left-[20%] top-[-20%] h-[420px] w-[520px]" aria-hidden />
-      <div className="glow-honey right-[10%] bottom-[-30%] h-[320px] w-[420px]" aria-hidden />
       <div className="container-hive relative flex flex-col items-center text-center">
         <h2 className="display-l max-w-3xl text-balance text-coal-text">
           <WordReveal>
-            {t('protocolPage.cta.title1')} <em className="serif-accent text-honey">{t('protocolPage.cta.title2')}</em> {t('protocolPage.cta.title3')}
+            {t('protocolPage.cta.title1')} <em className="serif-accent text-monad-mist">{t('protocolPage.cta.title2')}</em> {t('protocolPage.cta.title3')}
           </WordReveal>
         </h2>
         <Reveal stagger className="mt-10 flex flex-wrap items-center justify-center gap-4">
           <Link
             to="/mercado"
-            className="rounded-full bg-honey px-7 py-3.5 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-honey-deep hover:text-paper"
+            className="btn btn-l btn-miel"
           >
             {t('home.hero.ctaMarket')}
           </Link>
@@ -131,13 +130,13 @@ function FinalCta() {
             href="https://monadvision.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-coal-line px-7 py-3.5 text-[0.9375rem] font-semibold text-coal-text transition-colors hover:border-honey hover:text-honey"
+            className="btn btn-l btn-linea"
           >
             {t('protocolPage.cta.viewContracts')}
             <ArrowUpRight size={16} aria-hidden />
           </a>
         </Reveal>
-        <p className="mt-8 font-mono text-[12px] text-coal-mute">Chain ID 143 · rpc.monad.xyz</p>
+        <p className="mt-8 text-[0.8125rem] text-coal-mute">Chain ID 143 · rpc.monad.xyz</p>
       </div>
     </section>
   );

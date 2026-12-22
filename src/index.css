@@ -1,8 +1,12 @@
 
-/* Guard global contra scroll horizontal (móvil) — clip preserva position:sticky */
-html, body { overflow-x: clip; }
+/* Guard global contra scroll horizontal (móvil) — clip preserva position:sticky.
+   En la raíz de la app y no en <html>: puesto ahí, el `overflow: hidden` que un
+   menú o una ventana ponen en <body> al abrirse ya no bloqueaba la página, sino
+   que hacía de <body> la caja que se desplaza. La cabecera y la barra del
+   mercado desaparecían, y el menú de ordenar se abría fuera de la pantalla. */
+body, #root { overflow-x: clip; }
 @supports not (overflow: clip) {
-  html, body { overflow-x: hidden; }
+  body { overflow-x: hidden; }
 }
 
 @tailwind base;
@@ -49,6 +53,43 @@ html, body { overflow-x: clip; }
 
   html {
     scroll-behavior: smooth;
+    /* La página es oscura siempre: así lo que dibuja el navegador (la lista de
+       un desplegable, la barra de un deslizador, un campo autorrellenado) sale
+       también oscuro. */
+    color-scheme: dark;
+  }
+
+  /* Las opciones de un desplegable toman el fondo del campo, que deja ver lo de
+     debajo: en Windows la lista salía con letra clara sobre fondo claro. */
+  option,
+  optgroup {
+    background-color: #1a1726;
+    color: #f2effa;
+  }
+
+  /* El iPhone acerca la página entera al tocar un campo con letra de menos de
+     16 px, y la deja acercada. Solo ahí: `-webkit-touch-callout` no existe en
+     ningún otro navegador. */
+  @supports (-webkit-touch-callout: none) {
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+
+  /* La flecha de los desplegables. La del sistema sale pegada al borde; esta
+     lleva el mismo aire que el texto por el otro lado. */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b7a8fc' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    background-size: 14px 14px;
+    padding-inline-end: 2.2rem !important;
+  }
+  [dir='rtl'] select {
+    background-position-x: 0.8rem;
   }
 
   /* Un teléfono con el «Sitio de escritorio» de Chrome (lib/escritorioEnMovil.ts):
@@ -121,20 +162,46 @@ html, body { overflow-x: clip; }
   }
   .display-l {
     @apply font-display font-bold;
-    font-size: clamp(2.4rem, 5vw, 3.9rem);
-    line-height: 1;
+    font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+    line-height: 1.04;
     letter-spacing: -0.03em;
   }
   .display-m {
     @apply font-display font-semibold;
-    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
-    line-height: 1.15;
+    font-size: clamp(1.25rem, 1.9vw, 1.5rem);
+    line-height: 1.2;
     letter-spacing: -0.015em;
+  }
+  /* El título de una página de trabajo. Los de portada son `display-l`. */
+  .titulo-pagina {
+    @apply font-display font-bold text-ink;
+    font-size: clamp(1.875rem, 4vw, 2.75rem);
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+  }
+  /* Y el de una sección donde se TRABAJA (el panel, el tablón, los tratos).
+     Ahí lo grande es el encargo, no el nombre del apartado. */
+  .titulo-seccion {
+    @apply font-display font-semibold text-ink;
+    font-size: clamp(1.375rem, 2vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .titulo-ficha {
+    @apply font-display font-semibold text-ink;
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  /* Separar las letras parte las palabras en árabe y en urdu, donde van unidas. */
+  [dir='rtl'] .rotulo,
+  [dir='rtl'] .eyebrow {
+    letter-spacing: 0;
   }
   .eyebrow {
     @apply font-sans text-xs font-semibold uppercase;
-    letter-spacing: 0.16em;
-    line-height: 1.2;
+    letter-spacing: 0.08em;
+    line-height: 1.3;
   }
   .stat-number {
     @apply font-display font-bold;
@@ -144,6 +211,531 @@ html, body { overflow-x: clip; }
   }
   .serif-accent {
     @apply font-serif italic font-normal;
+  }
+
+  /* ============================================================
+   * Las piezas de la web, las mismas que las de la app.
+   *
+   * Tres reglas que explican todo lo de abajo:
+   *
+   * 1. La miel es para lo que hay que HACER: el botón que hace avanzar y lo que
+   *    te toca a ti. Si hay miel, se puede pulsar o te está esperando.
+   * 2. El violeta es DÓNDE ESTÁS: la página abierta, la opción elegida, el
+   *    campo donde escribes, lo que está en curso.
+   * 3. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
+   *    hunde (`pozo`), no se enmarca otra vez.
+   *
+   * Van en `components`: cualquier utilidad de Tailwind puesta en el sitio
+   * (un `hidden sm:inline-flex`, un `px-6`) les gana.
+   * ============================================================ */
+  .tarjeta,
+  .tarjeta-miel,
+  .tarjeta-terra,
+  .tarjeta-oliva,
+  .tarjeta-violeta,
+  .tarjeta-hueco {
+    border-radius: 20px;
+    border: 1px solid rgba(183, 168, 252, 0.13);
+  }
+  /* Lo que lleva debajo una tarjeta. Su color es casi transparente, y donde la
+     sección tiene un dibujo detrás (la retícula de la cabecera, el panal de
+     Protocolo) las líneas se colaban y cruzaban por detrás del precio. Ahí la
+     sección dice su color en `--bajo` y la tarjeta sale opaca. Dentro de otra
+     tarjeta ya no hay dibujo que tapar. */
+  .ambiente ~ * {
+    --bajo: #121019;
+  }
+  .tarjeta > *,
+  .tarjeta-miel > *,
+  .tarjeta-terra > *,
+  .tarjeta-oliva > *,
+  .tarjeta-violeta > *,
+  .tarjeta-hueco > * {
+    --bajo: transparent;
+  }
+  .tarjeta {
+    background: linear-gradient(180deg, rgba(183, 168, 252, 0.075) 0%, rgba(183, 168, 252, 0.035) 100%), var(--bajo, transparent);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  }
+  .tarjeta-miel {
+    border-color: rgba(226, 154, 46, 0.36);
+    background: linear-gradient(160deg, rgba(226, 154, 46, 0.15) 0%, rgba(226, 154, 46, 0.05) 100%), var(--bajo, transparent);
+    box-shadow: 0 1px 0 rgba(255, 214, 140, 0.08) inset;
+  }
+  .tarjeta-terra {
+    border-color: rgba(224, 128, 90, 0.42);
+    background: linear-gradient(160deg, rgba(224, 128, 90, 0.14) 0%, rgba(224, 128, 90, 0.05) 100%), var(--bajo, transparent);
+  }
+  .tarjeta-oliva {
+    border-color: rgba(162, 185, 114, 0.38);
+    background: linear-gradient(160deg, rgba(162, 185, 114, 0.13) 0%, rgba(162, 185, 114, 0.05) 100%), var(--bajo, transparent);
+  }
+  .tarjeta-violeta {
+    border-color: rgba(131, 110, 249, 0.46);
+    background: linear-gradient(160deg, rgba(131, 110, 249, 0.2) 0%, rgba(131, 110, 249, 0.07) 100%), var(--bajo, transparent);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  }
+  /* Un sitio por llenar: no hay nada todavía, o falta algo por elegir. */
+  .tarjeta-hueco {
+    border-style: dashed;
+    border-color: rgba(183, 168, 252, 0.24);
+    background: linear-gradient(rgba(183, 168, 252, 0.025), rgba(183, 168, 252, 0.025)), var(--bajo, transparent);
+  }
+  /* La tarjeta que se abre: al pasar por encima se levanta un poco. */
+  .tarjeta-viva {
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease,
+      transform 200ms ease;
+  }
+  .tarjeta-viva:hover {
+    border-color: rgba(147, 128, 255, 0.6);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.05) inset,
+      0 18px 44px -20px rgba(131, 110, 249, 0.5);
+  }
+  /* Un recuadro DENTRO de una tarjeta. */
+  .pozo {
+    border-radius: 14px;
+    background: rgba(9, 7, 15, 0.38);
+    box-shadow: 0 0 0 1px rgba(183, 168, 252, 0.08) inset;
+  }
+
+  /* La hoja de un diálogo y la que entra por un lado. */
+  .hoja {
+    border-radius: 24px;
+    border: 1px solid rgba(183, 168, 252, 0.17);
+    background: linear-gradient(180deg, #1d192c 0%, #15121f 55%);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.05) inset,
+      0 40px 90px -30px rgba(0, 0, 0, 0.9);
+  }
+  .hoja-lado {
+    border-color: rgba(183, 168, 252, 0.17);
+    background: linear-gradient(180deg, #1b1829 0%, #14111e 60%);
+    box-shadow: 0 0 80px rgba(0, 0, 0, 0.7);
+  }
+
+  /* Un icono y su texto. El icono va a la altura de la PRIMERA línea: con
+     `items-center`, en cuanto el texto bajaba a dos —un teléfono estrecho, el
+     ruso, el francés— se quedaba flotando entre ambas. */
+  .con-icono {
+    display: flex;
+    align-items: flex-start;
+  }
+  .con-icono > svg:first-child {
+    flex-shrink: 0;
+    height: 1lh;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .btn-s {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.9375rem;
+    font-size: 0.8125rem;
+  }
+  .btn-l {
+    min-height: 3.125rem;
+    padding: 0.75rem 1.625rem;
+    font-size: 0.9375rem;
+  }
+  /* En los teléfonos estrechos (muchos Android miden 360) el texto manda sobre
+     el aire de los lados: «Contratar ahora — 1 MON» se partía en dos líneas. */
+  @media (max-width: 380px) {
+    .btn {
+      padding-inline: 0.875rem;
+    }
+    .btn-l {
+      padding-inline: 0.875rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  /* La acción que hace avanzar. Una por pantalla o por tarjeta. Sin `display`:
+     lo pone `.btn` o quien la usa. */
+  .btn-miel {
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    color: #17131f;
+    background-image: linear-gradient(120deg, #f6bf63 0%, #e9a53a 50%, #d8891d 100%);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.36) inset,
+      0 10px 26px -12px rgba(226, 154, 46, 0.65);
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease,
+      filter 200ms ease;
+  }
+  .btn-miel:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.36) inset,
+      0 16px 34px -12px rgba(226, 154, 46, 0.75);
+  }
+  .btn-miel:active {
+    transform: translateY(0);
+  }
+
+  /* La segunda opción: se ve que es un botón y no compite con la miel. */
+  .btn-linea,
+  .btn-violeta,
+  .btn-peligro,
+  .btn-peligro-linea,
+  .btn-oliva {
+    border-radius: 999px;
+    border: 1px solid;
+    transition:
+      color 180ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease;
+  }
+  .btn-linea {
+    color: #ded9ee;
+    border-color: rgba(183, 168, 252, 0.22);
+    background-color: rgba(183, 168, 252, 0.06);
+  }
+  .btn-linea:hover {
+    color: #f2effa;
+    border-color: rgba(147, 128, 255, 0.7);
+    background-color: rgba(131, 110, 249, 0.16);
+  }
+  .btn-violeta {
+    color: #e2dbff;
+    border-color: rgba(131, 110, 249, 0.6);
+    background-color: rgba(131, 110, 249, 0.22);
+  }
+  .btn-violeta:hover {
+    color: #fff;
+    border-color: rgba(147, 128, 255, 0.95);
+    background-color: rgba(131, 110, 249, 0.36);
+  }
+  .btn-oliva {
+    color: #d5e3b2;
+    border-color: rgba(162, 185, 114, 0.5);
+    background-color: rgba(162, 185, 114, 0.13);
+  }
+  .btn-oliva:hover {
+    border-color: rgba(162, 185, 114, 0.85);
+    background-color: rgba(162, 185, 114, 0.22);
+  }
+  .btn-peligro {
+    color: #fff;
+    border-color: transparent;
+    background-color: #b94e2b;
+  }
+  .btn-peligro:hover {
+    background-color: #cf603a;
+  }
+  .btn-peligro-linea {
+    color: #f0a081;
+    border-color: rgba(224, 128, 90, 0.42);
+    background-color: rgba(224, 128, 90, 0.07);
+  }
+  .btn-peligro-linea:hover {
+    color: #ffc2a9;
+    border-color: rgba(224, 128, 90, 0.8);
+    background-color: rgba(224, 128, 90, 0.16);
+  }
+  /* Apagado de verdad: ni miel desteñida ni texto que no se lee. */
+  .btn-miel:disabled,
+  .btn-miel[aria-disabled='true'],
+  .btn-linea:disabled,
+  .btn-violeta:disabled,
+  .btn-oliva:disabled,
+  .btn-peligro:disabled,
+  .btn-peligro-linea:disabled {
+    cursor: not-allowed;
+    color: #8f88aa;
+    border-color: rgba(183, 168, 252, 0.12);
+    background-color: rgba(183, 168, 252, 0.07);
+    background-image: none;
+    box-shadow: none;
+    filter: none;
+    transform: none;
+  }
+  /* El «Contratar» de una tarjeta entre muchas: de línea en reposo y de miel
+     cuando la tarjeta es la que se está mirando. En una pantalla táctil no hay
+     «pasar por encima», así que ahí va con un poco de miel desde el principio. */
+  .group:hover .btn-en-tarjeta:not(:disabled),
+  .btn-en-tarjeta:not(:disabled):hover,
+  .btn-en-tarjeta:not(:disabled):focus-visible {
+    color: #17131f;
+    border-color: transparent;
+    background-color: #e9a53a;
+  }
+  @media (hover: none) {
+    .btn-en-tarjeta:not(:disabled) {
+      color: #f4c777;
+      border-color: rgba(226, 154, 46, 0.5);
+      background-color: rgba(226, 154, 46, 0.12);
+    }
+  }
+  /* El redondo de un icono: guardar, copiar, abrir fuera. */
+  .btn-icono {
+    display: inline-flex;
+    height: 2.25rem;
+    width: 2.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: #a39cbd;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
+  }
+  .btn-icono:hover {
+    color: #d8cfff;
+    background-color: rgba(131, 110, 249, 0.18);
+  }
+
+  /* Donde se escribe. El foco, en violeta y con halo. */
+  .campo {
+    border-radius: 14px;
+    border: 1px solid rgba(183, 168, 252, 0.17);
+    background-color: rgba(9, 7, 15, 0.38);
+    color: #f2effa;
+    outline: none;
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  .campo:hover {
+    border-color: rgba(183, 168, 252, 0.3);
+  }
+  .campo:focus,
+  .campo:focus-within {
+    border-color: rgba(131, 110, 249, 0.9);
+    box-shadow: 0 0 0 3px rgba(131, 110, 249, 0.2);
+  }
+  .campo::placeholder,
+  .campo input::placeholder {
+    color: #7e779a;
+  }
+  /* El ejemplo que no cabe acaba en «…», no a media palabra. */
+  .campo:placeholder-shown,
+  .campo input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
+
+  /* Una opción entre varias, y la elegida. */
+  .opcion {
+    border: 1px solid rgba(183, 168, 252, 0.17);
+    background-color: rgba(183, 168, 252, 0.045);
+    color: #cbc6df;
+    transition:
+      color 180ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease;
+  }
+  .opcion:hover {
+    color: #f2effa;
+    border-color: rgba(147, 128, 255, 0.55);
+  }
+  .opcion-puesta,
+  .opcion-puesta:hover {
+    border: 1px solid rgba(147, 128, 255, 0.95);
+    background-color: rgba(131, 110, 249, 0.24);
+    color: #f2effa;
+  }
+  /* La letra pequeña de la opción elegida: sobre el violeta, el gris no se lee. */
+  .opcion-puesta .text-ink-3 {
+    color: #c8c3dc;
+  }
+
+  /* La barra de repartir (`piezas/Deslizador`). Se dibuja entera porque la del
+     navegador pinta de blanco la parte vacía cuando el acento es claro. La caja
+     mide más que la pista: es lo que toca el dedo. */
+  .deslizador {
+    --pista: linear-gradient(to right, #836ef9 var(--lleno, 50%), #342e4a var(--lleno, 50%));
+    display: block;
+    width: 100%;
+    height: 2rem;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border-radius: 999px;
+  }
+  [dir='rtl'] .deslizador {
+    --pista: linear-gradient(to left, #836ef9 var(--lleno, 50%), #342e4a var(--lleno, 50%));
+  }
+  .deslizador::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--pista);
+  }
+  .deslizador::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--pista);
+  }
+  .deslizador::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -7px;
+    border: 5px solid #836ef9;
+    border-radius: 999px;
+    background: #f2effa;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+  .deslizador::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: 5px solid #836ef9;
+    border-radius: 999px;
+    background: #f2effa;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    box-sizing: border-box;
+  }
+
+  /* Las pestañas de una herramienta: la caja y, dentro, la elegida. */
+  .segmentos {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 2px;
+    overflow-x: auto;
+    border-radius: 999px;
+    padding: 4px;
+    background: rgba(9, 7, 15, 0.45);
+    box-shadow: 0 0 0 1px rgba(183, 168, 252, 0.12) inset;
+  }
+  /* Una tira que se desliza de lado: sin la barra, que bajo unas pestañas
+     parecía un segundo subrayado. */
+  .segmentos,
+  .sin-barra {
+    scrollbar-width: none;
+  }
+  .segmentos::-webkit-scrollbar,
+  .sin-barra::-webkit-scrollbar {
+    display: none;
+  }
+  /* El recorrido corto en una columna estrecha (un teléfono de 360, la barra
+     lateral de la ficha entre 1024 y 1300 px): cinco nombres no caben en una
+     fila y se montaban. Van al tresbolillo, uno arriba y otro abajo, y cada
+     uno tiene el sitio de dos. */
+  .recorrido-corto {
+    container-type: inline-size;
+  }
+  @container (max-width: 325px) {
+    .recorrido-texto {
+      width: max-content;
+      font-size: 0.6875rem;
+    }
+    li:nth-child(even) > .recorrido-texto {
+      margin-top: 1.625rem;
+    }
+  }
+  .segmento-puesto {
+    background-color: rgba(131, 110, 249, 0.34);
+    box-shadow: 0 0 0 1px rgba(147, 128, 255, 0.75) inset;
+  }
+
+  /* Una etiqueta que solo informa: categoría, tipo, moneda. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    border-radius: 999px;
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    color: #cbc6df;
+    background-color: rgba(183, 168, 252, 0.1);
+  }
+
+  /* El rótulo de un apartado, con su celdilla. */
+  .rotulo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: #a39cbd;
+  }
+  .rotulo::before {
+    content: '';
+    height: 10px;
+    width: 9px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #a08dff, #6a4ff0);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  /* Un enlace dentro de un texto o al lado de un título. */
+  .enlace {
+    font-weight: 600;
+    color: #b7a8fc;
+    transition: color 180ms ease;
+  }
+  .enlace:hover {
+    color: #e2dbff;
+  }
+
+  /* Lo que se está cargando: un brillo que cruza, no un latido. */
+  .esqueleto {
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(183, 168, 252, 0.075);
+  }
+  .esqueleto::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(183, 168, 252, 0.13) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: brillo 1.5s ease-in-out infinite;
+  }
+
+  /* El fondo de la cabecera de una página: luz violeta y retícula, arriba. */
+  .ambiente {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 420px;
+    pointer-events: none;
+    background: radial-gradient(60% 90% at 82% -12%, rgba(131, 110, 249, 0.24) 0%, rgba(131, 110, 249, 0) 70%);
+  }
+  .ambiente::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='94.5' viewBox='0 0 32 54'%3E%3Cpath d='M0 9 16 0 32 9M0 9V27L16 36 32 27M16 36V54' fill='none' stroke='%23b7a8fc' stroke-opacity='.16' stroke-width='.7'/%3E%3C/svg%3E");
+    background-size: 56px 94.5px;
+    -webkit-mask-image: radial-gradient(48% 92% at 88% 0%, #000 0%, transparent 74%);
+    mask-image: radial-gradient(48% 92% at 88% 0%, #000 0%, transparent 74%);
+  }
+  /* En el teléfono la cabecera es estrecha y el dibujo caía detrás del párrafo:
+     se queda en la esquina, a la altura del título. */
+  @media (max-width: 640px) {
+    .ambiente::after {
+      -webkit-mask-image: radial-gradient(62% 30% at 100% 0%, #000 0%, transparent 100%);
+      mask-image: radial-gradient(62% 30% at 100% 0%, #000 0%, transparent 100%);
+    }
+  }
+  [dir='rtl'] .ambiente {
+    transform: scaleX(-1);
   }
 
   /* Marquee: pausa en hover (design.md §4) */
@@ -252,27 +844,6 @@ html, body { overflow-x: clip; }
     color: transparent;
   }
 
-  /* Botón primario Monad — púrpura con brillo y elevación en hover */
-  .btn-monad {
-    /* sin display: el markup decide (inline-flex/flex/hidden) para no romper
-       las utilidades responsivas hidden sm:inline-flex */
-    @apply items-center justify-center gap-2 rounded-full font-medium text-white transition-all duration-300;
-    background: linear-gradient(120deg, #836ef9 0%, #6a4ff0 55%, #5b3de8 100%);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 8px 24px -8px rgba(131, 110, 249, 0.55);
-  }
-  .btn-monad:hover {
-    background: linear-gradient(120deg, #917ffb 0%, #7a5df5 55%, #6a4ff0 100%);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 12px 32px -8px rgba(131, 110, 249, 0.75);
-    transform: translateY(-1px);
-  }
-  .btn-monad:active {
-    transform: translateY(0);
-  }
-  .btn-monad:disabled {
-    opacity: 0.7;
-    transform: none;
-  }
-
   /* Anillo luminoso púrpura en hover (tarjetas destacadas) */
   .ring-glow-monad {
     transition: box-shadow 0.35s ease, border-color 0.35s ease;
@@ -289,6 +860,65 @@ html, body { overflow-x: clip; }
     background: rgba(131, 110, 249, 0.1);
     /* Claro: la web es oscura y el violeta #6a4ff0 casi no se leía. */
     color: #b7a8fc;
+  }
+}
+
+/* Movimiento de las piezas: poco, con motivo, y solo `transform` y `opacity`. */
+@keyframes brillo {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes brotar {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+}
+@keyframes onda {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  80%,
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+.aparecer {
+  animation: aparecer 260ms ease-out backwards;
+}
+.brotar {
+  animation: brotar 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.onda {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: onda 2s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aparecer,
+  .brotar,
+  .onda,
+  .esqueleto::after {
+    animation: none;
+  }
+  .onda {
+    opacity: 0.35;
+  }
+  .btn-miel:hover,
+  .tarjeta-viva:hover {
+    transform: none;
   }
 }
 
@@ -332,6 +962,22 @@ html, body { overflow-x: clip; }
   line-height: 1.6;
 }
 
+/* El árabe lleva marcas por encima y rabos por debajo: con los renglones tan
+   juntos como en latín, los de un titular se tocaban. */
+:lang(ar) .display-xl {
+  line-height: 1.3;
+}
+:lang(ar) .display-l {
+  line-height: 1.25;
+}
+/* «Присоединяйтесь» es una sola palabra de quince letras: al tamaño de los
+   demás idiomas se salía por los dos lados de la pantalla del móvil. */
+@media (max-width: 640px) {
+  :lang(ru) .display-xl:not(.titular-portada) {
+    font-size: min(10vw, 3.25rem);
+  }
+}
+
 /* En árabe y urdu la cursiva inclina el principio de la línea en degradado
    (a la derecha) fuera de su caja, y background-clip: text lo corta: la «ا» de
    la primera palabra salía partida. Se ensancha la caja por ese lado sin mover
@@ -340,6 +986,42 @@ html, body { overflow-x: clip; }
 [dir='rtl'] .hero-h1-line.text-gradient-hive * {
   padding-inline-start: 0.14em;
   margin-inline-start: -0.14em;
+}
+/* Y por debajo, en todos los idiomas: el degradado se recorta al renglón y se
+   comía el rabo de la «j», la «q» y la «ي». */
+.hero-h1-line.text-gradient-hive,
+.hero-h1-line.text-gradient-hive * {
+  padding-bottom: 0.24em;
+  margin-bottom: -0.24em;
+}
+/* El titular de la portada, un poco más pequeño que los demás: a partir de
+   769 px el logo va a su derecha, y con el tamaño de siempre la última palabra
+   se montaba en el hexágono. */
+@media (min-width: 769px) {
+  .titular-portada.display-xl:not(:lang(ur)) {
+    font-size: clamp(3.25rem, 7vw, 5.75rem);
+  }
+}
+
+/* La cinta de la portada crece hacia la izquierda en árabe y urdu: corriendo
+   también hacia ese lado se salía de la pantalla y la banda quedaba vacía. */
+@keyframes marquee-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+[dir='rtl'] .marquee-track {
+  animation-name: marquee-rtl;
+}
+
+/* Lo que escribe otra persona puede estar en otro idioma: un encargo en español
+   ponía el punto final delante. La dirección la decide cada párrafo; el lado al
+   que se arrima sigue siendo el de la página. */
+[dir='rtl'] .whitespace-pre-wrap,
+[dir='rtl'] .line-clamp-2,
+[dir='rtl'] .texto-ajeno {
+  unicode-bidi: plaintext;
+  text-align: right;
 }
 
 /* RTL — fixes globales básicos */

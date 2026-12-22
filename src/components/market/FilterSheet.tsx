@@ -77,8 +77,8 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-[380px] max-w-[92vw] flex-col border-line bg-paper p-0">
-        <SheetHeader className="border-b border-line px-6 py-5 text-left">
+      <SheetContent side="right" className="flex w-[380px] max-w-[92vw] flex-col p-0">
+        <SheetHeader className="border-b border-line px-6 py-5 text-start">
           <SheetTitle className="display-m text-ink">{t('market.filters')}</SheetTitle>
           <SheetDescription className="sr-only">{t('filters.desc')}</SheetDescription>
         </SheetHeader>
@@ -96,7 +96,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
           >
             <div className="flex items-baseline justify-between">
               <h3 className="text-[0.875rem] font-semibold text-ink">{t('filters.pricePerTask')}</h3>
-              <span className="font-mono text-[12px] text-honey-deep">
+              <span className="text-[0.8125rem] font-semibold tabular-nums text-monad-mist">
                 {fmtSliderMon(filters.priceMin)} – {fmtSliderMon(filters.priceMax)} {priceUnit}
               </span>
             </div>
@@ -119,8 +119,8 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                     className={cn(
                       'rounded-full border px-2 py-2 text-[0.8125rem] transition-colors',
                       active
-                        ? 'border-honey bg-honey-soft text-honey-deep'
-                        : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                        ? 'opcion-puesta'
+                        : 'border-line bg-transparent text-ink-2 hover:border-monad/60 hover:text-ink',
                     )}
                   >
                     {t(opt.label)}
@@ -140,7 +140,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
               aria-label={t('filters.priceAria')}
               className="py-2"
             />
-            <div className="flex justify-between font-mono text-[11px] text-ink-3">
+            <div className="flex justify-between text-[0.75rem] tabular-nums text-ink-3">
               <span>{MINIMO[filters.currency]}</span>
               <span>{t('filters.logScale')}</span>
               <span>∞</span>
@@ -163,10 +163,10 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                     onClick={() => set({ minRating: active ? 0 : r })}
                     aria-pressed={active}
                     className={cn(
-                      'rounded-full border px-3 py-2 font-mono text-[12px] transition-colors duration-200',
+                      'rounded-full border px-3 py-2 text-[0.8125rem] tabular-nums transition-colors duration-200',
                       active
-                        ? 'border-honey bg-honey-soft text-honey-deep'
-                        : 'border-line text-ink-2 hover:border-honey hover:text-honey-deep',
+                        ? 'opcion-puesta'
+                        : 'border-line text-ink-2 hover:border-monad/60 hover:text-monad-mist',
                     )}
                   >
                     {r.toFixed(1)}
@@ -193,7 +193,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                 <Switch
                   checked={filters[key]}
                   onCheckedChange={(v) => set({ [key]: v } as Partial<AdvancedFilters>)}
-                  className="data-[state=checked]:bg-honey"
+                  className="data-[state=checked]:bg-monad"
                 />
               </label>
             ))}
@@ -219,8 +219,8 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                       className={cn(
                         'truncate rounded-full border px-3 py-2 text-[0.8125rem] font-medium transition-colors duration-200',
                         active
-                          ? 'border-honey bg-honey-soft text-honey-deep'
-                          : 'border-line text-ink-2 hover:border-honey hover:text-honey-deep',
+                          ? 'opcion-puesta'
+                          : 'border-line text-ink-2 hover:border-monad/60 hover:text-monad-mist',
                       )}
                     >
                       {/* Los nombres de las redes no se traducen; «Todas», sí. */}
@@ -251,8 +251,8 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                     className={cn(
                       'rounded-full border px-3 py-2 text-[0.8125rem] font-medium transition-colors duration-200',
                       active
-                        ? 'border-honey bg-honey-soft text-honey-deep'
-                        : 'border-line text-ink-2 hover:border-honey hover:text-honey-deep',
+                        ? 'opcion-puesta'
+                        : 'border-line text-ink-2 hover:border-monad/60 hover:text-monad-mist',
                     )}
                   >
                     {t(opt.label)}
@@ -268,26 +268,30 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
           <button
             type="button"
             onClick={onClear}
-            className="rounded-full px-4 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:text-honey-deep"
+            className="rounded-full px-4 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:text-monad-mist"
           >
             {t('filters.clearAll')}
           </button>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="flex-1 rounded-full bg-honey px-4 py-2.5 text-[0.875rem] font-semibold text-ink transition-colors hover:bg-honey-deep hover:text-paper"
+            className="btn btn-miel flex-1"
           >
-            {t('filters.see')}{' '}
-            <motion.span
-              key={resultCount}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-              className="inline-block font-mono"
-            >
-              {resultCount}
-            </motion.span>{' '}
-            {t('filters.results')}
+            {/* En un solo trozo: el botón separa lo que lleva dentro, y las
+                tres palabras quedaban como tres columnas. */}
+            <span>
+              {t('filters.see')}{' '}
+              <motion.span
+                key={resultCount}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className="inline-block tabular-nums"
+              >
+                {resultCount}
+              </motion.span>{' '}
+              {t('filters.results')}
+            </span>
           </button>
         </div>
       </SheetContent>

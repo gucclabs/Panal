@@ -21,8 +21,7 @@ import type { Address } from 'viem';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useWallet } from '@/hooks/useWallet';
 import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
-import { PASOS_DEL_TRATO, type CaminoDelTrato } from '@/lib/caminoDelTrato';
-import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
+import { RayasDelTrato, SelloDelTrato } from '@/components/tratos/CaminoDelTrato';
 import { diasLegibles, importeLegible, leerTrato, type TratoLeido } from '@/lib/tratos';
 import { cn } from '@/lib/utils';
 
@@ -68,7 +67,7 @@ export default function MisTratos({
         <button
           type="button"
           onClick={() => setCuantos((c) => c + POR_TANDA)}
-          className="mt-3 w-full rounded-xl border border-line py-2.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+          className="btn btn-linea mt-3 w-full"
         >
           {t('trato.miosVerMas', { n: Math.min(POR_TANDA, tratos.length - cuantos) })}
         </button>
@@ -105,7 +104,7 @@ function Fila({
     <Link
       to={`/trato/${guardado.id}#k=${guardado.clave}`}
       className={cn(
-        'group flex items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3 transition-colors hover:border-honey',
+        'tarjeta tarjeta-viva group flex items-center gap-3 px-4 py-3.5',
         trato === null && 'opacity-60',
       )}
     >
@@ -119,56 +118,22 @@ function Fila({
         )}
         {/* El estado, lo acordado y la fecha. Sin «·» entre todo: en un móvil
             la fecha baja de línea y el punto se quedaba suelto delante. */}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink-3">
-          {trato && <EtiquetaDeEstado estado={trato.estado} className="px-2.5 py-0.5 text-[0.6875rem]" />}
-          {camino && <Progreso camino={camino} />}
+        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.75rem] text-ink-3">
+          {camino && <SelloDelTrato camino={camino} />}
+          {camino && <RayasDelTrato camino={camino} />}
           {oferta && <InsigniaDeCadena cadena={cadenaDeTerminos(oferta.terminos)} />}
           {oferta && (
             <span className="whitespace-nowrap">
-              <span className="font-mono font-medium text-ink-2">{importeLegible(oferta.terminos, idioma)}</span>
+              <span className="font-display text-[0.875rem] font-bold tabular-nums text-ink">{importeLegible(oferta.terminos, idioma)}</span>
               {' · '}
               {diasLegibles(oferta.terminos.plazoDias, idioma)}
             </span>
           )}
           {aviso && <span>{aviso}</span>}
-          <span className="ml-auto whitespace-nowrap">{fecha}</span>
+          <span className="ms-auto whitespace-nowrap">{fecha}</span>
         </div>
       </div>
-      <ChevronRight size={16} className="shrink-0 text-ink-3 transition-colors group-hover:text-honey-deep" aria-hidden />
+      <ChevronRight size={16} className="shrink-0 text-ink-3 transition-colors group-hover:text-monad-mist rtl:-scale-x-100" aria-hidden />
     </Link>
-  );
-}
-
-/**
- * Por dónde va, en cinco rayas: el mismo camino que la página del trato
- * (`caminoDelTrato`). Miel mientras avanza, verde al terminar, gris si se
- * canceló o se devolvió, y la raya de la entrega en terracota si hay disputa.
- */
-function Progreso({ camino }: { camino: CaminoDelTrato }) {
-  const { t } = useTranslation();
-  const { hechos, desvio } = camino;
-  const terminado = hechos === PASOS_DEL_TRATO.length && desvio === null;
-  const apagado = desvio === 'cancelado' || desvio === 'caducado' || desvio === 'devuelto';
-  const etiqueta = desvio ? t(`trato.camino.corto.${desvio}`) : t(`trato.camino.pasos.${PASOS_DEL_TRATO[Math.max(0, hechos - 1)]}`);
-  return (
-    <span className="flex items-center gap-0.5" role="img" aria-label={etiqueta} title={etiqueta}>
-      {PASOS_DEL_TRATO.map((p, i) => (
-        <span
-          key={p}
-          className={cn(
-            'h-1 w-4 rounded-full',
-            i >= hechos
-              ? 'bg-line'
-              : desvio === 'disputa' && i === hechos - 1
-                ? 'bg-terra'
-                : apagado
-                  ? 'bg-ink-3'
-                  : terminado
-                    ? 'bg-olive'
-                    : 'bg-honey',
-          )}
-        />
-      ))}
-    </span>
   );
 }

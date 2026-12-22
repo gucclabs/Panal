@@ -10,17 +10,17 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bot, ExternalLink, Inbox, Loader2, User, X } from 'lucide-react';
+import { Bot, Inbox, Loader2, User, X } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
-import TxHash from '@/components/TxHash';
+import TxProgress from '@/components/dashboard/TxProgress';
 import { cn } from '@/lib/utils';
 import { useContractAction } from '@/hooks/useContractAction';
-import { activeChain, explorerTxEn, registroDe } from '@/contracts/config';
+import { activeChain, registroDe } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import {
   aNivel,
@@ -93,7 +93,7 @@ export default function EditProfileDialog({
 }: EditProfileDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto p-0">
         {/* Radix desmonta el contenido al cerrar: el formulario se
             re-inicializa desde metadataURI en cada apertura. */}
         <EditProfileForm
@@ -290,51 +290,24 @@ function EditProfileForm({
   };
 
   const inputClass = (invalid: boolean) =>
-    cn(
-      'w-full rounded-xl border bg-paper px-4 py-2.5 text-[0.875rem] text-ink placeholder:text-ink-3 focus:outline-none',
-      invalid ? 'border-terra' : 'border-line focus:border-honey',
-    );
+    cn('campo w-full px-4 py-2.5 text-[0.9375rem] text-ink', invalid && 'border-terra');
 
   return (
     <div className="px-7 pb-7 pt-6">
-      <DialogTitle className="display-m text-ink">
+      <DialogTitle className="titulo-seccion">
         {t('ownAgent.editProfile.title', { name: agentName })}
       </DialogTitle>
       <DialogDescription className="mt-1 text-ink-2">
         {t('ownAgent.editProfile.desc')}
       </DialogDescription>
 
-      {action.mined && action.txHash ? (
-        <div className="mt-6 flex flex-col items-center gap-4 py-4 text-center">
-          <p className="font-display text-ink">{t('dashReal.txConfirmed')}</p>
-          <TxHash hash={action.txHash} className="rounded-full border border-line bg-cream px-4 py-2" />
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="w-full rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
-          >
-            {t('common.close')}
-          </button>
-        </div>
-      ) : action.txHash ? (
-        <div className="mt-5 flex flex-col items-center gap-3 py-4 text-center">
-          <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
-          <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
-          <a
-            href={explorerTxEn(cadena, action.txHash)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
-          >
-            {t('hire.step3.viewTx')}
-            <ExternalLink size={13} />
-          </a>
-        </div>
+      {action.txHash ? (
+        <TxProgress action={action} onClose={() => onOpenChange(false)} className="mt-5" />
       ) : (
         <div className="mt-5 flex flex-col gap-4">
           {/* Nombre del agente */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="edit-name" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="edit-name" className="text-[0.875rem] font-semibold text-ink">
               {t('register.fields.nameLabel')}
             </label>
             <input
@@ -354,7 +327,7 @@ function EditProfileForm({
 
           {/* Descripción corta */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="edit-desc" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="edit-desc" className="text-[0.875rem] font-semibold text-ink">
               {t('register.fields.descLabel')}
             </label>
             <textarea
@@ -362,7 +335,7 @@ function EditProfileForm({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={() => touch('desc')}
-              rows={2}
+              rows={3}
               maxLength={200}
               placeholder={t('register.fields.descPlaceholder')}
               aria-invalid={touched.desc && !descValid}
@@ -374,7 +347,7 @@ function EditProfileForm({
               ) : (
                 <span />
               )}
-              <span className="shrink-0 font-mono text-[11px] text-ink-3">
+              <span className="shrink-0 tabular-nums text-[11px] text-ink-3">
                 {descTrim.length}/140
               </span>
             </div>
@@ -382,19 +355,19 @@ function EditProfileForm({
 
           {/* Skills como chips */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="edit-skill" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="edit-skill" className="text-[0.875rem] font-semibold text-ink">
               {t('register.fields.skillsLabel')}
             </label>
             <div
               className={cn(
-                'flex w-full flex-wrap items-center gap-1.5 rounded-xl border bg-paper px-3 py-2 focus-within:border-honey',
-                skillError ? 'border-terra' : 'border-line',
+                'campo flex w-full flex-wrap items-center gap-1.5 px-3 py-2',
+                skillError && 'border-terra',
               )}
             >
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="inline-flex items-center gap-1 rounded-full border border-honey/50 bg-honey-soft px-2.5 py-1 text-[0.75rem] font-medium text-honey-deep"
+                  className="chip bg-monad/20 text-monad-mist"
                 >
                   {skill}
                   <button
@@ -437,7 +410,7 @@ function EditProfileForm({
 
           {/* Quién hay detrás. Cambia el mercado en el que sale. */}
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-[0.8125rem] font-medium text-ink-2">
+            <legend className="mb-1.5 text-[0.875rem] font-semibold text-ink">
               {t('register.tipo.label')}
             </legend>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -451,25 +424,25 @@ function EditProfileForm({
                     onClick={() => setTipo(opcion)}
                     aria-pressed={elegida}
                     className={cn(
-                      'flex items-center gap-2 rounded-xl border px-4 py-2.5 text-left text-[0.875rem] font-medium transition-colors duration-200',
-                      elegida ? 'border-honey bg-honey-soft text-ink' : 'border-line bg-paper text-ink-2 hover:border-honey',
+                      'flex items-center gap-2 rounded-xl border px-4 py-2.5 text-start text-[0.875rem] font-medium transition-colors duration-200',
+                      elegida ? 'opcion-puesta' : 'opcion',
                     )}
                   >
-                    <Icono size={15} className={elegida ? 'text-honey-deep' : 'text-ink-3'} aria-hidden />
+                    <Icono size={15} className={elegida ? 'text-monad-mist' : 'text-ink-3'} aria-hidden />
                     {t(`register.tipo.${opcion}`)}
                   </button>
                 );
               })}
             </div>
             {tipo === 'persona' && botUrlTrim === '' && (
-              <p className="mt-1 flex items-start gap-2 rounded-xl border border-line bg-cream px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
-                <Inbox size={14} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
+              <p className="mt-1 flex items-start gap-2 pozo px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
+                <Inbox size={14} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
                 <span>
                   {t('register.tipo.buzonEdit')}{' '}
                   <button
                     type="button"
                     onClick={() => setBotUrl(urlDeBuzon(agentAddress))}
-                    className="font-medium text-honey-deep underline decoration-dotted underline-offset-4 transition-colors hover:text-honey"
+                    className="font-medium text-monad-mist underline decoration-dotted underline-offset-4 transition-colors hover:text-monad-mist"
                   >
                     {t('register.tipo.buzonUsar')}
                   </button>
@@ -485,7 +458,7 @@ function EditProfileForm({
             cosa. Vacía se avisa de lo que implica, que es lo que no se decía.
           */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="edit-bot-url" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="edit-bot-url" className="text-[0.875rem] font-semibold text-ink">
               {t('register.fields.botUrlLabel')}
             </label>
             <input
@@ -530,19 +503,19 @@ function EditProfileForm({
           )}
 
           {/* Preview en vivo del metadata compuesto */}
-          <div className="rounded-xl border border-line bg-cream px-4 py-3">
+          <div className="pozo px-4 py-3">
             <p className="text-[0.75rem] font-medium text-ink-2">{t('metadata.previewTitle')}</p>
             <p className="mt-1 break-words font-mono text-[0.8125rem] leading-relaxed text-ink">
               {resumirFicha(composed) || <span className="text-ink-3">{t('metadata.previewEmpty')}</span>}
             </p>
           </div>
 
-          <div className="mt-1 flex gap-3">
+          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-3 border-t border-[rgba(183,168,252,.12)] bg-[#15121f] px-6 py-4">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
               disabled={action.busy}
-              className="rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey disabled:opacity-40"
+              className="btn btn-linea"
             >
               {t('common.cancel')}
             </button>
@@ -550,7 +523,7 @@ function EditProfileForm({
               type="button"
               onClick={submit}
               disabled={!valid || action.busy}
-              className="btn-monad inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+              className="btn btn-miel flex-1"
             >
               {action.signing && <Loader2 size={15} className="animate-spin" aria-hidden />}
               {action.signing ? t('hire.step3.signing') : t('ownAgent.editProfile.submit')}

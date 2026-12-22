@@ -15,7 +15,7 @@ import { ArrowUpRight, Loader2 } from 'lucide-react';
 import { parseEther, type Abi, type Address } from 'viem';
 import { useContractAction } from '@/hooks/useContractAction';
 import { useWallet } from '@/hooks/useWallet';
-import { publicClient, EXPLORER_TX } from '@/contracts/config';
+import { publicClient, EXPLORER_TX, nombreDeCadena } from '@/contracts/config';
 import { CIK, ciAbi } from '@/contracts/cik';
 import { CLASES, corta, type Analisis, type Parametros } from '@/lib/cik';
 import { esFaltaDeReserva, monHaciaArriba } from '@/lib/reservaDeGas';
@@ -64,7 +64,7 @@ export default function Atestar({
   const reglas = parametros && (
     <ul className="mt-6 grid gap-3 text-[0.875rem] leading-relaxed text-ink-2 md:grid-cols-2">
       {(['r1', 'r2', 'r3', 'r4'] as const).map((r) => (
-        <li key={r} className="rounded-xl border border-line bg-paper px-4 py-3">
+        <li key={r} className="pozo px-4 py-3">
           {t(`cik.atestar.${r}`, {
             stake: mon(parametros.minStake),
             bond: mon(parametros.challengeBond),
@@ -169,14 +169,14 @@ export default function Atestar({
         <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('cik.atestar.sub')}</p>
         {reglas}
 
-        <div className="mt-8 rounded-2xl border border-line bg-paper p-6 shadow-card">
+        <div className="mt-8 tarjeta p-6">
           {!a || !parametros ? (
             <p className="text-[0.875rem] text-ink-3">{t('cik.atestar.sinAnalisis')}</p>
           ) : (
             <div className="flex flex-col gap-5">
               <p className="text-[0.9375rem] text-ink">
                 {t('cik.atestar.objetivo', { nombre: a.nombre || corta(a.direccion) })}
-                <span className="ml-2 font-mono text-[0.75rem] text-ink-3">{corta(a.direccion)}</span>
+                <span className="ms-2 font-mono text-[0.75rem] text-ink-3">{corta(a.direccion)}</span>
               </p>
 
               {!v ? (
@@ -196,7 +196,7 @@ export default function Atestar({
                           }}
                           className={cn(
                             'rounded-full border px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors',
-                            claseElegida === i ? 'border-honey bg-honey-soft text-honey-deep' : 'border-line text-ink-2 hover:border-honey',
+                            claseElegida === i ? 'opcion-puesta' : 'opcion',
                           )}
                         >
                           {t(`cik.res.clase.${c}`)}
@@ -290,7 +290,7 @@ export default function Atestar({
               {error && <p className="text-[0.875rem] text-terra">{error}</p>}
 
               {plan && (
-                <div className="flex flex-col gap-3 rounded-xl border border-honey/50 bg-honey-soft/40 p-4">
+                <div className="flex flex-col gap-3 tarjeta-miel p-4">
                   {plan.gas > 0n && (
                     <p className="text-[0.8125rem] leading-relaxed text-ink-2">
                       {t('cik.atestar.gas', { gas: monHaciaArriba(plan.coste), reserva: monHaciaArriba(plan.reserva) })}
@@ -312,9 +312,13 @@ export default function Atestar({
                   href={EXPLORER_TX(action.txHash)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[0.75rem] text-ink-3 hover:text-honey-deep"
+                  className="inline-flex items-center gap-1 font-mono text-[0.75rem] text-ink-3 hover:text-monad-mist"
                 >
-                  {action.mined ? t('dashReal.txConfirmed') : t('hire.step3.confirming')} · {corta(action.txHash)}
+                  {action.mined
+                    ? t('dashReal.txConfirmed', { red: nombreDeCadena(action.cadena) })
+                    : action.reverted
+                      ? t('dashReal.txReverted')
+                      : t('hire.step3.confirming')} · {corta(action.txHash)}
                   <ArrowUpRight size={12} aria-hidden />
                 </a>
               )}

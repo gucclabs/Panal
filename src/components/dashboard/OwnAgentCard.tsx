@@ -17,6 +17,7 @@ import EditProfileDialog from '@/components/dashboard/EditProfileDialog';
 import VerificarCuentaDialog from '@/components/dashboard/VerificarCuentaDialog';
 import ClaimNameCard from '@/components/dashboard/ClaimNameCard';
 import PreciosEnMonedas from '@/components/dashboard/PreciosEnMonedas';
+import TxProgress from '@/components/dashboard/TxProgress';
 import { parseAgentMetadata } from '@/lib/agentMetadata';
 import { MARCA_VACIA } from '@/lib/marca';
 import { Switch } from '@/components/ui/switch';
@@ -27,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import TxHash from '@/components/TxHash';
 import { cn } from '@/lib/utils';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
@@ -125,7 +125,7 @@ export default function OwnAgentCard({
       <motion.div
         whileHover={{ y: -4 }}
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-        className="flex h-full flex-col items-start gap-4 rounded-2xl border border-dashed border-line bg-paper p-6 shadow-card md:col-span-2"
+        className="flex h-full flex-col items-start gap-4 tarjeta-hueco p-6 md:col-span-2"
       >
         <h3 className="font-display text-[1.05rem] font-semibold tracking-[-0.015em] text-ink">
           {t('ownAgent.ctaTitle')}
@@ -135,7 +135,7 @@ export default function OwnAgentCard({
           <button
             type="button"
             onClick={() => onRegister('persona')}
-            className="inline-flex items-center gap-1.5 rounded-full bg-honey px-4 py-2 text-[0.875rem] font-semibold text-[#1B1814] transition-colors hover:bg-honey-deep"
+            className="btn btn-s btn-miel"
           >
             <Plus size={15} />
             {t('dash.registerPerson')}
@@ -143,7 +143,7 @@ export default function OwnAgentCard({
           <button
             type="button"
             onClick={() => onRegister('bot')}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+            className="btn btn-s btn-linea"
           >
             <Plus size={15} />
             {t('dash.registerAgent')}
@@ -198,7 +198,7 @@ export default function OwnAgentCard({
       whileHover={{ y: -4 }}
       transition={{ type: 'spring', stiffness: 260, damping: 24 }}
       className={cn(
-        'flex h-full flex-col gap-5 rounded-2xl border border-line bg-paper p-5 shadow-card transition-[opacity,border-color,box-shadow] duration-300 hover:border-honey hover:shadow-card-hover md:col-span-2',
+        'tarjeta flex h-full flex-col gap-5 p-5 transition-opacity duration-300 md:col-span-2',
         !active && 'opacity-70',
       )}
     >
@@ -206,17 +206,17 @@ export default function OwnAgentCard({
       <div className="flex items-start gap-3">
         <HexAvatar seed={address ?? name} size={56} logo={marcaPropia.logo} alt={name} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-[1.05rem] font-semibold tracking-[-0.015em] text-ink">
+          <h3 className="truncate font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
             {profile.loading ? '…' : name}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {/* La red de esta ficha: con una en cada red salen dos tarjetas. */}
             <InsigniaDeCadena cadena={cadena} />
-            <span className="rounded-full bg-sand px-2.5 py-0.5 font-mono text-[0.75rem] text-ink-2">
+            <span className="chip font-mono">
               {addressShort}
             </span>
             {agent && (
-              <span className="whitespace-nowrap rounded-full bg-honey-soft px-2.5 py-0.5 font-mono text-[0.75rem] text-honey-deep">
+              <span className="chip whitespace-nowrap text-ink">
                 {/* En Base la nativa es ETH: «MON por tarea» solo en Monad. */}
                 {(agent.currency && agent.currency !== NATIVE_CURRENCY) || cadena === CADENA_BASE
                   ? t('common.tokenPerTask', { price: formatMonEs(enUnidades(agent.pricePerTask, agent.currency)), symbol: simboloEn(agent.currency, cadena) })
@@ -224,7 +224,7 @@ export default function OwnAgentCard({
               </span>
             )}
             {esPersona ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[0.75rem] text-ink-2">
+              <span className="chip gap-1">
                 <User size={11} aria-hidden />
                 {t('common.typeHuman')}
               </span>
@@ -234,7 +234,7 @@ export default function OwnAgentCard({
                 target="_blank"
                 rel="noreferrer"
                 aria-label={t('metadata.botAria', { name })}
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-0.5 font-mono text-[0.75rem] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                className="chip gap-1 transition-colors hover:text-ink"
               >
                 <Bot size={11} aria-hidden />
                 {t('metadata.botLabel')}
@@ -251,8 +251,7 @@ export default function OwnAgentCard({
             disabled={!agent || action.busy}
             onCheckedChange={toggleActive}
             aria-label={`${active ? t('ownAgent.pause') : t('ownAgent.activate')} ${name}`}
-            className="data-[state=checked]:bg-honey"
-          />
+                      />
         </label>
       </div>
 
@@ -263,7 +262,7 @@ export default function OwnAgentCard({
         El arreglo es una transacción, no un alta nueva: `updateMetadata`.
       */}
       {agent && !botUrl && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-terra/30 bg-terra/5 px-4 py-3">
+        <div className="flex items-start gap-2.5 tarjeta-terra px-4 py-3">
           <PlugZap size={15} className="mt-0.5 shrink-0 text-terra" aria-hidden />
           <div className="min-w-0">
             <p className="text-[0.8125rem] font-semibold text-ink">{t('ownAgent.sinCanal.title')}</p>
@@ -274,7 +273,7 @@ export default function OwnAgentCard({
               <button
                 type="button"
                 onClick={() => setProfileDialogOpen(true)}
-                className="mt-1.5 text-[0.8125rem] font-medium text-honey-deep underline decoration-dotted underline-offset-4 transition-colors hover:text-honey"
+                className="mt-1.5 text-[0.8125rem] font-medium text-monad-mist underline decoration-dotted underline-offset-4 transition-colors hover:text-monad-mist"
               >
                 {t('ownAgent.sinCanal.cta')}
               </button>
@@ -285,18 +284,18 @@ export default function OwnAgentCard({
 
       {/* Métricas reales (PanalReputation) */}
       {/* En un móvil, en filas: en tres columnas «COMPLETADAS» se pegaba a «INGRESOS». */}
-      <div className="flex flex-wrap gap-x-6 gap-y-3 border-y border-line py-3 sm:grid sm:grid-cols-3 sm:gap-3">
-        <div className="flex flex-col gap-0.5">
-          <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.completed')}</span>
-          <span className="font-mono text-[0.875rem] font-medium text-ink">{rep.tasksCompleted.toString()}</span>
+      <div className="pozo grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3.5 sm:grid-cols-3">
+        <div className="flex min-w-0 flex-col">
+          <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.completed')}</span>
+          <span className="order-1 font-display text-[1.25rem] font-bold leading-tight tabular-nums text-ink">{rep.tasksCompleted.toString()}</span>
         </div>
-        <div className="flex flex-col gap-0.5">
-          <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">{t('dash.kpi.incomeTotal')}</span>
-          <span className="font-mono text-[0.875rem] font-medium text-ink">{formatMonEs(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
+        <div className="flex min-w-0 flex-col">
+          <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.incomeTotal')}</span>
+          <span className="order-1 font-display text-[1.25rem] font-bold leading-tight tabular-nums text-ink">{formatMonEs(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
         </div>
-        <div className="flex flex-col gap-0.5">
-          <span className="whitespace-nowrap text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-ink-3">Rating</span>
-          <span className="font-mono text-[0.875rem] font-medium text-ink">
+        <div className="flex min-w-0 flex-col">
+          <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('detail.stats.rating')}</span>
+          <span className="order-1 font-display text-[1.25rem] font-bold leading-tight tabular-nums text-ink">
             {rating !== null ? `${formatRatingEs(rating)} ★` : '—'}
           </span>
         </div>
@@ -313,7 +312,7 @@ export default function OwnAgentCard({
             setDialogOpen(true);
           }}
           disabled={!agent}
-          className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+          className="btn btn-s btn-linea"
         >
           {t('ownAgent.editPrice')}
         </button>
@@ -322,7 +321,7 @@ export default function OwnAgentCard({
             type="button"
             onClick={() => setProfileDialogOpen(true)}
             disabled={!agent}
-            className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+            className="btn btn-s btn-linea"
           >
             {t('ownAgent.editProfile.button')}
           </button>
@@ -337,7 +336,7 @@ export default function OwnAgentCard({
             type="button"
             onClick={() => setPreciosOpen(true)}
             disabled={!agent}
-            className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+            className="btn btn-s btn-linea"
           >
             {t('precios.boton')}
           </button>
@@ -350,7 +349,7 @@ export default function OwnAgentCard({
           type="button"
           onClick={() => setCuentaDialogOpen(true)}
           disabled={!agent}
-          className="whitespace-nowrap rounded-full border border-line bg-transparent px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-40"
+          className="btn btn-s btn-linea"
         >
           {t('cuentaGh.boton')}
         </button>
@@ -365,7 +364,7 @@ export default function OwnAgentCard({
             href={explorerTxEn(cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 font-mono text-[0.75rem] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+            className="btn btn-s btn-linea"
           >
             {t('hire.step3.viewTx')}
             <ExternalLink size={12} />
@@ -377,7 +376,7 @@ export default function OwnAgentCard({
           que lo señala sin ambigüedad, y quien se registró desde la web se
           quedaba sin él porque solo lo reclamaba `npx create-panal-agent`. */}
       {agent && (
-        <div className="mt-5">
+        <div>
           <ClaimNameCard nombrePerfil={name} />
         </div>
       )}
@@ -422,38 +421,14 @@ export default function OwnAgentCard({
 
       {/* Dialog de edición de precio (tx real updatePrice) */}
       <Dialog open={dialogOpen} onOpenChange={(o) => !action.busy && setDialogOpen(o)}>
-        <DialogContent className="border-line bg-paper sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display text-ink">{t('ownAgent.editTitle', { name })}</DialogTitle>
+            <DialogTitle className="titulo-seccion">{t('ownAgent.editTitle', { name })}</DialogTitle>
             <DialogDescription className="text-ink-2">{t('ownAgent.editDescReal')}</DialogDescription>
           </DialogHeader>
 
-          {action.mined && action.txHash ? (
-            <div className="flex flex-col items-center gap-4 py-4 text-center">
-              <p className="font-display text-ink">{t('dashReal.txConfirmed')}</p>
-              <TxHash hash={action.txHash} className="rounded-full border border-line bg-cream px-4 py-2" />
-              <button
-                type="button"
-                onClick={() => setDialogOpen(false)}
-                className="w-full rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
-              >
-                {t('common.close')}
-              </button>
-            </div>
-          ) : action.txHash ? (
-            <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
-              <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
-              <a
-                href={explorerTxEn(cadena, action.txHash)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
-              >
-                {t('hire.step3.viewTx')}
-                <ExternalLink size={13} />
-              </a>
-            </div>
+          {action.txHash ? (
+            <TxProgress action={action} onClose={() => setDialogOpen(false)} />
           ) : (
             <div className="flex flex-col gap-4 py-2">
               {(V2_ENABLED || enBase) && (
@@ -466,10 +441,10 @@ export default function OwnAgentCard({
                         type="button"
                         onClick={() => setEditCurrency(cur)}
                         className={cn(
-                          'rounded-full border px-2 py-2 text-[0.75rem] font-medium transition-colors',
+                          'min-h-[40px] rounded-full border px-2 py-2 text-[0.8125rem] font-medium transition-colors',
                           editCurrency === cur
-                            ? 'border-honey bg-honey-soft text-honey-deep'
-                            : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                            ? 'opcion-puesta'
+                            : 'opcion',
                         )}
                       >
                         {cur === 'MON'
@@ -498,9 +473,9 @@ export default function OwnAgentCard({
                   // que ya cobra el mercado (Spec, 100).
                   placeholder={editCurrency === '$PANAL' ? '100' : editCurrency === 'USDC' ? '0.50' : editCurrency === 'ETH' ? '0.0002' : '0.05'}
                   aria-label={t('ownAgent.priceAria')}
-                  className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 font-mono text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+                  className="campo w-full px-4 py-2.5 text-[1rem] tabular-nums text-ink"
                 />
-                <span className="shrink-0 font-mono text-[0.8125rem] text-ink-2">
+                <span className="shrink-0 tabular-nums text-[0.8125rem] text-ink-2">
                   {editCurrency !== 'MON' ? t('common.tokenTask', { symbol: editCurrency }) : t('common.monTask')}
                 </span>
               </div>
@@ -523,7 +498,7 @@ export default function OwnAgentCard({
                 editCurrency !== simboloEn(agent.currency, cadena) &&
                 leerNivelesDeMetadata(agent.metadataURI, decimalesDe(agent.currency)).length > 0 && (
                   <p className="flex items-start gap-1.5 text-[0.75rem] leading-relaxed text-ink-2">
-                    <TriangleAlert size={12} aria-hidden className="mt-0.5 shrink-0 text-honey-deep" />
+                    <TriangleAlert size={12} aria-hidden className="mt-0.5 shrink-0 text-monad-mist" />
                     {t('ownAgent.currencyChangeLevels', { symbol: editCurrency })}
                   </p>
                 )}
@@ -531,7 +506,7 @@ export default function OwnAgentCard({
                 type="button"
                 onClick={savePrice}
                 disabled={!priceValid || action.busy}
-                className="btn-monad inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 text-[0.875rem] font-semibold disabled:opacity-40"
+                className="btn btn-miel w-full"
               >
                 {action.signing && <Loader2 size={15} className="animate-spin" aria-hidden />}
                 {action.signing ? t('hire.step3.signing') : t('ownAgent.savePrice')}

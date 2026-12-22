@@ -27,10 +27,10 @@ export default function AvisoFirmaWallet({
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] rounded-2xl border border-honey/40 bg-paper/95 p-4 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] backdrop-blur"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] tarjeta-miel p-4 backdrop-blur-xl"
     >
       <div className="flex items-start gap-3">
-        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-honey" aria-hidden />
+        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-monad-mist" aria-hidden />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">{t('wallet.firma.titulo', { wallet: firma.nombre })}</p>
           <p className="mt-0.5 text-[0.8125rem] leading-snug text-ink-2">
@@ -42,7 +42,7 @@ export default function AvisoFirmaWallet({
         <button
           type="button"
           onClick={() => onAbrir(firma.enlace!)}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-honey px-4 py-2.5 text-sm font-semibold text-[#1B1814] transition-opacity hover:opacity-90"
+          className="btn btn-miel mt-3 w-full"
         >
           <ExternalLink className="size-4" aria-hidden />
           {t('wallet.firma.abrir', { wallet: firma.nombre })}

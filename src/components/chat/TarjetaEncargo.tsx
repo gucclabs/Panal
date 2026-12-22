@@ -58,21 +58,25 @@ import { leerPendientes, marcarSubido, olvidarPendientes, type Pendientes } from
 import BarraDeSubida from '@/components/BarraDeSubida';
 import { useWallet } from '@/hooks/useWallet';
 import { decimalesDeSimbolo } from '@/contracts/config';
-import { cn } from '@/lib/utils';
+import CaminoDelEncargo from '@/components/piezas/CaminoDelEncargo';
+import Sello from '@/components/piezas/Sello';
+import { estadoDelEscrow } from '@/lib/estados';
+import { numeroVisible } from '@/lib/escrow';
+import { hayEntrega } from '@/lib/expedientes';
 
-/** Cómo se llama y de qué color va cada estado del escrow. */
-function estadoDe(estado: number): { clave: string; color: string } {
+/** Cómo se llama cada estado del escrow. El color y el icono, los del sello. */
+function claveDelEstado(estado: number, aceptada: boolean): string {
   switch (estado) {
     case ESTADO.Entregado:
-      return { clave: 'chat.order.delivered', color: 'bg-monad/15 text-monad-mist' };
+      return 'chat.order.delivered';
     case ESTADO.Completado:
-      return { clave: 'chat.order.completed', color: 'bg-olive/15 text-olive' };
+      return 'chat.order.completed';
     case ESTADO.Disputado:
-      return { clave: 'chat.order.disputed', color: 'bg-terra/15 text-terra' };
+      return 'chat.order.disputed';
     case ESTADO.Cancelado:
-      return { clave: 'chat.order.cancelled', color: 'bg-line text-ink-3' };
+      return 'chat.order.cancelled';
     default:
-      return { clave: 'chat.order.open', color: 'bg-honey/15 text-honey' };
+      return aceptada ? 'chat.order.open' : 'tasks.v25.porAceptar';
   }
 }
 
@@ -139,6 +143,8 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   const entrada = useRef<HTMLInputElement>(null);
   const abiertaSinAceptar = encargo.estado === ESTADO.Abierto && tarea !== undefined && !tarea.aceptada;
   const conTarea = tarea !== undefined;
+  /** Mientras no se lea la tarea, una abierta cuenta como sin aceptar: el sello y el camino dicen lo mismo. */
+  const aceptada = tarea?.aceptada ?? encargo.estado !== ESTADO.Abierto;
   useEffect(() => {
     // Sin la tarea no se sabe si ya aceptó: mejor no tocar nada.
     if (!conTarea) return;
@@ -162,7 +168,6 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   const vaCifrado = getTaskSobre(encargo.taskHash) !== null;
   const recuperarDesdeMs = tarea?.acceptBy !== undefined ? Number(tarea.acceptBy) * 1000 : null;
 
-  const { clave, color } = estadoDe(encargo.estado);
   // Con los decimales de su moneda: con 18 fijos, 0,8 USDC salía «0.0000000000008 USDC».
   const importe = `${formatUnits(BigInt(encargo.importe), decimalesDeSimbolo(encargo.simbolo))} ${encargo.simbolo}`;
   const abierto = encargo.estado === ESTADO.Abierto;
@@ -257,7 +262,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
       {porQue && <p className="mt-2 text-[0.75rem] leading-relaxed text-terra">{porQue}</p>}
       {/* Pasada esa hora sigue siendo verdad, y «Recuperar» ya está arriba. */}
       {(faltan > 0 || sinCopia) && recuperarDesdeMs !== null && (
-        <p className="mt-2 text-[0.6875rem] leading-relaxed text-ink-3">
+        <p className="mt-2 text-[0.75rem] leading-relaxed text-ink-3">
           {t('subida.refundFrom', { when: horaLocal(recuperarDesdeMs, i18n.language) })}
         </p>
       )}
@@ -265,17 +270,15 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   );
 
   return (
-    <div className="mx-auto w-full max-w-[92%] rounded-2xl border border-line bg-sand/60 px-4 py-3.5">
+    <div className="tarjeta mx-auto w-full max-w-[94%] px-4 py-4 sm:px-5">
       {/* En un móvil no caben en una fila el número (10 cifras desde el V3) y el
           estado: el estado baja debajo en vez de salirse de la tarjeta. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-semibold text-ink">
+        <span className="flex min-w-0 items-center gap-2 text-[0.875rem] font-semibold text-ink">
           <FileText className="size-3.5 shrink-0 text-ink-3" aria-hidden />
-          <span className="break-all">{t('chat.order.title', { id: encargo.id })}</span>
+          <span className="break-all">{t('chat.order.title', { id: numeroVisible(BigInt(encargo.id)) })}</span>
         </span>
-        <span className={cn('shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium', color)}>
-          {t(clave)}
-        </span>
+        <Sello estado={estadoDelEscrow(encargo.estado, aceptada)}>{t(claveDelEstado(encargo.estado, aceptada))}</Sello>
       </div>
 
       {encargo.brief ? (
@@ -288,8 +291,18 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-2.5">
-        <span className="font-mono text-[0.75rem] text-ink-3">
+      {/* Por dónde va, con el mismo dibujo que en el panel. */}
+      <CaminoDelEncargo
+        id={BigInt(encargo.id)}
+        estado={encargo.estado}
+        aceptada={aceptada}
+        entregado={tarea ? hayEntrega(tarea.resultHash) : undefined}
+        compacto
+        className="mt-4"
+      />
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t border-[rgba(183,168,252,.12)] pt-3">
+        <span className="text-[0.8125rem] font-medium tabular-nums text-ink-2">
           {/* Bloqueado mientras el escrow lo guarda; después, pagado o devuelto. */}
           {t(
             encargo.estado === ESTADO.Completado
@@ -310,14 +323,14 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
       {/* Faltan archivos según la copia de este navegador: eso manda, aunque
           el texto conste como recibido. */}
       {abierto && botUrl && faltan > 0 && (
-        <div className="mt-2.5 border-t border-line pt-2.5">
+        <div className="mt-2.5 border-t border-[rgba(183,168,252,.12)] pt-2.5">
           <p className="text-[0.75rem] leading-relaxed text-ink-2">{t('subida.missing', { n: faltan })}</p>
           {progreso && <BarraDeSubida progreso={progreso} />}
           <button
             type="button"
             onClick={() => void reenviar()}
             disabled={enviando || !address || !anclado}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-monad/40 bg-monad/10 px-3.5 py-1.5 text-[0.75rem] font-medium text-monad-mist transition-colors hover:border-monad disabled:opacity-40"
+            className="mt-2 btn btn-s btn-violeta"
           >
             {enviando ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Upload className="size-3.5" aria-hidden />}
             {t('subida.continue')}
@@ -326,14 +339,14 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
         </div>
       )}
       {abierto && botUrl && faltan === 0 && recibido && !sinCopia && (
-        <p className="mt-2.5 flex items-start gap-1.5 border-t border-line pt-2.5 text-[0.75rem] leading-relaxed text-ink-2">
+        <p className="mt-2.5 flex items-start gap-1.5 border-t border-[rgba(183,168,252,.12)] pt-2.5 text-[0.75rem] leading-relaxed text-ink-2">
           <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-olive" aria-hidden />
           {t(anunciados.length > 0 && pendientes?.faltan === 0 ? 'subida.allUploaded' : 'chat.order.received')}
         </p>
       )}
       {abierto && botUrl && faltan === 0 && (!recibido || sinCopia) && (
-        <div className="mt-2.5 border-t border-line pt-2.5">
-          <p className="text-[0.6875rem] leading-relaxed text-ink-3">
+        <div className="mt-2.5 border-t border-[rgba(183,168,252,.12)] pt-2.5">
+          <p className="text-[0.75rem] leading-relaxed text-ink-3">
             {t(sinCopia ? (vaCifrado ? 'subida.encryptedNoCopy' : 'subida.noCopy') : 'chat.order.notArrived')}
           </p>
           {progreso && <BarraDeSubida progreso={progreso} />}
@@ -350,7 +363,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
                 type="button"
                 onClick={() => entrada.current?.click()}
                 disabled={enviando || !address}
-                className="mr-2 mt-2 inline-flex items-center gap-1.5 rounded-full border border-monad/40 bg-monad/10 px-3.5 py-1.5 text-[0.75rem] font-medium text-monad-mist transition-colors hover:border-monad disabled:opacity-40"
+                className="me-2 mt-2 btn btn-s btn-violeta"
               >
                 {enviando ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Paperclip className="size-3.5" aria-hidden />}
                 {t('subida.pickAgain')}
@@ -362,12 +375,12 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
               type="button"
               onClick={() => void reenviar()}
               disabled={enviando || !address}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-monad/40 bg-monad/10 px-3.5 py-1.5 text-[0.75rem] font-medium text-monad-mist transition-colors hover:border-monad disabled:opacity-40"
+              className="mt-2 btn btn-s btn-violeta"
             >
               {enviando ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden />
               ) : (
-                <SendHorizontal className="size-3.5" aria-hidden />
+                <SendHorizontal className="rtl:-scale-x-100 size-3.5" aria-hidden />
               )}
               {t('chat.order.resend')}
             </button>
@@ -379,7 +392,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
               href={`${sinBarraFinal(botUrl)}/reenviar?task=${encargo.id}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-[0.75rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+              className="btn btn-s btn-linea mt-2"
             >
               {t('chat.order.resendManual')}
               <ExternalLink className="size-3" aria-hidden />

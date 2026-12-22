@@ -13,16 +13,16 @@ import { shortAddress } from '@/hooks/useWallet';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { cn } from '@/lib/utils';
 import { idiomaDelDocumento } from '@/lib/idiomaActual';
+import type { ClaveDePaso } from '@/lib/indexer';
+import type { TareaDelTablon } from '@/lib/tablonReglas';
+import { EstadoTablon, type EncargoConReglas } from '@panal/sdk';
 
-export const BOTON =
-  'inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-[0.8125rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40';
-export const BOTON_MIEL = cn(BOTON, 'bg-honey text-[#1B1814] hover:bg-honey-deep');
-export const BOTON_LINEA = cn(BOTON, 'border border-line text-ink-2 hover:border-honey hover:text-ink');
-export const BOTON_PELIGRO = cn(BOTON, 'border border-terra/30 text-terra hover:bg-terra/10');
-export const BOTON_OLIVA = cn(BOTON, 'bg-olive text-paper hover:opacity-85');
+export const BOTON = 'btn btn-s';
+export const BOTON_MIEL = cn(BOTON, 'btn-miel');
+export const BOTON_LINEA = cn(BOTON, 'btn-linea');
+export const BOTON_PELIGRO = cn(BOTON, 'btn-peligro-linea');
 
-export const CAMPO =
-  'w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none';
+export const CAMPO = 'campo w-full px-4 py-2.5 text-[0.9375rem] text-ink';
 
 /**
  * «1,5» o «2.066.000» (en español) a partir de wei: tres decimales como mucho,
@@ -81,4 +81,19 @@ export function useAgenteDe(): (direccion: string) => { nombre: string; ruta: st
         : { nombre: shortAddress(direccion), ruta: null, persona: false };
     };
   }, [agents]);
+}
+
+/** Los cuatro pasos de un encargo del tablón: publicado con el dinero dentro, asignado, entregado y pagado. */
+export const PASOS_DEL_TABLON: ClaveDePaso[] = ['creado', 'aceptado', 'entregado', 'completado'];
+
+/**
+ * En qué estado del escrow está un encargo del tablón, para dibujarlo como los
+ * demás. Hasta que se asigna no hay tarea en el escrow: el dinero espera en el
+ * tablón, y se ve como una tarea que nadie ha aceptado todavía.
+ */
+export function estadoEnElCamino(job: EncargoConReglas, tarea?: TareaDelTablon): { estado: number; aceptada: boolean } {
+  if (tarea) return { estado: tarea.estado, aceptada: true };
+  if (job.estado === EstadoTablon.Publicado) return { estado: 0, aceptada: false };
+  if (job.estado === EstadoTablon.Asignado) return { estado: 0, aceptada: true };
+  return { estado: job.estado === EstadoTablon.Cerrado ? 2 : 4, aceptada: job.estado === EstadoTablon.Cerrado };
 }

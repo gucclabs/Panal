@@ -37,7 +37,7 @@ interface RealBadge {
 }
 
 const TONE_STYLES: Record<BadgeTone, { text: string }> = {
-  honey: { text: 'text-honey-deep' },
+  honey: { text: 'text-monad-mist' },
   olive: { text: 'text-olive' },
   ink: { text: 'text-ink' },
   terra: { text: 'text-terra' },
@@ -86,7 +86,7 @@ function HexBadge({ badge, index }: { badge: RealBadge; index: number }) {
           <span className="text-[0.75rem] font-semibold leading-tight text-ink">{t(badge.name)}</span>
         </motion.div>
       </TooltipTrigger>
-      <TooltipContent className="max-w-[220px] border-line bg-coal-2 text-coal-text">
+      <TooltipContent className="max-w-[220px]">
         <p className="text-[0.8125rem]">{t(badge.detail)}</p>
       </TooltipContent>
     </Tooltip>
@@ -181,16 +181,16 @@ export default function ReputationSection() {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+      <div className="tarjeta grid grid-cols-1 gap-10 p-5 md:grid-cols-12 md:p-7">
         {/* Desglose real (col 5) */}
         <div className="md:col-span-5">
           <div className="flex items-end gap-4">
-            <span className="font-display text-[4.5rem] font-bold leading-none tracking-[-0.03em] text-ink">
+            <span className="font-display text-[3.5rem] font-bold leading-none tracking-[-0.03em] text-ink">
               {rating !== null ? formatRatingEs(rating) : '—'}
             </span>
             <div className="pb-2">
               <RatingStars rating={rating ?? 0} size={18} />
-              <p className="mt-1 font-mono text-[0.8125rem] text-ink-3">
+              <p className="mt-1 text-[0.8125rem] text-ink-3">
                 {t('reputation.reviews', { count: ratingCount })}
               </p>
             </div>
@@ -209,7 +209,7 @@ export default function ReputationSection() {
               ].map(({ cadena, r }) => {
                 const media = avgRating(r);
                 return (
-                  <p key={cadena} className="flex flex-wrap items-center gap-2 font-mono text-[0.8125rem] text-ink-2">
+                  <p key={cadena} className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-2">
                     <InsigniaDeCadena cadena={cadena} />
                     {t('reputation.desgloseRed', {
                       nota: media !== null ? formatRatingEs(media) : '—',
@@ -225,7 +225,7 @@ export default function ReputationSection() {
           {/* Bullets reales */}
           <ul className="mt-6 flex flex-col gap-2">
             {bullets.map((b) => (
-              <li key={b} className="flex items-center gap-2 text-[0.875rem] text-ink-2">
+              <li key={b} className="con-icono gap-2 text-[0.875rem] text-ink-2">
                 <BadgeCheck size={15} className="shrink-0 fill-olive text-paper" />
                 {b}
               </li>
@@ -235,7 +235,7 @@ export default function ReputationSection() {
 
         {/* Insignias derivadas de reglas reales (col 7) */}
         <div className="md:col-span-7">
-          <p className="eyebrow text-ink-3">{t('reputation.badgesEyebrow')}</p>
+          <h3 className="titulo-ficha">{t('reputation.badgesEyebrow')}</h3>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-6">
             {badges.map((b, i) => (
               <HexBadge key={b.id} badge={b} index={i} />

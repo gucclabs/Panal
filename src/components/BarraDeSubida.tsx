@@ -32,16 +32,16 @@ export default function BarraDeSubida({ progreso }: { progreso: ProgresoDeSubida
         aria-valuemax={100}
         aria-valuenow={pct}
       >
-        <div className="h-full rounded-full bg-honey transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-monad transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
-      {pie.length > 0 && <p className="mt-1 font-mono text-[0.6875rem] text-ink-3">{pie.join(' · ')}</p>}
+      {pie.length > 0 && <p className="mt-1 tabular-nums text-[0.6875rem] text-ink-3">{pie.join(' · ')}</p>}
       {p.reintento && (
         <p className="mt-1 text-[0.75rem] leading-relaxed text-terra">
           {t('subida.retrying', { n: p.reintento.intento, s: p.reintento.enS })}
         </p>
       )}
       {p.lento && p.velocidad && (
-        <p className="mt-1 text-[0.75rem] leading-relaxed text-honey">
+        <p className="mt-1 text-[0.75rem] leading-relaxed text-monad-mist">
           {t('subida.slow', { min: minutosDe(p.total / p.velocidad) })}
         </p>
       )}

@@ -95,8 +95,8 @@ export default function PruebasDeLaDisputa({
           cuadro y «Enviar», y sin scroll aquí se salían por debajo de la
           pantalla. Así el diálogo entero se desplaza; en pantallas grandes
           sigue encogiéndose solo la lista, como antes. */}
-      <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col overflow-y-auto overscroll-contain border-line bg-paper sm:max-w-xl">
-        <DialogTitle className="flex items-center gap-2 font-display text-ink">
+      <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col overflow-y-auto overscroll-contain sm:max-w-xl">
+        <DialogTitle className="titulo-seccion flex items-center gap-2">
           <Gavel size={17} className="shrink-0 text-terra" aria-hidden />
           {t('pruebas.titulo', { id: task ? etiquetaTarea(task.id) : '' })}
         </DialogTitle>
@@ -424,7 +424,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
           type="button"
           onClick={() => void empezar()}
           disabled={estado === 'firmando'}
-          className="btn-monad inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[0.875rem] font-semibold disabled:opacity-50"
+          className="btn btn-miel"
         >
           {estado === 'firmando' && <Loader2 size={15} className="animate-spin" />}
           {t('pruebas.abrir')}
@@ -443,7 +443,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
   }
 
   const boton =
-    'inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[0.75rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50';
+    'btn btn-s btn-linea';
 
   return (
     <div className="flex shrink-0 flex-col gap-3 sm:min-h-0 sm:shrink">
@@ -485,7 +485,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
 
       {/* Lo que te han pedido */}
       {abierto && pendientes.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-xl border border-honey/60 bg-honey-soft/50 px-3 py-2.5">
+        <div className="flex flex-col gap-2 tarjeta-miel px-3 py-2.5">
           {pendientes.map((que) => {
             const texto = que === 'encargo' ? encargoLocal : entregaLocal;
             return (
@@ -506,7 +506,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
       )}
 
       {/* Las piezas */}
-      <div className="max-h-[55dvh] min-h-[10rem] flex-1 overflow-y-auto rounded-xl border border-line bg-cream p-3 sm:max-h-none">
+      <div className="max-h-[55dvh] min-h-[10rem] flex-1 overflow-y-auto pozo p-3 sm:max-h-none">
         {vistas.length === 0 ? (
           <p className="py-8 text-center text-[0.8125rem] text-ink-3">{t('pruebas.vacio')}</p>
         ) : (
@@ -514,11 +514,11 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
             {vistas.map((p, i) => (
               <li
                 key={`${p.recibida}-${i}`}
-                className={cn('rounded-xl border bg-paper p-3', p.de === 'juez' ? 'border-monad/40' : 'border-line')}
+                className={cn('p-3', p.de === 'juez' ? 'tarjeta-violeta' : 'tarjeta')}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium text-ink-2">
-                    {p.de === 'juez' && <Gavel size={12} className="text-monad" aria-hidden />}
+                    {p.de === 'juez' && <Gavel size={12} className="text-monad-mist" aria-hidden />}
                     {quien(p)}
                     {p.dirigida && (
                       <span className="font-normal text-ink-3">
@@ -584,17 +584,17 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
                       type="button"
                       onClick={() => void bajar(a)}
                       disabled={bajando === a.hash}
-                      className="mt-2 flex w-full items-center gap-2 rounded-lg border border-line bg-cream px-2.5 py-1.5 text-left text-[0.75rem] text-ink-2 hover:border-honey"
+                      className="pozo mt-2 flex w-full items-center gap-2 px-2.5 py-2 text-start text-[0.75rem] text-ink-2 transition-colors hover:text-ink"
                     >
                       {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
                       <span className="min-w-0 truncate">{a.name}</span>
-                      <span className="ml-auto shrink-0 font-mono text-ink-3">{tamano(a.size)}</span>
+                      <span className="ms-auto shrink-0 tabular-nums text-ink-3">{tamano(a.size)}</span>
                     </button>
                   ) : (
                     <p key={a.hash} className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-line px-2.5 py-1.5 text-[0.75rem] text-ink-3">
                       <ShieldX size={13} className="shrink-0 text-terra" aria-hidden />
                       <span className="min-w-0 truncate">{a.name}</span>
-                      <span className="ml-auto shrink-0">{t('pruebas.noAnclado')}</span>
+                      <span className="ms-auto shrink-0">{t('pruebas.noAnclado')}</span>
                     </p>
                   ),
                 )}
@@ -611,7 +611,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
           type="button"
           onClick={() => void darAcceso()}
           disabled={dandoAcceso}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 hover:border-honey hover:text-honey-deep disabled:opacity-50"
+          className="btn btn-s btn-linea self-start"
         >
           {dandoAcceso ? <Loader2 size={13} className="animate-spin" /> : <Lock size={13} />}
           {t('pruebas.darAcceso', { n: faltan.length })}
@@ -622,7 +622,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
         <button
           type="button"
           onClick={() => void empezar()}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 hover:border-honey"
+          className="btn btn-s btn-linea"
         >
           {t('pruebas.firmarOtraVez')}
         </button>
@@ -630,7 +630,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
         <p className="text-[0.8125rem] text-ink-3">{t('pruebas.cerrado')}</p>
       ) : !puedo ? (
         // Sin clave no se escribe: lo que se escribe va cifrado para todos, el autor incluido.
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-honey/50 bg-honey-soft/40 px-3 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 tarjeta-miel px-3 py-2.5">
           <p className="max-w-sm text-[0.8125rem] leading-relaxed text-ink-2">{t('pruebas.sinClaveMia')}</p>
           <button type="button" onClick={() => void activarClave()} disabled={activando} className={boton}>
             {activando ? <Loader2 size={12} className="animate-spin" /> : <Lock size={12} />}
@@ -690,10 +690,8 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
                   key={d}
                   type="button"
                   onClick={() => setDirigida(d)}
-                  className={cn(
-                    'rounded-full border px-2.5 py-1',
-                    dirigida === d ? 'border-monad bg-monad/10 text-monad' : 'border-line text-ink-2 hover:border-monad',
-                  )}
+                  aria-pressed={dirigida === d}
+                  className={cn('opcion rounded-full px-3 py-1.5', dirigida === d && 'opcion-puesta')}
                 >
                   {d === 'todos' ? t('pruebas.paraTodos') : d === 'cliente' ? t('pruebas.cliente') : t('pruebas.trabajador')}
                 </button>
@@ -706,7 +704,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
             onChange={(e) => setBorrador(e.target.value.slice(0, MAX_PIEZA_CHARS))}
             rows={4}
             placeholder={comoJuez ? t('pruebas.escribeJuez') : t('pruebas.escribe')}
-            className="min-w-0 resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+            className="min-w-0 resize-none campo px-3 py-2 text-[0.875rem] text-ink"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="max-w-xs text-[0.6875rem] leading-snug text-ink-3">{t('pruebas.firmaNota')}</p>
@@ -714,9 +712,9 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
               type="button"
               onClick={() => void enviarMensaje()}
               disabled={enviando !== null || !borrador.trim()}
-              className="btn-monad inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[0.875rem] font-semibold disabled:opacity-50"
+              className="btn btn-miel"
             >
-              {enviando === 'mensaje' ? <Loader2 size={15} className="animate-spin" /> : <Send size={14} />}
+              {enviando === 'mensaje' ? <Loader2 size={15} className="animate-spin" /> : <Send className="rtl:-scale-x-100" size={14} />}
               {t('pruebas.enviar')}
             </button>
           </div>

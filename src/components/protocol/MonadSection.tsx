@@ -17,14 +17,14 @@ const GRID_COLS = 'grid-cols-[1.1fr_0.9fr_0.9fr_0.7fr_1.2fr_0.8fr]';
 export default function MonadSection() {
   const { t, i18n } = useTranslation();
   return (
-    <section className="border-t border-line bg-paper py-24 md:py-32">
+    <section className="border-t border-line bg-paper py-16 md:py-24">
       <div className="mx-auto max-w-4xl px-6">
         <SectionHeader
           align="center"
           eyebrow={t('monadPage.eyebrow')}
           title={
             <WordReveal>
-              {t('monadPage.title')} <em className="serif-accent text-honey-deep">{t('monadPage.titleEm')}</em>
+              {t('monadPage.title')} <em className="serif-accent text-monad-mist">{t('monadPage.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -33,7 +33,7 @@ export default function MonadSection() {
         <div className="mt-12">
           <div
             className={cn(
-              'grid gap-3 border-b border-line pb-3 text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink-3 max-md:hidden',
+              'grid gap-3 border-b border-line pb-3 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3 max-md:hidden',
               GRID_COLS,
             )}
           >
@@ -54,13 +54,13 @@ export default function MonadSection() {
               className={cn(
                 'relative grid items-center gap-3 border-b border-line py-5 max-md:grid-cols-2 max-md:gap-y-2',
                 GRID_COLS,
-                row.highlight && 'border-honey bg-honey-soft px-4',
+                row.highlight && 'rounded-xl border-transparent bg-monad/15 px-4',
               )}
             >
               <span className="font-display font-semibold text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
-              <span className="font-mono text-[0.875rem] text-ink-2">{row.fee}</span>
-              <span className="font-mono text-[0.875rem] text-ink-2">{finalityText(row, i18n.language)}</span>
-              <span className="font-mono text-[0.875rem] text-ink-2">{tpsText(row, i18n.language)}</span>
+              <span className="text-[0.9375rem] tabular-nums text-ink-2">{row.fee}</span>
+              <span className="text-[0.9375rem] tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
+              <span className="text-[0.9375rem] tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
               <span className="flex items-center gap-2 text-[0.875rem] font-medium">
                 {row.microtask === 'si' && (
                   <>
@@ -76,19 +76,19 @@ export default function MonadSection() {
                 )}
                 {row.microtask === 'apenas' && (
                   <>
-                    <Minus size={16} className="text-honey-deep" strokeWidth={3} />
+                    <Minus size={16} className="text-monad-mist" strokeWidth={3} />
                     <span className="text-ink-2">{t(row.microtaskLabel)}</span>
                   </>
                 )}
               </span>
-              <span className="font-mono text-[0.875rem] text-ink-2">{row.evm ? t(row.evm) : '—'}</span>
+              <span className="text-[0.9375rem] tabular-nums text-ink-2">{row.evm ? t(row.evm) : '—'}</span>
               {row.highlight && (
                 <motion.span
                   initial={{ scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.7, delay: 0.3 }}
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-honey"
+                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-monad"
                   aria-hidden
                 />
               )}
@@ -97,13 +97,13 @@ export default function MonadSection() {
         </div>
 
         {/* Cita */}
-        <blockquote className="relative mt-16 pl-8">
+        <blockquote className="relative mt-12 ps-8">
           <motion.span
             initial={{ scaleY: 0 }}
             whileInView={{ scaleY: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="absolute left-0 top-0 h-full w-[2px] origin-top bg-honey"
+            className="absolute start-0 top-0 h-full w-[2px] origin-top bg-monad"
             aria-hidden
           />
           <p className="serif-accent text-[clamp(1.5rem,3vw,2.1rem)] leading-[1.35] text-ink">
@@ -111,7 +111,7 @@ export default function MonadSection() {
               {t('monadPage.quote')}
             </WordReveal>
           </p>
-          <footer className="mt-4 font-mono text-[12px] tracking-[0.06em] text-ink-3">
+          <footer className="mt-4 text-[0.8125rem] text-ink-3">
             MONADBFT · ejecución paralela · MonadDb
           </footer>
         </blockquote>
@@ -122,7 +122,7 @@ export default function MonadSection() {
             href="https://monad.xyz"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-honey-deep transition-colors hover:text-honey"
+            className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-monad-mist transition-colors hover:text-monad-mist"
           >
             monad.xyz
             <ArrowUpRight size={15} aria-hidden />

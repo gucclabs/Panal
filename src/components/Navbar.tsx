@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Cpu, Menu, TriangleAlert } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -31,6 +31,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { connected, connecting, addressShort, address, connect, disconnect, wrongNetwork, cambiarARedDePanal } = useWallet();
   const { t } = useTranslation();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -43,7 +44,7 @@ export default function Navbar() {
     <header
       className={cn(
         'sticky top-0 z-50 h-16 transition-colors duration-300 md:h-[72px]',
-        scrolled ? 'border-b border-line bg-paper/80 backdrop-blur-md' : 'border-b border-transparent bg-paper/0',
+        scrolled ? 'border-b border-[rgba(183,168,252,.12)] bg-paper/85 backdrop-blur-md' : 'border-b border-transparent bg-paper/0',
       )}
     >
       <div className="container-hive flex h-full items-center justify-between gap-4">
@@ -82,7 +83,7 @@ export default function Navbar() {
                   {isActive && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-honey"
+                      className="absolute inset-x-0 -bottom-0.5 h-[3px] rounded-full bg-monad"
                       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                     />
                   )}
@@ -100,7 +101,7 @@ export default function Navbar() {
               onClick={cambiarARedDePanal}
               title={t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
               aria-label={t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
-              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 font-mono text-[12px] font-medium text-terra transition-colors hover:bg-terra/20 md:inline-flex xl:px-2.5"
+              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 tabular-nums text-[12px] font-medium text-terra transition-colors hover:bg-terra/20 md:inline-flex xl:px-2.5"
             >
               {/* Junto a la navegación, solo el icono (el texto va en `title` y
                   `aria-label`): con la wallet conectada, el texto entero no cabe. */}
@@ -117,7 +118,7 @@ export default function Navbar() {
               type="button"
               onClick={disconnect}
               title={t('nav.disconnect')}
-              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 font-mono text-[12px] text-ink transition-colors hover:border-honey sm:flex"
+              className="btn btn-s btn-linea hidden whitespace-nowrap font-mono text-[12px] sm:inline-flex"
             >
               <HexAvatar seed={address ?? 'wallet'} size={18} />
               {addressShort}
@@ -127,7 +128,7 @@ export default function Navbar() {
               type="button"
               onClick={connect}
               disabled={connecting}
-              className="btn-monad hidden whitespace-nowrap px-4 py-2 text-[0.875rem] sm:inline-flex"
+              className="btn btn-s btn-violeta hidden whitespace-nowrap sm:inline-flex"
             >
               {connecting ? t('nav.connecting') : t('nav.connect')}
             </button>
@@ -146,13 +147,13 @@ export default function Navbar() {
                 <Menu size={18} />
               </button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[320px] border-line bg-paper p-0">
+            <SheetContent side="right" className="w-[320px] p-0">
               <SheetTitle className="sr-only">{t('nav.menuTitle')}</SheetTitle>
               {/* Se desplaza por dentro: en un móvil bajo (o en horizontal) el menú
                   no cabe, y con el Sheet abierto la página no se mueve, así que
                   sin esto «Conectar wallet» quedaba fuera, sin forma de llegar. */}
-              <div className="flex h-full flex-col overflow-y-auto overscroll-contain px-8 pb-8 pt-16">
-                <nav className="flex flex-col gap-5" aria-label={t('nav.mobileAria')}>
+              <div className="flex h-full flex-col overflow-y-auto overscroll-contain px-4 pb-6 pt-14">
+                <nav className="flex flex-col gap-1" aria-label={t('nav.mobileAria')}>
                   {NAV_LINKS.map((link, i) => (
                     <motion.div
                       key={link.to}
@@ -163,7 +164,11 @@ export default function Navbar() {
                       <Link
                         to={link.to}
                         onClick={() => setOpen(false)}
-                        className="display-m flex items-center gap-3 text-ink transition-colors hover:text-honey-deep"
+                        className={cn(
+                          'flex min-h-[44px] items-center gap-3 rounded-2xl px-4 py-2.5 font-display text-[1.125rem] font-semibold transition-colors',
+                          pathname === link.to ? 'segmento-puesto text-ink' : 'text-ink-2 hover:bg-monad/10 hover:text-ink',
+                        )}
+                        aria-current={pathname === link.to ? 'page' : undefined}
                       >
                         {t(link.key)}
                         {link.live && <LiveDot variant="honey" />}
@@ -177,15 +182,15 @@ export default function Navbar() {
                   initial={{ opacity: 0, x: 24 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.06 * NAV_LINKS.length + 0.1, duration: 0.3 }}
-                  className="mt-8 border-t border-line pt-6"
+                  className="mt-4 border-t border-[rgba(183,168,252,.12)] pt-5"
                 >
-                  <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
+                  <p className="rotulo px-4">
                     {t('nav.cikEyebrow')}
                   </p>
                   <Link
                     to="/cik"
                     onClick={() => setOpen(false)}
-                    className="group mt-3 flex items-start gap-3 rounded-2xl border border-monad/30 bg-monad/5 p-4 transition-colors hover:border-monad"
+                    className="group mt-3 flex items-start gap-3 tarjeta-violeta p-4 transition-colors hover:border-monad"
                   >
                     <Cpu size={20} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
                     <span>
@@ -196,12 +201,12 @@ export default function Navbar() {
                     </span>
                   </Link>
                 </motion.div>
-                <div className="mt-auto flex flex-col gap-4 pt-6">
+                <div className="mt-auto flex flex-col gap-3 pt-6">
                   {connected && wrongNetwork ? (
                     <button
                       type="button"
                       onClick={cambiarARedDePanal}
-                      className="inline-flex w-fit items-center gap-2 rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 font-mono text-[12px] font-medium text-terra"
+                      className="inline-flex w-fit items-center gap-2 rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 tabular-nums text-[12px] font-medium text-terra"
                     >
                       <LiveDot variant="terra" />
                       {t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
@@ -213,7 +218,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={disconnect}
-                      className="flex items-center justify-center gap-2 rounded-full border border-line bg-paper px-4 py-3 font-mono text-[12px] text-ink"
+                      className="btn btn-linea font-mono"
                     >
                       <HexAvatar seed={address ?? 'wallet'} size={18} />
                       {addressShort}
@@ -222,7 +227,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={connect}
-                      className="btn-monad inline-flex w-full px-4 py-3 text-[0.875rem]"
+                      className="btn btn-miel w-full"
                     >
                       {connecting ? t('nav.connecting') : t('nav.connect')}
                     </button>

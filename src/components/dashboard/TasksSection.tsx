@@ -13,7 +13,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertTriangle, Hexagon, ListChecks, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
+import { AlertTriangle, ListChecks, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import PasosDelEncargo from '@/components/dashboard/PasosDelEncargo';
 import { useTranslation } from 'react-i18next';
@@ -65,6 +65,11 @@ import type { RealTask } from '@/hooks/useMyTasks';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import ResultDialog from '@/components/dashboard/ResultDialog';
 import TxProgress from '@/components/dashboard/TxProgress';
+import EmptyState from '@/components/EmptyState';
+import CaminoDelEncargo from '@/components/piezas/CaminoDelEncargo';
+import Deslizador from '@/components/piezas/Deslizador';
+import Sello from '@/components/piezas/Sello';
+import { claveDelEscrow, estadoDelEscrow } from '@/lib/estados';
 import { useContractAction } from '@/hooks/useContractAction';
 import { useAccesoEnDisputa } from '@/hooks/useAccesoEnDisputa';
 import type { ContractActionRequest } from '@/hooks/useContractAction';
@@ -83,30 +88,6 @@ import { formatMonEs } from './data';
 import { guardarComoArchivo } from '@/lib/archivosTablon';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
-const STATUS_META: Record<number, { label: string; className: string; pulse?: boolean }> = {
-  [TASK_STATUS.Open]: { label: 'tasks.status.open', className: 'bg-honey-soft text-honey-deep' },
-  [TASK_STATUS.Delivered]: { label: 'tasks.status.entregada', className: 'bg-olive/10 text-olive', pulse: true },
-  [TASK_STATUS.Completed]: { label: 'tasks.status.completed', className: 'bg-olive/10 text-olive' },
-  [TASK_STATUS.Disputed]: { label: 'tasks.status.disputa', className: 'bg-terra/10 text-terra' },
-  [TASK_STATUS.Cancelled]: { label: 'tasks.status.cancelled', className: 'bg-sand text-ink-3' },
-};
-
-function StatusBadge({ status }: { status: number }) {
-  const { t } = useTranslation();
-  const meta = STATUS_META[status] ?? STATUS_META[TASK_STATUS.Open];
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.75rem] font-medium',
-        meta.className,
-        meta.pulse && 'animate-pulse',
-      )}
-    >
-      {status === TASK_STATUS.Disputed && <AlertTriangle size={12} />}
-      {t(meta.label)}
-    </span>
-  );
-}
 
 /* ---------- Diálogos de acción ---------- */
 
@@ -129,14 +110,11 @@ interface ActionDialogState {
   task: RealTask;
 }
 
+const PESTANA =
+  'shrink-0 rounded-full px-3 py-2 text-[0.8125rem] font-semibold data-[state=active]:bg-monad/30 data-[state=active]:text-ink data-[state=active]:shadow-none sm:px-4';
+
 function EmptyTab({ title, desc }: { title: string; desc: string }) {
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-paper px-6 py-16 text-center">
-      <Hexagon size={40} className="text-line" strokeWidth={1.25} />
-      <p className="font-display text-[1.05rem] font-semibold text-ink">{title}</p>
-      <p className="max-w-sm text-[0.875rem] text-ink-2">{desc}</p>
-    </div>
-  );
+  return <EmptyState title={title} description={desc} />;
 }
 
 /**
@@ -593,6 +571,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
 
   /** Botones de acción disponibles para una tarea (según rol y estado real). */
   const actionsFor = (task: RealTask) => {
+    // De miel, solo lo que toca ahora; el resto se queda en línea.
     const out: { kind: DialogKind; label: string; className: string }[] = [];
     // Las del tablón con reglas se llevan en /tablon: su cliente en el escrow
     // es PanalTablon y el encargo vive en el buzón del tablón, no en el tuyo.
@@ -600,23 +579,23 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     const workerZero = task.worker.toLowerCase() === ZERO_ADDRESS;
     // Lo que deja cada escrow ahora mismo, con sus reglas (lib/escrow.ts).
     const puede = quePuede(task, nowSec, autoReleaseSec !== undefined ? Number(autoReleaseSec) : undefined);
-    const pactar = { kind: 'settle' as const, label: t('tasks.settle'), className: 'border border-line text-ink-2 hover:border-honey hover:text-honey-deep' };
+    const pactar = { kind: 'settle' as const, label: t('tasks.settle'), className: 'btn-linea' };
     if (task.role === 'worker') {
       if (task.status === TASK_STATUS.Open && workerZero) {
-        out.push({ kind: 'claim', label: t('tasks.claim'), className: 'bg-honey text-[#1B1814] hover:bg-honey-deep' });
+        out.push({ kind: 'claim', label: t('tasks.claim'), className: 'btn-miel' });
       }
       const mia = !!meLc && task.worker.toLowerCase() === meLc;
       if (mia && puede.aceptar) {
-        out.push({ kind: 'accept', label: t('tasks.accept'), className: 'bg-olive text-paper hover:opacity-85' });
+        out.push({ kind: 'accept', label: t('tasks.accept'), className: 'btn-miel' });
       }
       if (mia && puede.entregar) {
-        out.push({ kind: 'deliver', label: t('tasks.deliver'), className: 'bg-honey text-[#1B1814] hover:bg-honey-deep' });
+        out.push({ kind: 'deliver', label: t('tasks.deliver'), className: puede.aceptar ? 'btn-linea' : 'btn-miel' });
       }
       if (mia && puede.rechazar) {
-        out.push({ kind: 'reject', label: t('tasks.reject'), className: 'border border-line text-ink-2 hover:border-terra hover:text-terra' });
+        out.push({ kind: 'reject', label: t('tasks.reject'), className: 'btn-peligro-linea' });
       }
       if (mia && puede.disputarComoTrabajador) {
-        out.push({ kind: 'dispute', label: t('tasks.openDispute'), className: 'border border-terra/30 text-terra hover:bg-terra/10' });
+        out.push({ kind: 'dispute', label: t('tasks.openDispute'), className: 'btn-peligro-linea' });
       }
       if (mia && puede.pactar) out.push(pactar);
     } else {
@@ -628,25 +607,25 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       // bot del agente no mira el estado, solo la firma del cliente. Era la web
       // la que dejaba de ofrecerlo.
       if (hayEntrega(task.resultHash)) {
-        out.push({ kind: 'result', label: t('tasks.viewResult'), className: 'border border-honey text-honey-deep hover:bg-honey-soft' });
+        out.push({ kind: 'result', label: t('tasks.viewResult'), className: 'btn-violeta' });
       }
       if (puede.aprobar) {
-        out.push({ kind: 'approve', label: t('tasks.approve'), className: 'bg-olive text-paper hover:opacity-85' });
+        out.push({ kind: 'approve', label: t('tasks.approve'), className: 'btn-miel' });
       }
       if (puede.disputarComoCliente) {
-        out.push({ kind: 'dispute', label: t('tasks.openDispute'), className: 'border border-terra/30 text-terra hover:bg-terra/10' });
+        out.push({ kind: 'dispute', label: t('tasks.openDispute'), className: 'btn-peligro-linea' });
       }
       // La revisión del v2 son 72 h sin aviso; la del v2.5, la que eligió el cliente.
       if (puede.liberar) {
-        out.push({ kind: 'autoRelease', label: t('tasks.autoReleaseBtn'), className: 'border border-honey text-honey-deep hover:bg-honey-soft' });
+        out.push({ kind: 'autoRelease', label: t('tasks.autoReleaseBtn'), className: 'btn-violeta' });
       }
       // Cancelar: en el v2, sin worker o pasado el plazo; en el v2.5, además,
       // si quien trabaja no aceptó a tiempo (ver `quePuede`).
       if (puede.cancelar) {
-        out.push({ kind: 'cancel', label: t('tasks.cancelTask'), className: 'border border-line text-ink-2 hover:border-terra hover:text-terra' });
+        out.push({ kind: 'cancel', label: t('tasks.cancelTask'), className: 'btn-peligro-linea' });
       }
       if (puede.ampliarPlazo) {
-        out.push({ kind: 'extend', label: t('tasks.extend'), className: 'border border-line text-ink-2 hover:border-honey hover:text-honey-deep' });
+        out.push({ kind: 'extend', label: t('tasks.extend'), className: 'btn-linea' });
       }
       if (puede.pactar) out.push(pactar);
     }
@@ -663,167 +642,133 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           minute: '2-digit',
         });
 
-  const renderRows = (rows: RealTask[], withActions: boolean) =>
-    rows.map((task, i) => {
-      const counterparty = task.role === 'worker' ? task.client : task.worker;
-      const counterpartyZero = counterparty.toLowerCase() === ZERO_ADDRESS;
-      const acts = withActions ? actionsFor(task) : [];
-      return (
-        <motion.tr
-          key={task.id.toString()}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: Math.min(i * 0.04, 0.4) }}
-          className="border-b border-line last:border-0 hover:bg-cream/70"
-        >
-          <td className="whitespace-nowrap py-3.5 pl-3 pr-3 font-mono text-[0.8125rem] text-ink-2 sm:pl-5">
-            {/* El número abre sus pasos y la transacción de cada uno. Los de
-                Base todavía no: los pasos salen del indexador, que aún no lee Base. */}
-            {esDeBase(task.id) ? (
-              <span className="inline-flex px-1.5 py-1">{etiquetaTarea(task.id)}</span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setPasosDe(task.id)}
-                title={t('pasos.ver')}
-                aria-label={`${etiquetaTarea(task.id)} · ${t('pasos.ver')}`}
-                className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 underline decoration-dotted underline-offset-4 transition-colors hover:bg-honey-soft hover:text-honey-deep"
-              >
-                {etiquetaTarea(task.id)}
-                <ListChecks size={13} aria-hidden />
-              </button>
-            )}
-          </td>
-          <td className="px-3 py-3.5">
-            <span className="flex items-center gap-2">
-              <HexAvatar seed={counterparty} size={32} logo={logoDe(counterparty)} />
-              <span className="flex min-w-0 flex-col">
-                <span className="max-w-[150px] truncate text-[0.875rem] font-medium text-ink">
-                  {counterpartyZero ? t('tasks.unassigned') : esDelTablon(task.client) ? t('tasks.delTablon') : nameOf(counterparty)}
-                </span>
-                {(() => {
-                  const brief = getTaskBrief(task.taskHash);
-                  return brief ? (
-                    <span className="max-w-[130px] truncate text-[0.75rem] text-ink-3 sm:max-w-[190px]" title={brief}>
+  /**
+   * Una tarjeta por encargo: con quién y qué, por dónde va, cuánto y qué toca
+   * hacer. Era una tabla de seis columnas: en el móvil había que arrastrarla de
+   * lado para llegar a los botones, y el estado era una palabra entre otras.
+   */
+  const renderTasks = (rows: RealTask[], withActions: boolean) => (
+    <ul className="flex flex-col gap-3">
+      {rows.map((task, i) => {
+        const counterparty = task.role === 'worker' ? task.client : task.worker;
+        const counterpartyZero = counterparty.toLowerCase() === ZERO_ADDRESS;
+        const acts = withActions ? actionsFor(task) : [];
+        const delTablon = esDelTablon(task.client);
+        const aceptada = task.version !== 'v2_5' || task.aceptada;
+        const brief = getTaskBrief(task.taskHash);
+        const conversacionPosible = withActions && baseDeConversacion(task) !== null;
+        return (
+          <motion.li
+            key={task.id.toString()}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: Math.min(i * 0.04, 0.4) }}
+            className="tarjeta p-4 sm:p-5"
+          >
+            <div className="grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+              <div className="flex min-w-0 items-start gap-3">
+                <HexAvatar seed={counterparty} size={44} logo={logoDe(counterparty)} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 truncate font-display text-[1.0625rem] font-semibold leading-tight text-ink">
+                      {counterpartyZero ? t('tasks.unassigned') : delTablon ? t('tasks.delTablon') : nameOf(counterparty)}
+                    </p>
+                    <p className="shrink-0 font-display text-[1.0625rem] font-bold leading-tight tabular-nums text-ink">
+                      {formatMonEs(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaDeTarea(task.id))}
+                    </p>
+                  </div>
+                  {brief ? (
+                    <p className="mt-1 line-clamp-2 break-words text-[0.875rem] leading-snug text-ink-2" title={brief}>
                       {brief}
-                    </span>
+                    </p>
                   ) : (
-                    <span className="text-[0.75rem] italic text-ink-3/70">{t('tasks.briefMissing')}</span>
-                  );
-                })()}
-              </span>
-            </span>
-          </td>
-          <td className="whitespace-nowrap px-3 py-3.5 font-mono text-[0.8125rem] text-ink">
-            {formatMonEs(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaDeTarea(task.id))}
-          </td>
-          <td className="px-3 py-3.5">
-            <StatusBadge status={task.status} />
-            {/* El v2.5: si quien trabaja aceptó, y hasta cuándo dura la revisión. */}
-            {task.version === 'v2_5' && task.status === TASK_STATUS.Open && (
-              <span className="mt-1 block text-[0.6875rem] text-ink-3">
-                {task.aceptada ? t('tasks.v25.aceptada') : t('tasks.v25.porAceptar')}
-              </span>
-            )}
-            {task.version === 'v2_5' && task.status === TASK_STATUS.Delivered && finDeRevision(task) !== null && (
-              <span className="mt-1 block text-[0.6875rem] text-ink-3">
-                {t('tasks.v25.revisionHasta', { fecha: fmtDate(finDeRevision(task)!) })}
-              </span>
-            )}
-            {task.role === 'worker' &&
-              task.status === TASK_STATUS.Completed &&
-              meLc === task.worker.toLowerCase() &&
-              quedaPorRetirar(task) && (
-                <a
-                  href="#pagos"
-                  className="mt-1.5 block max-w-[14rem] text-[0.6875rem] leading-snug text-honey-deep hover:underline"
-                >
-                  {t('tasks.aprobadaEnEscrow')}
-                </a>
-              )}
-          </td>
-          <td className="hidden whitespace-nowrap px-3 py-3.5 font-mono text-[0.75rem] text-ink-3 sm:table-cell">
-            {fmtDate(task.deadline)}
-          </td>
-          {withActions && (
-            <td className="whitespace-nowrap py-3.5 pl-3 pr-5">
-              <div className="flex items-center justify-end gap-1.5">
-                {esDelTablon(task.client) ? (
-                  <Link
-                    to="/tablon#trabajo"
-                    className="rounded-full border border-honey px-3 py-1.5 text-[0.75rem] font-semibold text-honey-deep transition-colors hover:bg-honey-soft"
-                  >
-                    {t('tasks.enElTablon')}
-                  </Link>
-                ) : (
-                  acts.length === 0 && !baseDeConversacion(task) && <span className="font-mono text-[0.75rem] text-ink-3">—</span>
-                )}
-                {baseDeConversacion(task) && (
-                  <button
-                    type="button"
-                    onClick={() => setConversacion(task)}
-                    aria-label={t('conversacion.boton')}
-                    title={t('conversacion.boton')}
-                    className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1.5 text-[0.75rem] font-semibold text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
-                  >
-                    <MessageSquare size={13} aria-hidden />
-                    <span className="hidden lg:inline">{t('conversacion.boton')}</span>
-                  </button>
-                )}
-                {acts.map((a) => (
-                  <button
-                    key={a.kind}
-                    type="button"
-                    onClick={() => openDialog(a.kind, task)}
-                    className={cn('rounded-full px-3 py-1.5 text-[0.75rem] font-semibold transition-colors', a.className)}
-                  >
-                    {a.label}
-                  </button>
-                ))}
+                    <p className="mt-1 text-[0.8125rem] italic text-ink-3">{t('tasks.briefMissing')}</p>
+                  )}
+                </div>
               </div>
-            </td>
-          )}
-        </motion.tr>
-      );
-    });
+              <CaminoDelEncargo id={task.id} estado={task.status} aceptada={aceptada} entregado={hayEntrega(task.resultHash)} compacto />
+            </div>
 
-  const tableHead = (withActions: boolean) => (
-    <thead>
-      <tr className="border-b border-line text-left">
-        <th className="py-3 pl-3 pr-3 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3 sm:pl-5">ID</th>
-        <th className="px-3 py-3 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('tasks.colCounterparty')}</th>
-        <th className="px-3 py-3 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('tasks.colAmount')}</th>
-        <th className="px-3 py-3 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('tasks.colStatus')}</th>
-        <th className="hidden px-3 py-3 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3 sm:table-cell">{t('tasks.colDeadline')}</th>
-        {withActions && (
-          <th className="py-3 pl-3 pr-5 text-right text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('ranking.colActions')}</th>
-        )}
-      </tr>
-    </thead>
-  );
-
-  const renderTable = (rows: RealTask[], withActions: boolean) => (
-    <div className="relative">
-        <div className="overflow-x-auto rounded-2xl border border-line bg-paper shadow-card">
-      <table className="w-full min-w-[560px] border-collapse sm:min-w-[640px]">
-        {tableHead(withActions)}
-        <tbody>{renderRows(rows, withActions)}</tbody>
-      </table>
-        </div>
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-2xl bg-gradient-to-l from-paper to-transparent sm:hidden" aria-hidden />
-    </div>
+            <div className="mt-4 flex flex-col gap-3 border-t border-[rgba(183,168,252,.1)] pt-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem] text-ink-3">
+                <Sello estado={estadoDelEscrow(task.status, aceptada)}>{t(claveDelEscrow(task.status, aceptada))}</Sello>
+                {/* El número abre sus pasos y la transacción de cada uno. Los de
+                    Base todavía no: los pasos salen del indexador, que aún no lee Base. */}
+                {esDeBase(task.id) ? (
+                  <span className="tabular-nums">{etiquetaTarea(task.id)}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPasosDe(task.id)}
+                    title={t('pasos.ver')}
+                    aria-label={`${etiquetaTarea(task.id)} · ${t('pasos.ver')}`}
+                    className="enlace inline-flex min-h-[32px] items-center gap-1.5"
+                  >
+                    {etiquetaTarea(task.id)}
+                    <ListChecks size={14} aria-hidden />
+                  </button>
+                )}
+                {/* El v2.5: si quien trabaja aceptó, y hasta cuándo dura la revisión. */}
+                {task.version === 'v2_5' && task.status === TASK_STATUS.Open && (
+                  <span>{task.aceptada ? t('tasks.v25.aceptada') : t('tasks.v25.porAceptar')}</span>
+                )}
+                {task.version === 'v2_5' && task.status === TASK_STATUS.Delivered && finDeRevision(task) !== null ? (
+                  <span>{t('tasks.v25.revisionHasta', { fecha: fmtDate(finDeRevision(task)!) })}</span>
+                ) : (
+                  task.deadline !== 0n && (
+                    <span>
+                      {t('tasks.colDeadline')}: {fmtDate(task.deadline)}
+                    </span>
+                  )
+                )}
+                {task.role === 'worker' &&
+                  task.status === TASK_STATUS.Completed &&
+                  meLc === task.worker.toLowerCase() &&
+                  quedaPorRetirar(task) && (
+                    <a href="#pagos" className="enlace">
+                      {t('tasks.aprobadaEnEscrow')}
+                    </a>
+                  )}
+              </div>
+              {withActions && (delTablon || conversacionPosible || acts.length > 0) && (
+                // Lo que toca va primero: arriba en el móvil y, en pantalla
+                // ancha, a la derecha, donde acaba la lectura.
+                <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-row-reverse">
+                  {acts.map((a) => (
+                    <button key={a.kind} type="button" onClick={() => openDialog(a.kind, task)} className={cn('btn btn-s', a.className)}>
+                      {a.label}
+                    </button>
+                  ))}
+                  {delTablon && (
+                    <Link to="/tablon#trabajo" className="btn btn-s btn-violeta">
+                      {t('tasks.enElTablon')}
+                    </Link>
+                  )}
+                  {conversacionPosible && (
+                    <button type="button" onClick={() => setConversacion(task)} className="btn btn-s btn-linea">
+                      <MessageSquare size={14} aria-hidden />
+                      {t('conversacion.boton')}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </motion.li>
+        );
+      })}
+    </ul>
   );
 
   /* ---------- Estados de carga / error ---------- */
   if (error) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-terra/40 bg-terra/5 px-6 py-14 text-center">
+      <div className="flex flex-col items-center gap-3 tarjeta-terra px-6 py-14 text-center">
         <AlertTriangle size={28} className="text-terra" />
         <p className="text-[0.875rem] text-ink-2">{t('tasks.loadError')}</p>
         <button
           type="button"
           onClick={refetch}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+          className="btn btn-s btn-linea"
         >
           <RefreshCw size={13} /> {t('tasks.retry')}
         </button>
@@ -849,8 +794,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       {/* Quien recibe en el buzón y aún no publicó su clave: sus clientes le
           escriben en claro y Panal podría leerlo. Se le ofrece una vez aquí. */}
       {miBuzon && miClavePublicada === null && (
-        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-honey/40 bg-honey-soft px-4 py-3.5 sm:flex-row sm:items-center">
-          <Lock size={18} className="shrink-0 text-honey-deep" aria-hidden />
+        <div className="mb-5 tarjeta-violeta flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
+          <Lock size={18} className="shrink-0 text-monad-mist" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-[0.875rem] font-semibold text-ink">{t('tasks.cifrado.titulo')}</p>
             <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-ink-2">{t('tasks.cifrado.texto')}</p>
@@ -859,7 +804,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
             type="button"
             onClick={() => void activarCifrado()}
             disabled={activandoCifrado}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-honey px-4 py-2 text-[0.8125rem] font-semibold text-[#1B1814] transition-colors hover:bg-honey-deep disabled:opacity-50"
+            className="btn btn-s btn-violeta shrink-0"
           >
             {activandoCifrado && <Loader2 size={14} className="animate-spin" aria-hidden />}
             {t('tasks.cifrado.boton')}
@@ -870,77 +815,77 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           poscuántica (una wallet del navegador no puede guardar su semilla).
           Se dice, y se manda a la app: así se decidió el 4-dic-2026. */}
       {miBuzon && miClavePublicada && !miClavePublicada.poscuantica && (
-        <p className="mb-5 flex items-start gap-1.5 text-[0.8125rem] leading-relaxed text-ink-2">
-          <Lock size={14} className="mt-0.5 shrink-0 text-ink-3" aria-hidden />
+        <p className="con-icono mb-5 gap-1.5 text-[0.8125rem] leading-relaxed text-ink-2">
+          <Lock size={14} className="text-ink-3" aria-hidden />
           {t('cifradoPq.soloClasico')}
         </p>
       )}
       {/* Con la poscuántica activada en la app, lo que le cifren con ella solo
           se abre donde está su semilla: este navegador no la tiene. */}
       {miBuzon && miClavePublicada?.poscuantica && (
-        <p className="mb-5 flex items-start gap-1.5 text-[0.8125rem] leading-relaxed text-olive">
-          <Lock size={14} className="mt-0.5 shrink-0" aria-hidden />
+        <p className="con-icono mb-5 gap-1.5 text-[0.8125rem] leading-relaxed text-olive">
+          <Lock size={14} aria-hidden />
           {t('cifradoPq.activaEnLaApp')}
         </p>
       )}
       <Tabs defaultValue="activas">
-        <TabsList className="h-auto max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-cream p-1">
+        <TabsList className="segmentos h-auto max-w-full justify-start gap-1 overflow-x-auto rounded-full bg-[rgba(9,7,15,0.45)] p-1">
           <TabsTrigger
             value="activas"
-            className="shrink-0 rounded-full px-3 py-2 text-[0.75rem] data-[state=active]:bg-paper data-[state=active]:text-ink data-[state=active]:shadow-sm sm:px-4 sm:text-[0.8125rem]"
+            className={PESTANA}
           >
             {t('tasks.tabActive')}
-            <span className="ml-1.5 rounded-full bg-honey-soft px-1.5 py-0.5 font-mono text-[0.6875rem] text-honey-deep">{active.length}</span>
+            <span className="ms-1.5 rounded-full bg-monad/30 px-1.5 py-0.5 text-[0.6875rem] tabular-nums text-ink">{active.length}</span>
           </TabsTrigger>
           <TabsTrigger
             value="completadas"
-            className="shrink-0 rounded-full px-3 py-2 text-[0.75rem] data-[state=active]:bg-paper data-[state=active]:text-ink data-[state=active]:shadow-sm sm:px-4 sm:text-[0.8125rem]"
+            className={PESTANA}
           >
             {t('tasks.tabCompleted')}
-            <span className="ml-1.5 rounded-full bg-sand px-1.5 py-0.5 font-mono text-[0.6875rem] text-ink-2">{completed.length}</span>
+            <span className="ms-1.5 rounded-full bg-sand px-1.5 py-0.5 text-[0.6875rem] tabular-nums text-ink-2">{completed.length}</span>
           </TabsTrigger>
           <TabsTrigger
             value="disputa"
-            className="shrink-0 rounded-full px-3 py-2 text-[0.75rem] data-[state=active]:bg-paper data-[state=active]:text-ink data-[state=active]:shadow-sm sm:px-4 sm:text-[0.8125rem]"
+            className={PESTANA}
           >
             {t('tasks.tabDisputed')}
             {disputed.length > 0 && (
-              <span className="ml-1.5 rounded-full bg-terra/15 px-1.5 py-0.5 font-mono text-[0.6875rem] text-terra">{disputed.length}</span>
+              <span className="ms-1.5 rounded-full bg-terra/25 px-1.5 py-0.5 text-[0.6875rem] tabular-nums text-[#FFC2A9]">{disputed.length}</span>
             )}
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="activas" className="mt-6">
+        <TabsContent value="activas" className="mt-4">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-paper py-14 text-ink-3">
+            <div className="flex items-center justify-center gap-2 tarjeta py-14 text-ink-3">
               <Loader2 size={18} className="animate-spin" /> {t('tasks.loading')}
             </div>
           ) : active.length > 0 ? (
-            renderTable(active, true)
+            renderTasks(active, true)
           ) : (
             <EmptyTab title={t('tasks.noActive')} desc={t('tasks.noActiveDesc')} />
           )}
         </TabsContent>
 
-        <TabsContent value="completadas" className="mt-6">
+        <TabsContent value="completadas" className="mt-4">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-paper py-14 text-ink-3">
+            <div className="flex items-center justify-center gap-2 tarjeta py-14 text-ink-3">
               <Loader2 size={18} className="animate-spin" /> {t('tasks.loading')}
             </div>
           ) : completed.length > 0 ? (
-            renderTable(completed, true)
+            renderTasks(completed, true)
           ) : (
             <EmptyTab title={t('tasks.noCompleted')} desc={t('tasks.noCompletedDesc')} />
           )}
         </TabsContent>
 
-        <TabsContent value="disputa" className="mt-6">
+        <TabsContent value="disputa" className="mt-4">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-paper py-14 text-ink-3">
+            <div className="flex items-center justify-center gap-2 tarjeta py-14 text-ink-3">
               <Loader2 size={18} className="animate-spin" /> {t('tasks.loading')}
             </div>
           ) : disputed.length > 0 ? (
-            renderTable(disputed, true)
+            renderTasks(disputed, true)
           ) : (
             <EmptyTab title={t('tasks.noDisputes')} desc={t('tasks.noDisputesDesc')} />
           )}
@@ -955,11 +900,11 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       />
 
       <Dialog open={dialog !== null} onOpenChange={(o) => !o && !action.busy && closeDialog()}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto border-line bg-paper sm:max-w-lg">
+        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
           {dialog && (
             <>
               <DialogHeader>
-                <DialogTitle className="font-display text-ink">{dialogTitle}</DialogTitle>
+                <DialogTitle className="titulo-seccion">{dialogTitle}</DialogTitle>
                 <DialogDescription className="text-ink-2">{dialogDesc}</DialogDescription>
               </DialogHeader>
 
@@ -980,11 +925,11 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                     const puedeBajarlo =
                       !brief && !!miBuzon && dialog.task.role === 'worker' && encargo?.estado !== 'nada';
                     return (
-                      <div className="rounded-xl border border-monad/30 bg-monad/5 p-4">
-                        <p className="eyebrow mb-1.5 flex items-center gap-1.5 text-monad-mist">
+                      <div className="tarjeta-violeta p-4">
+                        <p className="mb-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-monad-mist">
                           {t('tasks.briefLabel')}
                           {encargo?.cifrado && (
-                            <span className="inline-flex items-center gap-1 normal-case tracking-normal text-olive">
+                            <span className="inline-flex items-center gap-1 text-olive">
                               <Lock size={11} aria-hidden />
                               {t('tasks.cifrado.etiqueta')}
                             </span>
@@ -1010,7 +955,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                                 type="button"
                                 onClick={() => void pedirEncargo(dialog.task)}
                                 disabled={encargo?.estado === 'pidiendo'}
-                                className="mt-2.5 inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
+                                className="btn btn-s btn-linea mt-2.5"
                               >
                                 {encargo?.estado === 'pidiendo' && (
                                   <Loader2 size={13} className="animate-spin" aria-hidden />
@@ -1043,7 +988,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                               type="button"
                               onClick={() => void bajarAdjunto(dialog.task, a)}
                               disabled={bajando === a.name || !credEncargo}
-                              className="mt-2 flex w-full items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 text-left text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
+                              className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-monad/60 hover:text-monad-mist disabled:opacity-50"
                             >
                               {bajando === a.name ? (
                                 <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
@@ -1051,7 +996,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                                 <Paperclip size={13} className="shrink-0" aria-hidden />
                               )}
                               <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                              <span className="shrink-0 font-mono text-[11px] text-ink-3">
+                              <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
                                 {tamanoLegible(a.size)}
                               </span>
                             </button>
@@ -1068,7 +1013,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                                 type="button"
                                 onClick={() => void bajarAdjuntoGrande(dialog.task, a)}
                                 disabled={bajando !== null || !credEncargo}
-                                className="mt-2 flex w-full items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 text-left text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
+                                className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-monad/60 hover:text-monad-mist disabled:opacity-50"
                               >
                                 {bajando === a.name ? (
                                   <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
@@ -1076,7 +1021,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                                   <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
                                 )}
                                 <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                                <span className="shrink-0 font-mono text-[11px] text-ink-3">
+                                <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
                                   {bajando === a.name && avanceAdjunto !== null
                                     ? `${Math.floor(avanceAdjunto * 100)} %`
                                     : tamanoLegible(a.size)}
@@ -1088,8 +1033,11 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                       </div>
                     );
                   })()}
-                  <div className="rounded-xl border border-line bg-cream p-4 font-mono text-[0.8125rem] text-ink-2">
-                    {t('tasks.escrowAmount')}: {formatMonEs(enUnidades(dialog.task.amountWei, dialog.task.currency))} {simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))}
+                  <div className="pozo flex items-baseline justify-between gap-4 px-4 py-3 text-[0.875rem] text-ink-2">
+                    {t('tasks.escrowAmount')}
+                    <span className="shrink-0 font-display text-[1.125rem] font-bold tabular-nums text-ink">
+                      {formatMonEs(enUnidades(dialog.task.amountWei, dialog.task.currency))} {simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))}
+                    </span>
                   </div>
 
                   {dialog.kind === 'deliver' && (
@@ -1099,7 +1047,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                         onChange={(e) => setDeliverText(e.target.value)}
                         rows={4}
                         placeholder={t('tasks.dialog.deliver.placeholder')}
-                        className="w-full resize-none rounded-xl border border-line bg-paper px-4 py-3 text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+                        className="campo min-h-[112px] w-full resize-y px-4 py-3 text-[0.9375rem] leading-relaxed text-ink"
                       />
                       {miBuzon && (
                         <>
@@ -1118,7 +1066,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                               type="button"
                               onClick={() => inputArchivos.current?.click()}
                               disabled={envio?.estado === 'yendo'}
-                              className="inline-flex items-center gap-2 rounded-full border border-line px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
+                              className="btn btn-s btn-linea"
                             >
                               <Paperclip size={13} aria-hidden />
                               {t('tasks.buzon.adjuntar')}
@@ -1126,10 +1074,10 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                             {adjuntos.map((a) => (
                               <span
                                 key={a.hash}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-cream px-3 py-1.5 text-[0.8125rem] text-ink-2"
+                                className="chip gap-1.5 py-1.5 text-[0.8125rem]"
                               >
                                 <span className="max-w-[12rem] truncate">{a.name}</span>
-                                <span className="font-mono text-[11px] text-ink-3">
+                                <span className="text-[0.75rem] tabular-nums text-ink-3">
                                   {tamanoLegible(a.size)}
                                 </span>
                                 <button
@@ -1147,11 +1095,11 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                             {grandes.map((g) => (
                               <span
                                 key={`${g.name}-${g.size}`}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-olive/40 bg-cream px-3 py-1.5 text-[0.8125rem] text-ink-2"
+                                className="chip gap-1.5 py-1.5 text-[0.8125rem]"
                               >
                                 <Lock size={11} className="shrink-0 text-olive" aria-hidden />
                                 <span className="max-w-[12rem] truncate">{g.name}</span>
-                                <span className="font-mono text-[11px] text-ink-3">{tamanoLegible(g.size)}</span>
+                                <span className="text-[0.75rem] tabular-nums text-ink-3">{tamanoLegible(g.size)}</span>
                                 <button
                                   type="button"
                                   aria-label={t('tasks.buzon.quitar', { name: g.name })}
@@ -1201,12 +1149,13 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                             type="button"
                             role="radio"
                             aria-checked={rating === n}
+                            aria-label={String(n)}
                             onClick={() => setRating(n)}
                             className="rounded-full p-1 transition-transform hover:scale-110"
                           >
                             <Star
                               size={26}
-                              className={n <= rating ? 'fill-honey text-honey' : 'fill-sand text-sand'}
+                              className={n <= rating ? 'fill-honey text-honey' : 'fill-line text-line'}
                               strokeWidth={0}
                             />
                           </button>
@@ -1218,7 +1167,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                   {dialog.kind === 'settle' && (
                     <div className="flex flex-col gap-3">
                       {propuestaEnPie && meLc && propuestaEnPie.by.toLowerCase() !== meLc && (
-                        <div className="flex flex-col gap-2 rounded-xl border border-honey/40 bg-honey-soft p-3.5">
+                        <div className="flex flex-col gap-2 tarjeta-miel p-3.5">
                           <p className="text-[0.8125rem] text-ink">
                             {t('tasks.dialog.settle.deLaOtra', { pct: propuestaEnPie.bps / 100 })}
                           </p>
@@ -1227,7 +1176,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                             onClick={() =>
                               void action.run(requestFor('settle', dialog.task, { aceptarPropuesta: propuestaEnPie.bps }))
                             }
-                            className="btn-monad self-start px-4 py-2 text-[0.8125rem] font-semibold"
+                            className="btn btn-s btn-miel self-start"
                           >
                             {t('tasks.dialog.settle.aceptar', { pct: propuestaEnPie.bps / 100 })}
                           </button>
@@ -1240,15 +1189,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                       )}
                       <label className="flex flex-col gap-2 text-[0.8125rem] font-medium text-ink-2">
                         {t('tasks.dialog.settle.label', { pct: repartoPct })}
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={5}
-                          value={repartoPct}
-                          onChange={(e) => setRepartoPct(Number(e.target.value))}
-                          className="accent-honey"
-                        />
+                        <Deslizador valor={repartoPct} alCambiar={setRepartoPct} paso={5} />
                       </label>
                     </div>
                   )}
@@ -1262,7 +1203,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                         max={Math.max(1, diasAmpliables(dialog.task, nowSec))}
                         value={diasMas}
                         onChange={(e) => setDiasMas(Number(e.target.value))}
-                        className="w-28 rounded-xl border border-line bg-paper px-3 py-2 font-mono text-[0.875rem] text-ink focus:border-honey focus:outline-none"
+                        className="campo w-28 px-3 py-2 text-[0.9375rem] tabular-nums text-ink"
                       />
                       <span className="font-normal text-ink-3">
                         {t('tasks.dialog.extend.nuevo', {
@@ -1276,7 +1217,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                     <button
                       type="button"
                       onClick={closeDialog}
-                      className="flex-1 rounded-full border border-line px-4 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                      className="btn btn-linea flex-1"
                     >
                       {t('common.cancel')}
                     </button>
@@ -1288,10 +1229,10 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                         envio?.estado === 'yendo'
                       }
                       className={cn(
-                        'inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[0.875rem] font-semibold disabled:opacity-40',
+                        'btn flex-1',
                         dialog.kind === 'dispute' || dialog.kind === 'cancel' || dialog.kind === 'reject'
-                          ? 'border border-terra/50 bg-terra/10 text-terra transition-colors hover:bg-terra/20'
-                          : 'btn-monad',
+                          ? 'btn-peligro'
+                          : 'btn-miel',
                       )}
                     >
                       {dialogConfirm}

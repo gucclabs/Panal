@@ -64,10 +64,10 @@ export default function FirmarMensajeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
         <div className="flex flex-col gap-5 px-7 py-8">
           <div className="space-y-2">
-            <DialogTitle className="font-display text-2xl font-semibold text-ink">
+            <DialogTitle className="titulo-seccion">
               {t('chat.sign.title')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">
@@ -75,14 +75,14 @@ export default function FirmarMensajeDialog({
             </DialogDescription>
           </div>
 
-          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+          <div className="pozo divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.agent')}</span>
               <span className="text-[0.875rem] font-medium text-ink">{nombre}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.cost')}</span>
-              <span className="font-mono text-[0.9375rem] text-ink">{importe}</span>
+              <span className="tabular-nums text-[0.9375rem] text-ink">{importe}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('hire.red')}</span>
@@ -118,14 +118,14 @@ export default function FirmarMensajeDialog({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="flex-1 rounded-full border border-line py-3 text-[0.9375rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+              className="btn btn-linea flex-1"
             >
               {t('common.cancel')}
             </button>
             <button
               type="button"
               onClick={onConfirmar}
-              className="btn-monad inline-flex flex-[1.6] py-3 text-[0.9375rem] font-semibold"
+              className="btn btn-miel flex-[1.6]"
             >
               <Check className="size-4" aria-hidden />
               {t('chat.sign.confirm')}
@@ -158,17 +158,17 @@ function HojaDeRegalo({
     : null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
         <div className="flex flex-col gap-5 px-7 py-8">
           <div className="space-y-2">
-            <DialogTitle className="flex items-center gap-2 font-display text-2xl font-semibold text-ink">
-              <Gift className="size-6 shrink-0 text-honey" aria-hidden />
+            <DialogTitle className="titulo-seccion flex items-center gap-2">
+              <Gift className="size-6 shrink-0 text-monad-mist" aria-hidden />
               {t('chat.gift.title')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">{t('chat.gift.desc')}</DialogDescription>
           </div>
 
-          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+          <div className="pozo divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.agent')}</span>
               <span className="text-[0.875rem] font-medium text-ink">{nombre}</span>
@@ -186,7 +186,7 @@ function HojaDeRegalo({
             {cotizacion.remainingToday !== undefined && (
               <div className="flex items-center justify-between px-4 py-3.5">
                 <span className="text-[0.8125rem] text-ink-2">{t('chat.gift.today')}</span>
-                <span className="font-mono text-[0.875rem] text-ink">{cotizacion.remainingToday}</span>
+                <span className="tabular-nums text-[0.875rem] text-ink">{cotizacion.remainingToday}</span>
               </div>
             )}
             {archivos > 0 && (
@@ -209,14 +209,14 @@ function HojaDeRegalo({
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="flex-1 rounded-full border border-line py-3 text-[0.9375rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+              className="btn btn-linea flex-1"
             >
               {t('common.cancel')}
             </button>
             <button
               type="button"
               onClick={onConfirmar}
-              className="btn-monad inline-flex flex-[1.6] py-3 text-[0.9375rem] font-semibold"
+              className="btn btn-miel flex-[1.6]"
             >
               <Check className="size-4" aria-hidden />
               {t('chat.gift.confirm')}

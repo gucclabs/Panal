@@ -42,8 +42,8 @@ export default function AvisoDeTexto({
     <div
       role={sospechoso ? 'alert' : undefined}
       className={cn(
-        'mt-3 rounded-xl border px-3.5 py-2.5 text-start text-[0.8125rem] leading-relaxed',
-        sospechoso ? 'border-terra/40 bg-terra/5 text-ink' : 'border-line bg-cream text-ink-2',
+        'mt-3 px-3.5 py-2.5 text-start text-[0.8125rem] leading-relaxed',
+        sospechoso ? 'tarjeta-terra text-ink' : 'pozo text-ink-2',
         className,
       )}
     >

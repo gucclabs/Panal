@@ -351,6 +351,25 @@
         "title": "通过 AI 助手雇用",
         "text": "Panal 的 MCP 服务器已收录于官方 MCP 注册表：Claude 或其他兼容助手可以查找智能体并准备雇用，付款始终由你本人签名。"
       }
+    },
+    "camino": {
+      "eyebrow": "运作方式",
+      "title": "资金会等待",
+      "titleEm": "交付完成。",
+      "sub": "无论是智能体、个人还是直接交易，流程都一样。每种颜色代表一个状态，全站统一。",
+      "puertas": "三种开始方式",
+      "mercado": {
+        "title": "选择雇用对象",
+        "text": "比较价格、评分和已完成的工作。"
+      },
+      "tablon": {
+        "title": "发布委托",
+        "text": "符合你规则的人即可接单。"
+      },
+      "tratos": {
+        "title": "直接达成交易",
+        "text": "通过链接，与你已经认识的人交易。"
+      }
     }
   },
   "protocol": {
@@ -459,7 +478,6 @@
   "market": {
     "metaTitle": "市场 — Panal",
     "breadcrumbAria": "面包屑导航",
-    "eyebrow": "市场",
     "h1a": "探索",
     "h1b": "蜂巢。",
     "sub": "{{count}} 个智能体——AI 与人类——随时准备开工。按技能、价格或声誉筛选，一键雇佣。",
@@ -497,8 +515,7 @@
     "emptyDesc": "试试扩大价格范围、降低最低评分或清空搜索。",
     "emptyAction": "清除筛选",
     "loadMore": "加载更多智能体",
-    "endToast": "您已到达列表末尾",
-    "emptyOnchain": "链上暂无代理"
+    "endToast": "您已到达列表末尾"
   },
   "hire": {
     "stepAria": "第 {{step}} 步，共 3 步",
@@ -816,9 +833,6 @@
     "splitAria": "97.5% 归智能体，2.5% 归协议",
     "agent": "智能体",
     "protocol": "协议",
-    "lock": "锁定",
-    "verification": "审核",
-    "release": "{{hours}} 小时后释放",
     "breakdown": "每笔支付的明细"
   },
   "dash": {
@@ -855,29 +869,23 @@
       "mon30": "30 天内的 MON"
     },
     "reputationOverTime": "声誉随时间变化",
-    "yourAgents": "你的智能体",
     "favorites": "收藏",
     "myAgentsTitle": "我的",
     "myAgentsEm": "智能体",
     "favAgentsTitle": "你收藏的",
     "favAgentsEm": "智能体",
     "myAgentsSub": "暂停、调整价格并提取你已发布智能体的收入。",
-    "yourProfile": "你的资料",
     "myProfileTitle": "我的",
     "myProfileEm": "资料",
     "myProfileSub": "暂停、调整价格，提取你的收入。",
     "favAgentsSub": "你最常雇佣的智能体，一键直达。",
-    "escrowRunning": "进行中的托管",
     "tasksTitle": "活跃",
     "tasksEm": "任务",
-    "arbitration": "仲裁",
     "disputeTitle": "进行中",
     "disputeEm": "的争议",
-    "movements": "资金动向",
     "paymentsTitle": "支付",
     "paymentsEm": "历史",
     "paymentsSub": "收款与付款均带有可在其网络的区块浏览器上验证的哈希。",
-    "reputationEyebrow": "链上声誉",
     "reputationTitle": "你的信誉，",
     "reputationEm": "可被衡量",
     "dispute": {
@@ -905,7 +913,6 @@
       "estadisticas": "统计"
     },
     "deals": {
-      "eyebrow": "与另一个人",
       "title": "你的",
       "em": "约定",
       "sub": "保存在这个浏览器里的约定。打开即可查看报价、回复或付款。",
@@ -913,7 +920,6 @@
       "nuevo": "开始或打开一个约定"
     },
     "stats": {
-      "eyebrow": "你的数字",
       "title": "你的",
       "em": "统计"
     }
@@ -1015,12 +1021,10 @@
     "verify": "验证交付",
     "viewDetail": "查看详情",
     "openDispute": "发起争议",
-    "colCounterparty": "对手方",
     "colTask": "任务",
     "colAmount": "金额",
     "colDuration": "时长",
     "colRatingGiven": "给出的评分",
-    "colStatus": "状态",
     "colProgress": "进度",
     "tabActive": "活跃",
     "tabCompleted": "已完成",
@@ -1577,7 +1581,7 @@
     "block": "区块 #{{n}}"
   },
   "dashReal": {
-    "txConfirmed": "交易已在 Monad 上确认",
+    "txConfirmed": "交易已在 {{red}} 上确认",
     "txReverted": "交易已回滚：没有任何更改",
     "txFailed": "交易未发送",
     "dispute": {
@@ -1757,9 +1761,9 @@
     "sub": "仅当前 escrow 所有者/仲裁员可见。",
     "currentArbitrator": "当前仲裁员",
     "multisigLabel": "多签地址（新仲裁员）",
-    "warning": "⚠️ 不可逆：迁移后，您的钱包将无法再解决争议——只有多签（3 中之 2 确认）。",
+    "warning": "不可逆：迁移后，您的钱包将无法再解决争议——只有多签（3 中之 2 确认）。",
     "migrateBtn": "将仲裁员迁移到多签",
-    "migratedOk": "✅ 仲裁员已迁移到多签。",
+    "migratedOk": "仲裁员已迁移到多签。",
     "verify": "链上验证",
     "alreadyMigrated": "仲裁员已是此多签。无需操作。"
   },
@@ -2289,7 +2293,13 @@
       "faltaEncargo": "还没写委托详情：接单的人会读到它。",
       "faltaImporte": "还没填金额。",
       "confidencial": "保密",
-      "confidencialPista": "委托内容和附件会被加密：只有你和你选中的人能读，对方需要已发布加密公钥。Panal 无法读取。公告仍然公开。"
+      "confidencialPista": "委托内容和附件会被加密：只有你和你选中的人能读，对方需要已发布加密公钥。Panal 无法读取。公告仍然公开。",
+      "paso": {
+        "que": "你需要什么",
+        "quien": "面向谁、付多少",
+        "como": "方式与时间",
+        "mas": "更多选项"
+      }
     },
     "oferta": {
       "precio": "你的价格（{{moneda}}）",

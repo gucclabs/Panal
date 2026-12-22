@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Bot, ChevronDown, Hexagon, LayoutGrid, Search, SlidersHorizontal, Trophy, User } from 'lucide-react';
+import { ArrowDownUp, Bot, ChevronDown, Hexagon, LayoutGrid, Search, SlidersHorizontal, Trophy, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import AgentCard from '@/components/AgentCard';
 import EmptyState from '@/components/EmptyState';
 import HireDialog from '@/components/HireDialog';
 import LiveDot from '@/components/LiveDot';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Podium from '@/components/market/Podium';
+import CardSkeleton from '@/components/market/CardSkeleton';
+import Recorrido from '@/components/piezas/Recorrido';
 import PanalStats from '@/components/market/PanalStats';
 import PanalRed from '@/components/market/PanalRed';
 import RankingTable from '@/components/market/RankingTable';
@@ -25,7 +26,8 @@ import type { Agent, AgentCategory } from '@/data/agents';
 import { CATEGORY_LABELS, enElMercado } from '@/data/agents';
 import { CADENAS_DE_PANAL, PANAL_TOKEN_ADDRESS, activeChain, cadenaDeClave, nombreDeCadena, simboloEn } from '@/contracts/config';
 import { precioEnMoneda, type MonedaDeFiltro } from '@/lib/monedasDeContratacion';
-import { usePanalAgents, isOnchainAgent } from '@/hooks/usePanalAgents';
+import { usePanalAgents } from '@/hooks/usePanalAgents';
+import { useTiraALaVista } from '@/hooks/useTiraALaVista';
 import { useTopAgents } from '@/hooks/useTopAgents';
 import { losQueRespondenPrimero } from '@/lib/reachability';
 
@@ -124,28 +126,6 @@ function ordenar(list: Agent[], sort: SortKey, moneda: MonedaDeFiltro | null): A
   }
 }
 
-/** Skeleton de card con pulso cálido (carga simulada 400ms, marketplace.md S5). */
-function CardSkeleton() {
-  return (
-    <div className="flex h-full flex-col gap-4 rounded-2xl border border-line bg-paper p-5" aria-hidden>
-      <div className="flex items-center gap-3">
-        <Skeleton className="h-14 w-14 rounded-2xl bg-sand" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-4 w-2/3 bg-sand" />
-          <Skeleton className="h-3 w-1/3 bg-sand" />
-        </div>
-      </div>
-      <Skeleton className="h-3 w-full bg-sand" />
-      <Skeleton className="h-3 w-5/6 bg-sand" />
-      <Skeleton className="h-4 w-1/2 bg-sand" />
-      <div className="mt-auto flex items-center justify-between border-t border-line pt-3">
-        <Skeleton className="h-3 w-20 bg-sand" />
-        <Skeleton className="h-7 w-24 rounded-full bg-sand" />
-      </div>
-    </div>
-  );
-}
-
 export default function Marketplace() {
   const { t, i18n } = useTranslation();
   const reduceMotion = useReducedMotion();
@@ -156,6 +136,7 @@ export default function Marketplace() {
   const sortParam = searchParams.get('orden');
   const viewParam = searchParams.get('vista');
   const category: 'todos' | AgentCategory = isCategory(categoryParam) ? categoryParam : 'todos';
+  const tiraDeCategorias = useTiraALaVista(category);
   /**
    * Los dos mercados: el de personas y el de programas.
    *
@@ -215,7 +196,10 @@ export default function Marketplace() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   /* ---------- agentes on-chain (PanalRegistry · Monad mainnet) ---------- */
-  const { agents: onchainAgents, hasOnchain } = usePanalAgents();
+  const { agents: onchainAgents, hasOnchain, loading: leyendo } = usePanalAgents();
+  // Mientras llega el catálogo no se sabe si hay cero: ni «0 agentes» ni
+  // «ninguno coincide con esos filtros», que es lo que se veía al entrar.
+  const cargando = leyendo && !hasOnchain;
   // Sin fallback a datos demo en ninguna red: solo agentes reales on-chain.
   // Sin las fichas privadas (quien solo cobra tratos no se ofrece aquí) ni los
   // abandonados: no contestan y llevan más de un mes sin moverse.
@@ -322,7 +306,7 @@ export default function Marketplace() {
     window.setTimeout(() => {
       setLoadingMore(false);
       toast(t('market.endToast'), {
-        icon: <Hexagon size={14} className="text-honey" />,
+        icon: <Hexagon size={14} className="text-monad-mist" />,
       });
     }, 500);
   };
@@ -344,27 +328,16 @@ export default function Marketplace() {
   return (
     <div className="bg-paper">
       {/* ============ S1 · Header del mercado ============ */}
-      <header className="container-hive relative pb-10 pt-14 md:pt-20">
-      <div className="glow-monad-soft right-[-15%] top-[-30%] h-[420px] w-[560px]" aria-hidden />
-      <div className="glow-honey left-[-10%] top-[20%] h-[300px] w-[400px]" aria-hidden />
-        <nav aria-label={t('market.breadcrumbAria')} className="font-mono text-[12px] text-ink-3">
-          <Link to="/" className="transition-colors hover:text-honey-deep">
-            Panal
-          </Link>
-          <span className="mx-2">/</span>
-          <span className="text-ink-2">{t('nav.market')}</span>
-        </nav>
-
-        <p className="eyebrow mt-8 flex items-center gap-2 text-ink-3">
-          <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
-          {t('market.eyebrow')}
-        </p>
-        <h1 className="display-l mt-4 text-ink">
+      <header className="relative">
+        <div className="ambiente" aria-hidden />
+        <div className="container-hive relative grid gap-x-10 gap-y-8 pb-9 pt-10 md:pt-14 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0">
+        <h1 className="display-l text-ink">
           <WordReveal segments={[{ text: t('market.h1a') }, { text: t('market.h1b'), accent: true }]} />
         </h1>
-        <FadeUp y={18} delay={0.1} className="mt-4 max-w-2xl">
-          <p className="text-[1.125rem] leading-[1.65] text-ink-2">
-            {t('market.sub', { count: allAgents.length.toLocaleString(i18n.language) })}
+        <FadeUp y={18} delay={0.1} className="mt-3 max-w-2xl">
+          <p className="text-[1.0625rem] leading-[1.6] text-ink-2">
+            {t('market.sub', { count: hasOnchain ? allAgents.length.toLocaleString(i18n.language) : '…' })}
           </p>
         </FadeUp>
 
@@ -373,9 +346,9 @@ export default function Marketplace() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.2, ease: 'easeOut' }}
-          className="relative mt-8 max-w-3xl"
+          className="relative mt-7 max-w-3xl"
         >
-          <Search size={18} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden />
+          <Search size={18} className="pointer-events-none absolute start-5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden />
           <input
             ref={searchRef}
             type="text"
@@ -383,11 +356,11 @@ export default function Marketplace() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('market.searchPlaceholder')}
             aria-label={t('market.searchAria')}
-            className="h-14 w-full rounded-full border border-line bg-paper pl-12 pr-5 sm:pr-20 text-[0.9375rem] text-ink shadow-none transition-[border-color,box-shadow] duration-300 placeholder:text-ink-3 focus:border-honey focus:outline-none focus:shadow-[0_0_0_4px_rgba(226,154,46,0.18)]"
+            className="campo h-14 w-full rounded-full ps-12 pe-5 text-[1rem] sm:pe-20"
           />
           {/* La pista del atajo, con la tecla que existe en ESE teclado. Y solo
               donde hay teclado: en un móvil era un adorno que no se puede usar. */}
-          <kbd className="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 rounded-md border border-line bg-sand px-2 py-1 font-mono text-[11px] text-ink-2 sm:block">
+          <kbd className="pointer-events-none absolute end-5 top-1/2 hidden -translate-y-1/2 rounded-lg bg-[rgba(183,168,252,.1)] px-2 py-1 font-mono text-[11px] text-ink-3 sm:block">
             {atajo('K')}
           </kbd>
         </motion.div>
@@ -401,7 +374,7 @@ export default function Marketplace() {
           de respuesta en la misma lista no le hace justicia a ninguno de los
           dos.
         */}
-        <FadeUp y={12} delay={0.25} className="mt-6">
+        <FadeUp y={12} delay={0.25} className="mt-4">
           {/*
             Ancho completo en el móvil, y solo lo que ocupe a partir de `sm`.
 
@@ -412,7 +385,7 @@ export default function Marketplace() {
             siempre, y en pantalla ancha se sigue viendo como una pastilla.
           */}
           <div
-            className="flex w-full items-center gap-1 rounded-full border border-line bg-cream p-1 sm:inline-flex sm:w-auto"
+            className="flex w-full items-center gap-1 segmentos sm:inline-flex sm:w-auto"
             role="tablist"
             aria-label={t('market.quien.aria')}
           >
@@ -429,13 +402,13 @@ export default function Marketplace() {
                   className={cn(
                     'relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[0.75rem] font-medium transition-colors duration-200',
                     'sm:flex-none sm:gap-2 sm:px-4 sm:text-[0.875rem]',
-                    activo ? 'text-ink' : 'text-ink-2 hover:text-honey-deep',
+                    activo ? 'text-ink' : 'text-ink-2 hover:text-ink',
                   )}
                 >
                   {activo && (
                     <motion.span
                       layoutId="chip-quien-activo"
-                      className="absolute inset-0 rounded-full border border-honey bg-paper"
+                      className="absolute inset-0 rounded-full segmento-puesto"
                       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                     />
                   )}
@@ -444,7 +417,7 @@ export default function Marketplace() {
                         falta a la palabra, que es lo que se lee. */}
                     <Icono
                       size={14}
-                      className={cn('hidden sm:inline-block', activo ? 'text-honey-deep' : 'text-ink-3')}
+                      className={cn('hidden sm:inline-block', activo ? 'text-monad-mist' : 'text-ink-3')}
                       aria-hidden
                     />
                     {/* Con `truncate`: en francés «Personnes» a 320 px se
@@ -456,11 +429,11 @@ export default function Marketplace() {
                         recorta la palabra. */}
                     <span
                       className={cn(
-                        'shrink-0 font-mono text-[11px]',
-                        activo ? 'text-honey-deep/80' : 'text-ink-3',
+                        'shrink-0 text-[0.75rem] tabular-nums',
+                        activo ? 'text-monad-mist' : 'text-ink-3',
                       )}
                     >
-                      {quienCount(q)}
+                      {hasOnchain ? quienCount(q) : '·'}
                     </span>
                   </span>
                 </button>
@@ -475,67 +448,59 @@ export default function Marketplace() {
         </FadeUp>
 
         {/* Meta */}
-        <FadeUp y={12} delay={0.3} className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <p className="text-[0.875rem] text-ink-3" aria-live="polite">
+        <FadeUp y={12} delay={0.3} className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-ink-3">
+          {cargando && <span className="esqueleto h-3.5 w-40 rounded-full" aria-hidden />}
+          <p aria-live="polite" className={cn(!hasOnchain && 'hidden')}>
             {t('market.showing', { shown: filtered.length, total: allAgents.length.toLocaleString(i18n.language) })}
           </p>
-          <span className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 font-mono text-[12px] text-ink-2">
+          <span className="inline-flex items-center gap-2">
             <LiveDot variant="olive" />
             {t('market.network', { redes: CADENAS_DE_PANAL.map(nombreDeCadena).join(' · ') })}
           </span>
-          {hasOnchain ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-olive/10 px-3 py-1 font-mono text-[12px] font-medium text-olive">
-              <LiveDot variant="olive" />
-              {t('market.onchainCount', { count: onchainAgents.length })}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-2 rounded-full bg-sand px-3 py-1 font-mono text-[12px] text-ink-2">
-              {t('market.emptyOnchain')}
-            </span>
-          )}
+          {hasOnchain && <span>{t('market.onchainCount', { count: onchainAgents.length })}</span>}
         </FadeUp>
+        </div>
+        {/* Qué pasa después de «Contratar», antes de haber pulsado nada. */}
+        <div className="tarjeta hidden self-end p-5 xl:block">
+          <p className="titulo-ficha">{t('hireCard.escrowNote')}</p>
+          <Recorrido className="-mx-3.5 mt-5" />
+        </div>
+        </div>
       </header>
 
       {/* ============ S2 · Podio — Top del panal (solo con top 3 real) ============ */}
-      {podiumAgents.length === 3 && (
-        <section className="relative bg-cream py-16 md:py-20">
-        <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden />
+      {(podiumAgents.length === 3 || cargando) && (
+        <section className="relative pb-12 pt-6 md:pb-14 md:pt-8">
           <div className="container-hive">
-            <FadeUp className="mb-10 flex flex-col items-center gap-3 text-center">
-              <p className="eyebrow flex items-center gap-2 text-ink-3">
-                <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
+            <FadeUp className="mb-6 flex flex-col gap-1.5">
+              <p className="rotulo">
                 {t('market.podiumEyebrow')}
               </p>
-              <h2 className="display-m text-ink">{t('market.podiumTitle')}</h2>
+              <h2 className="titulo-seccion">{t('market.podiumTitle')}</h2>
             </FadeUp>
-            <Podium agents={podiumAgents} onHire={openHire} />
+            {cargando ? (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                {[0, 1, 2].map((i) => (
+                  <CardSkeleton key={i} className="min-h-[282px]" />
+                ))}
+              </div>
+            ) : (
+              <Podium agents={podiumAgents} onHire={openHire} />
+            )}
           </div>
         </section>
       )}
 
-      {/* ============ S2b · El $PANAL en la red ============
-          Aqui y no en el panel: el panel es lo de cada uno —tus tareas, tu
-          gasto—, y esto es la red entera. Juntarlos hace que se lea como
-          propio algo que no lo es. */}
-      <section className="container-hive py-14 md:py-16">
-        <div className="flex flex-col gap-6">
-          <PanalStats />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <PanalRed />
-          </div>
-        </div>
-      </section>
-
       {/* ============ S3 · Toolbar de filtros (sticky) ============ */}
       <div
         className={cn(
-          'sticky top-16 z-40 border-b border-line bg-paper/90 backdrop-blur-md transition-shadow duration-300 md:top-[72px]',
-          scrolled && 'shadow-[0_8px_24px_-12px_rgba(27,24,20,0.18)]',
+          'sticky top-16 z-40 border-y border-[rgba(183,168,252,.12)] bg-paper/90 backdrop-blur-md transition-shadow duration-300 md:top-[72px]',
+          scrolled && 'shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]',
         )}
       >
         <div className="container-hive flex items-center gap-3 py-3">
           {/* chips de categoría con scroll horizontal */}
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div ref={tiraDeCategorias} className="sin-barra flex min-w-0 flex-1 items-center gap-1 overflow-x-auto sm:gap-2">
             {CATEGORIES.map((c) => {
               const active = category === c;
               return (
@@ -546,20 +511,20 @@ export default function Marketplace() {
                   aria-pressed={active}
                   className={cn(
                     'relative shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors duration-200',
-                    active ? 'text-honey-deep' : 'text-ink-2 hover:text-honey-deep',
+                    active ? 'text-ink' : 'text-ink-2 hover:text-ink',
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId="chip-categoria-activo"
-                      className="absolute inset-0 rounded-full border border-honey bg-honey-soft"
+                      className="absolute inset-0 rounded-full segmento-puesto"
                       transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                     />
                   )}
                   <span className="relative z-10">
                     {c === 'todos' ? t('market.all') : t(CATEGORY_LABELS[c])}{' '}
-                    <span className={cn('ml-1 font-mono text-[11px]', active ? 'text-honey-deep/80' : 'text-ink-3')}>
-                      {categoryCount(c)}
+                    <span className={cn('ms-1 text-[0.75rem] tabular-nums', active ? 'text-monad-mist' : 'text-ink-3')}>
+                      {hasOnchain ? categoryCount(c) : '·'}
                     </span>
                   </span>
                 </button>
@@ -570,7 +535,7 @@ export default function Marketplace() {
           {/* controles derecha */}
           <div className="flex shrink-0 items-center gap-2">
             {/* toggle de vista */}
-            <div className="hidden items-center rounded-full border border-line bg-cream p-1 sm:flex" role="tablist" aria-label={t('market.viewAria')}>
+            <div className="hidden items-center segmentos sm:flex" role="tablist" aria-label={t('market.viewAria')}>
               {(
                 [
                   { v: 'grid', label: t('market.viewGrid'), icon: LayoutGrid },
@@ -584,21 +549,23 @@ export default function Marketplace() {
                     type="button"
                     role="tab"
                     aria-selected={active}
+                    aria-label={label}
+                    title={label}
                     onClick={() => setView(v)}
                     className={cn(
                       'relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-medium transition-colors duration-200',
-                      active ? 'text-white' : 'text-ink-2 hover:text-ink',
+                      active ? 'text-ink' : 'text-ink-2 hover:text-ink',
                     )}
                   >
                     {active && (
                       <motion.span
                         layoutId="toggle-vista"
-                        className="absolute inset-0 rounded-full bg-monad"
+                        className="segmento-puesto absolute inset-0 rounded-full"
                         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                       />
                     )}
                     <Icon size={13} className="relative z-10" aria-hidden />
-                    <span className="relative z-10">{label}</span>
+                    <span className="relative z-10 hidden xl:inline">{label}</span>
                   </button>
                 );
               })}
@@ -608,13 +575,18 @@ export default function Marketplace() {
             <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
               <SelectTrigger
                 aria-label={t('market.sortAria')}
-                className="h-9 w-[172px] rounded-full border-line bg-paper text-[0.8125rem] text-ink-2 hover:border-honey focus:ring-honey"
+                className="campo h-9 w-auto rounded-full text-[0.8125rem] text-ink-2 lg:w-[172px]"
               >
-                <SelectValue placeholder={t('market.sortPlaceholder')} />
+                {/* En el móvil y la tableta, solo el dibujo: con la palabra, de las
+                    categorías se veía «Todos» y nada decía que hubiera más. */}
+                <ArrowDownUp size={14} className="text-ink-2 lg:hidden" aria-hidden />
+                <span className="hidden lg:inline">
+                  <SelectValue placeholder={t('market.sortPlaceholder')} />
+                </span>
               </SelectTrigger>
-              <SelectContent className="border-line bg-paper">
+              <SelectContent position="popper" align="end">
                 {SORT_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value} className="text-[0.8125rem] focus:bg-honey-soft focus:text-honey-deep">
+                  <SelectItem key={o.value} value={o.value} className="text-[0.8125rem] focus:bg-monad/15 focus:text-ink">
                     {t(o.label)}
                   </SelectItem>
                 ))}
@@ -625,12 +597,12 @@ export default function Marketplace() {
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
-              className="relative flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:text-honey-deep"
+              className="btn btn-s btn-linea relative"
             >
               <SlidersHorizontal size={14} aria-hidden />
-              <span className="hidden sm:inline">{t('market.filters')}</span>
+              <span className="hidden lg:inline">{t('market.filters')}</span>
               {activeFilters > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-honey px-1 font-mono text-[11px] font-semibold text-ink">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-monad-deep px-1 text-[0.6875rem] font-semibold tabular-nums text-white">
                   {activeFilters}
                 </span>
               )}
@@ -640,21 +612,24 @@ export default function Marketplace() {
       </div>
 
       {/* ============ S5/S6 · Grid de agentes / Vista ranking ============ */}
-      <main className="container-hive py-12">
+      <main className="container-hive py-9">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={loading ? 'cargando' : filtered.length === 0 ? 'vacio' : view}
+            key={loading || cargando ? 'cargando' : filtered.length === 0 ? 'vacio' : view}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
           >
-            {loading ? (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {loading || cargando ? (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <CardSkeleton key={i} />
                 ))}
               </div>
+            ) : !hasOnchain ? (
+              // No es un filtro: el catálogo no llegó.
+              <EmptyState title={t('cik.analizar.error')} actionLabel={t('live.retry')} onAction={() => window.location.reload()} />
             ) : filtered.length === 0 ? (
               <EmptyState
                 title={t('market.emptyTitle')}
@@ -663,7 +638,7 @@ export default function Marketplace() {
                 onAction={clearAll}
               />
             ) : view === 'grid' ? (
-              <motion.div layout className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <motion.div layout className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 <AnimatePresence mode="popLayout">
                   {filtered.map((agent, i) => (
                     <motion.div
@@ -680,12 +655,6 @@ export default function Marketplace() {
                       transition={{ layout: { type: 'spring', stiffness: 260, damping: 24 } }}
                     >
                       <div className="relative h-full">
-                        {isOnchainAgent(agent) && (
-                          <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-olive px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-paper">
-                            <span className="inline-flex h-1.5 w-1.5 rounded-full bg-paper" aria-hidden />
-                            On-chain
-                          </span>
-                        )}
                         <AgentCard agent={agent} />
                       </div>
                     </motion.div>
@@ -700,7 +669,7 @@ export default function Marketplace() {
 
         {/* skeletons de "cargar más" */}
         {loadingMore && view === 'grid' && (
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3" aria-hidden>
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-hidden>
             {Array.from({ length: 6 }).map((_, i) => (
               <CardSkeleton key={i} />
             ))}
@@ -714,7 +683,7 @@ export default function Marketplace() {
               type="button"
               onClick={loadMore}
               disabled={loadingMore}
-              className="flex items-center gap-2 rounded-full border border-line bg-paper px-6 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:text-honey-deep disabled:opacity-50"
+              className="btn btn-linea"
             >
               {t('market.loadMore')}
               <ChevronDown size={16} className={cn(loadingMore && 'animate-bounce')} aria-hidden />
@@ -722,6 +691,20 @@ export default function Marketplace() {
           </div>
         )}
       </main>
+
+      {/* ============ S2b · El $PANAL en la red ============
+          Aqui y no en el panel: el panel es lo de cada uno —tus tareas, tu
+          gasto—, y esto es la red entera. Juntarlos hace que se lea como
+          propio algo que no lo es. Y debajo de los agentes, no encima: a esta
+          página se viene a contratar, y las cifras de la red estorbaban el paso. */}
+      <section className="border-t border-[rgba(183,168,252,.1)] bg-coal/40 py-14 md:py-16">
+        <div className="container-hive flex flex-col gap-5">
+          <PanalStats />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <PanalRed />
+          </div>
+        </div>
+      </section>
 
       {/* ============ S4 · Sheet de filtros avanzados ============ */}
       <FilterSheet

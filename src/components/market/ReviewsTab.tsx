@@ -58,13 +58,21 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
     [reviews],
   );
 
-  if (!loading && reviews.length === 0) {
+  if (!loading && reviews.length === 0 && agent.reviews === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-[0.875rem] text-ink-3">
+      <p className="tarjeta-hueco px-4 py-6 text-center text-[0.875rem] text-ink-3">
         {t('detail.reviews.empty')}
       </p>
     );
   }
+
+  // El indexador da los últimos eventos de todo Panal, no los de este agente: sus
+  // reseñas antiguas no llegan a esta lista. Si faltan, la nota y el número son
+  // los de su ficha —los de arriba— y el reparto por estrellas no se dibuja: con
+  // unas pocas saldría otro.
+  const completas = reviews.length >= agent.reviews;
+  const nota = completas ? avg : agent.rating;
+  const cuantas = completas ? reviews.length : agent.reviews;
 
   return (
     <div className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -72,39 +80,43 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
       <div>
         <div className="flex items-end gap-3">
           <span className="font-display text-[3.5rem] font-bold leading-none tracking-[-0.02em] text-ink">
-            {formatRating(avg)}
+            {formatRating(nota)}
           </span>
-          <span className="pb-2 font-mono text-[12px] text-ink-3">/ 5</span>
+          <span className="pb-2 text-[0.875rem] text-ink-3">/ 5</span>
         </div>
-        <RatingStars rating={avg} size={18} className="mt-3" />
-        <p className="mt-2 text-[0.875rem] text-ink-3">{t('detail.verifiedReviews', { count: formatInt(reviews.length) })}</p>
+        <RatingStars rating={nota} size={18} className="mt-3" />
+        <p className="mt-2 text-[0.875rem] text-ink-3">{t('detail.verifiedReviews', { count: formatInt(cuantas) })}</p>
 
         {/* histograma */}
+        {completas && (
         <div className="mt-6 flex flex-col gap-2.5">
           {histogram.map((pct, i) => {
             const stars = 5 - i;
             return (
               <div key={stars} className="flex items-center gap-3">
-                <span className="w-6 shrink-0 font-mono text-[11px] text-ink-3">{stars}★</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-sand">
+                <span className="w-6 shrink-0 text-[0.75rem] tabular-nums text-ink-3">{stars}★</span>
+                <motion.div
+                  initial="oculto"
+                  whileInView="visto"
+                  viewport={{ once: true }}
+                  className="h-2 flex-1 overflow-hidden rounded-full bg-sand"
+                >
                   <motion.div
-                    className="h-full rounded-full bg-honey"
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.6, delay: i * 0.1, ease: 'easeOut' }}
+                    className="h-full rounded-full bg-honey rtl:!origin-right"
+                    variants={{ oculto: { scaleX: 0 }, visto: { scaleX: 1, transition: { duration: 0.6, delay: i * 0.1, ease: 'easeOut' } } }}
                     style={{ width: `${pct}%`, transformOrigin: 'left' }}
                   />
-                </div>
-                <span className="w-8 shrink-0 text-right font-mono text-[11px] text-ink-3">{pct}%</span>
+                </motion.div>
+                <span className="w-9 shrink-0 text-end text-[0.75rem] tabular-nums text-ink-3">{pct}%</span>
               </div>
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Lista (col dcha) */}
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3">
         {reviews.map((r, i) => (
           <motion.article
             key={r.id}
@@ -112,7 +124,7 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: i * 0.06, duration: 0.45, ease: 'easeOut' }}
-            className="rounded-2xl border border-line bg-paper p-5"
+            className="tarjeta p-5"
           >
             <div className="flex items-center gap-3">
               <HexAvatar seed={r.author} size={36} logo={logoDe(r.author)} />
@@ -121,14 +133,14 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
                 <RatingStars rating={r.rating} size={12} className="mt-1" />
               </div>
             </div>
-            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-ink-3">
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink-3">
               <Check size={12} className="text-olive" strokeWidth={3} aria-hidden />
               {t('reviews.verifiedOnchain')} · tx <TxHash hash={r.tx} className="text-[11px]" />
               <a
                 href={EXPLORER_TX(r.tx)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-honey-deep transition-colors hover:text-ink"
+                className="inline-flex items-center gap-1 text-monad-mist transition-colors hover:text-ink"
                 aria-label={t('hire.step3.viewExplorer')}
               >
                 <ExternalLink size={11} aria-hidden />

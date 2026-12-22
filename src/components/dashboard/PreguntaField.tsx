@@ -28,7 +28,7 @@ export default function PreguntaField({
   const id = `${idPrefix}-pregunta`;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[0.8125rem] font-medium text-ink-2">
+      <label htmlFor={id} className="text-[0.875rem] font-semibold text-ink">
         {t('pregunta.campo.label')}
       </label>
       <div className="flex items-center gap-2">
@@ -39,12 +39,9 @@ export default function PreguntaField({
           inputMode="decimal"
           placeholder="0.5"
           aria-invalid={fallo !== null}
-          className={cn(
-            'w-full rounded-xl border bg-paper px-4 py-2.5 font-mono text-[0.875rem] text-ink placeholder:text-ink-3 focus:outline-none',
-            fallo ? 'border-terra' : 'border-line focus:border-honey',
-          )}
+          className={cn('campo w-full px-4 py-2.5 text-[0.9375rem] tabular-nums text-ink', fallo && 'border-terra')}
         />
-        <span className="shrink-0 font-mono text-[12px] text-ink-3">{simbolo}</span>
+        <span className="shrink-0 tabular-nums text-[12px] text-ink-3">{simbolo}</span>
       </div>
       {fallo ? (
         <p className="text-[0.75rem] text-terra">

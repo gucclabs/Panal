@@ -351,14 +351,14 @@ export default function ResultDialog({ task }: { task: RealTask }) {
       )}
 
       {phase === 'noEndpoint' && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-cream px-4 py-8 text-center">
-          <AlertTriangle size={24} className="text-honey-deep" />
+        <div className="flex flex-col items-center gap-3 pozo px-4 py-8 text-center">
+          <AlertTriangle size={24} className="text-monad-mist" />
           <p className="max-w-sm text-[0.875rem] text-ink-2">{t('tasks.resultNoEndpoint')}</p>
           {/* Sin servidor publicado puede quedar la copia del buzón. */}
           <button
             type="button"
             onClick={() => void signAndFetch()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+            className="btn btn-s btn-linea"
           >
             {t('tasks.resultTryBackup')}
           </button>
@@ -370,7 +370,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
           type="button"
           onClick={signAndFetch}
           disabled={phase === 'signing'}
-          className="btn-monad inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[0.875rem] font-semibold disabled:opacity-50"
+          className="btn btn-miel"
         >
           {phase === 'signing' && <Loader2 size={15} className="animate-spin" />}
           {phase === 'signing' ? t('tasks.resultSigning') : t('tasks.resultSign')}
@@ -384,20 +384,20 @@ export default function ResultDialog({ task }: { task: RealTask }) {
       )}
 
       {phase === 'forbidden' && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-terra/40 bg-terra/10 px-4 py-8 text-center">
+        <div className="flex flex-col items-center gap-3 tarjeta-terra px-4 py-8 text-center">
           <ShieldX size={24} className="text-terra" />
           <p className="max-w-sm text-[0.875rem] text-ink-2">{t('tasks.resultForbidden')}</p>
         </div>
       )}
 
       {phase === 'fetchError' && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-terra/40 bg-terra/10 px-4 py-8 text-center">
+        <div className="flex flex-col items-center gap-3 tarjeta-terra px-4 py-8 text-center">
           <AlertTriangle size={24} className="text-terra" />
           <p className="max-w-sm text-[0.875rem] text-ink-2">{enLaApp ? t('cifradoPq.enLaApp') : t('tasks.resultFetchError')}</p>
           <button
             type="button"
             onClick={botUrl ? signAndFetch : () => setReloadTick((n) => n + 1)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+            className="btn btn-s btn-linea"
           >
             <RefreshCw size={13} /> {t('tasks.retry')}
           </button>
@@ -408,14 +408,14 @@ export default function ResultDialog({ task }: { task: RealTask }) {
         <>
           {/* Los bloques (archivos, subcontrataciones) se quitan de la vista: son
               para la máquina, y lo que dicen se enseña aparte, más abajo. */}
-          <div className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-cream p-4 font-mono text-[0.8125rem] leading-relaxed text-ink">
+          <div className="max-h-64 overflow-y-auto whitespace-pre-wrap pozo p-4 tabular-nums text-[0.8125rem] leading-relaxed text-ink">
             {stripFilesManifest(resultText)}
           </div>
           <AvisoDeTexto texto={stripFilesManifest(resultText)} className="mt-0" />
 
           {files.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">
+              <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">
                 {t('tasks.filesTitle', { count: files.length })}
               </p>
               {files.map((file) => {
@@ -423,12 +423,12 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                 return (
                   <div
                     key={file.name}
-                    className="flex items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2.5"
+                    className="flex items-center gap-3 pozo px-3 py-2.5"
                   >
-                    <FileDown size={16} className="shrink-0 text-honey-deep" aria-hidden />
+                    <FileDown size={16} className="shrink-0 text-monad-mist" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[0.875rem] font-medium text-ink">{file.name}</p>
-                      <p className="font-mono text-[11px] text-ink-3">
+                      <p className="tabular-nums text-[11px] text-ink-3">
                         {formatBytes(file.size)}
                         {file.mime ? ` · ${file.mime}` : ''}
                       </p>
@@ -454,11 +454,11 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                       type="button"
                       onClick={() => void bajarArchivo(file)}
                       disabled={estado === 'bajando'}
-                      className="shrink-0 rounded-full border border-line px-3 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
+                      className="btn btn-s btn-linea shrink-0"
                     >
                       {estado === 'bajando' ? (
                         avance[file.name] !== undefined ? (
-                          <span className="font-mono text-[11px]">{Math.floor(avance[file.name]! * 100)} %</span>
+                          <span className="tabular-nums text-[11px]">{Math.floor(avance[file.name]! * 100)} %</span>
                         ) : (
                           <Loader2 size={13} className="animate-spin" />
                         )
@@ -510,7 +510,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                 <button
                   type="button"
                   onClick={() => void signAndFetch()}
-                  className="font-medium text-honey-deep underline underline-offset-2 hover:text-honey"
+                  className="font-medium text-monad-mist underline underline-offset-2 hover:text-monad-mist"
                 >
                   {t('tasks.resultRefetch')}
                 </button>

@@ -27,14 +27,14 @@ export function Telefono({
     <div
       className={cn(
         'relative rounded-[2.1rem] border border-white/10 bg-[#0B0A10] p-[0.45rem] shadow-[0_30px_60px_-25px_rgba(0,0,0,0.7),0_12px_24px_-12px_rgba(0,0,0,0.5)]',
-        brillo && 'ring-1 ring-honey/30',
+        brillo && 'ring-1 ring-monad/40',
         className,
       )}
     >
       {brillo && (
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-10 -z-10 rounded-full bg-honey/20 blur-3xl"
+          className="pointer-events-none absolute -inset-10 -z-10 rounded-full bg-monad/30 blur-3xl"
         />
       )}
       <img

@@ -46,10 +46,10 @@ export default function WalletPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
         <div className="flex flex-col gap-5 px-7 py-8">
           <div className="space-y-2 text-center">
-            <DialogTitle className="font-display text-2xl font-semibold text-ink">
+            <DialogTitle className="titulo-seccion">
               {t('wallet.chooseWallet')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">
@@ -65,13 +65,13 @@ export default function WalletPickerDialog({
                   type="button"
                   disabled={connecting}
                   onClick={() => onSelect(c)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-line bg-cream px-4 py-3 text-left transition-colors hover:border-honey disabled:opacity-50"
+                  className="tarjeta tarjeta-viva flex w-full items-center gap-3 px-4 py-3.5 text-start disabled:opacity-50"
                 >
                   {icon ? (
                     <img src={icon} alt="" className="size-7 rounded-md" />
                   ) : (
-                    <span className="grid size-7 place-items-center rounded-md bg-honey/15">
-                      <Wallet size={16} className="text-honey-deep" aria-hidden />
+                    <span className="grid size-7 place-items-center rounded-md bg-monad/20">
+                      <Wallet size={16} className="text-monad-mist" aria-hidden />
                     </span>
                   )}
                   <span className="font-medium text-ink">{c.name}</span>
@@ -80,18 +80,18 @@ export default function WalletPickerDialog({
             })}
           </div>
           {/* Lo que se acepta al conectar, y lo único que Panal nunca pide. */}
-          <div className="rounded-xl border border-line bg-cream/60 px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+          <div className="pozo px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
             <p className="flex gap-2">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-olive" aria-hidden />
               <span>{t('wallet.nuncaDoce')}</span>
             </p>
             <p className="mt-2 text-ink-3">
               {t('wallet.alConectar')}{' '}
-              <a href="/terms" target="_blank" rel="noreferrer" className="font-medium text-honey-deep underline underline-offset-2">
+              <a href="/terms" target="_blank" rel="noreferrer" className="font-medium text-monad-mist underline underline-offset-2">
                 {t('wallet.verTerminos')}
               </a>
               {' · '}
-              <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-honey-deep underline underline-offset-2">
+              <a href="/privacy" target="_blank" rel="noreferrer" className="font-medium text-monad-mist underline underline-offset-2">
                 {t('wallet.verPrivacidad')}
               </a>
             </p>

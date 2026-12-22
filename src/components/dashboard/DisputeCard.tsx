@@ -9,11 +9,12 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, ExternalLink, FileText, Gavel, Loader2, Lock } from 'lucide-react';
+import { ExternalLink, FileText, Gavel, Loader2, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useReadContract } from 'wagmi';
 import { panalEscrowV2_5Abi } from '@panal/sdk';
 import HexAvatar from '@/components/HexAvatar';
+import Sello from '@/components/piezas/Sello';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import { useWallet, shortAddress } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
@@ -115,16 +116,15 @@ function DisputeEntry({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="rounded-2xl border border-terra bg-[#B2562E0D] p-6 shadow-card md:p-8"
+      className="tarjeta tarjeta-terra p-5 md:p-6"
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-2xl flex-1">
-          <p className="eyebrow flex items-center gap-2 text-terra">
-            <AlertTriangle size={13} aria-hidden />
+          <Sello estado="disputa" grande>
             {t('dash.dispute.eyebrow')} {etiquetaTarea(task.id)}
-          </p>
-          <h3 className="display-m mt-3 text-ink">{t('dashReal.dispute.title')}</h3>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-ink-2">
+          </Sello>
+          <h3 className="titulo-seccion mt-3">{t('dashReal.dispute.title')}</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-ink-2">
             <span className="inline-flex items-center gap-2">
               <HexAvatar seed={counterparty} size={24} logo={logoDe(counterparty)} />
               <span className="font-medium text-ink">{nameOf(counterparty)}</span>
@@ -133,17 +133,17 @@ function DisputeEntry({
             {/* La moneda REAL de la tarea. Estaba escrita "MON" a mano, asi que
                 una disputa por 100 $PANAL se anunciaba como 100 MON: en la pantalla
                 donde se discute cuanto dinero hay en juego. */}
-            <span className="font-mono">
+            <span className="font-display font-bold tabular-nums text-ink">
               {formatMonEs(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaTarea)}
             </span>
             {t('dash.dispute.locked')}
-          </p>
+          </div>
           {conPruebas && (
             <div className="mt-4 flex flex-col items-start gap-1.5">
               <button
                 type="button"
                 onClick={() => setVerPruebas(true)}
-                className="inline-flex items-center gap-2 rounded-full border border-terra/50 bg-paper px-4 py-2 text-[0.875rem] font-semibold text-terra transition-colors hover:bg-terra/10"
+                className="btn btn-peligro-linea"
               >
                 <FileText size={14} aria-hidden />
                 {t('pruebas.boton')}
@@ -156,12 +156,12 @@ function DisputeEntry({
             </div>
           )}
           {disputedAt !== undefined && disputedAt > 0n && (
-            <p className="mt-2 font-mono text-[0.75rem] text-ink-3">
+            <p className="mt-2 text-[0.8125rem] text-ink-3">
               {t('dashReal.dispute.openedAt', { date: fmtFecha(Number(disputedAt)) })}
             </p>
           )}
           {decision && (
-            <p className="mt-3 max-w-xl rounded-xl border border-honey/40 bg-honey-soft px-4 py-3 text-[0.8125rem] leading-relaxed text-ink">
+            <p className="tarjeta-violeta mt-3 max-w-xl px-4 py-3 text-[0.8125rem] leading-relaxed text-ink">
               {t('dashReal.dispute.fallo', { pct: decision.bps / 100, fecha: fmtFecha(decision.firmeEn) })}
             </p>
           )}
@@ -169,9 +169,9 @@ function DisputeEntry({
 
         {/* Plazo real + acción */}
         <div className="flex shrink-0 flex-col items-start gap-4 lg:items-end">
-          <div className="rounded-xl border border-terra/30 bg-paper px-4 py-3">
-            <p className="eyebrow text-ink-3">{t('dashReal.dispute.timeoutLabel')}</p>
-            <p className="mt-1 font-mono text-[1.125rem] font-medium text-terra">
+          <div className="pozo px-4 py-3">
+            <p className="text-[0.8125rem] text-ink-3">{t('dashReal.dispute.timeoutLabel')}</p>
+            <p className="mt-0.5 font-display text-[1.375rem] font-bold tabular-nums text-terra">
               {daysLeft === null
                 ? '…'
                 : passed
@@ -180,14 +180,14 @@ function DisputeEntry({
             </p>
           </div>
           {(passed || falloCumplible === true) &&
-            (action.busy || action.txHash ? (
-              <span className="inline-flex items-center gap-2 font-mono text-[0.8125rem] text-ink-2">
+            (action.busy || (action.txHash && !action.reverted) ? (
+              <span className="inline-flex items-center gap-2 text-[0.8125rem] text-ink-2">
                 {action.mined && action.txHash ? (
                   <a
                     href={explorerTxEn(cadenaTarea, action.txHash)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 transition-colors hover:border-honey hover:text-honey-deep"
+                    className="btn btn-s btn-linea"
                   >
                     {t('hire.step3.viewTx')}
                     <ExternalLink size={13} />
@@ -207,7 +207,7 @@ function DisputeEntry({
                     llamadaDeEscrow(task.id, falloCumplible === true ? { tipo: 'cumplirDecision' } : { tipo: 'cerrarDisputaCaducada' }),
                   )
                 }
-                className="inline-flex items-center gap-2 rounded-full border border-terra/50 px-4 py-2 text-[0.875rem] font-semibold text-terra transition-colors hover:bg-terra/10"
+                className="btn btn-peligro"
               >
                 <Gavel size={14} />
                 {t(
@@ -219,7 +219,7 @@ function DisputeEntry({
                 )}
               </button>
             ))}
-          <p className="max-w-[260px] text-[0.8125rem] leading-relaxed text-ink-2 lg:text-right">
+          <p className="max-w-[260px] text-[0.8125rem] leading-relaxed text-ink-2 lg:text-end">
             {t(es25 ? 'dashReal.dispute.note25' : 'dashReal.dispute.note')}
           </p>
           {conBuzon && (
@@ -228,12 +228,12 @@ function DisputeEntry({
                 type="button"
                 onClick={() => void acceso.dar(task)}
                 disabled={acceso.dando !== null}
-                className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep disabled:opacity-50"
+                className="btn btn-s btn-linea"
               >
                 {acceso.dando === task.id ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Lock size={13} aria-hidden />}
                 {t('dashReal.dispute.darAcceso')}
               </button>
-              <p className="text-[0.75rem] leading-relaxed text-ink-3 lg:text-right">{t('dashReal.dispute.darAccesoPista')}</p>
+              <p className="text-[0.75rem] leading-relaxed text-ink-3 lg:text-end">{t('dashReal.dispute.darAccesoPista')}</p>
             </div>
           )}
         </div>

@@ -44,14 +44,14 @@ export default function FaqSection() {
   );
 
   return (
-    <section className="border-t border-line bg-paper py-24 md:py-32">
+    <section className="border-t border-line bg-paper py-16 md:py-24">
       <div className="mx-auto max-w-3xl px-6">
         <SectionHeader
           align="center"
           eyebrow="FAQ"
           title={
             <WordReveal>
-              {t('faq.title')} <em className="serif-accent text-honey-deep">{t('faq.titleEm')}</em>
+              {t('faq.title')} <em className="serif-accent text-monad-mist">{t('faq.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -60,22 +60,22 @@ export default function FaqSection() {
           ref={listRef}
           type="single"
           collapsible
-          className="mt-12 border-t border-line"
+          className="tarjeta mt-8 divide-y divide-[rgba(183,168,252,.1)] px-5 md:px-7"
         >
             {FAQ_ITEMS.map((item, i) => (
-              <AccordionPrimitive.Item key={item.q} value={`faq-${i}`} className="border-b border-line">
+              <AccordionPrimitive.Item key={item.q} value={`faq-${i}`}>
                 <AccordionPrimitive.Header className="flex">
-                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-left text-[1rem] font-medium text-ink transition-colors hover:text-honey-deep">
+                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start text-[1rem] font-medium text-ink transition-colors hover:text-monad-mist">
                     <span>{t(item.q)}</span>
                     <Plus
                       size={18}
                       aria-hidden
-                      className="shrink-0 text-ink-3 transition-transform duration-300 group-data-[state=open]:rotate-45 group-data-[state=open]:text-honey-deep"
+                      className="shrink-0 text-ink-3 transition-transform duration-300 group-data-[state=open]:rotate-45 group-data-[state=open]:text-monad-mist"
                     />
                   </AccordionPrimitive.Trigger>
                 </AccordionPrimitive.Header>
                 <AccordionPrimitive.Content className="overflow-hidden data-[state=closed]:animate-[accordion-up_0.3s_ease-out] data-[state=open]:animate-[accordion-down_0.3s_ease-out]">
-                  <p className="pb-5 pr-8 text-[0.9375rem] leading-[1.65] text-ink-2">{t(item.a)}</p>
+                  <p className="pb-5 pe-8 text-[0.9375rem] leading-[1.65] text-ink-2">{t(item.a)}</p>
                 </AccordionPrimitive.Content>
               </AccordionPrimitive.Item>
             ))}

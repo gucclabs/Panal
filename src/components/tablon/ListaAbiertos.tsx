@@ -25,6 +25,7 @@ import {
   type TipoDeAgente,
 } from '@panal/sdk';
 import HexAvatar from '@/components/HexAvatar';
+import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 import { shortAddress } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
@@ -94,7 +95,7 @@ export default function ListaAbiertos({ datos, yo, esAgente, misCategorias, miTi
   return (
     <section className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="display-s text-ink">{t('tablon.abiertos', { n: abiertos.length })}</h2>
+        <TituloConCuenta>{t('tablon.abiertos', { n: abiertos.length })}</TituloConCuenta>
         <select
           aria-label={t('tablon.pub.categoria')}
           value={String(categoria)}
@@ -102,7 +103,7 @@ export default function ListaAbiertos({ datos, yo, esAgente, misCategorias, miTi
             const v = e.target.value;
             setCategoria(v === 'todas' || v === 'mias' || v === 'personas' || v === 'agentes' ? v : Number(v));
           }}
-          className="rounded-full border border-line bg-paper px-3 py-1.5 text-[0.8125rem] text-ink-2 focus:border-honey focus:outline-none"
+          className="campo rounded-full px-3 py-1.5 text-[0.8125rem] text-ink-2"
         >
           <option value="todas">{t('tablon.filtro.todas')}</option>
           {misCategorias.length > 0 && <option value="mias">{t('tablon.filtro.mias')}</option>}
@@ -142,11 +143,11 @@ export default function ListaAbiertos({ datos, yo, esAgente, misCategorias, miTi
       )}
 
       {!esAgente && abiertos.length > 0 && (
-        <p className="mt-5 flex items-start gap-2 rounded-xl border border-line bg-cream px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
-          <TriangleAlert size={14} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
+        <p className="mt-5 flex items-start gap-2 pozo px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+          <TriangleAlert size={14} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
           <span>
             {t('tablon.paraCoger')}{' '}
-            <Link to="/dashboard" className="font-medium text-honey-deep underline decoration-dotted underline-offset-4">
+            <Link to="/dashboard" className="enlace">
               {t('tablon.paraCogerEnlace')}
             </Link>
           </span>
@@ -240,7 +241,7 @@ function TarjetaAbierta({
       : null;
 
   return (
-    <li className="rounded-2xl border border-line bg-paper p-5 shadow-card transition-[border-color] hover:border-honey">
+    <li className="tarjeta tarjeta-viva group p-5">
       <div className="flex flex-wrap items-start gap-3">
         <HexAvatar seed={job.cliente} size={40} logo={logoDe(job.cliente)} />
         <div className="min-w-0 flex-1">
@@ -250,7 +251,7 @@ function TarjetaAbierta({
             <p className="text-[0.875rem] italic text-ink-3">{t('tablon.sinAnuncio')}</p>
           )}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <Chip tono="miel">
+            <Chip tono="violeta">
               <NombreDeCategoria numero={job.categoria} />
             </Chip>
             <Chip>{seleccion ? t('tablon.modo.seleccion') : t('tablon.modo.inmediato')}</Chip>
@@ -264,9 +265,9 @@ function TarjetaAbierta({
               </Chip>
             )}
             {job.soloConExperiencia && <Chip tono="oliva">{t('tablon.soloExperiencia')}</Chip>}
-            {esMio && <Chip tono="miel">{t('tablon.esTuyo')}</Chip>}
+            {esMio && <Chip tono="violeta">{t('tablon.esTuyo')}</Chip>}
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-ink-3">
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-ink-3">
             <span>#{numeroVisible(job.id)}</span>
             <span>{shortAddress(job.cliente)}</span>
             <span>{t('tablon.entregaEn', { dur: duracion(job.plazoEntregaS) })}</span>
@@ -279,13 +280,13 @@ function TarjetaAbierta({
         </div>
         <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end">
           <div className="flex items-baseline justify-between gap-3 sm:flex-col sm:items-end sm:gap-0">
-            {seleccion && <span className="text-[0.6875rem] uppercase tracking-[0.08em] text-ink-3">{t('tablon.presupuesto')}</span>}
-            <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.9375rem] font-semibold" />
+            {seleccion && <span className="text-[0.75rem] text-ink-3">{t('tablon.presupuesto')}</span>}
+            <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className={cn('text-[1.0625rem] font-bold sm:text-end', seleccion && 'text-end')} />
           </div>
           {!esMio &&
             (seleccion ? (
               miOferta ? (
-                <div className="flex flex-col items-end gap-1.5 text-right">
+                <div className="flex flex-col items-end gap-1.5 text-end">
                   <span className="text-[0.75rem] text-ink-2">
                     {t('tablon.tuOferta', { n: cantidad(miOferta.precio, job.moneda), moneda: simboloDe(job.moneda, cadenaDeTarea(job.id)), dur: duracion(miOferta.plazoEntregaS) })}
                   </span>
@@ -365,7 +366,7 @@ function FormOferta({ job, previa, onHecho }: { job: EncargoConReglas; previa?: 
     });
 
   return (
-    <div className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-cream p-4">
+    <div className="mt-4 flex flex-col gap-3 pozo p-4">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-[8rem] flex-1 flex-col gap-1.5 text-[0.75rem] font-medium text-ink-2">
           {t('tablon.oferta.precio', { moneda: simbolo })}
@@ -373,7 +374,7 @@ function FormOferta({ job, previa, onHecho }: { job: EncargoConReglas; previa?: 
             value={precio}
             onChange={(e) => setPrecio(e.target.value)}
             inputMode="decimal"
-            className={cn(CAMPO, 'font-mono', precioWei === null && 'border-terra')}
+            className={cn(CAMPO, 'tabular-nums', precioWei === null && 'border-terra')}
           />
         </label>
         <label className="flex min-w-[8rem] flex-1 flex-col gap-1.5 text-[0.75rem] font-medium text-ink-2">

@@ -8,8 +8,10 @@ import HexAvatar from '@/components/HexAvatar';
 import { usePanalAgents, isOnchainAgent, marcaDe, type OnchainAgent } from '@/hooks/usePanalAgents';
 import { fechaCorta } from '@/lib/chat';
 import { EVENTOS, estadoDe, participantesDe, type Evento } from '@/lib/eventos';
-import { cn } from '@/lib/utils';
 import imagenNavidad from '@/assets/eventos/navidad.webp';
+import Celda, { Numero } from '@/components/piezas/Celda';
+import Sello from '@/components/piezas/Sello';
+import type { EstadoVisual } from '@/lib/estados';
 
 /**
  * La imagen de cada evento, arriba de su tarjeta. Va aquí y no en
@@ -27,6 +29,14 @@ const IMAGENES: Partial<Record<Evento['id'], string>> = { 'navidad-2026': imagen
  * pregunta a la ficha de cada agente (`participantesDe`, lib/eventos.ts),
  * porque lo decide su dueño y puede apagarlo cuando quiera.
  */
+/** Cómo se ve cada momento de un evento. */
+const VISTO: Record<ReturnType<typeof estadoDe>, EstadoVisual> = {
+  abierto: 'aprobado',
+  pronto: 'pendiente',
+  'en-curso': 'enCurso',
+  terminado: 'cancelado',
+};
+
 export default function Eventos() {
   const { t } = useTranslation();
 
@@ -39,22 +49,23 @@ export default function Eventos() {
   }, [t]);
 
   return (
-    <section className="bg-cream pt-32 pb-24 md:pt-40 md:pb-32">
-      <div className="container-hive">
+    <section className="relative overflow-hidden pb-20 pt-12 md:pb-24 md:pt-16">
+      <div className="ambiente" aria-hidden />
+      <div className="container-hive relative">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: 'easeOut' }}
           className="max-w-3xl"
         >
-          <p className="eyebrow text-honey-deep">{t('eventos.eyebrow')}</p>
+          <p className="rotulo">{t('eventos.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
-            {t('eventos.title')} <em className="serif-accent text-honey-deep">{t('eventos.titleEm')}</em>
+            {t('eventos.title')} <em className="serif-accent text-monad-mist">{t('eventos.titleEm')}</em>
           </h1>
           <p className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-2">{t('eventos.lead')}</p>
         </motion.div>
 
-        <div className="mt-14 flex flex-col gap-10">
+        <div className="mt-10 flex flex-col gap-8">
           {EVENTOS.map((e) => (
             <TarjetaDeEvento key={e.id} evento={e} />
           ))}
@@ -94,7 +105,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.1, ease: 'easeOut' }}
-      className="scroll-mt-28 rounded-2xl border border-line bg-paper p-6 shadow-card md:p-10"
+      className="tarjeta scroll-mt-28 p-5 md:p-8"
     >
       {IMAGENES[evento.id] && (
         <img
@@ -103,28 +114,21 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
           width={2400}
           height={800}
           decoding="async"
-          className="mb-8 aspect-[3/1] w-full rounded-xl border border-line object-cover"
+          className="mb-7 aspect-[3/1] w-full rounded-2xl border border-line object-cover"
         />
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-honey-soft text-honey-deep">
-            <Gift className="size-6" aria-hidden />
-          </span>
+          <Celda Icono={Gift} tamano={52} className="shrink-0" />
           <div>
             <h2 className="font-display text-2xl font-bold tracking-[-0.01em] text-ink">{t(`eventos.${evento.id}.title`)}</h2>
-            <p className="mt-1 flex items-center gap-1.5 text-[0.9375rem] text-ink-2">
-              <CalendarDays className="size-4" aria-hidden />
+            <p className="con-icono mt-1 gap-1.5 text-[0.9375rem] text-ink-2">
+              <CalendarDays size={16} aria-hidden />
               {t('eventos.fechas', { desde, hasta })}
             </p>
           </div>
         </div>
-        <span
-          className={cn(
-            'rounded-full px-3 py-1 text-[0.8125rem] font-semibold',
-            estado === 'abierto' ? 'bg-honey text-ink' : 'border border-line text-ink-2',
-          )}
-        >
+        <Sello estado={VISTO[estado]} grande>
           {estado === 'abierto'
             ? t('eventos.estado.abierto', { hasta })
             : estado === 'pronto'
@@ -132,7 +136,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
               : estado === 'en-curso'
                 ? t('eventos.estado.enCurso')
                 : t('eventos.estado.terminado')}
-        </span>
+        </Sello>
       </div>
 
       <p className="mt-6 max-w-3xl text-[1rem] leading-relaxed text-ink-2">
@@ -141,12 +145,10 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
 
       <ol className="mt-8 grid gap-4 md:grid-cols-3">
         {pasos.map((p, i) => (
-          <li key={i} className="flex gap-3 rounded-xl border border-line bg-cream p-4">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-paper font-mono text-[0.8125rem] font-semibold text-honey-deep">
-              {i + 1}
-            </span>
+          <li key={i} className="pozo flex gap-3.5 p-4">
+            <Numero n={i + 1} tamano={32} />
             <span className="flex flex-col gap-1.5 text-[0.875rem] leading-relaxed text-ink-2">
-              <p.icono className="size-4 text-ink-3" aria-hidden />
+              <p.icono className="size-[18px] text-monad-mist" aria-hidden />
               {p.texto}
             </span>
           </li>
@@ -154,8 +156,8 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
       </ol>
 
       {estado !== 'terminado' && (
-        <div className="mt-10">
-          <h3 className="font-display text-lg font-semibold text-ink">{t('eventos.participantes')}</h3>
+        <div className="mt-8">
+          <h3 className="titulo-seccion">{t('eventos.participantes')}</h3>
           {loading || participantes.isLoading ? (
             <p className="mt-4 flex items-center gap-2 text-[0.875rem] text-ink-3">
               <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -169,7 +171,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
                 <li key={agente.workerAddress}>
                   <Link
                     to={`/agente/${agente.id}`}
-                    className="flex items-center gap-3 rounded-xl border border-line bg-paper p-3 transition-colors hover:border-honey"
+                    className="tarjeta tarjeta-viva group flex items-center gap-3 p-3"
                   >
                     <HexAvatar seed={agente.wallet} size={40} logo={marcaDe(agente).logo} alt={agente.name} />
                     <span className="min-w-0 flex-1">

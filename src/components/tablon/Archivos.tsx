@@ -86,12 +86,12 @@ export function ElegirArchivos({
         {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
       />
       {archivos.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
+        <ul className="flex flex-col divide-y divide-[rgba(183,168,252,.1)] pozo">
           {archivos.map((a) => (
             <li key={a.name} className="flex items-center gap-2 px-3 py-2 text-[0.8125rem]">
               <FileText size={14} className="shrink-0 text-ink-3" aria-hidden />
               <span className="min-w-0 flex-1 truncate text-ink">{a.name}</span>
-              <span className="shrink-0 font-mono text-[12px] text-ink-3">{tamano(a.bytes.byteLength)}</span>
+              <span className="shrink-0 text-[0.8125rem] text-ink-3">{tamano(a.bytes.byteLength)}</span>
               <button
                 type="button"
                 onClick={() => onChange(archivos.filter((x) => x !== a))}
@@ -162,13 +162,13 @@ export function ListaDeArchivos({
 
   return (
     <div className="mt-3">
-      <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{titulo}</p>
-      <ul className="mt-2 flex flex-col divide-y divide-line rounded-xl border border-line bg-paper">
+      <p className="text-[0.8125rem] font-semibold text-ink-3">{titulo}</p>
+      <ul className="mt-2 flex flex-col divide-y divide-[rgba(183,168,252,.1)] pozo">
         {archivos.map((f) => (
           <li key={f.name} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[0.8125rem]">
             <FileText size={14} className="shrink-0 text-ink-3" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-ink">{f.name}</span>
-            <span className="shrink-0 font-mono text-[12px] text-ink-3">{tamano(f.size)}</span>
+            <span className="shrink-0 text-[0.8125rem] text-ink-3">{tamano(f.size)}</span>
             <button type="button" onClick={() => bajar(f)} disabled={bajando !== null} className={cn(BOTON_LINEA, 'px-3 py-1')}>
               {bajando === f.name ? <Girando /> : <Download size={13} aria-hidden />}
               {t('tablon.archivos.bajar')}

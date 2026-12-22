@@ -98,17 +98,17 @@ export default function NivelesFields({
     masBarato !== undefined && base !== '' && Number(masBarato) !== Number(base) ? masBarato : null;
 
   return (
-    <div className="rounded-xl border border-line">
+    <div className="pozo">
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
         aria-expanded={abierto}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start"
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <Layers size={16} aria-hidden className="shrink-0 text-ink-3" />
           <span className="min-w-0">
-            <span className="block text-[0.8125rem] font-medium text-ink-2">
+            <span className="block text-[0.875rem] font-semibold text-ink">
               {t('niveles.title')}
             </span>
             <span className="block text-[0.75rem] text-ink-3">
@@ -134,7 +134,7 @@ export default function NivelesFields({
                 <div className="flex items-baseline justify-between gap-2">
                   <label
                     htmlFor={`${idPrefix}-nivel-${i}-nombre`}
-                    className="text-[0.8125rem] font-medium text-ink-2"
+                    className="text-[0.875rem] font-semibold text-ink"
                   >
                     {t('niveles.nth', { n: i + 1 })}
                   </label>
@@ -142,7 +142,7 @@ export default function NivelesFields({
                     // Se enseña porque no se edita: si no, alguien que declaró
                     // topes desde su código creería que este formulario se los
                     // ha comido al no verlos por ninguna parte.
-                    <span className="font-mono text-[0.6875rem] text-ink-3">
+                    <span className="tabular-nums text-[0.6875rem] text-ink-3">
                       {t('niveles.limitsKept', { n: nivel.maxBriefChars })}
                     </span>
                   )}
@@ -168,9 +168,9 @@ export default function NivelesFields({
                       placeholder="0.00"
                       aria-label={t('niveles.priceAria', { n: i + 1 })}
                       aria-invalid={fallo === 'precio' || fallo === 'incompleto'}
-                      className={campo(fallo === 'precio' || fallo === 'incompleto', 'w-32 pr-14 text-right')}
+                      className={campo(fallo === 'precio' || fallo === 'incompleto', 'w-32 pe-14 text-end')}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] text-ink-3">
+                    <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 tabular-nums text-[0.6875rem] text-ink-3">
                       {simbolo}
                     </span>
                   </span>
@@ -196,9 +196,9 @@ export default function NivelesFields({
                     placeholder={t('niveles.placeholders.mb')}
                     aria-label={t('niveles.mbAria', { n: i + 1 })}
                     aria-invalid={fallo === 'mb'}
-                    className={campo(fallo === 'mb', 'w-full pr-12')}
+                    className={campo(fallo === 'mb', 'w-full pe-12')}
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] text-ink-3">
+                  <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 tabular-nums text-[0.6875rem] text-ink-3">
                     MB
                   </span>
                 </span>
@@ -209,7 +209,7 @@ export default function NivelesFields({
           })}
 
           {descuadre && (
-            <p className="rounded-lg bg-honey-soft px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">
+            <p className="pozo px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">
               {t('niveles.mismatch', { barato: descuadre, base, simbolo })}
             </p>
           )}
@@ -222,7 +222,7 @@ export default function NivelesFields({
 /** El mismo campo que el resto del formulario, en rojo cuando algo no cuadra. */
 function campo(roto: boolean, extra: string): string {
   return cn(
-    'rounded-lg border bg-paper px-3 py-2 text-[0.875rem] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-honey',
+    'campo px-3 py-2 text-[0.875rem] text-ink',
     roto ? 'border-terra' : 'border-line',
     extra,
   );

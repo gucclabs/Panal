@@ -88,10 +88,10 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
 
   if (yaTengo) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-line bg-sand/40 px-4 py-3">
-        <AtSign size={16} className="shrink-0 text-honey-deep" aria-hidden />
+      <div className="pozo flex items-center gap-3 px-4 py-3">
+        <AtSign size={16} className="shrink-0 text-monad-mist" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">
-          {t('ownAgent.name.yours')} <span className="font-mono text-ink">@{String(yaTengo)}</span>
+          {t('ownAgent.name.yours')} <span className="tabular-nums text-ink">@{String(yaTengo)}</span>
         </p>
       </div>
     );
@@ -112,13 +112,13 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
   })();
 
   return (
-    <div className="rounded-xl border border-line bg-paper px-4 py-4">
+    <div className="pozo px-4 py-4">
       <p className="font-display text-[0.9375rem] font-semibold text-ink">{t('ownAgent.name.title')}</p>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('ownAgent.name.sub')}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-lg border border-line bg-cream px-3 py-2 focus-within:border-honey">
-          <span className="font-mono text-[0.875rem] text-ink-3">@</span>
+        <div className="flex min-w-0 flex-1 items-center gap-1 campo px-3 py-2">
+          <span className="tabular-nums text-[0.875rem] text-ink-3">@</span>
           <input
             value={handle}
             onChange={(e) => setEscrito(aHandle(e.target.value))}
@@ -127,7 +127,7 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
             autoCapitalize="none"
             aria-label={t('ownAgent.name.title')}
             aria-invalid={Boolean(motivo) || libre === false}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[0.875rem] text-ink outline-none"
+            className="min-w-0 flex-1 bg-transparent tabular-nums text-[0.875rem] text-ink outline-none"
             placeholder="traductor"
           />
           {consultable && mirando && <Loader2 size={14} className="shrink-0 animate-spin text-ink-3" aria-hidden />}
@@ -149,10 +149,7 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
               args: [handle, tarifa ?? 0n],
             })
           }
-          className={cn(
-            'rounded-lg px-4 py-2 text-[0.875rem] font-medium transition-colors',
-            puedeReclamar ? 'bg-ink text-paper hover:bg-ink-2' : 'cursor-not-allowed bg-line text-ink-3',
-          )}
+          className="btn btn-violeta"
         >
           {accion.signing || accion.confirming ? (
             <span className="flex items-center gap-2">

@@ -32,8 +32,8 @@ import QRCode from 'qrcode';
 import { Check, Copy, Loader2, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { VUELTA, WALLETS_MOVIL, enlaceWallet, esMovil } from '@/lib/deepLinks';
+import { cn } from '@/lib/utils';
 import { olvidarWallet, recordarWallet } from '@/lib/vueltaWallet';
 
 export interface WalletConnectDialogProps {
@@ -96,10 +96,10 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
         onOpenChange(abierto);
       }}
     >
-      <DialogContent className="max-w-md border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
         <div className="flex flex-col items-center gap-5 px-7 py-8">
           <div className="space-y-2 text-center">
-            <DialogTitle className="font-display text-2xl font-semibold text-ink">
+            <DialogTitle className="titulo-seccion">
               {movil ? t('wallet.wc.titleMobile') : t('wallet.wc.title')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">
@@ -117,11 +117,10 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
           ) : movil ? (
             <div className="flex w-full flex-col gap-3">
               {WALLETS_MOVIL.map((w) => (
-                <Button
+                <button
                   key={w.id}
-                  size="lg"
-                  variant={w.id === 'metamask' ? 'default' : 'outline'}
-                  className="w-full gap-2"
+                  type="button"
+                  className={cn('btn btn-l w-full', w.id === 'metamask' ? 'btn-miel' : 'btn-linea')}
                   // Enlace directo, no window.open: en iOS una pestaña nueva
                   // se interpone entre el toque y la app, y a veces la bloquea.
                   onClick={() => {
@@ -131,17 +130,17 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
                 >
                   <Smartphone className="size-4" aria-hidden />
                   {t('wallet.wc.openIn', { name: w.nombre })}
-                </Button>
+                </button>
               ))}
             </div>
           ) : qrVigente ? (
             <img
               src={qrVigente}
               alt={t('wallet.wc.qrAlt')}
-              className="size-64 rounded-xl border border-line bg-cream p-2"
+              className="size-64 pozo p-2"
             />
           ) : (
-            <div className="grid size-64 place-items-center rounded-xl border border-line bg-cream">
+            <div className="grid size-64 place-items-center pozo">
               <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
             </div>
           )}
@@ -160,7 +159,7 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
               <button
                 type="button"
                 onClick={copiar}
-                className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-ink"
+                className="btn btn-s btn-linea"
               >
                 {copiado ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                 {t('wallet.wc.copy')}

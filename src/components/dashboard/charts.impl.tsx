@@ -19,13 +19,13 @@ import { useTranslation } from 'react-i18next';
 import type { EarningsPoint } from './data';
 import { formatMonEs } from './data';
 
-const HONEY = '#E29A2E';
-const HONEY_DEEP = '#B4781B';
-const HONEY_SOFT = '#F2EFFA';
-const LINE = '#342E4A';
+/* Violeta, como todo lo que informa en la web; la miel es para actuar. */
+const TRAZO = '#A894FF';
+const RELLENO = '#836EF9';
+const LINE = 'rgba(183,168,252,.13)';
 const INK_3 = '#948DAE';
 
-const AXIS_STYLE = { fontFamily: 'JetBrains Mono, monospace', fontSize: 11, fill: INK_3 } as const;
+const AXIS_STYLE = { fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, fill: INK_3 } as const;
 
 /* ---------- Tooltip personalizado (paper, hairline, mono) ---------- */
 
@@ -35,15 +35,16 @@ interface TooltipPayloadItem {
 }
 
 function HiveTooltip({ active, payload, label, unit }: { active?: boolean; payload?: TooltipPayloadItem[]; label?: string; unit?: string }) {
+  const { t } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload as { mon?: number; tareas?: number } | undefined;
   return (
-    <div className="rounded-xl border border-line bg-paper px-3 py-2 shadow-card">
-      {label && <p className="mb-0.5 font-mono text-[0.6875rem] uppercase tracking-wide text-ink-3">{label}</p>}
+    <div className="hoja rounded-xl px-3 py-2">
+      {label && <p className="mb-0.5 text-[0.75rem] text-ink-3">{label}</p>}
       {point?.mon !== undefined && (
-        <p className="font-mono text-[0.8125rem] text-ink">
+        <p className="text-[0.875rem] font-semibold tabular-nums text-ink">
           {formatMonEs(point.mon)} {unit ?? 'MON'}
-          {point.tareas !== undefined && <span className="text-ink-3"> · {point.tareas} tareas</span>}
+          {!!point.tareas && <span className="text-ink-3"> · {point.tareas} {t('swarm.tasks')}</span>}
         </p>
       )}
     </div>
@@ -56,6 +57,9 @@ function HiveTooltip({ active, payload, label, unit }: { active?: boolean; paylo
 
 export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoint[]; rangeKey: string; unit?: string }) {
   const gid = useId();
+  const { i18n } = useTranslation();
+  // «10 mil» en vez de «10000»: con la cifra entera, la primera se cortaba.
+  const corto = new Intl.NumberFormat(i18n.language, { notation: 'compact', maximumSignificantDigits: 3 });
   return (
     <motion.div
       initial={{ scaleX: 0, opacity: 0.4 }}
@@ -65,27 +69,27 @@ export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoin
       className="h-[280px] w-full"
     >
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -14 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={HONEY_SOFT} stopOpacity={0.95} />
-              <stop offset="100%" stopColor={HONEY_SOFT} stopOpacity={0} />
+              <stop offset="0%" stopColor={RELLENO} stopOpacity={0.42} />
+              <stop offset="100%" stopColor={RELLENO} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid stroke={LINE} strokeDasharray="0" vertical={false} />
-          <XAxis dataKey="label" tick={AXIS_STYLE} tickLine={false} axisLine={{ stroke: LINE }} interval="preserveStartEnd" />
-          <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={52} />
-          <Tooltip content={<HiveTooltip unit={unit} />} cursor={{ stroke: HONEY, strokeDasharray: '3 3' }} />
+          <XAxis dataKey="label" tick={AXIS_STYLE} tickLine={false} axisLine={{ stroke: LINE }} interval="preserveStartEnd" minTickGap={36} tickMargin={8} />
+          <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => corto.format(v)} />
+          <Tooltip content={<HiveTooltip unit={unit} />} cursor={{ stroke: TRAZO, strokeDasharray: '3 3' }} />
           <Area
             key={rangeKey}
             type="monotone"
             dataKey="mon"
-            stroke={HONEY_DEEP}
+            stroke={TRAZO}
             strokeWidth={2}
             fill={`url(#${gid})`}
             isAnimationActive
             animationDuration={900}
-            activeDot={{ r: 4, fill: HONEY_DEEP, stroke: '#F2EFFA', strokeWidth: 2 }}
+            activeDot={{ r: 4, fill: TRAZO, stroke: '#F2EFFA', strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -125,11 +129,11 @@ export function WalletSparkline({
       role="img"
       aria-label={t('wallet.chartAria')}
     >
-      <path d={area} fill={HONEY_SOFT} opacity={0.5} />
+      <path d={area} fill={RELLENO} opacity={0.18} />
       <motion.path
         d={path}
         fill="none"
-        stroke={HONEY_DEEP}
+        stroke={TRAZO}
         strokeWidth={2}
         strokeLinecap="round"
         initial={{ pathLength: 0 }}
@@ -137,7 +141,7 @@ export function WalletSparkline({
         viewport={{ once: true }}
         transition={{ duration: 1, ease: 'easeOut' }}
       />
-      <circle cx={width} cy={points[points.length - 1].split(',')[1]} r={3.5} fill={HONEY} stroke="#EFEAF8" strokeWidth={1.5} />
+      <circle cx={width} cy={points[points.length - 1].split(',')[1]} r={3.5} fill={TRAZO} stroke="#EFEAF8" strokeWidth={1.5} />
     </svg>
   );
 }

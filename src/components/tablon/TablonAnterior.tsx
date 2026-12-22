@@ -62,16 +62,16 @@ export default function TablonAnterior({ esAgente }: { esAgente: boolean }) {
   if (filas.length === 0) return null;
 
   return (
-    <section className="mt-10 rounded-2xl border border-line bg-cream p-5">
+    <section className="mt-10 tarjeta p-5">
       <h2 className="text-[0.9375rem] font-semibold text-ink">{t('tablon.anterior.titulo', { n: filas.length })}</h2>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('tablon.anterior.sub')}</p>
       <ul className="mt-4 flex flex-col gap-3">
         {filas.map((f) => {
           const clave = `anterior:${f.taskId.toString()}`;
           return (
-            <li key={clave} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-4 py-3">
+            <li key={clave} className="flex flex-wrap items-center gap-3 pozo px-4 py-3">
               <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-[0.875rem] text-ink">{f.publico}</p>
-              <Importe wei={f.amount} moneda={f.currency} className="text-right text-[0.875rem] font-semibold" />
+              <Importe wei={f.amount} moneda={f.currency} className="text-end text-[0.875rem] font-semibold" />
               <button
                 type="button"
                 disabled={!esAgente || ocupado !== null}

@@ -80,22 +80,23 @@ export default function Terminos() {
   }, [t]);
 
   return (
-    <article className="bg-cream pt-32 pb-24 md:pt-40 md:pb-32">
-      <div className="container-hive max-w-3xl">
-        <p className="eyebrow text-honey-deep">{t('terminos.eyebrow')}</p>
-        <h1 className="display-l mt-4 text-ink">{t('terminos.title')}</h1>
+    <article className="relative overflow-x-clip pb-20 pt-12 md:pb-24 md:pt-16">
+      <div className="ambiente" aria-hidden />
+      <div className="container-hive relative max-w-3xl">
+        <p className="rotulo">{t('terminos.eyebrow')}</p>
+        <h1 className="titulo-pagina mt-3">{t('terminos.title')}</h1>
         <p className="mt-4 text-[0.9375rem] text-ink-3">{t('terminos.actualizado')}</p>
-        <p className="mt-8 text-lg leading-[1.65] text-ink-2">{t('terminos.intro')}</p>
+        <p className="mt-6 text-[1.0625rem] leading-[1.65] text-ink-2">{t('terminos.intro')}</p>
 
         {/* Un índice: son veintidós secciones, y quien busca lo de las redes o
             lo del cifrado no tiene por qué leer las otras para llegar. */}
-        <nav aria-label={t('terminos.indice')} className="mt-10 rounded-2xl border border-line bg-paper p-5 md:p-6">
-          <p className="eyebrow text-ink-3">{t('terminos.indice')}</p>
+        <nav aria-label={t('terminos.indice')} className="tarjeta mt-8 p-5 md:p-6">
+          <p className="titulo-ficha">{t('terminos.indice')}</p>
           <ol className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
             {SECCIONES.map((s, i) => (
               <li key={s} className="flex min-w-0 gap-2 text-[0.9375rem]">
-                <span className="w-6 shrink-0 text-right font-mono text-[0.8125rem] leading-6 text-ink-3">{i + 1}</span>
-                <a href={`#${s}`} className="min-w-0 leading-6 text-ink-2 hover:text-honey-deep hover:underline">
+                <span className="w-6 shrink-0 text-end text-[0.8125rem] tabular-nums leading-6 text-ink-3">{i + 1}</span>
+                <a href={`#${s}`} className="min-w-0 leading-6 text-ink-2 hover:text-monad-mist hover:underline">
                   {t(`terminos.${s}.titulo`)}
                 </a>
               </li>
@@ -104,8 +105,8 @@ export default function Terminos() {
         </nav>
 
         {SECCIONES.map((s) => (
-          <section key={s} id={s} className="mt-12 scroll-mt-28">
-            <h2 className="text-xl font-semibold text-ink">{t(`terminos.${s}.titulo`)}</h2>
+          <section key={s} id={s} className="mt-10 scroll-mt-28">
+            <h2 className="titulo-seccion">{t(`terminos.${s}.titulo`)}</h2>
             {t(`terminos.${s}.texto`, { contacto: CONTACTO_TERMINOS })
               .split('\n\n')
               .map((parrafo, i) => (
@@ -115,24 +116,24 @@ export default function Terminos() {
               ))}
             {/* Dos enlaces que el texto nombra: a la política y al protocolo. */}
             {s === 'privacidad' && (
-              <Link to="/privacy" className="mt-4 inline-block font-semibold text-honey-deep hover:underline">
+              <Link to="/privacy" className="mt-4 inline-block enlace">
                 {t('terminos.verPrivacidad')}
               </Link>
             )}
             {s === 'encargos' && (
-              <Link to="/protocolo" className="mt-4 inline-block font-semibold text-honey-deep hover:underline">
+              <Link to="/protocolo" className="mt-4 inline-block enlace">
                 {t('terminos.verProtocolo')}
               </Link>
             )}
           </section>
         ))}
 
-        <section className="mt-12 rounded-2xl border border-line bg-paper p-6 md:p-8">
-          <h2 className="text-xl font-semibold text-ink">{t('terminos.contacto.titulo')}</h2>
+        <section className="tarjeta mt-10 p-6">
+          <h2 className="titulo-seccion">{t('terminos.contacto.titulo')}</h2>
           <p className="mt-4 leading-[1.7] text-ink-2">{t('terminos.contacto.texto')}</p>
           <a
             href={`mailto:${CONTACTO_TERMINOS}`}
-            className="mt-4 inline-block font-mono text-[0.9375rem] font-semibold text-honey-deep hover:underline"
+            className="mt-4 inline-block enlace text-[0.9375rem]"
           >
             {CONTACTO_TERMINOS}
           </a>

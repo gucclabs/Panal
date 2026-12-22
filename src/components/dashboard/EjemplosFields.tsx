@@ -45,17 +45,17 @@ export default function EjemplosFields({
   };
 
   return (
-    <div className="rounded-xl border border-line">
+    <div className="pozo">
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
         aria-expanded={abierto}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start"
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <Lightbulb size={16} aria-hidden className="shrink-0 text-ink-3" />
           <span className="min-w-0">
-            <span className="block text-[0.8125rem] font-medium text-ink-2">{t('ejemplos.title')}</span>
+            <span className="block text-[0.875rem] font-semibold text-ink">{t('ejemplos.title')}</span>
             <span className="block text-[0.75rem] text-ink-3">
               {puestos > 0 ? t('ejemplos.filled', { n: puestos }) : t('ejemplos.optional')}
             </span>
@@ -76,7 +76,7 @@ export default function EjemplosFields({
             const fallo = tocadas[i] ? falloDeEjemplo(ejemplo) : null;
             return (
               <div key={i} className="flex flex-col gap-1.5">
-                <label htmlFor={`${idPrefix}-ejemplo-${i}`} className="text-[0.8125rem] font-medium text-ink-2">
+                <label htmlFor={`${idPrefix}-ejemplo-${i}`} className="text-[0.875rem] font-semibold text-ink">
                   {t('ejemplos.nth', { n: i + 1 })}
                 </label>
                 <input
@@ -90,7 +90,7 @@ export default function EjemplosFields({
                   placeholder={t(`ejemplos.placeholders.p${i + 1}`)}
                   aria-invalid={fallo !== null}
                   className={cn(
-                    'rounded-lg border bg-paper px-3 py-2 text-[0.875rem] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-honey',
+                    'campo px-3 py-2 text-[0.875rem] text-ink',
                     fallo !== null ? 'border-terra' : 'border-line',
                   )}
                 />

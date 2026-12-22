@@ -32,25 +32,25 @@ export default function DialogoRevision() {
 
   return (
     <AlertDialog open={pendiente !== null} onOpenChange={(abierto) => !abierto && responderRevision(false)}>
-      <AlertDialogContent className="border-line bg-paper">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2 text-ink">
-            <ShieldAlert size={18} className={`shrink-0 ${malware ? 'text-red-600' : 'text-terra'}`} aria-hidden />
+            <ShieldAlert size={18} className={`shrink-0 ${malware ? 'text-[#FF8F7A]' : 'text-terra'}`} aria-hidden />
             {t(malware ? 'revision.tituloMalware' : 'revision.titulo')}
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-left text-ink-2">
+          <AlertDialogDescription className="text-start text-ink-2">
             {t('revision.intro', { nombre: pendiente?.nombre ?? '' })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <ul
           className={`flex flex-col gap-1.5 rounded-xl border px-4 py-3 text-[0.8125rem] leading-relaxed text-ink ${
-            malware ? 'border-red-600/40 bg-red-600/5' : 'border-terra/30 bg-terra/5'
+            malware ? 'border-[#FF8F7A]/50 bg-[#FF8F7A]/10' : 'border-terra/30 bg-terra/5'
           }`}
         >
           {pendiente?.revision.motivos.map((m) => (
             <li
               key={`${m.codigo}|${m.detalle ?? ''}`}
-              className={`break-words ${m.codigo === 'malwareConocido' ? 'font-semibold text-red-600' : ''}`}
+              className={`break-words ${m.codigo === 'malwareConocido' ? 'font-semibold text-[#FF8F7A]' : ''}`}
             >
               · {t(`revision.motivos.${m.codigo}`, { detalle: m.detalle ?? '' })}
             </li>
@@ -62,13 +62,13 @@ export default function DialogoRevision() {
         <AlertDialogFooter>
           <AlertDialogAction
             onClick={() => responderRevision(true)}
-            className="border border-terra/50 bg-transparent text-terra shadow-none hover:bg-terra/10"
+            className="btn-peligro-linea"
           >
             {t('revision.guardar')}
           </AlertDialogAction>
           <AlertDialogCancel
             onClick={() => responderRevision(false)}
-            className="border-0 bg-monad text-white hover:bg-monad/90 hover:text-white"
+            className="btn-miel"
           >
             {t('revision.noGuardar')}
           </AlertDialogCancel>

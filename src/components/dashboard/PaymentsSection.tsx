@@ -7,7 +7,7 @@
  */
 
 import { motion } from 'framer-motion';
-import { ArrowDownLeft, ExternalLink, Loader2 } from 'lucide-react';
+import { ArrowDownLeft, ExternalLink, Loader2, LockOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatEther } from 'viem';
 import { toast } from 'sonner';
@@ -16,6 +16,9 @@ import { panalEscrowV2_5Abi } from '@panal/sdk';
 import type { Address } from 'viem';
 import { useReadContract } from 'wagmi';
 import TxHash from '@/components/TxHash';
+import Celda from '@/components/piezas/Celda';
+import { ESTADOS } from '@/lib/estados';
+import { cn } from '@/lib/utils';
 import { useWallet } from '@/hooks/useWallet';
 import { useContractAction } from '@/hooks/useContractAction';
 import { useWithdrawals } from '@/hooks/useWithdrawals';
@@ -64,26 +67,31 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
   const token = p.currency;
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-6 shadow-card sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p className="eyebrow text-ink-3">
+    <li
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4',
+        // Con algo que retirar, la fila se enciende: es lo que se viene a hacer.
+        canWithdraw && 'bg-honey/[0.07]',
+      )}
+    >
+      <div className="min-w-0">
+        <p className="text-[0.8125rem] text-ink-3">
           {t(ETIQUETA[symbol])}
           {p.cadena !== activeChain.id && ` · ${nombreDeCadena(p.cadena)}`}
           {p.version === 'v2' && ` · ${t('payments.escrowAnterior')}`}
         </p>
-        <p className="mt-1 font-mono text-[2rem] font-medium leading-none text-ink">
+        <p className={cn('mt-0.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
           {pendingNum === null ? '…' : formatMonEs(pendingNum)}
-          <span className="ml-1.5 text-[0.5em] text-ink-3">{symbol}</span>
+          <span className="ms-1.5 text-[0.6em] font-semibold text-ink-3">{symbol}</span>
         </p>
-        <p className="mt-2 text-[0.8125rem] text-ink-3">{t('payments.pendingHint')}</p>
       </div>
       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-        {action.txHash && !action.mined ? (
+        {action.txHash && !action.mined && !action.reverted ? (
           <a
             href={explorerTxEn(p.cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+            className="btn btn-s btn-linea"
           >
             <Loader2 size={13} className="animate-spin" aria-hidden />
             {t('hire.step3.confirming')}
@@ -94,11 +102,13 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
             href={explorerTxEn(p.cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-olive/40 bg-olive/10 px-4 py-2 font-mono text-[12px] text-olive transition-colors hover:border-olive"
+            className="btn btn-s btn-oliva"
           >
-            {t('dashReal.txConfirmed')}
+            {t('dashReal.txConfirmed', { red: nombreDeCadena(p.cadena) })}
             <ExternalLink size={12} />
           </a>
+        ) : pending === 0n ? (
+          <span className="text-[0.8125rem] text-ink-3">{t('payments.nothingToWithdraw')}</span>
         ) : (
           <button
             type="button"
@@ -120,17 +130,14 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
               }
             }}
             disabled={!canWithdraw}
-            className="btn-monad inline-flex items-center gap-2 px-6 py-3 text-[0.9375rem] font-semibold disabled:opacity-40"
+            className="btn btn-miel"
           >
             {action.signing && <Loader2 size={15} className="animate-spin" aria-hidden />}
             {action.signing ? t('hire.step3.signing') : t('payments.withdraw')}
           </button>
         )}
-        {pending !== undefined && pending === 0n && (
-          <span className="text-[0.75rem] text-ink-3">{t('payments.nothingToWithdraw')}</span>
-        )}
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -184,34 +191,46 @@ export default function PaymentsSection() {
   return (
     <div className="flex flex-col gap-6">
       {/* Pendiente de retiro + Withdraw real (v2: una fila por moneda) */}
-      {V2_ENABLED &&
-        filas.map((p) => (
-          <PendingRow
-            key={`${p.cadena}-${p.version}-${p.currency}`}
-            p={p}
-            onMined={() => {
-              pendientes.refetch();
-              withdrawals.refetch();
-            }}
-          />
-        ))}
+      {V2_ENABLED && filas.length > 0 && (
+        <div className="tarjeta overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-[rgba(183,168,252,.12)] px-5 py-4">
+            <Celda Icono={LockOpen} tamano={38} />
+            <div className="min-w-0">
+              <h3 className="titulo-ficha">{t('payments.pending')}</h3>
+              <p className="text-[0.8125rem] text-ink-3">{t('payments.pendingHint')}</p>
+            </div>
+          </div>
+          <ul className="divide-y divide-[rgba(183,168,252,.1)]">
+            {filas.map((p) => (
+              <PendingRow
+                key={`${p.cadena}-${p.version}-${p.currency}`}
+                p={p}
+                onMined={() => {
+                  pendientes.refetch();
+                  withdrawals.refetch();
+                }}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
       {!V2_ENABLED && (
-      <div className="flex flex-col gap-5 rounded-2xl border border-line bg-paper p-6 shadow-card sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-5 tarjeta p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="eyebrow text-ink-3">{t('payments.pending')}</p>
-          <p className="mt-1 font-mono text-[2rem] font-medium leading-none text-ink">
+          <p className="mt-1 tabular-nums text-[2rem] font-medium leading-none text-ink">
             {pendingMon === null ? '…' : formatMonEs(pendingMon)}
-            <span className="ml-1.5 text-[0.5em] text-ink-3">MON</span>
+            <span className="ms-1.5 text-[0.5em] text-ink-3">MON</span>
           </p>
           <p className="mt-2 text-[0.8125rem] text-ink-3">{t('payments.pendingHint')}</p>
         </div>
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          {action.txHash && !action.mined ? (
+          {action.txHash && !action.mined && !action.reverted ? (
             <a
               href={EXPLORER_TX(action.txHash)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+              className="btn btn-s btn-linea"
             >
               <Loader2 size={13} className="animate-spin" aria-hidden />
               {t('hire.step3.confirming')}
@@ -222,9 +241,9 @@ export default function PaymentsSection() {
               href={EXPLORER_TX(action.txHash)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-olive/40 bg-olive/10 px-4 py-2 font-mono text-[12px] text-olive transition-colors hover:border-olive"
+              className="btn btn-s btn-oliva"
             >
-              {t('dashReal.txConfirmed')}
+              {t('dashReal.txConfirmed', { red: nombreDeCadena(activeChain.id) })}
               <ExternalLink size={12} />
             </a>
           ) : (
@@ -232,7 +251,7 @@ export default function PaymentsSection() {
               type="button"
               onClick={doWithdraw}
               disabled={!canWithdraw}
-              className="btn-monad inline-flex items-center gap-2 px-6 py-3 text-[0.9375rem] font-semibold disabled:opacity-40"
+              className="btn btn-miel"
             >
               {action.signing && <Loader2 size={15} className="animate-spin" aria-hidden />}
               {action.signing ? t('hire.step3.signing') : t('payments.withdraw')}
@@ -247,12 +266,12 @@ export default function PaymentsSection() {
 
       {/* Historial real de retiros */}
       {withdrawals.loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-paper py-10 text-ink-3">
+        <div className="flex items-center justify-center gap-2 tarjeta py-10 text-ink-3">
           <Loader2 size={16} className="animate-spin" /> {t('tasks.loading')}
         </div>
       ) : withdrawals.withdrawals.length > 0 ? (
-        <div className="overflow-hidden rounded-2xl border border-line bg-paper shadow-card">
-          <ul className="divide-y divide-line">
+        <div className="overflow-hidden tarjeta">
+          <ul className="divide-y divide-[rgba(183,168,252,.1)]">
             {withdrawals.withdrawals.map((w, i) => (
               <motion.li
                 key={`${w.txHash}-${i}`}
@@ -261,18 +280,13 @@ export default function PaymentsSection() {
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.4, delay: Math.min(i * 0.05, 0.4) }}
               >
-                <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-cream">
-                  <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-olive/10 text-olive"
-                    aria-hidden
-                  >
-                    <ArrowDownLeft size={16} />
-                  </span>
+                <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-monad/[0.06]">
+                  <Celda Icono={ArrowDownLeft} color={ESTADOS.aprobado.color} tamano={38} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[0.9375rem] font-medium text-ink">
                       {t('payments.withdrawalRow')}
                     </p>
-                    <p className="mt-0.5 font-mono text-[0.75rem] text-ink-3">
+                    <p className="mt-0.5 text-[0.8125rem] text-ink-3">
                       {w.timestamp > 0
                         ? new Date(w.timestamp * 1000).toLocaleString(i18n.language, {
                             day: 'numeric',
@@ -284,7 +298,7 @@ export default function PaymentsSection() {
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="font-mono text-[0.9375rem] font-medium text-olive">
+                    <span className="font-display text-[1rem] font-bold tabular-nums text-olive">
                       +{formatMonEs(enUnidades(w.amountWei, w.token))} {currencySymbol(w.token)}
                     </span>
                     <TxHash hash={w.txHash} className="text-[0.6875rem]" />
@@ -295,7 +309,7 @@ export default function PaymentsSection() {
           </ul>
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-line bg-paper px-6 py-10 text-center">
+        <div className="tarjeta-hueco px-6 py-10 text-center">
           <p className="text-[0.875rem] text-ink-3">{t('payments.emptyHistory')}</p>
         </div>
       )}

@@ -33,12 +33,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import TxHash from '@/components/TxHash';
+import Celda from '@/components/piezas/Celda';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
 import { ensureChain } from '@/lib/ensureChain';
+import { ESTADOS } from '@/lib/estados';
 import { BASE_ENABLED, CADENA_SECUNDARIA, CADENAS_DE_PANAL, USDC_BASE_ADDRESS, explorerTxEn } from '@/contracts/config';
 import { CADENA_BASE } from '@panal/sdk';
 import { CADENA_PRINCIPAL, nombreDeCadena, NATIVE_CURRENCY, PANAL_ESCROW_ADDRESS, PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, activeChain, publicClient , IS_MAINNET, PANAL_TOKEN_ADDRESS, V2_5_ENABLED, V2_ENABLED } from '@/contracts/config';
@@ -56,8 +57,8 @@ function RotuloDeRed({ cadena, etiqueta }: { cadena: number; etiqueta: string })
   return (
     <div className="flex items-center gap-2">
       <InsigniaDeCadena cadena={cadena} />
-      <span className="eyebrow text-ink-3">{etiqueta}</span>
-      <span className="h-px grow bg-line" aria-hidden />
+      <span className="text-[0.8125rem] text-ink-3">{etiqueta}</span>
+      <span className="h-px grow bg-[rgba(183,168,252,.12)]" aria-hidden />
     </div>
   );
 }
@@ -204,10 +205,10 @@ function WalletBlock({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="eyebrow text-ink-3">{label}</span>
-      <span className="font-mono text-[1.35rem] font-medium leading-tight text-ink md:text-[1.6rem]">
+      <span className="text-[0.8125rem] text-ink-3">{label}</span>
+      <span className="font-display text-[1.5rem] font-bold leading-tight tabular-nums text-ink md:text-[1.625rem]">
         {value}
-        <span className="ml-1.5 text-[0.6em] text-ink-3">{suffix}</span>
+        <span className="ms-1.5 text-[0.6em] font-semibold text-ink-3">{suffix}</span>
       </span>
       {wei !== undefined && wei > 0n && (
         <Dolares cantidad={wei} moneda={suffix === 'PANAL' ? '$PANAL' : suffix} className="text-[0.8125rem]" />
@@ -576,14 +577,12 @@ export default function WalletCard() {
   /* ---------- Render ---------- */
 
   return (
-    <div className="rounded-2xl border border-line bg-paper p-5 shadow-card md:p-7">
+    <div className="tarjeta p-5 md:p-7">
       {!connected || !addr ? (
         <div className="flex flex-col items-center gap-4 py-8 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-cream">
-            <Wallet size={24} className="text-honey" aria-hidden />
-          </div>
+          <Celda Icono={Wallet} tamano={64} />
           <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">{t('wallet.connectPrompt')}</p>
-          <button type="button" onClick={connect} className="btn-monad px-6 py-3 text-[0.9375rem] font-semibold">
+          <button type="button" onClick={connect} className="btn btn-miel">
             {t('nav.connect')}
           </button>
         </div>
@@ -645,7 +644,7 @@ export default function WalletCard() {
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-6">
             {spark30d && (
               <div className="flex flex-col gap-1 lg:items-end">
-                <span className="eyebrow text-ink-3">{t('wallet.balance30')}</span>
+                <span className="text-[0.8125rem] text-ink-3">{t('wallet.balance30')}</span>
                 <WalletSparkline data={spark30d} className="h-16 w-full max-w-[260px] lg:w-[220px]" />
               </div>
             )}
@@ -653,17 +652,14 @@ export default function WalletCard() {
               {/* Enviar (real) */}
               <Dialog open={sendOpen} onOpenChange={closeSend}>
                 <DialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="h-auto w-full rounded-full border-line bg-transparent px-4 py-3 font-mono text-[0.9375rem] hover:bg-cream lg:w-auto lg:py-2 lg:text-[0.8125rem]"
-                  >
-                    <ArrowUpRight size={15} className="mr-1.5" />
+                  <button type="button" className="btn btn-linea w-full lg:w-auto">
+                    <ArrowUpRight size={15} aria-hidden />
                     {t('wallet.send')}
-                  </Button>
+                  </button>
                 </DialogTrigger>
-                <DialogContent className="max-h-[92dvh] w-[calc(100vw-2rem)] overflow-y-auto border-line bg-paper sm:max-w-md">
+                <DialogContent className="max-h-[92dvh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-md">
                   <DialogHeader>
-                    <DialogTitle className="font-display text-ink">{t('wallet.sendTitle', { coin: moneda })}</DialogTitle>
+                    <DialogTitle className="titulo-seccion">{t('wallet.sendTitle', { coin: moneda })}</DialogTitle>
                     <DialogDescription className="text-ink-2">
                       {t('wallet.sendDesc', { address: addressShort })}
                     </DialogDescription>
@@ -671,17 +667,15 @@ export default function WalletCard() {
 
                   {mined && txHash ? (
                     <div className="flex flex-col items-center gap-4 py-2 text-center">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-olive/50 bg-olive/10">
-                        <Check size={22} className="text-olive" aria-hidden />
-                      </div>
+                      <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} llena className="aparecer" />
                       <p className="font-display text-ink">{t('wallet.sendSuccess')}</p>
-                      <TxHash hash={txHash} className="rounded-full border border-line bg-cream px-4 py-2" />
+                      <TxHash hash={txHash} className="pozo px-4 py-2" />
                       <div className="flex w-full flex-col gap-2 sm:flex-row">
                         <a
                           href={explorerTxEn(cadena, txHash)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex flex-1 items-center justify-center gap-2 btn-monad px-5 py-3 text-[0.875rem] font-semibold"
+                          className="btn btn-miel flex-1"
                         >
                           {t('hire.step3.viewExplorer')}
                           <ExternalLink size={14} />
@@ -689,7 +683,7 @@ export default function WalletCard() {
                         <button
                           type="button"
                           onClick={() => closeSend(false)}
-                          className="flex-1 rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                          className="btn btn-linea flex-1"
                         >
                           {t('common.close')}
                         </button>
@@ -700,38 +694,36 @@ export default function WalletCard() {
                        el spinner de abajo y giraba para siempre, porque `mined`
                        ya nunca se pone a true. */
                     <div className="flex flex-col items-center gap-4 py-2 text-center">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-terra/50 bg-terra/10">
-                        <TriangleAlert size={22} className="text-terra" aria-hidden />
-                      </div>
+                      <Celda Icono={TriangleAlert} color={ESTADOS.disputa.color} tamano={60} className="aparecer" />
                       <div>
                         <p className="font-display text-ink">{t('wallet.sendReverted')}</p>
                         <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
                           {t('wallet.sendRevertedDesc')}
                         </p>
                       </div>
-                      <TxHash hash={txHash} className="rounded-full border border-line bg-cream px-4 py-2" />
+                      <TxHash hash={txHash} className="pozo px-4 py-2" />
                       <button
                         type="button"
                         onClick={() => closeSend(false)}
-                        className="w-full rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                        className="btn btn-linea w-full"
                       >
                         {t('common.close')}
                       </button>
                     </div>
                   ) : txHash ? (
                     <div className="flex flex-col items-center gap-3 py-2 text-center">
-                      <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
+                      <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
                       <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
                       <a
                         href={explorerTxEn(cadena, txHash)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                        className="btn btn-s btn-linea"
                       >
                         {t('hire.step3.viewTx')}
                         <ExternalLink size={13} />
                       </a>
-                      {confirming && <p className="font-mono text-[11px] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
+                      {confirming && <p className="text-[0.75rem] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
                     </div>
                   ) : (
                     <form onSubmit={submitSend} className="flex flex-col gap-4">
@@ -740,7 +732,7 @@ export default function WalletCard() {
                       {/* Por qué red: Base o Monad, cada una con sus monedas. */}
                       {CADENAS_DE_PANAL.length > 1 && (
                         <div className="flex flex-col gap-1.5">
-                          <span className="text-[0.8125rem] font-medium text-ink-2">{t('wallet.red')}</span>
+                          <span className="text-[0.875rem] font-semibold text-ink">{t('wallet.red')}</span>
                           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('wallet.red')}>
                             {CADENAS_DE_PANAL.map((c) => (
                               <button
@@ -754,11 +746,11 @@ export default function WalletCard() {
                                 }}
                                 className={`rounded-xl border px-4 py-2.5 text-[0.8125rem] font-semibold transition-colors ${
                                   cadena === c
-                                    ? 'border-honey bg-honey-soft text-ink'
-                                    : 'border-line bg-paper text-ink-2 hover:border-honey/50'
+                                    ? 'opcion-puesta'
+                                    : 'opcion'
                                 }`}
                               >
-                                {nombreDeCadena(c)}
+                                <InsigniaDeCadena cadena={c} suelta />
                               </button>
                             ))}
                           </div>
@@ -766,7 +758,7 @@ export default function WalletCard() {
                       )}
                       {IS_MAINNET && (
                         <div className="flex flex-col gap-1.5">
-                          <span className="text-[0.8125rem] font-medium text-ink-2">{t('wallet.coin')}</span>
+                          <span className="text-[0.875rem] font-semibold text-ink">{t('wallet.coin')}</span>
                           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('wallet.coin')}>
                             {ofrecidas.map((c) => (
                               <button
@@ -775,10 +767,10 @@ export default function WalletCard() {
                                 role="radio"
                                 aria-checked={moneda === c}
                                 onClick={() => setMoneda(c)}
-                                className={`rounded-xl border px-4 py-2.5 font-mono text-[0.8125rem] transition-colors ${
+                                className={`rounded-xl border px-4 py-2.5 tabular-nums text-[0.8125rem] transition-colors ${
                                   moneda === c
-                                    ? 'border-honey bg-honey-soft text-ink'
-                                    : 'border-line bg-paper text-ink-2 hover:border-honey/50'
+                                    ? 'opcion-puesta'
+                                    : 'opcion'
                                 }`}
                               >
                                 {c}
@@ -788,13 +780,13 @@ export default function WalletCard() {
                         </div>
                       )}
                       <label className="flex flex-col gap-1.5">
-                        <span className="text-[0.8125rem] font-medium text-ink-2">{t('wallet.destAddress')}</span>
+                        <span className="text-[0.875rem] font-semibold text-ink">{t('wallet.destAddress')}</span>
                         <Input
                           value={dest}
                           onChange={(e) => setDest(e.target.value)}
                           required
                           placeholder="0x…"
-                          className="rounded-xl border-line bg-paper font-mono text-[0.8125rem]"
+                          className="campo h-11 font-mono text-[0.875rem]"
                         />
                         {pegaDestino && (
                           <span className="flex items-center gap-1.5 text-[0.75rem] text-terra">
@@ -805,7 +797,7 @@ export default function WalletCard() {
                       </label>
                       <label className="flex flex-col gap-1.5">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="text-[0.8125rem] font-medium text-ink-2">
+                          <span className="text-[0.875rem] font-semibold text-ink">
                             {t('wallet.amount', { coin: moneda })}
                           </span>
                           {/* «Máx» en MON no es el saldo entero: deja la pizca
@@ -818,7 +810,7 @@ export default function WalletCard() {
                               onClick={() =>
                                 setAmount(formatUnits(maximo(moneda, monBal ?? 0n, saldoDe(moneda) ?? 0n, cadena), decimales))
                               }
-                              className="text-[0.75rem] font-medium text-honey-deep underline-offset-2 hover:underline"
+                              className="enlace text-[0.8125rem]"
                             >
                               {t('wallet.max')}
                             </button>
@@ -830,7 +822,7 @@ export default function WalletCard() {
                           required
                           inputMode="decimal"
                           placeholder="0.010"
-                          className="rounded-xl border-line bg-paper font-mono text-[0.8125rem]"
+                          className="campo h-11 tabular-nums text-[0.875rem]"
                         />
                         {pegaCantidad && (
                           <span className="flex items-center gap-1.5 text-[0.75rem] text-terra">
@@ -842,8 +834,8 @@ export default function WalletCard() {
                       {/* Un aviso, no una pega: se puede firmar igual. Queda
                           tan poco MON que la siguiente puede no salir. */}
                       {revision.aviso === 'poco-mon' && saldosListos && (
-                        <p className="flex items-start gap-1.5 rounded-xl bg-honey-soft px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">
-                          <TriangleAlert size={12} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
+                        <p className="flex items-start gap-1.5 pozo px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">
+                          <TriangleAlert size={12} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
                           {enBase ? t('wallet.lowGasDe', { nativa }) : t('wallet.lowGas')}
                         </p>
                       )}
@@ -851,7 +843,7 @@ export default function WalletCard() {
                         <button
                           type="button"
                           onClick={cambiarARedDePanal}
-                          className="btn-monad inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold"
+                          className="btn btn-miel w-full"
                         >
                           {t('wallet.switchNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
                         </button>
@@ -859,7 +851,7 @@ export default function WalletCard() {
                         <button
                           type="submit"
                           disabled={!sendValid || signing}
-                          className="btn-monad inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+                          className="btn btn-miel w-full"
                         >
                           {signing && <Loader2 size={15} className="animate-spin" aria-hidden />}
                           {signing ? t('wallet.signing') : t('wallet.confirmSend')}
@@ -873,17 +865,14 @@ export default function WalletCard() {
               {/* Recibir → QR real + copia */}
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="h-auto w-full rounded-full border-line bg-transparent px-4 py-3 font-mono text-[0.9375rem] hover:bg-cream lg:w-auto lg:py-2 lg:text-[0.8125rem]"
-                  >
-                    <ArrowDownLeft size={15} className="mr-1.5" />
+                  <button type="button" className="btn btn-linea w-full lg:w-auto">
+                    <ArrowDownLeft size={15} aria-hidden />
                     {t('wallet.receive')}
-                  </Button>
+                  </button>
                 </DialogTrigger>
-                <DialogContent className="w-[calc(100vw-2rem)] border-line bg-paper sm:max-w-sm">
+                <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-sm">
                   <DialogHeader>
-                    <DialogTitle className="font-display text-ink">{t('wallet.receiveTitle')}</DialogTitle>
+                    <DialogTitle className="titulo-seccion">{t('wallet.receiveTitle')}</DialogTitle>
                     <DialogDescription className="text-ink-2">
                       {BASE_ENABLED ? t('wallet.receiveDescDos') : t('wallet.receiveDesc')}
                     </DialogDescription>
@@ -901,9 +890,9 @@ export default function WalletCard() {
                     <button
                       type="button"
                       onClick={copyAddress}
-                      className="group inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-cream px-4 py-2 font-mono text-[0.75rem] text-ink-2 transition-colors hover:border-honey hover:text-ink"
+                      className="pozo group flex w-full min-w-0 items-center gap-2.5 px-3.5 py-3 text-start font-mono text-[0.8125rem] leading-relaxed text-ink transition-colors hover:text-monad-mist"
                     >
-                      <span className="truncate">{addr}</span>
+                      <span className="min-w-0 flex-1 break-all">{addr}</span>
                       {copied ? (
                         <Check size={13} className="shrink-0 text-olive" />
                       ) : (

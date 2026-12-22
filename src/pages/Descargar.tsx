@@ -12,6 +12,7 @@ import {
 } from '@/data/descarga';
 import { Telefono } from '@/components/CapturasApp';
 import { capturaApp, type PantallaApp } from '@/lib/capturasApp';
+import Celda, { Numero } from '@/components/piezas/Celda';
 
 /**
  * Panal para Android (/app).
@@ -45,18 +46,19 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
       : t('descargar.sinDatos');
 
   return (
-    <section className="overflow-hidden border-b border-line bg-cream pt-32 pb-20 md:pt-40 md:pb-24">
-      <div className="container-hive grid items-center gap-14 md:grid-cols-[minmax(0,1fr)_auto]">
+    <section className="relative overflow-hidden border-b border-line pb-14 pt-12 md:pb-16 md:pt-16">
+      <div className="ambiente" aria-hidden />
+      <div className="container-hive relative grid items-center gap-14 md:grid-cols-[minmax(0,1fr)_auto]">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: 'easeOut' }}
           className="max-w-3xl"
         >
-          <p className="eyebrow text-honey-deep">{t('descargar.eyebrow')}</p>
+          <p className="rotulo">{t('descargar.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
             {t('descargar.title')}{' '}
-            <em className="serif-accent text-honey-deep">{t('descargar.titleEm')}</em>
+            <em className="serif-accent text-monad-mist">{t('descargar.titleEm')}</em>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-[1.6] text-ink-2">{t('descargar.sub')}</p>
 
@@ -67,7 +69,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
             <a
               href={APK_URL}
               download
-              className="inline-flex items-center gap-2.5 rounded-full bg-honey-deep px-7 py-3.5 font-medium text-cream transition-opacity hover:opacity-90"
+              className="btn btn-l btn-miel"
             >
               <Download size={18} strokeWidth={2} aria-hidden />
               {t('descargar.boton')}
@@ -77,7 +79,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
 
           {/* La única forma honesta de decir «solo Android»: antes de que
               alguien con un iPhone se descargue 4 MB que no le sirven. */}
-          <p className="mt-5 flex items-center gap-2 text-[0.9375rem] text-ink-3">
+          <p className="con-icono mt-5 gap-2 text-[0.9375rem] text-ink-3">
             <Smartphone size={15} strokeWidth={2} aria-hidden />
             {t('descargar.soloAndroid')}
           </p>
@@ -88,7 +90,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
           initial={{ opacity: 0, y: 40, rotate: 0 }}
           animate={{ opacity: 1, y: 0, rotate: 3 }}
           transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto w-[220px] md:mr-6 md:w-[250px]"
+          className="mx-auto w-[220px] md:me-6 md:w-[250px]"
         >
           <Telefono brillo src={capturaApp(idioma, 'bloqueo')} alt={t('descargar.capturas.bloqueo')} />
         </motion.div>
@@ -106,9 +108,9 @@ function AsiSeVe() {
   const pantallas: PantallaApp[] = ['mercado', 'agente', 'saldo'];
 
   return (
-    <section className="border-b border-line py-20 md:py-24">
+    <section className="border-b border-line py-16 md:py-20">
       <div className="container-hive">
-        <h2 className="display-md text-ink">{t('descargar.verTitulo')}</h2>
+        <h2 className="display-m text-ink">{t('descargar.verTitulo')}</h2>
         <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('descargar.verTexto')}</p>
 
         {/* En un teléfono, una fila que se desliza con el dedo; desde `sm`,
@@ -147,17 +149,15 @@ function Instalar() {
   const pasos = [1, 2, 3] as const;
 
   return (
-    <section className="border-b border-line py-20 md:py-24">
+    <section className="border-b border-line py-16 md:py-20">
       <div className="container-hive max-w-3xl">
-        <h2 className="display-md text-ink">{t('descargar.comoTitulo')}</h2>
-        <ol className="mt-8 space-y-6">
+        <h2 className="display-m text-ink">{t('descargar.comoTitulo')}</h2>
+        <ol className="mt-7 flex flex-col gap-3">
           {pasos.map((n) => (
-            <li key={n} className="flex gap-4">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-[0.8125rem] font-semibold text-honey-deep">
-                {n}
-              </span>
+            <li key={n} className="tarjeta flex gap-4 p-5">
+              <Numero n={Number(n)} tamano={40} />
               <div>
-                <p className="font-medium text-ink">{t(`descargar.paso${n}`)}</p>
+                <p className="titulo-ficha">{t(`descargar.paso${n}`)}</p>
                 <p className="mt-1 leading-[1.65] text-ink-2">{t(`descargar.paso${n}Pie`)}</p>
               </div>
             </li>
@@ -176,22 +176,22 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
   const { t } = useTranslation();
 
   return (
-    <section className="border-b border-line bg-cream py-20 md:py-24">
+    <section className="border-b border-line bg-cream py-16 md:py-20">
       <div className="container-hive max-w-3xl">
-        <h2 className="display-md flex items-center gap-3 text-ink">
-          <ShieldCheck size={26} strokeWidth={1.75} className="text-honey-deep" aria-hidden />
+        <h2 className="display-m flex items-center gap-3 text-ink">
+          <Celda Icono={ShieldCheck} tamano={44} className="shrink-0" />
           {t('descargar.comprobarTitulo')}
         </h2>
         <p className="mt-5 leading-[1.65] text-ink-2">{t('descargar.comprobarTexto')}</p>
 
-        <dl className="mt-8 space-y-6">
+        <dl className="tarjeta mt-7 space-y-6 p-5 md:p-7">
           <div>
-            <dt className="text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-ink-3">
+            <dt className="text-[0.875rem] font-semibold text-ink-2">
               {t('descargar.checksum')}
             </dt>
             {/* `break-all`: son 64 caracteres sin un espacio donde partir, y sin
                 esto desbordan el ancho en un móvil. */}
-            <dd className="mt-2 break-all font-mono text-[0.875rem] leading-[1.7] text-ink">
+            <dd className="pozo mt-2 break-all px-3.5 py-3 font-mono text-[0.8125rem] leading-[1.7] text-ink">
               {manifiesto ? manifiesto.sha256 : t('descargar.sinDatos')}
             </dd>
             <dd className="mt-2 text-[0.9375rem] leading-[1.6] text-ink-2">
@@ -200,10 +200,10 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
           </div>
 
           <div>
-            <dt className="text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-ink-3">
+            <dt className="text-[0.875rem] font-semibold text-ink-2">
               {t('descargar.firma')}
             </dt>
-            <dd className="mt-2 break-all font-mono text-[0.875rem] leading-[1.7] text-ink">
+            <dd className="pozo mt-2 break-all px-3.5 py-3 font-mono text-[0.8125rem] leading-[1.7] text-ink">
               {APK_FIRMA_SHA256}
             </dd>
             <dd className="mt-2 text-[0.9375rem] leading-[1.6] text-ink-2">
@@ -216,7 +216,7 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
           href={APK_RELEASES_URL}
           target="_blank"
           rel="noreferrer"
-          className="mt-9 inline-flex items-center gap-1.5 text-[0.9375rem] font-medium text-honey-deep hover:underline"
+          className="btn btn-linea mt-7"
         >
           {t('descargar.enGithub')}
           <ArrowUpRight size={16} strokeWidth={2} aria-hidden />

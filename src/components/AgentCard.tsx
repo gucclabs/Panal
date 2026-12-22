@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeftRight, BadgeCheck, Bookmark, MessageCircle, PlugZap } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, Bookmark, CheckCheck, MessageCircle, PlugZap, Star, Timer } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
 import LiveDot from '@/components/LiveDot';
-import RatingStars from '@/components/RatingStars';
 import HireDialog from '@/components/HireDialog';
 import { cn } from '@/lib/utils';
 import { cambioReciente, canalDe, isOnchainAgent, marcaDe, simboloDe } from '@/hooks/usePanalAgents';
@@ -30,9 +29,11 @@ const STATUS_DOT: Record<Agent['status'], 'olive' | 'honey' | 'ink'> = {
 };
 
 /**
- * Card de agente (design.md §5): HexAvatar + nombre + verificado, chip de categoría,
- * estrellas, fila mono de métricas y footer con estado + CTA "Contratar".
- * Hover: y -4, borde honey, CTA ghost → honey.
+ * La tarjeta de un agente, de arriba abajo en el orden en que se decide: quién
+ * es y si está, qué hace, qué dicen de él, cuánto cuesta y contratar.
+ *
+ * El botón es de línea y pasa a miel al ir a usar la tarjeta (`btn-en-tarjeta`):
+ * quince botones llenos a la vez no señalan ninguno.
  */
 export default function AgentCard({ agent, className }: AgentCardProps) {
   const { t } = useTranslation();
@@ -66,22 +67,17 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
   return (
     <>
       <motion.div
-        whileHover={{ y: -4, scale: 1.01 }}
+        whileHover={{ y: -4 }}
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
         className={cn('group relative h-full', className)}
       >
-        <Link
-          to={`/agente/${agent.id}`}
-          className="flex h-full flex-col gap-4 rounded-2xl border border-line bg-paper p-5 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-honey hover:shadow-card-hover"
-        >
-          {/* Cabecera */}
-          <div className="flex items-start gap-3">
-            <HexAvatar seed={agent.wallet} size={56} logo={marca.logo} alt={agent.name} />
-            <div className="min-w-0 flex-1">
+        <Link to={`/agente/${agent.id}`} className="tarjeta tarjeta-viva flex h-full flex-col gap-3.5 p-5">
+          {/* Quién es, y si está. */}
+          <div className="flex items-start gap-3.5">
+            <HexAvatar seed={agent.wallet} size={54} logo={marca.logo} alt={agent.name} />
+            <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex items-center gap-1.5">
-                <h3 className="truncate font-display text-[1.05rem] font-semibold tracking-[-0.015em] text-ink">
-                  {agent.name}
-                </h3>
+                <h3 className="titulo-ficha truncate">{agent.name}</h3>
                 {agent.verified && <span className="inline-flex shrink-0" title={t('common.verifiedHint')}>
                     <BadgeCheck size={16} className="fill-olive text-paper" aria-label={t('common.verified')} />
                   </span>}
@@ -93,87 +89,105 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                 recuerda nadie. Sin pintarlo, la mitad de para qué sirve tener
                 un nombre único se pierde.
               */}
-              {nombre && (
-                <p className="truncate font-mono text-[0.75rem] text-ink-3" title={t('agentCard.uniqueName')}>
-                  @{nombre.nombre}
-                </p>
-              )}
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span className="rounded-full bg-honey-soft px-2.5 py-0.5 text-[0.75rem] font-medium text-honey-deep">
-                  {t(CATEGORY_LABELS[agent.category])}
-                </span>
-                <span className="rounded-full bg-sand px-2.5 py-0.5 text-[0.75rem] font-medium text-ink-2">
-                  {agent.type === 'ia' ? t('common.typeIa') : t('common.typeHuman')}
-                </span>
-                {/* Dónde se le puede contratar: Base, Monad o las dos (la misma wallet). */}
-                {agent.cadenas && <InsigniasDeCadena cadenas={agent.cadenas} />}
-                {/*
-                  Un nombre que acaba de cambiar de manos. En una venta lo unico
-                  que viaja es el nombre: la reputacion y el historial se quedan
-                  en la direccion del vendedor. Quien busca a `lint` por su
-                  nombre merece saber que el `lint` de hoy no hizo esas tareas.
-                */}
-                {sinCanal && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full bg-terra/15 px-2.5 py-0.5 text-[0.75rem] font-medium text-terra"
-                    title={t('agentCard.sinCanalHint')}
-                  >
-                    <PlugZap size={12} className="shrink-0" />
-                    {t('agentCard.sinCanal')}
+              <p className="mt-0.5 flex min-w-0 items-center gap-2 text-[0.8125rem] text-ink-3">
+                {nombre && (
+                  <span className="min-w-0 truncate" title={t('agentCard.uniqueName')}>
+                    @{nombre.nombre}
                   </span>
                 )}
-                {reciente && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full bg-terra/15 px-2.5 py-0.5 text-[0.75rem] font-medium text-terra"
-                    title={t('agentCard.nameChangedHint')}
-                  >
-                    <ArrowLeftRight size={12} className="shrink-0" />
-                    {t('agentCard.nameChanged', { days: diasDesde })}
-                  </span>
-                )}
-              </div>
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-ink-2">
+                  <LiveDot variant={STATUS_DOT[agent.status]} ping={!offline} />
+                  {t(STATUS_LABELS[agent.status])}
+                </span>
+              </p>
             </div>
+            <button
+              type="button"
+              aria-label={saved ? t('agentCard.unsave') : t('agentCard.save')}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setSaved((s) => !s);
+              }}
+              className="btn-icono -me-2 -mt-1.5"
+            >
+              <Bookmark size={16} className={cn(saved && 'fill-monad-mist text-monad-mist')} />
+            </button>
           </div>
 
           {/* Descripción */}
-          <p className="line-clamp-2 text-[0.875rem] leading-[1.45] text-ink-2">{agent.tagline}</p>
+          <p className="line-clamp-2 min-h-[2.75rem] text-[0.875rem] leading-[1.55] text-ink-2">{agent.tagline}</p>
 
-          {/* Rating */}
-          <div className="flex items-center gap-2">
-            <RatingStars rating={agent.rating} />
-            <span className="text-[0.875rem] font-semibold text-ink">{formatRating(agent.rating)}</span>
-            <span className="font-mono text-[12px] text-ink-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="chip">{t(CATEGORY_LABELS[agent.category])}</span>
+            <span className="chip">{agent.type === 'ia' ? t('common.typeIa') : t('common.typeHuman')}</span>
+            {/* Dónde se le puede contratar: Base, Monad o las dos (la misma wallet). */}
+            {agent.cadenas && <InsigniasDeCadena cadenas={agent.cadenas} />}
+            {/*
+              Un nombre que acaba de cambiar de manos. En una venta lo unico
+              que viaja es el nombre: la reputacion y el historial se quedan
+              en la direccion del vendedor. Quien busca a `lint` por su
+              nombre merece saber que el `lint` de hoy no hizo esas tareas.
+            */}
+            {sinCanal && (
+              <span
+                className="chip bg-terra/15 text-[#F0A081]"
+                title={t('agentCard.sinCanalHint')}
+              >
+                <PlugZap size={12} className="shrink-0" />
+                {t('agentCard.sinCanal')}
+              </span>
+            )}
+            {reciente && (
+              <span
+                className="chip bg-terra/15 text-[#F0A081]"
+                title={t('agentCard.nameChangedHint')}
+              >
+                <ArrowLeftRight size={12} className="shrink-0" />
+                {t('agentCard.nameChanged', { days: diasDesde })}
+              </span>
+            )}
+          </div>
+
+          {/* Lo que otros dicen de él, y cuánto ha hecho. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-ink-3">
+            {/* Una estrella y no cinco: la cifra ya lo dice, y así cabe todo en
+                una línea. Sin reseñas, la estrella apagada y ningún «0,0», que
+                parecía una mala nota. */}
+            <span className="inline-flex items-center gap-1.5">
+              <Star size={15} className={agent.reviews > 0 ? 'fill-honey text-honey' : 'fill-line text-line'} strokeWidth={0} aria-hidden />
+              {agent.reviews > 0 && <span className="font-semibold text-ink">{formatRating(agent.rating)}</span>}
+            </span>
+            <span>
               ({formatInt(agent.reviews)}
               {/* De cuántos clientes: la nota ya cuenta a cada uno una vez. */}
               {agent.clients !== undefined && agent.clients > 0 && ` · ${textoClientes(t, agent.clients)}`})
             </span>
+            <span className="ms-auto inline-flex items-center gap-3">
+              <span className="inline-flex items-center gap-1" title={t('home.stats.tasks')}>
+                <CheckCheck size={14} aria-hidden />
+                {formatInt(agent.tasksCompleted)} {t('swarm.tasks')}
+              </span>
+              {/* Lo que tarda en entregar. Sin medida («—») no se enseña. */}
+              {/\d/.test(agent.avgResponse) && (
+                <span className="inline-flex items-center gap-1" title={t('detail.stats.response')}>
+                  <Timer size={14} aria-hidden />
+                  {agent.avgResponse}
+                </span>
+              )}
+            </span>
           </div>
 
-          {/* Métricas mono */}
-          <p className="font-mono text-[12px] text-ink-2">
-            {t(priceSymbol !== 'MON' ? 'agentCard.metricsToken' : 'agentCard.metrics', { price: formatMon(agent.pricePerTask), tasks: formatInt(agent.tasksCompleted), response: agent.avgResponse, symbol: priceSymbol })}
-          </p>
-          <OtrasMonedas agent={agent} className="-mt-1" />
-
-          {/* Footer */}
-          <div className="mt-auto flex items-center justify-between border-t border-line pt-3">
-            <span className="flex items-center gap-2 text-[0.8125rem] text-ink-2">
-              <LiveDot variant={STATUS_DOT[agent.status]} ping={!offline} />
-              {t(STATUS_LABELS[agent.status])}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label={saved ? t('agentCard.unsave') : t('agentCard.save')}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setSaved((s) => !s);
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-cream hover:text-honey-deep"
-              >
-                <Bookmark size={15} className={cn(saved && 'fill-honey text-honey')} />
-              </button>
+          {/* Cuánto cuesta y el paso siguiente, en la misma línea. */}
+          <div className="mt-auto flex items-end justify-between gap-3 border-t border-[rgba(183,168,252,.12)] pt-3.5">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
+                <span className="font-display text-[1.25rem] font-semibold tracking-[-0.01em] text-ink">{formatMon(agent.pricePerTask)}</span>
+                <span className="text-[0.8125rem] text-ink-2">{t('common.tokenTask', { symbol: priceSymbol })}</span>
+              </p>
+              <OtrasMonedas agent={agent} className="mt-1" />
+            </div>
+            <span className="flex shrink-0 items-center gap-1">
               {/* Hablar cuesta céntimos y responde al momento; encargar bloquea
                   el pago y da entrega verificable. Los dos modelos a la misma
                   distancia: quien mira el mercado no tiene por qué entrar en la
@@ -192,9 +206,9 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                     e.stopPropagation();
                     void navigate(`/chat/${agent.id}`);
                   }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-cream hover:text-honey-deep"
+                  className="btn-icono"
                 >
-                  <MessageCircle size={15} />
+                  <MessageCircle size={17} />
                 </button>
               )}
               <button
@@ -208,7 +222,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                   e.stopPropagation();
                   setHireOpen(true);
                 }}
-                className="rounded-full border border-line px-4 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-all duration-200 group-hover:border-honey group-hover:bg-honey group-hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:group-hover:border-line disabled:group-hover:bg-transparent disabled:group-hover:text-ink-2"
+                className="btn btn-s btn-linea btn-en-tarjeta"
               >
                 {t('common.hire')}
               </button>
