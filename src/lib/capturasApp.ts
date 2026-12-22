@@ -4,7 +4,7 @@
  * Antes la portada enseñaba un teléfono dibujado con bloques abstractos, a
  * propósito: una pantalla inventada que imitara texto acabaría enseñando una
  * app que no es la que se baja. Estas son capturas de la app compilada (la
- * 2.61, sacadas el 16-dic-2026: Tratos en la barra y el saldo por red), con los
+ * 2.67, sacadas el 22-dic-2026: el rediseño de toda la app), con los
  * agentes que había en la cadena el día que se sacaron, así que enseñan justo
  * lo que se instala.
  *

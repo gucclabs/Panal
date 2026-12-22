@@ -95,25 +95,12 @@ export default function Saldo(): React.ReactElement {
             }}
           >
             <PanalDeFondo />
-            <div className="relative flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                {/* Sin `uppercase`: un nombre lo escribe una persona, y «Nómina»
-                    convertido en «NÓMINA» ya no es el que puso. */}
-                <p className="truncate font-display text-[19px] font-semibold -tracking-[0.01em]">
-                  {sesion.wallet?.nombre ?? T.comun.tuDireccion}
-                </p>
-                {/* Tocarla la copia entera: es lo que casi siempre se quiere hacer con ella. */}
-                <button
-                  type="button"
-                  onClick={alCopiar}
-                  aria-label={T.comun.copiarDireccion}
-                  className="pulsable tocable -ml-1 flex items-center gap-2 px-1 font-mono text-[13px] text-[#D8CFFF]"
-                >
-                  {addressShort}
-                  <Icono nombre={copiado ? 'check' : 'copiar'} tamano={15} color={copiado ? '#C4DB93' : '#D8CFFF'} grosor={2} />
-                  {copiado && <span className="aparecer font-sans text-[12px] font-semibold text-[#C4DB93]">{T.comun.copiada}</span>}
-                </button>
-              </div>
+            <div className="relative flex items-center justify-between gap-3">
+              {/* Sin `uppercase`: un nombre lo escribe una persona, y «Nómina»
+                  convertido en «NÓMINA» ya no es el que puso. */}
+              <p className="min-w-0 truncate font-display text-[19px] font-semibold -tracking-[0.01em]">
+                {sesion.wallet?.nombre ?? T.comun.tuDireccion}
+              </p>
               {/* Cuál de las dos está firmando. No es un detalle: decide si al
                   aprobar algo se abre otra app o no se abre nada. */}
               <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1.5 text-[12px] font-medium text-ink">
@@ -121,6 +108,19 @@ export default function Saldo(): React.ReactElement {
                 {sesion.abierta ? T.menu.firmaAqui : T.menu.firmaFuera}
               </span>
             </div>
+            {/* Tocarla la copia entera: es lo que casi siempre se quiere hacer con
+                ella. En su propia fila: al lado de «Firma en este teléfono», en
+                una pantalla de 360 px se partía en dos. */}
+            <button
+              type="button"
+              onClick={alCopiar}
+              aria-label={T.comun.copiarDireccion}
+              className="pulsable tocable relative -ml-1 flex items-center gap-2 whitespace-nowrap px-1 font-mono text-[13px] text-[#D8CFFF]"
+            >
+              {addressShort}
+              <Icono nombre={copiado ? 'check' : 'copiar'} tamano={15} color={copiado ? '#C4DB93' : '#D8CFFF'} grosor={2} />
+              {copiado && <span className="aparecer font-sans text-[12px] font-semibold text-[#C4DB93]">{T.comun.copiada}</span>}
+            </button>
 
             {/* Mandar y recibir, que es lo primero que se busca en una cartera.
                 Estaban SOLO dentro del llavero, una pantalla más adentro, así que
