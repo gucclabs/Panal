@@ -367,7 +367,7 @@ function EditProfileForm({
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="chip bg-monad/20 text-monad-mist"
+                  className="chip bg-honey/15 text-honey"
                 >
                   {skill}
                   <button
@@ -428,7 +428,7 @@ function EditProfileForm({
                       elegida ? 'opcion-puesta' : 'opcion',
                     )}
                   >
-                    <Icono size={15} className={elegida ? 'text-monad-mist' : 'text-ink-3'} aria-hidden />
+                    <Icono size={15} className={elegida ? 'text-honey' : 'text-ink-3'} aria-hidden />
                     {t(`register.tipo.${opcion}`)}
                   </button>
                 );
@@ -436,13 +436,13 @@ function EditProfileForm({
             </div>
             {tipo === 'persona' && botUrlTrim === '' && (
               <p className="mt-1 flex items-start gap-2 pozo px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
-                <Inbox size={14} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
+                <Inbox size={14} className="mt-0.5 shrink-0 text-honey" aria-hidden />
                 <span>
                   {t('register.tipo.buzonEdit')}{' '}
                   <button
                     type="button"
                     onClick={() => setBotUrl(urlDeBuzon(agentAddress))}
-                    className="font-medium text-monad-mist underline decoration-dotted underline-offset-4 transition-colors hover:text-monad-mist"
+                    className="font-medium text-honey underline decoration-dotted underline-offset-4 transition-colors hover:text-ink"
                   >
                     {t('register.tipo.buzonUsar')}
                   </button>

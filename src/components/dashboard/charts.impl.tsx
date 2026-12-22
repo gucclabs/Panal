@@ -19,9 +19,9 @@ import { useTranslation } from 'react-i18next';
 import type { EarningsPoint } from './data';
 import { formatImporte } from './data';
 
-/* Violeta, como todo lo que informa en la web; la miel es para actuar. */
-const TRAZO = '#A894FF';
-const RELLENO = '#836EF9';
+/* Miel, como el resto de la web. */
+const TRAZO = '#E9A53A';
+const RELLENO = '#E29A2E';
 const LINE = 'rgba(183,168,252,.13)';
 const INK_3 = '#948DAE';
 
@@ -35,11 +35,11 @@ interface TooltipPayloadItem {
 }
 
 function HiveTooltip({ active, payload, label, unit }: { active?: boolean; payload?: TooltipPayloadItem[]; label?: string; unit?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload as { mon?: number; tareas?: number } | undefined;
   return (
-    <div className="hoja rounded-xl px-3 py-2">
+    <div dir={i18n.dir()} className="hoja rounded-xl px-3 py-2">
       {label && <p className="mb-0.5 text-[0.75rem] text-ink-3">{label}</p>}
       {point?.mon !== undefined && (
         <p className="text-[0.875rem] font-semibold tabular-nums text-ink">
@@ -60,8 +60,13 @@ export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoin
   const { i18n } = useTranslation();
   // «10 mil» en vez de «10000»: con la cifra entera, la primera se cortaba.
   const corto = new Intl.NumberFormat(i18n.language, { notation: 'compact', maximumSignificantDigits: 3 });
+  // Cada rótulo guarda su orden: en árabe el número va a la derecha de su palabra.
+  const rotulo = (texto: string) => (i18n.dir() === 'rtl' ? `\u2067${texto}\u2069` : texto);
   return (
+    // De izquierda a derecha también en árabe y urdu: heredando la dirección, las
+    // cifras del eje se anclaban al revés y caían dentro de la gráfica.
     <motion.div
+      dir="ltr"
       initial={{ scaleX: 0, opacity: 0.4 }}
       animate={{ scaleX: 1, opacity: 1 }}
       transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
@@ -77,8 +82,8 @@ export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoin
             </linearGradient>
           </defs>
           <CartesianGrid stroke={LINE} strokeDasharray="0" vertical={false} />
-          <XAxis dataKey="label" tick={AXIS_STYLE} tickLine={false} axisLine={{ stroke: LINE }} interval="preserveStartEnd" minTickGap={36} tickMargin={8} />
-          <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => corto.format(v)} />
+          <XAxis dataKey="label" tick={AXIS_STYLE} tickLine={false} axisLine={{ stroke: LINE }} interval="preserveStartEnd" minTickGap={36} tickMargin={8} tickFormatter={rotulo} />
+          <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => rotulo(corto.format(v))} />
           <Tooltip content={<HiveTooltip unit={unit} />} cursor={{ stroke: TRAZO, strokeDasharray: '3 3' }} />
           <Area
             key={rangeKey}

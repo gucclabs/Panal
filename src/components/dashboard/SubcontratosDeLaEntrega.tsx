@@ -50,8 +50,8 @@ export default function SubcontratosDeLaEntrega({
     Number(formatUnits(cantidad, decimales)).toLocaleString(i18n.language, { maximumFractionDigits: 6 });
 
   return (
-    <div className="flex flex-col gap-2 tarjeta-violeta p-3.5">
-      <p className="flex items-center gap-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-monad-mist">
+    <div className="flex flex-col gap-2 tarjeta-miel p-3.5">
+      <p className="flex items-center gap-1.5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-honey">
         <Network size={13} aria-hidden />
         {t('tasks.subcontratos.title', { count: lista.length })}
       </p>
@@ -67,7 +67,7 @@ export default function SubcontratosDeLaEntrega({
               <HexAvatar seed={s.agente} size={22} />
               <Link
                 to={`/agente/${ficha.id}`}
-                className="text-[0.8125rem] font-medium text-ink transition-colors hover:text-monad-mist"
+                className="text-[0.8125rem] font-medium text-ink transition-colors hover:text-honey"
               >
                 {ficha.nombre}
               </Link>
@@ -86,7 +86,7 @@ export default function SubcontratosDeLaEntrega({
                   href={EXPLORER_TX(s.tx)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[0.75rem] text-monad-mist hover:underline"
+                  className="inline-flex items-center gap-1 text-[0.75rem] text-honey hover:underline"
                 >
                   {t('tasks.subcontratos.pago')}
                   <ExternalLink size={11} aria-hidden />

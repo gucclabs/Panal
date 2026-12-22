@@ -96,7 +96,7 @@ export default function Terminos() {
             {SECCIONES.map((s, i) => (
               <li key={s} className="flex min-w-0 gap-2 text-[0.9375rem]">
                 <span className="w-6 shrink-0 text-end text-[0.8125rem] tabular-nums leading-6 text-ink-3">{i + 1}</span>
-                <a href={`#${s}`} className="min-w-0 leading-6 text-ink-2 hover:text-monad-mist hover:underline">
+                <a href={`#${s}`} className="min-w-0 leading-6 text-ink-2 hover:text-honey hover:underline">
                   {t(`terminos.${s}.titulo`)}
                 </a>
               </li>

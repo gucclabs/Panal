@@ -27,7 +27,7 @@ function RankCell({ rank }: { rank: number }) {
     <span
       className={cn(
         'flex h-8 w-8 items-center justify-center font-display text-[0.75rem] font-bold',
-        rank === 1 ? 'bg-monad-deep text-white' : 'bg-line text-ink-2',
+        rank === 1 ? 'bg-honey text-paper' : 'bg-line text-ink-2',
       )}
       style={{ clipPath: HEX_CLIP }}
       aria-label={t('ranking.rankAria', { rank })}
@@ -83,7 +83,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
               viewport={{ once: true, margin: '0px 0px -6% 0px' }}
               transition={{ duration: 0.5, delay: i * 0.05, ease: 'easeOut' }}
               onClick={() => navigate(`/agente/${agent.id}`)}
-              className="group cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-monad/10"
+              className="group cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-honey/10"
             >
               <TableCell className="ps-5">
                 <RankCell rank={i + 1} />

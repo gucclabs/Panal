@@ -25,11 +25,11 @@ export default function EmptyState({ title, description, actionLabel, onAction, 
           <polygon
             key={i}
             points={`${x},${y - 22} ${x + 19},${y - 11} ${x + 19},${y + 11} ${x},${y + 22} ${x - 19},${y + 11} ${x - 19},${y - 11}`}
-            stroke={i === 2 ? '#8F7BFF' : '#3D3558'}
+            stroke={i === 2 ? '#E29A2E' : '#3D3558'}
             strokeWidth="1.8"
             strokeLinejoin="round"
             strokeDasharray={i === 2 ? undefined : '4 5'}
-            fill={i === 2 ? 'rgba(131,110,249,.14)' : 'none'}
+            fill={i === 2 ? 'rgba(226,154,46,.14)' : 'none'}
           />
         ))}
       </svg>

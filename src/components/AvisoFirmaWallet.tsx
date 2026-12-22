@@ -30,7 +30,7 @@ export default function AvisoFirmaWallet({
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] tarjeta-miel p-4 backdrop-blur-xl"
     >
       <div className="flex items-start gap-3">
-        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-monad-mist" aria-hidden />
+        <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-honey" aria-hidden />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-ink">{t('wallet.firma.titulo', { wallet: firma.nombre })}</p>
           <p className="mt-0.5 text-[0.8125rem] leading-snug text-ink-2">

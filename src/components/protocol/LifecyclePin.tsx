@@ -195,10 +195,10 @@ export default function LifecyclePin() {
             {t('protocolPage.lifecycle.eyebrow')}
           </p>
           <h2 className="display-l mt-4 max-w-md text-balance text-ink">
-            {t('protocolPage.lifecycle.title')} <em className="serif-accent text-monad-mist">{t('protocolPage.lifecycle.titleEm')}</em> {t('protocolPage.lifecycle.title2')}
+            {t('protocolPage.lifecycle.title')} <em className="serif-accent text-honey">{t('protocolPage.lifecycle.titleEm')}</em> {t('protocolPage.lifecycle.title2')}
           </h2>
           <p className="mt-10 flex items-baseline gap-1" aria-live="polite">
-            <span ref={counterRef} className="stat-number inline-block text-monad-mist">
+            <span ref={counterRef} className="stat-number inline-block text-honey">
               {String(activeCount).padStart(2, '0')}
             </span>
             <span className="stat-number text-ink-3/80">/{String(TOTAL).padStart(2, '0')}</span>
@@ -215,7 +215,7 @@ export default function LifecyclePin() {
             <div className="absolute bottom-0 start-[23px] top-0 w-[2px] bg-line" aria-hidden />
             <div
               ref={lineFillRef}
-              className="absolute bottom-0 start-[23px] top-0 w-[2px] origin-top bg-monad"
+              className="absolute bottom-0 start-[23px] top-0 w-[2px] origin-top bg-honey"
               style={{ transform: 'scaleY(0)' }}
               aria-hidden
             />
@@ -238,7 +238,7 @@ export default function LifecyclePin() {
                           strokeLinejoin="round"
                           className={cn(
                             'transition-all duration-[350ms]',
-                            active ? 'fill-[#2B2350] stroke-[#A894FF]' : 'fill-paper stroke-line',
+                            active ? 'fill-honey-soft stroke-honey' : 'fill-paper stroke-line',
                           )}
                         />
                       </svg>
@@ -247,7 +247,7 @@ export default function LifecyclePin() {
                         aria-hidden
                         className={cn(
                           'absolute inset-0 m-auto transition-colors duration-[350ms]',
-                          active ? 'text-monad-mist' : 'text-ink-3',
+                          active ? 'text-honey' : 'text-ink-3',
                         )}
                       />
                     </div>
@@ -285,7 +285,7 @@ export default function LifecyclePin() {
                     ref={arcPathRef}
                     d={arcGeom.d}
                     fill="none"
-                    stroke="#A894FF"
+                    stroke="#E29A2E"
                     strokeWidth={1.5}
                     strokeLinecap="round"
                   />
@@ -294,7 +294,7 @@ export default function LifecyclePin() {
                     opacity={REDUCED() ? 1 : 0}
                     transform={`translate(${arcGeom.headX} ${arcGeom.headY})`}
                   >
-                    <polygon points="0,0 -10,-5 -10,5" fill="#A894FF" />
+                    <polygon points="0,0 -10,-5 -10,5" fill="#E29A2E" />
                   </g>
                 </>
               )}

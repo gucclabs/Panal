@@ -125,7 +125,7 @@ export default function Tratos() {
       {/* Abrir el que te mandaron: no hace falta wallet para verlo. */}
       <form onSubmit={abrirPegado} className="tarjeta mb-6 p-5">
         <label htmlFor="enlace-de-trato" className="titulo-ficha con-icono gap-2.5">
-          <Link2 size={16} className="text-monad-mist" aria-hidden />
+          <Link2 size={16} className="text-honey" aria-hidden />
           {t('trato.abrirEnlace.titulo')}
         </label>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -154,7 +154,7 @@ export default function Tratos() {
             <button
               type="submit"
               disabled={!pegado}
-              className="btn btn-violeta grow sm:grow-0"
+              className="btn btn-miel-suave grow sm:grow-0"
             >
               {t('trato.abrirEnlace.abrir')}
             </button>

@@ -312,7 +312,7 @@ export default function Atestar({
                   href={EXPLORER_TX(action.txHash)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[0.75rem] text-ink-3 hover:text-monad-mist"
+                  className="inline-flex items-center gap-1 font-mono text-[0.75rem] text-ink-3 hover:text-honey"
                 >
                   {action.mined
                     ? t('dashReal.txConfirmed', { red: nombreDeCadena(action.cadena) })

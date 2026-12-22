@@ -82,7 +82,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
         </p>
         <p className={cn('mt-0.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
           {pendingNum === null ? '…' : formatImporte(pendingNum)}
-          <span className="ms-1.5 text-[0.6em] font-semibold text-ink-3">{symbol}</span>
+          <span className="ms-1.5 whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{symbol}</span>
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
@@ -280,7 +280,7 @@ export default function PaymentsSection() {
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.4, delay: Math.min(i * 0.05, 0.4) }}
               >
-                <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-monad/[0.06]">
+                <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-honey/[0.06]">
                   <Celda Icono={ArrowDownLeft} color={ESTADOS.aprobado.color} tamano={38} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[0.9375rem] font-medium text-ink">

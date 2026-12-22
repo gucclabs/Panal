@@ -26,7 +26,7 @@ export function DeQuienEsLaNota({ agent }: { agent: Agent }) {
       )}
       {casiDeUnCliente(agent) && (
         <div className="flex items-start gap-2 tarjeta-miel px-3 py-2 text-[0.8125rem] leading-relaxed text-ink-2">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
+          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-honey" aria-hidden />
           <p>
             <span className="font-semibold text-ink">{t('rep.concentrado')}.</span>{' '}
             {t('rep.concentradoDetalle', {

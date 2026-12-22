@@ -16,7 +16,7 @@ export default function TituloConCuenta({ children, className }: { children: str
       {partes ? (
         <>
           {partes[1]}
-          <span className="rounded-full bg-monad/25 px-2 py-1 font-sans text-[0.8125rem] font-semibold leading-none tabular-nums tracking-normal text-monad-mist">
+          <span className="rounded-full bg-honey/20 px-2 py-1 font-sans text-[0.8125rem] font-semibold leading-none tabular-nums tracking-normal text-honey">
             {partes[2]}
           </span>
         </>

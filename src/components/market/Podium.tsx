@@ -31,7 +31,7 @@ function RankBadge({ rank, delay }: { rank: number; delay: number }) {
       transition={{ delay, duration: 0.5, ease: [0.34, 1.8, 0.44, 1] }}
       className={cn(
         'flex h-10 w-10 shrink-0 items-center justify-center font-display text-[0.8125rem] font-bold',
-        rank === 1 ? 'bg-monad-deep text-white' : 'bg-line text-ink-2',
+        rank === 1 ? 'bg-honey text-paper' : 'bg-line text-ink-2',
       )}
       style={{ clipPath: 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)' }}
       aria-label={t('podium.rankAria', { rank })}
@@ -43,7 +43,7 @@ function RankBadge({ rank, delay }: { rank: number; delay: number }) {
 
 /**
  * S2 · Podio — Top del panal. 3 cards en fila; la central (Nº1) va
- * en violeta, a la misma altura que las otras dos. En móvil apilan 1→3.
+ * en miel, a la misma altura que las otras dos. En móvil apilan 1→3.
  */
 export default function Podium({ agents, onHire }: PodiumProps) {
   const { t } = useTranslation();
@@ -78,8 +78,8 @@ export default function Podium({ agents, onHire }: PodiumProps) {
               transition={{ type: 'spring', stiffness: 260, damping: 24 }}
               className={cn(
                 'group tarjeta-viva flex h-full flex-col gap-4 p-5',
-                // La primera, en violeta: es el puesto, no un botón.
-                featured ? 'tarjeta-violeta' : 'tarjeta',
+                // La primera, en miel: es el puesto, no un botón.
+                featured ? 'tarjeta-miel' : 'tarjeta',
               )}
             >
               <div className="flex items-start justify-between gap-3">

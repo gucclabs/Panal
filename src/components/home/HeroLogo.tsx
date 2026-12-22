@@ -142,12 +142,10 @@ const REESCANEO_S = 7.5;
 
 const C = {
   blanco: new THREE.Color('#F2EFFA'),
-  niebla: new THREE.Color('#B7A8FC'),
   miel: new THREE.Color('#E29A2E'),
   mielClara: new THREE.Color('#FFD68C'),
   caliente: new THREE.Color('#FFF3D6'),
-  monad: new THREE.Color('#836EF9'),
-  ocaso: new THREE.Color('#4A2FC7'),
+  brasa: new THREE.Color('#6B4312'),
 };
 
 /* ── hexágonos «flat-top»: vértice a la derecha, como el logo ── */
@@ -391,7 +389,7 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
   const choque = useRef<THREE.LineLoop>(null);
   const anillos = useRef<(THREE.LineLoop | null)[]>([]);
   const haloMiel = useRef<THREE.Sprite>(null);
-  const haloMonad = useRef<THREE.Sprite>(null);
+  const haloFondo = useRef<THREE.Sprite>(null);
   const matHolograma = useRef<THREE.LineBasicMaterial>(null);
   const barra = useRef<THREE.Group>(null);
   const miraGuiones = useRef<THREE.LineSegments>(null);
@@ -552,7 +550,7 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       (choque.current.material as THREE.LineBasicMaterial).opacity = REDUCED || p >= 1 || p <= 0 ? 0 : 0.95 * (1 - p);
     }
 
-    // El desdoble de color: dos copias del aro, violeta y miel, que se
+    // El desdoble de color: dos copias del aro, crema y miel, que se
     // separan un instante y se juntan. Lo justo para que «encaje» se sienta.
     const pDesdoble = REDUCED ? 1 : tramo(t, ENCAJE - 0.02, 0.38);
     desdobles.current.forEach((m, k) => {
@@ -591,8 +589,8 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
     if (haloMiel.current) {
       (haloMiel.current.material as THREE.SpriteMaterial).opacity = encendido * (0.5 + 0.15 * Math.sin(t * 1.7) * mov);
     }
-    if (haloMonad.current) {
-      (haloMonad.current.material as THREE.SpriteMaterial).opacity = (REDUCED ? 1 : Math.min(1, pAro * 1.4)) * 0.26;
+    if (haloFondo.current) {
+      (haloFondo.current.material as THREE.SpriteMaterial).opacity = (REDUCED ? 1 : Math.min(1, pAro * 1.4)) * 0.26;
     }
     anillos.current.forEach((anillo, k) => {
       if (!anillo) return;
@@ -628,9 +626,9 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
         }
         const miel = (ola * 0.85 + borde * 1.1 + pulso * 1.2) * lejos;
         const i3 = i * 3;
-        lc[i3] = (C.ocaso.r * base + C.miel.r * miel) * visible;
-        lc[i3 + 1] = (C.ocaso.g * base + C.miel.g * miel) * visible;
-        lc[i3 + 2] = (C.ocaso.b * base * 1.6 + C.miel.b * miel) * visible;
+        lc[i3] = (C.brasa.r * base + C.miel.r * miel) * visible;
+        lc[i3 + 1] = (C.brasa.g * base + C.miel.g * miel) * visible;
+        lc[i3 + 2] = (C.brasa.b * base * 1.6 + C.miel.b * miel) * visible;
       }
       (geoLineas.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
     }
@@ -641,11 +639,11 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       {/* Luces: las justas para que el relieve del logo se lea. */}
       <ambientLight intensity={0.6} />
       <directionalLight position={[d.lx - 4, d.ly + 5, 8]} intensity={1.4} color="#FFFFFF" />
-      <pointLight position={[d.lx + 4, d.ly - 2, 3]} intensity={18} distance={12} decay={1} color="#836EF9" />
+      <pointLight position={[d.lx + 4, d.ly - 2, 3]} intensity={18} distance={12} decay={1} color="#D08A24" />
       <pointLight ref={luzQueGira} position={[d.lx, d.ly, 2.2]} intensity={0} distance={7} decay={1} color="#FFF3D6" />
 
-      <sprite ref={haloMonad} position={[d.lx, d.ly, -0.8]} scale={[d.r * 4.6, d.r * 4.6, 1]}>
-        <spriteMaterial map={tex} color="#836EF9" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+      <sprite ref={haloFondo} position={[d.lx, d.ly, -0.8]} scale={[d.r * 4.6, d.r * 4.6, 1]}>
+        <spriteMaterial map={tex} color="#D08A24" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
 
       <lineSegments geometry={geoLineas}>
@@ -655,10 +653,10 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
       {/* La mira de holograma, alrededor del logo. */}
       <group position={[d.lx, d.ly, 0]}>
         <lineSegments ref={miraGuiones} geometry={mira.guiones}>
-          <lineBasicMaterial color="#B7A8FC" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+          <lineBasicMaterial color="#F0D9A8" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
         </lineSegments>
         <lineSegments ref={miraArcos} geometry={mira.arcos}>
-          <lineBasicMaterial color="#836EF9" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+          <lineBasicMaterial color="#D08A24" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
         </lineSegments>
         <lineSegments ref={miraCorchetes} geometry={mira.corchetes}>
           <lineBasicMaterial color="#E29A2E" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
@@ -707,7 +705,7 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
           <lineSegments geometry={geoHolograma}>
             <lineBasicMaterial
               ref={matHolograma}
-              color="#C9BEFF"
+              color="#FFE9C2"
               transparent
               opacity={0}
               depthWrite={false}
@@ -715,8 +713,8 @@ function Logo({ d, entrada }: { d: Disposicion; entrada: boolean }) {
               clippingPlanes={[recorte.holograma]}
             />
           </lineSegments>
-          {/* El desdoble del encaje: dos copias planas, violeta y miel. */}
-          {['#836EF9', '#E29A2E'].map((color, k) => (
+          {/* El desdoble del encaje: dos copias planas, crema y miel. */}
+          {['#F0D9A8', '#E29A2E'].map((color, k) => (
             <mesh
               key={color}
               ref={(el) => {

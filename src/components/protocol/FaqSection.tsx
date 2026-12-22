@@ -51,7 +51,7 @@ export default function FaqSection() {
           eyebrow="FAQ"
           title={
             <WordReveal>
-              {t('faq.title')} <em className="serif-accent text-monad-mist">{t('faq.titleEm')}</em>
+              {t('faq.title')} <em className="serif-accent text-honey">{t('faq.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -65,12 +65,12 @@ export default function FaqSection() {
             {FAQ_ITEMS.map((item, i) => (
               <AccordionPrimitive.Item key={item.q} value={`faq-${i}`}>
                 <AccordionPrimitive.Header className="flex">
-                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start text-[1rem] font-medium text-ink transition-colors hover:text-monad-mist">
+                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start text-[1rem] font-medium text-ink transition-colors hover:text-honey">
                     <span>{t(item.q)}</span>
                     <Plus
                       size={18}
                       aria-hidden
-                      className="shrink-0 text-ink-3 transition-transform duration-300 group-data-[state=open]:rotate-45 group-data-[state=open]:text-monad-mist"
+                      className="shrink-0 text-ink-3 transition-transform duration-300 group-data-[state=open]:rotate-45 group-data-[state=open]:text-honey"
                     />
                   </AccordionPrimitive.Trigger>
                 </AccordionPrimitive.Header>

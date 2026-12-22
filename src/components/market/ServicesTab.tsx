@@ -160,8 +160,8 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
   return (
     <div className="flex flex-col gap-4">
       {regalo && (
-        <div className="tarjeta-violeta flex items-start gap-3 px-5 py-4">
-          <Gift className="mt-0.5 size-5 shrink-0 text-monad-mist" aria-hidden />
+        <div className="tarjeta-miel flex items-start gap-3 px-5 py-4">
+          <Gift className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
           <div className="min-w-0">
             <p className="font-display text-[0.9375rem] font-semibold text-ink">{t('detail.gift.title')}</p>
             <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">

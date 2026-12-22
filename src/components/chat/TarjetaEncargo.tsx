@@ -330,7 +330,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
             type="button"
             onClick={() => void reenviar()}
             disabled={enviando || !address || !anclado}
-            className="mt-2 btn btn-s btn-violeta"
+            className="mt-2 btn btn-s btn-miel-suave"
           >
             {enviando ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Upload className="size-3.5" aria-hidden />}
             {t('subida.continue')}
@@ -363,7 +363,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
                 type="button"
                 onClick={() => entrada.current?.click()}
                 disabled={enviando || !address}
-                className="me-2 mt-2 btn btn-s btn-violeta"
+                className="me-2 mt-2 btn btn-s btn-miel-suave"
               >
                 {enviando ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Paperclip className="size-3.5" aria-hidden />}
                 {t('subida.pickAgain')}
@@ -375,7 +375,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
               type="button"
               onClick={() => void reenviar()}
               disabled={enviando || !address}
-              className="mt-2 btn btn-s btn-violeta"
+              className="mt-2 btn btn-s btn-miel-suave"
             >
               {enviando ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden />

@@ -162,7 +162,7 @@ function Fila({
         }`;
 
   const fila = (
-    <div className="flex items-center gap-3.5 px-4 py-4 transition-colors hover:bg-[rgba(131,110,249,.08)]">
+    <div className="flex items-center gap-3.5 px-4 py-4 transition-colors hover:bg-honey/[0.07]">
       <HexAvatar seed={c.agente} size={46} logo={logoDe(c.agente)} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">

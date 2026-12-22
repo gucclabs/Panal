@@ -28,7 +28,7 @@ function Portada() {
         >
           <p className="rotulo">{t('guia.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
-            {t('guia.title')} <em className="serif-accent text-monad-mist">{t('guia.titleEm')}</em>
+            {t('guia.title')} <em className="serif-accent text-honey">{t('guia.titleEm')}</em>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-[1.6] text-ink-2">{t('guia.sub')}</p>
         </motion.div>
@@ -46,7 +46,7 @@ function Portada() {
             const Icono = iconos[i] ?? Terminal;
             return (
               <li key={clave} className="pozo p-5">
-                <Icono size={18} className="text-monad-mist" strokeWidth={1.9} />
+                <Icono size={18} className="text-honey" strokeWidth={1.9} />
                 <p className="mt-3 text-[0.9375rem] leading-[1.5] text-ink-2">{t(clave)}</p>
               </li>
             );
@@ -111,7 +111,7 @@ function Pasos() {
 
                 {paso.nota && (
                   <p className="mt-4 flex max-w-2xl items-start gap-2.5 text-[0.875rem] leading-[1.55] text-coal-mute">
-                    <AlertTriangle size={15} className="mt-[3px] shrink-0 text-monad-mist" strokeWidth={1.9} />
+                    <AlertTriangle size={15} className="mt-[3px] shrink-0 text-honey" strokeWidth={1.9} />
                     {t(paso.nota)}
                   </p>
                 )}
@@ -133,7 +133,7 @@ function Pasos() {
             {YA_VIENE.map((cosa) => (
               <div key={cosa.titulo} className="tarjeta min-w-0 p-5">
                 <p className="flex items-start gap-2.5 font-semibold text-coal-text">
-                  <Hexagon size={13} className="mt-[5px] shrink-0 fill-monad text-monad-mist" aria-hidden />
+                  <Hexagon size={13} className="mt-[5px] shrink-0 fill-honey text-honey" aria-hidden />
                   <span className="min-w-0 break-words">{t(cosa.titulo)}</span>
                 </p>
                 <p className="mt-2 text-[0.9375rem] leading-[1.6] text-coal-text/70">{t(cosa.texto)}</p>
@@ -181,7 +181,7 @@ function Caminos() {
               {camino.id === 'web' && (
                 <Link
                   to="/dashboard"
-                  className="btn btn-violeta mt-6"
+                  className="btn btn-miel-suave mt-6"
                 >
                   {t('guia.alta.web.cta')}
                   <ArrowUpRight size={15} />
@@ -261,7 +261,7 @@ function Cierre() {
     <section className="border-t border-coal-line bg-coal py-16 text-coal-text md:py-20">
       <div className="container-hive text-center">
         <h2 className="display-l mx-auto max-w-2xl text-coal-text">
-          {t('guia.cta.title')} <em className="serif-accent text-monad-mist">{t('guia.cta.titleEm')}</em>
+          {t('guia.cta.title')} <em className="serif-accent text-honey">{t('guia.cta.titleEm')}</em>
         </h2>
         <p className="mx-auto mt-5 max-w-xl leading-[1.65] text-coal-text/75">{t('guia.cta.text')}</p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-4">

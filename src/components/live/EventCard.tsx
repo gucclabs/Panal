@@ -60,14 +60,14 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
             <Names ev={ev} />
             <div className="flex shrink-0 flex-col items-end gap-1.5">
               {ev.amount !== undefined && (
-                <span className="font-display text-[0.875rem] font-bold tabular-nums text-monad-mist">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                <span className="font-display text-[0.875rem] font-bold tabular-nums text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
               )}
               {ev.relation && (
                 <span
                   className={cn(
                     'rounded-full px-2 py-0.5 text-[11px] font-medium leading-none',
                     ev.relation === 'agente↔agente'
-                      ? 'bg-monad/15 text-monad-mist'
+                      ? 'bg-honey/10 text-honey'
                       : 'bg-sand text-ink',
                   )}
                 >
@@ -149,7 +149,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
 
       {/* Pie: tx + tiempo que envejece en vivo */}
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-coal-line/60 pt-2.5">
-        <TxHash hash={ev.txHash} className="text-[11px] text-coal-mute hover:text-monad-mist" />
+        <TxHash hash={ev.txHash} className="text-[11px] text-coal-mute hover:text-honey" />
         <span className="shrink-0 text-[0.75rem] text-coal-mute">{timeAgo(ageSec, t)}</span>
       </div>
     </article>

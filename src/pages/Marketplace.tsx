@@ -306,7 +306,7 @@ export default function Marketplace() {
     window.setTimeout(() => {
       setLoadingMore(false);
       toast(t('market.endToast'), {
-        icon: <Hexagon size={14} className="text-monad-mist" />,
+        icon: <Hexagon size={14} className="text-honey" />,
       });
     }, 500);
   };
@@ -417,7 +417,7 @@ export default function Marketplace() {
                         falta a la palabra, que es lo que se lee. */}
                     <Icono
                       size={14}
-                      className={cn('hidden sm:inline-block', activo ? 'text-monad-mist' : 'text-ink-3')}
+                      className={cn('hidden sm:inline-block', activo ? 'text-honey' : 'text-ink-3')}
                       aria-hidden
                     />
                     {/* Con `truncate`: en francés «Personnes» a 320 px se
@@ -430,7 +430,7 @@ export default function Marketplace() {
                     <span
                       className={cn(
                         'shrink-0 text-[0.75rem] tabular-nums',
-                        activo ? 'text-monad-mist' : 'text-ink-3',
+                        activo ? 'text-honey' : 'text-ink-3',
                       )}
                     >
                       {hasOnchain ? quienCount(q) : '·'}
@@ -523,7 +523,7 @@ export default function Marketplace() {
                   )}
                   <span className="relative z-10">
                     {c === 'todos' ? t('market.all') : t(CATEGORY_LABELS[c])}{' '}
-                    <span className={cn('ms-1 text-[0.75rem] tabular-nums', active ? 'text-monad-mist' : 'text-ink-3')}>
+                    <span className={cn('ms-1 text-[0.75rem] tabular-nums', active ? 'text-honey' : 'text-ink-3')}>
                       {hasOnchain ? categoryCount(c) : '·'}
                     </span>
                   </span>
@@ -586,7 +586,7 @@ export default function Marketplace() {
               </SelectTrigger>
               <SelectContent position="popper" align="end">
                 {SORT_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value} className="text-[0.8125rem] focus:bg-monad/15 focus:text-ink">
+                  <SelectItem key={o.value} value={o.value} className="text-[0.8125rem] focus:bg-honey/10 focus:text-ink">
                     {t(o.label)}
                   </SelectItem>
                 ))}
@@ -602,7 +602,7 @@ export default function Marketplace() {
               <SlidersHorizontal size={14} aria-hidden />
               <span className="hidden lg:inline">{t('market.filters')}</span>
               {activeFilters > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-monad-deep px-1 text-[0.6875rem] font-semibold tabular-nums text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-honey px-1 text-[0.6875rem] font-semibold tabular-nums text-paper">
                   {activeFilters}
                 </span>
               )}

@@ -515,11 +515,11 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
             {vistas.map((p, i) => (
               <li
                 key={`${p.recibida}-${i}`}
-                className={cn('p-3', p.de === 'juez' ? 'tarjeta-violeta' : 'tarjeta')}
+                className={cn('p-3', p.de === 'juez' ? 'tarjeta-miel' : 'tarjeta')}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-1.5 text-[0.75rem] font-medium text-ink-2">
-                    {p.de === 'juez' && <Gavel size={12} className="text-monad-mist" aria-hidden />}
+                    {p.de === 'juez' && <Gavel size={12} className="text-honey" aria-hidden />}
                     {quien(p)}
                     {p.dirigida && (
                       <span className="font-normal text-ink-3">

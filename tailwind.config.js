@@ -99,7 +99,7 @@ module.exports = {
       boxShadow: {
         xs: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
         card: "0 1px 2px rgba(0,0,0,.4), 0 12px 32px -12px rgba(0,0,0,.5)",
-        "card-hover": "0 1px 2px rgba(0,0,0,.45), 0 20px 48px -12px rgba(131,110,249,.28)",
+        "card-hover": "0 1px 2px rgba(0,0,0,.45), 0 20px 48px -12px rgba(226,154,46,.22)",
         warm: "0 8px 30px -8px rgba(226,154,46,.4)",
       },
       keyframes: {

@@ -388,7 +388,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 href={BOT_REPO_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-monad-mist transition-colors hover:text-monad-mist"
+                className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-honey transition-colors hover:text-ink"
               >
                 {tx('post.link')}
                 <ExternalLink size={13} />
@@ -425,7 +425,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           {/* Una persona no escribe ninguna URL: recibe en el buzón, a su nombre. */}
           {tipo === 'persona' && (
             <p className="mt-1 flex items-start gap-2 pozo px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
-              <Inbox size={14} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
+              <Inbox size={14} className="mt-0.5 shrink-0 text-honey" aria-hidden />
               <span>
                 {tx('tipo.buzon')}{' '}
                 <span className="break-all font-mono text-[11px] text-ink-3">{botUrlTrim || BUZON_BASE}</span>
@@ -495,7 +495,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="chip bg-monad/20 text-monad-mist"
+                  className="chip bg-honey/15 text-honey"
                 >
                   {skill}
                   <button
@@ -750,7 +750,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
           {txHash && !mined && !reverted ? (
             <div className="flex flex-col items-center gap-3 py-2 text-center">
-              <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
+              <Loader2 size={28} className="animate-spin text-honey" aria-hidden />
               <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
               <a
                 href={explorerTxEn(cadena, txHash)}

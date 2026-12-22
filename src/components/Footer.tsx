@@ -94,9 +94,9 @@ export default function Footer() {
     // `overflow-anchor`: si el pie está a la vista mientras carga la página, el
     // navegador lo seguía al llegar el contenido y la página se bajaba sola.
     <footer className="relative overflow-hidden border-t border-coal-line bg-coal text-coal-text [overflow-anchor:none]">
-      {/* patrón honeycomb sutil + halo Monad */}
+      {/* patrón honeycomb sutil + halo de miel */}
       <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-      <div className="glow-monad-soft left-[-8%] top-[-30%] h-[420px] w-[520px]" aria-hidden />
+      <div className="glow-honey-soft left-[-8%] top-[-30%] h-[420px] w-[520px]" aria-hidden />
 
       <div className="container-hive relative flex flex-col gap-10 py-14 md:py-16">
         {/* Fila superior: wordmark + newsletter */}
@@ -117,9 +117,9 @@ export default function Footer() {
                 href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-s btn-violeta w-fit"
+                className="btn btn-s btn-miel-suave w-fit"
               >
-                <Hexagon size={12} className="fill-monad text-monad-mist" aria-hidden />
+                <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
                 {/* Iba escrito en español en los diez idiomas; y en árabe y urdu el
                     «$» saltaba al otro lado de PANAL sin el `dir`. */}
                 <span dir="ltr">$PANAL</span> · {t('footer.tokenOficial')}
@@ -199,7 +199,7 @@ export default function Footer() {
             {CONTRACTS.map((c) => (
               <span key={c.id} className="inline-flex items-center gap-2 font-mono text-[12px] text-coal-mute">
                 {c.name}
-                <TxHash hash={c.address} className="text-coal-text/80 hover:text-monad-mist" />
+                <TxHash hash={c.address} className="text-coal-text/80 hover:text-honey" />
               </span>
             ))}
           </div>
@@ -209,7 +209,7 @@ export default function Footer() {
               {CONTRATOS_BASE.map(([nombre, direccion]) => (
                 <span key={nombre} className="inline-flex items-center gap-2 font-mono text-[12px] text-coal-mute">
                   {nombre}
-                  <TxHash hash={direccion} className="text-coal-text/80 hover:text-monad-mist" />
+                  <TxHash hash={direccion} className="text-coal-text/80 hover:text-honey" />
                 </span>
               ))}
             </div>
@@ -225,7 +225,7 @@ export default function Footer() {
             {t('footer.copyright')}
           </p>
           <div className="flex items-center gap-6">
-            <LanguageSwitcher className="border-coal-line bg-coal-2 text-coal-text hover:border-monad/60" />
+            <LanguageSwitcher className="border-coal-line bg-coal-2 text-coal-text hover:border-honey/60" />
             {!loading && (
               <span className="flex items-center gap-2 text-[0.8125rem] text-coal-mute">
                 <LiveDot variant={alDia ? 'olive' : 'honey'} ping={alDia} />

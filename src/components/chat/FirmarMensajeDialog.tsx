@@ -162,7 +162,7 @@ function HojaDeRegalo({
         <div className="flex flex-col gap-5 px-7 py-8">
           <div className="space-y-2">
             <DialogTitle className="titulo-seccion flex items-center gap-2">
-              <Gift className="size-6 shrink-0 text-monad-mist" aria-hidden />
+              <Gift className="size-6 shrink-0 text-honey" aria-hidden />
               {t('chat.gift.title')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">{t('chat.gift.desc')}</DialogDescription>

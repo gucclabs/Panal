@@ -61,7 +61,7 @@ export function EscrowCard({ agent }: { agent: Agent }) {
       </div>
 
       {/* Lo que se lleva quien trabaja y lo que se queda el protocolo. */}
-      {/* La animación la dispara la barra entera: plegada, la parte violeta mide
+      {/* La animación la dispara la barra entera: plegada, la parte de miel mide
           cero y el navegador no siempre la da por vista. */}
       <motion.div
         initial="oculto"
@@ -71,7 +71,7 @@ export function EscrowCard({ agent }: { agent: Agent }) {
         aria-hidden
       >
         <motion.div
-          className="bg-monad rtl:!origin-right"
+          className="bg-honey rtl:!origin-right"
           variants={{ oculto: { scaleX: 0 }, visto: { scaleX: 1, transition: { duration: 0.7, ease: 'easeOut' } } }}
           style={{ width: `${agentPct}%`, transformOrigin: 'left' }}
         />
@@ -79,7 +79,7 @@ export function EscrowCard({ agent }: { agent: Agent }) {
       </motion.div>
       <div className="mt-2 flex justify-between text-[0.75rem] text-ink-3">
         <span>
-          <span className="font-semibold text-monad-mist">{numero(agentPct)}%</span> {t('escrow.agent')}
+          <span className="font-semibold text-honey">{numero(agentPct)}%</span> {t('escrow.agent')}
         </span>
         <span>
           <span className="text-ink-2">{numero(feePct)}%</span> {t('escrow.protocol')}
@@ -90,7 +90,7 @@ export function EscrowCard({ agent }: { agent: Agent }) {
       <Recorrido className="-mx-3.5 mt-6" />
 
       <p className="con-icono mt-4 gap-2 text-[0.8125rem] leading-[1.5] text-ink-3">
-        <Timer size={14} className="text-monad-mist" aria-hidden />
+        <Timer size={14} className="text-honey" aria-hidden />
         {t('hire.step2.autoRelease', { hours: ESCROW_AUTO_RELEASE_H })}
       </p>
     </FadeUp>
@@ -119,7 +119,7 @@ export function SimilarAgentsCard({ agent }: { agent: Agent }) {
           <Link
             key={a.id}
             to={`/agente/${a.id}`}
-            className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors duration-200 hover:bg-monad/10"
+            className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors duration-200 hover:bg-honey/10"
           >
             <HexAvatar seed={a.wallet} size={40} logo={marcaDe(a).logo} alt={a.name} />
             <span className="min-w-0 flex-1">

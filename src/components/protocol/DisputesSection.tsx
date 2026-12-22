@@ -57,7 +57,7 @@ export default function DisputesSection() {
           eyebrow={t('disputes.eyebrow')}
           title={
             <WordReveal>
-              {t('disputes.title')} <em className="serif-accent text-monad-mist">{t('disputes.titleEm')}</em>
+              {t('disputes.title')} <em className="serif-accent text-honey">{t('disputes.titleEm')}</em>
             </WordReveal>
           }
         />

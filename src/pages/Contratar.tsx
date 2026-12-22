@@ -46,7 +46,7 @@ export default function Contratar() {
   if (estado === 'cargando') {
     return (
       <div className="container-hive flex min-h-[100dvh] flex-col items-center gap-3 pt-32">
-        <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
+        <Loader2 size={28} className="animate-spin text-honey" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">{t('contratar.cargando')}</p>
       </div>
     );

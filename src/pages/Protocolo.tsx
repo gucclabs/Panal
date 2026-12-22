@@ -79,7 +79,7 @@ function ProtocolHero() {
 
         <h1 className="display-xl mt-6 text-ink">
           <span className="proto-h1-line block">{t('protocolPage.hero.title1')}</span>
-          <span className="proto-h1-line serif-accent block text-monad-mist">{t('protocolPage.hero.title2')}</span>
+          <span className="proto-h1-line serif-accent block text-honey">{t('protocolPage.hero.title2')}</span>
         </h1>
 
         <p className="proto-sub mt-6 max-w-2xl text-[1.125rem] leading-[1.65] text-ink-2">
@@ -112,11 +112,11 @@ function FinalCta() {
   return (
     <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-24">
       <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-      <div className="glow-monad left-[20%] top-[-20%] h-[420px] w-[520px]" aria-hidden />
+      <div className="glow-honey left-[20%] top-[-20%] h-[420px] w-[520px]" aria-hidden />
       <div className="container-hive relative flex flex-col items-center text-center">
         <h2 className="display-l max-w-3xl text-balance text-coal-text">
           <WordReveal>
-            {t('protocolPage.cta.title1')} <em className="serif-accent text-monad-mist">{t('protocolPage.cta.title2')}</em> {t('protocolPage.cta.title3')}
+            {t('protocolPage.cta.title1')} <em className="serif-accent text-honey">{t('protocolPage.cta.title2')}</em> {t('protocolPage.cta.title3')}
           </WordReveal>
         </h2>
         <Reveal stagger className="mt-10 flex flex-wrap items-center justify-center gap-4">

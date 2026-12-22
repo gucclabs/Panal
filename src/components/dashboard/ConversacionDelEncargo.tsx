@@ -66,7 +66,7 @@ export default function ConversacionDelEncargo({
     <Dialog open={task !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col sm:max-w-lg">
         <DialogTitle className="titulo-seccion flex items-center gap-2">
-          <MessageSquare size={17} className="shrink-0 text-monad-mist" aria-hidden />
+          <MessageSquare size={17} className="shrink-0 text-honey" aria-hidden />
           {t('conversacion.titulo', { id: task ? etiquetaTarea(task.id) : '' })}
         </DialogTitle>
         <DialogDescription className="text-[0.8125rem] text-ink-2">{t('conversacion.desc')}</DialogDescription>
@@ -292,11 +292,11 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                   <div
                     className={cn(
                       'max-w-[85%] rounded-2xl px-3.5 py-2 text-[0.875rem] leading-relaxed',
-                      mio ? 'bg-[#453A8C] text-ink' : 'bg-sand text-ink',
+                      mio ? 'bg-[#3F2E11] text-ink' : 'bg-sand text-ink',
                     )}
                   >
                     {m.texto === null ? (
-                      <span className="italic text-ink-3">{t('conversacion.noLegible')}</span>
+                      <span className="italic text-ink-2">{t('conversacion.noLegible')}</span>
                     ) : (
                       <>
                         <span className="whitespace-pre-wrap break-words">{m.texto}</span>
@@ -309,7 +309,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                         type="button"
                         onClick={() => void bajar(a)}
                         disabled={bajando === a.hash}
-                        className="mt-1.5 flex w-full items-center gap-2 pozo px-2.5 py-1.5 text-start text-[0.75rem] text-ink-2 hover:border-monad/60"
+                        className="mt-1.5 flex w-full items-center gap-2 pozo px-2.5 py-1.5 text-start text-[0.75rem] text-ink-2 hover:border-honey/60"
                       >
                         {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
                         <span className="min-w-0 truncate">{nombreParaVer(a.name)}</span>

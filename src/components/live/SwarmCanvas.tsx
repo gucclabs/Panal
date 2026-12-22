@@ -260,7 +260,7 @@ function drawNode(
 
   ctx.save();
   if (glow > 0) {
-    ctx.shadowColor = 'rgba(168,148,255,0.9)';
+    ctx.shadowColor = 'rgba(226,154,46,0.9)';
     ctx.shadowBlur = 20 * glow;
   }
   hexPath(ctx, n.x, n.y, rr);
@@ -269,9 +269,9 @@ function drawNode(
     ctx.fill();
     ctx.strokeStyle = 'rgba(226,154,46,0.85)';
   } else if (n.top3) {
-    ctx.fillStyle = 'rgba(183,168,252,0.92)'; // monad-mist
+    ctx.fillStyle = 'rgba(247,232,204,0.92)'; // miel clara
     ctx.fill();
-    ctx.strokeStyle = 'rgba(131,110,249,0.9)';
+    ctx.strokeStyle = 'rgba(226,154,46,0.9)';
   } else {
     ctx.fillStyle = 'rgba(148,141,174,0.12)';
     ctx.fill();
@@ -289,7 +289,7 @@ function drawNode(
 
   if (n.highlight || hovered) {
     ctx.save();
-    ctx.strokeStyle = '#A894FF';
+    ctx.strokeStyle = '#E9A53A';
     ctx.globalAlpha = reduced ? 0.9 : 0.55 + 0.35 * Math.sin(now / 160);
     ctx.lineWidth = 1.5;
     hexPath(ctx, n.x, n.y, rr + 4.5);
@@ -635,7 +635,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
       <div
         aria-hidden
         className="absolute inset-0"
-        style={{ background: 'radial-gradient(ellipse 90% 80% at 50% 45%, #1E1934 0%, #100D1A 72%)' }}
+        style={{ background: 'radial-gradient(ellipse 90% 80% at 50% 45%, #221D17 0%, #161310 72%)' }}
       />
       <div aria-hidden className="bg-honeycomb absolute inset-0 opacity-[0.05]" />
 
@@ -661,7 +661,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
           <p className="truncate text-[0.8125rem] font-semibold text-coal-text">{hoverTip.node.name}</p>
           <p className="text-[11px] text-coal-mute">{catLabel(hoverTip.node.category)}</p>
           {!hoverTip.node.isEscrow && (
-            <p className="mt-1 text-[11px] tabular-nums text-monad-mist">
+            <p className="mt-1 text-[11px] tabular-nums text-honey">
               {formatMon(hoverTip.node.volume24h, 2)} {hoverTip.node.volumeSymbol ?? 'MON'}
               {' · '}
               {formatInt(hoverTip.node.tasks24h)} <span className="text-coal-mute">{t('swarm.tasks')}</span>
@@ -707,7 +707,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
               <dl className="mt-3 space-y-1.5 tabular-nums text-[11px]">
                 <div className="flex justify-between gap-2">
                   <dt className="text-coal-mute">{t('swarm.volume24h')}</dt>
-                  <dd className="text-monad-mist">{formatMon(selected.volume24h, 2)} {selected.volumeSymbol ?? 'MON'}</dd>
+                  <dd className="text-honey">{formatMon(selected.volume24h, 2)} {selected.volumeSymbol ?? 'MON'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-coal-mute">{t('swarm.tasks24h')}</dt>

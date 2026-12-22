@@ -60,7 +60,7 @@ export default function Eventos() {
         >
           <p className="rotulo">{t('eventos.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
-            {t('eventos.title')} <em className="serif-accent text-monad-mist">{t('eventos.titleEm')}</em>
+            {t('eventos.title')} <em className="serif-accent text-honey">{t('eventos.titleEm')}</em>
           </h1>
           <p className="mt-5 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-2">{t('eventos.lead')}</p>
         </motion.div>
@@ -148,7 +148,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
           <li key={i} className="pozo flex gap-3.5 p-4">
             <Numero n={i + 1} tamano={32} />
             <span className="flex flex-col gap-1.5 text-[0.875rem] leading-relaxed text-ink-2">
-              <p.icono className="size-[18px] text-monad-mist" aria-hidden />
+              <p.icono className="size-[18px] text-honey" aria-hidden />
               {p.texto}
             </span>
           </li>

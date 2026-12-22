@@ -134,13 +134,13 @@ function FeeBreakdown() {
         ref={barRef}
         className="mt-3 flex h-11 w-full origin-left overflow-hidden rounded-full border border-coal-line will-change-transform"
       >
-        <div className="flex h-full items-center justify-end bg-gradient-to-r from-[#5B46C9] to-[#A894FF] pe-3 rtl:bg-gradient-to-l" style={{ width: '97.5%' }}>
+        <div className="flex h-full items-center justify-end bg-gradient-to-r from-[#B4741A] to-[#F6BF63] pe-3 rtl:bg-gradient-to-l" style={{ width: '97.5%' }}>
           <span className="text-[0.875rem] font-bold tabular-nums text-[#14111E]">{formatear(97.5, 1, i18n.language)}%</span>
         </div>
         <div className="h-full bg-sand" style={{ width: '2.5%' }} />
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-4 text-[0.8125rem] tabular-nums">
-        <span className="text-monad-mist">
+        <span className="text-honey">
           <CountUpMono value={97.5} decimals={1} />% — {t('escrow.agent')}
         </span>
         <span className="text-coal-mute">
@@ -172,7 +172,7 @@ function AutoReleaseTimeline() {
                   <span
                     className={cn(
                       'mt-[3px] h-2 w-2 rounded-full',
-                      i < RELEASE_STAGES.length - 2 ? 'bg-olive' : 'border border-monad-mist bg-transparent',
+                      i < RELEASE_STAGES.length - 2 ? 'bg-olive' : 'border border-honey bg-transparent',
                     )}
                   />
                 )}
@@ -180,7 +180,7 @@ function AutoReleaseTimeline() {
               </div>
               {!last && (
                 <span
-                  className={cn('mx-2 mt-[7px] h-px flex-1', i >= RELEASE_STAGES.length - 2 ? 'bg-monad' : 'bg-coal-line')}
+                  className={cn('mx-2 mt-[7px] h-px flex-1', i >= RELEASE_STAGES.length - 2 ? 'bg-honey' : 'bg-coal-line')}
                   aria-hidden
                 />
               )}
@@ -259,7 +259,7 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
           <p className="rotulo">
             {contract.name}
           </p>
-          <TxHash hash={contract.address} className="text-[12px] text-coal-mute hover:text-monad-mist" />
+          <TxHash hash={contract.address} className="text-[12px] text-coal-mute hover:text-honey" />
         </div>
         <h3 className="display-m mt-4 text-coal-text">{t(copy.h3)}</h3>
         <p className="mt-4 max-w-lg text-[1rem] leading-[1.65] text-coal-mute">{t(copy.text)}</p>
@@ -268,7 +268,7 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
           <ul className="mt-6 flex flex-col gap-2.5">
             {copy.bullets.map((b) => (
               <li key={b} className="flex items-start gap-3 text-[0.9375rem] text-coal-text/85">
-                <Hexagon size={10} className="mt-[5px] shrink-0 fill-monad text-monad-mist" aria-hidden />
+                <Hexagon size={10} className="mt-[5px] shrink-0 fill-honey text-honey" aria-hidden />
                 {t(b)}
               </li>
             ))}

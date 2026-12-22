@@ -363,7 +363,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               className={cn(
                 'max-w-[82%] rounded-2xl px-4 py-3 text-[0.9375rem] leading-relaxed',
                 e.mensaje.de === 'yo'
-                  ? 'ms-auto rounded-ee-md bg-[#453A8C] text-ink'
+                  ? 'ms-auto rounded-ee-md bg-[#3F2E11] text-ink'
                   : 'me-auto rounded-es-md bg-sand text-ink',
               )}
             >
@@ -396,7 +396,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                       <li key={a.hash} className="flex items-center gap-1.5 text-[0.75rem] text-ink-2">
                         <Paperclip size={12} className="shrink-0" aria-hidden />
                         <span className="truncate">{a.name}</span>
-                        <span className="shrink-0 text-ink-3">{formatBytes(a.size)}</span>
+                        <span className="shrink-0">{formatBytes(a.size)}</span>
                       </li>
                     ),
                   )}
@@ -427,7 +427,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         {estadoCobro === 'sin' ? (
           <div className="flex flex-col gap-3 px-1 py-2">
             <p className="flex items-start gap-2 text-[0.8125rem] leading-relaxed text-ink-3">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-monad-mist" aria-hidden />
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-honey" aria-hidden />
               {t('chat.noPerCall', { name: nombre })}
             </p>
             {onEncargar && (
@@ -565,7 +565,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               <button
                 type="button"
                 onClick={onEncargar}
-                className="-mb-1.5 min-h-[36px] px-1 text-[0.8125rem] font-medium text-monad-mist transition-colors hover:text-ink"
+                className="-mb-1.5 min-h-[36px] px-1 text-[0.8125rem] font-medium text-honey transition-colors hover:text-ink"
               >
                 {t('chat.commission')}
               </button>

@@ -1,12 +1,16 @@
 /**
  * Los seis estados por los que pasa cualquier cosa que se paga en Panal, y
- * cómo se ven en la web. Son los mismos que los de la app.
+ * cómo se ven en la web. Son los mismos seis que los de la app, con otro color
+ * donde la app usa el violeta: la web no lo lleva.
  *
  * Un encargo de un agente, uno del tablón y un trato entre personas tienen
  * reglas y textos distintos, pero a quien mira le importa lo mismo: ¿está
  * esperando, se está haciendo, me toca a mí, ha terminado, hay un problema o
  * se ha deshecho? Antes cada página lo decía con su color, y «abierta» y
- * «entregada» eran las dos de miel.
+ * «entregada» eran la misma miel.
+ *
+ * Lo que avanza va aclarándose: gris sin aceptar, miel en curso y miel clara,
+ * la que más se ve, cuando toca revisarlo.
  *
  * El color nunca va solo: siempre con su icono y su palabra, para quien no los
  * distingue.
@@ -24,11 +28,11 @@ export interface AspectoDeEstado {
 
 export const ESTADOS: Record<EstadoVisual, AspectoDeEstado> = {
   /** Espera a que la otra parte lo acepte. */
-  pendiente: { color: '#8FA8FF', Icono: Clock },
+  pendiente: { color: '#C8C3DC', Icono: Clock },
   /** Aceptado y haciéndose. */
-  enCurso: { color: '#A894FF', Icono: Zap },
-  /** Entregado: toca revisarlo. Miel, porque pide actuar. */
-  entregado: { color: '#E9A53A', Icono: PackageCheck },
+  enCurso: { color: '#E29A2E', Icono: Zap },
+  /** Entregado: toca revisarlo. */
+  entregado: { color: '#FFD27A', Icono: PackageCheck },
   /** Aprobado y cobrado. */
   aprobado: { color: '#A2B972', Icono: Check },
   disputa: { color: '#E0805A', Icono: Scale },
@@ -62,8 +66,8 @@ const PALABRA_DEL_ESCROW = [
 
 /**
  * La palabra que va con ese estado. «Abierta» es la que espera a que la
- * acepten; aceptada, está «En curso»: con la misma palabra en azul y en
- * violeta, el color no se entendía.
+ * acepten; aceptada, está «En curso»: con la misma palabra en dos colores, el
+ * color no se entendía.
  */
 export function claveDelEscrow(estado: number, aceptada = true): string {
   if (estado === 0 && aceptada) return 'activity.status.enCurso';

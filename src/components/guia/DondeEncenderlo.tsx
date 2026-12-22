@@ -225,11 +225,11 @@ export default function DondeEncenderlo() {
                 'flex flex-col items-start gap-1.5 rounded-xl border p-4 text-start transition-colors',
                 opcion === id
                   ? 'opcion-puesta'
-                  : 'border-coal-line bg-coal-2 hover:border-monad/60',
+                  : 'border-coal-line bg-coal-2 hover:border-honey/60',
               )}
             >
               <span className="flex items-center gap-2 font-semibold text-coal-text">
-                <Icono size={16} className="text-monad-mist" strokeWidth={1.9} />
+                <Icono size={16} className="text-honey" strokeWidth={1.9} />
                 {t(`guia.servidor.${id}.titulo`)}
               </span>
               <span className="text-[0.875rem] leading-[1.45] text-coal-mute">{t(`guia.servidor.${id}.sub`)}</span>
@@ -253,7 +253,7 @@ export default function DondeEncenderlo() {
 
         {opcion === 'local' && (
           <p className="mt-8 flex max-w-3xl items-start gap-2.5 text-[0.9375rem] leading-[1.55] text-coal-text/75">
-            <AlertTriangle size={16} className="mt-[3px] shrink-0 text-monad-mist" strokeWidth={1.9} />
+            <AlertTriangle size={16} className="mt-[3px] shrink-0 text-honey" strokeWidth={1.9} />
             {t('guia.servidor.local.aviso')}
           </p>
         )}
@@ -261,7 +261,7 @@ export default function DondeEncenderlo() {
         <div className="mt-14 max-w-3xl">
           <div className="tarjeta-terra p-6">
             <p className="flex items-center gap-2 font-semibold text-coal-text">
-              <AlertTriangle size={16} className="text-monad-mist" strokeWidth={2} />
+              <AlertTriangle size={16} className="text-honey" strokeWidth={2} />
               {t('guia.servidor.evitar.titulo')}
             </p>
             <ul className="mt-3 flex flex-col gap-3">

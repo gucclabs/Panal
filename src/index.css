@@ -35,7 +35,7 @@ body, #root { overflow-x: clip; }
     --destructive-foreground: 252 33% 96%;
     --border: 254 22% 23%;           /* line oscuro */
     --input: 254 22% 23%;
-    --ring: 258 90% 70%;             /* monad */
+    --ring: 36 76% 53%;              /* honey */
     --radius: 0.75rem;
     --sidebar-background: 252 22% 8%;
     --sidebar-foreground: 255 12% 64%;
@@ -44,7 +44,7 @@ body, #root { overflow-x: clip; }
     --sidebar-accent: 252 20% 16%;
     --sidebar-accent-foreground: 252 33% 96%;
     --sidebar-border: 254 22% 23%;
-    --sidebar-ring: 258 90% 70%;
+    --sidebar-ring: 36 76% 53%;
   }
 
   * {
@@ -82,7 +82,7 @@ body, #root { overflow-x: clip; }
      lleva el mismo aire que el texto por el otro lado. */
   select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b7a8fc' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9a53a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.8rem center;
     background-size: 14px 14px;
@@ -120,12 +120,12 @@ body, #root { overflow-x: clip; }
   }
 
   ::selection {
-    background: #836ef9;
-    color: #ffffff;
+    background: #e29a2e;
+    color: #17131f;
   }
 
   :focus-visible {
-    outline: 2px solid #836ef9;
+    outline: 2px solid #f6bf63;
     outline-offset: 2px;
     border-radius: 2px;
   }
@@ -143,7 +143,7 @@ body, #root { overflow-x: clip; }
     border: 2px solid #121019;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #836ef9;
+    background: #e29a2e;
   }
 }
 
@@ -214,14 +214,17 @@ body, #root { overflow-x: clip; }
   }
 
   /* ============================================================
-   * Las piezas de la web, las mismas que las de la app.
+   * Las piezas de la web. Las formas son las de la app; el color, no: la web
+   * no lleva violeta.
    *
    * Tres reglas que explican todo lo de abajo:
    *
-   * 1. La miel es para lo que hay que HACER: el botón que hace avanzar y lo que
-   *    te toca a ti. Si hay miel, se puede pulsar o te está esperando.
-   * 2. El violeta es DÓNDE ESTÁS: la página abierta, la opción elegida, el
-   *    campo donde escribes, lo que está en curso.
+   * 1. La miel LLENA es para lo que hay que HACER: el botón que hace avanzar,
+   *    uno por pantalla o por tarjeta.
+   * 2. La miel en línea, en letra o en un tinte suave es DÓNDE ESTÁS y lo que se
+   *    puede abrir: la página abierta, la opción elegida, el campo donde
+   *    escribes, un enlace. El violeta es solo la marca de la red Monad
+   *    (`chip-monad`), como el azul la de Base.
    * 3. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
    *    hunde (`pozo`), no se enmarca otra vez.
    *
@@ -232,7 +235,6 @@ body, #root { overflow-x: clip; }
   .tarjeta-miel,
   .tarjeta-terra,
   .tarjeta-oliva,
-  .tarjeta-violeta,
   .tarjeta-hueco {
     border-radius: 20px;
     border: 1px solid rgba(183, 168, 252, 0.13);
@@ -249,7 +251,6 @@ body, #root { overflow-x: clip; }
   .tarjeta-miel > *,
   .tarjeta-terra > *,
   .tarjeta-oliva > *,
-  .tarjeta-violeta > *,
   .tarjeta-hueco > * {
     --bajo: transparent;
   }
@@ -270,11 +271,6 @@ body, #root { overflow-x: clip; }
     border-color: rgba(162, 185, 114, 0.38);
     background: linear-gradient(160deg, rgba(162, 185, 114, 0.13) 0%, rgba(162, 185, 114, 0.05) 100%), var(--bajo, transparent);
   }
-  .tarjeta-violeta {
-    border-color: rgba(131, 110, 249, 0.46);
-    background: linear-gradient(160deg, rgba(131, 110, 249, 0.2) 0%, rgba(131, 110, 249, 0.07) 100%), var(--bajo, transparent);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset;
-  }
   /* Un sitio por llenar: no hay nada todavía, o falta algo por elegir. */
   .tarjeta-hueco {
     border-style: dashed;
@@ -289,10 +285,10 @@ body, #root { overflow-x: clip; }
       transform 200ms ease;
   }
   .tarjeta-viva:hover {
-    border-color: rgba(147, 128, 255, 0.6);
+    border-color: rgba(226, 154, 46, 0.55);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.05) inset,
-      0 18px 44px -20px rgba(131, 110, 249, 0.5);
+      0 18px 44px -20px rgba(226, 154, 46, 0.38);
   }
   /* Un recuadro DENTRO de una tarjeta. */
   .pozo {
@@ -395,7 +391,7 @@ body, #root { overflow-x: clip; }
 
   /* La segunda opción: se ve que es un botón y no compite con la miel. */
   .btn-linea,
-  .btn-violeta,
+  .btn-miel-suave,
   .btn-peligro,
   .btn-peligro-linea,
   .btn-oliva {
@@ -413,18 +409,18 @@ body, #root { overflow-x: clip; }
   }
   .btn-linea:hover {
     color: #f2effa;
-    border-color: rgba(147, 128, 255, 0.7);
-    background-color: rgba(131, 110, 249, 0.16);
+    border-color: rgba(226, 154, 46, 0.6);
+    background-color: rgba(226, 154, 46, 0.1);
   }
-  .btn-violeta {
-    color: #e2dbff;
-    border-color: rgba(131, 110, 249, 0.6);
-    background-color: rgba(131, 110, 249, 0.22);
+  .btn-miel-suave {
+    color: #f4c777;
+    border-color: rgba(226, 154, 46, 0.5);
+    background-color: rgba(226, 154, 46, 0.12);
   }
-  .btn-violeta:hover {
-    color: #fff;
-    border-color: rgba(147, 128, 255, 0.95);
-    background-color: rgba(131, 110, 249, 0.36);
+  .btn-miel-suave:hover {
+    color: #ffe0a6;
+    border-color: rgba(226, 154, 46, 0.9);
+    background-color: rgba(226, 154, 46, 0.22);
   }
   .btn-oliva {
     color: #d5e3b2;
@@ -457,7 +453,7 @@ body, #root { overflow-x: clip; }
   .btn-miel:disabled,
   .btn-miel[aria-disabled='true'],
   .btn-linea:disabled,
-  .btn-violeta:disabled,
+  .btn-miel-suave:disabled,
   .btn-oliva:disabled,
   .btn-peligro:disabled,
   .btn-peligro-linea:disabled {
@@ -502,11 +498,11 @@ body, #root { overflow-x: clip; }
       background-color 180ms ease;
   }
   .btn-icono:hover {
-    color: #d8cfff;
-    background-color: rgba(131, 110, 249, 0.18);
+    color: #f4c777;
+    background-color: rgba(226, 154, 46, 0.16);
   }
 
-  /* Donde se escribe. El foco, en violeta y con halo. */
+  /* Donde se escribe. El foco, en miel y con halo. */
   .campo {
     border-radius: 14px;
     border: 1px solid rgba(183, 168, 252, 0.17);
@@ -522,8 +518,8 @@ body, #root { overflow-x: clip; }
   }
   .campo:focus,
   .campo:focus-within {
-    border-color: rgba(131, 110, 249, 0.9);
-    box-shadow: 0 0 0 3px rgba(131, 110, 249, 0.2);
+    border-color: rgba(226, 154, 46, 0.85);
+    box-shadow: 0 0 0 3px rgba(226, 154, 46, 0.18);
   }
   .campo::placeholder,
   .campo input::placeholder {
@@ -547,15 +543,15 @@ body, #root { overflow-x: clip; }
   }
   .opcion:hover {
     color: #f2effa;
-    border-color: rgba(147, 128, 255, 0.55);
+    border-color: rgba(226, 154, 46, 0.5);
   }
   .opcion-puesta,
   .opcion-puesta:hover {
-    border: 1px solid rgba(147, 128, 255, 0.95);
-    background-color: rgba(131, 110, 249, 0.24);
+    border: 1px solid rgba(226, 154, 46, 0.9);
+    background-color: rgba(226, 154, 46, 0.16);
     color: #f2effa;
   }
-  /* La letra pequeña de la opción elegida: sobre el violeta, el gris no se lee. */
+  /* La letra pequeña de la opción elegida: sobre la miel, el gris no se lee. */
   .opcion-puesta .text-ink-3 {
     color: #c8c3dc;
   }
@@ -564,7 +560,7 @@ body, #root { overflow-x: clip; }
      navegador pinta de blanco la parte vacía cuando el acento es claro. La caja
      mide más que la pista: es lo que toca el dedo. */
   .deslizador {
-    --pista: linear-gradient(to right, #836ef9 var(--lleno, 50%), #342e4a var(--lleno, 50%));
+    --pista: linear-gradient(to right, #e29a2e var(--lleno, 50%), #342e4a var(--lleno, 50%));
     display: block;
     width: 100%;
     height: 2rem;
@@ -575,7 +571,7 @@ body, #root { overflow-x: clip; }
     border-radius: 999px;
   }
   [dir='rtl'] .deslizador {
-    --pista: linear-gradient(to left, #836ef9 var(--lleno, 50%), #342e4a var(--lleno, 50%));
+    --pista: linear-gradient(to left, #e29a2e var(--lleno, 50%), #342e4a var(--lleno, 50%));
   }
   .deslizador::-webkit-slider-runnable-track {
     height: 6px;
@@ -592,7 +588,7 @@ body, #root { overflow-x: clip; }
     width: 20px;
     height: 20px;
     margin-top: -7px;
-    border: 5px solid #836ef9;
+    border: 5px solid #e29a2e;
     border-radius: 999px;
     background: #f2effa;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
@@ -600,7 +596,7 @@ body, #root { overflow-x: clip; }
   .deslizador::-moz-range-thumb {
     width: 20px;
     height: 20px;
-    border: 5px solid #836ef9;
+    border: 5px solid #e29a2e;
     border-radius: 999px;
     background: #f2effa;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
@@ -645,8 +641,8 @@ body, #root { overflow-x: clip; }
     }
   }
   .segmento-puesto {
-    background-color: rgba(131, 110, 249, 0.34);
-    box-shadow: 0 0 0 1px rgba(147, 128, 255, 0.75) inset;
+    background-color: rgba(226, 154, 46, 0.2);
+    box-shadow: 0 0 0 1px rgba(226, 154, 46, 0.65) inset;
   }
 
   /* Una etiqueta que solo informa: categoría, tipo, moneda. */
@@ -680,18 +676,18 @@ body, #root { overflow-x: clip; }
     height: 10px;
     width: 9px;
     flex-shrink: 0;
-    background: linear-gradient(180deg, #a08dff, #6a4ff0);
+    background: linear-gradient(180deg, #f6bf63, #d8891d);
     clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   }
 
   /* Un enlace dentro de un texto o al lado de un título. */
   .enlace {
     font-weight: 600;
-    color: #b7a8fc;
+    color: #e9a53a;
     transition: color 180ms ease;
   }
   .enlace:hover {
-    color: #e2dbff;
+    color: #ffd48a;
   }
 
   /* Lo que se está cargando: un brillo que cruza, no un latido. */
@@ -709,19 +705,19 @@ body, #root { overflow-x: clip; }
     animation: brillo 1.5s ease-in-out infinite;
   }
 
-  /* El fondo de la cabecera de una página: luz violeta y retícula, arriba. */
+  /* El fondo de la cabecera de una página: luz de miel y retícula, arriba. */
   .ambiente {
     position: absolute;
     inset: 0 0 auto;
     height: 420px;
     pointer-events: none;
-    background: radial-gradient(60% 90% at 82% -12%, rgba(131, 110, 249, 0.24) 0%, rgba(131, 110, 249, 0) 70%);
+    background: radial-gradient(60% 90% at 82% -12%, rgba(226, 154, 46, 0.15) 0%, rgba(226, 154, 46, 0) 70%);
   }
   .ambiente::after {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='94.5' viewBox='0 0 32 54'%3E%3Cpath d='M0 9 16 0 32 9M0 9V27L16 36 32 27M16 36V54' fill='none' stroke='%23b7a8fc' stroke-opacity='.16' stroke-width='.7'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='94.5' viewBox='0 0 32 54'%3E%3Cpath d='M0 9 16 0 32 9M0 9V27L16 36 32 27M16 36V54' fill='none' stroke='%23e9a53a' stroke-opacity='.18' stroke-width='.7'/%3E%3C/svg%3E");
     background-size: 56px 94.5px;
     -webkit-mask-image: radial-gradient(48% 92% at 88% 0%, #000 0%, transparent 74%);
     mask-image: radial-gradient(48% 92% at 88% 0%, #000 0%, transparent 74%);
@@ -779,7 +775,7 @@ body, #root { overflow-x: clip; }
     text-wrap: balance;
   }
 
-  /* ============ Panal × Monad — púrpura de marca ============ */
+  /* ============ Halos y degradados ============ */
 
   /* Halos ambientales animados — deriva lenta y respiración */
   @keyframes orb-drift {
@@ -792,26 +788,7 @@ body, #root { overflow-x: clip; }
     50% { opacity: 0.55; }
   }
 
-  /* Halo ambiental púrpura (secciones oscuras y hero) */
-  .glow-monad {
-    position: absolute;
-    pointer-events: none;
-    border-radius: 9999px;
-    background: radial-gradient(closest-side, rgba(131, 110, 249, 0.34), rgba(131, 110, 249, 0.12) 55%, transparent 72%);
-    filter: blur(48px);
-    animation: orb-drift 26s ease-in-out infinite;
-    will-change: transform;
-  }
-  .glow-monad-soft {
-    position: absolute;
-    pointer-events: none;
-    border-radius: 9999px;
-    background: radial-gradient(closest-side, rgba(131, 110, 249, 0.16), transparent 70%);
-    filter: blur(64px);
-    animation: orb-drift 34s ease-in-out infinite reverse, orb-breathe 12s ease-in-out infinite;
-    will-change: transform, opacity;
-  }
-  /* Halo ambiental miel — contrapunto cálido */
+  /* Halo de miel: la luz de la portada, del pie y de las cabeceras. */
   .glow-honey {
     position: absolute;
     pointer-events: none;
@@ -822,38 +799,32 @@ body, #root { overflow-x: clip; }
     will-change: transform;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .glow-monad, .glow-monad-soft, .glow-honey { animation: none; }
+  .glow-honey-soft {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 9999px;
+    background: radial-gradient(closest-side, rgba(226, 154, 46, 0.14), transparent 70%);
+    filter: blur(64px);
+    animation: orb-drift 34s ease-in-out infinite reverse, orb-breathe 12s ease-in-out infinite;
+    will-change: transform, opacity;
   }
 
-  /* Texto con gradiente miel → púrpura Monad (acentos serif/display).
+  @media (prefers-reduced-motion: reduce) {
+    .glow-honey, .glow-honey-soft { animation: none; }
+  }
+
+  /* El titular de la portada, en degradado de miel.
      Los selectores descendientes son necesarios porque GSAP SplitText/WordReveal
      mueven el texto a spans hijos: sin ellos el texto quedaría invisible. */
   .text-gradient-hive,
   .text-gradient-hive * {
-    background: linear-gradient(100deg, #e29a2e 8%, #c98ef7 52%, #836ef9 92%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .text-gradient-monad,
-  .text-gradient-monad * {
-    background: linear-gradient(100deg, #b7a8fc 0%, #836ef9 55%, #6a4ff0 100%);
+    background: linear-gradient(100deg, #f6bf63 0%, #e9a53a 50%, #d8891d 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
-  /* Anillo luminoso púrpura en hover (tarjetas destacadas) */
-  .ring-glow-monad {
-    transition: box-shadow 0.35s ease, border-color 0.35s ease;
-  }
-  .ring-glow-monad:hover {
-    border-color: rgba(131, 110, 249, 0.55);
-    box-shadow: 0 0 0 1px rgba(131, 110, 249, 0.35), 0 16px 40px -16px rgba(131, 110, 249, 0.45);
-  }
-
-  /* Chip de red con acento Monad */
+  /* El sello de la red Monad: el único violeta de la interfaz. */
   .chip-monad {
     @apply items-center gap-2 rounded-full border font-mono text-[12px];
     border-color: rgba(131, 110, 249, 0.4);

@@ -111,7 +111,7 @@ interface ActionDialogState {
 }
 
 const PESTANA =
-  'shrink-0 rounded-full px-3 py-2 text-[0.8125rem] font-semibold data-[state=active]:bg-monad/30 data-[state=active]:text-ink data-[state=active]:shadow-none sm:px-4';
+  'shrink-0 rounded-full px-3 py-2 text-[0.8125rem] font-semibold data-[state=active]:bg-honey/20 data-[state=active]:text-ink data-[state=active]:shadow-[inset_0_0_0_1px_rgba(226,154,46,0.65)] sm:px-4';
 
 function EmptyTab({ title, desc }: { title: string; desc: string }) {
   return <EmptyState title={title} description={desc} />;
@@ -607,7 +607,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       // bot del agente no mira el estado, solo la firma del cliente. Era la web
       // la que dejaba de ofrecerlo.
       if (hayEntrega(task.resultHash)) {
-        out.push({ kind: 'result', label: t('tasks.viewResult'), className: 'btn-violeta' });
+        out.push({ kind: 'result', label: t('tasks.viewResult'), className: 'btn-miel-suave' });
       }
       if (puede.aprobar) {
         out.push({ kind: 'approve', label: t('tasks.approve'), className: 'btn-miel' });
@@ -617,7 +617,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       }
       // La revisión del v2 son 72 h sin aviso; la del v2.5, la que eligió el cliente.
       if (puede.liberar) {
-        out.push({ kind: 'autoRelease', label: t('tasks.autoReleaseBtn'), className: 'btn-violeta' });
+        out.push({ kind: 'autoRelease', label: t('tasks.autoReleaseBtn'), className: 'btn-miel-suave' });
       }
       // Cancelar: en el v2, sin worker o pasado el plazo; en el v2.5, además,
       // si quien trabaja no aceptó a tiempo (ver `quePuede`).
@@ -740,7 +740,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                     </button>
                   ))}
                   {delTablon && (
-                    <Link to="/tablon#trabajo" className="btn btn-s btn-violeta">
+                    <Link to="/tablon#trabajo" className="btn btn-s btn-miel-suave">
                       {t('tasks.enElTablon')}
                     </Link>
                   )}
@@ -794,8 +794,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       {/* Quien recibe en el buzón y aún no publicó su clave: sus clientes le
           escriben en claro y Panal podría leerlo. Se le ofrece una vez aquí. */}
       {miBuzon && miClavePublicada === null && (
-        <div className="mb-5 tarjeta-violeta flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
-          <Lock size={18} className="shrink-0 text-monad-mist" aria-hidden />
+        <div className="mb-5 tarjeta-miel flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
+          <Lock size={18} className="shrink-0 text-honey" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-[0.875rem] font-semibold text-ink">{t('tasks.cifrado.titulo')}</p>
             <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-ink-2">{t('tasks.cifrado.texto')}</p>
@@ -804,7 +804,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
             type="button"
             onClick={() => void activarCifrado()}
             disabled={activandoCifrado}
-            className="btn btn-s btn-violeta shrink-0"
+            className="btn btn-s btn-miel-suave shrink-0"
           >
             {activandoCifrado && <Loader2 size={14} className="animate-spin" aria-hidden />}
             {t('tasks.cifrado.boton')}
@@ -835,7 +835,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
             className={PESTANA}
           >
             {t('tasks.tabActive')}
-            <span className="ms-1.5 rounded-full bg-monad/30 px-1.5 py-0.5 text-[0.6875rem] tabular-nums text-ink">{active.length}</span>
+            <span className="ms-1.5 rounded-full bg-honey/25 px-1.5 py-0.5 text-[0.6875rem] tabular-nums text-ink">{active.length}</span>
           </TabsTrigger>
           <TabsTrigger
             value="completadas"
@@ -925,8 +925,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                     const puedeBajarlo =
                       !brief && !!miBuzon && dialog.task.role === 'worker' && encargo?.estado !== 'nada';
                     return (
-                      <div className="tarjeta-violeta p-4">
-                        <p className="mb-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-monad-mist">
+                      <div className="tarjeta-miel p-4">
+                        <p className="mb-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-honey">
                           {t('tasks.briefLabel')}
                           {encargo?.cifrado && (
                             <span className="inline-flex items-center gap-1 text-olive">
@@ -988,7 +988,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                               type="button"
                               onClick={() => void bajarAdjunto(dialog.task, a)}
                               disabled={bajando === a.name || !credEncargo}
-                              className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-monad/60 hover:text-monad-mist disabled:opacity-50"
+                              className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey/60 hover:text-honey disabled:opacity-50"
                             >
                               {bajando === a.name ? (
                                 <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
@@ -1013,7 +1013,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                                 type="button"
                                 onClick={() => void bajarAdjuntoGrande(dialog.task, a)}
                                 disabled={bajando !== null || !credEncargo}
-                                className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-monad/60 hover:text-monad-mist disabled:opacity-50"
+                                className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey/60 hover:text-honey disabled:opacity-50"
                               >
                                 {bajando === a.name ? (
                                   <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />

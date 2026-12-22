@@ -24,7 +24,7 @@ function Portada() {
         >
           <p className="rotulo">{t('hoja.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
-            {t('hoja.title')} <em className="serif-accent text-monad-mist">{t('hoja.titleEm')}</em>
+            {t('hoja.title')} <em className="serif-accent text-honey">{t('hoja.titleEm')}</em>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-[1.6] text-ink-2">{t('hoja.sub')}</p>
           <p className="mt-4 max-w-2xl leading-[1.65] text-ink-2">{t('hoja.intro')}</p>
@@ -152,7 +152,7 @@ function Meses() {
             >
               {/* El hilo que une un mes con el siguiente. */}
               {i < MESES_RUTA.length - 1 && (
-                <span aria-hidden className="absolute -bottom-10 start-[19px] top-12 hidden w-[2px] bg-[rgba(168,148,255,.25)] md:block" />
+                <span aria-hidden className="absolute -bottom-10 start-[19px] top-12 hidden w-[2px] bg-honey/25 md:block" />
               )}
               <div className="flex min-w-0 items-start gap-3.5 md:sticky md:top-24 md:self-start">
                 <Numero n={i + 1} tamano={40} />
@@ -201,7 +201,7 @@ function Play() {
       <div className="container-hive">
         <div className="tarjeta p-6 md:p-8">
           <h2 className="titulo-seccion con-icono gap-2.5">
-            <Store size={19} className="shrink-0 text-monad-mist" strokeWidth={1.9} aria-hidden />
+            <Store size={19} className="shrink-0 text-honey" strokeWidth={1.9} aria-hidden />
             {t('hoja.play.title')}
           </h2>
           <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('hoja.play.text')}</p>
@@ -237,7 +237,7 @@ function Enero() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="tarjeta-violeta p-6 md:p-10"
+          className="tarjeta-miel p-6 md:p-10"
         >
           <p className="rotulo">{t('hoja.enero.eyebrow')}</p>
           <h2 className="display-l mt-4 max-w-2xl text-ink">{t('hoja.enero.title')}</h2>
@@ -255,7 +255,7 @@ function Enero() {
             <ul className="mt-3 flex flex-col gap-3">
               {ESPERA_2027.map((clave) => (
                 <li key={clave} className="flex items-start gap-2.5 leading-[1.6] text-ink-2">
-                  <Hexagon size={11} className="mt-[7px] shrink-0 fill-monad/40 text-monad" aria-hidden />
+                  <Hexagon size={11} className="mt-[7px] shrink-0 fill-honey/40 text-honey" aria-hidden />
                   <span className="min-w-0">{t(clave)}</span>
                 </li>
               ))}

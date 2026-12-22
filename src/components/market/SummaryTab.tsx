@@ -33,7 +33,7 @@ export default function SummaryTab({ agent }: { agent: Agent }) {
               <Numero n={i + 1} tamano={34} />
               <p className="text-[0.875rem] font-medium leading-[1.5] text-ink">{step}</p>
               {i < steps.length - 1 && (
-                <ArrowRight size={16} className="absolute -end-[17px] top-1/2 z-[1] hidden -translate-y-1/2 text-monad-mist md:block rtl:-scale-x-100" aria-hidden />
+                <ArrowRight size={16} className="absolute -end-[17px] top-1/2 z-[1] hidden -translate-y-1/2 text-honey md:block rtl:-scale-x-100" aria-hidden />
               )}
             </motion.li>
           ))}

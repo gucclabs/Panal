@@ -162,7 +162,7 @@ function DisputeEntry({
             </p>
           )}
           {decision && (
-            <p className="tarjeta-violeta mt-3 max-w-xl px-4 py-3 text-[0.8125rem] leading-relaxed text-ink">
+            <p className="tarjeta-miel mt-3 max-w-xl px-4 py-3 text-[0.8125rem] leading-relaxed text-ink">
               {t('dashReal.dispute.fallo', { pct: decision.bps / 100, fecha: fmtFecha(decision.firmeEn) })}
             </p>
           )}

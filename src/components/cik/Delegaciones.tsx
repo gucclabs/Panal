@@ -46,7 +46,7 @@ const EJEMPLOS: { clave: string; direccion: Address }[] = [
 const TONO: Record<(typeof VEREDICTOS_DELEGACION)[number], string> = {
   ninguna: 'border-line bg-paper text-ink-2',
   conocido: 'border-olive/40 bg-olive/10 text-olive',
-  desconocido: 'border-monad/50 bg-monad/15 text-monad-mist',
+  desconocido: 'border-honey/50 bg-honey/10 text-honey',
   barredor: 'border-terra/40 bg-terra/10 text-terra',
 };
 
@@ -188,7 +188,7 @@ export function ResultadoDelegacion({
               href={EXPLORER_ADDRESS(d.delegado)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-ink hover:text-monad-mist"
+              className="inline-flex items-center gap-1 font-mono text-ink hover:text-honey"
             >
               {corta(d.delegado)}
               <ArrowUpRight size={13} aria-hidden />
@@ -221,7 +221,7 @@ export function ResultadoDelegacion({
 
       <p className="mt-5 text-[0.75rem] leading-[1.6] text-ink-3">
         {t('cik.delegacion.fuente')}{' '}
-        <a href={SOURCIFY(CIK.delegate)} target="_blank" rel="noreferrer" className="font-mono hover:text-monad-mist">
+        <a href={SOURCIFY(CIK.delegate)} target="_blank" rel="noreferrer" className="font-mono hover:text-honey">
           CiDelegate {corta(CIK.delegate)}
         </a>
       </p>
@@ -291,7 +291,7 @@ function ResultadoToken({
         </button>
       )}
       <p className="mt-5 text-[0.75rem] leading-[1.6] text-ink-3">
-        <a href={EXPLORER_ADDRESS(direccion)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:text-monad-mist">
+        <a href={EXPLORER_ADDRESS(direccion)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:text-honey">
           {direccion}
           <ArrowUpRight size={13} aria-hidden />
         </a>

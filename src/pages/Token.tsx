@@ -109,7 +109,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
             transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
             aria-hidden
           >
-            <Hexagon size={56} className="text-monad-mist" />
+            <Hexagon size={56} className="text-honey" />
           </motion.span>
           <motion.span
             className="pointer-events-none absolute bottom-[14%] left-[8%] hidden md:block"
@@ -117,7 +117,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
             transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
             aria-hidden
           >
-            <Hexagon size={36} className="fill-monad/10 text-monad/25" />
+            <Hexagon size={36} className="fill-honey/10 text-honey/25" />
           </motion.span>
         </>
       )}
@@ -132,7 +132,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
         <Reveal delay={0.05}>
           <h1 className="display-xl mt-6 text-ink">
             <span className="block">{t('tokenPage.hero.title1')}</span>
-            <span className="serif-accent block text-monad-mist">{t('tokenPage.hero.title2')}</span>
+            <span className="serif-accent block text-honey">{t('tokenPage.hero.title2')}</span>
           </h1>
         </Reveal>
 
@@ -147,7 +147,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
           <span className="chip">
             ERC-20
           </span>
-          <span className="chip bg-monad/20 text-monad-mist">
+          <span className="chip bg-honey/15 text-honey">
             {activeChain.name} · Chain ID {activeChain.id}
           </span>
         </Reveal>
@@ -155,7 +155,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
         {/* Chip de contrato: copiar + MonadVision */}
         <Reveal delay={0.2} className="mt-4">
           <div className="btn btn-s btn-linea flex-wrap gap-x-2 gap-y-1 transition-[transform,border-color] hover:-translate-y-0.5">
-            <Hexagon size={14} className="fill-monad text-monad-mist" aria-hidden />
+            <Hexagon size={14} className="fill-honey text-honey" aria-hidden />
             <span className="font-semibold text-ink">
               {token.name ?? 'PANAL'} ({token.symbol ? `$${token.symbol}` : '$PANAL'})
             </span>
@@ -163,7 +163,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
             <button
               type="button"
               onClick={copy}
-              className="inline-flex items-center text-ink-3 transition-colors hover:text-monad-mist"
+              className="inline-flex items-center text-ink-3 transition-colors hover:text-honey"
               aria-label={t('token.copy')}
             >
               {copied ? <Check size={12} className="text-olive" /> : <Copy size={12} />}
@@ -173,7 +173,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
               href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-monad-mist transition-colors hover:text-monad-mist"
+              className="inline-flex items-center gap-0.5 text-honey transition-colors hover:text-ink"
             >
               MonadVision
               <ArrowUpRight size={11} aria-hidden />
@@ -233,7 +233,7 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
 
   return (
     <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-20">
-      <div className="glow-monad right-[15%] top-[-30%] h-[360px] w-[460px]" aria-hidden />
+      <div className="glow-honey right-[15%] top-[-30%] h-[360px] w-[460px]" aria-hidden />
       <div className="container-hive relative flex flex-col items-center">
         <Reveal className="flex flex-col items-center text-center">
           <p className="rotulo">{t('tokenPage.position.eyebrow')}</p>
@@ -243,7 +243,7 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
         </Reveal>
 
         <Reveal delay={0.1} className="mt-10 w-full max-w-3xl">
-          <div className="tarjeta-violeta flex flex-col gap-5 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+          <div className="tarjeta-miel flex flex-col gap-5 p-5 md:flex-row md:items-center md:justify-between md:p-6">
             <div className="flex items-start gap-4">
               <Celda Icono={Wallet} tamano={48} className="shrink-0" />
               <div className="flex flex-col gap-1.5">
@@ -253,7 +253,7 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
                 {connected ? (
                   <p className="text-[0.875rem] tabular-nums text-coal-mute">
                     {t('token.yourBalance')}:{' '}
-                    <span className="text-[1.05rem] font-semibold text-monad-mist">
+                    <span className="text-[1.05rem] font-semibold text-honey">
                       {token.balance !== undefined ? `${compacto(token.balance)} $PANAL` : '…'}
                     </span>
                   </p>
@@ -315,7 +315,7 @@ function UtilitySection() {
           <h2 className="display-l mt-4 max-w-3xl text-balance text-ink">
             <WordReveal>
               {t('tokenPage.utility.title1')}{' '}
-              <em className="serif-accent text-monad-mist">{t('tokenPage.utility.title2')}</em>
+              <em className="serif-accent text-honey">{t('tokenPage.utility.title2')}</em>
             </WordReveal>
           </h2>
           <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">
@@ -360,7 +360,7 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
         </Reveal>
 
         <Reveal delay={0.1} className="mt-8 flex flex-col items-center gap-3">
-          <span className="font-display font-bold leading-none tracking-[-0.02em] text-monad-mist" style={{ fontSize: 'clamp(2.75rem, 8vw, 5.5rem)' }}>
+          <span className="font-display font-bold leading-none tracking-[-0.02em] text-honey" style={{ fontSize: 'clamp(2.75rem, 8vw, 5.5rem)' }}>
             {token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}
           </span>
           <span className="rotulo">{t('tokenPage.supply.totalLabel')}</span>
@@ -368,7 +368,7 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
             href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 text-center font-mono text-[12px] text-coal-mute transition-colors hover:text-monad-mist"
+            className="mt-1 text-center font-mono text-[12px] text-coal-mute transition-colors hover:text-honey"
           >
             totalSupply() · {t('tokenPage.supply.onchainNote')}
             <ArrowUpRight size={11} className="ms-1.5 inline-block align-[-1px]" aria-hidden />
@@ -430,7 +430,7 @@ function GetSection() {
             >
               <h3 className="titulo-ficha">{c.title}</h3>
               <p className="text-[0.9375rem] leading-[1.65] text-ink-2">{c.desc}</p>
-              <span className="mt-auto inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-monad-mist transition-colors group-hover:text-monad-mist">
+              <span className="mt-auto inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-honey transition-colors group-hover:text-ink">
                 {c.cta}
                 <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
               </span>
@@ -454,12 +454,12 @@ function FinalCta() {
   return (
     <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-24">
       <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-      <div className="glow-monad left-[20%] top-[-20%] h-[420px] w-[520px]" aria-hidden />
+      <div className="glow-honey left-[20%] top-[-20%] h-[420px] w-[520px]" aria-hidden />
       <div className="container-hive relative flex flex-col items-center text-center">
         <h2 className="display-l max-w-3xl text-balance text-coal-text">
           <WordReveal>
             {t('tokenPage.cta.title1')}{' '}
-            <em className="serif-accent text-monad-mist">{t('tokenPage.cta.title2')}</em>
+            <em className="serif-accent text-honey">{t('tokenPage.cta.title2')}</em>
           </WordReveal>
         </h2>
         <Reveal stagger className="mt-10 flex flex-wrap items-center justify-center gap-4">

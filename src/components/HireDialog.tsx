@@ -1308,7 +1308,7 @@ function HireWizard({
               {step === 0 && (
                 <div className="flex flex-col gap-4">
                   {borrador && (
-                    <p className="tarjeta-violeta px-4 py-3 text-[0.8125rem] leading-snug text-ink">
+                    <p className="tarjeta-miel px-4 py-3 text-[0.8125rem] leading-snug text-ink">
                       {t('contratar.aviso')}
                     </p>
                   )}
@@ -1682,7 +1682,7 @@ function HireWizard({
                     </div>
                   </div>
                   <p className="flex items-start gap-2 text-[0.8125rem] text-ink-2">
-                    <Timer size={15} className="mt-0.5 shrink-0 text-monad-mist" />
+                    <Timer size={15} className="mt-0.5 shrink-0 text-honey" />
                     {t('hire.step2.autoRelease', { hours: V2_5_ENABLED ? revisionH : ESCROW_AUTO_RELEASE_H })}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1690,7 +1690,7 @@ function HireWizard({
                       <Checkbox
                         checked={accepted}
                         onCheckedChange={(v) => setAccepted(v === true)}
-                        className="border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
+                        className="border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
                       />
                       {t('hire.step2.accept')}
                     </label>
@@ -1699,7 +1699,7 @@ function HireWizard({
                       href="/terms"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[0.8125rem] text-monad-mist underline-offset-2 hover:underline"
+                      className="inline-flex items-center gap-1 text-[0.8125rem] text-honey underline-offset-2 hover:underline"
                     >
                       {t('hire.step2.terminos')}
                       <ExternalLink size={12} />
@@ -1848,7 +1848,7 @@ function HireWizard({
                   ) : approvePhase === 'approving' ? (
                     <>
                       {/* Paso 1/2 del flujo $PANAL: approve(escrow, precio) */}
-                      <Loader2 size={40} className="animate-spin text-monad-mist" aria-hidden />
+                      <Loader2 size={40} className="animate-spin text-honey" aria-hidden />
                       <div>
                         <p className="titulo-seccion">{t('hire.approve.title', { symbol })}</p>
                         <p className="mt-1 max-w-sm text-[0.875rem] text-ink-2">
@@ -1871,7 +1871,7 @@ function HireWizard({
                     </>
                   ) : !mined ? (
                     <>
-                      <Loader2 size={40} className="animate-spin text-monad-mist" aria-hidden />
+                      <Loader2 size={40} className="animate-spin text-honey" aria-hidden />
                       <div>
                         {esToken && <p className="mb-1 text-[0.75rem] text-olive">{t('hire.approve.done')}</p>}
                         <p className="titulo-seccion">
@@ -1989,7 +1989,7 @@ function HireWizard({
                           void navigator.clipboard.writeText(componerBrief());
                           toast(t('hire.step3.briefCopied'));
                         }}
-                        className="btn btn-s btn-violeta"
+                        className="btn btn-s btn-miel-suave"
                       >
                         {t('hire.step3.copyBrief')}
                       </button>

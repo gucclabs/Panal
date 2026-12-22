@@ -113,7 +113,7 @@ export default function ArchitectureSection() {
           eyebrow={t('protocolPage.arch.eyebrow')}
           title={
             <WordReveal>
-              {t('protocolPage.arch.title')} <em className="serif-accent text-monad-mist">{t('protocolPage.arch.titleEm')}</em>
+              {t('protocolPage.arch.title')} <em className="serif-accent text-honey">{t('protocolPage.arch.titleEm')}</em>
             </WordReveal>
           }
           sub={t('protocolPage.arch.sub')}
@@ -144,7 +144,7 @@ export default function ArchitectureSection() {
                   <polygon
                     points="0,0 -10,-5 -10,5"
                     transform={`translate(${edge.arrowX} ${edge.arrowY}) rotate(${edge.arrowAngle})`}
-                    fill="#A894FF"
+                    fill="#E9A53A"
                     opacity={quieto ? 1 : 0}
                     data-edge-arrow={edge.id}
                   />
@@ -173,12 +173,12 @@ export default function ArchitectureSection() {
                   <polygon
                     points={hexPoints(node.cx, node.cy, HEX_R)}
                     fill="#1A1726"
-                    stroke="#836EF9"
+                    stroke="#E29A2E"
                     strokeOpacity={0.45}
                     strokeWidth={1.5}
                     strokeLinejoin="round"
                   />
-                  <polygon points={hexPoints(node.cx, node.cy - 52, 16)} fill="#836EF9" />
+                  <polygon points={hexPoints(node.cx, node.cy - 52, 16)} fill="#E29A2E" />
                   <text
                     x={node.cx}
                     y={node.cy + 16}
@@ -212,7 +212,7 @@ export default function ArchitectureSection() {
           <Reveal className="mt-8 flex justify-center">
             <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-[22px] border border-coal-line bg-coal-2 px-6 py-3 text-center font-mono text-[12px] text-coal-text sm:rounded-full">
               <span className="flex items-center gap-2">
-                <Hexagon size={12} className="fill-monad text-monad-mist" aria-hidden />
+                <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
                 Monad · EVM · {new Intl.NumberFormat(i18n.language).format(NETWORK.tps)} TPS
               </span>
               <span className="hidden h-3.5 w-px bg-coal-line sm:block" aria-hidden />

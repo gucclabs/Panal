@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 export interface SectionHeaderProps {
   /** Sobra donde el título ya lo dice todo, como en el panel. */
   eyebrow?: string;
-  /** H2 — admite <em className="serif-accent text-monad-mist">…</em> */
+  /** H2 — admite <em className="serif-accent text-honey">…</em> */
   title: ReactNode;
   sub?: string;
   /** slot de acción a la derecha (design.md §5) */
