@@ -20,9 +20,7 @@ import {
   activeChain,
 } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
-
-const compact = (n: number) =>
-  new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 }).format(n);
+import { compacto } from '@/lib/numeros';
 
 export default function TokenCard() {
   const { t } = useTranslation();
@@ -83,11 +81,11 @@ export default function TokenCard() {
             $PANAL <span className="font-body text-[0.8125rem] font-normal text-coal-mute">· {t('token.official')}</span>
           </p>
           <p className="text-[0.8125rem] text-coal-mute">
-            {t('token.supply')}: <span className="text-coal-text">{supply !== undefined ? compact(Number(formatUnits(supply, 18))) : '…'}</span>
+            {t('token.supply')}: <span className="text-coal-text">{supply !== undefined ? compacto(Number(formatUnits(supply, 18))) : '…'}</span>
             {connected && (
               <>
                 {'  ·  '}
-                {t('token.yourBalance')}: <span className="text-monad-mist">{balance !== undefined ? compact(Number(formatUnits(balance, 18))) : '…'}</span>
+                {t('token.yourBalance')}: <span className="text-monad-mist">{balance !== undefined ? compacto(Number(formatUnits(balance, 18))) : '…'}</span>
               </>
             )}
           </p>

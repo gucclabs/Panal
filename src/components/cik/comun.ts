@@ -7,6 +7,7 @@
 
 import { formatEther, getAddress, isAddress, isHex, type Address, type Hex } from 'viem';
 import { CLASES } from '@/lib/cik';
+import { numero } from '@/lib/numeros';
 
 /** Pastilla de cada clase: verde ok, terracota lo malicioso, miel lo dudoso. */
 export const TONO_CLASE: Record<(typeof CLASES)[number], string> = {
@@ -22,10 +23,9 @@ export function mon(wei: bigint, decimales = 4): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: decimales, useGrouping: false });
 }
 
-/** Puntos básicos a porcentaje legible: 10000 → «100 %», 9950 → «99.5 %». */
+/** Puntos básicos a porcentaje legible: 10000 → «100 %», 9950 → «99,5 %» en español. */
 export function porcentaje(bps: bigint | number): string {
-  const n = Number(bps) / 100;
-  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} %`;
+  return `${numero(Number(bps) / 100, { maximumFractionDigits: 2 })} %`;
 }
 
 /** Lo que se pega en el campo: una dirección, sin espacios ni comillas alrededor. */

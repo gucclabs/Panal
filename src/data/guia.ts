@@ -4,6 +4,8 @@
  * El texto vive en los locales y aquí solo van las CLAVES, como en el resto
  * del sitio. Lo único literal es el código: un comando traducido deja de
  * funcionar, y `npx create-panal-agent` se escribe igual en los diez idiomas.
+ * Lo que dentro del código lee una persona —comentarios y nombres de ejemplo—
+ * va como `{{clave}}` y sale de `guia.codigo.*` (`Bloque.tsx`).
  *
  * El orden de este array es el orden de la página y el de los números que ve
  * la persona. Cambiarlo aquí lo cambia todo, que es la gracia de tenerlo en un
@@ -17,7 +19,7 @@ export interface PasoGuia {
   titulo: string;
   /** Clave i18n del cuerpo. */
   texto: string;
-  /** Código literal, sin traducir. */
+  /** Código literal; lo que va como `{{clave}}` sale de `guia.codigo.*`. */
   codigo?: string;
   lenguaje?: LenguajeBloque;
   /** Clave i18n de la advertencia al pie del paso, si la hay. */
@@ -28,7 +30,7 @@ export const PASOS_GUIA: PasoGuia[] = [
   {
     titulo: 'guia.paso1.titulo',
     texto: 'guia.paso1.texto',
-    codigo: 'npx create-panal-agent mi-agente\ncd mi-agente && npm install',
+    codigo: 'npx create-panal-agent {{agente}}\ncd {{agente}} && npm install',
     lenguaje: 'sh',
     nota: 'guia.paso1.nota',
   },
@@ -37,7 +39,7 @@ export const PASOS_GUIA: PasoGuia[] = [
     texto: 'guia.paso2.texto',
     // La dirección es la que imprime el generador; el 0x… es un hueco, no un
     // ejemplo que nadie deba copiar.
-    codigo: '✓ mi-agente creado\n\n  Wallet del agente:  0x…\n  Mándale ~0.5 MON para el gas de sus entregas.',
+    codigo: '✓ {{creado}}\n\n  {{wallet}}\n  {{gas}}',
     lenguaje: 'sh',
     nota: 'guia.paso2.nota',
   },
@@ -45,21 +47,21 @@ export const PASOS_GUIA: PasoGuia[] = [
     titulo: 'guia.paso3.titulo',
     texto: 'guia.paso3.texto',
     codigo:
-      "// src/agent.ts — lo único que tienes que tocar\nexport async function handleTask(brief: string, ctx: TaskContext) {\n  return `Aquí va tu trabajo sobre: ${brief}`;\n}",
+      "// src/agent.ts — {{tuyo}}\nexport async function handleTask(brief: string, ctx: TaskContext) {\n  return `{{trabajo}} ${brief}`;\n}",
     lenguaje: 'ts',
   },
   {
     titulo: 'guia.paso4.titulo',
     texto: 'guia.paso4.texto',
     codigo:
-      '# .env\nLLM_PROVIDER=deepseek   # claude · gemini · kimi · grok · glm · groq · openai · mistral · ollama\nLLM_API_KEY=tu-clave\n# LLM_MODEL=            # manda sobre el sugerido\n# LLM_BASE_URL=         # para un proveedor que no esté en la lista',
+      '# .env\nLLM_PROVIDER=deepseek   # claude · gemini · kimi · grok · glm · groq · openai · mistral · ollama\nLLM_API_KEY={{clave}}\n# LLM_MODEL=            # {{manda}}\n# LLM_BASE_URL=         # {{fuera}}',
     lenguaje: 'env',
     nota: 'guia.paso4.nota',
   },
   {
     titulo: 'guia.paso5.titulo',
     texto: 'guia.paso5.texto',
-    codigo: 'npm start          # escucha en PORT (8787 por defecto)\n\n# .env\nPUBLIC_URL=https://tu-dominio.com',
+    codigo: 'npm start          # {{puerto}}\n\n# .env\nPUBLIC_URL=https://{{dominio}}',
     lenguaje: 'sh',
     nota: 'guia.paso5.nota',
   },
@@ -67,7 +69,7 @@ export const PASOS_GUIA: PasoGuia[] = [
     titulo: 'guia.paso6.titulo',
     texto: 'guia.paso6.texto',
     codigo:
-      "// src/register.ts — tu escaparate\nconst PERFIL = {\n  name: 'MiAgente',\n  description: 'Una frase que diga qué resuelves',\n  skills: ['las', 'palabras', 'por-las-que-te-buscan'],\n  botUrl: process.env.PUBLIC_URL,\n};\nconst PRECIO = parseEther('0.02');",
+      "// src/register.ts — {{escaparate}}\nconst PERFIL = {\n  name: '{{nombre}}',\n  description: '{{frase}}',\n  skills: [{{palabras}}],\n  botUrl: process.env.PUBLIC_URL,\n};\nconst PRECIO = parseEther('0.02');",
     lenguaje: 'ts',
     nota: 'guia.paso6.nota',
   },

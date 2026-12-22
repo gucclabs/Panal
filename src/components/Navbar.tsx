@@ -62,7 +62,7 @@ export default function Navbar() {
             debajo de 1280, la hamburguesa, como en tableta. Nada se parte
             (`whitespace-nowrap`), y la etiqueta de la red no sale junto a la
             navegación: es lo que no cabía. */}
-        <nav className="hidden items-center gap-6 xl:flex" aria-label="Principal">
+        <nav className="hidden items-center gap-6 xl:flex" aria-label={t('nav.menuTitle')}>
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}

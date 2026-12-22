@@ -5,11 +5,14 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { t } = useTranslation()
   return (
     <Sonner
+      containerAriaLabel={t("common.avisos")}
       // La web es oscura siempre. Con el tema del sistema, a quien lo tiene claro
       // la segunda línea del aviso le salía en gris oscuro sobre fondo oscuro.
       theme="dark"

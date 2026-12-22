@@ -30,6 +30,11 @@ export default function Chat() {
   const { todos: agentes, loading } = useTopAgents();
   const agent = agentes.find((a) => a.id === id);
 
+  const titulo = agent ? `${agent.name} — Panal` : t('chat.metaTitle');
+  useEffect(() => {
+    document.title = titulo;
+  }, [titulo]);
+
   /** `undefined` mientras se lee el registro; `null` si no publica endpoint. */
   const [botUrl, setBotUrl] = useState<string | null | undefined>(undefined);
   /**

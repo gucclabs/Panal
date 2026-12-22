@@ -120,8 +120,8 @@ export default function HexAvatar({ seed, size = 56, className, logo, alt }: Hex
       height={size}
       viewBox="0 0 64 64"
       className={cn('shrink-0', className)}
-      role="img"
-      aria-label="Avatar del panal"
+      // Sin nombre es un dibujo: el del agente va siempre escrito al lado.
+      {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true })}
     >
       <defs>
         <clipPath id={clipId}>

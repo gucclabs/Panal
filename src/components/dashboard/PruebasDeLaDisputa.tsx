@@ -43,6 +43,7 @@ import { panalEscrowV2Abi } from '@/contracts/abis';
 import { PANAL_ESCROW_V2_ADDRESS, activeChain, cadenaDeTarea, escrowV3De } from '@/contracts/config';
 import { panalEscrowV2_5Abi } from '@panal/sdk';
 import { esDeBase, esDelV2_5, etiquetaTarea, idEnLaCadena } from '@/lib/escrow';
+import { conUnDecimal } from '@/lib/numeros';
 import {
   abrirPieza,
   agenteContestaSolo,
@@ -452,7 +453,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
         {plazo === 0
           ? t('pruebas.sinPlazo')
           : abierto
-            ? t('pruebas.plazoHasta', { fecha: fecha(plazo * 1000), dias: diasQuedan.toFixed(1) })
+            ? t('pruebas.plazoHasta', { fecha: fecha(plazo * 1000), dias: conUnDecimal(diasQuedan) })
             : t('pruebas.plazoTerminado', { fecha: fecha(plazo * 1000) })}
       </p>
 

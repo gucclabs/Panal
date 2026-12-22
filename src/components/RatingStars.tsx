@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react';
+import { conUnDecimal } from '@/lib/numeros';
 import { cn } from '@/lib/utils';
 
 export interface RatingStarsProps {
@@ -15,7 +16,7 @@ export default function RatingStars({ rating, size = 14, className }: RatingStar
     <span
       className={cn('relative inline-flex align-middle', className)}
       role="img"
-      aria-label={`${rating.toFixed(1)} / 5`}
+      aria-label={`${conUnDecimal(rating)} / 5`}
     >
       <span className="flex gap-0.5">
         {stars.map((i) => (

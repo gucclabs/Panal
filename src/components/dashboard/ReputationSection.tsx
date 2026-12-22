@@ -21,7 +21,7 @@ import { avgRating, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
 import { BASE_ENABLED, CADENA_PRINCIPAL, NATIVE_CURRENCY, decimalesDe, nombreDeCadena, simboloEn } from '@/contracts/config';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import type { MyReputation } from '@/hooks/useMyAgentProfile';
-import { formatRatingEs } from './data';
+import { formatRating } from '@/data/agents';
 
 type BadgeTone = 'honey' | 'olive' | 'ink' | 'terra';
 type BadgeIcon = 'trophy' | 'hexagon' | 'rocket' | 'shield' | 'scale';
@@ -186,7 +186,7 @@ export default function ReputationSection() {
         <div className="md:col-span-5">
           <div className="flex items-end gap-4">
             <span className="font-display text-[3.5rem] font-bold leading-none tracking-[-0.03em] text-ink">
-              {rating !== null ? formatRatingEs(rating) : '—'}
+              {rating !== null ? formatRating(rating) : '—'}
             </span>
             <div className="pb-2">
               <RatingStars rating={rating ?? 0} size={18} />
@@ -212,7 +212,7 @@ export default function ReputationSection() {
                   <p key={cadena} className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-2">
                     <InsigniaDeCadena cadena={cadena} />
                     {t('reputation.desgloseRed', {
-                      nota: media !== null ? formatRatingEs(media) : '—',
+                      nota: media !== null ? formatRating(media) : '—',
                       resenas: Number(r.ratingCount),
                       encargos: Number(r.tasksCompleted),
                     })}

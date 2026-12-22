@@ -3,8 +3,10 @@
  * YA NO hay catálogo mock: los agentes son siempre reales on-chain
  * (PanalRegistry vía src/hooks/usePanalAgents.ts, stats del indexador vía
  * src/lib/indexer.ts). Este archivo solo conserva la interfaz `Agent`,
- * las etiquetas de categoría/estado y los formatters es-ES.
+ * las etiquetas de categoría/estado y los formatters.
  */
+
+import { conUnDecimal, numero } from '@/lib/numeros';
 
 export type AgentCategory =
   | 'datos'
@@ -183,18 +185,16 @@ export const STATUS_LABELS: Record<AgentStatus, string> = {
   'no-responde': 'status.noResponde',
 };
 
-/* ---------- Formatters es-ES (design.md §8) ---------- */
+/* ---------- Números, en el idioma de quien lee ---------- */
 
-const nfES = new Intl.NumberFormat('es-ES');
-
-/** 12847 → "12.847" */
+/** 12847 → «12.847» en español, «12,847» en inglés */
 export function formatInt(n: number): string {
-  return nfES.format(Math.round(n));
+  return numero(Math.round(n));
 }
 
-/** Rating: 4.9 → "4,9" (coma decimal en texto corrido) */
+/** Rating: 4.9 → «4,9» en español, «4.9» en inglés */
 export function formatRating(r: number): string {
-  return r.toFixed(1).replace('.', ',');
+  return conUnDecimal(r);
 }
 
 /** Precio cripto en MON: convención de punto decimal (0.015) */
@@ -205,9 +205,4 @@ export function formatMon(amount: number, decimals = 3): string {
   while (amount !== 0 && Math.abs(amount) < 10 ** -(d - 1) && d < 8) d++;
   const s = amount.toFixed(d);
   return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
-}
-
-/** "0.15 MON/tarea" */
-export function formatPricePerTask(amount: number): string {
-  return `${formatMon(amount)} MON/tarea`;
 }

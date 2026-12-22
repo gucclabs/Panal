@@ -37,7 +37,8 @@ import ArbitrationCard from '@/components/dashboard/ArbitrationCard';
 import ReputationSection from '@/components/dashboard/ReputationSection';
 import { EarningsAreaChart, SinGrafica } from '@/components/dashboard/charts';
 import type { EarningsPoint, Perspective } from '@/components/dashboard/data';
-import { formatMonEs, formatRatingEs } from '@/components/dashboard/data';
+import { formatImporte } from '@/components/dashboard/data';
+import { formatRating } from '@/data/agents';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { avgRating, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
@@ -84,7 +85,7 @@ const flipItem = {
  * otra de 0,01 MON veía «100,01 MON» gastados. Sumar dos monedas distintas no
  * da un número, da una mentira.
  */
-function buildCumulativeSeries(tasks: RealTask[], days: number, simbolo: string): EarningsPoint[] {
+function buildCumulativeSeries(tasks: RealTask[], days: number, simbolo: string, idioma: string): EarningsPoint[] {
   const DAY = 86_400;
   const now = Math.floor(Date.now() / 1000);
   const end = now - (now % DAY) + DAY; // final del día actual
@@ -103,7 +104,7 @@ function buildCumulativeSeries(tasks: RealTask[], days: number, simbolo: string)
     const dayTasks = amounts.filter((a) => a.t >= dayStart && a.t < dayEnd);
     acc += dayTasks.reduce((s, a) => s + a.mon, 0);
     out.push({
-      label: new Date(dayStart * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+      label: new Date(dayStart * 1000).toLocaleDateString(idioma, { day: 'numeric', month: 'short' }),
       mon: Math.round(acc * 1e6) / 1e6,
       tareas: dayTasks.length,
     });
@@ -212,7 +213,7 @@ export default function Dashboard() {
           decimals: 2,
           suffix: primera?.symbol ?? currencySymbol(profile.agent?.currency ?? NATIVE_CURRENCY),
           // La segunda moneda no cabe en el número: va debajo, sin sumarse.
-          sub: otras.length > 0 ? otras.map((r) => `+ ${formatMonEs(r.amount)} ${r.symbol}`).join(' · ') : undefined,
+          sub: otras.length > 0 ? otras.map((r) => `+ ${formatImporte(r.amount)} ${r.symbol}`).join(' · ') : undefined,
         },
         {
           id: 'activas',
@@ -247,7 +248,7 @@ export default function Dashboard() {
         decimals: 2,
         suffix: principal?.symbol ?? currencySymbol(NATIVE_CURRENCY),
         // La segunda moneda no cabe en el número: va debajo, sin sumarse.
-        sub: resto.length > 0 ? resto.map((r) => `+ ${formatMonEs(r.amount)} ${r.symbol}`).join(' · ') : undefined,
+        sub: resto.length > 0 ? resto.map((r) => `+ ${formatImporte(r.amount)} ${r.symbol}`).join(' · ') : undefined,
       },
       { id: 'pedidas', label: t('dash.kpi.requested'), value: clientTasks.length },
       {
@@ -274,9 +275,9 @@ export default function Dashboard() {
     return ORDEN_MONEDAS.map((simbolo) => ({
       moneda: simbolo,
       simbolo,
-      datos: buildCumulativeSeries(clientTasks, RANGE_DAYS[range], simbolo),
+      datos: buildCumulativeSeries(clientTasks, RANGE_DAYS[range], simbolo, i18n.language),
     })).filter((s) => s.datos.some((p) => p.mon > 0));
-  }, [perspective, clientTasks, range]);
+  }, [perspective, clientTasks, range, i18n.language]);
 
   const spendSeries = seriesPorMoneda.length > 0 ? seriesPorMoneda : null;
 
@@ -359,7 +360,7 @@ export default function Dashboard() {
                   {t('dash.memberSince', { date: memberSince })}
                   {rating !== null &&
                     ` · ${t('dash.memberRating', {
-                      rating: formatRatingEs(rating),
+                      rating: formatRating(rating),
                       count: Number(rep.ratingCount),
                     })}`}
                 </p>

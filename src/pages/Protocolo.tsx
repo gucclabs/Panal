@@ -96,7 +96,7 @@ function ProtocolHero() {
         {/* Mini-stats */}
         <div className="mt-10 flex flex-wrap items-start justify-center gap-x-14 gap-y-6">
           <StatBlock value={2.5} decimals={1} suffix="%" label={t('protocolPage.hero.statFee')} className="proto-stat items-center" />
-          <StatBlock value={72} suffix="h" label="Auto-release" className="proto-stat items-center" />
+          <StatBlock value={72} suffix="h" label={t('protocolPage.hero.statRelease')} className="proto-stat items-center" />
           <StatBlock value={2} label={t('protocolPage.hero.statSignatures')} className="proto-stat items-center" />
         </div>
       </div>

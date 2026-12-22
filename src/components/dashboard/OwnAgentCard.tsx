@@ -53,7 +53,8 @@ import {
 import { CADENA_BASE } from '@panal/sdk';
 import { leerNivelesDeMetadata, leerTipo } from '@panal/sdk';
 import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
-import { formatMonEs, formatRatingEs } from './data';
+import { formatRating } from '@/data/agents';
+import { formatImporte } from './data';
 
 /** metadataURI "Nombre · descripción · skills" → nombre. */
 function agentName(metadataURI: string, fallback: string): string {
@@ -219,8 +220,8 @@ export default function OwnAgentCard({
               <span className="chip whitespace-nowrap text-ink">
                 {/* En Base la nativa es ETH: «MON por tarea» solo en Monad. */}
                 {(agent.currency && agent.currency !== NATIVE_CURRENCY) || cadena === CADENA_BASE
-                  ? t('common.tokenPerTask', { price: formatMonEs(enUnidades(agent.pricePerTask, agent.currency)), symbol: simboloEn(agent.currency, cadena) })
-                  : t('common.monPerTask', { price: formatMonEs(Number(formatEther(agent.pricePerTask))) })}
+                  ? t('common.tokenPerTask', { price: formatImporte(enUnidades(agent.pricePerTask, agent.currency)), symbol: simboloEn(agent.currency, cadena) })
+                  : t('common.monPerTask', { price: formatImporte(Number(formatEther(agent.pricePerTask))) })}
               </span>
             )}
             {esPersona ? (
@@ -291,12 +292,12 @@ export default function OwnAgentCard({
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.incomeTotal')}</span>
-          <span className="order-1 font-display text-[1.25rem] font-bold leading-tight tabular-nums text-ink">{formatMonEs(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
+          <span className="order-1 font-display text-[1.25rem] font-bold leading-tight tabular-nums text-ink">{formatImporte(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('detail.stats.rating')}</span>
           <span className="order-1 font-display text-[1.25rem] font-bold leading-tight tabular-nums text-ink">
-            {rating !== null ? `${formatRatingEs(rating)} ★` : '—'}
+            {rating !== null ? `${formatRating(rating)} ★` : '—'}
           </span>
         </div>
       </div>

@@ -9,6 +9,7 @@
 
 import { fuenteDeBlob, type ArchivoParaSubir } from '@panal/sdk';
 import { crearZip } from '@/lib/zip';
+import { conUnDecimal } from '@/lib/numeros';
 import { revisarAntesDeGuardar, revisarGrandeAntesDeGuardar } from '@/lib/revisionDeArchivos';
 
 /** Los archivos elegidos, con sus bytes. */
@@ -43,7 +44,7 @@ export async function carpetaComoZip(lista: FileList | File[]): Promise<ArchivoP
 
 /** «1,2 MB», «340 kB», «12 B», para la lista de lo elegido. */
 export function tamano(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes >= 1024 * 1024) return `${conUnDecimal(bytes / 1024 / 1024)} MB`;
   if (bytes >= 1024) return `${Math.round(bytes / 1024)} kB`;
   return `${bytes} B`;
 }

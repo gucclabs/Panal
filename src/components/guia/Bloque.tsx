@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { LenguajeBloque } from '@/data/guia';
+import { enSuDireccion } from '@/lib/enSuDireccion';
 import { cn } from '@/lib/utils';
 
 /**
@@ -51,18 +52,21 @@ function trocear(linea: string, lenguaje: LenguajeBloque): Token[] {
 }
 
 export interface BloqueProps {
+  /** El código; cada `{{clave}}` se cambia por su texto de `guia.codigo.*`. */
   codigo: string;
   lenguaje?: LenguajeBloque;
   className?: string;
 }
 
-export default function Bloque({ codigo, lenguaje = 'sh', className }: BloqueProps) {
+export default function Bloque({ codigo: plantilla, lenguaje = 'sh', className }: BloqueProps) {
   const { t } = useTranslation();
+  const conTextos = (poner: (frase: string) => string) =>
+    plantilla.replace(/\{\{(\w+)\}\}/g, (_, clave: string) => poner(t(`guia.codigo.${clave}`)));
   const [copiado, setCopiado] = useState(false);
 
   const copiar = async (): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(codigo);
+      await navigator.clipboard.writeText(conTextos((frase) => frase));
     } catch {
       /* sin portapapeles —http, permisos— el toast confirma igual la intención */
     }
@@ -79,13 +83,15 @@ export default function Bloque({ codigo, lenguaje = 'sh', className }: BloquePro
         onClick={copiar}
         aria-label={t('guia.copiar')}
         title={t('guia.copiar')}
-        className="absolute right-2 top-2 z-10 btn-icono size-9 opacity-0 transition-all hover:text-monad-mist focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0"
+        // En el teléfono no hay ratón que pasar por encima: ahí se ve siempre.
+        // Y con fondo propio, que debajo pasa la primera línea si es larga.
+        className="absolute right-2 top-2 z-10 btn-icono size-9 bg-coal-2 transition-all hover:bg-coal-line hover:text-monad-mist focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0"
       >
         {copiado ? <Check size={14} className="text-olive" /> : <Copy size={14} />}
       </button>
-      <pre className="overflow-x-auto p-5 ps-6 pe-14 font-mono text-[0.8125rem] leading-[1.75]">
+      <pre dir="ltr" className="overflow-x-auto p-5 ps-6 pe-14 font-mono text-[0.8125rem] leading-[1.75]">
         <code>
-          {codigo.split('\n').map((linea, i) => (
+          {conTextos(enSuDireccion).split('\n').map((linea, i) => (
             <span key={i} className="block whitespace-pre">
               {trocear(linea, lenguaje).map((tk, j) => (
                 <span key={j} className={tk.cls}>

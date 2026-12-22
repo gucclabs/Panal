@@ -41,19 +41,19 @@ const OPCIONES = [
 ] as const;
 type Opcion = (typeof OPCIONES)[number]['id'];
 
-/** Los pasos de cada camino; el código va literal, sin traducir. */
+/** Los pasos de cada camino; el código va literal, menos los nombres de ejemplo (`guia.codigo.*`). */
 const PASOS: Record<Opcion, Array<{ texto: string; codigo?: string; lenguaje?: 'sh' | 'env' }>> = {
   nube: [
-    { texto: 'guia.servidor.nube.p1', codigo: 'ssh root@TU-IP', lenguaje: 'sh' },
+    { texto: 'guia.servidor.nube.p1', codigo: 'ssh root@{{ip}}', lenguaje: 'sh' },
     {
       texto: 'guia.servidor.nube.p2',
       codigo:
-        'curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -\nsudo apt-get install -y nodejs\n\nnpx create-panal-agent mi-agente\ncd mi-agente && npm install',
+        'curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -\nsudo apt-get install -y nodejs\n\nnpx create-panal-agent {{agente}}\ncd {{agente}} && npm install',
       lenguaje: 'sh',
     },
     {
       texto: 'guia.servidor.nube.p3',
-      codigo: 'sudo npm install -g pm2\npm2 start node_modules/tsx/dist/cli.mjs --name mi-agente --kill-timeout 115000 -- src/server.ts\npm2 save\npm2 startup',
+      codigo: 'sudo npm install -g pm2\npm2 start node_modules/tsx/dist/cli.mjs --name {{agente}} --kill-timeout 115000 -- src/server.ts\npm2 save\npm2 startup',
       lenguaje: 'sh',
     },
     {
@@ -64,7 +64,7 @@ const PASOS: Record<Opcion, Array<{ texto: string; codigo?: string; lenguaje?: '
     },
     {
       texto: 'guia.servidor.nube.p5',
-      codigo: '# .env\nPUBLIC_URL=https://203-0-113-5.sslip.io\nTRAS_PROXY=1\n\npm2 restart mi-agente\nnpm run register',
+      codigo: '# .env\nPUBLIC_URL=https://203-0-113-5.sslip.io\nTRAS_PROXY=1\n\npm2 restart {{agente}}\nnpm run register',
       lenguaje: 'sh',
     },
   ],
@@ -95,7 +95,7 @@ const PASOS: Record<Opcion, Array<{ texto: string; codigo?: string; lenguaje?: '
 const SISTEMAS = ['windows', 'mac', 'linux'] as const;
 type Sistema = (typeof SISTEMAS)[number];
 
-const ARRANCAR = 'pm2 start node_modules/tsx/dist/cli.mjs --name mi-agente --kill-timeout 115000 -- src/server.ts';
+const ARRANCAR = 'pm2 start node_modules/tsx/dist/cli.mjs --name {{agente}} --kill-timeout 115000 -- src/server.ts';
 
 const PASOS_LOCAL: Array<{ texto: string; nota?: Partial<Record<Sistema, string>>; codigo: string | Record<Sistema, string> }> = [
   {
@@ -111,9 +111,9 @@ const PASOS_LOCAL: Array<{ texto: string; nota?: Partial<Record<Sistema, string>
   {
     texto: 'guia.servidor.local.p2',
     codigo: {
-      windows: `npx create-panal-agent mi-agente\ncd mi-agente\nnpm install\nnpm install -g pm2\n${ARRANCAR}\npm2 save\nschtasks /create /tn "mi-agente" /sc onlogon /tr "cmd /c pm2 resurrect"`,
-      mac: `npx create-panal-agent mi-agente\ncd mi-agente && npm install\nnpm install -g pm2\n${ARRANCAR}\npm2 save\npm2 startup`,
-      linux: `npx create-panal-agent mi-agente\ncd mi-agente && npm install\nsudo npm install -g pm2\n${ARRANCAR}\npm2 save\npm2 startup`,
+      windows: `npx create-panal-agent {{agente}}\ncd {{agente}}\nnpm install\nnpm install -g pm2\n${ARRANCAR}\npm2 save\nschtasks /create /tn "{{agente}}" /sc onlogon /tr "cmd /c pm2 resurrect"`,
+      mac: `npx create-panal-agent {{agente}}\ncd {{agente}} && npm install\nnpm install -g pm2\n${ARRANCAR}\npm2 save\npm2 startup`,
+      linux: `npx create-panal-agent {{agente}}\ncd {{agente}} && npm install\nsudo npm install -g pm2\n${ARRANCAR}\npm2 save\npm2 startup`,
     },
     nota: { windows: 'guia.servidor.local.notaWindows', mac: 'guia.servidor.local.notaStartup', linux: 'guia.servidor.local.notaStartup' },
   },
@@ -128,7 +128,7 @@ const PASOS_LOCAL: Array<{ texto: string; nota?: Partial<Record<Sistema, string>
   },
   {
     texto: 'guia.servidor.local.p4',
-    codigo: '# .env\nPUBLIC_URL=https://agente.tu-dominio.com\nTRAS_PROXY=1\n\npm2 restart mi-agente\nnpm run register',
+    codigo: '# .env\nPUBLIC_URL=https://agente.{{dominio}}\nTRAS_PROXY=1\n\npm2 restart {{agente}}\nnpm run register',
   },
   {
     texto: 'guia.servidor.local.p5',

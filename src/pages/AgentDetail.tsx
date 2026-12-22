@@ -602,7 +602,7 @@ export default function AgentDetail() {
             {tab !== 'actividad' && (
               <aside className="flex flex-col gap-6 lg:col-span-4">
                 {tab === 'resumen' && <InsigniasCard agent={agent} />}
-                <EscrowCard />
+                <EscrowCard agent={agent} />
                 <SimilarAgentsCard agent={agent} />
               </aside>
             )}

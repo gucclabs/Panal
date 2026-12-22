@@ -28,6 +28,7 @@
  */
 
 import { keccak256 } from 'viem';
+import { conUnDecimal } from '@/lib/numeros';
 
 /** Cabecera del bloque. Lleva versión porque el formato se ancla en la cadena. */
 export const FILES_BLOCK = '[panal-files/1]';
@@ -207,11 +208,11 @@ export function enLaCopiaDelBuzon(file: DeliveredFile, taskId: bigint): Delivere
   return { ...file, url: undefined, path: `archivo/${taskId.toString()}/${encodeURIComponent(file.name)}` };
 }
 
-/** Tamaño legible: 1321 → "1,3 KB". */
+/** Tamaño legible: 1321 → «1,3 KB» en español, «1.3 KB» en inglés. */
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1).replace('.', ',')} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+  if (n < 1024 * 1024) return `${conUnDecimal(n / 1024)} KB`;
+  return `${conUnDecimal(n / (1024 * 1024))} MB`;
 }
 
 export class FileVerificationError extends Error {}

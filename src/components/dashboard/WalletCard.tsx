@@ -45,10 +45,11 @@ import { CADENA_BASE } from '@panal/sdk';
 import { CADENA_PRINCIPAL, nombreDeCadena, NATIVE_CURRENCY, PANAL_ESCROW_ADDRESS, PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, activeChain, publicClient , IS_MAINNET, PANAL_TOKEN_ADDRESS, V2_5_ENABLED, V2_ENABLED } from '@/contracts/config';
 import { usePendientes } from '@/hooks/usePendientes';
 import { panalEscrowAbi } from '@/contracts/abis';
+import { compacto, importe } from '@/lib/numeros';
 import { MONEDAS_ENVIO, maximo, monedaEnvio, monedasEnvioEn, nativaDeEnvio, revisar } from '@/lib/envio';
 import type { Moneda, Pega } from '@/lib/envio';
 import { WalletSparkline } from './charts';
-import { formatMonEs } from './data';
+import { formatImporte } from './data';
 import Dolares from '@/components/Dolares';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 
@@ -66,16 +67,8 @@ function RotuloDeRed({ cadena, etiqueta }: { cadena: number; etiqueta: string })
 /** Las estables de la lista de Panal: las de token, menos $PANAL, que tiene su propio bloque. */
 const ESTABLES = MONEDAS_ENVIO.filter((m) => m.token !== null && m.simbolo !== '$PANAL');
 
-/** 12.345678 → "12,3457" (es-ES, 4 decimales máx — saldo disponible). */
-const nfES4 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 4 });
-
-function formatMon4(n: number): string {
-  return nfES4.format(n);
-}
-
-/** Formato compacto para cantidades grandes de token (1,2 M, 3,4 K…). */
-const formatCompact = (n: number) =>
-  new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 }).format(n);
+/** El saldo disponible, con cuatro decimales como mucho: 12.345678 → «12,3457» en español. */
+const formatSaldo = (n: number) => importe(n, 0, 4);
 
 /** Evento Withdrawal del escrow (espejo de panalEscrowAbi, tipado por parseAbiItem). */
 const WITHDRAWAL_EVENT = parseAbiItem('event Withdrawal(address indexed to, uint256 amount)');
@@ -313,23 +306,23 @@ export default function WalletCard() {
     queryFn: () => fetchWithdrawals(addr as `0x${string}`),
   });
 
-  const availableStr = balanceLoading ? '…' : balanceError ? '—' : formatMon4(balance ? Number(formatEther(balance.value)) : 0);
+  const availableStr = balanceLoading ? '…' : balanceError ? '—' : formatSaldo(balance ? Number(formatEther(balance.value)) : 0);
   const escrowStr = escrowLoading
     ? '…'
     : escrowError || pendingEscrow === undefined
       ? '—' // lectura revertida (p. ej. despliegue antiguo sin pendingWithdrawals)
-      : formatMonEs(Number(formatUnits(pendingEscrow, 18)));
+      : formatImporte(Number(formatUnits(pendingEscrow, 18)));
   const totalStr = withdrawalsLoading
     ? '…'
     : withdrawalsError || !withdrawals
       ? '—'
-      : formatMonEs(Number(formatUnits(withdrawals.total, 18)));
+      : formatImporte(Number(formatUnits(withdrawals.total, 18)));
   const totalEarned = withdrawals?.total ?? 0n;
   const panalStr = panalLoading
     ? '…'
     : panalError || panalBal === undefined
       ? '—'
-      : formatCompact(Number(formatUnits(panalBal, 18)));
+      : compacto(Number(formatUnits(panalBal, 18)));
   const spark30d = useMemo(
     () => (withdrawals && withdrawals.events.length >= 2 ? buildSparkline30d(withdrawals.events) : null),
     [withdrawals],
@@ -339,10 +332,10 @@ export default function WalletCard() {
   const escrowHint = V2_ENABLED
     ? [
         pendingEscrowToken !== undefined && pendingEscrowToken > 0n
-          ? `${formatMonEs(Number(formatUnits(pendingEscrowToken, 18)))} $PANAL`
+          ? `${formatImporte(Number(formatUnits(pendingEscrowToken, 18)))} $PANAL`
           : null,
         pendingEscrowUsdc !== undefined && pendingEscrowUsdc > 0n
-          ? `${formatMonEs(Number(formatUnits(pendingEscrowUsdc, 6)))} USDC`
+          ? `${formatImporte(Number(formatUnits(pendingEscrowUsdc, 6)))} USDC`
           : null,
         t('wallet.enEscrowPista'),
       ]
@@ -611,7 +604,7 @@ export default function WalletCard() {
                   <WalletBlock
                     key={e.simbolo}
                     label={e.simbolo}
-                    value={formatCompact(Number(formatUnits(e.valor!, e.decimales)))}
+                    value={compacto(Number(formatUnits(e.valor!, e.decimales)))}
                     suffix={e.simbolo}
                   />
                 ))}
@@ -622,14 +615,14 @@ export default function WalletCard() {
                 <div className="-mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
                   <WalletBlock
                     label="ETH"
-                    value={ethBase ? formatMon4(Number(formatEther(ethBase.value))) : '—'}
+                    value={ethBase ? formatSaldo(Number(formatEther(ethBase.value))) : '—'}
                     suffix="ETH"
                   />
                   <WalletBlock
                     label="USDC"
                     value={
                       (usdcBase as bigint | undefined) !== undefined
-                        ? formatCompact(Number(formatUnits(usdcBase as bigint, 6)))
+                        ? compacto(Number(formatUnits(usdcBase as bigint, 6)))
                         : '—'
                     }
                     suffix="USDC"

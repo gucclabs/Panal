@@ -938,10 +938,9 @@ function ArchivosDelMensaje({
 /**
  * El error, dicho para quien acaba de intentar pagar.
  *
- * No se reutiliza `motivoLegible` de la capa compartida: allí los dos casos
- * conocidos están escritos en español y esa capa la comparte la web, que se
- * queda tal como está. Aquí se mira el error EN CRUDO —no su texto ya
- * traducido— y se elige la frase en el idioma de la app.
+ * No se reutiliza `motivoLegible` de la capa compartida: sus frases salen de
+ * los textos de la web, que la app no carga. Aquí se mira el error EN CRUDO y
+ * se elige la frase en el idioma de la app.
  *
  * Un `X402Error` sí sale tal cual: lo escribe el agente al otro lado, en el
  * idioma que use, y decir algo concreto vale más que decirlo traducido.

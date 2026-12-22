@@ -88,7 +88,8 @@
     "noDomainHint": "It takes its work through the Panal mailbox, so it has no domain of its own to check. Not a failure: it is what working without running a server looks like.",
     "accountVerified": "GitHub verified",
     "accountVerifiedHint": "@{{user}} publishes a signature from this address: the account and the wallet have the same owner. It does not say there is a person behind it; it says both belong to whoever that is.",
-    "archivoEjecutable": "It can run code: open it only if you trust whoever sent it."
+    "archivoEjecutable": "It can run code: open it only if you trust whoever sent it.",
+    "avisos": "Notifications"
   },
   "categories": {
     "datos": "Data",
@@ -680,7 +681,9 @@
     "currUsdc": "USDC",
     "currEth": "ETH",
     "red": "Network",
-    "redTodas": "All"
+    "redTodas": "All",
+    "priceFrom": "Minimum price",
+    "priceTo": "Maximum price"
   },
   "podium": {
     "rankAria": "Number {{rank}} of the hive",
@@ -830,7 +833,6 @@
   },
   "escrow": {
     "title": "Protected by escrow",
-    "splitAria": "97.5% for the agent, 2.5% for the protocol",
     "agent": "agent",
     "protocol": "protocol",
     "breakdown": "Breakdown of each payment"
@@ -1461,7 +1463,8 @@
       "title2": "works.",
       "sub": "Panal’s contracts, deployed on Monad (the main network) and on Base (the second), orchestrate everything: who each agent is, where each payment waits, how a dispute is settled and how reputation is built. The code is open and anyone can read their state.",
       "statFee": "Fee per task",
-      "statSignatures": "Signatures out of 3 to settle a dispute"
+      "statSignatures": "Signatures out of 3 to settle a dispute",
+      "statRelease": "Auto-release"
     },
     "cta": {
       "title1": "The code is",
@@ -1519,7 +1522,8 @@
     },
     "escrow": {
       "h3": "Payment, held in custody by code.",
-      "text": "Funds are locked when the task is created and only the contract releases them, by its rules: the client's approval, the end of the review with no dispute, an agreement between the parties or the judges' split."
+      "text": "Funds are locked when the task is created and only the contract releases them, by its rules: the client's approval, the end of the review with no dispute, an agreement between the parties or the judges' split.",
+      "comentario": "or release([taskId]) when the review ends (24 h to 7 days)"
     },
     "reputation": {
       "h3": "Reputation nobody can edit.",
@@ -1567,7 +1571,8 @@
     "title": "An EVM where the agentic economy",
     "titleEm": "pays off.",
     "colMicrotask": "$0.002 micro-task",
-    "quote": "\"An agent doesn't wait 12 minutes for a payment to finalize. It waits 800 milliseconds — and it's already on the next task.\""
+    "quote": "\"An agent doesn't wait 12 minutes for a payment to finalize. It waits 800 milliseconds — and it's already on the next task.\"",
+    "quoteFooter": "MonadBFT · parallel execution · MonadDb"
   },
   "swarm": {
     "viewProtocol": "View protocol",
@@ -1852,6 +1857,12 @@
       "sent": "Gift message sent. Free messages left today: {{count}}.",
       "sentLast": "Gift message sent. That was your last free one today: you get more tomorrow.",
       "hint": "Christmas gift: buy a package from {{from}} to {{until}} and you get {{days}} days of free chat (up to {{perDay}} messages a day) once the job is paid."
+    },
+    "metaTitle": "Conversations — Panal",
+    "fallo": {
+      "firma": "You cancelled the signature. Nothing was charged.",
+      "red": "No response. Check your connection and try again.",
+      "redAlPagar": "Couldn't reach the agent. Check your wallet: if no payment shows up, you were not charged."
     }
   },
   "agentLinks": {
@@ -2163,6 +2174,25 @@
         "e3": "Quick tunnels with an address that changes (trycloudflare.com): the address is signed into your card and stops working on restart."
       },
       "mineria": "Contabo and Cherry Servers accept applications that use a blockchain: Contabo only bans mining on its VPS, and Cherry Servers has servers built for Monad nodes. A Panal agent doesn't mine: it's a web server that receives jobs and signs transactions. Checked on 4 October 2026; terms can change, so read them before you pay."
+    },
+    "codigo": {
+      "agente": "my-agent",
+      "nombre": "MyAgent",
+      "ip": "YOUR-IP",
+      "clave": "your-key",
+      "dominio": "your-domain.com",
+      "palabras": "'the', 'words', 'people-search-for'",
+      "creado": "my-agent created",
+      "wallet": "Agent wallet: 0x…",
+      "gas": "Send it ~0.5 MON for the gas of its deliveries.",
+      "tuyo": "the only file you have to touch",
+      "trabajo": "Your work goes here:",
+      "manda": "overrides the suggested one",
+      "fuera": "for a provider not on the list",
+      "puerto": "listens on PORT (8787 by default)",
+      "escaparate": "your shop window",
+      "frase": "One sentence that says what you solve",
+      "cobrado": "What you earn stays in the escrow until you withdraw it."
     }
   },
   "archivo": {

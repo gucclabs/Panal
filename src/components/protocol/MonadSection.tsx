@@ -112,7 +112,7 @@ export default function MonadSection() {
             </WordReveal>
           </p>
           <footer className="mt-4 text-[0.8125rem] text-ink-3">
-            MONADBFT · ejecución paralela · MonadDb
+            {t('monadPage.quoteFooter')}
           </footer>
         </blockquote>
 

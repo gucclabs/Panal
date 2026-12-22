@@ -17,7 +17,7 @@ import {
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { EarningsPoint } from './data';
-import { formatMonEs } from './data';
+import { formatImporte } from './data';
 
 /* Violeta, como todo lo que informa en la web; la miel es para actuar. */
 const TRAZO = '#A894FF';
@@ -43,7 +43,7 @@ function HiveTooltip({ active, payload, label, unit }: { active?: boolean; paylo
       {label && <p className="mb-0.5 text-[0.75rem] text-ink-3">{label}</p>}
       {point?.mon !== undefined && (
         <p className="text-[0.875rem] font-semibold tabular-nums text-ink">
-          {formatMonEs(point.mon)} {unit ?? 'MON'}
+          {formatImporte(point.mon)} {unit ?? 'MON'}
           {!!point.tareas && <span className="text-ink-3"> · {point.tareas} {t('swarm.tasks')}</span>}
         </p>
       )}

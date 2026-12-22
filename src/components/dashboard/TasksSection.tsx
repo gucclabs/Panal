@@ -84,7 +84,7 @@ import {
 } from '@/contracts/config';
 import { panalEscrowV2Abi } from '@/contracts/abis';
 import type { Perspective } from './data';
-import { formatMonEs } from './data';
+import { formatImporte } from './data';
 import { guardarComoArchivo } from '@/lib/archivosTablon';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
@@ -674,7 +674,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                       {counterpartyZero ? t('tasks.unassigned') : delTablon ? t('tasks.delTablon') : nameOf(counterparty)}
                     </p>
                     <p className="shrink-0 font-display text-[1.0625rem] font-bold leading-tight tabular-nums text-ink">
-                      {formatMonEs(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaDeTarea(task.id))}
+                      {formatImporte(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaDeTarea(task.id))}
                     </p>
                   </div>
                   {brief ? (
@@ -1036,7 +1036,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                   <div className="pozo flex items-baseline justify-between gap-4 px-4 py-3 text-[0.875rem] text-ink-2">
                     {t('tasks.escrowAmount')}
                     <span className="shrink-0 font-display text-[1.125rem] font-bold tabular-nums text-ink">
-                      {formatMonEs(enUnidades(dialog.task.amountWei, dialog.task.currency))} {simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))}
+                      {formatImporte(enUnidades(dialog.task.amountWei, dialog.task.currency))} {simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))}
                     </span>
                   </div>
 

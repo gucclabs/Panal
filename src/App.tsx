@@ -5,6 +5,7 @@ import Celda from '@/components/piezas/Celda';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
+import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 
 /**
  * Las rutas, cada una en su propio trozo — menos la portada.
@@ -65,6 +66,7 @@ function AlMercado() {
  */
 function NoEncontrada() {
   const { t } = useTranslation();
+  useTituloDePagina('common.notFound');
   return (
     <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-5 py-20 text-center">
       <Celda Icono={Compass} tamano={84} />
