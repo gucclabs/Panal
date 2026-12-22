@@ -212,7 +212,7 @@ function Cobrar() {
         <div className="min-w-0 self-center">
           <Bloque
             lenguaje="ts"
-            codigo={"import { createPanalClient } from '@panal/sdk';\n\n// Lo cobrado se queda en el escrow hasta que lo pides.\nawait createPanalClient({ account }).withdraw();"}
+            codigo={"import { createPanalClient } from '@panal/sdk';\n\n// {{cobrado}}\nawait createPanalClient({ account }).withdraw();"}
           />
           <p className="mt-4 text-[0.875rem] leading-[1.55] text-coal-mute">{t('guia.cobrar.nota')}</p>
         </div>

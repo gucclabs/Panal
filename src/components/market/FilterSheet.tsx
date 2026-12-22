@@ -4,6 +4,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { PRECIO_MINIMO, type AdvancedFilters } from '@/components/market/filters';
+import { conUnDecimal } from '@/lib/numeros';
 import { cn } from '@/lib/utils';
 import { CADENAS_DE_PANAL, claveDeCadena, nombreDeCadena } from '@/contracts/config';
 
@@ -138,6 +139,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
               step={1}
               minStepsBetweenThumbs={1}
               aria-label={t('filters.priceAria')}
+              nombres={[t('filters.priceFrom'), t('filters.priceTo')]}
               className="py-2"
             />
             <div className="flex justify-between text-[0.75rem] tabular-nums text-ink-3">
@@ -169,7 +171,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                         : 'border-line text-ink-2 hover:border-monad/60 hover:text-monad-mist',
                     )}
                   >
-                    {r.toFixed(1)}
+                    {conUnDecimal(r)}
                   </button>
                 );
               })}

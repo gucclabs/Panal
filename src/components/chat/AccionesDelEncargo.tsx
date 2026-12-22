@@ -18,7 +18,7 @@ import { useReadContract } from 'wagmi';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ResultDialog from '@/components/dashboard/ResultDialog';
 import TxProgress from '@/components/dashboard/TxProgress';
-import { formatMonEs } from '@/components/dashboard/data';
+import { formatImporte } from '@/components/dashboard/data';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { useContractAction, type ContractActionRequest } from '@/hooks/useContractAction';
 import { useAccesoEnDisputa } from '@/hooks/useAccesoEnDisputa';
@@ -157,7 +157,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
               ) : (
                 <div className="flex flex-col gap-4">
                   <div className="pozo p-4 text-[0.875rem] tabular-nums text-ink-2">
-                    {t('tasks.escrowAmount')}: {formatMonEs(enUnidades(tarea.amountWei, tarea.currency))}{' '}
+                    {t('tasks.escrowAmount')}: {formatImporte(enUnidades(tarea.amountWei, tarea.currency))}{' '}
                     {currencySymbol(tarea.currency)}
                   </div>
 

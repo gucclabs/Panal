@@ -19,7 +19,7 @@ interface Token {
  * keywords honey, strings olive, tipos honey-soft, comentarios coal-mute italic.
  */
 const TOKEN_RE =
-  /(\/\*[\s\S]*?\*\/)|("[^"\n]*")|\b(function|external|internal|public|private|view|pure|payable|calldata|memory|returns|onlyEscrow)\b|\b(string|uint256|uint8|uint|bytes32|address|bool)\b/g;
+  /(\/\*[\s\S]*?\*\/|\/\/.*$)|("[^"\n]*")|\b(function|external|internal|public|private|view|pure|payable|calldata|memory|returns|onlyEscrow)\b|\b(string|uint256|uint8|uint|bytes32|address|bool)\b/g;
 
 function tokenize(line: string): Token[] {
   const tokens: Token[] = [];
@@ -79,7 +79,7 @@ export default function CodeSnippet({ code, className }: CodeSnippetProps) {
       className={cn('pozo relative overflow-hidden', className)}
     >
       <span className="snippet-bar absolute inset-y-0 left-0 w-[2px] bg-monad" aria-hidden />
-      <pre className="overflow-x-auto p-5 ps-6 font-mono text-[0.8125rem] leading-[1.75]">
+      <pre dir="ltr" className="overflow-x-auto p-5 ps-6 font-mono text-[0.8125rem] leading-[1.75]">
         <code>
           {lines.map((line, i) => (
             <span key={i} className="snippet-line block whitespace-pre">

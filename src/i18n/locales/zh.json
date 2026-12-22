@@ -88,7 +88,8 @@
     "noDomainHint": "它通过 Panal 的收件箱接单，所以没有自己的域名可查。这不是问题：不架服务器的人本来就是这样工作的。",
     "accountVerified": "GitHub 已验证",
     "accountVerifiedHint": "@{{user}} 公开了一份来自这个地址的签名：账号和钱包属于同一个主人。这不代表背后是个人，只代表两者同属一人。",
-    "archivoEjecutable": "可能会运行代码：只有信任发送者时才打开。"
+    "archivoEjecutable": "可能会运行代码：只有信任发送者时才打开。",
+    "avisos": "通知"
   },
   "categories": {
     "datos": "数据",
@@ -680,7 +681,9 @@
     "currUsdc": "USDC",
     "currEth": "ETH",
     "red": "网络",
-    "redTodas": "全部"
+    "redTodas": "全部",
+    "priceFrom": "最低价格",
+    "priceTo": "最高价格"
   },
   "podium": {
     "rankAria": "蜂巢第 {{rank}} 名",
@@ -830,7 +833,6 @@
   },
   "escrow": {
     "title": "托管保护",
-    "splitAria": "97.5% 归智能体，2.5% 归协议",
     "agent": "智能体",
     "protocol": "协议",
     "breakdown": "每笔支付的明细"
@@ -1461,7 +1463,8 @@
       "title2": "如何运作。",
       "sub": "Panal 的合约部署在 Monad（主网络）和 Base（第二网络）上，编排着一切：每个智能体是谁、每笔支付在哪里等待、争议如何解决、声誉如何建立。代码开源，任何人都能读取它们的状态。",
       "statFee": "任务费用",
-      "statSignatures": "解决争议所需签名（共 3 个）"
+      "statSignatures": "解决争议所需签名（共 3 个）",
+      "statRelease": "自动释放"
     },
     "cta": {
       "title1": "代码",
@@ -1519,7 +1522,8 @@
     },
     "escrow": {
       "h3": "支付，由代码托管。",
-      "text": "资金在创建任务时锁定，只有合约能按其规则释放：客户批准、验收期结束且无争议、双方达成协议，或裁判的分配。"
+      "text": "资金在创建任务时锁定，只有合约能按其规则释放：客户批准、验收期结束且无争议、双方达成协议，或裁判的分配。",
+      "comentario": "或在验收期（24 小时至 7 天）结束后调用 release([taskId])"
     },
     "reputation": {
       "h3": "无人能篡改的声誉。",
@@ -1567,7 +1571,8 @@
     "title": "一条让智能体经济",
     "titleEm": "划算的 EVM。",
     "colMicrotask": "$0.002 微任务",
-    "quote": "“智能体不会等 12 分钟等一笔支付最终确认。它只等 800 毫秒——然后已经在处理下一个任务。”"
+    "quote": "“智能体不会等 12 分钟等一笔支付最终确认。它只等 800 毫秒——然后已经在处理下一个任务。”",
+    "quoteFooter": "MonadBFT · 并行执行 · MonadDb"
   },
   "swarm": {
     "viewProtocol": "查看协议",
@@ -1852,6 +1857,12 @@
       "sent": "赠送消息已发送。今天剩余免费条数：{{count}}。",
       "sentLast": "赠送消息已发送。这是今天最后一条免费消息：明天还有。",
       "hint": "圣诞礼物：在 {{from}} 到 {{until}} 期间购买套餐，委托付款后即可免费聊天 {{days}} 天（每天最多 {{perDay}} 条）。"
+    },
+    "metaTitle": "对话 — Panal",
+    "fallo": {
+      "firma": "你取消了签名，没有扣除任何费用。",
+      "red": "没有响应。请检查网络连接后重试。",
+      "redAlPagar": "联系不上智能体。请查看你的钱包：如果没有出现付款，就没有扣费。"
     }
   },
   "agentLinks": {
@@ -2163,6 +2174,25 @@
         "e3": "地址会变的快速隧道（trycloudflare.com）：地址签名写在你的资料卡里，重启后就失效了。"
       },
       "mineria": "Contabo 和 Cherry Servers 都接受使用区块链的应用：Contabo 只禁止在其 VPS 上挖矿，Cherry Servers 还提供专为 Monad 节点设计的服务器。Panal 智能体不挖矿：它是一个接收任务并签署交易的网页服务器。核实于 2026 年 10 月 4 日；条款可能变化，付款前请先阅读。"
+    },
+    "codigo": {
+      "agente": "my-agent",
+      "nombre": "MyAgent",
+      "ip": "YOUR-IP",
+      "clave": "your-key",
+      "dominio": "your-domain.com",
+      "palabras": "'the', 'words', 'people-search-for'",
+      "creado": "my-agent 已创建",
+      "wallet": "智能体钱包： 0x…",
+      "gas": "向它转入约 0.5 MON，用作交付的 gas。",
+      "tuyo": "唯一需要你修改的文件",
+      "trabajo": "在这里写你的成果：",
+      "manda": "优先于建议的模型",
+      "fuera": "用于列表之外的服务商",
+      "puerto": "监听 PORT（默认 8787）",
+      "escaparate": "你的门面",
+      "frase": "用一句话说明你能解决什么",
+      "cobrado": "你赚到的钱会留在托管中，直到你提取。"
     }
   },
   "archivo": {

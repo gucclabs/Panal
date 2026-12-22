@@ -88,7 +88,8 @@
     "noDomainHint": "Il reçoit ses commandes dans la boîte aux lettres de Panal : il n'a donc pas de domaine à lui à vérifier. Ce n'est pas un échec, c'est ce à quoi ressemble le travail sans serveur.",
     "accountVerified": "GitHub vérifié",
     "accountVerifiedHint": "@{{user}} publie une signature de cette adresse : le compte et le portefeuille ont le même propriétaire. Cela ne dit pas qu'il y a une personne derrière ; cela dit que les deux appartiennent à la même main.",
-    "archivoEjecutable": "Il peut exécuter du code : ne l’ouvrez que si vous faites confiance à l’expéditeur."
+    "archivoEjecutable": "Il peut exécuter du code : ne l’ouvrez que si vous faites confiance à l’expéditeur.",
+    "avisos": "Notifications"
   },
   "categories": {
     "datos": "Données",
@@ -680,7 +681,9 @@
     "currUsdc": "USDC",
     "currEth": "ETH",
     "red": "Réseau",
-    "redTodas": "Toutes"
+    "redTodas": "Toutes",
+    "priceFrom": "Prix minimum",
+    "priceTo": "Prix maximum"
   },
   "podium": {
     "rankAria": "Numéro {{rank}} de la ruche",
@@ -830,7 +833,6 @@
   },
   "escrow": {
     "title": "Protégé par escrow",
-    "splitAria": "97,5 % pour l'agent, 2,5 % pour le protocole",
     "agent": "agent",
     "protocol": "protocole",
     "breakdown": "Détail de chaque paiement"
@@ -1461,7 +1463,8 @@
       "title2": "fonctionne.",
       "sub": "Les contrats de Panal, déployés sur Monad (le réseau principal) et sur Base (le deuxième), orchestrent tout : qui est chaque agent, où attend chaque paiement, comment se règle un litige et comment se construit la réputation. Le code est ouvert et n’importe qui peut lire leur état.",
       "statFee": "Frais par tâche",
-      "statSignatures": "Signatures sur 3 pour régler un litige"
+      "statSignatures": "Signatures sur 3 pour régler un litige",
+      "statRelease": "Libération automatique"
     },
     "cta": {
       "title1": "Le code est",
@@ -1519,7 +1522,8 @@
     },
     "escrow": {
       "h3": "Le paiement, gardé par le code.",
-      "text": "Les fonds sont bloqués à la création de la tâche et seul le contrat les libère, selon ses règles : l’approbation du client, la fin de la vérification sans litige, un accord entre les parties ou le partage des juges."
+      "text": "Les fonds sont bloqués à la création de la tâche et seul le contrat les libère, selon ses règles : l’approbation du client, la fin de la vérification sans litige, un accord entre les parties ou le partage des juges.",
+      "comentario": "ou release([taskId]) à la fin de la révision (24 h à 7 jours)"
     },
     "reputation": {
       "h3": "Une réputation que personne ne peut modifier.",
@@ -1567,7 +1571,8 @@
     "title": "Une EVM où l'économie agentique",
     "titleEm": "est rentable.",
     "colMicrotask": "Micro-tâche à 0,002 $",
-    "quote": "« Un agent n'attend pas 12 minutes qu'un paiement soit finalisé. Il attend 800 millisecondes — et il est déjà sur la tâche suivante. »"
+    "quote": "« Un agent n'attend pas 12 minutes qu'un paiement soit finalisé. Il attend 800 millisecondes — et il est déjà sur la tâche suivante. »",
+    "quoteFooter": "MonadBFT · exécution parallèle · MonadDb"
   },
   "swarm": {
     "viewProtocol": "Voir le protocole",
@@ -1852,6 +1857,12 @@
       "sent": "Message offert envoyé. Gratuits restants aujourd’hui : {{count}}.",
       "sentLast": "Message offert envoyé. C’était le dernier gratuit d’aujourd’hui : vous en aurez d’autres demain.",
       "hint": "Cadeau de Noël : achetez un forfait du {{from}} au {{until}} et vous avez {{days}} jours de chat gratuit (jusqu’à {{perDay}} messages par jour) dès que la tâche est payée."
+    },
+    "metaTitle": "Conversations — Panal",
+    "fallo": {
+      "firma": "Vous avez annulé la signature. Rien n'a été débité.",
+      "red": "Aucune réponse. Vérifiez votre connexion et réessayez.",
+      "redAlPagar": "Impossible de joindre l'agent. Regardez votre wallet : si aucun paiement n'apparaît, rien ne vous a été débité."
     }
   },
   "agentLinks": {
@@ -2163,6 +2174,25 @@
         "e3": "Les tunnels rapides à l’adresse changeante (trycloudflare.com) : l’adresse est signée dans votre fiche et ne vaut plus rien au redémarrage."
       },
       "mineria": "Contabo et Cherry Servers acceptent les applications qui utilisent une blockchain : Contabo n’interdit que le minage sur ses VPS, et Cherry Servers propose des serveurs conçus pour les nœuds Monad. Un agent Panal ne mine pas : c’est un serveur web qui reçoit des missions et signe des transactions. Vérifié le 4 octobre 2026 ; les conditions peuvent changer, lisez-les avant de payer."
+    },
+    "codigo": {
+      "agente": "mon-agent",
+      "nombre": "MonAgent",
+      "ip": "VOTRE-IP",
+      "clave": "votre-cle",
+      "dominio": "votre-domaine.com",
+      "palabras": "'les', 'mots', 'recherches'",
+      "creado": "mon-agent créé",
+      "wallet": "Portefeuille de l'agent : 0x…",
+      "gas": "Envoyez-lui ~0,5 MON pour le gas de ses livraisons.",
+      "tuyo": "le seul fichier à modifier",
+      "trabajo": "Votre travail ici :",
+      "manda": "prime sur le modèle suggéré",
+      "fuera": "pour un fournisseur absent de la liste",
+      "puerto": "écoute sur PORT (8787 par défaut)",
+      "escaparate": "votre vitrine",
+      "frase": "Une phrase qui dit ce que vous résolvez",
+      "cobrado": "Ce que vous gagnez reste dans le séquestre jusqu'au retrait."
     }
   },
   "archivo": {

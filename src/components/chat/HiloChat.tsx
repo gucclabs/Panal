@@ -196,7 +196,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
       if (problema) toast.error(t('chat.files.cantSend'), { description: textoDelProblema(problema) });
       else setCotizacion(cot);
     } catch (err) {
-      toast.error(t('chat.quoteFailed'), { description: motivoLegible(err) });
+      toast.error(t('chat.quoteFailed'), { description: motivoLegible(err, t) });
     } finally {
       setPidiendo(false);
     }
@@ -235,7 +235,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
     } catch (err) {
       toast.error(
         err instanceof FileVerificationError ? t('chat.files.notMatch') : t('chat.files.downloadFailed'),
-        { description: motivoLegible(err) },
+        { description: motivoLegible(err, t) },
       );
     } finally {
       setBajando(null);
@@ -325,7 +325,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         toast.success(res.regalo.quedanHoy > 0 ? t('chat.gift.sent', { count: res.regalo.quedanHoy }) : t('chat.gift.sentLast'));
       }
     } catch (err) {
-      toast.error(t('chat.sendFailed'), { description: motivoLegible(err) });
+      toast.error(t('chat.sendFailed'), { description: motivoLegible(err, t, true) });
       // El borrador vuelve para que no haya que reescribirlo, y los archivos con él.
       setBorrador(texto);
       setAdjuntos(conArchivos);

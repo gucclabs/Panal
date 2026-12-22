@@ -33,6 +33,7 @@ import {
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { usePanalAgents, isOnchainAgent } from '@/hooks/usePanalAgents';
 import { useMyTasks } from '@/hooks/useMyTasks';
+import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 import { useWallet } from '@/hooks/useWallet';
 import { currencySymbol } from '@/contracts/config';
 import Celda from '@/components/piezas/Celda';
@@ -50,6 +51,7 @@ function haceCuanto(cuando: number, t: (k: string, o?: Record<string, unknown>) 
 
 export default function Chats() {
   const { t } = useTranslation();
+  useTituloDePagina('chat.metaTitle');
   const { address, connected, connecting, connect } = useWallet();
   const { agents, loading: cargandoAgentes } = usePanalAgents();
   const { tasks, loading: cargandoTareas } = useMyTasks();

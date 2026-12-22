@@ -335,18 +335,20 @@ export function esDeRegalo(c: X402Accept | null | undefined): boolean {
 }
 
 /**
- * Traduce un fallo de x402 a algo que una persona pueda leer.
+ * Traduce un fallo de x402 a algo que una persona pueda leer, en su idioma.
  *
  * El mensaje crudo del SDK está escrito para quien programa un agente. Aquí
  * lo lee alguien que acaba de perder un mensaje y quiere saber si le han
  * cobrado —que es siempre la primera pregunta.
+ *
+ * `pagando`: si se cortó al mandar el mensaje, el pago pudo salir (en MON sale
+ * antes de preguntar) y solo la wallet lo sabe. Al pedir el precio o al bajar
+ * un archivo no se paga nada.
  */
-export function motivoLegible(err: unknown): string {
+export function motivoLegible(err: unknown, t: (clave: string) => string, pagando = false): string {
   if (err instanceof X402Error) return err.message;
   const msg = err instanceof Error ? err.message : String(err);
-  if (/user rejected|rechaz/i.test(msg)) return 'Has cancelado la firma. No se ha cobrado nada.';
-  if (/fetch|network|failed to fetch/i.test(msg)) {
-    return 'No se pudo hablar con el agente. Si no llegó a responder, no se ha cobrado nada.';
-  }
+  if (/user rejected|rechaz/i.test(msg)) return t('chat.fallo.firma');
+  if (/fetch|network|timeout|timed out|aborted/i.test(msg)) return t(pagando ? 'chat.fallo.redAlPagar' : 'chat.fallo.red');
   return sinNombresInternos(msg);
 }

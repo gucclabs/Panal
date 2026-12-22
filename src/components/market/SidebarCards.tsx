@@ -11,7 +11,10 @@ import { badges } from '@/components/market/detail-data';
 import type { Agent } from '@/data/agents';
 import { marcaDe, simboloDe } from '@/hooks/usePanalAgents';
 import { enElMercado, formatMon, formatRating } from '@/data/agents';
+import { FEE_BPS_V2_5 } from '@panal/sdk';
+import { V2_5_ENABLED } from '@/contracts/config';
 import { ESCROW_AUTO_RELEASE_H, PROTOCOL_FEE } from '@/data/protocol';
+import { numero } from '@/lib/numeros';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 
 /** Insignias hexagonales del agente (agente.md Tab Resumen, columna lateral). */
@@ -40,12 +43,16 @@ export function InsigniasCard({ agent }: { agent: Agent }) {
 }
 
 /**
- * Card "Protegido por escrow" (agente.md S4): desglose 97.5/2.5 con barra
- * dividida y auto-release 72h con mini-timeline.
+ * Card "Protegido por escrow" (agente.md S4): lo que se lleva quien trabaja y
+ * lo que se queda el protocolo, con barra dividida, y el recorrido del encargo.
+ * La comisión depende de la moneda: en $PANAL es menor.
  */
-export function EscrowCard() {
+export function EscrowCard({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
-  const agentPct = (1 - PROTOCOL_FEE) * 100;
+  const feePct = V2_5_ENABLED
+    ? (simboloDe(agent) === '$PANAL' ? FEE_BPS_V2_5.panal : FEE_BPS_V2_5.resto) / 100
+    : PROTOCOL_FEE * 100;
+  const agentPct = 100 - feePct;
   return (
     <FadeUp y={20} delay={0.05} className="tarjeta p-5">
       <div className="flex items-center gap-3">
@@ -61,8 +68,7 @@ export function EscrowCard() {
         whileInView="visto"
         viewport={{ once: true }}
         className="mt-4 flex h-2.5 overflow-hidden rounded-full"
-        role="img"
-        aria-label={t('escrow.splitAria')}
+        aria-hidden
       >
         <motion.div
           className="bg-monad rtl:!origin-right"
@@ -73,10 +79,10 @@ export function EscrowCard() {
       </motion.div>
       <div className="mt-2 flex justify-between text-[0.75rem] text-ink-3">
         <span>
-          <span className="font-semibold text-monad-mist">97,5%</span> {t('escrow.agent')}
+          <span className="font-semibold text-monad-mist">{numero(agentPct)}%</span> {t('escrow.agent')}
         </span>
         <span>
-          <span className="text-ink-2">2,5%</span> {t('escrow.protocol')}
+          <span className="text-ink-2">{numero(feePct)}%</span> {t('escrow.protocol')}
         </span>
       </div>
 

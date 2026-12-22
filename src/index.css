@@ -944,6 +944,21 @@ body, #root { overflow-x: clip; }
   font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', 'Inter', system-ui, sans-serif;
   line-height: 2;
 }
+/* El código, siempre en la suya: las reglas de arriba valen para cada elemento
+   y se la quitaban, y sin ancho fijo las columnas no cuadran. Sus comentarios
+   sí van en el idioma: lo que JetBrains Mono no tiene lo pone la que sigue. */
+:lang(zh) pre,
+:lang(zh) pre *,
+:lang(hi) pre,
+:lang(hi) pre *,
+:lang(ar) pre,
+:lang(ar) pre *,
+:lang(bn) pre,
+:lang(bn) pre *,
+:lang(ur) pre,
+:lang(ur) pre * {
+  font-family: 'JetBrains Mono', 'Noto Sans SC', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Arabic', ui-monospace, monospace;
+}
 /* El Nastaliq es mucho más alto que las letras latinas: al tamaño de los
    titulares grandes, el de la portada (tres líneas) llenaba la pantalla y se
    montaba sobre el logo. Más pequeño y con aire entre líneas. */

@@ -39,7 +39,7 @@ import {
 } from '@/contracts/config';
 import { panalEscrowAbi } from '@/contracts/abis';
 import { escrowDe } from '@/lib/escrow';
-import { formatMonEs } from './data';
+import { formatImporte } from './data';
 
 /** La etiqueta de cada moneda. */
 const ETIQUETA: Record<SimboloMoneda | 'ETH', string> = {
@@ -81,7 +81,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
           {p.version === 'v2' && ` · ${t('payments.escrowAnterior')}`}
         </p>
         <p className={cn('mt-0.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
-          {pendingNum === null ? '…' : formatMonEs(pendingNum)}
+          {pendingNum === null ? '…' : formatImporte(pendingNum)}
           <span className="ms-1.5 text-[0.6em] font-semibold text-ink-3">{symbol}</span>
         </p>
       </div>
@@ -219,7 +219,7 @@ export default function PaymentsSection() {
         <div>
           <p className="eyebrow text-ink-3">{t('payments.pending')}</p>
           <p className="mt-1 tabular-nums text-[2rem] font-medium leading-none text-ink">
-            {pendingMon === null ? '…' : formatMonEs(pendingMon)}
+            {pendingMon === null ? '…' : formatImporte(pendingMon)}
             <span className="ms-1.5 text-[0.5em] text-ink-3">MON</span>
           </p>
           <p className="mt-2 text-[0.8125rem] text-ink-3">{t('payments.pendingHint')}</p>
@@ -299,7 +299,7 @@ export default function PaymentsSection() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span className="font-display text-[1rem] font-bold tabular-nums text-olive">
-                      +{formatMonEs(enUnidades(w.amountWei, w.token))} {currencySymbol(w.token)}
+                      +{formatImporte(enUnidades(w.amountWei, w.token))} {currencySymbol(w.token)}
                     </span>
                     <TxHash hash={w.txHash} className="text-[0.6875rem]" />
                   </div>

@@ -43,13 +43,10 @@ import {
   activeChain,
 } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
+import { compacto, numero } from '@/lib/numeros';
 import Celda from '@/components/piezas/Celda';
 
 const DECIMALS_FALLBACK = 18;
-
-const full = (n: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(n);
-const compact = (n: number) =>
-  new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
 
 /** Lecturas on-chain compartidas por las secciones de la página. */
 function usePanalToken() {
@@ -257,7 +254,7 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
                   <p className="text-[0.875rem] tabular-nums text-coal-mute">
                     {t('token.yourBalance')}:{' '}
                     <span className="text-[1.05rem] font-semibold text-monad-mist">
-                      {token.balance !== undefined ? `${compact(token.balance)} $PANAL` : '…'}
+                      {token.balance !== undefined ? `${compacto(token.balance)} $PANAL` : '…'}
                     </span>
                   </p>
                 ) : (
@@ -364,7 +361,7 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
 
         <Reveal delay={0.1} className="mt-8 flex flex-col items-center gap-3">
           <span className="font-display font-bold leading-none tracking-[-0.02em] text-monad-mist" style={{ fontSize: 'clamp(2.75rem, 8vw, 5.5rem)' }}>
-            {token.supply !== undefined ? full(token.supply) : '…'}
+            {token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}
           </span>
           <span className="rotulo">{t('tokenPage.supply.totalLabel')}</span>
           <a

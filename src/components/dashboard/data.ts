@@ -4,20 +4,15 @@
  * PanalRegistry, PanalReputation) vía los hooks de src/hooks.
  */
 
+import { importe } from '@/lib/numeros';
+
 export type Perspective = 'proveedor' | 'cliente';
 
 /* ---------- Formatters ---------- */
 
-const nfES2 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/** 1284.5 → "1.284,50" (texto corrido es-ES) */
-export function formatMonEs(n: number): string {
-  return nfES2.format(n);
-}
-
-/** 4.9 → "4,9" */
-export function formatRatingEs(r: number): string {
-  return r.toFixed(1).replace('.', ',');
+/** 1284.5 → «1.284,50» en español, «1,284.50» en inglés */
+export function formatImporte(n: number): string {
+  return importe(n, 2, 4);
 }
 
 /* ---------- Serie temporal real (gasto acumulado del cliente) ---------- */

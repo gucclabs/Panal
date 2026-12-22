@@ -9,6 +9,7 @@ import LiveDot from '@/components/LiveDot';
 import TxHash from '@/components/TxHash';
 import type { ContractInfo } from '@/data/protocol';
 import { CONTRACTS } from '@/data/protocol';
+import { enSuDireccion } from '@/lib/enSuDireccion';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 
@@ -24,6 +25,8 @@ interface DeepDiveCopy {
   text: string;
   bullets: string[];
   snippet: string;
+  /** Clave i18n del comentario que acaba la línea, si lo lleva. */
+  comentario?: string;
 }
 
 /**
@@ -45,7 +48,8 @@ const DEEP_DIVE_COPY: Partial<Record<ContractInfo['id'], DeepDiveCopy>> = {
     h3: 'deepdive.escrow.h3',
     text: 'deepdive.escrow.text',
     bullets: [],
-    snippet: 'function approveAndRelease(uint256 taskId, uint8 rating) external; // o release([taskId]) al acabar la revisión (24 h a 7 días)',
+    snippet: 'function approveAndRelease(uint256 taskId, uint8 rating) external;',
+    comentario: 'deepdive.escrow.comentario',
   },
   reputation: {
     h3: 'deepdive.reputation.h3',
@@ -278,7 +282,7 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
           </>
         )}
 
-        <CodeSnippet code={copy.snippet} className="mt-8 w-full max-w-xl" />
+        <CodeSnippet code={copy.comentario ? `${copy.snippet} // ${enSuDireccion(t(copy.comentario))}` : copy.snippet} className="mt-8 w-full max-w-xl" />
       </Reveal>
     </article>
   );

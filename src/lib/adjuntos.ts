@@ -34,6 +34,7 @@
  */
 
 import { keccak256 } from 'viem';
+import { conUnDecimal } from '@/lib/numeros';
 import { sanitizeFileName } from './deliveredFiles';
 
 /** Cabecera del bloque. Lleva versión porque el formato se ancla en la cadena. */
@@ -141,5 +142,5 @@ export function appendAttachmentsManifest(brief: string, adjuntos: AdjuntoAnunci
 export function tamanoLegible(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${conUnDecimal(bytes / (1024 * 1024))} MB`;
 }

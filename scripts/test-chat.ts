@@ -78,10 +78,15 @@ check(
   'una tarjeta que cobra a otra dirección que la del registro, tampoco',
   (await leerCobroPorLlamada(AGENTE, '0x0000000000000000000000000000000000000001')) === null,
 );
-check(
-  'y un mensaje de error se traduce a algo legible',
-  motivoLegible(new X402Error('La cotización caduca de inmediato: pide otra.')).length > 10,
-);
+{
+  // Aquí `t` devuelve la clave: lo que se mira es qué frase se elige.
+  const t = (clave: string): string => clave;
+  check('un fallo del agente se enseña tal cual', motivoLegible(new X402Error('La cotización caduca de inmediato: pide otra.'), t).includes('caduca'));
+  check('cancelar la firma se dice en el idioma de la página', motivoLegible(new Error('User rejected the request.'), t, true) === 'chat.fallo.firma');
+  check('un corte al pagar manda a mirar la wallet', motivoLegible(new TypeError('Failed to fetch'), t, true) === 'chat.fallo.redAlPagar');
+  check('y también si se agota la espera', motivoLegible(new Error('The operation was aborted due to timeout'), t, true) === 'chat.fallo.redAlPagar');
+  check('un corte al pedir el precio no habla de cobros', motivoLegible(new TypeError('Failed to fetch'), t) === 'chat.fallo.red');
+}
 
 console.log('\n── El chat de regalo que anuncia la ficha ──\n');
 

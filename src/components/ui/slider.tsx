@@ -11,8 +11,12 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  nombres,
   ...props
-}: React.ComponentProps<typeof SliderPrimitive.Root>) {
+}: React.ComponentProps<typeof SliderPrimitive.Root> & {
+  /** El nombre de cada tirador: sin él, Radix los llama «Minimum» y «Maximum». */
+  nombres?: string[]
+}) {
   const _values = React.useMemo(
     () =>
       Array.isArray(value)
@@ -53,6 +57,7 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
+          aria-label={nombres?.[index]}
           className="border-monad ring-ring/40 block size-5 shrink-0 rounded-full border-[3px] bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />
       ))}

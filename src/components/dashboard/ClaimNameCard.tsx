@@ -128,7 +128,7 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
             aria-label={t('ownAgent.name.title')}
             aria-invalid={Boolean(motivo) || libre === false}
             className="min-w-0 flex-1 bg-transparent tabular-nums text-[0.875rem] text-ink outline-none"
-            placeholder="traductor"
+            placeholder={t('guia.movil.nombreHueco')}
           />
           {consultable && mirando && <Loader2 size={14} className="shrink-0 animate-spin text-ink-3" aria-hidden />}
           {consultable && !mirando && libre === true && (

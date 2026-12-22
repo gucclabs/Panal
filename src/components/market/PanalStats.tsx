@@ -21,9 +21,7 @@ import { useIndexStats } from '@/lib/indexer';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
 import { enElMercado } from '@/data/agents';
-
-const compacto = (n: number): string =>
-  new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 }).format(n);
+import { compacto } from '@/lib/numeros';
 
 /** Suma un campo en wei de una serie de días, sin perder precisión por el camino. */
 function sumaWei(dias: { panalMoved: string }[]): number {

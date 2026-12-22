@@ -33,9 +33,10 @@ import {
 } from '@/contracts/config';
 import { panalEscrowV2Abi } from '@/contracts/abis';
 import { DISPUTA_CADUCA_S, etiquetaTarea, idEnLaCadena, llamadaDeEscrow } from '@/lib/escrow';
-import { formatMonEs } from './data';
+import { formatImporte } from './data';
 import PruebasDeLaDisputa from './PruebasDeLaDisputa';
 import { esDelTablon } from '@/lib/tablonReglas';
+import { conUnDecimal } from '@/lib/numeros';
 
 function DisputeEntry({
   task,
@@ -134,7 +135,7 @@ function DisputeEntry({
                 una disputa por 100 $PANAL se anunciaba como 100 MON: en la pantalla
                 donde se discute cuanto dinero hay en juego. */}
             <span className="font-display font-bold tabular-nums text-ink">
-              {formatMonEs(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaTarea)}
+              {formatImporte(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaTarea)}
             </span>
             {t('dash.dispute.locked')}
           </div>
@@ -176,7 +177,7 @@ function DisputeEntry({
                 ? '…'
                 : passed
                   ? t('dashReal.dispute.timeoutPassed')
-                  : t('dashReal.dispute.daysLeft', { days: daysLeft.toFixed(1) })}
+                  : t('dashReal.dispute.daysLeft', { days: conUnDecimal(daysLeft) })}
             </p>
           </div>
           {(passed || falloCumplible === true) &&

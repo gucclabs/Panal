@@ -102,7 +102,7 @@ export default function Footer() {
         {/* Fila superior: wordmark + newsletter */}
         <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-5">
-            <Link to="/" className="flex items-center gap-4" aria-label="Panal — inicio">
+            <Link to="/" className="flex items-center gap-4" aria-label={t('nav.homeAria')}>
               {/* El logo de verdad, el mismo archivo que la barra de arriba: aquí
                   había otro dibujado a mano, con el borde de miel y el hexágono
                   de dentro centrado y más grande, que no es el de Panal. */}

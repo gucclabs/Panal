@@ -86,6 +86,7 @@ import {
   simboloEn,
 } from '@/contracts/config';
 import { DISPUTA_CADUCA_S, idEnLaCadena, numeroVisible, type VersionEscrow } from '@/lib/escrow';
+import { conUnDecimal } from '@/lib/numeros';
 import { cn } from '@/lib/utils';
 
 /**
@@ -580,7 +581,7 @@ function DisputeRow({
         <div className={`px-4 py-3 ${urgent ? 'tarjeta-terra' : 'pozo'}`}>
           <p className="eyebrow text-ink-3">{t('dashReal.arbitration.deadline')}</p>
           <p className={`mt-1 tabular-nums text-[1.0625rem] ${urgent ? 'text-terra' : 'text-ink'}`}>
-            {daysLeft === null ? '…' : t('dashReal.dispute.daysLeft', { days: daysLeft.toFixed(1) })}
+            {daysLeft === null ? '…' : t('dashReal.dispute.daysLeft', { days: conUnDecimal(daysLeft) })}
           </p>
           {urgent && (
             <p className="mt-1 flex items-center gap-1 text-[0.75rem] text-terra">
@@ -713,7 +714,7 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
         {st ? (
           <p className="mt-1 text-[0.75rem] text-ink-2">
             {st.avgRating !== null
-              ? t('dashReal.arbitration.statsServicio', { tareas: st.tasks, nota: st.avgRating.toFixed(1), disputas: st.disputes ?? 0 })
+              ? t('dashReal.arbitration.statsServicio', { tareas: st.tasks, nota: conUnDecimal(st.avgRating), disputas: st.disputes ?? 0 })
               : t('dashReal.arbitration.statsSinNota', { tareas: st.tasks, disputas: st.disputes ?? 0 })}
           </p>
         ) : (
