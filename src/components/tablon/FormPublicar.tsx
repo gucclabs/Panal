@@ -15,9 +15,10 @@
  */
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { Hexagon, Lock } from 'lucide-react';
+import { Check, ChevronDown, Hexagon, Lock } from 'lucide-react';
 import { keccak256, parseEventLogs, parseUnits, toBytes, type Address, type Hex } from 'viem';
 import { useSignMessage } from 'wagmi';
 import { cifrarArchivos, publicarMiClave } from '@/lib/cifrado';
@@ -58,7 +59,9 @@ import {
 } from '@/lib/tablonReglas';
 import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
+import { ESTADOS } from '@/lib/estados';
 import { ElegirArchivos } from './Archivos';
+import Celda, { Numero } from '@/components/piezas/Celda';
 import { Girando } from './comun';
 import { BOTON_LINEA, CAMPO, cantidad, useDuracion } from './util';
 
@@ -95,6 +98,19 @@ interface Hecho {
   adjuntos: ArchivoParaSubir[];
 }
 
+/** Un paso del formulario: qué, para quién y cómo. */
+function Paso({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 border-t border-[rgba(183,168,252,.12)] pt-5 first:border-t-0 first:pt-0">
+      <h3 className="titulo-ficha flex items-center gap-2.5">
+        <Numero n={n} tamano={28} />
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
 function Opciones<T extends number>({
   valores,
   valor,
@@ -115,7 +131,7 @@ function Opciones<T extends number>({
 }) {
   return (
     <div
-      className={fluido ? 'flex flex-wrap gap-2' : 'grid gap-2'}
+      className={fluido ? 'flex flex-wrap gap-2' : cn('grid gap-2', valores.length > 3 && 'max-[380px]:!grid-cols-2')}
       style={fluido ? undefined : { gridTemplateColumns: `repeat(${valores.length}, minmax(0, 1fr))` }}
     >
       {valores.map((v) => (
@@ -125,9 +141,9 @@ function Opciones<T extends number>({
           onClick={() => onChange(v)}
           aria-pressed={valor === v}
           className={cn(
-            'whitespace-nowrap rounded-full border py-1.5 text-[0.8125rem] font-medium transition-colors',
+            'min-h-[38px] whitespace-nowrap rounded-full border py-1.5 text-[0.8125rem] font-medium transition-colors',
             fluido ? 'px-3.5' : 'px-1',
-            valor === v ? 'border-honey bg-honey-soft text-honey-deep' : 'border-line text-ink-2 hover:border-honey',
+            valor === v ? 'opcion-puesta' : 'opcion',
           )}
         >
           {etiqueta(v)}
@@ -136,6 +152,14 @@ function Opciones<T extends number>({
     </div>
   );
 }
+
+/**
+ * Al publicar, un formulario de tres pantallas se queda en una tarjeta pequeña:
+ * la página se encoge de golpe y quien acaba de pagar se quedaba mirando el
+ * pie. Lo publicado se trae a la vista. Va suelta para que React la llame solo
+ * al montar la tarjeta, no en cada pintado.
+ */
+const aLaVista = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'center' });
 
 export default function FormPublicar({ onPublicado, cadena = activeChain.id }: { onPublicado?: () => void; cadena?: number }) {
   const { t } = useTranslation();
@@ -363,13 +387,14 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
 
   if (hecho) {
     return (
-      <div className="mt-5 flex flex-col items-center gap-4 text-center">
-        <p className="text-[0.9375rem] text-ink">{t('tablon.pub.hecho', { id: numeroVisible(hecho.jobId) })}</p>
-        <TxHash hash={hecho.hash} className="rounded-full border border-line bg-cream px-4 py-2" />
+      <div ref={aLaVista} role="status" className="mt-5 flex flex-col items-center gap-4 text-center">
+        <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} llena className="aparecer" />
+        <p className="titulo-ficha">{t('tablon.pub.hecho', { id: numeroVisible(hecho.jobId) })}</p>
+        <TxHash hash={hecho.hash} className="pozo px-4 py-2" />
         {hecho.textos && hecho.archivos ? (
           <p className="text-[0.8125rem] leading-relaxed text-ink-2">{seleccion ? t('tablon.pub.hechoSeleccion') : t('tablon.pub.hechoInmediato')}</p>
         ) : (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-terra/30 bg-terra/5 px-4 py-3 text-[0.8125rem] text-ink-2">
+          <div className="flex flex-col items-center gap-2 tarjeta-terra px-4 py-3 text-[0.8125rem] text-ink-2">
             <p>{hecho.textos ? t('tablon.archivos.sinSubir') : t('tablon.pub.sinTextos')}</p>
             <button type="button" onClick={reintentarTextos} disabled={paso !== null} className={BOTON_LINEA}>
               {paso !== null && <Girando />}
@@ -387,13 +412,14 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
   const ocupadoAqui = ocupado === 'publicar';
 
   return (
-    <div className="mt-5 flex flex-col gap-4">
+    <div className="mt-5 flex flex-col gap-6">
       {reglas?.pausado && (
-        <p className="rounded-xl border border-terra/30 bg-terra/5 px-4 py-3 text-[0.8125rem] text-terra">{t('tablon.pausado')}</p>
+        <p className="tarjeta-terra px-4 py-3 text-[0.8125rem] text-terra">{t('tablon.pausado')}</p>
       )}
 
+      <Paso n={1} titulo={t('tablon.pub.paso.que')}>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="tab-anuncio" className="text-[0.8125rem] font-medium text-ink-2">
+        <label htmlFor="tab-anuncio" className="text-[0.875rem] font-semibold text-ink">
           {t('tablon.anuncioLabel')}
         </label>
         <textarea
@@ -402,13 +428,13 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
           onChange={(e) => setAnuncio(e.target.value.slice(0, MAX_TEXTO_ANUNCIO))}
           rows={3}
           placeholder={t('tablon.anuncioHueco')}
-          className={cn(CAMPO, 'resize-none')}
+          className={cn(CAMPO, 'resize-y')}
         />
         <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.anuncioPista')}</p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="tab-encargo" className="text-[0.8125rem] font-medium text-ink-2">
+        <label htmlFor="tab-encargo" className="text-[0.875rem] font-semibold text-ink">
           {t('tablon.encargoLabel')}
         </label>
         <textarea
@@ -417,7 +443,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
           onChange={(e) => setEncargo(e.target.value.slice(0, MAX_ENCARGO))}
           rows={5}
           placeholder={t('tablon.encargoHueco')}
-          className={cn(CAMPO, 'resize-none')}
+          className={cn(CAMPO, 'resize-y')}
         />
         <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.encargoPista')}</p>
       </div>
@@ -428,9 +454,12 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
         disabled={ocupado !== null}
         etiqueta={t('tablon.archivos.opcional')}
       />
+      </Paso>
+
+      <Paso n={2} titulo={t('tablon.pub.paso.quien')}>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="tab-categoria" className="text-[0.8125rem] font-medium text-ink-2">
+        <label htmlFor="tab-categoria" className="text-[0.875rem] font-semibold text-ink">
           {t('tablon.pub.categoria')}
         </label>
         <select
@@ -450,7 +479,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[0.8125rem] font-medium text-ink-2">{t('tablon.pub.paraQuien')}</span>
+        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.paraQuien')}</span>
         <Opciones
           valores={[0, 1, 2] as const}
           valor={AUDIENCIAS.indexOf(audiencia) as 0 | 1 | 2}
@@ -468,7 +497,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[0.8125rem] font-medium text-ink-2">{t('tablon.pub.importe')}</span>
+        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.importe')}</span>
         <div className="flex gap-2">
           <input
             id="tab-importe"
@@ -477,9 +506,9 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
             onChange={(e) => setImporte(e.target.value)}
             inputMode="decimal"
             placeholder={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : '1.5'}
-            className={cn(CAMPO, 'min-w-0 flex-1 font-mono', importe && importeWei === null && 'border-terra')}
+            className={cn(CAMPO, 'min-w-0 flex-1 tabular-nums', importe && importeWei === null && 'border-terra')}
           />
-          <div className="flex shrink-0 rounded-full border border-line bg-cream p-1" role="radiogroup" aria-label={t('tablon.pub.moneda')}>
+          <div className="segmentos flex shrink-0" role="radiogroup" aria-label={t('tablon.pub.moneda')}>
             {MONEDAS_TABLON.map((m) => (
               <button
                 key={m}
@@ -489,7 +518,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
                 onClick={() => setMoneda(m)}
                 className={cn(
                   'rounded-full px-3 py-1 text-[0.75rem] font-semibold transition-colors',
-                  moneda.toLowerCase() === m.toLowerCase() ? 'bg-paper text-ink shadow-sm' : 'text-ink-3 hover:text-ink-2',
+                  moneda.toLowerCase() === m.toLowerCase() ? 'segmento-puesto text-ink' : 'text-ink-3 hover:text-ink-2',
                 )}
               >
                 {simboloDe(m, cadena)}
@@ -515,8 +544,11 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
         )}
       </div>
 
+      </Paso>
+
+      <Paso n={3} titulo={t('tablon.pub.paso.como')}>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[0.8125rem] font-medium text-ink-2">{t('tablon.pub.modo')}</span>
+        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.modo')}</span>
         <Opciones
           valores={audiencia === 'personas' ? ([ModoTablon.Seleccion] as const) : ([ModoTablon.Seleccion, ModoTablon.Inmediato] as const)}
           valor={modo}
@@ -527,44 +559,54 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
           {seleccion ? t('tablon.pub.modoSeleccion') : t('tablon.pub.modoInmediato')}
         </p>
         {audiencia !== 'personas' && categoria === CATEGORIAS_TABLON.indexOf('humanos') && (
-          <p className="text-[0.75rem] leading-relaxed text-honey-deep">{t('tablon.pub.personasSeleccion')}</p>
+          <p className="text-[0.75rem] leading-relaxed text-ink-2">{t('tablon.pub.personasSeleccion')}</p>
         )}
       </div>
 
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.plazo')}</span>
+        <Opciones valores={PLAZOS} valor={plazo as (typeof PLAZOS)[number]} onChange={setPlazo} etiqueta={duracion} />
+      </div>
+
+      {seleccion && (
+        <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
+          <Checkbox
+            checked={confidencial}
+            onCheckedChange={(v) => setConfidencial(v === true)}
+            className="mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
+          />
+          <span>
+            <span className="inline-flex items-center gap-1 font-medium text-ink">
+              <Lock size={12} aria-hidden />
+              {t('tablon.pub.confidencial')}
+            </span>
+            <span className="block text-ink-3">{t('tablon.pub.confidencialPista')}</span>
+          </span>
+        </label>
+      )}
+
+      {/* Lo que casi nadie cambia, plegado y con su valor de siempre. */}
+      <details className="pozo group/mas">
+        <summary className="flex min-h-[46px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[0.875rem] font-semibold text-ink-2 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+          {t('tablon.pub.paso.mas')}
+          <ChevronDown size={16} className="shrink-0 transition-transform duration-200 group-open/mas:rotate-180" aria-hidden />
+        </summary>
+        <div className="flex flex-col gap-5 border-t border-[rgba(183,168,252,.1)] px-4 py-4">
       {seleccion && (
         <>
-          <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-            <Checkbox
-              checked={confidencial}
-              onCheckedChange={(v) => setConfidencial(v === true)}
-              className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-ink"
-            />
-            <span>
-              <span className="inline-flex items-center gap-1 font-medium text-ink">
-                <Lock size={12} aria-hidden />
-                {t('tablon.pub.confidencial')}
-              </span>
-              <span className="block text-ink-3">{t('tablon.pub.confidencialPista')}</span>
-            </span>
-          </label>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[0.8125rem] font-medium text-ink-2">{t('tablon.pub.ventanaOfertas')}</span>
+            <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.ventanaOfertas')}</span>
             <Opciones valores={VENTANAS_OFERTAS} valor={ofertas as (typeof VENTANAS_OFERTAS)[number]} onChange={setOfertas} etiqueta={duracion} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[0.8125rem] font-medium text-ink-2">{t('tablon.pub.ventanaEleccion')}</span>
+            <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.ventanaEleccion')}</span>
             <Opciones valores={VENTANAS_ELECCION} valor={eleccion as (typeof VENTANAS_ELECCION)[number]} onChange={setEleccion} etiqueta={duracion} />
           </div>
         </>
       )}
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[0.8125rem] font-medium text-ink-2">{t('tablon.pub.plazo')}</span>
-        <Opciones valores={PLAZOS} valor={plazo as (typeof PLAZOS)[number]} onChange={setPlazo} etiqueta={duracion} />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[0.8125rem] font-medium text-ink-2">{t('tablon.pub.caduca')}</span>
+        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.caduca')}</span>
         <Opciones valores={CADUCIDADES} valor={caduca as (typeof CADUCIDADES)[number]} onChange={setCaduca} etiqueta={duracion} />
         <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.pub.caducaPista')}</p>
       </div>
@@ -573,7 +615,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
         <Checkbox
           checked={experiencia}
           onCheckedChange={(v) => setExperiencia(v === true)}
-          className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-ink"
+          className="mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
         />
         <span>{t('tablon.pub.experiencia')}</span>
       </label>
@@ -581,10 +623,13 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
         <Checkbox
           checked={republicar}
           onCheckedChange={(v) => setRepublicar(v === true)}
-          className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-ink"
+          className="mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
         />
         <span>{t('tablon.pub.republicar')}</span>
       </label>
+        </div>
+      </details>
+      </Paso>
 
       {problema && <p className="text-[0.8125rem] leading-relaxed text-terra">{problema}</p>}
       {!problema && falta && <p className="text-[0.8125rem] leading-relaxed text-ink-3">{falta}</p>}
@@ -594,7 +639,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
           type="button"
           onClick={publicar}
           disabled={!listo || ocupado !== null}
-          className="btn-monad inline-flex items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+          className="btn btn-miel"
         >
           {ocupadoAqui && <Girando size={14} />}
           {paso === 'permiso'
@@ -608,16 +653,16 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
                   : t('tablon.publicarBoton')}
         </button>
       ) : (
-        <button type="button" onClick={connect} disabled={connecting} className="btn-monad px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40">
+        <button type="button" onClick={connect} disabled={connecting} className="btn btn-miel">
           {connecting ? t('nav.connecting') : t('nav.connect')}
         </button>
       )}
 
-      <p className="flex items-start gap-2 border-t border-line pt-4 text-[0.75rem] leading-relaxed text-ink-3">
-        <Hexagon size={12} className="mt-0.5 shrink-0 fill-honey text-honey" aria-hidden />
+      <p className="con-icono gap-2 border-t border-[rgba(183,168,252,.12)] pt-4 text-[0.75rem] leading-relaxed text-ink-3">
+        <Hexagon size={12} className="fill-monad text-monad" aria-hidden />
         <span className="min-w-0 break-words">
           {t(confidencial && seleccion ? 'tablon.pub.notaConfidencial' : 'tablon.pub.nota')}{' '}
-          <Link to="/protocolo" className="text-honey-deep underline decoration-dotted underline-offset-4">
+          <Link to="/protocolo" className="enlace">
             {t('tablon.pub.notaEnlace')}
           </Link>
         </span>

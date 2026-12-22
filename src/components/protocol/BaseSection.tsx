@@ -78,23 +78,23 @@ export default function BaseSection() {
   ];
 
   return (
-    <section id="base" className="scroll-mt-28 border-t border-line bg-cream py-24 md:py-32">
+    <section id="base" className="scroll-mt-28 border-t border-line bg-cream py-16 md:py-24">
       <div className="mx-auto max-w-4xl px-6">
         <SectionHeader
           align="center"
           eyebrow={t('protocolPage.base.eyebrow')}
           title={
             <WordReveal>
-              {t('protocolPage.base.title')} <em className="serif-accent text-honey-deep">{t('protocolPage.base.titleEm')}</em>
+              {t('protocolPage.base.title')} <em className="serif-accent text-monad-mist">{t('protocolPage.base.titleEm')}</em>
             </WordReveal>
           }
         />
         <p className="mx-auto mt-6 max-w-2xl text-center text-[1.0625rem] leading-[1.65] text-ink-2">{t('protocolPage.base.text')}</p>
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-2">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {datos.map((d) => (
-            <div key={d.titulo} className="rounded-2xl border border-[#0052FF]/30 bg-paper p-5">
-              <p className="flex items-center gap-2 font-display text-[1.0625rem] font-semibold text-ink">
+            <div key={d.titulo} className="tarjeta p-5">
+              <p className="flex items-center gap-2 titulo-ficha">
                 <d.icono size={17} className="text-[#8FB0FF]" aria-hidden />
                 {d.titulo}
               </p>
@@ -103,12 +103,12 @@ export default function BaseSection() {
           ))}
         </div>
 
-        <div className="mt-6 rounded-2xl border border-line bg-paper p-5">
-          <p className="font-display text-[1.0625rem] font-semibold text-ink">{t('protocolPage.base.igualT')}</p>
+        <div className="tarjeta mt-4 p-5">
+          <p className="titulo-ficha">{t('protocolPage.base.igualT')}</p>
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{t('protocolPage.base.igual')}</p>
         </div>
 
-        <p className="mt-12 flex items-center justify-center gap-2 text-center font-display text-lg font-semibold text-ink">
+        <p className="mt-10 flex items-center justify-center gap-2 text-center font-display text-lg font-semibold text-ink">
           <InsigniaDeCadena cadena={CADENA_BASE} />
           {t('protocolPage.base.contratos')}
         </p>

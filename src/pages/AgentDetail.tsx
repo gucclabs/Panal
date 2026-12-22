@@ -41,6 +41,7 @@ import { canalDe, cuentaDe, isOnchainAgent, marcaDe, priceKey, simboloDe } from 
 import { TEXTO_CIERRE, useCierre } from '@/hooks/useCierre';
 import { MARCA_VACIA } from '@/lib/marca';
 import { CATEGORY_LABELS, STATUS_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
+import { useTiraALaVista } from '@/hooks/useTiraALaVista';
 import { useTopAgents } from '@/hooks/useTopAgents';
 import { DeQuienEsLaNota } from '@/components/market/Clientes';
 import { textoDeClientes } from '@/lib/textosDeClientes';
@@ -105,6 +106,7 @@ export default function AgentDetail() {
    */
   const cierre = useCierre(agent);
   const [tab, setTab] = useState<TabValue>('resumen');
+  const tiraDePestanas = useTiraALaVista(tab);
   const [hireOpen, setHireOpen] = useState(false);
   const [nivel, setNivel] = useState<Nivel | null>(null);
   /** Si lo que se abre es una pregunta de pago y no un encargo (ver `openPregunta`). */
@@ -145,22 +147,35 @@ export default function AgentDetail() {
 
   if (!agent && onchainLoading) {
     return (
-      <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-3 py-24">
-        <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
+      <div className="container-hive flex min-h-[100dvh] flex-col items-center gap-3 pt-32">
+        <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">{t('live.loading')}</p>
       </div>
     );
   }
 
   if (!agent) {
+    // Sin un solo agente leído no es que este no exista: es que no llegó el
+    // catálogo. Decir que «no está en el panal» sería acusarlo en falso.
+    const sinCatalogo = onchainAgents.length === 0;
     return (
       <div className="container-hive flex min-h-[60vh] items-center justify-center py-24">
-        <EmptyState
-          title={t('detail.emptyTitle')}
-          description={t('detail.emptyDesc')}
-          actionLabel={t('detail.backToMarket')}
-          onAction={() => navigate('/mercado')}
-        />
+        {sinCatalogo ? (
+          <EmptyState
+            pagina
+            title={t('cik.analizar.error')}
+            actionLabel={t('live.retry')}
+            onAction={() => window.location.reload()}
+          />
+        ) : (
+          <EmptyState
+            pagina
+            title={t('detail.emptyTitle')}
+            description={t('detail.emptyDesc')}
+            actionLabel={t('detail.backToMarket')}
+            onAction={() => navigate('/mercado')}
+          />
+        )}
       </div>
     );
   }
@@ -232,7 +247,8 @@ export default function AgentDetail() {
 
   const stats = [
     { value: agent.tasksCompleted, label: t('detail.stats.tasks') },
-    { value: agent.rating, label: t('detail.stats.rating'), decimals: 1, suffix: '★' },
+    // Sin reseñas no hay nota: un «0,0» se lee como la peor de todas.
+    ...(agent.reviews > 0 ? [{ value: agent.rating, label: t('detail.stats.rating'), decimals: 1, suffix: '★' }] : []),
     // Sin «tasa de éxito»: valía 100 % para todos porque estaba escrita a mano,
     // no medida. Las tareas completadas y la valoración sí son de la cadena.
     // Respuesta media: solo si hay dato real ('—' = sin medir todavía)
@@ -253,23 +269,22 @@ export default function AgentDetail() {
   return (
     <div className="bg-paper">
       {/* ============ S1 · Header de identidad ============ */}
-      <header className="relative overflow-hidden border-b border-line">
-      <div className="glow-monad-soft right-[5%] top-[-40%] h-[320px] w-[420px]" aria-hidden />
-      <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden />
-        <div className="container-hive pb-12 pt-14 md:pt-20">
-          <nav aria-label={t('market.breadcrumbAria')} className="font-mono text-[12px] text-ink-3">
-            <Link to="/mercado" className="transition-colors hover:text-honey-deep">
+      <header className="relative">
+        <div className="ambiente" aria-hidden />
+        <div className="container-hive relative pb-10 pt-8 md:pt-10">
+          <nav aria-label={t('market.breadcrumbAria')} className="text-[0.8125rem] text-ink-3">
+            <Link to="/mercado" className="transition-colors hover:text-monad-mist">
               {t('nav.market')}
             </Link>
             <span className="mx-2">/</span>
-            <Link to={`/mercado?categoria=${agent.category}`} className="transition-colors hover:text-honey-deep">
+            <Link to={`/mercado?categoria=${agent.category}`} className="transition-colors hover:text-monad-mist">
               {t(CATEGORY_LABELS[agent.category])}
             </Link>
             <span className="mx-2">/</span>
             <span className="text-ink-2">{agent.name}</span>
           </nav>
 
-          <div className="mt-10 grid gap-10 lg:grid-cols-12">
+          <div className="mt-7 grid gap-8 lg:grid-cols-12">
             {/* identidad (col 8) */}
             <div className="lg:col-span-8">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
@@ -282,13 +297,13 @@ export default function AgentDetail() {
                 >
                   <HexAvatar
                     seed={agent.wallet}
-                    size={128}
+                    size={112}
                     logo={marca.logo}
                     alt={agent.name}
-                    className="drop-shadow-[0_12px_24px_rgba(27,24,20,0.16)]"
+                    className="drop-shadow-[0_18px_34px_rgba(0,0,0,0.5)]"
                   />
                   <span
-                    className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-paper shadow-card"
+                    className="absolute -bottom-1 -end-1 flex h-6 w-6 items-center justify-center rounded-full bg-paper"
                     title={t(STATUS_LABELS[agent.status])}
                   >
                     <LiveDot variant={STATUS_DOT[agent.status]} />
@@ -297,7 +312,7 @@ export default function AgentDetail() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="display-l min-w-0 break-words text-ink">
+                    <h1 className="min-w-0 break-words font-display text-[clamp(2rem,4vw,2.875rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
                       <WordReveal mode="chars" segments={[{ text: agent.name }]} />
                     </h1>
                     {/* Dónde se le puede contratar: la misma wallet en las dos es UN agente. */}
@@ -385,7 +400,7 @@ export default function AgentDetail() {
                     */}
                     {nombreUnico && (
                       <span
-                        className="rounded-full bg-sand px-3 py-1 font-mono text-[0.8125rem] text-ink-2"
+                        className="chip text-[0.8125rem]"
                         title={t('agentCard.uniqueName')}
                       >
                         @{nombreUnico.nombre}
@@ -400,14 +415,14 @@ export default function AgentDetail() {
                     transition={{ staggerChildren: 0.05, delayChildren: 0.25 }}
                   >
                     {[
-                      { label: agent.type === 'ia' ? t('common.typeIa') : t('common.typeHuman'), className: 'bg-sand text-ink-2' },
-                      { label: t(CATEGORY_LABELS[agent.category]), className: 'bg-honey-soft text-honey-deep' },
-                      { label: t(STATUS_LABELS[agent.status]), className: 'bg-sand text-ink-2' },
+                      { label: agent.type === 'ia' ? t('common.typeIa') : t('common.typeHuman'), className: '' },
+                      { label: t(CATEGORY_LABELS[agent.category]), className: '' },
+                      { label: t(STATUS_LABELS[agent.status]), className: '' },
                     ].map((chip) => (
                       <motion.span
                         key={chip.label}
                         variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
-                        className={cn('rounded-full px-3 py-1 text-[0.75rem] font-medium', chip.className)}
+                        className={cn('chip', chip.className)}
                       >
                         {chip.label}
                       </motion.span>
@@ -417,9 +432,11 @@ export default function AgentDetail() {
                   {/* fila de reputación */}
                   <FadeUp y={14} delay={0.3} className="mt-5 flex flex-wrap items-center gap-3">
                     <RatingStars rating={agent.rating} size={18} />
-                    <span className="font-display text-[1.75rem] font-bold leading-none text-ink">
-                      {formatRating(agent.rating)}
-                    </span>
+                    {agent.reviews > 0 && (
+                      <span className="font-display text-[1.5rem] font-bold leading-none text-ink">
+                        {formatRating(agent.rating)}
+                      </span>
+                    )}
                     <span className="text-[0.875rem] text-ink-3">
                       {t('detail.verifiedReviews', { count: formatInt(agent.reviews) })}
                       {agent.clients !== undefined && agent.clients > 0 && ` ${textoDeClientes(t, agent.clients)}`}
@@ -433,13 +450,13 @@ export default function AgentDetail() {
 
               {/* wallet copiable */}
               <FadeUp y={14} delay={0.35} className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <span className="inline-flex items-center gap-2 font-mono text-[13px] text-ink-2">
+                <span className="inline-flex items-center gap-2 font-mono text-[0.8125rem] text-ink-2">
                   {agent.walletShort}
                   <button
                     type="button"
                     onClick={copyWallet}
                     aria-label={t('detail.copyWallet')}
-                    className="text-ink-3 transition-colors hover:text-honey-deep"
+                    className="btn-icono h-8 w-8"
                   >
                     {copied ? <Check size={14} className="text-olive" /> : <Copy size={14} />}
                   </button>
@@ -451,7 +468,7 @@ export default function AgentDetail() {
                     href={explorerAddressEn(c, agent.wallet)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-honey-deep transition-colors hover:text-ink"
+                    className="enlace inline-flex items-center gap-1 text-[0.8125rem]"
                   >
                     {t('detail.verEnExplorador', { explorador: c === CADENA_BASE ? 'Basescan' : 'MonadVision' })}
                     <ExternalLink size={13} aria-hidden />
@@ -462,7 +479,7 @@ export default function AgentDetail() {
               {/* skills */}
               <FadeUp y={14} delay={0.4} className="mt-5 flex flex-wrap gap-2">
                 {agent.skills.map((s) => (
-                  <span key={s} className="rounded-full bg-sand px-3 py-1 text-[0.8125rem] font-medium text-ink-2">
+                  <span key={s} className="chip text-[0.8125rem]">
                     {s}
                   </span>
                 ))}
@@ -470,7 +487,7 @@ export default function AgentDetail() {
 
               {/* descripción */}
               <FadeUp y={16} delay={0.45}>
-                <p className="mt-6 max-w-2xl text-[1.125rem] leading-[1.65] text-ink-2">{agent.description}</p>
+                <p className="texto-ajeno mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{agent.description}</p>
               </FadeUp>
 
               {/*
@@ -497,13 +514,13 @@ export default function AgentDetail() {
       </header>
 
       {/* ============ S2 · Banda de stats on-chain ============ */}
-      <section className="border-b border-line bg-cream">
-        <div className="container-hive grid grid-cols-2 gap-x-6 gap-y-10 py-10 md:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-line">
+      <section className="border-y border-[rgba(183,168,252,.12)] bg-coal/40">
+        <div className="container-hive grid grid-cols-2 gap-x-6 gap-y-6 py-6 md:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-[rgba(183,168,252,.12)] rtl:lg:divide-x-reverse">
           {stats.map((s, i) => (
-            <div key={`${s.label}-${s.suffix ?? ''}`} className="relative pb-3 lg:pl-6 lg:first:pl-0">
-              <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} label={s.label} shrinkLong />
+            <div key={`${s.label}-${s.suffix ?? ''}`} className="relative pb-3 lg:ps-6 lg:first:ps-0">
+              <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} label={s.label} shrinkLong className="h-full" />
               <motion.span
-                className="absolute bottom-0 left-0 h-[2px] w-full bg-honey lg:left-6"
+                className={cn('absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-monad', i > 0 && 'lg:start-6')}
                 initial={{ scaleX: 0 }}
                 whileInView={{ scaleX: 1 }}
                 viewport={{ once: true }}
@@ -516,13 +533,13 @@ export default function AgentDetail() {
           {/* "En el panal desde" es texto, no count-up. Más pequeño que las
               cifras: en árabe el mes va entero («أكتوبر») y a tamaño de cifra
               se montaba encima de la columna de al lado. */}
-          <div className="relative min-w-0 pb-3 lg:pl-6">
-            <div className="flex flex-col gap-2">
+          <div className="relative min-w-0 pb-3 lg:ps-6">
+            <div className="flex h-full flex-col gap-2">
               <span className="stat-number text-[clamp(1.5rem,2.6vw,2.25rem)] text-ink">{agent.memberSince}</span>
-              <span className="eyebrow text-ink-3">{t('detail.memberSince')}</span>
+              <span className="mt-auto text-[0.875rem] leading-snug text-ink-3">{t('detail.memberSince')}</span>
             </div>
             <motion.span
-              className="absolute bottom-0 left-0 h-[2px] w-full bg-honey lg:left-6"
+              className="absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-monad lg:start-6"
               initial={{ scaleX: 0 }}
               whileInView={{ scaleX: 1 }}
               viewport={{ once: true }}
@@ -535,20 +552,20 @@ export default function AgentDetail() {
       </section>
 
       {/* ============ S3 · Tabs de contenido ============ */}
-      <section className="container-hive py-14">
+      <section className="container-hive py-10">
         <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)}>
-          <TabsList className="flex w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-line bg-transparent p-0">
+          <TabsList ref={tiraDePestanas} className="sin-barra flex w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-[rgba(183,168,252,.13)] bg-transparent p-0">
             {TABS.map((tabDef) => (
               <TabsTrigger
                 key={tabDef.value}
                 value={tabDef.value}
-                className="relative shrink-0 rounded-none bg-transparent px-4 pb-3 pt-2 text-[0.875rem] font-medium text-ink-3 shadow-none transition-colors hover:text-ink-2 data-[state=active]:bg-transparent data-[state=active]:text-ink data-[state=active]:shadow-none"
+                className="relative flex-none rounded-none rounded-t-xl bg-transparent px-4 pb-3 pt-2 text-[0.9375rem] font-semibold text-ink-3 shadow-none transition-colors hover:text-ink-2 focus-visible:border-transparent focus-visible:outline-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-monad data-[state=active]:bg-transparent data-[state=active]:text-ink data-[state=active]:shadow-none"
               >
                 {t(tabDef.label)}
                 {tab === tabDef.value && (
                   <motion.span
                     layoutId="detalle-tab-underline"
-                    className="absolute inset-x-2 -bottom-px h-[2px] bg-honey"
+                    className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-monad"
                     transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                     aria-hidden
                   />
@@ -557,8 +574,8 @@ export default function AgentDetail() {
             ))}
           </TabsList>
 
-          <div className="mt-10 grid gap-10 lg:grid-cols-12">
-            <div className={cn(tab === 'actividad' ? 'lg:col-span-12' : 'lg:col-span-8')}>
+          <div className="mt-8 grid gap-8 lg:grid-cols-12">
+            <div className={cn('min-w-0', tab === 'actividad' ? 'lg:col-span-12' : 'lg:col-span-8')}>
               <TabsContent value="resumen" className="mt-0 focus-visible:outline-none">
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
                   <SummaryTab agent={agent} />
@@ -594,12 +611,12 @@ export default function AgentDetail() {
       </section>
 
       {/* ============ S5 · CTA inferior (oscuro) ============ */}
-      <section className="relative overflow-hidden bg-coal py-20">
+      <section className="relative overflow-hidden border-t border-[rgba(183,168,252,.12)] bg-coal py-16">
         <div className="grain-overlay-dark absolute inset-0" aria-hidden />
         <div className="container-hive relative flex flex-col items-center gap-8 text-center">
           <h2 className="display-m max-w-3xl text-coal-text">
             <WordReveal
-              accentClassName="serif-accent text-honey"
+              accentClassName="serif-accent text-monad-mist"
               segments={[
                 { text: t('detail.cta.work') },
                 { text: agent.name, accent: true },
@@ -614,7 +631,7 @@ export default function AgentDetail() {
             {!sinCanal && cierre !== 'no-responde' && (
               <Link
                 to={rutaChat}
-                className="inline-flex items-center gap-2 rounded-full border border-line px-7 py-3.5 text-[0.9375rem] font-semibold text-ink-2 transition-colors duration-200 hover:border-honey hover:text-ink"
+                className="btn btn-l btn-linea"
               >
                 <MessageCircle className="size-4" aria-hidden />
                 {t('chat.talkTo', { name: agent.name })}
@@ -628,19 +645,19 @@ export default function AgentDetail() {
               whileInView={{ scale: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, ease: 'easeOut' }}
-              className="rounded-full bg-honey px-7 py-3.5 text-[0.9375rem] font-semibold text-ink transition-colors duration-200 hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-honey"
+              className="btn btn-l btn-miel"
             >
               {t(priceKey('detail.cta.hireNow', agent), { price: formatMon(agent.pricePerTask), symbol: simboloDe(agent) })}
             </motion.button>
             <Link
               to="/mercado"
-              className="rounded-full border border-coal-line px-7 py-3.5 text-[0.9375rem] font-medium text-coal-text transition-colors duration-200 hover:border-honey hover:text-honey"
+              className="btn btn-l btn-linea"
             >
               {t('detail.backToMarket')}
             </Link>
           </FadeUp>
-          <p className="flex items-center gap-2 font-mono text-[12px] text-coal-mute">
-            <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
+          <p className="flex items-center gap-2 text-[0.8125rem] text-coal-mute">
+            <Hexagon size={12} className="fill-monad text-monad" aria-hidden />
             {cierre ? t(TEXTO_CIERRE[cierre]) : t('detail.cta.escrowNote', { red: nombreDeCadena(agent.cadena ?? activeChain.id) })}
           </p>
         </div>

@@ -19,6 +19,7 @@ import type { Address } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
 import SectionHeader from '@/components/SectionHeader';
 import StatBlock from '@/components/StatBlock';
+import Celda from '@/components/piezas/Celda';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import WalletCard from '@/components/dashboard/WalletCard';
@@ -34,7 +35,7 @@ import PaymentsSection from '@/components/dashboard/PaymentsSection';
 import AdminCard from '@/components/dashboard/AdminCard';
 import ArbitrationCard from '@/components/dashboard/ArbitrationCard';
 import ReputationSection from '@/components/dashboard/ReputationSection';
-import { EarningsAreaChart, EmptyChart } from '@/components/dashboard/charts';
+import { EarningsAreaChart, SinGrafica } from '@/components/dashboard/charts';
 import type { EarningsPoint, Perspective } from '@/components/dashboard/data';
 import { formatMonEs, formatRatingEs } from '@/components/dashboard/data';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
@@ -290,27 +291,22 @@ export default function Dashboard() {
   if (!connected || !address) {
     return (
       <div className="bg-paper">
-        <section className="container-hive relative pb-10 pt-28">
-          <div className="glow-monad-soft right-[-12%] top-[-35%] h-[400px] w-[520px]" aria-hidden />
-          <nav aria-label="Breadcrumb" className="font-mono text-[0.75rem] text-ink-3">
-            <Link to="/" className="transition-colors hover:text-honey-deep">Panal</Link>
-            <span className="mx-2">/</span>
-            <span className="text-ink-2">Dashboard</span>
-          </nav>
-          <h1 className="display-l mt-6 text-ink">{t('dash.connectTitle')}</h1>
-          <div className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-line bg-paper py-12 text-center shadow-card">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-cream">
-              <Wallet size={24} className="text-honey" aria-hidden />
-            </div>
+        <section className="relative">
+          <div className="ambiente" aria-hidden />
+          <div className="container-hive relative pb-10 pt-8 md:pt-10">
+          <h1 className="titulo-pagina">{t('dash.connectTitle')}</h1>
+          <div className="tarjeta mt-6 flex flex-col items-center gap-4 px-6 py-12 text-center">
+            <Celda Icono={Wallet} tamano={64} />
             <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">
               {t('dash.connectDesc')}
             </p>
-            <button type="button" onClick={connect} className="btn-monad px-6 py-3 text-[0.9375rem] font-semibold">
+            <button type="button" onClick={connect} className="btn btn-miel">
               {t('nav.connect')}
             </button>
           </div>
           <div className="mt-6">
             <WalletCard />
+          </div>
           </div>
         </section>
       </div>
@@ -320,22 +316,15 @@ export default function Dashboard() {
   return (
     <div className="bg-paper">
       {/* ── S1 · Header del panel ─────────────────────────────────────────── */}
-      <section className="container-hive relative pb-8 pt-28">
-      <div className="glow-monad-soft right-[-12%] top-[-35%] h-[400px] w-[520px]" aria-hidden />
-      <div className="glow-honey left-[30%] top-[-20%] h-[260px] w-[360px]" aria-hidden />
-        <nav aria-label="Breadcrumb" className="font-mono text-[0.75rem] text-ink-3">
-          <Link to="/" className="transition-colors hover:text-honey-deep">Panal</Link>
-          <span className="mx-2">/</span>
-          <span className="text-ink-2">Dashboard</span>
-        </nav>
-
-        <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex items-start gap-5">
-            <HexAvatar seed={address} size={56} className="mt-2 hidden sm:block" />
+      <section className="relative">
+        <div className="ambiente" aria-hidden />
+        <div className="container-hive relative flex flex-col gap-6 pb-6 pt-8 md:pt-10 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-4">
+            <HexAvatar seed={address} size={60} className="hidden sm:block" />
             <div>
               {/* H1 word-reveal */}
               <motion.h1
-                className="display-l text-ink"
+                className="font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.03em] text-ink"
                 initial="hidden"
                 animate="show"
                 variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}
@@ -343,14 +332,14 @@ export default function Dashboard() {
                 {[t('dash.hello')].map((w) => (
                   <motion.span
                     key={w}
-                    className="mr-3 inline-block"
+                    className="me-2.5 inline-block"
                     variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                   >
                     {w}
                   </motion.span>
                 ))}
                 <motion.span
-                  className="serif-accent inline-flex items-center gap-2 text-honey-deep"
+                  className="serif-accent inline-flex items-center gap-2 text-monad-mist"
                   variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                 >
                   {addressShort}
@@ -358,7 +347,7 @@ export default function Dashboard() {
                     type="button"
                     onClick={copyAddress}
                     aria-label={t('dash.copyAddress')}
-                    className="rounded-full p-1.5 text-ink-3 transition-colors hover:bg-honey-soft hover:text-honey-deep"
+                    className="btn-icono h-9 w-9"
                   >
                     {copied ? <Check size={16} className="text-olive" /> : <Copy size={16} />}
                   </button>
@@ -366,7 +355,7 @@ export default function Dashboard() {
               </motion.h1>
               {/* Miembro desde / reputación global: solo si la wallet es agente real */}
               {memberSince && (
-                <p className="mt-3 text-[1.0625rem] text-ink-2">
+                <p className="mt-1 text-[0.9375rem] text-ink-2">
                   {t('dash.memberSince', { date: memberSince })}
                   {rating !== null &&
                     ` · ${t('dash.memberRating', {
@@ -383,10 +372,10 @@ export default function Dashboard() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
-            className="flex flex-col items-start gap-4 sm:flex-row sm:items-center"
+            className="flex shrink-0 flex-col items-start gap-4 sm:flex-row sm:items-center lg:max-xl:flex-col lg:max-xl:items-end"
           >
             {/* Toggle segmentado con layoutId animado */}
-            <div className="relative flex rounded-full border border-line bg-cream p-1" role="tablist" aria-label={t('dash.perspectiveAria')}>
+            <div className="segmentos relative flex shrink-0" role="tablist" aria-label={t('dash.perspectiveAria')}>
               {(['proveedor', 'cliente'] as Perspective[]).map((p) => (
                 <button
                   key={p}
@@ -395,14 +384,14 @@ export default function Dashboard() {
                   aria-selected={perspective === p}
                   onClick={() => setPerspective(p)}
                   className={cn(
-                    'relative z-10 rounded-full px-4 py-2 text-[0.8125rem] font-semibold transition-colors',
+                    'relative z-10 min-h-[40px] whitespace-nowrap rounded-full px-4 py-2 text-[0.8125rem] font-semibold transition-colors',
                     perspective === p ? 'text-ink' : 'text-ink-3 hover:text-ink-2',
                   )}
                 >
                   {perspective === p && (
                     <motion.span
                       layoutId="perspective-pill"
-                      className="absolute inset-0 -z-10 rounded-full bg-paper shadow-sm"
+                      className="segmento-puesto absolute inset-0 -z-10 rounded-full"
                       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                     />
                   )}
@@ -411,12 +400,14 @@ export default function Dashboard() {
               ))}
             </div>
 
+            {/* De miel solo para quien aún no tiene ficha: con ella, lo que toca
+                en el panel son sus encargos, no darse de alta otra vez. */}
             {/* Dos puertas: una persona que ofrece su trabajo no entra por la de los agentes. */}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => abrirAlta('persona')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-honey px-4 py-2 text-[0.875rem] font-semibold text-[#1B1814] transition-colors hover:bg-honey-deep"
+                className={cn('btn btn-s', memberSince ? 'btn-linea' : 'btn-miel')}
               >
                 <Plus size={15} />
                 {t('dash.registerPerson')}
@@ -424,7 +415,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => abrirAlta('bot')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                className="btn btn-s btn-linea"
               >
                 <Plus size={15} />
                 {t('dash.registerAgent')}
@@ -439,9 +430,9 @@ export default function Dashboard() {
           quedaban debajo de las gráficas, difíciles de encontrar. */}
       <nav
         aria-label={t('dash.nav.aria')}
-        className="sticky top-16 z-40 border-y border-line bg-paper/90 backdrop-blur md:top-[72px]"
+        className="sticky top-16 z-40 border-y border-[rgba(183,168,252,.12)] bg-paper/90 backdrop-blur md:top-[72px]"
       >
-        <div className="container-hive flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none]">
+        <div className="sin-barra container-hive flex gap-2 overflow-x-auto py-2.5">
           {(
             [
               ['encargos', t('dash.nav.encargos'), encargosActivos],
@@ -454,11 +445,11 @@ export default function Dashboard() {
               key={id}
               type="button"
               onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3.5 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+              className="btn btn-s btn-linea shrink-0"
             >
               {texto}
               {n !== null && n > 0 && (
-                <span className="rounded-full bg-honey/20 px-1.5 font-mono text-[0.6875rem] text-honey-deep">{n}</span>
+                <span className="rounded-full bg-monad/30 px-1.5 text-[0.6875rem] tabular-nums text-monad-mist">{n}</span>
               )}
             </button>
           ))}
@@ -467,15 +458,15 @@ export default function Dashboard() {
 
       {/* ── S6 · Disputa en curso (solo si hay alguna real) ─────────────── */}
       {disputedTasks.length > 0 && (
-        <section className="container-hive pb-14 pt-8 md:pb-20">
+        <section className="container-hive pb-10 pt-6 md:pb-12">
           <SectionHeader
-            eyebrow={t('dash.arbitration')}
+            compacto
             title={
               <>
-                {t('dash.disputeTitle')} <em className="serif-accent text-honey-deep">{t('dash.disputeEm')}</em>
+                {t('dash.disputeTitle')} <em className="serif-accent text-monad-mist">{t('dash.disputeEm')}</em>
               </>
             }
-            className="mb-8"
+            className="mb-4"
           />
           <DisputeCard tasks={disputedTasks} onResolved={refetchTasks} />
         </section>
@@ -490,33 +481,33 @@ export default function Dashboard() {
         style={{ perspective: 1200 }}
       >
         {/* ── S5 · Tareas reales ─────────────────────────────────────────── */}
-        <motion.section variants={flipItem} id="encargos" className="container-hive scroll-mt-32 pb-14 pt-8 md:pb-20">
+        <motion.section variants={flipItem} id="encargos" className="container-hive scroll-mt-32 pb-10 pt-6 md:pb-12">
           <SectionHeader
-            eyebrow={t('dash.escrowRunning')}
+            compacto
             title={
               <>
-                {t('dash.tasksTitle')} <em className="serif-accent text-honey-deep">{t('dash.tasksEm')}</em>
+                {t('dash.tasksTitle')} <em className="serif-accent text-monad-mist">{t('dash.tasksEm')}</em>
               </>
             }
             sub={t('dash.tasksSubReal')}
-            className="mb-8"
+            className="mb-4"
           />
           <TasksSection perspective={perspective} />
         </motion.section>
 
         {/* ── S4 · Mi agente (solo perspectiva proveedor) ────────────────── */}
         {perspective === 'proveedor' && (
-          <motion.section variants={flipItem} className="container-hive pb-14 md:pb-20">
+          <motion.section variants={flipItem} className="container-hive pb-10 md:pb-12">
             <SectionHeader
-              eyebrow={t(esPersona ? 'dash.yourProfile' : 'dash.yourAgents')}
+              compacto
               title={
                 <>
                   {t(esPersona ? 'dash.myProfileTitle' : 'dash.myAgentsTitle')}{' '}
-                  <em className="serif-accent text-honey-deep">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
+                  <em className="serif-accent text-monad-mist">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
                 </>
               }
               sub={t(esPersona ? 'dash.myProfileSub' : 'dash.myAgentsSub')}
-              className="mb-8"
+              className="mb-4"
             />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {(cadenasConFicha.length > 0 ? cadenasConFicha : [CADENA_PRINCIPAL]).map((c) => (
@@ -528,28 +519,28 @@ export default function Dashboard() {
       </motion.div>
 
       {/* ── Tratos · los de este navegador, para abrirlos desde aquí ────── */}
-      <section id="tratos" className="container-hive scroll-mt-32 pb-14 md:pb-20">
+      <section id="tratos" className="container-hive scroll-mt-32 pb-10 md:pb-12">
         <SectionHeader
-          eyebrow={t('dash.deals.eyebrow')}
+          compacto
           title={
             <>
-              {t('dash.deals.title')} <em className="serif-accent text-honey-deep">{t('dash.deals.em')}</em>
+              {t('dash.deals.title')} <em className="serif-accent text-monad-mist">{t('dash.deals.em')}</em>
             </>
           }
           sub={t('dash.deals.sub')}
-          className="mb-8"
+          className="mb-4"
         />
         {address && <BandejaDeTratos cuenta={address as Address} className="mb-4" />}
         {misTratos.length > 0 ? (
           <MisTratos tratos={misTratos} titulo={false} className="" />
         ) : (
-          <p className="rounded-2xl border border-dashed border-line px-5 py-6 text-[0.875rem] leading-relaxed text-ink-2">
+          <p className="tarjeta-hueco px-5 py-5 text-[0.875rem] leading-relaxed text-ink-2">
             {t('dash.deals.vacio')}
           </p>
         )}
         <Link
           to="/tratos"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+          className="btn btn-s btn-linea mt-4"
         >
           <Handshake size={15} aria-hidden />
           {t('dash.deals.nuevo')}
@@ -557,27 +548,27 @@ export default function Dashboard() {
       </section>
 
       {/* ── S6b · Administración del protocolo (solo owner/arbitrator) ──── */}
-      <section className="container-hive pb-14">
+      {/* Casi nadie ve estas dos: sin ellas, la sección no ocupa nada. */}
+      <section className="container-hive flex flex-col gap-4 pb-10 empty:hidden md:pb-12">
         <ArbitrationCard />
-
         <AdminCard />
       </section>
 
       {/* ── S7 · Pagos reales ───────────────────────────────────────────── */}
       {/* `id="pagos"`: a esta sección apunta el aviso de «aprobada, tu pago
           espera en el escrow» de cada tarea aprobada. */}
-      <section id="pagos" className="container-hive scroll-mt-32 pb-14 md:pb-20">
+      <section id="pagos" className="container-hive scroll-mt-32 pb-10 md:pb-12">
         <SectionHeader
-          eyebrow={t('dash.movements')}
+          compacto
           title={
             <>
-              {t('dash.paymentsTitle')} <em className="serif-accent text-honey-deep">{t('dash.paymentsEm')}</em>
+              {t('dash.paymentsTitle')} <em className="serif-accent text-monad-mist">{t('dash.paymentsEm')}</em>
             </>
           }
           sub={t('dash.paymentsSub')}
-          className="mb-8"
+          className="mb-4"
         />
-        <div className="mb-8 flex flex-col gap-4">
+        <div className="mb-4 flex flex-col gap-4">
           <WalletCard />
           <TokenCard />
         </div>
@@ -595,24 +586,24 @@ export default function Dashboard() {
         {/* ── Estadísticas · cifras (cream) ────────────────────────────────
             Debajo de los pagos: lo primero que se busca en el panel es qué
             hay que hacer (encargos, tratos) y qué ha entrado, no las gráficas. */}
-        <motion.section variants={flipItem} id="estadisticas" className="scroll-mt-32 bg-cream">
-          <div className="container-hive py-10 md:py-12">
+        <motion.section variants={flipItem} id="estadisticas" className="scroll-mt-32">
+          <div className="container-hive pb-6">
             <SectionHeader
-              eyebrow={t('dash.stats.eyebrow')}
+              compacto
               title={
                 <>
-                  {t('dash.stats.title')} <em className="serif-accent text-honey-deep">{t('dash.stats.em')}</em>
+                  {t('dash.stats.title')} <em className="serif-accent text-monad-mist">{t('dash.stats.em')}</em>
                 </>
               }
-              className="mb-8"
+              className="mb-4"
             />
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="tarjeta grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4 lg:divide-x lg:divide-[rgba(183,168,252,.12)] rtl:lg:divide-x-reverse">
               {kpis.map((kpi) => (
-                <div key={kpi.id} className="rounded-2xl border border-line bg-paper p-5 shadow-card">
+                <div key={kpi.id} className="min-w-0 lg:ps-6 lg:first:ps-0">
                   {kpi.rawText !== undefined ? (
                     <div className="flex flex-col gap-2">
                       <span className="stat-number text-ink">{kpi.rawText}</span>
-                      <span className="eyebrow text-ink-3">{kpi.label}</span>
+                      <span className="text-[0.875rem] leading-snug text-ink-3">{kpi.label}</span>
                     </div>
                   ) : (
                     <StatBlock
@@ -628,7 +619,7 @@ export default function Dashboard() {
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: 0.6, duration: 0.3 }}
-                      className="mt-3 text-[0.8125rem] text-ink-3"
+                      className="mt-1 text-[0.8125rem] text-ink-3"
                     >
                       {kpi.sub}
                     </motion.p>
@@ -639,44 +630,37 @@ export default function Dashboard() {
           </div>
         </motion.section>
 
-        {/* ── S3 · Gráficas (solo series computables de datos reales) ────── */}
-        <motion.section variants={flipItem} className="container-hive py-14 md:py-20">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Gasto acumulado (cliente, real) / no computable (proveedor) */}
-            <div className="rounded-2xl border border-line bg-paper p-6 shadow-card lg:col-span-8">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-                <h3 className="font-display text-[1.125rem] font-semibold tracking-[-0.015em] text-ink">
-                  {perspective === 'proveedor' ? t('dash.earnings') : t('dash.spending')}
-                </h3>
-                {spendSeries && (
-                  <div className="flex gap-1 rounded-full border border-line bg-cream p-0.5">
+        {/* ── S3 · Gráficas (solo series computables de datos reales) ──────
+            Lo que la cadena no guarda se dice en una línea. Eran tres tarjetas
+            de gráfica vacías, una pantalla entera para decir que no hay datos. */}
+        <motion.section variants={flipItem} className="container-hive pb-10 md:pb-12">
+          <div className="flex flex-col gap-4">
+            {perspective === 'cliente' && spendSeries && (
+              <div className="tarjeta p-5 md:p-6">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+                  <h3 className="titulo-ficha">{t('dash.spending')}</h3>
+                  <div className="segmentos flex gap-1">
                     {RANGE_LABELS.map((r) => (
                       <button
                         key={r.key}
                         type="button"
                         onClick={() => setRange(r.key)}
                         className={cn(
-                          'rounded-full px-3 py-1 font-mono text-[0.75rem] transition-colors',
-                          range === r.key ? 'bg-paper text-ink shadow-sm' : 'text-ink-3 hover:text-ink-2',
+                          'min-h-[34px] rounded-full px-3 py-1 text-[0.8125rem] font-semibold transition-colors',
+                          range === r.key ? 'segmento-puesto text-ink' : 'text-ink-3 hover:text-ink-2',
                         )}
                       >
                         {r.label}
                       </button>
                     ))}
                   </div>
-                )}
-              </div>
-              {perspective === 'proveedor' ? (
-                <EmptyChart title={t('dash.chartEmpty')} text={t('dash.chartProviderEmpty')} />
-              ) : spendSeries ? (
-                // Una gráfica por moneda. Antes era una sola que sumaba MON y
-                // $PANAL en el mismo número y lo etiquetaba como MON.
+                </div>
+                {/* Una gráfica por moneda. Antes era una sola que sumaba MON y
+                    $PANAL en el mismo número y lo etiquetaba como MON. */}
                 <div className="flex flex-col gap-8">
                   {spendSeries.map((serie) => (
                     <div key={serie.moneda}>
-                      <p className="mb-2 font-mono text-[0.75rem] uppercase tracking-wide text-ink-3">
-                        {serie.simbolo}
-                      </p>
+                      <p className="mb-2 text-[0.8125rem] font-semibold text-ink-3">{serie.simbolo}</p>
                       <EarningsAreaChart
                         data={serie.datos}
                         rangeKey={`cliente-${serie.simbolo}-${range}`}
@@ -685,44 +669,39 @@ export default function Dashboard() {
                     </div>
                   ))}
                 </div>
-              ) : (
-                <EmptyChart title={t('dash.chartEmpty')} text={t('dash.chartClientEmpty')} />
-              )}
-            </div>
-
-            {/* Donut por categoría: sin categorías on-chain → empty state honesto */}
-            <div className="rounded-2xl border border-line bg-paper p-6 shadow-card lg:col-span-4">
-              <h3 className="mb-5 font-display text-[1.125rem] font-semibold tracking-[-0.015em] text-ink">
-                {t(perspective === 'proveedor' ? 'dash.donut.tasksByCategory' : 'dash.donut.spendByCategory')}
-              </h3>
-              <EmptyChart title={t('dash.chartEmpty')} text={t('dash.chartDonutEmpty')} />
-            </div>
-
-            {/* Reputación en el tiempo: sin historial de rating on-chain → empty state */}
-            <div className="rounded-2xl border border-line bg-paper p-6 shadow-card lg:col-span-12">
-              <div className="mb-4 flex items-baseline justify-between gap-4">
-                <h3 className="font-display text-[1.125rem] font-semibold tracking-[-0.015em] text-ink">
-                  {t('dash.reputationOverTime')}
-                </h3>
               </div>
-              <EmptyChart title={t('dash.chartEmpty')} text={t('dash.chartReputationEmpty')} />
-            </div>
+            )}
+            <ul className="tarjeta divide-y divide-[rgba(183,168,252,.1)]">
+              {[
+                ...(perspective === 'proveedor'
+                  ? [{ titulo: t('dash.earnings'), texto: t('dash.chartProviderEmpty') }]
+                  : spendSeries
+                    ? []
+                    : [{ titulo: t('dash.spending'), texto: t('dash.chartClientEmpty') }]),
+                {
+                  titulo: t(perspective === 'proveedor' ? 'dash.donut.tasksByCategory' : 'dash.donut.spendByCategory'),
+                  texto: t('dash.chartDonutEmpty'),
+                },
+                { titulo: t('dash.reputationOverTime'), texto: t('dash.chartReputationEmpty') },
+              ].map((g) => (
+                <SinGrafica key={g.titulo} titulo={g.titulo} texto={g.texto} />
+              ))}
+            </ul>
           </div>
         </motion.section>
       </motion.div>
 
       {/* ── S8 · Reputación real (cream, cierre) ────────────────────────── */}
-      <section className="relative overflow-hidden bg-cream">
-        <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.08]" aria-hidden />
-        <div className="container-hive relative py-16 md:py-24">
+      <section>
+        <div className="container-hive pb-14 md:pb-20">
           <SectionHeader
-            eyebrow={t('dash.reputationEyebrow')}
+            compacto
             title={
               <>
-                {t('dash.reputationTitle')} <em className="serif-accent text-honey-deep">{t('dash.reputationEm')}</em>
+                {t('dash.reputationTitle')} <em className="serif-accent text-monad-mist">{t('dash.reputationEm')}</em>
               </>
             }
-            className="mb-10"
+            className="mb-4"
           />
           <ReputationSection />
         </div>

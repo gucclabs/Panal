@@ -38,7 +38,7 @@ export default function ElegirDestino({
   };
 
   return (
-    <div className="mb-6 border-b border-line pb-6">
+    <div className="mb-6 border-b border-[rgba(183,168,252,.12)] pb-6">
       <p className="mb-2 text-[0.875rem] font-semibold text-ink">{t('trato.destino.titulo')}</p>
       <div role="radiogroup" aria-label={t('trato.destino.titulo')} className="grid gap-2 sm:grid-cols-2">
         {(['enlace', 'direccion'] as const).map((m) => (
@@ -49,8 +49,8 @@ export default function ElegirDestino({
             aria-checked={modo === m}
             onClick={() => alCambiarModo(m)}
             className={cn(
-              'rounded-xl border px-3.5 py-3 text-left transition-colors',
-              modo === m ? 'border-honey bg-honey/10' : 'border-line hover:border-honey',
+              'rounded-xl border px-3.5 py-3 text-start transition-colors',
+              modo === m ? 'opcion-puesta' : 'opcion',
             )}
           >
             <span className="flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink">
@@ -64,7 +64,7 @@ export default function ElegirDestino({
 
       {modo === 'direccion' && (
         <div className="mt-4">
-          <label htmlFor="direccion-de-trato" className="mb-1.5 block text-[0.8125rem] text-ink-2">
+          <label htmlFor="direccion-de-trato" className="mb-1.5 block text-[0.875rem] font-semibold text-ink">
             {t('trato.destino.campo')}
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -77,13 +77,13 @@ export default function ElegirDestino({
               autoCapitalize="none"
               autoCorrect="off"
               autoComplete="off"
-              className="min-w-0 grow rounded-xl border border-line bg-cream px-3 py-2.5 font-mono text-[0.8125rem] text-ink outline-none placeholder:text-ink-3 focus:border-honey"
+              className="min-w-0 grow campo px-3 py-2.5 font-mono text-[0.8125rem] text-ink"
             />
             {puedePegar && (
               <button
                 type="button"
                 onClick={() => void pegar()}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line px-3.5 py-2.5 text-[0.8125rem] text-ink-2 transition-colors hover:bg-cream"
+                className="btn btn-linea"
               >
                 <ClipboardPaste size={15} aria-hidden />
                 {t('trato.abrirEnlace.pegar')}
@@ -116,16 +116,16 @@ function LineaDeEstado({ estado, usarEnlace }: { estado: EstadoDelDestino; usarE
       );
     case 'sinPanal':
       return (
-        <div className={cn(linea, 'flex-col items-start rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-900')}>
+        <div className={cn(linea, 'flex-col items-start tarjeta-terra px-3.5 py-3 text-ink-2')}>
           <span>{t('trato.destino.sinPanal')}</span>
-          <button type="button" onClick={usarEnlace} className="font-semibold underline underline-offset-4">
+          <button type="button" onClick={usarEnlace} className="enlace">
             {t('trato.destino.usarEnlace')}
           </button>
         </div>
       );
     case 'lista':
       return (
-        <p className={cn(linea, 'text-emerald-700')}>
+        <p className={cn(linea, 'text-olive')}>
           {estado.destino.poscuantica ? (
             <ShieldCheck size={15} className="mt-0.5 shrink-0" aria-hidden />
           ) : (

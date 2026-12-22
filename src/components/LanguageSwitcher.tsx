@@ -43,7 +43,7 @@ export default function LanguageSwitcher({ className }: { className?: string }) 
           type="button"
           aria-label={t('lang.label')}
           className={cn(
-            'inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-paper px-3 font-mono text-[12px] font-medium text-ink transition-colors hover:border-honey',
+            'btn btn-s btn-linea',
             className,
           )}
         >
@@ -61,8 +61,8 @@ export default function LanguageSwitcher({ className }: { className?: string }) 
           >
             <span aria-hidden>{LANG_META[lng].flag}</span>
             <span className="flex-1">{LANG_META[lng].native}</span>
-            <span className="font-mono text-[11px] uppercase text-ink-3">{lng}</span>
-            {lng === active && <Check size={14} className="text-honey-deep" aria-hidden />}
+            <span className="tabular-nums text-[11px] uppercase text-ink-3">{lng}</span>
+            {lng === active && <Check size={14} className="text-monad-mist" aria-hidden />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

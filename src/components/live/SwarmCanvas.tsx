@@ -260,7 +260,7 @@ function drawNode(
 
   ctx.save();
   if (glow > 0) {
-    ctx.shadowColor = 'rgba(226,154,46,0.9)';
+    ctx.shadowColor = 'rgba(168,148,255,0.9)';
     ctx.shadowBlur = 20 * glow;
   }
   hexPath(ctx, n.x, n.y, rr);
@@ -269,13 +269,13 @@ function drawNode(
     ctx.fill();
     ctx.strokeStyle = 'rgba(226,154,46,0.85)';
   } else if (n.top3) {
-    ctx.fillStyle = 'rgba(247,232,204,0.92)'; // honey-soft
+    ctx.fillStyle = 'rgba(183,168,252,0.92)'; // monad-mist
     ctx.fill();
-    ctx.strokeStyle = 'rgba(226,154,46,0.9)';
+    ctx.strokeStyle = 'rgba(131,110,249,0.9)';
   } else {
-    ctx.fillStyle = 'rgba(139,131,117,0.10)';
+    ctx.fillStyle = 'rgba(148,141,174,0.12)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(139,131,117,0.75)'; // base #948DAE
+    ctx.strokeStyle = 'rgba(148,141,174,0.75)'; // base #948DAE
   }
   ctx.lineWidth = 1;
   ctx.stroke();
@@ -289,7 +289,7 @@ function drawNode(
 
   if (n.highlight || hovered) {
     ctx.save();
-    ctx.strokeStyle = '#E29A2E';
+    ctx.strokeStyle = '#A894FF';
     ctx.globalAlpha = reduced ? 0.9 : 0.55 + 0.35 * Math.sin(now / 160);
     ctx.lineWidth = 1.5;
     hexPath(ctx, n.x, n.y, rr + 4.5);
@@ -373,7 +373,7 @@ function BlockTicker() {
   }, []);
   if (block === null) return null;
   return (
-    <span className="relative inline-flex overflow-hidden rounded px-1 font-mono text-[11px] text-coal-mute">
+    <span className="relative inline-flex overflow-hidden rounded px-1 tabular-nums text-[11px] text-coal-mute">
       {!reduced && (
         <motion.span
           key={block}
@@ -635,7 +635,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
       <div
         aria-hidden
         className="absolute inset-0"
-        style={{ background: 'radial-gradient(ellipse 90% 80% at 50% 45%, #221D17 0%, #161310 72%)' }}
+        style={{ background: 'radial-gradient(ellipse 90% 80% at 50% 45%, #1E1934 0%, #100D1A 72%)' }}
       />
       <div aria-hidden className="bg-honeycomb absolute inset-0 opacity-[0.05]" />
 
@@ -661,7 +661,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
           <p className="truncate text-[0.8125rem] font-semibold text-coal-text">{hoverTip.node.name}</p>
           <p className="text-[11px] text-coal-mute">{catLabel(hoverTip.node.category)}</p>
           {!hoverTip.node.isEscrow && (
-            <p className="mt-1 font-mono text-[11px] text-honey">
+            <p className="mt-1 text-[11px] tabular-nums text-monad-mist">
               {formatMon(hoverTip.node.volume24h, 2)} {hoverTip.node.volumeSymbol ?? 'MON'}
               {' · '}
               {formatInt(hoverTip.node.tasks24h)} <span className="text-coal-mute">{t('swarm.tasks')}</span>
@@ -704,10 +704,10 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
                 {t('swarm.escrowNote')}
               </p>
             ) : (
-              <dl className="mt-3 space-y-1.5 font-mono text-[11px]">
+              <dl className="mt-3 space-y-1.5 tabular-nums text-[11px]">
                 <div className="flex justify-between gap-2">
                   <dt className="text-coal-mute">{t('swarm.volume24h')}</dt>
-                  <dd className="text-honey">{formatMon(selected.volume24h, 2)} {selected.volumeSymbol ?? 'MON'}</dd>
+                  <dd className="text-monad-mist">{formatMon(selected.volume24h, 2)} {selected.volumeSymbol ?? 'MON'}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-coal-mute">{t('swarm.tasks24h')}</dt>
@@ -717,7 +717,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
             )}
             <Link
               to={cta.to}
-              className="mt-4 block rounded-full bg-honey px-4 py-2 text-center text-[0.8125rem] font-semibold text-ink transition-colors hover:bg-honey-deep hover:text-paper"
+              className="btn btn-s btn-miel mt-4 block"
             >
               {cta.label}
             </Link>
@@ -726,19 +726,19 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
       </AnimatePresence>
 
       {/* Leyenda + contador de bloque */}
-      <div className="pointer-events-none absolute bottom-3 left-4 flex items-center gap-3 text-[11px] text-coal-mute">
+      <div className="pointer-events-none absolute inset-x-4 bottom-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-coal-mute">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#E29A2E' }} />
+          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: EVENT_META.contratacion.hex }} />
           {t('home.live.legendHiring')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#6E7B4E' }} />
+          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: EVENT_META.pago.hex }} />
           {t('live.events.pago').toLowerCase()}
         </span>
         <span className="hidden sm:inline">{t('home.live.legendSize')}</span>
-      </div>
-      <div className="absolute bottom-3 right-4">
-        <BlockTicker />
+        <span className="pointer-events-auto ms-auto">
+          <BlockTicker />
+        </span>
       </div>
     </motion.div>
   );

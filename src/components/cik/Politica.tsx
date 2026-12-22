@@ -93,7 +93,7 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
 
   const etiqueta = 'text-[0.8125rem] font-medium text-ink-2';
   const casilla =
-    'mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-ink';
+    'mt-0.5 border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink';
 
   return (
     <section id="politica" className="border-b border-line bg-paper py-20">
@@ -126,7 +126,7 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
                     onClick={() => setP({ ...p, maxRiskLevel: i })}
                     className={cn(
                       'rounded-full border px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors',
-                      p.maxRiskLevel === i ? 'border-honey bg-honey-soft text-honey-deep' : 'border-line text-ink-2 hover:border-honey',
+                      p.maxRiskLevel === i ? 'opcion-puesta' : 'opcion',
                     )}
                   >
                     {t(`cik.res.nivel.${n}`)}
@@ -138,15 +138,15 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="flex flex-col gap-1.5">
                 <span className={etiqueta}>{t('cik.politica.minLiquidez')}</span>
-                <input value={minLiq} onChange={(e) => setMinLiq(e.target.value)} inputMode="decimal" className={cn(CAMPO, 'font-mono')} />
+                <input value={minLiq} onChange={(e) => setMinLiq(e.target.value)} inputMode="decimal" className={cn(CAMPO, 'tabular-nums')} />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className={etiqueta}>{t('cik.politica.maxTop1')}</span>
-                <input value={top1} onChange={(e) => setTop1(e.target.value)} inputMode="decimal" className={cn(CAMPO, 'font-mono')} />
+                <input value={top1} onChange={(e) => setTop1(e.target.value)} inputMode="decimal" className={cn(CAMPO, 'tabular-nums')} />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className={etiqueta}>{t('cik.politica.maxTop10')}</span>
-                <input value={top10} onChange={(e) => setTop10(e.target.value)} inputMode="decimal" className={cn(CAMPO, 'font-mono')} />
+                <input value={top10} onChange={(e) => setTop10(e.target.value)} inputMode="decimal" className={cn(CAMPO, 'tabular-nums')} />
               </label>
             </div>
 
@@ -164,7 +164,7 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
             </label>
             <label className="flex flex-col gap-1.5">
               <span className={etiqueta}>{t('cik.politica.minMargen')}</span>
-              <input value={margen} onChange={(e) => setMargen(e.target.value)} inputMode="numeric" className={cn(CAMPO, 'max-w-[10rem] font-mono')} />
+              <input value={margen} onChange={(e) => setMargen(e.target.value)} inputMode="numeric" className={cn(CAMPO, 'max-w-[10rem] tabular-nums')} />
               <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('cik.politica.minMargenPista')}</span>
             </label>
             <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">

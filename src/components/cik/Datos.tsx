@@ -61,7 +61,7 @@ export default function DatosDelToken({ a }: { a: Analisis }) {
           <Ficha a={a} d={d} />
           <Reparto d={d} />
           <Mercados d={d} />
-          <div className="rounded-2xl border border-line bg-paper p-6 shadow-card">
+          <div className="tarjeta p-6">
             <MapaFeatures features={d.features} />
           </div>
         </div>
@@ -105,14 +105,14 @@ function Ficha({ a, d }: { a: Analisis; d: DatosToken }) {
     </div>
   );
   const enlace = (href: string, texto: string, mono = true) => (
-    <a href={href} target="_blank" rel="noreferrer" className={cn('inline-flex items-center gap-1 hover:text-honey-deep', mono && 'font-mono')}>
+    <a href={href} target="_blank" rel="noreferrer" className={cn('inline-flex items-center gap-1 hover:text-monad-mist', mono && 'font-mono')}>
       {texto}
       <ArrowUpRight size={11} aria-hidden />
     </a>
   );
 
   return (
-    <div className="rounded-2xl border border-line bg-paper p-6 shadow-card">
+    <div className="tarjeta p-6">
       <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.datos.ficha')}</p>
       <dl className="mt-2 text-[0.8125rem]">
         {fila(
@@ -183,7 +183,7 @@ function Reparto({ d }: { d: DatosToken }) {
   const dec = d.decimales ?? 18;
 
   return (
-    <div className="rounded-2xl border border-line bg-paper p-6 shadow-card">
+    <div className="tarjeta p-6">
       <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.datos.reparto')}</p>
       <div className="mt-3 flex h-4 w-full gap-[2px] overflow-hidden rounded-[4px]" role="img" aria-label={t('cik.datos.reparto')}>
         {REPARTO.map((c) => {
@@ -203,14 +203,14 @@ function Reparto({ d }: { d: DatosToken }) {
         <tbody>
           {REPARTO.map((c) => (
             <tr key={c.clave} className="border-b border-line last:border-0">
-              <td className="py-1.5 pr-2">
+              <td className="py-1.5 pe-2">
                 <span className="flex items-center gap-2 text-ink-2">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: c.color }} aria-hidden />
                   {t(`cik.datos.r_${c.clave}`)}
                 </span>
               </td>
-              <td className="py-1.5 text-right font-mono text-ink">{parte(r[c.clave], total)}</td>
-              <td className="hidden py-1.5 pl-3 text-right font-mono text-ink-3 sm:table-cell">{cantidad(r[c.clave], dec)}</td>
+              <td className="py-1.5 text-end tabular-nums text-ink">{parte(r[c.clave], total)}</td>
+              <td className="hidden py-1.5 ps-3 text-end tabular-nums text-ink-3 sm:table-cell">{cantidad(r[c.clave], dec)}</td>
             </tr>
           ))}
         </tbody>
@@ -240,7 +240,7 @@ function Mercados({ d }: { d: DatosToken }) {
       : t(`cik.datos.m_${m.tipo}`);
 
   return (
-    <div className="rounded-2xl border border-line bg-paper p-6 shadow-card">
+    <div className="tarjeta p-6">
       <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.datos.mercados')}</p>
       {d.mercados.length === 0 ? (
         <p className="mt-2 text-[0.8125rem] text-ink-3">{t('cik.datos.sinMercados')}</p>
@@ -253,12 +253,12 @@ function Mercados({ d }: { d: DatosToken }) {
                   href={EXPLORER_ADDRESS(m.direccion)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-ink-2 hover:text-honey-deep"
+                  className="inline-flex items-center gap-1 text-ink-2 hover:text-monad-mist"
                 >
                   {nombre(m)}
                   <ArrowUpRight size={11} aria-hidden />
                 </a>
-                <span className="font-mono text-ink">
+                <span className="tabular-nums text-ink">
                   {m.wmon === null ? '—' : `${wmon(m.wmon)} MON`}
                 </span>
               </div>

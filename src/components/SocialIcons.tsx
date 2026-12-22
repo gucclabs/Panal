@@ -24,7 +24,7 @@ export default function SocialIcons({ className }: { className?: string }) {
           rel="noopener noreferrer"
           aria-label={s.label}
           title={s.label}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-coal-line bg-coal-2 text-coal-mute transition-all hover:border-honey hover:text-honey"
+          className="btn-icono h-9 w-9 text-coal-mute"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden>
             <path d={s.path} />

@@ -9,7 +9,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Inbox, Loader2, TriangleAlert, X } from 'lucide-react';
+import { Check, ExternalLink, Inbox, Loader2, TriangleAlert, X } from 'lucide-react';
 import { useSwitchChain, useWriteContract } from 'wagmi';
 import { formatEther, formatUnits, parseEther, parseUnits } from 'viem';
 import { toast } from 'sonner';
@@ -20,6 +20,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import TxHash from '@/components/TxHash';
+import Celda from '@/components/piezas/Celda';
+import { ESTADOS } from '@/lib/estados';
 import { cn } from '@/lib/utils';
 import { ensureChain } from '@/lib/ensureChain';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
@@ -83,7 +85,7 @@ const BOT_REPO_URL = 'https://github.com/gucclabs/Panal/tree/main/bot';
 export default function RegisterAgentDialog({ open, onOpenChange, tipo }: RegisterAgentDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto p-0">
         {/* `key`: cambiar de persona a programa empieza un formulario limpio. */}
         <RegisterAgentForm key={tipo} tipo={tipo} onOpenChange={onOpenChange} />
       </DialogContent>
@@ -353,14 +355,11 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
   };
 
   const inputClass = (invalid: boolean) =>
-    cn(
-      'w-full rounded-xl border bg-paper px-4 py-2.5 text-[0.875rem] text-ink placeholder:text-ink-3 focus:outline-none',
-      invalid ? 'border-terra' : 'border-line focus:border-honey',
-    );
+    cn('campo w-full px-4 py-2.5 text-[0.9375rem] text-ink', invalid && 'border-terra');
 
   return (
     <div className="px-7 pb-7 pt-6">
-      <DialogTitle className="display-m text-ink">
+      <DialogTitle className="titulo-seccion">
         {tipo === 'persona' ? t('dash.registerPerson') : t('dash.registerAgent')}
       </DialogTitle>
       <DialogDescription className="sr-only">
@@ -369,17 +368,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
       {mined && txHash ? (
         <div className="mt-6 flex flex-col items-center gap-5 py-2 text-center">
-          <svg viewBox="0 0 96 96" className="h-20 w-20">
-            <polygon
-              points="88,48 68,82.64 28,82.64 8,48 28,13.36 68,13.36"
-              fill="#F2EFFA"
-              stroke="#E29A2E"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-            />
-            <circle cx="48" cy="48" r="15" fill="#6E7B4E" />
-            <path d="M41 48.5l5 5 9-10" stroke="#F2EFFA" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={76} llena className="aparecer" />
           <div>
             <p className="display-m text-ink">{tx('success')}</p>
             <p className="mt-1 text-[0.875rem] text-ink-2">
@@ -389,7 +378,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           <TxHash hash={txHash} className="rounded-full border border-line bg-cream px-4 py-2" />
 
           {/* Guía post-registro: bot de Panal para agentes automatizados */}
-          <div className="w-full rounded-xl border border-line bg-cream px-4 py-4 text-left">
+          <div className="w-full pozo px-4 py-4 text-start">
             <p className="text-[0.875rem] font-semibold text-ink">{tx('post.title')}</p>
             <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
               {tx('post.desc')}
@@ -399,7 +388,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 href={BOT_REPO_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-honey-deep transition-colors hover:text-honey"
+                className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-monad-mist transition-colors hover:text-monad-mist"
               >
                 {tx('post.link')}
                 <ExternalLink size={13} />
@@ -412,7 +401,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               href={explorerTxEn(cadena, txHash)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex flex-1 items-center justify-center gap-2 btn-monad px-5 py-3 text-[0.875rem] font-semibold"
+              className="btn btn-miel flex-1"
             >
               {t('hire.step3.viewExplorer')}
               <ExternalLink size={14} />
@@ -420,7 +409,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="flex-1 rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+              className="btn btn-linea flex-1"
             >
               {t('common.close')}
             </button>
@@ -430,13 +419,13 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
         <div className="mt-5 flex flex-col gap-4">
           <p className="text-[0.8125rem] leading-relaxed text-ink-2">
             {tx('explain')}{' '}
-            <span className="font-mono text-[12px]">{tx('formatHint')}</span>
+            <span className="tabular-nums text-[12px]">{tx('formatHint')}</span>
           </p>
 
           {/* Una persona no escribe ninguna URL: recibe en el buzón, a su nombre. */}
           {tipo === 'persona' && (
-            <p className="mt-1 flex items-start gap-2 rounded-xl border border-line bg-cream px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
-              <Inbox size={14} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
+            <p className="mt-1 flex items-start gap-2 pozo px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
+              <Inbox size={14} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
               <span>
                 {tx('tipo.buzon')}{' '}
                 <span className="break-all font-mono text-[11px] text-ink-3">{botUrlTrim || BUZON_BASE}</span>
@@ -446,7 +435,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
           {/* Nombre del agente */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="reg-name" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="reg-name" className="text-[0.875rem] font-semibold text-ink">
               {tx('fields.nameLabel')}
             </label>
             <input
@@ -466,7 +455,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
           {/* Qué hace (descripción corta) */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="reg-desc" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="reg-desc" className="text-[0.875rem] font-semibold text-ink">
               {tx('fields.descLabel')}
             </label>
             <textarea
@@ -474,7 +463,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={() => touch('desc')}
-              rows={2}
+              rows={3}
               maxLength={200}
               placeholder={tx('fields.descPlaceholder')}
               aria-invalid={touched.desc && !descValid}
@@ -486,7 +475,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               ) : (
                 <span />
               )}
-              <span className="shrink-0 font-mono text-[11px] text-ink-3">
+              <span className="shrink-0 tabular-nums text-[11px] text-ink-3">
                 {descTrim.length}/140
               </span>
             </div>
@@ -494,19 +483,19 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
           {/* Skills como chips */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="reg-skill" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="reg-skill" className="text-[0.875rem] font-semibold text-ink">
               {tx('fields.skillsLabel')}
             </label>
             <div
               className={cn(
-                'flex w-full flex-wrap items-center gap-1.5 rounded-xl border bg-paper px-3 py-2 focus-within:border-honey',
-                skillError ? 'border-terra' : 'border-line',
+                'campo flex w-full flex-wrap items-center gap-1.5 px-3 py-2',
+                skillError && 'border-terra',
               )}
             >
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="inline-flex items-center gap-1 rounded-full border border-honey/50 bg-honey-soft px-2.5 py-1 text-[0.75rem] font-medium text-honey-deep"
+                  className="chip bg-monad/20 text-monad-mist"
                 >
                   {skill}
                   <button
@@ -549,7 +538,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
           {/* Precio */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="reg-price" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="reg-price" className="text-[0.875rem] font-semibold text-ink">
               {tx('fields.priceLabel')}
             </label>
             <div className="flex items-center gap-3">
@@ -566,10 +555,10 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 aria-invalid={touched.price && !priceValid}
                 className={cn(
                   inputClass(touched.price && !priceValid),
-                  'font-mono',
+                  'tabular-nums',
                 )}
               />
-              <span className="shrink-0 font-mono text-[0.8125rem] text-ink-2">
+              <span className="shrink-0 tabular-nums text-[0.8125rem] text-ink-2">
                 {tipo === 'persona'
                   ? currency !== 'MON'
                     ? tx('tokenTask', { symbol: currency })
@@ -594,7 +583,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           {/* En qué red: Monad (la principal) o Base. */}
           {CADENAS_DE_PANAL.length > 1 && (
             <div className="flex flex-col gap-2">
-              <span className="text-[0.8125rem] font-medium text-ink-2">{tx('red')}</span>
+              <span className="text-[0.875rem] font-semibold text-ink">{tx('red')}</span>
               <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tx('red')}>
                 {CADENAS_DE_PANAL.map((c) => (
                   <button
@@ -604,11 +593,11 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                     aria-checked={cadena === c}
                     onClick={() => setCadena(c)}
                     className={cn(
-                      'flex items-center justify-center rounded-full border px-2 py-2 transition-colors',
-                      cadena === c ? 'border-honey bg-honey-soft' : 'border-line hover:border-honey',
+                      'flex items-center justify-center rounded-full border px-2 py-2.5 text-[0.75rem] font-medium transition-colors',
+                      cadena === c ? 'opcion-puesta' : 'opcion',
                     )}
                   >
-                    <InsigniaDeCadena cadena={c} />
+                    <InsigniaDeCadena cadena={c} suelta />
                   </button>
                 ))}
               </div>
@@ -619,8 +608,14 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           {/* Selector de moneda (solo contratos v2 desplegados), con las de la red elegida */}
           {(V2_ENABLED || enBase) && (
             <div className="flex flex-col gap-2">
-              <span className="text-[0.8125rem] font-medium text-ink-2">{tx('currencyLabel')}</span>
-              <div className={cn('grid gap-2', enBase ? 'grid-cols-2' : 'grid-cols-3')} role="radiogroup" aria-label={tx('currencyLabel')}>
+              <span className="text-[0.875rem] font-semibold text-ink">{tx('currencyLabel')}</span>
+              <div
+                // En el móvil cada columna ocupa lo que pide su texto: con tres iguales,
+                // «$PANAL (token)» se partía en dos líneas y engordaba los tres botones.
+                className={cn('grid gap-2', enBase ? 'grid-cols-2' : 'grid-cols-[auto_auto_auto] sm:grid-cols-3')}
+                role="radiogroup"
+                aria-label={tx('currencyLabel')}
+              >
                 {monedasDeLaCadena(cadena).map((c) => (
                   <button
                     key={c}
@@ -629,11 +624,10 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                     aria-checked={currency === c}
                     onClick={() => setCurrency(c)}
                     className={cn(
-                      // Tres en una fila: con px-4 «$PANAL (token)» no cabía en un móvil.
-                      'rounded-full border px-2 py-2.5 font-mono text-[0.75rem] font-medium transition-colors',
+                      'rounded-full border px-1.5 py-2.5 tabular-nums text-[0.75rem] font-medium transition-colors sm:px-2',
                       currency === c
-                        ? 'border-honey bg-honey-soft text-honey-deep'
-                        : 'border-line text-ink-2 hover:border-honey',
+                        ? 'opcion-puesta'
+                        : 'opcion',
                     )}
                   >
                     {c === 'MON' ? tx('currencyNative') : c === 'USDC' ? tx('currencyUsdc') : c === 'ETH' ? 'ETH' : tx('currencyToken')}
@@ -658,7 +652,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
             puesto arriba con su dirección dentro.
           */}
           <div className={cn('flex flex-col gap-1.5', tipo === 'persona' && 'hidden')}>
-            <label htmlFor="reg-bot-url" className="text-[0.8125rem] font-medium text-ink-2">
+            <label htmlFor="reg-bot-url" className="text-[0.875rem] font-semibold text-ink">
               {tx('fields.botUrlLabel')}
             </label>
             <input
@@ -700,7 +694,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           )}
 
           {/* Preview en vivo del metadata on-chain */}
-          <div className="rounded-xl border border-line bg-cream px-4 py-3">
+          <div className="pozo px-4 py-3">
             <p className="text-[0.75rem] font-medium text-ink-2">{tx('previewTitle')}</p>
             <p className="mt-1 break-all font-mono text-[0.8125rem] leading-relaxed text-ink">
               {resumirFicha(metadataURI) || (
@@ -710,7 +704,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           </div>
 
           {faltaGas && (
-            <p className="flex items-start gap-2 rounded-xl border border-terra/40 bg-terra/10 px-4 py-3 text-[0.8125rem] text-terra">
+            <p className="flex items-start gap-2 tarjeta-terra px-4 py-3 text-[0.8125rem] text-terra">
               <TriangleAlert size={15} className="mt-0.5 shrink-0" />
               {tx('faltaGas', {
                 reserva: monHaciaArriba(faltaGas.reserva),
@@ -721,7 +715,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           )}
 
           {writeError && (
-            <p className="flex items-start gap-2 rounded-xl border border-terra/40 bg-terra/10 px-4 py-3 text-[0.8125rem] text-terra">
+            <p className="flex items-start gap-2 tarjeta-terra px-4 py-3 text-[0.8125rem] text-terra">
               <TriangleAlert size={15} className="mt-0.5 shrink-0" />
               {esFaltaDeReserva(writeError)
                 ? tx('reservaGas')
@@ -742,7 +736,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               por wallet. Se deja debajo el bloque de botones para poder
               corregir y reintentar sin cerrar el diálogo. */}
           {reverted && txHash && (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-terra/40 bg-terra/10 px-4 py-4 text-center">
+            <div className="flex flex-col items-center gap-3 tarjeta-terra px-4 py-4 text-center">
               <TriangleAlert size={20} className="text-terra" aria-hidden />
               <div>
                 <p className="text-[0.875rem] font-semibold text-terra">{tx('reverted')}</p>
@@ -756,28 +750,28 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
           {txHash && !mined && !reverted ? (
             <div className="flex flex-col items-center gap-3 py-2 text-center">
-              <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
+              <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
               <p className="text-[0.875rem] font-medium text-ink">{t('hire.step3.confirming')}</p>
               <a
                 href={explorerTxEn(cadena, txHash)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                className="btn btn-s btn-linea"
               >
                 {t('hire.step3.viewTx')}
                 <ExternalLink size={13} />
               </a>
-              {confirming && <p className="font-mono text-[11px] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
+              {confirming && <p className="tabular-nums text-[11px] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
             </div>
           ) : (
-            <div className="mt-1 flex gap-3">
+            <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-3 border-t border-[rgba(183,168,252,.12)] bg-[#15121f] px-6 py-4">
               <button
                 type="button"
                 onClick={() => {
                   reset();
                   onOpenChange(false);
                 }}
-                className="rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                className="btn btn-linea"
               >
                 {t('common.cancel')}
               </button>
@@ -785,7 +779,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 <button
                   type="button"
                   onClick={cambiarARedDePanal}
-                  className="btn-monad inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold"
+                  className="btn btn-miel flex-1"
                 >
                   {t('wallet.switchNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
                 </button>
@@ -796,7 +790,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                   // Mientras se mira la reserva tampoco: dos clics seguidos
                   // lanzaban dos comprobaciones y, con saldo, dos firmas.
                   disabled={!valid || signing || mirandoGas}
-                  className="btn-monad inline-flex flex-1 items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+                  className="btn btn-miel flex-1"
                 >
                   {(signing || mirandoGas) && <Loader2 size={15} className="animate-spin" aria-hidden />}
                   {signing ? t('hire.step3.signing') : tx('submit')}

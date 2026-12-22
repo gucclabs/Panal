@@ -45,8 +45,8 @@ export default function Contratar() {
 
   if (estado === 'cargando') {
     return (
-      <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-3 py-24">
-        <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
+      <div className="container-hive flex min-h-[100dvh] flex-col items-center gap-3 pt-32">
+        <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">{t('contratar.cargando')}</p>
       </div>
     );
@@ -55,6 +55,7 @@ export default function Contratar() {
   return (
     <div className="container-hive flex min-h-[60vh] items-center justify-center py-24">
       <EmptyState
+        pagina
         title={t(`contratar.${estado}Titulo`)}
         description={t(`contratar.${estado}Texto`)}
         actionLabel={t('detail.backToMarket')}

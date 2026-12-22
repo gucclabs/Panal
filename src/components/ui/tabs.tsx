@@ -7,11 +7,15 @@ import { cn } from "@/lib/utils"
 
 function Tabs({
   className,
+  dir,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Root>) {
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
+      // Radix escribe `dir="ltr"` si no se le dice otra cosa, y en árabe y urdu
+      // todo lo de dentro salía del revés.
+      dir={dir ?? (document.documentElement.dir === "rtl" ? "rtl" : "ltr")}
       className={cn("flex flex-col gap-2", className)}
       {...props}
     />

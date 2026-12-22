@@ -78,28 +78,28 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
   ];
 
   return (
-    <section className="relative overflow-hidden border-b border-line bg-paper pb-16 pt-32 md:pt-40">
-      <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.05]" aria-hidden />
+    <section className="relative overflow-hidden border-b border-line pb-12 pt-12 md:pt-16">
+      <div className="ambiente" aria-hidden />
       <div className="container-hive relative">
-        <p className="eyebrow flex items-center gap-2 text-ink-3">
-          <Cpu size={13} className="text-monad" aria-hidden />
+        <p className="rotulo flex items-center gap-2">
+          <Cpu size={13} className="text-monad-mist" aria-hidden />
           {t('cik.hero.eyebrow')}
         </p>
         <h1 className="display-xl mt-5 text-ink">
-          {t('cik.hero.title1')} <em className="serif-accent text-honey-deep">{t('cik.hero.title2')}</em>
+          {t('cik.hero.title1')} <em className="serif-accent text-monad-mist">{t('cik.hero.title2')}</em>
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-[1.6] text-ink-2">{t('cik.hero.sub')}</p>
 
-        <dl className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="tarjeta mt-8 grid grid-cols-2 gap-x-6 gap-y-6 p-6 lg:grid-cols-4 lg:divide-x lg:divide-[rgba(183,168,252,.12)]">
           {cifras.map((c) => (
-            <div key={c.etiqueta} className="bg-paper p-5">
-              <dd className="font-mono text-[1.5rem] font-medium leading-none text-ink">{c.valor}</dd>
+            <div key={c.etiqueta} className="lg:px-6 lg:first:ps-0">
+              <dd className="font-display text-[1.75rem] font-bold leading-none tabular-nums text-ink">{c.valor}</dd>
               <dt className="mt-2 text-[0.8125rem] text-ink-3">{c.etiqueta}</dt>
             </div>
           ))}
         </dl>
         {parametros && (
-          <p className="mt-4 break-all font-mono text-[0.6875rem] text-ink-3">
+          <p className="mt-4 break-all font-mono text-[0.75rem] text-ink-3">
             {t('cik.hero.modelo')}: {parametros.modelHash}
           </p>
         )}
@@ -119,12 +119,12 @@ function Detras({ parametros }: { parametros: Parametros | null }) {
     { nombre: 'CiDelegate', direccion: CIK.delegate },
   ];
   return (
-    <section id="detras" className="bg-paper py-20">
+    <section id="detras" className="bg-paper py-14 md:py-20">
       <div className="container-hive">
         <h2 className="display-m text-ink">{t('cik.detras.title')}</h2>
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <div>
-            <h3 className="text-[1.0625rem] font-semibold text-ink">{t('cik.detras.p1t')}</h3>
+            <h3 className="titulo-seccion">{t('cik.detras.p1t')}</h3>
             <p className="mt-2 leading-[1.65] text-ink-2">
               {t('cik.detras.p1', {
                 red: parametros ? parametros.capas.map((c) => c.toLocaleString(i18n.language)).join(' → ') : '…',
@@ -133,21 +133,21 @@ function Detras({ parametros }: { parametros: Parametros | null }) {
             </p>
           </div>
           <div>
-            <h3 className="text-[1.0625rem] font-semibold text-ink">{t('cik.detras.p2t')}</h3>
+            <h3 className="titulo-seccion">{t('cik.detras.p2t')}</h3>
             <p className="mt-2 leading-[1.65] text-ink-2">
               {t('cik.detras.p2', { clones: parametros ? parametros.clones.toLocaleString(i18n.language) : '…' })}
             </p>
           </div>
         </div>
 
-        <h3 className="mt-10 text-[1.0625rem] font-semibold text-ink">{t('cik.detras.p3t')}</h3>
-        <ul className="mt-3 flex max-w-3xl list-disc flex-col gap-2 pl-5 leading-[1.65] text-ink-2">
+        <h3 className="mt-10 titulo-seccion">{t('cik.detras.p3t')}</h3>
+        <ul className="mt-3 flex max-w-3xl list-disc flex-col gap-2 ps-5 leading-[1.65] text-ink-2">
           {(['l1', 'l2', 'l3', 'l4'] as const).map((l) => (
             <li key={l}>{t(`cik.detras.${l}`)}</li>
           ))}
         </ul>
 
-        <h3 className="mt-10 text-[1.0625rem] font-semibold text-ink">{t('cik.detras.contratos')}</h3>
+        <h3 className="mt-10 titulo-seccion">{t('cik.detras.contratos')}</h3>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {contratos.map((c) => (
             <li key={c.nombre}>
@@ -155,13 +155,13 @@ function Detras({ parametros }: { parametros: Parametros | null }) {
                 href={SOURCIFY(c.direccion)}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 transition-colors hover:border-honey"
+                className="tarjeta tarjeta-viva flex items-center justify-between gap-3 px-4 py-3.5"
               >
                 <span>
                   <span className="block font-medium text-ink">{c.nombre}</span>
                   <span className="font-mono text-[0.75rem] text-ink-3">{corta(c.direccion)}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1 text-[0.75rem] text-honey-deep">
+                <span className="flex shrink-0 items-center gap-1 text-[0.75rem] text-monad-mist">
                   {t('cik.detras.verificado')}
                   <ArrowUpRight size={12} aria-hidden />
                 </span>

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { Hexagon } from 'lucide-react';
 import { LIFECYCLE_STEPS } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -189,21 +188,20 @@ export default function LifecyclePin() {
 
   return (
     <section ref={sectionRef} className="relative overflow-hidden border-t border-line bg-paper">
-      <div className="container-hive grid gap-12 py-20 md:py-24 lg:h-[100dvh] lg:grid-cols-12 lg:gap-6 lg:py-0">
+      <div className="container-hive grid gap-12 py-16 md:py-20 lg:h-[100dvh] lg:grid-cols-12 lg:gap-6 lg:py-0">
         {/* Columna fija: eyebrow + H2 + contador */}
         <div className="lg:col-span-5 lg:flex lg:flex-col lg:justify-center">
-          <p className="eyebrow flex items-center gap-2 text-ink-3">
-            <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
+          <p className="rotulo">
             {t('protocolPage.lifecycle.eyebrow')}
           </p>
           <h2 className="display-l mt-4 max-w-md text-balance text-ink">
-            {t('protocolPage.lifecycle.title')} <em className="serif-accent text-honey-deep">{t('protocolPage.lifecycle.titleEm')}</em> {t('protocolPage.lifecycle.title2')}
+            {t('protocolPage.lifecycle.title')} <em className="serif-accent text-monad-mist">{t('protocolPage.lifecycle.titleEm')}</em> {t('protocolPage.lifecycle.title2')}
           </h2>
           <p className="mt-10 flex items-baseline gap-1" aria-live="polite">
-            <span ref={counterRef} className="stat-number inline-block text-honey-deep">
+            <span ref={counterRef} className="stat-number inline-block text-monad-mist">
               {String(activeCount).padStart(2, '0')}
             </span>
-            <span className="stat-number text-ink-3/60">/{String(TOTAL).padStart(2, '0')}</span>
+            <span className="stat-number text-ink-3/80">/{String(TOTAL).padStart(2, '0')}</span>
           </p>
           <p className="mt-4 max-w-sm text-[0.875rem] leading-[1.6] text-ink-3">
             {t('protocolPage.lifecycle.sub')}
@@ -214,10 +212,10 @@ export default function LifecyclePin() {
         <div ref={rightColRef} className="relative lg:col-span-7 lg:h-full">
           <div ref={trackRef} className="relative lg:absolute lg:inset-x-0 lg:top-1/2 lg:-translate-y-1/2">
             {/* Línea hairline + relleno honey */}
-            <div className="absolute bottom-0 left-[23px] top-0 w-[2px] bg-line" aria-hidden />
+            <div className="absolute bottom-0 start-[23px] top-0 w-[2px] bg-line" aria-hidden />
             <div
               ref={lineFillRef}
-              className="absolute bottom-0 left-[23px] top-0 w-[2px] origin-top bg-honey"
+              className="absolute bottom-0 start-[23px] top-0 w-[2px] origin-top bg-monad"
               style={{ transform: 'scaleY(0)' }}
               aria-hidden
             />
@@ -240,7 +238,7 @@ export default function LifecyclePin() {
                           strokeLinejoin="round"
                           className={cn(
                             'transition-all duration-[350ms]',
-                            active ? 'fill-honey-soft stroke-honey' : 'fill-paper stroke-line',
+                            active ? 'fill-[#2B2350] stroke-[#A894FF]' : 'fill-paper stroke-line',
                           )}
                         />
                       </svg>
@@ -249,7 +247,7 @@ export default function LifecyclePin() {
                         aria-hidden
                         className={cn(
                           'absolute inset-0 m-auto transition-colors duration-[350ms]',
-                          active ? 'text-honey-deep' : 'text-ink-3',
+                          active ? 'text-monad-mist' : 'text-ink-3',
                         )}
                       />
                     </div>
@@ -260,7 +258,7 @@ export default function LifecyclePin() {
                           active ? 'text-ink' : 'text-ink-3',
                         )}
                       >
-                        <span className="mr-2 font-mono text-[12px] font-medium text-ink-3">
+                        <span className="me-2 text-[0.8125rem] font-medium tabular-nums text-ink-3">
                           {String(step.n).padStart(2, '0')}
                         </span>
                         {t(step.title)}
@@ -287,7 +285,7 @@ export default function LifecyclePin() {
                     ref={arcPathRef}
                     d={arcGeom.d}
                     fill="none"
-                    stroke="#E29A2E"
+                    stroke="#A894FF"
                     strokeWidth={1.5}
                     strokeLinecap="round"
                   />
@@ -296,7 +294,7 @@ export default function LifecyclePin() {
                     opacity={REDUCED() ? 1 : 0}
                     transform={`translate(${arcGeom.headX} ${arcGeom.headY})`}
                   >
-                    <polygon points="0,0 -10,-5 -10,5" fill="#E29A2E" />
+                    <polygon points="0,0 -10,-5 -10,5" fill="#A894FF" />
                   </g>
                 </>
               )}

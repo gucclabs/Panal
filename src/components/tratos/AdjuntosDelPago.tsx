@@ -24,12 +24,12 @@ export default function AdjuntosDelPago({ a, bloqueado }: { a: AdjuntosDelEncarg
   return (
     <div className="mt-4 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[0.8125rem] font-medium text-ink-2">{t('trato.adjuntos.titulo')}</span>
+        <span className="text-[0.875rem] font-semibold text-ink">{t('trato.adjuntos.titulo')}</span>
         <button
           type="button"
           onClick={() => input.current?.click()}
           disabled={bloqueado || a.lleno || a.preparando !== null}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-sand px-3 py-1.5 text-[0.8125rem] text-ink-2 transition-colors hover:bg-honey-soft hover:text-honey-deep disabled:opacity-40"
+          className="btn btn-s btn-linea shrink-0"
         >
           <Paperclip size={13} aria-hidden />
           {t('hire.attach.add')}
@@ -49,14 +49,14 @@ export default function AdjuntosDelPago({ a, bloqueado }: { a: AdjuntosDelEncarg
       {filas.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {filas.map((f) => (
-            <li key={f.hash} className="flex items-center gap-2 rounded-lg border border-line bg-cream px-3 py-2">
+            <li key={f.hash} className="flex items-center gap-2 pozo px-3 py-2">
               {f.grande ? (
                 <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
               ) : (
                 <Paperclip size={13} className="shrink-0 text-ink-3" aria-hidden />
               )}
               <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-ink">{f.name}</span>
-              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(f.size)}</span>
+              <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">{tamanoLegible(f.size)}</span>
               <button
                 type="button"
                 onClick={() => a.quitar(f.hash)}
@@ -76,7 +76,7 @@ export default function AdjuntosDelPago({ a, bloqueado }: { a: AdjuntosDelEncarg
           {t('hire.attach.preparando', { name: a.preparando.nombre, pct: Math.floor(a.preparando.parte * 100) })}
         </p>
       )}
-      <span className="text-[0.6875rem] leading-relaxed text-ink-3">{t('trato.adjuntos.nota')}</span>
+      <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('trato.adjuntos.nota')}</span>
     </div>
   );
 }

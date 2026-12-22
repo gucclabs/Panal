@@ -1,26 +1,26 @@
 /**
- * El estado de un trato en una pastilla: la misma en la página del trato y en
- * la lista de «Tus tratos en este navegador».
+ * El estado de un trato en el sello de siempre, cuando solo se sabe lo que
+ * dice el buzón: en la bandeja, antes de abrirlo.
  */
 
 import { useTranslation } from 'react-i18next';
 import type { EstadoDeTrato } from '@panal/sdk';
-import { cn } from '@/lib/utils';
+import Sello from '@/components/piezas/Sello';
+import type { EstadoVisual } from '@/lib/estados';
 
-export default function EtiquetaDeEstado({ estado, className }: { estado: EstadoDeTrato; className?: string }) {
+const VISTO: Record<EstadoDeTrato, EstadoVisual> = {
+  negociando: 'pendiente',
+  aceptado: 'enCurso',
+  pagado: 'enCurso',
+  cancelado: 'cancelado',
+  caducado: 'cancelado',
+};
+
+export default function EtiquetaDeEstado({ estado, grande }: { estado: EstadoDeTrato; grande?: boolean }) {
   const { t } = useTranslation();
   return (
-    <span
-      className={cn(
-        'shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[0.75rem] font-semibold',
-        estado === 'pagado' && 'bg-olive/20 text-olive',
-        estado === 'aceptado' && 'bg-honey/20 text-honey',
-        estado === 'negociando' && 'bg-cream text-ink-2',
-        (estado === 'cancelado' || estado === 'caducado') && 'bg-line text-ink-3',
-        className,
-      )}
-    >
+    <Sello estado={VISTO[estado]} grande={grande}>
       {t(`trato.estado.${estado}`)}
-    </span>
+    </Sello>
   );
 }

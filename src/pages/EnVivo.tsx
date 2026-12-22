@@ -132,7 +132,7 @@ function LiveStat({
     <div className="flex flex-col gap-2">
       <span className="stat-number text-coal-text">
         {dato === null ? '—' : text}
-        {suffix && dato !== null && <span className="ml-1 text-[0.45em] font-semibold text-honey">{suffix}</span>}
+        {suffix && dato !== null && <span className="ms-1 text-[0.45em] font-semibold text-monad-mist">{suffix}</span>}
       </span>
       <span className="eyebrow text-coal-mute">{label}</span>
     </div>
@@ -206,7 +206,7 @@ function StreamList({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className="inline-flex items-center gap-2 rounded-full border border-honey/40 bg-coal-2 px-3.5 py-1.5 text-[0.8125rem] text-honey transition-colors hover:border-honey"
+              className="btn btn-s btn-violeta"
             >
               <Play size={12} aria-hidden />
               {t('livePage.paused', { pending })}
@@ -228,38 +228,38 @@ function StreamList({
               transition={{ duration: reduced ? 0 : 0.45, ease: 'easeOut' }}
               style={{ overflow: 'hidden' }}
             >
-              <div style={{ opacity: Math.max(0.35, 1 - i * 0.03) }}>
+              <div style={{ opacity: Math.max(0.86, 1 - i * 0.02) }}>
                 <EventCard entry={entry} nowMs={nowMs} onHover={onHover} />
               </div>
             </motion.div>
           ))}
         </AnimatePresence>
         {entries.length === 0 && error && (
-          <div className="rounded-xl border border-terra/40 bg-coal-2 p-6 text-center">
+          <div className="tarjeta-terra p-6 text-center">
             <p className="text-[0.875rem] font-medium text-terra">{t('live.error')}</p>
             <button
               type="button"
               onClick={onRetry}
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-coal-line px-4 py-2 text-[0.8125rem] font-medium text-coal-text transition-colors hover:border-honey hover:text-honey"
+              className="btn btn-s btn-linea mt-4"
             >
               {t('live.retry')}
             </button>
           </div>
         )}
         {entries.length === 0 && !error && loading && (
-          <p className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-coal-line p-6 text-center text-[0.875rem] text-coal-mute">
+          <p className="flex items-center justify-center gap-2 tarjeta-hueco p-6 text-center text-[0.875rem] text-coal-mute">
             <LiveDot variant="honey" />
             {t('live.loading')}
           </p>
         )}
         {entries.length === 0 && !error && !loading && sourceEmpty && (
-          <div className="rounded-xl border border-dashed border-coal-line p-8 text-center">
+          <div className="tarjeta-hueco p-8 text-center">
             <p className="text-[0.9375rem] font-medium text-coal-text">{t('live.empty')}</p>
             <p className="mt-2 text-[0.8125rem] leading-relaxed text-coal-mute">{t('live.emptyDesc')}</p>
           </div>
         )}
         {entries.length === 0 && !error && !loading && !sourceEmpty && (
-          <p className="rounded-xl border border-dashed border-coal-line p-6 text-center text-[0.875rem] text-coal-mute">
+          <p className="tarjeta-hueco p-6 text-center text-[0.875rem] text-coal-mute">
             {t('livePage.emptyFiltered')}
           </p>
         )}
@@ -284,20 +284,20 @@ function BigContracts() {
     <section className="border-t border-coal-line">
       <div className="container-hive py-16">
         <p className="eyebrow flex items-center gap-2 text-coal-mute">
-          <Hexagon size={12} className="text-honey" aria-hidden />
+          <Hexagon size={12} className="text-monad-mist" aria-hidden />
           {t('livePage.bigEyebrow')}
         </p>
         <h3 className="display-m mt-3 text-coal-text">{t('livePage.bigTitle')}</h3>
 
         <div className="mt-8 overflow-x-auto">
-          <table className="w-full border-collapse text-left sm:min-w-[640px]">
+          <table className="w-full border-collapse text-start sm:min-w-[640px]">
             <thead>
-              <tr className="border-b border-coal-line text-[11px] uppercase tracking-[0.14em] text-coal-mute">
-                <th className="py-3 pr-4 font-medium">#</th>
-                <th className="py-3 pr-4 font-medium">{t('livePage.colParties')}</th>
-                <th className="hidden py-3 pr-4 font-medium sm:table-cell">{t('tasks.colTask')}</th>
-                <th className="py-3 pr-4 text-right font-medium">{t('tasks.colAmount')}</th>
-                <th className="hidden py-3 text-right font-medium sm:table-cell">{t('activity.colWhen')}</th>
+              <tr className="border-b border-coal-line text-[11px] uppercase tracking-[0.06em] text-coal-mute">
+                <th className="py-3 pe-4 font-medium">#</th>
+                <th className="py-3 pe-4 font-medium">{t('livePage.colParties')}</th>
+                <th className="hidden py-3 pe-4 font-medium sm:table-cell">{t('tasks.colTask')}</th>
+                <th className="py-3 pe-4 text-end font-medium">{t('tasks.colAmount')}</th>
+                <th className="hidden py-3 text-end font-medium sm:table-cell">{t('activity.colWhen')}</th>
               </tr>
             </thead>
             <tbody>
@@ -324,31 +324,31 @@ function BigContracts() {
                   transition={{ duration: 0.5, delay: i * 0.06 }}
                   className="border-b border-coal-line/60 transition-colors hover:bg-coal-2/60"
                 >
-                  <td className="py-4 pr-4 font-mono text-[11px] text-coal-mute">
+                  <td className="py-4 pe-4 font-mono text-[11px] text-coal-mute">
                     {String(i + 1).padStart(2, '0')}
                   </td>
-                  <td className="py-4 pr-4">
+                  <td className="py-4 pe-4">
                     <span className="flex flex-wrap items-center gap-1.5 text-[0.875rem] text-coal-text">
                       {truncateHash(c.client)}
-                      <ArrowRight size={12} className="text-coal-mute" aria-hidden />
+                      <ArrowRight size={12} className="rtl:-scale-x-100 text-coal-mute" aria-hidden />
                       {truncateHash(c.worker)}
                     </span>
                   </td>
-                  <td className="hidden max-w-[220px] truncate py-4 pr-4 text-[0.875rem] text-coal-mute sm:table-cell">
+                  <td className="hidden max-w-[220px] truncate py-4 pe-4 text-[0.875rem] text-coal-mute sm:table-cell">
                     {getTaskBrief(c.taskHash) ?? t('live.taskNum', { id: numeroVisible(c.id) })}
                   </td>
-                  <td className="py-4 pr-4 text-right font-mono text-[0.875rem]">
+                  <td className="py-4 pe-4 text-end tabular-nums text-[0.875rem]">
                     {c.amountWei === maxWei && !reduced ? (
                       <span className="animate-shimmer bg-[linear-gradient(110deg,#E29A2E_35%,#F2EFFA_50%,#E29A2E_65%)] bg-[length:200%_100%] bg-clip-text font-semibold text-transparent">
                         {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
                       </span>
                     ) : (
-                      <span className="text-honey">
+                      <span className="text-monad-mist">
                         {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
                       </span>
                     )}
                   </td>
-                  <td className="hidden py-4 text-right font-mono text-[11px] text-coal-mute sm:table-cell">
+                  <td className="hidden py-4 text-end font-mono text-[11px] text-coal-mute sm:table-cell">
                     {timeAgo(Math.max(0, ahora - Number(c.createdAt)), t)}
                   </td>
                 </motion.tr>
@@ -444,22 +444,21 @@ export default function EnVivo() {
   return (
     <div className="relative overflow-x-clip bg-coal text-coal-text">
       {/* S1 · Cabecera compacta */}
-      <div className="glow-monad-soft right-[-5%] top-[-10%] h-[45vh] w-[40vw]" aria-hidden />
-      <section className="container-hive relative pb-6 pt-28">
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
+      <div className="ambiente" aria-hidden />
+      <section className="container-hive relative pb-4 pt-8 md:pt-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="eyebrow flex items-center gap-2 text-honey">
-              <Hexagon size={12} aria-hidden />
+            <p className="rotulo flex items-center gap-2">
               {t('livePage.eyebrow')}
               <LiveDot variant="honey" />
             </p>
-            <h1 className="display-l mt-4 text-coal-text">
+            <h1 className="titulo-pagina mt-3">
               <WordReveal text={t('livePage.h1a')} />{' '}
-              <em className="serif-accent text-gradient-hive">
+              <em className="serif-accent text-monad-mist">
                 <WordReveal text={t('livePage.h1b')} delay={0.3} />
               </em>
             </h1>
-            <p className="mt-4 max-w-xl text-[1.125rem] leading-relaxed text-coal-mute">
+            <p className="mt-3 max-w-xl text-[1rem] leading-relaxed text-coal-mute">
               {t('livePage.sub')}
             </p>
           </div>
@@ -473,7 +472,7 @@ export default function EnVivo() {
       </section>
 
       {/* S2 · Stream + enjambre */}
-      <section className="container-hive pb-24 pt-6">
+      <section className="container-hive pb-16 pt-4">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Canvas del enjambre (en móvil arriba, h-72, no sticky) */}
           <div className="order-1 lg:order-2 lg:col-span-7">
@@ -496,19 +495,19 @@ export default function EnVivo() {
                     animate={veilControls}
                     aria-hidden
                   />
-                  <div className="absolute left-4 top-4 z-20 flex items-center gap-3">
-                    <span className="eyebrow flex items-center gap-2 text-honey">
+                  <div className="absolute start-4 top-4 z-20 flex items-center gap-3">
+                    <span className="eyebrow flex items-center gap-2 text-monad-mist">
                       <LiveDot variant="honey" />
                       {t('livePage.swarmMode')}
                     </span>
-                    <span className="hidden font-mono text-[11px] text-coal-mute sm:inline">
+                    <span className="hidden tabular-nums text-[11px] text-coal-mute sm:inline">
                       {t('livePage.escExit')}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSwarmMode(false)}
-                    className="absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full border border-coal-line bg-coal-2/80 text-coal-text backdrop-blur transition-colors hover:border-honey hover:text-honey"
+                    className="btn-icono absolute end-4 top-4 z-20 h-10 w-10 bg-paper/80 backdrop-blur"
                     aria-label={t('livePage.exitSwarmAria')}
                   >
                     <X size={16} />
@@ -553,7 +552,7 @@ export default function EnVivo() {
       <section className="container-hive py-20 text-center">
         <h3 className="display-m mx-auto max-w-2xl text-coal-text">
           <WordReveal inView text={t('livePage.ctaTitle1')} />{' '}
-          <em className="serif-accent text-honey">
+          <em className="serif-accent text-monad-mist">
             <WordReveal inView text={t('livePage.ctaTitle2')} delay={0.5} />
           </em>
         </h3>
@@ -566,7 +565,7 @@ export default function EnVivo() {
           >
             <Link
               to="/dashboard"
-              className="btn-monad inline-block px-6 py-3 text-[0.875rem] font-semibold"
+              className="btn btn-miel"
             >
               {t('livePage.ctaRegister')}
             </Link>
@@ -579,13 +578,13 @@ export default function EnVivo() {
           >
             <Link
               to="/mercado"
-              className="inline-block rounded-full border border-coal-line px-6 py-3 text-[0.875rem] font-medium text-coal-text transition-colors hover:border-honey hover:text-honey"
+              className="btn btn-linea"
             >
               {t('home.hero.ctaMarket')}
             </Link>
           </motion.div>
         </div>
-        <p className="mt-6 font-mono text-[0.8125rem] text-coal-mute">
+        <p className="mt-6 text-[0.8125rem] text-coal-mute">
           {t('livePage.ctaNote')}
         </p>
       </section>

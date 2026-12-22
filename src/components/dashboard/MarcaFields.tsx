@@ -93,15 +93,15 @@ export default function MarcaFields({
   };
 
   return (
-    <div className="rounded-xl border border-line">
+    <div className="pozo">
       <button
         type="button"
         onClick={() => setAbierto((v) => !v)}
         aria-expanded={abierto}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start"
       >
         <span className="min-w-0">
-          <span className="block text-[0.8125rem] font-medium text-ink-2">
+          <span className="block text-[0.875rem] font-semibold text-ink">
             {t('marca.title')}
           </span>
           <span className="block text-[0.75rem] text-ink-3">
@@ -126,7 +126,7 @@ export default function MarcaFields({
               <div key={clave} className="flex flex-col gap-1.5">
                 <label
                   htmlFor={`${idPrefix}-${clave}`}
-                  className="text-[0.8125rem] font-medium text-ink-2"
+                  className="text-[0.875rem] font-semibold text-ink"
                 >
                   {t(`marca.fields.${clave}`)}
                 </label>
@@ -154,7 +154,7 @@ export default function MarcaFields({
                         type="button"
                         onClick={() => selector.current?.click()}
                         disabled={preparando}
-                        className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey disabled:opacity-50"
+                        className="btn btn-s btn-linea"
                       >
                         {preparando ? (
                           <Loader2 size={14} className="animate-spin" aria-hidden />
@@ -203,7 +203,7 @@ export default function MarcaFields({
                     placeholder={t(`marca.placeholders.${clave}`)}
                     aria-invalid={roto}
                     className={cn(
-                      'h-11 rounded-xl border bg-paper px-3.5 font-mono text-[0.875rem] text-ink outline-none transition-colors placeholder:font-sans placeholder:text-ink-3 focus:border-honey',
+                      'h-11 campo px-3.5 font-mono text-[0.875rem] text-ink placeholder:font-sans',
                       roto ? 'border-terra' : 'border-line',
                     )}
                   />
@@ -221,7 +221,7 @@ export default function MarcaFields({
             carga: si no llega, se ve el hexágono de siempre, que es exactamente
             lo que verá el mercado.
           */}
-          <div className="flex items-center gap-3 rounded-xl bg-cream px-4 py-3">
+          <div className="flex items-center gap-3 border-t border-line pt-3">
             <HexAvatar seed={seed} size={44} logo={logoValido || undefined} />
             <p className="text-[0.75rem] leading-relaxed text-ink-3">
               {logoValido ? t('marca.previewWithLogo') : t('marca.previewNoLogo')}

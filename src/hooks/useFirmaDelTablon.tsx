@@ -20,6 +20,7 @@ import type { Address, Hex } from 'viem';
 import TxHash from '@/components/TxHash';
 import { useWallet } from '@/hooks/useWallet';
 import { useRefrescarTablon } from '@/hooks/useTablonReglas';
+import { activeChain, nombreDeCadena } from '@/contracts/config';
 import { ensureChain } from '@/lib/ensureChain';
 import { claveDeMotivo, rechazoDe, TxRevertida, type Escribir } from '@/lib/tablonReglas';
 
@@ -61,8 +62,9 @@ export function useFirmaDelTablon(): FirmaDelTablon {
     async <T,>(clave: string, paso: (escribir: Escribir, cuenta: Address) => Promise<T>): Promise<T | null> => {
       if (!address) return null;
       setOcupado(clave);
-      // Lo último que se firmó, para enseñarlo en el aviso.
+      // Lo último que se firmó y en qué red, para enseñarlo en el aviso.
       let ultimo: Hex | null = null;
+      let red: number = activeChain.id;
       // Cada firma, en SU cadena: la del tablón o la tarea que toca (Base o
       // Monad). La wallet se cambia antes de cada una si hace falta; firmar
       // en la otra mandaría el dinero a otro contrato.
@@ -70,12 +72,15 @@ export function useFirmaDelTablon(): FirmaDelTablon {
         const enRed = await ensureChain({ connected, chainId, switchChainAsync }, req.chainId);
         if (!enRed) throw new Error(t('wallet.wrongChainToast'));
         ultimo = await writeContractAsync(req as never);
+        red = req.chainId;
         return ultimo;
       };
       try {
         const res = await paso(escribir, address as Address);
         if (ultimo) {
-          toast(t('dashReal.txConfirmed'), { description: <TxHash hash={ultimo} className="text-[0.75rem]" /> });
+          toast(t('dashReal.txConfirmed', { red: nombreDeCadena(red) }), {
+            description: <TxHash hash={ultimo} className="text-[0.75rem]" />,
+          });
         }
         return res;
       } catch (err) {

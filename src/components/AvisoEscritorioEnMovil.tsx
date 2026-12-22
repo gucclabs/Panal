@@ -41,8 +41,8 @@ export default function AvisoEscritorioEnMovil() {
   };
 
   return (
-    <div role="note" className="relative z-[60] flex items-start gap-3 border-b border-honey/40 bg-honey-soft px-5 py-3 text-ink">
-      <Monitor size={18} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
+    <div role="note" className="relative z-[60] flex items-start gap-3 border-b border-monad/40 bg-[#241D42] px-5 py-3 text-ink">
+      <Monitor size={18} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
       <p className="min-w-0 flex-1 text-[0.875rem] leading-relaxed">
         <span className="font-semibold">{t('escritorioEnMovil.titulo')}</span> {t('escritorioEnMovil.texto')}
       </p>
@@ -50,7 +50,7 @@ export default function AvisoEscritorioEnMovil() {
         type="button"
         onClick={cerrar}
         aria-label={t('escritorioEnMovil.cerrar')}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-honey/40 text-honey-deep transition-colors hover:bg-honey/10"
+        className="btn-icono size-9 shrink-0"
       >
         <X size={16} aria-hidden />
       </button>

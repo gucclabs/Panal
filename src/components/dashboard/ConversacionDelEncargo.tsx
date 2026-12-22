@@ -17,6 +17,7 @@ import { useSignMessage } from 'wagmi';
 import type { Destinatario } from '@panal/sdk';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useAltoDelTexto } from '@/hooks/useAltoDelTexto';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import { guardarComoArchivo, guardarGrandeComoArchivo, tamano } from '@/lib/archivosTablon';
@@ -63,9 +64,9 @@ export default function ConversacionDelEncargo({
   const { t } = useTranslation();
   return (
     <Dialog open={task !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col border-line bg-paper sm:max-w-lg">
-        <DialogTitle className="flex items-center gap-2 font-display text-ink">
-          <MessageSquare size={17} className="shrink-0 text-honey-deep" aria-hidden />
+      <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col sm:max-w-lg">
+        <DialogTitle className="titulo-seccion flex items-center gap-2">
+          <MessageSquare size={17} className="shrink-0 text-monad-mist" aria-hidden />
           {t('conversacion.titulo', { id: task ? etiquetaTarea(task.id) : '' })}
         </DialogTitle>
         <DialogDescription className="text-[0.8125rem] text-ink-2">{t('conversacion.desc')}</DialogDescription>
@@ -88,6 +89,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
   /** Para quién se cifra: undefined mientras no se sabe, null si va en claro. */
   const [para, setPara] = useState<Destinatario[] | null | undefined>(undefined);
   const [borrador, setBorrador] = useState('');
+  const cuadro = useAltoDelTexto(borrador);
   const [adjuntos, setAdjuntos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -246,7 +248,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
           type="button"
           onClick={() => void empezar()}
           disabled={estado === 'firmando'}
-          className="btn-monad inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[0.875rem] font-semibold disabled:opacity-50"
+          className="btn btn-miel"
         >
           {estado === 'firmando' && <Loader2 size={15} className="animate-spin" />}
           {t('conversacion.abrir')}
@@ -278,7 +280,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
         </p>
       )}
 
-      <div className="min-h-[12rem] flex-1 overflow-y-auto rounded-xl border border-line bg-cream p-3">
+      <div className="min-h-[12rem] flex-1 overflow-y-auto pozo p-3">
         {mensajes.length === 0 ? (
           <p className="py-8 text-center text-[0.8125rem] text-ink-3">{t('conversacion.vacia')}</p>
         ) : (
@@ -290,7 +292,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                   <div
                     className={cn(
                       'max-w-[85%] rounded-2xl px-3.5 py-2 text-[0.875rem] leading-relaxed',
-                      mio ? 'bg-honey-soft text-ink' : 'border border-line bg-paper text-ink',
+                      mio ? 'bg-[#453A8C] text-ink' : 'bg-sand text-ink',
                     )}
                   >
                     {m.texto === null ? (
@@ -307,12 +309,12 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                         type="button"
                         onClick={() => void bajar(a)}
                         disabled={bajando === a.hash}
-                        className="mt-1.5 flex w-full items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-left text-[0.75rem] text-ink-2 hover:border-honey"
+                        className="mt-1.5 flex w-full items-center gap-2 pozo px-2.5 py-1.5 text-start text-[0.75rem] text-ink-2 hover:border-monad/60"
                       >
                         {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
                         <span className="min-w-0 truncate">{nombreParaVer(a.name)}</span>
                         {a.grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
-                        <span className="ml-auto shrink-0 font-mono text-ink-3">
+                        <span className="ms-auto shrink-0 tabular-nums text-ink-3">
                           {bajando === a.hash && avance !== null ? `${Math.floor(avance * 100)} %` : tamano(a.size)}
                         </span>
                       </button>
@@ -335,7 +337,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
         <button
           type="button"
           onClick={() => void empezar()}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 hover:border-honey"
+          className="btn btn-s btn-linea"
         >
           {t('conversacion.firmarOtraVez')}
         </button>
@@ -361,6 +363,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
           )}
           <div className="flex items-end gap-2">
             <textarea
+              ref={cuadro}
               value={borrador}
               onChange={(e) => setBorrador(e.target.value.slice(0, MAX_CHARS))}
               onKeyDown={(e) => {
@@ -371,14 +374,14 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
               }}
               rows={2}
               placeholder={t('conversacion.escribe')}
-              className="min-w-0 flex-1 resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+              className="campo max-h-36 min-w-0 flex-1 resize-none px-3 py-2 text-[0.875rem] text-ink"
             />
             <input ref={elegir} type="file" multiple hidden onChange={(e) => anadir(e.target.files)} />
             <button
               type="button"
               onClick={() => elegir.current?.click()}
               aria-label={t('conversacion.adjuntar')}
-              className="rounded-full border border-line p-2.5 text-ink-2 hover:border-honey hover:text-honey-deep"
+              className="btn-icono h-11 w-11 shrink-0"
             >
               <Paperclip size={16} />
             </button>
@@ -387,9 +390,9 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
               onClick={() => void enviar()}
               disabled={enviando || (!borrador.trim() && adjuntos.length === 0)}
               aria-label={t('conversacion.enviar')}
-              className="btn-monad rounded-full p-2.5 disabled:opacity-50"
+              className="btn btn-miel h-11 w-11 shrink-0 p-0"
             >
-              {enviando ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+              {enviando ? <Loader2 size={16} className="animate-spin" /> : <Send className="rtl:-scale-x-100" size={16} />}
             </button>
           </div>
         </div>

@@ -42,8 +42,8 @@ function trocear(linea: string, lenguaje: LenguajeBloque): Token[] {
     const [todo, comentario, cadena, palabra] = m;
     if (comentario) tokens.push({ text: todo, cls: 'italic text-coal-mute' });
     else if (cadena) tokens.push({ text: todo, cls: 'text-olive' });
-    else if (palabra) tokens.push({ text: todo, cls: 'text-honey' });
-    else tokens.push({ text: todo, cls: 'text-honey-soft' });
+    else if (palabra) tokens.push({ text: todo, cls: 'text-monad-mist' });
+    else tokens.push({ text: todo, cls: 'text-[#8FA8FF]' });
     ultimo = i + todo.length;
   }
   if (ultimo < linea.length) tokens.push({ text: linea.slice(ultimo), cls: 'text-coal-text/90' });
@@ -72,18 +72,18 @@ export default function Bloque({ codigo, lenguaje = 'sh', className }: BloquePro
   };
 
   return (
-    <div className={cn('group relative overflow-hidden rounded-xl border border-coal-line bg-coal-2', className)}>
-      <span className="absolute inset-y-0 left-0 w-[2px] bg-honey" aria-hidden />
+    <div className={cn('pozo group relative overflow-hidden', className)}>
+      <span className="absolute inset-y-0 left-0 w-[2px] bg-monad" aria-hidden />
       <button
         type="button"
         onClick={copiar}
         aria-label={t('guia.copiar')}
         title={t('guia.copiar')}
-        className="absolute right-2 top-2 z-10 rounded-lg border border-coal-line bg-coal p-2 text-coal-mute opacity-0 transition-all hover:text-honey focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0"
+        className="absolute right-2 top-2 z-10 btn-icono size-9 opacity-0 transition-all hover:text-monad-mist focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0"
       >
         {copiado ? <Check size={14} className="text-olive" /> : <Copy size={14} />}
       </button>
-      <pre className="overflow-x-auto p-5 pl-6 pr-14 font-mono text-[0.8125rem] leading-[1.75]">
+      <pre className="overflow-x-auto p-5 ps-6 pe-14 font-mono text-[0.8125rem] leading-[1.75]">
         <code>
           {codigo.split('\n').map((linea, i) => (
             <span key={i} className="block whitespace-pre">

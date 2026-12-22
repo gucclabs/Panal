@@ -34,7 +34,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatUnits } from 'viem';
-import { Archive, FileText, Loader2, Wallet } from 'lucide-react';
+import { Archive, FileText, Loader2 } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import {
@@ -52,9 +52,11 @@ import { useWallet } from '@/hooks/useWallet';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { hayEntrega, leerEntrega } from '@/lib/expedientes';
 import { currencySymbol, decimalesDe } from '@/contracts/config';
-import { cn } from '@/lib/utils';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 import { etiquetaTarea } from '@/lib/escrow';
+import Celda from '@/components/piezas/Celda';
+import Sello from '@/components/piezas/Sello';
+import type { EstadoVisual } from '@/lib/estados';
 
 /** Solo lo entregado. Un encargo sin entrega no tiene contenido que archivar. */
 function esEntrega(task: RealTask): boolean {
@@ -67,10 +69,10 @@ function cuando(task: RealTask): number {
   return Number(ts) * 1000;
 }
 
-const ETIQUETA: Record<number, { clave: string; clase: string }> = {
-  [TASK_STATUS.Delivered]: { clave: 'tasks.status.entregada', clase: 'bg-olive/10 text-olive' },
-  [TASK_STATUS.Completed]: { clave: 'tasks.status.completed', clase: 'bg-olive/10 text-olive' },
-  [TASK_STATUS.Disputed]: { clave: 'tasks.status.disputa', clase: 'bg-terra/10 text-terra' },
+const ETIQUETA: Record<number, { clave: string; visual: EstadoVisual }> = {
+  [TASK_STATUS.Delivered]: { clave: 'tasks.status.entregada', visual: 'entregado' },
+  [TASK_STATUS.Completed]: { clave: 'tasks.status.completed', visual: 'aprobado' },
+  [TASK_STATUS.Disputed]: { clave: 'tasks.status.disputa', visual: 'disputa' },
 };
 
 export default function Archivo() {
@@ -119,15 +121,15 @@ export default function Archivo() {
   if (!connected) {
     return (
       <div className="container-hive flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-5 py-24 text-center">
-        <Wallet className="size-8 text-ink-3" aria-hidden />
+        <Celda Icono={Archive} tamano={64} />
         <div className="space-y-2">
-          <h1 className="display-m text-ink">{t('archivo.title')}</h1>
+          <h1 className="titulo-pagina">{t('archivo.title')}</h1>
           <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('archivo.connect')}</p>
         </div>
         <button
           type="button"
           onClick={connect}
-          className="btn-monad inline-flex px-6 py-3 text-[0.9375rem] font-semibold"
+          className="btn btn-miel"
         >
           {t('nav.connect')}
         </button>
@@ -138,8 +140,8 @@ export default function Archivo() {
   const cargando = cargandoTareas || cargandoAgentes;
 
   return (
-    <div className="container-hive max-w-3xl py-8">
-      <h1 className="display-m text-ink">{t('archivo.title')}</h1>
+    <div className="container-hive max-w-3xl py-8 md:py-10">
+      <h1 className="titulo-pagina">{t('archivo.title')}</h1>
       <p className="mb-6 mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-ink-2">
         {t('archivo.subtitle')}
       </p>
@@ -150,14 +152,14 @@ export default function Archivo() {
             <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-cream px-6 py-14 text-center">
-            <Archive className="size-7 text-ink-3" aria-hidden />
+          <div className="tarjeta tarjeta-hueco flex flex-col items-center gap-4 px-6 py-12 text-center">
+            <Celda Icono={Archive} tamano={56} />
             <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">
               {t('archivo.empty')}
             </p>
             <Link
               to="/mercado"
-              className="rounded-full border border-line px-5 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+              className="btn btn-miel"
             >
               {t('chat.inbox.browse')}
             </Link>
@@ -170,14 +172,14 @@ export default function Archivo() {
             return (
               <li
                 key={task.id.toString()}
-                className="flex items-start gap-3 rounded-2xl border border-line bg-paper px-4 py-4 transition-colors hover:border-honey/40"
+                className="tarjeta tarjeta-viva group flex flex-wrap items-center gap-x-3.5 gap-y-3 px-4 py-4 sm:flex-nowrap"
               >
                 <HexAvatar seed={task.worker} size={40} logo={logoDe(task.worker)} />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     {ruta ? (
-                      <Link to={ruta} className="text-[0.9375rem] font-semibold text-ink hover:text-honey-deep">
+                      <Link to={ruta} className="text-[0.9375rem] font-semibold text-ink hover:text-monad-mist">
                         {nombre}
                       </Link>
                     ) : (
@@ -185,16 +187,9 @@ export default function Archivo() {
                         {nombre ?? `${task.worker.slice(0, 6)}…${task.worker.slice(-4)}`}
                       </span>
                     )}
-                    <span className="font-mono text-[0.75rem] text-ink-3">{etiquetaTarea(task.id)}</span>
+                    <span className="text-[0.8125rem] tabular-nums text-ink-3">{etiquetaTarea(task.id)}</span>
                     {et && (
-                      <span
-                        className={cn(
-                          'rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold',
-                          et.clase,
-                        )}
-                      >
-                        {t(et.clave)}
-                      </span>
+                      <Sello estado={et.visual}>{t(et.clave)}</Sello>
                     )}
                   </div>
 
@@ -204,7 +199,7 @@ export default function Archivo() {
                     {pedido ?? <span className="text-ink-3">{t('tasks.briefMissing')}</span>}
                   </p>
 
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[0.6875rem] text-ink-3">
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-ink-3">
                     <span>
                       {new Date(cuando(task)).toLocaleDateString(i18n.language, {
                         day: 'numeric',
@@ -213,7 +208,7 @@ export default function Archivo() {
                       })}
                     </span>
                     <span aria-hidden>·</span>
-                    <span>
+                    <span className="font-display font-bold tabular-nums text-ink">
                       {formatUnits(task.amountWei, decimalesDe(task.currency))} {currencySymbol(task.currency)}
                     </span>
                     {copiado && (
@@ -228,7 +223,7 @@ export default function Archivo() {
                 <button
                   type="button"
                   onClick={() => setAbierta(task)}
-                  className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-honey px-3.5 py-2 text-[0.8125rem] font-semibold text-honey-deep transition-colors hover:bg-honey-soft"
+                  className="btn btn-s btn-violeta w-full shrink-0 sm:w-auto"
                 >
                   <FileText size={14} aria-hidden />
                   {t('archivo.view')}
@@ -239,15 +234,15 @@ export default function Archivo() {
         </ul>
       )}
 
-      <p className="mt-6 px-1 text-[0.6875rem] leading-relaxed text-ink-3">{t('archivo.note')}</p>
+      <p className="mt-6 px-1 text-[0.75rem] leading-relaxed text-ink-3">{t('archivo.note')}</p>
 
       <Dialog open={abierta !== null} onOpenChange={(o) => !o && setAbierta(null)}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto border-line bg-paper sm:max-w-lg">
+        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
           {abierta && (
             <>
               <DialogHeader>
-                <DialogTitle className="font-display text-ink">
-                  {t('tasks.dialog.result.title', { id: `#${abierta.id.toString()}` })}
+                <DialogTitle className="titulo-seccion">
+                  {t('tasks.dialog.result.title', { id: etiquetaTarea(abierta.id) })}
                 </DialogTitle>
                 <DialogDescription className="text-ink-2">
                   {t('tasks.dialog.result.desc')}

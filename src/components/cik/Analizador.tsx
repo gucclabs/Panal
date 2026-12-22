@@ -73,7 +73,7 @@ export default function Analizador({
         <h2 className="display-m text-ink">{t('cik.analizar.title')}</h2>
         <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('cik.analizar.sub')}</p>
 
-        <div className="mt-8 inline-flex rounded-full border border-line bg-paper p-1" role="tablist">
+        <div className="mt-8 inline-flex segmentos" role="tablist">
           {(['direccion', 'codigo'] as const).map((p) => (
             <button
               key={p}
@@ -83,7 +83,7 @@ export default function Analizador({
               onClick={() => setPestana(p)}
               className={cn(
                 'rounded-full px-4 py-1.5 text-[0.8125rem] font-medium transition-colors',
-                pestana === p ? 'bg-honey-soft text-honey-deep' : 'text-ink-2 hover:text-ink',
+                pestana === p ? 'bg-monad/15 text-monad-mist' : 'text-ink-2 hover:text-ink',
               )}
             >
               {t(p === 'direccion' ? 'cik.analizar.tabDireccion' : 'cik.analizar.tabCodigo')}
@@ -202,7 +202,7 @@ function PorDireccion({
               setTexto(e.direccion);
               void lanzar(e.direccion);
             }}
-            className="rounded-full border border-line bg-paper px-3 py-1 font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink disabled:opacity-40"
+            className="btn btn-s btn-linea"
           >
             {e.nombre}
           </button>
@@ -227,14 +227,14 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
     <>
       <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
         {/* Veredicto */}
-        <div className="rounded-2xl border border-line bg-paper p-6 shadow-card">
+        <div className="tarjeta p-6">
           <p className="eyebrow text-ink-3">{t('cik.res.veredicto')}</p>
           <p className="mt-2 break-words text-[1.125rem] font-semibold text-ink">{titulo}</p>
           <a
             href={EXPLORER_ADDRESS(a.direccion)}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 break-all font-mono text-[0.75rem] text-ink-3 hover:text-honey-deep"
+            className="mt-1 inline-flex items-center gap-1 break-all font-mono text-[0.75rem] text-ink-3 hover:text-monad-mist"
           >
             {a.direccion}
             <ArrowUpRight size={12} aria-hidden />
@@ -251,7 +251,7 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
           )}
 
           {a.implementacion && (
-            <p className="mt-4 rounded-xl border border-line bg-cream px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+            <p className="mt-4 pozo px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
               {t('cik.res.proxy', { impl: corta(a.implementacion) })}
             </p>
           )}
@@ -263,7 +263,7 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
 
         {/* Riesgo */}
         {inf && (
-          <div className="rounded-2xl border border-line bg-paper p-6 shadow-card">
+          <div className="tarjeta p-6">
             <p className="eyebrow text-ink-3">{t('cik.res.riesgo')}</p>
             <div className="mt-2">
               <MedidorRiesgo score={inf.riskScore} nivel={inf.riskLevel} />
@@ -273,11 +273,11 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
             <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-[0.8125rem]">
               <div>
                 <dt className="text-ink-3">{t('cik.res.liquidez')}</dt>
-                <dd className="mt-0.5 font-mono text-ink">{mon(inf.liquidity, 2)} MON</dd>
+                <dd className="mt-0.5 tabular-nums text-ink">{mon(inf.liquidity, 2)} MON</dd>
               </div>
               <div>
                 <dt className="text-ink-3">{t('cik.res.lpQuemado')}</dt>
-                <dd className="mt-0.5 font-mono text-ink">{porcentaje(inf.lpBurnedBps)}</dd>
+                <dd className="mt-0.5 tabular-nums text-ink">{porcentaje(inf.lpBurnedBps)}</dd>
               </div>
               <div className="col-span-2">
                 <dt className="text-ink-3">{t('cik.res.nombre')}</dt>
@@ -356,13 +356,13 @@ function Copiable({ texto, className }: { texto: string; className?: string }) {
     }
   };
   return (
-    <div className={cn('flex items-start gap-2 rounded-xl bg-ink px-3 py-2.5', className)}>
-      <code className="min-w-0 flex-1 break-all font-mono text-[0.6875rem] leading-relaxed text-cream">{texto}</code>
+    <div className={cn('flex items-start gap-2 pozo px-3 py-2.5', className)}>
+      <code className="min-w-0 flex-1 break-all font-mono text-[0.6875rem] leading-relaxed text-ink-2">{texto}</code>
       <button
         type="button"
         onClick={() => void copiar()}
         aria-label={t('cik.res.copiar')}
-        className="shrink-0 text-cream/70 transition-colors hover:text-cream"
+        className="shrink-0 text-ink-3 transition-colors hover:text-ink"
       >
         {copiado ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
       </button>
@@ -407,7 +407,7 @@ function EnOtroNodo({ direccion, clase }: { direccion: Address; clase: number | 
   };
 
   const boton =
-    'inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-[0.75rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink disabled:opacity-40';
+    'btn btn-s btn-linea';
 
   return (
     <div className="mt-4">
@@ -463,7 +463,7 @@ function EnOtroNodo({ direccion, clase }: { direccion: Address; clase: number | 
             </p>
           )}
           <details className="mt-2">
-            <summary className="cursor-pointer text-[0.75rem] text-ink-3 hover:text-ink-2">{t('cik.res.verPeticion')}</summary>
+            <summary className="cursor-pointer py-2 text-[0.75rem] text-ink-3 hover:text-ink-2">{t('cik.res.verPeticion')}</summary>
             <p className="mt-2 text-[0.75rem] leading-relaxed text-ink-3">{t('cik.res.peticionPista')}</p>
             <Copiable texto={r.res.peticion} className="mt-2" />
             <p className="mt-2 break-all font-mono text-[0.6875rem] text-ink-2">result: {r.res.resultado}</p>
@@ -523,13 +523,13 @@ function PorCodigo() {
       {error && <p className="text-[0.875rem] text-terra">{error}</p>}
 
       {r && (
-        <div className="rounded-2xl border border-line bg-paper p-6 shadow-card">
+        <div className="tarjeta p-6">
           <div className="flex flex-wrap gap-6">
             <div>
               <p className="text-[0.8125rem] text-ink-3">{t('cik.codigo.clase')}</p>
               <span
                 className={cn(
-                  'mt-1 inline-flex rounded-full border px-3 py-0.5 font-mono text-[0.875rem] font-semibold uppercase',
+                  'mt-1 inline-flex rounded-full border px-3 py-0.5 tabular-nums text-[0.875rem] font-semibold uppercase',
                   TONO_CLASE[CLASES[r.clase] ?? 'ok'],
                 )}
               >
@@ -540,7 +540,7 @@ function PorCodigo() {
               <p className="text-[0.8125rem] text-ink-3">{t('cik.codigo.soloModelo')}</p>
               <span
                 className={cn(
-                  'mt-1 inline-flex rounded-full border px-3 py-0.5 font-mono text-[0.875rem] font-semibold uppercase',
+                  'mt-1 inline-flex rounded-full border px-3 py-0.5 tabular-nums text-[0.875rem] font-semibold uppercase',
                   TONO_CLASE[CLASES[r.soloModelo] ?? 'ok'],
                 )}
               >

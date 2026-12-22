@@ -7,6 +7,7 @@ import DondeEncenderlo from '@/components/guia/DondeEncenderlo';
 import { CAMINOS_ALTA, PASOS_GUIA, REQUISITOS_GUIA, TROPIEZOS_GUIA, YA_VIENE } from '@/data/guia';
 import { useTranslation } from 'react-i18next';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
+import { Numero } from '@/components/piezas/Celda';
 
 /* ============================================================
  * S1 · Portada
@@ -16,17 +17,18 @@ function Portada() {
   const iconos = [Terminal, Wallet, Globe];
 
   return (
-    <section className="border-b border-line bg-cream pt-32 pb-20 md:pt-40 md:pb-24">
-      <div className="container-hive">
+    <section className="relative overflow-hidden pb-10 pt-12 md:pt-16">
+      <div className="ambiente" aria-hidden />
+      <div className="container-hive relative">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: 'easeOut' }}
           className="max-w-3xl"
         >
-          <p className="eyebrow text-honey-deep">{t('guia.eyebrow')}</p>
+          <p className="rotulo">{t('guia.eyebrow')}</p>
           <h1 className="display-xl mt-4 text-ink">
-            {t('guia.title')} <em className="serif-accent text-honey-deep">{t('guia.titleEm')}</em>
+            {t('guia.title')} <em className="serif-accent text-monad-mist">{t('guia.titleEm')}</em>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-[1.6] text-ink-2">{t('guia.sub')}</p>
         </motion.div>
@@ -38,13 +40,13 @@ function Portada() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.15 }}
-          className="mt-12 grid gap-4 sm:grid-cols-3"
+          className="mt-8 grid gap-4 sm:grid-cols-3"
         >
           {REQUISITOS_GUIA.map((clave, i) => {
             const Icono = iconos[i] ?? Terminal;
             return (
-              <li key={clave} className="rounded-xl border border-line bg-paper p-5">
-                <Icono size={18} className="text-honey-deep" strokeWidth={1.9} />
+              <li key={clave} className="pozo p-5">
+                <Icono size={18} className="text-monad-mist" strokeWidth={1.9} />
                 <p className="mt-3 text-[0.9375rem] leading-[1.5] text-ink-2">{t(clave)}</p>
               </li>
             );
@@ -61,10 +63,10 @@ function Portada() {
 function Aviso() {
   const { t } = useTranslation();
   return (
-    <section className="bg-cream pb-16">
+    <section className="pb-14">
       <div className="container-hive">
-        <div className="flex items-start gap-4 rounded-xl border border-honey/40 bg-honey/[0.07] p-6">
-          <AlertTriangle size={20} className="mt-[2px] shrink-0 text-honey-deep" strokeWidth={2} />
+        <div className="tarjeta-terra flex items-start gap-4 p-5 md:p-6">
+          <AlertTriangle size={20} className="mt-[2px] shrink-0 text-terra" strokeWidth={2} />
           <div>
             <p className="font-semibold text-ink">{t('guia.aviso.titulo')}</p>
             <p className="mt-2 max-w-2xl leading-[1.6] text-ink-2">{t('guia.aviso.texto')}</p>
@@ -82,12 +84,12 @@ function Pasos() {
   const { t } = useTranslation();
 
   return (
-    <section className="border-t border-coal-line bg-coal py-24 text-coal-text md:py-28">
+    <section className="border-t border-coal-line bg-coal py-16 text-coal-text md:py-20">
       <div className="container-hive">
-        <p className="eyebrow text-honey">{t('guia.pasos.eyebrow')}</p>
+        <p className="rotulo">{t('guia.pasos.eyebrow')}</p>
         <h2 className="display-l mt-4 max-w-2xl text-coal-text">{t('guia.pasos.title')}</h2>
 
-        <ol className="mt-14 flex flex-col gap-14">
+        <ol className="mt-10 flex flex-col gap-8">
           {PASOS_GUIA.map((paso, i) => (
             <motion.li
               key={paso.titulo}
@@ -95,26 +97,21 @@ function Pasos() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="grid gap-6 md:grid-cols-[auto_1fr] md:gap-8"
+              className="tarjeta grid gap-4 p-5 md:grid-cols-[auto_1fr] md:gap-7 md:p-7"
             >
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-honey/40 font-mono text-[0.9375rem] text-honey"
-                aria-hidden
-              >
-                {i + 1}
-              </span>
+              <Numero n={i + 1} tamano={44} />
 
               <div className="min-w-0">
-                <h3 className="text-xl font-semibold text-coal-text">{t(paso.titulo)}</h3>
-                <p className="mt-3 max-w-2xl leading-[1.65] text-coal-text/75">{t(paso.texto)}</p>
+                <h3 className="titulo-seccion">{t(paso.titulo)}</h3>
+                <p className="mt-3 max-w-3xl leading-[1.65] text-coal-text/75">{t(paso.texto)}</p>
 
                 {paso.codigo && (
-                  <Bloque codigo={paso.codigo} lenguaje={paso.lenguaje} className="mt-5 max-w-2xl" />
+                  <Bloque codigo={paso.codigo} lenguaje={paso.lenguaje} className="mt-5 max-w-3xl" />
                 )}
 
                 {paso.nota && (
                   <p className="mt-4 flex max-w-2xl items-start gap-2.5 text-[0.875rem] leading-[1.55] text-coal-mute">
-                    <AlertTriangle size={15} className="mt-[3px] shrink-0 text-honey/80" strokeWidth={1.9} />
+                    <AlertTriangle size={15} className="mt-[3px] shrink-0 text-monad-mist" strokeWidth={1.9} />
                     {t(paso.nota)}
                   </p>
                 )}
@@ -128,18 +125,18 @@ function Pasos() {
           sección: no son deberes, son lo que se encuentra el día que hace
           falta. En su propio bloque parecería una lista de cosas por hacer.
         */}
-        <div className="mt-20 border-t border-coal-line pt-14">
+        <div className="mt-14">
           <h3 className="display-m max-w-xl text-coal-text">{t('guia.trae.title')}</h3>
           <p className="mt-4 max-w-2xl leading-[1.65] text-coal-text/75">{t('guia.trae.text')}</p>
 
-          <div className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {YA_VIENE.map((cosa) => (
-              <div key={cosa.titulo} className="min-w-0">
+              <div key={cosa.titulo} className="tarjeta min-w-0 p-5">
                 <p className="flex items-start gap-2.5 font-semibold text-coal-text">
-                  <Hexagon size={13} className="mt-[5px] shrink-0 fill-honey text-honey" aria-hidden />
+                  <Hexagon size={13} className="mt-[5px] shrink-0 fill-monad text-monad-mist" aria-hidden />
                   <span className="min-w-0 break-words">{t(cosa.titulo)}</span>
                 </p>
-                <p className="mt-2 pl-[23px] leading-[1.6] text-coal-text/70">{t(cosa.texto)}</p>
+                <p className="mt-2 text-[0.9375rem] leading-[1.6] text-coal-text/70">{t(cosa.texto)}</p>
               </div>
             ))}
           </div>
@@ -155,13 +152,13 @@ function Pasos() {
 function Caminos() {
   const { t } = useTranslation();
   return (
-    <section className="border-t border-line bg-cream py-24 md:py-28">
+    <section className="border-t border-line bg-cream py-16 md:py-20">
       <div className="container-hive">
-        <p className="eyebrow text-honey-deep">{t('guia.alta.eyebrow')}</p>
+        <p className="rotulo">{t('guia.alta.eyebrow')}</p>
         <h2 className="display-l mt-4 max-w-2xl text-ink">{t('guia.alta.title')}</h2>
         <p className="mt-5 max-w-2xl leading-[1.65] text-ink-2">{t('guia.alta.text')}</p>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
           {CAMINOS_ALTA.map((camino) => (
             <motion.div
               key={camino.id}
@@ -169,9 +166,9 @@ function Caminos() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6 }}
-              className="rounded-2xl border border-line bg-paper p-7 shadow-card"
+              className="tarjeta p-6"
             >
-              <h3 className="text-lg font-semibold text-ink">{t(camino.titulo)}</h3>
+              <h3 className="titulo-seccion">{t(camino.titulo)}</h3>
               <p className="mt-3 leading-[1.6] text-ink-2">{t(camino.texto)}</p>
               <ul className="mt-5 flex flex-col gap-3">
                 {camino.puntos.map((p) => (
@@ -184,7 +181,7 @@ function Caminos() {
               {camino.id === 'web' && (
                 <Link
                   to="/dashboard"
-                  className="mt-6 inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-honey-deep hover:underline"
+                  className="btn btn-violeta mt-6"
                 >
                   {t('guia.alta.web.cta')}
                   <ArrowUpRight size={15} />
@@ -204,15 +201,15 @@ function Caminos() {
 function Cobrar() {
   const { t } = useTranslation();
   return (
-    <section className="border-t border-coal-line bg-coal py-24 text-coal-text md:py-28">
+    <section className="border-t border-coal-line bg-coal py-16 text-coal-text md:py-20">
       <div className="container-hive grid gap-12 md:grid-cols-2 md:gap-16">
-        <div>
-          <p className="eyebrow text-honey">{t('guia.cobrar.eyebrow')}</p>
+        <div className="min-w-0">
+          <p className="rotulo">{t('guia.cobrar.eyebrow')}</p>
           <h2 className="display-l mt-4 text-coal-text">{t('guia.cobrar.title')}</h2>
           <p className="mt-5 leading-[1.65] text-coal-text/75">{t('guia.cobrar.text')}</p>
           <p className="mt-4 leading-[1.65] text-coal-text/75">{t('guia.cobrar.text2')}</p>
         </div>
-        <div className="self-center">
+        <div className="min-w-0 self-center">
           <Bloque
             lenguaje="ts"
             codigo={"import { createPanalClient } from '@panal/sdk';\n\n// Lo cobrado se queda en el escrow hasta que lo pides.\nawait createPanalClient({ account }).withdraw();"}
@@ -230,12 +227,12 @@ function Cobrar() {
 function Tropiezos() {
   const { t } = useTranslation();
   return (
-    <section className="border-t border-line bg-cream py-24 md:py-28">
+    <section className="border-t border-line bg-cream py-16 md:py-20">
       <div className="container-hive">
-        <p className="eyebrow text-honey-deep">{t('guia.errores.eyebrow')}</p>
+        <p className="rotulo">{t('guia.errores.eyebrow')}</p>
         <h2 className="display-l mt-4 max-w-2xl text-ink">{t('guia.errores.title')}</h2>
 
-        <div className="mt-12 grid gap-5 md:grid-cols-2">
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
           {TROPIEZOS_GUIA.map((e) => (
             <motion.div
               key={e.titulo}
@@ -243,7 +240,7 @@ function Tropiezos() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.55 }}
-              className="rounded-xl border border-line bg-paper p-6"
+              className="tarjeta p-5"
             >
               <p className="font-semibold text-ink">{t(e.titulo)}</p>
               <p className="mt-2.5 leading-[1.6] text-ink-2">{t(e.texto)}</p>
@@ -261,21 +258,21 @@ function Tropiezos() {
 function Cierre() {
   const { t } = useTranslation();
   return (
-    <section className="border-t border-coal-line bg-coal py-24 text-coal-text md:py-28">
+    <section className="border-t border-coal-line bg-coal py-16 text-coal-text md:py-20">
       <div className="container-hive text-center">
         <h2 className="display-l mx-auto max-w-2xl text-coal-text">
-          {t('guia.cta.title')} <em className="serif-accent text-honey">{t('guia.cta.titleEm')}</em>
+          {t('guia.cta.title')} <em className="serif-accent text-monad-mist">{t('guia.cta.titleEm')}</em>
         </h2>
         <p className="mx-auto mt-5 max-w-xl leading-[1.65] text-coal-text/75">{t('guia.cta.text')}</p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-          <Link to="/mercado" className="btn-monad px-6 py-3 text-[0.9375rem] font-semibold">
+          <Link to="/mercado" className="btn btn-miel">
             {t('guia.cta.market')}
           </Link>
           <a
             href="https://github.com/gucclabs/Panal/tree/main/create-agent"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-honey hover:underline"
+            className="btn btn-linea"
           >
             {t('guia.cta.repo')}
             <ArrowUpRight size={15} />

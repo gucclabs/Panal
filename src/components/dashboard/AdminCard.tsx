@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { isAddress, type Address } from 'viem';
-import { ShieldCheck, Loader2, ExternalLink, TriangleAlert } from 'lucide-react';
+import { Check, ShieldCheck, Loader2, ExternalLink, TriangleAlert } from 'lucide-react';
 import { panalEscrowV2Abi } from '@/contracts/abis';
 import {
   EXPLORER_ADDRESS,
@@ -23,6 +23,7 @@ import {
 } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
 import { useContractAction } from '@/hooks/useContractAction';
+import Celda from '@/components/piezas/Celda';
 import { cn } from '@/lib/utils';
 
 export default function AdminCard() {
@@ -84,18 +85,16 @@ export default function AdminCard() {
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-monad/40 bg-coal-2 p-5 ring-glow-monad md:p-6">
+    <div className="tarjeta flex flex-col gap-4 p-5 md:p-6">
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-monad/15">
-          <ShieldCheck size={18} className="text-monad-mist" aria-hidden />
-        </span>
+        <Celda Icono={ShieldCheck} tamano={42} />
         <div>
           <p className="font-display text-[1rem] font-semibold text-coal-text">{t('admin.title')}</p>
           <p className="text-[0.8125rem] text-coal-mute">{t('admin.sub')}</p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5 font-mono text-[12px]">
+      <div className="flex flex-col gap-1.5 tabular-nums text-[12px]">
         <p className="text-coal-mute">
           {t('admin.currentArbitrator')}:{' '}
           <a
@@ -120,15 +119,15 @@ export default function AdminCard() {
           onChange={(e) => setTarget(e.target.value.trim())}
           spellCheck={false}
           placeholder="0x…"
-          className="w-full rounded-xl border border-coal-line bg-paper px-4 py-2.5 font-mono text-[0.8125rem] text-ink focus:border-monad focus:outline-none"
+          className="w-full campo px-4 py-2.5 font-mono text-[0.8125rem] text-ink"
         />
         {alreadyMigrated ? (
-          <p className="rounded-xl border border-olive/40 bg-olive/10 px-4 py-2.5 text-[0.75rem] text-olive">
+          <p className="tarjeta-oliva px-4 py-2.5 text-[0.75rem] text-olive">
             {t('admin.alreadyMigrated')}
           </p>
         ) : (
           <p className="flex items-start gap-1.5 text-[0.75rem] text-coal-mute">
-            <TriangleAlert size={12} className="mt-0.5 shrink-0 text-honey" aria-hidden />
+            <TriangleAlert size={12} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
             {t('admin.warning')}
           </p>
         )}
@@ -139,7 +138,7 @@ export default function AdminCard() {
         onClick={migrate}
         disabled={!valid || action.busy}
         className={cn(
-          'btn-monad inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-[0.875rem] font-semibold',
+          'btn btn-miel w-full',
           (!valid || action.busy) && 'opacity-40',
         )}
       >
@@ -152,7 +151,8 @@ export default function AdminCard() {
       </button>
 
       {action.mined && action.txHash && (
-        <p className="rounded-xl border border-olive/40 bg-olive/10 px-4 py-3 text-[0.8125rem] text-olive">
+        <p className="tarjeta-oliva px-4 py-3 text-[0.8125rem] text-olive">
+          <Check size={14} strokeWidth={3} className="me-1.5 inline-block align-[-2px]" aria-hidden />
           {t('admin.migratedOk')}{' '}
           <a
             href={EXPLORER_ADDRESS(roles.data.arbitrator)}

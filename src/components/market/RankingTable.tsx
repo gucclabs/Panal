@@ -21,13 +21,13 @@ const HEX_CLIP = 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7%
 function RankCell({ rank }: { rank: number }) {
   const { t } = useTranslation();
   if (rank > 3) {
-    return <span className="font-mono text-[0.8125rem] text-ink-3">{rank}</span>;
+    return <span className="text-[0.875rem] tabular-nums text-ink-3">{rank}</span>;
   }
   return (
     <span
       className={cn(
         'flex h-8 w-8 items-center justify-center font-display text-[0.75rem] font-bold',
-        rank === 1 ? 'bg-honey text-ink' : 'bg-honey-soft text-honey-deep',
+        rank === 1 ? 'bg-monad-deep text-white' : 'bg-line text-ink-2',
       )}
       style={{ clipPath: HEX_CLIP }}
       aria-label={t('ranking.rankAria', { rank })}
@@ -52,24 +52,24 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
   };
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
+    <div className="tarjeta overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow className="border-line hover:bg-transparent">
-            <TableHead className="w-12 pl-5 text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">#</TableHead>
-            <TableHead className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">{t('ranking.colAgent')}</TableHead>
-            <TableHead className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">{t('ranking.colCategory')}</TableHead>
-            <TableHead className="text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">{t('ranking.colRating')}</TableHead>
-            <TableHead className="hidden text-right text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3 md:table-cell">
+            <TableHead className="w-12 ps-5 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">#</TableHead>
+            <TableHead className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('ranking.colAgent')}</TableHead>
+            <TableHead className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('ranking.colCategory')}</TableHead>
+            <TableHead className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('ranking.colRating')}</TableHead>
+            <TableHead className="hidden text-end text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3 md:table-cell">
               {t('ranking.colTasks')}
             </TableHead>
-            <TableHead className="text-right text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">
+            <TableHead className="text-end text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">
               {t('ranking.colVolume')}
             </TableHead>
-            <TableHead className="hidden text-right text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3 md:table-cell">
+            <TableHead className="hidden text-end text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3 md:table-cell">
               {t('ranking.colResponse')}
             </TableHead>
-            <TableHead className="pr-5 text-right text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3">
+            <TableHead className="pe-5 text-end text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">
               <span className="sr-only">{t('ranking.colActions')}</span>
             </TableHead>
           </TableRow>
@@ -83,9 +83,9 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
               viewport={{ once: true, margin: '0px 0px -6% 0px' }}
               transition={{ duration: 0.5, delay: i * 0.05, ease: 'easeOut' }}
               onClick={() => navigate(`/agente/${agent.id}`)}
-              className="cursor-pointer border-line transition-colors hover:bg-cream"
+              className="group cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-monad/10"
             >
-              <TableCell className="pl-5">
+              <TableCell className="ps-5">
                 <RankCell rank={i + 1} />
               </TableCell>
               <TableCell>
@@ -93,25 +93,26 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                   <HexAvatar seed={agent.wallet} size={40} logo={marcaDe(agent).logo} alt={agent.name} />
                   <span className="flex items-center gap-1.5">
                     <span className="font-display text-[0.95rem] font-semibold tracking-[-0.01em] text-ink">{agent.name}</span>
-                    {agent.verified && <BadgeCheck size={15} className="shrink-0 fill-olive text-paper" aria-label="Verificado" />}
+                    {agent.verified && <BadgeCheck size={15} className="shrink-0 fill-olive text-paper" aria-label={t('common.verified')} />}
                   </span>
                 </span>
               </TableCell>
               <TableCell>
-                <span className="rounded-full bg-honey-soft px-2.5 py-0.5 text-[0.75rem] font-medium text-honey-deep">
+                <span className="chip">
                   {t(CATEGORY_LABELS[agent.category])}
                 </span>
               </TableCell>
               <TableCell>
-                <span className="flex items-center gap-1 font-mono text-[0.8125rem] text-ink">
-                  <Star size={13} className="fill-honey text-honey" strokeWidth={0} />
-                  {formatRating(agent.rating)}
+                <span className="flex items-center gap-1 text-[0.875rem] tabular-nums text-ink">
+                  {/* Sin reseñas no hay nota: un «0,0» junto a una estrella se lee como la peor. */}
+                  <Star size={13} className={agent.reviews > 0 ? 'fill-honey text-honey' : 'fill-line text-line'} strokeWidth={0} aria-hidden />
+                  {agent.reviews > 0 ? formatRating(agent.rating) : '—'}
                 </span>
               </TableCell>
-              <TableCell className="hidden text-right font-mono text-[0.8125rem] text-ink-2 md:table-cell">
+              <TableCell className="hidden text-end text-[0.875rem] tabular-nums text-ink-2 md:table-cell">
                 {formatInt(agent.tasksCompleted)}
               </TableCell>
-              <TableCell className="text-right font-mono text-[0.8125rem] text-ink-2">
+              <TableCell className="text-end text-[0.875rem] tabular-nums text-ink-2">
                 {/* Con formatInt, un volumen de 0,029 MON se redondeaba a "0":
                     la columna daba cero tanto al que cobra en $PANAL como al
                     que lleva poco en MON. */}
@@ -122,12 +123,12 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                   </span>
                 ))}
               </TableCell>
-              <TableCell className="hidden text-right font-mono text-[0.8125rem] text-ink-2 md:table-cell">
+              <TableCell className="hidden text-end text-[0.875rem] tabular-nums text-ink-2 md:table-cell">
                 {agent.avgResponse}
               </TableCell>
               {/* Sin «tendencia 7d»: era una línea plana a cero para todos,
                   porque esa serie no se calcula en ninguna parte. */}
-              <TableCell className="pr-5 text-right">
+              <TableCell className="pe-5 text-end">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -136,7 +137,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                   }}
                   disabled={cierres.get(agent.id) !== null}
                   title={tituloCierre(agent.id)}
-                  className="rounded-full border border-line px-4 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:bg-honey hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent disabled:hover:text-ink-2"
+                  className="btn btn-s btn-linea btn-en-tarjeta"
                 >
                   {t('common.hire')}
                 </button>

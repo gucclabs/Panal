@@ -34,7 +34,7 @@ export default function TxHash({ hash, short = true, className }: TxHashProps) {
       type="button"
       onClick={copy}
       className={cn(
-        'group inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-honey-deep',
+        'group inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-monad-mist',
         className,
       )}
       aria-label={t('common.copyHash', { label })}

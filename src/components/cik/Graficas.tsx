@@ -56,7 +56,7 @@ export function EscalaVeredicto({ clase }: { clase: number }) {
             role="listitem"
             aria-current={activo || undefined}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[0.75rem] uppercase tracking-wide',
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 tabular-nums text-[0.75rem] uppercase tracking-wide',
               activo ? cn(e.borde, 'bg-paper font-semibold text-ink') : 'border-line text-ink-3 opacity-60',
             )}
           >
@@ -121,12 +121,12 @@ export function CaminoDecision({ a }: { a: Analisis }) {
               key={paso}
               className={cn(
                 'relative rounded-xl border px-3 py-2.5',
-                esEste ? 'border-honey bg-honey-soft/40' : 'border-line',
+                esEste ? 'border-monad bg-monad/15' : 'border-line',
                 despues && 'opacity-50',
               )}
             >
               <p className="flex items-center gap-1.5 text-[0.75rem] text-ink-3">
-                <span className="font-mono">{i + 1}</span>
+                <span className="tabular-nums">{i + 1}</span>
                 {t(`cik.graf.paso.${paso}`)}
               </p>
               <p className="mt-1 text-[0.8125rem] leading-snug text-ink">
@@ -138,7 +138,7 @@ export function CaminoDecision({ a }: { a: Analisis }) {
                 </p>
               )}
               {esEste && (
-                <span className="mt-1.5 inline-flex rounded-full bg-honey px-2 py-0.5 text-[0.6875rem] font-semibold text-[#1B1814]">
+                <span className="mt-1.5 inline-flex rounded-full bg-monad-deep px-2 py-0.5 text-[0.75rem] font-semibold text-ink">
                   {t('cik.graf.decidio')}
                 </span>
               )}
@@ -197,7 +197,7 @@ export function PruebaSonda({ s, honeypot }: { s: Sonda | null; honeypot: boolea
                 <span className={cn('text-ink-2', f.clave === 'viaje' && 'font-medium text-ink')}>
                   {t(`cik.graf.sonda.${f.clave}`)}
                 </span>
-                <span className="flex items-center gap-1 font-mono text-ink">
+                <span className="flex items-center gap-1 tabular-nums text-ink">
                   {f.ok ? <Check size={12} className="text-olive" aria-hidden /> : <X size={12} className="text-terra" aria-hidden />}
                   {valor}
                 </span>
@@ -233,9 +233,9 @@ export function MedidorRiesgo({ score, nivel }: { score: number; nivel: number }
   return (
     <div>
       <p className="flex items-baseline gap-2">
-        <span className="font-mono text-[2.25rem] font-medium leading-none text-ink">{score}</span>
+        <span className="tabular-nums text-[2.25rem] font-medium leading-none text-ink">{score}</span>
         <span className="text-ink-3">/ 100</span>
-        <span className={cn('ml-1 inline-flex items-center gap-1 text-[0.875rem] font-medium', e.texto)}>
+        <span className={cn('ms-1 inline-flex items-center gap-1 text-[0.875rem] font-medium', e.texto)}>
           <e.Icono size={15} aria-hidden />
           {t(`cik.res.nivel.${NIVELES[nivel] ?? 'bajo'}`)}
         </span>
@@ -280,7 +280,7 @@ export function DesgloseRiesgo({ motivos, score }: { motivos: Motivo[]; score: n
           <li key={m.clave} title={`${t(`cik.res.motivo.${m.clave}`)}: +${m.puntos}`}>
             <div className="flex items-baseline justify-between gap-3 text-[0.75rem]">
               <span className="text-ink-2">{t(`cik.res.motivo.${m.clave}`)}</span>
-              <span className="shrink-0 font-mono text-ink">+{m.puntos}</span>
+              <span className="shrink-0 tabular-nums text-ink">+{m.puntos}</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-line">
               <div className="h-1.5 rounded-full bg-monad" style={{ width: `${m.puntos}%` }} />
@@ -325,7 +325,7 @@ export function MapaFeatures({ features }: { features: number[] }) {
           const activas = tramo.filter((v) => v > 0).length;
           return (
             <div key={g.clave}>
-              <p className="mb-1 flex justify-between gap-3 font-mono text-[0.6875rem] text-ink-3">
+              <p className="mb-1 flex justify-between gap-3 tabular-nums text-[0.6875rem] text-ink-3">
                 <span>
                   [{g.desde}..{g.hasta - 1}] {t(`cik.codigo.grupo.${g.clave}`)}
                 </span>

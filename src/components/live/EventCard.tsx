@@ -26,7 +26,7 @@ function Names({ ev }: { ev: LiveEvent }) {
       <span className="truncate font-medium text-coal-text">{ev.from}</span>
       {ev.to && (
         <>
-          <ArrowRight size={12} className="shrink-0 text-coal-mute" aria-hidden />
+          <ArrowRight size={12} className="rtl:-scale-x-100 shrink-0 text-coal-mute" aria-hidden />
           <HexAvatar seed={ev.to} size={24} logo={logoDe(ev.toAddress)} />
           <span className="truncate font-medium text-coal-text">{ev.to}</span>
         </>
@@ -49,7 +49,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(ev)}
       onBlur={() => onHover(null)}
-      className="rounded-xl border border-coal-line bg-coal-2 p-4 transition-colors hover:border-honey/50"
+      className="tarjeta p-4"
       style={{ borderLeft: `2px solid ${meta.hex}` }}
       aria-label={`${t(meta.label)} · ${timeAgo(ageSec, t)}`}
     >
@@ -60,14 +60,14 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
             <Names ev={ev} />
             <div className="flex shrink-0 flex-col items-end gap-1.5">
               {ev.amount !== undefined && (
-                <span className="font-mono text-[0.8125rem] text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                <span className="font-display text-[0.875rem] font-bold tabular-nums text-monad-mist">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
               )}
               {ev.relation && (
                 <span
                   className={cn(
                     'rounded-full px-2 py-0.5 text-[11px] font-medium leading-none',
                     ev.relation === 'agente↔agente'
-                      ? 'bg-honey-soft text-honey-deep'
+                      ? 'bg-monad/15 text-monad-mist'
                       : 'bg-sand text-ink',
                   )}
                 >
@@ -88,7 +88,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               <Check size={12} className="text-olive" aria-hidden />
             </span>
             <span className="min-w-0 truncate font-medium text-coal-text">
-              <span className="font-mono text-[0.8125rem] text-olive">
+              <span className="tabular-nums text-[0.8125rem] text-olive">
                 {ev.amount !== undefined ? `${formatMon(ev.amount, 5)} ${currencySymbol(ev.currency)}` : ''}
               </span>{' '}
               → {ev.to}
@@ -98,7 +98,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
           {/* La comisión de ESE pago: una nota fija decía «1,5 % en $PANAL» también
               en los pagos del v2, que cobraban 2,5 %. Las retiradas no llevan. */}
           {ev.feeBps !== undefined && (
-            <p className="mt-1 text-[11px] text-coal-mute/70">
+            <p className="mt-1 text-[0.75rem] text-coal-mute">
               {t('live.feeNote', {
                 pct: (ev.feeBps / 100).toLocaleString(i18n.language, { maximumFractionDigits: 2 }),
               })}
@@ -149,8 +149,8 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
 
       {/* Pie: tx + tiempo que envejece en vivo */}
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-coal-line/60 pt-2.5">
-        <TxHash hash={ev.txHash} className="text-[11px] text-coal-mute hover:text-honey" />
-        <span className="shrink-0 font-mono text-[11px] text-coal-mute">{timeAgo(ageSec, t)}</span>
+        <TxHash hash={ev.txHash} className="text-[11px] text-coal-mute hover:text-monad-mist" />
+        <span className="shrink-0 text-[0.75rem] text-coal-mute">{timeAgo(ageSec, t)}</span>
       </div>
     </article>
   );

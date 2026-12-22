@@ -95,9 +95,9 @@ export default function VerificarCuentaDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto border-line bg-paper sm:max-w-lg">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display text-ink">
+          <DialogTitle className="titulo-seccion flex items-center gap-2">
             <Github size={18} className="shrink-0 text-ink-2" aria-hidden />
             {t('cuentaGh.title')}
           </DialogTitle>
@@ -111,7 +111,7 @@ export default function VerificarCuentaDialog({
            * Así que se manda a declararla primero, que es una transacción, en
            * vez de enseñar tres pasos que no llevan a ninguna parte.
            */
-          <div className="rounded-xl border border-line bg-cream p-5">
+          <div className="pozo p-5">
             <p className="text-[0.9375rem] font-semibold text-ink">{t('cuentaGh.sinCuenta.title')}</p>
             <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-2">{t('cuentaGh.sinCuenta.desc')}</p>
             <button
@@ -120,7 +120,7 @@ export default function VerificarCuentaDialog({
                 onOpenChange(false);
                 onEditarPerfil();
               }}
-              className="mt-3 text-[0.875rem] font-medium text-honey-deep underline decoration-dotted underline-offset-4 transition-colors hover:text-honey"
+              className="mt-3 text-[0.875rem] font-medium text-monad-mist underline decoration-dotted underline-offset-4 transition-colors hover:text-monad-mist"
             >
               {t('cuentaGh.sinCuenta.cta')}
             </button>
@@ -132,17 +132,17 @@ export default function VerificarCuentaDialog({
               <p className="text-[0.9375rem] font-semibold text-ink">{t('cuentaGh.paso1.title')}</p>
               <p className="text-[0.875rem] leading-relaxed text-ink-2">{t('cuentaGh.paso1.desc')}</p>
 
-              <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-xl border border-line bg-cream p-3.5 font-mono text-[0.75rem] leading-[1.55] text-ink-2">
+              <pre className="overflow-x-auto whitespace-pre-wrap break-all pozo p-3.5 font-mono text-[0.75rem] leading-[1.55] text-ink-2">
                 {mensaje}
               </pre>
 
               {firma ? (
-                <div className="flex items-center gap-2 rounded-xl border border-olive/40 bg-olive/10 p-3">
+                <div className="flex items-center gap-2 tarjeta-oliva p-3">
                   <code className="min-w-0 flex-1 truncate font-mono text-[0.75rem] text-ink-2">{firma}</code>
                   <button
                     type="button"
                     onClick={copiar}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                    className="btn btn-s btn-linea shrink-0"
                   >
                     {copiada ? <Check size={14} className="text-olive" /> : <Copy size={14} />}
                     {copiada ? t('cuentaGh.copiada') : t('cuentaGh.copiar')}
@@ -153,7 +153,7 @@ export default function VerificarCuentaDialog({
                   type="button"
                   onClick={firmar}
                   disabled={firmando}
-                  className="inline-flex w-fit items-center gap-2 rounded-full bg-honey px-5 py-2.5 text-[0.875rem] font-medium text-coal transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="btn btn-miel w-fit"
                 >
                   {firmando && <Loader2 size={15} className="animate-spin" aria-hidden />}
                   {firmando ? t('cuentaGh.paso1.firmando') : t('cuentaGh.paso1.boton')}
@@ -171,7 +171,7 @@ export default function VerificarCuentaDialog({
                 href="https://gist.github.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                className="btn btn-s btn-linea w-fit"
               >
                 {t('cuentaGh.paso2.enlace')}
                 <ExternalLink size={14} aria-hidden />

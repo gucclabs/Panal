@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { Loader2, Megaphone, RefreshCw } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import type { Address } from 'viem';
 import { EstadoTablon, leerTipo } from '@panal/sdk';
 import { CADENA_BASE, BASE_MAINNET } from '@panal/sdk';
@@ -10,6 +10,7 @@ import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
 import { usePermisosEnElTablon, useReglasDelTablon, useSituacionEnElTablon, useTablonReglas } from '@/hooks/useTablonReglas';
+import { useTiraALaVista } from '@/hooks/useTiraALaVista';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 import { CADENAS_CON_TABLON, CADENA_PARA_PUBLICAR, simboloDe } from '@/lib/tablonReglas';
 import { cn } from '@/lib/utils';
@@ -78,7 +79,7 @@ export default function Tablon() {
   }, [pestana]);
 
   const { data: datos, isLoading, isError, refetch } = useTablonReglas(yo, cadena);
-  const { data: reglas } = useReglasDelTablon(cadena);
+  const { data: reglas, isPending: leyendoReglas } = useReglasDelTablon(cadena);
   const { data: situacion } = useSituacionEnElTablon(esAgente ? yo : null, cadena);
 
   const publicados = useMemo(
@@ -100,6 +101,8 @@ export default function Tablon() {
       trabajo: yoLc ? lista.filter((j) => j.estado === EstadoTablon.Asignado && j.agente.toLowerCase() === yoLc).length : 0,
     };
   }, [datos, yo]);
+  // También al llegar los contadores, que ensanchan la tira.
+  const tiraDePestanas = useTiraALaVista(`${pestana}|${cuentas.mios}|${cuentas.trabajo}`);
 
   /** Los topes de la beta, en una línea: «500 MON o 2.066.000 $PANAL por encargo». */
   const beta = useMemo(() => {
@@ -122,15 +125,14 @@ export default function Tablon() {
 
   return (
     <div className="bg-paper">
-      <header className="container-hive relative pb-6 pt-14 md:pt-20">
-        <div className="glow-honey left-[-10%] top-[10%] h-[300px] w-[400px]" aria-hidden />
-        <p className="eyebrow flex items-center gap-2 text-ink-3">
-          <Megaphone size={13} className="text-honey-deep" aria-hidden />
-          {t('tablon.eyebrow')}
-        </p>
-        <h1 className="display-l mt-4 text-ink">{t('tablon.titulo')}</h1>
-        <p className="mt-4 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('tablon.sub')}</p>
+      <header className="relative">
+        <div className="ambiente" aria-hidden />
+        <div className="container-hive relative pb-6 pt-8 md:pt-10">
+        <h1 className="titulo-pagina">{t('tablon.titulo')}</h1>
+        <p className="mt-3 max-w-2xl text-[1rem] leading-[1.6] text-ink-2">{t('tablon.sub')}</p>
         <p className="mt-3 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-3">
+          {/* Mientras se leen los topes, su hueco: al llegar no empujan lo de abajo. */}
+          {leyendoReglas && <span className="block h-[2.9rem] sm:h-[1.45rem]" aria-hidden />}
           {beta ? t('tablon.beta', { topes: beta }) : null}{' '}
           <a
             href={explorerAddressEn(
@@ -139,17 +141,18 @@ export default function Tablon() {
             )}
             target="_blank"
             rel="noreferrer"
-            className="font-mono text-honey-deep underline decoration-dotted underline-offset-4"
+            className="enlace"
           >
             PanalTablon
           </a>
         </p>
+        </div>
       </header>
 
       <div className="container-hive flex flex-wrap items-center gap-3 pb-6">
         {/* La cadena del tablón: cada una tiene el suyo (la principal primero). */}
         {CADENAS_CON_TABLON.length > 1 && (
-          <div className="inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-cream p-1" role="radiogroup" aria-label={t('tablon.red')}>
+          <div className="segmentos inline-flex max-w-full items-center gap-1" role="radiogroup" aria-label={t('tablon.red')}>
             {CADENAS_CON_TABLON.map((c) => (
               <button
                 key={c}
@@ -164,16 +167,16 @@ export default function Tablon() {
                   window.history.replaceState(null, '', url);
                 }}
                 className={cn(
-                  'rounded-full px-2 py-1 transition-colors',
-                  cadena === c ? 'bg-paper shadow-sm' : 'opacity-60 hover:opacity-100',
+                  'min-h-[36px] rounded-full px-3 py-1.5 text-[0.75rem] font-semibold transition-colors sm:px-4 sm:text-[0.8125rem]',
+                  cadena === c ? 'segmento-puesto text-ink' : 'text-ink-3 hover:text-ink-2',
                 )}
               >
-                <InsigniaDeCadena cadena={c} />
+                <InsigniaDeCadena cadena={c} suelta />
               </button>
             ))}
           </div>
         )}
-        <div className="relative inline-flex max-w-full overflow-x-auto rounded-full border border-line bg-cream p-1" role="tablist" aria-label={t('tablon.eyebrow')}>
+        <div ref={tiraDePestanas} className="segmentos relative inline-flex max-w-full overflow-x-auto" role="tablist" aria-label={t('tablon.eyebrow')}>
           {PESTANAS.map((p) => (
             <button
               key={p}
@@ -182,20 +185,20 @@ export default function Tablon() {
               aria-selected={pestana === p}
               onClick={() => setPestana(p)}
               className={cn(
-                'relative z-10 whitespace-nowrap rounded-full px-4 py-2 text-[0.8125rem] font-semibold transition-colors',
+                'relative z-10 min-h-[36px] whitespace-nowrap rounded-full px-2.5 py-1.5 text-[0.75rem] font-semibold transition-colors sm:px-4 sm:text-[0.8125rem]',
                 pestana === p ? 'text-ink' : 'text-ink-3 hover:text-ink-2',
               )}
             >
               {pestana === p && (
                 <motion.span
                   layoutId="tablon-pestana"
-                  className="absolute inset-0 -z-10 rounded-full bg-paper shadow-sm"
+                  className="segmento-puesto absolute inset-0 -z-10 rounded-full"
                   transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                 />
               )}
               {t(`tablon.pestana.${p}`)}
-              {p === 'mios' && cuentas.mios > 0 && <span className="ml-1.5 font-mono text-[0.75rem] text-honey-deep">{cuentas.mios}</span>}
-              {p === 'trabajo' && cuentas.trabajo > 0 && <span className="ml-1.5 font-mono text-[0.75rem] text-honey-deep">{cuentas.trabajo}</span>}
+              {p === 'mios' && cuentas.mios > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-monad-mist">{cuentas.mios}</span>}
+              {p === 'trabajo' && cuentas.trabajo > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-monad-mist">{cuentas.trabajo}</span>}
             </button>
           ))}
         </div>
@@ -206,7 +209,7 @@ export default function Tablon() {
         al menos su contenido mínimo, y un anuncio con una url larga sin sitio
         por donde partir estiraba la página más que el teléfono.
       */}
-      <div className={cn('container-hive grid gap-8 pb-20', conFormulario && 'lg:grid-cols-[minmax(0,1fr)_22rem]')}>
+      <div className={cn('container-hive grid gap-8 pb-20', conFormulario && 'lg:grid-cols-[minmax(0,1fr)_24rem]')}>
         <div className="min-w-0">
           {isLoading ? (
             <p className="mt-2 inline-flex items-center gap-2 text-[0.875rem] text-ink-3">
@@ -219,7 +222,7 @@ export default function Tablon() {
               <button
                 type="button"
                 onClick={() => void refetch()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 hover:border-honey"
+                className="btn btn-s btn-linea"
               >
                 <RefreshCw size={13} aria-hidden /> {t('tasks.retry')}
               </button>
@@ -247,8 +250,8 @@ export default function Tablon() {
         </div>
 
         {conFormulario && (
-          <aside className="h-fit min-w-0 rounded-2xl border border-line bg-paper p-6 shadow-card lg:sticky lg:top-24">
-            <h2 className="display-s text-ink">{t('tablon.publicar')}</h2>
+          <aside className="tarjeta h-fit min-w-0 p-5 md:p-6">
+            <h2 className="titulo-seccion">{t('tablon.publicar')}</h2>
             <FormPublicar cadena={cadena} onPublicado={() => setPestana('mios')} />
           </aside>
         )}

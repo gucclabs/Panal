@@ -40,7 +40,7 @@ import {
   type TerminosDeTrato,
   type Trato,
 } from '@panal/sdk';
-import { Check, Clock, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
+import { Check, Clock, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, User, Wallet } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import ConversacionDelEncargo from '@/components/dashboard/ConversacionDelEncargo';
 import EmptyState from '@/components/EmptyState';
@@ -50,6 +50,7 @@ import { ensureChain } from '@/lib/ensureChain';
 import { enlaceTratoEnApp, esAndroid } from '@/lib/deepLinks';
 import { clienteDe, nativaDe } from '@/contracts/config';
 import { prepararLogo } from '@/lib/logoImagen';
+import { ESTADOS } from '@/lib/estados';
 import { cn } from '@/lib/utils';
 import {
   abrirInvitacion,
@@ -78,12 +79,14 @@ import {
 } from '@/lib/pagarTrato';
 import AdjuntosDelPago from '@/components/tratos/AdjuntosDelPago';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
-import CaminoDelTrato from '@/components/tratos/CaminoDelTrato';
+import Celda from '@/components/piezas/Celda';
+import CaminoDelTrato, { SelloDelTrato } from '@/components/tratos/CaminoDelTrato';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { claveDelFallo, claveDelFalloAlSubirAdjunto } from '@/lib/archivosGrandes';
+import { numeroVisible } from '@/lib/escrow';
 import {
   buzonParaConversar,
   fichaParaCobrar,
@@ -97,11 +100,11 @@ import {
 /** «7 días», «1 día», «7 days»: con la unidad de cada idioma, sin plurales a mano. */
 
 
-const tarjeta = 'rounded-2xl border border-line bg-paper p-5 sm:p-6';
+const tarjeta = 'tarjeta p-5 sm:p-6';
 const botonSecundario =
-  'inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink disabled:opacity-60';
+  'btn btn-linea';
 const botonPrimario =
-  'btn-monad inline-flex items-center justify-center gap-2 px-6 py-3 text-[0.9375rem] font-semibold disabled:opacity-60';
+  'btn btn-miel';
 
 export default function Trato() {
   const { t, i18n } = useTranslation();
@@ -166,9 +169,7 @@ export default function Trato() {
     return (
       <Centro>
         <div role="alert" className="flex flex-col items-center gap-5 py-20 text-center">
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-terra/10 text-terra">
-            <ShieldAlert size={32} strokeWidth={1.5} aria-hidden />
-          </span>
+          <Celda Icono={ShieldAlert} color={ESTADOS.disputa.color} tamano={72} />
           <div className="flex flex-col gap-2">
             <p className="display-m text-ink">{t('trato.manipulado.titulo')}</p>
             <p className="max-w-md text-[0.875rem] text-ink-3">{t('trato.manipulado.texto')}</p>
@@ -176,7 +177,7 @@ export default function Trato() {
           <button
             type="button"
             onClick={() => navigate('/tratos')}
-            className="rounded-full border border-line bg-paper px-5 py-2.5 text-[0.875rem] font-medium text-ink transition-colors hover:border-honey hover:text-honey-deep"
+            className="btn btn-linea"
           >
             {t('trato.otroTrato')}
           </button>
@@ -189,6 +190,7 @@ export default function Trato() {
     return (
       <Centro>
         <EmptyState
+          pagina
           title={t('trato.noExiste')}
           description={t('trato.noExisteTexto', { dias: CADUCIDAD_TRATO_DIAS })}
           actionLabel={t('trato.otroTrato')}
@@ -199,8 +201,8 @@ export default function Trato() {
   }
   if (consulta.isLoading) {
     return (
-      <Centro>
-        <Loader2 size={28} className="animate-spin text-honey-deep" aria-hidden />
+      <Centro cargando>
+        <Loader2 size={28} className="animate-spin text-monad-mist" aria-hidden />
         <p className="text-[0.875rem] text-ink-2">{t('trato.cargando')}</p>
       </Centro>
     );
@@ -209,6 +211,7 @@ export default function Trato() {
     return (
       <Centro>
         <EmptyState
+          pagina
           title={t('trato.errorCarga')}
           description=""
           actionLabel={t('trato.reintentar')}
@@ -238,15 +241,13 @@ export default function Trato() {
   return (
     // `overflow-wrap: anywhere` se hereda: un enlace o una palabra larga sin
     // espacios se parte en vez de salirse de la pantalla en un móvil.
-    <div className="container-hive max-w-2xl break-words py-10 [overflow-wrap:anywhere]">
+    <div className="container-hive max-w-2xl break-words py-8 [overflow-wrap:anywhere] md:py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-honey/15 text-honey-deep">
-            <Handshake size={20} aria-hidden />
-          </span>
-          <h1 className="display-m text-ink">{t('trato.titulo')}</h1>
+          <Celda Icono={Handshake} tamano={42} />
+          <h1 className="titulo-pagina">{t('trato.titulo')}</h1>
         </div>
-        <EtiquetaDeEstado estado={trato.estado} />
+        {camino ? <SelloDelTrato camino={camino} grande /> : <EtiquetaDeEstado estado={trato.estado} grande />}
       </div>
 
       {!clave && trato.invitacion && yo && miRol ? (
@@ -264,7 +265,7 @@ export default function Trato() {
                 .catch((err: unknown) => toast.error(mensajeDeFallo(t, err)))
                 .finally(() => setAbriendo(false));
             }}
-            className="mt-2 flex items-center gap-1.5 font-semibold text-honey-deep underline underline-offset-4 disabled:opacity-60"
+            className="btn btn-s btn-violeta mt-3"
           >
             {abriendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
             {t('trato.invitacion.abrir')}
@@ -305,13 +306,13 @@ export default function Trato() {
       />
 
       {trato.ofertas.length > 1 && (
-        <details className="mt-3 rounded-2xl border border-line px-5 py-3">
-          <summary className="cursor-pointer text-[0.8125rem] font-medium text-ink-2">
+        <details className="tarjeta mt-3 px-5 py-3.5">
+          <summary className="-my-3.5 cursor-pointer py-3.5 text-[0.8125rem] font-medium text-ink-2">
             {t('trato.historial', { n: trato.ofertas.length - 1 })}
           </summary>
           <ul className="mt-3 flex flex-col gap-3">
             {trato.ofertas.slice(0, -1).map((o, i) => (
-              <li key={o.n} className="border-t border-line pt-3 text-[0.8125rem] text-ink-2">
+              <li key={o.n} className="border-t border-[rgba(183,168,252,.12)] pt-3 text-[0.8125rem] text-ink-2">
                 <span className="font-semibold text-ink">
                   {t('trato.oferta', { n: o.n })} · {contenidos[i]?.nombre ?? '—'}
                 </span>{' '}
@@ -416,9 +417,17 @@ export default function Trato() {
 
 /* ── piezas ────────────────────────────────────────────────────────────── */
 
-function Centro({ children }: { children: React.ReactNode }) {
+function Centro({ children, cargando = false }: { children: React.ReactNode; cargando?: boolean }) {
   return (
-    <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-3 py-24">{children}</div>
+    <div
+      className={cn(
+        'container-hive flex flex-col items-center gap-3',
+        // Mientras llega, alto de pantalla: si no, el pie sube y vuelve a bajar.
+        cargando ? 'min-h-[100dvh] pt-32' : 'min-h-[60vh] justify-center py-24',
+      )}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -426,12 +435,12 @@ function Aviso({ icono, children, tono = 'ambar' }: { icono: React.ReactNode; ch
   return (
     <div
       className={cn(
-        'mb-4 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[0.8125rem] leading-relaxed',
-        tono === 'ambar' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-line bg-cream text-ink-2',
+        'mb-4 flex items-start gap-2.5 px-4 py-3.5 text-[0.875rem] leading-relaxed',
+        tono === 'ambar' ? 'tarjeta-terra text-ink-2' : 'pozo text-ink-2',
       )}
     >
-      <span className="mt-0.5 shrink-0">{icono}</span>
-      <div>{children}</div>
+      <span className={cn('mt-0.5 shrink-0', tono === 'ambar' ? 'text-terra' : 'text-monad-mist')}>{icono}</span>
+      <div className="min-w-0 [&_strong]:text-ink">{children}</div>
     </div>
   );
 }
@@ -442,8 +451,8 @@ function Conectar({ conectado, conectar }: { conectado: boolean; conectar: () =>
     return <p className="text-[0.875rem] text-ink-3">{t('trato.acciones.noEresParte')}</p>;
   }
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-cream px-5 py-5">
-      <p className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
+    <div className="tarjeta flex flex-col items-start gap-3 p-5">
+      <p className="con-icono gap-2 text-[0.9375rem] text-ink-2">
         <Wallet size={16} aria-hidden />
         {t('trato.acciones.conecta')}
       </p>
@@ -501,16 +510,16 @@ function TarjetaDeOferta({
   const cantidad = new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(oferta.terminos.precio));
   const larga = !!contenido && (contenido.descripcion.length > PLIEGUE || contenido.descripcion.split('\n').length > 9);
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-paper">
+    <div className="tarjeta overflow-hidden">
       <div className="px-5 pb-5 pt-4 sm:px-6" style={{ background: `radial-gradient(120% 100% at 100% 0%, ${color}22 0%, transparent 60%)` }}>
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-[0.75rem] font-semibold uppercase tracking-wide text-ink-3">
+          <p className="rotulo min-w-0 truncate">
             {titulo} · {t('trato.oferta', { n: oferta.n })}
           </p>
           <InsigniaDeCadena cadena={cadena} />
         </div>
-        <p className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2.5 font-mono">
-          <span className="text-[2.25rem] font-semibold leading-none tracking-tight text-ink">{cantidad}</span>
+        <p className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2.5 font-display tabular-nums">
+          <span className="text-[2.75rem] font-bold leading-none tracking-tight text-ink">{cantidad}</span>
           <span className="text-[1.125rem] font-semibold" style={{ color }}>
             {moneda}
           </span>
@@ -521,8 +530,8 @@ function TarjetaDeOferta({
         </p>
       </div>
 
-      {/* Quién paga → quién cobra. Un nombre largo se corta con «…». */}
-      <div className="flex items-center gap-3 border-t border-line px-5 py-3.5 sm:px-6">
+      {/* Quién paga → quién cobra. Un nombre largo se corta con «…» a las dos líneas. */}
+      <div className="flex items-center gap-3 border-t border-[rgba(183,168,252,.12)] px-5 py-3.5 sm:px-6">
         <Parte rol={t('trato.partes.paga')} nombre={yoPago ? t('trato.partes.tu') : nombrePaga} />
         <span className="flex shrink-0 items-center" aria-hidden>
           <span className="h-[2px] w-6 rounded-full" style={{ background: color }} />
@@ -533,7 +542,7 @@ function TarjetaDeOferta({
         <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} />
       </div>
 
-      <div className="border-t border-line px-5 py-4 sm:px-6">
+      <div className="border-t border-[rgba(183,168,252,.12)] px-5 py-4 sm:px-6">
         {contenido ? (
           <>
             <p className={cn('whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-ink', larga && !abierta && 'line-clamp-[8]')}>
@@ -543,7 +552,7 @@ function TarjetaDeOferta({
               <button
                 type="button"
                 onClick={() => setAbierta((a) => !a)}
-                className="mt-2 text-[0.8125rem] font-semibold text-honey underline-offset-4 hover:underline"
+                className="enlace mt-2 text-[0.8125rem]"
               >
                 {abierta ? t('trato.verMenos') : t('trato.verTodo')}
               </button>
@@ -552,7 +561,7 @@ function TarjetaDeOferta({
             {!esMia && <AvisoDeTexto texto={contenido.descripcion} nombre={contenido.nombre} />}
           </>
         ) : (
-          <p className="flex items-center gap-2 text-[0.875rem] text-ink-3">
+          <p className="con-icono gap-2 text-[0.875rem] text-ink-3">
             <Lock size={14} aria-hidden />
             {hayClave ? t('trato.ilegible') : t('trato.sinClave')}
           </p>
@@ -563,14 +572,20 @@ function TarjetaDeOferta({
 }
 
 function Parte({ rol, nombre }: { rol: string; nombre: string }) {
+  const { t } = useTranslation();
+  // Aún no ha entrado nadie: una silueta, y no la «L» de «la otra persona»,
+  // que se leía como la inicial de alguien.
+  const nadie = nombre === t('trato.laOtraPersona');
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-honey/15 text-[0.9375rem] font-semibold text-honey">
-        {(nombre.trim()[0] ?? '?').toUpperCase()}
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-monad/20 text-[0.9375rem] font-semibold text-monad-mist">
+        {nadie ? <User size={17} aria-hidden /> : (nombre.trim()[0] ?? '?').toUpperCase()}
       </span>
       <div className="min-w-0">
-        <p className="text-[0.6875rem] uppercase tracking-wide text-ink-3">{rol}</p>
-        <p className="truncate text-[0.9375rem] font-semibold text-ink">{nombre}</p>
+        <p className="text-[0.75rem] text-ink-3">{rol}</p>
+        <p className="line-clamp-2 text-[0.9375rem] font-semibold leading-tight text-ink [overflow-wrap:anywhere] first-letter:uppercase">
+          {nombre}
+        </p>
       </div>
     </div>
   );
@@ -595,6 +610,8 @@ function Pagado({
 }) {
   const { t } = useTranslation();
   const taskId = trato.tarea!.taskId;
+  // El que ve la gente («16 · V3»), no el interno («1000000016»).
+  const numero = /^\d{1,20}$/.test(taskId) ? numeroVisible(BigInt(taskId)) : taskId;
   const pago = useQuery({
     queryKey: ['pago-de-trato', trato.id, taskId],
     queryFn: () => comprobarPagoDeTrato(trato),
@@ -621,7 +638,7 @@ function Pagado({
   if (pago.isPending) {
     return (
       <div className={tarjeta}>
-        <p className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
+        <p className="con-icono gap-2 text-[0.9375rem] text-ink-2">
           <Loader2 size={16} className="animate-spin" aria-hidden />
           {t('trato.pagado.comprobando')}
         </p>
@@ -631,13 +648,13 @@ function Pagado({
 
   if (pago.data) {
     return (
-      <div className={cn(tarjeta, 'border-amber-500/50 bg-amber-500/10')} role="alert">
-        <p className="flex items-center gap-2 text-[1.0625rem] font-semibold text-ink">
-          <TriangleAlert size={18} className="text-amber-600" aria-hidden />
+      <div className="tarjeta-terra p-5 sm:p-6" role="alert">
+        <p className="con-icono gap-2 titulo-ficha">
+          <TriangleAlert size={18} className="text-terra" aria-hidden />
           {t('trato.pagado.noCuadraTitulo')}
         </p>
         <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
-          {t('trato.pagado.noCuadraTexto', { taskId, motivo: t(`trato.pagado.motivos.${pago.data}`) })}
+          {t('trato.pagado.noCuadraTexto', { taskId: numero, motivo: t(`trato.pagado.motivos.${pago.data}`) })}
         </p>
       </div>
     );
@@ -645,11 +662,11 @@ function Pagado({
 
   return (
     <div className={tarjeta}>
-      <p className="flex items-center gap-2 text-[1.0625rem] font-semibold text-ink">
-        <Check size={18} className="text-emerald-600" aria-hidden />
+      <p className="con-icono gap-2 titulo-ficha">
+        <Check size={18} className="text-olive" aria-hidden />
         {t('trato.pagado.titulo')}
       </p>
-      <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.pagado.texto', { taskId })}</p>
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.pagado.texto', { taskId: numero })}</p>
       {pago.isError && (
         <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-3">{t('trato.pagado.sinComprobar')}</p>
       )}
@@ -704,12 +721,12 @@ function Compartir({ id, clave }: { id: string; clave: string }) {
     }
   };
   return (
-    <div className="rounded-2xl border border-honey/60 bg-honey/5 p-5">
+    <div className="tarjeta-miel p-5">
       <p className="text-[0.9375rem] font-semibold text-ink">{t('trato.compartir.titulo')}</p>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">{t('trato.compartir.texto')}</p>
-      <p className="mt-3 break-all rounded-xl bg-paper px-3 py-2 font-mono text-[0.75rem] text-ink-2">{enlace}</p>
+      <p className="pozo mt-3 break-all px-3 py-2.5 font-mono text-[0.75rem] text-ink-2">{enlace}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => void copiar()} className={botonSecundario}>
+        <button type="button" onClick={() => void copiar()} className={botonPrimario}>
           {copiado ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
           {t('trato.compartir.copiar')}
         </button>
@@ -813,7 +830,7 @@ function Negociando({
             {t('trato.destino.enviadoA', { quien: `${trato.otra.slice(0, 6)}…${trato.otra.slice(-4)}` })}
           </Aviso>
         )}
-        <p className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
+        <p className="con-icono gap-2 text-[0.9375rem] text-ink-2">
           <Loader2 size={16} className="animate-spin text-ink-3" aria-hidden />
           {t('trato.acciones.esperando', { nombre: nombreDeLaOtra })}
         </p>
@@ -889,7 +906,7 @@ function BotonCancelar({
       type="button"
       onClick={() => void cancelar()}
       disabled={enviando}
-      className="self-start text-[0.8125rem] font-medium text-ink-3 underline-offset-4 hover:text-ink hover:underline disabled:opacity-60"
+      className="-my-2 min-h-[36px] self-start text-[0.8125rem] font-medium text-ink-3 underline-offset-4 hover:text-ink hover:underline disabled:opacity-60"
     >
       {t('trato.acciones.cancelar')}
     </button>
@@ -939,8 +956,8 @@ function PanelCobrar({
   if (registrada && clave) {
     return (
       <div className={tarjeta}>
-        <p className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
-          <Check size={16} className="text-emerald-600" aria-hidden />
+        <p className="con-icono gap-2 text-[0.9375rem] text-ink-2">
+          <Check size={16} className="text-olive" aria-hidden />
           {t('trato.aceptado.listoCobrar', { nombre: nombreQuienPaga })}
         </p>
       </div>
@@ -986,7 +1003,7 @@ function PanelCobrar({
 
   return (
     <div className={tarjeta}>
-      <p className="text-[1.0625rem] font-semibold text-ink">
+      <p className="titulo-ficha">
         {registrada ? t('trato.aceptado.activarBuzon') : t('trato.aceptado.activarCuenta')}
       </p>
       <p className="mt-1.5 text-[0.875rem] leading-relaxed text-ink-2">
@@ -996,9 +1013,9 @@ function PanelCobrar({
       {!registrada && (
         <div className="mt-4 flex flex-col gap-4">
           <label className="flex flex-col gap-1.5">
-            <span className="text-[0.8125rem] font-medium text-ink-2">{t('trato.campos.nombre')}</span>
+            <span className="text-[0.875rem] font-semibold text-ink">{t('trato.campos.nombre')}</span>
             <input
-              className="w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[0.9375rem] text-ink outline-none focus:border-honey"
+              className="campo w-full px-3.5 py-2.5 text-[0.9375rem] text-ink"
               value={miNombre}
               maxLength={60}
               onChange={(e) => setMiNombre(e.target.value)}
@@ -1008,7 +1025,7 @@ function PanelCobrar({
             {logo ? (
               <img src={logo} alt="" className="size-12 rounded-full object-cover" />
             ) : (
-              <span className="flex size-12 items-center justify-center rounded-full bg-cream text-[0.75rem] text-ink-3">
+              <span className="flex size-12 items-center justify-center rounded-full bg-sand text-[0.75rem] text-ink-3">
                 {miNombre.trim().slice(0, 1).toUpperCase() || '?'}
               </span>
             )}
@@ -1251,7 +1268,7 @@ function PanelPagar({
   if (resultado && !resultado.apuntado) {
     return (
       <Aviso icono={<TriangleAlert size={16} aria-hidden />}>
-        {t('trato.pagado.apuntarFallo', { taskId: resultado.taskId.toString() })}
+        {t('trato.pagado.apuntarFallo', { taskId: numeroVisible(resultado.taskId) })}
         <button type="button" onClick={() => void reintentarApunte()} className="mt-2 block font-semibold underline">
           {t('trato.reintentar')}
         </button>
@@ -1266,8 +1283,8 @@ function PanelPagar({
       )}
 
       {necesitaGas && (
-        <div className="rounded-2xl border border-line bg-cream p-5">
-          <p className="flex items-center gap-2 text-[0.9375rem] font-semibold text-ink">
+        <div className="tarjeta p-5">
+          <p className="con-icono gap-2 text-[0.9375rem] font-semibold text-ink">
             <Fuel size={16} aria-hidden />
             {t('trato.aceptado.regaloTitulo', { nombre: nombreQuienCobra, moneda: nativa })}
           </p>
@@ -1283,7 +1300,7 @@ function PanelPagar({
 
       <div className={tarjeta}>
         {!listo ? (
-          <p className="flex items-center gap-2 text-[0.9375rem] text-ink-2">
+          <p className="con-icono gap-2 text-[0.9375rem] text-ink-2">
             <Loader2 size={16} className="animate-spin text-ink-3" aria-hidden />
             {t('trato.aceptado.esperandoRegistro', { nombre: nombreQuienCobra })}
           </p>

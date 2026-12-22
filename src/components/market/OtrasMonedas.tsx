@@ -47,7 +47,7 @@ export default function OtrasMonedas({
       <div className={cn('flex flex-wrap items-center gap-2', className)}>
         <span className="text-[0.8125rem] text-ink-3">{t('otrasMonedas.tambien')}</span>
         {precios.map((p) => (
-          <span key={p.clave} className="rounded-full border border-line px-2.5 py-0.5 font-mono text-[12px] text-ink-2">
+          <span key={p.clave} className="chip">
             {p.texto}
           </span>
         ))}
@@ -55,7 +55,7 @@ export default function OtrasMonedas({
     );
   }
   return (
-    <p className={cn('font-mono text-[12px] text-ink-2', className)}>
+    <p className={cn('text-[0.75rem] leading-snug text-ink-2', className)}>
       <span className="text-ink-3">{t('otrasMonedas.tambien')}:</span> {precios.map((p) => p.texto).join(' · ')}
     </p>
   );

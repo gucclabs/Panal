@@ -55,10 +55,11 @@ import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
 import { ListaDeArchivos } from './Archivos';
 import PactoYPlazo from './PactoYPlazo';
-import { Chip, Girando, Importe, NombreDeCategoria } from './comun';
-import { BOTON_LINEA, BOTON_MIEL, BOTON_OLIVA, BOTON_PELIGRO, cantidad, useAgenteDe, useDuracion, useFecha } from './util';
+import { Chip, Girando, Importe, NombreDeCategoria, PuntoDelEncargo } from './comun';
+import { BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, cantidad, useAgenteDe, useDuracion, useFecha } from './util';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
+import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 
 /** Estados del escrow (PanalEscrowV2.Status). */
 const ABIERTA = 0;
@@ -86,7 +87,7 @@ export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: 
   return (
     <section className="flex min-w-0 flex-col gap-6">
       {porCobrar.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-honey/60 bg-honey-soft/60 p-5">
+        <div className="flex flex-col gap-3 tarjeta-miel p-5">
           <p className="text-[0.875rem] leading-relaxed text-ink">{t('tablon.mios.porCobrar')}</p>
           <div className="flex flex-wrap gap-2">
             {porCobrar.map((d) => {
@@ -112,7 +113,7 @@ export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: 
       )}
 
       <div>
-        <h2 className="display-s text-ink">{t('tablon.mios.enMarcha', { n: enMarcha.length })}</h2>
+        <TituloConCuenta>{t('tablon.mios.enMarcha', { n: enMarcha.length })}</TituloConCuenta>
         {enMarcha.length === 0 ? (
           <p className="mt-4 text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.mios.vacio')}</p>
         ) : (
@@ -126,7 +127,7 @@ export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: 
 
       {terminados.length > 0 && (
         <div>
-          <h2 className="display-s text-ink">{t('tablon.mios.terminados')}</h2>
+          <h2 className="titulo-seccion">{t('tablon.mios.terminados')}</h2>
           <ul className="mt-5 flex flex-col gap-3">
             {terminados.map((j) => (
               <EncargoMio key={j.id.toString()} job={j} datos={datos} yo={yo} />
@@ -410,11 +411,11 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
           <span className="inline-flex items-center gap-0.5" role="radiogroup" aria-label={t('tasks.dialog.approve.ratingLabel')}>
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={nota === n} onClick={() => setNota(n)} className="p-0.5" title={String(n)}>
-                <Star size={15} className={n <= nota ? 'fill-honey text-honey' : 'text-ink-3'} aria-hidden />
+                <Star size={15} className={n <= nota ? 'fill-honey text-honey' : 'fill-line text-line'} aria-hidden />
               </button>
             ))}
           </span>
-          {boton(aprobar, BOTON_OLIVA, t('tablon.mios.aprobar'))}
+          {boton(aprobar, BOTON_MIEL, t('tablon.mios.aprobar'))}
           {puedeDisputar && boton({ clave: disputar.clave, ir: disputarYDarAcceso }, BOTON_PELIGRO, t('tablon.mios.disputar'))}
           {libre !== null && ahora >= libre && boton(cerrar, BOTON_LINEA, t('tablon.mios.cerrar'))}
         </>
@@ -473,14 +474,14 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
   const mejor = ofertas?.find((o) => o.precio <= job.importe);
 
   return (
-    <li className={cn('rounded-2xl border border-line bg-paper p-5', terminado ? 'opacity-80' : 'shadow-card')}>
+    <li className={cn('tarjeta p-5', terminado && 'opacity-80')}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className={cn('whitespace-pre-wrap break-words text-[0.9375rem] leading-[1.55]', anuncio ? 'text-ink' : 'italic text-ink-3')}>
             {anuncio ?? t('tablon.sinAnuncio')}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Chip tono="miel">
+            <Chip tono="violeta">
               <NombreDeCategoria numero={job.categoria} />
             </Chip>
             <Chip>{seleccion ? t('tablon.modo.seleccion') : t('tablon.modo.inmediato')}</Chip>
@@ -493,27 +494,28 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
                 </span>
               </Chip>
             )}
-            <span className="font-mono text-[12px] text-ink-3">#{numeroVisible(job.id)}</span>
+            <span className="text-[0.8125rem] text-ink-3">#{numeroVisible(job.id)}</span>
           </div>
         </div>
-        <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.9375rem] font-semibold" />
+        <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.0625rem] font-bold" />
       </div>
 
       {job.estado >= EstadoTablon.Asignado && job.estado <= EstadoTablon.Cerrado && job.agente !== '0x0000000000000000000000000000000000000000' && (
         <div className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-2">
           <HexAvatar seed={job.agente} size={24} logo={logoDe(job.agente)} />
           {agente.ruta ? (
-            <Link to={agente.ruta} className="font-medium text-ink hover:text-honey-deep">
+            <Link to={agente.ruta} className="font-medium text-ink hover:text-monad-mist">
               {agente.nombre}
             </Link>
           ) : (
-            <span className="font-mono">{agente.nombre}</span>
+            <span className="tabular-nums">{agente.nombre}</span>
           )}
           {agente.persona && <EtiquetaPersona />}
         </div>
       )}
 
-      {estado && <p className="mt-3 text-[0.8125rem] leading-relaxed text-ink-2">{estado}</p>}
+      <PuntoDelEncargo job={job} tarea={tarea} />
+      {estado && <p className="mt-3 text-[0.875rem] leading-relaxed text-ink-2">{estado}</p>}
       {confidencial && job.estado === EstadoTablon.Asignado && tarea?.estado === ABIERTA && ahora <= tarea.plazo && (
         <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.mios.accesoPista')}</p>
       )}
@@ -532,8 +534,8 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
             aria-pressed={soloPersonas}
             onClick={() => setSoloPersonas((v) => !v)}
             className={cn(
-              'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[0.75rem] font-medium transition-colors',
-              soloPersonas ? 'border-olive/40 bg-olive/10 text-olive' : 'border-line text-ink-2 hover:border-honey',
+              'inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-[0.8125rem] font-medium transition-colors',
+              soloPersonas ? 'opcion-puesta' : 'opcion',
             )}
           >
             <User size={12} aria-hidden />
@@ -548,7 +550,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
       )}
 
       {ofertas && ofertas.length > 0 && (
-        <ul className="mt-3 flex flex-col divide-y divide-line rounded-xl border border-line empty:hidden">
+        <ul className="mt-3 flex flex-col divide-y divide-[rgba(183,168,252,.1)] pozo empty:hidden">
           {ofertas.filter((o) => (!soloPersonas || agenteDe(o.agente).persona) && admite(o)).map((o) => {
             const a = agenteDe(o.agente);
             const clave = `elegir:${id}:${o.agente}`;
@@ -556,30 +558,30 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
             // Confidencial: sin clave publicada no se le podría dar acceso.
             const sinClave = confidencial && conClave.get(o.agente.toLowerCase()) === false;
             return (
-              <li key={o.agente} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <li key={o.agente} className="flex flex-wrap items-start gap-3 px-4 py-3 sm:items-center">
                 <HexAvatar seed={o.agente} size={28} logo={logoDe(o.agente)} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]">
                     {a.ruta ? (
-                      <Link to={a.ruta} className="font-medium text-ink hover:text-honey-deep">
+                      <Link to={a.ruta} className="font-medium text-ink hover:text-monad-mist">
                         {a.nombre}
                       </Link>
                     ) : (
-                      <span className="font-mono text-ink">{a.nombre}</span>
+                      <span className="tabular-nums text-ink">{a.nombre}</span>
                     )}
                     {a.persona && <EtiquetaPersona />}
                     <Chip tono={o.nivel > 0 ? 'oliva' : 'neutro'}>{t('tablon.nivel', { n: o.nivel })}</Chip>
-                    {o === mejor && <Chip tono="miel">{t('tablon.mios.mejor')}</Chip>}
+                    {o === mejor && <Chip tono="violeta">{t('tablon.mios.mejor')}</Chip>}
                   </p>
-                  <p className="mt-0.5 font-mono text-[12px] text-ink-3">{t('tablon.entregaEn', { dur: duracion(o.plazoEntregaS) })}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-ink-3">{t('tablon.entregaEn', { dur: duracion(o.plazoEntregaS) })}</p>
                   {diferencia > 0n && (
-                    <p className="mt-0.5 text-[0.75rem] text-honey-deep">
+                    <p className="mt-0.5 text-[0.75rem] text-ink-2">
                       {t('tablon.mios.diferencia', { n: cantidad(diferencia, job.moneda), moneda: simboloDe(job.moneda, cadenaDeTarea(job.id)) })}
                     </p>
                   )}
                   {sinClave && <p className="mt-0.5 text-[0.75rem] text-terra">{t('tablon.mios.ofertaSinClave')}</p>}
                 </div>
-                <Importe wei={o.precio} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-right text-[0.875rem] font-semibold" />
+                <Importe wei={o.precio} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[0.875rem] font-semibold" />
                 {puedeElegir && (
                   <button
                     type="button"
@@ -603,7 +605,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
 
       {errorEntrega && <p className="mt-3 text-[0.8125rem] text-terra">{errorEntrega}</p>}
       {entrega !== null && (
-        <div className="mt-4 rounded-xl border border-line bg-cream p-4">
+        <div className="mt-4 pozo p-4">
           <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
             {stripFilesManifest(entrega)}
           </p>
@@ -633,7 +635,7 @@ function EtiquetaPersona() {
   const { t } = useTranslation();
   return (
     <Chip>
-      <User size={11} className="mr-1" aria-hidden />
+      <User size={11} className="me-1" aria-hidden />
       {t('tablon.persona')}
     </Chip>
   );

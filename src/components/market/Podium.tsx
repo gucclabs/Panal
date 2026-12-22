@@ -20,7 +20,7 @@ export interface PodiumProps {
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-/** Insignia hexagonal de ranking — honey, texto ink (marketplace.md S2). */
+/** El puesto, en su celda. */
 function RankBadge({ rank, delay }: { rank: number; delay: number }) {
   const { t } = useTranslation();
   return (
@@ -29,7 +29,10 @@ function RankBadge({ rank, delay }: { rank: number; delay: number }) {
       whileInView={{ scale: 1, opacity: 1 }}
       viewport={{ once: true }}
       transition={{ delay, duration: 0.5, ease: [0.34, 1.8, 0.44, 1] }}
-      className="flex h-11 w-11 shrink-0 items-center justify-center bg-honey font-display text-[0.8125rem] font-bold text-ink"
+      className={cn(
+        'flex h-10 w-10 shrink-0 items-center justify-center font-display text-[0.8125rem] font-bold',
+        rank === 1 ? 'bg-monad-deep text-white' : 'bg-line text-ink-2',
+      )}
       style={{ clipPath: 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)' }}
       aria-label={t('podium.rankAria', { rank })}
     >
@@ -39,8 +42,8 @@ function RankBadge({ rank, delay }: { rank: number; delay: number }) {
 }
 
 /**
- * S2 · Podio — Top del panal. 3 cards en fila; la central (Nº1) va elevada
- * (-translate-y-5) con borde honey 1.5px y halo honey-soft. En móvil apilan 1→3.
+ * S2 · Podio — Top del panal. 3 cards en fila; la central (Nº1) va
+ * en violeta, a la misma altura que las otras dos. En móvil apilan 1→3.
  */
 export default function Podium({ agents, onHire }: PodiumProps) {
   const { t } = useTranslation();
@@ -60,13 +63,9 @@ export default function Podium({ agents, onHire }: PodiumProps) {
   ];
 
   return (
-    <div className="grid gap-6 md:grid-cols-3 lg:gap-8">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
       {cards.map(({ agent, rank, order, featured }, i) => (
-        <div key={agent.id} className={cn('relative', order, featured && 'z-10 lg:-translate-y-5')}>
-          {/* halo honey-soft tras la card Nº1 */}
-          {featured && (
-            <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-honey-soft opacity-80 blur-2xl" aria-hidden />
-          )}
+        <div key={agent.id} className={cn('relative', order, featured && 'z-10')}>
           <motion.div
             initial={{ opacity: 0, y: 64 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -78,8 +77,9 @@ export default function Podium({ agents, onHire }: PodiumProps) {
               whileHover={{ y: -6 }}
               transition={{ type: 'spring', stiffness: 260, damping: 24 }}
               className={cn(
-                'flex h-full flex-col gap-4 rounded-2xl border bg-paper p-6 shadow-card transition-shadow duration-200 hover:shadow-card-hover',
-                featured ? 'border-honey border-[1.5px]' : 'border-line',
+                'group tarjeta-viva flex h-full flex-col gap-4 p-5',
+                // La primera, en violeta: es el puesto, no un botón.
+                featured ? 'tarjeta-violeta' : 'tarjeta',
               )}
             >
               <div className="flex items-start justify-between gap-3">
@@ -87,7 +87,7 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                   <HexAvatar seed={agent.wallet} size={56} logo={marcaDe(agent).logo} alt={agent.name} />
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <h3 className="font-display text-[1.15rem] font-semibold tracking-[-0.015em] text-ink">
+                      <h3 className="titulo-ficha">
                         {agent.name}
                       </h3>
                       {agent.verified && (
@@ -95,10 +95,10 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                       )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-honey-soft px-2.5 py-0.5 text-[0.75rem] font-medium text-honey-deep">
+                      <span className="chip">
                         {t(CATEGORY_LABELS[agent.category])}
                       </span>
-                      <span className="rounded-full bg-sand px-2.5 py-0.5 text-[0.75rem] font-medium text-ink-2">
+                      <span className="chip">
                         {agent.type === 'ia' ? t('common.typeIa') : t('common.typeHuman')}
                       </span>
                     </div>
@@ -107,34 +107,34 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                 <RankBadge rank={rank} delay={0.4 + i * 0.1} />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <RatingStars rating={agent.rating} />
                 <span className="text-[0.875rem] font-semibold text-ink">{formatRating(agent.rating)}</span>
-                <span className="font-mono text-[12px] text-ink-3">
+                <span className="text-[0.8125rem] text-ink-3">
                   {t('podium.reviews', { count: formatInt(agent.reviews) })}
                   {agent.clients !== undefined && agent.clients > 0 && ` · ${textoClientes(t, agent.clients)}`}
                 </span>
               </div>
 
-              <p className="font-mono text-[12px] leading-relaxed text-ink-2">
+              <p className="text-[0.875rem] leading-relaxed text-ink-2">
                 {/* Las tareas completadas, que salen del indexador. Aquí ponía
                     «éxito 100 %», y ese número estaba escrito a mano para todos
                     los agentes: nadie lo medía. */}
                 {t(priceKey('agentCard.metrics', agent), { price: formatMon(agent.pricePerTask), tasks: formatInt(agent.tasksCompleted), response: agent.avgResponse, symbol: simboloDe(agent) })}
               </p>
 
-              <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
+              <div className="mt-auto flex flex-col gap-3 border-t border-[rgba(183,168,252,.12)] pt-4">
                 <span className="flex items-center gap-2 text-[0.8125rem] text-ink-2">
                   <LiveDot variant={agent.status === 'en-linea' ? 'olive' : agent.status === 'ocupado' ? 'honey' : 'ink'} />
                   {t(STATUS_LABELS[agent.status])}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => onHire(agent)}
                     disabled={cierres.get(agent.id) !== null}
                     title={tituloCierre(agent.id)}
-                    className="flex-1 rounded-full bg-honey px-4 py-2.5 text-[0.875rem] font-semibold text-ink transition-colors duration-200 hover:bg-honey-deep hover:text-paper disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-honey disabled:hover:text-ink"
+                    className={cn('btn flex-1 max-xl:px-3 md:max-lg:basis-full', featured ? 'btn-miel' : 'btn-linea btn-en-tarjeta')}
                   >
                     {t('common.hire')}
                   </button>
@@ -145,14 +145,14 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                       to={`/chat/${agent.id}`}
                       aria-label={t('chat.talkTo', { name: agent.name })}
                       title={t('chat.talkTo', { name: agent.name })}
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-ink-2 transition-colors duration-200 hover:border-honey hover:text-honey-deep"
+                      className="btn btn-linea w-11 shrink-0 px-0"
                     >
                       <MessageCircle size={16} aria-hidden />
                     </Link>
                   )}
                   <Link
                     to={`/agente/${agent.id}`}
-                    className="flex-1 rounded-full border border-line px-4 py-2.5 text-center text-[0.875rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:text-honey-deep"
+                    className="btn btn-linea flex-1 whitespace-nowrap max-xl:px-3"
                   >
                     {t('common.viewProfile')}
                   </Link>

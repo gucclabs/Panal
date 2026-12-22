@@ -49,7 +49,7 @@ export default function AgentLinks({
           title={`${t(`agentLinks.${clave}`)}: ${rotulo}`}
           aria-label={`${t(`agentLinks.${clave}`)}: ${rotulo}`}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full border border-line bg-paper text-ink-2 transition-colors hover:border-honey hover:text-honey',
+            'inline-flex items-center gap-1.5 btn-linea',
             compacto ? 'h-7 w-7 justify-center' : 'h-8 px-3 text-[0.8125rem]',
           )}
         >

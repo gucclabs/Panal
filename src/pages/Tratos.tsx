@@ -25,6 +25,7 @@ import { enlaceDeTrato, nuevaClaveDeTrato, nuevoIdDeTrato } from '@panal/sdk';
 import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
+import Celda, { Numero } from '@/components/piezas/Celda';
 import MisTratos from '@/components/tratos/MisTratos';
 import BandejaDeTratos from '@/components/tratos/BandejaDeTratos';
 import ElegirDestino from '@/components/tratos/ElegirDestino';
@@ -100,21 +101,31 @@ export default function Tratos() {
   };
 
   return (
-    <div className="container-hive max-w-2xl py-10">
+    <div className="relative">
+      <div className="ambiente" aria-hidden />
+      <div className="container-hive relative max-w-2xl py-8 md:py-10">
       <div className="mb-8 flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-honey/15 text-honey-deep">
-          <Handshake size={22} aria-hidden />
-        </span>
+        <Celda Icono={Handshake} tamano={48} className="hidden sm:inline-flex" />
         <div className="space-y-2">
-          <h1 className="display-m text-ink">{t('trato.nuevo.titulo')}</h1>
+          <h1 className="titulo-pagina">{t('trato.nuevo.titulo')}</h1>
           <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.nuevo.intro')}</p>
         </div>
       </div>
 
+      {/* Qué va a pasar, antes de pedirle nada. */}
+      <ol className="pozo mb-6 grid gap-4 p-4 text-[0.8125rem] leading-relaxed text-ink-2 sm:grid-cols-3 sm:p-5">
+        {(['uno', 'dos', 'tres'] as const).map((paso, i) => (
+          <li key={paso} className="flex items-start gap-3 sm:flex-col sm:gap-2">
+            <Numero n={i + 1} tamano={30} />
+            <span className="min-w-0">{t(`trato.nuevo.pasos.${paso}`)}</span>
+          </li>
+        ))}
+      </ol>
+
       {/* Abrir el que te mandaron: no hace falta wallet para verlo. */}
-      <form onSubmit={abrirPegado} className="mb-6 rounded-2xl border border-line bg-paper p-4 sm:p-5">
-        <label htmlFor="enlace-de-trato" className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
-          <Link2 size={16} className="text-honey-deep" aria-hidden />
+      <form onSubmit={abrirPegado} className="tarjeta mb-6 p-5">
+        <label htmlFor="enlace-de-trato" className="titulo-ficha con-icono gap-2.5">
+          <Link2 size={16} className="text-monad-mist" aria-hidden />
           {t('trato.abrirEnlace.titulo')}
         </label>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -127,14 +138,14 @@ export default function Tratos() {
             autoCapitalize="none"
             autoCorrect="off"
             autoComplete="off"
-            className="min-w-0 grow rounded-xl border border-line bg-cream px-3 py-2.5 font-mono text-[0.8125rem] text-ink outline-none placeholder:text-ink-3 focus:border-honey"
+            className="campo min-w-0 grow px-3 py-2.5 font-mono text-[0.8125rem] text-ink"
           />
           <div className="flex shrink-0 gap-2">
             {puedePegar && (
               <button
                 type="button"
                 onClick={() => void alPegar()}
-                className="inline-flex grow items-center justify-center gap-1.5 rounded-xl border border-line px-3.5 py-2.5 text-[0.8125rem] text-ink-2 transition-colors hover:bg-cream sm:grow-0"
+                className="btn btn-linea grow sm:grow-0"
               >
                 <ClipboardPaste size={15} aria-hidden />
                 {t('trato.abrirEnlace.pegar')}
@@ -143,7 +154,7 @@ export default function Tratos() {
             <button
               type="submit"
               disabled={!pegado}
-              className="grow rounded-xl border border-honey px-4 py-2.5 text-[0.8125rem] font-semibold text-honey-deep transition-colors hover:bg-honey/10 disabled:opacity-40 disabled:hover:bg-transparent sm:grow-0"
+              className="btn btn-violeta grow sm:grow-0"
             >
               {t('trato.abrirEnlace.abrir')}
             </button>
@@ -158,15 +169,15 @@ export default function Tratos() {
       {mios.length > 0 && <MisTratos tratos={mios} className="mb-8" />}
 
       {!connected ? (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-cream px-6 py-12 text-center">
-          <Wallet className="size-7 text-ink-3" aria-hidden />
+        <div className="tarjeta flex flex-col items-center gap-4 px-6 py-10 text-center">
+          <Celda Icono={Wallet} tamano={52} />
           <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.nuevo.conecta')}</p>
-          <button type="button" onClick={connect} className="btn-monad inline-flex px-6 py-3 text-[0.9375rem] font-semibold">
+          <button type="button" onClick={connect} className="btn btn-miel">
             {t('nav.connect')}
           </button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-line bg-paper p-5 sm:p-6">
+        <div className="tarjeta p-5 sm:p-6">
           <ElegirDestino
             modo={modo}
             alCambiarModo={setModo}
@@ -182,16 +193,7 @@ export default function Tratos() {
           />
         </div>
       )}
-
-      <ol className="mt-8 grid gap-3 text-[0.8125rem] leading-relaxed text-ink-2 sm:grid-cols-3">
-        {(['uno', 'dos', 'tres'] as const).map((paso, i) => (
-          <li key={paso} className="rounded-xl border border-line px-4 py-3">
-            <span className="mb-1 block font-mono text-[0.6875rem] text-honey-deep">{i + 1}</span>
-            {t(`trato.nuevo.pasos.${paso}`)}
-          </li>
-        ))}
-      </ol>
-
+      </div>
     </div>
   );
 }

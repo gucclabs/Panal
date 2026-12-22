@@ -20,7 +20,6 @@ import {
   MAX_NOMBRE_TRATO,
   MINIMO_DE_TRATO,
   MONEDAS_POR_CADENA,
-  NOMBRE_DE_CADENA,
   importeDeTrato,
   PLAZO_MAX_DIAS,
   PLAZO_MIN_DIAS,
@@ -32,6 +31,7 @@ import {
   type RolDeTrato,
   type TerminosDeTrato,
 } from '@panal/sdk';
+import { InsigniaDeCadena } from '@/components/Cadenas';
 import { cn } from '@/lib/utils';
 import { sinMiles } from '@/lib/tratos';
 import { BASE_ENABLED, monedaEn } from '@/contracts/config';
@@ -109,8 +109,8 @@ export default function FormularioDeOferta({
   };
 
   const campo =
-    'w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[0.9375rem] text-ink outline-none transition-colors focus:border-honey';
-  const etiqueta = 'text-[0.8125rem] font-medium text-ink-2';
+    'campo w-full px-3.5 py-2.5 text-[0.9375rem] text-ink';
+  const etiqueta = 'text-[0.875rem] font-semibold text-ink';
 
   return (
     <div className="flex flex-col gap-5">
@@ -126,7 +126,7 @@ export default function FormularioDeOferta({
                 aria-pressed={rol === r}
                 className={cn(
                   'rounded-xl border px-4 py-3 text-[0.9375rem] font-semibold transition-colors',
-                  rol === r ? 'border-honey bg-honey/10 text-ink' : 'border-line text-ink-2 hover:border-honey/60',
+                  rol === r ? 'opcion-puesta' : 'opcion',
                 )}
               >
                 {t(r === 'paga' ? 'trato.nuevo.yoPago' : 'trato.nuevo.yoCobro')}
@@ -146,7 +146,7 @@ export default function FormularioDeOferta({
           autoComplete="name"
         />
         <span className="text-[0.75rem] text-ink-3">{t('trato.campos.nombreAyuda')}</span>
-        {tocado && fallo === 'nombre' && <span className="text-[0.75rem] text-red-600">{t('trato.campos.fallo.nombre')}</span>}
+        {tocado && fallo === 'nombre' && <span className="text-[0.75rem] text-terra">{t('trato.campos.fallo.nombre')}</span>}
       </label>
 
       <label className="flex flex-col gap-1.5">
@@ -159,16 +159,16 @@ export default function FormularioDeOferta({
         />
         <span className="flex justify-between gap-3 text-[0.75rem] text-ink-3">
           <span>{t('trato.campos.descripcionAyuda')}</span>
-          <span className="shrink-0 font-mono">
+          <span className="shrink-0 tabular-nums">
             {descripcion.length}/{MAX_DESCRIPCION_TRATO}
           </span>
         </span>
         {tocado && fallo === 'descripcion' && (
-          <span className="text-[0.75rem] text-red-600">{t('trato.campos.fallo.descripcion')}</span>
+          <span className="text-[0.75rem] text-terra">{t('trato.campos.fallo.descripcion')}</span>
         )}
         {conEnlaces && (
-          <span className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[0.8125rem] leading-relaxed text-amber-900">
-            <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
+          <span className="flex items-start gap-2 tarjeta-terra px-3.5 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+            <TriangleAlert size={16} className="mt-0.5 shrink-0 text-terra" aria-hidden />
             {t('trato.campos.enlaces')}
           </span>
         )}
@@ -186,10 +186,10 @@ export default function FormularioDeOferta({
                 aria-pressed={cadena === c}
                 className={cn(
                   'rounded-xl border px-4 py-3 text-[0.9375rem] font-semibold transition-colors',
-                  cadena === c ? 'border-honey bg-honey/10 text-ink' : 'border-line text-ink-2 hover:border-honey/60',
+                  cadena === c ? 'opcion-puesta' : 'opcion',
                 )}
               >
-                {NOMBRE_DE_CADENA[c]}
+                <InsigniaDeCadena cadena={c} suelta />
               </button>
             ))}
           </div>
@@ -201,7 +201,7 @@ export default function FormularioDeOferta({
         <label className="flex flex-col gap-1.5">
           <span className={etiqueta}>{t('trato.campos.precio')}</span>
           <input
-            className={cn(campo, 'font-mono')}
+            className={cn(campo, 'h-12 text-[1.125rem] font-semibold tabular-nums')}
             value={precio}
             inputMode="decimal"
             onChange={(e) => setPrecio(e.target.value)}
@@ -210,7 +210,7 @@ export default function FormularioDeOferta({
         </label>
         <label className="flex flex-col gap-1.5">
           <span className={etiqueta}>{t('trato.campos.moneda')}</span>
-          <select className={cn(campo, 'pr-8')} value={moneda} onChange={(e) => setMoneda(e.target.value as MonedaDeTrato)}>
+          <select className={cn(campo, 'h-12 pe-8 font-semibold')} value={moneda} onChange={(e) => setMoneda(e.target.value as MonedaDeTrato)}>
             {monedas.map((m) => (
               <option key={m} value={m}>
                 {m}
@@ -220,19 +220,19 @@ export default function FormularioDeOferta({
         </label>
       </div>
       {precioCanonico && (
-        <span className="-mt-3 font-mono text-[0.75rem] text-ink-3">
+        <span className="-mt-3 tabular-nums text-[0.75rem] text-ink-3">
           = {new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 18 }).format(Number(precioCanonico))} {moneda}
         </span>
       )}
       {tocado && (fallo === 'precio' || fallo === 'minimo') && (
-        <span className="-mt-3 text-[0.75rem] text-red-600">
+        <span className="-mt-3 text-[0.75rem] text-terra">
           {fallo === 'precio'
             ? t('trato.campos.fallo.precio')
             : t('trato.campos.fallo.minimo', { minimo: MINIMO_DE_TRATO[moneda], moneda })}
         </span>
       )}
       {fueraDeTopes && (
-        <span className="-mt-3 text-[0.75rem] text-red-600">
+        <span className="-mt-3 text-[0.75rem] text-terra">
           {t(fueraDeTopes.tope === 'encargo' ? 'trato.campos.fallo.tope' : 'trato.campos.fallo.topeTotal', {
             maximo: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 6 }).format(
               Number(formatUnits(fueraDeTopes.cabe, DECIMALES_DE_TRATO[moneda])),
@@ -245,7 +245,7 @@ export default function FormularioDeOferta({
       <label className="flex flex-col gap-1.5">
         <span className={etiqueta}>{t('trato.campos.plazo')}</span>
         <input
-          className={cn(campo, 'w-32 font-mono')}
+          className={cn(campo, 'w-32 tabular-nums')}
           type="number"
           min={PLAZO_MIN_DIAS}
           max={PLAZO_MAX_DIAS}
@@ -254,7 +254,7 @@ export default function FormularioDeOferta({
           onChange={(e) => setPlazo(e.target.value)}
         />
         {tocado && fallo === 'plazo' && (
-          <span className="text-[0.75rem] text-red-600">
+          <span className="text-[0.75rem] text-terra">
             {t('trato.campos.fallo.plazo', { min: PLAZO_MIN_DIAS, max: PLAZO_MAX_DIAS })}
           </span>
         )}
@@ -265,7 +265,7 @@ export default function FormularioDeOferta({
           type="button"
           onClick={enviar}
           disabled={enviando || bloqueado}
-          className="btn-monad inline-flex items-center gap-2 px-6 py-3 text-[0.9375rem] font-semibold disabled:opacity-60"
+          className="btn btn-miel"
         >
           {enviando && <Loader2 size={16} className="animate-spin" aria-hidden />}
           {enviando ? t('trato.firmando') : textoBoton}
@@ -275,7 +275,7 @@ export default function FormularioDeOferta({
             type="button"
             onClick={onVolver}
             disabled={enviando}
-            className="rounded-full border border-line px-5 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink"
+            className="btn btn-linea"
           >
             {t('trato.acciones.volver')}
           </button>

@@ -76,19 +76,19 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
   // «Ver resultado» en cuanto hay entrega, y ya para siempre: aprobar no puede
   // dejarte sin lo que acabas de pagar.
   if (hayEntrega(tarea.resultHash)) {
-    acciones.push({ clase: 'result', texto: t('tasks.viewResult'), estilo: 'border border-honey text-honey hover:bg-honey/10' });
+    acciones.push({ clase: 'result', texto: t('tasks.viewResult'), estilo: 'btn-violeta' });
   }
   if (puede.aprobar) {
-    acciones.push({ clase: 'approve', texto: t('tasks.approve'), estilo: 'bg-olive text-paper hover:opacity-85' });
+    acciones.push({ clase: 'approve', texto: t('tasks.approve'), estilo: 'btn-miel' });
   }
   if (puede.disputarComoCliente) {
-    acciones.push({ clase: 'dispute', texto: t('tasks.openDispute'), estilo: 'border border-terra/40 text-terra hover:bg-terra/10' });
+    acciones.push({ clase: 'dispute', texto: t('tasks.openDispute'), estilo: 'btn-peligro-linea' });
   }
   if (puede.liberar) {
-    acciones.push({ clase: 'autoRelease', texto: t('tasks.autoReleaseBtn'), estilo: 'border border-honey text-honey hover:bg-honey/10' });
+    acciones.push({ clase: 'autoRelease', texto: t('tasks.autoReleaseBtn'), estilo: 'btn-violeta' });
   }
   if (puede.cancelar) {
-    acciones.push({ clase: 'cancel', texto: t('tasks.cancelTask'), estilo: 'border border-line text-ink-2 hover:border-terra hover:text-terra' });
+    acciones.push({ clase: 'cancel', texto: t('tasks.cancelTask'), estilo: 'btn-peligro-linea' });
   }
   if (acciones.length === 0) return null;
 
@@ -127,7 +127,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
             key={a.clase}
             type="button"
             onClick={() => abrir(a.clase)}
-            className={cn('rounded-full px-3 py-1.5 text-[0.75rem] font-semibold transition-colors', a.estilo)}
+            className={cn('btn btn-s', a.estilo)}
           >
             {a.texto}
           </button>
@@ -135,11 +135,11 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
       </div>
 
       <Dialog open={abierta !== null} onOpenChange={(o) => !o && !action.busy && cerrar()}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto border-line bg-paper sm:max-w-lg">
+        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
           {abierta && (
             <>
               <DialogHeader>
-                <DialogTitle className="font-display text-ink">{t(`tasks.dialog.${abierta}.title`, { id })}</DialogTitle>
+                <DialogTitle className="titulo-seccion">{t(`tasks.dialog.${abierta}.title`, { id })}</DialogTitle>
                 <DialogDescription className="text-ink-2">
                   {t(
                     abierta === 'autoRelease' && tarea.version === 'v2_5'
@@ -156,7 +156,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
                 <TxProgress action={action} onClose={cerrar} />
               ) : (
                 <div className="flex flex-col gap-4">
-                  <div className="rounded-xl border border-line bg-cream p-4 font-mono text-[0.8125rem] text-ink-2">
+                  <div className="pozo p-4 text-[0.875rem] tabular-nums text-ink-2">
                     {t('tasks.escrowAmount')}: {formatMonEs(enUnidades(tarea.amountWei, tarea.currency))}{' '}
                     {currencySymbol(tarea.currency)}
                   </div>
@@ -171,12 +171,13 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
                             type="button"
                             role="radio"
                             aria-checked={valoracion === n}
+                            aria-label={String(n)}
                             onClick={() => setValoracion(n)}
                             className="rounded-full p-1 transition-transform hover:scale-110"
                           >
                             <Star
                               size={26}
-                              className={n <= valoracion ? 'fill-honey text-honey' : 'fill-sand text-sand'}
+                              className={n <= valoracion ? 'fill-honey text-honey' : 'fill-line text-line'}
                               strokeWidth={0}
                             />
                           </button>
@@ -189,19 +190,14 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
                     <button
                       type="button"
                       onClick={cerrar}
-                      className="flex-1 rounded-full border border-line px-4 py-2.5 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                      className="btn btn-linea flex-1"
                     >
                       {t('common.cancel')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void action.run(peticion(abierta))}
-                      className={cn(
-                        'inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[0.875rem] font-semibold',
-                        negativa
-                          ? 'border border-terra/50 bg-terra/10 text-terra transition-colors hover:bg-terra/20'
-                          : 'btn-monad',
-                      )}
+                      className={cn('btn flex-1', negativa ? 'btn-peligro' : 'btn-miel')}
                     >
                       {t(`tasks.dialog.${abierta}.confirm`)}
                     </button>

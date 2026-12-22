@@ -13,6 +13,7 @@
  */
 
 import { useMemo } from 'react';
+import Celda from '@/components/piezas/Celda';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftRight, Hexagon, TrendingUp, Users } from 'lucide-react';
 import { formatEther } from 'viem';
@@ -70,17 +71,15 @@ export default function PanalStats() {
   ];
 
   return (
-    <div className="rounded-2xl border border-line bg-paper p-5 shadow-card md:p-6">
-      <p className="font-display text-[0.9375rem] font-semibold text-ink">{t('token.stats.title')}</p>
+    <div className="tarjeta p-5 md:p-6">
+      <p className="titulo-ficha">{t('token.stats.title')}</p>
       <p className="mt-1 text-[0.8125rem] text-ink-3">{t('token.stats.sub')}</p>
 
       <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {celdas.map(({ icono: Icono, etiqueta, valor }) => (
-          <div key={etiqueta} className="rounded-xl border border-line bg-sand/40 p-4">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-honey-soft">
-              <Icono size={15} className="text-honey-deep" aria-hidden />
-            </span>
-            <p className="mt-3 font-display text-[1.15rem] font-semibold tracking-[-0.02em] text-ink">{valor}</p>
+          <div key={etiqueta} className="pozo p-4">
+            <Celda Icono={Icono} tamano={34} />
+            <p className="mt-3 font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">{valor}</p>
             <p className="mt-0.5 text-[0.75rem] leading-snug text-ink-3">{etiqueta}</p>
           </div>
         ))}

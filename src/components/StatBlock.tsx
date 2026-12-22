@@ -98,12 +98,13 @@ export default function StatBlock({
           {text}
         </span>
         {suffix && (
-          <span className={cn('text-[0.45em] font-semibold', dark ? 'text-honey' : 'text-honey-deep')}>
+          // En árabe y urdu, sin el `dir`, el «$» de $PANAL saltaba al otro lado.
+          <span dir="ltr" className="text-[0.45em] font-semibold text-ink-3">
             {suffix}
           </span>
         )}
       </span>
-      <span className={cn('eyebrow', dark ? 'text-coal-mute' : 'text-ink-3')}>{label}</span>
+      <span className="mt-auto text-[0.875rem] leading-snug text-ink-3">{label}</span>
     </div>
   );
 }

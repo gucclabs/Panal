@@ -13,7 +13,6 @@ import { isOnchainAgent, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import { useNiveles } from '@/hooks/useNiveles';
 import { fechaCorta, regaloAbierto } from '@/lib/chat';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export interface ServicesTabProps {
   agent: Agent;
@@ -85,14 +84,14 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
         <div
-          className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-5 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-4 tarjeta p-5 sm:flex-row sm:items-center sm:justify-between"
           aria-hidden
         >
           <div className="min-w-0 flex-1 space-y-2.5">
-            <Skeleton className="h-4 w-40 bg-sand" />
-            <Skeleton className="h-3 w-64 max-w-full bg-sand" />
+            <span className="esqueleto block h-4 w-40 rounded-full" />
+            <span className="esqueleto block h-3 w-64 max-w-full rounded-full" />
           </div>
-          <Skeleton className="h-9 w-28 shrink-0 rounded-full bg-sand" />
+          <span className="esqueleto block h-9 w-28 shrink-0 rounded-full" />
         </div>
         <p className="mt-2 text-[0.8125rem] text-ink-3">{t('detail.servicesNote')}</p>
       </div>
@@ -114,7 +113,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
           ...(n.maxBriefChars || n.maxAttachMB
             ? {
                 tope: [
-                  n.maxBriefChars ? t('detail.services.upTo', { n: n.maxBriefChars.toLocaleString() }) : null,
+                  n.maxBriefChars ? t('detail.services.upTo', { n: n.maxBriefChars.toLocaleString(i18n.language) }) : null,
                   n.maxAttachMB ? t('detail.services.files', { max: tamanoLegible(n.maxAttachMB * 1024 * 1024) }) : null,
                 ]
                   .filter(Boolean)
@@ -161,8 +160,8 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
   return (
     <div className="flex flex-col gap-4">
       {regalo && (
-        <div className="flex items-start gap-3 rounded-2xl border border-honey/60 bg-honey-soft px-5 py-4">
-          <Gift className="mt-0.5 size-5 shrink-0 text-honey-deep" aria-hidden />
+        <div className="tarjeta-violeta flex items-start gap-3 px-5 py-4">
+          <Gift className="mt-0.5 size-5 shrink-0 text-monad-mist" aria-hidden />
           <div className="min-w-0">
             <p className="font-display text-[0.9375rem] font-semibold text-ink">{t('detail.gift.title')}</p>
             <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
@@ -173,7 +172,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
                 perDay: regalo.porDia,
               })}
             </p>
-            <Link to="/eventos" className="mt-2 inline-block text-[0.8125rem] font-semibold text-honey-deep underline underline-offset-2">
+            <Link to="/eventos" className="enlace mt-2 inline-block text-[0.8125rem]">
               {t('detail.gift.verEvento')}
             </Link>
           </div>
@@ -187,33 +186,33 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
           viewport={{ once: true }}
           transition={{ delay: i * 0.06, duration: 0.45, ease: 'easeOut' }}
           whileHover={{ y: -2 }}
-          className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-5 transition-[border-color,box-shadow] duration-200 hover:border-honey hover:shadow-card sm:flex-row sm:items-center sm:justify-between"
+          className="tarjeta tarjeta-viva group flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="min-w-0 flex-1">
             {c.pendiente ? (
               // El hueco del texto mientras llega la tarjeta. El precio, que es
               // lo que se bloquea, ya está puesto: no espera a nadie.
               <div className="space-y-2.5 py-1" aria-hidden>
-                <Skeleton className="h-4 w-40 bg-sand" />
-                <Skeleton className="h-3 w-64 max-w-full bg-sand" />
+                <span className="esqueleto block h-4 w-40 rounded-full" />
+                <span className="esqueleto block h-3 w-64 max-w-full rounded-full" />
               </div>
             ) : (
               <>
                 <h3 className="font-display text-[1.05rem] font-semibold tracking-[-0.01em] text-ink">{c.nombre}</h3>
                 <p className="mt-1.5 text-[0.875rem] leading-[1.5] text-ink-2">{c.descripcion}</p>
-                {c.tope && <p className="mt-1.5 font-mono text-[0.75rem] text-ink-3">{c.tope}</p>}
+                {c.tope && <p className="mt-1.5 text-[0.8125rem] text-ink-3">{c.tope}</p>}
               </>
             )}
           </div>
           <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-center">
-            <span className="text-right font-mono text-[0.9375rem] font-semibold text-ink">
+            <span className="text-end font-display text-[1.125rem] font-bold tabular-nums text-ink">
               {c.precio} {c.simbolo}
-              {c.wei !== undefined && <Dolares cantidad={c.wei} moneda={c.simbolo} className="block font-normal" />}
+              {c.wei !== undefined && <Dolares cantidad={c.wei} moneda={c.simbolo} className="block font-sans text-[0.75rem] font-normal" />}
             </span>
             {c.chat ? (
               <Link
                 to={c.chat}
-                className="rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:bg-honey hover:text-ink"
+                className="btn btn-s btn-linea"
               >
                 {t('detail.services.openChat')}
               </Link>
@@ -222,7 +221,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
                 type="button"
                 onClick={c.contratar}
                 disabled={cierre !== null}
-                className="rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:bg-honey hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent disabled:hover:text-ink-2"
+                className="btn btn-s btn-en-tarjeta"
               >
                 {t('detail.hireService')}
               </button>

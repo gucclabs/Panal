@@ -7,6 +7,7 @@ import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import { CONTRACTS, NETWORK } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
+import Celda from '@/components/piezas/Celda';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -65,6 +66,9 @@ const EDGES = [
 export default function ArchitectureSection() {
   const { t, i18n } = useTranslation();
   const diagramRef = useRef<HTMLDivElement>(null);
+  // Sin animación, los rótulos y las flechas salen puestos: los enciende la
+  // animación, y con «reducir movimiento» no llegaban a verse nunca.
+  const quieto = REDUCED();
 
   useGSAP(
     () => {
@@ -101,7 +105,7 @@ export default function ArchitectureSection() {
   );
 
   return (
-    <section className="relative overflow-hidden border-t border-line bg-cream py-24 md:py-32">
+    <section className="relative overflow-hidden border-t border-line bg-cream py-16 [--bajo:#1A1726] md:py-24">
       <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.08]" aria-hidden />
 
       <div className="container-hive relative">
@@ -109,7 +113,7 @@ export default function ArchitectureSection() {
           eyebrow={t('protocolPage.arch.eyebrow')}
           title={
             <WordReveal>
-              {t('protocolPage.arch.title')} <em className="serif-accent text-honey-deep">{t('protocolPage.arch.titleEm')}</em>
+              {t('protocolPage.arch.title')} <em className="serif-accent text-monad-mist">{t('protocolPage.arch.titleEm')}</em>
             </WordReveal>
           }
           sub={t('protocolPage.arch.sub')}
@@ -140,15 +144,15 @@ export default function ArchitectureSection() {
                   <polygon
                     points="0,0 -10,-5 -10,5"
                     transform={`translate(${edge.arrowX} ${edge.arrowY}) rotate(${edge.arrowAngle})`}
-                    fill="#D9982B"
-                    opacity={0}
+                    fill="#A894FF"
+                    opacity={quieto ? 1 : 0}
                     data-edge-arrow={edge.id}
                   />
                   <text
                     x={edge.labelX}
                     y={edge.labelY}
                     textAnchor="middle"
-                    opacity={0}
+                    opacity={quieto ? 1 : 0}
                     data-edge-label={edge.id}
                     fill="#948DAE"
                     fontSize={15}
@@ -174,13 +178,13 @@ export default function ArchitectureSection() {
                     strokeWidth={1.5}
                     strokeLinejoin="round"
                   />
-                  <polygon points={hexPoints(node.cx, node.cy - 52, 16)} fill="#E29A2E" />
+                  <polygon points={hexPoints(node.cx, node.cy - 52, 16)} fill="#836EF9" />
                   <text
                     x={node.cx}
                     y={node.cy + 16}
                     textAnchor="middle"
                     fill="#F2EFFA"
-                    fontSize={20}
+                    fontSize={18}
                     fontWeight={600}
                     fontFamily="'JetBrains Mono', ui-monospace, monospace"
                   >
@@ -206,9 +210,9 @@ export default function ArchitectureSection() {
 
           {/* Banda base: Monad */}
           <Reveal className="mt-8 flex justify-center">
-            <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-full border border-coal-line bg-coal-2 px-6 py-3 font-mono text-[12px] text-coal-text">
+            <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-[22px] border border-coal-line bg-coal-2 px-6 py-3 text-center font-mono text-[12px] text-coal-text sm:rounded-full">
               <span className="flex items-center gap-2">
-                <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
+                <Hexagon size={12} className="fill-monad text-monad-mist" aria-hidden />
                 Monad · EVM · {new Intl.NumberFormat(i18n.language).format(NETWORK.tps)} TPS
               </span>
               <span className="hidden h-3.5 w-px bg-coal-line sm:block" aria-hidden />
@@ -217,17 +221,15 @@ export default function ArchitectureSection() {
           </Reveal>
 
         {/* Mini-cards por contrato */}
-        <Reveal stagger className="mt-10 grid gap-6 sm:grid-cols-3">
+        <Reveal stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CONTRACTS.map((c) => (
             <div
               key={c.id}
-              className="rounded-2xl border border-line bg-paper p-5 shadow-card transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-honey hover:shadow-card-hover"
+              className="tarjeta tarjeta-viva group p-5"
             >
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-honey-soft">
-                  <c.icon size={16} className="text-honey-deep" aria-hidden />
-                </span>
-                <p className="font-mono text-[0.875rem] font-semibold text-ink">{c.name}</p>
+                <Celda Icono={c.icon} tamano={40} className="shrink-0" />
+                <p className="titulo-ficha">{c.name}</p>
               </div>
               <p className="mt-3 text-[0.875rem] leading-[1.6] text-ink-2">{t(c.tagline)}</p>
             </div>
@@ -239,7 +241,7 @@ export default function ArchitectureSection() {
             href="https://monadvision.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 text-[0.9375rem] font-semibold text-honey-deep transition-colors hover:text-honey"
+            className="btn btn-linea"
           >
             {t('protocolPage.arch.readSource')}
             <ArrowUpRight size={16} aria-hidden />

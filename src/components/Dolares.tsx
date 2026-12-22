@@ -48,7 +48,7 @@ export default function Dolares({ cantidad, moneda, avisarSinPrecio, className }
   const segundos = Math.max(0, ahora - d.actualizado);
   return (
     <span
-      className={cn('font-mono text-[0.75rem] text-ink-3', className)}
+      className={cn('tabular-nums text-[0.75rem] text-ink-3', className)}
       title={t('dolares.hace', { segundos, fuente: FUENTE[d.fuente] })}
     >
       ≈ {formatearDolares(d.usd)}

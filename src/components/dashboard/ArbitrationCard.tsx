@@ -52,6 +52,8 @@ import { BASE_MAINNET, CADENA_BASE, EstadoV2_5, idDeBase, idDelV2_5, panalEscrow
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import AvisoEjecutable from '@/components/AvisoEjecutable';
+import Celda from '@/components/piezas/Celda';
+import Deslizador from '@/components/piezas/Deslizador';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import {
   bajarDelExpediente,
@@ -84,6 +86,7 @@ import {
   simboloEn,
 } from '@/contracts/config';
 import { DISPUTA_CADUCA_S, idEnLaCadena, numeroVisible, type VersionEscrow } from '@/lib/escrow';
+import { cn } from '@/lib/utils';
 
 /**
  * Reloj en segundos que se refresca solo.
@@ -462,13 +465,11 @@ export default function ArbitrationCard() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.5 }}
-      className="rounded-2xl border border-monad/30 bg-cream p-6 sm:p-7"
+      className="tarjeta p-6 sm:p-7"
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-monad/40 bg-paper text-monad">
-            <Scale size={17} aria-hidden />
-          </span>
+          <Celda Icono={Scale} tamano={42} />
           <div>
             <h3 className="font-display text-[1.0625rem] font-semibold text-ink">
               {t('dashReal.arbitration.title')}
@@ -483,7 +484,7 @@ export default function ArbitrationCard() {
             href={EXPLORER_ADDRESS(multisig)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 font-mono text-[0.75rem] text-ink-2 transition-colors hover:border-monad hover:text-monad"
+            className="btn btn-s btn-linea tabular-nums"
           >
             {shortAddress(multisig)}
             <ExternalLink size={12} />
@@ -494,7 +495,7 @@ export default function ArbitrationCard() {
       {me && <MiClaveDeArbitro me={me as Address} />}
 
       {todas.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-line bg-paper px-4 py-6 text-center text-[0.875rem] text-ink-3">
+        <p className="mt-6 pozo px-4 py-6 text-center text-[0.875rem] text-ink-3">
           {t('dashReal.arbitration.empty')}
         </p>
       ) : (
@@ -564,21 +565,21 @@ function DisputeRow({
   const urgent = daysLeft !== null && daysLeft < 3;
 
   return (
-    <article className="rounded-xl border border-line bg-paper p-5">
+    <article className="pozo p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="flex flex-wrap items-center gap-2 font-mono text-[0.9375rem] font-medium text-ink">
+          <p className="flex flex-wrap items-center gap-2 tabular-nums text-[0.9375rem] font-medium text-ink">
             {t('dashReal.arbitration.taskLabel', { id: numeroVisible(dispute.id) })}
             {BASE_ENABLED && <InsigniaDeCadena cadena={dispute.cadena} />}
           </p>
-          <p className="mt-1 font-mono text-[0.8125rem] text-ink-2">
+          <p className="mt-1 tabular-nums text-[0.8125rem] text-ink-2">
             {formatUnits(dispute.amount, decimalesDe(dispute.currency))} {symbol}
           </p>
         </div>
 
-        <div className={`rounded-xl border px-4 py-3 ${urgent ? 'border-terra/40 bg-terra/5' : 'border-line'}`}>
+        <div className={`px-4 py-3 ${urgent ? 'tarjeta-terra' : 'pozo'}`}>
           <p className="eyebrow text-ink-3">{t('dashReal.arbitration.deadline')}</p>
-          <p className={`mt-1 font-mono text-[1.0625rem] ${urgent ? 'text-terra' : 'text-ink'}`}>
+          <p className={`mt-1 tabular-nums text-[1.0625rem] ${urgent ? 'text-terra' : 'text-ink'}`}>
             {daysLeft === null ? '…' : t('dashReal.dispute.daysLeft', { days: daysLeft.toFixed(1) })}
           </p>
           {urgent && (
@@ -598,12 +599,12 @@ function DisputeRow({
           jueces, firmado por quien lo escribe. También en las del tablón: van
           bajo quien la cogió, por la tarea del escrow, y un juez las lee sin
           tener que decir de qué encargo son. */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-cream px-4 py-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pozo px-4 py-3">
         <p className="max-w-md text-[0.8125rem] leading-relaxed text-ink-2">{t('pruebas.juezPista')}</p>
         <button
           type="button"
           onClick={() => setVerPruebas(true)}
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-[0.8125rem] font-semibold text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+          className="btn btn-s btn-linea"
         >
           <FileText size={13} aria-hidden />
           {t('pruebas.botonJuez')}
@@ -617,7 +618,7 @@ function DisputeRow({
 
       <div className="mt-5 border-t border-line pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="eyebrow text-ink-3">
+          <p className={cn('text-ink-3', proposals.length === 0 ? 'text-[0.875rem]' : 'eyebrow')}>
             {proposals.length === 0
               ? t('dashReal.arbitration.noProposals')
               : t('dashReal.arbitration.proposalsCount', { count: proposals.length })}
@@ -626,7 +627,7 @@ function DisputeRow({
             <button
               type="button"
               onClick={() => setComposing(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-monad hover:text-monad"
+              className="btn btn-s btn-linea"
             >
               <Plus size={13} aria-hidden />
               {proposals.length === 0
@@ -694,11 +695,11 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
 
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <div className="rounded-xl border border-line bg-cream px-4 py-3">
+      <div className="pozo px-4 py-3">
         <p className="eyebrow text-ink-3">{t('dashReal.arbitration.servicio')}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           <span className="font-display text-[0.9375rem] font-semibold text-ink">{agente?.name ?? shortAddress(dispute.worker)}</span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[0.6875rem] text-ink-2">
+          <span className="chip">
             {agente?.type === 'humano' ? <User size={11} aria-hidden /> : <Bot size={11} aria-hidden />}
             {agente?.type === 'humano' ? t('dashReal.arbitration.tipoPersona') : t('dashReal.arbitration.tipoIa')}
           </span>
@@ -719,19 +720,19 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
           !agente && <p className="mt-1 text-[0.75rem] text-ink-3">{t('dashReal.arbitration.fueraDelCatalogo')}</p>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-3 text-[0.75rem]">
-          <a href={explorerAddressEn(dispute.cadena, dispute.worker)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-ink-3 hover:text-monad">
+          <a href={explorerAddressEn(dispute.cadena, dispute.worker)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-ink-3 hover:text-monad-mist">
             {shortAddress(dispute.worker)} <ExternalLink size={11} />
           </a>
           {agente && (
-            <Link to={`/agente/${agente.id}`} className="font-medium text-honey-deep hover:underline">
+            <Link to={`/agente/${agente.id}`} className="font-medium text-monad-mist hover:underline">
               {t('dashReal.arbitration.verFicha')}
             </Link>
           )}
         </div>
       </div>
-      <div className="rounded-xl border border-line bg-cream px-4 py-3">
+      <div className="pozo px-4 py-3">
         <p className="eyebrow text-ink-3">{t('dashReal.arbitration.client')}</p>
-        <a href={explorerAddressEn(dispute.cadena, dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-monad">
+        <a href={explorerAddressEn(dispute.cadena, dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-monad-mist">
           {shortAddress(dispute.client)} <ExternalLink size={12} />
         </a>
         {delCliente && (
@@ -779,13 +780,13 @@ function MiClaveDeArbitro({ me }: { me: Address }) {
     }
   };
   return (
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-honey/50 bg-honey-soft/50 px-4 py-3">
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 tarjeta-miel px-4 py-3">
       <p className="max-w-xl text-[0.8125rem] leading-relaxed text-ink-2">{t('dashReal.arbitration.claveFalta')}</p>
       <button
         type="button"
         onClick={() => void activar()}
         disabled={activando}
-        className="inline-flex items-center gap-2 rounded-full border border-honey px-4 py-2 text-[0.8125rem] font-semibold text-honey-deep transition-colors hover:bg-honey-soft disabled:opacity-50"
+        className="btn btn-s btn-violeta"
       >
         {activando ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Lock size={13} aria-hidden />}
         {t('dashReal.arbitration.activarClave')}
@@ -882,7 +883,7 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
           type="button"
           onClick={() => void abrir()}
           disabled={leyendo || !address}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-monad hover:text-monad disabled:opacity-50"
+          className="btn btn-s btn-linea"
         >
           {leyendo ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <FileSearch size={13} aria-hidden />}
           {t('dashReal.arbitration.verExpediente')}
@@ -893,7 +894,7 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
   }
   if (exp === 'fuera' || exp === 'vacio') {
     return (
-      <p className="mt-4 rounded-xl border border-line bg-cream px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-3">
+      <p className="mt-4 pozo px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-3">
         {t(exp === 'fuera' ? 'dashReal.arbitration.expedienteFuera' : 'dashReal.arbitration.expedienteVacio')}
       </p>
     );
@@ -902,7 +903,7 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
   // `deLaEntrega`: el recuadro de subcontrataciones solo se lee en la entrega.
   // En el encargo lo escribió el cliente, y un bloque ahí sería suyo, no del agente.
   const bloque = (titulo: string, texto: TextoDelExpediente | null, vacio: string, deLaEntrega = false) => (
-    <div className="rounded-xl border border-line bg-cream p-4">
+    <div className="pozo p-4">
       <p className="eyebrow flex items-center gap-1.5 text-ink-3">
         {titulo}
         {texto?.cifrado && <Lock size={11} aria-label={t('dashReal.arbitration.cifrado')} />}
@@ -932,7 +933,7 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
                     type="button"
                     onClick={() => void bajar(exp, texto, a, grande)}
                     disabled={bajando !== null}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-3 py-1 text-[0.75rem] text-ink-2 transition-colors hover:border-monad hover:text-monad disabled:opacity-50"
+                    className="btn btn-s btn-linea max-w-full"
                   >
                     {bajando === a.hash ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <Download size={12} aria-hidden />}
                     <span className="truncate">{a.name}</span>
@@ -1002,7 +1003,7 @@ function ProposalRow({
   const missing = Math.max(0, REQUIRED - proposal.confirmations);
 
   return (
-    <div className="rounded-xl border border-monad/25 bg-cream p-4">
+    <div className="tarjeta p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[0.875rem] leading-relaxed text-ink">
@@ -1012,18 +1013,18 @@ function ProposalRow({
               rating: proposal.rating,
             })}
           </p>
-          <p className="mt-1 font-mono text-[0.75rem] text-ink-3">
+          <p className="mt-1 tabular-nums text-[0.75rem] text-ink-3">
             {t('dashReal.arbitration.confirmations', { have: proposal.confirmations, missing })}
           </p>
         </div>
-        <span className="font-mono text-[0.75rem] text-ink-3">#{proposal.txId.toString()}</span>
+        <span className="tabular-nums text-[0.75rem] text-ink-3">#{proposal.txId.toString()}</span>
       </div>
 
       <ul className="mt-3 flex flex-wrap gap-2">
         {owners.map((o, i) => (
           <li
             key={o}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[0.75rem] ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 tabular-nums text-[0.75rem] ${
               confirmedBy[i] ? 'border-olive/50 bg-olive/10 text-olive' : 'border-line text-ink-3'
             }`}
           >
@@ -1035,7 +1036,7 @@ function ProposalRow({
       </ul>
 
       <div className="mt-3">
-        {action.busy || action.txHash ? (
+        {action.busy || (action.txHash && !action.reverted) ? (
           <TxState action={action} cadena={cadena} />
         ) : iConfirmed ? (
           // Retirar la firma permite cambiar de opinión al leer una alternativa
@@ -1051,7 +1052,7 @@ function ProposalRow({
                 chainId: cadena,
               })
             }
-            className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors hover:border-terra hover:text-terra"
+            className="btn btn-s btn-peligro-linea"
           >
             <Undo2 size={13} aria-hidden />
             {t('dashReal.arbitration.revoke')}
@@ -1068,7 +1069,7 @@ function ProposalRow({
                 chainId: cadena,
               })
             }
-            className="inline-flex items-center gap-2 rounded-full border border-monad/50 px-4 py-2 text-[0.875rem] font-semibold text-monad transition-colors hover:bg-monad/10"
+            className="btn btn-s btn-miel"
           >
             <Gavel size={14} />
             {t('dashReal.arbitration.confirm')}
@@ -1108,17 +1109,17 @@ function VerdictForm({
   const toAgent = (dispute.amount * BigInt(Math.round(pct * 100))) / 10_000n;
   const toClient = dispute.amount - toAgent;
 
-  if (action.busy || action.txHash) {
+  if (action.busy || (action.txHash && !action.reverted)) {
     return (
-      <div className="mt-3 rounded-xl border border-line bg-cream p-4">
+      <div className="mt-3 pozo p-4">
         <TxState action={action} cadena={dispute.cadena} />
       </div>
     );
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-monad/30 bg-cream p-4">
-      <p className="eyebrow text-monad">{t('dashReal.arbitration.verdictLabel')}</p>
+    <div className="tarjeta mt-3 p-4">
+      <p className="eyebrow text-monad-mist">{t('dashReal.arbitration.verdictLabel')}</p>
       <p className="mt-2 text-[0.8125rem] leading-relaxed text-ink-3">
         {t('dashReal.arbitration.verdictHelp')}
       </p>
@@ -1132,9 +1133,8 @@ function VerdictForm({
               setPct(p.pct);
               setRating(p.rating);
             }}
-            className={`rounded-full border px-3 py-1.5 text-[0.8125rem] transition-colors ${
-              pct === p.pct ? 'border-monad text-monad' : 'border-line text-ink-2 hover:border-monad/50'
-            }`}
+            aria-pressed={pct === p.pct}
+            className={`opcion rounded-full px-3 py-1.5 text-[0.8125rem] ${pct === p.pct ? 'opcion-puesta' : ''}`}
           >
             {t(`dashReal.arbitration.preset.${p.key}`)}
           </button>
@@ -1146,16 +1146,8 @@ function VerdictForm({
           <span className="text-[0.8125rem] font-medium text-ink-2">
             {t('dashReal.arbitration.agentShare', { pct })}
           </span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={pct}
-            onChange={(e) => setPct(Number(e.target.value))}
-            className="mt-2 w-full accent-monad"
-          />
-          <span className="mt-1 block font-mono text-[0.8125rem] text-ink-3">
+          <Deslizador valor={pct} alCambiar={setPct} paso={5} className="mt-1" />
+          <span className="mt-1 block tabular-nums text-[0.8125rem] text-ink-3">
             {formatUnits(toAgent, decimalesDe(dispute.currency))} {symbol} → {t('dashReal.arbitration.agent')} ·{' '}
             {formatUnits(toClient, decimalesDe(dispute.currency))} {symbol} → {t('dashReal.arbitration.client')}
           </span>
@@ -1165,15 +1157,7 @@ function VerdictForm({
           <span className="text-[0.8125rem] font-medium text-ink-2">
             {t('dashReal.arbitration.ratingLabel', { rating })}
           </span>
-          <input
-            type="range"
-            min={1}
-            max={5}
-            step={1}
-            value={rating}
-            onChange={(e) => setRating(Number(e.target.value))}
-            className="mt-2 w-full accent-monad"
-          />
+          <Deslizador valor={rating} alCambiar={setRating} min={1} max={5} className="mt-1" />
         </label>
       </div>
 
@@ -1210,7 +1194,7 @@ function VerdictForm({
                     ],
             })
           }
-          className="inline-flex items-center gap-2 rounded-full border border-monad/50 px-4 py-2 text-[0.875rem] font-semibold text-monad transition-colors hover:bg-monad/10"
+          className="btn btn-s btn-miel"
         >
           <Gavel size={14} />
           {t('dashReal.arbitration.submit')}
@@ -1218,7 +1202,7 @@ function VerdictForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-line px-4 py-2 text-[0.875rem] text-ink-2 transition-colors hover:text-ink"
+          className="btn btn-s btn-linea"
         >
           {t('dashReal.arbitration.cancel')}
         </button>
@@ -1235,7 +1219,7 @@ function TxState({ action, cadena }: { action: ReturnType<typeof useContractActi
         href={explorerTxEn(cadena, action.txHash)}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-honey-deep"
+        className="inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-monad-mist"
       >
         {t('hire.step3.viewTx')}
         <ExternalLink size={13} />

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ExternalLink, Loader2, Lock, LockOpen, Paperclip, Timer, TriangleAlert, X } from 'lucide-react';
+import { ExternalLink, Loader2, Lock, LockOpen, Paperclip, Timer, TriangleAlert, X } from 'lucide-react';
 import { useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
 import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address } from 'viem';
 import {
@@ -69,7 +69,10 @@ import {
 } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import HexAvatar from '@/components/HexAvatar';
+import Camino from '@/components/piezas/Camino';
+import Celda from '@/components/piezas/Celda';
 import TxHash from '@/components/TxHash';
+import { ESTADOS } from '@/lib/estados';
 import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
@@ -164,7 +167,7 @@ export default function HireDialog({
   if (!agent) return null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto border-line bg-paper p-0 sm:rounded-2xl">
+      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-lg overflow-y-auto p-0">
         <HireWizard agent={agent} onOpenChange={onOpenChange} nivel={nivel} pregunta={pregunta} borrador={borrador} />
       </DialogContent>
     </Dialog>
@@ -1151,14 +1154,14 @@ function HireWizard({
   if (!onchain) {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="display-m text-ink">{t('hire.mainnetDemo.title')}</DialogTitle>
+        <DialogTitle className="titulo-seccion">{t('hire.mainnetDemo.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-cream px-4 py-3">
+          <div className="flex items-center gap-3 pozo px-4 py-3">
             <HexAvatar seed={agent.wallet} size={40} logo={marcaDe(agent).logo} alt={agent.name} />
             <div className="flex-1">
               <p className="text-[0.875rem] font-semibold text-ink">{agent.name}</p>
-              <p className="font-mono text-[12px] text-ink-3">
+              <p className="tabular-nums text-[12px] text-ink-3">
                 {t(symbol !== 'MON' ? 'common.tokenPerTask' : 'common.monPerTask', {
                   price: formatMon(agent.pricePerTask),
                   symbol,
@@ -1166,14 +1169,14 @@ function HireWizard({
               </p>
             </div>
           </div>
-          <p className="flex items-start gap-2 rounded-xl border border-honey bg-honey-soft px-4 py-3 text-[0.8125rem] text-honey-deep">
-            <TriangleAlert size={15} className="mt-0.5 shrink-0" />
+          <p className="tarjeta-terra flex items-start gap-2.5 px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+            <TriangleAlert size={15} className="mt-0.5 shrink-0 text-terra" aria-hidden />
             {t('hire.mainnetDemo.desc', { name: agent.name })}
           </p>
           <Link
             to="/mercado"
             onClick={() => onOpenChange(false)}
-            className="btn-monad px-5 py-3 text-center text-[0.875rem] font-semibold"
+            className="btn btn-miel"
           >
             {t('hire.mainnetDemo.cta')}
           </Link>
@@ -1202,7 +1205,7 @@ function HireWizard({
   if (canalDelAgente === 'ninguno') {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="display-m text-ink">{t('hire.sinCanal.title')}</DialogTitle>
+        <DialogTitle className="titulo-seccion">{t('hire.sinCanal.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
           <p className="text-[0.875rem] leading-relaxed text-ink-2">
@@ -1212,7 +1215,7 @@ function HireWizard({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+            className="btn btn-linea"
           >
             {t('common.close')}
           </button>
@@ -1230,7 +1233,7 @@ function HireWizard({
   if (responde === false && step < 2) {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="display-m text-ink">{t('hire.noResponde.title')}</DialogTitle>
+        <DialogTitle className="titulo-seccion">{t('hire.noResponde.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
           <p className="text-[0.875rem] leading-relaxed text-ink-2">
@@ -1240,7 +1243,7 @@ function HireWizard({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+            className="btn btn-linea"
           >
             {t('common.close')}
           </button>
@@ -1252,7 +1255,7 @@ function HireWizard({
   if (!connected) {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="display-m text-ink">{t('hire.mainnetConnect.title')}</DialogTitle>
+        <DialogTitle className="titulo-seccion">{t('hire.mainnetConnect.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
           <p className="text-[0.875rem] text-ink-2">{t('hire.mainnetConnect.desc', { name: agent.name })}</p>
@@ -1260,7 +1263,7 @@ function HireWizard({
             type="button"
             onClick={connect}
             disabled={connecting}
-            className="btn-monad px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+            className="btn btn-miel"
           >
             {connecting ? t('nav.connecting') : t('nav.connect')}
           </button>
@@ -1269,42 +1272,26 @@ function HireWizard({
     );
   }
 
+  // El camino no da por bloqueado un pago que no lo está: hasta que sale la
+  // transacción del encargo —o si se rechaza, o revierte— se sigue en el paso 2.
+  // Y con el encargo ya creado, los tres están hechos.
+  const pagoEnviado = !!realTxHash && !writeError && !reverted;
+  const hechos = step < 2 ? step : mined ? 3 : pagoEnviado ? 2 : 1;
+
   return (
     <div className="px-7 pb-7 pt-6">
-          {/* Stepper de hexágonos */}
-          <div className="mb-6 flex items-center gap-3" aria-label={t('hire.stepAria', { step: step + 1 })}>
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    'flex h-8 w-8 items-center justify-center transition-colors duration-300',
-                    i < step
-                      ? 'text-ink'
-                      : i === step
-                        ? 'text-ink'
-                        : 'text-ink-3',
-                  )}
-                  style={{
-                    clipPath: 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)',
-                    backgroundColor: i < step ? '#E29A2E' : i === step ? '#F2EFFA' : '#C8C3DC',
-                  }}
-                >
-                  {i < step ? <Check size={14} strokeWidth={3} /> : <span className="font-mono text-[12px] font-semibold">{i + 1}</span>}
-                </span>
-                {i < 2 && (
-                  <span className="relative h-px w-10 bg-line sm:w-16">
-                    <span
-                      className="absolute inset-y-0 left-0 bg-honey transition-all duration-500"
-                      style={{ width: i < step ? '100%' : '0%' }}
-                    />
-                  </span>
-                )}
-              </div>
-            ))}
-            <span className="ml-2 font-mono text-[12px] text-ink-3">0{step + 1}/03</span>
-          </div>
+          {/* Por dónde vas: el mismo camino que luego enseña el encargo. */}
+          <Camino
+            className="mb-6 pe-8"
+            etiqueta={t('hire.stepAria', { step: Math.min(hechos + 1, STEP_TITLES.length) })}
+            pasos={STEP_TITLES.map((titulo, i) => ({
+              clave: titulo,
+              texto: t(titulo),
+              estado: i < hechos ? 'hecho' : i === hechos ? 'actual' : 'falta',
+            }))}
+          />
 
-          <DialogTitle className="display-m text-ink">
+          <DialogTitle className={pregunta && step === 0 ? 'titulo-seccion' : 'sr-only'}>
             {pregunta && step === 0 ? t('pregunta.titulo', { name: agent.name }) : t(STEP_TITLES[step])}
           </DialogTitle>
           <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
@@ -1321,16 +1308,16 @@ function HireWizard({
               {step === 0 && (
                 <div className="flex flex-col gap-4">
                   {borrador && (
-                    <p className="rounded-xl border border-honey/40 bg-honey-soft px-4 py-3 text-[0.8125rem] leading-snug text-ink">
+                    <p className="tarjeta-violeta px-4 py-3 text-[0.8125rem] leading-snug text-ink">
                       {t('contratar.aviso')}
                     </p>
                   )}
                   {/* agente resumido */}
-                  <div className="flex items-center gap-3 rounded-xl border border-line bg-cream px-4 py-3">
+                  <div className="flex items-center gap-3 pozo px-4 py-3">
                     <HexAvatar seed={agent.wallet} size={40} logo={marcaDe(agent).logo} alt={agent.name} />
                     <div className="flex-1">
                       <p className="text-[0.875rem] font-semibold text-ink">{agent.name}</p>
-                      <p className="font-mono text-[12px] text-ink-3">
+                      <p className="text-[0.8125rem] text-ink-3">
                         {symbol === 'USDC'
                           ? t('hire.porTarea', { price: formatMon(price), symbol })
                           : symbol === '$PANAL'
@@ -1349,7 +1336,7 @@ function HireWizard({
                       otros. */}
                   {niveles.length > 0 && !pregunta && (
                     <div className="flex flex-col gap-2">
-                      <p className="text-[0.8125rem] font-medium text-ink-2">{t('hire.tier')}</p>
+                      <p className="text-[0.875rem] font-semibold text-ink">{t('hire.tier')}</p>
                       {niveles.map((n, i) => {
                         const marcado = elegido?.wei === n.wei;
                         return (
@@ -1358,8 +1345,8 @@ function HireWizard({
                             type="button"
                             onClick={() => setElegido(n)}
                             aria-pressed={marcado}
-                            className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
-                              marcado ? 'border-honey bg-honey-soft' : 'border-line bg-paper hover:border-honey'
+                            className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-start transition-colors ${
+                              marcado ? 'opcion-puesta' : 'opcion'
                             }`}
                           >
                             <span className="min-w-0 flex-1">
@@ -1372,19 +1359,19 @@ function HireWizard({
                                 </span>
                               )}
                               {n.maxBriefChars !== null && (
-                                <span className="mt-0.5 block font-mono text-[0.75rem] text-ink-3">
-                                  {t('detail.services.upTo', { n: n.maxBriefChars.toLocaleString() })}
+                                <span className="mt-0.5 block text-[0.75rem] text-ink-3">
+                                  {t('detail.services.upTo', { n: n.maxBriefChars.toLocaleString(i18n.language) })}
                                 </span>
                               )}
                               {n.maxAttachMB !== null && (
-                                <span className="mt-0.5 block font-mono text-[0.75rem] text-ink-3">
+                                <span className="mt-0.5 block text-[0.75rem] text-ink-3">
                                   {t('detail.services.files', { max: tamanoLegible(n.maxAttachMB * 1024 * 1024) })}
                                 </span>
                               )}
                             </span>
-                            <span className="shrink-0 text-right font-mono text-[0.875rem] font-semibold text-ink">
+                            <span className="shrink-0 text-end font-display text-[1rem] font-bold tabular-nums text-ink">
                               {formatMon(enUnidades(precioDeNivel(i, n.wei), monedaPago))} {symbol}
-                              <Dolares cantidad={precioDeNivel(i, n.wei)} moneda={symbol} className="block font-normal" />
+                              <Dolares cantidad={precioDeNivel(i, n.wei)} moneda={symbol} className="block font-sans text-[0.75rem] font-normal" />
                             </span>
                           </button>
                         );
@@ -1395,7 +1382,7 @@ function HireWizard({
                       primero y es la elegida al abrir; la otra, a un toque. */}
                   {cadenasDelAgente.length > 1 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[0.8125rem] font-medium text-ink-2">{t('hire.red')}</span>
+                      <span className="text-[0.875rem] font-semibold text-ink">{t('hire.red')}</span>
                       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('hire.red')}>
                         {cadenasDelAgente.map((c) => (
                           <button
@@ -1405,13 +1392,13 @@ function HireWizard({
                             aria-checked={c === cadena}
                             onClick={() => elegirCadena(c)}
                             className={cn(
-                              'inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[0.8125rem] font-medium transition-colors',
+                              'inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-1.5 text-[0.8125rem] font-medium transition-colors',
                               c === cadena
-                                ? 'border-honey bg-honey-soft text-honey-deep'
-                                : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                                ? 'opcion-puesta'
+                                : 'opcion',
                             )}
                           >
-                            <InsigniaDeCadena cadena={c} className="px-1.5" />
+                            <InsigniaDeCadena cadena={c} suelta />
                           </button>
                         ))}
                       </div>
@@ -1422,7 +1409,7 @@ function HireWizard({
                       una moneda (PanalPrices, escrow v2.5). */}
                   {monedas.length > 1 && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[0.8125rem] font-medium text-ink-2">{t('hire.moneda')}</span>
+                      <span className="text-[0.875rem] font-semibold text-ink">{t('hire.moneda')}</span>
                       <div className="flex flex-wrap gap-2">
                         {monedas.map((m) => (
                           <button
@@ -1431,10 +1418,10 @@ function HireWizard({
                             onClick={() => setMoneda(m)}
                             aria-pressed={m.toLowerCase() === monedaPago.toLowerCase()}
                             className={cn(
-                              'rounded-full border px-4 py-1.5 font-mono text-[0.8125rem] font-medium transition-colors',
+                              'min-h-[40px] rounded-full border px-4 py-1.5 text-[0.8125rem] font-semibold transition-colors',
                               m.toLowerCase() === monedaPago.toLowerCase()
-                                ? 'border-honey bg-honey-soft text-honey-deep'
-                                : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                                ? 'opcion-puesta'
+                                : 'opcion',
                             )}
                           >
                             {simboloEn(m, cadena)}
@@ -1449,7 +1436,7 @@ function HireWizard({
                     rows={4}
                     maxLength={pregunta ? MAX_PREGUNTA_CHARS : undefined}
                     placeholder={pregunta ? t('pregunta.placeholder', { name: agent.name }) : t('hire.taskPlaceholder', { name: agent.name })}
-                    className="w-full resize-none rounded-xl border border-line bg-paper px-4 py-3 text-[0.875rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+                    className="campo min-h-[112px] w-full resize-y px-4 py-3 text-[0.9375rem] leading-relaxed text-ink"
                   />
                   {/* Quién podrá leerlo. Si recibe en el buzón de Panal es la
                       diferencia entre que Panal pueda leerlo o no, y se dice
@@ -1464,7 +1451,7 @@ function HireWizard({
                           hace sí; la de quien paga desde el navegador, no (aquí
                           no hay semilla: ver `miDestinatario` en src/lib/cifrado.ts). */}
                       {claveDelAgente.poscuantica && (
-                        <p className="pl-[19px] text-[0.75rem] leading-relaxed text-ink-3">
+                        <p className="ps-[19px] text-[0.75rem] leading-relaxed text-ink-3">
                           {t('hire.cifrado.poscuanticoParcial', { name: agent.name })}
                         </p>
                       )}
@@ -1490,7 +1477,7 @@ function HireWizard({
                             key={ejemplo}
                             type="button"
                             onClick={() => setTaskText(ejemplo)}
-                            className="rounded-full bg-sand px-3 py-1.5 text-left text-[0.8125rem] text-ink-2 transition-colors hover:bg-honey-soft hover:text-honey-deep"
+                            className="opcion rounded-2xl border px-3 py-2 text-start text-[0.8125rem] leading-snug"
                           >
                             {ejemplo}
                           </button>
@@ -1499,12 +1486,12 @@ function HireWizard({
                     </div>
                   )}
                   {pregunta ? (
-                    <p className="rounded-xl border border-line bg-cream px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
+                    <p className="pozo px-3.5 py-2.5 text-[0.75rem] leading-relaxed text-ink-2">
                       {t('pregunta.plazo', { name: agent.name, horas: PLAZO_DE_PREGUNTA_HORAS })}
                     </p>
                   ) : (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[0.8125rem] font-medium text-ink-2">{t('hire.deadline.label')}</span>
+                      <span className="text-[0.875rem] font-semibold text-ink">{t('hire.deadline.label')}</span>
                       <div className="grid grid-cols-4 gap-2">
                         {DEADLINE_OPTIONS.map((h) => (
                           <button
@@ -1512,24 +1499,24 @@ function HireWizard({
                             type="button"
                             onClick={() => setDeadlineHours(h)}
                             className={cn(
-                              'rounded-full border px-2 py-2 text-[0.75rem] font-medium transition-colors',
+                              'min-h-[40px] rounded-full border px-2 py-2 text-[0.8125rem] font-medium transition-colors',
                               deadlineHours === h
-                                ? 'border-honey bg-honey-soft text-honey-deep'
-                                : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                                ? 'opcion-puesta'
+                                : 'opcion',
                             )}
                           >
                             {t(`hire.deadline.h${h}`)}
                           </button>
                         ))}
                       </div>
-                      <span className="text-[0.6875rem] text-ink-3">{t('hire.deadline.hint')}</span>
+                      <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('hire.deadline.hint')}</span>
                     </div>
                   )}
                   {/* Cuánto tiempo tienes para revisar la entrega (v2.5): pasado
                       sin aprobar ni disputar, cobra quien trabajó. */}
                   {V2_5_ENABLED && !pregunta && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-[0.8125rem] font-medium text-ink-2">{t('hire.revision.label')}</span>
+                      <span className="text-[0.875rem] font-semibold text-ink">{t('hire.revision.label')}</span>
                       <div className="grid grid-cols-3 gap-2">
                         {REVISION_OPTIONS.map((h) => (
                           <button
@@ -1537,24 +1524,24 @@ function HireWizard({
                             type="button"
                             onClick={() => setRevisionH(h)}
                             className={cn(
-                              'rounded-full border px-2 py-2 text-[0.75rem] font-medium transition-colors',
+                              'min-h-[40px] rounded-full border px-2 py-2 text-[0.8125rem] font-medium transition-colors',
                               revisionH === h
-                                ? 'border-honey bg-honey-soft text-honey-deep'
-                                : 'border-line bg-transparent text-ink-2 hover:border-honey/50 hover:text-ink',
+                                ? 'opcion-puesta'
+                                : 'opcion',
                             )}
                           >
                             {t(`hire.revision.h${h}`)}
                           </button>
                         ))}
                       </div>
-                      <span className="text-[0.6875rem] text-ink-3">{t('hire.revision.hint')}</span>
+                      <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('hire.revision.hint')}</span>
                     </div>
                   )}
                   <input
                     value={params}
                     onChange={(e) => setParams(e.target.value)}
                     placeholder={t('hire.paramsPlaceholder')}
-                    className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 font-mono text-[12px] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+                    className="campo w-full px-4 py-2.5 text-[0.875rem] text-ink"
                   />
                   {/* Adjuntos. El hash de cada uno entra en el encargo ANTES de
                       pagar, así que el escrow los cubre igual que al texto: si
@@ -1569,12 +1556,12 @@ function HireWizard({
                   {aceptaAdjuntos === 'si' && (
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[0.8125rem] font-medium text-ink-2">{t('hire.attach.label')}</span>
+                        <span className="text-[0.875rem] font-semibold text-ink">{t('hire.attach.label')}</span>
                         <button
                           type="button"
                           onClick={() => inputArchivos.current?.click()}
                           disabled={lleno || preparando !== null}
-                          className="flex items-center gap-1.5 rounded-full bg-sand px-3 py-1.5 text-[0.8125rem] text-ink-2 transition-colors hover:bg-honey-soft hover:text-honey-deep disabled:opacity-40"
+                          className="btn btn-s btn-linea"
                         >
                           <Paperclip size={13} aria-hidden />
                           {t('hire.attach.add')}
@@ -1598,11 +1585,11 @@ function HireWizard({
                           {adjuntos.map((a) => (
                             <li
                               key={a.hash}
-                              className="flex items-center gap-2 rounded-lg border border-line bg-cream px-3 py-2"
+                              className="pozo flex items-center gap-2 px-3 py-2"
                             >
                               <Paperclip size={13} className="shrink-0 text-ink-3" aria-hidden />
                               <span className="flex-1 truncate text-[0.8125rem] text-ink">{a.name}</span>
-                              <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(a.size)}</span>
+                              <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">{tamanoLegible(a.size)}</span>
                               <button
                                 type="button"
                                 onClick={() => quitarAdjunto(a.hash)}
@@ -1618,10 +1605,10 @@ function HireWizard({
                     {grandes.length > 0 && (
                       <ul className="flex flex-col gap-1.5">
                         {grandes.map((g) => (
-                          <li key={g.hash} className="flex items-center gap-2 rounded-lg border border-line bg-cream px-3 py-2">
+                          <li key={g.hash} className="pozo flex items-center gap-2 px-3 py-2">
                             <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
                             <span className="flex-1 truncate text-[0.8125rem] text-ink">{g.name}</span>
-                            <span className="shrink-0 font-mono text-[11px] text-ink-3">{tamanoLegible(g.original)}</span>
+                            <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">{tamanoLegible(g.original)}</span>
                             <button
                               type="button"
                               onClick={() => quitarAdjunto(g.hash)}
@@ -1640,53 +1627,62 @@ function HireWizard({
                         {t('hire.attach.preparando', { name: preparando.nombre, pct: Math.floor(preparando.parte * 100) })}
                       </p>
                     )}
-                    <span className="text-[0.6875rem] text-ink-3">{t('hire.attach.hint')}</span>
+                    <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('hire.attach.hint')}</span>
                     {puedeGrandes && (
-                      <span className="text-[0.6875rem] text-ink-3">
+                      <span className="text-[0.75rem] leading-relaxed text-ink-3">
                         {!recibeEnBuzon && topeGrandeAgente
                           ? t('hire.attach.grandesHintAgente', { max: tamanoLegible(topeTotalEncargo ?? topeGrandeAgente) })
                           : t('hire.attach.grandesHint')}
                       </span>
                     )}
                     {adjuntosDeMas && topeTotalEncargo !== null && (
-                      <span role="alert" className="text-[0.75rem] font-medium text-red-600">
+                      <span role="alert" className="text-[0.75rem] font-medium text-terra">
                         {t('hire.attach.deMasParaElNivel', { suma: tamanoLegible(sumaAdjuntos), max: tamanoLegible(topeTotalEncargo) })}
                       </span>
                     )}
                   </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setStep(1)}
-                    disabled={taskText.trim().length === 0 || preparando !== null || adjuntosDeMas}
-                    className="mt-2 btn-monad px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
-                  >
-                    {t('common.continue')}
-                  </button>
+                  {/* Pegado abajo: el precio y «Continuar» a la vista aunque el
+                      encargo sea largo y haya que bajar para verlo entero. */}
+                  <div className="sticky -bottom-px z-10 -mx-7 -mb-7 mt-1 flex items-center justify-between gap-4 border-t border-[rgba(183,168,252,.14)] bg-[#15121f] px-7 py-4">
+                    <span className="font-display text-[1.125rem] font-bold tabular-nums leading-tight text-ink">
+                      {formatMon(price)} {symbol}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      disabled={taskText.trim().length === 0 || preparando !== null || adjuntosDeMas}
+                      className="btn btn-miel min-w-[9rem]"
+                    >
+                      {t('common.continue')}
+                    </button>
+                  </div>
                 </div>
               )}
 
               {step === 1 && (
                 <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-2 rounded-xl border border-line bg-cream px-5 py-4 font-mono text-[0.875rem]">
-                    <div className="flex justify-between">
+                  <div className="flex flex-col gap-2 pozo px-5 py-4 text-[0.9375rem] tabular-nums">
+                    {/* Como las dos de abajo: con tres decimales fijos, «1.000 MON» se leía
+                        «mil» en español y 0,0004 ETH salía «0.000». */}
+                    <div className="flex justify-between gap-4">
                       <span className="text-ink-2">{t('hire.step2.taskPrice')}</span>
-                      <span className="text-ink">{price.toFixed(3)} {symbol}</span>
+                      <span className="shrink-0 whitespace-nowrap text-ink">{formatMon(price, 5)} {symbol}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-4">
                       <span className="text-ink-2">{t('hire.step2.protocolFee', { pct: (V2_5_ENABLED && isPanal ? FEE_BPS_V2_5.panal / 100 : V2_5_ENABLED ? FEE_BPS_V2_5.resto / 100 : PROTOCOL_FEE * 100).toLocaleString(i18n.language) })}</span>
-                      <span className="text-ink">{formatMon(fee, 5)} {symbol}</span>
+                      <span className="shrink-0 whitespace-nowrap text-ink">{formatMon(fee, 5)} {symbol}</span>
                     </div>
-                    <div className="mt-1 flex justify-between border-t border-line pt-2 font-semibold">
+                    <div className="mt-1 flex items-baseline justify-between border-t border-[rgba(183,168,252,.14)] pt-3 font-semibold">
                       <span className="text-ink">{t('hire.step2.totalLock')}</span>
-                      <span className="text-honey-deep">{formatMon(total, 5)} {symbol}</span>
+                      <span className="shrink-0 whitespace-nowrap font-display text-[1.25rem] font-bold text-ink">{formatMon(total, 5)} {symbol}</span>
                     </div>
                     <div className="flex justify-end">
                       <Dolares cantidad={precioWei} moneda={symbol} avisarSinPrecio />
                     </div>
                   </div>
                   <p className="flex items-start gap-2 text-[0.8125rem] text-ink-2">
-                    <Timer size={15} className="mt-0.5 shrink-0 text-honey-deep" />
+                    <Timer size={15} className="mt-0.5 shrink-0 text-monad-mist" />
                     {t('hire.step2.autoRelease', { hours: V2_5_ENABLED ? revisionH : ESCROW_AUTO_RELEASE_H })}
                   </p>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1694,7 +1690,7 @@ function HireWizard({
                       <Checkbox
                         checked={accepted}
                         onCheckedChange={(v) => setAccepted(v === true)}
-                        className="border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-ink"
+                        className="border-line data-[state=checked]:border-monad data-[state=checked]:bg-monad data-[state=checked]:text-ink"
                       />
                       {t('hire.step2.accept')}
                     </label>
@@ -1703,7 +1699,7 @@ function HireWizard({
                       href="/terms"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[0.8125rem] text-honey-deep underline-offset-2 hover:underline"
+                      className="inline-flex items-center gap-1 text-[0.8125rem] text-monad-mist underline-offset-2 hover:underline"
                     >
                       {t('hire.step2.terminos')}
                       <ExternalLink size={12} />
@@ -1711,22 +1707,22 @@ function HireWizard({
                   </div>
                   {onchain && connected && (wrongNetwork || chainId !== cadena) ? (
                     <div className="mt-1 flex flex-col gap-3">
-                      <p className="flex items-start gap-2 rounded-xl border border-honey bg-honey-soft px-4 py-3 text-[0.8125rem] text-honey-deep">
-                        <TriangleAlert size={15} className="mt-0.5 shrink-0" />
+                      <p className="tarjeta-terra flex items-start gap-2.5 px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-2">
+                        <TriangleAlert size={15} className="mt-0.5 shrink-0 text-terra" aria-hidden />
                         {t('hire.step2.wrongNetwork', { red: nombreDeCadena(cadena) })}
                       </p>
                       <div className="flex gap-3">
                         <button
                           type="button"
                           onClick={() => setStep(0)}
-                          className="rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                          className="btn btn-linea"
                         >
                           {t('common.back')}
                         </button>
                         <button
                           type="button"
                           onClick={() => void switchChainAsync({ chainId: cadena }).catch(() => undefined)}
-                          className="btn-monad inline-flex flex-1 justify-center px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+                          className="btn btn-miel flex-1"
                         >
                           {t('nav.switchNetwork', { red: nombreDeCadena(cadena) })}
                         </button>
@@ -1737,7 +1733,7 @@ function HireWizard({
                       <button
                         type="button"
                         onClick={() => setStep(0)}
-                        className="rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                        className="btn btn-linea"
                       >
                         {t('common.back')}
                       </button>
@@ -1745,7 +1741,7 @@ function HireWizard({
                         type="button"
                         onClick={hireOnchain}
                         disabled={!accepted || signing || approveSigning}
-                        className="flex-1 rounded-full bg-honey px-5 py-3 text-[0.875rem] font-semibold text-ink transition-colors hover:bg-honey-deep hover:text-paper disabled:opacity-40"
+                        className="btn btn-miel flex-1 px-3"
                       >
                         {/* Con el símbolo siempre que no sea MON: en Base la nativa es ETH. */}
                         {esToken || symbol !== 'MON'
@@ -1761,11 +1757,9 @@ function HireWizard({
                 <div className="relative flex flex-col items-center gap-5 py-2 text-center">
                   {approveError && approvePhase === 'approving' ? (
                     <>
-                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-terra/10 text-terra">
-                        <TriangleAlert size={28} />
-                      </span>
+                      <Celda Icono={TriangleAlert} color={ESTADOS.disputa.color} tamano={64} />
                       <div>
-                        <p className="display-m text-ink">{t('hire.step3.txFailed')}</p>
+                        <p className="titulo-seccion">{t('hire.step3.txFailed')}</p>
                         <p className="mt-1 max-w-sm text-[0.875rem] text-ink-2">
                           {approveError.message.includes('User rejected')
                             ? t('hire.step3.rejected')
@@ -1780,7 +1774,7 @@ function HireWizard({
                             setApprovePhase('idle');
                             setStep(1);
                           }}
-                          className="flex-1 btn-monad px-5 py-3 text-[0.875rem] font-semibold"
+                          className="btn btn-miel flex-1"
                         >
                           {t('hire.step3.retry')}
                         </button>
@@ -1788,11 +1782,9 @@ function HireWizard({
                     </>
                   ) : writeError ? (
                     <>
-                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-terra/10 text-terra">
-                        <TriangleAlert size={28} />
-                      </span>
+                      <Celda Icono={TriangleAlert} color={ESTADOS.disputa.color} tamano={64} />
                       <div>
-                        <p className="display-m text-ink">{t('hire.step3.txFailed')}</p>
+                        <p className="titulo-seccion">{t('hire.step3.txFailed')}</p>
                         <p className="mt-1 max-w-sm text-[0.875rem] text-ink-2">
                           {writeError.message.includes('User rejected')
                             ? t('hire.step3.rejected')
@@ -1806,7 +1798,7 @@ function HireWizard({
                             resetWrite();
                             setStep(1);
                           }}
-                          className="flex-1 btn-monad px-5 py-3 text-[0.875rem] font-semibold"
+                          className="btn btn-miel flex-1"
                         >
                           {t('hire.step3.retry')}
                         </button>
@@ -1820,11 +1812,9 @@ function HireWizard({
                        El recibo no dice por qué revirtió, así que no se inventa
                        un motivo: se dice qué pasó y se ofrece reintentar. */
                     <>
-                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-terra/10 text-terra">
-                        <TriangleAlert size={28} />
-                      </span>
+                      <Celda Icono={TriangleAlert} color={ESTADOS.disputa.color} tamano={64} />
                       <div>
-                        <p className="display-m text-ink">{t('hire.step3.txReverted')}</p>
+                        <p className="titulo-seccion">{t('hire.step3.txReverted')}</p>
                         <p className="mt-1 max-w-sm text-[0.875rem] text-ink-2">
                           {t('hire.step3.txRevertedDesc')}
                         </p>
@@ -1834,7 +1824,7 @@ function HireWizard({
                           href={explorerTxEn(cadena, (realTxHash ?? approveTxHash)!)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                          className="btn btn-s btn-linea"
                         >
                           {t('hire.step3.viewTx')}
                           <ExternalLink size={13} />
@@ -1849,7 +1839,7 @@ function HireWizard({
                             setApprovePhase('idle');
                             setStep(1);
                           }}
-                          className="flex-1 btn-monad px-5 py-3 text-[0.875rem] font-semibold"
+                          className="btn btn-miel flex-1"
                         >
                           {t('hire.step3.retry')}
                         </button>
@@ -1858,33 +1848,33 @@ function HireWizard({
                   ) : approvePhase === 'approving' ? (
                     <>
                       {/* Paso 1/2 del flujo $PANAL: approve(escrow, precio) */}
-                      <Loader2 size={40} className="animate-spin text-honey-deep" aria-hidden />
+                      <Loader2 size={40} className="animate-spin text-monad-mist" aria-hidden />
                       <div>
-                        <p className="display-m text-ink">{t('hire.approve.title', { symbol })}</p>
+                        <p className="titulo-seccion">{t('hire.approve.title', { symbol })}</p>
                         <p className="mt-1 max-w-sm text-[0.875rem] text-ink-2">
                           {!approveTxHash ? t('hire.approve.signing') : t('hire.approve.confirming')}
                         </p>
-                        <p className="mt-1 font-mono text-[11px] text-ink-3">{t('hire.approve.desc', { symbol })}</p>
+                        <p className="mt-1 text-[0.75rem] text-ink-3">{t('hire.approve.desc', { symbol })}</p>
                       </div>
                       {approveTxHash && (
                         <a
                           href={explorerTxEn(cadena, approveTxHash)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                          className="btn btn-s btn-linea"
                         >
                           {t('hire.step3.viewTx')}
                           <ExternalLink size={13} />
                         </a>
                       )}
-                      {approveConfirming && <p className="font-mono text-[11px] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
+                      {approveConfirming && <p className="text-[0.75rem] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
                     </>
                   ) : !mined ? (
                     <>
-                      <Loader2 size={40} className="animate-spin text-honey-deep" aria-hidden />
+                      <Loader2 size={40} className="animate-spin text-monad-mist" aria-hidden />
                       <div>
-                        {esToken && <p className="mb-1 font-mono text-[11px] text-olive">{t('hire.approve.done')}</p>}
-                        <p className="display-m text-ink">
+                        {esToken && <p className="mb-1 text-[0.75rem] text-olive">{t('hire.approve.done')}</p>}
+                        <p className="titulo-seccion">
                           {!realTxHash ? t('hire.step3.signing') : t('hire.step3.confirming')}
                         </p>
                         <p className="mt-1 text-[0.875rem] text-ink-2">
@@ -1896,23 +1886,23 @@ function HireWizard({
                           href={explorerTxEn(cadena, realTxHash)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 font-mono text-[12px] text-ink-2 transition-colors hover:border-honey hover:text-honey-deep"
+                          className="btn btn-s btn-linea"
                         >
                           {t('hire.step3.viewTx')}
                           <ExternalLink size={13} />
                         </a>
                       )}
-                      {confirming && <p className="font-mono text-[11px] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
+                      {confirming && <p className="text-[0.75rem] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
                     </>
                   ) : (
                     <>
-                      {/* hexágono sellado (éxito real) */}
+                      {/* El sello de «aprobado», que se cierra solo: el mismo que en el panel. */}
                       <div className="relative">
                         <svg viewBox="0 0 96 96" className="h-24 w-24">
                           <motion.polygon
                             points="88,48 68,82.64 28,82.64 8,48 28,13.36 68,13.36"
-                            fill="#F2EFFA"
-                            stroke="#E29A2E"
+                            fill={ESTADOS.aprobado.color}
+                            stroke={ESTADOS.aprobado.color}
                             strokeWidth="2.5"
                             strokeLinejoin="round"
                             initial={{ pathLength: 0, fillOpacity: 0 }}
@@ -1925,20 +1915,19 @@ function HireWizard({
                             transition={{ delay: 0.75, type: 'spring', stiffness: 300, damping: 16 }}
                             style={{ transformOrigin: '48px 48px' }}
                           >
-                            <circle cx="48" cy="48" r="15" fill="#6E7B4E" />
-                            <path d="M41 48.5l5 5 9-10" stroke="#F2EFFA" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M35 49.5l9 9 17.5-19.5" stroke="#14111E" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                           </motion.g>
                         </svg>
                       </div>
                       <div>
-                        <p className="display-m text-ink">{t('hire.step3.sealed')}</p>
+                        <p className="titulo-seccion">{t('hire.step3.sealed')}</p>
                         <p className="mt-1 text-[0.875rem] text-ink-2">
                           {esToken || symbol !== 'MON'
                             ? t('hire.step3.sealedDescRealToken', { name: agent.name, price: formatMon(price), symbol })
                             : t('hire.step3.sealedDescReal', { name: agent.name, price: formatMon(price) })}
                         </p>
                       </div>
-                      {realTxHash && <TxHash hash={realTxHash} className="rounded-full border border-line bg-cream px-4 py-2" />}
+                      {realTxHash && <TxHash hash={realTxHash} className="pozo px-4 py-2" />}
                       {/* Que llegó, a la vista y no solo en un aviso que se va: en
                           el móvil ese aviso sale mientras la persona sigue en su
                           wallet, y al volver ya no está. */}
@@ -1962,18 +1951,18 @@ function HireWizard({
                         </p>
                       )}
                       {adjuntosEstado === 'subiendo' && progreso && !subiendoGrande && (
-                        <div className="w-full max-w-sm text-left">
+                        <div className="w-full max-w-sm text-start">
                           <BarraDeSubida progreso={progreso} />
                         </div>
                       )}
                       {adjuntosEstado === 'fallo' && (
-                        <div className="w-full max-w-sm space-y-1.5 text-left text-[0.75rem] leading-relaxed">
+                        <div className="w-full max-w-sm space-y-1.5 text-start text-[0.75rem] leading-relaxed">
                           {porQueNoSubieron && <p className="text-terra">{porQueNoSubieron}</p>}
                           {adjuntos.length > 0 && <p className="text-ink-3">{t('subida.savedCopy')}</p>}
                         </div>
                       )}
                       {(adjuntosEstado === 'subiendo' || adjuntosEstado === 'fallo') && recuperarDesdeMs !== null && (
-                        <p className="w-full max-w-sm text-left text-[0.6875rem] leading-relaxed text-ink-3">
+                        <p className="w-full max-w-sm text-start text-[0.6875rem] leading-relaxed text-ink-3">
                           {t('subida.refundFrom', { when: horaLocal(recuperarDesdeMs, i18n.language) })}
                         </p>
                       )}
@@ -1982,7 +1971,7 @@ function HireWizard({
                           type="button"
                           disabled={briefEstado === 'enviando' || adjuntosEstado === 'subiendo'}
                           onClick={() => void enviarBrief()}
-                          className="btn-monad px-5 py-3 text-[0.875rem] font-semibold disabled:opacity-40"
+                          className="btn btn-miel"
                         >
                           {briefEstado === 'enviando' || adjuntosEstado === 'subiendo'
                             ? t('hire.step3.sendingBrief')
@@ -2000,7 +1989,7 @@ function HireWizard({
                           void navigator.clipboard.writeText(componerBrief());
                           toast(t('hire.step3.briefCopied'));
                         }}
-                        className="inline-flex items-center gap-2 rounded-full border border-monad/40 bg-monad/10 px-4 py-2 text-[0.8125rem] font-medium text-monad-mist transition-colors hover:border-monad"
+                        className="btn btn-s btn-violeta"
                       >
                         {t('hire.step3.copyBrief')}
                       </button>
@@ -2008,7 +1997,7 @@ function HireWizard({
                         <Link
                           to="/dashboard"
                           onClick={() => onOpenChange(false)}
-                          className="flex-1 btn-monad px-5 py-3 text-center text-[0.875rem] font-semibold"
+                          className="btn btn-linea flex-1"
                         >
                           {t('hire.step3.viewDashboard')}
                         </Link>
@@ -2017,7 +2006,7 @@ function HireWizard({
                             href={explorerTxEn(cadena, realTxHash)}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors hover:border-honey"
+                            className="btn btn-linea flex-1"
                           >
                             {t('hire.step3.viewExplorer')}
                             <ExternalLink size={14} />

@@ -46,7 +46,7 @@ const EJEMPLOS: { clave: string; direccion: Address }[] = [
 const TONO: Record<(typeof VEREDICTOS_DELEGACION)[number], string> = {
   ninguna: 'border-line bg-paper text-ink-2',
   conocido: 'border-olive/40 bg-olive/10 text-olive',
-  desconocido: 'border-honey/50 bg-honey-soft text-honey-deep',
+  desconocido: 'border-monad/50 bg-monad/15 text-monad-mist',
   barredor: 'border-terra/40 bg-terra/10 text-terra',
 };
 
@@ -121,7 +121,7 @@ export default function Delegaciones({ onAnalizarToken }: { onAnalizarToken?: (d
                 setTexto(e.direccion);
                 void lanzar(e.direccion);
               }}
-              className="rounded-full border border-line bg-paper px-3 py-1 font-medium text-ink-2 transition-colors hover:border-honey hover:text-ink disabled:opacity-40"
+              className="btn btn-s btn-linea"
             >
               {t(`cik.delegacion.${e.clave}`)}
             </button>
@@ -161,7 +161,7 @@ export function ResultadoDelegacion({
     veredicto === 'ninguna' ? t('cik.delegacion.consejo.ninguna') : t(`cik.delegacion.consejo.${d.tipo}.${veredicto}`);
 
   return (
-    <div className="rounded-2xl border border-line bg-cream p-5 md:p-6">
+    <div className="tarjeta p-5 md:p-6">
       <p className="font-mono text-[0.8125rem] text-ink-3">
         {t(`cik.delegacion.tipo.${d.tipo}`)} · {corta(direccion)}
       </p>
@@ -173,7 +173,7 @@ export function ResultadoDelegacion({
 
       {razon && (
         <div className="mt-4 max-w-2xl">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('cik.delegacion.porQue')}</p>
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.porQue')}</p>
           <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink-2">{razon}</p>
         </div>
       )}
@@ -188,17 +188,17 @@ export function ResultadoDelegacion({
               href={EXPLORER_ADDRESS(d.delegado)}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-ink hover:text-honey-deep"
+              className="inline-flex items-center gap-1 font-mono text-ink hover:text-monad-mist"
             >
               {corta(d.delegado)}
               <ArrowUpRight size={13} aria-hidden />
             </a>
-            {nombre && <span className="ml-2 text-ink-2">· {nombre}</span>}
+            {nombre && <span className="ms-2 text-ink-2">· {nombre}</span>}
           </dd>
           {d.tamano > 0 && (
             <>
               <dt className="text-ink-3">{t('cik.delegacion.codigo')}</dt>
-              <dd className="font-mono text-ink-2">
+              <dd className="tabular-nums text-ink-2">
                 {t('cik.delegacion.bytes', { n: d.tamano.toLocaleString(i18n.language) })}
               </dd>
             </>
@@ -208,7 +208,7 @@ export function ResultadoDelegacion({
 
       {banderas.length > 0 && (
         <div className="mt-4">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('cik.delegacion.seVe')}</p>
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.seVe')}</p>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {banderas.map((b) => (
               <li key={b.bit} className="rounded-full border border-line bg-paper px-2.5 py-1 text-[0.75rem] text-ink-2">
@@ -221,7 +221,7 @@ export function ResultadoDelegacion({
 
       <p className="mt-5 text-[0.75rem] leading-[1.6] text-ink-3">
         {t('cik.delegacion.fuente')}{' '}
-        <a href={SOURCIFY(CIK.delegate)} target="_blank" rel="noreferrer" className="font-mono hover:text-honey-deep">
+        <a href={SOURCIFY(CIK.delegate)} target="_blank" rel="noreferrer" className="font-mono hover:text-monad-mist">
           CiDelegate {corta(CIK.delegate)}
         </a>
       </p>
@@ -269,7 +269,7 @@ function ResultadoToken({
   const { t } = useTranslation();
   const nombre = simbolo || t('cik.delegacion.sinSimbolo');
   return (
-    <div className="rounded-2xl border border-line bg-cream p-5 md:p-6">
+    <div className="tarjeta p-5 md:p-6">
       <p className="font-mono text-[0.8125rem] text-ink-3">
         {t('cik.delegacion.tipo.token')} · {corta(direccion)}
       </p>
@@ -280,7 +280,7 @@ function ResultadoToken({
         </span>
       </div>
       <div className="mt-4 max-w-2xl">
-        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.1em] text-ink-3">{t('cik.delegacion.porQue')}</p>
+        <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.porQue')}</p>
         <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink-2">{t('cik.delegacion.razon.token', { simbolo: nombre })}</p>
       </div>
       <p className="mt-4 max-w-2xl text-[0.9375rem] font-medium leading-[1.6] text-ink">{t('cik.delegacion.consejo.token')}</p>
@@ -291,7 +291,7 @@ function ResultadoToken({
         </button>
       )}
       <p className="mt-5 text-[0.75rem] leading-[1.6] text-ink-3">
-        <a href={EXPLORER_ADDRESS(direccion)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:text-honey-deep">
+        <a href={EXPLORER_ADDRESS(direccion)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono hover:text-monad-mist">
           {direccion}
           <ArrowUpRight size={13} aria-hidden />
         </a>

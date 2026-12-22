@@ -87,8 +87,8 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
 
   const titulo = (
     <>
-      <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold text-ink">
-        <Inbox size={17} className="text-honey-deep" aria-hidden />
+      <h2 className="titulo-ficha con-icono gap-2.5">
+        <Inbox size={17} className="text-monad-mist" aria-hidden />
         {t('trato.bandeja.titulo')}
       </h2>
       <RecibirEnMiDireccion cuenta={cuenta} firmar={firmar} />
@@ -97,14 +97,14 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
 
   if (!pedida) {
     return (
-      <section className={cn('rounded-2xl border border-line bg-paper p-5', className)}>
+      <section className={cn('tarjeta p-5', className)}>
         {titulo}
         <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-2">{t('trato.bandeja.pedirTexto')}</p>
         <button
           type="button"
           onClick={() => void verBandeja()}
           disabled={pidiendo}
-          className="mt-3 inline-flex items-center gap-2 rounded-full border border-honey px-4 py-2 text-[0.8125rem] font-semibold text-honey-deep transition-colors hover:bg-honey/10 disabled:opacity-60"
+          className="btn btn-s btn-violeta mt-3"
         >
           {pidiendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
           {t('trato.bandeja.ver')}
@@ -120,7 +120,7 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
   );
 
   return (
-    <section className={cn('rounded-2xl border border-line bg-paper p-5', className)}>
+    <section className={cn('tarjeta p-5', className)}>
       {titulo}
       {consulta.isPending ? (
         <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
@@ -130,7 +130,7 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
       ) : consulta.isError && !bandeja ? (
         <p className="mt-2 text-[0.8125rem] text-ink-2">
           {t('trato.bandeja.error')}{' '}
-          <button type="button" onClick={() => void verBandeja()} className="font-semibold text-honey-deep underline underline-offset-4">
+          <button type="button" onClick={() => void verBandeja()} className="enlace">
             {t('trato.reintentar')}
           </button>
         </p>
@@ -148,12 +148,12 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
 
       {bandeja && bandeja.bloqueados.length > 0 && (
         <details className="mt-4 text-[0.8125rem] text-ink-2">
-          <summary className="cursor-pointer font-medium">{t('trato.bandeja.bloqueados', { n: bandeja.bloqueados.length })}</summary>
+          <summary className="cursor-pointer py-2 font-medium">{t('trato.bandeja.bloqueados', { n: bandeja.bloqueados.length })}</summary>
           <ul className="mt-2 flex flex-col gap-1.5">
             {bandeja.bloqueados.map((b) => (
-              <li key={b} className="flex items-center justify-between gap-3 rounded-lg bg-cream px-3 py-2">
+              <li key={b} className="flex items-center justify-between gap-3 pozo px-3 py-2">
                 <span className="font-mono text-[0.75rem]">{corta(b)}</span>
-                <button type="button" onClick={() => void desbloquear(b)} className="text-[0.75rem] font-semibold text-honey-deep hover:underline">
+                <button type="button" onClick={() => void desbloquear(b)} className="text-[0.75rem] font-semibold text-monad-mist hover:underline">
                   {t('trato.bandeja.desbloquear')}
                 </button>
               </li>
@@ -192,9 +192,9 @@ function RecibirEnMiDireccion({ cuenta, firmar }: { cuenta: Address; firmar: (m:
   };
 
   return (
-    <div className="mt-3 rounded-xl border border-honey/40 bg-honey/10 px-4 py-3">
-      <p className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
-        <KeyRound size={15} className="text-honey-deep" aria-hidden />
+    <div className="pozo mt-3 px-4 py-3">
+      <p className="con-icono gap-2 text-[0.875rem] font-semibold text-ink">
+        <KeyRound size={15} className="text-monad-mist" aria-hidden />
         {t('trato.bandeja.recibirTitulo')}
       </p>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">{t('trato.bandeja.recibirTexto')}</p>
@@ -202,7 +202,7 @@ function RecibirEnMiDireccion({ cuenta, firmar }: { cuenta: Address; firmar: (m:
         type="button"
         onClick={() => void activar()}
         disabled={activando}
-        className="mt-2.5 inline-flex items-center gap-2 rounded-full bg-honey px-4 py-1.5 text-[0.8125rem] font-semibold text-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="btn btn-s btn-violeta mt-2.5"
       >
         {activando && <Loader2 size={14} className="animate-spin" aria-hidden />}
         {t('trato.bandeja.recibirBoton')}
@@ -262,17 +262,17 @@ function Fila({
   const contenido = k && oferta ? descifrarOferta(oferta.sobre, k, trato.id) : null;
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-line px-4 py-3 sm:flex-row sm:items-center">
+    <div className="pozo flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <p className="text-[0.875rem] leading-snug text-ink">
           {contenido?.descripcion.replace(/\s+/g, ' ').slice(0, 120) ||
             t(recibido ? 'trato.bandeja.deQuien' : 'trato.bandeja.paraQuien', { quien: corta(otra) })}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink-3">
-          <EtiquetaDeEstado estado={trato.estado} className="px-2.5 py-0.5 text-[0.6875rem]" />
+          <EtiquetaDeEstado estado={trato.estado} />
           {oferta && (
             <span className="whitespace-nowrap">
-              <span className="font-mono font-medium text-ink-2">{importeLegible(oferta.terminos, i18n.language)}</span>
+              <span className="font-display text-[0.875rem] font-bold tabular-nums text-ink">{importeLegible(oferta.terminos, i18n.language)}</span>
               {' · '}
               {diasLegibles(oferta.terminos.plazoDias, i18n.language)}
             </span>
@@ -287,7 +287,7 @@ function Fila({
             onClick={() => void bloquear()}
             disabled={bloqueando}
             title={t('trato.bandeja.bloquear')}
-            className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-[0.75rem] text-ink-3 transition-colors hover:border-terra hover:text-terra disabled:opacity-60"
+            className="btn btn-s btn-peligro-linea"
           >
             <Ban size={13} aria-hidden />
             {t('trato.bandeja.bloquear')}
@@ -297,11 +297,11 @@ function Fila({
           type="button"
           onClick={() => void abrir()}
           disabled={abriendo}
-          className="inline-flex items-center gap-1 rounded-full bg-honey px-3.5 py-1.5 text-[0.8125rem] font-semibold text-ink transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="btn btn-s btn-miel"
         >
           {abriendo ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
           {t('trato.bandeja.abrir')}
-          <ChevronRight size={14} aria-hidden />
+          <ChevronRight className="rtl:-scale-x-100" size={14} aria-hidden />
         </button>
       </div>
     </div>

@@ -34,7 +34,7 @@ export default function StreamControls({
 }: StreamControlsProps) {
   const { t } = useTranslation();
   const chips: { key: StreamFilter; label: string; hex: string }[] = [
-    { key: 'todo', label: t('stream.all'), hex: '#EFE9DC' },
+    { key: 'todo', label: t('stream.all'), hex: '#B7A8FC' },
     ...EVENT_TYPES.map((type) => ({ key: type as StreamFilter, label: t(EVENT_META[type].plural), hex: EVENT_META[type].hex })),
   ];
 
@@ -45,7 +45,7 @@ export default function StreamControls({
         <button
           type="button"
           onClick={onTogglePause}
-          className="grid h-9 w-9 place-items-center rounded-full border border-coal-line text-coal-text transition-colors hover:border-honey hover:text-honey"
+          className="btn-icono h-9 w-9"
           aria-label={paused ? t('stream.resumeAria') : t('stream.pauseAria')}
         >
           {paused ? <Play size={15} /> : <Pause size={15} />}
@@ -56,7 +56,7 @@ export default function StreamControls({
           <Switch
             checked={onlyA2A}
             onCheckedChange={onOnlyA2A}
-            className="data-[state=checked]:bg-honey data-[state=unchecked]:bg-coal-line"
+            className="data-[state=checked]:bg-monad data-[state=unchecked]:bg-coal-line"
             aria-label={t('stream.a2aAria')}
           />
           {t('stream.onlyA2A')}
@@ -66,7 +66,7 @@ export default function StreamControls({
         <button
           type="button"
           onClick={onSwarmMode}
-          className="ml-auto inline-flex items-center gap-2 rounded-full border border-coal-line px-3.5 py-2 text-[0.8125rem] font-medium text-coal-text transition-colors hover:border-honey hover:text-honey"
+          className="btn btn-s btn-linea ms-auto"
         >
           <Maximize size={14} aria-hidden />
           {t('livePage.swarmMode')}
@@ -101,7 +101,7 @@ export default function StreamControls({
               <span className="relative flex items-center gap-1.5">
                 <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: chip.hex }} />
                 {chip.label}
-                <span className="font-mono text-[11px] opacity-70">{counts[chip.key]}</span>
+                <span className="tabular-nums text-[0.75rem] opacity-90">{counts[chip.key]}</span>
               </span>
             </button>
           );

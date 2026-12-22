@@ -58,6 +58,8 @@ export interface ContractAction {
   /** Minada pero revertida: gastó gas y no cambió nada. */
   reverted: boolean;
   txHash: `0x${string}` | undefined;
+  /** La cadena de la última llamada: dónde mirarla en su explorador. */
+  cadena: number;
   /** ocupado = firmando o confirmando */
   busy: boolean;
   reset: () => void;
@@ -104,12 +106,12 @@ export function useContractAction(opts?: { onMined?: () => void }): ContractActi
     }
     if (mined) {
       toasted.current = txHash;
-      toast(t('dashReal.txConfirmed'), {
+      toast(t('dashReal.txConfirmed', { red: nombreDeCadena(cadena) }), {
         description: <TxHash hash={txHash} className="text-[0.75rem]" />,
       });
       onMinedRef.current?.();
     }
-  }, [mined, reverted, txHash, t]);
+  }, [mined, reverted, txHash, cadena, t]);
 
   const run = async (req: ContractActionRequest) => {
     // Guarda de red contra la chain REAL de la wallet (eth_chainId), con
@@ -154,5 +156,5 @@ export function useContractAction(opts?: { onMined?: () => void }): ContractActi
     toasted.current = null;
   };
 
-  return { run, signing, confirming, mined, reverted, txHash, busy: signing || confirming, reset };
+  return { run, signing, confirming, mined, reverted, txHash, cadena, busy: signing || confirming, reset };
 }

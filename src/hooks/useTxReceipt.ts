@@ -1,23 +1,25 @@
 /**
  * Panal — Esperar una transacción SIN dar por buena la que revierte.
  *
- * `useWaitForTransactionReceipt` de wagmi expone `isSuccess`, y ese nombre
- * engaña: significa "llegó el recibo", no "la transacción funcionó". Una tx
- * que revierte también se mina, también entra en un bloque y también gasta
- * gas — simplemente no hace nada. viem la resuelve sin lanzar
- * (`waitForTransactionReceipt` nunca mira `receipt.status`), así que wagmi
- * pone `isSuccess = true` y la UI canta victoria.
+ * Una tx que revierte también se mina, también entra en un bloque y también
+ * gasta gas: simplemente no hace nada. Lo que distingue una cosa de otra es
+ * `receipt.status`. Aquí se mira una vez y se devuelve ya masticado, para no
+ * volver a confundirlos.
  *
- * Costó un registro de agente: la web enseñó el tick verde y "registrado con
- * éxito" para una transacción revertida por `already registered`, y el agente
- * no existía en ninguna parte.
+ * El recibo se pide a viem y no a `useWaitForTransactionReceipt` de wagmi. El
+ * de wagmi, cuando el recibo viene revertido, repite la llamada para sacar el
+ * motivo y LANZA: el resultado no llega nunca, `reverted` se quedaba en falso y
+ * la ventana giraba en «Confirmando…» para siempre. viem devuelve el recibo tal
+ * cual, revertido o no.
  *
- * El dato que distingue una cosa de otra es `receipt.status`. Aquí se mira una
- * vez y se devuelve ya masticado, para no volver a confundirlos.
+ * Ya costó un registro de agente en el otro sentido: la web enseñó el tick
+ * verde y «registrado con éxito» para una transacción revertida por `already
+ * registered`, y el agente no existía en ninguna parte.
  */
 
-import { useWaitForTransactionReceipt } from 'wagmi';
-import type { TransactionReceipt } from 'viem';
+import { useQuery } from '@tanstack/react-query';
+import type { Hash, TransactionReceipt } from 'viem';
+import { activeChain, clienteDe } from '@/contracts/config';
 
 export interface TxReceiptState {
   /** La tx está en vuelo, esperando recibo. */
@@ -30,14 +32,23 @@ export interface TxReceiptState {
   receipt: TransactionReceipt | undefined;
 }
 
-export function useTxReceipt(hash: `0x${string}` | undefined, chainId?: number): TxReceiptState {
-  // Sin cadena, la primera de wagmi (Monad); una tx de Base se espera en Base.
-  const { isLoading, isSuccess, data } = useWaitForTransactionReceipt({ hash, ...(chainId ? { chainId } : {}) });
-  const recibido = isSuccess && data !== undefined;
+export function useTxReceipt(hash: Hash | undefined, chainId?: number): TxReceiptState {
+  // Sin cadena, la activa (Monad); una tx de Base se espera en Base.
+  const cadena = chainId ?? activeChain.id;
+  const { isLoading, data } = useQuery({
+    queryKey: ['recibo', cadena, hash],
+    enabled: hash !== undefined,
+    // Sin tope de tiempo: una transacción lenta no es una fallida.
+    queryFn: () => clienteDe(cadena).waitForTransactionReceipt({ hash: hash as Hash, timeout: 0 }),
+    // Un corte de red no la pierde: se sigue preguntando, cada vez más espaciado.
+    retry: true,
+    // Un recibo no cambia.
+    staleTime: Infinity,
+  });
   return {
     confirming: isLoading,
-    mined: recibido && data.status === 'success',
-    reverted: recibido && data.status === 'reverted',
+    mined: data?.status === 'success',
+    reverted: data?.status === 'reverted',
     receipt: data,
   };
 }

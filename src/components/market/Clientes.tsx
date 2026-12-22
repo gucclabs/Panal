@@ -25,8 +25,8 @@ export function DeQuienEsLaNota({ agent }: { agent: Agent }) {
         <p className="text-[0.8125rem] leading-relaxed text-ink-3">{t('rep.notaPorCliente', { media: formatRating(distinta) })}</p>
       )}
       {casiDeUnCliente(agent) && (
-        <div className="flex items-start gap-2 rounded-xl border border-honey/40 bg-honey-soft px-3 py-2 text-[0.8125rem] leading-relaxed text-ink-2">
-          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
+        <div className="flex items-start gap-2 tarjeta-miel px-3 py-2 text-[0.8125rem] leading-relaxed text-ink-2">
+          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-monad-mist" aria-hidden />
           <p>
             <span className="font-semibold text-ink">{t('rep.concentrado')}.</span>{' '}
             {t('rep.concentradoDetalle', {

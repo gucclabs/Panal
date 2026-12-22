@@ -30,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 import { useReadContract } from 'wagmi';
 import type { Address } from 'viem';
 import { EstadoTablon, panalEscrowV2_5Abi, type EncargoConReglas } from '@panal/sdk';
+import Deslizador from '@/components/piezas/Deslizador';
 import { cadenaDeTarea, escrowV3De } from '@/contracts/config';
 import { useAhora } from '@/hooks/useAhora';
 import type { FirmaDelTablon } from '@/hooks/useFirmaDelTablon';
@@ -158,7 +159,7 @@ export default function PactoYPlazo({
   return (
     <div className="mt-3 flex flex-col gap-3">
       {enPie && !enPie.mia && (
-        <div className="flex flex-col gap-2 rounded-xl border border-honey/40 bg-honey-soft p-3.5">
+        <div className="flex flex-col gap-2 tarjeta-miel p-3.5">
           <p className="text-[0.8125rem] text-ink">{t('tasks.dialog.settle.deLaOtra', { pct: enPie.bps / 100 })}</p>
           <button type="button" onClick={() => aceptar(enPie.bps)} disabled={bloqueado} className={`${BOTON_MIEL} self-start`}>
             {ocupado === claveAceptar && <Girando />}
@@ -190,19 +191,11 @@ export default function PactoYPlazo({
       </div>
 
       {abierto === 'pactar' && (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-cream p-4">
+        <div className="flex flex-col gap-3 pozo p-4">
           <p className="text-[0.8125rem] leading-relaxed text-ink-2">{t('tasks.dialog.settle.desc')}</p>
           <label className="flex flex-col gap-2 text-[0.8125rem] font-medium text-ink-2">
             {t('tasks.dialog.settle.label', { pct })}
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={pct}
-              onChange={(e) => setPct(Number(e.target.value))}
-              className="accent-honey"
-            />
+            <Deslizador valor={pct} alCambiar={setPct} paso={5} />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={proponer} disabled={bloqueado} className={BOTON_MIEL}>
@@ -217,7 +210,7 @@ export default function PactoYPlazo({
       )}
 
       {abierto === 'ampliar' && puedeAmpliar && reglasDelPlazo && (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-cream p-4">
+        <div className="flex flex-col gap-3 pozo p-4">
           <p className="text-[0.8125rem] leading-relaxed text-ink-2">{t('tasks.dialog.extend.desc')}</p>
           <label className="flex flex-col gap-2 text-[0.8125rem] font-medium text-ink-2">
             {t('tasks.dialog.extend.label')}
@@ -227,7 +220,7 @@ export default function PactoYPlazo({
               max={maxDias}
               value={dias}
               onChange={(e) => setDias(Number(e.target.value))}
-              className="w-28 rounded-xl border border-line bg-paper px-3 py-2 font-mono text-[0.875rem] text-ink focus:border-honey focus:outline-none"
+              className="campo w-28 px-3 py-2 text-[0.9375rem] tabular-nums text-ink"
             />
             <span className="font-normal text-ink-3">
               {t('tasks.dialog.extend.nuevo', { fecha: fecha(Number(plazoAmpliado(reglasDelPlazo, dias, ahora))) })}

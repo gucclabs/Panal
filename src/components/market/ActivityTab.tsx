@@ -5,6 +5,8 @@ import { Check, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import TxHash from '@/components/TxHash';
+import Sello from '@/components/piezas/Sello';
+import type { EstadoVisual } from '@/lib/estados';
 import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
@@ -14,10 +16,10 @@ import { useIndexAgentEvents, type IndexedEvent } from '@/lib/indexer';
 
 type ActivityStatus = 'completada' | 'en-curso' | 'disputa';
 
-const STATUS_STYLES: Record<ActivityStatus, { label: string; className: string }> = {
-  completada: { label: 'activity.status.completada', className: 'bg-olive/10 text-olive' },
-  'en-curso': { label: 'activity.status.enCurso', className: 'bg-honey-soft text-honey-deep' },
-  disputa: { label: 'activity.status.disputa', className: 'bg-terra/10 text-terra' },
+const STATUS_STYLES: Record<ActivityStatus, { label: string; estado: EstadoVisual }> = {
+  completada: { label: 'activity.status.completada', estado: 'aprobado' },
+  'en-curso': { label: 'activity.status.enCurso', estado: 'enCurso' },
+  disputa: { label: 'activity.status.disputa', estado: 'disputa' },
 };
 
 /** Evento indexado → estado de la fila. */
@@ -133,7 +135,7 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
 
   if (!loading && rows.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-[0.875rem] text-ink-3">
+      <p className="tarjeta-hueco px-4 py-6 text-center text-[0.875rem] text-ink-3">
         {t('detail.activity.empty')}
       </p>
     );
@@ -149,25 +151,25 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
         <button
           type="button"
           onClick={exportCsv}
-          className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-[0.8125rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:text-honey-deep"
+          className="btn btn-s btn-linea shrink-0 whitespace-nowrap"
         >
           <Download size={14} aria-hidden />
           {t('activity.exportCsv')}
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
+      <div className="overflow-x-auto tarjeta">
         <Table>
           <TableHeader>
-            <TableRow className="border-line hover:bg-transparent">
+            <TableRow className="border-[rgba(183,168,252,.13)] hover:bg-transparent">
               {[t('activity.colTx'), t('activity.colClient'), t('activity.colService'), t('activity.colAmount'), t('activity.colStatus'), ''].map((h, i) => (
                 <TableHead
                   key={h || 'cuando'}
                   className={cn(
-                    'text-[0.75rem] font-semibold uppercase tracking-[0.12em] text-ink-3',
-                    i === 0 && 'pl-5',
-                    i === 3 && 'text-right',
-                    i === 5 && 'pr-5 text-right',
+                    'text-[0.8125rem] font-semibold text-ink-3',
+                    i === 0 && 'ps-5',
+                    i === 3 && 'text-end',
+                    i === 5 && 'pe-5 text-end',
                   )}
                 >
                   {i === 5 ? t('activity.colWhen') : h}
@@ -186,19 +188,19 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
                   viewport={{ once: true, margin: '0px 0px -4% 0px' }}
                   transition={{ duration: 0.4, delay: i * 0.04, ease: 'easeOut' }}
                   onClick={() => copyRowHash(r.tx)}
-                  className="cursor-pointer border-line transition-colors hover:bg-cream"
+                  className="cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-monad/[0.07]"
                   title={t('activity.copyHashTitle')}
                 >
-                  <TableCell className="pl-5" onClick={(e) => e.stopPropagation()}>
+                  <TableCell className="ps-5" onClick={(e) => e.stopPropagation()}>
                     <TxHash hash={r.tx} />
                   </TableCell>
                   <TableCell className="font-mono text-[0.8125rem] text-ink-2">{r.client}</TableCell>
                   <TableCell className="text-[0.8125rem] text-ink-2">{r.service.includes('.') ? t(r.service) : r.service}</TableCell>
-                  <TableCell className="text-right font-mono text-[0.8125rem] text-ink">{r.amount ?? '—'}</TableCell>
+                  <TableCell className="text-end text-[0.8125rem] font-semibold tabular-nums text-ink">{r.amount ?? '—'}</TableCell>
                   <TableCell>
-                    <span className={cn('rounded-full px-2.5 py-0.5 text-[0.75rem] font-medium', st.className)}>{t(st.label)}</span>
+                    <Sello estado={st.estado}>{t(st.label)}</Sello>
                   </TableCell>
-                  <TableCell className="pr-5 text-right text-[0.8125rem] text-ink-3">{r.ago}</TableCell>
+                  <TableCell className="pe-5 text-end text-[0.8125rem] text-ink-3">{r.ago}</TableCell>
                 </motion.tr>
               );
             })}

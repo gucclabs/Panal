@@ -6,7 +6,7 @@
  * sitio, portada incluida, para dibujar dos gráficas que solo existen en el
  * panel y en una tarjeta del mercado.
  *
- * Aquí se quedan la envoltura y `EmptyChart`, que no toca recharts. Lo pesado
+ * Aquí se quedan la envoltura, `EmptyChart` y `SinGrafica`, que no tocan recharts. Lo pesado
  * vive en `charts.impl.tsx` y se descarga cuando de verdad hay una gráfica que
  * pintar. Quien las usa no cambia ni un import: sigue pidiéndolas a este
  * archivo.
@@ -17,7 +17,8 @@
  */
 
 import { Suspense, lazy } from 'react';
-import { Hexagon } from 'lucide-react';
+import { ChartNoAxesColumn } from 'lucide-react';
+import Celda from '@/components/piezas/Celda';
 import type { EarningsPoint } from './data';
 
 /**
@@ -28,11 +29,27 @@ import type { EarningsPoint } from './data';
  */
 export function EmptyChart({ title, text }: { title: string; text: string }) {
   return (
-    <div className="flex h-[280px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line px-6 text-center">
-      <Hexagon size={36} className="text-line" strokeWidth={1.25} aria-hidden />
+    <div className="tarjeta-hueco flex h-[220px] flex-col items-center justify-center gap-3 px-6 text-center">
+      <Celda Icono={ChartNoAxesColumn} color="#A39CBD" tamano={48} />
       <p className="font-display text-[1rem] font-semibold text-ink">{title}</p>
       <p className="max-w-sm text-[0.8125rem] leading-relaxed text-ink-3">{text}</p>
     </div>
+  );
+}
+
+/**
+ * Una gráfica que la cadena no permite hacer, dicha en una fila: qué sería y
+ * por qué no está. Va dentro de una lista (`<ul>`).
+ */
+export function SinGrafica({ titulo, texto }: { titulo: string; texto: string }) {
+  return (
+    <li className="flex items-start gap-3.5 px-5 py-4">
+      <Celda Icono={ChartNoAxesColumn} color="#A39CBD" tamano={38} />
+      <div className="min-w-0">
+        <h3 className="titulo-ficha">{titulo}</h3>
+        <p className="mt-0.5 max-w-3xl text-[0.875rem] leading-relaxed text-ink-3">{texto}</p>
+      </div>
+    </li>
   );
 }
 

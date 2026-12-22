@@ -43,6 +43,7 @@ import {
   activeChain,
 } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
+import Celda from '@/components/piezas/Celda';
 
 const DECIMALS_FALLBACK = 18;
 
@@ -99,9 +100,8 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
   };
 
   return (
-    <section className="relative overflow-hidden bg-paper pb-20 pt-32">
-      <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.05]" aria-hidden />
-      <div className="glow-monad left-[-10%] top-[-30%] h-[420px] w-[520px]" aria-hidden />
+    <section className="relative overflow-hidden pb-14 pt-12 md:pt-16">
+      <div className="ambiente" aria-hidden />
 
       {/* Hexágonos flotantes sutiles (reduced-motion: estáticos) */}
       {!reduceMotion && (
@@ -112,7 +112,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
             transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
             aria-hidden
           >
-            <Hexagon size={56} className="text-honey/30" />
+            <Hexagon size={56} className="text-monad-mist" />
           </motion.span>
           <motion.span
             className="pointer-events-none absolute bottom-[14%] left-[8%] hidden md:block"
@@ -127,8 +127,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
 
       <div className="container-hive relative flex flex-col items-center text-center">
         <Reveal>
-          <p className="eyebrow flex items-center gap-2 text-ink-3">
-            <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
+          <p className="rotulo">
             {t('tokenPage.hero.eyebrow')}
           </p>
         </Reveal>
@@ -136,7 +135,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
         <Reveal delay={0.05}>
           <h1 className="display-xl mt-6 text-ink">
             <span className="block">{t('tokenPage.hero.title1')}</span>
-            <span className="serif-accent block text-honey-deep">{t('tokenPage.hero.title2')}</span>
+            <span className="serif-accent block text-monad-mist">{t('tokenPage.hero.title2')}</span>
           </h1>
         </Reveal>
 
@@ -148,18 +147,18 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
 
         {/* Badges: estándar + red (Chain ID real de activeChain) */}
         <Reveal delay={0.15} className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <span className="rounded-full border border-line bg-paper px-4 py-2 font-mono text-[12px] font-medium text-ink-2">
+          <span className="chip">
             ERC-20
           </span>
-          <span className="chip-monad px-4 py-2">
+          <span className="chip bg-monad/20 text-monad-mist">
             {activeChain.name} · Chain ID {activeChain.id}
           </span>
         </Reveal>
 
         {/* Chip de contrato: copiar + MonadVision */}
         <Reveal delay={0.2} className="mt-4">
-          <div className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-line bg-paper px-4 py-2 font-mono text-[12px] text-ink-2 transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-honey">
-            <Hexagon size={14} className="fill-honey text-honey" aria-hidden />
+          <div className="btn btn-s btn-linea flex-wrap gap-x-2 gap-y-1 transition-[transform,border-color] hover:-translate-y-0.5">
+            <Hexagon size={14} className="fill-monad text-monad-mist" aria-hidden />
             <span className="font-semibold text-ink">
               {token.name ?? 'PANAL'} ({token.symbol ? `$${token.symbol}` : '$PANAL'})
             </span>
@@ -167,7 +166,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
             <button
               type="button"
               onClick={copy}
-              className="inline-flex items-center text-ink-3 transition-colors hover:text-honey-deep"
+              className="inline-flex items-center text-ink-3 transition-colors hover:text-monad-mist"
               aria-label={t('token.copy')}
             >
               {copied ? <Check size={12} className="text-olive" /> : <Copy size={12} />}
@@ -177,7 +176,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
               href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-honey-deep transition-colors hover:text-honey"
+              className="inline-flex items-center gap-0.5 text-monad-mist transition-colors hover:text-monad-mist"
             >
               MonadVision
               <ArrowUpRight size={11} aria-hidden />
@@ -186,21 +185,24 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
         </Reveal>
 
         {/* Stats 100 % on-chain */}
-        <Reveal delay={0.25} className="mt-14 flex flex-wrap items-start justify-center gap-x-14 gap-y-8">
+        <Reveal delay={0.25} className="mt-10 flex flex-wrap items-start justify-center gap-x-14 gap-y-6">
           {token.supply !== undefined ? (
             <StatBlock value={token.supply} label={t('tokenPage.hero.statSupply')} className="items-center" />
           ) : (
-            <span className="inline-flex flex-col items-center gap-1">
-              <Loader2 size={20} className="animate-spin text-ink-3" aria-hidden />
-              <span className="eyebrow text-ink-3">{t('tokenPage.hero.statSupply')}</span>
+            <span className="inline-flex flex-col items-center gap-2">
+              <span className="stat-number flex h-[1em] items-center">
+                <Loader2 size={20} className="animate-spin text-ink-3" aria-hidden />
+              </span>
+              <span className="text-[0.875rem] text-ink-3">{t('tokenPage.hero.statSupply')}</span>
             </span>
           )}
           <StatBlock value={token.decimals} label={t('tokenPage.hero.statDecimals')} className="items-center" durationMs={600} />
-          <div className="flex flex-col items-center gap-1">
-            <span className="font-display text-[2rem] font-bold leading-none tracking-[-0.02em] text-ink">
+          {/* Las cuatro cifras, del mismo tamaño: si no, cada rótulo cae a una altura. */}
+          <div className="flex flex-col items-center gap-2">
+            <span className="stat-number text-ink">
               ${token.symbol ?? 'PANAL'}
             </span>
-            <span className="eyebrow text-ink-3">{t('tokenPage.hero.statSymbol')}</span>
+            <span className="text-[0.875rem] text-ink-3">{t('tokenPage.hero.statSymbol')}</span>
           </div>
           <PrecioDelToken />
         </Reveal>
@@ -233,28 +235,26 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
     });
 
   return (
-    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-20 md:py-24">
+    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-20">
       <div className="glow-monad right-[15%] top-[-30%] h-[360px] w-[460px]" aria-hidden />
       <div className="container-hive relative flex flex-col items-center">
         <Reveal className="flex flex-col items-center text-center">
-          <p className="eyebrow text-coal-mute">{t('tokenPage.position.eyebrow')}</p>
+          <p className="rotulo">{t('tokenPage.position.eyebrow')}</p>
           <h2 className="display-l mt-4 max-w-2xl text-balance text-coal-text">
             <WordReveal>{t('tokenPage.position.title')}</WordReveal>
           </h2>
         </Reveal>
 
         <Reveal delay={0.1} className="mt-10 w-full max-w-3xl">
-          <div className="ring-glow-monad flex flex-col gap-5 rounded-2xl border border-monad/30 bg-coal-2 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+          <div className="tarjeta-violeta flex flex-col gap-5 p-5 md:flex-row md:items-center md:justify-between md:p-6">
             <div className="flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-monad/15">
-                <Wallet size={20} className="text-monad-mist" aria-hidden />
-              </span>
+              <Celda Icono={Wallet} tamano={48} className="shrink-0" />
               <div className="flex flex-col gap-1.5">
-                <p className="font-display text-[1.05rem] font-semibold text-coal-text">
+                <p className="titulo-ficha">
                   {connected ? t('tokenPage.position.balanceTitle') : t('tokenPage.position.connectTitle')}
                 </p>
                 {connected ? (
-                  <p className="font-mono text-[13px] text-coal-mute">
+                  <p className="text-[0.875rem] tabular-nums text-coal-mute">
                     {t('token.yourBalance')}:{' '}
                     <span className="text-[1.05rem] font-semibold text-monad-mist">
                       {token.balance !== undefined ? `${compact(token.balance)} $PANAL` : '…'}
@@ -271,13 +271,13 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+            <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col">
               {!connected && (
                 <button
                   type="button"
                   onClick={connect}
                   disabled={connecting}
-                  className="btn-monad inline-flex items-center justify-center gap-2 px-5 py-2.5 text-[0.875rem] font-semibold disabled:opacity-50"
+                  className="btn btn-miel"
                 >
                   {connecting ? t('nav.connecting') : t('nav.connect')}
                 </button>
@@ -286,7 +286,7 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
                 type="button"
                 onClick={addToWallet}
                 disabled={watching}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-coal-line px-5 py-2.5 text-[0.875rem] font-semibold text-coal-text transition-colors hover:border-monad hover:text-monad-mist disabled:opacity-50"
+                className="btn btn-linea"
               >
                 {watching ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} aria-hidden />}
                 {t('token.addToWallet')}
@@ -311,14 +311,14 @@ function UtilitySection() {
   ];
 
   return (
-    <section className="bg-paper py-20 md:py-28">
+    <section className="bg-paper py-14 md:py-20">
       <div className="container-hive flex flex-col items-center">
         <Reveal className="flex flex-col items-center text-center">
-          <p className="eyebrow text-ink-3">{t('tokenPage.utility.eyebrow')}</p>
+          <p className="rotulo">{t('tokenPage.utility.eyebrow')}</p>
           <h2 className="display-l mt-4 max-w-3xl text-balance text-ink">
             <WordReveal>
               {t('tokenPage.utility.title1')}{' '}
-              <em className="serif-accent text-honey-deep">{t('tokenPage.utility.title2')}</em>
+              <em className="serif-accent text-monad-mist">{t('tokenPage.utility.title2')}</em>
             </WordReveal>
           </h2>
           <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">
@@ -326,16 +326,14 @@ function UtilitySection() {
           </p>
         </Reveal>
 
-        <Reveal stagger className="mt-12 grid w-full grid-cols-1 gap-5 md:grid-cols-3">
+        <Reveal stagger className="mt-8 grid w-full grid-cols-1 gap-5 md:grid-cols-3">
           {cards.map((c) => (
             <article
               key={c.title}
-              className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-6 transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-honey"
+              className="tarjeta flex flex-col gap-3.5 p-6"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-honey/10">
-                <c.icon size={20} className="text-honey-deep" aria-hidden />
-              </span>
-              <h3 className="font-display text-[1.125rem] font-semibold text-ink">{c.title}</h3>
+              <Celda Icono={c.icon} tamano={48} />
+              <h3 className="titulo-ficha">{c.title}</h3>
               <p className="text-[0.9375rem] leading-[1.65] text-ink-2">{c.desc}</p>
             </article>
           ))}
@@ -352,12 +350,11 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
   const { t } = useTranslation();
 
   return (
-    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-20 md:py-28">
+    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-14 [--bajo:#0C0A12] md:py-20">
       <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-      <div className="glow-honey left-[10%] bottom-[-40%] h-[320px] w-[420px]" aria-hidden />
       <div className="container-hive relative flex flex-col items-center text-center">
         <Reveal>
-          <p className="eyebrow text-coal-mute">{t('tokenPage.supply.eyebrow')}</p>
+          <p className="rotulo">{t('tokenPage.supply.eyebrow')}</p>
         </Reveal>
         <Reveal delay={0.05}>
           <h2 className="display-l mt-4 max-w-2xl text-balance text-coal-text">
@@ -365,26 +362,26 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
           </h2>
         </Reveal>
 
-        <Reveal delay={0.1} className="mt-12 flex flex-col items-center gap-3">
-          <span className="font-display font-bold leading-none tracking-[-0.02em] text-honey" style={{ fontSize: 'clamp(2.75rem, 8vw, 5.5rem)' }}>
+        <Reveal delay={0.1} className="mt-8 flex flex-col items-center gap-3">
+          <span className="font-display font-bold leading-none tracking-[-0.02em] text-monad-mist" style={{ fontSize: 'clamp(2.75rem, 8vw, 5.5rem)' }}>
             {token.supply !== undefined ? full(token.supply) : '…'}
           </span>
-          <span className="eyebrow text-coal-mute">{t('tokenPage.supply.totalLabel')}</span>
+          <span className="rotulo">{t('tokenPage.supply.totalLabel')}</span>
           <a
             href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center gap-1.5 font-mono text-[12px] text-coal-mute transition-colors hover:text-monad-mist"
+            className="mt-1 text-center font-mono text-[12px] text-coal-mute transition-colors hover:text-monad-mist"
           >
             totalSupply() · {t('tokenPage.supply.onchainNote')}
-            <ArrowUpRight size={11} aria-hidden />
+            <ArrowUpRight size={11} className="ms-1.5 inline-block align-[-1px]" aria-hidden />
           </a>
         </Reveal>
 
         {/* Distribución: NO verificable on-chain sin indexador → nota honesta, sin gráfico */}
-        <Reveal delay={0.15} className="mt-12 w-full max-w-2xl">
-          <div className="rounded-2xl border border-coal-line bg-coal-2 p-6 text-left md:p-7">
-            <h3 className="font-display text-[1.05rem] font-semibold text-coal-text">
+        <Reveal delay={0.15} className="mt-8 w-full max-w-2xl">
+          <div className="tarjeta p-6 text-start md:p-7">
+            <h3 className="titulo-ficha">
               {t('tokenPage.supply.distributionTitle')}
             </h3>
             <p className="mt-2 text-[0.9375rem] leading-[1.65] text-coal-mute">
@@ -418,27 +415,27 @@ function GetSection() {
   ];
 
   return (
-    <section className="bg-paper py-20 md:py-28">
+    <section className="bg-paper py-14 md:py-20">
       <div className="container-hive flex flex-col items-center">
         <Reveal className="flex flex-col items-center text-center">
-          <p className="eyebrow text-ink-3">{t('tokenPage.get.eyebrow')}</p>
+          <p className="rotulo">{t('tokenPage.get.eyebrow')}</p>
           <h2 className="display-l mt-4 max-w-2xl text-balance text-ink">
             <WordReveal>{t('tokenPage.get.title')}</WordReveal>
           </h2>
         </Reveal>
 
-        <Reveal stagger className="mt-12 grid w-full max-w-4xl grid-cols-1 gap-5 md:grid-cols-2">
+        <Reveal stagger className="mt-8 grid w-full max-w-4xl grid-cols-1 gap-5 md:grid-cols-2">
           {cards.map((c) => (
             <Link
               key={c.title}
               to={c.to}
-              className="group flex flex-col gap-4 rounded-2xl border border-line bg-paper p-6 transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-honey md:p-7"
+              className="tarjeta tarjeta-viva group flex flex-col gap-3 p-6"
             >
-              <h3 className="font-display text-[1.125rem] font-semibold text-ink">{c.title}</h3>
+              <h3 className="titulo-ficha">{c.title}</h3>
               <p className="text-[0.9375rem] leading-[1.65] text-ink-2">{c.desc}</p>
-              <span className="mt-auto inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-honey-deep transition-colors group-hover:text-honey">
+              <span className="mt-auto inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-monad-mist transition-colors group-hover:text-monad-mist">
                 {c.cta}
-                <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+                <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
               </span>
             </Link>
           ))}
@@ -458,26 +455,26 @@ function GetSection() {
 function FinalCta() {
   const { t } = useTranslation();
   return (
-    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-24 md:py-32">
+    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-24">
       <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
       <div className="glow-monad left-[20%] top-[-20%] h-[420px] w-[520px]" aria-hidden />
       <div className="container-hive relative flex flex-col items-center text-center">
         <h2 className="display-l max-w-3xl text-balance text-coal-text">
           <WordReveal>
             {t('tokenPage.cta.title1')}{' '}
-            <em className="serif-accent text-honey">{t('tokenPage.cta.title2')}</em>
+            <em className="serif-accent text-monad-mist">{t('tokenPage.cta.title2')}</em>
           </WordReveal>
         </h2>
         <Reveal stagger className="mt-10 flex flex-wrap items-center justify-center gap-4">
           <Link
             to="/mercado?moneda=panal"
-            className="rounded-full bg-honey px-7 py-3.5 text-[0.9375rem] font-semibold text-ink transition-colors hover:bg-honey-deep hover:text-paper"
+            className="btn btn-l btn-miel"
           >
             {t('tokenPage.cta.market')}
           </Link>
           <Link
             to="/dashboard"
-            className="rounded-full border border-coal-line px-7 py-3.5 text-[0.9375rem] font-semibold text-coal-text transition-colors hover:border-monad hover:text-monad-mist"
+            className="btn btn-l btn-linea"
           >
             {t('tokenPage.cta.dashboard')}
           </Link>
@@ -495,13 +492,13 @@ function PrecioDelToken() {
   if (!esFresco(precios?.panal, ahora) || !precios?.panalEnMon) return null;
   return (
     <div
-      className="flex flex-col items-center gap-1"
+      className="flex flex-col items-center gap-2"
       title={t('dolares.hace', { segundos: Math.max(0, ahora - precios.panal.actualizado), fuente: 'nad.fun · Pyth' })}
     >
-      <span className="font-display text-[2rem] font-bold leading-none tracking-[-0.02em] text-ink">
+      <span className="stat-number text-ink">
         {formatearDolares(precios.panal.valor)}
       </span>
-      <span className="eyebrow text-ink-3">
+      <span className="text-[0.875rem] text-ink-3">
         {t('tokenPage.hero.statPrice', { mon: precios.panalEnMon.valor.toPrecision(3) })}
       </span>
     </div>

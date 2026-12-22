@@ -15,7 +15,7 @@ export default function RatingStars({ rating, size = 14, className }: RatingStar
     <span
       className={cn('relative inline-flex align-middle', className)}
       role="img"
-      aria-label={`${rating.toFixed(1)} de 5 estrellas`}
+      aria-label={`${rating.toFixed(1)} / 5`}
     >
       <span className="flex gap-0.5">
         {stars.map((i) => (

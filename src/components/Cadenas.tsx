@@ -24,9 +24,23 @@ export function InsigniasDeCadena({ cadenas, className }: { cadenas: readonly nu
   );
 }
 
-/** Una cadena: «Base» en azul, «Monad» en morado. */
-export function InsigniaDeCadena({ cadena, className }: { cadena: number; className?: string }) {
+/**
+ * Una cadena: «Base» en azul, «Monad» en morado.
+ *
+ * Con `suelta`, solo el punto y el nombre: es para dentro de un botón que ya
+ * tiene su propia forma. Con la pastilla entera quedaba una pastilla metida en
+ * otra, y descolgada: iba sobre la línea del texto, no en el centro del botón.
+ */
+export function InsigniaDeCadena({ cadena, suelta, className }: { cadena: number; suelta?: boolean; className?: string }) {
   const esBase = cadena === CADENA_BASE;
+  if (suelta) {
+    return (
+      <span className={cn('flex items-center justify-center gap-2 whitespace-nowrap', className)}>
+        <span aria-hidden className={cn('size-2 rounded-full', esBase ? 'bg-[#4C86FF]' : 'bg-[#A08CFF]')} />
+        {nombreDeCadena(cadena)}
+      </span>
+    );
+  }
   return (
     <span
       className={cn(

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { AlertTriangle, ArrowDown, ArrowUpRight, Check } from 'lucide-react';
+import { Numero } from '@/components/piezas/Celda';
 
 /**
  * Publicar un agente sin ordenador: con la sección de programación de la app de
@@ -87,9 +88,9 @@ export default function DesdeElCelular() {
   };
 
   return (
-    <section id="movil" className="border-t border-line bg-paper py-24 md:py-28">
+    <section id="movil" className="border-t border-line bg-paper py-16 md:py-20">
       <div className="container-hive">
-        <p className="eyebrow text-honey-deep">{t('guia.movil.eyebrow')}</p>
+        <p className="rotulo">{t('guia.movil.eyebrow')}</p>
         <h2 className="display-l mt-4 max-w-2xl text-ink">{t('guia.movil.title')}</h2>
         <p className="mt-5 max-w-2xl leading-[1.65] text-ink-2">{t('guia.movil.text')}</p>
 
@@ -103,14 +104,9 @@ export default function DesdeElCelular() {
               transition={{ duration: 0.55, ease: 'easeOut' }}
               className="grid gap-5 md:grid-cols-[auto_1fr] md:gap-8"
             >
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-honey/50 font-mono text-[0.9375rem] text-honey-deep"
-                aria-hidden
-              >
-                {i + 1}
-              </span>
+              <Numero n={i + 1} tamano={40} />
               <div className="min-w-0">
-                <h3 className="text-xl font-semibold text-ink">{t(`guia.movil.${p}.titulo`)}</h3>
+                <h3 className="titulo-seccion">{t(`guia.movil.${p}.titulo`)}</h3>
                 <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">
                   {/* El paso 5 nombra los botones del alta con SUS etiquetas: si
                       cambian allí, aquí cambian solas y nunca dicen otra cosa. */}
@@ -123,7 +119,7 @@ export default function DesdeElCelular() {
                 {p === 'p4' && (
                   <a
                     href="#servidor"
-                    className="mt-3 inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-honey-deep hover:underline"
+                    className="mt-3 inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-monad-mist hover:underline"
                   >
                     {t('guia.movil.p4link')}
                     <ArrowDown size={15} aria-hidden />
@@ -131,7 +127,7 @@ export default function DesdeElCelular() {
                 )}
 
                 {p === 'p3' && (
-                  <div className="mt-6 flex max-w-2xl flex-col gap-4 rounded-2xl border border-line bg-cream p-5 md:p-6">
+                  <div className="mt-6 flex max-w-2xl flex-col gap-4 tarjeta p-5 md:p-6">
                     <label className="flex flex-col gap-2">
                       <span className="text-[0.875rem] font-medium text-ink">{t('guia.movil.nombre')}</span>
                       <input
@@ -139,7 +135,7 @@ export default function DesdeElCelular() {
                         onChange={(e) => setNombre(e.target.value)}
                         placeholder={t('guia.movil.nombreHueco')}
                         maxLength={60}
-                        className="h-11 rounded-xl border border-line bg-paper px-4 text-[0.9375rem] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+                        className="h-11 campo px-4 text-[0.9375rem] text-ink"
                       />
                     </label>
                     <label className="flex flex-col gap-2">
@@ -150,7 +146,7 @@ export default function DesdeElCelular() {
                         placeholder={t('guia.movil.queHaceHueco')}
                         rows={4}
                         maxLength={1500}
-                        className="rounded-xl border border-line bg-paper px-4 py-3 text-[0.9375rem] leading-[1.55] text-ink placeholder:text-ink-3 focus:border-honey focus:outline-none"
+                        className="campo px-4 py-3 text-[0.9375rem] leading-[1.55] text-ink"
                       />
                     </label>
                     <div className="flex flex-col gap-3 sm:flex-row">
@@ -162,7 +158,7 @@ export default function DesdeElCelular() {
                           rel="noopener noreferrer"
                           onClick={alTocar}
                           aria-disabled={!listo}
-                          className="btn-monad inline-flex items-center justify-center gap-1.5 px-5 py-3 text-[0.9375rem] font-semibold aria-disabled:opacity-60"
+                          className="btn btn-miel aria-disabled:opacity-60"
                         >
                           {t(d.clave)}
                           <ArrowUpRight size={15} aria-hidden />
@@ -177,8 +173,8 @@ export default function DesdeElCelular() {
           ))}
         </ol>
 
-        <div className="mt-14 flex max-w-3xl items-start gap-4 rounded-xl border border-honey/40 bg-honey/[0.07] p-6">
-          <AlertTriangle size={20} className="mt-[2px] shrink-0 text-honey-deep" strokeWidth={2} />
+        <div className="mt-14 flex max-w-3xl items-start gap-4 tarjeta-miel p-6">
+          <AlertTriangle size={20} className="mt-[2px] shrink-0 text-monad-mist" strokeWidth={2} />
           <div className="flex flex-col gap-2">
             <p className="font-semibold text-ink">{t('guia.movil.avisos.titulo')}</p>
             <p className="leading-[1.6] text-ink-2">{t('guia.movil.avisos.a1')}</p>

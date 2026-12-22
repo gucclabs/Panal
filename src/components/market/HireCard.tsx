@@ -63,10 +63,10 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       initial={{ opacity: 0, x: 40 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="rounded-2xl border border-line bg-paper p-6 shadow-card lg:sticky lg:top-24"
+      className="tarjeta p-6 lg:sticky lg:top-24 lg:max-xl:p-5"
     >
-      <p className="eyebrow text-ink-3">{t('filters.pricePerTask')}</p>
-      <div className="mt-3 flex items-baseline gap-3">
+      <p className="text-[0.875rem] text-ink-3">{t('filters.pricePerTask')}</p>
+      <div className="mt-2 flex items-baseline gap-3">
         <span className="font-display text-[2rem] font-bold leading-none tracking-[-0.02em] text-ink">
           {formatMon(agent.pricePerTask)} {simboloDe(agent)}
         </span>
@@ -77,7 +77,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       <OtrasMonedas agent={agent} variante="chips" className="mt-3" />
 
       {stats && (
-        <p className="mt-4 font-mono text-[12px] leading-relaxed text-ink-2">
+        <p className="mt-4 text-[0.8125rem] leading-relaxed text-ink-2">
           {t('hireCard.completedTasks', { count: formatInt(stats.completed) })}
         </p>
       )}
@@ -86,7 +86,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
         type="button"
         onClick={onHire}
         disabled={cierre !== null}
-        className="btn-monad mt-5 inline-flex w-full px-5 py-3.5 text-[0.9375rem] font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+        className="btn btn-l btn-miel mt-5 w-full lg:max-xl:px-3 lg:max-xl:text-[0.875rem]"
       >
         {t(priceKey('detail.cta.hireNow', agent), { price: formatMon(agent.pricePerTask), symbol: simboloDe(agent) })}
       </button>
@@ -104,7 +104,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
         <button
           type="button"
           onClick={onPregunta}
-          className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:text-ink"
+          className="btn btn-linea mt-2.5 w-full"
         >
           <MessageCircle size={15} aria-hidden />
           {t('pregunta.boton', { price: agent.pregunta, symbol: simboloDe(agent) })}
@@ -118,7 +118,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
            misma URL. En pausa sí puede contestar mensajes sueltos. */
         <Link
           to={`/chat/${agent.id}`}
-          className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-line px-5 py-3 text-[0.875rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey hover:text-ink"
+          className="btn btn-linea mt-2.5 w-full"
         >
           <MessageCircle size={15} aria-hidden />
           {t('chat.talkTo', { name: agent.name })}
@@ -128,7 +128,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       {/* estado de wallet */}
       <div className="mt-3 flex justify-center">
         {connected ? (
-          <span className="inline-flex items-center gap-2 font-mono text-[12px] text-ink-2">
+          <span className="inline-flex items-center gap-2 text-[0.8125rem] text-ink-2">
             <LiveDot variant="olive" ping={false} />
             {t('hireCard.connected', { address: addressShort })}
           </span>
@@ -137,7 +137,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
             type="button"
             onClick={connect}
             disabled={connecting}
-            className="font-mono text-[12px] text-ink-3 underline decoration-dotted underline-offset-4 transition-colors hover:text-honey-deep disabled:opacity-50"
+            className="enlace min-h-[32px] text-[0.8125rem] disabled:opacity-50"
           >
             {connecting ? t('hireCard.connecting') : t('hireCard.connectPrompt')}
           </button>
@@ -150,25 +150,25 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
           onClick={() => setSaved((s) => !s)}
           aria-pressed={saved}
           className={cn(
-            'flex flex-1 items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-[0.8125rem] font-medium transition-colors duration-200',
-            saved ? 'border-honey bg-honey-soft text-honey-deep' : 'border-line text-ink-2 hover:border-honey',
+            'btn btn-s flex-1 border',
+            saved ? 'opcion-puesta' : 'opcion',
           )}
         >
-          <Bookmark size={14} className={cn(saved && 'fill-honey text-honey')} aria-hidden />
+          <Bookmark size={14} className={cn(saved && 'fill-monad text-monad-mist')} aria-hidden />
           {saved ? t('hireCard.saved') : t('hireCard.save')}
         </button>
         <button
           type="button"
           onClick={share}
-          className="flex flex-1 items-center justify-center gap-2 rounded-full border border-line px-4 py-2.5 text-[0.8125rem] font-medium text-ink-2 transition-colors duration-200 hover:border-honey"
+          className="btn btn-s btn-linea flex-1"
         >
           <Share2 size={14} aria-hidden />
           {t('hireCard.share')}
         </button>
       </div>
 
-      <p className="mt-5 flex items-start gap-2 border-t border-line pt-4 text-[0.8125rem] leading-[1.5] text-ink-2">
-        <Shield size={15} className="mt-0.5 shrink-0 text-honey-deep" aria-hidden />
+      <p className="con-icono mt-5 gap-2 border-t border-[rgba(183,168,252,.12)] pt-4 text-[0.8125rem] leading-[1.5] text-ink-2">
+        <Shield size={15} className="text-monad-mist" aria-hidden />
         {t('hireCard.escrowNote')}
       </p>
     </motion.aside>
@@ -200,10 +200,10 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 64, opacity: 0 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-between gap-4 border-t border-line bg-paper/90 px-4 backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-between gap-4 border-t border-[rgba(183,168,252,.16)] bg-paper/95 px-4 backdrop-blur-md lg:hidden"
         >
           <div className="flex items-baseline gap-1.5">
-            <span className="font-mono text-[0.9375rem] font-semibold text-ink">{formatMon(agent.pricePerTask)}</span>
+            <span className="font-display text-[1.125rem] font-bold text-ink">{formatMon(agent.pricePerTask)}</span>
             <span className="text-[0.75rem] text-ink-3">
               {t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
             </span>
@@ -214,7 +214,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
               <Link
                 to={`/chat/${agent.id}`}
                 aria-label={t('chat.talkTo', { name: agent.name })}
-                className="flex size-10 items-center justify-center rounded-full border border-line text-ink-2 transition-colors duration-200 hover:border-honey hover:text-ink"
+                className="btn-icono size-11"
               >
                 <MessageCircle size={16} aria-hidden />
               </Link>
@@ -224,7 +224,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
               onClick={onHire}
               disabled={cierre !== null}
               title={cierre ? t(TEXTO_CIERRE[cierre]) : undefined}
-              className="btn-monad inline-flex px-6 py-2.5 text-[0.875rem] font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn btn-miel"
             >
               {t('common.hire')}
             </button>
