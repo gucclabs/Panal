@@ -13,6 +13,7 @@ import { isOnchainAgent, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import { useNiveles } from '@/hooks/useNiveles';
 import { fechaCorta, regaloAbierto } from '@/lib/chat';
+import { Dinero } from '@/components/piezas/Pinta';
 
 export interface ServicesTabProps {
   agent: Agent;
@@ -206,7 +207,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
           </div>
           <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-center">
             <span className="text-[1.0625rem] font-bold tabular-nums text-ink sm:text-end">
-              {c.precio} {c.simbolo}
+              <Dinero cantidad={c.precio} simbolo={c.simbolo} cadena={agent.cadena} />
               {c.wei !== undefined && <Dolares cantidad={c.wei} moneda={c.simbolo} className="block font-sans text-[0.75rem] font-normal" />}
             </span>
             {c.chat ? (

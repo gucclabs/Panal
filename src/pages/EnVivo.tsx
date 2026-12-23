@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
 import { ArrowRight, Play, X } from 'lucide-react';
@@ -9,12 +9,13 @@ import type { StreamFilter } from '@/components/live/StreamControls';
 import SwarmCanvas from '@/components/live/SwarmCanvas';
 import { useLiveStream } from '@/components/live/useLiveStream';
 import { useNetworkStats } from '@/hooks/useNetworkStats';
-import { usePanalAgents } from '@/hooks/usePanalAgents';
+import { marcaDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import { useAhora } from '@/hooks/useAhora';
 import type { StreamEntry } from '@/components/live/useLiveStream';
-import { enElMercado, formatMon } from '@/data/agents';
+import { enElMercado, formatMon, type Agent } from '@/data/agents';
 import { timeAgo, truncateHash } from '@/data/events';
 import { useTopTasks } from '@/hooks/useTopTasks';
+import { useIndexStats, type DayStats } from '@/lib/indexer';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { currencySymbol, enUnidades } from '@/contracts/config';
 import type { LiveEvent } from '@/data/events';
@@ -25,8 +26,11 @@ import { numeroVisible } from '@/lib/escrow';
 import Cifra from '@/components/piezas/Cifra';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
-import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
+import Cuadro, { Dias, type TonoDeCuadro } from '@/components/piezas/Cuadro';
+import HexAvatar from '@/components/HexAvatar';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
+import { Dinero } from '@/components/piezas/Pinta';
+import Frase from '@/components/piezas/Frase';
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -96,12 +100,17 @@ function LiveStat({
   suffix,
   label,
   pieza,
+  tono,
+  abajo,
 }: {
   base: number | null;
   decimals?: number;
   suffix?: string;
   label: string;
   pieza: NombreDePieza;
+  tono: TonoDeCuadro;
+  /** Lo que explica la cifra: su último mes, o quiénes son. */
+  abajo?: ReactNode;
 }) {
   const reduced = usePrefersReduced();
   const base = dato ?? 0;
@@ -137,11 +146,74 @@ function LiveStat({
   });
 
   return (
-    <Losa pieza={pieza} anchoPiezaMovil={76} className="max-[399px]:p-4 md:p-6" pie={<NombreDeCifra>{label}</NombreDeCifra>}>
+    <Cuadro tono={tono} pieza={pieza} nombre={label} abajo={abajo}>
       <Cifra mide={formato.format(base)} unidad={dato === null ? undefined : suffix}>
         {dato === null ? '—' : formato.format(reduced ? base : display)}
       </Cifra>
-    </Losa>
+    </Cuadro>
+  );
+}
+
+/**
+ * El último mes de la red, día a día, para los dos cuadros que miden la última
+ * hora: un «0» de ahora mismo no dice que aquí no pase nada. Sale del mismo
+ * índice que las cifras de la portada.
+ */
+function useUltimoMes() {
+  const { t, i18n } = useTranslation();
+  const { stats } = useIndexStats();
+  return useMemo(() => {
+    const ultimos = stats?.daily30;
+    if (!ultimos?.length) return null;
+    const dia = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const serie = (valor: (d: DayStats) => number, escribe: (n: number) => string) => {
+      const dias = ultimos.map((d) => {
+        const n = valor(d);
+        return { dia: dia.format(new Date(`${d.date}T00:00:00Z`)), valor: n, dato: escribe(n) };
+      });
+      return { dias, resumen: t('livePage.en30', { n: escribe(dias.reduce((acc, d) => acc + d.valor, 0)) }) };
+    };
+    const entero = new Intl.NumberFormat(i18n.language);
+    const conDos = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+    return {
+      eventos: serie((d) => d.events, (n) => entero.format(n)),
+      mon: serie((d) => enUnidades(BigInt(d.monMoved ?? '0'), null), (n) => `${conDos.format(n)} MON`),
+    };
+  }, [stats, t, i18n.language]);
+}
+
+/** Quiénes son los que están en línea: sus caras, cada una con su ficha, y cuántos quedan. */
+function Caras({ quienes }: { quienes: Agent[] }) {
+  const { t, i18n } = useTranslation();
+  if (quienes.length === 0) return null;
+  // En media pantalla de un teléfono caben tres; en un cuadro ancho, seis.
+  const resto = (caben: number) => quienes.length - caben;
+  return (
+    <div className="flex flex-wrap items-center gap-y-1">
+      {quienes.slice(0, 6).map((a, i) => (
+        <Link
+          key={a.id}
+          to={`/agente/${a.id}`}
+          title={a.name}
+          className={cn('-me-2 transition-transform duration-200 hover:z-10 hover:-translate-y-1 md:-me-2.5', i > 2 && 'max-lg:hidden')}
+        >
+          <HexAvatar seed={a.wallet} size={38} logo={marcaDe(a).logo} alt={a.name} />
+        </Link>
+      ))}
+      {[3, 6].map(
+        (caben) =>
+          resto(caben) > 0 && (
+            <Link
+              key={caben}
+              to="/mercado"
+              aria-label={t('chat.inbox.browse')}
+              className={cn('ms-3 text-[0.875rem] font-semibold tabular-nums hover:text-ink', caben === 3 ? 'lg:hidden' : 'max-lg:hidden')}
+            >
+              <bdi dir="ltr">+{resto(caben).toLocaleString(i18n.language)}</bdi>
+            </Link>
+          ),
+      )}
+    </div>
   );
 }
 
@@ -288,7 +360,7 @@ function BigContracts() {
     <section className="bg-cream">
       <div className="container-hive py-16 md:py-24">
         <p className="rotulo">{t('livePage.bigEyebrow')}</p>
-        <h2 className="display-m mt-4 max-w-[20ch]">{t('livePage.bigTitle')}</h2>
+        <h2 className="display-m mt-4 max-w-[20ch]"><Frase texto={t('livePage.bigTitle')} /></h2>
 
         {isLoading || !topTasks || topTasks.length === 0 ? (
           <div className="mt-8 flex flex-col items-center gap-3 tarjeta px-6 py-10 text-center">
@@ -316,14 +388,14 @@ function BigContracts() {
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-2">
                       {truncateHash(c.client)}
-                      <ArrowRight size={13} className="rtl:-scale-x-100" aria-hidden />
+                      <ArrowRight size={13} className="text-honey rtl:-scale-x-100" aria-hidden />
                       {truncateHash(c.worker)}
                       <span aria-hidden>·</span>
                       {hace}
                     </span>
                   </span>
-                  <span className="text-[1.1875rem] font-bold tracking-[-0.015em] text-ink">
-                    {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
+                  <span className="text-[1.1875rem] font-bold tracking-[-0.015em]">
+                    <Dinero cantidad={formatMon(enUnidades(c.amountWei, c.currency), 2)} simbolo={currencySymbol(c.currency)} />
                   </span>
                 </motion.li>
               );
@@ -358,8 +430,9 @@ export default function EnVivo() {
   const agentes = useMemo(() => todosLosAgentes.filter(enElMercado), [todosLosAgentes]);
   // Las personas aparte: un programa y una persona no son lo mismo, y
   // contarlas juntas como «agentes» las escondía.
-  const enLinea = cargandoAgentes ? null : agentes.filter((a) => a.status === 'en-linea' && a.type !== 'humano').length;
-  const personasEnLinea = cargandoAgentes ? null : agentes.filter((a) => a.status === 'en-linea' && a.type === 'humano').length;
+  const enLinea = useMemo(() => agentes.filter((a) => a.status === 'en-linea' && a.type !== 'humano'), [agentes]);
+  const personasEnLinea = useMemo(() => agentes.filter((a) => a.status === 'en-linea' && a.type === 'humano'), [agentes]);
+  const mes = useUltimoMes();
   const [filter, setFilter] = useState<StreamFilter>('todo');
   const [onlyA2A, setOnlyA2A] = useState(false);
   const [hoverEvent, setHoverEvent] = useState<LiveEvent | null>(null);
@@ -433,10 +506,10 @@ export default function EnVivo() {
           <p className="bajada mt-4 max-w-xl">{t('livePage.sub')}</p>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <LiveStat pieza="red" base={netStats.eventsPerMin} decimals={1} label={t('livePage.statEvents')} />
-          <LiveStat pieza="moneda" base={netStats.movedPerMin} decimals={2} suffix="MON" label={t('livePage.statMoved')} />
-          <LiveStat pieza="agente" base={enLinea} label={t('livePage.statAgents')} />
-          <LiveStat pieza="persona" base={personasEnLinea} label={t('livePage.statPeople')} />
+          <LiveStat tono="monad" pieza="red" base={netStats.eventsPerMin} decimals={1} label={t('livePage.statEvents')} abajo={mes && <Dias {...mes.eventos} />} />
+          <LiveStat tono="lila" pieza="moneda" base={netStats.movedPerMin} decimals={2} suffix="MON" label={t('livePage.statMoved')} abajo={mes && <Dias {...mes.mon} />} />
+          <LiveStat tono="uva" pieza="agente" base={cargandoAgentes ? null : enLinea.length} label={t('livePage.statAgents')} abajo={<Caras quienes={enLinea} />} />
+          <LiveStat tono="fucsia" pieza="persona" base={cargandoAgentes ? null : personasEnLinea.length} label={t('livePage.statPeople')} abajo={<Caras quienes={personasEnLinea} />} />
         </div>
       </section>
 

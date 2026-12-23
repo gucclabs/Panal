@@ -8,6 +8,8 @@ export interface StatBlockProps {
   value: number;
   decimals?: number;
   suffix?: string;
+  /** La red de la moneda de `suffix`. */
+  cadena?: number | null;
   prefix?: string;
   /** Su nombre. Se deja fuera cuando va en el `pie` de una losa, al lado del dibujo. */
   label?: string;
@@ -21,13 +23,14 @@ export interface StatBlockProps {
 }
 
 /**
- * Una cifra en miel con su unidad en blanco, y su nombre: cuenta al aparecer (1,4 s).
+ * Una cifra en miel con su unidad, y su nombre: cuenta al aparecer (1,4 s).
  * El número se escribe en el idioma de la página: 2.5 en inglés, 2,5 en español.
  */
 export default function StatBlock({
   value,
   decimals = 0,
   suffix,
+  cadena,
   prefix,
   label,
   className,
@@ -83,7 +86,7 @@ export default function StatBlock({
 
   return (
     <div ref={ref} className={cn('flex flex-col gap-2', className)}>
-      <Cifra mide={final} encoge={encoge} unidad={suffix}>
+      <Cifra mide={final} encoge={encoge} unidad={suffix} cadena={cadena}>
         {`${prefix ?? ''}${formato.format(reduced ? value : shown)}`}
       </Cifra>
       {label && <NombreDeCifra className="mt-auto">{label}</NombreDeCifra>}

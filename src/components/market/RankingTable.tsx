@@ -9,6 +9,8 @@ import { marcaDe, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe } from '@/hooks/useCierre';
 import type { Agent } from '@/data/agents';
 import { CATEGORY_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
+import { Dinero } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 export interface RankingTableProps {
   agents: Agent[];
@@ -97,7 +99,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                 </span>
               </TableCell>
               <TableCell>
-                <span className="flex items-center gap-1 text-[0.875rem] tabular-nums text-ink">
+                <span className="flex items-center gap-1 text-[0.875rem] font-bold tabular-nums text-honey">
                   {/* Sin reseñas no hay nota: un «0,0» junto a una estrella se lee como la peor. */}
                   <Star size={13} className={agent.reviews > 0 ? 'fill-honey text-honey' : 'fill-line text-line'} strokeWidth={0} aria-hidden />
                   {agent.reviews > 0 ? formatRating(agent.rating) : '—'}
@@ -110,10 +112,10 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                 {/* Con formatInt, un volumen de 0,029 MON se redondeaba a "0":
                     la columna daba cero tanto al que cobra en $PANAL como al
                     que lleva poco en MON. */}
-                {formatMon(agent.totalEarned)} {simboloDe(agent)}
+                <Dinero cantidad={formatMon(agent.totalEarned)} simbolo={simboloDe(agent)} cadena={agent.cadena} claseNumero="font-semibold" />
                 {agent.earnedOthers?.map((o) => (
                   <span key={o.symbol} className="block text-ink-3">
-                    + {formatMon(o.amount)} {o.symbol}
+                    + {formatMon(o.amount)} <span className={tintaDeMoneda(o.symbol, agent.cadena)}>{o.symbol}</span>
                   </span>
                 ))}
               </TableCell>

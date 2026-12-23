@@ -16,6 +16,7 @@ import { V2_5_ENABLED } from '@/contracts/config';
 import { ESCROW_AUTO_RELEASE_H, PROTOCOL_FEE } from '@/data/protocol';
 import { numero } from '@/lib/numeros';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
+import { Dinero } from '@/components/piezas/Pinta';
 
 /** Insignias hexagonales del agente (agente.md Tab Resumen, columna lateral). */
 export function InsigniasCard({ agent }: { agent: Agent }) {
@@ -126,10 +127,12 @@ export function SimilarAgentsCard({ agent }: { agent: Agent }) {
               <span className="block truncate text-[0.875rem] font-medium text-ink">{a.name}</span>
               <span className="inline-flex items-center gap-1 text-[0.75rem] text-ink-3">
                 <Star size={12} strokeWidth={0} className={a.reviews > 0 ? 'fill-honey' : 'fill-line'} aria-hidden />
-                {a.reviews > 0 && formatRating(a.rating)}
+                {a.reviews > 0 && <span className="font-semibold text-honey">{formatRating(a.rating)}</span>}
               </span>
             </span>
-            <span className="text-[0.8125rem] font-semibold tabular-nums text-ink-2">{formatMon(a.pricePerTask)} {simboloDe(a)}</span>
+            <span className="text-[0.8125rem] font-semibold tabular-nums">
+              <Dinero cantidad={formatMon(a.pricePerTask)} simbolo={simboloDe(a)} cadena={a.cadena} />
+            </span>
           </Link>
         ))}
       </div>

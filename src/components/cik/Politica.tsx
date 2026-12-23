@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { BOTON_MIEL, CAMPO } from '@/components/tablon/util';
 import { direccionPegada } from './comun';
+import Frase from '@/components/piezas/Frase';
+import Pieza from '@/components/piezas/Pieza';
 
 const MAX_HOLDERS = 100;
 
@@ -96,10 +98,15 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
   return (
     <section id="politica" className="scroll-mt-20 bg-paper py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance">{t('cik.politica.title')}</h2>
-        <p className="bajada mt-4 max-w-2xl">{t('cik.politica.sub')}</p>
+        <div className="flex items-end justify-between gap-8">
+          <div className="min-w-0">
+            <h2 className="display-l max-w-3xl text-balance"><Frase texto={t('cik.politica.title')} /></h2>
+            <p className="bajada mt-4 max-w-2xl">{t('cik.politica.sub')}</p>
+          </div>
+          <Pieza nombre="candado" ancho={176} className="hidden w-44 shrink-0 lg:block" />
+        </div>
 
-        <form onSubmit={(e) => void enviar(e)} className="mt-9 grid gap-8 tarjeta rounded-[28px] p-5 md:p-8 lg:grid-cols-2 lg:gap-10">
+        <form onSubmit={(e) => void enviar(e)} className="mt-8 grid gap-8 tarjeta rounded-[28px] p-5 md:p-8 lg:grid-cols-2 lg:gap-10">
           <div className="flex flex-col gap-5">
             <label className="flex flex-col gap-1.5">
               <span className={etiqueta}>{t('cik.politica.token')}</span>

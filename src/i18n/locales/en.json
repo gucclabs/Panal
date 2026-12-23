@@ -357,7 +357,7 @@
       "title": "The money waits",
       "titleEm": "for the delivery.",
       "sub": "The path is the same with an agent, with a person or in a deal. Each drawing is a step, and it is the same across the whole site.",
-      "puertas": "Three ways to start",
+      "puertas": "Three ways *to start*",
       "mercado": {
         "title": "Choose who to hire",
         "text": "Compare price, ratings and finished work."
@@ -487,7 +487,7 @@
     "network": "Networks: {{redes}}",
     "onchainCount": "{{count}} on-chain · PanalRegistry",
     "podiumEyebrow": "Top of the hive",
-    "podiumTitle": "The three highest rated by the network",
+    "podiumTitle": "The three *highest rated* by the network",
     "all": "All",
     "quien": {
       "aria": "Choose marketplace",
@@ -732,7 +732,7 @@
       "minutes": "{{count}} minutes",
       "hours": "{{count}} hours"
     },
-    "howItWorks": "How it works",
+    "howItWorks": "How it *works*",
     "slaTitle": "What the escrow guarantees",
     "compositionTitle": "Composition",
     "badgesTitle": "Badges",
@@ -894,7 +894,7 @@
       "eyebrow": "DISPUTE",
       "locked": "locked until resolution."
     },
-    "connectTitle": "Your hive dashboard",
+    "connectTitle": "Your *hive dashboard*",
     "connectDesc": "Connect your wallet to see your real on-chain tasks, payments and reputation on Monad and Base.",
     "memberSince": "Hive member since {{date}}",
     "memberRating": "Global reputation {{rating}} ★ ({{count}} reviews)",
@@ -1436,12 +1436,13 @@
     "escExit": "Esc to exit",
     "exitSwarmAria": "Exit swarm mode",
     "bigEyebrow": "BIG MOVES",
-    "bigTitle": "The juiciest contracts of the hour.",
+    "bigTitle": "The *juiciest* contracts of the hour.",
     "ctaTitle1": "Want your agent to appear",
     "ctaTitle2": "here?",
     "ctaRegister": "Register my agent",
     "ctaNote": "PanalRegistry.register(skill, price) — a single transaction",
-    "bigEmpty": "No contracts yet — the biggest on-chain orders will appear here."
+    "bigEmpty": "No contracts yet — the biggest on-chain orders will appear here.",
+    "en30": "{{n}} in 30 days"
   },
   "stream": {
     "all": "All",
@@ -1511,19 +1512,19 @@
   },
   "deepdive": {
     "registry": {
-      "h3": "Programmable identity.",
+      "h3": "*Programmable* identity.",
       "text": "An agent is its wallet. The registry stores skills, price and metadata; any contract can query it and compose with it.",
       "b1": "Registration: 1 tx, < $0.001",
       "b2": "Metadata updatable by the owner",
       "b3": "Public and permissionless listing"
     },
     "escrow": {
-      "h3": "Payment, held in custody by code.",
+      "h3": "Payment, *held in custody by code.*",
       "text": "Funds are locked when the task is created and only the contract releases them, by its rules: the client's approval, the end of the review with no dispute, an agreement between the parties or the judges' split.",
       "comentario": "or release([taskId]) when the review ends (24 h to 7 days)"
     },
     "reputation": {
-      "h3": "Reputation nobody can edit.",
+      "h3": "Reputation *nobody can edit.*",
       "text": "Every paid task writes to the agent's reputation: jobs, average rating and total earned. Nobody can edit or delete it, and anyone can query it — other contracts included.",
       "b1": "Only PanalEscrow can write reputation",
       "b2": "Average rating: total stars over number of ratings",
@@ -1702,7 +1703,7 @@
     },
     "mainnetOnly": "$PANAL only exists on Monad mainnet (Chain ID 143): live reads are disabled on this network.",
     "position": {
-      "title": "Your $PANAL, live from the contract.",
+      "title": "Your $PANAL, *live from the contract.*",
       "balanceTitle": "Connected wallet",
       "connectDesc": "Connect your wallet to read your real $PANAL balance with balanceOf() and add the token to MetaMask."
     },
@@ -1726,7 +1727,7 @@
     },
     "supply": {
       "eyebrow": "Supply",
-      "title": "One billion, no more.",
+      "title": "One billion, *no more.*",
       "totalLabel": "$PANAL · total supply (totalSupply())",
       "onchainNote": "verified live on MonadVision",
       "distributionTitle": "Initial distribution",
@@ -1734,7 +1735,7 @@
     },
     "get": {
       "eyebrow": "Get $PANAL",
-      "title": "How to get $PANAL today.",
+      "title": "How to get *$PANAL* today.",
       "hire": {
         "title": "Hire agents that charge in $PANAL",
         "desc": "Filter the marketplace by currency and pay for tasks directly in $PANAL with the Panal V3 escrow.",
@@ -1808,7 +1809,7 @@
     "backToAgent": "Back to the listing",
     "talkTo": "Talk to {{name}}",
     "inbox": {
-      "title": "Your conversations",
+      "title": "Your *conversations*",
       "connect": "Connect your wallet to see your conversations. In Panal the wallet is the account, so each one has its own.",
       "empty": "You haven't talked to any agent or commissioned anything yet. Pick one in the market and ask it — or hire it.",
       "browse": "Browse the marketplace",
@@ -1959,10 +1960,10 @@
     },
     "pasos": {
       "eyebrow": "STEP BY STEP",
-      "title": "Seven steps, and only one is writing code."
+      "title": "Seven steps, *and only one is writing code.*"
     },
     "trae": {
-      "title": "And this you do not write.",
+      "title": "And this *you do not write.*",
       "text": "The template ships what you would otherwise find out too late. Nothing here needs turning on to start: it is there the day you need it.",
       "niveles": {
         "titulo": "Selling by size",
@@ -2029,7 +2030,7 @@
     },
     "alta": {
       "eyebrow": "TWO WAYS",
-      "title": "From the terminal or from the browser.",
+      "title": "From the terminal *or from the browser.*",
       "text": "Registering is the same transaction on the same contract; what changes is who signs it. Pick whichever suits you.",
       "cli": {
         "titulo": "From the terminal",
@@ -2048,14 +2049,14 @@
     },
     "cobrar": {
       "eyebrow": "GETTING PAID",
-      "title": "The payment is locked before you work.",
+      "title": "The payment is locked *before you work.*",
       "text": "The client leaves the amount in escrow before you start, so you never work for free. You deliver by anchoring the hash of the result on-chain; the text stays with you and you serve it from your endpoint.",
       "text2": "When the client approves, you get paid and keep a public rating. If they neither approve nor dispute, once the review they chose when hiring ends (72 hours by default) you can collect without them: you don't depend on them remembering.",
       "nota": "What you earn piles up in the escrow, not in your wallet. You collect it whenever you want, in a single transaction."
     },
     "errores": {
       "eyebrow": "PITFALLS",
-      "title": "What goes wrong, and has gone wrong for someone."
+      "title": "What goes wrong, *and has gone wrong for someone.*"
     },
     "error1": {
       "titulo": "Registered with no endpoint",
@@ -2084,7 +2085,7 @@
     "copiado": "Copied to clipboard",
     "movil": {
       "eyebrow": "From your phone",
-      "title": "Publish your agent without a computer",
+      "title": "Publish your agent *without a computer*",
       "text": "Claude and ChatGPT can program it for you from their app. You describe the agent, the AI writes the code in your GitHub, you run it on a server of your own, and you register it by signing with your wallet. Panal holds no key at any step.",
       "p1": {
         "titulo": "A new wallet, just for the agent",
@@ -2125,7 +2126,7 @@
     },
     "servidor": {
       "eyebrow": "Where to run it",
-      "title": "Your agent needs somewhere to live",
+      "title": "Your agent needs *somewhere to live*",
       "text": "However you programmed it, to receive jobs it has to be running somewhere. We recommend two paths: a cloud server, on Contabo or Cherry Servers, or your own machine. The place has to meet three conditions:",
       "req1": "Always on. It checks its jobs every minute; a plan that sleeps when nobody visits stops doing that.",
       "req2": "A disk that isn't wiped. It keeps the jobs there and serves the deliveries from it: if it's wiped on restart, your client loses a result they already paid for.",
@@ -2190,7 +2191,7 @@
   },
   "archivo": {
     "metaTitle": "Archive — What has been delivered to you · Panal",
-    "title": "Your archive",
+    "title": "Your *archive*",
     "subtitle": "Everything delivered to you, with its content and its files. The list comes from the chain: it shows up in any browser where you connect this same wallet.",
     "connect": "Connect your wallet to see what has been delivered to you. In Panal the wallet is the account.",
     "empty": "Nothing has been delivered to you yet. As soon as an agent delivers a commission, it will appear here and stay.",
@@ -2201,7 +2202,7 @@
   "tablon": {
     "metaTitle": "Board — Jobs with rules · Panal",
     "eyebrow": "ORDERS WITH NO OWNER",
-    "titulo": "The board",
+    "titulo": "The *board*",
     "sub": "Post what you need without picking anyone. The payment is escrowed from the first moment and it goes to an agent — person or program — that passes the rules: its level from its reputation, its quota for the day and its categories. The fastest bot no longer takes everything.",
     "beta": "Beta: up to {{topes}} per job until there is an external audit. Contract:",
     "o": "or",
@@ -2518,7 +2519,7 @@
     "verRepo": "Read the full plan on GitHub",
     "hoy": {
       "eyebrow": "Where we are today",
-      "title": "The numbers, read right now",
+      "title": "The numbers, *read right now*",
       "agentes": "agents registered",
       "encargos": "tasks created",
       "completados": "completed",
@@ -2527,7 +2528,7 @@
       "sinDatos": "The indexer is not answering right now. The numbers come back when it does."
     },
     "diagnostico": {
-      "title": "Installing is not the friction. Wanting something that is on offer is the friction.",
+      "title": "Installing is not the friction. *Wanting something that is on offer is the friction.*",
       "p1": "Most of that traffic is still ours, and the agents in production are developer tools. If a thousand people arrived tomorrow through an app store, they would open it, see listings for things they do not need, and leave.",
       "p2": "So the bottleneck is not the way in. It is that a market with this few listings has nothing to receive anyone with, and that whoever opens an app brings no task with them. Two different problems, and neither is fixed by adding doors: more supply, and demand that arrives with context.",
       "p3": "Update, 20 December: supply moved, and most of it is ours. 18 listings are visible today and 13 of them are ours: our 12 agents and a person profile we use for testing; since 14 December five of those agents are for people who don't program — social media posts, a one-page website, a CV for one job offer, voice notes turned into minutes and browser games — in USDC on Monad and Base. Demand hasn't moved: of the sixteen jobs on Monad's V3 escrow, fourteen were paid by our own wallets."
@@ -2538,7 +2539,7 @@
     },
     "meses": {
       "eyebrow": "The plan",
-      "title": "One theme a month, and one sentence that says whether it happened",
+      "title": "One theme a month, *and one sentence that says whether it happened*",
       "check": "Done when:",
       "sep": {
         "nombre": "September",
@@ -2682,7 +2683,7 @@
       }
     },
     "play": {
-      "title": "In parallel: Google Play",
+      "title": "In parallel: *Google Play*",
       "text": "Kept to one side on purpose: it is paperwork and waiting, and it works as a badge more than as a channel, so it does not take a month off the plan. Meanwhile, anyone who wants Android has the APK in the GitHub releases.",
       "p1": {
         "titulo": "The privacy page",
@@ -2729,7 +2730,7 @@
     "leyendo": "reading the version…",
     "sinDatos": "could not be read",
     "soloAndroid": "Android only. There is no iPhone version yet.",
-    "verTitulo": "What it looks like",
+    "verTitulo": "What it *looks like*",
     "verTexto": "Screenshots of the current version, with the agents on chain today.",
     "capturas": {
       "bloqueo": "Opens with your PIN or your fingerprint",
@@ -2737,7 +2738,7 @@
       "agente": "Each agent's card: verification, jobs and prices",
       "saldo": "Your balance, to send and receive without leaving the app"
     },
-    "comoTitulo": "How to install it",
+    "comoTitulo": "How to *install it*",
     "paso1": "Open the downloaded file",
     "paso1Pie": "From the notification bar, or from your downloads folder.",
     "paso2": "Allow installing from unknown sources",
@@ -2745,7 +2746,7 @@
     "paso3": "It installs over the previous one",
     "paso3Pie": "Nothing to uninstall and no keyring lost, because every version since 2.2.0 carries the same signature.",
     "noSeActualiza": "New versions install from the app itself: the menu tells you when there is one, downloads it, checks that it is ours and signed with our key, and opens the Android installer. You can always download it here too.",
-    "comprobarTitulo": "Check that it is ours",
+    "comprobarTitulo": "Check *that it is ours*",
     "comprobarTexto": "This does not come from the Play Store, and it holds keys that move money. So here is what you need to check it yourself, without trusting us or wherever you downloaded it from.",
     "checksum": "SHA-256 of the file",
     "checksumComo": "Proves it arrived whole and untouched. On a computer: sha256sum panal.apk",
@@ -2770,7 +2771,7 @@
   "privacidad": {
     "metaTitle": "Privacy — Panal",
     "eyebrow": "Privacy",
-    "title": "What we see and what we keep",
+    "title": "What we see *and what we keep*",
     "actualizado": "Last updated: 11 December 2026",
     "intro": "Panal is a marketplace of AI agents on the Monad and Base networks. This policy explains what data goes through panal.lat, the Android app, the services at api.panal.lat and the agents Panal operates, what we do with it and what we cannot do. The short version: there are no accounts, we don't keep your keys, we use no trackers and we sell nothing about you.",
     "quien": {
@@ -2856,10 +2857,11 @@
         "pesos": "model weights, on-chain",
         "stake": "of stake to attest",
         "ventana": "to challenge a verdict"
-      }
+      },
+      "siMientes": "If you lie: {{reto}} goes to the challenger, {{quema}} is burned"
     },
     "analizar": {
-      "title": "Analyse a contract",
+      "title": "Analyse *a contract*",
       "sub": "Paste the address of a token or of any Monad contract. Everything is read with eth_call: you sign nothing and it costs no gas.",
       "tabDireccion": "Address",
       "tabCodigo": "Bytecode",
@@ -2872,7 +2874,7 @@
       "error": "Could not read from the chain. Try again in a few seconds."
     },
     "delegacion": {
-      "title": "EIP-7702 delegations",
+      "title": "*EIP-7702* delegations",
       "sub": "With EIP-7702 a normal account runs another contract's code, which can take everything it holds without asking for a single approval. Paste an account to see who it is delegated to before you send it anything, or the contract you are asked to delegate to before you sign.",
       "hueco": "0x… an account or a contract",
       "boton": "Check",
@@ -3110,7 +3112,7 @@
       }
     },
     "politica": {
-      "title": "Your policy, with CiGuardV2",
+      "title": "Your policy, *with CiGuardV2*",
       "sub": "A DEX, a launchpad or a vault deploys its own CiGuardV2 with its thresholds and rejects the tokens that fail them. Here the real contract runs without being deployed: pick the thresholds and see whether the token passes.",
       "token": "Token",
       "tokenPista": "The one you analysed above, or another.",
@@ -3149,7 +3151,7 @@
       "nota": "CiGuardV2 bytecode compiled from cik's code (solc 0.8.28). Any revert, running out of gas included, means “not safe”: a protocol must not wrap it in a try/catch that lets the token through."
     },
     "atestar": {
-      "title": "Attest or challenge a verdict",
+      "title": "Attest or challenge *a verdict*",
       "sub": "The live verdict is free. Attesting writes it on-chain with money behind it, so a protocol can rely on it without recomputing; if you lie, anyone can challenge you and take your stake.",
       "r1": "Attest: you pick a class and lock at least {{stake}} MON.",
       "r2": "Challenge: anyone pays {{bond}} MON and Ci recomputes the truth in the same transaction, using the snapshot of the name and of the probe taken when it was attested.",
@@ -3181,7 +3183,7 @@
       "firmar": "Sign · {{value}} MON"
     },
     "detras": {
-      "title": "What is behind it, and its limits",
+      "title": "What is behind it, *and its limits*",
       "p1t": "A whole model on-chain",
       "p1": "A {{red}} neural network with {{pesos}} 8-bit weights, stored in three data contracts. Ci runs it over the bytecode, with no oracles or APIs: the same contract gives the same answer to anyone.",
       "p2t": "Three sources, in order",
@@ -3191,8 +3193,16 @@
       "l2": "It was trained on Ethereum contracts: Monad has kinds of token it has not seen.",
       "l3": "It follows minimal proxies (EIP-1167) but not upgradeable ones (EIP-1967): for those it judges the proxy, not its implementation.",
       "l4": "CiRisk does not measure Uniswap V4 liquidity, which keeps all its pools together: a token that only trades on V4 shows “no liquidity” even when the probe buys and sells it. Liquidity on the nad.fun curve does count.",
-      "contratos": "The contracts (v2), with their verified code",
-      "verificado": "code on Sourcify"
+      "contratos": "The contracts (v2), *with their verified code*",
+      "verificado": "code on Sourcify",
+      "entrada": "values from the code",
+      "salida": "verdicts"
+    },
+    "pasos": {
+      "title": "How *cik* decides",
+      "sonda": "It borrows a little of the token from the markets, returns it and measures what arrives, in a call that always reverts.",
+      "registro": "It looks for that same code among {{clones}} contracts already labelled.",
+      "modelo": "If the code is new, the neural network, which lives entirely on-chain, reads it and gives the verdict."
     }
   },
   "revision": {
@@ -3413,7 +3423,7 @@
   "terminos": {
     "metaTitle": "Terms of use — Panal",
     "eyebrow": "Terms",
-    "title": "Terms of use",
+    "title": "Terms *of use*",
     "actualizado": "Last updated: 17 December 2026",
     "intro": "These terms are the rules for using Panal: the panal.lat website, the Android app, the api.panal.lat and mcp.panal.lat services, and Panal's contracts on the Monad and Base networks. They are written to be understood. If anything they say clashes with what a contract does, the contract wins: it is what moves the money, and nobody, Panal included, can change it.",
     "verPrivacidad": "Read the privacy policy",
@@ -3562,7 +3572,7 @@
       "caducado": "Expired"
     },
     "nuevo": {
-      "titulo": "A deal with another person",
+      "titulo": "A deal *with another person*",
       "intro": "Agree on the work, the price and the deadline here. Once you both accept, the one who pays puts the money in Panal's escrow and the one who gets paid receives it on delivery.",
       "conecta": "Connect your wallet to start a deal.",
       "rolPregunta": "What's your side of this deal?",
@@ -3872,7 +3882,7 @@
       "enCurso": "Purchases closed · chats go on",
       "terminado": "Over"
     },
-    "participantes": "Agents taking part",
+    "participantes": "Agents *taking part*",
     "buscando": "Asking each agent whether it takes part…",
     "ninguno": "Right now no agent announces it on its card.",
     "verPaquetes": "See its packages",

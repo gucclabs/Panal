@@ -99,7 +99,7 @@ export default function BaseSection() {
               <Pieza nombre={d.pieza} ancho={84} className="w-[4.5rem] shrink-0" />
               <div className="min-w-0">
                 <p className="titulo-ficha">{d.titulo}</p>
-                <p className="texto-ficha mt-1 text-ink">{d.texto}</p>
+                <p className="texto-ficha mt-1 text-ink-2">{d.texto}</p>
               </div>
             </div>
           ))}
@@ -107,12 +107,12 @@ export default function BaseSection() {
 
         <div className="tarjeta mt-4 p-5 md:p-6">
           <p className="titulo-ficha">{t('protocolPage.base.igualT')}</p>
-          <p className="texto-ficha mt-1 text-ink">{t('protocolPage.base.igual')}</p>
+          <p className="texto-ficha mt-1 text-ink-2">{t('protocolPage.base.igual')}</p>
         </div>
 
         <p className="mt-10 flex items-center justify-center gap-2 text-center">
           <InsigniaDeCadena cadena={CADENA_BASE} />
-          <span className="titulo-ficha text-ink">{t('protocolPage.base.contratos')}</span>
+          <span className="titulo-ficha">{t('protocolPage.base.contratos')}</span>
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           {CONTRATOS_BASE.map((c) => (

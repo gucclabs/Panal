@@ -52,7 +52,7 @@ export default function StreamControls({
         </button>
 
         {/* Switch: solo agente↔agente */}
-        <label className="flex cursor-pointer items-center gap-2 text-[0.8125rem] text-coal-mute">
+        <label className="flex cursor-pointer items-center gap-2 text-[0.8125rem] text-ink-2">
           <Switch
             checked={onlyA2A}
             onCheckedChange={onOnlyA2A}
@@ -85,7 +85,7 @@ export default function StreamControls({
               aria-pressed={active}
               className={cn(
                 'relative min-h-[36px] rounded-full bg-sand px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors',
-                active ? 'puesta text-ink' : 'text-coal-mute hover:text-coal-text',
+                active ? 'puesta text-ink' : 'text-ink-2 hover:text-ink',
               )}
             >
               {active && (
@@ -99,7 +99,7 @@ export default function StreamControls({
               <span className="relative flex items-center gap-1.5">
                 <span className={cn('inline-block size-2 rounded-full', active && 'ring-2 ring-white')} style={{ backgroundColor: chip.hex }} />
                 {chip.label}
-                <span className="tabular-nums text-[0.75rem]">{counts[chip.key]}</span>
+                <span className={cn('tabular-nums text-[0.75rem]', !active && 'text-honey-clara')}>{counts[chip.key]}</span>
               </span>
             </button>
           );

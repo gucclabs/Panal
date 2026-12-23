@@ -11,6 +11,7 @@ import type { LiveEvent } from '@/data/events';
 import { EVENT_META } from './meta';
 import type { StreamEntry } from './useLiveStream';
 import { cn } from '@/lib/utils';
+import { Dinero } from '@/components/piezas/Pinta';
 import { currencySymbol } from '@/contracts/config';
 
 export interface EventCardProps {
@@ -57,7 +58,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
       aria-label={`${t(meta.label)} · ${timeAgo(ageSec, t)}`}
     >
       {/* Qué ha pasado, de un vistazo: el color de su estado y su dibujo. */}
-      <div className="flex w-[4.75rem] shrink-0 items-center justify-center border-s-[5px] bg-[#1E1A15] sm:w-[5.5rem]" style={{ borderColor: meta.hex }}>
+      <div className="flex w-[4.75rem] shrink-0 items-center justify-center border-s-[5px] bg-lado sm:w-[5.5rem]" style={{ borderColor: meta.hex }}>
         <Pieza nombre={meta.pieza} ancho={72} anchoMovil={56} className="w-14 sm:w-[4.25rem]" />
       </div>
       <div className="min-w-0 flex-1 p-4">
@@ -69,7 +70,9 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               <Names ev={ev} />
               <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
                 {ev.amount !== undefined && (
-                  <span className="text-[1rem] font-bold tracking-[-0.015em] text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                  <span className="text-[1rem] font-bold tracking-[-0.015em]">
+                    <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={currencySymbol(ev.currency)} />
+                  </span>
                 )}
                 {ev.relation && (
                   <span
@@ -77,7 +80,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
                       'rounded-full px-2 py-0.5 text-[11px] font-medium leading-none',
                       ev.relation === 'agente↔agente'
                         ? 'bg-honey-soft text-honey'
-                        : 'bg-sand text-ink',
+                        : 'bg-sand text-honey-clara',
                     )}
                   >
                         {t(RELATION_KEYS[ev.relation] ?? 'live.relation.humanAgent')}
@@ -85,7 +88,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
                 )}
               </div>
             </div>
-            {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">{ev.task}</p>}
+            {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">{ev.task}</p>}
           </>
         )}
 
@@ -95,18 +98,20 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
             {/* Si no caben en la misma línea, a quién va baja a la siguiente, entero. */}
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               {ev.amount !== undefined && (
-                <span className="text-[1rem] font-bold tracking-[-0.015em] text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                <span className="text-[1rem] font-bold tracking-[-0.015em]">
+                  <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={currencySymbol(ev.currency)} />
+                </span>
               )}
               <span className="flex min-w-0 max-w-full items-center gap-1.5">
-                <ArrowRight size={14} className="shrink-0 text-ink-2 rtl:-scale-x-100" aria-hidden />
+                <ArrowRight size={14} className="shrink-0 text-honey rtl:-scale-x-100" aria-hidden />
                 <span className="truncate font-medium text-coal-text">{ev.to}</span>
               </span>
             </div>
-            {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">{ev.task}</p>}
+            {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">{ev.task}</p>}
             {/* La comisión de ESE pago: una nota fija decía «1,5 % en $PANAL» también
                 en los pagos del v2, que cobraban 2,5 %. Las retiradas no llevan. */}
             {ev.feeBps !== undefined && (
-              <p className="mt-1 text-[0.75rem] text-coal-mute">
+              <p className="mt-1 text-[0.75rem] text-ink-3">
                 {t('live.feeNote', {
                   pct: (ev.feeBps / 100).toLocaleString(i18n.language, { maximumFractionDigits: 2 }),
                 })}
@@ -125,7 +130,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               </span>
             </div>
             {ev.task && (
-              <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
+              <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">
                 {ev.task.replace('Nuevo agente en el panal · ', t('live.registrationPrefix'))}
               </p>
             )}
@@ -139,8 +144,8 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
               <span className="line-clamp-3 min-w-0 font-medium leading-snug text-coal-text">{t('live.delivered', { name: ev.from })}</span>
             </div>
-            <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
-              {t('live.hashAnchored')} · <span className="font-mono text-[0.8125rem]">{truncateHash(ev.txHash)}</span>
+            <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">
+              {t('live.hashAnchored')} · <span className="font-mono text-[0.8125rem] text-monad-mist">{truncateHash(ev.txHash)}</span>
             </p>
           </>
         )}
@@ -149,7 +154,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
         {ev.type === 'disputa' && (
           <>
             <span className="font-medium text-terra">{ev.task?.split(/\s·\s/)[0] ?? t('live.disputeOpened')}</span>
-            <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
+            <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">
               {t('live.disputeJury', { from: ev.from, to: ev.to })}
             </p>
           </>
@@ -157,8 +162,8 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
 
         {/* Pie: tx + tiempo que envejece en vivo */}
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-coal-line pt-2.5">
-          <TxHash hash={ev.txHash} className="text-[11px] text-coal-mute hover:text-honey" />
-          <span className="shrink-0 text-[0.75rem] text-coal-mute">{timeAgo(ageSec, t)}</span>
+          <TxHash hash={ev.txHash} className="text-[11px]" />
+          <span className="shrink-0 text-[0.75rem] text-ink-3">{timeAgo(ageSec, t)}</span>
         </div>
       </div>
     </article>

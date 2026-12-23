@@ -40,7 +40,7 @@ export default function SectionHeader({
         {eyebrow && <p className="rotulo mb-5">{eyebrow}</p>}
         <h2 className={cn(compacto ? 'titulo-seccion' : 'display-l', 'text-balance')}>{title}</h2>
         {sub && (
-          <p className={compacto ? 'texto-ficha mt-1 text-ink' : 'bajada mt-4 max-w-2xl'}>{sub}</p>
+          <p className={compacto ? 'texto-ficha mt-1 text-ink-2' : 'bajada mt-4 max-w-2xl'}>{sub}</p>
         )}
       </div>
       {action && !centered && <div className="shrink-0">{action}</div>}

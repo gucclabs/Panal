@@ -79,13 +79,13 @@ export function useFirmaDelTablon(): FirmaDelTablon {
         const res = await paso(escribir, address as Address);
         if (ultimo) {
           toast(t('dashReal.txConfirmed', { red: nombreDeCadena(red) }), {
-            description: <TxHash hash={ultimo} className="text-[0.75rem]" />,
+            description: <TxHash hash={ultimo} cadena={red} className="text-[0.75rem]" />,
           });
         }
         return res;
       } catch (err) {
         if (err instanceof TxRevertida) {
-          toast(t('dashReal.txReverted'), { description: <TxHash hash={err.hash} className="text-[0.75rem]" /> });
+          toast(t('dashReal.txReverted'), { description: <TxHash hash={err.hash} cadena={red} className="text-[0.75rem]" /> });
         } else {
           toast.error(t('tablon.noSePudo'), { description: explicar(err) });
         }

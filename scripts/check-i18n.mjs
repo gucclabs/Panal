@@ -21,6 +21,8 @@
  *      rompe el build: rompe la interpolación en tiempo de render, que es peor.
  *   3. Ninguna cadena vacía donde la referencia tiene texto. (Una vacía en TODOS
  *      los idiomas es deliberada y se acepta.)
+ *   4. Los asteriscos de un título («Tu *archivo*»: lo que va en miel, piezas/Frase),
+ *      en los diez idiomas o en ninguno. Uno suelto se llevaría medio título.
  *
  * Y una de la portada en chino: que la letra de su título, que index.html pide
  * con los caracteres contados, los traiga todos.
@@ -47,6 +49,8 @@ function placeholders(text) {
   if (typeof text !== 'string') return '';
   return [...text.matchAll(/\{\{\s*(\w+)/g)].map((m) => m[1]).sort().join(',');
 }
+
+const asteriscos = (text) => (typeof text === 'string' ? text.split('*').length - 1 : 0);
 
 const langs = readdirSync(DIR)
   .filter((f) => f.endsWith('.json'))
@@ -88,6 +92,9 @@ for (const lang of langs) {
     const got = placeholders(cur[key]);
     if (expected !== got) {
       problems.push(`${key}: placeholders {{${got || '—'}}} en vez de {{${expected || '—'}}}`);
+    }
+    if (asteriscos(ref[key]) !== asteriscos(cur[key])) {
+      problems.push(`${key}: ${asteriscos(cur[key])} asterisco(s) en vez de ${asteriscos(ref[key])}`);
     }
     if (!blankEverywhere.has(key) && typeof cur[key] === 'string' && cur[key].trim() === '') {
       problems.push(`${key}: cadena vacía (la referencia tiene texto)`);

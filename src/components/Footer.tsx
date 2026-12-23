@@ -96,7 +96,7 @@ export default function Footer() {
   return (
     // `overflow-anchor`: si el pie está a la vista mientras carga la página, el
     // navegador lo seguía al llegar el contenido y la página se bajaba sola.
-    <footer className="relative overflow-hidden bg-coal text-coal-text [overflow-anchor:none]">
+    <footer className="relative overflow-hidden bg-coal [--carta-viva:46_37_84] [--carta:31_25_58] text-coal-text [overflow-anchor:none]">
       <div className="container-hive relative flex flex-col gap-3 pb-8 pt-14 md:pb-10 md:pt-24">
         {/* La marca, grande, y las dos salidas de siempre. */}
         <div className="mb-7 flex flex-col gap-8 md:mb-10 lg:flex-row lg:items-end lg:justify-between">
@@ -195,7 +195,7 @@ function ContratosDe({ cadena, lista }: { cadena: number; lista: ReadonlyArray<r
         {lista.map(([nombre, direccion]) => (
           <li key={nombre} className="flex items-center justify-between gap-3 text-[0.8125rem]">
             <span className="min-w-0 truncate font-medium text-ink-2">{nombre}</span>
-            <TxHash hash={direccion} className="shrink-0 text-[0.75rem] text-ink hover:text-honey" />
+            <TxHash hash={direccion} cadena={cadena} className="shrink-0 text-[0.75rem]" />
           </li>
         ))}
       </ul>

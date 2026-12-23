@@ -13,6 +13,7 @@ import { formatMon } from '@/data/agents';
 import { timeAgo, truncateHash } from '@/data/events';
 import { currencySymbol, enUnidades } from '@/contracts/config';
 import { useIndexAgentEvents, type IndexedEvent } from '@/lib/indexer';
+import { Dinero } from '@/components/piezas/Pinta';
 
 type ActivityStatus = 'completada' | 'en-curso' | 'disputa';
 
@@ -211,7 +212,9 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
                   </TableCell>
                   <TableCell className="font-mono text-[0.8125rem] text-ink-2">{r.client}</TableCell>
                   <TableCell className="text-[0.8125rem] text-ink-2">{r.service.includes('.') ? t(r.service) : r.service}</TableCell>
-                  <TableCell className="text-end text-[0.8125rem] font-semibold tabular-nums text-ink">{r.amount ?? '—'}</TableCell>
+                  <TableCell className="text-end text-[0.8125rem] font-semibold tabular-nums text-ink-2">
+                    {r.amount ? <Dinero cantidad={r.amount.split(' ')[0]} simbolo={r.amount.split(' ')[1]} /> : '—'}
+                  </TableCell>
                   <TableCell>
                     <Sello estado={st.estado}>{t(st.label)}</Sello>
                   </TableCell>

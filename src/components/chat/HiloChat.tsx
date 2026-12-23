@@ -367,8 +367,8 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               className={cn(
                 'w-fit max-w-[86%] rounded-[22px] px-[1.125rem] py-3 text-[0.9375rem] leading-[1.55] md:max-w-[78%]',
                 e.mensaje.de === 'yo'
-                  ? 'ms-auto rounded-ee-[6px] border-e-[4px] border-honey bg-[#3A3022] text-ink'
-                  : 'me-auto rounded-es-[6px] bg-[#272219] text-ink',
+                  ? 'ms-auto rounded-ee-[6px] border-e-[4px] border-honey bg-[#3B2F73] text-ink'
+                  : 'me-auto rounded-es-[6px] bg-[#241F3C] text-ink',
               )}
             >
               <p className="whitespace-pre-wrap break-words">{e.mensaje.texto}</p>
@@ -418,7 +418,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         )}
 
         {enviando && (
-          <div className="me-auto flex w-fit max-w-[86%] items-center gap-2.5 rounded-[22px] rounded-es-[6px] bg-[#2A251E] px-[1.125rem] py-3.5 text-[0.9375rem] text-ink-2">
+          <div className="me-auto flex w-fit max-w-[86%] items-center gap-2.5 rounded-[22px] rounded-es-[6px] bg-[#262238] px-[1.125rem] py-3.5 text-[0.9375rem] text-ink-2">
             <Loader2 className="size-4 animate-spin text-honey" aria-hidden />
             {subiendo ? t('chat.files.uploading') : t('chat.working', { name: nombre })}
           </div>
@@ -452,7 +452,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                 {adjuntos.map((a, i) => (
                   <li
                     key={`${a.name}-${i}`}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#332C23] py-1 ps-3 pe-1 text-[0.8125rem] text-ink"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#2d2941] py-1 ps-3 pe-1 text-[0.8125rem] text-ink"
                   >
                     <Paperclip size={12} className="shrink-0" aria-hidden />
                     <span className="truncate">{a.name}</span>

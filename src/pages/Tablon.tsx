@@ -22,6 +22,9 @@ import TablonAnterior from '@/components/tablon/TablonAnterior';
 import { cantidad } from '@/components/tablon/util';
 import Ambiente from '@/components/piezas/Ambiente';
 import Pieza from '@/components/piezas/Pieza';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
+import Frase from '@/components/piezas/Frase';
 
 /**
  * Panal — el tablón: encargos publicados sin dueño, con reglas.
@@ -62,7 +65,7 @@ function cadenaDelEnlace(): number {
 /** Cuántos hay en una pestaña. */
 function CuentaDePestana({ n }: { n: number }) {
   return (
-    <span className="ms-1.5 inline-flex h-[1.25rem] min-w-[1.25rem] items-center justify-center rounded-full bg-[#17130E] px-1.5 text-[0.6875rem] font-bold leading-none tabular-nums text-honey">{n}</span>
+    <span className="ms-1.5 inline-flex h-[1.25rem] min-w-[1.25rem] items-center justify-center rounded-full bg-[#141120] px-1.5 text-[0.6875rem] font-bold leading-none tabular-nums text-honey">{n}</span>
   );
 }
 
@@ -118,8 +121,11 @@ export default function Tablon() {
     if (!reglas) return null;
     const partes = Object.entries(reglas.topes)
       .filter(([, tope]) => tope.porEncargo !== 0n)
-      .map(([moneda, tope]) => `${cantidad(tope.porEncargo, moneda)} ${simboloDe(moneda as Address, cadena)}`);
-    return partes.length ? partes.join(` ${t('tablon.o')} `) : null;
+      .map(([moneda, tope]) => {
+        const simbolo = simboloDe(moneda as Address, cadena);
+        return [`${cantidad(tope.porEncargo, moneda)} ${simbolo}`, tintaDeMoneda(simbolo, cadena)] as const;
+      });
+    return partes.length ? { texto: partes.map(([p]) => p).join(` ${t('tablon.o')} `), partes } : null;
   }, [reglas, t, cadena]);
 
   if (!V2_ENABLED) {
@@ -137,12 +143,12 @@ export default function Tablon() {
       <header className="relative">
         <Ambiente pieza="tablon" />
         <div className="alto-de-la-pieza container-hive relative pb-6 pt-8 md:pt-10">
-          <h1 className="titulo-pagina">{t('tablon.titulo')}</h1>
+          <h1 className="titulo-pagina"><Frase texto={t('tablon.titulo')} /></h1>
           <p className="mt-3 max-w-2xl text-[1rem] leading-[1.6] text-ink-2">{t('tablon.sub')}</p>
           <p className="mt-3 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-3">
             {/* Mientras se leen los topes, su hueco: al llegar no empujan lo de abajo. */}
             {leyendoReglas && <span className="block h-[2.9rem] sm:h-[1.45rem]" aria-hidden />}
-            {beta ? t('tablon.beta', { topes: beta }) : null}{' '}
+            {beta && <Pinta texto={t('tablon.beta', { topes: beta.texto })} trozos={beta.partes} />}{' '}
             <a
               href={explorerAddressEn(
                 cadena,

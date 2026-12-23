@@ -25,7 +25,7 @@ export default function Recorrido({ className, ancho = 60 }: { className?: strin
               <Pieza nombre={p.pieza} ancho={ancho} className="w-full" />
             </span>
           </span>
-          <span className="recorrido-texto mt-2 w-full text-center text-[0.75rem] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:normal]">
+          <span className="recorrido-texto mt-2 w-full text-center text-[0.75rem] font-semibold leading-tight tracking-[-0.01em] text-ink-2 [overflow-wrap:normal]">
             {t(`protocol.lifecycle.${p.n}.title`)}
           </span>
         </motion.li>

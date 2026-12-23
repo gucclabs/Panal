@@ -113,7 +113,7 @@ function Ficha({ a, d }: { a: Analisis; d: DatosToken }) {
 
   return (
     <div className="tarjeta p-6">
-      <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.datos.ficha')}</p>
+      <h3 className="titulo-ficha">{t('cik.datos.ficha')}</h3>
       <dl className="mt-2 text-[0.8125rem]">
         {fila(
           t('cik.datos.supply'),
@@ -148,7 +148,7 @@ function Ficha({ a, d }: { a: Analisis; d: DatosToken }) {
           )}
       </dl>
 
-      <p className="mt-4 text-[0.8125rem] font-medium text-ink-2">{t('cik.datos.permisos')}</p>
+      <p className="mt-5 text-[0.875rem] font-semibold text-honey-clara">{t('cik.datos.permisos')}</p>
       <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.8125rem]">
         {PERMISOS.map((p) => {
           const tiene = (flags & p.bit) !== 0;
@@ -184,7 +184,7 @@ function Reparto({ d }: { d: DatosToken }) {
 
   return (
     <div className="tarjeta p-6">
-      <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.datos.reparto')}</p>
+      <h3 className="titulo-ficha">{t('cik.datos.reparto')}</h3>
       <div className="mt-3 flex h-4 w-full gap-[2px] overflow-hidden rounded-[4px]" role="img" aria-label={t('cik.datos.reparto')}>
         {REPARTO.map((c) => {
           const v = r[c.clave];
@@ -241,7 +241,7 @@ function Mercados({ d }: { d: DatosToken }) {
 
   return (
     <div className="tarjeta p-6">
-      <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.datos.mercados')}</p>
+      <h3 className="titulo-ficha">{t('cik.datos.mercados')}</h3>
       {d.mercados.length === 0 ? (
         <p className="mt-2 text-[0.8125rem] text-ink-3">{t('cik.datos.sinMercados')}</p>
       ) : (

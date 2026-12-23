@@ -1,28 +1,30 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { tintaDeMoneda } from './tintas';
 
 /**
- * Lo que ocupa cada cifra, del 0 al 9, en la letra de los títulos: en altos de
- * letra y un punto por encima, porque hay pantallas que redondean cada una al
- * píxel de arriba.
+ * Lo que ocupa una cifra, en altos de letra: todas miden igual (`tabular-nums`,
+ * 0,61, y 0,65 en los idiomas que no aprietan las letras). Un punto por encima,
+ * porque hay pantallas que redondean cada una al píxel de arriba.
  */
-const ANCHOS = [0.68, 0.5, 0.62, 0.64, 0.67, 0.63, 0.65, 0.58, 0.63, 0.65];
+const ANCHO_DE_CIFRA = 0.66;
 
 /** Los altos de letra que pide un número escrito. Tira a más: ha de caber seguro. */
 function altosDeLetra(texto: string): number {
   let altos = 0;
   for (const letra of texto) {
-    if (letra >= '0' && letra <= '9') altos += ANCHOS[Number(letra)];
+    if (letra >= '0' && letra <= '9') altos += ANCHO_DE_CIFRA;
     else if (/[\s.,:'’٬٫]/.test(letra)) altos += 0.32;
-    else if (/[A-Za-z%—]/.test(letra)) altos += 0.9;
+    else if (/[A-Za-z%—]/.test(letra)) altos += 1;
     // Las cifras de otros alfabetos y los signos: «৪», «$», «<».
     else altos += 0.66;
   }
-  return Math.max(altos, 0.68);
+  return Math.max(altos, ANCHO_DE_CIFRA);
 }
 
 /**
- * Un número en miel que siempre se lee entero, con su unidad en blanco al lado.
+ * Un número en miel que siempre se lee entero, con su unidad al lado: una moneda,
+ * en el color de su red (`tintas.ts`); lo demás, en miel clara.
  *
  * A un «0,00000975» que se saliera de su tarjeta no se le vería el 5, y sería
  * otra cantidad. Por eso, si no cabe en su hueco, baja de tamaño; y sigue
@@ -36,6 +38,7 @@ export default function Cifra({
   mide,
   encoge = 1,
   unidad,
+  cadena,
   className,
   claseNumero,
 }: {
@@ -46,6 +49,8 @@ export default function Cifra({
   encoge?: number;
   /** «MON», «$PANAL», «%». Si no cabe al lado, baja entera a la línea siguiente. */
   unidad?: ReactNode;
+  /** La red de esa moneda: el USDC está en las dos. `null` si es la suma de ambas. */
+  cadena?: number | null;
   className?: string;
   claseNumero?: string;
 }) {
@@ -60,7 +65,7 @@ export default function Cifra({
       {unidad && (
         // En árabe y urdu, sin el `dir`, el «$» de $PANAL saltaba al otro lado.
         // La estrella de una nota no es una unidad: va en miel, como todas.
-        <span dir="ltr" className={cn('unidad', typeof unidad === 'string' && unidad.trim() === '★' && '!text-honey')}>
+        <span dir="ltr" className={cn('unidad', typeof unidad === 'string' && (unidad.trim() === '★' ? 'text-honey' : tintaDeMoneda(unidad, cadena)))}>
           {unidad}
         </span>
       )}

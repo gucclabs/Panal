@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import SectionHeader from '@/components/SectionHeader';
 import Celda, { Numero } from '@/components/piezas/Celda';
 import { ESTADOS } from '@/lib/estados';
+import Frase from '@/components/piezas/Frase';
 
 /**
  * Dónde encender el agente: en un servidor en la nube o en la máquina propia.
@@ -202,18 +203,18 @@ export default function DondeEncenderlo() {
   return (
     <section id="servidor" className="scroll-mt-24 bg-cream py-16 md:py-28">
       <div className="container-hive">
-        <SectionHeader eyebrow={t('guia.servidor.eyebrow')} title={t('guia.servidor.title')} sub={t('guia.servidor.text')} />
+        <SectionHeader eyebrow={t('guia.servidor.eyebrow')} title={<Frase texto={t('guia.servidor.title')} />} sub={t('guia.servidor.text')} />
 
         <ul className="mt-9 grid gap-3 md:grid-cols-3">
           {(['req1', 'req2', 'req3'] as const).map((r) => (
             <li key={r} className="tarjeta p-6">
               <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={38} />
-              <p className="mt-4 leading-[1.55] text-ink">{t(`guia.servidor.${r}`)}</p>
+              <p className="mt-4 leading-[1.55] text-ink-2">{t(`guia.servidor.${r}`)}</p>
             </li>
           ))}
         </ul>
 
-        <div role="tablist" aria-label={t('guia.servidor.title')} className="mt-12 grid gap-3 sm:grid-cols-2">
+        <div role="tablist" aria-label={t('guia.servidor.title').replaceAll('*', '')} className="mt-12 grid gap-3 sm:grid-cols-2">
           {OPCIONES.map(({ id, Icono }) => (
             <button
               key={id}

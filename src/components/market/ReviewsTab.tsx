@@ -86,7 +86,7 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
           anchoPiezaMovil={112}
           clasePieza="w-28 md:w-40"
           className="p-6 md:p-7"
-          pie={<p className="mt-1 text-[0.9375rem] font-medium leading-snug text-ink">{t('detail.verifiedReviews', { count: formatInt(cuantas) })}</p>}
+          pie={<p className="mt-1 text-[0.9375rem] font-medium leading-snug text-ink-2">{t('detail.verifiedReviews', { count: formatInt(cuantas) })}</p>}
         >
           <p dir="ltr" className="stat-number self-start">
             {formatRating(nota)}
@@ -148,7 +148,7 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
                 href={EXPLORER_TX(r.tx)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-honey transition-colors hover:text-ink"
+                className="inline-flex items-center gap-1 transition-colors"
                 aria-label={t('hire.step3.viewExplorer')}
               >
                 <ExternalLink size={11} aria-hidden />

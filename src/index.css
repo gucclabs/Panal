@@ -16,47 +16,63 @@ body, #root { overflow-x: clip; }
 @layer base {
   :root {
     /* Las tintas del texto, en RGB suelto para que Tailwind les ponga su
-       opacidad: lo que se lee, su descripción —blanca también— y los datos
-       menores. Dentro de un botón de miel pasan al blanco puro. */
+       opacidad: los títulos y los nombres, en blanco; su descripción, en arena;
+       y los datos menores, en una arena más apagada. Dentro de un botón de miel pasan al blanco puro. */
     --tinta: 246 242 235;
-    --tinta-2: 236 230 220;
-    --tinta-3: 184 175 161;
+    --tinta-2: 214 204 184;
+    --tinta-3: 166 156 138;
+    /* El suelo de la web: el violeta de Monad mezclado con oscuro, el de la tarjeta
+       del saldo en la app. Las tarjetas van encima, casi negras. */
+    --suelo: 29 23 58;
+    --franja: 38 30 74;
+    --pie: 13 10 27;
+    --raya: 71 59 122;
+    /* Lo que mide el menú de arriba (Navbar). */
+    --menu: 4rem;
+    --carta: 18 15 30;
+    --carta-viva: 27 23 44;
     /* La sombra que le marca el borde a la letra blanca de un botón de miel. */
     --borde-de-letra: 0 1px 2px rgb(74 41 0 / 0.55);
 
     /* Las variables de shadcn, en la misma paleta. */
-    --background: 36 16% 6%;
+    --background: 252 42% 14%;
     --foreground: 38 38% 94%;
-    --card: 33 18% 10%;
+    --card: 252 33% 9%;
     --card-foreground: 38 38% 94%;
-    --popover: 33 18% 10%;
+    --popover: 252 33% 12%;
     --popover-foreground: 38 38% 94%;
     --primary: 36 75.6% 53.3%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 35 17% 14%;
+    --secondary: 250 23% 18%;
     --secondary-foreground: 38 38% 94%;
-    --muted: 34 18% 15%;
-    --muted-foreground: 33 10% 58%;
-    --accent: 34 18% 15%;
+    --muted: 250 23% 18%;
+    --muted-foreground: 40 14% 60%;
+    --accent: 250 23% 20%;
     --accent-foreground: 38 38% 94%;
     --destructive: 18 57% 51%;
     --destructive-foreground: 38 38% 94%;
-    --border: 35 18% 19%;
-    --input: 35 18% 19%;
+    --border: 250 22% 26%;
+    --input: 250 22% 26%;
     --ring: 36 76% 53%;
     --radius: 0.75rem;
-    --sidebar-background: 36 16% 6%;
+    --sidebar-background: 252 33% 9%;
     --sidebar-foreground: 33 10% 58%;
     --sidebar-primary: 36 75.6% 53.3%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 35 17% 14%;
+    --sidebar-accent: 250 23% 18%;
     --sidebar-accent-foreground: 38 38% 94%;
-    --sidebar-border: 35 18% 19%;
+    --sidebar-border: 250 22% 26%;
     --sidebar-ring: 36 76% 53%;
   }
 
   * {
     @apply border-border;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --menu: 4.5rem;
+    }
   }
 
   html {
@@ -71,7 +87,7 @@ body, #root { overflow-x: clip; }
      debajo: en Windows la lista salía con letra clara sobre fondo claro. */
   option,
   optgroup {
-    background-color: #1e1a15;
+    background-color: #1b1829;
     color: #f6f2eb;
   }
 
@@ -164,12 +180,12 @@ body, #root { overflow-x: clip; }
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #12100d;
+    background: rgb(var(--suelo));
   }
   ::-webkit-scrollbar-thumb {
-    background: #463d31;
+    background: #3f3a58;
     border-radius: 8px;
-    border: 2px solid #12100d;
+    border: 2px solid rgb(var(--suelo));
   }
   ::-webkit-scrollbar-thumb:hover {
     background: #e29a2e;
@@ -187,8 +203,15 @@ body, #root { overflow-x: clip; }
        él, en miel y en cursiva fina (`.acento`, que pone `piezas/Frase`).
      - El título de una TARJETA, entero en miel (`.titulo-ficha`; y también uno
        mayor, `.titulo-seccion` o `.display-m`, si va dentro de una).
-     - Una cifra, en miel, con su unidad en blanco.
-     - El nombre de un agente o de una persona, en blanco y más fino (`.nombre`).
+     - Una cifra, en miel, con su unidad: una moneda, en el color de su red; lo
+       demás («%», «min»), en miel clara.
+     - El nombre de un agente o de una persona, en blanco (`.nombre`).
+     - Lo que se lee debajo, en ARENA (`text-ink-2`), y los datos menores, en la
+       arena apagada (`text-ink-3`): el blanco no pasa del título.
+     - Etiquetas, @nombres y recuentos, en miel clara (`text-honey-clara`).
+     - Lo que es de una red —una transacción, un bloque, un contrato, su
+       explorador, su moneda—, en violeta el de Monad y en azul el de Base
+       (`piezas/tintas.ts`).
      `--renglon` es la altura de línea: para cambiarla en un sitio, esa variable y
      no `leading-*`. */
   .display-xl,
@@ -200,7 +223,7 @@ body, #root { overflow-x: clip; }
   .nombre,
   .stat-number {
     font-family: var(--letra-titulo);
-    font-weight: 700;
+    font-weight: 600;
     line-height: var(--renglon);
     /* Para la tilde de una mayúscula y el rabo de una «g», que se salen de un
        renglón tan justo. */
@@ -252,13 +275,16 @@ body, #root { overflow-x: clip; }
   .nombre {
     --renglon: 1.3;
     font-size: 1.0625rem;
-    font-weight: 600;
     letter-spacing: -0.015em;
   }
+  /* Las cifras, en la letra del texto y con todas sus cifras del mismo ancho, como
+     en un extracto: el «1» de la de los títulos parece otro signo. */
   .stat-number {
     --renglon: 1.06;
+    font-family: 'Inter', var(--letra-texto);
+    font-variant-numeric: lining-nums tabular-nums;
     font-size: max(clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem), min(3.4vw, 2.75rem));
-    letter-spacing: -0.02em;
+    letter-spacing: -0.035em;
   }
   /* En ruso las palabras son más largas: un punto menos para no partirlas. */
   :where(:lang(ru)) :is(.display-l, .titulo-pagina) {
@@ -297,11 +323,12 @@ body, #root { overflow-x: clip; }
     letter-spacing: 0.08em;
     line-height: 1.3;
   }
-  /* Lo que va debajo de un título grande: blanco, al tamaño de leer. */
+  /* Lo que va debajo de un título grande: al tamaño de leer y en arena, para que
+     el blanco se quede en el título. */
   .bajada {
     font-size: clamp(1rem, 0.97rem + 0.14vw, 1.0625rem);
     line-height: 1.6;
-    color: rgb(var(--tinta));
+    color: rgb(var(--tinta-2));
     text-wrap: pretty;
   }
   /* La descripción dentro de una tarjeta: un punto menos que el texto de leer,
@@ -319,7 +346,7 @@ body, #root { overflow-x: clip; }
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 0.375rem;
+    column-gap: 0.3125rem;
     container-type: inline-size;
   }
   /* Con el padre delante para mandar también en urdu, que sube el interlineado
@@ -327,22 +354,28 @@ body, #root { overflow-x: clip; }
   .hueco-de-cifra > .cifra {
     --sobre: calc(var(--talla) * 0.06);
     --bajo: calc(var(--talla) * 0.12);
-    font-size: calc(var(--talla) * var(--encoge, 1));
+    /* El 0,93 iguala su alto con el de los títulos: esta letra es más grande y más
+       ancha, y «15.257 $PANAL» ha de caber en media pantalla de un móvil. */
+    --cuerpo: calc(var(--talla) * 0.93 * var(--encoge, 1));
+    font-size: var(--cuerpo);
+    letter-spacing: -0.04em;
     line-height: calc(var(--talla) * var(--renglon));
     white-space: nowrap;
   }
   .hueco-de-cifra > .unidad {
-    font-family: var(--letra-titulo);
     font-size: calc(var(--talla) * 0.4);
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: -0.025em;
     line-height: 1.04;
-    letter-spacing: -0.01em;
     white-space: nowrap;
-    color: rgb(var(--tinta));
+  }
+  /* Aparte, para que el color de una moneda (`tintas.ts`) le gane. */
+  .unidad {
+    color: #f0d09a;
   }
   @supports (width: 1cqi) {
     .hueco-de-cifra > .cifra {
-      font-size: min(calc(var(--talla) * var(--encoge, 1)), calc(100cqi / var(--letras, 1)));
+      font-size: min(var(--cuerpo), calc(100cqi / var(--letras, 1)));
     }
   }
 
@@ -360,14 +393,16 @@ body, #root { overflow-x: clip; }
    *    que va algo y lo entregado que toca revisar (`estados.ts`, `Camino`).
    * 3. VERDE LECHUGA (#93B23C): un solo botón, el de ver lo que te entregaron.
    *    Nada más lo lleva.
-   * 4. OSCURO: un solo color para todos los cuadros (#272219), sobre el suelo
-   *    casi negro de la página. Lo que va dentro se aclara (una opción) o se
-   *    hunde (`pozo`). El teja es una disputa o algo que se deshace; el violeta
-   *    y el azul, solo las marcas de Monad y de Base.
+   * 4. OSCURO: un solo color para todos los cuadros (`--carta`), sobre el suelo
+   *    violeta oscuro de la página. Lo que va dentro se aclara (una opción) o se
+   *    hunde (`pozo`). El teja es una disputa o algo que se deshace. En la
+   *    letra, el violeta y el azul son solo de Monad y de Base: su insignia, sus
+   *    transacciones, sus contratos y sus monedas. En el fondo, el violeta es el
+   *    suelo, el resplandor de las cabeceras y los cuatro cuadros (`.cuadro`).
    * 5. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
    *    hunde, no se enmarca otra vez.
    *
-   * El blanco es para la letra —títulos de sección, nombres, textos y lo que
+   * El blanco es para la letra que manda —títulos de sección, nombres y lo que
    * dicen los botones—, los dibujos y las gráficas: ningún fondo ni botón lo lleva.
    *
    * Van en `components`: cualquier utilidad de Tailwind puesta en el sitio
@@ -383,26 +418,26 @@ body, #root { overflow-x: clip; }
     color: rgb(var(--tinta));
   }
   .tarjeta {
-    background-color: #272219;
+    background-color: rgb(var(--carta));
   }
   /* La que te toca a ti, o la que manda en un grupo. */
   .tarjeta-miel {
     border-color: #e29a2e;
-    background-color: #272219;
+    background-color: rgb(var(--carta));
   }
   .tarjeta-terra {
     border-color: #d0704a;
     background-color: #2c1912;
   }
   .tarjeta-oliva {
-    border-color: #4a4135;
-    background-color: #1e1a15;
+    border-color: #433d5d;
+    background-color: #1b1829;
   }
   /* Un sitio por llenar: no hay nada todavía, o falta algo por elegir. */
   .tarjeta-hueco {
     border-style: dashed;
-    border-color: #4a4135;
-    background-color: #161310;
+    border-color: #433d5d;
+    background-color: #141120;
   }
   /* La tarjeta que se abre: al pasar por encima se levanta y se aclara. */
   .tarjeta-viva {
@@ -412,13 +447,13 @@ body, #root { overflow-x: clip; }
       transform 200ms ease;
   }
   .tarjeta.tarjeta-viva:hover {
-    background-color: #332c21;
+    background-color: rgb(var(--carta-viva));
   }
   /* Con el fondo de celdas: la página hace de suelo y las celdas van justo
      encima de él. */
   .con-ambiente {
     isolation: isolate;
-    background-color: #12100d;
+    background-color: rgb(var(--suelo));
     /* El dibujo de la cabecera. La medida la comparten él y el texto de al lado,
        que le guarda el sitio (`alto-de-la-pieza`, y a lo ancho `junto-a-la-pieza`):
        nada de lo de debajo lo tapa. */
@@ -430,27 +465,164 @@ body, #root { overflow-x: clip; }
     --pieza: min(18rem, 22vw);
     --pieza-arriba: 1.75rem;
   }
+  /* El cuadro de una cifra que manda (`Cuadro`), como la tarjeta del saldo de la
+     app: el violeta de Monad mezclado con oscuro, su resplandor arriba, el calor de
+     la miel abajo y las celdas del logo en línea. Cada uno con su violeta, para que
+     los cuatro no parezcan el mismo. */
+  .cuadro {
+    --letra: #ddd5ff;
+    --barra: #b7a8fc;
+    --lado: 100%;
+    --otro: 0%;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 28px;
+    padding: 1rem;
+    color: var(--letra);
+    background:
+      radial-gradient(125% 95% at var(--lado) 0%, var(--luz) 0%, rgb(var(--luz-rgb) / 0.42) 44%, rgb(var(--luz-rgb) / 0) 78%),
+      radial-gradient(110% 70% at var(--otro) 112%, rgb(226 154 46 / 0.42) 0%, rgb(226 154 46 / 0) 62%),
+      #221c3a;
+    box-shadow:
+      inset 0 0 0 1.5px rgb(183 168 252 / 0.26),
+      0 26px 46px -26px rgb(var(--luz-rgb) / 0.95);
+  }
+  [dir='rtl'] .cuadro {
+    --lado: 0%;
+    --otro: 100%;
+  }
+  .cuadro::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='55.43' viewBox='0 0 72 41.57'%3E%3Cpath d='M0 20.78H12L24 0H48L60 20.78H72M12 20.78L24 41.57H48L60 20.78' fill='none' stroke='%23f2effa' stroke-opacity='.2' stroke-width='1.2'/%3E%3C/svg%3E");
+    background-size: 96px 55.43px;
+    -webkit-mask-image: radial-gradient(105% 80% at var(--lado) 0%, #000 20%, transparent 82%);
+    mask-image: radial-gradient(105% 80% at var(--lado) 0%, #000 20%, transparent 82%);
+  }
+  .cuadro-monad {
+    --luz: #6a4ff0;
+    --luz-rgb: 106 79 240;
+  }
+  .cuadro-lila {
+    --luz: #8f5cf7;
+    --luz-rgb: 143 92 247;
+  }
+  .cuadro-uva {
+    --luz: #7a35c9;
+    --luz-rgb: 122 53 201;
+  }
+  .cuadro-fucsia {
+    --luz: #a83bc4;
+    --luz-rgb: 168 59 196;
+  }
+  .cuadro-nombre {
+    text-wrap: balance;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .cuadro-pieza {
+    width: 4.5rem;
+    height: auto;
+    flex-shrink: 0;
+    filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.35));
+  }
+  .cuadro .hueco-de-cifra {
+    --talla: 2.5rem;
+  }
+  @supports (width: 1cqi) {
+    .cuadro {
+      container-type: inline-size;
+    }
+    .cuadro .hueco-de-cifra {
+      --talla: clamp(2rem, 27cqi, 4.25rem);
+    }
+  }
+  .cuadro .cifra {
+    background: linear-gradient(180deg, #ffe9bd 12%, #f6bf63 52%, #e29a2e 92%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 700;
+  }
+  .cuadro .unidad {
+    color: var(--letra);
+  }
+  /* Todos igual de altos, para que las cuatro cifras queden a la misma altura. */
+  .cuadro-abajo {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 5.625rem;
+    margin-top: 0.875rem;
+    border-top: 1.5px solid rgb(183 168 252 / 0.28);
+    padding-top: 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .cuadro-barra {
+    background-color: var(--barra);
+  }
+  .cuadro-barra-vacia {
+    background-color: rgb(255 255 255 / 0.22);
+  }
+  @media (min-width: 768px) {
+    .cuadro {
+      padding: 1.375rem;
+    }
+    .cuadro-nombre {
+      font-size: 1rem;
+    }
+    .cuadro-abajo {
+      min-height: 6rem;
+    }
+    .cuadro-pieza {
+      width: 6.5rem;
+      margin: -0.25rem -0.25rem 0 0;
+    }
+    [dir='rtl'] .cuadro-pieza {
+      margin: -0.25rem 0 0 -0.25rem;
+    }
+  }
+  @media (min-width: 1200px) {
+    .cuadro-pieza {
+      width: 8.25rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .cuadro .cifra {
+      background: none;
+      color: CanvasText;
+    }
+  }
   /* La estrella que falta, apagada. */
   .estrella-vacia {
-    color: #332c23;
-    fill: #51473a;
+    color: #2d2941;
+    fill: #494365;
   }
   /* Un recuadro DENTRO de una tarjeta. */
   .pozo {
     border-radius: 16px;
-    background-color: #14110d;
+    background-color: #120f1d;
   }
 
   /* La hoja de un diálogo y la que entra por un lado. */
   .hoja {
     border-radius: 28px;
-    border: 2px solid #383127;
-    background-color: #1a1713;
+    border: 2px solid rgb(var(--raya));
+    background-color: rgb(var(--franja));
     box-shadow: 0 40px 90px -30px #000;
   }
   .hoja-lado {
-    border-color: #383127;
-    background-color: #1a1713;
+    border-color: rgb(var(--raya));
+    background-color: rgb(var(--franja));
     box-shadow: 0 0 80px #000;
   }
 
@@ -565,10 +737,10 @@ body, #root { overflow-x: clip; }
   /* La segunda opción. */
   .btn-linea {
     color: #f6f2eb;
-    background-color: #352e25;
+    background-color: #2f2b44;
   }
   .btn-linea:hover {
-    background-color: #4a4135;
+    background-color: #433d5d;
   }
   .btn-peligro {
     color: #fff;
@@ -593,7 +765,7 @@ body, #root { overflow-x: clip; }
   .btn-peligro-linea:disabled {
     cursor: not-allowed;
     color: #978d80;
-    background-color: #29241d;
+    background-color: #252137;
     text-shadow: none;
     transform: none;
   }
@@ -607,7 +779,7 @@ body, #root { overflow-x: clip; }
     justify-content: center;
     border-radius: 999px;
     color: #cfc7ba;
-    background-color: #2f2920;
+    background-color: #2a263d;
     transition:
       color 160ms ease,
       background-color 160ms ease;
@@ -620,14 +792,14 @@ body, #root { overflow-x: clip; }
   /* Donde se escribe. El foco, en amarillo. */
   .campo {
     border-radius: 16px;
-    border: 2px solid #3d352a;
-    background-color: #14110d;
+    border: 2px solid #36324d;
+    background-color: #120f1d;
     color: #f6f2eb;
     outline: none;
     transition: border-color 160ms ease;
   }
   .campo:hover {
-    border-color: #574c3d;
+    border-color: #4e486c;
   }
   .campo:focus,
   .campo:focus-within {
@@ -646,7 +818,7 @@ body, #root { overflow-x: clip; }
   /* El buscador del mercado: el borde amarillo, lo primero que se ve de la página. */
   .buscador {
     border: 3px solid #e29a2e;
-    background-color: #1e1a15;
+    background-color: #1b1829;
     color: #f6f2eb;
     outline: none;
     transition: background-color 160ms ease;
@@ -655,14 +827,14 @@ body, #root { overflow-x: clip; }
     color: #b5ac9e;
   }
   .buscador:focus {
-    background-color: #2a251e;
+    background-color: #262238;
   }
 
   /* Una opción entre varias, y la elegida: de miel con la letra blanca, como un
      botón. */
   .opcion {
     border: 2px solid transparent;
-    background-color: #362f25;
+    background-color: #302c45;
     color: #dcd5c9;
     transition:
       color 160ms ease,
@@ -670,7 +842,7 @@ body, #root { overflow-x: clip; }
   }
   .opcion:hover {
     color: #f6f2eb;
-    background-color: #453c30;
+    background-color: #3e3957;
   }
   .opcion-puesta,
   .opcion-puesta:hover,
@@ -701,7 +873,7 @@ body, #root { overflow-x: clip; }
   .ficha-elegida,
   .ficha-elegida:hover {
     border: 2px solid #e29a2e;
-    background-color: #3a3022;
+    background-color: #2d2449;
     color: #f6f2eb;
   }
   /* El renglón elegido de una lista de enlaces: el menú del teléfono y el índice
@@ -709,7 +881,7 @@ body, #root { overflow-x: clip; }
   .renglon-elegido,
   .renglon-elegido:hover {
     position: relative;
-    background-color: #362f25;
+    background-color: #302c45;
     color: #e29a2e;
   }
   .renglon-elegido::before {
@@ -727,7 +899,7 @@ body, #root { overflow-x: clip; }
      navegador pinta de blanco la parte vacía cuando el acento es claro. La caja
      mide más que la pista: es lo que toca el dedo. */
   .deslizador {
-    --pista: linear-gradient(to right, #e29a2e var(--lleno, 50%), #463d31 var(--lleno, 50%));
+    --pista: linear-gradient(to right, #e29a2e var(--lleno, 50%), #3f3a58 var(--lleno, 50%));
     display: block;
     width: 100%;
     height: 2.25rem;
@@ -738,7 +910,7 @@ body, #root { overflow-x: clip; }
     border-radius: 999px;
   }
   [dir='rtl'] .deslizador {
-    --pista: linear-gradient(to left, #e29a2e var(--lleno, 50%), #463d31 var(--lleno, 50%));
+    --pista: linear-gradient(to left, #e29a2e var(--lleno, 50%), #3f3a58 var(--lleno, 50%));
   }
   .deslizador::-webkit-slider-runnable-track {
     height: 10px;
@@ -757,21 +929,21 @@ body, #root { overflow-x: clip; }
     margin-top: -8px;
     border: 7px solid #e29a2e;
     border-radius: 999px;
-    background: #17130e;
+    background: #141120;
   }
   .deslizador::-moz-range-thumb {
     width: 26px;
     height: 26px;
     border: 7px solid #e29a2e;
     border-radius: 999px;
-    background: #17130e;
+    background: #141120;
     box-sizing: border-box;
   }
 
   /* Un bloque grande con su dibujo: detrás, unas celdas macizas un punto más
-     claras que el fondo. */
+     claras que el fondo, sea el de una tarjeta o el de la página. */
   .celdas-en-la-esquina {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 738 601'%3E%3Cpath d='M525.0 357.8 L496.5 407.2 L439.5 407.2 L411.0 357.8 L439.5 308.4 L496.5 308.4ZM327.0 243.5 L298.5 292.8 L241.5 292.8 L213.0 243.5 L241.5 194.1 L298.5 194.1ZM426.0 186.3 L397.5 235.7 L340.5 235.7 L312.0 186.3 L340.5 137.0 L397.5 137.0ZM624.0 414.9 L595.5 464.3 L538.5 464.3 L510.0 414.9 L538.5 365.6 L595.5 365.6ZM228.0 186.3 L199.5 235.7 L142.5 235.7 L114.0 186.3 L142.5 137.0 L199.5 137.0ZM426.0 72.0 L397.5 121.4 L340.5 121.4 L312.0 72.0 L340.5 22.6 L397.5 22.6ZM624.0 186.3 L595.5 235.7 L538.5 235.7 L510.0 186.3 L538.5 137.0 L595.5 137.0ZM525.0 472.1 L496.5 521.5 L439.5 521.5 L411.0 472.1 L439.5 422.7 L496.5 422.7ZM525.0 129.2 L496.5 178.5 L439.5 178.5 L411.0 129.2 L439.5 79.8 L496.5 79.8ZM327.0 472.1 L298.5 521.5 L241.5 521.5 L213.0 472.1 L241.5 422.7 L298.5 422.7ZM228.0 300.6 L199.5 350.0 L142.5 350.0 L114.0 300.6 L142.5 251.3 L199.5 251.3ZM723.0 243.5 L694.5 292.8 L637.5 292.8 L609.0 243.5 L637.5 194.1 L694.5 194.1ZM129.0 357.8 L100.5 407.2 L43.5 407.2 L15.0 357.8 L43.5 308.4 L100.5 308.4ZM624.0 72.0 L595.5 121.4 L538.5 121.4 L510.0 72.0 L538.5 22.6 L595.5 22.6ZM228.0 529.3 L199.5 578.6 L142.5 578.6 L114.0 529.3 L142.5 479.9 L199.5 479.9Z' fill='%232D271D' stroke='%232D271D' stroke-width='8' stroke-linejoin='round'/%3E%3Cpath d='M426.0 300.6 L397.5 350.0 L340.5 350.0 L312.0 300.6 L340.5 251.3 L397.5 251.3ZM426.0 414.9 L397.5 464.3 L340.5 464.3 L312.0 414.9 L340.5 365.6 L397.5 365.6ZM525.0 243.5 L496.5 292.8 L439.5 292.8 L411.0 243.5 L439.5 194.1 L496.5 194.1ZM327.0 357.8 L298.5 407.2 L241.5 407.2 L213.0 357.8 L241.5 308.4 L298.5 308.4ZM228.0 414.9 L199.5 464.3 L142.5 464.3 L114.0 414.9 L142.5 365.6 L199.5 365.6ZM624.0 300.6 L595.5 350.0 L538.5 350.0 L510.0 300.6 L538.5 251.3 L595.5 251.3Z' fill='%23352E23' stroke='%23352E23' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 738 601'%3E%3Cpath d='M525.0 357.8 L496.5 407.2 L439.5 407.2 L411.0 357.8 L439.5 308.4 L496.5 308.4ZM327.0 243.5 L298.5 292.8 L241.5 292.8 L213.0 243.5 L241.5 194.1 L298.5 194.1ZM426.0 186.3 L397.5 235.7 L340.5 235.7 L312.0 186.3 L340.5 137.0 L397.5 137.0ZM624.0 414.9 L595.5 464.3 L538.5 464.3 L510.0 414.9 L538.5 365.6 L595.5 365.6ZM228.0 186.3 L199.5 235.7 L142.5 235.7 L114.0 186.3 L142.5 137.0 L199.5 137.0ZM426.0 72.0 L397.5 121.4 L340.5 121.4 L312.0 72.0 L340.5 22.6 L397.5 22.6ZM624.0 186.3 L595.5 235.7 L538.5 235.7 L510.0 186.3 L538.5 137.0 L595.5 137.0ZM525.0 472.1 L496.5 521.5 L439.5 521.5 L411.0 472.1 L439.5 422.7 L496.5 422.7ZM525.0 129.2 L496.5 178.5 L439.5 178.5 L411.0 129.2 L439.5 79.8 L496.5 79.8ZM327.0 472.1 L298.5 521.5 L241.5 521.5 L213.0 472.1 L241.5 422.7 L298.5 422.7ZM228.0 300.6 L199.5 350.0 L142.5 350.0 L114.0 300.6 L142.5 251.3 L199.5 251.3ZM723.0 243.5 L694.5 292.8 L637.5 292.8 L609.0 243.5 L637.5 194.1 L694.5 194.1ZM129.0 357.8 L100.5 407.2 L43.5 407.2 L15.0 357.8 L43.5 308.4 L100.5 308.4ZM624.0 72.0 L595.5 121.4 L538.5 121.4 L510.0 72.0 L538.5 22.6 L595.5 22.6ZM228.0 529.3 L199.5 578.6 L142.5 578.6 L114.0 529.3 L142.5 479.9 L199.5 479.9Z' opacity='.13' fill='none' stroke='%23b7a8fc' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M426.0 300.6 L397.5 350.0 L340.5 350.0 L312.0 300.6 L340.5 251.3 L397.5 251.3ZM426.0 414.9 L397.5 464.3 L340.5 464.3 L312.0 414.9 L340.5 365.6 L397.5 365.6ZM525.0 243.5 L496.5 292.8 L439.5 292.8 L411.0 243.5 L439.5 194.1 L496.5 194.1ZM327.0 357.8 L298.5 407.2 L241.5 407.2 L213.0 357.8 L241.5 308.4 L298.5 308.4ZM228.0 414.9 L199.5 464.3 L142.5 464.3 L114.0 414.9 L142.5 365.6 L199.5 365.6ZM624.0 300.6 L595.5 350.0 L538.5 350.0 L510.0 300.6 L538.5 251.3 L595.5 251.3Z' opacity='.28' fill='%23836ef9' fill-opacity='.3' stroke='%23b7a8fc' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: var(--celdas, right -130px bottom -120px);
     background-size: 600px auto;
@@ -813,7 +985,7 @@ body, #root { overflow-x: clip; }
     height: 1.375rem;
     border-radius: 7px;
     border: 2px solid #8f8475;
-    background-color: #14110d;
+    background-color: #120f1d;
     color: #fff;
     transition:
       border-color 160ms ease,
@@ -835,7 +1007,7 @@ body, #root { overflow-x: clip; }
     overflow-x: auto;
     border-radius: 999px;
     padding: 5px;
-    background-color: #362f25;
+    background-color: #302c45;
   }
   /* Una tira que se desliza de lado: sin la barra, que bajo unas pestañas
      parecía un segundo subrayado. */
@@ -885,8 +1057,17 @@ body, #root { overflow-x: clip; }
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.125rem;
-    color: #dcd5c9;
-    background-color: #332c23;
+    color: #f0d09a;
+    background-color: #2d2941;
+  }
+
+  /* Cualquier cosa recortada en forma de celda del logo. */
+  .celda {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%);
   }
 
   /* El rótulo de un apartado: una etiqueta maciza con su celda del logo. */
@@ -898,14 +1079,31 @@ body, #root { overflow-x: clip; }
     border-radius: 9px;
     padding: 0.375rem 0.75rem 0.375rem 0.625rem;
     font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     line-height: 1.3;
     text-transform: uppercase;
     /* Si no cabe en una línea, dos parecidas y no una palabra suelta debajo. */
     text-wrap: balance;
-    color: #f6f2eb;
+    color: #f0d09a;
+    background-color: #262238;
+  }
+  /* La portada se lee sobre la escena 3D: ahí la letra se queda en su blanco. */
+  .portada {
+    --tinta-2: 236 230 220;
+    --tinta-3: 184 175 161;
+  }
+  :is(.portada, .sobre-portada) .btn-linea {
+    background-color: #352e25;
+  }
+  :is(.portada, .sobre-portada) .btn-linea:hover {
+    background-color: #4a4135;
+  }
+  .portada .rotulo {
     background-color: #2a251e;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #f6f2eb;
   }
   .rotulo::before {
     content: '';
@@ -914,6 +1112,18 @@ body, #root { overflow-x: clip; }
     flex-shrink: 0;
     background-color: #e29a2e;
     clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+
+  /* Una red y su explorador, en su color, esté donde esté el enlace: el violeta de
+     Monad y el azul de Base (`tintas.ts`). Un botón se queda como es. */
+  a:is([href*='monadvision.com'], [href='https://monad.xyz']):not(.btn, .btn-icono) {
+    color: #b7a8fc;
+  }
+  a:is([href*='basescan.org'], [href='https://base.org']):not(.btn, .btn-icono) {
+    color: #8fb0ff;
+  }
+  a:is([href*='monadvision.com'], [href*='basescan.org'], [href='https://monad.xyz'], [href='https://base.org']):not(.btn, .btn-icono):hover {
+    color: rgb(var(--tinta));
   }
 
   /* Un enlace dentro de un texto o al lado de un título. */
@@ -930,13 +1140,13 @@ body, #root { overflow-x: clip; }
   .esqueleto {
     position: relative;
     overflow: hidden;
-    background-color: #2a251e;
+    background-color: #262238;
   }
   .esqueleto::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(100deg, transparent 20%, #3b3329 50%, transparent 80%);
+    background: linear-gradient(100deg, transparent 20%, #34304b 50%, transparent 80%);
     transform: translateX(-100%);
     animation: brillo 1.5s ease-in-out infinite;
   }
@@ -948,18 +1158,42 @@ body, #root { overflow-x: clip; }
     /* Detrás de todo lo de la página: sus celdas pueden pasar por debajo de lo
        que venga después de la cabecera, nunca por encima. */
     z-index: -1;
-    inset: 0 0 auto;
-    height: 460px;
+    /* Empieza detrás del menú, que arriba del todo no tiene fondo. */
+    inset: calc(var(--menu) * -1) 0 auto;
+    height: calc(460px + var(--menu));
     pointer-events: none;
     overflow: hidden;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 874 506'%3E%3Cpath d='M126.7 152.3 L96.4 204.9 L35.6 204.9 L5.3 152.3 L35.6 99.7 L96.4 99.7ZM126.7 274.6 L96.4 327.2 L35.6 327.2 L5.3 274.6 L35.6 222.0 L96.4 222.0ZM232.7 91.2 L202.3 143.7 L141.6 143.7 L111.2 91.2 L141.6 38.6 L202.3 38.6ZM232.7 335.8 L202.3 388.4 L141.6 388.4 L111.2 335.8 L141.6 283.2 L202.3 283.2ZM338.6 30.0 L308.2 82.6 L247.5 82.6 L217.1 30.0 L247.5 -22.6 L308.2 -22.6ZM338.6 397.0 L308.2 449.5 L247.5 449.5 L217.1 397.0 L247.5 344.4 L308.2 344.4ZM444.5 458.1 L414.2 510.7 L353.4 510.7 L323.1 458.1 L353.4 405.5 L414.2 405.5ZM656.4 458.1 L626.0 510.7 L565.3 510.7 L534.9 458.1 L565.3 405.5 L626.0 405.5ZM762.3 397.0 L731.9 449.5 L671.2 449.5 L640.9 397.0 L671.2 344.4 L731.9 344.4ZM868.2 91.2 L837.9 143.7 L777.1 143.7 L746.8 91.2 L777.1 38.6 L837.9 38.6ZM868.2 335.8 L837.9 388.4 L777.1 388.4 L746.8 335.8 L777.1 283.2 L837.9 283.2Z' fill='%231A1713' stroke='%231A1713' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M232.7 213.5 L202.3 266.1 L141.6 266.1 L111.2 213.5 L141.6 160.9 L202.3 160.9ZM338.6 152.3 L308.2 204.9 L247.5 204.9 L217.1 152.3 L247.5 99.7 L308.2 99.7ZM338.6 274.6 L308.2 327.2 L247.5 327.2 L217.1 274.6 L247.5 222.0 L308.2 222.0ZM444.5 91.2 L414.2 143.7 L353.4 143.7 L323.1 91.2 L353.4 38.6 L414.2 38.6ZM444.5 335.8 L414.2 388.4 L353.4 388.4 L323.1 335.8 L353.4 283.2 L414.2 283.2ZM550.4 30.0 L520.1 82.6 L459.4 82.6 L429.0 30.0 L459.4 -22.6 L520.1 -22.6ZM550.4 152.3 L520.1 204.9 L459.4 204.9 L429.0 152.3 L459.4 99.7 L520.1 99.7ZM550.4 397.0 L520.1 449.5 L459.4 449.5 L429.0 397.0 L459.4 344.4 L520.1 344.4ZM656.4 213.5 L626.0 266.1 L565.3 266.1 L534.9 213.5 L565.3 160.9 L626.0 160.9ZM656.4 335.8 L626.0 388.4 L565.3 388.4 L534.9 335.8 L565.3 283.2 L626.0 283.2ZM762.3 30.0 L731.9 82.6 L671.2 82.6 L640.9 30.0 L671.2 -22.6 L731.9 -22.6ZM762.3 274.6 L731.9 327.2 L671.2 327.2 L640.9 274.6 L671.2 222.0 L731.9 222.0ZM868.2 213.5 L837.9 266.1 L777.1 266.1 L746.8 213.5 L777.1 160.9 L837.9 160.9Z' fill='%23211C16' stroke='%23211C16' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M444.5 213.5 L414.2 266.1 L353.4 266.1 L323.1 213.5 L353.4 160.9 L414.2 160.9ZM550.4 274.6 L520.1 327.2 L459.4 327.2 L429.0 274.6 L459.4 222.0 L520.1 222.0ZM656.4 91.2 L626.0 143.7 L565.3 143.7 L534.9 91.2 L565.3 38.6 L626.0 38.6ZM762.3 152.3 L731.9 204.9 L671.2 204.9 L640.9 152.3 L671.2 99.7 L731.9 99.7Z' fill='%232A241C' stroke='%232A241C' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  /* El resplandor de Monad y las celdas del logo, en línea: como la tarjeta del
+     saldo de la app. Abajo se apagan, para que no se corten en seco. */
+  .ambiente::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 874 506'%3E%3Cg fill='none' stroke='%23b7a8fc' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M126.7 152.3 L96.4 204.9 L35.6 204.9 L5.3 152.3 L35.6 99.7 L96.4 99.7ZM126.7 274.6 L96.4 327.2 L35.6 327.2 L5.3 274.6 L35.6 222.0 L96.4 222.0ZM232.7 91.2 L202.3 143.7 L141.6 143.7 L111.2 91.2 L141.6 38.6 L202.3 38.6ZM232.7 335.8 L202.3 388.4 L141.6 388.4 L111.2 335.8 L141.6 283.2 L202.3 283.2ZM338.6 30.0 L308.2 82.6 L247.5 82.6 L217.1 30.0 L247.5 -22.6 L308.2 -22.6ZM338.6 397.0 L308.2 449.5 L247.5 449.5 L217.1 397.0 L247.5 344.4 L308.2 344.4ZM444.5 458.1 L414.2 510.7 L353.4 510.7 L323.1 458.1 L353.4 405.5 L414.2 405.5ZM656.4 458.1 L626.0 510.7 L565.3 510.7 L534.9 458.1 L565.3 405.5 L626.0 405.5ZM762.3 397.0 L731.9 449.5 L671.2 449.5 L640.9 397.0 L671.2 344.4 L731.9 344.4ZM868.2 91.2 L837.9 143.7 L777.1 143.7 L746.8 91.2 L777.1 38.6 L837.9 38.6ZM868.2 335.8 L837.9 388.4 L777.1 388.4 L746.8 335.8 L777.1 283.2 L837.9 283.2Z' opacity='.13'/%3E%3Cpath d='M232.7 213.5 L202.3 266.1 L141.6 266.1 L111.2 213.5 L141.6 160.9 L202.3 160.9ZM338.6 152.3 L308.2 204.9 L247.5 204.9 L217.1 152.3 L247.5 99.7 L308.2 99.7ZM338.6 274.6 L308.2 327.2 L247.5 327.2 L217.1 274.6 L247.5 222.0 L308.2 222.0ZM444.5 91.2 L414.2 143.7 L353.4 143.7 L323.1 91.2 L353.4 38.6 L414.2 38.6ZM444.5 335.8 L414.2 388.4 L353.4 388.4 L323.1 335.8 L353.4 283.2 L414.2 283.2ZM550.4 30.0 L520.1 82.6 L459.4 82.6 L429.0 30.0 L459.4 -22.6 L520.1 -22.6ZM550.4 152.3 L520.1 204.9 L459.4 204.9 L429.0 152.3 L459.4 99.7 L520.1 99.7ZM550.4 397.0 L520.1 449.5 L459.4 449.5 L429.0 397.0 L459.4 344.4 L520.1 344.4ZM656.4 213.5 L626.0 266.1 L565.3 266.1 L534.9 213.5 L565.3 160.9 L626.0 160.9ZM656.4 335.8 L626.0 388.4 L565.3 388.4 L534.9 335.8 L565.3 283.2 L626.0 283.2ZM762.3 30.0 L731.9 82.6 L671.2 82.6 L640.9 30.0 L671.2 -22.6 L731.9 -22.6ZM762.3 274.6 L731.9 327.2 L671.2 327.2 L640.9 274.6 L671.2 222.0 L731.9 222.0ZM868.2 213.5 L837.9 266.1 L777.1 266.1 L746.8 213.5 L777.1 160.9 L837.9 160.9Z' opacity='.26'/%3E%3Cpath d='M444.5 213.5 L414.2 266.1 L353.4 266.1 L323.1 213.5 L353.4 160.9 L414.2 160.9ZM550.4 274.6 L520.1 327.2 L459.4 327.2 L429.0 274.6 L459.4 222.0 L520.1 222.0ZM656.4 91.2 L626.0 143.7 L565.3 143.7 L534.9 91.2 L565.3 38.6 L626.0 38.6ZM762.3 152.3 L731.9 204.9 L671.2 204.9 L640.9 152.3 L671.2 99.7 L731.9 99.7Z' fill='%23836ef9' fill-opacity='.35' opacity='.55'/%3E%3C/g%3E%3C/svg%3E"),
+      radial-gradient(58% 100% at 100% 0%, #6a4ff0 0%, rgb(106 79 240 / 0.38) 42%, rgb(106 79 240 / 0) 78%);
     background-repeat: no-repeat;
-    background-position: right -40px top -36px;
-    background-size: 860px auto;
+    background-position: right -40px top calc(var(--menu) - 36px), center;
+    background-size: 860px auto, 100% 100%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 74%, transparent);
+    mask-image: linear-gradient(to bottom, #000 74%, transparent);
+  }
+  /* La celda más cercana al título, con su corazón de miel: el logo. */
+  @media (min-width: 1024px) {
+    .ambiente-con-corazon::after {
+      content: '';
+      position: absolute;
+      top: calc(var(--menu) + 156px);
+      right: 421px;
+      width: 42px;
+      height: 36.4px;
+      background-color: #e29a2e;
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+    }
   }
   .ambiente-pieza {
     position: absolute;
-    top: var(--pieza-arriba);
+    top: calc(var(--menu) + var(--pieza-arriba));
     right: max(2.5rem, calc((100vw - 1280px) / 2 + 2.5rem));
     width: var(--pieza);
     height: auto;
@@ -980,17 +1214,24 @@ body, #root { overflow-x: clip; }
   /* Donde el título pide todo el ancho, la pieza va encima, en su franja. */
   @media (max-width: 999px) {
     .ambiente {
-      height: 300px;
-      background-position: right -190px top -60px;
-      background-size: 620px auto;
+      height: calc(300px + var(--menu));
+    }
+    .ambiente::before {
+      background-position: right -190px top calc(var(--menu) - 60px), center;
+      background-size: 620px auto, 100% 100%;
     }
     .ambiente-con-pieza {
       position: relative;
-      height: 11.5rem;
-      background-position: right -120px top -90px;
+      top: 0;
+      margin-top: calc(var(--menu) * -1);
+      padding-top: var(--menu);
+      height: calc(11.5rem + var(--menu));
+    }
+    .ambiente-con-pieza::before {
+      background-position: right -120px top calc(var(--menu) - 90px), center;
     }
     .ambiente-con-pieza .ambiente-pieza {
-      top: 0.5rem;
+      top: calc(var(--menu) + 0.5rem);
       right: 1.25rem;
       width: 10.5rem;
     }
@@ -1063,8 +1304,8 @@ body, #root { overflow-x: clip; }
   /* Un campo de celdas macizas que se repite, para lo que no es una cabecera
      (el enjambre de En vivo, el pie). */
   .celdas-de-fondo {
-    background-color: #1a1713;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='76.21' viewBox='0 0 132 76.21'%3E%3Cpath d='M37.8 0.0 L18.9 32.8 L-18.9 32.8 L-37.8 0.0 L-18.9 -32.8 L18.9 -32.8ZM169.8 0.0 L150.9 32.8 L113.1 32.8 L94.2 0.0 L113.1 -32.8 L150.9 -32.8ZM37.8 76.2 L18.9 109.0 L-18.9 109.0 L-37.8 76.2 L-18.9 43.4 L18.9 43.4ZM169.8 76.2 L150.9 109.0 L113.1 109.0 L94.2 76.2 L113.1 43.4 L150.9 43.4ZM103.8 38.1 L84.9 70.9 L47.1 70.9 L28.2 38.1 L47.1 5.3 L84.9 5.3Z' fill='%23221D17' stroke='%23221D17' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-color: rgb(var(--franja));
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='76.21' viewBox='0 0 132 76.21'%3E%3Cpath d='M37.8 0.0 L18.9 32.8 L-18.9 32.8 L-37.8 0.0 L-18.9 -32.8 L18.9 -32.8ZM169.8 0.0 L150.9 32.8 L113.1 32.8 L94.2 0.0 L113.1 -32.8 L150.9 -32.8ZM37.8 76.2 L18.9 109.0 L-18.9 109.0 L-37.8 76.2 L-18.9 43.4 L18.9 43.4ZM169.8 76.2 L150.9 109.0 L113.1 109.0 L94.2 76.2 L113.1 43.4 L150.9 43.4ZM103.8 38.1 L84.9 70.9 L47.1 70.9 L28.2 38.1 L47.1 5.3 L84.9 5.3Z' fill='none' stroke='%23b7a8fc' stroke-opacity='.13' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-size: 132px 76.21px;
   }
   .text-balance {
@@ -1073,7 +1314,7 @@ body, #root { overflow-x: clip; }
 
   /* ============ Halos y degradados ============ */
 
-  /* Los sellos de las dos redes: el único violeta y el único azul de la web. */
+  /* Los sellos de las dos redes, cada una con su color. */
   .chip-monad,
   .chip-base {
     @apply items-center gap-2 rounded-full font-mono text-[12px];
@@ -1266,6 +1507,11 @@ body, #root { overflow-x: clip; }
 :is(:lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(zh))
   :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .nombre, .stat-number, .acento, .rotulo, .eyebrow) {
   letter-spacing: 0;
+}
+/* Sin apretar, una cifra sale más ancha: un punto más pequeña, y «15,257 $PANAL»
+   sigue cabiendo donde cabe en los demás idiomas. */
+:is(:lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(zh)) .hueco-de-cifra > .cifra {
+  --cuerpo: calc(var(--talla) * 0.89 * var(--encoge, 1));
 }
 /* «Присоединяйтесь» es una sola palabra de quince letras: al tamaño de los
    demás idiomas se salía por los dos lados de la pantalla del móvil. */

@@ -28,7 +28,7 @@ export default function Sello({
     <span
       key={estado}
       className={cn(
-        'aparecer inline-flex w-fit max-w-full items-center rounded-full bg-[#17130E] font-semibold',
+        'aparecer inline-flex w-fit max-w-full items-center rounded-full bg-[#141120] font-semibold',
         grande ? 'gap-2 py-1.5 pe-4 ps-2 text-[0.875rem]' : 'gap-1.5 py-1 pe-3 ps-1.5 text-[0.75rem]',
         className,
       )}
@@ -38,7 +38,7 @@ export default function Sello({
         <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
           <polygon points={HEX} fill={color} stroke={color} {...TRAZO_HEX} />
         </svg>
-        <Icono size={Math.round(lado * 0.54)} color="#17130E" strokeWidth={2.6} className="relative" aria-hidden />
+        <Icono size={Math.round(lado * 0.54)} color="#141120" strokeWidth={2.6} className="relative" aria-hidden />
       </span>
       <span className="min-w-0 leading-tight">{children}</span>
     </span>

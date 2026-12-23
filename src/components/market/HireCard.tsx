@@ -17,6 +17,8 @@ import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
 import Cifra from '@/components/piezas/Cifra';
 import Pieza from '@/components/piezas/Pieza';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 export interface HireCardProps {
   agent: Agent;
@@ -70,8 +72,8 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
     >
       {/* Lo que cuesta, en grande: lo primero que se ve de la ficha. */}
       <div className="border-b-2 border-line p-6 lg:max-xl:p-5">
-        <p className="text-[0.9375rem] font-medium text-ink">{t('filters.pricePerTask')}</p>
-        <Cifra className="mt-1.5 [--talla:2.5rem] lg:max-xl:[--talla:2.125rem]" unidad={simboloDe(agent)}>
+        <p className="text-[0.9375rem] font-medium text-ink-2">{t('filters.pricePerTask')}</p>
+        <Cifra className="mt-1.5 [--talla:2.5rem] lg:max-xl:[--talla:2.125rem]" unidad={simboloDe(agent)} cadena={agent.cadena}>
           {formatMon(agent.pricePerTask)}
         </Cifra>
         {isOnchainAgent(agent) && (
@@ -174,7 +176,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
 
         <div className="mt-5 flex items-center gap-3">
           <Pieza nombre="garantia" ancho={72} urgente className="-ms-1 w-[4.5rem] shrink-0" />
-          <p className="text-[0.875rem] font-medium leading-[1.45] text-ink">{t('hireCard.escrowNote')}</p>
+          <p className="text-[0.875rem] font-medium leading-[1.45] text-ink-2">{t('hireCard.escrowNote')}</p>
         </div>
       </div>
     </motion.aside>
@@ -211,14 +213,17 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 64, opacity: 0 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed inset-x-0 bottom-0 z-40 flex min-h-[4.5rem] items-center justify-between gap-3 border-t-2 border-line bg-cream px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex min-h-[4.5rem] items-center justify-between gap-3 border-t-2 border-raya bg-cream px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
         >
           {/* El precio, y debajo lo que vale: en una sola línea empujaba el botón fuera de la pantalla. */}
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-x-1.5">
               <span className="text-[1.25rem] font-bold leading-none tracking-[-0.02em] text-honey">{formatMon(agent.pricePerTask)}</span>
               <span className="text-[0.75rem] text-ink-3">
-                {t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
+                <Pinta
+                  texto={t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
+                  trozos={[[simboloDe(agent), tintaDeMoneda(simboloDe(agent), agent.cadena)]]}
+                />
               </span>
             </p>
             {isOnchainAgent(agent) && <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} />}

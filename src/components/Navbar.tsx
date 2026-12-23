@@ -28,13 +28,18 @@ const NAV_LINKS = [
 /** Navbar fija de todas las páginas (design.md §5) — sticky top-0 z-50, en flujo normal. */
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  // Encima de la portada el menú va en su negro, no en el color del suelo.
+  const [sobrePortada, setSobrePortada] = useState(true);
   const [open, setOpen] = useState(false);
   const { connected, connecting, addressShort, address, connect, disconnect, wrongNetwork, cambiarARedDePanal } = useWallet();
   const { t } = useTranslation();
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+      setSobrePortada(window.scrollY < window.innerHeight - 72);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -44,7 +49,8 @@ export default function Navbar() {
     <header
       className={cn(
         'sticky top-0 z-50 h-16 transition-colors duration-300 md:h-[72px]',
-        scrolled ? 'border-b-2 border-line bg-paper' : 'border-b-2 border-transparent',
+        scrolled ? 'border-b-2 border-raya bg-paper' : 'border-b-2 border-transparent',
+        pathname === '/' && sobrePortada && (scrolled ? 'sobre-portada border-[#383127] bg-[#12100D]' : 'sobre-portada bg-[#12100D]'),
       )}
     >
       <div className="container-hive flex h-full items-center justify-between gap-4">
@@ -141,7 +147,7 @@ export default function Navbar() {
             <SheetTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink xl:hidden"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-raya text-ink xl:hidden"
                 aria-label={t('nav.openMenu')}
               >
                 <Menu size={18} />
@@ -182,7 +188,7 @@ export default function Navbar() {
                   initial={{ opacity: 0, x: 24 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.06 * NAV_LINKS.length + 0.1, duration: 0.3 }}
-                  className="mt-4 border-t border-line pt-5"
+                  className="mt-4 border-t border-raya pt-5"
                 >
                   <p className="rotulo px-4">
                     {t('nav.cikEyebrow')}

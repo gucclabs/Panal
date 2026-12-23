@@ -390,7 +390,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
       <div ref={aLaVista} role="status" className="mt-5 flex flex-col items-center gap-4 text-center">
         <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} className="aparecer" />
         <p className="titulo-ficha">{t('tablon.pub.hecho', { id: numeroVisible(hecho.jobId) })}</p>
-        <TxHash hash={hecho.hash} className="pozo px-4 py-2" />
+        <TxHash hash={hecho.hash} cadena={cadena} className="pozo px-4 py-2" />
         {hecho.textos && hecho.archivos ? (
           <p className="text-[0.8125rem] leading-relaxed text-ink-2">{seleccion ? t('tablon.pub.hechoSeleccion') : t('tablon.pub.hechoInmediato')}</p>
         ) : (

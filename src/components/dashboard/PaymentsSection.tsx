@@ -41,6 +41,8 @@ import {
 import { panalEscrowAbi } from '@/contracts/abis';
 import { escrowDe } from '@/lib/escrow';
 import { formatImporte } from './data';
+import { Dinero } from '@/components/piezas/Pinta';
+import { tintaDeCadena, tintaDeMoneda } from '@/components/piezas/tintas';
 
 /** La etiqueta de cada moneda. */
 const ETIQUETA: Record<SimboloMoneda | 'ETH', string> = {
@@ -78,12 +80,17 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
       <div className="min-w-0">
         <p className="text-[0.8125rem] text-ink-3">
           {t(ETIQUETA[symbol])}
-          {p.cadena !== activeChain.id && ` · ${nombreDeCadena(p.cadena)}`}
+          {p.cadena !== activeChain.id && (
+            <>
+              {' · '}
+              <span className={tintaDeCadena(p.cadena)}>{nombreDeCadena(p.cadena)}</span>
+            </>
+          )}
           {p.version === 'v2' && ` · ${t('payments.escrowAnterior')}`}
         </p>
-        <p className={cn('mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[1.25rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
+        <p className={cn('mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[1.25rem] font-bold leading-tight tabular-nums', pending ? 'text-honey' : 'text-ink-3')}>
           {pendingNum === null ? '…' : formatImporte(pendingNum)}
-          <span className="whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{symbol}</span>
+          <span className={cn('whitespace-nowrap text-[0.6em] font-semibold', tintaDeMoneda(symbol, p.cadena))}>{symbol}</span>
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
@@ -219,9 +226,9 @@ export default function PaymentsSection() {
       <div className="flex flex-col gap-5 tarjeta p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="eyebrow text-ink-3">{t('payments.pending')}</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 tabular-nums text-[1.625rem] font-medium leading-none text-ink">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 tabular-nums text-[1.625rem] font-medium leading-none text-honey">
             {pendingMon === null ? '…' : formatImporte(pendingMon)}
-            <span className="text-[0.5em] text-ink-3">MON</span>
+            <span className={cn('text-[0.5em]', tintaDeMoneda('MON'))}>MON</span>
           </p>
           <p className="mt-2 text-[0.8125rem] text-ink-3">{t('payments.pendingHint')}</p>
         </div>
@@ -299,8 +306,8 @@ export default function PaymentsSection() {
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-[1rem] font-bold tabular-nums text-olive">
-                      +{formatImporte(enUnidades(w.amountWei, w.token))} {currencySymbol(w.token)}
+                    <span className="text-[1rem] font-bold tabular-nums">
+                      <Dinero cantidad={`+${formatImporte(enUnidades(w.amountWei, w.token))}`} simbolo={currencySymbol(w.token)} />
                     </span>
                     <TxHash hash={w.txHash} className="text-[0.6875rem]" />
                   </div>

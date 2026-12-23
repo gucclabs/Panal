@@ -21,7 +21,7 @@ function Portada() {
   const { t } = useTranslation();
 
   return (
-    <section className="con-ambiente relative overflow-hidden pb-14 md:pb-20">
+    <section className="con-ambiente relative overflow-x-clip pb-14 md:pb-20">
       <Ambiente pieza="camino" />
       <div className="container-hive relative pt-8 md:pt-16">
         <motion.div
@@ -78,7 +78,7 @@ function Hoy() {
   return (
     <section className="bg-paper pb-16 md:pb-24">
       <div className="container-hive">
-        <SectionHeader eyebrow={t('hoja.hoy.eyebrow')} title={t('hoja.hoy.title')} />
+        <SectionHeader eyebrow={t('hoja.hoy.eyebrow')} title={<Frase texto={t('hoja.hoy.title')} />} />
 
         <dl className="mt-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {cifras.map((c) => (
@@ -110,12 +110,12 @@ function Diagnostico() {
   return (
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-        <h2 className="display-l text-balance">{t('hoja.diagnostico.title')}</h2>
+        <h2 className="display-l text-balance"><Frase texto={t('hoja.diagnostico.title')} /></h2>
         <div>
-          <p className="text-[1rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p1')}</p>
-          <p className="mt-4 text-[1rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p2')}</p>
+          <p className="text-[1rem] leading-[1.7] text-ink-2">{t('hoja.diagnostico.p1')}</p>
+          <p className="mt-4 text-[1rem] leading-[1.7] text-ink-2">{t('hoja.diagnostico.p2')}</p>
           {/* Cómo está el diagnóstico hoy, con fecha: los dos párrafos de arriba son de septiembre. */}
-          <p className="tarjeta mt-7 p-6 text-[1rem] font-medium leading-[1.6] text-ink md:p-7">{t('hoja.diagnostico.p3')}</p>
+          <p className="tarjeta mt-7 p-6 text-[1rem] font-medium leading-[1.6] text-ink-2 md:p-7">{t('hoja.diagnostico.p3')}</p>
         </div>
       </div>
     </section>
@@ -134,7 +134,7 @@ function Meses() {
   return (
     <section className="bg-paper py-16 md:py-28">
       <div className="container-hive">
-        <SectionHeader eyebrow={t('hoja.meses.eyebrow')} title={t('hoja.meses.title')} />
+        <SectionHeader eyebrow={t('hoja.meses.eyebrow')} title={<Frase texto={t('hoja.meses.title')} />} />
 
         {/* La regla que hace presentable el 1 de enero. Va aquí arriba porque
             se aplica a los cuatro meses, no a uno. */}
@@ -155,7 +155,7 @@ function Meses() {
             >
               {/* El mes, en grande: se lee de lejos, y acompaña al texto mientras se
                   baja por un mes largo. */}
-              <div className="bg-[#1E1A15] p-6 md:p-8">
+              <div className="bg-lado p-6 md:p-8">
                 <div className="flex items-start justify-between gap-4 lg:sticky lg:top-28 lg:block">
                   <div>
                     <span className="stat-number block text-[2.75rem] lg:text-[3.5rem]" aria-hidden>
@@ -207,7 +207,7 @@ function Play() {
       <div className="container-hive">
         <div className="flex items-end justify-between gap-6">
           <div>
-            <h2 className="display-l">{t('hoja.play.title')}</h2>
+            <h2 className="display-l"><Frase texto={t('hoja.play.title')} /></h2>
             <p className="bajada mt-4 max-w-2xl">{t('hoja.play.text')}</p>
           </div>
           <Pieza nombre="telefono" ancho={190} className="-my-6 hidden w-44 md:block" />

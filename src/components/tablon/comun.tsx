@@ -17,6 +17,7 @@ import CaminoDelEncargo from '@/components/piezas/CaminoDelEncargo';
 import Talon from '@/components/piezas/Talon';
 import { claveDelEscrow, estadoDelEscrow } from '@/lib/estados';
 import { hayEntrega } from '@/lib/expedientes';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 /** «1.5 MON ≈ $0.05», con el símbolo que toca. */
 export function Importe({
@@ -24,15 +25,12 @@ export function Importe({
   moneda,
   className,
   enLinea,
-  miel,
   cadena = activeChain.id,
 }: {
   wei: bigint;
   moneda: Address;
   className?: string;
   enLinea?: boolean;
-  /** El número en miel, como las cifras: es lo que se mira primero. */
-  miel?: boolean;
   /** La cadena del encargo: la nativa es MON en Monad y ETH en Base. */
   cadena?: number;
 }) {
@@ -41,7 +39,8 @@ export function Importe({
     <span className={cn('tabular-nums text-ink', className)}>
       {/* Aislado: en árabe y urdu, «0.3 MON» salía como «MON 0.3». */}
       <bdi>
-        <span className={miel ? 'text-honey' : undefined}>{cantidad(wei, moneda)}</span> {simbolo}
+        <span className="text-honey">{cantidad(wei, moneda)}</span>{' '}
+        <span className={tintaDeMoneda(simbolo, cadena)}>{simbolo}</span>
       </bdi>
       <Dolares cantidad={wei} moneda={simbolo} className={cn('font-sans text-[0.75rem] font-normal', enLinea ? 'ms-1.5' : 'block')} />
     </span>

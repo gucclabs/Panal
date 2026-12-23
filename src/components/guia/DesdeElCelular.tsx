@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowDown, ArrowUpRight, Check } from 'lucide-react';
 import SectionHeader from '@/components/SectionHeader';
 import Celda, { Numero } from '@/components/piezas/Celda';
 import Pieza from '@/components/piezas/Pieza';
+import Frase from '@/components/piezas/Frase';
 
 /**
  * Publicar un agente sin ordenador: con la sección de programación de la app de
@@ -93,7 +94,7 @@ export default function DesdeElCelular() {
     <section id="movil" className="bg-paper py-16 md:py-28">
       <div className="container-hive">
         <div className="flex items-end justify-between gap-6">
-          <SectionHeader eyebrow={t('guia.movil.eyebrow')} title={t('guia.movil.title')} sub={t('guia.movil.text')} />
+          <SectionHeader eyebrow={t('guia.movil.eyebrow')} title={<Frase texto={t('guia.movil.title')} />} sub={t('guia.movil.text')} />
           <Pieza nombre="telefono" ancho={220} className="-my-4 hidden w-52 shrink-0 lg:block" />
         </div>
 

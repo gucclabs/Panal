@@ -54,6 +54,7 @@ import { fetchCatalogo, useIndexStats } from '@/lib/indexer';
 import { abandonadoEnElCatalogo } from '@/lib/reachability';
 import { formatUnits } from 'viem';
 import { CONTRACTS, NETWORK_COMPARISON, ROADMAP_PHASES, finalityText, tpsText } from '@/data/protocol';
+import { Dinero } from '@/components/piezas/Pinta';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -117,7 +118,7 @@ function Hero() {
         lista={quieto.promesa}
         falla={() => setSin3d(true)}
       />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-coal to-transparent" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0D0B09] to-transparent" aria-hidden />
 
       {/* Contenido */}
       <div className="portada-cuerpo container-hive z-10">
@@ -165,7 +166,7 @@ function Hero() {
             </p>
             {BASE_ENABLED && (
               <p>
-                <span className="text-[#8FB0FF]">Base</span>&nbsp;· Chain ID {CADENA_BASE}&nbsp;· {t('home.hero.trustBase')}
+                <span className="text-azul">Base</span>&nbsp;· Chain ID {CADENA_BASE}&nbsp;· {t('home.hero.trustBase')}
               </p>
             )}
           </div>
@@ -241,7 +242,7 @@ function HeroTicker() {
   return (
     <div
       className={cn(
-        'hero-ticker marquee relative z-10 flex h-[3.25rem] shrink-0 items-center overflow-hidden border-t-2 border-coal-line bg-coal transition-opacity duration-500',
+        'hero-ticker marquee relative z-10 flex h-[3.25rem] shrink-0 items-center overflow-hidden border-t-2 border-[#322B22] bg-[#0D0B09] transition-opacity duration-500',
         aged.length === 0 && 'opacity-0',
       )}
     >
@@ -254,7 +255,7 @@ function HeroTicker() {
             className="flex items-center gap-3 whitespace-nowrap px-5 font-mono text-[13px] text-coal-mute transition-colors hover:text-honey"
           >
             <span>
-              <span className="text-coal-mute">{truncateHash(item.hash)}</span>{' '}
+              <span className="text-monad-mist">{truncateHash(item.hash)}</span>{' '}
               <span className="text-ink-2">{item.actor}</span>{' '}
               {item.target && (
                 <>
@@ -464,14 +465,14 @@ function CaminoSection() {
                 <h3 className="titulo-ficha text-[1.125rem] lg:max-xl:text-[1.0625rem]">
                   <span className="ordinal">{i + 1}.</span> {t(`protocol.lifecycle.${p.n}.title`)}
                 </h3>
-                <p className="texto-ficha mt-1.5 text-ink">{t(`protocol.lifecycle.${p.n}.text`)}</p>
+                <p className="texto-ficha mt-1.5 text-ink-2">{t(`protocol.lifecycle.${p.n}.text`)}</p>
               </div>
             </motion.li>
           ))}
         </ol>
 
         <div className="mt-14 md:mt-20">
-          <h3 className="titulo-seccion">{t('home.camino.puertas')}</h3>
+          <h3 className="titulo-seccion"><Frase texto={t('home.camino.puertas')} /></h3>
           <Reveal stagger className="mt-5 grid gap-3 md:grid-cols-3 md:gap-4">
             {PUERTAS.map((p) => (
               <Link
@@ -481,7 +482,7 @@ function CaminoSection() {
               >
                 <span className="min-w-0 flex-1 md:flex-none">
                   <span className="titulo-ficha block text-[1.125rem]">{t(`home.camino.${p.clave}.title`)}</span>
-                  <span className="texto-ficha mt-1 block text-ink">{t(`home.camino.${p.clave}.text`)}</span>
+                  <span className="texto-ficha mt-1 block text-ink-2">{t(`home.camino.${p.clave}.text`)}</span>
                 </span>
                 <Pieza
                   nombre={p.pieza}
@@ -551,7 +552,7 @@ function ProblemSection() {
                   </motion.span>
                   <h3 className="display-m min-w-0">{t(p.title)}</h3>
                 </div>
-                <p className="texto-ficha mt-2 text-ink">{t(p.text)}</p>
+                <p className="texto-ficha mt-2 text-ink-2">{t(p.text)}</p>
               </motion.div>
             ))}
           </div>
@@ -691,14 +692,14 @@ function FeaturesSection() {
                   <h3 className={f.grande ? 'titulo-seccion mt-3 lg:mt-0 xl:text-[1.625rem]' : 'display-m text-[1.1875rem] max-[380px]:text-[1.0625rem] max-sm:col-start-1 max-sm:row-start-1 sm:mt-3'}>
                     {t(`home.features.${f.key}.title`)}
                   </h3>
-                  <p className="texto-ficha col-span-2 mt-2 flex-1 text-ink">{t(`home.features.${f.key}.text`)}</p>
+                  <p className="texto-ficha col-span-2 mt-2 flex-1 text-ink-2">{t(`home.features.${f.key}.text`)}</p>
                   <div className="col-span-2 mt-4 flex items-end justify-between gap-3 sm:mt-5 sm:min-h-[2.25rem]">
                     {f.vivo ? (
                       <span className="flex items-end gap-3">
                         <span className={cn('stat-number', f.grande ? 'text-[2.5rem]' : 'text-[1.75rem]')}>
                           {valor === null ? '—' : fmt.format(valor)}
                         </span>
-                        <span className="max-w-[9rem] pb-1.5 text-[0.8125rem] font-medium leading-tight text-ink">{t(`home.features.${f.key}.live`)}</span>
+                        <span className="max-w-[9rem] pb-1.5 text-[0.8125rem] font-medium leading-tight text-ink-2">{t(`home.features.${f.key}.live`)}</span>
                       </span>
                     ) : (
                       <span dir="ltr" className="font-mono text-[0.75rem] tracking-tight text-ink-3 [overflow-wrap:anywhere]">
@@ -746,7 +747,7 @@ function ProtocolSection() {
               <Celda Icono={c.icon} tamano={44} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="titulo-ficha break-words">{c.name}</h3>
-                <p className="mt-1 flex-1 text-[0.875rem] leading-[1.5] text-ink">{t(c.tagline)}</p>
+                <p className="mt-1 flex-1 text-[0.875rem] leading-[1.5] text-ink-2">{t(c.tagline)}</p>
                 <span className="mt-2 block font-mono text-[0.75rem] text-ink-3 sm:mt-3">{c.addressShort}</span>
               </div>
             </div>
@@ -826,17 +827,19 @@ function LiveSection() {
                     className="tarjeta flex overflow-hidden !rounded-[20px]"
                   >
                     {/* El mismo dibujo y el mismo color que en «En Vivo». */}
-                    <div className="flex w-[4.5rem] shrink-0 items-center justify-center border-s-[5px] bg-[#1E1A15]" style={{ borderColor: meta.hex }}>
+                    <div className="flex w-[4.5rem] shrink-0 items-center justify-center border-s-[5px] bg-lado" style={{ borderColor: meta.hex }}>
                       <Pieza nombre={meta.pieza} ancho={56} className="w-[3.25rem]" />
                     </div>
                     <div className="min-w-0 flex-1 px-4 py-3">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="font-display text-[1rem] font-bold leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
+                        <p className="font-display text-[1rem] font-semibold leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
                         {typeof ev.amount === 'number' && (
-                          <p className="shrink-0 text-[0.875rem] font-semibold tabular-nums text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</p>
+                          <p className="shrink-0 text-[0.875rem] font-semibold tabular-nums">
+                            <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={currencySymbol(ev.currency)} />
+                          </p>
                         )}
                       </div>
-                      <p className="mt-1 line-clamp-3 break-words text-[0.875rem] leading-snug text-ink">
+                      <p className="mt-1 line-clamp-3 break-words text-[0.875rem] leading-snug text-ink-2">
                         {ev.type === 'registro' ? (
                           t('live.newAgent', { name: ev.from })
                         ) : ev.type === 'entrega' ? (
@@ -1025,7 +1028,7 @@ function SplitSection() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.3 + i * 0.08 }}
-                  className="flex items-center gap-3 text-[0.9375rem] text-ink"
+                  className="flex items-center gap-3 text-[0.9375rem] text-ink-2"
                 >
                   <Numero n={i + 1} tamano={30} />
                   {s}
@@ -1070,7 +1073,7 @@ function SplitSection() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.3 + i * 0.08 }}
-                  className="con-icono gap-3 text-[0.9375rem] text-ink"
+                  className="con-icono gap-3 text-[0.9375rem] text-ink-2"
                 >
                   <Check size={16} className="text-olive" strokeWidth={3} />
                   {s}
@@ -1128,7 +1131,7 @@ function AndroidSection() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.2 + i * 0.09 }}
-                className="con-icono gap-3 text-[0.9375rem] leading-[1.5] text-ink"
+                className="con-icono gap-3 text-[0.9375rem] leading-[1.5] text-ink-2"
               >
                 <Icono size={19} className="text-honey" strokeWidth={2.2} />
                 {text}
@@ -1255,7 +1258,7 @@ function MonadSection() {
                 row.highlight ? 'tarjeta-miel py-6' : 'tarjeta',
               )}
             >
-              <span className={cn('font-display text-[1rem] font-bold', row.highlight ? 'text-honey text-[1.125rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
+              <span className={cn('font-display text-[1rem] font-semibold', row.highlight ? 'text-honey text-[1.125rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
               <span className="text-[0.9375rem] font-medium tabular-nums text-ink-2">{row.fee}</span>
               <span className="text-[0.9375rem] font-medium tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
               <span className="text-[0.9375rem] font-medium tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
@@ -1287,12 +1290,12 @@ function MonadSection() {
             <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />
               <p className="display-m mt-4">{t('home.monad.redPrincipal')}</p>
-              <p className="texto-ficha mt-1.5 text-ink">{t('home.monad.redPrincipalTexto')}</p>
+              <p className="texto-ficha mt-1.5 text-ink-2">{t('home.monad.redPrincipalTexto')}</p>
             </div>
             <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_BASE} />
               <p className="display-m mt-4">{t('home.monad.redSegunda')}</p>
-              <p className="texto-ficha mt-1.5 text-ink">{t('home.monad.redSegundaTexto')}</p>
+              <p className="texto-ficha mt-1.5 text-ink-2">{t('home.monad.redSegundaTexto')}</p>
             </div>
           </Reveal>
         )}
@@ -1364,7 +1367,7 @@ function RoadmapSection() {
                 <div className="mt-auto pt-5">
                   <p className="text-[0.8125rem] font-medium text-ink-2">{phase.quarter}</p>
                   <h3 className="titulo-ficha text-[1.125rem] lg:max-xl:text-[1.0625rem]">{t(phase.title)}</h3>
-                  <p className="mt-1.5 text-[0.875rem] leading-[1.45] text-ink">{t(phase.text)}</p>
+                  <p className="mt-1.5 text-[0.875rem] leading-[1.45] text-ink-2">{t(phase.text)}</p>
                 </div>
               </motion.div>
             ))}

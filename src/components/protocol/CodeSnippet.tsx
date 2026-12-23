@@ -76,7 +76,7 @@ export default function CodeSnippet({ code, className }: CodeSnippetProps) {
   return (
     <div
       ref={ref}
-      className={cn('relative overflow-hidden rounded-[18px] bg-[#1E1A15]', className)}
+      className={cn('relative overflow-hidden rounded-[18px] bg-lado', className)}
     >
       <span className="snippet-bar absolute inset-y-0 left-0 w-1.5 bg-honey" aria-hidden />
       <pre dir="ltr" className="overflow-x-auto p-5 ps-7 font-mono text-[0.8125rem] leading-[1.75]">

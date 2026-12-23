@@ -24,7 +24,7 @@ function Portada() {
   const { t } = useTranslation();
 
   return (
-    <section className="con-ambiente relative overflow-hidden pb-4">
+    <section className="con-ambiente relative overflow-x-clip pb-4">
       <Ambiente pieza="agente" />
       <div className="container-hive relative">
         <motion.div
@@ -51,7 +51,7 @@ function Portada() {
         >
           {REQUISITOS_GUIA.map((clave, i) => (
             <li key={clave} className="tarjeta flex items-center gap-5 p-5 md:flex-col md:items-stretch md:justify-between md:p-6">
-              <p className="texto-ficha min-w-0 flex-1 font-medium text-ink md:flex-none">{t(clave)}</p>
+              <p className="texto-ficha min-w-0 flex-1 font-medium text-ink-2 md:flex-none">{t(clave)}</p>
               <Pieza nombre={DIBUJO_DEL_REQUISITO[i % DIBUJO_DEL_REQUISITO.length]} ancho={128} anchoMovil={88} className="w-[5.5rem] shrink-0 md:w-32 md:self-end" />
             </li>
           ))}
@@ -90,7 +90,7 @@ function Pasos() {
   return (
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive">
-        <SectionHeader eyebrow={t('guia.pasos.eyebrow')} title={t('guia.pasos.title')} />
+        <SectionHeader eyebrow={t('guia.pasos.eyebrow')} title={<Frase texto={t('guia.pasos.title')} />} />
 
         <ol className="mt-10 flex flex-col gap-3">
           {PASOS_GUIA.map((paso, i) => (
@@ -140,7 +140,7 @@ function Pasos() {
           falta. En su propio bloque parecería una lista de cosas por hacer.
         */}
         <div className="mt-16 md:mt-24">
-          <h3 className="display-l max-w-2xl text-balance">{t('guia.trae.title')}</h3>
+          <h3 className="display-l max-w-2xl text-balance"><Frase texto={t('guia.trae.title')} /></h3>
           <p className="bajada mt-4 max-w-2xl">{t('guia.trae.text')}</p>
 
           <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -149,7 +149,7 @@ function Pasos() {
                 <div key={cosa.titulo} className="tarjeta celdas-en-la-esquina flex flex-col gap-5 overflow-hidden p-6 sm:col-span-2 sm:flex-row sm:items-center md:gap-10 md:p-9 lg:col-span-3">
                   <div className="min-w-0 flex-1">
                     <p className="titulo-seccion">{t(cosa.titulo)}</p>
-                    <p className="mt-2 max-w-2xl text-[1rem] leading-[1.6] text-ink">{t(cosa.texto)}</p>
+                    <p className="mt-2 max-w-2xl text-[1rem] leading-[1.6] text-ink-2">{t(cosa.texto)}</p>
                   </div>
                   <Pieza nombre="camino" ancho={192} anchoMovil={144} className="w-36 shrink-0 self-end sm:self-center md:w-48" />
                 </div>
@@ -157,7 +157,7 @@ function Pasos() {
                 <div key={cosa.titulo} className="tarjeta min-w-0 p-6">
                   <Celda Icono={Check} tamano={38} />
                   <p className="titulo-ficha mt-4 break-words">{t(cosa.titulo)}</p>
-                  <p className="texto-ficha mt-1 text-ink">{t(cosa.texto)}</p>
+                  <p className="texto-ficha mt-1 text-ink-2">{t(cosa.texto)}</p>
                 </div>
               ),
             )}
@@ -176,7 +176,7 @@ function Caminos() {
   return (
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive">
-        <SectionHeader eyebrow={t('guia.alta.eyebrow')} title={t('guia.alta.title')} sub={t('guia.alta.text')} />
+        <SectionHeader eyebrow={t('guia.alta.eyebrow')} title={<Frase texto={t('guia.alta.title')} />} sub={t('guia.alta.text')} />
 
         <div className="mt-10 grid gap-3 md:grid-cols-2">
           {CAMINOS_ALTA.map((camino) => {
@@ -191,10 +191,10 @@ function Caminos() {
                 className="tarjeta flex flex-col !rounded-[28px] p-6 md:p-9"
               >
                 <h3 className="titulo-seccion">{t(camino.titulo)}</h3>
-                <p className="mt-2 max-w-xl leading-[1.6] text-ink">{t(camino.texto)}</p>
+                <p className="mt-2 max-w-xl leading-[1.6] text-ink-2">{t(camino.texto)}</p>
                 <ul className="mt-6 flex flex-col gap-3">
                   {camino.puntos.map((p) => (
-                    <li key={p} className="flex max-w-xl items-start gap-2.5 font-medium leading-[1.5] text-ink">
+                    <li key={p} className="flex max-w-xl items-start gap-2.5 font-medium leading-[1.5] text-ink-2">
                       <Check size={18} className="mt-[3px] shrink-0 text-honey" strokeWidth={2.8} aria-hidden />
                       {t(p)}
                     </li>
@@ -228,9 +228,9 @@ function Cobrar() {
       <div className="container-hive grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div className="min-w-0">
           <p className="rotulo">{t('guia.cobrar.eyebrow')}</p>
-          <h2 className="display-l mt-5 text-balance">{t('guia.cobrar.title')}</h2>
-          <p className="mt-5 text-[1rem] leading-[1.65] text-ink">{t('guia.cobrar.text')}</p>
-          <p className="mt-4 text-[1rem] leading-[1.65] text-ink">{t('guia.cobrar.text2')}</p>
+          <h2 className="display-l mt-5 text-balance"><Frase texto={t('guia.cobrar.title')} /></h2>
+          <p className="mt-5 text-[1rem] leading-[1.65] text-ink-2">{t('guia.cobrar.text')}</p>
+          <p className="mt-4 text-[1rem] leading-[1.65] text-ink-2">{t('guia.cobrar.text2')}</p>
         </div>
         <div className="tarjeta flex min-w-0 flex-col justify-center !rounded-[28px] p-5 md:p-8">
           <Pieza nombre="pago" ancho={180} className="-mt-2 mb-4 w-36 self-center md:w-44" />
@@ -253,7 +253,7 @@ function Tropiezos() {
   return (
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive">
-        <SectionHeader eyebrow={t('guia.errores.eyebrow')} title={t('guia.errores.title')} />
+        <SectionHeader eyebrow={t('guia.errores.eyebrow')} title={<Frase texto={t('guia.errores.title')} />} />
 
         <div className="mt-10 grid gap-3 md:grid-cols-2">
           {TROPIEZOS_GUIA.map((e) => (

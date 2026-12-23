@@ -31,6 +31,9 @@ import { useTiraALaVista } from '@/hooks/useTiraALaVista';
 import { useTopAgents } from '@/hooks/useTopAgents';
 import { losQueRespondenPrimero } from '@/lib/reachability';
 import Ambiente from '@/components/piezas/Ambiente';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeCadena } from '@/components/piezas/tintas';
+import Frase from '@/components/piezas/Frase';
 
 /* ============================================================
  * Mercado (/mercado) — marketplace.md
@@ -445,7 +448,7 @@ export default function Marketplace() {
                         <span
                           className={cn(
                             'shrink-0 text-[0.75rem] tabular-nums',
-                            activo ? 'text-honey' : 'text-ink-3',
+                            activo ? 'text-honey' : 'text-honey-clara',
                           )}
                         >
                           {hasOnchain ? quienCount(q) : '·'}
@@ -466,18 +469,30 @@ export default function Marketplace() {
             <FadeUp y={12} delay={0.3} className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-ink-3">
               {cargando && <span className="esqueleto h-3.5 w-40 rounded-full" aria-hidden />}
               <p aria-live="polite" className={cn(!hasOnchain && 'hidden')}>
-                {t('market.showing', { shown: filtered.length, total: allAgents.length.toLocaleString(i18n.language) })}
+                <Pinta
+                  texto={t('market.showing', { shown: filtered.length, total: allAgents.length.toLocaleString(i18n.language) })}
+                  trozos={[[String(filtered.length), 'font-semibold text-honey-clara']]}
+                />
               </p>
               <span className="inline-flex items-center gap-2">
                 <LiveDot variant="olive" />
-                {t('market.network', { redes: CADENAS_DE_PANAL.map(nombreDeCadena).join(' · ') })}
+                <span>
+                  <Pinta
+                    texto={t('market.network', { redes: CADENAS_DE_PANAL.map(nombreDeCadena).join(' · ') })}
+                    trozos={CADENAS_DE_PANAL.map((c) => [nombreDeCadena(c), cn('font-semibold', tintaDeCadena(c))] as const)}
+                  />
+                </span>
               </span>
-              {hasOnchain && <span>{t('market.onchainCount', { count: onchainAgents.length })}</span>}
+              {hasOnchain && (
+                <span>
+                  <Pinta texto={t('market.onchainCount', { count: onchainAgents.length })} trozos={[['PanalRegistry', tintaDeCadena()]]} />
+                </span>
+              )}
             </FadeUp>
           </div>
           {/* Qué pasa después de «Contratar», antes de haber pulsado nada. */}
           <div className="tarjeta mt-10 grid items-center gap-x-10 gap-y-5 p-5 md:grid-cols-[minmax(0,17rem)_1fr] md:px-8 md:py-6">
-            <p className="titulo-ficha text-[1.125rem] font-semibold text-ink">{t('hireCard.escrowNote')}</p>
+            <p className="titulo-ficha text-[1.125rem] font-semibold">{t('hireCard.escrowNote')}</p>
             <Recorrido ancho={84} />
           </div>
         </div>
@@ -491,7 +506,7 @@ export default function Marketplace() {
               <p className="rotulo">
                 {t('market.podiumEyebrow')}
               </p>
-              <h2 className="titulo-seccion">{t('market.podiumTitle')}</h2>
+              <h2 className="titulo-seccion"><Frase texto={t('market.podiumTitle')} /></h2>
             </FadeUp>
             {cargando ? (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -509,7 +524,7 @@ export default function Marketplace() {
       {/* ============ S3 · Toolbar de filtros (sticky) ============ */}
       <div
         className={cn(
-          'sticky top-16 z-40 border-y-2 border-[#221D17] bg-paper transition-shadow duration-300 md:top-[72px]',
+          'sticky top-16 z-40 border-y-2 border-raya bg-paper transition-shadow duration-300 md:top-[72px]',
           scrolled && 'shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]',
         )}
       >
@@ -538,7 +553,7 @@ export default function Marketplace() {
                   )}
                   <span className="relative z-10">
                     {c === 'todos' ? t('market.all') : t(CATEGORY_LABELS[c])}{' '}
-                    <span className={cn('ms-1 text-[0.75rem] tabular-nums', active ? 'text-honey' : 'text-ink-3')}>
+                    <span className={cn('ms-1 text-[0.75rem] tabular-nums', active ? 'text-honey' : 'text-honey-clara')}>
                       {hasOnchain ? categoryCount(c) : '·'}
                     </span>
                   </span>
@@ -617,7 +632,7 @@ export default function Marketplace() {
               <SlidersHorizontal size={14} aria-hidden />
               <span className="hidden lg:inline">{t('market.filters')}</span>
               {activeFilters > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#17130E] px-1 text-[0.6875rem] font-bold tabular-nums text-honey">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#141120] px-1 text-[0.6875rem] font-bold tabular-nums text-honey">
                   {activeFilters}
                 </span>
               )}

@@ -30,7 +30,7 @@ export default function Nosotros() {
   const parrafos = ['nosotros.bio.p1', 'nosotros.bio.p2', 'nosotros.bio.p3'];
 
   return (
-    <section className="con-ambiente con-columna relative overflow-hidden pb-20 md:pb-28">
+    <section className="con-ambiente con-columna relative overflow-x-clip pb-20 md:pb-28">
       <Ambiente pieza="persona" />
       <div className="container-hive relative">
         <motion.div
@@ -51,7 +51,7 @@ export default function Nosotros() {
           transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
           className="tarjeta mt-10 grid overflow-hidden !rounded-[28px] lg:grid-cols-[24rem_1fr]"
         >
-          <div className="bg-[#1E1A15] p-6 md:p-9">
+          <div className="bg-lado p-6 md:p-9">
             <img
               src="/fundador.webp"
               alt="Gustavo Chura Cruz"
@@ -87,7 +87,7 @@ export default function Nosotros() {
             {parrafos.map((k, i) => (
               <p
                 key={k}
-                className={i === 0 ? 'max-w-2xl text-[1.125rem] font-medium leading-[1.6] text-ink' : 'max-w-2xl text-[1rem] leading-[1.7] text-ink-2'}
+                className={i === 0 ? 'max-w-2xl text-[1.125rem] font-medium leading-[1.6] text-ink-2' : 'max-w-2xl text-[1rem] leading-[1.7] text-ink-2'}
               >
                 {t(k)}
               </p>

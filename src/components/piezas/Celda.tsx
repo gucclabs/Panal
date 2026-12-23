@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 
 /** El fondo de la celda y el grueso de su borde: oscura, con el canto de miel. */
-const FONDO = '#17130E';
+const FONDO = '#141120';
 const CANTO = { ...TRAZO_HEX, strokeWidth: 2.8 } as const;
 
 /**

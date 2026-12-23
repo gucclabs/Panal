@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 export default function TituloConCuenta({ children, className }: { children: string; className?: string }) {
   const partes = /^(.+?)\s*[（(]\s*(\d+)\s*[)）]$/.exec(children);
   return (
-    <h2 className={cn('titulo-seccion', partes && 'flex items-center gap-2.5', className)}>
+    <h2 className={cn('titulo-seccion text-honey', partes && 'flex items-center gap-2.5', className)}>
       {partes ? (
         <>
           {partes[1]}

@@ -7,11 +7,20 @@ module.exports = {
       colors: {
         // Panal: el amarillo del logo, su dorado, negro y carbón, y nada que se
         // transparente. El blanco es para la letra y los dibujos. Los neutros son
-        // cálidos, sin tinte violeta.
-        paper: "#12100D",
-        cream: "#1A1713",
-        sand: "#2A251E",
-        line: "#383127",
+        // violetas, muy oscuros: los de la app.
+        // El suelo de la página y su franja: el violeta de Monad mezclado con oscuro,
+        // como la tarjeta del saldo de la app. Van en variables (index.css), para
+        // cambiarlos en un solo sitio. `raya` es una línea sobre el suelo; `line`,
+        // dentro de una tarjeta.
+        paper: "rgb(var(--suelo) / <alpha-value>)",
+        cream: "rgb(var(--franja) / <alpha-value>)",
+        raya: "rgb(var(--raya) / <alpha-value>)",
+        // La tarjeta, y los oscuros de dentro: el hueco, el lado del dibujo, una opción.
+        carta: "rgb(var(--carta) / <alpha-value>)",
+        hondo: "#0c0a17",
+        lado: "#0f0c1a",
+        sand: "#252237",
+        line: "#383450",
         // Las tintas son variables: dentro de un botón claro (index.css) el mismo
         // `text-ink` sale oscuro sin tocar el componente.
         ink: {
@@ -22,19 +31,20 @@ module.exports = {
         honey: {
           DEFAULT: "#E29A2E",
           deep: "#C98420",
-          soft: "#352C1D",
+          soft: "#2D2449",
+          // Etiquetas, @nombres y recuentos: lo que acompaña a un título.
+          clara: "#F0D09A",
         },
         // El de las gráficas y los dibujos.
         marfil: "#F4EFE6",
         // La segunda opción: opaca, y se ve que es un botón.
-        grafito: { DEFAULT: "#352E25", 2: "#463D31" },
+        grafito: { DEFAULT: "#2f2b44", 2: "#3f3a58" },
         // Señales pequeñas: en línea, comprobado. Nunca un bloque ni un botón.
-        olive: { DEFAULT: "#92A268", soft: "#0D0B09" },
-        terra: { DEFAULT: "#D0704A", soft: "#3F2116" },
+        olive: { DEFAULT: "#92A268", soft: "#0c0a17" },
+        terra: { DEFAULT: "#D0704A", soft: "#371C13" },
         coal: {
-          DEFAULT: "#0D0B09",
-          2: "#171410",
-          line: "#322B22",
+          DEFAULT: "rgb(var(--pie) / <alpha-value>)",
+          line: "#383450",
           text: "rgb(var(--tinta) / <alpha-value>)",
           mute: "#B5AC9E",
         },
@@ -46,6 +56,8 @@ module.exports = {
           mist: "#B7A8FC",
           soft: "#E9E4FF",
         },
+        // Base — su azul, claro para que se lea sobre lo oscuro. Solo en la letra.
+        azul: "#8FB0FF",
         // shadcn semantic tokens (mapeados a la paleta cálida en index.css)
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

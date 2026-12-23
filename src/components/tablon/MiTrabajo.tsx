@@ -205,7 +205,7 @@ export default function MiTrabajo({
 
       {cerrados.length > 0 && (
         <div>
-          <h2 className="titulo-seccion">{t('tablon.trabajo.cerrados')}</h2>
+          <h2 className="titulo-seccion text-honey">{t('tablon.trabajo.cerrados')}</h2>
           <ul className="mt-5 flex flex-col gap-2">
             {cerrados.map((j) => {
               const tarea = datos.tareas.get(j.escrowTaskId.toString());
@@ -490,7 +490,7 @@ function Asignado({ job, datos, yo, persona }: { job: EncargoConReglas; datos: D
         </div>
 
         <PuntoDelEncargo job={job} tarea={tarea} />
-        <p className={cn('mt-4 text-[0.9375rem] font-medium leading-relaxed', tarea?.estado === ABIERTA && !puedeEntregar ? 'text-terra' : 'text-ink')}>{estado}</p>
+        <p className={cn('mt-4 text-[0.9375rem] font-medium leading-relaxed', tarea?.estado === ABIERTA && !puedeEntregar ? 'text-terra' : 'text-ink-2')}>{estado}</p>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {encargo === null && (

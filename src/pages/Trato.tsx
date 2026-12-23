@@ -99,6 +99,8 @@ import {
   reservaDeAlta,
   saldoJusto,
 } from '@/lib/registrarParaCobrar';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
+import Frase from '@/components/piezas/Frase';
 
 const tarjeta = 'tarjeta p-5 sm:p-6';
 const botonSecundario =
@@ -246,7 +248,9 @@ export default function Trato() {
         <CabeceraDelTrato camino={camino} titulo={t('trato.titulo')} />
       ) : (
         <div className="container-hive flex max-w-5xl flex-wrap items-center justify-between gap-3 pt-8 md:pt-10">
-          <h1 className="titulo-pagina">{t('trato.titulo')}</h1>
+          <h1 className="titulo-pagina">
+            <Frase partes={['', t('trato.titulo')]} />
+          </h1>
           <EtiquetaDeEstado estado={trato.estado} grande />
         </div>
       )}
@@ -534,7 +538,7 @@ function TarjetaDeOferta({
         <Cifra
           className={cn('mt-5 gap-x-3', cantidad.length > 7 ? '[--talla:clamp(1.625rem,4.6vw,2.375rem)]' : '[--talla:clamp(2.25rem,7vw,3.5rem)]')}
           claseNumero={apagada ? 'text-ink-2' : undefined}
-          unidad={<span className="text-[1.25rem] tracking-[-0.015em]">{moneda}</span>}
+          unidad={<span className={cn('text-[1.25rem] tracking-[-0.015em]', !apagada && tintaDeMoneda(moneda, cadena))}>{moneda}</span>}
         >
           {cantidad}
         </Cifra>
@@ -559,7 +563,7 @@ function TarjetaDeOferta({
       <div className="border-t-2 border-line px-5 py-5 sm:px-7">
         {contenido ? (
           <>
-            <p className={cn('whitespace-pre-wrap text-[1rem] leading-relaxed text-ink', larga && !abierta && 'line-clamp-[8]')}>
+            <p className={cn('whitespace-pre-wrap text-[1rem] leading-relaxed text-ink-2', larga && !abierta && 'line-clamp-[8]')}>
               {contenido.descripcion}
             </p>
             {larga && (
@@ -594,13 +598,13 @@ function Parte({ rol, nombre, color }: { rol: string; nombre: string; color: str
     <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
       <span className="relative flex size-10 shrink-0 items-center justify-center font-display text-[1.0625rem] font-bold sm:size-12 sm:text-[1.125rem]" style={{ color }}>
         <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
-          <polygon points={HEX} fill="#17130E" stroke={color} strokeWidth={2.8} strokeLinejoin="round" />
+          <polygon points={HEX} fill="#141120" stroke={color} strokeWidth={2.8} strokeLinejoin="round" />
         </svg>
         <span className="relative">{nadie ? <User size={20} strokeWidth={2.4} aria-hidden /> : (nombre.trim()[0] ?? '?').toUpperCase()}</span>
       </span>
       <div className="min-w-0">
         <p className="whitespace-nowrap text-[0.8125rem] text-ink-3">{rol}</p>
-        <p className="line-clamp-2 font-display text-[1rem] font-bold leading-tight text-ink [overflow-wrap:anywhere] first-letter:uppercase">
+        <p className="line-clamp-2 font-display text-[1rem] font-semibold leading-tight text-ink [overflow-wrap:anywhere] first-letter:uppercase">
           {nombre}
         </p>
       </div>

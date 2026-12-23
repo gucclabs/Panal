@@ -70,7 +70,7 @@ function ProtocolHero() {
   );
 
   return (
-    <section ref={sectionRef} className="con-ambiente relative overflow-hidden pb-16 md:pb-20">
+    <section ref={sectionRef} className="con-ambiente relative overflow-x-clip pb-16 md:pb-20">
       <Ambiente pieza="protocolo" />
       <div className="container-hive relative">
         <div className="alto-de-la-pieza pb-10 pt-8 md:pb-14 md:pt-16">

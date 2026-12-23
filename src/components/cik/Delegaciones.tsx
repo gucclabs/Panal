@@ -35,6 +35,8 @@ import {
 import { cn } from '@/lib/utils';
 import { BOTON_MIEL, CAMPO } from '@/components/tablon/util';
 import { direccionPegada } from './comun';
+import Frase from '@/components/piezas/Frase';
+import Pieza from '@/components/piezas/Pieza';
 
 /** Cuentas de anvil/Foundry, cuya clave es pública: casos reales que cualquiera puede comprobar. */
 const EJEMPLOS: { clave: string; direccion: Address }[] = [
@@ -44,7 +46,7 @@ const EJEMPLOS: { clave: string; direccion: Address }[] = [
 ];
 
 const TONO: Record<(typeof VEREDICTOS_DELEGACION)[number], string> = {
-  ninguna: 'border-line bg-paper text-ink-2',
+  ninguna: 'border-line bg-hondo text-ink-2',
   conocido: 'border-olive bg-olive-soft text-olive',
   desconocido: 'border-honey bg-honey-soft text-honey',
   barredor: 'border-terra bg-terra-soft text-terra',
@@ -91,46 +93,52 @@ export default function Delegaciones({ onAnalizarToken }: { onAnalizarToken?: (d
   return (
     <section id="delegaciones" className="scroll-mt-20 bg-paper py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance">{t('cik.delegacion.title')}</h2>
+        <h2 className="display-l max-w-3xl text-balance"><Frase texto={t('cik.delegacion.title')} /></h2>
         <p className="bajada mt-4 max-w-2xl">{t('cik.delegacion.sub')}</p>
 
-        <form onSubmit={enviar} className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            placeholder={t('cik.delegacion.hueco')}
-            spellCheck={false}
-            autoComplete="off"
-            aria-label={t('cik.delegacion.hueco')}
-            className={cn(CAMPO, 'font-mono')}
-          />
-          <button type="submit" disabled={cargando || !texto.trim()} className={cn(BOTON_MIEL, 'shrink-0 px-5 py-2.5')}>
-            {cargando ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <ShieldQuestion size={15} aria-hidden />}
-            {t('cik.delegacion.boton')}
-          </button>
-        </form>
+        <div className="tarjeta celdas-en-la-esquina mt-8 flex items-center gap-10 overflow-hidden !rounded-[28px] p-5 md:p-8">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-5">
+            <form onSubmit={enviar} className="flex w-full flex-col gap-3 sm:flex-row">
+              <input
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                placeholder={t('cik.delegacion.hueco')}
+                spellCheck={false}
+                autoComplete="off"
+                aria-label={t('cik.delegacion.hueco')}
+                className={cn(CAMPO, 'py-3 font-mono')}
+              />
+              <button type="submit" disabled={cargando || !texto.trim()} className={cn(BOTON_MIEL, 'shrink-0 px-6 py-3 text-[0.9375rem]')}>
+                {cargando ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <ShieldQuestion size={16} aria-hidden />}
+                {t('cik.delegacion.boton')}
+              </button>
+            </form>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-3">
-          <span>{t('cik.analizar.ejemplos')}</span>
-          {EJEMPLOS.map((e) => (
-            <button
-              key={e.direccion}
-              type="button"
-              disabled={cargando}
-              onClick={() => {
-                setTexto(e.direccion);
-                void lanzar(e.direccion);
-              }}
-              className="btn btn-s btn-linea"
-            >
-              {t(`cik.delegacion.${e.clave}`)}
-            </button>
-          ))}
+            <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-3">
+              <span>{t('cik.analizar.ejemplos')}</span>
+              {EJEMPLOS.map((e) => (
+                <button
+                  key={e.direccion}
+                  type="button"
+                  disabled={cargando}
+                  onClick={() => {
+                    setTexto(e.direccion);
+                    void lanzar(e.direccion);
+                  }}
+                  className="btn btn-s btn-linea"
+                >
+                  {t(`cik.delegacion.${e.clave}`)}
+                </button>
+              ))}
+            </div>
+
+            {error && <p className="text-[0.875rem] text-terra">{error}</p>}
+          </div>
+          <Pieza nombre="wallet" ancho={176} className="hidden w-44 shrink-0 rtl:-scale-x-100 lg:block" />
         </div>
 
-        {error && <p className="mt-4 text-[0.875rem] text-terra">{error}</p>}
         {resultado && (
-          <div className="mt-6">
+          <div className="mt-4">
             <ResultadoDelegacion direccion={resultado.direccion} d={resultado.d} onAnalizarToken={onAnalizarToken} />
           </div>
         )}
@@ -161,65 +169,73 @@ export function ResultadoDelegacion({
     veredicto === 'ninguna' ? t('cik.delegacion.consejo.ninguna') : t(`cik.delegacion.consejo.${d.tipo}.${veredicto}`);
 
   return (
-    <div className="tarjeta p-5 md:p-6">
-      <p className="font-mono text-[0.8125rem] text-ink-3">
-        {t(`cik.delegacion.tipo.${d.tipo}`)} · {corta(direccion)}
-      </p>
+    <div className="tarjeta p-5 md:p-7">
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[1.5fr_1fr]">
+        <div className="min-w-0">
+          <p className="font-mono text-[0.8125rem] text-ink-3">
+            {t(`cik.delegacion.tipo.${d.tipo}`)} · {corta(direccion)}
+          </p>
+          <div className={cn('mt-3 inline-flex items-center gap-2 rounded-full border-2 px-4 py-2', TONO[veredicto])}>
+            <Icono size={19} aria-hidden />
+            <span className="text-[1.0625rem] font-semibold">{t(`cik.delegacion.veredicto.${veredicto}`)}</span>
+          </div>
 
-      <div className={cn('mt-3 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5', TONO[veredicto])}>
-        <Icono size={16} aria-hidden />
-        <span className="text-[0.9375rem] font-semibold">{t(`cik.delegacion.veredicto.${veredicto}`)}</span>
+          <p className="mt-4 text-[1.0625rem] font-medium leading-relaxed text-ink">{consejo}</p>
+
+          {razon && (
+            <div className="mt-5">
+              <h3 className="titulo-ficha">{t('cik.delegacion.porQue')}</h3>
+              <p className="texto-ficha mt-1.5 text-ink-2">{razon}</p>
+            </div>
+          )}
+        </div>
+
+        {(d.delegado || banderas.length > 0) && (
+          <div className="flex min-w-0 flex-col gap-5 border-line max-lg:border-t max-lg:pt-5 lg:border-s lg:ps-10">
+            {d.delegado && (
+              <dl className="flex flex-col gap-4 text-[0.9375rem]">
+                <div>
+                  <dt className="text-[0.8125rem] text-ink-3">{t(d.tipo === 'cuenta' ? 'cik.delegacion.delegadoA' : 'cik.delegacion.contrato')}</dt>
+                  <dd className="mt-0.5 min-w-0">
+                    <a
+                      href={EXPLORER_ADDRESS(d.delegado)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-ink hover:text-honey"
+                    >
+                      {corta(d.delegado)}
+                      <ArrowUpRight size={13} aria-hidden />
+                    </a>
+                    {nombre && <span className="ms-2 text-ink-2">· {nombre}</span>}
+                  </dd>
+                </div>
+                {d.tamano > 0 && (
+                  <div>
+                    <dt className="text-[0.8125rem] text-ink-3">{t('cik.delegacion.codigo')}</dt>
+                    <dd className="mt-0.5 font-semibold tabular-nums text-honey">
+                      {t('cik.delegacion.bytes', { n: d.tamano.toLocaleString(i18n.language) })}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            {banderas.length > 0 && (
+              <div>
+                <p className="text-[0.8125rem] text-ink-3">{t('cik.delegacion.seVe')}</p>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {banderas.map((b) => (
+                    <li key={b.bit} className="rounded-full border border-line bg-hondo px-2.5 py-1 text-[0.75rem] text-ink-2">
+                      {t(`cik.delegacion.bandera.${b.clave}`)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {razon && (
-        <div className="mt-4 max-w-2xl">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.porQue')}</p>
-          <p className="texto-ficha mt-1.5 text-ink-2">{razon}</p>
-        </div>
-      )}
-
-      <p className="texto-ficha mt-4 max-w-2xl font-medium text-ink">{consejo}</p>
-
-      {d.delegado && (
-        <dl className="mt-5 grid gap-x-6 gap-y-2 text-[0.875rem] sm:grid-cols-[auto_1fr]">
-          <dt className="text-ink-3">{t(d.tipo === 'cuenta' ? 'cik.delegacion.delegadoA' : 'cik.delegacion.contrato')}</dt>
-          <dd className="min-w-0">
-            <a
-              href={EXPLORER_ADDRESS(d.delegado)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-ink hover:text-honey"
-            >
-              {corta(d.delegado)}
-              <ArrowUpRight size={13} aria-hidden />
-            </a>
-            {nombre && <span className="ms-2 text-ink-2">· {nombre}</span>}
-          </dd>
-          {d.tamano > 0 && (
-            <>
-              <dt className="text-ink-3">{t('cik.delegacion.codigo')}</dt>
-              <dd className="tabular-nums text-ink-2">
-                {t('cik.delegacion.bytes', { n: d.tamano.toLocaleString(i18n.language) })}
-              </dd>
-            </>
-          )}
-        </dl>
-      )}
-
-      {banderas.length > 0 && (
-        <div className="mt-4">
-          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.seVe')}</p>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {banderas.map((b) => (
-              <li key={b.bit} className="rounded-full border border-line bg-paper px-2.5 py-1 text-[0.75rem] text-ink-2">
-                {t(`cik.delegacion.bandera.${b.clave}`)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <p className="mt-5 text-[0.75rem] leading-[1.6] text-ink-3">
+      <p className="mt-6 border-t border-line pt-4 text-[0.75rem] leading-[1.6] text-ink-3">
         {t('cik.delegacion.fuente')}{' '}
         <a href={SOURCIFY(CIK.delegate)} target="_blank" rel="noreferrer" className="font-mono hover:text-honey">
           CiDelegate {corta(CIK.delegate)}
@@ -273,7 +289,7 @@ function ResultadoToken({
       <p className="font-mono text-[0.8125rem] text-ink-3">
         {t('cik.delegacion.tipo.token')} · {corta(direccion)}
       </p>
-      <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-1.5 text-ink-2">
+      <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-line bg-hondo px-3.5 py-1.5 text-ink-2">
         <Coins size={16} aria-hidden />
         <span className="text-[0.9375rem] font-semibold">
           {simbolo ? `${t('cik.delegacion.veredicto.token')} · ${simbolo}` : t('cik.delegacion.veredicto.token')}
@@ -283,7 +299,7 @@ function ResultadoToken({
         <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.porQue')}</p>
         <p className="texto-ficha mt-1.5 text-ink-2">{t('cik.delegacion.razon.token', { simbolo: nombre })}</p>
       </div>
-      <p className="texto-ficha mt-4 max-w-2xl font-medium text-ink">{t('cik.delegacion.consejo.token')}</p>
+      <p className="texto-ficha mt-4 max-w-2xl font-medium text-ink-2">{t('cik.delegacion.consejo.token')}</p>
       {onAnalizar && (
         <button type="button" onClick={() => onAnalizar(direccion)} className={cn(BOTON_MIEL, 'mt-5 px-5 py-2.5')}>
           <ArrowUp size={15} aria-hidden />

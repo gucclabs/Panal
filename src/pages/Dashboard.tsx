@@ -315,7 +315,7 @@ export default function Dashboard() {
         <section className="relative">
           <Ambiente pieza="panel" />
           <div className="container-hive relative pb-16 pt-4 md:pb-24 lg:pt-20">
-            <h1 className="display-l max-w-[14ch]">{t('dash.connectTitle')}</h1>
+            <h1 className="display-l max-w-[14ch]"><Frase texto={t('dash.connectTitle')} /></h1>
             <p className="bajada mt-4 max-w-md">{t('dash.connectDesc')}</p>
             <button type="button" onClick={connect} className="btn btn-l btn-miel mt-8">
               <Wallet size={18} aria-hidden />
@@ -339,8 +339,9 @@ export default function Dashboard() {
   return (
     <div className="con-ambiente">
       {/* ── S1 · Header del panel ─────────────────────────────────────────── */}
-      {/* Las celdas acaban donde la cabecera: la barra de apartados va debajo. */}
-      <section className="relative overflow-hidden">
+      {/* Las celdas acaban donde la cabecera (la barra de apartados va debajo), pero
+          por arriba siguen detrás del menú. */}
+      <section className="relative [clip-path:inset(-6rem_0_0_0)]">
         <Ambiente />
         <div className="container-hive relative flex flex-col gap-6 pb-8 pt-8 md:pt-12 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
@@ -454,7 +455,7 @@ export default function Dashboard() {
           quedaban debajo de las gráficas, difíciles de encontrar. */}
       <nav
         aria-label={t('dash.nav.aria')}
-        className="sticky top-16 z-40 border-y-2 border-[#221D17] bg-paper md:top-[72px]"
+        className="sticky top-16 z-40 border-y-2 border-raya bg-paper md:top-[72px]"
       >
         <div className="sin-barra container-hive flex gap-2 overflow-x-auto py-2.5">
           {(
@@ -473,7 +474,7 @@ export default function Dashboard() {
             >
               {texto}
               {n !== null && n > 0 && (
-                <span className="min-w-[1.375rem] rounded-full bg-[#17130E] px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-honey">{n}</span>
+                <span className="min-w-[1.375rem] rounded-full bg-[#141120] px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-honey">{n}</span>
               )}
             </button>
           ))}
@@ -629,6 +630,8 @@ export default function Dashboard() {
                       decimals={kpi.decimals}
                       prefix={kpi.prefix}
                       suffix={kpi.suffix ? ` ${kpi.suffix}` : undefined}
+                      // Suma el de las dos redes: sin el color de ninguna.
+                      cadena={null}
                     />
                   )}
                 </Losa>

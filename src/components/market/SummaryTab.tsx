@@ -5,6 +5,7 @@ import { FadeUp } from '@/components/market/motion';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { compositionNote, slaGuarantees, workSteps } from '@/components/market/detail-data';
 import type { Agent } from '@/data/agents';
+import Frase from '@/components/piezas/Frase';
 
 /**
  * Tab Resumen (agente.md S3): Cómo trabaja (3 pasos), Garantías SLA y
@@ -21,7 +22,7 @@ export default function SummaryTab({ agent }: { agent: Agent }) {
     <div className="flex flex-col gap-12">
       {/* Cómo trabaja — tres pasos, con los mismos dibujos que en la portada */}
       <FadeUp y={24}>
-        <h3 className="titulo-seccion">{t('detail.howItWorks')}</h3>
+        <h3 className="titulo-seccion"><Frase texto={t('detail.howItWorks')} /></h3>
         <ol className="mt-5 grid gap-3 md:grid-cols-3 md:gap-4">
           {steps.map((step, i) => (
             <motion.li
@@ -33,8 +34,8 @@ export default function SummaryTab({ agent }: { agent: Agent }) {
               className="tarjeta relative flex items-center gap-4 p-4 md:flex-col md:items-start md:gap-4 md:p-5"
             >
               <Pieza nombre={dibujos[i]} ancho={112} className="w-20 shrink-0 md:w-28" />
-              <p className="texto-ficha font-medium text-ink">
-                <span className="me-1.5 font-display text-[1rem] font-bold text-honey">{i + 1}</span>
+              <p className="texto-ficha font-medium text-ink-2">
+                <span className="me-1.5 text-[1rem] font-semibold tabular-nums text-honey">{i + 1}</span>
                 {step}
               </p>
             </motion.li>

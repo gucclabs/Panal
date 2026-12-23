@@ -13,6 +13,8 @@ import { textoClientes } from '@/lib/textosDeClientes';
 import { TEXTO_CIERRE, cierreDe } from '@/hooks/useCierre';
 import type { Agent } from '@/data/agents';
 import { CATEGORY_LABELS, STATUS_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 export interface PodiumProps {
   /** exactamente 3 agentes en orden de ranking (Nº1 primero) */
@@ -90,10 +92,10 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                         {agent.name}
                       </h3>
                       {agent.verified && (
-                        <span className="inline-flex shrink-0" title={t('common.verifiedHint')}><BadgeCheck size={19} className="shrink-0 fill-olive text-[#17130E]" aria-label={t('common.verified')} /></span>
+                        <span className="inline-flex shrink-0" title={t('common.verifiedHint')}><BadgeCheck size={19} className="shrink-0 fill-olive text-[#141120]" aria-label={t('common.verified')} /></span>
                       )}
                     </div>
-                    <p className="mt-0.5 flex items-center gap-2 text-[0.8125rem] font-medium text-ink">
+                    <p className="mt-0.5 flex items-center gap-2 text-[0.8125rem] font-medium text-ink-2">
                       <LiveDot variant={agent.status === 'en-linea' ? 'olive' : agent.status === 'ocupado' ? 'honey' : 'ink'} />
                       {t(STATUS_LABELS[agent.status])}
                     </p>
@@ -113,7 +115,7 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                   </span>
                 </div>
 
-                <p className="texto-ficha font-medium text-ink">
+                <p className="texto-ficha font-medium text-ink-2">
                   {/* Las tareas completadas, que salen del indexador. Aquí ponía
                       «éxito 100 %», y ese número estaba escrito a mano para todos
                       los agentes: nadie lo medía. */}
@@ -123,7 +125,19 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                       // Cada dato entero en su línea: «resp. 1 / min» se partía en el teléfono.
                       <Fragment key={dato}>
                         {n > 0 && ' · '}
-                        <span className="whitespace-nowrap">{dato}</span>
+                        <span className="whitespace-nowrap">
+                          <Pinta
+                            texto={dato}
+                            trozos={
+                              n === 0
+                                ? [
+                                    [formatMon(agent.pricePerTask), 'font-semibold text-honey'],
+                                    [simboloDe(agent), cn('font-semibold', tintaDeMoneda(simboloDe(agent), agent.cadena))],
+                                  ]
+                                : []
+                            }
+                          />
+                        </span>
                       </Fragment>
                     ))}
                 </p>

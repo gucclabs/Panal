@@ -538,8 +538,8 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
 
                 {(p.tipo !== 'mensaje' || p.auto) && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {p.tipo === 'encargo' && <span className="rounded-full bg-cream px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">{t('pruebas.tipoEncargo')}</span>}
-                    {p.tipo === 'entrega' && <span className="rounded-full bg-cream px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">{t('pruebas.tipoEntrega')}</span>}
+                    {p.tipo === 'encargo' && <span className="rounded-full bg-hondo px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">{t('pruebas.tipoEncargo')}</span>}
+                    {p.tipo === 'entrega' && <span className="rounded-full bg-hondo px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">{t('pruebas.tipoEntrega')}</span>}
                     {p.ancla === 'coincide' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-olive-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-olive">
                         <ShieldCheck size={11} aria-hidden /> {t('pruebas.anclaOk')}
@@ -551,7 +551,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
                       </span>
                     )}
                     {p.auto && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[0.6875rem] text-ink-3">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-hondo px-2 py-0.5 text-[0.6875rem] text-ink-3">
                         <Bot size={11} aria-hidden /> {t('pruebas.auto')}
                       </span>
                     )}

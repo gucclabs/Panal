@@ -71,7 +71,7 @@ function HexBadge({ badge, index }: { badge: RealBadge; index: number }) {
           {/* Ganada, con su color; por ganar, gris y con su candado. */}
           <span className="relative flex size-[4.5rem] items-center justify-center">
             <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
-              <polygon points={HEX} fill="#17130E" stroke={locked ? '#3D352A' : color} strokeWidth={2.6} strokeLinejoin="round" />
+              <polygon points={HEX} fill="#141120" stroke={locked ? '#36324d' : color} strokeWidth={2.6} strokeLinejoin="round" />
             </svg>
             {locked ? <Lock size={20} className="relative text-[#8F8577]" /> : <Icon size={27} color={color} strokeWidth={2.2} className="relative" />}
           </span>

@@ -56,7 +56,7 @@ export default function Eventos() {
   }, [t]);
 
   return (
-    <section className="con-ambiente relative overflow-hidden pb-20 md:pb-28">
+    <section className="con-ambiente relative overflow-x-clip pb-20 md:pb-28">
       <Ambiente />
       <div className="container-hive relative pt-8 md:pt-16">
         <motion.div
@@ -112,7 +112,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.1, ease: 'easeOut' }}
-      className="scroll-mt-28 overflow-hidden rounded-[28px] bg-cream"
+      className="scroll-mt-28 overflow-hidden rounded-[28px] bg-carta"
     >
       {IMAGENES[evento.id] && (
         <picture>
@@ -153,7 +153,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
             <li key={i} className="tarjeta flex items-center gap-4 p-5 md:flex-col md:items-stretch md:justify-between md:gap-6 md:p-6">
               <div className="min-w-0 flex-1 md:flex-none">
                 <Numero n={i + 1} tamano={44} />
-                <p className="texto-ficha mt-3.5 font-medium text-ink">{p.texto}</p>
+                <p className="texto-ficha mt-3.5 font-medium text-ink-2">{p.texto}</p>
               </div>
               <Pieza nombre={p.pieza} ancho={160} anchoMovil={104} className="w-[6.5rem] shrink-0 md:w-40 md:self-end" />
             </li>
@@ -162,7 +162,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
 
         {estado !== 'terminado' && (
           <div className="mt-10">
-            <h3 className="titulo-seccion">{t('eventos.participantes')}</h3>
+            <h3 className="titulo-seccion"><Frase texto={t('eventos.participantes')} /></h3>
             {loading || participantes.isLoading ? (
               <p className="mt-4 flex items-center gap-2 text-[0.875rem] text-ink-3">
                 <Loader2 className="size-4 animate-spin" aria-hidden />

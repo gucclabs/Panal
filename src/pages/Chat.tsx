@@ -113,7 +113,7 @@ export default function Chat() {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col rounded-[28px] lg:min-h-[calc(100dvh-8.5rem)] lg:bg-[#161310] lg:p-3">
+      <div className="flex min-h-0 flex-1 flex-col rounded-[28px] lg:min-h-[calc(100dvh-8.5rem)] lg:bg-[#141120] lg:p-3">
         {botUrl === undefined ? (
           <div className="flex flex-1 items-center justify-center py-16">
             <Loader2 className="size-6 animate-spin text-honey" aria-hidden />
