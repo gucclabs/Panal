@@ -13,7 +13,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { ArrowRight, ArrowUpRight, Check, Copy, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useReadContract, useWatchAsset } from 'wagmi';
@@ -37,6 +36,7 @@ import SectionHeader from '@/components/SectionHeader';
 import Cifra from '@/components/piezas/Cifra';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
+import Frase from '@/components/piezas/Frase';
 import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 
 const DECIMALS_FALLBACK = 18;
@@ -99,7 +99,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
         <Reveal delay={0.05}>
           <h1 className="display-xl mt-5 max-w-[12ch]">
             <span className="block">{t('tokenPage.hero.title1')}</span>
-            <span className="block">{t('tokenPage.hero.title2')}</span>
+            <span className="acento block">{t('tokenPage.hero.title2')}</span>
           </h1>
         </Reveal>
 
@@ -222,7 +222,7 @@ function UtilitySection() {
             eyebrow={t('tokenPage.utility.eyebrow')}
             title={
               <WordReveal>
-                {frase(t('tokenPage.utility.title1'), t('tokenPage.utility.title2'))}
+                <Frase partes={[t('tokenPage.utility.title1'), t('tokenPage.utility.title2')]} />
               </WordReveal>
             }
             sub={t('tokenPage.utility.sub')}
@@ -358,11 +358,7 @@ function FinalCta() {
       <Reveal className="container-hive">
         <Cartel
           pieza="moneda"
-          titulo={
-            <>
-              {frase(t('tokenPage.cta.title1'), t('tokenPage.cta.title2'))}
-            </>
-          }
+          titulo={<Frase partes={[t('tokenPage.cta.title1'), t('tokenPage.cta.title2')]} />}
         >
           <Link to="/mercado?moneda=panal" className="btn btn-l btn-miel">
             {t('tokenPage.cta.market')}

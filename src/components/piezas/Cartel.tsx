@@ -3,9 +3,9 @@ import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { cn } from '@/lib/utils';
 
 /**
- * Un cartel: un bloque entero con una frase grande en miel, sus botones y su
- * dibujo, sobre las celdas del panal. Con él se cierran las páginas y se pide la
- * wallet: una sola cosa que hacer, imposible de pasar por alto.
+ * Un cartel: un bloque entero con una frase grande, sus botones y su dibujo,
+ * sobre las celdas del panal. Con él se cierran las páginas y se pide la wallet:
+ * una sola cosa que hacer, imposible de pasar por alto.
  */
 export default function Cartel({
   pieza,

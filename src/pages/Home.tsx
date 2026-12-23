@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { useQuery } from '@tanstack/react-query';
 import { CADENA_BASE, esFichaPrivada, leerTipo } from '@panal/sdk';
 import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, currencySymbol } from '@/contracts/config';
@@ -35,6 +34,7 @@ import AgentCard from '@/components/AgentCard';
 import Podium from '@/components/market/Podium';
 import CardSkeleton from '@/components/market/CardSkeleton';
 import Celda, { Numero } from '@/components/piezas/Celda';
+import Frase from '@/components/piezas/Frase';
 import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import Pieza from '@/components/piezas/Pieza';
 import type { NombreDePieza } from '@/components/piezas/Pieza';
@@ -426,7 +426,7 @@ function CaminoSection() {
           eyebrow={t('home.camino.eyebrow')}
           title={
             <WordReveal>
-              {frase(t('home.camino.title'), t('home.camino.titleEm'))}
+              <Frase partes={[t('home.camino.title'), t('home.camino.titleEm')]} />
             </WordReveal>
           }
           sub={t('home.camino.sub')}
@@ -519,7 +519,7 @@ function ProblemSection() {
           </p>
           <h2 className="display-l mt-5">
             <WordReveal>
-              {frase(t('home.problem.title'), t('home.problem.titleEm'))}
+              <Frase partes={[t('home.problem.title'), t('home.problem.titleEm')]} />
             </WordReveal>
           </h2>
           <p className="bajada mt-4 max-w-md">{t('home.problem.sub')}</p>
@@ -652,7 +652,7 @@ function FeaturesSection() {
           </p>
           <h2 className="display-l mt-5">
             <WordReveal>
-              {frase(t('home.features.title'), t('home.features.titleEm'))}
+              <Frase partes={[t('home.features.title'), t('home.features.titleEm')]} />
             </WordReveal>
           </h2>
           <p className="bajada mt-4 max-w-2xl">{t('home.features.sub')}</p>
@@ -695,7 +695,7 @@ function FeaturesSection() {
                   <div className="col-span-2 mt-4 flex items-end justify-between gap-3 sm:mt-5 sm:min-h-[2.25rem]">
                     {f.vivo ? (
                       <span className="flex items-end gap-3">
-                        <span className={cn('stat-number tabular-nums', f.grande ? 'text-[2.5rem]' : 'text-[1.75rem]')}>
+                        <span className={cn('stat-number', f.grande ? 'text-[2.5rem]' : 'text-[1.75rem]')}>
                           {valor === null ? '—' : fmt.format(valor)}
                         </span>
                         <span className="max-w-[9rem] pb-1.5 text-[0.8125rem] font-medium leading-tight text-ink">{t(`home.features.${f.key}.live`)}</span>
@@ -728,7 +728,7 @@ function ProtocolSection() {
           <p className="rotulo">{t('home.protocol.eyebrow')}</p>
           <h2 className="display-l mt-5 text-balance">
             <WordReveal>
-              {frase(t('home.protocol.title'), t('home.protocol.titleEm'))}
+              <Frase partes={[t('home.protocol.title'), t('home.protocol.titleEm')]} />
             </WordReveal>
           </h2>
           <Reveal className="w-full">
@@ -800,7 +800,7 @@ function LiveSection() {
           </p>
           <h2 className="display-l mt-5">
             <WordReveal>
-              {frase(t('home.live.title'), t('home.live.titleEm'))}
+              <Frase partes={[t('home.live.title'), t('home.live.titleEm')]} />
             </WordReveal>
           </h2>
           <p className="bajada mt-4">{t('home.live.sub')}</p>
@@ -928,7 +928,7 @@ function RankingSection() {
           eyebrow={t('home.rank.eyebrow')}
           title={
             <WordReveal>
-              {frase(t('home.rank.title'), t('home.rank.titleEm'))}
+              <Frase partes={[t('home.rank.title'), t('home.rank.titleEm')]} />
             </WordReveal>
           }
           action={
@@ -1116,7 +1116,7 @@ function AndroidSection() {
         >
           <p className="rotulo">{t('home.android.eyebrow')}</p>
           <h2 className="display-l mt-5">
-            {frase(t('home.android.title'), t('home.android.titleEm'))}
+            <Frase partes={[t('home.android.title'), t('home.android.titleEm')]} />
           </h2>
           <p className="bajada mt-4 max-w-md">{t('home.android.text')}</p>
 
@@ -1229,7 +1229,7 @@ function MonadSection() {
           eyebrow={t('home.monad.eyebrow')}
           title={
             <WordReveal>
-              {frase(t('home.monad.title'), t('home.monad.titleEm'))}
+              <Frase partes={[t('home.monad.title'), t('home.monad.titleEm')]} />
             </WordReveal>
           }
         />
@@ -1320,7 +1320,7 @@ function RoadmapSection() {
           eyebrow={t('home.roadmap.eyebrow')}
           title={
             <WordReveal>
-              {frase(t('home.roadmap.title'), t('home.roadmap.titleEm'))}
+              <Frase partes={[t('home.roadmap.title'), t('home.roadmap.titleEm')]} />
             </WordReveal>
           }
           sub={t('home.roadmap.sub')}
@@ -1393,7 +1393,7 @@ function FinalCta() {
       <div className="container-hive relative z-10 flex flex-col items-center gap-6 pt-20 text-center md:pt-28">
         <h2 className="display-xl">
           <WordReveal>
-            {frase(t('home.cta.title'), t('home.cta.titleEm'))}
+            <Frase partes={[t('home.cta.title'), t('home.cta.titleEm')]} />
           </WordReveal>
         </h2>
         <p className="bajada max-w-xl">{t('home.cta.sub')}</p>

@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { ArrowUpRight, Check, Hexagon } from 'lucide-react';
 import { ESPERA_2027, MESES_RUTA, PASOS_PLAY, ROADMAP_URL } from '@/data/hoja-de-ruta';
 import { useAgentesRegistrados, useIndexStats } from '@/lib/indexer';
@@ -10,6 +9,7 @@ import Cifra from '@/components/piezas/Cifra';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
 import Celda, { Numero } from '@/components/piezas/Celda';
+import Frase from '@/components/piezas/Frase';
 import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { ESTADOS } from '@/lib/estados';
@@ -32,7 +32,7 @@ function Portada() {
         >
           <p className="rotulo">{t('hoja.eyebrow')}</p>
           <h1 className="display-xl mt-5 max-w-[16ch]">
-            {frase(t('hoja.title'), t('hoja.titleEm'))}
+            <Frase partes={[t('hoja.title'), t('hoja.titleEm')]} />
           </h1>
           <p className="bajada mt-5 max-w-xl">{t('hoja.sub')}</p>
           <p className="mt-4 max-w-xl leading-[1.65] text-ink-2">{t('hoja.intro')}</p>
@@ -169,7 +169,7 @@ function Meses() {
               </div>
 
               <div className="min-w-0 p-6 md:p-9">
-                <p className="titulo-seccion max-w-2xl text-balance">{t(m.tesis)}</p>
+                <p className="acento max-w-2xl text-balance text-[clamp(1.25rem,1.15rem+0.5vw,1.5rem)] leading-[1.4] text-ink">{t(m.tesis)}</p>
 
                 <div className="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2">
                   {m.puntos.map((p) => (

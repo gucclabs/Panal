@@ -37,6 +37,8 @@ export function FadeUp({ children, className, delay = 0, y = 36, duration = 0.9 
 
 export interface WordSegment {
   text: string;
+  /** Lo que importa del título: en miel y en cursiva (`.acento`). */
+  accent?: boolean;
 }
 
 export interface WordRevealProps {
@@ -56,22 +58,26 @@ const LETRAS_SUELTAS = /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{
 
 /** Tipografía cinética (design.md §4): word-level en H2, char-level en titulares cortos. */
 export function WordReveal({ segments, className, mode = 'words', delay = 0 }: WordRevealProps) {
-  const parts: Array<{ key: string; text: string; palabra: boolean }> = [];
+  const parts: Array<{ key: string; text: string; accent: boolean; palabra: boolean }> = [];
   for (const seg of segments) {
     const porLetras = mode === 'chars' && LETRAS_SUELTAS.test(seg.text);
     const tokens = porLetras ? [...seg.text] : seg.text.split(' ').filter(Boolean);
     for (const t of tokens) {
-      parts.push({ key: `${parts.length}-${t}`, text: t, palabra: !porLetras });
+      parts.push({ key: `${parts.length}-${t}`, text: t, accent: Boolean(seg.accent), palabra: !porLetras });
     }
   }
+  const texto = frase(...segments.map((s) => s.text));
   return (
     <motion.span
+      // Si cambia el texto —otro idioma—, el título empieza de nuevo: la animación
+      // va una sola vez, y las palabras nuevas se quedaban sin aparecer.
+      key={texto}
       className={cn('inline-block max-w-full', className)}
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: '0px 0px -10% 0px' }}
       transition={{ staggerChildren: mode === 'chars' ? 0.018 : 0.05, delayChildren: delay }}
-      aria-label={frase(...segments.map((s) => s.text))}
+      aria-label={texto}
       // Cada letra o palabra es una caja aparte, y una página de derecha a
       // izquierda ordena las cajas en ese sentido: «Parse» salía «esraP» en
       // árabe. Con `auto` el bloque toma la dirección de su propio texto.
@@ -93,7 +99,7 @@ export function WordReveal({ segments, className, mode = 'words', delay = 0 }: W
          */
         <Fragment key={p.key}>
           <motion.span
-            className="inline-block will-change-transform"
+            className={cn('inline-block will-change-transform', p.accent && 'acento')}
             variants={{
               hidden: { opacity: 0, y: mode === 'chars' ? 26 : 18, rotate: mode === 'chars' ? 4 : 0 },
               show: { opacity: 1, y: 0, rotate: 0, transition: { duration: mode === 'chars' ? 0.9 : 0.7, ease: EASE } },

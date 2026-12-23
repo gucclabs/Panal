@@ -21,7 +21,7 @@ export interface StatBlockProps {
 }
 
 /**
- * Una cifra en miel y su nombre en blanco, contando al aparecer (1,4 s).
+ * Una cifra con su unidad en miel, y su nombre: cuenta al aparecer (1,4 s).
  * El número se escribe en el idioma de la página: 2.5 en inglés, 2,5 en español.
  */
 export default function StatBlock({

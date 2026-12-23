@@ -81,7 +81,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
           {p.cadena !== activeChain.id && ` · ${nombreDeCadena(p.cadena)}`}
           {p.version === 'v2' && ` · ${t('payments.escrowAnterior')}`}
         </p>
-        <p className={cn('mt-0.5 flex flex-wrap items-baseline gap-x-1.5 font-display text-[1.25rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
+        <p className={cn('mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-[1.25rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
           {pendingNum === null ? '…' : formatImporte(pendingNum)}
           <span className="whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{symbol}</span>
         </p>
@@ -299,7 +299,7 @@ export default function PaymentsSection() {
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="font-display text-[1rem] font-bold tabular-nums text-olive">
+                    <span className="text-[1rem] font-bold tabular-nums text-olive">
                       +{formatImporte(enUnidades(w.amountWei, w.token))} {currencySymbol(w.token)}
                     </span>
                     <TxHash hash={w.txHash} className="text-[0.6875rem]" />

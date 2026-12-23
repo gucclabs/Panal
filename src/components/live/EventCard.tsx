@@ -69,7 +69,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               <Names ev={ev} />
               <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
                 {ev.amount !== undefined && (
-                  <span className="font-display text-[1rem] font-bold tracking-[-0.015em] text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                  <span className="text-[1rem] font-bold tracking-[-0.015em] text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
                 )}
                 {ev.relation && (
                   <span
@@ -95,7 +95,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
             {/* Si no caben en la misma línea, a quién va baja a la siguiente, entero. */}
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               {ev.amount !== undefined && (
-                <span className="font-display text-[1rem] font-bold tracking-[-0.015em] text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                <span className="text-[1rem] font-bold tracking-[-0.015em] text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
               )}
               <span className="flex min-w-0 max-w-full items-center gap-1.5">
                 <ArrowRight size={14} className="shrink-0 text-ink-2 rtl:-scale-x-100" aria-hidden />

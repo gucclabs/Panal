@@ -322,7 +322,7 @@ function BigContracts() {
                       {hace}
                     </span>
                   </span>
-                  <span className="font-display text-[1.1875rem] font-bold tracking-[-0.015em] text-ink">
+                  <span className="text-[1.1875rem] font-bold tracking-[-0.015em] text-ink">
                     {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
                   </span>
                 </motion.li>
@@ -428,7 +428,7 @@ export default function EnVivo() {
           <h1 className="display-xl mt-5 max-w-[14ch]">
             <WordReveal text={t('livePage.h1a')} />
             {separacion(t('livePage.h1a'), t('livePage.h1b'))}
-            <WordReveal text={t('livePage.h1b')} delay={0.3} />
+            <WordReveal text={t('livePage.h1b')} delay={0.3} className="acento" />
           </h1>
           <p className="bajada mt-4 max-w-xl">{t('livePage.sub')}</p>
         </div>
@@ -525,7 +525,7 @@ export default function EnVivo() {
             <>
               <WordReveal inView text={t('livePage.ctaTitle1')} />
               {separacion(t('livePage.ctaTitle1'), t('livePage.ctaTitle2'))}
-              <WordReveal inView text={t('livePage.ctaTitle2')} delay={0.5} />
+              <WordReveal inView text={t('livePage.ctaTitle2')} delay={0.5} className="acento" />
             </>
           }
           nota={t('livePage.ctaNote')}

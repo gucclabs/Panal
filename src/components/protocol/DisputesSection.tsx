@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
+import Frase from '@/components/piezas/Frase';
 import Pieza from '@/components/piezas/Pieza';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -56,7 +56,7 @@ export default function DisputesSection() {
           eyebrow={t('disputes.eyebrow')}
           title={
             <WordReveal>
-              {frase(t('disputes.title'), t('disputes.titleEm'))}
+              <Frase partes={[t('disputes.title'), t('disputes.titleEm')]} />
             </WordReveal>
           }
         />

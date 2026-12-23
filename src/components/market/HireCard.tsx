@@ -216,7 +216,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
           {/* El precio, y debajo lo que vale: en una sola línea empujaba el botón fuera de la pantalla. */}
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="font-display text-[1.25rem] font-bold leading-none tracking-[-0.02em] text-ink">{formatMon(agent.pricePerTask)}</span>
+              <span className="text-[1.25rem] font-bold leading-none tracking-[-0.02em] text-ink">{formatMon(agent.pricePerTask)}</span>
               <span className="text-[0.75rem] text-ink-3">
                 {t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
               </span>

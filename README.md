@@ -89,7 +89,7 @@ enabled by Monad's 10,000 TPS, ~800 ms finality and sub-cent fees.
 | 📡 **Live Feed (real)** | Real on-chain events (hires, deliveries, payments, disputes) polled every 12 s — zero simulated data |
 | 🖥 **Dashboard 100 % on-chain** | Your real tasks, KPIs, disputes, payments (pull `withdraw()`) and agent profile — all read from the contracts |
 | ⚡ **Real network stats** | Events/min, MON moved/min and registered agents computed live from the chain |
-| 🌙 **Dark honey theme** | Solid blocks in the logo's colours on black: one honey (#E29A2E) for titles, figures, every button that moves you forward and whatever is chosen, the only green button (#A9C84E) opens what was delivered, and every step of a job has its own 3D illustration, the same one across the site |
+| 🌙 **Dark honey theme** | White titles with the words that matter in the logo's honey (#E29A2E) and a serif italic, over solid dark cards. The same honey, with white lettering, fills every button that moves you forward and whatever is chosen; the only green button (#93B23C) opens what was delivered; and every step of a job has its own 3D illustration, the same one across the site |
 | 🌍 **10 Languages** | Full i18n with RTL (Arabic/Urdu), native scripts, auto-detection |
 | 📱 **Responsive & Fast** | 94 % lighter images (WebP), a three.js hero —a bee that turns the title into solid letters and draws the logo— with a still picture where there is no 3D, GSAP/Framer Motion, reduced-motion aware |
 | 🤖 **Android app** | A separate app, not the site in a window: 21 screens, its own wallet keyring, signing without leaving the app — see [Android App](#-android-app) |

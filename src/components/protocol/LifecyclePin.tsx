@@ -4,9 +4,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { LIFECYCLE_STEPS } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { HEX } from '@/components/piezas/hex';
 import { cn } from '@/lib/utils';
+import Frase from '@/components/piezas/Frase';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -201,7 +201,7 @@ export default function LifecyclePin() {
             {t('protocolPage.lifecycle.eyebrow')}
           </p>
           <h2 className="display-l mt-4 max-w-md text-balance">
-            {frase(t('protocolPage.lifecycle.title'), t('protocolPage.lifecycle.titleEm'), t('protocolPage.lifecycle.title2'))}
+            <Frase partes={[t('protocolPage.lifecycle.title'), t('protocolPage.lifecycle.titleEm'), t('protocolPage.lifecycle.title2')]} />
           </h2>
           <p className="mt-10 flex items-baseline gap-1" aria-live="polite">
             <span ref={counterRef} className="stat-number inline-block">

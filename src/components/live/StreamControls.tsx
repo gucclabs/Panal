@@ -97,7 +97,7 @@ export default function StreamControls({
                 />
               )}
               <span className="relative flex items-center gap-1.5">
-                <span className={cn('inline-block size-2 rounded-full', active && 'ring-2 ring-[#17130E]')} style={{ backgroundColor: chip.hex }} />
+                <span className={cn('inline-block size-2 rounded-full', active && 'ring-2 ring-white')} style={{ backgroundColor: chip.hex }} />
                 {chip.label}
                 <span className="tabular-nums text-[0.75rem]">{counts[chip.key]}</span>
               </span>

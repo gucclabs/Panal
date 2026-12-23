@@ -8,7 +8,7 @@ import { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import { FAQ_ITEMS } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
+import Frase from '@/components/piezas/Frase';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -52,7 +52,7 @@ export default function FaqSection() {
           eyebrow="FAQ"
           title={
             <WordReveal>
-              {frase(t('faq.title'), t('faq.titleEm'))}
+              <Frase partes={[t('faq.title'), t('faq.titleEm')]} />
             </WordReveal>
           }
         />
@@ -68,7 +68,7 @@ export default function FaqSection() {
                 <AccordionPrimitive.Header className="flex">
                   <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start">
                     <span className="titulo-ficha min-w-0 md:text-[1.125rem]">{t(item.q)}</span>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-grafito text-ink transition-colors duration-300 group-data-[state=open]:bg-honey group-data-[state=open]:text-[#17130E]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-grafito text-ink transition-colors duration-300 group-data-[state=open]:bg-honey group-data-[state=open]:text-white">
                       <Plus
                         size={19}
                         strokeWidth={2.6}

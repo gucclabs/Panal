@@ -272,7 +272,7 @@ function Fila({
           <EtiquetaDeEstado estado={trato.estado} />
           {oferta && (
             <span className="whitespace-nowrap">
-              <span className="font-display text-[0.875rem] font-bold tabular-nums text-ink">{importeLegible(oferta.terminos, i18n.language)}</span>
+              <span className="text-[0.875rem] font-bold tabular-nums text-ink">{importeLegible(oferta.terminos, i18n.language)}</span>
               {' · '}
               {diasLegibles(oferta.terminos.plazoDias, i18n.language)}
             </span>

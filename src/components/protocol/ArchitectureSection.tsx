@@ -7,8 +7,8 @@ import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import { CONTRACTS, NETWORK, type ContractInfo } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import ContractChip from '@/components/protocol/ContractChip';
+import Frase from '@/components/piezas/Frase';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -130,7 +130,7 @@ export default function ArchitectureSection() {
             eyebrow={t('protocolPage.arch.eyebrow')}
             title={
               <WordReveal>
-                {frase(t('protocolPage.arch.title'), t('protocolPage.arch.titleEm'))}
+                <Frase partes={[t('protocolPage.arch.title'), t('protocolPage.arch.titleEm')]} />
               </WordReveal>
             }
             sub={t('protocolPage.arch.sub')}
@@ -199,7 +199,7 @@ export default function ArchitectureSection() {
                     x={node.cx}
                     y={node.cy + 30}
                     textAnchor="middle"
-                    fill={node.color}
+                    fill="#F6F2EB"
                     fontSize={21}
                     fontWeight={700}
                     letterSpacing={-0.6}

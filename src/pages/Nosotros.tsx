@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { REDES_DEL_FUNDADOR } from '@/lib/socials';
 import Ambiente from '@/components/piezas/Ambiente';
+import Frase from '@/components/piezas/Frase';
 
 /**
  * Quién está detrás de Panal.
@@ -41,7 +41,7 @@ export default function Nosotros() {
         >
           <p className="rotulo">{t('nosotros.eyebrow')}</p>
           <h1 className="display-xl mt-5 max-w-[15ch]">
-            {frase(t('nosotros.title'), t('nosotros.titleEm'))}
+            <Frase partes={[t('nosotros.title'), t('nosotros.titleEm')]} />
           </h1>
         </motion.div>
 

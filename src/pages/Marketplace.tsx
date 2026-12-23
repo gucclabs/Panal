@@ -348,7 +348,7 @@ export default function Marketplace() {
         <div className="container-hive relative pb-9 pt-6 lg:pt-14">
           <div className="min-w-0 min-[1000px]:max-w-[min(58vw,42rem)]">
             <h1 className="display-xl text-balance">
-              <WordReveal segments={[{ text: t('market.h1a') }, { text: t('market.h1b') }]} />
+              <WordReveal segments={[{ text: t('market.h1a') }, { text: t('market.h1b'), accent: true }]} />
             </h1>
             <FadeUp y={18} delay={0.1} className="mt-4 max-w-xl">
               <p className="bajada">

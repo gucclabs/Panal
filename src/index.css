@@ -17,10 +17,12 @@ body, #root { overflow-x: clip; }
   :root {
     /* Las tintas del texto, en RGB suelto para que Tailwind les ponga su
        opacidad: lo que se lee, su descripción —blanca también— y los datos
-       menores. Dentro de un botón claro se oscurecen solas. */
+       menores. Dentro de un botón de miel pasan al blanco puro. */
     --tinta: 246 242 235;
     --tinta-2: 236 230 220;
     --tinta-3: 184 175 161;
+    /* La sombra que le marca el borde a la letra blanca de un botón de miel. */
+    --borde-de-letra: 0 1px 2px rgb(74 41 0 / 0.55);
 
     /* Las variables de shadcn, en la misma paleta. */
     --background: 36 16% 6%;
@@ -30,7 +32,7 @@ body, #root { overflow-x: clip; }
     --popover: 33 18% 10%;
     --popover-foreground: 38 38% 94%;
     --primary: 36 75.6% 53.3%;
-    --primary-foreground: 32.3 39.4% 6.5%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 35 17% 14%;
     --secondary-foreground: 38 38% 94%;
     --muted: 34 18% 15%;
@@ -46,7 +48,7 @@ body, #root { overflow-x: clip; }
     --sidebar-background: 36 16% 6%;
     --sidebar-foreground: 33 10% 58%;
     --sidebar-primary: 36 75.6% 53.3%;
-    --sidebar-primary-foreground: 32.3 39.4% 6.5%;
+    --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 35 17% 14%;
     --sidebar-accent-foreground: 38 38% 94%;
     --sidebar-border: 35 18% 19%;
@@ -146,9 +148,9 @@ body, #root { overflow-x: clip; }
   }
 
   ::selection {
-    background: #e29a2e;
-    color: #17110a;
-    -webkit-text-fill-color: #17110a;
+    background: #b4741a;
+    color: #fff;
+    -webkit-text-fill-color: #fff;
   }
 
   :focus-visible {
@@ -180,8 +182,10 @@ body, #root { overflow-x: clip; }
     @apply mx-auto w-full max-w-[1280px] px-6 md:px-10;
   }
 
-  /* Escala tipográfica (design.md §2). `--renglon` es la altura de línea: para
-     cambiarla en un sitio, esa variable y no `leading-*`. */
+  /* Escala tipográfica (design.md §2). Un título va en BLANCO y lo que importa
+     de él, en miel y en cursiva fina (`.acento`, que pone `piezas/Frase`). Las
+     cifras, en blanco con su unidad en miel. `--renglon` es la altura de línea:
+     para cambiarla en un sitio, esa variable y no `leading-*`. */
   .display-xl,
   .display-l,
   .display-m,
@@ -195,25 +199,12 @@ body, #root { overflow-x: clip; }
     /* Para la tilde de una mayúscula y el rabo de una «g», que se salen de un
        renglón tan justo. */
     padding-block: var(--sobre, 0.06em) var(--bajo, 0.12em);
-    /* La miel del logo, lisa: la misma de los botones. */
-    color: #e29a2e;
-  }
-  /* Rubik deja muy poco hueco entre palabras, y a estos tamaños se pegaban. */
-  .font-display,
-  .display-xl,
-  .display-l,
-  .display-m,
-  .titulo-pagina,
-  .titulo-seccion,
-  .titulo-ficha,
-  .stat-number {
-    word-spacing: 0.07em;
+    color: rgb(var(--tinta));
   }
   .display-xl,
   .display-l,
   .titulo-pagina {
-    font-weight: 900;
-    letter-spacing: -0.014em;
+    letter-spacing: -0.03em;
     /* Los renglones, parejos: en una columna no queda una palabra sola abajo. */
     text-wrap: balance;
   }
@@ -233,30 +224,46 @@ body, #root { overflow-x: clip; }
   .display-m {
     --renglon: 1.25;
     font-size: clamp(1.125rem, 1.07rem + 0.22vw, 1.25rem);
-    letter-spacing: -0.008em;
+    letter-spacing: -0.015em;
   }
   /* Y el de una sección donde se TRABAJA (el panel, el tablón, los tratos).
      Ahí lo grande es el encargo, no el nombre del apartado. */
   .titulo-seccion {
     --renglon: 1.2;
     font-size: clamp(1.25rem, 1.15rem + 0.42vw, 1.5rem);
-    font-weight: 800;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
   .titulo-ficha {
     --renglon: 1.3;
     font-size: 1.0625rem;
-    letter-spacing: -0.004em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
   .stat-number {
     --renglon: 1.06;
     font-size: clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem);
-    font-weight: 900;
     letter-spacing: -0.02em;
   }
   /* En ruso las palabras son más largas: un punto menos para no partirlas. */
   :where(:lang(ru)) :is(.display-l, .titulo-pagina) {
     font-size: clamp(1.5rem, 1.24rem + 1.1vw, 2.1875rem);
+  }
+  /* La parte de un título que importa: una cursiva fina, en la miel del logo.
+     Las escrituras sin cursiva llevan su letra con serifa, o la misma del título
+     más fina (`--letra-acento`, abajo). */
+  .acento {
+    font-family: var(--letra-acento);
+    font-style: var(--estilo-acento);
+    font-weight: var(--grosor-acento);
+    letter-spacing: -0.015em;
+    word-spacing: 0.05em;
+    color: #e29a2e;
+    /* Su letra trae otras medidas: con menos renglón que el título, no estira el
+       del título. Cuando es una línea entera, lleva el suyo. */
+    line-height: 0.8;
+  }
+  .acento.block {
+    line-height: inherit;
   }
   .eyebrow {
     @apply font-sans text-xs font-semibold uppercase;
@@ -275,11 +282,6 @@ body, #root { overflow-x: clip; }
   .texto-ficha {
     font-size: 0.875rem;
     line-height: 1.55;
-  }
-
-  /* El título de algo elegido, sobre el amarillo: en la tinta de lo elegido. */
-  :is(.btn-miel, .btn-lechuga, .opcion-puesta, .segmento-puesto, .puesta) :is(.display-m, .titulo-seccion, .titulo-ficha) {
-    color: inherit;
   }
 
   /* ── Un número que siempre se lee entero (Cifra.tsx) ──
@@ -309,7 +311,7 @@ body, #root { overflow-x: clip; }
     line-height: 1.04;
     letter-spacing: -0.01em;
     white-space: nowrap;
-    color: rgb(var(--tinta));
+    color: #e29a2e;
   }
   @supports (width: 1cqi) {
     .hueco-de-cifra > .cifra {
@@ -322,13 +324,14 @@ body, #root { overflow-x: clip; }
    *
    * Cinco reglas que explican todo lo de abajo:
    *
-   * 1. MIEL, la del logo (#E29A2E) y lisa: el color de los TÍTULOS y las cifras
-   *    —su descripción, en blanco— y el único amarillo que rellena: los botones
-   *    que hacen avanzar y lo ELEGIDO, la pestaña puesta, el filtro marcado.
-   *    Nunca es el fondo de un texto: ahí va el oscuro.
+   * 1. MIEL, la del logo (#E29A2E) y lisa: la palabra que importa de un título,
+   *    la unidad de una cifra, un enlace. Y el único amarillo que rellena: los
+   *    botones que hacen avanzar y lo ELEGIDO —la pestaña puesta, el filtro
+   *    marcado—, con la letra blanca. Nunca es el fondo de un texto: ahí va el
+   *    oscuro.
    * 2. DORADO (#FFC53A), el mismo más encendido: solo dice «aquí». Es el paso en
    *    que va algo y lo entregado que toca revisar (`estados.ts`, `Camino`).
-   * 3. VERDE LECHUGA (#A9C84E): un solo botón, el de ver lo que te entregaron.
+   * 3. VERDE LECHUGA (#93B23C): un solo botón, el de ver lo que te entregaron.
    *    Nada más lo lleva.
    * 4. OSCURO: un solo color para todos los cuadros (#272219), sobre el suelo
    *    casi negro de la página. Lo que va dentro se aclara (una opción) o se
@@ -337,8 +340,8 @@ body, #root { overflow-x: clip; }
    * 5. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
    *    hunde, no se enmarca otra vez.
    *
-   * El blanco es para la letra, los dibujos y las gráficas: ningún fondo ni
-   * botón lo lleva.
+   * El blanco es para la letra —títulos, cifras, nombres y lo que dicen los
+   * botones—, los dibujos y las gráficas: ningún fondo ni botón lo lleva.
    *
    * Van en `components`: cualquier utilidad de Tailwind puesta en el sitio
    * (un `hidden sm:inline-flex`, un `px-6`) les gana.
@@ -499,12 +502,17 @@ body, #root { overflow-x: clip; }
       background-color 160ms ease,
       transform 160ms ease;
   }
-  /* Lo que va dentro de un botón claro (un punto, un dato) también se oscurece. */
+  /* Encima de la miel y del verde, todo en blanco: la letra, y lo que vaya con
+     ella (un dato, una moneda). El blanco sobre estos dos tonos contrasta poco,
+     así que va grueso y con una sombra fina que le marca el borde. */
   .btn-miel,
   .btn-lechuga {
-    --tinta: 23 17 10;
-    --tinta-2: 54 37 9;
-    --tinta-3: 74 51 12;
+    --tinta: 255 255 255;
+    --tinta-2: 255 255 255;
+    --tinta-3: 255 247 232;
+    color: #fff;
+    font-weight: 700;
+    text-shadow: var(--borde-de-letra);
   }
   .btn-miel:active,
   .btn-lechuga:active,
@@ -513,19 +521,19 @@ body, #root { overflow-x: clip; }
   }
   /* El que hace avanzar: el amarillo del logo, tal cual. */
   .btn-miel {
-    color: #17110a;
     background-color: #e29a2e;
   }
+  /* Al pasar se oscurece: aclarándose, el blanco se perdía. */
   .btn-miel:hover {
-    background-color: #f0ae45;
+    background-color: #cd8820;
   }
   /* Ver lo que te entregaron: el único verde de la web. */
   .btn-lechuga {
-    color: #141808;
-    background-color: #a9c84e;
+    --borde-de-letra: 0 1px 2px rgb(38 48 6 / 0.6);
+    background-color: #93b23c;
   }
   .btn-lechuga:hover {
-    background-color: #bcd968;
+    background-color: #7f9c30;
   }
   /* La segunda opción. */
   .btn-linea {
@@ -559,6 +567,7 @@ body, #root { overflow-x: clip; }
     cursor: not-allowed;
     color: #978d80;
     background-color: #29241d;
+    text-shadow: none;
     transform: none;
   }
   /* El redondo de un icono: guardar, copiar, abrir fuera. */
@@ -577,7 +586,7 @@ body, #root { overflow-x: clip; }
       background-color 160ms ease;
   }
   .btn-icono:hover {
-    color: #17110a;
+    color: #fff;
     background-color: #e29a2e;
   }
 
@@ -622,7 +631,8 @@ body, #root { overflow-x: clip; }
     background-color: #2a251e;
   }
 
-  /* Una opción entre varias, y la elegida: amarilla, con la letra negra. */
+  /* Una opción entre varias, y la elegida: de miel con la letra blanca, como un
+     botón. */
   .opcion {
     border: 2px solid transparent;
     background-color: #362f25;
@@ -640,21 +650,22 @@ body, #root { overflow-x: clip; }
   .segmento-puesto {
     background-color: #e29a2e;
   }
-  /* La letra de lo elegido. Va aparte porque en las pestañas que se deslizan el
-     amarillo es un elemento suelto, detrás del texto: ahí la lleva el botón. */
+  /* La letra de lo elegido. Va aparte porque en las pestañas que se deslizan la
+     miel es un elemento suelto, detrás del texto: ahí la lleva el botón. */
   .opcion-puesta,
   .opcion-puesta:hover,
   .segmento-puesto,
   .puesta {
-    --tinta: 23 17 10;
-    --tinta-2: 54 37 9;
-    --tinta-3: 74 51 12;
-    color: rgb(var(--tinta));
+    --tinta: 255 255 255;
+    --tinta-2: 255 255 255;
+    --tinta-3: 255 247 232;
+    color: #fff;
+    text-shadow: var(--borde-de-letra);
   }
   .opcion-puesta .text-honey,
   .segmento-puesto .text-honey,
   .puesta .text-honey {
-    color: #17110a;
+    color: #fff;
   }
 
   /* Lo elegido que además lleva su explicación (un nivel de precio, cómo se
@@ -776,7 +787,7 @@ body, #root { overflow-x: clip; }
     border-radius: 7px;
     border: 2px solid #8f8475;
     background-color: #14110d;
-    color: #17110a;
+    color: #fff;
     transition:
       border-color 160ms ease,
       background-color 160ms ease;
@@ -1118,42 +1129,65 @@ body, #root { overflow-x: clip; }
 /* Las letras. Delante va siempre la de la marca y detrás, la de cada escritura:
    Inter no tiene devanagari, árabe ni bengalí, así que solo pone los nombres, las
    cifras y «Panal», que antes salían en otra letra (en urdu, hasta con serifas).
-   Los títulos llevan la de la portada, Rubik, que trae también el cirílico y el
-   árabe; para el hindi y el bengalí, sus parientes gruesas. `font-sans`,
-   `font-display` y `font-mono` leen de aquí: ver `fontFamily` en
-   tailwind.config.js. */
+   Los títulos van en Space Grotesk, que solo trae la latina: el cirílico lo pone
+   Onest, su pariente más cercana. `--letra-acento` es la de la palabra en miel de
+   un título (`.acento`): Instrument Serif cursiva y, en cada escritura, la que más
+   se le parece. `font-sans`, `font-display` y `font-mono` leen de aquí: ver
+   `fontFamily` en tailwind.config.js. */
 :root {
   --letra-texto: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --letra-titulo: 'Rubik', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --letra-acento: 'Instrument Serif', Georgia, serif;
+  --estilo-acento: italic;
+  --grosor-acento: 400;
+}
+:root:lang(ru) {
+  --letra-titulo: 'Space Grotesk', 'Onest', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --letra-acento: 'Noto Serif Display', Georgia, serif;
 }
 /* En chino el texto corrido va al revés: Inter le quitaría las comillas y las
    rayas, que allí ocupan el ancho de una letra. */
 :root:lang(zh) {
   --letra-texto: 'Noto Sans SC', 'Inter', system-ui, sans-serif;
-  --letra-titulo: 'Rubik', 'Noto Sans SC', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans SC', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
+  --letra-acento: 'Space Grotesk', 'Noto Sans SC', system-ui, sans-serif;
 }
 :root:lang(hi) {
   --letra-texto: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --letra-titulo: 'Rubik', 'Baloo 2', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans Devanagari', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Devanagari', ui-monospace, monospace;
+  --letra-acento: 'Noto Serif Devanagari', 'Noto Sans Devanagari', serif;
 }
 :root:lang(bn) {
   --letra-texto: 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
-  --letra-titulo: 'Rubik', 'Baloo Da 2', 'Noto Sans Bengali', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans Bengali', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Bengali', ui-monospace, monospace;
+  --letra-acento: 'Noto Serif Bengali', 'Noto Sans Bengali', serif;
 }
 :root:lang(ar) {
   --letra-texto: 'Inter', 'Noto Sans Arabic', system-ui, sans-serif;
-  --letra-titulo: 'Rubik', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Arabic', ui-monospace, monospace;
+  --letra-acento: 'Noto Naskh Arabic', 'Noto Sans Arabic', serif;
 }
-/* Rubik escribiría el urdu como el árabe. Las cifras, en Inter. */
 :root:lang(ur) {
   --letra-texto: 'Inter', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
-  --letra-titulo: 'Inter', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Arabic', ui-monospace, monospace;
+  --letra-acento: 'Space Grotesk', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;
+}
+/* Estas escrituras no tienen cursiva: inclinarlas lo inventaría el navegador. */
+:root:is(:lang(zh), :lang(hi), :lang(bn), :lang(ar), :lang(ur)) {
+  --estilo-acento: normal;
+  --grosor-acento: 500;
+}
+/* En chino no hay espacios, y una frase se parte por cualquier letra: la parte en
+   miel va de una pieza y baja entera al renglón siguiente. */
+:lang(zh) em.acento {
+  display: inline-block;
+  line-height: inherit;
 }
 /* En estas escrituras las marcas y los rabos se salen mucho más del renglón de un
    título: más aire por arriba y por abajo. */
@@ -1170,22 +1204,17 @@ body, #root { overflow-x: clip; }
 :lang(ur):not(pre, pre *) {
   line-height: 2;
 }
-/* El Nastaliq es mucho más alto que las letras latinas: al tamaño de los
-   titulares grandes, el de la portada (tres líneas) llenaba la pantalla y se
-   montaba sobre el logo. Más pequeño y con aire entre líneas. */
+/* Es también mucho más alto que las letras latinas: a su tamaño, los títulos se
+   salían de su columna y dejaban palabras sueltas en otra línea. Más pequeños, y
+   con el aire de todo lo demás: con menos, dos renglones se tocaban. */
 :lang(ur) .display-xl {
   font-size: clamp(1.75rem, 2.9vw, 2.4rem);
-  line-height: 1.3;
 }
-/* Lo mismo con los títulos de sección y de tarjeta: a su tamaño latino se
-   salían de su columna y dejaban palabras sueltas en otra línea. */
 :lang(ur) :is(.display-l, .titulo-pagina) {
   font-size: clamp(1.4375rem, 2.2vw, 1.875rem);
-  line-height: 1.45;
 }
 :lang(ur) :is(.display-m, .titulo-seccion) {
   font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-  line-height: 1.6;
 }
 
 /* El árabe lleva marcas por encima y rabos por debajo: con los renglones tan
@@ -1208,7 +1237,7 @@ body, #root { overflow-x: clip; }
 /* Todas estas unen las letras de cada palabra, o las pintan pegadas:
    apretarlas las monta y separarlas las parte. */
 :is(:lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(zh))
-  :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .stat-number, .rotulo, .eyebrow) {
+  :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .stat-number, .acento, .rotulo, .eyebrow) {
   letter-spacing: 0;
 }
 /* «Присоединяйтесь» es una sola palabra de quince letras: al tamaño de los
@@ -1250,8 +1279,8 @@ body, #root { overflow-x: clip; }
    el mismo criterio —trazo grueso y con gesto—; están en index.html. Gruesas,
    además, para que con volumen se sigan leyendo de lejos. Mientras no llega el 3D
    —o si no llega—, el canto dorado se lo da la sombra. Y mientras no llega la
-   letra, la del aparato: Rubik es más ancha, partía un renglón en el teléfono y
-   el botón saltaba al llegar la buena. */
+   letra, la del aparato: la de los títulos mide otra cosa, y al llegar la buena
+   el botón saltaba. */
 .titular-portada {
   /* La máscara que las apaga una a una recorta por la caja: que quepan los rabos. */
   margin: 0.55rem -0.12em 0;
@@ -1298,12 +1327,12 @@ body, #root { overflow-x: clip; }
   line-height: 1.12;
 }
 :lang(hi) .titular-portada {
-  font-family: 'Eczar', 'Baloo 2', 'Noto Sans Devanagari', system-ui, sans-serif;
+  font-family: 'Eczar', 'Noto Sans Devanagari', system-ui, sans-serif;
   font-weight: 800;
   line-height: 1.16;
 }
 :lang(bn) .titular-portada {
-  font-family: 'Galada', 'Baloo Da 2', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-family: 'Galada', 'Noto Sans Bengali', system-ui, sans-serif;
   font-weight: 400;
   line-height: 1.16;
 }

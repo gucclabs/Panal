@@ -9,7 +9,6 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { formatEther, formatUnits } from 'viem';
 import { Award, Coins, Hexagon, Layers, Lock, ShieldCheck, Tag, Users } from 'lucide-react';
 import { BASE_MAINNET, NATIVE_CURRENCY, panalEscrowBaseTopesAbi } from '@panal/sdk';
@@ -17,6 +16,7 @@ import { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import ContractChip from '@/components/protocol/ContractChip';
 import { InsigniaDeCadena } from '@/components/Cadenas';
+import Frase from '@/components/piezas/Frase';
 import Pieza from '@/components/piezas/Pieza';
 import { BASE_ENABLED, baseClient } from '@/contracts/config';
 import type { ContractInfo } from '@/data/protocol';
@@ -87,7 +87,7 @@ export default function BaseSection() {
           eyebrow={t('protocolPage.base.eyebrow')}
           title={
             <WordReveal>
-              {frase(t('protocolPage.base.title'), t('protocolPage.base.titleEm'))}
+              <Frase partes={[t('protocolPage.base.title'), t('protocolPage.base.titleEm')]} />
             </WordReveal>
           }
         />

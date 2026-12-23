@@ -14,7 +14,6 @@ import { Check, Copy, Handshake, Plus, Wallet } from 'lucide-react';
 import { CADENA_BASE, leerTipo } from '@panal/sdk';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { formatUnits } from 'viem';
 import type { Address } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
@@ -51,6 +50,7 @@ import {
   decimalesDeSimbolo,
 } from '@/contracts/config';
 import Ambiente from '@/components/piezas/Ambiente';
+import Frase from '@/components/piezas/Frase';
 import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import type { NombreDePieza } from '@/components/piezas/Pieza';
 
@@ -366,7 +366,7 @@ export default function Dashboard() {
                   className="inline-flex items-center gap-2"
                   variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                 >
-                  <span>{addressShort}</span>
+                  <span className="acento">{addressShort}</span>
                   <button
                     type="button"
                     onClick={copyAddress}
@@ -485,11 +485,7 @@ export default function Dashboard() {
         <section className="container-hive pb-10 pt-6 md:pb-12">
           <SectionHeader
             compacto
-            title={
-              <>
-                {frase(t('dash.disputeTitle'), t('dash.disputeEm'))}
-              </>
-            }
+            title={<Frase partes={[t('dash.disputeTitle'), t('dash.disputeEm')]} />}
             className="mb-4"
           />
           <DisputeCard tasks={disputedTasks} onResolved={refetchTasks} />
@@ -508,11 +504,7 @@ export default function Dashboard() {
         <motion.section variants={flipItem} id="encargos" className="container-hive scroll-mt-32 pb-10 pt-6 md:pb-12">
           <SectionHeader
             compacto
-            title={
-              <>
-                {frase(t('dash.tasksTitle'), t('dash.tasksEm'))}
-              </>
-            }
+            title={<Frase partes={[t('dash.tasksTitle'), t('dash.tasksEm')]} />}
             sub={t('dash.tasksSubReal')}
             className="mb-4"
           />
@@ -524,7 +516,7 @@ export default function Dashboard() {
           <motion.section variants={flipItem} className="container-hive pb-10 md:pb-12">
             <SectionHeader
               compacto
-              title={esPersona ? frase(t('dash.myProfileTitle'), t('dash.myProfileEm')) : frase(t('dash.myAgentsTitle'), t('dash.myAgentsEm'))}
+              title={<Frase partes={esPersona ? [t('dash.myProfileTitle'), t('dash.myProfileEm')] : [t('dash.myAgentsTitle'), t('dash.myAgentsEm')]} />}
               sub={t(esPersona ? 'dash.myProfileSub' : 'dash.myAgentsSub')}
               className="mb-4"
             />
@@ -541,11 +533,7 @@ export default function Dashboard() {
       <section id="tratos" className="container-hive scroll-mt-32 pb-10 md:pb-12">
         <SectionHeader
           compacto
-          title={
-            <>
-              {frase(t('dash.deals.title'), t('dash.deals.em'))}
-            </>
-          }
+          title={<Frase partes={[t('dash.deals.title'), t('dash.deals.em')]} />}
           sub={t('dash.deals.sub')}
           className="mb-4"
         />
@@ -579,11 +567,7 @@ export default function Dashboard() {
       <section id="pagos" className="container-hive scroll-mt-32 pb-10 md:pb-12">
         <SectionHeader
           compacto
-          title={
-            <>
-              {frase(t('dash.paymentsTitle'), t('dash.paymentsEm'))}
-            </>
-          }
+          title={<Frase partes={[t('dash.paymentsTitle'), t('dash.paymentsEm')]} />}
           sub={t('dash.paymentsSub')}
           className="mb-4"
         />
@@ -609,7 +593,7 @@ export default function Dashboard() {
           <div className="container-hive pb-6">
             <SectionHeader
               compacto
-              title={frase(t('dash.stats.title'), t('dash.stats.em'))}
+              title={<Frase partes={[t('dash.stats.title'), t('dash.stats.em')]} />}
               className="mb-4"
             />
             <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
@@ -719,11 +703,7 @@ export default function Dashboard() {
         <div className="container-hive pb-14 md:pb-20">
           <SectionHeader
             compacto
-            title={
-              <>
-                {frase(t('dash.reputationTitle'), t('dash.reputationEm'))}
-              </>
-            }
+            title={<Frase partes={[t('dash.reputationTitle'), t('dash.reputationEm')]} />}
             className="mb-4"
           />
           <ReputationSection />
