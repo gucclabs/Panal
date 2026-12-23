@@ -36,7 +36,7 @@ export default function DialogoRevision() {
         <AlertDialogHeader>
           <AlertDialogTitle className="flex min-h-14 items-center gap-3.5">
             <Pieza nombre={malware ? 'cancelado' : 'revision'} ancho={64} className="w-14 shrink-0" />
-            <span className="titulo-ficha min-w-0 text-[1.375rem]">{t(malware ? 'revision.tituloMalware' : 'revision.titulo')}</span>
+            <span className="titulo-ficha min-w-0 text-[1.1875rem]">{t(malware ? 'revision.tituloMalware' : 'revision.titulo')}</span>
           </AlertDialogTitle>
           <AlertDialogDescription className="text-start text-ink-2">
             {t('revision.intro', { nombre: pendiente?.nombre ?? '' })}

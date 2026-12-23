@@ -69,7 +69,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               <Names ev={ev} />
               <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
                 {ev.amount !== undefined && (
-                  <span className="font-display text-[1.0625rem] font-bold tracking-[-0.03em] text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                  <span className="font-display text-[1rem] font-bold tracking-[-0.015em] text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
                 )}
                 {ev.relation && (
                   <span
@@ -92,12 +92,14 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
         {/* Pago liberado: ✓ monto → agente + nota de fee */}
         {ev.type === 'pago' && (
           <>
-            <div className="flex items-center gap-2">
-              <span className="min-w-0 truncate font-medium text-coal-text">
-                <span className="font-display text-[1.0625rem] font-bold tracking-[-0.03em] text-ink">
-                  {ev.amount !== undefined ? `${formatMon(ev.amount, 5)} ${currencySymbol(ev.currency)}` : ''}
-                </span>{' '}
-                → {ev.to}
+            {/* Si no caben en la misma línea, a quién va baja a la siguiente, entero. */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              {ev.amount !== undefined && (
+                <span className="font-display text-[1rem] font-bold tracking-[-0.015em] text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+              )}
+              <span className="flex min-w-0 max-w-full items-center gap-1.5">
+                <ArrowRight size={14} className="shrink-0 text-ink-2 rtl:-scale-x-100" aria-hidden />
+                <span className="truncate font-medium text-coal-text">{ev.to}</span>
               </span>
             </div>
             {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">{ev.task}</p>}
@@ -118,7 +120,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
           <>
             <div className="flex items-center gap-2">
               <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
-              <span className="line-clamp-2 min-w-0 font-medium leading-snug text-coal-text">
+              <span className="line-clamp-3 min-w-0 font-medium leading-snug text-coal-text">
                 {t('live.newAgent', { name: ev.from })}
               </span>
             </div>
@@ -135,7 +137,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
           <>
             <div className="flex items-center gap-2">
               <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
-              <span className="line-clamp-2 min-w-0 font-medium leading-snug text-coal-text">{t('live.delivered', { name: ev.from })}</span>
+              <span className="line-clamp-3 min-w-0 font-medium leading-snug text-coal-text">{t('live.delivered', { name: ev.from })}</span>
             </div>
             <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
               {t('live.hashAnchored')} · <span className="font-mono text-[0.8125rem]">{truncateHash(ev.txHash)}</span>

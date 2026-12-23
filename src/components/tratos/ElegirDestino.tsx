@@ -53,7 +53,7 @@ export default function ElegirDestino({
               modo === m ? 'ficha-elegida' : 'opcion',
             )}
           >
-            <span className={cn('flex items-center gap-1.5 text-[0.875rem] font-semibold', modo === m ? 'text-oro' : 'text-ink')}>
+            <span className={cn('flex items-center gap-1.5 text-[0.875rem] font-semibold', modo === m ? 'text-honey' : 'text-ink')}>
               {m === 'enlace' ? <Link2 size={15} aria-hidden /> : <AtSign size={15} aria-hidden />}
               {t(`trato.destino.${m}`)}
               {modo === m && <Check size={16} strokeWidth={2.6} className="ms-auto shrink-0" aria-hidden />}

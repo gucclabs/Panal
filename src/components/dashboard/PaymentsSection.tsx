@@ -81,7 +81,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
           {p.cadena !== activeChain.id && ` · ${nombreDeCadena(p.cadena)}`}
           {p.version === 'v2' && ` · ${t('payments.escrowAnterior')}`}
         </p>
-        <p className={cn('mt-0.5 flex flex-wrap items-baseline gap-x-1.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
+        <p className={cn('mt-0.5 flex flex-wrap items-baseline gap-x-1.5 font-display text-[1.25rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
           {pendingNum === null ? '…' : formatImporte(pendingNum)}
           <span className="whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{symbol}</span>
         </p>
@@ -219,7 +219,7 @@ export default function PaymentsSection() {
       <div className="flex flex-col gap-5 tarjeta p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="eyebrow text-ink-3">{t('payments.pending')}</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 tabular-nums text-[2rem] font-medium leading-none text-ink">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 tabular-nums text-[1.625rem] font-medium leading-none text-ink">
             {pendingMon === null ? '…' : formatImporte(pendingMon)}
             <span className="text-[0.5em] text-ink-3">MON</span>
           </p>

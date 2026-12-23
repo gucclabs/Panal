@@ -180,8 +180,8 @@ body, #root { overflow-x: clip; }
     @apply mx-auto w-full max-w-[1280px] px-6 md:px-10;
   }
 
-  /* Escala tipográfica (design.md §2). `--renglon` es la altura de línea: la usa
-     también el dorado de más abajo, que da la luz renglón a renglón. */
+  /* Escala tipográfica (design.md §2). `--renglon` es la altura de línea: para
+     cambiarla en un sitio, esa variable y no `leading-*`. */
   .display-xl,
   .display-l,
   .display-m,
@@ -192,172 +192,101 @@ body, #root { overflow-x: clip; }
     font-family: var(--letra-titulo);
     font-weight: 700;
     line-height: var(--renglon);
+    /* Para la tilde de una mayúscula y el rabo de una «g», que se salen de un
+       renglón tan justo. */
+    padding-block: var(--sobre, 0.06em) var(--bajo, 0.12em);
+    /* La miel del logo, lisa: la misma de los botones. */
+    color: #e29a2e;
   }
-  .display-xl,
-  .display-l,
-  .titulo-pagina {
-    /* La «g» pasa un poco del renglón: que el siguiente empiece justo después. */
-    --corre: 0.05em;
-    font-weight: 900;
-    letter-spacing: -0.024em;
-  }
-  .display-xl {
-    --renglon: 1.04;
-    font-size: clamp(2.875rem, 1.4rem + 6vw, 6.25rem);
-  }
-  .display-l {
-    --renglon: 1.07;
-    font-size: clamp(2.0625rem, 1.32rem + 3.1vw, 3.875rem);
-  }
-  /* El título de una página de trabajo. Los de portada son `display-l`. */
-  .titulo-pagina {
-    --renglon: 1.07;
-    font-size: clamp(2.125rem, 1.35rem + 3.2vw, 3.875rem);
-  }
-  .display-m {
-    --renglon: 1.2;
-    font-size: clamp(1.3125rem, 1.15rem + 0.7vw, 1.625rem);
-    letter-spacing: -0.016em;
-  }
-  /* Y el de una sección donde se TRABAJA (el panel, el tablón, los tratos).
-     Ahí lo grande es el encargo, no el nombre del apartado. */
-  .titulo-seccion {
-    --renglon: 1.16;
-    font-size: clamp(1.4375rem, 1.2rem + 0.95vw, 1.9375rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
-  .titulo-ficha {
-    --renglon: 1.28;
-    font-size: 1.125rem;
-    letter-spacing: -0.012em;
-  }
-  .stat-number {
-    --renglon: 1.04;
-    font-size: clamp(2.125rem, 1.3rem + 3.1vw, 3.5rem);
-    font-weight: 900;
-    letter-spacing: -0.03em;
-  }
-  /* En ruso las palabras son más largas: un punto menos para no partirlas. */
-  :where(:lang(ru)) :is(.display-l, .titulo-pagina) {
-    font-size: clamp(1.75rem, 1.05rem + 2.9vw, 3.5rem);
-  }
-  .eyebrow {
-    @apply font-sans text-xs font-semibold uppercase;
-    letter-spacing: 0.08em;
-    line-height: 1.3;
-  }
-  /* Lo que va debajo de un título grande: blanco, y un punto más grande que el
-     texto de siempre. */
-  .bajada {
-    font-size: clamp(1.0625rem, 1rem + 0.32vw, 1.25rem);
-    line-height: 1.6;
-    color: rgb(var(--tinta));
-    text-wrap: pretty;
-  }
-
-  /* ── El dorado de los títulos ──
-     El amarillo del logo con luz: casi crema arriba y miel abajo. Se repite en
-     cada renglón (de ahí `--renglon`), así un título de tres líneas brilla
-     igual en las tres, y no que la última salga apagada.
-
-     Va en `-webkit-text-fill-color` y no en `color`: si un navegador no sabe
-     recortar un fondo con la letra, se queda el amarillo liso de `color`. */
+  /* Rubik deja muy poco hueco entre palabras, y a estos tamaños se pegaban. */
+  .font-display,
   .display-xl,
   .display-l,
   .display-m,
   .titulo-pagina,
   .titulo-seccion,
   .titulo-ficha,
-  .stat-number,
-  .letra-oro {
-    color: #ffc53a;
+  .stat-number {
+    word-spacing: 0.07em;
   }
-  /* Lo que siempre es una sola línea —un nombre, un precio, una palabra que
-     entra— reparte la luz en su alto, mida lo que mida su renglón. */
-  .letra-oro,
-  .palabra {
-    --tramo: 100%;
-    --origen: border-box;
-    --corre: 0em;
+  .display-xl,
+  .display-l,
+  .titulo-pagina {
+    font-weight: 900;
+    letter-spacing: -0.014em;
+    /* Los renglones, parejos: en una columna no queda una palabra sola abajo. */
+    text-wrap: balance;
   }
-  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-    .display-xl,
-    .display-l,
-    .display-m,
-    .titulo-pagina,
-    .titulo-seccion,
-    .titulo-ficha,
-    .stat-number,
-    .letra-oro,
-    .palabra {
-      --luz: linear-gradient(180deg, #ffefc0 12%, #ffd45f 38%, #fcb526 63%, #e79a22 90%);
-      padding-block: var(--sobre, 0.06em) var(--bajo, 0.12em);
-      /* La franja de arriba es para el acento de una mayúscula («Únete»), que
-         sale de su renglón: sin ella cogía el final del degradado. */
-      background-image: linear-gradient(#ffefc0, #ffefc0), var(--luz);
-      background-repeat: no-repeat, repeat-y;
-      background-origin: border-box, var(--origen, content-box);
-      background-position:
-        0 0,
-        0 var(--corre, 0em);
-      background-size:
-        100% calc(var(--sobre, 0.06em) + var(--corre, 0em)),
-        100% var(--tramo, calc(var(--renglon, 1.2) * 1em));
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+  .display-xl {
+    --renglon: 1.08;
+    font-size: clamp(2rem, 1.45rem + 2.2vw, 3.125rem);
   }
-  /* Las palabras de un título que entran una a una (`WordReveal`): cada una se
-     mueve en su propia capa, y el dorado del título no llega hasta ella. El aire
-     de más no ocupa sitio: es para los rabos de la «g» y los acentos. */
-  .palabra {
-    margin-block: calc(-1 * var(--sobre, 0.06em)) calc(-1 * var(--bajo, 0.12em));
+  .display-l {
+    --renglon: 1.12;
+    font-size: clamp(1.625rem, 1.32rem + 1.25vw, 2.375rem);
   }
-  /* En chino la «palabra» es la frase entera, y baja de renglón. */
-  :lang(zh) .palabra {
-    --tramo: calc(var(--renglon, 1.2) * 1em);
-    --origen: content-box;
+  /* El título de una página de trabajo. Los de las que se leen, `display-xl`. */
+  .titulo-pagina {
+    --renglon: 1.12;
+    font-size: clamp(1.75rem, 1.42rem + 1.35vw, 2.5rem);
   }
-  /* El canto, como el de las letras de la portada. Solo en el ordenador: en un
-     teléfono apenas se nota y hay que volver a pintarlo mientras entran. */
-  @media (min-width: 1024px) {
-    .display-xl,
-    .display-l,
-    .titulo-pagina {
-      filter: drop-shadow(0 0.032em 0 #74460a);
-    }
+  .display-m {
+    --renglon: 1.25;
+    font-size: clamp(1.125rem, 1.07rem + 0.22vw, 1.25rem);
+    letter-spacing: -0.008em;
   }
-  /* Firefox no dora los puntos de «agent-yarbo…», y un nombre cortado parecía
-     entero. Ahí, los que pueden cortarse van en amarillo liso. */
-  @supports (-moz-appearance: none) {
-    .titulo-ficha:is(.truncate, [class*='line-clamp']) {
-      background-image: none;
-      -webkit-text-fill-color: currentcolor;
-    }
+  /* Y el de una sección donde se TRABAJA (el panel, el tablón, los tratos).
+     Ahí lo grande es el encargo, no el nombre del apartado. */
+  .titulo-seccion {
+    --renglon: 1.2;
+    font-size: clamp(1.25rem, 1.15rem + 0.42vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
-  /* En papel no se imprimen los fondos, y con los colores del sistema tampoco
-     hay degradado: el amarillo liso. */
-  @media print, (forced-colors: active) {
-    .display-xl,
-    .display-l,
-    .display-m,
-    .titulo-pagina,
-    .titulo-seccion,
-    .titulo-ficha,
-    .stat-number,
-    .letra-oro,
-    .palabra {
-      background-image: none;
-      -webkit-text-fill-color: currentcolor;
-    }
+  .titulo-ficha {
+    --renglon: 1.3;
+    font-size: 1.0625rem;
+    letter-spacing: -0.004em;
   }
+  .stat-number {
+    --renglon: 1.06;
+    font-size: clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  /* En ruso las palabras son más largas: un punto menos para no partirlas. */
+  :where(:lang(ru)) :is(.display-l, .titulo-pagina) {
+    font-size: clamp(1.5rem, 1.24rem + 1.1vw, 2.1875rem);
+  }
+  .eyebrow {
+    @apply font-sans text-xs font-semibold uppercase;
+    letter-spacing: 0.08em;
+    line-height: 1.3;
+  }
+  /* Lo que va debajo de un título grande: blanco, al tamaño de leer. */
+  .bajada {
+    font-size: clamp(1rem, 0.97rem + 0.14vw, 1.0625rem);
+    line-height: 1.6;
+    color: rgb(var(--tinta));
+    text-wrap: pretty;
+  }
+  /* La descripción dentro de una tarjeta: un punto menos que el texto de leer,
+     para que manden el título y el dibujo. */
+  .texto-ficha {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  /* El título de algo elegido, sobre el amarillo: en la tinta de lo elegido. */
+  :is(.btn-miel, .btn-lechuga, .opcion-puesta, .segmento-puesto, .puesta) :is(.display-m, .titulo-seccion, .titulo-ficha) {
+    color: inherit;
+  }
+
   /* ── Un número que siempre se lee entero (Cifra.tsx) ──
      `--letras` son los altos de letra que pide: con eso y el ancho del hueco
      sale hasta qué tamaño puede llegar. El renglón mide siempre lo mismo. */
   .hueco-de-cifra {
-    --talla: clamp(2.125rem, 1.3rem + 3.1vw, 3.5rem);
+    --talla: clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem);
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -367,7 +296,6 @@ body, #root { overflow-x: clip; }
   /* Con el padre delante para mandar también en urdu, que sube el interlineado
      de todo: aquí solo hay números. */
   .hueco-de-cifra > .cifra {
-    --tramo: calc(var(--talla) * var(--renglon));
     --sobre: calc(var(--talla) * 0.06);
     --bajo: calc(var(--talla) * 0.12);
     font-size: calc(var(--talla) * var(--encoge, 1));
@@ -388,35 +316,18 @@ body, #root { overflow-x: clip; }
       font-size: min(calc(var(--talla) * var(--encoge, 1)), calc(100cqi / var(--letras, 1)));
     }
   }
-  /* Un navegador que no sabe medir el hueco: amarillo liso, que aunque asome se
-     lee igual. */
-  @supports not (width: 1cqi) {
-    .hueco-de-cifra > .cifra {
-      background-image: none;
-      -webkit-text-fill-color: currentcolor;
-    }
-  }
-  /* Lo que va dentro de un título con su propio color: una cifra en su pastilla,
-     una moneda en blanco, el título de lo elegido. */
-  .sin-oro,
-  :is(.btn-miel, .btn-oro, .btn-lechuga, .opcion-puesta, .segmento-puesto, .puesta)
-    :is(.display-m, .titulo-seccion, .titulo-ficha, .letra-oro) {
-    background-image: none;
-    color: inherit;
-    -webkit-text-fill-color: currentcolor;
-  }
 
   /* ============================================================
    * Las piezas de la web. Son MACIZAS: nada se transparenta.
    *
    * Cinco reglas que explican todo lo de abajo:
    *
-   * 1. AMARILLO, el del logo (#E29A2E) y plano: lo que se puede HACER. Todo
-   *    botón que hace avanzar lleva ese color y ningún otro. Nunca es el fondo
-   *    de un texto: ahí va el oscuro.
-   * 2. DORADO (#FFC53A), el mismo más encendido: lo ELEGIDO —la pestaña puesta,
-   *    el filtro marcado, el paso en que va algo—, el botón que acompaña a uno
-   *    amarillo y, con luz, los TÍTULOS y las cifras. Su descripción, en blanco.
+   * 1. MIEL, la del logo (#E29A2E) y lisa: el color de los TÍTULOS y las cifras
+   *    —su descripción, en blanco— y el único amarillo que rellena: los botones
+   *    que hacen avanzar y lo ELEGIDO, la pestaña puesta, el filtro marcado.
+   *    Nunca es el fondo de un texto: ahí va el oscuro.
+   * 2. DORADO (#FFC53A), el mismo más encendido: solo dice «aquí». Es el paso en
+   *    que va algo y lo entregado que toca revisar (`estados.ts`, `Camino`).
    * 3. VERDE LECHUGA (#A9C84E): un solo botón, el de ver lo que te entregaron.
    *    Nada más lo lleva.
    * 4. OSCURO: un solo color para todos los cuadros (#272219), sobre el suelo
@@ -478,6 +389,16 @@ body, #root { overflow-x: clip; }
   .con-ambiente {
     isolation: isolate;
     background-color: #12100d;
+    /* El dibujo de la cabecera. La medida la comparten él y el texto de al lado,
+       que le guarda el sitio (`alto-de-la-pieza`, y a lo ancho `junto-a-la-pieza`):
+       nada de lo de debajo lo tapa. */
+    --pieza: min(20.5rem, 25.5vw);
+    --pieza-arriba: 2.25rem;
+  }
+  /* Con una columna de tarjetas justo debajo, un poco menor. */
+  .con-columna {
+    --pieza: min(18rem, 22vw);
+    --pieza-arriba: 1.75rem;
   }
   /* La estrella que falta, apagada. */
   .estrella-vacia {
@@ -564,7 +485,6 @@ body, #root { overflow-x: clip; }
   /* Los botones, todos opacos. Sin `display`: lo pone `.btn` o quien los
      usa. */
   .btn-miel,
-  .btn-oro,
   .btn-lechuga,
   .btn-linea,
   .btn-peligro,
@@ -581,14 +501,12 @@ body, #root { overflow-x: clip; }
   }
   /* Lo que va dentro de un botón claro (un punto, un dato) también se oscurece. */
   .btn-miel,
-  .btn-oro,
   .btn-lechuga {
     --tinta: 23 17 10;
     --tinta-2: 54 37 9;
     --tinta-3: 74 51 12;
   }
   .btn-miel:active,
-  .btn-oro:active,
   .btn-lechuga:active,
   .btn-linea:active {
     transform: scale(0.98);
@@ -600,14 +518,6 @@ body, #root { overflow-x: clip; }
   }
   .btn-miel:hover {
     background-color: #f0ae45;
-  }
-  /* El que acompaña al principal: el dorado, más brillante. */
-  .btn-oro {
-    color: #17110a;
-    background-color: #ffc53a;
-  }
-  .btn-oro:hover {
-    background-color: #ffd468;
   }
   /* Ver lo que te entregaron: el único verde de la web. */
   .btn-lechuga {
@@ -642,7 +552,6 @@ body, #root { overflow-x: clip; }
   /* Apagado de verdad: ni miel desteñida ni texto que no se lee. */
   .btn-miel:disabled,
   .btn-miel[aria-disabled='true'],
-  .btn-oro:disabled,
   .btn-lechuga:disabled,
   .btn-linea:disabled,
   .btn-peligro:disabled,
@@ -698,9 +607,9 @@ body, #root { overflow-x: clip; }
     text-overflow: ellipsis;
   }
 
-  /* El buscador del mercado: el borde dorado, lo primero que se ve de la página. */
+  /* El buscador del mercado: el borde amarillo, lo primero que se ve de la página. */
   .buscador {
-    border: 3px solid #ffc53a;
+    border: 3px solid #e29a2e;
     background-color: #1e1a15;
     color: #f6f2eb;
     outline: none;
@@ -713,7 +622,7 @@ body, #root { overflow-x: clip; }
     background-color: #2a251e;
   }
 
-  /* Una opción entre varias, y la elegida: dorada, con la letra negra. */
+  /* Una opción entre varias, y la elegida: amarilla, con la letra negra. */
   .opcion {
     border: 2px solid transparent;
     background-color: #362f25;
@@ -729,17 +638,17 @@ body, #root { overflow-x: clip; }
   .opcion-puesta,
   .opcion-puesta:hover,
   .segmento-puesto {
-    background-color: #ffc53a;
+    background-color: #e29a2e;
   }
   /* La letra de lo elegido. Va aparte porque en las pestañas que se deslizan el
-     dorado es un elemento suelto, detrás del texto: ahí la lleva el botón. */
+     amarillo es un elemento suelto, detrás del texto: ahí la lleva el botón. */
   .opcion-puesta,
   .opcion-puesta:hover,
   .segmento-puesto,
   .puesta {
     --tinta: 23 17 10;
-    --tinta-2: 66 46 8;
-    --tinta-3: 84 60 12;
+    --tinta-2: 54 37 9;
+    --tinta-3: 74 51 12;
     color: rgb(var(--tinta));
   }
   .opcion-puesta .text-honey,
@@ -749,21 +658,21 @@ body, #root { overflow-x: clip; }
   }
 
   /* Lo elegido que además lleva su explicación (un nivel de precio, cómo se
-     manda un trato): oscuro, con el canto dorado. El dorado entero es para una
-     palabra suelta, nunca el fondo de un texto. */
+     manda un trato): oscuro, con el canto amarillo. El amarillo entero es para
+     una palabra suelta, nunca el fondo de un texto. */
   .ficha-elegida,
   .ficha-elegida:hover {
-    border: 2px solid #ffc53a;
+    border: 2px solid #e29a2e;
     background-color: #3a3022;
     color: #f6f2eb;
   }
   /* El renglón elegido de una lista de enlaces: el menú del teléfono y el índice
-     de una página larga. Tampoco es un botón: oscuro, letra dorada y su marca. */
+     de una página larga. Tampoco es un botón: oscuro, letra de miel y su marca. */
   .renglon-elegido,
   .renglon-elegido:hover {
     position: relative;
     background-color: #362f25;
-    color: #ffc53a;
+    color: #e29a2e;
   }
   .renglon-elegido::before {
     content: '';
@@ -773,7 +682,7 @@ body, #root { overflow-x: clip; }
     inset-inline-start: 0.375rem;
     width: 3px;
     border-radius: 3px;
-    background-color: #ffc53a;
+    background-color: #e29a2e;
   }
 
   /* La barra de repartir (`piezas/Deslizador`). Se dibuja entera porque la del
@@ -808,14 +717,14 @@ body, #root { overflow-x: clip; }
     width: 26px;
     height: 26px;
     margin-top: -8px;
-    border: 7px solid #ffc53a;
+    border: 7px solid #e29a2e;
     border-radius: 999px;
     background: #17130e;
   }
   .deslizador::-moz-range-thumb {
     width: 26px;
     height: 26px;
-    border: 7px solid #ffc53a;
+    border: 7px solid #e29a2e;
     border-radius: 999px;
     background: #17130e;
     box-sizing: border-box;
@@ -1012,27 +921,22 @@ body, #root { overflow-x: clip; }
   }
   .ambiente-pieza {
     position: absolute;
-    top: var(--pieza-arriba, 2.75rem);
+    top: var(--pieza-arriba);
     right: max(2.5rem, calc((100vw - 1280px) / 2 + 2.5rem));
-    width: var(--pieza, min(23.5rem, 28vw));
+    width: var(--pieza);
     height: auto;
     animation: posarse 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  /* En una tableta tumbada cabe al lado, más pequeña. */
-  @media (max-width: 1099px) {
-    .ambiente-pieza {
-      width: var(--pieza, 23vw);
-    }
-  }
-  /* Con una columna de tarjetas debajo, el dibujo cabe entero en la cabecera:
-     lo que venga después nunca lo tapa. */
-  .cabecera-con-columna {
-    --pieza: min(18rem, 22vw);
-    --pieza-arriba: 1.75rem;
+  /* Una lista que sigue bajando a la izquierda del dibujo: no llega hasta él. */
+  .junto-a-la-pieza {
+    max-width: 50rem;
   }
   @media (min-width: 1000px) {
     .alto-de-la-pieza {
-      min-height: calc(min(18rem, 22vw) + 3rem);
+      min-height: calc(var(--pieza) + var(--pieza-arriba) + 1.25rem);
+    }
+    .junto-a-la-pieza {
+      max-width: min(50rem, calc(100% - var(--pieza) - 1.5rem));
     }
   }
   /* Donde el título pide todo el ancho, la pieza va encima, en su franja. */
@@ -1251,11 +1155,9 @@ body, #root { overflow-x: clip; }
   --letra-titulo: 'Inter', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Arabic', ui-monospace, monospace;
 }
-/* El dorado de los títulos, donde los rabos de un renglón llegan al siguiente:
-   de arriba abajo del título entero, y con más aire para que no se corten. */
+/* En estas escrituras las marcas y los rabos se salen mucho más del renglón de un
+   título: más aire por arriba y por abajo. */
 :root:is(:lang(ar), :lang(hi), :lang(bn), :lang(ur)) {
-  --tramo: 100%;
-  --origen: border-box;
   --sobre: 0.2em;
   --bajo: 0.3em;
 }
@@ -1272,17 +1174,17 @@ body, #root { overflow-x: clip; }
    titulares grandes, el de la portada (tres líneas) llenaba la pantalla y se
    montaba sobre el logo. Más pequeño y con aire entre líneas. */
 :lang(ur) .display-xl {
-  font-size: clamp(2.25rem, 4.5vw, 4rem);
+  font-size: clamp(1.75rem, 2.9vw, 2.4rem);
   line-height: 1.3;
 }
 /* Lo mismo con los títulos de sección y de tarjeta: a su tamaño latino se
    salían de su columna y dejaban palabras sueltas en otra línea. */
 :lang(ur) :is(.display-l, .titulo-pagina) {
-  font-size: clamp(1.75rem, 3.2vw, 2.6rem);
+  font-size: clamp(1.4375rem, 2.2vw, 1.875rem);
   line-height: 1.45;
 }
 :lang(ur) :is(.display-m, .titulo-seccion) {
-  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
   line-height: 1.6;
 }
 
@@ -1313,7 +1215,7 @@ body, #root { overflow-x: clip; }
    demás idiomas se salía por los dos lados de la pantalla del móvil. */
 @media (max-width: 640px) {
   :lang(ru) .display-xl {
-    font-size: min(10vw, 3.25rem);
+    font-size: min(8.4vw, 2.25rem);
   }
 }
 
@@ -1343,59 +1245,85 @@ body, #root { overflow-x: clip; }
   aspect-ratio: 1;
   margin: 0 auto 0.75rem;
 }
-/* Gruesas, para que con volumen se sigan leyendo de lejos. Mientras no llega el
-   3D —o si no llega—, el canto dorado se lo da la sombra. */
+/* Unas letras solo para la portada: Fraunces, negra, cursiva y de cantos blandos,
+   como hechas a mano y mojadas en miel. Cada escritura lleva la suya, elegida con
+   el mismo criterio —trazo grueso y con gesto—; están en index.html. Gruesas,
+   además, para que con volumen se sigan leyendo de lejos. Mientras no llega el 3D
+   —o si no llega—, el canto dorado se lo da la sombra. Y mientras no llega la
+   letra, la del aparato: Rubik es más ancha, partía un renglón en el teléfono y
+   el botón saltaba al llegar la buena. */
 .titular-portada {
   /* La máscara que las apaga una a una recorta por la caja: que quepan los rabos. */
-  margin: 0.55rem -0.1em 0;
-  padding: 0.08em 0.1em 0.24em;
-  font-family: 'Rubik', 'Inter', system-ui, sans-serif;
-  font-size: min(11.1vw, 5.25rem);
+  margin: 0.55rem -0.12em 0;
+  padding: 0.08em 0.12em 0.26em;
+  font-family: 'Fraunces', system-ui, sans-serif;
+  font-size: min(11.4vw, 5.25rem);
+  font-style: italic;
   font-weight: 900;
-  line-height: 0.99;
-  letter-spacing: -0.022em;
+  line-height: 1.01;
+  letter-spacing: -0.006em;
+  /* La letra inclinada se echa sobre el espacio de al lado. */
+  word-spacing: 0.09em;
   color: #fbf4e6;
   text-shadow: 0 0.012em 0 #d98a12, 0 0.024em 0 #b8720d, 0 0.036em 0 #8e5508, 0 0.09em 0.18em rgb(0 0 0 / 0.6);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
-.titular-portada > [data-oro] {
-  color: #f2a41f;
+.titular-portada > [data-miel] {
+  color: #e29a2e;
   text-shadow: 0 0.012em 0 #a86410, 0 0.024em 0 #8e4e06, 0 0.036em 0 #6b3a04, 0 0.09em 0.18em rgb(0 0 0 / 0.6);
 }
-/* «trabalham aqui.» y «الذكاء الاصطناعي،» son las líneas más largas de todas. */
+/* «trabalham aqui.» es la línea más larga de todas. */
 :lang(pt) .titular-portada {
-  font-size: min(10.5vw, 5.25rem);
+  font-size: min(11vw, 5.25rem);
+}
+/* Fraunces no tiene cirílico: su pariente es Alegreya, también negra y cursiva.
+   Mientras llega, Inter, que mide casi lo mismo. */
+:lang(ru) .titular-portada {
+  font-family: 'Alegreya', 'Inter', system-ui, sans-serif;
+  font-size: min(11.2vw, 5.25rem);
+  letter-spacing: 0;
+}
+/* Las demás escrituras no tienen cursiva. Rakkas y Galada vienen en un solo
+   grosor, que ya es grueso: pedirles más lo inventaría el navegador. */
+:is(:lang(ar), :lang(hi), :lang(bn), :lang(zh), :lang(ur)) .titular-portada {
+  font-style: normal;
+  letter-spacing: 0;
+  word-spacing: 0.04em;
 }
 :lang(ar) .titular-portada {
-  font-size: min(10.4vw, 5.25rem);
-  line-height: 1.16;
-  letter-spacing: 0;
+  font-family: 'Rakkas', system-ui, sans-serif;
+  font-size: min(12.6vw, 5.75rem);
+  font-weight: 400;
+  line-height: 1.12;
 }
 :lang(hi) .titular-portada {
-  font-family: 'Baloo 2', 'Noto Sans Devanagari', system-ui, sans-serif;
+  font-family: 'Eczar', 'Baloo 2', 'Noto Sans Devanagari', system-ui, sans-serif;
   font-weight: 800;
-  line-height: 1.14;
-  letter-spacing: 0;
+  line-height: 1.16;
 }
 :lang(bn) .titular-portada {
-  font-family: 'Baloo Da 2', 'Noto Sans Bengali', system-ui, sans-serif;
-  font-weight: 800;
-  line-height: 1.14;
-  letter-spacing: 0;
+  font-family: 'Galada', 'Baloo Da 2', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-weight: 400;
+  line-height: 1.16;
 }
 :lang(zh) .titular-portada {
-  font-family: 'Rubik', 'Noto Sans SC', system-ui, sans-serif;
+  font-family: 'Noto Serif SC', 'Noto Sans SC', system-ui, sans-serif;
   line-height: 1.12;
-  letter-spacing: 0;
 }
-/* El Nastaliq es mucho más alto que las demás letras. */
+/* Estas dos necesitan más renglón: en el teléfono, un punto menos para que el
+   botón se siga viendo sin bajar. */
+@media (max-width: 699px) {
+  :is(:lang(hi), :lang(bn)) .titular-portada {
+    font-size: 11vw;
+  }
+}
+/* El Nastaliq ya es caligrafía, y es mucho más alto que las demás letras. */
 :lang(ur) .titular-portada {
   font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
   font-size: min(8.2vw, 3.6rem);
   font-weight: 700;
   line-height: 1.75;
-  letter-spacing: 0;
 }
 /* Por encima del dibujo de reserva, que es más grande que su hueco. */
 .portada-texto {
@@ -1414,7 +1342,7 @@ body, #root { overflow-x: clip; }
 }
 @media (min-width: 640px) {
   .portada-texto .hero-sub {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
     line-height: 1.6;
   }
 }
@@ -1440,13 +1368,16 @@ body, #root { overflow-x: clip; }
   }
   .titular-portada {
     margin-top: 0.9rem;
-    font-size: clamp(2.5rem, min(6.35vw, 13.5svh), 6.5rem);
+    font-size: clamp(2.5rem, min(6vw, 12.4svh), 5.75rem);
   }
-  :is(:lang(pt), :lang(ar)) .titular-portada {
-    font-size: clamp(2.4rem, min(6.1vw, 13svh), 6.2rem);
+  :is(:lang(pt), :lang(ru)) .titular-portada {
+    font-size: clamp(2.4rem, min(5.6vw, 11.8svh), 5.5rem);
+  }
+  :lang(ar) .titular-portada {
+    font-size: clamp(2.75rem, min(6.6vw, 13.4svh), 6.25rem);
   }
   :lang(ur) .titular-portada {
-    font-size: clamp(2rem, min(4.1vw, 9svh), 4.25rem);
+    font-size: clamp(2rem, min(4vw, 8.6svh), 3.9rem);
   }
   .portada-texto .hero-sub {
     max-width: 31rem;
@@ -1494,8 +1425,11 @@ body, #root { overflow-x: clip; }
     margin-top: 0;
     font-size: min(5.4vw, 11svh);
   }
-  :is(:lang(pt), :lang(ar)) .titular-portada {
+  :is(:lang(pt), :lang(ru)) .titular-portada {
     font-size: min(5vw, 10.6svh);
+  }
+  :lang(ar) .titular-portada {
+    font-size: min(5.6vw, 11svh);
   }
   :lang(ur) .titular-portada {
     font-size: min(3.2vw, 6.4svh);

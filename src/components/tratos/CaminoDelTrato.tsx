@@ -13,10 +13,9 @@ import { PASOS_DEL_TRATO, type CaminoDelTrato as Calculo } from '@/lib/caminoDel
 import { dibujoDelTrato, estadoDelTrato } from '@/lib/estadoDelTrato';
 import { ESTADOS, type EstadoVisual } from '@/lib/estados';
 import { useTextoDelTrato } from '@/hooks/useTextoDelTrato';
-import { cn } from '@/lib/utils';
 
-/** Los estados que ya son dorados: su palabra lleva la luz de los títulos. */
-const EN_DORADO: ReadonlySet<EstadoVisual> = new Set(['pendiente', 'enCurso', 'entregado']);
+/** Los estados que ya son amarillos: su palabra va en la miel de los títulos. */
+const EN_MIEL: ReadonlySet<EstadoVisual> = new Set(['pendiente', 'enCurso', 'entregado']);
 
 /** El color y los pasos, a partir de lo que calcula `caminoDelTrato`. */
 function dibujo({ hechos, siguiente, desvio }: Calculo) {
@@ -62,12 +61,9 @@ export default function CabeceraDelTrato({ camino, titulo }: { camino: Calculo; 
           <div className="min-w-0">
             <h1>
               <span className="rotulo">{titulo}</span>
-              {/* Mientras va bien, en el dorado de los títulos; una disputa, un
+              {/* Mientras va bien, en la miel de los títulos; una disputa, un
                   trato cerrado o cancelado, en el color de su estado. */}
-              <span
-                className={cn('display-l mt-4 block max-[379px]:text-[1.6875rem] max-[339px]:text-[1.5rem]', !EN_DORADO.has(estado) && 'sin-oro')}
-                style={EN_DORADO.has(estado) ? undefined : { color: ESTADOS[estado].color }}
-              >
+              <span className="display-l mt-4 block" style={EN_MIEL.has(estado) ? undefined : { color: ESTADOS[estado].color }}>
                 {palabra}
               </span>
             </h1>

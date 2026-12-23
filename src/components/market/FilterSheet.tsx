@@ -96,7 +96,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
             className="flex flex-col gap-4"
           >
             <div className="flex items-baseline justify-between">
-              <h3 className="text-[1rem] font-bold text-ink">{t('filters.pricePerTask')}</h3>
+              <h3 className="text-[0.9375rem] font-bold text-ink">{t('filters.pricePerTask')}</h3>
               <span className="text-[0.9375rem] font-bold tabular-nums text-honey">
                 {fmtSliderMon(filters.priceMin)} – {fmtSliderMon(filters.priceMax)} {priceUnit}
               </span>
@@ -149,7 +149,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
             variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
             className="mt-8 flex flex-col gap-3"
           >
-            <h3 className="text-[1rem] font-bold text-ink">{t('filters.minRating')}</h3>
+            <h3 className="text-[0.9375rem] font-bold text-ink">{t('filters.minRating')}</h3>
             <div className="grid grid-cols-4 gap-2">
               {RATING_STEPS.map((r) => {
                 const active = filters.minRating === r;
@@ -197,7 +197,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
               variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
               className="mt-8 flex flex-col gap-3"
             >
-              <h3 className="text-[1rem] font-bold text-ink">{t('filters.red')}</h3>
+              <h3 className="text-[0.9375rem] font-bold text-ink">{t('filters.red')}</h3>
               <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('filters.red')}>
                 {CADENA_OPTIONS.map((opt) => {
                   const active = filters.cadena === opt.value;
@@ -224,7 +224,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
             variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
             className="mt-8 flex flex-col gap-3"
           >
-            <h3 className="text-[1rem] font-bold text-ink">{t('filters.type')}</h3>
+            <h3 className="text-[0.9375rem] font-bold text-ink">{t('filters.type')}</h3>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('filters.typeAria')}>
               {TYPE_OPTIONS.map((opt) => {
                 const active = filters.type === opt.value;

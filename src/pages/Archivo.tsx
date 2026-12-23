@@ -139,9 +139,9 @@ export default function Archivo() {
               <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
             </div>
           ) : (
-            <div className="tarjeta flex max-w-[50rem] flex-col items-center gap-4 px-6 py-12 text-center">
+            <div className="tarjeta junto-a-la-pieza flex flex-col items-center gap-4 px-6 py-12 text-center">
               <Pieza nombre="vacio" ancho={170} className="w-36" />
-              <p className="max-w-sm text-[1rem] leading-relaxed text-ink-2">
+              <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">
                 {t('archivo.empty')}
               </p>
               <Link
@@ -153,7 +153,7 @@ export default function Archivo() {
             </div>
           )
         ) : (
-          <ul className="flex max-w-[50rem] flex-col gap-3">
+          <ul className="junto-a-la-pieza flex flex-col gap-3">
             {entregas.map(({ task, nombre, ruta, pedido, copiado }) => {
               const et = ETIQUETA[task.status];
               return (
@@ -168,11 +168,11 @@ export default function Archivo() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         {ruta ? (
-                          <Link to={ruta} className="titulo-ficha text-[1.1875rem] hover:underline">
+                          <Link to={ruta} className="titulo-ficha hover:underline">
                             {nombre}
                           </Link>
                         ) : (
-                          <span className="titulo-ficha text-[1.1875rem]">
+                          <span className="titulo-ficha">
                             {nombre ?? `${task.worker.slice(0, 6)}…${task.worker.slice(-4)}`}
                           </span>
                         )}
@@ -181,7 +181,7 @@ export default function Archivo() {
 
                       {/* Lo que pediste, si este navegador lo guardó. Sin ello la
                           fila diría solo «#7 · 2 MON», que no recuerda nada. */}
-                      <p className="mt-1 line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-2">
+                      <p className="texto-ficha mt-1 line-clamp-2 text-ink-2">
                         {pedido ?? <span className="text-ink-3">{t('tasks.briefMissing')}</span>}
                       </p>
 
@@ -221,7 +221,7 @@ export default function Archivo() {
           </ul>
         )}
 
-        <p className="mt-6 max-w-[50rem] px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('archivo.note')}</p>
+        <p className="junto-a-la-pieza mt-6 px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('archivo.note')}</p>
       </div>
 
       <Dialog open={abierta !== null} onOpenChange={(o) => !o && setAbierta(null)}>

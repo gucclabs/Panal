@@ -229,7 +229,7 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
         {/* Veredicto */}
         <div className="tarjeta p-6">
           <p className="eyebrow text-ink-3">{t('cik.res.veredicto')}</p>
-          <p className="mt-2 break-words text-[1.125rem] font-semibold text-ink">{titulo}</p>
+          <p className="mt-2 break-words text-[1.0625rem] font-semibold text-ink">{titulo}</p>
           <a
             href={EXPLORER_ADDRESS(a.direccion)}
             target="_blank"
@@ -243,7 +243,7 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
           {clase && a.clase !== null ? (
             <div className="mt-5">
               <EscalaVeredicto clase={a.clase} />
-              <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-2">{t(`cik.res.claseDesc.${clase}`)}</p>
+              <p className="texto-ficha mt-3 text-ink-2">{t(`cik.res.claseDesc.${clase}`)}</p>
               <CaminoDecision a={a} />
             </div>
           ) : (

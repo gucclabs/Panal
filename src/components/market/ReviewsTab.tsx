@@ -90,7 +90,7 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
         >
           <p dir="ltr" className="stat-number self-start">
             {formatRating(nota)}
-            <span className="sin-oro ms-2 text-[0.38em] font-bold tracking-normal !text-ink-2">/ 5</span>
+            <span className="ms-2 text-[0.38em] font-bold tracking-normal text-ink-2">/ 5</span>
           </p>
           <RatingStars rating={nota} size={22} className="mt-3 self-start" />
         </Losa>

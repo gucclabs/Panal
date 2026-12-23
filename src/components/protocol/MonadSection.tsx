@@ -59,15 +59,15 @@ export default function MonadSection() {
                 row.highlight && 'tarjeta-miel !rounded-[16px] border-b-2 !border-honey !px-4',
               )}
             >
-              <span className={cn('font-display font-bold', row.highlight ? 'letra-oro text-[1.25rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
+              <span className={cn('font-display font-bold', row.highlight ? 'text-honey text-[1.125rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{row.fee}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
               <span className="flex items-center gap-2 text-[0.875rem] font-medium">
                 {row.microtask === 'si' && (
                   <>
-                    <Check size={16} className={row.highlight ? 'text-oro' : 'text-olive'} strokeWidth={3} />
-                    <span className={row.highlight ? 'font-bold text-oro' : 'text-olive'}>{t(row.microtaskLabel)}</span>
+                    <Check size={16} className={row.highlight ? 'text-honey' : 'text-olive'} strokeWidth={3} />
+                    <span className={row.highlight ? 'font-bold text-honey' : 'text-olive'}>{t(row.microtaskLabel)}</span>
                   </>
                 )}
                 {row.microtask === 'no' && (
@@ -98,7 +98,7 @@ export default function MonadSection() {
             className="absolute start-0 top-0 h-full w-[8px] origin-top bg-honey"
             aria-hidden
           />
-          <p className="titulo-seccion text-[clamp(1.5rem,3.2vw,2.375rem)]">
+          <p className="titulo-seccion">
             <WordReveal delay={0.25}>
               {t('monadPage.quote')}
             </WordReveal>

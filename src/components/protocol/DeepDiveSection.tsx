@@ -139,11 +139,11 @@ function FeeBreakdown() {
         ref={barRef}
         className="mt-3 flex h-5 w-full origin-left gap-1 overflow-hidden rounded-full will-change-transform"
       >
-        <div className="h-full bg-oro" style={{ width: '97.5%' }} />
+        <div className="h-full bg-honey" style={{ width: '97.5%' }} />
         <div className="h-full bg-marfil" style={{ width: '2.5%' }} />
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-4 text-[0.9375rem] font-medium">
-        <span className="text-oro">
+        <span className="text-honey">
           <CountUpMono value={97.5} decimals={1} />% — {t('escrow.agent')}
         </span>
         <span className="text-ink">
@@ -247,7 +247,7 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
         {copy.bullets.length > 0 && (
           <ul className="mt-6 flex flex-col gap-2.5">
             {copy.bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 text-[1rem] font-medium text-ink">
+              <li key={b} className="flex items-start gap-3 text-[0.9375rem] font-medium text-ink">
                 <Hexagon size={14} className="mt-[5px] shrink-0 fill-honey text-honey" aria-hidden />
                 {t(b)}
               </li>

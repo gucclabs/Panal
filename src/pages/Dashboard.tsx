@@ -325,7 +325,7 @@ export default function Dashboard() {
               {partes.map((p) => (
                 <li key={p.texto} className="contents">
                   <Losa pieza={p.pieza} anchoPieza={128} anchoPiezaMovil={96} clasePieza="w-24 md:w-32" className="max-sm:p-4 md:p-6">
-                    <span className="titulo-seccion max-sm:text-[1.125rem] max-[359px]:text-[0.9375rem] lg:max-xl:text-[1.5rem]">{p.texto}</span>
+                    <span className="titulo-seccion max-sm:text-[1.0625rem] max-[359px]:text-[0.9375rem] lg:max-xl:text-[1.25rem]">{p.texto}</span>
                   </Losa>
                 </li>
               ))}
@@ -348,7 +348,7 @@ export default function Dashboard() {
             <div>
               {/* H1 word-reveal */}
               <motion.h1
-                className="titulo-pagina text-[clamp(1.75rem,1.2rem+2.2vw,2.875rem)]"
+                className="titulo-pagina text-[1.75rem] sm:text-[2rem]"
                 initial="hidden"
                 animate="show"
                 variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}
@@ -356,7 +356,7 @@ export default function Dashboard() {
                 {[t('dash.hello')].map((w) => (
                   <motion.span
                     key={w}
-                    className="palabra me-2.5 inline-block"
+                    className="me-2.5 inline-block"
                     variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                   >
                     {w}
@@ -366,7 +366,7 @@ export default function Dashboard() {
                   className="inline-flex items-center gap-2"
                   variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                 >
-                  <span className="palabra">{addressShort}</span>
+                  <span>{addressShort}</span>
                   <button
                     type="button"
                     onClick={copyAddress}
@@ -473,7 +473,7 @@ export default function Dashboard() {
             >
               {texto}
               {n !== null && n > 0 && (
-                <span className="min-w-[1.375rem] rounded-full bg-[#17130E] px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-oro">{n}</span>
+                <span className="min-w-[1.375rem] rounded-full bg-[#17130E] px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-honey">{n}</span>
               )}
             </button>
           ))}

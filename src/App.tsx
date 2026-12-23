@@ -74,7 +74,7 @@ function NoEncontrada() {
           {t('common.goHome')}
           <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />
         </Link>
-        <Link to="/mercado" className="btn btn-l btn-oro">
+        <Link to="/mercado" className="btn btn-l btn-miel">
           {t('home.hero.ctaMarket')}
         </Link>
       </Cartel>

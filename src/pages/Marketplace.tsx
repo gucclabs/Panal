@@ -363,7 +363,7 @@ export default function Marketplace() {
               transition={{ duration: 0.7, delay: 0.2, ease: 'easeOut' }}
               className="relative mt-7 max-w-3xl"
             >
-              <Search size={21} strokeWidth={2.4} className="pointer-events-none absolute start-6 top-1/2 z-[1] -translate-y-1/2 text-oro" aria-hidden />
+              <Search size={21} strokeWidth={2.4} className="pointer-events-none absolute start-6 top-1/2 z-[1] -translate-y-1/2 text-honey" aria-hidden />
               <input
                 ref={searchRef}
                 type="text"
@@ -477,7 +477,7 @@ export default function Marketplace() {
           </div>
           {/* Qué pasa después de «Contratar», antes de haber pulsado nada. */}
           <div className="tarjeta mt-10 grid items-center gap-x-10 gap-y-5 p-5 md:grid-cols-[minmax(0,17rem)_1fr] md:px-8 md:py-6">
-            <p className="titulo-ficha text-[1.25rem]">{t('hireCard.escrowNote')}</p>
+            <p className="titulo-ficha text-[1.125rem]">{t('hireCard.escrowNote')}</p>
             <Recorrido ancho={84} />
           </div>
         </div>
@@ -617,7 +617,7 @@ export default function Marketplace() {
               <SlidersHorizontal size={14} aria-hidden />
               <span className="hidden lg:inline">{t('market.filters')}</span>
               {activeFilters > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#17130E] px-1 text-[0.6875rem] font-bold tabular-nums text-oro">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#17130E] px-1 text-[0.6875rem] font-bold tabular-nums text-honey">
                   {activeFilters}
                 </span>
               )}

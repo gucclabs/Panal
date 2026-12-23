@@ -48,7 +48,7 @@ export default function Contratar() {
     return (
       <div className="container-hive flex min-h-[80dvh] flex-col items-center justify-center gap-5 py-16 text-center">
         <Pieza nombre="archivo" ancho={190} urgente className="w-44" />
-        <p className="flex items-center gap-2.5 text-[1.0625rem] font-medium text-ink">
+        <p className="flex items-center gap-2.5 text-[1rem] font-medium text-ink">
           <Loader2 size={20} className="animate-spin text-honey" aria-hidden />
           {t('contratar.cargando')}
         </p>

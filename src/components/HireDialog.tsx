@@ -1350,7 +1350,7 @@ function HireWizard({
                             }`}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className={cn('block truncate text-[0.875rem] font-semibold', marcado ? 'text-oro' : 'text-ink')}>
+                              <span className={cn('block truncate text-[0.875rem] font-semibold', marcado ? 'text-honey' : 'text-ink')}>
                                 {n.name ?? t('detail.services.escrow.name')}
                               </span>
                               {n.description && (
@@ -1645,7 +1645,7 @@ function HireWizard({
                   {/* Pegado abajo: el precio y «Continuar» a la vista aunque el
                       encargo sea largo y haya que bajar para verlo entero. */}
                   <div className="sticky -bottom-px z-10 -mx-7 -mb-7 mt-1 flex items-center justify-between gap-4 border-t border-line bg-[#171410] px-7 py-4">
-                    <span className="font-display text-[1.125rem] font-bold tabular-nums leading-tight text-ink">
+                    <span className="font-display text-[1.0625rem] font-bold tabular-nums leading-tight text-ink">
                       {formatMon(price)} {symbol}
                     </span>
                     <button
@@ -1675,7 +1675,7 @@ function HireWizard({
                     </div>
                     <div className="mt-1 flex items-baseline justify-between border-t border-line pt-3 font-semibold">
                       <span className="text-ink">{t('hire.step2.totalLock')}</span>
-                      <span className="shrink-0 whitespace-nowrap font-display text-[1.25rem] font-bold text-ink">{formatMon(total, 5)} {symbol}</span>
+                      <span className="shrink-0 whitespace-nowrap font-display text-[1.125rem] font-bold text-ink">{formatMon(total, 5)} {symbol}</span>
                     </div>
                     <div className="flex justify-end">
                       <Dolares cantidad={precioWei} moneda={symbol} avisarSinPrecio />

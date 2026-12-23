@@ -35,7 +35,7 @@ export default function Talon({
       )}
       style={{ borderColor: color, color }}
     >
-      <span className="font-display text-[1rem] font-bold leading-[1.12] tracking-[-0.02em] sm:order-2 sm:text-[0.9375rem]">{children}</span>
+      <span className="font-display text-[1rem] font-bold leading-[1.12] sm:order-2 sm:text-[0.9375rem]">{children}</span>
       <Pieza key={estado} nombre={pieza ?? suya} ancho={92} className="aparecer size-14 shrink-0 sm:order-1 sm:size-[5.25rem]" />
     </div>
   );

@@ -532,9 +532,9 @@ function TarjetaDeOferta({
         </div>
         {/* Un importe de muchas cifras (0,00000975 ETH) baja de tamaño para caber. */}
         <Cifra
-          className={cn('mt-5 gap-x-3', cantidad.length > 7 ? '[--talla:clamp(2rem,6vw,3.25rem)]' : '[--talla:clamp(3.25rem,10vw,5.5rem)]')}
-          claseNumero={apagada ? 'sin-oro !text-ink-2' : undefined}
-          unidad={<span className="text-[1.625rem] tracking-[-0.03em]">{moneda}</span>}
+          className={cn('mt-5 gap-x-3', cantidad.length > 7 ? '[--talla:clamp(1.625rem,4.6vw,2.375rem)]' : '[--talla:clamp(2.25rem,7vw,3.5rem)]')}
+          claseNumero={apagada ? 'text-ink-2' : undefined}
+          unidad={<span className="text-[1.25rem] tracking-[-0.015em]">{moneda}</span>}
         >
           {cantidad}
         </Cifra>
@@ -553,13 +553,13 @@ function TarjetaDeOferta({
             <path d="M0 0 L8 5 L0 10 Z" fill="#E29A2E" />
           </svg>
         </span>
-        <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} color="#FFC53A" />
+        <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} color="#E29A2E" />
       </div>
 
       <div className="border-t-2 border-line px-5 py-5 sm:px-7">
         {contenido ? (
           <>
-            <p className={cn('whitespace-pre-wrap text-[1.0625rem] leading-relaxed text-ink', larga && !abierta && 'line-clamp-[8]')}>
+            <p className={cn('whitespace-pre-wrap text-[1rem] leading-relaxed text-ink', larga && !abierta && 'line-clamp-[8]')}>
               {contenido.descripcion}
             </p>
             {larga && (
@@ -592,7 +592,7 @@ function Parte({ rol, nombre, color }: { rol: string; nombre: string; color: str
   const nadie = nombre === t('trato.laOtraPersona');
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-      <span className="relative flex size-10 shrink-0 items-center justify-center font-display text-[1.125rem] font-bold sm:size-12 sm:text-[1.25rem]" style={{ color }}>
+      <span className="relative flex size-10 shrink-0 items-center justify-center font-display text-[1.0625rem] font-bold sm:size-12 sm:text-[1.125rem]" style={{ color }}>
         <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
           <polygon points={HEX} fill="#17130E" stroke={color} strokeWidth={2.8} strokeLinejoin="round" />
         </svg>
@@ -600,7 +600,7 @@ function Parte({ rol, nombre, color }: { rol: string; nombre: string; color: str
       </span>
       <div className="min-w-0">
         <p className="whitespace-nowrap text-[0.8125rem] text-ink-3">{rol}</p>
-        <p className="line-clamp-2 font-display text-[1.125rem] font-bold tracking-[-0.02em] leading-tight text-ink [overflow-wrap:anywhere] first-letter:uppercase">
+        <p className="line-clamp-2 font-display text-[1rem] font-bold leading-tight text-ink [overflow-wrap:anywhere] first-letter:uppercase">
           {nombre}
         </p>
       </div>
@@ -849,7 +849,7 @@ function Negociando({
         )}
         <div className="tarjeta flex items-center gap-4 p-5">
           <Pieza nombre="plazo" ancho={88} className="w-[4.5rem] shrink-0" />
-          <p className="text-[1.0625rem] font-semibold leading-snug text-ink">{t('trato.acciones.esperando', { nombre: nombreDeLaOtra })}</p>
+          <p className="text-[1rem] font-semibold leading-snug text-ink">{t('trato.acciones.esperando', { nombre: nombreDeLaOtra })}</p>
         </div>
         {esCreador || trato.otra ? (
           <BotonCancelar id={trato.id} yo={yo} firmar={firmar} alCambiar={alCambiar} />

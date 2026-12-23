@@ -91,7 +91,7 @@ export default function StreamControls({
               {active && (
                 <motion.span
                   layoutId="stream-chip-active"
-                  className="absolute inset-0 rounded-full bg-oro"
+                  className="absolute inset-0 rounded-full bg-honey"
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   aria-hidden
                 />

@@ -31,7 +31,7 @@ export function EmptyChart({ title, text }: { title: string; text: string }) {
   return (
     <div className="tarjeta-hueco flex h-[220px] flex-col items-center justify-center gap-3 px-6 text-center">
       <Celda Icono={ChartNoAxesColumn} color="#A3998C" tamano={48} />
-      <p className="titulo-ficha text-[1.0625rem]">{title}</p>
+      <p className="titulo-ficha">{title}</p>
       <p className="max-w-sm text-[0.8125rem] leading-relaxed text-ink-3">{text}</p>
     </div>
   );

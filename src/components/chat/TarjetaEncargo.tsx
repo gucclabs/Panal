@@ -282,7 +282,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
       </div>
 
       {encargo.brief ? (
-        <p className="mt-3 whitespace-pre-wrap break-words text-[1rem] leading-relaxed text-ink">
+        <p className="mt-3 whitespace-pre-wrap break-words text-[0.9375rem] leading-relaxed text-ink">
           {encargo.brief}
         </p>
       ) : (

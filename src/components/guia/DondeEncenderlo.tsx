@@ -229,7 +229,7 @@ export default function DondeEncenderlo() {
               <Celda Icono={Icono} tamano={48} />
               <span className="min-w-0">
                 <span className="titulo-ficha block">{t(`guia.servidor.${id}.titulo`)}</span>
-                <span className="mt-1 block text-[0.9375rem] leading-[1.45] text-ink-2">{t(`guia.servidor.${id}.sub`)}</span>
+                <span className="texto-ficha mt-1 block text-ink-2">{t(`guia.servidor.${id}.sub`)}</span>
               </span>
             </button>
           ))}

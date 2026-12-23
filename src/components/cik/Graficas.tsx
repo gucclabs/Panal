@@ -138,7 +138,7 @@ export function CaminoDecision({ a }: { a: Analisis }) {
                 </p>
               )}
               {esEste && (
-                <span className="mt-1.5 inline-flex rounded-full bg-[#17130E] px-2 py-0.5 text-[0.75rem] font-semibold text-oro">
+                <span className="mt-1.5 inline-flex rounded-full bg-[#17130E] px-2 py-0.5 text-[0.75rem] font-semibold text-honey">
                   {t('cik.graf.decidio')}
                 </span>
               )}
@@ -233,7 +233,7 @@ export function MedidorRiesgo({ score, nivel }: { score: number; nivel: number }
   return (
     <div>
       <p className="flex items-baseline gap-2">
-        <span className="tabular-nums text-[2.25rem] font-medium leading-none text-ink">{score}</span>
+        <span className="tabular-nums text-[1.75rem] font-medium leading-none text-ink">{score}</span>
         <span className="text-ink-3">/ 100</span>
         <span className={cn('ms-1 inline-flex items-center gap-1 text-[0.875rem] font-medium', e.texto)}>
           <e.Icono size={15} aria-hidden />

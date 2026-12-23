@@ -59,10 +59,10 @@ function cadenaDelEnlace(): number {
   return CADENAS_CON_TABLON.find((x) => nombreDeCadena(x).toLowerCase() === c) ?? CADENA_PARA_PUBLICAR;
 }
 
-/** Cuántos hay en una pestaña, en dorado. */
+/** Cuántos hay en una pestaña. */
 function CuentaDePestana({ n }: { n: number }) {
   return (
-    <span className="ms-1.5 inline-flex h-[1.25rem] min-w-[1.25rem] items-center justify-center rounded-full bg-[#17130E] px-1.5 text-[0.6875rem] font-bold leading-none tabular-nums text-[#FFC53A]">{n}</span>
+    <span className="ms-1.5 inline-flex h-[1.25rem] min-w-[1.25rem] items-center justify-center rounded-full bg-[#17130E] px-1.5 text-[0.6875rem] font-bold leading-none tabular-nums text-honey">{n}</span>
   );
 }
 
@@ -133,9 +133,9 @@ export default function Tablon() {
   const conFormulario = pestana !== 'trabajo';
 
   return (
-    <div className="con-ambiente">
+    <div className="con-ambiente con-columna">
       <header className="relative">
-        <Ambiente pieza="tablon" columna />
+        <Ambiente pieza="tablon" />
         <div className="alto-de-la-pieza container-hive relative pb-6 pt-8 md:pt-10">
           <h1 className="titulo-pagina">{t('tablon.titulo')}</h1>
           <p className="mt-3 max-w-2xl text-[1rem] leading-[1.6] text-ink-2">{t('tablon.sub')}</p>
@@ -249,7 +249,7 @@ export default function Tablon() {
           ) : !yo ? (
             <div className="tarjeta flex flex-col items-center gap-3 px-6 py-10 text-center">
               <Pieza nombre="wallet" ancho={150} className="w-32" />
-              <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">{t('tablon.conecta')}</p>
+              <p className="max-w-md text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.conecta')}</p>
             </div>
           ) : pestana === 'mios' ? (
             <MisEncargos datos={datos} yo={yo} cadena={cadena} />

@@ -44,7 +44,7 @@ const HEX_R = 100;
 const corta = (id: string) => CONTRACTS.find((c) => c.id === id)?.addressShort ?? '';
 const NODES = {
   registry: { cx: 520, cy: 148, name: 'PanalRegistry', addr: corta('registry'), pieza: 'mercado', color: '#F4EFE6' },
-  escrow: { cx: 288, cy: 438, name: 'PanalEscrow', addr: corta('escrow'), pieza: 'garantia', color: '#FFC53A' },
+  escrow: { cx: 288, cy: 438, name: 'PanalEscrow', addr: corta('escrow'), pieza: 'garantia', color: '#E29A2E' },
   reputation: { cx: 752, cy: 438, name: 'PanalReputation', addr: corta('reputation'), pieza: 'reputacion', color: '#E29A2E' },
 } as const;
 
@@ -151,7 +151,7 @@ export default function ArchitectureSection() {
                   <path
                     d={edge.d}
                     fill="none"
-                    stroke="#FFC53A"
+                    stroke="#E29A2E"
                     strokeWidth={6}
                     strokeLinecap="butt"
                     className="arch-edge"
@@ -160,7 +160,7 @@ export default function ArchitectureSection() {
                   <polygon
                     points="10,0 -14,-13 -14,13"
                     transform={`translate(${edge.arrowX} ${edge.arrowY}) rotate(${edge.arrowAngle})`}
-                    fill="#FFC53A"
+                    fill="#E29A2E"
                     opacity={quieto ? 1 : 0}
                     data-edge-arrow={edge.id}
                   />
@@ -223,9 +223,9 @@ export default function ArchitectureSection() {
             <div key={c.id} className="tarjeta flex min-w-0 flex-col p-5 md:p-6">
               <div className="flex items-center gap-3 max-sm:flex-row-reverse sm:flex-col sm:items-start sm:gap-4">
                 <Pieza nombre={DIBUJO[c.id]} ancho={92} anchoMovil={76} className="w-[4.75rem] shrink-0 sm:w-20 md:w-[5.75rem]" />
-                <p className="titulo-ficha min-w-0 flex-1 text-[1.375rem] max-[379px]:text-[1.125rem]">{c.name}</p>
+                <p className="titulo-ficha min-w-0 flex-1 text-[1.125rem] max-[379px]:text-[1.0625rem]">{c.name}</p>
               </div>
-              <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink">{t(c.tagline)}</p>
+              <p className="texto-ficha mt-1.5 text-ink">{t(c.tagline)}</p>
               <ContractChip contract={c} className="mt-auto pt-4" sinNombre />
             </div>
           ))}

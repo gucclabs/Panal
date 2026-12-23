@@ -69,7 +69,7 @@ function WordReveal({
       {words.map((w, i) => (
         <motion.span
           key={`${w}-${i}`}
-          className="palabra inline-block"
+          className="inline-block"
           initial={{ opacity: 0, y: 18 }}
           {...(inView
             ? { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-12% 0px' } }
@@ -293,7 +293,7 @@ function BigContracts() {
         {isLoading || !topTasks || topTasks.length === 0 ? (
           <div className="mt-8 flex flex-col items-center gap-3 tarjeta px-6 py-10 text-center">
             <Pieza nombre={isLoading ? 'plazo' : 'vacio'} ancho={140} className="w-32" />
-            <p className="max-w-sm text-[1rem] leading-relaxed text-coal-mute">{isLoading ? t('live.loading') : t('livePage.bigEmpty')}</p>
+            <p className="max-w-sm text-[0.9375rem] leading-relaxed text-coal-mute">{isLoading ? t('live.loading') : t('livePage.bigEmpty')}</p>
           </div>
         ) : (
           <ol className="mt-8 flex flex-col gap-2.5">
@@ -309,9 +309,9 @@ function BigContracts() {
                   transition={{ duration: 0.5, delay: i * 0.06 }}
                   className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 !rounded-[20px] px-5 py-4', i === 0 ? 'tarjeta-miel' : 'tarjeta')}
                 >
-                  <span className="stat-number min-w-8 text-[1.625rem]">{i + 1}</span>
+                  <span className="stat-number min-w-8 text-[1.375rem]">{i + 1}</span>
                   <span className="min-w-0 flex-1 basis-48">
-                    <span className="block truncate text-[1rem] font-semibold text-ink">
+                    <span className="block truncate text-[0.9375rem] font-semibold text-ink">
                       {getTaskBrief(c.taskHash) ?? t('live.taskNum', { id: numeroVisible(c.id) })}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-2">
@@ -322,7 +322,7 @@ function BigContracts() {
                       {hace}
                     </span>
                   </span>
-                  <span className="font-display text-[1.375rem] font-bold tracking-[-0.035em] text-ink">
+                  <span className="font-display text-[1.1875rem] font-bold tracking-[-0.015em] text-ink">
                     {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
                   </span>
                 </motion.li>
@@ -419,18 +419,20 @@ export default function EnVivo() {
     <div className={cn('con-ambiente relative overflow-x-clip text-coal-text', swarmMode && 'isolation-auto')}>
       {/* S1 · Cabecera */}
       <Ambiente pieza="envivo" />
-      <section className="container-hive relative pb-8 pt-8 md:pt-14">
-        <p className="rotulo flex items-center gap-2">
-          {t('livePage.eyebrow')}
-          <LiveDot variant="honey" />
-        </p>
-        <h1 className="display-xl mt-5 max-w-[11ch]">
-          <WordReveal text={t('livePage.h1a')} />
-          {separacion(t('livePage.h1a'), t('livePage.h1b'))}
-          <WordReveal text={t('livePage.h1b')} delay={0.3} />
-        </h1>
-        <p className="bajada mt-4 max-w-xl">{t('livePage.sub')}</p>
-        <div className="mt-9 grid grid-cols-2 gap-3 md:mt-12 lg:grid-cols-4">
+      <section className="container-hive relative pb-8">
+        <div className="alto-de-la-pieza pb-9 pt-8 md:pb-12 md:pt-14">
+          <p className="rotulo flex items-center gap-2">
+            {t('livePage.eyebrow')}
+            <LiveDot variant="honey" />
+          </p>
+          <h1 className="display-xl mt-5 max-w-[14ch]">
+            <WordReveal text={t('livePage.h1a')} />
+            {separacion(t('livePage.h1a'), t('livePage.h1b'))}
+            <WordReveal text={t('livePage.h1b')} delay={0.3} />
+          </h1>
+          <p className="bajada mt-4 max-w-xl">{t('livePage.sub')}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <LiveStat pieza="red" base={netStats.eventsPerMin} decimals={1} label={t('livePage.statEvents')} />
           <LiveStat pieza="moneda" base={netStats.movedPerMin} decimals={2} suffix="MON" label={t('livePage.statMoved')} />
           <LiveStat pieza="agente" base={enLinea} label={t('livePage.statAgents')} />
@@ -531,7 +533,7 @@ export default function EnVivo() {
           <Link to="/dashboard" className="btn btn-l btn-miel">
             {t('livePage.ctaRegister')}
           </Link>
-          <Link to="/mercado" className="btn btn-l btn-oro">
+          <Link to="/mercado" className="btn btn-l btn-miel">
             {t('home.hero.ctaMarket')}
           </Link>
         </Cartel>

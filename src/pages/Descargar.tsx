@@ -60,7 +60,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
           className="max-w-2xl"
         >
           <p className="rotulo">{t('descargar.eyebrow')}</p>
-          <h1 className="display-l mt-5 md:text-[2.75rem] lg:text-[4.25rem] xl:text-[4.75rem]">
+          <h1 className="display-xl mt-5">
             {frase(t('descargar.title'), t('descargar.titleEm'))}
           </h1>
           <p className="bajada mt-4 max-w-xl">{t('descargar.sub')}</p>
@@ -133,7 +133,7 @@ function AsiSeVe() {
               className="tarjeta celdas-en-la-esquina flex w-[80%] shrink-0 snap-center flex-col overflow-hidden !rounded-[28px] sm:w-auto"
             >
               <p className="p-6 pb-0 md:p-7 md:pb-0">
-                <span className="titulo-ficha block text-[1.25rem]">{t(`descargar.capturas.${pantalla}`)}</span>
+                <span className="titulo-ficha block text-[1.125rem]">{t(`descargar.capturas.${pantalla}`)}</span>
               </p>
               {/* El teléfono entero, de arriba abajo. */}
               <div className="mt-auto px-5 pb-7 pt-5 md:pb-8">
@@ -169,7 +169,7 @@ function Instalar() {
                 <Numero n={n} tamano={48} />
                 <Pieza nombre={pieza} ancho={144} anchoMovil={112} className="w-28 shrink-0 lg:w-36" />
               </div>
-              <p className="titulo-ficha mt-4 text-[1.375rem]">{t(`descargar.paso${n}`)}</p>
+              <p className="titulo-ficha mt-4 text-[1.125rem]">{t(`descargar.paso${n}`)}</p>
               <p className="mt-1.5 leading-[1.6] text-ink">{t(`descargar.paso${n}Pie`)}</p>
             </li>
           ))}
@@ -208,7 +208,7 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
             <dd dir="ltr" className="pozo mt-3 break-all px-4 py-3.5 font-mono text-[0.875rem] leading-[1.7] text-ink">
               {manifiesto ? manifiesto.sha256 : t('descargar.sinDatos')}
             </dd>
-            <dd className="mt-3 text-[0.9375rem] leading-[1.6] text-ink-2">{t('descargar.checksumComo')}</dd>
+            <dd className="texto-ficha mt-3 text-ink-2">{t('descargar.checksumComo')}</dd>
           </div>
 
           <div className="tarjeta p-6 md:p-7">
@@ -216,7 +216,7 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
             <dd dir="ltr" className="pozo mt-3 break-all px-4 py-3.5 font-mono text-[0.875rem] leading-[1.7] text-ink">
               {APK_FIRMA_SHA256}
             </dd>
-            <dd className="mt-3 text-[0.9375rem] leading-[1.6] text-ink-2">{t('descargar.firmaComo')}</dd>
+            <dd className="texto-ficha mt-3 text-ink-2">{t('descargar.firmaComo')}</dd>
           </div>
         </dl>
       </div>
