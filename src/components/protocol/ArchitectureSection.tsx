@@ -7,6 +7,7 @@ import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import { CONTRACTS, NETWORK, type ContractInfo } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import ContractChip from '@/components/protocol/ContractChip';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 
@@ -42,9 +43,9 @@ const HEX_R = 100;
 /** La dirección corta de cada contrato, de la misma lista que los chips: así no se desfasan. */
 const corta = (id: string) => CONTRACTS.find((c) => c.id === id)?.addressShort ?? '';
 const NODES = {
-  registry: { cx: 520, cy: 148, name: 'PanalRegistry', addr: corta('registry'), pieza: 'mercado', fondo: '#F4EFE6', tinta: '#17130E', suave: '#4E4538' },
-  escrow: { cx: 288, cy: 438, name: 'PanalEscrow', addr: corta('escrow'), pieza: 'garantia', fondo: '#E29A2E', tinta: '#17130E', suave: '#362509' },
-  reputation: { cx: 752, cy: 438, name: 'PanalReputation', addr: corta('reputation'), pieza: 'reputacion', fondo: '#352E25', tinta: '#F6F2EB', suave: '#CFC7BA' },
+  registry: { cx: 520, cy: 148, name: 'PanalRegistry', addr: corta('registry'), pieza: 'mercado', color: '#F4EFE6' },
+  escrow: { cx: 288, cy: 438, name: 'PanalEscrow', addr: corta('escrow'), pieza: 'garantia', color: '#FFC53A' },
+  reputation: { cx: 752, cy: 438, name: 'PanalReputation', addr: corta('reputation'), pieza: 'reputacion', color: '#E29A2E' },
 } as const;
 
 /** Trazos entre contratos + etiqueta + orientación de la punta de flecha. */
@@ -129,7 +130,7 @@ export default function ArchitectureSection() {
             eyebrow={t('protocolPage.arch.eyebrow')}
             title={
               <WordReveal>
-                {t('protocolPage.arch.title')} <em className="acento text-honey">{t('protocolPage.arch.titleEm')}</em>
+                {frase(t('protocolPage.arch.title'), t('protocolPage.arch.titleEm'))}
               </WordReveal>
             }
             sub={t('protocolPage.arch.sub')}
@@ -187,17 +188,18 @@ export default function ArchitectureSection() {
                 >
                   <polygon
                     points={hexPoints(node.cx, node.cy, HEX_R)}
-                    fill={node.fondo}
-                    stroke={node.fondo}
+                    fill="#272219"
+                    stroke="#272219"
                     strokeWidth={18}
                     strokeLinejoin="round"
                   />
-                  <image href={`/piezas/${node.pieza}-440.webp`} x={node.cx - 47} y={node.cy - 92} width={94} height={94} />
+                  <polygon points={hexPoints(node.cx, node.cy, HEX_R + 6)} fill="none" stroke={node.color} strokeWidth={5} strokeLinejoin="round" />
+                  <image href={`/piezas/${node.pieza}-440.webp`} x={node.cx - 41} y={node.cy - 79} width={82} height={82} />
                   <text
                     x={node.cx}
                     y={node.cy + 30}
                     textAnchor="middle"
-                    fill={node.tinta}
+                    fill={node.color}
                     fontSize={21}
                     fontWeight={700}
                     letterSpacing={-0.6}
@@ -205,7 +207,7 @@ export default function ArchitectureSection() {
                   >
                     {node.name}
                   </text>
-                  <text x={node.cx} y={node.cy + 55} textAnchor="middle" fill={node.suave} fontSize={16} className="font-mono">
+                  <text x={node.cx} y={node.cy + 55} textAnchor="middle" fill="#CFC7BA" fontSize={16} className="font-mono">
                     {node.addr}
                   </text>
                 </g>
@@ -218,10 +220,12 @@ export default function ArchitectureSection() {
         <Reveal stagger className="mt-14 grid gap-3 sm:grid-cols-2 md:mt-20 lg:grid-cols-3">
           {CONTRACTS.map((c) => (
             // En el teléfono el dibujo va al lado del nombre: son nueve tarjetas.
-            <div key={c.id} className="relative flex min-w-0 flex-col rounded-[24px] bg-paper p-5 md:p-6">
-              <Pieza nombre={DIBUJO[c.id]} ancho={92} anchoMovil={76} className="absolute end-3 top-3 w-[4.75rem] sm:static sm:-ms-1 sm:w-20 md:w-[5.75rem]" />
-              <p className="flex min-h-[3.75rem] items-center pe-20 font-display text-[1.375rem] font-bold tracking-[-0.035em] text-ink sm:mt-4 sm:block sm:min-h-0 sm:pe-0">{c.name}</p>
-              <p className="mt-2 text-[0.9375rem] leading-[1.6] text-ink-2">{t(c.tagline)}</p>
+            <div key={c.id} className="tarjeta flex min-w-0 flex-col p-5 md:p-6">
+              <div className="flex items-center gap-3 max-sm:flex-row-reverse sm:flex-col sm:items-start sm:gap-4">
+                <Pieza nombre={DIBUJO[c.id]} ancho={92} anchoMovil={76} className="w-[4.75rem] shrink-0 sm:w-20 md:w-[5.75rem]" />
+                <p className="titulo-ficha min-w-0 flex-1 text-[1.375rem] max-[379px]:text-[1.125rem]">{c.name}</p>
+              </div>
+              <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink">{t(c.tagline)}</p>
               <ContractChip contract={c} className="mt-auto pt-4" sinNombre />
             </div>
           ))}

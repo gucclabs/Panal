@@ -102,9 +102,9 @@ interface Hecho {
 function Paso({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4 border-t border-line pt-5 first:border-t-0 first:pt-0">
-      <h3 className="titulo-ficha flex items-center gap-2.5">
+      <h3 className="flex items-center gap-2.5">
         <Numero n={n} tamano={28} />
-        {titulo}
+        <span className="titulo-ficha min-w-0">{titulo}</span>
       </h3>
       {children}
     </section>

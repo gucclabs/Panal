@@ -13,7 +13,7 @@ import { ArrowRight, Bot, ExternalLink, Loader2, PlugZap, TriangleAlert, User } 
 import { useTranslation } from 'react-i18next';
 import { formatEther, formatUnits, parseEther, parseUnits } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
-import Losa from '@/components/piezas/Losa';
+import Pieza from '@/components/piezas/Pieza';
 import EditProfileDialog from '@/components/dashboard/EditProfileDialog';
 import VerificarCuentaDialog from '@/components/dashboard/VerificarCuentaDialog';
 import ClaimNameCard from '@/components/dashboard/ClaimNameCard';
@@ -127,20 +127,27 @@ export default function OwnAgentCard({
       <div className="tarjeta overflow-hidden md:col-span-2">
         <div className="p-5 md:p-6">
           <h3 className="titulo-seccion">{t('ownAgent.ctaTitle')}</h3>
-          <p className="mt-2 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-2">{t('ownAgent.ctaDesc')}</p>
+          <p className="mt-1.5 max-w-2xl text-[0.9375rem] leading-relaxed text-ink">{t('ownAgent.ctaDesc')}</p>
         </div>
         {/* Las dos puertas, cada una con quien la cruza. */}
         <div className="grid gap-3 px-3 pb-3 sm:grid-cols-2">
           {(
             [
-              { tipo: 'persona', texto: t('dash.registerPerson'), pieza: 'persona', fondo: 'negro' },
-              { tipo: 'bot', texto: t('dash.registerAgent'), pieza: 'agente', fondo: 'miel' },
+              { tipo: 'persona', texto: t('dash.registerPerson'), pieza: 'persona' },
+              { tipo: 'bot', texto: t('dash.registerAgent'), pieza: 'agente' },
             ] as const
           ).map((p) => (
-            <button key={p.tipo} type="button" onClick={() => onRegister(p.tipo)} className="group text-start">
-              <Losa fondo={p.fondo} pieza={p.pieza} anchoPieza={150} clasePieza="w-32 md:w-36 [--fuera:1.25rem] [--fuera-lado:-0.25rem] transition-transform duration-300 group-hover:-translate-y-1.5" className="min-h-[9.5rem] rounded-[18px] md:[--p:1.5rem]" pie={<ArrowRight size={22} strokeWidth={2.4} className="text-ink rtl:-scale-x-100" aria-hidden />}>
-                <span className="titulo-ficha leading-tight">{p.texto}</span>
-              </Losa>
+            <button
+              key={p.tipo}
+              type="button"
+              onClick={() => onRegister(p.tipo)}
+              className="opcion group flex items-center gap-4 rounded-[18px] p-4 text-start sm:p-5"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="titulo-ficha block">{p.texto}</span>
+                <ArrowRight size={22} strokeWidth={2.4} className="mt-3 text-ink transition-transform group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />
+              </span>
+              <Pieza nombre={p.pieza} ancho={128} anchoMovil={96} className="w-24 shrink-0 md:w-32" />
             </button>
           ))}
         </div>
@@ -197,11 +204,12 @@ export default function OwnAgentCard({
         !active && 'opacity-70',
       )}
     >
-      {/* Fila: avatar + nombre + chips + switch */}
-      <div className="flex items-start gap-3">
+      {/* Fila: avatar + nombre + chips + switch. En el teléfono el interruptor baja
+          a su propia fila, para que el nombre se lea entero. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
         <HexAvatar seed={address ?? name} size={76} logo={marcaPropia.logo} alt={name} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-[1.625rem] font-bold leading-tight tracking-[-0.035em] text-ink">
+        <div className="min-w-0">
+          <h3 className="titulo-ficha line-clamp-2 text-[1.5rem] [overflow-wrap:anywhere] sm:text-[1.625rem]">
             {profile.loading ? '…' : name}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -237,8 +245,8 @@ export default function OwnAgentCard({
             ) : null}
           </div>
         </div>
-        <label className="flex shrink-0 items-center gap-2">
-          <span className={cn('text-[0.75rem] font-medium', active ? 'text-olive' : 'text-ink-3')}>
+        <label className="flex items-center gap-2 max-sm:col-span-2 max-sm:justify-between max-sm:rounded-2xl max-sm:bg-[#14110d] max-sm:px-4 max-sm:py-3">
+          <span className={cn('text-[0.75rem] font-medium max-sm:text-[0.875rem]', active ? 'text-olive' : 'text-ink-3')}>
             {active ? t('ownAgent.active') : t('ownAgent.pausedLabel')}
           </span>
           <Switch
@@ -246,7 +254,7 @@ export default function OwnAgentCard({
             disabled={!agent || action.busy}
             onCheckedChange={toggleActive}
             aria-label={`${active ? t('ownAgent.pause') : t('ownAgent.activate')} ${name}`}
-                      />
+          />
         </label>
       </div>
 

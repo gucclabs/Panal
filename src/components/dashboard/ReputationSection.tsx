@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { BadgeCheck, Hexagon, Lock, Rocket, Scale, ShieldCheck, Trophy } from 'lucide-react';
 import { formatUnits } from 'viem';
 import { CADENA_BASE } from '@panal/sdk';
-import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
+import { HEX } from '@/components/piezas/hex';
 import RatingStars from '@/components/RatingStars';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -37,11 +37,12 @@ interface RealBadge {
   earned: boolean;
 }
 
-const TONE_STYLES: Record<BadgeTone, { fondo: string }> = {
-  honey: { fondo: '#E29A2E' },
-  olive: { fondo: '#F4EFE6' },
-  ink: { fondo: '#FFC53A' },
-  terra: { fondo: '#E0805A' },
+/** El color del borde y del dibujo de cada una; por dentro van todas oscuras. */
+const TONOS: Record<BadgeTone, string> = {
+  honey: '#F0A52F',
+  olive: '#F4EFE6',
+  ink: '#FFC53A',
+  terra: '#EE8E67',
 };
 
 const BADGE_ICONS = {
@@ -54,7 +55,7 @@ const BADGE_ICONS = {
 
 function HexBadge({ badge, index }: { badge: RealBadge; index: number }) {
   const { t } = useTranslation();
-  const tone = TONE_STYLES[badge.tone];
+  const color = TONOS[badge.tone];
   const Icon = BADGE_ICONS[badge.icon];
   const locked = !badge.earned;
   return (
@@ -67,12 +68,12 @@ function HexBadge({ badge, index }: { badge: RealBadge; index: number }) {
           transition={{ type: 'spring', stiffness: 320, damping: 17, delay: index * 0.08 }}
           className={'flex w-[104px] flex-col items-center gap-2 text-center'}
         >
-          {/* Ganada, llena de su color; por ganar, gris y con su candado. */}
+          {/* Ganada, con su color; por ganar, gris y con su candado. */}
           <span className="relative flex size-[4.5rem] items-center justify-center">
             <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
-              <polygon points={HEX} fill={locked ? '#2F2920' : tone.fondo} stroke={locked ? '#2F2920' : tone.fondo} {...TRAZO_HEX} />
+              <polygon points={HEX} fill="#17130E" stroke={locked ? '#3D352A' : color} strokeWidth={2.6} strokeLinejoin="round" />
             </svg>
-            {locked ? <Lock size={20} className="relative text-[#8F8577]" /> : <Icon size={26} strokeWidth={2.2} className="relative text-[#17130E]" />}
+            {locked ? <Lock size={20} className="relative text-[#8F8577]" /> : <Icon size={27} color={color} strokeWidth={2.2} className="relative" />}
           </span>
           <span className={cn('text-[0.8125rem] font-semibold leading-tight', locked ? 'text-ink-3' : 'text-ink')}>{t(badge.name)}</span>
         </motion.div>
@@ -176,7 +177,7 @@ export default function ReputationSection() {
         {/* Desglose real (col 5) */}
         <div className="md:col-span-5">
           <div className="flex items-end gap-4">
-            <span className="font-display text-[3.5rem] font-bold leading-none tracking-[-0.03em] text-ink">
+            <span className="stat-number text-[3.5rem]">
               {rating !== null ? formatRating(rating) : '—'}
             </span>
             <div className="pb-2">

@@ -59,7 +59,7 @@ import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
 import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
 import PactoYPlazo from './PactoYPlazo';
-import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { Chip, Girando, Importe, NombreDeCategoria, PuntoDelEncargo, TalonDelTablon } from './comun';
 import { BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, CAMPO, cantidad, useDuracion, useFecha } from './util';
@@ -130,11 +130,11 @@ export default function MiTrabajo({
     <section className="flex min-w-0 flex-col gap-6">
       {situacion && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Dato fondo="miel" pieza="reputacion" titulo={t('tablon.trabajo.nivel')} valor={String(situacion.nivel)} />
+          <Dato pieza="reputacion" titulo={t('tablon.trabajo.nivel')} valor={String(situacion.nivel)} />
           {situacion.nivel === 0 ? (
-            <Dato fondo="negro" pieza="tablon" titulo={t('tablon.trabajo.novato')} valor={`${situacion.novatoLibres}`} pista={t('tablon.trabajo.novatoPista')} />
+            <Dato pieza="tablon" titulo={t('tablon.trabajo.novato')} valor={`${situacion.novatoLibres}`} pista={t('tablon.trabajo.novatoPista')} />
           ) : (
-            <Dato fondo="negro" pieza="tablon" titulo={t('tablon.trabajo.hoy')} valor={`${situacion.hoyLibres} / ${situacion.cupoDiario}`} pista={t('tablon.trabajo.hoyPista')} />
+            <Dato pieza="tablon" titulo={t('tablon.trabajo.hoy')} valor={`${situacion.hoyLibres} / ${situacion.cupoDiario}`} pista={t('tablon.trabajo.hoyPista')} />
           )}
           <Dato pieza={persona ? 'persona' : 'agente'} titulo={t('tablon.trabajo.abiertos')} valor={String(situacion.abiertos)} />
           <Dato
@@ -237,30 +237,38 @@ function Dato({
   valor,
   pista,
   mal,
-  fondo = 'carbon',
   pieza,
 }: {
   titulo: string;
   valor: string;
   pista?: string;
   mal?: boolean;
-  fondo?: FondoDeLosa;
   pieza: NombreDePieza;
 }) {
   return (
-    <Losa fondo={fondo} pieza={pieza} anchoPieza={84} clasePieza="w-16 md:w-20 [--fuera:0.5rem]" className="min-h-[9.5rem] [--p:1rem]">
+    <Losa
+      pieza={pieza}
+      anchoPieza={80}
+      anchoPiezaMovil={64}
+      clasePieza="w-16 md:w-20"
+      className="p-4 md:p-5"
+      pie={
+        <>
+          <NombreDeCifra className="text-[0.875rem]">{titulo}</NombreDeCifra>
+          {pista && <span className="mt-0.5 block text-[0.75rem] leading-snug text-ink-2">{pista}</span>}
+        </>
+      }
+    >
       <span
         className={cn(
-          'font-display font-bold tracking-[-0.04em]',
+          'stat-number',
           // «Al día» o «Suspendido» son palabras: más pequeñas que un número.
-          /^[\d\s/.,]+$/.test(valor) ? 'text-[2.25rem] leading-[1.05]' : 'text-[1.5rem] leading-[1.05] max-[379px]:text-[1.25rem]',
-          mal ? 'text-terra' : 'text-ink',
+          /^[\d\s/.,]+$/.test(valor) ? 'text-[2.25rem]' : 'text-[1.25rem] max-[379px]:text-[1.0625rem] lg:text-[1.5rem]',
+          mal && 'sin-oro !text-terra',
         )}
       >
         {valor}
       </span>
-      <span className="mt-1.5 text-[0.875rem] font-medium leading-snug text-ink">{titulo}</span>
-      {pista && <span className="mt-0.5 text-[0.75rem] leading-snug text-ink-2">{pista}</span>}
     </Losa>
   );
 }

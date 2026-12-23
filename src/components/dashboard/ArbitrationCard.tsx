@@ -472,7 +472,7 @@ export default function ArbitrationCard() {
         <div className="flex items-start gap-3">
           <Celda Icono={Scale} tamano={42} />
           <div>
-            <h3 className="font-display text-[1.0625rem] font-semibold text-ink">
+            <h3 className="titulo-ficha">
               {t('dashReal.arbitration.title')}
             </h3>
             <p className="mt-1 max-w-xl text-[0.875rem] leading-relaxed text-ink-2">

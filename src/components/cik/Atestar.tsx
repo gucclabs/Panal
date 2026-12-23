@@ -165,8 +165,8 @@ export default function Atestar({
   return (
     <section id="atestar" className="scroll-mt-20 bg-cream py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.atestar.title')}</h2>
-        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.atestar.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance">{t('cik.atestar.title')}</h2>
+        <p className="bajada mt-4 max-w-2xl">{t('cik.atestar.sub')}</p>
         {reglas}
 
         <div className="mt-8 tarjeta p-6">

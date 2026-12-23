@@ -75,7 +75,8 @@ export function WordReveal({ children, className, mode = 'words', delay = 0 }: W
     () => {
       const el = ref.current;
       if (!el || REDUCED()) return;
-      const split = new SplitText(el, { type: mode === 'chars' ? 'chars' : 'words' });
+      // `palabra`: cada una lleva su dorado (index.css).
+      const split = new SplitText(el, mode === 'chars' ? { type: 'chars', charsClass: 'palabra' } : { type: 'words', wordsClass: 'palabra' });
       const parts = mode === 'chars' ? split.chars : split.words;
       gsap.fromTo(
         parts,
@@ -97,7 +98,7 @@ export function WordReveal({ children, className, mode = 'words', delay = 0 }: W
   );
 
   return (
-    <span ref={ref} className={cn('inline-block', className)}>
+    <span ref={ref} className={cn('inline-block max-w-full', className)}>
       {children}
     </span>
   );

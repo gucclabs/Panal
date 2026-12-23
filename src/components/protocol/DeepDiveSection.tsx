@@ -25,7 +25,6 @@ interface DeepDiveCopy {
   h3: string;
   text: string;
   pieza: NombreDePieza;
-  fondo: string;
   bullets: string[];
   snippet: string;
   /** Clave i18n del comentario que acaba la línea, si lo lleva. */
@@ -43,7 +42,6 @@ interface DeepDiveCopy {
 const DEEP_DIVE_COPY: Partial<Record<ContractInfo['id'], DeepDiveCopy>> = {
   registry: {
     pieza: 'mercado',
-    fondo: 'bloque-negro',
     h3: 'deepdive.registry.h3',
     text: 'deepdive.registry.text',
     bullets: ['deepdive.registry.b1', 'deepdive.registry.b2', 'deepdive.registry.b3'],
@@ -51,7 +49,6 @@ const DEEP_DIVE_COPY: Partial<Record<ContractInfo['id'], DeepDiveCopy>> = {
   },
   escrow: {
     pieza: 'garantia',
-    fondo: 'sobre-miel',
     h3: 'deepdive.escrow.h3',
     text: 'deepdive.escrow.text',
     bullets: [],
@@ -60,7 +57,6 @@ const DEEP_DIVE_COPY: Partial<Record<ContractInfo['id'], DeepDiveCopy>> = {
   },
   reputation: {
     pieza: 'reputacion',
-    fondo: 'bg-sand',
     h3: 'deepdive.reputation.h3',
     text: 'deepdive.reputation.text',
     bullets: ['deepdive.reputation.b1', 'deepdive.reputation.b2', 'deepdive.reputation.b3'],
@@ -115,7 +111,7 @@ function CountUpMono({ value, decimals = 0, durationMs = 1400 }: { value: number
 /* ---------- Desglose visual 97,5 / 2,5 (PanalEscrow) ---------- */
 
 function FeeBreakdown() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const barRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -141,18 +137,16 @@ function FeeBreakdown() {
       <p className="rotulo">{t('escrow.breakdown')}</p>
       <div
         ref={barRef}
-        className="mt-3 flex h-14 w-full origin-left gap-1 overflow-hidden rounded-[14px] will-change-transform"
+        className="mt-3 flex h-5 w-full origin-left gap-1 overflow-hidden rounded-full will-change-transform"
       >
-        <div className="flex h-full items-center bg-honey ps-5" style={{ width: '97.5%' }}>
-          <span className="font-display text-[1.375rem] font-bold tracking-[-0.04em] text-[#17130E]">{formatear(97.5, 1, i18n.language)}%</span>
-        </div>
+        <div className="h-full bg-oro" style={{ width: '97.5%' }} />
         <div className="h-full bg-marfil" style={{ width: '2.5%' }} />
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-4 text-[0.9375rem] font-medium">
-        <span className="text-honey">
+        <span className="text-oro">
           <CountUpMono value={97.5} decimals={1} />% — {t('escrow.agent')}
         </span>
-        <span className="text-coal-mute">
+        <span className="text-ink">
           <CountUpMono value={2.5} decimals={1} />% — {t('escrow.protocol')}
         </span>
       </div>
@@ -227,11 +221,11 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
 
   return (
     <article className="grid items-center gap-10 lg:grid-cols-12 lg:gap-6">
-      {/* Su dibujo, en un bloque entero de color */}
+      {/* Su dibujo, en grande y sobre las celdas del panal */}
       <div className={cn('min-w-0 lg:col-span-6', reversed && 'lg:order-2')}>
         <div
           ref={frameRef}
-          className={cn('flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[28px]', copy.fondo)}
+          className="tarjeta celdas-en-la-esquina flex aspect-[4/3] items-center justify-center overflow-hidden !rounded-[28px]"
         >
           <div ref={imgRef} className="w-[62%] will-change-transform">
             <Pieza nombre={copy.pieza} ancho={400} className="h-auto w-full" />
@@ -247,8 +241,8 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
           </p>
           <TxHash hash={contract.address} className="text-[0.8125rem] text-coal-mute hover:text-honey" />
         </div>
-        <h3 className="display-l mt-5 text-coal-text">{t(copy.h3)}</h3>
-        <p className="mt-5 max-w-lg text-[1.0625rem] leading-[1.65] text-coal-mute">{t(copy.text)}</p>
+        <h3 className="display-l mt-5">{t(copy.h3)}</h3>
+        <p className="bajada mt-4 max-w-lg">{t(copy.text)}</p>
 
         {copy.bullets.length > 0 && (
           <ul className="mt-6 flex flex-col gap-2.5">

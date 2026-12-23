@@ -18,10 +18,13 @@ export default function Recorrido({ className, ancho = 60 }: { className?: strin
           transition={{ duration: 0.5, delay: i * 0.1, ease: 'easeOut' }}
           className="relative flex min-w-0 flex-1 basis-0 flex-col items-center"
         >
-          {i < PASOS_DEL_DINERO.length - 1 && (
-            <span aria-hidden className="absolute start-1/2 h-[5px] w-full bg-honey" style={{ top: ancho * 0.62 }} />
-          )}
-          <Pieza nombre={p.pieza} ancho={ancho} className="relative z-[1]" />
+          <span className="relative flex w-full justify-center">
+            {i < PASOS_DEL_DINERO.length - 1 && <span aria-hidden className="absolute start-1/2 top-[60%] h-[5px] w-full bg-honey" />}
+            {/* Nunca llena su columna: así una pieza no toca a la siguiente. */}
+            <span className="relative z-[1] block w-[84%]" style={{ maxWidth: ancho }}>
+              <Pieza nombre={p.pieza} ancho={ancho} className="w-full" />
+            </span>
+          </span>
           <span className="recorrido-texto mt-2 w-full text-center text-[0.75rem] font-semibold leading-tight tracking-[-0.01em] text-ink [overflow-wrap:normal]">
             {t(`protocol.lifecycle.${p.n}.title`)}
           </span>

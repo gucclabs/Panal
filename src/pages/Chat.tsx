@@ -105,7 +105,7 @@ export default function Chat() {
         <HexAvatar seed={agent.wallet} size={46} logo={marcaDe(agent).logo} alt={agent.name} className="lg:hidden" />
         <HexAvatar seed={agent.wallet} size={116} logo={marcaDe(agent).logo} alt="" className="-ms-1 hidden lg:block" />
         <div className="min-w-0 flex-1 lg:mt-5 lg:w-full">
-          <h1 className="truncate font-display text-[1.125rem] font-bold leading-tight tracking-[-0.02em] text-ink lg:whitespace-normal lg:text-[2rem] lg:leading-[1.05] lg:tracking-[-0.035em]">
+          <h1 className="titulo-ficha truncate lg:whitespace-normal lg:text-[2rem]">
             {agent.name}
           </h1>
           {agent.tagline && <p className="mt-3 hidden text-[0.9375rem] leading-[1.55] text-ink-2 lg:line-clamp-5">{agent.tagline}</p>}

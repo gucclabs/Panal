@@ -5,6 +5,7 @@ import SectionHeader from '@/components/SectionHeader';
 import { NETWORK_COMPARISON, finalityText, tpsText } from '@/data/protocol';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 
 const GRID_COLS = 'grid-cols-[1.1fr_0.9fr_0.9fr_0.7fr_1.2fr_0.8fr]';
 
@@ -24,7 +25,7 @@ export default function MonadSection() {
           eyebrow={t('monadPage.eyebrow')}
           title={
             <WordReveal>
-              {t('monadPage.title')} <em className="acento text-honey">{t('monadPage.titleEm')}</em>
+              {frase(t('monadPage.title'), t('monadPage.titleEm'))}
             </WordReveal>
           }
         />
@@ -33,7 +34,7 @@ export default function MonadSection() {
         <div className="mt-12">
           <div
             className={cn(
-              'grid gap-3 border-b border-line pb-3 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3 max-md:hidden',
+              'grid gap-3 border-b border-line px-[18px] pb-3 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3 max-md:hidden',
               GRID_COLS,
             )}
           >
@@ -52,20 +53,21 @@ export default function MonadSection() {
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.6, delay: i * 0.1 }}
               className={cn(
-                'relative grid items-center gap-3 border-b border-line py-5 max-md:grid-cols-2 max-md:gap-y-2',
+                'relative grid items-center gap-3 border-b border-line px-[18px] py-5 max-md:grid-cols-2 max-md:gap-y-2',
                 GRID_COLS,
-                row.highlight && 'sobre-miel rounded-[16px] border-transparent px-4',
+                // 16 px y el borde: así sus columnas caen debajo de las demás.
+                row.highlight && 'tarjeta-miel !rounded-[16px] border-b-2 !border-honey !px-4',
               )}
             >
-              <span className="font-display font-semibold text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
+              <span className={cn('font-display font-bold', row.highlight ? 'letra-oro text-[1.25rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{row.fee}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
               <span className="flex items-center gap-2 text-[0.875rem] font-medium">
                 {row.microtask === 'si' && (
                   <>
-                    <Check size={16} className={row.highlight ? 'text-ink' : 'text-olive'} strokeWidth={3} />
-                    <span className={row.highlight ? 'font-bold text-ink' : 'text-olive'}>{t(row.microtaskLabel)}</span>
+                    <Check size={16} className={row.highlight ? 'text-oro' : 'text-olive'} strokeWidth={3} />
+                    <span className={row.highlight ? 'font-bold text-oro' : 'text-olive'}>{t(row.microtaskLabel)}</span>
                   </>
                 )}
                 {row.microtask === 'no' && (
@@ -96,7 +98,7 @@ export default function MonadSection() {
             className="absolute start-0 top-0 h-full w-[8px] origin-top bg-honey"
             aria-hidden
           />
-          <p className="font-display text-[clamp(1.625rem,3.4vw,2.5rem)] font-bold leading-[1.18] tracking-[-0.035em] text-ink">
+          <p className="titulo-seccion text-[clamp(1.5rem,3.2vw,2.375rem)]">
             <WordReveal delay={0.25}>
               {t('monadPage.quote')}
             </WordReveal>

@@ -24,12 +24,15 @@ export function Importe({
   moneda,
   className,
   enLinea,
+  oro,
   cadena = activeChain.id,
 }: {
   wei: bigint;
   moneda: Address;
   className?: string;
   enLinea?: boolean;
+  /** La cantidad en dorado, como las cifras; lo que vale en dólares, aparte. */
+  oro?: boolean;
   /** La cadena del encargo: la nativa es MON en Monad y ETH en Base. */
   cadena?: number;
 }) {
@@ -37,7 +40,7 @@ export function Importe({
   return (
     <span className={cn('font-display tabular-nums text-ink', className)}>
       {/* Aislado: en árabe y urdu, «0.3 MON» salía como «MON 0.3». */}
-      <bdi>
+      <bdi className={oro ? 'letra-oro inline-block' : undefined}>
         {cantidad(wei, moneda)} {simbolo}
       </bdi>
       <Dolares cantidad={wei} moneda={simbolo} className={cn('font-sans text-[0.75rem] font-normal', enLinea ? 'ms-1.5' : 'block')} />

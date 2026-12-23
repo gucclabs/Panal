@@ -9,6 +9,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { formatEther, formatUnits } from 'viem';
 import { Award, Coins, Hexagon, Layers, Lock, ShieldCheck, Tag, Users } from 'lucide-react';
 import { BASE_MAINNET, NATIVE_CURRENCY, panalEscrowBaseTopesAbi } from '@panal/sdk';
@@ -86,32 +87,32 @@ export default function BaseSection() {
           eyebrow={t('protocolPage.base.eyebrow')}
           title={
             <WordReveal>
-              {t('protocolPage.base.title')} <em className="acento text-honey">{t('protocolPage.base.titleEm')}</em>
+              {frase(t('protocolPage.base.title'), t('protocolPage.base.titleEm'))}
             </WordReveal>
           }
         />
-        <p className="mx-auto mt-6 max-w-2xl text-center text-[1.0625rem] leading-[1.65] text-ink-2">{t('protocolPage.base.text')}</p>
+        <p className="bajada mx-auto mt-5 max-w-2xl text-center">{t('protocolPage.base.text')}</p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {datos.map((d) => (
-            <div key={d.titulo} className="flex items-start gap-4 rounded-[24px] bg-paper p-5">
+            <div key={d.titulo} className="tarjeta flex items-start gap-4 p-5">
               <Pieza nombre={d.pieza} ancho={84} className="w-[4.5rem] shrink-0" />
               <div className="min-w-0">
                 <p className="titulo-ficha">{d.titulo}</p>
-                <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">{d.texto}</p>
+                <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink">{d.texto}</p>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="bloque-negro mt-4 rounded-[24px] p-5 md:p-6">
+        <div className="tarjeta mt-4 p-5 md:p-6">
           <p className="titulo-ficha">{t('protocolPage.base.igualT')}</p>
-          <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{t('protocolPage.base.igual')}</p>
+          <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink">{t('protocolPage.base.igual')}</p>
         </div>
 
-        <p className="mt-10 flex items-center justify-center gap-2 text-center font-display text-lg font-semibold text-ink">
+        <p className="mt-10 flex items-center justify-center gap-2 text-center">
           <InsigniaDeCadena cadena={CADENA_BASE} />
-          {t('protocolPage.base.contratos')}
+          <span className="titulo-ficha">{t('protocolPage.base.contratos')}</span>
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           {CONTRATOS_BASE.map((c) => (

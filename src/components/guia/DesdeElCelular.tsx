@@ -105,13 +105,13 @@ export default function DesdeElCelular() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
-              className="grid gap-5 rounded-[28px] bg-cream p-6 md:grid-cols-[5.5rem_1fr] md:gap-8 md:p-9"
+              className="grid gap-5 tarjeta rounded-[28px] p-6 md:grid-cols-[5.5rem_1fr] md:gap-8 md:p-9"
             >
               <Numero n={i + 1} tamano={76} className="max-md:hidden" />
               <div className="min-w-0">
-                <h3 className="titulo-seccion flex items-center gap-3.5">
+                <h3 className="flex items-center gap-3.5">
                   <Numero n={i + 1} tamano={48} className="md:hidden" />
-                  <span className="min-w-0">{t(`guia.movil.${p}.titulo`)}</span>
+                  <span className="titulo-seccion min-w-0">{t(`guia.movil.${p}.titulo`)}</span>
                 </h3>
                 <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">
                   {/* El paso 5 nombra los botones del alta con SUS etiquetas: si
@@ -133,7 +133,7 @@ export default function DesdeElCelular() {
                 )}
 
                 {p === 'p3' && (
-                  <div className="mt-6 flex max-w-2xl flex-col gap-4 rounded-[24px] bg-paper p-5 md:p-6">
+                  <div className="mt-6 flex max-w-2xl flex-col pozo gap-4 p-5 md:p-6">
                     <label className="flex flex-col gap-2">
                       <span className="text-[0.875rem] font-medium text-ink">{t('guia.movil.nombre')}</span>
                       <input

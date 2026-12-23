@@ -70,7 +70,7 @@ function NoEncontrada() {
   return (
     <div className="container-hive py-8 md:py-14">
       <Cartel portada pieza="vacio" titulo={t('common.notFound')} texto={t('common.notFoundText')}>
-        <Link to="/" className="btn btn-l btn-linea group">
+        <Link to="/" className="btn btn-l btn-miel group">
           {t('common.goHome')}
           <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />
         </Link>

@@ -345,7 +345,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         {entradas.length === 0 && (
           <div className="mx-auto flex max-w-md flex-col items-center py-8 text-center md:py-14">
             <Pieza nombre="chat" ancho={190} className="w-36 md:w-48" />
-            <p className="mt-5 text-balance font-display text-[1.25rem] font-bold leading-[1.3] tracking-[-0.02em] text-ink md:text-[1.5rem]">
+            <p className="titulo-ficha mt-5 text-balance text-[1.25rem] md:text-[1.5rem]">
               {t('chat.empty', { name: nombre })}
             </p>
           </div>
@@ -367,8 +367,8 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               className={cn(
                 'w-fit max-w-[86%] rounded-[22px] px-[1.125rem] py-3.5 text-[1rem] leading-[1.55] md:max-w-[78%]',
                 e.mensaje.de === 'yo'
-                  ? 'sobre-miel ms-auto rounded-ee-[6px] font-medium'
-                  : 'me-auto rounded-es-[6px] bg-[#2A251E] text-ink',
+                  ? 'ms-auto rounded-ee-[6px] border-e-[4px] border-honey bg-[#3A3022] text-ink'
+                  : 'me-auto rounded-es-[6px] bg-[#272219] text-ink',
               )}
             >
               <p className="whitespace-pre-wrap break-words">{e.mensaje.texto}</p>

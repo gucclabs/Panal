@@ -46,7 +46,7 @@ export default function PanalChart() {
   return (
     <div className="tarjeta p-6 lg:col-span-12">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-[1.125rem] font-semibold tracking-[-0.015em] text-ink">
+        <h3 className="titulo-ficha">
           {t('dash.panalMoved')}
         </h3>
         <p className="text-[0.8125rem] text-ink-3">{t('dash.panalMovedSub')}</p>

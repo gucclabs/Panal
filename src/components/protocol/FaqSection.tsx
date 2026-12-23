@@ -8,6 +8,7 @@ import { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import { FAQ_ITEMS } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -51,7 +52,7 @@ export default function FaqSection() {
           eyebrow="FAQ"
           title={
             <WordReveal>
-              {t('faq.title')} <em className="acento text-honey">{t('faq.titleEm')}</em>
+              {frase(t('faq.title'), t('faq.titleEm'))}
             </WordReveal>
           }
         />
@@ -65,8 +66,8 @@ export default function FaqSection() {
             {FAQ_ITEMS.map((item, i) => (
               <AccordionPrimitive.Item key={item.q} value={`faq-${i}`}>
                 <AccordionPrimitive.Header className="flex">
-                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start font-display text-[1.125rem] font-bold leading-snug tracking-[-0.02em] text-ink transition-colors hover:text-honey md:text-[1.25rem]">
-                    <span>{t(item.q)}</span>
+                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start">
+                    <span className="titulo-ficha min-w-0 md:text-[1.25rem]">{t(item.q)}</span>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-grafito text-ink transition-colors duration-300 group-data-[state=open]:bg-honey group-data-[state=open]:text-[#17130E]">
                       <Plus
                         size={19}
@@ -78,7 +79,7 @@ export default function FaqSection() {
                   </AccordionPrimitive.Trigger>
                 </AccordionPrimitive.Header>
                 <AccordionPrimitive.Content className="overflow-hidden data-[state=closed]:animate-[accordion-up_0.3s_ease-out] data-[state=open]:animate-[accordion-down_0.3s_ease-out]">
-                  <p className="pb-6 pe-12 text-[1rem] leading-[1.65] text-ink-2">{t(item.a)}</p>
+                  <p className="pb-6 pe-12 text-[1rem] leading-[1.65] text-ink">{t(item.a)}</p>
                 </AccordionPrimitive.Content>
               </AccordionPrimitive.Item>
             ))}

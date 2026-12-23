@@ -56,8 +56,8 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
       className="tarjeta flex overflow-hidden"
       aria-label={`${t(meta.label)} · ${timeAgo(ageSec, t)}`}
     >
-      {/* Qué ha pasado, de un vistazo: su fondo y su dibujo. */}
-      <div className="flex w-[4.75rem] shrink-0 items-center justify-center sm:w-[5.5rem]" style={{ background: meta.fondo }}>
+      {/* Qué ha pasado, de un vistazo: el color de su estado y su dibujo. */}
+      <div className="flex w-[4.75rem] shrink-0 items-center justify-center border-s-[5px] bg-[#1E1A15] sm:w-[5.5rem]" style={{ borderColor: meta.hex }}>
         <Pieza nombre={meta.pieza} ancho={72} anchoMovil={56} className="w-14 sm:w-[4.25rem]" />
       </div>
       <div className="min-w-0 flex-1 p-4">
@@ -146,7 +146,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
         {/* Disputa: caso raro (~2%) */}
         {ev.type === 'disputa' && (
           <>
-            <span className="font-medium text-terra">{ev.task?.split(' · ')[0] ?? t('live.disputeOpened')}</span>
+            <span className="font-medium text-terra">{ev.task?.split(/\s·\s/)[0] ?? t('live.disputeOpened')}</span>
             <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
               {t('live.disputeJury', { from: ev.from, to: ev.to })}
             </p>

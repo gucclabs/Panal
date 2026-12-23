@@ -14,6 +14,7 @@ import { Check, Copy, Handshake, Plus, Wallet } from 'lucide-react';
 import { CADENA_BASE, leerTipo } from '@panal/sdk';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { formatUnits } from 'viem';
 import type { Address } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
@@ -50,7 +51,7 @@ import {
   decimalesDeSimbolo,
 } from '@/contracts/config';
 import Ambiente from '@/components/piezas/Ambiente';
-import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import type { NombreDePieza } from '@/components/piezas/Pieza';
 
 type RangeKey = '7' | '30' | '90';
@@ -303,9 +304,9 @@ export default function Dashboard() {
   /* ---------- Estado sin wallet ---------- */
   if (!connected || !address) {
     /** Lo que habrá aquí en cuanto conecte: las cuatro partes del panel. */
-    const partes: Array<{ texto: string; pieza: NombreDePieza; fondo?: FondoDeLosa }> = [
-      { texto: t('dash.nav.encargos'), pieza: 'entrega', fondo: 'miel' },
-      { texto: t('dash.nav.tratos'), pieza: 'trato', fondo: 'negro' },
+    const partes: Array<{ texto: string; pieza: NombreDePieza }> = [
+      { texto: t('dash.nav.encargos'), pieza: 'entrega' },
+      { texto: t('dash.nav.tratos'), pieza: 'trato' },
       { texto: t('dash.nav.pagos'), pieza: 'pago' },
       { texto: t('dash.nav.estadisticas'), pieza: 'panel' },
     ];
@@ -315,7 +316,7 @@ export default function Dashboard() {
           <Ambiente pieza="panel" />
           <div className="container-hive relative pb-16 pt-4 md:pb-24 lg:pt-20">
             <h1 className="display-l max-w-[14ch]">{t('dash.connectTitle')}</h1>
-            <p className="mt-5 max-w-md text-[1.125rem] leading-[1.55] text-ink-2">{t('dash.connectDesc')}</p>
+            <p className="bajada mt-4 max-w-md">{t('dash.connectDesc')}</p>
             <button type="button" onClick={connect} className="btn btn-l btn-miel mt-8">
               <Wallet size={18} aria-hidden />
               {t('nav.connect')}
@@ -323,8 +324,8 @@ export default function Dashboard() {
             <ul className="mt-14 grid grid-cols-2 gap-3 md:gap-4 lg:mt-20 lg:grid-cols-4">
               {partes.map((p) => (
                 <li key={p.texto} className="contents">
-                  <Losa fondo={p.fondo} pieza={p.pieza} anchoPieza={130} clasePieza="w-24 md:w-32 [--fuera:1rem]" className="min-h-[9.5rem] max-sm:[--p:1rem] md:min-h-[12rem] md:[--p:1.5rem]">
-                    <span className="titulo-seccion max-sm:text-[1.125rem]">{p.texto}</span>
+                  <Losa pieza={p.pieza} anchoPieza={128} anchoPiezaMovil={96} clasePieza="w-24 md:w-32" className="max-sm:p-4 md:p-6">
+                    <span className="titulo-seccion max-sm:text-[1.125rem] max-[359px]:text-[0.9375rem] lg:max-xl:text-[1.5rem]">{p.texto}</span>
                   </Losa>
                 </li>
               ))}
@@ -338,7 +339,8 @@ export default function Dashboard() {
   return (
     <div className="con-ambiente">
       {/* ── S1 · Header del panel ─────────────────────────────────────────── */}
-      <section className="relative">
+      {/* Las celdas acaban donde la cabecera: la barra de apartados va debajo. */}
+      <section className="relative overflow-hidden">
         <Ambiente />
         <div className="container-hive relative flex flex-col gap-6 pb-8 pt-8 md:pt-12 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
@@ -346,7 +348,7 @@ export default function Dashboard() {
             <div>
               {/* H1 word-reveal */}
               <motion.h1
-                className="font-display text-[clamp(1.875rem,3.8vw,3rem)] font-bold leading-[1.05] tracking-[-0.045em] text-ink"
+                className="titulo-pagina text-[clamp(1.75rem,1.2rem+2.2vw,2.875rem)]"
                 initial="hidden"
                 animate="show"
                 variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}
@@ -354,17 +356,17 @@ export default function Dashboard() {
                 {[t('dash.hello')].map((w) => (
                   <motion.span
                     key={w}
-                    className="me-2.5 inline-block"
+                    className="palabra me-2.5 inline-block"
                     variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                   >
                     {w}
                   </motion.span>
                 ))}
                 <motion.span
-                  className="acento inline-flex items-center gap-2 text-honey"
+                  className="inline-flex items-center gap-2"
                   variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                 >
-                  {addressShort}
+                  <span className="palabra">{addressShort}</span>
                   <button
                     type="button"
                     onClick={copyAddress}
@@ -471,7 +473,7 @@ export default function Dashboard() {
             >
               {texto}
               {n !== null && n > 0 && (
-                <span className="min-w-[1.375rem] rounded-full bg-honey px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-[#17110A]">{n}</span>
+                <span className="min-w-[1.375rem] rounded-full bg-[#17130E] px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-oro">{n}</span>
               )}
             </button>
           ))}
@@ -485,7 +487,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.disputeTitle')} <em className="acento text-honey">{t('dash.disputeEm')}</em>
+                {frase(t('dash.disputeTitle'), t('dash.disputeEm'))}
               </>
             }
             className="mb-4"
@@ -508,7 +510,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.tasksTitle')} <em className="acento text-honey">{t('dash.tasksEm')}</em>
+                {frase(t('dash.tasksTitle'), t('dash.tasksEm'))}
               </>
             }
             sub={t('dash.tasksSubReal')}
@@ -522,12 +524,7 @@ export default function Dashboard() {
           <motion.section variants={flipItem} className="container-hive pb-10 md:pb-12">
             <SectionHeader
               compacto
-              title={
-                <>
-                  {t(esPersona ? 'dash.myProfileTitle' : 'dash.myAgentsTitle')}{' '}
-                  <em className="acento text-honey">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
-                </>
-              }
+              title={esPersona ? frase(t('dash.myProfileTitle'), t('dash.myProfileEm')) : frase(t('dash.myAgentsTitle'), t('dash.myAgentsEm'))}
               sub={t(esPersona ? 'dash.myProfileSub' : 'dash.myAgentsSub')}
               className="mb-4"
             />
@@ -546,7 +543,7 @@ export default function Dashboard() {
           compacto
           title={
             <>
-              {t('dash.deals.title')} <em className="acento text-honey">{t('dash.deals.em')}</em>
+              {frase(t('dash.deals.title'), t('dash.deals.em'))}
             </>
           }
           sub={t('dash.deals.sub')}
@@ -584,7 +581,7 @@ export default function Dashboard() {
           compacto
           title={
             <>
-              {t('dash.paymentsTitle')} <em className="acento text-honey">{t('dash.paymentsEm')}</em>
+              {frase(t('dash.paymentsTitle'), t('dash.paymentsEm'))}
             </>
           }
           sub={t('dash.paymentsSub')}
@@ -612,47 +609,43 @@ export default function Dashboard() {
           <div className="container-hive pb-6">
             <SectionHeader
               compacto
-              title={
-                <>
-                  {t('dash.stats.title')} <em className="acento text-honey">{t('dash.stats.em')}</em>
-                </>
-              }
+              title={frase(t('dash.stats.title'), t('dash.stats.em'))}
               className="mb-4"
             />
             <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-              {kpis.map((kpi, i) => (
+              {kpis.map((kpi) => (
                 <Losa
                   key={kpi.id}
-                  fondo={i === 0 ? 'miel' : i === 1 ? 'negro' : 'carbon'}
                   pieza={DIBUJO_DE_CIFRA[kpi.id]}
                   anchoPieza={112}
+                  anchoPiezaMovil={76}
                   clasePieza="md:w-28"
-                  className="min-h-[10.5rem] md:min-h-[11.5rem] md:[--p:1.5rem]"
+                  className="max-[399px]:p-4 md:p-6"
+                  pie={
+                    <>
+                      <NombreDeCifra>{kpi.label}</NombreDeCifra>
+                      {kpi.sub && (
+                        <motion.p
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.6, duration: 0.3 }}
+                          className="mt-1 text-[0.8125rem] leading-snug text-ink-3"
+                        >
+                          {kpi.sub}
+                        </motion.p>
+                      )}
+                    </>
+                  }
                 >
                   {kpi.rawText !== undefined ? (
-                    <div className="flex flex-col gap-2">
-                      <span className="stat-number text-ink">{kpi.rawText}</span>
-                      <span className="text-[0.875rem] font-medium leading-snug text-ink-2">{kpi.label}</span>
-                    </div>
+                    <span className="stat-number">{kpi.rawText}</span>
                   ) : (
                     <StatBlock
                       value={kpi.value ?? 0}
                       decimals={kpi.decimals}
                       prefix={kpi.prefix}
                       suffix={kpi.suffix ? ` ${kpi.suffix}` : undefined}
-                      label={kpi.label}
-                      className="[&>span:last-child]:mt-0 [&>span:last-child]:font-medium [&>span:last-child]:text-ink-2"
                     />
-                  )}
-                  {kpi.sub && (
-                    <motion.p
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 0.6, duration: 0.3 }}
-                      className="mt-1 text-[0.8125rem] leading-snug text-ink-3"
-                    >
-                      {kpi.sub}
-                    </motion.p>
                   )}
                 </Losa>
               ))}
@@ -728,7 +721,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.reputationTitle')} <em className="acento text-honey">{t('dash.reputationEm')}</em>
+                {frase(t('dash.reputationTitle'), t('dash.reputationEm'))}
               </>
             }
             className="mb-4"

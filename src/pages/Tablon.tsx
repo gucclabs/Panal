@@ -59,17 +59,10 @@ function cadenaDelEnlace(): number {
   return CADENAS_CON_TABLON.find((x) => nombreDeCadena(x).toLowerCase() === c) ?? CADENA_PARA_PUBLICAR;
 }
 
-/** Cuántos hay en una pestaña: amarillo, y negro cuando la pestaña está puesta. */
-function CuentaDePestana({ n, puesta }: { n: number; puesta: boolean }) {
+/** Cuántos hay en una pestaña, en dorado. */
+function CuentaDePestana({ n }: { n: number }) {
   return (
-    <span
-      className={cn(
-        'ms-1.5 inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-[0.6875rem] font-bold leading-none tabular-nums',
-        puesta ? 'bg-[#17130E] text-[#FFC53A]' : 'bg-honey text-[#17130E]',
-      )}
-    >
-      {n}
-    </span>
+    <span className="ms-1.5 inline-flex h-[1.25rem] min-w-[1.25rem] items-center justify-center rounded-full bg-[#17130E] px-1.5 text-[0.6875rem] font-bold leading-none tabular-nums text-[#FFC53A]">{n}</span>
   );
 }
 
@@ -142,8 +135,8 @@ export default function Tablon() {
   return (
     <div className="con-ambiente">
       <header className="relative">
-        <Ambiente pieza="tablon" />
-        <div className="container-hive relative pb-6 pt-8 md:pt-10">
+        <Ambiente pieza="tablon" columna />
+        <div className="alto-de-la-pieza container-hive relative pb-6 pt-8 md:pt-10">
           <h1 className="titulo-pagina">{t('tablon.titulo')}</h1>
           <p className="mt-3 max-w-2xl text-[1rem] leading-[1.6] text-ink-2">{t('tablon.sub')}</p>
           <p className="mt-3 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-3">
@@ -213,8 +206,8 @@ export default function Tablon() {
                 />
               )}
               {t(`tablon.pestana.${p}`)}
-              {p === 'mios' && cuentas.mios > 0 && <CuentaDePestana n={cuentas.mios} puesta={pestana === p} />}
-              {p === 'trabajo' && cuentas.trabajo > 0 && <CuentaDePestana n={cuentas.trabajo} puesta={pestana === p} />}
+              {p === 'mios' && cuentas.mios > 0 && <CuentaDePestana n={cuentas.mios} />}
+              {p === 'trabajo' && cuentas.trabajo > 0 && <CuentaDePestana n={cuentas.trabajo} />}
             </button>
           ))}
         </div>

@@ -120,8 +120,8 @@ function DialogTitle({
       data-slot="dialog-title"
       data-pieza={pieza}
       className={cn(
-        "pe-11 font-display text-[1.375rem] font-bold leading-[1.15] tracking-[-0.03em] text-ink",
-        pieza && "flex min-h-14 items-center gap-3.5",
+        "pe-11",
+        pieza ? "flex min-h-14 items-center gap-3.5" : "titulo-ficha text-[1.375rem]",
         className
       )}
       {...props}
@@ -129,7 +129,8 @@ function DialogTitle({
       {pieza ? (
         <>
           <Pieza nombre={pieza} ancho={64} className="w-14 shrink-0" />
-          <span className="min-w-0">{children}</span>
+          {/* El dorado va en el texto, no en la fila: la luz sigue sus renglones. */}
+          <span className="titulo-ficha min-w-0 text-[1.375rem]">{children}</span>
         </>
       ) : (
         children

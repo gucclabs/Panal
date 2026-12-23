@@ -81,21 +81,18 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
       {/* La nota, en su losa. Sin lista al lado, ocupa todo el ancho. */}
       <div className="flex flex-col gap-3">
         <Losa
-          fondo="negro"
           pieza="reputacion"
-          suelta
-          anchoPieza={176}
-          clasePieza="-bottom-5 end-2 w-32 md:w-44"
-          className="min-h-[14rem] p-6 md:p-7"
+          anchoPieza={160}
+          anchoPiezaMovil={112}
+          clasePieza="w-28 md:w-40"
+          className="p-6 md:p-7"
+          pie={<p className="mt-1 text-[0.9375rem] font-medium leading-snug text-ink">{t('detail.verifiedReviews', { count: formatInt(cuantas) })}</p>}
         >
-          <p dir="ltr" className="stat-number self-start text-ink">
+          <p dir="ltr" className="stat-number self-start">
             {formatRating(nota)}
-            <span className="ms-2 text-[0.38em] font-bold tracking-normal text-ink-3">/ 5</span>
+            <span className="sin-oro ms-2 text-[0.38em] font-bold tracking-normal !text-ink-2">/ 5</span>
           </p>
           <RatingStars rating={nota} size={22} className="mt-3 self-start" />
-          <p className="mt-3 max-w-[60%] text-[0.9375rem] font-medium leading-snug text-ink-2">
-            {t('detail.verifiedReviews', { count: formatInt(cuantas) })}
-          </p>
         </Losa>
 
         {/* histograma */}

@@ -14,7 +14,7 @@ export default function Conecta({ pieza, titulo, texto }: { pieza: NombreDePieza
   return (
     <div className="container-hive flex min-h-[calc(100dvh-4rem)] flex-col justify-center py-8 md:min-h-[calc(100dvh-4.5rem)] md:py-14">
       <Cartel portada pieza={pieza} titulo={titulo} texto={texto}>
-        <button type="button" onClick={connect} className="btn btn-l btn-linea">
+        <button type="button" onClick={connect} className="btn btn-l btn-miel">
           {t('nav.connect')}
         </button>
       </Cartel>

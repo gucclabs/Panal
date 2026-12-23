@@ -14,6 +14,8 @@ from kit import *
 
 R = 1.0
 PASO = 1.035
+# Aquí las piezas van subidas a celdas: el degradado recorre desde el suelo hasta ellas.
+ALTURA[:] = -0.6, 3.4
 
 def celda(q, r):
     return (1.5 * PASO * q, math.sqrt(3) * PASO * (r + q / 2))
@@ -75,7 +77,7 @@ def cierre(fin):
     pon_pieza('entrega', t(4, -2), 0, 0.42)
     pon_pieza('reputacion', t(6, -3), -30, 0.36)
     pon_pieza('trato', t(-6, 3), 10, 0.4)
-    escena(ancho=2400 if fin else 900, alto=1100 if fin else 412, muestras=36 if fin else 12, foco=52, dist=15.5, elev=30, azim=0, mira=(0, 1.2, 0.9), clave=1.55)
+    escena(ancho=2400 if fin else 900, alto=1100 if fin else 412, muestras=36 if fin else 12, foco=52, dist=15.5, elev=30, azim=0, mira=(0, 1.2, 0.9), clave=0.92)
 
 def cabeza(fin):
     """Un trozo de panal entero, con sus celdas acabadas: para la cabecera del mercado."""
@@ -87,7 +89,7 @@ def cabeza(fin):
     pon_pieza('reputacion', t(-1, 1), 0, 0.44)
     pon_pieza('entrega', t(2, -1), 0, 0.46)
     pon_pieza('candado', t(3, -2), 0, 0.36)
-    escena(ancho=1500 if fin else 620, alto=1050 if fin else 434, muestras=36 if fin else 12, foco=60, dist=16.6, elev=31, azim=-20, mira=(0.55, 0.1, 1.05), clave=1.3)
+    escena(ancho=1500 if fin else 620, alto=1050 if fin else 434, muestras=36 if fin else 12, foco=60, dist=16.6, elev=31, azim=-20, mira=(0.55, 0.1, 1.05), clave=0.82)
 if __name__ == '__main__':
     modo, n = (sys.argv[-2], sys.argv[-1])
     fin = modo == 'final'

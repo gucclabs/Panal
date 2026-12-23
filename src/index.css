@@ -16,10 +16,11 @@ body, #root { overflow-x: clip; }
 @layer base {
   :root {
     /* Las tintas del texto, en RGB suelto para que Tailwind les ponga su
-       opacidad. Cambian solas dentro de `sobre-miel`. */
+       opacidad: lo que se lee, su descripción —blanca también— y los datos
+       menores. Dentro de un botón claro se oscurecen solas. */
     --tinta: 246 242 235;
-    --tinta-2: 207 199 186;
-    --tinta-3: 163 153 140;
+    --tinta-2: 236 230 220;
+    --tinta-3: 184 175 161;
 
     /* Las variables de shadcn, en la misma paleta. */
     --background: 36 16% 6%;
@@ -147,6 +148,7 @@ body, #root { overflow-x: clip; }
   ::selection {
     background: #e29a2e;
     color: #17110a;
+    -webkit-text-fill-color: #17110a;
   }
 
   :focus-visible {
@@ -178,65 +180,230 @@ body, #root { overflow-x: clip; }
     @apply mx-auto w-full max-w-[1280px] px-6 md:px-10;
   }
 
-  /* Escala tipográfica (design.md §2) */
+  /* Escala tipográfica (design.md §2). `--renglon` es la altura de línea: la usa
+     también el dorado de más abajo, que da la luz renglón a renglón. */
+  .display-xl,
+  .display-l,
+  .display-m,
+  .titulo-pagina,
+  .titulo-seccion,
+  .titulo-ficha,
+  .stat-number {
+    font-family: var(--letra-titulo);
+    font-weight: 700;
+    line-height: var(--renglon);
+  }
+  .display-xl,
+  .display-l,
+  .titulo-pagina {
+    /* La «g» pasa un poco del renglón: que el siguiente empiece justo después. */
+    --corre: 0.05em;
+    font-weight: 900;
+    letter-spacing: -0.024em;
+  }
   .display-xl {
-    @apply font-display font-bold;
-    font-size: clamp(3.25rem, 8vw, 6.75rem);
-    line-height: 0.95;
-    letter-spacing: -0.045em;
+    --renglon: 1.04;
+    font-size: clamp(2.875rem, 1.4rem + 6vw, 6.25rem);
   }
   .display-l {
-    @apply font-display font-bold;
-    font-size: clamp(2.25rem, 5vw, 4rem);
-    line-height: 1;
-    letter-spacing: -0.04em;
-  }
-  /* En ruso las palabras son más largas: un punto menos para no partirlas. */
-  :where(:lang(ru)) .display-l {
-    font-size: clamp(1.875rem, 4.6vw, 3.75rem);
-  }
-  .display-m {
-    @apply font-display font-bold;
-    font-size: clamp(1.3125rem, 2vw, 1.625rem);
-    line-height: 1.14;
-    letter-spacing: -0.025em;
+    --renglon: 1.07;
+    font-size: clamp(2.0625rem, 1.32rem + 3.1vw, 3.875rem);
   }
   /* El título de una página de trabajo. Los de portada son `display-l`. */
   .titulo-pagina {
-    @apply font-display font-bold text-ink;
-    font-size: clamp(2.375rem, 5.4vw, 4rem);
-    line-height: 1;
-    letter-spacing: -0.04em;
+    --renglon: 1.07;
+    font-size: clamp(2.125rem, 1.35rem + 3.2vw, 3.875rem);
+  }
+  .display-m {
+    --renglon: 1.2;
+    font-size: clamp(1.3125rem, 1.15rem + 0.7vw, 1.625rem);
+    letter-spacing: -0.016em;
   }
   /* Y el de una sección donde se TRABAJA (el panel, el tablón, los tratos).
      Ahí lo grande es el encargo, no el nombre del apartado. */
   .titulo-seccion {
-    @apply font-display font-bold text-ink;
-    font-size: clamp(1.5rem, 2.3vw, 2rem);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
+    --renglon: 1.16;
+    font-size: clamp(1.4375rem, 1.2rem + 0.95vw, 1.9375rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
   .titulo-ficha {
-    @apply font-display font-bold text-ink;
+    --renglon: 1.28;
     font-size: 1.125rem;
-    line-height: 1.25;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.012em;
+  }
+  .stat-number {
+    --renglon: 1.04;
+    font-size: clamp(2.125rem, 1.3rem + 3.1vw, 3.5rem);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+  /* En ruso las palabras son más largas: un punto menos para no partirlas. */
+  :where(:lang(ru)) :is(.display-l, .titulo-pagina) {
+    font-size: clamp(1.75rem, 1.05rem + 2.9vw, 3.5rem);
   }
   .eyebrow {
     @apply font-sans text-xs font-semibold uppercase;
     letter-spacing: 0.08em;
     line-height: 1.3;
   }
-  .stat-number {
-    @apply font-display font-bold;
-    font-size: clamp(2.25rem, 4.6vw, 3.75rem);
-    line-height: 1;
-    letter-spacing: -0.04em;
+  /* Lo que va debajo de un título grande: blanco, y un punto más grande que el
+     texto de siempre. */
+  .bajada {
+    font-size: clamp(1.0625rem, 1rem + 0.32vw, 1.25rem);
+    line-height: 1.6;
+    color: rgb(var(--tinta));
+    text-wrap: pretty;
   }
-  /* La palabra que manda en un título: la misma letra, en el amarillo del logo.
-     Era una cursiva fina con serifa, y al lado de la negrita se perdía. */
-  .acento {
-    font-style: normal;
+
+  /* ── El dorado de los títulos ──
+     El amarillo del logo con luz: casi crema arriba y miel abajo. Se repite en
+     cada renglón (de ahí `--renglon`), así un título de tres líneas brilla
+     igual en las tres, y no que la última salga apagada.
+
+     Va en `-webkit-text-fill-color` y no en `color`: si un navegador no sabe
+     recortar un fondo con la letra, se queda el amarillo liso de `color`. */
+  .display-xl,
+  .display-l,
+  .display-m,
+  .titulo-pagina,
+  .titulo-seccion,
+  .titulo-ficha,
+  .stat-number,
+  .letra-oro {
+    color: #ffc53a;
+  }
+  /* Lo que siempre es una sola línea —un nombre, un precio, una palabra que
+     entra— reparte la luz en su alto, mida lo que mida su renglón. */
+  .letra-oro,
+  .palabra {
+    --tramo: 100%;
+    --origen: border-box;
+    --corre: 0em;
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .display-xl,
+    .display-l,
+    .display-m,
+    .titulo-pagina,
+    .titulo-seccion,
+    .titulo-ficha,
+    .stat-number,
+    .letra-oro,
+    .palabra {
+      --luz: linear-gradient(180deg, #ffefc0 12%, #ffd45f 38%, #fcb526 63%, #e79a22 90%);
+      padding-block: var(--sobre, 0.06em) var(--bajo, 0.12em);
+      /* La franja de arriba es para el acento de una mayúscula («Únete»), que
+         sale de su renglón: sin ella cogía el final del degradado. */
+      background-image: linear-gradient(#ffefc0, #ffefc0), var(--luz);
+      background-repeat: no-repeat, repeat-y;
+      background-origin: border-box, var(--origen, content-box);
+      background-position:
+        0 0,
+        0 var(--corre, 0em);
+      background-size:
+        100% calc(var(--sobre, 0.06em) + var(--corre, 0em)),
+        100% var(--tramo, calc(var(--renglon, 1.2) * 1em));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+  /* Las palabras de un título que entran una a una (`WordReveal`): cada una se
+     mueve en su propia capa, y el dorado del título no llega hasta ella. El aire
+     de más no ocupa sitio: es para los rabos de la «g» y los acentos. */
+  .palabra {
+    margin-block: calc(-1 * var(--sobre, 0.06em)) calc(-1 * var(--bajo, 0.12em));
+  }
+  /* En chino la «palabra» es la frase entera, y baja de renglón. */
+  :lang(zh) .palabra {
+    --tramo: calc(var(--renglon, 1.2) * 1em);
+    --origen: content-box;
+  }
+  /* El canto, como el de las letras de la portada. Solo en el ordenador: en un
+     teléfono apenas se nota y hay que volver a pintarlo mientras entran. */
+  @media (min-width: 1024px) {
+    .display-xl,
+    .display-l,
+    .titulo-pagina {
+      filter: drop-shadow(0 0.032em 0 #74460a);
+    }
+  }
+  /* Firefox no dora los puntos de «agent-yarbo…», y un nombre cortado parecía
+     entero. Ahí, los que pueden cortarse van en amarillo liso. */
+  @supports (-moz-appearance: none) {
+    .titulo-ficha:is(.truncate, [class*='line-clamp']) {
+      background-image: none;
+      -webkit-text-fill-color: currentcolor;
+    }
+  }
+  /* En papel no se imprimen los fondos, y con los colores del sistema tampoco
+     hay degradado: el amarillo liso. */
+  @media print, (forced-colors: active) {
+    .display-xl,
+    .display-l,
+    .display-m,
+    .titulo-pagina,
+    .titulo-seccion,
+    .titulo-ficha,
+    .stat-number,
+    .letra-oro,
+    .palabra {
+      background-image: none;
+      -webkit-text-fill-color: currentcolor;
+    }
+  }
+  /* ── Un número que siempre se lee entero (Cifra.tsx) ──
+     `--letras` son los altos de letra que pide: con eso y el ancho del hueco
+     sale hasta qué tamaño puede llegar. El renglón mide siempre lo mismo. */
+  .hueco-de-cifra {
+    --talla: clamp(2.125rem, 1.3rem + 3.1vw, 3.5rem);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.375rem;
+    container-type: inline-size;
+  }
+  /* Con el padre delante para mandar también en urdu, que sube el interlineado
+     de todo: aquí solo hay números. */
+  .hueco-de-cifra > .cifra {
+    --tramo: calc(var(--talla) * var(--renglon));
+    --sobre: calc(var(--talla) * 0.06);
+    --bajo: calc(var(--talla) * 0.12);
+    font-size: calc(var(--talla) * var(--encoge, 1));
+    line-height: calc(var(--talla) * var(--renglon));
+    white-space: nowrap;
+  }
+  .hueco-de-cifra > .unidad {
+    font-family: var(--letra-titulo);
+    font-size: calc(var(--talla) * 0.4);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: rgb(var(--tinta));
+  }
+  @supports (width: 1cqi) {
+    .hueco-de-cifra > .cifra {
+      font-size: min(calc(var(--talla) * var(--encoge, 1)), calc(100cqi / var(--letras, 1)));
+    }
+  }
+  /* Un navegador que no sabe medir el hueco: amarillo liso, que aunque asome se
+     lee igual. */
+  @supports not (width: 1cqi) {
+    .hueco-de-cifra > .cifra {
+      background-image: none;
+      -webkit-text-fill-color: currentcolor;
+    }
+  }
+  /* Lo que va dentro de un título con su propio color: una cifra en su pastilla,
+     una moneda en blanco, el título de lo elegido. */
+  .sin-oro,
+  :is(.btn-miel, .btn-oro, .btn-lechuga, .opcion-puesta, .segmento-puesto, .puesta)
+    :is(.display-m, .titulo-seccion, .titulo-ficha, .letra-oro) {
+    background-image: none;
+    color: inherit;
+    -webkit-text-fill-color: currentcolor;
   }
 
   /* ============================================================
@@ -245,18 +412,19 @@ body, #root { overflow-x: clip; }
    * Cinco reglas que explican todo lo de abajo:
    *
    * 1. AMARILLO, el del logo (#E29A2E) y plano: lo que se puede HACER. Todo
-   *    botón que hace avanzar lleva ese color y ningún otro.
-   * 2. DORADO (#FFC53A), el mismo más encendido: lo ELEGIDO. La pestaña puesta,
-   *    el filtro marcado, el paso en que va algo, y el botón que acompaña a uno
-   *    amarillo.
+   *    botón que hace avanzar lleva ese color y ningún otro. Nunca es el fondo
+   *    de un texto: ahí va el oscuro.
+   * 2. DORADO (#FFC53A), el mismo más encendido: lo ELEGIDO —la pestaña puesta,
+   *    el filtro marcado, el paso en que va algo—, el botón que acompaña a uno
+   *    amarillo y, con luz, los TÍTULOS y las cifras. Su descripción, en blanco.
    * 3. VERDE LECHUGA (#A9C84E): un solo botón, el de ver lo que te entregaron.
    *    Nada más lo lleva.
-   * 4. NEGRO: los bloques enteros que no son amarillos, y lo que ya se cobró. El
-   *    GRAFITO, la segunda opción, las tarjetas y las etiquetas. El teja es una
-   *    disputa o algo que se deshace; el violeta y el azul, solo las marcas de
-   *    Monad y de Base.
+   * 4. OSCURO: un solo color para todos los cuadros (#272219), sobre el suelo
+   *    casi negro de la página. Lo que va dentro se aclara (una opción) o se
+   *    hunde (`pozo`). El teja es una disputa o algo que se deshace; el violeta
+   *    y el azul, solo las marcas de Monad y de Base.
    * 5. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
-   *    hunde (`pozo`), no se enmarca otra vez.
+   *    hunde, no se enmarca otra vez.
    *
    * El blanco es para la letra, los dibujos y las gráficas: ningún fondo ni
    * botón lo lleva.
@@ -269,28 +437,17 @@ body, #root { overflow-x: clip; }
   .tarjeta-terra,
   .tarjeta-oliva,
   .tarjeta-hueco {
-    --tinta: 246 242 235;
-    --tinta-2: 207 199 186;
-    --tinta-3: 163 153 140;
     border-radius: 24px;
     border: 2px solid transparent;
     color: rgb(var(--tinta));
   }
   .tarjeta {
-    background-color: var(--fondo-tarjeta, #1e1a15);
-  }
-  /* En las franjas un punto más claras, la tarjeta y lo que lleva dentro suben
-     otro: con el mismo color de siempre se confundían con el fondo. */
-  section.bg-cream {
-    --fondo-tarjeta: #272219;
-    --fondo-tarjeta-viva: #332c21;
-    --fondo-opcion: #362f25;
-    --fondo-opcion-viva: #453c30;
+    background-color: #272219;
   }
   /* La que te toca a ti, o la que manda en un grupo. */
   .tarjeta-miel {
     border-color: #e29a2e;
-    background-color: #2b2113;
+    background-color: #272219;
   }
   .tarjeta-terra {
     border-color: #d0704a;
@@ -298,7 +455,7 @@ body, #root { overflow-x: clip; }
   }
   .tarjeta-oliva {
     border-color: #4a4135;
-    background-color: #070605;
+    background-color: #1e1a15;
   }
   /* Un sitio por llenar: no hay nada todavía, o falta algo por elegir. */
   .tarjeta-hueco {
@@ -314,60 +471,18 @@ body, #root { overflow-x: clip; }
       transform 200ms ease;
   }
   .tarjeta.tarjeta-viva:hover {
-    background-color: var(--fondo-tarjeta-viva, #29231b);
+    background-color: #332c21;
   }
-  /* Una superficie entera en un color del logo. El texto de dentro se oscurece
-     solo, porque las tintas son variables. */
   /* Con el fondo de celdas: la página hace de suelo y las celdas van justo
      encima de él. */
   .con-ambiente {
     isolation: isolate;
     background-color: #12100d;
   }
-  .sobre-miel {
-    --tinta: 23 17 10;
-    --tinta-2: 54 37 9;
-    --tinta-3: 74 51 12;
-    background-color: #e29a2e;
-    color: rgb(var(--tinta));
-  }
-  /* Un bloque en negro: la cabecera de una tarjeta o, con su canto, uno suelto. */
-  .sobre-negro,
-  .bloque-negro {
-    background-color: #070605;
-    color: rgb(var(--tinta));
-  }
-  .bloque-negro {
-    box-shadow: inset 0 0 0 2px #3a3126;
-  }
-  .tarjeta.tarjeta-viva.sobre-miel:hover {
-    background-color: #ecaa42;
-  }
-  .tarjeta.tarjeta-viva.bloque-negro:hover {
-    background-color: #100d0a;
-    box-shadow: inset 0 0 0 2px #e29a2e;
-  }
-  .sobre-miel .text-honey {
-    color: #17110a;
-  }
-  /* Lo oscuro que va dentro de lo claro recupera su amarillo. */
-  .sobre-miel .tarjeta .text-honey {
-    color: #e29a2e;
-  }
-  /* La estrella que falta: apagada sobre lo oscuro y un tono más del mismo color
-     sobre lo claro, donde el gris oscuro parecía una estrella más. */
+  /* La estrella que falta, apagada. */
   .estrella-vacia {
     color: #332c23;
-    fill: #463d31;
-  }
-  .sobre-miel .estrella-vacia {
-    fill: #c07e1c;
-  }
-  .sobre-miel .tarjeta .estrella-vacia {
-    fill: #463d31;
-  }
-  .sobre-miel :focus-visible {
-    outline-color: #17110a;
+    fill: #51473a;
   }
   /* Un recuadro DENTRO de una tarjeta. */
   .pozo {
@@ -524,14 +639,6 @@ body, #root { overflow-x: clip; }
   .btn-peligro-linea:hover {
     background-color: #653321;
   }
-  /* Sobre una superficie clara, la segunda opción es negra: el grafito parecía
-     apagado. */
-  .sobre-miel .btn-linea:not(.tarjeta *) {
-    background-color: #17130e;
-  }
-  .sobre-miel .btn-linea:not(.tarjeta *):hover {
-    background-color: #3a3126;
-  }
   /* Apagado de verdad: ni miel desteñida ni texto que no se lee. */
   .btn-miel:disabled,
   .btn-miel[aria-disabled='true'],
@@ -609,7 +716,7 @@ body, #root { overflow-x: clip; }
   /* Una opción entre varias, y la elegida: dorada, con la letra negra. */
   .opcion {
     border: 2px solid transparent;
-    background-color: var(--fondo-opcion, #2a251e);
+    background-color: #362f25;
     color: #dcd5c9;
     transition:
       color 160ms ease,
@@ -617,7 +724,7 @@ body, #root { overflow-x: clip; }
   }
   .opcion:hover {
     color: #f6f2eb;
-    background-color: var(--fondo-opcion-viva, #3b3329);
+    background-color: #453c30;
   }
   .opcion-puesta,
   .opcion-puesta:hover,
@@ -639,6 +746,34 @@ body, #root { overflow-x: clip; }
   .segmento-puesto .text-honey,
   .puesta .text-honey {
     color: #17110a;
+  }
+
+  /* Lo elegido que además lleva su explicación (un nivel de precio, cómo se
+     manda un trato): oscuro, con el canto dorado. El dorado entero es para una
+     palabra suelta, nunca el fondo de un texto. */
+  .ficha-elegida,
+  .ficha-elegida:hover {
+    border: 2px solid #ffc53a;
+    background-color: #3a3022;
+    color: #f6f2eb;
+  }
+  /* El renglón elegido de una lista de enlaces: el menú del teléfono y el índice
+     de una página larga. Tampoco es un botón: oscuro, letra dorada y su marca. */
+  .renglon-elegido,
+  .renglon-elegido:hover {
+    position: relative;
+    background-color: #362f25;
+    color: #ffc53a;
+  }
+  .renglon-elegido::before {
+    content: '';
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    inset-inline-start: 0.375rem;
+    width: 3px;
+    border-radius: 3px;
+    background-color: #ffc53a;
   }
 
   /* La barra de repartir (`piezas/Deslizador`). Se dibuja entera porque la del
@@ -686,20 +821,41 @@ body, #root { overflow-x: clip; }
     box-sizing: border-box;
   }
 
-  /* Un dibujo en la esquina de un bloque. Va después del texto y en su propio
-     hueco: suelto encima, bastaba una tableta o un idioma de palabras largas
-     para que pisara las letras. Se sale un poco por el borde (`--fuera`). */
-  .esquina {
-    --p: 1.25rem;
-    padding: var(--p);
+  /* Un bloque grande con su dibujo: detrás, unas celdas macizas un punto más
+     claras que el fondo. */
+  .celdas-en-la-esquina {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 738 601'%3E%3Cpath d='M525.0 357.8 L496.5 407.2 L439.5 407.2 L411.0 357.8 L439.5 308.4 L496.5 308.4ZM327.0 243.5 L298.5 292.8 L241.5 292.8 L213.0 243.5 L241.5 194.1 L298.5 194.1ZM426.0 186.3 L397.5 235.7 L340.5 235.7 L312.0 186.3 L340.5 137.0 L397.5 137.0ZM624.0 414.9 L595.5 464.3 L538.5 464.3 L510.0 414.9 L538.5 365.6 L595.5 365.6ZM228.0 186.3 L199.5 235.7 L142.5 235.7 L114.0 186.3 L142.5 137.0 L199.5 137.0ZM426.0 72.0 L397.5 121.4 L340.5 121.4 L312.0 72.0 L340.5 22.6 L397.5 22.6ZM624.0 186.3 L595.5 235.7 L538.5 235.7 L510.0 186.3 L538.5 137.0 L595.5 137.0ZM525.0 472.1 L496.5 521.5 L439.5 521.5 L411.0 472.1 L439.5 422.7 L496.5 422.7ZM525.0 129.2 L496.5 178.5 L439.5 178.5 L411.0 129.2 L439.5 79.8 L496.5 79.8ZM327.0 472.1 L298.5 521.5 L241.5 521.5 L213.0 472.1 L241.5 422.7 L298.5 422.7ZM228.0 300.6 L199.5 350.0 L142.5 350.0 L114.0 300.6 L142.5 251.3 L199.5 251.3ZM723.0 243.5 L694.5 292.8 L637.5 292.8 L609.0 243.5 L637.5 194.1 L694.5 194.1ZM129.0 357.8 L100.5 407.2 L43.5 407.2 L15.0 357.8 L43.5 308.4 L100.5 308.4ZM624.0 72.0 L595.5 121.4 L538.5 121.4 L510.0 72.0 L538.5 22.6 L595.5 22.6ZM228.0 529.3 L199.5 578.6 L142.5 578.6 L114.0 529.3 L142.5 479.9 L199.5 479.9Z' fill='%232D271D' stroke='%232D271D' stroke-width='8' stroke-linejoin='round'/%3E%3Cpath d='M426.0 300.6 L397.5 350.0 L340.5 350.0 L312.0 300.6 L340.5 251.3 L397.5 251.3ZM426.0 414.9 L397.5 464.3 L340.5 464.3 L312.0 414.9 L340.5 365.6 L397.5 365.6ZM525.0 243.5 L496.5 292.8 L439.5 292.8 L411.0 243.5 L439.5 194.1 L496.5 194.1ZM327.0 357.8 L298.5 407.2 L241.5 407.2 L213.0 357.8 L241.5 308.4 L298.5 308.4ZM228.0 414.9 L199.5 464.3 L142.5 464.3 L114.0 414.9 L142.5 365.6 L199.5 365.6ZM624.0 300.6 L595.5 350.0 L538.5 350.0 L510.0 300.6 L538.5 251.3 L595.5 251.3Z' fill='%23352E23' stroke='%23352E23' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: var(--celdas, right -130px bottom -120px);
+    background-size: 600px auto;
   }
-  .esquina-dibujo {
-    position: static;
-    flex-shrink: 0;
-    align-self: flex-end;
-    margin-top: auto;
-    margin-bottom: calc(-1 * (var(--p) + var(--fuera, 0.75rem)));
-    margin-inline-end: calc(-1 * (var(--p) + var(--fuera-lado, var(--fuera, 0.75rem))));
+  [dir='rtl'] .celdas-en-la-esquina {
+    background-position: var(--celdas-rtl, left -130px bottom -120px);
+  }
+  .celdas-arriba {
+    --celdas: right -120px top -110px;
+    --celdas-rtl: left -120px top -110px;
+  }
+  .celdas-al-centro {
+    --celdas: center;
+    --celdas-rtl: center;
+  }
+  @media (max-width: 639px) {
+    .celdas-en-la-esquina,
+    [dir='rtl'] .celdas-en-la-esquina {
+      background-size: 440px auto;
+    }
+  }
+  .celdas-del-podio,
+  [dir='rtl'] .celdas-del-podio {
+    --celdas: right -70px top -86px;
+    --celdas-rtl: left -70px top -86px;
+    background-size: 430px auto;
+  }
+  /* Detrás de los teléfonos, el racimo entero: nunca más ancho que su caja. */
+  .celdas-al-centro,
+  [dir='rtl'] .celdas-al-centro {
+    background-size: contain;
   }
 
   /* La casilla de marcar. Grande y con el borde claro: la de los términos es la
@@ -732,7 +888,7 @@ body, #root { overflow-x: clip; }
     overflow-x: auto;
     border-radius: 999px;
     padding: 5px;
-    background-color: var(--fondo-opcion, #2a251e);
+    background-color: #362f25;
   }
   /* Una tira que se desliza de lado: sin la barra, que bajo unas pestañas
      parecía un segundo subrayado. */
@@ -785,10 +941,6 @@ body, #root { overflow-x: clip; }
     color: #dcd5c9;
     background-color: #332c23;
   }
-  .sobre-miel .chip {
-    color: #f6f2eb;
-    background-color: #17110a;
-  }
 
   /* El rótulo de un apartado: una etiqueta maciza con su celda del logo. */
   .rotulo {
@@ -803,6 +955,8 @@ body, #root { overflow-x: clip; }
     letter-spacing: 0.05em;
     line-height: 1.3;
     text-transform: uppercase;
+    /* Si no cabe en una línea, dos parecidas y no una palabra suelta debajo. */
+    text-wrap: balance;
     color: #f6f2eb;
     background-color: #2a251e;
   }
@@ -814,9 +968,6 @@ body, #root { overflow-x: clip; }
     background-color: #e29a2e;
     clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   }
-  .sobre-miel .rotulo {
-    background-color: #17130e;
-  }
 
   /* Un enlace dentro de un texto o al lado de un título. */
   .enlace {
@@ -826,9 +977,6 @@ body, #root { overflow-x: clip; }
   }
   .enlace:hover {
     color: #f6bf63;
-  }
-  .sobre-miel .enlace {
-    color: #17110a;
   }
 
   /* Lo que se está cargando: un brillo que cruza, no un latido. */
@@ -864,16 +1012,27 @@ body, #root { overflow-x: clip; }
   }
   .ambiente-pieza {
     position: absolute;
-    top: 2.75rem;
+    top: var(--pieza-arriba, 2.75rem);
     right: max(2.5rem, calc((100vw - 1280px) / 2 + 2.5rem));
-    width: min(23.5rem, 28vw);
+    width: var(--pieza, min(23.5rem, 28vw));
     height: auto;
     animation: posarse 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
   /* En una tableta tumbada cabe al lado, más pequeña. */
   @media (max-width: 1099px) {
     .ambiente-pieza {
-      width: 23vw;
+      width: var(--pieza, 23vw);
+    }
+  }
+  /* Con una columna de tarjetas debajo, el dibujo cabe entero en la cabecera:
+     lo que venga después nunca lo tapa. */
+  .cabecera-con-columna {
+    --pieza: min(18rem, 22vw);
+    --pieza-arriba: 1.75rem;
+  }
+  @media (min-width: 1000px) {
+    .alto-de-la-pieza {
+      min-height: calc(min(18rem, 22vw) + 3rem);
     }
   }
   /* Donde el título pide todo el ancho, la pieza va encima, en su franja. */
@@ -1053,42 +1212,56 @@ body, #root { overflow-x: clip; }
 }
 
 /* Las letras. Delante va siempre la de la marca y detrás, la de cada escritura:
-   Inter y Space Grotesk no tienen devanagari, árabe ni bengalí, así que solo
-   ponen los nombres, las cifras y «Panal», que antes salían en otra letra (en
-   urdu, hasta con serifas). Space Grotesk tampoco tiene cirílico: los títulos
-   en ruso van en Inter. `font-sans`, `font-display` y `font-mono` leen de
-   aquí: ver `fontFamily` en tailwind.config.js. */
+   Inter no tiene devanagari, árabe ni bengalí, así que solo pone los nombres, las
+   cifras y «Panal», que antes salían en otra letra (en urdu, hasta con serifas).
+   Los títulos llevan la de la portada, Rubik, que trae también el cirílico y el
+   árabe; para el hindi y el bengalí, sus parientes gruesas. `font-sans`,
+   `font-display` y `font-mono` leen de aquí: ver `fontFamily` en
+   tailwind.config.js. */
 :root {
   --letra-texto: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --letra-titulo: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --letra-titulo: 'Rubik', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 /* En chino el texto corrido va al revés: Inter le quitaría las comillas y las
    rayas, que allí ocupan el ancho de una letra. */
 :root:lang(zh) {
   --letra-texto: 'Noto Sans SC', 'Inter', system-ui, sans-serif;
-  --letra-titulo: 'Space Grotesk', 'Noto Sans SC', system-ui, sans-serif;
+  --letra-titulo: 'Rubik', 'Noto Sans SC', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
 }
 :root:lang(hi) {
   --letra-texto: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
-  --letra-titulo: 'Space Grotesk', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --letra-titulo: 'Rubik', 'Baloo 2', 'Noto Sans Devanagari', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Devanagari', ui-monospace, monospace;
 }
 :root:lang(bn) {
   --letra-texto: 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
-  --letra-titulo: 'Space Grotesk', 'Noto Sans Bengali', system-ui, sans-serif;
+  --letra-titulo: 'Rubik', 'Baloo Da 2', 'Noto Sans Bengali', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Bengali', ui-monospace, monospace;
 }
 :root:lang(ar) {
   --letra-texto: 'Inter', 'Noto Sans Arabic', system-ui, sans-serif;
-  --letra-titulo: 'Space Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-titulo: 'Rubik', 'Noto Sans Arabic', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Arabic', ui-monospace, monospace;
 }
+/* Rubik escribiría el urdu como el árabe. Las cifras, en Inter. */
 :root:lang(ur) {
   --letra-texto: 'Inter', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
-  --letra-titulo: 'Space Grotesk', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-titulo: 'Inter', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
   --letra-codigo: 'JetBrains Mono', 'Noto Sans Arabic', ui-monospace, monospace;
+}
+/* El dorado de los títulos, donde los rabos de un renglón llegan al siguiente:
+   de arriba abajo del título entero, y con más aire para que no se corten. */
+:root:is(:lang(ar), :lang(hi), :lang(bn), :lang(ur)) {
+  --tramo: 100%;
+  --origen: border-box;
+  --sobre: 0.2em;
+  --bajo: 0.3em;
+}
+:root:lang(ur) {
+  --sobre: 0.4em;
+  --bajo: 0.55em;
 }
 /* El Nastaliq cuelga mucho por debajo del renglón: aire en todo el texto. El
    código no, que va en árabe normal y sus líneas tienen que cuadrar. */
@@ -1124,15 +1297,16 @@ body, #root { overflow-x: clip; }
 /* El hindi y el bengalí, igual; y en chino cada letra llena su caja entera, sin
    el aire que dejan arriba y abajo las latinas. */
 :is(:lang(hi), :lang(bn), :lang(zh)) :is(.display-xl, .display-l, .titulo-pagina) {
-  line-height: 1.2;
+  --renglon: 1.2;
 }
 :is(:lang(hi), :lang(bn), :lang(zh), :lang(ar)) :is(h1, h2, h3, h4, .display-m, .titulo-seccion, .titulo-ficha):not(.display-xl, .display-l, .titulo-pagina) {
+  --renglon: 1.32;
   line-height: 1.32;
 }
 /* Todas estas unen las letras de cada palabra, o las pintan pegadas:
    apretarlas las monta y separarlas las parte. */
 :is(:lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(zh))
-  :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .rotulo, .eyebrow) {
+  :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .stat-number, .rotulo, .eyebrow) {
   letter-spacing: 0;
 }
 /* «Присоединяйтесь» es una sola palabra de quince letras: al tamaño de los
@@ -1175,7 +1349,7 @@ body, #root { overflow-x: clip; }
   /* La máscara que las apaga una a una recorta por la caja: que quepan los rabos. */
   margin: 0.55rem -0.1em 0;
   padding: 0.08em 0.1em 0.24em;
-  font-family: 'Rubik', 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  font-family: 'Rubik', 'Inter', system-ui, sans-serif;
   font-size: min(11.1vw, 5.25rem);
   font-weight: 900;
   line-height: 0.99;

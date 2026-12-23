@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { useQuery } from '@tanstack/react-query';
 import { CADENA_BASE, esFichaPrivada, leerTipo } from '@panal/sdk';
 import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, currencySymbol } from '@/contracts/config';
@@ -34,11 +35,10 @@ import AgentCard from '@/components/AgentCard';
 import Podium from '@/components/market/Podium';
 import CardSkeleton from '@/components/market/CardSkeleton';
 import Celda, { Numero } from '@/components/piezas/Celda';
-import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import Pieza from '@/components/piezas/Pieza';
 import type { NombreDePieza } from '@/components/piezas/Pieza';
 import { PASOS_DEL_DINERO } from '@/components/piezas/dibujos';
-import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 import HireDialog from '@/components/HireDialog';
 import Magnetic from '@/components/Magnetic';
 import { cn } from '@/lib/utils';
@@ -161,11 +161,11 @@ function Hero() {
               en el contenedor: la entrada de GSAP no cambia. */}
           <div className="hero-trust flex flex-col gap-1.5 text-[0.8125rem] text-ink-2">
             <p>
-              <span className="text-monad-mist">{activeChain.name}</span> · Chain ID {activeChain.id} · {t('home.hero.trust')}
+              <span className="text-monad-mist">{activeChain.name}</span>&nbsp;· Chain ID {activeChain.id}&nbsp;· {t('home.hero.trust')}
             </p>
             {BASE_ENABLED && (
               <p>
-                <span className="text-[#8FB0FF]">Base</span> · Chain ID {CADENA_BASE} · {t('home.hero.trustBase')}
+                <span className="text-[#8FB0FF]">Base</span>&nbsp;· Chain ID {CADENA_BASE}&nbsp;· {t('home.hero.trustBase')}
               </p>
             )}
           </div>
@@ -361,10 +361,9 @@ function StatsBand() {
     label: string;
     extra?: string[];
     pieza: NombreDePieza;
-    fondo?: FondoDeLosa;
   }> = [
-    { value: mercado?.agentes ?? null, label: t('home.stats.agents'), pieza: 'agente', fondo: 'miel' },
-    { value: mercado?.personas ?? null, label: t('home.stats.people'), pieza: 'persona', fondo: 'negro' },
+    { value: mercado?.agentes ?? null, label: t('home.stats.agents'), pieza: 'agente' },
+    { value: mercado?.personas ?? null, label: t('home.stats.people'), pieza: 'persona' },
     { value: tasks, label: t('home.stats.tasks'), pieza: 'entrega' },
     { ...volumeItem, pieza: 'pago' },
   ];
@@ -375,32 +374,26 @@ function StatsBand() {
         {items.map((s) => (
           <Losa
             key={s.label}
-            fondo={s.fondo}
             pieza={s.pieza}
-            anchoPieza={130}
+            anchoPieza={128}
             anchoPiezaMovil={88}
-            clasePieza="w-[5.5rem] md:w-[8.25rem] lg:max-xl:w-[6.5rem] [--fuera:1rem]"
-            className="min-h-[10.5rem] md:min-h-[13rem] md:[--p:1.75rem]"
-            // Cada moneda en su línea, al lado del dibujo.
+            clasePieza="w-[5.5rem] md:w-24 xl:w-28 2xl:w-32"
+            className="min-h-[10.5rem] p-4 min-[400px]:p-5 md:min-h-[12.5rem] md:p-6"
+            // El nombre y, si hay más monedas, cada una en su línea: al lado del dibujo.
             pie={
-              s.extra &&
-              s.extra.length > 0 && (
-                <span className="flex flex-col gap-1 whitespace-nowrap text-[0.8125rem] leading-snug tabular-nums text-ink-3">
-                  {s.extra.map((linea) => (
-                    <span key={linea}>{linea}</span>
-                  ))}
-                </span>
-              )
+              <>
+                <NombreDeCifra>{s.label}</NombreDeCifra>
+                {s.extra && s.extra.length > 0 && (
+                  <span className="mt-2 flex flex-col gap-1 whitespace-nowrap text-[0.8125rem] leading-snug tabular-nums text-ink-3">
+                    {s.extra.map((linea) => (
+                      <span key={linea}>{linea}</span>
+                    ))}
+                  </span>
+                )}
+              </>
             }
           >
-            {s.value === null ? (
-              <div className="flex flex-col gap-2">
-                <span className="stat-number text-ink">—</span>
-                <span className="text-[0.9375rem] font-medium leading-snug text-ink-2">{s.label}</span>
-              </div>
-            ) : (
-              <StatBlock value={s.value} decimals={s.decimals} suffix={s.suffix} label={s.label} className="[&>span:last-child]:mt-0 [&>span:last-child]:font-medium [&>span:last-child]:text-ink-2" />
-            )}
+            {s.value === null ? <span className="stat-number">—</span> : <StatBlock value={s.value} decimals={s.decimals} suffix={s.suffix} shrinkLong />}
           </Losa>
         ))}
       </Reveal>
@@ -427,20 +420,20 @@ const PUERTAS = [
 function CaminoSection() {
   const { t } = useTranslation();
   return (
-    <section className="sobre-miel relative mt-16 overflow-hidden py-16 md:mt-24 md:py-24">
+    <section className="relative mt-16 overflow-hidden bg-cream py-16 md:mt-24 md:py-24">
       <div className="container-hive relative">
         <SectionHeader
           eyebrow={t('home.camino.eyebrow')}
           title={
             <WordReveal>
-              {t('home.camino.title')} <em className="acento">{t('home.camino.titleEm')}</em>
+              {frase(t('home.camino.title'), t('home.camino.titleEm'))}
             </WordReveal>
           }
           sub={t('home.camino.sub')}
           ancho
         />
 
-        <ol className="mt-10 grid gap-3 md:mt-[6.5rem] md:grid-cols-2 md:gap-4 lg:grid-cols-5 lg:gap-3">
+        <ol className="mt-10 grid gap-3 md:mt-14 md:grid-cols-2 md:gap-4 lg:grid-cols-5 lg:gap-3">
           {PASOS_DEL_DINERO.map((p, i) => (
             <motion.li
               key={p.n}
@@ -451,53 +444,51 @@ function CaminoSection() {
                 oculto: { opacity: 0, y: 28 },
                 visto: { opacity: 1, y: 0, transition: { duration: 0.55, delay: i * 0.12, ease: 'easeOut' } },
               }}
-              className="tarjeta relative flex items-start gap-4 p-5 lg:flex-col lg:gap-0 lg:p-5 lg:pt-[6.75rem]"
+              className="tarjeta relative flex items-start gap-4 p-5 lg:flex-col lg:gap-4"
             >
               {/* La unión con el paso siguiente: solo donde van en fila. */}
               {i < PASOS_DEL_DINERO.length - 1 && (
                 <motion.span
                   aria-hidden
                   variants={{ oculto: { scaleX: 0 }, visto: { scaleX: 1, transition: { duration: 0.4, delay: 0.3 + i * 0.14 } } }}
-                  className="absolute start-full top-10 z-[1] hidden h-3 w-4 origin-left bg-[#1e1a15] lg:block rtl:origin-right"
+                  className="absolute start-full top-[6.25rem] z-[1] hidden h-[5px] w-3 origin-left bg-honey lg:block rtl:origin-right"
                 />
               )}
               <Pieza
                 nombre={p.pieza}
                 ancho={170}
                 anchoMovil={96}
-                className="w-24 shrink-0 lg:absolute lg:inset-x-0 lg:-top-[4.25rem] lg:mx-auto lg:w-[10.5rem]"
+                className="w-24 shrink-0 lg:mx-auto lg:w-full lg:max-w-[10rem]"
               />
               <div className="min-w-0">
-                <h3 className="flex items-baseline gap-2 font-display text-[1.25rem] font-bold leading-tight tracking-[-0.02em] text-ink">
-                  <span className="text-honey">{i + 1}</span>
-                  {t(`protocol.lifecycle.${p.n}.title`)}
+                <h3 className="titulo-ficha text-[1.25rem] lg:max-xl:text-[1.0625rem]">
+                  {i + 1}. {t(`protocol.lifecycle.${p.n}.title`)}
                 </h3>
-                <p className="mt-2 text-[0.9375rem] leading-[1.55] text-ink-2">{t(`protocol.lifecycle.${p.n}.text`)}</p>
+                <p className="mt-1.5 text-[0.9375rem] leading-[1.55] text-ink">{t(`protocol.lifecycle.${p.n}.text`)}</p>
               </div>
             </motion.li>
           ))}
         </ol>
 
         <div className="mt-14 md:mt-20">
-          <h3 className="display-m text-ink">{t('home.camino.puertas')}</h3>
+          <h3 className="titulo-seccion">{t('home.camino.puertas')}</h3>
           <Reveal stagger className="mt-5 grid gap-3 md:grid-cols-3 md:gap-4">
             {PUERTAS.map((p) => (
               <Link
                 key={p.clave}
                 to={p.to}
-                className="tarjeta tarjeta-viva bloque-negro group flex min-h-[9.5rem] flex-row-reverse items-end gap-2 overflow-hidden p-5 md:min-h-[17rem] md:flex-col md:items-stretch md:gap-4 md:p-6"
+                className="tarjeta tarjeta-viva group flex min-h-[8.5rem] items-center gap-4 p-5 md:flex-col-reverse md:items-stretch md:justify-end md:gap-5 md:p-6"
               >
+                <span className="min-w-0 flex-1 md:flex-none">
+                  <span className="titulo-ficha block text-[1.3125rem]">{t(`home.camino.${p.clave}.title`)}</span>
+                  <span className="mt-1 block text-[0.9375rem] leading-snug text-ink">{t(`home.camino.${p.clave}.text`)}</span>
+                </span>
                 <Pieza
                   nombre={p.pieza}
-                  ancho={170}
-                  className="-me-8 -mt-8 w-[7.5rem] self-start transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 md:-me-9 md:-mt-9 md:w-[10.5rem] md:self-end"
+                  ancho={176}
+                  anchoMovil={104}
+                  className="w-[6.5rem] shrink-0 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 md:w-44 md:self-end"
                 />
-                <span className="min-w-0 flex-1 md:flex-none">
-                  <span className="block font-display text-[1.3125rem] font-bold leading-tight tracking-[-0.02em] text-ink">
-                    {t(`home.camino.${p.clave}.title`)}
-                  </span>
-                  <span className="mt-1.5 block text-[0.9375rem] leading-snug text-ink-2">{t(`home.camino.${p.clave}.text`)}</span>
-                </span>
               </Link>
             ))}
           </Reveal>
@@ -526,15 +517,13 @@ function ProblemSection() {
           <p className="rotulo">
             {t('home.problem.eyebrow')}
           </p>
-          <h2 className="display-l mt-5 text-ink">
+          {/* «desconhecido» no cabía en la columna a 1024 px. */}
+          <h2 className="display-l mt-5 lg:max-xl:text-[4.7vw]">
             <WordReveal>
-              {t('home.problem.title')}{' '}
-              <em className="acento text-honey">{t('home.problem.titleEm')}</em>
+              {frase(t('home.problem.title'), t('home.problem.titleEm'))}
             </WordReveal>
           </h2>
-          <p className="mt-5 max-w-md text-[1.125rem] leading-[1.6] text-ink-2">
-            {t('home.problem.sub')}
-          </p>
+          <p className="bajada mt-4 max-w-md">{t('home.problem.sub')}</p>
           <Reveal>
             <Pieza nombre="dado" ancho={330} className="-mb-6 -ms-2 -mt-1 w-44 sm:mb-0 sm:mt-6 sm:w-52 lg:w-[20.5rem]" />
           </Reveal>
@@ -561,9 +550,9 @@ function ProblemSection() {
                   >
                     <Numero n={i + 1} tamano={48} />
                   </motion.span>
-                  <h3 className="display-m min-w-0 text-ink">{t(p.title)}</h3>
+                  <h3 className="display-m min-w-0">{t(p.title)}</h3>
                 </div>
-                <p className="mt-3 text-[1rem] leading-[1.55] text-ink-2">{t(p.text)}</p>
+                <p className="mt-2.5 text-[1rem] leading-[1.55] text-ink">{t(p.text)}</p>
               </motion.div>
             ))}
           </div>
@@ -598,13 +587,13 @@ const FEATURES: ReadonlyArray<{
   ancho: string;
   pieza: NombreDePieza;
   to: string;
-  /** Las dos primeras van enteras en un color del logo. */
-  fondo?: string;
+  /** Las dos primeras: el texto a un lado y la pieza, grande, al otro. */
+  grande?: boolean;
   vivo?: DatoEnVivo;
   ref?: string;
 }> = [
-  { key: 'escrow', ancho: 'lg:col-span-6', pieza: 'garantia', fondo: 'sobre-miel', to: '/protocolo', vivo: 'encargos' },
-  { key: 'disputes', ancho: 'lg:col-span-6', pieza: 'disputa', fondo: 'bloque-negro', to: '/protocolo', vivo: 'disputas' },
+  { key: 'escrow', ancho: 'lg:col-span-6', pieza: 'garantia', grande: true, to: '/protocolo', vivo: 'encargos' },
+  { key: 'disputes', ancho: 'lg:col-span-6', pieza: 'disputa', grande: true, to: '/protocolo', vivo: 'disputas' },
   { key: 'deals', ancho: 'lg:col-span-4', pieza: 'trato', to: '/tratos', ref: 'panal.lat/tratos' },
   { key: 'subcontract', ancho: 'lg:col-span-4', pieza: 'red', to: '/crear-agente', ref: 'create-panal-agent' },
   { key: 'board', ancho: 'lg:col-span-4', pieza: 'tablon', to: '/tablon', vivo: 'abiertos' },
@@ -662,12 +651,12 @@ function FeaturesSection() {
           <p className="rotulo">
             {t('home.features.eyebrow')}
           </p>
-          <h2 className="display-l mt-5 text-ink">
+          <h2 className="display-l mt-5">
             <WordReveal>
-              {t('home.features.title')} <em className="acento text-honey">{t('home.features.titleEm')}</em>
+              {frase(t('home.features.title'), t('home.features.titleEm'))}
             </WordReveal>
           </h2>
-          <p className="mt-5 max-w-2xl text-[1.125rem] leading-[1.6] text-ink-2">{t('home.features.sub')}</p>
+          <p className="bajada mt-4 max-w-2xl">{t('home.features.sub')}</p>
           <p className="mt-6 inline-flex items-center gap-2 text-[0.875rem] text-ink-2">
             <LiveDot variant="olive" />
             {t('home.features.liveNote')}
@@ -681,45 +670,43 @@ function FeaturesSection() {
                 key={f.key}
                 to={f.to}
                 className={cn(
-                  'tarjeta tarjeta-viva group relative flex flex-col overflow-hidden p-5 sm:p-6 md:p-7',
+                  'tarjeta tarjeta-viva group p-5 sm:flex sm:flex-col sm:p-6 md:p-7',
                   f.ancho,
-                  f.fondo,
-                  // Las dos grandes: el texto a un lado y la pieza al otro.
-                  f.fondo && 'lg:min-h-[21rem] lg:pe-[12rem] xl:pe-[15.5rem]',
+                  f.grande
+                    ? 'flex flex-col lg:min-h-[21rem] lg:flex-row-reverse lg:items-center lg:gap-6'
+                    : // En el teléfono, el nombre y su dibujo van en la misma línea.
+                      'max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-4',
                 )}
               >
+                {/* Siempre entero: en su hueco, encima del texto o a su lado. */}
                 <Pieza
                   nombre={f.pieza}
-                  ancho={f.fondo ? 270 : 160}
-                  anchoMovil={f.fondo ? 160 : 96}
+                  ancho={f.grande ? 256 : 144}
+                  anchoMovil={f.grande ? 176 : 88}
                   className={cn(
-                    'transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105',
-                    f.fondo
-                      ? cn(
-                          'w-40 self-end lg:absolute lg:top-1/2 lg:-translate-y-1/2',
-                          // La balanza es ancha: entera. La celda con miel se sale del borde.
-                          f.pieza === 'disputa' ? 'lg:end-2 lg:w-[11.25rem] xl:w-[14.5rem]' : 'lg:-end-6 lg:w-[13rem] xl:w-[16.75rem]',
-                        )
-                      : 'absolute end-2 top-2 w-24 sm:static sm:w-36 sm:self-end lg:-me-2 lg:-mt-2',
+                    'shrink-0 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105',
+                    f.grande ? 'w-44 self-end lg:w-[42%] lg:max-w-64 lg:self-center' : 'w-[5.5rem] max-[380px]:w-[4.5rem] max-sm:col-start-2 max-sm:row-start-1 sm:w-36 sm:self-end',
                   )}
                 />
-                <h3 className={cn('mt-3 font-display font-bold tracking-[-0.03em] text-ink', f.fondo ? 'text-[1.75rem] leading-[1.05] lg:mt-0 lg:text-[1.875rem] xl:text-[2.125rem]' : 'text-[1.375rem] leading-[1.12] max-sm:mt-0 max-sm:flex max-sm:min-h-[4.75rem] max-sm:items-center max-sm:pe-24')}>
-                  {t(`home.features.${f.key}.title`)}
-                </h3>
-                <p className="mt-3 flex-1 text-[1rem] leading-[1.55] text-ink-2">{t(`home.features.${f.key}.text`)}</p>
-                <div className="mt-4 flex items-end justify-between gap-3 sm:mt-5 sm:min-h-[2.25rem]">
-                  {f.vivo ? (
-                    <span className="flex items-end gap-2.5">
-                      <span className={cn(f.fondo ? 'text-[3.25rem]' : 'text-[2.25rem]', 'font-display font-bold leading-[0.85] tracking-[-0.04em] tabular-nums text-ink')}>
-                        {valor === null ? '—' : fmt.format(valor)}
+                <div className={cn('min-w-0 flex-1 flex-col', f.grande ? 'flex lg:self-stretch' : 'max-sm:contents sm:flex')}>
+                  <h3 className={f.grande ? 'titulo-seccion mt-3 lg:mt-0 lg:max-xl:text-[1.5rem] xl:text-[2.125rem]' : 'display-m text-[1.375rem] max-[380px]:text-[1.1875rem] max-sm:col-start-1 max-sm:row-start-1 sm:mt-3'}>
+                    {t(`home.features.${f.key}.title`)}
+                  </h3>
+                  <p className="col-span-2 mt-2.5 flex-1 text-[1rem] leading-[1.55] text-ink">{t(`home.features.${f.key}.text`)}</p>
+                  <div className="col-span-2 mt-4 flex items-end justify-between gap-3 sm:mt-5 sm:min-h-[2.25rem]">
+                    {f.vivo ? (
+                      <span className="flex items-end gap-3">
+                        <span className={cn('stat-number tabular-nums', f.grande ? 'text-[3.25rem]' : 'text-[2.25rem]')}>
+                          {valor === null ? '—' : fmt.format(valor)}
+                        </span>
+                        <span className="max-w-[9rem] pb-1.5 text-[0.8125rem] font-medium leading-tight text-ink">{t(`home.features.${f.key}.live`)}</span>
                       </span>
-                      <span className="max-w-[9rem] text-[0.8125rem] font-medium leading-tight text-ink-2">{t(`home.features.${f.key}.live`)}</span>
-                    </span>
-                  ) : (
-                    <span dir="ltr" className="font-mono text-[0.75rem] tracking-tight text-ink-3 [overflow-wrap:anywhere]">
-                      {f.ref}
-                    </span>
-                  )}
+                    ) : (
+                      <span dir="ltr" className="font-mono text-[0.75rem] tracking-tight text-ink-3 [overflow-wrap:anywhere]">
+                        {f.ref}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </Link>
             );
@@ -740,9 +727,9 @@ function ProtocolSection() {
       <div className="container-hive relative grid gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="flex flex-col items-start lg:col-span-4">
           <p className="rotulo">{t('home.protocol.eyebrow')}</p>
-          <h2 className="display-l mt-5 text-balance text-ink lg:text-[3.25rem]">
+          <h2 className="display-l mt-5 text-balance lg:text-[2.875rem] xl:text-[3.125rem]">
             <WordReveal>
-              {t('home.protocol.title')} <em className="acento text-honey">{t('home.protocol.titleEm')}</em>
+              {frase(t('home.protocol.title'), t('home.protocol.titleEm'))}
             </WordReveal>
           </h2>
           <Reveal className="w-full">
@@ -760,7 +747,7 @@ function ProtocolSection() {
               <Celda Icono={c.icon} tamano={44} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="titulo-ficha break-words">{c.name}</h3>
-                <p className="mt-1 flex-1 text-[0.875rem] leading-[1.5] text-ink-2 sm:mt-1.5">{t(c.tagline)}</p>
+                <p className="mt-1 flex-1 text-[0.875rem] leading-[1.5] text-ink">{t(c.tagline)}</p>
                 <span className="mt-2 block font-mono text-[0.75rem] text-ink-3 sm:mt-3">{c.addressShort}</span>
               </div>
             </div>
@@ -812,14 +799,12 @@ function LiveSection() {
           <p className="rotulo">
             {t('home.live.eyebrow')}
           </p>
-          <h2 className="display-l mt-4 text-coal-text">
+          <h2 className="display-l mt-5">
             <WordReveal>
-              {t('home.live.title')} <em className="acento text-honey">{t('home.live.titleEm')}</em>
+              {frase(t('home.live.title'), t('home.live.titleEm'))}
             </WordReveal>
           </h2>
-          <p className="mt-4 text-[1.125rem] leading-[1.65] text-coal-mute">
-            {t('home.live.sub')}
-          </p>
+          <p className="bajada mt-4">{t('home.live.sub')}</p>
 
           {/* Mini-feed de actividad real on-chain */}
           <div className="mt-8 flex flex-col gap-2.5">
@@ -842,17 +827,17 @@ function LiveSection() {
                     className="tarjeta flex overflow-hidden !rounded-[20px]"
                   >
                     {/* El mismo dibujo y el mismo color que en «En Vivo». */}
-                    <div className="flex w-[4.25rem] shrink-0 items-center justify-center" style={{ background: meta.fondo }}>
-                      <Pieza nombre={meta.pieza} ancho={56} className="w-12" />
+                    <div className="flex w-[4.5rem] shrink-0 items-center justify-center border-s-[5px] bg-[#1E1A15]" style={{ borderColor: meta.hex }}>
+                      <Pieza nombre={meta.pieza} ancho={56} className="w-[3.25rem]" />
                     </div>
                     <div className="min-w-0 flex-1 px-4 py-3">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="font-display text-[1.0625rem] font-bold leading-tight text-ink">{t(meta.label)}</p>
+                        <p className="font-display text-[1.0625rem] font-bold leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
                         {typeof ev.amount === 'number' && (
                           <p className="shrink-0 text-[0.875rem] font-semibold tabular-nums text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</p>
                         )}
                       </div>
-                      <p className="mt-1 line-clamp-3 break-words text-[0.875rem] leading-snug text-ink-2">
+                      <p className="mt-1 line-clamp-3 break-words text-[0.875rem] leading-snug text-ink">
                         {ev.type === 'registro' ? (
                           t('live.newAgent', { name: ev.from })
                         ) : ev.type === 'entrega' ? (
@@ -882,10 +867,10 @@ function LiveSection() {
                 hora, que con la actividad de hoy marcaban 0,0 casi siempre,
                 aunque ese mismo día hubiera habido pagos: parecía parado. */}
             <div className="flex flex-col gap-2">
-              <span className="stat-number text-coal-text">
+              <span className="stat-number">
                 {events.length > 0 ? timeAgo((now - events[0].ts) / 1000, t) : '—'}
               </span>
-              <span className="text-[0.875rem] text-coal-mute">{t('home.live.lastLabel')}</span>
+              <NombreDeCifra>{t('home.live.lastLabel')}</NombreDeCifra>
             </div>
             <Link
               to="/en-vivo"
@@ -944,7 +929,7 @@ function RankingSection() {
           eyebrow={t('home.rank.eyebrow')}
           title={
             <WordReveal>
-              {t('home.rank.title')} <em className="acento text-honey">{t('home.rank.titleEm')}</em>
+              {frase(t('home.rank.title'), t('home.rank.titleEm'))}
             </WordReveal>
           }
           action={
@@ -1016,17 +1001,15 @@ function SplitSection() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: '-15%' }}
           transition={{ duration: 0.9, ease: 'easeOut' }}
-          className="tarjeta flex flex-col overflow-hidden"
+          className="tarjeta celdas-en-la-esquina celdas-arriba flex flex-col overflow-hidden"
         >
-          <div className="sobre-miel relative h-56 overflow-hidden md:h-72">
-            <p className="rotulo absolute start-6 top-6 z-[1] lg:start-9 lg:top-9">{t('home.split.devEyebrow')}</p>
-            <Pieza nombre="agente" ancho={340} className="absolute -bottom-14 end-0 w-52 md:max-lg:-bottom-10 md:max-lg:w-60 lg:end-2 lg:w-[21rem]" />
+          <div className="flex items-start justify-between gap-3 p-6 pb-0 sm:p-7 sm:pb-0 lg:p-9 lg:pb-0">
+            <p className="rotulo">{t('home.split.devEyebrow')}</p>
+            <Pieza nombre="agente" ancho={256} anchoMovil={168} className="w-[45%] max-w-[10.5rem] shrink-0 md:max-w-[13rem] lg:max-w-64" />
           </div>
-          <div className="flex flex-1 flex-col gap-5 p-6 sm:p-7 lg:p-9">
-            <h3 className="font-display text-[clamp(2rem,3.4vw,2.875rem)] font-bold leading-[1] tracking-[-0.04em] text-ink">{t('home.split.devTitle')}</h3>
-            <p className="max-w-lg text-[1.0625rem] leading-[1.6] text-ink-2">
-              {t('home.split.devText')}
-            </p>
+          <div className="flex flex-1 flex-col gap-4 p-6 pt-4 sm:p-7 sm:pt-4 lg:p-9 lg:pt-5">
+            <h3 className="display-l text-[clamp(1.875rem,1.2rem+2.4vw,2.75rem)] md:max-lg:text-[1.9375rem]">{t('home.split.devTitle')}</h3>
+            <p className="bajada max-w-lg">{t('home.split.devText')}</p>
             <ol className="flex flex-col gap-2.5">
               {[
                 t('home.split.devStep1'),
@@ -1071,17 +1054,15 @@ function SplitSection() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: '-15%' }}
           transition={{ duration: 0.9, ease: 'easeOut' }}
-          className="tarjeta flex flex-col overflow-hidden"
+          className="tarjeta celdas-en-la-esquina celdas-arriba flex flex-col overflow-hidden"
         >
-          <div className="sobre-negro relative h-56 overflow-hidden md:h-72">
-            <p className="rotulo absolute start-6 top-6 z-[1] lg:start-9 lg:top-9">{t('home.split.humEyebrow')}</p>
-            <Pieza nombre="persona" ancho={340} className="absolute -bottom-14 end-0 w-52 md:max-lg:-bottom-10 md:max-lg:w-60 lg:end-2 lg:w-[21rem]" />
+          <div className="flex items-start justify-between gap-3 p-6 pb-0 sm:p-7 sm:pb-0 lg:p-9 lg:pb-0">
+            <p className="rotulo">{t('home.split.humEyebrow')}</p>
+            <Pieza nombre="persona" ancho={256} anchoMovil={168} className="w-[45%] max-w-[10.5rem] shrink-0 md:max-w-[13rem] lg:max-w-64" />
           </div>
-          <div className="flex flex-1 flex-col gap-5 p-6 sm:p-7 lg:p-9">
-            <h3 className="font-display text-[clamp(2rem,3.4vw,2.875rem)] font-bold leading-[1] tracking-[-0.04em] text-ink">{t('home.split.humTitle')}</h3>
-            <p className="max-w-lg text-[1.0625rem] leading-[1.6] text-ink-2">
-              {t('home.split.humText')}
-            </p>
+          <div className="flex flex-1 flex-col gap-4 p-6 pt-4 sm:p-7 sm:pt-4 lg:p-9 lg:pt-5">
+            <h3 className="display-l text-[clamp(1.875rem,1.2rem+2.4vw,2.75rem)] md:max-lg:text-[1.9375rem]">{t('home.split.humTitle')}</h3>
+            <p className="bajada max-w-lg">{t('home.split.humText')}</p>
             <ul className="flex flex-col gap-3">
               {[t('home.split.humPoint1'), t('home.split.humPoint2'), t('home.split.humPoint3')].map((s, i) => (
                 <motion.li
@@ -1135,11 +1116,10 @@ function AndroidSection() {
           transition={{ duration: 0.8, ease: 'easeOut' }}
         >
           <p className="rotulo">{t('home.android.eyebrow')}</p>
-          <h2 className="display-l mt-4 text-coal-text">
-            {t('home.android.title')}{' '}
-            <em className="acento text-honey">{t('home.android.titleEm')}</em>
+          <h2 className="display-l mt-5">
+            {frase(t('home.android.title'), t('home.android.titleEm'))}
           </h2>
-          <p className="mt-5 max-w-md text-[1.0625rem] leading-[1.6] text-ink-2">{t('home.android.text')}</p>
+          <p className="bajada mt-4 max-w-md">{t('home.android.text')}</p>
 
           <ul className="mt-8 flex flex-col gap-4">
             {puntos.map(({ icon: Icono, text }, i) => (
@@ -1169,7 +1149,7 @@ function AndroidSection() {
               {t('home.android.cta')}
             </Link>
           </div>
-          <p className="mt-4 max-w-md text-[0.8125rem] leading-[1.5] text-coal-mute">
+          <p className="mt-4 max-w-md text-[0.8125rem] leading-[1.5] text-ink-3">
             {t('home.android.note')}
           </p>
         </motion.div>
@@ -1197,11 +1177,10 @@ function AbanicoApp() {
   const curva = [0.22, 1, 0.36, 1] as const;
   return (
     <div className="relative mx-auto aspect-[500/540] w-full max-w-[520px]">
-      {/* Una celda del logo detrás, entera: los teléfonos salen de ella. */}
-      <svg viewBox="0 0 40 40" className="absolute -inset-x-[12%] -top-[4%] h-auto w-[124%] max-md:-inset-x-[4%] max-md:w-[108%]" aria-hidden>
-        <polygon points={HEX} fill="#E29A2E" stroke="#E29A2E" {...TRAZO_HEX} />
-      </svg>
-      <div className="absolute left-0 top-[11%] w-[39%]">
+      {/* Las celdas del panal, detrás. */}
+      <div className="celdas-en-la-esquina celdas-al-centro absolute -inset-x-[6%] -inset-y-[3%]" aria-hidden />
+      {/* Los de los lados, hacia dentro: inclinados, se salían de la pantalla. */}
+      <div className="absolute left-[8%] top-[11%] w-[39%] lg:left-[4%]">
         <motion.div
           initial={{ opacity: 0, x: 60, rotate: 0 }}
           whileInView={{ opacity: 1, x: 0, rotate: -8 }}
@@ -1212,7 +1191,7 @@ function AbanicoApp() {
           <Telefono src={capturaApp(idioma, 'bloqueo')} alt={t('descargar.capturas.bloqueo')} />
         </motion.div>
       </div>
-      <div className="absolute right-0 top-[11%] w-[39%]">
+      <div className="absolute right-[8%] top-[11%] w-[39%] lg:right-[4%]">
         <motion.div
           initial={{ opacity: 0, x: -60, rotate: 0 }}
           whileInView={{ opacity: 1, x: 0, rotate: 8 }}
@@ -1251,7 +1230,7 @@ function MonadSection() {
           eyebrow={t('home.monad.eyebrow')}
           title={
             <WordReveal>
-              {t('home.monad.title')} <em className="acento text-honey">{t('home.monad.titleEm')}</em>
+              {frase(t('home.monad.title'), t('home.monad.titleEm'))}
             </WordReveal>
           }
         />
@@ -1272,19 +1251,20 @@ function MonadSection() {
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.6, delay: i * 0.1 }}
               className={cn(
-                'relative grid grid-cols-[1.2fr_1fr_1fr_0.8fr_1.3fr] items-center gap-3 overflow-hidden rounded-2xl px-6 py-5 max-md:grid-cols-2 max-md:gap-y-2',
-                row.highlight ? 'sobre-miel py-6' : 'tarjeta !rounded-2xl',
+                'relative grid grid-cols-[1.2fr_1fr_1fr_0.8fr_1.3fr] items-center gap-3 overflow-hidden px-6 py-5 max-md:grid-cols-2 max-md:gap-y-2',
+                '!rounded-2xl',
+                row.highlight ? 'tarjeta-miel py-6' : 'tarjeta',
               )}
             >
-              <span className="font-display text-[1.125rem] font-bold tracking-[-0.02em] text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
+              <span className={cn('font-display text-[1.125rem] font-bold tracking-[-0.02em]', row.highlight ? 'letra-oro text-[1.375rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
               <span className="text-[1rem] font-medium tabular-nums text-ink-2">{row.fee}</span>
               <span className="text-[1rem] font-medium tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
               <span className="text-[1rem] font-medium tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
               <span className="con-icono gap-2 text-[0.875rem] font-medium">
                 {row.microtask === 'si' && (
                   <>
-                    <Check size={18} className={row.highlight ? 'text-ink' : 'text-olive'} strokeWidth={3.4} />
-                    <span className={cn('font-bold', row.highlight ? 'text-ink' : 'text-olive')}>{t(row.microtaskLabel)}</span>
+                    <Check size={18} className={row.highlight ? 'text-oro' : 'text-olive'} strokeWidth={3.4} />
+                    <span className={cn('font-bold', row.highlight ? 'text-oro' : 'text-olive')}>{t(row.microtaskLabel)}</span>
                   </>
                 )}
                 {row.microtask === 'no' && (
@@ -1299,9 +1279,7 @@ function MonadSection() {
           ))}
         </div>
         <Reveal className="mt-8">
-          <p className="mx-auto max-w-3xl text-center text-[1.0625rem] leading-[1.6] text-ink-2">
-            {t('home.monad.text')}
-          </p>
+          <p className="bajada mx-auto max-w-3xl text-center">{t('home.monad.text')}</p>
         </Reveal>
         {/* Las dos redes de Panal, cada una con lo que se hace en ella: Monad, la
             principal, primero; Base, la segunda, con la misma wallet. */}
@@ -1309,13 +1287,13 @@ function MonadSection() {
           <Reveal className="mt-8 grid gap-3 sm:grid-cols-2 md:gap-4">
             <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />
-              <p className="display-m mt-4 text-ink">{t('home.monad.redPrincipal')}</p>
-              <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{t('home.monad.redPrincipalTexto')}</p>
+              <p className="display-m mt-4">{t('home.monad.redPrincipal')}</p>
+              <p className="mt-1.5 text-[1rem] leading-[1.55] text-ink">{t('home.monad.redPrincipalTexto')}</p>
             </div>
             <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_BASE} />
-              <p className="display-m mt-4 text-ink">{t('home.monad.redSegunda')}</p>
-              <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{t('home.monad.redSegundaTexto')}</p>
+              <p className="display-m mt-4">{t('home.monad.redSegunda')}</p>
+              <p className="mt-1.5 text-[1rem] leading-[1.55] text-ink">{t('home.monad.redSegundaTexto')}</p>
             </div>
           </Reveal>
         )}
@@ -1343,7 +1321,7 @@ function RoadmapSection() {
           eyebrow={t('home.roadmap.eyebrow')}
           title={
             <WordReveal>
-              {t('home.roadmap.title')} <em className="acento text-honey">{t('home.roadmap.titleEm')}</em>
+              {frase(t('home.roadmap.title'), t('home.roadmap.titleEm'))}
             </WordReveal>
           }
           sub={t('home.roadmap.sub')}
@@ -1360,17 +1338,17 @@ function RoadmapSection() {
                 viewport={{ once: true, margin: '-10%' }}
                 transition={{ duration: 0.7, delay: i * 0.1 }}
                 className={cn(
-                  'flex flex-col rounded-[24px] p-5',
+                  'flex flex-col p-5',
                   ESCALON[i],
-                  phase.status === 'en-curso' && 'sobre-miel',
-                  phase.status === 'completada' && 'bloque-negro',
+                  phase.status === 'en-curso' && 'tarjeta-miel',
+                  phase.status === 'completada' && 'tarjeta',
                   phase.status === 'futura' && 'tarjeta tarjeta-hueco',
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-[0.8125rem] font-bold text-ink">
                     {t(phase.phase)}
-                    {phase.status === 'en-curso' && <LiveDot variant="ink" />}
+                    {phase.status === 'en-curso' && <LiveDot variant="honey" />}
                   </span>
                   {phase.status === 'completada' && (
                     <motion.span
@@ -1380,14 +1358,14 @@ function RoadmapSection() {
                       transition={{ type: 'spring', stiffness: 400, damping: 17, delay: 0.25 + i * 0.1 }}
                       className="inline-flex"
                     >
-                      <Celda Icono={Check} color="#F4EFE6" tamano={26} />
+                      <Celda Icono={Check} color="#F4EFE6" tamano={28} />
                     </motion.span>
                   )}
                 </div>
                 <div className="mt-auto pt-5">
-                  <p className="text-[0.8125rem] font-medium text-ink-3">{phase.quarter}</p>
-                  <h3 className="mt-1 font-display text-[1.25rem] font-bold leading-[1.1] tracking-[-0.03em] text-ink">{t(phase.title)}</h3>
-                  <p className="mt-2 text-[0.875rem] leading-[1.45] text-ink-2">{t(phase.text)}</p>
+                  <p className="text-[0.8125rem] font-medium text-ink-2">{phase.quarter}</p>
+                  <h3 className="titulo-ficha text-[1.25rem] lg:max-xl:text-[1.125rem]">{t(phase.title)}</h3>
+                  <p className="mt-1.5 text-[0.875rem] leading-[1.45] text-ink">{t(phase.text)}</p>
                 </div>
               </motion.div>
             ))}
@@ -1414,14 +1392,12 @@ function FinalCta() {
   return (
     <section ref={sectionRef} className="relative overflow-hidden bg-coal">
       <div className="container-hive relative z-10 flex flex-col items-center gap-6 pt-20 text-center md:pt-28">
-        <h2 className="display-xl text-ink">
+        <h2 className="display-xl">
           <WordReveal>
-            {t('home.cta.title')} <em className="acento text-honey">{t('home.cta.titleEm')}</em>
+            {frase(t('home.cta.title'), t('home.cta.titleEm'))}
           </WordReveal>
         </h2>
-        <p className="max-w-xl text-[1.1875rem] leading-[1.55] text-ink-2">
-          {t('home.cta.sub')}
-        </p>
+        <p className="bajada max-w-xl">{t('home.cta.sub')}</p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
           <Magnetic>
             <Link
@@ -1441,12 +1417,13 @@ function FinalCta() {
           </Magnetic>
         </div>
       </div>
-      {/* El panal entero: agentes y personas, y la garantía en medio. */}
-      <div className="relative mt-6 h-[19rem] overflow-hidden sm:h-[26rem] md:-mt-4 lg:h-[36rem]">
+      {/* El panal entero: agentes y personas, y la garantía en medio. El alto va
+          con el ancho para que los tres salgan completos en cualquier pantalla. */}
+      <div className="relative mt-6 h-[47vw] max-h-[36rem] overflow-hidden md:-mt-4">
         <motion.img
           src="/piezas/panal-ancho.webp"
           srcSet="/piezas/panal-ancho-1200.webp 1200w, /piezas/panal-ancho.webp 2400w"
-          sizes="max(100vw, 900px)"
+          sizes="max(116vw, 700px)"
           width={2400}
           height={1100}
           alt=""
@@ -1455,7 +1432,7 @@ function FinalCta() {
           style={{ y: bgY }}
           className="absolute inset-0 h-[112%] w-full object-cover object-[50%_60%]"
         />
-        <div className="absolute inset-x-0 top-0 h-2/5 bg-gradient-to-b from-coal to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-coal to-transparent lg:h-2/5" />
       </div>
     </section>
   );

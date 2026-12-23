@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { ArrowUpRight } from 'lucide-react';
 import { publicClient } from '@/contracts/config';
 import { CIK, SOURCIFY } from '@/contracts/cik';
@@ -22,8 +23,9 @@ import Delegaciones from '@/components/cik/Delegaciones';
 import Politica from '@/components/cik/Politica';
 import Atestar from '@/components/cik/Atestar';
 import { mon } from '@/components/cik/comun';
+import Cifra from '@/components/piezas/Cifra';
 import Ambiente from '@/components/piezas/Ambiente';
-import Losa from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 
 export default function Cik() {
   useTituloDePagina('cik.metaTitle');
@@ -73,10 +75,10 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
   const { t, i18n } = useTranslation();
   const n = (v: number) => v.toLocaleString(i18n.language);
   const cifras = [
-    { valor: parametros ? n(parametros.clones) : '…', etiqueta: t('cik.hero.stats.clones'), fondo: 'miel', pieza: 'protocolo' },
-    { valor: parametros ? n(parametros.pesos) : '…', etiqueta: t('cik.hero.stats.pesos'), fondo: 'negro', pieza: 'red' },
-    { valor: parametros ? `${mon(parametros.minStake)} MON` : '…', etiqueta: t('cik.hero.stats.stake'), fondo: 'carbon', pieza: 'garantia' },
-    { valor: parametros ? `${Math.round(parametros.challengeWindow / 60)} min` : '…', etiqueta: t('cik.hero.stats.ventana'), fondo: 'carbon', pieza: 'plazo' },
+    { valor: parametros ? n(parametros.clones) : '…', etiqueta: t('cik.hero.stats.clones'), pieza: 'protocolo' },
+    { valor: parametros ? n(parametros.pesos) : '…', etiqueta: t('cik.hero.stats.pesos'), pieza: 'red' },
+    { valor: parametros ? `${mon(parametros.minStake)} MON` : '…', etiqueta: t('cik.hero.stats.stake'), pieza: 'garantia' },
+    { valor: parametros ? `${Math.round(parametros.challengeWindow / 60)} min` : '…', etiqueta: t('cik.hero.stats.ventana'), pieza: 'plazo' },
   ] as const;
 
   return (
@@ -84,16 +86,17 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
       <Ambiente pieza="revision" />
       <div className="container-hive relative pt-8 md:pt-16">
         <p className="rotulo">{t('cik.hero.eyebrow')}</p>
-        <h1 className="display-l mt-5 max-w-[14ch] text-ink md:text-[4.75rem]">
-          {t('cik.hero.title1')} <em className="acento text-honey">{t('cik.hero.title2')}</em>
+        <h1 className="display-l mt-5 max-w-[14ch] md:text-[clamp(3rem,6vw,4.5rem)]">
+          {frase(t('cik.hero.title1'), t('cik.hero.title2'))}
         </h1>
-        <p className="mt-6 max-w-xl text-[1.125rem] leading-[1.6] text-ink-2">{t('cik.hero.sub')}</p>
+        <p className="bajada mt-5 max-w-xl">{t('cik.hero.sub')}</p>
 
         <dl className="mt-10 grid grid-cols-2 gap-3 md:mt-14 lg:grid-cols-4">
           {cifras.map((c) => (
-            <Losa key={c.etiqueta} fondo={c.fondo} pieza={c.pieza} anchoPieza={112} clasePieza="md:w-28" className="min-h-[11.5rem] md:min-h-[13.5rem] md:[--p:1.5rem]">
-              <dd className="stat-number whitespace-nowrap !text-[clamp(1.5rem,3vw,2.5rem)] tabular-nums text-ink">{c.valor}</dd>
-              <dt className="mt-2 max-w-[16ch] text-[0.9375rem] font-medium leading-snug text-ink-2">{c.etiqueta}</dt>
+            <Losa key={c.etiqueta} pieza={c.pieza} anchoPieza={112} anchoPiezaMovil={76} clasePieza="md:w-28" className="max-[399px]:p-4 md:p-6" pie={<dt><NombreDeCifra>{c.etiqueta}</NombreDeCifra></dt>}>
+              <dd>
+                <Cifra className="[--talla:clamp(1.5rem,3vw,2.5rem)]">{c.valor}</Cifra>
+              </dd>
             </Losa>
           ))}
         </dl>
@@ -120,9 +123,9 @@ function Detras({ parametros }: { parametros: Parametros | null }) {
   return (
     <section id="detras" className="bg-paper py-16 md:py-28">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.detras.title')}</h2>
+        <h2 className="display-l max-w-3xl text-balance">{t('cik.detras.title')}</h2>
         <div className="mt-9 grid gap-3 md:grid-cols-2">
-          <div className="rounded-[24px] bg-cream p-6 md:p-8">
+          <div className="tarjeta p-6 md:p-8">
             <h3 className="titulo-seccion">{t('cik.detras.p1t')}</h3>
             <p className="mt-2 leading-[1.65] text-ink-2">
               {t('cik.detras.p1', {
@@ -131,7 +134,7 @@ function Detras({ parametros }: { parametros: Parametros | null }) {
               })}
             </p>
           </div>
-          <div className="rounded-[24px] bg-cream p-6 md:p-8">
+          <div className="tarjeta p-6 md:p-8">
             <h3 className="titulo-seccion">{t('cik.detras.p2t')}</h3>
             <p className="mt-2 leading-[1.65] text-ink-2">
               {t('cik.detras.p2', { clones: parametros ? parametros.clones.toLocaleString(i18n.language) : '…' })}
@@ -139,7 +142,7 @@ function Detras({ parametros }: { parametros: Parametros | null }) {
           </div>
         </div>
 
-        <div className="bloque-negro mt-3 rounded-[24px] p-6 md:p-8">
+        <div className="tarjeta mt-3 p-6 md:p-8">
           <h3 className="titulo-seccion">{t('cik.detras.p3t')}</h3>
           <ul className="mt-4 grid gap-x-10 gap-y-3 leading-[1.6] text-ink-2 md:grid-cols-2">
             {(['l1', 'l2', 'l3', 'l4'] as const).map((l) => (

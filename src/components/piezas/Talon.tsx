@@ -5,8 +5,8 @@ import type { EstadoVisual } from '@/lib/estados';
 import { cn } from '@/lib/utils';
 
 /**
- * El talón de un encargo o de un trato: un bloque entero del color de su
- * estado, con el dibujo del paso en que está y su palabra.
+ * El talón de un encargo o de un trato: el dibujo del paso en que está y su
+ * palabra, con el borde y la letra del color de su estado.
  *
  * En una lista de diez encargos, lo primero que se quiere saber es cuál está
  * esperando, cuál se está haciendo y cuál te toca: con el talón se ve desde el
@@ -26,14 +26,14 @@ export default function Talon({
   children: ReactNode;
   className?: string;
 }) {
-  const { fondo, tinta, pieza: suya } = ESTADOS[estado];
+  const { color, pieza: suya } = ESTADOS[estado];
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-between gap-3 py-1 pe-3 ps-4 sm:w-[8.5rem] sm:flex-col sm:justify-start sm:gap-1.5 sm:px-2.5 sm:py-5 sm:text-center',
+        'flex shrink-0 items-center justify-between gap-3 border-t-[5px] bg-[#1E1A15] py-1.5 pe-3 ps-4 sm:w-[8.5rem] sm:border-s-[5px] sm:border-t-0 sm:flex-col sm:justify-start sm:gap-1.5 sm:px-2.5 sm:py-5 sm:text-center',
         className,
       )}
-      style={{ background: fondo, color: tinta }}
+      style={{ borderColor: color, color }}
     >
       <span className="font-display text-[1rem] font-bold leading-[1.12] tracking-[-0.02em] sm:order-2 sm:text-[0.9375rem]">{children}</span>
       <Pieza key={estado} nombre={pieza ?? suya} ancho={92} className="aparecer size-14 shrink-0 sm:order-1 sm:size-[5.25rem]" />

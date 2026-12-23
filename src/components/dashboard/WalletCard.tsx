@@ -36,7 +36,8 @@ import {
 import { Input } from '@/components/ui/input';
 import TxHash from '@/components/TxHash';
 import { cn } from '@/lib/utils';
-import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Cifra from '@/components/piezas/Cifra';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import Celda from '@/components/piezas/Celda';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
@@ -192,7 +193,6 @@ function WalletBlock({
   hint,
   suffix = 'MON',
   wei,
-  fondo,
   pieza,
 }: {
   label: string;
@@ -201,21 +201,24 @@ function WalletBlock({
   suffix?: string;
   /** El saldo en unidades mínimas, para enseñarlo también en dólares. */
   wei?: bigint;
-  fondo?: FondoDeLosa;
   pieza?: NombreDePieza;
 }) {
   return (
-    <Losa fondo={fondo} pieza={pieza} suelta anchoPieza={96} className={cn('gap-1', pieza && 'min-h-[8.25rem] sm:min-h-[10.5rem]')}>
-      <span className="text-[0.875rem] font-medium text-ink-2">{label}</span>
+    <Losa
+      pieza={pieza}
+      anchoPieza={88}
+      anchoPiezaMovil={72}
+      clasePieza="w-[4.5rem] md:w-[5.5rem]"
+      pie={hint && <span className="block text-[0.8125rem] leading-snug text-ink-2">{hint}</span>}
+    >
+      <NombreDeCifra>{label}</NombreDeCifra>
       {/* La unidad baja entera cuando no cabe, sin partirse ni dejar sangría. */}
-      <span className="flex flex-wrap items-baseline gap-x-1.5 font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.045em] text-ink">
-        <span>{value}</span>
-        <span className="whitespace-nowrap text-[0.5em] font-semibold tracking-normal text-ink-2">{suffix}</span>
-      </span>
+      <Cifra className="mt-1 [--talla:2rem]" unidad={<span className="text-[1rem]">{suffix}</span>}>
+        {value}
+      </Cifra>
       {wei !== undefined && wei > 0n && (
         <Dolares cantidad={wei} moneda={suffix === 'PANAL' ? '$PANAL' : suffix} className="text-[0.8125rem]" />
       )}
-      {hint && <span className={cn('text-[0.8125rem] leading-snug text-ink-3', pieza && 'max-w-[62%]')}>{hint}</span>}
     </Losa>
   );
 }
@@ -596,8 +599,8 @@ export default function WalletCard() {
           <div className="flex flex-col gap-3">
             <RotuloDeRed cadena={CADENA_PRINCIPAL} etiqueta={t('wallet.redPrincipal')} />
             <div className={cn('grid grid-cols-1 gap-3', IS_MAINNET ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')}>
-              <WalletBlock fondo="miel" pieza="wallet" label={t('wallet.available')} value={availableStr} wei={balance?.value} />
-              <WalletBlock fondo="negro" pieza="garantia" label={t('wallet.inEscrow')} value={escrowStr} hint={escrowHint} wei={pendingEscrow} />
+              <WalletBlock pieza="wallet" label={t('wallet.available')} value={availableStr} wei={balance?.value} />
+              <WalletBlock pieza="garantia" label={t('wallet.inEscrow')} value={escrowStr} hint={escrowHint} wei={pendingEscrow} />
               <WalletBlock
                 pieza="pago"
                 label={t('wallet.totalEarned')}

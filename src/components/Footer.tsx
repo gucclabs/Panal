@@ -103,7 +103,7 @@ export default function Footer() {
           <Link to="/" className="flex w-fit items-center gap-[0.22em] text-[clamp(4rem,11vw,8.5rem)]" aria-label={t('nav.homeAria')}>
             {/* El logo de verdad, el mismo archivo que la barra de arriba. */}
             <img src="/logo.svg" alt="" className="size-[0.86em]" />
-            <span className="font-display font-bold leading-[0.9] tracking-[-0.06em] text-ink">Panal</span>
+            <span className="letra-oro font-display font-black leading-none tracking-[-0.045em]">Panal</span>
           </Link>
           <div className="flex flex-col gap-4 lg:items-end">
             <SocialIcons className="flex-wrap" />
@@ -132,8 +132,8 @@ export default function Footer() {
         {/* Los enlaces, en cuatro losas */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {COLUMNS.map((col) => (
-            <div key={col.title} className="flex min-w-0 flex-col gap-3 rounded-[24px] bg-cream p-5 max-[379px]:p-4 md:p-6">
-              <p className="titulo-ficha mb-1 max-[379px]:text-[1rem]">{t(col.title)}</p>
+            <div key={col.title} className="flex min-w-0 flex-col gap-3 tarjeta p-5 max-[379px]:p-4 md:p-6">
+              <p className="titulo-ficha mb-1 max-[379px]:text-[1rem] md:max-lg:text-[1rem]">{t(col.title)}</p>
               {col.title === 'footer.community' &&
                 SOCIALS.map((s) => (
                   <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" className={enlace}>
@@ -189,7 +189,7 @@ export default function Footer() {
 /** Los contratos de una red, con su dirección para copiar. */
 function ContratosDe({ cadena, lista }: { cadena: number; lista: ReadonlyArray<readonly [string, string]> }) {
   return (
-    <div className="min-w-0 rounded-[24px] bg-cream p-5 md:p-6">
+    <div className="min-w-0 tarjeta p-5 md:p-6">
       {BASE_ENABLED && <InsigniaDeCadena cadena={cadena} />}
       <ul className={cn('grid gap-x-8 gap-y-2.5 sm:grid-cols-2', BASE_ENABLED && 'mt-4')}>
         {lista.map(([nombre, direccion]) => (

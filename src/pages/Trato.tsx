@@ -79,10 +79,11 @@ import {
 } from '@/lib/pagarTrato';
 import AdjuntosDelPago from '@/components/tratos/AdjuntosDelPago';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
+import Cifra from '@/components/piezas/Cifra';
 import Celda from '@/components/piezas/Celda';
 import CabeceraDelTrato from '@/components/tratos/CaminoDelTrato';
 import Pieza from '@/components/piezas/Pieza';
-import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
+import { HEX } from '@/components/piezas/hex';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
@@ -170,7 +171,7 @@ export default function Trato() {
         <div role="alert" className="flex flex-col items-center gap-5 py-20 text-center">
           <Celda Icono={ShieldAlert} color={ESTADOS.disputa.color} tamano={72} />
           <div className="flex flex-col gap-2">
-            <p className="display-m text-ink">{t('trato.manipulado.titulo')}</p>
+            <p className="display-m">{t('trato.manipulado.titulo')}</p>
             <p className="max-w-md text-[0.875rem] text-ink-3">{t('trato.manipulado.texto')}</p>
           </div>
           <button
@@ -522,23 +523,21 @@ function TarjetaDeOferta({
   const larga = !!contenido && (contenido.descripcion.length > PLIEGUE || contenido.descripcion.split('\n').length > 9);
   return (
     <div className="tarjeta overflow-hidden">
-      <div className={cn('px-5 pb-6 pt-5 sm:px-7 sm:pt-6', apagada ? 'bg-grafito' : 'sobre-negro')}>
+      <div className={cn('border-b-2 border-line px-5 pb-6 pt-5 sm:px-7 sm:pt-6', !apagada && 'celdas-en-la-esquina')}>
         <div className="flex items-center justify-between gap-3">
           <p className="rotulo min-w-0">
-            {titulo} · {t('trato.oferta', { n: oferta.n })}
+            {titulo}&nbsp;· {t('trato.oferta', { n: oferta.n })}
           </p>
           <InsigniaDeCadena cadena={cadena} />
         </div>
-        <p className="mt-6 flex min-w-0 flex-wrap items-baseline gap-x-3 font-display font-bold text-ink">
-          {/* Un importe de muchas cifras (0,00000975 ETH) baja de tamaño para caber. */}
-          <span
-            className="leading-[0.95] tracking-[-0.055em]"
-            style={{ fontSize: cantidad.length > 7 ? 'clamp(2rem, 6vw, 3.25rem)' : 'clamp(3.25rem, 10vw, 5.5rem)' }}
-          >
-            {cantidad}
-          </span>
-          <span className="text-[1.75rem] tracking-[-0.02em]">{moneda}</span>
-        </p>
+        {/* Un importe de muchas cifras (0,00000975 ETH) baja de tamaño para caber. */}
+        <Cifra
+          className={cn('mt-5 gap-x-3', cantidad.length > 7 ? '[--talla:clamp(2rem,6vw,3.25rem)]' : '[--talla:clamp(3.25rem,10vw,5.5rem)]')}
+          claseNumero={apagada ? 'sin-oro !text-ink-2' : undefined}
+          unidad={<span className="text-[1.625rem] tracking-[-0.03em]">{moneda}</span>}
+        >
+          {cantidad}
+        </Cifra>
         <p className="chip mt-5 !text-[0.875rem]">
           <Clock size={14} aria-hidden />
           {t('trato.plazo')}: {diasLegibles(oferta.terminos.plazoDias, idioma)}
@@ -554,7 +553,7 @@ function TarjetaDeOferta({
             <path d="M0 0 L8 5 L0 10 Z" fill="#E29A2E" />
           </svg>
         </span>
-        <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} color="#E29A2E" />
+        <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} color="#FFC53A" />
       </div>
 
       <div className="border-t-2 border-line px-5 py-5 sm:px-7">
@@ -593,9 +592,9 @@ function Parte({ rol, nombre, color }: { rol: string; nombre: string; color: str
   const nadie = nombre === t('trato.laOtraPersona');
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-      <span className="relative flex size-10 shrink-0 items-center justify-center font-display text-[1.125rem] font-bold text-[#17130E] sm:size-12 sm:text-[1.25rem]">
+      <span className="relative flex size-10 shrink-0 items-center justify-center font-display text-[1.125rem] font-bold sm:size-12 sm:text-[1.25rem]" style={{ color }}>
         <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
-          <polygon points={HEX} fill={color} stroke={color} {...TRAZO_HEX} />
+          <polygon points={HEX} fill="#17130E" stroke={color} strokeWidth={2.8} strokeLinejoin="round" />
         </svg>
         <span className="relative">{nadie ? <User size={20} strokeWidth={2.4} aria-hidden /> : (nombre.trim()[0] ?? '?').toUpperCase()}</span>
       </span>

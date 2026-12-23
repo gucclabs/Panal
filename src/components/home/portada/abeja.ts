@@ -120,14 +120,18 @@ export function crearAbeja({ capas }: { capas: number }): Abeja {
     const s0 = k / ANILLOS;
     const s1 = (k + 1) / ANILLOS;
     const puntos: THREE.Vector2[] = [];
-    for (let i = 0; i <= 12; i++) {
+    // Cada anillo es una pieza cerrada, con su tapa delante y detrás. Y de atrás
+    // hacia delante: el torno mira hacia fuera solo si los puntos van subiendo. Al
+    // revés se dibujaba por dentro, y al darse la vuelta la abeja se veía hueca.
+    puntos.push(new THREE.Vector2(0, -s1 * LARGO + (s1 < 1 ? 0.02 : -0.012)));
+    for (let i = 12; i >= 0; i--) {
       const u = i / 12;
       const s = s0 + (s1 - s0) * u;
       // Abombado en medio y remetido en el borde de atrás: se ve dónde acaba uno y empieza otro.
       const bulto = 1 + 0.055 * Math.sin(Math.PI * Math.min(1, u * 1.08)) - (u > 0.9 ? (u - 0.9) * 0.55 : 0);
       puntos.push(new THREE.Vector2(Math.max(0.001, perfil(s) * bulto), -s * LARGO));
     }
-    if (k === ANILLOS - 1) puntos.push(new THREE.Vector2(0.0005, -LARGO - 0.01));
+    puntos.push(new THREE.Vector2(0, -s0 * LARGO - 0.02));
     const g = new THREE.LatheGeometry(puntos, 40);
     g.rotateX(Math.PI / 2);
     // El torno gira hacia -Y; con el giro de arriba, el abdomen queda hacia atrás.

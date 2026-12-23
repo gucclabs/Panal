@@ -206,7 +206,7 @@ export default function DondeEncenderlo() {
 
         <ul className="mt-9 grid gap-3 md:grid-cols-3">
           {(['req1', 'req2', 'req3'] as const).map((r) => (
-            <li key={r} className="rounded-[24px] bg-paper p-6">
+            <li key={r} className="tarjeta p-6">
               <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={38} />
               <p className="mt-4 leading-[1.55] text-ink">{t(`guia.servidor.${r}`)}</p>
             </li>
@@ -223,7 +223,7 @@ export default function DondeEncenderlo() {
               onClick={() => setOpcion(id)}
               className={cn(
                 'flex items-center gap-4 rounded-[24px] p-5 text-start transition-colors md:p-6',
-                opcion === id ? 'opcion-puesta' : 'opcion',
+                opcion === id ? 'ficha-elegida' : 'opcion',
               )}
             >
               <Celda Icono={Icono} tamano={48} />

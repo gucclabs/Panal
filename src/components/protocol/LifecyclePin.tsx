@@ -4,7 +4,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { LIFECYCLE_STEPS } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
-import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
+import { frase } from '@/i18n/renglones';
+import { HEX } from '@/components/piezas/hex';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -199,14 +200,14 @@ export default function LifecyclePin() {
           <p className="rotulo">
             {t('protocolPage.lifecycle.eyebrow')}
           </p>
-          <h2 className="display-l mt-4 max-w-md text-balance text-ink">
-            {t('protocolPage.lifecycle.title')} <em className="acento text-honey">{t('protocolPage.lifecycle.titleEm')}</em> {t('protocolPage.lifecycle.title2')}
+          <h2 className="display-l mt-4 max-w-md text-balance">
+            {frase(t('protocolPage.lifecycle.title'), t('protocolPage.lifecycle.titleEm'), t('protocolPage.lifecycle.title2'))}
           </h2>
           <p className="mt-10 flex items-baseline gap-1" aria-live="polite">
-            <span ref={counterRef} className="stat-number inline-block text-honey">
+            <span ref={counterRef} className="stat-number inline-block">
               {String(activeCount).padStart(2, '0')}
             </span>
-            <span className="stat-number text-ink-3">/{String(TOTAL).padStart(2, '0')}</span>
+            <span className="stat-number sin-oro !text-ink-3">/{String(TOTAL).padStart(2, '0')}</span>
           </p>
           <p className="mt-4 max-w-sm text-[1rem] leading-[1.6] text-ink-2">
             {t('protocolPage.lifecycle.sub')}
@@ -239,11 +240,9 @@ export default function LifecyclePin() {
                       <svg viewBox="0 0 40 40" className="h-12 w-12" aria-hidden>
                         <polygon
                           points={HEX}
-                          {...TRAZO_HEX}
-                          className={cn(
-                            'transition-colors duration-[350ms]',
-                            active ? 'fill-honey stroke-honey' : 'fill-grafito stroke-grafito',
-                          )}
+                          strokeWidth={2.8}
+                          strokeLinejoin="round"
+                          className={cn('fill-[#17130E] transition-colors duration-[350ms]', active ? 'stroke-oro' : 'stroke-grafito')}
                         />
                       </svg>
                       <step.icon
@@ -252,18 +251,18 @@ export default function LifecyclePin() {
                         aria-hidden
                         className={cn(
                           'absolute inset-0 m-auto transition-colors duration-[350ms]',
-                          active ? 'text-[#17130E]' : 'text-ink-3',
+                          active ? 'text-oro' : 'text-ink-3',
                         )}
                       />
                     </div>
                     <div className="pt-0.5">
                       <p
                         className={cn(
-                          'font-display text-[1.25rem] font-bold leading-[1.25] tracking-[-0.03em] transition-colors duration-[350ms]',
-                          active ? 'text-ink' : 'text-ink-3',
+                          'titulo-ficha text-[1.25rem]',
+                          !active && 'sin-oro !text-ink-3',
                         )}
                       >
-                        <span className="me-2 text-[0.8125rem] font-medium tabular-nums text-ink-3">
+                        <span className="sin-oro me-2 text-[0.8125rem] font-medium tabular-nums !text-ink-3">
                           {String(step.n).padStart(2, '0')}
                         </span>
                         {t(step.title)}
@@ -271,7 +270,7 @@ export default function LifecyclePin() {
                       <p
                         className={cn(
                           'mt-1 max-w-md text-[0.9375rem] leading-[1.55] transition-colors duration-[350ms]',
-                          active ? 'text-ink-2' : 'text-[#8E8373]',
+                          active ? 'text-ink' : 'text-[#8E8373]',
                         )}
                       >
                         {t(step.text)}
