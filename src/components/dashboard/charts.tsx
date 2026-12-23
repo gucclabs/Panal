@@ -30,7 +30,7 @@ import type { EarningsPoint } from './data';
 export function EmptyChart({ title, text }: { title: string; text: string }) {
   return (
     <div className="tarjeta-hueco flex h-[220px] flex-col items-center justify-center gap-3 px-6 text-center">
-      <Celda Icono={ChartNoAxesColumn} color="#A39CBD" tamano={48} />
+      <Celda Icono={ChartNoAxesColumn} color="#A3998C" tamano={48} />
       <p className="font-display text-[1rem] font-semibold text-ink">{title}</p>
       <p className="max-w-sm text-[0.8125rem] leading-relaxed text-ink-3">{text}</p>
     </div>
@@ -44,7 +44,7 @@ export function EmptyChart({ title, text }: { title: string; text: string }) {
 export function SinGrafica({ titulo, texto }: { titulo: string; texto: string }) {
   return (
     <li className="flex items-start gap-3.5 px-5 py-4">
-      <Celda Icono={ChartNoAxesColumn} color="#A39CBD" tamano={38} />
+      <Celda Icono={ChartNoAxesColumn} color="#A3998C" tamano={38} />
       <div className="min-w-0">
         <h3 className="titulo-ficha">{titulo}</h3>
         <p className="mt-0.5 max-w-3xl text-[0.875rem] leading-relaxed text-ink-3">{texto}</p>

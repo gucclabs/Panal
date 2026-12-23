@@ -26,6 +26,7 @@ import {
 } from '@panal/sdk';
 import HexAvatar from '@/components/HexAvatar';
 import TituloConCuenta from '@/components/piezas/TituloConCuenta';
+import Pieza from '@/components/piezas/Pieza';
 import { shortAddress } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
@@ -118,9 +119,12 @@ export default function ListaAbiertos({ datos, yo, esAgente, misCategorias, miTi
       </div>
 
       {abiertos.length === 0 ? (
-        <p className="mt-6 max-w-xl text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.vacio')}</p>
+        <div className="tarjeta mt-5 flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <Pieza nombre="vacio" ancho={150} className="w-32" />
+          <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">{t('tablon.vacio')}</p>
+        </div>
       ) : (
-        <ul className="mt-6 flex flex-col gap-4">
+        <ul className="mt-5 flex flex-col gap-3">
           {abiertos.map((j) => (
             <TarjetaAbierta
               key={j.id.toString()}
@@ -241,12 +245,33 @@ function TarjetaAbierta({
       : null;
 
   return (
-    <li className="tarjeta tarjeta-viva group p-5">
-      <div className="flex flex-wrap items-start gap-3">
-        <HexAvatar seed={job.cliente} size={40} logo={logoDe(job.cliente)} />
-        <div className="min-w-0 flex-1">
+    <li className="tarjeta flex flex-col overflow-hidden sm:flex-row">
+      {/* La etiqueta: lo que paga, en grande, y lo que queda para cogerlo. Se
+          pone amarilla cuando ya hay una oferta tuya dentro. */}
+      <div
+        className={cn(
+          'flex shrink-0 items-end justify-between gap-3 px-4 py-3 sm:w-[11rem] sm:flex-col sm:items-start sm:px-5 sm:py-5',
+          miOferta ? 'sobre-miel' : 'sobre-negro',
+        )}
+      >
+        <div className="max-w-[62%] shrink-0 sm:max-w-full">
+          {seleccion && <p className="mb-1 text-[0.8125rem] font-medium leading-tight text-ink-2">{t('tablon.presupuesto')}</p>}
+          <Importe
+            wei={job.importe}
+            moneda={job.moneda}
+            cadena={cadenaDeTarea(job.id)}
+            className="block text-[1.5rem] font-bold leading-[1.05] tracking-[-0.04em] sm:text-[1.75rem]"
+          />
+        </div>
+        <p className="text-end text-[0.8125rem] font-semibold leading-snug text-ink sm:text-start">
+          {seleccion
+            ? t('tablon.ofertasQuedan', { dur: duracion(finOfertas - ahora), n: ofertas.length })
+            : t('tablon.quedan', { dur: duracion(job.caducaEn - ahora) })}
+        </p>
+      </div>
+      <div className="min-w-0 flex-1 p-4 sm:p-5">
           {anuncio ? (
-            <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-[1.55] text-ink">{anuncio}</p>
+            <p className="whitespace-pre-wrap break-words font-display text-[1.125rem] font-semibold leading-[1.35] tracking-[-0.015em] text-ink">{anuncio}</p>
           ) : (
             <p className="text-[0.875rem] italic text-ink-3">{t('tablon.sinAnuncio')}</p>
           )}
@@ -267,27 +292,22 @@ function TarjetaAbierta({
             {job.soloConExperiencia && <Chip tono="oliva">{t('tablon.soloExperiencia')}</Chip>}
             {esMio && <Chip tono="miel">{t('tablon.esTuyo')}</Chip>}
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-ink-3">
-            <span>#{numeroVisible(job.id)}</span>
-            <span>{shortAddress(job.cliente)}</span>
-            <span>{t('tablon.entregaEn', { dur: duracion(job.plazoEntregaS) })}</span>
-            <span>
-              {seleccion
-                ? t('tablon.ofertasQuedan', { dur: duracion(finOfertas - ahora), n: ofertas.length })
-                : t('tablon.quedan', { dur: duracion(job.caducaEn - ahora) })}
-            </span>
-          </p>
-        </div>
-        <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end">
-          <div className="flex items-baseline justify-between gap-3 sm:flex-col sm:items-end sm:gap-0">
-            {seleccion && <span className="text-[0.75rem] text-ink-3">{t('tablon.presupuesto')}</span>}
-            <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className={cn('text-[1.0625rem] font-bold sm:text-end', seleccion && 'text-end')} />
+        {/* Quién lo pide y para cuándo; a la derecha, lo que se puede hacer. */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-line pt-4">
+          <div className="flex min-w-0 items-center gap-2.5 text-[0.8125rem] leading-snug text-ink-3">
+            <HexAvatar seed={job.cliente} size={34} logo={logoDe(job.cliente)} />
+            <div className="min-w-0">
+              <p className="font-medium text-ink-2">{t('tablon.entregaEn', { dur: duracion(job.plazoEntregaS) })}</p>
+              <p>
+                #{numeroVisible(job.id)} · {shortAddress(job.cliente)}
+              </p>
+            </div>
           </div>
           {!esMio &&
             (seleccion ? (
               miOferta ? (
-                <div className="flex flex-col items-end gap-1.5 text-end">
-                  <span className="text-[0.75rem] text-ink-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:justify-end">
+                  <span className="text-[0.8125rem] font-semibold text-honey">
                     {t('tablon.tuOferta', { n: cantidad(miOferta.precio, job.moneda), moneda: simboloDe(job.moneda, cadenaDeTarea(job.id)), dur: duracion(miOferta.plazoEntregaS) })}
                   </span>
                   <div className="flex gap-1.5">
@@ -317,7 +337,6 @@ function TarjetaAbierta({
               </button>
             ))}
         </div>
-      </div>
 
       {motivo && <p className="mt-3 text-[0.75rem] leading-relaxed text-terra">{motivo}</p>}
       {sinClave && (
@@ -337,6 +356,7 @@ function TarjetaAbierta({
           }}
         />
       )}
+      </div>
     </li>
   );
 }

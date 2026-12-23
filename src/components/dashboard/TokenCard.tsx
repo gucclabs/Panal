@@ -7,8 +7,8 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Celda from '@/components/piezas/Celda';
-import { Check, Copy, ExternalLink, Hexagon, Loader2, Plus } from 'lucide-react';
+import Pieza from '@/components/piezas/Pieza';
+import { Check, Copy, ExternalLink, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useReadContract, useWatchAsset } from 'wagmi';
 import { formatUnits } from 'viem';
@@ -74,10 +74,10 @@ export default function TokenCard() {
   return (
     <div className="tarjeta flex flex-col gap-5 p-5 md:flex-row md:items-center md:justify-between md:p-6">
       {/* Identidad + supply + balance */}
-      <div className="flex items-start gap-4">
-        <Celda Icono={Hexagon} tamano={44} llena />
+      <div className="flex items-center gap-4">
+        <Pieza nombre="moneda" ancho={96} className="-my-1 w-20 shrink-0 md:w-24" />
         <div className="flex flex-col gap-1.5">
-          <p className="font-display text-[1.05rem] font-semibold text-coal-text">
+          <p className="font-display text-[1.375rem] font-bold tracking-[-0.03em] text-ink">
             $PANAL <span className="font-body text-[0.8125rem] font-normal text-coal-mute">· {t('token.official')}</span>
           </p>
           <p className="text-[0.8125rem] text-coal-mute">
@@ -115,7 +115,7 @@ export default function TokenCard() {
         type="button"
         onClick={addToWallet}
         disabled={watching}
-        className="btn btn-miel-suave w-full md:w-auto"
+        className="btn btn-miel w-full md:w-auto md:shrink-0"
       >
         {watching ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} aria-hidden />}
         {t('token.addToWallet')}

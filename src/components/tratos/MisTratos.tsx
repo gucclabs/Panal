@@ -21,9 +21,12 @@ import type { Address } from 'viem';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useWallet } from '@/hooks/useWallet';
 import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
-import { RayasDelTrato, SelloDelTrato } from '@/components/tratos/CaminoDelTrato';
+import { RayasDelTrato } from '@/components/tratos/CaminoDelTrato';
+import { useTextoDelTrato } from '@/hooks/useTextoDelTrato';
+import Talon from '@/components/piezas/Talon';
+import type { CaminoDelTrato } from '@/lib/caminoDelTrato';
+import { dibujoDelTrato, estadoDelTrato } from '@/lib/estadoDelTrato';
 import { diasLegibles, importeLegible, leerTrato, type TratoLeido } from '@/lib/tratos';
-import { cn } from '@/lib/utils';
 
 const POR_TANDA = 10;
 
@@ -55,7 +58,7 @@ export default function MisTratos({
 
   return (
     <section className={className}>
-      {titulo && <h2 className="mb-3 text-[0.9375rem] font-semibold text-ink">{t('trato.mios')}</h2>}
+      {titulo && <h2 className="titulo-ficha mb-3">{t('trato.mios')}</h2>}
       <ul className="flex flex-col gap-2">
         {visibles.map((m, i) => (
           <li key={m.id}>
@@ -103,37 +106,46 @@ function Fila({
   return (
     <Link
       to={`/trato/${guardado.id}#k=${guardado.clave}`}
-      className={cn(
-        'tarjeta tarjeta-viva group flex items-center gap-3 px-4 py-3.5',
-        trato === null && 'opacity-60',
-      )}
+      className="tarjeta tarjeta-viva group flex flex-col overflow-hidden sm:flex-row"
     >
-      <div className="min-w-0 flex-1">
-        {descripcion ? (
-          <p className="line-clamp-2 text-[0.9375rem] leading-snug text-ink">{descripcion}</p>
-        ) : (
-          <p className="font-mono text-[0.8125rem] text-ink-2">
-            {t('trato.titulo')} {guardado.id.slice(0, 8)}…
-          </p>
-        )}
-        {/* El estado, lo acordado y la fecha. Sin «·» entre todo: en un móvil
-            la fecha baja de línea y el punto se quedaba suelto delante. */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.75rem] text-ink-3">
-          {camino && <SelloDelTrato camino={camino} />}
-          {camino && <RayasDelTrato camino={camino} />}
-          {oferta && <InsigniaDeCadena cadena={cadenaDeTerminos(oferta.terminos)} />}
-          {oferta && (
-            <span className="whitespace-nowrap">
-              <span className="font-display text-[0.875rem] font-bold tabular-nums text-ink">{importeLegible(oferta.terminos, idioma)}</span>
-              {' · '}
-              {diasLegibles(oferta.terminos.plazoDias, idioma)}
-            </span>
+      {camino && (
+        <TalonDelTrato camino={camino} />
+      )}
+      <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
+        <div className="min-w-0 flex-1">
+          {descripcion ? (
+            <p className="line-clamp-2 text-[0.9375rem] font-medium leading-snug text-ink">{descripcion}</p>
+          ) : (
+            <p className="font-mono text-[0.8125rem] text-ink-2">
+              {t('trato.titulo')} {guardado.id.slice(0, 8)}…
+            </p>
           )}
-          {aviso && <span>{aviso}</span>}
-          <span className="ms-auto whitespace-nowrap">{fecha}</span>
+          {/* Lo acordado, por dónde va y la fecha. Sin «·» entre todo: en un móvil
+              la fecha baja de línea y el punto se quedaba suelto delante. */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem] text-ink-3">
+            {oferta && (
+              <span className="whitespace-nowrap font-display text-[1.125rem] font-bold tracking-[-0.03em] text-ink">
+                {importeLegible(oferta.terminos, idioma)}
+              </span>
+            )}
+            {oferta && <InsigniaDeCadena cadena={cadenaDeTerminos(oferta.terminos)} />}
+            {oferta && <span className="whitespace-nowrap">{diasLegibles(oferta.terminos.plazoDias, idioma)}</span>}
+            {camino && <RayasDelTrato camino={camino} />}
+            {aviso && <span>{aviso}</span>}
+            <span className="ms-auto whitespace-nowrap">{fecha}</span>
+          </div>
         </div>
+        <ChevronRight size={20} className="shrink-0 text-ink-3 transition-colors group-hover:text-honey rtl:-scale-x-100" aria-hidden />
       </div>
-      <ChevronRight size={16} className="shrink-0 text-ink-3 transition-colors group-hover:text-honey rtl:-scale-x-100" aria-hidden />
     </Link>
+  );
+}
+
+function TalonDelTrato({ camino }: { camino: CaminoDelTrato }) {
+  const texto = useTextoDelTrato(camino);
+  return (
+    <Talon estado={estadoDelTrato(camino)} pieza={dibujoDelTrato(camino)} className="sm:w-28 sm:py-3">
+      {texto}
+    </Talon>
   );
 }

@@ -47,9 +47,9 @@ export default function WalletPickerDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
-        <div className="flex flex-col gap-5 px-7 py-8">
-          <div className="space-y-2 text-center">
-            <DialogTitle className="titulo-seccion">
+        <div className="flex flex-col gap-5 p-6">
+          <div className="space-y-2.5">
+            <DialogTitle pieza="wallet">
               {t('wallet.chooseWallet')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">
@@ -65,12 +65,12 @@ export default function WalletPickerDialog({
                   type="button"
                   disabled={connecting}
                   onClick={() => onSelect(c)}
-                  className="tarjeta tarjeta-viva flex w-full items-center gap-3 px-4 py-3.5 text-start disabled:opacity-50"
+                  className="btn-linea flex w-full justify-start gap-3 rounded-[18px] px-4 py-3.5 text-start disabled:opacity-50"
                 >
                   {icon ? (
                     <img src={icon} alt="" className="size-7 rounded-md" />
                   ) : (
-                    <span className="grid size-7 place-items-center rounded-md bg-honey/15">
+                    <span className="grid size-7 place-items-center rounded-md bg-honey-soft">
                       <Wallet size={16} className="text-honey" aria-hidden />
                     </span>
                   )}

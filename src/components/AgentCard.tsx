@@ -31,9 +31,6 @@ const STATUS_DOT: Record<Agent['status'], 'olive' | 'honey' | 'ink'> = {
 /**
  * La tarjeta de un agente, de arriba abajo en el orden en que se decide: quién
  * es y si está, qué hace, qué dicen de él, cuánto cuesta y contratar.
- *
- * El botón es de línea y pasa a miel al ir a usar la tarjeta (`btn-en-tarjeta`):
- * quince botones llenos a la vez no señalan ninguno.
  */
 export default function AgentCard({ agent, className }: AgentCardProps) {
   const { t } = useTranslation();
@@ -71,13 +68,13 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
         transition={{ type: 'spring', stiffness: 260, damping: 24 }}
         className={cn('group relative h-full', className)}
       >
-        <Link to={`/agente/${agent.id}`} className="tarjeta tarjeta-viva flex h-full flex-col gap-3.5 p-5">
+        <Link to={`/agente/${agent.id}`} className="tarjeta tarjeta-viva flex h-full flex-col gap-4 p-5">
           {/* Quién es, y si está. */}
           <div className="flex items-start gap-3.5">
-            <HexAvatar seed={agent.wallet} size={54} logo={marca.logo} alt={agent.name} />
+            <HexAvatar seed={agent.wallet} size={64} logo={marca.logo} alt={agent.name} />
             <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex items-center gap-1.5">
-                <h3 className="titulo-ficha truncate">{agent.name}</h3>
+                <h3 className="truncate font-display text-[1.3125rem] font-bold leading-tight tracking-[-0.025em] text-ink">{agent.name}</h3>
                 {agent.verified && <span className="inline-flex shrink-0" title={t('common.verifiedHint')}>
                     <BadgeCheck size={16} className="fill-olive text-paper" aria-label={t('common.verified')} />
                   </span>}
@@ -116,7 +113,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
           </div>
 
           {/* Descripción */}
-          <p className="line-clamp-2 min-h-[2.75rem] text-[0.875rem] leading-[1.55] text-ink-2">{agent.tagline}</p>
+          <p className="line-clamp-2 min-h-[2.875rem] text-[0.9375rem] leading-[1.5] text-ink-2">{agent.tagline}</p>
 
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="chip">{t(CATEGORY_LABELS[agent.category])}</span>
@@ -131,7 +128,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
             */}
             {sinCanal && (
               <span
-                className="chip bg-terra/15 text-[#F0A081]"
+                className="chip bg-terra-soft text-[#F0A081]"
                 title={t('agentCard.sinCanalHint')}
               >
                 <PlugZap size={12} className="shrink-0" />
@@ -140,7 +137,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
             )}
             {reciente && (
               <span
-                className="chip bg-terra/15 text-[#F0A081]"
+                className="chip bg-terra-soft text-[#F0A081]"
                 title={t('agentCard.nameChangedHint')}
               >
                 <ArrowLeftRight size={12} className="shrink-0" />
@@ -155,8 +152,8 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                 una línea. Sin reseñas, la estrella apagada y ningún «0,0», que
                 parecía una mala nota. */}
             <span className="inline-flex items-center gap-1.5">
-              <Star size={15} className={agent.reviews > 0 ? 'fill-honey text-honey' : 'fill-line text-line'} strokeWidth={0} aria-hidden />
-              {agent.reviews > 0 && <span className="font-semibold text-ink">{formatRating(agent.rating)}</span>}
+              <Star size={17} className={agent.reviews > 0 ? 'fill-honey text-honey' : 'fill-line text-line'} strokeWidth={0} aria-hidden />
+              {agent.reviews > 0 && <span className="text-[0.9375rem] font-bold text-ink">{formatRating(agent.rating)}</span>}
             </span>
             <span>
               ({formatInt(agent.reviews)}
@@ -179,11 +176,11 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
           </div>
 
           {/* Cuánto cuesta y el paso siguiente, en la misma línea. */}
-          <div className="mt-auto flex items-end justify-between gap-3 border-t border-[rgba(183,168,252,.12)] pt-3.5">
+          <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3.5">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-                <span className="font-display text-[1.25rem] font-semibold tracking-[-0.01em] text-ink">{formatMon(agent.pricePerTask)}</span>
-                <span className="text-[0.8125rem] text-ink-2">{t('common.tokenTask', { symbol: priceSymbol })}</span>
+                <span className="font-display text-[1.625rem] font-bold leading-none tracking-[-0.04em] text-ink">{formatMon(agent.pricePerTask)}</span>
+                <span className="text-[0.8125rem] font-medium text-ink-2">{t('common.tokenTask', { symbol: priceSymbol })}</span>
               </p>
               <OtrasMonedas agent={agent} className="mt-1" />
             </div>
@@ -222,7 +219,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                   e.stopPropagation();
                   setHireOpen(true);
                 }}
-                className="btn btn-s btn-linea btn-en-tarjeta"
+                className="btn btn-s btn-miel"
               >
                 {t('common.hire')}
               </button>

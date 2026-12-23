@@ -1,8 +1,8 @@
 import { useId, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-const CELL_COLORS = ['#E29A2E', '#B4781B', '#C8C3DC', '#6E7B4E', '#1B1814']; // honey · honey oscura · sand · olive · ink
-const BASE_COLORS = ['#EFEAF8', '#F2EFFA', '#C8C3DC']; // cream · honey-soft · sand
+const CELL_COLORS = ['#E29A2E', '#B4781B', '#CFC7BA', '#6E7B4E', '#1B1814']; // miel · tueste · arena · oliva · tinta
+const BASE_COLORS = ['#F6F2EB', '#F6F2EB', '#CFC7BA']; // crema · crema · arena
 
 function hashSeed(seed: string): number {
   let h = 5381;
@@ -47,7 +47,7 @@ export interface HexAvatarProps {
 
 /**
  * Avatar SVG generativo y determinista a partir de la wallet (design.md §5 HexAvatar).
- * Clip-path hexágono + 2–3 celdas internas en combinaciones de honey/sand/olive/ink.
+ * Clip-path hexágono + 2–3 celdas internas en combinaciones de miel, crema, oliva y tinta.
  */
 export default function HexAvatar({ seed, size = 56, className, logo, alt }: HexAvatarProps) {
   const clipId = useId();
@@ -93,7 +93,9 @@ export default function HexAvatar({ seed, size = 56, className, logo, alt }: Hex
           // El mismo hexágono del avatar generado, recortando la imagen: así
           // una tarjeta con logo y otra sin él tienen la misma silueta.
           clipPath: 'polygon(100% 50%, 75% 93.3%, 25% 93.3%, 0% 50%, 25% 6.7%, 75% 6.7%)',
-          background: base,
+          // Un logo con los bordes transparentes deja ver el fondo: el mismo
+          // para todos y a medio tono, que sirve igual a un logo claro y a uno oscuro.
+          background: '#6B5E4E',
         }}
       >
         <img
@@ -134,7 +136,7 @@ export default function HexAvatar({ seed, size = 56, className, logo, alt }: Hex
           <polygon key={i} points={hexPoints(c.center[0], c.center[1], 11)} fill={c.color} />
         ))}
       </g>
-      <polygon points={hexPoints(32, 32, 31)} fill="none" stroke="#342E4A" strokeWidth="1.5" />
+      <polygon points={hexPoints(32, 32, 31)} fill="none" stroke="#463D31" strokeWidth="1.5" />
     </svg>
   );
 }

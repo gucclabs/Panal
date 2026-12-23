@@ -5,9 +5,9 @@
  *
  * Reglas de color (dataviz): el estado —bien, aviso, peligro— va siempre con
  * icono y texto, nunca solo con el color; las magnitudes que no son estado (los
- * puntos de cada sumando del riesgo) van en un solo tono que no es de estado, el
- * morado de Monad. Contrastes medidos sobre el fondo #121019: oliva 6,8, miel
- * 8,0, terracota 4,9, morado 5,0 (3,4 sobre la pista).
+ * puntos de cada sumando del riesgo) van en un solo tono, el amarillo del logo,
+ * sin icono y con su cifra al lado. Contrastes medidos sobre la tarjeta
+ * (#1e1a15): oliva 6,3, miel 7,3, terracota 5,0.
  */
 
 import { useTranslation } from 'react-i18next';
@@ -20,9 +20,9 @@ import { porcentaje } from './comun';
 type Estado = 'bien' | 'aviso' | 'peligro';
 
 const ESTADO: Record<Estado, { texto: string; fondo: string; borde: string; Icono: ComponentType<{ size?: number; className?: string }> }> = {
-  bien: { texto: 'text-olive', fondo: 'bg-olive', borde: 'border-olive/50', Icono: ShieldCheck },
-  aviso: { texto: 'text-honey-deep', fondo: 'bg-honey', borde: 'border-honey/60', Icono: ShieldAlert },
-  peligro: { texto: 'text-terra', fondo: 'bg-terra', borde: 'border-terra/60', Icono: ShieldX },
+  bien: { texto: 'text-olive', fondo: 'bg-olive', borde: 'border-olive', Icono: ShieldCheck },
+  aviso: { texto: 'text-honey-deep', fondo: 'bg-honey', borde: 'border-honey', Icono: ShieldAlert },
+  peligro: { texto: 'text-terra', fondo: 'bg-terra', borde: 'border-terra', Icono: ShieldX },
 };
 
 /** ok es bien, sospechoso es aviso, drainer y honeypot son peligro. */
@@ -121,7 +121,7 @@ export function CaminoDecision({ a }: { a: Analisis }) {
               key={paso}
               className={cn(
                 'relative rounded-xl border px-3 py-2.5',
-                esEste ? 'border-honey bg-honey/10' : 'border-line',
+                esEste ? 'border-honey bg-honey-soft' : 'border-line',
                 despues && 'opacity-50',
               )}
             >
@@ -309,7 +309,7 @@ const GRUPOS = [
 
 /**
  * Las 256 features que lee la red, por tramos: una casilla por byte (0..127),
- * más oscura cuanto más alta. Una sola escala de un tono (morado): es magnitud.
+ * más encendida cuanto más alta. Una sola escala de un tono (miel): es magnitud.
  * El valor exacto de cada casilla sale al pasar por encima.
  */
 export function MapaFeatures({ features }: { features: number[] }) {

@@ -4,7 +4,6 @@
  * createdAt on-chain) y WalletSparkline (retiros reales del usuario).
  */
 
-import { useId } from 'react';
 import {
   Area,
   AreaChart,
@@ -19,13 +18,13 @@ import { useTranslation } from 'react-i18next';
 import type { EarningsPoint } from './data';
 import { formatImporte } from './data';
 
-/* Miel, como el resto de la web. */
-const TRAZO = '#E9A53A';
+/* Una superficie maciza del amarillo del logo, con el borde un punto más claro. */
+const TRAZO = '#F6BF63';
 const RELLENO = '#E29A2E';
-const LINE = 'rgba(183,168,252,.13)';
-const INK_3 = '#948DAE';
+const LINE = '#332C23';
+const INK_3 = '#A3998C';
 
-const AXIS_STYLE = { fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, fill: INK_3 } as const;
+const AXIS_STYLE = { fontFamily: 'var(--letra-texto)', fontSize: 12, fill: INK_3 } as const;
 
 /* ---------- Tooltip personalizado (paper, hairline, mono) ---------- */
 
@@ -51,12 +50,9 @@ function HiveTooltip({ active, payload, label, unit }: { active?: boolean; paylo
   );
 }
 
-/* ---------- Hueco de una grafica sin datos ---------- */
-
 /* ---------- Área acumulada de gasto (cliente, real) ---------- */
 
 export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoint[]; rangeKey: string; unit?: string }) {
-  const gid = useId();
   const { i18n } = useTranslation();
   // «10 mil» en vez de «10000»: con la cifra entera, la primera se cortaba.
   const corto = new Intl.NumberFormat(i18n.language, { notation: 'compact', maximumSignificantDigits: 3 });
@@ -75,26 +71,23 @@ export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoin
     >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={RELLENO} stopOpacity={0.42} />
-              <stop offset="100%" stopColor={RELLENO} stopOpacity={0} />
-            </linearGradient>
-          </defs>
           <CartesianGrid stroke={LINE} strokeDasharray="0" vertical={false} />
           <XAxis dataKey="label" tick={AXIS_STYLE} tickLine={false} axisLine={{ stroke: LINE }} interval="preserveStartEnd" minTickGap={36} tickMargin={8} tickFormatter={rotulo} />
           <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => rotulo(corto.format(v))} />
-          <Tooltip content={<HiveTooltip unit={unit} />} cursor={{ stroke: TRAZO, strokeDasharray: '3 3' }} />
+          <Tooltip content={<HiveTooltip unit={unit} />} cursor={{ stroke: '#F6F2EB', strokeWidth: 2 }} />
           <Area
             key={rangeKey}
-            type="monotone"
+            // A escalones: entre dos encargos no se gasta nada, y una curva decía que sí.
+            // Cada día centrado en su fecha, para que el último también tenga ancho.
+            type="step"
             dataKey="mon"
             stroke={TRAZO}
-            strokeWidth={2}
-            fill={`url(#${gid})`}
+            strokeWidth={3}
+            fill={RELLENO}
+            fillOpacity={1}
             isAnimationActive
             animationDuration={900}
-            activeDot={{ r: 4, fill: TRAZO, stroke: '#F2EFFA', strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: '#FFC53A', stroke: '#17110A', strokeWidth: 3 }}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -134,19 +127,19 @@ export function WalletSparkline({
       role="img"
       aria-label={t('wallet.chartAria')}
     >
-      <path d={area} fill={RELLENO} opacity={0.18} />
+      <path d={area} fill="#4A3512" />
       <motion.path
         d={path}
         fill="none"
-        stroke={TRAZO}
-        strokeWidth={2}
+        stroke={RELLENO}
+        strokeWidth={3}
         strokeLinecap="round"
         initial={{ pathLength: 0 }}
         whileInView={{ pathLength: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 1, ease: 'easeOut' }}
       />
-      <circle cx={width} cy={points[points.length - 1].split(',')[1]} r={3.5} fill={TRAZO} stroke="#EFEAF8" strokeWidth={1.5} />
+      <circle cx={width} cy={points[points.length - 1].split(',')[1]} r={5} fill="#F6F2EB" stroke={RELLENO} strokeWidth={3} />
     </svg>
   );
 }

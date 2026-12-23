@@ -59,6 +59,7 @@ import { useMyTasks } from '@/hooks/useMyTasks';
 import { activeChain, currencySymbol } from '@/contracts/config';
 import { ensureChain } from '@/lib/ensureChain';
 import { InsigniaDeCadena } from '@/components/Cadenas';
+import Pieza from '@/components/piezas/Pieza';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import FirmarMensajeDialog from '@/components/chat/FirmarMensajeDialog';
@@ -338,13 +339,16 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   const puedeEnviar = estadoCobro === 'listo' && connected && borrador.trim().length > 0 && !enviando && !pidiendo;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-1 flex-col">
       {/* Los mensajes */}
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
+      <div className="flex-1 space-y-3 overflow-y-auto px-1 py-5 lg:px-5">
         {entradas.length === 0 && (
-          <p className="mx-auto max-w-sm py-10 text-center text-[0.875rem] leading-relaxed text-ink-3">
-            {t('chat.empty', { name: nombre })}
-          </p>
+          <div className="mx-auto flex max-w-md flex-col items-center py-8 text-center md:py-14">
+            <Pieza nombre="chat" ancho={190} className="w-36 md:w-48" />
+            <p className="mt-5 text-balance font-display text-[1.25rem] font-bold leading-[1.3] tracking-[-0.02em] text-ink md:text-[1.5rem]">
+              {t('chat.empty', { name: nombre })}
+            </p>
+          </div>
         )}
 
         {/* Mensajes y encargos, en el orden en que pasaron. */}
@@ -361,10 +365,10 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
             <div
               key={claveDeEntrada(e)}
               className={cn(
-                'max-w-[82%] rounded-2xl px-4 py-3 text-[0.9375rem] leading-relaxed',
+                'w-fit max-w-[86%] rounded-[22px] px-[1.125rem] py-3.5 text-[1rem] leading-[1.55] md:max-w-[78%]',
                 e.mensaje.de === 'yo'
-                  ? 'ms-auto rounded-ee-md bg-[#3F2E11] text-ink'
-                  : 'me-auto rounded-es-md bg-sand text-ink',
+                  ? 'sobre-miel ms-auto rounded-ee-[6px] font-medium'
+                  : 'me-auto rounded-es-[6px] bg-[#2A251E] text-ink',
               )}
             >
               <p className="whitespace-pre-wrap break-words">{e.mensaje.texto}</p>
@@ -380,21 +384,21 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                           onClick={() => void bajar(a)}
                           disabled={bajando !== null}
                           aria-label={t('chat.files.download', { name: a.name })}
-                          className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-black/25 px-3 py-1.5 text-[0.75rem] text-ink-2 transition-colors hover:bg-black/40 hover:text-ink disabled:opacity-50"
+                          className="btn btn-s btn-oro max-w-full"
                         >
                           {bajando === a.hash ? (
-                            <Loader2 size={12} className="animate-spin" aria-hidden />
+                            <Loader2 size={15} className="animate-spin" aria-hidden />
                           ) : (
-                            <Download size={12} aria-hidden />
+                            <Download size={15} aria-hidden />
                           )}
                           <span className="truncate">{a.name}</span>
-                          <span className="shrink-0 text-ink-3">{formatBytes(a.size)}</span>
+                          <span className="shrink-0 font-medium text-[#5C4409]">{formatBytes(a.size)}</span>
                         </button>
                         <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                       </li>
                     ) : (
-                      <li key={a.hash} className="flex items-center gap-1.5 text-[0.75rem] text-ink-2">
-                        <Paperclip size={12} className="shrink-0" aria-hidden />
+                      <li key={a.hash} className="flex items-center gap-1.5 text-[0.8125rem] text-ink-2">
+                        <Paperclip size={14} className="shrink-0" aria-hidden />
                         <span className="truncate">{a.name}</span>
                         <span className="shrink-0">{formatBytes(a.size)}</span>
                       </li>
@@ -414,8 +418,8 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         )}
 
         {enviando && (
-          <div className="me-auto flex max-w-[82%] items-center gap-2 rounded-2xl rounded-es-md bg-sand px-4 py-3 text-[0.8125rem] text-ink-3">
-            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          <div className="me-auto flex w-fit max-w-[86%] items-center gap-2.5 rounded-[22px] rounded-es-[6px] bg-[#2A251E] px-[1.125rem] py-3.5 text-[0.9375rem] text-ink-2">
+            <Loader2 className="size-4 animate-spin text-honey" aria-hidden />
             {subiendo ? t('chat.files.uploading') : t('chat.working', { name: nombre })}
           </div>
         )}
@@ -423,11 +427,11 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
       </div>
 
       {/* Escribir */}
-      <div className="hoja sticky bottom-3 px-3 py-3">
+      <div className="hoja sticky bottom-3 rounded-[24px] px-3 py-3 md:p-4">
         {estadoCobro === 'sin' ? (
           <div className="flex flex-col gap-3 px-1 py-2">
-            <p className="flex items-start gap-2 text-[0.8125rem] leading-relaxed text-ink-3">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-honey" aria-hidden />
+            <p className="flex items-start gap-2.5 text-[0.9375rem] leading-relaxed text-ink-2">
+              <TriangleAlert className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
               {t('chat.noPerCall', { name: nombre })}
             </p>
             {onEncargar && (
@@ -448,7 +452,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                 {adjuntos.map((a, i) => (
                   <li
                     key={`${a.name}-${i}`}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-sand py-1 ps-3 pe-1 text-[0.75rem] text-ink-2"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#332C23] py-1 ps-3 pe-1 text-[0.8125rem] text-ink"
                   >
                     <Paperclip size={12} className="shrink-0" aria-hidden />
                     <span className="truncate">{a.name}</span>
@@ -483,9 +487,9 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                 disabled={estadoCobro !== 'listo' || enviando || adjuntos.length >= MAX_ADJUNTOS}
                 aria-label={t('chat.files.attach')}
                 title={t('chat.files.attach')}
-                className="btn-icono size-11 shrink-0"
+                className="btn-icono size-12 shrink-0"
               >
-                <Paperclip className="size-4" aria-hidden />
+                <Paperclip className="size-5" aria-hidden />
               </button>
               <textarea
                 ref={cuadro}
@@ -494,19 +498,19 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                 rows={1}
                 placeholder={t('chat.placeholder')}
                 disabled={estadoCobro === 'leyendo' || enviando}
-                className="max-h-32 min-h-11 w-full campo flex-1 resize-none px-4 py-3 text-[0.875rem] text-ink disabled:opacity-50"
+                className="campo max-h-32 min-h-12 w-full flex-1 resize-none px-4 py-3 text-[0.9375rem] text-ink"
               />
               <button
                 type="button"
                 onClick={() => (connected ? void pedirCotizacion() : connect())}
                 disabled={connected && !puedeEnviar}
                 aria-label={t('chat.send')}
-                className="btn btn-miel size-11 shrink-0 p-0"
+                className="btn btn-miel size-12 shrink-0 p-0"
               >
                 {pidiendo || enviando ? (
-                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  <Loader2 className="size-5 animate-spin" aria-hidden />
                 ) : (
-                  <Send className="rtl:-scale-x-100 size-4" aria-hidden />
+                  <Send className="size-5 rtl:-scale-x-100" aria-hidden />
                 )}
               </button>
             </div>
@@ -528,7 +532,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                       setCotizacion(null);
                     }}
                     className={cn(
-                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.75rem] font-medium transition-colors disabled:opacity-50',
+                      'inline-flex items-center rounded-full px-3 py-1 text-[0.8125rem] font-semibold transition-colors',
                       c === cadenaDelChat
                         ? 'opcion-puesta'
                         : 'opcion',
@@ -540,7 +544,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               </div>
             )}
             {/* El precio, siempre. Y la limitación del historial, dicha una vez. */}
-            <p className="mt-2 px-1 text-[0.75rem] leading-snug text-ink-3">
+            <p className="mt-2.5 px-1 text-[0.8125rem] leading-snug text-ink-3">
               {estadoCobro === 'leyendo'
                 ? t('chat.loadingPrice')
                 : t('chat.perMessage', { price: precio })}
@@ -565,7 +569,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               <button
                 type="button"
                 onClick={onEncargar}
-                className="-mb-1.5 min-h-[36px] px-1 text-[0.8125rem] font-medium text-honey transition-colors hover:text-ink"
+                className="enlace -mb-1.5 min-h-[36px] px-1 text-[0.875rem]"
               >
                 {t('chat.commission')}
               </button>

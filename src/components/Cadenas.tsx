@@ -46,11 +46,11 @@ export function InsigniaDeCadena({ cadena, suelta, className }: { cadena: number
       className={cn(
         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold leading-4',
         // Texto claro: la web es oscura, y el azul y el violeta oscuros no se leían.
-        esBase ? 'bg-[#0052FF]/15 text-[#8FB0FF]' : 'bg-[#836EF9]/15 text-[#B7A8FC]',
+        esBase ? 'bg-[#14264D] text-[#A9C3FF]' : 'bg-[#2C2447] text-[#CFC4FF]',
         className,
       )}
     >
-      <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', esBase ? 'bg-[#0052FF]' : 'bg-[#836EF9]')} />
+      <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', esBase ? 'bg-[#4C86FF]' : 'bg-[#A08CFF]')} />
       {nombreDeCadena(cadena)}
     </span>
   );

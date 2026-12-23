@@ -1,3 +1,4 @@
+import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { cn } from '@/lib/utils';
 
 export interface EmptyStateProps {
@@ -7,32 +8,17 @@ export interface EmptyStateProps {
   onAction?: () => void;
   /** Es lo único que hay en la página: su frase es el título (`h1`). */
   pagina?: boolean;
+  /** Qué dibujo lleva; sin decirlo, las celdas vacías. */
+  pieza?: NombreDePieza;
   className?: string;
 }
 
-/** Tres celdas vacías + mensaje + CTA (design.md §5 EmptyState). */
-export default function EmptyState({ title, description, actionLabel, onAction, pagina = false, className }: EmptyStateProps) {
+/** Aquí todavía no hay nada: el dibujo de lo que habrá, la frase y, si toca, el botón. */
+export default function EmptyState({ title, description, actionLabel, onAction, pagina = false, pieza = 'vacio', className }: EmptyStateProps) {
   const Titulo = pagina ? 'h1' : 'p';
   return (
-    <div className={cn('tarjeta-hueco flex flex-col items-center gap-5 px-6 py-14 text-center', className)}>
-      {/* Tres celdas vacías del panal: aquí todavía no hay nada guardado. */}
-      <svg width="104" height="92" viewBox="0 0 104 92" fill="none" aria-hidden>
-        {[
-          [32, 26],
-          [72, 26],
-          [52, 61],
-        ].map(([x, y], i) => (
-          <polygon
-            key={i}
-            points={`${x},${y - 22} ${x + 19},${y - 11} ${x + 19},${y + 11} ${x},${y + 22} ${x - 19},${y + 11} ${x - 19},${y - 11}`}
-            stroke={i === 2 ? '#E29A2E' : '#3D3558'}
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-            strokeDasharray={i === 2 ? undefined : '4 5'}
-            fill={i === 2 ? 'rgba(226,154,46,.14)' : 'none'}
-          />
-        ))}
-      </svg>
+    <div className={cn('tarjeta flex flex-col items-center gap-4 px-6 py-12 text-center', className)}>
+      <Pieza nombre={pieza} ancho={168} className="w-32 sm:w-40" />
       <div className="flex flex-col items-center gap-2">
         <Titulo className="titulo-seccion text-balance">{title}</Titulo>
         {description && <p className="max-w-md text-[0.9375rem] leading-relaxed text-ink-2">{description}</p>}
@@ -41,7 +27,7 @@ export default function EmptyState({ title, description, actionLabel, onAction, 
         <button
           type="button"
           onClick={onAction}
-          className="btn btn-linea"
+          className="btn btn-miel mt-1"
         >
           {actionLabel}
         </button>

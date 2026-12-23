@@ -79,7 +79,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-[380px] max-w-[92vw] flex-col p-0">
-        <SheetHeader className="border-b border-line px-6 py-5 text-start">
+        <SheetHeader className="border-b-2 border-line px-6 py-5 text-start">
           <SheetTitle className="display-m text-ink">{t('market.filters')}</SheetTitle>
           <SheetDescription className="sr-only">{t('filters.desc')}</SheetDescription>
         </SheetHeader>
@@ -96,13 +96,13 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
             className="flex flex-col gap-4"
           >
             <div className="flex items-baseline justify-between">
-              <h3 className="text-[0.875rem] font-semibold text-ink">{t('filters.pricePerTask')}</h3>
-              <span className="text-[0.8125rem] font-semibold tabular-nums text-honey">
+              <h3 className="text-[1rem] font-bold text-ink">{t('filters.pricePerTask')}</h3>
+              <span className="text-[0.9375rem] font-bold tabular-nums text-honey">
                 {fmtSliderMon(filters.priceMin)} – {fmtSliderMon(filters.priceMax)} {priceUnit}
               </span>
             </div>
             {/* Cinco monedas: en tres columnas, para que ninguna se corte en un teléfono. */}
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            <div className="grid grid-cols-3 gap-2">
               {CURRENCY_OPTIONS.map((opt) => {
                 const active = filters.currency === opt.value;
                 return (
@@ -117,12 +117,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                         priceMax: Number.POSITIVE_INFINITY,
                       });
                     }}
-                    className={cn(
-                      'rounded-full border whitespace-nowrap px-1 py-2 text-[0.8125rem] transition-colors',
-                      active
-                        ? 'opcion-puesta'
-                        : 'border-line bg-transparent text-ink-2 hover:border-honey/60 hover:text-ink',
-                    )}
+                    className={cn('opcion min-h-11 whitespace-nowrap rounded-full px-1 text-[0.875rem] font-semibold', active && 'opcion-puesta')}
                   >
                     {t(opt.label)}
                   </button>
@@ -154,7 +149,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
             variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
             className="mt-8 flex flex-col gap-3"
           >
-            <h3 className="text-[0.875rem] font-semibold text-ink">{t('filters.minRating')}</h3>
+            <h3 className="text-[1rem] font-bold text-ink">{t('filters.minRating')}</h3>
             <div className="grid grid-cols-4 gap-2">
               {RATING_STEPS.map((r) => {
                 const active = filters.minRating === r;
@@ -164,12 +159,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                     type="button"
                     onClick={() => set({ minRating: active ? 0 : r })}
                     aria-pressed={active}
-                    className={cn(
-                      'rounded-full border px-3 py-2 text-[0.8125rem] tabular-nums transition-colors duration-200',
-                      active
-                        ? 'opcion-puesta'
-                        : 'border-line text-ink-2 hover:border-honey/60 hover:text-honey',
-                    )}
+                    className={cn('opcion min-h-11 rounded-full px-3 text-[0.9375rem] font-semibold tabular-nums', active && 'opcion-puesta')}
                   >
                     {conUnDecimal(r)}
                   </button>
@@ -190,7 +180,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                 ['onlySubcontracting', t('filters.onlySubcontracting')],
               ] as const
             ).map(([key, label]) => (
-              <label key={key} className="flex cursor-pointer items-center justify-between gap-3 text-[0.875rem] text-ink-2">
+              <label key={key} className="flex cursor-pointer items-center justify-between gap-3 text-[0.9375rem] text-ink-2">
                 {label}
                 <Switch
                   checked={filters[key]}
@@ -207,7 +197,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
               variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
               className="mt-8 flex flex-col gap-3"
             >
-              <h3 className="text-[0.875rem] font-semibold text-ink">{t('filters.red')}</h3>
+              <h3 className="text-[1rem] font-bold text-ink">{t('filters.red')}</h3>
               <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('filters.red')}>
                 {CADENA_OPTIONS.map((opt) => {
                   const active = filters.cadena === opt.value;
@@ -218,12 +208,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                       role="radio"
                       aria-checked={active}
                       onClick={() => set({ cadena: opt.value })}
-                      className={cn(
-                        'truncate rounded-full border px-3 py-2 text-[0.8125rem] font-medium transition-colors duration-200',
-                        active
-                          ? 'opcion-puesta'
-                          : 'border-line text-ink-2 hover:border-honey/60 hover:text-honey',
-                      )}
+                      className={cn('opcion min-h-11 truncate rounded-full px-3 text-[0.875rem] font-semibold', active && 'opcion-puesta')}
                     >
                       {/* Los nombres de las redes no se traducen; «Todas», sí. */}
                       {opt.value === 'todas' ? t(opt.label) : opt.label}
@@ -239,7 +224,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
             variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
             className="mt-8 flex flex-col gap-3"
           >
-            <h3 className="text-[0.875rem] font-semibold text-ink">{t('filters.type')}</h3>
+            <h3 className="text-[1rem] font-bold text-ink">{t('filters.type')}</h3>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('filters.typeAria')}>
               {TYPE_OPTIONS.map((opt) => {
                 const active = filters.type === opt.value;
@@ -250,12 +235,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
                     role="radio"
                     aria-checked={active}
                     onClick={() => set({ type: opt.value })}
-                    className={cn(
-                      'rounded-full border px-3 py-2 text-[0.8125rem] font-medium transition-colors duration-200',
-                      active
-                        ? 'opcion-puesta'
-                        : 'border-line text-ink-2 hover:border-honey/60 hover:text-honey',
-                    )}
+                    className={cn('opcion min-h-11 rounded-full px-3 text-[0.875rem] font-semibold', active && 'opcion-puesta')}
                   >
                     {t(opt.label)}
                   </button>
@@ -266,7 +246,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
         </motion.div>
 
         {/* Footer */}
-        <div className="flex items-center gap-3 border-t border-line px-6 py-4">
+        <div className="flex items-center gap-3 border-t-2 border-line px-6 py-4">
           <button
             type="button"
             onClick={onClear}

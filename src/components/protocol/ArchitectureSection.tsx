@@ -2,12 +2,13 @@ import { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ArrowUpRight, Hexagon } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
-import { CONTRACTS, NETWORK } from '@/data/protocol';
+import { CONTRACTS, NETWORK, type ContractInfo } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
-import Celda from '@/components/piezas/Celda';
+import ContractChip from '@/components/protocol/ContractChip';
+import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,13 +25,26 @@ function hexPoints(cx: number, cy: number, r: number): string {
   }).join(' ');
 }
 
+/** El dibujo de cada contrato: el mismo que lleva lo que hace en el resto de la web. */
+const DIBUJO: Record<ContractInfo['id'], NombreDePieza> = {
+  registry: 'mercado',
+  escrow: 'garantia',
+  reputation: 'reputacion',
+  multisig: 'disputa',
+  names: 'agente',
+  tablon: 'tablon',
+  bans: 'cancelado',
+  prices: 'moneda',
+  currencies: 'wallet',
+};
+
 const HEX_R = 100;
 /** La dirección corta de cada contrato, de la misma lista que los chips: así no se desfasan. */
 const corta = (id: string) => CONTRACTS.find((c) => c.id === id)?.addressShort ?? '';
 const NODES = {
-  registry: { cx: 520, cy: 148, name: 'PanalRegistry', addr: corta('registry') },
-  escrow: { cx: 288, cy: 438, name: 'PanalEscrow', addr: corta('escrow') },
-  reputation: { cx: 752, cy: 438, name: 'PanalReputation', addr: corta('reputation') },
+  registry: { cx: 520, cy: 148, name: 'PanalRegistry', addr: corta('registry'), pieza: 'mercado', fondo: '#F4EFE6', tinta: '#17130E', suave: '#4E4538' },
+  escrow: { cx: 288, cy: 438, name: 'PanalEscrow', addr: corta('escrow'), pieza: 'garantia', fondo: '#E29A2E', tinta: '#17130E', suave: '#362509' },
+  reputation: { cx: 752, cy: 438, name: 'PanalReputation', addr: corta('reputation'), pieza: 'reputacion', fondo: '#352E25', tinta: '#F6F2EB', suave: '#CFC7BA' },
 } as const;
 
 /** Trazos entre contratos + etiqueta + orientación de la punta de flecha. */
@@ -39,10 +53,11 @@ const EDGES = [
     id: 'registry-escrow',
     d: 'M 470.0 234.6 C 428 302 392 300 338.0 351.4',
     label: 'protocolPage.arch.edge1',
-    labelX: 352,
-    labelY: 284,
-    arrowX: 338.0,
-    arrowY: 351.4,
+    labelX: 400,
+    labelY: 262,
+    ancla: 'end',
+    arrowX: 347,
+    arrowY: 341.8,
     arrowAngle: 133,
   },
   {
@@ -50,18 +65,19 @@ const EDGES = [
     d: 'M 388.0 438.0 C 462 486 578 486 652.0 438.0',
     label: 'protocolPage.arch.edge2',
     labelX: 520,
-    labelY: 496,
-    arrowX: 652.0,
-    arrowY: 438.0,
+    labelY: 572,
+    ancla: 'middle',
+    arrowX: 640,
+    arrowY: 445.8,
     arrowAngle: -33,
   },
 ] as const;
 
 /**
- * S2 · Arquitectura (cream, diagrama): tres hexágonos conectados por trazos
- * etiquetados; scrub ligado al scroll (sin pin): hexágonos scale .8→1 y las
- * líneas se dibujan con stroke-dashoffset; cada etiqueta aparece al completar
- * su trazo. Banda base "Monad · EVM · TPS" + mini-cards de cada contrato.
+ * S2 · Arquitectura: tres hexágonos macizos unidos por flechas. Ligado al
+ * scroll (sin pin): los hexágonos pasan de .8 a 1 y las flechas se dibujan con
+ * stroke-dashoffset; cada rótulo aparece al completarse la suya. Debajo, una
+ * tarjeta por contrato con su dibujo y su dirección.
  */
 export default function ArchitectureSection() {
   const { t, i18n } = useTranslation();
@@ -105,65 +121,64 @@ export default function ArchitectureSection() {
   );
 
   return (
-    <section className="relative overflow-hidden border-t border-line bg-cream py-16 [--bajo:#1A1726] md:py-24">
-      <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.08]" aria-hidden />
+    <section className="bg-cream py-16 md:py-28">
+      <div className="container-hive">
+        <div className="grid items-center gap-x-10 gap-y-8 lg:grid-cols-12">
+          <SectionHeader
+            className="lg:col-span-5"
+            eyebrow={t('protocolPage.arch.eyebrow')}
+            title={
+              <WordReveal>
+                {t('protocolPage.arch.title')} <em className="acento text-honey">{t('protocolPage.arch.titleEm')}</em>
+              </WordReveal>
+            }
+            sub={t('protocolPage.arch.sub')}
+          />
 
-      <div className="container-hive relative">
-        <SectionHeader
-          eyebrow={t('protocolPage.arch.eyebrow')}
-          title={
-            <WordReveal>
-              {t('protocolPage.arch.title')} <em className="serif-accent text-honey">{t('protocolPage.arch.titleEm')}</em>
-            </WordReveal>
-          }
-          sub={t('protocolPage.arch.sub')}
-        />
-
-        {/* Diagrama SVG */}
-        <div ref={diagramRef} className="mt-14">
-          <div className="relative">
-            <div className="overflow-x-auto pb-2">
+          {/* Los tres contratos y lo que se dicen. El diagrama se lee igual en
+              todos los idiomas: sus nombres no se traducen. */}
+          <div ref={diagramRef} className="min-w-0 lg:col-span-7">
             <svg
-              viewBox="0 0 1040 620"
+              viewBox="170 30 700 560"
               role="img"
               aria-label={t('protocolPage.arch.diagramAria')}
-              className="mx-auto h-auto w-full min-w-[560px] max-w-4xl sm:min-w-[680px]"
+              className="mx-auto h-auto w-full max-w-[44rem]"
+              style={{ direction: 'ltr' }}
             >
-              {/* Trazos */}
               {EDGES.map((edge) => (
                 <g key={edge.id}>
                   <path
                     d={edge.d}
                     fill="none"
-                    stroke="#948DAE"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
+                    stroke="#FFC53A"
+                    strokeWidth={6}
+                    strokeLinecap="butt"
                     className="arch-edge"
                     data-edge={edge.id}
                   />
                   <polygon
-                    points="0,0 -10,-5 -10,5"
+                    points="10,0 -14,-13 -14,13"
                     transform={`translate(${edge.arrowX} ${edge.arrowY}) rotate(${edge.arrowAngle})`}
-                    fill="#E9A53A"
+                    fill="#FFC53A"
                     opacity={quieto ? 1 : 0}
                     data-edge-arrow={edge.id}
                   />
                   <text
                     x={edge.labelX}
                     y={edge.labelY}
-                    textAnchor="middle"
+                    textAnchor={edge.ancla}
                     opacity={quieto ? 1 : 0}
                     data-edge-label={edge.id}
-                    fill="#948DAE"
-                    fontSize={15}
-                    fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                    fill="#CFC7BA"
+                    fontSize={21}
+                    fontWeight={600}
+                    className="font-sans"
                   >
                     {t(edge.label)}
                   </text>
                 </g>
               ))}
 
-              {/* Hexágonos de contratos */}
               {Object.values(NODES).map((node) => (
                 <g
                   key={node.name}
@@ -172,79 +187,60 @@ export default function ArchitectureSection() {
                 >
                   <polygon
                     points={hexPoints(node.cx, node.cy, HEX_R)}
-                    fill="#1A1726"
-                    stroke="#E29A2E"
-                    strokeOpacity={0.45}
-                    strokeWidth={1.5}
+                    fill={node.fondo}
+                    stroke={node.fondo}
+                    strokeWidth={18}
                     strokeLinejoin="round"
                   />
-                  <polygon points={hexPoints(node.cx, node.cy - 52, 16)} fill="#E29A2E" />
+                  <image href={`/piezas/${node.pieza}-440.webp`} x={node.cx - 47} y={node.cy - 92} width={94} height={94} />
                   <text
                     x={node.cx}
-                    y={node.cy + 16}
+                    y={node.cy + 30}
                     textAnchor="middle"
-                    fill="#F2EFFA"
-                    fontSize={18}
-                    fontWeight={600}
-                    fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                    fill={node.tinta}
+                    fontSize={21}
+                    fontWeight={700}
+                    letterSpacing={-0.6}
+                    className="font-display"
                   >
                     {node.name}
                   </text>
-                  <text
-                    x={node.cx}
-                    y={node.cy + 42}
-                    textAnchor="middle"
-                    fill="#948DAE"
-                    fontSize={13.5}
-                    fontFamily="'JetBrains Mono', ui-monospace, monospace"
-                  >
+                  <text x={node.cx} y={node.cy + 55} textAnchor="middle" fill={node.suave} fontSize={16} className="font-mono">
                     {node.addr}
                   </text>
                 </g>
               ))}
             </svg>
-            </div>
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-cream to-transparent sm:hidden" aria-hidden />
           </div>
-          </div>
+        </div>
 
-          {/* Banda base: Monad */}
-          <Reveal className="mt-8 flex justify-center">
-            <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-[22px] border border-coal-line bg-coal-2 px-6 py-3 text-center font-mono text-[12px] text-coal-text sm:rounded-full">
-              <span className="flex items-center gap-2">
-                <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
-                Monad · EVM · {new Intl.NumberFormat(i18n.language).format(NETWORK.tps)} TPS
-              </span>
-              <span className="hidden h-3.5 w-px bg-coal-line sm:block" aria-hidden />
-              <span className="text-coal-mute">{t('protocolPage.arch.monadBand', { finality: NETWORK.finality.replace('ms', ' ms') })}</span>
-            </div>
-          </Reveal>
-
-        {/* Mini-cards por contrato */}
-        <Reveal stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Cada contrato: qué hace, dónde está y su dibujo. */}
+        <Reveal stagger className="mt-14 grid gap-3 sm:grid-cols-2 md:mt-20 lg:grid-cols-3">
           {CONTRACTS.map((c) => (
-            <div
-              key={c.id}
-              className="tarjeta tarjeta-viva group p-5"
-            >
-              <div className="flex items-center gap-3">
-                <Celda Icono={c.icon} tamano={40} className="shrink-0" />
-                <p className="titulo-ficha">{c.name}</p>
-              </div>
-              <p className="mt-3 text-[0.875rem] leading-[1.6] text-ink-2">{t(c.tagline)}</p>
+            // En el teléfono el dibujo va al lado del nombre: son nueve tarjetas.
+            <div key={c.id} className="relative flex min-w-0 flex-col rounded-[24px] bg-paper p-5 md:p-6">
+              <Pieza nombre={DIBUJO[c.id]} ancho={92} anchoMovil={76} className="absolute end-3 top-3 w-[4.75rem] sm:static sm:-ms-1 sm:w-20 md:w-[5.75rem]" />
+              <p className="flex min-h-[3.75rem] items-center pe-20 font-display text-[1.375rem] font-bold tracking-[-0.035em] text-ink sm:mt-4 sm:block sm:min-h-0 sm:pe-0">{c.name}</p>
+              <p className="mt-2 text-[0.9375rem] leading-[1.6] text-ink-2">{t(c.tagline)}</p>
+              <ContractChip contract={c} className="mt-auto pt-4" sinNombre />
             </div>
           ))}
         </Reveal>
 
-        <Reveal className="mt-10 flex justify-center">
+        <Reveal className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+          {/* La red de debajo */}
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem] leading-relaxed text-ink-2">
+            <span className="font-semibold text-ink">Monad · EVM · {new Intl.NumberFormat(i18n.language).format(NETWORK.tps)} TPS</span>
+            <span>{t('protocolPage.arch.monadBand', { finality: NETWORK.finality.replace('ms', '\u00a0ms') })}</span>
+          </p>
           <a
             href="https://monadvision.com/"
             target="_blank"
             rel="noreferrer"
-            className="btn btn-linea"
+            className="btn btn-miel"
           >
             {t('protocolPage.arch.readSource')}
-            <ArrowUpRight size={16} aria-hidden />
+            <ArrowUpRight size={17} aria-hidden />
           </a>
         </Reveal>
       </div>

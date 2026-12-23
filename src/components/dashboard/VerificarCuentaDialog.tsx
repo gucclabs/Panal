@@ -21,7 +21,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSignMessage } from 'wagmi';
-import { Check, Copy, ExternalLink, Github, Loader2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -97,8 +97,7 @@ export default function VerificarCuentaDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="titulo-seccion flex items-center gap-2">
-            <Github size={18} className="shrink-0 text-ink-2" aria-hidden />
+          <DialogTitle pieza="escudo">
             {t('cuentaGh.title')}
           </DialogTitle>
           <DialogDescription className="text-ink-2">{t('cuentaGh.desc')}</DialogDescription>

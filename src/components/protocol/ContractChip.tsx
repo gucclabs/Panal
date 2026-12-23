@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Check, Copy, FileCode2 } from 'lucide-react';
+import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ContractInfo } from '@/data/protocol';
 import { cn } from '@/lib/utils';
@@ -10,13 +10,12 @@ export interface ContractChipProps {
   className?: string;
   /** El explorador de su cadena. Por defecto, MonadVision (los de Monad). */
   explorador?: { nombre: string; direccion: (addr: string) => string };
+  /** Donde el nombre ya está escrito encima. */
+  sinNombre?: boolean;
 }
 
-/**
- * Chip de contrato (protocolo.md S1): pill mono con hairline, icono FileCode2,
- * copy de la dirección (toast) y link a MonadVision. Hover: y -2 + borde honey.
- */
-export default function ContractChip({ contract, className, explorador }: ContractChipProps) {
+/** Dónde está un contrato: su dirección, que se copia, y su página en el explorador. */
+export default function ContractChip({ contract, className, explorador, sinNombre }: ContractChipProps) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
@@ -32,28 +31,26 @@ export default function ContractChip({ contract, className, explorador }: Contra
   };
 
   return (
-    <div className={cn('inline-flex', className)}>
-      <div className="btn btn-s btn-linea flex-wrap gap-x-2 gap-y-1 transition-[transform,border-color] hover:-translate-y-0.5">
-        <FileCode2 size={14} className="text-honey" aria-hidden />
-        <span className="font-semibold text-ink">{contract.name}</span>
-        <span className="text-ink-3">{contract.addressShort}</span>
+    <div className={cn('max-w-full', className)}>
+      <div className="inline-flex max-w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[12px] bg-sand px-3 py-1.5 text-[0.8125rem]">
+        {!sinNombre && <span className="font-semibold text-ink">{contract.name}</span>}
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center text-ink-3 transition-colors hover:text-honey"
+          className="inline-flex min-h-[26px] items-center gap-1.5 font-mono text-[0.75rem] text-ink-2 transition-colors hover:text-honey"
           aria-label={t('protocolPage.chip.copyAria', { name: contract.name })}
         >
-          {copied ? <Check size={12} className="text-olive" /> : <Copy size={12} />}
+          {contract.addressShort}
+          {copied ? <Check size={13} className="text-olive" /> : <Copy size={13} />}
         </button>
-        <span className="h-3.5 w-px bg-line" aria-hidden />
         <a
           href={explorador ? explorador.direccion(contract.address) : `https://monadvision.com/address/${contract.address}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-0.5 text-honey transition-colors hover:text-ink"
+          className="inline-flex min-h-[26px] items-center gap-0.5 font-semibold text-honey transition-colors hover:text-ink"
         >
           {explorador?.nombre ?? 'MonadVision'}
-          <ArrowUpRight size={11} aria-hidden />
+          <ArrowUpRight size={13} aria-hidden />
         </a>
       </div>
     </div>

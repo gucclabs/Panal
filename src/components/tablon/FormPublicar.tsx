@@ -101,7 +101,7 @@ interface Hecho {
 /** Un paso del formulario: qué, para quién y cómo. */
 function Paso({ n, titulo, children }: { n: number; titulo: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-[rgba(183,168,252,.12)] pt-5 first:border-t-0 first:pt-0">
+    <section className="flex flex-col gap-4 border-t border-line pt-5 first:border-t-0 first:pt-0">
       <h3 className="titulo-ficha flex items-center gap-2.5">
         <Numero n={n} tamano={28} />
         {titulo}
@@ -388,7 +388,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
   if (hecho) {
     return (
       <div ref={aLaVista} role="status" className="mt-5 flex flex-col items-center gap-4 text-center">
-        <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} llena className="aparecer" />
+        <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} className="aparecer" />
         <p className="titulo-ficha">{t('tablon.pub.hecho', { id: numeroVisible(hecho.jobId) })}</p>
         <TxHash hash={hecho.hash} className="pozo px-4 py-2" />
         {hecho.textos && hecho.archivos ? (
@@ -418,217 +418,214 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
       )}
 
       <Paso n={1} titulo={t('tablon.pub.paso.que')}>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="tab-anuncio" className="text-[0.875rem] font-semibold text-ink">
-          {t('tablon.anuncioLabel')}
-        </label>
-        <textarea
-          id="tab-anuncio"
-          value={anuncio}
-          onChange={(e) => setAnuncio(e.target.value.slice(0, MAX_TEXTO_ANUNCIO))}
-          rows={3}
-          placeholder={t('tablon.anuncioHueco')}
-          className={cn(CAMPO, 'resize-y')}
-        />
-        <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.anuncioPista')}</p>
-      </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="tab-anuncio" className="text-[0.875rem] font-semibold text-ink">
+            {t('tablon.anuncioLabel')}
+          </label>
+          <textarea
+            id="tab-anuncio"
+            value={anuncio}
+            onChange={(e) => setAnuncio(e.target.value.slice(0, MAX_TEXTO_ANUNCIO))}
+            rows={3}
+            placeholder={t('tablon.anuncioHueco')}
+            className={cn(CAMPO, 'resize-y')}
+          />
+          <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.anuncioPista')}</p>
+        </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="tab-encargo" className="text-[0.875rem] font-semibold text-ink">
-          {t('tablon.encargoLabel')}
-        </label>
-        <textarea
-          id="tab-encargo"
-          value={encargo}
-          onChange={(e) => setEncargo(e.target.value.slice(0, MAX_ENCARGO))}
-          rows={5}
-          placeholder={t('tablon.encargoHueco')}
-          className={cn(CAMPO, 'resize-y')}
-        />
-        <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.encargoPista')}</p>
-      </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="tab-encargo" className="text-[0.875rem] font-semibold text-ink">
+            {t('tablon.encargoLabel')}
+          </label>
+          <textarea
+            id="tab-encargo"
+            value={encargo}
+            onChange={(e) => setEncargo(e.target.value.slice(0, MAX_ENCARGO))}
+            rows={5}
+            placeholder={t('tablon.encargoHueco')}
+            className={cn(CAMPO, 'resize-y')}
+          />
+          <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.encargoPista')}</p>
+        </div>
 
-      <ElegirArchivos
-        archivos={adjuntos}
-        onChange={setAdjuntos}
-        disabled={ocupado !== null}
-        etiqueta={t('tablon.archivos.opcional')}
-      />
+        <ElegirArchivos
+          archivos={adjuntos}
+          onChange={setAdjuntos}
+          disabled={ocupado !== null}
+          etiqueta={t('tablon.archivos.opcional')}
+        />
       </Paso>
 
       <Paso n={2} titulo={t('tablon.pub.paso.quien')}>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="tab-categoria" className="text-[0.875rem] font-semibold text-ink">
-          {t('tablon.pub.categoria')}
-        </label>
-        <select
-          id="tab-categoria"
-          value={categoria ?? ''}
-          onChange={(e) => setCategoria(e.target.value === '' ? null : Number(e.target.value))}
-          className={CAMPO}
-        >
-          <option value="">{t('tablon.pub.eligeCategoria')}</option>
-          {CATEGORIAS_TABLON.map((c, i) => (
-            <option key={c} value={i}>
-              {t(`tablon.cat.${c}`)}
-            </option>
-          ))}
-        </select>
-        <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.pub.categoriaPista')}</p>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.paraQuien')}</span>
-        <Opciones
-          valores={[0, 1, 2] as const}
-          valor={AUDIENCIAS.indexOf(audiencia) as 0 | 1 | 2}
-          onChange={(i) => {
-            const a = AUDIENCIAS[i]!;
-            setAudiencia(a);
-            // Solo personas va en selección: en inmediato lo cogería el
-            // primero que pase las reglas, y la cadena no sabe quién es persona.
-            if (a === 'personas') setModo(ModoTablon.Seleccion);
-          }}
-          etiqueta={(i) => t(`tablon.audiencia.${AUDIENCIAS[i]}`)}
-          fluido
-        />
-        <p className="text-[0.75rem] leading-relaxed text-ink-3">{t(`tablon.pub.audienciaPista.${audiencia}`)}</p>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.importe')}</span>
-        <div className="flex gap-2">
-          <input
-            id="tab-importe"
-            aria-label={t('tablon.pub.importe')}
-            value={importe}
-            onChange={(e) => setImporte(e.target.value)}
-            inputMode="decimal"
-            placeholder={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : '1.5'}
-            className={cn(CAMPO, 'min-w-0 flex-1 tabular-nums', importe && importeWei === null && 'border-terra')}
-          />
-          <div className="segmentos flex shrink-0" role="radiogroup" aria-label={t('tablon.pub.moneda')}>
-            {MONEDAS_TABLON.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={moneda.toLowerCase() === m.toLowerCase()}
-                onClick={() => setMoneda(m)}
-                className={cn(
-                  'rounded-full px-3 py-1 text-[0.75rem] font-semibold transition-colors',
-                  moneda.toLowerCase() === m.toLowerCase() ? 'segmento-puesto text-ink' : 'text-ink-3 hover:text-ink-2',
-                )}
-              >
-                {simboloDe(m, cadena)}
-              </button>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="tab-categoria" className="text-[0.875rem] font-semibold text-ink">
+            {t('tablon.pub.categoria')}
+          </label>
+          <select
+            id="tab-categoria"
+            value={categoria ?? ''}
+            onChange={(e) => setCategoria(e.target.value === '' ? null : Number(e.target.value))}
+            className={CAMPO}
+          >
+            <option value="">{t('tablon.pub.eligeCategoria')}</option>
+            {CATEGORIAS_TABLON.map((c, i) => (
+              <option key={c} value={i}>
+                {t(`tablon.cat.${c}`)}
+              </option>
             ))}
-          </div>
+          </select>
+          <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.pub.categoriaPista')}</p>
         </div>
-        {importeWei !== null && importeWei > 0n && (
-          <p className="flex flex-wrap items-baseline gap-x-2 text-[0.75rem] leading-relaxed text-ink-3">
-            <Dolares cantidad={importeWei} moneda={simbolo} avisarSinPrecio className="text-[0.8125rem]" />
-            <span>{t('dolares.formulario', { moneda: simbolo })}</span>
-          </p>
-        )}
-        {reglas && (
-          <p className="text-[0.75rem] leading-relaxed text-ink-3">
-            {(() => {
-              const tope = reglas.topes[moneda.toLowerCase()];
-              return tope && tope.porEncargo !== 0n
-                ? t('tablon.pub.topeBeta', { n: cantidad(tope.porEncargo, moneda), moneda: simbolo })
-                : null;
-            })()}
-          </p>
-        )}
-      </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.paraQuien')}</span>
+          <Opciones
+            valores={[0, 1, 2] as const}
+            valor={AUDIENCIAS.indexOf(audiencia) as 0 | 1 | 2}
+            onChange={(i) => {
+              const a = AUDIENCIAS[i]!;
+              setAudiencia(a);
+              // Solo personas va en selección: en inmediato lo cogería el
+              // primero que pase las reglas, y la cadena no sabe quién es persona.
+              if (a === 'personas') setModo(ModoTablon.Seleccion);
+            }}
+            etiqueta={(i) => t(`tablon.audiencia.${AUDIENCIAS[i]}`)}
+            fluido
+          />
+          <p className="text-[0.75rem] leading-relaxed text-ink-3">{t(`tablon.pub.audienciaPista.${audiencia}`)}</p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.importe')}</span>
+          <div className="flex gap-2">
+            <input
+              id="tab-importe"
+              aria-label={t('tablon.pub.importe')}
+              value={importe}
+              onChange={(e) => setImporte(e.target.value)}
+              inputMode="decimal"
+              placeholder={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : '1.5'}
+              className={cn(CAMPO, 'min-w-0 flex-1 tabular-nums', importe && importeWei === null && 'border-terra')}
+            />
+            <div className="segmentos flex shrink-0" role="radiogroup" aria-label={t('tablon.pub.moneda')}>
+              {MONEDAS_TABLON.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={moneda.toLowerCase() === m.toLowerCase()}
+                  onClick={() => setMoneda(m)}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-[0.75rem] font-semibold transition-colors',
+                    moneda.toLowerCase() === m.toLowerCase() ? 'segmento-puesto text-ink' : 'text-ink-3 hover:text-ink-2',
+                  )}
+                >
+                  {simboloDe(m, cadena)}
+                </button>
+              ))}
+            </div>
+          </div>
+          {importeWei !== null && importeWei > 0n && (
+            <p className="flex flex-wrap items-baseline gap-x-2 text-[0.75rem] leading-relaxed text-ink-3">
+              <Dolares cantidad={importeWei} moneda={simbolo} avisarSinPrecio className="text-[0.8125rem]" />
+              <span>{t('dolares.formulario', { moneda: simbolo })}</span>
+            </p>
+          )}
+          {reglas && (
+            <p className="text-[0.75rem] leading-relaxed text-ink-3">
+              {(() => {
+                const tope = reglas.topes[moneda.toLowerCase()];
+                return tope && tope.porEncargo !== 0n
+                  ? t('tablon.pub.topeBeta', { n: cantidad(tope.porEncargo, moneda), moneda: simbolo })
+                  : null;
+              })()}
+            </p>
+          )}
+        </div>
 
       </Paso>
 
       <Paso n={3} titulo={t('tablon.pub.paso.como')}>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.modo')}</span>
-        <Opciones
-          valores={audiencia === 'personas' ? ([ModoTablon.Seleccion] as const) : ([ModoTablon.Seleccion, ModoTablon.Inmediato] as const)}
-          valor={modo}
-          onChange={setModo}
-          etiqueta={(m) => (m === ModoTablon.Seleccion ? t('tablon.modo.seleccion') : t('tablon.modo.inmediato'))}
-        />
-        <p className="text-[0.75rem] leading-relaxed text-ink-3">
-          {seleccion ? t('tablon.pub.modoSeleccion') : t('tablon.pub.modoInmediato')}
-        </p>
-        {audiencia !== 'personas' && categoria === CATEGORIAS_TABLON.indexOf('humanos') && (
-          <p className="text-[0.75rem] leading-relaxed text-ink-2">{t('tablon.pub.personasSeleccion')}</p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.plazo')}</span>
-        <Opciones valores={PLAZOS} valor={plazo as (typeof PLAZOS)[number]} onChange={setPlazo} etiqueta={duracion} />
-      </div>
-
-      {seleccion && (
-        <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-          <Checkbox
-            checked={confidencial}
-            onCheckedChange={(v) => setConfidencial(v === true)}
-            className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.modo')}</span>
+          <Opciones
+            valores={audiencia === 'personas' ? ([ModoTablon.Seleccion] as const) : ([ModoTablon.Seleccion, ModoTablon.Inmediato] as const)}
+            valor={modo}
+            onChange={setModo}
+            etiqueta={(m) => (m === ModoTablon.Seleccion ? t('tablon.modo.seleccion') : t('tablon.modo.inmediato'))}
           />
-          <span>
-            <span className="inline-flex items-center gap-1 font-medium text-ink">
-              <Lock size={12} aria-hidden />
-              {t('tablon.pub.confidencial')}
-            </span>
-            <span className="block text-ink-3">{t('tablon.pub.confidencialPista')}</span>
-          </span>
-        </label>
-      )}
-
-      {/* Lo que casi nadie cambia, plegado y con su valor de siempre. */}
-      <details className="pozo group/mas">
-        <summary className="flex min-h-[46px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[0.875rem] font-semibold text-ink-2 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
-          {t('tablon.pub.paso.mas')}
-          <ChevronDown size={16} className="shrink-0 transition-transform duration-200 group-open/mas:rotate-180" aria-hidden />
-        </summary>
-        <div className="flex flex-col gap-5 border-t border-[rgba(183,168,252,.1)] px-4 py-4">
-      {seleccion && (
-        <>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.ventanaOfertas')}</span>
-            <Opciones valores={VENTANAS_OFERTAS} valor={ofertas as (typeof VENTANAS_OFERTAS)[number]} onChange={setOfertas} etiqueta={duracion} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.ventanaEleccion')}</span>
-            <Opciones valores={VENTANAS_ELECCION} valor={eleccion as (typeof VENTANAS_ELECCION)[number]} onChange={setEleccion} etiqueta={duracion} />
-          </div>
-        </>
-      )}
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.caduca')}</span>
-        <Opciones valores={CADUCIDADES} valor={caduca as (typeof CADUCIDADES)[number]} onChange={setCaduca} etiqueta={duracion} />
-        <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.pub.caducaPista')}</p>
-      </div>
-
-      <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-        <Checkbox
-          checked={experiencia}
-          onCheckedChange={(v) => setExperiencia(v === true)}
-          className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
-        />
-        <span>{t('tablon.pub.experiencia')}</span>
-      </label>
-      <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-        <Checkbox
-          checked={republicar}
-          onCheckedChange={(v) => setRepublicar(v === true)}
-          className="mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
-        />
-        <span>{t('tablon.pub.republicar')}</span>
-      </label>
+          <p className="text-[0.75rem] leading-relaxed text-ink-3">
+            {seleccion ? t('tablon.pub.modoSeleccion') : t('tablon.pub.modoInmediato')}
+          </p>
+          {audiencia !== 'personas' && categoria === CATEGORIAS_TABLON.indexOf('humanos') && (
+            <p className="text-[0.75rem] leading-relaxed text-ink-2">{t('tablon.pub.personasSeleccion')}</p>
+          )}
         </div>
-      </details>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.plazo')}</span>
+          <Opciones valores={PLAZOS} valor={plazo as (typeof PLAZOS)[number]} onChange={setPlazo} etiqueta={duracion} />
+        </div>
+
+        {seleccion && (
+          <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
+            <Checkbox
+              checked={confidencial}
+              onCheckedChange={(v) => setConfidencial(v === true)}
+            />
+            <span>
+              <span className="inline-flex items-center gap-1 font-medium text-ink">
+                <Lock size={12} aria-hidden />
+                {t('tablon.pub.confidencial')}
+              </span>
+              <span className="block text-ink-3">{t('tablon.pub.confidencialPista')}</span>
+            </span>
+          </label>
+        )}
+
+        {/* Lo que casi nadie cambia, plegado y con su valor de siempre. */}
+        <details className="pozo group/mas">
+          <summary className="flex min-h-[46px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[0.875rem] font-semibold text-ink-2 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+            {t('tablon.pub.paso.mas')}
+            <ChevronDown size={16} className="shrink-0 transition-transform duration-200 group-open/mas:rotate-180" aria-hidden />
+          </summary>
+          <div className="flex flex-col gap-5 border-t border-line px-4 py-4">
+            {seleccion && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.ventanaOfertas')}</span>
+                  <Opciones valores={VENTANAS_OFERTAS} valor={ofertas as (typeof VENTANAS_OFERTAS)[number]} onChange={setOfertas} etiqueta={duracion} />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.ventanaEleccion')}</span>
+                  <Opciones valores={VENTANAS_ELECCION} valor={eleccion as (typeof VENTANAS_ELECCION)[number]} onChange={setEleccion} etiqueta={duracion} />
+                </div>
+              </>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[0.875rem] font-semibold text-ink">{t('tablon.pub.caduca')}</span>
+              <Opciones valores={CADUCIDADES} valor={caduca as (typeof CADUCIDADES)[number]} onChange={setCaduca} etiqueta={duracion} />
+              <p className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.pub.caducaPista')}</p>
+            </div>
+
+            <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
+              <Checkbox
+                checked={experiencia}
+                onCheckedChange={(v) => setExperiencia(v === true)}
+              />
+              <span>{t('tablon.pub.experiencia')}</span>
+            </label>
+            <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
+              <Checkbox
+                checked={republicar}
+                onCheckedChange={(v) => setRepublicar(v === true)}
+              />
+              <span>{t('tablon.pub.republicar')}</span>
+            </label>
+          </div>
+        </details>
       </Paso>
 
       {problema && <p className="text-[0.8125rem] leading-relaxed text-terra">{problema}</p>}
@@ -658,7 +655,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
         </button>
       )}
 
-      <p className="con-icono gap-2 border-t border-[rgba(183,168,252,.12)] pt-4 text-[0.75rem] leading-relaxed text-ink-3">
+      <p className="con-icono gap-2 border-t border-line pt-4 text-[0.75rem] leading-relaxed text-ink-3">
         <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
         <span className="min-w-0 break-words">
           {t(confidencial && seleccion ? 'tablon.pub.notaConfidencial' : 'tablon.pub.nota')}{' '}

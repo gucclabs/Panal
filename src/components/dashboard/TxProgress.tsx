@@ -48,7 +48,7 @@ export default function TxProgress({
     return (
       <div role="status" className={cn('flex flex-col items-center gap-4 py-4 text-center', className)}>
         {action.mined ? (
-          <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} llena className="aparecer" />
+          <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} className="aparecer" />
         ) : (
           <Celda Icono={TriangleAlert} color={ESTADOS.disputa.color} tamano={60} className="aparecer" />
         )}

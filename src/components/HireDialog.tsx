@@ -1154,7 +1154,7 @@ function HireWizard({
   if (!onchain) {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="titulo-seccion">{t('hire.mainnetDemo.title')}</DialogTitle>
+        <DialogTitle pieza="red">{t('hire.mainnetDemo.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
           <div className="flex items-center gap-3 pozo px-4 py-3">
@@ -1205,7 +1205,7 @@ function HireWizard({
   if (canalDelAgente === 'ninguno') {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="titulo-seccion">{t('hire.sinCanal.title')}</DialogTitle>
+        <DialogTitle pieza="chat">{t('hire.sinCanal.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
           <p className="text-[0.875rem] leading-relaxed text-ink-2">
@@ -1233,7 +1233,7 @@ function HireWizard({
   if (responde === false && step < 2) {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="titulo-seccion">{t('hire.noResponde.title')}</DialogTitle>
+        <DialogTitle pieza="plazo">{t('hire.noResponde.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
           <p className="text-[0.875rem] leading-relaxed text-ink-2">
@@ -1255,7 +1255,7 @@ function HireWizard({
   if (!connected) {
     return (
       <div className="px-7 pb-7 pt-6">
-        <DialogTitle className="titulo-seccion">{t('hire.mainnetConnect.title')}</DialogTitle>
+        <DialogTitle pieza="wallet">{t('hire.mainnetConnect.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
         <div className="mt-5 flex flex-col gap-4">
           <p className="text-[0.875rem] text-ink-2">{t('hire.mainnetConnect.desc', { name: agent.name })}</p>
@@ -1291,7 +1291,7 @@ function HireWizard({
             }))}
           />
 
-          <DialogTitle className={pregunta && step === 0 ? 'titulo-seccion' : 'sr-only'}>
+          <DialogTitle className={pregunta && step === 0 ? undefined : 'sr-only'}>
             {pregunta && step === 0 ? t('pregunta.titulo', { name: agent.name }) : t(STEP_TITLES[step])}
           </DialogTitle>
           <DialogDescription className="sr-only">{t('hire.desc', { name: agent.name })}</DialogDescription>
@@ -1644,7 +1644,7 @@ function HireWizard({
                   )}
                   {/* Pegado abajo: el precio y «Continuar» a la vista aunque el
                       encargo sea largo y haya que bajar para verlo entero. */}
-                  <div className="sticky -bottom-px z-10 -mx-7 -mb-7 mt-1 flex items-center justify-between gap-4 border-t border-[rgba(183,168,252,.14)] bg-[#15121f] px-7 py-4">
+                  <div className="sticky -bottom-px z-10 -mx-7 -mb-7 mt-1 flex items-center justify-between gap-4 border-t border-line bg-[#171410] px-7 py-4">
                     <span className="font-display text-[1.125rem] font-bold tabular-nums leading-tight text-ink">
                       {formatMon(price)} {symbol}
                     </span>
@@ -1673,7 +1673,7 @@ function HireWizard({
                       <span className="text-ink-2">{t('hire.step2.protocolFee', { pct: (V2_5_ENABLED && isPanal ? FEE_BPS_V2_5.panal / 100 : V2_5_ENABLED ? FEE_BPS_V2_5.resto / 100 : PROTOCOL_FEE * 100).toLocaleString(i18n.language) })}</span>
                       <span className="shrink-0 whitespace-nowrap text-ink">{formatMon(fee, 5)} {symbol}</span>
                     </div>
-                    <div className="mt-1 flex items-baseline justify-between border-t border-[rgba(183,168,252,.14)] pt-3 font-semibold">
+                    <div className="mt-1 flex items-baseline justify-between border-t border-line pt-3 font-semibold">
                       <span className="text-ink">{t('hire.step2.totalLock')}</span>
                       <span className="shrink-0 whitespace-nowrap font-display text-[1.25rem] font-bold text-ink">{formatMon(total, 5)} {symbol}</span>
                     </div>
@@ -1690,7 +1690,6 @@ function HireWizard({
                       <Checkbox
                         checked={accepted}
                         onCheckedChange={(v) => setAccepted(v === true)}
-                        className="border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper"
                       />
                       {t('hire.step2.accept')}
                     </label>
@@ -1915,7 +1914,7 @@ function HireWizard({
                             transition={{ delay: 0.75, type: 'spring', stiffness: 300, damping: 16 }}
                             style={{ transformOrigin: '48px 48px' }}
                           >
-                            <path d="M35 49.5l9 9 17.5-19.5" stroke="#14111E" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M35 49.5l9 9 17.5-19.5" stroke="#17130E" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                           </motion.g>
                         </svg>
                       </div>
@@ -1989,7 +1988,7 @@ function HireWizard({
                           void navigator.clipboard.writeText(componerBrief());
                           toast(t('hire.step3.briefCopied'));
                         }}
-                        className="btn btn-s btn-miel-suave"
+                        className="btn btn-s btn-linea"
                       >
                         {t('hire.step3.copyBrief')}
                       </button>

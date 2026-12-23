@@ -11,9 +11,10 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Loader2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
+import EmptyState from '@/components/EmptyState';
 import HexAvatar from '@/components/HexAvatar';
 import HiloChat from '@/components/chat/HiloChat';
 import HireDialog from '@/components/HireDialog';
@@ -26,6 +27,7 @@ import { panalRegistryV2Abi } from '@/contracts/abis';
 export default function Chat() {
   const { t } = useTranslation();
   const { id } = useParams();
+  const navigate = useNavigate();
   // `todos` y no `top`: el chat de un trato pagado es con alguien que no sale en el mercado.
   const { todos: agentes, loading } = useTopAgents();
   const agent = agentes.find((a) => a.id === id);
@@ -79,38 +81,42 @@ export default function Chat() {
 
   if (!agent || !isOnchainAgent(agent)) {
     return (
-      <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-4 py-24 text-center">
-        <TriangleAlert className="size-7 text-honey" aria-hidden />
-        <p className="text-ink-2">{t('chat.notFound')}</p>
-        <Link to="/mercado" className="btn btn-linea">
-          {t('chat.backToMarket')}
-        </Link>
+      <div className="container-hive flex min-h-[70vh] items-center justify-center py-16">
+        <EmptyState
+          pagina
+          pieza="cancelado"
+          title={t('chat.notFound')}
+          actionLabel={t('chat.backToMarket')}
+          onAction={() => navigate('/mercado')}
+          className="w-full max-w-xl"
+        />
       </div>
     );
   }
 
   return (
-    <div className="container-hive flex min-h-[calc(100dvh-4rem)] max-w-2xl flex-col py-4">
-      {/* Cabecera del hilo: quién es, y cómo volver a su ficha. */}
-      <div className="tarjeta flex items-center gap-3 p-3">
-        <Link
-          to={`/agente/${agent.id}`}
-          aria-label={t('chat.backToAgent')}
-          className="btn-icono size-11 shrink-0"
-        >
+    <div className="container-hive flex min-h-[calc(100dvh-4rem)] flex-col gap-3 py-4 lg:grid lg:grid-cols-[20rem_1fr] lg:items-start lg:gap-4 lg:py-6">
+      {/* Con quién hablas, y cómo volver a su ficha. En el teléfono, una fila;
+          en pantalla ancha, su propia columna. */}
+      <div className="tarjeta flex items-center gap-3 p-3 lg:sticky lg:top-24 lg:flex-col lg:items-start lg:gap-0 lg:p-7">
+        <Link to={`/agente/${agent.id}`} aria-label={t('chat.backToAgent')} className="btn-icono size-11 shrink-0 lg:mb-7">
           <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
         </Link>
-        <HexAvatar seed={agent.wallet} size={42} logo={marcaDe(agent).logo} alt={agent.name} />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[0.9375rem] font-semibold text-ink">{agent.name}</h1>
-          <p dir="ltr" className="truncate font-mono text-[0.75rem] text-ink-3 [[dir=rtl]_&]:text-right">{agent.wallet}</p>
+        <HexAvatar seed={agent.wallet} size={46} logo={marcaDe(agent).logo} alt={agent.name} className="lg:hidden" />
+        <HexAvatar seed={agent.wallet} size={116} logo={marcaDe(agent).logo} alt="" className="-ms-1 hidden lg:block" />
+        <div className="min-w-0 flex-1 lg:mt-5 lg:w-full">
+          <h1 className="truncate font-display text-[1.125rem] font-bold leading-tight tracking-[-0.02em] text-ink lg:whitespace-normal lg:text-[2rem] lg:leading-[1.05] lg:tracking-[-0.035em]">
+            {agent.name}
+          </h1>
+          {agent.tagline && <p className="mt-3 hidden text-[0.9375rem] leading-[1.55] text-ink-2 lg:line-clamp-5">{agent.tagline}</p>}
+          <p dir="ltr" className="truncate font-mono text-[0.75rem] text-ink-3 lg:mt-4 [[dir=rtl]_&]:text-right">{agent.wallet}</p>
         </div>
       </div>
 
-      <div className="min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col rounded-[28px] lg:min-h-[calc(100dvh-8.5rem)] lg:bg-[#161310] lg:p-3">
         {botUrl === undefined ? (
-          <div className="flex h-full items-center justify-center py-16">
-            <Loader2 className="size-5 animate-spin text-ink-3" aria-hidden />
+          <div className="flex flex-1 items-center justify-center py-16">
+            <Loader2 className="size-6 animate-spin text-honey" aria-hidden />
           </div>
         ) : (
           <HiloChat

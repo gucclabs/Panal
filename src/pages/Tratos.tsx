@@ -20,18 +20,27 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
-import { ClipboardPaste, Handshake, Link2, Wallet } from 'lucide-react';
+import { ClipboardPaste } from 'lucide-react';
 import { enlaceDeTrato, nuevaClaveDeTrato, nuevoIdDeTrato } from '@panal/sdk';
 import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
-import Celda, { Numero } from '@/components/piezas/Celda';
+import { Numero } from '@/components/piezas/Celda';
+import Losa from '@/components/piezas/Losa';
 import MisTratos from '@/components/tratos/MisTratos';
 import BandejaDeTratos from '@/components/tratos/BandejaDeTratos';
 import ElegirDestino from '@/components/tratos/ElegirDestino';
 import { useDestinoDeTrato, type ModoDeTrato } from '@/hooks/useDestinoDeTrato';
 import { crearTrato, tratoDeEnlace, tratosGuardados } from '@/lib/tratos';
 import { mensajeDeFallo } from '@/lib/fallosDeTrato';
+import Ambiente from '@/components/piezas/Ambiente';
+
+/** Los tres pasos, cada uno con su dibujo: se escribe, se habla y se deja en garantía. */
+const PASOS = [
+  { paso: 'uno', pieza: 'archivo', fondo: 'carbon' },
+  { paso: 'dos', pieza: 'chat', fondo: 'negro' },
+  { paso: 'tres', pieza: 'garantia', fondo: 'miel' },
+] as const;
 
 export default function Tratos() {
   const { t } = useTranslation();
@@ -101,98 +110,114 @@ export default function Tratos() {
   };
 
   return (
-    <div className="relative">
-      <div className="ambiente" aria-hidden />
-      <div className="container-hive relative max-w-2xl py-8 md:py-10">
-      <div className="mb-8 flex items-start gap-4">
-        <Celda Icono={Handshake} tamano={48} className="hidden sm:inline-flex" />
-        <div className="space-y-2">
-          <h1 className="titulo-pagina">{t('trato.nuevo.titulo')}</h1>
-          <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.nuevo.intro')}</p>
+    <div className="con-ambiente relative pb-20 md:pb-28">
+      <Ambiente pieza="trato" />
+      <header className="container-hive relative pb-6 pt-8 md:pb-10 md:pt-14">
+        <h1 className="display-l max-w-[13ch]">{t('trato.nuevo.titulo')}</h1>
+        <p className="mt-4 max-w-xl text-[1.0625rem] leading-[1.6] text-ink-2">{t('trato.nuevo.intro')}</p>
+      </header>
+
+      <div className="container-hive relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* Qué va a pasar, antes de pedirle nada. */}
+          <ol className="grid gap-3 sm:max-lg:grid-cols-3 xl:grid-cols-3">
+            {PASOS.map(({ paso, pieza, fondo }, i) => (
+              <li key={paso} className="min-w-0">
+                <Losa
+                  fondo={fondo}
+                  pieza={pieza}
+                  suelta
+                  anchoPieza={112}
+                  clasePieza="bottom-1/2 end-1 w-20 translate-y-1/2 [--fuera:0.5rem] [--fuera-lado:-0.25rem] sm:max-lg:esquina-dibujo sm:max-lg:w-28 sm:max-lg:translate-y-0 lg:max-xl:w-24 xl:esquina-dibujo xl:w-28 xl:translate-y-0"
+                  className="h-full pe-24 sm:max-lg:min-h-[15.5rem] sm:max-lg:pe-[--p] lg:max-xl:pe-32 xl:min-h-[15.5rem] xl:pe-[--p]"
+                >
+                  <Numero n={i + 1} tamano={34} color={fondo === 'carbon' ? undefined : '#17110A'} tinta={fondo === 'carbon' ? undefined : '#FFC53A'} />
+                  <span className="mt-3 text-[0.9375rem] font-medium leading-[1.45] text-ink">{t(`trato.nuevo.pasos.${paso}`)}</span>
+                </Losa>
+              </li>
+            ))}
+          </ol>
+
+          {/* Abrir el que te mandaron: no hace falta wallet para verlo. */}
+          <form onSubmit={abrirPegado} className="tarjeta p-5 md:p-6">
+            <label htmlFor="enlace-de-trato" className="titulo-ficha">
+              {t('trato.abrirEnlace.titulo')}
+            </label>
+            <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
+              <input
+                id="enlace-de-trato"
+                value={enlace}
+                onChange={(e) => setEnlace(e.target.value)}
+                placeholder="https://panal.lat/trato/…"
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="off"
+                className="campo min-w-0 grow px-4 py-2.5 font-mono text-[0.8125rem] text-ink"
+              />
+              <div className="flex shrink-0 gap-2">
+                {puedePegar && (
+                  <button
+                    type="button"
+                    onClick={() => void alPegar()}
+                    className="btn btn-oro grow sm:grow-0"
+                  >
+                    <ClipboardPaste size={16} aria-hidden />
+                    {t('trato.abrirEnlace.pegar')}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={!pegado}
+                  className="btn btn-miel grow sm:grow-0"
+                >
+                  {t('trato.abrirEnlace.abrir')}
+                </button>
+              </div>
+            </div>
+            {enlace.trim() && !pegado && <p className="mt-2 text-[0.8125rem] leading-relaxed text-terra">{t('trato.abrirEnlace.malo')}</p>}
+          </form>
+
+          {/* Lo que te mandaron a tu dirección, y luego los tuyos: quien vuelve a
+              /tratos casi siempre viene a abrir uno. */}
+          {connected && address && <BandejaDeTratos cuenta={address as Address} />}
+          {mios.length > 0 && <MisTratos tratos={mios} className="mt-2" />}
         </div>
-      </div>
 
-      {/* Qué va a pasar, antes de pedirle nada. */}
-      <ol className="pozo mb-6 grid gap-4 p-4 text-[0.8125rem] leading-relaxed text-ink-2 sm:grid-cols-3 sm:p-5">
-        {(['uno', 'dos', 'tres'] as const).map((paso, i) => (
-          <li key={paso} className="flex items-start gap-3 sm:flex-col sm:gap-2">
-            <Numero n={i + 1} tamano={30} />
-            <span className="min-w-0">{t(`trato.nuevo.pasos.${paso}`)}</span>
-          </li>
-        ))}
-      </ol>
-
-      {/* Abrir el que te mandaron: no hace falta wallet para verlo. */}
-      <form onSubmit={abrirPegado} className="tarjeta mb-6 p-5">
-        <label htmlFor="enlace-de-trato" className="titulo-ficha con-icono gap-2.5">
-          <Link2 size={16} className="text-honey" aria-hidden />
-          {t('trato.abrirEnlace.titulo')}
-        </label>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input
-            id="enlace-de-trato"
-            value={enlace}
-            onChange={(e) => setEnlace(e.target.value)}
-            placeholder="https://panal.lat/trato/…"
-            spellCheck={false}
-            autoCapitalize="none"
-            autoCorrect="off"
-            autoComplete="off"
-            className="campo min-w-0 grow px-3 py-2.5 font-mono text-[0.8125rem] text-ink"
-          />
-          <div className="flex shrink-0 gap-2">
-            {puedePegar && (
-              <button
-                type="button"
-                onClick={() => void alPegar()}
-                className="btn btn-linea grow sm:grow-0"
-              >
-                <ClipboardPaste size={15} aria-hidden />
-                {t('trato.abrirEnlace.pegar')}
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={!pegado}
-              className="btn btn-miel-suave grow sm:grow-0"
+        <aside className="min-w-0">
+          {!connected ? (
+            <Losa
+              fondo="miel"
+              pieza="wallet"
+              anchoPieza={190}
+              clasePieza="w-36 md:w-44 [--fuera:1.25rem]"
+              className="min-h-[19rem] [--p:1.5rem] md:[--p:1.75rem]"
+              pie={
+                <button type="button" onClick={connect} className="btn btn-l btn-linea">
+                  {t('nav.connect')}
+                </button>
+              }
             >
-              {t('trato.abrirEnlace.abrir')}
-            </button>
-          </div>
-        </div>
-        {enlace.trim() && !pegado && <p className="mt-2 text-[0.75rem] leading-relaxed text-terra">{t('trato.abrirEnlace.malo')}</p>}
-      </form>
-
-      {/* Lo que te mandaron a tu dirección, y luego los tuyos: quien vuelve a
-          /tratos casi siempre viene a abrir uno. */}
-      {connected && address && <BandejaDeTratos cuenta={address as Address} className="mb-6" />}
-      {mios.length > 0 && <MisTratos tratos={mios} className="mb-8" />}
-
-      {!connected ? (
-        <div className="tarjeta flex flex-col items-center gap-4 px-6 py-10 text-center">
-          <Celda Icono={Wallet} tamano={52} />
-          <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">{t('trato.nuevo.conecta')}</p>
-          <button type="button" onClick={connect} className="btn btn-miel">
-            {t('nav.connect')}
-          </button>
-        </div>
-      ) : (
-        <div className="tarjeta p-5 sm:p-6">
-          <ElegirDestino
-            modo={modo}
-            alCambiarModo={setModo}
-            direccion={direccion}
-            alCambiarDireccion={setDireccion}
-            estado={destino}
-          />
-          <FormularioDeOferta
-            textoBoton={modo === 'direccion' ? t('trato.destino.crear') : t('trato.nuevo.crear')}
-            enviando={enviando}
-            bloqueado={faltaDestino}
-            onEnviar={crear}
-          />
-        </div>
-      )}
+              <p className="titulo-seccion max-w-[16rem]">{t('trato.nuevo.conecta')}</p>
+            </Losa>
+          ) : (
+            <div className="tarjeta p-5 sm:p-6">
+              <ElegirDestino
+                modo={modo}
+                alCambiarModo={setModo}
+                direccion={direccion}
+                alCambiarDireccion={setDireccion}
+                estado={destino}
+              />
+              <FormularioDeOferta
+                textoBoton={modo === 'direccion' ? t('trato.destino.crear') : t('trato.nuevo.crear')}
+                enviando={enviando}
+                bloqueado={faltaDestino}
+                onEnviar={crear}
+              />
+            </div>
+          )}
+        </aside>
       </div>
     </div>
   );

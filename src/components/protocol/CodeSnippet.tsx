@@ -26,7 +26,7 @@ function tokenize(line: string): Token[] {
   let last = 0;
   for (const m of line.matchAll(TOKEN_RE)) {
     const idx = m.index;
-    if (idx > last) tokens.push({ text: line.slice(last, idx), cls: 'text-coal-text/90' });
+    if (idx > last) tokens.push({ text: line.slice(last, idx), cls: 'text-ink-2' });
     const [full, comment, str, keyword, type] = m;
     if (comment) tokens.push({ text: full, cls: 'italic text-coal-mute' });
     else if (str) tokens.push({ text: full, cls: 'text-olive' });
@@ -34,7 +34,7 @@ function tokenize(line: string): Token[] {
     else if (type) tokens.push({ text: full, cls: 'text-[#F2DDB0]' });
     last = idx + full.length;
   }
-  if (last < line.length) tokens.push({ text: line.slice(last), cls: 'text-coal-text/90' });
+  if (last < line.length) tokens.push({ text: line.slice(last), cls: 'text-ink-2' });
   return tokens;
 }
 
@@ -44,7 +44,7 @@ export interface CodeSnippetProps {
 }
 
 /**
- * Bloque de código mono sobre coal-2 con hairline. Al entrar en viewport:
+ * Bloque de código en su losa. Al entrar en viewport:
  * reveal de líneas (stagger) y borde honey izquierdo que se dibuja (scaleY).
  */
 export default function CodeSnippet({ code, className }: CodeSnippetProps) {
@@ -76,10 +76,10 @@ export default function CodeSnippet({ code, className }: CodeSnippetProps) {
   return (
     <div
       ref={ref}
-      className={cn('pozo relative overflow-hidden', className)}
+      className={cn('relative overflow-hidden rounded-[18px] bg-[#1E1A15]', className)}
     >
-      <span className="snippet-bar absolute inset-y-0 left-0 w-[2px] bg-honey" aria-hidden />
-      <pre dir="ltr" className="overflow-x-auto p-5 ps-6 font-mono text-[0.8125rem] leading-[1.75]">
+      <span className="snippet-bar absolute inset-y-0 left-0 w-1.5 bg-honey" aria-hidden />
+      <pre dir="ltr" className="overflow-x-auto p-5 ps-7 font-mono text-[0.8125rem] leading-[1.75]">
         <code>
           {lines.map((line, i) => (
             <span key={i} className="snippet-line block whitespace-pre">

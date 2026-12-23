@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { LIFECYCLE_STEPS } from '@/data/protocol';
 import { useTranslation } from 'react-i18next';
+import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -11,7 +12,6 @@ gsap.registerPlugin(ScrollTrigger);
 const REDUCED = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const STEP_HEX_POINTS = '45,24 34.5,42.2 13.5,42.2 3,24 13.5,5.8 34.5,5.8';
 const TOTAL = LIFECYCLE_STEPS.length;
 
 /**
@@ -37,7 +37,7 @@ export default function LifecyclePin() {
 
   const [activeCount, setActiveCount] = useState(() => (REDUCED() ? TOTAL : 1));
   const activeRef = useRef(activeCount);
-  const [arcGeom, setArcGeom] = useState<{ d: string; headX: number; headY: number } | null>(null);
+  const [arcGeom, setArcGeom] = useState<{ d: string; headX: number; headY: number; lado: 1 | -1 } | null>(null);
 
   /* Mide el exceso de altura de la pista de pasos respecto al viewport (desktop)
    * y alinea la posición inicial de la pista con la de progreso 0. */
@@ -60,14 +60,19 @@ export default function LifecyclePin() {
     const tr = track.getBoundingClientRect();
     const r2 = i2.getBoundingClientRect();
     const r8 = i8.getBoundingClientRect();
-    const x = r2.left - tr.left + r2.width / 2;
+    // Sale y llega al borde de cada celda, no a su centro: ahí tapaba el dibujo.
+    // Y por fuera de la lista: a la izquierda, o a la derecha en árabe y urdu.
+    const lado = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
+    const x = lado === 1 ? r2.left - tr.left - 1 : r2.right - tr.left + 1;
     const y2 = r2.top - tr.top + r2.height / 2;
     const y8 = r8.top - tr.top + r8.height / 2;
-    const bulge = window.innerWidth < 640 ? 44 : 76;
+    // En el teléfono la lista va casi pegada al borde: con más curva se cortaba.
+    const bulge = (window.innerWidth < 640 ? 24 : 76) * lado;
     setArcGeom({
-      d: `M ${x} ${y8} C ${x - bulge} ${y8}, ${x - bulge} ${y2}, ${x} ${y2}`,
+      d: `M ${x} ${y8} C ${x - bulge} ${y8}, ${x - bulge} ${y2}, ${x - 6 * lado} ${y2}`,
       headX: x,
       headY: y2,
+      lado,
     });
   }, []);
 
@@ -187,35 +192,35 @@ export default function LifecyclePin() {
   }, [activeCount, arcGeom]);
 
   return (
-    <section ref={sectionRef} className="relative overflow-hidden border-t border-line bg-paper">
-      <div className="container-hive grid gap-12 py-16 md:py-20 lg:h-[100dvh] lg:grid-cols-12 lg:gap-6 lg:py-0">
+    <section ref={sectionRef} className="relative overflow-hidden bg-paper">
+      <div className="container-hive grid gap-12 py-16 md:py-20 lg:h-[100dvh] lg:grid-cols-12 lg:gap-6 lg:py-0 lg:motion-reduce:h-auto lg:motion-reduce:py-28">
         {/* Columna fija: eyebrow + H2 + contador */}
         <div className="lg:col-span-5 lg:flex lg:flex-col lg:justify-center">
           <p className="rotulo">
             {t('protocolPage.lifecycle.eyebrow')}
           </p>
           <h2 className="display-l mt-4 max-w-md text-balance text-ink">
-            {t('protocolPage.lifecycle.title')} <em className="serif-accent text-honey">{t('protocolPage.lifecycle.titleEm')}</em> {t('protocolPage.lifecycle.title2')}
+            {t('protocolPage.lifecycle.title')} <em className="acento text-honey">{t('protocolPage.lifecycle.titleEm')}</em> {t('protocolPage.lifecycle.title2')}
           </h2>
           <p className="mt-10 flex items-baseline gap-1" aria-live="polite">
             <span ref={counterRef} className="stat-number inline-block text-honey">
               {String(activeCount).padStart(2, '0')}
             </span>
-            <span className="stat-number text-ink-3/80">/{String(TOTAL).padStart(2, '0')}</span>
+            <span className="stat-number text-ink-3">/{String(TOTAL).padStart(2, '0')}</span>
           </p>
-          <p className="mt-4 max-w-sm text-[0.875rem] leading-[1.6] text-ink-3">
+          <p className="mt-4 max-w-sm text-[1rem] leading-[1.6] text-ink-2">
             {t('protocolPage.lifecycle.sub')}
           </p>
         </div>
 
         {/* Pista de pasos con línea de miel */}
         <div ref={rightColRef} className="relative lg:col-span-7 lg:h-full">
-          <div ref={trackRef} className="relative lg:absolute lg:inset-x-0 lg:top-1/2 lg:-translate-y-1/2">
+          <div ref={trackRef} className="relative lg:absolute lg:inset-x-0 lg:top-1/2 lg:-translate-y-1/2 lg:motion-reduce:static lg:motion-reduce:translate-y-0">
             {/* Línea hairline + relleno honey */}
-            <div className="absolute bottom-0 start-[23px] top-0 w-[2px] bg-line" aria-hidden />
+            <div className="absolute bottom-0 start-[21px] top-0 w-[6px] bg-grafito" aria-hidden />
             <div
               ref={lineFillRef}
-              className="absolute bottom-0 start-[23px] top-0 w-[2px] origin-top bg-honey"
+              className="absolute bottom-0 start-[21px] top-0 w-[6px] origin-top bg-honey"
               style={{ transform: 'scaleY(0)' }}
               aria-hidden
             />
@@ -231,30 +236,30 @@ export default function LifecyclePin() {
                       }}
                       className="relative h-12 w-12 shrink-0"
                     >
-                      <svg viewBox="0 0 48 48" className="h-12 w-12" aria-hidden>
+                      <svg viewBox="0 0 40 40" className="h-12 w-12" aria-hidden>
                         <polygon
-                          points={STEP_HEX_POINTS}
-                          strokeWidth={1.5}
-                          strokeLinejoin="round"
+                          points={HEX}
+                          {...TRAZO_HEX}
                           className={cn(
-                            'transition-all duration-[350ms]',
-                            active ? 'fill-honey-soft stroke-honey' : 'fill-paper stroke-line',
+                            'transition-colors duration-[350ms]',
+                            active ? 'fill-honey stroke-honey' : 'fill-grafito stroke-grafito',
                           )}
                         />
                       </svg>
                       <step.icon
-                        size={18}
+                        size={21}
+                        strokeWidth={2.2}
                         aria-hidden
                         className={cn(
                           'absolute inset-0 m-auto transition-colors duration-[350ms]',
-                          active ? 'text-honey' : 'text-ink-3',
+                          active ? 'text-[#17130E]' : 'text-ink-3',
                         )}
                       />
                     </div>
                     <div className="pt-0.5">
                       <p
                         className={cn(
-                          'font-display text-[1.05rem] font-semibold leading-[1.3] transition-colors duration-[350ms]',
+                          'font-display text-[1.25rem] font-bold leading-[1.25] tracking-[-0.03em] transition-colors duration-[350ms]',
                           active ? 'text-ink' : 'text-ink-3',
                         )}
                       >
@@ -265,8 +270,8 @@ export default function LifecyclePin() {
                       </p>
                       <p
                         className={cn(
-                          'mt-1 max-w-md text-[0.875rem] leading-[1.55] text-ink-2 transition-opacity duration-[350ms]',
-                          active ? 'opacity-100' : 'opacity-40',
+                          'mt-1 max-w-md text-[0.9375rem] leading-[1.55] transition-colors duration-[350ms]',
+                          active ? 'text-ink-2' : 'text-[#8E8373]',
                         )}
                       >
                         {t(step.text)}
@@ -285,16 +290,16 @@ export default function LifecyclePin() {
                     ref={arcPathRef}
                     d={arcGeom.d}
                     fill="none"
-                    stroke="#E29A2E"
-                    strokeWidth={1.5}
+                    stroke="#FFC53A"
+                    strokeWidth={4}
                     strokeLinecap="round"
                   />
                   <g
                     ref={arcHeadRef}
                     opacity={REDUCED() ? 1 : 0}
-                    transform={`translate(${arcGeom.headX} ${arcGeom.headY})`}
+                    transform={`translate(${arcGeom.headX} ${arcGeom.headY}) scale(${arcGeom.lado} 1)`}
                   >
-                    <polygon points="0,0 -10,-5 -10,5" fill="#E29A2E" />
+                    <polygon points="2,0 -12,-8 -12,8" fill="#FFC53A" />
                   </g>
                 </>
               )}

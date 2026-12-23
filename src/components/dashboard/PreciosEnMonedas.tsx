@@ -130,7 +130,7 @@ export default function PreciosEnMonedas({
     <Dialog open={open} onOpenChange={(o) => !action.busy && onOpenChange(o)}>
       <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="titulo-seccion">{t('precios.titulo')}</DialogTitle>
+          <DialogTitle pieza="moneda">{t('precios.titulo')}</DialogTitle>
           <DialogDescription className="text-ink-2">
             {t(niveles.length > 0 ? 'precios.descNiveles' : 'precios.desc', { n: niveles.length })}
           </DialogDescription>

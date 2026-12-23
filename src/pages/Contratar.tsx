@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import EmptyState from '@/components/EmptyState';
+import Pieza from '@/components/piezas/Pieza';
 import { leerBorrador } from '@/lib/borrador';
 
 /**
@@ -45,17 +46,22 @@ export default function Contratar() {
 
   if (estado === 'cargando') {
     return (
-      <div className="container-hive flex min-h-[100dvh] flex-col items-center gap-3 pt-32">
-        <Loader2 size={28} className="animate-spin text-honey" aria-hidden />
-        <p className="text-[0.875rem] text-ink-2">{t('contratar.cargando')}</p>
+      <div className="container-hive flex min-h-[80dvh] flex-col items-center justify-center gap-5 py-16 text-center">
+        <Pieza nombre="archivo" ancho={190} urgente className="w-44" />
+        <p className="flex items-center gap-2.5 text-[1.0625rem] font-medium text-ink">
+          <Loader2 size={20} className="animate-spin text-honey" aria-hidden />
+          {t('contratar.cargando')}
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="container-hive flex min-h-[60vh] items-center justify-center py-24">
+    <div className="container-hive flex min-h-[70vh] items-center justify-center py-16">
       <EmptyState
         pagina
+        pieza={estado === 'caducado' ? 'plazo' : 'cancelado'}
+        className="w-full max-w-xl"
         title={t(`contratar.${estado}Titulo`)}
         description={t(`contratar.${estado}Texto`)}
         actionLabel={t('detail.backToMarket')}

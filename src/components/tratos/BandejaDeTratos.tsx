@@ -104,7 +104,7 @@ export default function BandejaDeTratos({ cuenta, className }: { cuenta: Address
           type="button"
           onClick={() => void verBandeja()}
           disabled={pidiendo}
-          className="btn btn-s btn-miel-suave mt-3"
+          className="btn btn-s btn-miel mt-3"
         >
           {pidiendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
           {t('trato.bandeja.ver')}
@@ -202,7 +202,7 @@ function RecibirEnMiDireccion({ cuenta, firmar }: { cuenta: Address; firmar: (m:
         type="button"
         onClick={() => void activar()}
         disabled={activando}
-        className="btn btn-s btn-miel-suave mt-2.5"
+        className="btn btn-s btn-miel mt-2.5"
       >
         {activando && <Loader2 size={14} className="animate-spin" aria-hidden />}
         {t('trato.bandeja.recibirBoton')}

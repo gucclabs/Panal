@@ -92,16 +92,14 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
   };
 
   const etiqueta = 'text-[0.8125rem] font-medium text-ink-2';
-  const casilla =
-    'mt-0.5 border-line data-[state=checked]:border-honey data-[state=checked]:bg-honey data-[state=checked]:text-paper';
 
   return (
-    <section id="politica" className="border-b border-line bg-paper py-20">
+    <section id="politica" className="scroll-mt-20 bg-paper py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-m text-ink">{t('cik.politica.title')}</h2>
-        <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('cik.politica.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.politica.title')}</h2>
+        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.politica.sub')}</p>
 
-        <form onSubmit={(e) => void enviar(e)} className="mt-8 grid gap-6 lg:grid-cols-2">
+        <form onSubmit={(e) => void enviar(e)} className="mt-9 grid gap-8 rounded-[28px] bg-cream p-5 md:p-8 lg:grid-cols-2 lg:gap-10">
           <div className="flex flex-col gap-5">
             <label className="flex flex-col gap-1.5">
               <span className={etiqueta}>{t('cik.politica.token')}</span>
@@ -151,15 +149,15 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
             </div>
 
             <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-              <Checkbox checked={p.blockSuspicious} onCheckedChange={(v) => setP({ ...p, blockSuspicious: v === true })} className={casilla} />
+              <Checkbox checked={p.blockSuspicious} onCheckedChange={(v) => setP({ ...p, blockSuspicious: v === true })} />
               {t('cik.politica.bloquearSospechoso')}
             </label>
             <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-              <Checkbox checked={p.blockSymbolScam} onCheckedChange={(v) => setP({ ...p, blockSymbolScam: v === true })} className={casilla} />
+              <Checkbox checked={p.blockSymbolScam} onCheckedChange={(v) => setP({ ...p, blockSymbolScam: v === true })} />
               {t('cik.politica.bloquearEstafa')}
             </label>
             <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-              <Checkbox checked={p.blockUpgradeable} onCheckedChange={(v) => setP({ ...p, blockUpgradeable: v === true })} className={casilla} />
+              <Checkbox checked={p.blockUpgradeable} onCheckedChange={(v) => setP({ ...p, blockUpgradeable: v === true })} />
               {t('cik.politica.bloquearActualizable')}
             </label>
             <label className="flex flex-col gap-1.5">
@@ -168,7 +166,7 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
               <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('cik.politica.minMargenPista')}</span>
             </label>
             <label className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed text-ink-2">
-              <Checkbox checked={sonda} onCheckedChange={(v) => setSonda(v === true)} className={casilla} />
+              <Checkbox checked={sonda} onCheckedChange={(v) => setSonda(v === true)} />
               {t('cik.politica.conSonda')}
             </label>
           </div>
@@ -196,8 +194,8 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
             {r && (
               <div
                 className={cn(
-                  'flex items-start gap-3 rounded-2xl border p-5',
-                  r.pasa ? 'border-olive/40 bg-olive/10' : 'border-terra/40 bg-terra/10',
+                  'flex items-start gap-3 p-5',
+                  r.pasa ? 'tarjeta-oliva' : 'tarjeta-terra',
                 )}
               >
                 {r.pasa ? (

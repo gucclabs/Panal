@@ -11,10 +11,10 @@ import { numero } from '@/lib/numeros';
 
 /** Pastilla de cada clase: verde ok, terracota lo malicioso, miel lo dudoso. */
 export const TONO_CLASE: Record<(typeof CLASES)[number], string> = {
-  ok: 'border-olive/40 bg-olive/10 text-olive',
-  drainer: 'border-terra/40 bg-terra/10 text-terra',
-  honeypot: 'border-terra/40 bg-terra/10 text-terra',
-  sospechoso: 'border-honey/50 bg-honey-soft text-honey-deep',
+  ok: 'border-olive bg-olive-soft text-olive',
+  drainer: 'border-terra bg-terra-soft text-terra',
+  honeypot: 'border-terra bg-terra-soft text-terra',
+  sospechoso: 'border-honey bg-honey-soft text-honey-deep',
 };
 
 /** «8», «0.01», «2.75»: MON con cuatro decimales como mucho y sin ceros de cola. */

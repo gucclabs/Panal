@@ -163,10 +163,10 @@ export default function Atestar({
     new Date(s * 1000).toLocaleString(i18n.language, { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
 
   return (
-    <section id="atestar" className="border-b border-line bg-cream py-20">
+    <section id="atestar" className="scroll-mt-20 bg-cream py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-m text-ink">{t('cik.atestar.title')}</h2>
-        <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('cik.atestar.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.atestar.title')}</h2>
+        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.atestar.sub')}</p>
         {reglas}
 
         <div className="mt-8 tarjeta p-6">

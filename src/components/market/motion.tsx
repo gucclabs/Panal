@@ -97,7 +97,7 @@ export function WordReveal({ segments, className, accentClassName, mode = 'words
           <motion.span
             className={cn(
               'inline-block will-change-transform',
-              p.accent && (accentClassName ?? 'serif-accent text-honey'),
+              p.accent && (accentClassName ?? 'acento text-honey'),
             )}
             variants={{
               hidden: { opacity: 0, y: mode === 'chars' ? 26 : 18, rotate: mode === 'chars' ? 4 : 0 },

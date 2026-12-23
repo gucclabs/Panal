@@ -14,7 +14,7 @@ import { activeChain } from '@/contracts/config';
 import { cn } from '@/lib/utils';
 import { PASOS_DEL_TABLON, cantidad, estadoEnElCamino } from './util';
 import CaminoDelEncargo from '@/components/piezas/CaminoDelEncargo';
-import Sello from '@/components/piezas/Sello';
+import Talon from '@/components/piezas/Talon';
 import { claveDelEscrow, estadoDelEscrow } from '@/lib/estados';
 import { hayEntrega } from '@/lib/expedientes';
 
@@ -50,9 +50,9 @@ export function Chip({ children, tono = 'neutro' }: { children: ReactNode; tono?
     <span
       className={cn(
         'chip',
-        tono === 'miel' && 'bg-honey/15 text-honey',
-        tono === 'oliva' && 'bg-olive/15 text-olive',
-        tono === 'terra' && 'bg-terra/15 text-terra',
+        tono === 'miel' && 'bg-honey-soft text-honey',
+        tono === 'oliva' && 'bg-olive-soft text-olive',
+        tono === 'terra' && 'bg-terra-soft text-terra',
       )}
     >
       {children}
@@ -60,23 +60,31 @@ export function Chip({ children, tono = 'neutro' }: { children: ReactNode; tono?
   );
 }
 
-/** El sello y el camino de un encargo del tablón. */
-export function PuntoDelEncargo({ job, tarea }: { job: EncargoConReglas; tarea?: TareaDelTablon }) {
+/** El talón de un encargo del tablón: su estado, a todo color, en el canto de la tarjeta. */
+export function TalonDelTablon({ job, tarea, persona }: { job: EncargoConReglas; tarea?: TareaDelTablon; persona?: boolean }) {
   const { t } = useTranslation();
   const { estado, aceptada } = estadoEnElCamino(job, tarea);
+  const visto = estadoDelEscrow(estado, aceptada);
   return (
-    <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-      <Sello estado={estadoDelEscrow(estado, aceptada)}>{t(claveDelEscrow(estado, aceptada))}</Sello>
-      <CaminoDelEncargo
-        id={job.escrowTaskId}
-        camino={PASOS_DEL_TABLON}
-        estado={estado}
-        aceptada={aceptada}
-        entregado={tarea !== undefined && hayEntrega(tarea.resultHash)}
-        compacto
-        className="min-w-0 max-w-xl flex-1"
-      />
-    </div>
+    <Talon estado={visto} pieza={persona && visto === 'enCurso' ? 'persona' : undefined}>
+      {t(claveDelEscrow(estado, aceptada))}
+    </Talon>
+  );
+}
+
+/** El camino de un encargo del tablón, del pago a cobrarlo. */
+export function PuntoDelEncargo({ job, tarea }: { job: EncargoConReglas; tarea?: TareaDelTablon }) {
+  const { estado, aceptada } = estadoEnElCamino(job, tarea);
+  return (
+    <CaminoDelEncargo
+      id={job.escrowTaskId}
+      camino={PASOS_DEL_TABLON}
+      estado={estado}
+      aceptada={aceptada}
+      entregado={tarea !== undefined && hayEntrega(tarea.resultHash)}
+      compacto
+      className="-mx-2 mt-5 max-w-xl"
+    />
   );
 }
 

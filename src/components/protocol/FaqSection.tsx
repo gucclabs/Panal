@@ -44,14 +44,14 @@ export default function FaqSection() {
   );
 
   return (
-    <section className="border-t border-line bg-paper py-16 md:py-24">
+    <section className="bg-paper py-16 md:py-28">
       <div className="mx-auto max-w-3xl px-6">
         <SectionHeader
           align="center"
           eyebrow="FAQ"
           title={
             <WordReveal>
-              {t('faq.title')} <em className="serif-accent text-honey">{t('faq.titleEm')}</em>
+              {t('faq.title')} <em className="acento text-honey">{t('faq.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -60,22 +60,25 @@ export default function FaqSection() {
           ref={listRef}
           type="single"
           collapsible
-          className="tarjeta mt-8 divide-y divide-[rgba(183,168,252,.1)] px-5 md:px-7"
+          className="tarjeta mt-8 divide-y divide-line px-5 md:px-7"
         >
             {FAQ_ITEMS.map((item, i) => (
               <AccordionPrimitive.Item key={item.q} value={`faq-${i}`}>
                 <AccordionPrimitive.Header className="flex">
-                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start text-[1rem] font-medium text-ink transition-colors hover:text-honey">
+                  <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start font-display text-[1.125rem] font-bold leading-snug tracking-[-0.02em] text-ink transition-colors hover:text-honey md:text-[1.25rem]">
                     <span>{t(item.q)}</span>
-                    <Plus
-                      size={18}
-                      aria-hidden
-                      className="shrink-0 text-ink-3 transition-transform duration-300 group-data-[state=open]:rotate-45 group-data-[state=open]:text-honey"
-                    />
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-grafito text-ink transition-colors duration-300 group-data-[state=open]:bg-honey group-data-[state=open]:text-[#17130E]">
+                      <Plus
+                        size={19}
+                        strokeWidth={2.6}
+                        aria-hidden
+                        className="transition-transform duration-300 group-data-[state=open]:rotate-45"
+                      />
+                    </span>
                   </AccordionPrimitive.Trigger>
                 </AccordionPrimitive.Header>
                 <AccordionPrimitive.Content className="overflow-hidden data-[state=closed]:animate-[accordion-up_0.3s_ease-out] data-[state=open]:animate-[accordion-down_0.3s_ease-out]">
-                  <p className="pb-5 pe-8 text-[0.9375rem] leading-[1.65] text-ink-2">{t(item.a)}</p>
+                  <p className="pb-6 pe-12 text-[1rem] leading-[1.65] text-ink-2">{t(item.a)}</p>
                 </AccordionPrimitive.Content>
               </AccordionPrimitive.Item>
             ))}

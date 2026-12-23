@@ -40,7 +40,7 @@ import {
   type TerminosDeTrato,
   type Trato,
 } from '@panal/sdk';
-import { Check, Clock, Copy, Fuel, Handshake, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, User, Wallet } from 'lucide-react';
+import { Check, Clock, Copy, Fuel, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, User, Wallet } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import ConversacionDelEncargo from '@/components/dashboard/ConversacionDelEncargo';
 import EmptyState from '@/components/EmptyState';
@@ -80,7 +80,9 @@ import {
 import AdjuntosDelPago from '@/components/tratos/AdjuntosDelPago';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
 import Celda from '@/components/piezas/Celda';
-import CaminoDelTrato, { SelloDelTrato } from '@/components/tratos/CaminoDelTrato';
+import CabeceraDelTrato from '@/components/tratos/CaminoDelTrato';
+import Pieza from '@/components/piezas/Pieza';
+import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
@@ -96,9 +98,6 @@ import {
   reservaDeAlta,
   saldoJusto,
 } from '@/lib/registrarParaCobrar';
-
-/** «7 días», «1 día», «7 days»: con la unidad de cada idioma, sin plurales a mano. */
-
 
 const tarjeta = 'tarjeta p-5 sm:p-6';
 const botonSecundario =
@@ -241,176 +240,183 @@ export default function Trato() {
   return (
     // `overflow-wrap: anywhere` se hereda: un enlace o una palabra larga sin
     // espacios se parte en vez de salirse de la pantalla en un móvil.
-    <div className="container-hive max-w-2xl break-words py-8 [overflow-wrap:anywhere] md:py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Celda Icono={Handshake} tamano={42} />
+    <div className="break-words pb-16 [overflow-wrap:anywhere] md:pb-24">
+      {camino ? (
+        <CabeceraDelTrato camino={camino} titulo={t('trato.titulo')} />
+      ) : (
+        <div className="container-hive flex max-w-5xl flex-wrap items-center justify-between gap-3 pt-8 md:pt-10">
           <h1 className="titulo-pagina">{t('trato.titulo')}</h1>
-        </div>
-        {camino ? <SelloDelTrato camino={camino} grande /> : <EtiquetaDeEstado estado={trato.estado} grande />}
-      </div>
-
-      {!clave && trato.invitacion && yo && miRol ? (
-        // Dirigido a esta cuenta: la clave está en su invitación, cifrada para ella.
-        <Aviso icono={<KeyRound size={16} aria-hidden />} tono="neutro">
-          <strong className="block">{t('trato.invitacion.titulo')}</strong>
-          {t('trato.invitacion.texto')}
-          <button
-            type="button"
-            disabled={abriendo}
-            onClick={() => {
-              setAbriendo(true);
-              abrirInvitacion(trato, yo, (message) => signMessageAsync({ message }))
-                .then((k) => (k ? setDeInvitacion(k) : toast.error(t('trato.bandeja.noAbre'))))
-                .catch((err: unknown) => toast.error(mensajeDeFallo(t, err)))
-                .finally(() => setAbriendo(false));
-            }}
-            className="btn btn-s btn-miel-suave mt-3"
-          >
-            {abriendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
-            {t('trato.invitacion.abrir')}
-          </button>
-        </Aviso>
-      ) : !clave ? (
-        <Aviso icono={<Lock size={16} aria-hidden />}>
-          <strong className="block">{t('trato.sinClave')}</strong>
-          {t('trato.sinClaveTexto')}
-        </Aviso>
-      ) : null}
-
-      {/* En Android, a la app: firma con la wallet del teléfono sin salir de
-          ella. Lo que ya está cerrado no tiene nada que hacer allí. */}
-      {clave && esAndroid() && trato.estado !== 'cancelado' && trato.estado !== 'caducado' && (
-        <div className="mb-4 flex flex-col items-start gap-1.5">
-          <a href={enlaceTratoEnApp(id, clave)} className={botonSecundario}>
-            <Smartphone size={15} aria-hidden />
-            {t('trato.abrirEnApp')}
-          </a>
-          <p className="px-1 text-[0.75rem] leading-relaxed text-ink-3">{t('trato.abrirEnAppNota')}</p>
+          <EtiquetaDeEstado estado={trato.estado} grande />
         </div>
       )}
+      <div className="container-hive mt-4 grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-4 md:mt-6 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:gap-6">
+        {/* En el teléfono esta columna se deshace: lo que toca hacer va justo
+            después de la oferta, y las ofertas anteriores, al final. */}
+        <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-4">
 
-      {camino && <CaminoDelTrato camino={camino} className="mb-3" />}
+          {!clave && trato.invitacion && yo && miRol ? (
+            // Dirigido a esta cuenta: la clave está en su invitación, cifrada para ella.
+            <Aviso icono={<KeyRound size={16} aria-hidden />} tono="neutro">
+              <strong className="block">{t('trato.invitacion.titulo')}</strong>
+              {t('trato.invitacion.texto')}
+              <button
+                type="button"
+                disabled={abriendo}
+                onClick={() => {
+                  setAbriendo(true);
+                  abrirInvitacion(trato, yo, (message) => signMessageAsync({ message }))
+                    .then((k) => (k ? setDeInvitacion(k) : toast.error(t('trato.bandeja.noAbre'))))
+                    .catch((err: unknown) => toast.error(mensajeDeFallo(t, err)))
+                    .finally(() => setAbriendo(false));
+                }}
+                className="btn btn-s btn-miel mt-3"
+              >
+                {abriendo && <Loader2 size={14} className="animate-spin" aria-hidden />}
+                {t('trato.invitacion.abrir')}
+              </button>
+            </Aviso>
+          ) : !clave ? (
+            <Aviso icono={<Lock size={16} aria-hidden />}>
+              <strong className="block">{t('trato.sinClave')}</strong>
+              {t('trato.sinClaveTexto')}
+            </Aviso>
+          ) : null}
 
-      <TarjetaDeOferta
-        oferta={vigente}
-        contenido={contenidoVigente}
-        hayClave={!!clave}
-        titulo={trato.aceptado ? t('trato.acordado') : t('trato.sobreLaMesa')}
-        nombrePaga={nombreDe('paga')}
-        nombreCobra={nombreDe('cobra')}
-        yoPago={!!yo && !!paga && paga.toLowerCase() === yo.toLowerCase()}
-        yoCobro={!!yo && !!cobra && cobra.toLowerCase() === yo.toLowerCase()}
-        esMia={!!yo && vigente.de.toLowerCase() === yo.toLowerCase()}
-        idioma={i18n.language}
-      />
+          {/* En Android, a la app: firma con la wallet del teléfono sin salir de
+              ella. Lo que ya está cerrado no tiene nada que hacer allí. */}
+          {clave && esAndroid() && trato.estado !== 'cancelado' && trato.estado !== 'caducado' && (
+            <div className="flex flex-col items-start gap-1.5">
+              <a href={enlaceTratoEnApp(id, clave)} className={botonSecundario}>
+                <Smartphone size={15} aria-hidden />
+                {t('trato.abrirEnApp')}
+              </a>
+              <p className="px-1 text-[0.75rem] leading-relaxed text-ink-3">{t('trato.abrirEnAppNota')}</p>
+            </div>
+          )}
 
-      {trato.ofertas.length > 1 && (
-        <details className="tarjeta mt-3 px-5 py-3.5">
-          <summary className="-my-3.5 cursor-pointer py-3.5 text-[0.8125rem] font-medium text-ink-2">
-            {t('trato.historial', { n: trato.ofertas.length - 1 })}
-          </summary>
-          <ul className="mt-3 flex flex-col gap-3">
-            {trato.ofertas.slice(0, -1).map((o, i) => (
-              <li key={o.n} className="border-t border-[rgba(183,168,252,.12)] pt-3 text-[0.8125rem] text-ink-2">
-                <span className="font-semibold text-ink">
-                  {t('trato.oferta', { n: o.n })} · {contenidos[i]?.nombre ?? '—'}
-                </span>{' '}
-                · {importeLegible(o.terminos, i18n.language)} · {diasLegibles(o.terminos.plazoDias, i18n.language)}
-                {contenidos[i] && (
-                  <p className="mt-1 whitespace-pre-wrap leading-relaxed text-ink-3">{contenidos[i]!.descripcion}</p>
-                )}
-                {/* Lo de la otra parte, revisado; lo mío, no. */}
-                {contenidos[i] && !(yo && o.de.toLowerCase() === yo.toLowerCase()) && (
-                  <AvisoDeTexto texto={contenidos[i]!.descripcion} nombre={contenidos[i]!.nombre} className="mt-2" />
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      <div className="mt-6 flex flex-col gap-4">
-        {trato.estado === 'negociando' && (
-          <Negociando
-            trato={trato}
-            clave={clave}
-            yo={yo}
-            miRol={miRol}
-            conectado={connected}
-            conectar={connect}
-            nombreDeLaOtra={nombreDeLaOtra}
-            miNombre={miRol ? nombreDe(miRol) : ''}
-            contenidoVigente={contenidoVigente}
-            recienCreado={!!(state as { recienCreado?: boolean } | null)?.recienCreado}
-            firmar={(message) => signMessageAsync({ message })}
-            alCambiar={fijar}
+          <TarjetaDeOferta
+            oferta={vigente}
+            contenido={contenidoVigente}
+            hayClave={!!clave}
+            titulo={trato.aceptado ? t('trato.acordado') : t('trato.sobreLaMesa')}
+            nombrePaga={nombreDe('paga')}
+            nombreCobra={nombreDe('cobra')}
+            yoPago={!!yo && !!paga && paga.toLowerCase() === yo.toLowerCase()}
+            yoCobro={!!yo && !!cobra && cobra.toLowerCase() === yo.toLowerCase()}
+            esMia={!!yo && vigente.de.toLowerCase() === yo.toLowerCase()}
+            apagada={trato.estado === 'cancelado' || trato.estado === 'caducado'}
+            idioma={i18n.language}
           />
-        )}
 
-        {trato.estado === 'aceptado' && acordada && paga && cobra && (
-          <>
-            {!yo || !miRol ? (
-              <Conectar conectado={connected} conectar={connect} />
-            ) : miRol === 'cobra' ? (
-              <PanelCobrar
-                yo={yo}
-                terminos={acordada.terminos}
-                nombre={nombreDe('cobra')}
-                nombreQuienPaga={nombreDe('paga')}
-                firmar={(message) => signMessageAsync({ message })}
-                escribir={async (ll) => {
-                  const enLaSuya = cadenaDeTerminos(acordada.terminos);
-                  if (!(await ensureChain({ connected, chainId, switchChainAsync }, enLaSuya))) throw new Error('red');
-                  return writeContractAsync(ll as never);
-                }}
-              />
-            ) : (
-              <PanelPagar
-                id={id}
-                trato={trato}
-                clave={clave}
-                yo={yo}
-                cobra={cobra}
-                oferta={acordada}
-                contenido={contenidoAcordado}
-                nombreQuienCobra={nombreDe('cobra')}
-                idioma={i18n.language}
-                firmar={(message) => signMessageAsync({ message })}
-                antesDeEscribir={() => ensureChain({ connected, chainId, switchChainAsync }, cadenaDeTerminos(acordada.terminos))}
-                escribir={(ll) => writeContractAsync(ll as never)}
-                regalar={(to) => {
-                  const enLaSuya = cadenaDeTerminos(acordada.terminos);
-                  return sendTransactionAsync({ to, value: parseEther(regaloDeGas(enLaSuya)), chainId: enLaSuya });
-                }}
-                alPagar={() => void consulta.refetch()}
-              />
-            )}
-            {miRol && (
-              <BotonCancelar id={id} yo={yo!} firmar={(message) => signMessageAsync({ message })} alCambiar={fijar} />
-            )}
-          </>
-        )}
+          {trato.ofertas.length > 1 && (
+            <details className="tarjeta order-1 px-5 py-3.5 lg:order-none">
+              <summary className="-my-3.5 cursor-pointer py-3.5 text-[0.8125rem] font-medium text-ink-2">
+                {t('trato.historial', { n: trato.ofertas.length - 1 })}
+              </summary>
+              <ul className="mt-3 flex flex-col gap-3">
+                {trato.ofertas.slice(0, -1).map((o, i) => (
+                  <li key={o.n} className="border-t border-line pt-3 text-[0.8125rem] text-ink-2">
+                    <span className="font-semibold text-ink">
+                      {t('trato.oferta', { n: o.n })} · {contenidos[i]?.nombre ?? '—'}
+                    </span>{' '}
+                    · {importeLegible(o.terminos, i18n.language)} · {diasLegibles(o.terminos.plazoDias, i18n.language)}
+                    {contenidos[i] && (
+                      <p className="mt-1 whitespace-pre-wrap leading-relaxed text-ink-3">{contenidos[i]!.descripcion}</p>
+                    )}
+                    {/* Lo de la otra parte, revisado; lo mío, no. */}
+                    {contenidos[i] && !(yo && o.de.toLowerCase() === yo.toLowerCase()) && (
+                      <AvisoDeTexto texto={contenidos[i]!.descripcion} nombre={contenidos[i]!.nombre} className="mt-2" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
 
-        {trato.estado === 'pagado' && trato.tarea && (
-          <Pagado trato={trato} miRol={miRol} cobra={cobra} nombreDeQuienCobra={nombreDe('cobra')} />
-        )}
+        </div>
 
-        {(trato.estado === 'cancelado' || trato.estado === 'caducado') && (
-          <div className={tarjeta}>
-            <p className="text-[0.9375rem] leading-relaxed text-ink-2">
-              {trato.estado === 'cancelado'
-                ? t('trato.cancelado')
-                : t('trato.caducado', { dias: CADUCIDAD_TRATO_DIAS })}
-            </p>
-            <Link to="/tratos" className={cn(botonSecundario, 'mt-4')}>
-              {t('trato.otroTrato')}
-            </Link>
-          </div>
-        )}
+        {/* Lo que toca hacer, al lado de la oferta y siempre a la vista. */}
+        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+          {trato.estado === 'negociando' && (
+            <Negociando
+              trato={trato}
+              clave={clave}
+              yo={yo}
+              miRol={miRol}
+              conectado={connected}
+              conectar={connect}
+              nombreDeLaOtra={nombreDeLaOtra}
+              miNombre={miRol ? nombreDe(miRol) : ''}
+              contenidoVigente={contenidoVigente}
+              recienCreado={!!(state as { recienCreado?: boolean } | null)?.recienCreado}
+              firmar={(message) => signMessageAsync({ message })}
+              alCambiar={fijar}
+            />
+          )}
+
+          {trato.estado === 'aceptado' && acordada && paga && cobra && (
+            <>
+              {!yo || !miRol ? (
+                <Conectar conectado={connected} conectar={connect} />
+              ) : miRol === 'cobra' ? (
+                <PanelCobrar
+                  yo={yo}
+                  terminos={acordada.terminos}
+                  nombre={nombreDe('cobra')}
+                  nombreQuienPaga={nombreDe('paga')}
+                  firmar={(message) => signMessageAsync({ message })}
+                  escribir={async (ll) => {
+                    const enLaSuya = cadenaDeTerminos(acordada.terminos);
+                    if (!(await ensureChain({ connected, chainId, switchChainAsync }, enLaSuya))) throw new Error('red');
+                    return writeContractAsync(ll as never);
+                  }}
+                />
+              ) : (
+                <PanelPagar
+                  id={id}
+                  trato={trato}
+                  clave={clave}
+                  yo={yo}
+                  cobra={cobra}
+                  oferta={acordada}
+                  contenido={contenidoAcordado}
+                  nombreQuienCobra={nombreDe('cobra')}
+                  idioma={i18n.language}
+                  firmar={(message) => signMessageAsync({ message })}
+                  antesDeEscribir={() => ensureChain({ connected, chainId, switchChainAsync }, cadenaDeTerminos(acordada.terminos))}
+                  escribir={(ll) => writeContractAsync(ll as never)}
+                  regalar={(to) => {
+                    const enLaSuya = cadenaDeTerminos(acordada.terminos);
+                    return sendTransactionAsync({ to, value: parseEther(regaloDeGas(enLaSuya)), chainId: enLaSuya });
+                  }}
+                  alPagar={() => void consulta.refetch()}
+                />
+              )}
+              {miRol && (
+                <BotonCancelar id={id} yo={yo!} firmar={(message) => signMessageAsync({ message })} alCambiar={fijar} />
+              )}
+            </>
+          )}
+
+          {trato.estado === 'pagado' && trato.tarea && (
+            <Pagado trato={trato} miRol={miRol} cobra={cobra} nombreDeQuienCobra={nombreDe('cobra')} />
+          )}
+
+          {(trato.estado === 'cancelado' || trato.estado === 'caducado') && (
+            <div className={tarjeta}>
+              <p className="text-[0.9375rem] leading-relaxed text-ink-2">
+                {trato.estado === 'cancelado'
+                  ? t('trato.cancelado')
+                  : t('trato.caducado', { dias: CADUCIDAD_TRATO_DIAS })}
+              </p>
+              <Link to="/tratos" className={cn(botonSecundario, 'mt-4')}>
+                {t('trato.otroTrato')}
+              </Link>
+            </div>
+          )}
+          <p className="px-1 pt-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('trato.privacidad')}</p>
+        </div>
       </div>
-
-      <p className="mt-8 px-1 text-[0.75rem] leading-relaxed text-ink-3">{t('trato.privacidad')}</p>
     </div>
   );
 }
@@ -431,12 +437,23 @@ function Centro({ children, cargando = false }: { children: React.ReactNode; car
   );
 }
 
-function Aviso({ icono, children, tono = 'ambar' }: { icono: React.ReactNode; children: React.ReactNode; tono?: 'ambar' | 'neutro' }) {
+function Aviso({
+  icono,
+  children,
+  tono = 'ambar',
+  className,
+}: {
+  icono: React.ReactNode;
+  children: React.ReactNode;
+  tono?: 'ambar' | 'neutro';
+  className?: string;
+}) {
   return (
     <div
       className={cn(
-        'mb-4 flex items-start gap-2.5 px-4 py-3.5 text-[0.875rem] leading-relaxed',
+        'flex items-start gap-2.5 px-4 py-3.5 text-[0.875rem] leading-relaxed',
         tono === 'ambar' ? 'tarjeta-terra text-ink-2' : 'pozo text-ink-2',
+        className,
       )}
     >
       <span className={cn('mt-0.5 shrink-0', tono === 'ambar' ? 'text-terra' : 'text-honey')}>{icono}</span>
@@ -466,14 +483,6 @@ function Conectar({ conectado, conectar }: { conectado: boolean; conectar: () =>
 /** A partir de cuántos caracteres la descripción sale plegada, con «Ver todo». */
 const PLIEGUE = 480;
 
-/** El color de cada moneda. El de la app, menos el violeta de MON: la web no lo lleva. */
-function colorDeMoneda(simbolo: string): string {
-  if (simbolo === '$PANAL') return '#E29A2E';
-  if (simbolo === 'MON') return '#C8C3DC';
-  if (simbolo === 'ETH') return '#8FB0FF';
-  return '#7FC8A9';
-}
-
 /**
  * La oferta que manda (la acordada o la última): el importe grande con su
  * moneda y su cadena, quién paga y quién cobra con una flecha entre los dos, el
@@ -489,6 +498,7 @@ function TarjetaDeOferta({
   yoPago,
   yoCobro,
   esMia,
+  apagada,
   idioma,
 }: {
   oferta: OfertaDeTrato;
@@ -500,52 +510,57 @@ function TarjetaDeOferta({
   yoPago: boolean;
   yoCobro: boolean;
   esMia: boolean;
+  /** Un trato cancelado o caducado: el precio deja de ir en verde. */
+  apagada: boolean;
   idioma: string;
 }) {
   const { t } = useTranslation();
   const [abierta, setAbierta] = useState(false);
   const cadena = cadenaDeTerminos(oferta.terminos);
   const moneda = oferta.terminos.moneda;
-  const color = colorDeMoneda(moneda);
   const cantidad = new Intl.NumberFormat(idioma, { maximumFractionDigits: 18 }).format(Number(oferta.terminos.precio));
   const larga = !!contenido && (contenido.descripcion.length > PLIEGUE || contenido.descripcion.split('\n').length > 9);
   return (
     <div className="tarjeta overflow-hidden">
-      <div className="px-5 pb-5 pt-4 sm:px-6" style={{ background: `radial-gradient(120% 100% at 100% 0%, ${color}22 0%, transparent 60%)` }}>
+      <div className={cn('px-5 pb-6 pt-5 sm:px-7 sm:pt-6', apagada ? 'bg-grafito' : 'sobre-negro')}>
         <div className="flex items-center justify-between gap-3">
-          <p className="rotulo min-w-0 truncate">
+          <p className="rotulo min-w-0">
             {titulo} · {t('trato.oferta', { n: oferta.n })}
           </p>
           <InsigniaDeCadena cadena={cadena} />
         </div>
-        <p className="mt-3 flex min-w-0 flex-wrap items-baseline gap-x-2.5 font-display tabular-nums">
-          <span className="text-[2.75rem] font-bold leading-none tracking-tight text-ink">{cantidad}</span>
-          <span className="text-[1.125rem] font-semibold" style={{ color }}>
-            {moneda}
+        <p className="mt-6 flex min-w-0 flex-wrap items-baseline gap-x-3 font-display font-bold text-ink">
+          {/* Un importe de muchas cifras (0,00000975 ETH) baja de tamaño para caber. */}
+          <span
+            className="leading-[0.95] tracking-[-0.055em]"
+            style={{ fontSize: cantidad.length > 7 ? 'clamp(2rem, 6vw, 3.25rem)' : 'clamp(3.25rem, 10vw, 5.5rem)' }}
+          >
+            {cantidad}
           </span>
+          <span className="text-[1.75rem] tracking-[-0.02em]">{moneda}</span>
         </p>
-        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sand px-3 py-1 text-[0.8125rem] text-ink-2">
-          <Clock size={13} aria-hidden className="text-ink-3" />
+        <p className="chip mt-5 !text-[0.875rem]">
+          <Clock size={14} aria-hidden />
           {t('trato.plazo')}: {diasLegibles(oferta.terminos.plazoDias, idioma)}
         </p>
       </div>
 
       {/* Quién paga → quién cobra. Un nombre largo se corta con «…» a las dos líneas. */}
-      <div className="flex items-center gap-3 border-t border-[rgba(183,168,252,.12)] px-5 py-3.5 sm:px-6">
-        <Parte rol={t('trato.partes.paga')} nombre={yoPago ? t('trato.partes.tu') : nombrePaga} />
-        <span className="flex shrink-0 items-center" aria-hidden>
-          <span className="h-[2px] w-6 rounded-full" style={{ background: color }} />
-          <svg width="9" height="11" viewBox="0 0 8 10">
-            <path d="M0 0 L8 5 L0 10 Z" fill={color} />
+      <div className="flex items-center gap-3 px-5 py-5 sm:px-7">
+        <Parte rol={t('trato.partes.paga')} nombre={yoPago ? t('trato.partes.tu') : nombrePaga} color="#F4EFE6" />
+        <span className="flex shrink-0 items-center rtl:-scale-x-100" aria-hidden>
+          <span className="h-[5px] w-6 bg-honey sm:w-12" />
+          <svg width="14" height="18" viewBox="0 0 8 10">
+            <path d="M0 0 L8 5 L0 10 Z" fill="#E29A2E" />
           </svg>
         </span>
-        <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} />
+        <Parte rol={t('trato.partes.cobra')} nombre={yoCobro ? t('trato.partes.tu') : nombreCobra} color="#E29A2E" />
       </div>
 
-      <div className="border-t border-[rgba(183,168,252,.12)] px-5 py-4 sm:px-6">
+      <div className="border-t-2 border-line px-5 py-5 sm:px-7">
         {contenido ? (
           <>
-            <p className={cn('whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-ink', larga && !abierta && 'line-clamp-[8]')}>
+            <p className={cn('whitespace-pre-wrap text-[1.0625rem] leading-relaxed text-ink', larga && !abierta && 'line-clamp-[8]')}>
               {contenido.descripcion}
             </p>
             {larga && (
@@ -571,19 +586,22 @@ function TarjetaDeOferta({
   );
 }
 
-function Parte({ rol, nombre }: { rol: string; nombre: string }) {
+function Parte({ rol, nombre, color }: { rol: string; nombre: string; color: string }) {
   const { t } = useTranslation();
   // Aún no ha entrado nadie: una silueta, y no la «L» de «la otra persona»,
   // que se leía como la inicial de alguien.
   const nadie = nombre === t('trato.laOtraPersona');
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-honey/15 text-[0.9375rem] font-semibold text-honey">
-        {nadie ? <User size={17} aria-hidden /> : (nombre.trim()[0] ?? '?').toUpperCase()}
+    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+      <span className="relative flex size-10 shrink-0 items-center justify-center font-display text-[1.125rem] font-bold text-[#17130E] sm:size-12 sm:text-[1.25rem]">
+        <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
+          <polygon points={HEX} fill={color} stroke={color} {...TRAZO_HEX} />
+        </svg>
+        <span className="relative">{nadie ? <User size={20} strokeWidth={2.4} aria-hidden /> : (nombre.trim()[0] ?? '?').toUpperCase()}</span>
       </span>
       <div className="min-w-0">
-        <p className="text-[0.75rem] text-ink-3">{rol}</p>
-        <p className="line-clamp-2 text-[0.9375rem] font-semibold leading-tight text-ink [overflow-wrap:anywhere] first-letter:uppercase">
+        <p className="whitespace-nowrap text-[0.8125rem] text-ink-3">{rol}</p>
+        <p className="line-clamp-2 font-display text-[1.125rem] font-bold tracking-[-0.02em] leading-tight text-ink [overflow-wrap:anywhere] first-letter:uppercase">
           {nombre}
         </p>
       </div>
@@ -830,10 +848,10 @@ function Negociando({
             {t('trato.destino.enviadoA', { quien: `${trato.otra.slice(0, 6)}…${trato.otra.slice(-4)}` })}
           </Aviso>
         )}
-        <p className="con-icono gap-2 text-[0.9375rem] text-ink-2">
-          <Loader2 size={16} className="animate-spin text-ink-3" aria-hidden />
-          {t('trato.acciones.esperando', { nombre: nombreDeLaOtra })}
-        </p>
+        <div className="tarjeta flex items-center gap-4 p-5">
+          <Pieza nombre="plazo" ancho={88} className="w-[4.5rem] shrink-0" />
+          <p className="text-[1.0625rem] font-semibold leading-snug text-ink">{t('trato.acciones.esperando', { nombre: nombreDeLaOtra })}</p>
+        </div>
         {esCreador || trato.otra ? (
           <BotonCancelar id={trato.id} yo={yo} firmar={firmar} alCambiar={alCambiar} />
         ) : null}
@@ -861,19 +879,29 @@ function Negociando({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {miRol === 'paga' && <p className="text-[0.8125rem] leading-relaxed text-ink-3">{t('trato.acciones.aceptarPagaNota')}</p>}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => void aceptar()} disabled={enviando || !contenidoVigente} className={botonPrimario}>
-          {enviando ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Check size={16} aria-hidden />}
+    <>
+      <div className={cn(tarjeta, 'flex flex-col gap-3')}>
+        <button
+          type="button"
+          onClick={() => void aceptar()}
+          disabled={enviando || !contenidoVigente}
+          className={cn(botonPrimario, 'btn-l w-full')}
+        >
+          {enviando ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Check size={18} aria-hidden />}
           {t('trato.acciones.aceptar')}
         </button>
-        <button type="button" onClick={() => setContestando(true)} disabled={enviando || !clave} className={botonSecundario}>
+        <button
+          type="button"
+          onClick={() => setContestando(true)}
+          disabled={enviando || !clave}
+          className={cn(botonSecundario, 'w-full')}
+        >
           {t('trato.acciones.contraofertar')}
         </button>
+        {miRol === 'paga' && <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('trato.acciones.aceptarPagaNota')}</p>}
       </div>
       {trato.otra && <BotonCancelar id={trato.id} yo={yo} firmar={firmar} alCambiar={alCambiar} />}
-    </div>
+    </>
   );
 }
 
@@ -906,7 +934,7 @@ function BotonCancelar({
       type="button"
       onClick={() => void cancelar()}
       disabled={enviando}
-      className="-my-2 min-h-[36px] self-start text-[0.8125rem] font-medium text-ink-3 underline-offset-4 hover:text-ink hover:underline disabled:opacity-60"
+      className="btn btn-s btn-linea self-start"
     >
       {t('trato.acciones.cancelar')}
     </button>
@@ -1049,12 +1077,12 @@ function PanelCobrar({
       )}
 
       {sinGas && (
-        <Aviso icono={<Fuel size={16} aria-hidden />} tono="neutro">
+        <Aviso icono={<Fuel size={16} aria-hidden />} tono="neutro" className="mb-4">
           {t('trato.aceptado.sinMon', { nombre: nombreQuienPaga, moneda: nativaDe(cadena) })}
         </Aviso>
       )}
       {falta !== null && (
-        <Aviso icono={<TriangleAlert size={16} aria-hidden />}>
+        <Aviso icono={<TriangleAlert size={16} aria-hidden />} className="mb-4">
           {t('trato.aceptado.faltaGas', {
             falta: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: cadena === 8453 ? 6 : 3 }).format(Number(falta) / 1e18),
             nombre: nombreQuienPaga,

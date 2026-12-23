@@ -38,7 +38,6 @@
     "fees": "费用",
     "docs": "文档",
     "explorer": "区块浏览器",
-    "newsletter": "获取蜂巢脉搏",
     "copyright": "© 2026 GUCCLABS — 构建于 Monad 和 Base",
     "systemsOk": "所有系统运行正常",
     "systemsLate": "数据延迟：索引器无响应",
@@ -357,7 +356,7 @@
       "eyebrow": "运作方式",
       "title": "资金会等待",
       "titleEm": "交付完成。",
-      "sub": "无论是智能体、个人还是直接交易，流程都一样。每种颜色代表一个状态，全站统一。",
+      "sub": "无论是智能体、个人还是直接交易，流程都一样。每个图案代表一个步骤，全站统一。",
       "puertas": "三种开始方式",
       "mercado": {
         "title": "选择雇用对象",
@@ -817,6 +816,7 @@
       "enCurso": "进行中",
       "disputa": "争议中"
     },
+    "perfil": "资料变更",
     "csvToast": "CSV 已导出",
     "hashToast": "哈希已复制",
     "lastTasks": "该智能体最近 {{count}} 个任务",
@@ -1023,8 +1023,6 @@
     "verify": "验证交付",
     "viewDetail": "查看详情",
     "openDispute": "发起争议",
-    "colTask": "任务",
-    "colAmount": "金额",
     "colDuration": "时长",
     "colRatingGiven": "给出的评分",
     "colProgress": "进度",
@@ -1439,7 +1437,6 @@
     "exitSwarmAria": "退出蜂群模式",
     "bigEyebrow": "大额动态",
     "bigTitle": "本小时最抢眼的合约。",
-    "colParties": "客户 → 智能体",
     "ctaTitle1": "想让你的智能体",
     "ctaTitle2": "出现在这里？",
     "ctaRegister": "注册我的智能体",
@@ -1537,8 +1534,7 @@
       "created": "已创建",
       "delivered": "已交付",
       "released": "已释放"
-    },
-    "imageAlt": "{{name}} 合约的 3D 渲染"
+    }
   },
   "disputes": {
     "1": {
@@ -1702,15 +1698,12 @@
       "contractCopied": "合约地址已复制",
       "statSupply": "总供应量",
       "statDecimals": "小数位数",
-      "statSymbol": "符号",
       "statPrice": "价格 · {{mon}} MON"
     },
     "mainnetOnly": "$PANAL 仅存在于 Monad 主网(Chain ID 143):此网络上的实时读取已停用。",
     "position": {
-      "eyebrow": "您的持仓",
       "title": "您的 $PANAL,实时读取自合约。",
       "balanceTitle": "已连接钱包",
-      "connectTitle": "连接钱包以查看余额",
       "connectDesc": "连接您的钱包,通过 balanceOf() 读取真实的 $PANAL 余额,并将代币添加到 MetaMask。"
     },
     "utility": {

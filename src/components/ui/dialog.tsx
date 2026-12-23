@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { XIcon } from "lucide-react"
 
+import Pieza, { type NombreDePieza } from "@/components/piezas/Pieza"
 import { cn } from "@/lib/utils"
 
 function Dialog({
@@ -37,7 +38,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-[#07050d]/75 backdrop-blur-[3px]",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-[#0A0806]/75 backdrop-blur-[3px]",
         className
       )}
       {...props}
@@ -60,18 +61,18 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "hoja data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 p-6 duration-200 outline-none sm:max-w-lg",
+          "hoja [&:has([data-pieza])>[data-slot=dialog-close]]:top-[2.125rem] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 p-6 duration-200 outline-none sm:max-w-lg",
           className
         )}
         {...props}
       >
         {children}
         {showCloseButton && (
-          // La X, centrada en la línea del título: 32 px desde arriba, como el
-          // centro de la primera línea (24 px de margen + 9 del título).
+          // La X, centrada con el título: a 32 px de arriba, o a 52 cuando el
+          // título lleva su dibujo (24 px de margen + la mitad de sus 56).
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring absolute top-4 end-4 inline-flex size-8 items-center justify-center rounded-full text-ink-3 opacity-90 transition-colors hover:bg-honey/15 hover:text-ink hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="ring-offset-background focus:ring-ring absolute top-3.5 end-4 inline-flex size-9 items-center justify-center rounded-full bg-grafito text-ink-2 transition-colors hover:bg-[#3B3329] hover:text-ink focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">{t('common.close')}</span>
@@ -86,7 +87,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 pe-8 text-start", className)}
+      className={cn("flex flex-col gap-2.5 text-start", className)}
       {...props}
     />
   )
@@ -107,14 +108,33 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 function DialogTitle({
   className,
+  pieza,
+  children,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+}: React.ComponentProps<typeof DialogPrimitive.Title> & {
+  /** El dibujo de lo que se hace aquí, al lado del título. */
+  pieza?: NombreDePieza
+}) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg leading-snug font-semibold", className)}
+      data-pieza={pieza}
+      className={cn(
+        "pe-11 font-display text-[1.375rem] font-bold leading-[1.15] tracking-[-0.03em] text-ink",
+        pieza && "flex min-h-14 items-center gap-3.5",
+        className
+      )}
       {...props}
-    />
+    >
+      {pieza ? (
+        <>
+          <Pieza nombre={pieza} ancho={64} className="w-14 shrink-0" />
+          <span className="min-w-0">{children}</span>
+        </>
+      ) : (
+        children
+      )}
+    </DialogPrimitive.Title>
   )
 }
 

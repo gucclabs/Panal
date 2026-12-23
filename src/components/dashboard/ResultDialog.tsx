@@ -476,7 +476,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
           <div
             className={cn(
               'inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-[0.75rem] font-semibold',
-              verified ? 'bg-olive/15 text-olive' : 'bg-terra/15 text-terra',
+              verified ? 'bg-olive-soft text-olive' : 'bg-terra-soft text-terra',
             )}
           >
             {verified ? <BadgeCheck size={13} /> : <ShieldX size={13} />}

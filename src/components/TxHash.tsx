@@ -43,7 +43,7 @@ export default function TxHash({ hash, short = true, className }: TxHashProps) {
       {copied ? (
         <Check size={13} className="text-olive" />
       ) : (
-        <Copy size={13} className="opacity-40 transition-opacity group-hover:opacity-100" />
+        <Copy size={13} className="text-ink-3 transition-colors group-hover:text-honey" />
       )}
     </button>
   );

@@ -21,7 +21,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatUnits } from 'viem';
-import { Loader2, MessageCircle } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import { listarHilos } from '@/lib/historial';
@@ -35,8 +35,11 @@ import { usePanalAgents, isOnchainAgent } from '@/hooks/usePanalAgents';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 import { useWallet } from '@/hooks/useWallet';
-import { currencySymbol } from '@/contracts/config';
-import Celda from '@/components/piezas/Celda';
+import { currencySymbol, decimalesDeSimbolo } from '@/contracts/config';
+import { numeroVisible } from '@/lib/escrow';
+import Ambiente from '@/components/piezas/Ambiente';
+import Conecta from '@/components/piezas/Conecta';
+import Pieza from '@/components/piezas/Pieza';
 
 /** Hace un `hace 3 h` a partir de un epoch, sin traer una librería de fechas. */
 function haceCuanto(cuando: number, t: (k: string, o?: Record<string, unknown>) => string): string {
@@ -52,7 +55,7 @@ function haceCuanto(cuando: number, t: (k: string, o?: Record<string, unknown>) 
 export default function Chats() {
   const { t } = useTranslation();
   useTituloDePagina('chat.metaTitle');
-  const { address, connected, connecting, connect } = useWallet();
+  const { address, connected, connecting } = useWallet();
   const { agents, loading: cargandoAgentes } = usePanalAgents();
   const { tasks, loading: cargandoTareas } = useMyTasks();
 
@@ -83,20 +86,7 @@ export default function Chats() {
     );
   }
 
-  if (!connected) {
-    return (
-      <div className="container-hive flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-5 py-24 text-center">
-        <Celda Icono={MessageCircle} tamano={64} />
-        <div className="space-y-2">
-          <h1 className="titulo-pagina">{t('chat.inbox.title')}</h1>
-          <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('chat.inbox.connect')}</p>
-        </div>
-        <button type="button" onClick={connect} className="btn btn-miel">
-          {t('nav.connect')}
-        </button>
-      </div>
-    );
-  }
+  if (!connected) return <Conecta pieza="chat" titulo={t('chat.inbox.title')} texto={t('chat.inbox.connect')} />;
 
   // Los encargos tardan en llegar (indexador + lecturas del escrow). Decir
   // "no has hablado con nadie" mientras se leen sería mentir durante un
@@ -104,37 +94,40 @@ export default function Chats() {
   const cargando = cargandoTareas || cargandoAgentes;
 
   return (
-    <div className="container-hive min-h-[calc(100dvh-4rem)] max-w-2xl py-8 md:py-10">
-      <h1 className="titulo-pagina mb-6">{t('chat.inbox.title')}</h1>
+    <div className="con-ambiente relative">
+      <Ambiente pieza="chat" />
+      <div className="container-hive relative min-h-[calc(100dvh-4rem)] pb-20 pt-8 md:pt-14">
+        <h1 className="display-l mb-8 max-w-[12ch] md:mb-14">{t('chat.inbox.title')}</h1>
 
-      {conversaciones.length === 0 ? (
-        cargando ? (
-          <div className="flex justify-center pt-20">
-            <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
-          </div>
+        {conversaciones.length === 0 ? (
+          cargando ? (
+            <div className="flex justify-center pt-20">
+              <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
+            </div>
+          ) : (
+            <div className="tarjeta flex max-w-3xl flex-col items-center gap-4 px-6 py-12 text-center">
+              <Pieza nombre="vacio" ancho={170} className="w-36" />
+              <p className="max-w-sm text-[1rem] leading-relaxed text-ink-2">{t('chat.inbox.empty')}</p>
+              <Link
+                to="/mercado"
+                className="btn btn-miel"
+              >
+                {t('chat.inbox.browse')}
+              </Link>
+            </div>
+          )
         ) : (
-          <div className="tarjeta tarjeta-hueco flex flex-col items-center gap-4 px-6 py-12 text-center">
-            <Celda Icono={MessageCircle} tamano={56} />
-            <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">{t('chat.inbox.empty')}</p>
-            <Link
-              to="/mercado"
-              className="btn btn-miel"
-            >
-              {t('chat.inbox.browse')}
-            </Link>
-          </div>
-        )
-      ) : (
-        <ul className="tarjeta divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
-          {conversaciones.map((c) => (
-            <li key={c.agente}>
-              <Fila conversacion={c} nombre={c.nombre} ruta={c.ruta} />
-            </li>
-          ))}
-        </ul>
-      )}
+          <ul className="flex max-w-3xl flex-col gap-2.5">
+            {conversaciones.map((c) => (
+              <li key={c.agente}>
+                <Fila conversacion={c} nombre={c.nombre} ruta={c.ruta} />
+              </li>
+            ))}
+          </ul>
+        )}
 
-      <p className="mt-6 px-1 text-[0.75rem] leading-relaxed text-ink-3">{t('chat.inbox.whereItLives')}</p>
+        <p className="mt-6 max-w-3xl px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('chat.inbox.whereItLives')}</p>
+      </div>
     </div>
   );
 }
@@ -156,34 +149,35 @@ function Fila({
   const adelanto =
     c.adelanto.clase === 'mensaje'
       ? `${c.adelanto.mensaje.de === 'yo' ? `${t('chat.inbox.you')}: ` : ''}${c.adelanto.mensaje.texto}`
-      : `${t('chat.order.title', { id: c.adelanto.encargo.id })} · ${
+      : `${t('chat.order.title', { id: numeroVisible(BigInt(c.adelanto.encargo.id)) })} · ${
           c.adelanto.encargo.brief ??
-          `${formatUnits(BigInt(c.adelanto.encargo.importe), 18)} ${c.adelanto.encargo.simbolo}`
+          `${formatUnits(BigInt(c.adelanto.encargo.importe), decimalesDeSimbolo(c.adelanto.encargo.simbolo))} ${c.adelanto.encargo.simbolo}`
         }`;
 
   const fila = (
-    <div className="flex items-center gap-3.5 px-4 py-4 transition-colors hover:bg-honey/[0.07]">
-      <HexAvatar seed={c.agente} size={46} logo={logoDe(c.agente)} />
+    <div className="tarjeta tarjeta-viva group flex items-center gap-4 p-4 sm:p-5">
+      <HexAvatar seed={c.agente} size={64} logo={logoDe(c.agente)} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="truncate text-[0.9375rem] font-semibold text-ink">
+          <p className="truncate font-display text-[1.25rem] font-bold leading-tight tracking-[-0.03em] text-ink">
             {nombre ?? `${c.agente.slice(0, 6)}…${c.agente.slice(-4)}`}
           </p>
-          <span className="shrink-0 text-[0.75rem] text-ink-3">
+          <span className="shrink-0 text-[0.8125rem] text-ink-3">
             {haceCuanto(c.cuando, t)}
           </span>
         </div>
         <div className="mt-1 flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-[0.875rem] leading-relaxed text-ink-2">{adelanto}</p>
+          <p className="min-w-0 flex-1 truncate text-[0.9375rem] leading-relaxed text-ink-2">{adelanto}</p>
           {/* Un encargo sin cerrar espera algo de ti: aprobarlo, o su plazo. */}
           {c.abiertos > 0 && (
-            <span className="shrink-0 rounded-full bg-honey/15 px-2 py-0.5 text-[0.75rem] font-medium text-honey">
+            <span className="shrink-0 rounded-full bg-honey px-2.5 py-1 text-[0.75rem] font-bold leading-none text-[#17130E]">
               {t('chat.inbox.pending', { n: c.abiertos })}
             </span>
           )}
         </div>
         {!ruta && <p className="mt-1.5 text-[0.75rem] text-ink-3">{t('chat.inbox.gone')}</p>}
       </div>
+      {ruta && <ChevronRight size={22} className="hidden shrink-0 text-ink-3 transition-colors group-hover:text-honey rtl:-scale-x-100 sm:block" aria-hidden />}
     </div>
   );
 

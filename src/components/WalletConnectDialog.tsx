@@ -61,7 +61,7 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
   useEffect(() => {
     if (!uri || movil) return;
     let vigente = true;
-    void QRCode.toDataURL(uri, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#F2EFFA' } })
+    void QRCode.toDataURL(uri, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#F6F2EB' } })
       .then((dataUrl) => {
         if (vigente) setQr({ uri, dataUrl });
       })
@@ -97,9 +97,9 @@ export default function WalletConnectDialog({ uri, open, onOpenChange }: WalletC
       }}
     >
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
-        <div className="flex flex-col items-center gap-5 px-7 py-8">
-          <div className="space-y-2 text-center">
-            <DialogTitle className="titulo-seccion">
+        <div className="flex flex-col items-center gap-5 p-6">
+          <div className="w-full space-y-2.5">
+            <DialogTitle pieza="telefono">
               {movil ? t('wallet.wc.titleMobile') : t('wallet.wc.title')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">

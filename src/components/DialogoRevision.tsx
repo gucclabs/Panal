@@ -12,7 +12,6 @@
 
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ShieldAlert } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +23,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { archivoEnRevision, esMalwareConocido, responderRevision, suscribirseARevision } from '@/lib/revisionDeArchivos';
+import Pieza from '@/components/piezas/Pieza';
 
 export default function DialogoRevision() {
   const { t } = useTranslation();
@@ -34,17 +34,17 @@ export default function DialogoRevision() {
     <AlertDialog open={pendiente !== null} onOpenChange={(abierto) => !abierto && responderRevision(false)}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2 text-ink">
-            <ShieldAlert size={18} className={`shrink-0 ${malware ? 'text-[#FF8F7A]' : 'text-terra'}`} aria-hidden />
-            {t(malware ? 'revision.tituloMalware' : 'revision.titulo')}
+          <AlertDialogTitle className="flex min-h-14 items-center gap-3.5 font-display text-[1.375rem] font-bold leading-[1.15] tracking-[-0.03em] text-ink">
+            <Pieza nombre={malware ? 'cancelado' : 'revision'} ancho={64} className="w-14 shrink-0" />
+            <span className="min-w-0">{t(malware ? 'revision.tituloMalware' : 'revision.titulo')}</span>
           </AlertDialogTitle>
           <AlertDialogDescription className="text-start text-ink-2">
             {t('revision.intro', { nombre: pendiente?.nombre ?? '' })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <ul
-          className={`flex flex-col gap-1.5 rounded-xl border px-4 py-3 text-[0.8125rem] leading-relaxed text-ink ${
-            malware ? 'border-[#FF8F7A]/50 bg-[#FF8F7A]/10' : 'border-terra/30 bg-terra/5'
+          className={`flex flex-col gap-1.5 rounded-2xl border-2 px-4 py-3 text-[0.8125rem] leading-relaxed text-ink ${
+            malware ? 'border-[#FF8F7A] bg-[#3B1D17]' : 'border-terra bg-terra-soft'
           }`}
         >
           {pendiente?.revision.motivos.map((m) => (

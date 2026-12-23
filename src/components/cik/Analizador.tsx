@@ -68,10 +68,10 @@ export default function Analizador({
   }, [pedido]);
 
   return (
-    <section ref={seccion} id="analizar" className="border-b border-line bg-cream py-20">
+    <section ref={seccion} id="analizar" className="scroll-mt-20 bg-cream py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-m text-ink">{t('cik.analizar.title')}</h2>
-        <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('cik.analizar.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.analizar.title')}</h2>
+        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.analizar.sub')}</p>
 
         <div className="mt-8 inline-flex segmentos" role="tablist">
           {(['direccion', 'codigo'] as const).map((p) => (
@@ -449,7 +449,7 @@ function EnOtroNodo({ direccion, clase }: { direccion: Address; clase: number | 
       {error && <p className="mt-2 text-[0.75rem] leading-relaxed text-terra">{error}</p>}
 
       {r && (
-        <div className="mt-3 rounded-xl border border-line px-3 py-2.5">
+        <div className="pozo mt-3 px-4 py-3">
           <p className="text-[0.8125rem] text-ink">
             {t('cik.res.respondio', {
               nodo: r.nodo,

@@ -7,7 +7,7 @@
  */
 
 import { motion } from 'framer-motion';
-import { ArrowDownLeft, ExternalLink, Loader2, LockOpen } from 'lucide-react';
+import { ArrowDownLeft, ExternalLink, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatEther } from 'viem';
 import { toast } from 'sonner';
@@ -16,6 +16,7 @@ import { panalEscrowV2_5Abi } from '@panal/sdk';
 import type { Address } from 'viem';
 import { useReadContract } from 'wagmi';
 import TxHash from '@/components/TxHash';
+import Pieza from '@/components/piezas/Pieza';
 import Celda from '@/components/piezas/Celda';
 import { ESTADOS } from '@/lib/estados';
 import { cn } from '@/lib/utils';
@@ -71,7 +72,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
       className={cn(
         'flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4',
         // Con algo que retirar, la fila se enciende: es lo que se viene a hacer.
-        canWithdraw && 'bg-honey/[0.07]',
+        canWithdraw && 'bg-honey-soft',
       )}
     >
       <div className="min-w-0">
@@ -80,9 +81,9 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
           {p.cadena !== activeChain.id && ` · ${nombreDeCadena(p.cadena)}`}
           {p.version === 'v2' && ` · ${t('payments.escrowAnterior')}`}
         </p>
-        <p className={cn('mt-0.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
+        <p className={cn('mt-0.5 flex flex-wrap items-baseline gap-x-1.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums', pending ? 'text-ink' : 'text-ink-3')}>
           {pendingNum === null ? '…' : formatImporte(pendingNum)}
-          <span className="ms-1.5 whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{symbol}</span>
+          <span className="whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{symbol}</span>
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
@@ -102,7 +103,7 @@ function PendingRow({ p, onMined }: { p: Pendiente; onMined: () => void }) {
             href={explorerTxEn(p.cadena, action.txHash)}
             target="_blank"
             rel="noreferrer"
-            className="btn btn-s btn-oliva"
+            className="btn btn-s btn-linea"
           >
             {t('dashReal.txConfirmed', { red: nombreDeCadena(p.cadena) })}
             <ExternalLink size={12} />
@@ -193,14 +194,14 @@ export default function PaymentsSection() {
       {/* Pendiente de retiro + Withdraw real (v2: una fila por moneda) */}
       {V2_ENABLED && filas.length > 0 && (
         <div className="tarjeta overflow-hidden">
-          <div className="flex items-center gap-3 border-b border-[rgba(183,168,252,.12)] px-5 py-4">
-            <Celda Icono={LockOpen} tamano={38} />
+          <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+            <Pieza nombre="pago" ancho={72} className="-my-2 w-16 shrink-0" />
             <div className="min-w-0">
               <h3 className="titulo-ficha">{t('payments.pending')}</h3>
               <p className="text-[0.8125rem] text-ink-3">{t('payments.pendingHint')}</p>
             </div>
           </div>
-          <ul className="divide-y divide-[rgba(183,168,252,.1)]">
+          <ul className="divide-y divide-line">
             {filas.map((p) => (
               <PendingRow
                 key={`${p.cadena}-${p.version}-${p.currency}`}
@@ -218,9 +219,9 @@ export default function PaymentsSection() {
       <div className="flex flex-col gap-5 tarjeta p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="eyebrow text-ink-3">{t('payments.pending')}</p>
-          <p className="mt-1 tabular-nums text-[2rem] font-medium leading-none text-ink">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 tabular-nums text-[2rem] font-medium leading-none text-ink">
             {pendingMon === null ? '…' : formatImporte(pendingMon)}
-            <span className="ms-1.5 text-[0.5em] text-ink-3">MON</span>
+            <span className="text-[0.5em] text-ink-3">MON</span>
           </p>
           <p className="mt-2 text-[0.8125rem] text-ink-3">{t('payments.pendingHint')}</p>
         </div>
@@ -241,7 +242,7 @@ export default function PaymentsSection() {
               href={EXPLORER_TX(action.txHash)}
               target="_blank"
               rel="noreferrer"
-              className="btn btn-s btn-oliva"
+              className="btn btn-s btn-linea"
             >
               {t('dashReal.txConfirmed', { red: nombreDeCadena(activeChain.id) })}
               <ExternalLink size={12} />
@@ -271,7 +272,7 @@ export default function PaymentsSection() {
         </div>
       ) : withdrawals.withdrawals.length > 0 ? (
         <div className="overflow-hidden tarjeta">
-          <ul className="divide-y divide-[rgba(183,168,252,.1)]">
+          <ul className="divide-y divide-line">
             {withdrawals.withdrawals.map((w, i) => (
               <motion.li
                 key={`${w.txHash}-${i}`}
@@ -280,7 +281,7 @@ export default function PaymentsSection() {
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.4, delay: Math.min(i * 0.05, 0.4) }}
               >
-                <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-honey/[0.06]">
+                <div className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-honey-soft">
                   <Celda Icono={ArrowDownLeft} color={ESTADOS.aprobado.color} tamano={38} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[0.9375rem] font-medium text-ink">
@@ -309,8 +310,9 @@ export default function PaymentsSection() {
           </ul>
         </div>
       ) : (
-        <div className="tarjeta-hueco px-6 py-10 text-center">
-          <p className="text-[0.875rem] text-ink-3">{t('payments.emptyHistory')}</p>
+        <div className="tarjeta flex flex-col items-center gap-3 px-6 py-8 text-center">
+          <Pieza nombre="wallet" ancho={128} className="w-28" />
+          <p className="text-[0.9375rem] text-ink-2">{t('payments.emptyHistory')}</p>
         </div>
       )}
     </div>

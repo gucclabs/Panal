@@ -29,6 +29,7 @@ import { etiquetaTarea, llamadaDeEscrow, quePuede } from '@/lib/escrow';
 import { hayEntrega } from '@/lib/expedientes';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { cn } from '@/lib/utils';
+import { DIBUJO_DE_ACCION } from '@/components/piezas/dibujos';
 
 type Accion = 'result' | 'approve' | 'dispute' | 'cancel' | 'autoRelease';
 
@@ -76,7 +77,8 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
   // «Ver resultado» en cuanto hay entrega, y ya para siempre: aprobar no puede
   // dejarte sin lo que acabas de pagar.
   if (hayEntrega(tarea.resultHash)) {
-    acciones.push({ clase: 'result', texto: t('tasks.viewResult'), estilo: 'btn-miel-suave' });
+    // En verde, como en el panel: el amarillo queda para «Aprobar».
+    acciones.push({ clase: 'result', texto: t('tasks.viewResult'), estilo: 'btn-lechuga' });
   }
   if (puede.aprobar) {
     acciones.push({ clase: 'approve', texto: t('tasks.approve'), estilo: 'btn-miel' });
@@ -85,7 +87,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
     acciones.push({ clase: 'dispute', texto: t('tasks.openDispute'), estilo: 'btn-peligro-linea' });
   }
   if (puede.liberar) {
-    acciones.push({ clase: 'autoRelease', texto: t('tasks.autoReleaseBtn'), estilo: 'btn-miel-suave' });
+    acciones.push({ clase: 'autoRelease', texto: t('tasks.autoReleaseBtn'), estilo: 'btn-miel' });
   }
   if (puede.cancelar) {
     acciones.push({ clase: 'cancel', texto: t('tasks.cancelTask'), estilo: 'btn-peligro-linea' });
@@ -139,7 +141,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
           {abierta && (
             <>
               <DialogHeader>
-                <DialogTitle className="titulo-seccion">{t(`tasks.dialog.${abierta}.title`, { id })}</DialogTitle>
+                <DialogTitle pieza={DIBUJO_DE_ACCION[abierta]}>{t(`tasks.dialog.${abierta}.title`, { id })}</DialogTitle>
                 <DialogDescription className="text-ink-2">
                   {t(
                     abierta === 'autoRelease' && tarea.version === 'v2_5'

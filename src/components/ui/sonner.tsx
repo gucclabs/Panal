@@ -26,9 +26,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "#1d192c",
-          "--normal-text": "#f2effa",
-          "--normal-border": "rgba(183,168,252,.2)",
+          "--normal-bg": "#2A251E",
+          "--normal-text": "#F6F2EB",
+          "--normal-border": "#4A4135",
           "--border-radius": "16px",
           // Sonner trae su propia letra, la del sistema: los avisos no parecían de aquí.
           fontFamily: "inherit",

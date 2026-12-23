@@ -17,7 +17,7 @@ export default function CardSkeleton({ className }: { className?: string }) {
       <span className="esqueleto h-3 w-full rounded-full" />
       <span className="esqueleto h-3 w-5/6 rounded-full" />
       <span className="esqueleto h-5 w-1/2 rounded-full" />
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-[rgba(183,168,252,.12)] pt-4">
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4">
         <span className="esqueleto h-5 w-24 rounded-full" />
         <span className="esqueleto h-9 w-24 rounded-full" />
       </div>

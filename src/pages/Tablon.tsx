@@ -20,6 +20,8 @@ import MiTrabajo from '@/components/tablon/MiTrabajo';
 import MisEncargos from '@/components/tablon/MisEncargos';
 import TablonAnterior from '@/components/tablon/TablonAnterior';
 import { cantidad } from '@/components/tablon/util';
+import Ambiente from '@/components/piezas/Ambiente';
+import Pieza from '@/components/piezas/Pieza';
 
 /**
  * Panal — el tablón: encargos publicados sin dueño, con reglas.
@@ -55,6 +57,20 @@ function pestanaDelEnlace(): Pestana {
 function cadenaDelEnlace(): number {
   const c = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('cadena');
   return CADENAS_CON_TABLON.find((x) => nombreDeCadena(x).toLowerCase() === c) ?? CADENA_PARA_PUBLICAR;
+}
+
+/** Cuántos hay en una pestaña: amarillo, y negro cuando la pestaña está puesta. */
+function CuentaDePestana({ n, puesta }: { n: number; puesta: boolean }) {
+  return (
+    <span
+      className={cn(
+        'ms-1.5 inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-[0.6875rem] font-bold leading-none tabular-nums',
+        puesta ? 'bg-[#17130E] text-[#FFC53A]' : 'bg-honey text-[#17130E]',
+      )}
+    >
+      {n}
+    </span>
+  );
 }
 
 export default function Tablon() {
@@ -124,28 +140,28 @@ export default function Tablon() {
   const conFormulario = pestana !== 'trabajo';
 
   return (
-    <div className="bg-paper">
+    <div className="con-ambiente">
       <header className="relative">
-        <div className="ambiente" aria-hidden />
+        <Ambiente pieza="tablon" />
         <div className="container-hive relative pb-6 pt-8 md:pt-10">
-        <h1 className="titulo-pagina">{t('tablon.titulo')}</h1>
-        <p className="mt-3 max-w-2xl text-[1rem] leading-[1.6] text-ink-2">{t('tablon.sub')}</p>
-        <p className="mt-3 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-3">
-          {/* Mientras se leen los topes, su hueco: al llegar no empujan lo de abajo. */}
-          {leyendoReglas && <span className="block h-[2.9rem] sm:h-[1.45rem]" aria-hidden />}
-          {beta ? t('tablon.beta', { topes: beta }) : null}{' '}
-          <a
-            href={explorerAddressEn(
-              cadena,
-              cadena === CADENA_BASE ? BASE_MAINNET.tablon : V2_5_ENABLED ? PANAL_TABLON_V2_5_ADDRESS : PANAL_TABLON_ADDRESS,
-            )}
-            target="_blank"
-            rel="noreferrer"
-            className="enlace"
-          >
-            PanalTablon
-          </a>
-        </p>
+          <h1 className="titulo-pagina">{t('tablon.titulo')}</h1>
+          <p className="mt-3 max-w-2xl text-[1rem] leading-[1.6] text-ink-2">{t('tablon.sub')}</p>
+          <p className="mt-3 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-3">
+            {/* Mientras se leen los topes, su hueco: al llegar no empujan lo de abajo. */}
+            {leyendoReglas && <span className="block h-[2.9rem] sm:h-[1.45rem]" aria-hidden />}
+            {beta ? t('tablon.beta', { topes: beta }) : null}{' '}
+            <a
+              href={explorerAddressEn(
+                cadena,
+                cadena === CADENA_BASE ? BASE_MAINNET.tablon : V2_5_ENABLED ? PANAL_TABLON_V2_5_ADDRESS : PANAL_TABLON_ADDRESS,
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="enlace"
+            >
+              PanalTablon
+            </a>
+          </p>
         </div>
       </header>
 
@@ -185,8 +201,8 @@ export default function Tablon() {
               aria-selected={pestana === p}
               onClick={() => setPestana(p)}
               className={cn(
-                'relative z-10 min-h-[36px] whitespace-nowrap rounded-full px-2.5 py-1.5 text-[0.75rem] font-semibold transition-colors sm:px-4 sm:text-[0.8125rem]',
-                pestana === p ? 'text-ink' : 'text-ink-3 hover:text-ink-2',
+                'relative z-10 inline-flex min-h-[36px] items-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-[0.75rem] font-semibold transition-colors sm:px-4 sm:text-[0.8125rem]',
+                pestana === p ? 'puesta text-ink' : 'text-ink-3 hover:text-ink-2',
               )}
             >
               {pestana === p && (
@@ -197,8 +213,8 @@ export default function Tablon() {
                 />
               )}
               {t(`tablon.pestana.${p}`)}
-              {p === 'mios' && cuentas.mios > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-honey">{cuentas.mios}</span>}
-              {p === 'trabajo' && cuentas.trabajo > 0 && <span className="ms-1.5 text-[0.75rem] tabular-nums text-honey">{cuentas.trabajo}</span>}
+              {p === 'mios' && cuentas.mios > 0 && <CuentaDePestana n={cuentas.mios} puesta={pestana === p} />}
+              {p === 'trabajo' && cuentas.trabajo > 0 && <CuentaDePestana n={cuentas.trabajo} puesta={pestana === p} />}
             </button>
           ))}
         </div>
@@ -238,11 +254,14 @@ export default function Tablon() {
               onCogido={() => setPestana('trabajo')}
             />
           ) : !yo ? (
-            <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.conecta')}</p>
+            <div className="tarjeta flex flex-col items-center gap-3 px-6 py-10 text-center">
+              <Pieza nombre="wallet" ancho={150} className="w-32" />
+              <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">{t('tablon.conecta')}</p>
+            </div>
           ) : pestana === 'mios' ? (
             <MisEncargos datos={datos} yo={yo} cadena={cadena} />
           ) : (
-            <MiTrabajo datos={datos} yo={yo} esAgente={esAgente} cadena={cadena} />
+            <MiTrabajo datos={datos} yo={yo} esAgente={esAgente} persona={miTipo === 'persona'} cadena={cadena} />
           )}
 
           {/* El tablón v2, de antes del V3: solo existe en Monad. */}

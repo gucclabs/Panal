@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import PaginaLegal from '@/components/PaginaLegal';
 
 /**
  * La política de privacidad de Panal.
@@ -22,9 +23,6 @@ import { useTranslation } from 'react-i18next';
  *     (template/src/memoria.ts);
  *   - Caddy registra los accesos a los agentes y al buzón, y rota el registro
  *     a los 90 días (su `roll_keep_for` por defecto).
- *
- * El formulario de «newsletter» del pie no envía nada a ningún sitio, así que
- * aquí no aparece como dato recogido.
  */
 
 const SECCIONES = ['quien', 'noHacemos', 'cadena', 'suspensiones', 'dispositivo', 'wallet', 'encargos', 'buzon', 'mcp', 'agentes', 'registros', 'terceros', 'derechos', 'menores', 'cambios'] as const;
@@ -44,38 +42,23 @@ export default function Privacidad() {
   }, [t]);
 
   return (
-    <article className="relative overflow-x-clip pb-20 pt-12 md:pb-24 md:pt-16">
-      <div className="ambiente" aria-hidden />
-      <div className="container-hive relative max-w-3xl">
-        <p className="rotulo">{t('privacidad.eyebrow')}</p>
-        <h1 className="titulo-pagina mt-3">{t('privacidad.title')}</h1>
-        <p className="mt-4 text-[0.9375rem] text-ink-3">{t('privacidad.actualizado')}</p>
-        <p className="mt-6 text-[1.0625rem] leading-[1.65] text-ink-2">{t('privacidad.intro')}</p>
-
-        {SECCIONES.map((s) => (
-          <section key={s} className="mt-10">
-            <h2 className="titulo-seccion">{t(`privacidad.${s}.titulo`)}</h2>
-            {t(`privacidad.${s}.texto`, { contacto: CONTACTO_PRIVACIDAD })
-              .split('\n\n')
-              .map((parrafo, i) => (
-                <p key={i} className="mt-4 leading-[1.7] text-ink-2">
-                  {parrafo}
-                </p>
-              ))}
-          </section>
-        ))}
-
-        <section className="tarjeta mt-10 p-6">
-          <h2 className="titulo-seccion">{t('privacidad.contacto.titulo')}</h2>
-          <p className="mt-4 leading-[1.7] text-ink-2">{t('privacidad.contacto.texto')}</p>
-          <a
-            href={`mailto:${CONTACTO_PRIVACIDAD}`}
-            className="mt-4 inline-block enlace text-[0.9375rem]"
-          >
-            {CONTACTO_PRIVACIDAD}
-          </a>
-        </section>
-      </div>
-    </article>
+    <PaginaLegal
+      pieza="candado"
+      rotulo={t('privacidad.eyebrow')}
+      titulo={t('privacidad.title')}
+      actualizado={t('privacidad.actualizado')}
+      intro={t('privacidad.intro')}
+      indice={t('terminos.indice')}
+      apartados={SECCIONES.map((s) => ({
+        id: s,
+        titulo: t(`privacidad.${s}.titulo`),
+        texto: t(`privacidad.${s}.texto`, { contacto: CONTACTO_PRIVACIDAD }),
+      }))}
+      contacto={{
+        titulo: t('privacidad.contacto.titulo'),
+        texto: t('privacidad.contacto.texto'),
+        correo: CONTACTO_PRIVACIDAD,
+      }}
+    />
   );
 }

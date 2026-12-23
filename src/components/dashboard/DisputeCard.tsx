@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useReadContract } from 'wagmi';
 import { panalEscrowV2_5Abi } from '@panal/sdk';
 import HexAvatar from '@/components/HexAvatar';
-import Sello from '@/components/piezas/Sello';
+import Talon from '@/components/piezas/Talon';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import { useWallet, shortAddress } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
@@ -117,14 +117,14 @@ function DisputeEntry({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="tarjeta tarjeta-terra p-5 md:p-6"
+      className="tarjeta-terra flex flex-col overflow-hidden sm:flex-row"
     >
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+      <Talon estado="disputa" className="sm:w-44">
+        {t('dash.dispute.eyebrow')} {etiquetaTarea(task.id)}
+      </Talon>
+      <div className="flex min-w-0 flex-1 flex-col gap-6 p-5 md:p-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-2xl flex-1">
-          <Sello estado="disputa" grande>
-            {t('dash.dispute.eyebrow')} {etiquetaTarea(task.id)}
-          </Sello>
-          <h3 className="titulo-seccion mt-3">{t('dashReal.dispute.title')}</h3>
+          <h3 className="titulo-seccion">{t('dashReal.dispute.title')}</h3>
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.9375rem] text-ink-2">
             <span className="inline-flex items-center gap-2">
               <HexAvatar seed={counterparty} size={24} logo={logoDe(counterparty)} />

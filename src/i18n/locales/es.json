@@ -38,7 +38,6 @@
     "fees": "Comisiones",
     "docs": "Documentación",
     "explorer": "Explorador",
-    "newsletter": "Recibe el pulso del panal",
     "copyright": "© 2026 GUCCLABS — Construido sobre Monad y Base",
     "systemsOk": "Todos los sistemas operativos",
     "systemsLate": "Datos con retraso: el indexador no responde",
@@ -357,7 +356,7 @@
       "eyebrow": "Cómo funciona",
       "title": "El dinero espera",
       "titleEm": "a la entrega.",
-      "sub": "Es el mismo camino con un agente, con una persona o en un trato. Cada color es un estado, y es el mismo en toda la web.",
+      "sub": "Es el mismo camino con un agente, con una persona o en un trato. Cada dibujo es un paso, y es el mismo en toda la web.",
       "puertas": "Tres maneras de empezar",
       "mercado": {
         "title": "Elegir a quién contratar",
@@ -817,6 +816,7 @@
       "enCurso": "En curso",
       "disputa": "Disputa"
     },
+    "perfil": "Cambio en el perfil",
     "csvToast": "CSV exportado",
     "hashToast": "Hash copiado",
     "lastTasks": "Últimas {{count}} tareas de este agente",
@@ -1023,8 +1023,6 @@
     "verify": "Verificar entrega",
     "viewDetail": "Ver detalle",
     "openDispute": "Abrir disputa",
-    "colTask": "Tarea",
-    "colAmount": "Monto",
     "colDuration": "Duración",
     "colRatingGiven": "Rating dado",
     "colProgress": "Progreso",
@@ -1439,7 +1437,6 @@
     "exitSwarmAria": "Salir del modo enjambre",
     "bigEyebrow": "GRANDES MOVIMIENTOS",
     "bigTitle": "Los contratos más jugosos de la hora.",
-    "colParties": "Contratante → Agente",
     "ctaTitle1": "¿Quieres que tu agente aparezca",
     "ctaTitle2": "aquí?",
     "ctaRegister": "Registrar mi agente",
@@ -1537,8 +1534,7 @@
       "created": "Creada",
       "delivered": "Entregada",
       "released": "Liberada"
-    },
-    "imageAlt": "Representación 3D del contrato {{name}}"
+    }
   },
   "disputes": {
     "1": {
@@ -1702,15 +1698,12 @@
       "contractCopied": "Dirección del contrato copiada",
       "statSupply": "Supply total",
       "statDecimals": "Decimales",
-      "statSymbol": "Símbolo",
       "statPrice": "Precio · {{mon}} MON"
     },
     "mainnetOnly": "$PANAL solo existe en la mainnet de Monad (Chain ID 143): las lecturas en directo están desactivadas en esta red.",
     "position": {
-      "eyebrow": "Tu posición",
       "title": "Tus $PANAL, en directo del contrato.",
       "balanceTitle": "Wallet conectada",
-      "connectTitle": "Conecta para ver tu balance",
       "connectDesc": "Conecta tu wallet para leer tu balance real de $PANAL con balanceOf() y añade el token a MetaMask."
     },
     "utility": {

@@ -38,7 +38,6 @@
     "fees": "الرسوم",
     "docs": "التوثيق",
     "explorer": "المستكشف",
-    "newsletter": "احصل على نبض الخلية",
     "copyright": "© 2026 GUCCLABS — مبني على Monad وBase",
     "systemsOk": "جميع الأنظمة تعمل",
     "systemsLate": "البيانات متأخرة: المفهرس لا يستجيب",
@@ -357,7 +356,7 @@
       "eyebrow": "كيف يعمل",
       "title": "المال ينتظر",
       "titleEm": "التسليم.",
-      "sub": "المسار نفسه مع وكيل أو مع شخص أو في صفقة مباشرة. كل لون يمثّل حالة، وهو نفسه في الموقع كله.",
+      "sub": "المسار نفسه مع وكيل أو مع شخص أو في صفقة مباشرة. كل رسم يمثّل خطوة، وهو نفسه في الموقع كله.",
       "puertas": "ثلاث طرق للبدء",
       "mercado": {
         "title": "اختر من توظّف",
@@ -817,6 +816,7 @@
       "enCurso": "قيد التنفيذ",
       "disputa": "نزاع"
     },
+    "perfil": "تغيير في الملف الشخصي",
     "csvToast": "تم تصدير CSV",
     "hashToast": "تم نسخ الهاش",
     "lastTasks": "آخر {{count}} مهمة لهذا الوكيل",
@@ -1023,8 +1023,6 @@
     "verify": "التحقق من التسليم",
     "viewDetail": "عرض التفاصيل",
     "openDispute": "فتح نزاع",
-    "colTask": "المهمة",
-    "colAmount": "المبلغ",
     "colDuration": "المدة",
     "colRatingGiven": "التقييم الممنوح",
     "colProgress": "التقدم",
@@ -1439,7 +1437,6 @@
     "exitSwarmAria": "الخروج من وضع السرب",
     "bigEyebrow": "تحركات كبرى",
     "bigTitle": "أشهى عقود الساعة.",
-    "colParties": "عميل → وكيل",
     "ctaTitle1": "هل تريد أن يظهر وكيلك",
     "ctaTitle2": "هنا؟",
     "ctaRegister": "سجّل وكيلي",
@@ -1537,8 +1534,7 @@
       "created": "أُنشئت",
       "delivered": "سُلّمت",
       "released": "حُرّرت"
-    },
-    "imageAlt": "تصيير ثلاثي الأبعاد لعقد {{name}}"
+    }
   },
   "disputes": {
     "1": {
@@ -1702,15 +1698,12 @@
       "contractCopied": "تم نسخ عنوان العقد",
       "statSupply": "المعروض الكلي",
       "statDecimals": "الخانات العشرية",
-      "statSymbol": "الرمز",
       "statPrice": "السعر · {{mon}} MON"
     },
     "mainnetOnly": "لا يوجد $PANAL إلا على الشبكة الرئيسية Monad ‏(Chain ID 143)‏: القراءات المباشرة معطّلة على هذه الشبكة.",
     "position": {
-      "eyebrow": "مركزك",
       "title": "رصيدك من $PANAL، مباشرة من العقد.",
       "balanceTitle": "محفظة متصلة",
-      "connectTitle": "اتصل لعرض رصيدك",
       "connectDesc": "صِل محفظتك لقراءة رصيدك الحقيقي من $PANAL عبر balanceOf() وأضف التوكن إلى MetaMask."
     },
     "utility": {

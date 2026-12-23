@@ -41,7 +41,7 @@ export default function AvisoEscritorioEnMovil() {
   };
 
   return (
-    <div role="note" className="relative z-[60] flex items-start gap-3 border-b border-honey/40 bg-honey-soft px-5 py-3 text-ink">
+    <div role="note" className="relative z-[60] flex items-start gap-3 border-b border-honey bg-honey-soft px-5 py-3 text-ink">
       <Monitor size={18} className="mt-0.5 shrink-0 text-honey" aria-hidden />
       <p className="min-w-0 flex-1 text-[0.875rem] leading-relaxed">
         <span className="font-semibold">{t('escritorioEnMovil.titulo')}</span> {t('escritorioEnMovil.texto')}

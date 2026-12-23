@@ -10,12 +10,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { formatEther, formatUnits } from 'viem';
-import { Award, Coins, Gavel, Hexagon, Layers, Lock, Percent, ShieldCheck, Tag, Users } from 'lucide-react';
+import { Award, Coins, Hexagon, Layers, Lock, ShieldCheck, Tag, Users } from 'lucide-react';
 import { BASE_MAINNET, NATIVE_CURRENCY, panalEscrowBaseTopesAbi } from '@panal/sdk';
 import { WordReveal } from '@/components/home/Reveal';
 import SectionHeader from '@/components/SectionHeader';
 import ContractChip from '@/components/protocol/ContractChip';
 import { InsigniaDeCadena } from '@/components/Cadenas';
+import Pieza from '@/components/piezas/Pieza';
 import { BASE_ENABLED, baseClient } from '@/contracts/config';
 import type { ContractInfo } from '@/data/protocol';
 import { CADENA_BASE } from '@panal/sdk';
@@ -71,21 +72,21 @@ export default function BaseSection() {
     : t('protocolPage.base.topesNota');
 
   const datos = [
-    { icono: Coins, titulo: t('protocolPage.base.monedasT'), texto: t('protocolPage.base.monedas') },
-    { icono: Percent, titulo: t('protocolPage.base.comisionT'), texto: t('protocolPage.base.comision') },
-    { icono: Lock, titulo: t('protocolPage.base.topesT'), texto: textoTopes },
-    { icono: Gavel, titulo: t('protocolPage.base.juecesT'), texto: t('protocolPage.base.jueces') },
-  ];
+    { pieza: 'moneda', titulo: t('protocolPage.base.monedasT'), texto: t('protocolPage.base.monedas') },
+    { pieza: 'pago', titulo: t('protocolPage.base.comisionT'), texto: t('protocolPage.base.comision') },
+    { pieza: 'candado', titulo: t('protocolPage.base.topesT'), texto: textoTopes },
+    { pieza: 'disputa', titulo: t('protocolPage.base.juecesT'), texto: t('protocolPage.base.jueces') },
+  ] as const;
 
   return (
-    <section id="base" className="scroll-mt-28 border-t border-line bg-cream py-16 md:py-24">
+    <section id="base" className="scroll-mt-28 bg-cream py-16 md:py-28">
       <div className="mx-auto max-w-4xl px-6">
         <SectionHeader
           align="center"
           eyebrow={t('protocolPage.base.eyebrow')}
           title={
             <WordReveal>
-              {t('protocolPage.base.title')} <em className="serif-accent text-honey">{t('protocolPage.base.titleEm')}</em>
+              {t('protocolPage.base.title')} <em className="acento text-honey">{t('protocolPage.base.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -93,17 +94,17 @@ export default function BaseSection() {
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {datos.map((d) => (
-            <div key={d.titulo} className="tarjeta p-5">
-              <p className="flex items-center gap-2 titulo-ficha">
-                <d.icono size={17} className="text-[#8FB0FF]" aria-hidden />
-                {d.titulo}
-              </p>
-              <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{d.texto}</p>
+            <div key={d.titulo} className="flex items-start gap-4 rounded-[24px] bg-paper p-5">
+              <Pieza nombre={d.pieza} ancho={84} className="w-[4.5rem] shrink-0" />
+              <div className="min-w-0">
+                <p className="titulo-ficha">{d.titulo}</p>
+                <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">{d.texto}</p>
+              </div>
             </div>
           ))}
         </div>
 
-        <div className="tarjeta mt-4 p-5">
+        <div className="bloque-negro mt-4 rounded-[24px] p-5 md:p-6">
           <p className="titulo-ficha">{t('protocolPage.base.igualT')}</p>
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{t('protocolPage.base.igual')}</p>
         </div>

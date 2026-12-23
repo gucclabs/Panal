@@ -86,7 +86,7 @@ export function ElegirArchivos({
         {...({ webkitdirectory: '', directory: '' } as Record<string, string>)}
       />
       {archivos.length > 0 && (
-        <ul className="flex flex-col divide-y divide-[rgba(183,168,252,.1)] pozo">
+        <ul className="flex flex-col divide-y divide-line pozo">
           {archivos.map((a) => (
             <li key={a.name} className="flex items-center gap-2 px-3 py-2 text-[0.8125rem]">
               <FileText size={14} className="shrink-0 text-ink-3" aria-hidden />
@@ -163,7 +163,7 @@ export function ListaDeArchivos({
   return (
     <div className="mt-3">
       <p className="text-[0.8125rem] font-semibold text-ink-3">{titulo}</p>
-      <ul className="mt-2 flex flex-col divide-y divide-[rgba(183,168,252,.1)] pozo">
+      <ul className="mt-2 flex flex-col divide-y divide-line pozo">
         {archivos.map((f) => (
           <li key={f.name} className="flex flex-wrap items-center gap-2 px-3 py-2 text-[0.8125rem]">
             <FileText size={14} className="shrink-0 text-ink-3" aria-hidden />

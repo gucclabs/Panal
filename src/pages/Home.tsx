@@ -1,29 +1,20 @@
 import { Telefono } from '@/components/CapturasApp';
 import { capturaApp } from '@/lib/capturasApp';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
-  BadgeCheck,
   Check,
-  ClipboardList,
-  Coins,
   Download,
-  Handshake,
   Hexagon,
   KeyRound,
   LockKeyhole,
-  MessagesSquare,
-  Network,
   Paperclip,
-  Scale,
   ShieldCheck,
-  Search,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -32,6 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CADENA_BASE, esFichaPrivada, leerTipo } from '@panal/sdk';
 import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, currencySymbol } from '@/contracts/config';
 import { InsigniaDeCadena } from '@/components/Cadenas';
+import Portada3D from '@/components/home/Portada3D';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
 import SwarmCanvas from '@/components/live/SwarmCanvas';
 import { useLiveStream } from '@/components/live/useLiveStream';
@@ -42,7 +34,11 @@ import AgentCard from '@/components/AgentCard';
 import Podium from '@/components/market/Podium';
 import CardSkeleton from '@/components/market/CardSkeleton';
 import Celda, { Numero } from '@/components/piezas/Celda';
-import Recorrido from '@/components/piezas/Recorrido';
+import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Pieza from '@/components/piezas/Pieza';
+import type { NombreDePieza } from '@/components/piezas/Pieza';
+import { PASOS_DEL_DINERO } from '@/components/piezas/dibujos';
+import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 import HireDialog from '@/components/HireDialog';
 import Magnetic from '@/components/Magnetic';
 import { cn } from '@/lib/utils';
@@ -59,119 +55,89 @@ import { abandonadoEnElCatalogo } from '@/lib/reachability';
 import { formatUnits } from 'viem';
 import { CONTRACTS, NETWORK_COMPARISON, ROADMAP_PHASES, finalityText, tpsText } from '@/data/protocol';
 
-const HeroLogo = lazy(() => import('@/components/home/HeroLogo'));
-
-gsap.registerPlugin(ScrollTrigger, SplitText);
+gsap.registerPlugin(ScrollTrigger);
 
 const REDUCED = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ============================================================
- * S1 · Hero — "El panal" (oscuro, 100vh)
+ * S1 · Portada — la abeja, el logo y el título (oscuro, 100vh)
  * ============================================================ */
+/** Una promesa y el botón que la cumple. */
+function aviso() {
+  let cumple = () => {};
+  const promesa = new Promise<void>((r) => {
+    cumple = r;
+  });
+  return { promesa, cumple };
+}
+
 function Hero() {
   const { t, i18n } = useTranslation();
   const sectionRef = useRef<HTMLElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const [swarmReady, setSwarmReady] = useState(false);
+  const sitioRef = useRef<HTMLDivElement>(null);
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+  const textoRef = useRef<HTMLDivElement>(null);
+  const [sin3d, setSin3d] = useState(false);
+  /** El titular ya está quieto en su sitio: la abeja puede venir a por él. */
+  const [quieto] = useState(aviso);
 
   useGSAP(
     () => {
-      if (REDUCED()) return;
-
-      // Entrada: eyebrow → H1 char-level → sub y CTAs → confianza → ticker.
-      // En árabe, urdu, hindi y bengalí las letras van unidas: partirlas en
-      // spans sueltos rompe la escritura (el árabe sale desligado, el hindi
-      // pierde vocales). Ahí el titular entra palabra a palabra, con el mismo
-      // movimiento.
-      const ligada = /^(ar|ur|hi|bn)\b/.test(document.documentElement.lang);
-      const split = new SplitText('.hero-h1-line', { type: ligada ? 'words' : 'words,chars' });
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      tl.fromTo(
-        '.hero-eyebrow',
-        { y: 16, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.6 },
-      )
+      if (REDUCED()) {
+        quieto.cumple();
+        return;
+      }
+      // El titular entra por renglones enteros, sin partirlo en letras: así vale
+      // igual para las escrituras que las unen. Lo que viene después —cada letra,
+      // maciza— lo pone la abeja al pasar.
+      gsap
+        .timeline({ defaults: { ease: 'power3.out' } })
+        .fromTo('.hero-eyebrow', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 })
         .fromTo(
-          ligada ? split.words : split.chars,
-          { yPercent: 110, rotate: 4, opacity: 0 },
-          // Hay muchas menos palabras que letras: más pausa entre ellas para que
-          // la entrada dure lo mismo.
-          { yPercent: 0, rotate: 0, opacity: 1, duration: 0.9, ease: 'power4.out', stagger: ligada ? 0.08 : 0.018 },
-          '-=0.15',
+          '.hero-h1-line',
+          { yPercent: 38, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.7, ease: 'power4.out', stagger: 0.08, clearProps: 'transform', onComplete: quieto.cumple },
+          '-=0.35',
         )
-        .fromTo(
-          ['.hero-sub', '.hero-ctas'],
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.8, stagger: 0.1 },
-          '-=0.45',
-        )
+        .fromTo(['.hero-sub', '.hero-ctas'], { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.1 }, '-=0.45')
         .fromTo('.hero-trust', { opacity: 0 }, { opacity: 1, duration: 0.6 }, '-=0.35')
         .fromTo('.hero-ticker', { yPercent: 100 }, { yPercent: 0, duration: 0.8 }, '-=0.3');
-
-      // Salida al hacer scroll: contenido sube con parallax y las partículas se desvanecen
-      gsap.to(contentRef.current, {
-        y: -80,
-        ease: 'none',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top top', end: 'bottom top', scrub: true },
-      });
-      gsap.to(canvasRef.current, {
-        opacity: 0.25,
-        ease: 'none',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top top', end: '60% top', scrub: true },
-      });
-
-      return () => split.revert();
     },
     { scope: sectionRef },
   );
 
   return (
-    <section ref={sectionRef} className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-coal text-coal-text">
-      {/* Canvas 3D + fallback */}
-      <div ref={canvasRef} className="absolute inset-0">
-        <img
-          src="/hero-fallback.svg"
-          alt=""
-          decoding="async"
-          className={cn(
-            // En árabe y urdu el texto va a la derecha: el dibujo, al revés.
-            'absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 rtl:-scale-x-100',
-            swarmReady ? 'opacity-0' : 'opacity-100',
-          )}
-        />
-        <Suspense fallback={null}>
-          <HeroLogo onReady={() => setSwarmReady(true)} rtl={i18n.dir() === 'rtl'} />
-        </Suspense>
-        {/* la luz ambiental, del lado del logo */}
-        <div className="glow-honey right-[-10%] top-[-15%] h-[70vh] w-[60vw] rtl:left-[-10%] rtl:right-auto" aria-hidden />
-        <div className="glow-honey-soft bottom-[5%] left-[30%] h-[50vh] w-[40vw] rtl:left-auto rtl:right-[30%]" aria-hidden />
-        {/* veladura para legibilidad del texto: del lado del texto (a la derecha en árabe y urdu) */}
-        <div className="absolute inset-0 bg-gradient-to-r from-coal via-coal/55 to-transparent rtl:bg-gradient-to-l" />
-        {/* En el móvil el logo queda justo detrás del párrafo: se atenúa, y el texto sube
-            un tono, para que se lea también donde lo cruza (contraste de 5,7). */}
-        <div className="absolute inset-0 bg-coal/70 md:hidden" />
-        {/* En la tableta solo asoma por debajo del final de las líneas: ahí basta con oscurecer ese lado. */}
-        <div className="absolute inset-0 hidden bg-gradient-to-r from-coal/70 via-coal/65 via-60% to-transparent rtl:bg-gradient-to-l md:max-lg:block" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-coal to-transparent" />
-      </div>
+    <section ref={sectionRef} className="portada relative flex min-h-screen flex-col overflow-hidden bg-[#070605] text-coal-text">
+      <Portada3D
+        sitio={sitioRef}
+        titulo={tituloRef}
+        texto={textoRef}
+        idioma={i18n.language}
+        lista={quieto.promesa}
+        falla={() => setSin3d(true)}
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-coal to-transparent" aria-hidden />
 
       {/* Contenido */}
-      <div className="container-hive relative z-10 flex flex-1 items-center pb-40 pt-24">
-        <div ref={contentRef} className="max-w-3xl will-change-transform">
+      <div className="portada-cuerpo container-hive z-10">
+        {/* El hueco del logo. Lo llena la escena 3D; sin ella, su dibujo. */}
+        <div ref={sitioRef} className="portada-sitio" aria-hidden>
+          {sin3d && <img src="/piezas/portada.webp" alt="" width={1200} height={1200} className="absolute left-1/2 top-[58%] h-[130%] w-[130%] max-w-none -translate-x-1/2 -translate-y-1/2 rtl:-scale-x-100 lg:top-1/2 lg:h-[150%] lg:w-[150%]" />}
+        </div>
+        <div ref={textoRef} className="portada-texto">
           <p className="hero-eyebrow rotulo">
             {t('home.hero.eyebrow')}
           </p>
-          <h1 className="display-xl titular-portada mt-6 text-coal-text">
+          <h1 ref={tituloRef} className="titular-portada">
             <span className="hero-h1-line block">{t('home.hero.title1')}</span>
-            <span className="hero-h1-line serif-accent block text-gradient-hive">{t('home.hero.title2')}</span>
+            <span className="hero-h1-line block" data-oro="">{t('home.hero.title2')}</span>
             <span className="hero-h1-line block">{t('home.hero.title3')}</span>
           </h1>
-          <p className="hero-sub mt-7 max-w-xl text-[1.125rem] leading-[1.65] text-ink-2 md:max-xl:max-w-[29rem] lg:text-coal-mute">
+          <p className="hero-sub max-w-xl text-ink-2">
             {t('home.hero.sub')}
           </p>
-          <div className="hero-ctas mt-9 flex flex-wrap items-center gap-4">
+          <div className="hero-ctas flex flex-wrap items-center gap-4">
             <Magnetic>
               <Link
                 to="/mercado"
@@ -184,16 +150,16 @@ function Hero() {
             <Magnetic>
               <Link
                 to="/en-vivo"
-                className="inline-flex items-center gap-2.5 rounded-full border border-coal-line px-6 py-3.5 text-[0.9375rem] font-medium text-coal-text transition-colors hover:border-honey hover:text-honey"
+                className="btn btn-l btn-oro"
               >
-                <LiveDot variant="honey" />
+                <LiveDot variant="tinta" />
                 {t('home.hero.ctaLive')}
               </Link>
             </Magnetic>
           </div>
           {/* Las dos redes, Monad (la principal) primero. Misma clase `hero-trust`
               en el contenedor: la entrada de GSAP no cambia. */}
-          <div className="hero-trust mt-9 flex flex-col gap-1.5 text-[0.8125rem] text-ink-2 md:text-coal-mute">
+          <div className="hero-trust flex flex-col gap-1.5 text-[0.8125rem] text-ink-2">
             <p>
               <span className="text-monad-mist">{activeChain.name}</span> · Chain ID {activeChain.id} · {t('home.hero.trust')}
             </p>
@@ -206,8 +172,8 @@ function Hero() {
         </div>
       </div>
 
-      {/* Indicador de scroll */}
-      <div className="absolute bottom-[76px] left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2">
+      {/* Indicador de scroll: en el móvil y la tableta el texto ya llega hasta abajo. */}
+      <div className="absolute bottom-[76px] left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 lg:flex">
         <span className="block h-10 w-px origin-top animate-heartbeat bg-ink-3/60" />
         <span className="text-[0.8125rem] text-ink-3">{t('home.hero.scroll')}</span>
       </div>
@@ -268,12 +234,17 @@ function HeroTicker() {
     toast(t('home.ticker.copied'), { icon: <Check size={14} className="text-olive" /> });
   };
 
-  // Sin eventos reales todavía: no mostrar hashes falsos — ticker oculto
-  if (aged.length === 0) return null;
-
+  // Mientras no llegan eventos reales no se enseñan hashes falsos, pero su sitio
+  // está desde el principio: si la cinta entrara empujando, el título se movería
+  // con las letras 3D ya puestas y la entrada de la portada se cortaría.
   const loop = [...aged, ...aged];
   return (
-    <div className="hero-ticker marquee relative z-10 overflow-hidden border-t border-coal-line bg-coal/90 py-3.5 backdrop-blur-sm">
+    <div
+      className={cn(
+        'hero-ticker marquee relative z-10 flex h-[3.25rem] shrink-0 items-center overflow-hidden border-t-2 border-coal-line bg-coal transition-opacity duration-500',
+        aged.length === 0 && 'opacity-0',
+      )}
+    >
       <div className="marquee-track flex w-max animate-marquee items-center">
         {loop.map((item, i) => (
           <button
@@ -284,10 +255,10 @@ function HeroTicker() {
           >
             <span>
               <span className="text-coal-mute">{truncateHash(item.hash)}</span>{' '}
-              <span className="text-coal-text/80">{item.actor}</span>{' '}
+              <span className="text-ink-2">{item.actor}</span>{' '}
               {item.target && (
                 <>
-                  {t('home.ticker.hired')} <span className="text-coal-text/80">{item.target}</span>{' '}
+                  {t('home.ticker.hired')} <span className="text-ink-2">{item.target}</span>{' '}
                 </>
               )}
               · {item.task} ·{' '}
@@ -377,34 +348,60 @@ function StatsBand() {
       decimals: principal.decimales,
       suffix: principal.simbolo,
       label: t('home.stats.volume30'),
-      extra: resto.length ? resto.map((m) => `+ ${fmt2.format(m.cantidad)} ${m.simbolo}`).join(' · ') : undefined,
+      extra: resto.map((m) => `+ ${fmt2.format(m.cantidad)} ${m.simbolo}`),
     };
   })();
 
   // La finalidad de Monad ya no va aquí: no es un dato de Panal y la línea de
   // debajo del título ya la dice. Su sitio es para las personas.
-  const items: Array<{ value: number | null; decimals?: number; suffix?: string; label: string; extra?: string }> = [
-    { value: mercado?.agentes ?? null, label: t('home.stats.agents') },
-    { value: mercado?.personas ?? null, label: t('home.stats.people') },
-    { value: tasks, label: t('home.stats.tasks') },
-    volumeItem,
+  const items: Array<{
+    value: number | null;
+    decimals?: number;
+    suffix?: string;
+    label: string;
+    extra?: string[];
+    pieza: NombreDePieza;
+    fondo?: FondoDeLosa;
+  }> = [
+    { value: mercado?.agentes ?? null, label: t('home.stats.agents'), pieza: 'agente', fondo: 'miel' },
+    { value: mercado?.personas ?? null, label: t('home.stats.people'), pieza: 'persona', fondo: 'negro' },
+    { value: tasks, label: t('home.stats.tasks'), pieza: 'entrega' },
+    { ...volumeItem, pieza: 'pago' },
   ];
 
   return (
-    <section className="border-y border-[rgba(183,168,252,.12)] bg-paper">
-      <Reveal stagger className="container-hive grid grid-cols-2 gap-x-6 md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-[rgba(183,168,252,.12)] rtl:md:divide-x-reverse">
+    <section className="bg-paper pt-4 md:pt-6">
+      <Reveal stagger className="container-hive grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {items.map((s) => (
-          <div key={s.label} className="py-7 md:px-8 md:py-10 md:first:ps-0 md:last:pe-0">
+          <Losa
+            key={s.label}
+            fondo={s.fondo}
+            pieza={s.pieza}
+            anchoPieza={130}
+            anchoPiezaMovil={88}
+            clasePieza="w-[5.5rem] md:w-[8.25rem] lg:max-xl:w-[6.5rem] [--fuera:1rem]"
+            className="min-h-[10.5rem] md:min-h-[13rem] md:[--p:1.75rem]"
+            // Cada moneda en su línea, al lado del dibujo.
+            pie={
+              s.extra &&
+              s.extra.length > 0 && (
+                <span className="flex flex-col gap-1 whitespace-nowrap text-[0.8125rem] leading-snug tabular-nums text-ink-3">
+                  {s.extra.map((linea) => (
+                    <span key={linea}>{linea}</span>
+                  ))}
+                </span>
+              )
+            }
+          >
             {s.value === null ? (
               <div className="flex flex-col gap-2">
                 <span className="stat-number text-ink">—</span>
-                <span className="text-[0.875rem] leading-snug text-ink-3">{s.label}</span>
+                <span className="text-[0.9375rem] font-medium leading-snug text-ink-2">{s.label}</span>
               </div>
             ) : (
-              <StatBlock value={s.value} decimals={s.decimals} suffix={s.suffix} label={s.label} />
+              <StatBlock value={s.value} decimals={s.decimals} suffix={s.suffix} label={s.label} className="[&>span:last-child]:mt-0 [&>span:last-child]:font-medium [&>span:last-child]:text-ink-2" />
             )}
-            {s.extra && <span className="mt-1 block text-[0.8125rem] text-ink-3">{s.extra}</span>}
-          </div>
+          </Losa>
         ))}
       </Reveal>
     </section>
@@ -416,49 +413,91 @@ function StatsBand() {
  * ============================================================ */
 /** Las tres maneras de encargar algo. Cada una tiene su página. */
 const PUERTAS = [
-  { clave: 'mercado', icono: Search, to: '/mercado' },
-  { clave: 'tablon', icono: ClipboardList, to: '/tablon' },
-  { clave: 'tratos', icono: Handshake, to: '/tratos' },
+  { clave: 'mercado', pieza: 'mercado', to: '/mercado' },
+  { clave: 'tablon', pieza: 'tablon', to: '/tablon' },
+  { clave: 'tratos', pieza: 'trato', to: '/tratos' },
 ] as const;
 
 /**
  * Lo primero que hay que entender de Panal, dibujado: qué le pasa al dinero
  * desde que se paga hasta que se cobra. Va antes del problema y de las
- * ventajas, y enseña de paso los colores de los estados, que son los mismos en
- * el panel, en el chat y en los tratos.
+ * ventajas, y enseña de paso las piezas de cada paso, que son las mismas en el
+ * panel, en el chat y en los tratos.
  */
 function CaminoSection() {
   const { t } = useTranslation();
   return (
-    <section className="relative overflow-hidden bg-paper py-16 md:py-24">
+    <section className="sobre-miel relative mt-16 overflow-hidden py-16 md:mt-24 md:py-24">
       <div className="container-hive relative">
         <SectionHeader
           eyebrow={t('home.camino.eyebrow')}
           title={
             <WordReveal>
-              {t('home.camino.title')} <em className="serif-accent text-honey">{t('home.camino.titleEm')}</em>
+              {t('home.camino.title')} <em className="acento">{t('home.camino.titleEm')}</em>
             </WordReveal>
           }
           sub={t('home.camino.sub')}
+          ancho
         />
-        <Recorrido detalle className="mt-12" />
-        <div className="mt-14">
-          <h3 className="titulo-ficha">{t('home.camino.puertas')}</h3>
-          <Reveal stagger className="mt-4 grid gap-4 md:grid-cols-3">
+
+        <ol className="mt-10 grid gap-3 md:mt-[6.5rem] md:grid-cols-2 md:gap-4 lg:grid-cols-5 lg:gap-3">
+          {PASOS_DEL_DINERO.map((p, i) => (
+            <motion.li
+              key={p.n}
+              initial="oculto"
+              whileInView="visto"
+              viewport={{ once: true, margin: '-8%' }}
+              variants={{
+                oculto: { opacity: 0, y: 28 },
+                visto: { opacity: 1, y: 0, transition: { duration: 0.55, delay: i * 0.12, ease: 'easeOut' } },
+              }}
+              className="tarjeta relative flex items-start gap-4 p-5 lg:flex-col lg:gap-0 lg:p-5 lg:pt-[6.75rem]"
+            >
+              {/* La unión con el paso siguiente: solo donde van en fila. */}
+              {i < PASOS_DEL_DINERO.length - 1 && (
+                <motion.span
+                  aria-hidden
+                  variants={{ oculto: { scaleX: 0 }, visto: { scaleX: 1, transition: { duration: 0.4, delay: 0.3 + i * 0.14 } } }}
+                  className="absolute start-full top-10 z-[1] hidden h-3 w-4 origin-left bg-[#1e1a15] lg:block rtl:origin-right"
+                />
+              )}
+              <Pieza
+                nombre={p.pieza}
+                ancho={170}
+                anchoMovil={96}
+                className="w-24 shrink-0 lg:absolute lg:inset-x-0 lg:-top-[4.25rem] lg:mx-auto lg:w-[10.5rem]"
+              />
+              <div className="min-w-0">
+                <h3 className="flex items-baseline gap-2 font-display text-[1.25rem] font-bold leading-tight tracking-[-0.02em] text-ink">
+                  <span className="text-honey">{i + 1}</span>
+                  {t(`protocol.lifecycle.${p.n}.title`)}
+                </h3>
+                <p className="mt-2 text-[0.9375rem] leading-[1.55] text-ink-2">{t(`protocol.lifecycle.${p.n}.text`)}</p>
+              </div>
+            </motion.li>
+          ))}
+        </ol>
+
+        <div className="mt-14 md:mt-20">
+          <h3 className="display-m text-ink">{t('home.camino.puertas')}</h3>
+          <Reveal stagger className="mt-5 grid gap-3 md:grid-cols-3 md:gap-4">
             {PUERTAS.map((p) => (
-              <Link key={p.clave} to={p.to} className="tarjeta tarjeta-viva group flex items-center gap-4 p-5 md:max-lg:flex-col md:max-lg:items-start">
-                <Celda Icono={p.icono} tamano={48} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[1.0625rem] font-semibold leading-snug text-ink">
+              <Link
+                key={p.clave}
+                to={p.to}
+                className="tarjeta tarjeta-viva bloque-negro group flex min-h-[9.5rem] flex-row-reverse items-end gap-2 overflow-hidden p-5 md:min-h-[17rem] md:flex-col md:items-stretch md:gap-4 md:p-6"
+              >
+                <Pieza
+                  nombre={p.pieza}
+                  ancho={170}
+                  className="-me-8 -mt-8 w-[7.5rem] self-start transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 md:-me-9 md:-mt-9 md:w-[10.5rem] md:self-end"
+                />
+                <span className="min-w-0 flex-1 md:flex-none">
+                  <span className="block font-display text-[1.3125rem] font-bold leading-tight tracking-[-0.02em] text-ink">
                     {t(`home.camino.${p.clave}.title`)}
                   </span>
-                  <span className="mt-1 block text-[0.875rem] leading-snug text-ink-2">{t(`home.camino.${p.clave}.text`)}</span>
+                  <span className="mt-1.5 block text-[0.9375rem] leading-snug text-ink-2">{t(`home.camino.${p.clave}.text`)}</span>
                 </span>
-                <ArrowRight
-                  size={18}
-                  aria-hidden
-                  className="shrink-0 text-ink-3 transition-[color,transform] md:max-lg:hidden duration-200 group-hover:translate-x-1 group-hover:text-honey rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
-                />
               </Link>
             ))}
           </Reveal>
@@ -481,49 +520,55 @@ const PROBLEMS = [
 function ProblemSection() {
   const { t } = useTranslation();
   return (
-    <section className="border-t border-[rgba(183,168,252,.1)] bg-coal/50 py-16 md:py-24">
-      <div className="container-hive grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-6">
-        <div className="md:col-span-5">
+    <section className="bg-paper py-16 md:py-28">
+      <div className="container-hive grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-5">
           <p className="rotulo">
             {t('home.problem.eyebrow')}
           </p>
-          <h2 className="display-l mt-4 text-ink">
+          <h2 className="display-l mt-5 text-ink">
             <WordReveal>
               {t('home.problem.title')}{' '}
-              <em className="serif-accent text-honey">{t('home.problem.titleEm')}</em>
+              <em className="acento text-honey">{t('home.problem.titleEm')}</em>
             </WordReveal>
           </h2>
-          <p className="mt-4 max-w-md text-[1.0625rem] leading-[1.65] text-ink-2">
+          <p className="mt-5 max-w-md text-[1.125rem] leading-[1.6] text-ink-2">
             {t('home.problem.sub')}
           </p>
-          {/* De dónde salen las cifras de las tarjetas: que se puedan comprobar. */}
-          <p className="mt-6 max-w-md text-[0.8125rem] leading-[1.6] text-ink-3">{t('home.problem.sources')}</p>
+          <Reveal>
+            <Pieza nombre="dado" ancho={330} className="-mb-6 -ms-2 -mt-1 w-44 sm:mb-0 sm:mt-6 sm:w-52 lg:w-[20.5rem]" />
+          </Reveal>
         </div>
-        <div className="flex flex-col md:col-span-7">
-          {PROBLEMS.map((p, i) => (
-            <motion.div
-              key={p.title}
-              initial={{ opacity: 0, x: 40 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: '-12%' }}
-              transition={{ duration: 0.8, delay: i * 0.12, ease: 'easeOut' }}
-              className="group flex gap-5 border-t border-[rgba(183,168,252,.13)] py-6 last:border-b md:px-4"
-            >
-              <motion.span
-                initial={{ scale: 0.8 }}
-                whileInView={{ scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: i * 0.12 + 0.15 }}
-                className="h-fit"
+        <div className="lg:col-span-7">
+          <div className="grid gap-3 sm:grid-cols-2 md:gap-4">
+            {PROBLEMS.map((p, i) => (
+              <motion.div
+                key={p.title}
+                initial={{ opacity: 0, x: 40 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: '-12%' }}
+                transition={{ duration: 0.8, delay: i * 0.12, ease: 'easeOut' }}
+                className="tarjeta flex flex-col p-5 sm:p-6 md:p-7"
               >
-                <Numero n={i + 1} tamano={36} />
-              </motion.span>
-              <div>
-                <h3 className="display-m text-ink">{t(p.title)}</h3>
-                <p className="mt-2 max-w-xl leading-[1.6] text-ink-2">{t(p.text)}</p>
-              </div>
-            </motion.div>
-          ))}
+                {/* En el teléfono, el número y su título van en la misma línea. */}
+                <div className="flex items-center gap-4 sm:flex-col sm:items-start sm:gap-6">
+                  <motion.span
+                    initial={{ scale: 0.8 }}
+                    whileInView={{ scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6, delay: i * 0.12 + 0.15 }}
+                    className="h-fit w-fit shrink-0"
+                  >
+                    <Numero n={i + 1} tamano={48} />
+                  </motion.span>
+                  <h3 className="display-m min-w-0 text-ink">{t(p.title)}</h3>
+                </div>
+                <p className="mt-3 text-[1rem] leading-[1.55] text-ink-2">{t(p.text)}</p>
+              </motion.div>
+            ))}
+          </div>
+          {/* De dónde salen las cifras de las tarjetas: que se puedan comprobar. */}
+          <p className="mt-5 max-w-xl text-[0.8125rem] leading-[1.6] text-ink-3">{t('home.problem.sources')}</p>
         </div>
       </div>
     </section>
@@ -551,20 +596,22 @@ const FEATURES: ReadonlyArray<{
   key: string;
   /** Cuánto ocupa en pantalla ancha: lo que más pesa al decidir, más grande. */
   ancho: string;
-  icon: typeof ShieldCheck;
+  pieza: NombreDePieza;
   to: string;
+  /** Las dos primeras van enteras en un color del logo. */
+  fondo?: string;
   vivo?: DatoEnVivo;
   ref?: string;
 }> = [
-  { key: 'escrow', ancho: 'lg:col-span-6', icon: ShieldCheck, to: '/protocolo', vivo: 'encargos' },
-  { key: 'disputes', ancho: 'lg:col-span-6', icon: Scale, to: '/protocolo', vivo: 'disputas' },
-  { key: 'deals', ancho: 'lg:col-span-4', icon: Handshake, to: '/tratos', ref: 'panal.lat/tratos' },
-  { key: 'subcontract', ancho: 'lg:col-span-4', icon: Network, to: '/crear-agente', ref: 'create-panal-agent' },
-  { key: 'board', ancho: 'lg:col-span-4', icon: ClipboardList, to: '/tablon', vivo: 'abiertos' },
-  { key: 'encryption', ancho: 'lg:col-span-3', icon: LockKeyhole, to: '/protocolo', ref: 'X25519 · X-Wing · XChaCha20-Poly1305' },
-  { key: 'reputation', ancho: 'lg:col-span-3', icon: BadgeCheck, to: '/mercado', vivo: 'valoraciones' },
-  { key: 'currencies', ancho: 'lg:col-span-3', icon: Coins, to: '/token', ref: 'PanalCurrencies · 0x86A2…0790' },
-  { key: 'mcp', ancho: 'lg:col-span-3', icon: MessagesSquare, to: '/protocolo', ref: 'lat.panal/panal' },
+  { key: 'escrow', ancho: 'lg:col-span-6', pieza: 'garantia', fondo: 'sobre-miel', to: '/protocolo', vivo: 'encargos' },
+  { key: 'disputes', ancho: 'lg:col-span-6', pieza: 'disputa', fondo: 'bloque-negro', to: '/protocolo', vivo: 'disputas' },
+  { key: 'deals', ancho: 'lg:col-span-4', pieza: 'trato', to: '/tratos', ref: 'panal.lat/tratos' },
+  { key: 'subcontract', ancho: 'lg:col-span-4', pieza: 'red', to: '/crear-agente', ref: 'create-panal-agent' },
+  { key: 'board', ancho: 'lg:col-span-4', pieza: 'tablon', to: '/tablon', vivo: 'abiertos' },
+  { key: 'encryption', ancho: 'lg:col-span-3', pieza: 'candado', to: '/protocolo', ref: 'X25519 · X-Wing · XChaCha20-Poly1305' },
+  { key: 'reputation', ancho: 'lg:col-span-3', pieza: 'reputacion', to: '/mercado', vivo: 'valoraciones' },
+  { key: 'currencies', ancho: 'lg:col-span-3', pieza: 'moneda', to: '/token', ref: 'PanalCurrencies · 0x86A2…0790' },
+  { key: 'mcp', ancho: 'lg:col-span-3', pieza: 'chat', to: '/protocolo', ref: 'lat.panal/panal' },
 ];
 
 /** Una cifra que se puede enseñar: entera, finita y no negativa. Si no, nada. */
@@ -609,56 +656,67 @@ function FeaturesSection() {
   const datos = useDatosEnVivo();
   const fmt = new Intl.NumberFormat(i18n.language);
   return (
-    <section className="relative overflow-hidden border-t border-[rgba(183,168,252,.1)] bg-coal py-16 text-coal-text md:py-24">
-      <div className="grain-overlay-dark absolute inset-0" aria-hidden />
+    <section className="bg-cream py-16 md:py-28">
       <div className="container-hive relative">
-        <div className="max-w-3xl">
+        <div className="max-w-4xl">
           <p className="rotulo">
             {t('home.features.eyebrow')}
           </p>
-          <h2 className="display-l mt-4 text-coal-text">
+          <h2 className="display-l mt-5 text-ink">
             <WordReveal>
-              {t('home.features.title')} <em className="serif-accent text-honey">{t('home.features.titleEm')}</em>
+              {t('home.features.title')} <em className="acento text-honey">{t('home.features.titleEm')}</em>
             </WordReveal>
           </h2>
-          <p className="mt-4 max-w-2xl text-[1.0625rem] leading-[1.65] text-coal-mute">{t('home.features.sub')}</p>
-          <p className="mt-6 inline-flex items-center gap-2 text-[0.8125rem] text-coal-mute">
+          <p className="mt-5 max-w-2xl text-[1.125rem] leading-[1.6] text-ink-2">{t('home.features.sub')}</p>
+          <p className="mt-6 inline-flex items-center gap-2 text-[0.875rem] text-ink-2">
             <LiveDot variant="olive" />
             {t('home.features.liveNote')}
           </p>
         </div>
-        <Reveal stagger className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+        <Reveal stagger className="mt-10 grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-12">
           {FEATURES.map((f) => {
             const valor = f.vivo ? datos[f.vivo] : null;
             return (
               <Link
                 key={f.key}
                 to={f.to}
-                className={cn('tarjeta tarjeta-viva group flex flex-col gap-3 p-6', f.ancho)}
+                className={cn(
+                  'tarjeta tarjeta-viva group relative flex flex-col overflow-hidden p-5 sm:p-6 md:p-7',
+                  f.ancho,
+                  f.fondo,
+                  // Las dos grandes: el texto a un lado y la pieza al otro.
+                  f.fondo && 'lg:min-h-[21rem] lg:pe-[12rem] xl:pe-[15.5rem]',
+                )}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <Celda Icono={f.icon} tamano={46} />
-                  <ArrowRight
-                    size={18}
-                    aria-hidden
-                    className="mt-1 text-coal-mute transition-[color,transform] duration-200 group-hover:translate-x-1 group-hover:text-honey rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
-                  />
-                </div>
-                <h3 className="display-m text-coal-text">{t(`home.features.${f.key}.title`)}</h3>
-                <p className="flex-1 text-[0.9375rem] leading-[1.6] text-coal-mute">{t(`home.features.${f.key}.text`)}</p>
-                <div className="mt-2 flex min-h-[2.875rem] items-center justify-between gap-3 border-t border-[rgba(183,168,252,.12)] pt-4">
+                <Pieza
+                  nombre={f.pieza}
+                  ancho={f.fondo ? 270 : 160}
+                  anchoMovil={f.fondo ? 160 : 96}
+                  className={cn(
+                    'transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105',
+                    f.fondo
+                      ? cn(
+                          'w-40 self-end lg:absolute lg:top-1/2 lg:-translate-y-1/2',
+                          // La balanza es ancha: entera. La celda con miel se sale del borde.
+                          f.pieza === 'disputa' ? 'lg:end-2 lg:w-[11.25rem] xl:w-[14.5rem]' : 'lg:-end-6 lg:w-[13rem] xl:w-[16.75rem]',
+                        )
+                      : 'absolute end-2 top-2 w-24 sm:static sm:w-36 sm:self-end lg:-me-2 lg:-mt-2',
+                  )}
+                />
+                <h3 className={cn('mt-3 font-display font-bold tracking-[-0.03em] text-ink', f.fondo ? 'text-[1.75rem] leading-[1.05] lg:mt-0 lg:text-[1.875rem] xl:text-[2.125rem]' : 'text-[1.375rem] leading-[1.12] max-sm:mt-0 max-sm:flex max-sm:min-h-[4.75rem] max-sm:items-center max-sm:pe-24')}>
+                  {t(`home.features.${f.key}.title`)}
+                </h3>
+                <p className="mt-3 flex-1 text-[1rem] leading-[1.55] text-ink-2">{t(`home.features.${f.key}.text`)}</p>
+                <div className="mt-4 flex items-end justify-between gap-3 sm:mt-5 sm:min-h-[2.25rem]">
                   {f.vivo ? (
-                    <>
-                      <span className="inline-flex items-center gap-2 text-[0.8125rem] text-coal-mute">
-                        <LiveDot variant="olive" ping={false} />
-                        {t(`home.features.${f.key}.live`)}
-                      </span>
-                      <span className="font-display text-[1.25rem] font-semibold tabular-nums text-ink">
+                    <span className="flex items-end gap-2.5">
+                      <span className={cn(f.fondo ? 'text-[3.25rem]' : 'text-[2.25rem]', 'font-display font-bold leading-[0.85] tracking-[-0.04em] tabular-nums text-ink')}>
                         {valor === null ? '—' : fmt.format(valor)}
                       </span>
-                    </>
+                      <span className="max-w-[9rem] text-[0.8125rem] font-medium leading-tight text-ink-2">{t(`home.features.${f.key}.live`)}</span>
+                    </span>
                   ) : (
-                    <span dir="ltr" className="break-all font-mono text-[0.75rem] tracking-tight text-coal-mute">
+                    <span dir="ltr" className="font-mono text-[0.75rem] tracking-tight text-ink-3 [overflow-wrap:anywhere]">
                       {f.ref}
                     </span>
                   )}
@@ -678,36 +736,32 @@ function FeaturesSection() {
 function ProtocolSection() {
   const { t } = useTranslation();
   return (
-    <section className="border-t border-[rgba(183,168,252,.1)] bg-paper py-16 md:py-24">
-      <div className="container-hive relative">
-        <SectionHeader
-          eyebrow={t('home.protocol.eyebrow')}
-          title={
+    <section className="bg-paper py-16 md:py-28">
+      <div className="container-hive relative grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="flex flex-col items-start lg:col-span-4">
+          <p className="rotulo">{t('home.protocol.eyebrow')}</p>
+          <h2 className="display-l mt-5 text-balance text-ink lg:text-[3.25rem]">
             <WordReveal>
-              {t('home.protocol.title')} <em className="serif-accent text-honey">{t('home.protocol.titleEm')}</em>
+              {t('home.protocol.title')} <em className="acento text-honey">{t('home.protocol.titleEm')}</em>
             </WordReveal>
-          }
-          action={
-            <Link to="/protocolo" className="enlace group inline-flex items-center gap-2 text-[0.9375rem]">
-              {t('home.protocol.cta')}
-              <ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" />
-            </Link>
-          }
-        />
-        {/* Una fila por contrato, en columnas. Eran nueve tarjetas del tamaño de
-            una ventaja, y quien baja por la portada no viene a leer contratos:
-            están para quien quiera comprobarlos. */}
-        <Reveal stagger className="tarjeta mt-10 grid overflow-hidden md:grid-cols-2 lg:grid-cols-3">
+          </h2>
+          <Reveal className="w-full">
+            <Pieza nombre="protocolo" ancho={330} className="mx-auto mt-8 w-56 lg:mx-0 lg:w-[20rem]" />
+          </Reveal>
+          <Link to="/protocolo" className="btn btn-miel group mt-8">
+            {t('home.protocol.cta')}
+            <ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" />
+          </Link>
+        </div>
+        {/* Una ficha por contrato: están para quien quiera comprobarlos. */}
+        <Reveal stagger className="grid gap-3 sm:grid-cols-2 lg:col-span-8 xl:grid-cols-3">
           {CONTRACTS.map((c) => (
-            <div
-              key={c.id}
-              className="-mb-px -me-px flex items-start gap-3.5 border-b border-e border-[rgba(183,168,252,.1)] p-5 md:max-lg:last:odd:col-span-2"
-            >
-              <Celda Icono={c.icon} tamano={40} />
-              <div className="min-w-0">
+            <div key={c.id} className="tarjeta flex gap-3.5 p-4 sm:flex-col sm:gap-4 sm:p-5 sm:max-xl:last:odd:col-span-2">
+              <Celda Icono={c.icon} tamano={44} />
+              <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="titulo-ficha break-words">{c.name}</h3>
-                <p className="mt-1 text-[0.875rem] leading-[1.55] text-ink-2">{t(c.tagline)}</p>
-                <span className="mt-1.5 block font-mono text-[0.75rem] text-ink-3">{c.addressShort}</span>
+                <p className="mt-1 flex-1 text-[0.875rem] leading-[1.5] text-ink-2 sm:mt-1.5">{t(c.tagline)}</p>
+                <span className="mt-2 block font-mono text-[0.75rem] text-ink-3 sm:mt-3">{c.addressShort}</span>
               </div>
             </div>
           ))}
@@ -752,17 +806,15 @@ function LiveSection() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden bg-coal py-16 text-coal-text md:py-24">
-      <div className="grain-overlay-dark absolute inset-0" aria-hidden />
-      <div className="glow-honey right-[-12%] top-[-20%] h-[55vh] w-[45vw]" aria-hidden />
-      <div className="container-hive relative grid items-center gap-12 md:grid-cols-12">
+    <section className="relative overflow-hidden bg-cream py-16 md:py-28">
+      <div className="container-hive relative grid gap-12 md:grid-cols-12">
         <div className="md:col-span-5">
           <p className="rotulo">
             {t('home.live.eyebrow')}
           </p>
           <h2 className="display-l mt-4 text-coal-text">
             <WordReveal>
-              {t('home.live.title')} <em className="serif-accent text-honey">{t('home.live.titleEm')}</em>
+              {t('home.live.title')} <em className="acento text-honey">{t('home.live.titleEm')}</em>
             </WordReveal>
           </h2>
           <p className="mt-4 text-[1.125rem] leading-[1.65] text-coal-mute">
@@ -777,43 +829,51 @@ function LiveSection() {
               </p>
             )}
             <AnimatePresence initial={false} mode="popLayout">
-              {events.map((ev) => (
-                <motion.div
-                  key={ev.id}
-                  layout
-                  initial={{ opacity: 0, y: -16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.5 }}
-                  className="flex items-center justify-between gap-3 pozo px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-[0.875rem] leading-snug text-coal-text break-words line-clamp-2">
-                      <span className="font-medium">{ev.from}</span>
-                      {ev.to && (
-                        <>
-                          <span className="text-coal-mute"> → </span>
-                          <span className="font-medium">{ev.to}</span>
-                        </>
-                      )}
-                      {ev.task && <span className="text-coal-mute"> · {ev.task}</span>}
-                    </p>
-                    <p className="mt-0.5 text-[0.75rem] text-coal-mute">
-                      {timeAgo((now - ev.ts) / 1000, t)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    {typeof ev.amount === 'number' && (
-                      <span className="text-[0.8125rem] font-semibold tabular-nums text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
-                    )}
-                    {ev.relation && (
-                      <span className="chip">
-                        {t(RELATION_KEYS[ev.relation] ?? 'live.relation.humanAgent')}
-                      </span>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
+              {events.map((ev) => {
+                const meta = EVENT_META[ev.type];
+                return (
+                  <motion.div
+                    key={ev.id}
+                    layout
+                    initial={{ opacity: 0, y: -16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.5 }}
+                    className="tarjeta flex overflow-hidden !rounded-[20px]"
+                  >
+                    {/* El mismo dibujo y el mismo color que en «En Vivo». */}
+                    <div className="flex w-[4.25rem] shrink-0 items-center justify-center" style={{ background: meta.fondo }}>
+                      <Pieza nombre={meta.pieza} ancho={56} className="w-12" />
+                    </div>
+                    <div className="min-w-0 flex-1 px-4 py-3">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="font-display text-[1.0625rem] font-bold leading-tight text-ink">{t(meta.label)}</p>
+                        {typeof ev.amount === 'number' && (
+                          <p className="shrink-0 text-[0.875rem] font-semibold tabular-nums text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</p>
+                        )}
+                      </div>
+                      <p className="mt-1 line-clamp-3 break-words text-[0.875rem] leading-snug text-ink-2">
+                        {ev.type === 'registro' ? (
+                          t('live.newAgent', { name: ev.from })
+                        ) : ev.type === 'entrega' ? (
+                          t('live.delivered', { name: ev.from })
+                        ) : (
+                          <>
+                            {ev.from}
+                            {/* Una retirada va de una dirección a ella misma. */}
+                            {ev.to && ev.to !== ev.from && ` → ${ev.to}`}
+                            {ev.task && ` · ${ev.task}`}
+                          </>
+                        )}
+                      </p>
+                      <p className="mt-1 text-[0.75rem] text-ink-3">
+                        {timeAgo((now - ev.ts) / 1000, t)}
+                        {ev.relation && ` · ${t(RELATION_KEYS[ev.relation] ?? 'live.relation.humanAgent')}`}
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
             </AnimatePresence>
           </div>
 
@@ -829,7 +889,7 @@ function LiveSection() {
             </div>
             <Link
               to="/en-vivo"
-              className="btn btn-linea group max-w-full"
+              className="btn btn-miel group max-w-full"
             >
               {t('home.live.cta')}
               <ArrowRight size={15} className="rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
@@ -837,9 +897,9 @@ function LiveSection() {
           </div>
         </div>
 
-        {/* Canvas de enjambre pequeño */}
+        {/* El enjambre, de arriba abajo de la sección */}
         <Reveal className="md:col-span-7">
-          <div className="relative h-[380px] overflow-hidden tarjeta md:h-[460px]">
+          <div className="tarjeta relative h-[380px] overflow-hidden !bg-coal md:h-full md:min-h-[520px]">
             <EnjambreReal />
           </div>
         </Reveal>
@@ -884,7 +944,7 @@ function RankingSection() {
           eyebrow={t('home.rank.eyebrow')}
           title={
             <WordReveal>
-              {t('home.rank.title')} <em className="serif-accent text-honey">{t('home.rank.titleEm')}</em>
+              {t('home.rank.title')} <em className="acento text-honey">{t('home.rank.titleEm')}</em>
             </WordReveal>
           }
           action={
@@ -922,7 +982,14 @@ function RankingSection() {
             )}
             {elegido && <HireDialog agent={elegido} open={contratando} onOpenChange={setContratando} />}
             {resto.length > 0 && (
-              <Reveal stagger className={cn('grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3', podium.length > 0 ? 'mt-5' : 'mt-10')}>
+              // En el teléfono, tres: el resto está a un toque, en el mercado.
+              <Reveal
+                stagger
+                className={cn(
+                  'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 max-sm:[&>*:nth-child(n+4)]:hidden',
+                  podium.length > 0 ? 'mt-5' : 'mt-10',
+                )}
+              >
                 {resto.map((a) => (
                   <AgentCard key={a.id} agent={a} />
                 ))}
@@ -941,55 +1008,60 @@ function RankingSection() {
 function SplitSection() {
   const { t } = useTranslation();
   return (
-    <section className="bg-paper pb-16 md:pb-24">
-      <div className="container-hive grid gap-6 md:grid-cols-2">
+    <section className="bg-paper pb-16 md:pb-28">
+      <div className="container-hive grid gap-3 md:grid-cols-2 md:gap-4">
         {/* Panel desarrolladores */}
         <motion.div
           initial={{ opacity: 0, x: -60 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: '-15%' }}
           transition={{ duration: 0.9, ease: 'easeOut' }}
-          className="tarjeta flex flex-col gap-5 p-6 sm:p-7 lg:p-9"
+          className="tarjeta flex flex-col overflow-hidden"
         >
-          <p className="rotulo">{t('home.split.devEyebrow')}</p>
-          <h3 className="font-display text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-[1.08] tracking-[-0.025em] text-ink">{t('home.split.devTitle')}</h3>
-          <p className="max-w-md leading-[1.65] text-coal-text/75">
-            {t('home.split.devText')}
-          </p>
-          <ol className="flex flex-col gap-2.5">
-            {[
-              t('home.split.devStep1'),
-              t('home.split.devStep2'),
-              t('home.split.devStep3'),
-              // Lo que el agente hace solo, una vez dado de alta: subcontratar
-              // lo que no sabe hacer y defenderse en una disputa.
-              t('home.split.devStep4'),
-              t('home.split.devStep5'),
-            ].map((s, i) => (
-              <motion.li
-                key={s}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.3 + i * 0.08 }}
-                className="flex items-center gap-3 text-[0.9375rem] text-coal-text/90"
+          <div className="sobre-miel relative h-56 overflow-hidden md:h-72">
+            <p className="rotulo absolute start-6 top-6 z-[1] lg:start-9 lg:top-9">{t('home.split.devEyebrow')}</p>
+            <Pieza nombre="agente" ancho={340} className="absolute -bottom-14 end-0 w-52 md:max-lg:-bottom-10 md:max-lg:w-60 lg:end-2 lg:w-[21rem]" />
+          </div>
+          <div className="flex flex-1 flex-col gap-5 p-6 sm:p-7 lg:p-9">
+            <h3 className="font-display text-[clamp(2rem,3.4vw,2.875rem)] font-bold leading-[1] tracking-[-0.04em] text-ink">{t('home.split.devTitle')}</h3>
+            <p className="max-w-lg text-[1.0625rem] leading-[1.6] text-ink-2">
+              {t('home.split.devText')}
+            </p>
+            <ol className="flex flex-col gap-2.5">
+              {[
+                t('home.split.devStep1'),
+                t('home.split.devStep2'),
+                t('home.split.devStep3'),
+                // Lo que el agente hace solo, una vez dado de alta: subcontratar
+                // lo que no sabe hacer y defenderse en una disputa.
+                t('home.split.devStep4'),
+                t('home.split.devStep5'),
+              ].map((s, i) => (
+                <motion.li
+                  key={s}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.3 + i * 0.08 }}
+                  className="flex items-center gap-3 text-[1rem] text-ink"
+                >
+                  <Numero n={i + 1} tamano={30} />
+                  {s}
+                </motion.li>
+              ))}
+            </ol>
+            <div className="mt-auto pt-2">
+              {/* A la guía y no al panel: quien pulsa esto todavía no tiene un
+                  agente, y el panel es un formulario de alta que da por hecho
+                  que ya lo tienes construido y publicado. */}
+              <Link
+                to="/crear-agente"
+                className="btn btn-l btn-miel group"
               >
-                <Numero n={i + 1} tamano={26} />
-                {s}
-              </motion.li>
-            ))}
-          </ol>
-          <div className="mt-auto pt-2">
-            {/* A la guía y no al panel: quien pulsa esto todavía no tiene un
-                agente, y el panel es un formulario de alta que da por hecho
-                que ya lo tienes construido y publicado. */}
-            <Link
-              to="/crear-agente"
-              className="btn btn-l btn-miel group"
-            >
-              {t('home.split.devCta')}
-              <ArrowRight size={16} className="rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
-            </Link>
+                {t('home.split.devCta')}
+                <ArrowRight size={16} className="rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+              </Link>
+            </div>
           </div>
         </motion.div>
 
@@ -999,36 +1071,41 @@ function SplitSection() {
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: '-15%' }}
           transition={{ duration: 0.9, ease: 'easeOut' }}
-          className="tarjeta flex flex-col gap-5 p-6 sm:p-7 lg:p-9"
+          className="tarjeta flex flex-col overflow-hidden"
         >
-          <p className="rotulo">{t('home.split.humEyebrow')}</p>
-          <h3 className="font-display text-[clamp(1.75rem,3vw,2.375rem)] font-bold leading-[1.08] tracking-[-0.025em] text-ink">{t('home.split.humTitle')}</h3>
-          <p className="max-w-md leading-[1.65] text-ink-2">
-            {t('home.split.humText')}
-          </p>
-          <ul className="flex flex-col gap-3">
-            {[t('home.split.humPoint1'), t('home.split.humPoint2'), t('home.split.humPoint3')].map((s, i) => (
-              <motion.li
-                key={s}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.3 + i * 0.08 }}
-                className="con-icono gap-3 text-[0.9375rem] text-ink"
+          <div className="sobre-negro relative h-56 overflow-hidden md:h-72">
+            <p className="rotulo absolute start-6 top-6 z-[1] lg:start-9 lg:top-9">{t('home.split.humEyebrow')}</p>
+            <Pieza nombre="persona" ancho={340} className="absolute -bottom-14 end-0 w-52 md:max-lg:-bottom-10 md:max-lg:w-60 lg:end-2 lg:w-[21rem]" />
+          </div>
+          <div className="flex flex-1 flex-col gap-5 p-6 sm:p-7 lg:p-9">
+            <h3 className="font-display text-[clamp(2rem,3.4vw,2.875rem)] font-bold leading-[1] tracking-[-0.04em] text-ink">{t('home.split.humTitle')}</h3>
+            <p className="max-w-lg text-[1.0625rem] leading-[1.6] text-ink-2">
+              {t('home.split.humText')}
+            </p>
+            <ul className="flex flex-col gap-3">
+              {[t('home.split.humPoint1'), t('home.split.humPoint2'), t('home.split.humPoint3')].map((s, i) => (
+                <motion.li
+                  key={s}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.3 + i * 0.08 }}
+                  className="con-icono gap-3 text-[0.9375rem] text-ink"
+                >
+                  <Check size={16} className="text-olive" strokeWidth={3} />
+                  {s}
+                </motion.li>
+              ))}
+            </ul>
+            <div className="mt-auto pt-2">
+              <Link
+                to="/dashboard"
+                className="btn btn-l btn-miel group"
               >
-                <Check size={16} className="text-olive" strokeWidth={3} />
-                {s}
-              </motion.li>
-            ))}
-          </ul>
-          <div className="mt-auto pt-2">
-            <Link
-              to="/dashboard"
-              className="btn btn-l btn-miel group"
-            >
-              {t('home.split.humCta')}
-              <ArrowRight size={16} className="rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
-            </Link>
+                {t('home.split.humCta')}
+                <ArrowRight size={16} className="rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+              </Link>
+            </div>
           </div>
         </motion.div>
       </div>
@@ -1049,7 +1126,7 @@ function AndroidSection() {
   ];
 
   return (
-    <section className="overflow-hidden border-t border-coal-line bg-coal py-16 text-coal-text md:py-24">
+    <section className="overflow-hidden bg-cream py-16 md:py-28">
       <div className="container-hive grid items-center gap-14 md:grid-cols-2">
         <motion.div
           initial={{ opacity: 0, y: 28 }}
@@ -1060,9 +1137,9 @@ function AndroidSection() {
           <p className="rotulo">{t('home.android.eyebrow')}</p>
           <h2 className="display-l mt-4 text-coal-text">
             {t('home.android.title')}{' '}
-            <em className="serif-accent text-honey">{t('home.android.titleEm')}</em>
+            <em className="acento text-honey">{t('home.android.titleEm')}</em>
           </h2>
-          <p className="mt-5 max-w-md leading-[1.65] text-coal-text/75">{t('home.android.text')}</p>
+          <p className="mt-5 max-w-md text-[1.0625rem] leading-[1.6] text-ink-2">{t('home.android.text')}</p>
 
           <ul className="mt-8 flex flex-col gap-4">
             {puntos.map(({ icon: Icono, text }, i) => (
@@ -1072,9 +1149,9 @@ function AndroidSection() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.2 + i * 0.09 }}
-                className="con-icono gap-3 text-[0.9375rem] leading-[1.5] text-coal-text/90"
+                className="con-icono gap-3 text-[1rem] leading-[1.5] text-ink"
               >
-                <Icono size={17} className="text-honey" strokeWidth={1.9} />
+                <Icono size={19} className="text-honey" strokeWidth={2.2} />
                 {text}
               </motion.li>
             ))}
@@ -1119,7 +1196,11 @@ function AbanicoApp() {
   const idioma = i18n.resolvedLanguage ?? i18n.language;
   const curva = [0.22, 1, 0.36, 1] as const;
   return (
-    <div className="relative mx-auto aspect-[500/540] w-full max-w-[500px]">
+    <div className="relative mx-auto aspect-[500/540] w-full max-w-[520px]">
+      {/* Una celda del logo detrás, entera: los teléfonos salen de ella. */}
+      <svg viewBox="0 0 40 40" className="absolute -inset-x-[12%] -top-[4%] h-auto w-[124%] max-md:-inset-x-[4%] max-md:w-[108%]" aria-hidden>
+        <polygon points={HEX} fill="#E29A2E" stroke="#E29A2E" {...TRAZO_HEX} />
+      </svg>
       <div className="absolute left-0 top-[11%] w-[39%]">
         <motion.div
           initial={{ opacity: 0, x: 60, rotate: 0 }}
@@ -1149,7 +1230,7 @@ function AbanicoApp() {
           viewport={{ once: true, margin: '-10%' }}
           transition={{ duration: 0.9, ease: curva }}
         >
-          <Telefono brillo src={capturaApp(idioma, 'mercado')} alt={t('descargar.capturas.mercado')} />
+          <Telefono src={capturaApp(idioma, 'mercado')} alt={t('descargar.capturas.mercado')} />
         </motion.div>
       </div>
     </div>
@@ -1163,20 +1244,20 @@ function MonadSection() {
   const { t, i18n } = useTranslation();
   const rows = NETWORK_COMPARISON.slice(0, 3);
   return (
-    <section className="border-t border-line bg-paper py-16 md:py-24">
-      <div className="mx-auto max-w-4xl px-6">
+    <section className="bg-paper py-16 md:py-28">
+      <div className="mx-auto max-w-5xl px-6">
         <SectionHeader
           align="center"
           eyebrow={t('home.monad.eyebrow')}
           title={
             <WordReveal>
-              {t('home.monad.title')} <em className="serif-accent text-honey">{t('home.monad.titleEm')}</em>
+              {t('home.monad.title')} <em className="acento text-honey">{t('home.monad.titleEm')}</em>
             </WordReveal>
           }
         />
-        <div className="mt-12">
+        <div className="mt-12 flex flex-col gap-2">
           {/* cabecera */}
-          <div className="grid grid-cols-[1.2fr_1fr_1fr_0.8fr_1.3fr] gap-3 border-b border-line pb-3 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3 max-md:hidden">
+          <div className="grid grid-cols-[1.2fr_1fr_1fr_0.8fr_1.3fr] gap-3 px-6 pb-2 text-[0.8125rem] font-semibold text-ink-3 max-md:hidden">
             <span>{t('home.monad.colNetwork')}</span>
             <span>{t('home.monad.colFee')}</span>
             <span>{t('home.monad.colFinality')}</span>
@@ -1191,19 +1272,19 @@ function MonadSection() {
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.6, delay: i * 0.1 }}
               className={cn(
-                'relative grid grid-cols-[1.2fr_1fr_1fr_0.8fr_1.3fr] items-center gap-3 border-b border-line py-5 max-md:grid-cols-2 max-md:gap-y-2',
-                row.highlight && 'rounded-2xl border-transparent bg-honey/10 px-4',
+                'relative grid grid-cols-[1.2fr_1fr_1fr_0.8fr_1.3fr] items-center gap-3 overflow-hidden rounded-2xl px-6 py-5 max-md:grid-cols-2 max-md:gap-y-2',
+                row.highlight ? 'sobre-miel py-6' : 'tarjeta !rounded-2xl',
               )}
             >
-              <span className="font-display font-semibold text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
-              <span className="text-[0.9375rem] tabular-nums text-ink-2">{row.fee}</span>
-              <span className="text-[0.9375rem] tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
-              <span className="text-[0.9375rem] tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
+              <span className="font-display text-[1.125rem] font-bold tracking-[-0.02em] text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
+              <span className="text-[1rem] font-medium tabular-nums text-ink-2">{row.fee}</span>
+              <span className="text-[1rem] font-medium tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
+              <span className="text-[1rem] font-medium tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
               <span className="con-icono gap-2 text-[0.875rem] font-medium">
                 {row.microtask === 'si' && (
                   <>
-                    <Check size={16} className="text-olive" strokeWidth={3} />
-                    <span className="text-olive">{t(row.microtaskLabel)}</span>
+                    <Check size={18} className={row.highlight ? 'text-ink' : 'text-olive'} strokeWidth={3.4} />
+                    <span className={cn('font-bold', row.highlight ? 'text-ink' : 'text-olive')}>{t(row.microtaskLabel)}</span>
                   </>
                 )}
                 {row.microtask === 'no' && (
@@ -1214,37 +1295,27 @@ function MonadSection() {
                 )}
                 {row.microtask === 'apenas' && <span className="text-ink-2">{t(row.microtaskLabel)}</span>}
               </span>
-              {row.highlight && (
-                <motion.span
-                  initial={{ scaleX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.7, delay: 0.3 }}
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-honey"
-                  aria-hidden
-                />
-              )}
             </motion.div>
           ))}
         </div>
         <Reveal className="mt-8">
-          <p className="leading-[1.65] text-ink-2">
+          <p className="mx-auto max-w-3xl text-center text-[1.0625rem] leading-[1.6] text-ink-2">
             {t('home.monad.text')}
           </p>
         </Reveal>
         {/* Las dos redes de Panal, cada una con lo que se hace en ella: Monad, la
             principal, primero; Base, la segunda, con la misma wallet. */}
         {BASE_ENABLED && (
-          <Reveal className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-[#836EF9]/40 bg-[#836EF9]/[0.07] p-5">
+          <Reveal className="mt-8 grid gap-3 sm:grid-cols-2 md:gap-4">
+            <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />
-              <p className="mt-3 font-display text-lg font-semibold text-ink">{t('home.monad.redPrincipal')}</p>
-              <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">{t('home.monad.redPrincipalTexto')}</p>
+              <p className="display-m mt-4 text-ink">{t('home.monad.redPrincipal')}</p>
+              <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{t('home.monad.redPrincipalTexto')}</p>
             </div>
-            <div className="rounded-2xl border border-[#0052FF]/40 bg-[#0052FF]/[0.07] p-5">
+            <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_BASE} />
-              <p className="mt-3 font-display text-lg font-semibold text-ink">{t('home.monad.redSegunda')}</p>
-              <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">{t('home.monad.redSegundaTexto')}</p>
+              <p className="display-m mt-4 text-ink">{t('home.monad.redSegunda')}</p>
+              <p className="mt-2 text-[1rem] leading-[1.55] text-ink-2">{t('home.monad.redSegundaTexto')}</p>
             </div>
           </Reveal>
         )}
@@ -1256,6 +1327,9 @@ function MonadSection() {
 /* ============================================================
  * S10 · Roadmap (línea de tiempo horizontal)
  * ============================================================ */
+/** Lo que sube cada fase, en pantalla ancha. */
+const ESCALON = ['lg:min-h-[17rem]', 'lg:min-h-[20rem]', 'lg:min-h-[23rem]', 'lg:min-h-[26rem]', 'lg:min-h-[29rem]'];
+
 function RoadmapSection() {
   const { t } = useTranslation();
   const lineRef = useRef<HTMLDivElement>(null);
@@ -1263,61 +1337,64 @@ function RoadmapSection() {
   const lineScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
-    <section className="border-t border-line bg-cream py-16 md:py-24">
+    <section className="bg-cream py-16 md:py-28">
       <div className="container-hive">
         <SectionHeader
           eyebrow={t('home.roadmap.eyebrow')}
           title={
             <WordReveal>
-              {t('home.roadmap.title')} <em className="serif-accent text-honey">{t('home.roadmap.titleEm')}</em>
+              {t('home.roadmap.title')} <em className="acento text-honey">{t('home.roadmap.titleEm')}</em>
             </WordReveal>
           }
           sub={t('home.roadmap.sub')}
         />
-        {/* En pantalla ancha la línea avanza; en el teléfono baja. Antes era una
-            tira de 980 px que se cortaba por la derecha a media palabra. */}
-        <div ref={lineRef} className="relative mt-10 lg:pt-3">
-          <div className="absolute bottom-0 start-[8px] top-2 w-px bg-line lg:relative lg:inset-auto lg:h-px lg:w-auto">
-            <motion.div className="absolute inset-0 origin-top bg-honey lg:hidden" style={{ scaleY: lineScale }} />
-            <motion.div className="absolute inset-0 hidden origin-left bg-honey rtl:origin-right lg:block" style={{ scaleX: lineScale }} />
-          </div>
-          <div className="flex flex-col gap-8 lg:grid lg:grid-cols-5 lg:gap-5">
+        {/* En pantalla ancha es una escalera: cada fase, un escalón más alto. En
+            el teléfono, una lista. */}
+        <div ref={lineRef} className="relative mt-10 lg:-mt-16">
+          <div className="flex flex-col gap-3 lg:grid lg:grid-cols-5 lg:items-end">
             {ROADMAP_PHASES.map((phase, i) => (
-              <div key={phase.phase} className="relative ps-9 lg:ps-0 lg:pt-8">
-                {/* Nodo hexagonal. El margen, solo por arriba y por abajo: el
-                    primero nace como un punto pegado al borde izquierdo, y con
-                    margen también a los lados no llegaba a verse nunca. */}
-                <motion.span
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true, margin: '-10% 0px' }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 17, delay: i * 0.1 }}
-                  className={cn(
-                    'absolute start-0 top-0.5 flex h-[18px] w-[18px] items-center justify-center lg:-top-[9px]',
-                    phase.status === 'completada' && 'bg-olive',
-                    phase.status === 'en-curso' && 'bg-honey',
-                    phase.status === 'futura' && 'bg-[#3A3356]',
-                  )}
-                  style={{ clipPath: 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)' }}
-                >
-                  {phase.status === 'completada' && <Check size={10} strokeWidth={4} className="text-paper" />}
-                </motion.span>
-                <motion.div
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-10%' }}
-                  transition={{ duration: 0.7, delay: i * 0.1 }}
-                >
-                  <p className="text-[0.8125rem] text-ink-3">{phase.quarter}</p>
-                  <p className="mt-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-honey">
+              <motion.div
+                key={phase.phase}
+                initial={{ opacity: 0, y: 36 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-10%' }}
+                transition={{ duration: 0.7, delay: i * 0.1 }}
+                className={cn(
+                  'flex flex-col rounded-[24px] p-5',
+                  ESCALON[i],
+                  phase.status === 'en-curso' && 'sobre-miel',
+                  phase.status === 'completada' && 'bloque-negro',
+                  phase.status === 'futura' && 'tarjeta tarjeta-hueco',
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-[0.8125rem] font-bold text-ink">
                     {t(phase.phase)}
-                    {phase.status === 'en-curso' && <LiveDot variant="honey" />}
-                  </p>
-                  <h3 className="display-m mt-1.5 text-ink">{t(phase.title)}</h3>
-                  <p className="mt-2 text-[0.875rem] leading-[1.55] text-ink-2">{t(phase.text)}</p>
-                </motion.div>
-              </div>
+                    {phase.status === 'en-curso' && <LiveDot variant="ink" />}
+                  </span>
+                  {phase.status === 'completada' && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      whileInView={{ scale: 1 }}
+                      viewport={{ once: true, margin: '-10% 0px' }}
+                      transition={{ type: 'spring', stiffness: 400, damping: 17, delay: 0.25 + i * 0.1 }}
+                      className="inline-flex"
+                    >
+                      <Celda Icono={Check} color="#F4EFE6" tamano={26} />
+                    </motion.span>
+                  )}
+                </div>
+                <div className="mt-auto pt-5">
+                  <p className="text-[0.8125rem] font-medium text-ink-3">{phase.quarter}</p>
+                  <h3 className="mt-1 font-display text-[1.25rem] font-bold leading-[1.1] tracking-[-0.03em] text-ink">{t(phase.title)}</h3>
+                  <p className="mt-2 text-[0.875rem] leading-[1.45] text-ink-2">{t(phase.text)}</p>
+                </div>
+              </motion.div>
             ))}
+          </div>
+          {/* El suelo de la escalera, que se llena al bajar por la página. */}
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand" aria-hidden>
+            <motion.div className="h-full origin-left bg-honey rtl:origin-right" style={{ scaleX: lineScale }} />
           </div>
         </div>
       </div>
@@ -1335,31 +1412,17 @@ function FinalCta() {
   const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '-10%']);
 
   return (
-    <section ref={sectionRef} className="relative flex min-h-[64vh] items-center overflow-hidden bg-coal">
-      <div className="glow-honey left-[-10%] top-[10%] z-[1] h-[60vh] w-[45vw]" aria-hidden />
-      <motion.img
-        src="/cta-honeycomb.webp"
-        alt=""
-        loading="lazy"
-        decoding="async"
-        style={{ y: bgY }}
-        className="absolute inset-0 h-[112%] w-full object-cover"
-      />
-      <div className="absolute inset-0 bg-coal/65" />
-      <div
-        className="absolute inset-0"
-        style={{ background: 'radial-gradient(ellipse at center, transparent 25%, rgba(22,19,16,0.75) 100%)' }}
-      />
-      <div className="container-hive relative z-10 flex flex-col items-center gap-7 py-32 text-center">
-        <h2 className="display-xl text-coal-text">
+    <section ref={sectionRef} className="relative overflow-hidden bg-coal">
+      <div className="container-hive relative z-10 flex flex-col items-center gap-6 pt-20 text-center md:pt-28">
+        <h2 className="display-xl text-ink">
           <WordReveal>
-            {t('home.cta.title')} <em className="serif-accent text-honey">{t('home.cta.titleEm')}</em>
+            {t('home.cta.title')} <em className="acento text-honey">{t('home.cta.titleEm')}</em>
           </WordReveal>
         </h2>
-        <p className="max-w-xl text-[1.125rem] leading-[1.65] text-coal-text/90">
+        <p className="max-w-xl text-[1.1875rem] leading-[1.55] text-ink-2">
           {t('home.cta.sub')}
         </p>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
           <Magnetic>
             <Link
               to="/mercado"
@@ -1371,12 +1434,28 @@ function FinalCta() {
           <Magnetic>
             <Link
               to="/protocolo"
-              className="btn btn-l btn-linea"
+              className="btn btn-l btn-oro"
             >
               {t('home.cta.readProtocol')}
             </Link>
           </Magnetic>
         </div>
+      </div>
+      {/* El panal entero: agentes y personas, y la garantía en medio. */}
+      <div className="relative mt-6 h-[19rem] overflow-hidden sm:h-[26rem] md:-mt-4 lg:h-[36rem]">
+        <motion.img
+          src="/piezas/panal-ancho.webp"
+          srcSet="/piezas/panal-ancho-1200.webp 1200w, /piezas/panal-ancho.webp 2400w"
+          sizes="max(100vw, 900px)"
+          width={2400}
+          height={1100}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          style={{ y: bgY }}
+          className="absolute inset-0 h-[112%] w-full object-cover object-[50%_60%]"
+        />
+        <div className="absolute inset-x-0 top-0 h-2/5 bg-gradient-to-b from-coal to-transparent" />
       </div>
     </section>
   );

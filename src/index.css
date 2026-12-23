@@ -15,35 +15,40 @@ body, #root { overflow-x: clip; }
 
 @layer base {
   :root {
-    /* Panal — shadcn vars mapeadas a la paleta cálida (design.md §1) */
-    /* Modo oscuro total (v2) — carbón-violeta */
-    --background: 252 22% 8%;        /* paper oscuro */
-    --foreground: 252 33% 96%;       /* ink claro */
-    --card: 252 21% 12%;
-    --card-foreground: 252 33% 96%;
-    --popover: 252 21% 12%;
-    --popover-foreground: 252 33% 96%;
-    --primary: 252 33% 96%;
-    --primary-foreground: 252 22% 8%;
-    --secondary: 252 20% 16%;        /* cream oscuro */
-    --secondary-foreground: 252 33% 96%;
-    --muted: 252 19% 20%;            /* sand oscuro */
-    --muted-foreground: 255 12% 64%; /* ink-3 */
-    --accent: 38 55% 12%;            /* honey-soft oscuro */
-    --accent-foreground: 38 80% 58%; /* honey */
-    --destructive: 15 60% 50%;       /* terra */
-    --destructive-foreground: 252 33% 96%;
-    --border: 254 22% 23%;           /* line oscuro */
-    --input: 254 22% 23%;
-    --ring: 36 76% 53%;              /* honey */
+    /* Las tintas del texto, en RGB suelto para que Tailwind les ponga su
+       opacidad. Cambian solas dentro de `sobre-miel`. */
+    --tinta: 246 242 235;
+    --tinta-2: 207 199 186;
+    --tinta-3: 163 153 140;
+
+    /* Las variables de shadcn, en la misma paleta. */
+    --background: 36 16% 6%;
+    --foreground: 38 38% 94%;
+    --card: 33 18% 10%;
+    --card-foreground: 38 38% 94%;
+    --popover: 33 18% 10%;
+    --popover-foreground: 38 38% 94%;
+    --primary: 36 75.6% 53.3%;
+    --primary-foreground: 32.3 39.4% 6.5%;
+    --secondary: 35 17% 14%;
+    --secondary-foreground: 38 38% 94%;
+    --muted: 34 18% 15%;
+    --muted-foreground: 33 10% 58%;
+    --accent: 34 18% 15%;
+    --accent-foreground: 38 38% 94%;
+    --destructive: 18 57% 51%;
+    --destructive-foreground: 38 38% 94%;
+    --border: 35 18% 19%;
+    --input: 35 18% 19%;
+    --ring: 36 76% 53%;
     --radius: 0.75rem;
-    --sidebar-background: 252 22% 8%;
-    --sidebar-foreground: 255 12% 64%;
-    --sidebar-primary: 252 33% 96%;
-    --sidebar-primary-foreground: 252 22% 8%;
-    --sidebar-accent: 252 20% 16%;
-    --sidebar-accent-foreground: 252 33% 96%;
-    --sidebar-border: 254 22% 23%;
+    --sidebar-background: 36 16% 6%;
+    --sidebar-foreground: 33 10% 58%;
+    --sidebar-primary: 36 75.6% 53.3%;
+    --sidebar-primary-foreground: 32.3 39.4% 6.5%;
+    --sidebar-accent: 35 17% 14%;
+    --sidebar-accent-foreground: 38 38% 94%;
+    --sidebar-border: 35 18% 19%;
     --sidebar-ring: 36 76% 53%;
   }
 
@@ -63,8 +68,8 @@ body, #root { overflow-x: clip; }
      debajo: en Windows la lista salía con letra clara sobre fondo claro. */
   option,
   optgroup {
-    background-color: #1a1726;
-    color: #f2effa;
+    background-color: #1e1a15;
+    color: #f6f2eb;
   }
 
   /* El iPhone acerca la página entera al tocar un campo con letra de menos de
@@ -82,7 +87,7 @@ body, #root { overflow-x: clip; }
      lleva el mismo aire que el texto por el otro lado. */
   select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9a53a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e29a2e' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.8rem center;
     background-size: 14px 14px;
@@ -98,6 +103,14 @@ body, #root { overflow-x: clip; }
      con ella y se puede leer y tocar sin hacer zoom. */
   html.escritorio-en-movil {
     font-size: 150%;
+  }
+
+  /* Los teléfonos de 320 px: todo un poco más pequeño antes que partir una
+     palabra por la mitad. En porcentaje, para respetar la letra de cada uno. */
+  @media (max-width: 359px) {
+    html {
+      font-size: 90%;
+    }
   }
 
   html.lenis,
@@ -119,13 +132,25 @@ body, #root { overflow-x: clip; }
     overflow-wrap: break-word;
   }
 
+  /* Que la última línea no se quede con una sola palabra («5 / %.»). Donde el
+     navegador no lo conoce, el texto se parte como siempre. */
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  li,
+  figcaption {
+    text-wrap: pretty;
+  }
+
   ::selection {
     background: #e29a2e;
-    color: #17131f;
+    color: #17110a;
   }
 
   :focus-visible {
-    outline: 2px solid #f6bf63;
+    outline: 3px solid #f6f2eb;
     outline-offset: 2px;
     border-radius: 2px;
   }
@@ -135,12 +160,12 @@ body, #root { overflow-x: clip; }
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #121019;
+    background: #12100d;
   }
   ::-webkit-scrollbar-thumb {
-    background: #342e4a;
+    background: #463d31;
     border-radius: 8px;
-    border: 2px solid #121019;
+    border: 2px solid #12100d;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: #e29a2e;
@@ -157,46 +182,45 @@ body, #root { overflow-x: clip; }
   .display-xl {
     @apply font-display font-bold;
     font-size: clamp(3.25rem, 8vw, 6.75rem);
-    line-height: 0.97;
-    letter-spacing: -0.035em;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
   }
   .display-l {
     @apply font-display font-bold;
-    font-size: clamp(2.1rem, 4.2vw, 3.25rem);
-    line-height: 1.04;
-    letter-spacing: -0.03em;
+    font-size: clamp(2.25rem, 5vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  /* En ruso las palabras son más largas: un punto menos para no partirlas. */
+  :where(:lang(ru)) .display-l {
+    font-size: clamp(1.875rem, 4.6vw, 3.75rem);
   }
   .display-m {
-    @apply font-display font-semibold;
-    font-size: clamp(1.25rem, 1.9vw, 1.5rem);
-    line-height: 1.2;
-    letter-spacing: -0.015em;
+    @apply font-display font-bold;
+    font-size: clamp(1.3125rem, 2vw, 1.625rem);
+    line-height: 1.14;
+    letter-spacing: -0.025em;
   }
   /* El título de una página de trabajo. Los de portada son `display-l`. */
   .titulo-pagina {
     @apply font-display font-bold text-ink;
-    font-size: clamp(1.875rem, 4vw, 2.75rem);
-    line-height: 1.06;
-    letter-spacing: -0.03em;
+    font-size: clamp(2.375rem, 5.4vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
   }
   /* Y el de una sección donde se TRABAJA (el panel, el tablón, los tratos).
      Ahí lo grande es el encargo, no el nombre del apartado. */
   .titulo-seccion {
-    @apply font-display font-semibold text-ink;
-    font-size: clamp(1.375rem, 2vw, 1.75rem);
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+    @apply font-display font-bold text-ink;
+    font-size: clamp(1.5rem, 2.3vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
   .titulo-ficha {
-    @apply font-display font-semibold text-ink;
-    font-size: 1.0625rem;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-  }
-  /* Separar las letras parte las palabras en árabe y en urdu, donde van unidas. */
-  [dir='rtl'] .rotulo,
-  [dir='rtl'] .eyebrow {
-    letter-spacing: 0;
+    @apply font-display font-bold text-ink;
+    font-size: 1.125rem;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
   }
   .eyebrow {
     @apply font-sans text-xs font-semibold uppercase;
@@ -205,28 +229,37 @@ body, #root { overflow-x: clip; }
   }
   .stat-number {
     @apply font-display font-bold;
-    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-size: clamp(2.25rem, 4.6vw, 3.75rem);
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
   }
-  .serif-accent {
-    @apply font-serif italic font-normal;
+  /* La palabra que manda en un título: la misma letra, en el amarillo del logo.
+     Era una cursiva fina con serifa, y al lado de la negrita se perdía. */
+  .acento {
+    font-style: normal;
   }
 
   /* ============================================================
-   * Las piezas de la web. Las formas son las de la app; el color, no: la web
-   * no lleva violeta.
+   * Las piezas de la web. Son MACIZAS: nada se transparenta.
    *
-   * Tres reglas que explican todo lo de abajo:
+   * Cinco reglas que explican todo lo de abajo:
    *
-   * 1. La miel LLENA es para lo que hay que HACER: el botón que hace avanzar,
-   *    uno por pantalla o por tarjeta.
-   * 2. La miel en línea, en letra o en un tinte suave es DÓNDE ESTÁS y lo que se
-   *    puede abrir: la página abierta, la opción elegida, el campo donde
-   *    escribes, un enlace. El violeta es solo la marca de la red Monad
-   *    (`chip-monad`), como el azul la de Base.
-   * 3. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
+   * 1. AMARILLO, el del logo (#E29A2E) y plano: lo que se puede HACER. Todo
+   *    botón que hace avanzar lleva ese color y ningún otro.
+   * 2. DORADO (#FFC53A), el mismo más encendido: lo ELEGIDO. La pestaña puesta,
+   *    el filtro marcado, el paso en que va algo, y el botón que acompaña a uno
+   *    amarillo.
+   * 3. VERDE LECHUGA (#A9C84E): un solo botón, el de ver lo que te entregaron.
+   *    Nada más lo lleva.
+   * 4. NEGRO: los bloques enteros que no son amarillos, y lo que ya se cobró. El
+   *    GRAFITO, la segunda opción, las tarjetas y las etiquetas. El teja es una
+   *    disputa o algo que se deshace; el violeta y el azul, solo las marcas de
+   *    Monad y de Base.
+   * 5. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
    *    hunde (`pozo`), no se enmarca otra vez.
+   *
+   * El blanco es para la letra, los dibujos y las gráficas: ningún fondo ni
+   * botón lo lleva.
    *
    * Van en `components`: cualquier utilidad de Tailwind puesta en el sitio
    * (un `hidden sm:inline-flex`, un `px-6`) les gana.
@@ -236,80 +269,123 @@ body, #root { overflow-x: clip; }
   .tarjeta-terra,
   .tarjeta-oliva,
   .tarjeta-hueco {
-    border-radius: 20px;
-    border: 1px solid rgba(183, 168, 252, 0.13);
-  }
-  /* Lo que lleva debajo una tarjeta. Su color es casi transparente, y donde la
-     sección tiene un dibujo detrás (la retícula de la cabecera, el panal de
-     Protocolo) las líneas se colaban y cruzaban por detrás del precio. Ahí la
-     sección dice su color en `--bajo` y la tarjeta sale opaca. Dentro de otra
-     tarjeta ya no hay dibujo que tapar. */
-  .ambiente ~ * {
-    --bajo: #121019;
-  }
-  .tarjeta > *,
-  .tarjeta-miel > *,
-  .tarjeta-terra > *,
-  .tarjeta-oliva > *,
-  .tarjeta-hueco > * {
-    --bajo: transparent;
+    --tinta: 246 242 235;
+    --tinta-2: 207 199 186;
+    --tinta-3: 163 153 140;
+    border-radius: 24px;
+    border: 2px solid transparent;
+    color: rgb(var(--tinta));
   }
   .tarjeta {
-    background: linear-gradient(180deg, rgba(183, 168, 252, 0.075) 0%, rgba(183, 168, 252, 0.035) 100%), var(--bajo, transparent);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+    background-color: var(--fondo-tarjeta, #1e1a15);
   }
+  /* En las franjas un punto más claras, la tarjeta y lo que lleva dentro suben
+     otro: con el mismo color de siempre se confundían con el fondo. */
+  section.bg-cream {
+    --fondo-tarjeta: #272219;
+    --fondo-tarjeta-viva: #332c21;
+    --fondo-opcion: #362f25;
+    --fondo-opcion-viva: #453c30;
+  }
+  /* La que te toca a ti, o la que manda en un grupo. */
   .tarjeta-miel {
-    border-color: rgba(226, 154, 46, 0.36);
-    background: linear-gradient(160deg, rgba(226, 154, 46, 0.15) 0%, rgba(226, 154, 46, 0.05) 100%), var(--bajo, transparent);
-    box-shadow: 0 1px 0 rgba(255, 214, 140, 0.08) inset;
+    border-color: #e29a2e;
+    background-color: #2b2113;
   }
   .tarjeta-terra {
-    border-color: rgba(224, 128, 90, 0.42);
-    background: linear-gradient(160deg, rgba(224, 128, 90, 0.14) 0%, rgba(224, 128, 90, 0.05) 100%), var(--bajo, transparent);
+    border-color: #d0704a;
+    background-color: #2c1912;
   }
   .tarjeta-oliva {
-    border-color: rgba(162, 185, 114, 0.38);
-    background: linear-gradient(160deg, rgba(162, 185, 114, 0.13) 0%, rgba(162, 185, 114, 0.05) 100%), var(--bajo, transparent);
+    border-color: #4a4135;
+    background-color: #070605;
   }
   /* Un sitio por llenar: no hay nada todavía, o falta algo por elegir. */
   .tarjeta-hueco {
     border-style: dashed;
-    border-color: rgba(183, 168, 252, 0.24);
-    background: linear-gradient(rgba(183, 168, 252, 0.025), rgba(183, 168, 252, 0.025)), var(--bajo, transparent);
+    border-color: #4a4135;
+    background-color: #161310;
   }
-  /* La tarjeta que se abre: al pasar por encima se levanta un poco. */
+  /* La tarjeta que se abre: al pasar por encima se levanta y se aclara. */
   .tarjeta-viva {
     transition:
+      background-color 200ms ease,
       border-color 200ms ease,
-      box-shadow 200ms ease,
       transform 200ms ease;
   }
-  .tarjeta-viva:hover {
-    border-color: rgba(226, 154, 46, 0.55);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.05) inset,
-      0 18px 44px -20px rgba(226, 154, 46, 0.38);
+  .tarjeta.tarjeta-viva:hover {
+    background-color: var(--fondo-tarjeta-viva, #29231b);
+  }
+  /* Una superficie entera en un color del logo. El texto de dentro se oscurece
+     solo, porque las tintas son variables. */
+  /* Con el fondo de celdas: la página hace de suelo y las celdas van justo
+     encima de él. */
+  .con-ambiente {
+    isolation: isolate;
+    background-color: #12100d;
+  }
+  .sobre-miel {
+    --tinta: 23 17 10;
+    --tinta-2: 54 37 9;
+    --tinta-3: 74 51 12;
+    background-color: #e29a2e;
+    color: rgb(var(--tinta));
+  }
+  /* Un bloque en negro: la cabecera de una tarjeta o, con su canto, uno suelto. */
+  .sobre-negro,
+  .bloque-negro {
+    background-color: #070605;
+    color: rgb(var(--tinta));
+  }
+  .bloque-negro {
+    box-shadow: inset 0 0 0 2px #3a3126;
+  }
+  .tarjeta.tarjeta-viva.sobre-miel:hover {
+    background-color: #ecaa42;
+  }
+  .tarjeta.tarjeta-viva.bloque-negro:hover {
+    background-color: #100d0a;
+    box-shadow: inset 0 0 0 2px #e29a2e;
+  }
+  .sobre-miel .text-honey {
+    color: #17110a;
+  }
+  /* Lo oscuro que va dentro de lo claro recupera su amarillo. */
+  .sobre-miel .tarjeta .text-honey {
+    color: #e29a2e;
+  }
+  /* La estrella que falta: apagada sobre lo oscuro y un tono más del mismo color
+     sobre lo claro, donde el gris oscuro parecía una estrella más. */
+  .estrella-vacia {
+    color: #332c23;
+    fill: #463d31;
+  }
+  .sobre-miel .estrella-vacia {
+    fill: #c07e1c;
+  }
+  .sobre-miel .tarjeta .estrella-vacia {
+    fill: #463d31;
+  }
+  .sobre-miel :focus-visible {
+    outline-color: #17110a;
   }
   /* Un recuadro DENTRO de una tarjeta. */
   .pozo {
-    border-radius: 14px;
-    background: rgba(9, 7, 15, 0.38);
-    box-shadow: 0 0 0 1px rgba(183, 168, 252, 0.08) inset;
+    border-radius: 16px;
+    background-color: #14110d;
   }
 
   /* La hoja de un diálogo y la que entra por un lado. */
   .hoja {
-    border-radius: 24px;
-    border: 1px solid rgba(183, 168, 252, 0.17);
-    background: linear-gradient(180deg, #1d192c 0%, #15121f 55%);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.05) inset,
-      0 40px 90px -30px rgba(0, 0, 0, 0.9);
+    border-radius: 28px;
+    border: 2px solid #383127;
+    background-color: #1a1713;
+    box-shadow: 0 40px 90px -30px #000;
   }
   .hoja-lado {
-    border-color: rgba(183, 168, 252, 0.17);
-    background: linear-gradient(180deg, #1b1829 0%, #14111e 60%);
-    box-shadow: 0 0 80px rgba(0, 0, 0, 0.7);
+    border-color: #383127;
+    background-color: #1a1713;
+    box-shadow: 0 0 80px #000;
   }
 
   /* Un icono y su texto. El icono va a la altura de la PRIMERA línea: con
@@ -330,200 +406,184 @@ body, #root { overflow-x: clip; }
     justify-content: center;
     gap: 0.5rem;
     border-radius: 999px;
-    border: 1px solid transparent;
-    min-height: 2.75rem;
-    padding: 0.5rem 1.25rem;
-    font-size: 0.875rem;
+    border: 2px solid transparent;
+    min-height: 2.875rem;
+    padding: 0.5rem 1.375rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.2;
     text-align: center;
+    /* Los textos largos (ruso, francés) ocupan dos renglones en un teléfono: que
+       salgan parejos y no con una palabra suelta debajo. */
+    text-wrap: balance;
   }
   .btn-s {
-    min-height: 2.25rem;
-    padding: 0.375rem 0.9375rem;
-    font-size: 0.8125rem;
+    min-height: 2.375rem;
+    padding: 0.375rem 1.0625rem;
+    font-size: 0.84375rem;
   }
   .btn-l {
-    min-height: 3.125rem;
-    padding: 0.75rem 1.625rem;
-    font-size: 0.9375rem;
+    min-height: 3.5rem;
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+  }
+  @media (min-width: 640px) {
+    .btn-l {
+      padding-inline: 1.875rem;
+      font-size: 1.0625rem;
+    }
   }
   /* En los teléfonos estrechos (muchos Android miden 360) el texto manda sobre
      el aire de los lados: «Contratar ahora — 1 MON» se partía en dos líneas. */
   @media (max-width: 380px) {
     .btn {
       padding-inline: 0.875rem;
+      font-size: 0.875rem;
     }
     .btn-l {
-      padding-inline: 0.875rem;
-      font-size: 0.875rem;
+      padding-inline: 1rem;
+      font-size: 0.9375rem;
     }
   }
 
-  /* La acción que hace avanzar. Una por pantalla o por tarjeta. Sin `display`:
-     lo pone `.btn` o quien la usa. */
-  .btn-miel {
+  /* Los botones, todos opacos. Sin `display`: lo pone `.btn` o quien los
+     usa. */
+  .btn-miel,
+  .btn-oro,
+  .btn-lechuga,
+  .btn-linea,
+  .btn-peligro,
+  .btn-peligro-linea {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     border-radius: 999px;
+    border-color: transparent;
     font-weight: 600;
-    color: #17131f;
-    background-image: linear-gradient(120deg, #f6bf63 0%, #e9a53a 50%, #d8891d 100%);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.36) inset,
-      0 10px 26px -12px rgba(226, 154, 46, 0.65);
     transition:
-      transform 200ms ease,
-      box-shadow 200ms ease,
-      filter 200ms ease;
+      background-color 160ms ease,
+      transform 160ms ease;
+  }
+  /* Lo que va dentro de un botón claro (un punto, un dato) también se oscurece. */
+  .btn-miel,
+  .btn-oro,
+  .btn-lechuga {
+    --tinta: 23 17 10;
+    --tinta-2: 54 37 9;
+    --tinta-3: 74 51 12;
+  }
+  .btn-miel:active,
+  .btn-oro:active,
+  .btn-lechuga:active,
+  .btn-linea:active {
+    transform: scale(0.98);
+  }
+  /* El que hace avanzar: el amarillo del logo, tal cual. */
+  .btn-miel {
+    color: #17110a;
+    background-color: #e29a2e;
   }
   .btn-miel:hover {
-    filter: brightness(1.05);
-    transform: translateY(-1px);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.36) inset,
-      0 16px 34px -12px rgba(226, 154, 46, 0.75);
+    background-color: #f0ae45;
   }
-  .btn-miel:active {
-    transform: translateY(0);
+  /* El que acompaña al principal: el dorado, más brillante. */
+  .btn-oro {
+    color: #17110a;
+    background-color: #ffc53a;
   }
-
-  /* La segunda opción: se ve que es un botón y no compite con la miel. */
-  .btn-linea,
-  .btn-miel-suave,
-  .btn-peligro,
-  .btn-peligro-linea,
-  .btn-oliva {
-    border-radius: 999px;
-    border: 1px solid;
-    transition:
-      color 180ms ease,
-      border-color 180ms ease,
-      background-color 180ms ease;
+  .btn-oro:hover {
+    background-color: #ffd468;
   }
+  /* Ver lo que te entregaron: el único verde de la web. */
+  .btn-lechuga {
+    color: #141808;
+    background-color: #a9c84e;
+  }
+  .btn-lechuga:hover {
+    background-color: #bcd968;
+  }
+  /* La segunda opción. */
   .btn-linea {
-    color: #ded9ee;
-    border-color: rgba(183, 168, 252, 0.22);
-    background-color: rgba(183, 168, 252, 0.06);
+    color: #f6f2eb;
+    background-color: #352e25;
   }
   .btn-linea:hover {
-    color: #f2effa;
-    border-color: rgba(226, 154, 46, 0.6);
-    background-color: rgba(226, 154, 46, 0.1);
-  }
-  .btn-miel-suave {
-    color: #f4c777;
-    border-color: rgba(226, 154, 46, 0.5);
-    background-color: rgba(226, 154, 46, 0.12);
-  }
-  .btn-miel-suave:hover {
-    color: #ffe0a6;
-    border-color: rgba(226, 154, 46, 0.9);
-    background-color: rgba(226, 154, 46, 0.22);
-  }
-  .btn-oliva {
-    color: #d5e3b2;
-    border-color: rgba(162, 185, 114, 0.5);
-    background-color: rgba(162, 185, 114, 0.13);
-  }
-  .btn-oliva:hover {
-    border-color: rgba(162, 185, 114, 0.85);
-    background-color: rgba(162, 185, 114, 0.22);
+    background-color: #4a4135;
   }
   .btn-peligro {
     color: #fff;
-    border-color: transparent;
-    background-color: #b94e2b;
+    background-color: #b44a28;
   }
   .btn-peligro:hover {
-    background-color: #cf603a;
+    background-color: #c95a35;
   }
   .btn-peligro-linea {
-    color: #f0a081;
-    border-color: rgba(224, 128, 90, 0.42);
-    background-color: rgba(224, 128, 90, 0.07);
+    color: #ffc9b3;
+    background-color: #4d2718;
   }
   .btn-peligro-linea:hover {
-    color: #ffc2a9;
-    border-color: rgba(224, 128, 90, 0.8);
-    background-color: rgba(224, 128, 90, 0.16);
+    background-color: #653321;
+  }
+  /* Sobre una superficie clara, la segunda opción es negra: el grafito parecía
+     apagado. */
+  .sobre-miel .btn-linea:not(.tarjeta *) {
+    background-color: #17130e;
+  }
+  .sobre-miel .btn-linea:not(.tarjeta *):hover {
+    background-color: #3a3126;
   }
   /* Apagado de verdad: ni miel desteñida ni texto que no se lee. */
   .btn-miel:disabled,
   .btn-miel[aria-disabled='true'],
+  .btn-oro:disabled,
+  .btn-lechuga:disabled,
   .btn-linea:disabled,
-  .btn-miel-suave:disabled,
-  .btn-oliva:disabled,
   .btn-peligro:disabled,
   .btn-peligro-linea:disabled {
     cursor: not-allowed;
-    color: #8f88aa;
-    border-color: rgba(183, 168, 252, 0.12);
-    background-color: rgba(183, 168, 252, 0.07);
-    background-image: none;
-    box-shadow: none;
-    filter: none;
+    color: #978d80;
+    background-color: #29241d;
     transform: none;
-  }
-  /* El «Contratar» de una tarjeta entre muchas: de línea en reposo y de miel
-     cuando la tarjeta es la que se está mirando. En una pantalla táctil no hay
-     «pasar por encima», así que ahí va con un poco de miel desde el principio. */
-  .group:hover .btn-en-tarjeta:not(:disabled),
-  .btn-en-tarjeta:not(:disabled):hover,
-  .btn-en-tarjeta:not(:disabled):focus-visible {
-    color: #17131f;
-    border-color: transparent;
-    background-color: #e9a53a;
-  }
-  @media (hover: none) {
-    .btn-en-tarjeta:not(:disabled) {
-      color: #f4c777;
-      border-color: rgba(226, 154, 46, 0.5);
-      background-color: rgba(226, 154, 46, 0.12);
-    }
   }
   /* El redondo de un icono: guardar, copiar, abrir fuera. */
   .btn-icono {
     display: inline-flex;
-    height: 2.25rem;
-    width: 2.25rem;
+    height: 2.375rem;
+    width: 2.375rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    color: #a39cbd;
+    color: #cfc7ba;
+    background-color: #2f2920;
     transition:
-      color 180ms ease,
-      background-color 180ms ease;
+      color 160ms ease,
+      background-color 160ms ease;
   }
   .btn-icono:hover {
-    color: #f4c777;
-    background-color: rgba(226, 154, 46, 0.16);
+    color: #17110a;
+    background-color: #e29a2e;
   }
 
-  /* Donde se escribe. El foco, en miel y con halo. */
+  /* Donde se escribe. El foco, en amarillo. */
   .campo {
-    border-radius: 14px;
-    border: 1px solid rgba(183, 168, 252, 0.17);
-    background-color: rgba(9, 7, 15, 0.38);
-    color: #f2effa;
+    border-radius: 16px;
+    border: 2px solid #3d352a;
+    background-color: #14110d;
+    color: #f6f2eb;
     outline: none;
-    transition:
-      border-color 160ms ease,
-      box-shadow 160ms ease;
+    transition: border-color 160ms ease;
   }
   .campo:hover {
-    border-color: rgba(183, 168, 252, 0.3);
+    border-color: #574c3d;
   }
   .campo:focus,
   .campo:focus-within {
-    border-color: rgba(226, 154, 46, 0.85);
-    box-shadow: 0 0 0 3px rgba(226, 154, 46, 0.18);
+    border-color: #e29a2e;
   }
   .campo::placeholder,
   .campo input::placeholder {
-    color: #7e779a;
+    color: #978d80;
   }
   /* El ejemplo que no cabe acaba en «…», no a media palabra. */
   .campo:placeholder-shown,
@@ -531,39 +591,64 @@ body, #root { overflow-x: clip; }
     text-overflow: ellipsis;
   }
 
-  /* Una opción entre varias, y la elegida. */
+  /* El buscador del mercado: el borde dorado, lo primero que se ve de la página. */
+  .buscador {
+    border: 3px solid #ffc53a;
+    background-color: #1e1a15;
+    color: #f6f2eb;
+    outline: none;
+    transition: background-color 160ms ease;
+  }
+  .buscador::placeholder {
+    color: #b5ac9e;
+  }
+  .buscador:focus {
+    background-color: #2a251e;
+  }
+
+  /* Una opción entre varias, y la elegida: dorada, con la letra negra. */
   .opcion {
-    border: 1px solid rgba(183, 168, 252, 0.17);
-    background-color: rgba(183, 168, 252, 0.045);
-    color: #cbc6df;
+    border: 2px solid transparent;
+    background-color: var(--fondo-opcion, #2a251e);
+    color: #dcd5c9;
     transition:
-      color 180ms ease,
-      border-color 180ms ease,
-      background-color 180ms ease;
+      color 160ms ease,
+      background-color 160ms ease;
   }
   .opcion:hover {
-    color: #f2effa;
-    border-color: rgba(226, 154, 46, 0.5);
+    color: #f6f2eb;
+    background-color: var(--fondo-opcion-viva, #3b3329);
   }
   .opcion-puesta,
-  .opcion-puesta:hover {
-    border: 1px solid rgba(226, 154, 46, 0.9);
-    background-color: rgba(226, 154, 46, 0.16);
-    color: #f2effa;
+  .opcion-puesta:hover,
+  .segmento-puesto {
+    background-color: #ffc53a;
   }
-  /* La letra pequeña de la opción elegida: sobre la miel, el gris no se lee. */
-  .opcion-puesta .text-ink-3 {
-    color: #c8c3dc;
+  /* La letra de lo elegido. Va aparte porque en las pestañas que se deslizan el
+     dorado es un elemento suelto, detrás del texto: ahí la lleva el botón. */
+  .opcion-puesta,
+  .opcion-puesta:hover,
+  .segmento-puesto,
+  .puesta {
+    --tinta: 23 17 10;
+    --tinta-2: 66 46 8;
+    --tinta-3: 84 60 12;
+    color: rgb(var(--tinta));
+  }
+  .opcion-puesta .text-honey,
+  .segmento-puesto .text-honey,
+  .puesta .text-honey {
+    color: #17110a;
   }
 
   /* La barra de repartir (`piezas/Deslizador`). Se dibuja entera porque la del
      navegador pinta de blanco la parte vacía cuando el acento es claro. La caja
      mide más que la pista: es lo que toca el dedo. */
   .deslizador {
-    --pista: linear-gradient(to right, #e29a2e var(--lleno, 50%), #342e4a var(--lleno, 50%));
+    --pista: linear-gradient(to right, #e29a2e var(--lleno, 50%), #463d31 var(--lleno, 50%));
     display: block;
     width: 100%;
-    height: 2rem;
+    height: 2.25rem;
     cursor: pointer;
     appearance: none;
     -webkit-appearance: none;
@@ -571,36 +656,72 @@ body, #root { overflow-x: clip; }
     border-radius: 999px;
   }
   [dir='rtl'] .deslizador {
-    --pista: linear-gradient(to left, #e29a2e var(--lleno, 50%), #342e4a var(--lleno, 50%));
+    --pista: linear-gradient(to left, #e29a2e var(--lleno, 50%), #463d31 var(--lleno, 50%));
   }
   .deslizador::-webkit-slider-runnable-track {
-    height: 6px;
+    height: 10px;
     border-radius: 999px;
     background: var(--pista);
   }
   .deslizador::-moz-range-track {
-    height: 6px;
+    height: 10px;
     border-radius: 999px;
     background: var(--pista);
   }
   .deslizador::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 20px;
-    height: 20px;
-    margin-top: -7px;
-    border: 5px solid #e29a2e;
+    width: 26px;
+    height: 26px;
+    margin-top: -8px;
+    border: 7px solid #ffc53a;
     border-radius: 999px;
-    background: #f2effa;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    background: #17130e;
   }
   .deslizador::-moz-range-thumb {
-    width: 20px;
-    height: 20px;
-    border: 5px solid #e29a2e;
+    width: 26px;
+    height: 26px;
+    border: 7px solid #ffc53a;
     border-radius: 999px;
-    background: #f2effa;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    background: #17130e;
     box-sizing: border-box;
+  }
+
+  /* Un dibujo en la esquina de un bloque. Va después del texto y en su propio
+     hueco: suelto encima, bastaba una tableta o un idioma de palabras largas
+     para que pisara las letras. Se sale un poco por el borde (`--fuera`). */
+  .esquina {
+    --p: 1.25rem;
+    padding: var(--p);
+  }
+  .esquina-dibujo {
+    position: static;
+    flex-shrink: 0;
+    align-self: flex-end;
+    margin-top: auto;
+    margin-bottom: calc(-1 * (var(--p) + var(--fuera, 0.75rem)));
+    margin-inline-end: calc(-1 * (var(--p) + var(--fuera-lado, var(--fuera, 0.75rem))));
+  }
+
+  /* La casilla de marcar. Grande y con el borde claro: la de los términos es la
+     que enciende el botón de pagar, y era un cuadradito oscuro sobre lo oscuro. */
+  .casilla {
+    flex-shrink: 0;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 7px;
+    border: 2px solid #8f8475;
+    background-color: #14110d;
+    color: #17110a;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+  .casilla:hover {
+    border-color: #dcd5c9;
+  }
+  .casilla[data-state='checked'] {
+    border-color: #e29a2e;
+    background-color: #e29a2e;
   }
 
   /* Las pestañas de una herramienta: la caja y, dentro, la elegida. */
@@ -610,15 +731,25 @@ body, #root { overflow-x: clip; }
     gap: 2px;
     overflow-x: auto;
     border-radius: 999px;
-    padding: 4px;
-    background: rgba(9, 7, 15, 0.45);
-    box-shadow: 0 0 0 1px rgba(183, 168, 252, 0.12) inset;
+    padding: 5px;
+    background-color: var(--fondo-opcion, #2a251e);
   }
   /* Una tira que se desliza de lado: sin la barra, que bajo unas pestañas
      parecía un segundo subrayado. */
   .segmentos,
   .sin-barra {
     scrollbar-width: none;
+  }
+  /* Una tira que se desliza: el final se apaga, para que se vea que sigue y no
+     que una palabra se cortó. */
+  .tira-que-sigue {
+    padding-inline-end: 1.5rem;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  }
+  [dir='rtl'] .tira-que-sigue {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 1.5rem), transparent);
   }
   .segmentos::-webkit-scrollbar,
   .sin-barra::-webkit-scrollbar {
@@ -631,7 +762,7 @@ body, #root { overflow-x: clip; }
   .recorrido-corto {
     container-type: inline-size;
   }
-  @container (max-width: 325px) {
+  @container (max-width: 389px) {
     .recorrido-texto {
       width: max-content;
       font-size: 0.6875rem;
@@ -640,98 +771,160 @@ body, #root { overflow-x: clip; }
       margin-top: 1.625rem;
     }
   }
-  .segmento-puesto {
-    background-color: rgba(226, 154, 46, 0.2);
-    box-shadow: 0 0 0 1px rgba(226, 154, 46, 0.65) inset;
-  }
 
   /* Una etiqueta que solo informa: categoría, tipo, moneda. */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 0.3125rem;
-    border-radius: 999px;
-    padding: 0.125rem 0.625rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-    color: #cbc6df;
-    background-color: rgba(183, 168, 252, 0.1);
-  }
-
-  /* El rótulo de un apartado, con su celdilla. */
-  .rotulo {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    border-radius: 8px;
+    padding: 0.1875rem 0.5625rem;
     font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    line-height: 1.125rem;
+    color: #dcd5c9;
+    background-color: #332c23;
+  }
+  .sobre-miel .chip {
+    color: #f6f2eb;
+    background-color: #17110a;
+  }
+
+  /* El rótulo de un apartado: una etiqueta maciza con su celda del logo. */
+  .rotulo {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 9px;
+    padding: 0.375rem 0.75rem 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
     line-height: 1.3;
     text-transform: uppercase;
-    color: #a39cbd;
+    color: #f6f2eb;
+    background-color: #2a251e;
   }
   .rotulo::before {
     content: '';
     height: 10px;
-    width: 9px;
+    width: 11.5px;
     flex-shrink: 0;
-    background: linear-gradient(180deg, #f6bf63, #d8891d);
-    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background-color: #e29a2e;
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+  .sobre-miel .rotulo {
+    background-color: #17130e;
   }
 
   /* Un enlace dentro de un texto o al lado de un título. */
   .enlace {
     font-weight: 600;
-    color: #e9a53a;
-    transition: color 180ms ease;
+    color: #e29a2e;
+    transition: color 160ms ease;
   }
   .enlace:hover {
-    color: #ffd48a;
+    color: #f6bf63;
+  }
+  .sobre-miel .enlace {
+    color: #17110a;
   }
 
   /* Lo que se está cargando: un brillo que cruza, no un latido. */
   .esqueleto {
     position: relative;
     overflow: hidden;
-    background-color: rgba(183, 168, 252, 0.075);
+    background-color: #2a251e;
   }
   .esqueleto::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(100deg, transparent 20%, rgba(183, 168, 252, 0.13) 50%, transparent 80%);
+    background: linear-gradient(100deg, transparent 20%, #3b3329 50%, transparent 80%);
     transform: translateX(-100%);
     animation: brillo 1.5s ease-in-out infinite;
   }
 
-  /* El fondo de la cabecera de una página: luz de miel y retícula, arriba. */
+  /* El fondo de la cabecera de una página: celdas macizas, tono sobre tono, del
+     lado donde va la pieza. Eran líneas finas y un resplandor. */
   .ambiente {
     position: absolute;
+    /* Detrás de todo lo de la página: sus celdas pueden pasar por debajo de lo
+       que venga después de la cabecera, nunca por encima. */
+    z-index: -1;
     inset: 0 0 auto;
-    height: 420px;
+    height: 460px;
     pointer-events: none;
-    background: radial-gradient(60% 90% at 82% -12%, rgba(226, 154, 46, 0.15) 0%, rgba(226, 154, 46, 0) 70%);
+    overflow: hidden;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 874 506'%3E%3Cpath d='M126.7 152.3 L96.4 204.9 L35.6 204.9 L5.3 152.3 L35.6 99.7 L96.4 99.7ZM126.7 274.6 L96.4 327.2 L35.6 327.2 L5.3 274.6 L35.6 222.0 L96.4 222.0ZM232.7 91.2 L202.3 143.7 L141.6 143.7 L111.2 91.2 L141.6 38.6 L202.3 38.6ZM232.7 335.8 L202.3 388.4 L141.6 388.4 L111.2 335.8 L141.6 283.2 L202.3 283.2ZM338.6 30.0 L308.2 82.6 L247.5 82.6 L217.1 30.0 L247.5 -22.6 L308.2 -22.6ZM338.6 397.0 L308.2 449.5 L247.5 449.5 L217.1 397.0 L247.5 344.4 L308.2 344.4ZM444.5 458.1 L414.2 510.7 L353.4 510.7 L323.1 458.1 L353.4 405.5 L414.2 405.5ZM656.4 458.1 L626.0 510.7 L565.3 510.7 L534.9 458.1 L565.3 405.5 L626.0 405.5ZM762.3 397.0 L731.9 449.5 L671.2 449.5 L640.9 397.0 L671.2 344.4 L731.9 344.4ZM868.2 91.2 L837.9 143.7 L777.1 143.7 L746.8 91.2 L777.1 38.6 L837.9 38.6ZM868.2 335.8 L837.9 388.4 L777.1 388.4 L746.8 335.8 L777.1 283.2 L837.9 283.2Z' fill='%231A1713' stroke='%231A1713' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M232.7 213.5 L202.3 266.1 L141.6 266.1 L111.2 213.5 L141.6 160.9 L202.3 160.9ZM338.6 152.3 L308.2 204.9 L247.5 204.9 L217.1 152.3 L247.5 99.7 L308.2 99.7ZM338.6 274.6 L308.2 327.2 L247.5 327.2 L217.1 274.6 L247.5 222.0 L308.2 222.0ZM444.5 91.2 L414.2 143.7 L353.4 143.7 L323.1 91.2 L353.4 38.6 L414.2 38.6ZM444.5 335.8 L414.2 388.4 L353.4 388.4 L323.1 335.8 L353.4 283.2 L414.2 283.2ZM550.4 30.0 L520.1 82.6 L459.4 82.6 L429.0 30.0 L459.4 -22.6 L520.1 -22.6ZM550.4 152.3 L520.1 204.9 L459.4 204.9 L429.0 152.3 L459.4 99.7 L520.1 99.7ZM550.4 397.0 L520.1 449.5 L459.4 449.5 L429.0 397.0 L459.4 344.4 L520.1 344.4ZM656.4 213.5 L626.0 266.1 L565.3 266.1 L534.9 213.5 L565.3 160.9 L626.0 160.9ZM656.4 335.8 L626.0 388.4 L565.3 388.4 L534.9 335.8 L565.3 283.2 L626.0 283.2ZM762.3 30.0 L731.9 82.6 L671.2 82.6 L640.9 30.0 L671.2 -22.6 L731.9 -22.6ZM762.3 274.6 L731.9 327.2 L671.2 327.2 L640.9 274.6 L671.2 222.0 L731.9 222.0ZM868.2 213.5 L837.9 266.1 L777.1 266.1 L746.8 213.5 L777.1 160.9 L837.9 160.9Z' fill='%23211C16' stroke='%23211C16' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M444.5 213.5 L414.2 266.1 L353.4 266.1 L323.1 213.5 L353.4 160.9 L414.2 160.9ZM550.4 274.6 L520.1 327.2 L459.4 327.2 L429.0 274.6 L459.4 222.0 L520.1 222.0ZM656.4 91.2 L626.0 143.7 L565.3 143.7 L534.9 91.2 L565.3 38.6 L626.0 38.6ZM762.3 152.3 L731.9 204.9 L671.2 204.9 L640.9 152.3 L671.2 99.7 L731.9 99.7Z' fill='%232A241C' stroke='%232A241C' stroke-width='9' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right -40px top -36px;
+    background-size: 860px auto;
   }
-  .ambiente::after {
-    content: '';
+  .ambiente-pieza {
     position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='94.5' viewBox='0 0 32 54'%3E%3Cpath d='M0 9 16 0 32 9M0 9V27L16 36 32 27M16 36V54' fill='none' stroke='%23e9a53a' stroke-opacity='.18' stroke-width='.7'/%3E%3C/svg%3E");
-    background-size: 56px 94.5px;
-    -webkit-mask-image: radial-gradient(48% 92% at 88% 0%, #000 0%, transparent 74%);
-    mask-image: radial-gradient(48% 92% at 88% 0%, #000 0%, transparent 74%);
+    top: 2.75rem;
+    right: max(2.5rem, calc((100vw - 1280px) / 2 + 2.5rem));
+    width: min(23.5rem, 28vw);
+    height: auto;
+    animation: posarse 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  /* En el teléfono la cabecera es estrecha y el dibujo caía detrás del párrafo:
-     se queda en la esquina, a la altura del título. */
-  @media (max-width: 640px) {
-    .ambiente::after {
-      -webkit-mask-image: radial-gradient(62% 30% at 100% 0%, #000 0%, transparent 100%);
-      mask-image: radial-gradient(62% 30% at 100% 0%, #000 0%, transparent 100%);
+  /* En una tableta tumbada cabe al lado, más pequeña. */
+  @media (max-width: 1099px) {
+    .ambiente-pieza {
+      width: 23vw;
+    }
+  }
+  /* Donde el título pide todo el ancho, la pieza va encima, en su franja. */
+  @media (max-width: 999px) {
+    .ambiente {
+      height: 300px;
+      background-position: right -190px top -60px;
+      background-size: 620px auto;
+    }
+    .ambiente-con-pieza {
+      position: relative;
+      height: 11.5rem;
+      background-position: right -120px top -90px;
+    }
+    .ambiente-con-pieza .ambiente-pieza {
+      top: 0.5rem;
+      right: 1.25rem;
+      width: 10.5rem;
     }
   }
   [dir='rtl'] .ambiente {
     transform: scaleX(-1);
+  }
+  .escena-mercado {
+    display: block;
+    width: 18.5rem;
+    max-width: 100%;
+    height: auto;
+    margin: 1.25rem auto 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  @media (min-width: 1000px) {
+    .escena-mercado {
+      position: absolute;
+      top: 4.25rem;
+      right: max(0.75rem, calc((100vw - 1280px) / 2 + 0.75rem));
+      width: 36vw;
+      max-width: none;
+      margin: 0;
+    }
+    [dir='rtl'] .escena-mercado {
+      right: auto;
+      left: max(0.75rem, calc((100vw - 1280px) / 2 + 0.75rem));
+      transform: scaleX(-1);
+    }
+  }
+  @media (min-width: 1100px) {
+    .escena-mercado {
+      width: min(34.5rem, 40vw);
+    }
   }
 
   /* Marquee: pausa en hover (design.md §4) */
@@ -766,10 +959,12 @@ body, #root { overflow-x: clip; }
   }
 }
 
-  /* Retícula hexagonal */
-  .bg-honeycomb {
-    background-image: url("/honeycomb-grid.svg");
-    background-size: 96px 96px;
+  /* Un campo de celdas macizas que se repite, para lo que no es una cabecera
+     (el enjambre de En vivo, el pie). */
+  .celdas-de-fondo {
+    background-color: #1a1713;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='76.21' viewBox='0 0 132 76.21'%3E%3Cpath d='M37.8 0.0 L18.9 32.8 L-18.9 32.8 L-37.8 0.0 L-18.9 -32.8 L18.9 -32.8ZM169.8 0.0 L150.9 32.8 L113.1 32.8 L94.2 0.0 L113.1 -32.8 L150.9 -32.8ZM37.8 76.2 L18.9 109.0 L-18.9 109.0 L-37.8 76.2 L-18.9 43.4 L18.9 43.4ZM169.8 76.2 L150.9 109.0 L113.1 109.0 L94.2 76.2 L113.1 43.4 L150.9 43.4ZM103.8 38.1 L84.9 70.9 L47.1 70.9 L28.2 38.1 L47.1 5.3 L84.9 5.3Z' fill='%23221D17' stroke='%23221D17' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-size: 132px 76.21px;
   }
   .text-balance {
     text-wrap: balance;
@@ -777,60 +972,17 @@ body, #root { overflow-x: clip; }
 
   /* ============ Halos y degradados ============ */
 
-  /* Halos ambientales animados — deriva lenta y respiración */
-  @keyframes orb-drift {
-    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-    33% { transform: translate3d(4%, -6%, 0) scale(1.08); }
-    66% { transform: translate3d(-5%, 4%, 0) scale(0.94); }
-  }
-  @keyframes orb-breathe {
-    0%, 100% { opacity: 0.85; }
-    50% { opacity: 0.55; }
-  }
-
-  /* Halo de miel: la luz de la portada, del pie y de las cabeceras. */
-  .glow-honey {
-    position: absolute;
-    pointer-events: none;
-    border-radius: 9999px;
-    background: radial-gradient(closest-side, rgba(226, 154, 46, 0.22), rgba(226, 154, 46, 0.07) 55%, transparent 72%);
-    filter: blur(56px);
-    animation: orb-drift 30s ease-in-out infinite;
-    will-change: transform;
-  }
-
-  .glow-honey-soft {
-    position: absolute;
-    pointer-events: none;
-    border-radius: 9999px;
-    background: radial-gradient(closest-side, rgba(226, 154, 46, 0.14), transparent 70%);
-    filter: blur(64px);
-    animation: orb-drift 34s ease-in-out infinite reverse, orb-breathe 12s ease-in-out infinite;
-    will-change: transform, opacity;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .glow-honey, .glow-honey-soft { animation: none; }
-  }
-
-  /* El titular de la portada, en degradado de miel.
-     Los selectores descendientes son necesarios porque GSAP SplitText/WordReveal
-     mueven el texto a spans hijos: sin ellos el texto quedaría invisible. */
-  .text-gradient-hive,
-  .text-gradient-hive * {
-    background: linear-gradient(100deg, #f6bf63 0%, #e9a53a 50%, #d8891d 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* El sello de la red Monad: el único violeta de la interfaz. */
-  .chip-monad {
-    @apply items-center gap-2 rounded-full border font-mono text-[12px];
-    border-color: rgba(131, 110, 249, 0.4);
-    background: rgba(131, 110, 249, 0.1);
+  /* Los sellos de las dos redes: el único violeta y el único azul de la web. */
+  .chip-monad,
+  .chip-base {
+    @apply items-center gap-2 rounded-full font-mono text-[12px];
     /* Claro: la web es oscura y el violeta #6a4ff0 casi no se leía. */
-    color: #b7a8fc;
+    background: #2c2447;
+    color: #cfc4ff;
+  }
+  .chip-base {
+    background: #14264d;
+    color: #a9c3ff;
   }
 }
 
@@ -844,6 +996,12 @@ body, #root { overflow-x: clip; }
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+@keyframes posarse {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) rotate(-5deg);
   }
 }
 @keyframes brotar {
@@ -880,6 +1038,7 @@ body, #root { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .aparecer,
   .brotar,
+  .ambiente-pieza,
   .onda,
   .esqueleto::after {
     animation: none;
@@ -887,48 +1046,54 @@ body, #root { overflow-x: clip; }
   .onda {
     opacity: 0.35;
   }
-  .btn-miel:hover,
+  .btn:active,
   .tarjeta-viva:hover {
     transform: none;
   }
 }
 
-/* i18n — fuentes para scripts no latinos (Inter como fallback latin) */
-:lang(zh) body,
-:lang(zh) {
-  font-family: 'Noto Sans SC', 'Inter', system-ui, sans-serif;
+/* Las letras. Delante va siempre la de la marca y detrás, la de cada escritura:
+   Inter y Space Grotesk no tienen devanagari, árabe ni bengalí, así que solo
+   ponen los nombres, las cifras y «Panal», que antes salían en otra letra (en
+   urdu, hasta con serifas). Space Grotesk tampoco tiene cirílico: los títulos
+   en ruso van en Inter. `font-sans`, `font-display` y `font-mono` leen de
+   aquí: ver `fontFamily` en tailwind.config.js. */
+:root {
+  --letra-texto: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --letra-codigo: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
-:lang(hi) body,
-:lang(hi) {
-  font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+/* En chino el texto corrido va al revés: Inter le quitaría las comillas y las
+   rayas, que allí ocupan el ancho de una letra. */
+:root:lang(zh) {
+  --letra-texto: 'Noto Sans SC', 'Inter', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans SC', system-ui, sans-serif;
+  --letra-codigo: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
 }
-:lang(ar) body,
-:lang(ar) {
-  font-family: 'Noto Sans Arabic', 'Inter', system-ui, sans-serif;
+:root:lang(hi) {
+  --letra-texto: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --letra-codigo: 'JetBrains Mono', 'Noto Sans Devanagari', ui-monospace, monospace;
 }
-:lang(bn) body,
-:lang(bn) {
-  font-family: 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
+:root:lang(bn) {
+  --letra-texto: 'Inter', 'Noto Sans Bengali', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans Bengali', system-ui, sans-serif;
+  --letra-codigo: 'JetBrains Mono', 'Noto Sans Bengali', ui-monospace, monospace;
 }
-:lang(ur) body,
-:lang(ur) {
-  font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', 'Inter', system-ui, sans-serif;
+:root:lang(ar) {
+  --letra-texto: 'Inter', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-codigo: 'JetBrains Mono', 'Noto Sans Arabic', ui-monospace, monospace;
+}
+:root:lang(ur) {
+  --letra-texto: 'Inter', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-titulo: 'Space Grotesk', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
+  --letra-codigo: 'JetBrains Mono', 'Noto Sans Arabic', ui-monospace, monospace;
+}
+/* El Nastaliq cuelga mucho por debajo del renglón: aire en todo el texto. El
+   código no, que va en árabe normal y sus líneas tienen que cuadrar. */
+:lang(ur):not(pre, pre *) {
   line-height: 2;
-}
-/* El código, siempre en la suya: las reglas de arriba valen para cada elemento
-   y se la quitaban, y sin ancho fijo las columnas no cuadran. Sus comentarios
-   sí van en el idioma: lo que JetBrains Mono no tiene lo pone la que sigue. */
-:lang(zh) pre,
-:lang(zh) pre *,
-:lang(hi) pre,
-:lang(hi) pre *,
-:lang(ar) pre,
-:lang(ar) pre *,
-:lang(bn) pre,
-:lang(bn) pre *,
-:lang(ur) pre,
-:lang(ur) pre * {
-  font-family: 'JetBrains Mono', 'Noto Sans SC', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Arabic', ui-monospace, monospace;
 }
 /* El Nastaliq es mucho más alto que las letras latinas: al tamaño de los
    titulares grandes, el de la portada (tres líneas) llenaba la pantalla y se
@@ -939,11 +1104,11 @@ body, #root { overflow-x: clip; }
 }
 /* Lo mismo con los títulos de sección y de tarjeta: a su tamaño latino se
    salían de su columna y dejaban palabras sueltas en otra línea. */
-:lang(ur) .display-l {
+:lang(ur) :is(.display-l, .titulo-pagina) {
   font-size: clamp(1.75rem, 3.2vw, 2.6rem);
   line-height: 1.45;
 }
-:lang(ur) .display-m {
+:lang(ur) :is(.display-m, .titulo-seccion) {
   font-size: clamp(1.15rem, 1.8vw, 1.45rem);
   line-height: 1.6;
 }
@@ -953,39 +1118,231 @@ body, #root { overflow-x: clip; }
 :lang(ar) .display-xl {
   line-height: 1.3;
 }
-:lang(ar) .display-l {
+:lang(ar) :is(.display-l, .titulo-pagina) {
   line-height: 1.25;
+}
+/* El hindi y el bengalí, igual; y en chino cada letra llena su caja entera, sin
+   el aire que dejan arriba y abajo las latinas. */
+:is(:lang(hi), :lang(bn), :lang(zh)) :is(.display-xl, .display-l, .titulo-pagina) {
+  line-height: 1.2;
+}
+:is(:lang(hi), :lang(bn), :lang(zh), :lang(ar)) :is(h1, h2, h3, h4, .display-m, .titulo-seccion, .titulo-ficha):not(.display-xl, .display-l, .titulo-pagina) {
+  line-height: 1.32;
+}
+/* Todas estas unen las letras de cada palabra, o las pintan pegadas:
+   apretarlas las monta y separarlas las parte. */
+:is(:lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(zh))
+  :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .rotulo, .eyebrow) {
+  letter-spacing: 0;
 }
 /* «Присоединяйтесь» es una sola palabra de quince letras: al tamaño de los
    demás idiomas se salía por los dos lados de la pantalla del móvil. */
 @media (max-width: 640px) {
-  :lang(ru) .display-xl:not(.titular-portada) {
+  :lang(ru) .display-xl {
     font-size: min(10vw, 3.25rem);
   }
 }
 
-/* En árabe y urdu la cursiva inclina el principio de la línea en degradado
-   (a la derecha) fuera de su caja, y background-clip: text lo corta: la «ا» de
-   la primera palabra salía partida. Se ensancha la caja por ese lado sin mover
-   el texto; vale también para las palabras sueltas de la animación. */
-[dir='rtl'] .hero-h1-line.text-gradient-hive,
-[dir='rtl'] .hero-h1-line.text-gradient-hive * {
-  padding-inline-start: 0.14em;
-  margin-inline-start: -0.14em;
+/* ── La portada ──
+   En vertical, el logo va encima del título; con sitio a lo ancho, a su lado.
+   El logo, la abeja y las letras son 3D (ver components/home/portada) y se
+   colocan mirando dónde están `.portada-sitio` y el `h1`: aquí se maqueta como
+   si fueran una imagen y un texto. */
+.portada {
+  /* Lo que queda por debajo de la barra de Panal, con la del navegador puesta:
+     en el móvil no cambia al bajar, y la escena no da saltos. */
+  min-height: calc(100svh - 4.5rem);
 }
-/* Y por debajo, en todos los idiomas: el degradado se recorta al renglón y se
-   comía el rabo de la «j», la «q» y la «ي». */
-.hero-h1-line.text-gradient-hive,
-.hero-h1-line.text-gradient-hive * {
-  padding-bottom: 0.24em;
-  margin-bottom: -0.24em;
+.portada-cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 0.5rem;
+  /* Debajo va la cinta de actividad, que mide otro tanto. */
+  padding-bottom: 3.25rem;
 }
-/* El titular de la portada, un poco más pequeño que los demás: a partir de
-   769 px el logo va a su derecha, y con el tamaño de siempre la última palabra
-   se montaba en el hexágono. */
-@media (min-width: 769px) {
-  .titular-portada.display-xl:not(:lang(ur)) {
-    font-size: clamp(3.25rem, 7vw, 5.75rem);
+.portada-sitio {
+  width: min(58vw, 27svh, 24rem);
+  min-width: 10rem;
+  position: relative;
+  aspect-ratio: 1;
+  margin: 0 auto 0.75rem;
+}
+/* Gruesas, para que con volumen se sigan leyendo de lejos. Mientras no llega el
+   3D —o si no llega—, el canto dorado se lo da la sombra. */
+.titular-portada {
+  /* La máscara que las apaga una a una recorta por la caja: que quepan los rabos. */
+  margin: 0.55rem -0.1em 0;
+  padding: 0.08em 0.1em 0.24em;
+  font-family: 'Rubik', 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  font-size: min(11.1vw, 5.25rem);
+  font-weight: 900;
+  line-height: 0.99;
+  letter-spacing: -0.022em;
+  color: #fbf4e6;
+  text-shadow: 0 0.012em 0 #d98a12, 0 0.024em 0 #b8720d, 0 0.036em 0 #8e5508, 0 0.09em 0.18em rgb(0 0 0 / 0.6);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.titular-portada > [data-oro] {
+  color: #f2a41f;
+  text-shadow: 0 0.012em 0 #a86410, 0 0.024em 0 #8e4e06, 0 0.036em 0 #6b3a04, 0 0.09em 0.18em rgb(0 0 0 / 0.6);
+}
+/* «trabalham aqui.» y «الذكاء الاصطناعي،» son las líneas más largas de todas. */
+:lang(pt) .titular-portada {
+  font-size: min(10.5vw, 5.25rem);
+}
+:lang(ar) .titular-portada {
+  font-size: min(10.4vw, 5.25rem);
+  line-height: 1.16;
+  letter-spacing: 0;
+}
+:lang(hi) .titular-portada {
+  font-family: 'Baloo 2', 'Noto Sans Devanagari', system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: 0;
+}
+:lang(bn) .titular-portada {
+  font-family: 'Baloo Da 2', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: 0;
+}
+:lang(zh) .titular-portada {
+  font-family: 'Rubik', 'Noto Sans SC', system-ui, sans-serif;
+  line-height: 1.12;
+  letter-spacing: 0;
+}
+/* El Nastaliq es mucho más alto que las demás letras. */
+:lang(ur) .titular-portada {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, sans-serif;
+  font-size: min(8.2vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.75;
+  letter-spacing: 0;
+}
+/* Por encima del dibujo de reserva, que es más grande que su hueco. */
+.portada-texto {
+  position: relative;
+}
+.portada-texto .hero-sub {
+  margin-top: 0.4rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.portada-texto .hero-ctas {
+  margin-top: 1.35rem;
+}
+.portada-texto .hero-trust {
+  margin-top: 1.35rem;
+}
+@media (min-width: 640px) {
+  .portada-texto .hero-sub {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+}
+/* Con sitio a lo ancho: el texto a un lado y el logo al otro. */
+@media (min-width: 1024px), (min-width: 700px) and (orientation: landscape) {
+  .portada-cuerpo {
+    padding-top: 2.5rem;
+  }
+  .portada-sitio {
+    position: absolute;
+    top: 48%;
+    inset-inline-end: max(2rem, calc((100vw - 1280px) / 2 - 13rem));
+    width: min(39vw, 66svh, 42rem);
+    margin: 0;
+    translate: 0 -50%;
+  }
+  .portada-texto {
+    width: max-content;
+    max-width: 100%;
+  }
+  .titular-portada {
+    white-space: nowrap;
+  }
+  .titular-portada {
+    margin-top: 0.9rem;
+    font-size: clamp(2.5rem, min(6.35vw, 13.5svh), 6.5rem);
+  }
+  :is(:lang(pt), :lang(ar)) .titular-portada {
+    font-size: clamp(2.4rem, min(6.1vw, 13svh), 6.2rem);
+  }
+  :lang(ur) .titular-portada {
+    font-size: clamp(2rem, min(4.1vw, 9svh), 4.25rem);
+  }
+  .portada-texto .hero-sub {
+    max-width: 31rem;
+    margin-top: 0.7rem;
+  }
+  .portada-texto .hero-ctas {
+    margin-top: 1.9rem;
+  }
+  .portada-texto .hero-trust {
+    margin-top: 1.9rem;
+  }
+}
+@media (min-width: 1280px) {
+  .portada-texto .hero-sub {
+    max-width: 36rem;
+  }
+}
+/* En pantallas bajas, primero lo importante: que el botón se vea sin bajar. */
+@media (max-height: 720px) and (max-width: 1023px) {
+  .portada .rotulo {
+    display: none;
+  }
+  .portada-sitio {
+    width: min(58vw, 25svh);
+    margin-bottom: 0.25rem;
+  }
+  .portada-texto .hero-sub {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .portada-texto .hero-ctas {
+    margin-top: 1rem;
+  }
+}
+/* El móvil tumbado. */
+@media (max-height: 500px) and (min-width: 700px) and (orientation: landscape) {
+  .portada-cuerpo {
+    padding-top: 0.25rem;
+  }
+  .portada-sitio {
+    top: calc((100svh - 4.5rem) / 2);
+    width: min(39vw, 74svh);
+  }
+  .titular-portada {
+    margin-top: 0;
+    font-size: min(5.4vw, 11svh);
+  }
+  :is(:lang(pt), :lang(ar)) .titular-portada {
+    font-size: min(5vw, 10.6svh);
+  }
+  :lang(ur) .titular-portada {
+    font-size: min(3.2vw, 6.4svh);
+  }
+  :is(:lang(hi), :lang(bn)) .titular-portada {
+    font-size: min(4.8vw, 9.6svh);
+  }
+  .portada-texto .hero-sub {
+    max-width: 28rem;
+    margin-top: 0;
+    font-size: 0.875rem;
+    line-height: 1.42;
+  }
+  .portada-texto .hero-ctas {
+    gap: 0.75rem;
+    margin-top: 0.625rem;
+  }
+  .portada-texto .hero-ctas .btn {
+    height: 2.75rem;
+    padding-inline: 1.25rem;
+    font-size: 0.9375rem;
   }
 }
 

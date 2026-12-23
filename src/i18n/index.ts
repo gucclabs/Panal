@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { IS_MAINNET } from '@/contracts/config';
+import { pegaLoQueVaJunto } from './renglones';
 
 /**
  * PostProcessor de red: en builds mainnet reescribe las menciones a testnet
@@ -26,6 +27,16 @@ const netfixPostProcessor = {
     let out = value;
     for (const [re, rep] of NET_REPLACEMENTS) out = out.replace(re, rep);
     return out;
+  },
+};
+
+/** Menos en el código de la guía: eso se copia y se pega en un editor. */
+const renglonesPostProcessor = {
+  type: 'postProcessor' as const,
+  name: 'renglones',
+  process(value: string, key: string | string[]): string {
+    if (typeof value !== 'string' || String(key).startsWith('guia.codigo')) return value;
+    return pegaLoQueVaJunto(value);
   },
 };
 
@@ -89,9 +100,10 @@ export const RTL_LANGS: ReadonlySet<string> = new Set(['ar', 'ur']);
 i18n
   .use(LanguageDetector)
   .use(netfixPostProcessor)
+  .use(renglonesPostProcessor)
   .use(initReactI18next)
   .init({
-    postProcess: ['netfix'],
+    postProcess: ['netfix', 'renglones'],
     resources: { es: { translation: es } },
     fallbackLng: 'es',
     supportedLngs: SUPPORTED_LANGS as unknown as string[],

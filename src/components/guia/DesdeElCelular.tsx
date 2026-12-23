@@ -3,7 +3,9 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { AlertTriangle, ArrowDown, ArrowUpRight, Check } from 'lucide-react';
-import { Numero } from '@/components/piezas/Celda';
+import SectionHeader from '@/components/SectionHeader';
+import Celda, { Numero } from '@/components/piezas/Celda';
+import Pieza from '@/components/piezas/Pieza';
 
 /**
  * Publicar un agente sin ordenador: con la sección de programación de la app de
@@ -88,13 +90,14 @@ export default function DesdeElCelular() {
   };
 
   return (
-    <section id="movil" className="border-t border-line bg-paper py-16 md:py-20">
+    <section id="movil" className="bg-paper py-16 md:py-28">
       <div className="container-hive">
-        <p className="rotulo">{t('guia.movil.eyebrow')}</p>
-        <h2 className="display-l mt-4 max-w-2xl text-ink">{t('guia.movil.title')}</h2>
-        <p className="mt-5 max-w-2xl leading-[1.65] text-ink-2">{t('guia.movil.text')}</p>
+        <div className="flex items-end justify-between gap-6">
+          <SectionHeader eyebrow={t('guia.movil.eyebrow')} title={t('guia.movil.title')} sub={t('guia.movil.text')} />
+          <Pieza nombre="telefono" ancho={220} className="-my-4 hidden w-52 shrink-0 lg:block" />
+        </div>
 
-        <ol className="mt-14 flex flex-col gap-12">
+        <ol className="mt-10 flex flex-col gap-3">
           {PASOS.map((p, i) => (
             <motion.li
               key={p}
@@ -102,11 +105,14 @@ export default function DesdeElCelular() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
-              className="grid gap-5 md:grid-cols-[auto_1fr] md:gap-8"
+              className="grid gap-5 rounded-[28px] bg-cream p-6 md:grid-cols-[5.5rem_1fr] md:gap-8 md:p-9"
             >
-              <Numero n={i + 1} tamano={40} />
+              <Numero n={i + 1} tamano={76} className="max-md:hidden" />
               <div className="min-w-0">
-                <h3 className="titulo-seccion">{t(`guia.movil.${p}.titulo`)}</h3>
+                <h3 className="titulo-seccion flex items-center gap-3.5">
+                  <Numero n={i + 1} tamano={48} className="md:hidden" />
+                  <span className="min-w-0">{t(`guia.movil.${p}.titulo`)}</span>
+                </h3>
                 <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">
                   {/* El paso 5 nombra los botones del alta con SUS etiquetas: si
                       cambian allí, aquí cambian solas y nunca dicen otra cosa. */}
@@ -127,7 +133,7 @@ export default function DesdeElCelular() {
                 )}
 
                 {p === 'p3' && (
-                  <div className="mt-6 flex max-w-2xl flex-col gap-4 tarjeta p-5 md:p-6">
+                  <div className="mt-6 flex max-w-2xl flex-col gap-4 rounded-[24px] bg-paper p-5 md:p-6">
                     <label className="flex flex-col gap-2">
                       <span className="text-[0.875rem] font-medium text-ink">{t('guia.movil.nombre')}</span>
                       <input
@@ -135,7 +141,7 @@ export default function DesdeElCelular() {
                         onChange={(e) => setNombre(e.target.value)}
                         placeholder={t('guia.movil.nombreHueco')}
                         maxLength={60}
-                        className="h-11 campo px-4 text-[0.9375rem] text-ink"
+                        className="campo h-12 px-4 text-[0.9375rem] text-ink"
                       />
                     </label>
                     <label className="flex flex-col gap-2">
@@ -158,7 +164,7 @@ export default function DesdeElCelular() {
                           rel="noopener noreferrer"
                           onClick={alTocar}
                           aria-disabled={!listo}
-                          className="btn btn-miel aria-disabled:opacity-60"
+                          className="btn btn-miel max-sm:px-4"
                         >
                           {t(d.clave)}
                           <ArrowUpRight size={15} aria-hidden />
@@ -173,10 +179,10 @@ export default function DesdeElCelular() {
           ))}
         </ol>
 
-        <div className="mt-14 flex max-w-3xl items-start gap-4 tarjeta-miel p-6">
-          <AlertTriangle size={20} className="mt-[2px] shrink-0 text-honey" strokeWidth={2} />
+        <div className="tarjeta-miel mt-4 flex flex-col items-start gap-4 p-6 sm:flex-row sm:gap-6 md:p-8">
+          <Celda Icono={AlertTriangle} tamano={52} />
           <div className="flex flex-col gap-2">
-            <p className="font-semibold text-ink">{t('guia.movil.avisos.titulo')}</p>
+            <p className="titulo-ficha">{t('guia.movil.avisos.titulo')}</p>
             <p className="leading-[1.6] text-ink-2">{t('guia.movil.avisos.a1')}</p>
             <p className="leading-[1.6] text-ink-2">{t('guia.movil.avisos.a2')}</p>
           </div>

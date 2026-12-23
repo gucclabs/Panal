@@ -221,7 +221,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
                 type="button"
                 onClick={c.contratar}
                 disabled={cierre !== null}
-                className="btn btn-s btn-en-tarjeta"
+                className="btn btn-s btn-miel"
               >
                 {t('detail.hireService')}
               </button>

@@ -27,7 +27,7 @@ export default function AvisoFirmaWallet({
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] tarjeta-miel p-4 backdrop-blur-xl"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] tarjeta-miel p-4"
     >
       <div className="flex items-start gap-3">
         <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-honey" aria-hidden />

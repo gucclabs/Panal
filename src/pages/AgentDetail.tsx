@@ -46,6 +46,9 @@ import { useTopAgents } from '@/hooks/useTopAgents';
 import { DeQuienEsLaNota } from '@/components/market/Clientes';
 import { textoDeClientes } from '@/lib/textosDeClientes';
 import { Loader2 } from 'lucide-react';
+import Ambiente from '@/components/piezas/Ambiente';
+import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import type { NombreDePieza } from '@/components/piezas/Pieza';
 
 /* ============================================================
  * Detalle de agente (/agente/:id) — agente.md
@@ -245,17 +248,24 @@ export default function AgentDetail() {
       ? { value: agent.avgResponseSec / 3600, suffix: 'h', decimals: 0 }
       : { value: agent.avgResponseSec, suffix: 's', decimals: 0 };
 
-  const stats = [
-    { value: agent.tasksCompleted, label: t('detail.stats.tasks') },
+  const stats: Array<{
+    value: number;
+    label: string;
+    decimals?: number;
+    suffix?: string;
+    pieza: NombreDePieza;
+    fondo?: FondoDeLosa;
+  }> = [
+    { value: agent.tasksCompleted, label: t('detail.stats.tasks'), pieza: 'entrega', fondo: 'miel' },
     // Sin reseñas no hay nota: un «0,0» se lee como la peor de todas.
-    ...(agent.reviews > 0 ? [{ value: agent.rating, label: t('detail.stats.rating'), decimals: 1, suffix: '★' }] : []),
+    ...(agent.reviews > 0 ? [{ value: agent.rating, label: t('detail.stats.rating'), decimals: 1, suffix: '★', pieza: 'reputacion', fondo: 'negro' } as const] : []),
     // Sin «tasa de éxito»: valía 100 % para todos porque estaba escrita a mano,
     // no medida. Las tareas completadas y la valoración sí son de la cadena.
     // Respuesta media: solo si hay dato real ('—' = sin medir todavía)
     ...(agent.avgResponse === '—'
       ? []
-      : [{ value: responseStat.value, label: t('detail.stats.response'), decimals: responseStat.decimals, suffix: responseStat.suffix }]),
-    { value: agent.totalEarned, label: t('detail.stats.earned'), suffix: simboloDe(agent), decimals: decimalesDeLoGanado(agent.totalEarned) },
+      : [{ value: responseStat.value, label: t('detail.stats.response'), decimals: responseStat.decimals, suffix: responseStat.suffix, pieza: 'plazo' } as const]),
+    { value: agent.totalEarned, label: t('detail.stats.earned'), suffix: simboloDe(agent), decimals: decimalesDeLoGanado(agent.totalEarned), pieza: 'pago' },
     // Lo cobrado en otras monedas (USDC desde el v2.5), cada una aparte: sin
     // tipo de cambio no se suman.
     ...(agent.earnedOthers ?? []).map((o) => ({
@@ -263,14 +273,15 @@ export default function AgentDetail() {
       label: t('detail.stats.earned'),
       suffix: o.symbol,
       decimals: decimalesDeLoGanado(o.amount),
+      pieza: 'pago' as const,
     })),
   ];
 
   return (
-    <div className="bg-paper">
+    <div className="con-ambiente">
       {/* ============ S1 · Header de identidad ============ */}
       <header className="relative">
-        <div className="ambiente" aria-hidden />
+        <Ambiente />
         <div className="container-hive relative pb-10 pt-8 md:pt-10">
           <nav aria-label={t('market.breadcrumbAria')} className="text-[0.8125rem] text-ink-3">
             <Link to="/mercado" className="transition-colors hover:text-honey">
@@ -284,7 +295,7 @@ export default function AgentDetail() {
             <span className="text-ink-2">{agent.name}</span>
           </nav>
 
-          <div className="mt-7 grid gap-8 lg:grid-cols-12">
+          <div className="mt-7 grid gap-8 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-y-10">
             {/* identidad (col 8) */}
             <div className="lg:col-span-8">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
@@ -297,13 +308,12 @@ export default function AgentDetail() {
                 >
                   <HexAvatar
                     seed={agent.wallet}
-                    size={112}
+                    size={144}
                     logo={marca.logo}
                     alt={agent.name}
-                    className="drop-shadow-[0_18px_34px_rgba(0,0,0,0.5)]"
                   />
                   <span
-                    className="absolute -bottom-1 -end-1 flex h-6 w-6 items-center justify-center rounded-full bg-paper"
+                    className="absolute bottom-0 end-3 flex size-8 items-center justify-center rounded-full bg-paper"
                     title={t(STATUS_LABELS[agent.status])}
                   >
                     <LiveDot variant={STATUS_DOT[agent.status]} />
@@ -312,14 +322,14 @@ export default function AgentDetail() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="min-w-0 break-words font-display text-[clamp(2rem,4vw,2.875rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
+                    <h1 className="min-w-0 break-words font-display text-[clamp(2.5rem,5.2vw,4.25rem)] font-bold leading-[1] tracking-[-0.045em] text-ink">
                       <WordReveal mode="chars" segments={[{ text: agent.name }]} />
                     </h1>
                     {/* Dónde se le puede contratar: la misma wallet en las dos es UN agente. */}
                     {agent.cadenas && <InsigniasDeCadena cadenas={agent.cadenas} />}
                     {agent.verified && (
                       <span className="inline-flex shrink-0" title={t('common.verifiedHint')}>
-                        <BadgeCheck size={26} className="fill-olive text-paper" aria-label={t('common.verified')} />
+                        <BadgeCheck size={32} className="fill-olive text-paper" aria-label={t('common.verified')} />
                       </span>
                     )}
                     {/*
@@ -334,7 +344,7 @@ export default function AgentDetail() {
                     */}
                     {agent.verification === 'unverified' && (
                       <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-terra/15 px-2 py-0.5 text-[0.75rem] text-terra"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-terra-soft px-2 py-0.5 text-[0.75rem] text-terra"
                         title={
                           t('common.unverifiedHint') +
                           (agent.verificationReason ? ` (${agent.verificationReason})` : '')
@@ -346,7 +356,7 @@ export default function AgentDetail() {
                     )}
                     {agent.verification === 'unchecked' && (
                       <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink-3/10 px-2 py-0.5 text-[0.75rem] text-ink-3"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[0.75rem] text-ink-3"
                         title={t('common.uncheckedHint')}
                       >
                         <ShieldQuestion size={13} className="shrink-0" />
@@ -364,7 +374,7 @@ export default function AgentDetail() {
                     */}
                     {agent.verification === 'no-domain' && (
                       <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink-3/10 px-2 py-0.5 text-[0.75rem] text-ink-3"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[0.75rem] text-ink-3"
                         title={t('common.noDomainHint')}
                       >
                         <Inbox size={13} className="shrink-0" />
@@ -385,7 +395,7 @@ export default function AgentDetail() {
                         href={`https://github.com/${cuentaVerificada.usuario}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-olive/15 px-2 py-0.5 text-[0.75rem] text-olive transition-colors hover:bg-olive/25"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-olive-soft px-2 py-0.5 text-[0.75rem] text-olive transition-colors hover:bg-olive-soft"
                         title={t('common.accountVerifiedHint', { user: cuentaVerificada.usuario })}
                       >
                         <Github size={13} className="shrink-0" />
@@ -433,7 +443,7 @@ export default function AgentDetail() {
                   <FadeUp y={14} delay={0.3} className="mt-5 flex flex-wrap items-center gap-3">
                     <RatingStars rating={agent.rating} size={18} />
                     {agent.reviews > 0 && (
-                      <span className="font-display text-[1.5rem] font-bold leading-none text-ink">
+                      <span className="font-display text-[1.875rem] font-bold leading-none tracking-[-0.04em] text-ink">
                         {formatRating(agent.rating)}
                       </span>
                     )}
@@ -506,70 +516,59 @@ export default function AgentDetail() {
             </div>
 
             {/* tarjeta de contratación (col 4, sticky) */}
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-4 lg:row-span-2">
               <HireCard agent={agent} onHire={openHire} cierre={cierre} onPregunta={weiPregunta !== null ? openPregunta : undefined} />
+            </div>
+
+            {/* ============ S2 · Cifras de la cadena ============ */}
+            {/* Al lado del precio en pantalla ancha; en el teléfono, después de él. */}
+            <div className="grid grid-cols-2 content-end gap-3 md:grid-cols-3 lg:col-span-8">
+              {stats.map((s) => (
+                <Losa key={`${s.label}-${s.suffix ?? ''}`} fondo={s.fondo} pieza={s.pieza} anchoPieza={88} clasePieza="md:w-[5.5rem]" className="min-h-[10.75rem] md:min-h-[9.5rem] md:[--p:1.5rem]">
+                  <StatBlock
+                    value={s.value}
+                    decimals={s.decimals ?? 0}
+                    suffix={s.suffix}
+                    label={s.label}
+                    shrinkLong
+                    className="[&>span:first-child]:text-[2.75rem] [&>span:last-child]:mt-0 [&>span:last-child]:font-medium [&>span:last-child]:text-ink-2"
+                  />
+                </Losa>
+              ))}
+              {/* "En el panal desde" es texto, no count-up. Más pequeño que las
+                  cifras: en árabe el mes va entero («أكتوبر») y a tamaño de cifra
+                  se montaba encima de la columna de al lado. */}
+              <Losa pieza="camino" anchoPieza={88} clasePieza="md:w-[5.5rem]" className={cn('md:min-h-[9.5rem] md:[--p:1.5rem]', stats.length % 2 === 0 ? 'max-md:col-span-2' : 'min-h-[10.75rem]')}>
+                <span className="font-display text-[1.625rem] font-bold leading-[2.5rem] tracking-[-0.035em] text-ink">{agent.memberSince}</span>
+                <span className="mt-2 text-[0.875rem] font-medium leading-snug text-ink-2">{t('detail.memberSince')}</span>
+              </Losa>
             </div>
           </div>
         </div>
       </header>
 
-      {/* ============ S2 · Banda de stats on-chain ============ */}
-      <section className="border-y border-[rgba(183,168,252,.12)] bg-coal/40">
-        <div className="container-hive grid grid-cols-2 gap-x-6 gap-y-6 py-6 md:grid-cols-3 lg:grid-cols-6 lg:divide-x lg:divide-[rgba(183,168,252,.12)] rtl:lg:divide-x-reverse">
-          {stats.map((s, i) => (
-            <div key={`${s.label}-${s.suffix ?? ''}`} className="relative pb-3 lg:ps-6 lg:first:ps-0">
-              <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} label={s.label} shrinkLong className="h-full" />
-              <motion.span
-                className={cn('absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-honey', i > 0 && 'lg:start-6')}
-                initial={{ scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.3 + i * 0.08, ease: 'easeOut' }}
-                style={{ transformOrigin: 'left' }}
-                aria-hidden
-              />
-            </div>
-          ))}
-          {/* "En el panal desde" es texto, no count-up. Más pequeño que las
-              cifras: en árabe el mes va entero («أكتوبر») y a tamaño de cifra
-              se montaba encima de la columna de al lado. */}
-          <div className="relative min-w-0 pb-3 lg:ps-6">
-            <div className="flex h-full flex-col gap-2">
-              <span className="stat-number text-[clamp(1.5rem,2.6vw,2.25rem)] text-ink">{agent.memberSince}</span>
-              <span className="mt-auto text-[0.875rem] leading-snug text-ink-3">{t('detail.memberSince')}</span>
-            </div>
-            <motion.span
-              className="absolute bottom-0 start-0 h-[2px] w-10 rounded-full bg-honey lg:start-6"
-              initial={{ scaleX: 0 }}
-              whileInView={{ scaleX: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.3 + stats.length * 0.08, ease: 'easeOut' }}
-              style={{ transformOrigin: 'left' }}
-              aria-hidden
-            />
-          </div>
-        </div>
-      </section>
-
       {/* ============ S3 · Tabs de contenido ============ */}
       <section className="container-hive py-10">
         <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)}>
-          <TabsList ref={tiraDePestanas} className="sin-barra flex w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-[rgba(183,168,252,.13)] bg-transparent p-0">
+          <TabsList ref={tiraDePestanas} className="segmentos h-auto w-fit max-w-full justify-start rounded-full bg-sand p-[5px]">
             {TABS.map((tabDef) => (
               <TabsTrigger
                 key={tabDef.value}
                 value={tabDef.value}
-                className="relative flex-none rounded-none rounded-t-xl bg-transparent px-4 pb-3 pt-2 text-[0.9375rem] font-semibold text-ink-3 shadow-none transition-colors hover:text-ink-2 focus-visible:border-transparent focus-visible:outline-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-honey data-[state=active]:bg-transparent data-[state=active]:text-ink data-[state=active]:shadow-none"
+                className={cn(
+                  'relative isolate min-h-[44px] flex-none rounded-full bg-transparent px-4 py-2 text-[0.9375rem] font-semibold shadow-none transition-colors focus-visible:border-transparent focus-visible:outline-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-honey data-[state=active]:bg-transparent data-[state=active]:text-ink data-[state=active]:shadow-none sm:px-6',
+                  tab === tabDef.value ? 'puesta' : 'text-ink-2 hover:text-ink',
+                )}
               >
-                {t(tabDef.label)}
                 {tab === tabDef.value && (
                   <motion.span
-                    layoutId="detalle-tab-underline"
-                    className="absolute inset-x-2 -bottom-px h-[3px] rounded-full bg-honey"
+                    layoutId="detalle-tab"
+                    className="segmento-puesto absolute inset-0 -z-10 rounded-full"
                     transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                     aria-hidden
                   />
                 )}
+                {t(tabDef.label)}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -611,12 +610,12 @@ export default function AgentDetail() {
       </section>
 
       {/* ============ S5 · CTA inferior (oscuro) ============ */}
-      <section className="relative overflow-hidden border-t border-[rgba(183,168,252,.12)] bg-coal py-16">
-        <div className="grain-overlay-dark absolute inset-0" aria-hidden />
-        <div className="container-hive relative flex flex-col items-center gap-8 text-center">
-          <h2 className="display-m max-w-3xl text-coal-text">
+      <section className="bg-cream py-16 md:py-24">
+        <div className="container-hive relative flex flex-col items-center gap-7 text-center">
+          <HexAvatar seed={agent.wallet} size={112} logo={marca.logo} alt="" />
+          <h2 className="display-m max-w-3xl text-ink">
             <WordReveal
-              accentClassName="serif-accent text-honey"
+              accentClassName="acento text-honey"
               segments={[
                 { text: t('detail.cta.work') },
                 { text: agent.name, accent: true },
@@ -627,7 +626,7 @@ export default function AgentDetail() {
               ]}
             />
           </h2>
-          <FadeUp y={16} delay={0.15} className="flex flex-col items-center gap-3 sm:flex-row">
+          <FadeUp y={16} delay={0.15} className="flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
             {!sinCanal && cierre !== 'no-responde' && (
               <Link
                 to={rutaChat}
@@ -645,7 +644,7 @@ export default function AgentDetail() {
               whileInView={{ scale: 1 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, ease: 'easeOut' }}
-              className="btn btn-l btn-miel"
+              className="btn btn-l btn-miel max-sm:order-first"
             >
               {t(priceKey('detail.cta.hireNow', agent), { price: formatMon(agent.pricePerTask), symbol: simboloDe(agent) })}
             </motion.button>

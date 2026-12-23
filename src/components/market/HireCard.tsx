@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bookmark, Check, PlugZap, Share2, Shield, MessageCircle } from 'lucide-react';
+import { Bookmark, Check, PlugZap, Share2, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -14,6 +15,7 @@ import { useIndexAgents } from '@/lib/indexer';
 import { canalDe, isOnchainAgent, priceKey, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
+import Pieza from '@/components/piezas/Pieza';
 
 export interface HireCardProps {
   agent: Agent;
@@ -63,120 +65,124 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       initial={{ opacity: 0, x: 40 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="tarjeta p-6 lg:sticky lg:top-24 lg:max-xl:p-5"
+      className="tarjeta overflow-hidden lg:sticky lg:top-24"
     >
-      <p className="text-[0.875rem] text-ink-3">{t('filters.pricePerTask')}</p>
-      <div className="mt-2 flex items-baseline gap-3">
-        <span className="font-display text-[2rem] font-bold leading-none tracking-[-0.02em] text-ink">
-          {formatMon(agent.pricePerTask)} {simboloDe(agent)}
-        </span>
-      </div>
-      {isOnchainAgent(agent) && (
-        <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} className="mt-1.5 block text-[0.8125rem]" />
-      )}
-      <OtrasMonedas agent={agent} variante="chips" className="mt-3" />
-
-      {stats && (
-        <p className="mt-4 text-[0.8125rem] leading-relaxed text-ink-2">
-          {t('hireCard.completedTasks', { count: formatInt(stats.completed) })}
+      {/* Lo que cuesta, en su bloque negro: lo primero que se ve de la ficha. */}
+      <div className="sobre-negro p-6 lg:max-xl:p-5">
+        <p className="text-[0.9375rem] font-medium text-ink-2">{t('filters.pricePerTask')}</p>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-display font-bold leading-none tracking-[-0.045em] text-ink">
+          <span className="text-[3.5rem] lg:max-xl:text-[2.75rem]">{formatMon(agent.pricePerTask)}</span>
+          <span className="text-[1.5rem]">{simboloDe(agent)}</span>
         </p>
-      )}
+        {isOnchainAgent(agent) && (
+          <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} className="mt-2 block text-[0.875rem]" />
+        )}
+        <OtrasMonedas agent={agent} variante="chips" className="mt-3" />
 
-      <button
-        type="button"
-        onClick={onHire}
-        disabled={cierre !== null}
-        className="btn btn-l btn-miel mt-5 w-full lg:max-xl:px-3 lg:max-xl:text-[0.875rem]"
-      >
-        {t(priceKey('detail.cta.hireNow', agent), { price: formatMon(agent.pricePerTask), symbol: simboloDe(agent) })}
-      </button>
-
-      {cierre && (
-        <p className="mt-2.5 flex items-start gap-2 text-[0.8125rem] leading-[1.5] text-ink-2">
-          <PlugZap size={15} className="mt-0.5 shrink-0 text-terra" aria-hidden />
-          {t(TEXTO_CIERRE[cierre])}
-        </p>
-      )}
-      {/* Una persona no contesta un chat al momento —su buzón no lo atiende—:
-          lo suyo es una pregunta pagada, con plazo, que se devuelve si no
-          contesta. */}
-      {onPregunta && isOnchainAgent(agent) && agent.pregunta && cierre === null && (
-        <button
-          type="button"
-          onClick={onPregunta}
-          className="btn btn-linea mt-2.5 w-full"
-        >
-          <MessageCircle size={15} aria-hidden />
-          {t('pregunta.boton', { price: agent.pregunta, symbol: simboloDe(agent) })}
-        </button>
-      )}
-      {!sinCanal && cierre !== 'no-responde' && agent.type !== 'humano' && (
-        /* Preguntar antes de encargar. Cuesta céntimos y responde al momento;
-           encargar bloquea el pago y da entrega verificable. Lo normal es lo
-           primero y luego, si merece la pena, lo segundo. Sin endpoint —o si
-           no contesta— no hay ninguna de las dos: el chat se le pide a esa
-           misma URL. En pausa sí puede contestar mensajes sueltos. */
-        <Link
-          to={`/chat/${agent.id}`}
-          className="btn btn-linea mt-2.5 w-full"
-        >
-          <MessageCircle size={15} aria-hidden />
-          {t('chat.talkTo', { name: agent.name })}
-        </Link>
-      )}
-
-      {/* estado de wallet */}
-      <div className="mt-3 flex justify-center">
-        {connected ? (
-          <span className="inline-flex items-center gap-2 text-[0.8125rem] text-ink-2">
-            <LiveDot variant="olive" ping={false} />
-            {t('hireCard.connected', { address: addressShort })}
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={connect}
-            disabled={connecting}
-            className="enlace min-h-[32px] text-[0.8125rem] disabled:opacity-50"
-          >
-            {connecting ? t('hireCard.connecting') : t('hireCard.connectPrompt')}
-          </button>
+        {stats && (
+          <p className="mt-4 text-[0.875rem] font-medium leading-relaxed text-ink-2">
+            {t('hireCard.completedTasks', { count: formatInt(stats.completed) })}
+          </p>
         )}
       </div>
 
-      <div className="mt-4 flex gap-2">
+            <div className="p-6 lg:max-xl:p-5">
         <button
           type="button"
-          onClick={() => setSaved((s) => !s)}
-          aria-pressed={saved}
-          className={cn(
-            'btn btn-s flex-1 border',
-            saved ? 'opcion-puesta' : 'opcion',
-          )}
+          onClick={onHire}
+          disabled={cierre !== null}
+          className="btn btn-l btn-miel w-full lg:max-xl:px-3 lg:max-xl:text-[0.875rem]"
         >
-          <Bookmark size={14} className={cn(saved && 'fill-honey text-honey')} aria-hidden />
-          {saved ? t('hireCard.saved') : t('hireCard.save')}
+          {t(priceKey('detail.cta.hireNow', agent), { price: formatMon(agent.pricePerTask), symbol: simboloDe(agent) })}
         </button>
-        <button
-          type="button"
-          onClick={share}
-          className="btn btn-s btn-linea flex-1"
-        >
-          <Share2 size={14} aria-hidden />
-          {t('hireCard.share')}
-        </button>
-      </div>
 
-      <p className="con-icono mt-5 gap-2 border-t border-[rgba(183,168,252,.12)] pt-4 text-[0.8125rem] leading-[1.5] text-ink-2">
-        <Shield size={15} className="text-honey" aria-hidden />
-        {t('hireCard.escrowNote')}
-      </p>
+        {cierre && (
+          <p className="mt-2.5 flex items-start gap-2 text-[0.8125rem] leading-[1.5] text-ink-2">
+            <PlugZap size={15} className="mt-0.5 shrink-0 text-terra" aria-hidden />
+            {t(TEXTO_CIERRE[cierre])}
+          </p>
+        )}
+        {/* Una persona no contesta un chat al momento —su buzón no lo atiende—:
+            lo suyo es una pregunta pagada, con plazo, que se devuelve si no
+            contesta. */}
+        {onPregunta && isOnchainAgent(agent) && agent.pregunta && cierre === null && (
+          <button
+            type="button"
+            onClick={onPregunta}
+            className="btn btn-linea mt-2.5 w-full"
+          >
+            <MessageCircle size={15} aria-hidden />
+            {t('pregunta.boton', { price: agent.pregunta, symbol: simboloDe(agent) })}
+          </button>
+        )}
+        {!sinCanal && cierre !== 'no-responde' && agent.type !== 'humano' && (
+          /* Preguntar antes de encargar. Cuesta céntimos y responde al momento;
+             encargar bloquea el pago y da entrega verificable. Lo normal es lo
+             primero y luego, si merece la pena, lo segundo. Sin endpoint —o si
+             no contesta— no hay ninguna de las dos: el chat se le pide a esa
+             misma URL. En pausa sí puede contestar mensajes sueltos. */
+          <Link
+            to={`/chat/${agent.id}`}
+            className="btn btn-linea mt-2.5 w-full"
+          >
+            <MessageCircle size={15} aria-hidden />
+            {t('chat.talkTo', { name: agent.name })}
+          </Link>
+        )}
+
+        {/* estado de wallet */}
+        <div className="mt-3 flex justify-center">
+          {connected ? (
+            <span className="inline-flex items-center gap-2 text-[0.8125rem] text-ink-2">
+              <LiveDot variant="olive" ping={false} />
+              {t('hireCard.connected', { address: addressShort })}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={connect}
+              disabled={connecting}
+              className="enlace min-h-[32px] text-[0.8125rem] disabled:opacity-50"
+            >
+              {connecting ? t('hireCard.connecting') : t('hireCard.connectPrompt')}
+            </button>
+          )}
+        </div>
+
+        <div className="mt-5 flex gap-2">
+          <button
+            type="button"
+            onClick={() => setSaved((s) => !s)}
+            aria-pressed={saved}
+            className={cn(
+              'btn btn-s flex-1',
+              saved ? 'btn-oro' : 'btn-linea',
+            )}
+          >
+            <Bookmark size={14} className={cn(saved && 'fill-current')} aria-hidden />
+            {saved ? t('hireCard.saved') : t('hireCard.save')}
+          </button>
+          <button
+            type="button"
+            onClick={share}
+            className="btn btn-s btn-linea flex-1"
+          >
+            <Share2 size={14} aria-hidden />
+            {t('hireCard.share')}
+          </button>
+        </div>
+
+        <div className="mt-5 flex items-center gap-3">
+          <Pieza nombre="garantia" ancho={72} urgente className="-ms-1 w-[4.5rem] shrink-0" />
+          <p className="text-[0.875rem] font-medium leading-[1.45] text-ink">{t('hireCard.escrowNote')}</p>
+        </div>
+      </div>
     </motion.aside>
   );
 }
 
 /**
- * Barra fija inferior en móvil (agente.md Notas): h-16, blur, precio + CTA.
+ * Barra fija inferior en móvil (agente.md Notas): precio + CTA.
  * Visible tras 300px de scroll, slide-up .3s.
  */
 export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardProps) {
@@ -186,13 +192,18 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
   const cierre = cierreDado !== undefined ? cierreDado : cierreDe(agent);
 
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 300);
+    const onScroll = () => {
+      // Al final del todo se aparta: si no, tapa la última línea del pie.
+      const alFinal = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 64;
+      setVisible(window.scrollY > 300 && !alFinal);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  return (
+  // Fuera de la página: dentro, el pie le pasaba por encima.
+  return createPortal(
     <AnimatePresence>
       {visible && (
         <motion.div
@@ -200,16 +211,19 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 64, opacity: 0 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-between gap-4 border-t border-[rgba(183,168,252,.16)] bg-paper/95 px-4 backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex min-h-[4.5rem] items-center justify-between gap-3 border-t-2 border-line bg-cream px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden"
         >
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-display text-[1.125rem] font-bold text-ink">{formatMon(agent.pricePerTask)}</span>
-            <span className="text-[0.75rem] text-ink-3">
-              {t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
-            </span>
+          {/* El precio, y debajo lo que vale: en una sola línea empujaba el botón fuera de la pantalla. */}
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="font-display text-[1.5rem] font-bold leading-none tracking-[-0.04em] text-ink">{formatMon(agent.pricePerTask)}</span>
+              <span className="text-[0.75rem] text-ink-3">
+                {t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
+              </span>
+            </p>
             {isOnchainAgent(agent) && <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} />}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {!sinCanal && cierre !== 'no-responde' && agent.type !== 'humano' && (
               <Link
                 to={`/chat/${agent.id}`}
@@ -231,6 +245,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
           </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

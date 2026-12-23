@@ -4,6 +4,8 @@ const COLORS = {
   olive: 'bg-olive',
   honey: 'bg-honey',
   ink: 'bg-ink-3',
+  /** Sobre una superficie clara, donde el verde y la miel no se ven. */
+  tinta: 'bg-ink',
   terra: 'bg-terra',
   monad: 'bg-monad',
 } as const;

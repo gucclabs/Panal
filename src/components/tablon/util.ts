@@ -20,6 +20,8 @@ import { EstadoTablon, type EncargoConReglas } from '@panal/sdk';
 export const BOTON = 'btn btn-s';
 export const BOTON_MIEL = cn(BOTON, 'btn-miel');
 export const BOTON_LINEA = cn(BOTON, 'btn-linea');
+/** El de ver lo entregado: verde, como «Ver resultado» en el panel. */
+export const BOTON_ENTREGA = cn(BOTON, 'btn-lechuga');
 export const BOTON_PELIGRO = cn(BOTON, 'btn-peligro-linea');
 
 export const CAMPO = 'campo w-full px-4 py-2.5 text-[0.9375rem] text-ink';

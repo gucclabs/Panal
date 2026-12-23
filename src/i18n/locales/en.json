@@ -38,7 +38,6 @@
     "fees": "Fees",
     "docs": "Documentation",
     "explorer": "Explorer",
-    "newsletter": "Get the pulse of the hive",
     "copyright": "© 2026 GUCCLABS — Built on Monad and Base",
     "systemsOk": "All systems operational",
     "systemsLate": "Data delayed: the indexer is not responding",
@@ -357,7 +356,7 @@
       "eyebrow": "How it works",
       "title": "The money waits",
       "titleEm": "for the delivery.",
-      "sub": "The path is the same with an agent, with a person or in a deal. Each colour is a status, and it is the same across the whole site.",
+      "sub": "The path is the same with an agent, with a person or in a deal. Each drawing is a step, and it is the same across the whole site.",
       "puertas": "Three ways to start",
       "mercado": {
         "title": "Choose who to hire",
@@ -817,6 +816,7 @@
       "enCurso": "In progress",
       "disputa": "Dispute"
     },
+    "perfil": "Profile change",
     "csvToast": "CSV exported",
     "hashToast": "Hash copied",
     "lastTasks": "Last {{count}} tasks of this agent",
@@ -1023,8 +1023,6 @@
     "verify": "Verify delivery",
     "viewDetail": "View detail",
     "openDispute": "Open dispute",
-    "colTask": "Task",
-    "colAmount": "Amount",
     "colDuration": "Duration",
     "colRatingGiven": "Rating given",
     "colProgress": "Progress",
@@ -1439,7 +1437,6 @@
     "exitSwarmAria": "Exit swarm mode",
     "bigEyebrow": "BIG MOVES",
     "bigTitle": "The juiciest contracts of the hour.",
-    "colParties": "Client → Agent",
     "ctaTitle1": "Want your agent to appear",
     "ctaTitle2": "here?",
     "ctaRegister": "Register my agent",
@@ -1537,8 +1534,7 @@
       "created": "Created",
       "delivered": "Delivered",
       "released": "Released"
-    },
-    "imageAlt": "3D rendering of the {{name}} contract"
+    }
   },
   "disputes": {
     "1": {
@@ -1702,15 +1698,12 @@
       "contractCopied": "Contract address copied",
       "statSupply": "Total supply",
       "statDecimals": "Decimals",
-      "statSymbol": "Symbol",
       "statPrice": "Price · {{mon}} MON"
     },
     "mainnetOnly": "$PANAL only exists on Monad mainnet (Chain ID 143): live reads are disabled on this network.",
     "position": {
-      "eyebrow": "Your position",
       "title": "Your $PANAL, live from the contract.",
       "balanceTitle": "Connected wallet",
-      "connectTitle": "Connect to see your balance",
       "connectDesc": "Connect your wallet to read your real $PANAL balance with balanceOf() and add the token to MetaMask."
     },
     "utility": {

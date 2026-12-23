@@ -13,6 +13,7 @@ import { Hexagon } from 'lucide-react';
 import { BASE_ENABLED, CADENA_PRINCIPAL, EXPLORER_ADDRESS, EXPLORER_HOME, IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
 import { BASE_MAINNET, CADENA_BASE } from '@panal/sdk';
 import { InsigniaDeCadena } from '@/components/Cadenas';
+import { cn } from '@/lib/utils';
 
 /** Los contratos de Panal en Base, con los mismos nombres que los de Monad. */
 const CONTRATOS_BASE: ReadonlyArray<readonly [string, string]> = [
@@ -76,7 +77,7 @@ const COLUMNS: Array<{ title: string; links: Array<{ label: string; to?: string;
   },
 ];
 
-/** Footer global (design.md §5): fondo coal, honeycomb sutil, contratos, status. */
+/** El pie de la web: la marca en grande, los enlaces y los contratos en losas, y el estado. */
 export default function Footer() {
   const { t } = useTranslation();
   /*
@@ -90,151 +91,114 @@ export default function Footer() {
   const ahora = useAhora();
   const alDia = stats !== null && ahora - Date.parse(stats.updatedAt) < 5 * 60_000;
 
+  const enlace = 'w-fit text-[0.9375rem] leading-snug text-ink-2 transition-colors hover:text-honey';
+
   return (
     // `overflow-anchor`: si el pie está a la vista mientras carga la página, el
     // navegador lo seguía al llegar el contenido y la página se bajaba sola.
-    <footer className="relative overflow-hidden border-t border-coal-line bg-coal text-coal-text [overflow-anchor:none]">
-      {/* patrón honeycomb sutil + halo de miel */}
-      <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-      <div className="glow-honey-soft left-[-8%] top-[-30%] h-[420px] w-[520px]" aria-hidden />
-
-      <div className="container-hive relative flex flex-col gap-10 py-14 md:py-16">
-        {/* Fila superior: wordmark + newsletter */}
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-col gap-5">
-            <Link to="/" className="flex items-center gap-4" aria-label={t('nav.homeAria')}>
-              {/* El logo de verdad, el mismo archivo que la barra de arriba: aquí
-                  había otro dibujado a mano, con el borde de miel y el hexágono
-                  de dentro centrado y más grande, que no es el de Panal. */}
-              <img src="/logo.svg" alt="" className="h-10 w-10" />
-              <span className="font-display font-bold tracking-[-0.02em] text-coal-text" style={{ fontSize: 'clamp(2rem, 4vw, 2.75rem)', lineHeight: 1 }}>
-                Panal
-              </span>
-            </Link>
-            <SocialIcons />
-            {IS_MAINNET && (
-              <a
-                href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-s btn-miel-suave w-fit"
-              >
-                <Hexagon size={12} className="fill-honey text-honey" aria-hidden />
-                {/* Iba escrito en español en los diez idiomas; y en árabe y urdu el
-                    «$» saltaba al otro lado de PANAL sin el `dir`. */}
-                <span dir="ltr">$PANAL</span> · {t('footer.tokenOficial')}
-              </a>
-            )}
-          </div>
-          {/* Aquí había un boletín que no existía: el formulario borraba el
-              correo y decía «Recibirás el pulso del panal» sin guardarlo en
-              ninguna parte. El pulso del panal es el feed en vivo, y ese sí
-              existe. */}
-          <div className="flex w-full max-w-md flex-col gap-3">
-            <p className="text-[0.875rem] font-medium text-coal-mute">{t('footer.newsletter')}</p>
-            <Link
-              to="/en-vivo"
-              className="group btn btn-linea w-fit"
-            >
-              {t('home.live.cta')}
-              <ArrowRight size={15} className="rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
-            </Link>
+    <footer className="relative overflow-hidden bg-coal text-coal-text [overflow-anchor:none]">
+      <div className="container-hive relative flex flex-col gap-3 pb-8 pt-14 md:pb-10 md:pt-24">
+        {/* La marca, grande, y las dos salidas de siempre. */}
+        <div className="mb-7 flex flex-col gap-8 md:mb-10 lg:flex-row lg:items-end lg:justify-between">
+          <Link to="/" className="flex w-fit items-center gap-[0.22em] text-[clamp(4rem,11vw,8.5rem)]" aria-label={t('nav.homeAria')}>
+            {/* El logo de verdad, el mismo archivo que la barra de arriba. */}
+            <img src="/logo.svg" alt="" className="size-[0.86em]" />
+            <span className="font-display font-bold leading-[0.9] tracking-[-0.06em] text-ink">Panal</span>
+          </Link>
+          <div className="flex flex-col gap-4 lg:items-end">
+            <SocialIcons className="flex-wrap" />
+            {/* Aquí había un boletín que no existía: el formulario borraba el
+                correo y decía «Recibirás el pulso del panal» sin guardarlo en
+                ninguna parte. El pulso del panal es el feed en vivo, y ese sí
+                existe. */}
+            <div className="flex flex-wrap gap-2.5">
+              {IS_MAINNET && (
+                <a href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)} target="_blank" rel="noopener noreferrer" className="btn btn-linea">
+                  <Hexagon size={14} className="fill-honey text-honey" aria-hidden />
+                  <span>
+                    {/* En árabe y urdu el «$» saltaba al otro lado de PANAL sin el `dir`. */}
+                    <span dir="ltr">$PANAL</span> · {t('footer.tokenOficial')}
+                  </span>
+                </a>
+              )}
+              <Link to="/en-vivo" className="btn btn-miel group">
+                {t('home.live.cta')}
+                <ArrowRight size={17} strokeWidth={2.2} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" aria-hidden />
+              </Link>
+            </div>
           </div>
         </div>
 
-        {/* 4 columnas de links */}
-        <div className="grid grid-cols-2 gap-8 border-t border-coal-line pt-10 md:grid-cols-4">
+        {/* Los enlaces, en cuatro losas */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {COLUMNS.map((col) => (
-            <div key={col.title} className="flex flex-col gap-2.5">
-              <p className="mb-1 text-[0.875rem] font-semibold text-coal-text">{t(col.title)}</p>
+            <div key={col.title} className="flex min-w-0 flex-col gap-3 rounded-[24px] bg-cream p-5 max-[379px]:p-4 md:p-6">
+              <p className="titulo-ficha mb-1 max-[379px]:text-[1rem]">{t(col.title)}</p>
               {col.title === 'footer.community' &&
                 SOCIALS.map((s) => (
-                  <a
-                    key={s.id}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[0.875rem] text-coal-mute transition-colors hover:text-ink"
-                  >
+                  <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" className={enlace}>
                     {s.label}
                   </a>
                 ))}
               {col.links.map((link) =>
                 link.href ? (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[0.875rem] text-coal-mute transition-colors hover:text-ink"
-                  >
+                  <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className={enlace}>
                     {t(link.label)}
                   </a>
                 ) : link.to ? (
-                  <Link
-                    key={link.label}
-                    to={link.to}
-                    className="text-[0.875rem] text-coal-mute transition-colors hover:text-ink"
-                  >
+                  <Link key={link.label} to={link.to} className={enlace}>
                     {t(link.label)}
                   </Link>
-                ) : (
-                  // Sin destino no se pinta como enlace: antes «Monad», «Explorador» y
-                  // «Prensa» tenían cursor de mano y no llevaban a ninguna parte.
-                  <span key={link.label} className="text-[0.875rem] text-coal-text/80">
-                    {t(link.label)}
-                  </span>
-                ),
+                ) : null,
               )}
             </div>
           ))}
         </div>
 
-        {/* Bloque de contratos: los de Monad, la principal, y debajo los de
-            Base, la segunda. Cada fila con su insignia: la misma dirección de
-            un contrato no es la misma en las dos redes. */}
-        <div className="flex flex-col gap-4 border-t border-coal-line pt-8">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            {BASE_ENABLED && <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />}
-            {CONTRACTS.map((c) => (
-              <span key={c.id} className="inline-flex items-center gap-2 font-mono text-[12px] text-coal-mute">
-                {c.name}
-                <TxHash hash={c.address} className="text-coal-text/80 hover:text-honey" />
-              </span>
-            ))}
-          </div>
-          {BASE_ENABLED && (
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <InsigniaDeCadena cadena={CADENA_BASE} />
-              {CONTRATOS_BASE.map(([nombre, direccion]) => (
-                <span key={nombre} className="inline-flex items-center gap-2 font-mono text-[12px] text-coal-mute">
-                  {nombre}
-                  <TxHash hash={direccion} className="text-coal-text/80 hover:text-honey" />
-                </span>
-              ))}
-            </div>
-          )}
+        {/* Los contratos: los de Monad, la principal, y al lado los de Base, la
+            segunda. Cada losa con su insignia: la misma dirección de un contrato
+            no es la misma en las dos redes. */}
+        <div className="grid gap-3 lg:grid-cols-2">
+          <ContratosDe cadena={CADENA_PRINCIPAL} lista={CONTRACTS.map((c) => [c.name, c.address] as const)} />
+          {BASE_ENABLED && <ContratosDe cadena={CADENA_BASE} lista={CONTRATOS_BASE} />}
         </div>
 
         {/* Fila inferior */}
-        <div className="flex flex-col items-start justify-between gap-4 border-t border-coal-line pt-8 md:flex-row md:items-center">
+        <div className="mt-6 flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
           {/* Panal es de GUCCLABS: su marca va junto al ©. El pie es siempre
               oscuro, así que basta la versión clara del logo. */}
-          <p className="flex items-center gap-2.5 text-[0.8125rem] text-coal-mute">
+          <p className="flex items-center gap-2.5 text-[0.875rem] text-ink-2">
             <img src={marcaGucclabs} alt="GUCCLABS" width={22} height={22} className="h-[22px] w-[22px] shrink-0" />
             {t('footer.copyright')}
           </p>
-          <div className="flex items-center gap-6">
-            <LanguageSwitcher className="border-coal-line bg-coal-2 text-coal-text hover:border-honey/60" />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {!loading && (
-              <span className="flex items-center gap-2 text-[0.8125rem] text-coal-mute">
+              <span className="flex items-center gap-2 text-[0.875rem] text-ink-2">
                 <LiveDot variant={alDia ? 'olive' : 'honey'} ping={alDia} />
                 {t(alDia ? 'footer.systemsOk' : 'footer.systemsLate')}
               </span>
             )}
+            <LanguageSwitcher />
           </div>
         </div>
       </div>
     </footer>
+  );
+}
+
+/** Los contratos de una red, con su dirección para copiar. */
+function ContratosDe({ cadena, lista }: { cadena: number; lista: ReadonlyArray<readonly [string, string]> }) {
+  return (
+    <div className="min-w-0 rounded-[24px] bg-cream p-5 md:p-6">
+      {BASE_ENABLED && <InsigniaDeCadena cadena={cadena} />}
+      <ul className={cn('grid gap-x-8 gap-y-2.5 sm:grid-cols-2', BASE_ENABLED && 'mt-4')}>
+        {lista.map(([nombre, direccion]) => (
+          <li key={nombre} className="flex items-center justify-between gap-3 text-[0.8125rem]">
+            <span className="min-w-0 truncate font-medium text-ink-2">{nombre}</span>
+            <TxHash hash={direccion} className="shrink-0 text-[0.75rem] text-ink hover:text-honey" />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

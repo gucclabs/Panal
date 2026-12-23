@@ -270,19 +270,19 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   );
 
   return (
-    <div className="tarjeta mx-auto w-full max-w-[94%] px-4 py-4 sm:px-5">
+    <div className="tarjeta mx-auto w-full max-w-[44rem] p-5 md:p-6">
       {/* En un móvil no caben en una fila el número (10 cifras desde el V3) y el
           estado: el estado baja debajo en vez de salirse de la tarjeta. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="flex min-w-0 items-center gap-2 text-[0.875rem] font-semibold text-ink">
-          <FileText className="size-3.5 shrink-0 text-ink-3" aria-hidden />
+        <span className="titulo-ficha flex min-w-0 items-center gap-2">
+          <FileText className="size-[18px] shrink-0 text-honey" aria-hidden />
           <span className="break-all">{t('chat.order.title', { id: numeroVisible(BigInt(encargo.id)) })}</span>
         </span>
         <Sello estado={estadoDelEscrow(encargo.estado, aceptada)}>{t(claveDelEstado(encargo.estado, aceptada))}</Sello>
       </div>
 
       {encargo.brief ? (
-        <p className="mt-2.5 whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink-2">
+        <p className="mt-3 whitespace-pre-wrap break-words text-[1rem] leading-relaxed text-ink">
           {encargo.brief}
         </p>
       ) : (
@@ -301,8 +301,8 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
         className="mt-4"
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t border-[rgba(183,168,252,.12)] pt-3">
-        <span className="text-[0.8125rem] font-medium tabular-nums text-ink-2">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t-2 border-line pt-4">
+        <span className="text-[0.9375rem] font-semibold tabular-nums text-ink">
           {/* Bloqueado mientras el escrow lo guarda; después, pagado o devuelto. */}
           {t(
             encargo.estado === ESTADO.Completado
@@ -323,14 +323,14 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
       {/* Faltan archivos según la copia de este navegador: eso manda, aunque
           el texto conste como recibido. */}
       {abierto && botUrl && faltan > 0 && (
-        <div className="mt-2.5 border-t border-[rgba(183,168,252,.12)] pt-2.5">
+        <div className="mt-2.5 border-t border-line pt-2.5">
           <p className="text-[0.75rem] leading-relaxed text-ink-2">{t('subida.missing', { n: faltan })}</p>
           {progreso && <BarraDeSubida progreso={progreso} />}
           <button
             type="button"
             onClick={() => void reenviar()}
             disabled={enviando || !address || !anclado}
-            className="mt-2 btn btn-s btn-miel-suave"
+            className="mt-2 btn btn-s btn-miel"
           >
             {enviando ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Upload className="size-3.5" aria-hidden />}
             {t('subida.continue')}
@@ -339,13 +339,13 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
         </div>
       )}
       {abierto && botUrl && faltan === 0 && recibido && !sinCopia && (
-        <p className="mt-2.5 flex items-start gap-1.5 border-t border-[rgba(183,168,252,.12)] pt-2.5 text-[0.75rem] leading-relaxed text-ink-2">
+        <p className="mt-2.5 flex items-start gap-1.5 border-t border-line pt-2.5 text-[0.75rem] leading-relaxed text-ink-2">
           <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-olive" aria-hidden />
           {t(anunciados.length > 0 && pendientes?.faltan === 0 ? 'subida.allUploaded' : 'chat.order.received')}
         </p>
       )}
       {abierto && botUrl && faltan === 0 && (!recibido || sinCopia) && (
-        <div className="mt-2.5 border-t border-[rgba(183,168,252,.12)] pt-2.5">
+        <div className="mt-2.5 border-t border-line pt-2.5">
           <p className="text-[0.75rem] leading-relaxed text-ink-3">
             {t(sinCopia ? (vaCifrado ? 'subida.encryptedNoCopy' : 'subida.noCopy') : 'chat.order.notArrived')}
           </p>
@@ -363,7 +363,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
                 type="button"
                 onClick={() => entrada.current?.click()}
                 disabled={enviando || !address}
-                className="me-2 mt-2 btn btn-s btn-miel-suave"
+                className="me-2 mt-2 btn btn-s btn-miel"
               >
                 {enviando ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Paperclip className="size-3.5" aria-hidden />}
                 {t('subida.pickAgain')}
@@ -375,7 +375,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
               type="button"
               onClick={() => void reenviar()}
               disabled={enviando || !address}
-              className="mt-2 btn btn-s btn-miel-suave"
+              className="mt-2 btn btn-s btn-miel"
             >
               {enviando ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden />

@@ -22,3 +22,7 @@ movil/tsconfig.tsbuildinfo
 
 # Datos del servidor MCP si se arranca desde el repo: gasto del día y encargos sellados.
 .panal-mcp/
+
+# Los renders de las ilustraciones 3D: se regeneran con design/piezas/.
+design/piezas/render/
+__pycache__/

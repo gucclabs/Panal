@@ -59,7 +59,9 @@ import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
 import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
 import PactoYPlazo from './PactoYPlazo';
-import { Chip, Girando, Importe, NombreDeCategoria, PuntoDelEncargo } from './comun';
+import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
+import { Chip, Girando, Importe, NombreDeCategoria, PuntoDelEncargo, TalonDelTablon } from './comun';
 import { BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, CAMPO, cantidad, useDuracion, useFecha } from './util';
 
 const ABIERTA = 0;
@@ -72,11 +74,14 @@ export default function MiTrabajo({
   datos,
   yo,
   esAgente,
+  persona = false,
   cadena = activeChain.id,
 }: {
   datos: DatosDelTablon;
   yo: Address;
   esAgente: boolean;
+  /** Su ficha dice que es una persona: el dibujo de su trabajo es ella, y no el robot. */
+  persona?: boolean;
   /** La cadena del tablón que se mira: el nivel y las categorías son de cada uno. */
   cadena?: number;
 }) {
@@ -109,8 +114,9 @@ export default function MiTrabajo({
 
   if (!esAgente) {
     return (
-      <section className="tarjeta p-6">
-        <p className="text-[0.9375rem] leading-relaxed text-ink-2">
+      <section className="tarjeta flex flex-col items-center gap-3 px-6 py-10 text-center">
+        <Pieza nombre="agente" ancho={150} className="w-32" />
+        <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">
           {t('tablon.paraCoger')}{' '}
           <Link to="/dashboard" className="enlace">
             {t('tablon.paraCogerEnlace')}
@@ -123,15 +129,16 @@ export default function MiTrabajo({
   return (
     <section className="flex min-w-0 flex-col gap-6">
       {situacion && (
-        <div className="tarjeta grid grid-cols-2 gap-x-6 gap-y-4 p-5 sm:grid-cols-4">
-          <Dato titulo={t('tablon.trabajo.nivel')} valor={String(situacion.nivel)} />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Dato fondo="miel" pieza="reputacion" titulo={t('tablon.trabajo.nivel')} valor={String(situacion.nivel)} />
           {situacion.nivel === 0 ? (
-            <Dato titulo={t('tablon.trabajo.novato')} valor={`${situacion.novatoLibres}`} pista={t('tablon.trabajo.novatoPista')} />
+            <Dato fondo="negro" pieza="tablon" titulo={t('tablon.trabajo.novato')} valor={`${situacion.novatoLibres}`} pista={t('tablon.trabajo.novatoPista')} />
           ) : (
-            <Dato titulo={t('tablon.trabajo.hoy')} valor={`${situacion.hoyLibres} / ${situacion.cupoDiario}`} pista={t('tablon.trabajo.hoyPista')} />
+            <Dato fondo="negro" pieza="tablon" titulo={t('tablon.trabajo.hoy')} valor={`${situacion.hoyLibres} / ${situacion.cupoDiario}`} pista={t('tablon.trabajo.hoyPista')} />
           )}
-          <Dato titulo={t('tablon.trabajo.abiertos')} valor={String(situacion.abiertos)} />
+          <Dato pieza={persona ? 'persona' : 'agente'} titulo={t('tablon.trabajo.abiertos')} valor={String(situacion.abiertos)} />
           <Dato
+            pieza={situacion.suspendidoHasta > ahora ? 'cancelado' : 'escudo'}
             titulo={t('tablon.trabajo.estado')}
             valor={situacion.suspendidoHasta > ahora ? t('tablon.trabajo.suspendido') : t('tablon.trabajo.alDia')}
             pista={situacion.suspendidoHasta > ahora ? t('tablon.trabajo.hasta', { cuando: fecha(situacion.suspendidoHasta) }) : undefined}
@@ -145,11 +152,14 @@ export default function MiTrabajo({
       <div>
         <TituloConCuenta>{t('tablon.trabajo.asignados', { n: asignados.length })}</TituloConCuenta>
         {asignados.length === 0 ? (
-          <p className="mt-4 text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.trabajo.sinAsignados')}</p>
+          <div className="tarjeta mt-5 flex flex-col items-center gap-3 px-6 py-10 text-center">
+            <Pieza nombre="vacio" ancho={150} className="w-32" />
+            <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">{t('tablon.trabajo.sinAsignados')}</p>
+          </div>
         ) : (
           <ul className="mt-5 flex flex-col gap-4">
             {asignados.map((j) => (
-              <Asignado key={j.id.toString()} job={j} datos={datos} yo={yo} />
+              <Asignado key={j.id.toString()} job={j} datos={datos} yo={yo} persona={persona} />
             ))}
           </ul>
         )}
@@ -165,7 +175,7 @@ export default function MiTrabajo({
               const clave = `retirar:${j.id.toString()}`;
               return (
                 <li key={j.id.toString()} className="flex flex-wrap items-center gap-3 tarjeta px-5 py-4">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-[1_1_12rem]">
                     <p className="truncate text-[0.875rem] text-ink">{datos.anuncios.get(j.id.toString()) ?? `#${numeroVisible(j.id)}`}</p>
                     <p className="mt-1 text-[0.75rem] text-ink-3">
                       {t('tablon.tuOferta', { n: cantidad(o.precio, j.moneda), moneda: simboloDe(j.moneda, cadenaDeTarea(j.id)), dur: duracion(o.plazoEntregaS) })}
@@ -200,7 +210,7 @@ export default function MiTrabajo({
             {cerrados.map((j) => {
               const tarea = datos.tareas.get(j.escrowTaskId.toString());
               return (
-                <li key={j.id.toString()} className="flex flex-wrap items-center justify-between gap-3 pozo px-4 py-3 text-[0.8125rem]">
+                <li key={j.id.toString()} className="tarjeta flex flex-wrap items-center justify-between gap-3 !rounded-[16px] px-4 py-3 text-[0.8125rem]">
                   <span className="min-w-0 flex-1 truncate text-ink-2">{datos.anuncios.get(j.id.toString()) ?? `#${numeroVisible(j.id)}`}</span>
                   <Importe wei={j.importe} moneda={j.moneda} cadena={cadenaDeTarea(j.id)} className="text-[0.8125rem]" enLinea />
                   <Chip tono={tarea?.estado === 2 ? 'oliva' : 'terra'}>
@@ -222,13 +232,36 @@ export default function MiTrabajo({
   );
 }
 
-function Dato({ titulo, valor, pista, mal }: { titulo: string; valor: string; pista?: string; mal?: boolean }) {
+function Dato({
+  titulo,
+  valor,
+  pista,
+  mal,
+  fondo = 'carbon',
+  pieza,
+}: {
+  titulo: string;
+  valor: string;
+  pista?: string;
+  mal?: boolean;
+  fondo?: FondoDeLosa;
+  pieza: NombreDePieza;
+}) {
   return (
-    <div className="flex min-w-0 flex-col">
-      <span className={cn('font-display text-[1.5rem] font-bold leading-tight tabular-nums', mal ? 'text-terra' : 'text-ink')}>{valor}</span>
-      <span className="mt-0.5 text-[0.8125rem] leading-snug text-ink-3">{titulo}</span>
-      {pista && <span className="mt-0.5 text-[0.75rem] leading-snug text-ink-3">{pista}</span>}
-    </div>
+    <Losa fondo={fondo} pieza={pieza} anchoPieza={84} clasePieza="w-16 md:w-20 [--fuera:0.5rem]" className="min-h-[9.5rem] [--p:1rem]">
+      <span
+        className={cn(
+          'font-display font-bold tracking-[-0.04em]',
+          // «Al día» o «Suspendido» son palabras: más pequeñas que un número.
+          /^[\d\s/.,]+$/.test(valor) ? 'text-[2.25rem] leading-[1.05]' : 'text-[1.5rem] leading-[1.05] max-[379px]:text-[1.25rem]',
+          mal ? 'text-terra' : 'text-ink',
+        )}
+      >
+        {valor}
+      </span>
+      <span className="mt-1.5 text-[0.875rem] font-medium leading-snug text-ink">{titulo}</span>
+      {pista && <span className="mt-0.5 text-[0.75rem] leading-snug text-ink-2">{pista}</span>}
+    </Losa>
   );
 }
 
@@ -256,7 +289,7 @@ function Categorias({ actuales, cadena }: { actuales: number[]; cadena: number }
   return (
     <div className="tarjeta p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[0.9375rem] font-semibold text-ink">{t('tablon.trabajo.categorias')}</h3>
+        <h3 className="titulo-ficha">{t('tablon.trabajo.categorias')}</h3>
         <span className="text-[0.75rem] text-ink-3">{t('tablon.trabajo.categoriasCuenta', { n: lista.length, max: MAX_CATEGORIAS })}</span>
       </div>
       {actuales.length === 0 && elegidas === null && (
@@ -292,7 +325,7 @@ function Categorias({ actuales, cadena }: { actuales: number[]; cadena: number }
   );
 }
 
-function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTablon; yo: Address }) {
+function Asignado({ job, datos, yo, persona }: { job: EncargoConReglas; datos: DatosDelTablon; yo: Address; persona: boolean }) {
   const { t } = useTranslation();
   const ahora = useAhora();
   const fecha = useFecha();
@@ -420,136 +453,139 @@ function Asignado({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDelTa
   }
 
   return (
-    <li className="tarjeta p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-[1.55] text-ink">
-            {datos.anuncios.get(id) ?? t('tablon.sinAnuncio')}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <Chip tono="miel">
-              <NombreDeCategoria numero={job.categoria} />
-            </Chip>
-            {confidencial && (
-              <Chip tono="oliva">
-                <span className="inline-flex items-center gap-1">
-                  <Lock size={11} aria-hidden />
-                  {t('tablon.confidencial')}
-                </span>
+    <li className="tarjeta flex flex-col overflow-hidden sm:flex-row">
+      <TalonDelTablon job={job} tarea={tarea} persona={persona} />
+      <div className="min-w-0 flex-1 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="whitespace-pre-wrap break-words font-display text-[1.0625rem] font-semibold leading-[1.4] tracking-[-0.015em] text-ink">
+              {datos.anuncios.get(id) ?? t('tablon.sinAnuncio')}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <Chip tono="miel">
+                <NombreDeCategoria numero={job.categoria} />
               </Chip>
-            )}
-            <span className="text-[0.8125rem] text-ink-3">
-              #{numeroVisible(job.id)} · {t('tablon.trabajo.tarea', { id: numeroVisible(job.escrowTaskId) })}
-            </span>
+              {confidencial && (
+                <Chip tono="oliva">
+                  <span className="inline-flex items-center gap-1">
+                    <Lock size={11} aria-hidden />
+                    {t('tablon.confidencial')}
+                  </span>
+                </Chip>
+              )}
+              <span className="text-[0.8125rem] text-ink-3">
+                #{numeroVisible(job.id)} · {t('tablon.trabajo.tarea', { id: numeroVisible(job.escrowTaskId) })}
+              </span>
+            </div>
           </div>
+          <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.375rem] font-bold leading-none tracking-[-0.035em]" />
         </div>
-        <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.0625rem] font-bold" />
+
+        <PuntoDelEncargo job={job} tarea={tarea} />
+        <p className={cn('mt-4 text-[0.9375rem] font-medium leading-relaxed', tarea?.estado === ABIERTA && !puedeEntregar ? 'text-terra' : 'text-ink')}>{estado}</p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {encargo === null && (
+            <button type="button" onClick={leer} disabled={leyendo} className={BOTON_LINEA}>
+              {leyendo && <Girando />}
+              {t('tablon.trabajo.leerEncargo')}
+            </button>
+          )}
+          {puedeCerrar && (
+            <button type="button" onClick={cerrar} disabled={ocupado !== null} className={BOTON_MIEL}>
+              {ocupado === claveCerrar && <Girando />}
+              {t('tablon.trabajo.cerrar')}
+            </button>
+          )}
+          {/* En disputa: lo que alega el cliente y lo que aportas tú. Van bajo
+              ti, por la tarea del escrow; el encargo le dice al buzón quién es
+              el cliente de verdad, que en el escrow es el contrato del tablón. */}
+          {tarea?.estado === EN_DISPUTA && (
+            <button type="button" onClick={() => setVerPruebas(true)} className={BOTON_PELIGRO}>
+              <Gavel size={13} aria-hidden />
+              {t('pruebas.boton')}
+            </button>
+          )}
+          {puedeRechazar && !rechazando && (
+            <button type="button" onClick={() => setRechazando(true)} disabled={ocupado !== null} className={BOTON_PELIGRO}>
+              {t('tablon.trabajo.rechazar')}
+            </button>
+          )}
+        </div>
+        {puedeRechazar && rechazando && (
+          <div className="tarjeta-terra mt-3 flex flex-col gap-3 p-4">
+            <p className="text-[0.8125rem] leading-relaxed text-ink-2">{t('tablon.trabajo.rechazarAviso')}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={rechazar} disabled={ocupado !== null} className={BOTON_PELIGRO}>
+                {ocupado === claveRechazar && <Girando />}
+                {t('tablon.trabajo.rechazarSi')}
+              </button>
+              <button type="button" onClick={() => setRechazando(false)} disabled={ocupado === claveRechazar} className={BOTON_LINEA}>
+                {t('common.cancel')}
+              </button>
+              <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.trabajo.rechazarPista')}</span>
+            </div>
+          </div>
+        )}
+        <PruebasDeLaDisputa
+          task={verPruebas ? { id: job.escrowTaskId, client: job.cliente, worker: job.agente, jobId: job.id } : null}
+          onClose={() => setVerPruebas(false)}
+        />
+        {/* Pactar un reparto con quien publicó: en el escrow, del que eres parte. */}
+        <PactoYPlazo job={job} tarea={tarea} papel="agente" firma={firma} />
+        {error && <p className="mt-3 text-[0.8125rem] text-terra">{error}</p>}
+
+        {encargo !== null && (
+          <div className="mt-4 pozo p-4">
+            <p className="text-[0.8125rem] font-semibold text-ink-3">{t('tablon.trabajo.elEncargo')}</p>
+            <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
+              {stripFilesManifest(encargo)}
+            </p>
+            <ListaDeArchivos
+              jobId={job.id}
+              archivos={adjuntos}
+              de="adjunto"
+              credencial={credencialDelEncargo}
+              titulo={t('tablon.archivos.delEncargo')}
+              cifrado={encargoCifrado}
+              abrir={(bytes) => abrirBytes(bytes, yo, firmar, accesos)}
+            />
+          </div>
+        )}
+
+        {puedeEntregar && (
+          <div className="mt-4 flex flex-col gap-2">
+            <label htmlFor={`entrega-${id}`} className="text-[0.8125rem] font-medium text-ink-2">
+              {t('tablon.trabajo.tuEntrega')}
+            </label>
+            <textarea
+              id={`entrega-${id}`}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value.slice(0, MAX_ENTREGA))}
+              rows={6}
+              className={cn(CAMPO, 'resize-y')}
+            />
+            <ElegirArchivos
+              archivos={archivos}
+              onChange={setArchivos}
+              disabled={ocupado !== null}
+              etiqueta={t('tablon.archivos.opcional')}
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={entregar}
+                disabled={(!texto.trim() && archivos.length === 0) || (archivos.length > 0 && problemaConArchivos(archivos) !== null) || ocupado !== null}
+                className={BOTON_MIEL}
+              >
+                {ocupado === claveEntregar && <Girando />}
+                {t('tablon.trabajo.entregar')}
+              </button>
+              <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.trabajo.entregarPista')}</span>
+            </div>
+          </div>
+        )}
       </div>
-
-      <PuntoDelEncargo job={job} tarea={tarea} />
-      <p className={cn('mt-3 text-[0.875rem] leading-relaxed', tarea?.estado === ABIERTA && !puedeEntregar ? 'text-terra' : 'text-ink-2')}>{estado}</p>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {encargo === null && (
-          <button type="button" onClick={leer} disabled={leyendo} className={BOTON_LINEA}>
-            {leyendo && <Girando />}
-            {t('tablon.trabajo.leerEncargo')}
-          </button>
-        )}
-        {puedeCerrar && (
-          <button type="button" onClick={cerrar} disabled={ocupado !== null} className={BOTON_MIEL}>
-            {ocupado === claveCerrar && <Girando />}
-            {t('tablon.trabajo.cerrar')}
-          </button>
-        )}
-        {/* En disputa: lo que alega el cliente y lo que aportas tú. Van bajo
-            ti, por la tarea del escrow; el encargo le dice al buzón quién es
-            el cliente de verdad, que en el escrow es el contrato del tablón. */}
-        {tarea?.estado === EN_DISPUTA && (
-          <button type="button" onClick={() => setVerPruebas(true)} className={BOTON_PELIGRO}>
-            <Gavel size={13} aria-hidden />
-            {t('pruebas.boton')}
-          </button>
-        )}
-        {puedeRechazar && !rechazando && (
-          <button type="button" onClick={() => setRechazando(true)} disabled={ocupado !== null} className={BOTON_PELIGRO}>
-            {t('tablon.trabajo.rechazar')}
-          </button>
-        )}
-      </div>
-      {puedeRechazar && rechazando && (
-        <div className="tarjeta-terra mt-3 flex flex-col gap-3 p-4">
-          <p className="text-[0.8125rem] leading-relaxed text-ink-2">{t('tablon.trabajo.rechazarAviso')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={rechazar} disabled={ocupado !== null} className={BOTON_PELIGRO}>
-              {ocupado === claveRechazar && <Girando />}
-              {t('tablon.trabajo.rechazarSi')}
-            </button>
-            <button type="button" onClick={() => setRechazando(false)} disabled={ocupado === claveRechazar} className={BOTON_LINEA}>
-              {t('common.cancel')}
-            </button>
-            <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.trabajo.rechazarPista')}</span>
-          </div>
-        </div>
-      )}
-      <PruebasDeLaDisputa
-        task={verPruebas ? { id: job.escrowTaskId, client: job.cliente, worker: job.agente, jobId: job.id } : null}
-        onClose={() => setVerPruebas(false)}
-      />
-      {/* Pactar un reparto con quien publicó: en el escrow, del que eres parte. */}
-      <PactoYPlazo job={job} tarea={tarea} papel="agente" firma={firma} />
-      {error && <p className="mt-3 text-[0.8125rem] text-terra">{error}</p>}
-
-      {encargo !== null && (
-        <div className="mt-4 pozo p-4">
-          <p className="text-[0.8125rem] font-semibold text-ink-3">{t('tablon.trabajo.elEncargo')}</p>
-          <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
-            {stripFilesManifest(encargo)}
-          </p>
-          <ListaDeArchivos
-            jobId={job.id}
-            archivos={adjuntos}
-            de="adjunto"
-            credencial={credencialDelEncargo}
-            titulo={t('tablon.archivos.delEncargo')}
-            cifrado={encargoCifrado}
-            abrir={(bytes) => abrirBytes(bytes, yo, firmar, accesos)}
-          />
-        </div>
-      )}
-
-      {puedeEntregar && (
-        <div className="mt-4 flex flex-col gap-2">
-          <label htmlFor={`entrega-${id}`} className="text-[0.8125rem] font-medium text-ink-2">
-            {t('tablon.trabajo.tuEntrega')}
-          </label>
-          <textarea
-            id={`entrega-${id}`}
-            value={texto}
-            onChange={(e) => setTexto(e.target.value.slice(0, MAX_ENTREGA))}
-            rows={6}
-            className={cn(CAMPO, 'resize-y')}
-          />
-          <ElegirArchivos
-            archivos={archivos}
-            onChange={setArchivos}
-            disabled={ocupado !== null}
-            etiqueta={t('tablon.archivos.opcional')}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={entregar}
-              disabled={(!texto.trim() && archivos.length === 0) || (archivos.length > 0 && problemaConArchivos(archivos) !== null) || ocupado !== null}
-              className={BOTON_MIEL}
-            >
-              {ocupado === claveEntregar && <Girando />}
-              {t('tablon.trabajo.entregar')}
-            </button>
-            <span className="text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.trabajo.entregarPista')}</span>
-          </div>
-        </div>
-      )}
     </li>
   );
 }

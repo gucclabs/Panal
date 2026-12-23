@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { LenguajeBloque } from '@/data/guia';
 import { enSuDireccion } from '@/lib/enSuDireccion';
+import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 import { cn } from '@/lib/utils';
 
 /**
@@ -24,6 +25,9 @@ interface Token {
   cls: string;
 }
 
+/** Lo que se lee en la barra de arriba. Son extensiones, no palabras: no se traducen. */
+const ETIQUETA: Record<LenguajeBloque, string> = { sh: 'sh', ts: 'ts', env: '.env' };
+
 /** Comentarios, cadenas y las pocas palabras que de verdad se repiten aquí. */
 const REGLAS: Record<LenguajeBloque, RegExp> = {
   sh: /(#.*$)|('[^'\n]*'|"[^"\n]*")|\b(npx|npm|cd|run|start|install)\b/g,
@@ -39,7 +43,7 @@ function trocear(linea: string, lenguaje: LenguajeBloque): Token[] {
   const re = new RegExp(REGLAS[lenguaje].source, 'gm');
   for (const m of linea.matchAll(re)) {
     const i = m.index;
-    if (i > ultimo) tokens.push({ text: linea.slice(ultimo, i), cls: 'text-coal-text/90' });
+    if (i > ultimo) tokens.push({ text: linea.slice(ultimo, i), cls: 'text-ink-2' });
     const [todo, comentario, cadena, palabra] = m;
     if (comentario) tokens.push({ text: todo, cls: 'italic text-coal-mute' });
     else if (cadena) tokens.push({ text: todo, cls: 'text-olive' });
@@ -47,7 +51,7 @@ function trocear(linea: string, lenguaje: LenguajeBloque): Token[] {
     else tokens.push({ text: todo, cls: 'text-[#F2DDB0]' });
     ultimo = i + todo.length;
   }
-  if (ultimo < linea.length) tokens.push({ text: linea.slice(ultimo), cls: 'text-coal-text/90' });
+  if (ultimo < linea.length) tokens.push({ text: linea.slice(ultimo), cls: 'text-ink-2' });
   return tokens;
 }
 
@@ -76,20 +80,19 @@ export default function Bloque({ codigo: plantilla, lenguaje = 'sh', className }
   };
 
   return (
-    <div className={cn('pozo group relative overflow-hidden', className)}>
-      <span className="absolute inset-y-0 left-0 w-[2px] bg-honey" aria-hidden />
-      <button
-        type="button"
-        onClick={copiar}
-        aria-label={t('guia.copiar')}
-        title={t('guia.copiar')}
-        // En el teléfono no hay ratón que pasar por encima: ahí se ve siempre.
-        // Y con fondo propio, que debajo pasa la primera línea si es larga.
-        className="absolute right-2 top-2 z-10 btn-icono size-9 bg-coal-2 transition-all hover:bg-coal-line hover:text-honey focus-visible:opacity-100 group-hover:opacity-100 md:opacity-0"
-      >
-        {copiado ? <Check size={14} className="text-olive" /> : <Copy size={14} />}
-      </button>
-      <pre dir="ltr" className="overflow-x-auto p-5 ps-6 pe-14 font-mono text-[0.8125rem] leading-[1.75]">
+    <div dir="ltr" className={cn('min-w-0 overflow-hidden rounded-[18px] bg-[#2A251E]', className)}>
+      <div className="flex items-center justify-between gap-3 py-1.5 pe-1.5 ps-5">
+        <span className="flex items-center gap-2 font-mono text-[0.8125rem] font-medium text-ink-2">
+          <svg viewBox="0 0 40 40" className="size-3" aria-hidden>
+            <polygon points={HEX} fill="#E29A2E" stroke="#E29A2E" {...TRAZO_HEX} />
+          </svg>
+          {ETIQUETA[lenguaje]}
+        </span>
+        <button type="button" onClick={copiar} aria-label={t('guia.copiar')} title={t('guia.copiar')} className="btn-icono size-9">
+          {copiado ? <Check size={15} className="text-olive" /> : <Copy size={15} />}
+        </button>
+      </div>
+      <pre className="overflow-x-auto bg-coal px-5 py-4 font-mono text-[0.8125rem] leading-[1.75]">
         <code>
           {conTextos(enSuDireccion).split('\n').map((linea, i) => (
             <span key={i} className="block whitespace-pre">

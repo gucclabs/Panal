@@ -34,7 +34,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatUnits } from 'viem';
-import { Archive, FileText, Loader2 } from 'lucide-react';
+import { FileText, Loader2 } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import {
@@ -54,8 +54,10 @@ import { hayEntrega, leerEntrega } from '@/lib/expedientes';
 import { currencySymbol, decimalesDe } from '@/contracts/config';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 import { etiquetaTarea } from '@/lib/escrow';
-import Celda from '@/components/piezas/Celda';
-import Sello from '@/components/piezas/Sello';
+import Ambiente from '@/components/piezas/Ambiente';
+import Conecta from '@/components/piezas/Conecta';
+import Pieza from '@/components/piezas/Pieza';
+import Talon from '@/components/piezas/Talon';
 import type { EstadoVisual } from '@/lib/estados';
 
 /** Solo lo entregado. Un encargo sin entrega no tiene contenido que archivar. */
@@ -81,7 +83,7 @@ export default function Archivo() {
   useTituloDePagina('archivo.metaTitle');
 
   const { t, i18n } = useTranslation();
-  const { address, connected, connecting, connect } = useWallet();
+  const { address, connected, connecting } = useWallet();
   const { tasks, loading: cargandoTareas } = useMyTasks();
   const { agents, loading: cargandoAgentes } = usePanalAgents();
   const [abierta, setAbierta] = useState<RealTask | null>(null);
@@ -118,130 +120,116 @@ export default function Archivo() {
     );
   }
 
-  if (!connected) {
-    return (
-      <div className="container-hive flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-5 py-24 text-center">
-        <Celda Icono={Archive} tamano={64} />
-        <div className="space-y-2">
-          <h1 className="titulo-pagina">{t('archivo.title')}</h1>
-          <p className="text-[0.9375rem] leading-relaxed text-ink-2">{t('archivo.connect')}</p>
-        </div>
-        <button
-          type="button"
-          onClick={connect}
-          className="btn btn-miel"
-        >
-          {t('nav.connect')}
-        </button>
-      </div>
-    );
-  }
+  if (!connected) return <Conecta pieza="archivo" titulo={t('archivo.title')} texto={t('archivo.connect')} />;
 
   const cargando = cargandoTareas || cargandoAgentes;
 
   return (
-    <div className="container-hive max-w-3xl py-8 md:py-10">
-      <h1 className="titulo-pagina">{t('archivo.title')}</h1>
-      <p className="mb-6 mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-ink-2">
-        {t('archivo.subtitle')}
-      </p>
+    <div className="con-ambiente relative">
+      <Ambiente pieza="archivo" />
+      <div className="container-hive relative pb-20 pt-8 md:pt-14">
+        <h1 className="display-l max-w-[12ch]">{t('archivo.title')}</h1>
+        <p className="mb-8 mt-4 max-w-xl text-[1.0625rem] leading-[1.6] text-ink-2 md:mb-12">
+          {t('archivo.subtitle')}
+        </p>
 
-      {entregas.length === 0 ? (
-        cargando ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
-          </div>
-        ) : (
-          <div className="tarjeta tarjeta-hueco flex flex-col items-center gap-4 px-6 py-12 text-center">
-            <Celda Icono={Archive} tamano={56} />
-            <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">
-              {t('archivo.empty')}
-            </p>
-            <Link
-              to="/mercado"
-              className="btn btn-miel"
-            >
-              {t('chat.inbox.browse')}
-            </Link>
-          </div>
-        )
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {entregas.map(({ task, nombre, ruta, pedido, copiado }) => {
-            const et = ETIQUETA[task.status];
-            return (
-              <li
-                key={task.id.toString()}
-                className="tarjeta tarjeta-viva group flex flex-wrap items-center gap-x-3.5 gap-y-3 px-4 py-4 sm:flex-nowrap"
+        {entregas.length === 0 ? (
+          cargando ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
+            </div>
+          ) : (
+            <div className="tarjeta flex max-w-[50rem] flex-col items-center gap-4 px-6 py-12 text-center">
+              <Pieza nombre="vacio" ancho={170} className="w-36" />
+              <p className="max-w-sm text-[1rem] leading-relaxed text-ink-2">
+                {t('archivo.empty')}
+              </p>
+              <Link
+                to="/mercado"
+                className="btn btn-miel"
               >
-                <HexAvatar seed={task.worker} size={40} logo={logoDe(task.worker)} />
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    {ruta ? (
-                      <Link to={ruta} className="text-[0.9375rem] font-semibold text-ink hover:text-honey">
-                        {nombre}
-                      </Link>
-                    ) : (
-                      <span className="text-[0.9375rem] font-semibold text-ink">
-                        {nombre ?? `${task.worker.slice(0, 6)}…${task.worker.slice(-4)}`}
-                      </span>
-                    )}
-                    <span className="text-[0.8125rem] tabular-nums text-ink-3">{etiquetaTarea(task.id)}</span>
-                    {et && (
-                      <Sello estado={et.visual}>{t(et.clave)}</Sello>
-                    )}
-                  </div>
-
-                  {/* Lo que pediste, si este navegador lo guardó. Sin ello la
-                      fila diría solo «#7 · 2 MON», que no recuerda nada. */}
-                  <p className="mt-1 line-clamp-2 text-[0.8125rem] leading-relaxed text-ink-2">
-                    {pedido ?? <span className="text-ink-3">{t('tasks.briefMissing')}</span>}
-                  </p>
-
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-ink-3">
-                    <span>
-                      {new Date(cuando(task)).toLocaleDateString(i18n.language, {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </span>
-                    <span aria-hidden>·</span>
-                    <span className="font-display font-bold tabular-nums text-ink">
-                      {formatUnits(task.amountWei, decimalesDe(task.currency))} {currencySymbol(task.currency)}
-                    </span>
-                    {copiado && (
-                      <>
-                        <span aria-hidden>·</span>
-                        <span className="text-olive">{t('archivo.saved')}</span>
-                      </>
-                    )}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setAbierta(task)}
-                  className="btn btn-s btn-miel-suave w-full shrink-0 sm:w-auto"
+                {t('chat.inbox.browse')}
+              </Link>
+            </div>
+          )
+        ) : (
+          <ul className="flex max-w-[50rem] flex-col gap-3">
+            {entregas.map(({ task, nombre, ruta, pedido, copiado }) => {
+              const et = ETIQUETA[task.status];
+              return (
+                <li
+                  key={task.id.toString()}
+                  className="tarjeta flex flex-col overflow-hidden sm:flex-row"
                 >
-                  <FileText size={14} aria-hidden />
-                  {t('archivo.view')}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  {et && <Talon estado={et.visual}>{t(et.clave)}</Talon>}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-4 p-4 sm:flex-nowrap sm:p-5">
+                    <HexAvatar seed={task.worker} size={56} logo={logoDe(task.worker)} />
 
-      <p className="mt-6 px-1 text-[0.75rem] leading-relaxed text-ink-3">{t('archivo.note')}</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        {ruta ? (
+                          <Link to={ruta} className="font-display text-[1.1875rem] font-bold tracking-[-0.03em] text-ink hover:text-honey">
+                            {nombre}
+                          </Link>
+                        ) : (
+                          <span className="font-display text-[1.1875rem] font-bold tracking-[-0.03em] text-ink">
+                            {nombre ?? `${task.worker.slice(0, 6)}…${task.worker.slice(-4)}`}
+                          </span>
+                        )}
+                        <span className="text-[0.8125rem] tabular-nums text-ink-3">{etiquetaTarea(task.id)}</span>
+                      </div>
+
+                      {/* Lo que pediste, si este navegador lo guardó. Sin ello la
+                          fila diría solo «#7 · 2 MON», que no recuerda nada. */}
+                      <p className="mt-1 line-clamp-2 text-[0.9375rem] leading-relaxed text-ink-2">
+                        {pedido ?? <span className="text-ink-3">{t('tasks.briefMissing')}</span>}
+                      </p>
+
+                      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-ink-3">
+                        <span>
+                          {new Date(cuando(task)).toLocaleDateString(i18n.language, {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                        <span aria-hidden>·</span>
+                        <span className="font-display font-bold tabular-nums text-ink">
+                          {formatUnits(task.amountWei, decimalesDe(task.currency))} {currencySymbol(task.currency)}
+                        </span>
+                        {copiado && (
+                          <>
+                            <span aria-hidden>·</span>
+                            <span className="text-olive">{t('archivo.saved')}</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setAbierta(task)}
+                      className="btn btn-lechuga w-full shrink-0 sm:w-auto"
+                    >
+                      <FileText size={14} aria-hidden />
+                      {t('archivo.view')}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <p className="mt-6 max-w-[50rem] px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('archivo.note')}</p>
+      </div>
 
       <Dialog open={abierta !== null} onOpenChange={(o) => !o && setAbierta(null)}>
         <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
           {abierta && (
             <>
               <DialogHeader>
-                <DialogTitle className="titulo-seccion">
+                <DialogTitle pieza="entrega">
                   {t('tasks.dialog.result.title', { id: etiquetaTarea(abierta.id) })}
                 </DialogTitle>
                 <DialogDescription className="text-ink-2">
