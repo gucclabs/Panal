@@ -159,7 +159,7 @@ function Fila({
       <HexAvatar seed={c.agente} size={64} logo={logoDe(c.agente)} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="truncate font-display text-[1.25rem] font-bold leading-tight tracking-[-0.03em] text-ink">
+          <p className="titulo-ficha truncate text-[1.25rem]">
             {nombre ?? `${c.agente.slice(0, 6)}…${c.agente.slice(-4)}`}
           </p>
           <span className="shrink-0 text-[0.8125rem] text-ink-3">
@@ -170,7 +170,7 @@ function Fila({
           <p className="min-w-0 flex-1 truncate text-[0.9375rem] leading-relaxed text-ink-2">{adelanto}</p>
           {/* Un encargo sin cerrar espera algo de ti: aprobarlo, o su plazo. */}
           {c.abiertos > 0 && (
-            <span className="shrink-0 rounded-full bg-honey px-2.5 py-1 text-[0.75rem] font-bold leading-none text-[#17130E]">
+            <span className="shrink-0 rounded-full bg-[#17130E] px-2.5 py-1.5 text-[0.75rem] font-bold leading-none text-oro">
               {t('chat.inbox.pending', { n: c.abiertos })}
             </span>
           )}

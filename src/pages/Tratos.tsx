@@ -26,7 +26,7 @@ import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { Numero } from '@/components/piezas/Celda';
-import Losa from '@/components/piezas/Losa';
+import Pieza from '@/components/piezas/Pieza';
 import MisTratos from '@/components/tratos/MisTratos';
 import BandejaDeTratos from '@/components/tratos/BandejaDeTratos';
 import ElegirDestino from '@/components/tratos/ElegirDestino';
@@ -37,9 +37,9 @@ import Ambiente from '@/components/piezas/Ambiente';
 
 /** Los tres pasos, cada uno con su dibujo: se escribe, se habla y se deja en garantía. */
 const PASOS = [
-  { paso: 'uno', pieza: 'archivo', fondo: 'carbon' },
-  { paso: 'dos', pieza: 'chat', fondo: 'negro' },
-  { paso: 'tres', pieza: 'garantia', fondo: 'miel' },
+  { paso: 'uno', pieza: 'archivo' },
+  { paso: 'dos', pieza: 'chat' },
+  { paso: 'tres', pieza: 'garantia' },
 ] as const;
 
 export default function Tratos() {
@@ -111,29 +111,24 @@ export default function Tratos() {
 
   return (
     <div className="con-ambiente relative pb-20 md:pb-28">
-      <Ambiente pieza="trato" />
-      <header className="container-hive relative pb-6 pt-8 md:pb-10 md:pt-14">
+      <Ambiente pieza="trato" columna />
+      <header className="alto-de-la-pieza container-hive relative pb-6 pt-8 md:pb-10 md:pt-14">
         <h1 className="display-l max-w-[13ch]">{t('trato.nuevo.titulo')}</h1>
-        <p className="mt-4 max-w-xl text-[1.0625rem] leading-[1.6] text-ink-2">{t('trato.nuevo.intro')}</p>
+        <p className="bajada mt-3 max-w-xl">{t('trato.nuevo.intro')}</p>
       </header>
 
       <div className="container-hive relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-8">
         <div className="flex min-w-0 flex-col gap-6">
           {/* Qué va a pasar, antes de pedirle nada. */}
           <ol className="grid gap-3 sm:max-lg:grid-cols-3 xl:grid-cols-3">
-            {PASOS.map(({ paso, pieza, fondo }, i) => (
-              <li key={paso} className="min-w-0">
-                <Losa
-                  fondo={fondo}
-                  pieza={pieza}
-                  suelta
-                  anchoPieza={112}
-                  clasePieza="bottom-1/2 end-1 w-20 translate-y-1/2 [--fuera:0.5rem] [--fuera-lado:-0.25rem] sm:max-lg:esquina-dibujo sm:max-lg:w-28 sm:max-lg:translate-y-0 lg:max-xl:w-24 xl:esquina-dibujo xl:w-28 xl:translate-y-0"
-                  className="h-full pe-24 sm:max-lg:min-h-[15.5rem] sm:max-lg:pe-[--p] lg:max-xl:pe-32 xl:min-h-[15.5rem] xl:pe-[--p]"
-                >
-                  <Numero n={i + 1} tamano={34} color={fondo === 'carbon' ? undefined : '#17110A'} tinta={fondo === 'carbon' ? undefined : '#FFC53A'} />
-                  <span className="mt-3 text-[0.9375rem] font-medium leading-[1.45] text-ink">{t(`trato.nuevo.pasos.${paso}`)}</span>
-                </Losa>
+            {PASOS.map(({ paso, pieza }, i) => (
+              // El dibujo, entero a la derecha; en tres columnas, encima del texto.
+              <li key={paso} className="tarjeta flex min-w-0 items-center gap-4 p-5 sm:max-lg:flex-col-reverse sm:max-lg:items-stretch sm:max-lg:justify-end xl:flex-col-reverse xl:items-stretch xl:justify-end">
+                <div className="min-w-0 flex-1 sm:max-lg:flex-none xl:flex-none">
+                  <Numero n={i + 1} tamano={36} />
+                  <p className="mt-2.5 text-[0.9375rem] font-medium leading-[1.45] text-ink">{t(`trato.nuevo.pasos.${paso}`)}</p>
+                </div>
+                <Pieza nombre={pieza} ancho={112} anchoMovil={88} className="w-[5.5rem] shrink-0 self-center sm:max-lg:w-28 sm:max-lg:self-end xl:w-28 xl:self-end" />
               </li>
             ))}
           </ol>
@@ -186,20 +181,15 @@ export default function Tratos() {
 
         <aside className="min-w-0">
           {!connected ? (
-            <Losa
-              fondo="miel"
-              pieza="wallet"
-              anchoPieza={190}
-              clasePieza="w-36 md:w-44 [--fuera:1.25rem]"
-              className="min-h-[19rem] [--p:1.5rem] md:[--p:1.75rem]"
-              pie={
-                <button type="button" onClick={connect} className="btn btn-l btn-linea">
+            <div className="tarjeta celdas-en-la-esquina flex flex-col gap-6 overflow-hidden p-6 md:p-7">
+              <p className="titulo-seccion max-w-[17rem]">{t('trato.nuevo.conecta')}</p>
+              <div className="flex flex-wrap items-end justify-between gap-5">
+                <button type="button" onClick={connect} className="btn btn-l btn-miel">
                   {t('nav.connect')}
                 </button>
-              }
-            >
-              <p className="titulo-seccion max-w-[16rem]">{t('trato.nuevo.conecta')}</p>
-            </Losa>
+                <Pieza nombre="wallet" ancho={176} anchoMovil={144} className="ms-auto w-36 md:w-44" />
+              </div>
+            </div>
           ) : (
             <div className="tarjeta p-5 sm:p-6">
               <ElegirDestino

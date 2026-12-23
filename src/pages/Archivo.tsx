@@ -129,7 +129,7 @@ export default function Archivo() {
       <Ambiente pieza="archivo" />
       <div className="container-hive relative pb-20 pt-8 md:pt-14">
         <h1 className="display-l max-w-[12ch]">{t('archivo.title')}</h1>
-        <p className="mb-8 mt-4 max-w-xl text-[1.0625rem] leading-[1.6] text-ink-2 md:mb-12">
+        <p className="bajada mb-8 mt-4 max-w-xl md:mb-12">
           {t('archivo.subtitle')}
         </p>
 
@@ -168,11 +168,11 @@ export default function Archivo() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         {ruta ? (
-                          <Link to={ruta} className="font-display text-[1.1875rem] font-bold tracking-[-0.03em] text-ink hover:text-honey">
+                          <Link to={ruta} className="titulo-ficha text-[1.1875rem] hover:underline">
                             {nombre}
                           </Link>
                         ) : (
-                          <span className="font-display text-[1.1875rem] font-bold tracking-[-0.03em] text-ink">
+                          <span className="titulo-ficha text-[1.1875rem]">
                             {nombre ?? `${task.worker.slice(0, 6)}…${task.worker.slice(-4)}`}
                           </span>
                         )}

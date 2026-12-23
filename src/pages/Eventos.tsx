@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Loader2 } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
@@ -10,10 +11,10 @@ import { fechaCorta } from '@/lib/chat';
 import { EVENTOS, estadoDe, participantesDe, type Evento } from '@/lib/eventos';
 import imagenNavidad from '@/assets/eventos/navidad.webp';
 import imagenNavidadMovil from '@/assets/eventos/navidad-movil.webp';
-import { cn } from '@/lib/utils';
 import type { EstadoVisual } from '@/lib/estados';
 import Ambiente from '@/components/piezas/Ambiente';
-import Losa from '@/components/piezas/Losa';
+import { Numero } from '@/components/piezas/Celda';
+import Pieza from '@/components/piezas/Pieza';
 import Sello from '@/components/piezas/Sello';
 
 /**
@@ -65,10 +66,10 @@ export default function Eventos() {
           className="max-w-3xl"
         >
           <p className="rotulo">{t('eventos.eyebrow')}</p>
-          <h1 className="display-l mt-5 max-w-[14ch] text-ink md:text-[5rem]">
-            {t('eventos.title')} <em className="acento text-honey">{t('eventos.titleEm')}</em>
+          <h1 className="display-l mt-5 max-w-[14ch] md:text-[clamp(3rem,6vw,4.75rem)]">
+            {frase(t('eventos.title'), t('eventos.titleEm'))}
           </h1>
-          <p className="mt-6 max-w-xl text-[1.125rem] leading-[1.6] text-ink-2">{t('eventos.lead')}</p>
+          <p className="bajada mt-5 max-w-xl">{t('eventos.lead')}</p>
         </motion.div>
 
         <div className="mt-12 flex flex-col gap-10 md:mt-16">
@@ -100,9 +101,9 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
   const desde = fechaCorta(evento.desde, i18n.language);
   const hasta = fechaCorta(evento.hasta, i18n.language);
   const pasos = [
-    { pieza: 'pago', fondo: 'miel', texto: t(`eventos.${evento.id}.paso1`) },
-    { pieza: 'regalo', fondo: 'negro', texto: t(`eventos.${evento.id}.paso2`, { days: evento.dias }) },
-    { pieza: 'chat', fondo: 'carbon', texto: t(`eventos.${evento.id}.paso3`, { perDay: evento.porDia }) },
+    { pieza: 'pago', texto: t(`eventos.${evento.id}.paso1`) },
+    { pieza: 'regalo', texto: t(`eventos.${evento.id}.paso2`, { days: evento.dias }) },
+    { pieza: 'chat', texto: t(`eventos.${evento.id}.paso3`, { perDay: evento.porDia }) },
   ] as const;
 
   return (
@@ -115,14 +116,14 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
     >
       {IMAGENES[evento.id] && (
         <picture>
-          <source media="(max-width: 640px)" srcSet={IMAGENES[evento.id]?.movil} width={1200} height={600} />
+          <source media="(max-width: 640px)" srcSet={IMAGENES[evento.id]?.movil} width={1260} height={560} />
           <img
             src={IMAGENES[evento.id]?.ancha}
             alt=""
             width={2400}
             height={800}
             decoding="async"
-            className="aspect-[2/1] w-full object-cover sm:aspect-[3/1]"
+            className="aspect-[9/4] w-full object-cover min-[641px]:aspect-[3/1]"
           />
         </picture>
       )}
@@ -142,24 +143,19 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
             {t('eventos.fechas', { desde, hasta })}
           </p>
         </div>
-        <h2 className="display-l mt-5 text-ink">{t(`eventos.${evento.id}.title`)}</h2>
-        <p className="mt-5 max-w-3xl text-[1.0625rem] leading-[1.65] text-ink-2">
+        <h2 className="display-l mt-5">{t(`eventos.${evento.id}.title`)}</h2>
+        <p className="bajada mt-4 max-w-3xl">
           {t(`eventos.${evento.id}.text`, { days: evento.dias, perDay: evento.porDia, hasta })}
         </p>
 
         <ol className="mt-9 grid gap-3 md:grid-cols-3">
           {pasos.map((p, i) => (
-            <li key={i}>
-              <Losa
-                fondo={p.fondo}
-                pieza={p.pieza}
-                anchoPieza={170}
-                clasePieza="w-32 md:w-40 [--fuera:1.25rem]"
-                className={cn('h-full min-h-[16rem] md:min-h-[18rem] md:[--p:1.5rem]', p.fondo === 'carbon' && 'bg-paper')}
-              >
-                <span className="font-display text-[2.5rem] font-bold leading-none tracking-[-0.04em]">{i + 1}</span>
-                <p className="mt-4 text-[1.0625rem] font-medium leading-[1.45] text-ink">{p.texto}</p>
-              </Losa>
+            <li key={i} className="tarjeta flex items-center gap-4 p-5 md:flex-col md:items-stretch md:justify-between md:gap-6 md:p-6">
+              <div className="min-w-0 flex-1 md:flex-none">
+                <Numero n={i + 1} tamano={44} />
+                <p className="mt-3.5 text-[1.0625rem] font-medium leading-[1.45] text-ink">{p.texto}</p>
+              </div>
+              <Pieza nombre={p.pieza} ancho={160} anchoMovil={104} className="w-[6.5rem] shrink-0 md:w-40 md:self-end" />
             </li>
           ))}
         </ol>
@@ -180,7 +176,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
                   <li key={agente.workerAddress}>
                     <Link
                       to={`/agente/${agente.id}`}
-                      className="tarjeta tarjeta-viva group flex items-center gap-3.5 bg-paper p-3.5"
+                      className="tarjeta tarjeta-viva group flex items-center gap-3.5 p-3.5"
                     >
                       <HexAvatar seed={agente.wallet} size={48} logo={marcaDe(agente).logo} alt={agente.name} />
                       <span className="min-w-0 flex-1">

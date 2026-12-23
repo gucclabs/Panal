@@ -1,15 +1,16 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { ArrowUpRight, Check, Hexagon } from 'lucide-react';
 import { ESPERA_2027, MESES_RUTA, PASOS_PLAY, ROADMAP_URL } from '@/data/hoja-de-ruta';
 import { useAgentesRegistrados, useIndexStats } from '@/lib/indexer';
-import { cn } from '@/lib/utils';
 import SectionHeader from '@/components/SectionHeader';
+import Cifra from '@/components/piezas/Cifra';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
 import Celda, { Numero } from '@/components/piezas/Celda';
-import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { ESTADOS } from '@/lib/estados';
 
@@ -30,8 +31,8 @@ function Portada() {
           className="max-w-3xl"
         >
           <p className="rotulo">{t('hoja.eyebrow')}</p>
-          <h1 className="display-l mt-5 max-w-[14ch] text-ink md:text-[5rem]">
-            {t('hoja.title')} <em className="acento text-honey">{t('hoja.titleEm')}</em>
+          <h1 className="display-l mt-5 max-w-[14ch] md:text-[5rem] min-[1000px]:max-xl:text-[4.125rem]">
+            {frase(t('hoja.title'), t('hoja.titleEm'))}
           </h1>
           <p className="mt-6 max-w-xl text-[1.1875rem] font-medium leading-[1.55] text-ink">{t('hoja.sub')}</p>
           <p className="mt-4 max-w-xl leading-[1.65] text-ink-2">{t('hoja.intro')}</p>
@@ -61,17 +62,17 @@ function Hoy() {
 
   const diasACero = stats ? stats.daily30.filter((d) => d.events === 0).length : null;
 
-  const cifras: Array<{ valor: number | null; etiqueta: string; fondo: FondoDeLosa; pieza: NombreDePieza }> = [
+  const cifras: Array<{ valor: number | null; etiqueta: string; pieza: NombreDePieza }> = [
     // `totals.agents` NO son los registrados: indexer-http.ts lo calcula como
     // `agentStats().length`, o sea direcciones con actividad, y ahi entra quien
     // paga. Salian 14 bajo el rotulo «agentes registrados» cuando el registro
     // tiene 13. `byType.AgentRegistered` cuenta los eventos de registro, que es
     // justo lo que devuelve `getAgentCount()` en la cadena. Los de Monad: con
     // Base, el total de las dos contaría dos veces a quien está en las dos.
-    { valor: registrados, etiqueta: 'hoja.hoy.agentes', fondo: 'miel', pieza: 'agente' },
-    { valor: stats?.totals.tasks ?? null, etiqueta: 'hoja.hoy.encargos', fondo: 'negro', pieza: 'archivo' },
-    { valor: stats?.totals.completed ?? null, etiqueta: 'hoja.hoy.completados', fondo: 'carbon', pieza: 'revision' },
-    { valor: diasACero, etiqueta: 'hoja.hoy.diasACero', fondo: 'carbon', pieza: 'plazo' },
+    { valor: registrados, etiqueta: 'hoja.hoy.agentes', pieza: 'agente' },
+    { valor: stats?.totals.tasks ?? null, etiqueta: 'hoja.hoy.encargos', pieza: 'archivo' },
+    { valor: stats?.totals.completed ?? null, etiqueta: 'hoja.hoy.completados', pieza: 'revision' },
+    { valor: diasACero, etiqueta: 'hoja.hoy.diasACero', pieza: 'plazo' },
   ];
 
   return (
@@ -81,9 +82,10 @@ function Hoy() {
 
         <dl className="mt-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {cifras.map((c) => (
-            <Losa key={c.etiqueta} fondo={c.fondo} pieza={c.pieza} anchoPieza={112} clasePieza="md:w-28" className="min-h-[11.5rem] md:min-h-[14rem] md:[--p:1.5rem]">
-              <dd className="stat-number tabular-nums text-ink">{c.valor === null ? (loading ? '·' : '—') : c.valor}</dd>
-              <dt className="mt-2 max-w-[15ch] text-[0.9375rem] font-medium leading-snug text-ink-2">{t(c.etiqueta)}</dt>
+            <Losa key={c.etiqueta} pieza={c.pieza} anchoPieza={112} anchoPiezaMovil={76} clasePieza="md:w-28" className="max-[399px]:p-4 md:p-6" pie={<dt><NombreDeCifra>{t(c.etiqueta)}</NombreDeCifra></dt>}>
+              <dd>
+                <Cifra>{c.valor === null ? (loading ? '·' : '—') : String(c.valor)}</Cifra>
+              </dd>
             </Losa>
           ))}
         </dl>
@@ -108,25 +110,20 @@ function Diagnostico() {
   return (
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
-        <h2 className="display-l text-balance text-ink">{t('hoja.diagnostico.title')}</h2>
+        <h2 className="display-l text-balance">{t('hoja.diagnostico.title')}</h2>
         <div>
-          <p className="text-[1.0625rem] leading-[1.7] text-ink-2">{t('hoja.diagnostico.p1')}</p>
-          <p className="mt-4 text-[1.0625rem] leading-[1.7] text-ink-2">{t('hoja.diagnostico.p2')}</p>
+          <p className="text-[1.0625rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p1')}</p>
+          <p className="mt-4 text-[1.0625rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p2')}</p>
           {/* Cómo está el diagnóstico hoy, con fecha: los dos párrafos de arriba son de septiembre. */}
-          <p className="bloque-negro mt-7 rounded-[24px] p-6 text-[1.0625rem] font-medium leading-[1.6] md:p-7">{t('hoja.diagnostico.p3')}</p>
+          <p className="tarjeta mt-7 p-6 text-[1.0625rem] font-medium leading-[1.6] text-ink md:p-7">{t('hoja.diagnostico.p3')}</p>
         </div>
       </div>
     </section>
   );
 }
 
-/** El color y el dibujo de cada mes: amarillo y negro, uno y otro. */
-const VISTA_DEL_MES: ReadonlyArray<{ fondo: string; pieza: NombreDePieza }> = [
-  { fondo: 'sobre-miel', pieza: 'pago' },
-  { fondo: 'sobre-negro', pieza: 'agente' },
-  { fondo: 'sobre-miel', pieza: 'red' },
-  { fondo: 'sobre-negro', pieza: 'panel' },
-];
+/** El dibujo de cada mes. */
+const DIBUJO_DEL_MES: ReadonlyArray<NombreDePieza> = ['pago', 'agente', 'red', 'panel'];
 
 /* ============================================================
  * S4 · Los cuatro meses
@@ -141,7 +138,7 @@ function Meses() {
 
         {/* La regla que hace presentable el 1 de enero. Va aquí arriba porque
             se aplica a los cuatro meses, no a uno. */}
-        <div className="mt-8 max-w-3xl rounded-[24px] bg-cream p-6 md:p-7">
+        <div className="mt-8 max-w-3xl tarjeta p-6 md:p-7">
           <p className="titulo-ficha">{t('hoja.regla.title')}</p>
           <p className="mt-2 leading-[1.65] text-ink-2">{t('hoja.regla.text')}</p>
         </div>
@@ -154,20 +151,20 @@ function Meses() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="grid overflow-clip rounded-[28px] bg-cream lg:grid-cols-[19rem_1fr]"
+              className="tarjeta grid overflow-clip !rounded-[28px] lg:grid-cols-[19rem_1fr]"
             >
-              {/* El mes, en su bloque de color: se lee de lejos, y acompaña al texto
-                  mientras se baja por un mes largo. */}
-              <div className={cn('p-6 md:p-8', VISTA_DEL_MES[i % VISTA_DEL_MES.length].fondo)}>
+              {/* El mes, en grande: se lee de lejos, y acompaña al texto mientras se
+                  baja por un mes largo. */}
+              <div className="bg-[#1E1A15] p-6 md:p-8">
                 <div className="flex items-start justify-between gap-4 lg:sticky lg:top-28 lg:block">
                   <div>
-                    <span className="block font-display text-[4.5rem] font-bold leading-[0.8] tracking-[-0.06em] lg:text-[7rem]" aria-hidden>
+                    <span className="stat-number block text-[4.5rem] lg:text-[7rem]" aria-hidden>
                       {i + 1}
                     </span>
-                    <h3 className="mt-5 font-display text-[1.75rem] font-bold leading-[1.05] tracking-[-0.03em] text-ink">{t(m.nombre)}</h3>
-                    <p className="mt-2 text-[0.9375rem] font-medium leading-snug text-ink-2">{t(m.tema)}</p>
+                    <h3 className="titulo-seccion mt-3">{t(m.nombre)}</h3>
+                    <p className="mt-1 text-[0.9375rem] font-medium leading-snug text-ink">{t(m.tema)}</p>
                   </div>
-                  <Pieza nombre={VISTA_DEL_MES[i % VISTA_DEL_MES.length].pieza} ancho={190} className="-my-2 w-32 sm:w-40 lg:-ms-3 lg:mt-6 lg:w-44" />
+                  <Pieza nombre={DIBUJO_DEL_MES[i % DIBUJO_DEL_MES.length]} ancho={190} className="w-32 shrink-0 sm:w-40 lg:mt-6 lg:w-44" />
                 </div>
               </div>
 
@@ -210,15 +207,15 @@ function Play() {
       <div className="container-hive">
         <div className="flex items-end justify-between gap-6">
           <div>
-            <h2 className="display-l text-ink">{t('hoja.play.title')}</h2>
-            <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('hoja.play.text')}</p>
+            <h2 className="display-l">{t('hoja.play.title')}</h2>
+            <p className="bajada mt-4 max-w-2xl">{t('hoja.play.text')}</p>
           </div>
           <Pieza nombre="telefono" ancho={190} className="-my-6 hidden w-44 md:block" />
         </div>
 
         <ol className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {PASOS_PLAY.map((p, i) => (
-            <li key={p.titulo} className="flex min-w-0 flex-col gap-4 rounded-[24px] bg-paper p-5 md:p-6">
+            <li key={p.titulo} className="flex min-w-0 flex-col gap-4 tarjeta p-5 md:p-6">
               <Numero n={i + 1} tamano={44} />
               <div>
                 <p className="titulo-ficha">{t(p.titulo)}</p>
@@ -253,12 +250,12 @@ function Enero() {
         />
 
         <div className="mt-4 grid gap-4 md:mt-5 md:grid-cols-2 md:gap-5">
-          <div className="min-w-0 rounded-[28px] bg-cream p-6 md:p-9">
+          <div className="min-w-0 tarjeta rounded-[28px] p-6 md:p-9">
             <h3 className="titulo-seccion">{t('hoja.apuesta.title')}</h3>
             <p className="mt-3 leading-[1.65] text-ink-2">{t('hoja.apuesta.text')}</p>
           </div>
 
-          <div className="min-w-0 rounded-[28px] bg-cream p-6 md:p-9">
+          <div className="min-w-0 tarjeta rounded-[28px] p-6 md:p-9">
             <h3 className="titulo-seccion">{t('hoja.espera.title')}</h3>
             <ul className="mt-4 flex flex-col gap-3">
               {ESPERA_2027.map((clave) => (

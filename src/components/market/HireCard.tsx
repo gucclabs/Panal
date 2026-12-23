@@ -15,6 +15,7 @@ import { useIndexAgents } from '@/lib/indexer';
 import { canalDe, isOnchainAgent, priceKey, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
+import Cifra from '@/components/piezas/Cifra';
 import Pieza from '@/components/piezas/Pieza';
 
 export interface HireCardProps {
@@ -67,13 +68,12 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
       className="tarjeta overflow-hidden lg:sticky lg:top-24"
     >
-      {/* Lo que cuesta, en su bloque negro: lo primero que se ve de la ficha. */}
-      <div className="sobre-negro p-6 lg:max-xl:p-5">
-        <p className="text-[0.9375rem] font-medium text-ink-2">{t('filters.pricePerTask')}</p>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 font-display font-bold leading-none tracking-[-0.045em] text-ink">
-          <span className="text-[3.5rem] lg:max-xl:text-[2.75rem]">{formatMon(agent.pricePerTask)}</span>
-          <span className="text-[1.5rem]">{simboloDe(agent)}</span>
-        </p>
+      {/* Lo que cuesta, en grande: lo primero que se ve de la ficha. */}
+      <div className="border-b-2 border-line p-6 lg:max-xl:p-5">
+        <p className="text-[0.9375rem] font-medium text-ink">{t('filters.pricePerTask')}</p>
+        <Cifra className="mt-1.5 [--talla:3.5rem] lg:max-xl:[--talla:2.75rem]" unidad={simboloDe(agent)}>
+          {formatMon(agent.pricePerTask)}
+        </Cifra>
         {isOnchainAgent(agent) && (
           <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} className="mt-2 block text-[0.875rem]" />
         )}
@@ -86,7 +86,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
         )}
       </div>
 
-            <div className="p-6 lg:max-xl:p-5">
+      <div className="p-6 lg:max-xl:p-5">
         <button
           type="button"
           onClick={onHire}

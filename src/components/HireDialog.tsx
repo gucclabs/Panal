@@ -1345,12 +1345,12 @@ function HireWizard({
                             type="button"
                             onClick={() => setElegido(n)}
                             aria-pressed={marcado}
-                            className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-start transition-colors ${
-                              marcado ? 'opcion-puesta' : 'opcion'
+                            className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-start transition-colors ${
+                              marcado ? 'ficha-elegida' : 'opcion'
                             }`}
                           >
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[0.875rem] font-semibold text-ink">
+                              <span className={cn('block truncate text-[0.875rem] font-semibold', marcado ? 'text-oro' : 'text-ink')}>
                                 {n.name ?? t('detail.services.escrow.name')}
                               </span>
                               {n.description && (

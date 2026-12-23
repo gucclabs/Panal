@@ -49,15 +49,16 @@ export default function ElegirDestino({
             aria-checked={modo === m}
             onClick={() => alCambiarModo(m)}
             className={cn(
-              'rounded-xl border px-3.5 py-3 text-start transition-colors',
-              modo === m ? 'opcion-puesta' : 'opcion',
+              'rounded-xl px-3.5 py-3 text-start transition-colors',
+              modo === m ? 'ficha-elegida' : 'opcion',
             )}
           >
-            <span className="flex items-center gap-1.5 text-[0.875rem] font-semibold text-ink">
+            <span className={cn('flex items-center gap-1.5 text-[0.875rem] font-semibold', modo === m ? 'text-oro' : 'text-ink')}>
               {m === 'enlace' ? <Link2 size={15} aria-hidden /> : <AtSign size={15} aria-hidden />}
               {t(`trato.destino.${m}`)}
+              {modo === m && <Check size={16} strokeWidth={2.6} className="ms-auto shrink-0" aria-hidden />}
             </span>
-            <span className="mt-0.5 block text-[0.75rem] leading-relaxed text-ink-3">{t(`trato.destino.${m}Nota`)}</span>
+            <span className={cn('mt-0.5 block text-[0.75rem] leading-relaxed', modo === m ? 'text-ink' : 'text-ink-3')}>{t(`trato.destino.${m}Nota`)}</span>
           </button>
         ))}
       </div>

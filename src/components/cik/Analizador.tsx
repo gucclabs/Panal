@@ -70,8 +70,8 @@ export default function Analizador({
   return (
     <section ref={seccion} id="analizar" className="scroll-mt-20 bg-cream py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.analizar.title')}</h2>
-        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.analizar.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance">{t('cik.analizar.title')}</h2>
+        <p className="bajada mt-4 max-w-2xl">{t('cik.analizar.sub')}</p>
 
         <div className="mt-8 inline-flex segmentos" role="tablist">
           {(['direccion', 'codigo'] as const).map((p) => (

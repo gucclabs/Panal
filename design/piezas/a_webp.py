@@ -64,10 +64,10 @@ def cierre():
 
 
 def navidad():
-    """El cartel ancho y, para el teléfono, solo su centro."""
+    """El cartel ancho y, para el teléfono, su centro: de árbol a árbol, los cuatro enteros."""
     f = sobre_el_pie('navidad')
     guarda(f, 'navidad', 78, EVENTOS)
-    guarda(f.crop((400, 0, 2000, 800)).resize((1200, 600), Image.LANCZOS), 'navidad-movil', 78, EVENTOS)
+    guarda(f.crop((333, 0, 2070, 772)).resize((1260, 560), Image.LANCZOS), 'navidad-movil', 78, EVENTOS)
 
 
 ESCENAS = {'cabeza': cabeza, 'cierre': cierre, 'navidad': navidad}

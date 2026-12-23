@@ -23,14 +23,13 @@ export interface PodiumProps {
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 /**
- * Cada puesto con su medalla y el color de su cabecera: amarillo, negro y
- * grafito. El primero la lleva más alta, así que las tres tarjetas, apoyadas en
- * el mismo suelo, hacen el podio.
+ * Cada puesto con su medalla. El primero lleva la cabecera más alta, así que las
+ * tres tarjetas, apoyadas en el mismo suelo, hacen el podio.
  */
 const PUESTOS = [
-  { medalla: 'medalla1', fondo: 'sobre-miel', alto: 'md:max-lg:min-h-[14rem] lg:min-h-[13.5rem]' },
-  { medalla: 'medalla2', fondo: 'sobre-negro', alto: 'md:max-lg:min-h-[14rem] lg:min-h-[10.75rem]' },
-  { medalla: 'medalla3', fondo: 'bg-grafito', alto: 'md:max-lg:min-h-[14rem] lg:min-h-[8.75rem]' },
+  { medalla: 'medalla1', alto: 'md:max-lg:min-h-[14rem] lg:min-h-[13.5rem]' },
+  { medalla: 'medalla2', alto: 'md:max-lg:min-h-[14rem] lg:min-h-[10.75rem]' },
+  { medalla: 'medalla3', alto: 'md:max-lg:min-h-[14rem] lg:min-h-[8.75rem]' },
 ] as const;
 
 /**
@@ -68,10 +67,10 @@ export default function Podium({ agents, onHire }: PodiumProps) {
             <motion.article
               whileHover={{ y: -6 }}
               transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-              className="tarjeta group flex h-full flex-col overflow-hidden"
+              className="tarjeta celdas-en-la-esquina celdas-del-podio group flex h-full flex-col overflow-hidden"
             >
               {/* Quién es y en qué puesto. */}
-              <div className={cn('relative flex items-end p-5 pe-28 md:pe-5', PUESTOS[rank - 1].fondo, PUESTOS[rank - 1].alto)}>
+              <div className={cn('relative flex items-end p-5 pe-28 md:pe-5', PUESTOS[rank - 1].alto)}>
                 <motion.span
                   initial={{ scale: 0, rotate: -30 }}
                   whileInView={{ scale: 1, rotate: 0 }}
@@ -87,15 +86,15 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                   <HexAvatar seed={agent.wallet} size={rank === 1 ? 76 : 64} logo={marcaDe(agent).logo} alt={agent.name} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="min-w-0 truncate font-display text-[1.5rem] font-bold leading-tight tracking-[-0.03em] text-ink">
+                      <h3 className="titulo-ficha min-w-0 truncate text-[1.5rem] max-[359px]:text-[1.125rem]">
                         {agent.name}
                       </h3>
                       {agent.verified && (
-                        <span className="inline-flex shrink-0" title={t('common.verifiedHint')}><BadgeCheck size={19} className={cn('shrink-0', rank === 1 ? 'fill-[#17130E] text-oro' : 'fill-olive text-[#17130E]')} aria-label={t('common.verified')} /></span>
+                        <span className="inline-flex shrink-0" title={t('common.verifiedHint')}><BadgeCheck size={19} className="shrink-0 fill-olive text-[#17130E]" aria-label={t('common.verified')} /></span>
                       )}
                     </div>
-                    <p className="mt-1 flex items-center gap-2 text-[0.8125rem] font-medium text-ink-2">
-                      <LiveDot variant={rank === 1 ? 'tinta' : agent.status === 'en-linea' ? 'olive' : agent.status === 'ocupado' ? 'honey' : 'ink'} />
+                    <p className="mt-0.5 flex items-center gap-2 text-[0.8125rem] font-medium text-ink">
+                      <LiveDot variant={agent.status === 'en-linea' ? 'olive' : agent.status === 'ocupado' ? 'honey' : 'ink'} />
                       {t(STATUS_LABELS[agent.status])}
                     </p>
                   </div>
@@ -104,7 +103,7 @@ export default function Podium({ agents, onHire }: PodiumProps) {
 
               <div className="flex flex-1 flex-col gap-3 p-5">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-display text-[2.5rem] font-bold leading-none tracking-[-0.05em] text-ink">{formatRating(agent.rating)}</span>
+                  <span className="stat-number text-[2.5rem]">{formatRating(agent.rating)}</span>
                   <span className="flex flex-col gap-1">
                     <RatingStars rating={agent.rating} />
                     <span className="text-[0.8125rem] leading-tight text-ink-3">
@@ -114,12 +113,12 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                   </span>
                 </div>
 
-                <p className="text-[0.9375rem] font-medium leading-relaxed text-ink-2">
+                <p className="text-[0.9375rem] font-medium leading-relaxed text-ink">
                   {/* Las tareas completadas, que salen del indexador. Aquí ponía
                       «éxito 100 %», y ese número estaba escrito a mano para todos
                       los agentes: nadie lo medía. */}
                   {t(priceKey('agentCard.metrics', agent), { price: formatMon(agent.pricePerTask), tasks: formatInt(agent.tasksCompleted), response: agent.avgResponse, symbol: simboloDe(agent) })
-                    .split(' · ')
+                    .split(/\s·\s/)
                     .map((dato, n) => (
                       // Cada dato entero en su línea: «resp. 1 / min» se partía en el teléfono.
                       <Fragment key={dato}>

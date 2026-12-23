@@ -80,7 +80,7 @@ export default function FilterSheet({ open, onOpenChange, filters, onChange, res
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-[380px] max-w-[92vw] flex-col p-0">
         <SheetHeader className="border-b-2 border-line px-6 py-5 text-start">
-          <SheetTitle className="display-m text-ink">{t('market.filters')}</SheetTitle>
+          <SheetTitle className="display-m">{t('market.filters')}</SheetTitle>
           <SheetDescription className="sr-only">{t('filters.desc')}</SheetDescription>
         </SheetHeader>
 

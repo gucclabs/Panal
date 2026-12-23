@@ -77,8 +77,8 @@ export default function PanalStats() {
         {celdas.map(({ icono: Icono, etiqueta, valor }) => (
           <div key={etiqueta} className="pozo p-4">
             <Celda Icono={Icono} tamano={34} />
-            <p className="mt-3 font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">{valor}</p>
-            <p className="mt-0.5 text-[0.75rem] leading-snug text-ink-3">{etiqueta}</p>
+            <p className="titulo-ficha mt-2 text-[1.375rem] font-extrabold tracking-[-0.02em]">{valor}</p>
+            <p className="text-[0.8125rem] leading-snug text-ink">{etiqueta}</p>
           </div>
         ))}
       </div>

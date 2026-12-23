@@ -89,7 +89,7 @@ export default function AdminCard() {
       <div className="flex items-center gap-3">
         <Celda Icono={ShieldCheck} tamano={42} />
         <div>
-          <p className="font-display text-[1rem] font-semibold text-coal-text">{t('admin.title')}</p>
+          <p className="titulo-ficha text-[1.0625rem]">{t('admin.title')}</p>
           <p className="text-[0.8125rem] text-coal-mute">{t('admin.sub')}</p>
         </div>
       </div>

@@ -91,8 +91,8 @@ export default function Delegaciones({ onAnalizarToken }: { onAnalizarToken?: (d
   return (
     <section id="delegaciones" className="scroll-mt-20 bg-paper py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.delegacion.title')}</h2>
-        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.delegacion.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance">{t('cik.delegacion.title')}</h2>
+        <p className="bajada mt-4 max-w-2xl">{t('cik.delegacion.sub')}</p>
 
         <form onSubmit={enviar} className="mt-8 flex flex-col gap-3 sm:flex-row">
           <input

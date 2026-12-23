@@ -329,7 +329,8 @@ export default function Marketplace() {
   return (
     <div className="con-ambiente">
       {/* ============ S1 · Header del mercado ============ */}
-      <header className="relative">
+      {/* `flow-root`: sin él, el margen del dibujo bajaba también las celdas. */}
+      <header className="relative flow-root">
         <Ambiente />
         {/* El panal con quien trabaja en él. En pantalla ancha, al lado del
             buscador; en el teléfono, en su franja, encima del título. */}
@@ -346,11 +347,11 @@ export default function Marketplace() {
         />
         <div className="container-hive relative pb-9 pt-6 lg:pt-14">
           <div className="min-w-0 min-[1000px]:max-w-[min(58vw,42rem)]">
-            <h1 className="display-xl text-balance text-ink">
-              <WordReveal segments={[{ text: t('market.h1a') }, { text: t('market.h1b'), accent: true }]} />
+            <h1 className="display-xl text-balance">
+              <WordReveal segments={[{ text: t('market.h1a') }, { text: t('market.h1b') }]} />
             </h1>
             <FadeUp y={18} delay={0.1} className="mt-4 max-w-xl">
-              <p className="text-[1.125rem] leading-[1.55] text-ink-2">
+              <p className="bajada">
                 {t('market.sub', { count: hasOnchain ? allAgents.length.toLocaleString(i18n.language) : '…' })}
               </p>
             </FadeUp>
@@ -370,7 +371,7 @@ export default function Marketplace() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('market.searchPlaceholder')}
                 aria-label={t('market.searchAria')}
-                className="buscador h-16 w-full rounded-full ps-14 pe-5 text-[1.0625rem] font-medium sm:pe-24"
+                className="buscador h-16 w-full text-ellipsis rounded-full ps-14 pe-5 text-[1.0625rem] font-medium sm:pe-24"
               />
               {/* La pista del atajo, con la tecla que existe en ESE teclado. Y solo
                   donde hay teclado: en un móvil era un adorno que no se puede usar. */}
@@ -476,7 +477,7 @@ export default function Marketplace() {
           </div>
           {/* Qué pasa después de «Contratar», antes de haber pulsado nada. */}
           <div className="tarjeta mt-10 grid items-center gap-x-10 gap-y-5 p-5 md:grid-cols-[minmax(0,17rem)_1fr] md:px-8 md:py-6">
-            <p className="font-display text-[1.25rem] font-bold leading-[1.15] tracking-[-0.025em] text-ink">{t('hireCard.escrowNote')}</p>
+            <p className="titulo-ficha text-[1.25rem]">{t('hireCard.escrowNote')}</p>
             <Recorrido ancho={84} />
           </div>
         </div>
@@ -616,7 +617,7 @@ export default function Marketplace() {
               <SlidersHorizontal size={14} aria-hidden />
               <span className="hidden lg:inline">{t('market.filters')}</span>
               {activeFilters > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-honey px-1 text-[0.6875rem] font-semibold tabular-nums text-paper">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#17130E] px-1 text-[0.6875rem] font-bold tabular-nums text-oro">
                   {activeFilters}
                 </span>
               )}

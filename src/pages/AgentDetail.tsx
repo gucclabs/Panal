@@ -47,7 +47,7 @@ import { DeQuienEsLaNota } from '@/components/market/Clientes';
 import { textoDeClientes } from '@/lib/textosDeClientes';
 import { Loader2 } from 'lucide-react';
 import Ambiente from '@/components/piezas/Ambiente';
-import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 import type { NombreDePieza } from '@/components/piezas/Pieza';
 
 /* ============================================================
@@ -254,11 +254,10 @@ export default function AgentDetail() {
     decimals?: number;
     suffix?: string;
     pieza: NombreDePieza;
-    fondo?: FondoDeLosa;
   }> = [
-    { value: agent.tasksCompleted, label: t('detail.stats.tasks'), pieza: 'entrega', fondo: 'miel' },
+    { value: agent.tasksCompleted, label: t('detail.stats.tasks'), pieza: 'entrega' },
     // Sin reseñas no hay nota: un «0,0» se lee como la peor de todas.
-    ...(agent.reviews > 0 ? [{ value: agent.rating, label: t('detail.stats.rating'), decimals: 1, suffix: '★', pieza: 'reputacion', fondo: 'negro' } as const] : []),
+    ...(agent.reviews > 0 ? [{ value: agent.rating, label: t('detail.stats.rating'), decimals: 1, suffix: '★', pieza: 'reputacion' } as const] : []),
     // Sin «tasa de éxito»: valía 100 % para todos porque estaba escrita a mano,
     // no medida. Las tareas completadas y la valoración sí son de la cadena.
     // Respuesta media: solo si hay dato real ('—' = sin medir todavía)
@@ -322,7 +321,7 @@ export default function AgentDetail() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="min-w-0 break-words font-display text-[clamp(2.5rem,5.2vw,4.25rem)] font-bold leading-[1] tracking-[-0.045em] text-ink">
+                    <h1 className="titulo-pagina min-w-0 break-words text-[clamp(2.375rem,1.4rem+3.6vw,4.125rem)]">
                       <WordReveal mode="chars" segments={[{ text: agent.name }]} />
                     </h1>
                     {/* Dónde se le puede contratar: la misma wallet en las dos es UN agente. */}
@@ -443,7 +442,7 @@ export default function AgentDetail() {
                   <FadeUp y={14} delay={0.3} className="mt-5 flex flex-wrap items-center gap-3">
                     <RatingStars rating={agent.rating} size={18} />
                     {agent.reviews > 0 && (
-                      <span className="font-display text-[1.875rem] font-bold leading-none tracking-[-0.04em] text-ink">
+                      <span className="stat-number text-[1.875rem]">
                         {formatRating(agent.rating)}
                       </span>
                     )}
@@ -524,23 +523,30 @@ export default function AgentDetail() {
             {/* Al lado del precio en pantalla ancha; en el teléfono, después de él. */}
             <div className="grid grid-cols-2 content-end gap-3 md:grid-cols-3 lg:col-span-8">
               {stats.map((s) => (
-                <Losa key={`${s.label}-${s.suffix ?? ''}`} fondo={s.fondo} pieza={s.pieza} anchoPieza={88} clasePieza="md:w-[5.5rem]" className="min-h-[10.75rem] md:min-h-[9.5rem] md:[--p:1.5rem]">
-                  <StatBlock
-                    value={s.value}
-                    decimals={s.decimals ?? 0}
-                    suffix={s.suffix}
-                    label={s.label}
-                    shrinkLong
-                    className="[&>span:first-child]:text-[2.75rem] [&>span:last-child]:mt-0 [&>span:last-child]:font-medium [&>span:last-child]:text-ink-2"
-                  />
+                <Losa
+                  key={`${s.label}-${s.suffix ?? ''}`}
+                  pieza={s.pieza}
+                  anchoPieza={88}
+                  anchoPiezaMovil={76}
+                  clasePieza="md:w-[5.5rem]"
+                  className="max-[399px]:p-4"
+                  pie={<NombreDeCifra>{s.label}</NombreDeCifra>}
+                >
+                  <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} shrinkLong className="[&>.hueco-de-cifra]:[--talla:2.75rem]" />
                 </Losa>
               ))}
               {/* "En el panal desde" es texto, no count-up. Más pequeño que las
                   cifras: en árabe el mes va entero («أكتوبر») y a tamaño de cifra
                   se montaba encima de la columna de al lado. */}
-              <Losa pieza="camino" anchoPieza={88} clasePieza="md:w-[5.5rem]" className={cn('md:min-h-[9.5rem] md:[--p:1.5rem]', stats.length % 2 === 0 ? 'max-md:col-span-2' : 'min-h-[10.75rem]')}>
-                <span className="font-display text-[1.625rem] font-bold leading-[2.5rem] tracking-[-0.035em] text-ink">{agent.memberSince}</span>
-                <span className="mt-2 text-[0.875rem] font-medium leading-snug text-ink-2">{t('detail.memberSince')}</span>
+              <Losa
+                pieza="camino"
+                anchoPieza={88}
+                anchoPiezaMovil={76}
+                clasePieza="md:w-[5.5rem]"
+                className={cn('max-[399px]:p-4', stats.length % 2 === 0 && 'max-md:col-span-2')}
+                pie={<NombreDeCifra>{t('detail.memberSince')}</NombreDeCifra>}
+              >
+                <span className="stat-number [--renglon:1.7] text-[1.625rem]">{agent.memberSince}</span>
               </Losa>
             </div>
           </div>
@@ -613,12 +619,11 @@ export default function AgentDetail() {
       <section className="bg-cream py-16 md:py-24">
         <div className="container-hive relative flex flex-col items-center gap-7 text-center">
           <HexAvatar seed={agent.wallet} size={112} logo={marca.logo} alt="" />
-          <h2 className="display-m max-w-3xl text-ink">
+          <h2 className="display-m max-w-3xl">
             <WordReveal
-              accentClassName="acento text-honey"
               segments={[
                 { text: t('detail.cta.work') },
-                { text: agent.name, accent: true },
+                { text: agent.name },
                 // Sin medición real de respuesta todavía → no inventarla
                 ...(agent.avgResponse === '—'
                   ? []

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { REDES_DEL_FUNDADOR } from '@/lib/socials';
 import Ambiente from '@/components/piezas/Ambiente';
 
@@ -30,17 +31,17 @@ export default function Nosotros() {
 
   return (
     <section className="con-ambiente relative overflow-hidden pb-20 md:pb-28">
-      <Ambiente pieza="persona" />
-      <div className="container-hive relative pt-8 md:pt-16">
+      <Ambiente pieza="persona" columna />
+      <div className="container-hive relative">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: 'easeOut' }}
-          className="max-w-3xl"
+          className="alto-de-la-pieza max-w-3xl pt-8 md:pt-16"
         >
           <p className="rotulo">{t('nosotros.eyebrow')}</p>
-          <h1 className="display-l mt-5 max-w-[13ch] text-ink md:text-[5rem]">
-            {t('nosotros.title')} <em className="acento text-honey">{t('nosotros.titleEm')}</em>
+          <h1 className="display-l mt-5 max-w-[13ch] md:text-[clamp(3rem,6vw,4.75rem)]">
+            {frase(t('nosotros.title'), t('nosotros.titleEm'))}
           </h1>
         </motion.div>
 
@@ -48,9 +49,9 @@ export default function Nosotros() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.15, ease: 'easeOut' }}
-          className="mt-12 grid overflow-hidden rounded-[28px] bg-cream md:mt-16 lg:grid-cols-[24rem_1fr]"
+          className="tarjeta mt-10 grid overflow-hidden !rounded-[28px] lg:grid-cols-[24rem_1fr]"
         >
-          <div className="sobre-miel p-6 md:p-9">
+          <div className="bg-[#1E1A15] p-6 md:p-9">
             <img
               src="/fundador.webp"
               alt="Gustavo Chura Cruz"
@@ -59,8 +60,8 @@ export default function Nosotros() {
               loading="eager"
               className="aspect-square w-full max-w-[19rem] rounded-[24px] object-cover"
             />
-            <h2 className="mt-6 font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.035em] text-ink">Gustavo Chura Cruz</h2>
-            <p className="mt-2 text-[1.0625rem] font-medium text-ink-2">{t('nosotros.rol')}</p>
+            <h2 className="titulo-seccion mt-5">Gustavo Chura Cruz</h2>
+            <p className="mt-1 text-[1.0625rem] font-medium text-ink">{t('nosotros.rol')}</p>
             <div className="mt-6 flex flex-wrap gap-2">
               {REDES_DEL_FUNDADOR.map((r) => (
                 <a

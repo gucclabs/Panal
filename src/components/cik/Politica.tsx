@@ -96,10 +96,10 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
   return (
     <section id="politica" className="scroll-mt-20 bg-paper py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.politica.title')}</h2>
-        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.politica.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance">{t('cik.politica.title')}</h2>
+        <p className="bajada mt-4 max-w-2xl">{t('cik.politica.sub')}</p>
 
-        <form onSubmit={(e) => void enviar(e)} className="mt-9 grid gap-8 rounded-[28px] bg-cream p-5 md:p-8 lg:grid-cols-2 lg:gap-10">
+        <form onSubmit={(e) => void enviar(e)} className="mt-9 grid gap-8 tarjeta rounded-[28px] p-5 md:p-8 lg:grid-cols-2 lg:gap-10">
           <div className="flex flex-col gap-5">
             <label className="flex flex-col gap-1.5">
               <span className={etiqueta}>{t('cik.politica.token')}</span>

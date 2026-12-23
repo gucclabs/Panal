@@ -370,7 +370,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
         <div className="mt-6 flex flex-col items-center gap-5 py-2 text-center">
           <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={76} className="aparecer" />
           <div>
-            <p className="display-m text-ink">{tx('success')}</p>
+            <p className="display-m">{tx('success')}</p>
             <p className="mt-1 text-[0.875rem] text-ink-2">
               {tx('successDesc')}
             </p>

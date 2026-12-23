@@ -166,7 +166,7 @@ export default function Navbar() {
                         onClick={() => setOpen(false)}
                         className={cn(
                           'flex min-h-[44px] items-center gap-3 rounded-2xl px-4 py-2.5 font-display text-[1.125rem] font-semibold transition-colors',
-                          pathname === link.to ? 'segmento-puesto text-ink' : 'text-ink-2 hover:bg-honey-soft hover:text-ink',
+                          pathname === link.to ? 'renglon-elegido' : 'text-ink-2 hover:bg-honey-soft hover:text-ink',
                         )}
                         aria-current={pathname === link.to ? 'page' : undefined}
                       >

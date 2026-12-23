@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { ArrowRight, ArrowUpRight, Check, Copy, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useReadContract, useWatchAsset } from 'wagmi';
@@ -33,9 +34,10 @@ import { useWallet } from '@/hooks/useWallet';
 import { compacto, numero } from '@/lib/numeros';
 import { cn } from '@/lib/utils';
 import SectionHeader from '@/components/SectionHeader';
+import Cifra from '@/components/piezas/Cifra';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
-import Losa from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 
 const DECIMALS_FALLBACK = 18;
 
@@ -95,14 +97,14 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
         </Reveal>
 
         <Reveal delay={0.05}>
-          <h1 className="display-xl mt-5 max-w-[12ch] text-ink">
+          <h1 className="display-xl mt-5 max-w-[12ch]">
             <span className="block">{t('tokenPage.hero.title1')}</span>
-            <span className="acento block text-honey">{t('tokenPage.hero.title2')}</span>
+            <span className="block">{t('tokenPage.hero.title2')}</span>
           </h1>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <p className="mt-6 max-w-xl text-[1.125rem] leading-[1.6] text-ink-2">{t('tokenPage.hero.sub')}</p>
+          <p className="bajada mt-4 max-w-xl">{t('tokenPage.hero.sub')}</p>
         </Reveal>
 
         {/* Lo que dice el contrato de sí mismo */}
@@ -129,16 +131,13 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
         </Reveal>
 
         <Reveal delay={0.25} className="mt-10 grid gap-3 md:mt-14 lg:grid-cols-2">
-          <Losa fondo="miel" pieza="pago" anchoPieza={130} clasePieza="w-24 md:w-32 [--fuera:1rem] [--fuera-lado:-0.5rem]" className="min-h-[10.5rem] md:min-h-[12rem] md:[--p:1.75rem]">
+          <Losa pieza="pago" anchoPieza={128} anchoPiezaMovil={88} clasePieza="w-[5.5rem] md:w-32" className="md:p-7" pie={<NombreDeCifra>{t('tokenPage.hero.statSupply')}</NombreDeCifra>}>
             {token.supply !== undefined ? (
-              <StatBlock value={token.supply} label={t('tokenPage.hero.statSupply')} />
+              <StatBlock value={token.supply} />
             ) : (
-              <>
-                <span className="stat-number flex h-[1em] items-center">
-                  <Loader2 size={24} className="animate-spin" aria-hidden />
-                </span>
-                <span className="mt-2 text-[0.9375rem] font-medium text-ink-2">{t('tokenPage.hero.statSupply')}</span>
-              </>
+              <span className="stat-number sin-oro flex h-[1em] items-center">
+                <Loader2 size={24} className="animate-spin" aria-hidden />
+              </span>
             )}
           </Losa>
           <PrecioDelToken />
@@ -175,12 +174,11 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
     <div className="bg-paper pb-16 md:pb-24">
       <Reveal className="container-hive">
         <Cartel
-          fondo="negro"
           pieza="wallet"
           titulo={
             connected ? (
               <>
-                <span className="block text-[0.42em] font-semibold leading-[1.3] tracking-[-0.02em]">{t('tokenPage.position.balanceTitle')}</span>
+                <span className="sin-oro block text-[0.42em] font-bold leading-[1.3] tracking-[-0.01em] !text-ink">{t('tokenPage.position.balanceTitle')}</span>
                 {token.balance !== undefined ? `${compacto(token.balance)} $PANAL` : '…'}
               </>
             ) : (
@@ -211,9 +209,9 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
 function UtilitySection() {
   const { t } = useTranslation();
   const cards = [
-    { pieza: 'pago', fondo: 'miel', title: t('tokenPage.utility.pay.title'), desc: t('tokenPage.utility.pay.desc') },
-    { pieza: 'agente', fondo: 'negro', title: t('tokenPage.utility.earn.title'), desc: t('tokenPage.utility.earn.desc') },
-    { pieza: 'wallet', fondo: 'carbon', title: t('tokenPage.utility.withdraw.title'), desc: t('tokenPage.utility.withdraw.desc') },
+    { pieza: 'pago', title: t('tokenPage.utility.pay.title'), desc: t('tokenPage.utility.pay.desc') },
+    { pieza: 'agente', title: t('tokenPage.utility.earn.title'), desc: t('tokenPage.utility.earn.desc') },
+    { pieza: 'wallet', title: t('tokenPage.utility.withdraw.title'), desc: t('tokenPage.utility.withdraw.desc') },
   ] as const;
 
   return (
@@ -224,7 +222,7 @@ function UtilitySection() {
             eyebrow={t('tokenPage.utility.eyebrow')}
             title={
               <WordReveal>
-                {t('tokenPage.utility.title1')} <em className="acento text-honey">{t('tokenPage.utility.title2')}</em>
+                {frase(t('tokenPage.utility.title1'), t('tokenPage.utility.title2'))}
               </WordReveal>
             }
             sub={t('tokenPage.utility.sub')}
@@ -233,16 +231,9 @@ function UtilitySection() {
 
         <Reveal stagger className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-3">
           {cards.map((c) => (
-            <Losa
-              key={c.title}
-              fondo={c.fondo}
-              pieza={c.pieza}
-              anchoPieza={190}
-              clasePieza="w-36 md:w-44 [--fuera:1.25rem]"
-              className="min-h-[19rem] [--p:1.5rem] md:min-h-[24rem] md:[--p:1.75rem]"
-            >
-              <h3 className="titulo-seccion">{c.title}</h3>
-              <p className="mt-3 text-[1rem] leading-[1.6] text-ink-2">{c.desc}</p>
+            <Losa key={c.title} pieza={c.pieza} anchoPieza={176} anchoPiezaMovil={128} clasePieza="w-32 md:w-44" className="p-6 md:p-7">
+              <h3 className="titulo-seccion md:max-lg:text-[1.25rem]">{c.title}</h3>
+              <p className="mt-2 text-[1rem] leading-[1.6] text-ink">{c.desc}</p>
             </Losa>
           ))}
         </Reveal>
@@ -265,12 +256,8 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
         </Reveal>
 
         <Reveal delay={0.1} className="mt-8 md:mt-10">
-          <span
-            className="block whitespace-nowrap font-display font-bold leading-[0.95] tracking-[-0.06em] text-honey"
-            style={{ fontSize: 'clamp(2.75rem, 12.4vw, 10.5rem)' }}
-          >
-            {token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}
-          </span>
+          {/* De lado a lado, mida lo que mida la pantalla. */}
+          <Cifra className="[--talla:clamp(2.25rem,12vw,9rem)]">{token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}</Cifra>
           <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[1rem] font-medium text-ink">
             {t('tokenPage.supply.totalLabel')}
             <a
@@ -287,9 +274,9 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
 
         {/* Distribución: NO verificable en la cadena sin indexador → nota honesta, sin gráfico */}
         <Reveal delay={0.15} className="mt-10 max-w-3xl">
-          <div className="rounded-[24px] bg-paper p-6 md:p-7">
+          <div className="tarjeta p-6 md:p-7">
             <h3 className="titulo-ficha">{t('tokenPage.supply.distributionTitle')}</h3>
-            <p className="mt-2 text-[1rem] leading-[1.65] text-ink-2">{t('tokenPage.supply.distributionNote')}</p>
+            <p className="mt-1 text-[1rem] leading-[1.65] text-ink">{t('tokenPage.supply.distributionNote')}</p>
           </div>
         </Reveal>
       </div>
@@ -309,7 +296,6 @@ function GetSection() {
       cta: t('tokenPage.get.hire.cta'),
       to: '/mercado?moneda=panal',
       pieza: 'mercado',
-      fondo: 'miel',
     },
     {
       title: t('tokenPage.get.earnAgent.title'),
@@ -317,7 +303,6 @@ function GetSection() {
       cta: t('tokenPage.get.earnAgent.cta'),
       to: '/dashboard',
       pieza: 'agente',
-      fondo: 'negro',
     },
   ] as const;
 
@@ -332,20 +317,24 @@ function GetSection() {
           {cards.map((c) => (
             <Link key={c.title} to={c.to} className="group block">
               <Losa
-                fondo={c.fondo}
                 pieza={c.pieza}
-                anchoPieza={210}
-                clasePieza="w-36 md:w-44 lg:w-52 [--fuera:1.25rem] transition-transform duration-300 group-hover:-translate-y-2"
-                className="h-full min-h-[19rem] [--p:1.5rem] md:min-h-[20rem] md:[--p:2rem]"
+                anchoPieza={208}
+                anchoPiezaMovil={128}
+                clasePieza="w-32 md:w-44 lg:w-52 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105"
+                className="tarjeta-viva h-full p-6 md:p-8"
                 pie={
-                  <span className="inline-flex items-center gap-2 text-[1rem] font-bold text-ink md:text-[1.0625rem]">
-                    {c.cta}
-                    <ArrowRight size={20} strokeWidth={2.4} className="shrink-0 transition-transform group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />
+                  <span className="flex h-full items-end text-[1rem] font-bold text-ink md:text-[1.0625rem]">
+                    {/* La flecha va pegada a la última palabra, también si baja de línea. */}
+                    <span>
+                      {c.cta}
+                      {'\u00a0'}
+                      <ArrowRight size={20} strokeWidth={2.4} className="inline-block align-[-0.25em] transition-transform group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />
+                    </span>
                   </span>
                 }
               >
                 <h3 className="titulo-seccion max-w-[18ch]">{c.title}</h3>
-                <p className="mt-3 max-w-md text-[1rem] leading-[1.6] text-ink-2">{c.desc}</p>
+                <p className="mt-2 max-w-md text-[1rem] leading-[1.6] text-ink">{c.desc}</p>
               </Losa>
             </Link>
           ))}
@@ -371,11 +360,11 @@ function FinalCta() {
           pieza="moneda"
           titulo={
             <>
-              {t('tokenPage.cta.title1')} {t('tokenPage.cta.title2')}
+              {frase(t('tokenPage.cta.title1'), t('tokenPage.cta.title2'))}
             </>
           }
         >
-          <Link to="/mercado?moneda=panal" className="btn btn-l btn-linea">
+          <Link to="/mercado?moneda=panal" className="btn btn-l btn-miel">
             {t('tokenPage.cta.market')}
           </Link>
           <Link to="/dashboard" className="btn btn-l btn-oro">
@@ -394,16 +383,17 @@ function PrecioDelToken() {
   const ahora = useAhora(10_000);
   if (!esFresco(precios?.panal, ahora) || !precios?.panalEnMon) return null;
   return (
-    <Losa fondo="negro" pieza="red" anchoPieza={130} clasePieza="w-24 md:w-32 [--fuera:1rem] [--fuera-lado:-0.5rem]" className="min-h-[10.5rem] md:min-h-[12rem] md:[--p:1.75rem]">
-      <span
-        className="stat-number text-ink"
-        title={t('dolares.hace', { segundos: Math.max(0, ahora - precios.panal.actualizado), fuente: 'nad.fun · Pyth' })}
-      >
-        {formatearDolares(precios.panal.valor)}
-      </span>
-      <span className="mt-2 text-[0.9375rem] font-medium text-ink-2">
-        {t('tokenPage.hero.statPrice', { mon: precios.panalEnMon.valor.toPrecision(3) })}
-      </span>
+    <Losa
+      pieza="red"
+      anchoPieza={128}
+      anchoPiezaMovil={88}
+      clasePieza="w-[5.5rem] md:w-32"
+      className="md:p-7"
+      pie={<NombreDeCifra>{t('tokenPage.hero.statPrice', { mon: precios.panalEnMon.valor.toPrecision(3) })}</NombreDeCifra>}
+    >
+      <div title={t('dolares.hace', { segundos: Math.max(0, ahora - precios.panal.actualizado), fuente: 'nad.fun · Pyth' })}>
+        <Cifra>{formatearDolares(precios.panal.valor)}</Cifra>
+      </div>
     </Losa>
   );
 }

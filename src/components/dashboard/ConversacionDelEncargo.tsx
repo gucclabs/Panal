@@ -291,7 +291,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                   <div
                     className={cn(
                       'max-w-[85%] rounded-2xl px-3.5 py-2 text-[0.875rem] leading-relaxed',
-                      mio ? 'bg-[#3A2A10] text-ink' : 'bg-sand text-ink',
+                      mio ? 'bg-[#3A3022] text-ink' : 'bg-sand text-ink',
                     )}
                   >
                     {m.texto === null ? (

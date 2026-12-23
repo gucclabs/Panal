@@ -246,12 +246,12 @@ function TarjetaAbierta({
 
   return (
     <li className="tarjeta flex flex-col overflow-hidden sm:flex-row">
-      {/* La etiqueta: lo que paga, en grande, y lo que queda para cogerlo. Se
-          pone amarilla cuando ya hay una oferta tuya dentro. */}
+      {/* La etiqueta: lo que paga, en grande, y lo que queda para cogerlo. Con
+          el borde dorado cuando ya hay una oferta tuya dentro. */}
       <div
         className={cn(
-          'flex shrink-0 items-end justify-between gap-3 px-4 py-3 sm:w-[11rem] sm:flex-col sm:items-start sm:px-5 sm:py-5',
-          miOferta ? 'sobre-miel' : 'sobre-negro',
+          'flex shrink-0 items-end justify-between gap-3 border-t-[5px] bg-[#1E1A15] px-4 py-3 sm:w-[11.5rem] sm:flex-col sm:items-start sm:border-s-[5px] sm:border-t-0 sm:px-5 sm:py-5',
+          miOferta ? 'border-oro' : 'border-line',
         )}
       >
         <div className="max-w-[62%] shrink-0 sm:max-w-full">
@@ -260,7 +260,8 @@ function TarjetaAbierta({
             wei={job.importe}
             moneda={job.moneda}
             cadena={cadenaDeTarea(job.id)}
-            className="block text-[1.5rem] font-bold leading-[1.05] tracking-[-0.04em] sm:text-[1.75rem]"
+            oro
+            className="block text-[1.5rem] font-extrabold tracking-[-0.02em] sm:text-[1.75rem]"
           />
         </div>
         <p className="text-end text-[0.8125rem] font-semibold leading-snug text-ink sm:text-start">

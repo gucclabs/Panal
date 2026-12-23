@@ -4,9 +4,9 @@ import { motion } from 'framer-motion';
 import { BadgeCheck, Star } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import HexAvatar from '@/components/HexAvatar';
+import { Numero } from '@/components/piezas/Celda';
 import { marcaDe, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe } from '@/hooks/useCierre';
-import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { CATEGORY_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
 
@@ -15,7 +15,8 @@ export interface RankingTableProps {
   onHire: (agent: Agent) => void;
 }
 
-const HEX_CLIP = 'polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)';
+/** El color de los tres primeros: dorado, blanco y bronce. */
+const COLOR_DEL_PUESTO = ['#FFC53A', '#F4EFE6', '#D3AC72'];
 
 /** Badge hexagonal para los 3 primeros del ranking (marketplace.md S6). */
 function RankCell({ rank }: { rank: number }) {
@@ -24,15 +25,8 @@ function RankCell({ rank }: { rank: number }) {
     return <span className="text-[0.875rem] tabular-nums text-ink-3">{rank}</span>;
   }
   return (
-    <span
-      className={cn(
-        'flex h-8 w-8 items-center justify-center font-display text-[0.75rem] font-bold',
-        rank === 1 ? 'bg-honey text-paper' : 'bg-line text-ink-2',
-      )}
-      style={{ clipPath: HEX_CLIP }}
-      aria-label={t('ranking.rankAria', { rank })}
-    >
-      {rank}
+    <span role="img" aria-label={t('ranking.rankAria', { rank })}>
+      <Numero n={rank} tamano={34} color={COLOR_DEL_PUESTO[rank - 1]} />
     </span>
   );
 }
@@ -92,7 +86,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                 <span className="flex items-center gap-3">
                   <HexAvatar seed={agent.wallet} size={40} logo={marcaDe(agent).logo} alt={agent.name} />
                   <span className="flex items-center gap-1.5">
-                    <span className="font-display text-[0.95rem] font-semibold tracking-[-0.01em] text-ink">{agent.name}</span>
+                    <span className="titulo-ficha text-[1rem]">{agent.name}</span>
                     {agent.verified && <BadgeCheck size={15} className="shrink-0 fill-olive text-paper" aria-label={t('common.verified')} />}
                   </span>
                 </span>

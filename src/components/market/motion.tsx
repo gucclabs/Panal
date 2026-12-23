@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Fragment, type ReactNode } from 'react';
+import { frase, separacion } from '@/i18n/renglones';
 import { cn } from '@/lib/utils';
 
 /**
@@ -36,14 +37,11 @@ export function FadeUp({ children, className, delay = 0, y = 36, duration = 0.9 
 
 export interface WordSegment {
   text: string;
-  /** palabra serif italic en honey-deep (claro) u honey (oscuro) — design.md §2 */
-  accent?: boolean;
 }
 
 export interface WordRevealProps {
   segments: WordSegment[];
   className?: string;
-  accentClassName?: string;
   /** 'words' para H2 de sección; 'chars' solo para titulares cortos */
   mode?: 'words' | 'chars';
   delay?: number;
@@ -57,23 +55,23 @@ export interface WordRevealProps {
 const LETRAS_SUELTAS = /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}\p{P}\p{Zs}$+]*$/u;
 
 /** Tipografía cinética (design.md §4): word-level en H2, char-level en titulares cortos. */
-export function WordReveal({ segments, className, accentClassName, mode = 'words', delay = 0 }: WordRevealProps) {
-  const parts: Array<{ key: string; text: string; accent: boolean; palabra: boolean }> = [];
+export function WordReveal({ segments, className, mode = 'words', delay = 0 }: WordRevealProps) {
+  const parts: Array<{ key: string; text: string; palabra: boolean }> = [];
   for (const seg of segments) {
     const porLetras = mode === 'chars' && LETRAS_SUELTAS.test(seg.text);
     const tokens = porLetras ? [...seg.text] : seg.text.split(' ').filter(Boolean);
     for (const t of tokens) {
-      parts.push({ key: `${parts.length}-${t}`, text: t, accent: Boolean(seg.accent), palabra: !porLetras });
+      parts.push({ key: `${parts.length}-${t}`, text: t, palabra: !porLetras });
     }
   }
   return (
     <motion.span
-      className={cn('inline-block', className)}
+      className={cn('inline-block max-w-full', className)}
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: '0px 0px -10% 0px' }}
       transition={{ staggerChildren: mode === 'chars' ? 0.018 : 0.05, delayChildren: delay }}
-      aria-label={segments.map((s) => s.text).join(' ')}
+      aria-label={frase(...segments.map((s) => s.text))}
       // Cada letra o palabra es una caja aparte, y una página de derecha a
       // izquierda ordena las cajas en ese sentido: «Parse» salía «esraP» en
       // árabe. Con `auto` el bloque toma la dirección de su propio texto.
@@ -95,10 +93,7 @@ export function WordReveal({ segments, className, accentClassName, mode = 'words
          */
         <Fragment key={p.key}>
           <motion.span
-            className={cn(
-              'inline-block will-change-transform',
-              p.accent && (accentClassName ?? 'acento text-honey'),
-            )}
+            className="palabra inline-block will-change-transform"
             variants={{
               hidden: { opacity: 0, y: mode === 'chars' ? 26 : 18, rotate: mode === 'chars' ? 4 : 0 },
               show: { opacity: 1, y: 0, rotate: 0, transition: { duration: mode === 'chars' ? 0.9 : 0.7, ease: EASE } },
@@ -106,7 +101,7 @@ export function WordReveal({ segments, className, accentClassName, mode = 'words
           >
             {p.text}
           </motion.span>
-          {p.palabra && i < parts.length - 1 ? ' ' : ''}
+          {p.palabra && i < parts.length - 1 ? separacion(p.text, parts[i + 1].text) : ''}
         </Fragment>
       ))}
     </motion.span>

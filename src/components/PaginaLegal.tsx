@@ -19,13 +19,22 @@ export interface ApartadoLegal {
 function useApartadoALaVista(ids: string): string {
   const [actual, setActual] = useState(() => ids.split(' ')[0]);
   useEffect(() => {
+    const orden = ids.split(' ');
+    const llegados = new Set<string>();
     const observador = new IntersectionObserver(
       (entradas) => {
-        for (const e of entradas) if (e.isIntersecting) setActual(e.target.id);
+        for (const e of entradas) {
+          if (e.isIntersecting) llegados.add(e.target.id);
+          else llegados.delete(e.target.id);
+        }
+        const pasados = orden.filter((id) => llegados.has(id));
+        setActual(pasados[pasados.length - 1] ?? orden[0]);
       },
-      { rootMargin: '-25% 0px -70% 0px' },
+      // De esa altura hacia arriba, sin fin: con una franja estrecha, al volver
+      // al principio de un salto se quedaba marcado el apartado de abajo.
+      { rootMargin: '100000px 0px -70% 0px' },
     );
-    for (const id of ids.split(' ')) {
+    for (const id of orden) {
       const el = document.getElementById(id);
       if (el) observador.observe(el);
     }
@@ -43,11 +52,11 @@ function Indice({ apartados, actual }: { apartados: ApartadoLegal[]; actual?: st
             href={`#${a.id}`}
             aria-current={a.id === actual ? 'true' : undefined}
             className={cn(
-              'flex min-w-0 gap-2.5 rounded-xl px-3 py-1.5 text-[0.9375rem] font-medium leading-6 transition-colors',
-              a.id === actual ? 'segmento-puesto' : 'text-ink-2 hover:bg-[#2A251E] hover:text-ink',
+              'flex min-w-0 gap-2.5 rounded-xl py-1.5 pe-3 ps-4 text-[0.9375rem] font-medium leading-6 transition-colors',
+              a.id === actual ? 'renglon-elegido' : 'text-ink-2 hover:bg-[#2A251E] hover:text-ink',
             )}
           >
-            <span className={cn('w-5 shrink-0 text-end tabular-nums', a.id === actual ? 'text-ink' : 'text-ink-3')}>{i + 1}</span>
+            <span className={cn('w-5 shrink-0 text-end tabular-nums', a.id !== actual && 'text-ink-3')}>{i + 1}</span>
             <span className="min-w-0">{a.titulo}</span>
           </a>
         </li>
@@ -102,14 +111,14 @@ export default function PaginaLegal({
       <Ambiente pieza={pieza} />
       <div className="container-hive relative pt-8 md:pt-16">
         <p className="rotulo">{rotulo}</p>
-        <h1 className="display-l mt-5 max-w-[14ch] text-ink md:text-[5rem]">{titulo}</h1>
-        <p className="mt-6 max-w-xl text-[1.125rem] leading-[1.6] text-ink-2">{intro}</p>
+        <h1 className="display-l mt-5 max-w-[14ch] md:text-[5rem] min-[1000px]:max-xl:text-[4.125rem]">{titulo}</h1>
+        <p className="bajada mt-4 max-w-xl">{intro}</p>
         <p className="mt-5 text-[0.9375rem] font-medium text-ink-3">{actualizado}</p>
 
         <div className="mt-10 grid gap-3 md:mt-16 lg:grid-cols-[19.5rem_minmax(0,1fr)] lg:gap-5">
           {/* En el teléfono y la tableta, el índice se abre a petición. */}
-          <details className="group rounded-[24px] bg-cream p-3 lg:hidden">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
+          <details className="group tarjeta p-3 lg:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 pe-3 ps-4 [&::-webkit-details-marker]:hidden">
               <span className="titulo-ficha">{indice}</span>
               <ChevronDown size={20} className="shrink-0 text-honey transition-transform group-open:rotate-180" aria-hidden />
             </summary>
@@ -120,21 +129,21 @@ export default function PaginaLegal({
           <nav
             ref={indiceFijo}
             aria-label={indice}
-            className="sticky top-24 hidden max-h-[calc(100dvh-7.5rem)] self-start overflow-y-auto rounded-[24px] bg-cream p-3 lg:block"
+            className="sticky top-24 hidden max-h-[calc(100dvh-7.5rem)] self-start overflow-y-auto tarjeta p-3 lg:block"
           >
-            <p className="titulo-ficha px-3 pb-2 pt-2">{indice}</p>
+            <p className="titulo-ficha pb-2 pe-3 ps-4 pt-2">{indice}</p>
             <Indice apartados={apartados} actual={actual} />
           </nav>
 
           <div className="flex min-w-0 flex-col gap-3">
             {apartados.map((a, i) => (
-              <section key={a.id} id={a.id} className="scroll-mt-24 rounded-[24px] bg-cream p-6 md:p-9">
-                <h2 className="titulo-seccion flex items-center gap-3.5">
+              <section key={a.id} id={a.id} className="scroll-mt-24 tarjeta p-6 md:p-9">
+                <h2 className="flex items-center gap-3.5">
                   <Numero n={i + 1} tamano={44} />
-                  <span className="min-w-0">{a.titulo}</span>
+                  <span className="titulo-seccion min-w-0">{a.titulo}</span>
                 </h2>
                 {a.texto.split('\n\n').map((parrafo, j) => (
-                  <p key={j} className="mt-4 max-w-[44rem] text-[1.0625rem] leading-[1.7] text-ink-2">
+                  <p key={j} className="mt-4 max-w-[44rem] text-[1.0625rem] leading-[1.7] text-ink">
                     {parrafo}
                   </p>
                 ))}
@@ -142,13 +151,15 @@ export default function PaginaLegal({
               </section>
             ))}
 
-            <section className="sobre-miel relative overflow-hidden rounded-[24px] p-6 pb-32 sm:pb-9 sm:pe-56 md:p-9 md:pe-60">
-              <h2 className="titulo-seccion">{contacto.titulo}</h2>
-              <p className="mt-3 max-w-[40rem] text-[1.0625rem] font-medium leading-[1.6] text-ink">{contacto.texto}</p>
-              <a href={`mailto:${contacto.correo}`} className="btn btn-linea mt-6 max-w-full">
-                <span className="truncate">{contacto.correo}</span>
-              </a>
-              <Pieza nombre="chat" ancho={190} className="absolute -bottom-6 end-2 w-32 sm:bottom-1/2 sm:w-44 sm:translate-y-1/2 md:end-6" />
+            <section className="tarjeta flex flex-col gap-6 p-6 sm:flex-row sm:items-center md:p-9">
+              <div className="min-w-0 flex-1">
+                <h2 className="titulo-seccion">{contacto.titulo}</h2>
+                <p className="mt-2.5 max-w-[40rem] text-[1.0625rem] leading-[1.6] text-ink">{contacto.texto}</p>
+                <a href={`mailto:${contacto.correo}`} className="btn btn-miel mt-6 max-w-full">
+                  <span className="truncate">{contacto.correo}</span>
+                </a>
+              </div>
+              <Pieza nombre="chat" ancho={176} anchoMovil={128} className="w-32 shrink-0 self-end sm:w-44 sm:self-center" />
             </section>
           </div>
         </div>

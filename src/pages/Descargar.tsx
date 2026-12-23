@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import { ArrowUpRight, Download, Smartphone } from 'lucide-react';
 import {
   APK_FIRMA_SHA256,
@@ -12,10 +13,9 @@ import {
 } from '@/data/descarga';
 import { Telefono } from '@/components/CapturasApp';
 import { capturaApp, type PantallaApp } from '@/lib/capturasApp';
-import { cn } from '@/lib/utils';
 import Ambiente from '@/components/piezas/Ambiente';
 import { Numero } from '@/components/piezas/Celda';
-import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
+import { HEX } from '@/components/piezas/hex';
 import Pieza from '@/components/piezas/Pieza';
 
 /**
@@ -60,10 +60,10 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
           className="max-w-2xl"
         >
           <p className="rotulo">{t('descargar.eyebrow')}</p>
-          <h1 className="display-l mt-5 text-ink md:text-[2.75rem] lg:text-[4.25rem] xl:text-[4.75rem]">
-            {t('descargar.title')} <em className="acento text-honey">{t('descargar.titleEm')}</em>
+          <h1 className="display-l mt-5 md:text-[2.75rem] lg:text-[4.25rem] xl:text-[4.75rem]">
+            {frase(t('descargar.title'), t('descargar.titleEm'))}
           </h1>
-          <p className="mt-6 max-w-xl text-[1.125rem] leading-[1.6] text-ink-2">{t('descargar.sub')}</p>
+          <p className="bajada mt-4 max-w-xl">{t('descargar.sub')}</p>
 
           <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
             {/* `download` para que el navegador lo guarde en vez de intentar
@@ -85,7 +85,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
         </motion.div>
 
         {/* La pantalla con la que se abre la app cada vez: el PIN, o la huella.
-            Detrás, una celda del amarillo del logo. */}
+            Detrás, una celda del logo. */}
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
@@ -93,7 +93,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
           className="relative mx-auto grid w-full max-w-[26rem] place-items-center md:w-[20rem] lg:w-[29rem]"
         >
           <svg viewBox="0 0 40 40" className="absolute inset-x-0 top-1/2 w-full -translate-y-1/2" aria-hidden>
-            <polygon points={HEX} fill="#E29A2E" stroke="#E29A2E" {...TRAZO_HEX} />
+            <polygon points={HEX} fill="#272219" stroke="#E29A2E" strokeWidth={0.8} strokeLinejoin="round" />
           </svg>
           <Telefono
             src={capturaApp(idioma, 'bloqueo')}
@@ -112,36 +112,32 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
 function AsiSeVe() {
   const { t, i18n } = useTranslation();
   const idioma = i18n.resolvedLanguage ?? i18n.language;
-  const pantallas: ReadonlyArray<{ pantalla: PantallaApp; fondo: string }> = [
-    { pantalla: 'mercado', fondo: 'sobre-miel' },
-    { pantalla: 'agente', fondo: 'bloque-negro' },
-    { pantalla: 'saldo', fondo: 'bg-cream' },
-  ];
+  const pantallas: readonly PantallaApp[] = ['mercado', 'agente', 'saldo'];
 
   return (
     <section className="bg-paper pb-16 md:pb-28">
       <div className="container-hive">
-        <h2 className="display-l text-ink">{t('descargar.verTitulo')}</h2>
-        <p className="mt-4 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('descargar.verTexto')}</p>
+        <h2 className="display-l">{t('descargar.verTitulo')}</h2>
+        <p className="bajada mt-3 max-w-2xl">{t('descargar.verTexto')}</p>
 
         {/* En un teléfono, una fila que se desliza con el dedo; desde `sm`,
             las tres a la vista. */}
         <ul className="sin-barra -mx-6 mt-9 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
-          {pantallas.map(({ pantalla, fondo }, i) => (
+          {pantallas.map((pantalla, i) => (
             <motion.li
               key={pantalla}
               initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-10%' }}
               transition={{ duration: 0.7, delay: i * 0.12, ease: [0.22, 1, 0.36, 1] }}
-              className={cn('flex w-[80%] shrink-0 snap-center flex-col overflow-hidden rounded-[28px] sm:w-auto', fondo)}
+              className="tarjeta celdas-en-la-esquina flex w-[80%] shrink-0 snap-center flex-col overflow-hidden !rounded-[28px] sm:w-auto"
             >
-              <p className="min-h-[6.5rem] p-6 pb-0 font-display text-[1.25rem] font-bold leading-[1.2] tracking-[-0.02em] text-ink md:min-h-[8rem] md:p-7 md:pb-0">
-                {t(`descargar.capturas.${pantalla}`)}
+              <p className="p-6 pb-0 md:p-7 md:pb-0">
+                <span className="titulo-ficha block text-[1.25rem]">{t(`descargar.capturas.${pantalla}`)}</span>
               </p>
-              {/* El teléfono asoma por abajo: se ve la mitad de arriba, que es lo que importa. */}
-              <div className="mt-6 h-[21rem] md:h-[25rem]">
-                <Telefono src={capturaApp(idioma, pantalla)} alt={t(`descargar.capturas.${pantalla}`)} className="mx-auto w-[76%] max-w-[270px]" />
+              {/* El teléfono entero, de arriba abajo. */}
+              <div className="mt-auto px-5 pb-7 pt-5 md:pb-8">
+                <Telefono src={capturaApp(idioma, pantalla)} alt={t(`descargar.capturas.${pantalla}`)} className="mx-auto w-full max-w-[250px]" />
               </div>
             </motion.li>
           ))}
@@ -165,14 +161,16 @@ function Instalar() {
   return (
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive">
-        <h2 className="display-l text-ink">{t('descargar.comoTitulo')}</h2>
+        <h2 className="display-l">{t('descargar.comoTitulo')}</h2>
         <ol className="mt-9 grid gap-3 md:grid-cols-3">
           {pasos.map(({ n, pieza }) => (
-            <li key={n} className="relative flex min-h-[19rem] flex-col overflow-hidden rounded-[24px] bg-paper p-6 pb-32 md:min-h-[24rem] md:p-7 md:pb-40">
-              <Numero n={n} tamano={48} />
-              <p className="mt-5 font-display text-[1.375rem] font-bold leading-[1.15] tracking-[-0.025em] text-ink">{t(`descargar.paso${n}`)}</p>
-              <p className="mt-2.5 leading-[1.6] text-ink-2">{t(`descargar.paso${n}Pie`)}</p>
-              <Pieza nombre={pieza} ancho={170} className="absolute -bottom-5 -end-3 w-36 md:w-40" />
+            <li key={n} className="tarjeta flex flex-col p-6 md:p-7">
+              <div className="flex items-start justify-between gap-4">
+                <Numero n={n} tamano={48} />
+                <Pieza nombre={pieza} ancho={144} anchoMovil={112} className="w-28 shrink-0 lg:w-36" />
+              </div>
+              <p className="titulo-ficha mt-4 text-[1.375rem]">{t(`descargar.paso${n}`)}</p>
+              <p className="mt-1.5 leading-[1.6] text-ink">{t(`descargar.paso${n}Pie`)}</p>
             </li>
           ))}
         </ol>
@@ -193,8 +191,8 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
       <div className="container-hive grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
         <div>
           <Pieza nombre="escudo" ancho={220} className="-ms-4 w-40 md:w-52" />
-          <h2 className="display-l mt-5 text-balance text-ink">{t('descargar.comprobarTitulo')}</h2>
-          <p className="mt-5 max-w-xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('descargar.comprobarTexto')}</p>
+          <h2 className="display-l mt-5 text-balance">{t('descargar.comprobarTitulo')}</h2>
+          <p className="bajada mt-4 max-w-xl">{t('descargar.comprobarTexto')}</p>
           <a href={APK_RELEASES_URL} target="_blank" rel="noreferrer" className="btn btn-linea mt-8">
             {t('descargar.enGithub')}
             <ArrowUpRight size={17} strokeWidth={2.2} aria-hidden />
@@ -203,7 +201,7 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
         </div>
 
         <dl className="flex flex-col gap-3">
-          <div className="rounded-[24px] bg-cream p-6 md:p-7">
+          <div className="tarjeta p-6 md:p-7">
             <dt className="titulo-ficha">{t('descargar.checksum')}</dt>
             {/* `break-all`: son 64 caracteres sin un espacio donde partir, y sin
                 esto desbordan el ancho en un móvil. */}
@@ -213,7 +211,7 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
             <dd className="mt-3 text-[0.9375rem] leading-[1.6] text-ink-2">{t('descargar.checksumComo')}</dd>
           </div>
 
-          <div className="rounded-[24px] bg-cream p-6 md:p-7">
+          <div className="tarjeta p-6 md:p-7">
             <dt className="titulo-ficha">{t('descargar.firma')}</dt>
             <dd dir="ltr" className="pozo mt-3 break-all px-4 py-3.5 font-mono text-[0.875rem] leading-[1.7] text-ink">
               {APK_FIRMA_SHA256}

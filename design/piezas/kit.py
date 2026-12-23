@@ -19,7 +19,12 @@ def lin(h):
     h = h.lstrip('#')
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple((x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)) + (1.0,)
-AMARILLO, BLANCO, GRAFITO, NEGRO, TERRA, MIEL = ('#EFA22C', '#F7F3EC', '#5A534B', '#14110F', '#D2643A', '#FFAA1E')
+BLANCO, GRAFITO, NEGRO, TERRA, LUZ = ('#FFFDF8', '#5A534B', '#070504', '#D2643A', '#FFD469')
+# De abajo arriba: el ámbar, el amarillo y el claro del degradado.
+ORO = ('#FF9300', '#FFB01C', '#FFC93F')
+MIEL = ('#F59300', '#FFA90F', '#FFC02A')
+# Entre qué alturas va el degradado de las piezas. Las escenas anchas ponen la suya.
+ALTURA = [-1.9, 1.9]
 M = {}
 HILOS = 2
 
@@ -47,11 +52,38 @@ def material(n, color, rug=0.38, metal=0.0, capa=0.5, capa_rug=0.12, emite=0.0, 
     M[n] = m
     return m
 
+def dorado(n, tonos, desde, hasta, rug, capa, capa_rug, emite):
+    """Un dorado de miel: ámbar abajo, claro arriba y con algo de luz propia.
+
+    Con un color liso y sin luz, la cara en sombra salía marrón y el dibujo
+    entero se veía apagado sobre lo oscuro.
+    """
+    if n in M:
+        return M[n]
+    m = material(n, tonos[1], rug, 0, capa, capa_rug, emite=emite)
+    nodos, une = m.node_tree.nodes, m.node_tree.links.new
+    p = nodos['Principled BSDF']
+    donde = nodos.new('ShaderNodeNewGeometry')
+    ejes = nodos.new('ShaderNodeSeparateXYZ')
+    altura = nodos.new('ShaderNodeMapRange')
+    altura.inputs['From Min'].default_value = desde
+    altura.inputs['From Max'].default_value = hasta
+    color = nodos.new('ShaderNodeValToRGB')
+    rampa = color.color_ramp
+    rampa.elements[0].color, rampa.elements[1].color = lin(tonos[0]), lin(tonos[2])
+    rampa.elements.new(0.5).color = lin(tonos[1])
+    une(donde.outputs['Position'], ejes.inputs[0])
+    une(ejes.outputs['Z'], altura.inputs['Value'])
+    une(altura.outputs['Result'], color.inputs['Fac'])
+    une(color.outputs['Color'], p.inputs['Base Color'])
+    une(color.outputs['Color'], p.inputs['Emission Color'])
+    return m
+
 def am():
-    return material('amarillo', AMARILLO, 0.34, 0, 0.55, 0.1)
+    return dorado('amarillo', ORO, *ALTURA, 0.26, 0.7, 0.05, 0.36)
 
 def bl():
-    return material('blanco', BLANCO, 0.4, 0, 0.45, 0.14)
+    return material('blanco', BLANCO, 0.36, 0, 0.6, 0.08, emite=0.1)
 
 def gr():
     return material('grafito', GRAFITO, 0.42, 0.0, 0.5, 0.2)
@@ -63,10 +95,14 @@ def te():
     return material('terra', TERRA, 0.38, 0, 0.5, 0.12)
 
 def mi():
-    return material('miel', MIEL, 0.06, 0, 1.0, 0.03, emite=0.18, sub=0.55, ior=1.48)
+    # Con brillo suave: lisa del todo, la luz se veía como una mancha blanca.
+    return dorado('miel', MIEL, -0.6, 1.6, 0.2, 0.7, 0.16, 0.26)
 
 def luz():
-    return material('luz', '#FFC866', 0.3, 0, 0, emite=3.2)
+    # Solo su propia luz: si además reflejara la de la escena, se iría al limón.
+    m = material('luz', LUZ, 1.0, 0, 0, emite=1.0)
+    m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
+    return m
 
 def redondea(pts, r, n=9):
     """El contorno con las esquinas redondeadas."""
@@ -213,12 +249,16 @@ def escena(ancho=900, alto=900, muestras=72, foco=78, dist=10.5, elev=26, azim=-
     s.cycles.denoiser = 'OPENIMAGEDENOISE'
     s.cycles.max_bounces = 7
     s.cycles.adaptive_threshold = 0.03
+    # Un solo rebote de color: con más, el interior de una caja dorada se iba al rojo.
+    s.cycles.diffuse_bounces = 1
     s.render.threads_mode = 'FIXED'
     s.render.threads = HILOS
     s.render.resolution_x = ancho
     s.render.resolution_y = alto
     s.render.film_transparent = fondo is None
-    s.view_settings.view_transform = 'Khronos PBR Neutral'
+    # Sin comprimir los claros: con otro ajuste, lo más iluminado del dorado salía
+    # de color salmón.
+    s.view_settings.view_transform = 'Standard'
     s.view_settings.look = 'None'
     s.render.image_settings.color_mode = 'RGBA'
     w = bpy.data.worlds.new('m')
@@ -237,8 +277,13 @@ def escena(ancho=900, alto=900, muestras=72, foco=78, dist=10.5, elev=26, azim=-
         o.location = loc
         o.rotation_euler = (Vector(mira) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
         bpy.context.collection.objects.link(o)
-    area((-4.5, -5, 7.5), (4.5, 4.5), 620)
-    area((6.5, -3.5, 2.5), (3, 6), 190)
+        return o
+    # Las dos de delante iluminan pero no se reflejan: en una cara plana dejaban un
+    # rectángulo pálido. El brillo lo ponen las tres tiras, que solo se ven reflejadas.
+    for o in (area((-4.5, -5, 7.5), (4.5, 4.5), 620), area((6.5, -3.5, 2.5), (3, 6), 190)):
+        o.visible_glossy = False
+    for o in (area((-5.5, -4.5, 6), (0.35, 7), 90), area((7, -2.5, 4), (0.5, 6), 90), area((0, -7, 9), (7, 0.3), 70)):
+        o.visible_diffuse = False
     area((0.5, 6.5, 5.5), (8, 2), 520)
     area((-7, 3, 1.5), (1.6, 6), 260)
     area((0, -3, -6), (6, 6), 45, (1, 0.86, 0.66))

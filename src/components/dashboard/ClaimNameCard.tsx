@@ -113,7 +113,7 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
 
   return (
     <div className="pozo px-4 py-4">
-      <p className="font-display text-[0.9375rem] font-semibold text-ink">{t('ownAgent.name.title')}</p>
+      <p className="titulo-ficha text-[1.0625rem]">{t('ownAgent.name.title')}</p>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('ownAgent.name.sub')}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -7,7 +7,7 @@
  * icono y texto, nunca solo con el color; las magnitudes que no son estado (los
  * puntos de cada sumando del riesgo) van en un solo tono, el amarillo del logo,
  * sin icono y con su cifra al lado. Contrastes medidos sobre la tarjeta
- * (#1e1a15): oliva 6,3, miel 7,3, terracota 5,0.
+ * (#272219): oliva 5,7, miel 6,7, terracota 4,6.
  */
 
 import { useTranslation } from 'react-i18next';
@@ -138,7 +138,7 @@ export function CaminoDecision({ a }: { a: Analisis }) {
                 </p>
               )}
               {esEste && (
-                <span className="mt-1.5 inline-flex rounded-full bg-honey px-2 py-0.5 text-[0.75rem] font-semibold text-paper">
+                <span className="mt-1.5 inline-flex rounded-full bg-[#17130E] px-2 py-0.5 text-[0.75rem] font-semibold text-oro">
                   {t('cik.graf.decidio')}
                 </span>
               )}

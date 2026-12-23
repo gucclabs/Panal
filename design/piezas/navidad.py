@@ -82,7 +82,8 @@ def escena_navidad(fin):
     gorro(dentro(p), 2.02, 0.7, -0.08, 6)
     pon_pieza('garantia', t(-4, 2), 0, 0.42)
     pon_pieza('chat', t(4, -2), -6, 0.44)
-    for q, r, e, g in ((-6, 3, 1.15, 0), (6, -3, 1.15, 20), (-3, 3, 1.05, 10), (3, 0, 1.08, 30), (-1, 2, 0.95, 0), (1, 1, 1.05, 12), (-9, 5, 1.2, 0), (9, -4, 1.2, 0), (-5, 5, 1.3, 0), (6, 0, 1.3, 8), (10, -6, 1.0, 0), (-10, 5, 1.0, 0)):
+    # Solo árboles que caben enteros en el cuadro: los de las esquinas salían cortados.
+    for q, r, e, g in ((-3, 3, 1.05, 10), (3, 0, 1.08, 30), (-1, 2, 0.95, 0), (1, 1, 1.05, 12)):
         if (q, r) in alt:
             arbol((*celda(q, r), alt[q, r] + 0.1), e, g)
     for _ in range(230):
@@ -90,7 +91,7 @@ def escena_navidad(fin):
         if abs(x) < 5.6 and y < 2.2 and (z < 4.2):
             continue
         esfera(rnd.uniform(0.035, 0.085), nieve(), (x, y, z))
-    escena(ancho=2400 if fin else 750, alto=800 if fin else 250, muestras=36 if fin else 8, foco=62, dist=22.5, elev=18, azim=0, mira=(0, 0.4, 1.72), clave=1.5)
+    escena(ancho=2400 if fin else 750, alto=800 if fin else 250, muestras=36 if fin else 8, foco=62, dist=24.7, elev=18, azim=0, mira=(0, 0.4, 1.78), clave=0.88)
 if __name__ == '__main__':
     modo, n = (sys.argv[-2], sys.argv[-1])
     fin = modo == 'final'

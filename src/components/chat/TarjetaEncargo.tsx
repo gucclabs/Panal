@@ -274,9 +274,9 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
       {/* En un móvil no caben en una fila el número (10 cifras desde el V3) y el
           estado: el estado baja debajo en vez de salirse de la tarjeta. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="titulo-ficha flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           <FileText className="size-[18px] shrink-0 text-honey" aria-hidden />
-          <span className="break-all">{t('chat.order.title', { id: numeroVisible(BigInt(encargo.id)) })}</span>
+          <span className="titulo-ficha break-all">{t('chat.order.title', { id: numeroVisible(BigInt(encargo.id)) })}</span>
         </span>
         <Sello estado={estadoDelEscrow(encargo.estado, aceptada)}>{t(claveDelEstado(encargo.estado, aceptada))}</Sello>
       </div>

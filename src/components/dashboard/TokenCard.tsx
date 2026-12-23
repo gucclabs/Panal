@@ -77,8 +77,8 @@ export default function TokenCard() {
       <div className="flex items-center gap-4">
         <Pieza nombre="moneda" ancho={96} className="-my-1 w-20 shrink-0 md:w-24" />
         <div className="flex flex-col gap-1.5">
-          <p className="font-display text-[1.375rem] font-bold tracking-[-0.03em] text-ink">
-            $PANAL <span className="font-body text-[0.8125rem] font-normal text-coal-mute">· {t('token.official')}</span>
+          <p className="titulo-ficha text-[1.375rem]">
+            $PANAL <span className="sin-oro font-sans text-[0.8125rem] font-normal tracking-normal !text-ink-2">· {t('token.official')}</span>
           </p>
           <p className="text-[0.8125rem] text-coal-mute">
             {t('token.supply')}: <span className="text-coal-text">{supply !== undefined ? compacto(Number(formatUnits(supply, 18))) : '…'}</span>

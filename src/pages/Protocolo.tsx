@@ -15,9 +15,10 @@ import MonadSection from '@/components/protocol/MonadSection';
 import BaseSection from '@/components/protocol/BaseSection';
 import FaqSection from '@/components/protocol/FaqSection';
 import { useTranslation } from 'react-i18next';
+import { frase } from '@/i18n/renglones';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
-import Losa from '@/components/piezas/Losa';
+import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -25,9 +26,9 @@ const REDUCED = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const CIFRAS = [
-  { value: 2.5, decimals: 1, suffix: '%', etiqueta: 'protocolPage.hero.statFee', pieza: 'moneda', fondo: 'miel' },
-  { value: 72, suffix: 'h', etiqueta: 'protocolPage.hero.statRelease', pieza: 'plazo', fondo: 'negro' },
-  { value: 2, etiqueta: 'protocolPage.hero.statSignatures', pieza: 'disputa', fondo: 'carbon' },
+  { value: 2.5, decimals: 1, suffix: '%', etiqueta: 'protocolPage.hero.statFee', pieza: 'moneda' },
+  { value: 72, suffix: 'h', etiqueta: 'protocolPage.hero.statRelease', pieza: 'plazo' },
+  { value: 2, etiqueta: 'protocolPage.hero.statSignatures', pieza: 'disputa' },
 ] as const;
 
 /* ============================================================
@@ -46,7 +47,7 @@ function ProtocolHero() {
       // teléfono («Cómo funcion / a»). Y en árabe, urdu, hindi y bengalí, que
       // llevan las letras unidas, palabra a palabra: separadas se desligan.
       const ligada = /^(ar|ur|hi|bn)\b/.test(document.documentElement.lang);
-      const split = new SplitText('.proto-h1-line', { type: ligada ? 'words' : 'words,chars' });
+      const split = new SplitText('.proto-h1-line', ligada ? { type: 'words', wordsClass: 'palabra' } : { type: 'words,chars', charsClass: 'palabra' });
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.fromTo('.proto-eyebrow', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 })
         .fromTo(
@@ -76,21 +77,22 @@ function ProtocolHero() {
           {t('protocolPage.hero.eyebrow')}
         </p>
 
-        <h1 className="display-xl mt-5 text-ink min-[1000px]:max-xl:text-[7vw]">
+        {/* En francés la primera línea es más larga y llegaba hasta el dibujo. */}
+        <h1 className="display-xl mt-5 min-[1000px]:max-xl:text-[6.6vw] xl:[&:lang(fr)]:text-[5rem]">
           <span className="proto-h1-line block">{t('protocolPage.hero.title1')}</span>
-          <span className="proto-h1-line acento block text-honey">{t('protocolPage.hero.title2')}</span>
+          <span className="proto-h1-line block">{t('protocolPage.hero.title2')}</span>
         </h1>
 
-        <p className="proto-sub mt-6 max-w-xl text-[1.125rem] leading-[1.6] text-ink-2">
+        <p className="proto-sub bajada mt-5 max-w-xl">
           {t('protocolPage.hero.sub')}
         </p>
 
         {/* Las tres reglas que deciden dónde está el dinero, y cuándo se mueve. */}
         <div className="mt-10 grid gap-3 sm:grid-cols-3 md:mt-14">
-          {CIFRAS.map(({ pieza, fondo, etiqueta, ...cifra }) => (
+          {CIFRAS.map(({ pieza, etiqueta, ...cifra }) => (
             <div key={etiqueta} className="proto-stat">
-              <Losa fondo={fondo} pieza={pieza} anchoPieza={116} clasePieza="w-24 md:w-28" className="h-full min-h-[10rem] md:min-h-[11.5rem] md:[--p:1.5rem]">
-                <StatBlock {...cifra} label={t(etiqueta)} />
+              <Losa pieza={pieza} anchoPieza={112} anchoPiezaMovil={96} clasePieza="w-24 md:w-28" className="h-full md:p-6" pie={<NombreDeCifra>{t(etiqueta)}</NombreDeCifra>}>
+                <StatBlock {...cifra} />
               </Losa>
             </div>
           ))}
@@ -112,12 +114,12 @@ function FinalCta() {
           pieza="candado"
           titulo={
             <>
-              {t('protocolPage.cta.title1')} {t('protocolPage.cta.title2')} {t('protocolPage.cta.title3')}
+              {frase(t('protocolPage.cta.title1'), t('protocolPage.cta.title2'), t('protocolPage.cta.title3'))}
             </>
           }
           nota="Chain ID 143 · rpc.monad.xyz"
         >
-          <Link to="/mercado" className="btn btn-l btn-linea">
+          <Link to="/mercado" className="btn btn-l btn-miel">
             {t('home.hero.ctaMarket')}
           </Link>
           <a href="https://monadvision.com/" target="_blank" rel="noreferrer" className="btn btn-l btn-oro max-sm:px-4 max-sm:text-[0.9375rem]">

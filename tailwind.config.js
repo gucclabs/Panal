@@ -12,7 +12,7 @@ module.exports = {
         cream: "#1A1713",
         sand: "#2A251E",
         line: "#383127",
-        // Las tintas son variables: dentro de `sobre-miel` (index.css) el mismo
+        // Las tintas son variables: dentro de un botón claro (index.css) el mismo
         // `text-ink` sale oscuro sin tocar el componente.
         ink: {
           DEFAULT: "rgb(var(--tinta) / <alpha-value>)",
@@ -22,7 +22,7 @@ module.exports = {
         honey: {
           DEFAULT: "#E29A2E",
           deep: "#C98420",
-          soft: "#3A2A10",
+          soft: "#352C1D",
         },
         // El dorado, más brillante que el amarillo del logo: lo elegido, y el
         // botón que acompaña al principal.
