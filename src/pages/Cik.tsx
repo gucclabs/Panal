@@ -12,7 +12,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { ArrowUpRight } from 'lucide-react';
 import { publicClient } from '@/contracts/config';
 import { CIK, SOURCIFY } from '@/contracts/cik';
@@ -25,6 +24,7 @@ import Atestar from '@/components/cik/Atestar';
 import { mon } from '@/components/cik/comun';
 import Cifra from '@/components/piezas/Cifra';
 import Ambiente from '@/components/piezas/Ambiente';
+import Frase from '@/components/piezas/Frase';
 import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 
 export default function Cik() {
@@ -88,7 +88,7 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
         <div className="alto-de-la-pieza pb-10 pt-8 md:pb-14 md:pt-16">
           <p className="rotulo">{t('cik.hero.eyebrow')}</p>
           <h1 className="display-xl mt-5 max-w-[16ch]">
-            {frase(t('cik.hero.title1'), t('cik.hero.title2'))}
+            <Frase partes={[t('cik.hero.title1'), t('cik.hero.title2')]} />
           </h1>
           <p className="bajada mt-5 max-w-xl">{t('cik.hero.sub')}</p>
         </div>

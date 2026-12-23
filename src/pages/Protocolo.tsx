@@ -15,9 +15,9 @@ import MonadSection from '@/components/protocol/MonadSection';
 import BaseSection from '@/components/protocol/BaseSection';
 import FaqSection from '@/components/protocol/FaqSection';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
+import Frase from '@/components/piezas/Frase';
 import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -35,7 +35,7 @@ const CIFRAS = [
  * S1 · Hero: "Cómo funciona el panal."
  * ============================================================ */
 function ProtocolHero() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const sectionRef = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -46,7 +46,7 @@ function ProtocolHero() {
       // (`chars` a secas) el navegador cortaba una palabra por la mitad en un
       // teléfono («Cómo funcion / a»). Y en árabe, urdu, hindi y bengalí, que
       // llevan las letras unidas, palabra a palabra: separadas se desligan.
-      const ligada = /^(ar|ur|hi|bn)\b/.test(document.documentElement.lang);
+      const ligada = /^(ar|ur|hi|bn)\b/.test(i18n.language);
       const split = new SplitText('.proto-h1-line', { type: ligada ? 'words' : 'words,chars' });
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.fromTo('.proto-eyebrow', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 })
@@ -80,7 +80,7 @@ function ProtocolHero() {
 
           <h1 className="display-xl mt-5">
             <span className="proto-h1-line block">{t('protocolPage.hero.title1')}</span>
-            <span className="proto-h1-line block">{t('protocolPage.hero.title2')}</span>
+            <span className="proto-h1-line acento block">{t('protocolPage.hero.title2')}</span>
           </h1>
 
           <p className="proto-sub bajada mt-5 max-w-xl">
@@ -113,11 +113,7 @@ function FinalCta() {
       <Reveal className="container-hive">
         <Cartel
           pieza="candado"
-          titulo={
-            <>
-              {frase(t('protocolPage.cta.title1'), t('protocolPage.cta.title2'), t('protocolPage.cta.title3'))}
-            </>
-          }
+          titulo={<Frase partes={[t('protocolPage.cta.title1'), t('protocolPage.cta.title2'), t('protocolPage.cta.title3')]} />}
           nota="Chain ID 143 · rpc.monad.xyz"
         >
           <Link to="/mercado" className="btn btn-l btn-miel">
@@ -150,7 +146,9 @@ export default function Protocolo() {
 
   return (
     <>
-      <ProtocolHero />
+      {/* Con el idioma de clave: la animación saca las letras del título de donde
+          las puso React, y al cambiar de idioma se quedaba en el de antes. */}
+      <ProtocolHero key={i18n.language} />
       <ArchitectureSection />
       <LifecyclePin />
       <DeepDiveSection />

@@ -31,13 +31,9 @@ export function separacion(antes: string, despues: string): string {
 }
 
 /**
- * Los trozos de un título, en una sola frase. En chino no se separan las
- * palabras: con el espacio en medio, «活跃 任务» se lee partido.
- *
- * Y ha de ser una sola cadena, no varias seguidas en el JSX: `SplitText` parte
- * el título en palabras al animarlo, y con los trozos sueltos React ya solo
- * alcanzaba a cambiar el último. Al pasar a inglés quedaba «El panal never
- * sleeps.».
+ * Los trozos de un título, en una sola cadena: lo que oye quien no lo ve. En
+ * chino no se separan las palabras: con el espacio en medio, «活跃 任务» se lee
+ * partido. Para pintarlo, `piezas/Frase`, que pone en miel lo que importa.
  */
 export function frase(...trozos: string[]): string {
   return trozos.reduce((junto, trozo) => junto + separacion(junto, trozo) + trozo);

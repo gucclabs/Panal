@@ -205,7 +205,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
             )}
           </div>
           <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-center">
-            <span className="font-display text-[1.0625rem] font-bold tabular-nums text-ink sm:text-end">
+            <span className="text-[1.0625rem] font-bold tabular-nums text-ink sm:text-end">
               {c.precio} {c.simbolo}
               {c.wei !== undefined && <Dolares cantidad={c.wei} moneda={c.simbolo} className="block font-sans text-[0.75rem] font-normal" />}
             </span>

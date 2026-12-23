@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { ArrowUpRight, Download, Smartphone } from 'lucide-react';
 import {
   APK_FIRMA_SHA256,
@@ -15,6 +14,7 @@ import { Telefono } from '@/components/CapturasApp';
 import { capturaApp, type PantallaApp } from '@/lib/capturasApp';
 import Ambiente from '@/components/piezas/Ambiente';
 import { Numero } from '@/components/piezas/Celda';
+import Frase from '@/components/piezas/Frase';
 import { HEX } from '@/components/piezas/hex';
 import Pieza from '@/components/piezas/Pieza';
 
@@ -61,7 +61,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
         >
           <p className="rotulo">{t('descargar.eyebrow')}</p>
           <h1 className="display-xl mt-5">
-            {frase(t('descargar.title'), t('descargar.titleEm'))}
+            <Frase partes={[t('descargar.title'), t('descargar.titleEm')]} />
           </h1>
           <p className="bajada mt-4 max-w-xl">{t('descargar.sub')}</p>
 

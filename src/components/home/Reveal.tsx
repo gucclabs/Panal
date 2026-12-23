@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -67,8 +68,19 @@ export interface WordRevealProps {
   delay?: number;
 }
 
-/** Tipografía cinética: word-level en H2 (char-level solo en héroes), una sola vez. */
-export function WordReveal({ children, className, mode = 'words', delay = 0 }: WordRevealProps) {
+/**
+ * Tipografía cinética: word-level en H2 (char-level solo en héroes), una sola vez.
+ *
+ * `SplitText` saca cada palabra de donde la puso React, que al cambiar de idioma
+ * ya no la encuentra: quedaba «El panal never sleeps.». Con el idioma de clave,
+ * el título se hace entero de nuevo.
+ */
+export function WordReveal(props: WordRevealProps) {
+  const { i18n } = useTranslation();
+  return <Palabras key={i18n.language} {...props} />;
+}
+
+function Palabras({ children, className, mode = 'words', delay = 0 }: WordRevealProps) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useGSAP(

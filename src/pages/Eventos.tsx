@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Loader2 } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
@@ -14,6 +13,7 @@ import imagenNavidadMovil from '@/assets/eventos/navidad-movil.webp';
 import type { EstadoVisual } from '@/lib/estados';
 import Ambiente from '@/components/piezas/Ambiente';
 import { Numero } from '@/components/piezas/Celda';
+import Frase from '@/components/piezas/Frase';
 import Pieza from '@/components/piezas/Pieza';
 import Sello from '@/components/piezas/Sello';
 
@@ -67,7 +67,7 @@ export default function Eventos() {
         >
           <p className="rotulo">{t('eventos.eyebrow')}</p>
           <h1 className="display-xl mt-5 max-w-[16ch]">
-            {frase(t('eventos.title'), t('eventos.titleEm'))}
+            <Frase partes={[t('eventos.title'), t('eventos.titleEm')]} />
           </h1>
           <p className="bajada mt-5 max-w-xl">{t('eventos.lead')}</p>
         </motion.div>

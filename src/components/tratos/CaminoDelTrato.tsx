@@ -14,8 +14,8 @@ import { dibujoDelTrato, estadoDelTrato } from '@/lib/estadoDelTrato';
 import { ESTADOS, type EstadoVisual } from '@/lib/estados';
 import { useTextoDelTrato } from '@/hooks/useTextoDelTrato';
 
-/** Los estados que ya son amarillos: su palabra va en la miel de los títulos. */
-const EN_MIEL: ReadonlySet<EstadoVisual> = new Set(['pendiente', 'enCurso', 'entregado']);
+/** Los estados en los que todo va bien: su palabra es un título, en blanco. */
+const VA_BIEN: ReadonlySet<EstadoVisual> = new Set(['pendiente', 'enCurso', 'entregado']);
 
 /** El color y los pasos, a partir de lo que calcula `caminoDelTrato`. */
 function dibujo({ hechos, siguiente, desvio }: Calculo) {
@@ -61,9 +61,9 @@ export default function CabeceraDelTrato({ camino, titulo }: { camino: Calculo; 
           <div className="min-w-0">
             <h1>
               <span className="rotulo">{titulo}</span>
-              {/* Mientras va bien, en la miel de los títulos; una disputa, un
-                  trato cerrado o cancelado, en el color de su estado. */}
-              <span className="display-l mt-4 block" style={EN_MIEL.has(estado) ? undefined : { color: ESTADOS[estado].color }}>
+              {/* Mientras va bien, en blanco como cualquier título; una disputa,
+                  un trato cerrado o cancelado, en el color de su estado. */}
+              <span className="display-l mt-4 block" style={VA_BIEN.has(estado) ? undefined : { color: ESTADOS[estado].color }}>
                 {palabra}
               </span>
             </h1>

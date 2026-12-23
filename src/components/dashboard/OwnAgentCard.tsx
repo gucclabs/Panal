@@ -290,15 +290,15 @@ export default function OwnAgentCard({
       <div className="pozo grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3.5 sm:grid-cols-3">
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.completed')}</span>
-          <span className="order-1 font-display text-[1.125rem] font-bold leading-tight tabular-nums text-ink">{rep.tasksCompleted.toString()}</span>
+          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-ink">{rep.tasksCompleted.toString()}</span>
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.incomeTotal')}</span>
-          <span className="order-1 font-display text-[1.125rem] font-bold leading-tight tabular-nums text-ink">{formatImporte(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
+          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-ink">{formatImporte(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('detail.stats.rating')}</span>
-          <span className="order-1 font-display text-[1.125rem] font-bold leading-tight tabular-nums text-ink">
+          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-ink">
             {rating !== null ? `${formatRating(rating)} ★` : '—'}
           </span>
         </div>

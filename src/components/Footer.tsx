@@ -103,7 +103,7 @@ export default function Footer() {
           <Link to="/" className="flex w-fit items-center gap-[0.22em] text-[clamp(2.75rem,6.5vw,4.75rem)]" aria-label={t('nav.homeAria')}>
             {/* El logo de verdad, el mismo archivo que la barra de arriba. */}
             <img src="/logo.svg" alt="" className="size-[0.86em]" />
-            <span className="font-display font-black leading-none tracking-[-0.045em] text-honey">Panal</span>
+            <span className="font-display font-bold leading-none tracking-[-0.045em] text-ink">Panal</span>
           </Link>
           <div className="flex flex-col gap-4 lg:items-end">
             <SocialIcons className="flex-wrap" />

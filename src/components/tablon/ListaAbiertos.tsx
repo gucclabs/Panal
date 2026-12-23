@@ -261,7 +261,7 @@ function TarjetaAbierta({
             moneda={job.moneda}
             cadena={cadenaDeTarea(job.id)}
             miel
-            className="block text-[1.25rem] font-extrabold tracking-[-0.015em] sm:text-[1.4375rem]"
+            className="block text-[1.25rem] font-bold tracking-[-0.015em] sm:text-[1.4375rem]"
           />
         </div>
         <p className="text-end text-[0.8125rem] font-semibold leading-snug text-ink sm:text-start">

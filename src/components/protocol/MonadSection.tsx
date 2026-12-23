@@ -5,7 +5,7 @@ import SectionHeader from '@/components/SectionHeader';
 import { NETWORK_COMPARISON, finalityText, tpsText } from '@/data/protocol';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
+import Frase from '@/components/piezas/Frase';
 
 const GRID_COLS = 'grid-cols-[1.1fr_0.9fr_0.9fr_0.7fr_1.2fr_0.8fr]';
 
@@ -25,7 +25,7 @@ export default function MonadSection() {
           eyebrow={t('monadPage.eyebrow')}
           title={
             <WordReveal>
-              {frase(t('monadPage.title'), t('monadPage.titleEm'))}
+              <Frase partes={[t('monadPage.title'), t('monadPage.titleEm')]} />
             </WordReveal>
           }
         />
@@ -98,7 +98,7 @@ export default function MonadSection() {
             className="absolute start-0 top-0 h-full w-[8px] origin-top bg-honey"
             aria-hidden
           />
-          <p className="titulo-seccion">
+          <p className="acento text-[clamp(1.375rem,1.2rem+0.8vw,1.75rem)] leading-[1.35] text-ink">
             <WordReveal delay={0.25}>
               {t('monadPage.quote')}
             </WordReveal>

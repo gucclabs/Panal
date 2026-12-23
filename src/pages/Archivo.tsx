@@ -194,7 +194,7 @@ export default function Archivo() {
                           })}
                         </span>
                         <span aria-hidden>·</span>
-                        <span className="font-display font-bold tabular-nums text-ink">
+                        <span className="font-bold tabular-nums text-ink">
                           {formatUnits(task.amountWei, decimalesDe(task.currency))} {currencySymbol(task.currency)}
                         </span>
                         {copiado && (

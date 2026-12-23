@@ -124,7 +124,7 @@ function Fila({
               la fecha baja de línea y el punto se quedaba suelto delante. */}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem] text-ink-3">
             {oferta && (
-              <span className="whitespace-nowrap font-display text-[1.0625rem] font-bold tracking-[-0.015em] text-ink">
+              <span className="whitespace-nowrap text-[1.0625rem] font-bold tracking-[-0.015em] text-ink">
                 {importeLegible(oferta.terminos, idioma)}
               </span>
             )}

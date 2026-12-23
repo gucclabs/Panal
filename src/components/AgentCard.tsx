@@ -179,7 +179,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
           <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3.5">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-                <span className="font-display text-[1.375rem] font-extrabold leading-none tracking-[-0.02em] text-ink">{formatMon(agent.pricePerTask)}</span>
+                <span className="text-[1.375rem] font-bold leading-none tracking-[-0.02em] text-ink">{formatMon(agent.pricePerTask)}</span>
                 <span className="text-[0.8125rem] font-medium text-ink-2">{t('common.tokenTask', { symbol: priceSymbol })}</span>
               </p>
               <OtrasMonedas agent={agent} className="mt-1" />

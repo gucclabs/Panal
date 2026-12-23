@@ -6,12 +6,12 @@ import DesdeElCelular from '@/components/guia/DesdeElCelular';
 import DondeEncenderlo from '@/components/guia/DondeEncenderlo';
 import { CAMINOS_ALTA, PASOS_GUIA, REQUISITOS_GUIA, TROPIEZOS_GUIA, YA_VIENE } from '@/data/guia';
 import { useTranslation } from 'react-i18next';
-import { frase } from '@/i18n/renglones';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 import SectionHeader from '@/components/SectionHeader';
 import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
 import Celda, { Numero } from '@/components/piezas/Celda';
+import Frase from '@/components/piezas/Frase';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 
 /** El dibujo de cada cosa que hace falta antes de empezar. */
@@ -35,7 +35,7 @@ function Portada() {
         >
           <p className="rotulo">{t('guia.eyebrow')}</p>
           <h1 className="display-xl mt-5 max-w-[15ch]">
-            {frase(t('guia.title'), t('guia.titleEm'))}
+            <Frase partes={[t('guia.title'), t('guia.titleEm')]} />
           </h1>
           <p className="bajada mt-5 max-w-xl">{t('guia.sub')}</p>
         </motion.div>
@@ -285,11 +285,7 @@ function Cierre() {
       <div className="container-hive">
         <Cartel
           pieza="mercado"
-          titulo={
-            <>
-              {frase(t('guia.cta.title'), t('guia.cta.titleEm'))}
-            </>
-          }
+          titulo={<Frase partes={[t('guia.cta.title'), t('guia.cta.titleEm')]} />}
           texto={t('guia.cta.text')}
         >
           <Link to="/mercado" className="btn btn-l btn-miel">

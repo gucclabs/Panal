@@ -16,7 +16,7 @@ export interface SectionHeaderProps {
   className?: string;
 }
 
-/** Rótulo, título en miel, su bajada en blanco y, a la derecha, un enlace. */
+/** Rótulo, título, su bajada y, a la derecha, un enlace. */
 export default function SectionHeader({
   eyebrow,
   title,

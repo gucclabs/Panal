@@ -134,7 +134,7 @@ function DisputeEntry({
             {/* La moneda REAL de la tarea. Estaba escrita "MON" a mano, asi que
                 una disputa por 100 $PANAL se anunciaba como 100 MON: en la pantalla
                 donde se discute cuanto dinero hay en juego. */}
-            <span className="font-display font-bold tabular-nums text-ink">
+            <span className="font-bold tabular-nums text-ink">
               {formatImporte(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaTarea)}
             </span>
             {t('dash.dispute.locked')}
@@ -172,7 +172,7 @@ function DisputeEntry({
         <div className="flex shrink-0 flex-col items-start gap-4 lg:items-end">
           <div className="pozo px-4 py-3">
             <p className="text-[0.8125rem] text-ink-3">{t('dashReal.dispute.timeoutLabel')}</p>
-            <p className="mt-0.5 font-display text-[1.1875rem] font-bold tabular-nums text-terra">
+            <p className="mt-0.5 text-[1.1875rem] font-bold tabular-nums text-terra">
               {daysLeft === null
                 ? '…'
                 : passed

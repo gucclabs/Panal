@@ -485,7 +485,8 @@ export async function crearTitulo(trozos: Trozo[], { aX, aY, escala, biseles, on
   };
 
   const marfil = material({ arriba: '#FFFFFF', abajo: '#F3E6CF', filo: '#FFFFFF', atras: '#FFFFFF', cara: true, liquida: false });
-  // A media altura, la miel del logo (#E29A2E): el mismo color que los demás títulos.
+  // A media altura, la miel del logo (#E29A2E): la de la palabra que importa en
+  // los demás títulos.
   const miel = material({ arriba: '#EFAC45', abajo: '#DC9224', filo: '#FFFFFF', atras: '#FFFFFF', cara: true, liquida: true });
   const cantoOro = material({ arriba: '#FFFFFF', abajo: '#D98A12', filo: '#FFCB62', atras: '#5E3305', cara: false, liquida: false });
   const cantoMiel = material({ arriba: '#FFFFFF', abajo: '#A85F08', filo: '#FBD38C', atras: '#3E1F02', cara: false, liquida: false });

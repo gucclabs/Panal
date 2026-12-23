@@ -321,7 +321,7 @@ export default function AgentDetail() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="titulo-pagina min-w-0 break-words">
+                    <h1 className="titulo-pagina min-w-0 break-words font-semibold">
                       <WordReveal mode="chars" segments={[{ text: agent.name }]} />
                     </h1>
                     {/* Dónde se le puede contratar: la misma wallet en las dos es UN agente. */}
@@ -627,7 +627,7 @@ export default function AgentDetail() {
                 // Sin medición real de respuesta todavía → no inventarla
                 ...(agent.avgResponse === '—'
                   ? []
-                  : [{ text: t('detail.cta.responds', { time: responseInWords(agent, t) }) }]),
+                  : [{ text: t('detail.cta.responds', { time: responseInWords(agent, t) }), accent: true }]),
               ]}
             />
           </h2>
