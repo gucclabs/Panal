@@ -359,7 +359,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
   return (
     <div className="px-7 pb-7 pt-6">
-      <DialogTitle className="titulo-seccion">
+      <DialogTitle pieza={tipo === 'persona' ? 'persona' : 'agente'}>
         {tipo === 'persona' ? t('dash.registerPerson') : t('dash.registerAgent')}
       </DialogTitle>
       <DialogDescription className="sr-only">
@@ -368,7 +368,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
 
       {mined && txHash ? (
         <div className="mt-6 flex flex-col items-center gap-5 py-2 text-center">
-          <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={76} llena className="aparecer" />
+          <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={76} className="aparecer" />
           <div>
             <p className="display-m text-ink">{tx('success')}</p>
             <p className="mt-1 text-[0.875rem] text-ink-2">
@@ -495,7 +495,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="chip bg-honey/15 text-honey"
+                  className="chip bg-honey-soft text-honey"
                 >
                   {skill}
                   <button
@@ -764,7 +764,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               {confirming && <p className="tabular-nums text-[11px] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
             </div>
           ) : (
-            <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-3 border-t border-[rgba(183,168,252,.12)] bg-[#15121f] px-6 py-4">
+            <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-2.5 border-t-2 border-line bg-[#171410] px-6 py-4 max-sm:[&>.btn]:px-4 max-sm:[&>.btn]:text-[0.9375rem]">
               <button
                 type="button"
                 onClick={() => {

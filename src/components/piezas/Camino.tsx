@@ -1,7 +1,12 @@
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ESTADOS } from '@/lib/estados';
-import { HEX } from '@/components/piezas/hex';
+import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
+
+/** Donde está ahora: el dorado, lo que más brilla. */
+const AQUI = '#FFC53A';
+/** Lo que aún no ha pasado. */
+const POR_HACER = '#3D352A';
 
 export type EstadoDePaso = 'hecho' | 'actual' | 'falta' | 'problema';
 
@@ -14,8 +19,8 @@ export interface PasoDelCamino {
 /**
  * Por dónde va algo, en celdas de panal unidas.
  *
- * La celda llena es lo hecho, la que late es donde está y la vacía es lo que
- * falta. Lo usa todo lo que tiene pasos —contratar, un encargo, un trato, uno
+ * La celda de color es lo hecho, la dorada que late es donde está y la oscura
+ * es lo que falta. Lo usa todo lo que tiene pasos —contratar, un encargo, un trato, uno
  * del tablón—, y se lee sin leer.
  */
 export default function Camino({
@@ -32,7 +37,9 @@ export default function Camino({
   compacto?: boolean;
   className?: string;
 }) {
-  const lado = compacto ? 26 : 36;
+  const lado = compacto ? 30 : 42;
+  /** La unión entre dos celdas: gruesa, que se vea de lejos. */
+  const grueso = compacto ? 5 : 7;
   // Cinco pasos en un teléfono son 60 px cada uno, y en ruso «Предложение» pide
   // más y no se parte: los nombres van al tresbolillo, uno arriba y otro abajo.
   const alterno = pasos.length > 4 && pasos.some((p) => p.texto.split(/\s+/).some((palabra) => palabra.length > 10));
@@ -44,6 +51,7 @@ export default function Camino({
         const siguiente = pasos[i + 1];
         const unido = lleno && siguiente !== undefined && siguiente.estado !== 'falta';
         const IconoDisputa = ESTADOS.disputa.Icono;
+        const relleno = lleno ? tono : p.estado === 'actual' ? AQUI : POR_HACER;
         return (
           <li
             key={p.clave}
@@ -53,8 +61,8 @@ export default function Camino({
             {siguiente && (
               <span
                 aria-hidden
-                className="absolute start-1/2 h-[3px] w-full overflow-hidden rounded-full"
-                style={{ top: lado / 2 - 1.5, background: 'rgba(183,168,252,.15)' }}
+                className="absolute start-1/2 w-full overflow-hidden"
+                style={{ top: (lado - grueso) / 2, height: grueso, background: POR_HACER }}
               >
                 <span
                   className="block h-full w-full origin-left transition-transform duration-500 rtl:origin-right"
@@ -71,25 +79,19 @@ export default function Camino({
               style={{ width: lado, height: lado, animationDelay: `${i * 70}ms` }}
             >
               <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-                {p.estado === 'actual' && <polygon points={HEX} fill="none" stroke={color} strokeWidth="2" className="onda" />}
-                <polygon
-                  points={HEX}
-                  fill={lleno ? tono : p.estado === 'actual' ? '#2A2214' : '#1B1828'}
-                  stroke={lleno || p.estado === 'actual' ? tono : '#443C60'}
-                  strokeWidth={p.estado === 'actual' ? 2.6 : 2}
-                  strokeLinejoin="round"
-                />
+                {p.estado === 'actual' && <polygon points={HEX} fill="none" stroke={AQUI} strokeWidth="2" className="onda" />}
+                <polygon points={HEX} fill={relleno} stroke={relleno} {...TRAZO_HEX} />
               </svg>
               {lleno ? (
                 p.estado === 'problema' ? (
-                  <IconoDisputa size={Math.round(lado * 0.46)} color="#14111E" strokeWidth={2.2} className="relative" aria-hidden />
+                  <IconoDisputa size={Math.round(lado * 0.46)} color="#17130E" strokeWidth={2.2} className="relative" aria-hidden />
                 ) : (
-                  <Check size={Math.round(lado * 0.46)} color="#14111E" strokeWidth={3} className="relative" aria-hidden />
+                  <Check size={Math.round(lado * 0.46)} color="#17130E" strokeWidth={3} className="relative" aria-hidden />
                 )
               ) : (
                 <span
-                  className="relative font-display font-semibold leading-none"
-                  style={{ fontSize: lado * 0.36, color: p.estado === 'actual' ? color : '#8F88AA' }}
+                  className="relative font-display font-bold leading-none"
+                  style={{ fontSize: lado * 0.4, color: p.estado === 'actual' ? '#17130E' : '#B5AC9E' }}
                 >
                   {i + 1}
                 </span>
@@ -97,19 +99,19 @@ export default function Camino({
             </span>
             <span
               className={cn(
-                'mt-1.5 w-full text-center leading-[1.25] [overflow-wrap:normal]',
+                'mt-1.5 w-full text-center [overflow-wrap:normal]',
                 // Con cinco pasos en un móvil, cada uno tiene 60 px: la letra baja
                 // un punto para que «Propuesta» no se parta por la mitad.
-                compacto || pasos.length > 4 ? 'text-[0.6875rem]' : 'text-[0.75rem]',
+                compacto || pasos.length > 4 ? 'text-[0.6875rem] leading-[1.25]' : 'text-[0.75rem] leading-[1.25]',
                 pasos.length > 4
                   ? 'px-0 tracking-[-0.01em] max-[375px]:text-[0.625rem] sm:px-1 sm:text-[0.75rem] sm:tracking-normal'
                   : 'px-0.5',
                 pasos.length > 3 && 'max-[345px]:px-0 max-[345px]:text-[0.625rem] max-[345px]:tracking-[-0.03em]',
                 alterno && 'max-sm:w-max max-sm:max-w-[7.5rem]',
                 alterno && i % 2 === 1 && 'max-sm:mt-6',
-                p.estado === 'falta' ? 'text-ink-3' : 'font-semibold',
+                p.estado === 'falta' ? 'text-ink-3' : 'font-semibold text-ink',
               )}
-              style={p.estado === 'falta' ? undefined : { color: p.estado === 'hecho' ? '#F2EFFA' : tono }}
+              style={p.estado === 'problema' ? { color: tono } : undefined}
             >
               {p.texto}
             </span>

@@ -38,7 +38,7 @@ export default function ElegirDestino({
   };
 
   return (
-    <div className="mb-6 border-b border-[rgba(183,168,252,.12)] pb-6">
+    <div className="mb-6 border-b border-line pb-6">
       <p className="mb-2 text-[0.875rem] font-semibold text-ink">{t('trato.destino.titulo')}</p>
       <div role="radiogroup" aria-label={t('trato.destino.titulo')} className="grid gap-2 sm:grid-cols-2">
         {(['enlace', 'direccion'] as const).map((m) => (

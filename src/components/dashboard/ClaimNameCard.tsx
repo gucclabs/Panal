@@ -149,7 +149,7 @@ export default function ClaimNameCard({ nombrePerfil }: { nombrePerfil: string }
               args: [handle, tarifa ?? 0n],
             })
           }
-          className="btn btn-miel-suave"
+          className="btn btn-miel"
         >
           {accion.signing || accion.confirming ? (
             <span className="flex items-center gap-2">

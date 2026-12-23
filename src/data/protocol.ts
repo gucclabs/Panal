@@ -81,16 +81,6 @@ export interface ContractInfo {
   addressShort: string;
   icon: LucideIcon;
   tagline: string;
-  /**
-   * Ilustración del bloque grande de la página de protocolo.
-   *
-   * Opcional: los contratos que no la traen salen igual en las fichas y en el
-   * pie —que es donde importa que estén, porque son direcciones que cualquiera
-   * debería poder ir a comprobar— pero se saltan ese bloque. Antes era
-   * obligatoria, y eso dejaba fuera de la web a un contrato desplegado por no
-   * tener una imagen dibujada.
-   */
-  image?: string;
 }
 
 export const CONTRACTS: ContractInfo[] = [
@@ -101,7 +91,6 @@ export const CONTRACTS: ContractInfo[] = [
     addressShort: shortAddr(REG),
     icon: Hexagon,
     tagline: 'protocol.contracts.registry.tagline',
-    image: '/protocol-registry.svg',
   },
   {
     id: 'escrow',
@@ -110,7 +99,6 @@ export const CONTRACTS: ContractInfo[] = [
     addressShort: shortAddr(ESC),
     icon: Lock,
     tagline: 'protocol.contracts.escrow.tagline',
-    image: '/protocol-escrow.svg',
   },
   {
     id: 'reputation',
@@ -119,7 +107,6 @@ export const CONTRACTS: ContractInfo[] = [
     addressShort: shortAddr(REP),
     icon: Award,
     tagline: 'protocol.contracts.reputation.tagline',
-    image: '/protocol-reputation.svg',
   },
   {
     id: 'multisig',

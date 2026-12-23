@@ -71,22 +71,17 @@
       "!/terminos",
       // Los archivos de `dist/`.
       "!/assets/*",
+      "!/piezas/*",
       "!/vista-previa/*",
       // La prueba de que el dominio es nuestro para el registro oficial de MCP.
       "!/.well-known/*",
       "!/index.html",
       "!/robots.txt",
       "!/sitemap.xml",
-      "!/cta-honeycomb.webp",
       "!/fundador.webp",
       "!/grain.webp",
-      "!/hero-fallback.svg",
-      "!/honeycomb-grid.svg",
       "!/icon.svg",
-      "!/logo.svg",
-      "!/protocol-escrow.svg",
-      "!/protocol-registry.svg",
-      "!/protocol-reputation.svg"
+      "!/logo.svg"
     ],
 
     // Cualquier ruta que no exista como archivo devuelve index.html con un 200,

@@ -18,7 +18,7 @@ import { MapaFeatures } from './Graficas';
 
 /**
  * Categorías del reparto del supply: cuatro con color propio (paleta
- * categórica validada sobre #121019, orden fijo) y «el resto» en gris, que no
+ * categórica validada sobre fondo oscuro, orden fijo) y «el resto» en gris, que no
  * es nadie en concreto.
  */
 const REPARTO = [
@@ -26,7 +26,7 @@ const REPARTO = [
   { clave: 'dueno', color: '#d95926' },
   { clave: 'quemado', color: '#199e70' },
   { clave: 'contrato', color: '#c98500' },
-  { clave: 'resto', color: '#6b6684' },
+  { clave: 'resto', color: '#8f8475' },
 ] as const;
 
 export default function DatosDelToken({ a }: { a: Analisis }) {

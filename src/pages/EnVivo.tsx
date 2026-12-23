@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
-import { ArrowRight, Hexagon, Play, X } from 'lucide-react';
+import { ArrowRight, Play, X } from 'lucide-react';
 import LiveDot from '@/components/LiveDot';
 import EventCard from '@/components/live/EventCard';
 import StreamControls from '@/components/live/StreamControls';
@@ -21,6 +21,10 @@ import type { LiveEvent } from '@/data/events';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { numeroVisible } from '@/lib/escrow';
+import Ambiente from '@/components/piezas/Ambiente';
+import Cartel from '@/components/piezas/Cartel';
+import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -89,11 +93,15 @@ function LiveStat({
   decimals = 0,
   suffix,
   label,
+  pieza,
+  fondo,
 }: {
   base: number | null;
   decimals?: number;
   suffix?: string;
   label: string;
+  pieza: NombreDePieza;
+  fondo?: FondoDeLosa;
 }) {
   const reduced = usePrefersReduced();
   const base = dato ?? 0;
@@ -129,13 +137,13 @@ function LiveStat({
   }).format(reduced ? base : display);
 
   return (
-    <div className="flex flex-col gap-2">
-      <span className="stat-number text-coal-text">
+    <Losa fondo={fondo} pieza={pieza} className="min-h-[10.75rem] md:min-h-[10.5rem] md:[--p:1.5rem]">
+      <span className="stat-number flex flex-wrap items-baseline gap-x-1.5 text-ink">
         {dato === null ? '—' : text}
-        {suffix && dato !== null && <span className="ms-1 text-[0.45em] font-semibold text-honey">{suffix}</span>}
+        {suffix && dato !== null && <span className="text-[0.42em] font-bold tracking-normal">{suffix}</span>}
       </span>
-      <span className="eyebrow text-coal-mute">{label}</span>
-    </div>
+      <span className="mt-2.5 text-[0.9375rem] font-medium leading-snug text-ink-2">{label}</span>
+    </Losa>
   );
 }
 
@@ -191,7 +199,7 @@ function StreamList({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className="inline-flex items-center gap-2 rounded-full border border-coal-line bg-coal-2 px-3.5 py-1.5 text-[0.8125rem] text-coal-mute"
+              className="inline-flex items-center gap-2 rounded-full bg-sand px-3.5 py-1.5 text-[0.8125rem] font-medium text-coal-text"
             >
               <LiveDot variant="ink" ping={false} />
               {t('livePage.tabPaused')}
@@ -206,7 +214,7 @@ function StreamList({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className="btn btn-s btn-miel-suave"
+              className="btn btn-s btn-miel"
             >
               <Play size={12} aria-hidden />
               {t('livePage.paused', { pending })}
@@ -218,7 +226,7 @@ function StreamList({
       {/* Lista: evento nuevo entra por arriba empujando la pila; las antiguas se desvanecen */}
       <div className="flex flex-col gap-3" role="feed" aria-label={t('livePage.streamAria')}>
         <AnimatePresence initial={false}>
-          {entries.map((entry, i) => (
+          {entries.map((entry) => (
             <motion.div
               key={entry.ev.id}
               layout="position"
@@ -228,9 +236,7 @@ function StreamList({
               transition={{ duration: reduced ? 0 : 0.45, ease: 'easeOut' }}
               style={{ overflow: 'hidden' }}
             >
-              <div style={{ opacity: Math.max(0.86, 1 - i * 0.02) }}>
-                <EventCard entry={entry} nowMs={nowMs} onHover={onHover} />
-              </div>
+              <EventCard entry={entry} nowMs={nowMs} onHover={onHover} />
             </motion.div>
           ))}
         </AnimatePresence>
@@ -247,19 +253,20 @@ function StreamList({
           </div>
         )}
         {entries.length === 0 && !error && loading && (
-          <p className="flex items-center justify-center gap-2 tarjeta-hueco p-6 text-center text-[0.875rem] text-coal-mute">
+          <p className="flex items-center justify-center gap-2 tarjeta p-6 text-center text-[0.9375rem] text-coal-mute">
             <LiveDot variant="honey" />
             {t('live.loading')}
           </p>
         )}
         {entries.length === 0 && !error && !loading && sourceEmpty && (
-          <div className="tarjeta-hueco p-8 text-center">
-            <p className="text-[0.9375rem] font-medium text-coal-text">{t('live.empty')}</p>
+          <div className="tarjeta flex flex-col items-center p-8 text-center">
+            <Pieza nombre="vacio" ancho={140} className="mb-3 w-32" />
+            <p className="titulo-ficha">{t('live.empty')}</p>
             <p className="mt-2 text-[0.8125rem] leading-relaxed text-coal-mute">{t('live.emptyDesc')}</p>
           </div>
         )}
         {entries.length === 0 && !error && !loading && !sourceEmpty && (
-          <p className="tarjeta-hueco p-6 text-center text-[0.875rem] text-coal-mute">
+          <p className="tarjeta p-6 text-center text-[0.9375rem] text-coal-mute">
             {t('livePage.emptyFiltered')}
           </p>
         )}
@@ -279,83 +286,52 @@ function BigContracts() {
   // "hace 3 minutos" tiene que seguir contando. Calculado en el render se
   // quedaba clavado en el momento en que se pinto la tabla.
   const ahora = useAhora();
-  const maxWei = topTasks && topTasks.length > 0 ? topTasks[0].amountWei : 0n;
   return (
-    <section className="border-t border-coal-line">
-      <div className="container-hive py-16">
-        <p className="eyebrow flex items-center gap-2 text-coal-mute">
-          <Hexagon size={12} className="text-honey" aria-hidden />
-          {t('livePage.bigEyebrow')}
-        </p>
-        <h3 className="display-m mt-3 text-coal-text">{t('livePage.bigTitle')}</h3>
+    <section className="bg-cream">
+      <div className="container-hive py-16 md:py-24">
+        <p className="rotulo">{t('livePage.bigEyebrow')}</p>
+        <h2 className="display-m mt-4 max-w-[20ch] text-coal-text">{t('livePage.bigTitle')}</h2>
 
-        <div className="mt-8 overflow-x-auto">
-          <table className="w-full border-collapse text-start sm:min-w-[640px]">
-            <thead>
-              <tr className="border-b border-coal-line text-[11px] uppercase tracking-[0.06em] text-coal-mute">
-                <th className="py-3 pe-4 font-medium">#</th>
-                <th className="py-3 pe-4 font-medium">{t('livePage.colParties')}</th>
-                <th className="hidden py-3 pe-4 font-medium sm:table-cell">{t('tasks.colTask')}</th>
-                <th className="py-3 pe-4 text-end font-medium">{t('tasks.colAmount')}</th>
-                <th className="hidden py-3 text-end font-medium sm:table-cell">{t('activity.colWhen')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading && (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-[0.875rem] text-coal-mute">
-                    {t('live.loading')}
-                  </td>
-                </tr>
-              )}
-              {!isLoading && (!topTasks || topTasks.length === 0) && (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-[0.875rem] text-coal-mute">
-                    {t('livePage.bigEmpty')}
-                  </td>
-                </tr>
-              )}
-              {(topTasks ?? []).map((c, i) => (
-                <motion.tr
+        {isLoading || !topTasks || topTasks.length === 0 ? (
+          <div className="mt-8 flex flex-col items-center gap-3 rounded-[24px] bg-paper px-6 py-10 text-center">
+            <Pieza nombre={isLoading ? 'plazo' : 'vacio'} ancho={140} className="w-32" />
+            <p className="max-w-sm text-[1rem] leading-relaxed text-coal-mute">{isLoading ? t('live.loading') : t('livePage.bigEmpty')}</p>
+          </div>
+        ) : (
+          <ol className="mt-8 flex flex-col gap-2.5">
+            {topTasks.map((c, i) => {
+              // Se resta aquí para que «hace 3 minutos» siga contando.
+              const hace = timeAgo(Math.max(0, ahora - Number(c.createdAt)), t);
+              return (
+                <motion.li
                   key={c.id.toString()}
                   initial={reduced ? false : { opacity: 0, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-8% 0px' }}
                   transition={{ duration: 0.5, delay: i * 0.06 }}
-                  className="border-b border-coal-line/60 transition-colors hover:bg-coal-2/60"
+                  className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[20px] px-5 py-4', i === 0 ? 'sobre-miel' : 'bg-paper')}
                 >
-                  <td className="py-4 pe-4 font-mono text-[11px] text-coal-mute">
-                    {String(i + 1).padStart(2, '0')}
-                  </td>
-                  <td className="py-4 pe-4">
-                    <span className="flex flex-wrap items-center gap-1.5 text-[0.875rem] text-coal-text">
-                      {truncateHash(c.client)}
-                      <ArrowRight size={12} className="rtl:-scale-x-100 text-coal-mute" aria-hidden />
-                      {truncateHash(c.worker)}
+                  <span className="w-8 font-display text-[1.5rem] font-bold leading-none tracking-[-0.04em] text-ink">{i + 1}</span>
+                  <span className="min-w-0 flex-1 basis-48">
+                    <span className="block truncate text-[1rem] font-semibold text-ink">
+                      {getTaskBrief(c.taskHash) ?? t('live.taskNum', { id: numeroVisible(c.id) })}
                     </span>
-                  </td>
-                  <td className="hidden max-w-[220px] truncate py-4 pe-4 text-[0.875rem] text-coal-mute sm:table-cell">
-                    {getTaskBrief(c.taskHash) ?? t('live.taskNum', { id: numeroVisible(c.id) })}
-                  </td>
-                  <td className="py-4 pe-4 text-end tabular-nums text-[0.875rem]">
-                    {c.amountWei === maxWei && !reduced ? (
-                      <span className="animate-shimmer bg-[linear-gradient(110deg,#E29A2E_35%,#F2EFFA_50%,#E29A2E_65%)] bg-[length:200%_100%] bg-clip-text font-semibold text-transparent">
-                        {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
-                      </span>
-                    ) : (
-                      <span className="text-honey">
-                        {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
-                      </span>
-                    )}
-                  </td>
-                  <td className="hidden py-4 text-end font-mono text-[11px] text-coal-mute sm:table-cell">
-                    {timeAgo(Math.max(0, ahora - Number(c.createdAt)), t)}
-                  </td>
-                </motion.tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-2">
+                      {truncateHash(c.client)}
+                      <ArrowRight size={13} className="rtl:-scale-x-100" aria-hidden />
+                      {truncateHash(c.worker)}
+                      <span aria-hidden>·</span>
+                      {hace}
+                    </span>
+                  </span>
+                  <span className="font-display text-[1.375rem] font-bold tracking-[-0.035em] text-ink">
+                    {formatMon(enUnidades(c.amountWei, c.currency), 2)} {currencySymbol(c.currency)}
+                  </span>
+                </motion.li>
+              );
+            })}
+          </ol>
+        )}
       </div>
     </section>
   );
@@ -367,7 +343,6 @@ function BigContracts() {
 
 export default function EnVivo() {
   const { t, i18n } = useTranslation();
-  const reduced = usePrefersReduced();
   const tabHidden = useDocumentHidden();
   const stream = useLiveStream();
   const netStats = useNetworkStats();
@@ -442,32 +417,27 @@ export default function EnVivo() {
   );
 
   return (
-    <div className="relative overflow-x-clip bg-coal text-coal-text">
-      {/* S1 · Cabecera compacta */}
-      <div className="ambiente" aria-hidden />
-      <section className="container-hive relative pb-4 pt-8 md:pt-10">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <p className="rotulo flex items-center gap-2">
-              {t('livePage.eyebrow')}
-              <LiveDot variant="honey" />
-            </p>
-            <h1 className="titulo-pagina mt-3">
-              <WordReveal text={t('livePage.h1a')} />{' '}
-              <em className="serif-accent text-honey">
-                <WordReveal text={t('livePage.h1b')} delay={0.3} />
-              </em>
-            </h1>
-            <p className="mt-3 max-w-xl text-[1rem] leading-relaxed text-coal-mute">
-              {t('livePage.sub')}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-8 md:gap-10">
-            <LiveStat base={netStats.eventsPerMin} decimals={1} label={t('livePage.statEvents')} />
-            <LiveStat base={netStats.movedPerMin} decimals={2} suffix="MON" label={t('livePage.statMoved')} />
-            <LiveStat base={enLinea} label={t('livePage.statAgents')} />
-            <LiveStat base={personasEnLinea} label={t('livePage.statPeople')} />
-          </div>
+    // A pantalla completa la página no se aísla: el mapa quedaría debajo del menú.
+    <div className={cn('con-ambiente relative overflow-x-clip text-coal-text', swarmMode && 'isolation-auto')}>
+      {/* S1 · Cabecera */}
+      <Ambiente pieza="envivo" />
+      <section className="container-hive relative pb-8 pt-8 md:pt-14">
+        <p className="rotulo flex items-center gap-2">
+          {t('livePage.eyebrow')}
+          <LiveDot variant="honey" />
+        </p>
+        <h1 className="display-xl mt-5 max-w-[11ch]">
+          <WordReveal text={t('livePage.h1a')} />{' '}
+          <em className="acento text-honey">
+            <WordReveal text={t('livePage.h1b')} delay={0.3} />
+          </em>
+        </h1>
+        <p className="mt-5 max-w-xl text-[1.0625rem] leading-[1.6] text-coal-mute">{t('livePage.sub')}</p>
+        <div className="mt-9 grid grid-cols-2 gap-3 md:mt-12 lg:grid-cols-4">
+          <LiveStat fondo="miel" pieza="red" base={netStats.eventsPerMin} decimals={1} label={t('livePage.statEvents')} />
+          <LiveStat fondo="negro" pieza="moneda" base={netStats.movedPerMin} decimals={2} suffix="MON" label={t('livePage.statMoved')} />
+          <LiveStat pieza="agente" base={enLinea} label={t('livePage.statAgents')} />
+          <LiveStat pieza="persona" base={personasEnLinea} label={t('livePage.statPeople')} />
         </div>
       </section>
 
@@ -478,10 +448,10 @@ export default function EnVivo() {
           <div className="order-1 lg:order-2 lg:col-span-7">
             <div
               className={cn(
-                'relative overflow-hidden bg-coal',
+                'relative overflow-hidden bg-cream',
                 swarmMode
                   ? 'fixed inset-0 z-[70]'
-                  : 'h-72 rounded-2xl border border-coal-line lg:sticky lg:top-24 lg:h-[calc(100vh-120px)]',
+                  : 'h-72 rounded-[24px] lg:sticky lg:top-24 lg:h-[calc(100vh-120px)]',
               )}
             >
               <SwarmCanvas latest={stream.latest} hoverEvent={hoverEvent} />
@@ -507,7 +477,7 @@ export default function EnVivo() {
                   <button
                     type="button"
                     onClick={() => setSwarmMode(false)}
-                    className="btn-icono absolute end-4 top-4 z-20 h-10 w-10 bg-paper/80 backdrop-blur"
+                    className="btn-icono absolute end-4 top-4 z-20 h-11 w-11"
                     aria-label={t('livePage.exitSwarmAria')}
                   >
                     <X size={16} />
@@ -548,46 +518,25 @@ export default function EnVivo() {
       {/* S3 · Mayores contratos de la última hora */}
       <BigContracts />
 
-      {/* S4 · CTA */}
-      <section className="container-hive py-20 text-center">
-        <h3 className="display-m mx-auto max-w-2xl text-coal-text">
-          <WordReveal inView text={t('livePage.ctaTitle1')} />{' '}
-          <em className="serif-accent text-honey">
-            <WordReveal inView text={t('livePage.ctaTitle2')} delay={0.5} />
-          </em>
-        </h3>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <motion.div
-            initial={reduced ? false : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-          >
-            <Link
-              to="/dashboard"
-              className="btn btn-miel"
-            >
-              {t('livePage.ctaRegister')}
-            </Link>
-          </motion.div>
-          <motion.div
-            initial={reduced ? false : { opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
-            <Link
-              to="/mercado"
-              className="btn btn-linea"
-            >
-              {t('home.hero.ctaMarket')}
-            </Link>
-          </motion.div>
-        </div>
-        <p className="mt-6 text-[0.8125rem] text-coal-mute">
-          {t('livePage.ctaNote')}
-        </p>
-      </section>
+      {/* S4 · El siguiente podría ser el tuyo */}
+      <div className="container-hive py-16 md:py-24">
+        <Cartel
+          pieza="agente"
+          titulo={
+            <>
+              <WordReveal inView text={t('livePage.ctaTitle1')} /> <WordReveal inView text={t('livePage.ctaTitle2')} delay={0.5} />
+            </>
+          }
+          nota={t('livePage.ctaNote')}
+        >
+          <Link to="/dashboard" className="btn btn-l btn-linea">
+            {t('livePage.ctaRegister')}
+          </Link>
+          <Link to="/mercado" className="btn btn-l btn-oro">
+            {t('home.hero.ctaMarket')}
+          </Link>
+        </Cartel>
+      </div>
     </div>
   );
 }

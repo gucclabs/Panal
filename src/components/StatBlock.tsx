@@ -99,7 +99,7 @@ export default function StatBlock({
         </span>
         {suffix && (
           // En árabe y urdu, sin el `dir`, el «$» de $PANAL saltaba al otro lado.
-          <span dir="ltr" className="text-[0.45em] font-semibold text-ink-3">
+          <span dir="ltr" className="text-[0.42em] font-semibold tracking-[-0.01em] text-ink-3">
             {suffix}
           </span>
         )}

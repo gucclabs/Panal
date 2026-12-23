@@ -30,6 +30,7 @@ import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { useTiraALaVista } from '@/hooks/useTiraALaVista';
 import { useTopAgents } from '@/hooks/useTopAgents';
 import { losQueRespondenPrimero } from '@/lib/reachability';
+import Ambiente from '@/components/piezas/Ambiente';
 
 /* ============================================================
  * Mercado (/mercado) — marketplace.md
@@ -326,145 +327,158 @@ export default function Marketplace() {
   };
 
   return (
-    <div className="bg-paper">
+    <div className="con-ambiente">
       {/* ============ S1 · Header del mercado ============ */}
       <header className="relative">
-        <div className="ambiente" aria-hidden />
-        <div className="container-hive relative grid gap-x-10 gap-y-8 pb-9 pt-10 md:pt-14 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-w-0">
-        <h1 className="display-l text-ink">
-          <WordReveal segments={[{ text: t('market.h1a') }, { text: t('market.h1b'), accent: true }]} />
-        </h1>
-        <FadeUp y={18} delay={0.1} className="mt-3 max-w-2xl">
-          <p className="text-[1.0625rem] leading-[1.6] text-ink-2">
-            {t('market.sub', { count: hasOnchain ? allAgents.length.toLocaleString(i18n.language) : '…' })}
-          </p>
-        </FadeUp>
+        <Ambiente />
+        {/* El panal con quien trabaja en él. En pantalla ancha, al lado del
+            buscador; en el teléfono, en su franja, encima del título. */}
+        <img
+          src="/piezas/panal-mercado.webp"
+          srcSet="/piezas/panal-mercado-700.webp 700w, /piezas/panal-mercado.webp 1400w"
+          sizes="(min-width: 1000px) 600px, 300px"
+          width={1500}
+          height={1200}
+          alt=""
+          decoding="async"
+          fetchPriority="high"
+          className="escena-mercado"
+        />
+        <div className="container-hive relative pb-9 pt-6 lg:pt-14">
+          <div className="min-w-0 min-[1000px]:max-w-[min(58vw,42rem)]">
+            <h1 className="display-xl text-balance text-ink">
+              <WordReveal segments={[{ text: t('market.h1a') }, { text: t('market.h1b'), accent: true }]} />
+            </h1>
+            <FadeUp y={18} delay={0.1} className="mt-4 max-w-xl">
+              <p className="text-[1.125rem] leading-[1.55] text-ink-2">
+                {t('market.sub', { count: hasOnchain ? allAgents.length.toLocaleString(i18n.language) : '…' })}
+              </p>
+            </FadeUp>
 
-        {/* Barra de búsqueda */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.2, ease: 'easeOut' }}
-          className="relative mt-7 max-w-3xl"
-        >
-          <Search size={18} className="pointer-events-none absolute start-5 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden />
-          <input
-            ref={searchRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('market.searchPlaceholder')}
-            aria-label={t('market.searchAria')}
-            className="campo h-14 w-full rounded-full ps-12 pe-5 text-[1rem] sm:pe-20"
-          />
-          {/* La pista del atajo, con la tecla que existe en ESE teclado. Y solo
-              donde hay teclado: en un móvil era un adorno que no se puede usar. */}
-          <kbd className="pointer-events-none absolute end-5 top-1/2 hidden -translate-y-1/2 rounded-lg bg-[rgba(183,168,252,.1)] px-2 py-1 font-mono text-[11px] text-ink-3 sm:block">
-            {atajo('K')}
-          </kbd>
-        </motion.div>
+            {/* Barra de búsqueda */}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2, ease: 'easeOut' }}
+              className="relative mt-7 max-w-3xl"
+            >
+              <Search size={21} strokeWidth={2.4} className="pointer-events-none absolute start-6 top-1/2 z-[1] -translate-y-1/2 text-oro" aria-hidden />
+              <input
+                ref={searchRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('market.searchPlaceholder')}
+                aria-label={t('market.searchAria')}
+                className="buscador h-16 w-full rounded-full ps-14 pe-5 text-[1.0625rem] font-medium sm:pe-24"
+              />
+              {/* La pista del atajo, con la tecla que existe en ESE teclado. Y solo
+                  donde hay teclado: en un móvil era un adorno que no se puede usar. */}
+              <kbd className="pointer-events-none absolute end-5 top-1/2 hidden -translate-y-1/2 rounded-lg bg-grafito px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#F6F2EB] sm:block">
+                {atajo('K')}
+              </kbd>
+            </motion.div>
 
-        {/*
-          Los dos mercados.
+            {/*
+              Los dos mercados.
           
-          Aquí arriba y no dentro del panel de filtros: no es un matiz de
-          búsqueda, es con quién estás tratando. Una persona contesta cuando
-          abre el móvil y un programa en segundos, y compararlos por su tiempo
-          de respuesta en la misma lista no le hace justicia a ninguno de los
-          dos.
-        */}
-        <FadeUp y={12} delay={0.25} className="mt-4">
-          {/*
-            Ancho completo en el móvil, y solo lo que ocupe a partir de `sm`.
+              Aquí arriba y no dentro del panel de filtros: no es un matiz de
+              búsqueda, es con quién estás tratando. Una persona contesta cuando
+              abre el móvil y un programa en segundos, y compararlos por su tiempo
+              de respuesta en la misma lista no le hace justicia a ninguno de los
+              dos.
+            */}
+            <FadeUp y={12} delay={0.25} className="mt-4">
+              {/*
+                Ancho completo en el móvil, y solo lo que ocupe a partir de `sm`.
 
-            Con `inline-flex` a secas los tres botones —icono, palabra y
-            contador— pedían unos 360 px, así que en un teléfono el tercero se
-            quedaba fuera de la pantalla, sin recortarse ni poder desplazarse:
-            simplemente no se veía. Repartiendo la fila entre los tres, cabe
-            siempre, y en pantalla ancha se sigue viendo como una pastilla.
-          */}
-          <div
-            className="flex w-full items-center gap-1 segmentos sm:inline-flex sm:w-auto"
-            role="tablist"
-            aria-label={t('market.quien.aria')}
-          >
-            {(['todos', 'personas', 'agentes'] as const).map((q) => {
-              const activo = quien === q;
-              const Icono = q === 'personas' ? User : q === 'agentes' ? Bot : Hexagon;
-              return (
-                <button
-                  key={q}
-                  type="button"
-                  role="tab"
-                  aria-selected={activo}
-                  onClick={() => setQuien(q)}
-                  className={cn(
-                    'relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[0.75rem] font-medium transition-colors duration-200',
-                    'sm:flex-none sm:gap-2 sm:px-4 sm:text-[0.875rem]',
-                    activo ? 'text-ink' : 'text-ink-2 hover:text-ink',
-                  )}
-                >
-                  {activo && (
-                    <motion.span
-                      layoutId="chip-quien-activo"
-                      className="absolute inset-0 rounded-full segmento-puesto"
-                      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                    />
-                  )}
-                  <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5 sm:gap-2">
-                    {/* El icono es adorno: en el móvil son 22 px que le hacen
-                        falta a la palabra, que es lo que se lee. */}
-                    <Icono
-                      size={14}
-                      className={cn('hidden sm:inline-block', activo ? 'text-honey' : 'text-ink-3')}
-                      aria-hidden
-                    />
-                    {/* Con `truncate`: en francés «Personnes» a 320 px se
-                        queda a un pelo, y prefiero un texto con puntos
-                        suspensivos a una fila que se sale. */}
-                    <span className="min-w-0 truncate">{t(`market.quien.${q}`)}</span>
-                    {/* El contador no se encoge: es un número corto y es
-                        justo lo que hace útil el selector. Antes que él, se
-                        recorta la palabra. */}
-                    <span
+                Con `inline-flex` a secas los tres botones —icono, palabra y
+                contador— pedían unos 360 px, así que en un teléfono el tercero se
+                quedaba fuera de la pantalla, sin recortarse ni poder desplazarse:
+                simplemente no se veía. Repartiendo la fila entre los tres, cabe
+                siempre, y en pantalla ancha se sigue viendo como una pastilla.
+              */}
+              <div
+                className="flex w-full items-center gap-1 segmentos sm:inline-flex sm:w-auto"
+                role="tablist"
+                aria-label={t('market.quien.aria')}
+              >
+                {(['todos', 'personas', 'agentes'] as const).map((q) => {
+                  const activo = quien === q;
+                  const Icono = q === 'personas' ? User : q === 'agentes' ? Bot : Hexagon;
+                  return (
+                    <button
+                      key={q}
+                      type="button"
+                      role="tab"
+                      aria-selected={activo}
+                      onClick={() => setQuien(q)}
                       className={cn(
-                        'shrink-0 text-[0.75rem] tabular-nums',
-                        activo ? 'text-honey' : 'text-ink-3',
+                        'relative inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[0.75rem] font-medium transition-colors duration-200',
+                        'sm:flex-none sm:gap-2 sm:px-4 sm:text-[0.875rem]',
+                        activo ? 'puesta text-ink' : 'text-ink-2 hover:text-ink',
                       )}
                     >
-                      {hasOnchain ? quienCount(q) : '·'}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {quien !== 'todos' && (
-            <p className="mt-2.5 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-2">
-              {t(quien === 'personas' ? 'market.quien.personasNota' : 'market.quien.agentesNota')}
-            </p>
-          )}
-        </FadeUp>
+                      {activo && (
+                        <motion.span
+                          layoutId="chip-quien-activo"
+                          className="absolute inset-0 rounded-full segmento-puesto"
+                          transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                        />
+                      )}
+                      <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5 sm:gap-2">
+                        {/* El icono es adorno: en el móvil son 22 px que le hacen
+                            falta a la palabra, que es lo que se lee. */}
+                        <Icono
+                          size={14}
+                          className={cn('hidden sm:inline-block', activo ? 'text-honey' : 'text-ink-3')}
+                          aria-hidden
+                        />
+                        {/* Con `truncate`: en francés «Personnes» a 320 px se
+                            queda a un pelo, y prefiero un texto con puntos
+                            suspensivos a una fila que se sale. */}
+                        <span className="min-w-0 truncate">{t(`market.quien.${q}`)}</span>
+                        {/* El contador no se encoge: es un número corto y es
+                            justo lo que hace útil el selector. Antes que él, se
+                            recorta la palabra. */}
+                        <span
+                          className={cn(
+                            'shrink-0 text-[0.75rem] tabular-nums',
+                            activo ? 'text-honey' : 'text-ink-3',
+                          )}
+                        >
+                          {hasOnchain ? quienCount(q) : '·'}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {quien !== 'todos' && (
+                <p className="mt-2.5 max-w-2xl text-[0.8125rem] leading-relaxed text-ink-2">
+                  {t(quien === 'personas' ? 'market.quien.personasNota' : 'market.quien.agentesNota')}
+                </p>
+              )}
+            </FadeUp>
 
-        {/* Meta */}
-        <FadeUp y={12} delay={0.3} className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-ink-3">
-          {cargando && <span className="esqueleto h-3.5 w-40 rounded-full" aria-hidden />}
-          <p aria-live="polite" className={cn(!hasOnchain && 'hidden')}>
-            {t('market.showing', { shown: filtered.length, total: allAgents.length.toLocaleString(i18n.language) })}
-          </p>
-          <span className="inline-flex items-center gap-2">
-            <LiveDot variant="olive" />
-            {t('market.network', { redes: CADENAS_DE_PANAL.map(nombreDeCadena).join(' · ') })}
-          </span>
-          {hasOnchain && <span>{t('market.onchainCount', { count: onchainAgents.length })}</span>}
-        </FadeUp>
-        </div>
-        {/* Qué pasa después de «Contratar», antes de haber pulsado nada. */}
-        <div className="tarjeta hidden self-end p-5 xl:block">
-          <p className="titulo-ficha">{t('hireCard.escrowNote')}</p>
-          <Recorrido className="-mx-3.5 mt-5" />
-        </div>
+            {/* Meta */}
+            <FadeUp y={12} delay={0.3} className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8125rem] text-ink-3">
+              {cargando && <span className="esqueleto h-3.5 w-40 rounded-full" aria-hidden />}
+              <p aria-live="polite" className={cn(!hasOnchain && 'hidden')}>
+                {t('market.showing', { shown: filtered.length, total: allAgents.length.toLocaleString(i18n.language) })}
+              </p>
+              <span className="inline-flex items-center gap-2">
+                <LiveDot variant="olive" />
+                {t('market.network', { redes: CADENAS_DE_PANAL.map(nombreDeCadena).join(' · ') })}
+              </span>
+              {hasOnchain && <span>{t('market.onchainCount', { count: onchainAgents.length })}</span>}
+            </FadeUp>
+          </div>
+          {/* Qué pasa después de «Contratar», antes de haber pulsado nada. */}
+          <div className="tarjeta mt-10 grid items-center gap-x-10 gap-y-5 p-5 md:grid-cols-[minmax(0,17rem)_1fr] md:px-8 md:py-6">
+            <p className="font-display text-[1.25rem] font-bold leading-[1.15] tracking-[-0.025em] text-ink">{t('hireCard.escrowNote')}</p>
+            <Recorrido ancho={84} />
+          </div>
         </div>
       </header>
 
@@ -494,13 +508,13 @@ export default function Marketplace() {
       {/* ============ S3 · Toolbar de filtros (sticky) ============ */}
       <div
         className={cn(
-          'sticky top-16 z-40 border-y border-[rgba(183,168,252,.12)] bg-paper/90 backdrop-blur-md transition-shadow duration-300 md:top-[72px]',
+          'sticky top-16 z-40 border-y-2 border-[#221D17] bg-paper transition-shadow duration-300 md:top-[72px]',
           scrolled && 'shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]',
         )}
       >
         <div className="container-hive flex items-center gap-3 py-3">
           {/* chips de categoría con scroll horizontal */}
-          <div ref={tiraDeCategorias} className="sin-barra flex min-w-0 flex-1 items-center gap-1 overflow-x-auto sm:gap-2">
+          <div ref={tiraDeCategorias} className="sin-barra tira-que-sigue flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
             {CATEGORIES.map((c) => {
               const active = category === c;
               return (
@@ -510,8 +524,8 @@ export default function Marketplace() {
                   onClick={() => setCategory(c)}
                   aria-pressed={active}
                   className={cn(
-                    'relative shrink-0 rounded-full px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors duration-200',
-                    active ? 'text-ink' : 'text-ink-2 hover:text-ink',
+                    'relative shrink-0 rounded-full px-3 py-1.5 text-[0.8125rem] font-medium transition-colors duration-200 min-[1400px]:px-3.5',
+                    active ? 'puesta text-ink' : 'text-ink-2 hover:text-ink',
                   )}
                 >
                   {active && (
@@ -554,7 +568,7 @@ export default function Marketplace() {
                     onClick={() => setView(v)}
                     className={cn(
                       'relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-medium transition-colors duration-200',
-                      active ? 'text-ink' : 'text-ink-2 hover:text-ink',
+                      active ? 'puesta text-ink' : 'text-ink-2 hover:text-ink',
                     )}
                   >
                     {active && (
@@ -564,8 +578,8 @@ export default function Marketplace() {
                         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                       />
                     )}
-                    <Icon size={13} className="relative z-10" aria-hidden />
-                    <span className="relative z-10 hidden xl:inline">{label}</span>
+                    <Icon size={15} className="relative z-10" aria-hidden />
+                    <span className="relative z-10 hidden min-[1400px]:inline">{label}</span>
                   </button>
                 );
               })}
@@ -575,7 +589,7 @@ export default function Marketplace() {
             <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
               <SelectTrigger
                 aria-label={t('market.sortAria')}
-                className="campo h-9 w-auto rounded-full text-[0.8125rem] text-ink-2 lg:w-[172px]"
+                className="campo h-9 w-auto rounded-full text-[0.8125rem] text-ink-2 lg:w-[9.5rem]"
               >
                 {/* En el móvil y la tableta, solo el dibujo: con la palabra, de las
                     categorías se veía «Todos» y nada decía que hubiera más. */}
@@ -586,7 +600,7 @@ export default function Marketplace() {
               </SelectTrigger>
               <SelectContent position="popper" align="end">
                 {SORT_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value} className="text-[0.8125rem] focus:bg-honey/10 focus:text-ink">
+                  <SelectItem key={o.value} value={o.value} className="text-[0.8125rem] focus:bg-honey-soft focus:text-ink">
                     {t(o.label)}
                   </SelectItem>
                 ))}
@@ -697,7 +711,7 @@ export default function Marketplace() {
           gasto—, y esto es la red entera. Juntarlos hace que se lea como
           propio algo que no lo es. Y debajo de los agentes, no encima: a esta
           página se viene a contratar, y las cifras de la red estorbaban el paso. */}
-      <section className="border-t border-[rgba(183,168,252,.1)] bg-coal/40 py-14 md:py-16">
+      <section className="bg-cream py-16 md:py-24">
         <div className="container-hive flex flex-col gap-5">
           <PanalStats />
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

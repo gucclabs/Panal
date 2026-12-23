@@ -12,7 +12,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { formatUnits } from 'viem';
-import { Check, Gift, Paperclip, ShieldQuestion } from 'lucide-react';
+import { Check, Paperclip, ShieldQuestion } from 'lucide-react';
 import { X402_NATIVE_SCHEME, isGiftAccept, networkOfChain, x402Currency, type X402Accept } from '@panal/sdk';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -65,9 +65,9 @@ export default function FirmarMensajeDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
-        <div className="flex flex-col gap-5 px-7 py-8">
-          <div className="space-y-2">
-            <DialogTitle className="titulo-seccion">
+        <div className="flex flex-col gap-5 p-6">
+          <div className="space-y-2.5">
+            <DialogTitle pieza="chat">
               {t('chat.sign.title')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">
@@ -75,7 +75,7 @@ export default function FirmarMensajeDialog({
             </DialogDescription>
           </div>
 
-          <div className="pozo divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
+          <div className="pozo divide-y divide-line overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.agent')}</span>
               <span className="text-[0.875rem] font-medium text-ink">{nombre}</span>
@@ -159,16 +159,15 @@ function HojaDeRegalo({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
-        <div className="flex flex-col gap-5 px-7 py-8">
-          <div className="space-y-2">
-            <DialogTitle className="titulo-seccion flex items-center gap-2">
-              <Gift className="size-6 shrink-0 text-honey" aria-hidden />
+        <div className="flex flex-col gap-5 p-6">
+          <div className="space-y-2.5">
+            <DialogTitle pieza="regalo">
               {t('chat.gift.title')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">{t('chat.gift.desc')}</DialogDescription>
           </div>
 
-          <div className="pozo divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
+          <div className="pozo divide-y divide-line overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.agent')}</span>
               <span className="text-[0.875rem] font-medium text-ink">{nombre}</span>

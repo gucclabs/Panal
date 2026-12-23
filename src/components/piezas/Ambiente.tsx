@@ -1,0 +1,19 @@
+import { cn } from '@/lib/utils';
+import Pieza from '@/components/piezas/Pieza';
+import type { NombreDePieza } from '@/components/piezas/Pieza';
+
+/**
+ * Lo que hay detrás de la cabecera de una página: celdas macizas, tono sobre
+ * tono, y la pieza que dice en qué página estás.
+ *
+ * En pantalla ancha la pieza va al lado del título. En el teléfono y en una
+ * tableta de pie el título necesita todo el ancho, así que la pieza sube a una
+ * franja propia, encima (las medidas, en `index.css`).
+ */
+export default function Ambiente({ pieza }: { pieza?: NombreDePieza }) {
+  return (
+    <div className={cn('ambiente', pieza && 'ambiente-con-pieza')} aria-hidden>
+      {pieza && <Pieza nombre={pieza} ancho={400} urgente className="ambiente-pieza" />}
+    </div>
+  );
+}

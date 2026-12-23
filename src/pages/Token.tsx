@@ -13,20 +13,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion, useReducedMotion } from 'framer-motion';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BadgeCheck,
-  Check,
-  Coins,
-  Copy,
-  Hexagon,
-  Loader2,
-  Plus,
-  Receipt,
-  Wallet,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Copy, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useReadContract, useWatchAsset } from 'wagmi';
 import { formatUnits } from 'viem';
@@ -44,7 +31,11 @@ import {
 } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
 import { compacto, numero } from '@/lib/numeros';
-import Celda from '@/components/piezas/Celda';
+import { cn } from '@/lib/utils';
+import SectionHeader from '@/components/SectionHeader';
+import Ambiente from '@/components/piezas/Ambiente';
+import Cartel from '@/components/piezas/Cartel';
+import Losa from '@/components/piezas/Losa';
 
 const DECIMALS_FALLBACK = 18;
 
@@ -77,11 +68,10 @@ function usePanalToken() {
 }
 
 /* ============================================================
- * S1 · Hero (claro): identidad del token + datos on-chain
+ * S1 · Hero : identidad del token + datos on-chain
  * ============================================================ */
 function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
   const { t } = useTranslation();
-  const reduceMotion = useReducedMotion();
   const [copied, setCopied] = useState(false);
   const short = `${PANAL_TOKEN_ADDRESS.slice(0, 8)}…${PANAL_TOKEN_ADDRESS.slice(-6)}`;
 
@@ -97,110 +87,60 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
   };
 
   return (
-    <section className="relative overflow-hidden pb-14 pt-12 md:pt-16">
-      <div className="ambiente" aria-hidden />
-
-      {/* Hexágonos flotantes sutiles (reduced-motion: estáticos) */}
-      {!reduceMotion && (
-        <>
-          <motion.span
-            className="pointer-events-none absolute right-[12%] top-[18%] hidden md:block"
-            animate={{ y: [0, -14, 0], rotate: [0, 8, 0] }}
-            transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-            aria-hidden
-          >
-            <Hexagon size={56} className="text-honey" />
-          </motion.span>
-          <motion.span
-            className="pointer-events-none absolute bottom-[14%] left-[8%] hidden md:block"
-            animate={{ y: [0, 12, 0], rotate: [0, -6, 0] }}
-            transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-            aria-hidden
-          >
-            <Hexagon size={36} className="fill-honey/10 text-honey/25" />
-          </motion.span>
-        </>
-      )}
-
-      <div className="container-hive relative flex flex-col items-center text-center">
+    <section className="con-ambiente relative overflow-hidden pb-16 md:pb-20">
+      <Ambiente pieza="moneda" />
+      <div className="container-hive relative pt-8 md:pt-16">
         <Reveal>
-          <p className="rotulo">
-            {t('tokenPage.hero.eyebrow')}
-          </p>
+          <p className="rotulo">{t('tokenPage.hero.eyebrow')}</p>
         </Reveal>
 
         <Reveal delay={0.05}>
-          <h1 className="display-xl mt-6 text-ink">
+          <h1 className="display-xl mt-5 max-w-[12ch] text-ink">
             <span className="block">{t('tokenPage.hero.title1')}</span>
-            <span className="serif-accent block text-honey">{t('tokenPage.hero.title2')}</span>
+            <span className="acento block text-honey">{t('tokenPage.hero.title2')}</span>
           </h1>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <p className="mt-6 max-w-2xl text-[1.125rem] leading-[1.65] text-ink-2">
-            {t('tokenPage.hero.sub')}
-          </p>
+          <p className="mt-6 max-w-xl text-[1.125rem] leading-[1.6] text-ink-2">{t('tokenPage.hero.sub')}</p>
         </Reveal>
 
-        {/* Badges: estándar + red (Chain ID real de activeChain) */}
-        <Reveal delay={0.15} className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        {/* Lo que dice el contrato de sí mismo */}
+        <Reveal delay={0.15} className="mt-6 flex flex-wrap items-center gap-2">
+          <span className="chip">{token.name ?? 'PANAL'} (${token.symbol ?? 'PANAL'})</span>
+          <span className="chip">ERC-20</span>
           <span className="chip">
-            ERC-20
+            {t('tokenPage.hero.statDecimals')}: {token.decimals}
           </span>
-          <span className="chip bg-honey/15 text-honey">
+          <span className="chip">
             {activeChain.name} · Chain ID {activeChain.id}
           </span>
         </Reveal>
 
-        {/* Chip de contrato: copiar + MonadVision */}
-        <Reveal delay={0.2} className="mt-4">
-          <div className="btn btn-s btn-linea flex-wrap gap-x-2 gap-y-1 transition-[transform,border-color] hover:-translate-y-0.5">
-            <Hexagon size={14} className="fill-honey text-honey" aria-hidden />
-            <span className="font-semibold text-ink">
-              {token.name ?? 'PANAL'} ({token.symbol ? `$${token.symbol}` : '$PANAL'})
-            </span>
-            <span className="text-ink-3">{short}</span>
-            <button
-              type="button"
-              onClick={copy}
-              className="inline-flex items-center text-ink-3 transition-colors hover:text-honey"
-              aria-label={t('token.copy')}
-            >
-              {copied ? <Check size={12} className="text-olive" /> : <Copy size={12} />}
-            </button>
-            <span className="h-3.5 w-px bg-line" aria-hidden />
-            <a
-              href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-honey transition-colors hover:text-ink"
-            >
-              MonadVision
-              <ArrowUpRight size={11} aria-hidden />
-            </a>
-          </div>
+        <Reveal delay={0.2} className="mt-7 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={copy} className="btn btn-miel" aria-label={t('token.copy')}>
+            <span className="font-mono text-[0.875rem]">{short}</span>
+            {copied ? <Check size={17} strokeWidth={2.6} aria-hidden /> : <Copy size={17} aria-hidden />}
+          </button>
+          <a href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)} target="_blank" rel="noopener noreferrer" className="btn btn-linea">
+            MonadVision
+            <ArrowUpRight size={17} aria-hidden />
+          </a>
         </Reveal>
 
-        {/* Stats 100 % on-chain */}
-        <Reveal delay={0.25} className="mt-10 flex flex-wrap items-start justify-center gap-x-14 gap-y-6">
-          {token.supply !== undefined ? (
-            <StatBlock value={token.supply} label={t('tokenPage.hero.statSupply')} className="items-center" />
-          ) : (
-            <span className="inline-flex flex-col items-center gap-2">
-              <span className="stat-number flex h-[1em] items-center">
-                <Loader2 size={20} className="animate-spin text-ink-3" aria-hidden />
-              </span>
-              <span className="text-[0.875rem] text-ink-3">{t('tokenPage.hero.statSupply')}</span>
-            </span>
-          )}
-          <StatBlock value={token.decimals} label={t('tokenPage.hero.statDecimals')} className="items-center" durationMs={600} />
-          {/* Las cuatro cifras, del mismo tamaño: si no, cada rótulo cae a una altura. */}
-          <div className="flex flex-col items-center gap-2">
-            <span className="stat-number text-ink">
-              ${token.symbol ?? 'PANAL'}
-            </span>
-            <span className="text-[0.875rem] text-ink-3">{t('tokenPage.hero.statSymbol')}</span>
-          </div>
+        <Reveal delay={0.25} className="mt-10 grid gap-3 md:mt-14 lg:grid-cols-2">
+          <Losa fondo="miel" pieza="pago" anchoPieza={130} clasePieza="w-24 md:w-32 [--fuera:1rem] [--fuera-lado:-0.5rem]" className="min-h-[10.5rem] md:min-h-[12rem] md:[--p:1.75rem]">
+            {token.supply !== undefined ? (
+              <StatBlock value={token.supply} label={t('tokenPage.hero.statSupply')} />
+            ) : (
+              <>
+                <span className="stat-number flex h-[1em] items-center">
+                  <Loader2 size={24} className="animate-spin" aria-hidden />
+                </span>
+                <span className="mt-2 text-[0.9375rem] font-medium text-ink-2">{t('tokenPage.hero.statSupply')}</span>
+              </>
+            )}
+          </Losa>
           <PrecioDelToken />
         </Reveal>
       </div>
@@ -209,7 +149,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
 }
 
 /* ============================================================
- * S2 · Tu posición (oscuro): balance real + añadir a MetaMask
+ * S2 · Tu posición: balance real + añadir a MetaMask
  * ============================================================ */
 function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> }) {
   const { t } = useTranslation();
@@ -232,107 +172,78 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
     });
 
   return (
-    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-20">
-      <div className="glow-honey right-[15%] top-[-30%] h-[360px] w-[460px]" aria-hidden />
-      <div className="container-hive relative flex flex-col items-center">
-        <Reveal className="flex flex-col items-center text-center">
-          <p className="rotulo">{t('tokenPage.position.eyebrow')}</p>
-          <h2 className="display-l mt-4 max-w-2xl text-balance text-coal-text">
-            <WordReveal>{t('tokenPage.position.title')}</WordReveal>
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.1} className="mt-10 w-full max-w-3xl">
-          <div className="tarjeta-miel flex flex-col gap-5 p-5 md:flex-row md:items-center md:justify-between md:p-6">
-            <div className="flex items-start gap-4">
-              <Celda Icono={Wallet} tamano={48} className="shrink-0" />
-              <div className="flex flex-col gap-1.5">
-                <p className="titulo-ficha">
-                  {connected ? t('tokenPage.position.balanceTitle') : t('tokenPage.position.connectTitle')}
-                </p>
-                {connected ? (
-                  <p className="text-[0.875rem] tabular-nums text-coal-mute">
-                    {t('token.yourBalance')}:{' '}
-                    <span className="text-[1.05rem] font-semibold text-honey">
-                      {token.balance !== undefined ? `${compacto(token.balance)} $PANAL` : '…'}
-                    </span>
-                  </p>
-                ) : (
-                  <p className="max-w-md text-[0.875rem] leading-relaxed text-coal-mute">
-                    {t('tokenPage.position.connectDesc')}
-                  </p>
-                )}
-                {!IS_MAINNET && (
-                  <p className="max-w-md text-[0.8125rem] text-coal-mute">{t('tokenPage.mainnetOnly')}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col">
-              {!connected && (
-                <button
-                  type="button"
-                  onClick={connect}
-                  disabled={connecting}
-                  className="btn btn-miel"
-                >
-                  {connecting ? t('nav.connecting') : t('nav.connect')}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={addToWallet}
-                disabled={watching}
-                className="btn btn-linea"
-              >
-                {watching ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} aria-hidden />}
-                {t('token.addToWallet')}
-              </button>
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
+    <div className="bg-paper pb-16 md:pb-24">
+      <Reveal className="container-hive">
+        <Cartel
+          fondo="negro"
+          pieza="wallet"
+          titulo={
+            connected ? (
+              <>
+                <span className="block text-[0.42em] font-semibold leading-[1.3] tracking-[-0.02em]">{t('tokenPage.position.balanceTitle')}</span>
+                {token.balance !== undefined ? `${compacto(token.balance)} $PANAL` : '…'}
+              </>
+            ) : (
+              t('tokenPage.position.title')
+            )
+          }
+          texto={connected ? undefined : t('tokenPage.position.connectDesc')}
+          nota={IS_MAINNET ? undefined : t('tokenPage.mainnetOnly')}
+        >
+          {!connected && (
+            <button type="button" onClick={connect} disabled={connecting} className="btn btn-l btn-miel">
+              {connecting ? t('nav.connecting') : t('nav.connect')}
+            </button>
+          )}
+          <button type="button" onClick={addToWallet} disabled={watching} className={cn('btn btn-l max-sm:px-4 max-sm:text-[0.9375rem]', connected ? 'btn-miel' : 'btn-linea')}>
+            {watching ? <Loader2 size={18} className="animate-spin" /> : <Plus size={18} aria-hidden />}
+            {t('token.addToWallet')}
+          </button>
+        </Cartel>
+      </Reveal>
+    </div>
   );
 }
 
 /* ============================================================
- * S3 · Utilidad (claro): 3 tarjetas editoriales reales
+ * S3 · Utilidad: 3 tarjetas editoriales reales
  * ============================================================ */
 function UtilitySection() {
   const { t } = useTranslation();
   const cards = [
-    { icon: Receipt, title: t('tokenPage.utility.pay.title'), desc: t('tokenPage.utility.pay.desc') },
-    { icon: Coins, title: t('tokenPage.utility.earn.title'), desc: t('tokenPage.utility.earn.desc') },
-    { icon: BadgeCheck, title: t('tokenPage.utility.withdraw.title'), desc: t('tokenPage.utility.withdraw.desc') },
-  ];
+    { pieza: 'pago', fondo: 'miel', title: t('tokenPage.utility.pay.title'), desc: t('tokenPage.utility.pay.desc') },
+    { pieza: 'agente', fondo: 'negro', title: t('tokenPage.utility.earn.title'), desc: t('tokenPage.utility.earn.desc') },
+    { pieza: 'wallet', fondo: 'carbon', title: t('tokenPage.utility.withdraw.title'), desc: t('tokenPage.utility.withdraw.desc') },
+  ] as const;
 
   return (
-    <section className="bg-paper py-14 md:py-20">
-      <div className="container-hive flex flex-col items-center">
-        <Reveal className="flex flex-col items-center text-center">
-          <p className="rotulo">{t('tokenPage.utility.eyebrow')}</p>
-          <h2 className="display-l mt-4 max-w-3xl text-balance text-ink">
-            <WordReveal>
-              {t('tokenPage.utility.title1')}{' '}
-              <em className="serif-accent text-honey">{t('tokenPage.utility.title2')}</em>
-            </WordReveal>
-          </h2>
-          <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">
-            {t('tokenPage.utility.sub')}
-          </p>
+    <section className="bg-paper pb-16 md:pb-28">
+      <div className="container-hive">
+        <Reveal>
+          <SectionHeader
+            eyebrow={t('tokenPage.utility.eyebrow')}
+            title={
+              <WordReveal>
+                {t('tokenPage.utility.title1')} <em className="acento text-honey">{t('tokenPage.utility.title2')}</em>
+              </WordReveal>
+            }
+            sub={t('tokenPage.utility.sub')}
+          />
         </Reveal>
 
-        <Reveal stagger className="mt-8 grid w-full grid-cols-1 gap-5 md:grid-cols-3">
+        <Reveal stagger className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-3">
           {cards.map((c) => (
-            <article
+            <Losa
               key={c.title}
-              className="tarjeta flex flex-col gap-3.5 p-6"
+              fondo={c.fondo}
+              pieza={c.pieza}
+              anchoPieza={190}
+              clasePieza="w-36 md:w-44 [--fuera:1.25rem]"
+              className="min-h-[19rem] [--p:1.5rem] md:min-h-[24rem] md:[--p:1.75rem]"
             >
-              <Celda Icono={c.icon} tamano={48} />
-              <h3 className="titulo-ficha">{c.title}</h3>
-              <p className="text-[0.9375rem] leading-[1.65] text-ink-2">{c.desc}</p>
-            </article>
+              <h3 className="titulo-seccion">{c.title}</h3>
+              <p className="mt-3 text-[1rem] leading-[1.6] text-ink-2">{c.desc}</p>
+            </Losa>
           ))}
         </Reveal>
       </div>
@@ -341,49 +252,44 @@ function UtilitySection() {
 }
 
 /* ============================================================
- * S4 · Supply + nota honesta de distribución (oscuro)
+ * S4 · Supply + nota honesta de distribución
  * ============================================================ */
 function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
   const { t } = useTranslation();
 
   return (
-    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-14 [--bajo:#0C0A12] md:py-20">
-      <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-      <div className="container-hive relative flex flex-col items-center text-center">
+    <section className="bg-cream py-16 md:py-28">
+      <div className="container-hive">
         <Reveal>
-          <p className="rotulo">{t('tokenPage.supply.eyebrow')}</p>
-        </Reveal>
-        <Reveal delay={0.05}>
-          <h2 className="display-l mt-4 max-w-2xl text-balance text-coal-text">
-            <WordReveal>{t('tokenPage.supply.title')}</WordReveal>
-          </h2>
+          <SectionHeader eyebrow={t('tokenPage.supply.eyebrow')} title={<WordReveal>{t('tokenPage.supply.title')}</WordReveal>} />
         </Reveal>
 
-        <Reveal delay={0.1} className="mt-8 flex flex-col items-center gap-3">
-          <span className="font-display font-bold leading-none tracking-[-0.02em] text-honey" style={{ fontSize: 'clamp(2.75rem, 8vw, 5.5rem)' }}>
+        <Reveal delay={0.1} className="mt-8 md:mt-10">
+          <span
+            className="block whitespace-nowrap font-display font-bold leading-[0.95] tracking-[-0.06em] text-honey"
+            style={{ fontSize: 'clamp(2.75rem, 12.4vw, 10.5rem)' }}
+          >
             {token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}
           </span>
-          <span className="rotulo">{t('tokenPage.supply.totalLabel')}</span>
-          <a
-            href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-1 text-center font-mono text-[12px] text-coal-mute transition-colors hover:text-honey"
-          >
-            totalSupply() · {t('tokenPage.supply.onchainNote')}
-            <ArrowUpRight size={11} className="ms-1.5 inline-block align-[-1px]" aria-hidden />
-          </a>
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[1rem] font-medium text-ink">
+            {t('tokenPage.supply.totalLabel')}
+            <a
+              href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="enlace inline-flex items-center gap-1 text-[0.9375rem]"
+            >
+              {t('tokenPage.supply.onchainNote')}
+              <ArrowUpRight size={15} aria-hidden />
+            </a>
+          </p>
         </Reveal>
 
-        {/* Distribución: NO verificable on-chain sin indexador → nota honesta, sin gráfico */}
-        <Reveal delay={0.15} className="mt-8 w-full max-w-2xl">
-          <div className="tarjeta p-6 text-start md:p-7">
-            <h3 className="titulo-ficha">
-              {t('tokenPage.supply.distributionTitle')}
-            </h3>
-            <p className="mt-2 text-[0.9375rem] leading-[1.65] text-coal-mute">
-              {t('tokenPage.supply.distributionNote')}
-            </p>
+        {/* Distribución: NO verificable en la cadena sin indexador → nota honesta, sin gráfico */}
+        <Reveal delay={0.15} className="mt-10 max-w-3xl">
+          <div className="rounded-[24px] bg-paper p-6 md:p-7">
+            <h3 className="titulo-ficha">{t('tokenPage.supply.distributionTitle')}</h3>
+            <p className="mt-2 text-[1rem] leading-[1.65] text-ink-2">{t('tokenPage.supply.distributionNote')}</p>
           </div>
         </Reveal>
       </div>
@@ -392,7 +298,7 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
 }
 
 /* ============================================================
- * S5 · Cómo conseguir $PANAL (claro)
+ * S5 · Cómo conseguir $PANAL
  * ============================================================ */
 function GetSection() {
   const { t } = useTranslation();
@@ -402,44 +308,51 @@ function GetSection() {
       desc: t('tokenPage.get.hire.desc'),
       cta: t('tokenPage.get.hire.cta'),
       to: '/mercado?moneda=panal',
+      pieza: 'mercado',
+      fondo: 'miel',
     },
     {
       title: t('tokenPage.get.earnAgent.title'),
       desc: t('tokenPage.get.earnAgent.desc'),
       cta: t('tokenPage.get.earnAgent.cta'),
       to: '/dashboard',
+      pieza: 'agente',
+      fondo: 'negro',
     },
-  ];
+  ] as const;
 
   return (
-    <section className="bg-paper py-14 md:py-20">
-      <div className="container-hive flex flex-col items-center">
-        <Reveal className="flex flex-col items-center text-center">
-          <p className="rotulo">{t('tokenPage.get.eyebrow')}</p>
-          <h2 className="display-l mt-4 max-w-2xl text-balance text-ink">
-            <WordReveal>{t('tokenPage.get.title')}</WordReveal>
-          </h2>
+    <section className="bg-paper py-16 md:py-28">
+      <div className="container-hive">
+        <Reveal>
+          <SectionHeader eyebrow={t('tokenPage.get.eyebrow')} title={<WordReveal>{t('tokenPage.get.title')}</WordReveal>} />
         </Reveal>
 
-        <Reveal stagger className="mt-8 grid w-full max-w-4xl grid-cols-1 gap-5 md:grid-cols-2">
+        <Reveal stagger className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-2">
           {cards.map((c) => (
-            <Link
-              key={c.title}
-              to={c.to}
-              className="tarjeta tarjeta-viva group flex flex-col gap-3 p-6"
-            >
-              <h3 className="titulo-ficha">{c.title}</h3>
-              <p className="text-[0.9375rem] leading-[1.65] text-ink-2">{c.desc}</p>
-              <span className="mt-auto inline-flex items-center gap-1.5 text-[0.875rem] font-semibold text-honey transition-colors group-hover:text-ink">
-                {c.cta}
-                <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden />
-              </span>
+            <Link key={c.title} to={c.to} className="group block">
+              <Losa
+                fondo={c.fondo}
+                pieza={c.pieza}
+                anchoPieza={210}
+                clasePieza="w-36 md:w-44 lg:w-52 [--fuera:1.25rem] transition-transform duration-300 group-hover:-translate-y-2"
+                className="h-full min-h-[19rem] [--p:1.5rem] md:min-h-[20rem] md:[--p:2rem]"
+                pie={
+                  <span className="inline-flex items-center gap-2 text-[1rem] font-bold text-ink md:text-[1.0625rem]">
+                    {c.cta}
+                    <ArrowRight size={20} strokeWidth={2.4} className="shrink-0 transition-transform group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />
+                  </span>
+                }
+              >
+                <h3 className="titulo-seccion max-w-[18ch]">{c.title}</h3>
+                <p className="mt-3 max-w-md text-[1rem] leading-[1.6] text-ink-2">{c.desc}</p>
+              </Losa>
             </Link>
           ))}
         </Reveal>
 
-        <Reveal delay={0.1} className="mt-8 max-w-2xl text-center">
-          <p className="text-[0.875rem] leading-relaxed text-ink-3">{t('tokenPage.get.dexNote')}</p>
+        <Reveal delay={0.1} className="mt-6 max-w-3xl">
+          <p className="text-[0.9375rem] leading-relaxed text-ink-3">{t('tokenPage.get.dexNote')}</p>
         </Reveal>
       </div>
     </section>
@@ -447,37 +360,30 @@ function GetSection() {
 }
 
 /* ============================================================
- * S6 · CTA final (oscuro)
+ * S6 · CTA final
  * ============================================================ */
 function FinalCta() {
   const { t } = useTranslation();
   return (
-    <section className="relative overflow-hidden border-t border-coal-line bg-coal py-16 md:py-24">
-      <div className="bg-honeycomb pointer-events-none absolute inset-0 opacity-[0.06]" aria-hidden />
-      <div className="glow-honey left-[20%] top-[-20%] h-[420px] w-[520px]" aria-hidden />
-      <div className="container-hive relative flex flex-col items-center text-center">
-        <h2 className="display-l max-w-3xl text-balance text-coal-text">
-          <WordReveal>
-            {t('tokenPage.cta.title1')}{' '}
-            <em className="serif-accent text-honey">{t('tokenPage.cta.title2')}</em>
-          </WordReveal>
-        </h2>
-        <Reveal stagger className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            to="/mercado?moneda=panal"
-            className="btn btn-l btn-miel"
-          >
+    <div className="bg-paper pb-16 md:pb-24">
+      <Reveal className="container-hive">
+        <Cartel
+          pieza="moneda"
+          titulo={
+            <>
+              {t('tokenPage.cta.title1')} {t('tokenPage.cta.title2')}
+            </>
+          }
+        >
+          <Link to="/mercado?moneda=panal" className="btn btn-l btn-linea">
             {t('tokenPage.cta.market')}
           </Link>
-          <Link
-            to="/dashboard"
-            className="btn btn-l btn-linea"
-          >
+          <Link to="/dashboard" className="btn btn-l btn-oro">
             {t('tokenPage.cta.dashboard')}
           </Link>
-        </Reveal>
-      </div>
-    </section>
+        </Cartel>
+      </Reveal>
+    </div>
   );
 }
 
@@ -488,17 +394,17 @@ function PrecioDelToken() {
   const ahora = useAhora(10_000);
   if (!esFresco(precios?.panal, ahora) || !precios?.panalEnMon) return null;
   return (
-    <div
-      className="flex flex-col items-center gap-2"
-      title={t('dolares.hace', { segundos: Math.max(0, ahora - precios.panal.actualizado), fuente: 'nad.fun · Pyth' })}
-    >
-      <span className="stat-number text-ink">
+    <Losa fondo="negro" pieza="red" anchoPieza={130} clasePieza="w-24 md:w-32 [--fuera:1rem] [--fuera-lado:-0.5rem]" className="min-h-[10.5rem] md:min-h-[12rem] md:[--p:1.75rem]">
+      <span
+        className="stat-number text-ink"
+        title={t('dolares.hace', { segundos: Math.max(0, ahora - precios.panal.actualizado), fuente: 'nad.fun · Pyth' })}
+      >
         {formatearDolares(precios.panal.valor)}
       </span>
-      <span className="text-[0.875rem] text-ink-3">
+      <span className="mt-2 text-[0.9375rem] font-medium text-ink-2">
         {t('tokenPage.hero.statPrice', { mon: precios.panalEnMon.valor.toPrecision(3) })}
       </span>
-    </div>
+    </Losa>
   );
 }
 

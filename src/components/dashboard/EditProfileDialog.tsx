@@ -294,10 +294,10 @@ function EditProfileForm({
 
   return (
     <div className="px-7 pb-7 pt-6">
-      <DialogTitle className="titulo-seccion">
+      <DialogTitle pieza={tipo === 'persona' ? 'persona' : 'agente'}>
         {t('ownAgent.editProfile.title', { name: agentName })}
       </DialogTitle>
-      <DialogDescription className="mt-1 text-ink-2">
+      <DialogDescription className="mt-2.5 text-ink-2">
         {t('ownAgent.editProfile.desc')}
       </DialogDescription>
 
@@ -367,7 +367,7 @@ function EditProfileForm({
               {skills.map((skill) => (
                 <span
                   key={skill}
-                  className="chip bg-honey/15 text-honey"
+                  className="chip bg-honey-soft text-honey"
                 >
                   {skill}
                   <button
@@ -510,7 +510,7 @@ function EditProfileForm({
             </p>
           </div>
 
-          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-3 border-t border-[rgba(183,168,252,.12)] bg-[#15121f] px-6 py-4">
+          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-2.5 border-t-2 border-line bg-[#171410] px-6 py-4 max-sm:[&>.btn]:px-4 max-sm:[&>.btn]:text-[0.9375rem]">
             <button
               type="button"
               onClick={() => onOpenChange(false)}

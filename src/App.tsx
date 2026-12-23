@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { ArrowRight, Compass } from 'lucide-react';
-import Celda from '@/components/piezas/Celda';
+import { ArrowRight } from 'lucide-react';
+import Cartel from '@/components/piezas/Cartel';
 import { useTranslation } from 'react-i18next';
 import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
@@ -68,22 +68,16 @@ function NoEncontrada() {
   const { t } = useTranslation();
   useTituloDePagina('common.notFound');
   return (
-    <div className="container-hive flex min-h-[60vh] flex-col items-center justify-center gap-5 py-20 text-center">
-      <Celda Icono={Compass} tamano={84} />
-      <h1 className="titulo-pagina">{t('common.notFound')}</h1>
-      <p className="max-w-md leading-relaxed text-ink-2">{t('common.notFoundText')}</p>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
-        <Link to="/" className="btn btn-miel group">
+    <div className="container-hive py-8 md:py-14">
+      <Cartel portada pieza="vacio" titulo={t('common.notFound')} texto={t('common.notFoundText')}>
+        <Link to="/" className="btn btn-l btn-linea group">
           {t('common.goHome')}
-          <ArrowRight size={17} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" />
+          <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />
         </Link>
-        <Link
-          to="/mercado"
-          className="btn btn-linea"
-        >
+        <Link to="/mercado" className="btn btn-l btn-oro">
           {t('home.hero.ctaMarket')}
         </Link>
-      </div>
+      </Cartel>
     </div>
   );
 }

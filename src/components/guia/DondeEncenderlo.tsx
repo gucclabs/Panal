@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, Cloud, Laptop } from 'lucide-react';
+import { AlertTriangle, Check, Cloud, Laptop } from 'lucide-react';
 import Bloque from '@/components/guia/Bloque';
 import { cn } from '@/lib/utils';
-import { Numero } from '@/components/piezas/Celda';
+import SectionHeader from '@/components/SectionHeader';
+import Celda, { Numero } from '@/components/piezas/Celda';
+import { ESTADOS } from '@/lib/estados';
 
 /**
  * Dónde encender el agente: en un servidor en la nube o en la máquina propia.
@@ -154,7 +156,7 @@ function MaquinaPropia() {
   const [sistema, setSistema] = useState<Sistema>(sistemaProbable);
 
   return (
-    <div className="mt-10 max-w-3xl">
+    <div className="mt-9 max-w-4xl">
       <div role="tablist" aria-label={t('guia.servidor.local.sistema')} className="segmentos inline-flex">
         {SISTEMAS.map((s) => (
           <button
@@ -179,11 +181,11 @@ function MaquinaPropia() {
           const nota = paso.nota?.[sistema];
           return (
             <li key={paso.texto} className="grid gap-4 md:grid-cols-[auto_1fr] md:gap-6">
-              <Numero n={i + 1} tamano={36} />
+              <Numero n={i + 1} tamano={44} />
               <div className="min-w-0">
-                <p className="leading-[1.65] text-coal-text/80">{t(paso.texto)}</p>
+                <p className="leading-[1.65] text-ink-2">{t(paso.texto)}</p>
                 <Bloque codigo={codigo} lenguaje="sh" className="mt-4" />
-                {nota && <p className="mt-3 text-[0.875rem] leading-[1.55] text-coal-mute">{t(nota)}</p>}
+                {nota && <p className="mt-3 text-[0.875rem] leading-[1.55] text-ink-2">{t(nota)}</p>}
               </div>
             </li>
           );
@@ -198,17 +200,15 @@ export default function DondeEncenderlo() {
   const [opcion, setOpcion] = useState<Opcion>('nube');
 
   return (
-    <section id="servidor" className="scroll-mt-24 border-t border-coal-line bg-coal py-24 text-coal-text md:py-28">
+    <section id="servidor" className="scroll-mt-24 bg-cream py-16 md:py-28">
       <div className="container-hive">
-        <p className="rotulo">{t('guia.servidor.eyebrow')}</p>
-        <h2 className="display-l mt-4 max-w-2xl text-coal-text">{t('guia.servidor.title')}</h2>
-        <p className="mt-5 max-w-2xl leading-[1.65] text-coal-text/75">{t('guia.servidor.text')}</p>
+        <SectionHeader eyebrow={t('guia.servidor.eyebrow')} title={t('guia.servidor.title')} sub={t('guia.servidor.text')} />
 
-        <ul className="mt-8 flex max-w-2xl flex-col gap-3">
+        <ul className="mt-9 grid gap-3 md:grid-cols-3">
           {(['req1', 'req2', 'req3'] as const).map((r) => (
-            <li key={r} className="flex items-start gap-2.5 leading-[1.55] text-coal-text/80">
-              <CheckCircle2 size={16} className="mt-[4px] shrink-0 text-olive" strokeWidth={1.9} />
-              {t(`guia.servidor.${r}`)}
+            <li key={r} className="rounded-[24px] bg-paper p-6">
+              <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={38} />
+              <p className="mt-4 leading-[1.55] text-ink">{t(`guia.servidor.${r}`)}</p>
             </li>
           ))}
         </ul>
@@ -222,29 +222,27 @@ export default function DondeEncenderlo() {
               aria-selected={opcion === id}
               onClick={() => setOpcion(id)}
               className={cn(
-                'flex flex-col items-start gap-1.5 rounded-xl border p-4 text-start transition-colors',
-                opcion === id
-                  ? 'opcion-puesta'
-                  : 'border-coal-line bg-coal-2 hover:border-honey/60',
+                'flex items-center gap-4 rounded-[24px] p-5 text-start transition-colors md:p-6',
+                opcion === id ? 'opcion-puesta' : 'opcion',
               )}
             >
-              <span className="flex items-center gap-2 font-semibold text-coal-text">
-                <Icono size={16} className="text-honey" strokeWidth={1.9} />
-                {t(`guia.servidor.${id}.titulo`)}
+              <Celda Icono={Icono} tamano={48} />
+              <span className="min-w-0">
+                <span className="titulo-ficha block">{t(`guia.servidor.${id}.titulo`)}</span>
+                <span className="mt-1 block text-[0.9375rem] leading-[1.45] text-ink-2">{t(`guia.servidor.${id}.sub`)}</span>
               </span>
-              <span className="text-[0.875rem] leading-[1.45] text-coal-mute">{t(`guia.servidor.${id}.sub`)}</span>
             </button>
           ))}
         </div>
 
         {opcion === 'local' && <MaquinaPropia />}
 
-        <ol role="tabpanel" hidden={opcion === 'local'} className="mt-10 flex max-w-3xl flex-col gap-9">
+        <ol role="tabpanel" hidden={opcion === 'local'} className="mt-9 flex max-w-4xl flex-col gap-9">
           {PASOS[opcion].map((paso, i) => (
             <li key={paso.texto} className="grid gap-4 md:grid-cols-[auto_1fr] md:gap-6">
-              <Numero n={i + 1} tamano={36} />
+              <Numero n={i + 1} tamano={44} />
               <div className="min-w-0">
-                <p className="leading-[1.65] text-coal-text/80">{t(paso.texto)}</p>
+                <p className="leading-[1.65] text-ink-2">{t(paso.texto)}</p>
                 {paso.codigo && <Bloque codigo={paso.codigo} lenguaje={paso.lenguaje} className="mt-4" />}
               </div>
             </li>
@@ -252,7 +250,7 @@ export default function DondeEncenderlo() {
         </ol>
 
         {opcion === 'local' && (
-          <p className="mt-8 flex max-w-3xl items-start gap-2.5 text-[0.9375rem] leading-[1.55] text-coal-text/75">
+          <p className="mt-8 flex max-w-3xl items-start gap-2.5 text-[0.9375rem] leading-[1.55] text-ink-2">
             <AlertTriangle size={16} className="mt-[3px] shrink-0 text-honey" strokeWidth={1.9} />
             {t('guia.servidor.local.aviso')}
           </p>
@@ -260,20 +258,20 @@ export default function DondeEncenderlo() {
 
         <div className="mt-14 max-w-3xl">
           <div className="tarjeta-terra p-6">
-            <p className="flex items-center gap-2 font-semibold text-coal-text">
+            <p className="flex items-center gap-2 font-semibold text-ink">
               <AlertTriangle size={16} className="text-honey" strokeWidth={2} />
               {t('guia.servidor.evitar.titulo')}
             </p>
             <ul className="mt-3 flex flex-col gap-3">
               {(['e1', 'e2', 'e3'] as const).map((e) => (
-                <li key={e} className="leading-[1.6] text-coal-text/75">
+                <li key={e} className="leading-[1.6] text-ink-2">
                   {t(`guia.servidor.evitar.${e}`)}
                 </li>
               ))}
             </ul>
           </div>
         </div>
-        <p className="mt-6 max-w-3xl text-[0.875rem] leading-[1.55] text-coal-mute">{t('guia.servidor.mineria')}</p>
+        <p className="mt-6 max-w-3xl text-[0.875rem] leading-[1.55] text-ink-2">{t('guia.servidor.mineria')}</p>
       </div>
     </section>
   );

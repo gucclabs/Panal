@@ -119,7 +119,7 @@ export function SimilarAgentsCard({ agent }: { agent: Agent }) {
           <Link
             key={a.id}
             to={`/agente/${a.id}`}
-            className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors duration-200 hover:bg-honey/10"
+            className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors duration-200 hover:bg-honey-soft"
           >
             <HexAvatar seed={a.wallet} size={40} logo={marcaDe(a).logo} alt={a.name} />
             <span className="min-w-0 flex-1">

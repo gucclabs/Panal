@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
-import { ArrowDownLeft, ArrowUpRight, Check, Copy, ExternalLink, Loader2, TriangleAlert, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Check, Copy, ExternalLink, Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useBalance, useReadContract, useReadContracts, useSendTransaction, useSwitchChain, useWriteContract } from 'wagmi';
 import { erc20Abi } from 'viem';
@@ -35,6 +35,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import TxHash from '@/components/TxHash';
+import { cn } from '@/lib/utils';
+import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import Celda from '@/components/piezas/Celda';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
@@ -59,7 +62,7 @@ function RotuloDeRed({ cadena, etiqueta }: { cadena: number; etiqueta: string })
     <div className="flex items-center gap-2">
       <InsigniaDeCadena cadena={cadena} />
       <span className="text-[0.8125rem] text-ink-3">{etiqueta}</span>
-      <span className="h-px grow bg-[rgba(183,168,252,.12)]" aria-hidden />
+      <span className="h-px grow bg-sand" aria-hidden />
     </div>
   );
 }
@@ -182,12 +185,15 @@ function buildSparkline30d(events: WithdrawalEvent[]): number[] {
   return out;
 }
 
+/** Un saldo en su losa: cuánto, en qué moneda y qué es. */
 function WalletBlock({
   label,
   value,
   hint,
   suffix = 'MON',
   wei,
+  fondo,
+  pieza,
 }: {
   label: string;
   value: string;
@@ -195,20 +201,22 @@ function WalletBlock({
   suffix?: string;
   /** El saldo en unidades mínimas, para enseñarlo también en dólares. */
   wei?: bigint;
+  fondo?: FondoDeLosa;
+  pieza?: NombreDePieza;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[0.8125rem] text-ink-3">{label}</span>
+    <Losa fondo={fondo} pieza={pieza} suelta anchoPieza={96} className={cn('gap-1', pieza && 'min-h-[8.25rem] sm:min-h-[10.5rem]')}>
+      <span className="text-[0.875rem] font-medium text-ink-2">{label}</span>
       {/* La unidad baja entera cuando no cabe, sin partirse ni dejar sangría. */}
-      <span className="flex flex-wrap items-baseline gap-x-1.5 font-display text-[1.5rem] font-bold leading-tight tabular-nums text-ink md:text-[1.625rem]">
+      <span className="flex flex-wrap items-baseline gap-x-1.5 font-display text-[2rem] font-bold leading-[1.05] tracking-[-0.045em] text-ink">
         <span>{value}</span>
-        <span className="whitespace-nowrap text-[0.6em] font-semibold text-ink-3">{suffix}</span>
+        <span className="whitespace-nowrap text-[0.5em] font-semibold tracking-normal text-ink-2">{suffix}</span>
       </span>
       {wei !== undefined && wei > 0n && (
         <Dolares cantidad={wei} moneda={suffix === 'PANAL' ? '$PANAL' : suffix} className="text-[0.8125rem]" />
       )}
-      {hint && <span className="text-[0.8125rem] text-ink-3">{hint}</span>}
-    </div>
+      {hint && <span className={cn('text-[0.8125rem] leading-snug text-ink-3', pieza && 'max-w-[62%]')}>{hint}</span>}
+    </Losa>
   );
 }
 
@@ -382,7 +390,7 @@ export default function WalletCard() {
       return;
     }
     let alive = true;
-    QRCode.toDataURL(addr, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#F2EFFA' } })
+    QRCode.toDataURL(addr, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#F6F2EB' } })
       .then((url) => alive && setQrUrl(url))
       .catch(() => alive && setQrUrl(null));
     return () => {
@@ -571,33 +579,34 @@ export default function WalletCard() {
   /* ---------- Render ---------- */
 
   return (
-    <div className="tarjeta p-5 md:p-7">
+    <div>
       {!connected || !addr ? (
-        <div className="flex flex-col items-center gap-4 py-8 text-center">
-          <Celda Icono={Wallet} tamano={64} />
+        <div className="tarjeta flex flex-col items-center gap-4 px-6 py-10 text-center">
+          <Pieza nombre="wallet" ancho={144} className="w-32" />
           <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">{t('wallet.connectPrompt')}</p>
           <button type="button" onClick={connect} className="btn btn-miel">
             {t('nav.connect')}
           </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div className="flex flex-col gap-4">
           {/* Cada red con su bloque: Monad, la principal, arriba; Base debajo,
               siempre (aunque esté a cero), para que se vea que la misma
               wallet también recibe y paga allí. */}
-          <div className="flex flex-1 flex-col gap-5">
+          <div className="flex flex-col gap-3">
             <RotuloDeRed cadena={CADENA_PRINCIPAL} etiqueta={t('wallet.redPrincipal')} />
-            <div className={`-mt-2 grid grid-cols-1 gap-5 sm:gap-8 ${IS_MAINNET ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'}`}>
-              <WalletBlock label={t('wallet.available')} value={availableStr} wei={balance?.value} />
-              <WalletBlock label={t('wallet.inEscrow')} value={escrowStr} hint={escrowHint} wei={pendingEscrow} />
+            <div className={cn('grid grid-cols-1 gap-3', IS_MAINNET ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')}>
+              <WalletBlock fondo="miel" pieza="wallet" label={t('wallet.available')} value={availableStr} wei={balance?.value} />
+              <WalletBlock fondo="negro" pieza="garantia" label={t('wallet.inEscrow')} value={escrowStr} hint={escrowHint} wei={pendingEscrow} />
               <WalletBlock
+                pieza="pago"
                 label={t('wallet.totalEarned')}
                 value={totalStr}
                 hint={withdrawals && totalEarned === 0n ? t('wallet.noWithdrawals') : undefined}
                 wei={withdrawals?.total}
               />
               {IS_MAINNET && (
-                <WalletBlock label="$PANAL" value={panalStr} hint={t('wallet.tokenOfficial')} suffix="PANAL" wei={panalBal} />
+                <WalletBlock pieza="moneda" label="$PANAL" value={panalStr} hint={t('wallet.tokenOfficial')} suffix="PANAL" wei={panalBal} />
               )}
               {saldosEstables
                 .filter((e) => (e.valor ?? 0n) > 0n)
@@ -613,7 +622,7 @@ export default function WalletCard() {
             {BASE_ENABLED && (
               <>
                 <RotuloDeRed cadena={CADENA_BASE} etiqueta={t('wallet.redSegunda')} />
-                <div className="-mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   <WalletBlock
                     label="ETH"
                     value={ethBase ? formatSaldo(Number(formatEther(ethBase.value))) : '—'}
@@ -629,31 +638,31 @@ export default function WalletCard() {
                     suffix="USDC"
                   />
                 </div>
-                <p className="-mt-2 text-[0.75rem] text-ink-3">{t('wallet.mismaDireccion')}</p>
+                <p className="text-[0.8125rem] text-ink-3">{t('wallet.mismaDireccion')}</p>
               </>
             )}
           </div>
 
           {/* Sparkline (solo con datos reales suficientes) + acciones */}
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:gap-6">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             {spark30d && (
-              <div className="flex flex-col gap-1 lg:items-end">
+              <div className="flex flex-col gap-1">
                 <span className="text-[0.8125rem] text-ink-3">{t('wallet.balance30')}</span>
                 <WalletSparkline data={spark30d} className="h-16 w-full max-w-[260px] lg:w-[220px]" />
               </div>
             )}
-            <div className="grid w-full grid-cols-2 gap-3 lg:flex lg:w-auto lg:flex-col lg:gap-2">
+            <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
               {/* Enviar (real) */}
               <Dialog open={sendOpen} onOpenChange={closeSend}>
                 <DialogTrigger asChild>
-                  <button type="button" className="btn btn-linea w-full lg:w-auto">
-                    <ArrowUpRight size={15} aria-hidden />
+                  <button type="button" className="btn btn-miel w-full sm:w-auto sm:min-w-[9.5rem]">
+                    <ArrowUpRight size={17} strokeWidth={2.4} aria-hidden />
                     {t('wallet.send')}
                   </button>
                 </DialogTrigger>
                 <DialogContent className="max-h-[92dvh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-md">
                   <DialogHeader>
-                    <DialogTitle className="titulo-seccion">{t('wallet.sendTitle', { coin: moneda })}</DialogTitle>
+                    <DialogTitle pieza="moneda">{t('wallet.sendTitle', { coin: moneda })}</DialogTitle>
                     <DialogDescription className="text-ink-2">
                       {t('wallet.sendDesc', { address: addressShort })}
                     </DialogDescription>
@@ -661,7 +670,7 @@ export default function WalletCard() {
 
                   {mined && txHash ? (
                     <div className="flex flex-col items-center gap-4 py-2 text-center">
-                      <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} llena className="aparecer" />
+                      <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} className="aparecer" />
                       <p className="font-display text-ink">{t('wallet.sendSuccess')}</p>
                       <TxHash hash={txHash} className="pozo px-4 py-2" />
                       <div className="flex w-full flex-col gap-2 sm:flex-row">
@@ -866,7 +875,7 @@ export default function WalletCard() {
                 </DialogTrigger>
                 <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-sm">
                   <DialogHeader>
-                    <DialogTitle className="titulo-seccion">{t('wallet.receiveTitle')}</DialogTitle>
+                    <DialogTitle pieza="wallet">{t('wallet.receiveTitle')}</DialogTitle>
                     <DialogDescription className="text-ink-2">
                       {BASE_ENABLED ? t('wallet.receiveDescDos') : t('wallet.receiveDesc')}
                     </DialogDescription>

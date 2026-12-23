@@ -44,12 +44,12 @@ export default function Navbar() {
     <header
       className={cn(
         'sticky top-0 z-50 h-16 transition-colors duration-300 md:h-[72px]',
-        scrolled ? 'border-b border-[rgba(183,168,252,.12)] bg-paper/85 backdrop-blur-md' : 'border-b border-transparent bg-paper/0',
+        scrolled ? 'border-b-2 border-line bg-paper' : 'border-b-2 border-transparent',
       )}
     >
       <div className="container-hive flex h-full items-center justify-between gap-4">
         {/* Izquierda: isotipo + wordmark */}
-        <Link to="/" className="flex items-center gap-2.5" aria-label={t('nav.homeAria')}>
+        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={t('nav.homeAria')}>
           <img src="/logo.svg" alt="" className="h-7 w-7" />
           <span className="font-display text-[1.25rem] font-bold tracking-[-0.02em] text-ink">Panal</span>
         </Link>
@@ -62,7 +62,7 @@ export default function Navbar() {
             debajo de 1280, la hamburguesa, como en tableta. Nada se parte
             (`whitespace-nowrap`), y la etiqueta de la red no sale junto a la
             navegación: es lo que no cabía. */}
-        <nav className="hidden items-center gap-6 xl:flex" aria-label={t('nav.menuTitle')}>
+        <nav className="hidden items-center gap-[clamp(0.875rem,1.25vw,1.5rem)] xl:flex" aria-label={t('nav.menuTitle')}>
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}
@@ -94,14 +94,14 @@ export default function Navbar() {
         </nav>
 
         {/* Derecha: chip de red + wallet */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           {connected && wrongNetwork ? (
             <button
               type="button"
               onClick={cambiarARedDePanal}
               title={t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
               aria-label={t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
-              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 tabular-nums text-[12px] font-medium text-terra transition-colors hover:bg-terra/20 md:inline-flex xl:px-2.5"
+              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-terra bg-terra-soft px-3 py-1.5 tabular-nums text-[12px] font-medium text-terra transition-colors hover:bg-terra-soft md:inline-flex xl:px-2.5"
             >
               {/* Junto a la navegación, solo el icono (el texto va en `title` y
                   `aria-label`): con la wallet conectada, el texto entero no cabe. */}
@@ -128,7 +128,7 @@ export default function Navbar() {
               type="button"
               onClick={connect}
               disabled={connecting}
-              className="btn btn-s btn-miel-suave hidden whitespace-nowrap sm:inline-flex"
+              className="btn btn-s btn-miel hidden whitespace-nowrap sm:inline-flex"
             >
               {connecting ? t('nav.connecting') : t('nav.connect')}
             </button>
@@ -166,7 +166,7 @@ export default function Navbar() {
                         onClick={() => setOpen(false)}
                         className={cn(
                           'flex min-h-[44px] items-center gap-3 rounded-2xl px-4 py-2.5 font-display text-[1.125rem] font-semibold transition-colors',
-                          pathname === link.to ? 'segmento-puesto text-ink' : 'text-ink-2 hover:bg-honey/10 hover:text-ink',
+                          pathname === link.to ? 'segmento-puesto text-ink' : 'text-ink-2 hover:bg-honey-soft hover:text-ink',
                         )}
                         aria-current={pathname === link.to ? 'page' : undefined}
                       >
@@ -182,7 +182,7 @@ export default function Navbar() {
                   initial={{ opacity: 0, x: 24 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.06 * NAV_LINKS.length + 0.1, duration: 0.3 }}
-                  className="mt-4 border-t border-[rgba(183,168,252,.12)] pt-5"
+                  className="mt-4 border-t border-line pt-5"
                 >
                   <p className="rotulo px-4">
                     {t('nav.cikEyebrow')}
@@ -206,7 +206,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={cambiarARedDePanal}
-                      className="inline-flex w-fit items-center gap-2 rounded-full border border-terra/40 bg-terra/10 px-3 py-1.5 tabular-nums text-[12px] font-medium text-terra"
+                      className="inline-flex w-fit items-center gap-2 rounded-full border border-terra bg-terra-soft px-3 py-1.5 tabular-nums text-[12px] font-medium text-terra"
                     >
                       <LiveDot variant="terra" />
                       {t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
@@ -258,8 +258,8 @@ function ChipsDeRed({ className }: { className?: string }) {
         {activeChain.name} · {activeChain.id}
       </span>
       {BASE_ENABLED && (
-        <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[#0052FF]/40 bg-[#0052FF]/10 px-3 py-1.5 font-mono text-[12px] text-[#8FB0FF]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#0052FF]" aria-hidden />
+        <span className="chip-base inline-flex whitespace-nowrap px-3 py-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#4C86FF]" aria-hidden />
           {nombreDeCadena(CADENA_BASE)} · {CADENA_BASE}
         </span>
       )}

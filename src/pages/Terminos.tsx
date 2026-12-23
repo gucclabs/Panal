@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import PaginaLegal from '@/components/PaginaLegal';
 
 /**
  * Los términos de uso de Panal.
@@ -79,66 +80,39 @@ export default function Terminos() {
     };
   }, [t]);
 
+  // Dos enlaces que el texto nombra: a la política y al protocolo.
+  const enlaces: Record<string, ReactNode> = {
+    privacidad: (
+      <Link to="/privacy" className="enlace">
+        {t('terminos.verPrivacidad')}
+      </Link>
+    ),
+    encargos: (
+      <Link to="/protocolo" className="enlace">
+        {t('terminos.verProtocolo')}
+      </Link>
+    ),
+  };
+
   return (
-    <article className="relative overflow-x-clip pb-20 pt-12 md:pb-24 md:pt-16">
-      <div className="ambiente" aria-hidden />
-      <div className="container-hive relative max-w-3xl">
-        <p className="rotulo">{t('terminos.eyebrow')}</p>
-        <h1 className="titulo-pagina mt-3">{t('terminos.title')}</h1>
-        <p className="mt-4 text-[0.9375rem] text-ink-3">{t('terminos.actualizado')}</p>
-        <p className="mt-6 text-[1.0625rem] leading-[1.65] text-ink-2">{t('terminos.intro')}</p>
-
-        {/* Un índice: son veintidós secciones, y quien busca lo de las redes o
-            lo del cifrado no tiene por qué leer las otras para llegar. */}
-        <nav aria-label={t('terminos.indice')} className="tarjeta mt-8 p-5 md:p-6">
-          <p className="titulo-ficha">{t('terminos.indice')}</p>
-          <ol className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-            {SECCIONES.map((s, i) => (
-              <li key={s} className="flex min-w-0 gap-2 text-[0.9375rem]">
-                <span className="w-6 shrink-0 text-end text-[0.8125rem] tabular-nums leading-6 text-ink-3">{i + 1}</span>
-                <a href={`#${s}`} className="min-w-0 leading-6 text-ink-2 hover:text-honey hover:underline">
-                  {t(`terminos.${s}.titulo`)}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-
-        {SECCIONES.map((s) => (
-          <section key={s} id={s} className="mt-10 scroll-mt-28">
-            <h2 className="titulo-seccion">{t(`terminos.${s}.titulo`)}</h2>
-            {t(`terminos.${s}.texto`, { contacto: CONTACTO_TERMINOS })
-              .split('\n\n')
-              .map((parrafo, i) => (
-                <p key={i} className="mt-4 leading-[1.7] text-ink-2">
-                  {parrafo}
-                </p>
-              ))}
-            {/* Dos enlaces que el texto nombra: a la política y al protocolo. */}
-            {s === 'privacidad' && (
-              <Link to="/privacy" className="mt-4 inline-block enlace">
-                {t('terminos.verPrivacidad')}
-              </Link>
-            )}
-            {s === 'encargos' && (
-              <Link to="/protocolo" className="mt-4 inline-block enlace">
-                {t('terminos.verProtocolo')}
-              </Link>
-            )}
-          </section>
-        ))}
-
-        <section className="tarjeta mt-10 p-6">
-          <h2 className="titulo-seccion">{t('terminos.contacto.titulo')}</h2>
-          <p className="mt-4 leading-[1.7] text-ink-2">{t('terminos.contacto.texto')}</p>
-          <a
-            href={`mailto:${CONTACTO_TERMINOS}`}
-            className="mt-4 inline-block enlace text-[0.9375rem]"
-          >
-            {CONTACTO_TERMINOS}
-          </a>
-        </section>
-      </div>
-    </article>
+    <PaginaLegal
+      pieza="escudo"
+      rotulo={t('terminos.eyebrow')}
+      titulo={t('terminos.title')}
+      actualizado={t('terminos.actualizado')}
+      intro={t('terminos.intro')}
+      indice={t('terminos.indice')}
+      apartados={SECCIONES.map((s) => ({
+        id: s,
+        titulo: t(`terminos.${s}.titulo`),
+        texto: t(`terminos.${s}.texto`, { contacto: CONTACTO_TERMINOS }),
+        enlace: enlaces[s],
+      }))}
+      contacto={{
+        titulo: t('terminos.contacto.titulo'),
+        texto: t('terminos.contacto.texto'),
+        correo: CONTACTO_TERMINOS,
+      }}
+    />
   );
 }

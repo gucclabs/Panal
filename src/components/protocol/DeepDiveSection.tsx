@@ -5,7 +5,8 @@ import { useGSAP } from '@gsap/react';
 import { Hexagon } from 'lucide-react';
 import Reveal from '@/components/home/Reveal';
 import CodeSnippet from '@/components/protocol/CodeSnippet';
-import LiveDot from '@/components/LiveDot';
+import Camino, { type EstadoDePaso } from '@/components/piezas/Camino';
+import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import TxHash from '@/components/TxHash';
 import type { ContractInfo } from '@/data/protocol';
 import { CONTRACTS } from '@/data/protocol';
@@ -23,6 +24,8 @@ const REDUCED = () =>
 interface DeepDiveCopy {
   h3: string;
   text: string;
+  pieza: NombreDePieza;
+  fondo: string;
   bullets: string[];
   snippet: string;
   /** Clave i18n del comentario que acaba la línea, si lo lleva. */
@@ -39,12 +42,16 @@ interface DeepDiveCopy {
  */
 const DEEP_DIVE_COPY: Partial<Record<ContractInfo['id'], DeepDiveCopy>> = {
   registry: {
+    pieza: 'mercado',
+    fondo: 'bloque-negro',
     h3: 'deepdive.registry.h3',
     text: 'deepdive.registry.text',
     bullets: ['deepdive.registry.b1', 'deepdive.registry.b2', 'deepdive.registry.b3'],
     snippet: 'function registerAgent(string calldata metadataURI, uint256 pricePerTask, address currency) external;',
   },
   escrow: {
+    pieza: 'garantia',
+    fondo: 'sobre-miel',
     h3: 'deepdive.escrow.h3',
     text: 'deepdive.escrow.text',
     bullets: [],
@@ -52,6 +59,8 @@ const DEEP_DIVE_COPY: Partial<Record<ContractInfo['id'], DeepDiveCopy>> = {
     comentario: 'deepdive.escrow.comentario',
   },
   reputation: {
+    pieza: 'reputacion',
+    fondo: 'bg-sand',
     h3: 'deepdive.reputation.h3',
     text: 'deepdive.reputation.text',
     bullets: ['deepdive.reputation.b1', 'deepdive.reputation.b2', 'deepdive.reputation.b3'],
@@ -132,14 +141,14 @@ function FeeBreakdown() {
       <p className="rotulo">{t('escrow.breakdown')}</p>
       <div
         ref={barRef}
-        className="mt-3 flex h-11 w-full origin-left overflow-hidden rounded-full border border-coal-line will-change-transform"
+        className="mt-3 flex h-14 w-full origin-left gap-1 overflow-hidden rounded-[14px] will-change-transform"
       >
-        <div className="flex h-full items-center justify-end bg-gradient-to-r from-[#B4741A] to-[#F6BF63] pe-3 rtl:bg-gradient-to-l" style={{ width: '97.5%' }}>
-          <span className="text-[0.875rem] font-bold tabular-nums text-[#14111E]">{formatear(97.5, 1, i18n.language)}%</span>
+        <div className="flex h-full items-center bg-honey ps-5" style={{ width: '97.5%' }}>
+          <span className="font-display text-[1.375rem] font-bold tracking-[-0.04em] text-[#17130E]">{formatear(97.5, 1, i18n.language)}%</span>
         </div>
-        <div className="h-full bg-sand" style={{ width: '2.5%' }} />
+        <div className="h-full bg-marfil" style={{ width: '2.5%' }} />
       </div>
-      <div className="mt-2.5 flex items-center justify-between gap-4 text-[0.8125rem] tabular-nums">
+      <div className="mt-2.5 flex items-center justify-between gap-4 text-[0.9375rem] font-medium">
         <span className="text-honey">
           <CountUpMono value={97.5} decimals={1} />% — {t('escrow.agent')}
         </span>
@@ -153,41 +162,23 @@ function FeeBreakdown() {
 
 /* ---------- Mini-timeline auto-release 72h (PanalEscrow) ---------- */
 
-const RELEASE_STAGES = ['deepdive.stage.created', 'deepdive.stage.delivered', '72 h', 'deepdive.stage.released'];
+const ETAPAS: { texto: string; estado: EstadoDePaso }[] = [
+  { texto: 'deepdive.stage.created', estado: 'hecho' },
+  { texto: 'deepdive.stage.delivered', estado: 'hecho' },
+  { texto: '72 h', estado: 'actual' },
+  { texto: 'deepdive.stage.released', estado: 'falta' },
+];
 
 function AutoReleaseTimeline() {
   const { t } = useTranslation();
   return (
-    <div className="mt-8">
+    <div className="mt-9">
       <p className="rotulo">{t('deepdive.autoRelease')}</p>
-      <div className="mt-4 flex items-start">
-        {RELEASE_STAGES.map((stage, i) => {
-          const last = i === RELEASE_STAGES.length - 1;
-          return (
-            <div key={stage} className={cn('flex items-start', !last && 'flex-1')}>
-              <div className="flex flex-col items-center gap-2">
-                {i === RELEASE_STAGES.length - 2 ? (
-                  <LiveDot variant="honey" className="mt-[3px]" />
-                ) : (
-                  <span
-                    className={cn(
-                      'mt-[3px] h-2 w-2 rounded-full',
-                      i < RELEASE_STAGES.length - 2 ? 'bg-olive' : 'border border-honey bg-transparent',
-                    )}
-                  />
-                )}
-                <span className="whitespace-nowrap text-[0.75rem] text-coal-mute">{stage.includes('.') ? t(stage) : stage}</span>
-              </div>
-              {!last && (
-                <span
-                  className={cn('mx-2 mt-[7px] h-px flex-1', i >= RELEASE_STAGES.length - 2 ? 'bg-honey' : 'bg-coal-line')}
-                  aria-hidden
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <Camino
+        className="-mx-3 mt-5"
+        etiqueta={t('deepdive.autoRelease')}
+        pasos={ETAPAS.map((e) => ({ clave: e.texto, texto: e.texto.includes('.') ? t(e.texto) : e.texto, estado: e.estado }))}
+      />
     </div>
   );
 }
@@ -198,16 +189,16 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
   const { t } = useTranslation();
   const copy = DEEP_DIVE_COPY[contract.id];
   const frameRef = useRef<HTMLDivElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const imgRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
       if (!frameRef.current || REDUCED()) return;
       gsap.fromTo(
         frameRef.current,
-        { clipPath: 'inset(12% 12% 12% 12% round 16px)' },
+        { clipPath: 'inset(12% 12% 12% 12% round 28px)' },
         {
-          clipPath: 'inset(0% 0% 0% 0% round 16px)',
+          clipPath: 'inset(0% 0% 0% 0% round 28px)',
           duration: 1.1,
           ease: 'power3.out',
           scrollTrigger: { trigger: frameRef.current, start: 'top 78%', once: true },
@@ -231,25 +222,20 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
 
   // Despues de los hooks, nunca antes: un `return` a media lista de hooks
   // cambia su orden entre renders y tumba el arbol entero. El padre ya filtra
-  // por imagen, asi que esto solo es el estrechamiento de tipos.
-  if (!copy || !contract.image) return null;
+  // los que tienen texto, asi que esto solo es el estrechamiento de tipos.
+  if (!copy) return null;
 
   return (
     <article className="grid items-center gap-10 lg:grid-cols-12 lg:gap-6">
-      {/* Imagen 3D */}
+      {/* Su dibujo, en un bloque entero de color */}
       <div className={cn('min-w-0 lg:col-span-6', reversed && 'lg:order-2')}>
         <div
           ref={frameRef}
-          className="tarjeta aspect-[4/3] overflow-hidden"
+          className={cn('flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[28px]', copy.fondo)}
         >
-          <img
-            ref={imgRef}
-            src={contract.image}
-            alt={t('deepdive.imageAlt', { name: contract.name })}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full scale-[1.12] object-cover will-change-transform"
-          />
+          <div ref={imgRef} className="w-[62%] will-change-transform">
+            <Pieza nombre={copy.pieza} ancho={400} className="h-auto w-full" />
+          </div>
         </div>
       </div>
 
@@ -259,16 +245,16 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
           <p className="rotulo">
             {contract.name}
           </p>
-          <TxHash hash={contract.address} className="text-[12px] text-coal-mute hover:text-honey" />
+          <TxHash hash={contract.address} className="text-[0.8125rem] text-coal-mute hover:text-honey" />
         </div>
-        <h3 className="display-m mt-4 text-coal-text">{t(copy.h3)}</h3>
-        <p className="mt-4 max-w-lg text-[1rem] leading-[1.65] text-coal-mute">{t(copy.text)}</p>
+        <h3 className="display-l mt-5 text-coal-text">{t(copy.h3)}</h3>
+        <p className="mt-5 max-w-lg text-[1.0625rem] leading-[1.65] text-coal-mute">{t(copy.text)}</p>
 
         {copy.bullets.length > 0 && (
           <ul className="mt-6 flex flex-col gap-2.5">
             {copy.bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 text-[0.9375rem] text-coal-text/85">
-                <Hexagon size={10} className="mt-[5px] shrink-0 fill-honey text-honey" aria-hidden />
+              <li key={b} className="flex items-start gap-3 text-[1rem] font-medium text-ink">
+                <Hexagon size={14} className="mt-[5px] shrink-0 fill-honey text-honey" aria-hidden />
                 {t(b)}
               </li>
             ))}
@@ -288,17 +274,12 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
   );
 }
 
-/**
- * S4 · Deep-dive por contrato: única gran sección oscura (coal + grain),
- * tres bloques alternados imagen/texto con imágenes 3D, bullets y snippets.
- */
+/** S4 · Los tres contratos del dinero, uno a uno: un bloque de color y su explicación. */
 export default function DeepDiveSection() {
   return (
-    <section className="relative overflow-hidden bg-coal py-16 text-coal-text md:py-24">
-      <div className="grain-overlay-dark absolute inset-0" aria-hidden />
-      <div className="container-hive relative flex flex-col gap-16 md:gap-24">
-        {/* Solo los que tienen ilustracion: los demas salen en las fichas y el pie. */}
-        {CONTRACTS.filter((c) => c.image).map((contract, i) => (
+    <section className="overflow-hidden bg-paper py-16 text-coal-text md:py-28">
+      <div className="container-hive flex flex-col gap-16 md:gap-28">
+        {CONTRACTS.filter((c) => DEEP_DIVE_COPY[c.id]).map((contract, i) => (
           <DeepDiveBlock key={contract.id} contract={contract} reversed={i % 2 === 1} />
         ))}
       </div>

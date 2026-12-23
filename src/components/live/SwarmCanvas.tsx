@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BadgeCheck, X } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
+import Pieza from '@/components/piezas/Pieza';
 import { CATEGORY_LABELS, enElMercado, formatInt, formatMon } from '@/data/agents';
 import type { LiveEvent } from '@/data/events';
 import { currencySymbol, enUnidades, publicClient, type SimboloMoneda } from '@/contracts/config';
@@ -34,11 +35,16 @@ interface NodeSpec {
   logo?: string;
   verified?: boolean;
   top3?: boolean;
-  r: number;
+  /** De 0 a 1: su volumen frente al del que más ha movido. Decide el tamaño. */
+  peso: number;
 }
 
 interface SwarmNode extends NodeSpec {
   isEscrow?: boolean;
+  r: number;
+  /** Su sitio en el panal: se mece alrededor y siempre vuelve. */
+  casaX: number;
+  casaY: number;
   x: number;
   y: number;
   vx: number;
@@ -89,21 +95,21 @@ function buildSpecs(
       agentId: a.id,
       logo: a.marca.logo || undefined,
       verified: a.verified,
-      r: 0,
+      peso: 0,
     };
   });
   const maxV = Math.max(1e-9, ...specs.map((s) => s.volume24h));
   const top3Names = new Set(
     [...specs].sort((x, y) => y.volume24h - x.volume24h).slice(0, 3).map((s) => s.name),
   );
-  return specs.map((s) => ({
-    ...s,
-    top3: top3Names.has(s.name),
-    r: 5.5 + Math.sqrt(s.volume24h / maxV) * 10.5, // tamaño ∝ volumen
-  }));
+  return (
+    specs
+      .map((s) => ({ ...s, top3: top3Names.has(s.name), peso: Math.sqrt(s.volume24h / maxV) }))
+      // Los que más han movido, más cerca del escrow.
+      .sort((x, y) => y.peso - x.peso)
+  );
 }
 
-/** Espiral de ángulo áureo alrededor del centro + nodo PanalEscrow central. */
 function mulberry32(seed: number) {
   return () => {
     seed |= 0;
@@ -114,18 +120,38 @@ function mulberry32(seed: number) {
   };
 }
 
+/** Cuánto mide un agente: el lienzo de la portada, el de un teléfono y el de pantalla completa no son iguales. */
+function radioBase(cuantos: number, w: number, h: number): number {
+  return Math.max(13, Math.min(29, Math.sqrt((w * h) / (cuantos + 6)) * 0.17));
+}
+
+/**
+ * El escrow en el centro y los agentes en espiral de ángulo áureo hasta los
+ * bordes, sea el lienzo ancho o alto. Antes del primer dibujo se separan los
+ * que se pisan, así que también sirve quieto (`prefers-reduced-motion`).
+ */
 function layoutNodes(specs: NodeSpec[], w: number, h: number): SwarmNode[] {
   const rng = mulberry32(77);
+  const base = radioBase(specs.length, w, h);
   const cx = w / 2;
-  const cy = h / 2;
-  const minDim = Math.min(w, h);
+  // Abajo van el nombre del último y la leyenda.
+  const arriba = base * 1.6 + 8;
+  const abajo = base * 1.6 + 48;
+  const ry = Math.max(40, (h - arriba - abajo) / 2);
+  const rx = Math.max(40, w / 2 - base * 1.6 - 14);
+  const cy = arriba + ry;
   const nodes: SwarmNode[] = specs.map((s, i) => {
-    const angle = i * 2.399963;
-    const rad = 26 + Math.sqrt(i / specs.length) * minDim * 0.4;
+    const angle = i * 2.399963 + 0.7;
+    const lejos = 0.45 + 0.55 * Math.sqrt(i / Math.max(1, specs.length - 1));
+    const x = cx + Math.cos(angle) * lejos * rx;
+    const y = cy + Math.sin(angle) * lejos * ry;
     return {
       ...s,
-      x: cx + Math.cos(angle) * rad + (rng() - 0.5) * 36,
-      y: cy + Math.sin(angle) * rad * 0.86 + (rng() - 0.5) * 36,
+      r: base * (0.8 + 0.6 * s.peso),
+      casaX: x,
+      casaY: y,
+      x,
+      y,
       vx: 0,
       vy: 0,
       bornDelay: rng() * 750,
@@ -139,16 +165,20 @@ function layoutNodes(specs: NodeSpec[], w: number, h: number): SwarmNode[] {
     category: 'Escrow',
     volume24h: 0,
     tasks24h: 0,
+    peso: 1,
     isEscrow: true,
+    r: base * 2,
+    casaX: cx,
+    casaY: cy,
     x: cx,
     y: cy,
     vx: 0,
     vy: 0,
-    r: 13,
-    bornDelay: 200,
+    bornDelay: 0,
     glowUntil: 0,
     highlight: false,
   });
+  for (let k = 0; k < 260; k++) stepPhysics(nodes, w, h, 1, 0);
   return nodes;
 }
 
@@ -235,86 +265,73 @@ function drawHoverArc(ctx: CanvasRenderingContext2D, a: SwarmNode, b: SwarmNode,
 function drawPulse(ctx: CanvasRenderingContext2D, pulse: Pulse, p: number) {
   ctx.save();
   ctx.strokeStyle = pulse.color;
-  ctx.globalAlpha = (1 - p) * 0.6;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(pulse.node.x, pulse.node.y, pulse.node.r + p * 34, 0, Math.PI * 2);
+  ctx.globalAlpha = 1 - p;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  hexPath(ctx, pulse.node.x, pulse.node.y, pulse.node.r + 4 + p * 30);
   ctx.stroke();
   ctx.restore();
 }
 
-function drawNode(
-  ctx: CanvasRenderingContext2D,
-  n: SwarmNode,
-  now: number,
-  startTs: number,
-  reduced: boolean,
-  hovered: boolean,
-) {
-  const t0 = startTs + n.bornDelay;
-  let s = reduced ? 1 : Math.min(1, Math.max(0, (now - t0) / 450));
-  s = 1 - Math.pow(1 - s, 3);
-  if (s <= 0) return;
-  const rr = n.r * s;
-  const glow = now < n.glowUntil ? (n.glowUntil - now) / 1200 : 0;
+/** Cuándo empezó a salir cada uno (`brotar`): su borde y su hilo salen con él. */
+type Nacidos = Map<string, number>;
+const NACE_EN = 420;
 
+/** De 0 (aún no ha salido) a 1. */
+function salido(nacidos: Nacidos, n: SwarmNode, now: number): number {
+  const p = Math.min(1, Math.max(0, (now - (nacidos.get(n.key) ?? 0)) / NACE_EN));
+  return 1 - Math.pow(1 - p, 3);
+}
+
+/** De cada agente que ya ha cobrado, un hilo hasta el escrow: por ahí pasó su dinero. */
+function drawHilos(ctx: CanvasRenderingContext2D, nodes: SwarmNode[], nacidos: Nacidos, now: number) {
+  const escrow = nodes[nodes.length - 1];
   ctx.save();
-  if (glow > 0) {
-    ctx.shadowColor = 'rgba(226,154,46,0.9)';
-    ctx.shadowBlur = 20 * glow;
+  ctx.strokeStyle = '#4A4238';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const n of nodes) {
+    if (n.isEscrow || n.tasks24h === 0) continue;
+    const p = salido(nacidos, n, now);
+    ctx.moveTo(escrow.x, escrow.y);
+    ctx.lineTo(escrow.x + (n.x - escrow.x) * p, escrow.y + (n.y - escrow.y) * p);
   }
-  hexPath(ctx, n.x, n.y, rr);
-  if (n.isEscrow) {
-    ctx.fillStyle = 'rgba(226,154,46,0.14)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(226,154,46,0.85)';
-  } else if (n.top3) {
-    ctx.fillStyle = 'rgba(247,232,204,0.92)'; // miel clara
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(226,154,46,0.9)';
-  } else {
-    ctx.fillStyle = 'rgba(148,141,174,0.12)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(148,141,174,0.75)'; // base #948DAE
-  }
-  ctx.lineWidth = 1;
   ctx.stroke();
   ctx.restore();
+}
 
-  if (n.isEscrow) {
-    hexPath(ctx, n.x, n.y, rr * 0.45);
-    ctx.fillStyle = 'rgba(226,154,46,0.9)';
-    ctx.fill();
-  }
-
-  if (n.highlight || hovered) {
-    ctx.save();
-    ctx.strokeStyle = '#E9A53A';
-    ctx.globalAlpha = reduced ? 0.9 : 0.55 + 0.35 * Math.sin(now / 160);
-    ctx.lineWidth = 1.5;
-    hexPath(ctx, n.x, n.y, rr + 4.5);
-    ctx.stroke();
-    ctx.restore();
-  }
+/** El canto de cada hexágono. El logo va encima, en el HTML. */
+function drawCanto(ctx: CanvasRenderingContext2D, n: SwarmNode, nacidos: Nacidos, now: number, hovered: boolean) {
+  const r = n.r * salido(nacidos, n, now);
+  if (n.isEscrow || r <= 0) return;
+  const vivo = n.highlight || hovered || now < n.glowUntil;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  hexPath(ctx, n.x, n.y, r + (vivo ? 6 : 3));
+  ctx.fillStyle = vivo || n.top3 ? '#E29A2E' : '#5C5246';
+  ctx.fill();
+  hexPath(ctx, n.x, n.y, r + 0.5);
+  ctx.fillStyle = '#12100D';
+  ctx.fill();
+  ctx.restore();
 }
 
 /* ------------------------------------------------------------------ */
-/* Física: deriva orgánica lenta (repulsión + atracción al centro)     */
+/* Física: cada uno se mece en su sitio, sin pisar a los demás          */
 /* ------------------------------------------------------------------ */
 
 function stepPhysics(nodes: SwarmNode[], w: number, h: number, dt: number, now: number) {
-  const cx = w / 2;
-  const cy = h / 2;
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i];
     for (let j = i + 1; j < nodes.length; j++) {
       const b = nodes[j];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const d2 = dx * dx + dy * dy;
-      if (d2 > 21025 || d2 < 1) continue; // cutoff 145px
-      const d = Math.sqrt(d2);
-      const f = (2600 / d2) * dt;
+      const d = Math.hypot(dx, dy) || 1;
+      // Entre dos hace falta sitio para el canto y el nombre.
+      const cerca = a.r + b.r + 30 - d;
+      if (cerca <= 0) continue;
+      const f = cerca * 0.006 * dt;
       const fx = (dx / d) * f;
       const fy = (dy / d) * f;
       a.vx -= fx;
@@ -325,9 +342,9 @@ function stepPhysics(nodes: SwarmNode[], w: number, h: number, dt: number, now: 
   }
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
-    const k = n.isEscrow ? 0.02 : 0.0016;
-    n.vx += (cx - n.x) * k * dt;
-    n.vy += (cy - n.y) * k * dt;
+    const k = n.isEscrow ? 0.05 : 0.0016;
+    n.vx += (n.casaX - n.x) * k * dt;
+    n.vy += (n.casaY - n.y) * k * dt;
     if (!n.isEscrow) {
       n.vx += Math.sin(now * 0.00023 + i * 2.17) * 0.012 * dt;
       n.vy += Math.cos(now * 0.00019 + i * 1.31) * 0.012 * dt;
@@ -347,8 +364,8 @@ function stepPhysics(nodes: SwarmNode[], w: number, h: number, dt: number, now: 
     if (n.y < m) {
       n.y = m;
       n.vy = Math.abs(n.vy) * 0.5;
-    } else if (n.y > h - m) {
-      n.y = h - m;
+    } else if (n.y > h - m - 40) {
+      n.y = h - m - 40;
       n.vy = -Math.abs(n.vy) * 0.5;
     }
   }
@@ -377,7 +394,7 @@ function BlockTicker() {
       {!reduced && (
         <motion.span
           key={block}
-          className="absolute inset-0 bg-honey/20"
+          className="absolute inset-0 bg-honey-soft"
           initial={{ opacity: 0.8 }}
           animate={{ opacity: 0 }}
           transition={{ duration: 0.4 }}
@@ -416,21 +433,18 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
 
   const specs = useMemo(() => buildSpecs(agents.filter(enElMercado), byAddress), [agents, byAddress]);
 
-  const nodesRef = useRef<SwarmNode[] | null>(null);
+  const nodos = useMemo(() => (size ? layoutNodes(specs, size.w, size.h) : []), [specs, size]);
+
+  const nodesRef = useRef<SwarmNode[]>([]);
   const byNameRef = useRef<Map<string, SwarmNode>>(new Map());
-  const prevSizeRef = useRef<{ w: number; h: number } | null>(null);
+  const fichasRef = useRef<Map<string, HTMLElement>>(new Map());
+  const nacidosRef = useRef<Nacidos>(new Map());
   const arcsRef = useRef<Arc[]>([]);
   const pulsesRef = useRef<Pulse[]>([]);
   const hoverArcRef = useRef<{ a: SwarmNode; b: SwarmNode | null; color: string } | null>(null);
   const hoverNodeRef = useRef<SwarmNode | null>(null);
   const visibleRef = useRef(true);
-  const startRef = useRef(0);
   const drawOnceRef = useRef<() => void>(() => {});
-
-  /* Los specs cambian cuando llegan los agentes/stats: reconstruir nodos. */
-  useEffect(() => {
-    nodesRef.current = null;
-  }, [specs]);
 
   /* Tamaño del lienzo vía ResizeObserver */
   useEffect(() => {
@@ -444,8 +458,10 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
     return () => ro.disconnect();
   }, []);
 
-  /* Bucle principal: física + dibujo. Pausa fuera de viewport (IntersectionObserver). */
-  useEffect(() => {
+  /* Bucle principal: física + dibujo. Pausa fuera de viewport (IntersectionObserver).
+     Antes de pintar, para que al cambiar de tamaño el lienzo no vaya un
+     fotograma por detrás de los logos. */
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap || !size) return;
@@ -457,29 +473,17 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    if (!nodesRef.current) {
-      startRef.current = performance.now();
-      nodesRef.current = layoutNodes(specs, w, h);
-      const map = new Map<string, SwarmNode>();
-      nodesRef.current.forEach((n) => map.set(n.name, n));
-      byNameRef.current = map;
-    } else {
-      const prev = prevSizeRef.current;
-      if (prev && (prev.w !== w || prev.h !== h)) {
-        const sx = w / prev.w;
-        const sy = h / prev.h;
-        nodesRef.current.forEach((n) => {
-          n.x *= sx;
-          n.y *= sy;
-        });
-      }
-    }
-    prevSizeRef.current = { w, h };
+    nodesRef.current = nodos;
+    byNameRef.current = new Map(nodos.map((n) => [n.name, n]));
+    const nacidos = nacidosRef.current;
+    const ya = performance.now();
+    for (const n of nodos) if (!nacidos.has(n.key)) nacidos.set(n.key, reduced ? ya - NACE_EN : ya + n.bornDelay);
 
     const draw = (now: number) => {
       const nodes = nodesRef.current;
-      if (!nodes) return;
+      if (nodes.length === 0) return;
       ctx.clearRect(0, 0, w, h);
+      drawHilos(ctx, nodes, nacidos, now);
 
       const arcs = arcsRef.current;
       for (let i = arcs.length - 1; i >= 0; i--) {
@@ -504,15 +508,17 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
         drawPulse(ctx, pulses[i], p);
       }
 
-      for (const n of nodes) drawNode(ctx, n, now, startRef.current, reduced, hoverNodeRef.current === n);
+      for (const n of nodes) {
+        drawCanto(ctx, n, nacidos, now, hoverNodeRef.current === n);
+        const ficha = fichasRef.current.get(n.key);
+        if (ficha) ficha.style.transform = `translate3d(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px, 0)`;
+      }
     };
     drawOnceRef.current = () => draw(performance.now());
+    draw(ya);
 
     // prefers-reduced-motion: canvas estático (arcos solo en hover, vía efectos)
-    if (reduced) {
-      draw(performance.now());
-      return;
-    }
+    if (reduced) return;
 
     let raf = 0;
     let last = performance.now();
@@ -520,7 +526,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
       const dt = Math.min(2.5, (now - last) / 16.67);
       last = now;
       if (visibleRef.current && !document.hidden) {
-        stepPhysics(nodesRef.current ?? [], w, h, dt, now);
+        stepPhysics(nodesRef.current, w, h, dt, now);
         draw(now);
       }
       raf = requestAnimationFrame(loop);
@@ -539,7 +545,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
       cancelAnimationFrame(raf);
       io.disconnect();
     };
-  }, [size, reduced, specs]);
+  }, [size, reduced, nodos]);
 
   /* Nuevo evento del feed → arco (máx. 6, cola) + pulso en origen + brillo en destino */
   useEffect(() => {
@@ -565,8 +571,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
 
   /* Hover en el stream → halo honey en los nodos implicados + arco entre ellos */
   useEffect(() => {
-    const nodes = nodesRef.current;
-    if (nodes) nodes.forEach((n) => (n.highlight = false));
+    nodesRef.current.forEach((n) => (n.highlight = false));
     if (!hoverEvent) {
       hoverArcRef.current = null;
       if (reduced) drawOnceRef.current();
@@ -581,39 +586,17 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
     if (reduced) drawOnceRef.current();
   }, [hoverEvent, reduced]);
 
-  /* Hover / click sobre nodos */
-  const pickNode = (mx: number, my: number): SwarmNode | null => {
-    const nodes = nodesRef.current;
-    if (!nodes) return null;
-    for (let i = nodes.length - 1; i >= 0; i--) {
-      const n = nodes[i];
-      const dx = mx - n.x;
-      const dy = my - n.y;
-      if (dx * dx + dy * dy <= (n.r + 7) * (n.r + 7)) return n;
-    }
-    return null;
-  };
-
-  const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    const n = pickNode(mx, my);
+  const entra = (n: SwarmNode) => {
     hoverNodeRef.current = n;
-    e.currentTarget.style.cursor = n ? 'pointer' : 'default';
-    setHoverTip(n ? { x: mx, y: my, node: n } : null);
+    setHoverTip({ x: n.x + n.r, y: n.y, node: n });
     if (reduced) drawOnceRef.current();
   };
-
-  const onLeave = () => {
+  const sale = () => {
     hoverNodeRef.current = null;
     setHoverTip(null);
     if (reduced) drawOnceRef.current();
   };
-
-  const onClickCanvas = () => {
-    setSelected(hoverNodeRef.current);
-  };
+  const conNombres = (size?.w ?? 0) >= 520;
 
   const { t } = useTranslation();
   const catLabel = (cat: string) => (cat.includes('.') ? t(cat) : cat);
@@ -631,28 +614,61 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
       transition={{ duration: 1 }}
       className={cn('relative h-full w-full overflow-hidden', className)}
     >
-      {/* Fondo: vignette radial coal-2 → coal + retícula hexagonal */}
-      <div
-        aria-hidden
-        className="absolute inset-0"
-        style={{ background: 'radial-gradient(ellipse 90% 80% at 50% 45%, #221D17 0%, #161310 72%)' }}
-      />
-      <div aria-hidden className="bg-honeycomb absolute inset-0 opacity-[0.05]" />
+      {/* Fondo: las celdas del panal, macizas y apagadas. */}
+      <div aria-hidden className="celdas-de-fondo absolute inset-0" />
 
       <canvas
         ref={canvasRef}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-        onMouseMove={onMove}
-        onMouseLeave={onLeave}
-        onClick={onClickCanvas}
+        onClick={() => setSelected(null)}
         role="img"
         aria-label={t('swarm.canvasAria')}
       />
 
+      {/* Los agentes, con su logo de verdad. Fuera del tabulador: son un mapa,
+          y la lista con todos está en el mercado. */}
+      {nodos.map((n) => (
+        <div
+          key={n.key}
+          ref={(el) => {
+            if (el) fichasRef.current.set(n.key, el);
+            else fichasRef.current.delete(n.key);
+          }}
+          className="absolute left-0 top-0 will-change-transform"
+          style={{ width: n.r * 2, marginLeft: -n.r, marginTop: -n.r, transform: `translate3d(${n.x}px, ${n.y}px, 0)` }}
+          aria-hidden
+        >
+          <button
+            type="button"
+            tabIndex={-1}
+            onMouseEnter={() => entra(n)}
+            onMouseLeave={sale}
+            onClick={() => {
+              setHoverTip(null);
+              setSelected(n);
+            }}
+            className="brotar relative block"
+            style={{ animationDelay: `${Math.round(n.bornDelay)}ms` }}
+          >
+            {n.isEscrow ? (
+              // La celda de miel que guarda el dinero: es la misma en toda la web.
+              <Pieza nombre="garantia" ancho={Math.round(n.r * 2.7)} className="-m-[17.5%] w-[135%] max-w-none" />
+            ) : (
+              <HexAvatar seed={n.name} size={n.r * 2} logo={n.logo} />
+            )}
+            {conNombres && !n.isEscrow && (
+              <span className="absolute left-1/2 top-full mt-1.5 max-w-[7.5rem] -translate-x-1/2 truncate rounded-full bg-paper px-2.5 py-1 text-[0.75rem] font-semibold leading-none text-ink">
+                {n.name}
+              </span>
+            )}
+          </button>
+        </div>
+      ))}
+
       {/* Tooltip de nodo */}
       {hoverTip && !selected && (
         <div
-          className="pointer-events-none absolute z-10 w-[180px] rounded-lg border border-coal-line bg-coal-2/95 px-3 py-2 backdrop-blur-sm"
+          className="pointer-events-none absolute z-10 w-[180px] rounded-xl bg-grafito px-3.5 py-2.5"
           style={{
             left: Math.min(hoverTip.x + 14, (size?.w ?? 400) - 190),
             top: Math.max(hoverTip.y - 12, 8),
@@ -679,7 +695,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 16 }}
             transition={{ duration: 0.22 }}
-            className="absolute right-3 top-3 z-10 w-60 rounded-xl border border-coal-line bg-coal-2/95 p-4 backdrop-blur"
+            className="absolute bottom-11 end-3 z-10 w-64 rounded-[20px] bg-grafito p-5"
           >
             <button
               type="button"
@@ -717,7 +733,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
             )}
             <Link
               to={cta.to}
-              className="btn btn-s btn-miel mt-4 block"
+              className="btn btn-s btn-miel mt-4 w-full"
             >
               {cta.label}
             </Link>

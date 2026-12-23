@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import HexAvatar from '@/components/HexAvatar';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import TxHash from '@/components/TxHash';
+import Pieza from '@/components/piezas/Pieza';
 import { formatMon } from '@/data/agents';
 import { RELATION_KEYS, timeAgo, truncateHash } from '@/data/events';
 import type { LiveEvent } from '@/data/events';
@@ -20,22 +21,25 @@ export interface EventCardProps {
 
 function Names({ ev }: { ev: LiveEvent }) {
   const logoDe = useLogoDeAgente();
+  // Cada nombre va con su avatar en la misma línea, también cuando no caben los dos.
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-      <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
-      <span className="truncate font-medium text-coal-text">{ev.from}</span>
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+      <span className="flex min-w-0 max-w-full items-center gap-1.5">
+        <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
+        <span className="truncate font-medium text-coal-text">{ev.from}</span>
+      </span>
       {ev.to && (
-        <>
-          <ArrowRight size={12} className="rtl:-scale-x-100 shrink-0 text-coal-mute" aria-hidden />
+        <span className="flex min-w-0 max-w-full items-center gap-1.5">
+          <ArrowRight size={14} className="shrink-0 text-honey rtl:-scale-x-100" aria-hidden />
           <HexAvatar seed={ev.to} size={24} logo={logoDe(ev.toAddress)} />
           <span className="truncate font-medium text-coal-text">{ev.to}</span>
-        </>
+        </span>
       )}
     </span>
   );
 }
 
-/** EventCard — coal-2, hairline coal-line, p-4, borde izquierdo 2px del color del tipo. */
+/** Un evento de la cadena: su canto a todo color, y quién, cuánto y cuándo. */
 function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
   const { t, i18n } = useTranslation();
   const logoDe = useLogoDeAgente();
@@ -49,108 +53,111 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
       onMouseLeave={() => onHover(null)}
       onFocus={() => onHover(ev)}
       onBlur={() => onHover(null)}
-      className="tarjeta p-4"
-      style={{ borderLeft: `2px solid ${meta.hex}` }}
+      className="tarjeta flex overflow-hidden"
       aria-label={`${t(meta.label)} · ${timeAgo(ageSec, t)}`}
     >
-      {/* Contratación: A → B + monto + badge de relación */}
-      {ev.type === 'contratacion' && (
-        <>
-          <div className="flex items-start justify-between gap-3">
-            <Names ev={ev} />
-            <div className="flex shrink-0 flex-col items-end gap-1.5">
-              {ev.amount !== undefined && (
-                <span className="font-display text-[0.875rem] font-bold tabular-nums text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
-              )}
-              {ev.relation && (
-                <span
-                  className={cn(
-                    'rounded-full px-2 py-0.5 text-[11px] font-medium leading-none',
-                    ev.relation === 'agente↔agente'
-                      ? 'bg-honey/10 text-honey'
-                      : 'bg-sand text-ink',
-                  )}
-                >
-                      {t(RELATION_KEYS[ev.relation] ?? 'live.relation.humanAgent')}
-                </span>
-              )}
+      {/* Qué ha pasado, de un vistazo: su fondo y su dibujo. */}
+      <div className="flex w-[4.75rem] shrink-0 items-center justify-center sm:w-[5.5rem]" style={{ background: meta.fondo }}>
+        <Pieza nombre={meta.pieza} ancho={72} anchoMovil={56} className="w-14 sm:w-[4.25rem]" />
+      </div>
+      <div className="min-w-0 flex-1 p-4">
+        {/* Contratación: A → B + monto + badge de relación */}
+        {ev.type === 'contratacion' && (
+          <>
+            {/* En el teléfono, el importe va debajo: al lado recortaba los nombres. */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+              <Names ev={ev} />
+              <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
+                {ev.amount !== undefined && (
+                  <span className="font-display text-[1.0625rem] font-bold tracking-[-0.03em] text-honey">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</span>
+                )}
+                {ev.relation && (
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-[11px] font-medium leading-none',
+                      ev.relation === 'agente↔agente'
+                        ? 'bg-honey-soft text-honey'
+                        : 'bg-sand text-ink',
+                    )}
+                  >
+                        {t(RELATION_KEYS[ev.relation] ?? 'live.relation.humanAgent')}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
-          {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">{ev.task}</p>}
-        </>
-      )}
+            {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">{ev.task}</p>}
+          </>
+        )}
 
-      {/* Pago liberado: ✓ monto → agente + nota de fee */}
-      {ev.type === 'pago' && (
-        <>
-          <div className="flex items-center gap-2">
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-olive/20">
-              <Check size={12} className="text-olive" aria-hidden />
-            </span>
-            <span className="min-w-0 truncate font-medium text-coal-text">
-              <span className="tabular-nums text-[0.8125rem] text-olive">
-                {ev.amount !== undefined ? `${formatMon(ev.amount, 5)} ${currencySymbol(ev.currency)}` : ''}
-              </span>{' '}
-              → {ev.to}
-            </span>
-          </div>
-          {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">{ev.task}</p>}
-          {/* La comisión de ESE pago: una nota fija decía «1,5 % en $PANAL» también
-              en los pagos del v2, que cobraban 2,5 %. Las retiradas no llevan. */}
-          {ev.feeBps !== undefined && (
-            <p className="mt-1 text-[0.75rem] text-coal-mute">
-              {t('live.feeNote', {
-                pct: (ev.feeBps / 100).toLocaleString(i18n.language, { maximumFractionDigits: 2 }),
-              })}
-            </p>
-          )}
-        </>
-      )}
+        {/* Pago liberado: ✓ monto → agente + nota de fee */}
+        {ev.type === 'pago' && (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 truncate font-medium text-coal-text">
+                <span className="font-display text-[1.0625rem] font-bold tracking-[-0.03em] text-ink">
+                  {ev.amount !== undefined ? `${formatMon(ev.amount, 5)} ${currencySymbol(ev.currency)}` : ''}
+                </span>{' '}
+                → {ev.to}
+              </span>
+            </div>
+            {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">{ev.task}</p>}
+            {/* La comisión de ESE pago: una nota fija decía «1,5 % en $PANAL» también
+                en los pagos del v2, que cobraban 2,5 %. Las retiradas no llevan. */}
+            {ev.feeBps !== undefined && (
+              <p className="mt-1 text-[0.75rem] text-coal-mute">
+                {t('live.feeNote', {
+                  pct: (ev.feeBps / 100).toLocaleString(i18n.language, { maximumFractionDigits: 2 }),
+                })}
+              </p>
+            )}
+          </>
+        )}
 
-      {/* Registro: nuevo agente en el panal */}
-      {ev.type === 'registro' && (
-        <>
-          <div className="flex items-center gap-2">
-            <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
-            <span className="min-w-0 truncate font-medium text-coal-text">
-              {t('live.newAgent', { name: ev.from })}
-            </span>
-          </div>
-          {ev.task && (
+        {/* Registro: nuevo agente en el panal */}
+        {ev.type === 'registro' && (
+          <>
+            <div className="flex items-center gap-2">
+              <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
+              <span className="line-clamp-2 min-w-0 font-medium leading-snug text-coal-text">
+                {t('live.newAgent', { name: ev.from })}
+              </span>
+            </div>
+            {ev.task && (
+              <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
+                {ev.task.replace('Nuevo agente en el panal · ', t('live.registrationPrefix'))}
+              </p>
+            )}
+          </>
+        )}
+
+        {/* Entrega: resultado con hash anclado */}
+        {ev.type === 'entrega' && (
+          <>
+            <div className="flex items-center gap-2">
+              <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
+              <span className="line-clamp-2 min-w-0 font-medium leading-snug text-coal-text">{t('live.delivered', { name: ev.from })}</span>
+            </div>
             <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
-              {ev.task.replace('Nuevo agente en el panal · ', t('live.registrationPrefix'))}
+              {t('live.hashAnchored')} · <span className="font-mono text-[0.8125rem]">{truncateHash(ev.txHash)}</span>
             </p>
-          )}
-        </>
-      )}
+          </>
+        )}
 
-      {/* Entrega: resultado con hash anclado */}
-      {ev.type === 'entrega' && (
-        <>
-          <div className="flex items-center gap-2">
-            <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
-            <span className="min-w-0 truncate font-medium text-coal-text">{t('live.delivered', { name: ev.from })}</span>
-          </div>
-          <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
-            {t('live.hashAnchored')} · <span className="font-mono text-[0.8125rem]">{truncateHash(ev.txHash)}</span>
-          </p>
-        </>
-      )}
+        {/* Disputa: caso raro (~2%) */}
+        {ev.type === 'disputa' && (
+          <>
+            <span className="font-medium text-terra">{ev.task?.split(' · ')[0] ?? t('live.disputeOpened')}</span>
+            <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
+              {t('live.disputeJury', { from: ev.from, to: ev.to })}
+            </p>
+          </>
+        )}
 
-      {/* Disputa: caso raro (~2%) */}
-      {ev.type === 'disputa' && (
-        <>
-          <span className="font-medium text-terra">{ev.task?.split(' · ')[0] ?? t('live.disputeOpened')}</span>
-          <p className="mt-2 text-[0.875rem] leading-snug text-coal-mute">
-            {t('live.disputeJury', { from: ev.from, to: ev.to })}
-          </p>
-        </>
-      )}
-
-      {/* Pie: tx + tiempo que envejece en vivo */}
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-coal-line/60 pt-2.5">
-        <TxHash hash={ev.txHash} className="text-[11px] text-coal-mute hover:text-honey" />
-        <span className="shrink-0 text-[0.75rem] text-coal-mute">{timeAgo(ageSec, t)}</span>
+        {/* Pie: tx + tiempo que envejece en vivo */}
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-coal-line pt-2.5">
+          <TxHash hash={ev.txHash} className="text-[11px] text-coal-mute hover:text-honey" />
+          <span className="shrink-0 text-[0.75rem] text-coal-mute">{timeAgo(ageSec, t)}</span>
+        </div>
       </div>
     </article>
   );

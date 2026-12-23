@@ -63,3 +63,9 @@
 # la version anterior.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Las ilustraciones no llevan hash en el nombre, asi que no se pueden guardar
+# para siempre. Una hora sin preguntar; despues se enseña la que hay y se
+# comprueba por detras, para que nadie espere por ellas con mala señal.
+/piezas/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800

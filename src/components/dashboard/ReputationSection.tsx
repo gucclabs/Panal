@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { BadgeCheck, Hexagon, Lock, Rocket, Scale, ShieldCheck, Trophy } from 'lucide-react';
 import { formatUnits } from 'viem';
 import { CADENA_BASE } from '@panal/sdk';
+import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 import RatingStars from '@/components/RatingStars';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -36,11 +37,11 @@ interface RealBadge {
   earned: boolean;
 }
 
-const TONE_STYLES: Record<BadgeTone, { text: string }> = {
-  honey: { text: 'text-honey' },
-  olive: { text: 'text-olive' },
-  ink: { text: 'text-ink' },
-  terra: { text: 'text-terra' },
+const TONE_STYLES: Record<BadgeTone, { fondo: string }> = {
+  honey: { fondo: '#E29A2E' },
+  olive: { fondo: '#F4EFE6' },
+  ink: { fondo: '#FFC53A' },
+  terra: { fondo: '#E0805A' },
 };
 
 const BADGE_ICONS = {
@@ -64,26 +65,16 @@ function HexBadge({ badge, index }: { badge: RealBadge; index: number }) {
           whileInView={{ scale: 1, opacity: 1 }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ type: 'spring', stiffness: 320, damping: 17, delay: index * 0.08 }}
-          className={cn('flex w-[104px] flex-col items-center gap-2 text-center', locked && 'opacity-40')}
+          className={'flex w-[104px] flex-col items-center gap-2 text-center'}
         >
-          <span className={cn('relative flex h-16 w-16 items-center justify-center', tone.text)}>
-            <svg viewBox="0 0 64 64" className="absolute inset-0 h-full w-full" aria-hidden>
-              <polygon
-                points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"
-                className="fill-current"
-                opacity={locked ? 0.08 : 0.14}
-              />
-              <polygon
-                points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                opacity={locked ? 0.35 : 0.8}
-              />
+          {/* Ganada, llena de su color; por ganar, gris y con su candado. */}
+          <span className="relative flex size-[4.5rem] items-center justify-center">
+            <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
+              <polygon points={HEX} fill={locked ? '#2F2920' : tone.fondo} stroke={locked ? '#2F2920' : tone.fondo} {...TRAZO_HEX} />
             </svg>
-            {locked ? <Lock size={20} className="relative" /> : <Icon size={22} className="relative" />}
+            {locked ? <Lock size={20} className="relative text-[#8F8577]" /> : <Icon size={26} strokeWidth={2.2} className="relative text-[#17130E]" />}
           </span>
-          <span className="text-[0.75rem] font-semibold leading-tight text-ink">{t(badge.name)}</span>
+          <span className={cn('text-[0.8125rem] font-semibold leading-tight', locked ? 'text-ink-3' : 'text-ink')}>{t(badge.name)}</span>
         </motion.div>
       </TooltipTrigger>
       <TooltipContent className="max-w-[220px]">

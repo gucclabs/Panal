@@ -54,8 +54,23 @@ function eventLabel(ev: IndexedEvent): string {
       return 'live.events.disputa';
     case 'AgentRegistered':
       return 'live.events.registro';
+    case 'TaskAccepted':
+      return 'pasos.clave.aceptado';
+    case 'TaskCancelled':
+      return 'pasos.clave.cancelado';
+    case 'TaskClosed':
+      return 'pasos.clave.cerrado';
+    case 'RefundPending':
+      return 'pasos.clave.devolucion';
+    // Lo que el dueño cambia de su agente: precios, categorías, datos, encendido.
+    case 'PriceUpdated':
+    case 'PricesSet':
+    case 'CategoriesSet':
+    case 'MetadataUpdated':
+    case 'ActiveUpdated':
+      return 'activity.perfil';
     default:
-      // PriceUpdated / MetadataUpdated / ActiveUpdated / TaskCancelled: nombre crudo (honesto)
+      // Uno que esta web no conoce: su nombre en el contrato, tal cual.
       return ev.event;
   }
 }
@@ -161,7 +176,7 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
       <div className="overflow-x-auto tarjeta">
         <Table>
           <TableHeader>
-            <TableRow className="border-[rgba(183,168,252,.13)] hover:bg-transparent">
+            <TableRow className="border-line hover:bg-transparent">
               {[t('activity.colTx'), t('activity.colClient'), t('activity.colService'), t('activity.colAmount'), t('activity.colStatus'), ''].map((h, i) => (
                 <TableHead
                   key={h || 'cuando'}
@@ -188,7 +203,7 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
                   viewport={{ once: true, margin: '0px 0px -4% 0px' }}
                   transition={{ duration: 0.4, delay: i * 0.04, ease: 'easeOut' }}
                   onClick={() => copyRowHash(r.tx)}
-                  className="cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-honey/[0.07]"
+                  className="cursor-pointer border-line transition-colors hover:bg-honey-soft"
                   title={t('activity.copyHashTitle')}
                 >
                   <TableCell className="ps-5" onClick={(e) => e.stopPropagation()}>

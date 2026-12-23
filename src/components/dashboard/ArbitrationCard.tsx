@@ -578,7 +578,7 @@ function DisputeRow({
           </p>
         </div>
 
-        <div className={`px-4 py-3 ${urgent ? 'tarjeta-terra' : 'pozo'}`}>
+        <div className={cn('!rounded-[16px] px-4 py-3', urgent ? 'tarjeta-terra' : 'tarjeta')}>
           <p className="eyebrow text-ink-3">{t('dashReal.arbitration.deadline')}</p>
           <p className={`mt-1 tabular-nums text-[1.0625rem] ${urgent ? 'text-terra' : 'text-ink'}`}>
             {daysLeft === null ? '…' : t('dashReal.dispute.daysLeft', { days: conUnDecimal(daysLeft) })}
@@ -600,7 +600,7 @@ function DisputeRow({
           jueces, firmado por quien lo escribe. También en las del tablón: van
           bajo quien la cogió, por la tarea del escrow, y un juez las lee sin
           tener que decir de qué encargo son. */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pozo px-4 py-3">
+      <div className="tarjeta !rounded-[16px] mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <p className="max-w-md text-[0.8125rem] leading-relaxed text-ink-2">{t('pruebas.juezPista')}</p>
         <button
           type="button"
@@ -696,7 +696,7 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
 
   return (
     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-      <div className="pozo px-4 py-3">
+      <div className="tarjeta !rounded-[16px] px-4 py-3">
         <p className="eyebrow text-ink-3">{t('dashReal.arbitration.servicio')}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           <span className="font-display text-[0.9375rem] font-semibold text-ink">{agente?.name ?? shortAddress(dispute.worker)}</span>
@@ -731,7 +731,7 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
           )}
         </div>
       </div>
-      <div className="pozo px-4 py-3">
+      <div className="tarjeta !rounded-[16px] px-4 py-3">
         <p className="eyebrow text-ink-3">{t('dashReal.arbitration.client')}</p>
         <a href={explorerAddressEn(dispute.cadena, dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-honey">
           {shortAddress(dispute.client)} <ExternalLink size={12} />
@@ -787,7 +787,7 @@ function MiClaveDeArbitro({ me }: { me: Address }) {
         type="button"
         onClick={() => void activar()}
         disabled={activando}
-        className="btn btn-s btn-miel-suave"
+        className="btn btn-s btn-miel"
       >
         {activando ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Lock size={13} aria-hidden />}
         {t('dashReal.arbitration.activarClave')}
@@ -895,7 +895,7 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
   }
   if (exp === 'fuera' || exp === 'vacio') {
     return (
-      <p className="mt-4 pozo px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-3">
+      <p className="tarjeta !rounded-[16px] mt-4 px-4 py-3 text-[0.8125rem] leading-relaxed text-ink-3">
         {t(exp === 'fuera' ? 'dashReal.arbitration.expedienteFuera' : 'dashReal.arbitration.expedienteVacio')}
       </p>
     );
@@ -904,7 +904,7 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
   // `deLaEntrega`: el recuadro de subcontrataciones solo se lee en la entrega.
   // En el encargo lo escribió el cliente, y un bloque ahí sería suyo, no del agente.
   const bloque = (titulo: string, texto: TextoDelExpediente | null, vacio: string, deLaEntrega = false) => (
-    <div className="pozo p-4">
+    <div className="tarjeta !rounded-[16px] p-4">
       <p className="eyebrow flex items-center gap-1.5 text-ink-3">
         {titulo}
         {texto?.cifrado && <Lock size={11} aria-label={t('dashReal.arbitration.cifrado')} />}
@@ -1026,7 +1026,7 @@ function ProposalRow({
           <li
             key={o}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 tabular-nums text-[0.75rem] ${
-              confirmedBy[i] ? 'border-olive/50 bg-olive/10 text-olive' : 'border-line text-ink-3'
+              confirmedBy[i] ? 'border-olive bg-olive-soft text-olive' : 'border-line text-ink-3'
             }`}
           >
             {confirmedBy[i] && <Check size={12} aria-hidden />}
@@ -1112,7 +1112,7 @@ function VerdictForm({
 
   if (action.busy || (action.txHash && !action.reverted)) {
     return (
-      <div className="mt-3 pozo p-4">
+      <div className="tarjeta !rounded-[16px] mt-3 p-4">
         <TxState action={action} cadena={dispute.cadena} />
       </div>
     );

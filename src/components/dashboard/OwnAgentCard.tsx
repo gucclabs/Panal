@@ -9,10 +9,11 @@
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bot, ExternalLink, Loader2, PlugZap, Plus, TriangleAlert, User } from 'lucide-react';
+import { ArrowRight, Bot, ExternalLink, Loader2, PlugZap, TriangleAlert, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatEther, formatUnits, parseEther, parseUnits } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
+import Losa from '@/components/piezas/Losa';
 import EditProfileDialog from '@/components/dashboard/EditProfileDialog';
 import VerificarCuentaDialog from '@/components/dashboard/VerificarCuentaDialog';
 import ClaimNameCard from '@/components/dashboard/ClaimNameCard';
@@ -123,34 +124,27 @@ export default function OwnAgentCard({
   /* ── No es agente → CTA de registro real ─────────────────────────────── */
   if (!profile.loading && !profile.isAgent) {
     return (
-      <motion.div
-        whileHover={{ y: -4 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-        className="flex h-full flex-col items-start gap-4 tarjeta-hueco p-6 md:col-span-2"
-      >
-        <h3 className="font-display text-[1.05rem] font-semibold tracking-[-0.015em] text-ink">
-          {t('ownAgent.ctaTitle')}
-        </h3>
-        <p className="max-w-lg text-[0.875rem] leading-relaxed text-ink-2">{t('ownAgent.ctaDesc')}</p>
-        <div className="mt-auto flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onRegister('persona')}
-            className="btn btn-s btn-miel"
-          >
-            <Plus size={15} />
-            {t('dash.registerPerson')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onRegister('bot')}
-            className="btn btn-s btn-linea"
-          >
-            <Plus size={15} />
-            {t('dash.registerAgent')}
-          </button>
+      <div className="tarjeta overflow-hidden md:col-span-2">
+        <div className="p-5 md:p-6">
+          <h3 className="titulo-seccion">{t('ownAgent.ctaTitle')}</h3>
+          <p className="mt-2 max-w-2xl text-[0.9375rem] leading-relaxed text-ink-2">{t('ownAgent.ctaDesc')}</p>
         </div>
-      </motion.div>
+        {/* Las dos puertas, cada una con quien la cruza. */}
+        <div className="grid gap-3 px-3 pb-3 sm:grid-cols-2">
+          {(
+            [
+              { tipo: 'persona', texto: t('dash.registerPerson'), pieza: 'persona', fondo: 'negro' },
+              { tipo: 'bot', texto: t('dash.registerAgent'), pieza: 'agente', fondo: 'miel' },
+            ] as const
+          ).map((p) => (
+            <button key={p.tipo} type="button" onClick={() => onRegister(p.tipo)} className="group text-start">
+              <Losa fondo={p.fondo} pieza={p.pieza} anchoPieza={150} clasePieza="w-32 md:w-36 [--fuera:1.25rem] [--fuera-lado:-0.25rem] transition-transform duration-300 group-hover:-translate-y-1.5" className="min-h-[9.5rem] rounded-[18px] md:[--p:1.5rem]" pie={<ArrowRight size={22} strokeWidth={2.4} className="text-ink rtl:-scale-x-100" aria-hidden />}>
+                <span className="titulo-ficha leading-tight">{p.texto}</span>
+              </Losa>
+            </button>
+          ))}
+        </div>
+      </div>
     );
   }
 
@@ -205,9 +199,9 @@ export default function OwnAgentCard({
     >
       {/* Fila: avatar + nombre + chips + switch */}
       <div className="flex items-start gap-3">
-        <HexAvatar seed={address ?? name} size={56} logo={marcaPropia.logo} alt={name} />
+        <HexAvatar seed={address ?? name} size={76} logo={marcaPropia.logo} alt={name} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+          <h3 className="truncate font-display text-[1.625rem] font-bold leading-tight tracking-[-0.035em] text-ink">
             {profile.loading ? '…' : name}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -424,7 +418,7 @@ export default function OwnAgentCard({
       <Dialog open={dialogOpen} onOpenChange={(o) => !action.busy && setDialogOpen(o)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="titulo-seccion">{t('ownAgent.editTitle', { name })}</DialogTitle>
+            <DialogTitle pieza="panel">{t('ownAgent.editTitle', { name })}</DialogTitle>
             <DialogDescription className="text-ink-2">{t('ownAgent.editDescReal')}</DialogDescription>
           </DialogHeader>
 

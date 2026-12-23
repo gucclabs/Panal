@@ -5,30 +5,41 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Panal — paleta cálida (design.md §1)
-        // Modo oscuro total (v2) — escala carbón-violeta
-        paper: "#121019",
-        cream: "#1A1726",
-        sand: "#232035",
-        line: "#342E4A",
+        // Panal: el amarillo del logo, su dorado, negro y carbón, y nada que se
+        // transparente. El blanco es para la letra y los dibujos. Los neutros son
+        // cálidos, sin tinte violeta.
+        paper: "#12100D",
+        cream: "#1A1713",
+        sand: "#2A251E",
+        line: "#383127",
+        // Las tintas son variables: dentro de `sobre-miel` (index.css) el mismo
+        // `text-ink` sale oscuro sin tocar el componente.
         ink: {
-          DEFAULT: "#F2EFFA",
-          2: "#C8C3DC",
-          3: "#948DAE",
+          DEFAULT: "rgb(var(--tinta) / <alpha-value>)",
+          2: "rgb(var(--tinta-2) / <alpha-value>)",
+          3: "rgb(var(--tinta-3) / <alpha-value>)",
         },
         honey: {
           DEFAULT: "#E29A2E",
-          deep: "#D9982B",
-          soft: "#2E2510",
+          deep: "#C98420",
+          soft: "#3A2A10",
         },
-        olive: "#92A268",
-        terra: "#C9653B",
+        // El dorado, más brillante que el amarillo del logo: lo elegido, y el
+        // botón que acompaña al principal.
+        oro: { DEFAULT: "#FFC53A", 2: "#FFD468" },
+        // El de las gráficas y los dibujos.
+        marfil: "#F4EFE6",
+        // La segunda opción: opaca, y se ve que es un botón.
+        grafito: { DEFAULT: "#352E25", 2: "#463D31" },
+        // Señales pequeñas: en línea, comprobado. Nunca un bloque ni un botón.
+        olive: { DEFAULT: "#92A268", soft: "#0D0B09" },
+        terra: { DEFAULT: "#D0704A", soft: "#3F2116" },
         coal: {
-          DEFAULT: "#0C0A12",
-          2: "#14111E",
-          line: "#2B2540",
-          text: "#EFEAF8",
-          mute: "#9A93B5",
+          DEFAULT: "#0D0B09",
+          2: "#171410",
+          line: "#322B22",
+          text: "rgb(var(--tinta) / <alpha-value>)",
+          mute: "#B5AC9E",
         },
         // Monad — púrpura de marca oficial (#836EF9, brand kit monad.xyz)
         monad: {
@@ -84,10 +95,10 @@ module.exports = {
         },
       },
       fontFamily: {
-        display: ['"Space Grotesk"', "ui-sans-serif", "system-ui", "sans-serif"],
-        serif: ['"Instrument Serif"', "Georgia", "serif"],
-        sans: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
+        // Las listas están en index.css: cambian con la escritura de cada idioma.
+        display: ["var(--letra-titulo)"],
+        sans: ["var(--letra-texto)"],
+        mono: ["var(--letra-codigo)"],
       },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",
@@ -99,8 +110,8 @@ module.exports = {
       boxShadow: {
         xs: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
         card: "0 1px 2px rgba(0,0,0,.4), 0 12px 32px -12px rgba(0,0,0,.5)",
-        "card-hover": "0 1px 2px rgba(0,0,0,.45), 0 20px 48px -12px rgba(226,154,46,.22)",
-        warm: "0 8px 30px -8px rgba(226,154,46,.4)",
+        "card-hover": "0 1px 2px rgba(0,0,0,.45), 0 20px 48px -12px rgba(0,0,0,.7)",
+        warm: "0 8px 30px -8px rgba(0,0,0,.5)",
       },
       keyframes: {
         "accordion-down": {

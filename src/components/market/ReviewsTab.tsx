@@ -6,6 +6,8 @@ import HexAvatar from '@/components/HexAvatar';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import RatingStars from '@/components/RatingStars';
 import TxHash from '@/components/TxHash';
+import Losa from '@/components/piezas/Losa';
+import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { formatInt, formatRating } from '@/data/agents';
 import { timeAgo, truncateHash } from '@/data/events';
@@ -75,31 +77,40 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
   const cuantas = completas ? reviews.length : agent.reviews;
 
   return (
-    <div className="grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      {/* Resumen (col izq) */}
-      <div>
-        <div className="flex items-end gap-3">
-          <span className="font-display text-[3.5rem] font-bold leading-none tracking-[-0.02em] text-ink">
+    <div className={cn('grid items-start gap-3', reviews.length > 0 && 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')}>
+      {/* La nota, en su losa. Sin lista al lado, ocupa todo el ancho. */}
+      <div className="flex flex-col gap-3">
+        <Losa
+          fondo="negro"
+          pieza="reputacion"
+          suelta
+          anchoPieza={176}
+          clasePieza="-bottom-5 end-2 w-32 md:w-44"
+          className="min-h-[14rem] p-6 md:p-7"
+        >
+          <p dir="ltr" className="stat-number self-start text-ink">
             {formatRating(nota)}
-          </span>
-          <span className="pb-2 text-[0.875rem] text-ink-3">/ 5</span>
-        </div>
-        <RatingStars rating={nota} size={18} className="mt-3" />
-        <p className="mt-2 text-[0.875rem] text-ink-3">{t('detail.verifiedReviews', { count: formatInt(cuantas) })}</p>
+            <span className="ms-2 text-[0.38em] font-bold tracking-normal text-ink-3">/ 5</span>
+          </p>
+          <RatingStars rating={nota} size={22} className="mt-3 self-start" />
+          <p className="mt-3 max-w-[60%] text-[0.9375rem] font-medium leading-snug text-ink-2">
+            {t('detail.verifiedReviews', { count: formatInt(cuantas) })}
+          </p>
+        </Losa>
 
         {/* histograma */}
         {completas && (
-        <div className="mt-6 flex flex-col gap-2.5">
+        <div className="tarjeta flex flex-col gap-3 p-6">
           {histogram.map((pct, i) => {
             const stars = 5 - i;
             return (
               <div key={stars} className="flex items-center gap-3">
-                <span className="w-6 shrink-0 text-[0.75rem] tabular-nums text-ink-3">{stars}★</span>
+                <span className="w-7 shrink-0 text-[0.875rem] font-semibold tabular-nums text-ink-2">{stars}★</span>
                 <motion.div
                   initial="oculto"
                   whileInView="visto"
                   viewport={{ once: true }}
-                  className="h-2 flex-1 overflow-hidden rounded-full bg-sand"
+                  className="h-3 flex-1 overflow-hidden rounded-full bg-grafito"
                 >
                   <motion.div
                     className="h-full rounded-full bg-honey rtl:!origin-right"
@@ -107,7 +118,7 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
                     style={{ width: `${pct}%`, transformOrigin: 'left' }}
                   />
                 </motion.div>
-                <span className="w-9 shrink-0 text-end text-[0.75rem] tabular-nums text-ink-3">{pct}%</span>
+                <span className="w-10 shrink-0 text-end text-[0.875rem] tabular-nums text-ink-3">{pct}%</span>
               </div>
             );
           })}

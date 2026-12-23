@@ -17,14 +17,14 @@ const GRID_COLS = 'grid-cols-[1.1fr_0.9fr_0.9fr_0.7fr_1.2fr_0.8fr]';
 export default function MonadSection() {
   const { t, i18n } = useTranslation();
   return (
-    <section className="border-t border-line bg-paper py-16 md:py-24">
+    <section className="bg-paper py-16 md:py-28">
       <div className="mx-auto max-w-4xl px-6">
         <SectionHeader
           align="center"
           eyebrow={t('monadPage.eyebrow')}
           title={
             <WordReveal>
-              {t('monadPage.title')} <em className="serif-accent text-honey">{t('monadPage.titleEm')}</em>
+              {t('monadPage.title')} <em className="acento text-honey">{t('monadPage.titleEm')}</em>
             </WordReveal>
           }
         />
@@ -54,7 +54,7 @@ export default function MonadSection() {
               className={cn(
                 'relative grid items-center gap-3 border-b border-line py-5 max-md:grid-cols-2 max-md:gap-y-2',
                 GRID_COLS,
-                row.highlight && 'rounded-xl border-transparent bg-honey/10 px-4',
+                row.highlight && 'sobre-miel rounded-[16px] border-transparent px-4',
               )}
             >
               <span className="font-display font-semibold text-ink">{row.networkKey ? t(row.networkKey) : row.network}</span>
@@ -64,8 +64,8 @@ export default function MonadSection() {
               <span className="flex items-center gap-2 text-[0.875rem] font-medium">
                 {row.microtask === 'si' && (
                   <>
-                    <Check size={16} className="text-olive" strokeWidth={3} />
-                    <span className="text-olive">{t(row.microtaskLabel)}</span>
+                    <Check size={16} className={row.highlight ? 'text-ink' : 'text-olive'} strokeWidth={3} />
+                    <span className={row.highlight ? 'font-bold text-ink' : 'text-olive'}>{t(row.microtaskLabel)}</span>
                   </>
                 )}
                 {row.microtask === 'no' && (
@@ -82,16 +82,6 @@ export default function MonadSection() {
                 )}
               </span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{row.evm ? t(row.evm) : '—'}</span>
-              {row.highlight && (
-                <motion.span
-                  initial={{ scaleX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.7, delay: 0.3 }}
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-honey"
-                  aria-hidden
-                />
-              )}
             </motion.div>
           ))}
         </div>
@@ -103,15 +93,15 @@ export default function MonadSection() {
             whileInView={{ scaleY: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="absolute start-0 top-0 h-full w-[2px] origin-top bg-honey"
+            className="absolute start-0 top-0 h-full w-[8px] origin-top bg-honey"
             aria-hidden
           />
-          <p className="serif-accent text-[clamp(1.5rem,3vw,2.1rem)] leading-[1.35] text-ink">
+          <p className="font-display text-[clamp(1.625rem,3.4vw,2.5rem)] font-bold leading-[1.18] tracking-[-0.035em] text-ink">
             <WordReveal delay={0.25}>
               {t('monadPage.quote')}
             </WordReveal>
           </p>
-          <footer className="mt-4 text-[0.8125rem] text-ink-3">
+          <footer className="mt-4 text-[0.9375rem] text-ink-2">
             {t('monadPage.quoteFooter')}
           </footer>
         </blockquote>

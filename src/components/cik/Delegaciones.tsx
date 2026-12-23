@@ -45,9 +45,9 @@ const EJEMPLOS: { clave: string; direccion: Address }[] = [
 
 const TONO: Record<(typeof VEREDICTOS_DELEGACION)[number], string> = {
   ninguna: 'border-line bg-paper text-ink-2',
-  conocido: 'border-olive/40 bg-olive/10 text-olive',
-  desconocido: 'border-honey/50 bg-honey/10 text-honey',
-  barredor: 'border-terra/40 bg-terra/10 text-terra',
+  conocido: 'border-olive bg-olive-soft text-olive',
+  desconocido: 'border-honey bg-honey-soft text-honey',
+  barredor: 'border-terra bg-terra-soft text-terra',
 };
 
 const ICONO = { ninguna: ShieldQuestion, conocido: ShieldCheck, desconocido: ShieldAlert, barredor: ShieldX };
@@ -89,10 +89,10 @@ export default function Delegaciones({ onAnalizarToken }: { onAnalizarToken?: (d
   };
 
   return (
-    <section id="delegaciones" className="border-b border-line bg-paper py-20">
+    <section id="delegaciones" className="scroll-mt-20 bg-paper py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-m text-ink">{t('cik.delegacion.title')}</h2>
-        <p className="mt-3 max-w-2xl leading-[1.65] text-ink-2">{t('cik.delegacion.sub')}</p>
+        <h2 className="display-l max-w-3xl text-balance text-ink">{t('cik.delegacion.title')}</h2>
+        <p className="mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{t('cik.delegacion.sub')}</p>
 
         <form onSubmit={enviar} className="mt-8 flex flex-col gap-3 sm:flex-row">
           <input

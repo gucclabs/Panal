@@ -34,12 +34,12 @@ export default function StreamControls({
 }: StreamControlsProps) {
   const { t } = useTranslation();
   const chips: { key: StreamFilter; label: string; hex: string }[] = [
-    { key: 'todo', label: t('stream.all'), hex: '#F2EFFA' },
+    { key: 'todo', label: t('stream.all'), hex: '#8F8577' },
     ...EVENT_TYPES.map((type) => ({ key: type as StreamFilter, label: t(EVENT_META[type].plural), hex: EVENT_META[type].hex })),
   ];
 
   return (
-    <div className="rounded-xl border border-coal-line bg-coal-2/60 p-3">
+    <div className="tarjeta p-4">
       <div className="flex flex-wrap items-center gap-2">
         {/* Pausar / Reanudar */}
         <button
@@ -84,24 +84,22 @@ export default function StreamControls({
               onClick={() => onFilter(chip.key)}
               aria-pressed={active}
               className={cn(
-                'relative rounded-full border px-3 py-1.5 text-[0.8125rem] transition-colors',
-                active ? 'border-transparent' : 'border-coal-line text-coal-mute hover:text-coal-text',
+                'relative min-h-[36px] rounded-full bg-sand px-3 py-1.5 text-[0.8125rem] font-semibold transition-colors',
+                active ? 'puesta text-ink' : 'text-coal-mute hover:text-coal-text',
               )}
-              style={active ? { color: chip.hex } : undefined}
             >
               {active && (
                 <motion.span
                   layoutId="stream-chip-active"
-                  className="absolute inset-0 rounded-full"
-                  style={{ backgroundColor: `${chip.hex}26` }}
+                  className="absolute inset-0 rounded-full bg-oro"
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                   aria-hidden
                 />
               )}
               <span className="relative flex items-center gap-1.5">
-                <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: chip.hex }} />
+                <span className={cn('inline-block size-2 rounded-full', active && 'ring-2 ring-[#17130E]')} style={{ backgroundColor: chip.hex }} />
                 {chip.label}
-                <span className="tabular-nums text-[0.75rem] opacity-90">{counts[chip.key]}</span>
+                <span className="tabular-nums text-[0.75rem]">{counts[chip.key]}</span>
               </span>
             </button>
           );

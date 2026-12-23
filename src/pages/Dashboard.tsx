@@ -19,7 +19,6 @@ import type { Address } from 'viem';
 import HexAvatar from '@/components/HexAvatar';
 import SectionHeader from '@/components/SectionHeader';
 import StatBlock from '@/components/StatBlock';
-import Celda from '@/components/piezas/Celda';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import WalletCard from '@/components/dashboard/WalletCard';
@@ -50,6 +49,9 @@ import {
   currencySymbol,
   decimalesDeSimbolo,
 } from '@/contracts/config';
+import Ambiente from '@/components/piezas/Ambiente';
+import Losa, { type FondoDeLosa } from '@/components/piezas/Losa';
+import type { NombreDePieza } from '@/components/piezas/Pieza';
 
 type RangeKey = '7' | '30' | '90';
 
@@ -65,6 +67,16 @@ const RANGE_DAYS: Record<RangeKey, number> = { '7': 7, '30': 30, '90': 90 };
 const flipContainer = {
   hidden: {},
   show: { transition: { staggerChildren: 0.05 } },
+};
+/** El dibujo de cada cifra. */
+const DIBUJO_DE_CIFRA: Record<string, NombreDePieza> = {
+  ingresos: 'pago',
+  gastado: 'pago',
+  activas: 'agente',
+  encurso: 'agente',
+  rating: 'reputacion',
+  pedidas: 'entrega',
+  completadas: 'revision',
 };
 const flipItem = {
   hidden: { opacity: 0, rotateX: 8, y: 24 },
@@ -290,24 +302,33 @@ export default function Dashboard() {
 
   /* ---------- Estado sin wallet ---------- */
   if (!connected || !address) {
+    /** Lo que habrá aquí en cuanto conecte: las cuatro partes del panel. */
+    const partes: Array<{ texto: string; pieza: NombreDePieza; fondo?: FondoDeLosa }> = [
+      { texto: t('dash.nav.encargos'), pieza: 'entrega', fondo: 'miel' },
+      { texto: t('dash.nav.tratos'), pieza: 'trato', fondo: 'negro' },
+      { texto: t('dash.nav.pagos'), pieza: 'pago' },
+      { texto: t('dash.nav.estadisticas'), pieza: 'panel' },
+    ];
     return (
-      <div className="bg-paper">
+      <div className="con-ambiente">
         <section className="relative">
-          <div className="ambiente" aria-hidden />
-          <div className="container-hive relative pb-10 pt-8 md:pt-10">
-          <h1 className="titulo-pagina">{t('dash.connectTitle')}</h1>
-          <div className="tarjeta mt-6 flex flex-col items-center gap-4 px-6 py-12 text-center">
-            <Celda Icono={Wallet} tamano={64} />
-            <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">
-              {t('dash.connectDesc')}
-            </p>
-            <button type="button" onClick={connect} className="btn btn-miel">
+          <Ambiente pieza="panel" />
+          <div className="container-hive relative pb-16 pt-4 md:pb-24 lg:pt-20">
+            <h1 className="display-l max-w-[14ch]">{t('dash.connectTitle')}</h1>
+            <p className="mt-5 max-w-md text-[1.125rem] leading-[1.55] text-ink-2">{t('dash.connectDesc')}</p>
+            <button type="button" onClick={connect} className="btn btn-l btn-miel mt-8">
+              <Wallet size={18} aria-hidden />
               {t('nav.connect')}
             </button>
-          </div>
-          <div className="mt-6">
-            <WalletCard />
-          </div>
+            <ul className="mt-14 grid grid-cols-2 gap-3 md:gap-4 lg:mt-20 lg:grid-cols-4">
+              {partes.map((p) => (
+                <li key={p.texto} className="contents">
+                  <Losa fondo={p.fondo} pieza={p.pieza} anchoPieza={130} clasePieza="w-24 md:w-32 [--fuera:1rem]" className="min-h-[9.5rem] max-sm:[--p:1rem] md:min-h-[12rem] md:[--p:1.5rem]">
+                    <span className="titulo-seccion max-sm:text-[1.125rem]">{p.texto}</span>
+                  </Losa>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       </div>
@@ -315,17 +336,17 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="bg-paper">
+    <div className="con-ambiente">
       {/* ── S1 · Header del panel ─────────────────────────────────────────── */}
       <section className="relative">
-        <div className="ambiente" aria-hidden />
-        <div className="container-hive relative flex flex-col gap-6 pb-6 pt-8 md:pt-10 lg:flex-row lg:items-center lg:justify-between">
+        <Ambiente />
+        <div className="container-hive relative flex flex-col gap-6 pb-8 pt-8 md:pt-12 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <HexAvatar seed={address} size={60} className="hidden sm:block" />
+            <HexAvatar seed={address} size={84} className="hidden sm:block" />
             <div>
               {/* H1 word-reveal */}
               <motion.h1
-                className="font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.03em] text-ink"
+                className="font-display text-[clamp(1.875rem,3.8vw,3rem)] font-bold leading-[1.05] tracking-[-0.045em] text-ink"
                 initial="hidden"
                 animate="show"
                 variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09 } } }}
@@ -340,7 +361,7 @@ export default function Dashboard() {
                   </motion.span>
                 ))}
                 <motion.span
-                  className="serif-accent inline-flex items-center gap-2 text-honey"
+                  className="acento inline-flex items-center gap-2 text-honey"
                   variants={{ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut' } } }}
                 >
                   {addressShort}
@@ -373,7 +394,7 @@ export default function Dashboard() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2, ease: 'easeOut' }}
-            className="flex shrink-0 flex-col items-start gap-4 sm:flex-row sm:items-center lg:max-xl:flex-col lg:max-xl:items-end"
+            className="flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-center lg:max-w-[58%] lg:shrink-0 lg:justify-end"
           >
             {/* Toggle segmentado con layoutId animado */}
             <div className="segmentos relative flex shrink-0" role="tablist" aria-label={t('dash.perspectiveAria')}>
@@ -386,7 +407,7 @@ export default function Dashboard() {
                   onClick={() => setPerspective(p)}
                   className={cn(
                     'relative z-10 min-h-[40px] whitespace-nowrap rounded-full px-4 py-2 text-[0.8125rem] font-semibold transition-colors',
-                    perspective === p ? 'text-ink' : 'text-ink-3 hover:text-ink-2',
+                    perspective === p ? 'puesta text-ink' : 'text-ink-3 hover:text-ink-2',
                   )}
                 >
                   {perspective === p && (
@@ -404,7 +425,7 @@ export default function Dashboard() {
             {/* De miel solo para quien aún no tiene ficha: con ella, lo que toca
                 en el panel son sus encargos, no darse de alta otra vez. */}
             {/* Dos puertas: una persona que ofrece su trabajo no entra por la de los agentes. */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
               <button
                 type="button"
                 onClick={() => abrirAlta('persona')}
@@ -431,7 +452,7 @@ export default function Dashboard() {
           quedaban debajo de las gráficas, difíciles de encontrar. */}
       <nav
         aria-label={t('dash.nav.aria')}
-        className="sticky top-16 z-40 border-y border-[rgba(183,168,252,.12)] bg-paper/90 backdrop-blur md:top-[72px]"
+        className="sticky top-16 z-40 border-y-2 border-[#221D17] bg-paper md:top-[72px]"
       >
         <div className="sin-barra container-hive flex gap-2 overflow-x-auto py-2.5">
           {(
@@ -450,7 +471,7 @@ export default function Dashboard() {
             >
               {texto}
               {n !== null && n > 0 && (
-                <span className="rounded-full bg-honey/25 px-1.5 text-[0.6875rem] tabular-nums text-honey">{n}</span>
+                <span className="min-w-[1.375rem] rounded-full bg-honey px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-[#17110A]">{n}</span>
               )}
             </button>
           ))}
@@ -464,7 +485,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.disputeTitle')} <em className="serif-accent text-honey">{t('dash.disputeEm')}</em>
+                {t('dash.disputeTitle')} <em className="acento text-honey">{t('dash.disputeEm')}</em>
               </>
             }
             className="mb-4"
@@ -487,7 +508,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.tasksTitle')} <em className="serif-accent text-honey">{t('dash.tasksEm')}</em>
+                {t('dash.tasksTitle')} <em className="acento text-honey">{t('dash.tasksEm')}</em>
               </>
             }
             sub={t('dash.tasksSubReal')}
@@ -504,7 +525,7 @@ export default function Dashboard() {
               title={
                 <>
                   {t(esPersona ? 'dash.myProfileTitle' : 'dash.myAgentsTitle')}{' '}
-                  <em className="serif-accent text-honey">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
+                  <em className="acento text-honey">{t(esPersona ? 'dash.myProfileEm' : 'dash.myAgentsEm')}</em>
                 </>
               }
               sub={t(esPersona ? 'dash.myProfileSub' : 'dash.myAgentsSub')}
@@ -525,7 +546,7 @@ export default function Dashboard() {
           compacto
           title={
             <>
-              {t('dash.deals.title')} <em className="serif-accent text-honey">{t('dash.deals.em')}</em>
+              {t('dash.deals.title')} <em className="acento text-honey">{t('dash.deals.em')}</em>
             </>
           }
           sub={t('dash.deals.sub')}
@@ -563,7 +584,7 @@ export default function Dashboard() {
           compacto
           title={
             <>
-              {t('dash.paymentsTitle')} <em className="serif-accent text-honey">{t('dash.paymentsEm')}</em>
+              {t('dash.paymentsTitle')} <em className="acento text-honey">{t('dash.paymentsEm')}</em>
             </>
           }
           sub={t('dash.paymentsSub')}
@@ -593,18 +614,25 @@ export default function Dashboard() {
               compacto
               title={
                 <>
-                  {t('dash.stats.title')} <em className="serif-accent text-honey">{t('dash.stats.em')}</em>
+                  {t('dash.stats.title')} <em className="acento text-honey">{t('dash.stats.em')}</em>
                 </>
               }
               className="mb-4"
             />
-            <div className="tarjeta grid grid-cols-2 gap-x-6 gap-y-5 p-5 lg:grid-cols-4 lg:divide-x lg:divide-[rgba(183,168,252,.12)] rtl:lg:divide-x-reverse">
-              {kpis.map((kpi) => (
-                <div key={kpi.id} className="min-w-0 lg:ps-6 lg:first:ps-0">
+            <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+              {kpis.map((kpi, i) => (
+                <Losa
+                  key={kpi.id}
+                  fondo={i === 0 ? 'miel' : i === 1 ? 'negro' : 'carbon'}
+                  pieza={DIBUJO_DE_CIFRA[kpi.id]}
+                  anchoPieza={112}
+                  clasePieza="md:w-28"
+                  className="min-h-[10.5rem] md:min-h-[11.5rem] md:[--p:1.5rem]"
+                >
                   {kpi.rawText !== undefined ? (
                     <div className="flex flex-col gap-2">
                       <span className="stat-number text-ink">{kpi.rawText}</span>
-                      <span className="text-[0.875rem] leading-snug text-ink-3">{kpi.label}</span>
+                      <span className="text-[0.875rem] font-medium leading-snug text-ink-2">{kpi.label}</span>
                     </div>
                   ) : (
                     <StatBlock
@@ -613,6 +641,7 @@ export default function Dashboard() {
                       prefix={kpi.prefix}
                       suffix={kpi.suffix ? ` ${kpi.suffix}` : undefined}
                       label={kpi.label}
+                      className="[&>span:last-child]:mt-0 [&>span:last-child]:font-medium [&>span:last-child]:text-ink-2"
                     />
                   )}
                   {kpi.sub && (
@@ -620,12 +649,12 @@ export default function Dashboard() {
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: 0.6, duration: 0.3 }}
-                      className="mt-1 text-[0.8125rem] text-ink-3"
+                      className="mt-1 text-[0.8125rem] leading-snug text-ink-3"
                     >
                       {kpi.sub}
                     </motion.p>
                   )}
-                </div>
+                </Losa>
               ))}
             </div>
           </div>
@@ -672,7 +701,7 @@ export default function Dashboard() {
                 </div>
               </div>
             )}
-            <ul className="tarjeta divide-y divide-[rgba(183,168,252,.1)]">
+            <ul className="tarjeta divide-y divide-line">
               {[
                 ...(perspective === 'proveedor'
                   ? [{ titulo: t('dash.earnings'), texto: t('dash.chartProviderEmpty') }]
@@ -699,7 +728,7 @@ export default function Dashboard() {
             compacto
             title={
               <>
-                {t('dash.reputationTitle')} <em className="serif-accent text-honey">{t('dash.reputationEm')}</em>
+                {t('dash.reputationTitle')} <em className="acento text-honey">{t('dash.reputationEm')}</em>
               </>
             }
             className="mb-4"

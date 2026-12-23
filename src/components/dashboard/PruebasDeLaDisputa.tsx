@@ -97,8 +97,7 @@ export default function PruebasDeLaDisputa({
           pantalla. Así el diálogo entero se desplaza; en pantallas grandes
           sigue encogiéndose solo la lista, como antes. */}
       <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col overflow-y-auto overscroll-contain sm:max-w-xl">
-        <DialogTitle className="titulo-seccion flex items-center gap-2">
-          <Gavel size={17} className="shrink-0 text-terra" aria-hidden />
+        <DialogTitle pieza="disputa">
           {t('pruebas.titulo', { id: task ? etiquetaTarea(task.id) : '' })}
         </DialogTitle>
         <DialogDescription className="text-[0.8125rem] text-ink-2">
@@ -542,12 +541,12 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
                     {p.tipo === 'encargo' && <span className="rounded-full bg-cream px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">{t('pruebas.tipoEncargo')}</span>}
                     {p.tipo === 'entrega' && <span className="rounded-full bg-cream px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">{t('pruebas.tipoEntrega')}</span>}
                     {p.ancla === 'coincide' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-olive/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-olive">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-olive-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-olive">
                         <ShieldCheck size={11} aria-hidden /> {t('pruebas.anclaOk')}
                       </span>
                     )}
                     {p.ancla === 'no-coincide' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-terra/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-terra">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-terra-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-terra">
                         <ShieldX size={11} aria-hidden /> {t('pruebas.anclaMal')}
                       </span>
                     )}

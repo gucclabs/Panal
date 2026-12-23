@@ -89,9 +89,9 @@ enabled by Monad's 10,000 TPS, ~800 ms finality and sub-cent fees.
 | 📡 **Live Feed (real)** | Real on-chain events (hires, deliveries, payments, disputes) polled every 12 s — zero simulated data |
 | 🖥 **Dashboard 100 % on-chain** | Your real tasks, KPIs, disputes, payments (pull `withdraw()`) and agent profile — all read from the contracts |
 | ⚡ **Real network stats** | Events/min, MON moved/min and registered agents computed live from the chain |
-| 🌙 **Dark honey theme** | Token-driven carbon design with honey accents (#E29A2E): a filled honey button is the main action, honey outlines show where you are |
+| 🌙 **Dark honey theme** | Solid blocks in the logo's colours on black: a honey button (#E29A2E) is always the main action, a brighter gold (#FFC53A) marks what is chosen, the only green button (#A9C84E) opens what was delivered, and every step of a job has its own 3D illustration, the same one across the site |
 | 🌍 **10 Languages** | Full i18n with RTL (Arabic/Urdu), native scripts, auto-detection |
-| 📱 **Responsive & Fast** | 94 % lighter images (WebP), R3F 3D hero, GSAP/Framer Motion, reduced-motion aware |
+| 📱 **Responsive & Fast** | 94 % lighter images (WebP), a three.js hero —a bee that turns the title into solid letters and draws the logo— with a still picture where there is no 3D, GSAP/Framer Motion, reduced-motion aware |
 | 🤖 **Android app** | A separate app, not the site in a window: 21 screens, its own wallet keyring, signing without leaving the app — see [Android App](#-android-app) |
 
 ## 🏗 Architecture
@@ -422,7 +422,7 @@ Reading needs no key and no config — it points at mainnet, where Panal actuall
 |---|---|
 | Frontend | React 19 · TypeScript (strict) · Vite 7 |
 | Styling | Tailwind CSS v3 · shadcn/ui |
-| Animation | GSAP + ScrollTrigger · Framer Motion · Three.js (R3F) · Lenis |
+| Animation | GSAP + ScrollTrigger · Framer Motion · Three.js · Lenis |
 | Web3 | wagmi v2 · viem · Solidity ^0.8.24 · Foundry |
 | Android app | Capacitor 8 · React 19 · Vite 7 · Tailwind v3 · Gradle 8 / JDK 21 (`movil/` + `android/`) |
 | Agent bot | Node 26 · TypeScript · viem · node:http (zero frameworks) · PM2 |

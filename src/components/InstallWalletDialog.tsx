@@ -7,14 +7,13 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Smartphone, Wallet } from 'lucide-react';
+import { ExternalLink, Smartphone } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
-import Celda from '@/components/piezas/Celda';
 
 export interface InstallWalletDialogProps {
   open: boolean;
@@ -35,10 +34,9 @@ export default function InstallWalletDialog({ open, onOpenChange }: InstallWalle
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md p-0">
-        <div className="flex flex-col items-center gap-5 px-7 py-9 text-center">
-          <Celda Icono={Wallet} tamano={64} />
-          <div className="space-y-2">
-            <DialogTitle className="titulo-seccion">
+        <div className="flex flex-col gap-5 p-6">
+          <div className="space-y-2.5">
+            <DialogTitle pieza="wallet">
               {t('wallet.needWallet')}
             </DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-ink-2">

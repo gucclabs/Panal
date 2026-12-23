@@ -20,7 +20,7 @@ export default function RatingStars({ rating, size = 14, className }: RatingStar
     >
       <span className="flex gap-0.5">
         {stars.map((i) => (
-          <Star key={i} size={size} className="fill-sand text-sand" strokeWidth={0} />
+          <Star key={i} size={size} className="estrella-vacia" strokeWidth={0} />
         ))}
       </span>
       <span className="absolute inset-0 overflow-hidden" style={{ width: `${pct}%` }}>

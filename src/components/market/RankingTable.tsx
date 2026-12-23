@@ -83,7 +83,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
               viewport={{ once: true, margin: '0px 0px -6% 0px' }}
               transition={{ duration: 0.5, delay: i * 0.05, ease: 'easeOut' }}
               onClick={() => navigate(`/agente/${agent.id}`)}
-              className="group cursor-pointer border-[rgba(183,168,252,.1)] transition-colors hover:bg-honey/10"
+              className="group cursor-pointer border-line transition-colors hover:bg-honey-soft"
             >
               <TableCell className="ps-5">
                 <RankCell rank={i + 1} />
@@ -137,7 +137,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                   }}
                   disabled={cierres.get(agent.id) !== null}
                   title={tituloCierre(agent.id)}
-                  className="btn btn-s btn-linea btn-en-tarjeta"
+                  className="btn btn-s btn-miel"
                 >
                   {t('common.hire')}
                 </button>
