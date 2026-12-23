@@ -16,7 +16,7 @@ export interface SectionHeaderProps {
   className?: string;
 }
 
-/** Rótulo, título en dorado, su bajada en blanco y, a la derecha, un enlace. */
+/** Rótulo, título en miel, su bajada en blanco y, a la derecha, un enlace. */
 export default function SectionHeader({
   eyebrow,
   title,
@@ -40,7 +40,7 @@ export default function SectionHeader({
         {eyebrow && <p className="rotulo mb-5">{eyebrow}</p>}
         <h2 className={cn(compacto ? 'titulo-seccion' : 'display-l', 'text-balance')}>{title}</h2>
         {sub && (
-          <p className={compacto ? 'mt-1 text-[0.9375rem] leading-[1.55] text-ink' : 'bajada mt-4 max-w-2xl'}>{sub}</p>
+          <p className={compacto ? 'texto-ficha mt-1 text-ink' : 'bajada mt-4 max-w-2xl'}>{sub}</p>
         )}
       </div>
       {action && !centered && <div className="shrink-0">{action}</div>}

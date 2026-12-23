@@ -110,8 +110,8 @@ export default function Tratos() {
   };
 
   return (
-    <div className="con-ambiente relative pb-20 md:pb-28">
-      <Ambiente pieza="trato" columna />
+    <div className="con-ambiente con-columna relative pb-20 md:pb-28">
+      <Ambiente pieza="trato" />
       <header className="alto-de-la-pieza container-hive relative pb-6 pt-8 md:pb-10 md:pt-14">
         <h1 className="display-l max-w-[13ch]">{t('trato.nuevo.titulo')}</h1>
         <p className="bajada mt-3 max-w-xl">{t('trato.nuevo.intro')}</p>
@@ -126,7 +126,7 @@ export default function Tratos() {
               <li key={paso} className="tarjeta flex min-w-0 items-center gap-4 p-5 sm:max-lg:flex-col-reverse sm:max-lg:items-stretch sm:max-lg:justify-end xl:flex-col-reverse xl:items-stretch xl:justify-end">
                 <div className="min-w-0 flex-1 sm:max-lg:flex-none xl:flex-none">
                   <Numero n={i + 1} tamano={36} />
-                  <p className="mt-2.5 text-[0.9375rem] font-medium leading-[1.45] text-ink">{t(`trato.nuevo.pasos.${paso}`)}</p>
+                  <p className="texto-ficha mt-2.5 font-medium text-ink">{t(`trato.nuevo.pasos.${paso}`)}</p>
                 </div>
                 <Pieza nombre={pieza} ancho={112} anchoMovil={88} className="w-[5.5rem] shrink-0 self-center sm:max-lg:w-28 sm:max-lg:self-end xl:w-28 xl:self-end" />
               </li>
@@ -155,7 +155,7 @@ export default function Tratos() {
                   <button
                     type="button"
                     onClick={() => void alPegar()}
-                    className="btn btn-oro grow sm:grow-0"
+                    className="btn btn-miel grow sm:grow-0"
                   >
                     <ClipboardPaste size={16} aria-hidden />
                     {t('trato.abrirEnlace.pegar')}

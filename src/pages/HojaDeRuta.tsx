@@ -31,10 +31,10 @@ function Portada() {
           className="max-w-3xl"
         >
           <p className="rotulo">{t('hoja.eyebrow')}</p>
-          <h1 className="display-l mt-5 max-w-[14ch] md:text-[5rem] min-[1000px]:max-xl:text-[4.125rem]">
+          <h1 className="display-xl mt-5 max-w-[16ch]">
             {frase(t('hoja.title'), t('hoja.titleEm'))}
           </h1>
-          <p className="mt-6 max-w-xl text-[1.1875rem] font-medium leading-[1.55] text-ink">{t('hoja.sub')}</p>
+          <p className="bajada mt-5 max-w-xl">{t('hoja.sub')}</p>
           <p className="mt-4 max-w-xl leading-[1.65] text-ink-2">{t('hoja.intro')}</p>
 
           <a href={ROADMAP_URL} target="_blank" rel="noreferrer" className="btn btn-linea mt-8">
@@ -112,10 +112,10 @@ function Diagnostico() {
       <div className="container-hive grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
         <h2 className="display-l text-balance">{t('hoja.diagnostico.title')}</h2>
         <div>
-          <p className="text-[1.0625rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p1')}</p>
-          <p className="mt-4 text-[1.0625rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p2')}</p>
+          <p className="text-[1rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p1')}</p>
+          <p className="mt-4 text-[1rem] leading-[1.7] text-ink">{t('hoja.diagnostico.p2')}</p>
           {/* Cómo está el diagnóstico hoy, con fecha: los dos párrafos de arriba son de septiembre. */}
-          <p className="tarjeta mt-7 p-6 text-[1.0625rem] font-medium leading-[1.6] text-ink md:p-7">{t('hoja.diagnostico.p3')}</p>
+          <p className="tarjeta mt-7 p-6 text-[1rem] font-medium leading-[1.6] text-ink md:p-7">{t('hoja.diagnostico.p3')}</p>
         </div>
       </div>
     </section>
@@ -158,7 +158,7 @@ function Meses() {
               <div className="bg-[#1E1A15] p-6 md:p-8">
                 <div className="flex items-start justify-between gap-4 lg:sticky lg:top-28 lg:block">
                   <div>
-                    <span className="stat-number block text-[4.5rem] lg:text-[7rem]" aria-hidden>
+                    <span className="stat-number block text-[2.75rem] lg:text-[3.5rem]" aria-hidden>
                       {i + 1}
                     </span>
                     <h3 className="titulo-seccion mt-3">{t(m.nombre)}</h3>
@@ -175,7 +175,7 @@ function Meses() {
                   {m.puntos.map((p) => (
                     <div key={p.titulo} className="min-w-0">
                       <p className="titulo-ficha">{t(p.titulo)}</p>
-                      <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink-2">{t(p.texto)}</p>
+                      <p className="texto-ficha mt-1.5 text-ink-2">{t(p.texto)}</p>
                     </div>
                   ))}
                 </div>

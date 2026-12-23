@@ -207,9 +207,9 @@ export default function LifecyclePin() {
             <span ref={counterRef} className="stat-number inline-block">
               {String(activeCount).padStart(2, '0')}
             </span>
-            <span className="stat-number sin-oro !text-ink-3">/{String(TOTAL).padStart(2, '0')}</span>
+            <span className="stat-number text-ink-3">/{String(TOTAL).padStart(2, '0')}</span>
           </p>
-          <p className="mt-4 max-w-sm text-[1rem] leading-[1.6] text-ink-2">
+          <p className="texto-ficha mt-4 max-w-sm text-ink-2">
             {t('protocolPage.lifecycle.sub')}
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function LifecyclePin() {
                           points={HEX}
                           strokeWidth={2.8}
                           strokeLinejoin="round"
-                          className={cn('fill-[#17130E] transition-colors duration-[350ms]', active ? 'stroke-oro' : 'stroke-grafito')}
+                          className={cn('fill-[#17130E] transition-colors duration-[350ms]', active ? 'stroke-honey' : 'stroke-grafito')}
                         />
                       </svg>
                       <step.icon
@@ -251,18 +251,18 @@ export default function LifecyclePin() {
                         aria-hidden
                         className={cn(
                           'absolute inset-0 m-auto transition-colors duration-[350ms]',
-                          active ? 'text-oro' : 'text-ink-3',
+                          active ? 'text-honey' : 'text-ink-3',
                         )}
                       />
                     </div>
                     <div className="pt-0.5">
                       <p
                         className={cn(
-                          'titulo-ficha text-[1.25rem]',
-                          !active && 'sin-oro !text-ink-3',
+                          'titulo-ficha text-[1.125rem]',
+                          !active && 'text-ink-3',
                         )}
                       >
-                        <span className="sin-oro me-2 text-[0.8125rem] font-medium tabular-nums !text-ink-3">
+                        <span className="me-2 text-[0.8125rem] font-medium tabular-nums text-ink-3">
                           {String(step.n).padStart(2, '0')}
                         </span>
                         {t(step.title)}
@@ -289,7 +289,7 @@ export default function LifecyclePin() {
                     ref={arcPathRef}
                     d={arcGeom.d}
                     fill="none"
-                    stroke="#FFC53A"
+                    stroke="#E29A2E"
                     strokeWidth={4}
                     strokeLinecap="round"
                   />
@@ -298,7 +298,7 @@ export default function LifecyclePin() {
                     opacity={REDUCED() ? 1 : 0}
                     transform={`translate(${arcGeom.headX} ${arcGeom.headY}) scale(${arcGeom.lado} 1)`}
                   >
-                    <polygon points="2,0 -12,-8 -12,8" fill="#FFC53A" />
+                    <polygon points="2,0 -12,-8 -12,8" fill="#E29A2E" />
                   </g>
                 </>
               )}

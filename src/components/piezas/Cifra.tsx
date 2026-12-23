@@ -22,12 +22,12 @@ function altosDeLetra(texto: string): number {
 }
 
 /**
- * Un número en dorado que siempre se lee entero, con su unidad al lado.
+ * Un número en miel que siempre se lee entero, con su unidad al lado.
  *
- * El dorado solo se pinta dentro de su caja. A un «0,00000975» que asomara no se
- * le vería el 5, y sería otra cantidad. Por eso, si no cabe en su hueco, baja de
- * tamaño; y sigue ocupando el mismo alto, para que lo de debajo quede a la
- * altura de las cifras de al lado.
+ * A un «0,00000975» que se saliera de su tarjeta no se le vería el 5, y sería
+ * otra cantidad. Por eso, si no cabe en su hueco, baja de tamaño; y sigue
+ * ocupando el mismo alto, para que lo de debajo quede a la altura de las cifras
+ * de al lado.
  *
  * El tamaño se cambia con `[--talla:…]`, no con `text-…`.
  */

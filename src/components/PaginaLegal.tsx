@@ -109,13 +109,15 @@ export default function PaginaLegal({
   return (
     <article className="con-ambiente relative overflow-x-clip pb-20 md:pb-28">
       <Ambiente pieza={pieza} />
-      <div className="container-hive relative pt-8 md:pt-16">
-        <p className="rotulo">{rotulo}</p>
-        <h1 className="display-l mt-5 max-w-[14ch] md:text-[5rem] min-[1000px]:max-xl:text-[4.125rem]">{titulo}</h1>
-        <p className="bajada mt-4 max-w-xl">{intro}</p>
-        <p className="mt-5 text-[0.9375rem] font-medium text-ink-3">{actualizado}</p>
+      <div className="container-hive relative">
+        <div className="alto-de-la-pieza pb-10 pt-8 md:pb-16 md:pt-16">
+          <p className="rotulo">{rotulo}</p>
+          <h1 className="display-xl mt-5 max-w-[16ch]">{titulo}</h1>
+          <p className="bajada mt-4 max-w-xl">{intro}</p>
+          <p className="mt-5 text-[0.9375rem] font-medium text-ink-3">{actualizado}</p>
+        </div>
 
-        <div className="mt-10 grid gap-3 md:mt-16 lg:grid-cols-[19.5rem_minmax(0,1fr)] lg:gap-5">
+        <div className="grid gap-3 lg:grid-cols-[19.5rem_minmax(0,1fr)] lg:gap-5">
           {/* En el teléfono y la tableta, el índice se abre a petición. */}
           <details className="group tarjeta p-3 lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 pe-3 ps-4 [&::-webkit-details-marker]:hidden">
@@ -143,7 +145,7 @@ export default function PaginaLegal({
                   <span className="titulo-seccion min-w-0">{a.titulo}</span>
                 </h2>
                 {a.texto.split('\n\n').map((parrafo, j) => (
-                  <p key={j} className="mt-4 max-w-[44rem] text-[1.0625rem] leading-[1.7] text-ink">
+                  <p key={j} className="mt-4 max-w-[44rem] text-[1rem] leading-[1.7] text-ink">
                     {parrafo}
                   </p>
                 ))}
@@ -154,7 +156,7 @@ export default function PaginaLegal({
             <section className="tarjeta flex flex-col gap-6 p-6 sm:flex-row sm:items-center md:p-9">
               <div className="min-w-0 flex-1">
                 <h2 className="titulo-seccion">{contacto.titulo}</h2>
-                <p className="mt-2.5 max-w-[40rem] text-[1.0625rem] leading-[1.6] text-ink">{contacto.texto}</p>
+                <p className="mt-2.5 max-w-[40rem] text-[1rem] leading-[1.6] text-ink">{contacto.texto}</p>
                 <a href={`mailto:${contacto.correo}`} className="btn btn-miel mt-6 max-w-full">
                   <span className="truncate">{contacto.correo}</span>
                 </a>

@@ -30,8 +30,8 @@ export default function Nosotros() {
   const parrafos = ['nosotros.bio.p1', 'nosotros.bio.p2', 'nosotros.bio.p3'];
 
   return (
-    <section className="con-ambiente relative overflow-hidden pb-20 md:pb-28">
-      <Ambiente pieza="persona" columna />
+    <section className="con-ambiente con-columna relative overflow-hidden pb-20 md:pb-28">
+      <Ambiente pieza="persona" />
       <div className="container-hive relative">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -40,7 +40,7 @@ export default function Nosotros() {
           className="alto-de-la-pieza max-w-3xl pt-8 md:pt-16"
         >
           <p className="rotulo">{t('nosotros.eyebrow')}</p>
-          <h1 className="display-l mt-5 max-w-[13ch] md:text-[clamp(3rem,6vw,4.75rem)]">
+          <h1 className="display-xl mt-5 max-w-[15ch]">
             {frase(t('nosotros.title'), t('nosotros.titleEm'))}
           </h1>
         </motion.div>
@@ -61,7 +61,7 @@ export default function Nosotros() {
               className="aspect-square w-full max-w-[19rem] rounded-[24px] object-cover"
             />
             <h2 className="titulo-seccion mt-5">Gustavo Chura Cruz</h2>
-            <p className="mt-1 text-[1.0625rem] font-medium text-ink">{t('nosotros.rol')}</p>
+            <p className="mt-1 text-[1rem] font-medium text-ink">{t('nosotros.rol')}</p>
             <div className="mt-6 flex flex-wrap gap-2">
               {REDES_DEL_FUNDADOR.map((r) => (
                 <a
@@ -87,7 +87,7 @@ export default function Nosotros() {
             {parrafos.map((k, i) => (
               <p
                 key={k}
-                className={i === 0 ? 'max-w-2xl text-[1.25rem] font-medium leading-[1.55] text-ink md:text-[1.375rem]' : 'max-w-2xl text-[1.0625rem] leading-[1.7] text-ink-2'}
+                className={i === 0 ? 'max-w-2xl text-[1.125rem] font-medium leading-[1.6] text-ink' : 'max-w-2xl text-[1rem] leading-[1.7] text-ink-2'}
               >
                 {t(k)}
               </p>

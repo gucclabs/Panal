@@ -35,7 +35,7 @@ export const ESTADOS: Record<EstadoVisual, AspectoDeEstado> = {
   /** Espera a que la otra parte lo acepte. */
   pendiente: { color: '#D3AC72', Icono: Clock, pieza: 'garantia' },
   /** Aceptado y haciéndose. */
-  enCurso: { color: '#F0A52F', Icono: Zap, pieza: 'agente' },
+  enCurso: { color: '#E29A2E', Icono: Zap, pieza: 'agente' },
   /** Entregado: toca revisarlo. */
   entregado: { color: '#FFC53A', Icono: PackageCheck, pieza: 'entrega' },
   /** Aprobado y cobrado. */

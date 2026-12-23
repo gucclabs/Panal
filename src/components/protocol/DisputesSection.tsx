@@ -17,8 +17,8 @@ const REDUCED = () =>
 /** De la disputa al reparto. Los colores son los de los estados: teja, y blanco cuando ya se cobró. */
 const DISPUTE_STEPS = [
   { n: 1, title: 'disputes.1.title', text: 'disputes.1.text', pieza: 'disputa', color: '#EE8E67' },
-  { n: 2, title: 'disputes.2.title', text: 'disputes.2.text', pieza: 'revision', color: '#FFC53A' },
-  { n: 3, title: 'disputes.3.title', text: 'disputes.3.text', pieza: 'moneda', color: '#F0A52F' },
+  { n: 2, title: 'disputes.2.title', text: 'disputes.2.text', pieza: 'revision', color: '#E29A2E' },
+  { n: 3, title: 'disputes.3.title', text: 'disputes.3.text', pieza: 'moneda', color: '#E29A2E' },
   { n: 4, title: 'disputes.4.title', text: 'disputes.4.text', pieza: 'pago', color: '#F4EFE6' },
 ] as const;
 
@@ -71,10 +71,10 @@ export default function DisputesSection() {
                   <Pieza nombre={step.pieza} ancho={140} anchoMovil={80} className="w-20 lg:w-[8.25rem]" />
                 </div>
                 <div className="min-w-0 flex-1 p-5">
-                  <h3 className="titulo-ficha text-[1.25rem]">
+                  <h3 className="titulo-ficha text-[1.125rem]">
                     {step.n}. {t(step.title)}
                   </h3>
-                  <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink">{t(step.text)}</p>
+                  <p className="texto-ficha mt-1.5 text-ink">{t(step.text)}</p>
                 </div>
               </div>
               {i < DISPUTE_STEPS.length - 1 && (
@@ -89,7 +89,7 @@ export default function DisputesSection() {
         <Reveal className="mt-10">
           <div className="flex max-w-3xl items-center gap-4">
             <Pieza nombre="agente" ancho={80} className="w-16 shrink-0" />
-            <p className="text-[1rem] leading-[1.6] text-ink-2">
+            <p className="texto-ficha text-ink-2">
               {t('disputes.note')}
             </p>
           </div>

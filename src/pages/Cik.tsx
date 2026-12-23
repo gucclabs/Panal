@@ -84,18 +84,20 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
   return (
     <section className="con-ambiente relative overflow-hidden pb-16 md:pb-24">
       <Ambiente pieza="revision" />
-      <div className="container-hive relative pt-8 md:pt-16">
-        <p className="rotulo">{t('cik.hero.eyebrow')}</p>
-        <h1 className="display-l mt-5 max-w-[14ch] md:text-[clamp(3rem,6vw,4.5rem)]">
-          {frase(t('cik.hero.title1'), t('cik.hero.title2'))}
-        </h1>
-        <p className="bajada mt-5 max-w-xl">{t('cik.hero.sub')}</p>
+      <div className="container-hive relative">
+        <div className="alto-de-la-pieza pb-10 pt-8 md:pb-14 md:pt-16">
+          <p className="rotulo">{t('cik.hero.eyebrow')}</p>
+          <h1 className="display-xl mt-5 max-w-[16ch]">
+            {frase(t('cik.hero.title1'), t('cik.hero.title2'))}
+          </h1>
+          <p className="bajada mt-5 max-w-xl">{t('cik.hero.sub')}</p>
+        </div>
 
-        <dl className="mt-10 grid grid-cols-2 gap-3 md:mt-14 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {cifras.map((c) => (
             <Losa key={c.etiqueta} pieza={c.pieza} anchoPieza={112} anchoPiezaMovil={76} clasePieza="md:w-28" className="max-[399px]:p-4 md:p-6" pie={<dt><NombreDeCifra>{c.etiqueta}</NombreDeCifra></dt>}>
               <dd>
-                <Cifra className="[--talla:clamp(1.5rem,3vw,2.5rem)]">{c.valor}</Cifra>
+                <Cifra className="[--talla:clamp(1.375rem,2.2vw,1.875rem)]">{c.valor}</Cifra>
               </dd>
             </Losa>
           ))}

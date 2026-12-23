@@ -67,7 +67,7 @@ export default function FaqSection() {
               <AccordionPrimitive.Item key={item.q} value={`faq-${i}`}>
                 <AccordionPrimitive.Header className="flex">
                   <AccordionPrimitive.Trigger className="group flex flex-1 items-center justify-between gap-4 py-5 text-start">
-                    <span className="titulo-ficha min-w-0 md:text-[1.25rem]">{t(item.q)}</span>
+                    <span className="titulo-ficha min-w-0 md:text-[1.125rem]">{t(item.q)}</span>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-grafito text-ink transition-colors duration-300 group-data-[state=open]:bg-honey group-data-[state=open]:text-[#17130E]">
                       <Plus
                         size={19}
@@ -79,7 +79,7 @@ export default function FaqSection() {
                   </AccordionPrimitive.Trigger>
                 </AccordionPrimitive.Header>
                 <AccordionPrimitive.Content className="overflow-hidden data-[state=closed]:animate-[accordion-up_0.3s_ease-out] data-[state=open]:animate-[accordion-down_0.3s_ease-out]">
-                  <p className="pb-6 pe-12 text-[1rem] leading-[1.65] text-ink">{t(item.a)}</p>
+                  <p className="pb-6 pe-12 text-[0.9375rem] leading-[1.65] text-ink">{t(item.a)}</p>
                 </AccordionPrimitive.Content>
               </AccordionPrimitive.Item>
             ))}

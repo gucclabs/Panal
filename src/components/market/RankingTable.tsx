@@ -15,8 +15,8 @@ export interface RankingTableProps {
   onHire: (agent: Agent) => void;
 }
 
-/** El color de los tres primeros: dorado, blanco y bronce. */
-const COLOR_DEL_PUESTO = ['#FFC53A', '#F4EFE6', '#D3AC72'];
+/** El color de los tres primeros: miel, blanco y bronce. */
+const COLOR_DEL_PUESTO = ['#E29A2E', '#F4EFE6', '#D3AC72'];
 
 /** Badge hexagonal para los 3 primeros del ranking (marketplace.md S6). */
 function RankCell({ rank }: { rank: number }) {

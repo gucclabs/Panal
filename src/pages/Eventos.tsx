@@ -66,7 +66,7 @@ export default function Eventos() {
           className="max-w-3xl"
         >
           <p className="rotulo">{t('eventos.eyebrow')}</p>
-          <h1 className="display-l mt-5 max-w-[14ch] md:text-[clamp(3rem,6vw,4.75rem)]">
+          <h1 className="display-xl mt-5 max-w-[16ch]">
             {frase(t('eventos.title'), t('eventos.titleEm'))}
           </h1>
           <p className="bajada mt-5 max-w-xl">{t('eventos.lead')}</p>
@@ -153,7 +153,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
             <li key={i} className="tarjeta flex items-center gap-4 p-5 md:flex-col md:items-stretch md:justify-between md:gap-6 md:p-6">
               <div className="min-w-0 flex-1 md:flex-none">
                 <Numero n={i + 1} tamano={44} />
-                <p className="mt-3.5 text-[1.0625rem] font-medium leading-[1.45] text-ink">{p.texto}</p>
+                <p className="texto-ficha mt-3.5 font-medium text-ink">{p.texto}</p>
               </div>
               <Pieza nombre={p.pieza} ancho={160} anchoMovil={104} className="w-[6.5rem] shrink-0 md:w-40 md:self-end" />
             </li>

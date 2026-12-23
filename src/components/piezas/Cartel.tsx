@@ -3,7 +3,7 @@ import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { cn } from '@/lib/utils';
 
 /**
- * Un cartel: un bloque entero con una frase grande en dorado, sus botones y su
+ * Un cartel: un bloque entero con una frase grande en miel, sus botones y su
  * dibujo, sobre las celdas del panal. Con él se cierran las páginas y se pide la
  * wallet: una sola cosa que hacer, imposible de pasar por alto.
  */
@@ -36,7 +36,7 @@ export default function Cartel({
       )}
     >
       <div className="min-w-0">
-        <Titulo className="display-l max-w-[15ch] max-[379px]:text-[1.875rem] sm:max-md:text-[2.125rem]">{titulo}</Titulo>
+        <Titulo className="display-l max-w-[18ch]">{titulo}</Titulo>
         {texto && <p className="bajada mt-4 max-w-md">{texto}</p>}
         {children && <div className="mt-7 flex flex-wrap gap-3 md:mt-8">{children}</div>}
         {nota && <p className="mt-5 max-w-md text-[0.8125rem] leading-relaxed text-ink-2">{nota}</p>}

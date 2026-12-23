@@ -39,9 +39,9 @@ interface RealBadge {
 
 /** El color del borde y del dibujo de cada una; por dentro van todas oscuras. */
 const TONOS: Record<BadgeTone, string> = {
-  honey: '#F0A52F',
+  honey: '#E29A2E',
   olive: '#F4EFE6',
-  ink: '#FFC53A',
+  ink: '#E29A2E',
   terra: '#EE8E67',
 };
 
@@ -177,7 +177,7 @@ export default function ReputationSection() {
         {/* Desglose real (col 5) */}
         <div className="md:col-span-5">
           <div className="flex items-end gap-4">
-            <span className="stat-number text-[3.5rem]">
+            <span className="stat-number text-[2.5rem]">
               {rating !== null ? formatRating(rating) : '—'}
             </span>
             <div className="pb-2">

@@ -3,7 +3,7 @@ import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { cn } from '@/lib/utils';
 
 /**
- * Una cifra (o un dato) en su losa: el número grande en dorado, su nombre en
+ * Una cifra (o un dato) en su losa: el número grande en miel, su nombre en
  * blanco y, en la esquina, el dibujo de lo que cuenta. La usan la portada, la
  * ficha de un agente, el panel y En vivo, para que una cifra se lea igual en
  * todas. Todas del mismo oscuro que las demás tarjetas.
@@ -27,7 +27,8 @@ export default function Losa({
   anchoPiezaMovil?: number;
   clasePieza?: string;
   /** Lo que va al lado del dibujo: el nombre de la cifra, un botón, una flecha.
-   * Si no caben los dos en la misma línea, el dibujo baja a la siguiente. */
+   * Si no caben los dos en la misma línea —contando la palabra más larga, que no
+   * se parte—, el dibujo baja a la siguiente. */
   pie?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -37,7 +38,7 @@ export default function Losa({
       {children}
       {(pie || pieza) && (
         <div className="flex flex-1 flex-wrap items-end justify-end gap-x-3 gap-y-3 pt-2">
-          {pie && <div className="me-auto min-w-0 flex-[1_1_6.5rem] self-start">{pie}</div>}
+          {pie && <div className="me-auto min-w-min flex-[1_1_6.5rem] self-start">{pie}</div>}
           {pieza && (
             <Pieza
               nombre={pieza}

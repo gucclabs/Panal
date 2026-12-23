@@ -71,7 +71,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
       {/* Lo que cuesta, en grande: lo primero que se ve de la ficha. */}
       <div className="border-b-2 border-line p-6 lg:max-xl:p-5">
         <p className="text-[0.9375rem] font-medium text-ink">{t('filters.pricePerTask')}</p>
-        <Cifra className="mt-1.5 [--talla:3.5rem] lg:max-xl:[--talla:2.75rem]" unidad={simboloDe(agent)}>
+        <Cifra className="mt-1.5 [--talla:2.5rem] lg:max-xl:[--talla:2.125rem]" unidad={simboloDe(agent)}>
           {formatMon(agent.pricePerTask)}
         </Cifra>
         {isOnchainAgent(agent) && (
@@ -156,7 +156,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
             aria-pressed={saved}
             className={cn(
               'btn btn-s flex-1',
-              saved ? 'btn-oro' : 'btn-linea',
+              saved ? 'btn-miel' : 'btn-linea',
             )}
           >
             <Bookmark size={14} className={cn(saved && 'fill-current')} aria-hidden />
@@ -216,7 +216,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
           {/* El precio, y debajo lo que vale: en una sola línea empujaba el botón fuera de la pantalla. */}
           <div className="min-w-0">
             <p className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className="font-display text-[1.5rem] font-bold leading-none tracking-[-0.04em] text-ink">{formatMon(agent.pricePerTask)}</span>
+              <span className="font-display text-[1.25rem] font-bold leading-none tracking-[-0.02em] text-ink">{formatMon(agent.pricePerTask)}</span>
               <span className="text-[0.75rem] text-ink-3">
                 {t(simboloDe(agent) !== 'MON' ? 'common.tokenTask' : 'common.monTask', { symbol: simboloDe(agent) })}
               </span>

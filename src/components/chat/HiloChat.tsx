@@ -345,7 +345,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         {entradas.length === 0 && (
           <div className="mx-auto flex max-w-md flex-col items-center py-8 text-center md:py-14">
             <Pieza nombre="chat" ancho={190} className="w-36 md:w-48" />
-            <p className="titulo-ficha mt-5 text-balance text-[1.25rem] md:text-[1.5rem]">
+            <p className="titulo-ficha mt-5 text-balance text-[1.125rem] md:text-[1.25rem]">
               {t('chat.empty', { name: nombre })}
             </p>
           </div>
@@ -365,7 +365,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
             <div
               key={claveDeEntrada(e)}
               className={cn(
-                'w-fit max-w-[86%] rounded-[22px] px-[1.125rem] py-3.5 text-[1rem] leading-[1.55] md:max-w-[78%]',
+                'w-fit max-w-[86%] rounded-[22px] px-[1.125rem] py-3 text-[0.9375rem] leading-[1.55] md:max-w-[78%]',
                 e.mensaje.de === 'yo'
                   ? 'ms-auto rounded-ee-[6px] border-e-[4px] border-honey bg-[#3A3022] text-ink'
                   : 'me-auto rounded-es-[6px] bg-[#272219] text-ink',
@@ -384,7 +384,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                           onClick={() => void bajar(a)}
                           disabled={bajando !== null}
                           aria-label={t('chat.files.download', { name: a.name })}
-                          className="btn btn-s btn-oro max-w-full"
+                          className="btn btn-s btn-miel max-w-full"
                         >
                           {bajando === a.hash ? (
                             <Loader2 size={15} className="animate-spin" aria-hidden />

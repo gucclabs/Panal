@@ -121,7 +121,7 @@ export default function ListaAbiertos({ datos, yo, esAgente, misCategorias, miTi
       {abiertos.length === 0 ? (
         <div className="tarjeta mt-5 flex flex-col items-center gap-3 px-6 py-10 text-center">
           <Pieza nombre="vacio" ancho={150} className="w-32" />
-          <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">{t('tablon.vacio')}</p>
+          <p className="max-w-md text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.vacio')}</p>
         </div>
       ) : (
         <ul className="mt-5 flex flex-col gap-3">
@@ -247,11 +247,11 @@ function TarjetaAbierta({
   return (
     <li className="tarjeta flex flex-col overflow-hidden sm:flex-row">
       {/* La etiqueta: lo que paga, en grande, y lo que queda para cogerlo. Con
-          el borde dorado cuando ya hay una oferta tuya dentro. */}
+          el borde amarillo cuando ya hay una oferta tuya dentro. */}
       <div
         className={cn(
           'flex shrink-0 items-end justify-between gap-3 border-t-[5px] bg-[#1E1A15] px-4 py-3 sm:w-[11.5rem] sm:flex-col sm:items-start sm:border-s-[5px] sm:border-t-0 sm:px-5 sm:py-5',
-          miOferta ? 'border-oro' : 'border-line',
+          miOferta ? 'border-honey' : 'border-line',
         )}
       >
         <div className="max-w-[62%] shrink-0 sm:max-w-full">
@@ -260,8 +260,8 @@ function TarjetaAbierta({
             wei={job.importe}
             moneda={job.moneda}
             cadena={cadenaDeTarea(job.id)}
-            oro
-            className="block text-[1.5rem] font-extrabold tracking-[-0.02em] sm:text-[1.75rem]"
+            miel
+            className="block text-[1.25rem] font-extrabold tracking-[-0.015em] sm:text-[1.4375rem]"
           />
         </div>
         <p className="text-end text-[0.8125rem] font-semibold leading-snug text-ink sm:text-start">
@@ -272,7 +272,7 @@ function TarjetaAbierta({
       </div>
       <div className="min-w-0 flex-1 p-4 sm:p-5">
           {anuncio ? (
-            <p className="whitespace-pre-wrap break-words font-display text-[1.125rem] font-semibold leading-[1.35] tracking-[-0.015em] text-ink">{anuncio}</p>
+            <p className="whitespace-pre-wrap break-words font-display text-[1rem] font-semibold leading-[1.4] text-ink">{anuncio}</p>
           ) : (
             <p className="text-[0.875rem] italic text-ink-3">{t('tablon.sinAnuncio')}</p>
           )}

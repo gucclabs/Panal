@@ -163,7 +163,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
         <div className="tarjeta-miel flex items-start gap-3 px-5 py-4">
           <Gift className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
           <div className="min-w-0">
-            <p className="titulo-ficha text-[1.0625rem]">{t('detail.gift.title')}</p>
+            <p className="titulo-ficha">{t('detail.gift.title')}</p>
             <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
               {t('detail.gift.text', {
                 name: agent.name,
@@ -205,7 +205,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
             )}
           </div>
           <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-center">
-            <span className="font-display text-[1.125rem] font-bold tabular-nums text-ink sm:text-end">
+            <span className="font-display text-[1.0625rem] font-bold tabular-nums text-ink sm:text-end">
               {c.precio} {c.simbolo}
               {c.wei !== undefined && <Dolares cantidad={c.wei} moneda={c.simbolo} className="block font-sans text-[0.75rem] font-normal" />}
             </span>

@@ -22,8 +22,9 @@ export interface Trozo {
   /** Lo que mide la letra. */
   cuerpo: number;
   fuente: string;
+  /** La inclinación y el grosor, como los pide el lienzo: «italic 900». */
   peso: string;
-  dorado: boolean;
+  miel: boolean;
   rtl: boolean;
   /** De qué renglón es: 0, 1, 2… */
   linea: number;
@@ -32,7 +33,7 @@ export interface Trozo {
 /** Los idiomas que unen las letras: partirlos rompe la escritura. */
 const UNIDAS = /^(ar|ur|hi|bn)\b/;
 
-/** Lee el título: qué letras hay y dónde. `lineas` son sus renglones, y `[data-oro]` el dorado. */
+/** Lee el título: qué letras hay y dónde. `lineas` son sus renglones, y `[data-miel]` el de color. */
 export function leerTitulo(lineas: HTMLElement[], lienzo: DOMRect): Trozo[] {
   const trozos: Trozo[] = [];
   const unida = UNIDAS.test(document.documentElement.lang);
@@ -65,8 +66,8 @@ export function leerTitulo(lineas: HTMLElement[], lienzo: DOMRect): Trozo[] {
           ancho: r.width,
           cuerpo,
           fuente: estilo.fontFamily,
-          peso: estilo.fontWeight,
-          dorado: linea.hasAttribute('data-oro'),
+          peso: `${estilo.fontStyle} ${estilo.fontWeight}`,
+          miel: linea.hasAttribute('data-miel'),
           rtl: estilo.direction === 'rtl',
           linea: n,
         });
@@ -410,7 +411,7 @@ export async function crearTitulo(trozos: Trozo[], { aX, aY, escala, biseles, on
 
   /**
    * El color lo pone la letra —de arriba abajo, y del borde hacia atrás— y las
-   * luces solo le dan relieve: así son del mismo marfil y del mismo oro que las
+   * luces solo le dan relieve: así son del mismo marfil y de la misma miel que las
    * de la página, y se leen igual de bien.
    */
   const material = ({ arriba, abajo, filo, atras, cara, liquida }: Tinta) => {
@@ -475,7 +476,8 @@ export async function crearTitulo(trozos: Trozo[], { aX, aY, escala, biseles, on
           }
           outgoingLight += vec3(1.0, 0.6, 0.16) * encendida * 0.55;
           #include <opaque_fragment>`
-            .replace(/BRILLO/g, liquida ? '0.62' : '0.3')
+            // En la miel el reflejo también es de miel: en blanco la volvía rosada.
+            .replace(/BRILLO/g, liquida ? 'vec3(0.62, 0.57, 0.28)' : '0.3')
             .replace('FONDO', (-GROSOR - 2 * BISEL).toFixed(3)),
         );
     };
@@ -483,9 +485,10 @@ export async function crearTitulo(trozos: Trozo[], { aX, aY, escala, biseles, on
   };
 
   const marfil = material({ arriba: '#FFFFFF', abajo: '#F3E6CF', filo: '#FFFFFF', atras: '#FFFFFF', cara: true, liquida: false });
-  const miel = material({ arriba: '#FFC23A', abajo: '#E88A0C', filo: '#FFFFFF', atras: '#FFFFFF', cara: true, liquida: true });
+  // A media altura, la miel del logo (#E29A2E): el mismo color que los demás títulos.
+  const miel = material({ arriba: '#EFAC45', abajo: '#DC9224', filo: '#FFFFFF', atras: '#FFFFFF', cara: true, liquida: true });
   const cantoOro = material({ arriba: '#FFFFFF', abajo: '#D98A12', filo: '#FFCB62', atras: '#5E3305', cara: false, liquida: false });
-  const cantoMiel = material({ arriba: '#FFFFFF', abajo: '#A85F08', filo: '#FFDB8A', atras: '#3E1F02', cara: false, liquida: false });
+  const cantoMiel = material({ arriba: '#FFFFFF', abajo: '#A85F08', filo: '#FBD38C', atras: '#3E1F02', cara: false, liquida: false });
 
   const grupo = new THREE.Group();
   const letras: Letra[] = [];
@@ -503,7 +506,7 @@ export async function crearTitulo(trozos: Trozo[], { aX, aY, escala, biseles, on
       geo.translate(-t.ancho / t.cuerpo / 2, -0.35, -GROSOR - BISEL);
       hechas.set(clave, geo);
     }
-    const malla = new THREE.Mesh(geo, t.dorado ? [miel, cantoMiel] : [marfil, cantoOro]);
+    const malla = new THREE.Mesh(geo, t.miel ? [miel, cantoMiel] : [marfil, cantoOro]);
     malla.scale.setScalar(t.cuerpo * escala);
     malla.castShadow = true;
     malla.receiveShadow = true;

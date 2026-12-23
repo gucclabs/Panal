@@ -131,7 +131,7 @@ function Hero() {
           </p>
           <h1 ref={tituloRef} className="titular-portada">
             <span className="hero-h1-line block">{t('home.hero.title1')}</span>
-            <span className="hero-h1-line block" data-oro="">{t('home.hero.title2')}</span>
+            <span className="hero-h1-line block" data-miel="">{t('home.hero.title2')}</span>
             <span className="hero-h1-line block">{t('home.hero.title3')}</span>
           </h1>
           <p className="hero-sub max-w-xl text-ink-2">
@@ -150,7 +150,7 @@ function Hero() {
             <Magnetic>
               <Link
                 to="/en-vivo"
-                className="btn btn-l btn-oro"
+                className="btn btn-l btn-miel"
               >
                 <LiveDot variant="tinta" />
                 {t('home.hero.ctaLive')}
@@ -461,10 +461,10 @@ function CaminoSection() {
                 className="w-24 shrink-0 lg:mx-auto lg:w-full lg:max-w-[10rem]"
               />
               <div className="min-w-0">
-                <h3 className="titulo-ficha text-[1.25rem] lg:max-xl:text-[1.0625rem]">
+                <h3 className="titulo-ficha text-[1.125rem] lg:max-xl:text-[1.0625rem]">
                   {i + 1}. {t(`protocol.lifecycle.${p.n}.title`)}
                 </h3>
-                <p className="mt-1.5 text-[0.9375rem] leading-[1.55] text-ink">{t(`protocol.lifecycle.${p.n}.text`)}</p>
+                <p className="texto-ficha mt-1.5 text-ink">{t(`protocol.lifecycle.${p.n}.text`)}</p>
               </div>
             </motion.li>
           ))}
@@ -480,8 +480,8 @@ function CaminoSection() {
                 className="tarjeta tarjeta-viva group flex min-h-[8.5rem] items-center gap-4 p-5 md:flex-col-reverse md:items-stretch md:justify-end md:gap-5 md:p-6"
               >
                 <span className="min-w-0 flex-1 md:flex-none">
-                  <span className="titulo-ficha block text-[1.3125rem]">{t(`home.camino.${p.clave}.title`)}</span>
-                  <span className="mt-1 block text-[0.9375rem] leading-snug text-ink">{t(`home.camino.${p.clave}.text`)}</span>
+                  <span className="titulo-ficha block text-[1.125rem]">{t(`home.camino.${p.clave}.title`)}</span>
+                  <span className="texto-ficha mt-1 block text-ink">{t(`home.camino.${p.clave}.text`)}</span>
                 </span>
                 <Pieza
                   nombre={p.pieza}
@@ -517,8 +517,7 @@ function ProblemSection() {
           <p className="rotulo">
             {t('home.problem.eyebrow')}
           </p>
-          {/* «desconhecido» no cabía en la columna a 1024 px. */}
-          <h2 className="display-l mt-5 lg:max-xl:text-[4.7vw]">
+          <h2 className="display-l mt-5">
             <WordReveal>
               {frase(t('home.problem.title'), t('home.problem.titleEm'))}
             </WordReveal>
@@ -552,7 +551,7 @@ function ProblemSection() {
                   </motion.span>
                   <h3 className="display-m min-w-0">{t(p.title)}</h3>
                 </div>
-                <p className="mt-2.5 text-[1rem] leading-[1.55] text-ink">{t(p.text)}</p>
+                <p className="texto-ficha mt-2 text-ink">{t(p.text)}</p>
               </motion.div>
             ))}
           </div>
@@ -689,14 +688,14 @@ function FeaturesSection() {
                   )}
                 />
                 <div className={cn('min-w-0 flex-1 flex-col', f.grande ? 'flex lg:self-stretch' : 'max-sm:contents sm:flex')}>
-                  <h3 className={f.grande ? 'titulo-seccion mt-3 lg:mt-0 lg:max-xl:text-[1.5rem] xl:text-[2.125rem]' : 'display-m text-[1.375rem] max-[380px]:text-[1.1875rem] max-sm:col-start-1 max-sm:row-start-1 sm:mt-3'}>
+                  <h3 className={f.grande ? 'titulo-seccion mt-3 lg:mt-0 xl:text-[1.625rem]' : 'display-m text-[1.1875rem] max-[380px]:text-[1.0625rem] max-sm:col-start-1 max-sm:row-start-1 sm:mt-3'}>
                     {t(`home.features.${f.key}.title`)}
                   </h3>
-                  <p className="col-span-2 mt-2.5 flex-1 text-[1rem] leading-[1.55] text-ink">{t(`home.features.${f.key}.text`)}</p>
+                  <p className="texto-ficha col-span-2 mt-2 flex-1 text-ink">{t(`home.features.${f.key}.text`)}</p>
                   <div className="col-span-2 mt-4 flex items-end justify-between gap-3 sm:mt-5 sm:min-h-[2.25rem]">
                     {f.vivo ? (
                       <span className="flex items-end gap-3">
-                        <span className={cn('stat-number tabular-nums', f.grande ? 'text-[3.25rem]' : 'text-[2.25rem]')}>
+                        <span className={cn('stat-number tabular-nums', f.grande ? 'text-[2.5rem]' : 'text-[1.75rem]')}>
                           {valor === null ? '—' : fmt.format(valor)}
                         </span>
                         <span className="max-w-[9rem] pb-1.5 text-[0.8125rem] font-medium leading-tight text-ink">{t(`home.features.${f.key}.live`)}</span>
@@ -727,7 +726,7 @@ function ProtocolSection() {
       <div className="container-hive relative grid gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="flex flex-col items-start lg:col-span-4">
           <p className="rotulo">{t('home.protocol.eyebrow')}</p>
-          <h2 className="display-l mt-5 text-balance lg:text-[2.875rem] xl:text-[3.125rem]">
+          <h2 className="display-l mt-5 text-balance">
             <WordReveal>
               {frase(t('home.protocol.title'), t('home.protocol.titleEm'))}
             </WordReveal>
@@ -832,7 +831,7 @@ function LiveSection() {
                     </div>
                     <div className="min-w-0 flex-1 px-4 py-3">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="font-display text-[1.0625rem] font-bold leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
+                        <p className="font-display text-[1rem] font-bold leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
                         {typeof ev.amount === 'number' && (
                           <p className="shrink-0 text-[0.875rem] font-semibold tabular-nums text-ink">{formatMon(ev.amount, 5)} {currencySymbol(ev.currency)}</p>
                         )}
@@ -1008,7 +1007,7 @@ function SplitSection() {
             <Pieza nombre="agente" ancho={256} anchoMovil={168} className="w-[45%] max-w-[10.5rem] shrink-0 md:max-w-[13rem] lg:max-w-64" />
           </div>
           <div className="flex flex-1 flex-col gap-4 p-6 pt-4 sm:p-7 sm:pt-4 lg:p-9 lg:pt-5">
-            <h3 className="display-l text-[clamp(1.875rem,1.2rem+2.4vw,2.75rem)] md:max-lg:text-[1.9375rem]">{t('home.split.devTitle')}</h3>
+            <h3 className="display-l text-[clamp(1.5rem,1.2rem+1.2vw,2.0625rem)]">{t('home.split.devTitle')}</h3>
             <p className="bajada max-w-lg">{t('home.split.devText')}</p>
             <ol className="flex flex-col gap-2.5">
               {[
@@ -1026,7 +1025,7 @@ function SplitSection() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.3 + i * 0.08 }}
-                  className="flex items-center gap-3 text-[1rem] text-ink"
+                  className="flex items-center gap-3 text-[0.9375rem] text-ink"
                 >
                   <Numero n={i + 1} tamano={30} />
                   {s}
@@ -1061,7 +1060,7 @@ function SplitSection() {
             <Pieza nombre="persona" ancho={256} anchoMovil={168} className="w-[45%] max-w-[10.5rem] shrink-0 md:max-w-[13rem] lg:max-w-64" />
           </div>
           <div className="flex flex-1 flex-col gap-4 p-6 pt-4 sm:p-7 sm:pt-4 lg:p-9 lg:pt-5">
-            <h3 className="display-l text-[clamp(1.875rem,1.2rem+2.4vw,2.75rem)] md:max-lg:text-[1.9375rem]">{t('home.split.humTitle')}</h3>
+            <h3 className="display-l text-[clamp(1.5rem,1.2rem+1.2vw,2.0625rem)]">{t('home.split.humTitle')}</h3>
             <p className="bajada max-w-lg">{t('home.split.humText')}</p>
             <ul className="flex flex-col gap-3">
               {[t('home.split.humPoint1'), t('home.split.humPoint2'), t('home.split.humPoint3')].map((s, i) => (
@@ -1129,7 +1128,7 @@ function AndroidSection() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.2 + i * 0.09 }}
-                className="con-icono gap-3 text-[1rem] leading-[1.5] text-ink"
+                className="con-icono gap-3 text-[0.9375rem] leading-[1.5] text-ink"
               >
                 <Icono size={19} className="text-honey" strokeWidth={2.2} />
                 {text}
@@ -1256,15 +1255,15 @@ function MonadSection() {
                 row.highlight ? 'tarjeta-miel py-6' : 'tarjeta',
               )}
             >
-              <span className={cn('font-display text-[1.125rem] font-bold tracking-[-0.02em]', row.highlight ? 'letra-oro text-[1.375rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
-              <span className="text-[1rem] font-medium tabular-nums text-ink-2">{row.fee}</span>
-              <span className="text-[1rem] font-medium tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
-              <span className="text-[1rem] font-medium tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
+              <span className={cn('font-display text-[1rem] font-bold', row.highlight ? 'text-honey text-[1.125rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
+              <span className="text-[0.9375rem] font-medium tabular-nums text-ink-2">{row.fee}</span>
+              <span className="text-[0.9375rem] font-medium tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
+              <span className="text-[0.9375rem] font-medium tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>
               <span className="con-icono gap-2 text-[0.875rem] font-medium">
                 {row.microtask === 'si' && (
                   <>
-                    <Check size={18} className={row.highlight ? 'text-oro' : 'text-olive'} strokeWidth={3.4} />
-                    <span className={cn('font-bold', row.highlight ? 'text-oro' : 'text-olive')}>{t(row.microtaskLabel)}</span>
+                    <Check size={18} className={row.highlight ? 'text-honey' : 'text-olive'} strokeWidth={3.4} />
+                    <span className={cn('font-bold', row.highlight ? 'text-honey' : 'text-olive')}>{t(row.microtaskLabel)}</span>
                   </>
                 )}
                 {row.microtask === 'no' && (
@@ -1288,12 +1287,12 @@ function MonadSection() {
             <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_PRINCIPAL} />
               <p className="display-m mt-4">{t('home.monad.redPrincipal')}</p>
-              <p className="mt-1.5 text-[1rem] leading-[1.55] text-ink">{t('home.monad.redPrincipalTexto')}</p>
+              <p className="texto-ficha mt-1.5 text-ink">{t('home.monad.redPrincipalTexto')}</p>
             </div>
             <div className="tarjeta p-6">
               <InsigniaDeCadena cadena={CADENA_BASE} />
               <p className="display-m mt-4">{t('home.monad.redSegunda')}</p>
-              <p className="mt-1.5 text-[1rem] leading-[1.55] text-ink">{t('home.monad.redSegundaTexto')}</p>
+              <p className="texto-ficha mt-1.5 text-ink">{t('home.monad.redSegundaTexto')}</p>
             </div>
           </Reveal>
         )}
@@ -1364,7 +1363,7 @@ function RoadmapSection() {
                 </div>
                 <div className="mt-auto pt-5">
                   <p className="text-[0.8125rem] font-medium text-ink-2">{phase.quarter}</p>
-                  <h3 className="titulo-ficha text-[1.25rem] lg:max-xl:text-[1.125rem]">{t(phase.title)}</h3>
+                  <h3 className="titulo-ficha text-[1.125rem] lg:max-xl:text-[1.0625rem]">{t(phase.title)}</h3>
                   <p className="mt-1.5 text-[0.875rem] leading-[1.45] text-ink">{t(phase.text)}</p>
                 </div>
               </motion.div>
@@ -1410,7 +1409,7 @@ function FinalCta() {
           <Magnetic>
             <Link
               to="/protocolo"
-              className="btn btn-l btn-oro"
+              className="btn btn-l btn-miel"
             >
               {t('home.cta.readProtocol')}
             </Link>

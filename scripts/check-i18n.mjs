@@ -21,6 +21,9 @@
  *      rompe el build: rompe la interpolación en tiempo de render, que es peor.
  *   3. Ninguna cadena vacía donde la referencia tiene texto. (Una vacía en TODOS
  *      los idiomas es deliberada y se acepta.)
+ *
+ * Y una de la portada en chino: que la letra de su título, que index.html pide
+ * con los caracteres contados, los traiga todos.
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
@@ -98,6 +101,15 @@ for (const lang of langs) {
   } else {
     console.log(`✓ ${lang}  ${refKeys.length} claves`);
   }
+}
+
+// Un carácter que no esté en ese `&text=` saldría con otra letra, sin avisar.
+const pedidos = decodeURIComponent(readFileSync('index.html', 'utf8').match(/Noto\+Serif\+SC[^"]*&text=([^&"]+)/)?.[1] ?? '');
+const titulo = ['title1', 'title2', 'title3'].map((k) => flat.zh?.[`home.hero.${k}`] ?? '').join('');
+const sinLetra = [...new Set(titulo)].filter((c) => !pedidos.includes(c));
+if (sinLetra.length) {
+  failed += 1;
+  console.error(`✖ zh  la portada usa «${sinLetra.join('')}» y su letra no los trae: añádelos al &text= de index.html`);
 }
 
 console.log('');

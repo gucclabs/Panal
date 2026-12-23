@@ -118,7 +118,7 @@ export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: 
         {enMarcha.length === 0 ? (
           <div className="tarjeta mt-5 flex flex-col items-center gap-3 px-6 py-10 text-center">
             <Pieza nombre="vacio" ancho={150} className="w-32" />
-            <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">{t('tablon.mios.vacio')}</p>
+            <p className="max-w-md text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.mios.vacio')}</p>
           </div>
         ) : (
           <ul className="mt-5 flex flex-col gap-4">
@@ -483,7 +483,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
       <div className="min-w-0 flex-1 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className={cn('whitespace-pre-wrap break-words font-display text-[1.0625rem] font-semibold leading-[1.4] tracking-[-0.015em]', anuncio ? 'text-ink' : 'italic text-ink-3')}>
+            <p className={cn('whitespace-pre-wrap break-words font-display text-[1rem] font-semibold leading-[1.4]', anuncio ? 'text-ink' : 'italic text-ink-3')}>
               {anuncio ?? t('tablon.sinAnuncio')}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -503,7 +503,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
               <span className="text-[0.8125rem] text-ink-3">#{numeroVisible(job.id)}</span>
             </div>
           </div>
-          <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.375rem] font-bold leading-none tracking-[-0.035em]" />
+          <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.1875rem] font-bold leading-none tracking-[-0.015em]" />
         </div>
 
         {job.estado >= EstadoTablon.Asignado && job.estado <= EstadoTablon.Cerrado && job.agente !== '0x0000000000000000000000000000000000000000' && (

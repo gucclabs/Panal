@@ -87,7 +87,7 @@ export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoin
             fillOpacity={1}
             isAnimationActive
             animationDuration={900}
-            activeDot={{ r: 6, fill: '#FFC53A', stroke: '#17110A', strokeWidth: 3 }}
+            activeDot={{ r: 6, fill: TRAZO, stroke: '#17110A', strokeWidth: 3 }}
           />
         </AreaChart>
       </ResponsiveContainer>

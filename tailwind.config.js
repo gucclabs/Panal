@@ -24,9 +24,6 @@ module.exports = {
           deep: "#C98420",
           soft: "#352C1D",
         },
-        // El dorado, más brillante que el amarillo del logo: lo elegido, y el
-        // botón que acompaña al principal.
-        oro: { DEFAULT: "#FFC53A", 2: "#FFD468" },
         // El de las gráficas y los dibujos.
         marfil: "#F4EFE6",
         // La segunda opción: opaca, y se ve que es un botón.

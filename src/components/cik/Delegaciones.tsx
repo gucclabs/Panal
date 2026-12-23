@@ -174,11 +174,11 @@ export function ResultadoDelegacion({
       {razon && (
         <div className="mt-4 max-w-2xl">
           <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.porQue')}</p>
-          <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink-2">{razon}</p>
+          <p className="texto-ficha mt-1.5 text-ink-2">{razon}</p>
         </div>
       )}
 
-      <p className="mt-4 max-w-2xl text-[0.9375rem] font-medium leading-[1.6] text-ink">{consejo}</p>
+      <p className="texto-ficha mt-4 max-w-2xl font-medium text-ink">{consejo}</p>
 
       {d.delegado && (
         <dl className="mt-5 grid gap-x-6 gap-y-2 text-[0.875rem] sm:grid-cols-[auto_1fr]">
@@ -281,9 +281,9 @@ function ResultadoToken({
       </div>
       <div className="mt-4 max-w-2xl">
         <p className="text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-ink-3">{t('cik.delegacion.porQue')}</p>
-        <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink-2">{t('cik.delegacion.razon.token', { simbolo: nombre })}</p>
+        <p className="texto-ficha mt-1.5 text-ink-2">{t('cik.delegacion.razon.token', { simbolo: nombre })}</p>
       </div>
-      <p className="mt-4 max-w-2xl text-[0.9375rem] font-medium leading-[1.6] text-ink">{t('cik.delegacion.consejo.token')}</p>
+      <p className="texto-ficha mt-4 max-w-2xl font-medium text-ink">{t('cik.delegacion.consejo.token')}</p>
       {onAnalizar && (
         <button type="button" onClick={() => onAnalizar(direccion)} className={cn(BOTON_MIEL, 'mt-5 px-5 py-2.5')}>
           <ArrowUp size={15} aria-hidden />

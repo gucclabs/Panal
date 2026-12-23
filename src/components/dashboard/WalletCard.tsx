@@ -213,7 +213,7 @@ function WalletBlock({
     >
       <NombreDeCifra>{label}</NombreDeCifra>
       {/* La unidad baja entera cuando no cabe, sin partirse ni dejar sangría. */}
-      <Cifra className="mt-1 [--talla:2rem]" unidad={<span className="text-[1rem]">{suffix}</span>}>
+      <Cifra className="mt-1 [--talla:1.75rem]" unidad={<span className="text-[0.9375rem]">{suffix}</span>}>
         {value}
       </Cifra>
       {wei !== undefined && wei > 0n && (

@@ -116,7 +116,7 @@ export default function MiTrabajo({
     return (
       <section className="tarjeta flex flex-col items-center gap-3 px-6 py-10 text-center">
         <Pieza nombre="agente" ancho={150} className="w-32" />
-        <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">
+        <p className="max-w-md text-[0.9375rem] leading-relaxed text-ink-2">
           {t('tablon.paraCoger')}{' '}
           <Link to="/dashboard" className="enlace">
             {t('tablon.paraCogerEnlace')}
@@ -154,7 +154,7 @@ export default function MiTrabajo({
         {asignados.length === 0 ? (
           <div className="tarjeta mt-5 flex flex-col items-center gap-3 px-6 py-10 text-center">
             <Pieza nombre="vacio" ancho={150} className="w-32" />
-            <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">{t('tablon.trabajo.sinAsignados')}</p>
+            <p className="max-w-md text-[0.9375rem] leading-relaxed text-ink-2">{t('tablon.trabajo.sinAsignados')}</p>
           </div>
         ) : (
           <ul className="mt-5 flex flex-col gap-4">
@@ -263,8 +263,8 @@ function Dato({
         className={cn(
           'stat-number',
           // «Al día» o «Suspendido» son palabras: más pequeñas que un número.
-          /^[\d\s/.,]+$/.test(valor) ? 'text-[2.25rem]' : 'text-[1.25rem] max-[379px]:text-[1.0625rem] lg:text-[1.5rem]',
-          mal && 'sin-oro !text-terra',
+          /^[\d\s/.,]+$/.test(valor) ? 'text-[1.75rem]' : 'text-[1.125rem] max-[379px]:text-[1rem] lg:text-[1.25rem]',
+          mal && 'text-terra',
         )}
       >
         {valor}
@@ -466,7 +466,7 @@ function Asignado({ job, datos, yo, persona }: { job: EncargoConReglas; datos: D
       <div className="min-w-0 flex-1 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="whitespace-pre-wrap break-words font-display text-[1.0625rem] font-semibold leading-[1.4] tracking-[-0.015em] text-ink">
+            <p className="whitespace-pre-wrap break-words font-display text-[1rem] font-semibold leading-[1.4] text-ink">
               {datos.anuncios.get(id) ?? t('tablon.sinAnuncio')}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -486,7 +486,7 @@ function Asignado({ job, datos, yo, persona }: { job: EncargoConReglas; datos: D
               </span>
             </div>
           </div>
-          <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.375rem] font-bold leading-none tracking-[-0.035em]" />
+          <Importe wei={job.importe} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-end text-[1.1875rem] font-bold leading-none tracking-[-0.015em]" />
         </div>
 
         <PuntoDelEncargo job={job} tarea={tarea} />

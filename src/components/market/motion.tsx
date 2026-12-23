@@ -93,7 +93,7 @@ export function WordReveal({ segments, className, mode = 'words', delay = 0 }: W
          */
         <Fragment key={p.key}>
           <motion.span
-            className="palabra inline-block will-change-transform"
+            className="inline-block will-change-transform"
             variants={{
               hidden: { opacity: 0, y: mode === 'chars' ? 26 : 18, rotate: mode === 'chars' ? 4 : 0 },
               show: { opacity: 1, y: 0, rotate: 0, transition: { duration: mode === 'chars' ? 0.9 : 0.7, ease: EASE } },

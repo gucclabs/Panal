@@ -105,9 +105,9 @@ export default function Chats() {
               <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
             </div>
           ) : (
-            <div className="tarjeta flex max-w-3xl flex-col items-center gap-4 px-6 py-12 text-center">
+            <div className="tarjeta junto-a-la-pieza flex flex-col items-center gap-4 px-6 py-12 text-center">
               <Pieza nombre="vacio" ancho={170} className="w-36" />
-              <p className="max-w-sm text-[1rem] leading-relaxed text-ink-2">{t('chat.inbox.empty')}</p>
+              <p className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">{t('chat.inbox.empty')}</p>
               <Link
                 to="/mercado"
                 className="btn btn-miel"
@@ -117,7 +117,7 @@ export default function Chats() {
             </div>
           )
         ) : (
-          <ul className="flex max-w-3xl flex-col gap-2.5">
+          <ul className="junto-a-la-pieza flex flex-col gap-2.5">
             {conversaciones.map((c) => (
               <li key={c.agente}>
                 <Fila conversacion={c} nombre={c.nombre} ruta={c.ruta} />
@@ -126,7 +126,7 @@ export default function Chats() {
           </ul>
         )}
 
-        <p className="mt-6 max-w-3xl px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('chat.inbox.whereItLives')}</p>
+        <p className="junto-a-la-pieza mt-6 px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('chat.inbox.whereItLives')}</p>
       </div>
     </div>
   );
@@ -159,7 +159,7 @@ function Fila({
       <HexAvatar seed={c.agente} size={64} logo={logoDe(c.agente)} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="titulo-ficha truncate text-[1.25rem]">
+          <p className="titulo-ficha truncate text-[1.125rem]">
             {nombre ?? `${c.agente.slice(0, 6)}…${c.agente.slice(-4)}`}
           </p>
           <span className="shrink-0 text-[0.8125rem] text-ink-3">
@@ -167,10 +167,10 @@ function Fila({
           </span>
         </div>
         <div className="mt-1 flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-[0.9375rem] leading-relaxed text-ink-2">{adelanto}</p>
+          <p className="texto-ficha min-w-0 flex-1 truncate text-ink-2">{adelanto}</p>
           {/* Un encargo sin cerrar espera algo de ti: aprobarlo, o su plazo. */}
           {c.abiertos > 0 && (
-            <span className="shrink-0 rounded-full bg-[#17130E] px-2.5 py-1.5 text-[0.75rem] font-bold leading-none text-oro">
+            <span className="shrink-0 rounded-full bg-[#17130E] px-2.5 py-1.5 text-[0.75rem] font-bold leading-none text-honey">
               {t('chat.inbox.pending', { n: c.abiertos })}
             </span>
           )}

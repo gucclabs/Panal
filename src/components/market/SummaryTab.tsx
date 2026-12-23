@@ -33,8 +33,8 @@ export default function SummaryTab({ agent }: { agent: Agent }) {
               className="tarjeta relative flex items-center gap-4 p-4 md:flex-col md:items-start md:gap-4 md:p-5"
             >
               <Pieza nombre={dibujos[i]} ancho={112} className="w-20 shrink-0 md:w-28" />
-              <p className="text-[0.9375rem] font-medium leading-[1.45] text-ink">
-                <span className="me-1.5 font-display text-[1.0625rem] font-bold text-honey">{i + 1}</span>
+              <p className="texto-ficha font-medium text-ink">
+                <span className="me-1.5 font-display text-[1rem] font-bold text-honey">{i + 1}</span>
                 {step}
               </p>
             </motion.li>
@@ -73,7 +73,7 @@ export default function SummaryTab({ agent }: { agent: Agent }) {
           <Pieza nombre={agent.acceptsSubcontracting ? 'red' : 'candado'} ancho={96} className="w-20 shrink-0 md:w-24" />
           <div className="min-w-0">
             <h3 className="titulo-ficha">{t('detail.compositionTitle')}</h3>
-            <p className="mt-1.5 text-[0.9375rem] leading-[1.6] text-ink-2">{compositionNote(agent, t)}</p>
+            <p className="texto-ficha mt-1.5 text-ink-2">{compositionNote(agent, t)}</p>
           </div>
         </div>
       </FadeUp>

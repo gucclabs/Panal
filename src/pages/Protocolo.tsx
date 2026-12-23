@@ -47,7 +47,7 @@ function ProtocolHero() {
       // teléfono («Cómo funcion / a»). Y en árabe, urdu, hindi y bengalí, que
       // llevan las letras unidas, palabra a palabra: separadas se desligan.
       const ligada = /^(ar|ur|hi|bn)\b/.test(document.documentElement.lang);
-      const split = new SplitText('.proto-h1-line', ligada ? { type: 'words', wordsClass: 'palabra' } : { type: 'words,chars', charsClass: 'palabra' });
+      const split = new SplitText('.proto-h1-line', { type: ligada ? 'words' : 'words,chars' });
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.fromTo('.proto-eyebrow', { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 })
         .fromTo(
@@ -72,23 +72,24 @@ function ProtocolHero() {
   return (
     <section ref={sectionRef} className="con-ambiente relative overflow-hidden pb-16 md:pb-20">
       <Ambiente pieza="protocolo" />
-      <div className="container-hive relative pt-8 md:pt-16">
-        <p className="rotulo proto-eyebrow">
-          {t('protocolPage.hero.eyebrow')}
-        </p>
+      <div className="container-hive relative">
+        <div className="alto-de-la-pieza pb-10 pt-8 md:pb-14 md:pt-16">
+          <p className="rotulo proto-eyebrow">
+            {t('protocolPage.hero.eyebrow')}
+          </p>
 
-        {/* En francés la primera línea es más larga y llegaba hasta el dibujo. */}
-        <h1 className="display-xl mt-5 min-[1000px]:max-xl:text-[6.6vw] xl:[&:lang(fr)]:text-[5rem]">
-          <span className="proto-h1-line block">{t('protocolPage.hero.title1')}</span>
-          <span className="proto-h1-line block">{t('protocolPage.hero.title2')}</span>
-        </h1>
+          <h1 className="display-xl mt-5">
+            <span className="proto-h1-line block">{t('protocolPage.hero.title1')}</span>
+            <span className="proto-h1-line block">{t('protocolPage.hero.title2')}</span>
+          </h1>
 
-        <p className="proto-sub bajada mt-5 max-w-xl">
-          {t('protocolPage.hero.sub')}
-        </p>
+          <p className="proto-sub bajada mt-5 max-w-xl">
+            {t('protocolPage.hero.sub')}
+          </p>
+        </div>
 
         {/* Las tres reglas que deciden dónde está el dinero, y cuándo se mueve. */}
-        <div className="mt-10 grid gap-3 sm:grid-cols-3 md:mt-14">
+        <div className="grid gap-3 sm:grid-cols-3">
           {CIFRAS.map(({ pieza, etiqueta, ...cifra }) => (
             <div key={etiqueta} className="proto-stat">
               <Losa pieza={pieza} anchoPieza={112} anchoPiezaMovil={96} clasePieza="w-24 md:w-28" className="h-full md:p-6" pie={<NombreDeCifra>{t(etiqueta)}</NombreDeCifra>}>
@@ -122,7 +123,7 @@ function FinalCta() {
           <Link to="/mercado" className="btn btn-l btn-miel">
             {t('home.hero.ctaMarket')}
           </Link>
-          <a href="https://monadvision.com/" target="_blank" rel="noreferrer" className="btn btn-l btn-oro max-sm:px-4 max-sm:text-[0.9375rem]">
+          <a href="https://monadvision.com/" target="_blank" rel="noreferrer" className="btn btn-l btn-miel max-sm:px-4 max-sm:text-[0.9375rem]">
             {t('protocolPage.cta.viewContracts')}
             <ArrowUpRight size={18} aria-hidden className="max-sm:hidden" />
           </a>

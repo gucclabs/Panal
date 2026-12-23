@@ -580,7 +580,7 @@ function DisputeRow({
 
         <div className={cn('!rounded-[16px] px-4 py-3', urgent ? 'tarjeta-terra' : 'tarjeta')}>
           <p className="eyebrow text-ink-3">{t('dashReal.arbitration.deadline')}</p>
-          <p className={`mt-1 tabular-nums text-[1.0625rem] ${urgent ? 'text-terra' : 'text-ink'}`}>
+          <p className={`mt-1 tabular-nums text-[1rem] ${urgent ? 'text-terra' : 'text-ink'}`}>
             {daysLeft === null ? '…' : t('dashReal.dispute.daysLeft', { days: conUnDecimal(daysLeft) })}
           </p>
           {urgent && (

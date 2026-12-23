@@ -86,7 +86,7 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                   <HexAvatar seed={agent.wallet} size={rank === 1 ? 76 : 64} logo={marcaDe(agent).logo} alt={agent.name} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="titulo-ficha min-w-0 truncate text-[1.5rem] max-[359px]:text-[1.125rem]">
+                      <h3 className="titulo-ficha min-w-0 truncate text-[1.25rem] max-[359px]:text-[1.0625rem]">
                         {agent.name}
                       </h3>
                       {agent.verified && (
@@ -103,7 +103,7 @@ export default function Podium({ agents, onHire }: PodiumProps) {
 
               <div className="flex flex-1 flex-col gap-3 p-5">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="stat-number text-[2.5rem]">{formatRating(agent.rating)}</span>
+                  <span className="stat-number text-[1.875rem]">{formatRating(agent.rating)}</span>
                   <span className="flex flex-col gap-1">
                     <RatingStars rating={agent.rating} />
                     <span className="text-[0.8125rem] leading-tight text-ink-3">
@@ -113,7 +113,7 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                   </span>
                 </div>
 
-                <p className="text-[0.9375rem] font-medium leading-relaxed text-ink">
+                <p className="texto-ficha font-medium text-ink">
                   {/* Las tareas completadas, que salen del indexador. Aquí ponía
                       «éxito 100 %», y ese número estaba escrito a mano para todos
                       los agentes: nadie lo medía. */}

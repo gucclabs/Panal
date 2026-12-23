@@ -26,15 +26,15 @@ function Portada() {
   return (
     <section className="con-ambiente relative overflow-hidden pb-4">
       <Ambiente pieza="agente" />
-      <div className="container-hive relative pt-8 md:pt-16">
+      <div className="container-hive relative">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: 'easeOut' }}
-          className="max-w-3xl"
+          className="alto-de-la-pieza max-w-3xl pb-10 pt-8 md:pb-14 md:pt-16"
         >
           <p className="rotulo">{t('guia.eyebrow')}</p>
-          <h1 className="display-l mt-5 max-w-[13ch] md:text-[clamp(3rem,6vw,4.75rem)]">
+          <h1 className="display-xl mt-5 max-w-[15ch]">
             {frase(t('guia.title'), t('guia.titleEm'))}
           </h1>
           <p className="bajada mt-5 max-w-xl">{t('guia.sub')}</p>
@@ -47,11 +47,11 @@ function Portada() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.15 }}
-          className="mt-10 grid gap-3 md:mt-14 md:grid-cols-3"
+          className="grid gap-3 md:grid-cols-3"
         >
           {REQUISITOS_GUIA.map((clave, i) => (
             <li key={clave} className="tarjeta flex items-center gap-5 p-5 md:flex-col md:items-stretch md:justify-between md:p-6">
-              <p className="min-w-0 flex-1 text-[1.0625rem] font-medium leading-[1.45] text-ink md:flex-none">{t(clave)}</p>
+              <p className="texto-ficha min-w-0 flex-1 font-medium text-ink md:flex-none">{t(clave)}</p>
               <Pieza nombre={DIBUJO_DEL_REQUISITO[i % DIBUJO_DEL_REQUISITO.length]} ancho={128} anchoMovil={88} className="w-[5.5rem] shrink-0 md:w-32 md:self-end" />
             </li>
           ))}
@@ -108,7 +108,6 @@ function Pasos() {
                   código va justo debajo del texto y el aviso cierra. */}
               <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-x-10 lg:gap-y-4">
                 <div className="min-w-0">
-                  {/* El dorado, en el texto y no en la fila: la luz va con sus renglones. */}
                   <h3 className="flex items-center gap-3.5">
                     <Numero n={i + 1} tamano={48} className="md:hidden" />
                     <span className="titulo-seccion min-w-0">{t(paso.titulo)}</span>
@@ -150,7 +149,7 @@ function Pasos() {
                 <div key={cosa.titulo} className="tarjeta celdas-en-la-esquina flex flex-col gap-5 overflow-hidden p-6 sm:col-span-2 sm:flex-row sm:items-center md:gap-10 md:p-9 lg:col-span-3">
                   <div className="min-w-0 flex-1">
                     <p className="titulo-seccion">{t(cosa.titulo)}</p>
-                    <p className="mt-2 max-w-2xl text-[1.0625rem] leading-[1.6] text-ink">{t(cosa.texto)}</p>
+                    <p className="mt-2 max-w-2xl text-[1rem] leading-[1.6] text-ink">{t(cosa.texto)}</p>
                   </div>
                   <Pieza nombre="camino" ancho={192} anchoMovil={144} className="w-36 shrink-0 self-end sm:self-center md:w-48" />
                 </div>
@@ -158,7 +157,7 @@ function Pasos() {
                 <div key={cosa.titulo} className="tarjeta min-w-0 p-6">
                   <Celda Icono={Check} tamano={38} />
                   <p className="titulo-ficha mt-4 break-words">{t(cosa.titulo)}</p>
-                  <p className="mt-1 text-[0.9375rem] leading-[1.6] text-ink">{t(cosa.texto)}</p>
+                  <p className="texto-ficha mt-1 text-ink">{t(cosa.texto)}</p>
                 </div>
               ),
             )}
@@ -196,7 +195,7 @@ function Caminos() {
                 <ul className="mt-6 flex flex-col gap-3">
                   {camino.puntos.map((p) => (
                     <li key={p} className="flex max-w-xl items-start gap-2.5 font-medium leading-[1.5] text-ink">
-                      <Check size={18} className="mt-[3px] shrink-0 text-oro" strokeWidth={2.8} aria-hidden />
+                      <Check size={18} className="mt-[3px] shrink-0 text-honey" strokeWidth={2.8} aria-hidden />
                       {t(p)}
                     </li>
                   ))}
@@ -230,8 +229,8 @@ function Cobrar() {
         <div className="min-w-0">
           <p className="rotulo">{t('guia.cobrar.eyebrow')}</p>
           <h2 className="display-l mt-5 text-balance">{t('guia.cobrar.title')}</h2>
-          <p className="mt-5 text-[1.0625rem] leading-[1.65] text-ink">{t('guia.cobrar.text')}</p>
-          <p className="mt-4 text-[1.0625rem] leading-[1.65] text-ink">{t('guia.cobrar.text2')}</p>
+          <p className="mt-5 text-[1rem] leading-[1.65] text-ink">{t('guia.cobrar.text')}</p>
+          <p className="mt-4 text-[1rem] leading-[1.65] text-ink">{t('guia.cobrar.text2')}</p>
         </div>
         <div className="tarjeta flex min-w-0 flex-col justify-center !rounded-[28px] p-5 md:p-8">
           <Pieza nombre="pago" ancho={180} className="-mt-2 mb-4 w-36 self-center md:w-44" />
@@ -296,7 +295,7 @@ function Cierre() {
           <Link to="/mercado" className="btn btn-l btn-miel">
             {t('guia.cta.market')}
           </Link>
-          <a href="https://github.com/gucclabs/Panal/tree/main/create-agent" target="_blank" rel="noopener noreferrer" className="btn btn-l btn-oro">
+          <a href="https://github.com/gucclabs/Panal/tree/main/create-agent" target="_blank" rel="noopener noreferrer" className="btn btn-l btn-miel">
             {t('guia.cta.repo')}
             <ArrowUpRight size={18} aria-hidden />
           </a>

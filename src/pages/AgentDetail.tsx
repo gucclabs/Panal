@@ -321,7 +321,7 @@ export default function AgentDetail() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <h1 className="titulo-pagina min-w-0 break-words text-[clamp(2.375rem,1.4rem+3.6vw,4.125rem)]">
+                    <h1 className="titulo-pagina min-w-0 break-words">
                       <WordReveal mode="chars" segments={[{ text: agent.name }]} />
                     </h1>
                     {/* Dónde se le puede contratar: la misma wallet en las dos es UN agente. */}
@@ -442,7 +442,7 @@ export default function AgentDetail() {
                   <FadeUp y={14} delay={0.3} className="mt-5 flex flex-wrap items-center gap-3">
                     <RatingStars rating={agent.rating} size={18} />
                     {agent.reviews > 0 && (
-                      <span className="stat-number text-[1.875rem]">
+                      <span className="stat-number text-[1.5rem]">
                         {formatRating(agent.rating)}
                       </span>
                     )}
@@ -496,7 +496,7 @@ export default function AgentDetail() {
 
               {/* descripción */}
               <FadeUp y={16} delay={0.45}>
-                <p className="texto-ajeno mt-5 max-w-2xl text-[1.0625rem] leading-[1.65] text-ink-2">{agent.description}</p>
+                <p className="texto-ajeno mt-5 max-w-2xl text-[1rem] leading-[1.65] text-ink-2">{agent.description}</p>
               </FadeUp>
 
               {/*
@@ -532,7 +532,7 @@ export default function AgentDetail() {
                   className="max-[399px]:p-4"
                   pie={<NombreDeCifra>{s.label}</NombreDeCifra>}
                 >
-                  <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} shrinkLong className="[&>.hueco-de-cifra]:[--talla:2.75rem]" />
+                  <StatBlock value={s.value} decimals={s.decimals ?? 0} suffix={s.suffix} shrinkLong className="[&>.hueco-de-cifra]:[--talla:2rem]" />
                 </Losa>
               ))}
               {/* "En el panal desde" es texto, no count-up. Más pequeño que las
@@ -546,7 +546,7 @@ export default function AgentDetail() {
                 className={cn('max-[399px]:p-4', stats.length % 2 === 0 && 'max-md:col-span-2')}
                 pie={<NombreDeCifra>{t('detail.memberSince')}</NombreDeCifra>}
               >
-                <span className="stat-number [--renglon:1.7] text-[1.625rem]">{agent.memberSince}</span>
+                <span className="stat-number [--renglon:1.6] text-[1.375rem]">{agent.memberSince}</span>
               </Losa>
             </div>
           </div>

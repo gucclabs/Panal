@@ -135,7 +135,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
             {token.supply !== undefined ? (
               <StatBlock value={token.supply} />
             ) : (
-              <span className="stat-number sin-oro flex h-[1em] items-center">
+              <span className="stat-number flex h-[1em] items-center">
                 <Loader2 size={24} className="animate-spin" aria-hidden />
               </span>
             )}
@@ -178,7 +178,7 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
           titulo={
             connected ? (
               <>
-                <span className="sin-oro block text-[0.42em] font-bold leading-[1.3] tracking-[-0.01em] !text-ink">{t('tokenPage.position.balanceTitle')}</span>
+                <span className="block text-[0.42em] font-bold leading-[1.3] tracking-[-0.01em] text-ink">{t('tokenPage.position.balanceTitle')}</span>
                 {token.balance !== undefined ? `${compacto(token.balance)} $PANAL` : '…'}
               </>
             ) : (
@@ -232,8 +232,8 @@ function UtilitySection() {
         <Reveal stagger className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-3">
           {cards.map((c) => (
             <Losa key={c.title} pieza={c.pieza} anchoPieza={176} anchoPiezaMovil={128} clasePieza="w-32 md:w-44" className="p-6 md:p-7">
-              <h3 className="titulo-seccion md:max-lg:text-[1.25rem]">{c.title}</h3>
-              <p className="mt-2 text-[1rem] leading-[1.6] text-ink">{c.desc}</p>
+              <h3 className="titulo-seccion text-[1.25rem]">{c.title}</h3>
+              <p className="texto-ficha mt-2 text-ink">{c.desc}</p>
             </Losa>
           ))}
         </Reveal>
@@ -257,8 +257,8 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
 
         <Reveal delay={0.1} className="mt-8 md:mt-10">
           {/* De lado a lado, mida lo que mida la pantalla. */}
-          <Cifra className="[--talla:clamp(2.25rem,12vw,9rem)]">{token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}</Cifra>
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[1rem] font-medium text-ink">
+          <Cifra className="[--talla:clamp(2rem,8vw,4.75rem)]">{token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}</Cifra>
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.9375rem] font-medium text-ink">
             {t('tokenPage.supply.totalLabel')}
             <a
               href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
@@ -276,7 +276,7 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
         <Reveal delay={0.15} className="mt-10 max-w-3xl">
           <div className="tarjeta p-6 md:p-7">
             <h3 className="titulo-ficha">{t('tokenPage.supply.distributionTitle')}</h3>
-            <p className="mt-1 text-[1rem] leading-[1.65] text-ink">{t('tokenPage.supply.distributionNote')}</p>
+            <p className="texto-ficha mt-1 text-ink">{t('tokenPage.supply.distributionNote')}</p>
           </div>
         </Reveal>
       </div>
@@ -334,7 +334,7 @@ function GetSection() {
                 }
               >
                 <h3 className="titulo-seccion max-w-[18ch]">{c.title}</h3>
-                <p className="mt-2 max-w-md text-[1rem] leading-[1.6] text-ink">{c.desc}</p>
+                <p className="texto-ficha mt-2 max-w-md text-ink">{c.desc}</p>
               </Losa>
             </Link>
           ))}
@@ -367,7 +367,7 @@ function FinalCta() {
           <Link to="/mercado?moneda=panal" className="btn btn-l btn-miel">
             {t('tokenPage.cta.market')}
           </Link>
-          <Link to="/dashboard" className="btn btn-l btn-oro">
+          <Link to="/dashboard" className="btn btn-l btn-miel">
             {t('tokenPage.cta.dashboard')}
           </Link>
         </Cartel>

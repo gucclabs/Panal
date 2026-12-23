@@ -100,10 +100,10 @@ export default function Footer() {
       <div className="container-hive relative flex flex-col gap-3 pb-8 pt-14 md:pb-10 md:pt-24">
         {/* La marca, grande, y las dos salidas de siempre. */}
         <div className="mb-7 flex flex-col gap-8 md:mb-10 lg:flex-row lg:items-end lg:justify-between">
-          <Link to="/" className="flex w-fit items-center gap-[0.22em] text-[clamp(4rem,11vw,8.5rem)]" aria-label={t('nav.homeAria')}>
+          <Link to="/" className="flex w-fit items-center gap-[0.22em] text-[clamp(2.75rem,6.5vw,4.75rem)]" aria-label={t('nav.homeAria')}>
             {/* El logo de verdad, el mismo archivo que la barra de arriba. */}
             <img src="/logo.svg" alt="" className="size-[0.86em]" />
-            <span className="letra-oro font-display font-black leading-none tracking-[-0.045em]">Panal</span>
+            <span className="font-display font-black leading-none tracking-[-0.045em] text-honey">Panal</span>
           </Link>
           <div className="flex flex-col gap-4 lg:items-end">
             <SocialIcons className="flex-wrap" />
@@ -133,7 +133,7 @@ export default function Footer() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {COLUMNS.map((col) => (
             <div key={col.title} className="flex min-w-0 flex-col gap-3 tarjeta p-5 max-[379px]:p-4 md:p-6">
-              <p className="titulo-ficha mb-1 max-[379px]:text-[1rem] md:max-lg:text-[1rem]">{t(col.title)}</p>
+              <p className="titulo-ficha mb-1 text-[1rem]">{t(col.title)}</p>
               {col.title === 'footer.community' &&
                 SOCIALS.map((s) => (
                   <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" className={enlace}>
