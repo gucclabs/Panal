@@ -86,7 +86,7 @@ export default function RankingTable({ agents, onHire }: RankingTableProps) {
                 <span className="flex items-center gap-3">
                   <HexAvatar seed={agent.wallet} size={40} logo={marcaDe(agent).logo} alt={agent.name} />
                   <span className="flex items-center gap-1.5">
-                    <span className="titulo-ficha text-[1rem]">{agent.name}</span>
+                    <span className="nombre text-[1rem]">{agent.name}</span>
                     {agent.verified && <BadgeCheck size={15} className="shrink-0 fill-olive text-paper" aria-label={t('common.verified')} />}
                   </span>
                 </span>

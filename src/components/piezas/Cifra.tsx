@@ -22,7 +22,7 @@ function altosDeLetra(texto: string): number {
 }
 
 /**
- * Un número que siempre se lee entero, con su unidad en miel al lado.
+ * Un número en miel que siempre se lee entero, con su unidad en blanco al lado.
  *
  * A un «0,00000975» que se saliera de su tarjeta no se le vería el 5, y sería
  * otra cantidad. Por eso, si no cabe en su hueco, baja de tamaño; y sigue
@@ -59,7 +59,8 @@ export default function Cifra({
       </span>
       {unidad && (
         // En árabe y urdu, sin el `dir`, el «$» de $PANAL saltaba al otro lado.
-        <span dir="ltr" className="unidad">
+        // La estrella de una nota no es una unidad: va en miel, como todas.
+        <span dir="ltr" className={cn('unidad', typeof unidad === 'string' && unidad.trim() === '★' && '!text-honey')}>
           {unidad}
         </span>
       )}

@@ -143,7 +143,7 @@ function TarjetaDeEvento({ evento }: { evento: Evento }) {
             {t('eventos.fechas', { desde, hasta })}
           </p>
         </div>
-        <h2 className="display-l mt-5">{t(`eventos.${evento.id}.title`)}</h2>
+        <h2 className="display-l mt-5 text-honey">{t(`eventos.${evento.id}.title`)}</h2>
         <p className="bajada mt-4 max-w-3xl">
           {t(`eventos.${evento.id}.text`, { days: evento.dias, perDay: evento.porDia, hasta })}
         </p>

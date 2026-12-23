@@ -159,7 +159,7 @@ function Fila({
       <HexAvatar seed={c.agente} size={64} logo={logoDe(c.agente)} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="titulo-ficha truncate text-[1.125rem]">
+          <p className="nombre truncate text-[1.125rem]">
             {nombre ?? `${c.agente.slice(0, 6)}…${c.agente.slice(-4)}`}
           </p>
           <span className="shrink-0 text-[0.8125rem] text-ink-3">

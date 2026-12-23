@@ -684,7 +684,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                   <HexAvatar seed={counterparty} size={52} logo={logoDe(counterparty)} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                      <p className="titulo-ficha min-w-0 truncate">
+                      <p className="nombre min-w-0 truncate">
                         {counterpartyZero ? t('tasks.unassigned') : delTablon ? t('tasks.delTablon') : nameOf(counterparty)}
                       </p>
                       <p className="shrink-0 text-[1.1875rem] font-bold leading-none tracking-[-0.015em] text-ink">

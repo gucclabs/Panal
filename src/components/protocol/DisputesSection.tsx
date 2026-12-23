@@ -72,7 +72,7 @@ export default function DisputesSection() {
                 </div>
                 <div className="min-w-0 flex-1 p-5">
                   <h3 className="titulo-ficha text-[1.125rem]">
-                    {step.n}. {t(step.title)}
+                    <span className="ordinal">{step.n}.</span> {t(step.title)}
                   </h3>
                   <p className="texto-ficha mt-1.5 text-ink">{t(step.text)}</p>
                 </div>

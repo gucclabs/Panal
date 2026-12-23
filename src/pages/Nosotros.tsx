@@ -60,7 +60,7 @@ export default function Nosotros() {
               loading="eager"
               className="aspect-square w-full max-w-[19rem] rounded-[24px] object-cover"
             />
-            <h2 className="titulo-seccion mt-5">Gustavo Chura Cruz</h2>
+            <h2 className="titulo-seccion mt-5 text-ink">Gustavo Chura Cruz</h2>
             <p className="mt-1 text-[1rem] font-medium text-ink">{t('nosotros.rol')}</p>
             <div className="mt-6 flex flex-wrap gap-2">
               {REDES_DEL_FUNDADOR.map((r) => (

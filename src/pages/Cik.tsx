@@ -75,10 +75,10 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
   const { t, i18n } = useTranslation();
   const n = (v: number) => v.toLocaleString(i18n.language);
   const cifras = [
-    { valor: parametros ? n(parametros.clones) : '…', etiqueta: t('cik.hero.stats.clones'), pieza: 'protocolo' },
-    { valor: parametros ? n(parametros.pesos) : '…', etiqueta: t('cik.hero.stats.pesos'), pieza: 'red' },
-    { valor: parametros ? `${mon(parametros.minStake)} MON` : '…', etiqueta: t('cik.hero.stats.stake'), pieza: 'garantia' },
-    { valor: parametros ? `${Math.round(parametros.challengeWindow / 60)} min` : '…', etiqueta: t('cik.hero.stats.ventana'), pieza: 'plazo' },
+    { valor: parametros ? n(parametros.clones) : '…', unidad: null, etiqueta: t('cik.hero.stats.clones'), pieza: 'protocolo' },
+    { valor: parametros ? n(parametros.pesos) : '…', unidad: null, etiqueta: t('cik.hero.stats.pesos'), pieza: 'red' },
+    { valor: parametros ? mon(parametros.minStake) : '…', unidad: parametros && 'MON', etiqueta: t('cik.hero.stats.stake'), pieza: 'garantia' },
+    { valor: parametros ? String(Math.round(parametros.challengeWindow / 60)) : '…', unidad: parametros && 'min', etiqueta: t('cik.hero.stats.ventana'), pieza: 'plazo' },
   ] as const;
 
   return (
@@ -97,7 +97,7 @@ function Portada({ parametros }: { parametros: Parametros | null }) {
           {cifras.map((c) => (
             <Losa key={c.etiqueta} pieza={c.pieza} anchoPieza={112} anchoPiezaMovil={76} clasePieza="md:w-28" className="max-[399px]:p-4 md:p-6" pie={<dt><NombreDeCifra>{c.etiqueta}</NombreDeCifra></dt>}>
               <dd>
-                <Cifra className="[--talla:clamp(1.375rem,2.2vw,1.875rem)]">{c.valor}</Cifra>
+                <Cifra className="[--talla:clamp(1.375rem,2.2vw,1.875rem)]" unidad={c.unidad}>{c.valor}</Cifra>
               </dd>
             </Losa>
           ))}

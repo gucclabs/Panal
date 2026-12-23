@@ -112,7 +112,7 @@ export default function BaseSection() {
 
         <p className="mt-10 flex items-center justify-center gap-2 text-center">
           <InsigniaDeCadena cadena={CADENA_BASE} />
-          <span className="titulo-ficha">{t('protocolPage.base.contratos')}</span>
+          <span className="titulo-ficha text-ink">{t('protocolPage.base.contratos')}</span>
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           {CONTRATOS_BASE.map((c) => (

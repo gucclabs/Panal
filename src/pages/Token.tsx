@@ -179,7 +179,13 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
             connected ? (
               <>
                 <span className="block text-[0.42em] font-bold leading-[1.3] tracking-[-0.01em] text-ink">{t('tokenPage.position.balanceTitle')}</span>
-                {token.balance !== undefined ? `${compacto(token.balance)} $PANAL` : '…'}
+                {token.balance !== undefined ? (
+                  <>
+                    <span className="text-honey">{compacto(token.balance)}</span> $PANAL
+                  </>
+                ) : (
+                  '…'
+                )}
               </>
             ) : (
               t('tokenPage.position.title')
