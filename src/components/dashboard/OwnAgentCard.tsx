@@ -209,7 +209,7 @@ export default function OwnAgentCard({
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
         <HexAvatar seed={address ?? name} size={76} logo={marcaPropia.logo} alt={name} />
         <div className="min-w-0">
-          <h3 className="titulo-ficha line-clamp-2 text-[1.1875rem] [overflow-wrap:anywhere] sm:text-[1.3125rem]">
+          <h3 className="nombre line-clamp-2 text-[1.1875rem] [overflow-wrap:anywhere] sm:text-[1.3125rem]">
             {profile.loading ? '…' : name}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -290,15 +290,15 @@ export default function OwnAgentCard({
       <div className="pozo grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3.5 sm:grid-cols-3">
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.completed')}</span>
-          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-ink">{rep.tasksCompleted.toString()}</span>
+          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-honey">{rep.tasksCompleted.toString()}</span>
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.incomeTotal')}</span>
-          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-ink">{formatImporte(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} {simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span>
+          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-honey">{formatImporte(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} <span className="text-ink">{simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span></span>
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('detail.stats.rating')}</span>
-          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-ink">
+          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-honey">
             {rating !== null ? `${formatRating(rating)} ★` : '—'}
           </span>
         </div>

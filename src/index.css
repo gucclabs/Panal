@@ -182,16 +182,22 @@ body, #root { overflow-x: clip; }
     @apply mx-auto w-full max-w-[1280px] px-6 md:px-10;
   }
 
-  /* Escala tipográfica (design.md §2). Un título va en BLANCO y lo que importa
-     de él, en miel y en cursiva fina (`.acento`, que pone `piezas/Frase`). Las
-     cifras, en blanco con su unidad en miel. `--renglon` es la altura de línea:
-     para cambiarla en un sitio, esa variable y no `leading-*`. */
+  /* Escala tipográfica (design.md §2). El color dice qué es cada cosa:
+     - El título de una página o de una sección, en BLANCO, y lo que importa de
+       él, en miel y en cursiva fina (`.acento`, que pone `piezas/Frase`).
+     - El título de una TARJETA, entero en miel (`.titulo-ficha`; y también uno
+       mayor, `.titulo-seccion` o `.display-m`, si va dentro de una).
+     - Una cifra, en miel, con su unidad en blanco.
+     - El nombre de un agente o de una persona, en blanco y más fino (`.nombre`).
+     `--renglon` es la altura de línea: para cambiarla en un sitio, esa variable y
+     no `leading-*`. */
   .display-xl,
   .display-l,
   .display-m,
   .titulo-pagina,
   .titulo-seccion,
   .titulo-ficha,
+  .nombre,
   .stat-number {
     font-family: var(--letra-titulo);
     font-weight: 700;
@@ -234,6 +240,16 @@ body, #root { overflow-x: clip; }
     letter-spacing: -0.02em;
   }
   .titulo-ficha {
+    --renglon: 1.28;
+    font-size: 1.125rem;
+    letter-spacing: -0.022em;
+  }
+  .titulo-ficha,
+  .stat-number,
+  :where(.tarjeta, .tarjeta-miel, .tarjeta-terra, .tarjeta-oliva, .tarjeta-hueco, .hoja, .hoja-lado) :is(.titulo-seccion, .display-m) {
+    color: #e29a2e;
+  }
+  .nombre {
     --renglon: 1.3;
     font-size: 1.0625rem;
     font-weight: 600;
@@ -241,7 +257,7 @@ body, #root { overflow-x: clip; }
   }
   .stat-number {
     --renglon: 1.06;
-    font-size: clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem);
+    font-size: max(clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem), min(3.4vw, 2.75rem));
     letter-spacing: -0.02em;
   }
   /* En ruso las palabras son más largas: un punto menos para no partirlas. */
@@ -264,6 +280,17 @@ body, #root { overflow-x: clip; }
   }
   .acento.block {
     line-height: inherit;
+  }
+  /* El número de un paso delante de su título: al revés que en un título de
+     sección, aquí la cursiva fina es la blanca y el resto, la miel. */
+  .ordinal {
+    font-family: var(--letra-acento);
+    font-style: var(--estilo-acento);
+    font-weight: var(--grosor-acento);
+    font-size: 1.3em;
+    line-height: 0.8;
+    letter-spacing: 0;
+    color: rgb(var(--tinta));
   }
   .eyebrow {
     @apply font-sans text-xs font-semibold uppercase;
@@ -288,7 +315,7 @@ body, #root { overflow-x: clip; }
      `--letras` son los altos de letra que pide: con eso y el ancho del hueco
      sale hasta qué tamaño puede llegar. El renglón mide siempre lo mismo. */
   .hueco-de-cifra {
-    --talla: clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem);
+    --talla: max(clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem), min(3.4vw, 2.75rem));
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -311,7 +338,7 @@ body, #root { overflow-x: clip; }
     line-height: 1.04;
     letter-spacing: -0.01em;
     white-space: nowrap;
-    color: #e29a2e;
+    color: rgb(var(--tinta));
   }
   @supports (width: 1cqi) {
     .hueco-de-cifra > .cifra {
@@ -324,11 +351,11 @@ body, #root { overflow-x: clip; }
    *
    * Cinco reglas que explican todo lo de abajo:
    *
-   * 1. MIEL, la del logo (#E29A2E) y lisa: la palabra que importa de un título,
-   *    la unidad de una cifra, un enlace. Y el único amarillo que rellena: los
-   *    botones que hacen avanzar y lo ELEGIDO —la pestaña puesta, el filtro
-   *    marcado—, con la letra blanca. Nunca es el fondo de un texto: ahí va el
-   *    oscuro.
+   * 1. MIEL, la del logo (#E29A2E) y lisa: las cifras, el título de una tarjeta,
+   *    la palabra que importa del de una sección, un enlace. Y el único amarillo
+   *    que rellena: los botones que hacen avanzar y lo ELEGIDO —la pestaña
+   *    puesta, el filtro marcado—, con la letra blanca. Nunca es el fondo de un
+   *    texto: ahí va el oscuro.
    * 2. DORADO (#FFC53A), el mismo más encendido: solo dice «aquí». Es el paso en
    *    que va algo y lo entregado que toca revisar (`estados.ts`, `Camino`).
    * 3. VERDE LECHUGA (#93B23C): un solo botón, el de ver lo que te entregaron.
@@ -340,8 +367,8 @@ body, #root { overflow-x: clip; }
    * 5. Una sola tarjeta y un solo radio. Lo que va dentro de una tarjeta se
    *    hunde, no se enmarca otra vez.
    *
-   * El blanco es para la letra —títulos, cifras, nombres y lo que dicen los
-   * botones—, los dibujos y las gráficas: ningún fondo ni botón lo lleva.
+   * El blanco es para la letra —títulos de sección, nombres, textos y lo que
+   * dicen los botones—, los dibujos y las gráficas: ningún fondo ni botón lo lleva.
    *
    * Van en `components`: cualquier utilidad de Tailwind puesta en el sitio
    * (un `hidden sm:inline-flex`, un `px-6`) les gana.
@@ -1230,14 +1257,14 @@ body, #root { overflow-x: clip; }
 :is(:lang(hi), :lang(bn), :lang(zh)) :is(.display-xl, .display-l, .titulo-pagina) {
   --renglon: 1.2;
 }
-:is(:lang(hi), :lang(bn), :lang(zh), :lang(ar)) :is(h1, h2, h3, h4, .display-m, .titulo-seccion, .titulo-ficha):not(.display-xl, .display-l, .titulo-pagina) {
+:is(:lang(hi), :lang(bn), :lang(zh), :lang(ar)) :is(h1, h2, h3, h4, .display-m, .titulo-seccion, .titulo-ficha, .nombre):not(.display-xl, .display-l, .titulo-pagina) {
   --renglon: 1.32;
   line-height: 1.32;
 }
 /* Todas estas unen las letras de cada palabra, o las pintan pegadas:
    apretarlas las monta y separarlas las parte. */
 :is(:lang(hi), :lang(bn), :lang(ar), :lang(ur), :lang(zh))
-  :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .stat-number, .acento, .rotulo, .eyebrow) {
+  :is(h1, h2, h3, h4, p, .display-xl, .display-l, .display-m, .titulo-pagina, .titulo-seccion, .titulo-ficha, .nombre, .stat-number, .acento, .rotulo, .eyebrow) {
   letter-spacing: 0;
 }
 /* «Присоединяйтесь» es una sola palabra de quince letras: al tamaño de los

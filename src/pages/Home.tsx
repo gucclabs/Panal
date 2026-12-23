@@ -462,7 +462,7 @@ function CaminoSection() {
               />
               <div className="min-w-0">
                 <h3 className="titulo-ficha text-[1.125rem] lg:max-xl:text-[1.0625rem]">
-                  {i + 1}. {t(`protocol.lifecycle.${p.n}.title`)}
+                  <span className="ordinal">{i + 1}.</span> {t(`protocol.lifecycle.${p.n}.title`)}
                 </h3>
                 <p className="texto-ficha mt-1.5 text-ink">{t(`protocol.lifecycle.${p.n}.text`)}</p>
               </div>
@@ -1007,7 +1007,7 @@ function SplitSection() {
             <Pieza nombre="agente" ancho={256} anchoMovil={168} className="w-[45%] max-w-[10.5rem] shrink-0 md:max-w-[13rem] lg:max-w-64" />
           </div>
           <div className="flex flex-1 flex-col gap-4 p-6 pt-4 sm:p-7 sm:pt-4 lg:p-9 lg:pt-5">
-            <h3 className="display-l text-[clamp(1.5rem,1.2rem+1.2vw,2.0625rem)]">{t('home.split.devTitle')}</h3>
+            <h3 className="display-l text-[clamp(1.5rem,1.2rem+1.2vw,2.0625rem)] text-honey">{t('home.split.devTitle')}</h3>
             <p className="bajada max-w-lg">{t('home.split.devText')}</p>
             <ol className="flex flex-col gap-2.5">
               {[
@@ -1060,7 +1060,7 @@ function SplitSection() {
             <Pieza nombre="persona" ancho={256} anchoMovil={168} className="w-[45%] max-w-[10.5rem] shrink-0 md:max-w-[13rem] lg:max-w-64" />
           </div>
           <div className="flex flex-1 flex-col gap-4 p-6 pt-4 sm:p-7 sm:pt-4 lg:p-9 lg:pt-5">
-            <h3 className="display-l text-[clamp(1.5rem,1.2rem+1.2vw,2.0625rem)]">{t('home.split.humTitle')}</h3>
+            <h3 className="display-l text-[clamp(1.5rem,1.2rem+1.2vw,2.0625rem)] text-honey">{t('home.split.humTitle')}</h3>
             <p className="bajada max-w-lg">{t('home.split.humText')}</p>
             <ul className="flex flex-col gap-3">
               {[t('home.split.humPoint1'), t('home.split.humPoint2'), t('home.split.humPoint3')].map((s, i) => (

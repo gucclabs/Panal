@@ -58,7 +58,7 @@ export default function MisTratos({
 
   return (
     <section className={className}>
-      {titulo && <h2 className="titulo-ficha mb-3">{t('trato.mios')}</h2>}
+      {titulo && <h2 className="titulo-ficha mb-3 text-ink">{t('trato.mios')}</h2>}
       <ul className="flex flex-col gap-2">
         {visibles.map((m, i) => (
           <li key={m.id}>

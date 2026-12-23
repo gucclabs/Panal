@@ -74,7 +74,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
             <HexAvatar seed={agent.wallet} size={64} logo={marca.logo} alt={agent.name} />
             <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex items-center gap-1.5">
-                <h3 className="titulo-ficha truncate text-[1.125rem]">{agent.name}</h3>
+                <h3 className="nombre truncate text-[1.125rem]">{agent.name}</h3>
                 {agent.verified && <span className="inline-flex shrink-0" title={t('common.verifiedHint')}>
                     <BadgeCheck size={16} className="fill-olive text-paper" aria-label={t('common.verified')} />
                   </span>}
@@ -179,7 +179,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
           <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3.5">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-                <span className="text-[1.375rem] font-bold leading-none tracking-[-0.02em] text-ink">{formatMon(agent.pricePerTask)}</span>
+                <span className="text-[1.375rem] font-bold leading-none tracking-[-0.02em] text-honey">{formatMon(agent.pricePerTask)}</span>
                 <span className="text-[0.8125rem] font-medium text-ink-2">{t('common.tokenTask', { symbol: priceSymbol })}</span>
               </p>
               <OtrasMonedas agent={agent} className="mt-1" />

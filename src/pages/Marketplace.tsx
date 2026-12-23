@@ -477,7 +477,7 @@ export default function Marketplace() {
           </div>
           {/* Qué pasa después de «Contratar», antes de haber pulsado nada. */}
           <div className="tarjeta mt-10 grid items-center gap-x-10 gap-y-5 p-5 md:grid-cols-[minmax(0,17rem)_1fr] md:px-8 md:py-6">
-            <p className="titulo-ficha text-[1.125rem]">{t('hireCard.escrowNote')}</p>
+            <p className="titulo-ficha text-[1.125rem] font-semibold text-ink">{t('hireCard.escrowNote')}</p>
             <Recorrido ancho={84} />
           </div>
         </div>

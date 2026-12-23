@@ -31,7 +31,7 @@ export function Importe({
   moneda: Address;
   className?: string;
   enLinea?: boolean;
-  /** La moneda en miel, como la unidad de las cifras. */
+  /** El número en miel, como las cifras: es lo que se mira primero. */
   miel?: boolean;
   /** La cadena del encargo: la nativa es MON en Monad y ETH en Base. */
   cadena?: number;
@@ -41,7 +41,7 @@ export function Importe({
     <span className={cn('tabular-nums text-ink', className)}>
       {/* Aislado: en árabe y urdu, «0.3 MON» salía como «MON 0.3». */}
       <bdi>
-        {cantidad(wei, moneda)} <span className={miel ? 'text-honey' : undefined}>{simbolo}</span>
+        <span className={miel ? 'text-honey' : undefined}>{cantidad(wei, moneda)}</span> {simbolo}
       </bdi>
       <Dolares cantidad={wei} moneda={simbolo} className={cn('font-sans text-[0.75rem] font-normal', enLinea ? 'ms-1.5' : 'block')} />
     </span>

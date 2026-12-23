@@ -86,7 +86,7 @@ export default function Podium({ agents, onHire }: PodiumProps) {
                   <HexAvatar seed={agent.wallet} size={rank === 1 ? 76 : 64} logo={marcaDe(agent).logo} alt={agent.name} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="titulo-ficha min-w-0 truncate text-[1.25rem] max-[359px]:text-[1.0625rem]">
+                      <h3 className="nombre min-w-0 truncate text-[1.25rem] max-[359px]:text-[1.0625rem]">
                         {agent.name}
                       </h3>
                       {agent.verified && (

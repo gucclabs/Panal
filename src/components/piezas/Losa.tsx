@@ -3,8 +3,8 @@ import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { cn } from '@/lib/utils';
 
 /**
- * Una cifra (o un dato) en su losa: el número grande con su unidad en miel, su
- * nombre y, en la esquina, el dibujo de lo que cuenta. La usan la portada, la
+ * Una cifra (o un dato) en su losa: el número grande en miel con su unidad en
+ * blanco, su nombre y, en la esquina, el dibujo de lo que cuenta. La usan la portada, la
  * ficha de un agente, el panel y En vivo, para que una cifra se lea igual en
  * todas. Todas del mismo oscuro que las demás tarjetas.
  *

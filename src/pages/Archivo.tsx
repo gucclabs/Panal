@@ -168,11 +168,11 @@ export default function Archivo() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         {ruta ? (
-                          <Link to={ruta} className="titulo-ficha hover:underline">
+                          <Link to={ruta} className="nombre hover:underline">
                             {nombre}
                           </Link>
                         ) : (
-                          <span className="titulo-ficha">
+                          <span className="nombre">
                             {nombre ?? `${task.worker.slice(0, 6)}…${task.worker.slice(-4)}`}
                           </span>
                         )}

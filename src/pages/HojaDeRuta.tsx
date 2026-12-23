@@ -240,7 +240,7 @@ function Enero() {
       <div className="container-hive">
         <Cartel
           pieza="reputacion"
-          titulo={t('hoja.enero.title')}
+          titulo={<span className="text-honey">{t('hoja.enero.title')}</span>}
           texto={
             <>
               <span className="rotulo mb-4">{t('hoja.enero.eyebrow')}</span>
