@@ -15,7 +15,7 @@
  * aquí con la clave del enlace (ver `lib/tratos.ts`).
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,9 +46,11 @@ import ConversacionDelEncargo from '@/components/dashboard/ConversacionDelEncarg
 import EmptyState from '@/components/EmptyState';
 import FormularioDeOferta, { type OfertaEscrita } from '@/components/tratos/FormularioDeOferta';
 import { useWallet } from '@/hooks/useWallet';
+import { useWalletDeContrato } from '@/hooks/useWalletDeContrato';
+import AvisoWalletDeContrato from '@/components/AvisoWalletDeContrato';
 import { ensureChain } from '@/lib/ensureChain';
 import { enlaceTratoEnApp, esAndroid } from '@/lib/deepLinks';
-import { clienteDe, nativaDe } from '@/contracts/config';
+import { activeChain, clienteDe, nativaDe } from '@/contracts/config';
 import { prepararLogo } from '@/lib/logoImagen';
 import { ESTADOS } from '@/lib/estados';
 import { cn } from '@/lib/utils';
@@ -71,12 +73,20 @@ import { esRechazoDeFirma, mensajeDeFallo } from '@/lib/fallosDeTrato';
 import {
   AdjuntosParaOtros,
   FueraDeLosTopes,
+  PagoEnMarcha,
+  PagoNoHecho,
   SinClaveDeQuienCobra,
   comprobarPagoDeTrato,
   destinatariosDelTrato,
   pagarTrato,
+  retomarPago,
+  type PagoHecho,
   type PasoDePago,
 } from '@/lib/pagarTrato';
+import { esperarRecibo, oLaQuizaEnviada, TxNoAparece } from '@/lib/esperarRecibo';
+import { claveDePagoDeTrato, claveDeRegaloDeGas, leerEnCurso } from '@/lib/pagosEnCurso';
+import { usePagoEnMarcha } from '@/hooks/usePagoEnMarcha';
+import PagoEnviado from '@/components/tratos/PagoEnviado';
 import AdjuntosDelPago from '@/components/tratos/AdjuntosDelPago';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
 import Cifra from '@/components/piezas/Cifra';
@@ -119,6 +129,7 @@ export default function Trato() {
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   const { sendTransactionAsync } = useSendTransaction();
+  const deContrato = useWalletDeContrato(address, chainId ?? activeChain.id);
 
   // La clave: la del enlace, la que este navegador guardó la última vez o, en
   // un trato dirigido, la que se acaba de sacar de su invitación.
@@ -244,6 +255,11 @@ export default function Trato() {
     // `overflow-wrap: anywhere` se hereda: un enlace o una palabra larga sin
     // espacios se parte en vez de salirse de la pantalla en un móvil.
     <div className="break-words pb-16 [overflow-wrap:anywhere] md:pb-24">
+      {deContrato && (
+        <div className="container-hive max-w-5xl pt-6">
+          <AvisoWalletDeContrato />
+        </div>
+      )}
       {camino ? (
         <CabeceraDelTrato camino={camino} titulo={t('trato.titulo')} />
       ) : (
@@ -378,6 +394,7 @@ export default function Trato() {
                 />
               ) : (
                 <PanelPagar
+                  key={`${id}:${yo}`}
                   id={id}
                   trato={trato}
                   clave={clave}
@@ -1161,9 +1178,12 @@ function PanelPagar({
   });
   const [regalando, setRegalando] = useState(false);
   const [paso, setPaso] = useState<PasoDePago | null>(null);
-  const [resultado, setResultado] = useState<Awaited<ReturnType<typeof pagarTrato>> | null>(null);
+  const [resultado, setResultado] = useState<PagoHecho | null>(null);
   const [subiendo, setSubiendo] = useState<{ nombre: string; fase: string; parte: number } | null>(null);
   const [reintentando, setReintentando] = useState(false);
+
+  const pago = usePagoEnMarcha(claveDePagoDeTrato(id, yo));
+  const regalo = usePagoEnMarcha(claveDeRegaloDeGas(cadena, cobra, yo));
 
   const listo = !!estado.data?.registrada && !!estado.data?.clave;
   // Los archivos del encargo: los grandes se cifran al elegirlos, así que
@@ -1187,62 +1207,127 @@ function PanelPagar({
   const nativa = nativaDe(cadena);
   const necesitaGas = saldo.data !== undefined && saldo.data < saldoJusto(cadena);
 
-  const mandarGas = async () => {
-    if (!(await antesDeEscribir())) return;
+  /** Espera el regalo ya firmado. Hasta que la red conteste no se ofrece otro. */
+  const seguirRegalo = async () => {
+    const e = leerEnCurso(regalo.clave);
+    if (!e) return;
     setRegalando(true);
     try {
-      const tx = await regalar(cobra);
-      await clienteDe(cadena).waitForTransactionReceipt({ hash: tx });
+      const recibo = await esperarRecibo(e.cadena, e.tx, { desde: e.ts });
+      regalo.olvidar();
+      if (recibo.status !== 'success') toast.error(t('trato.aceptado.regaloRevertido'));
+      else toast(t('trato.aceptado.regaloEnviado', { nombre: nombreQuienCobra }));
       await saldo.refetch();
-      toast(t('trato.aceptado.regaloEnviado', { nombre: nombreQuienCobra }));
     } catch (err) {
-      if (!esRechazoDeFirma(err)) toast.error(t('trato.errores.generico'));
+      if (err instanceof TxNoAparece) regalo.noAparecio();
     } finally {
       setRegalando(false);
     }
   };
 
-  const pagar = async () => {
-    if (!contenido || !clave) return;
-    if (!(await antesDeEscribir())) return;
+  const mandarGas = async () => {
+    if (leerEnCurso(regalo.clave) || !(await antesDeEscribir())) return;
+    setRegalando(true);
     try {
-      const r = await pagarTrato({
-        id,
-        trato,
-        clave,
-        oferta,
-        contenido,
-        yo,
-        cobra,
-        escribir,
-        firmar,
-        alAvanzar: setPaso,
-        adjuntos: archivos.adjuntos,
-        grandes: archivos.grandes,
-        alSubir: setSubiendo,
-      });
-      setResultado(r);
-      // Con archivos sin subir se queda aquí, para poder reintentarlo.
-      if (r.apuntado && r.adjuntosSubidos) alPagar();
+      regalo.apuntar({ tx: await regalar(cobra).catch(oLaQuizaEnviada), cadena });
     } catch (err) {
-      if (err instanceof SinClaveDeQuienCobra) toast.error(t('trato.aceptado.sinClaveCobra', { nombre: nombreQuienCobra }));
-      else if (err instanceof TratoManipulado) toast.error(t('trato.errores.manipulado'));
-      else if (err instanceof AdjuntosParaOtros) toast.error(t('hire.attach.grandesOtraVez'));
-      else if (err instanceof FueraDeLosTopes) {
-        toast.error(
-          t(err.tope === 'encargo' ? 'trato.campos.fallo.tope' : 'trato.campos.fallo.topeTotal', {
-            maximo: new Intl.NumberFormat(idioma, { maximumFractionDigits: 6 }).format(
-              Number(formatUnits(err.cabe, DECIMALES_DE_TRATO[oferta.terminos.moneda])),
-            ),
-            moneda: oferta.terminos.moneda,
-          }),
-        );
-      } else if (!esRechazoDeFirma(err)) toast.error(t('trato.aceptado.errorPago'));
+      if (!esRechazoDeFirma(err)) toast.error(t('trato.errores.generico'));
+      setRegalando(false);
+      return;
+    }
+    await seguirRegalo();
+  };
+
+  /** Lo mismo al terminar un pago recién hecho y uno retomado. */
+  const alTerminar = (r: PagoHecho) => {
+    pago.releer();
+    setResultado(r);
+    // Con archivos sin subir se queda aquí, para poder reintentarlo.
+    if (r.apuntado && r.adjuntosSubidos) alPagar();
+  };
+  const alFallar = (err: unknown) => {
+    pago.releer();
+    if (err instanceof TxNoAparece) pago.noAparecio();
+    else if (err instanceof PagoNoHecho) toast.error(t(`trato.aceptado.noHecho.${err.motivo}`));
+    else if (err instanceof PagoEnMarcha) return;
+    else if (err instanceof SinClaveDeQuienCobra) toast.error(t('trato.aceptado.sinClaveCobra', { nombre: nombreQuienCobra }));
+    else if (err instanceof TratoManipulado) toast.error(t('trato.errores.manipulado'));
+    else if (err instanceof AdjuntosParaOtros) toast.error(t('hire.attach.grandesOtraVez'));
+    else if (err instanceof FueraDeLosTopes) {
+      toast.error(
+        t(err.tope === 'encargo' ? 'trato.campos.fallo.tope' : 'trato.campos.fallo.topeTotal', {
+          maximo: new Intl.NumberFormat(idioma, { maximumFractionDigits: 6 }).format(
+            Number(formatUnits(err.cabe, DECIMALES_DE_TRATO[oferta.terminos.moneda])),
+          ),
+          moneda: oferta.terminos.moneda,
+        }),
+      );
+    } else if (!esRechazoDeFirma(err)) toast.error(t('trato.aceptado.errorPago'));
+  };
+
+  // Un clic, un pago: dos seguidos llegan antes de que el botón se apague.
+  const pagando = useRef(false);
+  const pagar = async () => {
+    if (!contenido || !clave || pagando.current) return;
+    pagando.current = true;
+    try {
+      if (!(await antesDeEscribir())) return;
+      alTerminar(
+        await pagarTrato({
+          id,
+          trato,
+          clave,
+          oferta,
+          contenido,
+          yo,
+          cobra,
+          escribir,
+          firmar,
+          alAvanzar: setPaso,
+          alEnviar: () => pago.releer(),
+          adjuntos: archivos.adjuntos,
+          grandes: archivos.grandes,
+          alSubir: setSubiendo,
+        }),
+      );
+    } catch (err) {
+      alFallar(err);
     } finally {
+      pagando.current = false;
       setPaso(null);
       setSubiendo(null);
     }
   };
+
+  /** Sigue esperando el pago apuntado. No firma ningún pago nuevo. */
+  const seguirPago = async () => {
+    if (pagando.current) return;
+    pagando.current = true;
+    pago.volverAMirar();
+    try {
+      const r = await retomarPago({ id, yo, cobra, firmar, alAvanzar: setPaso, alSubir: setSubiendo });
+      if (r) alTerminar(r);
+    } catch (err) {
+      alFallar(err);
+    } finally {
+      pagando.current = false;
+      setPaso(null);
+      setSubiendo(null);
+    }
+  };
+
+  // Firmado antes de cerrar o recargar la página: se sigue desde ahí.
+  const retomado = useRef(false);
+  useEffect(() => {
+    if (retomado.current) return;
+    retomado.current = true;
+    void Promise.resolve().then(() => {
+      if (leerEnCurso(regalo.clave)) void seguirRegalo();
+      if (leerEnCurso(pago.clave)) void seguirPago();
+    });
+    // Una vez, al entrar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const reintentarAdjuntos = async () => {
     if (!resultado) return;
@@ -1307,6 +1392,20 @@ function PanelPagar({
     );
   }
 
+  // El pago ya salió de la wallet: hasta que la red conteste no hay botón de
+  // pagar, porque un segundo toque sería otro pago.
+  if (pago.enCurso && !resultado) {
+    return (
+      <PagoEnviado
+        pago={pago}
+        titulo={t('trato.aceptado.enviadoTitulo')}
+        texto={t('trato.aceptado.enviadoTexto')}
+        alVolverAMirar={() => void seguirPago()}
+        paso={paso && paso !== 'pagando' ? t(`trato.aceptado.pasos.${paso}`) : null}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {resultado && !resultado.enviado && (
@@ -1322,10 +1421,23 @@ function PanelPagar({
           <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
             {t('trato.aceptado.regaloTexto', { mon: monLegible, moneda: nativa })}
           </p>
-          <button type="button" onClick={() => void mandarGas()} disabled={regalando} className={cn(botonSecundario, 'mt-3')}>
-            {regalando && <Loader2 size={14} className="animate-spin" aria-hidden />}
-            {t('trato.aceptado.regalo', { mon: monLegible, moneda: nativa })}
-          </button>
+          {regalo.enCurso ? (
+            <PagoEnviado
+              pago={regalo}
+              titulo={t('trato.aceptado.regaloEnCurso', { mon: monLegible, moneda: nativa })}
+              texto={null}
+              alVolverAMirar={() => {
+                regalo.volverAMirar();
+                void seguirRegalo();
+              }}
+              className="mt-3"
+            />
+          ) : (
+            <button type="button" onClick={() => void mandarGas()} disabled={regalando} className={cn(botonSecundario, 'mt-3')}>
+              {regalando && <Loader2 size={14} className="animate-spin" aria-hidden />}
+              {t('trato.aceptado.regalo', { mon: monLegible, moneda: nativa })}
+            </button>
+          )}
         </div>
       )}
 

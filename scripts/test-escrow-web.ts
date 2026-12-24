@@ -187,6 +187,14 @@ const t25 = (c: Partial<TareaParaReglas>): TareaParaReglas => ({
   const vencida = quePuede(t25({ aceptada: true, deadline: A - 1n }), AHORA);
   check('aceptada y vencida: no se entrega, el cliente cancela', !vencida.entregar && vencida.cancelar, json(vencida));
 
+  // Suspendido quien trabaja antes de entregar, el escrow devuelve el dinero ya.
+  const suspendido = quePuede(t25({ aceptada: true, trabajadorSuspendido: true }), AHORA);
+  check('con quien trabaja suspendido se cancela sin esperar al plazo', suspendido.cancelar && !suspendido.ampliarPlazo);
+  check('sin suspender, aceptada y a tiempo, no se cancela', !quePuede(t25({ aceptada: true }), AHORA).cancelar);
+  check(
+    'ya entregada, la suspensión no la cancela',
+    !quePuede(t25({ status: ESTADO.Entregada, deliveredAt: A - 3600n, trabajadorSuspendido: true }), AHORA).cancelar,
+  );
   const sinNadie = quePuede(t25({ worker: NADIE }), AHORA);
   check('sin trabajador: se cancela, no se acepta ni se pacta', sinNadie.cancelar && !sinNadie.aceptar && !sinNadie.pactar, json(sinNadie));
 

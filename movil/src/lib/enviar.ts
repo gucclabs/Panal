@@ -20,11 +20,13 @@
  * que la hoja de confirmación enseña destino y cantidad enteros.
  */
 
-import { createWalletClient, erc20Abi, http } from 'viem';
+import { createWalletClient, encodeFunctionData, erc20Abi, http } from 'viem';
 import type { Account } from 'viem';
 import { CADENA_BASE } from '@panal/sdk';
 import { activeChain, baseMainnet, clienteDe } from '@/contracts/config';
 import { monedaEnvio, type Moneda } from '@/lib/envio';
+import { esperarRecibo, hashQuizaEnviado } from '@/lib/esperarRecibo';
+import { mandarFirmada } from '~/lib/mandarFirmada';
 
 /** Lo que dijo el nodo, ya clasificado. La pantalla lo escribe en su idioma. */
 export type PegaRed =
@@ -35,6 +37,7 @@ export type PegaRed =
   | 'cancelado'
   | 'rechazada';
 
+/** `hash` también cuando la red se cortó al mandarla: puede haber salido, y se espera como las demás. */
 export type Resultado = { ok: true; hash: `0x${string}` } | { ok: false; pega: PegaRed };
 
 export interface Orden {
@@ -78,21 +81,30 @@ export async function enviar({ cuenta, moneda, wei, destino, cadena = activeChai
     if (token === null) {
       const estimado = await publicClient.estimateGas({ account: cuenta, to: destino, value: wei });
       const gas = estimado > 21_000n ? (estimado * 11n + 9n) / 10n : estimado;
-      hash = await cliente(cuenta, cadena).sendTransaction({ to: destino, value: wei, gas });
+      hash = await mandarFirmada(cliente(cuenta, cadena), { to: destino, value: wei, gas }, cadena);
     } else {
       const llamada = { address: token, abi: erc20Abi, functionName: 'transfer', args: [destino, wei] } as const;
       const estimado = await publicClient.estimateContractGas({ ...llamada, account: cuenta });
-      hash = await cliente(cuenta, cadena).writeContract({ ...llamada, gas: (estimado * 11n + 9n) / 10n });
+      hash = await mandarFirmada(
+        cliente(cuenta, cadena),
+        { to: token, data: encodeFunctionData(llamada), gas: (estimado * 11n + 9n) / 10n },
+        cadena,
+      );
     }
     return { ok: true, hash };
   } catch (e) {
+    const quiza = hashQuizaEnviado(e);
+    if (quiza) return { ok: true, hash: quiza };
     return { ok: false, pega: traducir(e) };
   }
 }
 
-/** Espera a que entre en un bloque. `false` si la transacción se revirtió. */
-export async function esperar(hash: `0x${string}`, cadena: number = activeChain.id): Promise<boolean> {
-  const recibo = await clienteDe(cadena).waitForTransactionReceipt({ hash, timeout: 90_000 });
+/**
+ * Espera a que entre en un bloque, sin rendirse. `false` si se revirtió. Lanza
+ * `TxNoAparece` si a los diez minutos la red contesta que no la conoce.
+ */
+export async function esperar(hash: `0x${string}`, cadena: number = activeChain.id, desde?: number): Promise<boolean> {
+  const recibo = await esperarRecibo(cadena, hash, { desde });
   return recibo.status === 'success';
 }
 

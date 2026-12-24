@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { formatUnits } from 'viem';
+import { useEffect, useRef, useState } from 'react';
 import { CADENA_BASE } from '@panal/sdk';
 import { BASE_ENABLED, CADENA_PRINCIPAL, CADENA_SECUNDARIA, CADENAS_DE_PANAL, explorerTxEn, nombreDeCadena } from '@/contracts/config';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
@@ -12,11 +11,16 @@ import type { Llave, WalletGuardada } from '~/lib/llavero';
 import { maximo, monedaEnvio, monedasEnvioEn, nativaDeEnvio, revisar } from '@/lib/envio';
 import type { Moneda } from '@/lib/envio';
 import { enviar, esperar } from '~/lib/enviar';
+import PagoEnviado from '~/componentes/PagoEnviado';
+import { usePagoEnMarcha } from '@/hooks/usePagoEnMarcha';
+import { TxNoAparece } from '@/lib/esperarRecibo';
+import { claveDeEnvio, leerEnCurso } from '@/lib/pagosEnCurso';
 import { vibrar } from '~/lib/tacto';
 import type { Par } from '~/lib/usarSaldos';
 import { conDecimales } from '~/lib/usarSaldos';
 import { exacto, troceada } from '~/lib/formato';
 import type { Textos } from '~/i18n/idiomas';
+import { unidadesParaEscribir } from '@/lib/importeEscrito';
 
 /**
  * Mandar dinero desde una wallet del llavero.
@@ -68,6 +72,7 @@ export default function HojaEnviar({
   const [paso, setPaso] = useState<'escribir' | 'confirmar' | 'yendo' | 'hecho'>('escribir');
   const [hash, setHash] = useState<`0x${string}` | null>(null);
   const [pega, setPega] = useState<string | null>(null);
+  const firmando = useRef(false);
 
   /** El saldo de cada moneda, y las que se ofrecen: MON y $PANAL siempre, las estables si hay. */
   const saldoDe = (m: Moneda): bigint =>
@@ -102,6 +107,40 @@ export default function HojaEnviar({
     cadena,
   });
 
+  /**
+   * El último envío de esta wallet que la red todavía no ha confirmado. Si se
+   * repasa OTRA VEZ el mismo —moneda, cantidad y destino—, no se deja firmar:
+   * quien vio «sin red» y vuelve a intentarlo lo mandaría dos veces.
+   */
+  const pendiente = usePagoEnMarcha(claveDeEnvio(cadena, wallet.direccion));
+  const que = `${moneda}:${chequeo.wei}:${destino.trim().toLowerCase()}`;
+  const repetido = pendiente.enCurso?.que === que;
+  /** Espera el envío apuntado. `true` si salió bien, `false` si se revirtió, `null` si no se sabe. */
+  const seguir = async (enCadena: number): Promise<boolean | null> => {
+    const e = leerEnCurso(claveDeEnvio(enCadena, wallet.direccion));
+    if (!e) return null;
+    pendiente.volverAMirar();
+    try {
+      const bien = await esperar(e.tx, e.cadena, e.ts);
+      // Solo si sigue siendo ese: entre medias pudo salir otro.
+      if (leerEnCurso(claveDeEnvio(enCadena, wallet.direccion))?.tx === e.tx) pendiente.olvidar();
+      return bien;
+    } catch (err) {
+      if (err instanceof TxNoAparece) pendiente.noAparecio();
+      return null;
+    }
+  };
+  // Uno de antes de abrir la hoja: se sigue mirando por si ya entró.
+  const visto = useRef('');
+  useEffect(() => {
+    const clave = claveDeEnvio(cadena, wallet.direccion);
+    if (visto.current === clave || paso === 'yendo') return;
+    visto.current = clave;
+    if (leerEnCurso(clave)) void seguir(cadena);
+    // Al abrir y al cambiar de red.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cadena]);
+
   const alPegar = async (): Promise<void> => {
     const texto = await pegar();
     if (texto) {
@@ -118,10 +157,12 @@ export default function HojaEnviar({
   const alTodo = (): void => {
     const m = maximo(moneda, saldoNativa, saldo, cadena);
     // Con la coma, que es lo que la casilla acepta y lo que se lee en español.
-    setImporte(formatUnits(m, decimales).replace('.', ','));
+    setImporte(unidadesParaEscribir(m, decimales));
   };
 
   const alFirmar = async (): Promise<void> => {
+    if (firmando.current || repetido) return;
+    firmando.current = true;
     setPaso('yendo');
     setPega(null);
     const cuenta = await cuentaDe(llave, wallet.id);
@@ -132,24 +173,27 @@ export default function HojaEnviar({
       destino: destino.trim() as `0x${string}`,
       cadena,
     });
+    firmando.current = false;
     if (!r.ok) {
       setPega(T.pegas[r.pega]);
       setPaso('confirmar');
       return;
     }
     setHash(r.hash);
-    try {
-      const bien = await esperar(r.hash, cadena);
-      vibrar(bien ? 'exito' : 'error');
-      if (!bien) {
-        setPega(T.enviar.revertida);
-        setPaso('confirmar');
-        return;
-      }
-    } catch {
-      // El hash existe: la transacción está mandada aunque no la hayamos visto
-      // entrar. Decir «ha fallado» aquí sería mentir, y peligroso: alguien
-      // volvería a mandarla.
+    // Desde aquí está mandada: si la hoja se cierra o la red falla, queda
+    // apuntada y no se ofrece repetirla.
+    pendiente.apuntar({ tx: r.hash, cadena, que });
+    const bien = await seguir(cadena);
+    if (bien === null) {
+      // La red contesta que no la conoce: se vuelve a la hoja, que lo dice.
+      setPaso('confirmar');
+      return;
+    }
+    vibrar(bien ? 'exito' : 'error');
+    if (!bien) {
+      setPega(T.enviar.revertida);
+      setPaso('confirmar');
+      return;
     }
     setPaso('hecho');
     onHecho();
@@ -163,7 +207,8 @@ export default function HojaEnviar({
         abierta
         titulo={paso === 'hecho' ? T.enviar.mandado : T.enviar.mandando}
         onCerrar={onCerrar}
-        bloqueada={paso === 'yendo'}
+        // Con la transacción ya mandada y tardando, se puede cerrar: queda apuntada.
+        bloqueada={paso === 'yendo' && !(hash && pendiente.tarda)}
       >
         <div className="flex flex-col items-center py-6">
           {paso === 'hecho' ? <VistoBueno /> : <Cargando tamano={64} color="#A894FF" />}
@@ -191,7 +236,7 @@ export default function HojaEnviar({
           </Acciones>
         )}
         {paso === 'yendo' && (
-          <Nota>{T.enviar.noCierres}</Nota>
+          <Nota>{pendiente.tarda ? T.enCurso.tarda : T.enviar.noCierres}</Nota>
         )}
       </Hoja>
     );
@@ -223,12 +268,24 @@ export default function HojaEnviar({
         <Nota tono="miel">{T.enviar.sinVuelta}</Nota>
 
         {pega && <Problema>{pega}</Problema>}
+        {repetido && (
+          <PagoEnviado
+            pago={pendiente}
+            titulo={T.enviar.yaMandado}
+            texto={T.enviar.yaMandadoTexto}
+            alVolverAMirar={() => void seguir(cadena)}
+            className="mt-3.5"
+            T={T}
+          />
+        )}
 
         <Acciones>
             <Boton variante="secundario" onClick={() => setPaso('escribir')}>
               {T.comun.atras}
             </Boton>
-            <Boton onClick={() => void alFirmar()}>{T.enviar.firmar}</Boton>
+            <Boton onClick={() => void alFirmar()} disabled={repetido}>
+              {T.enviar.firmar}
+            </Boton>
         </Acciones>
       </Hoja>
     );

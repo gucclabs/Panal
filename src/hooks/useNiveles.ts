@@ -26,7 +26,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { conTextoDeLaFicha, leerNivelesDeMetadata, type Nivel } from '@panal/sdk';
-import { PANAL_REGISTRY_V3_ADDRESS, decimalesDe, publicClient } from '@/contracts/config';
+import { activeChain, clienteDe, decimalesDe, registroDe } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 import { extractBotUrl, leerCapacidades } from '@/lib/botEndpoint';
 import { leerCobroPorLlamada, type CobroPorLlamada } from '@/lib/chat';
@@ -72,6 +72,9 @@ export function useNiveles(agent: Agent | null): ServiciosDelAgente {
   // La dirección y no el objeto: `agent` se vuelve a crear en cada render de
   // la lista y el efecto se dispararía sin que haya cambiado de agente.
   const de = agent && isOnchainAgent(agent) ? agent.workerAddress : null;
+  // Su registro es el de la cadena con la que se enseña: uno dado de alta solo
+  // en Base no existe en el de Monad, y salía sin niveles.
+  const cadena = agent && isOnchainAgent(agent) ? (agent.cadena ?? activeChain.id) : activeChain.id;
 
   useEffect(() => {
     if (!de) return;
@@ -81,8 +84,8 @@ export function useNiveles(agent: Agent | null): ServiciosDelAgente {
       try {
         // El endpoint sale del REGISTRO, nunca de la propia tarjeta: si saliera
         // de ahí, una tarjeta manipulada podría anunciar los niveles de otro.
-        const meta = (await publicClient.readContract({
-          address: PANAL_REGISTRY_V3_ADDRESS,
+        const meta = (await clienteDe(cadena).readContract({
+          address: registroDe(cadena),
           abi: panalRegistryV2Abi,
           functionName: 'getAgent',
           args: [de as `0x${string}`],
@@ -137,7 +140,7 @@ export function useNiveles(agent: Agent | null): ServiciosDelAgente {
     return () => {
       vigente = false;
     };
-  }, [de, idioma]);
+  }, [de, cadena, idioma]);
 
   // Se DERIVA en vez de resetearse desde el efecto: poner el estado a cero al
   // cambiar de agente provoca un render de más y, peor, una ventana en la que

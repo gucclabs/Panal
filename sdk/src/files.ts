@@ -308,6 +308,15 @@ export function fileUrl(file: DeliveredFile, baseUrl: string | undefined): strin
   return new URL(file.path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`).toString();
 }
 
+/** ¿Es el servidor que el agente publica en el registro? */
+function mismoServidor(destino: URL, baseUrl: string | undefined): boolean {
+  try {
+    return baseUrl !== undefined && destino.origin === new URL(baseUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
 export interface DownloadOptions extends UrlGuardOptions {
   /** Base para las rutas relativas: el botUrl registrado del agente. */
   baseUrl?: string;
@@ -345,10 +354,16 @@ export async function downloadDeliveredFile(
   // un pase de acceso. En la query acababa escrita en el log de accesos del
   // proxy y en el historial del navegador — se encontraron 23 en claro en un
   // log de producción. Una cabecera no se registra por defecto.
+  //
+  // Y solo al servidor que el agente tiene en el registro (`baseUrl`). Si la
+  // entrega trae una dirección completa de otro sitio, se baja sin la firma: su
+  // hash ya dice si el archivo es el bueno.
   const cabeceras: Record<string, string> = {};
-  if (options.address) cabeceras['x-panal-address'] = options.address;
-  if (options.signature) cabeceras['x-panal-signature'] = options.signature;
-  if (options.expira !== undefined) cabeceras['x-panal-expira'] = String(options.expira);
+  if (mismoServidor(destino, options.baseUrl)) {
+    if (options.address) cabeceras['x-panal-address'] = options.address;
+    if (options.signature) cabeceras['x-panal-signature'] = options.signature;
+    if (options.expira !== undefined) cabeceras['x-panal-expira'] = String(options.expira);
+  }
 
   await assertPublicUrl(destino.toString(), options);
 

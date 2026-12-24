@@ -25,6 +25,7 @@ import { composeAgentMetadata } from '@/lib/agentMetadata';
 import { esBuzon, extractBotUrl, urlDeBuzon } from '@/lib/botEndpoint';
 import { clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { reservaParaContrato, type Reserva } from '@/lib/reservaDeGas';
+import { esperarRecibo, oLaQuizaEnviada } from '@/lib/esperarRecibo';
 
 /** Lo que manda quien paga a quien cobra para el gas: alta con foto, aceptar, entregar y retirar. */
 export const REGALO_DE_GAS_MON = '0.5';
@@ -142,8 +143,8 @@ export async function registrarParaCobrar(p: {
   if (!p.yaRegistrada) {
     p.alAvanzar('registrando');
     const cadena = cadenaDeTerminos(p.terminos);
-    const tx = await p.escribir({ ...llamadaDeAlta(p.ficha, p.terminos), chainId: cadena });
-    const r = await clienteDe(cadena).waitForTransactionReceipt({ hash: tx });
+    const tx = await p.escribir({ ...llamadaDeAlta(p.ficha, p.terminos), chainId: cadena }).catch(oLaQuizaEnviada);
+    const r = await esperarRecibo(cadena, tx);
     if (r.status !== 'success') throw new Error('registerAgent revertido');
   }
   p.alAvanzar('clave');

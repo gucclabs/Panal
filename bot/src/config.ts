@@ -498,7 +498,6 @@ export function configDelIndiceDeBase(cfg: BotConfig): BotConfig | null {
     tablonDesdeBloque: null,
     v2_5: { ...cfg.base },
     base: null,
-    vigilanciaChatId: null,
     indexDir: `${sinBarraFinal(cfg.indexDir)}/base`,
     indexHttpPort: 0,
   };

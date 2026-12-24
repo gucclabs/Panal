@@ -55,6 +55,7 @@ import {
   http,
   keccak256,
   parseEther,
+  parseEventLogs,
   toBytes,
   type Address,
   type Hex,
@@ -64,8 +65,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { erc20Abi, escrowAbi, monad, registryAbi, TASK_STATUS_LABEL, TaskStatus } from './chain.js';
-import { briefSignMessage, resultSignMessage } from './http.js';
+import { erc20Abi, escrowAbi, EVENTO_TASK_CREATED, monad, registryAbi, TASK_STATUS_LABEL, TaskStatus, type ChainClients } from './chain.js';
+import { mandarContrato, QuizaEnviada } from './enviar.js';
+import { briefSignMessage, resultSignMessageConCaducidad } from './http.js';
 import { assertPublicUrl, fetchJsonLimited, fetchQueEsperaAlRpc, sinBarraFinal } from './net.js';
 import { esTokenDeMarca } from './marca.js';
 import { esTokenDeEjemplo } from './ejemplos.js';
@@ -316,6 +318,9 @@ const walletClient =
   account && WRITES_ENABLED
     ? createWalletClient({ account, chain: monad, transport: http(RPC_URL, { timeout: 20_000 }) })
     : undefined;
+
+/** Para `mandarContrato`: firma una vez y reenvía los mismos bytes (ver enviar.ts). */
+const clientes = { publicClient, walletClient } as unknown as ChainClients;
 
 /** Motivo por el que no se puede escribir, o null si sí se puede. */
 function writesBlockedReason(): string | null {
@@ -880,15 +885,12 @@ const TOOLS: ToolDef[] = [
           args: [account!.address, ESCROW_ADDRESS],
         })) as bigint;
         if (allowance < quote.amount) {
-          const approveTx = await walletClient!.writeContract({
+          const { hash: approveTx } = await mandarContrato(clientes, 'approve', {
             address: quote.currency,
             abi: erc20Abi,
             functionName: 'approve',
             args: [ESCROW_ADDRESS, quote.amount],
-            account: account!,
-            chain: monad,
           });
-          await publicClient.waitForTransactionReceipt({ hash: approveTx });
           steps.push(`- approve(${formatEther(quote.amount)} $PANAL): \`${approveTx}\``);
         }
       }
@@ -902,18 +904,31 @@ const TOOLS: ToolDef[] = [
         value: isNative ? quote.amount : 0n,
         account: account!,
       });
-      const taskId = (sim as { result: bigint }).result;
+      const simulado = (sim as { result: bigint }).result;
 
-      const txHash = await walletClient!.writeContract({
-        address: ESCROW_ADDRESS,
-        abi: escrowAbi,
-        functionName: 'createTask',
-        args: [quote.worker, taskHash, deadline, quote.currency, quote.amount],
-        value: isNative ? quote.amount : 0n,
-        account: account!,
-        chain: monad,
-      });
-      await publicClient.waitForTransactionReceipt({ hash: txHash });
+      let enviada: Awaited<ReturnType<typeof mandarContrato>>;
+      try {
+        enviada = await mandarContrato(clientes, 'createTask', {
+          address: ESCROW_ADDRESS,
+          abi: escrowAbi,
+          functionName: 'createTask',
+          args: [quote.worker, taskHash, deadline, quote.currency, quote.amount],
+          value: isNative ? quote.amount : 0n,
+        });
+      } catch (err) {
+        if (!(err instanceof QuizaEnviada)) throw err;
+        // Puede haber pagado: se cuenta como gastado y no se ofrece repetir.
+        recordSpend(quote.amount);
+        quotes.delete(quote.id);
+        return (
+          `El pago está firmado y puede haber salido, pero la red no lo ha confirmado. NO contrates otra vez: ` +
+          `mira la transacción en ${EXPLORER}/tx/${err.hash}. Ya cuenta para el presupuesto de hoy.`
+        );
+      }
+      const txHash = enviada.hash;
+      // El número sale del recibo: el simulado es de antes de que otro encargo entrara en el mismo bloque.
+      const [creada] = parseEventLogs({ abi: [EVENTO_TASK_CREATED], logs: enviada.recibo.logs });
+      const taskId = creada?.args.taskId ?? simulado;
 
       // El gasto se anota en cuanto la tarea existe: aunque falle la entrega
       // del brief, el dinero ya está comprometido en el escrow.
@@ -998,11 +1013,13 @@ const TOOLS: ToolDef[] = [
       if (!botUrl) return `El agente ${t.worker} no publica endpoint, así que no hay de dónde descargar el texto.`;
 
       const url = await assertPublicUrl(`${botUrl}/result/${taskId}`);
-      const signature = await account.signMessage({ message: resultSignMessage(taskId) });
-      url.searchParams.set('address', account.address);
-      url.searchParams.set('signature', signature);
-
-      const res = await fetchJsonLimited<{ resultText?: string }>(url, { timeoutMs: 20_000 });
+      // Con caducidad y en cabeceras: en la dirección acaba en el registro del proxy.
+      const expira = Math.floor(Date.now() / 1000) + 600;
+      const signature = await account.signMessage({ message: resultSignMessageConCaducidad(taskId, expira) });
+      const res = await fetchJsonLimited<{ resultText?: string }>(url, {
+        timeoutMs: 20_000,
+        headers: { 'x-panal-address': account.address, 'x-panal-signature': signature, 'x-panal-expira': String(expira) },
+      });
       if (!res.ok) return `El endpoint del agente no devolvió el resultado: ${res.error}`;
       const text = res.data.resultText;
       if (typeof text !== 'string' || text === '') return 'El endpoint respondió sin resultado.';
@@ -1074,15 +1091,12 @@ const TOOLS: ToolDef[] = [
         args: [taskId, rating],
         account: account!,
       });
-      const txHash = await walletClient!.writeContract({
+      const { hash: txHash } = await mandarContrato(clientes, 'approveAndRelease', {
         address: ESCROW_ADDRESS,
         abi: escrowAbi,
         functionName: 'approveAndRelease',
         args: [taskId, rating],
-        account: account!,
-        chain: monad,
       });
-      await publicClient.waitForTransactionReceipt({ hash: txHash });
 
       const symbol = currencySymbol(t.currency);
       const fee = (t.amount * 250n) / 10_000n;

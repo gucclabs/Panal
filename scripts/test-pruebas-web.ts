@@ -324,7 +324,9 @@ try {
   const vistaT = await verComo(persona, 30n);
   check('quien lo cogió lo abre sin decir el encargo', vistaT.piezas[0]?.texto === 'La traducción del tablón llegó a medias.', String(vistaT.piezas[0]?.texto));
   check('como pieza del cliente, firmada por él', vistaT.piezas[0]?.de === 'cliente' && vistaT.piezas[0]?.autor === cliente.address && vistaT.piezas[0]?.firmaOk);
-  await escribir(persona, 30n, { texto: 'Entregué lo que decía el anuncio.' });
+  const sinDecirlo = await escribir(persona, 30n, { texto: 'Sin decir de qué encargo es.' }).then(() => 'entró', (e: Error) => e.message);
+  check('escribir sin decir el encargo se rechaza: el cliente se quedaría sin poder leerlo', /client unknown/.test(sinDecirlo), sinDecirlo);
+  await escribir(persona, 30n, { texto: 'Entregué lo que decía el anuncio.' }, base, persona.address, 8n);
   const vistaTC = await verComo(cliente, 30n, base, 8n);
   check('el cliente lee la respuesta, con su encargo', vistaTC.piezas.length === 2 && vistaTC.piezas[1]?.texto === 'Entregué lo que decía el anuncio.');
   const sinEncargo = await leerPruebas(base, 30n, await credencialDePruebas(30n, cliente.address, firmarCon(cliente))).catch((e: Error) => e);

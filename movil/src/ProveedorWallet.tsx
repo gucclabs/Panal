@@ -18,9 +18,10 @@ import { ID_LLAVERO, conectorLlavero } from '~/lib/conector';
 import { abrirSesion, caducar, cerrarSesion, idRecordado, tocar, useSesion } from '~/lib/sesion';
 import { CambioContext } from '~/lib/cambio';
 import type { Cambio } from '~/lib/cambio';
-import { abrir as abrirLlavero, borrarLlavero, esperaDelPin, hayLlavero, listar } from '~/lib/llavero';
+import { abrir as abrirLlavero, borrarLlavero, apartarLlavero, esperaDelPin, hayLlavero, listar, llaveroCerrado, prepararLlavero } from '~/lib/llavero';
 import { cuantoFalta } from '~/lib/formato';
 import Bienvenida from '~/pantallas/Bienvenida';
+import LlaveroCerrado from '~/componentes/LlaveroCerrado';
 import Olvidado from '~/componentes/Olvidado';
 import { useTextos } from '~/i18n/idiomas';
 import type { WalletGuardada } from '~/lib/llavero';
@@ -158,12 +159,17 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
    */
   const [guardadas, setGuardadas] = useState<WalletGuardada[]>(listar);
   const [hayLlave, setHayLlave] = useState(hayLlavero);
+  /** Hay un llavero y el chip no lo abrió: ver `LlaveroCerrado`. */
+  const [cierre, setCierre] = useState(llaveroCerrado);
+  /** Prefirió mirar la app sin él. Al reabrirla se vuelve a decir. */
+  const [sinAbrir, setSinAbrir] = useState(false);
   const marca = `${pathname}|${sesion.abierta}|${isConnected}`;
   const [vista, setVista] = useState(marca);
   if (vista !== marca) {
     setVista(marca);
     setGuardadas(listar());
     setHayLlave(hayLlavero());
+    setCierre(llaveroCerrado());
     // Salir de la pantalla del llavero a medias es cambiar de idea: la
     // bienvenida vuelve, porque la app sigue sin wallet con la que hacer nada.
     if (!pathname.startsWith('/llavero')) setEmpezando(false);
@@ -642,7 +648,36 @@ export default function ProveedorWallet({ children }: { children: ReactNode }): 
       {/* Sin llavero no hay app: primero se crea o se trae una wallet. Va por
           encima de todo y no como ruta a propósito — una ruta se puede dejar
           atrás con el botón de atrás, y esto no. */}
-      {!hayLlave && !empezando && (
+      {/* Hay llavero y el chip no lo ha abierto. NO es la bienvenida: ahí parecía
+          que la wallet había desaparecido. En la pantalla del llavero sale
+          siempre, aunque se haya elegido seguir sin él. */}
+      {cierre && (!sinAbrir || pathname.startsWith('/llavero')) && (
+        <LlaveroCerrado
+          cierre={cierre}
+          T={T}
+          onReintentar={async () => {
+            await prepararLlavero();
+            setCierre(llaveroCerrado());
+            setGuardadas(listar());
+            setHayLlave(hayLlavero());
+          }}
+          onEmpezar={() => {
+            apartarLlavero();
+            olvidarWallet();
+            setCierre(null);
+            setGuardadas([]);
+            setHayLlave(false);
+            setEmpezando(false);
+            navegar(INICIO);
+          }}
+          onSeguir={() => {
+            setSinAbrir(true);
+            if (pathname.startsWith('/llavero')) navegar(INICIO);
+          }}
+        />
+      )}
+
+      {!hayLlave && !empezando && !cierre && (
         <Bienvenida
           onCrear={() => {
             setEmpezando(true);

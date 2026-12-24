@@ -77,6 +77,16 @@ for (const e of externos) {
   check(`el script ${src} sale de panal.lat`, src.startsWith('/') && !src.startsWith('//'), `'self' lo bloquearía en producción`);
 }
 
+// Las hojas de estilo de fuera (las letras de Google): si `style-src` no las
+// nombra, la web se queda en la tipografía del sistema y nadie da un error.
+const estilos = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('style-src '))?.split(/\s+/).slice(1) ?? [];
+const hojas = elementos.filter((e) => e.tagName === 'link' && (atributo(e, 'rel') ?? '').split(/\s+/).includes('stylesheet'));
+for (const e of hojas) {
+  const href = atributo(e, 'href') ?? '';
+  const deFuera = /^https?:\/\//.exec(href) ? new URL(href).origin : null;
+  check(`la hoja ${href.slice(0, 60)} está permitida`, estilos.includes(deFuera ?? "'self'"), `añade ${deFuera} a style-src`);
+}
+
 const enLinea = scripts.filter((e) => atributo(e, 'src') === undefined);
 check('index.html tiene su script de arranque en línea', enLinea.length > 0, 'no se encontró ninguno');
 

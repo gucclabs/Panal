@@ -64,6 +64,20 @@ export interface GanadoEnMoneda {
   cantidad: bigint | null;
 }
 
+/**
+ * Tu ficha en un registro, reintentada una vez. Si no se puede leer, FALLA: con
+ * un `null` un corte del RPC se leía como «no estás registrado», y react-query
+ * tiraba la ficha buena que ya tenía.
+ */
+async function leerFicha(leer: () => Promise<unknown>): Promise<MyAgentData | null> {
+  try {
+    return (await leer()) as MyAgentData | null;
+  } catch {
+    await new Promise((r) => setTimeout(r, 800));
+    return (await leer()) as MyAgentData | null;
+  }
+}
+
 /** Una lectura que se reintenta una vez: el RPC público de Monad corta a ratos. */
 async function conReintento(leer: () => Promise<bigint>): Promise<bigint | null> {
   try {
@@ -105,14 +119,14 @@ async function fetchProfile(me: Address): Promise<{
   ganado: GanadoEnMoneda[];
 }> {
   const [agent, isActive, reputation] = await Promise.all([
-    publicClient
-      .readContract({
+    leerFicha(() =>
+      publicClient.readContract({
         address: REGISTRY,
         abi: REGISTRY_ABI,
         functionName: 'getAgent',
         args: [me],
-      })
-      .catch(() => null) as Promise<MyAgentData | null>,
+      }),
+    ),
     publicClient
       .readContract({
         address: REGISTRY,
@@ -228,9 +242,9 @@ export function avgRating(rep: MyReputation): number | null {
  */
 async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | null; isActive: boolean; reputation: MyReputation; ganado: GanadoEnMoneda[] }> {
   const [agent, isActive] = await Promise.all([
-    baseClient
-      .readContract({ address: BASE_MAINNET.registry, abi: panalRegistryV2Abi, functionName: 'getAgent', args: [me] })
-      .catch(() => null) as Promise<MyAgentData | null>,
+    leerFicha(() =>
+      baseClient.readContract({ address: BASE_MAINNET.registry, abi: panalRegistryV2Abi, functionName: 'getAgent', args: [me] }),
+    ),
     baseClient
       .readContract({ address: BASE_MAINNET.registry, abi: panalRegistryV2Abi, functionName: 'isActiveAgent', args: [me] })
       .catch(() => false) as Promise<boolean>,

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { falloDePregunta } from '@/lib/agentMetadata';
-import { useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { useSwitchChain, useWriteContract } from 'wagmi';
+import { useRecibo } from '~/lib/usarRecibo';
 import { useQuery } from '@tanstack/react-query';
 import { formatEther, parseUnits } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
@@ -37,6 +38,7 @@ import { armarFicha, useFicha } from '~/lib/agentes';
 import { listar } from '~/lib/llavero';
 import { useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
+import { importeCanonico } from '@/lib/importeEscrito';
 
 /**
  * Dar de alta un agente.
@@ -90,7 +92,7 @@ export default function Alta(): React.ReactElement {
   const { writeContract, data: hash, isPending, error } = useWriteContract();
   const { switchChainAsync } = useSwitchChain();
   const [otraRed, setOtraRed] = useState(false);
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
 
   // Ya registrado: el nombre, de la ficha que haya (Monad o Base).
@@ -125,8 +127,8 @@ export default function Alta(): React.ReactElement {
 
   // Una persona no escribe dirección: recibe en el buzón de Panal, a su nombre.
   const donde = tipo === 'persona' ? (address ? urlDeBuzon(address) : '') : bot;
-  const ficha = armarFicha(nombre, descripcion, donde, marca, [], tipo, [], tipo === 'persona' ? precioPregunta.replace(',', '.') : '');
-  const falloDelPrecio = precio.trim() ? falloDePrecioEn(precio, simbolo, cadena) : null;
+  const ficha = armarFicha(nombre, descripcion, donde, marca, [], tipo, [], tipo === 'persona' ? importeCanonico(precioPregunta) : '');
+  const falloDelPrecio = precio.trim() ? falloDePrecioEn(importeCanonico(precio), simbolo, cadena) : null;
   const wei = parsear(precio, simbolo, cadena);
   /**
    * Lo que falta para la reserva de gas de Monad, mirado antes de firmar.
@@ -365,7 +367,7 @@ function Aviso({ children }: { children: React.ReactNode }): React.ReactElement 
  * lista, que el registro V3 rechazaría.
  */
 function parsear(texto: string, simbolo: SimboloMoneda | 'ETH', cadena: number): bigint | null {
-  const limpio = texto.trim().replace(',', '.');
+  const limpio = importeCanonico(texto);
   if (falloDePrecioEn(limpio, simbolo, cadena) !== null) return null;
   return parseUnits(limpio, simbolo === 'USDC' ? 6 : 18);
 }

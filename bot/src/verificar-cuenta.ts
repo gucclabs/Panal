@@ -38,6 +38,7 @@
  * 5000/hora. Si algún día no llega, el techo está aquí y no en otra parte.
  */
 import { recoverMessageAddress } from 'viem';
+import { leerAcotado } from './net.js';
 
 /** Lo que tarda como mucho en contestar GitHub. */
 const TIMEOUT_MS = 8_000;
@@ -147,13 +148,8 @@ async function leerTexto(url: string): Promise<string | null> {
     return null;
   }
   if (!res.ok) return null;
-  const largo = Number(res.headers.get('content-length') ?? 0);
-  if (largo > MAX_BYTES) return null;
-  try {
-    return (await res.text()).slice(0, MAX_BYTES);
-  } catch {
-    return null;
-  }
+  const leido = await leerAcotado(res, MAX_BYTES).catch(() => null);
+  return leido?.ok ? leido.texto : null;
 }
 
 export async function verificarCuenta(opts: {
@@ -189,7 +185,9 @@ export async function verificarCuenta(opts: {
 
   let gists: GistLigero[];
   try {
-    gists = JSON.parse((await res.text()).slice(0, 2 * 1024 * 1024)) as GistLigero[];
+    const leidos = await leerAcotado(res, 2 * 1024 * 1024);
+    if (!leidos.ok) return { ok: false, motivo: 'GitHub devuelve una lista demasiado grande' };
+    gists = JSON.parse(leidos.texto) as GistLigero[];
   } catch {
     return { ok: false, motivo: 'GitHub devuelve algo que no es JSON' };
   }

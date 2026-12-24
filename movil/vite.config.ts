@@ -49,6 +49,8 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, '../src'),
       '~': path.resolve(__dirname, './src'),
+      // Solo hace falta para la ventana de WalletConnect, que aquí no se usa.
+      '@reown/appkit/core': path.resolve(__dirname, './src/lib/sinAppkit.ts'),
     },
   },
 });

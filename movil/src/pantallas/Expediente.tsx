@@ -139,7 +139,9 @@ export default function Expediente(): React.ReactElement {
   // Pactar y ampliar: firma con el gas fijado y el «no» del contrato antes (la del tablón vale para el escrow).
   const firmaPacto = useFirmaTablon();
   const ahoraS = useAhora();
-  const { data: datosAgente } = useAgente(tarea?.worker);
+  // La ficha de la cadena del encargo: quien está en las dos puede tener un
+  // servidor distinto en cada una.
+  const { data: datosAgente } = useAgente(tarea?.worker, tarea ? cadenaDeTarea(tarea.id) : undefined);
 
   /**
    * La copia de los archivos del encargo en este teléfono, la que guardó la
@@ -171,6 +173,8 @@ export default function Expediente(): React.ReactElement {
   // Quien recibe en el buzón de Panal es una persona (un trato): nada de «el agente».
   const esPersona = esBuzon(datosAgente?.botUrl ?? null);
   const T = esPersona ? { ...T0, expediente: { ...T0.expediente, ...T0.expediente.persona } } : T0;
+  /** Por qué no hay a quién pedírselo: no publica dónde, o no se pudo leer su ficha. */
+  const sinDonde = datosAgente ? T.expediente.sinEndpoint : T.comun.fichaIlegible;
   // Entregado y por aprobar: la hoja de revisar, que antes solo abría el chat.
   const paraRevisar = useEncargoPorRevisar(tarea);
 
@@ -309,7 +313,7 @@ export default function Expediente(): React.ReactElement {
   const bajarArchivo = async (archivo: DeliveredFile): Promise<void> => {
     const botUrl = datosAgente?.botUrl ?? null;
     if (!address || !tarea) {
-      setFallo(T.expediente.sinEndpoint);
+      setFallo(sinDonde);
       return;
     }
     setDescargas((d) => ({ ...d, [archivo.hash]: 'bajando' }));
@@ -397,7 +401,7 @@ export default function Expediente(): React.ReactElement {
     // Si iba cifrado, lo que se reenvía es el sobre: es lo que se ancló.
     const guardado = getTaskSobre(e.cadena.taskHash) ?? getTaskBrief(e.cadena.taskHash);
     if (!botUrl || !address || !tarea || !guardado) {
-      setFallo(T.expediente.sinEndpoint);
+      setFallo(sinDonde);
       return;
     }
     setReenviando(true);
@@ -490,7 +494,7 @@ export default function Expediente(): React.ReactElement {
     // `useAgente` ya lo sacó del registro con `extractBotUrl`.
     const botUrl = datosAgente?.botUrl ?? null;
     if (!address || !tarea) {
-      setFallo(T.expediente.sinEndpoint);
+      setFallo(sinDonde);
       return;
     }
     setTrayendo(true);
@@ -518,9 +522,9 @@ export default function Expediente(): React.ReactElement {
       if (!res) {
         setFallo(
           !botUrl
-            ? T.expediente.sinEndpoint
+            ? sinDonde
             : delAgente
-              ? `El agente respondió ${delAgente.status}.`
+              ? T.expediente.respondio(delAgente.status)
               : T.expediente.noSePudoHablar,
         );
         return;

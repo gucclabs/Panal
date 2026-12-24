@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { useWriteContract } from 'wagmi';
+import { useRecibo } from '~/lib/usarRecibo';
 import { parseUnits } from 'viem';
 import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
@@ -19,6 +20,7 @@ import {
   registroDe,
   simboloEn,
   type SimboloMoneda,
+  cadenaDeTarea,
 } from '@/contracts/config';
 import { CADENA_BASE } from '@panal/sdk';
 import { llamadaDeRetirar, numeroVisible, quePuede } from '@/lib/escrow';
@@ -82,6 +84,7 @@ import type { ClaveEstado } from '~/lib/grafica';
 import { useCuentas } from '~/lib/usarCuentas';
 import { listar } from '~/lib/llavero';
 import { useCambio } from '~/lib/cambio';
+import { importeCanonico, importeParaEscribir, unidadesParaEscribir } from '@/lib/importeEscrito';
 
 /**
  * El panel de un agente.
@@ -114,7 +117,7 @@ export default function PanelAgente(): React.ReactElement {
   const [params, setParams] = useSearchParams();
 
   const dir = (direccion ?? '').toLowerCase();
-  const { data: fichaAuto, isLoading: cargandoFicha, refetch: releerAuto } = useFicha(dir);
+  const { data: fichaAuto, isLoading: cargandoFicha, isError: fallaFicha, refetch: releerAuto } = useFicha(dir);
   /**
    * Con ficha en Monad, mirar también Base: la misma wallet puede estar en las
    * dos (es el mismo agente) y cada red tiene sus mandos. Con una sola, nada
@@ -125,6 +128,13 @@ export default function PanelAgente(): React.ReactElement {
   const dosRedes = conMonad && !!fichaBase?.registrado;
   const [redElegida, setRedElegida] = useState<number>(CADENA_PRINCIPAL);
   const ficha = dosRedes && redElegida === CADENA_BASE ? fichaBase : fichaAuto;
+  /**
+   * Dónde recibe un encargo: lo dice la ficha de SU cadena, no la que se está
+   * mirando. Con un servidor distinto en cada red, el encargo de Base se pedía
+   * al de Monad.
+   */
+  const botUrlDe = (t: TareaDeAgente): string | null =>
+    (dosRedes ? (cadenaDeTarea(t.id) === CADENA_BASE ? fichaBase : fichaAuto) : ficha)?.botUrl ?? null;
   /** La red de la ficha que se ve: a su registro van los mandos. */
   const cadenaFicha = ficha?.cadena ?? activeChain.id;
   const releerFicha = () => Promise.all([releerAuto(), releerBase()]);
@@ -222,6 +232,18 @@ export default function PanelAgente(): React.ReactElement {
 
   if (cargandoFicha) return <Cargando />;
 
+  // No se pudo leer: no es «sin registrar». Se vuelve a intentar solo.
+  if (!ficha && fallaFicha) {
+    return (
+      <Marco onVolver={() => navegar(-1)} titulo={`${dir.slice(0, 6)}…${dir.slice(-4)}`}>
+        <p className="px-5 text-[13.5px] leading-[1.55] text-terra">{T.comun.fichaIlegible}</p>
+        <button type="button" onClick={() => void releerFicha()} className="pulsable boton boton-linea mx-5 mt-4">
+          {T.tablon.reintentar}
+        </button>
+      </Marco>
+    );
+  }
+
   if (!ficha?.registrado) {
     return (
       <Marco onVolver={() => navegar(-1)} titulo={T.panel.sinRegistrar}>
@@ -235,7 +257,7 @@ export default function PanelAgente(): React.ReactElement {
       key={`${t.cadena ?? 0}-${t.id.toString()}`}
       t={t}
       mando={mando}
-      botUrl={ficha.botUrl ?? null}
+      botUrl={botUrlDe(t)}
       ahoraS={ahoraS}
       onAtender={() => setAtender(t)}
       onConversacion={() => setConversacion(t)}
@@ -357,7 +379,7 @@ export default function PanelAgente(): React.ReactElement {
               </button>
             )}
 
-            <GraficaCobrado cuentas={cuentas.data} cargando={cuentas.isLoading} error={cuentas.isError} />
+            <GraficaCobrado cuentas={cuentas.data} cargando={cuentas.isLoading} error={cuentas.isError} faltan={cuentas.faltan} />
 
             <BarraDeEstados
               cuenta={cuenta}
@@ -562,17 +584,17 @@ export default function PanelAgente(): React.ReactElement {
         )}
       </Desplazable>
 
-      {conversacion && ficha.botUrl && (
+      {conversacion && botUrlDe(conversacion) && (
         <HojaConversacion
           encargo={{ id: conversacion.id, client: conversacion.client, worker: conversacion.worker }}
-          base={ficha.botUrl}
+          base={botUrlDe(conversacion)!}
           onCerrar={() => setConversacion(null)}
         />
       )}
       {atender && (
         <HojaEntregar
           tarea={atender}
-          botUrl={ficha.botUrl ?? null}
+          botUrl={botUrlDe(atender)}
           onCerrar={() => setAtender(null)}
           onHecho={(hecho) => {
             // La fila cambia ya. Releer la cadena tarda —sin el indexador es un
@@ -600,7 +622,7 @@ export default function PanelAgente(): React.ReactElement {
       {pruebas && (
         <HojaPruebas
           encargo={{ id: pruebas.id, client: pruebas.client, worker: pruebas.worker }}
-          botUrl={ficha.botUrl}
+          botUrl={botUrlDe(pruebas)}
           onCerrar={() => setPruebas(null)}
         />
       )}
@@ -838,7 +860,7 @@ function HojaCobrar({
   const { writeContractAsync, data: hash, isPending, variables, reset } = useWriteContract();
   // Cada saldo se saca en la cadena de su escrow: la de la firma en curso.
   const cadenaEnCurso = (variables as { chainId?: number } | undefined)?.chainId ?? activeChain.id;
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadenaEnCurso });
+  const recibo = useRecibo({ hash, chainId: cadenaEnCurso });
   useAvisoDeRecibo(recibo, hash, cadenaEnCurso);
   const { address } = useWallet();
   const enSuCadena = useEnSuCadena();
@@ -970,12 +992,12 @@ function HojaPrecio({
   onHecho: () => void;
 }): React.ReactElement {
   const actual = simboloEn(moneda, cadena) as SimboloMoneda | 'ETH';
-  const [texto, setTexto] = useState(() => monto(precio, actual).replace(/\./g, ''));
+  const [texto, setTexto] = useState(() => unidadesParaEscribir(precio, actual === 'USDC' ? 6 : 18));
   /** La moneda del registro: una de las de su red. */
   const [simbolo, setSimbolo] = useState<SimboloMoneda | 'ETH'>(actual);
   const { writeContractAsync, data: hash, isPending } = useWriteContract();
   const enSuCadena = useEnSuCadena();
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
 
   useEffect(() => {
@@ -986,7 +1008,7 @@ function HojaPrecio({
   }, [recibo.isSuccess]);
 
   const nuevo = parsear(texto, simbolo, cadena);
-  const fallo = texto.trim() ? falloDePrecioEn(texto, simbolo, cadena) : null;
+  const fallo = texto.trim() ? falloDePrecioEn(importeCanonico(texto), simbolo, cadena) : null;
   const trabajando = isPending || recibo.isLoading;
   const T = useTextos();
 
@@ -1056,7 +1078,7 @@ function HojaEstado({
 }): React.ReactElement {
   const { writeContractAsync, data: hash, isPending } = useWriteContract();
   const enSuCadena = useEnSuCadena();
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
 
   useEffect(() => {
@@ -1130,7 +1152,7 @@ function HojaFicha({
 }): React.ReactElement {
   const inicial = partirFicha(uri);
   /** El precio de una pregunta: se arrastra el que hubiera, y una persona lo puede cambiar. */
-  const [precioPregunta, setPrecioPregunta] = useState(inicial.pregunta);
+  const [precioPregunta, setPrecioPregunta] = useState(() => importeParaEscribir(inicial.pregunta));
   const falloPregunta = falloDePregunta(precioPregunta, simbolo);
   const [nombre, setNombre] = useState(inicial.nombre);
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
@@ -1156,7 +1178,7 @@ function HojaFicha({
   });
   const { writeContractAsync, data: hash, isPending } = useWriteContract();
   const enSuCadena = useEnSuCadena();
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
 
   useEffect(() => {
@@ -1178,7 +1200,7 @@ function HojaFicha({
     inicial.niveles,
     inicial.tipo,
     ejemplos,
-    precioPregunta.replace(',', '.'),
+    importeCanonico(precioPregunta),
     inicial.privado,
   );
   const trabajando = isPending || recibo.isLoading;
@@ -1375,7 +1397,7 @@ function mes(ms: number): string {
  * lista, que el registro V3 rechazaría.
  */
 function parsear(texto: string, simbolo: SimboloMoneda | 'ETH', cadena: number): bigint | null {
-  const limpio = texto.trim().replace(',', '.');
+  const limpio = importeCanonico(texto);
   if (falloDePrecioEn(limpio, simbolo, cadena) !== null) return null;
   return parseUnits(limpio, simbolo === 'USDC' ? 6 : 18);
 }

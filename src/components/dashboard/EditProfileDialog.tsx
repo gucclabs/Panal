@@ -33,6 +33,7 @@ import {
   resumirFicha,
   type NivelEditable,
 } from '@/lib/agentMetadata';
+import { importeCanonico, importeParaEscribir } from '@/lib/importeEscrito';
 import type { Marca } from '@/lib/marca';
 import { falloDeEjemplo, type TipoDeAgente } from '@panal/sdk';
 import { urlDeBuzon } from '@/lib/botEndpoint';
@@ -179,7 +180,7 @@ function EditProfileForm({
    * El precio de una pregunta. Se arrastra el que hubiera, como los niveles:
    * guardar la descripción no puede borrarlo.
    */
-  const [precioPregunta, setPrecioPregunta] = useState(initial.pregunta);
+  const [precioPregunta, setPrecioPregunta] = useState(() => importeParaEscribir(initial.pregunta));
   /** Campos tocados (blur): muestran su error inline. */
   const [touched, setTouched] = useState<Record<'name' | 'desc' | 'botUrl', boolean>>({
     name: false,
@@ -224,7 +225,7 @@ function EditProfileForm({
           // mercado por corregir una tilde.
           privado: initial.privado,
           ejemplos,
-          pregunta: precioPregunta.replace(',', '.'),
+          pregunta: importeCanonico(precioPregunta),
         },
         decimales,
       ),

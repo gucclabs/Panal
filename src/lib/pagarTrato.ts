@@ -22,6 +22,12 @@
  * número más dos mil millones. En Base, además, el escrow tiene topes hasta la
  * auditoría (por encargo y en total); se miran antes de pedir ninguna firma.
  *
+ * Desde que la wallet devuelve el hash del paso 3, el pago se da por ENVIADO:
+ * se apunta (`pagosEnCurso.ts`) y se espera a la cadena sin rendirse
+ * (`esperarRecibo.ts`). Un RPC que falla o un bloque lento no son «no se pudo
+ * pagar», y mientras esté apuntado `pagarTrato` se niega a firmar otro. Si la
+ * página se cierra, `retomarPago` sigue desde ahí.
+ *
  * Si algo falla DESPUÉS de pagar, el dinero está en el escrow y no se pierde:
  * quien pagó puede reenviar el encargo desde su panel, y cancelar si quien
  * cobra no lo acepta a tiempo. Por eso los pasos 4 a 6 no lanzan: devuelven
@@ -66,7 +72,10 @@ import { marcarBriefRecibido } from '@/lib/briefRecibido';
 import { appendAttachmentsManifest, type Adjunto } from '@/lib/adjuntos';
 import { claveDePara, subirAdjuntosGrandes, type AdjuntoGrande, type ProgresoDeArchivoGrande } from '@/lib/archivosGrandes';
 import { subirAdjuntos } from '@/lib/subidaDeAdjuntos';
-import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
+import { getTaskBrief, getTaskSobre, saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
+import { guardarPendientes, leerPendientes, marcarSubido, olvidarPendientes } from '@/lib/adjuntosPendientes';
+import { esperarRecibo, oLaQuizaEnviada } from '@/lib/esperarRecibo';
+import { apuntarEnCurso, claveDePagoDeTrato, leerEnCurso, olvidarEnCurso } from '@/lib/pagosEnCurso';
 import { tiemposDeEncargo } from '@/lib/monedasDeContratacion';
 import { TratoManipulado, apuntarEncargo } from '@/lib/tratos';
 
@@ -197,6 +206,26 @@ export class AdjuntosParaOtros extends Error {
   }
 }
 
+/** Ya hay un pago de este trato firmado y sin confirmar: no se firma otro. */
+export class PagoEnMarcha extends Error {
+  constructor() {
+    super('ya hay un pago de este trato en marcha');
+  }
+}
+
+/**
+ * La cadena contestó y este encargo NO se pagó: la transacción revirtió, o en
+ * la wallet se cambió por otra (cancelada). Es lo único que se llama «no se
+ * pudo pagar» después de firmar.
+ */
+export class PagoNoHecho extends Error {
+  readonly motivo: 'revertido' | 'cancelado';
+  constructor(motivo: 'revertido' | 'cancelado') {
+    super(`el pago no se hizo (${motivo})`);
+    this.motivo = motivo;
+  }
+}
+
 type AlSubir = (p: { nombre: string; fase: ProgresoDeArchivoGrande['fase']; parte: number }) => void;
 
 /**
@@ -292,6 +321,20 @@ export async function comprobarAntesDePagar(p: {
   }
 }
 
+/** Cómo quedó un pago hecho. */
+export interface PagoHecho {
+  taskId: bigint;
+  tx: Hex;
+  enviado: boolean;
+  apuntado: boolean;
+  /** Si los archivos adjuntos subieron todos (`true` si no había ninguno). */
+  adjuntosSubidos: boolean;
+  /** Por qué no subieron, si no subieron (`claveDelFalloAlSubirAdjunto`). */
+  falloDeAdjuntos: unknown;
+  /** Vuelve a intentar subir los que faltan; `null` si ya subieron todos. */
+  reintentarAdjuntos: () => Promise<unknown>;
+}
+
 export async function pagarTrato(p: {
   id: string;
   /** El trato entero y su clave: se vuelve a comprobar todo antes de pagar (`comprobarAntesDePagar`). */
@@ -304,23 +347,16 @@ export async function pagarTrato(p: {
   escribir: Escribir;
   firmar: (mensaje: string) => Promise<Hex>;
   alAvanzar: (paso: PasoDePago) => void;
+  /** En cuanto el pago está firmado y mandado, con su hash: ya no se ofrece otro. */
+  alEnviar?: (tx: Hex) => void;
   /** Lo que quien paga adjunta: los pequeños en claro (se cifran aquí) y los grandes ya preparados. */
   adjuntos?: Adjunto[];
   grandes?: AdjuntoGrande[];
   alSubir?: AlSubir;
-}): Promise<{
-  taskId: bigint;
-  tx: Hex;
-  enviado: boolean;
-  apuntado: boolean;
-  /** Si los archivos adjuntos subieron todos (`true` si no había ninguno). */
-  adjuntosSubidos: boolean;
-  /** Por qué no subieron, si no subieron (`claveDelFalloAlSubirAdjunto`). */
-  falloDeAdjuntos: unknown;
-  /** Vuelve a intentar subir los que faltan; `null` si ya subieron todos. */
-  reintentarAdjuntos: () => Promise<unknown>;
-}> {
+}): Promise<PagoHecho> {
   if (p.trato.id !== p.id) throw new TratoManipulado('id');
+  const enCurso = claveDePagoDeTrato(p.id, p.yo);
+  if (leerEnCurso(enCurso)) throw new PagoEnMarcha();
   await comprobarAntesDePagar(p);
   const { terminos } = p.oferta;
   const importe = importeDeTrato(terminos);
@@ -368,8 +404,8 @@ export async function pagarTrato(p: {
         functionName: 'approve',
         args: [escrow, importe],
         chainId: cadena,
-      });
-      const r = await cliente.waitForTransactionReceipt({ hash: tx });
+      }).catch(oLaQuizaEnviada);
+      const r = await esperarRecibo(cadena, tx);
       if (r.status !== 'success') throw new Error('approve revertido');
     }
   }
@@ -377,7 +413,13 @@ export async function pagarTrato(p: {
   /* 3. pagar */
   p.alAvanzar('pagando');
   const tiempos = tiemposDeEncargo(Date.now() / 1000, terminos.plazoDias * 24, HORAS_DE_REVISION_DE_TRATO);
-  const tx = await p.escribir({
+  // Los archivos pequeños, tal y como se van a subir: si la página se cierra
+  // después de pagar, se suben desde esta copia (`retomarPago`, o el panel).
+  if (pequenos.length > 0) await guardarPendientes(taskHash, pequenos).catch(() => undefined);
+  // Otra vez, justo antes de firmar: el cifrado y el permiso llevan su tiempo,
+  // y otra pestaña pudo pagar mientras tanto.
+  if (leerEnCurso(enCurso)) throw new PagoEnMarcha();
+  const createTask = p.escribir({
     address: escrow,
     abi: panalEscrowV2_5Abi,
     functionName: 'createTask',
@@ -395,11 +437,89 @@ export async function pagarTrato(p: {
     value: esToken ? 0n : importe,
     chainId: cadena,
   });
-  const recibo = await cliente.waitForTransactionReceipt({ hash: tx });
-  if (recibo.status !== 'success') throw new Error('createTask revertido');
-  const enLaCadena = parseEventLogs({ abi: panalEscrowV2_5Abi, eventName: 'TaskCreated', logs: recibo.logs })[0]?.args
-    ?.taskId;
-  if (enLaCadena === undefined) throw new Error('el recibo no trae TaskCreated');
+  const tx = await createTask.catch(oLaQuizaEnviada).catch((err: unknown) => {
+    void olvidarPendientes(taskHash);
+    throw err;
+  });
+  const ts = Date.now();
+  apuntarEnCurso(enCurso, { tx, cadena, ts, taskHash, ...(grandes.length > 0 ? { grandes: grandes.length } : {}) });
+  p.alEnviar?.(tx);
+  return terminarPago({ ...p, enCurso, cadena, tx, ts, taskHash, brief, pequenos, grandes });
+}
+
+/**
+ * Sigue un pago que se firmó y del que la página no llegó a ver el final: se
+ * cerró, se recargó o la red se fue. No firma ningún pago: espera la cadena,
+ * manda el encargo que se guardó al firmar y lo apunta en el trato.
+ */
+export async function retomarPago(p: {
+  id: string;
+  yo: Address;
+  cobra: Address;
+  firmar: (mensaje: string) => Promise<Hex>;
+  alAvanzar: (paso: PasoDePago) => void;
+  alSubir?: AlSubir;
+}): Promise<PagoHecho | null> {
+  const enCurso = claveDePagoDeTrato(p.id, p.yo);
+  const e = leerEnCurso(enCurso);
+  if (!e) return null;
+  p.alAvanzar('pagando');
+  const pendientes = await leerPendientes(e.taskHash).catch(() => null);
+  return terminarPago({
+    ...p,
+    enCurso,
+    cadena: e.cadena,
+    tx: e.tx,
+    ts: e.ts,
+    taskHash: e.taskHash ?? null,
+    brief: getTaskSobre(e.taskHash) ?? getTaskBrief(e.taskHash),
+    pequenos: (pendientes?.archivos ?? []).map((a) => ({ name: a.name, bytes: a.bytes })),
+    grandes: [],
+    grandesPerdidos: e.grandes ?? 0,
+  });
+}
+
+/** Los archivos grandes no se guardan: tras recargar hay que volver a elegirlos, desde el panel. */
+export class GrandesPorElegir extends Error {
+  constructor() {
+    super('los archivos grandes hay que volver a elegirlos');
+  }
+}
+
+/** Del hash en adelante: esperar la cadena, el encargo al buzón, el número al trato y los archivos. */
+async function terminarPago(p: {
+  id: string;
+  yo: Address;
+  cobra: Address;
+  firmar: (mensaje: string) => Promise<Hex>;
+  alAvanzar: (paso: PasoDePago) => void;
+  alSubir?: AlSubir;
+  enCurso: string;
+  cadena: number;
+  tx: Hex;
+  ts: number;
+  taskHash: Hex | null;
+  /** El encargo tal y como se ancló. null si este dispositivo ya no lo tiene. */
+  brief: string | null;
+  pequenos: { name: string; bytes: Uint8Array<ArrayBuffer> }[];
+  grandes: AdjuntoGrande[];
+  grandesPerdidos?: number;
+}): Promise<PagoHecho> {
+  const { cadena, tx, brief, pequenos, grandes } = p;
+  const escrow = escrowV3De(cadena).toLowerCase();
+  // `TxNoAparece` sale de aquí sin borrar lo apuntado: quien paga decide.
+  const recibo = await esperarRecibo(cadena, tx, { desde: p.ts });
+  // Solo lo que emitió el escrow, y de este encargo.
+  const enLaCadena = parseEventLogs({
+    abi: panalEscrowV2_5Abi,
+    eventName: 'TaskCreated',
+    logs: recibo.logs.filter((l) => l.address.toLowerCase() === escrow),
+  })[0]?.args?.taskId;
+  if (recibo.status !== 'success' || enLaCadena === undefined) {
+    olvidarEnCurso(p.enCurso);
+    void olvidarPendientes(p.taskHash);
+    throw new PagoNoHecho(recibo.status !== 'success' ? 'revertido' : 'cancelado');
+  }
   const taskId = idDeTrato(cadena, enLaCadena);
 
   /* 4. el encargo, al buzón de quien cobra */
@@ -407,6 +527,7 @@ export async function pagarTrato(p: {
   let enviado = false;
   let firma: Hex | null = null;
   try {
+    if (brief === null) throw new Error('sin copia del encargo');
     firma = await p.firmar(briefSignMessage(taskId));
     const res = await enviarBriefConReintento(buildBriefUrl(urlDeBuzon(p.cobra), taskId), {
       method: 'POST',
@@ -425,23 +546,29 @@ export async function pagarTrato(p: {
   try {
     await apuntarEncargo(p.id, taskId);
     apuntado = true;
+    // El trato ya lo sabe: no queda nada que retomar.
+    olvidarEnCurso(p.enCurso);
   } catch {
+    // Sigue apuntado aquí: al volver a la página se intenta otra vez.
     apuntado = false;
   }
 
   /* 6. los archivos, con la misma firma que el encargo */
   const hechos = new Set<string>();
+  const perdidos = p.grandesPerdidos ?? 0;
   const subir = async (): Promise<unknown> => {
-    if (pequenos.length + grandes.length === 0) return null;
+    if (pequenos.length + grandes.length === 0) return perdidos > 0 ? new GrandesPorElegir() : null;
     try {
       firma ??= await p.firmar(briefSignMessage(taskId));
-      return await subirAdjuntosDelTrato({ base: urlDeBuzon(p.cobra), taskId, yo: p.yo, firma, pequenos, grandes, hechos, alSubir: p.alSubir });
+      const fallo = await subirAdjuntosDelTrato({ base: urlDeBuzon(p.cobra), taskId, yo: p.yo, firma, pequenos, grandes, hechos, alSubir: p.alSubir });
+      if (p.taskHash) for (const h of hechos) await marcarSubido(p.taskHash, h).catch(() => undefined);
+      return fallo ?? (perdidos > 0 ? new GrandesPorElegir() : null);
     } catch (err) {
       return err;
     }
   };
   let falloDeAdjuntos: unknown = null;
-  if (pequenos.length + grandes.length > 0) {
+  if (pequenos.length + grandes.length + perdidos > 0) {
     p.alAvanzar('subiendo');
     falloDeAdjuntos = await subir();
   }

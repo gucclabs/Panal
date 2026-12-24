@@ -351,13 +351,26 @@ export interface MetricasTablon {
 export interface Vigilancia {
   /** Repartos atestados en PanalTablon que no cuadran con el del escrow. */
   repartosDistintos: { jobId: string; escrowTaskId: string; atestado: string; escrow: string }[];
-  /** Disputas abiertas hace 7 días o más: a los 14 se devuelven sin falta (F5). */
+  /** Las disputas sin resolver, de la más nueva a la más vieja: de cada una se avisa al abrirse. */
+  disputasAbiertas: DisputaAbierta[];
+  /** Las que llevan 7 días o más: a los 14 se cierran solas, sin que nadie decida (F5). */
   disputasLargas: { taskId: string; jobId?: string; abiertaTs: number; dias: number }[];
   /** Agentes cuyas tareas completadas vienen casi todas de uno o dos clientes (F7). */
   parejas: { agente: string; completadas: number; clientes: number; principal: string; parte: number }[];
   /** Dos direcciones que se contratan la una a la otra (F7, de ida y vuelta). */
   cruzados: { a: string; b: string; aParaB: number; bParaA: number }[];
   generado: number;
+}
+
+/** Una disputa sin resolver, con quién es quién. */
+export interface DisputaAbierta {
+  taskId: string;
+  /** Su encargo del tablón, si viene de allí. */
+  jobId?: string;
+  /** El cliente de verdad: en una del tablón, quien publicó y no el contrato. */
+  client: string;
+  worker: string;
+  abiertaTs: number;
 }
 
 /** La mediana de una lista de números; null si está vacía. */
@@ -1285,7 +1298,9 @@ class StatsBuilder {
         ] as const) {
           delete j[k];
         }
-        j.amount = j.budget;
+        // `amount` se queda como está: el contrato vuelve a publicar con lo que
+        // devolvió el escrow, que es el precio al que se cogió y no el
+        // presupuesto de la primera vez (la diferencia ya volvió al cliente).
         j.updatedTs = ev.ts;
         tb.republicaciones.push(ev.ts);
         break;
@@ -1711,6 +1726,21 @@ export class IndexStore {
     return out;
   }
 
+  /**
+   * Los retiros de una dirección, del más nuevo al más viejo. La web los buscaba
+   * en el RPC, que solo deja mirar tramos cortos: enseñaba la última media hora
+   * de Monad y nada de Base.
+   */
+  retirosDe(direccion: string, limit: number): IndexedEvent[] {
+    const d = direccion.toLowerCase();
+    const out: IndexedEvent[] = [];
+    for (let i = this.events.length - 1; i >= 0 && out.length < limit; i--) {
+      const ev = this.events[i]!;
+      if (ev.event === 'Withdrawal' && String((ev.args as Record<string, unknown>).to).toLowerCase() === d) out.push(ev);
+    }
+    return out;
+  }
+
   agentStats(): AgentStats[] {
     return this.stats.agentList();
   }
@@ -2128,15 +2158,16 @@ export class IndexStore {
     }
 
     const disputasLargas: Vigilancia['disputasLargas'] = [];
+    const disputasAbiertas = this.disputasAbiertas();
+    for (const d of disputasAbiertas) {
+      const dias = Math.floor((ahoraS - d.abiertaTs) / 86_400);
+      if (dias >= 7) disputasLargas.push({ taskId: d.taskId, ...(d.jobId ? { jobId: d.jobId } : {}), abiertaTs: d.abiertaTs, dias });
+    }
     const parejasPorAgente = new Map<string, Map<string, number>>();
     // Lo que importa es cómo trabaja AHORA: una pareja de hace un año no dice
     // nada de hoy, y sin ventana un agente veterano arrastraría su historia.
     const desde = ahoraS - 90 * 86_400;
     for (const t of this.stats.tasks.values()) {
-      if (t.status === 'disputed' && t.disputedTs !== undefined) {
-        const dias = Math.floor((ahoraS - t.disputedTs) / 86_400);
-        if (dias >= 7) disputasLargas.push({ taskId: t.taskId, jobId: t.jobId, abiertaTs: t.disputedTs, dias });
-      }
       if (t.status === 'completed' && t.worker && t.worker !== NATIVE && t.updatedTs >= desde) {
         const cliente = t.realClient ?? t.client;
         let porCliente = parejasPorAgente.get(t.worker);
@@ -2171,7 +2202,23 @@ export class IndexStore {
     }
     parejas.sort((x, y) => y.completadas - x.completadas);
     disputasLargas.sort((x, y) => y.dias - x.dias);
-    return { repartosDistintos, disputasLargas, parejas, cruzados, generado: ahoraS };
+    return { repartosDistintos, disputasAbiertas, disputasLargas, parejas, cruzados, generado: ahoraS };
+  }
+
+  /** Todas las disputas sin resolver, da igual lo vieja que sea la tarea. */
+  disputasAbiertas(): DisputaAbierta[] {
+    const out: DisputaAbierta[] = [];
+    for (const t of this.stats.tasks.values()) {
+      if (t.status !== 'disputed') continue;
+      out.push({
+        taskId: t.taskId,
+        ...(t.jobId ? { jobId: t.jobId } : {}),
+        client: t.realClient ?? t.client,
+        worker: t.worker,
+        abiertaTs: t.disputedTs ?? t.updatedTs,
+      });
+    }
+    return out.sort((x, y) => y.abiertaTs - x.abiertaTs);
   }
 
   /** Las ofertas en pie de un encargo, de la más barata a la más cara. */

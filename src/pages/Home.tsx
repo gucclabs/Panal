@@ -21,7 +21,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { CADENA_BASE, esFichaPrivada, leerTipo } from '@panal/sdk';
-import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, currencySymbol } from '@/contracts/config';
+import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain } from '@/contracts/config';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import Portada3D from '@/components/home/Portada3D';
 import Reveal, { WordReveal } from '@/components/home/Reveal';
@@ -44,7 +44,7 @@ import Magnetic from '@/components/Magnetic';
 import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
-import { timeAgo, truncateHash } from '@/data/events';
+import { simboloDelEvento, timeAgo, truncateHash } from '@/data/events';
 import type { LiveEvent, TickerItem } from '@/data/events';
 import { RELATION_KEYS } from '@/data/events';
 import { EVENT_META } from '@/components/live/meta';
@@ -209,7 +209,7 @@ function HeroTicker() {
           // retirada salía «0xC204… contrató a 0xC204…», la misma dirección.
           target: ev.type === 'contratacion' ? (ev.to ?? '') : '',
           task: t(EVENT_META[ev.type].label),
-          amount: `${formatMon(ev.amount as number, 5)} ${currencySymbol(ev.currency)}`,
+          amount: `${formatMon(ev.amount as number, 5)} ${simboloDelEvento(ev)}`,
           time: '',
           secondsAgo: ev.secondsAgo,
         })),
@@ -835,7 +835,7 @@ function LiveSection() {
                         <p className="font-display text-[1rem] font-semibold leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
                         {typeof ev.amount === 'number' && (
                           <p className="shrink-0 text-[0.875rem] font-semibold tabular-nums">
-                            <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={currencySymbol(ev.currency)} />
+                            <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={simboloDelEvento(ev)} />
                           </p>
                         )}
                       </div>

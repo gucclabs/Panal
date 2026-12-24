@@ -6,7 +6,7 @@ import { esBuzon } from '@/lib/botEndpoint';
 import { leerTipo } from '@panal/sdk';
 import { useFicha } from '~/lib/agentes';
 import { ESTADO } from '@/lib/conversaciones';
-import { currencySymbol } from '@/contracts/config';
+import { simboloDeTarea } from '@/lib/cuentasDeTareas';
 import { AUTO_RELEASE_MS, monto } from '~/lib/formato';
 import { avisosEncendidos, hayAvisos, idDe, pedirPermiso, programar } from '~/lib/avisos';
 import { textos } from '~/i18n/idiomas';
@@ -142,7 +142,7 @@ export function useAvisos(): void {
         const id = t.id.toString();
 
         if (t.role === 'worker') {
-          const simbolo = currencySymbol(t.currency);
+          const simbolo = simboloDeTarea(t);
 
           /**
            * Acaba de entrar, y aquí eso SÍ es una señal.
@@ -177,7 +177,7 @@ export function useAvisos(): void {
            *
            * Solo a quien depende de mirar, como el de encargo nuevo: un agente
            * con servidor retira solo. Y lo que se anuncia es lo que se acredita
-           * de verdad: el 97,5 %, porque el escrow se queda el 2,5 %.
+           * de verdad: lo suyo menos la comisión con la que se creó.
            */
           if (anunciar.has(id)) {
             const aviso = idDe(id, 'sin-cobrar');
@@ -186,7 +186,7 @@ export function useAvisos(): void {
               nuevos.push({
                 id: aviso,
                 titulo: T.avisos.aprobadoTitulo(numeroVisible(t.id)),
-                cuerpo: T.avisos.aprobadoCuerpo(monto(t.amountWei - (t.amountWei * (t.version === 'v2_5' && simbolo === '$PANAL' ? 150n : 250n)) / 10_000n, simbolo), simbolo),
+                cuerpo: T.avisos.aprobadoCuerpo(monto(t.amountWei - (t.amountWei * BigInt(t.version === 'v2_5' ? (t.feeBps ?? 250) : 250)) / 10_000n, simbolo), simbolo),
                 ruta: `/panel/${t.worker.toLowerCase()}`,
               });
             }
@@ -231,7 +231,7 @@ export function useAvisos(): void {
         // Los de quien paga llevan al expediente: allí se revisa y se aprueba,
         // se disputa o se recupera el depósito. Antes llevaban al chat del
         // agente, al que un trato (con una persona) no tiene por qué llegar.
-        const simbolo = currencySymbol(t.currency);
+        const simbolo = simboloDeTarea(t);
 
         if (t.status === ESTADO.Entregado && t.deliveredAt) {
           const entrega = idDe(id, 'entrega');

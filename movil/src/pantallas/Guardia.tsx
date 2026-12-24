@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { useWriteContract } from 'wagmi';
+import { useRecibo } from '~/lib/usarRecibo';
 import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
@@ -161,7 +162,7 @@ function FilaGuardia({
   const { writeContractAsync, data: hash, isPending } = useWriteContract();
   // La retirada se firma en la cadena de su escrow (Base, si es de un trato de Base).
   const cadena = fila.cadena ?? (fila.tarea !== undefined ? cadenaDeTarea(fila.tarea) : activeChain.id);
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
   const trabajando = isPending || recibo.isLoading;
   const { address } = useWallet();

@@ -272,34 +272,22 @@ const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 /**
- * `fetch` + `res.json()` con tope de bytes.
+ * El cuerpo de una respuesta ajena, con tope de bytes MIENTRAS se lee.
  *
- * `res.json()` a secas lee hasta el final: un endpoint hostil (o simplemente
- * roto) que sirva un flujo infinito tumba el proceso por memoria. Aquí se lee
- * en trozos y se aborta al pasar del tope.
+ * `res.json()` y `res.text()` leen hasta el final: un endpoint hostil (o
+ * simplemente roto) que sirva un flujo infinito, o 300 KB comprimidos que se
+ * hinchan a 300 MB, tumba el proceso por memoria. Recortar después de leer no
+ * sirve de nada. Aquí se lee en trozos, ya descomprimidos, y se corta al pasar
+ * del tope.
  */
-export async function fetchJsonLimited<T>(
-  url: string | URL,
-  opts: FetchLimitedOptions = {},
-): Promise<{ ok: true; status: number; data: T } | { ok: false; status: number; error: string }> {
-  const maxBytes = opts.maxBytes ?? DEFAULT_MAX_BYTES;
-  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(timeoutMs),
-    headers: opts.headers,
-    method: opts.method ?? 'GET',
-    body: opts.body,
-  });
-  if (!res.ok) return { ok: false, status: res.status, error: `HTTP ${res.status}` };
-
+export async function leerAcotado(res: Response, maxBytes: number): Promise<{ ok: true; texto: string } | { ok: false; error: string }> {
   // Atajo: si el servidor declara un tamaño y ya se pasa, ni se lee.
-  const declared = Number(res.headers.get('content-length') ?? Number.NaN);
-  if (Number.isFinite(declared) && declared > maxBytes) {
-    return { ok: false, status: res.status, error: `respuesta demasiado grande (${declared} bytes)` };
+  const declarado = Number(res.headers.get('content-length') ?? Number.NaN);
+  if (Number.isFinite(declarado) && declarado > maxBytes) {
+    await res.body?.cancel().catch(() => undefined);
+    return { ok: false, error: `respuesta demasiado grande (${declarado} bytes)` };
   }
-
-  if (!res.body) return { ok: false, status: res.status, error: 'respuesta sin cuerpo' };
+  if (!res.body) return { ok: false, error: 'respuesta sin cuerpo' };
 
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -312,23 +300,41 @@ export async function fetchJsonLimited<T>(
       total += value.byteLength;
       if (total > maxBytes) {
         await reader.cancel();
-        return { ok: false, status: res.status, error: `respuesta supera el tope de ${maxBytes} bytes` };
+        return { ok: false, error: `respuesta supera el tope de ${maxBytes} bytes` };
       }
       chunks.push(value);
     }
   } finally {
     reader.releaseLock?.();
   }
+  return { ok: true, texto: new TextDecoder().decode(Buffer.concat(chunks, total)) };
+}
 
-  const buf = new Uint8Array(total);
-  let offset = 0;
-  for (const c of chunks) {
-    buf.set(c, offset);
-    offset += c.byteLength;
+/**
+ * `fetch` + `res.json()` con tope de bytes y de tiempo, SIN seguir
+ * redirecciones: solo se ha comprobado la primera dirección
+ * (`assertPublicUrl`), y una pública que redirige puede llevar a una interna.
+ */
+export async function fetchJsonLimited<T>(
+  url: string | URL,
+  opts: FetchLimitedOptions = {},
+): Promise<{ ok: true; status: number; data: T } | { ok: false; status: number; error: string }> {
+  const res = await fetch(url, {
+    signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    headers: opts.headers,
+    method: opts.method ?? 'GET',
+    body: opts.body,
+    redirect: 'manual',
+  });
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    const redirige = res.status >= 300 && res.status < 400;
+    return { ok: false, status: res.status, error: redirige ? `redirige a otra dirección (HTTP ${res.status}), y no se sigue` : `HTTP ${res.status}` };
   }
-
+  const leido = await leerAcotado(res, opts.maxBytes ?? DEFAULT_MAX_BYTES);
+  if (!leido.ok) return { ok: false, status: res.status, error: leido.error };
   try {
-    return { ok: true, status: res.status, data: JSON.parse(new TextDecoder().decode(buf)) as T };
+    return { ok: true, status: res.status, data: JSON.parse(leido.texto) as T };
   } catch {
     return { ok: false, status: res.status, error: 'la respuesta no es JSON válido' };
   }

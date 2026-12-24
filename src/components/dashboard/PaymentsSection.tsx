@@ -30,7 +30,7 @@ import {
   V2_ENABLED,
   activeChain,
   clienteDe,
-  currencySymbol,
+  simboloEn,
   enUnidades,
   escrowV3De,
   explorerTxEn,
@@ -307,9 +307,9 @@ export default function PaymentsSection() {
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <span className="text-[1rem] font-bold tabular-nums">
-                      <Dinero cantidad={`+${formatImporte(enUnidades(w.amountWei, w.token))}`} simbolo={currencySymbol(w.token)} />
+                      <Dinero cantidad={`+${formatImporte(enUnidades(w.amountWei, w.token))}`} simbolo={simboloEn(w.token, w.cadena)} />
                     </span>
-                    <TxHash hash={w.txHash} className="text-[0.6875rem]" />
+                    <TxHash hash={w.txHash} cadena={w.cadena} className="text-[0.6875rem]" />
                   </div>
                 </div>
               </motion.li>

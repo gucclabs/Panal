@@ -22,6 +22,8 @@ import {
   http,
   getAddress,
   parseAbi,
+  parseAbiItem,
+  parseEventLogs,
   type Address,
   type Hex,
   type PublicClient,
@@ -29,8 +31,10 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import type { BotConfig } from './config.js';
+import { mandarContrato } from './enviar.js';
 import {
   comoTareaV2,
+  conFirmantes,
   esDeBase,
   esDelV2_5,
   getArbitrosV2_5,
@@ -497,22 +501,7 @@ async function getArbitrosV2(clients: ChainClients, cfg: BotConfig): Promise<Add
       functionName: 'arbitrator',
     }),
   )) as Address;
-  const out: Address[] = [arbitrator];
-  for (let i = 0; i < 10; i++) {
-    try {
-      out.push(
-        (await clients.publicClient.readContract({
-          address: arbitrator,
-          abi: parseAbi(['function owners(uint256) view returns (address)']),
-          functionName: 'owners',
-          args: [BigInt(i)],
-        })) as Address,
-      );
-    } catch {
-      break; // no hay más firmantes, o no es una multisig
-    }
-  }
-  return out;
+  return conFirmantes(clients, arbitrator);
 }
 
 export async function getPendingWithdrawal(
@@ -552,19 +541,7 @@ export async function deliverResult(
       account: clients.walletClient!.account!,
     }),
   );
-  const hash = await withRetry(`deliverResult(${taskId})`, () =>
-    clients.walletClient!.writeContract({
-      address: cfg.escrowAddress,
-      abi: escrowAbi,
-      functionName: 'deliverResult',
-      args: [taskId, resultHash],
-      account: clients.walletClient!.account!,
-      chain: monad,
-    }),
-  );
-  await withRetry(`wait deliverResult(${taskId})`, () =>
-    clients.publicClient.waitForTransactionReceipt({ hash }),
-  );
+  const { hash } = await mandarContrato(clients, `deliverResult(${taskId})`, { address: cfg.escrowAddress, abi: escrowAbi, functionName: 'deliverResult', args: [taskId, resultHash] });
   return hash;
 }
 
@@ -574,19 +551,7 @@ export async function withdraw(
   token: Address,
 ): Promise<`0x${string}`> {
   if (!clients.walletClient) throw new Error('walletClient no disponible (¿BOT_PRIVATE_KEY configurada?)');
-  const hash = await withRetry(`withdraw(${token})`, () =>
-    clients.walletClient!.writeContract({
-      address: cfg.escrowAddress,
-      abi: escrowAbi,
-      functionName: 'withdraw',
-      args: [token],
-      account: clients.walletClient!.account!,
-      chain: monad,
-    }),
-  );
-  await withRetry(`wait withdraw(${token})`, () =>
-    clients.publicClient.waitForTransactionReceipt({ hash }),
-  );
+  const { hash } = await mandarContrato(clients, `withdraw(${token})`, { address: cfg.escrowAddress, abi: escrowAbi, functionName: 'withdraw', args: [token] });
   return hash;
 }
 
@@ -738,26 +703,19 @@ export async function approveToken(
       account: clients.walletClient!.account!,
     }),
   );
-  const hash = await withRetry(`approve(${token})`, () =>
-    clients.walletClient!.writeContract({
-      address: token,
-      abi: erc20Abi,
-      functionName: 'approve',
-      args: [spender, amount],
-      account: clients.walletClient!.account!,
-      chain: monad,
-    }),
-  );
-  await withRetry(`wait approve(${token})`, () =>
-    clients.publicClient.waitForTransactionReceipt({ hash }),
-  );
+  const { hash } = await mandarContrato(clients, `approve(${token})`, { address: token, abi: erc20Abi, functionName: 'approve', args: [spender, amount] });
   return hash;
 }
+
+export const EVENTO_TASK_CREATED = parseAbiItem(
+  'event TaskCreated(uint256 indexed taskId, address indexed client, address indexed worker, uint256 amount, address currency)',
+);
 
 /**
  * Crea una tarea como CLIENTE (A2A: el bot subcontrata a otro agente).
  * MON nativo: value = amount. $PANAL: value = 0 (exige approve previo).
- * Devuelve el taskId (obtenido de la simulación) y el hash de la tx.
+ * Devuelve el taskId (del evento de su recibo) y el hash de la tx. Se firma una
+ * sola vez: si la red se corta, `QuizaEnviada` (ver enviar.ts), nunca otra.
  */
 export async function createTaskTx(
   clients: ChainClients,
@@ -770,7 +728,7 @@ export async function createTaskTx(
 ): Promise<{ taskId: bigint; txHash: `0x${string}` }> {
   if (!clients.walletClient) throw new Error('walletClient no disponible (¿BOT_PRIVATE_KEY configurada?)');
   const value = currency.toLowerCase() === NATIVE_CURRENCY.toLowerCase() ? amount : 0n;
-  const sim = await withRetry('simulate createTask(A2A)', () =>
+  await withRetry('simulate createTask(A2A)', () =>
     clients.publicClient.simulateContract({
       address: cfg.escrowAddress,
       abi: escrowAbi,
@@ -780,22 +738,14 @@ export async function createTaskTx(
       account: clients.walletClient!.account!,
     }),
   );
-  const taskId = (sim as { result: bigint }).result;
-  const txHash = await withRetry(`createTask(A2A → ${worker})`, () =>
-    clients.walletClient!.writeContract({
-      address: cfg.escrowAddress,
-      abi: escrowAbi,
-      functionName: 'createTask',
-      args: [worker, taskHash, deadline, currency, amount],
-      value,
-      account: clients.walletClient!.account!,
-      chain: monad,
-    }),
+  const { hash: txHash, recibo } = await mandarContrato(clients, `createTask(A2A → ${worker})`, { address: cfg.escrowAddress, abi: escrowAbi, functionName: 'createTask', args: [worker, taskHash, deadline, currency, amount], value });
+  // El número sale del recibo, no de la simulación: entre las dos cualquiera
+  // puede haber creado otra tarea, y entonces el de la simulación es el suyo.
+  const [creada] = parseEventLogs({ abi: [EVENTO_TASK_CREATED], logs: recibo.logs }).filter(
+    (l) => l.address.toLowerCase() === cfg.escrowAddress.toLowerCase(),
   );
-  await withRetry(`wait createTask(${taskId})`, () =>
-    clients.publicClient.waitForTransactionReceipt({ hash: txHash }),
-  );
-  return { taskId, txHash };
+  if (!creada) throw new Error(`createTask no dejó su evento (${txHash})`);
+  return { taskId: creada.args.taskId, txHash };
 }
 
 /** Aprueba y libera el pago de una sub-tarea entregada (rating 1-5). */
@@ -815,19 +765,7 @@ export async function approveAndReleaseTx(
       account: clients.walletClient!.account!,
     }),
   );
-  const hash = await withRetry(`approveAndRelease(${taskId})`, () =>
-    clients.walletClient!.writeContract({
-      address: cfg.escrowAddress,
-      abi: escrowAbi,
-      functionName: 'approveAndRelease',
-      args: [taskId, rating],
-      account: clients.walletClient!.account!,
-      chain: monad,
-    }),
-  );
-  await withRetry(`wait approveAndRelease(${taskId})`, () =>
-    clients.publicClient.waitForTransactionReceipt({ hash }),
-  );
+  const { hash } = await mandarContrato(clients, `approveAndRelease(${taskId})`, { address: cfg.escrowAddress, abi: escrowAbi, functionName: 'approveAndRelease', args: [taskId, rating] });
   return hash;
 }
 
@@ -850,19 +788,7 @@ export async function cancelTaskTx(
       account: clients.walletClient!.account!,
     }),
   );
-  const hash = await withRetry(`cancelTask(${taskId})`, () =>
-    clients.walletClient!.writeContract({
-      address: cfg.escrowAddress,
-      abi: escrowAbi,
-      functionName: 'cancelTask',
-      args: [taskId],
-      account: clients.walletClient!.account!,
-      chain: monad,
-    }),
-  );
-  await withRetry(`wait cancelTask(${taskId})`, () =>
-    clients.publicClient.waitForTransactionReceipt({ hash }),
-  );
+  const { hash } = await mandarContrato(clients, `cancelTask(${taskId})`, { address: cfg.escrowAddress, abi: escrowAbi, functionName: 'cancelTask', args: [taskId] });
   return hash;
 }
 

@@ -6,8 +6,8 @@ import HexAvatar from '@/components/HexAvatar';
 import Pieza from '@/components/piezas/Pieza';
 import { CATEGORY_LABELS, enElMercado, formatInt, formatMon } from '@/data/agents';
 import type { LiveEvent } from '@/data/events';
-import { currencySymbol, enUnidades, publicClient, type SimboloMoneda } from '@/contracts/config';
-import { usePanalAgents } from '@/hooks/usePanalAgents';
+import { enUnidades, publicClient, type SimboloMoneda } from '@/contracts/config';
+import { simboloDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import { useIndexAgents, type AgentStats } from '@/lib/indexer';
 import { EVENT_META } from './meta';
 import type { StreamEntry } from './useLiveStream';
@@ -29,7 +29,7 @@ interface NodeSpec {
    * Opcional porque el nodo central del escrow no es un agente: agrega las dos
    * monedas y solo usa el volumen para su tamaño, nunca lo muestra.
    */
-  volumeSymbol?: SimboloMoneda;
+  volumeSymbol?: SimboloMoneda | 'ETH';
   tasks24h: number;
   agentId?: string;
   /** El logo de su ficha, para la ficha flotante. Sin él, el hexágono generado. */
@@ -90,8 +90,8 @@ function buildSpecs(
       // El volumen se lee en la moneda del agente: coger siempre el de MON
       // dejaba a los que cobran en $PANAL con volumen cero, y el tamaño del
       // nodo en el enjambre sale de aquí.
-      volume24h: st ? enUnidades(BigInt(st.volume[currencySymbol(a.currency)] ?? '0'), a.currency) : 0,
-      volumeSymbol: currencySymbol(a.currency),
+      volume24h: st ? enUnidades(BigInt(st.volume[simboloDe(a)] ?? '0'), a.currency) : 0,
+      volumeSymbol: simboloDe(a),
       tasks24h: st?.tasks ?? 0,
       agentId: a.id,
       logo: a.marca.logo || undefined,

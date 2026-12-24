@@ -66,14 +66,32 @@ export function useAgente(direccion: string | undefined, cadenaPedida?: number) 
       const leer = (cadena: number) =>
         clienteDe(cadena)
           .readContract({ address: registroDe(cadena), abi: panalRegistryV2Abi, functionName: 'getAgent', args: [direccion as Address] })
-          .catch(() => null) as Promise<FichaLeida | null>;
-      const [deMonad, deBase] = await Promise.all([leer(activeChain.id), BASE_ENABLED ? leer(CADENA_BASE) : Promise.resolve(null)]);
+          .then(
+            (f) => ({ ficha: f as FichaLeida, fallo: null }),
+            (fallo: unknown) => ({ ficha: null, fallo }),
+          );
+      const NADA = { ficha: null, fallo: null };
+      const [leidoMonad, leidoBase] = await Promise.all([leer(activeChain.id), BASE_ENABLED ? leer(CADENA_BASE) : NADA]);
+      const deMonad = leidoMonad.ficha;
+      const deBase = leidoBase.ficha;
       const cadenas = [
         ...(deMonad?.registeredAt ? [activeChain.id] : []),
         ...(deBase?.registeredAt ? [CADENA_BASE] : []),
       ].sort((x, y) => (x === CADENA_PRINCIPAL ? -1 : y === CADENA_PRINCIPAL ? 1 : 0));
       // La pedida si tiene ficha allí; si no, la primera que tenga (la principal antes).
       const cadena = cadenaPedida !== undefined && cadenas.includes(cadenaPedida) ? cadenaPedida : (cadenas[0] ?? activeChain.id);
+      /*
+       * «No se pudo leer» no es «no tiene». Si falló la red que se pide, o
+       * ninguna de las leídas la tiene y alguna falló, es un error (y se
+       * reintenta): antes salía «este agente no publica dónde recibir» de uno
+       * que sí lo publica.
+       */
+      const fallo = cadenaPedida !== undefined && !cadenas.includes(cadenaPedida)
+        ? (cadenaPedida === CADENA_BASE ? leidoBase : leidoMonad).fallo
+        : cadenas.length === 0
+          ? (leidoMonad.fallo ?? leidoBase.fallo)
+          : null;
+      if (fallo) throw fallo;
       const ficha: FichaLeida = (cadena === CADENA_BASE ? deBase : deMonad) ?? deMonad ?? {};
 
       const botUrl = extractBotUrl(ficha.metadataURI);

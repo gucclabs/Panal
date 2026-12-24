@@ -136,3 +136,22 @@ export function falloDeTopes(
   if (bloqueado + importe > topes.maxHeld) return 'total';
   return null;
 }
+
+/**
+ * Lo que `canTake` del tablón de Base no mira y `take()` sí: el encargo pasa al
+ * escrow, y este tiene sus topes. En las mismas palabras cortas que da el
+ * contrato para sus motivos, o null si cabe.
+ *
+ * El del total se mira solo donde coger es entrar ya (inmediato): en una
+ * oferta, cuando el cliente elija puede haber hueco.
+ */
+export function motivoDelEscrow(
+  importe: bigint,
+  inmediato: boolean,
+  topes: { maxPerTask: bigint; maxHeld: bigint },
+  bloqueado: bigint,
+): string | null {
+  const fallo = falloDeTopes(importe, topes, bloqueado);
+  if (fallo === 'encargo') return 'over escrow job limit';
+  return fallo === 'total' && inmediato ? 'escrow full now' : null;
+}

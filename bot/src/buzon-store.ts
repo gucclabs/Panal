@@ -189,6 +189,11 @@ export interface AccesoGuardado {
   o: string;
   /** Quién lo recibe, en minúsculas. */
   a: string;
+  /**
+   * Quién lo dio, en minúsculas. Lo pone el buzón con la firma de quien lo deja:
+   * una parte solo puede cambiar los SUYOS. Falta en los de antes del 24-dic.
+   */
+  de?: string;
   /** Su clave efímera X25519; o, si quien lo recibe tiene clave poscuántica, `x`. Uno de los dos. */
   e?: string;
   x?: string;
@@ -197,7 +202,7 @@ export interface AccesoGuardado {
 }
 
 /** Cuántos accesos se guardan por encargo: de sobra para un agente y tres árbitros. */
-export const MAX_ACCESOS_POR_ENCARGO = 200;
+export const MAX_ACCESOS_POR_CUENTA = 200;
 
 /**
  * Cuánto se guarda. Treinta días.
@@ -447,16 +452,24 @@ export class BuzonStore {
   }
 
   /**
-   * Añade accesos. El mismo objeto para la misma cuenta se sustituye: dar
-   * acceso dos veces no deja dos. Devuelve cuántos hay, o null si no caben.
+   * Añade los accesos que da `de`. El mismo objeto para la misma cuenta se
+   * sustituye si lo dio él: dar acceso dos veces no deja dos. Devuelve cuántos
+   * hay, o null si a `de` no le caben más.
+   *
+   * Cada uno con los suyos: en una disputa, una parte podía pisar el acceso que
+   * la otra le había dado a un juez, o llenar el sitio de las dos.
    */
-  guardarAccesos(agente: string, taskId: bigint, nuevos: AccesoGuardado[]): number | null {
+  guardarAccesos(agente: string, taskId: bigint, de: string, nuevos: AccesoGuardado[]): number | null {
+    const quien = de.toLowerCase();
     let total: number | null = null;
     const ok = this.escribir(agente, taskId, (p) => {
-      const clave = (x: AccesoGuardado) => `${x.o}|${x.a}`;
+      const clave = (x: AccesoGuardado) => `${x.o}|${x.a}|${x.de ?? ''}`;
       const porClave = new Map((p.accesos ?? []).map((x) => [clave(x), x]));
-      for (const x of nuevos) porClave.set(clave(x), x);
-      if (porClave.size > MAX_ACCESOS_POR_ENCARGO) return p;
+      for (const x of nuevos) {
+        const suyo = { ...x, de: quien };
+        porClave.set(clave(suyo), suyo);
+      }
+      if ([...porClave.values()].filter((x) => x.de === quien).length > MAX_ACCESOS_POR_CUENTA) return p;
       total = porClave.size;
       return { ...p, accesos: [...porClave.values()] };
     });
@@ -889,6 +902,30 @@ export class BuzonStore {
           for (const a of g.grandes ?? []) total += a.size;
         } catch {
           /* roto: no cuenta */
+        }
+      }
+    }
+    return total;
+  }
+
+  /** Lo que ocupan los archivos de consulta guardados, para su tope. */
+  bytesDeConsultas(): number {
+    const raiz = join(this.dir, CARPETA_CONSULTAS);
+    if (!existsSync(raiz)) return 0;
+    let total = 0;
+    for (const para of readdirSync(raiz)) {
+      let nombres: string[];
+      try {
+        nombres = readdirSync(join(raiz, para));
+      } catch {
+        continue;
+      }
+      for (const nombre of nombres) {
+        if (!nombre.endsWith('.bin')) continue;
+        try {
+          total += statSync(join(raiz, para, nombre)).size;
+        } catch {
+          /* desapareció por el camino */
         }
       }
     }

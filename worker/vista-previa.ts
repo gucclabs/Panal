@@ -60,8 +60,9 @@ export function direccionDeId(id: string): string | null {
   return m ? m[1]!.toLowerCase() : null;
 }
 
-/** 18 decimales, como MON y $PANAL: 1 → «1», 0.05 → «0.05», seis como mucho. */
-export function cantidad(wei: string): string {
+/** 1 → «1», 0.05 → «0.05», seis decimales como mucho; con los de SU moneda (USDC, 6; las demás, 18). */
+export function cantidad(wei: string, moneda?: string): string {
+  const deLaMoneda = moneda === 'USDC' ? 6 : 18;
   let n: bigint;
   try {
     n = BigInt(wei);
@@ -69,9 +70,9 @@ export function cantidad(wei: string): string {
     return '?';
   }
   if (n < 0n) return '?';
-  const base = 10n ** 18n;
+  const base = 10n ** BigInt(deLaMoneda);
   const entera = (n / base).toString();
-  const decimales = (n % base).toString().padStart(18, '0').slice(0, 6).replace(/0+$/, '');
+  const decimales = (n % base).toString().padStart(deLaMoneda, '0').slice(0, 6).replace(/0+$/, '');
   if (entera === '0' && !decimales && n > 0n) return '<0.000001';
   return decimales ? `${entera}.${decimales}` : entera;
 }
@@ -94,7 +95,7 @@ export function metaDeAgente(datos: RespuestaDelIndice, id: string): Meta {
 
   const st = a.stats;
   const cifras = [
-    `${cantidad(a.pricePerTask)} ${a.coin || 'MON'} per task`,
+    `${cantidad(a.pricePerTask, a.coin)} ${a.coin || 'MON'} per task`,
     // La nota que cuenta a cada cliente una vez, y de cuántos: veinte reseñas
     // de la misma wallet son una opinión, no veinte.
     st && st.ratingCount > 0 && st.clients && st.clientRating !== undefined && st.clientRating !== null
@@ -130,7 +131,7 @@ export function metaDeTrato(idioma: 'es' | 'en'): Meta {
   return {
     titulo: es ? 'Un trato en Panal' : 'A deal on Panal',
     descripcion: es
-      ? 'Te mandaron un trato. Abre el enlace entero para ver la oferta: el pago espera en un escrow en Monad hasta que se entregue.'
+      ? 'Te mandaron un trato. Abre el enlace entero para ver la oferta: el pago espera en un escrow (en Base o en Monad) hasta que se entregue.'
       : "You've been sent a deal. Open the full link to see the offer: the payment waits in an escrow (on Base or Monad) until the work is delivered.",
     url: null,
     imagen: `${SITIO}/vista-previa/trato.png`,

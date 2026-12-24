@@ -147,6 +147,10 @@ const FICHA: RegistryAgent = {
 /** Un segundo de vida para la firma: lo justo para usarla en el acto. */
 const enUnMinuto = (): number => Math.floor(Date.now() / 1000) + 60;
 
+/** Cuentas que el registro de mentira no conoce, y el disco que le queda al buzón. */
+const sinRegistrar = new Set<string>();
+let discoLibre = 100 * 1024 ** 3;
+
 async function main(): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'panal-buzon-test-'));
   const store = new BuzonStore(dir);
@@ -162,7 +166,8 @@ async function main(): Promise<void> {
       if (!t) throw new Error('no existe');
       return t;
     },
-    fetchAgent: async () => FICHA,
+    fetchAgent: async (quien) => (sinRegistrar.has(quien) ? { ...FICHA, registeredAt: 0n } : FICHA),
+    discoLibre: () => discoLibre,
     contratos: {
       escrow: getAddress('0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9'),
       registry: getAddress('0x89a812BFb1c35fc814ef25a3E6Ca75068B16Ac51'),
@@ -1078,6 +1083,12 @@ async function main(): Promise<void> {
       });
     };
 
+    sinRegistrar.add(intruso.address);
+    sinRegistrar.add(para);
+    const entreDos = await subir(intruso, para, hash, bytes);
+    check('403 entre dos cuentas que no están en el registro', entreDos.status === 403, `status=${entreDos.status}`);
+    sinRegistrar.clear();
+
     const r1 = await subir(cliente, para, hash, bytes);
     const b1 = (await r1.json()) as { hash?: string };
     check('200 un agente deja un archivo para otro, firmado con el destinatario y el hash', r1.status === 200 && b1.hash === hash.toLowerCase(), `status=${r1.status}`);
@@ -1108,6 +1119,16 @@ async function main(): Promise<void> {
       },
     });
     check('403 una firma caducada no vale', r9.status === 403, `status=${r9.status}`);
+    // Lo único que se guarda sin un pago detrás: con sus topes.
+    sinRegistrar.add(intruso.address);
+    check('200 si el destinatario sí está', (await subir(intruso, para, hash, bytes)).status === 200);
+    discoLibre = 1024 ** 3;
+    const sinDisco = await subir(cliente, para, hash, bytes);
+    check('507 cuando queda poco disco: es para los encargos y las entregas', sinDisco.status === 507, `status=${sinDisco.status}`);
+    discoLibre = 100 * 1024 ** 3;
+    check('y lo rechazado no gasta cupo', (await subir(cliente, para, hash, bytes)).status === 200);
+    check('lo que ocupan se cuenta de lo guardado', store.bytesDeConsultas() === bytes.byteLength, String(store.bytesDeConsultas()));
+
     const guardado = store.leerArchivoDeConsulta(para, hash);
     check('se guarda por destinatario y hash, con quién lo dejó', guardado?.meta.de === cliente.address.toLowerCase() && guardado.meta.name === 'recibo ñ.pdf');
     check('y caduca: la limpieza se lo lleva pasada su retención', store.limpiar(Date.now() + 8 * 86_400_000) >= 1 && store.leerArchivoDeConsulta(para, hash) === null);

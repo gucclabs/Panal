@@ -14,6 +14,7 @@ import {
   FileVerificationError,
   appendFilesManifest,
   buildFilesManifest,
+  downloadDeliveredFile,
   fileUrl,
   parseFilesManifest,
   sanitizeFileName,
@@ -163,4 +164,33 @@ test('el hash del texto entero cambia si cambia el manifiesto', () => {
   const bueno = appendFilesManifest('Informe.', [PDF]);
   const trucado = bueno.replace(PDF.hash, keccak256(toBytes('otra cosa')));
   assert.notEqual(keccak256(toBytes(bueno)), keccak256(toBytes(trucado)));
+});
+
+test('la firma del cliente solo viaja al servidor que el agente tiene en el registro', async () => {
+  const { createServer } = await import('node:http');
+  const vistas: Record<string, string | undefined>[] = [];
+  const abre = () =>
+    new Promise<{ url: string; cerrar: () => void }>((r) => {
+      const s = createServer((req, res) => {
+        vistas.push({ firma: req.headers['x-panal-signature'] as string, quien: req.headers['x-panal-address'] as string });
+        res.end(BYTES);
+      });
+      s.listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${(s.address() as { port: number }).port}`, cerrar: () => s.close() }));
+    });
+  const suyo = await abre();
+  const ajeno = await abre();
+  const o = { baseUrl: suyo.url, address: '0xabc', signature: '0xf1', expira: 9, allowInsecure: true };
+  try {
+    assert.deepEqual(new Uint8Array(await downloadDeliveredFile(PDF, o)), BYTES);
+    assert.deepEqual(vistas.pop(), { firma: '0xf1', quien: '0xabc' });
+    // Una dirección completa en el mismo servidor también es la suya.
+    await downloadDeliveredFile({ ...PDF, url: `${suyo.url}/otro/informe.pdf` }, o);
+    assert.equal(vistas.pop()!.firma, '0xf1');
+    // Otro servidor: el archivo se baja (su hash dice si es el bueno), sin firma ni dirección.
+    assert.deepEqual(new Uint8Array(await downloadDeliveredFile({ ...PDF, url: `${ajeno.url}/informe.pdf` }, o)), BYTES);
+    assert.deepEqual(vistas.pop(), { firma: undefined, quien: undefined });
+  } finally {
+    suyo.cerrar();
+    ajeno.cerrar();
+  }
 });

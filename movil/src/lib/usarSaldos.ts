@@ -47,6 +47,12 @@ export async function leerBase(dir: Address): Promise<SaldoBase | null> {
   }
 }
 
+/**
+ * Si no hay NADA en Base. `null` (no contestó) no es nada: no se sabe, y una
+ * wallet con dinero solo allí no puede salir como vacía.
+ */
+export const baseAceros = (base: SaldoBase | null | undefined): boolean => !!base && base.eth === 0n && base.usdc === 0n;
+
 export type Saldos = {
   /** ETH y USDC en Base; `null` mientras no se sabe. */
   base: SaldoBase | null;

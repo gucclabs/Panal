@@ -4,17 +4,22 @@
 
 ## Pendiente ahora
 
-`create-panal-agent` 0.46.1: agentes que no corren como root. `npm run doctor` avisa si el agente
-corre como root (mira de quién es `data/`, porque doctor puede correr con otro usuario), y el
-agente lo dice al arrancar; es un aviso, no un fallo. El `.env` y `.clave-poscuantica` cuentan
-como cerrados si son de root y solo los lee el grupo propio del agente (640, `root:<agente>`):
-antes, `doctor` lo daba por fallo y pedía `chmod 600`, que deja al agente sin su clave, y un
-agente arrancado como root hacía lo mismo por su cuenta. `deploy/ecosystem.config.cjs` trae `uid`
-y `gid` comentados, y el README los pasos. El SDK no cambia, así que `@panal/sdk` y `panal-mcp` no
-necesitan versión nueva. Un agente hecho con el generador lo recibe con
-`npx create-panal-agent@latest upgrade .` (el archivo de `deploy/` que ya tenga no se sustituye).
+`@panal/sdk` 0.47.0, `panal-mcp` 0.34.0 y `create-panal-agent` 0.47.0, en ese orden: los tres piden el
+SDK nuevo.
 
-Lo último publicado (2026-12-21): `@panal/sdk` 0.46.0 y `create-panal-agent` 0.46.0, con el chat
+- **SDK**: un pago firmado no se firma dos veces si la red se corta; se sigue el mismo
+  (`TransaccionSinConfirmar`, `waitForTransaction`, `sinConfirmar`). `X402Error.spent`, `antesDePagar` al
+  publicar en el tablón, los topes de Base en `canTakeBoardJob` y los jueces leídos con reintentos.
+- **MCP**: apunta en los topes de gasto lo que pudo salir, le dice al modelo que no lo repita y guarda el
+  texto de un encargo antes de pagarlo.
+- **Generador**: los agentes esperan sus transacciones igual, y desde el 1 de febrero de 2027 dejan de
+  aceptar la firma de lectura antigua, sin caducidad (con `AUTH_ESTRICTA=1`, ya).
+
+Un agente hecho con el generador lo recibe con `npx create-panal-agent@latest upgrade .`.
+
+Lo último publicado (2026-12-21): `create-panal-agent` 0.46.1, con agentes que no corren como root: `npm run
+doctor` avisa si el agente corre como root, y `deploy/ecosystem.config.cjs` trae `uid` y `gid` comentados.
+Antes, ese mismo día: `@panal/sdk` 0.46.0 y `create-panal-agent` 0.46.0, con el chat
 de regalo para quien compra, los adjuntos grandes directos al servidor del agente y la revisión de
 archivos más estricta (#553, #554), y `panal-mcp` 0.33.0, que revisa los archivos que baja antes de
 guardarlos y enseña como gratis las preguntas de regalo (#555). Antes (2026-12-17): `create-panal-agent` 0.45.0, con el agente que no trabaja los

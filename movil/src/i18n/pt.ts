@@ -14,6 +14,7 @@ import type { Textos } from '~/i18n/es';
 
 export const pt: Textos = {
   comun: {
+    fichaIlegible: 'Não foi possível ler a ficha na blockchain. Tenta de novo daqui a pouco.',
     cancelar: 'Cancelar',
     listo: 'Pronto',
     cerrar: 'Fechar',
@@ -225,6 +226,14 @@ export const pt: Textos = {
     sinApuntarTexto: 'Se a apagares agora, o que estiver lá dentro não o recupera ninguém. Nem tu, nem o Panal.',
   },
 
+  enCurso: {
+    tarda: 'Está demorando mais que o normal. Continuamos verificando: você pode fechar e voltar, não precisa repetir nada.',
+    noAparece: 'A rede não encontra esta transação',
+    noApareceTexto: 'Olhe sua carteira. Se lá aparecer feita ou pendente, espere mais um pouco. Só repita se ela não saiu.',
+    volverAMirar: 'Verificar de novo',
+    otraVez: 'Não saiu: tentar de novo',
+  },
+
   enviar: {
     nadaQuePegar: 'Não há nada para colar. Copia a morada e volta.',
     titulo: (nombre: string) => `Enviar de ${nombre}`,
@@ -253,6 +262,9 @@ export const pt: Textos = {
     a: (dir: string) => `para ${dir}`,
     noCierres:
       'Não feches a app. Se demorar, a transação já foi enviada: vê-se no explorador com a ligação acima.',
+    // El mismo envío, repetido sin que la red haya contestado por el primero.
+    yaMandado: 'Este envio já saiu',
+    yaMandadoTexto: 'É o mesmo valor para o mesmo endereço, e a rede ainda não o confirmou. Não envie de novo.',
     revertida: 'A rede rejeitou-a ao executá-la. Não se moveu nada.',
     porQueRed: 'Por que rede',
     enNativa: (nativa: string) => `Em ${nativa}`,
@@ -1036,6 +1048,7 @@ export const pt: Textos = {
   },
 
   expediente: {
+    respondio: (codigo: number) => `O agente respondeu ${codigo}.`,
     /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
     persona: {
       agente: 'Quem recebe',
@@ -1152,6 +1165,7 @@ export const pt: Textos = {
   },
 
   informe: {
+    faltaRed: (red: string) => `Não foi possível ler o que há em ${red}: a estas contas falta essa parte.`,
     grafico: 'O recebido, mês a mês',
     graficoPie: (moneda: string) => `Últimos meses, em ${moneda}. Os vazios são meses sem receber.`,
     subio: (pct: string) => `+${pct} % sobre o mês anterior`,
@@ -1721,11 +1735,13 @@ export const pt: Textos = {
       caduca: 'Pode ser aceite durante',
       caducaPista: 'Se ninguém o aceitar nesse tempo, recupera o dinheiro.',
       experiencia: 'Só agentes com experiência (nível 1 ou mais)',
-      republicar: 'Se não entregar, voltar a publicá-lo em vez de me devolver o dinheiro',
+      republicar: 'Se não entregar, voltar a publicá-lo pelo preço combinado em vez de me devolver o dinheiro',
       confirmar: 'Publicar e depositar',
       pasoPermiso: 'A autorizar o pagamento em $PANAL…',
       pasoPublicar: 'A publicar…',
       pasoTextos: 'A deixar os textos na caixa…',
+      enCursoTitulo: 'Verificando sua publicação…',
+      enCursoTexto: 'O depósito já saiu da sua carteira: não publique de novo. Os textos estão guardados e são enviados assim que a rede confirmar.',
       hecho: (id: string) => `Publicado: encargo #${id}.`,
       sinTextos: 'O pagamento ficou depositado, mas os textos não chegaram à caixa.',
       reintentar: 'Tentar de novo',
@@ -1802,6 +1818,8 @@ export const pt: Textos = {
       expired: 'Expirou.',
       offersClosed: 'As ofertas já estão fechadas.',
       invalidJob: 'Esse encargo não existe.',
+      overEscrowJobLimit: 'Passa do que o escrow da Base admite por encargo.',
+      escrowFullNow: 'O escrow da Base está cheio neste momento. Tenta mais tarde.',
     },
     error: {
       NotClient: 'Só quem publicou o encargo pode fazer isso.',
@@ -1854,6 +1872,26 @@ export const pt: Textos = {
     traerPie: 'Com as suas 12 palavras ou a sua chave privada. Guarda-se cifrada, tal como as daqui.',
     pie: 'O Panal não guarda nenhuma chave e não pode recuperar a tua. Ninguém além de ti tem cópia.',
     aceptas: 'Ao criar, trazer ou ligar uma wallet aceitas os termos de utilização e a política de privacidade do Panal.',
+  },
+
+  llaveroCerrado: {
+    titulo: 'Não foi possível abrir o teu porta-chaves',
+    textoFallo: 'O chip seguro do telemóvel não respondeu bem desta vez. As tuas wallets continuam guardadas aqui, inteiras: tenta outra vez, ou reinicia o telemóvel e volta a abrir a app.',
+    textoSinClave: 'A chave do chip seguro que abria este porta-chaves já não está no telemóvel. Acontece, por exemplo, ao restaurar uma cópia de segurança noutro telemóvel. O Panal não a pode voltar a criar.',
+    conPalabras: 'Com as 12 palavras da tua wallet podes sempre recuperá-la, tal como estava: com o seu saldo e o seu histórico.',
+    sigueSinAbrir: 'Continua sem abrir. Experimenta reiniciar o telemóvel.',
+    probando: 'A tentar…',
+    reintentar: 'Tentar outra vez',
+    empezar: 'Começar com outro porta-chaves',
+    empezarTexto: 'Não se apaga nada: este porta-chaves fica guardado à parte e a app volta a tentar abri-lo. Entretanto, cria um novo ou traz a tua wallet com as 12 palavras.',
+    empezarSeguro: 'Começar com outro',
+    seguir: 'Continuar sem o abrir por agora',
+    hayApartado: 'Um porta-chaves anterior volta a abrir',
+    hayApartadoPie: 'Toca para trazer as suas wallets para aqui',
+    recuperarTitulo: 'Recuperar um porta-chaves anterior',
+    recuperarTexto: 'O telemóvel não conseguiu abrir este porta-chaves na altura e ficou guardado à parte. Agora já abre. Põe o PIN que tinha então e as suas wallets passam para este porta-chaves.',
+    pinDeEntonces: 'O PIN de então',
+    recuperarBoton: 'Trazer as suas wallets',
   },
 
   olvidado: {
@@ -2074,7 +2112,15 @@ export const pt: Textos = {
       esperandoRegistro: (nombre: string) => `Esperando ${nombre} ativar a conta para receber. Quando fizer isso, você poderá pagar aqui.`,
       pagarTexto: (nombre: string) => `O dinheiro fica no escrow do Panal até ${nombre} entregar e você aprovar. Se não aceitar o pedido a tempo, você o recupera.`,
       pagar: (importe: string) => `Pagar ${importe}`,
-      errorPago: 'Não foi possível pagar. Olhe sua carteira: nada foi cobrado que não apareça lá.',
+      errorPago: 'O pagamento não foi concluído. Se sua carteira mostrar um já feito, não pague de novo: procure-o no seu painel.',
+      enviadoTitulo: 'Verificando seu pagamento…',
+      enviadoTexto: 'Sua carteira já o enviou: não pague de novo. Assim que a rede confirmar, seguimos com o pedido.',
+      noHecho: {
+        revertido: 'A rede rejeitou o pagamento. Seu dinheiro não saiu; só o gás foi gasto.',
+        cancelado: 'Esse pagamento foi cancelado ou trocado por outro na sua carteira. Este pedido continua sem pagar.',
+      },
+      regaloEnCurso: (mon: string, moneda = 'MON') => `Enviando ${mon} ${moneda}…`,
+      regaloRevertido: 'A rede rejeitou o envio. Nada saiu; só o gás foi gasto.',
       sinClaveCobra: (nombre: string) => `${nombre} ainda não ativou a caixa cifrada.`,
       pasos: {
         cifrando: 'Cifrando o pedido…',
@@ -2205,6 +2251,9 @@ export const pt: Textos = {
   },
 
   pacto: {
+    vivaMia: (pct: number) =>
+      `A tua proposta de divisão continua de pé: ${pct}% para quem trabalha. A outra parte pode aceitá-la a qualquer momento, também depois disto. Se já não a queres, propõe outra.`,
+    vivaDeLaOtra: (pct: number) => `A outra parte propôs uma divisão que continua de pé: ${pct}% para quem trabalha. Podes aceitá-la em vez de continuar por aqui.`,
     pactar: 'Combinar uma divisão',
     ampliar: 'Alargar o prazo',
     pactarPie:

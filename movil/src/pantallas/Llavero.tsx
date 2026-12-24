@@ -11,14 +11,17 @@ import Teclado from '~/componentes/Teclado';
 import HojaEnviar from '~/componentes/HojaEnviar';
 import HojaRecibir from '~/componentes/HojaRecibir';
 import HojaImportar from '~/componentes/HojaImportar';
+import HojaRecuperar from '~/componentes/HojaRecuperar';
 import { copiar } from '~/lib/wallets';
-import { conDecimales, useSaldosLlavero } from '~/lib/usarSaldos';
+import { BASE_ENABLED } from '@/contracts/config';
+import { baseAceros, conDecimales, useSaldosLlavero } from '~/lib/usarSaldos';
 import { cuantoFalta } from '~/lib/formato';
 import type { Par } from '~/lib/usarSaldos';
 import {
   MAX_NOMBRE,
   abrir,
   borrar,
+  buscarApartados,
   crearLlavero,
   crearWallet,
   esperaDelPin,
@@ -29,7 +32,7 @@ import {
   renombrar,
   verSecreto,
 } from '~/lib/llavero';
-import type { Llave, Secreto, WalletGuardada } from '~/lib/llavero';
+import type { Llave, Recuperable, Secreto, WalletGuardada } from '~/lib/llavero';
 import { abrirSesion, idRecordado, renombrarEnSesion, useSesion } from '~/lib/sesion';
 import { useCambio } from '~/lib/cambio';
 import { useSinCapturas } from '~/lib/pantalla';
@@ -37,6 +40,7 @@ import { useVolver } from '~/lib/volver';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { INICIO } from '~/lib/canal';
+import { useInactividad } from '~/lib/usarInactividad';
 import { huella, useHuella } from '~/lib/huella';
 
 /**
@@ -121,6 +125,9 @@ export default function Llavero(): React.ReactElement {
   const [enviando, setEnviando] = useState<WalletGuardada | null>(null);
   const [recibiendo, setRecibiendo] = useState<WalletGuardada | null>(null);
   const [importando, setImportando] = useState(false);
+  /** Llaveros que el chip no abrió en su día y hoy sí: se ofrecen, con su PIN. */
+  const [apartados, setApartados] = useState<Recuperable[]>([]);
+  const [recuperando, setRecuperando] = useState<Recuperable | null>(null);
   /**
    * Si se abrió con la huella. Entonces las doce palabras piden el PIN: el
    * dedo abre el llavero para usarlo —mandar, recibir, cambiar de wallet—,
@@ -140,6 +147,34 @@ export default function Llavero(): React.ReactElement {
   const enUso = sesion.abierta ? (sesion.wallet?.id ?? null) : null;
 
   const refrescar = useCallback(() => setWallets(listar()), []);
+
+  /**
+   * Cerrar es tirar la clave descifrada y todo lo que la necesitaba: las hojas
+   * abiertas y las doce palabras, si estaban en pantalla. Lo guardado sigue cifrado.
+   */
+  const bloquear = useCallback((): void => {
+    setLlave(null);
+    setConHuella(false);
+    setError(null);
+    setAbierta(null);
+    setEnviando(null);
+    setRecibiendo(null);
+    setImportando(false);
+    setRecuperando(null);
+    setPaso({ que: 'bloqueado' });
+  }, []);
+  // El mismo reloj que la sesión: esta pantalla tiene su propio candado y se
+  // quedaba abierta hasta tocarlo o salir.
+  useInactividad(llave !== null, bloquear);
+
+  // Se miran al abrir, no al arrancar la app: preguntarle al chip tarda.
+  const buscar = useCallback(() => {
+    void buscarApartados().then(setApartados, () => undefined);
+  }, []);
+  const abiertoYa = llave !== null;
+  useEffect(() => {
+    if (abiertoYa) buscar();
+  }, [abiertoYa, buscar]);
 
   /** Estrenar el llavero: el mismo teclado dos veces, y tienen que coincidir. */
   const alEstrenar = async (pin: string): Promise<void> => {
@@ -415,13 +450,7 @@ export default function Llavero(): React.ReactElement {
         )}
         <button
           type="button"
-          onClick={() => {
-            // Cerrar es tirar la clave descifrada. Lo guardado sigue cifrado.
-            setLlave(null);
-            setConHuella(false);
-            setError(null);
-            setPaso({ que: 'bloqueado' });
-          }}
+          onClick={bloquear}
           className="pulsable redondo"
           aria-label={T.llavero.bloquear}
         >
@@ -516,6 +545,21 @@ export default function Llavero(): React.ReactElement {
           <Anadir icono="bajar" titulo={T.llavero.traer} pie={T.llavero.traerPie} onPulsar={() => setImportando(true)} />
         </div>
 
+        {apartados.map((a) => (
+          <button
+            key={a.clave}
+            type="button"
+            onClick={() => setRecuperando(a)}
+            className="tarjeta-miel pulsable flex shrink-0 items-center gap-3 p-3.5 text-left"
+          >
+            <Celda icono="llave" tamano={40} color="#E9A53A" />
+            <span className="min-w-0 grow">
+              <span className="block text-[14px] font-semibold leading-snug">{T.llaveroCerrado.hayApartado}</span>
+              <span className="mt-0.5 block text-[12px] leading-[1.45] text-ink-2">{T.llaveroCerrado.hayApartadoPie}</span>
+            </span>
+          </button>
+        ))}
+
         {/* La huella, donde está lo que abre. Sale si el teléfono puede, o si
             ya estaba activada (para poder quitarla aunque se hayan borrado
             las huellas del teléfono). */}
@@ -607,6 +651,20 @@ export default function Llavero(): React.ReactElement {
 
       {recibiendo && (
         <HojaRecibir wallet={recibiendo} onCerrar={() => setRecibiendo(null)} T={T} />
+      )}
+
+      {recuperando && llave && (
+        <HojaRecuperar
+          apartado={recuperando}
+          llave={llave}
+          T={T}
+          onCerrar={() => setRecuperando(null)}
+          onHecho={() => {
+            setRecuperando(null);
+            refrescar();
+            buscar();
+          }}
+        />
       )}
 
       {importando && llave && (
@@ -811,9 +869,13 @@ function Detalle({
     }
   };
 
-  // Las estables también cuentan: con solo USDC hay algo que mandar.
+  // Las estables y lo de Base también cuentan: con solo eso ya hay algo que mandar.
   const vacia =
-    !sinLeer && saldo.mon === 0n && saldo.panal === 0n && saldo.estables.every((e) => e.valor === 0n);
+    !sinLeer &&
+    saldo.mon === 0n &&
+    saldo.panal === 0n &&
+    saldo.estables.every((e) => e.valor === 0n) &&
+    (!BASE_ENABLED || baseAceros(saldo.base));
 
   return (
     <Hoja abierta titulo={wallet.nombre} onCerrar={onCerrar}>

@@ -42,12 +42,20 @@ import {
 } from '@/lib/tratos';
 import {
   AdjuntosParaOtros,
+  PagoEnMarcha,
+  PagoNoHecho,
   SinClaveDeQuienCobra,
   comprobarPagoDeTrato,
   destinatariosDelTrato,
   pagarTrato,
+  retomarPago,
+  type PagoHecho,
   type PasoDePago,
 } from '@/lib/pagarTrato';
+import { esperarRecibo, oLaQuizaEnviada, TxNoAparece } from '@/lib/esperarRecibo';
+import { claveDePagoDeTrato, claveDeRegaloDeGas, leerEnCurso } from '@/lib/pagosEnCurso';
+import { usePagoEnMarcha } from '@/hooks/usePagoEnMarcha';
+import PagoEnviado from '~/componentes/PagoEnviado';
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import { CabeceraInterior } from '~/componentes/Cabecera';
@@ -387,6 +395,7 @@ export default function Trato(): React.ReactElement {
               />
             ) : (
               <PanelPagar
+                key={`${id}:${yo}`}
                 id={id}
                 trato={trato}
                 clave={clave}
@@ -1187,10 +1196,13 @@ function PanelPagar({
   });
   const [regalando, setRegalando] = useState(false);
   const [paso, setPaso] = useState<PasoDePago | null>(null);
-  const [resultado, setResultado] = useState<Awaited<ReturnType<typeof pagarTrato>> | null>(null);
+  const [resultado, setResultado] = useState<PagoHecho | null>(null);
   const [subiendo, setSubiendo] = useState<{ nombre: string; fase: string; parte: number } | null>(null);
   const [reintentando, setReintentando] = useState(false);
   const [avisoArchivo, setAvisoArchivo] = useState<string | null>(null);
+
+  const pago = usePagoEnMarcha(claveDePagoDeTrato(id, yo));
+  const regalo = usePagoEnMarcha(claveDeRegaloDeGas(cadena, cobra, yo));
 
   const listo = !!estado.data?.registrada && !!estado.data?.clave;
   // Los grandes se cifran al elegirlos: hace falta ya para quién.
@@ -1217,50 +1229,120 @@ function PanelPagar({
     if (texto) tostar({ texto, tipo: 'error' });
   };
 
-  const mandarGas = async (): Promise<void> => {
+  /** Espera el regalo ya firmado. Hasta que la red conteste no se ofrece otro. */
+  const seguirRegalo = async (): Promise<void> => {
+    const e = leerEnCurso(regalo.clave);
+    if (!e) return;
+    regalo.volverAMirar();
     setRegalando(true);
     try {
-      const tx = await regalar(cobra);
-      await clienteDe(cadena).waitForTransactionReceipt({ hash: tx });
+      const recibo = await esperarRecibo(e.cadena, e.tx, { desde: e.ts });
+      regalo.olvidar();
+      if (recibo.status !== 'success') tostar({ texto: T.trato.aceptado.regaloRevertido, tipo: 'error', hash: e.tx, cadena: e.cadena });
+      else tostar({ texto: T.trato.aceptado.regaloEnviado(nombreQuienCobra), tipo: 'exito', hash: e.tx, cadena: e.cadena });
       await saldo.refetch();
-      tostar({ texto: T.trato.aceptado.regaloEnviado(nombreQuienCobra), tipo: 'exito', hash: tx });
     } catch (err) {
-      fallo(err);
+      if (err instanceof TxNoAparece) regalo.noAparecio();
     } finally {
       setRegalando(false);
     }
   };
 
-  const pagar = async (): Promise<void> => {
-    if (!contenido || !clave) return;
+  const mandarGas = async (): Promise<void> => {
+    if (regalando || leerEnCurso(regalo.clave)) return;
+    setRegalando(true);
     try {
-      const r = await pagarTrato({
-        id,
-        trato,
-        clave,
-        oferta,
-        contenido,
-        yo,
-        cobra,
-        escribir,
-        firmar,
-        alAvanzar: setPaso,
-        adjuntos: archivos.adjuntos,
-        grandes: archivos.grandes,
-        alSubir: setSubiendo,
-      });
-      setResultado(r);
-      // Con archivos sin subir se queda aquí, para poder reintentarlo.
-      if (r.apuntado && r.adjuntosSubidos) alPagar();
+      regalo.apuntar({ tx: await regalar(cobra).catch(oLaQuizaEnviada), cadena });
     } catch (err) {
-      if (err instanceof SinClaveDeQuienCobra) tostar({ texto: T.trato.aceptado.sinClaveCobra(nombreQuienCobra), tipo: 'error' });
-      else if (err instanceof AdjuntosParaOtros) tostar({ texto: T.encargar.grandesOtraVez, tipo: 'error' });
-      else fallo(err);
+      fallo(err);
+      setRegalando(false);
+      return;
+    }
+    await seguirRegalo();
+  };
+
+  /** Lo mismo al terminar un pago recién hecho y uno retomado. */
+  const alTerminar = (r: PagoHecho): void => {
+    pago.releer();
+    setResultado(r);
+    // Con archivos sin subir se queda aquí, para poder reintentarlo.
+    if (r.apuntado && r.adjuntosSubidos) alPagar();
+  };
+  const alFallar = (err: unknown): void => {
+    pago.releer();
+    if (err instanceof TxNoAparece) pago.noAparecio();
+    else if (err instanceof PagoNoHecho) tostar({ texto: T.trato.aceptado.noHecho[err.motivo], tipo: 'error' });
+    else if (err instanceof PagoEnMarcha) return;
+    else if (err instanceof SinClaveDeQuienCobra) tostar({ texto: T.trato.aceptado.sinClaveCobra(nombreQuienCobra), tipo: 'error' });
+    else if (err instanceof AdjuntosParaOtros) tostar({ texto: T.encargar.grandesOtraVez, tipo: 'error' });
+    else {
+      const texto = falloDeTrato(T, err);
+      if (texto) tostar({ texto: texto === T.trato.errores.generico ? T.trato.aceptado.errorPago : texto, tipo: 'error' });
+    }
+  };
+
+  // Un toque, un pago: con la wallet del teléfono no hay otra pantalla que
+  // confirme, y dos toques seguidos llegan antes de que el botón se apague.
+  const pagando = useRef(false);
+  const pagar = async (): Promise<void> => {
+    if (!contenido || !clave || pagando.current) return;
+    pagando.current = true;
+    setPaso('cifrando');
+    try {
+      alTerminar(
+        await pagarTrato({
+          id,
+          trato,
+          clave,
+          oferta,
+          contenido,
+          yo,
+          cobra,
+          escribir,
+          firmar,
+          alAvanzar: setPaso,
+          alEnviar: () => pago.releer(),
+          adjuntos: archivos.adjuntos,
+          grandes: archivos.grandes,
+          alSubir: setSubiendo,
+        }),
+      );
+    } catch (err) {
+      alFallar(err);
     } finally {
+      pagando.current = false;
       setPaso(null);
       setSubiendo(null);
     }
   };
+
+  /** Sigue esperando el pago apuntado. No firma ningún pago nuevo. */
+  const seguirPago = async (): Promise<void> => {
+    if (pagando.current) return;
+    pagando.current = true;
+    pago.volverAMirar();
+    try {
+      const r = await retomarPago({ id, yo, cobra, firmar, alAvanzar: setPaso, alSubir: setSubiendo });
+      if (r) alTerminar(r);
+    } catch (err) {
+      alFallar(err);
+    } finally {
+      pagando.current = false;
+      setPaso(null);
+      setSubiendo(null);
+    }
+  };
+
+  // Firmado antes de cerrar la pantalla o la app: se sigue desde ahí.
+  const retomado = useRef(false);
+  useEffect(() => {
+    if (retomado.current) return;
+    retomado.current = true;
+    if (leerEnCurso(regalo.clave)) void seguirRegalo();
+    if (leerEnCurso(pago.clave)) void seguirPago();
+    // Una vez, al entrar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const reintentarAdjuntos = async (): Promise<void> => {
     if (!resultado) return;
@@ -1332,6 +1414,21 @@ function PanelPagar({
     );
   }
 
+  // El pago ya salió de la wallet: hasta que la red conteste no hay botón de
+  // pagar, porque un segundo toque sería otro pago.
+  if (pago.enCurso && !resultado) {
+    return (
+      <PagoEnviado
+        pago={pago}
+        titulo={T.trato.aceptado.enviadoTitulo}
+        texto={T.trato.aceptado.enviadoTexto}
+        paso={paso && paso !== 'pagando' && paso !== 'cifrando' ? T.trato.aceptado.pasos[paso] : null}
+        alVolverAMirar={() => void seguirPago()}
+        T={T}
+      />
+    );
+  }
+
   return (
     <>
       {resultado && !resultado.enviado && (
@@ -1344,9 +1441,20 @@ function PanelPagar({
         <div className={TARJETA}>
           <p className="text-[15px] font-semibold">{T.trato.aceptado.regaloTitulo(nombreQuienCobra, nativa)}</p>
           <p className="mt-1 text-[13px] leading-[1.55] text-ink-2">{T.trato.aceptado.regaloTexto(monLegible, nativa)}</p>
-          <button type="button" onClick={() => void mandarGas()} disabled={regalando} className={`${SECUNDARIO} mt-3`}>
-            {regalando ? T.trato.firmando : T.trato.aceptado.regalo(monLegible, nativa)}
-          </button>
+          {regalo.enCurso ? (
+            <PagoEnviado
+              pago={regalo}
+              titulo={T.trato.aceptado.regaloEnCurso(monLegible, nativa)}
+              texto={null}
+              alVolverAMirar={() => void seguirRegalo()}
+              className="mt-3"
+              T={T}
+            />
+          ) : (
+            <button type="button" onClick={() => void mandarGas()} disabled={regalando} className={`${SECUNDARIO} mt-3`}>
+              {regalando ? T.trato.firmando : T.trato.aceptado.regalo(monLegible, nativa)}
+            </button>
+          )}
         </div>
       )}
 

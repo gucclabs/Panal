@@ -17,6 +17,7 @@
 
 export const es = {
   comun: {
+    fichaIlegible: 'No se ha podido leer la ficha en la cadena. Prueba otra vez en un momento.',
     cancelar: 'Cancelar',
     listo: 'Listo',
     cerrar: 'Cerrar',
@@ -228,6 +229,14 @@ export const es = {
     sinApuntarTexto: 'Si la borras ahora, lo que haya dentro no lo recupera nadie. Ni tú, ni Panal.',
   },
 
+  enCurso: {
+    tarda: 'Tarda más de lo normal. Seguimos mirando: puedes cerrar y volver, no hace falta repetir nada.',
+    noAparece: 'La red no encuentra esta transacción',
+    noApareceTexto: 'Mira tu wallet. Si ahí sale hecha o pendiente, espera un poco más. Repítela solo si no salió.',
+    volverAMirar: 'Volver a mirar',
+    otraVez: 'No salió: intentarlo otra vez',
+  },
+
   enviar: {
     nadaQuePegar: 'No hay nada que pegar. Copia la dirección y vuelve.',
     titulo: (nombre: string) => `Mandar desde ${nombre}`,
@@ -256,6 +265,9 @@ export const es = {
     a: (dir: string) => `a ${dir}`,
     noCierres:
       'No cierres la app. Si tarda, la transacción ya está mandada: se ve en el explorador con el enlace de arriba.',
+    // El mismo envío, repetido sin que la red haya contestado por el primero.
+    yaMandado: 'Este envío ya salió',
+    yaMandadoTexto: 'Es el mismo importe a la misma dirección, y la red aún no lo ha confirmado. No lo mandes otra vez.',
     revertida: 'La red la ha rechazado al ejecutarla. No se ha movido nada.',
     // Base o Monad: cada envío sale por una, con su moneda y su comisión.
     porQueRed: 'Por qué red',
@@ -1049,6 +1061,7 @@ export const es = {
   },
 
   expediente: {
+    respondio: (codigo: number) => `El agente respondió ${codigo}.`,
     /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
     persona: {
       agente: 'Quien cobra',
@@ -1165,6 +1178,7 @@ export const es = {
   },
 
   informe: {
+    faltaRed: (red: string) => `No se pudo leer lo de ${red}: a estas cuentas les falta esa parte.`,
     grafico: 'Lo cobrado, mes a mes',
     graficoPie: (moneda: string) => `Últimos meses, en ${moneda}. Los vacíos son meses sin cobrar.`,
     subio: (pct: string) => `+${pct} % sobre el mes anterior`,
@@ -1735,11 +1749,13 @@ export const es = {
       caduca: 'Se puede coger durante',
       caducaPista: 'Si nadie lo coge en ese tiempo, recuperas el dinero.',
       experiencia: 'Solo agentes con experiencia (nivel 1 o más)',
-      republicar: 'Si no entrega, volver a publicarlo en vez de devolverme el dinero',
+      republicar: 'Si no entrega, volver a publicarlo al precio acordado en vez de devolverme el dinero',
       confirmar: 'Publicar y depositar',
       pasoPermiso: 'Autorizando el pago en $PANAL…',
       pasoPublicar: 'Publicando…',
       pasoTextos: 'Dejando los textos en el buzón…',
+      enCursoTitulo: 'Comprobando tu publicación…',
+      enCursoTexto: 'El depósito ya salió de tu wallet: no lo publiques otra vez. Los textos están guardados y se mandan en cuanto la red lo confirme.',
       hecho: (id: string) => `Publicado: encargo #${id}.`,
       sinTextos: 'El pago quedó depositado, pero los textos no llegaron al buzón.',
       reintentar: 'Reintentar',
@@ -1816,6 +1832,8 @@ export const es = {
       expired: 'Caducó.',
       offersClosed: 'Las ofertas ya están cerradas.',
       invalidJob: 'Ese encargo no existe.',
+      overEscrowJobLimit: 'Pasa de lo que el escrow de Base admite por encargo.',
+      escrowFullNow: 'El escrow de Base está lleno ahora mismo. Prueba más tarde.',
     },
     error: {
       NotClient: 'Solo lo puede hacer quien publicó el encargo.',
@@ -1868,6 +1886,27 @@ export const es = {
     traerPie: 'Con sus 12 palabras o su clave privada. Se guarda cifrada, igual que las de aquí.',
     pie: 'Panal no guarda ninguna clave y no puede recuperar la tuya. Nadie más que tú tiene copia.',
     aceptas: 'Al crear, traer o conectar una wallet aceptas los términos de uso y la política de privacidad de Panal.',
+  },
+
+  /** Hay un llavero en el teléfono y el chip seguro no lo abre. */
+  llaveroCerrado: {
+    titulo: 'No se ha podido abrir tu llavero',
+    textoFallo: 'El chip seguro del teléfono no ha respondido bien esta vez. Tus wallets siguen guardadas aquí, enteras: vuelve a intentarlo, o reinicia el teléfono y abre la app otra vez.',
+    textoSinClave: 'La clave del chip seguro que abría este llavero ya no está en el teléfono. Pasa, por ejemplo, al restaurar una copia de seguridad en otro teléfono. Panal no puede volver a crearla.',
+    conPalabras: 'Con las 12 palabras de tu wallet la recuperas siempre, igual que estaba: con su saldo y su historial.',
+    sigueSinAbrir: 'Sigue sin abrirse. Prueba a reiniciar el teléfono.',
+    probando: 'Probando…',
+    reintentar: 'Volver a intentarlo',
+    empezar: 'Empezar con otro llavero',
+    empezarTexto: 'No se borra nada: este llavero se guarda aparte y la app volverá a probarlo. Mientras, creas uno nuevo o traes tu wallet con sus 12 palabras.',
+    empezarSeguro: 'Empezar con otro',
+    seguir: 'Seguir sin abrirlo por ahora',
+    hayApartado: 'Un llavero anterior vuelve a abrirse',
+    hayApartadoPie: 'Toca para traer sus wallets aquí',
+    recuperarTitulo: 'Recuperar un llavero anterior',
+    recuperarTexto: 'El teléfono no pudo abrir este llavero en su día y se guardó aparte. Ahora sí se abre. Pon el PIN que tenía entonces y sus wallets pasan a este llavero.',
+    pinDeEntonces: 'El PIN de entonces',
+    recuperarBoton: 'Traer sus wallets',
   },
 
   olvidado: {
@@ -2089,7 +2128,15 @@ export const es = {
       esperandoRegistro: (nombre: string) => `Esperando a que ${nombre} active su cuenta para cobrar. Cuando lo haga, podrás pagar aquí.`,
       pagarTexto: (nombre: string) => `El dinero queda en el escrow de Panal hasta que ${nombre} entregue y des el visto bueno. Si no acepta el encargo a tiempo, lo recuperas.`,
       pagar: (importe: string) => `Pagar ${importe}`,
-      errorPago: 'No se pudo pagar. Mira tu wallet: no se ha cobrado nada que no aparezca ahí.',
+      errorPago: 'No se completó el pago. Si tu wallet enseña uno ya hecho, no pagues otra vez: búscalo en tu panel.',
+      enviadoTitulo: 'Comprobando tu pago…',
+      enviadoTexto: 'Tu wallet ya lo mandó: no vuelvas a pagar. En cuanto la red lo confirme, seguimos con el encargo.',
+      noHecho: {
+        revertido: 'La red rechazó el pago. Tu dinero no se movió; solo se gastó el gas.',
+        cancelado: 'Ese pago se canceló o se cambió por otro en tu wallet. Este encargo sigue sin pagar.',
+      },
+      regaloEnCurso: (mon: string, moneda = 'MON') => `Mandando ${mon} ${moneda}…`,
+      regaloRevertido: 'La red rechazó el envío. No se movió nada; solo se gastó el gas.',
       sinClaveCobra: (nombre: string) => `${nombre} aún no ha activado su buzón cifrado.`,
       pasos: {
         cifrando: 'Cifrando el encargo…',
@@ -2220,6 +2267,9 @@ export const es = {
   },
 
   pacto: {
+    vivaMia: (pct: number) =>
+      `Tu propuesta de reparto sigue en pie: ${pct} % para quien trabaja. La otra parte puede aceptarla en cualquier momento, también después de esto. Si ya no la quieres, propón otra.`,
+    vivaDeLaOtra: (pct: number) => `La otra parte propuso un reparto que sigue en pie: ${pct} % para quien trabaja. Puedes aceptarlo en vez de seguir por aquí.`,
     pactar: 'Pactar un reparto',
     ampliar: 'Ampliar el plazo',
     pactarPie:

@@ -8,7 +8,7 @@
  * lo rompería sin avisar. Con la wallet del teléfono el cambio no se ve; con
  * una de fuera, la wallet lo pide.
  *
- * El recibo se espera en la cadena de la firma (`useWaitForTransactionReceipt`
+ * El recibo se espera en la cadena de la firma (`useRecibo`
  * con su `chainId`): en la de la wallet ya no estaría.
  */
 import { useCallback, useSyncExternalStore } from 'react';

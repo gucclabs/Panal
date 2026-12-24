@@ -478,16 +478,8 @@ function cerrar(bytes: Uint8Array, para: Destinatario[]): { cabecera: Cabecera; 
   return { cabecera, cifrado: xchacha20poly1305(contenido, deBase64(cabecera.n), AAD).encrypt(bytes) };
 }
 
-/**
- * La clave de contenido de un sobre para `yo`: de su entrada en el sobre o, si
- * no está entre los destinatarios, de un acceso que le hayan dado.
- */
-function contenidoDe(cabecera: Cabecera, objeto: string, yo: Address, clave: ClaveParaAbrir, accesos: Acceso[]): Uint8Array {
-  const a = yo.toLowerCase();
-  const propia = cabecera.para.find((p) => p.a === a);
-  const dada = propia ? undefined : accesos.find((x) => x.a === a && x.o === objeto);
-  const entrada = propia ?? dada;
-  if (!entrada) throw new Error('Este encargo no está cifrado para esta cuenta, ni le han dado acceso.');
+/** La clave de contenido que hay en UNA entrada: la del sobre (`e` es la suya) o un acceso, que trae la propia. */
+function abrirEntrada(entrada: { x?: string; n: string; k: string }, e: string | undefined, yo: Address, clave: ClaveParaAbrir): Uint8Array {
   let kek: Uint8Array;
   if (typeof entrada.x === 'string') {
     const pq = clave instanceof Uint8Array ? undefined : clave.poscuantica;
@@ -501,10 +493,9 @@ function contenidoDe(cabecera: Cabecera, objeto: string, yo: Address, clave: Cla
     }
     const ct = deBase64(entrada.x);
     if (ct.length !== XWING.cifrado) throw new Error('El encargo cifrado está dañado o lo han cambiado.');
-    kek = claveDeEnvolturaPoscuantica(ml_kem768_x25519.decapsulate(ct, pq.secreta), a);
+    kek = claveDeEnvolturaPoscuantica(ml_kem768_x25519.decapsulate(ct, pq.secreta), yo.toLowerCase());
   } else {
     const secreta = clave instanceof Uint8Array ? clave : clave.secreta;
-    const e = dada ? dada.e : cabecera.e;
     if (typeof e !== 'string') throw new Error('El encargo cifrado está dañado o lo han cambiado.');
     const efimera = deBase64(e);
     kek = claveDeEnvoltura(x25519.getSharedSecret(secreta, efimera), efimera, x25519.getPublicKey(secreta));
@@ -516,6 +507,33 @@ function contenidoDe(cabecera: Cabecera, objeto: string, yo: Address, clave: Cla
   }
 }
 
+/**
+ * Las claves de contenido que `yo` puede sacar de un sobre: la de su entrada o,
+ * si no está entre los destinatarios, la de CADA acceso que le hayan dado.
+ *
+ * Todas y no la primera: en una disputa pueden dar acceso las dos partes, y uno
+ * que no abre nada —o que trae otra clave— no puede tapar al bueno. Cuál es la
+ * de verdad lo dice el contenido al descifrarse. Falla con el último motivo si
+ * no se abre ninguna.
+ */
+function clavesDeContenido(cabecera: Cabecera, objeto: string, yo: Address, clave: ClaveParaAbrir, accesos: Acceso[]): Uint8Array[] {
+  const a = yo.toLowerCase();
+  const propia = cabecera.para.find((p) => p.a === a);
+  if (propia) return [abrirEntrada(propia, cabecera.e, yo, clave)];
+  const claves: Uint8Array[] = [];
+  let motivo: unknown = new Error('Este encargo no está cifrado para esta cuenta, ni le han dado acceso.');
+  for (const dada of accesos) {
+    if (dada.a !== a || dada.o !== objeto) continue;
+    try {
+      claves.push(abrirEntrada(dada, dada.e, yo, clave));
+    } catch (err) {
+      motivo = err;
+    }
+  }
+  if (claves.length === 0) throw motivo;
+  return claves;
+}
+
 function abrir(
   cabecera: Cabecera,
   cifrado: Uint8Array,
@@ -524,12 +542,19 @@ function abrir(
   secreta: ClaveParaAbrir,
   accesos: Acceso[],
 ): Uint8Array {
-  const contenido = contenidoDe(cabecera, objeto, yo, secreta, accesos);
-  try {
-    return xchacha20poly1305(contenido, deBase64(cabecera.n), AAD).decrypt(cifrado);
-  } catch {
-    throw new Error('El encargo cifrado está dañado o lo han cambiado.');
+  return conLaQueAbre(cabecera, cifrado, clavesDeContenido(cabecera, objeto, yo, secreta, accesos)).claro;
+}
+
+/** De varias claves de contenido, la que abre de verdad, y lo que abre. */
+function conLaQueAbre(cabecera: Cabecera, cifrado: Uint8Array, claves: Uint8Array[]): { contenido: Uint8Array; claro: Uint8Array } {
+  for (const contenido of claves) {
+    try {
+      return { contenido, claro: xchacha20poly1305(contenido, deBase64(cabecera.n), AAD).decrypt(cifrado) };
+    } catch {
+      /* la siguiente */
+    }
   }
+  throw new Error('El encargo cifrado está dañado o lo han cambiado.');
 }
 
 /** ¿Este texto es un sobre cifrado? Mira la forma, sin intentar abrirlo. */
@@ -600,7 +625,11 @@ export function concederAcceso(
   accesos: Acceso[] = [],
 ): Acceso {
   const cabecera = typeof objeto === 'string' ? cabeceraDeTexto(objeto) : cabeceraDeUnaPieza(objeto);
-  return envolverAcceso(cabecera, objetoDe(objeto), yo, secreta, para, accesos);
+  const claves = clavesDeContenido(cabecera, objetoDe(objeto), yo, secreta, accesos);
+  // Con varias, se mira cuál abre: pasarle a otro la que no es sería darle nada.
+  const cifrado = typeof objeto === 'string' ? deBase64((JSON.parse(objeto) as SobreDeTexto).c) : objeto.subarray(largoDeCabecera(objeto)!);
+  const contenido = claves.length === 1 ? claves[0]! : conLaQueAbre(cabecera, cifrado, claves).contenido;
+  return envolverAcceso(contenido, objetoDe(objeto), para);
 }
 
 /**
@@ -617,18 +646,12 @@ export function concederAccesoAArchivo(
   para: Destinatario,
   accesos: Acceso[] = [],
 ): Acceso {
-  return envolverAcceso(cabeceraDeArchivo(primeros).cabecera, hash.toLowerCase(), yo, secreta, para, accesos);
+  // Aquí no está el archivo para mirar cuál abre: la primera que se puede sacar.
+  const [contenido] = clavesDeContenido(cabeceraDeArchivo(primeros).cabecera, hash.toLowerCase(), yo, secreta, accesos);
+  return envolverAcceso(contenido!, hash.toLowerCase(), para);
 }
 
-function envolverAcceso(
-  cabecera: Cabecera,
-  o: string,
-  yo: Address,
-  secreta: ClaveParaAbrir,
-  para: Destinatario,
-  accesos: Acceso[],
-): Acceso {
-  const contenido = contenidoDe(cabecera, o, yo, secreta, accesos);
+function envolverAcceso(contenido: Uint8Array, o: string, para: Destinatario): Acceso {
   // Una clave efímera propia de este acceso: la del sobre ya se usó con otros.
   const efimera = nuevaEfimera();
   const { x, n, k } = envolverPara(para, contenido, efimera);
@@ -1205,6 +1228,8 @@ export async function cifrarArchivoPorTrozos(bytes: Uint8Array, para: Destinatar
 export class DescifradoPorTrozos {
   private readonly cola = new Cola();
   private contenido: Uint8Array | null = null;
+  /** Las que podrían ser la del archivo, hasta que el primer trozo diga cuál. */
+  private candidatas: Uint8Array[] | null = null;
   private nonce: Uint8Array | null = null;
   private i = 0;
   private acabado = false;
@@ -1226,11 +1251,17 @@ export class DescifradoPorTrozos {
   ) {}
 
   private abrirTrozo(cifrado: Uint8Array, ultimo: boolean): Uint8Array {
-    try {
-      return xchacha20poly1305(this.contenido!, nonceDeTrozo(this.nonce!, this.i++), aadDeTrozo(ultimo)).decrypt(cifrado);
-    } catch {
-      throw new Error('El archivo cifrado está dañado o lo han cambiado.');
+    const nonce = nonceDeTrozo(this.nonce!, this.i++);
+    for (const clave of this.contenido ? [this.contenido] : this.candidatas!) {
+      try {
+        const claro = xchacha20poly1305(clave, nonce, aadDeTrozo(ultimo)).decrypt(cifrado);
+        this.contenido = clave;
+        return claro;
+      } catch {
+        /* la siguiente */
+      }
     }
+    throw new Error('El archivo cifrado está dañado o lo han cambiado.');
   }
 
   /** Más bytes del archivo, en orden. Devuelve el contenido que ya se puede dar. */
@@ -1238,7 +1269,7 @@ export class DescifradoPorTrozos {
     if (this.acabado) throw new Error('El archivo ya estaba entero.');
     this.cola.meter(bytes.slice());
     const out: Uint8Array[] = [];
-    if (!this.contenido) {
+    if (!this.candidatas) {
       if (this.cola.largo < MARCA_V2.length + 4) return out;
       const primeros = this.cola.mirar(MARCA_V2.length + 4);
       if (versionDeArchivo(primeros) !== CIFRADO_V2) throw new Error('Este archivo no está cifrado por trozos.');
@@ -1249,7 +1280,7 @@ export class DescifradoPorTrozos {
       if (this.o.soloPoscuantico && !cabeceraPoscuantica(cabecera, (this.o.hash ?? '').toLowerCase(), this.o.accesos ?? [])) {
         throw new Error('Este archivo no va cifrado solo con claves poscuánticas (X-Wing).');
       }
-      this.contenido = contenidoDe(cabecera, (this.o.hash ?? '').toLowerCase(), this.o.yo, this.o.secreta, this.o.accesos ?? []);
+      this.candidatas = clavesDeContenido(cabecera, (this.o.hash ?? '').toLowerCase(), this.o.yo, this.o.secreta, this.o.accesos ?? []);
       this.nonce = deBase64(cabecera.n);
     }
     // Un trozo entero solo se abre cuando ya hay algo detrás: hasta el final no
@@ -1262,7 +1293,7 @@ export class DescifradoPorTrozos {
   /** Ya no llegan más bytes: abre el último trozo, que tiene que decir que lo es. */
   terminar(): Uint8Array[] {
     if (this.acabado) return [];
-    if (!this.contenido || this.cola.largo < ETIQUETA) throw new Error('El archivo cifrado está cortado.');
+    if (!this.candidatas || this.cola.largo < ETIQUETA) throw new Error('El archivo cifrado está cortado.');
     const ultimo = this.abrirTrozo(this.cola.sacar(this.cola.largo), true);
     this.acabado = true;
     return [ultimo];

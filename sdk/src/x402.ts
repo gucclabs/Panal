@@ -20,6 +20,7 @@ import { isAddress, getAddress } from 'viem';
 import { estimateGas, waitForTransactionReceipt } from 'viem/actions';
 import type { Account, Address, Hex, WalletClient } from 'viem';
 import { assertPublicUrl, fetchLimited, type UrlGuardOptions } from './net.js';
+import { esperarRecibo } from './enviar.js';
 import { envelopeHeaders, type CallEnvelope } from './envelope.js';
 import { networkOfChain, x402Currency, type X402Currency } from './currencies.js';
 import { subcontractsFromJson, type SubcontractRecord } from './subcontratos.js';
@@ -103,6 +104,12 @@ export class X402Error extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /**
+     * Lo que se pagó, o se pudo pagar, aunque no haya respuesta: el pago salió,
+     * o se firmó el permiso y no se sabe si el agente lo cobró. Sin esto, quien
+     * lleva la cuenta de lo gastado lo daría por no gastado.
+     */
+    readonly spent?: bigint,
   ) {
     super(message);
     this.name = 'X402Error';
@@ -349,6 +356,15 @@ export async function payAndAsk(
     },
     body: JSON.stringify(enviados.length ? { prompt, files: enviados } : { prompt }),
     timeoutMs: options.timeoutMs ?? (accept.maxTimeoutSeconds ?? 120) * 1000,
+  }).catch((err: unknown) => {
+    const motivo = err instanceof Error ? err.message : String(err);
+    throw new X402Error(
+      header.txHash
+        ? `Pagaste (tx ${header.txHash}) y el agente no contestó: ${motivo}`
+        : `Firmaste el pago y el agente no contestó, así que puede haberlo cobrado: ${motivo}`,
+      undefined,
+      amount,
+    );
   });
 
   // `paid` es como lo devuelve la plantilla de agentes; `payment`, como lo
@@ -368,6 +384,7 @@ export async function payAndAsk(
     throw new X402Error(
       `Respuesta ilegible del agente (HTTP ${res.status}).${header.txHash ? ` Tu pago: tx ${header.txHash}.` : ''}`,
       res.status,
+      amount,
     );
   }
 
@@ -380,6 +397,7 @@ export async function payAndAsk(
       throw new X402Error(
         `Pagaste (tx ${pagado}) y el agente no entregó respuesta: ${body.error ?? `HTTP ${res.status}`}`,
         res.status,
+        amount,
       );
     }
     if (res.status === 508) {
@@ -391,7 +409,7 @@ export async function payAndAsk(
     throw new X402Error(body.error ?? `El agente respondió ${res.status}.`, res.status);
   }
   if (typeof body.answer !== 'string' || !body.answer) {
-    throw new X402Error('El agente respondió 200 pero sin `answer`.');
+    throw new X402Error('El agente respondió 200 pero sin `answer`.', 200, amount);
   }
 
   return {
@@ -598,7 +616,7 @@ async function pagarEnMon(
   const estimado = await estimateGas(wallet, { account, to, value: amount });
   const gas = estimado > 21_000n ? (estimado * 11n) / 10n : estimado;
   const txHash = await wallet.sendTransaction({ account, chain: wallet.chain ?? null, to, value: amount, gas });
-  const recibo = await waitForTransactionReceipt(wallet, { hash: txHash, timeout: 90_000 });
+  const recibo = await esperarRecibo({ waitForTransactionReceipt: (o) => waitForTransactionReceipt(wallet, o) }, txHash, 'El pago');
   if (recibo.status !== 'success') {
     throw new X402Error(`La transferencia de MON se revirtió (tx ${txHash}): no se ha preguntado nada.`);
   }

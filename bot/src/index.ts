@@ -22,6 +22,7 @@ import { runNotifier, type StopSignal } from './notifier.js';
 import { runWorker } from './worker.js';
 import { startResultServer } from './http.js';
 import { IndexStore } from './indexer-store.js';
+import { insistir } from './insistir.js';
 import { runIndexer } from './indexer.js';
 import { startIndexServer } from './indexer-http.js';
 import { BuzonStore } from './buzon-store.js';
@@ -85,11 +86,10 @@ async function main(): Promise<void> {
     process.on('SIGTERM', () => indexShutdown('SIGTERM'));
     await Promise.all([
       runIndexer(cfg, clients, indexStore, indexStop),
-      // Si Base falla al arrancar, Monad sigue: se dice y se deja.
+      // Si Base falla al arrancar, Monad sigue, y Base se vuelve a intentar: antes
+      // se quedaba con los datos viejos hasta que alguien reiniciara.
       cfgBase && indexStoreBase
-        ? runIndexer(cfgBase, createClients(cfgBase), indexStoreBase, indexStop).catch((err) => {
-            console.error(`[index:base] parado: ${err instanceof Error ? err.message : err}`);
-          })
+        ? insistir('index:base', indexStop, () => runIndexer(cfgBase, createClients(cfgBase), indexStoreBase, indexStop))
         : Promise.resolve(),
     ]);
     return;

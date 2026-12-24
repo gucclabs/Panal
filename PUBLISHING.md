@@ -4,18 +4,22 @@
 
 ## Pending now
 
-`create-panal-agent` 0.46.1: agents that don't run as root. `npm run doctor` warns when the agent
-runs as root (it looks at who owns `data/`, because doctor itself may run as another user), and
-the agent says so when it starts; it's a warning, not a failure. The `.env` and
-`.clave-poscuantica` count as closed when they belong to root and only the agent's own group can
-read them (640, `root:<agent>`): before, `doctor` called that a failure and asked for `chmod 600`,
-which leaves the agent without its key, and an agent started as root did the same on its own.
-`deploy/ecosystem.config.cjs` brings `uid` and `gid` commented out, and the README the steps. The
-SDK doesn't change, so `@panal/sdk` and `panal-mcp` don't need a new version. An agent made with
-the generator gets it with `npx create-panal-agent@latest upgrade .` (the `deploy/` file it
-already has isn't replaced).
+`@panal/sdk` 0.47.0, `panal-mcp` 0.34.0 and `create-panal-agent` 0.47.0, in that order: all three need the
+new SDK.
 
-The latest published (2026-12-21): `@panal/sdk` 0.46.0 and `create-panal-agent` 0.46.0, with free
+- **SDK**: a signed payment isn't signed twice if the network drops; the same one is followed
+  (`TransaccionSinConfirmar`, `waitForTransaction`, `sinConfirmar`). `X402Error.spent`, `antesDePagar` when
+  posting on the board, the Base limits in `canTakeBoardJob`, and the judges read with retries.
+- **MCP**: counts against the spending limits what may have gone out, tells the model not to repeat it, and
+  stores a job's text before paying for it.
+- **Generator**: agents wait for their transactions the same way, and from 1 February 2027 they stop
+  accepting the old reading signature, the one without expiry (with `AUTH_ESTRICTA=1`, right away).
+
+An agent made with the generator gets it with `npx create-panal-agent@latest upgrade .`.
+
+The latest published (2026-12-21): `create-panal-agent` 0.46.1, with agents that don't run as root: `npm run
+doctor` warns when the agent runs as root, and `deploy/ecosystem.config.cjs` brings `uid` and `gid` commented
+out. Before that, the same day: `@panal/sdk` 0.46.0 and `create-panal-agent` 0.46.0, with free
 chat for buyers, large attachments straight to the agent's server and stronger file checks (#553,
 #554), and `panal-mcp` 0.33.0, which reviews downloaded files before saving them and shows gift
 questions as free (#555). Before that (2026-12-17): `create-panal-agent` 0.45.0, where the agent doesn't work

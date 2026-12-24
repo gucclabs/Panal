@@ -18,7 +18,7 @@
  * En la cadena, el número es siempre el de verdad (`idEnLaCadena`).
  */
 
-import { parseAbi, parseAbiItem, type Address, type Hex } from 'viem';
+import { BaseError, ContractFunctionRevertedError, ContractFunctionZeroDataError, parseAbi, parseAbiItem, type Address, type Hex } from 'viem';
 import { TaskStatus, withRetry, type ChainClients, type Task, type TrabajoTablon } from './chain.js';
 
 /** Desde aquí, los números son del v2.5. */
@@ -304,23 +304,33 @@ const rolesAbi = parseAbi([
 ]);
 
 /** Una cuenta y, si es un multisig, sus firmantes (`owners(i)` hasta que revierta). */
-async function conFirmantes(clients: ChainClients, cuenta: Address): Promise<Address[]> {
+export async function conFirmantes(clients: ChainClients, cuenta: Address): Promise<Address[]> {
   const out: Address[] = [cuenta];
   for (let i = 0; i < 10; i++) {
-    try {
-      out.push(
-        (await clients.publicClient.readContract({
-          address: cuenta,
-          abi: rolesAbi,
-          functionName: 'owners',
-          args: [BigInt(i)],
-        })) as Address,
-      );
-    } catch {
-      break;
-    }
+    // `null`: el contrato dice que no hay más, o no es una multisig. Un corte
+    // del nodo no es eso: con él salía la lista corta, y a ese juez no se le
+    // daba acceso a las pruebas. Se reintenta y, si no, falla.
+    const quien = await withRetry(`owners(${i})`, async () => {
+      try {
+        return (await clients.publicClient.readContract({ address: cuenta, abi: rolesAbi, functionName: 'owners', args: [BigInt(i)] })) as Address;
+      } catch (err) {
+        if (noHayMasFirmantes(err)) return null;
+        throw err;
+      }
+    });
+    if (quien === null) break;
+    out.push(quien);
   }
   return out;
+}
+
+/** Lo mismo que en el SDK (`firmantes.ts`): un -32603 del nodo no es un revert aunque viem lo envuelva así. */
+export function noHayMasFirmantes(err: unknown): boolean {
+  if (!(err instanceof BaseError)) return false;
+  if (err.walk((e) => e instanceof ContractFunctionZeroDataError)) return true;
+  if (!err.walk((e) => e instanceof ContractFunctionRevertedError)) return false;
+  const delNodo = err.walk((e) => (e as { code?: unknown } | null)?.code === -32603) as (Error & { details?: string }) | null;
+  return !delNodo || /revert/i.test(`${delNodo.message} ${delNodo.details ?? ''}`);
 }
 
 /**

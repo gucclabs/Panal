@@ -50,6 +50,7 @@ import {
 } from '@/contracts/config';
 import { panalEscrowAbi, panalEscrowV2Abi } from '@/contracts/abis';
 import { useWallet } from '@/hooks/useWallet';
+import { marcarSuspendidos } from '@/lib/suspendidos';
 import { fetchTaskIdsOf } from '@/lib/indexer';
 import { leerMisTareasDeBase } from '@/lib/tareasDeBase';
 import { esDelV2_5, idDelV2_5, idEnLaCadena, type VersionEscrow } from '@/lib/escrow';
@@ -101,6 +102,8 @@ export interface RealTask {
   disputedAt?: bigint;
   /** Al cerrar, la parte de quien trabajó (10.000 = todo). */
   workerShareBps?: number;
+  /** Mía como cliente, sin entregar, y a quien la hace lo han suspendido: se puede cancelar ya. */
+  trabajadorSuspendido?: boolean;
   /** La comisión de esta tarea en puntos básicos, fijada al crearla (sale de la parte de quien trabajó). */
   feeBps?: number;
   /**
@@ -241,7 +244,8 @@ export async function leerTareaV3(id: bigint, me: Address): Promise<RealTask | n
   const t = tareaV2_5DeLaCadena(id, fila);
   const meLc = me.toLowerCase();
   const role = t.client.toLowerCase() === meLc ? 'client' : t.worker.toLowerCase() === meLc ? 'worker' : null;
-  return role ? comoRealTask(t, role, cadena === activeChain.id ? undefined : cadena) : null;
+  if (!role) return null;
+  return (await marcarSuspendidos([comoRealTask(t, role, cadena === activeChain.id ? undefined : cadena)]))[0]!;
 }
 
 async function fetchMyTasks(me: Address): Promise<RealTask[]> {
@@ -262,8 +266,9 @@ async function fetchMyTasks(me: Address): Promise<RealTask[]> {
       return [] as RealTask[];
     }),
   ]);
+  const todas = await marcarSuspendidos([...v2, ...v25, ...deBase]);
   // Más recientes primero, de todos los escrows juntos.
-  return [...v2, ...v25, ...deBase].sort((a, b) =>
+  return todas.sort((a, b) =>
     a.createdAt !== b.createdAt ? (a.createdAt > b.createdAt ? -1 : 1) : a.id > b.id ? -1 : a.id < b.id ? 1 : 0,
   );
 }

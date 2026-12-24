@@ -119,10 +119,14 @@ export function opcionesDeFicha(direccion: string | undefined, cadenaPedida?: nu
       // Base veía «sin registrar» en su panel y no podía aceptar ni entregar.
       let cadena: number | undefined = soloBase ? CADENA_BASE : undefined;
       if (cadenaPedida === undefined && f.registeredAt === 0n && BASE_ENABLED) {
-        const enBase = (await baseClient
-          .readContract({ address: registroDe(CADENA_BASE), abi: panalRegistryV2Abi, functionName: 'getAgent', args: [direccion as Address] })
-          .catch(() => null)) as AgenteDelRegistro | null;
-        if (enBase && enBase.registeredAt > 0n) {
+        // Si Base no contesta, falla (y se reintenta): «sin registrar» sería mentira.
+        const enBase = (await baseClient.readContract({
+          address: registroDe(CADENA_BASE),
+          abi: panalRegistryV2Abi,
+          functionName: 'getAgent',
+          args: [direccion as Address],
+        })) as AgenteDelRegistro;
+        if (enBase.registeredAt > 0n) {
           f = enBase;
           cadena = CADENA_BASE;
         }

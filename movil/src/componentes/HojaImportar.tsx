@@ -72,6 +72,9 @@ export default function HojaImportar({
         onChange={(e) => setSecreto(e.target.value)}
         rows={4}
         autoCapitalize="off"
+        // Sin sugerencias: con ellas, algunos teclados aprenden lo que se
+        // escribe, y aquí se escriben las doce palabras.
+        autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
         placeholder={T.importar.hueco}

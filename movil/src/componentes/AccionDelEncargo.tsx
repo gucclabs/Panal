@@ -18,7 +18,8 @@
  */
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useReadContract, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { useReadContract, useWriteContract } from 'wagmi';
+import { useRecibo } from '~/lib/usarRecibo';
 import { panalEscrowV2_5Abi } from '@panal/sdk';
 import { cadenaDeTarea, escrowV3De } from '@/contracts/config';
 import type { RealTask } from '@/hooks/useMyTasks';
@@ -84,7 +85,7 @@ export default function AccionDelEncargo({
   })();
 
   const { writeContractAsync, data: hash, isPending, isError, reset } = useWriteContract();
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
   const enSuCadena = useEnSuCadena();
 

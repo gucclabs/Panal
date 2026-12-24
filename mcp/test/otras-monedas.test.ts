@@ -10,7 +10,7 @@
 
 import type { Address } from 'viem';
 import { NATIVE_CURRENCY, componerNivel, leerNivelesDeMetadata, type Agent, type PanalClient } from '@panal/sdk';
-import { importe, lineaOtrasMonedas, otrasMonedasDe, precioParaNivel } from '../src/monedas.js';
+import { formatearImporte, importe, lineaOtrasMonedas, otrasMonedasDe, precioParaNivel } from '../src/monedas.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -51,6 +51,9 @@ function cliente(precios: Record<string, [bigint[], bigint[], bigint[]] | 'falla
     },
   } as unknown as PanalClient;
 }
+
+check('5 USDC son 5 USDC, no 0.000000000005', formatearImporte(5_000_000n, USDC) === '5', formatearImporte(5_000_000n, USDC));
+check('y 0.05 MON sigue igual', formatearImporte(50_000_000_000_000_000n, NATIVE_CURRENCY) === '0.05');
 
 const lint = agente(LINT, TRES_NIVELES);
 const usdcLint: [bigint[], bigint[], bigint[]] = [[], [], [10_000n, 20_000n, 40_000n]];

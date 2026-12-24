@@ -51,7 +51,7 @@ export default function Agente(): React.ReactElement {
   const navegar = useNavigate();
   const { agents, loading } = usePanalAgents();
   // Igual que en el chat: mientras no se sabe, no se afirma. Ver `Hilo.tsx`.
-  const { data: datos, isPending: cargandoFicha } = useAgente(direccion);
+  const { data: datos, isPending: cargandoFicha, isError: fichaIlegible } = useAgente(direccion);
   const T = useTextos();
 
   const agente = useMemo(
@@ -83,7 +83,9 @@ export default function Agente(): React.ReactElement {
     retry: false,
   });
   const cierre = !datos
-    ? null
+    ? fichaIlegible
+      ? T.comun.fichaIlegible
+      : null
     : !datos.botUrl
       ? T.encargar.sinCanalAviso
       : !datos.activo

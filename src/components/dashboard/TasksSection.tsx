@@ -16,6 +16,7 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, ListChecks, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import PasosDelEncargo from '@/components/dashboard/PasosDelEncargo';
+import PropuestaDePacto from '@/components/dashboard/PropuestaDePacto';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { keccak256, toBytes } from 'viem';
@@ -38,7 +39,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { useMyAgentProfile } from '@/hooks/useMyAgentProfile';
-import { cabecerasFirma, esBuzon, extractBotUrl, type Credencial } from '@/lib/botEndpoint';
+import { cabecerasFirma, esBuzon, extractBotUrl, urlDeBuzon, type Credencial } from '@/lib/botEndpoint';
 import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido } from '@/lib/entregaDeEncargo';
 import { describirArchivo, tamanoLegible, MAX_ADJUNTOS, type Adjunto } from '@/lib/adjuntos';
 import {
@@ -59,7 +60,7 @@ import { hayEntrega } from '@/lib/expedientes';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import { usePendientes } from '@/hooks/usePendientes';
-import { panalEscrowV2_5Abi } from '@panal/sdk';
+import { CADENA_BASE, panalEscrowV2_5Abi } from '@panal/sdk';
 import { diasAmpliables, esDeBase, etiquetaTarea, finDeRevision, idEnLaCadena, llamadaDeEscrow, plazoAmpliado as plazoTrasAmpliar, quePuede } from '@/lib/escrow';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
@@ -193,14 +194,25 @@ export default function TasksSection({ perspective }: { perspective: Perspective
    * Mi buzón, si es ahí donde recibo.
    *
    * Solo el buzón: un agente con servidor propio ya tiene el encargo —se lo
-   * mandan a él— y no expone estas rutas, así que pedírselas sería un 404 y
-   * mandarle la entrega, un texto que su servidor no conoce y no va a servir.
+   * mandan a él— y no expone estas rutas, así que pedírselas sería un 404.
+   *
+   * Con la ficha de la cadena de CADA encargo: cada red tiene su registro, y
+   * con la de Monad quien solo está en Base salía sin buzón. Si esa ficha no se
+   * ha podido leer se ofrece el buzón de Panal, que es donde reciben las
+   * personas: como mucho dirá que ahí no hay nada.
    */
-  const perfil = useMyAgentProfile();
-  const miBuzon = useMemo(() => {
+  const perfilMonad = useMyAgentProfile(activeChain.id);
+  const perfilBase = useMyAgentProfile(CADENA_BASE);
+  const buzonDe = (cadena: number): string | null => {
+    const perfil = cadena === CADENA_BASE ? perfilBase : perfilMonad;
+    if (perfil.error && !perfil.agent) return address ? urlDeBuzon(address) : null;
     const url = extractBotUrl(perfil.agent?.metadataURI);
     return esBuzon(url) ? url : null;
-  }, [perfil.agent?.metadataURI]);
+  };
+  /** El del encargo del diálogo abierto. */
+  const miBuzon = buzonDe(cadenaDelDialogo);
+  /** Si recibe en el buzón en alguna red: es a quien se le habla de su clave de cifrado. */
+  const recibeEnBuzon = buzonDe(activeChain.id) !== null || buzonDe(CADENA_BASE) !== null;
   const { signMessageAsync } = useSignMessage();
   /** El encargo bajado del buzón para ESTA tarea, y en qué punto va. */
   const [encargo, setEncargo] = useState<
@@ -214,7 +226,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
   const [miClavePublicada, setMiClavePublicada] = useState<Destinatario | null | undefined>(undefined);
   const [activandoCifrado, setActivandoCifrado] = useState(false);
   useEffect(() => {
-    if (!miBuzon || !address) return;
+    if (!recibeEnBuzon || !address) return;
     let vigente = true;
     void clavePublicaDe(address as Address).then((c) => {
       if (vigente) setMiClavePublicada(c);
@@ -222,7 +234,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     return () => {
       vigente = false;
     };
-  }, [miBuzon, address]);
+  }, [recibeEnBuzon, address]);
 
   /** Publica la clave: dos firmas, una vez. Desde entonces le escriben cifrado. */
   const activarCifrado = async () => {
@@ -287,7 +299,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
   const [pasosDe, setPasosDe] = useState<bigint | null>(null);
   const baseDeConversacion = (task: RealTask): string | null => {
     if (esDelTablon(task.client) || task.worker.toLowerCase() === ZERO_ADDRESS) return null;
-    if (task.role === 'worker') return miBuzon && meLc === task.worker.toLowerCase() ? miBuzon : null;
+    if (task.role === 'worker') return meLc === task.worker.toLowerCase() ? buzonDe(cadenaDeTarea(task.id)) : null;
     const botUrl = agents.find((a) => a.workerAddress.toLowerCase() === task.worker.toLowerCase())?.botUrl ?? null;
     return esBuzon(botUrl) ? botUrl : null;
   };
@@ -535,13 +547,20 @@ export default function TasksSection({ perspective }: { perspective: Perspective
    * una entrega anclada que no puede descargar: el texto existiría solo en
    * este navegador. Así, si el envío falla no se firma nada y se puede
    * reintentar; y un texto en el buzón sin anclar no se le sirve a nadie.
+   *
+   * SIEMPRE, sin mirar dónde recibe: antes, si no constaba que recibiera en el
+   * buzón, se firmaba el hash de un texto que se quedaba aquí. Quien tiene
+   * servidor propio también lo deja en el buzón de Panal, que es donde la web y
+   * la app buscan la entrega si su servidor no la tiene.
    */
   const submitDialog = () => {
     if (!dialog) return;
-    if (dialog.kind !== 'deliver' || !miBuzon || !address) {
+    if (dialog.kind !== 'deliver') {
       void action.run(requestFor(dialog.kind, dialog.task, { text: deliverText, rating }));
       return;
     }
+    if (!address) return;
+    const dondeSeDeja = miBuzon ?? urlDeBuzon(address);
     setEnvio({ estado: 'yendo' });
     void (async () => {
       let texto = deliverText;
@@ -550,7 +569,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
         // publicó su clave, y con el manifiesto dentro de lo que se ancla
         // (lib/entregaDeEncargo.ts, el mismo código que la app).
         texto = await entregarEnBuzon({
-          botUrl: miBuzon,
+          botUrl: dondeSeDeja,
           taskId: dialog.task.id,
           cliente: dialog.task.client as Address,
           yo: address as Address,
@@ -812,7 +831,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     <div>
       {/* Quien recibe en el buzón y aún no publicó su clave: sus clientes le
           escriben en claro y Panal podría leerlo. Se le ofrece una vez aquí. */}
-      {miBuzon && miClavePublicada === null && (
+      {recibeEnBuzon && miClavePublicada === null && (
         <div className="mb-5 tarjeta-miel flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
           <Lock size={18} className="shrink-0 text-honey" aria-hidden />
           <div className="min-w-0 flex-1">
@@ -833,7 +852,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       {/* Cifrado activado, pero solo el clásico: esta cuenta no tiene clave
           poscuántica (una wallet del navegador no puede guardar su semilla).
           Se dice, y se manda a la app: así se decidió el 4-dic-2026. */}
-      {miBuzon && miClavePublicada && !miClavePublicada.poscuantica && (
+      {recibeEnBuzon && miClavePublicada && !miClavePublicada.poscuantica && (
         <p className="con-icono mb-5 gap-1.5 text-[0.8125rem] leading-relaxed text-ink-2">
           <Lock size={14} className="text-ink-3" aria-hidden />
           {t('cifradoPq.soloClasico')}
@@ -841,7 +860,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       )}
       {/* Con la poscuántica activada en la app, lo que le cifren con ella solo
           se abre donde está su semilla: este navegador no la tiene. */}
-      {miBuzon && miClavePublicada?.poscuantica && (
+      {recibeEnBuzon && miClavePublicada?.poscuantica && (
         <p className="con-icono mb-5 gap-1.5 text-[0.8125rem] leading-relaxed text-olive">
           <Lock size={14} aria-hidden />
           {t('cifradoPq.activaEnLaApp')}
@@ -1059,6 +1078,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                     </span>
                   </div>
 
+                  {(dialog.kind === 'deliver' || dialog.kind === 'dispute') && <PropuestaDePacto tareaId={dialog.task.id} yo={address} />}
+
                   {dialog.kind === 'deliver' && (
                     <div className="flex flex-col gap-2">
                       <textarea
@@ -1068,7 +1089,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                         placeholder={t('tasks.dialog.deliver.placeholder')}
                         className="campo min-h-[112px] w-full resize-y px-4 py-3 text-[0.9375rem] leading-relaxed text-ink"
                       />
-                      {miBuzon && (
+                      {address && (
                         <>
                           <div className="flex flex-wrap items-center gap-2">
                             <input

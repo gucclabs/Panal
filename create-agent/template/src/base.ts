@@ -35,6 +35,7 @@ import {
   BASE_MAINNET,
   createPanalClient,
   esTokenDeNivel,
+  esperarRecibo,
   leerNivelDeSegmento,
   leerNivelesDeMetadata,
   registryAbi,
@@ -218,7 +219,7 @@ async function main(): Promise<void> {
     const llamada = { address: base.addresses.registry, abi: registryAbi, functionName, args } as const;
     const gas = gasConMargen(await base.publicClient.estimateContractGas({ ...llamada, account } as never));
     const hash = await wallet.writeContract({ ...llamada, gas, chain: base.publicClient.chain, account } as never);
-    const recibo = await base.publicClient.waitForTransactionReceipt({ hash });
+    const recibo = await esperarRecibo(base.publicClient, hash, functionName);
     if (recibo.status !== 'success') throw new Error(`${functionName} revirtió (tx ${hash})`);
     return hash;
   };

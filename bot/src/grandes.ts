@@ -157,16 +157,29 @@ export function claveEnR2(agente: string, taskId: bigint, id: string): string {
 /** El cupo diario por cuenta, en memoria (un reinicio lo vacía; el total de R2 sigue). */
 export class CupoDiario {
   private usos = new Map<string, { dia: number; bytes: number }>();
+  private dia = 0;
 
   constructor(private readonly tope: number) {}
 
   /** Reserva `bytes` para `cuenta` hoy, o false si no caben. */
   reservar(cuenta: string, bytes: number, ahora = Date.now()): boolean {
     const dia = Math.floor(ahora / 86_400_000);
+    // Lo de ayer ya no cuenta: sin tirarlo, crecería con cada cuenta nueva.
+    if (dia !== this.dia) {
+      this.usos.clear();
+      this.dia = dia;
+    }
     const u = this.usos.get(cuenta.toLowerCase());
     const usado = u && u.dia === dia ? u.bytes : 0;
     if (usado + bytes > this.tope) return false;
     this.usos.set(cuenta.toLowerCase(), { dia, bytes: usado + bytes });
     return true;
+  }
+
+  /** Lo reservado que al final no se usó. `cuando` es cuándo se reservó: lo de ayer no se devuelve hoy. */
+  devolver(cuenta: string, bytes: number, cuando = Date.now()): void {
+    const u = this.usos.get(cuenta.toLowerCase());
+    if (!u || u.dia !== Math.floor(cuando / 86_400_000)) return;
+    u.bytes = Math.max(0, u.bytes - bytes);
   }
 }

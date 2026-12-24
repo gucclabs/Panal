@@ -25,7 +25,7 @@ import { pathToFileURL } from 'node:url';
 import { formatUnits, parseUnits } from 'viem';
 import type { Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { NATIVE_CURRENCY, USDC_DECIMALES, createPanalClient, leerNivelesDeMetadata, panalPricesAbi } from '@panal/sdk';
+import { NATIVE_CURRENCY, USDC_DECIMALES, createPanalClient, esperarRecibo, leerNivelesDeMetadata, panalPricesAbi } from '@panal/sdk';
 import { TOPE_GAS, gasConMargen } from './retirada.js';
 
 export type Simbolo = 'MON' | '$PANAL' | 'USDC' | 'ETH';
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const hash = await wallet.writeContract({ ...llamada, gas, chain: panal.publicClient.chain, account });
-  const recibo = await panal.publicClient.waitForTransactionReceipt({ hash });
+  const recibo = await esperarRecibo(panal.publicClient, hash, 'Publicar los precios');
   if (recibo.status !== 'success') {
     console.error(`La transacción revirtió (tx ${hash}): no cambió nada.`);
     process.exit(1);

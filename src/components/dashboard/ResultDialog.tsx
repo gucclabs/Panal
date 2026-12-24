@@ -25,9 +25,10 @@ import { miClave, faltaLaSemilla, abrirTexto, abrirBytes } from '@/lib/cifrado';
 import { useSignMessage } from 'wagmi';
 import {
   PANAL_REGISTRY_ADDRESS,
-  PANAL_REGISTRY_V3_ADDRESS,
+  cadenaDeTarea,
+  clienteDe,
   V2_ENABLED,
-  publicClient,
+  registroDe,
 } from '@/contracts/config';
 import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
 import { buildResultUrl, cabecerasFirma, esBuzon, expiraEn, extractBotUrl, resultSignMessage, urlDeBuzon } from '@/lib/botEndpoint';
@@ -113,6 +114,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
   /** Cuánto va de cada grande que se está bajando (0 a 1). */
   const [avance, setAvance] = useState<Record<string, number>>({});
 
+  const cadena = task.cadena ?? cadenaDeTarea(task.id);
   // 1. Registry activo → metadataURI del agente → URL del bot.
   useEffect(() => {
     let cancelled = false;
@@ -126,10 +128,11 @@ export default function ResultDialog({ task }: { task: RealTask }) {
     // quitar de la pantalla el texto que ya se está leyendo.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!copia) setPhase('loadingAgent');
+    // El registro de la cadena del encargo: en Base hay otro.
     (async () => {
       try {
-        const agent = (await publicClient.readContract({
-          address: V2_ENABLED ? PANAL_REGISTRY_V3_ADDRESS : PANAL_REGISTRY_ADDRESS,
+        const agent = (await clienteDe(cadena).readContract({
+          address: V2_ENABLED ? registroDe(cadena) : PANAL_REGISTRY_ADDRESS,
           abi: V2_ENABLED ? panalRegistryV2Abi : panalRegistryAbi,
           functionName: 'getAgent',
           args: [task.worker],
@@ -145,7 +148,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
     return () => {
       cancelled = true;
     };
-  }, [task.worker, reloadTick, copia]);
+  }, [task.worker, cadena, reloadTick, copia]);
 
   /**
    * La firma, pidiéndola solo si hace falta.

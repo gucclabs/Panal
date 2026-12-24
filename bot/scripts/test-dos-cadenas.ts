@@ -167,6 +167,36 @@ try {
       (porTipo?.TaskCreated ?? -1) === (solo.byType.TaskCreated ?? 0) + (deBaseSolo.byType.TaskCreated ?? 0),
       `${porTipo?.TaskCreated} = ${solo.byType.TaskCreated} + ${deBaseSolo.byType.TaskCreated}`,
     );
+    // Los retiros de una dirección, de las dos cadenas y con su cadena. Al final,
+    // para no mover las cifras de arriba.
+    monad.append([ev('escrow25', 'Withdrawal', { to: AGENTE, token: NATIVO, amount: '5' }), ev('escrow25', 'Withdrawal', { to: SOLO_MONAD, token: NATIVO, amount: '9' })]);
+    base.append([ev('escrow25', 'Withdrawal', { to: AGENTE, token: NATIVO, amount: '7' })]);
+    const ret = (await api(`/index/events?withdrawals=${AGENTE}&cadena=todas&v=all`)) as { withdrawals?: string; events: { cadena: string; args: { amount: string } }[] };
+    check(
+      'los retiros de una dirección: los suyos, de las dos cadenas y lo último primero',
+      ret.withdrawals === AGENTE.toLowerCase() && ret.events.map((e) => `${e.cadena}:${e.args.amount}`).join() === 'base:7,monad:5',
+      JSON.stringify(ret).slice(0, 300),
+    );
+    check('y sin dirección válida, un error', typeof (await api('/index/events?withdrawals=0x12')).error === 'string');
+
+    // Las disputas sin resolver, para el panel de los jueces: de las dos cadenas.
+    const antes = (await api('/index/disputes?cadena=todas')) as { count: number };
+    monad.append([
+      ev('escrow25', 'TaskCreated', { taskId: '1000000900', client: AGENTE, worker: SOLO_MONAD, currency: NATIVO, amount: '5' }),
+      ev('escrow25', 'TaskDisputed', { taskId: '1000000900', openedBy: AGENTE }),
+    ]);
+    base.append([
+      ev('escrow25', 'TaskCreated', { taskId: '2000000900', client: AGENTE, worker: SOLO_MONAD, currency: NATIVO, amount: '5' }),
+      ev('escrow25', 'TaskDisputed', { taskId: '2000000900', openedBy: AGENTE }),
+    ]);
+    const disp = (await api('/index/disputes?cadena=todas')) as { count: number; disputes: { taskId: string; cadena: string; client: string }[] };
+    check(
+      'las disputas abiertas, de las dos cadenas y con su cliente',
+      disp.count === antes.count + 2 &&
+        disp.disputes.some((d) => d.taskId === '1000000900' && d.cadena === 'monad' && d.client === AGENTE.toLowerCase()) &&
+        disp.disputes.some((d) => d.taskId === '2000000900' && d.cadena === 'base'),
+      JSON.stringify(disp).slice(0, 300),
+    );
   } finally {
     server.close();
   }

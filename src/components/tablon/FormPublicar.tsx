@@ -14,12 +14,12 @@
  * y se puede reintentar, que es mejor que anunciar algo que no existe.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, Hexagon, Lock } from 'lucide-react';
-import { keccak256, parseEventLogs, parseUnits, toBytes, type Address, type Hex } from 'viem';
+import { keccak256, parseUnits, toBytes, type Address, type Hex } from 'viem';
 import { useSignMessage } from 'wagmi';
 import { cifrarArchivos, publicarMiClave } from '@/lib/cifrado';
 import {
@@ -30,8 +30,6 @@ import {
   appendAttachmentsManifest,
   attachmentFrom,
   cifrarTexto,
-  panalTablonAbi,
-  panalTablonV2_5Abi,
   problemaConArchivos,
   type ArchivoParaSubir,
   type AudienciaTablon,
@@ -39,8 +37,10 @@ import {
 import Dolares from '@/components/Dolares';
 import { Checkbox } from '@/components/ui/checkbox';
 import TxHash from '@/components/TxHash';
-import { NATIVE_CURRENCY, activeChain, clienteDe, decimalesDe } from '@/contracts/config';
+import { NATIVE_CURRENCY, activeChain, decimalesDe } from '@/contracts/config';
 import { useWallet } from '@/hooks/useWallet';
+import { useWalletDeContrato } from '@/hooks/useWalletDeContrato';
+import AvisoWalletDeContrato from '@/components/AvisoWalletDeContrato';
 import { useFirmaDelTablon } from '@/hooks/useFirmaDelTablon';
 import { useReglasDelTablon } from '@/hooks/useTablonReglas';
 import {
@@ -50,13 +50,18 @@ import {
   firmarYEsperar,
   guardarTextos,
   monedasTablonEn,
-  idDelPublicado,
   versionParaPublicar,
   permitirToken,
   REVISION_AL_PUBLICAR_S,
   simboloDe,
   subirArchivosDelTablon,
+  TxRevertida,
 } from '@/lib/tablonReglas';
+import { apuntarPublicacion, guardarAntesDePublicar, publicacionCompleta, terminarPublicacion, type Publicado } from '@/lib/publicarEnTablon';
+import { TxNoAparece } from '@/lib/esperarRecibo';
+import { claveDePublicacion, leerEnCurso } from '@/lib/pagosEnCurso';
+import { usePagoEnMarcha } from '@/hooks/usePagoEnMarcha';
+import PagoEnviado from '@/components/tratos/PagoEnviado';
 import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
 import { ESTADOS } from '@/lib/estados';
@@ -64,6 +69,8 @@ import { ElegirArchivos } from './Archivos';
 import Celda, { Numero } from '@/components/piezas/Celda';
 import { Girando } from './comun';
 import { BOTON_LINEA, CAMPO, cantidad, useDuracion } from './util';
+import { importeCanonico } from '@/lib/importeEscrito';
+import LecturaDeImporte from '@/components/LecturaDeImporte';
 
 const MIN_ANUNCIO = 10;
 const MAX_ENCARGO = 32_000;
@@ -84,18 +91,6 @@ const CADUCIDADES = [DIA, 3 * DIA, 7 * DIA, 14 * DIA] as const;
 /** El reloj, fuera del componente: solo se lee al pulsar, nunca al pintar. */
 function ahoraS(): number {
   return Math.floor(Date.now() / 1000);
-}
-
-interface Hecho {
-  jobId: bigint;
-  hash: Hex;
-  textos: boolean;
-  /** Si los adjuntos están en el buzón (sin adjuntos, sí). */
-  archivos: boolean;
-  /** Los textos tal y como se hashearon: reintentar tiene que mandar esos. */
-  anuncio: string;
-  encargo: string;
-  adjuntos: ArchivoParaSubir[];
 }
 
 /** Un paso del formulario: qué, para quién y cómo. */
@@ -198,14 +193,18 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
    */
   const [confidencial, setConfidencial] = useState(false);
   const [paso, setPaso] = useState<'permiso' | 'publicando' | 'textos' | 'archivos' | null>(null);
-  const [hecho, setHecho] = useState<Hecho | null>(null);
+  const [hecho, setHecho] = useState<Publicado | null>(null);
+  /** Tras un reintento fallido se deja publicar otro: este sigue en «Mis encargos». */
+  const [reintentado, setReintentado] = useState(false);
+  const enMarcha = usePagoEnMarcha(claveDePublicacion(address ?? ''));
 
   const simbolo = simboloDe(moneda, cadena);
+  const deContrato = useWalletDeContrato(address, cadena);
   const enToken = moneda.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
   const decimales = decimalesDe(moneda);
   const anuncioT = anuncio.trim();
   const encargoT = encargo.trim();
-  const importeStr = importe.replace(',', '.').trim();
+  const importeStr = importeCanonico(importe);
   // Tantos decimales como admite la moneda: USDC, 6.
   const importeWei = new RegExp(`^\\d+(\\.\\d{1,${decimales}})?$`).test(importeStr) ? parseUnits(importeStr, decimales) : null;
   const seleccion = modo === ModoTablon.Seleccion;
@@ -321,45 +320,74 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
           // El tablón v2.5 pide además la revisión de la entrega (72 h).
           ...(VERSION_PARA_PUBLICAR === 'v2_5' ? { reviewWindow: REVISION_AL_PUBLICAR_S } : {}),
         };
-        const hash = await firmarYEsperar(escribir, cuenta, enTablon('post', [params], enToken ? undefined : importeWei, VERSION_PARA_PUBLICAR, cadena));
-        const recibo = await clienteDe(cadena).getTransactionReceipt({ hash });
-        // El número del encargo: en el v2.5, el de fuera de la cadena (más mil millones).
-        const enLaCadena =
-          VERSION_PARA_PUBLICAR === 'v2_5'
-            ? parseEventLogs({ abi: panalTablonV2_5Abi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId
-            : parseEventLogs({ abi: panalTablonAbi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId;
-        if (enLaCadena === undefined) throw new Error('JobPosted');
-        // Con el número de fuera de SU cadena: en Base, desde dos mil millones.
-        const jobId = idDelPublicado(enLaCadena, cadena);
-        setPaso('textos');
-        let textos = true;
-        try {
-          await guardarTextos(jobId, textoAnuncio, textoEncargo);
-        } catch {
-          textos = false;
-        }
-        // Los bytes, después del encargo: el buzón solo acepta los que anuncia.
-        let subidos = archivos.length === 0;
-        if (textos && archivos.length > 0) {
-          setPaso('archivos');
-          try {
-            await subirArchivosDelTablon(jobId, archivos, cuenta, (message) => signMessageAsync({ message }));
-            subidos = true;
-          } catch {
-            subidos = false;
-          }
-        }
-        setHecho({ jobId, hash, textos, archivos: subidos, anuncio: textoAnuncio, encargo: textoEncargo, adjuntos: archivos });
-        onPublicado?.();
+        await guardarAntesDePublicar(params.taskHash, archivos);
+        await firmarYEsperar(
+          escribir,
+          cuenta,
+          enTablon('post', [params], enToken ? undefined : importeWei, VERSION_PARA_PUBLICAR, cadena),
+          (tx, enCadena) => {
+            // Ya hay un depósito en camino: sus textos, a salvo antes de esperar.
+            apuntarPublicacion({
+              yo: cuenta,
+              tx,
+              cadena: enCadena,
+              taskHash: params.taskHash,
+              anuncio: textoAnuncio,
+              encargo: textoEncargo,
+              version: VERSION_PARA_PUBLICAR,
+              archivos,
+            });
+            enMarcha.releer();
+          },
+        );
+        await terminar(cuenta);
+      } catch (err) {
+        if (err instanceof TxNoAparece) enMarcha.noAparecio();
+        else if (err instanceof TxRevertida) enMarcha.olvidar();
+        throw err;
       } finally {
         setPaso(null);
       }
     });
 
+  /** De la transacción apuntada al encargo publicado con sus textos. */
+  const terminar = async (cuenta: Address) => {
+    const r = await terminarPublicacion({ yo: cuenta, firmar: (message) => signMessageAsync({ message }), alAvanzar: setPaso });
+    enMarcha.releer();
+    if (!r) return;
+    setHecho(r);
+    onPublicado?.();
+  };
+
+  /** Sigue una publicación firmada antes de cerrar o recargar. No firma otro depósito. */
+  const seguir = () => {
+    enMarcha.volverAMirar();
+    void ejecutar('publicar', async (_, cuenta) => {
+      try {
+        await terminar(cuenta);
+      } catch (err) {
+        enMarcha.releer();
+        if (err instanceof TxNoAparece) enMarcha.noAparecio();
+        throw err;
+      } finally {
+        setPaso(null);
+      }
+    });
+  };
+  const seguida = useRef<string | null>(null);
+  useEffect(() => {
+    if (!address || seguida.current === address) return;
+    seguida.current = address;
+    if (leerEnCurso(claveDePublicacion(address))) seguir();
+    // Al entrar, y al cambiar de cuenta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+
   const reintentarTextos = () =>
     void (async () => {
       if (!hecho) return;
       setPaso('textos');
+      setReintentado(true);
       try {
         if (!hecho.textos) {
           await guardarTextos(hecho.jobId, hecho.anuncio, hecho.encargo);
@@ -370,6 +398,8 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
           await subirArchivosDelTablon(hecho.jobId, hecho.adjuntos, address as Address, (message) => signMessageAsync({ message }));
           setHecho((h) => (h ? { ...h, textos: true, archivos: true } : h));
         }
+        if (address) publicacionCompleta(address as Address);
+        enMarcha.releer();
       } catch {
         // sigue ofreciendo el reintento
       } finally {
@@ -378,6 +408,9 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
     })();
 
   const otro = () => {
+    if (address) publicacionCompleta(address as Address);
+    enMarcha.releer();
+    setReintentado(false);
     setHecho(null);
     setAnuncio('');
     setEncargo('');
@@ -390,7 +423,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
       <div ref={aLaVista} role="status" className="mt-5 flex flex-col items-center gap-4 text-center">
         <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} className="aparecer" />
         <p className="titulo-ficha">{t('tablon.pub.hecho', { id: numeroVisible(hecho.jobId) })}</p>
-        <TxHash hash={hecho.hash} cadena={cadena} className="pozo px-4 py-2" />
+        <TxHash hash={hecho.hash} cadena={hecho.cadena} className="pozo px-4 py-2" />
         {hecho.textos && hecho.archivos ? (
           <p className="text-[0.8125rem] leading-relaxed text-ink-2">{seleccion ? t('tablon.pub.hechoSeleccion') : t('tablon.pub.hechoInmediato')}</p>
         ) : (
@@ -402,10 +435,25 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
             </button>
           </div>
         )}
-        <button type="button" onClick={otro} disabled={!hecho.textos || !hecho.archivos} className={BOTON_LINEA}>
+        <button type="button" onClick={otro} disabled={(!hecho.textos || !hecho.archivos) && (!reintentado || paso !== null)} className={BOTON_LINEA}>
           {t('tablon.pub.otro')}
         </button>
       </div>
+    );
+  }
+
+  // El depósito ya salió: hasta que la red conteste no hay formulario, porque
+  // publicar otra vez sería otro depósito.
+  if (enMarcha.enCurso) {
+    return (
+      <PagoEnviado
+        pago={enMarcha}
+        titulo={t('tablon.pub.enCursoTitulo')}
+        texto={t('tablon.pub.enCursoTexto')}
+        paso={paso === 'textos' ? t('tablon.guardando') : paso === 'archivos' ? t('tablon.archivos.subiendo') : null}
+        alVolverAMirar={seguir}
+        className="mt-5"
+      />
     );
   }
 
@@ -526,6 +574,7 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
               ))}
             </div>
           </div>
+          {importeWei !== null && importeWei > 0n && <LecturaDeImporte texto={importe} simbolo={simbolo} />}
           {importeWei !== null && importeWei > 0n && (
             <p className="flex flex-wrap items-baseline gap-x-2 text-[0.75rem] leading-relaxed text-ink-3">
               <Dolares cantidad={importeWei} moneda={simbolo} avisarSinPrecio className="text-[0.8125rem]" />
@@ -631,11 +680,12 @@ export default function FormPublicar({ onPublicado, cadena = activeChain.id }: {
       {problema && <p className="text-[0.8125rem] leading-relaxed text-terra">{problema}</p>}
       {!problema && falta && <p className="text-[0.8125rem] leading-relaxed text-ink-3">{falta}</p>}
 
+      {connected && deContrato && <AvisoWalletDeContrato />}
       {connected ? (
         <button
           type="button"
           onClick={publicar}
-          disabled={!listo || ocupado !== null}
+          disabled={!listo || ocupado !== null || deContrato}
           className="btn btn-miel"
         >
           {ocupadoAqui && <Girando size={14} />}

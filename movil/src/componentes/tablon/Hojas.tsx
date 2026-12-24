@@ -5,9 +5,9 @@
  * exactamente lo que enseñan; sin eso no se firma.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSignMessage } from 'wagmi';
-import { formatUnits, keccak256, parseEventLogs, parseUnits, toBytes, type Address, type Hex } from 'viem';
+import { keccak256, parseUnits, toBytes, type Address, type Hex } from 'viem';
 import {
   CATEGORIAS_TABLON,
   MAX_TEXTO_ANUNCIO,
@@ -16,8 +16,6 @@ import {
   appendAttachmentsManifest,
   attachmentFrom,
   cifrarTexto,
-  panalTablonAbi,
-  panalTablonV2_5Abi,
   CADENA_BASE,
   parseAttachmentsManifest,
   parseFilesManifest,
@@ -31,7 +29,7 @@ import {
   type Destinatario,
 } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
-import { NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, cadenaDeTarea, clienteDe, decimalesDe } from '@/contracts/config';
+import { NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS, cadenaDeTarea, decimalesDe } from '@/contracts/config';
 import { useCadenaDelTablon } from '~/lib/cadenaDelTablon';
 import { useReglasDelTablon } from '@/hooks/useTablonReglas';
 import {
@@ -49,13 +47,18 @@ import {
   permitirToken,
   REVISION_AL_PUBLICAR_S,
   simboloDe,
-  idDelPublicado,
   monedasTablonEn,
   versionParaPublicar,
   versionDelEncargo,
   subirArchivosDelTablon,
+  TxRevertida,
   type CredencialTablon,
 } from '@/lib/tablonReglas';
+import { apuntarPublicacion, guardarAntesDePublicar, publicacionCompleta, terminarPublicacion, type Publicado } from '@/lib/publicarEnTablon';
+import { TxNoAparece } from '@/lib/esperarRecibo';
+import { claveDePublicacion, leerEnCurso } from '@/lib/pagosEnCurso';
+import { usePagoEnMarcha } from '@/hooks/usePagoEnMarcha';
+import PagoEnviado from '~/componentes/PagoEnviado';
 import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { darAccesoAlElegido, darAccesoALosArbitrosDelTablon } from '@/lib/accesos';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
@@ -67,7 +70,7 @@ import Segmentos from '~/componentes/Segmentos';
 import { etiquetaTarea } from '@/lib/escrow';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import { SIN_PAGOS } from '~/lib/canal';
-import { permitirTablon } from '~/lib/signingPolicy';
+import { permitirSoltar, permitirTablon } from '~/lib/signingPolicy';
 import type { useFirmaTablon } from '~/lib/usarFirmaTablon';
 import { explicarFallo } from '~/lib/usarFirmaTablon';
 import { monto } from '~/lib/formato';
@@ -75,6 +78,8 @@ import { useTextos } from '~/i18n/idiomas';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
 import { Etiqueta } from './Piezas';
 import { ahoraS, duracion, fecha } from './util';
+import { importeCanonico, importeParaEscribir, unidadesParaEscribir } from '@/lib/importeEscrito';
+import LecturaDeImporte from '@/components/LecturaDeImporte';
 
 type Firma = ReturnType<typeof useFirmaTablon>;
 
@@ -107,7 +112,7 @@ const CAMPO = 'campo seleccionable w-full px-4 py-3 text-[15px] leading-[1.5] te
 /** «1,5» o «1.5» → wei; `null` si no es un número. */
 /** Con los decimales de la moneda: un encargo del tablón puede ir en USDC (6). */
 function aWei(texto: string, decimales = 18): bigint | null {
-  const t = texto.replace(',', '.').trim();
+  const t = importeCanonico(texto);
   return new RegExp(`^\\d+(\\.\\d{1,${decimales}})?$`).test(t) ? parseUnits(t, decimales) : null;
 }
 
@@ -206,7 +211,7 @@ function HojaOferta({ job, previa, firma, onCerrar }: { job: EncargoConReglas; p
   // de 10 USDC se proponía como 0,00000001 y la oferta salía un billón de
   // veces más cara de lo escrito.
   const decimales = simbolo === 'USDC' ? 6 : 18;
-  const [precio, setPrecio] = useState(formatUnits(previa?.precio ?? job.importe, decimales));
+  const [precio, setPrecio] = useState(() => unidadesParaEscribir(previa?.precio ?? job.importe, decimales));
   const plazos = [...new Set([...PLAZOS_OFERTA.filter((p) => p < job.plazoEntregaS), job.plazoEntregaS])].sort((a, b) => a - b);
   const [plazo, setPlazo] = useState(previa?.plazoEntregaS ?? job.plazoEntregaS);
   const wei = aWei(precio, decimales);
@@ -234,6 +239,7 @@ function HojaOferta({ job, previa, firma, onCerrar }: { job: EncargoConReglas; p
           <span className="shrink-0 text-[15px] font-semibold text-ink-2">{simbolo}</span>
         </span>
       </label>
+      <LecturaDeImporte texto={precio} simbolo={simbolo} className="mt-1.5 px-1 text-[12.5px] tabular-nums text-ink-3" />
       <p className="etiqueta mb-2 mt-5">{T.tablon.oferta.plazo}</p>
       <Opciones valores={plazos} valor={plazo} onChange={setPlazo} />
       <Nota tono={wei !== null && wei > job.importe ? 'miel' : 'gris'}>
@@ -350,7 +356,9 @@ function HojaAprobar({ job, firma, onCerrar }: { job: EncargoConReglas; firma: F
   const ocupado = firma.ocupado === clave;
   const aprobar = async () => {
     const hecho = await firma.ejecutar(clave, async (e, c) => {
-      await firmarYEsperar(e, c, enTablon('approve', [job.id, nota]));
+      const llamada = enTablon('approve', [job.id, nota]);
+      permitirSoltar(llamada);
+      await firmarYEsperar(e, c, llamada);
       return true;
     });
     if (hecho) onCerrar();
@@ -710,14 +718,10 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
   const { address } = useWallet();
   const { signMessageAsync } = useSignMessage();
   // Con los textos tal y como se hashearon: reintentar tiene que mandar esos.
-  const [hecho, setHecho] = useState<{
-    jobId: bigint;
-    textos: boolean;
-    archivos: boolean;
-    anuncio: string;
-    encargo: string;
-    adjuntos: ArchivoParaSubir[];
-  } | null>(null);
+  const [hecho, setHecho] = useState<Publicado | null>(null);
+  /** Tras un reintento fallido se deja cerrar: el encargo sigue en «Mis encargos». */
+  const [reintentado, setReintentado] = useState(false);
+  const enMarcha = usePagoEnMarcha(claveDePublicacion(address ?? ''));
 
   const moneda = (ofrecidas.some((m) => m.toLowerCase() === monedaElegida.toLowerCase()) ? monedaElegida : ofrecidas[0]!) as Address;
   const simbolo = simboloDe(moneda, cadena);
@@ -821,42 +825,66 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
           // En el tablón v2.5 (donde se publica desde el 24-nov-2026), la revisión de la entrega: 72 h.
           ...(version === 'v2_5' ? { reviewWindow: REVISION_AL_PUBLICAR_S } : {}),
         };
-        const hash = await firmarYEsperar(e, c, enTablon('post', [params], enPanal ? undefined : wei, version, cadena));
-        const recibo = await clienteDe(cadena).getTransactionReceipt({ hash });
-        // El número del encargo, el de fuera de la cadena: +1e9 en el v2.5 de Monad, +2e9 en Base.
-        const enLaCadena =
-          version === 'v2_5'
-            ? parseEventLogs({ abi: panalTablonV2_5Abi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId
-            : parseEventLogs({ abi: panalTablonAbi, logs: recibo.logs, eventName: 'JobPosted' })[0]?.args.jobId;
-        if (enLaCadena === undefined) throw new Error('JobPosted');
-        const ev = { args: { jobId: idDelPublicado(enLaCadena, cadena) } };
-        setPaso('textos');
-        let textos = true;
-        try {
-          await guardarTextos(ev.args.jobId, textoAnuncio, textoEncargo);
-        } catch {
-          textos = false;
-        }
-        // Los bytes, después del encargo: el buzón solo acepta los que anuncia.
-        let subidos = archivos.length === 0;
-        if (textos && archivos.length > 0) {
-          setPaso('archivos');
-          try {
-            await subirArchivosDelTablon(ev.args.jobId, archivos, c, (message) => signMessageAsync({ message }));
-            subidos = true;
-          } catch {
-            subidos = false;
-          }
-        }
-        setHecho({ jobId: ev.args.jobId, textos, archivos: subidos, anuncio: textoAnuncio, encargo: textoEncargo, adjuntos: archivos });
+        await guardarAntesDePublicar(params.taskHash, archivos);
+        await firmarYEsperar(e, c, enTablon('post', [params], enPanal ? undefined : wei, version, cadena), (tx, enCadena) => {
+          // Ya hay un depósito en camino: sus textos, a salvo antes de esperar.
+          apuntarPublicacion({
+            yo: c,
+            tx,
+            cadena: enCadena,
+            taskHash: params.taskHash,
+            anuncio: textoAnuncio,
+            encargo: textoEncargo,
+            version,
+            archivos,
+          });
+          enMarcha.releer();
+        });
+        await terminar(c);
+      } catch (err) {
+        if (err instanceof TxNoAparece) enMarcha.noAparecio();
+        else if (err instanceof TxRevertida) enMarcha.olvidar();
+        throw err;
       } finally {
         setPaso(null);
       }
     });
   };
 
+  /** De la transacción apuntada al encargo publicado con sus textos. */
+  const terminar = async (cuenta: Address) => {
+    const r = await terminarPublicacion({ yo: cuenta, firmar: (message) => signMessageAsync({ message }), alAvanzar: setPaso });
+    enMarcha.releer();
+    if (r) setHecho(r);
+  };
+
+  /** Sigue una publicación firmada antes de cerrar la hoja o la app. No firma otro depósito. */
+  const seguir = () => {
+    enMarcha.volverAMirar();
+    void firma.ejecutar('publicar', async (_, c) => {
+      try {
+        await terminar(c);
+      } catch (err) {
+        enMarcha.releer();
+        if (err instanceof TxNoAparece) enMarcha.noAparecio();
+        throw err;
+      } finally {
+        setPaso(null);
+      }
+    });
+  };
+  const seguida = useRef<string | null>(null);
+  useEffect(() => {
+    if (!address || seguida.current === address) return;
+    seguida.current = address;
+    if (leerEnCurso(claveDePublicacion(address))) seguir();
+    // Al abrir, y al cambiar de cuenta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+
   const reintentar = async () => {
     if (!hecho) return;
+    setReintentado(true);
     setPaso('textos');
     try {
       if (!hecho.textos) {
@@ -868,6 +896,8 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
         await subirArchivosDelTablon(hecho.jobId, hecho.adjuntos, address as Address, (message) => signMessageAsync({ message }));
         setHecho((h) => (h ? { ...h, textos: true, archivos: true } : h));
       }
+      if (address) publicacionCompleta(address as Address);
+      enMarcha.releer();
     } catch {
       // sigue ofreciendo el reintento
     } finally {
@@ -892,10 +922,34 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
           </>
         )}
         <Acciones>
-          <Boton onClick={onCerrar} disabled={!hecho.textos || !hecho.archivos}>
+          <Boton
+            onClick={() => {
+              if (address) publicacionCompleta(address as Address);
+              onCerrar();
+            }}
+            disabled={(!hecho.textos || !hecho.archivos) && (!reintentado || paso !== null)}
+          >
             {T.comun.listo}
           </Boton>
         </Acciones>
+      </Hoja>
+    );
+  }
+
+  // El depósito ya salió: hasta que la red conteste no hay formulario, porque
+  // publicar otra vez sería otro depósito. Se puede cerrar: queda apuntado.
+  if (enMarcha.enCurso) {
+    return (
+      <Hoja abierta titulo={P.titulo} onCerrar={onCerrar} bloqueada={paso === 'textos' || paso === 'archivos'}>
+        <PagoEnviado
+          pago={enMarcha}
+          titulo={P.enCursoTitulo}
+          texto={P.enCursoTexto}
+          paso={paso === 'textos' ? P.pasoTextos : paso === 'archivos' ? T.tablon.archivos.subiendo : null}
+          alVolverAMirar={seguir}
+          className="mt-3"
+          T={T}
+        />
       </Hoja>
     );
   }
@@ -949,11 +1003,12 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
               onChange={(e) => setImporte(e.target.value)}
               inputMode="decimal"
               aria-label={P.importe}
-              placeholder={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : simbolo === 'ETH' ? '0,005' : '1,5'}
+              placeholder={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : importeParaEscribir(simbolo === 'ETH' ? '0.005' : '1.5')}
               className="seleccionable min-w-0 grow bg-transparent py-3 font-display text-[28px] font-semibold -tracking-[0.02em] outline-none"
             />
             {wei !== null && wei > 0n && <Dolares wei={wei} simbolo={simbolo} />}
           </div>
+          <LecturaDeImporte texto={importe} simbolo={simbolo} className="px-1 text-[12.5px] tabular-nums text-ink-3" />
           <Segmentos
             etiqueta={P.importe}
             valor={moneda.toLowerCase()}

@@ -42,6 +42,7 @@ import { CADENAS, activeChain, clienteDe } from '@/contracts/config';
 import { cadenaDelLlavero, cadenaPermitida, usarCadena } from '~/lib/cadenaDelLlavero';
 import { alCambiarDeWallet, cerrarSesion, cuentaViva } from '~/lib/sesion';
 import { olvidarPermisos, revisarMensaje, revisarTipado, revisarTransaccion } from '~/lib/signingPolicy';
+import { mandarFirmada } from '~/lib/mandarFirmada';
 import { textos } from '~/i18n/idiomas';
 
 export const ID_LLAVERO = 'panal-llavero';
@@ -148,7 +149,9 @@ function proveedor() {
             chain: red,
             transport: http(red.rpcUrls.default.http[0]),
           });
-          return cliente.sendTransaction({
+          // Firmar y mandar por separado: un corte al mandar no acaba en otra
+          // firma, sino en preguntar por esta (`mandarFirmada.ts`).
+          return mandarFirmada(cliente, {
             to: t.to,
             data: t.data,
             value: aBigInt(t.value),
@@ -157,7 +160,7 @@ function proveedor() {
             gasPrice: aBigInt(t.gasPrice),
             maxFeePerGas: aBigInt(t.maxFeePerGas),
             maxPriorityFeePerGas: aBigInt(t.maxPriorityFeePerGas),
-          } as Parameters<typeof cliente.sendTransaction>[0]);
+          }, cadena);
         }
 
         case 'wallet_switchEthereumChain': {

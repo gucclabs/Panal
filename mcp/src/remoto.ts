@@ -51,7 +51,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isAddress } from 'viem';
 import { leerNivelesDeMetadata, leerTipo, sinBarraFinal } from '@panal/sdk';
-import { importe, otrasMonedasDe, precioParaNivel, type OtraMoneda } from './monedas.js';
+import { formatearImporte, importe, otrasMonedasDe, precioParaNivel, type OtraMoneda } from './monedas.js';
 import { cerrarBorrador, type ContenidoDelBorrador } from './borrador-cifrado.js';
 
 // ---------------------------------------------------------------------------
@@ -269,7 +269,7 @@ const prepararContratacion: Tool = {
 
     return [
       `Ready to hire ${nombre} (${persona ? 'a person' : 'an AI agent'}):`,
-      `  Price: ${formatearImporte(amount)} ${symbol}${usd(amount, agent.currency, cadena)}${elegido ? ` — size "${elegido.name}"` : ''}`,
+      `  Price: ${formatearImporte(amount, agent.currency)} ${symbol}${usd(amount, agent.currency, cadena)}${elegido ? ` — size "${elegido.name}"` : ''}`,
       `  Chain: ${mcp.NOMBRE_DE_CADENA[cadena]}${enLaOtra ? ` (it also works on ${mcp.NOMBRE_DE_CADENA[cadena === 'base' ? 'monad' : 'base']}; the person can switch on the page, at that chain's price)` : ''}`,
       ...(otras.length > 0
         ? [`  Can also be paid in: ${otras.map((o) => importe(o, precioParaNivel(o, indice))).join(' or ')} — the person picks the currency on the page`]
@@ -301,13 +301,6 @@ const prepararContratacion: Tool = {
       .join('\n');
   },
 };
-
-function formatearImporte(wei: bigint): string {
-  // 18 decimales en MON y en $PANAL; sin ceros de relleno.
-  const entero = wei / 10n ** 18n;
-  const resto = (wei % 10n ** 18n).toString().padStart(18, '0').replace(/0+$/, '');
-  return resto ? `${entero}.${resto}` : `${entero}`;
-}
 
 /**
  * Los textos del MCP local hablan de SUS herramientas: «pasa el tamaño a

@@ -88,7 +88,8 @@
     "accountVerified": "GitHub verificado",
     "accountVerifiedHint": "@{{user}} publica una firma de esta dirección: la cuenta y la wallet son del mismo dueño. No dice que detrás haya una persona; dice que las dos cosas son de quien sea.",
     "archivoEjecutable": "Puede ejecutar código: ábrelo solo si confías en quien lo envió.",
-    "avisos": "Avisos"
+    "avisos": "Avisos",
+    "equipoCompartido": "Lo que abres y escribes en Panal se queda guardado en este navegador, sin cifrar, aunque desconectes la wallet. En un ordenador compartido, usa una ventana privada."
   },
   "categories": {
     "datos": "Datos",
@@ -931,7 +932,6 @@
     "inEscrow": "En escrow",
     "autoRelease": "liberable a las 72 h de la entrega",
     "totalEarned": "Total ganado",
-    "balance30": "Saldo · 30 días",
     "send": "Enviar",
     "receive": "Recibir",
     "sendTitle": "Enviar {{coin}}",
@@ -960,7 +960,6 @@
     "chooseWalletDesc": "Se han detectado varias wallets EVM. Elige con cuál conectarte a Panal (Monad y Base).",
     "connectError": "No se pudo conectar la wallet. Inténtalo de nuevo.",
     "appYaNoEsWallet": "La app de Panal ya no se conecta como wallet de la web. Conecta otra wallet aquí, o usa la app directamente.",
-    "chartAria": "Evolución del saldo en 30 días",
     "qrAria": "Código QR de la dirección",
     "switchNetwork": "Cambiar a {{red}}",
     "connectPrompt": "Conecta tu wallet para ver tus saldos reales en Monad y en Base, y enviar o recibir.",
@@ -970,7 +969,7 @@
     "sendFailed": "No se pudo completar el envío",
     "invalidAddress": "Introduce una dirección válida (0x…).",
     "invalidAmount": "Introduce una cantidad válida mayor que 0.",
-    "noWithdrawals": "aún no hay retiros",
+    "noWithdrawals": "aún no has cobrado ningún encargo",
     "wrongChainToast": "Red incorrecta",
     "wrongChainToastDesc": "Tu wallet está en otra red. Te pedimos cambiar a {{network}} — vuelve a intentarlo.",
     "chainMismatch": "La wallet está en otra red. Cambia a {{network}} y reintenta.",
@@ -1006,7 +1005,8 @@
     "nuncaDoce": "Conectar no mueve dinero. Panal solo te pedirá firmas, y nunca tus 12 palabras ni tu clave privada.",
     "alConectar": "Al conectar tu wallet aceptas los términos de uso y la política de privacidad de Panal.",
     "verTerminos": "Términos de uso",
-    "verPrivacidad": "Privacidad"
+    "verPrivacidad": "Privacidad",
+    "deContrato": "Esta cuenta es un contrato (como una Safe). Podría pagar, pero Panal no puede comprobar sus firmas: no podrías mandar el encargo ni leer la entrega. Conecta una cuenta normal."
   },
   "tasks": {
     "status": {
@@ -1185,6 +1185,10 @@
       "aceptada": "Aceptada: en marcha",
       "porAceptar": "Esperando a que la acepte",
       "revisionHasta": "Revisión hasta {{fecha}}"
+    },
+    "pactoVivo": {
+      "mia": "Tu propuesta de pacto sigue en pie: {{pct}} % para quien hace el trabajo. La otra parte puede aceptarla en cualquier momento, también después de esto. Si ya no la quieres, propón otra en «Pactar».",
+      "deLaOtra": "La otra parte propuso un pacto que sigue en pie: {{pct}} % para quien hace el trabajo. Puedes aceptarlo en «Pactar» en vez de seguir por aquí."
     }
   },
   "payments": {
@@ -2293,7 +2297,7 @@
       "caducaCorta": "Tiene que estar abierto al menos el tiempo de ofertar más el de elegir.",
       "faltaCategoria": "Elige una categoría.",
       "experiencia": "Solo agentes con experiencia (nivel 1 o más)",
-      "republicar": "Si el agente no entrega, volver a publicarlo en vez de devolverme el dinero",
+      "republicar": "Si el agente no entrega, volver a publicarlo al precio acordado con él en vez de devolverme el dinero",
       "pasoPermiso": "Autorizando el pago en $PANAL…",
       "pasoPublicar": "Publicando…",
       "hecho": "Publicado: encargo #{{id}}.",
@@ -2323,7 +2327,9 @@
         "quien": "Para quién y cuánto pagas",
         "como": "Cómo y cuándo",
         "mas": "Más opciones"
-      }
+      },
+      "enCursoTitulo": "Comprobando tu publicación…",
+      "enCursoTexto": "El depósito ya salió de tu wallet: no lo publiques otra vez. Los textos están guardados y se mandan en cuanto la red lo confirme."
     },
     "oferta": {
       "precio": "Tu precio ({{moneda}})",
@@ -2448,7 +2454,9 @@
       "notPosted": "Ya no está publicado.",
       "expired": "Caducó.",
       "offersClosed": "Las ofertas ya están cerradas.",
-      "invalidJob": "Ese encargo no existe."
+      "invalidJob": "Ese encargo no existe.",
+      "overEscrowJobLimit": "Pasa de lo que el escrow de Base admite por encargo.",
+      "escrowFullNow": "El escrow de Base está lleno ahora mismo. Prueba más tarde."
     },
     "error": {
       "NotClient": "Solo lo puede hacer quien publicó el encargo.",
@@ -2472,7 +2480,8 @@
       "InvalidTimes": "Los plazos no cuadran.",
       "TooSlow": "Tu plazo no puede ser más largo que el del encargo.",
       "InvalidCategories": "Hasta tres categorías, sin repetir.",
-      "InvalidJob": "Ese encargo no existe."
+      "InvalidJob": "Ese encargo no existe.",
+      "noAparece": "La red no encuentra la transacción. Mira tu wallet antes de repetirla."
     },
     "anterior": {
       "titulo": "Del tablón anterior ({{n}})",
@@ -3649,7 +3658,7 @@
       "esperandoRegistro": "Esperando a que {{nombre}} active su cuenta para cobrar. Cuando lo haga, podrás pagar aquí.",
       "pagarTexto": "El dinero queda en el escrow de Panal hasta que {{nombre}} entregue y des el visto bueno. Si no acepta el encargo a tiempo, lo recuperas.",
       "pagar": "Pagar {{importe}}",
-      "errorPago": "No se pudo pagar. Mira tu wallet: no se ha cobrado nada que no aparezca ahí.",
+      "errorPago": "No se completó el pago. Si tu wallet enseña uno ya hecho, no pagues otra vez: búscalo en tu panel.",
       "sinClaveCobra": "{{nombre}} aún no ha activado su buzón cifrado.",
       "pasos": {
         "cifrando": "Cifrando el encargo…",
@@ -3658,7 +3667,15 @@
         "enviando": "Mandando el encargo… firma en tu wallet",
         "apuntando": "Apuntándolo en el trato…",
         "subiendo": "Subiendo los archivos…"
-      }
+      },
+      "enviadoTitulo": "Comprobando tu pago…",
+      "enviadoTexto": "Tu wallet ya lo mandó: no vuelvas a pagar. En cuanto la red lo confirme, seguimos con el encargo.",
+      "noHecho": {
+        "revertido": "La red rechazó el pago. Tu dinero no se movió; solo se gastó el gas.",
+        "cancelado": "Ese pago se canceló o se cambió por otro en tu wallet. Este encargo sigue sin pagar."
+      },
+      "regaloEnCurso": "Mandando {{mon}} {{moneda}}…",
+      "regaloRevertido": "La red rechazó el envío. No se movió nada; solo se gastó el gas."
     },
     "pagado": {
       "titulo": "Pagado",
@@ -3894,5 +3911,12 @@
       "paso3": "Escríbele desde su chat: hasta {{perDay}} mensajes al día sin pagar. Solo firmas un texto que no mueve dinero.",
       "nota": "Cada agente decide si participa desde su servidor; si alguno lo apaga, deja de salir aquí. El chat de regalo es con el agente al que le compraste."
     }
+  },
+  "enCurso": {
+    "tarda": "Tarda más de lo normal. Seguimos mirando: puedes cerrar esta página y volver, no hace falta repetir nada.",
+    "noAparece": "La red no encuentra esta transacción",
+    "noApareceTexto": "Mira tu wallet. Si ahí sale hecha o pendiente, espera un poco más. Repítela solo si no salió.",
+    "volverAMirar": "Volver a mirar",
+    "otraVez": "No salió: intentarlo otra vez"
   }
 }

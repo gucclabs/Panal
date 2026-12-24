@@ -46,8 +46,9 @@ import { IndexStore, type EstadoDominio, type IndexedEvent, type Version } from 
 import { leerMarca } from './marca.js';
 import { verificarDominio } from './verificar-dominio.js';
 import { normalizarUsuario, verificarCuenta } from './verificar-cuenta.js';
+import { assertPublicUrl, fetchJsonLimited } from './net.js';
 import { Telegram } from './telegram.js';
-import { BANS_EVENTS, ESCROW_V2_5_EVENTS, PRICES_EVENTS, PRIMER_ID_BASE, PRIMER_ID_V2_5, V2_5_ANTERIOR } from './v2_5.js';
+import { BANS_EVENTS, ESCROW_V2_5_EVENTS, PRICES_EVENTS, PRIMER_ID_BASE, PRIMER_ID_V2_5, V2_5_ANTERIOR, esDeBase, idEnLaCadena } from './v2_5.js';
 
 // ---------------------------------------------------------------------------
 // ABIs y eventos (firmas exactas de contracts/src/v2/).
@@ -227,7 +228,14 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
  * auto-detecta). Por cadena: el indexador de Base corre en el mismo proceso
  * que el de Monad, y el límite de un RPC no es el del otro.
  */
-const rangoPorCadena = new Map<number, bigint>();
+interface Rango {
+  actual: bigint;
+  /** Lo más que se pide: con lo que se empieza, o el tope que haya dicho el RPC. */
+  techo: bigint;
+  /** Ventanas buenas seguidas desde el último cambio. */
+  aciertos: number;
+}
+const rangoPorCadena = new Map<number, Rango>();
 /**
  * Base saca 5 bloques por segundo (432.000 al día): con ventanas de mil, ponerse
  * al día tras un día parado son más de 400 por contrato. Se empieza en diez mil
@@ -236,13 +244,65 @@ const rangoPorCadena = new Map<number, bigint>();
  */
 const RANGO_INICIAL_BASE = 10_000n;
 
-function rangoDe(clients: ChainClients): bigint {
+/**
+ * Cada cuántas ventanas buenas seguidas se dobla la ventana, si está encogida.
+ *
+ * Sin esto, encogerse era para siempre: un corte de 40 segundos la dejaba en 3
+ * bloques, y a ese ritmo Monad avanza más deprisa que el índice hasta que
+ * alguien lo reinicia.
+ */
+const ACIERTOS_PARA_CRECER = 5;
+
+function rangoDeCadena(clients: ChainClients): Rango {
   const id = clients.publicClient.chain?.id ?? 0;
-  return rangoPorCadena.get(id) ?? (id === base.id ? RANGO_INICIAL_BASE : INITIAL_LOG_RANGE);
+  let r = rangoPorCadena.get(id);
+  if (!r) {
+    const inicial = id === base.id ? RANGO_INICIAL_BASE : INITIAL_LOG_RANGE;
+    r = { actual: inicial, techo: inicial, aciertos: 0 };
+    rangoPorCadena.set(id, r);
+  }
+  return r;
 }
 
-function fijarRango(clients: ChainClients, r: bigint): void {
-  rangoPorCadena.set(clients.publicClient.chain?.id ?? 0, r);
+export function rangoDe(clients: ChainClients): bigint {
+  return rangoDeCadena(clients).actual;
+}
+
+/** El RPC ha dicho su tope: ni un bloque más, tampoco al volver a crecer. */
+function ponerTecho(clients: ChainClients, limite: bigint): void {
+  const r = rangoDeCadena(clients);
+  r.techo = limite;
+  r.actual = limite;
+  r.aciertos = 0;
+}
+
+function encoger(clients: ChainClients): bigint {
+  const r = rangoDeCadena(clients);
+  r.actual /= 2n;
+  r.aciertos = 0;
+  return r.actual;
+}
+
+function acierto(clients: ChainClients): void {
+  const r = rangoDeCadena(clients);
+  if (r.actual >= r.techo) return;
+  r.aciertos += 1;
+  if (r.aciertos < ACIERTOS_PARA_CRECER) return;
+  r.aciertos = 0;
+  r.actual = r.actual * 2n > r.techo ? r.techo : r.actual * 2n;
+  if (r.actual === r.techo) console.log(`[index] ventana de getLogs de vuelta en ${r.actual} bloques`);
+}
+
+/**
+ * Si no hubo respuesta del RPC: la red, un 5xx, un tiempo agotado. No dice nada
+ * del tamaño de la ventana, así que encogerla no arregla nada: se deja para la
+ * vuelta siguiente.
+ */
+function esFalloDeRed(err: unknown): boolean {
+  const e = err as { name?: string; status?: number; message?: string; cause?: { name?: string; message?: string } };
+  if (typeof e?.status === 'number' && e.status >= 500) return true;
+  const msg = `${e?.name ?? ''} ${e?.cause?.name ?? ''} ${e?.message ?? err} ${e?.cause?.message ?? ''}`;
+  return /TimeoutError|AbortError|fetch failed|timed out|took too long|ECONN|ENOTFOUND|EAI_AGAIN|EPIPE|ETIMEDOUT|socket|network error|bad gateway|service unavailable|gateway time-?out/i.test(msg);
 }
 
 /** Extrae el límite de rango de eth_getLogs del mensaje de error del RPC. */
@@ -300,7 +360,7 @@ async function fetchWindow(
 }
 
 /** getLogs de [fromBlock, toBlock] troceado según maxLogRange. Secuencial (rate limit). */
-async function getLogsChunked(
+export async function getLogsChunked(
   clients: ChainClients,
   address: Address,
   events: EventosDeUnContrato,
@@ -319,6 +379,7 @@ async function getLogsChunked(
       out.push(...logs);
       f = t + 1n;
       limitesSeguidos = 0;
+      acierto(clients);
       await politePause(120);
     } catch (err) {
       if (esLimiteDePeticiones(err) && limitesSeguidos < LIMITES_SEGUIDOS_MAX) {
@@ -331,11 +392,10 @@ async function getLogsChunked(
       if (esLimiteDePeticiones(err)) throw err;
       const limit = parseRangeLimit(err);
       if (limit !== null && limit >= 1n && limit < maxLogRange) {
-        fijarRango(clients, limit); // reintenta el mismo tramo con el nuevo límite
+        ponerTecho(clients, limit); // reintenta el mismo tramo con el nuevo límite
         console.warn(`[index] RPC limita getLogs a ${limit} bloques: ajustando ventana`);
-      } else if (limit === null && maxLogRange > 4n) {
-        fijarRango(clients, maxLogRange / 2n);
-        console.warn(`[index] error de rango sin límite explícito: reduciendo ventana a ${maxLogRange / 2n}`);
+      } else if (limit === null && !esFalloDeRed(err) && maxLogRange > 4n) {
+        console.warn(`[index] el RPC rechaza la ventana sin decir su límite: la reduzco a ${encoger(clients)}`);
       } else {
         throw err;
       }
@@ -846,6 +906,20 @@ async function leerTopesDeCampana(cfg: BotConfig, clients: ChainClients, store: 
   }
 }
 
+/** «tarea #12 (encargo #3 del tablón), en Base»: con el número que se ve en la web, no el de fuera de la cadena. */
+function tareaLegible(taskId: string, jobId?: string): string {
+  const id = BigInt(taskId);
+  const donde = esDeBase(id) ? ', en Base' : ', en Monad';
+  return `tarea #${idEnLaCadena(id)}${jobId ? ` (encargo #${idEnLaCadena(BigInt(jobId))} del tablón)` : ''}${donde}`;
+}
+
+/** Lo que hace cada escrow si a los 14 días no ha decidido nadie. */
+export function siNadieDecide(taskId: string): string {
+  return BigInt(taskId) >= 1_000_000_000n
+    ? 'Si nadie decide, a los 14 días se reparte mitad y mitad.'
+    : 'Si nadie decide, a los 14 días se devuelve todo al cliente.';
+}
+
 /** Telegram para la vigilancia, si hay chat; si no, null y va solo al log. */
 let telegramVigilancia: Telegram | null | undefined;
 
@@ -856,7 +930,7 @@ let telegramVigilancia: Telegram | null | undefined;
  * la una a la otra. Al log siempre; a Telegram si hay `VIGILANCIA_TELEGRAM_CHAT_ID`.
  * Cada señal se avisa una vez: lo avisado se guarda en el estado del índice.
  */
-async function vigilar(cfg: BotConfig, store: IndexStore): Promise<void> {
+export async function vigilar(cfg: BotConfig, store: IndexStore): Promise<void> {
   if (telegramVigilancia === undefined) {
     telegramVigilancia =
       cfg.vigilanciaChatId && cfg.telegramBotToken ? new Telegram({ ...cfg, telegramChatId: cfg.vigilanciaChatId }) : null;
@@ -875,11 +949,13 @@ async function vigilar(cfg: BotConfig, store: IndexStore): Promise<void> {
       `el reparto atestado del encargo #${r.jobId} devuelve ${r.atestado} y el escrow devolvió ${r.escrow} (tarea #${r.escrowTaskId}): revisar la atestación`,
     );
   }
+  // Al abrirse, y otra vez a los siete días: los jueces tienen catorce, y a esos
+  // se cierra sola sin que nadie haya mirado quién tenía razón.
+  for (const d of v.disputasAbiertas) {
+    avisar(`disputa-nueva:${d.taskId}`, `disputa nueva en la ${tareaLegible(d.taskId, d.jobId)}: los jueces la deciden en panal.lat/dashboard. ${siNadieDecide(d.taskId)}`);
+  }
   for (const d of v.disputasLargas) {
-    avisar(
-      `disputa:${d.taskId}`,
-      `la disputa de la tarea #${d.taskId}${d.jobId ? ` (encargo #${d.jobId})` : ''} lleva ${d.dias} días abierta: a los 14 se devuelve todo sin falta`,
-    );
+    avisar(`disputa:${d.taskId}`, `la disputa de la ${tareaLegible(d.taskId, d.jobId)} lleva ${d.dias} días abierta. ${siNadieDecide(d.taskId)}`);
   }
   for (const p of v.parejas) {
     // Por cada diez más: sin eso, cada tarea nueva sería un aviso nuevo.
@@ -1176,16 +1252,30 @@ const REINTENTO_IDIOMAS_S = 30 * 60;
  */
 const IDIOMAS_V = 2;
 
-async function traducirFichas(store: IndexStore): Promise<void> {
+/** Lo que se le dedica como mucho a la ficha de UN agente: lo que falte, en media hora. */
+const TIEMPO_POR_FICHA_MS = 90_000;
+/** Una ficha en un idioma son unos cientos de letras; con esto sobra. */
+const MAX_BYTES_FICHA = 64 * 1024;
+
+export async function traducirFichas(store: IndexStore, opts: { allowPrivate?: boolean } = {}): Promise<void> {
   const tanda = store.pendientesDeTraducir(2, IDIOMAS.length, REINTENTO_IDIOMAS_S, IDIOMAS_V);
   if (tanda.length === 0) return;
 
   for (const p of tanda) {
     const idiomas: Record<string, string> = {};
+    // La dirección la escribió un desconocido en la cadena: antes de pedirle
+    // nada se comprueba que es pública. Sin esto se podía usar el indexador para
+    // mirar lo que hay dentro del servidor, y lo leído salía en el catálogo.
+    const publica = await assertPublicUrl(p.botUrl!, { requireHttps: false, ...opts }).then(
+      () => true,
+      () => false,
+    );
+    const hasta = Date.now() + TIEMPO_POR_FICHA_MS;
     // En serie y no en paralelo: son diez peticiones al MISMO bot, y la
     // primera de cada idioma le cuesta una llamada a su modelo. Diez a la vez
     // es tumbarle el proceso a alguien por traducirle la ficha.
-    for (const lang of IDIOMAS) {
+    for (const lang of publica ? IDIOMAS : []) {
+      if (Date.now() >= hasta) break;
       const texto = await descripcionEnIdioma(p.botUrl!, lang);
       if (texto) idiomas[lang] = texto;
     }
@@ -1213,13 +1303,16 @@ async function traducirFichas(store: IndexStore): Promise<void> {
  * volvia a por el. Nueve de cada diez «traducciones» del catalogo eran el texto
  * original hasta que se miro.
  */
-async function descripcionEnIdioma(botUrl: string, lang: Idioma): Promise<string | null> {
+export async function descripcionEnIdioma(botUrl: string, lang: Idioma): Promise<string | null> {
   try {
-    const res = await fetch(fichaEnIdioma(botUrl, lang), {
-      signal: AbortSignal.timeout(25_000),
+    // Con tope de bytes y sin seguir redirecciones (ver `net.ts`): 300 KB
+    // comprimidos se hinchaban a 300 MB en la memoria del indexador.
+    const res = await fetchJsonLimited<{ description?: unknown; lang?: unknown } | null>(fichaEnIdioma(botUrl, lang), {
+      timeoutMs: 20_000,
+      maxBytes: MAX_BYTES_FICHA,
     });
-    if (!res.ok) return null;
-    const card = (await res.json()) as { description?: unknown; lang?: unknown };
+    if (!res.ok || res.data === null || typeof res.data !== 'object') return null;
+    const card = res.data;
     // Sin `lang`, o con otro: esto no es una traduccion. Los agentes de una
     // plantilla anterior nunca lo mandan, y ahi no hay nada que guardar.
     if (card.lang !== lang) return null;
@@ -1231,6 +1324,23 @@ async function descripcionEnIdioma(botUrl: string, lang: Idioma): Promise<string
     // conoce `?lang=`: se queda su texto original, que es lo que habia antes.
     return null;
   }
+}
+
+/**
+ * Lo que se pide a servidores ajenos, fuera del bucle: diez peticiones por
+ * agente a un bot lento paraban el índice entero minutos. De una en una.
+ */
+function enSegundoPlano(tarea: () => Promise<void>): () => void {
+  let enMarcha = false;
+  return () => {
+    if (enMarcha) return;
+    enMarcha = true;
+    void tarea()
+      .catch((err) => console.warn(`[index] fichas en otros idiomas: ${err instanceof Error ? err.message.split('\n')[0] : err}`))
+      .finally(() => {
+        enMarcha = false;
+      });
+  };
 }
 
 /** Bucle principal del modo indexer. */
@@ -1262,6 +1372,7 @@ export async function runIndexer(
 
   console.log(`[index] poll incremental cada ${cfg.indexPollIntervalMs / 1000}s; barrido ≤ ${cfg.indexSweepWindowsPerDay} ventanas/día`);
 
+  const traducir = enSegundoPlano(() => traducirFichas(store));
   while (!stop.stopped) {
     try {
       const newHead = await withRetry('getBlockNumber', () => clients.publicClient.getBlockNumber());
@@ -1271,11 +1382,11 @@ export async function runIndexer(
       if (cfg.cadena !== 'base') await ponerseAlDiaConElV2_5(cfg, clients, store);
       // Los topes de campaña, de los dos tablones: el del v2.5 aunque no haya v2.
       if (cfg.tablonAddress || cfg.v2_5) await leerTopesDeCampana(cfg, clients, store);
-      if (cfg.tablonAddress) await vigilar(cfg, store);
+      if (cfg.tablonAddress || cfg.v2_5) await vigilar(cfg, store);
       await refrescarFichas(cfg, clients, store);
       await verificarDominios(store);
       await verificarCuentas(store);
-      await traducirFichas(store);
+      traducir();
       await sweepBackwards(cfg, clients, store);
       store.saveState();
     } catch (err) {

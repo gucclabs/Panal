@@ -1,9 +1,10 @@
 /**
  * Panal — Retiros REALES del usuario (eventos Withdrawal de PanalEscrow).
  *
- * El RPC público limita eth_getLogs a rangos cortos (~100 bloques), así que
- * la ventana se auto-detecta: empieza en 5.000 bloques y se reduce a la
- * mitad cuando el RPC rechaza el rango (mismo patrón que useOnchainEvents).
+ * Los da el índice, de Monad y de Base y sin límite de fecha. Si no responde,
+ * se leen de la cadena, y ahí solo hay lo último de Monad: el RPC público limita
+ * eth_getLogs a rangos cortos (~100 bloques), así que la ventana se
+ * auto-detecta: empieza en 5.000 bloques y se reduce a la mitad cuando el RPC rechaza el rango (mismo patrón que useOnchainEvents).
  * Se barren como máximo 40 ventanas hacia atrás y se devuelven los 12
  * retiros más recientes con su timestamp (getBlock solo de los bloques
  * presentes, en lotes de 5).
@@ -20,8 +21,10 @@ import {
   V2_5_ENABLED,
   V2_ENABLED,
   activeChain,
+  cadenaDeClave,
   publicClient,
 } from '@/contracts/config';
+import { fetchRetiros } from '@/lib/indexer';
 import { useWallet } from '@/hooks/useWallet';
 
 const WITHDRAWAL_EVENT = parseAbiItem('event Withdrawal(address indexed to, uint256 amount)');
@@ -38,8 +41,10 @@ export interface WithdrawalItem {
   /** timestamp del bloque (s); 0 si no se pudo resolver */
   timestamp: number;
   amountWei: bigint;
-  /** La moneda retirada (cero = MON). En el v1 siempre MON. */
+  /** La moneda retirada (cero = la nativa de su cadena). En el v1 siempre MON. */
   token: Address;
+  /** De qué cadena es el retiro. */
+  cadena: number;
 }
 
 interface RawLog {
@@ -60,6 +65,17 @@ function parseRangeLimit(err: unknown): bigint | null {
 }
 
 async function fetchWithdrawals(me: Address): Promise<WithdrawalItem[]> {
+  const delIndice = await fetchRetiros(me, MAX_RESULTS);
+  if (delIndice) {
+    return delIndice.map((e) => ({
+      txHash: e.txHash,
+      blockNumber: BigInt(e.blockNumber),
+      timestamp: e.ts,
+      amountWei: BigInt(String(e.args['amount'] ?? '0')),
+      token: String(e.args['token'] ?? NATIVE_CURRENCY) as Address,
+      cadena: cadenaDeClave(e.cadena ?? 'monad'),
+    }));
+  }
   const head = await publicClient.getBlockNumber();
   const logs: RawLog[] = [];
   let to = head;
@@ -120,6 +136,7 @@ async function fetchWithdrawals(me: Address): Promise<WithdrawalItem[]> {
     timestamp: ts.get(l.blockNumber.toString()) ?? 0,
     amountWei: l.args.amount ?? 0n,
     token: l.args.token ?? NATIVE_CURRENCY,
+    cadena: activeChain.id,
   }));
 }
 

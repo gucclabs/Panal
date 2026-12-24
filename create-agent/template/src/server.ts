@@ -1330,8 +1330,13 @@ const resultSignMessage = (taskId: bigint, expira: number) => `Panal resultado #
  */
 const MAX_VENTANA_S = 15 * 60;
 
-/** Rechaza el formato antiguo (sin caducidad). Pásalo a 1 cuando puedas. */
-const AUTH_ESTRICTA = process.env.AUTH_ESTRICTA === '1';
+/**
+ * Rechaza el formato antiguo (sin caducidad). Con AUTH_ESTRICTA=1, ya; sin
+ * ponerlo, desde el 1 de febrero de 2027, igual que el buzón de Panal: la web,
+ * la app, el SDK y el MCP firman con caducidad.
+ */
+const FIRMA_SIN_CADUCIDAD_HASTA = Date.UTC(2027, 1, 1);
+const authEstricta = (): boolean => process.env.AUTH_ESTRICTA === '1' || Date.now() >= FIRMA_SIN_CADUCIDAD_HASTA;
 
 async function signedBy(message: string, signature: string, expected: Address): Promise<boolean> {
   try {
@@ -1415,11 +1420,11 @@ async function credencialValida(
 
   // Sin caducidad: formato antiguo. Se acepta para no romper a los clientes ya
   // publicados, y se avisa en cada uso.
-  if (AUTH_ESTRICTA) return false;
+  if (authEstricta()) return false;
   if (await signedBy(resultSignMessageLegacy(taskId), signature, cliente)) {
     console.error(
       `[panal] #${taskId} descarga con firma SIN CADUCIDAD (formato antiguo). ` +
-        'Actualiza el cliente; con AUTH_ESTRICTA=1 esto se rechaza.',
+        'Actualiza el cliente: desde el 1 de febrero de 2027 (o ya, con AUTH_ESTRICTA=1) esto se rechaza.',
     );
     return true;
   }
@@ -2801,7 +2806,7 @@ const server = createServer((req, res) => {
               X402_PRICE,
             );
       if (cobro && !cobro.ok) {
-        json(res, cobro.status, { error: cobro.error });
+        json(res, cobro.status, { error: cobro.error, ...('paymentTx' in cobro && cobro.paymentTx ? { paymentTx: cobro.paymentTx } : {}) });
         return;
       }
       // Quién pregunta y qué se cobró. En el regalo, nada: lo que vale un

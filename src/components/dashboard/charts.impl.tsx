@@ -1,7 +1,7 @@
 /**
  * Panal — Gráficas del dashboard alimentadas con datos reales.
- * EarningsAreaChart (serie acumulada de gasto del cliente a partir de
- * createdAt on-chain) y WalletSparkline (retiros reales del usuario).
+ * EarningsAreaChart: serie acumulada de gasto del cliente a partir de
+ * createdAt on-chain.
  */
 
 import {
@@ -92,54 +92,5 @@ export function EarningsAreaChart({ data, rangeKey, unit }: { data: EarningsPoin
         </AreaChart>
       </ResponsiveContainer>
     </motion.div>
-  );
-}
-
-/* ---------- Sparkline de saldo (se dibuja, dashoffset 1s) ---------- */
-
-export function WalletSparkline({
-  data,
-  width = 220,
-  height = 64,
-  className,
-}: {
-  data: number[];
-  width?: number;
-  height?: number;
-  /** clases extra (p. ej. ancho fluido en móvil); el viewBox mantiene la proporción */
-  className?: string;
-}) {
-  const { t } = useTranslation();
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const span = max - min || 1;
-  const step = width / (data.length - 1);
-  const points = data.map((v, i) => `${(i * step).toFixed(1)},${(height - 6 - ((v - min) / span) * (height - 14)).toFixed(1)}`);
-  const path = `M${points.join(' L')}`;
-  const area = `${path} L${width},${height} L0,${height} Z`;
-
-  return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      className={['overflow-visible', className].filter(Boolean).join(' ')}
-      role="img"
-      aria-label={t('wallet.chartAria')}
-    >
-      <path d={area} fill="#4A3512" />
-      <motion.path
-        d={path}
-        fill="none"
-        stroke={RELLENO}
-        strokeWidth={3}
-        strokeLinecap="round"
-        initial={{ pathLength: 0 }}
-        whileInView={{ pathLength: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1, ease: 'easeOut' }}
-      />
-      <circle cx={width} cy={points[points.length - 1].split(',')[1]} r={5} fill="#F6F2EB" stroke={RELLENO} strokeWidth={3} />
-    </svg>
   );
 }

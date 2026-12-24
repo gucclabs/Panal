@@ -24,7 +24,7 @@
 import { Resvg } from '@resvg/resvg-js';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { formatEther } from 'viem';
+import { formatUnits } from 'viem';
 import type { AgenteDelCatalogo } from './indexer-store.js';
 
 export const ANCHO = 1200;
@@ -112,15 +112,18 @@ export function direccionCorta(direccion: string): string {
   return `${direccion.slice(0, 6)}…${direccion.slice(-4)}`;
 }
 
-/** 1 → «1», 0.05 → «0.05»; seis decimales como mucho y sin ceros de sobra. */
-export function cantidad(wei: string): string {
+/**
+ * 1 → «1», 0.05 → «0.05»; seis decimales como mucho y sin ceros de sobra. Con
+ * los decimales de SU moneda: con 18 para todas, 5 USDC salían «<0.000001».
+ */
+export function cantidad(wei: string, moneda?: string): string {
   let n: bigint;
   try {
     n = BigInt(wei);
   } catch {
     return '?';
   }
-  const [entera, decimales = ''] = formatEther(n).split('.');
+  const [entera, decimales = ''] = formatUnits(n, moneda === 'USDC' ? 6 : 18).split('.');
   const corta = decimales.slice(0, 6).replace(/0+$/, '');
   // Menos de una millonésima: con todos sus ceros no cabría la moneda.
   if (entera === '0' && !corta && n > 0n) return '<0.000001';
@@ -154,7 +157,7 @@ export function tarjetaDe(a: AgenteDelCatalogo): Tarjeta {
     nombre,
     alias,
     descripcion,
-    precio: `${cantidad(a.pricePerTask)} ${a.coin || 'MON'}`,
+    precio: `${cantidad(a.pricePerTask, a.coin)} ${a.coin || 'MON'}`,
     nota: notaDe(st),
     votos: st?.ratingCount ?? 0,
     clientes: st?.clients ?? 0,
