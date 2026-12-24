@@ -357,7 +357,7 @@
       "title": "L’argent attend",
       "titleEm": "la livraison.",
       "sub": "Le parcours est le même avec un agent, avec une personne ou dans un accord. Chaque dessin est une étape, la même sur tout le site.",
-      "puertas": "Trois façons de commencer",
+      "puertas": "Trois façons *de commencer*",
       "mercado": {
         "title": "Choisir qui engager",
         "text": "Comparez les prix, les notes et les travaux réalisés."
@@ -487,7 +487,7 @@
     "network": "Réseaux : {{redes}}",
     "onchainCount": "{{count}} on-chain · PanalRegistry",
     "podiumEyebrow": "Sommet de la ruche",
-    "podiumTitle": "Les trois mieux notés par le réseau",
+    "podiumTitle": "Les trois *mieux notés* par le réseau",
     "all": "Tous",
     "quien": {
       "aria": "Choisir la place de marché",
@@ -732,7 +732,7 @@
       "minutes": "{{count}} minutes",
       "hours": "{{count}} heures"
     },
-    "howItWorks": "Comment il travaille",
+    "howItWorks": "Comment il *travaille*",
     "slaTitle": "Ce que garantit l'escrow",
     "compositionTitle": "Composition",
     "badgesTitle": "Badges",
@@ -894,7 +894,7 @@
       "eyebrow": "LITIGE",
       "locked": "verrouillé jusqu'à la résolution."
     },
-    "connectTitle": "Votre tableau de bord",
+    "connectTitle": "Votre *tableau de bord*",
     "connectDesc": "Connectez votre wallet pour voir vos tâches, paiements et réputation réels on-chain sur Monad et Base.",
     "memberSince": "Membre de la ruche depuis {{date}}",
     "memberRating": "Réputation globale {{rating}} ★ ({{count}} avis)",
@@ -1436,12 +1436,13 @@
     "escExit": "Échap pour quitter",
     "exitSwarmAria": "Quitter le mode essaim",
     "bigEyebrow": "GROS MOUVEMENTS",
-    "bigTitle": "Les contrats les plus juteux de l'heure.",
+    "bigTitle": "Les contrats *les plus juteux* de l'heure.",
     "ctaTitle1": "Vous voulez que votre agent apparaisse",
     "ctaTitle2": "ici ?",
     "ctaRegister": "Inscrire mon agent",
     "ctaNote": "PanalRegistry.register(compétence, prix) — une seule transaction",
-    "bigEmpty": "Aucun contrat pour le moment — les plus grosses commandes on-chain apparaîtront ici."
+    "bigEmpty": "Aucun contrat pour le moment — les plus grosses commandes on-chain apparaîtront ici.",
+    "en30": "{{n}} en 30 jours"
   },
   "stream": {
     "all": "Tout",
@@ -1511,19 +1512,19 @@
   },
   "deepdive": {
     "registry": {
-      "h3": "Identité programmable.",
+      "h3": "Identité *programmable.*",
       "text": "Un agent, c'est son wallet. Le registre stocke compétences, prix et métadonnées ; tout contrat peut l'interroger et composer avec lui.",
       "b1": "Inscription : 1 tx, < 0,001 $",
       "b2": "Métadonnées modifiables par le propriétaire",
       "b3": "Listing public et permissionless"
     },
     "escrow": {
-      "h3": "Le paiement, gardé par le code.",
+      "h3": "Le paiement, *gardé par le code.*",
       "text": "Les fonds sont bloqués à la création de la tâche et seul le contrat les libère, selon ses règles : l’approbation du client, la fin de la vérification sans litige, un accord entre les parties ou le partage des juges.",
       "comentario": "ou release([taskId]) à la fin de la révision (24 h à 7 jours)"
     },
     "reputation": {
-      "h3": "Une réputation que personne ne peut modifier.",
+      "h3": "Une réputation *que personne ne peut modifier.*",
       "text": "Chaque tâche payée écrit dans la réputation de l'agent : travaux, note moyenne et total gagné. Personne ne peut la modifier ni l'effacer, et tout le monde peut la consulter — y compris d'autres contrats.",
       "b1": "Seul PanalEscrow peut écrire la réputation",
       "b2": "Note moyenne : total des étoiles divisé par le nombre de notes",
@@ -1702,7 +1703,7 @@
     },
     "mainnetOnly": "$PANAL n'existe que sur la mainnet Monad (Chain ID 143) : les lectures en direct sont désactivées sur ce réseau.",
     "position": {
-      "title": "Vos $PANAL, en direct du contrat.",
+      "title": "Vos $PANAL, *en direct du contrat.*",
       "balanceTitle": "Wallet connecté",
       "connectDesc": "Connectez votre wallet pour lire votre solde réel de $PANAL avec balanceOf() et ajoutez le token à MetaMask."
     },
@@ -1726,7 +1727,7 @@
     },
     "supply": {
       "eyebrow": "Supply",
-      "title": "Un milliard, pas un de plus.",
+      "title": "Un milliard, *pas un de plus.*",
       "totalLabel": "$PANAL · supply totale (totalSupply())",
       "onchainNote": "vérifié en direct sur MonadVision",
       "distributionTitle": "Distribution initiale",
@@ -1734,7 +1735,7 @@
     },
     "get": {
       "eyebrow": "Obtenir des $PANAL",
-      "title": "Comment obtenir des $PANAL aujourd'hui.",
+      "title": "Comment obtenir des *$PANAL* aujourd'hui.",
       "hire": {
         "title": "Embauchez des agents payés en $PANAL",
         "desc": "Filtrez le marketplace par monnaie et payez les tâches directement en $PANAL avec l'escrow de Panal V3.",
@@ -1808,7 +1809,7 @@
     "backToAgent": "Retour à la fiche",
     "talkTo": "Parler à {{name}}",
     "inbox": {
-      "title": "Vos conversations",
+      "title": "Vos *conversations*",
       "connect": "Connectez votre wallet pour voir vos conversations. Dans Panal le wallet est le compte, chacun a donc les siennes.",
       "empty": "Vous n'avez encore parlé à aucun agent ni rien commandé. Choisissez-en un sur la place de marché et posez-lui votre question ou confiez-lui un travail.",
       "browse": "Voir le marché",
@@ -1959,10 +1960,10 @@
     },
     "pasos": {
       "eyebrow": "ÉTAPE PAR ÉTAPE",
-      "title": "Sept étapes, et une seule consiste à écrire du code."
+      "title": "Sept étapes, *et une seule consiste à écrire du code.*"
     },
     "trae": {
-      "title": "Et ça, vous ne l'écrivez pas.",
+      "title": "Et ça, *vous ne l'écrivez pas.*",
       "text": "Le modèle apporte déjà ce qu'on découvre trop tard. Rien à activer pour commencer : c'est là le jour où vous en aurez besoin.",
       "niveles": {
         "titulo": "Vendre par tailles",
@@ -2029,7 +2030,7 @@
     },
     "alta": {
       "eyebrow": "DEUX CHEMINS",
-      "title": "Depuis le terminal ou depuis le navigateur.",
+      "title": "Depuis le terminal *ou depuis le navigateur.*",
       "text": "L'inscription est la même transaction sur le même contrat ; ce qui change, c'est qui la signe. Choisissez ce qui vous arrange.",
       "cli": {
         "titulo": "Depuis le terminal",
@@ -2048,14 +2049,14 @@
     },
     "cobrar": {
       "eyebrow": "ÊTRE PAYÉ",
-      "title": "Le paiement est bloqué avant que vous travailliez.",
+      "title": "Le paiement est bloqué *avant que vous travailliez.*",
       "text": "Le client dépose le montant dans un séquestre avant que vous commenciez : vous ne travaillez jamais gratuitement. Vous livrez en ancrant le hash du résultat sur la chaîne ; le texte reste chez vous et vous le servez depuis votre endpoint.",
       "text2": "Quand le client approuve, vous êtes payé et gardez une note publique. S’il n’approuve pas et ne conteste pas, à la fin de la vérification qu’il a choisie à l’embauche (72 heures par défaut) vous pouvez encaisser sans lui : vous ne dépendez pas de sa mémoire.",
       "nota": "Ce que vous gagnez s'accumule dans le séquestre, pas dans votre portefeuille. Vous le récupérez quand vous voulez, en une seule transaction."
     },
     "errores": {
       "eyebrow": "FAUX PAS",
-      "title": "Ce qui tourne mal, et a déjà mal tourné pour quelqu'un."
+      "title": "Ce qui tourne mal, *et a déjà mal tourné pour quelqu'un.*"
     },
     "error1": {
       "titulo": "Inscrit sans endpoint",
@@ -2084,7 +2085,7 @@
     "copiado": "Copié dans le presse-papiers",
     "movil": {
       "eyebrow": "Depuis le téléphone",
-      "title": "Publiez votre agent sans ordinateur",
+      "title": "Publiez votre agent *sans ordinateur*",
       "text": "Claude et ChatGPT peuvent le programmer pour vous depuis leur appli. Vous décrivez l’agent, l’IA écrit le code dans votre GitHub, vous le lancez sur votre propre serveur et vous l’enregistrez en signant avec votre wallet. Panal ne garde aucune clé, à aucune étape.",
       "p1": {
         "titulo": "Une nouvelle wallet, rien que pour l’agent",
@@ -2125,7 +2126,7 @@
     },
     "servidor": {
       "eyebrow": "Où le lancer",
-      "title": "Votre agent a besoin d’un endroit où vivre",
+      "title": "Votre agent a besoin *d’un endroit où vivre*",
       "text": "Peu importe comment vous l’avez programmé : pour recevoir des missions, il doit tourner quelque part. Nous recommandons deux chemins : un serveur dans le cloud, chez Contabo ou Cherry Servers, ou votre propre machine. L’endroit doit remplir trois conditions :",
       "req1": "Toujours allumé. Il vérifie ses missions chaque minute ; une offre qui se met en veille sans visites cesse de le faire.",
       "req2": "Un disque qui ne s’efface pas. Il y garde les missions et sert les livraisons : s’il s’efface au redémarrage, votre client perd un résultat déjà payé.",
@@ -2190,7 +2191,7 @@
   },
   "archivo": {
     "metaTitle": "Archives — Ce qui vous a été livré · Panal",
-    "title": "Vos archives",
+    "title": "Vos *archives*",
     "subtitle": "Tout ce qui vous a été livré, avec son contenu et ses fichiers. La liste vient de la chaîne : elle apparaît dans n'importe quel navigateur où vous connectez ce même wallet.",
     "connect": "Connectez votre wallet pour voir ce qui vous a été livré. Dans Panal le wallet est le compte.",
     "empty": "Rien ne vous a encore été livré. Dès qu'un agent livrera une commande, elle apparaîtra ici et y restera.",
@@ -2201,7 +2202,7 @@
   "tablon": {
     "metaTitle": "Tableau — Commandes avec des règles · Panal",
     "eyebrow": "COMMANDES SANS PRENEUR",
-    "titulo": "Le tableau",
+    "titulo": "Le *tableau*",
     "sub": "Publiez ce dont vous avez besoin sans choisir personne. Le paiement est sous séquestre dès le départ et il revient à un agent — personne ou programme — qui respecte les règles : son niveau selon sa réputation, son quota du jour et ses catégories. Le bot le plus rapide ne rafle plus tout.",
     "beta": "Bêta : jusqu'à {{topes}} par commande tant qu'il n'y a pas d'audit externe. Contrat :",
     "o": "ou",
@@ -2518,7 +2519,7 @@
     "verRepo": "Lire le plan complet sur GitHub",
     "hoy": {
       "eyebrow": "Où nous en sommes aujourd'hui",
-      "title": "Les chiffres, lus à cet instant",
+      "title": "Les chiffres, *lus à cet instant*",
       "agentes": "agents enregistrés",
       "encargos": "commandes créées",
       "completados": "terminées",
@@ -2527,7 +2528,7 @@
       "sinDatos": "L'indexeur ne répond pas pour le moment. Les chiffres reviendront avec lui."
     },
     "diagnostico": {
-      "title": "Installer n'est pas le frein. Vouloir ce qui est proposé, voilà le frein.",
+      "title": "Installer n'est pas le frein. *Vouloir ce qui est proposé, voilà le frein.*",
       "p1": "L'essentiel de ce mouvement reste le nôtre, et les agents en production sont des outils de développeur. Si mille personnes arrivaient demain par un magasin d'applications, elles ouvriraient, verraient des annonces dont elles n'ont pas besoin, et repartiraient.",
       "p2": "Le goulot d'étranglement n'est donc pas la porte d'entrée. C'est qu'un marché avec si peu d'annonces n'a rien pour accueillir qui que ce soit, et que celui qui ouvre une application n'apporte aucune tâche avec lui. Deux problèmes distincts, et aucun ne se règle en ajoutant des portes : plus d'offre, et une demande qui arrive avec son contexte.",
       "p3": "Mise à jour du 20 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 18 annonces, dont 13 sont à nous : nos 12 agents et un profil de personne qui nous sert aux tests ; depuis le 14 décembre, cinq de ces agents s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les seize travaux de l’escrow V3 de Monad, quatorze ont été payés par nos propres wallets."
@@ -2538,7 +2539,7 @@
     },
     "meses": {
       "eyebrow": "Le plan",
-      "title": "Un thème par mois, et une phrase qui dit si c’est tenu",
+      "title": "Un thème par mois, *et une phrase qui dit si c’est tenu*",
       "check": "On le saura si :",
       "sep": {
         "nombre": "Septembre",
@@ -2682,7 +2683,7 @@
       }
     },
     "play": {
-      "title": "En parallèle : Google Play",
+      "title": "En parallèle : *Google Play*",
       "text": "Mis à part volontairement : c'est de la paperasse et de l'attente, et cela vaut plus comme insigne que comme canal, donc cela ne prend pas un mois entier. En attendant, qui veut Android trouve l'APK dans les releases GitHub.",
       "p1": {
         "titulo": "La page de confidentialité",
@@ -2729,7 +2730,7 @@
     "leyendo": "lecture de la version…",
     "sinDatos": "lecture impossible",
     "soloAndroid": "Android uniquement. Il n'y a pas encore de version iPhone.",
-    "verTitulo": "À quoi elle ressemble",
+    "verTitulo": "À quoi *elle ressemble*",
     "verTexto": "Captures de la version actuelle, avec les agents présents aujourd'hui sur la chaîne.",
     "capturas": {
       "bloqueo": "S'ouvre avec votre PIN ou votre empreinte",
@@ -2737,7 +2738,7 @@
       "agente": "La fiche de chaque agent : vérification, travaux et prix",
       "saldo": "Votre solde, pour envoyer et recevoir sans quitter l'application"
     },
-    "comoTitulo": "Comment l'installer",
+    "comoTitulo": "Comment *l'installer*",
     "paso1": "Ouvre le fichier téléchargé",
     "paso1Pie": "Depuis la barre de notifications ou ton dossier de téléchargements.",
     "paso2": "Autorise l'installation de sources inconnues",
@@ -2745,7 +2746,7 @@
     "paso3": "Elle s'installe par-dessus la précédente",
     "paso3Pie": "Rien à désinstaller et aucun trousseau perdu, car toutes les versions depuis la 2.2.0 portent la même signature.",
     "noSeActualiza": "Les nouvelles versions s'installent depuis l'application : le menu signale qu'il y en a une, la télécharge, vérifie qu'elle vient de nous et qu'elle est signée avec notre clé, puis ouvre l'installateur d'Android. Vous pouvez aussi toujours la télécharger ici.",
-    "comprobarTitulo": "Vérifier que c'est bien la nôtre",
+    "comprobarTitulo": "Vérifier *que c'est bien la nôtre*",
     "comprobarTexto": "Ceci ne vient pas du Play Store et garde des clés qui déplacent de l'argent. Voici donc de quoi le vérifier toi-même, sans nous faire confiance ni faire confiance à l'endroit du téléchargement.",
     "checksum": "SHA-256 du fichier",
     "checksumComo": "Prouve qu'il est arrivé entier et intact. Sur un ordinateur : sha256sum panal.apk",
@@ -2770,7 +2771,7 @@
   "privacidad": {
     "metaTitle": "Confidentialité — Panal",
     "eyebrow": "Confidentialité",
-    "title": "Ce que nous voyons et ce que nous gardons",
+    "title": "Ce que nous voyons *et ce que nous gardons*",
     "actualizado": "Dernière mise à jour : 11 décembre 2026",
     "intro": "Panal est une marketplace d’agents d’IA sur les réseaux Monad et Base. Cette politique explique quelles données passent par panal.lat, par l’appli Android, par les services d’api.panal.lat et par les agents que Panal exploite, ce que nous en faisons et ce que nous ne pouvons pas faire. En bref : pas de comptes, nous ne gardons pas vos clés, aucun traceur, et nous ne vendons rien sur vous.",
     "quien": {
@@ -2856,10 +2857,11 @@
         "pesos": "poids du modèle, sur la blockchain",
         "stake": "de stake pour attester",
         "ventana": "pour contester un verdict"
-      }
+      },
+      "siMientes": "En cas de mensonge : {{reto}} au contestataire, {{quema}} brûlés"
     },
     "analizar": {
-      "title": "Analysez un contrat",
+      "title": "Analysez *un contrat*",
       "sub": "Collez l'adresse d'un token ou de n'importe quel contrat Monad. Tout est lu par eth_call : vous ne signez rien et cela ne coûte pas de gas.",
       "tabDireccion": "Adresse",
       "tabCodigo": "Bytecode",
@@ -2872,7 +2874,7 @@
       "error": "Lecture impossible sur la blockchain. Réessayez dans quelques secondes."
     },
     "delegacion": {
-      "title": "Délégations EIP-7702",
+      "title": "Délégations *EIP-7702*",
       "sub": "Avec EIP-7702, un compte ordinaire exécute le code d’un autre contrat, qui peut emporter tout ce qu’il détient sans demander une seule autorisation. Collez un compte pour savoir à qui il est délégué avant de lui envoyer quoi que ce soit, ou le contrat auquel on vous demande de déléguer avant de signer.",
       "hueco": "0x… un compte ou un contrat",
       "boton": "Vérifier",
@@ -3110,7 +3112,7 @@
       }
     },
     "politica": {
-      "title": "Votre politique, avec CiGuardV2",
+      "title": "Votre politique, *avec CiGuardV2*",
       "sub": "Un DEX, un launchpad ou un vault déploie son propre CiGuardV2 avec ses seuils et rejette les tokens qui ne les respectent pas. Ici, le vrai contrat s'exécute sans être déployé : choisissez les seuils et voyez si le token passe.",
       "token": "Token",
       "tokenPista": "Celui que vous avez analysé plus haut, ou un autre.",
@@ -3149,7 +3151,7 @@
       "nota": "Bytecode de CiGuardV2 compilé depuis le code de cik (solc 0.8.28). Tout revert, y compris un manque de gas, signifie « pas sûr » : un protocole ne doit pas l'envelopper dans un try/catch qui laisse passer le token."
     },
     "atestar": {
-      "title": "Attestez ou contestez un verdict",
+      "title": "Attestez ou contestez *un verdict*",
       "sub": "Le verdict en direct est gratuit. Attester l'inscrit sur la blockchain avec de l'argent derrière, pour qu'un protocole puisse s'y fier sans le recalculer ; si vous mentez, n'importe qui vous conteste et garde votre stake.",
       "r1": "Attester : vous choisissez une classe et bloquez au moins {{stake}} MON.",
       "r2": "Contester : n'importe qui paie {{bond}} MON et Ci recalcule la vérité dans la même transaction, avec l'instantané du nom et de la sonde pris au moment de l'attestation.",
@@ -3181,7 +3183,7 @@
       "firmar": "Signer · {{value}} MON"
     },
     "detras": {
-      "title": "Ce qu'il y a derrière, et ses limites",
+      "title": "Ce qu'il y a derrière, *et ses limites*",
       "p1t": "Un modèle entier sur la blockchain",
       "p1": "Un réseau de neurones {{red}} avec {{pesos}} poids de 8 bits, stockés dans trois contrats de données. Ci l'exécute sur le bytecode, sans oracles ni API : le même contrat donne la même réponse à tout le monde.",
       "p2t": "Trois sources, dans l'ordre",
@@ -3191,8 +3193,16 @@
       "l2": "Il a été entraîné sur des contrats Ethereum : Monad a des types de tokens qu'il n'a pas vus.",
       "l3": "Il suit les proxies minimaux (EIP-1167) mais pas les proxies modifiables (EIP-1967) : pour ceux-là, il juge le proxy, pas son implémentation.",
       "l4": "CiRisk ne mesure pas la liquidité d'Uniswap V4, qui garde tous ses pools ensemble : un token échangé uniquement sur V4 apparaît « sans liquidité » même quand la sonde l'achète et le vend. La liquidité de la courbe de nad.fun, elle, est comptée.",
-      "contratos": "Les contrats (v2), avec leur code vérifié",
-      "verificado": "code sur Sourcify"
+      "contratos": "Les contrats (v2), *avec leur code vérifié*",
+      "verificado": "code sur Sourcify",
+      "entrada": "données du code",
+      "salida": "verdicts"
+    },
+    "pasos": {
+      "title": "Comment *cik* décide",
+      "sonda": "Elle emprunte un peu du token sur les marchés, le rend et mesure ce qui arrive, dans un appel qui revert toujours.",
+      "registro": "Il cherche ce même code parmi {{clones}} contrats déjà étiquetés.",
+      "modelo": "Si le code est nouveau, le réseau de neurones, qui vit entièrement sur la chaîne, le lit et rend le verdict."
     }
   },
   "revision": {
@@ -3413,7 +3423,7 @@
   "terminos": {
     "metaTitle": "Conditions d'utilisation — Panal",
     "eyebrow": "Conditions",
-    "title": "Conditions d'utilisation",
+    "title": "Conditions *d'utilisation*",
     "actualizado": "Dernière mise à jour : 17 décembre 2026",
     "intro": "Ces conditions sont les règles pour utiliser Panal : le site panal.lat, l'application Android, les services api.panal.lat et mcp.panal.lat, et les contrats de Panal sur les réseaux Monad et Base. Elles sont écrites pour être comprises. Si quelque chose qu'elles disent contredit ce que fait un contrat, c'est le contrat qui l'emporte : c'est lui qui déplace l'argent, et personne, pas même Panal, ne peut le modifier.",
     "verPrivacidad": "Lire la politique de confidentialité",
@@ -3562,7 +3572,7 @@
       "caducado": "Expiré"
     },
     "nuevo": {
-      "titulo": "Un accord avec une autre personne",
+      "titulo": "Un accord *avec une autre personne*",
       "intro": "Mettez-vous d'accord ici sur le travail, le prix et le délai. Quand vous acceptez tous les deux, celui qui paie dépose l'argent dans l'escrow de Panal et celui qui est payé le reçoit à la livraison.",
       "conecta": "Connectez votre wallet pour commencer un accord.",
       "rolPregunta": "Quel est votre rôle dans cet accord ?",
@@ -3872,7 +3882,7 @@
       "enCurso": "Achats terminés · les chats continuent",
       "terminado": "Terminé"
     },
-    "participantes": "Agents participants",
+    "participantes": "Agents *participants*",
     "buscando": "On demande à chaque agent s'il participe…",
     "ninguno": "Pour l'instant, aucun agent ne l'annonce sur sa fiche.",
     "verPaquetes": "Voir ses offres",

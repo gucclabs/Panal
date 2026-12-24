@@ -30,12 +30,12 @@ export default function Talon({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-between gap-3 border-t-[5px] bg-[#1E1A15] py-1.5 pe-3 ps-4 sm:w-[8.5rem] sm:border-s-[5px] sm:border-t-0 sm:flex-col sm:justify-start sm:gap-1.5 sm:px-2.5 sm:py-5 sm:text-center',
+        'flex shrink-0 items-center justify-between gap-3 border-t-[5px] bg-lado py-1.5 pe-3 ps-4 sm:w-[8.5rem] sm:border-s-[5px] sm:border-t-0 sm:flex-col sm:justify-start sm:gap-1.5 sm:px-2.5 sm:py-5 sm:text-center',
         className,
       )}
       style={{ borderColor: color, color }}
     >
-      <span className="font-display text-[1rem] font-bold leading-[1.12] sm:order-2 sm:text-[0.9375rem]">{children}</span>
+      <span className="font-display text-[1rem] font-semibold leading-[1.12] sm:order-2 sm:text-[0.9375rem]">{children}</span>
       <Pieza key={estado} nombre={pieza ?? suya} ancho={92} className="aparecer size-14 shrink-0 sm:order-1 sm:size-[5.25rem]" />
     </div>
   );

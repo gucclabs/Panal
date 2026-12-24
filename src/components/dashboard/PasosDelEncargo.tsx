@@ -118,7 +118,7 @@ export default function PasosDelEncargo({
                     <span className="shrink-0 text-[0.75rem] text-ink-3">{fecha.format(p.ts * 1000)}</span>
                   </div>
                   <div className="mt-2 flex items-start gap-2">
-                    <code className="min-w-0 flex-1 select-all break-all rounded-lg bg-[#2A251E] px-2.5 py-1.5 font-mono text-[0.75rem] leading-relaxed text-ink-2">
+                    <code className="min-w-0 flex-1 select-all break-all rounded-lg bg-[#262238] px-2.5 py-1.5 font-mono text-[0.75rem] leading-relaxed text-ink-2">
                       {p.txHash}
                     </code>
                     <button

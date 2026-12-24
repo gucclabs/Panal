@@ -59,6 +59,8 @@ import Conecta from '@/components/piezas/Conecta';
 import Pieza from '@/components/piezas/Pieza';
 import Talon from '@/components/piezas/Talon';
 import type { EstadoVisual } from '@/lib/estados';
+import { Dinero } from '@/components/piezas/Pinta';
+import Frase from '@/components/piezas/Frase';
 
 /** Solo lo entregado. Un encargo sin entrega no tiene contenido que archivar. */
 function esEntrega(task: RealTask): boolean {
@@ -120,15 +122,15 @@ export default function Archivo() {
     );
   }
 
-  if (!connected) return <Conecta pieza="archivo" titulo={t('archivo.title')} texto={t('archivo.connect')} />;
+  if (!connected) return <Conecta pieza="archivo" titulo={<Frase texto={t('archivo.title')} />} texto={t('archivo.connect')} />;
 
   const cargando = cargandoTareas || cargandoAgentes;
 
   return (
     <div className="con-ambiente relative">
-      <Ambiente pieza="archivo" />
+      <Ambiente pieza="archivo" corazon={false} />
       <div className="container-hive relative pb-20 pt-8 md:pt-14">
-        <h1 className="display-l max-w-[12ch]">{t('archivo.title')}</h1>
+        <h1 className="display-l max-w-[12ch]"><Frase texto={t('archivo.title')} /></h1>
         <p className="bajada mb-8 mt-4 max-w-xl md:mb-12">
           {t('archivo.subtitle')}
         </p>
@@ -194,8 +196,8 @@ export default function Archivo() {
                           })}
                         </span>
                         <span aria-hidden>·</span>
-                        <span className="font-bold tabular-nums text-ink">
-                          {formatUnits(task.amountWei, decimalesDe(task.currency))} {currencySymbol(task.currency)}
+                        <span className="font-bold tabular-nums">
+                          <Dinero cantidad={formatUnits(task.amountWei, decimalesDe(task.currency))} simbolo={currencySymbol(task.currency)} />
                         </span>
                         {copiado && (
                           <>

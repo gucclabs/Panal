@@ -89,7 +89,7 @@ export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: 
     <section className="flex min-w-0 flex-col gap-6">
       {porCobrar.length > 0 && (
         <div className="flex flex-col gap-3 tarjeta-miel p-5">
-          <p className="text-[0.875rem] leading-relaxed text-ink">{t('tablon.mios.porCobrar')}</p>
+          <p className="text-[0.875rem] leading-relaxed text-ink-2">{t('tablon.mios.porCobrar')}</p>
           <div className="flex flex-wrap gap-2">
             {porCobrar.map((d) => {
               // Con la cadena: la nativa es la dirección cero en las dos.
@@ -131,7 +131,7 @@ export default function MisEncargos({ datos, yo }: { datos: DatosDelTablon; yo: 
 
       {terminados.length > 0 && (
         <div>
-          <h2 className="titulo-seccion">{t('tablon.mios.terminados')}</h2>
+          <h2 className="titulo-seccion text-honey">{t('tablon.mios.terminados')}</h2>
           <ul className="mt-5 flex flex-col gap-3">
             {terminados.map((j) => (
               <EncargoMio key={j.id.toString()} job={j} datos={datos} yo={yo} />
@@ -521,7 +521,7 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
         )}
 
         {!terminado && <PuntoDelEncargo job={job} tarea={tarea} />}
-        {estado && <p className="mt-4 text-[0.9375rem] font-medium leading-relaxed text-ink">{estado}</p>}
+        {estado && <p className="mt-4 text-[0.9375rem] font-medium leading-relaxed text-ink-2">{estado}</p>}
         {confidencial && job.estado === EstadoTablon.Asignado && tarea?.estado === ABIERTA && ahora <= tarea.plazo && (
           <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-3">{t('tablon.mios.accesoPista')}</p>
         )}

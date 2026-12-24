@@ -7,7 +7,7 @@
  * que quien mire pueda comprobarlo él mismo.
  */
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Check, Copy, Loader2, Search } from 'lucide-react';
 import type { Address } from 'viem';
@@ -28,10 +28,14 @@ import {
 } from '@/lib/cik';
 import { cn } from '@/lib/utils';
 import { BOTON_MIEL, CAMPO } from '@/components/tablon/util';
-import { codigoPegado, direccionPegada, EJEMPLOS, mon, porcentaje, TONO_CLASE } from './comun';
+import { codigoPegado, direccionPegada, EJEMPLOS, mon, PIEZA_DE_CLASE, PIEZA_DE_PASO, porcentaje, TONO_CLASE } from './comun';
 import DatosDelToken from './Datos';
 import { ResultadoDelegacion } from './Delegaciones';
-import { CaminoDecision, DesgloseRiesgo, EscalaVeredicto, MapaFeatures, MedidorRiesgo, PruebaSonda } from './Graficas';
+import { CaminoDecision, DesgloseRiesgo, EscalaVeredicto, MapaFeatures, MedidorRiesgo, PalabraDelVeredicto, PruebaSonda } from './Graficas';
+import Paso from './Paso';
+import { Dinero } from '@/components/piezas/Pinta';
+import Pieza from '@/components/piezas/Pieza';
+import Frase from '@/components/piezas/Frase';
 
 type Pestana = 'direccion' | 'codigo';
 
@@ -67,33 +71,36 @@ export default function Analizador({
     if (pedido) seccion.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [pedido]);
 
+  const pestanas = (
+    <div className="segmentos" role="tablist">
+      {(['direccion', 'codigo'] as const).map((p) => (
+        <button
+          key={p}
+          type="button"
+          role="tab"
+          aria-selected={pestana === p}
+          onClick={() => setPestana(p)}
+          className={cn(
+            'rounded-full px-4 py-1.5 text-[0.8125rem] font-medium transition-colors',
+            pestana === p ? 'segmento-puesto text-ink' : 'text-ink-2 hover:text-ink',
+          )}
+        >
+          {t(p === 'direccion' ? 'cik.analizar.tabDireccion' : 'cik.analizar.tabCodigo')}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <section ref={seccion} id="analizar" className="scroll-mt-20 bg-cream py-16 md:py-24">
       <div className="container-hive">
-        <h2 className="display-l max-w-3xl text-balance">{t('cik.analizar.title')}</h2>
+        <h2 className="display-l max-w-3xl text-balance"><Frase texto={t('cik.analizar.title')} /></h2>
         <p className="bajada mt-4 max-w-2xl">{t('cik.analizar.sub')}</p>
 
-        <div className="mt-8 inline-flex segmentos" role="tablist">
-          {(['direccion', 'codigo'] as const).map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="tab"
-              aria-selected={pestana === p}
-              onClick={() => setPestana(p)}
-              className={cn(
-                'rounded-full px-4 py-1.5 text-[0.8125rem] font-medium transition-colors',
-                pestana === p ? 'segmento-puesto text-ink' : 'text-ink-2 hover:text-ink',
-              )}
-            >
-              {t(p === 'direccion' ? 'cik.analizar.tabDireccion' : 'cik.analizar.tabCodigo')}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-6">
+        <div className="mt-8">
           {pestana === 'direccion' ? (
             <PorDireccion
+              pestanas={pestanas}
               parametros={parametros}
               analisis={analisis}
               onAnalisis={onAnalisis}
@@ -101,7 +108,7 @@ export default function Analizador({
               onPedidoAtendido={onPedidoAtendido}
             />
           ) : (
-            <PorCodigo />
+            <PorCodigo pestanas={pestanas} />
           )}
         </div>
       </div>
@@ -109,15 +116,49 @@ export default function Analizador({
   );
 }
 
+/** Donde se pega lo que hay que analizar: la herramienta de la página, en su tarjeta y con su dibujo. */
+function Consola({ pestanas, children }: { pestanas: ReactNode; children: ReactNode }) {
+  return (
+    <div className="tarjeta celdas-en-la-esquina flex items-center gap-10 overflow-hidden !rounded-[28px] p-5 md:p-8">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-5">
+        {pestanas}
+        {children}
+      </div>
+      <Pieza nombre="escudo" ancho={210} className="hidden w-[13rem] shrink-0 rtl:-scale-x-100 lg:block" />
+    </div>
+  );
+}
+
+/** Las tres fuentes, en su orden: se ve antes de analizar nada; con un resultado, lo que dijo cada una (`CaminoDecision`). */
+function AsiDecide({ parametros }: { parametros: Parametros | null }) {
+  const { t, i18n } = useTranslation();
+  return (
+    <div className="mt-5">
+      <h3 className="titulo-seccion">
+        <Frase texto={t('cik.pasos.title')} />
+      </h3>
+      <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+        {(['sonda', 'registro', 'modelo'] as const).map((p, i) => (
+          <Paso key={p} n={i + 1} pieza={PIEZA_DE_PASO[p]} titulo={t(`cik.graf.paso.${p}`)}>
+            {t(`cik.pasos.${p}`, { clones: parametros ? parametros.clones.toLocaleString(i18n.language) : '…' })}
+          </Paso>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ dirección */
 
 function PorDireccion({
+  pestanas,
   parametros,
   analisis,
   onAnalisis,
   pedido,
   onPedidoAtendido,
 }: {
+  pestanas: ReactNode;
   parametros: Parametros | null;
   analisis: Analisis | null;
   onAnalisis: (a: Analisis | null) => void;
@@ -174,44 +215,51 @@ function PorDireccion({
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <form onSubmit={enviar} className="flex flex-col gap-3 sm:flex-row">
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder={t('cik.analizar.hueco')}
-          spellCheck={false}
-          autoComplete="off"
-          aria-label={t('cik.analizar.hueco')}
-          className={cn(CAMPO, 'font-mono')}
-        />
-        <button type="submit" disabled={cargando || !texto.trim()} className={cn(BOTON_MIEL, 'shrink-0 px-5 py-2.5')}>
-          {cargando ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Search size={15} aria-hidden />}
-          {cargando ? t('cik.analizar.analizando') : t('cik.analizar.boton')}
-        </button>
-      </form>
-
-      <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-3">
-        <span>{t('cik.analizar.ejemplos')}</span>
-        {EJEMPLOS.map((e) => (
-          <button
-            key={e.direccion}
-            type="button"
-            disabled={cargando}
-            onClick={() => {
-              setTexto(e.direccion);
-              void lanzar(e.direccion);
-            }}
-            className="btn btn-s btn-linea"
-          >
-            {e.nombre}
+    <div className="flex flex-col gap-4">
+      <Consola pestanas={pestanas}>
+        <form onSubmit={enviar} className="flex w-full flex-col gap-3 sm:flex-row">
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={t('cik.analizar.hueco')}
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={t('cik.analizar.hueco')}
+            className={cn(CAMPO, 'py-3 font-mono')}
+          />
+          <button type="submit" disabled={cargando || !texto.trim()} className={cn(BOTON_MIEL, 'shrink-0 px-6 py-3 text-[0.9375rem]')}>
+            {cargando ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Search size={16} aria-hidden />}
+            {cargando ? t('cik.analizar.analizando') : t('cik.analizar.boton')}
           </button>
-        ))}
-      </div>
+        </form>
 
-      {error && <p className="text-[0.875rem] text-terra">{error}</p>}
-      {analisis?.esContrato && <Resultado a={analisis} parametros={parametros} />}
-      {analisis?.delegacion && <ResultadoDelegacion direccion={analisis.direccion} d={analisis.delegacion} />}
+        <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-ink-3">
+          <span>{t('cik.analizar.ejemplos')}</span>
+          {EJEMPLOS.map((e) => (
+            <button
+              key={e.direccion}
+              type="button"
+              disabled={cargando}
+              onClick={() => {
+                setTexto(e.direccion);
+                void lanzar(e.direccion);
+              }}
+              className="btn btn-s btn-linea"
+            >
+              {e.nombre}
+            </button>
+          ))}
+        </div>
+        {error && <p className="text-[0.875rem] text-terra">{error}</p>}
+      </Consola>
+
+      {analisis?.esContrato ? (
+        <Resultado a={analisis} parametros={parametros} />
+      ) : analisis?.delegacion ? (
+        <ResultadoDelegacion direccion={analisis.direccion} d={analisis.delegacion} />
+      ) : (
+        <AsiDecide parametros={parametros} />
+      )}
     </div>
   );
 }
@@ -225,26 +273,33 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
 
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        {/* Veredicto */}
-        <div className="tarjeta p-6">
-          <p className="eyebrow text-ink-3">{t('cik.res.veredicto')}</p>
-          <p className="mt-2 break-words text-[1.0625rem] font-semibold text-ink">{titulo}</p>
-          <a
-            href={EXPLORER_ADDRESS(a.direccion)}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex items-center gap-1 break-all font-mono text-[0.75rem] text-ink-3 hover:text-honey"
-          >
-            {a.direccion}
-            <ArrowUpRight size={12} aria-hidden />
-          </a>
+      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        {/* Qué es y qué dijo. */}
+        <div className="tarjeta flex flex-col p-6 md:p-7">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="eyebrow text-honey-clara">{t('cik.res.veredicto')}</p>
+              <p className="nombre mt-2 break-words text-[1.375rem] text-ink">{titulo}</p>
+              <a
+                href={EXPLORER_ADDRESS(a.direccion)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-flex items-center gap-1 break-all font-mono text-[0.75rem] text-ink-3 hover:text-honey"
+              >
+                {a.direccion}
+                <ArrowUpRight size={12} aria-hidden />
+              </a>
+            </div>
+            {clase && <Pieza nombre={PIEZA_DE_CLASE[clase]} ancho={150} anchoMovil={84} className="w-20 shrink-0 md:w-36" />}
+          </div>
 
           {clase && a.clase !== null ? (
-            <div className="mt-5">
-              <EscalaVeredicto clase={a.clase} />
-              <p className="texto-ficha mt-3 text-ink-2">{t(`cik.res.claseDesc.${clase}`)}</p>
-              <CaminoDecision a={a} />
+            <div className="mt-3 md:-mt-3">
+              <PalabraDelVeredicto clase={a.clase} />
+              <p className="mt-2 max-w-md text-[1.0625rem] font-medium leading-relaxed text-ink">{t(`cik.res.claseDesc.${clase}`)}</p>
+              <div className="mt-5">
+                <EscalaVeredicto clase={a.clase} />
+              </div>
             </div>
           ) : (
             <p className="mt-5 text-[0.875rem] text-terra">{t('cik.analizar.error')}</p>
@@ -256,41 +311,49 @@ function Resultado({ a, parametros }: { a: Analisis; parametros: Parametros | nu
             </p>
           )}
 
-          <PruebaSonda s={a.sonda} honeypot={a.sondaHoneypot} />
-          <Atestacion a={a} parametros={parametros} />
-          <Recalcula direccion={a.direccion} clase={a.clase} />
-        </div>
-
-        {/* Riesgo */}
-        {inf && (
-          <div className="tarjeta p-6">
-            <p className="eyebrow text-ink-3">{t('cik.res.riesgo')}</p>
-            <div className="mt-2">
-              <MedidorRiesgo score={inf.riskScore} nivel={inf.riskLevel} />
-            </div>
-            <DesgloseRiesgo motivos={motivos} score={inf.riskScore} />
-
-            <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-[0.8125rem]">
+          {inf && (
+            <dl className="mt-auto grid gap-x-6 gap-y-4 pt-6 text-[0.8125rem] sm:grid-cols-3">
               <div>
                 <dt className="text-ink-3">{t('cik.res.liquidez')}</dt>
-                <dd className="mt-0.5 tabular-nums text-ink">{mon(inf.liquidity, 2)} MON</dd>
+                <dd className="mt-1 text-[1.0625rem] font-semibold tabular-nums"><Dinero cantidad={mon(inf.liquidity, 2)} simbolo="MON" /></dd>
               </div>
               <div>
                 <dt className="text-ink-3">{t('cik.res.lpQuemado')}</dt>
-                <dd className="mt-0.5 tabular-nums text-ink">{porcentaje(inf.lpBurnedBps)}</dd>
+                <dd className="mt-1 text-[1.0625rem] font-semibold tabular-nums text-honey">{porcentaje(inf.lpBurnedBps)}</dd>
               </div>
-              <div className="col-span-2">
+              <div>
                 <dt className="text-ink-3">{t('cik.res.nombre')}</dt>
-                <dd className="mt-0.5 text-ink">
+                <dd className="mt-1 text-[0.9375rem] font-medium text-ink">
                   {[inf.scamWord && t('cik.res.senalEstafa'), inf.nonAscii && t('cik.res.senalNoAscii')]
                     .filter(Boolean)
                     .join(' · ') || t('cik.res.senalNinguna')}
                 </dd>
               </div>
             </dl>
-            <p className="mt-4 text-[0.75rem] leading-relaxed text-ink-3">{t('cik.res.concentracion')}</p>
+          )}
+        </div>
+
+        {/* Riesgo */}
+        {inf && (
+          <div className="tarjeta p-6 md:p-7">
+            <p className="eyebrow text-honey-clara">{t('cik.res.riesgo')}</p>
+            <div className="mt-4">
+              <MedidorRiesgo score={inf.riskScore} nivel={inf.riskLevel} />
+            </div>
+            <DesgloseRiesgo motivos={motivos} score={inf.riskScore} />
+            <p className="mt-5 text-[0.75rem] leading-relaxed text-ink-3">{t('cik.res.concentracion')}</p>
           </div>
         )}
+      </div>
+
+      <CaminoDecision a={a} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <PruebaSonda s={a.sonda} honeypot={a.sondaHoneypot} />
+        <div className="tarjeta p-6 md:p-7">
+          <Atestacion a={a} parametros={parametros} />
+          <Recalcula direccion={a.direccion} clase={a.clase} />
+        </div>
       </div>
       <DatosDelToken a={a} />
     </>
@@ -301,12 +364,12 @@ function Atestacion({ a, parametros }: { a: Analisis; parametros: Parametros | n
   const { t, i18n } = useTranslation();
   const v = a.atestacion;
   return (
-    <div className="mt-5 border-t border-line pt-4">
-      <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.res.atestacion')}</p>
+    <div>
+      <h3 className="titulo-seccion">{t('cik.res.atestacion')}</h3>
       {!v ? (
-        <p className="mt-1 text-[0.8125rem] text-ink-3">{t('cik.res.atestNinguna')}</p>
+        <p className="mt-2 text-[0.9375rem] text-ink-2">{t('cik.res.atestNinguna')}</p>
       ) : (
-        <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
+        <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
           {t('cik.res.atestDe', {
             quien: corta(v.attestor),
             clase: t(`cik.res.clase.${CLASES[v.classId] ?? 'ok'}`),
@@ -333,9 +396,9 @@ function Recalcula({ direccion, clase }: { direccion: Address; clase: number | n
   const { t } = useTranslation();
   const comando = `cast call ${CIK.ci} 'check(address)(uint8)' ${direccion} --rpc-url https://rpc.monad.xyz`;
   return (
-    <div className="mt-5 border-t border-line pt-4">
-      <p className="text-[0.8125rem] font-medium text-ink-2">{t('cik.res.recalcula')}</p>
-      <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-3">{t('cik.res.recalculaTexto')}</p>
+    <div className="mt-6 border-t border-line pt-5">
+      <h3 className="titulo-ficha">{t('cik.res.recalcula')}</h3>
+      <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-3">{t('cik.res.recalculaTexto')}</p>
       <Copiable texto={comando} className="mt-2" />
       <EnOtroNodo direccion={direccion} clase={clase} />
     </div>
@@ -476,7 +539,7 @@ function EnOtroNodo({ direccion, clase }: { direccion: Address; clase: number | 
 
 /* ------------------------------------------------------------------ bytecode */
 
-function PorCodigo() {
+function PorCodigo({ pestanas }: { pestanas: ReactNode }) {
   const { t } = useTranslation();
   const [texto, setTexto] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -503,24 +566,26 @@ function PorCodigo() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <p className="max-w-2xl text-[0.875rem] leading-relaxed text-ink-2">{t('cik.codigo.sub')}</p>
-      <form onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
-        <textarea
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          rows={5}
-          placeholder={t('cik.codigo.hueco')}
-          spellCheck={false}
-          aria-label={t('cik.codigo.hueco')}
-          className={cn(CAMPO, 'resize-y break-all font-mono text-[0.75rem]')}
-        />
-        <button type="submit" disabled={cargando || !texto.trim()} className={cn(BOTON_MIEL, 'self-start px-5 py-2.5')}>
-          {cargando ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Search size={15} aria-hidden />}
-          {cargando ? t('cik.analizar.analizando') : t('cik.analizar.boton')}
-        </button>
-      </form>
-      {error && <p className="text-[0.875rem] text-terra">{error}</p>}
+    <div className="flex flex-col gap-4">
+      <Consola pestanas={pestanas}>
+        <p className="max-w-2xl text-[0.875rem] leading-relaxed text-ink-2">{t('cik.codigo.sub')}</p>
+        <form onSubmit={(e) => void enviar(e)} className="flex w-full flex-col gap-3">
+          <textarea
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            rows={5}
+            placeholder={t('cik.codigo.hueco')}
+            spellCheck={false}
+            aria-label={t('cik.codigo.hueco')}
+            className={cn(CAMPO, 'resize-y break-all font-mono text-[0.75rem]')}
+          />
+          <button type="submit" disabled={cargando || !texto.trim()} className={cn(BOTON_MIEL, 'self-start px-6 py-3 text-[0.9375rem]')}>
+            {cargando ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Search size={16} aria-hidden />}
+            {cargando ? t('cik.analizar.analizando') : t('cik.analizar.boton')}
+          </button>
+        </form>
+        {error && <p className="text-[0.875rem] text-terra">{error}</p>}
+      </Consola>
 
       {r && (
         <div className="tarjeta p-6">

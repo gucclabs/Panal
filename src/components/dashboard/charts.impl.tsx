@@ -21,7 +21,7 @@ import { formatImporte } from './data';
 /* Una superficie maciza del amarillo del logo, con el borde un punto más claro. */
 const TRAZO = '#F6BF63';
 const RELLENO = '#E29A2E';
-const LINE = '#332C23';
+const LINE = '#2d2941';
 const INK_3 = '#A3998C';
 
 const AXIS_STYLE = { fontFamily: 'var(--letra-texto)', fontSize: 12, fill: INK_3 } as const;

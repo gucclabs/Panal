@@ -38,6 +38,7 @@ import Ambiente from '@/components/piezas/Ambiente';
 import Cartel from '@/components/piezas/Cartel';
 import Frase from '@/components/piezas/Frase';
 import Losa, { NombreDeCifra } from '@/components/piezas/Losa';
+import { Dinero } from '@/components/piezas/Pinta';
 
 const DECIMALS_FALLBACK = 18;
 
@@ -89,7 +90,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
   };
 
   return (
-    <section className="con-ambiente relative overflow-hidden pb-16 md:pb-20">
+    <section className="con-ambiente relative overflow-x-clip pb-16 md:pb-20">
       <Ambiente pieza="moneda" />
       <div className="container-hive relative pt-8 md:pt-16">
         <Reveal>
@@ -114,7 +115,7 @@ function TokenHero({ token }: { token: ReturnType<typeof usePanalToken> }) {
           <span className="chip">
             {t('tokenPage.hero.statDecimals')}: {token.decimals}
           </span>
-          <span className="chip">
+          <span className="chip text-monad-mist">
             {activeChain.name} · Chain ID {activeChain.id}
           </span>
         </Reveal>
@@ -178,17 +179,17 @@ function PositionSection({ token }: { token: ReturnType<typeof usePanalToken> })
           titulo={
             connected ? (
               <>
-                <span className="block text-[0.42em] font-bold leading-[1.3] tracking-[-0.01em] text-ink">{t('tokenPage.position.balanceTitle')}</span>
+                <span className="block text-[0.42em] font-semibold leading-[1.3] tracking-[-0.01em] text-ink">{t('tokenPage.position.balanceTitle')}</span>
                 {token.balance !== undefined ? (
                   <>
-                    <span className="text-honey">{compacto(token.balance)}</span> $PANAL
+                    <Dinero cantidad={compacto(token.balance)} simbolo="$PANAL" />
                   </>
                 ) : (
                   '…'
                 )}
               </>
             ) : (
-              t('tokenPage.position.title')
+              <Frase texto={t('tokenPage.position.title')} />
             )
           }
           texto={connected ? undefined : t('tokenPage.position.connectDesc')}
@@ -239,7 +240,7 @@ function UtilitySection() {
           {cards.map((c) => (
             <Losa key={c.title} pieza={c.pieza} anchoPieza={176} anchoPiezaMovil={128} clasePieza="w-32 md:w-44" className="p-6 md:p-7">
               <h3 className="titulo-seccion text-[1.25rem]">{c.title}</h3>
-              <p className="texto-ficha mt-2 text-ink">{c.desc}</p>
+              <p className="texto-ficha mt-2 text-ink-2">{c.desc}</p>
             </Losa>
           ))}
         </Reveal>
@@ -258,13 +259,13 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive">
         <Reveal>
-          <SectionHeader eyebrow={t('tokenPage.supply.eyebrow')} title={<WordReveal>{t('tokenPage.supply.title')}</WordReveal>} />
+          <SectionHeader eyebrow={t('tokenPage.supply.eyebrow')} title={<WordReveal><Frase texto={t('tokenPage.supply.title')} /></WordReveal>} />
         </Reveal>
 
         <Reveal delay={0.1} className="mt-8 md:mt-10">
           {/* De lado a lado, mida lo que mida la pantalla. */}
           <Cifra className="[--talla:clamp(2rem,8vw,4.75rem)]">{token.supply !== undefined ? numero(Math.round(token.supply)) : '…'}</Cifra>
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.9375rem] font-medium text-ink">
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.9375rem] font-medium text-ink-2">
             {t('tokenPage.supply.totalLabel')}
             <a
               href={EXPLORER_ADDRESS(PANAL_TOKEN_ADDRESS)}
@@ -282,7 +283,7 @@ function SupplySection({ token }: { token: ReturnType<typeof usePanalToken> }) {
         <Reveal delay={0.15} className="mt-10 max-w-3xl">
           <div className="tarjeta p-6 md:p-7">
             <h3 className="titulo-ficha">{t('tokenPage.supply.distributionTitle')}</h3>
-            <p className="texto-ficha mt-1 text-ink">{t('tokenPage.supply.distributionNote')}</p>
+            <p className="texto-ficha mt-1 text-ink-2">{t('tokenPage.supply.distributionNote')}</p>
           </div>
         </Reveal>
       </div>
@@ -316,7 +317,7 @@ function GetSection() {
     <section className="bg-paper py-16 md:py-28">
       <div className="container-hive">
         <Reveal>
-          <SectionHeader eyebrow={t('tokenPage.get.eyebrow')} title={<WordReveal>{t('tokenPage.get.title')}</WordReveal>} />
+          <SectionHeader eyebrow={t('tokenPage.get.eyebrow')} title={<WordReveal><Frase texto={t('tokenPage.get.title')} /></WordReveal>} />
         </Reveal>
 
         <Reveal stagger className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -340,7 +341,7 @@ function GetSection() {
                 }
               >
                 <h3 className="titulo-seccion max-w-[18ch]">{c.title}</h3>
-                <p className="texto-ficha mt-2 max-w-md text-ink">{c.desc}</p>
+                <p className="texto-ficha mt-2 max-w-md text-ink-2">{c.desc}</p>
               </Losa>
             </Link>
           ))}

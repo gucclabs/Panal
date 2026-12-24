@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
+import { Pinta } from '@/components/piezas/Pinta';
 
 /**
  * Las rutas, cada una en su propio trozo — menos la portada.
@@ -69,7 +70,7 @@ function NoEncontrada() {
   useTituloDePagina('common.notFound');
   return (
     <div className="container-hive py-8 md:py-14">
-      <Cartel portada pieza="vacio" titulo={t('common.notFound')} texto={t('common.notFoundText')}>
+      <Cartel portada pieza="vacio" titulo={<Pinta texto={t('common.notFound')} trozos={[['404', 'text-honey']]} />} texto={t('common.notFoundText')}>
         <Link to="/" className="btn btn-l btn-miel group">
           {t('common.goHome')}
           <ArrowRight size={18} className="transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" aria-hidden />

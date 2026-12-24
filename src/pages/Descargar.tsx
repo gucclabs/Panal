@@ -50,7 +50,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
       : t('descargar.sinDatos');
 
   return (
-    <section className="con-ambiente relative overflow-hidden pb-16 md:pb-24">
+    <section className="con-ambiente relative overflow-x-clip pb-16 md:pb-24">
       <Ambiente />
       <div className="container-hive relative grid items-center gap-12 pt-10 md:grid-cols-[minmax(0,1fr)_auto] md:pt-16">
         <motion.div
@@ -93,7 +93,7 @@ function Portada({ manifiesto, cargando }: { manifiesto: ManifiestoApk | null; c
           className="relative mx-auto grid w-full max-w-[26rem] place-items-center md:w-[20rem] lg:w-[29rem]"
         >
           <svg viewBox="0 0 40 40" className="absolute inset-x-0 top-1/2 w-full -translate-y-1/2" aria-hidden>
-            <polygon points={HEX} fill="#272219" stroke="#E29A2E" strokeWidth={0.8} strokeLinejoin="round" />
+            <polygon points={HEX} fill="#120F1E" stroke="#E29A2E" strokeWidth={0.8} strokeLinejoin="round" />
           </svg>
           <Telefono
             src={capturaApp(idioma, 'bloqueo')}
@@ -117,7 +117,7 @@ function AsiSeVe() {
   return (
     <section className="bg-paper pb-16 md:pb-28">
       <div className="container-hive">
-        <h2 className="display-l">{t('descargar.verTitulo')}</h2>
+        <h2 className="display-l"><Frase texto={t('descargar.verTitulo')} /></h2>
         <p className="bajada mt-3 max-w-2xl">{t('descargar.verTexto')}</p>
 
         {/* En un teléfono, una fila que se desliza con el dedo; desde `sm`,
@@ -161,7 +161,7 @@ function Instalar() {
   return (
     <section className="bg-cream py-16 md:py-28">
       <div className="container-hive">
-        <h2 className="display-l">{t('descargar.comoTitulo')}</h2>
+        <h2 className="display-l"><Frase texto={t('descargar.comoTitulo')} /></h2>
         <ol className="mt-9 grid gap-3 md:grid-cols-3">
           {pasos.map(({ n, pieza }) => (
             <li key={n} className="tarjeta flex flex-col p-6 md:p-7">
@@ -170,7 +170,7 @@ function Instalar() {
                 <Pieza nombre={pieza} ancho={144} anchoMovil={112} className="w-28 shrink-0 lg:w-36" />
               </div>
               <p className="titulo-ficha mt-4 text-[1.125rem]">{t(`descargar.paso${n}`)}</p>
-              <p className="mt-1.5 leading-[1.6] text-ink">{t(`descargar.paso${n}Pie`)}</p>
+              <p className="mt-1.5 leading-[1.6] text-ink-2">{t(`descargar.paso${n}Pie`)}</p>
             </li>
           ))}
         </ol>
@@ -191,7 +191,7 @@ function Comprobar({ manifiesto }: { manifiesto: ManifiestoApk | null }) {
       <div className="container-hive grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
         <div>
           <Pieza nombre="escudo" ancho={220} className="-ms-4 w-40 md:w-52" />
-          <h2 className="display-l mt-5 text-balance">{t('descargar.comprobarTitulo')}</h2>
+          <h2 className="display-l mt-5 text-balance"><Frase texto={t('descargar.comprobarTitulo')} /></h2>
           <p className="bajada mt-4 max-w-xl">{t('descargar.comprobarTexto')}</p>
           <a href={APK_RELEASES_URL} target="_blank" rel="noreferrer" className="btn btn-linea mt-8">
             {t('descargar.enGithub')}

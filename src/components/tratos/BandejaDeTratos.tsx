@@ -27,7 +27,7 @@ import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
 import type { Address } from 'viem';
 import { Ban, ChevronRight, Inbox, KeyRound, Loader2 } from 'lucide-react';
-import { descifrarOferta, ofertaVigente } from '@panal/sdk';
+import { cadenaDeTerminos, descifrarOferta, ofertaVigente } from '@panal/sdk';
 import EtiquetaDeEstado from '@/components/tratos/EtiquetaDeEstado';
 import {
   abrirInvitacion,
@@ -42,6 +42,8 @@ import {
 import { esRechazoDeFirma, mensajeDeFallo } from '@/lib/fallosDeTrato';
 import { publicarMiClave, tieneClavePublicada } from '@/lib/cifrado';
 import { cn } from '@/lib/utils';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 const corta = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const igual = (a: string | null | undefined, b: string) => !!a && a.toLowerCase() === b.toLowerCase();
@@ -272,7 +274,12 @@ function Fila({
           <EtiquetaDeEstado estado={trato.estado} />
           {oferta && (
             <span className="whitespace-nowrap">
-              <span className="text-[0.875rem] font-bold tabular-nums text-ink">{importeLegible(oferta.terminos, i18n.language)}</span>
+              <span className="text-[0.875rem] font-bold tabular-nums text-honey">
+                <Pinta
+                  texto={importeLegible(oferta.terminos, i18n.language)}
+                  trozos={[[oferta.terminos.moneda, tintaDeMoneda(oferta.terminos.moneda, cadenaDeTerminos(oferta.terminos))]]}
+                />
+              </span>
               {' · '}
               {diasLegibles(oferta.terminos.plazoDias, i18n.language)}
             </span>

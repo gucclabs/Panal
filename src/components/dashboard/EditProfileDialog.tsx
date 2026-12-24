@@ -510,7 +510,7 @@ function EditProfileForm({
             </p>
           </div>
 
-          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-2.5 border-t-2 border-line bg-[#171410] px-6 py-4 max-sm:[&>.btn]:px-4 max-sm:[&>.btn]:text-[0.9375rem]">
+          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-2.5 border-t-2 border-line bg-[#151221] px-6 py-4 max-sm:[&>.btn]:px-4 max-sm:[&>.btn]:text-[0.9375rem]">
             <button
               type="button"
               onClick={() => onOpenChange(false)}

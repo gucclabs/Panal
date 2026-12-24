@@ -6,7 +6,7 @@ import { HEX, TRAZO_HEX } from '@/components/piezas/hex';
 /** Donde está ahora: el dorado, lo que más brilla. */
 const AQUI = '#FFC53A';
 /** Lo que aún no ha pasado. */
-const POR_HACER = '#3D352A';
+const POR_HACER = '#36324d';
 
 export type EstadoDePaso = 'hecho' | 'actual' | 'falta' | 'problema';
 
@@ -84,14 +84,14 @@ export default function Camino({
               </svg>
               {lleno ? (
                 p.estado === 'problema' ? (
-                  <IconoDisputa size={Math.round(lado * 0.46)} color="#17130E" strokeWidth={2.2} className="relative" aria-hidden />
+                  <IconoDisputa size={Math.round(lado * 0.46)} color="#141120" strokeWidth={2.2} className="relative" aria-hidden />
                 ) : (
-                  <Check size={Math.round(lado * 0.46)} color="#17130E" strokeWidth={3} className="relative" aria-hidden />
+                  <Check size={Math.round(lado * 0.46)} color="#141120" strokeWidth={3} className="relative" aria-hidden />
                 )
               ) : (
                 <span
                   className="relative font-display font-bold leading-none"
-                  style={{ fontSize: lado * 0.4, color: p.estado === 'actual' ? '#17130E' : '#B5AC9E' }}
+                  style={{ fontSize: lado * 0.4, color: p.estado === 'actual' ? '#141120' : '#B5AC9E' }}
                 >
                   {i + 1}
                 </span>

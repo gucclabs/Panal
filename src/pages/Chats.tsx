@@ -40,6 +40,7 @@ import { numeroVisible } from '@/lib/escrow';
 import Ambiente from '@/components/piezas/Ambiente';
 import Conecta from '@/components/piezas/Conecta';
 import Pieza from '@/components/piezas/Pieza';
+import Frase from '@/components/piezas/Frase';
 
 /** Hace un `hace 3 h` a partir de un epoch, sin traer una librería de fechas. */
 function haceCuanto(cuando: number, t: (k: string, o?: Record<string, unknown>) => string): string {
@@ -86,7 +87,7 @@ export default function Chats() {
     );
   }
 
-  if (!connected) return <Conecta pieza="chat" titulo={t('chat.inbox.title')} texto={t('chat.inbox.connect')} />;
+  if (!connected) return <Conecta pieza="chat" titulo={<Frase texto={t('chat.inbox.title')} />} texto={t('chat.inbox.connect')} />;
 
   // Los encargos tardan en llegar (indexador + lecturas del escrow). Decir
   // "no has hablado con nadie" mientras se leen sería mentir durante un
@@ -95,9 +96,9 @@ export default function Chats() {
 
   return (
     <div className="con-ambiente relative">
-      <Ambiente pieza="chat" />
+      <Ambiente pieza="chat" corazon={false} />
       <div className="container-hive relative min-h-[calc(100dvh-4rem)] pb-20 pt-8 md:pt-14">
-        <h1 className="display-l mb-8 max-w-[12ch] md:mb-14">{t('chat.inbox.title')}</h1>
+        <h1 className="display-l mb-8 max-w-[12ch] md:mb-14"><Frase texto={t('chat.inbox.title')} /></h1>
 
         {conversaciones.length === 0 ? (
           cargando ? (
@@ -170,7 +171,7 @@ function Fila({
           <p className="texto-ficha min-w-0 flex-1 truncate text-ink-2">{adelanto}</p>
           {/* Un encargo sin cerrar espera algo de ti: aprobarlo, o su plazo. */}
           {c.abiertos > 0 && (
-            <span className="shrink-0 rounded-full bg-[#17130E] px-2.5 py-1.5 text-[0.75rem] font-bold leading-none text-honey">
+            <span className="shrink-0 rounded-full bg-[#141120] px-2.5 py-1.5 text-[0.75rem] font-bold leading-none text-honey">
               {t('chat.inbox.pending', { n: c.abiertos })}
             </span>
           )}

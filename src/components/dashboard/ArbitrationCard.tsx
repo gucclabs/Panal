@@ -88,6 +88,7 @@ import {
 import { DISPUTA_CADUCA_S, idEnLaCadena, numeroVisible, type VersionEscrow } from '@/lib/escrow';
 import { conUnDecimal } from '@/lib/numeros';
 import { cn } from '@/lib/utils';
+import { Dinero } from '@/components/piezas/Pinta';
 
 /**
  * Reloj en segundos que se refresca solo.
@@ -574,7 +575,7 @@ function DisputeRow({
             {BASE_ENABLED && <InsigniaDeCadena cadena={dispute.cadena} />}
           </p>
           <p className="mt-1 tabular-nums text-[0.8125rem] text-ink-2">
-            {formatUnits(dispute.amount, decimalesDe(dispute.currency))} {symbol}
+            <Dinero cantidad={formatUnits(dispute.amount, decimalesDe(dispute.currency))} simbolo={symbol} cadena={dispute.cadena} />
           </p>
         </div>
 

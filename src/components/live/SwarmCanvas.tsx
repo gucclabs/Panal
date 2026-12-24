@@ -13,6 +13,7 @@ import { EVENT_META } from './meta';
 import type { StreamEntry } from './useLiveStream';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
+import { Dinero } from '@/components/piezas/Pinta';
 
 /* ------------------------------------------------------------------ */
 /* Modelo                                                              */
@@ -287,7 +288,7 @@ function salido(nacidos: Nacidos, n: SwarmNode, now: number): number {
 function drawHilos(ctx: CanvasRenderingContext2D, nodes: SwarmNode[], nacidos: Nacidos, now: number) {
   const escrow = nodes[nodes.length - 1];
   ctx.save();
-  ctx.strokeStyle = '#4A4238';
+  ctx.strokeStyle = '#433e5e';
   ctx.lineWidth = 2;
   ctx.beginPath();
   for (const n of nodes) {
@@ -308,10 +309,10 @@ function drawCanto(ctx: CanvasRenderingContext2D, n: SwarmNode, nacidos: Nacidos
   ctx.save();
   ctx.lineJoin = 'round';
   hexPath(ctx, n.x, n.y, r + (vivo ? 6 : 3));
-  ctx.fillStyle = vivo || n.top3 ? '#E29A2E' : '#5C5246';
+  ctx.fillStyle = vivo || n.top3 ? '#E29A2E' : '#544e73';
   ctx.fill();
   hexPath(ctx, n.x, n.y, r + 0.5);
-  ctx.fillStyle = '#12100D';
+  ctx.fillStyle = '#100C20';
   ctx.fill();
   ctx.restore();
 }
@@ -390,7 +391,7 @@ function BlockTicker() {
   }, []);
   if (block === null) return null;
   return (
-    <span className="relative inline-flex overflow-hidden rounded px-1 tabular-nums text-[11px] text-coal-mute">
+    <span className="relative inline-flex overflow-hidden rounded px-1 tabular-nums text-[11px] text-monad-mist">
       {!reduced && (
         <motion.span
           key={block}
@@ -657,7 +658,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
               <HexAvatar seed={n.name} size={n.r * 2} logo={n.logo} />
             )}
             {conNombres && !n.isEscrow && (
-              <span className="absolute left-1/2 top-full mt-1.5 max-w-[7.5rem] -translate-x-1/2 truncate rounded-full bg-paper px-2.5 py-1 text-[0.75rem] font-semibold leading-none text-ink">
+              <span className="absolute left-1/2 top-full mt-1.5 max-w-[7.5rem] -translate-x-1/2 truncate rounded-full bg-hondo px-2.5 py-1 text-[0.75rem] font-semibold leading-none text-ink">
                 {n.name}
               </span>
             )}
@@ -678,7 +679,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
           <p className="text-[11px] text-coal-mute">{catLabel(hoverTip.node.category)}</p>
           {!hoverTip.node.isEscrow && (
             <p className="mt-1 text-[11px] tabular-nums text-honey">
-              {formatMon(hoverTip.node.volume24h, 2)} {hoverTip.node.volumeSymbol ?? 'MON'}
+              <Dinero cantidad={formatMon(hoverTip.node.volume24h, 2)} simbolo={hoverTip.node.volumeSymbol ?? 'MON'} />
               {' · '}
               {formatInt(hoverTip.node.tasks24h)} <span className="text-coal-mute">{t('swarm.tasks')}</span>
             </p>
@@ -723,7 +724,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
               <dl className="mt-3 space-y-1.5 tabular-nums text-[11px]">
                 <div className="flex justify-between gap-2">
                   <dt className="text-coal-mute">{t('swarm.volume24h')}</dt>
-                  <dd className="text-honey">{formatMon(selected.volume24h, 2)} {selected.volumeSymbol ?? 'MON'}</dd>
+                  <dd className="text-honey"><Dinero cantidad={formatMon(selected.volume24h, 2)} simbolo={selected.volumeSymbol ?? 'MON'} /></dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-coal-mute">{t('swarm.tasks24h')}</dt>

@@ -56,6 +56,7 @@ import { WalletSparkline } from './charts';
 import { formatImporte } from './data';
 import Dolares from '@/components/Dolares';
 import { InsigniaDeCadena } from '@/components/Cadenas';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 /** El rótulo de una red en la tarjeta: su insignia, si es la principal o la segunda, y una raya. */
 function RotuloDeRed({ cadena, etiqueta }: { cadena: number; etiqueta: string }) {
@@ -194,6 +195,7 @@ function WalletBlock({
   suffix = 'MON',
   wei,
   pieza,
+  cadena,
 }: {
   label: string;
   value: string;
@@ -202,6 +204,8 @@ function WalletBlock({
   /** El saldo en unidades mínimas, para enseñarlo también en dólares. */
   wei?: bigint;
   pieza?: NombreDePieza;
+  /** La red de ese saldo: el USDC está en las dos. */
+  cadena?: number;
 }) {
   return (
     <Losa
@@ -213,7 +217,7 @@ function WalletBlock({
     >
       <NombreDeCifra>{label}</NombreDeCifra>
       {/* La unidad baja entera cuando no cabe, sin partirse ni dejar sangría. */}
-      <Cifra className="mt-1 [--talla:1.75rem]" unidad={<span className="text-[0.9375rem]">{suffix}</span>}>
+      <Cifra className="mt-1 [--talla:1.75rem]" unidad={<span className={cn('text-[0.9375rem]', tintaDeMoneda(suffix, cadena))}>{suffix}</span>}>
         {value}
       </Cifra>
       {wei !== undefined && wei > 0n && (
@@ -393,7 +397,7 @@ export default function WalletCard() {
       return;
     }
     let alive = true;
-    QRCode.toDataURL(addr, { margin: 1, width: 320, color: { dark: '#1B1814', light: '#F6F2EB' } })
+    QRCode.toDataURL(addr, { margin: 1, width: 320, color: { dark: '#191627', light: '#F6F2EB' } })
       .then((url) => alive && setQrUrl(url))
       .catch(() => alive && setQrUrl(null));
     return () => {
@@ -443,17 +447,17 @@ export default function WalletCard() {
     if (reverted) {
       toastedHash.current = txHash;
       toast(t('wallet.sendReverted'), {
-        description: <TxHash hash={txHash} className="text-[0.75rem]" />,
+        description: <TxHash hash={txHash} cadena={cadena} className="text-[0.75rem]" />,
       });
       return;
     }
     if (mined) {
       toastedHash.current = txHash;
       toast(t('wallet.sendSuccess'), {
-        description: <TxHash hash={txHash} className="text-[0.75rem]" />,
+        description: <TxHash hash={txHash} cadena={cadena} className="text-[0.75rem]" />,
       });
     }
-  }, [mined, reverted, txHash, t]);
+  }, [mined, reverted, txHash, cadena, t]);
 
   const destTrim = dest.trim();
 
@@ -639,6 +643,7 @@ export default function WalletCard() {
                         : '—'
                     }
                     suffix="USDC"
+                    cadena={CADENA_BASE}
                   />
                 </div>
                 <p className="text-[0.8125rem] text-ink-3">{t('wallet.mismaDireccion')}</p>
@@ -675,7 +680,7 @@ export default function WalletCard() {
                     <div className="flex flex-col items-center gap-4 py-2 text-center">
                       <Celda Icono={Check} color={ESTADOS.aprobado.color} tamano={60} className="aparecer" />
                       <p className="font-display text-ink">{t('wallet.sendSuccess')}</p>
-                      <TxHash hash={txHash} className="pozo px-4 py-2" />
+                      <TxHash hash={txHash} cadena={cadena} className="pozo px-4 py-2" />
                       <div className="flex w-full flex-col gap-2 sm:flex-row">
                         <a
                           href={explorerTxEn(cadena, txHash)}
@@ -707,7 +712,7 @@ export default function WalletCard() {
                           {t('wallet.sendRevertedDesc')}
                         </p>
                       </div>
-                      <TxHash hash={txHash} className="pozo px-4 py-2" />
+                      <TxHash hash={txHash} cadena={cadena} className="pozo px-4 py-2" />
                       <button
                         type="button"
                         onClick={() => closeSend(false)}

@@ -53,7 +53,7 @@ export default function Losa({
   );
 }
 
-/** El nombre de una cifra: blanco y justo debajo de ella. */
+/** El nombre de una cifra: en arena y justo debajo de ella. */
 export function NombreDeCifra({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn('block text-[0.9375rem] font-medium leading-snug text-ink', className)}>{children}</span>;
+  return <span className={cn('block text-[0.9375rem] font-medium leading-snug text-ink-2', className)}>{children}</span>;
 }

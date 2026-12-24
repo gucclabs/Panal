@@ -27,6 +27,8 @@ import Talon from '@/components/piezas/Talon';
 import type { CaminoDelTrato } from '@/lib/caminoDelTrato';
 import { dibujoDelTrato, estadoDelTrato } from '@/lib/estadoDelTrato';
 import { diasLegibles, importeLegible, leerTrato, type TratoLeido } from '@/lib/tratos';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 const POR_TANDA = 10;
 
@@ -58,7 +60,7 @@ export default function MisTratos({
 
   return (
     <section className={className}>
-      {titulo && <h2 className="titulo-ficha mb-3 text-ink">{t('trato.mios')}</h2>}
+      {titulo && <h2 className="titulo-ficha mb-3">{t('trato.mios')}</h2>}
       <ul className="flex flex-col gap-2">
         {visibles.map((m, i) => (
           <li key={m.id}>
@@ -124,8 +126,11 @@ function Fila({
               la fecha baja de línea y el punto se quedaba suelto delante. */}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem] text-ink-3">
             {oferta && (
-              <span className="whitespace-nowrap text-[1.0625rem] font-bold tracking-[-0.015em] text-ink">
-                {importeLegible(oferta.terminos, idioma)}
+              <span className="whitespace-nowrap text-[1.0625rem] font-bold tracking-[-0.015em] text-honey">
+                <Pinta
+                  texto={importeLegible(oferta.terminos, idioma)}
+                  trozos={[[oferta.terminos.moneda, tintaDeMoneda(oferta.terminos.moneda, cadenaDeTerminos(oferta.terminos))]]}
+                />
               </span>
             )}
             {oferta && <InsigniaDeCadena cadena={cadenaDeTerminos(oferta.terminos)} />}

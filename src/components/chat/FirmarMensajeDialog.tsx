@@ -82,7 +82,7 @@ export default function FirmarMensajeDialog({
             </div>
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('chat.sign.cost')}</span>
-              <span className="tabular-nums text-[0.9375rem] text-ink">{importe}</span>
+              <span className="tabular-nums text-[0.9375rem] font-semibold text-honey">{importe}</span>
             </div>
             <div className="flex items-center justify-between px-4 py-3.5">
               <span className="text-[0.8125rem] text-ink-2">{t('hire.red')}</span>

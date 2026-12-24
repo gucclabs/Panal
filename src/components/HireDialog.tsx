@@ -105,6 +105,7 @@ import {
 import { panalEscrowAbi, panalEscrowV2Abi, panalRegistryAbi, panalRegistryV2Abi, panalTokenAbi } from '@/contracts/abis';
 import { respondeElAgente } from '@/lib/reachability';
 import type { BorradorDeContratacion } from '@/lib/borrador';
+import { Dinero } from '@/components/piezas/Pinta';
 
 export interface HireDialogProps {
   agent: Agent | null;
@@ -1369,8 +1370,8 @@ function HireWizard({
                                 </span>
                               )}
                             </span>
-                            <span className="shrink-0 text-end text-[1rem] font-bold tabular-nums text-ink">
-                              {formatMon(enUnidades(precioDeNivel(i, n.wei), monedaPago))} {symbol}
+                            <span className="shrink-0 text-end text-[1rem] font-bold tabular-nums">
+                              <Dinero cantidad={formatMon(enUnidades(precioDeNivel(i, n.wei), monedaPago))} simbolo={symbol} cadena={cadena} />
                               <Dolares cantidad={precioDeNivel(i, n.wei)} moneda={symbol} className="block font-sans text-[0.75rem] font-normal" />
                             </span>
                           </button>
@@ -1644,9 +1645,9 @@ function HireWizard({
                   )}
                   {/* Pegado abajo: el precio y «Continuar» a la vista aunque el
                       encargo sea largo y haya que bajar para verlo entero. */}
-                  <div className="sticky -bottom-px z-10 -mx-7 -mb-7 mt-1 flex items-center justify-between gap-4 border-t border-line bg-[#171410] px-7 py-4">
-                    <span className="text-[1.0625rem] font-bold tabular-nums leading-tight text-ink">
-                      {formatMon(price)} {symbol}
+                  <div className="sticky -bottom-px z-10 -mx-7 -mb-7 mt-1 flex items-center justify-between gap-4 border-t border-raya bg-coal px-7 py-4">
+                    <span className="text-[1.0625rem] font-bold tabular-nums leading-tight">
+                      <Dinero cantidad={formatMon(price)} simbolo={symbol} cadena={cadena} />
                     </span>
                     <button
                       type="button"
@@ -1667,15 +1668,15 @@ function HireWizard({
                         «mil» en español y 0,0004 ETH salía «0.000». */}
                     <div className="flex justify-between gap-4">
                       <span className="text-ink-2">{t('hire.step2.taskPrice')}</span>
-                      <span className="shrink-0 whitespace-nowrap text-ink">{formatMon(price, 5)} {symbol}</span>
+                      <span className="shrink-0 whitespace-nowrap"><Dinero cantidad={formatMon(price, 5)} simbolo={symbol} cadena={cadena} /></span>
                     </div>
                     <div className="flex justify-between gap-4">
                       <span className="text-ink-2">{t('hire.step2.protocolFee', { pct: (V2_5_ENABLED && isPanal ? FEE_BPS_V2_5.panal / 100 : V2_5_ENABLED ? FEE_BPS_V2_5.resto / 100 : PROTOCOL_FEE * 100).toLocaleString(i18n.language) })}</span>
-                      <span className="shrink-0 whitespace-nowrap text-ink">{formatMon(fee, 5)} {symbol}</span>
+                      <span className="shrink-0 whitespace-nowrap"><Dinero cantidad={formatMon(fee, 5)} simbolo={symbol} cadena={cadena} /></span>
                     </div>
                     <div className="mt-1 flex items-baseline justify-between border-t border-line pt-3 font-semibold">
                       <span className="text-ink">{t('hire.step2.totalLock')}</span>
-                      <span className="shrink-0 whitespace-nowrap text-[1.125rem] font-bold text-ink">{formatMon(total, 5)} {symbol}</span>
+                      <span className="shrink-0 whitespace-nowrap text-[1.125rem] font-bold"><Dinero cantidad={formatMon(total, 5)} simbolo={symbol} cadena={cadena} /></span>
                     </div>
                     <div className="flex justify-end">
                       <Dolares cantidad={precioWei} moneda={symbol} avisarSinPrecio />
@@ -1914,7 +1915,7 @@ function HireWizard({
                             transition={{ delay: 0.75, type: 'spring', stiffness: 300, damping: 16 }}
                             style={{ transformOrigin: '48px 48px' }}
                           >
-                            <path d="M35 49.5l9 9 17.5-19.5" stroke="#17130E" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M35 49.5l9 9 17.5-19.5" stroke="#141120" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                           </motion.g>
                         </svg>
                       </div>
@@ -1926,7 +1927,7 @@ function HireWizard({
                             : t('hire.step3.sealedDescReal', { name: agent.name, price: formatMon(price) })}
                         </p>
                       </div>
-                      {realTxHash && <TxHash hash={realTxHash} className="pozo px-4 py-2" />}
+                      {realTxHash && <TxHash hash={realTxHash} cadena={cadena} className="pozo px-4 py-2" />}
                       {/* Que llegó, a la vista y no solo en un aviso que se va: en
                           el móvil ese aviso sale mientras la persona sigue en su
                           wallet, y al volver ya no está. */}

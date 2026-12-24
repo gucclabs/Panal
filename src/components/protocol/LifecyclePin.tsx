@@ -242,7 +242,7 @@ export default function LifecyclePin() {
                           points={HEX}
                           strokeWidth={2.8}
                           strokeLinejoin="round"
-                          className={cn('fill-[#17130E] transition-colors duration-[350ms]', active ? 'stroke-honey' : 'stroke-grafito')}
+                          className={cn('fill-[#141120] transition-colors duration-[350ms]', active ? 'stroke-honey' : 'stroke-grafito')}
                         />
                       </svg>
                       <step.icon

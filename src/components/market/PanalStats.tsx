@@ -22,6 +22,8 @@ import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { IS_MAINNET, PANAL_TOKEN_ADDRESS } from '@/contracts/config';
 import { enElMercado } from '@/data/agents';
 import { compacto } from '@/lib/numeros';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 /** Suma un campo en wei de una serie de días, sin perder precisión por el camino. */
 function sumaWei(dias: { panalMoved: string }[]): number {
@@ -77,8 +79,10 @@ export default function PanalStats() {
         {celdas.map(({ icono: Icono, etiqueta, valor }) => (
           <div key={etiqueta} className="pozo p-4">
             <Celda Icono={Icono} tamano={34} />
-            <p className="titulo-ficha mt-2 text-[1.1875rem] font-bold">{valor}</p>
-            <p className="text-[0.8125rem] leading-snug text-ink">{etiqueta}</p>
+            <p className="titulo-ficha mt-2 text-[1.1875rem] font-bold">
+              <Pinta texto={valor} trozos={[['$PANAL', tintaDeMoneda('$PANAL')]]} />
+            </p>
+            <p className="text-[0.8125rem] leading-snug text-ink-2">{etiqueta}</p>
           </div>
         ))}
       </div>

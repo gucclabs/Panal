@@ -37,6 +37,7 @@ import { formatImporte } from './data';
 import PruebasDeLaDisputa from './PruebasDeLaDisputa';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { conUnDecimal } from '@/lib/numeros';
+import { Dinero } from '@/components/piezas/Pinta';
 
 function DisputeEntry({
   task,
@@ -134,8 +135,8 @@ function DisputeEntry({
             {/* La moneda REAL de la tarea. Estaba escrita "MON" a mano, asi que
                 una disputa por 100 $PANAL se anunciaba como 100 MON: en la pantalla
                 donde se discute cuanto dinero hay en juego. */}
-            <span className="font-bold tabular-nums text-ink">
-              {formatImporte(enUnidades(task.amountWei, task.currency))} {simboloEn(task.currency, cadenaTarea)}
+            <span className="font-bold tabular-nums">
+              <Dinero cantidad={formatImporte(enUnidades(task.amountWei, task.currency))} simbolo={simboloEn(task.currency, cadenaTarea)} cadena={cadenaTarea} />
             </span>
             {t('dash.dispute.locked')}
           </div>

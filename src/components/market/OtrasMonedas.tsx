@@ -1,7 +1,9 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMon, type Agent } from '@/data/agents';
 import { cn } from '@/lib/utils';
 import { activeChain, nombreDeCadena } from '@/contracts/config';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 /**
  * «También acepta: desde 0,01 USDC».
@@ -35,6 +37,8 @@ export default function OtrasMonedas({
     const otraCadena = o.cadena !== undefined && o.cadena !== suya;
     return {
       clave: `${o.symbol}-${o.cadena ?? suya}`,
+      // En el color de su red: de un vistazo, dónde se paga cada una.
+      tinta: tintaDeMoneda(o.symbol, o.cadena ?? suya),
       // El de la otra cadena dice cuál: «0,5 USDC en Monad» no es lo mismo que en Base.
       texto: otraCadena
         ? t('otrasMonedas.desdeEn', { price, symbol: o.symbol, red: nombreDeCadena(o.cadena!) })
@@ -47,7 +51,7 @@ export default function OtrasMonedas({
       <div className={cn('flex flex-wrap items-center gap-2', className)}>
         <span className="text-[0.8125rem] text-ink-3">{t('otrasMonedas.tambien')}</span>
         {precios.map((p) => (
-          <span key={p.clave} className="chip">
+          <span key={p.clave} className={cn('chip', p.tinta)}>
             {p.texto}
           </span>
         ))}
@@ -56,7 +60,12 @@ export default function OtrasMonedas({
   }
   return (
     <p className={cn('text-[0.75rem] leading-snug text-ink-2', className)}>
-      <span className="text-ink-3">{t('otrasMonedas.tambien')}:</span> {precios.map((p) => p.texto).join(' · ')}
+      <span className="text-ink-3">{t('otrasMonedas.tambien')}:</span> {precios.map((p, i) => (
+        <Fragment key={p.clave}>
+          {i > 0 && ' · '}
+          <span className={p.tinta}>{p.texto}</span>
+        </Fragment>
+      ))}
     </p>
   );
 }

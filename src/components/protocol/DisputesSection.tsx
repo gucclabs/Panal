@@ -67,14 +67,14 @@ export default function DisputesSection() {
               {/* El reparto a partes iguales, solo en fila: en columna, con
                   `basis-0`, las tarjetas se quedaban sin altura. */}
               <div className="dispute-card tarjeta flex overflow-hidden lg:flex-1 lg:basis-0 lg:flex-col">
-                <div className="flex w-28 shrink-0 items-center justify-center border-s-[5px] bg-[#1E1A15] py-4 lg:h-44 lg:w-full lg:border-s-0 lg:border-t-[5px]" style={{ borderColor: step.color }}>
+                <div className="flex w-28 shrink-0 items-center justify-center border-s-[5px] bg-lado py-4 lg:h-44 lg:w-full lg:border-s-0 lg:border-t-[5px]" style={{ borderColor: step.color }}>
                   <Pieza nombre={step.pieza} ancho={140} anchoMovil={80} className="w-20 lg:w-[8.25rem]" />
                 </div>
                 <div className="min-w-0 flex-1 p-5">
                   <h3 className="titulo-ficha text-[1.125rem]">
                     <span className="ordinal">{step.n}.</span> {t(step.title)}
                   </h3>
-                  <p className="texto-ficha mt-1.5 text-ink">{t(step.text)}</p>
+                  <p className="texto-ficha mt-1.5 text-ink-2">{t(step.text)}</p>
                 </div>
               </div>
               {i < DISPUTE_STEPS.length - 1 && (

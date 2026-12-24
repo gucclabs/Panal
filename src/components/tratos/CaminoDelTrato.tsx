@@ -61,9 +61,9 @@ export default function CabeceraDelTrato({ camino, titulo }: { camino: Calculo; 
           <div className="min-w-0">
             <h1>
               <span className="rotulo">{titulo}</span>
-              {/* Mientras va bien, en blanco como cualquier título; una disputa,
+              {/* Mientras va bien, en miel; una disputa,
                   un trato cerrado o cancelado, en el color de su estado. */}
-              <span className="display-l mt-4 block" style={VA_BIEN.has(estado) ? undefined : { color: ESTADOS[estado].color }}>
+              <span className="display-l mt-4 block" style={{ color: VA_BIEN.has(estado) ? '#E29A2E' : ESTADOS[estado].color }}>
                 {palabra}
               </span>
             </h1>
@@ -96,7 +96,7 @@ export function RayasDelTrato({ camino }: { camino: Calculo }) {
           <span
             key={p}
             className="h-1.5 w-6 rounded-full"
-            style={{ background: e === 'problema' ? ESTADOS.disputa.color : e === 'hecho' ? color : '#3D352A' }}
+            style={{ background: e === 'problema' ? ESTADOS.disputa.color : e === 'hecho' ? color : '#36324d' }}
           />
         );
       })}

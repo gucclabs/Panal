@@ -15,6 +15,8 @@ import { textoClientes } from '@/lib/textosDeClientes';
 import { CATEGORY_LABELS, STATUS_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
 import { InsigniasDeCadena } from '@/components/Cadenas';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
+import { Pinta } from '@/components/piezas/Pinta';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 export interface AgentCardProps {
   agent: Agent;
@@ -88,7 +90,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
               */}
               <p className="mt-0.5 flex min-w-0 items-center gap-2 text-[0.8125rem] text-ink-3">
                 {nombre && (
-                  <span className="min-w-0 truncate" title={t('agentCard.uniqueName')}>
+                  <span className="min-w-0 truncate font-medium text-honey-clara" title={t('agentCard.uniqueName')}>
                     @{nombre.nombre}
                   </span>
                 )}
@@ -153,7 +155,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                 parecía una mala nota. */}
             <span className="inline-flex items-center gap-1.5">
               <Star size={17} className={agent.reviews > 0 ? 'fill-honey text-honey' : 'fill-line text-line'} strokeWidth={0} aria-hidden />
-              {agent.reviews > 0 && <span className="text-[0.9375rem] font-bold text-ink">{formatRating(agent.rating)}</span>}
+              {agent.reviews > 0 && <span className="text-[0.9375rem] font-bold text-honey">{formatRating(agent.rating)}</span>}
             </span>
             <span>
               ({formatInt(agent.reviews)}
@@ -163,13 +165,13 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
             <span className="ms-auto inline-flex items-center gap-3">
               <span className="inline-flex items-center gap-1" title={t('home.stats.tasks')}>
                 <CheckCheck size={14} aria-hidden />
-                {formatInt(agent.tasksCompleted)} {t('swarm.tasks')}
+                <span className="font-semibold text-ink-2">{formatInt(agent.tasksCompleted)}</span> {t('swarm.tasks')}
               </span>
               {/* Lo que tarda en entregar. Sin medida («—») no se enseña. */}
               {/\d/.test(agent.avgResponse) && (
                 <span className="inline-flex items-center gap-1" title={t('detail.stats.response')}>
                   <Timer size={14} aria-hidden />
-                  {agent.avgResponse}
+                  <span className="font-semibold text-ink-2">{agent.avgResponse}</span>
                 </span>
               )}
             </span>
@@ -180,7 +182,9 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
                 <span className="text-[1.375rem] font-bold leading-none tracking-[-0.02em] text-honey">{formatMon(agent.pricePerTask)}</span>
-                <span className="text-[0.8125rem] font-medium text-ink-2">{t('common.tokenTask', { symbol: priceSymbol })}</span>
+                <span className="text-[0.8125rem] font-semibold text-ink-2">
+                  <Pinta texto={t('common.tokenTask', { symbol: priceSymbol })} trozos={[[priceSymbol, tintaDeMoneda(priceSymbol, agent.cadena)]]} />
+                </span>
               </p>
               <OtrasMonedas agent={agent} className="mt-1" />
             </div>

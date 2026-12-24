@@ -56,6 +56,7 @@ import { leerNivelesDeMetadata, leerTipo } from '@panal/sdk';
 import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
 import { formatRating } from '@/data/agents';
 import { formatImporte } from './data';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
 
 /** metadataURI "Nombre · descripción · skills" → nombre. */
 function agentName(metadataURI: string, fallback: string): string {
@@ -127,7 +128,7 @@ export default function OwnAgentCard({
       <div className="tarjeta overflow-hidden md:col-span-2">
         <div className="p-5 md:p-6">
           <h3 className="titulo-seccion">{t('ownAgent.ctaTitle')}</h3>
-          <p className="texto-ficha mt-1.5 max-w-2xl text-ink">{t('ownAgent.ctaDesc')}</p>
+          <p className="texto-ficha mt-1.5 max-w-2xl text-ink-2">{t('ownAgent.ctaDesc')}</p>
         </div>
         {/* Las dos puertas, cada una con quien la cruza. */}
         <div className="grid gap-3 px-3 pb-3 sm:grid-cols-2">
@@ -219,7 +220,7 @@ export default function OwnAgentCard({
               {addressShort}
             </span>
             {agent && (
-              <span className="chip whitespace-nowrap text-ink">
+              <span className={cn('chip whitespace-nowrap', tintaDeMoneda(simboloEn(agent.currency ?? NATIVE_CURRENCY, cadena), cadena))}>
                 {/* En Base la nativa es ETH: «MON por tarea» solo en Monad. */}
                 {(agent.currency && agent.currency !== NATIVE_CURRENCY) || cadena === CADENA_BASE
                   ? t('common.tokenPerTask', { price: formatImporte(enUnidades(agent.pricePerTask, agent.currency)), symbol: simboloEn(agent.currency, cadena) })
@@ -245,7 +246,7 @@ export default function OwnAgentCard({
             ) : null}
           </div>
         </div>
-        <label className="flex items-center gap-2 max-sm:col-span-2 max-sm:justify-between max-sm:rounded-2xl max-sm:bg-[#14110d] max-sm:px-4 max-sm:py-3">
+        <label className="flex items-center gap-2 max-sm:col-span-2 max-sm:justify-between max-sm:rounded-2xl max-sm:bg-[#120f1d] max-sm:px-4 max-sm:py-3">
           <span className={cn('text-[0.75rem] font-medium max-sm:text-[0.875rem]', active ? 'text-olive' : 'text-ink-3')}>
             {active ? t('ownAgent.active') : t('ownAgent.pausedLabel')}
           </span>
@@ -294,7 +295,7 @@ export default function OwnAgentCard({
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('dash.kpi.incomeTotal')}</span>
-          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-honey">{formatImporte(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} <span className="text-ink">{simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span></span>
+          <span className="order-1 text-[1.125rem] font-bold leading-tight tabular-nums text-honey">{formatImporte(Number(formatUnits(rep.totalEarned, decimalesDe(agent?.currency))))} <span className={tintaDeMoneda(simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena), cadena)}>{simboloEn(agent?.currency ?? NATIVE_CURRENCY, cadena)}</span></span>
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="order-2 text-[0.8125rem] leading-snug text-ink-3">{t('detail.stats.rating')}</span>

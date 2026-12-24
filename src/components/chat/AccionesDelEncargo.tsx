@@ -30,6 +30,7 @@ import { hayEntrega } from '@/lib/expedientes';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { cn } from '@/lib/utils';
 import { DIBUJO_DE_ACCION } from '@/components/piezas/dibujos';
+import { Dinero } from '@/components/piezas/Pinta';
 
 type Accion = 'result' | 'approve' | 'dispute' | 'cancel' | 'autoRelease';
 
@@ -159,8 +160,10 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
               ) : (
                 <div className="flex flex-col gap-4">
                   <div className="pozo p-4 text-[0.875rem] tabular-nums text-ink-2">
-                    {t('tasks.escrowAmount')}: {formatImporte(enUnidades(tarea.amountWei, tarea.currency))}{' '}
-                    {currencySymbol(tarea.currency)}
+                    {t('tasks.escrowAmount')}:{' '}
+                    <span className="font-semibold">
+                      <Dinero cantidad={formatImporte(enUnidades(tarea.amountWei, tarea.currency))} simbolo={currencySymbol(tarea.currency)} />
+                    </span>
                   </div>
 
                   {abierta === 'approve' && (

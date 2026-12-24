@@ -88,6 +88,8 @@ import type { Perspective } from './data';
 import { formatImporte } from './data';
 import { guardarComoArchivo } from '@/lib/archivosTablon';
 import { DIBUJO_DE_ACCION } from '@/components/piezas/dibujos';
+import { tintaDeMoneda } from '@/components/piezas/tintas';
+import { Dinero } from '@/components/piezas/Pinta';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
@@ -116,7 +118,7 @@ const PESTANA =
   'group shrink-0 gap-2 rounded-full px-4 py-2 text-[0.875rem] font-semibold text-ink-2 shadow-none hover:text-ink data-[state=active]:bg-honey data-[state=active]:puesta data-[state=active]:shadow-none sm:px-5';
 /** Cuántos hay en cada pestaña. */
 const CUENTA =
-  'min-w-[1.375rem] rounded-full bg-[#463D31] px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-[#F6F2EB] group-data-[state=active]:bg-[#17130E]';
+  'min-w-[1.375rem] rounded-full bg-[#3f3a58] px-1.5 py-0.5 text-center text-[0.75rem] font-bold leading-none tabular-nums text-[#F6F2EB] group-data-[state=active]:bg-[#141120]';
 
 function EmptyTab({ title, desc, pieza }: { title: string; desc: string; pieza?: NombreDePieza }) {
   return <EmptyState title={title} description={desc} pieza={pieza} />;
@@ -687,9 +689,11 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                       <p className="nombre min-w-0 truncate">
                         {counterpartyZero ? t('tasks.unassigned') : delTablon ? t('tasks.delTablon') : nameOf(counterparty)}
                       </p>
-                      <p className="shrink-0 text-[1.1875rem] font-bold leading-none tracking-[-0.015em] text-ink">
+                      <p className="shrink-0 text-[1.1875rem] font-bold leading-none tracking-[-0.015em] text-honey">
                         {formatImporte(enUnidades(task.amountWei, task.currency))}{' '}
-                        <span className="text-[0.62em] tracking-normal text-ink-2">{simboloEn(task.currency, cadenaDeTarea(task.id))}</span>
+                        <span className={cn('text-[0.62em] tracking-normal', tintaDeMoneda(simboloEn(task.currency, cadenaDeTarea(task.id)), cadenaDeTarea(task.id)))}>
+                          {simboloEn(task.currency, cadenaDeTarea(task.id))}
+                        </span>
                       </p>
                     </div>
                     {brief ? (
@@ -865,7 +869,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           >
             {t('tasks.tabDisputed')}
             {disputed.length > 0 && (
-              <span className={cn(CUENTA, 'bg-terra text-[#17130E] group-data-[state=active]:bg-terra')}>{disputed.length}</span>
+              <span className={cn(CUENTA, 'bg-terra text-[#141120] group-data-[state=active]:bg-terra')}>{disputed.length}</span>
             )}
           </TabsTrigger>
         </TabsList>
@@ -1050,8 +1054,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                   })()}
                   <div className="pozo flex items-baseline justify-between gap-4 px-4 py-3 text-[0.875rem] text-ink-2">
                     {t('tasks.escrowAmount')}
-                    <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums text-ink">
-                      {formatImporte(enUnidades(dialog.task.amountWei, dialog.task.currency))} {simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))}
+                    <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums">
+                      <Dinero cantidad={formatImporte(enUnidades(dialog.task.amountWei, dialog.task.currency))} simbolo={simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))} cadena={cadenaDeTarea(dialog.task.id)} />
                     </span>
                   </div>
 

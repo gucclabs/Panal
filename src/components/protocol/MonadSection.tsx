@@ -59,7 +59,7 @@ export default function MonadSection() {
                 row.highlight && 'tarjeta-miel !rounded-[16px] border-b-2 !border-honey !px-4',
               )}
             >
-              <span className={cn('font-display font-bold', row.highlight ? 'text-honey text-[1.125rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
+              <span className={cn('font-display font-semibold', row.highlight ? 'text-honey text-[1.125rem]' : 'text-ink')}>{row.networkKey ? t(row.networkKey) : row.network}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{row.fee}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{finalityText(row, i18n.language)}</span>
               <span className="text-[0.9375rem] tabular-nums text-ink-2">{tpsText(row, i18n.language)}</span>

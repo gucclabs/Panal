@@ -1,6 +1,6 @@
 /**
  * Lo que comparten las secciones de la página de cik y no es un componente:
- * colores por clase, formatos de MON y de porcentajes, y la validación de lo
+ * colores por clase, el dibujo de cada paso, formatos de MON y de porcentajes, y la validación de lo
  * que se pega. Aparte de los componentes porque el refresco en caliente de Vite
  * solo funciona en archivos que exportan componentes y nada más.
  */
@@ -8,6 +8,7 @@
 import { formatEther, getAddress, isAddress, isHex, type Address, type Hex } from 'viem';
 import { CLASES } from '@/lib/cik';
 import { numero } from '@/lib/numeros';
+import type { NombreDePieza } from '@/components/piezas/Pieza';
 
 /** Pastilla de cada clase: verde ok, terracota lo malicioso, miel lo dudoso. */
 export const TONO_CLASE: Record<(typeof CLASES)[number], string> = {
@@ -15,6 +16,21 @@ export const TONO_CLASE: Record<(typeof CLASES)[number], string> = {
   drainer: 'border-terra bg-terra-soft text-terra',
   honeypot: 'border-terra bg-terra-soft text-terra',
   sospechoso: 'border-honey bg-honey-soft text-honey-deep',
+};
+
+/** El dibujo de cada fuente: el mismo aquí y en «así decide cik», antes de analizar nada. */
+export const PIEZA_DE_PASO: Record<'sonda' | 'registro' | 'modelo', NombreDePieza> = {
+  sonda: 'pago',
+  registro: 'archivo',
+  modelo: 'red',
+};
+
+/** Y el de cada veredicto. */
+export const PIEZA_DE_CLASE: Record<(typeof CLASES)[number], NombreDePieza> = {
+  ok: 'escudo',
+  drainer: 'cancelado',
+  honeypot: 'cancelado',
+  sospechoso: 'revision',
 };
 
 /** «8», «0.01», «2.75»: MON con cuatro decimales como mucho y sin ceros de cola. */

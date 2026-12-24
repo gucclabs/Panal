@@ -3,17 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { tintaDeCadena } from '@/components/piezas/tintas';
 import { truncateHash } from '@/data/events';
 
 export interface TxHashProps {
   hash: string;
   /** forzar texto truncado (por defecto trunca si > 12 chars) */
   short?: boolean;
+  /** La red de la transacción: le da el color. Sin ella, Monad. */
+  cadena?: number;
   className?: string;
 }
 
 /** Mono truncado `0x3f9a…c21e` + icono copy; copia con toast (design.md §5). */
-export default function TxHash({ hash, short = true, className }: TxHashProps) {
+export default function TxHash({ hash, short = true, cadena, className }: TxHashProps) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const label = short ? truncateHash(hash) : hash;
@@ -34,7 +37,8 @@ export default function TxHash({ hash, short = true, className }: TxHashProps) {
       type="button"
       onClick={copy}
       className={cn(
-        'group inline-flex items-center gap-1.5 font-mono text-[0.8125rem] text-ink-2 transition-colors hover:text-honey',
+        'group inline-flex items-center gap-1.5 font-mono text-[0.8125rem] transition-colors hover:text-honey',
+        tintaDeCadena(cadena),
         className,
       )}
       aria-label={t('common.copyHash', { label })}

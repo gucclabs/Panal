@@ -4,6 +4,7 @@ import Ambiente from '@/components/piezas/Ambiente';
 import { Numero } from '@/components/piezas/Celda';
 import Pieza, { type NombreDePieza } from '@/components/piezas/Pieza';
 import { cn } from '@/lib/utils';
+import Frase from '@/components/piezas/Frase';
 
 export interface ApartadoLegal {
   /** También es su ancla: `/terms#disputas`. */
@@ -53,7 +54,7 @@ function Indice({ apartados, actual }: { apartados: ApartadoLegal[]; actual?: st
             aria-current={a.id === actual ? 'true' : undefined}
             className={cn(
               'flex min-w-0 gap-2.5 rounded-xl py-1.5 pe-3 ps-4 text-[0.9375rem] font-medium leading-6 transition-colors',
-              a.id === actual ? 'renglon-elegido' : 'text-ink-2 hover:bg-[#2A251E] hover:text-ink',
+              a.id === actual ? 'renglon-elegido' : 'text-ink-2 hover:bg-[#262238] hover:text-ink',
             )}
           >
             <span className={cn('w-5 shrink-0 text-end tabular-nums', a.id !== actual && 'text-ink-3')}>{i + 1}</span>
@@ -112,7 +113,9 @@ export default function PaginaLegal({
       <div className="container-hive relative">
         <div className="alto-de-la-pieza pb-10 pt-8 md:pb-16 md:pt-16">
           <p className="rotulo">{rotulo}</p>
-          <h1 className="display-xl mt-5 max-w-[16ch]">{titulo}</h1>
+          <h1 className="display-xl mt-5 max-w-[16ch]">
+            <Frase texto={titulo} />
+          </h1>
           <p className="bajada mt-4 max-w-xl">{intro}</p>
           <p className="mt-5 text-[0.9375rem] font-medium text-ink-3">{actualizado}</p>
         </div>
@@ -145,7 +148,7 @@ export default function PaginaLegal({
                   <span className="titulo-seccion min-w-0">{a.titulo}</span>
                 </h2>
                 {a.texto.split('\n\n').map((parrafo, j) => (
-                  <p key={j} className="mt-4 max-w-[44rem] text-[1rem] leading-[1.7] text-ink">
+                  <p key={j} className="mt-4 max-w-[44rem] text-[1rem] leading-[1.7] text-ink-2">
                     {parrafo}
                   </p>
                 ))}
@@ -156,7 +159,7 @@ export default function PaginaLegal({
             <section className="tarjeta flex flex-col gap-6 p-6 sm:flex-row sm:items-center md:p-9">
               <div className="min-w-0 flex-1">
                 <h2 className="titulo-seccion">{contacto.titulo}</h2>
-                <p className="mt-2.5 max-w-[40rem] text-[1rem] leading-[1.6] text-ink">{contacto.texto}</p>
+                <p className="mt-2.5 max-w-[40rem] text-[1rem] leading-[1.6] text-ink-2">{contacto.texto}</p>
                 <a href={`mailto:${contacto.correo}`} className="btn btn-miel mt-6 max-w-full">
                   <span className="truncate">{contacto.correo}</span>
                 </a>

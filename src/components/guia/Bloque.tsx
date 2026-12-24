@@ -80,7 +80,7 @@ export default function Bloque({ codigo: plantilla, lenguaje = 'sh', className }
   };
 
   return (
-    <div dir="ltr" className={cn('min-w-0 overflow-hidden rounded-[18px] bg-[#2A251E]', className)}>
+    <div dir="ltr" className={cn('min-w-0 overflow-hidden rounded-[18px] bg-[#262238]', className)}>
       <div className="flex items-center justify-between gap-3 py-1.5 pe-1.5 ps-5">
         <span className="flex items-center gap-2 font-mono text-[0.8125rem] font-medium text-ink-2">
           <svg viewBox="0 0 40 40" className="size-3" aria-hidden>

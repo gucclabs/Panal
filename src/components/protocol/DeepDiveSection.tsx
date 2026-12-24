@@ -13,6 +13,7 @@ import { CONTRACTS } from '@/data/protocol';
 import { enSuDireccion } from '@/lib/enSuDireccion';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
+import Frase from '@/components/piezas/Frase';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -239,15 +240,17 @@ function DeepDiveBlock({ contract, reversed }: { contract: ContractInfo; reverse
           <p className="rotulo">
             {contract.name}
           </p>
-          <TxHash hash={contract.address} className="text-[0.8125rem] text-coal-mute hover:text-honey" />
+          <TxHash hash={contract.address} className="text-[0.8125rem]" />
         </div>
-        <h3 className="display-l mt-5">{t(copy.h3)}</h3>
+        <h3 className="display-l mt-5">
+          <Frase texto={t(copy.h3)} />
+        </h3>
         <p className="bajada mt-4 max-w-lg">{t(copy.text)}</p>
 
         {copy.bullets.length > 0 && (
           <ul className="mt-6 flex flex-col gap-2.5">
             {copy.bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 text-[0.9375rem] font-medium text-ink">
+              <li key={b} className="flex items-start gap-3 text-[0.9375rem] font-medium text-ink-2">
                 <Hexagon size={14} className="mt-[5px] shrink-0 fill-honey text-honey" aria-hidden />
                 {t(b)}
               </li>

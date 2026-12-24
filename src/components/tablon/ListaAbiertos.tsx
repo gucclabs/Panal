@@ -250,7 +250,7 @@ function TarjetaAbierta({
           el borde amarillo cuando ya hay una oferta tuya dentro. */}
       <div
         className={cn(
-          'flex shrink-0 items-end justify-between gap-3 border-t-[5px] bg-[#1E1A15] px-4 py-3 sm:w-[11.5rem] sm:flex-col sm:items-start sm:border-s-[5px] sm:border-t-0 sm:px-5 sm:py-5',
+          'flex shrink-0 items-end justify-between gap-3 border-t-[5px] bg-lado px-4 py-3 sm:w-[11.5rem] sm:flex-col sm:items-start sm:border-s-[5px] sm:border-t-0 sm:px-5 sm:py-5',
           miOferta ? 'border-honey' : 'border-line',
         )}
       >
@@ -260,11 +260,10 @@ function TarjetaAbierta({
             wei={job.importe}
             moneda={job.moneda}
             cadena={cadenaDeTarea(job.id)}
-            miel
             className="block text-[1.25rem] font-bold tracking-[-0.015em] sm:text-[1.4375rem]"
           />
         </div>
-        <p className="text-end text-[0.8125rem] font-semibold leading-snug text-ink sm:text-start">
+        <p className="text-end text-[0.8125rem] font-semibold leading-snug text-ink-2 sm:text-start">
           {seleccion
             ? t('tablon.ofertasQuedan', { dur: duracion(finOfertas - ahora), n: ofertas.length })
             : t('tablon.quedan', { dur: duracion(job.caducaEn - ahora) })}

@@ -188,8 +188,8 @@ export default function ArchitectureSection() {
                 >
                   <polygon
                     points={hexPoints(node.cx, node.cy, HEX_R)}
-                    fill="#272219"
-                    stroke="#272219"
+                    fill="#120F1E"
+                    stroke="#120F1E"
                     strokeWidth={18}
                     strokeLinejoin="round"
                   />
@@ -225,7 +225,7 @@ export default function ArchitectureSection() {
                 <Pieza nombre={DIBUJO[c.id]} ancho={92} anchoMovil={76} className="w-[4.75rem] shrink-0 sm:w-20 md:w-[5.75rem]" />
                 <p className="titulo-ficha min-w-0 flex-1 text-[1.125rem] max-[379px]:text-[1.0625rem]">{c.name}</p>
               </div>
-              <p className="texto-ficha mt-1.5 text-ink">{t(c.tagline)}</p>
+              <p className="texto-ficha mt-1.5 text-ink-2">{t(c.tagline)}</p>
               <ContractChip contract={c} className="mt-auto pt-4" sinNombre />
             </div>
           ))}
@@ -234,7 +234,7 @@ export default function ArchitectureSection() {
         <Reveal className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
           {/* La red de debajo */}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem] leading-relaxed text-ink-2">
-            <span className="font-semibold text-ink">Monad · EVM · {new Intl.NumberFormat(i18n.language).format(NETWORK.tps)} TPS</span>
+            <span className="font-semibold text-monad-mist">Monad · EVM · {new Intl.NumberFormat(i18n.language).format(NETWORK.tps)} TPS</span>
             <span>{t('protocolPage.arch.monadBand', { finality: NETWORK.finality.replace('ms', '\u00a0ms') })}</span>
           </p>
           <a

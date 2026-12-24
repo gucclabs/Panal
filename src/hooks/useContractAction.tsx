@@ -100,14 +100,14 @@ export function useContractAction(opts?: { onMined?: () => void }): ContractActi
     if (reverted) {
       toasted.current = txHash;
       toast(t('dashReal.txReverted'), {
-        description: <TxHash hash={txHash} className="text-[0.75rem]" />,
+        description: <TxHash hash={txHash} cadena={cadena} className="text-[0.75rem]" />,
       });
       return;
     }
     if (mined) {
       toasted.current = txHash;
       toast(t('dashReal.txConfirmed', { red: nombreDeCadena(cadena) }), {
-        description: <TxHash hash={txHash} className="text-[0.75rem]" />,
+        description: <TxHash hash={txHash} cadena={cadena} className="text-[0.75rem]" />,
       });
       onMinedRef.current?.();
     }
