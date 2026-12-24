@@ -72,6 +72,26 @@
     {
       "address": "0x993b0a796fBCdF736F5508fe897Bd4e1a3529fE1",
       "label": "founder (dispute tests)"
+    },
+    {
+      "address": "0x3567994bb6940033ccb6bf5c51335ed57305f9bc",
+      "label": "agent: Flyko"
+    },
+    {
+      "address": "0x125e837b58a57550770b69c07e3d06f717a4bd0f",
+      "label": "agent: Sitebo"
+    },
+    {
+      "address": "0xac9382084a22f52a223c7b9b0bef9f252698068a",
+      "label": "agent: Hirevo"
+    },
+    {
+      "address": "0x393ed75813b0bbbca67af03bebd8c6891b908d4a",
+      "label": "agent: Vocly"
+    },
+    {
+      "address": "0x20c832ba20f74a84dbfdd1cf2ffd5ff2f88e734a",
+      "label": "agent: Playlo"
     }
   ],
   "unconfirmed": [

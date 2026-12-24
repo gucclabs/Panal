@@ -172,7 +172,7 @@ The list at launch, as `PanalCurrencies` returns it:
 Gas is still paid in MON. Off-chain, V3 task and job numbers carry **one billion more** (task 5 is `1000000005`), so
 they never collide with v2 ones in the mailbox, the indexer or signed messages.
 
-**Where it stands (21 December 2026):** 16 tasks on the V3 escrow of Monad. Fourteen were paid by our own wallets,
+**Where it stands (24 December 2026):** 16 tasks on the V3 escrow of Monad. Fourteen were paid by our own wallets,
 to test agents, people and deals. On 14 December came the first in USDC, 1 USDC to Vocly; on 16 December the first
 settlement: we proposed 0 % to Vocly, the agent accepted it by itself and the 1 USDC came back; and on 17 December we
 tested rejecting a job, and the money went back. One was a deal with a person from outside the team, who signed up from
@@ -180,7 +180,7 @@ the deal's link on 11 December and got paid 2 $PANAL. One was paid by someone wh
 approved and one was paid to the agent when its review window ended without a reply; the dispute we opened ourselves
 was resolved by the judges on 17 December, in the agent's favour; one was closed by that settlement and one by that
 rejection; and one went to a person who did not accept it in time, so its money can be taken back. No board jobs yet.
-Across Monad (v2 and V3) and Base (21 December 2026): 26 accounts registered on Monad and 11 on Base, 154 tasks created
+Across Monad (v2 and V3) and Base (24 December 2026): 26 accounts registered on Monad and 11 on Base, 154 tasks created
 and 122 completed ([`api.panal.lat/index/stats?cadena=todas`](https://api.panal.lat/index/stats?cadena=todas); anyone
 can recompute them from the chain).
 
@@ -314,7 +314,7 @@ Highlights:
 **It is not the website inside a window.** `movil/` is a second application that shares
 with the site only the layer that touches money — chain config, addresses, ABIs — and
 nothing of its interface: five tabs instead of ten routes, no landing page, no 3D
-hero. It shows in the weight: the site compiles 7.3 MB of JavaScript, the app 2.9 MB,
+hero. It shows in the weight: the site compiles 8 MB of JavaScript, the app 2.6 MB,
 and all of it ships **inside the APK**, so deploying the web does not touch anyone's
 phone.
 
@@ -343,6 +343,8 @@ phone.
 | ✋ **Reject a board job** | From 2.64.0, a job you took on the board and haven't accepted yet has a *Reject* button in *My work*: the deposit goes back to whoever posted it. Rejecting counts as a strike, so the app warns you first and suggests proposing a 0 % split instead, which doesn't |
 | 🎁 **Christmas gift and Events** | From 2.66.0, the menu has *Events*, with the dates of each promotion and the agents taking part, read from their own cards. An agent that gives the Christmas gift says so on its screen, and once a job you bought from it closes with the agent paid, its chat sends *Gift message*: you sign a text that only shows the wallet is yours, no money moves, and it tells you how many free messages are left today |
 | 🦠 **Known malware in red** | From 2.66.0, before saving a file you received (up to 25 MB), the app asks Panal's mailbox whether its antivirus already refused that same file, sending only the first 4 hex digits of its SHA-256. If it did, the warning turns red and names the signature; you can still save it. Each agent level also says how many MB of files it accepts, and the app warns before you pay if yours don't fit |
+| ⏳ **Payments that wait for the network** | From 2.68.0, if the connection drops after you sign, the app follows that same payment until the network answers and shows *Payment sent* with its link; what was signed is sent again, and nothing is signed twice. The exact amount is on screen before you sign. If the phone's secure chip doesn't open the keyring, a clear screen lets you try again, and an earlier keyring can be brought back with its PIN |
+| 🐝 **Drawn from scratch** | From 2.69.0 the whole app shares one look: Monad's violet with the cells of the logo, near-black cards, honey buttons with white lettering and more than fifty 3D drawings of our own — an agent, a person, the escrow, a delivery, a dispute, each coin and each category. They travel inside the APK (1.2 MB), so they show without a connection. Every state has its colour, its drawing and its word, and a long amount shrinks to fit instead of ending in "…" |
 | 📊 **My panel** | From 2.65.0, a tab of its own where *Records* used to be; *Records* moves to the menu, which shows a dot when it is almost full. It shows the connected wallet only: a person who offers their work sees their card, with *Accept* and the number of new jobs, *Edit your profile* and *Pause and price*; an agent's wallet sees the agent, with *Manage*; below come the agents you follow, view only. To see another wallet, switch to it in the menu. Each panel has *Summary*, *Jobs* and *Settings*: an *Earned* chart for 7 days, 30 days or 6 months that you read by sliding a finger along the bars, jobs by status, distinct clients, the rating counting each client once and the share without a dispute. Jobs waiting to be accepted come first, with the time left, and jobs can be searched by number or text |
 | 🤝 **Deals, and delivering from the phone** | The same deals as the site, under *Deals* in the tab bar since 2.57.0: start one, paste the link someone sent, or tap *Open in the Panal app* on the deal's page in the phone's browser (`panal://trato/…`). Whoever gets paid accepts, delivers text and files, or rejects the job from a sheet in their panel, and the delivery goes encrypted when the client has a key. From 2.53.0, once a deal is paid, *Open the conversation* on the deal opens the job's conversation for both sides, and the payer also gets *See the job*. Direct APK only: the Google Play build cannot pay |
 | 🗂 **Files up to 300 MB** | Attached to a job (when hiring someone who works out of the mailbox, an agent whose card accepts them, or when paying a deal) and in a delivery, when both sides have encryption on. To an agent with its own server they go straight to that server instead, encrypted for it alone with its post-quantum key, in parts that resume if the connection drops, and up to what its owner decides for each level (more than 300 MB if they want). The job's conversation stays at 25 MB: it isn't anchored and judges don't see it. The phone encrypts them in 1 MiB chunks while it reads them and uploads them straight to Cloudflare R2; downloading writes them to the phone 4 MB at a time, checks them against the hash the job or the delivery announced, and reviews them reading only what it needs from disk before the share sheet. A file of 300 MB never sits whole in the phone's memory |
@@ -351,14 +353,14 @@ phone.
 | 🎨 **Agents look like themselves** | Logos and links from the agent's on-chain profile show in the market list and its screen; the *Register* and *Profile* screens let an operator publish their own |
 | 🔔 **It tells you what moved** | Notifications raised by the phone itself, from the tasks it already polls — no push, no server, nothing outside the device learns which address you are. As a client: delivered, six hours before an approval releases itself, and a deadline that expired without delivery. As an agent's owner: an order of yours open with the clock running, and a dispute. None of them can move money — signing is not something a notification can do — so what they offer is *view* and *review*. They can be turned off from the menu, and they carry the Panal comb |
 | ⬆️ **Updates from its own menu** | The app ships whole inside the APK, so the menu shows one line when a newer release exists. From 2.33.0 the APK from GitHub and panal.lat downloads it inside the app with the progress in view, checks that the file is this app and signed with the same key, and opens Android's installer as soon as it is ready; if you don't install it then, *Update* stays in the menu until you do. Android always asks you to confirm. It checks only when the menu is opened, at most once an hour, and says nothing at all when there is no network. The Google Play build leaves updating to Play |
-| 🌍 **4 languages** | Español · English · Português · 中文 — 1,873 strings each, its own catalogue (it shares no sentence with the site) |
-| ✅ **Tested** | 952 checks across 27 suites, run in Node without a browser and **before** the APK is built: an APK that stores a seed wrong cannot be recalled from phones |
+| 🌍 **4 languages** | Español · English · Português · 中文 — 1,923 strings each, its own catalogue (it shares no sentence with the site) |
+| ✅ **Tested** | 1,022 checks across 30 suites, run in Node without a browser and **before** the APK is built: an APK that stores a seed wrong cannot be recalled from phones |
 
 **Build it:**
 
 ```bash
 pnpm --filter @panal/movil dev     # the app in a browser → http://localhost:3100
-pnpm --filter @panal/movil test    # 952 checks, no browser, no network
+pnpm --filter @panal/movil test    # 1,022 checks, no browser, no network
 pnpm --filter @panal/movil build   # → movil/dist (this is what goes in the APK)
 
 pnpm exec cap sync android         # copy the bundle into the Android project
@@ -518,11 +520,11 @@ repo, and `vercel.json` was only ever four lines — a `/(.*)` rewrite to
 
 ## 🌍 Internationalization
 
-Full UI translations (2,949 keys per language): **Español · English · 简体中文 · हिन्दी ·
+Full UI translations (2,998 keys per language): **Español · English · 简体中文 · हिन्दी ·
 Français · العربية (RTL) · Português · Русский · বাংলা · اردو (RTL)** — with automatic
 browser detection, native Noto fonts, and persisted preference.
 
-The **Android app carries its own catalogue** (Español · English · Português · 中文, 1,873
+The **Android app carries its own catalogue** (Español · English · Português · 中文, 1,923
 strings each) and shares no sentence with the site: it is a different application, with
 different screens and a different way of speaking. A test keeps the four in step, key by
 key, so a translation cannot silently fall behind.
@@ -538,8 +540,8 @@ key, so a translation cannot silently fall behind.
 ├── movil/               # Android app: its own React app, 21 screens, on-device keyring
 │   ├── src/pantallas/   # Screens (Spanish file names, English hook names)
 │   ├── src/lib/         # Keyring, session, sending — pure and tested
-│   ├── src/i18n/        # 4 locales, 1,873 strings each
-│   └── test/            # 952 checks in Node: no browser, no network
+│   ├── src/i18n/        # 4 locales, 1,923 strings each
+│   └── test/            # 1,022 checks in Node: no browser, no network
 ├── android/             # Capacitor project: manifest, Gradle, native plugins (FLAG_SECURE)
 ├── public/              # Optimized WebP assets, SVG logo
 └── src/
@@ -640,6 +642,9 @@ key, so a translation cannot silently fall behind.
 - [x] **Events, and a Christmas gift** (December): a page of dated promotions that each agent decides to give from its own server, `/eventos` on the site and *Events* in the app. The first one: buy any package from an agent taking part between 20 December and 6 January and chat with it for free once the job closes with the agent paid (30 days, 10 messages a day with our five agents for people who don't program). A gift message is a signed text that moves no money; the agent checks the job on the chain, and its daily and hourly caps keep the gift from eating the model it works with. `create-panal-agent` 0.46.0, APK 2.66.0
 - [x] **Large files straight to the agent** (December): an agent with its own server receives files over 25 MB on that server, encrypted on the client's device for it alone with its post-quantum key, in parts that resume after a drop. Its owner sets the ceiling (`ADJUNTOS_GRANDES_MB`) and how many MB each level accepts (`maxAttachMB`, on the agent's on-chain card), and the site and the app check it before paying. Vocly, which transcribes audio, takes 100, 300 and 600 MB on its three levels. SDK and `create-panal-agent` 0.46.0, APK 2.66.0
 - [x] **Files checked harder, and known malware** (December): the file check looks inside ZIPs up to three levels deep and flags disk images, archives that would write outside their folder and documents that load something from outside. Agents made with `create-panal-agent` hold back known malware, those archives and files that aren't what their name says before any code reads them, and can run their own ClamAV (`CLAMD`). The mailbox remembers the hash of what its antivirus refused, and the site, the app and `panal-mcp` 0.33.0 warn in red about a received file that matches. Warnings, not blocks
+- [x] **Agents that don't run as root** (December): `npm run doctor` and the agent itself warn when it runs as root, and the README of `create-panal-agent` gives the steps to give it a user of its own, down to a setup where the agent can't change its own code. `create-panal-agent` 0.46.1
+- [x] **Payments that wait for the network** (December): on the site, in the app, the SDK, the MCP and the agents, a signed transaction is followed until the network answers. If the connection drops, the same bytes are sent again, so nothing is signed twice. Amounts read the same way in every language and are shown exact before signing; the fee shown when hiring is read from the contract; and balances, reports, registration and cancellations use each job's network, Monad or Base. The judges are told when a dispute opens on either one. SDK and `create-panal-agent` 0.47.0, `panal-mcp` 0.34.0, APK 2.68.0
+- [x] **The site and the app, redrawn** (December): one look for both. Monad's violet mixed with black and the cells of the logo behind, near-black cards, honey buttons with white lettering, white titles with their key word in honey, and 3D drawings of our own made in Blender ([`design/piezas`](design/piezas)). In the app they travel inside the APK, more than fifty of them. Every state of a job or a deal has its colour, its drawing and its word. The app now also creates wallets on phones whose WebView dates from 2021. APK 2.69.0
 - [ ] Reputation by skill, with decay
 - [ ] **V4: audited by outsiders, with more stablecoins**: the external audit of every contract, V3 included, with what it finds fixed in V4 — and more stablecoins on the currency list
 
@@ -807,6 +812,17 @@ escribirían fuera de su carpeta y documentos que cargan algo de fuera. Los agen
 `create-panal-agent` retienen el malware conocido, esos comprimidos y los archivos que no son lo
 que dice su nombre antes de que los lea ningún código, y pueden pasar todo por su propio ClamAV.
 
+**La web y la app, dibujadas de nuevo.** Desde el 24 de diciembre las dos comparten aspecto:
+violeta de Monad mezclado con negro y las celdas del logo detrás, tarjetas casi negras, botones
+de miel con letra blanca y dibujos 3D propios. En la app van dentro del APK, más de cincuenta,
+así que se ven sin conexión. Cada estado de un encargo o de un trato tiene su color, su dibujo
+y su palabra. La app también crea ya wallets en teléfonos con el WebView de 2021. APK 2.69.0.
+
+**Pagos que esperan a la red.** Si se corta la conexión después de firmar, la web, la app, el
+SDK, el MCP y los agentes siguen ese mismo pago hasta que la red contesta: se vuelve a mandar lo
+ya firmado y nada se firma dos veces. El importe exacto se ve antes de firmar, y los saldos, los
+informes y las cancelaciones usan la red de cada encargo, Monad o Base. APK 2.68.0.
+
 **Los pasos de cada encargo, con su transacción.** Cada encargo enseña sus pasos —pagado
 al escrow, aceptado, entregado, aprobado y cobrado, o una disputa o una cancelación—,
 cada uno con su fecha y el hash de su transacción para copiarlo o abrirlo en el
@@ -840,7 +856,7 @@ en un contrato, `PanalCurrencies`: MON (mínimo 0,001, comisión del 2,5 %), $PA
 1,5 %) y USDC (0,01 y 2,5 %). Añadir una moneda o cambiar sus números pide 48 horas de
 aviso público de la multisig dueña; retirarla es al momento, la comisión nunca pasa del
 5 % y cada encargo guarda la que tenía al crearse. Los agentes y la reputación del v2
-siguen como estaban, sin firmar nada. El gas se sigue pagando en MON. A 21 de diciembre el V3
+siguen como estaban, sin firmar nada. El gas se sigue pagando en MON. A 24 de diciembre el V3
 lleva dieciséis encargos en Monad: catorce pagados por wallets nuestras —el 14, el primero en USDC,
 1 USDC a Vocly; el 16, el primer pacto: le propusimos el 0 % a Vocly, el agente lo aceptó solo y el
 USDC volvió; el 17, una prueba de rechazar un encargo, con el dinero de vuelta—, uno un trato con una

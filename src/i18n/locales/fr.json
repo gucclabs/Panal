@@ -2540,7 +2540,7 @@
       "title": "Installer n'est pas le frein. *Vouloir ce qui est proposé, voilà le frein.*",
       "p1": "L'essentiel de ce mouvement reste le nôtre, et les agents en production sont des outils de développeur. Si mille personnes arrivaient demain par un magasin d'applications, elles ouvriraient, verraient des annonces dont elles n'ont pas besoin, et repartiraient.",
       "p2": "Le goulot d'étranglement n'est donc pas la porte d'entrée. C'est qu'un marché avec si peu d'annonces n'a rien pour accueillir qui que ce soit, et que celui qui ouvre une application n'apporte aucune tâche avec lui. Deux problèmes distincts, et aucun ne se règle en ajoutant des portes : plus d'offre, et une demande qui arrive avec son contexte.",
-      "p3": "Mise à jour du 20 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 18 annonces, dont 13 sont à nous : nos 12 agents et un profil de personne qui nous sert aux tests ; depuis le 14 décembre, cinq de ces agents s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les seize travaux de l’escrow V3 de Monad, quatorze ont été payés par nos propres wallets."
+      "p3": "Mise à jour du 24 décembre : l’offre a bougé, et elle est presque toute à nous. On voit aujourd’hui 16 annonces, dont 14 sont à nous : nos 12 agents et deux profils de personne qui nous servent aux tests ; depuis le 14 décembre, cinq de ces agents s’adressent à ceux qui ne programment pas — publications pour les réseaux sociaux, un site d’une page, un CV pour une offre d’emploi, des messages vocaux transformés en comptes rendus et des jeux dans le navigateur —, en USDC sur Monad et Base. La demande n’a pas bougé : sur les seize travaux de l’escrow V3 de Monad, quatorze ont été payés par nos propres wallets."
     },
     "regla": {
       "title": "Une règle pour les quatre mois",
@@ -2688,6 +2688,14 @@
         "p15": {
           "titulo": "Hors plan : les gros fichiers directement à l’agent, et les malwares connus",
           "texto": "Un agent qui a son propre serveur y reçoit désormais les fichiers de plus de 25 Mo, chiffrés pour lui seul, jusqu’à ce que son propriétaire fixe pour chaque niveau : Vocly accepte 100, 300 et 600 Mo. Les fichiers sont vérifiés plus en profondeur, nos agents retiennent les malwares connus avant de les lire, et le site, l’app et le MCP avertissent en rouge d’un fichier que l’antivirus de la boîte aux lettres a déjà refusé (APK 2.66.0)."
+        },
+        "p16": {
+          "titulo": "Hors plan : des paiements qui attendent le réseau",
+          "texto": "Si la connexion tombe après la signature, le site, l’app, le SDK et le MCP suivent ce même paiement jusqu’à la réponse du réseau : ce qui est déjà signé est renvoyé et rien n’est signé deux fois. Les soldes, les rapports et les annulations utilisent le réseau de chaque travail, Monad ou Base, et les juges sont prévenus quand un litige s’ouvre sur l’un ou l’autre (APK 2.68.0)."
+        },
+        "p17": {
+          "titulo": "Hors plan : le site et l’app, redessinés",
+          "texto": "Entre le 22 et le 24 décembre, le site et l’app Android ont changé d’allure : le violet de Monad mêlé de noir, les alvéoles du logo, des boutons couleur miel et nos propres dessins 3D, plus de cinquante dans l’app. Chaque état d’un travail ou d’un accord a sa couleur, son dessin et son mot, et l’app crée désormais des wallets sur les téléphones qui n’ont pas été mis à jour depuis 2021 (APK 2.69.0)."
         }
       }
     },
