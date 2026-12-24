@@ -4,7 +4,7 @@ import { BASE_ENABLED, CADENA_PRINCIPAL, CADENA_SECUNDARIA, CADENAS_DE_PANAL, ex
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
 import { Acciones, Cifra, ElegirRed, Problema } from '~/componentes/PiezasDeHoja';
-import VistoBueno, { Cargando } from '~/componentes/VistoBueno';
+import VistoBueno from '~/componentes/VistoBueno';
 import { pegar } from '~/lib/wallets';
 import { cuentaDe } from '~/lib/llavero';
 import type { Llave, WalletGuardada } from '~/lib/llavero';
@@ -21,6 +21,12 @@ import { conDecimales } from '~/lib/usarSaldos';
 import { exacto, troceada } from '~/lib/formato';
 import type { Textos } from '~/i18n/idiomas';
 import { unidadesParaEscribir } from '@/lib/importeEscrito';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import CampoImporte from '~/componentes/CampoImporte';
+import { OpcionMoneda } from '~/componentes/Opciones';
+import { Abeja } from '~/componentes/Pieza';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 /**
  * Mandar dinero desde una wallet del llavero.
@@ -205,17 +211,21 @@ export default function HojaEnviar({
     return (
       <Hoja
         abierta
-        titulo={paso === 'hecho' ? T.enviar.mandado : T.enviar.mandando}
+        pieza="avion"
+        titulo={<Frase texto={paso === 'hecho' ? T.enviar.mandado : T.enviar.mandando} />}
         onCerrar={onCerrar}
         // Con la transacción ya mandada y tardando, se puede cerrar: queda apuntada.
         bloqueada={paso === 'yendo' && !(hash && pendiente.tarda)}
       >
-        <div className="flex flex-col items-center py-6">
-          {paso === 'hecho' ? <VistoBueno /> : <Cargando tamano={64} color="#A894FF" />}
-          <p className={`max-w-full break-words text-center font-display text-[30px] font-semibold leading-tight -tracking-[0.02em] ${paso === 'hecho' ? '' : 'mt-5'}`}>
-            {exacto(chequeo.wei, decimales)} <span className="text-[17px] text-ink-2">{moneda}</span>
+        <div className="flex flex-col items-center pb-6 pt-1">
+          {paso === 'hecho' ? <VistoBueno pieza="avion" /> : <Abeja tamano={116} className="flotar my-3" />}
+          <p className="cifra max-w-full break-words text-center text-[34px] leading-tight">
+            {exacto(chequeo.wei, decimales)}{' '}
+            <span className="unidad" style={{ color: colorDeMoneda(moneda) }}>
+              {moneda}
+            </span>
           </p>
-          <p className="mt-2 text-[13px] text-ink-2">{T.enviar.a(corta(destino.trim()))}</p>
+          <p className="mt-2 font-mono text-[13px] text-ink-2">{T.enviar.a(corta(destino.trim()))}</p>
         </div>
 
         {hash && (
@@ -225,7 +235,7 @@ export default function HojaEnviar({
             rel="noreferrer"
             className="pulsable boton boton-linea boton-grande"
           >
-            <Icono nombre="fuera" tamano={16} color="#CBC6DF" />
+            <Icono nombre="fuera" tamano={16} color={COLOR.mielClara} grosor={2.2} />
             {T.comun.verEnElExplorador}
           </a>
         )}
@@ -246,14 +256,14 @@ export default function HojaEnviar({
 
   if (paso === 'confirmar') {
     return (
-      <Hoja abierta titulo={T.enviar.repasa} onCerrar={onCerrar}>
+      <Hoja abierta pieza="avion" titulo={<Frase texto={T.enviar.repasa} />} onCerrar={onCerrar}>
         {/* Sin redondear: lo que se lee aquí es exactamente lo que se firma. */}
         <Cifra importe={exacto(chequeo.wei, decimales)} simbolo={moneda}>
           <p className="mt-1 max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{T.enviar.repasaTexto}</p>
         </Cifra>
 
         <div className="tarjeta-monad mt-3 p-4">
-          <p className="text-[13px] font-semibold">{T.enviar.aEstaDireccion}</p>
+          <p className="titulo-tarjeta">{T.enviar.aEstaDireccion}</p>
           <p className="seleccionable mt-2 font-mono text-[14.5px] leading-[1.75] tracking-[0.02em]">
             {troceada(destino.trim())}
           </p>
@@ -294,36 +304,24 @@ export default function HojaEnviar({
   /* ── escribir ──────────────────────────────────────────────────────────── */
 
   return (
-    <Hoja abierta titulo={T.enviar.titulo(wallet.nombre)} onCerrar={onCerrar}>
+    <Hoja abierta pieza="avion" titulo={<Frase texto={T.enviar.titulo(wallet.nombre)} />} onCerrar={onCerrar}>
       {/* Cuánto, en grande: es lo que se viene a decidir. */}
-      <div className="campo mt-2 px-4 pb-3.5 pt-2.5">
-        <div className="flex items-center gap-3">
-          <input
-            value={importe}
-            onChange={(e) => setImporte(e.target.value)}
-            inputMode="decimal"
-            placeholder="0"
-            aria-label={T.enviar.cuanto}
-            className="min-w-0 grow bg-transparent py-1 font-display text-[36px] font-semibold -tracking-[0.03em] outline-none"
-          />
-          <button type="button" onClick={alTodo} className="pulsable boton boton-violeta boton-chico shrink-0">
+      <CampoImporte
+        valor={importe}
+        onCambiar={setImporte}
+        simbolo={moneda}
+        etiqueta={T.enviar.cuanto}
+        className="mt-1"
+        derecha={
+          <button type="button" onClick={alTodo} className="pulsable boton boton-linea boton-chico shrink-0">
             {T.enviar.todo}
           </button>
-        </div>
-        <p className="mt-0.5 text-[12.5px] text-ink-3">{T.enviar.tienes(conDecimales(saldo, decimales), moneda)}</p>
-      </div>
+        }
+        pie={T.enviar.tienes(conDecimales(saldo, decimales), moneda)}
+      />
       <div className="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label={T.enviar.cantidad}>
         {ofrecidas.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={moneda === m}
-            onClick={() => setMoneda(m)}
-            className={`pulsable tocable grow rounded-full border px-3 text-[14px] font-semibold ${moneda === m ? 'opcion-puesta' : 'opcion'}`}
-          >
-            {m}
-          </button>
+          <OpcionMoneda key={m} simbolo={m} puesta={moneda === m} onElegir={() => setMoneda(m)} className="grow" />
         ))}
       </div>
 
@@ -363,7 +361,7 @@ export default function HojaEnviar({
           juzgar: gritarle «falta la dirección» a una casilla vacía que acabas
           de abrir no ayuda a nadie. */}
       {(destino.trim() || importe.trim()) && chequeo.pega && (
-        <p className="aparecer mt-3 text-[13px] leading-[1.5] text-[#F0A081]">
+        <p className="aparecer mt-3 text-[13px] leading-[1.5] text-terra-clara">
           {chequeo.pega === 'no-hay-tanto'
             ? T.pegas['no-hay-tanto'](moneda)
             : chequeo.pega === 'deja-gas'

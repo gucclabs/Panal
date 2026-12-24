@@ -37,3 +37,45 @@ if (!Object.hasOwn) {
     writable: true,
   });
 }
+
+/**
+ * `crypto.randomUUID` — Chrome 92, julio de 2021.
+ *
+ * El llavero le pone con él un nombre interno a cada wallet. Sin él, «Crear una
+ * wallet» y «Traer la mía» acababan en «no se pudo guardar», que en un móvil
+ * viejo es no poder entrar en la app. No es una clave ni sale de una: es la
+ * etiqueta con la que se encuentra la wallet en su lista, y sale del mismo
+ * generador del sistema (UUID versión 4, RFC 9562).
+ */
+if (typeof crypto !== 'undefined' && !crypto.randomUUID) {
+  Object.defineProperty(crypto, 'randomUUID', {
+    value: (): string => {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6]! & 0x0f) | 0x40;
+      b[8] = (b[8]! & 0x3f) | 0x80;
+      const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    },
+    configurable: true,
+    writable: true,
+  });
+}
+
+/**
+ * `AbortSignal.timeout` — Chrome 103, junio de 2022.
+ *
+ * Es el «si no contesta en tantos segundos, déjalo» de casi todo lo que la app
+ * le pregunta a la red. Sin él no es que espere de más: la llamada revienta
+ * antes de salir, y el mercado se quedaba en «sin comprobar».
+ */
+if (typeof AbortSignal !== 'undefined' && !AbortSignal.timeout) {
+  Object.defineProperty(AbortSignal, 'timeout', {
+    value: (ms: number): AbortSignal => {
+      const c = new AbortController();
+      setTimeout(() => c.abort(), ms);
+      return c.signal;
+    },
+    configurable: true,
+    writable: true,
+  });
+}

@@ -26,7 +26,6 @@ import {
   type ProgresoDeArchivoGrande,
 } from '@/lib/archivosGrandes';
 import Hoja, { Boton, Nota } from '~/componentes/Hoja';
-import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
 import { Acciones, Avance, Cifra, FilaDeArchivo, Problema } from '~/componentes/PiezasDeHoja';
 import { Cargando } from '~/componentes/VistoBueno';
@@ -37,6 +36,9 @@ import { monto } from '~/lib/formato';
 import type { TareaDeAgente } from '~/lib/agentes';
 import { tostar, useAvisoDeRecibo } from '~/lib/tostada';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import { Escena } from '~/componentes/Vacio';
 
 /**
  * Un encargo para quien trabaja: leer lo que le piden, aceptarlo, entregarlo
@@ -274,9 +276,9 @@ export default function HojaEntregar({
 
   if (rechazando) {
     return (
-      <Hoja abierta titulo={E.rechazarTitulo} onCerrar={() => setRechazando(false)} bloqueada={trabajando}>
-        <div className="flex flex-col items-center gap-3 pt-3 text-center">
-          <Celda icono="vuelta" color="#E0805A" tamano={72} />
+      <Hoja abierta titulo={<Frase texto={E.rechazarTitulo} />} onCerrar={() => setRechazando(false)} bloqueada={trabajando}>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <Escena pieza="cancelado" tamano={124} />
           <p className="max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">
             {E.rechazarTexto(monto(tarea.amountWei, simbolo), simbolo)}
           </p>
@@ -304,10 +306,10 @@ export default function HojaEntregar({
   const sinAceptar = tarea.version === 'v2_5' && puede.aceptar;
 
   return (
-    <Hoja abierta titulo={E.titulo(numeroVisible(tarea.id))} onCerrar={onCerrar} bloqueada={trabajando}>
+    <Hoja abierta pieza="entrega" titulo={E.titulo(numeroVisible(tarea.id))} onCerrar={onCerrar} bloqueada={trabajando}>
       <Cifra importe={monto(tarea.amountWei, simbolo)} simbolo={simbolo}>
         <p className="flex items-center gap-1.5 text-[13px] text-ink-2">
-          <Icono nombre="reloj" tamano={14} color="#A39CBD" grosor={2} />
+          <Icono nombre="reloj" tamano={14} color={COLOR.arena2} grosor={2} />
           {E.plazo(cuando(tarea.deadline))}
         </p>
       </Cifra>
@@ -319,7 +321,7 @@ export default function HojaEntregar({
         <Nota>{E.sinBuzon}</Nota>
       ) : (
       <div className="tarjeta mt-3.5 p-4">
-        <p className="text-[14.5px] font-semibold">{E.loQueTePiden}</p>
+        <p className="titulo-tarjeta">{E.loQueTePiden}</p>
         {pedido.estado === 'leido' ? (
           pedido.texto === null ? (
             <p className="mt-2 text-[13.5px] leading-[1.5] text-ink-3">{E.nadaEnBuzon}</p>
@@ -332,7 +334,7 @@ export default function HojaEntregar({
               <AvisoDeTexto texto={stripFilesManifest(pedido.texto)} T={T} />
               {pedido.cifrado && (
                 <p className="mt-3 flex items-center gap-1.5 text-[12px] text-olive">
-                  <Icono nombre="candado" tamano={13} color="#A2B972" grosor={2} />
+                  <Icono nombre="candado" tamano={13} color={COLOR.oliva} grosor={2} />
                   {E.cifrado}
                 </p>
               )}
@@ -366,14 +368,14 @@ export default function HojaEntregar({
           )
         ) : (
           <>
-            <p className={`mt-1.5 text-[13px] leading-[1.55] ${pedido.estado === 'error' ? 'text-[#F0A081]' : 'text-ink-2'}`}>
+            <p className={`mt-1.5 text-[13px] leading-[1.55] ${pedido.estado === 'error' ? 'text-terra-clara' : 'text-ink-2'}`}>
               {pedido.estado === 'error' ? E.leerFallo : E.leerPie}
             </p>
             <button
               type="button"
               onClick={() => void leer()}
               disabled={pedido.estado === 'leyendo'}
-              className="pulsable boton boton-violeta boton-grande mt-3.5"
+              className="pulsable boton boton-miel boton-grande mt-3.5"
             >
               {pedido.estado === 'leyendo' ? <Cargando /> : <Icono nombre="candado" tamano={16} grosor={2} />}
               {pedido.estado === 'leyendo' ? E.leyendo : E.leer}
@@ -434,7 +436,7 @@ export default function HojaEntregar({
           {grandes.length > 0 && <p className="mt-2 text-[12px] leading-[1.45] text-ink-3">{T.grandes.notaEntrega}</p>}
           {adjuntos.length + grandes.length < MAX_ADJUNTOS && (
             <label className="pulsable tarjeta-hueco mt-2 flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 px-4 py-3 text-[14px] font-medium text-ink-2">
-              <Icono nombre="clip" tamano={17} color="#B7A8FC" grosor={2} />
+              <Icono nombre="clip" tamano={17} color={COLOR.miel} grosor={2} />
               {T.hilo.adjuntar}
               <input
                 type="file"
@@ -475,12 +477,7 @@ export default function HojaEntregar({
       {!sinAceptar && !(buzon && puede.entregar) && !puede.rechazar && <Nota>{E.nadaQueHacer}</Nota>}
 
       {puede.rechazar && (
-        <button
-          type="button"
-          onClick={() => setRechazando(true)}
-          disabled={trabajando}
-          className="pulsable tocable mt-3 w-full text-[14px] font-medium text-[#F0A081] disabled:opacity-50"
-        >
+        <button type="button" onClick={() => setRechazando(true)} disabled={trabajando} className="pulsable boton boton-peligro-linea mt-3.5 w-full">
           {E.rechazar}
         </button>
       )}

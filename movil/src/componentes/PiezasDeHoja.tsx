@@ -10,18 +10,28 @@ import type { ReactNode } from 'react';
 import { nombreDeCadena } from '@/contracts/config';
 import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
-import type { NombreIcono } from '~/componentes/Icono';
 import { Boton } from '~/componentes/Hoja';
+import Pieza, { Abeja, Moneda } from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
 import Segmentos from '~/componentes/Segmentos';
 import VistoBueno, { Cargando } from '~/componentes/VistoBueno';
+import { COLOR } from '~/lib/colores';
 import { vibrar } from '~/lib/tacto';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
-/** De cuánto dinero va la hoja. Arriba, grande y una sola vez. */
+/**
+ * De cuánto dinero va la hoja. Arriba, grande y una sola vez, con su moneda
+ * delante: es lo que se va a firmar, y tiene que reconocerse antes de leerlo.
+ */
 export function Cifra({ importe, simbolo, children }: { importe: string; simbolo: string; children?: ReactNode }): React.ReactElement {
   return (
-    <div className="flex flex-col items-center gap-1.5 pb-1 pt-4 text-center">
-      <p className="seleccionable max-w-full break-words font-display text-[38px] font-semibold leading-none -tracking-[0.03em]">
-        {importe} <span className="text-[19px] tracking-normal text-ink-2">{simbolo}</span>
+    <div className="flex flex-col items-center gap-1.5 pb-1 pt-1 text-center">
+      <Moneda simbolo={simbolo} tamano={88} className="posarse" />
+      <p className="seleccionable cifra max-w-full break-words text-[42px] leading-none">
+        {importe}{' '}
+        <span className="unidad" style={{ color: colorDeMoneda(simbolo) }}>
+          {simbolo}
+        </span>
       </p>
       {children}
     </div>
@@ -44,12 +54,22 @@ export function Acciones({ children, nota }: { children: ReactNode; nota?: React
   );
 }
 
-/** Ha salido bien, y se ve antes de leerlo. */
-export function Exito({ titulo, texto, children }: { titulo: ReactNode; texto?: ReactNode; children?: ReactNode }): React.ReactElement {
+/** Ha salido bien, y se ve antes de leerlo. El dibujo es el de lo que ha pasado. */
+export function Exito({
+  titulo,
+  texto,
+  pieza,
+  children,
+}: {
+  titulo: ReactNode;
+  texto?: ReactNode;
+  pieza?: NombrePieza;
+  children?: ReactNode;
+}): React.ReactElement {
   return (
     <div className="flex flex-col items-center pb-2 pt-1 text-center" role="status">
-      <VistoBueno />
-      <p className="aparecer text-pretty font-display text-[20px] font-semibold leading-tight">{titulo}</p>
+      <VistoBueno pieza={pieza} />
+      <p className="aparecer mt-1 text-pretty font-display text-[21px] font-semibold leading-tight -tracking-[0.015em]">{titulo}</p>
       {texto && <p className="aparecer mt-2 max-w-[320px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{texto}</p>}
       {children}
     </div>
@@ -60,8 +80,8 @@ export function Exito({ titulo, texto, children }: { titulo: ReactNode; texto?: 
 export function Problema({ children, className = 'mt-3.5' }: { children: ReactNode; className?: string }): React.ReactElement {
   return (
     <div role="alert" className={`tarjeta-terra sacudir flex items-start gap-2.5 px-3.5 py-3 ${className}`}>
-      <Icono nombre="info" tamano={16} color="#E0805A" grosor={2.2} className="mt-0.5 shrink-0" />
-      <div className="min-w-0 break-words text-[13px] leading-[1.5] text-[#F0A081]">{children}</div>
+      <Icono nombre="info" tamano={17} color={COLOR.terra} grosor={2.2} className="mt-0.5 shrink-0" />
+      <div className="min-w-0 break-words text-[13px] leading-[1.5] text-terra-clara">{children}</div>
     </div>
   );
 }
@@ -71,10 +91,10 @@ export function Interruptor({ encendido }: { encendido: boolean }): React.ReactE
   return (
     <span
       aria-hidden
-      className={`block h-7 w-[48px] shrink-0 rounded-full p-[3px] transition-colors duration-200 ${encendido ? 'bg-monad' : 'bg-[#3A3353]'}`}
+      className={`block h-[30px] w-[52px] shrink-0 rounded-full p-[3px] shadow-[inset_0_2px_3px_rgba(5,3,14,.35)] transition-colors duration-200 ${encendido ? 'bg-honey' : 'bg-[#41376B]'}`}
     >
       <span
-        className={`block h-[22px] w-[22px] rounded-full bg-white shadow transition-transform duration-200 ${encendido ? 'translate-x-[20px]' : ''}`}
+        className={`block h-6 w-6 rounded-full bg-white shadow-[0_2px_5px_rgba(5,3,14,.5)] transition-transform duration-200 ${encendido ? 'translate-x-[22px]' : ''}`}
       />
     </span>
   );
@@ -84,11 +104,14 @@ export function Interruptor({ encendido }: { encendido: boolean }): React.ReactE
 export function Casilla({
   puesta,
   onCambiar,
+  pieza,
   titulo,
   pie,
   disabled = false,
 }: {
   puesta: boolean;
+  /** El dibujo de lo que se enciende. */
+  pieza?: NombrePieza;
   onCambiar: (v: boolean) => void;
   titulo: ReactNode;
   pie?: ReactNode;
@@ -103,6 +126,7 @@ export function Casilla({
       onClick={() => onCambiar(!puesta)}
       className="pulsable flex min-h-[54px] w-full items-center gap-3 px-3.5 py-3 text-left disabled:opacity-50"
     >
+      {pieza && <Pieza nombre={pieza} tamano={44} className="-my-0.5 -ml-1" />}
       <span className="min-w-0 grow">
         <span className="block text-[14px] font-medium leading-[1.4]">{titulo}</span>
         {pie && <span className="mt-0.5 block text-[12px] leading-[1.45] text-ink-3">{pie}</span>}
@@ -145,8 +169,8 @@ export function Estrellas({
             width="36"
             height="36"
             viewBox="0 0 24 24"
-            fill={v <= valor ? '#E9A53A' : 'rgba(183,168,252,.06)'}
-            stroke={v <= valor ? '#E9A53A' : '#5B5478'}
+            fill={v <= valor ? COLOR.dorado : '#2A2350'}
+            stroke={v <= valor ? COLOR.dorado : '#5B4E92'}
             strokeWidth="1.5"
             strokeLinejoin="round"
             className={v <= valor ? 'brotar' : ''}
@@ -162,7 +186,7 @@ export function Estrellas({
 
 /**
  * Un archivo, elegido o por bajar: el mismo en un encargo, un trato, una
- * entrega o una prueba. Con candado y en verde si va cifrado y a trozos.
+ * entrega o una prueba. Con candado si va cifrado y a trozos.
  */
 export function FilaDeArchivo({
   nombre,
@@ -190,10 +214,9 @@ export function FilaDeArchivo({
   avance?: number | null;
   disabled?: boolean;
 }): React.ReactElement {
-  const color = grande ? '#A2B972' : '#A894FF';
   const dentro = (
     <>
-      <Celda icono={grande ? 'candado' : onPulsar ? 'bajar' : 'hoja'} color={color} tamano={34} />
+      <Celda icono={grande ? 'candado' : onPulsar ? 'bajar' : 'hoja'} tamano={36} />
       <span className="min-w-0 grow">
         <span className="block truncate text-[13.5px] font-medium">{nombre}</span>
         <span className="block text-[12px] text-ink-3">
@@ -201,7 +224,7 @@ export function FilaDeArchivo({
           {pie && <> · {pie}</>}
         </span>
       </span>
-      {bajando && <Cargando tamano={20} color={color} />}
+      {bajando && <Cargando tamano={20} color={COLOR.miel} />}
     </>
   );
   return (
@@ -226,14 +249,14 @@ export function FilaDeArchivo({
           aria-label={quitar}
           className="pulsable flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-40"
         >
-          <Icono nombre="cerrar" tamano={15} color="#CBC6DF" grosor={2} />
+          <Icono nombre="cerrar" tamano={15} color={COLOR.arena} grosor={2.2} />
         </button>
       )}
       {bajando && avance !== null && (
         <span
           aria-hidden
-          className="absolute bottom-0 left-0 h-[3px] rounded-full transition-[width] duration-300"
-          style={{ width: `${Math.floor(avance * 100)}%`, backgroundColor: color }}
+          className="absolute bottom-0 left-0 h-[3px] rounded-full bg-honey transition-[width] duration-300"
+          style={{ width: `${Math.floor(avance * 100)}%` }}
         />
       )}
     </div>
@@ -245,14 +268,14 @@ export function Avance({ parte, className = 'mt-2' }: { parte: number; className
   const pct = Math.min(100, Math.max(0, Math.floor(parte * 100)));
   return (
     <div
-      className={`h-2 overflow-hidden rounded-full bg-black/30 ${className}`}
+      className={`h-2.5 overflow-hidden rounded-full bg-[#0B0917] shadow-[inset_0_0_0_1px_rgba(183,168,252,.16)] ${className}`}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
     >
       <div
-        className="h-full rounded-full bg-gradient-to-r from-[#6A4FF0] to-[#A894FF] transition-[width] duration-500"
+        className="h-full rounded-full bg-honey shadow-[inset_0_1px_0_rgba(255,238,204,.6)] transition-[width] duration-500"
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -278,7 +301,7 @@ export function HuecoDeArchivos({
       disabled={disabled}
       className="pulsable tarjeta-hueco flex min-h-[52px] w-full items-center justify-center gap-2.5 px-4 py-3 text-[14px] font-medium text-ink-2 disabled:opacity-50"
     >
-      {cargando ? <Cargando /> : <Icono nombre="clip" tamano={17} color="#B7A8FC" grosor={2} />}
+      {cargando ? <Cargando /> : <Icono nombre="clip" tamano={18} color={COLOR.miel} grosor={2.1} />}
       {texto}
     </button>
   );
@@ -316,14 +339,14 @@ export function ElegirRed({
 
 /** Lo que hay que firmar para leer: qué es, por qué se pide y el botón. */
 export function AbrirConFirma({
-  icono,
+  pieza,
   texto,
   boton,
   cargando,
   error,
   onPulsar,
 }: {
-  icono: NombreIcono;
+  pieza: NombrePieza;
   texto: ReactNode;
   boton: string;
   cargando: boolean;
@@ -332,7 +355,7 @@ export function AbrirConFirma({
 }): React.ReactElement {
   return (
     <div className="flex flex-col items-center gap-4 pb-4 pt-5 text-center">
-      <Celda icono={icono} tamano={72} />
+      <Pieza nombre={pieza} tamano={124} className="posarse" />
       <p className="max-w-[320px] text-pretty text-[13.5px] leading-[1.6] text-ink-2">{texto}</p>
       <Boton onClick={onPulsar} disabled={cargando} cargando={cargando}>
         {boton}
@@ -342,11 +365,11 @@ export function AbrirConFirma({
   );
 }
 
-/** Cargando algo que ocupa la hoja entera. */
+/** Cargando algo que ocupa la hoja entera: la abeja, que está en ello. */
 export function Espera({ texto }: { texto: string }): React.ReactElement {
   return (
-    <div className="flex flex-col items-center gap-3.5 py-12" role="status">
-      <Cargando tamano={44} color="#A894FF" />
+    <div className="flex flex-col items-center gap-3.5 py-10" role="status">
+      <Abeja tamano={92} className="flotar" />
       <p className="text-[13.5px] text-ink-2">{texto}</p>
     </div>
   );

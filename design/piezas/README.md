@@ -17,7 +17,8 @@ changes in all of them.
 | `piezas.py` | The 31 single drawings, one function each |
 | `paisaje.py` | The two wide scenes: the market header and the end of the home page |
 | `navidad.py` | The Christmas banner on the events page |
-| `a_webp.py` | Crops the renders and writes the WebP files the site loads |
+| `app.py` | The app's drawings: the site's, in the app's light, and the ones only the app needs |
+| `a_webp.py` | Crops the renders and writes the WebP files the site and the app load |
 
 ## How to render them
 
@@ -38,12 +39,32 @@ One picture there isn't from Blender: `portada.webp` is a still of the animated
 scene at the top of the home page (`src/components/home/portada/`, in three.js).
 It takes its place where there is no 3D.
 
+## The app's edition
+
+The Android app has a violet ground, so its drawings are the same shapes in another
+light: violet from behind and dark plastics that lean that way. `EDICION=app`
+switches it on, and it needs its own render folder, because the names repeat.
+
+```bash
+export EDICION=app SALIDA=/tmp/panal-app/
+blender -b -P design/piezas/app.py -- final llave,campana      # or `todas`
+blender -b -P design/piezas/paisaje.py -- final bienvenida     # the welcome scene
+python design/piezas/a_webp.py llave campana                   # to movil/public/piezas/
+```
+
+They travel inside the APK in two sizes, `<name>.webp` (400 px) and
+`<name>-s.webp` (160 px), so weight matters: `movil/test/piezas.test.mjs` checks
+that every drawing the app names is there, that none is left over and that all
+together stay under 1.5 MB. The bee is an animated WebP made of its four wing
+positions (`abeja0` to `abeja3`).
+
 ## Adding one
 
 1. Write its function in `piezas.py` with `@pieza` on top. The function's name is
    the file's name.
 2. Render it and pass it to WebP.
-3. Add the name to `NombreDePieza` in `src/components/piezas/Pieza.tsx`.
+3. Add the name to `NombreDePieza` in `src/components/piezas/Pieza.tsx`, or to
+   `NombrePieza` in `movil/src/componentes/Pieza.tsx` for the app.
 
 Which drawing goes with each state of a job is decided in
 `src/components/piezas/dibujos.ts` and `src/lib/estados.ts`, not here.

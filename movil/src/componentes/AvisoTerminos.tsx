@@ -15,11 +15,11 @@ export default function AvisoTerminos({ texto, T, className = '' }: { texto: str
   return (
     <p className={`text-pretty text-center text-[12px] leading-[1.6] text-ink-3 ${className}`}>
       {texto}{' '}
-      <button type="button" onClick={() => abrirFuera('https://www.panal.lat/terms')} className="pulsable text-ink-2 underline underline-offset-2">
+      <button type="button" onClick={() => abrirFuera('https://www.panal.lat/terms')} className="pulsable font-medium text-honey-clara underline underline-offset-2">
         {T.menu.terminos}
       </button>
       {' · '}
-      <button type="button" onClick={() => abrirFuera('https://www.panal.lat/privacy')} className="pulsable text-ink-2 underline underline-offset-2">
+      <button type="button" onClick={() => abrirFuera('https://www.panal.lat/privacy')} className="pulsable font-medium text-honey-clara underline underline-offset-2">
         {T.menu.privacidad}
       </button>
     </p>

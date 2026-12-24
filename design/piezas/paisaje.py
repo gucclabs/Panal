@@ -2,6 +2,7 @@
 
     blender -b -P design/piezas/paisaje.py -- final cabeza   # la del mercado
     blender -b -P design/piezas/paisaje.py -- final cierre   # la del final de la portada
+    EDICION=app blender -b -P design/piezas/paisaje.py -- final bienvenida   # la de la app
 """
 import os
 import random
@@ -41,10 +42,10 @@ def pon_pieza(n, loc, giro=0, esc=0.5):
     return g
 
 def suelo():
-    return material('suelo', '#453E37', 0.5, 0, 0.3, 0.3)
+    return material('suelo', '#4A3C86' if APP else '#453E37', 0.5, 0, 0.3, 0.3)
 
 def hondo():
-    return material('hondo', '#231E1A', 0.42, 0, 0.45, 0.22)
+    return material('hondo', '#231A48' if APP else '#231E1A', 0.42, 0, 0.45, 0.22)
 
 def panal(qs, rs, fuera=lambda x, y: False, semilla=7, fijas=None, mz=1.0):
     rnd = random.Random(semilla)
@@ -90,11 +91,25 @@ def cabeza(fin):
     pon_pieza('entrega', t(2, -1), 0, 0.46)
     pon_pieza('candado', t(3, -2), 0, 0.36)
     escena(ancho=1500 if fin else 620, alto=1050 if fin else 434, muestras=36 if fin else 12, foco=60, dist=16.6, elev=31, azim=-20, mira=(0.55, 0.1, 1.05), clave=0.82)
+
+def bienvenida(fin):
+    """La primera pantalla de la app: quien encarga, quien trabaja y el dinero, guardado en medio."""
+    fij = {(0, 0): (1.35, 'am'), (-1, 0): (0.75, 'bl'), (1, -1): (0.75, 'bl'), (0, -1): (0.45, 'miel'), (-1, 1): (2.0, 'gr'), (1, 0): (2.0, 'gr'), (0, 1): (1.5, 'gr'), (-2, 0): (0.35, 'ne'), (2, -2): (0.35, 'ne'), (-2, 1): (1.0, 'miel'), (2, -1): (1.0, 'miel'), (-1, -1): (0.3, 'gr'), (1, -2): (0.3, 'gr'), (-1, 2): (1.2, 'ne'), (1, 1): (1.2, 'ne'), (0, 2): (2.2, 'miel'), (-2, 2): (1.5, 'gr'), (2, 0): (1.5, 'gr'), (0, -2): (0.25, 'ne')}
+    alt = panal(range(-2, 3), range(-3, 4), lambda x, y: not any((math.hypot(x - celda(*c)[0], y - celda(*c)[1]) < 0.1 for c in fij)), 5, fij)
+    t = lambda q, r: (*celda(q, r), alt[q, r])
+    pon_pieza('garantia', t(0, 0), 0, 0.56)
+    pon_pieza('agente', t(-1, 0), 14, 0.58)
+    pon_pieza('persona', t(1, -1), -16, 0.55)
+    pon_pieza('candado', t(-1, 1), 12, 0.42)
+    pon_pieza('pago', t(1, 0), -10, 0.42)
+    escena(ancho=1320 if fin else 560, alto=1180 if fin else 500, muestras=40 if fin else 12, foco=60, dist=16.2, elev=30, azim=0, mira=(0, -0.05, 1.0), clave=0.95)
+
+
 if __name__ == '__main__':
     modo, n = (sys.argv[-2], sys.argv[-1])
     fin = modo == 'final'
     limpia()
     t = time.time()
-    {'cierre': cierre, 'cabeza': cabeza}[n](fin)
+    {'cierre': cierre, 'cabeza': cabeza, 'bienvenida': bienvenida}[n](fin)
     saca(SALIDA + ('final-' if fin else 'borrador-') + n + '.png')
     print('HECHO', n, round(time.time() - t), 's')

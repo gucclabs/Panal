@@ -11,9 +11,11 @@
 import { useSyncExternalStore } from 'react';
 import { archivoEnRevision, esMalwareConocido, responderRevision, suscribirseARevision } from '@/lib/revisionDeArchivos';
 import { useTextos } from '~/i18n/idiomas';
-import Celda from './Celda';
 import Hoja, { Boton } from './Hoja';
 import Icono from './Icono';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import { Escena } from '~/componentes/Vacio';
 
 export default function HojaRevision(): React.ReactElement | null {
   const T = useTextos();
@@ -22,18 +24,24 @@ export default function HojaRevision(): React.ReactElement | null {
   const malware = esMalwareConocido(pendiente.revision);
 
   return (
-    <Hoja abierta titulo={malware ? T.revision.tituloMalware : T.revision.titulo} onCerrar={() => responderRevision(false)}>
-      <div className="flex flex-col items-center gap-3 pt-3 text-center">
-        <Celda icono="escudo" color={malware ? '#FF6B6B' : '#E0805A'} tamano={72} llena={malware} />
+    <Hoja abierta titulo={<Frase texto={malware ? T.revision.tituloMalware : T.revision.titulo} />} onCerrar={() => responderRevision(false)}>
+      <div className="flex flex-col items-center gap-2 text-center">
+        <Escena pieza="aviso" tamano={128} />
         <p className="max-w-[330px] text-pretty break-words text-[13.5px] leading-[1.55] text-ink-2">{T.revision.intro(pendiente.nombre)}</p>
       </div>
-      <ul className={`mt-4 flex flex-col gap-2 p-4 text-[13.5px] leading-[1.5] ${malware ? 'rounded-[18px] border border-red-500/60 bg-red-500/15' : 'tarjeta-terra'}`}>
+      {/* El malware conocido, en rojo y no en el cobre de los avisos: es lo único
+          de la app que lleva ese color. */}
+      <ul
+        className={`mt-4 flex flex-col gap-2.5 p-4 text-[13.5px] leading-[1.5] ${
+          malware ? 'tarjeta !shadow-[inset_0_0_0_1.5px_#FF6B6B]' : 'tarjeta-terra'
+        }`}
+      >
         {pendiente.revision.motivos.map((m) => (
           <li
             key={`${m.codigo}|${m.detalle ?? ''}`}
-            className={`flex items-start gap-2.5 ${m.codigo === 'malwareConocido' ? 'font-semibold text-red-300' : ''}`}
+            className={`flex items-start gap-2.5 ${m.codigo === 'malwareConocido' ? 'font-semibold text-[#FF9C9C]' : ''}`}
           >
-            <Icono nombre="info" tamano={15} color={malware ? '#FF8A8A' : '#E0805A'} grosor={2.2} className="mt-[3px] shrink-0" />
+            <Icono nombre="info" tamano={15} color={malware ? '#FF8A8A' : COLOR.terra} grosor={2.2} className="mt-[3px] shrink-0" />
             <span className="min-w-0 break-words">{T.revision.motivos[m.codigo].replace('{detalle}', m.detalle ?? '')}</span>
           </li>
         ))}

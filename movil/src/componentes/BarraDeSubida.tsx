@@ -12,6 +12,7 @@ import { minutosDe } from '@/lib/subidaDeAdjuntos';
 import { Avance } from '~/componentes/PiezasDeHoja';
 import { megasDe } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
+import Pieza from '~/componentes/Pieza';
 
 export default function BarraDeSubida({ progreso }: { progreso: ProgresoDeSubida }): React.ReactElement {
   const T = useTextos();
@@ -19,8 +20,9 @@ export default function BarraDeSubida({ progreso }: { progreso: ProgresoDeSubida
   const pct = p.total > 0 ? Math.min(100, Math.floor((p.enviados / p.total) * 100)) : 0;
   return (
     <div className="tarjeta-monad mt-3.5 p-4 text-left">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 text-[13.5px] leading-[1.5]">{T.encargar.subiendoArchivo(p.nombre, megasDe(p.enviados), megasDe(p.total), pct)}</p>
+      <div className="flex items-center gap-3">
+        <Pieza nombre="avion" tamano={46} className="-my-1.5 -ml-1" />
+        <p className="min-w-0 text-[13.5px] font-medium leading-[1.5]">{T.encargar.subiendoArchivo(p.nombre, megasDe(p.enviados), megasDe(p.total), pct)}</p>
       </div>
       <Avance parte={pct / 100} className="mt-2.5" />
       <p className="mt-2 text-[12.5px] text-ink-3 empty:hidden">

@@ -7,6 +7,9 @@ import type { Cuentas } from '~/lib/cuentas';
 import { NOMBRE_DE_RED, type Red } from '~/lib/informe';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import Columna, { Pauta } from '~/componentes/Columna';
+import { OpcionMoneda } from '~/componentes/Opciones';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 /**
  * Lo cobrado, en el panel: 7 días, 30 días o 6 meses.
@@ -55,6 +58,10 @@ export default function GraficaCobrado({
   const mayor = techoDe(barras);
   const sel = elegida !== null ? barras[elegida] : undefined;
   const simbolo = c?.moneda ?? '';
+  /** Lo que va en grande: la columna tocada o, sin tocar nada, el total. */
+  const resumen = sel ?? total;
+  /** Con treinta días cada columna mide diez píxeles: van lisas y juntas. */
+  const fina = periodo === '30d';
 
   const tocar = (e: React.PointerEvent<HTMLDivElement>): void => {
     const r = caja.current?.getBoundingClientRect();
@@ -71,9 +78,9 @@ export default function GraficaCobrado({
   return (
     <div className="tarjeta shrink-0 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-[17px] font-semibold">{T.grafica.titulo}</h2>
+        <h2 className="titulo-tarjeta">{T.grafica.titulo}</h2>
         {mayor > 0n && (
-          <p className="shrink-0 text-[12px] text-ink-3">
+          <p className="shrink-0 text-[12.5px] tabular-nums text-ink-3">
             {T.grafica.maximo(`${montoCuadro(mayor, simbolo)} ${simbolo}`)}
           </p>
         )}
@@ -87,22 +94,17 @@ export default function GraficaCobrado({
         opciones={PERIODOS_GRAFICA.map((p) => ({ valor: p, texto: nombrePeriodo(p, T) }))}
       />
       {lista.length > 1 && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label={T.grafica.titulo} className="mt-3 flex flex-wrap gap-2">
           {lista.map((x) => (
-            <button
+            <OpcionMoneda
               key={x.moneda}
-              type="button"
-              aria-pressed={x.moneda === simbolo}
-              onClick={() => {
+              simbolo={x.moneda}
+              puesta={x.moneda === simbolo}
+              onElegir={() => {
                 setMoneda(x.moneda);
                 setElegida(null);
               }}
-              className={`pulsable tocable rounded-full border px-3.5 py-1.5 text-[12.5px] ${
-                x.moneda === simbolo ? 'opcion-puesta font-semibold' : 'opcion'
-              }`}
-            >
-              {x.moneda}
-            </button>
+            />
           ))}
         </div>
       )}
@@ -116,7 +118,7 @@ export default function GraficaCobrado({
       {cargando && !cuentas ? (
         <>
           <span className="esqueleto mt-4 block h-4 w-40 rounded" />
-          <span className="esqueleto mt-3 block h-[120px] rounded-[12px]" />
+          <span className="esqueleto mt-3 block h-[142px] rounded-[12px]" />
           <span className="sr-only">{T.grafica.leyendo}</span>
         </>
       ) : error && !cuentas ? (
@@ -125,18 +127,29 @@ export default function GraficaCobrado({
         <>
           {/* Lo de la barra tocada o el total: siempre una línea, para que la
               gráfica no salte al tocar. */}
-          <div className="mt-3.5 flex min-h-[36px] items-start justify-between gap-2" aria-live="polite">
-            <p className="min-w-0 text-[14px] font-medium leading-[1.4]">
-              {sel
-                ? T.grafica.enTramo(fechaDe(sel, true), `${montoCuadro(sel.neto, simbolo)} ${simbolo}`, sel.cuantos)
-                : total.cuantos > 0
-                  ? T.grafica.total(`${montoCuadro(total.neto, simbolo)} ${simbolo}`, total.cuantos)
-                  : ultimo !== null
-                    ? T.grafica.nadaDesde(new Date(ultimo * 1000).toLocaleDateString(etiquetaIdioma(), { day: 'numeric', month: 'short', year: 'numeric' }))
-                    : T.grafica.nada}
-            </p>
+          <div className="mt-4 flex min-h-[58px] items-start justify-between gap-2" aria-live="polite">
+            {resumen.cuantos > 0 || sel ? (
+              <div className="min-w-0">
+                <p className="cifra text-[30px] leading-none">
+                  {montoCuadro(resumen.neto, simbolo)}{' '}
+                  <span className="unidad" style={{ color: colorDeMoneda(simbolo) }}>
+                    {simbolo}
+                  </span>
+                </p>
+                <p className="mt-1.5 text-[13px] text-ink-2">
+                  {sel ? `${fechaDe(sel, true)} · ` : ''}
+                  {T.informe.encargosLiquidados(resumen.cuantos)}
+                </p>
+              </div>
+            ) : (
+              <p className="min-w-0 text-[14px] font-medium leading-[1.45]">
+                {ultimo !== null
+                  ? T.grafica.nadaDesde(new Date(ultimo * 1000).toLocaleDateString(etiquetaIdioma(), { day: 'numeric', month: 'short', year: 'numeric' }))
+                  : T.grafica.nada}
+              </p>
+            )}
             {sel && (
-              <button type="button" onClick={() => setElegida(null)} className="pulsable tocable shrink-0 text-[12.5px] font-semibold text-monad-mist">
+              <button type="button" onClick={() => setElegida(null)} className="pulsable tocable shrink-0 text-[13px] font-semibold text-honey-clara">
                 {T.grafica.verTotal}
               </button>
             )}
@@ -149,7 +162,7 @@ export default function GraficaCobrado({
               // Con ratón, solo arrastrando; con el dedo, siempre que toca.
               if (e.pointerType !== 'mouse' || e.buttons === 1) tocar(e);
             }}
-            className="mt-2.5 flex h-[120px] cursor-pointer select-none items-end gap-[3px] border-b border-[rgba(183,168,252,.16)]"
+            className="relative mt-2 h-[142px] cursor-pointer select-none"
             style={{ touchAction: 'pan-y' }}
             role="img"
             aria-label={
@@ -158,27 +171,28 @@ export default function GraficaCobrado({
                 : T.grafica.nada
             }
           >
-            {barras.map((b, i) => (
-              <div key={b.clave} className="flex h-full grow basis-0 flex-col justify-end">
-                <div
-                  key={periodo}
-                  className={`crecer w-full rounded-t-[5px] transition-opacity duration-200 ${
-                    b.neto === 0n ? (elegida === i ? 'bg-ink-3' : 'bg-[#3A3353]') : 'bg-gradient-to-t from-monad to-[#B7A8FC]'
-                  } ${elegida === null || elegida === i || b.neto === 0n ? '' : 'opacity-35'}`}
-                  // Un tramo vacío es una raya de 3 px, no un hueco: un hueco
-                  // parece que falta el dato.
-                  style={{ height: b.neto > 0n ? `${Math.max(6, b.alto * 100)}%` : '3px', animationDelay: `${Math.min(i, 12) * 25}ms` }}
-                />
-              </div>
-            ))}
+            <Pauta />
+            <div className={`relative flex h-full items-end pt-[12px] ${fina ? 'gap-[3px]' : 'gap-2'}`}>
+              {barras.map((b, i) => (
+                <div key={`${periodo}-${b.clave}`} className="flex h-full grow basis-0 flex-col justify-end">
+                  <Columna
+                    alto={b.neto > 0n ? b.alto : 0}
+                    fina={fina}
+                    elegida={elegida === i}
+                    apagada={elegida !== null && elegida !== i}
+                    espera={Math.min(i, 12) * 25}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-2 flex gap-[3px]">
+          <div className={`mt-2 flex ${fina ? 'gap-[3px]' : 'gap-2'}`}>
             {barras.map((b, i) => (
               <p
                 key={b.clave}
-                className={`grow basis-0 overflow-visible whitespace-nowrap text-center text-[11px] ${
-                  elegida === i ? 'font-semibold text-monad-mist' : 'text-ink-3'
+                className={`grow basis-0 overflow-visible whitespace-nowrap text-center text-[11.5px] ${
+                  elegida === i ? 'font-semibold text-honey-clara' : 'text-ink-3'
                 }`}
               >
                 {rotulo(b, i, barras.length, periodo)}

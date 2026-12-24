@@ -6,6 +6,7 @@ import { cuantoFalta } from '~/lib/formato';
 import { esperaDelApartado, recuperarApartado } from '~/lib/llavero';
 import type { Llave, Recuperable } from '~/lib/llavero';
 import type { Textos } from '~/i18n/idiomas';
+import Frase from '~/componentes/Frase';
 
 /**
  * Meter en el llavero de ahora las wallets de uno que se apartó porque el chip
@@ -52,13 +53,13 @@ export default function HojaRecuperar({
   };
 
   return (
-    <Hoja abierta titulo={C.recuperarTitulo} onCerrar={onCerrar} bloqueada={ocupado}>
+    <Hoja abierta pieza="llave" titulo={<Frase texto={C.recuperarTitulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
       <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{C.recuperarTexto}</p>
-      <ul className="tarjeta mt-4 divide-y divide-[rgba(183,168,252,.1)] px-4">
+      <ul className="tarjeta mt-4 divide-y divide-[rgba(183,168,252,.14)] px-4">
         {apartado.wallets.map((w) => (
           <li key={w.direccion} className="flex items-center justify-between gap-3 py-3">
-            <span className="min-w-0 truncate text-[14.5px] font-semibold">{w.nombre}</span>
-            <span className="shrink-0 font-mono text-[12px] text-ink-3">
+            <span className="nombre min-w-0 truncate !text-[15px]">{w.nombre}</span>
+            <span className="shrink-0 font-mono text-[12px] text-honey-clara">
               {w.direccion.slice(0, 6)}…{w.direccion.slice(-4)}
             </span>
           </li>

@@ -6,11 +6,16 @@ import { EVENTOS, estadoDe, participantesDe, type Evento, type Participante } fr
 import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
 import { Numero } from '~/componentes/Celda';
 import Esqueletos from '~/componentes/Esqueletos';
+import Cuadro from '~/componentes/Cuadro';
 import Hexagono from '~/componentes/Hexagono';
+import Pieza from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
 import Icono from '~/componentes/Icono';
 import { useVolver } from '~/lib/volver';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
 
 /**
  * Los eventos de Panal, desde el menú: lo mismo que /eventos en la web
@@ -21,9 +26,9 @@ export default function Eventos(): React.ReactElement {
   const T = useTextos();
   return (
     <div className="flex min-h-0 grow flex-col">
-      <CabeceraInterior titulo={T.eventos.titulo} onVolver={useVolver()} />
-      <div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-5 pb-6">
-        <p className="shrink-0 text-pretty text-[13.5px] leading-[1.5] text-ink-2">{T.eventos.entradilla}</p>
+      <CabeceraInterior titulo={<Frase texto={T.eventos.titulo} />} onVolver={useVolver()} />
+      <div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-4 pb-6">
+        <p className="shrink-0 text-pretty px-1 text-[13.5px] leading-[1.5] text-ink-2">{T.eventos.entradilla}</p>
         {EVENTOS.map((e) => (
           <TarjetaDeEvento key={e.id} evento={e} T={T} />
         ))}
@@ -64,39 +69,37 @@ function TarjetaDeEvento({ evento, T }: { evento: Evento; T: Textos }): React.Re
   return (
     <section className="flex shrink-0 flex-col gap-5">
       {/* El cartel: qué es, hasta cuándo y si sigue abierto, sin leer nada más. */}
-      <div className="tarjeta-miel relative overflow-hidden p-5">
-        <Adorno />
-        <div className="relative">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold ${
-              estado === 'abierto' ? 'bg-olive/20 text-olive' : 'bg-white/10 text-ink-2'
-            }`}
-          >
-            {estado === 'abierto' && <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-olive" />}
-            {estado === 'abierto'
-              ? T.eventos.abierto(hasta)
-              : estado === 'pronto'
-                ? T.eventos.pronto(desde)
-                : estado === 'en-curso'
-                  ? T.eventos.enCurso
-                  : T.eventos.terminado}
-          </span>
-          <h2 className="mt-4 max-w-[230px] text-balance font-display text-[26px] font-semibold leading-[1.12] -tracking-[0.02em]">
-            {n.titulo}
-          </h2>
-          <p className="mt-1.5 text-[13px] font-medium text-[#F1BE68]">{T.eventos.fechas(desde, hasta)}</p>
-          <p className="mt-3 text-[13.5px] leading-[1.55] text-ink-2">{n.texto(evento.dias, evento.porDia, hasta)}</p>
-        </div>
-      </div>
+      <Cuadro tono="fucsia" pieza="regalo" lado={140} debajo={<p className="mt-3 text-[13.5px] leading-[1.55]">{n.texto(evento.dias, evento.porDia, hasta)}</p>}>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full bg-hondo px-3 py-1.5 text-[12px] font-semibold ${
+            estado === 'abierto' ? 'text-olive' : 'text-ink-2'
+          }`}
+        >
+          {estado === 'abierto' && <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-olive" />}
+          {estado === 'abierto'
+            ? T.eventos.abierto(hasta)
+            : estado === 'pronto'
+              ? T.eventos.pronto(desde)
+              : estado === 'en-curso'
+                ? T.eventos.enCurso
+                : T.eventos.terminado}
+        </span>
+        <h2 className="mt-3 text-balance font-display text-[29px] font-semibold leading-[1.08] -tracking-[0.03em] text-ink">
+          <Frase texto={n.titulo} />
+        </h2>
+        <p className="mt-2 text-[13px] font-medium text-honey-clara">{T.eventos.fechas(desde, hasta)}</p>
+      </Cuadro>
 
-      <ol className="tarjeta p-4">
+      <ol className="tarjeta divide-y divide-[rgba(183,168,252,.14)]">
         {pasos.map((p, i) => (
-          <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
-            {i < pasos.length - 1 && (
-              <span aria-hidden className="absolute bottom-0 left-[15px] top-[34px] w-[2px] rounded-full bg-monad/30" />
-            )}
-            <Numero n={i + 1} tamano={32} />
-            <span className="min-w-0 grow pt-[6px] text-[13.5px] leading-[1.5] text-ink-2">{p}</span>
+          <li key={i} className="flex items-center gap-3 p-3.5">
+            <span className="relative shrink-0">
+              <Pieza nombre={PIEZA_DEL_PASO[i]} tamano={58} />
+              <span className="absolute -bottom-1 -left-1">
+                <Numero n={i + 1} tamano={24} />
+              </span>
+            </span>
+            <span className="min-w-0 grow text-[13.5px] leading-[1.5] text-ink-2">{p}</span>
           </li>
         ))}
       </ol>
@@ -109,7 +112,10 @@ function TarjetaDeEvento({ evento, T }: { evento: Evento; T: Textos }): React.Re
               <Esqueletos cuantos={3} alto={76} />
             </div>
           ) : !lista || lista.length === 0 ? (
-            <p className="tarjeta-hueco px-4 py-5 text-center text-[13px] leading-[1.5] text-ink-2">{T.eventos.ninguno}</p>
+            <div className="tarjeta-hueco flex items-center gap-3 px-4 py-3.5 text-[13px] leading-[1.5] text-ink-2">
+              <Pieza nombre="agente" tamano={52} className="opacity-70" />
+              <p className="min-w-0 grow">{T.eventos.ninguno}</p>
+            </div>
           ) : (
             <ul className="en-cascada flex flex-col gap-2.5">
               {lista.map(({ agente }) => (
@@ -118,14 +124,15 @@ function TarjetaDeEvento({ evento, T }: { evento: Evento; T: Textos }): React.Re
                     <Hexagono
                       semilla={agente.wallet}
                       inicial={agente.name.slice(0, 1)}
-                      tamano={44}
+                      tamano={52}
                       logo={marcaDe(agente).logo}
+                      marco
                     />
                     <span className="min-w-0 grow">
-                      <span className="block truncate text-[15px] font-semibold">{agente.name}</span>
-                      <span className="mt-0.5 block text-[12.5px] text-monad-mist">{T.eventos.verPaquetes}</span>
+                      <span className="nombre block truncate">{agente.name}</span>
+                      <span className="mt-0.5 block text-[13px] font-medium text-honey-clara">{T.eventos.verPaquetes}</span>
                     </span>
-                    <Icono nombre="atras" tamano={16} color="#A39CBD" grosor={2} className="shrink-0 rotate-180" />
+                    <Icono nombre="atras" tamano={16} color={COLOR.miel} grosor={2.4} className="shrink-0 rotate-180" />
                   </Link>
                 </li>
               ))}
@@ -138,14 +145,5 @@ function TarjetaDeEvento({ evento, T }: { evento: Evento; T: Textos }): React.Re
   );
 }
 
-/** El regalo, grande y asomando por la esquina: un adorno, no un icono más. */
-function Adorno(): React.ReactElement {
-  return (
-    <span aria-hidden className="pointer-events-none absolute -right-5 -top-5 flex h-[132px] w-[132px] items-center justify-center">
-      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full">
-        <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="rgba(233,165,58,.16)" stroke="rgba(233,165,58,.35)" strokeWidth=".6" />
-      </svg>
-      <Icono nombre="regalo" tamano={50} color="#E9A53A" grosor={1.6} />
-    </span>
-  );
-}
+/** Lo que se hace en cada paso: elegir, pagar y escribir. */
+const PIEZA_DEL_PASO: NombrePieza[] = ['mercado', 'garantia', 'chat'];

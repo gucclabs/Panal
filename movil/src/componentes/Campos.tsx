@@ -8,8 +8,9 @@
 
 import { useId } from 'react';
 import type { ReactNode } from 'react';
-import Segmentos from '~/componentes/Segmentos';
 import LecturaDeImporte from '@/components/LecturaDeImporte';
+import { OpcionMoneda } from '~/componentes/Opciones';
+import CampoImporte from '~/componentes/CampoImporte';
 
 export function CampoTexto({
   etiqueta,
@@ -59,12 +60,12 @@ export function CampoTexto({
         maxLength={largo}
         spellCheck={false}
         autoCapitalize="none"
-        className={`campo w-full px-3.5 py-3 text-ink ${mono ? 'font-mono text-[14px] placeholder:font-sans' : 'text-[15px]'} ${
+        className={`campo w-full px-4 py-3 text-ink ${mono ? 'font-mono text-[14px] placeholder:font-sans' : 'text-[15px]'} ${
           fallo ? '!border-terra' : ''
         }`}
       />
       {(fallo || pie) && (
-        <p id={`${id}-pie`} className={`mt-1.5 text-[12px] leading-[1.45] ${fallo ? 'text-[#F0A081]' : 'text-ink-3'}`}>
+        <p id={`${id}-pie`} className={`mt-1.5 text-[12px] leading-[1.45] ${fallo ? 'text-terra-clara' : 'text-ink-3'}`}>
           {fallo || pie}
         </p>
       )}
@@ -95,34 +96,19 @@ export function CampoPrecio<M extends string>({
   const id = useId();
   return (
     <div className={`shrink-0 ${className}`}>
-      <div className={`campo px-4 pb-3 pt-3.5 ${fallo ? '!border-terra' : ''}`}>
-        <label htmlFor={id} className="sr-only">
-          {etiqueta}
-        </label>
-        <span className="flex items-baseline gap-2">
-          <input
-            id={id}
-            value={valor}
-            onChange={(e) => onCambio(e.target.value)}
-            inputMode="decimal"
-            placeholder="0"
-            aria-invalid={!!fallo}
-            className="min-w-0 grow bg-transparent font-display text-[34px] font-semibold leading-tight -tracking-[0.03em] text-ink outline-none"
-          />
-          <span className="shrink-0 font-display text-[17px] font-semibold text-ink-2">{moneda}</span>
-        </span>
-        {monedas.length > 1 && (
-          <Segmentos
-            etiqueta={etiqueta}
-            valor={moneda}
-            onElegir={onMoneda}
-            opciones={monedas.map((m) => ({ valor: m, texto: m }))}
-            className="mt-3"
-          />
-        )}
-      </div>
+      <label htmlFor={id} className="sr-only">
+        {etiqueta}
+      </label>
+      <CampoImporte id={id} valor={valor} onCambiar={onCambio} simbolo={moneda} fallo={!!fallo} />
+      {monedas.length > 1 && (
+        <div role="radiogroup" aria-label={etiqueta} className="mt-2.5 flex flex-wrap gap-2">
+          {monedas.map((m) => (
+            <OpcionMoneda key={m} simbolo={m} puesta={moneda === m} onElegir={() => onMoneda(m)} />
+          ))}
+        </div>
+      )}
       {fallo ? (
-        <p className="mt-1.5 text-[12px] leading-[1.45] text-[#F0A081]">{fallo}</p>
+        <p className="mt-1.5 text-[12px] leading-[1.45] text-terra-clara">{fallo}</p>
       ) : (
         <LecturaDeImporte texto={valor} simbolo={moneda} className="mt-1.5 px-1 text-[12.5px] tabular-nums text-ink-3" />
       )}

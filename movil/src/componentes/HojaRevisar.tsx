@@ -14,7 +14,6 @@ import { clavePublicaDe } from '@/lib/cifrado';
 import type { EncargoEnHilo } from '@/lib/conversaciones';
 import { hayEntrega } from '@/lib/expedientes';
 import { getTaskSobre } from '@/lib/taskBriefs';
-import Celda from '~/componentes/Celda';
 import PropuestaDePacto from '~/componentes/PropuestaDePacto';
 import { permitirSoltar } from '~/lib/signingPolicy';
 import Icono from '~/componentes/Icono';
@@ -25,6 +24,11 @@ import { AUTO_RELEASE_MS, monto, restante } from '~/lib/formato';
 import { useAhora } from '@/hooks/useAhora';
 import { useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import Recado from '~/componentes/Recado';
+import { Escena } from '~/componentes/Vacio';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 
 /**
@@ -178,7 +182,7 @@ export default function HojaRevisar({
 
   if (disputando && recibo.isSuccess && conBuzon) {
     return (
-      <Hoja abierta titulo={T.revisar.disputaTitulo} onCerrar={onHecho} bloqueada={acceso === null}>
+      <Hoja abierta pieza="disputa" titulo={<Frase texto={T.revisar.disputaTitulo} />} onCerrar={onHecho} bloqueada={acceso === null}>
         {acceso === null ? <Espera texto={T.revisar.dandoAcceso} /> : <Nota>{acceso}</Nota>}
         {acceso !== null && (
           <Acciones>
@@ -195,12 +199,12 @@ export default function HojaRevisar({
     return (
       <Hoja
         abierta
-        titulo={T.revisar.disputaTitulo}
+        titulo={<Frase texto={T.revisar.disputaTitulo} />}
         onCerrar={() => setDisputando(false)}
         bloqueada={trabajando}
       >
-        <div className="flex flex-col items-center gap-3 pt-3 text-center">
-          <Celda icono="balanza" color="#E0805A" tamano={72} />
+        <div className="flex flex-col items-center gap-2 text-center">
+          <Escena pieza="disputa" tamano={124} />
           <p className="max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">
             {T.revisar.disputaTexto(monto(encargo.importe, encargo.simbolo), encargo.simbolo)}
           </p>
@@ -212,11 +216,11 @@ export default function HojaRevisar({
             guardarlo en otro sitio sería inventar infraestructura. El árbitro
             ya puede ver lo que hace falta para juzgar. */}
         <div className="tarjeta mt-4 px-4 py-3.5">
-          <p className="text-[14px] font-semibold">{T.revisar.loQueVeraQuienDecide}</p>
+          <p className="titulo-tarjeta">{T.revisar.loQueVeraQuienDecide}</p>
           <ul className="mt-2.5 flex flex-col gap-2.5 text-[13.5px] leading-[1.45] text-ink-2">
             {[T.revisar.pruebaBrief, T.revisar.pruebaEntrega, ...(esPersona ? [] : [T.revisar.pruebaHilo])].map((t) => (
               <li key={t} className="flex items-start gap-2.5">
-                <Icono nombre="check" tamano={15} color="#A894FF" grosor={2.4} className="mt-[2px] shrink-0" />
+                <Icono nombre="check" tamano={15} color={COLOR.miel} grosor={2.4} className="mt-[2px] shrink-0" />
                 {t}
               </li>
             ))}
@@ -247,31 +251,28 @@ export default function HojaRevisar({
   }
 
   return (
-    <Hoja abierta titulo={T.revisar.titulo} onCerrar={onCerrar} bloqueada={trabajando}>
+    <Hoja abierta pieza="revision" titulo={<Frase texto={T.revisar.titulo} />} onCerrar={onCerrar} bloqueada={trabajando}>
       <Cifra importe={monto(encargo.importe, encargo.simbolo)} simbolo={encargo.simbolo}>
         <Dolares wei={BigInt(encargo.importe)} simbolo={encargo.simbolo} />
       </Cifra>
 
       <div className="tarjeta mt-3 px-4 pb-4 pt-4 text-center">
-        <p className="text-[14.5px] font-semibold">{T.revisar.tuValoracion}</p>
+        <p className="titulo-tarjeta">{T.revisar.tuValoracion}</p>
         <Estrellas valor={estrellas} onElegir={setEstrellas} etiqueta={T.revisar.estrellas} disabled={trabajando} />
         <p className={`text-[13.5px] ${estrellas > 0 ? 'font-medium' : 'text-ink-3'}`}>{T.revisar.leyendas[estrellas]}</p>
         <p className="mt-1.5 text-[12px] leading-[1.45] text-ink-3">{T.revisar.quedaEnElRegistro}</p>
       </div>
 
       {encargo.entregado && (
-        <div className="tarjeta-miel mt-3.5 flex items-start gap-2.5 px-3.5 py-3">
-          <Icono nombre="reloj" tamano={17} color="#E9A53A" grosor={2} className="mt-0.5 shrink-0" />
-          <p className="text-[13px] leading-[1.5] text-[#F1BE68]">
-            {version === 'v2_5' ? T.revisar.sePagaSinTi : T.revisar.seApruebaSolo}{' '}
-            <strong className="font-semibold text-ink">{restante(encargo.entregado, ahoraS * 1000, revisionMs)}</strong>
-            {version === 'v2_5' ? T.revisar.sinNota : T.revisar.conCinco}
-          </p>
-        </div>
+        <Recado pieza="plazo" tono="miel" className="mt-3.5">
+          {version === 'v2_5' ? T.revisar.sePagaSinTi : T.revisar.seApruebaSolo}{' '}
+          <strong className="font-semibold text-honey">{restante(encargo.entregado, ahoraS * 1000, revisionMs)}</strong>
+          {version === 'v2_5' ? T.revisar.sinNota : T.revisar.conCinco}
+        </Recado>
       )}
 
       <div className="tarjeta mt-3.5 px-4 py-3.5">
-        <p className="text-[13px] font-semibold">{T.revisar.loQuePediste}</p>
+        <p className="titulo-tarjeta">{T.revisar.loQuePediste}</p>
         <p className="seleccionable mt-1.5 break-words text-[13.5px] leading-[1.55] text-ink-2">
           {encargo.brief ?? T.revisar.briefPerdido}
         </p>
@@ -282,7 +283,10 @@ export default function HojaRevisar({
           etiqueta={T.revisar.alAgente}
           valor={
             <span className="text-right">
-              {monto(alAgente, encargo.simbolo)} {encargo.simbolo}
+              <span className="cifra">{monto(alAgente, encargo.simbolo)}</span>{' '}
+              <span className="unidad" style={{ color: colorDeMoneda(encargo.simbolo) }}>
+                {encargo.simbolo}
+              </span>
               <Dolares wei={alAgente} simbolo={encargo.simbolo} className="block" />
             </span>
           }
@@ -300,9 +304,9 @@ export default function HojaRevisar({
           type="button"
           onClick={() => setDisputando(true)}
           disabled={trabajando}
-          className="pulsable tocable mt-2 flex w-full items-center justify-center gap-2 text-[14px] font-medium text-[#F0A081]"
+          className="pulsable boton boton-peligro-linea mt-3.5 w-full"
         >
-          <Icono nombre="balanza" tamano={16} color="#E0805A" grosor={2} />
+          <Icono nombre="balanza" tamano={16} color={COLOR.terra} grosor={2} />
           {T.revisar.algoNoCuadra}
         </button>
       )}

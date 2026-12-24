@@ -6,8 +6,10 @@
  * movía el título unos píxeles, y eso se nota aunque no se sepa decir qué es.
  */
 import type { ReactNode } from 'react';
+import Frase from '~/componentes/Frase';
 import Icono from '~/componentes/Icono';
 import { useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
 
 /** La de una pestaña: el título grande y, a la derecha, lo que se puede hacer. */
 export function CabeceraPestana({
@@ -15,6 +17,7 @@ export function CabeceraPestana({
   sub,
   children,
 }: {
+  /** Con la palabra que va en miel entre asteriscos (`Frase`). */
   titulo: string;
   sub?: ReactNode;
   children?: ReactNode;
@@ -22,10 +25,12 @@ export function CabeceraPestana({
   return (
     <header className="relative shrink-0 px-5 pb-4 pt-5">
       <div className="flex min-h-[44px] items-center justify-between gap-3">
-        <h1 className="titulo-pantalla min-w-0">{titulo}</h1>
+        <h1 className="titulo-pantalla min-w-0">
+          <Frase texto={titulo} />
+        </h1>
         {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
       </div>
-      {sub && <p className="mt-1.5 max-w-[330px] text-pretty text-[13px] leading-[1.5] text-ink-2">{sub}</p>}
+      {sub && <p className="mt-1.5 max-w-[330px] text-pretty text-[13.5px] leading-[1.5] text-ink-2">{sub}</p>}
     </header>
   );
 }
@@ -39,6 +44,7 @@ export function CabeceraInterior({
   avatar,
   children,
 }: {
+  /** Si es un texto de la casa, dentro de un `Frase`. El nombre de un agente va tal cual. */
   titulo?: ReactNode;
   sub?: ReactNode;
   onVolver: () => void;
@@ -49,16 +55,23 @@ export function CabeceraInterior({
 }): React.ReactElement {
   const T = useTextos();
   return (
-    <header className="relative flex shrink-0 items-center gap-3 px-4 pb-3 pt-3.5">
+    <header className="relative flex shrink-0 items-center gap-2.5 px-4 pb-3 pt-3.5">
       <button type="button" onClick={onVolver} aria-label={volver ?? T.comun.atras} className="pulsable redondo">
-        <Icono nombre="atras" tamano={19} color="#F2EFFA" grosor={2.1} className="-ml-0.5" />
+        <Icono nombre="atras" tamano={19} color={COLOR.tinta} grosor={2.4} className="-ml-0.5" />
       </button>
       {avatar}
       <div className="min-w-0 grow">
         {titulo && (
-          <h1 className="truncate font-display text-[20px] font-semibold leading-tight -tracking-[0.015em]">{titulo}</h1>
+          // Un nombre se corta con puntos; un título de la app, nunca: pasa a dos líneas.
+          <h1
+            className={`font-display text-[clamp(17px,5.4vw,21px)] font-semibold -tracking-[0.02em] ${
+              typeof titulo === 'string' ? 'truncate leading-[1.25]' : 'leading-[1.15] [overflow-wrap:break-word]'
+            }`}
+          >
+            {titulo}
+          </h1>
         )}
-        {sub && <p className="mt-0.5 truncate text-[12px] text-ink-3">{sub}</p>}
+        {sub && <p className="mt-0.5 truncate text-[12px] -tracking-[0.005em] text-ink-3">{sub}</p>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </header>
@@ -82,7 +95,7 @@ export function Apartado({
       <h2 className="rotulo min-w-0">
         <span className="min-w-0">
           {titulo}
-          {detalle && <span className="font-normal normal-case tracking-normal"> · {detalle}</span>}
+          {detalle && <span className="font-medium normal-case tracking-normal text-ink-3"> · {detalle}</span>}
         </span>
       </h2>
       {children}

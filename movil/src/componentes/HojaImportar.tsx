@@ -7,6 +7,8 @@ import type { Llave, WalletGuardada } from '~/lib/llavero';
 import { claseDeSecreto } from '~/lib/envio';
 import { useSinCapturas } from '~/lib/pantalla';
 import type { Textos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
 
 /**
  * Traer al llavero una wallet que ya existe.
@@ -61,7 +63,7 @@ export default function HojaImportar({
   };
 
   return (
-    <Hoja abierta titulo={T.importar.titulo} onCerrar={onCerrar} bloqueada={ocupado}>
+    <Hoja abierta pieza="llave" titulo={<Frase texto={T.importar.titulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
       <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{T.importar.texto}</p>
 
       <label className="etiqueta mt-5">
@@ -82,7 +84,7 @@ export default function HojaImportar({
       />
       {clase && (
         <p className="aparecer mt-2 flex items-center gap-1.5 text-[12.5px] text-olive">
-          <Icono nombre="check" tamano={14} color="#A2B972" grosor={2.4} />
+          <Icono nombre="check" tamano={14} color={COLOR.oliva} grosor={2.4} />
           {clase === 'clave' ? T.importar.pareceClave : T.importar.parecenPalabras}
         </p>
       )}

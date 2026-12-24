@@ -1,17 +1,27 @@
 /**
  * El camino de un trato en cinco pasos, arriba de su pantalla: propuesta →
- * acordado → pagado → entregado → cobrado. Lo hecho va en violeta (en verde si
- * terminó), el paso en el que está late, y lo que se salió del camino
+ * acordado → pagado → entregado → cobrado. Lo hecho lleva su dibujo, el paso en
+ * el que está late, y lo que se salió del camino
  * (cancelado, disputa, dinero devuelto…) se dice debajo con su color.
  *
  * El cálculo es el de la web (`caminoDelTrato`): las dos pintan lo mismo.
  */
-import { PASOS_DEL_TRATO, type CaminoDelTrato as Camino } from '@/lib/caminoDelTrato';
+import { PASOS_DEL_TRATO, type CaminoDelTrato as Camino, type PasoDelTrato } from '@/lib/caminoDelTrato';
 import CaminoPanal from '~/componentes/CaminoPanal';
 import { ESTADOS } from '~/lib/estados';
 import { estadoDelTrato } from '~/lib/estadoDelTrato';
 import Sello from '~/componentes/Sello';
 import type { Textos } from '~/i18n/idiomas';
+import type { NombrePieza } from '~/componentes/Pieza';
+
+/** El dibujo de cada paso. */
+const DIBUJO: Record<PasoDelTrato, NombrePieza> = {
+  propuesto: 'avion',
+  acordado: 'trato',
+  pagado: 'garantia',
+  entregado: 'entrega',
+  cobrado: 'pago',
+};
 
 export default function CaminoDelTrato({ camino, T }: { camino: Camino; T: Textos }): React.ReactElement {
   const { hechos, siguiente, desvio } = camino;
@@ -26,13 +36,7 @@ export default function CaminoDelTrato({ camino, T }: { camino: Camino; T: Texto
         ? T.trato.camino.siguiente[siguiente]
         : null;
   const tonoNota =
-    desvio === 'disputa' || desvio === 'devuelto'
-      ? 'text-terra'
-      : terminado
-        ? 'text-olive'
-        : desvio
-          ? 'text-ink-2'
-          : 'text-ink';
+    desvio === 'disputa' || desvio === 'devuelto' ? 'text-terra' : terminado ? 'text-olive' : desvio ? 'text-ink-2' : 'text-honey-clara';
 
   return (
     <section className="tarjeta shrink-0 px-2.5 pb-4 pt-4" aria-label={T.trato.camino.titulo}>
@@ -41,6 +45,7 @@ export default function CaminoDelTrato({ camino, T }: { camino: Camino; T: Texto
         color={color}
         pasos={PASOS_DEL_TRATO.map((paso, i) => ({
           clave: paso,
+          pieza: DIBUJO[paso],
           texto: T.trato.camino.pasos[paso],
           estado:
             desvio === 'disputa' && i === hechos - 1
@@ -52,7 +57,7 @@ export default function CaminoDelTrato({ camino, T }: { camino: Camino; T: Texto
                   : 'falta',
         }))}
       />
-      {nota && <p className={`mt-3.5 px-2 text-center text-[13px] font-medium leading-[1.5] ${tonoNota}`}>{nota}</p>}
+      {nota && <p className={`mt-3 px-2 text-center text-[13.5px] font-semibold leading-[1.45] ${tonoNota}`}>{nota}</p>}
     </section>
   );
 }

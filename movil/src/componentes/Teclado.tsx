@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Icono from '~/componentes/Icono';
 import { useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import { HEX } from '~/componentes/Celda';
+import Frase from '~/componentes/Frase';
+import Pieza from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
 
 /**
  * El teclado del PIN.
@@ -18,13 +23,6 @@ import { useTextos } from '~/i18n/idiomas';
  */
 export const LARGO_PIN = 6;
 
-/**
- * El lado de cada tecla. Crece con la pantalla y para en 70 px: en un teléfono
- * bajo (640 px) con teclas fijas de 64 el teclado no cabía con el título y el
- * aviso, y en uno alto, de 58 se veía como un teclado de calculadora.
- */
-const TECLA = 'h-[clamp(54px,8.8dvh,70px)] w-[clamp(54px,8.8dvh,70px)]';
-
 export default function Teclado({
   titulo,
   explicacion,
@@ -32,7 +30,9 @@ export default function Teclado({
   error,
   ocupado,
   huella,
+  pieza = 'candado',
 }: {
+  /** Con la palabra que va en miel entre asteriscos (`Frase`). */
   titulo: string;
   explicacion: string;
   onCompleto: (pin: string) => void;
@@ -41,6 +41,8 @@ export default function Teclado({
   ocupado?: boolean;
   /** La tecla de la huella, si está activada en este teléfono. */
   huella?: { onPulsar: () => void; etiqueta: string } | null;
+  /** El dibujo de arriba: el candado, salvo que se esté poniendo otra cosa. */
+  pieza?: NombrePieza;
 }): React.ReactElement {
   const [pin, setPin] = useState('');
   const T = useTextos();
@@ -83,46 +85,54 @@ export default function Teclado({
   const digitos = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   return (
-    <div className="flex min-h-0 grow flex-col items-center justify-center px-7 pb-6">
-      <Sello ocupado={!!ocupado} />
+    <div className="flex min-h-0 grow flex-col items-center overflow-y-auto px-7 pb-[clamp(6px,2.5vh,24px)] pt-2">
+      <div className="my-auto flex w-full flex-col items-center">
+      <span className="relative flex shrink-0 items-center justify-center">
+        <span aria-hidden className="absolute h-[clamp(130px,30vh,270px)] w-[clamp(130px,30vh,270px)] rounded-full bg-[radial-gradient(circle,rgba(142,107,255,.5),rgba(106,79,240,.16)_52%,transparent_70%)]" />
+        <Pieza
+          nombre={pieza}
+          tamano={148}
+          medida="clamp(68px, 17.5vh, 148px)"
+          className={`relative drop-shadow-[0_16px_16px_rgba(5,3,14,.45)] ${ocupado ? 'animate-pulse' : 'flotar'}`}
+        />
+      </span>
 
-      <h1 className="mt-5 text-center font-display text-[25px] font-semibold leading-tight -tracking-[0.02em]">
-        {titulo}
+      <h1 className="relative mt-[clamp(4px,1.4vh,14px)] text-center font-display text-[27px] font-semibold leading-tight -tracking-[0.02em]">
+        <Frase texto={titulo} />
       </h1>
-      <p className="mt-2 max-w-[300px] text-pretty text-center text-[13.5px] leading-[1.55] text-ink-2">
+      <p className="relative mt-1.5 max-w-[300px] text-pretty text-center text-[13.5px] leading-[1.5] text-ink-2">
         {explicacion}
       </p>
 
       <div
         key={sacudida}
-        className={`mt-6 flex h-4 items-center gap-3.5 ${sacudida > 0 && error ? 'sacudir' : ''}`}
+        className={`relative mt-[clamp(12px,2.6vh,24px)] flex h-[20px] items-center gap-3 ${sacudida > 0 && error ? 'sacudir' : ''}`}
       >
         {Array.from({ length: LARGO_PIN }, (_, i) => {
           // Con `ocupado` van todos llenos: el PIN ya se mandó y se está
           // derivando la clave, así que vaciarlos parecería que se ha borrado.
           const lleno = ocupado || i < pin.length;
           return (
-            <span
-              key={i}
-              className={`h-3 w-3 rounded-full border transition-all duration-150 ${
-                error && !lleno
-                  ? 'border-terra bg-transparent'
-                  : lleno
-                    ? 'scale-110 border-honey bg-honey shadow-[0_0_10px_rgba(226,154,46,.55)]'
-                    : 'border-[#5B5478] bg-transparent'
-              }`}
-            />
+            <svg key={i} viewBox="0 0 40 40" className={`h-5 w-5 ${lleno ? 'brotar' : ''}`} aria-hidden>
+              <polygon
+                points={HEX}
+                fill={lleno ? COLOR.miel : '#17112E'}
+                stroke={error && !lleno ? COLOR.terra : lleno ? '#F6C26A' : '#6D5CB8'}
+                strokeWidth="3.4"
+                strokeLinejoin="round"
+              />
+            </svg>
           );
         })}
       </div>
 
       {/* El hueco se reserva siempre: sin esto el teclado da un salto cada vez
           que aparece o desaparece el aviso. */}
-      <p role="alert" className="mt-3 min-h-[19px] max-w-[300px] text-center text-[13px] font-medium leading-[1.4] text-[#F0A081]">
+      <p role="alert" className="mt-2.5 min-h-[19px] max-w-[300px] text-center text-[13px] font-medium leading-[1.4] text-terra-clara">
         {error ?? ''}
       </p>
 
-      <div className="mt-3 grid grid-cols-3 gap-x-[clamp(16px,6vw,28px)] gap-y-[clamp(8px,1.5dvh,14px)]">
+      <div className="mt-2 grid grid-cols-3 gap-x-[clamp(10px,4.4vw,20px)] gap-y-[clamp(5px,1vh,10px)]">
         {digitos.map((d) => (
           <Tecla key={d} digito={d} onPulsar={() => teclear(d)} ocupado={ocupado} />
         ))}
@@ -133,9 +143,9 @@ export default function Teclado({
             disabled={ocupado}
             onClick={huella.onPulsar}
             aria-label={huella.etiqueta}
-            className={`pulsable flex ${TECLA} items-center justify-center rounded-full disabled:opacity-40`}
+            className="pulsable tecla !bg-none"
           >
-            <Icono nombre="huella" tamano={32} color="#B7A8FC" grosor={1.7} />
+            <Pieza nombre="huella" tamano={52} />
           </button>
         ) : (
           <span />
@@ -148,13 +158,14 @@ export default function Teclado({
           disabled={ocupado || pin.length === 0}
           onClick={() => setPin(pin.slice(0, -1))}
           aria-label={T.comun.borrar}
-          className={`pulsable flex ${TECLA} items-center justify-center rounded-full disabled:opacity-30`}
+          className="pulsable tecla !bg-none"
         >
-          <Icono nombre="borrar" tamano={26} color="#A39CBD" grosor={1.7} />
+          <Icono nombre="borrar" tamano={28} color={COLOR.mielClara} grosor={1.9} />
         </button>
       </div>
 
-      <p role="status" className="mt-4 h-5 text-[13px] text-ink-2">{ocupado ? T.comun.abriendo : ''}</p>
+      <p role="status" className="mt-2.5 h-5 text-[13px] text-ink-2">{ocupado ? T.comun.abriendo : ''}</p>
+      </div>
     </div>
   );
 }
@@ -169,50 +180,8 @@ function Tecla({
   ocupado?: boolean;
 }): React.ReactElement {
   return (
-    <button
-      type="button"
-      disabled={ocupado}
-      onClick={onPulsar}
-      className={`pulsable flex ${TECLA} items-center justify-center rounded-full border border-[rgba(183,168,252,.14)] bg-[rgba(183,168,252,.07)] font-display text-[27px] font-medium text-ink transition-colors active:border-monad active:bg-monad/30 disabled:opacity-40`}
-    >
+    <button type="button" disabled={ocupado} onClick={onPulsar} className="pulsable tecla">
       {digito}
     </button>
-  );
-}
-
-/**
- * El sello de arriba: el hexágono de la marca, en miel, con el candado.
- *
- * Relleno y con un halo, no un contorno: es lo primero que se ve cada vez que
- * se abre la app, y un trazo fino de 1,6 sobre fondo casi negro se leía como
- * un icono de ajustes. Mientras se deriva la clave, el candado late.
- */
-function Sello({ ocupado }: { ocupado: boolean }): React.ReactElement {
-  return (
-    <span className="relative flex h-[clamp(60px,10dvh,78px)] w-[clamp(60px,10dvh,78px)] shrink-0 items-center justify-center">
-      <span className="absolute -inset-3 rounded-full bg-honey/20 blur-2xl" aria-hidden />
-      <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
-        <defs>
-          <linearGradient id="sello-miel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#F2B54F" />
-            <stop offset="1" stopColor="#C9821F" />
-          </linearGradient>
-        </defs>
-        <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="url(#sello-miel)" />
-        <polygon
-          points="20,5.6 32.8,12.8 32.8,27.2 20,34.4 7.2,27.2 7.2,12.8"
-          fill="none"
-          stroke="rgba(255,255,255,.3)"
-          strokeWidth="0.8"
-        />
-      </svg>
-      <Icono
-        nombre="candado"
-        tamano={26}
-        color="#22170A"
-        grosor={2.2}
-        className={`relative ${ocupado ? 'animate-pulse' : ''}`}
-      />
-    </span>
   );
 }

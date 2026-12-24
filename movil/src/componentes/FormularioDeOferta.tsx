@@ -34,9 +34,12 @@ import { sinMiles } from '@/lib/tratos';
 import { BASE_ENABLED, monedaEn } from '@/contracts/config';
 import { comprobarTopes } from '@/lib/pagarTrato';
 import Icono from '~/componentes/Icono';
+import { FichaOpcion, OpcionMoneda } from '~/componentes/Opciones';
 import Segmentos from '~/componentes/Segmentos';
 import { Cargando } from '~/componentes/VistoBueno';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import CampoImporte from '~/componentes/CampoImporte';
 
 export interface OfertaEscrita {
   rol: RolDeTrato;
@@ -120,20 +123,15 @@ export default function FormularioDeOferta({
       {!rolFijo && (
         <div>
           <p className="etiqueta mb-2">{T.trato.nuevo.rolPregunta}</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div role="radiogroup" aria-label={T.trato.nuevo.rolPregunta} className="grid grid-cols-2 gap-2.5">
             {(['paga', 'cobra'] as const).map((r) => (
-              <button
+              <FichaOpcion
                 key={r}
-                type="button"
-                onClick={() => setRol(r)}
-                aria-pressed={rol === r}
-                className={`pulsable flex items-center justify-center gap-2.5 rounded-[16px] border px-3 py-3.5 text-[15px] font-semibold ${
-                  rol === r ? 'opcion-puesta' : 'opcion'
-                }`}
-              >
-                <Icono nombre={r === 'paga' ? 'enviar' : 'recibir'} tamano={17} color={rol === r ? '#B7A8FC' : '#A39CBD'} grosor={2.2} />
-                {r === 'paga' ? T.trato.nuevo.yoPago : T.trato.nuevo.yoCobro}
-              </button>
+                pieza={r === 'paga' ? 'avion' : 'recibir'}
+                titulo={r === 'paga' ? T.trato.nuevo.yoPago : T.trato.nuevo.yoCobro}
+                puesta={rol === r}
+                onElegir={() => setRol(r)}
+              />
             ))}
           </div>
         </div>
@@ -169,7 +167,7 @@ export default function FormularioDeOferta({
         {tocado && fallo === 'descripcion' && error(F.fallo.descripcion)}
         {contieneEnlaces(descripcion) && (
           <span className="tarjeta-miel mt-2 flex items-start gap-2 px-3 py-2.5 text-[12px] leading-[1.5] text-ink-2">
-            <Icono nombre="info" tamano={15} color="#E29A2E" className="mt-0.5 shrink-0" />
+            <Icono nombre="info" tamano={15} color={COLOR.miel} className="mt-0.5 shrink-0" />
             {F.enlaces}
           </span>
         )}
@@ -191,29 +189,11 @@ export default function FormularioDeOferta({
       <div>
         <label className="block">
           <span className="etiqueta">{F.precio}</span>
-          <span className="campo mt-1.5 flex items-baseline gap-2 px-4 py-2.5">
-            <input
-              className="min-w-0 grow bg-transparent font-display text-[28px] font-semibold leading-tight text-ink outline-none"
-              value={precio}
-              inputMode="decimal"
-              onChange={(e) => setPrecio(e.target.value)}
-              placeholder="5"
-            />
-            <span className="shrink-0 text-[15px] font-semibold text-ink-2">{moneda}</span>
-          </span>
+          <CampoImporte valor={precio} onCambiar={setPrecio} simbolo={moneda} marcador="5" className="mt-1.5" />
         </label>
         <div role="radiogroup" aria-label={F.moneda} className="mt-2.5 flex flex-wrap gap-2">
           {monedas.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={moneda === m}
-              onClick={() => setMoneda(m)}
-              className={`pulsable tocable rounded-full border px-4 py-2 text-[13px] font-semibold ${moneda === m ? 'opcion-puesta' : 'opcion'}`}
-            >
-              {m}
-            </button>
+            <OpcionMoneda key={m} simbolo={m} puesta={moneda === m} onElegir={() => setMoneda(m)} />
           ))}
         </div>
       </div>
@@ -248,10 +228,10 @@ export default function FormularioDeOferta({
             disabled={plazoDias <= PLAZO_MIN_DIAS}
             className="pulsable redondo"
           >
-            <span className="h-[2.4px] w-3.5 rounded-full bg-ink" />
+            <span className="h-[2.8px] w-4 rounded-full bg-ink" />
           </button>
           <input
-            className="campo w-24 px-3 py-2.5 text-center font-display text-[20px] font-semibold text-ink"
+            className="campo cifra w-24 px-3 py-2.5 text-center text-[21px]"
             type="number"
             inputMode="numeric"
             min={PLAZO_MIN_DIAS}
@@ -267,7 +247,7 @@ export default function FormularioDeOferta({
             disabled={plazoDias >= PLAZO_MAX_DIAS}
             className="pulsable redondo"
           >
-            <Icono nombre="mas" tamano={17} color="#F2EFFA" grosor={2.4} />
+            <Icono nombre="mas" tamano={17} color={COLOR.tinta} grosor={2.4} />
           </button>
         </span>
         {tocado && fallo === 'plazo' && error(F.fallo.plazo(PLAZO_MIN_DIAS, PLAZO_MAX_DIAS))}

@@ -2,14 +2,18 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
-import Celda from '~/componentes/Celda';
 import Enlace from '~/componentes/Enlace';
+import { FichaOpcion } from '~/componentes/Opciones';
+import { leerMarca } from '@/lib/marca';
 import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
 import { esDireccion, seguidos, seguir, useFicha } from '~/lib/agentes';
 import { useVolver } from '~/lib/volver';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import { llana } from '~/lib/frase';
 
 /**
  * Tus agentes.
@@ -44,27 +48,29 @@ export default function Agentes(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <CabeceraInterior titulo={T.agentes.titulo} onVolver={useVolver()} />
+      <CabeceraInterior titulo={<Frase texto={T.agentes.titulo} />} onVolver={useVolver()} />
 
-      <div className="en-cascada flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6">
-        <p className="shrink-0 text-pretty pb-1 text-[13.5px] leading-[1.5] text-ink-2">{T.agentes.entradilla}</p>
+      <div className="en-cascada flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-6">
+        <p className="shrink-0 text-pretty px-1 pb-1 text-[13.5px] leading-[1.5] text-ink-2">{T.agentes.entradilla}</p>
 
-        <div role="radiogroup" aria-label={T.agentes.titulo} className="flex shrink-0 flex-col gap-2.5">
-          <Opcion
+        <div role="radiogroup" aria-label={llana(T.agentes.titulo)} className="flex shrink-0 flex-col gap-2.5">
+          <FichaOpcion
+            enFila
+            pieza="lupa"
+            lado={74}
             puesta={modo === 'seguir'}
             onElegir={() => setModo('seguir')}
             titulo={T.agentes.seguirTitulo}
-            texto={T.agentes.seguirTexto}
-            pie={T.agentes.seguirPie}
-            icono="buscar"
+            nota={<ConPie texto={T.agentes.seguirTexto} pie={T.agentes.seguirPie} />}
           />
-          <Opcion
+          <FichaOpcion
+            enFila
+            pieza="llave"
+            lado={74}
             puesta={modo === 'administrar'}
             onElegir={() => setModo('administrar')}
             titulo={T.agentes.administrarTitulo}
-            texto={T.agentes.administrarTexto}
-            pie={T.agentes.administrarPie}
-            icono="llave"
+            nota={<ConPie texto={T.agentes.administrarTexto} pie={T.agentes.administrarPie} />}
           />
         </div>
 
@@ -95,8 +101,8 @@ export default function Agentes(): React.ReactElement {
         ) : (
           <div key="administrar" className="aparecer shrink-0">
             <p className="text-[13px] leading-[1.55] text-ink-2">
-              {T.agentes.registroNoDistingue} <span className="font-mono text-[12px] text-monad-mist">updatePrice</span> +{' '}
-              <span className="font-mono text-[12px] text-monad-mist">setActive</span> {T.agentes.actuanSobreQuienFirma}
+              {T.agentes.registroNoDistingue} <span className="font-mono text-[12px] text-honey-clara">updatePrice</span> +{' '}
+              <span className="font-mono text-[12px] text-honey-clara">setActive</span> {T.agentes.actuanSobreQuienFirma}
             </p>
             {connected ? (
               <button
@@ -126,7 +132,7 @@ export default function Agentes(): React.ReactElement {
                 <button
                   type="button"
                   onClick={() => navegar('/cartera')}
-                  className="pulsable tocable -my-2 px-1 text-[13px] font-semibold text-monad-mist"
+                  className="pulsable tocable -my-2 px-1 text-[13.5px] font-semibold text-honey-clara"
                 >
                   {T.agentes.verlosJuntos}
                 </button>
@@ -139,51 +145,20 @@ export default function Agentes(): React.ReactElement {
         )}
 
         <div className="mt-2 shrink-0">
-          <Enlace onPulsar={() => navegar('/alta')} icono="mas" titulo={T.agentes.altaTitulo} pie={T.agentes.altaPie} />
+          <Enlace onPulsar={() => navegar('/alta')} pieza="nuevo" titulo={T.agentes.altaTitulo} pie={T.agentes.altaPie} />
         </div>
       </div>
     </div>
   );
 }
 
-function Opcion({
-  puesta,
-  onElegir,
-  titulo,
-  texto,
-  pie,
-  icono,
-}: {
-  puesta: boolean;
-  onElegir: () => void;
-  titulo: string;
-  texto: string;
-  pie: string;
-  icono: 'buscar' | 'llave';
-}): React.ReactElement {
+/** Qué permite, y debajo, en claro, qué pasa con la clave. */
+function ConPie({ texto, pie }: { texto: string; pie: string }): React.ReactElement {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={puesta}
-      onClick={onElegir}
-      className={`pulsable flex gap-3 rounded-[18px] border p-4 text-left ${puesta ? 'opcion-puesta' : 'opcion'}`}
-    >
-      <Celda icono={icono} color={puesta ? '#B7A8FC' : '#A39CBD'} tamano={40} />
-      <span className="min-w-0 grow">
-        <span className="block text-[15px] font-semibold leading-snug text-ink">{titulo}</span>
-        <span className="mt-1 block text-[13px] leading-[1.5] text-ink-2">{texto}</span>
-        <span className={`mt-1.5 block text-[12px] ${puesta ? 'text-monad-mist' : 'text-ink-3'}`}>{pie}</span>
-      </span>
-      <span
-        aria-hidden
-        className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-          puesta ? 'border-monad-mist' : 'border-[#4A4366]'
-        }`}
-      >
-        {puesta && <span className="brotar h-2.5 w-2.5 rounded-full bg-monad-mist" />}
-      </span>
-    </button>
+    <>
+      {texto}
+      <span className="mt-1.5 block font-medium text-honey-clara">{pie}</span>
+    </>
   );
 }
 
@@ -205,17 +180,17 @@ function FilaSeguido({
       onClick={onAbrir}
       className="tarjeta pulsable flex shrink-0 items-center gap-3 p-3.5 text-left"
     >
-      <Hexagono semilla={direccion} inicial={(ficha?.nombre ?? direccion.slice(2)).slice(0, 1).toUpperCase()} tamano={42} />
+      <Hexagono semilla={direccion} inicial={(ficha?.nombre ?? direccion.slice(2)).slice(0, 1).toUpperCase()} tamano={50} logo={ficha ? leerMarca(ficha.metadataURI).logo : undefined} marco />
       <div className="min-w-0 grow">
-        <p className="truncate text-[14.5px] font-semibold">
+        <p className="nombre truncate">
           {ficha?.nombre ?? `${direccion.slice(0, 6)}…${direccion.slice(-4)}`}
         </p>
         <p className="mt-0.5 font-mono text-[12px] text-ink-3">
           {direccion.slice(0, 6)}…{direccion.slice(-4)}
-          {ficha && !ficha.activo && <span className="ml-2 font-sans text-[#F0A081]">{T.agentes.pausado}</span>}
+          {ficha && !ficha.activo && <span className="ml-2 font-sans text-terra-clara">{T.agentes.pausado}</span>}
         </p>
       </div>
-      <Icono nombre="atras" tamano={16} color="#A39CBD" grosor={2} className="shrink-0 rotate-180" />
+      <Icono nombre="atras" tamano={16} color={COLOR.miel} grosor={2.4} className="shrink-0 rotate-180" />
     </button>
   );
 }

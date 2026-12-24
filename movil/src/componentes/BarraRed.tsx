@@ -1,9 +1,9 @@
 import { useLocation } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { BASE_ENABLED, CADENA_PRINCIPAL, nombreDeCadena } from '@/contracts/config';
-import Icono from '~/componentes/Icono';
 import { useFirmandoFueraDeMonad } from '~/lib/enSuCadena';
 import { useTextos } from '~/i18n/idiomas';
+import Pieza from '~/componentes/Pieza';
 
 /**
  * La wallet está conectada pero en otra red.
@@ -31,13 +31,13 @@ export default function BarraRed(): React.ReactElement | null {
     <button
       type="button"
       onClick={cambiarARedDePanal}
-      className="pulsable flex w-full shrink-0 items-center gap-2.5 bg-terra-deep px-5 py-2.5 text-left"
+      className="pulsable flex w-full shrink-0 items-center gap-2.5 bg-terra-deep px-4 py-2 text-left"
     >
-      <Icono nombre="info" tamano={15} color="#fff" grosor={2} />
+      <Pieza nombre="aviso" tamano={34} className="-my-1" />
       <span className="min-w-0 grow text-[13px] font-semibold text-white">
         {T.barraRed.otraRed}
       </span>
-      <span className="shrink-0 rounded-full bg-white/20 px-3 py-1 text-[12.5px] font-semibold text-white">
+      <span className="shrink-0 rounded-full bg-white/20 px-3.5 py-1.5 text-[13px] font-semibold text-white">
         {T.barraRed.cambiar(nombreDeCadena(CADENA_PRINCIPAL))}
       </span>
     </button>

@@ -1,4 +1,5 @@
 import { WALLETS_MOVIL, enlaceWallet } from '@/lib/deepLinks';
+import { COLOR } from '~/lib/colores';
 
 /**
  * Cómo se abre una wallet desde dentro del APK.
@@ -57,7 +58,7 @@ export type Wallet = {
 
 /** Cómo se pinta cada una de las que ya trae la capa compartida. */
 const SELLO: Record<string, { sigla: string; color: string; base: string }> = {
-  metamask: { sigla: 'M', color: '#E29A2E', base: 'https://metamask.app.link' },
+  metamask: { sigla: 'M', color: COLOR.miel, base: 'https://metamask.app.link' },
   trust: { sigla: 'T', color: '#836EF9', base: 'https://link.trustwallet.com' },
 };
 
@@ -75,7 +76,7 @@ const EXTRA: Wallet[] = [
     id: 'rainbow',
     nombre: 'Rainbow',
     sigla: 'R',
-    color: '#E0805A',
+    color: COLOR.terra,
     base: 'https://rnbwapp.com',
     enlace: (uri) => `https://rnbwapp.com/wc?uri=${encodeURIComponent(uri)}`,
   },
@@ -83,7 +84,7 @@ const EXTRA: Wallet[] = [
     id: 'zerion',
     nombre: 'Zerion',
     sigla: 'Z',
-    color: '#B7A8FC',
+    color: COLOR.miel,
     base: 'https://wallet.zerion.io',
     enlace: (uri) => `https://wallet.zerion.io/wc?uri=${encodeURIComponent(uri)}`,
   },
@@ -94,7 +95,7 @@ export const WALLETS: Wallet[] = [
     id: w.id,
     nombre: w.nombre,
     sigla: SELLO[w.id]?.sigla ?? w.nombre.slice(0, 1),
-    color: SELLO[w.id]?.color ?? '#A39CBD',
+    color: SELLO[w.id]?.color ?? COLOR.arena2,
     base: SELLO[w.id]?.base ?? '',
     // Siempre el universal: el `intent:` que la web usa en Android para Trust
     // es cosa de Chrome, y desde el WebView de la app sale de otra manera.

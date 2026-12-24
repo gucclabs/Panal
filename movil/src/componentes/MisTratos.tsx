@@ -22,9 +22,14 @@ import { Apartado } from '~/componentes/Cabecera';
 import { SelloDelTrato } from '~/componentes/CaminoDelTrato';
 import { estadoDelTrato } from '~/lib/estadoDelTrato';
 import { HEX } from '~/componentes/Celda';
+import Pieza, { Moneda } from '~/componentes/Pieza';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 import { ESTADOS } from '~/lib/estados';
 import { rutaDeTrato } from '~/lib/enlaceDeTrato';
 import type { Textos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import { llana } from '~/lib/frase';
+import CifraJusta from '~/componentes/CifraJusta';
 
 const POR_TANDA = 10;
 
@@ -106,7 +111,7 @@ function Fila({
   const descripcion = contenido?.descripcion.replace(/\s+/g, ' ').trim();
   const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: 'medium' }).format(guardado.ts);
   const moneda = oferta?.terminos.moneda ?? '';
-  const color = camino ? ESTADOS[estadoDelTrato(camino)].color : '#A39CBD';
+  const color = camino ? ESTADOS[estadoDelTrato(camino)].color : COLOR.arena2;
 
   return (
     <button
@@ -116,30 +121,45 @@ function Fila({
     >
       {!trato && cargando ? (
         <>
-          <span className="esqueleto block h-6 w-28 rounded-full" />
+          <span className="esqueleto block h-7 w-32 rounded-full" />
           <span className="esqueleto mt-3 block h-4 w-4/5 rounded" />
           <span className="esqueleto mt-3 block h-6 w-32 rounded" />
           <span className="sr-only">{T.trato.cargando}</span>
         </>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-2">
-            {camino ? <SelloDelTrato camino={camino} T={T} /> : <span />}
-            <span className="shrink-0 text-[12px] text-ink-3">{fecha}</span>
+          <div className="flex items-start gap-3">
+            <Pieza nombre={camino ? ESTADOS[estadoDelTrato(camino)].pieza : 'trato'} tamano={60} className="-ml-1 -mt-1" />
+            <div className="min-w-0 grow">
+              <div className="flex min-h-[28px] items-center justify-between gap-2">
+                {camino ? <SelloDelTrato camino={camino} T={T} /> : <span />}
+                <span className="shrink-0 text-[12px] text-ink-3">{fecha}</span>
+              </div>
+              {descripcion ? (
+                <p className="mt-2 line-clamp-2 min-w-0 break-words text-[14.5px] font-medium leading-[1.42] [overflow-wrap:anywhere]">{descripcion}</p>
+              ) : (
+                <p className="mt-1.5 text-[13px] text-ink-2">
+                  {trato === null ? T.trato.noExiste : `${llana(T.trato.titulo)} ${guardado.id.slice(0, 8)}…`}
+                </p>
+              )}
+            </div>
           </div>
-          {descripcion ? (
-            <p className="mt-3 line-clamp-2 min-w-0 break-words text-[14.5px] font-medium leading-[1.45] [overflow-wrap:anywhere]">{descripcion}</p>
-          ) : (
-            <p className="mt-1 text-[13px] text-ink-2">
-              {trato === null ? T.trato.noExiste : `${T.trato.titulo} ${guardado.id.slice(0, 8)}…`}
-            </p>
-          )}
           {oferta && (
-            <div className="mt-3 flex items-end justify-between gap-3">
-              <p className="min-w-0 truncate font-display text-[21px] font-semibold leading-none -tracking-[0.02em]">
-                {new Intl.NumberFormat(idioma, { maximumFractionDigits: 6 }).format(Number(oferta.terminos.precio))}{' '}
-                <span className="text-[14px] tracking-normal text-ink-2">{moneda}</span>
-              </p>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2">
+                <Moneda simbolo={moneda} tamano={30} />
+                <span className="flex items-baseline gap-1.5">
+                  <CifraJusta
+                    texto={new Intl.NumberFormat(idioma, { maximumFractionDigits: 6 }).format(Number(oferta.terminos.precio))}
+                    tamano={22}
+                    hueco="100vw - 232px"
+                    className="!leading-none"
+                  />
+                  <span className="unidad !text-[13px]" style={{ color: colorDeMoneda(moneda) }}>
+                    {moneda}
+                  </span>
+                </span>
+              </span>
               <InsigniaDeCadena cadena={cadenaDeTerminos(oferta.terminos)} />
             </div>
           )}
@@ -150,15 +170,15 @@ function Fila({
                 <Fragment key={p}>
                   {i > 0 && (
                     <span
-                      className="h-[2px] min-w-0 grow"
-                      style={{ background: i < camino.hechos ? color : 'rgba(163,156,189,.2)' }}
+                      className="h-[3px] min-w-0 grow"
+                      style={{ background: i < camino.hechos ? color : COLOR.falta }}
                     />
                   )}
-                  <svg viewBox="0 0 40 40" className="h-[14px] w-[14px] shrink-0" aria-hidden>
+                  <svg viewBox="0 0 40 40" className="-mx-px h-[17px] w-[17px] shrink-0" aria-hidden>
                     <polygon
                       points={HEX}
-                      fill={i < camino.hechos ? color : 'transparent'}
-                      stroke={i < camino.hechos ? color : '#544C70'}
+                      fill={i < camino.hechos ? color : COLOR.hondo}
+                      stroke={i < camino.hechos ? color : '#6A5F92'}
                       strokeWidth="4"
                       strokeLinejoin="round"
                     />

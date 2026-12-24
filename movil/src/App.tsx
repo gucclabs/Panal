@@ -140,7 +140,7 @@ export default function App(): React.ReactElement {
     <div className="con-barra-arriba relative isolate flex h-full flex-col overflow-hidden bg-paper">
       <div className="ambiente -z-10" aria-hidden />
       <BarraRed />
-      <div ref={pantalla} data-pantalla className="flex min-h-0 grow flex-col">
+      <div ref={pantalla} data-pantalla className={`flex min-h-0 grow flex-col ${conPestanas ? 'con-pestanas' : ''}`}>
         <Routes>
           {/* Se abre en los chats, como cualquier app de mensajería; en la
               versión de Play, que no los tiene, en el mercado. */}

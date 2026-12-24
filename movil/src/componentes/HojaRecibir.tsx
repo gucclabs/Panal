@@ -9,6 +9,11 @@ import Icono from '~/componentes/Icono';
 import { ElegirRed } from '~/componentes/PiezasDeHoja';
 import { abrirFuera, copiar } from '~/lib/wallets';
 import type { Textos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import { llana } from '~/lib/frase';
+import { Moneda } from '~/componentes/Pieza';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 /**
  * Meterle dinero a una wallet del llavero.
@@ -72,7 +77,7 @@ export default function HojaRecibir({
     }
     try {
       await Share.share({
-        title: T.recibir.titulo(wallet.nombre),
+        title: llana(T.recibir.titulo(wallet.nombre)),
         text: wallet.direccion,
         dialogTitle: T.recibir.compartir,
       });
@@ -82,14 +87,23 @@ export default function HojaRecibir({
   };
 
   return (
-    <Hoja abierta titulo={T.recibir.titulo(wallet.nombre)} onCerrar={onCerrar}>
+    <Hoja abierta pieza="recibir" titulo={<Frase texto={T.recibir.titulo(wallet.nombre)} />} onCerrar={onCerrar}>
       {CADENAS_DE_PANAL.length > 1 && (
         <ElegirRed className="mt-1" cadenas={CADENAS_DE_PANAL} valor={cadena} etiqueta={T.recibir.porQueRed} onElegir={setCadena} />
       )}
-      <p className="mt-3 text-[13.5px] leading-[1.55] text-ink-2">{enBase ? T.recibir.textoBase : T.recibir.texto}</p>
+      {/* Qué monedas llegan por esa red, a la vista: es la mitad de la pregunta. */}
+      <div className="mt-3.5 flex flex-wrap gap-x-4 gap-y-1.5">
+        {(enBase ? ['ETH', 'USDC'] : ['MON', '$PANAL', 'USDC']).map((m) => (
+          <span key={m} className="flex items-center gap-1.5 text-[13.5px] font-semibold" style={{ color: colorDeMoneda(m) }}>
+            <Moneda simbolo={m} tamano={36} />
+            {m}
+          </span>
+        ))}
+      </div>
+      <p className="mt-2 text-[13.5px] leading-[1.55] text-ink-2">{enBase ? T.recibir.textoBase : T.recibir.texto}</p>
 
       <div className="tarjeta-monad mt-4 p-4">
-        <p className="text-[13px] font-semibold">{T.comun.suDireccion}</p>
+        <p className="titulo-tarjeta">{T.comun.suDireccion}</p>
         {/* Entera y de corrido, no en grupos de cuatro. Aquí la dirección es
             TUYA y lo normal es copiarla o compartirla, no cantarla dígito a
             dígito: los espacios solo la hacían parecer rota. En `HojaEnviar`
@@ -106,11 +120,11 @@ export default function HojaRecibir({
 
       <div className="mt-3.5 flex gap-2.5">
         <Boton onClick={() => void alCopiar()}>
-          <Icono nombre={copiado ? 'check' : 'copiar'} tamano={17} color="#14111E" grosor={2.2} />
+          <Icono nombre={copiado ? 'check' : 'copiar'} tamano={17} grosor={2.2} />
           {copiado ? T.comun.copiada : T.comun.copiar}
         </Boton>
         <Boton variante="secundario" onClick={() => void alCompartir()}>
-          <Icono nombre="fuera" tamano={16} color="#CBC6DF" grosor={2} />
+          <Icono nombre="fuera" tamano={16} color={COLOR.mielClara} grosor={2.2} />
           {T.recibir.compartir}
         </Boton>
       </div>
@@ -131,10 +145,10 @@ export default function HojaRecibir({
             <span className="block text-[14.5px] font-semibold">{T.recibir.binance.titulo}</span>
             <span className="mt-0.5 block text-[12px] text-ink-3">{T.recibir.binance.pie}</span>
           </span>
-          <Icono nombre="desplegar" tamano={15} color="#A39CBD" className={`shrink-0 transition-transform duration-200 ${conBinance ? 'rotate-180' : ''}`} />
+          <Icono nombre="desplegar" tamano={15} color={COLOR.miel} grosor={2.4} className={`shrink-0 transition-transform duration-200 ${conBinance ? 'rotate-180' : ''}`} />
         </button>
         {conBinance && (
-          <div className="aparecer border-t border-[rgba(183,168,252,.1)] px-4 pb-4 pt-3.5">
+          <div className="aparecer border-t border-[rgba(183,168,252,.14)] px-4 pb-4 pt-3.5">
             <ol className="flex flex-col gap-2.5">
               {T.recibir.binance.pasos.map((paso, i) => (
                 <li key={i} className="flex gap-3 text-[13px] leading-[1.5] text-ink-2">

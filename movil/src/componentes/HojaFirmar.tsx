@@ -1,11 +1,12 @@
 import { X402_NATIVE_SCHEME, isGiftAccept, type X402Accept } from '@panal/sdk';
 import type { CobroPorLlamada } from '@/lib/chat';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
-import Celda from '~/componentes/Celda';
 import { Acciones, Cifra } from '~/componentes/PiezasDeHoja';
 import { monto } from '~/lib/formato';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import { activeChain, nombreDeCadena } from '@/contracts/config';
+import Frase from '~/componentes/Frase';
+import { Escena } from '~/componentes/Vacio';
 
 /**
  * Pagar un mensaje: x402.
@@ -48,11 +49,11 @@ export default function HojaFirmar({
       ? new Date(cotizacion.giftUntil * 1000).toLocaleDateString(etiquetaIdioma(), { day: 'numeric', month: 'long', year: 'numeric' })
       : null;
     return (
-      <Hoja abierta={abierta} titulo={T.regalo.titulo} onCerrar={onCerrar} bloqueada={enviando}>
-        <div className="flex flex-col items-center gap-3 pb-1 pt-4 text-center">
-          <Celda icono="regalo" color="#A2B972" tamano={72} />
-          <p className="font-display text-[26px] font-semibold leading-none text-olive">{T.regalo.gratis}</p>
-          <p className="max-w-[320px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{T.regalo.entradilla}</p>
+      <Hoja abierta={abierta} titulo={<Frase texto={T.regalo.titulo} />} onCerrar={onCerrar} bloqueada={enviando}>
+        <div className="flex flex-col items-center gap-1.5 pb-1 text-center">
+          <Escena pieza="regalo" tamano={124} />
+          <p className="font-display text-[30px] font-semibold leading-none -tracking-[0.02em] text-olive">{T.regalo.gratis}</p>
+          <p className="mt-1 max-w-[320px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{T.regalo.entradilla}</p>
         </div>
         <Tarjeta>
           {hasta && <Fila etiqueta={T.regalo.hasta} valor={hasta} color="text-ink" />}
@@ -84,7 +85,7 @@ export default function HojaFirmar({
   const subio = importe > cobro.amount + cola;
 
   return (
-    <Hoja abierta={abierta} titulo={T.firmar.titulo} onCerrar={onCerrar} bloqueada={enviando}>
+    <Hoja abierta={abierta} pieza="chat" titulo={<Frase texto={T.firmar.titulo} />} onCerrar={onCerrar} bloqueada={enviando}>
       <Cifra importe={monto(importe, cobro.decimales)} simbolo={cobro.simbolo}>
         <p className="mt-1 max-w-[330px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{enMon ? T.firmar.entradillaMon : T.firmar.entradilla}</p>
       </Cifra>

@@ -10,9 +10,11 @@ import { useSesion } from '~/lib/sesion';
 import { useCambio } from '~/lib/cambio';
 import { copiar } from '~/lib/wallets';
 import Icono from '~/componentes/Icono';
-import Celda, { Numero } from '~/componentes/Celda';
+import Cuadro from '~/componentes/Cuadro';
 import Enlace from '~/componentes/Enlace';
-import { Panal } from '~/componentes/Vacio';
+import Frase from '~/componentes/Frase';
+import { Moneda } from '~/componentes/Pieza';
+import { Escena } from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
 import HojaRecibir from '~/componentes/HojaRecibir';
 import Menu from '~/componentes/Menu';
@@ -21,6 +23,10 @@ import type { Textos } from '~/i18n/idiomas';
 import { usePendiente } from '~/lib/agentes';
 import { monto } from '~/lib/formato';
 import Dolares from '~/componentes/Dolares';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
+import { COLOR } from '~/lib/colores';
+import Recado from '~/componentes/Recado';
+import CifraJusta from '~/componentes/CifraJusta';
 
 /**
  * El saldo.
@@ -67,97 +73,87 @@ export default function Saldo(): React.ReactElement {
       {!connected ? (
         <SinWallet conectando={connecting} onConectar={connect} T={T} />
       ) : (
-        <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-5">
+        <div className="rueda flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-5">
           {wrongNetwork && (
-            <div className="tarjeta-terra shrink-0 p-4">
-              <div className="flex items-center gap-3">
-                <Celda icono="info" color="#E0805A" tamano={36} />
-                <p className="text-[14px] font-semibold">{T.saldo.otraRedTitulo}</p>
-              </div>
-              <p className="mt-2 text-[12.5px] leading-[1.5] text-ink-2">
-                {T.saldo.otraRedTexto(nombreDeCadena(CADENA_PRINCIPAL))}
-              </p>
-              <button type="button" onClick={cambiarARedDePanal} className="pulsable boton boton-peligro mt-3 w-full">
-                {T.barraRed.cambiar(nombreDeCadena(CADENA_PRINCIPAL))}
-              </button>
-            </div>
+            <Recado
+              pieza="red"
+              tono="terra"
+              titulo={T.saldo.otraRedTitulo}
+              acciones={
+                <button type="button" onClick={cambiarARedDePanal} className="pulsable boton boton-miel w-full">
+                  {T.barraRed.cambiar(nombreDeCadena(CADENA_PRINCIPAL))}
+                </button>
+              }
+            >
+              {T.saldo.otraRedTexto(nombreDeCadena(CADENA_PRINCIPAL))}
+            </Recado>
           )}
 
           {/* La cartera: de quién es, dónde firma y los dos botones que se
               buscan al entrar. Lo que hay va debajo, moneda a moneda: no se
               suma, porque no se gastan en lo mismo. */}
-          <section
-            className="relative shrink-0 overflow-hidden rounded-[24px] p-5"
-            style={{
-              background:
-                'radial-gradient(120% 110% at 100% 0%, #6A4FF0 0%, rgba(106,79,240,.35) 45%, rgba(106,79,240,0) 75%), radial-gradient(110% 90% at 0% 110%, rgba(226,154,46,.38) 0%, rgba(226,154,46,0) 60%), #221C3A',
-              boxShadow: '0 0 0 1px rgba(183,168,252,.22) inset, 0 20px 44px -24px rgba(106,79,240,.9)',
-            }}
+          <Cuadro
+            pieza="wallet"
+            lado={128}
+            debajo={
+              /* Mandar y recibir, que es lo primero que se busca en una cartera.
+                 Estaban SOLO dentro del llavero, una pantalla más adentro, así que
+                 desde aquí —donde se mira el saldo— no había forma de mover nada.
+
+                 Recibir se abre aquí mismo: no firma nada, solo enseña la
+                 dirección, y eso vale igual para una wallet del llavero que para
+                 una conectada por fuera.
+
+                 Enviar manda al llavero con `?hacer=enviar`. Firmar exige la llave
+                 descifrada y esa solo existe allí, tras el PIN; duplicar el
+                 desbloqueo en esta pantalla sería duplicar la parte delicada. Con
+                 una wallet de fuera no sale: mandar desde ella se hace en su app,
+                 que es la que tiene su clave. */
+              <div className="mt-3.5 flex gap-2.5">
+                {sesion.wallet && (
+                  <button
+                    type="button"
+                    onClick={() => navegar('/llavero?hacer=enviar')}
+                    className="pulsable boton boton-miel !min-h-[52px] grow basis-0 text-[15.5px]"
+                  >
+                    <Icono nombre="enviar" tamano={18} grosor={2.5} />
+                    {T.saldo.enviar}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setRecibiendo(true)}
+                  className={`pulsable boton !min-h-[52px] grow basis-0 text-[15.5px] ${sesion.wallet ? 'boton-linea' : 'boton-miel'}`}
+                >
+                  <Icono nombre="recibir" tamano={18} grosor={2.5} />
+                  {T.saldo.recibir}
+                </button>
+              </div>
+            }
           >
-            <PanalDeFondo />
-            <div className="relative flex items-center justify-between gap-3">
-              {/* Sin `uppercase`: un nombre lo escribe una persona, y «Nómina»
-                  convertido en «NÓMINA» ya no es el que puso. */}
-              <p className="min-w-0 truncate font-display text-[19px] font-semibold -tracking-[0.01em]">
-                {sesion.wallet?.nombre ?? T.comun.tuDireccion}
-              </p>
-              {/* Cuál de las dos está firmando. No es un detalle: decide si al
-                  aprobar algo se abre otra app o no se abre nada. */}
-              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1.5 text-[12px] font-medium text-ink">
-                <Icono nombre={sesion.abierta ? 'llave' : 'eslabon'} tamano={12} color={sesion.abierta ? '#F2B552' : '#D8CFFF'} />
-                {sesion.abierta ? T.menu.firmaAqui : T.menu.firmaFuera}
-              </span>
-            </div>
-            {/* Tocarla la copia entera: es lo que casi siempre se quiere hacer con
-                ella. En su propia fila: al lado de «Firma en este teléfono», en
-                una pantalla de 360 px se partía en dos. */}
+            {/* Sin `uppercase`: un nombre lo escribe una persona, y «Nómina»
+                convertido en «NÓMINA» ya no es el que puso. */}
+            <p className="line-clamp-2 font-display text-[21px] font-semibold leading-[1.2] -tracking-[0.02em] text-ink">
+              {sesion.wallet?.nombre ?? T.comun.tuDireccion}
+            </p>
+            {/* Tocarla la copia entera: es lo que casi siempre se quiere hacer con ella. */}
             <button
               type="button"
               onClick={alCopiar}
               aria-label={T.comun.copiarDireccion}
-              className="pulsable tocable relative -ml-1 flex items-center gap-2 whitespace-nowrap px-1 font-mono text-[13px] text-[#D8CFFF]"
+              className="pulsable tocable -ml-1 flex max-w-full items-center gap-2 whitespace-nowrap px-1 font-mono text-[14px] text-honey-clara"
             >
               {addressShort}
-              <Icono nombre={copiado ? 'check' : 'copiar'} tamano={15} color={copiado ? '#C4DB93' : '#D8CFFF'} grosor={2} />
-              {copiado && <span className="aparecer font-sans text-[12px] font-semibold text-[#C4DB93]">{T.comun.copiada}</span>}
+              <Icono nombre={copiado ? 'check' : 'copiar'} tamano={16} color={copiado ? COLOR.marfil : COLOR.mielClara} grosor={2.2} />
+              {copiado && <span className="aparecer font-sans text-[12px] font-semibold text-marfil">{T.comun.copiada}</span>}
             </button>
-
-            {/* Mandar y recibir, que es lo primero que se busca en una cartera.
-                Estaban SOLO dentro del llavero, una pantalla más adentro, así que
-                desde aquí —donde se mira el saldo— no había forma de mover nada.
-
-                Recibir se abre aquí mismo: no firma nada, solo enseña la
-                dirección, y eso vale igual para una wallet del llavero que para
-                una conectada por fuera.
-
-                Enviar manda al llavero con `?hacer=enviar`. Firmar exige la llave
-                descifrada y esa solo existe allí, tras el PIN; duplicar el
-                desbloqueo en esta pantalla sería duplicar la parte delicada. Con
-                una wallet de fuera no sale: mandar desde ella se hace en su app,
-                que es la que tiene su clave. */}
-            <div className="relative mt-3 flex gap-2.5">
-              {sesion.wallet && (
-                <button
-                  type="button"
-                  onClick={() => navegar('/llavero?hacer=enviar')}
-                  className="pulsable boton boton-miel !min-h-[50px] grow basis-0 text-[15px]"
-                >
-                  <Icono nombre="enviar" tamano={17} color="#14111E" grosor={2.4} />
-                  {T.saldo.enviar}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setRecibiendo(true)}
-                className={`pulsable boton !min-h-[50px] grow basis-0 text-[15px] ${
-                  sesion.wallet ? '!border-white/25 !bg-white/10 text-ink' : 'boton-miel'
-                }`}
-              >
-                <Icono nombre="recibir" tamano={17} color={sesion.wallet ? '#F2EFFA' : '#14111E'} grosor={2.4} />
-                {T.saldo.recibir}
-              </button>
-            </div>
-          </section>
+            {/* Cuál de las dos está firmando. No es un detalle: decide si al
+                aprobar algo se abre otra app o no se abre nada. */}
+            <p className="flex items-center gap-1.5 text-[12.5px] font-medium leading-snug">
+              <Icono nombre={sesion.abierta ? 'llave' : 'eslabon'} tamano={14} color={COLOR.mielClara} grosor={2} className="shrink-0" />
+              {sesion.abierta ? T.menu.firmaAqui : T.menu.firmaFuera}
+            </p>
+          </Cuadro>
 
           {/* LO APROBADO QUE NO ESTÁ EN ESTE SALDO. Es el sitio donde alguien que
               acaba de cobrar un encargo mira, no ve el dinero y cree que no le
@@ -170,7 +166,7 @@ export default function Saldo(): React.ReactElement {
             <Enlace
               a={`/guardia/${address.toLowerCase()}`}
               tono="miel"
-              icono="cartera"
+              pieza="garantia"
               titulo={T.saldo.enEscrow(
                 [
                   pendiente.mon > 0n ? `${monto(pendiente.mon)} MON` : null,
@@ -188,14 +184,13 @@ export default function Saldo(): React.ReactElement {
           {/* Cada red con su bloque: Monad, la principal, arriba; Base debajo.
               $PANAL primero: es la moneda oficial. Luego USDC y MON. */}
           <Red cadena={CADENA_PRINCIPAL} etiqueta={T.saldo.redPrincipal}>
-            <Moneda simbolo="$PANAL" color="#E9A53A" cantidad={panal ?? null} cargando={cargando} para={T.saldo.panalParaQue} pie={T.saldo.panalPie} />
-            <Moneda simbolo="USDC" color="#7FC8A9" cantidad={usdc ?? null} cargando={cargando} para={T.saldo.usdcParaQue} pie={T.saldo.usdcPie} />
-            <Moneda simbolo="MON" color="#B7A8FC" cantidad={mon ?? null} cargando={cargando} para={T.saldo.monParaQue} pie={T.saldo.monPie} />
+            <FilaDeMoneda simbolo="$PANAL" cantidad={panal ?? null} cargando={cargando} para={T.saldo.panalParaQue} pie={T.saldo.panalPie} />
+            <FilaDeMoneda simbolo="USDC" cantidad={usdc ?? null} cargando={cargando} para={T.saldo.usdcParaQue} pie={T.saldo.usdcPie} />
+            <FilaDeMoneda simbolo="MON" cantidad={mon ?? null} cargando={cargando} para={T.saldo.monParaQue} pie={T.saldo.monPie} />
             {estables.map((e) => (
-              <Moneda
+              <FilaDeMoneda
                 key={e.simbolo}
                 simbolo={e.simbolo}
-                color="#7FC8A9"
                 cantidad={{ valor: e.valor, texto: conDecimales(e.valor, e.decimales) }}
                 cargando={false}
                 para={T.saldo.usdcParaQue}
@@ -206,17 +201,15 @@ export default function Saldo(): React.ReactElement {
               cero también se ve que esta wallet puede recibir allí. */}
           {BASE_ENABLED && (
             <Red cadena={CADENA_BASE} etiqueta={T.saldo.redSegunda}>
-              <Moneda
+              <FilaDeMoneda
                 simbolo="ETH"
-                color="#8FA8FF"
                 cantidad={base ? { valor: base.eth, texto: conDecimales(base.eth, 18) } : null}
                 cargando={cargando}
                 para={T.saldo.ethParaQue}
                 pie={T.saldo.ethPie}
               />
-              <Moneda
+              <FilaDeMoneda
                 simbolo="USDC"
-                color="#7FC8A9"
                 cantidad={base ? { valor: base.usdc, texto: conDecimales(base.usdc, 6) } : null}
                 cargando={cargando}
                 para={T.saldo.usdcParaQue}
@@ -232,15 +225,15 @@ export default function Saldo(): React.ReactElement {
           {/* El llavero cuelga de aquí y no de una pestaña propia: es otra
               forma de tener una wallet, así que vive donde se mira la que hay.
               Y los agentes, por lo mismo: administrar uno es conectar SU wallet. */}
-          <Enlace a="/llavero" icono="llave" color="#E9A53A" titulo={T.saldo.llavero} pie={T.saldo.llaveroPie} />
-          <Enlace a="/agentes" icono="hexagono" titulo={T.saldo.agentes} pie={T.saldo.agentesPie} />
+          <Enlace a="/llavero" pieza="llave" titulo={T.saldo.llavero} pie={T.saldo.llaveroPie} />
+          <Enlace a="/agentes" pieza="agente" titulo={T.saldo.agentes} pie={T.saldo.agentesPie} />
 
           {/* Cambiar de wallet, donde se mira cuál hay. Antes esto solo se
               podía hacer desconectando, y desconectar no es lo que se quiere
               cuando lo que se busca es pagar con otra. */}
           <div className="flex shrink-0 flex-col items-stretch gap-1 pt-1">
             <button type="button" onClick={() => cambiar()} className="pulsable boton boton-linea">
-              <Icono nombre="recargar" tamano={16} color="#CBC6DF" />
+              <Icono nombre="recargar" tamano={16} color={COLOR.mielClara} grosor={2.1} />
               {T.saldo.cambiarWallet}
             </button>
             <button type="button" onClick={disconnect} className="pulsable boton text-[13.5px] !font-medium text-ink-3">
@@ -275,32 +268,30 @@ interface Cantidad {
 function Red({ cadena, etiqueta, children }: { cadena: number; etiqueta: string; children: React.ReactNode }): React.ReactElement {
   return (
     <section className="shrink-0">
-      <div className="mb-2 mt-1 flex items-center gap-2 px-1">
+      <div className="mb-2.5 mt-2 flex items-center gap-2 px-1">
         <InsigniaDeCadena cadena={cadena} />
-        <span className="text-[12px] text-ink-3">{etiqueta}</span>
+        <span className="text-[12.5px] text-ink-3">{etiqueta}</span>
       </div>
-      <div className="tarjeta divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">{children}</div>
+      <div className="tarjeta divide-y divide-[rgba(183,168,252,.14)] overflow-hidden">{children}</div>
     </section>
   );
 }
 
 /**
- * Una moneda: cuánto hay y, al tocarla, para qué sirve.
+ * Una moneda: su ficha, cuánto hay y, al tocarla, para qué sirve.
  *
  * Las explicaciones iban en su propia tarjeta debajo de los saldos: cuatro
  * párrafos siempre abiertos que se leen una vez en la vida. Aquí están en la
  * moneda de la que hablan, y se abren cuando alguien se lo pregunta.
  */
-function Moneda({
+function FilaDeMoneda({
   simbolo,
-  color,
   cantidad,
   cargando,
   para,
   pie,
 }: {
   simbolo: string;
-  color: string;
   cantidad: Cantidad | null;
   cargando: boolean;
   para: string;
@@ -314,15 +305,15 @@ function Moneda({
         type="button"
         onClick={() => setAbierta((v) => !v)}
         aria-expanded={abierta}
-        className="pulsable flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left"
+        className="pulsable flex min-h-[70px] w-full items-center gap-3 px-3.5 py-2.5 text-left"
       >
-        <Numero n={simbolo.replace('$', '').slice(0, 1)} tamano={38} color={color} />
-        <span className="flex min-w-0 shrink-0 items-center gap-1.5 text-[14.5px] font-semibold">
+        <Moneda simbolo={simbolo} tamano={46} />
+        <span className="flex min-w-0 shrink-0 items-center gap-1.5 text-[15px] font-semibold" style={{ color: colorDeMoneda(simbolo) }}>
           {simbolo}
           <Icono
             nombre="desplegar"
-            tamano={11}
-            color="#8F88AA"
+            tamano={12}
+            color={COLOR.arena2}
             grosor={2.6}
             className={`transition-transform duration-200 ${abierta ? 'rotate-180' : ''}`}
           />
@@ -331,50 +322,18 @@ function Moneda({
           {cargando && cantidad === null ? (
             <span className="esqueleto h-5 w-20 rounded-md" />
           ) : (
-            <span className={`max-w-full truncate font-display text-[18px] font-semibold leading-tight ${vacia ? 'text-ink-3' : ''}`}>
-              {cantidad?.texto ?? '—'}
-            </span>
+            <CifraJusta texto={cantidad?.texto ?? '—'} tamano={19} hueco="100vw - 210px" className={vacia ? '!text-ink-3' : ''} />
           )}
-          {cantidad && cantidad.valor > 0n && <Dolares wei={cantidad.valor} simbolo={simbolo} className="mt-0.5 block text-[12px]" />}
+          {cantidad && cantidad.valor > 0n && <Dolares wei={cantidad.valor} simbolo={simbolo} className="mt-0.5 block text-[12.5px] tabular-nums" />}
         </span>
       </button>
       {abierta && (
-        <div className="aparecer px-3.5 pb-3.5 pl-[64px]">
+        <div className="aparecer px-3.5 pb-4 pl-[72px]">
           <p className="text-[13px] leading-[1.5] text-ink-2">{para}</p>
-          {pie && <p className="mt-1 text-[12px] leading-[1.5] text-ink-3">{pie}</p>}
+          {pie && <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-3">{pie}</p>}
         </div>
       )}
     </div>
-  );
-}
-
-/** Un panal apenas marcado en la esquina de la tarjeta: la marca, sin ruido. */
-function PanalDeFondo(): React.ReactElement {
-  const celdas: [number, number][] = [
-    [0, 0],
-    [32, 0],
-    [64, 0],
-    [16, 27],
-    [48, 27],
-    [80, 27],
-    [32, 54],
-    [64, 54],
-    [48, -27],
-    [80, -27],
-  ];
-  return (
-    <svg
-      viewBox="-20 -50 120 130"
-      className="pointer-events-none absolute -right-8 -top-12 h-[210px] w-[196px]"
-      fill="none"
-      aria-hidden
-    >
-      <g stroke="rgba(242,239,250,.13)" strokeWidth="1">
-        {celdas.map(([x, y]) => (
-          <polygon key={`${x},${y}`} points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9" transform={`translate(${x},${y})`} />
-        ))}
-      </g>
-    </svg>
   );
 }
 
@@ -390,11 +349,11 @@ function SinWallet({
 }): React.ReactElement {
   return (
     <div className="aparecer flex min-h-0 grow flex-col items-center justify-center px-6 pb-10">
-      <Panal icono="cartera" tamano={170} />
-      <h2 className="mt-4 text-center font-display text-[24px] font-semibold leading-tight -tracking-[0.02em]">
-        {T.saldo.conectaTitulo}
+      <Escena pieza="wallet" tamano={176} />
+      <h2 className="mt-4 text-center font-display text-[27px] font-semibold leading-tight -tracking-[0.025em]">
+        <Frase texto={T.saldo.conectaTitulo} />
       </h2>
-      <p className="mt-2 max-w-[290px] text-pretty text-center text-[14px] leading-[1.55] text-ink-2">{T.saldo.conectaTexto}</p>
+      <p className="mt-2.5 max-w-[300px] text-pretty text-center text-[14.5px] leading-[1.55] text-ink-2">{T.saldo.conectaTexto}</p>
       <button type="button" onClick={onConectar} disabled={conectando} className="pulsable boton boton-grande boton-miel mt-7 max-w-[320px]">
         {conectando && <Cargando />}
         {conectando ? T.comun.conectando : T.comun.conectarWallet}

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import Icono from '~/componentes/Icono';
+import { Abeja } from '~/componentes/Pieza';
 import { vibrar } from '~/lib/tacto';
 
 /** Cuánto hay que tirar (en px ya amortiguados) para que recargue. */
@@ -49,7 +49,7 @@ export default function Desplazable({
   return (
     <div
       ref={ref}
-      className={`relative overscroll-y-contain ${className}`}
+      className={`rueda relative overscroll-y-contain ${className}`}
       onTouchStart={(e) => {
         if (recargando || (ref.current?.scrollTop ?? 0) > 0) return;
         inicio.current = e.touches[0]!.clientY;
@@ -76,16 +76,9 @@ export default function Desplazable({
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center"
-          style={{ transform: `translateY(${alto - 36}px)`, opacity: Math.min(1, alto / UMBRAL) }}
+          style={{ transform: `translateY(${alto - 54}px)`, opacity: Math.min(1, alto / UMBRAL) }}
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(183,168,252,.24)] bg-[#2A2542] shadow-[0_8px_20px_-6px_rgba(0,0,0,.7)]">
-            <span
-              className={`flex ${recargando ? 'animate-spin' : ''}`}
-              style={recargando ? undefined : { transform: `rotate(${tiron * 3}deg)` }}
-            >
-              <Icono nombre="recargar" tamano={17} color={tiron >= UMBRAL || recargando ? '#B7A8FC' : '#A39CBD'} />
-            </span>
-          </span>
+          <Abeja tamano={54} className={recargando ? 'flotar' : ''} />
         </div>
       )}
       {children}

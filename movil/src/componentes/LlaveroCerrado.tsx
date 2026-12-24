@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import Celda from '~/componentes/Celda';
-import Icono from '~/componentes/Icono';
 import type { Cierre } from '~/lib/llavero';
 import type { Textos } from '~/i18n/idiomas';
+import Frase from '~/componentes/Frase';
+import Pieza from '~/componentes/Pieza';
+import Recado from '~/componentes/Recado';
 
 /**
  * Hay un llavero en este teléfono y el chip no lo ha abierto.
@@ -50,17 +51,18 @@ export default function LlaveroCerrado({
       <div className="ambiente" aria-hidden />
       <div className="con-barra-arriba relative shrink-0" />
       <div className="relative flex grow flex-col justify-center px-6 pb-8 pt-4">
-        <Celda icono="llave" color="#E9A53A" tamano={60} />
-        <h1 className="mt-5 shrink-0 text-pretty font-display text-[27px] leading-tight font-semibold -tracking-[0.015em]">{C.titulo}</h1>
-        <p className="mt-3 shrink-0 text-[14.5px] leading-[1.6] text-ink-2">{cierre === 'sin-clave' ? C.textoSinClave : C.textoFallo}</p>
+        <Pieza nombre="llave" tamano={148} className="posarse -my-1 self-center" />
+        <h1 className="titulo-pantalla mt-3 shrink-0 text-pretty text-center !text-[29px]">
+          <Frase texto={C.titulo} />
+        </h1>
+        <p className="mx-auto mt-2.5 max-w-[340px] shrink-0 text-pretty text-center text-[14.5px] leading-[1.55] text-ink-2">{cierre === 'sin-clave' ? C.textoSinClave : C.textoFallo}</p>
 
-        <div className="tarjeta-miel mt-5 flex shrink-0 gap-3 p-4">
-          <Icono nombre="llave" tamano={18} color="#E9A53A" grosor={2} className="mt-px shrink-0" />
-          <p className="text-[13.5px] leading-[1.55] text-ink-2">{C.conPalabras}</p>
-        </div>
+        <Recado pieza="palabras" tono="miel" className="mt-5">
+          {C.conPalabras}
+        </Recado>
 
         {sigue && (
-          <p role="status" className="aparecer mt-4 shrink-0 text-[13.5px] leading-[1.5] text-[#F0A081]">
+          <p role="status" className="aparecer mt-4 shrink-0 text-[13.5px] leading-[1.5] text-terra-clara">
             {C.sigueSinAbrir}
           </p>
         )}
@@ -72,10 +74,9 @@ export default function LlaveroCerrado({
         )}
         {seguro ? (
           <>
-            <div role="alert" className="tarjeta aparecer mt-4 flex shrink-0 gap-3 p-4">
-              <Icono nombre="info" tamano={18} color="#B7A8FC" grosor={2} className="mt-px shrink-0" />
-              <p className="text-[13.5px] leading-[1.55] text-ink-2">{C.empezarTexto}</p>
-            </div>
+            <Recado pieza="aviso" alerta className="aparecer mt-4">
+              {C.empezarTexto}
+            </Recado>
             <button type="button" onClick={onEmpezar} className="pulsable boton boton-miel boton-grande mt-3 shrink-0">
               {C.empezarSeguro}
             </button>

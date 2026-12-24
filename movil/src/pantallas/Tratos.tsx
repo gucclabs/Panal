@@ -7,8 +7,11 @@ import { useWallet } from '@/hooks/useWallet';
 import { crearTrato, tratosGuardados } from '@/lib/tratos';
 import { useDestinoDeTrato, type EstadoDelDestino, type ModoDeTrato } from '@/hooks/useDestinoDeTrato';
 import { CabeceraInterior, CabeceraPestana } from '~/componentes/Cabecera';
-import Celda, { Numero } from '~/componentes/Celda';
+import { Numero } from '~/componentes/Celda';
+import Cuadro from '~/componentes/Cuadro';
 import Icono from '~/componentes/Icono';
+import { FichaOpcion } from '~/componentes/Opciones';
+import Pieza from '~/componentes/Pieza';
 import Plegable from '~/componentes/Plegable';
 import { Cargando } from '~/componentes/VistoBueno';
 import BandejaDeTratos from '~/componentes/BandejaDeTratos';
@@ -20,6 +23,8 @@ import { rutaDeTrato, tratoDeEnlace } from '~/lib/enlaceDeTrato';
 import { pegar } from '~/lib/wallets';
 import { tostar } from '~/lib/tostada';
 import { useIdioma, useTextos, type Textos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
 
 /**
  * Tratos: empezar uno con otra persona, abrir el enlace que te mandaron y los
@@ -93,7 +98,7 @@ export default function Tratos(): React.ReactElement {
 
   const empezar = (
     <button type="button" onClick={() => navegar('/tratos?nuevo=1')} className="pulsable boton boton-grande boton-miel shrink-0">
-      <Icono nombre="mas" tamano={17} color="#14111E" grosor={2.6} />
+      <Icono nombre="mas" tamano={18} grosor={2.8} />
       {T.trato.lista.empezar}
     </button>
   );
@@ -104,8 +109,8 @@ export default function Tratos(): React.ReactElement {
           en la URL para que «atrás» vuelva a la lista, y el formulario sigue
           montado debajo, así que lo escrito no se pierde por salir a mirar algo. */}
       <div className={escribiendo ? 'aparecer flex min-h-0 grow flex-col' : 'hidden'}>
-        <CabeceraInterior titulo={T.trato.nuevo.titulo} onVolver={() => navegar(-1)} />
-        <div className="flex min-h-0 grow flex-col overflow-y-auto px-5 pb-6 pt-2">
+        <CabeceraInterior titulo={<Frase texto={T.trato.nuevo.titulo} />} onVolver={() => navegar(-1)} />
+        <div className="flex min-h-0 grow flex-col overflow-y-auto px-4 pb-6 pt-2">
           {connected ? (
             <>
               <ElegirDestino
@@ -124,10 +129,9 @@ export default function Tratos(): React.ReactElement {
               />
             </>
           ) : (
-            <div className="tarjeta p-4">
-              <p className="text-[13.5px] leading-[1.55] text-ink-2">{T.trato.nuevo.conecta}</p>
-              {conectar}
-            </div>
+            <Cuadro pieza="wallet" debajo={conectar}>
+              <p className="text-[14px] leading-[1.55] text-ink">{T.trato.nuevo.conecta}</p>
+            </Cuadro>
           )}
         </div>
       </div>
@@ -139,28 +143,24 @@ export default function Tratos(): React.ReactElement {
           <Menu />
         </CabeceraPestana>
 
-        <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
-          {/* La acción de la pantalla, la primera y la única en miel. Con la
-              explicación solo hasta que se hace el primero. */}
+        <div className="rueda flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-6 pt-1">
+          {/* La acción de la pantalla, la primera. Con la explicación solo hasta
+              que se hace el primero. */}
           {connected && mios.length > 0 ? (
-            empezar
+            <Cuadro pieza="trato" lado={134} tono="lila" debajo={<div className="mt-3">{empezar}</div>}>
+              <p className="cifra text-[44px] leading-none">{mios.length}</p>
+              <p className="mt-1.5 text-[14px] font-medium leading-[1.45]">{T.trato.lista.enEsteTelefono(mios.length)}</p>
+            </Cuadro>
           ) : (
-            <section className="tarjeta shrink-0 overflow-hidden p-5">
-            <div className="flex items-center justify-center gap-3" aria-hidden>
-              <Celda icono="persona" tamano={46} />
-              <span className="h-[2px] w-7 rounded-full bg-gradient-to-r from-[#A894FF] to-[#E9A53A]" />
-              <Celda icono="candado" tamano={56} color="#E9A53A" llena />
-              <span className="h-[2px] w-7 rounded-full bg-gradient-to-r from-[#E9A53A] to-[#A894FF]" />
-              <Celda icono="persona" tamano={46} />
-            </div>
-            <h2 className="mt-4 text-center font-display text-[20px] font-semibold leading-tight -tracking-[0.015em]">
-              {T.trato.nuevo.titulo}
-            </h2>
-            <p className="mx-auto mt-1.5 max-w-[310px] text-pretty text-center text-[13.5px] leading-[1.5] text-ink-2">
-              {T.trato.nuevo.intro}
-            </p>
-            {connected ? <div className="mt-4">{empezar}</div> : conectar}
-            </section>
+            <Cuadro tono="lila" debajo={connected ? <div className="mt-4">{empezar}</div> : conectar}>
+              <span className="flex justify-center">
+                <Pieza nombre="trato" tamano={168} className="flotar -mb-1 -mt-3 drop-shadow-[0_18px_18px_rgba(5,3,14,.45)]" />
+              </span>
+              <h2 className="text-center font-display text-[24px] font-semibold leading-tight -tracking-[0.02em] text-ink">
+                <Frase texto={T.trato.nuevo.titulo} />
+              </h2>
+              <p className="mx-auto mt-2 max-w-[320px] text-pretty text-center text-[13.5px] leading-[1.5]">{T.trato.nuevo.intro}</p>
+            </Cuadro>
           )}
 
           {/* Lo que te mandaron a tu dirección. */}
@@ -170,7 +170,7 @@ export default function Tratos(): React.ReactElement {
           {mios.length > 0 && <MisTratos tratos={mios} yo={(address ?? undefined) as Address | undefined} idioma={idioma} T={T} />}
 
           {/* Abrir el que te han mandado. */}
-          <Plegable icono="eslabon" titulo={T.trato.lista.abrirTitulo} abiertoAlEntrar={mios.length === 0}>
+          <Plegable pieza="telefono" titulo={T.trato.lista.abrirTitulo} abiertoAlEntrar={mios.length === 0}>
             <div className="p-3.5">
               <div className="campo flex items-center gap-1 py-1 pl-3.5 pr-1">
                 <input
@@ -182,7 +182,7 @@ export default function Tratos(): React.ReactElement {
                   autoCorrect="off"
                   className="min-w-0 grow bg-transparent py-2 font-mono text-[12.5px] text-ink outline-none"
                 />
-                <button type="button" onClick={() => void alPegar()} className="pulsable boton boton-violeta boton-chico shrink-0">
+                <button type="button" onClick={() => void alPegar()} className="pulsable boton boton-linea boton-chico shrink-0">
                   {T.trato.lista.pegar}
                 </button>
               </div>
@@ -201,11 +201,22 @@ export default function Tratos(): React.ReactElement {
 
           {/* Cómo va, para quien no ha hecho ninguno. */}
           {mios.length === 0 && (
-            <ol className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.1)]">
-              {[T.trato.nuevo.pasos.uno, T.trato.nuevo.pasos.dos, T.trato.nuevo.pasos.tres].map((paso, i) => (
-                <li key={i} className="flex items-start gap-3 p-3.5 text-[13px] leading-[1.5] text-ink-2">
-                  <Numero n={i + 1} tamano={28} />
-                  <span className="min-w-0 pt-1">{paso}</span>
+            <ol className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.14)]">
+              {(
+                [
+                  ['lapiz', T.trato.nuevo.pasos.uno],
+                  ['telefono', T.trato.nuevo.pasos.dos],
+                  ['garantia', T.trato.nuevo.pasos.tres],
+                ] as const
+              ).map(([pieza, paso], i) => (
+                <li key={pieza} className="flex items-center gap-3 p-3.5 text-[13.5px] leading-[1.5] text-ink-2">
+                  <span className="relative shrink-0">
+                    <Pieza nombre={pieza} tamano={56} />
+                    <span className="absolute -bottom-1 -left-1">
+                      <Numero n={i + 1} tamano={24} />
+                    </span>
+                  </span>
+                  <span className="min-w-0">{paso}</span>
                 </li>
               ))}
             </ol>
@@ -240,22 +251,16 @@ function ElegirDestino({
   return (
     <div className="mb-5">
       <p className="etiqueta mb-2">{T.trato.destino.titulo}</p>
-      <div role="radiogroup" aria-label={T.trato.destino.titulo} className="grid grid-cols-2 gap-2">
+      <div role="radiogroup" aria-label={T.trato.destino.titulo} className="grid grid-cols-2 gap-2.5">
         {(['enlace', 'direccion'] as const).map((m) => (
-          <button
+          <FichaOpcion
             key={m}
-            type="button"
-            role="radio"
-            aria-checked={modo === m}
-            onClick={() => alCambiarModo(m)}
-            className={`pulsable flex flex-col items-start rounded-[16px] border p-3.5 text-left ${modo === m ? 'opcion-puesta' : 'opcion'}`}
-          >
-            <Celda icono={m === 'enlace' ? 'eslabon' : 'persona'} tamano={32} color={modo === m ? '#B7A8FC' : '#A39CBD'} />
-            <span className="mt-2 block text-[14px] font-semibold text-ink">{m === 'enlace' ? T.trato.destino.enlace : T.trato.destino.direccion}</span>
-            <span className="mt-0.5 block text-[12px] leading-[1.4] text-ink-3">
-              {m === 'enlace' ? T.trato.destino.enlaceNota : T.trato.destino.direccionNota}
-            </span>
-          </button>
+            pieza={m === 'enlace' ? 'telefono' : 'persona'}
+            titulo={m === 'enlace' ? T.trato.destino.enlace : T.trato.destino.direccion}
+            nota={m === 'enlace' ? T.trato.destino.enlaceNota : T.trato.destino.direccionNota}
+            puesta={modo === m}
+            onElegir={() => alCambiarModo(m)}
+          />
         ))}
       </div>
 
@@ -272,7 +277,7 @@ function ElegirDestino({
               autoComplete="off"
               className="min-w-0 grow bg-transparent py-2 font-mono text-[12.5px] text-ink outline-none"
             />
-            <button type="button" onClick={() => void alPegar()} className="pulsable boton boton-violeta boton-chico shrink-0">
+            <button type="button" onClick={() => void alPegar()} className="pulsable boton boton-linea boton-chico shrink-0">
               {T.trato.lista.pegar}
             </button>
           </div>
@@ -290,7 +295,7 @@ function ElegirDestino({
           )}
           {estado.tipo === 'lista' && (
             <p className={`${linea} flex items-start gap-1.5 text-olive`}>
-              <Icono nombre="check" tamano={14} color="#A2B972" grosor={2.6} className="mt-0.5 shrink-0" />
+              <Icono nombre="check" tamano={14} color={COLOR.oliva} grosor={2.6} className="mt-0.5 shrink-0" />
               {estado.destino.poscuantica ? T.trato.destino.listaPoscuantica : T.trato.destino.lista}
             </p>
           )}

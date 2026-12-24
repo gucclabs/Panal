@@ -30,11 +30,12 @@ import { queToca, type Que } from '~/lib/accionesDelEncargo';
 import { monto } from '~/lib/formato';
 import { useEnSuCadena } from '~/lib/enSuCadena';
 import { useAvisoDeRecibo } from '~/lib/tostada';
-import Celda from '~/componentes/Celda';
 import VistoBueno, { Cargando } from '~/componentes/VistoBueno';
 import { useTextos } from '~/i18n/idiomas';
+import Recado from '~/componentes/Recado';
+import type { NombrePieza } from '~/componentes/Pieza';
 
-const PRINCIPAL = 'pulsable boton boton-miel mt-3.5 w-full !min-h-[48px]';
+const PRINCIPAL = 'pulsable boton boton-grande boton-miel';
 
 const LLAMADA: Record<Que, AccionDeEscrow> = {
   recuperar: { tipo: 'cancelar' },
@@ -98,8 +99,8 @@ export default function AccionDelEncargo({
   if (recibo.isSuccess && address) {
     return (
       <div className="tarjeta-oliva aparecer shrink-0 p-4 text-center">
-        <VistoBueno tamano={64} />
-        <p className="text-[13.5px] leading-[1.55] text-ink">{A.hecho}</p>
+        <VistoBueno tamano={112} />
+        <p className="mb-3.5 mt-1 text-[14px] leading-[1.55] text-ink">{A.hecho}</p>
         <button type="button" onClick={() => navegar(`/guardia/${address.toLowerCase()}`)} className={PRINCIPAL}>
           {A.retirar}
         </button>
@@ -125,19 +126,21 @@ export default function AccionDelEncargo({
   };
 
   return (
-    <div className="tarjeta-miel shrink-0 p-4">
-      <div className="flex items-start gap-3">
-        <Celda icono={que === 'cobrar' ? 'cartera' : que === 'recuperar' ? 'vuelta' : 'balanza'} color="#E9A53A" llena />
-        <div className="min-w-0 grow">
-          <p className="text-[15px] font-semibold leading-snug">{titulo}</p>
-          <p className="mt-1 text-[13px] leading-[1.55] text-ink-2">{texto}</p>
-        </div>
-      </div>
-      <button type="button" onClick={firmar} disabled={trabajando} className={PRINCIPAL}>
-        {trabajando && <Cargando />}
-        {trabajando ? A.firmando : boton}
-      </button>
-      {isError && !trabajando && <p className="mt-2 text-[12px] leading-[1.5] text-terra">{A.noSeFirmo}</p>}
-    </div>
+    <Recado
+      pieza={{ recuperar: 'garantia', cobrar: 'pago', cumplir: 'disputa', cerrar: 'disputa' }[que] as NombrePieza}
+      tono="miel"
+      titulo={titulo}
+      acciones={
+        <>
+          <button type="button" onClick={firmar} disabled={trabajando} className={PRINCIPAL}>
+            {trabajando && <Cargando />}
+            {trabajando ? A.firmando : boton}
+          </button>
+          {isError && !trabajando && <p className="text-[12.5px] leading-[1.5] text-terra">{A.noSeFirmo}</p>}
+        </>
+      }
+    >
+      {texto}
+    </Recado>
   );
 }

@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
 import type { Textos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import Pieza from '~/componentes/Pieza';
+import Recado from '~/componentes/Recado';
 
 /**
  * La salida del PIN olvidado.
@@ -38,7 +41,7 @@ export default function Olvidado({
       <div className="ambiente" aria-hidden />
       <div className="con-barra-arriba relative flex shrink-0 items-center px-4 pt-3">
         <button type="button" onClick={onVolver} aria-label={T.olvidado.volver} className="pulsable redondo">
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" grosor={2.1} className="-ml-0.5" />
+          <Icono nombre="atras" tamano={19} color={COLOR.tinta} grosor={2.1} className="-ml-0.5" />
         </button>
       </div>
 
@@ -48,23 +51,21 @@ export default function Olvidado({
           arriba. Sin él, el bloque mide al menos lo que su contenido y la
           pantalla se desplaza desde arriba; si cabe, sigue centrado igual. */}
       <div className="relative flex grow flex-col justify-center px-6 pb-8 pt-4">
-        <Celda icono="candado" color="#E0805A" tamano={60} />
-        <h1 className="mt-5 shrink-0 text-pretty font-display text-[27px] leading-tight font-semibold -tracking-[0.015em]">
-          {T.olvidado.titulo}
+        <Pieza nombre="candado" tamano={148} className="posarse -my-1 self-center" />
+        <h1 className="titulo-pantalla mt-3 shrink-0 text-pretty text-center !text-[29px]">
+          <Frase texto={T.olvidado.titulo} />
         </h1>
-        <p className="mt-3 shrink-0 text-[14.5px] leading-[1.6] text-ink-2">{T.olvidado.texto}</p>
+        <p className="mx-auto mt-2.5 max-w-[340px] shrink-0 text-pretty text-center text-[14.5px] leading-[1.55] text-ink-2">{T.olvidado.texto}</p>
 
-        <div className="tarjeta-miel mt-5 flex shrink-0 gap-3 p-4">
-          <Icono nombre="llave" tamano={18} color="#E9A53A" grosor={2} className="mt-px shrink-0" />
-          <p className="text-[13.5px] leading-[1.55] text-ink-2">{T.olvidado.conPalabras}</p>
-        </div>
+        <Recado pieza="palabras" tono="miel" className="mt-5">
+          {T.olvidado.conPalabras}
+        </Recado>
 
         {seguro ? (
           <>
-            <div role="alert" className="tarjeta-terra aparecer mt-3 flex shrink-0 gap-3 p-4">
-              <Icono nombre="info" tamano={18} color="#E0805A" grosor={2} className="mt-px shrink-0" />
-              <p className="text-[13.5px] leading-[1.55] text-ink-2">{T.olvidado.seguroTexto}</p>
-            </div>
+            <Recado pieza="aviso" tono="terra" alerta className="aparecer mt-3">
+              {T.olvidado.seguroTexto}
+            </Recado>
             <button
               type="button"
               onClick={onBorrar}

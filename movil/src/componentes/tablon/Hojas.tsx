@@ -62,11 +62,9 @@ import PagoEnviado from '~/componentes/PagoEnviado';
 import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { darAccesoAlElegido, darAccesoALosArbitrosDelTablon } from '@/lib/accesos';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
-import Celda from '~/componentes/Celda';
 import Dolares from '~/componentes/Dolares';
 import Icono from '~/componentes/Icono';
 import { Acciones, Casilla, Cifra, Espera, Estrellas, Exito, Problema } from '~/componentes/PiezasDeHoja';
-import Segmentos from '~/componentes/Segmentos';
 import { etiquetaTarea } from '@/lib/escrow';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import { SIN_PAGOS } from '~/lib/canal';
@@ -77,9 +75,18 @@ import { monto } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
 import { Etiqueta } from './Piezas';
+import { piezaDeCategoria } from '~/lib/dibujoDeCategoria';
 import { ahoraS, duracion, fecha } from './util';
 import { importeCanonico, importeParaEscribir, unidadesParaEscribir } from '@/lib/importeEscrito';
 import LecturaDeImporte from '@/components/LecturaDeImporte';
+import Frase from '~/componentes/Frase';
+import CampoImporte from '~/componentes/CampoImporte';
+import FichaCategoria from '~/componentes/FichaCategoria';
+import { FichaOpcion, OpcionMoneda } from '~/componentes/Opciones';
+import Pieza from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
+import { Escena } from '~/componentes/Vacio';
+import { DIBUJO_DE_CATEGORIA } from '~/lib/dibujoDeCategoria';
 
 type Firma = ReturnType<typeof useFirmaTablon>;
 
@@ -187,7 +194,7 @@ function HojaCoger({ job, firma, onCerrar }: { job: EncargoConReglas; firma: Fir
     if (hecho) onCerrar();
   };
   return (
-    <Hoja abierta titulo={T.tablon.cogerHoja.titulo} onCerrar={onCerrar} bloqueada={ocupado}>
+    <Hoja abierta pieza={piezaDeCategoria(job.categoria)} titulo={<Frase texto={T.tablon.cogerHoja.titulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
       <LaCifra job={job}>
         <p className="text-[13px] text-ink-2">{T.tablon.entregaEn(duracion(job.plazoEntregaS))}</p>
       </LaCifra>
@@ -226,18 +233,10 @@ function HojaOferta({ job, previa, firma, onCerrar }: { job: EncargoConReglas; p
     if (hecho) onCerrar();
   };
   return (
-    <Hoja abierta titulo={T.tablon.oferta.titulo} onCerrar={onCerrar} bloqueada={ocupado}>
+    <Hoja abierta pieza={piezaDeCategoria(job.categoria)} titulo={<Frase texto={T.tablon.oferta.titulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
       <label className="mt-2 block">
         <span className="etiqueta mb-2">{T.tablon.oferta.precio(simbolo)}</span>
-        <span className="campo flex items-center gap-3 px-4">
-          <input
-            value={precio}
-            onChange={(e) => setPrecio(e.target.value)}
-            inputMode="decimal"
-            className="seleccionable min-w-0 grow bg-transparent py-3 font-display text-[28px] font-semibold -tracking-[0.02em] outline-none"
-          />
-          <span className="shrink-0 text-[15px] font-semibold text-ink-2">{simbolo}</span>
-        </span>
+        <CampoImporte valor={precio} onCambiar={setPrecio} simbolo={simbolo} />
       </label>
       <LecturaDeImporte texto={precio} simbolo={simbolo} className="mt-1.5 px-1 text-[12.5px] tabular-nums text-ink-3" />
       <p className="etiqueta mb-2 mt-5">{T.tablon.oferta.plazo}</p>
@@ -314,7 +313,7 @@ function HojaElegir({
   };
   if (elegido) {
     return (
-      <Hoja abierta titulo={T.tablon.elegir.titulo} onCerrar={onCerrar} bloqueada={dando}>
+      <Hoja abierta pieza="trato" titulo={<Frase texto={T.tablon.elegir.titulo} />} onCerrar={onCerrar} bloqueada={dando}>
         {dando || !errorAcceso ? <Espera texto={C.dandoAcceso} /> : <Nota tono="miel">{errorAcceso}</Nota>}
         {errorAcceso && (
           <Acciones>
@@ -330,7 +329,7 @@ function HojaElegir({
     );
   }
   return (
-    <Hoja abierta titulo={T.tablon.elegir.titulo} onCerrar={onCerrar} bloqueada={ocupado}>
+    <Hoja abierta pieza="trato" titulo={<Frase texto={T.tablon.elegir.titulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
       <LaCifra job={{ ...job, importe: oferta.precio }} />
       <Tarjeta>
         <Fila etiqueta={nombre} pie={T.tablon.entregaEn(duracion(oferta.plazoEntregaS))} valor={<Etiqueta tono={oferta.nivel > 0 ? 'oliva' : 'gris'}>{T.tablon.nivel(oferta.nivel)}</Etiqueta>} />
@@ -364,10 +363,10 @@ function HojaAprobar({ job, firma, onCerrar }: { job: EncargoConReglas; firma: F
     if (hecho) onCerrar();
   };
   return (
-    <Hoja abierta titulo={T.tablon.aprobar.titulo} onCerrar={onCerrar} bloqueada={ocupado}>
+    <Hoja abierta pieza="pago" titulo={<Frase texto={T.tablon.aprobar.titulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
       <LaCifra job={job} />
       <div className="tarjeta mt-4 px-4 pb-3 pt-4 text-center">
-        <p className="text-[14px] font-semibold">{T.revisar.tuValoracion}</p>
+        <p className="titulo-tarjeta">{T.revisar.tuValoracion}</p>
         <Estrellas valor={nota} onElegir={setNota} etiqueta={T.revisar.estrellas} disabled={ocupado} />
         <p className="text-[13px] text-ink-2">{T.revisar.leyendas[nota]}</p>
       </div>
@@ -424,8 +423,8 @@ function HojaDisputar({
   };
   if (acceso !== null) {
     return (
-      <Hoja abierta titulo={T.tablon.disputar.titulo} onCerrar={onCerrar} bloqueada={acceso === 'dando'}>
-        {acceso === 'dando' ? <Espera texto={C.dandoAcceso} /> : acceso.bien ? <Exito titulo={T.tablon.disputar.titulo} texto={acceso.texto} /> : <Nota tono="miel">{acceso.texto}</Nota>}
+      <Hoja abierta pieza="disputa" titulo={<Frase texto={T.tablon.disputar.titulo} />} onCerrar={onCerrar} bloqueada={acceso === 'dando'}>
+        {acceso === 'dando' ? <Espera texto={C.dandoAcceso} /> : acceso.bien ? <Exito pieza="disputa" titulo={<Frase texto={T.tablon.disputar.titulo} />} texto={acceso.texto} /> : <Nota tono="miel">{acceso.texto}</Nota>}
         {acceso !== 'dando' && (
           <Acciones>
             <Boton variante="secundario" onClick={onCerrar}>
@@ -438,9 +437,9 @@ function HojaDisputar({
     );
   }
   return (
-    <Hoja abierta titulo={T.tablon.disputar.titulo} onCerrar={onCerrar} bloqueada={ocupado}>
-      <div className="flex justify-center pb-1 pt-3">
-        <Celda icono="balanza" color="#E0805A" tamano={72} />
+    <Hoja abierta titulo={<Frase texto={T.tablon.disputar.titulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
+      <div className="flex justify-center">
+        <Escena pieza="disputa" tamano={128} />
       </div>
       <Nota>{T.tablon.disputar.nota}</Nota>
       <Fallo firma={firma} />
@@ -456,7 +455,7 @@ function HojaDisputar({
 function HojaTexto({ titulo, texto, onCerrar }: { titulo: string; texto: string; onCerrar: () => void }) {
   const T = useTextos();
   return (
-    <Hoja abierta titulo={titulo} onCerrar={onCerrar}>
+    <Hoja abierta pieza="archivo" titulo={<Frase texto={titulo} />} onCerrar={onCerrar}>
       <p className="pozo seleccionable mt-3 max-h-[55vh] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3.5 text-[14px] leading-[1.6] text-ink">
         {texto}
       </p>
@@ -496,7 +495,7 @@ function HojaEntrega({
     return nueva;
   };
   return (
-    <Hoja abierta titulo={T.tablon.entrega.titulo} onCerrar={onCerrar}>
+    <Hoja abierta pieza="entrega" titulo={<Frase texto={T.tablon.entrega.titulo} />} onCerrar={onCerrar}>
       <p className="pozo seleccionable mt-3 max-h-[45vh] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3.5 text-[14px] leading-[1.6] text-ink">
         {stripFilesManifest(texto)}
       </p>
@@ -594,7 +593,7 @@ function HojaEntregar({ job, confidencial, firma, onCerrar }: { job: EncargoConR
     return nueva;
   };
   return (
-    <Hoja abierta titulo={T.tablon.trabajo.entregar} onCerrar={onCerrar} bloqueada={ocupado}>
+    <Hoja abierta pieza="entrega" titulo={<Frase texto={T.tablon.trabajo.entregar} />} onCerrar={onCerrar} bloqueada={ocupado}>
       {encargo === null ? (
         <div className="mt-3">
           <Boton variante="secundario" onClick={() => void leer(job.agente)} disabled={leyendo} cargando={leyendo}>
@@ -647,6 +646,7 @@ const DIA = 86_400;
 const MIN_ANUNCIO = 10;
 /** Para quién es: el contrato no lo sabe, va en el anuncio (ver `anuncioPara`). */
 const AUDIENCIAS: readonly AudienciaTablon[] = ['todos', 'personas', 'agentes'];
+const PIEZA_DE_AUDIENCIA: Record<AudienciaTablon, NombrePieza> = { todos: 'mercado', personas: 'persona', agentes: 'agente' };
 const PLAZOS = [6 * HORA, DIA, 3 * DIA, 7 * DIA];
 const VENTANAS_OFERTAS = [2 * HORA, DIA, 3 * DIA];
 const VENTANAS_ELECCION = [DIA, 3 * DIA, 7 * DIA];
@@ -661,7 +661,7 @@ function Opciones({ valores, valor, onChange }: { valores: number[]; valor: numb
           type="button"
           onClick={() => onChange(v)}
           aria-pressed={valor === v}
-          className={`pulsable tocable whitespace-nowrap rounded-full border px-1 text-[13px] font-medium ${
+          className={`pulsable tocable whitespace-nowrap rounded-full px-1 text-[13px] font-semibold ${
             valor === v ? 'opcion-puesta' : 'opcion'
           }`}
         >
@@ -909,8 +909,8 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
 
   if (hecho) {
     return (
-      <Hoja abierta titulo={P.titulo} onCerrar={onCerrar} bloqueada={paso !== null}>
-        <Exito titulo={P.hecho(hecho.jobId.toString())} />
+      <Hoja abierta pieza="tablon" titulo={<Frase texto={P.titulo} />} onCerrar={onCerrar} bloqueada={paso !== null}>
+        <Exito pieza="tablon" titulo={P.hecho(hecho.jobId.toString())} />
         {(!hecho.textos || !hecho.archivos) && (
           <>
             <Problema>{hecho.textos ? T.tablon.archivos.sinSubir : P.sinTextos}</Problema>
@@ -940,7 +940,7 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
   // publicar otra vez sería otro depósito. Se puede cerrar: queda apuntado.
   if (enMarcha.enCurso) {
     return (
-      <Hoja abierta titulo={P.titulo} onCerrar={onCerrar} bloqueada={paso === 'textos' || paso === 'archivos'}>
+      <Hoja abierta pieza="tablon" titulo={<Frase texto={P.titulo} />} onCerrar={onCerrar} bloqueada={paso === 'textos' || paso === 'archivos'}>
         <PagoEnviado
           pago={enMarcha}
           titulo={P.enCursoTitulo}
@@ -955,7 +955,7 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
   }
 
   return (
-    <Hoja abierta titulo={P.titulo} onCerrar={onCerrar} bloqueada={trabajando}>
+    <Hoja abierta pieza="tablon" titulo={<Frase texto={P.titulo} />} onCerrar={onCerrar} bloqueada={trabajando}>
       <div className="mt-1 flex flex-col gap-5">
         {reglas?.pausado && <Nota tono="miel">{T.tablon.pausado}</Nota>}
         <Campo etiqueta={P.anuncio}>
@@ -975,60 +975,74 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
                 role="radio"
                 aria-checked={categoria === i}
                 onClick={() => setCategoria(i)}
-                className={`pulsable min-h-[40px] rounded-full border px-3.5 text-[13px] font-medium ${categoria === i ? 'opcion-puesta' : 'opcion'}`}
+                className={`pulsable tocable flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-3.5 text-[13px] font-semibold ${categoria === i ? 'opcion-puesta' : 'opcion'}`}
               >
+                <Pieza nombre={DIBUJO_DE_CATEGORIA[c]} tamano={30} />
                 {T.tablon.cat[c]}
               </button>
             ))}
           </div>
         </Campo>
         <Campo etiqueta={P.paraQuien}>
-          <Segmentos
-            etiqueta={P.paraQuien}
-            valor={audiencia}
-            onElegir={(a) => {
-              setAudiencia(a);
-              // Solo personas va en selección: en inmediato lo cogería el
-              // primero que pase las reglas, y la cadena no sabe quién es persona.
-              if (a === 'personas') setModo(ModoTablon.Seleccion);
-            }}
-            opciones={AUDIENCIAS.map((a) => ({ valor: a, texto: T.tablon.audiencia[a] }))}
-          />
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={P.paraQuien}>
+            {AUDIENCIAS.map((a) => (
+              <FichaCategoria
+                key={a}
+                rol="radio"
+                ancho="w-full min-w-0"
+                pieza={PIEZA_DE_AUDIENCIA[a]}
+                activa={audiencia === a}
+                onPulsar={() => {
+                  setAudiencia(a);
+                  // Solo personas va en selección: en inmediato lo cogería el
+                  // primero que pase las reglas, y la cadena no sabe quién es persona.
+                  if (a === 'personas') setModo(ModoTablon.Seleccion);
+                }}
+              >
+                {T.tablon.audiencia[a]}
+              </FichaCategoria>
+            ))}
+          </div>
           <span className="text-[12px] leading-[1.45] text-ink-3">{P.audienciaPista[audiencia]}</span>
         </Campo>
         <Campo etiqueta={P.importe}>
-          <div className="campo flex items-center gap-3 px-4">
-            <input
-              value={importe}
-              onChange={(e) => setImporte(e.target.value)}
-              inputMode="decimal"
-              aria-label={P.importe}
-              placeholder={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : importeParaEscribir(simbolo === 'ETH' ? '0.005' : '1.5')}
-              className="seleccionable min-w-0 grow bg-transparent py-3 font-display text-[28px] font-semibold -tracking-[0.02em] outline-none"
-            />
-            {wei !== null && wei > 0n && <Dolares wei={wei} simbolo={simbolo} />}
-          </div>
-          <LecturaDeImporte texto={importe} simbolo={simbolo} className="px-1 text-[12.5px] tabular-nums text-ink-3" />
-          <Segmentos
+          <CampoImporte
+            valor={importe}
+            onCambiar={setImporte}
+            simbolo={simbolo}
             etiqueta={P.importe}
-            valor={moneda.toLowerCase()}
-            onElegir={(m) => setMoneda(m as Address)}
-            opciones={ofrecidas.map((m) => ({ valor: m.toLowerCase(), texto: simboloDe(m, cadena) }))}
+            marcador={simbolo === '$PANAL' ? '5000' : simbolo === 'USDC' ? '10' : importeParaEscribir(simbolo === 'ETH' ? '0.005' : '1.5')}
+            pie={wei !== null && wei > 0n ? <Dolares wei={wei} simbolo={simbolo} /> : undefined}
           />
+          <LecturaDeImporte texto={importe} simbolo={simbolo} className="px-1 text-[12.5px] tabular-nums text-ink-3" />
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={P.importe}>
+            {ofrecidas.map((m) => (
+              <OpcionMoneda
+                key={m}
+                simbolo={simboloDe(m, cadena)}
+                puesta={moneda.toLowerCase() === m.toLowerCase()}
+                onElegir={() => setMoneda(m)}
+              />
+            ))}
+          </div>
         </Campo>
         <Campo etiqueta={P.modo}>
-          <Segmentos
-            etiqueta={P.modo}
-            valor={modo}
-            onElegir={setModo}
-            opciones={(audiencia === 'personas' ? [ModoTablon.Seleccion] : [ModoTablon.Seleccion, ModoTablon.Inmediato]).map((m) => ({
-              valor: m,
-              texto: m === ModoTablon.Seleccion ? T.tablon.seleccion : T.tablon.inmediato,
-            }))}
-          />
-          <span className="text-[12px] leading-[1.45] text-ink-3">{seleccion ? P.modoSeleccion : P.modoInmediato}</span>
+          <div className="flex flex-col gap-2" role="radiogroup" aria-label={P.modo}>
+            {(audiencia === 'personas' ? [ModoTablon.Seleccion] : [ModoTablon.Seleccion, ModoTablon.Inmediato]).map((m) => (
+              <FichaOpcion
+                key={m}
+                enFila
+                lado={56}
+                pieza={m === ModoTablon.Seleccion ? 'revision' : 'plazo'}
+                titulo={m === ModoTablon.Seleccion ? T.tablon.seleccion : T.tablon.inmediato}
+                nota={m === ModoTablon.Seleccion ? P.modoSeleccion : P.modoInmediato}
+                puesta={modo === m}
+                onElegir={() => setModo(m)}
+              />
+            ))}
+          </div>
           {audiencia !== 'personas' && categoria === CATEGORIAS_TABLON.indexOf('humanos') && (
-            <span className="text-[12px] leading-[1.45] text-honey">{P.personasSeleccion}</span>
+            <span className="text-[12px] leading-[1.45] text-honey-clara">{P.personasSeleccion}</span>
           )}
         </Campo>
         {seleccion && (
@@ -1048,16 +1062,16 @@ function HojaPublicar({ firma, onCerrar }: { firma: Firma; onCerrar: () => void 
           <Opciones valores={CADUCIDADES} valor={caduca} onChange={setCaduca} />
           <span className="text-[12px] text-ink-3">{P.caducaPista}</span>
         </Campo>
-        <div className="tarjeta divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
+        <div className="tarjeta divide-y divide-[rgba(183,168,252,.14)] overflow-hidden">
           {seleccion && (
-            <Casilla puesta={confidencial} onCambiar={setConfidencial} titulo={T.tablon.cifrado.publicar} pie={T.tablon.cifrado.publicarPista} />
+            <Casilla pieza="candado" puesta={confidencial} onCambiar={setConfidencial} titulo={T.tablon.cifrado.publicar} pie={T.tablon.cifrado.publicarPista} />
           )}
-          <Casilla puesta={experiencia} onCambiar={setExperiencia} titulo={P.experiencia} />
-          <Casilla puesta={republicar} onCambiar={setRepublicar} titulo={P.republicar} />
+          <Casilla pieza="reputacion" puesta={experiencia} onCambiar={setExperiencia} titulo={P.experiencia} />
+          <Casilla pieza="tablon" puesta={republicar} onCambiar={setRepublicar} titulo={P.republicar} />
         </div>
         <Fallo firma={firma} />
       </div>
-      <Acciones nota={problema ? <span className="text-terra">{problema}</span> : falta}>
+      <Acciones nota={problema ? <span className="text-terra-clara">{problema}</span> : falta}>
         <Boton onClick={() => void publicar()} disabled={!listo || firma.ocupado !== null} cargando={trabajando}>
           {paso === 'permiso'
             ? P.pasoPermiso

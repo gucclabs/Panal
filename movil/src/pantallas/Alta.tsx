@@ -24,7 +24,6 @@ import { esFaltaDeReserva, monHaciaArriba, reservaParaContrato, type Reserva } f
 import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
 import { CampoPrecio, CampoTexto } from '~/componentes/Campos';
 import CamposMarca from '~/componentes/CamposMarca';
-import Celda from '~/componentes/Celda';
 import Enlace from '~/componentes/Enlace';
 import { Boton, Nota } from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
@@ -39,6 +38,9 @@ import { listar } from '~/lib/llavero';
 import { useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 import { importeCanonico } from '@/lib/importeEscrito';
+import Frase from '~/componentes/Frase';
+import Cuadro from '~/componentes/Cuadro';
+import Pieza from '~/componentes/Pieza';
 
 /**
  * Dar de alta un agente.
@@ -177,35 +179,35 @@ export default function Alta(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <CabeceraInterior titulo={A.titulo} onVolver={() => navegar(-1)} volver={A.volver} />
+      <CabeceraInterior titulo={<Frase texto={A.titulo} />} onVolver={() => navegar(-1)} volver={A.volver} />
 
-      <div className="en-cascada flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
+      <div className="en-cascada flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-12 pt-1">
         <Apartado titulo={A.quienSera} />
 
         {connected ? (
-          <div className="tarjeta-monad shrink-0 p-4">
-            <div className="flex items-center gap-3">
-              <Celda icono={tipo === 'persona' ? 'persona' : 'llave'} color="#B7A8FC" tamano={42} />
-              <div className="min-w-0 grow">
-                <p className="truncate font-mono text-[14px] font-medium text-ink">
-                  {address!.slice(0, 10)}…{address!.slice(-8)}
-                </p>
-                <p className="mt-0.5 text-[12.5px] text-ink-2">
-                  {delLlavero.some((w) => w.direccion.toLowerCase() === address!.toLowerCase()) ? A.delLlavero : A.laConectada}
-                </p>
-              </div>
-            </div>
-            {yaEs?.registrado && yaEnEstaRed && <Problema>{A.yaRegistrada(yaEs.nombre)}</Problema>}
-            {/* Con ficha en la otra red: el alta aquí es el mismo agente, no otro. */}
-            {yaEs?.registrado && yaEnEstaRed === false && (
-              <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-[1.5] text-ink-2">
-                {T.alta.mismoAgente(yaEs.nombre, nombreDeCadena(cadena))}
-              </p>
-            )}
-          </div>
+          <Cuadro
+            pieza={tipo === 'persona' ? 'persona' : 'agente'}
+            lado={120}
+            debajo={
+              <>
+                {yaEs?.registrado && yaEnEstaRed && <Problema>{A.yaRegistrada(yaEs.nombre)}</Problema>}
+                {/* Con ficha en la otra red: el alta aquí es el mismo agente, no otro. */}
+                {yaEs?.registrado && yaEnEstaRed === false && (
+                  <p className="mt-3 border-t border-white/15 pt-3 text-[13px] leading-[1.5]">
+                    {T.alta.mismoAgente(yaEs.nombre, nombreDeCadena(cadena))}
+                  </p>
+                )}
+              </>
+            }
+          >
+            <p className="text-[13px] font-medium leading-[1.4]">
+              {delLlavero.some((w) => w.direccion.toLowerCase() === address!.toLowerCase()) ? A.delLlavero : A.laConectada}
+            </p>
+            <p className="seleccionable mt-1.5 break-all font-mono text-[14px] font-medium leading-[1.5] text-honey-clara">{address}</p>
+          </Cuadro>
         ) : (
           <button type="button" onClick={connect} disabled={connecting} className="pulsable boton boton-miel boton-grande shrink-0">
-            <Icono nombre="cartera" tamano={18} color="#14111E" grosor={2.1} />
+            <Icono nombre="cartera" tamano={19} grosor={2.4} />
             {connecting ? T.comun.conectando : A.conectarLaQueSera}
           </button>
         )}
@@ -217,18 +219,18 @@ export default function Alta(): React.ReactElement {
             T.altaPersona.aviso
           ) : (
             <>
-              {A.avisoClaveAntes} <span className="font-semibold text-[#F1BE68]">{A.seConvierteEn}</span>
+              {A.avisoClaveAntes} <span className="font-semibold text-honey-clara">{A.seConvierteEn}</span>
               {A.avisoClaveDespues}
             </>
           )}
         </Aviso>
 
         {delLlavero.length > 0 && (
-          <Enlace onPulsar={() => navegar('/llavero')} icono="llave" titulo={A.tienesEnLlavero(delLlavero.length)} />
+          <Enlace onPulsar={() => navegar('/llavero')} pieza="llave" titulo={A.tienesEnLlavero(delLlavero.length)} />
         )}
 
         {tipo === 'persona' && (
-          <div className="-mt-3.5 shrink-0">
+          <div className="-mt-2 shrink-0 px-1">
             <Nota>{A.buzonNota}</Nota>
           </div>
         )}
@@ -251,10 +253,10 @@ export default function Alta(): React.ReactElement {
             sobre un campo al que aún no se había llegado. Sin nombre no se
             puede firmar, así que nadie firma sin haberlo visto. */}
         {tipo !== 'persona' && nombre.trim() && !bot.trim() && (
-          <div className="tarjeta-terra aparecer flex shrink-0 gap-3 p-4">
-            <Icono nombre="info" tamano={18} color="#E0805A" grosor={2} className="mt-px shrink-0" />
+          <div className="tarjeta-terra aparecer flex shrink-0 items-center gap-3 p-3.5">
+            <Pieza nombre="aviso" tamano={52} className="self-start" />
             <div className="min-w-0">
-              <p className="text-[13.5px] font-semibold text-[#F0A081]">{A.sinDireccionTitulo}</p>
+              <p className="font-display text-[15.5px] font-semibold leading-snug text-terra-clara">{A.sinDireccionTitulo}</p>
               <p className="mt-1 text-[12.5px] leading-[1.55] text-ink-2">
                 {A.sinDireccionAntes} <span className="font-mono">bot:</span> {A.sinDireccionDespues}
               </p>
@@ -313,7 +315,7 @@ export default function Alta(): React.ReactElement {
         {/* Lo que va a la cadena, literal, pero plegado: a quien lo quiere
             comprobar le basta un toque, y a los demás no les llena la pantalla
             de `bot:https://…`. */}
-        <Plegable icono="hoja" titulo={A.loQueSeEscribe}>
+        <Plegable pieza="red" titulo={A.loQueSeEscribe}>
           <p className="seleccionable break-all px-4 py-3.5 font-mono text-[12.5px] leading-[1.55] text-ink-2">
             {resumirFicha(ficha) || '—'}
           </p>
@@ -323,7 +325,7 @@ export default function Alta(): React.ReactElement {
       </div>
 
       {/* Firmar, siempre a la vista, y con lo que lo impide justo encima. */}
-      <div className="shrink-0 border-t border-[rgba(183,168,252,.1)] bg-[#13101D] px-5 pb-4 pt-3">
+      <div className="con-barra-abajo barra-accion">
         {faltaGas && (
           <Problema className="mb-3">
             {A.faltaGas(
@@ -354,9 +356,9 @@ export default function Alta(): React.ReactElement {
 /** Lo que conviene saber antes de seguir, sin que parezca que algo va mal. */
 function Aviso({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
-    <div className="tarjeta-miel flex shrink-0 gap-3 p-4">
-      <Icono nombre="escudo" tamano={18} color="#E9A53A" grosor={2} className="mt-px shrink-0" />
-      <p className="text-[13px] leading-[1.55] text-ink-2">{children}</p>
+    <div className="tarjeta-miel flex shrink-0 items-center gap-3 p-3.5">
+      <Pieza nombre="escudo" tamano={56} className="self-start" />
+      <p className="min-w-0 grow text-[13px] leading-[1.55] text-ink-2">{children}</p>
     </div>
   );
 }

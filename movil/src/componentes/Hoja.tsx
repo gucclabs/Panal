@@ -1,8 +1,11 @@
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import Icono from '~/componentes/Icono';
+import Pieza from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
 import { Cargando } from '~/componentes/VistoBueno';
 import { useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
 import { vibrar } from '~/lib/tacto';
 
 /**
@@ -17,12 +20,15 @@ import { vibrar } from '~/lib/tacto';
 export default function Hoja({
   abierta,
   titulo,
+  pieza,
   onCerrar,
   bloqueada = false,
   children,
 }: {
   abierta: boolean;
-  titulo: string;
+  titulo: ReactNode;
+  /** El dibujo de lo que se va a hacer, junto al título. */
+  pieza?: NombrePieza;
   onCerrar: () => void;
   bloqueada?: boolean;
   children: ReactNode;
@@ -32,30 +38,29 @@ export default function Hoja({
   if (!abierta) return null;
 
   return (
-    <div className="velo absolute inset-0 z-20 flex flex-col justify-end bg-[rgba(8,6,14,.74)]">
+    <div className="velo absolute inset-0 z-20 flex flex-col justify-end bg-[rgba(9,6,22,.78)]">
       <button
         type="button"
         aria-label={T.comun.cerrar}
         className="min-h-[48px] grow"
         onClick={bloqueada ? undefined : onCerrar}
       />
-      <div ref={hoja} className="hoja-sube flex max-h-[90%] min-h-0 flex-col rounded-t-[28px] bg-[#1A1728] shadow-hoja">
+      <div ref={hoja} className="hoja hoja-sube flex max-h-[91%] min-h-0 flex-col">
         {/* El asa y el título no se desplazan: con la hoja larga y a medio leer,
             de qué va y cómo se cierra siguen a la vista. */}
         <div {...asa} className="shrink-0 px-5 pt-2.5">
-          <div className={`mx-auto h-1.5 w-11 rounded-full ${bloqueada ? 'bg-[#3A3353]/50' : 'bg-[#3A3353]'}`} />
-          <div className="flex min-h-[56px] items-center gap-3 pb-1 pt-2">
-            <h2 className="min-w-0 grow text-pretty font-display text-[21px] font-semibold leading-[1.2] -tracking-[0.015em]">
-              {titulo}
-            </h2>
+          <div className={`mx-auto h-1.5 w-11 rounded-full bg-[#8A7BC8] ${bloqueada ? 'opacity-30' : ''}`} />
+          <div className="flex min-h-[60px] items-center gap-3 pb-1.5 pt-2">
+            {pieza && <Pieza nombre={pieza} tamano={58} className="posarse -my-1 -ml-1" />}
+            <h2 className="titulo-hoja min-w-0 grow text-pretty">{titulo}</h2>
             {!bloqueada && (
               <button
                 type="button"
                 aria-label={T.comun.cerrar}
                 onClick={onCerrar}
-                className="pulsable redondo -mr-1.5 !h-9 !w-9"
+                className="pulsable redondo -mr-1.5"
               >
-                <Icono nombre="cerrar" tamano={15} color="#CBC6DF" grosor={2.2} />
+                <Icono nombre="cerrar" tamano={16} color={COLOR.tinta} grosor={2.4} />
               </button>
             )}
           </div>
@@ -138,7 +143,7 @@ export function Fila({
 }): React.ReactElement {
   return (
     <div
-      className={`flex items-center justify-between gap-3 px-4 py-3.5 ${destacada ? 'bg-monad/10' : ''}`}
+      className={`flex items-center justify-between gap-3 px-4 py-3.5 ${destacada ? 'bg-[#1F1840]' : ''}`}
     >
       <div className="min-w-0">
         <p className={`text-[14px] ${destacada ? 'font-semibold text-ink' : 'text-ink-2'}`}>
@@ -153,7 +158,7 @@ export function Fila({
 
 export function Tarjeta({ children }: { children: ReactNode }): React.ReactElement {
   return (
-    <div className="tarjeta mt-4 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
+    <div className="tarjeta mt-4 divide-y divide-[rgba(183,168,252,.14)] overflow-hidden">
       {children}
     </div>
   );
@@ -164,10 +169,10 @@ export function Nota({ children, tono = 'gris' }: { children: ReactNode; tono?: 
   return (
     <div
       className={`mt-3.5 flex items-start gap-2.5 px-3.5 py-3 text-[13px] leading-[1.55] ${
-        tono === 'miel' ? 'tarjeta-miel text-[#F1BE68]' : 'pozo text-ink-2'
+        tono === 'miel' ? 'tarjeta-miel text-honey-clara' : 'pozo text-ink-2'
       }`}
     >
-      <Icono nombre="info" tamano={16} color={tono === 'miel' ? '#E9A53A' : '#A39CBD'} grosor={2} className="mt-0.5 shrink-0" />
+      <Icono nombre="info" tamano={17} color={tono === 'miel' ? COLOR.miel : COLOR.arena2} grosor={2.1} className="mt-0.5 shrink-0" />
       <div className="min-w-0 break-words">{children}</div>
     </div>
   );
@@ -182,7 +187,8 @@ export function Boton({
 }: {
   children: ReactNode;
   onClick?: () => void;
-  variante?: 'principal' | 'secundario' | 'peligro' | 'apagado';
+  /** `entrega` es el verde, y solo abre lo que te entregaron. */
+  variante?: 'principal' | 'secundario' | 'peligro' | 'apagado' | 'entrega';
   disabled?: boolean;
   /** Firmando, subiendo, esperando: la celda gira junto al texto. */
   cargando?: boolean;
@@ -191,6 +197,7 @@ export function Boton({
     principal: 'boton-miel',
     secundario: 'boton-linea',
     peligro: 'boton-peligro',
+    entrega: 'boton-lechuga',
     apagado: 'boton-linea !text-ink-3',
   }[variante];
 
