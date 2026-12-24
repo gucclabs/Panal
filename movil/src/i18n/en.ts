@@ -2567,4 +2567,27 @@ export const en: Textos = {
       menu: 'Which notices you want',
     },
   },
+
+  ayuda: {
+    menu: 'Help and support',
+    titulo: 'Help and *support*',
+    texto: 'Write to us if something isn’t working or you’re not sure what to do next.',
+    correo: 'Support email',
+    escribir: 'Email support',
+    copiar: 'Copy the address',
+    copiada: 'Address copied',
+    noCopia: 'Couldn’t copy it: long-press the address and copy it by hand.',
+    conEncargo: (n: string) => `The subject line already includes your job: ${n}.`,
+    asunto: 'Help with Panal',
+    asuntoEncargo: (n: string) => `Help with job ${n}`,
+    algoVaMal: 'Something wrong? Write to support',
+    contar: 'What to tell us',
+    contarTexto: 'The number of the job or deal, what happened and what you expected. A screenshot helps a lot.',
+    estafa: 'What we will never ask for',
+    estafaTexto:
+      'Your 12 words, your private key, your PIN, or that you send money. Anyone who asks for them is trying to rob you, even if they say they are Panal support.',
+    dinero: 'The money in a job',
+    dineroTexto:
+      'The contract holds it and support can’t move it. If you disagree with a delivery, open a dispute before the review ends.',
+  },
 };

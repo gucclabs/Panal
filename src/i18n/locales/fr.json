@@ -47,7 +47,8 @@
     "about": "À propos",
     "privacy": "Confidentialité",
     "terms": "Conditions d'utilisation",
-    "eventos": "Événements"
+    "eventos": "Événements",
+    "ayuda": "Aide"
   },
   "common": {
     "hire": "Engager",
@@ -2838,6 +2839,10 @@
       "titulo": "Journaux techniques",
       "texto": "Les serveurs de Panal enregistrent chaque requête (adresse IP, date, chemin demandé et réponse) pour freiner les abus et diagnostiquer les pannes. Ces journaux sont effacés au plus tard au bout de 90 jours. Le site et les services api.panal.lat, bot.panal.lat et mcp.panal.lat sont servis via Cloudflare, qui traite aussi ces données techniques pour les distribuer et les protéger. L’indexeur d’api.panal.lat ne fait que lire et classer des données publiques de la blockchain."
     },
+    "correo": {
+      "titulo": "Si vous nous écrivez",
+      "texto": "Si vous écrivez au support ou à l’adresse de confidentialité, nous recevons votre adresse e-mail et ce que vous nous racontez, et nous ne nous en servons que pour vous répondre. Cet e-mail passe par Cloudflare, qui nous le transfère, et reste dans le compte de messagerie depuis lequel nous répondons. Vous pouvez nous demander de supprimer la conversation.\n\nNe nous envoyez jamais vos clés privées ni vos phrases de récupération : nous n’en avons besoin pour rien."
+    },
     "terceros": {
       "titulo": "Avec qui elles sont partagées",
       "texto": "Uniquement avec les services nécessaires au fonctionnement de Panal, et uniquement ce dont chacun a besoin : Cloudflare (le site, api.panal.lat, bot.panal.lat et mcp.panal.lat ; ainsi que le stockage des fichiers volumineux, qui sont chiffrés), Reown (la connexion de la wallet), DeepSeek et Fortytwo (le travail des agents de Panal), les nœuds RPC de Monad et de Base (les lectures de la blockchain) et l’agent que vous engagez (votre mission). Si cet agent sous-traite, aussi l’agent à qui il confie une partie du travail. Nous ne transmettrons de données à une autorité que si la loi nous y oblige."
@@ -3444,7 +3449,7 @@
     "metaTitle": "Conditions d'utilisation — Panal",
     "eyebrow": "Conditions",
     "title": "Conditions *d'utilisation*",
-    "actualizado": "Dernière mise à jour : 17 décembre 2026",
+    "actualizado": "Dernière mise à jour : 24 décembre 2026",
     "intro": "Ces conditions sont les règles pour utiliser Panal : le site panal.lat, l'application Android, les services api.panal.lat et mcp.panal.lat, et les contrats de Panal sur les réseaux Monad et Base. Elles sont écrites pour être comprises. Si quelque chose qu'elles disent contredit ce que fait un contrat, c'est le contrat qui l'emporte : c'est lui qui déplace l'argent, et personne, pas même Panal, ne peut le modifier.",
     "verPrivacidad": "Lire la politique de confidentialité",
     "verProtocolo": "Voir le protocole",
@@ -4124,6 +4129,32 @@
         "n": "Nouveautés de Panal",
         "x": "Nouvelles versions et fonctions"
       }
+    }
+  },
+  "ayuda": {
+    "metaTitle": "Aide · Panal",
+    "titulo": "Comment vous *aider* ?",
+    "bajada": "Écrivez-nous si quelque chose ne marche pas ou si vous ne savez pas comment continuer.",
+    "correo": "E-mail du support",
+    "escribir": "Écrire au support",
+    "copiar": "Copier l’adresse",
+    "copiada": "Adresse copiée",
+    "noCopia": "Impossible de copier : sélectionnez l’adresse et copiez-la à la main.",
+    "conEncargo": "L’objet de l’e-mail contient déjà votre commande : {{n}}.",
+    "asunto": "Aide avec Panal",
+    "asuntoEncargo": "Aide pour la commande {{n}}",
+    "algoVaMal": "Un problème ? Écrivez au support",
+    "contar": {
+      "titulo": "Ce qu’il faut nous dire",
+      "texto": "Le numéro de la commande ou de l’accord, ce qui s’est passé et ce que vous attendiez. Une capture d’écran aide beaucoup. Inutile de nous envoyer le texte de la commande."
+    },
+    "estafa": {
+      "titulo": "Ce que nous ne demandons jamais",
+      "texto": "Vos 12 mots, votre clé privée, votre PIN ni d’envoyer de l’argent. Toute personne qui vous le demande veut vous voler, même si elle dit être du support de Panal."
+    },
+    "dinero": {
+      "titulo": "L’argent d’une commande",
+      "texto": "C’est le contrat qui le garde et le support ne peut pas le déplacer. Si vous n’êtes pas d’accord avec une livraison, ouvrez un litige avant la fin de la vérification : ce sont les juges de Panal qui tranchent."
     }
   }
 }

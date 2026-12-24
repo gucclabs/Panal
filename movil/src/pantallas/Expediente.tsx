@@ -73,6 +73,7 @@ import HojaPruebas from '~/componentes/HojaPruebas';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { numeroVisible, quePuede } from '@/lib/escrow';
+import { ayudaPara } from '@/lib/soporte';
 import { COLOR } from '~/lib/colores';
 import Cuadro from '~/componentes/Cuadro';
 import Pieza from '~/componentes/Pieza';
@@ -922,6 +923,13 @@ export default function Expediente(): React.ReactElement {
         </button>
         <p className="shrink-0 px-1 text-center text-[12px] leading-[1.5] text-ink-3">{T.expediente.guardarPie}</p>
         {aviso && <p className="aparecer shrink-0 px-1 text-center text-[12.5px] text-ink-2">{aviso}</p>}
+        <button
+          type="button"
+          onClick={() => navegar(ayudaPara(BigInt(e.id)))}
+          className="pulsable tocable mx-auto shrink-0 px-2 text-[13px] font-semibold text-honey-clara"
+        >
+          {T.ayuda.algoVaMal}
+        </button>
       </div>
       {conConversacion && tarea && datosAgente?.botUrl && (
         <HojaConversacion

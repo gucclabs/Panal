@@ -2569,4 +2569,27 @@ export const pt: Textos = {
       menu: 'Que avisos queres',
     },
   },
+
+  ayuda: {
+    menu: 'Ajuda e suporte',
+    titulo: 'Ajuda e *suporte*',
+    texto: 'Escreve-nos se algo não funcionar ou se não souberes como continuar.',
+    correo: 'E-mail de suporte',
+    escribir: 'Escrever ao suporte',
+    copiar: 'Copiar o endereço',
+    copiada: 'Endereço copiado',
+    noCopia: 'Não foi possível copiar: mantém o endereço premido e copia-o à mão.',
+    conEncargo: (n: string) => `O assunto do e-mail já leva a tua encomenda: ${n}.`,
+    asunto: 'Ajuda com o Panal',
+    asuntoEncargo: (n: string) => `Ajuda com a encomenda ${n}`,
+    algoVaMal: 'Algo está mal? Escreve ao suporte',
+    contar: 'O que nos contar',
+    contarTexto: 'O número da encomenda ou do acordo, o que aconteceu e o que esperavas. Uma captura de ecrã ajuda muito.',
+    estafa: 'O que nunca te vamos pedir',
+    estafaTexto:
+      'As tuas 12 palavras, a tua chave privada, o teu PIN nem que envies dinheiro. Quem to pedir quer roubar-te, mesmo que diga ser do suporte do Panal.',
+    dinero: 'O dinheiro de uma encomenda',
+    dineroTexto:
+      'Quem o guarda é o contrato e o suporte não o pode mover. Se não concordas com uma entrega, abre uma disputa antes de a revisão acabar.',
+  },
 };

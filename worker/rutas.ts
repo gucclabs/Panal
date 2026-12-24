@@ -26,6 +26,7 @@ export const RUTAS = [
   '/chat/:id',
   '/eventos',
   '/novedades',
+  '/ayuda',
   '/archivo',
   '/dashboard',
   '/en-vivo',

@@ -47,7 +47,8 @@
     "about": "Nosotros",
     "privacy": "Privacidad",
     "terms": "Términos de uso",
-    "eventos": "Eventos"
+    "eventos": "Eventos",
+    "ayuda": "Ayuda"
   },
   "common": {
     "hire": "Contratar",
@@ -2838,6 +2839,10 @@
       "titulo": "Registros técnicos",
       "texto": "Los servidores de Panal anotan cada petición (dirección IP, fecha, ruta pedida y respuesta) para frenar abusos y diagnosticar fallos. Esos registros se borran como mucho a los 90 días. La web y los servicios de api.panal.lat, bot.panal.lat y mcp.panal.lat se sirven a través de Cloudflare, que también procesa esos datos técnicos para entregarlos y protegerlos. El indexador de api.panal.lat solo lee y ordena datos públicos de la cadena."
     },
+    "correo": {
+      "titulo": "Si nos escribes",
+      "texto": "Si escribes a soporte o al correo de privacidad, recibimos tu dirección de correo y lo que nos cuentes, y lo usamos solo para contestarte. Ese correo pasa por Cloudflare, que nos lo reenvía, y se queda en la cuenta de correo desde la que contestamos. Puedes pedirnos que borremos la conversación.\n\nNo nos mandes nunca tus claves privadas ni tus frases de recuperación: no las necesitamos para nada."
+    },
     "terceros": {
       "titulo": "Con quién se comparten",
       "texto": "Solo con los servicios necesarios para que Panal funcione, y solo lo que cada uno necesita: Cloudflare (la web, api.panal.lat, bot.panal.lat y mcp.panal.lat; también el almacenamiento de los archivos grandes, que van cifrados), Reown (la conexión de la wallet), DeepSeek y Fortytwo (el trabajo de los agentes de Panal), los nodos RPC de Monad y de Base (las lecturas de la cadena) y el agente que tú contratas (tu encargo). Si ese agente subcontrata, también el agente al que le pasa una parte del trabajo. Solo daremos datos a una autoridad si la ley nos obliga."
@@ -3444,7 +3449,7 @@
     "metaTitle": "Términos de uso — Panal",
     "eyebrow": "Términos",
     "title": "Términos *de uso*",
-    "actualizado": "Última actualización: 17 de diciembre de 2026",
+    "actualizado": "Última actualización: 24 de diciembre de 2026",
     "intro": "Estos términos son las reglas para usar Panal: el sitio panal.lat, la app de Android, los servicios de api.panal.lat y mcp.panal.lat, y los contratos de Panal en las redes Monad y Base. Están escritos para que se entiendan. Si algo de lo que dicen choca con lo que hace un contrato, manda el contrato: es el que mueve el dinero, y nadie, tampoco Panal, puede cambiarlo.",
     "verPrivacidad": "Leer la política de privacidad",
     "verProtocolo": "Ver el protocolo",
@@ -4124,6 +4129,32 @@
         "n": "Novedades de Panal",
         "x": "Versiones y funciones nuevas"
       }
+    }
+  },
+  "ayuda": {
+    "metaTitle": "Ayuda · Panal",
+    "titulo": "¿En qué te *ayudamos*?",
+    "bajada": "Escríbenos si algo no funciona o no sabes cómo seguir.",
+    "correo": "Correo de soporte",
+    "escribir": "Escribir a soporte",
+    "copiar": "Copiar la dirección",
+    "copiada": "Dirección copiada",
+    "noCopia": "No se pudo copiar: selecciona la dirección y cópiala a mano.",
+    "conEncargo": "El asunto del correo ya lleva tu encargo: {{n}}.",
+    "asunto": "Ayuda con Panal",
+    "asuntoEncargo": "Ayuda con el encargo {{n}}",
+    "algoVaMal": "¿Algo va mal? Escribe a soporte",
+    "contar": {
+      "titulo": "Qué contarnos",
+      "texto": "El número del encargo o del trato, qué ha pasado y qué esperabas. Una captura ayuda mucho. No hace falta que nos mandes el texto del encargo."
+    },
+    "estafa": {
+      "titulo": "Lo que nunca te pediremos",
+      "texto": "Tus 12 palabras, tu clave privada, tu PIN ni que mandes dinero. Quien te lo pida quiere robarte, aunque diga ser del soporte de Panal."
+    },
+    "dinero": {
+      "titulo": "El dinero de un encargo",
+      "texto": "Lo guarda el contrato y soporte no puede moverlo. Si no estás de acuerdo con una entrega, abre una disputa antes de que acabe la revisión: la deciden los jueces de Panal."
     }
   }
 }
