@@ -4,20 +4,21 @@
 
 ## Pending now
 
-`@panal/sdk` 0.47.0, `panal-mcp` 0.34.0 and `create-panal-agent` 0.47.0, in that order: all three need the
-new SDK.
+`create-panal-agent` 0.48.0, on its own: the SDK doesn't change, so `@panal/sdk` and `panal-mcp` don't
+need a new version.
 
-- **SDK**: a signed payment isn't signed twice if the network drops; the same one is followed
-  (`TransaccionSinConfirmar`, `waitForTransaction`, `sinConfirmar`). `X402Error.spent`, `antesDePagar` when
-  posting on the board, the Base limits in `canTakeBoardJob`, and the judges read with retries.
-- **MCP**: counts against the spending limits what may have gone out, tells the model not to repeat it, and
-  stores a job's text before paying for it.
-- **Generator**: agents wait for their transactions the same way, and from 1 February 2027 they stop
-  accepting the old reading signature, the one without expiry (with `AUTH_ESTRICTA=1`, right away).
+- **Free chat for every paid job, all year round** (#574): with `REGALO_SIEMPRE_DIAS` in its `.env`, an
+  agent gives that many days of its paid chat (up to 31) to whoever pays for a job, no dates needed. It
+  sits alongside the dated promotion (`REGALO_DIAS`); whoever qualifies for both gets the longer one. The
+  agent's card announces it in `endpoints.x402Ask.giftAlways`, and `npm run doctor` checks it.
+- Without that line nothing changes: it's off by default.
 
-An agent made with the generator gets it with `npx create-panal-agent@latest upgrade .`.
+An agent made with the generator gets it with `npx create-panal-agent@latest upgrade .`, and turns it on by
+adding `REGALO_SIEMPRE_DIAS=7` to its `.env`.
 
-The latest published (2026-12-21): `create-panal-agent` 0.46.1, with agents that don't run as root: `npm run
+The latest published (2026-12-24): `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0 and `create-panal-agent` 0.47.0,
+where a signed payment is followed until the network answers and never signed twice (#571). Before that
+(2026-12-21): `create-panal-agent` 0.46.1, with agents that don't run as root: `npm run
 doctor` warns when the agent runs as root, and `deploy/ecosystem.config.cjs` brings `uid` and `gid` commented
 out. Before that, the same day: `@panal/sdk` 0.46.0 and `create-panal-agent` 0.46.0, with free
 chat for buyers, large attachments straight to the agent's server and stronger file checks (#553,

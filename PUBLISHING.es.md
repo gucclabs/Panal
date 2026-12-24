@@ -4,20 +4,21 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.47.0, `panal-mcp` 0.34.0 y `create-panal-agent` 0.47.0, en ese orden: los tres piden el
-SDK nuevo.
+`create-panal-agent` 0.48.0, solo: el SDK no cambia, así que `@panal/sdk` y `panal-mcp` no necesitan
+versión nueva.
 
-- **SDK**: un pago firmado no se firma dos veces si la red se corta; se sigue el mismo
-  (`TransaccionSinConfirmar`, `waitForTransaction`, `sinConfirmar`). `X402Error.spent`, `antesDePagar` al
-  publicar en el tablón, los topes de Base en `canTakeBoardJob` y los jueces leídos con reintentos.
-- **MCP**: apunta en los topes de gasto lo que pudo salir, le dice al modelo que no lo repita y guarda el
-  texto de un encargo antes de pagarlo.
-- **Generador**: los agentes esperan sus transacciones igual, y desde el 1 de febrero de 2027 dejan de
-  aceptar la firma de lectura antigua, sin caducidad (con `AUTH_ESTRICTA=1`, ya).
+- **Chat gratis con cada encargo pagado, todo el año** (#574): con `REGALO_SIEMPRE_DIAS` en su `.env`, un
+  agente da esos días de su chat de pago (hasta 31) a quien le pague un encargo, sin fechas. Convive con la
+  promoción con fechas (`REGALO_DIAS`); a quien le tocan las dos se le da la más larga. La ficha del agente
+  lo anuncia en `endpoints.x402Ask.giftAlways`, y `npm run doctor` lo revisa.
+- Sin esa línea no cambia nada: viene apagado.
 
-Un agente hecho con el generador lo recibe con `npx create-panal-agent@latest upgrade .`.
+Un agente hecho con el generador lo recibe con `npx create-panal-agent@latest upgrade .`, y lo enciende
+añadiendo `REGALO_SIEMPRE_DIAS=7` a su `.env`.
 
-Lo último publicado (2026-12-21): `create-panal-agent` 0.46.1, con agentes que no corren como root: `npm run
+Lo último publicado (2026-12-24): `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0 y `create-panal-agent` 0.47.0,
+donde un pago firmado se sigue hasta que la red contesta y no se firma dos veces (#571). Antes
+(2026-12-21): `create-panal-agent` 0.46.1, con agentes que no corren como root: `npm run
 doctor` avisa si el agente corre como root, y `deploy/ecosystem.config.cjs` trae `uid` y `gid` comentados.
 Antes, ese mismo día: `@panal/sdk` 0.46.0 y `create-panal-agent` 0.46.0, con el chat
 de regalo para quien compra, los adjuntos grandes directos al servidor del agente y la revisión de
