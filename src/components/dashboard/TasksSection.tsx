@@ -16,6 +16,7 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, ListChecks, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import PasosDelEncargo from '@/components/dashboard/PasosDelEncargo';
+import { ayudaPara } from '@/lib/soporte';
 import PropuestaDePacto from '@/components/dashboard/PropuestaDePacto';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -732,7 +733,13 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                   {/* El número abre sus pasos y la transacción de cada uno. Los de
                       Base todavía no: los pasos salen del indexador, que aún no lee Base. */}
                   {esDeBase(task.id) ? (
-                    <span className="tabular-nums">{etiquetaTarea(task.id)}</span>
+                    <>
+                      <span className="tabular-nums">{etiquetaTarea(task.id)}</span>
+                      {/* En los demás está al final de sus pasos. */}
+                      <Link to={ayudaPara(task.id)} className="enlace">
+                        {t('ayuda.algoVaMal')}
+                      </Link>
+                    </>
                   ) : (
                     <button
                       type="button"

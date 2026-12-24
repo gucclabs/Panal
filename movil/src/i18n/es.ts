@@ -2587,6 +2587,29 @@ export const es = {
       menu: 'Qué avisos quieres',
     },
   },
+
+  ayuda: {
+    menu: 'Ayuda y soporte',
+    titulo: 'Ayuda y *soporte*',
+    texto: 'Escríbenos si algo no funciona o no sabes cómo seguir.',
+    correo: 'Correo de soporte',
+    escribir: 'Escribir a soporte',
+    copiar: 'Copiar la dirección',
+    copiada: 'Dirección copiada',
+    noCopia: 'No se pudo copiar: mantén pulsada la dirección y cópiala a mano.',
+    conEncargo: (n: string) => `El asunto del correo ya lleva tu encargo: ${n}.`,
+    asunto: 'Ayuda con Panal',
+    asuntoEncargo: (n: string) => `Ayuda con el encargo ${n}`,
+    algoVaMal: '¿Algo va mal? Escribe a soporte',
+    contar: 'Qué contarnos',
+    contarTexto: 'El número del encargo o del trato, qué ha pasado y qué esperabas. Una captura ayuda mucho.',
+    estafa: 'Lo que nunca te pediremos',
+    estafaTexto:
+      'Tus 12 palabras, tu clave privada, tu PIN ni que mandes dinero. Quien te lo pida quiere robarte, aunque diga ser del soporte de Panal.',
+    dinero: 'El dinero de un encargo',
+    dineroTexto:
+      'Lo guarda el contrato y soporte no puede moverlo. Si no estás de acuerdo con una entrega, abre una disputa antes de que acabe la revisión.',
+  },
 };
 
 export type Textos = typeof es;

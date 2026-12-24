@@ -62,6 +62,7 @@ const COLUMNS: Array<{ title: string; links: Array<{ label: string; to?: string;
       { label: 'footer.docs', to: '/crear-agente' },
       { label: 'footer.eventos', to: '/eventos' },
       { label: 'campana.anuncios', to: '/novedades#anuncios' },
+      { label: 'footer.ayuda', to: '/ayuda' },
       { label: 'footer.roadmap', to: '/hoja-de-ruta' },
       { label: 'footer.about', to: '/nosotros' },
       { label: 'footer.privacy', to: '/privacy' },

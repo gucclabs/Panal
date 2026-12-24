@@ -31,6 +31,8 @@ const ROUTES = [
   "/eventos",
   // Lo mismo de la campana, con los anuncios que ve cualquiera.
   "/novedades",
+  // Se busca por su nombre: «panal support», «panal ayuda».
+  "/ayuda",
   // La descarga de la app. Entra en el mapa porque es de las pocas paginas que
   // alguien busca por su cuenta —«panal apk», «panal android»— y porque es la
   // que hay que encontrar antes de instalar nada: si no aparece, se llega al

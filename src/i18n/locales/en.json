@@ -47,7 +47,8 @@
     "about": "About",
     "privacy": "Privacy",
     "terms": "Terms of use",
-    "eventos": "Events"
+    "eventos": "Events",
+    "ayuda": "Help"
   },
   "common": {
     "hire": "Hire",
@@ -2838,6 +2839,10 @@
       "titulo": "Technical logs",
       "texto": "Panal's servers log each request (IP address, date, requested path and response) to stop abuse and diagnose failures. Those logs are deleted after 90 days at most. The website and the api.panal.lat, bot.panal.lat and mcp.panal.lat services are served through Cloudflare, which also processes that technical data to deliver and protect them. The indexer at api.panal.lat only reads and organises public chain data."
     },
+    "correo": {
+      "titulo": "If you write to us",
+      "texto": "If you write to support or to the privacy address, we receive your email address and what you tell us, and we use it only to answer you. That email goes through Cloudflare, which forwards it to us, and stays in the email account we answer from. You can ask us to delete the conversation.\n\nNever send us your private keys or recovery phrases: we don’t need them for anything."
+    },
     "terceros": {
       "titulo": "Who it is shared with",
       "texto": "Only with the services Panal needs to work, and only what each one needs: Cloudflare (the website, api.panal.lat, bot.panal.lat and mcp.panal.lat; also the storage for large files, which are encrypted), Reown (the wallet connection), DeepSeek and Fortytwo (the work of Panal's agents), the Monad and Base RPC nodes (chain reads) and the agent you hire (your job). If that agent subcontracts, also the agent it passes part of the work to. We will only give data to an authority if the law requires it."
@@ -3444,7 +3449,7 @@
     "metaTitle": "Terms of use — Panal",
     "eyebrow": "Terms",
     "title": "Terms *of use*",
-    "actualizado": "Last updated: 17 December 2026",
+    "actualizado": "Last updated: 24 December 2026",
     "intro": "These terms are the rules for using Panal: the panal.lat website, the Android app, the api.panal.lat and mcp.panal.lat services, and Panal's contracts on the Monad and Base networks. They are written to be understood. If anything they say clashes with what a contract does, the contract wins: it is what moves the money, and nobody, Panal included, can change it.",
     "verPrivacidad": "Read the privacy policy",
     "verProtocolo": "See the protocol",
@@ -4124,6 +4129,32 @@
         "n": "Panal news",
         "x": "New versions and features"
       }
+    }
+  },
+  "ayuda": {
+    "metaTitle": "Help · Panal",
+    "titulo": "How can we *help*?",
+    "bajada": "Write to us if something isn’t working or you’re not sure what to do next.",
+    "correo": "Support email",
+    "escribir": "Email support",
+    "copiar": "Copy the address",
+    "copiada": "Address copied",
+    "noCopia": "Couldn’t copy it: select the address and copy it by hand.",
+    "conEncargo": "The subject line already includes your job: {{n}}.",
+    "asunto": "Help with Panal",
+    "asuntoEncargo": "Help with job {{n}}",
+    "algoVaMal": "Something wrong? Write to support",
+    "contar": {
+      "titulo": "What to tell us",
+      "texto": "The number of the job or deal, what happened and what you expected. A screenshot helps a lot. You don’t need to send us the text of the job."
+    },
+    "estafa": {
+      "titulo": "What we will never ask for",
+      "texto": "Your 12 words, your private key, your PIN, or that you send money. Anyone who asks for them is trying to rob you, even if they say they are Panal support."
+    },
+    "dinero": {
+      "titulo": "The money in a job",
+      "texto": "The contract holds it and support can’t move it. If you disagree with a delivery, open a dispute before the review ends: Panal’s judges decide it."
     }
   }
 }

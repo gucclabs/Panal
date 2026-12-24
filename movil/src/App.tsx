@@ -15,6 +15,7 @@ import Llavero from '~/pantallas/Llavero';
 import Eventos from '~/pantallas/Eventos';
 import Novedades from '~/pantallas/Novedades';
 import AjustesDeAvisos from '~/pantallas/AjustesDeAvisos';
+import Ayuda from '~/pantallas/Ayuda';
 import Agentes from '~/pantallas/Agentes';
 import PanelAgente from '~/pantallas/Panel';
 import Guardia from '~/pantallas/Guardia';
@@ -184,6 +185,7 @@ export default function App(): React.ReactElement {
           <Route path="/eventos" element={SIN_PAGOS ? <Navigate to={INICIO} replace /> : <Eventos />} />
           <Route path="/novedades" element={<Novedades />} />
           <Route path="/avisos" element={<AjustesDeAvisos />} />
+          <Route path="/ayuda" element={<Ayuda />} />
           <Route path="/agentes" element={<Agentes />} />
           <Route path="/panel/:direccion" element={<PanelAgente />} />
           <Route path="/guardia/:direccion" element={<Guardia />} />

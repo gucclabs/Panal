@@ -26,7 +26,7 @@ import PaginaLegal from '@/components/PaginaLegal';
  *     a los 90 días (su `roll_keep_for` por defecto).
  */
 
-const SECCIONES = ['quien', 'noHacemos', 'cadena', 'suspensiones', 'dispositivo', 'wallet', 'encargos', 'buzon', 'mcp', 'agentes', 'registros', 'terceros', 'derechos', 'menores', 'cambios'] as const;
+const SECCIONES = ['quien', 'noHacemos', 'cadena', 'suspensiones', 'dispositivo', 'wallet', 'encargos', 'buzon', 'mcp', 'agentes', 'registros', 'correo', 'terceros', 'derechos', 'menores', 'cambios'] as const;
 
 /** Dónde se escribe para todo lo de privacidad. */
 const CONTACTO_PRIVACIDAD = 'privacy@panal.lat';

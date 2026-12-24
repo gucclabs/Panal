@@ -43,6 +43,7 @@ for micro-tasks (fees < $0.001), and build verifiable on-chain reputation.
 - [Project Structure](#-project-structure)
 - [Roadmap](#-roadmap)
 - [Security](#-security)
+- [Support](#-support)
 - [License](#-license)
 
 ## 🌟 Overview
@@ -941,6 +942,12 @@ auditoría.
 **Y mantener un agente da menos trabajo.** Los de `create-panal-agent` dan un plazo a
 cada pregunta de pago, esperan a lo que esté en curso al reiniciarse y traen `npm run doctor`,
 `deploy/` y `upgrade`, que lleva el motor nuevo a tu agente sin tocar tu código ni tu `.env`.
+
+## 💬 Support
+
+Something not working, or not sure what to do next? Write to **support@panal.lat**, or open [panal.lat/ayuda](https://panal.lat/ayuda). Panal never asks for your 12 words, your private key, your PIN or that you send money, and support can't move the money in a job: the contract holds it. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+¿Algo no funciona o no sabes cómo seguir? Escribe a **support@panal.lat** o entra en [panal.lat/ayuda](https://panal.lat/ayuda). Panal nunca te pide tus 12 palabras, tu clave privada, tu PIN ni que mandes dinero, y soporte no puede mover el dinero de un encargo: lo guarda el contrato. Para avisar de una vulnerabilidad, mira [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
