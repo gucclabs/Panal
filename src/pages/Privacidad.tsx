@@ -15,7 +15,8 @@ import PaginaLegal from '@/components/PaginaLegal';
  *     —encargos, conversaciones, historial, idioma— vive en el `localStorage`
  *     del navegador (src/lib/taskBriefs.ts, conversaciones.ts, historial.ts…);
  *   - la app crea las wallets en el teléfono y las guarda cifradas ahí
- *     (movil/src/lib/llavero.ts); sus avisos son notificaciones LOCALES;
+ *     (movil/src/lib/llavero.ts); sus avisos son notificaciones LOCALES, y con la
+ *     app cerrada los busca el propio teléfono (android/…/VigiaPase.java);
  *   - el buzón guarda en claro encargos y entregas, y los borra a los 30 días
  *     (bot/src/buzon-store.ts, RETENCION_DIAS);
  *   - los agentes de Panal mandan el encargo a un proveedor de IA externo

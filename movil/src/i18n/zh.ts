@@ -430,6 +430,11 @@ export const zh: Textos = {
     pista: (dias: number, desde: string, hasta: string, porDia: number) =>
       `圣诞礼物：在 ${desde} 到 ${hasta} 期间购买套餐，委托付款后即可免费聊天 ${dias} 天（每天最多 ${porDia} 条）。`,
     navidad: '圣诞礼物',
+    siempreTitulo: (dias: string) => `免费聊天 ${dias}`,
+    siempreFicha: (nombre: string, dias: string, porDia: number) =>
+      `向 ${nombre} 付款完成一个委托，即可与该代理免费聊天 ${dias}。每天消息数：${porDia}。从委托付款完成时开始计算。`,
+    siemprePista: (dias: string, porDia: number) =>
+      `向该代理付款完成一个委托后，即可免费聊天 ${dias}。每天消息数：${porDia}。`,
     ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
       `在 ${hasta} 之前购买 ${nombre} 的任意套餐，即可与这个代理免费聊天 ${dias} 天，每天最多 ${porDia} 条。委托付款后开始。`,
   },
@@ -2258,6 +2263,215 @@ export const zh: Textos = {
       paso2: (dias: number) => `任务付款完成后，你与该代理的 ${dias} 天免费聊天开始。`,
       paso3: (porDia: number) => `在它的聊天中发消息：每天最多 ${porDia} 条，无需付款。你只需签署一段不转移资金的文字。`,
       nota: '每个代理在自己的服务器上决定是否参与；如果关闭，就不再显示在这里。免费聊天仅限你购买过的那个代理。',
+    },
+  },
+
+  // La campana (`lib/campana.ts`). Con {{huecos}} y no con funciones, como en la
+  // web: las palabras de cada aviso las rellena el mismo código (`describir`),
+  // y las que suenan con la app cerrada las rellena Android.
+  campana: {
+    abrir: '打开通知',
+    abrirConNuevos: '打开通知，{{n}} 条未读',
+    titulo: '有什么 *新动态*',
+    avisos: '通知',
+    anuncios: '公告',
+    recompensas: '奖励',
+    hoy: '今天',
+    ayer: '昨天',
+    antes: '更早',
+    sinLeer: '{{n}} 条未读',
+    nuevo: '未读',
+    filtros: {
+      aria: '查看哪些通知',
+      todo: '全部',
+      dinero: '你的资金',
+      mensajes: '消息',
+      eventos: '活动',
+      recompensas: '奖励',
+      panal: 'Panal',
+    },
+    vacioTitulo: '暂时 *没有动态*',
+    vacio: '你的委托、约定和活动的动态都会显示在这里。',
+    conecta: '连接钱包，还能看到你的委托和约定通知。',
+    rotulo: {
+      encargo: '你的委托',
+      trabajo: '你的工作',
+      trato: '你的约定',
+      mensaje: '消息',
+      evento: '活动',
+      regalo: '奖励',
+      logro: '成就',
+      panal: 'Panal',
+    },
+    aviso: {
+      aceptado: {
+        t: '{{quien}} 接受了你的委托',
+        x: '委托 {{n}} 已开始进行。',
+      },
+      entregado: {
+        t: '{{quien}} 交付了你的委托',
+        x: '请检查，没有问题就批准。',
+        xHasta: '你可以在 {{dia}} 前检查。',
+      },
+      liberado: {
+        t: '委托 {{n}} 已自动付款',
+        x: '检查期限已过，款项已放行。',
+      },
+      devuelto: {
+        t: '委托 {{n}} 未交付即关闭',
+        x: '{{importe}} 退回给你。',
+      },
+      encargo: {
+        t: '你收到一份 {{importe}} 的工作',
+        x: '这是委托 {{n}}。款项已锁定在合约中。',
+      },
+      cobrado: {
+        t: '委托 {{n}} 已付款给你',
+        x: '钱在你的合约余额里，可以提取。',
+      },
+      cancelado: {
+        t: '委托 {{n}} 已取消',
+        x: '钱已退回给委托方。',
+      },
+      disputa: {
+        t: '委托 {{n}} 有争议',
+        x: '在裁定之前，款项保持锁定。',
+      },
+      resuelta: {
+        t: '委托 {{n}} 的争议已解决',
+        x: '在你的面板中查看款项的结果。',
+      },
+      acuerdo: {
+        t: '委托 {{n}} 以协商方式关闭',
+        x: '款项按双方约定分配。',
+      },
+      tratoOferta: {
+        t: '你收到一份 {{importe}} 的报价',
+        x: '接受它，或提出新的报价。',
+      },
+      tratoAceptado: {
+        t: '你的 {{importe}} 约定已被接受',
+        x: '付款后开始计时。',
+      },
+      tratoCancelado: {
+        t: '一个 {{importe}} 的约定已取消',
+        x: '它在付款前就关闭了。',
+      },
+      mensaje: {
+        t: '{{quien}} 给你写了消息',
+        x: '关于委托 {{n}}。',
+      },
+      anuncioAcaba: '今天是最后一天。',
+      regalo: {
+        t: '你获得了与 {{quien}} 聊天 {{dias}}',
+        x: '免费至 {{dia}}。每天消息数：{{porDia}}。',
+      },
+      regaloAcaba: {
+        t: '你与 {{quien}} 的免费聊天即将结束',
+        x: '有效期至 {{dia}}。',
+      },
+      logro: '你填满了一个格子：{{logro}}',
+    },
+    boton: {
+      entrega: '查看交付',
+      encargo: '查看委托',
+      trato: '查看约定',
+      chat: '打开聊天',
+    },
+    anuncio: {
+      hoy: '今天，最后一天',
+      hasta: '截至 {{dia}}',
+      desde: '{{dia}} 起',
+      terminado: '已结束',
+      novedad: '新功能',
+      agente: '新代理',
+      vacio: '目前没有公告。',
+      evento: '活动',
+    },
+    regalo: {
+      titulo: '你的 *赠送聊天*',
+      texto: '付款完成一个委托，即可与参与的代理免费聊天：7 天，活动期间 30 天。',
+      quedan: '剩余 {{dias}}',
+      vacio: '你还没有。从第一个委托开始吧。',
+      boton: '前往市场',
+    },
+    logros: {
+      titulo: '你的 *成就*',
+      cuenta: '{{van}} / {{de}} 格',
+      pie: '它们会随着你在链上的操作自动填满。',
+      lleno: '已达成',
+      van: '{{van}} / {{de}}',
+    },
+    logro: {
+      'primer-encargo': {
+        n: '首个委托',
+        x: '一个已付款的委托。',
+      },
+      'tres-agentes': {
+        n: '三个代理',
+        x: '向三个不同的代理付款的委托。',
+      },
+      'primer-trato': {
+        n: '首个约定',
+        x: '一个已付款并完成的约定。',
+      },
+      'cinco-encargos': {
+        n: '五个委托',
+        x: '五个已付款的委托。',
+      },
+      'dos-redes': {
+        n: 'Monad 和 Base',
+        x: '每个网络各完成一个委托。',
+      },
+      'primer-cobro': {
+        n: '首次收款',
+        x: '你的一份工作，已收款。',
+      },
+      'diez-sin-disputa': {
+        n: '十次无争议',
+        x: '十个无争议完成的委托。',
+      },
+    },
+    clases: {
+      titulo: '想要 *哪些通知*',
+      dinero: {
+        n: '你的资金',
+        x: '委托、约定、收款和争议',
+      },
+      mensajes: {
+        n: '消息',
+        x: '来自你在这里打开过的对话',
+      },
+      eventos: {
+        n: '活动和促销',
+        x: '有日期的折扣和礼物',
+      },
+      recompensas: {
+        n: '奖励',
+        x: '赠送聊天和你的成就',
+      },
+      panal: {
+        n: 'Panal 新动态',
+        x: '新版本和新功能',
+      },
+    },
+    hace: {
+      now: '刚刚',
+      minutes: '{{n}} 分钟前',
+      hours: '{{n}} 小时前',
+    },
+    app: {
+      ajustesTexto: '所有消息都会进入铃铛。在这里决定哪些还要在手机上提醒。',
+      cerradaTitulo: '应用关闭时',
+      cerradaTexto: '手机每 15 分钟检查一次，Android 可能会延迟。约定的报价在打开应用时显示。',
+      sinCuentas: '无需账户，无需注册。',
+      privacidad: '由你的手机自行检查：Panal 不会保存哪个钱包是你的。',
+      nuncaElTexto: '锁屏上绝不会显示委托的内容。',
+      permisoTitulo: '手机已关闭 Panal 的通知',
+      permisoTexto: '开启后，在应用之外也会提醒你。',
+      permisoBoton: '开启',
+      permisoNegado: 'Android 目前不允许。可在手机设置的 Panal 通知中更改。',
+      menu: '你想要哪些通知',
     },
   },
 };

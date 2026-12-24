@@ -55,6 +55,7 @@
       "!/chats",
       "!/chat/*",
       "!/eventos",
+      "!/novedades",
       "!/archivo",
       "!/dashboard",
       "!/en-vivo",
@@ -75,6 +76,9 @@
       "!/vista-previa/*",
       // La prueba de que el dominio es nuestro para el registro oficial de MCP.
       "!/.well-known/*",
+      // Los anuncios de la campana y sus imágenes (src/lib/anuncios.ts).
+      "!/anuncios.json",
+      "!/anuncios/*",
       "!/index.html",
       "!/robots.txt",
       "!/sitemap.xml",

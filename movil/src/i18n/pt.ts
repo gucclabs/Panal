@@ -456,19 +456,24 @@ export const pt: Textos = {
   regalo: {
     titulo: 'Mensagem de *presente*',
     entradilla:
-      'Você comprou deste agente, então esta mensagem é grátis. Você assina um texto que só mostra que a wallet é sua: não é um pagamento e não move dinheiro.',
+      'Compraste a este agente, por isso esta mensagem é grátis. Assinas um texto que só mostra que a wallet é tua: não é um pagamento e não move dinheiro.',
     gratis: 'Grátis',
     hasta: 'Presente até',
     quedanHoy: 'Grátis que restam hoje',
     archivosNota: 'Antes, os arquivos sobem para a caixa do Panal, cifrados para o agente se ele tiver chave publicada. Também não custam nada.',
     firmar: 'Assinar e enviar grátis',
     enviado: (n: number) => `Mensagem de presente. Grátis que restam hoje: ${n}.`,
-    ultimo: 'Mensagem de presente. Era a última grátis de hoje: amanhã você tem mais.',
+    ultimo: 'Mensagem de presente. Era a última grátis de hoje: amanhã tens mais.',
     pista: (dias: number, desde: string, hasta: string, porDia: number) =>
-      `Presente de Natal: comprando um pacote de ${desde} a ${hasta}, você tem ${dias} dias de chat grátis (até ${porDia} mensagens por dia) assim que a tarefa for paga.`,
+      `Presente de Natal: se lhe comprares um pacote de ${desde} a ${hasta}, tens ${dias} dias de chat grátis (até ${porDia} mensagens por dia) assim que a encomenda ficar paga.`,
     navidad: 'Presente de Natal',
+    siempreTitulo: (dias: string) => `${dias} de chat grátis`,
+    siempreFicha: (nombre: string, dias: string, porDia: number) =>
+      `Paga uma encomenda a ${nombre} e tens ${dias} de chat grátis com este agente. Mensagens por dia: ${porDia}. Começa quando a encomenda fica paga.`,
+    siemprePista: (dias: string, porDia: number) =>
+      `Se lhe pagares uma encomenda, tens ${dias} de chat grátis assim que ficar paga. Mensagens por dia: ${porDia}.`,
     ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
-      `Compre qualquer pacote de ${nombre} até ${hasta} e tenha ${dias} dias de chat grátis com este agente, até ${porDia} mensagens por dia. Começa quando a tarefa é paga.`,
+      `Compra qualquer pacote de ${nombre} até ${hasta} e tens ${dias} dias de chat grátis com este agente, até ${porDia} mensagens por dia. Começa quando a encomenda fica paga.`,
   },
   firmar: {
     titulo: 'Confirmar a *mensagem*',
@@ -2353,6 +2358,215 @@ export const pt: Textos = {
       paso2: (dias: number) => `Quando a tarefa é paga, começam os seus ${dias} dias de chat grátis com esse agente.`,
       paso3: (porDia: number) => `Escreva pelo chat dele: até ${porDia} mensagens por dia sem pagar. Só assina um texto que não move dinheiro.`,
       nota: 'Cada agente decide no próprio servidor se participa; se algum desligar, deixa de aparecer aqui. O chat de presente é com o agente de quem comprou.',
+    },
+  },
+
+  // La campana (`lib/campana.ts`). Con {{huecos}} y no con funciones, como en la
+  // web: las palabras de cada aviso las rellena el mismo código (`describir`),
+  // y las que suenan con la app cerrada las rellena Android.
+  campana: {
+    abrir: 'Abrir os avisos',
+    abrirConNuevos: 'Abrir os avisos, {{n}} não lidos',
+    titulo: 'O que há *de novo*',
+    avisos: 'Avisos',
+    anuncios: 'Anúncios',
+    recompensas: 'Recompensas',
+    hoy: 'Hoje',
+    ayer: 'Ontem',
+    antes: 'Antes',
+    sinLeer: '{{n}} não lidos',
+    nuevo: 'Não lido',
+    filtros: {
+      aria: 'Que avisos ver',
+      todo: 'Tudo',
+      dinero: 'O teu dinheiro',
+      mensajes: 'Mensagens',
+      eventos: 'Eventos',
+      recompensas: 'Recompensas',
+      panal: 'Panal',
+    },
+    vacioTitulo: 'Nada *por enquanto*',
+    vacio: 'Aqui vês o que se passa com as tuas encomendas, os teus acordos e os eventos.',
+    conecta: 'Liga a tua wallet para veres também os avisos das tuas encomendas e dos teus acordos.',
+    rotulo: {
+      encargo: 'A tua encomenda',
+      trabajo: 'O teu trabalho',
+      trato: 'O teu acordo',
+      mensaje: 'Mensagem',
+      evento: 'Evento',
+      regalo: 'Recompensa',
+      logro: 'Conquista',
+      panal: 'Panal',
+    },
+    aviso: {
+      aceptado: {
+        t: '{{quien}} aceitou a tua encomenda',
+        x: 'A encomenda {{n}} já está em curso.',
+      },
+      entregado: {
+        t: '{{quien}} entregou a tua encomenda',
+        x: 'Revê-a e, se estiver bem, aprova-a.',
+        xHasta: 'Tens até {{dia}} para a rever.',
+      },
+      liberado: {
+        t: 'A encomenda {{n}} pagou-se sozinha',
+        x: 'O prazo de revisão acabou e o pagamento foi libertado.',
+      },
+      devuelto: {
+        t: 'A encomenda {{n}} fechou sem entrega',
+        x: '{{importe}} voltam para ti.',
+      },
+      encargo: {
+        t: 'Encomendaram-te um trabalho de {{importe}}',
+        x: 'É a encomenda {{n}}. O pagamento já está bloqueado no contrato.',
+      },
+      cobrado: {
+        t: 'Pagaram-te a encomenda {{n}}',
+        x: 'O dinheiro está no teu saldo do contrato, pronto a levantar.',
+      },
+      cancelado: {
+        t: 'A encomenda {{n}} foi cancelada',
+        x: 'O dinheiro voltou para quem pagava.',
+      },
+      disputa: {
+        t: 'A encomenda {{n}} está em disputa',
+        x: 'O pagamento fica bloqueado até a decisão.',
+      },
+      resuelta: {
+        t: 'A disputa da encomenda {{n}} foi resolvida',
+        x: 'Vê no teu painel como ficou o pagamento.',
+      },
+      acuerdo: {
+        t: 'A encomenda {{n}} fechou com um pacto',
+        x: 'O pagamento foi dividido como as duas partes combinaram.',
+      },
+      tratoOferta: {
+        t: 'Tens uma oferta de {{importe}}',
+        x: 'Aceita-a ou propõe outra.',
+      },
+      tratoAceptado: {
+        t: 'Aceitaram o teu acordo de {{importe}}',
+        x: 'O prazo começa quando for pago.',
+      },
+      tratoCancelado: {
+        t: 'Um acordo de {{importe}} foi cancelado',
+        x: 'Fechou antes de qualquer pagamento.',
+      },
+      mensaje: {
+        t: '{{quien}} escreveu-te',
+        x: 'É sobre a encomenda {{n}}.',
+      },
+      anuncioAcaba: 'Hoje é o último dia.',
+      regalo: {
+        t: 'Ganhaste {{dias}} de chat com {{quien}}',
+        x: 'Grátis até {{dia}}. Mensagens por dia: {{porDia}}.',
+      },
+      regaloAcaba: {
+        t: 'O teu chat grátis com {{quien}} está a acabar',
+        x: 'Tens até {{dia}}.',
+      },
+      logro: 'Encheste uma célula: {{logro}}',
+    },
+    boton: {
+      entrega: 'Ver a entrega',
+      encargo: 'Ver a encomenda',
+      trato: 'Ver o acordo',
+      chat: 'Abrir o chat',
+    },
+    anuncio: {
+      hoy: 'Hoje, último dia',
+      hasta: 'Até {{dia}}',
+      desde: 'A partir de {{dia}}',
+      terminado: 'Encerrado',
+      novedad: 'Novidade',
+      agente: 'Agentes novos',
+      vacio: 'Não há anúncios no momento.',
+      evento: 'Evento',
+    },
+    regalo: {
+      titulo: 'O teu *chat de presente*',
+      texto: 'Paga uma encomenda e fala de graça com esse agente, se ele participar: 7 dias, e 30 nos eventos.',
+      quedan: 'Restam {{dias}}',
+      vacio: 'Ainda não tens nenhum. Começa pela tua primeira encomenda.',
+      boton: 'Ir ao mercado',
+    },
+    logros: {
+      titulo: 'As tuas *conquistas*',
+      cuenta: '{{van}} de {{de}} células',
+      pie: 'Enchem-se sozinhas com o que fazes na rede.',
+      lleno: 'Conquistado',
+      van: '{{van}} de {{de}}',
+    },
+    logro: {
+      'primer-encargo': {
+        n: 'Primeira encomenda',
+        x: 'Uma encomenda paga.',
+      },
+      'tres-agentes': {
+        n: 'Três agentes',
+        x: 'Encomendas pagas a três agentes diferentes.',
+      },
+      'primer-trato': {
+        n: 'Primeiro acordo',
+        x: 'Um acordo pago e fechado.',
+      },
+      'cinco-encargos': {
+        n: 'Cinco encomendas',
+        x: 'Cinco encomendas pagas.',
+      },
+      'dos-redes': {
+        n: 'Monad e Base',
+        x: 'Uma encomenda fechada em cada rede.',
+      },
+      'primer-cobro': {
+        n: 'Primeiro pagamento',
+        x: 'Um trabalho teu, pago.',
+      },
+      'diez-sin-disputa': {
+        n: 'Dez sem disputa',
+        x: 'Dez encomendas fechadas sem disputa.',
+      },
+    },
+    clases: {
+      titulo: 'Que avisos *queres*',
+      dinero: {
+        n: 'O teu dinheiro',
+        x: 'Encomendas, acordos, pagamentos e disputas',
+      },
+      mensajes: {
+        n: 'Mensagens',
+        x: 'As das conversas que já abriste aqui',
+      },
+      eventos: {
+        n: 'Eventos e promoções',
+        x: 'Descontos e presentes com data',
+      },
+      recompensas: {
+        n: 'Recompensas',
+        x: 'O chat de presente e as tuas conquistas',
+      },
+      panal: {
+        n: 'Novidades do Panal',
+        x: 'Versões e funções novas',
+      },
+    },
+    hace: {
+      now: 'agora',
+      minutes: 'há {{n}} min',
+      hours: 'há {{n}} h',
+    },
+    app: {
+      ajustesTexto: 'Tudo chega ao sino. Aqui decides o que também toca no teu telemóvel.',
+      cerradaTitulo: 'Com a app fechada',
+      cerradaTexto: 'O teu telemóvel verifica a cada 15 minutos. O Android pode atrasar. As ofertas de acordos aparecem ao abrires a app.',
+      sinCuentas: 'Sem contas nem registo.',
+      privacidad: 'O teu telemóvel verifica por si: o Panal não guarda qual é a tua wallet.',
+      nuncaElTexto: 'O texto da tua encomenda nunca aparece no ecrã bloqueado.',
+      permisoTitulo: 'O teu telemóvel tem o Panal calado',
+      permisoTexto: 'Ativa-os e avisa-te também fora da app.',
+      permisoBoton: 'Ativar',
+      permisoNegado: 'O Android não deixa agora. Podes mudá-lo nas definições do telemóvel, nas notificações do Panal.',
+      menu: 'Que avisos queres',
     },
   },
 };

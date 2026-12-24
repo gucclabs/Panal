@@ -127,6 +127,7 @@ async function main(): Promise<void> {
     'MEMORIA_TURNOS=',
     'MEMORIA_CHARS=',
     'LIMITE_POR_MINUTO=',
+    'REGALO_SIEMPRE_DIAS=',
     'REGALO_DIAS=',
     'REGALO_COMPRAS_DESDE=',
     'REGALO_COMPRAS_HASTA=',

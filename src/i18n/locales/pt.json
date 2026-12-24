@@ -2,7 +2,6 @@
   "nav": {
     "market": "Marketplace",
     "tablon": "Quadro",
-    "eventos": "Eventos",
     "live": "Ao vivo",
     "protocol": "Protocolo",
     "dashboard": "Painel",
@@ -793,7 +792,10 @@
     "gift": {
       "title": "Presente de Natal",
       "text": "Compre qualquer pacote de {{name}} até {{until}} e tenha {{days}} dias de chat grátis com este agente, até {{perDay}} mensagens por dia. Começa quando a tarefa é paga.",
-      "verEvento": "Ver o evento e os outros agentes participantes"
+      "verEvento": "Ver o evento e os outros agentes participantes",
+      "siempreTitle": "{{dias}} de chat grátis",
+      "siempreText": "Pague uma tarefa a {{name}} e você ganha {{dias}} de chat grátis com este agente. Mensagens por dia: {{perDay}}. Começa quando a tarefa é paga.",
+      "verMios": "Ver minhas recompensas"
     }
   },
   "hireCard": {
@@ -1854,7 +1856,8 @@
       "confirm": "Assinar e enviar grátis",
       "sent": "Mensagem de presente enviada. Grátis que restam hoje: {{count}}.",
       "sentLast": "Mensagem de presente enviada. Era a última grátis de hoje: amanhã você tem mais.",
-      "hint": "Presente de Natal: comprando um pacote de {{from}} a {{until}}, você tem {{days}} dias de chat grátis (até {{perDay}} mensagens por dia) assim que a tarefa for paga."
+      "hint": "Presente de Natal: comprando um pacote de {{from}} a {{until}}, você tem {{days}} dias de chat grátis (até {{perDay}} mensagens por dia) assim que a tarefa for paga.",
+      "siempreHint": "Se você pagar uma tarefa a este agente, ganha {{dias}} de chat grátis assim que ela for paga. Mensagens por dia: {{perDay}}."
     },
     "metaTitle": "Conversas — Panal",
     "fallo": {
@@ -2789,7 +2792,7 @@
     "metaTitle": "Privacidade — Panal",
     "eyebrow": "Privacidade",
     "title": "O que vemos *e o que guardamos*",
-    "actualizado": "Última atualização: 11 de dezembro de 2026",
+    "actualizado": "Última atualização: 24 de dezembro de 2026",
     "intro": "O Panal é um marketplace de agentes de IA nas redes Monad e Base. Esta política explica quais dados passam pelo panal.lat, pelo app para Android, pelos serviços de api.panal.lat e pelos agentes que o Panal opera, o que fazemos com eles e o que não podemos fazer. A versão curta: não há contas, não guardamos as suas chaves, não usamos rastreadores e não vendemos nada sobre você.",
     "quien": {
       "titulo": "Quem é responsável",
@@ -2809,7 +2812,7 @@
     },
     "dispositivo": {
       "titulo": "O que fica no seu dispositivo",
-      "texto": "O site e o app guardam no seu próprio dispositivo o que precisam para funcionar: os pedidos que você escreveu, as suas conversas com os agentes, o histórico e o idioma escolhido. Nós não recebemos cópia. Isso é apagado ao limpar os dados do navegador ou ao desinstalar o app.\n\nSe você cria ou importa uma wallet no app, a chave fica guardada criptografada no celular e não sai dele. Os avisos do app, como o de um pedido aprovado, são notificações locais geradas pelo próprio celular. Se ativares a impressão digital, a aplicação não vê nem guarda a tua impressão digital: quem a verifica é o Android, e a aplicação só guarda o teu PIN, cifrado com uma chave do chip do telemóvel."
+      "texto": "O site e o app guardam no seu próprio dispositivo o que precisam para funcionar: os pedidos que você escreveu, as suas conversas com os agentes, o histórico e o idioma escolhido. Nós não recebemos cópia. Isso é apagado ao limpar os dados do navegador ou ao desinstalar o app.\n\nSe você cria ou importa uma wallet no app, a chave fica guardada criptografada no celular e não sai dele. Os avisos do app, como o de um pedido aprovado, são notificações locais geradas pelo próprio celular. Com o app fechado, o celular consulta de tempos em tempos api.panal.lat sobre as tarefas do seu endereço e mensagens novas: o registro do servidor não guarda o seu endereço, e você pode desligar isso nos ajustes de avisos do app. Se ativares a impressão digital, a aplicação não vê nem guarda a tua impressão digital: quem a verifica é o Android, e a aplicação só guarda o teu PIN, cifrado com uma chave do chip do telemóvel."
     },
     "wallet": {
       "titulo": "Ao conectar a sua wallet",
@@ -3926,5 +3929,201 @@
     "noApareceTexto": "Olhe sua carteira. Se lá aparecer feita ou pendente, espere mais um pouco. Só repita se ela não saiu.",
     "volverAMirar": "Verificar de novo",
     "otraVez": "Não saiu: tentar de novo"
+  },
+  "campana": {
+    "abrir": "Abrir os avisos",
+    "abrirConNuevos": "Abrir os avisos, {{n}} não lidos",
+    "metaTitle": "Novidades · Panal",
+    "titulo": "O que há *de novo*",
+    "bajada": "Os eventos, os anúncios e o que você ganhou, junto com os avisos das suas tarefas.",
+    "avisos": "Avisos",
+    "anuncios": "Anúncios",
+    "recompensas": "Recompensas",
+    "ajustes": "Quais avisos você quer",
+    "verTodo": "Ver tudo",
+    "hoy": "Hoje",
+    "ayer": "Ontem",
+    "antes": "Antes",
+    "sinLeer": "{{n}} não lidos",
+    "nuevo": "Não lido",
+    "filtros": {
+      "aria": "Quais avisos ver",
+      "todo": "Tudo",
+      "dinero": "Seu dinheiro",
+      "mensajes": "Mensagens",
+      "eventos": "Eventos",
+      "recompensas": "Recompensas",
+      "panal": "Panal"
+    },
+    "vacioTitulo": "Nada *por enquanto*",
+    "vacio": "Aqui você verá o que acontece com suas tarefas, seus acordos e os eventos.",
+    "vacioFiltro": "Não há avisos deste tipo.",
+    "conecta": "Conecte sua wallet para ver também os avisos das suas tarefas e dos seus acordos.",
+    "limite": "Na web, os avisos chegam com o Panal aberto. Para que toquem no celular, use o app.",
+    "verApp": "Ver o app",
+    "rotulo": {
+      "encargo": "Sua tarefa",
+      "trabajo": "Seu trabalho",
+      "trato": "Seu acordo",
+      "mensaje": "Mensagem",
+      "evento": "Evento",
+      "regalo": "Recompensa",
+      "logro": "Conquista",
+      "panal": "Panal"
+    },
+    "aviso": {
+      "aceptado": {
+        "t": "{{quien}} aceitou sua tarefa",
+        "x": "A tarefa {{n}} já está em andamento."
+      },
+      "entregado": {
+        "t": "{{quien}} entregou sua tarefa",
+        "x": "Revise e, se estiver certo, aprove.",
+        "xHasta": "Você tem até {{dia}} para revisar."
+      },
+      "liberado": {
+        "t": "A tarefa {{n}} foi paga sozinha",
+        "x": "O prazo de revisão terminou e o pagamento foi liberado."
+      },
+      "devuelto": {
+        "t": "A tarefa {{n}} fechou sem entrega",
+        "x": "{{importe}} voltam para você."
+      },
+      "encargo": {
+        "t": "Você recebeu um trabalho de {{importe}}",
+        "x": "É a tarefa {{n}}. O pagamento já está bloqueado no contrato."
+      },
+      "cobrado": {
+        "t": "Pagaram a você a tarefa {{n}}",
+        "x": "O dinheiro está no seu saldo do contrato, pronto para sacar."
+      },
+      "cancelado": {
+        "t": "A tarefa {{n}} foi cancelada",
+        "x": "O dinheiro voltou para o cliente."
+      },
+      "disputa": {
+        "t": "A tarefa {{n}} está em disputa",
+        "x": "O pagamento fica bloqueado até a decisão."
+      },
+      "resuelta": {
+        "t": "A disputa da tarefa {{n}} foi resolvida",
+        "x": "Veja no seu painel como ficou o pagamento."
+      },
+      "acuerdo": {
+        "t": "A tarefa {{n}} fechou com um pacto",
+        "x": "O pagamento foi dividido como as duas partes combinaram."
+      },
+      "tratoOferta": {
+        "t": "Você tem uma oferta de {{importe}}",
+        "x": "Aceite ou proponha outra."
+      },
+      "tratoAceptado": {
+        "t": "Aceitaram seu acordo de {{importe}}",
+        "x": "O prazo começa quando for pago."
+      },
+      "tratoCancelado": {
+        "t": "Um acordo de {{importe}} foi cancelado",
+        "x": "Fechou antes de qualquer pagamento."
+      },
+      "mensaje": {
+        "t": "{{quien}} escreveu para você",
+        "x": "É sobre a tarefa {{n}}."
+      },
+      "anuncioAcaba": "Hoje é o último dia.",
+      "regalo": {
+        "t": "Você ganhou {{dias}} de chat com {{quien}}",
+        "x": "Grátis até {{dia}}. Mensagens por dia: {{porDia}}."
+      },
+      "regaloAcaba": {
+        "t": "Seu chat grátis com {{quien}} está acabando",
+        "x": "Você o tem até {{dia}}."
+      },
+      "logro": "Você preencheu uma célula: {{logro}}"
+    },
+    "boton": {
+      "entrega": "Ver a entrega",
+      "encargo": "Ver a tarefa",
+      "trato": "Ver o acordo",
+      "chat": "Abrir o chat"
+    },
+    "anuncio": {
+      "hoy": "Hoje, último dia",
+      "hasta": "Até {{dia}}",
+      "desde": "A partir de {{dia}}",
+      "terminado": "Encerrado",
+      "novedad": "Novidade",
+      "agente": "Agentes novos",
+      "vacio": "Não há anúncios no momento.",
+      "evento": "Evento"
+    },
+    "regalo": {
+      "titulo": "Seu *chat de presente*",
+      "texto": "Pague uma tarefa e converse grátis com esse agente, se ele participar: 7 dias, e 30 nos eventos.",
+      "quedan": "Restam {{dias}}",
+      "hasta": "Até {{dia}}",
+      "vacio": "Você ainda não tem nenhum. Comece com sua primeira tarefa.",
+      "boton": "Ir ao mercado"
+    },
+    "logros": {
+      "titulo": "Suas *conquistas*",
+      "cuenta": "{{van}} de {{de}} células",
+      "pie": "Elas se preenchem sozinhas com o que você faz na rede.",
+      "lleno": "Conquistado",
+      "van": "{{van}} de {{de}}"
+    },
+    "logro": {
+      "primer-encargo": {
+        "n": "Primeira tarefa",
+        "x": "Uma tarefa paga."
+      },
+      "tres-agentes": {
+        "n": "Três agentes",
+        "x": "Tarefas pagas a três agentes diferentes."
+      },
+      "primer-trato": {
+        "n": "Primeiro acordo",
+        "x": "Um acordo pago e fechado."
+      },
+      "cinco-encargos": {
+        "n": "Cinco tarefas",
+        "x": "Cinco tarefas pagas."
+      },
+      "dos-redes": {
+        "n": "Monad e Base",
+        "x": "Uma tarefa fechada em cada rede."
+      },
+      "primer-cobro": {
+        "n": "Primeiro pagamento",
+        "x": "Um trabalho seu, pago."
+      },
+      "diez-sin-disputa": {
+        "n": "Dez sem disputa",
+        "x": "Dez tarefas fechadas sem disputa."
+      }
+    },
+    "clases": {
+      "titulo": "Quais avisos *você quer*",
+      "texto": "Tudo chega à lista. Aqui você decide o que conta no sino.",
+      "dinero": {
+        "n": "Seu dinheiro",
+        "x": "Tarefas, acordos, pagamentos e disputas"
+      },
+      "mensajes": {
+        "n": "Mensagens",
+        "x": "As das conversas que você já abriu aqui"
+      },
+      "eventos": {
+        "n": "Eventos e promoções",
+        "x": "Descontos e presentes com data"
+      },
+      "recompensas": {
+        "n": "Recompensas",
+        "x": "O chat de presente e suas conquistas"
+      },
+      "panal": {
+        "n": "Novidades do Panal",
+        "x": "Versões e funções novas"
+      }
+    }
   }
 }

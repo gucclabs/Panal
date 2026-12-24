@@ -40,6 +40,13 @@
 
         </activity>
 
+        <!-- Los avisos con la app cerrada (`VigiaTrabajo.java`). Con ese permiso
+             solo lo puede despertar el sistema. -->
+        <service
+            android:name=".VigiaTrabajo"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -54,4 +61,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Que el vigía siga puesto al reiniciar el teléfono, y poder avisar. Los
+         trae también el plugin de avisos; aquí, porque los usa la app. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

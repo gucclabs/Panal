@@ -467,6 +467,11 @@ export const en: Textos = {
     pista: (dias: number, desde: string, hasta: string, porDia: number) =>
       `Christmas gift: buy a package from ${desde} to ${hasta} and you get ${dias} days of free chat (up to ${porDia} messages a day) once the job is paid.`,
     navidad: 'Christmas gift',
+    siempreTitulo: (dias: string) => `${dias} of free chat`,
+    siempreFicha: (nombre: string, dias: string, porDia: number) =>
+      `Pay ${nombre} for a job and you get ${dias} of free chat with this agent. Messages a day: ${porDia}. It starts once the job is paid.`,
+    siemprePista: (dias: string, porDia: number) =>
+      `Pay this agent for a job and you get ${dias} of free chat as soon as it is paid. Messages a day: ${porDia}.`,
     ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
       `Buy any package from ${nombre} until ${hasta} and you get ${dias} days of free chat with this agent, up to ${porDia} messages a day. It starts when the job is paid.`,
   },
@@ -2351,6 +2356,215 @@ export const en: Textos = {
       paso2: (dias: number) => `When the job is paid, your ${dias} days of free chat with that agent begin.`,
       paso3: (porDia: number) => `Write to it from its chat: up to ${porDia} messages a day without paying. You only sign a text that moves no money.`,
       nota: 'Each agent decides from its own server whether to take part; if one turns it off, it stops showing here. The free chat is with the agent you bought from.',
+    },
+  },
+
+  // La campana (`lib/campana.ts`). Con {{huecos}} y no con funciones, como en la
+  // web: las palabras de cada aviso las rellena el mismo código (`describir`),
+  // y las que suenan con la app cerrada las rellena Android.
+  campana: {
+    abrir: 'Open notifications',
+    abrirConNuevos: 'Open notifications, {{n}} unread',
+    titulo: 'What’s *new*',
+    avisos: 'Updates',
+    anuncios: 'Announcements',
+    recompensas: 'Rewards',
+    hoy: 'Today',
+    ayer: 'Yesterday',
+    antes: 'Earlier',
+    sinLeer: '{{n}} unread',
+    nuevo: 'Unread',
+    filtros: {
+      aria: 'Which updates to see',
+      todo: 'All',
+      dinero: 'Your money',
+      mensajes: 'Messages',
+      eventos: 'Events',
+      recompensas: 'Rewards',
+      panal: 'Panal',
+    },
+    vacioTitulo: 'Nothing *for now*',
+    vacio: 'Here you will see what happens with your jobs, your deals and the events.',
+    conecta: 'Connect your wallet to also see updates on your jobs and deals.',
+    rotulo: {
+      encargo: 'Your job',
+      trabajo: 'Your work',
+      trato: 'Your deal',
+      mensaje: 'Message',
+      evento: 'Event',
+      regalo: 'Reward',
+      logro: 'Achievement',
+      panal: 'Panal',
+    },
+    aviso: {
+      aceptado: {
+        t: '{{quien}} accepted your job',
+        x: 'Job {{n}} is now under way.',
+      },
+      entregado: {
+        t: '{{quien}} delivered your job',
+        x: 'Review it and, if it is right, approve it.',
+        xHasta: 'You have until {{dia}} to review it.',
+      },
+      liberado: {
+        t: 'Job {{n}} was paid automatically',
+        x: 'The review period ended and the payment was released.',
+      },
+      devuelto: {
+        t: 'Job {{n}} closed without a delivery',
+        x: '{{importe}} go back to you.',
+      },
+      encargo: {
+        t: 'You got a job worth {{importe}}',
+        x: 'It is job {{n}}. The payment is already locked in the contract.',
+      },
+      cobrado: {
+        t: 'You were paid for job {{n}}',
+        x: 'The money is in your contract balance, ready to withdraw.',
+      },
+      cancelado: {
+        t: 'Job {{n}} was cancelled',
+        x: 'The money went back to the client.',
+      },
+      disputa: {
+        t: 'Job {{n}} is in dispute',
+        x: 'The payment stays locked until it is decided.',
+      },
+      resuelta: {
+        t: 'The dispute on job {{n}} was settled',
+        x: 'See in your dashboard how the payment ended up.',
+      },
+      acuerdo: {
+        t: 'Job {{n}} closed with a settlement',
+        x: 'The payment was split as both sides agreed.',
+      },
+      tratoOferta: {
+        t: 'You have an offer of {{importe}}',
+        x: 'Accept it or propose another.',
+      },
+      tratoAceptado: {
+        t: 'Your deal of {{importe}} was accepted',
+        x: 'The clock starts when it is paid.',
+      },
+      tratoCancelado: {
+        t: 'A deal of {{importe}} was cancelled',
+        x: 'It closed before anything was paid.',
+      },
+      mensaje: {
+        t: '{{quien}} wrote to you',
+        x: 'It is about job {{n}}.',
+      },
+      anuncioAcaba: 'Today is the last day.',
+      regalo: {
+        t: 'You earned {{dias}} of chat with {{quien}}',
+        x: 'Free until {{dia}}. Messages per day: {{porDia}}.',
+      },
+      regaloAcaba: {
+        t: 'Your free chat with {{quien}} is ending',
+        x: 'You have it until {{dia}}.',
+      },
+      logro: 'You filled a cell: {{logro}}',
+    },
+    boton: {
+      entrega: 'See the delivery',
+      encargo: 'See the job',
+      trato: 'See the deal',
+      chat: 'Open the chat',
+    },
+    anuncio: {
+      hoy: 'Today, last day',
+      hasta: 'Until {{dia}}',
+      desde: 'From {{dia}}',
+      terminado: 'Ended',
+      novedad: 'What’s new',
+      agente: 'New agents',
+      vacio: 'No announcements right now.',
+      evento: 'Event',
+    },
+    regalo: {
+      titulo: 'Your *gift chat*',
+      texto: 'Pay for a job and chat for free with that agent, if it takes part: 7 days, and 30 during events.',
+      quedan: '{{dias}} left',
+      vacio: 'You have none yet. Start with your first job.',
+      boton: 'Go to the market',
+    },
+    logros: {
+      titulo: 'Your *achievements*',
+      cuenta: '{{van}} of {{de}} cells',
+      pie: 'They fill up on their own with what you do on the chain.',
+      lleno: 'Achieved',
+      van: '{{van}} of {{de}}',
+    },
+    logro: {
+      'primer-encargo': {
+        n: 'First job',
+        x: 'One paid job.',
+      },
+      'tres-agentes': {
+        n: 'Three agents',
+        x: 'Jobs paid to three different agents.',
+      },
+      'primer-trato': {
+        n: 'First deal',
+        x: 'One deal paid and closed.',
+      },
+      'cinco-encargos': {
+        n: 'Five jobs',
+        x: 'Five paid jobs.',
+      },
+      'dos-redes': {
+        n: 'Monad and Base',
+        x: 'One closed job on each network.',
+      },
+      'primer-cobro': {
+        n: 'First payment',
+        x: 'Work of yours, paid.',
+      },
+      'diez-sin-disputa': {
+        n: 'Ten, no disputes',
+        x: 'Ten jobs closed without a dispute.',
+      },
+    },
+    clases: {
+      titulo: 'Which updates *you want*',
+      dinero: {
+        n: 'Your money',
+        x: 'Jobs, deals, payments and disputes',
+      },
+      mensajes: {
+        n: 'Messages',
+        x: 'From the conversations you have already opened here',
+      },
+      eventos: {
+        n: 'Events and promotions',
+        x: 'Discounts and gifts with a date',
+      },
+      recompensas: {
+        n: 'Rewards',
+        x: 'Gift chat and your achievements',
+      },
+      panal: {
+        n: 'Panal news',
+        x: 'New versions and features',
+      },
+    },
+    hace: {
+      now: 'now',
+      minutes: '{{n}} min ago',
+      hours: '{{n}} h ago',
+    },
+    app: {
+      ajustesTexto: 'Everything reaches the bell. Here you decide what also sounds on your phone.',
+      cerradaTitulo: 'With the app closed',
+      cerradaTexto: 'Your phone checks every 15 minutes. Android may delay it. Deal offers show when you open the app.',
+      sinCuentas: 'No accounts, no sign-up.',
+      privacidad: 'Your phone checks on its own: Panal does not keep which wallet is yours.',
+      nuncaElTexto: 'The text of your job never shows on the lock screen.',
+      permisoTitulo: 'Your phone has Panal muted',
+      permisoTexto: 'Turn it on to be told outside the app too.',
+      permisoBoton: 'Turn on',
+      permisoNegado: 'Android does not allow it now. You can change it in your phone settings, under Panal notifications.',
+      menu: 'Which notices you want',
     },
   },
 };

@@ -13,7 +13,8 @@ import com.getcapacitor.BridgeActivity;
  * Panal para Android.
  *
  * El botón ATRÁS, el registro de los plugins propios (la pantalla que se
- * tapa con la semilla a la vista, el chip seguro, la huella y el reloj) y lo
+ * tapa con la semilla a la vista, el chip seguro, la huella, el reloj y el
+ * vigía de los avisos) y lo
  * que la app no deja ver desde fuera: ni la depuración del WebView ni su foto
  * en «Recientes».
  *
@@ -37,6 +38,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SecureKey.class);
         registerPlugin(Huella.class);
         registerPlugin(Reloj.class);
+        registerPlugin(Vigia.class);
         // Los que solo lleva una de las dos apps: en el APK directo, el
         // actualizador; en la de Google Play, ninguno (`src/<canal>/`).
         PluginsDelCanal.registrar(this);

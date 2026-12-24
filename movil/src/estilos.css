@@ -418,6 +418,89 @@
     --luz: 196, 84, 48;
   }
 
+  /* Las siete celdas de los logros. Todo sale del ancho de una (`--celda`): en un
+     teléfono estrecho encogen juntas y no se descolocan. */
+  .panalito {
+    --celda: min(116px, 30vw);
+    --hueco: 5px;
+    position: relative;
+    margin: 14px auto 0;
+    width: calc(var(--celda) * 2.56 + var(--hueco) * 2);
+    height: calc(var(--celda) * 2.6 + var(--hueco) * 2);
+  }
+
+  .panalito-celda {
+    position: absolute;
+    left: calc(50% - var(--celda) / 2 + var(--x) * (var(--celda) + var(--hueco)));
+    top: calc(50% - var(--celda) * 0.433 + var(--y) * (var(--celda) * 0.866 + var(--hueco)));
+    height: calc(var(--celda) * 0.866);
+    width: var(--celda);
+  }
+
+  .panalito-boton {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .panalito-celda svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+  }
+
+  .panalito-celda polygon {
+    fill: #181331;
+    stroke: #54478f;
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+  }
+
+  .panalito-boton[aria-pressed='true'] polygon {
+    stroke: #b7a8fc;
+  }
+
+  .panalito-llena polygon {
+    fill: #33240f;
+    stroke: theme('colors.honey.DEFAULT');
+    stroke-width: 2;
+    stroke-dasharray: none;
+  }
+
+  .panalito-dibujo {
+    position: relative;
+    height: calc(var(--celda) * 0.4);
+    width: calc(var(--celda) * 0.4);
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
+
+  .panalito-llena .panalito-dibujo {
+    opacity: 1;
+    filter: none;
+  }
+
+  .panalito-nombre {
+    position: relative;
+    max-width: 68%;
+    font-size: clamp(10px, 2.9vw, 12px);
+    font-weight: 600;
+    line-height: 1.16;
+    color: #a59cc4;
+    overflow-wrap: break-word;
+  }
+
+  .panalito-llena .panalito-nombre {
+    color: #fff;
+  }
+
   /* La cifra: en la letra del texto y con todas sus cifras igual de anchas,
      como en un extracto. El «1» de la letra de los títulos parece otro signo. */
   .cifra {

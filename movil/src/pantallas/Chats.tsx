@@ -17,6 +17,7 @@ import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
 import Arranque from '~/pantallas/Arranque';
 import { cuando as formatoCuando } from '~/lib/formato';
+import Campana from '~/componentes/Campana';
 import Menu from '~/componentes/Menu';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
@@ -77,6 +78,7 @@ export default function Chats(): React.ReactElement {
   return (
     <div className="flex min-h-0 grow flex-col">
       <CabeceraPestana titulo={T.chats.titulo}>
+        <Campana />
         <Menu />
         <Link
           to="/mercado"

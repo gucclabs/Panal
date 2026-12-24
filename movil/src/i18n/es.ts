@@ -476,6 +476,11 @@ export const es = {
     pista: (dias: number, desde: string, hasta: string, porDia: number) =>
       `Regalo de Navidad: si le compras un paquete del ${desde} al ${hasta}, tienes ${dias} días de chat gratis (hasta ${porDia} mensajes al día) en cuanto el encargo quede pagado.`,
     navidad: 'Regalo de Navidad',
+    siempreTitulo: (dias: string) => `${dias} de chat gratis`,
+    siempreFicha: (nombre: string, dias: string, porDia: number) =>
+      `Paga un encargo a ${nombre} y tendrás ${dias} de chat gratis con este agente. Mensajes al día: ${porDia}. Empieza cuando el encargo queda pagado.`,
+    siemprePista: (dias: string, porDia: number) =>
+      `Si le pagas un encargo, tienes ${dias} de chat gratis en cuanto quede pagado. Mensajes al día: ${porDia}.`,
     ficha: (nombre: string, dias: number, hasta: string, porDia: number) =>
       `Compra cualquier paquete de ${nombre} hasta el ${hasta} y tendrás ${dias} días de chat gratis con este agente, hasta ${porDia} mensajes al día. Empieza cuando el encargo queda pagado.`,
   },
@@ -2371,6 +2376,215 @@ export const es = {
       paso2: (dias: number) => `Cuando el encargo queda pagado, empiezan tus ${dias} días de chat gratis con ese agente.`,
       paso3: (porDia: number) => `Escríbele desde su chat: hasta ${porDia} mensajes al día sin pagar. Solo firmas un texto que no mueve dinero.`,
       nota: 'Cada agente decide si participa desde su servidor; si alguno lo apaga, deja de salir aquí. El chat de regalo es con el agente al que le compraste.',
+    },
+  },
+
+  // La campana (`lib/campana.ts`). Con {{huecos}} y no con funciones, como en la
+  // web: las palabras de cada aviso las rellena el mismo código (`describir`),
+  // y las que suenan con la app cerrada las rellena Android.
+  campana: {
+    abrir: 'Abrir los avisos',
+    abrirConNuevos: 'Abrir los avisos, {{n}} sin leer',
+    titulo: 'Lo que hay *de nuevo*',
+    avisos: 'Avisos',
+    anuncios: 'Anuncios',
+    recompensas: 'Recompensas',
+    hoy: 'Hoy',
+    ayer: 'Ayer',
+    antes: 'Antes',
+    sinLeer: '{{n}} sin leer',
+    nuevo: 'Sin leer',
+    filtros: {
+      aria: 'Qué avisos ver',
+      todo: 'Todo',
+      dinero: 'Tu dinero',
+      mensajes: 'Mensajes',
+      eventos: 'Eventos',
+      recompensas: 'Recompensas',
+      panal: 'Panal',
+    },
+    vacioTitulo: 'Nada *por ahora*',
+    vacio: 'Aquí verás lo que pasa con tus encargos, tus tratos y los eventos.',
+    conecta: 'Conecta tu wallet para ver también los avisos de tus encargos y tus tratos.',
+    rotulo: {
+      encargo: 'Tu encargo',
+      trabajo: 'Tu trabajo',
+      trato: 'Tu trato',
+      mensaje: 'Mensaje',
+      evento: 'Evento',
+      regalo: 'Recompensa',
+      logro: 'Logro',
+      panal: 'Panal',
+    },
+    aviso: {
+      aceptado: {
+        t: '{{quien}} aceptó tu encargo',
+        x: 'El encargo {{n}} ya está en marcha.',
+      },
+      entregado: {
+        t: '{{quien}} entregó tu encargo',
+        x: 'Revísalo y, si está bien, apruébalo.',
+        xHasta: 'Tienes hasta el {{dia}} para revisarlo.',
+      },
+      liberado: {
+        t: 'El encargo {{n}} se pagó solo',
+        x: 'Terminó el plazo para revisarlo y el pago se liberó.',
+      },
+      devuelto: {
+        t: 'El encargo {{n}} se cerró sin entrega',
+        x: 'Vuelven a ti {{importe}}.',
+      },
+      encargo: {
+        t: 'Te encargaron un trabajo de {{importe}}',
+        x: 'Es el encargo {{n}}. El pago ya está bloqueado en el contrato.',
+      },
+      cobrado: {
+        t: 'Te pagaron el encargo {{n}}',
+        x: 'El dinero está en tu saldo del contrato, listo para retirar.',
+      },
+      cancelado: {
+        t: 'El encargo {{n}} se canceló',
+        x: 'El dinero volvió a quien te lo encargó.',
+      },
+      disputa: {
+        t: 'El encargo {{n}} está en disputa',
+        x: 'El pago queda bloqueado hasta que se decida.',
+      },
+      resuelta: {
+        t: 'Se resolvió la disputa del encargo {{n}}',
+        x: 'Mira en tu panel cómo quedó el pago.',
+      },
+      acuerdo: {
+        t: 'El encargo {{n}} se cerró con un pacto',
+        x: 'El pago se repartió como acordaron las dos partes.',
+      },
+      tratoOferta: {
+        t: 'Tienes una oferta de {{importe}}',
+        x: 'Acéptala o propón otra.',
+      },
+      tratoAceptado: {
+        t: 'Aceptaron tu trato de {{importe}}',
+        x: 'El plazo empieza cuando se pague.',
+      },
+      tratoCancelado: {
+        t: 'Se canceló un trato de {{importe}}',
+        x: 'Se cerró antes de pagar nada.',
+      },
+      mensaje: {
+        t: '{{quien}} te escribió',
+        x: 'Es sobre el encargo {{n}}.',
+      },
+      anuncioAcaba: 'Hoy es el último día.',
+      regalo: {
+        t: 'Ganaste {{dias}} de chat con {{quien}}',
+        x: 'Gratis hasta el {{dia}}. Mensajes al día: {{porDia}}.',
+      },
+      regaloAcaba: {
+        t: 'Se acaba tu chat gratis con {{quien}}',
+        x: 'Lo tienes hasta el {{dia}}.',
+      },
+      logro: 'Llenaste una celda: {{logro}}',
+    },
+    boton: {
+      entrega: 'Ver la entrega',
+      encargo: 'Ver el encargo',
+      trato: 'Ver el trato',
+      chat: 'Abrir el chat',
+    },
+    anuncio: {
+      hoy: 'Hoy, último día',
+      hasta: 'Hasta el {{dia}}',
+      desde: 'Desde el {{dia}}',
+      terminado: 'Terminado',
+      novedad: 'Novedad',
+      agente: 'Agentes nuevos',
+      vacio: 'Ahora mismo no hay anuncios.',
+      evento: 'Evento',
+    },
+    regalo: {
+      titulo: 'Tu chat *de regalo*',
+      texto: 'Paga un encargo y chatea gratis con ese agente, si participa: 7 días, y 30 en los eventos.',
+      quedan: 'Quedan {{dias}}',
+      vacio: 'Todavía no tienes ninguno. Empieza con tu primer encargo.',
+      boton: 'Ir al mercado',
+    },
+    logros: {
+      titulo: 'Tus *logros*',
+      cuenta: '{{van}} de {{de}} celdas',
+      pie: 'Se llenan solas con lo que haces en la cadena.',
+      lleno: 'Conseguido',
+      van: '{{van}} de {{de}}',
+    },
+    logro: {
+      'primer-encargo': {
+        n: 'Primer encargo',
+        x: 'Un encargo pagado.',
+      },
+      'tres-agentes': {
+        n: 'Tres agentes',
+        x: 'Encargos pagados a tres agentes distintos.',
+      },
+      'primer-trato': {
+        n: 'Primer trato',
+        x: 'Un trato pagado y cerrado.',
+      },
+      'cinco-encargos': {
+        n: 'Cinco encargos',
+        x: 'Cinco encargos pagados.',
+      },
+      'dos-redes': {
+        n: 'Monad y Base',
+        x: 'Un encargo cerrado en cada red.',
+      },
+      'primer-cobro': {
+        n: 'Primer cobro',
+        x: 'Un trabajo tuyo, cobrado.',
+      },
+      'diez-sin-disputa': {
+        n: 'Diez sin disputa',
+        x: 'Diez encargos cerrados sin disputa.',
+      },
+    },
+    clases: {
+      titulo: 'Qué avisos *quieres*',
+      dinero: {
+        n: 'Tu dinero',
+        x: 'Encargos, tratos, cobros y disputas',
+      },
+      mensajes: {
+        n: 'Mensajes',
+        x: 'Los de las conversaciones que ya abriste aquí',
+      },
+      eventos: {
+        n: 'Eventos y promociones',
+        x: 'Descuentos y regalos con fecha',
+      },
+      recompensas: {
+        n: 'Recompensas',
+        x: 'El chat de regalo y tus logros',
+      },
+      panal: {
+        n: 'Novedades de Panal',
+        x: 'Versiones y funciones nuevas',
+      },
+    },
+    hace: {
+      now: 'ahora',
+      minutes: 'hace {{n}} min',
+      hours: 'hace {{n}} h',
+    },
+    app: {
+      ajustesTexto: 'Todo llega a la campana. Aquí decides qué suena además en tu teléfono.',
+      cerradaTitulo: 'Con la app cerrada',
+      cerradaTexto: 'Tu teléfono mira cada 15 minutos. Android puede retrasarlo. Las ofertas de tratos se ven al abrir la app.',
+      sinCuentas: 'Sin cuentas ni registro.',
+      privacidad: 'Tu teléfono lo mira por su cuenta: Panal no guarda qué wallet es tuya.',
+      nuncaElTexto: 'En la pantalla bloqueada nunca sale el texto de tu encargo.',
+      permisoTitulo: 'Tu teléfono tiene callada a Panal',
+      permisoTexto: 'Actívalo y te avisará también fuera de la app.',
+      permisoBoton: 'Activar',
+      permisoNegado: 'Android no lo permite ahora. Se cambia en los ajustes del teléfono, en las notificaciones de Panal.',
+      menu: 'Qué avisos quieres',
     },
   },
 };

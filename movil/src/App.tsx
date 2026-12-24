@@ -13,6 +13,8 @@ import MiPanel from '~/pantallas/MiPanel';
 import Expediente from '~/pantallas/Expediente';
 import Llavero from '~/pantallas/Llavero';
 import Eventos from '~/pantallas/Eventos';
+import Novedades from '~/pantallas/Novedades';
+import AjustesDeAvisos from '~/pantallas/AjustesDeAvisos';
 import Agentes from '~/pantallas/Agentes';
 import PanelAgente from '~/pantallas/Panel';
 import Guardia from '~/pantallas/Guardia';
@@ -24,6 +26,10 @@ import Trato from '~/pantallas/Trato';
 import { alLlegarEnlaceDeTrato, recogerEnlaceDeTrato } from '~/lib/enlaceDeTrato';
 import { arrancarEnlaces } from '~/lib/enlacesNativos';
 import { useAvisos } from '~/lib/usarAvisos';
+import { useVigia } from '~/lib/usarVigia';
+import { alTocarUnAviso } from '~/lib/avisos';
+import { alLlegarDeUnAviso } from '~/lib/vigia';
+import { rutaDeAviso } from '~/lib/campana';
 import { INICIO, SIN_PAGOS } from '~/lib/canal';
 import HojaRevision from '~/componentes/HojaRevision';
 import Tostadas from '~/componentes/Tostadas';
@@ -82,6 +88,23 @@ function useEnlacesDeTrato(): void {
 }
 
 /**
+ * Tocar un aviso lleva a lo suyo. Llegan por dos caminos: los que puso la app
+ * abierta (el plugin de avisos) y los del vigía con la app cerrada. Los dos
+ * traen una ruta, que se comprueba antes de ir: ver `rutaDeAviso`.
+ */
+function useAvisosTocados(): void {
+  const navegar = useNavigate();
+  useEffect(() => {
+    const ir = (v: unknown): void => {
+      const ruta = rutaDeAviso(v);
+      if (ruta) navegar(ruta);
+    };
+    const dejar = [alTocarUnAviso(ir), alLlegarDeUnAviso(ir)];
+    return () => dejar.forEach((f) => f());
+  }, [navegar]);
+}
+
+/**
  * El paso de una pantalla a otra.
  *
  * Entrar viene de la derecha, volver de la izquierda, y entre pestañas del lado
@@ -132,6 +155,8 @@ export default function App(): React.ReactElement {
 
   // Vigila las tareas y levanta los avisos del teléfono. No pinta nada.
   useAvisos();
+  useVigia();
+  useAvisosTocados();
   useArribaAlNavegar();
   useEnlacesDeTrato();
   const pantalla = usePasoDePantalla();
@@ -157,6 +182,8 @@ export default function App(): React.ReactElement {
           <Route path="/llavero" element={<Llavero />} />
           {/* Comprar un paquete es lo que da el regalo: en la versión de Play no hay. */}
           <Route path="/eventos" element={SIN_PAGOS ? <Navigate to={INICIO} replace /> : <Eventos />} />
+          <Route path="/novedades" element={<Novedades />} />
+          <Route path="/avisos" element={<AjustesDeAvisos />} />
           <Route path="/agentes" element={<Agentes />} />
           <Route path="/panel/:direccion" element={<PanelAgente />} />
           <Route path="/guardia/:direccion" element={<Guardia />} />

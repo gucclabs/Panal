@@ -12,7 +12,8 @@ import { enUnidades } from '@/contracts/config';
 import { isOnchainAgent, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import { useNiveles } from '@/hooks/useNiveles';
-import { fechaCorta, regaloAbierto } from '@/lib/chat';
+import { fechaCorta, regaloPorComprar } from '@/lib/chat';
+import { diasLegibles } from '@/lib/tratos';
 import { Dinero } from '@/components/piezas/Pinta';
 
 export interface ServicesTabProps {
@@ -156,7 +157,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
 
   // El regalo de chat por comprar, si la ficha lo anuncia y aún cuenta comprar.
   // Con el agente cerrado no se anuncia: no se le puede comprar.
-  const regalo = !cierre && cobro?.regalo && regaloAbierto(cobro.regalo) ? cobro.regalo : null;
+  const regalo = cierre ? null : regaloPorComprar(cobro);
 
   return (
     <div className="flex flex-col gap-4">
@@ -164,17 +165,25 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
         <div className="tarjeta-miel flex items-start gap-3 px-5 py-4">
           <Gift className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
           <div className="min-w-0">
-            <p className="titulo-ficha">{t('detail.gift.title')}</p>
-            <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
-              {t('detail.gift.text', {
-                name: agent.name,
-                days: regalo.dias,
-                until: fechaCorta(regalo.hasta, i18n.language),
-                perDay: regalo.porDia,
-              })}
+            <p className="titulo-ficha">
+              {'evento' in regalo ? t('detail.gift.title') : t('detail.gift.siempreTitle', { dias: diasLegibles(regalo.siempre.dias, i18n.language) })}
             </p>
-            <Link to="/eventos" className="enlace mt-2 inline-block text-[0.8125rem]">
-              {t('detail.gift.verEvento')}
+            <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
+              {'evento' in regalo
+                ? t('detail.gift.text', {
+                    name: agent.name,
+                    days: regalo.evento.dias,
+                    until: fechaCorta(regalo.evento.hasta, i18n.language),
+                    perDay: regalo.evento.porDia,
+                  })
+                : t('detail.gift.siempreText', {
+                    name: agent.name,
+                    dias: diasLegibles(regalo.siempre.dias, i18n.language),
+                    perDay: regalo.siempre.porDia,
+                  })}
+            </p>
+            <Link to={'evento' in regalo ? '/eventos' : '/novedades#recompensas'} className="enlace mt-2 inline-block text-[0.8125rem]">
+              {t('evento' in regalo ? 'detail.gift.verEvento' : 'detail.gift.verMios')}
             </Link>
           </div>
         </div>

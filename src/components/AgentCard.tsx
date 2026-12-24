@@ -155,7 +155,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                 parecía una mala nota. */}
             <span className="inline-flex items-center gap-1.5">
               <Star size={17} className={agent.reviews > 0 ? 'fill-honey text-honey' : 'fill-line text-line'} strokeWidth={0} aria-hidden />
-              {agent.reviews > 0 && <span className="text-[0.9375rem] font-bold text-honey">{formatRating(agent.rating)}</span>}
+              {agent.reviews > 0 && <span className="text-[0.9375rem] font-semibold tabular-nums text-honey">{formatRating(agent.rating)}</span>}
             </span>
             <span>
               ({formatInt(agent.reviews)}
@@ -181,8 +181,8 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
           <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3.5">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-                <span className="text-[1.375rem] font-bold leading-none tracking-[-0.02em] text-honey">{formatMon(agent.pricePerTask)}</span>
-                <span className="text-[0.8125rem] font-semibold text-ink-2">
+                <span className="text-[1.375rem] font-medium leading-none tracking-[-0.02em] tabular-nums text-honey">{formatMon(agent.pricePerTask)}</span>
+                <span className="text-[0.8125rem] font-medium text-ink-2">
                   <Pinta texto={t('common.tokenTask', { symbol: priceSymbol })} trozos={[[priceSymbol, tintaDeMoneda(priceSymbol, agent.cadena)]]} />
                 </span>
               </p>

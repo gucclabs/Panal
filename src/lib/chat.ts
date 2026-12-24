@@ -79,6 +79,15 @@ export interface CobroPorLlamada {
    * wallet, que el agente comprueba en la cadena.
    */
   regalo?: RegaloAnunciado;
+  /** El de todo el año: por cualquier encargo pagado, sin fechas de compra. */
+  regaloSiempre?: RegaloSiempre;
+}
+
+/** Los días de chat por comprar que un agente da siempre (`x402Ask.giftAlways`). */
+export interface RegaloSiempre {
+  dias: number;
+  /** Mensajes gratis por wallet y día. */
+  porDia: number;
 }
 
 /** La promoción tal como la anuncia la ficha del agente. */
@@ -105,6 +114,14 @@ function leerRegalo(g: unknown): RegaloAnunciado | undefined {
   return { dias: r.days as number, desde: r.purchasesFrom, hasta: r.purchasesUntil, porDia: r.perDay as number };
 }
 
+/** Lo mismo con el de siempre. */
+function leerRegaloSiempre(g: unknown): RegaloSiempre | undefined {
+  if (!g || typeof g !== 'object') return undefined;
+  const r = g as { days?: unknown; perDay?: unknown };
+  const entero = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
+  return entero(r.days, 31) && entero(r.perDay, 1000) ? { dias: r.days, porDia: r.perDay } : undefined;
+}
+
 /** «20 dic.» en el idioma de quien mira, para una fecha AAAA-MM-DD de la ficha. */
 export function fechaCorta(dia: string, idioma: string): string {
   try {
@@ -120,6 +137,20 @@ export function fechaCorta(dia: string, idioma: string): string {
  */
 export function regaloAbierto(r: RegaloAnunciado, ahora = Date.now()): boolean {
   return ahora < Date.parse(`${r.hasta}T00:00:00Z`) + 86_400_000;
+}
+
+/**
+ * El regalo que se lleva quien compra HOY: el del evento, si está abierto y da
+ * más días, o el de siempre. Lo mismo que hace el agente al contarlos.
+ */
+export function regaloPorComprar(
+  c: Pick<CobroPorLlamada, 'regalo' | 'regaloSiempre'> | null | undefined,
+  ahora = Date.now(),
+): { evento: RegaloAnunciado } | { siempre: RegaloSiempre } | null {
+  const evento = c?.regalo && regaloAbierto(c.regalo, ahora) ? c.regalo : null;
+  const siempre = c?.regaloSiempre ?? null;
+  if (evento && (!siempre || evento.dias >= siempre.dias)) return { evento };
+  return siempre ? { siempre } : null;
 }
 
 /**
@@ -167,6 +198,7 @@ export async function leerCobroPorLlamada(
           payTo?: string;
           otherChains?: { chainId?: number; asset?: string; amount?: string }[];
           gift?: unknown;
+          giftAlways?: unknown;
         };
       };
     };
@@ -214,6 +246,7 @@ export async function leerCobroPorLlamada(
     }
 
     const regalo = leerRegalo(x.gift);
+    const regaloSiempre = leerRegaloSiempre(x.giftAlways);
     return {
       endpoint,
       amount,
@@ -224,6 +257,7 @@ export async function leerCobroPorLlamada(
       payTo: x.payTo as Address,
       ...(enBase ? { enBase } : {}),
       ...(regalo ? { regalo } : {}),
+      ...(regaloSiempre ? { regaloSiempre } : {}),
     };
   } catch {
     return null;

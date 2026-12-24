@@ -768,7 +768,7 @@ const REGALO = (() => {
   }
 })();
 if (REGALO && X402_PRICE === null) {
-  console.warn('[regalo] REGALO_DIAS no hace nada sin X402_PRICE: el regalo es el chat de pago, y este agente no lo tiene.');
+  console.warn('[regalo] REGALO_DIAS y REGALO_SIEMPRE_DIAS no hacen nada sin X402_PRICE: el regalo es el chat de pago, y este agente no lo tiene.');
 }
 /** Los códigos de regalo ya usados: basta en memoria, caducan a los 5 minutos. */
 const REGALOS_USADOS = new GiftReplayGuard();
@@ -792,10 +792,11 @@ if (REGALO && X402_PRICE !== null && !regalos) {
 }
 if (regalos && REGALO) {
   const dia = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
-  console.log(
-    `Chat de regalo activo: ${REGALO.dias} días para quien compre entre el ${dia(REGALO.desde)} y el ${dia(REGALO.hasta - 86_400)}, ` +
-      `${REGALO.porDia} mensajes al día por wallet y ${REGALO.porHora} por hora en total`,
-  );
+  const partes = [
+    ...(REGALO.siempre ? [`${REGALO.siempre} días por cualquier compra`] : []),
+    ...(REGALO.dias > 0 ? [`${REGALO.dias} días para quien compre entre el ${dia(REGALO.desde)} y el ${dia(REGALO.hasta - 86_400)}`] : []),
+  ];
+  console.log(`Chat de regalo activo: ${partes.join(' y ')}, ${REGALO.porDia} mensajes al día por wallet y ${REGALO.porHora} por hora en total`);
 }
 
 /**
@@ -2508,7 +2509,7 @@ const server = createServer((req, res) => {
               // El chat de regalo (regalo.ts), para que la web y la app lo
               // anuncien. Lo que vale es lo que dice la cotización de cada
               // wallet: esto solo describe la promoción.
-              ...(regalos && REGALO
+              ...(regalos && REGALO && REGALO.dias > 0
                 ? {
                     gift: {
                       days: REGALO.dias,
@@ -2518,6 +2519,9 @@ const server = createServer((req, res) => {
                     },
                   }
                 : {}),
+              // El de siempre, por cualquier compra. Aparte y no dentro de `gift`:
+              // quien lee fichas de antes solo entiende el de las fechas.
+              ...(regalos && REGALO?.siempre ? { giftAlways: { days: REGALO.siempre, perDay: REGALO.porDia } } : {}),
             }
           : null;
 

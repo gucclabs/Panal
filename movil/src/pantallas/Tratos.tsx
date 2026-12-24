@@ -17,6 +17,7 @@ import { Cargando } from '~/componentes/VistoBueno';
 import BandejaDeTratos from '~/componentes/BandejaDeTratos';
 import MisTratos from '~/componentes/MisTratos';
 import FormularioDeOferta, { type OfertaEscrita } from '~/componentes/FormularioDeOferta';
+import Campana from '~/componentes/Campana';
 import Menu from '~/componentes/Menu';
 import { falloDeTrato, firmaDeTrato } from '~/lib/tratos';
 import { rutaDeTrato, tratoDeEnlace } from '~/lib/enlaceDeTrato';
@@ -140,6 +141,7 @@ export default function Tratos(): React.ReactElement {
         {/* Es una pestaña (está en la barra de abajo): título grande y el menú,
             como el mercado o el saldo, y sin «atrás». */}
         <CabeceraPestana titulo={T.trato.lista.titulo}>
+          <Campana />
           <Menu />
         </CabeceraPestana>
 

@@ -9,17 +9,22 @@
  * firma y su comprobación están en el SDK (`regalo.ts`); aquí se decide QUIÉN
  * tiene derecho y cuánto le queda.
  *
+ * SIEMPRE, O POR FECHAS, O LAS DOS. `REGALO_SIEMPRE_DIAS` da esos días por
+ * cualquier compra, sin fechas; `REGALO_DIAS`, con sus dos fechas, es la promoción
+ * de un evento. Con las dos puestas, a cada compra le toca la que dé más días:
+ * nunca se suman.
+ *
  * QUIÉN TIENE DERECHO. Una wallet que fue CLIENTE de un encargo tuyo:
  *   - del escrow V3, en Monad o en Base (los del v2 no cuentan);
- *   - creado entre `REGALO_COMPRAS_DESDE` y `REGALO_COMPRAS_HASTA`, las dos
- *     incluidas (fechas UTC);
+ *   - para la promoción, creado entre `REGALO_COMPRAS_DESDE` y
+ *     `REGALO_COMPRAS_HASTA`, las dos incluidas (fechas UTC);
  *   - CERRADO con dinero para ti: aprobado, liberado al acabar la revisión, o
  *     una disputa o un pacto que te dio una parte.
  * Un encargo abierto, entregado sin aprobar, cancelado, vencido o rechazado no
  * da nada. Si contara al crearlo, bastaría con crear un encargo, cancelarlo y
  * recuperar el dinero para quedarse el regalo.
  *
- * CUÁNTO DURA. `REGALO_DIAS` desde que el encargo se cerró. La cadena no guarda
+ * CUÁNTO DURA. Sus días desde que el encargo se cerró. La cadena no guarda
  * cuándo se cerró, así que se toma la fecha del indexador, acotada con lo que sí
  * está en la cadena: no antes de la entrega ni después del fin de la revisión.
  *
@@ -42,7 +47,9 @@ import { CierreV2_5, EstadoV2_5, PRIMER_ID_V2_5, type TareaV2_5 } from '@panal/s
 const DIA_S = 86_400;
 
 export interface ConfigRegalo {
-  /** Días de chat gratis desde que se cerró la compra. */
+  /** Días de chat gratis por cualquier compra, sin fechas. 0 o nada: apagado. */
+  siempre?: number;
+  /** Los de la promoción, desde que se cerró la compra. 0: no hay promoción. */
   dias: number;
   /** Primer segundo en que una compra cuenta (unix, UTC). */
   desde: number;
@@ -76,13 +83,20 @@ function entero(texto: string | undefined, nombre: string, porDefecto: number, m
 }
 
 /**
- * La promoción, del .env. `null` si está apagada (sin `REGALO_DIAS` o a 0).
+ * El regalo, del .env. `null` si está apagado (ni `REGALO_DIAS` ni `REGALO_SIEMPRE_DIAS`).
  * Lanza con un mensaje claro si algo está mal escrito: mejor no arrancar que
  * regalar con unas fechas que no son las que se querían.
  */
 export function configRegalo(env: Record<string, string | undefined>): ConfigRegalo | null {
   const dias = entero(env.REGALO_DIAS, 'REGALO_DIAS', 0, 0, 365);
-  if (dias === 0) return null;
+  // Un mes como mucho: es un regalo que no caduca nunca solo.
+  const siempre = entero(env.REGALO_SIEMPRE_DIAS, 'REGALO_SIEMPRE_DIAS', 0, 0, 31);
+  if (dias === 0 && siempre === 0) return null;
+  const topes = {
+    porDia: entero(env.REGALO_POR_DIA, 'REGALO_POR_DIA', 10, 1, 1000),
+    porHora: entero(env.REGALO_POR_HORA, 'REGALO_POR_HORA', 30, 1, 100_000),
+  };
+  if (dias === 0) return { siempre, dias: 0, desde: 0, hasta: 0, ...topes };
   const desdeTxt = env.REGALO_COMPRAS_DESDE;
   const hastaTxt = env.REGALO_COMPRAS_HASTA;
   if (!desdeTxt?.trim() || !hastaTxt?.trim()) {
@@ -92,13 +106,13 @@ export function configRegalo(env: Record<string, string | undefined>): ConfigReg
   const hasta = fechaUtc(hastaTxt, 'REGALO_COMPRAS_HASTA') + DIA_S;
   if (hasta <= desde) throw new Error('REGALO_COMPRAS_HASTA es anterior a REGALO_COMPRAS_DESDE');
   if (hasta - desde > 366 * DIA_S) throw new Error('las compras que dan regalo no pueden abarcar más de un año');
-  return {
-    dias,
-    desde,
-    hasta,
-    porDia: entero(env.REGALO_POR_DIA, 'REGALO_POR_DIA', 10, 1, 1000),
-    porHora: entero(env.REGALO_POR_HORA, 'REGALO_POR_HORA', 30, 1, 100_000),
-  };
+  return { siempre, dias, desde, hasta, ...topes };
+}
+
+/** Los días que le tocan a una compra por el día en que se creó. 0: ninguno. */
+export function diasDeRegalo(config: ConfigRegalo, creado: number): number {
+  const deLaPromocion = config.dias > 0 && creado >= config.desde && creado < config.hasta ? config.dias : 0;
+  return Math.max(deLaPromocion, config.siempre ?? 0);
 }
 
 /** Un encargo que el indexador dice que la wallet te compró. Sin comprobar todavía. */
@@ -106,6 +120,8 @@ export interface CompraVista {
   taskId: bigint;
   /** Cuándo cambió por última vez según el indexador (unix, segundos): para un encargo cerrado, su cierre. */
   cambio: number;
+  /** Cuándo se creó, según el indexador. Solo para mirar antes las que más regalo darían. */
+  creado?: number;
 }
 
 /** El regalo de una wallet. */
@@ -151,13 +167,14 @@ export function regaloDeLaTarea(
     CIERRES_CON_PAGO_ENTERO.has(t.cierre) || (CIERRES_CON_PARTE.has(t.cierre) && t.workerShareBps > 0);
   if (!pagada) return null;
   const creado = Number(t.createdAt);
-  if (creado < config.desde || creado >= config.hasta) return null;
+  const dias = diasDeRegalo(config, creado);
+  if (dias === 0) return null;
   // Cuándo se cerró: el indexador, acotado con lo que sí dice la cadena.
   const entregado = Number(t.deliveredAt);
   const [min, max] =
     entregado > 0 ? [entregado, entregado + t.reviewWindow] : [creado, Math.max(creado, Number(t.deadline))];
   const cierre = Math.min(Math.max(cambioSegunIndexador, min), max);
-  return cierre + config.dias * DIA_S;
+  return cierre + dias * DIA_S;
 }
 
 interface Contadores {
@@ -247,10 +264,13 @@ export class Regalos {
 
     let mejor: number | null = null;
     const { config, yo } = this.deps;
+    // Las que más lejos llegarían, primero: con el regalo de siempre, cinco compras
+    // de 7 días no pueden tapar la de una promoción de 30.
+    const llegaria = (c: CompraVista) => c.cambio + diasDeRegalo(config, c.creado ?? c.cambio) * DIA_S;
     const compras = (await this.deps.buscar(clave))
       // Solo el escrow V3 (Monad y Base): el v2 no tiene la información que hace falta.
       .filter((c) => c.taskId >= PRIMER_ID_V2_5)
-      .sort((a, b) => b.cambio - a.cambio)
+      .sort((a, b) => llegaria(b) - llegaria(a))
       .slice(0, MAX_LECTURAS);
     for (const c of compras) {
       let t: TareaV2_5 | null = null;
@@ -316,7 +336,7 @@ export async function comprasDelIndexador(indexerUrl: string, cliente: Address, 
     { signal: AbortSignal.timeout(10_000) },
   );
   if (!res.ok) throw new Error(`el indexador respondió ${res.status}`);
-  const { tasks } = (await res.json()) as { tasks?: { taskId?: unknown; worker?: unknown; status?: unknown; updatedTs?: unknown }[] };
+  const { tasks } = (await res.json()) as { tasks?: { taskId?: unknown; worker?: unknown; status?: unknown; updatedTs?: unknown; createdTs?: unknown }[] };
   if (!Array.isArray(tasks)) return [];
   const mio = yo.toLowerCase();
   return tasks
@@ -331,5 +351,6 @@ export async function comprasDelIndexador(indexerUrl: string, cliente: Address, 
     .map((t) => ({
       taskId: BigInt(t.taskId as string),
       cambio: typeof t.updatedTs === 'number' && Number.isFinite(t.updatedTs) ? Math.floor(t.updatedTs) : 0,
+      ...(typeof t.createdTs === 'number' && Number.isFinite(t.createdTs) ? { creado: Math.floor(t.createdTs) } : {}),
     }));
 }

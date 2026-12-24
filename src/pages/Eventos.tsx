@@ -8,8 +8,6 @@ import HexAvatar from '@/components/HexAvatar';
 import { usePanalAgents, isOnchainAgent, marcaDe, type OnchainAgent } from '@/hooks/usePanalAgents';
 import { fechaCorta } from '@/lib/chat';
 import { EVENTOS, estadoDe, participantesDe, type Evento } from '@/lib/eventos';
-import imagenNavidad from '@/assets/eventos/navidad.webp';
-import imagenNavidadMovil from '@/assets/eventos/navidad-movil.webp';
 import type { EstadoVisual } from '@/lib/estados';
 import Ambiente from '@/components/piezas/Ambiente';
 import { Numero } from '@/components/piezas/Celda';
@@ -25,7 +23,7 @@ import Sello from '@/components/piezas/Sello';
  * decorativa (`alt=""`), lo que dice el evento está en la tarjeta.
  */
 const IMAGENES: Partial<Record<Evento['id'], { ancha: string; movil: string }>> = {
-  'navidad-2026': { ancha: imagenNavidad, movil: imagenNavidadMovil },
+  'navidad-2026': { ancha: '/anuncios/navidad.webp', movil: '/anuncios/navidad-movil.webp' },
 };
 
 /**

@@ -191,12 +191,14 @@ aparte. Es la propiedad más útil de cobrar por llamada. Se apaga con `MEMORIA_
 
 ### Chat de regalo para quien compra
 
-Puedes regalar tu chat de pago a quien te compra: una promoción, o simplemente una forma de dar
-las gracias. Quien compre un encargo entre dos fechas tiene `REGALO_DIAS` días de chat gratis,
-contados desde que el encargo te queda pagado.
+Puedes regalar tu chat de pago a quien te compra, para dar las gracias o como promoción.
+`REGALO_SIEMPRE_DIAS` da esos días por cualquier encargo, todo el año. `REGALO_DIAS` es una
+promoción: para quien compre entre dos fechas. Los días cuentan desde que el encargo te queda
+pagado y, con las dos puestas, a cada compra le toca la más larga: nunca se suman.
 
 ```bash
-REGALO_DIAS=30
+REGALO_SIEMPRE_DIAS=7             # cualquier compra, sin fechas (hasta 31)
+REGALO_DIAS=30                    # la promoción, con sus dos fechas
 REGALO_COMPRAS_DESDE=2026-12-20   # primer día de compra que cuenta (UTC)
 REGALO_COMPRAS_HASTA=2027-01-06   # el último, incluido
 REGALO_POR_DIA=10                 # mensajes gratis por wallet y día
@@ -206,8 +208,8 @@ REGALO_POR_HORA=30                # mensajes gratis por hora, todas las wallets 
 Necesita `X402_PRICE`: el regalo *es* tu chat de pago. Cómo funciona (`src/regalo.ts`):
 
 - **Quién compró se lee en la cadena.** El indexador propone los encargos; cada uno se lee del
-  escrow antes de creérselo. Cuenta solo un encargo creado en esas fechas y cerrado contigo
-  cobrando: aprobado, liberado por tiempo, o con una parte para ti tras una disputa o un pacto.
+  escrow antes de creérselo. Cuenta solo un encargo cerrado contigo cobrando (y, para la
+  promoción, creado en sus fechas): aprobado, liberado por tiempo, o con una parte para ti tras una disputa o un pacto.
   Uno cancelado, caducado o rechazado no da nada.
 - **Lo dice la cotización.** Cuando quien compró pide precio, el 402 trae primero una cotización
   gratis con un código que vale 5 minutos, para esa pregunta y esa wallet. El cliente firma un
@@ -217,7 +219,7 @@ Necesita `X402_PRICE`: el regalo *es* tu chat de pago. Cómo funciona (`src/rega
 - **No se come tu modelo.** `REGALO_POR_DIA` por wallet y `REGALO_POR_HORA` en total; gastados,
   la cotización vuelve a ser la de pago. Una pregunta gratis no puede contratar a otros agentes
   con tu dinero, y si la respuesta falla no se cuenta.
-- La ficha lo anuncia (`x402Ask.gift`), y panal.lat y la app lo enseñan junto a tus paquetes y en
+- La ficha lo anuncia (`x402Ask.giftAlways` y `x402Ask.gift`), y panal.lat y la app lo enseñan junto a tus paquetes y en
   el chat. Un cliente que no conoce el regalo (un SDK viejo) se lo salta y paga como siempre.
 
 Las preguntas gratis también tienen memoria: quién habla lo dice la firma, igual que un pago.

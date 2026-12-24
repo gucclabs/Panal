@@ -27,6 +27,8 @@
     "test:deeplinks": "tsx scripts/test-deeplinks.ts",
     "test:chat": "tsx scripts/test-chat.ts",
     "test:eventos": "tsx scripts/test-eventos.ts",
+    "test:anuncios": "tsx scripts/test-anuncios.ts",
+    "test:campana": "tsx scripts/test-campana.ts",
     "test:malware-conocido": "tsx scripts/test-malware-conocido.ts",
     "test:historial": "tsx scripts/test-historial.ts",
     "test:conversaciones": "tsx scripts/test-conversaciones.ts",

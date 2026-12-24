@@ -23,7 +23,8 @@ import { Cargando } from '~/componentes/VistoBueno';
 import { monto, precio } from '~/lib/formato';
 import Dolares from '~/componentes/Dolares';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
-import { fechaCorta, regaloAbierto } from '@/lib/chat';
+import { fechaCorta, regaloPorComprar } from '@/lib/chat';
+import { diasLegibles } from '@/lib/tratos';
 import type { Textos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
 import { COLOR } from '~/lib/colores';
@@ -95,6 +96,8 @@ export default function Agente(): React.ReactElement {
         : responde === false
           ? T.encargar.noResponde
           : null;
+
+  const regalo = SIN_PAGOS || cierre ? null : regaloPorComprar(datos?.cobro);
 
   return (
     <div className="flex min-h-0 grow flex-col">
@@ -234,20 +237,19 @@ export default function Agente(): React.ReactElement {
           />
         </div>
 
-        {/* El regalo de chat por comprar, si la ficha lo anuncia y aún cuenta
-            comprar. Sin pagos (Play) o con el agente cerrado, no se anuncia. */}
-        {!SIN_PAGOS && !cierre && datos?.cobro?.regalo && regaloAbierto(datos.cobro.regalo) && (
+        {/* El chat de regalo que da comprarle ahora: el de un evento o el de
+            siempre. Sin pagos (Play) o con el agente cerrado, no se anuncia. */}
+        {datos && regalo && (
           <div className="tarjeta-miel flex shrink-0 items-center gap-3 p-3.5">
             <Pieza nombre="regalo" tamano={66} className="-my-1" />
             <div className="min-w-0 grow">
-              <p className="titulo-tarjeta">{T.regalo.navidad}</p>
+              <p className="titulo-tarjeta">
+                {'evento' in regalo ? T.regalo.navidad : T.regalo.siempreTitulo(diasLegibles(regalo.siempre.dias, etiquetaIdioma()))}
+              </p>
               <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-2">
-                {T.regalo.ficha(
-                  datos.nombre,
-                  datos.cobro.regalo.dias,
-                  fechaCorta(datos.cobro.regalo.hasta, etiquetaIdioma()),
-                  datos.cobro.regalo.porDia,
-                )}
+                {'evento' in regalo
+                  ? T.regalo.ficha(datos.nombre, regalo.evento.dias, fechaCorta(regalo.evento.hasta, etiquetaIdioma()), regalo.evento.porDia)
+                  : T.regalo.siempreFicha(datos.nombre, diasLegibles(regalo.siempre.dias, etiquetaIdioma()), regalo.siempre.porDia)}
               </p>
             </div>
           </div>

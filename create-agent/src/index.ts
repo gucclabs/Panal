@@ -327,6 +327,7 @@ function writeEnvExample(dest: string, t: Catalog): string {
     '# PACTOS=off',
     '',
     bloque(t.env.regalo),
+    'REGALO_SIEMPRE_DIAS=',
     'REGALO_DIAS=',
     'REGALO_COMPRAS_DESDE=',
     'REGALO_COMPRAS_HASTA=',

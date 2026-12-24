@@ -69,6 +69,17 @@ for (const c of ['en', 'pt', 'zh']) {
   if (distintas.length) console.log('     ', distintas.slice(0, 5));
 }
 
+console.log('\nlos huecos son los mismos');
+{
+  // `{{importe}}` no lo mira el typecheck: es texto. Mal escrito, sale vacío.
+  const huecos = (v) => (typeof v === 'string' ? [...new Set(v.match(/\{\{\w+\}\}/g) ?? [])].sort().join() : '');
+  for (const c of ['en', 'pt', 'zh']) {
+    const distintos = rutasEs.filter((r) => huecos(planas[c][r]) !== huecos(planas.es[r]));
+    dice(`${c}: cada frase lleva los datos de la española`, distintos.length === 0);
+    if (distintos.length) console.log('     ', distintos.slice(0, 5));
+  }
+}
+
 console.log('\ny los arrays miden lo mismo');
 for (const c of ['en', 'pt', 'zh']) {
   const cortos = rutasEs.filter(
@@ -115,6 +126,7 @@ const IGUALES_A_PROPOSITO = {
     'expediente.subcontratado', // «Subcontratado» se escribe igual en portugués
     'pasos.copiado', // «Hash copiado», igual
     'estados.nombres.porEntregar', // «por entregar» se escribe igual en portugués
+    'campana.logros.van', // «{{van}} de {{de}}», igual
   ],
   en: [],
   zh: [],

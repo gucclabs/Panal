@@ -54,7 +54,7 @@ export function Numero({
 }) {
   return (
     <span
-      className={cn('relative inline-flex shrink-0 items-center justify-center font-display font-bold', className)}
+      className={cn('relative inline-flex shrink-0 items-center justify-center font-display font-medium', className)}
       style={{ width: tamano, height: tamano, fontSize: tamano * 0.44, color }}
     >
       <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
