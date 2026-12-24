@@ -52,6 +52,14 @@ on:
 permissions:
   contents: write
 
+# Una compilación por etiqueta cada vez. Crear la release desde la web lanza
+# este flujo dos veces —por la etiqueta y por la release—, y a la vez podían
+# cruzarse el APK de una y la suma de comprobación de la otra. Sin cancelar: la
+# segunda espera, y repite lo mismo encima.
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   android:
     name: Compilar el APK

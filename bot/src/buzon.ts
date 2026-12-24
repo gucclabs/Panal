@@ -84,6 +84,7 @@
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import { getAddress, isAddress, isHex, keccak256, toBytes, verifyMessage, type Address, type Hex } from 'viem';
 import { allowedOrigin, clientIp, crearLimitador, escuchar, sinBarraFinal } from './net.js';
@@ -107,7 +108,7 @@ import {
   type Task,
   type TrabajoTablon,
 } from './chain.js';
-import { MAX_BRIEF_CHARS, parseMetadataURI, type AgentJson } from './http.js';
+import { FIRMA_SIN_CADUCIDAD_HASTA, MAX_BRIEF_CHARS, parseMetadataURI, type AgentJson } from './http.js';
 import type { BotConfig } from './config.js';
 import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore, type ParaDeGrande } from './buzon-store.js';
 import { TratosStore, crearTratos, type CadenaDeTratos, type EncargoLeido, type Tratos } from './tratos.js';
@@ -161,6 +162,9 @@ export function briefSignMessage(taskId: bigint): string {
 export function resultSignMessage(taskId: bigint): string {
   return `Panal resultado #${taskId.toString()}`;
 }
+
+/** Hasta la fecha de `http.ts` se acepta esa firma sin caducidad. */
+const vigenteLaVieja = (): boolean => Date.now() < FIRMA_SIN_CADUCIDAD_HASTA;
 
 /** La misma, con caducidad dentro. Es la que manda la web. */
 export function resultSignMessageConCaducidad(taskId: bigint, expira: number): string {
@@ -288,6 +292,18 @@ export function consultaReadMessage(hash: Hex, expira: number): string {
  * buzón de disco gratis.
  */
 export const MAX_CONSULTA_BYTES_DIA = 300 * 1024 * 1024;
+
+/** Lo mismo por conexión: abrir cuentas nuevas no cuesta nada, y no puede dar más sitio. */
+export const MAX_CONSULTA_BYTES_DIA_POR_IP = 600 * 1024 * 1024;
+
+/** Lo que ocupan, como mucho, todos los archivos de consulta guardados a la vez. */
+export const MAX_CONSULTAS_GUARDADAS_BYTES = 10 * 1024 ** 3;
+
+/**
+ * Disco que los archivos de consulta no pueden tocar: es para los encargos y
+ * las entregas, que son lo que la gente ha pagado.
+ */
+export const DISCO_RESERVADO_BYTES = 3 * 1024 ** 3;
 
 export function disputaSignMessage(taskId: bigint, expira: number): string {
   return `Panal disputa #${taskId.toString()} · ${expira}`;
@@ -608,6 +624,8 @@ export interface BuzonDeps {
    * rutas de las pruebas no existen.
    */
   fetchDisputedAt?: (taskId: bigint) => Promise<bigint>;
+  /** Bytes libres en el disco del buzón. Sin esto no se mira. */
+  discoLibre?: () => number;
   /** Lectura de la ficha del agente en el registro (inyectable). */
   fetchAgent: (agente: Address) => Promise<RegistryAgent>;
   /** Direcciones de los contratos, para la ficha. */
@@ -937,16 +955,22 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     return out;
   };
 
-  /** Los árbitros, en minúsculas. Vacío si no se saben: entonces nadie lo es. */
-  const arbitros = async (): Promise<string[]> => {
+  /**
+   * Los árbitros, en minúsculas, o null si ahora no se pueden leer. No es lo
+   * mismo que «no hay»: con null no se acepta nada que dependa de quiénes son.
+   */
+  const arbitrosONada = async (): Promise<string[] | null> => {
     if (!deps.fetchArbitros) return [];
     try {
       return (await deps.fetchArbitros()).map((a) => a.toLowerCase());
     } catch (err) {
       console.warn(`[buzon] no se pudo leer la multisig: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
-      return [];
+      return null;
     }
   };
+
+  /** Lo mismo para quien solo pregunta si una cuenta es juez: si no se saben, nadie lo es. */
+  const arbitros = async (): Promise<string[]> => (await arbitrosONada()) ?? [];
 
   /** Los accesos que una cuenta tiene en un encargo. */
   const accesosDe = (agente: Address, id: bigint, cuenta: string): AccesoGuardado[] =>
@@ -1020,7 +1044,11 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       enDisputa = task.status === TaskStatus.Disputed;
     }
     partes = partes.map((x) => x.toLowerCase());
-    const jueces = await arbitros();
+    const jueces = await arbitrosONada();
+    if (!jueces) {
+      json(res, 503, { error: 'arbitrators unknown' });
+      return;
+    }
     if (!partes.includes(address.toLowerCase()) && !(enDisputa && jueces.includes(address.toLowerCase()))) {
       json(res, 403, { error: 'not a party' });
       return;
@@ -1030,7 +1058,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 400, { error: 'recipient not allowed' });
       return;
     }
-    const total = deps.store.guardarAccesos(agente, id, lista);
+    const total = deps.store.guardarAccesos(agente, id, address, lista);
     if (total === null) {
       json(res, 409, { error: 'too many grants' });
       return;
@@ -1288,7 +1316,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       firmaOk = await firmaVigente(address, signature, expira, (e) =>
         resultSignMessageConCaducidad(taskId, e),
       );
-    } else {
+    } else if (vigenteLaVieja()) {
       try {
         firmaOk = await verifyMessage({ address, message: resultSignMessage(taskId), signature });
       } catch {
@@ -1578,7 +1606,31 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   // hash dentro; el hash se calcula aquí sobre los bytes, así que la firma
   // autoriza ESTOS bytes y no otros. El buzón no sabe —ni le hace falta— si
   // van cifrados: quien los baja los comprueba contra el hash anunciado.
-  const cupoDiario = new Map<string, { dia: number; bytes: number }>();
+  //
+  // Son lo único que se guarda sin un pago detrás, así que llevan cuatro topes:
+  // por cuenta, por conexión, en total, y el disco reservado para los encargos.
+  // Y uno de los dos tiene que estar en el registro: son para hablar con un
+  // agente, no para pasarse archivos entre dos cuentas cualesquiera.
+  const cupoConsultas = new CupoDiario(MAX_CONSULTA_BYTES_DIA);
+  const cupoConsultasPorIp = new CupoDiario(MAX_CONSULTA_BYTES_DIA_POR_IP);
+  let consultasGuardadas: { bytes: number; ts: number } | null = null;
+  const bytesDeConsultas = (): number => {
+    // Se recuenta cada hora: la limpieza borra las caducadas por su cuenta.
+    if (!consultasGuardadas || Date.now() - consultasGuardadas.ts > 3_600_000) {
+      consultasGuardadas = { bytes: deps.store.bytesDeConsultas(), ts: Date.now() };
+    }
+    return consultasGuardadas.bytes;
+  };
+  const registrados = new Map<string, number>();
+  const estaEnElRegistro = async (cuenta: Address): Promise<boolean> => {
+    const visto = registrados.get(cuenta);
+    if (visto !== undefined && Date.now() - visto < 3_600_000) return true;
+    const ficha = await deps.fetchAgent(cuenta);
+    if (ficha.registeredAt === 0n) return false;
+    if (registrados.size > 5_000) registrados.clear();
+    registrados.set(cuenta, Date.now());
+    return true;
+  };
   const recibirArchivoDeConsulta = async (para: Address, req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const { address: addressParam, signature: signatureParam, expira } = credenciales(req, url);
@@ -1611,14 +1663,38 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 403, { error: 'bad signature' });
       return;
     }
-    const dia = Math.floor(Date.now() / 86_400_000);
-    const usado = cupoDiario.get(de);
-    const hoy = usado && usado.dia === dia ? usado.bytes : 0;
-    if (hoy + bytes.byteLength > MAX_CONSULTA_BYTES_DIA) {
+    try {
+      if (!(await estaEnElRegistro(para)) && !(await estaEnElRegistro(de))) {
+        json(res, 403, { error: 'recipient not registered' });
+        return;
+      }
+    } catch (err) {
+      console.warn(`[buzon] consulta: no se pudo leer el registro: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
+      json(res, 502, { error: 'rpc error' });
+      return;
+    }
+    if (bytesDeConsultas() + bytes.byteLength > MAX_CONSULTAS_GUARDADAS_BYTES || (deps.discoLibre?.() ?? Infinity) - bytes.byteLength < DISCO_RESERVADO_BYTES) {
+      console.warn('[buzon] consulta: sin sitio para más archivos de consulta hasta que caduquen');
+      json(res, 507, { error: 'storage full' });
+      return;
+    }
+    // Se reserva antes del antivirus, que tarda: si no, varias subidas a la vez
+    // pasarían todas el mismo cupo. Lo que no se llega a guardar se devuelve.
+    const ip = clientIp(req);
+    if (!cupoConsultas.reservar(de, bytes.byteLength)) {
       json(res, 429, { error: 'daily quota exceeded' });
       return;
     }
-    if (!(await pasaElAntivirus(bytes, res, `archivo de consulta de ${de} para ${para}`))) return;
+    if (!cupoConsultasPorIp.reservar(ip, bytes.byteLength)) {
+      cupoConsultas.devolver(de, bytes.byteLength);
+      json(res, 429, { error: 'daily quota exceeded' });
+      return;
+    }
+    const devolver = () => {
+      cupoConsultas.devolver(de, bytes.byteLength);
+      cupoConsultasPorIp.devolver(ip, bytes.byteLength);
+    };
+    if (!(await pasaElAntivirus(bytes, res, `archivo de consulta de ${de} para ${para}`))) return devolver();
     const mime = (req.headers['content-type'] as string | undefined) ?? undefined;
     const guardado = deps.store.guardarArchivoDeConsulta(
       para,
@@ -1628,10 +1704,11 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       mime && mime !== 'application/octet-stream' ? mime.slice(0, 120) : undefined,
     );
     if ('error' in guardado) {
+      devolver();
       json(res, guardado.error === 'grande' ? 413 : 400, { error: guardado.error });
       return;
     }
-    cupoDiario.set(de, { dia, bytes: hoy + bytes.byteLength });
+    if (consultasGuardadas) consultasGuardadas.bytes += bytes.byteLength;
     console.log(`[buzon] archivo de consulta de ${de} para ${para} (${bytes.byteLength} B)`);
     json(res, 200, { ok: true, hash: guardado.hash });
   };
@@ -1690,7 +1767,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       address.toLowerCase() === task.client.toLowerCase() &&
       (expira !== null
         ? await firmaVigente(address, signature, expira, (e) => resultSignMessageConCaducidad(taskId, e))
-        : await verifyMessage({ address, message: resultSignMessage(taskId), signature }).catch(() => false));
+        : vigenteLaVieja() && (await verifyMessage({ address, message: resultSignMessage(taskId), signature }).catch(() => false)));
     if (esCliente) return 'cliente';
     const esTrabajador =
       address.toLowerCase() === task.worker.toLowerCase() &&
@@ -2613,8 +2690,16 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   // conversación y ya no se aceptan nuevos. La conversación no se ancla en la
   // cadena ni la ven los jueces, así que no sirve de prueba; en ella, 25 MB.
   const cupoGrandeDiario = new CupoDiario(MAX_BYTES_GRANDES_POR_CUENTA_Y_DIA);
-  let bytesGrandesGuardados: number | null = null;
-  const bytesGrandes = (): number => (bytesGrandesGuardados ??= deps.store.bytesGrandes());
+  // Lo que ocupan los guardados. Se recuenta cada hora, porque la limpieza borra
+  // los caducados: contando solo hacia arriba, a los 30 días el buzón decía
+  // estar lleno sin estarlo, hasta que alguien lo reiniciaba.
+  let grandesGuardados: { bytes: number; ts: number } | null = null;
+  const bytesGrandes = (): number => {
+    if (!grandesGuardados || Date.now() - grandesGuardados.ts > 3_600_000) {
+      grandesGuardados = { bytes: deps.store.bytesGrandes(), ts: Date.now() };
+    }
+    return grandesGuardados.bytes;
+  };
 
   /** Quién sube o baja un grande, con su firma comprobada, o null (y ya se ha contestado). */
   const parteDeUnGrande = async (
@@ -2714,6 +2799,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     try {
       subida = await g.almacen.crearSubida(clave);
     } catch (err) {
+      cupoGrandeDiario.devolver(quien.cuenta, size);
       console.error(`[buzon] grandes: R2 no abre la subida: ${err instanceof Error ? err.message : err}`);
       return json(res, 502, { error: 'storage error' });
     }
@@ -2775,7 +2861,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       clave: s.clave,
       ts: Date.now(),
     });
-    bytesGrandesGuardados = bytesGrandes() + s.size;
+    // El que se acaba de apuntar ya sale en un recuento nuevo.
+    if (grandesGuardados && Date.now() - grandesGuardados.ts <= 3_600_000) grandesGuardados.bytes += s.size;
     deps.store.guardarSubida({ ...s, estado: 'lista', hash });
     console.log(`[buzon] grande: ${id} lista (${s.size} B) en #${s.taskId}`);
   };
@@ -2807,8 +2894,12 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     if (cuerpo.cancelar === true) {
       // Quien sube se ha echado atrás (el archivo cambió, se cortó…): sus
       // partes fuera de R2 y su sitio libre ya, sin esperar a que caduque.
-      await g.almacen.abortar(s.clave, s.subida).catch(() => undefined);
+      // Se marca antes de esperar a R2: dos cancelaciones a la vez devolverían
+      // el cupo dos veces.
+      if (deps.store.leerSubida(id)?.estado !== 'subiendo') return json(res, 200, { estado: 'mal', error: 'cancelada' });
       deps.store.guardarSubida({ ...s, estado: 'mal', error: 'cancelada' });
+      cupoGrandeDiario.devolver(s.cuenta, s.size, s.ts);
+      await g.almacen.abortar(s.clave, s.subida).catch(() => undefined);
       console.log(`[buzon] grande: ${id} cancelada por quien la subía`);
       return json(res, 200, { estado: 'mal', error: 'cancelada' });
     }
@@ -2990,7 +3081,11 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     const cliente = await clienteDe(task, taskId, url, res);
     if (cliente === undefined) return;
     const yo = autor.toLowerCase();
-    const jueces = await arbitros();
+    const jueces = await arbitrosONada();
+    if (!jueces) {
+      json(res, 503, { error: 'arbitrators unknown' });
+      return;
+    }
     // Un juez escribe (pregunta, pide) mientras la disputa siga abierta; el
     // plazo de abajo lo cierra para todos a la vez.
     const de: 'cliente' | 'trabajador' | 'juez' | null =
@@ -3005,6 +3100,13 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 403, { error: 'not a party' });
       return;
     }
+    // Una pieza va cifrada para TODOS los del expediente y ya no se cambia: si
+    // no se sabe quién es uno de ellos, no se le puede exigir a su autor que lo
+    // incluya, y se quedaría sin poder leerla. Se rechaza y se reintenta.
+    if (cliente === null) {
+      json(res, 409, { error: 'client unknown: pass ?job=' });
+      return;
+    }
     // Para TODOS: el autor y cada miembro del expediente que tenga clave. Así
     // nadie le esconde una pieza a la otra parte ni a un juez, y cada uno puede
     // volver a leer lo suyo. Al que publique su clave después le da acceso
@@ -3014,9 +3116,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 400, { error: 'author not among recipients' });
       return;
     }
-    // (En una del tablón sin `?job=` no se sabe quién es el cliente: entonces
-    // no puede exigirse su clave, y él tampoco puede escribir.)
-    const miembros = [...new Set([...(cliente ? [cliente] : []), task.worker.toLowerCase(), ...jueces])];
+    const miembros = [...new Set([cliente, task.worker.toLowerCase(), ...jueces])];
     const faltan = miembros.filter((m) => !para.has(m) && deps.store.leerClave(m) !== null);
     if (faltan.length > 0) {
       json(res, 409, { error: 'missing recipients', faltan });
@@ -3469,6 +3569,10 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     fetchTask: (taskId) => getTask(clients, cfg, taskId),
     fetchDisputedAt: (taskId) => getDisputedAt(clients, cfg, taskId),
     fetchAgent: (agente) => getRegistryAgent(clients, cfg, agente),
+    discoLibre: () => {
+      const d = statfsSync(cfg.buzonDir);
+      return d.bavail * d.bsize;
+    },
     contratos: {
       escrow: cfg.escrowAddress,
       registry: cfg.registryAddress,

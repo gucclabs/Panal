@@ -48,6 +48,7 @@ import {
 } from '@panal/sdk';
 import { bytesDeLogo, esTokenDeMarca, leerMarca, tokensDeMarca, type Marca } from './marca';
 import { falloDePrecio } from '../contracts/config';
+import { importeCanonico, importeParaEscribir } from './importeEscrito';
 
 export interface AgentMetadataFields {
   name: string;
@@ -300,7 +301,7 @@ export function aNivelEditable(n: Nivel, decimales = 18): NivelEditable {
   return {
     name: n.name ?? '',
     description: n.description ?? '',
-    precio: weiAPrecio(n.wei, decimales),
+    precio: importeParaEscribir(weiAPrecio(n.wei, decimales)),
     maxBriefChars: n.maxBriefChars,
     maxAttachChars: n.maxAttachChars,
     maxAttachCharsTotal: n.maxAttachCharsTotal,
@@ -315,7 +316,7 @@ export function aNivelEditable(n: Nivel, decimales = 18): NivelEditable {
  * y casi nadie va a rellenar las tres.
  */
 export function aNivel(e: NivelEditable, decimales = 18): Nivel | null {
-  const precio = e.precio.replace(',', '.').trim();
+  const precio = importeCanonico(e.precio);
   const wei = precioAWei(precio, decimales);
   const name = e.name.replace(/\s+/g, ' ').trim();
   if (wei === null || !name) return null;
@@ -344,14 +345,14 @@ export function aNivel(e: NivelEditable, decimales = 18): Nivel | null {
  * encontraría el error al firmar.
  */
 export function falloDePregunta(precio: string, simbolo: string): 'precio' | 'minimo' | null {
-  const p = precio.replace(',', '.').trim();
+  const p = importeCanonico(precio);
   if (!p) return null;
   // En la moneda del registro, con sus decimales y su mínimo (USDC: 6 y 0,01).
   return falloDePrecio(p, simbolo === '$PANAL' || simbolo === 'USDC' ? simbolo : 'MON');
 }
 
 export function falloDeNivel(e: NivelEditable, decimales = 18): 'incompleto' | 'precio' | 'separador' | 'mb' | null {
-  const precio = e.precio.replace(',', '.').trim();
+  const precio = importeCanonico(e.precio);
   const name = e.name.trim();
   if (!precio && !name && !e.description.trim() && !e.mb.trim()) return null;
   if (!precio || !name) return 'incompleto';

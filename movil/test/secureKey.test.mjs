@@ -9,7 +9,7 @@
  * Lo que se comprueba es lo que podría salir mal con dinero de por medio:
  * que lo que queda en el disco ya no sirve sin el chip, que migrar no pierde
  * nada, que un fallo al migrar deja el llavero como estaba, y que uno que el
- * chip ya no sabe abrir se aparta en vez de pisarse.
+ * chip no abre se queda en su sitio, se dice y se puede recuperar después.
  */
 import { webcrypto } from 'node:crypto';
 
@@ -118,16 +118,105 @@ console.log('\nsi el chip falla al migrar, no se pierde nada');
   dice('y la app la sigue usando', ll.listar().length === 1 && (await ll.abrir('112233')) !== null);
 }
 
-console.log('\nsi el chip ya no sabe abrirlo, se aparta, no se pisa');
+const APARTADO = 'panal:llavero:v2:ilegible';
+const RAPIDO = [1, 1];
+/** Un chip de verdad que falla las primeras `n` veces que se le pide descifrar. */
+const conFallos = (c, n) => ({
+  cifrar: c.cifrar,
+  descifrar: async (s) => {
+    if (n-- > 0) throw new Error('no se pudo descifrar con el almacén de claves: KeyStoreException');
+    return c.descifrar(s);
+  },
+});
+const sinClave = { cifrar: async () => { throw new Error('no toca'); }, descifrar: async () => { throw Object.assign(new Error('no hay clave en el almacén'), { code: 'SIN_CLAVE' }); } };
+
+console.log('\nun fallo pasajero del chip no es un llavero perdido');
 {
   disco.clear();
-  await ll.prepararLlavero(await chip());
-  await ll.crearLlavero('445566');
+  const c = await chip();
+  await ll.prepararLlavero(c);
+  const llave = await ll.crearLlavero('445566');
+  await ll.crearWallet(llave, 'La mía');
   const sobre = disco.get(V2);
-  // Otro chip: el de antes se perdió (no debería pasar, pero se cubre).
-  await ll.prepararLlavero(await chip());
-  dice('se guarda aparte, intacto', disco.get('panal:llavero:v2:ilegible') === sobre);
-  dice('y la app no ve llavero (se recupera con las doce palabras)', !ll.hayLlavero());
+
+  await ll.prepararLlavero(conFallos(c, 2), RAPIDO);
+  dice('falla dos veces y a la tercera abre: ni se nota', ll.listar().length === 1 && ll.llaveroCerrado() === null);
+
+  await ll.prepararLlavero(conFallos(c, 99), RAPIDO);
+  dice('si sigue fallando, se dice', ll.llaveroCerrado() === 'fallo');
+  dice('el llavero se queda en su sitio, intacto', disco.get(V2) === sobre && !disco.has(APARTADO));
+  let seNiega = false;
+  await ll.crearLlavero('000000').catch(() => { seNiega = true; });
+  dice('y no deja escribir otro encima', seNiega && disco.get(V2) === sobre && !disco.has(V1));
+
+  await ll.prepararLlavero(c, RAPIDO);
+  dice('volver a intentarlo lo abre', ll.llaveroCerrado() === null && (await ll.abrir('445566')) !== null);
+
+  await ll.prepararLlavero(null);
+  dice('sin el complemento del chip también se dice, en vez de estrenar uno', ll.llaveroCerrado() === 'fallo');
+
+  await ll.prepararLlavero(sinClave, RAPIDO);
+  dice('si la clave ya no existe, se distingue', ll.llaveroCerrado() === 'sin-clave');
+}
+
+console.log('\napartarlo lo decide la persona, y no se pisa nunca');
+{
+  disco.clear();
+  const c = await chip();
+  await ll.prepararLlavero(c);
+  await ll.crearWallet(await ll.crearLlavero('111111'), 'Primera');
+  const primero = disco.get(V2);
+  await ll.prepararLlavero(conFallos(c, 99), RAPIDO);
+  ll.apartarLlavero(c);
+  dice('se guarda aparte, intacto', disco.get(APARTADO) === primero && !disco.has(V2));
+  dice('y se puede empezar otro', !ll.hayLlavero() && ll.llaveroCerrado() === null);
+  await ll.crearWallet(await ll.crearLlavero('222222'), 'Segunda');
+  const segundo = disco.get(V2);
+  await ll.prepararLlavero(conFallos(c, 99), RAPIDO);
+  ll.apartarLlavero(c);
+  dice('un segundo fallo no borra el primero', disco.get(APARTADO) === primero && disco.get(`${APARTADO}:2`) === segundo);
+
+  await ll.prepararLlavero(c, RAPIDO);
+  dice('sin llavero, el apartado que ya abre vuelve a su sitio', ll.listar()[0]?.nombre === 'Primera' && disco.get(V2) === primero && !disco.has(APARTADO));
+}
+
+console.log('\nrecuperar uno apartado cuando ya hay otro');
+{
+  // Lo que dejaba la versión anterior: apartado al primer fallo, y uno nuevo.
+  const c = await chip();
+  disco.clear();
+  await ll.prepararLlavero(c);
+  const vieja = await ll.crearWallet(await ll.crearLlavero('333333'), 'La vieja');
+  const apartado = disco.get(V2);
+  disco.clear();
+  disco.set(APARTADO, apartado);
+  await ll.prepararLlavero(await chip(), RAPIDO); // otro chip: no abre el apartado
+  const otroChip = await chip();
+  await ll.prepararLlavero(otroChip, RAPIDO);
+  dice('uno que sigue sin abrirse no estorba', !ll.hayLlavero() && disco.get(APARTADO) === apartado);
+
+  disco.clear();
+  disco.set(APARTADO, apartado);
+  const ahora = await (async () => {
+    disco.delete(APARTADO);
+    await ll.prepararLlavero(c, RAPIDO);
+    const k = await ll.crearLlavero('444444');
+    disco.set(APARTADO, apartado);
+    return k;
+  })();
+  await ll.crearWallet(ahora, 'La nueva');
+  const hay = await ll.buscarApartados(c);
+  dice('se ofrece, con sus wallets a la vista', hay.length === 1 && hay[0].wallets[0].direccion === vieja.wallet.direccion);
+  dice('con otro PIN no entra', (await ll.recuperarApartado(ahora, hay[0].clave, '999999')) === null && disco.has(APARTADO));
+  for (let n = 0; n < 4; n++) await ll.recuperarApartado(ahora, hay[0].clave, '99999' + n);
+  dice('a los cinco fallos toca esperar, aunque el PIN sea el bueno', (await ll.esperaDelApartado()) > 0 && (await ll.recuperarApartado(ahora, hay[0].clave, '333333')) === null);
+  dice('abrir con el PIN de ahora no borra esa espera', (await ll.abrir('444444')) !== null && (await ll.esperaDelApartado()) > 0);
+  dice('ni la espera de uno cierra el otro', (await ll.esperaDelPin()) === 0);
+  disco.delete('panal:llavero:fallos:apartado:v1');
+  dice('con el PIN de entonces, su wallet pasa al llavero de ahora', (await ll.recuperarApartado(ahora, hay[0].clave, '333333')) === 1);
+  const traida = ll.listar().find((w) => w.direccion === vieja.wallet.direccion);
+  dice('y abre con el PIN de ahora y sus mismas palabras', !!traida && (await ll.verPalabras(await ll.abrir('444444'), traida.id)).join() === vieja.palabras.join());
+  dice('el apartado se quita cuando ya está guardada', !disco.has(APARTADO) && (await ll.buscarApartados(c)).length === 0);
 }
 
 console.log('\nborrar el llavero borra las dos versiones');

@@ -12,6 +12,7 @@ import type { Textos } from '~/i18n/es';
 
 export const zh: Textos = {
   comun: {
+    fichaIlegible: '无法从链上读取资料。请稍后再试。',
     cancelar: '取消',
     listo: '完成',
     cerrar: '关闭',
@@ -209,6 +210,14 @@ export const zh: Textos = {
     sinApuntarTexto: '现在删掉，里面的东西谁都找不回来。你不行，Panal 也不行。',
   },
 
+  enCurso: {
+    tarda: '比平时慢一些。我们会继续查询：你可以关闭后再回来，无需重复操作。',
+    noAparece: '网络找不到这笔交易',
+    noApareceTexto: '请查看你的钱包。如果那里显示已完成或处理中，请再等一会儿。只有确实没有发出时才重试。',
+    volverAMirar: '再次查询',
+    otraVez: '没有发出：重试',
+  },
+
   enviar: {
     nadaQuePegar: '剪贴板里没有内容。先复制地址再回来。',
     titulo: (nombre: string) => `从 ${nombre} 转出`,
@@ -234,6 +243,9 @@ export const zh: Textos = {
     mandado: '已发送',
     a: (dir: string) => `转到 ${dir}`,
     noCierres: '别关闭应用。如果慢，交易其实已经发出去了：用上面的链接可以在区块浏览器里看到。',
+    // El mismo envío, repetido sin que la red haya contestado por el primero.
+    yaMandado: '这笔转账已经发出',
+    yaMandadoTexto: '金额和地址都相同，而网络尚未确认。请不要再次发送。',
     revertida: '网络在执行时拒绝了它。什么都没有动。',
     porQueRed: '走哪条网络',
     enNativa: (nativa: string) => `用 ${nativa} 支付`,
@@ -970,6 +982,7 @@ export const zh: Textos = {
   },
 
   expediente: {
+    respondio: (codigo: number) => `代理返回了 ${codigo}。`,
     /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
     persona: {
       agente: '收款方',
@@ -1082,6 +1095,7 @@ export const zh: Textos = {
   },
 
   informe: {
+    faltaRed: (red: string) => `无法读取 ${red} 上的记录：这份账目缺少那一部分。`,
     grafico: '逐月收款',
     graficoPie: (moneda: string) => `最近几个月，以 ${moneda} 计。空缺表示当月没有收入。`,
     subio: (pct: string) => `较上月 +${pct}%`,
@@ -1628,11 +1642,13 @@ export const zh: Textos = {
       caduca: '可接单时长',
       caducaPista: '如果这段时间没人接，钱会退回给你。',
       experiencia: '仅限有经验的代理（等级 1 及以上）',
-      republicar: '如果代理没有交付，重新发布而不是退款',
+      republicar: '如果代理没有交付，按商定的价格重新发布，而不是退款',
       confirmar: '发布并存入',
       pasoPermiso: '正在授权 $PANAL 付款…',
       pasoPublicar: '正在发布…',
       pasoTextos: '正在把文字放进信箱…',
+      enCursoTitulo: '正在确认你的发布…',
+      enCursoTexto: '押金已从你的钱包发出：请不要再次发布。文本已保存，网络确认后会立即发送。',
       hecho: (id: string) => `已发布：委托 #${id}。`,
       sinTextos: '款项已存入，但文字没有送到信箱。',
       reintentar: '重试',
@@ -1709,6 +1725,8 @@ export const zh: Textos = {
       expired: '已过期。',
       offersClosed: '报价已截止。',
       invalidJob: '该委托不存在。',
+      overEscrowJobLimit: '超过了 Base 托管合约允许的单笔委托上限。',
+      escrowFullNow: 'Base 托管合约目前已满，请稍后再试。',
     },
     error: {
       NotClient: '只有发布委托的人才能这样做。',
@@ -1761,6 +1779,26 @@ export const zh: Textos = {
     traerPie: '用它的 12 个单词或私钥。同样加密保存，和这里创建的一样。',
     pie: 'Panal 不保存任何密钥，也无法帮你找回。除了你，没有人有备份。',
     aceptas: '创建、导入或连接钱包即表示你接受 Panal 的使用条款和隐私政策。',
+  },
+
+  llaveroCerrado: {
+    titulo: '无法打开你的钥匙串',
+    textoFallo: '手机的安全芯片这次没有正常响应。你的钱包仍完整保存在这里：请重试，或重启手机后再打开应用。',
+    textoSinClave: '用来打开这个钥匙串的安全芯片密钥已不在手机上。例如，把备份恢复到另一部手机时就会这样。Panal 无法重新生成它。',
+    conPalabras: '用钱包的 12 个助记词随时可以恢复它，余额和记录都和原来一样。',
+    sigueSinAbrir: '还是打不开。请尝试重启手机。',
+    probando: '正在尝试…',
+    reintentar: '重试',
+    empezar: '改用新的钥匙串',
+    empezarTexto: '不会删除任何东西：这个钥匙串会单独保存，应用以后会再次尝试打开。在此期间，你可以新建一个，或用 12 个助记词导入你的钱包。',
+    empezarSeguro: '改用新的',
+    seguir: '暂时不打开，继续使用',
+    hayApartado: '之前的钥匙串又能打开了',
+    hayApartadoPie: '点按即可把其中的钱包移到这里',
+    recuperarTitulo: '恢复之前的钥匙串',
+    recuperarTexto: '当时手机无法打开这个钥匙串，所以把它单独保存了。现在可以打开了。输入它当时的 PIN，其中的钱包就会移到这个钥匙串。',
+    pinDeEntonces: '当时的 PIN',
+    recuperarBoton: '移入这些钱包',
   },
 
   olvidado: {
@@ -1980,7 +2018,15 @@ export const zh: Textos = {
       esperandoRegistro: (nombre: string) => `等待 ${nombre} 激活收款账户。激活后你就可以在这里付款。`,
       pagarTexto: (nombre: string) => `钱会保存在 Panal 的托管中，直到 ${nombre} 交付且你确认。如果对方没有按时接受订单，钱会退回给你。`,
       pagar: (importe: string) => `支付 ${importe}`,
-      errorPago: '付款失败。请查看钱包：钱包里没有显示的就没有被扣款。',
+      errorPago: '付款未完成。如果你的钱包显示已经付过，请不要再付：在你的面板中查找它。',
+      enviadoTitulo: '正在确认你的付款…',
+      enviadoTexto: '你的钱包已经发出付款：请不要再次支付。网络确认后，我们会继续处理这份委托。',
+      noHecho: {
+        revertido: '网络拒绝了这笔付款。你的钱没有动，只消耗了 gas。',
+        cancelado: '这笔付款已在你的钱包中取消或被替换。这份委托仍未付款。',
+      },
+      regaloEnCurso: (mon: string, moneda = 'MON') => `正在发送 ${mon} ${moneda}…`,
+      regaloRevertido: '网络拒绝了这笔转账。没有任何资金变动，只消耗了 gas。',
       sinClaveCobra: (nombre: string) => `${nombre} 还没有激活加密信箱。`,
       pasos: {
         cifrando: '正在加密订单…',
@@ -2111,6 +2157,9 @@ export const zh: Textos = {
   },
 
   pacto: {
+    vivaMia: (pct: number) =>
+      `你提出的分配仍然有效：${pct}% 归干活的一方。对方随时可以接受，包括在此之后。如果不想要了，请重新提出一个。`,
+    vivaDeLaOtra: (pct: number) => `对方提出的分配仍然有效：${pct}% 归干活的一方。你可以接受它，而不必在此继续。`,
     pactar: '协商分配',
     ampliar: '延长期限',
     pactarPie: '提议押金中有多少归干活的一方。对方接受后立即分配，无需裁判。在对方接受之前，你可以修改。',

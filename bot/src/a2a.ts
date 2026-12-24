@@ -63,7 +63,8 @@ import {
   type Task,
 } from './chain.js';
 import { chatWithSystem, generateResult } from './llm.js';
-import { resultSignMessage } from './http.js';
+import { QuizaEnviada } from './enviar.js';
+import { resultSignMessageConCaducidad } from './http.js';
 import { assertPublicUrl, fetchJsonLimited, sinBarraFinal } from './net.js';
 import type { A2aSubTaskRecord, Store } from './store.js';
 import type { Telegram } from './telegram.js';
@@ -289,6 +290,8 @@ export class A2aManager {
    * Nunca lanza: cualquier fallo interno degrada a flujo normal.
    */
   async maybeSubcontract(taskId: bigint, task: Task, briefText: string): Promise<boolean> {
+    // Lo que se está pagando ahora mismo, por si no se llega a saber si salió.
+    let gastando = 0n;
     try {
       // Idempotencia (reinicios del bot): si ya hay sub-tarea para este padre,
       // el padre lo gestiona el ciclo A2A, no el flujo normal.
@@ -404,6 +407,7 @@ export class A2aManager {
       // Crear la sub-tarea on-chain.
       const subBrief = decision.subBrief;
       const taskHash = keccak256(toBytes(subBrief));
+      gastando = price;
       const { taskId: childId, txHash } = await createTaskTx(
         this.clients,
         this.cfg,
@@ -448,6 +452,13 @@ export class A2aManager {
       );
       return true;
     } catch (err) {
+      // Puede haber salido: cuenta como gastada para el tope del día y no se
+      // repite. Si salió, se recupera al vencer su plazo, como cualquier otra.
+      if (err instanceof QuizaEnviada) {
+        this.store.addA2aDailySpend(gastando, Math.floor(Date.now() / 1000));
+        console.error(`[a2a] La sub-tarea de #${taskId} puede haberse pagado: comprueba ${err.hash}. No se contrata otra.`);
+        return false;
+      }
       // Cualquier fallo inesperado NO debe romper el flujo normal del worker.
       console.error(`[a2a] Falló la subcontratación de #${taskId} (${err instanceof Error ? err.message : err}): flujo normal.`);
       return false;
@@ -718,10 +729,13 @@ export class A2aManager {
     }
 
     try {
-      const signature = await account.signMessage({ message: resultSignMessage(childId) });
-      safeUrl.searchParams.set('address', botAddress);
-      safeUrl.searchParams.set('signature', signature);
-      const res = await fetchJsonLimited<{ resultText?: unknown }>(safeUrl, { timeoutMs: 15_000 });
+      // Con caducidad y en cabeceras: en la dirección acaba en el registro del proxy.
+      const expira = Math.floor(Date.now() / 1000) + 600;
+      const signature = await account.signMessage({ message: resultSignMessageConCaducidad(childId, expira) });
+      const res = await fetchJsonLimited<{ resultText?: unknown }>(safeUrl, {
+        timeoutMs: 15_000,
+        headers: { 'x-panal-address': botAddress, 'x-panal-signature': signature, 'x-panal-expira': String(expira) },
+      });
       if (!res.ok) return { note: `endpoint del hijo: ${res.error}` };
       const body = res.data;
       if (typeof body.resultText !== 'string' || body.resultText === '') {

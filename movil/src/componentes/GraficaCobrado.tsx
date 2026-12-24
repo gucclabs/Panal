@@ -4,6 +4,7 @@ import { montoCuadro } from '~/lib/formato';
 import { PERIODOS_GRAFICA, barraEn, enTramos, periodoInicial, techoDe, totalDe, tramosDe, ultimoCobro } from '~/lib/grafica';
 import type { BarraTramo, PeriodoGrafica } from '~/lib/grafica';
 import type { Cuentas } from '~/lib/cuentas';
+import { NOMBRE_DE_RED, type Red } from '~/lib/informe';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 
@@ -28,10 +29,13 @@ export default function GraficaCobrado({
   cuentas,
   cargando,
   error,
+  faltan = [],
 }: {
   cuentas: Cuentas[] | undefined;
   cargando: boolean;
   error: boolean;
+  /** Las redes que no se pudieron leer: a la gráfica le falta esa parte, y se dice. */
+  faltan?: Red[];
 }): React.ReactElement {
   const T = useTextos();
   /** `null` mientras no se elige: entonces, el más corto con cobros. */
@@ -101,6 +105,12 @@ export default function GraficaCobrado({
             </button>
           ))}
         </div>
+      )}
+
+      {!error && faltan.length > 0 && (
+        <p role="alert" className="mt-3 text-[12px] leading-[1.55] text-terra">
+          {faltan.map((red) => T.informe.faltaRed(NOMBRE_DE_RED[red])).join(' ')}
+        </p>
       )}
 
       {cargando && !cuentas ? (

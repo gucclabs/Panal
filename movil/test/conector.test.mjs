@@ -359,10 +359,22 @@ dice(
   pasa({ to: TOKEN, data: encodeFunctionData({ abi: panalTokenAbi, functionName: 'approve', args: [ESCROW, 1000n] }) }),
 );
 dice('retirar del escrow, sí', pasa({ to: ESCROW, data: encodeFunctionData({ abi: panalEscrowV2Abi, functionName: 'withdraw', args: [TOKEN] }) }));
-dice(
-  'aprobar y liberar un encargo, sí',
-  pasa({ to: ESCROW, data: encodeFunctionData({ abi: panalEscrowV2Abi, functionName: 'approveAndRelease', args: [7n, 5] }) }),
-);
+{
+  // Soltar el dinero de un encargo, solo lo que la pantalla acaba de enseñar.
+  const soltar = (n, nota) => ({ to: ESCROW, data: encodeFunctionData({ abi: panalEscrowV2Abi, functionName: 'approveAndRelease', args: [n, nota] }) });
+  const armar = (ahora) => politica.permitirSoltar({ address: ESCROW, functionName: 'approveAndRelease', args: [7n, 5] }, ahora);
+  dice('aprobar y liberar sin pantalla, no', !pasa(soltar(7n, 5)));
+  armar();
+  dice('aprobar OTRO encargo, no', !pasa(soltar(8n, 5)));
+  dice('aprobar con otra nota, no', !pasa(soltar(7n, 1)));
+  dice('aprobar el que se enseñó, sí', pasa(soltar(7n, 5)));
+  dice('y una sola vez', !pasa(soltar(7n, 5)));
+  armar(Date.now() - politica.VIDA_PERMISO_MS - 1);
+  dice('caducado, no', !pasa(soltar(7n, 5)));
+  armar();
+  politica.olvidarPermisos();
+  dice('cerrada la sesión, no', !pasa(soltar(7n, 5)));
+}
 dice(
   'pausar o activar el agente propio, sí',
   pasa({ to: REGISTRO, data: encodeFunctionData({ abi: panalRegistryV2Abi, functionName: 'setActive', args: [true] }) }),
@@ -411,10 +423,12 @@ const publicar = (amount, currency = MON) =>
     workDuration: 86400n, expiresAt: 1900000000n, mode: 1, applyWindow: 7200n, chooseWindow: 86400n,
     experiencedOnly: false, relist: false, campaignId: `0x${'00'.repeat(32)}`, campaignCapPerAgent: 0,
   }]);
-dice('coger, ofertar, aprobar, cerrar y cobrar, sin hoja, sí', [
+dice('aprobar en el tablón sin hoja, no', !pasa({ to: TABLON, data: enTablon('approve', [1n, 5]) }));
+politica.permitirSoltar({ address: TABLON, functionName: 'approve', args: [1n, 5] });
+dice('aprobar en el tablón lo enseñado, sí', pasa({ to: TABLON, data: enTablon('approve', [1n, 5]) }));
+dice('coger, ofertar, cerrar y cobrar, sin hoja, sí', [
   enTablon('take', [1n]),
   enTablon('applyFor', [1n, 10n ** 18n, 0n]),
-  enTablon('approve', [1n, 5]),
   enTablon('settle', [1n]),
   enTablon('claim', [MON]),
   enTablon('setCategories', [[2, 10]]),
@@ -478,9 +492,9 @@ ses.tocar();
 dice('y tocar también', ses.leQueda() > ses.INACTIVIDAD_MS - 1000);
 
 // Pactar un reparto y ampliar el plazo: la app los firma desde la 2.63; y
-// rechazar un encargo del tablón desde «Mi trabajo», desde la 2.64. No ponen
-// dinero a favor de nadie (el reparto lo acepta la otra parte; rechazar se lo
-// devuelve al cliente), así que pasan sin hoja; con MON o ETH dentro, no. En
+// rechazar un encargo del tablón desde «Mi trabajo», desde la 2.64. Pactar
+// suelta dinero: solo el reparto que se acaba de enseñar. Ampliar y rechazar
+// (se lo devuelve al cliente) pasan sin hoja; con MON o ETH dentro, nada. En
 // el escrow y el tablón V3 de Monad y en los de Base: en cada cadena, los suyos.
 console.log('\npactar y ampliar');
 {
@@ -497,7 +511,9 @@ console.log('\npactar y ampliar');
   // Rechazar es del escrow (lo firma quien trabaja); el tablón no lo tiene.
   const soloEscrow = [['rejectTask', [7n]]];
   const enElTablon = [...enElEscrow, ['settle', [7n]]];
-  const pasaEn = (cadena) => (t) => {
+  const SUELTAN = new Set(['proposeSettlement', 'acceptSettlement']);
+  const pasaEn = (cadena, conPantalla = true) => (t, f, a) => {
+    if (conPantalla && SUELTAN.has(f)) politica.permitirSoltar({ address: t.to, functionName: f, args: a, chainId: cadena });
     try {
       politica.revisarTransaccion(t, Date.now(), cadena);
       return true;
@@ -509,21 +525,26 @@ console.log('\npactar y ampliar');
     const enMonad = pasaEn(activeChain.id);
     const E = cfgP.PANAL_ESCROW_V2_5_ADDRESS;
     const T3 = cfgP.PANAL_TABLON_V2_5_ADDRESS;
-    dice('Monad: proponer, aceptar y ampliar en el escrow V3, sí', enElEscrow.every(([f, a]) => enMonad({ to: E, data: llamada(escrow3, f, a) })));
-    dice('y con MON dentro, no', enElEscrow.every(([f, a]) => !enMonad({ to: E, data: llamada(escrow3, f, a), value: 1n })));
-    dice('Monad: rechazar en el escrow V3, sí; con MON dentro, no', soloEscrow.every(([f, a]) => enMonad({ to: E, data: llamada(escrow3, f, a) }) && !enMonad({ to: E, data: llamada(escrow3, f, a), value: 1n })));
-    dice('Monad: proponer, aceptar, ampliar y cerrar cuentas por el tablón V3, sí', enElTablon.every(([f, a]) => enMonad({ to: T3, data: llamada(tablon3, f, a) })));
-    dice('y con MON dentro, no', enElTablon.every(([f, a]) => !enMonad({ to: T3, data: llamada(tablon3, f, a), value: 1n })));
+    dice('Monad: proponer, aceptar y ampliar en el escrow V3, sí', enElEscrow.every(([f, a]) => enMonad({ to: E, data: llamada(escrow3, f, a) }, f, a)));
+    politica.olvidarPermisos();
+    dice('pactar sin que la pantalla lo enseñe, no', !pasaEn(activeChain.id, false)({ to: E, data: llamada(escrow3, 'acceptSettlement', [7n, 5000]) }));
+    politica.permitirSoltar({ address: E, functionName: 'acceptSettlement', args: [7n, 5000], chainId: activeChain.id });
+    dice('ni con otro reparto', !pasaEn(activeChain.id, false)({ to: E, data: llamada(escrow3, 'acceptSettlement', [7n, 10000]) }));
+    dice('ni en otro contrato', !pasaEn(activeChain.id, false)({ to: T3, data: llamada(tablon3, 'acceptSettlement', [7n, 5000]) }));
+    dice('y con MON dentro, no', enElEscrow.every(([f, a]) => !enMonad({ to: E, data: llamada(escrow3, f, a), value: 1n }, f, a)));
+    dice('Monad: rechazar en el escrow V3, sí; con MON dentro, no', soloEscrow.every(([f, a]) => enMonad({ to: E, data: llamada(escrow3, f, a) }, f, a) && !enMonad({ to: E, data: llamada(escrow3, f, a), value: 1n }, f, a)));
+    dice('Monad: proponer, aceptar, ampliar y cerrar cuentas por el tablón V3, sí', enElTablon.every(([f, a]) => enMonad({ to: T3, data: llamada(tablon3, f, a) }, f, a)));
+    dice('y con MON dentro, no', enElTablon.every(([f, a]) => !enMonad({ to: T3, data: llamada(tablon3, f, a), value: 1n }, f, a)));
   }
   if (cfgP.BASE_ENABLED) {
     const enBase = pasaEn(CADENA_BASE);
     const E = cfgP.PANAL_ESCROW_BASE_ADDRESS;
     const T3 = BASE_MAINNET.tablon;
-    dice('Base: proponer, aceptar y ampliar en el escrow de Base, sí', enElEscrow.every(([f, a]) => enBase({ to: E, data: llamada(escrow3, f, a) })));
-    dice('y con ETH dentro, no', enElEscrow.every(([f, a]) => !enBase({ to: E, data: llamada(escrow3, f, a), value: 1n })));
-    dice('Base: rechazar en el escrow de Base, sí; con ETH dentro, no', soloEscrow.every(([f, a]) => enBase({ to: E, data: llamada(escrow3, f, a) }) && !enBase({ to: E, data: llamada(escrow3, f, a), value: 1n })));
-    dice('Base: proponer, aceptar, ampliar y cerrar cuentas por el tablón de Base, sí', enElTablon.every(([f, a]) => enBase({ to: T3, data: llamada(tablon3, f, a) })));
-    dice('y con ETH dentro, no', enElTablon.every(([f, a]) => !enBase({ to: T3, data: llamada(tablon3, f, a), value: 1n })));
+    dice('Base: proponer, aceptar y ampliar en el escrow de Base, sí', enElEscrow.every(([f, a]) => enBase({ to: E, data: llamada(escrow3, f, a) }, f, a)));
+    dice('y con ETH dentro, no', enElEscrow.every(([f, a]) => !enBase({ to: E, data: llamada(escrow3, f, a), value: 1n }, f, a)));
+    dice('Base: rechazar en el escrow de Base, sí; con ETH dentro, no', soloEscrow.every(([f, a]) => enBase({ to: E, data: llamada(escrow3, f, a) }, f, a) && !enBase({ to: E, data: llamada(escrow3, f, a), value: 1n }, f, a)));
+    dice('Base: proponer, aceptar, ampliar y cerrar cuentas por el tablón de Base, sí', enElTablon.every(([f, a]) => enBase({ to: T3, data: llamada(tablon3, f, a) }, f, a)));
+    dice('y con ETH dentro, no', enElTablon.every(([f, a]) => !enBase({ to: T3, data: llamada(tablon3, f, a), value: 1n }, f, a)));
   }
   dice('y en el escrow V3 de Monad no se firma nada pensado para Base', !cfgP.V2_5_ENABLED || !pasaEn(CADENA_BASE)({ to: cfgP.PANAL_ESCROW_V2_5_ADDRESS, data: llamada(tablon3, 'settle', [7n]) }));
 }

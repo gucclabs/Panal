@@ -17,6 +17,8 @@
  */
 
 import { createPublicClient, createWalletClient, formatEther, formatUnits, getAddress, http, keccak256, parseAbi, parseEventLogs, toBytes, verifyMessage } from 'viem';
+import { EL_PERMISO, conEnvioSeguro, esperarRecibo } from './enviar.js';
+import { leerFirmantes } from './firmantes.js';
 import type { Abi, Account, Address, Hex, PublicClient, TransactionReceipt, WalletClient } from 'viem';
 import { erc20Abi, escrowAbi, namesAbi, registryAbi } from './abis.js';
 import { leerX402 } from './agent-card.js';
@@ -92,7 +94,7 @@ import {
   type TareaV2_5,
   type VersionEscrow,
 } from './v2_5.js';
-import { esDeBase, idDeBase } from './base.js';
+import { esDeBase, idDeBase, motivoDelEscrow, panalEscrowBaseTopesAbi } from './base.js';
 import {
   darAccesosDelExpediente,
   escribirEnExpediente,
@@ -212,6 +214,10 @@ export interface PanalClientOptions {
  * Monad (ver `gasFijo`), que llegó a pedir millones.
  */
 const TOPE_GAS_ESCROW_V2_5 = 600_000n;
+/** El evento con el que el escrow v2 dice el número del encargo que acaba de crear. */
+const tareaCreadaAbi = parseAbi([
+  'event TaskCreated(uint256 indexed taskId, address indexed client, address indexed worker, uint256 amount, address currency)',
+]);
 
 /**
  * Por encima de esto una retirada no se firma: retirar MON son 55.157 de gas y
@@ -431,7 +437,7 @@ export class PanalClient {
     this.publicClient = createPublicClient({ chain, transport });
     this.account = options.account;
     if (options.account) {
-      this.walletClient = createWalletClient({ chain, transport, account: options.account });
+      this.walletClient = createWalletClient({ chain, transport: conEnvioSeguro(transport), account: options.account });
     }
   }
 
@@ -629,7 +635,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     } as never);
-    const recibo = await this.publicClient.waitForTransactionReceipt({ hash });
+    const recibo = await esperarRecibo(this.publicClient, hash, que);
     if (recibo.status !== 'success') throw new Error(`${que} revirtió (tx ${hash}): se cobró el gas y no cambió nada.`);
     return { hash, recibo };
   }
@@ -658,6 +664,15 @@ export class PanalClient {
   }
 
   /**
+   * Sigue esperando una transacción ya firmada, por ejemplo la de un
+   * `TransaccionSinConfirmar`. Devuelve su recibo (mira `status`: un revert
+   * también llega con recibo) o vuelve a lanzar si la red sigue sin saberla.
+   */
+  waitForTransaction(hash: Hex, options: { timeoutMs?: number } = {}): Promise<TransactionReceipt> {
+    return esperarRecibo(this.publicClient, hash, 'La transacción', options.timeoutMs ? { plazoMs: options.timeoutMs } : {});
+  }
+
+  /**
    * Espera el recibo y comprueba que la transacción SALIÓ BIEN.
    *
    * Esperar el recibo no basta: un revert también llega con recibo. Sin mirar
@@ -665,7 +680,7 @@ export class PanalClient {
    * todo hubiera ido bien.
    */
   private async esperarExito(hash: Hex, que: string): Promise<void> {
-    const recibo = await this.publicClient.waitForTransactionReceipt({ hash });
+    const recibo = await esperarRecibo(this.publicClient, hash, que);
     if (recibo.status !== 'success') {
       throw new Error(`${que} revirtió (tx ${hash}): se cobró el gas y no cambió nada.`);
     }
@@ -876,23 +891,7 @@ export class PanalClient {
 
   /** Los firmantes de una multisig (`owners(i)` hasta que revierta), o la propia cuenta si no lo es. */
   private async firmantesDe(cuenta: Address): Promise<Address[]> {
-    const arbitrator = cuenta;
-    const firmantes: Address[] = [];
-    for (let i = 0; i < 10; i++) {
-      try {
-        firmantes.push(
-          (await this.publicClient.readContract({
-            address: arbitrator,
-            abi: parseAbi(['function owners(uint256) view returns (address)']),
-            functionName: 'owners',
-            args: [BigInt(i)],
-          })) as Address,
-        );
-      } catch {
-        break;
-      }
-    }
-    return firmantes.length > 0 ? firmantes : [arbitrator];
+    return leerFirmantes(this.publicClient, cuenta);
   }
 
   /**
@@ -1452,7 +1451,7 @@ export class PanalClient {
         chain: chainFor(this.network),
         account: this.account!,
       });
-      await this.publicClient.waitForTransactionReceipt({ hash: approveHash });
+      await this.esperarExito(approveHash, EL_PERMISO);
     }
 
     const aFirmar = { address: this.escrowV2(), abi: escrowAbi, functionName: 'createTask', args: [agent.address, taskHash, deadline, agent.currency, amount], value: isNative ? amount : 0n } as const;
@@ -1462,11 +1461,14 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    const receipt = await this.publicClient.waitForTransactionReceipt({ hash: txHash });
+    const receipt = await esperarRecibo(this.publicClient, txHash, 'El encargo');
     if (receipt.status !== 'success') throw new Error(`createTask revirtió (tx ${txHash}).`);
 
-    // El id es el contador ANTES de crear: se relee del recibo para no asumirlo.
-    const taskId = (await this.getTaskCount()) - 1n;
+    // El número sale del evento del recibo: el contador ya puede ir por otro
+    // encargo, creado en el mismo bloque.
+    const [creada] = parseEventLogs({ abi: tareaCreadaAbi, logs: receipt.logs });
+    if (!creada) throw new Error(`createTask no emitió TaskCreated (tx ${txHash}).`);
+    const { taskId } = creada.args;
     return { taskId, txHash, amount, currency: agent.currency, taskHash };
   }
 
@@ -1500,7 +1502,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    await this.publicClient.waitForTransactionReceipt({ hash });
+    await this.esperarExito(hash, 'La aprobación');
     return hash;
   }
 
@@ -1542,7 +1544,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    await this.publicClient.waitForTransactionReceipt({ hash });
+    await this.esperarExito(hash, 'La cancelación');
     return hash;
   }
 
@@ -1580,7 +1582,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    await this.publicClient.waitForTransactionReceipt({ hash });
+    await this.esperarExito(hash, 'La disputa');
     return hash;
   }
 
@@ -1639,7 +1641,7 @@ export class PanalClient {
     await this.assertFunds(currency, amount, nativa);
     if (!nativa) {
       // approve por el importe exacto, nunca infinito, como en `hire`.
-      await this.firmarLlamada('El approve', {
+      await this.firmarLlamada(EL_PERMISO, {
         address: currency,
         abi: erc20Abi as unknown as Abi,
         functionName: 'approve',
@@ -1880,7 +1882,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    await this.publicClient.waitForTransactionReceipt({ hash });
+    await this.esperarExito(hash, 'El cambio de ficha');
     return hash;
   }
 
@@ -1894,7 +1896,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    await this.publicClient.waitForTransactionReceipt({ hash });
+    await this.esperarExito(hash, 'El cambio de precio');
     return hash;
   }
 
@@ -1912,7 +1914,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    await this.publicClient.waitForTransactionReceipt({ hash });
+    await this.esperarExito(hash, 'El cambio de estado');
     return hash;
   }
 
@@ -2848,7 +2850,15 @@ export class PanalClient {
       [getAddress(agent), idEnLaCadena(jobId)],
       this.versionDeId(jobId),
     );
-    return { ok, motivo };
+    if (!ok || !esDeBase(jobId)) return { ok, motivo };
+    // En Base, además, los topes de su escrow: `canTake` no los mira y `take`
+    // revertiría con el gas pagado.
+    const j = await this.getBoardJob(jobId);
+    const leer = (functionName: 'limits' | 'held') =>
+      this.publicClient.readContract({ address: this.contratosV2_5().escrow, abi: panalEscrowBaseTopesAbi, functionName, args: [j.moneda] });
+    const [limites, bloqueado] = (await Promise.all([leer('limits'), leer('held')])) as [readonly [bigint, bigint], bigint];
+    const delEscrow = motivoDelEscrow(j.importe, j.modo === ModoTablon.Inmediato, { maxPerTask: limites[0], maxHeld: limites[1] }, bloqueado);
+    return delEscrow ? { ok: false, motivo: delEscrow } : { ok, motivo };
   }
 
   /** Su nivel, lo que le queda hoy, si está suspendido y sus categorías. */
@@ -2906,7 +2916,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     } as never);
-    const recibo = await this.publicClient.waitForTransactionReceipt({ hash });
+    const recibo = await esperarRecibo(this.publicClient, hash, que);
     if (recibo.status !== 'success') throw new Error(`${que} revirtió (tx ${hash}): se cobró el gas y no cambió nada.`);
     return { hash, recibo };
   }
@@ -2920,7 +2930,7 @@ export class PanalClient {
       chain: chainFor(this.network),
       account: this.account!,
     });
-    await this.esperarExito(hash, 'El approve');
+    await this.esperarExito(hash, EL_PERMISO);
   }
 
   /**
@@ -3004,6 +3014,9 @@ export class PanalClient {
       // Solo el v2.5 lo lleva; al v2 no se le pasa (su `post` no lo tiene).
       ...(version === 'v2_5' ? { reviewWindow: p.ventanaRevisionS ?? REVISION_POR_DEFECTO_S } : {}),
     };
+    // Lo cifrado no se puede volver a componer: quien publica lo guarda ANTES
+    // de que haya dinero de por medio (ver `antesDePagar`).
+    await p.antesDePagar?.({ encargo, archivos: aSubir, taskHash, advertHash });
     if (!nativa) await this.aprobarAlTablon(moneda, p.importe, version);
     const { hash, recibo } = await this.firmarEnTablon('La publicación', 'post', [params], nativa ? p.importe : 0n, version);
     const [ev] = parseEventLogs({ abi: panalTablonAbi, logs: recibo.logs, eventName: 'JobPosted' });

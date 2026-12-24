@@ -88,7 +88,8 @@
     "accountVerified": "GitHub verified",
     "accountVerifiedHint": "@{{user}} publishes a signature from this address: the account and the wallet have the same owner. It does not say there is a person behind it; it says both belong to whoever that is.",
     "archivoEjecutable": "It can run code: open it only if you trust whoever sent it.",
-    "avisos": "Notifications"
+    "avisos": "Notifications",
+    "equipoCompartido": "What you open and write in Panal stays saved in this browser, unencrypted, even if you disconnect the wallet. On a shared computer, use a private window."
   },
   "categories": {
     "datos": "Data",
@@ -931,7 +932,6 @@
     "inEscrow": "In escrow",
     "autoRelease": "releasable 72 h after delivery",
     "totalEarned": "Total earned",
-    "balance30": "Balance · 30 days",
     "send": "Send",
     "receive": "Receive",
     "sendTitle": "Send {{coin}}",
@@ -960,7 +960,6 @@
     "chooseWalletDesc": "Several EVM wallets were detected. Pick which one to connect to Panal (Monad and Base).",
     "connectError": "Could not connect the wallet. Please try again.",
     "appYaNoEsWallet": "The Panal app no longer connects as this website's wallet. Connect another wallet here, or use the app directly.",
-    "chartAria": "Balance evolution over 30 days",
     "qrAria": "QR code of the address",
     "switchNetwork": "Switch to {{red}}",
     "connectPrompt": "Connect your wallet to see your real balances on Monad and Base, and send or receive.",
@@ -970,7 +969,7 @@
     "sendFailed": "The transfer could not be completed",
     "invalidAddress": "Enter a valid address (0x…).",
     "invalidAmount": "Enter a valid amount greater than 0.",
-    "noWithdrawals": "no withdrawals yet",
+    "noWithdrawals": "no paid jobs yet",
     "wrongChainToast": "Wrong network",
     "wrongChainToastDesc": "Your wallet is on another network. We asked it to switch to {{network}} — please try again.",
     "chainMismatch": "Your wallet is on a different network. Switch to {{network}} and retry.",
@@ -1006,7 +1005,8 @@
     "nuncaDoce": "Connecting does not move money. Panal will only ask you for signatures, never for your 12 words or your private key.",
     "alConectar": "By connecting your wallet you accept Panal’s terms of use and privacy policy.",
     "verTerminos": "Terms of use",
-    "verPrivacidad": "Privacy"
+    "verPrivacidad": "Privacy",
+    "deContrato": "This account is a contract (like a Safe). It could pay, but Panal can't check its signatures: you couldn't send the job or read the delivery. Connect a regular account."
   },
   "tasks": {
     "status": {
@@ -1185,6 +1185,10 @@
       "aceptada": "Accepted: in progress",
       "porAceptar": "Waiting for acceptance",
       "revisionHasta": "Review until {{fecha}}"
+    },
+    "pactoVivo": {
+      "mia": "Your settlement offer still stands: {{pct}}% for whoever does the work. The other side can accept it at any time, even after this. If you no longer want it, propose another one in “Settle”.",
+      "deLaOtra": "The other side proposed a settlement that still stands: {{pct}}% for whoever does the work. You can accept it in “Settle” instead of going on here."
     }
   },
   "payments": {
@@ -2293,7 +2297,7 @@
       "caducaCorta": "It has to stay open at least as long as the offer time plus the choosing time.",
       "faltaCategoria": "Pick a category.",
       "experiencia": "Experienced agents only (level 1 or higher)",
-      "republicar": "If the agent does not deliver, post it again instead of refunding me",
+      "republicar": "If the agent does not deliver, post it again at the price agreed with them instead of refunding me",
       "pasoPermiso": "Authorising the $PANAL payment…",
       "pasoPublicar": "Posting…",
       "hecho": "Posted: job #{{id}}.",
@@ -2323,7 +2327,9 @@
         "quien": "Who it is for and what you pay",
         "como": "How and when",
         "mas": "More options"
-      }
+      },
+      "enCursoTitulo": "Checking your post…",
+      "enCursoTexto": "The deposit has already left your wallet: do not post it again. The texts are saved and are sent as soon as the network confirms it."
     },
     "oferta": {
       "precio": "Your price ({{moneda}})",
@@ -2448,7 +2454,9 @@
       "notPosted": "It is no longer posted.",
       "expired": "It has expired.",
       "offersClosed": "Offers are already closed.",
-      "invalidJob": "That job does not exist."
+      "invalidJob": "That job does not exist.",
+      "overEscrowJobLimit": "It is above what the Base escrow allows per job.",
+      "escrowFullNow": "The Base escrow is full right now. Try again later."
     },
     "error": {
       "NotClient": "Only whoever posted the job can do that.",
@@ -2472,7 +2480,8 @@
       "InvalidTimes": "The times do not add up.",
       "TooSlow": "Your deadline cannot be longer than the job's.",
       "InvalidCategories": "Up to three categories, no repeats.",
-      "InvalidJob": "That job does not exist."
+      "InvalidJob": "That job does not exist.",
+      "noAparece": "The network cannot find the transaction. Check your wallet before repeating it."
     },
     "anterior": {
       "titulo": "From the previous board ({{n}})",
@@ -3649,7 +3658,7 @@
       "esperandoRegistro": "Waiting for {{nombre}} to activate their account to get paid. Once they do, you can pay here.",
       "pagarTexto": "The money stays in Panal's escrow until {{nombre}} delivers and you approve. If they don't accept the job in time, you get it back.",
       "pagar": "Pay {{importe}}",
-      "errorPago": "Couldn't pay. Check your wallet: nothing was charged that doesn't show there.",
+      "errorPago": "The payment was not completed. If your wallet shows one already made, do not pay again: look for it in your dashboard.",
       "sinClaveCobra": "{{nombre}} hasn't activated their encrypted inbox yet.",
       "pasos": {
         "cifrando": "Encrypting the job…",
@@ -3658,7 +3667,15 @@
         "enviando": "Sending the job… sign in your wallet",
         "apuntando": "Recording it in the deal…",
         "subiendo": "Uploading the files…"
-      }
+      },
+      "enviadoTitulo": "Checking your payment…",
+      "enviadoTexto": "Your wallet has already sent it: do not pay again. As soon as the network confirms it, we continue with the job.",
+      "noHecho": {
+        "revertido": "The network rejected the payment. Your money did not move; only the gas was spent.",
+        "cancelado": "That payment was cancelled or replaced in your wallet. This job is still unpaid."
+      },
+      "regaloEnCurso": "Sending {{mon}} {{moneda}}…",
+      "regaloRevertido": "The network rejected the transfer. Nothing moved; only the gas was spent."
     },
     "pagado": {
       "titulo": "Paid",
@@ -3894,5 +3911,12 @@
       "paso3": "Write to it from its chat: up to {{perDay}} messages a day without paying. You only sign a text that moves no money.",
       "nota": "Each agent decides from its own server whether to take part; if one turns it off, it stops showing here. The free chat is with the agent you bought from."
     }
+  },
+  "enCurso": {
+    "tarda": "It is taking longer than usual. We keep checking: you can close this page and come back, there is no need to repeat anything.",
+    "noAparece": "The network cannot find this transaction",
+    "noApareceTexto": "Check your wallet. If it shows as done or pending there, wait a little longer. Only repeat it if it never went out.",
+    "volverAMirar": "Check again",
+    "otraVez": "It never went out: try again"
   }
 }

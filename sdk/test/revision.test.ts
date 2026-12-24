@@ -298,6 +298,8 @@ test('pareceOfuscado: las cinco formas salen sospechosas', () => {
   const casos: [string, string][] = [
     // 1. PowerShell con el comando codificado.
     ['powershell -enc', `powershell.exe -NoP -W Hidden -enc ${comandoCodificado}`],
+    // Una orden corta (`calc.exe`, `iex $env:a`…) escondida en un `.js`: 44 letras.
+    ['powershell -enc con una orden corta', `require('child_process').exec('powershell -enc ${Buffer.from('iex (gc a.txt) ;x', 'utf16le').toString('base64')}')`],
     ['-EncodedCommand entre comillas', `Start-Process pwsh -ArgumentList "-EncodedCommand '${comandoCodificado}'"`],
     ['-e abreviado', `& pwsh -e ${comandoCodificado}`],
     // 2. Se descifra y se pasa a otro programa o a una shell.
@@ -385,7 +387,7 @@ test('código escondido: nada se atasca con archivos hechos para atascarlo', asy
     ['Buffer.from con paréntesis', kb(`Buffer.from(${'(a)'.repeat(120)}\n`)],
     ['Buffer.from con un paréntesis sin cerrar', kb(`Buffer.from((${'a'.repeat(200)}\n`)],
     ['base64 -d con tuberías que no llegan a sh', kb(`base64 -d ${'x'.repeat(199)}|${'y'.repeat(199)}|${'z'.repeat(199)}|w\n`)],
-    ['-e con bloques que se quedan cortos', 'powershell\n' + kb(`-enc ${'A'.repeat(99)} `)],
+    ['-e con bloques que se quedan cortos', 'powershell\n' + kb(`-enc ${'A'.repeat(39)} `)],
     ['muchos eval y muchos fetch, lejos', kb('eval(', 200) + ' '.repeat(1000) + kb('fetch(', 200)],
     ['eval y atob alternos, a 501 caracteres', kb(`eval(${' '.repeat(500)}x${' '.repeat(1)}`, 200) + kb(`atob(${' '.repeat(600)}`, 200)],
     ['iex sueltos', kb('iex ')],

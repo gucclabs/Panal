@@ -34,13 +34,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, type Server } from 'node:http';
-import { keccak256, toBytes, type Address } from 'viem';
+import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, getAddress, keccak256, parseAbiItem, parseTransaction, toBytes, type Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { _CATALOG, t } from '../src/i18n.js';
 import { A2aManager, parseRouterDecision, pickCheapest, skillMatches } from '../src/a2a.js';
 import { createResultServer } from '../src/http.js';
 import { Store } from '../src/store.js';
-import { NATIVE_CURRENCY, TaskStatus, type ChainClients, type RegistryAgent, type Task } from '../src/chain.js';
+import { NATIVE_CURRENCY, TaskStatus, erc20Abi, escrowAbi, type ChainClients, type RegistryAgent, type Task } from '../src/chain.js';
 import type { BotConfig } from '../src/config.js';
 
 // ---------------------------------------------------------------------------
@@ -52,11 +52,11 @@ const ESCROW = '0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9' as Address;
 const REGISTRY = '0x89a812BFb1c35fc814ef25a3E6Ca75068B16Ac51' as Address;
 const PANAL = '0x2e2e44e7fa6178822d4397299f719e89d1a67777' as Address;
 
-const AGENT_A = '0x00000000000000000000000000000000000000A1' as Address; // traducción, 2 MON
-const AGENT_B = '0x00000000000000000000000000000000000000B2' as Address; // TRADUCCIÓN, 1 MON
-const AGENT_C = '0x00000000000000000000000000000000000000C3' as Address; // sin la skill
-const AGENT_INACTIVE = '0x00000000000000000000000000000000000000D4' as Address;
-const AGENT_PANAL = '0x00000000000000000000000000000000000000E5' as Address; // cobra en $PANAL
+const AGENT_A = getAddress('0x00000000000000000000000000000000000000a1'); // traducción, 2 MON
+const AGENT_B = getAddress('0x00000000000000000000000000000000000000b2'); // TRADUCCIÓN, 1 MON
+const AGENT_C = getAddress('0x00000000000000000000000000000000000000c3'); // sin la skill
+const AGENT_INACTIVE = getAddress('0x00000000000000000000000000000000000000d4');
+const AGENT_PANAL = getAddress('0x00000000000000000000000000000000000000e5'); // cobra en $PANAL
 
 // ---------------------------------------------------------------------------
 // Mock del LLM: servidor HTTP compatible con OpenAI chat/completions
@@ -93,6 +93,10 @@ async function startMockLlm(): Promise<{ server: Server; port: number }> {
 // Mock de cadena: registry v2 + escrow v2 + ERC-20 en memoria (tras viem)
 // ---------------------------------------------------------------------------
 
+const TASK_CREATED = parseAbiItem(
+  'event TaskCreated(uint256 indexed taskId, address indexed client, address indexed worker, uint256 amount, address currency)',
+);
+
 class MockChain {
   tasks: Task[] = [];
   agents = new Map<Address, RegistryAgent>();
@@ -116,7 +120,7 @@ class MockChain {
   addParentTask(currency: Address, deadline: bigint): bigint {
     const id = BigInt(this.tasks.length);
     this.tasks.push({
-      client: '0x0000000000000000000000000000000000000C1E' as Address,
+      client: getAddress('0x0000000000000000000000000000000000000c1e'),
       worker: bot.address,
       amount: 10n ** 18n,
       taskHash: keccak256(toBytes('brief padre')),
@@ -199,17 +203,66 @@ class MockChain {
     return ('0x' + 'ab'.repeat(32)) as `0x${string}`;
   };
 
+  /** Lo que ha llegado al nodo, por su hash: la misma mandada dos veces es una. */
+  recibos = new Map<string, unknown>();
+  nonce = 0;
+  /** Cuántas veces acepta el nodo una transacción y se pierde su respuesta. */
+  cortes = 0;
+
+  private sendRawTransaction = async ({ serializedTransaction }: { serializedTransaction: `0x${string}` }): Promise<`0x${string}`> => {
+    const hash = keccak256(serializedTransaction);
+    if (this.recibos.has(hash)) throw new Error('already known');
+    const tx = parseTransaction(serializedTransaction);
+    const { functionName, args } = decodeFunctionData({ abi: [...escrowAbi, ...erc20Abi], data: tx.data! });
+    const taskId = BigInt(this.tasks.length);
+    await this.writeContract({ address: tx.to!, functionName, args: args as readonly unknown[], value: tx.value ?? 0n });
+    const creada = this.tasks[Number(taskId)];
+    this.recibos.set(hash, {
+      status: 'success',
+      logs:
+        functionName === 'createTask' && creada
+          ? [
+              {
+                address: tx.to,
+                topics: encodeEventTopics({ abi: [TASK_CREATED], args: { taskId, client: creada.client, worker: creada.worker } }),
+                data: encodeAbiParameters([{ type: 'uint256' }, { type: 'address' }], [creada.amount, creada.currency]),
+              },
+            ]
+          : [],
+    });
+    if (this.cortes > 0) {
+      this.cortes--;
+      throw new Error('fetch failed');
+    }
+    return hash;
+  };
+
   clients(): ChainClients {
     return {
       publicClient: {
         readContract: this.readContract,
         simulateContract: this.simulateContract,
         getBalance: async () => this.nativeBalance,
-        waitForTransactionReceipt: async () => ({ status: 'success' }),
+        estimateGas: async () => 200_000n,
+        sendRawTransaction: this.sendRawTransaction,
+        waitForTransactionReceipt: async ({ hash }: { hash: string }) => {
+          const recibo = this.recibos.get(hash);
+          if (!recibo) throw new Error('mock: sin recibo');
+          return recibo;
+        },
       } as unknown as ChainClients['publicClient'],
       walletClient: {
         account: bot,
-        writeContract: this.writeContract,
+        prepareTransactionRequest: async (tx: Record<string, unknown>) => ({
+          ...tx,
+          nonce: this.nonce++,
+          chainId: 143,
+          type: 'eip1559',
+          maxFeePerGas: 100n,
+          maxPriorityFeePerGas: 1n,
+        }),
+        signTransaction: async ({ to, data, value, gas, nonce, chainId, maxFeePerGas, maxPriorityFeePerGas }: Record<string, never>) =>
+          bot.signTransaction({ to, data, value, gas, nonce, chainId, maxFeePerGas, maxPriorityFeePerGas, type: 'eip1559' }),
       } as unknown as NonNullable<ChainClients['walletClient']>,
       botAddress: bot.address,
     };
@@ -428,6 +481,19 @@ async function main(): Promise<void> {
     // Idempotencia: segundo intento para el mismo padre no duplica.
     const again = await h.manager.maybeSubcontract(parentId, chain.tasks[Number(parentId)]!, 'brief padre');
     check('idempotente ante re-procesado del padre', again === true && chain.writes.filter((w) => w.startsWith('createTask')).length === 1, 'sin duplicar createTask');
+  }
+
+  // ---- 3b. La red se corta justo después de que el nodo la acepte ------------
+  {
+    const chain = new MockChain();
+    seedRegistry(chain);
+    const h = makeHarness(chain, llmPort, NOW);
+    const parentId = chain.addParentTask(NATIVE_CURRENCY, BigInt(NOW + 10_000));
+    chain.cortes = 1;
+    const parked = await h.manager.maybeSubcontract(parentId, chain.tasks[Number(parentId)]!, 'brief padre');
+    const veces = chain.writes.filter((w) => w.startsWith('createTask')).length;
+    check('un corte al contratar no paga dos veces', parked === true && veces === 1 && chain.nonce === 1, `createTask=${veces} firmas=${chain.nonce}`);
+    check('y se queda con la sub-tarea que creó', h.store.getSubTask(parentId)?.childTaskId === (parentId + 1n).toString(), JSON.stringify(h.store.getSubTask(parentId)));
   }
 
   // ---- 4a. Precio por encima de A2A_MAX_SUB_WEI ------------------------------

@@ -54,6 +54,7 @@ import {
 const cliente = privateKeyToAccount('0x0123456789012345678901234567890123456789012345678901234567890123');
 const trabajador = privateKeyToAccount('0x2223456789012345678901234567890123456789012345678901234567890123');
 const juez = privateKeyToAccount('0x3323456789012345678901234567890123456789012345678901234567890123');
+const otraCuenta = privateKeyToAccount('0x4423456789012345678901234567890123456789012345678901234567890123');
 type Cuenta = typeof cliente;
 
 /** Semillas fijas, como si salieran de las 12 palabras de cada uno. */
@@ -241,6 +242,47 @@ test('archivos de una pieza y por trozos, con su acceso', async () => {
     partes.push(...(await abrir.terminar()));
     assert.deepEqual(Buffer.concat(partes), Buffer.from(grande));
   }
+});
+
+test('un acceso falso delante no tapa el bueno: texto, archivo y archivo por trozos', async () => {
+  const kt = await claveDe(trabajador, semilla(3));
+  const kc = await claveDe(cliente, semilla(5));
+  const kj = await claveDe(juez, semilla(6));
+  const para = [destino(trabajador, kt), destino(cliente, kc)];
+  // Los dos falsos posibles: basura con buena forma, y un sobre que SÍ se abre
+  // pero trae la clave de otra cosa (el de otro texto, con el objeto cambiado).
+  const otro = cifrarTexto('otra cosa', [destino(cliente, kc)]);
+  const deOtro = concederAcceso(otro, cliente.address, kc, destino(juez, kj));
+  const falsos = (bueno: Acceso): Acceso[] => {
+    const x = deBase64(bueno.x!);
+    x[40]! ^= 1;
+    return [{ ...bueno, x: aBase64(x) }, { ...deOtro, o: bueno.o }];
+  };
+
+  const t = cifrarTexto('la prueba buena', para);
+  const at = concederAcceso(t, cliente.address, kc, destino(juez, kj));
+  assert.equal(descifrarTexto(t, juez.address, kj, [...falsos(at), at]), 'la prueba buena');
+  assert.throws(() => descifrarTexto(t, juez.address, kj, falsos(at)), 'solo con falsos no se abre');
+
+  // Y quien lo da a otro con falsos delante, da el que abre.
+  const segundo = await claveDe(otraCuenta, semilla(9));
+  const pasado = concederAcceso(t, juez.address, kj, destino(otraCuenta, segundo), [...falsos(at), at]);
+  assert.equal(descifrarTexto(t, otraCuenta.address, segundo, [pasado]), 'la prueba buena');
+
+  const plano = new TextEncoder().encode('un PDF cualquiera'.repeat(100));
+  const uno = cifrarArchivo(plano, para);
+  const au = concederAcceso(uno, trabajador.address, kt, destino(juez, kj));
+  assert.deepEqual(descifrarArchivo(uno, juez.address, kj, [...falsos(au), au]), plano);
+
+  const grande = new Uint8Array(1024 * 1024 * 2 + 77).map((_, i) => i % 251);
+  const g = await cifrarArchivoPorTrozos(grande, para);
+  const cab = g.bytes.subarray(0, largoDeCabecera(g.bytes)!);
+  const ag = concederAccesoAArchivo(g.hash, cab, cliente.address, kc, destino(juez, kj));
+  const abrir = new AbrirArchivoGrande({ yo: juez.address, secreta: kj, accesos: [...falsos(ag), ag], hash: g.hash, size: g.bytes.length });
+  const partes: Uint8Array[] = [];
+  for (let i = 0; i < g.bytes.length; i += 300_000) partes.push(...(await abrir.empujar(g.bytes.subarray(i, i + 300_000))));
+  partes.push(...(await abrir.terminar()));
+  assert.deepEqual(Buffer.concat(partes), Buffer.from(grande));
 });
 
 test('un sobre cambiado en la parte poscuántica no se abre', async () => {

@@ -58,10 +58,6 @@ export function SinGrafica({ titulo, texto }: { titulo: string; texto: string })
 const AreaReal = lazy(() =>
   import('./charts.impl').then((m) => ({ default: m.EarningsAreaChart })),
 );
-const SparklineReal = lazy(() =>
-  import('./charts.impl').then((m) => ({ default: m.WalletSparkline })),
-);
-
 /** Un hueco de la misma altura, para que no se mueva nada al llegar. */
 function Hueco({ className }: { className?: string }) {
   return <div className={className ?? 'h-[280px] w-full'} aria-hidden />;
@@ -71,14 +67,6 @@ export function EarningsAreaChart(props: { data: EarningsPoint[]; rangeKey: stri
   return (
     <Suspense fallback={<Hueco />}>
       <AreaReal {...props} />
-    </Suspense>
-  );
-}
-
-export function WalletSparkline(props: { data: number[]; width?: number; height?: number; className?: string }) {
-  return (
-    <Suspense fallback={<Hueco className={props.className} />}>
-      <SparklineReal {...props} />
     </Suspense>
   );
 }

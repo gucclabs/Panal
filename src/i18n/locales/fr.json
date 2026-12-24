@@ -88,7 +88,8 @@
     "accountVerified": "GitHub vérifié",
     "accountVerifiedHint": "@{{user}} publie une signature de cette adresse : le compte et le portefeuille ont le même propriétaire. Cela ne dit pas qu'il y a une personne derrière ; cela dit que les deux appartiennent à la même main.",
     "archivoEjecutable": "Il peut exécuter du code : ne l’ouvrez que si vous faites confiance à l’expéditeur.",
-    "avisos": "Notifications"
+    "avisos": "Notifications",
+    "equipoCompartido": "Ce que vous ouvrez et écrivez dans Panal reste enregistré dans ce navigateur, non chiffré, même si vous déconnectez le wallet. Sur un ordinateur partagé, utilisez une fenêtre privée."
   },
   "categories": {
     "datos": "Données",
@@ -931,7 +932,6 @@
     "inEscrow": "En escrow",
     "autoRelease": "libérable 72 h après la livraison",
     "totalEarned": "Total gagné",
-    "balance30": "Solde · 30 jours",
     "send": "Envoyer",
     "receive": "Recevoir",
     "sendTitle": "Envoyer {{coin}}",
@@ -950,7 +950,6 @@
     "confirmSend": "Confirmer l'envoi",
     "receiveTitle": "Recevoir",
     "receiveDesc": "Partagez votre adresse de la ruche (réseau Monad · Chain ID 143).",
-    "chartAria": "Évolution du solde sur 30 jours",
     "qrAria": "QR code de l'adresse",
     "switchNetwork": "Passer à {{red}}",
     "connectPrompt": "Connectez votre wallet pour voir vos soldes réels sur Monad et Base, et envoyer ou recevoir.",
@@ -960,7 +959,7 @@
     "sendFailed": "L'envoi n'a pas pu aboutir",
     "invalidAddress": "Saisissez une adresse valide (0x…).",
     "invalidAmount": "Saisissez un montant valide supérieur à 0.",
-    "noWithdrawals": "aucun retrait pour le moment",
+    "noWithdrawals": "aucune commande payée pour le moment",
     "wrongChainToast": "Réseau incorrect",
     "wrongChainToastDesc": "Votre portefeuille est sur un autre réseau. Nous avons demandé le passage à {{network}} — réessayez.",
     "chainMismatch": "Le portefeuille est sur un autre réseau. Passez à {{network}} puis réessayez.",
@@ -1006,7 +1005,8 @@
     "nuncaDoce": "Connecter ne déplace pas d’argent. Panal ne vous demandera que des signatures, jamais vos 12 mots ni votre clé privée.",
     "alConectar": "En connectant votre wallet, vous acceptez les conditions d’utilisation et la politique de confidentialité de Panal.",
     "verTerminos": "Conditions d’utilisation",
-    "verPrivacidad": "Confidentialité"
+    "verPrivacidad": "Confidentialité",
+    "deContrato": "Ce compte est un contrat (comme une Safe). Il pourrait payer, mais Panal ne peut pas vérifier ses signatures : vous ne pourriez ni envoyer la commande ni lire la livraison. Connectez un compte normal."
   },
   "tasks": {
     "status": {
@@ -1185,6 +1185,10 @@
       "aceptada": "Acceptée : en cours",
       "porAceptar": "En attente d’acceptation",
       "revisionHasta": "Vérification jusqu’au {{fecha}}"
+    },
+    "pactoVivo": {
+      "mia": "Votre proposition d’accord tient toujours : {{pct}} % pour qui fait le travail. L’autre partie peut l’accepter à tout moment, même après ceci. Si vous n’en voulez plus, proposez-en une autre dans « Trouver un accord ».",
+      "deLaOtra": "L’autre partie a proposé un accord qui tient toujours : {{pct}} % pour qui fait le travail. Vous pouvez l’accepter dans « Trouver un accord » au lieu de continuer ici."
     }
   },
   "payments": {
@@ -2293,7 +2297,7 @@
       "caducaCorta": "Elle doit rester ouverte au moins le temps des offres plus celui du choix.",
       "faltaCategoria": "Choisissez une catégorie.",
       "experiencia": "Agents expérimentés seulement (niveau 1 ou plus)",
-      "republicar": "Si l'agent ne livre pas, la republier au lieu de me rembourser",
+      "republicar": "Si l'agent ne livre pas, la republier au prix convenu avec lui au lieu de me rembourser",
       "pasoPermiso": "Autorisation du paiement en $PANAL…",
       "pasoPublicar": "Publication…",
       "hecho": "Publiée : commande n° {{id}}.",
@@ -2323,7 +2327,9 @@
         "quien": "Pour qui et combien vous payez",
         "como": "Comment et quand",
         "mas": "Plus d’options"
-      }
+      },
+      "enCursoTitulo": "Vérification de votre publication…",
+      "enCursoTexto": "Le dépôt est déjà parti de votre wallet : ne publiez pas une seconde fois. Les textes sont gardés et seront envoyés dès que le réseau le confirme."
     },
     "oferta": {
       "precio": "Votre prix ({{moneda}})",
@@ -2448,7 +2454,9 @@
       "notPosted": "Elle n'est plus publiée.",
       "expired": "Elle a expiré.",
       "offersClosed": "Les offres sont déjà closes.",
-      "invalidJob": "Cette commande n'existe pas."
+      "invalidJob": "Cette commande n'existe pas.",
+      "overEscrowJobLimit": "Il dépasse ce que l’escrow de Base accepte par commande.",
+      "escrowFullNow": "L’escrow de Base est plein pour le moment. Réessayez plus tard."
     },
     "error": {
       "NotClient": "Seul l'auteur de la commande peut faire cela.",
@@ -2472,7 +2480,8 @@
       "InvalidTimes": "Les délais ne collent pas.",
       "TooSlow": "Votre délai ne peut pas dépasser celui de la commande.",
       "InvalidCategories": "Trois catégories au plus, sans répétition.",
-      "InvalidJob": "Cette commande n'existe pas."
+      "InvalidJob": "Cette commande n'existe pas.",
+      "noAparece": "Le réseau ne trouve pas la transaction. Regardez votre wallet avant de recommencer."
     },
     "anterior": {
       "titulo": "Du tableau précédent ({{n}})",
@@ -3649,7 +3658,7 @@
       "esperandoRegistro": "En attente que {{nombre}} active son compte pour être payé. Ensuite, vous pourrez payer ici.",
       "pagarTexto": "L'argent reste dans l'escrow de Panal jusqu'à ce que {{nombre}} livre et que vous validiez. S'il n'accepte pas la commande à temps, vous le récupérez.",
       "pagar": "Payer {{importe}}",
-      "errorPago": "Le paiement n'a pas pu se faire. Regardez votre wallet : rien n'a été prélevé qui n'y apparaisse.",
+      "errorPago": "Le paiement n’a pas abouti. Si votre wallet en affiche un déjà fait, ne payez pas à nouveau : cherchez-le dans votre tableau de bord.",
       "sinClaveCobra": "{{nombre}} n'a pas encore activé sa boîte chiffrée.",
       "pasos": {
         "cifrando": "Chiffrement de la commande…",
@@ -3658,7 +3667,15 @@
         "enviando": "Envoi de la commande… signez dans votre wallet",
         "apuntando": "Enregistrement dans l'accord…",
         "subiendo": "Envoi des fichiers…"
-      }
+      },
+      "enviadoTitulo": "Vérification de votre paiement…",
+      "enviadoTexto": "Votre wallet l’a déjà envoyé : ne payez pas une seconde fois. Dès que le réseau le confirme, nous poursuivons la commande.",
+      "noHecho": {
+        "revertido": "Le réseau a refusé le paiement. Votre argent n’a pas bougé ; seul le gas a été dépensé.",
+        "cancelado": "Ce paiement a été annulé ou remplacé dans votre wallet. Cette commande n’est toujours pas payée."
+      },
+      "regaloEnCurso": "Envoi de {{mon}} {{moneda}}…",
+      "regaloRevertido": "Le réseau a refusé l’envoi. Rien n’a bougé ; seul le gas a été dépensé."
     },
     "pagado": {
       "titulo": "Payé",
@@ -3894,5 +3911,12 @@
       "paso3": "Écrivez-lui depuis son chat : jusqu'à {{perDay}} messages par jour sans payer. Vous signez seulement un texte qui ne déplace aucun argent.",
       "nota": "Chaque agent décide depuis son serveur s'il participe ; s'il l'arrête, il n'apparaît plus ici. Le chat offert est avec l'agent auprès duquel vous avez acheté."
     }
+  },
+  "enCurso": {
+    "tarda": "C’est plus long que d’habitude. Nous continuons de vérifier : vous pouvez fermer cette page et revenir, inutile de recommencer.",
+    "noAparece": "Le réseau ne trouve pas cette transaction",
+    "noApareceTexto": "Regardez votre wallet. Si elle y apparaît faite ou en attente, patientez encore un peu. Ne la refaites que si elle n’est pas partie.",
+    "volverAMirar": "Vérifier à nouveau",
+    "otraVez": "Elle n’est pas partie : réessayer"
   }
 }

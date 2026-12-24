@@ -97,6 +97,9 @@ const TAREAS: Record<string, Task> = {
 };
 const ABIERTA: Record<string, bigint> = { '1': ahora - 86_400n, '2': ahora - 8n * 86_400n, '3': 0n, '10': ahora - 3_600n };
 
+/** true = la lista de jueces no se puede leer ahora. */
+let sinMultisig = false;
+
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = '') => {
   console.log(`${ok ? '✅' : '❌'} ${nombre}${detalle ? ` — ${detalle}` : ''}`);
@@ -122,7 +125,10 @@ async function main() {
       return t;
     },
     fetchDisputedAt: async (taskId) => ABIERTA[taskId.toString()] ?? 0n,
-    fetchArbitros: async () => [juez.address, juez2.address],
+    fetchArbitros: async () => {
+      if (sinMultisig) throw new Error('el nodo no contesta');
+      return [juez.address, juez2.address];
+    },
     tablon: PANAL_TABLON,
     fetchJob: async (jobId) => {
       const j = ENCARGOS[jobId.toString()];
@@ -220,6 +226,15 @@ async function main() {
   check('el juez sin clave también puede, si cifra para los que la tienen y para él', (await aportar(juez2, 1n, sobre([...todos, juez2], 'Y yo pido la entrega.'))).status === 200);
   check('pero no en una tarea que no está en disputa', (await aportar(juez, 3n, sobre(todos, 'sin disputa'))).status === 403);
 
+  console.log('\n─── sin saber quiénes son los jueces, no entra nada ───');
+  {
+    sinMultisig = true;
+    const r = await aportar(cliente, 1n, sobre([cliente, persona], 'que el juez no pueda leerla'));
+    check('503 y se reintenta: una pieza cerrada no se puede ampliar después', r.status === 503, String(r.status));
+    sinMultisig = false;
+    check('con la lista otra vez, dice quién falta', (await aportar(cliente, 1n, sobre([cliente, persona], 'que el juez no pueda leerla'))).status === 409);
+  }
+
   console.log('\n─── los archivos ───');
   const captura = new TextEncoder().encode('captura del mensaje donde pidió el francés');
   const subir = async (quien: typeof cliente, id: bigint) =>
@@ -268,9 +283,12 @@ async function main() {
 
   console.log('\n─── una disputa del tablón con reglas ───');
   // Su cliente en el escrow es PanalTablon; el de verdad lo dice el encargo.
+  /** El buzón limita por conexión, y aquí van muchas seguidas. */
+  let conexion = 0;
+  const otraIp = () => ({ 'x-forwarded-for': `198.51.100.${++conexion % 250}` });
   const conJob = (job?: string) => (job === undefined ? '' : `?job=${job}`);
   const leerT = async (quien: typeof cliente, job?: string) =>
-    fetch(`${base}/pruebas/10${conJob(job)}`, { headers: cabeceras(await cred(quien, 10n)) });
+    fetch(`${base}/pruebas/10${conJob(job)}`, { headers: { ...otraIp(), ...cabeceras(await cred(quien, 10n)) } });
   const aportarT = async (quien: typeof cliente, enClaro: string, job?: string) => {
     const texto = sobre(todos, enClaro);
     const fecha = new Date().toISOString();
@@ -289,7 +307,9 @@ async function main() {
   check('el cliente de otro encargo no lee este', (await leerT(intruso, '5')).status === 403);
   check('el cliente aporta el motivo', (await aportarT(cliente, 'No entregó lo que pedí en el tablón.', '4')).status === 200);
   check('sin decir el encargo, no', (await aportarT(cliente, 'otra', undefined)).status === 403);
-  check('quien lo cogió aporta sin más: ya es el trabajador del escrow', (await aportarT(persona, 'Sí lo entregué.')).status === 200);
+  // Sin el encargo, el buzón no sabe quién es el cliente y no podría exigir que la pieza vaya cifrada para él.
+  check('quien lo cogió tampoco aporta sin decir el encargo', (await aportarT(persona, 'Sí lo entregué.')).status === 409);
+  check('diciéndolo, sí', (await aportarT(persona, 'Sí lo entregué.', '4')).status === 200);
   check('el juez lee sin decir el encargo', (await leerT(juez)).status === 200);
   const delTablon = (await (await leerT(juez)).json()) as { piezas: Pieza[] };
   check('dos piezas, una de cada parte', delTablon.piezas.map((p) => p.de).join(',') === 'cliente,trabajador');
@@ -306,19 +326,40 @@ async function main() {
     n: 'bm9uY2U',
     k: 'Y2xhdmU',
   };
-  const darAcceso = async (quien: typeof cliente, job?: string) => {
+  const darAcceso = async (quien: typeof cliente, job?: string, accesos: unknown[] = [acceso]) => {
     const expira = Math.floor(Date.now() / 1000) + 300;
     const signature = await quien.signMessage({ message: accesoSignMessage(10n, expira) });
     return fetch(`${base}/access/10${conJob(job)}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ accesos: [acceso], address: quien.address, signature, expira }),
+      headers: { ...otraIp(), 'content-type': 'application/json' },
+      body: JSON.stringify({ accesos, address: quien.address, signature, expira }),
     });
   };
   check('el cliente del encargo da acceso a un juez', (await darAcceso(cliente, '4')).status === 200);
   check('sin decir el encargo, no puede', (await darAcceso(cliente)).status === 403);
   const accesosDelJuez = (await (await leerT(juez)).json()) as { accesos: { a: string }[] };
   check('y el juez lo ve en su expediente', accesosDelJuez.accesos.some((x) => x.a === juez.address.toLowerCase()));
+
+  console.log('\n─── cada parte con sus accesos ───');
+  {
+    const delCliente = accesosDelJuez.accesos.length;
+    // La otra parte da uno al mismo juez para lo mismo, con otra clave dentro.
+    check('la otra parte también da el suyo', (await darAcceso(persona, '4', [{ ...acceso, k: 'b3RyYQ' }])).status === 200);
+    const van = ((await (await leerT(juez)).json()) as { accesos: { a: string; k: string; de?: string }[] }).accesos;
+    check('y no pisa el del cliente: el juez recibe los dos', van.length === delCliente + 1 && van.some((x) => x.k === acceso.k) && van.some((x) => x.k === 'b3RyYQ'), JSON.stringify(van.map((x) => x.k)));
+    check('cada uno con quién lo dio', van.some((x) => x.de === cliente.address.toLowerCase()) && van.some((x) => x.de === persona.address.toLowerCase()));
+    check('darlo otra vez cambia solo el propio', (await darAcceso(persona, '4', [{ ...acceso, k: 'bnVldmE' }])).status === 200);
+    const luego = ((await (await leerT(juez)).json()) as { accesos: { k: string }[] }).accesos;
+    check('  sin dejar dos suyos', luego.length === van.length && luego.some((x) => x.k === acceso.k) && !luego.some((x) => x.k === 'b3RyYQ'));
+    // Llenar el sitio: una parte gasta el suyo y la otra sigue pudiendo.
+    let ultimo = 200;
+    for (let i = 0; i < 6 && ultimo === 200; i++) {
+      const lote = Array.from({ length: 40 }, (_, j) => ({ ...acceso, o: `0x${(i * 40 + j + 1).toString(16).padStart(64, '0')}` }));
+      ultimo = (await darAcceso(persona, '4', lote)).status;
+    }
+    check('una parte no pasa de su cupo (409)', ultimo === 409, String(ultimo));
+    check('y la otra sigue teniendo el suyo', (await darAcceso(cliente, '4', [{ ...acceso, o: `0x${'cd'.repeat(32)}` }])).status === 200);
+  }
 
   console.log('\n─── v2: un juez también da acceso, en disputa ───');
   const darAccesoEn = async (quien: typeof cliente, id: bigint, para: string) => {

@@ -51,6 +51,7 @@ export {
   idDeBase,
   esDeBase,
   falloDeTopes,
+  motivoDelEscrow,
   panalEscrowBaseTopesAbi,
 } from './base.js';
 export type { DireccionesBase } from './base.js';
@@ -150,6 +151,8 @@ export {
   verifyFileBytes,
 } from './files.js';
 export type { AttachedFile, DeliveredFile, DownloadOptions, HashedFile } from './files.js';
+export { leerFirmantes, noHayMasFirmantes } from './firmantes.js';
+export { TransaccionSinConfirmar, conEnvioSeguro, esperarRecibo, sinConfirmar } from './enviar.js';
 
 // Los archivos grandes (más de 25 MB): cifrados por trozos en el dispositivo y
 // subidos por partes, a R2 con URLs que firma el buzón (hasta 300 MB) o directo

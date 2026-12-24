@@ -37,6 +37,9 @@ const CLOSED_TASK_ID = 9n; // simulada como Completed: no acepta brief
 const RESULT_TEXT = '# Resumen ejecutivo\n\n12 puntos clave, 3 riesgos y próximos pasos.\n';
 const BRIEF_TEXT = 'Resume el whitepaper de Monad en 10 bullets, en español.';
 
+/** Con el resultado guardado y otra huella en la cadena. */
+const UNANCHORED_TASK_ID = 77n;
+
 function fakeTask(clientAddr: Address, status: TaskStatus = TaskStatus.Delivered): Task {
   return {
     client: clientAddr,
@@ -119,6 +122,11 @@ async function main(): Promise<void> {
     r1.headers.get('access-control-allow-origin') === 'https://panal.lat',
     `acao=${r1.headers.get('access-control-allow-origin')}`,
   );
+
+  // 1b. Guardado pero sin anclar (o anclado otro): todavía no es la entrega.
+  store.saveResult(UNANCHORED_TASK_ID, 'hecho, pero aún no entregado en la cadena');
+  const r1b = await get(UNANCHORED_TASK_ID, client.address, await client.signMessage({ message: resultSignMessage(UNANCHORED_TASK_ID) }));
+  check('404 lo que no está anclado no se enseña', r1b.status === 404, `status=${r1b.status}`);
 
   // 2. Otra wallet firma bien el mensaje, pero no es el cliente → 403.
   const sig2 = await intruder.signMessage({ message: resultSignMessage(TASK_ID) });

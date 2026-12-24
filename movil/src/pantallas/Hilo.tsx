@@ -80,7 +80,8 @@ export default function Hilo(): React.ReactElement {
    */
   /** La red en que se contrata, si el agente está en las dos y se elige otra. */
   const [cadenaElegida, setCadenaElegida] = useState<number | undefined>(undefined);
-  const { data: datos, isPending: cargandoFicha } = useAgente(agente, cadenaElegida);
+  const { data: datos, isPending: cargandoFicha, isError } = useAgente(agente, cadenaElegida);
+  const fichaIlegible = isError && !datos;
   // El logo sale del catálogo, que ya está en caché: el mismo que en la bandeja.
   const { agents } = usePanalAgents();
   const logo = useMemo(() => {
@@ -549,7 +550,7 @@ export default function Hilo(): React.ReactElement {
           <input
             value={borrador}
             onChange={(ev) => setBorrador(ev.target.value)}
-            placeholder={cargandoFicha ? '…' : datos?.cobro ? T.hilo.escribeHueco : T.hilo.sinCobroHueco}
+            placeholder={cargandoFicha || fichaIlegible ? '…' : datos?.cobro ? T.hilo.escribeHueco : T.hilo.sinCobroHueco}
             disabled={!datos?.cobro || ocupado || enVuelo !== null}
             className="campo seleccionable h-11 min-w-0 grow !rounded-full px-4 text-[14.5px] text-ink disabled:opacity-60"
           />
@@ -599,7 +600,9 @@ export default function Hilo(): React.ReactElement {
                   monto(cobro.amount, cobro.decimales),
                   cobro.simbolo,
                 )
-              : T.hilo.sinCobroPie}
+              : fichaIlegible
+                ? T.comun.fichaIlegible
+                : T.hilo.sinCobroPie}
         </p>
       </div>
 

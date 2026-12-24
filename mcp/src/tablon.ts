@@ -21,6 +21,8 @@
  */
 
 import { BaseError, ContractFunctionRevertedError, formatUnits, keccak256, parseUnits, toBytes, type Address } from 'viem';
+import type { Sellados } from './sellados.js';
+import { avisoSinConfirmar, pudoPagar } from './sin-confirmar.js';
 import {
   CATEGORIAS_TABLON,
   EstadoTablon,
@@ -73,6 +75,8 @@ export interface DepsTablon {
   /** ¿Cabe este gasto en el presupuesto de su moneda? El motivo, o null. */
   revisarPresupuesto: (moneda: Address, importe: bigint, simbolo: string) => string | null;
   registrarGasto: (moneda: Address, importe: bigint) => void;
+  /** Las copias cifradas de lo que se paga, para poder volver a mandarlo (sellados.ts). */
+  sellados: Sellados;
   simbolo: (moneda: Address) => string;
   usd: (importe: bigint, moneda: Address) => string;
   refrescarPrecios: () => Promise<void>;
@@ -140,7 +144,7 @@ const RECHAZOS: Record<string, string> = {
  * nombre y en claro: la primera línea de viem solo dice «reverted», y el
  * motivo —que es lo que permite decidir qué hacer— venía debajo.
  */
-export function fallo(err: unknown): string {
+function falloDelContrato(err: unknown): string {
   let nombre: string | undefined;
   let primero: unknown;
   if (err instanceof BaseError) {
@@ -159,6 +163,7 @@ export function fallo(err: unknown): string {
   if (nombre) return `${RECHAZOS[nombre] ?? 'the contract rejected it'} (${nombre})`;
   return corto(err);
 }
+export { falloDelContrato as fallo };
 const texto = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
 /** «3 h» o «2 d». */
@@ -297,13 +302,8 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
    */
   const confidenciales = new Set<string>();
 
-  /**
-   * Lo publicado como confidencial, tal como se subió: para reintentar si los
-   * textos o los archivos no llegaron. No se puede volver a componer —el
-   * cifrado es aleatorio— y por eso se guarda. En memoria: tras reiniciar, un
-   * reintento ya no es posible y el encargo se retira y se vuelve a publicar.
-   */
-  const publicadosCifrados = new Map<string, { anuncio: string; encargo: string; archivos: ArchivoParaSubir[] }>();
+  /** El motivo de un fallo; si la transacción pudo salir, que no se repita. */
+  const fallo = (err: unknown): string => avisoSinConfirmar(err, d.explorer) ?? falloDelContrato(err);
 
   /**
    * Da acceso a quien decide la disputa de un encargo del tablón, y lo dice en
@@ -779,12 +779,14 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
         if (args.retry_job_id !== undefined) {
           if (reintento === null) return 'retry_job_id must be a board job number.';
           // Uno confidencial no se puede volver a componer —el cifrado es
-          // aleatorio—: se reenvía la copia que se guardó al publicarlo.
-          const guardado = publicadosCifrados.get(reintento.toString());
-          if (guardado) {
+          // aleatorio—: se reenvía la copia que se guardó antes de pagarlo, que
+          // se encuentra por el hash que ancló la cadena.
+          const publicado = await panal.getBoardJob(reintento).catch(() => null);
+          const guardado = publicado ? d.sellados.leerAnclado(publicado.taskHash) : null;
+          if (guardado?.anuncio !== undefined) {
             try {
-              await panal.publishBoardJobTexts(reintento, { anuncio: guardado.anuncio, encargo: guardado.encargo });
-              await panal.publishBoardJobFiles(reintento, guardado.archivos);
+              await panal.publishBoardJobTexts(reintento, { anuncio: guardado.anuncio, encargo: guardado.brief });
+              await panal.publishBoardJobFiles(reintento, guardado.archivos.map((a) => ({ name: a.file.name, bytes: a.bytes, ...(a.file.mime ? { mime: a.file.mime } : {}) })));
               return `Texts${guardado.archivos.length ? ' and files' : ''} of confidential board job #${reintento} are in the mailbox now. Nothing was charged.`;
             } catch (err) {
               return `The mailbox still did not take them: ${fallo(err)}. Nothing was charged. Try again in a while.`;
@@ -849,9 +851,13 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
           return `Not posted, nothing was spent: the board's mailbox does not answer (${fallo(err)}), and a job without its texts could not be read by anyone. Try again later.`;
         }
 
+        if (p.confidencial) {
+          p.antesDePagar = ({ encargo: brief, archivos, taskHash }) => {
+            d.sellados.guardar(taskHash, { anuncio, brief, archivos: archivos.map((a) => ({ file: attachmentFrom(a.name, a.bytes, a.mime), bytes: a.bytes })) });
+          };
+        }
         try {
           const r = await panal.postBoardJob(p);
-          if (p.confidencial) publicadosCifrados.set(r.jobId.toString(), { anuncio, encargo: r.encargo, archivos: r.archivos });
           d.registrarGasto(moneda, cuanto);
           d.log(`publicado en el tablón #${r.jobId} por ${formatUnits(cuanto, decimalesDeMoneda(moneda))} ${simbolo}`);
           return [
@@ -870,6 +876,14 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
             .filter(Boolean)
             .join('\n');
         } catch (err) {
+          if (pudoPagar(err)) {
+            // Cuenta como gastado aunque no se sepa: lo contrario deja repetirlo.
+            d.registrarGasto(moneda, cuanto);
+            return (
+              `${fallo(err)}\nIt already counts against today's budget. If it did go through, panal_board_mine lists it: then call this ` +
+              `again with retry_job_id and the same advert, brief and files, which only sends its texts. If it never appears, it was not paid.`
+            );
+          }
           return `Could not post: ${fallo(err)}`;
         }
       },
@@ -935,6 +949,7 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
             .filter(Boolean)
             .join('\n');
         } catch (err) {
+          if (diferencia > 0n && pudoPagar(err)) d.registrarGasto(j.moneda, diferencia);
           return `Could not choose: ${fallo(err)}`;
         }
       },
@@ -1493,8 +1508,8 @@ export function juntarTablones(monad: Juego, base: Juego | null, principal: 'mon
         description: `${h.description} Shows Monad and Base.`,
         handler: async (args) => {
           const [enBase, enMonad] = await Promise.all([
-            b.handler(args).catch((err) => `Could not read it: ${fallo(err)}`),
-            h.handler(args).catch((err) => `Could not read it: ${fallo(err)}`),
+            b.handler(args).catch((err) => `Could not read it: ${falloDelContrato(err)}`),
+            h.handler(args).catch((err) => `Could not read it: ${falloDelContrato(err)}`),
           ]);
           const partes = [etiquetar('Monad', enMonad), etiquetar('Base', enBase)];
           return (principal === 'monad' ? partes : partes.reverse()).join('\n\n');
@@ -1521,8 +1536,8 @@ export function juntarTablones(monad: Juego, base: Juego | null, principal: 'mon
           if (c === 'monad') return h.handler(args);
           if (conCadena.porDefecto === 'la principal') return (principal === 'base' ? b : h).handler(args);
           // En las dos, una detrás de otra: cada una firma en su cadena.
-          const enMonad = await h.handler(args).catch((err) => `Could not set them: ${fallo(err)}`);
-          const enBase = await b.handler(args).catch((err) => `Could not set them: ${fallo(err)}`);
+          const enMonad = await h.handler(args).catch((err) => `Could not set them: ${falloDelContrato(err)}`);
+          const enBase = await b.handler(args).catch((err) => `Could not set them: ${falloDelContrato(err)}`);
           const partes = [etiquetar('Monad', enMonad), etiquetar('Base', enBase)];
           return (principal === 'monad' ? partes : partes.reverse()).join('\n\n');
         },

@@ -21,7 +21,7 @@ import HireDialog from '@/components/HireDialog';
 import { extractBotUrl } from '@/lib/botEndpoint';
 import { useTopAgents } from '@/hooks/useTopAgents';
 import { isOnchainAgent, marcaDe } from '@/hooks/usePanalAgents';
-import { PANAL_REGISTRY_V3_ADDRESS, publicClient } from '@/contracts/config';
+import { activeChain, clienteDe, registroDe } from '@/contracts/config';
 import { panalRegistryV2Abi } from '@/contracts/abis';
 
 export default function Chat() {
@@ -51,10 +51,13 @@ export default function Chat() {
   useEffect(() => {
     if (!agent || !isOnchainAgent(agent)) return;
     let vigente = true;
+    // El registro de SU cadena: uno dado de alta solo en Base no está en el de
+    // Monad, y el chat decía que no publica dónde recibir.
+    const cadena = agent.cadena ?? activeChain.id;
     void (async () => {
       try {
-        const meta = (await publicClient.readContract({
-          address: PANAL_REGISTRY_V3_ADDRESS,
+        const meta = (await clienteDe(cadena).readContract({
+          address: registroDe(cadena),
           abi: panalRegistryV2Abi,
           functionName: 'getAgent',
           args: [agent.workerAddress],

@@ -71,8 +71,13 @@ const CLAVE = 'panal:llavero:v1';
  * Ver `prepararLlavero` y `lib/secureKey.ts`.
  */
 const CLAVE_CHIP = 'panal:llavero:v2';
-/** Donde se aparta uno que el chip no supo descifrar: no se pisa nunca. */
+/**
+ * Donde se aparta uno que el chip no supo descifrar. NUNCA se pisa: si ya hay
+ * uno, el siguiente va a `…:2`, `…:3`. Ver `apartarLlavero`.
+ */
 const CLAVE_ILEGIBLE = 'panal:llavero:v2:ilegible';
+/** Cuántos se miran. Pasar de uno ya sería raro; de diez, un teléfono roto. */
+const MAX_APARTADOS = 10;
 
 /** 310.000 es lo que recomienda OWASP para PBKDF2-SHA256. */
 const VUELTAS = 310_000;
@@ -176,6 +181,61 @@ let enMemoria: string | null = null;
 let cola: Promise<void> = Promise.resolve();
 
 /**
+ * Por qué hay un llavero en el teléfono y no se puede abrir ahora:
+ *   - `sin-clave`: el almacén de claves ya no tiene la que lo cifró. No va a
+ *     volver: queda recuperar las wallets con sus doce palabras.
+ *   - `fallo`: el chip falló esta vez (está ocupado, arrancando…). Puede ir bien
+ *     en el siguiente intento, y el llavero sigue entero en su sitio.
+ * `null`: se abrió, o no había ninguno.
+ */
+export type Cierre = 'sin-clave' | 'fallo';
+let cierre: Cierre | null = null;
+
+/** Si hay un llavero que esta vez no se pudo sacar del chip, y por qué. */
+export function llaveroCerrado(): Cierre | null {
+  return cierre;
+}
+
+/** Lo que se espera entre un intento de abrirlo y el siguiente. */
+const PAUSAS_MS = [250, 900];
+
+const dormir = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** `SecureKey.java` lo dice con este código cuando la clave no existe: reintentar no sirve. */
+function esSinClave(err: unknown): boolean {
+  return (err as { code?: unknown } | null)?.code === 'SIN_CLAVE';
+}
+
+/** Un sobre del chip, con reintentos: un fallo pasajero no es un llavero perdido. */
+async function sacarDelChip(c: CapaSegura, sobre: string, pausas: readonly number[]): Promise<{ texto: string } | { cierre: Cierre }> {
+  let contenido: Sobre;
+  try {
+    contenido = JSON.parse(sobre) as Sobre;
+  } catch {
+    return { cierre: 'sin-clave' };
+  }
+  for (let intento = 0; ; intento++) {
+    try {
+      return { texto: await c.descifrar(contenido) };
+    } catch (err) {
+      if (esSinClave(err)) return { cierre: 'sin-clave' };
+      if (intento >= pausas.length) return { cierre: 'fallo' };
+      await dormir(pausas[intento]!);
+    }
+  }
+}
+
+/** Las claves del disco con un llavero apartado, de la primera a la última. */
+function clavesApartadas(): string[] {
+  const claves: string[] = [];
+  for (let n = 1; n <= MAX_APARTADOS; n++) {
+    const clave = n === 1 ? CLAVE_ILEGIBLE : `${CLAVE_ILEGIBLE}:${n}`;
+    if (localStorage.getItem(clave) !== null) claves.push(clave);
+  }
+  return claves;
+}
+
+/**
  * Prepara el llavero antes de pintar nada. Va en `main.tsx`.
  *
  * Con chip: si ya está la versión del chip, se descifra; si solo está la de
@@ -183,38 +243,64 @@ let cola: Promise<void> = Promise.resolve();
  * solo entonces se quita la de antes—. Un fallo en cualquier paso deja las
  * cosas como estaban: nada de lo guardado se pierde por intentarlo.
  *
- * `capaParaPruebas` es para las pruebas en Node, donde no hay chip.
+ * Si el chip no abre el que hay, se reintenta, y si sigue sin poder el llavero
+ * SE QUEDA DONDE ESTÁ y se dice en pantalla (`llaveroCerrado`). Antes se
+ * apartaba al primer fallo y la app seguía como recién instalada: quien no
+ * apuntó sus palabras creía haber perdido la wallet, y el chip funcionaba un
+ * momento después. Los que se apartaron así se vuelven a probar en cada
+ * arranque.
+ *
+ * `capaParaPruebas` y `pausas` son para las pruebas en Node, donde no hay chip.
  */
-export async function prepararLlavero(capaParaPruebas?: CapaSegura | null): Promise<void> {
+export async function prepararLlavero(capaParaPruebas?: CapaSegura | null, pausas: readonly number[] = PAUSAS_MS): Promise<void> {
   const c = capaParaPruebas === undefined ? capaDelChip() : capaParaPruebas;
   capa = null;
   enMemoria = null;
-  if (!c) return;
+  cierre = null;
+  recuperables = [];
 
   const sobre = localStorage.getItem(CLAVE_CHIP);
+  if (!c) {
+    // Hay un llavero del chip y esta vez no hay chip con el que abrirlo: no es
+    // un teléfono recién estrenado, y uno nuevo escrito aquí lo taparía el de
+    // siempre en el siguiente arranque.
+    if (sobre) cierre = 'fallo';
+    return;
+  }
+
   if (sobre) {
-    try {
-      enMemoria = await c.descifrar(JSON.parse(sobre) as Sobre);
+    const r = await sacarDelChip(c, sobre, pausas);
+    if ('texto' in r) {
+      enMemoria = r.texto;
       capa = c;
-    } catch {
-      // El chip ya no sabe abrirlo: no se borra ni se pisa, se aparta, y se
-      // sigue como si no hubiera llavero. Las doce palabras siguen sirviendo.
-      localStorage.setItem(CLAVE_ILEGIBLE, sobre);
-      localStorage.removeItem(CLAVE_CHIP);
-      capa = c;
+    } else {
+      cierre = r.cierre;
     }
     return;
   }
 
   const antes = localStorage.getItem(CLAVE);
-  try {
-    if (antes) {
-      const nuevo = await c.cifrar(antes);
-      if ((await c.descifrar(nuevo)) !== antes) throw new Error('el chip no lo devuelve igual');
-      localStorage.setItem(CLAVE_CHIP, JSON.stringify(nuevo));
-      localStorage.removeItem(CLAVE);
-      enMemoria = antes;
+  if (!antes) {
+    // Sin llavero, pero con uno apartado en otro arranque: si ahora abre, es el
+    // de esta persona y vuelve a su sitio.
+    for (const clave of clavesApartadas()) {
+      const apartado = localStorage.getItem(clave)!;
+      const r = await sacarDelChip(c, apartado, pausas);
+      if (!('texto' in r)) continue;
+      localStorage.setItem(CLAVE_CHIP, apartado);
+      localStorage.removeItem(clave);
+      enMemoria = r.texto;
+      break;
     }
+    capa = c;
+    return;
+  }
+  try {
+    const nuevo = await c.cifrar(antes);
+    if ((await c.descifrar(nuevo)) !== antes) throw new Error('el chip no lo devuelve igual');
+    localStorage.setItem(CLAVE_CHIP, JSON.stringify(nuevo));
+    localStorage.removeItem(CLAVE);
+    enMemoria = antes;
     capa = c;
   } catch {
     // Sin chip esta vez: el llavero de antes sigue donde estaba y se usa.
@@ -222,13 +308,106 @@ export async function prepararLlavero(capaParaPruebas?: CapaSegura | null): Prom
   }
 }
 
+/**
+ * Aparta el llavero que no se puede abrir, para empezar uno nuevo. Solo lo
+ * decide la persona, desde la pantalla que lo explica. Va a un sitio libre: lo
+ * que ya estaba apartado se queda.
+ */
+export function apartarLlavero(capaParaPruebas?: CapaSegura | null): void {
+  const sobre = localStorage.getItem(CLAVE_CHIP);
+  if (!cierre || !sobre) return;
+  let clave = CLAVE_ILEGIBLE;
+  for (let n = 2; localStorage.getItem(clave) !== null; n++) clave = `${CLAVE_ILEGIBLE}:${n}`;
+  localStorage.setItem(clave, sobre);
+  localStorage.removeItem(CLAVE_CHIP);
+  // El PIN guardado con la huella era el de ese llavero, y los fallos también:
+  // siguen contando para él (ver `recuperarApartado`).
+  localStorage.removeItem(CLAVE_HUELLA);
+  const fallos = leerFallos();
+  if (fallos.n > leerFallos(CLAVE_FALLOS_APARTADO).n) guardarFallos(fallos, CLAVE_FALLOS_APARTADO);
+  guardarFallos(null);
+  capa = capaParaPruebas === undefined ? capaDelChip() : capaParaPruebas;
+  enMemoria = null;
+  cierre = null;
+}
+
+/** Un llavero apartado que ha vuelto a abrirse: sus wallets, sin descifrar nada. */
+export interface Recuperable {
+  clave: string;
+  wallets: { nombre: string; direccion: string }[];
+}
+
+let recuperables: { clave: string; guardado: Guardado }[] = [];
+
+/**
+ * Los llaveros apartados que hoy sí se pueden sacar del chip, con wallets que no
+ * están ya en el de ahora. Se mira al abrir la pantalla del llavero, no al
+ * arrancar: no puede retrasar la app. Para meterlos hace falta su PIN.
+ */
+export async function buscarApartados(capaParaPruebas?: CapaSegura | null): Promise<Recuperable[]> {
+  const c = capaParaPruebas === undefined ? capaDelChip() : capaParaPruebas;
+  if (!c || cierre) return [];
+  const encontrados: typeof recuperables = [];
+  for (const clave of clavesApartadas()) {
+    const r = await sacarDelChip(c, localStorage.getItem(clave) ?? '', []);
+    const guardado = 'texto' in r ? comoLlavero(r.texto) : null;
+    if (guardado) encontrados.push({ clave, guardado });
+  }
+  recuperables = encontrados;
+  const puestas = new Set((leer()?.wallets ?? []).map((w) => w.direccion.toLowerCase()));
+  return encontrados
+    .map(({ clave, guardado }) => ({
+      clave,
+      wallets: guardado.wallets.filter((w) => !puestas.has(w.direccion.toLowerCase())).map(({ nombre, direccion }) => ({ nombre, direccion })),
+    }))
+    .filter((r) => r.wallets.length > 0);
+}
+
+/**
+ * Mete en el llavero de ahora las wallets de uno apartado. `pin` es el PIN de
+ * ENTONCES. `null` si no es ese, o si toca esperar: tiene su propia cuenta de
+ * fallos (`esperaDelApartado`), que el PIN de ahora no borra. Si la compartiera,
+ * quien empezó de nuevo con un PIN suyo podría probar el de otra persona sin
+ * esperas.
+ *
+ * El apartado se borra solo cuando sus wallets ya están guardadas aquí.
+ */
+export async function recuperarApartado(llave: Llave, clave: string, pin: string): Promise<number | null> {
+  const apartado = recuperables.find((r) => r.clave === clave)?.guardado;
+  const g = leer();
+  if (!apartado || !g) throw new Error('No hay nada que recuperar');
+  if ((await esperaDelApartado()) > 0) return null;
+  const deEntonces = await derivar(pin, deBase64(apartado.sal));
+  try {
+    if ((await descifrar(deEntonces, apartado.testigo)) !== TESTIGO) throw new Error('otro PIN');
+  } catch {
+    guardarFallos(fallo(leerFallos(CLAVE_FALLOS_APARTADO).n + 1, await leerReloj()), CLAVE_FALLOS_APARTADO);
+    return null;
+  }
+  const puestas = new Set(g.wallets.map((w) => w.direccion.toLowerCase()));
+  const nuevas: Fila[] = [];
+  for (const w of apartado.wallets) {
+    if (puestas.has(w.direccion.toLowerCase())) continue;
+    nuevas.push({ ...w, semilla: await cifrar(llave, await descifrar(deEntonces, w.semilla)) });
+  }
+  g.wallets.push(...nuevas);
+  await escribir(g);
+  localStorage.removeItem(clave);
+  recuperables = recuperables.filter((r) => r.clave !== clave);
+  guardarFallos(null, CLAVE_FALLOS_APARTADO);
+  return nuevas.length;
+}
+
 function textoGuardado(): string | null {
   return capa ? enMemoria : localStorage.getItem(CLAVE);
 }
 
 function leer(): Guardado | null {
+  return comoLlavero(textoGuardado());
+}
+
+function comoLlavero(texto: string | null): Guardado | null {
   try {
-    const texto = textoGuardado();
     if (!texto) return null;
     const g = JSON.parse(texto) as Guardado;
     // Un llavero de otra versión o a medias es mejor tratarlo como que no
@@ -246,6 +425,8 @@ function leer(): Guardado | null {
  * está en memoria se pierde al cerrar la app. Cambiar un nombre no espera.
  */
 function escribir(g: Guardado): Promise<void> {
+  // Con uno sin abrir en el disco, escribir otro sería taparlo o pisarlo.
+  if (cierre) return Promise.reject(new Error('Hay un llavero que no se ha podido abrir'));
   const texto = JSON.stringify(g);
   // Sin try/catch: si esto falla, la wallet que se acaba de crear NO está
   // guardada, y quien llama tiene que enterarse en vez de creer que sí.
@@ -351,7 +532,7 @@ export function nombrePorDefecto(): string {
 
 /** Estrena el llavero con un PIN. Falla si ya había uno, para no pisarlo. */
 export async function crearLlavero(pin: string): Promise<Llave> {
-  if (leer()) throw new Error('Ya hay un llavero en este teléfono');
+  if (cierre || leer()) throw new Error('Ya hay un llavero en este teléfono');
   const sal = crypto.getRandomValues(new Uint8Array(16));
   const llave = await derivar(pin, sal);
   await escribir({
@@ -388,6 +569,8 @@ export async function crearLlavero(pin: string): Promise<Llave> {
  * espera. Ver `faltaParaProbar`.
  */
 const CLAVE_FALLOS = 'panal:llavero:fallos:v1';
+/** Los del PIN de un llavero apartado, por su cuenta: ver `recuperarApartado`. */
+const CLAVE_FALLOS_APARTADO = 'panal:llavero:fallos:apartado:v1';
 const ESPERAS_MS = [30_000, 60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000, 60 * 60_000];
 const LIBRES = 5;
 
@@ -399,9 +582,9 @@ export interface Fallos {
   desdeArranque?: number;
 }
 
-function leerFallos(): Fallos {
+function leerFallos(clave: string = CLAVE_FALLOS): Fallos {
   try {
-    const f = JSON.parse(localStorage.getItem(CLAVE_FALLOS) ?? 'null') as Partial<Fallos> | null;
+    const f = JSON.parse(localStorage.getItem(clave) ?? 'null') as Partial<Fallos> | null;
     if (!f || !Number.isFinite(f.n) || !Number.isFinite(f.ultimo)) return { n: 0, ultimo: 0 };
     const leido: Fallos = { n: Number(f.n), ultimo: Number(f.ultimo) };
     if (Number.isFinite(f.desdeArranque) && Number(f.desdeArranque) >= 0) leido.desdeArranque = Number(f.desdeArranque);
@@ -418,10 +601,10 @@ function fallo(n: number, r: Reloj): Fallos {
   return f;
 }
 
-function guardarFallos(f: Fallos | null): void {
+function guardarFallos(f: Fallos | null, clave: string = CLAVE_FALLOS): void {
   try {
-    if (f) localStorage.setItem(CLAVE_FALLOS, JSON.stringify(f));
-    else localStorage.removeItem(CLAVE_FALLOS);
+    if (f) localStorage.setItem(clave, JSON.stringify(f));
+    else localStorage.removeItem(clave);
   } catch {
     /* sin disco, la espera dura lo que dure la sesión */
   }
@@ -463,11 +646,20 @@ export function faltaParaProbar(f: Fallos, r: Reloj): { falta: number; corregir?
 }
 
 /** Cuánto falta para poder probar otro PIN, en ms (0: ya se puede). */
-export async function esperaDelPin(): Promise<number> {
-  const f = leerFallos();
+export function esperaDelPin(): Promise<number> {
+  return esperaDe(CLAVE_FALLOS);
+}
+
+/** Lo mismo para el PIN de un llavero apartado. */
+export function esperaDelApartado(): Promise<number> {
+  return esperaDe(CLAVE_FALLOS_APARTADO);
+}
+
+async function esperaDe(clave: string): Promise<number> {
+  const f = leerFallos(clave);
   if (!esperaTrasFallos(f.n)) return 0;
   const { falta, corregir } = faltaParaProbar(f, await leerReloj());
-  if (corregir) guardarFallos(corregir);
+  if (corregir) guardarFallos(corregir, clave);
   return falta;
 }
 
@@ -696,6 +888,8 @@ export function borrar(id: string): void {
  * palabras antes de preguntar.
  */
 export function borrarLlavero(): void {
+  // Uno que el chip no abre no se borra: se aparta, y se vuelve a probar.
+  if (cierre) return apartarLlavero();
   enMemoria = null;
   try {
     localStorage.removeItem(CLAVE);

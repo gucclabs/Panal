@@ -148,5 +148,23 @@ console.log('\nel escrow v2.5: TaskClosed, también en USDC');
   dice('la nota del evento', u[0].lineas.find((l) => l.id === '1000000001')?.rating === 4);
 }
 
+console.log('\nla hoja de cálculo: la cifra exacta, en el formato de cada idioma');
+{
+  const { informeCsv } = await import('../src/lib/recibo.ts');
+  const { cambiarIdioma } = await import('../src/i18n/idiomas.ts');
+  const linea = (id, bruto) => ({ id, ts: AGO(21), cliente: CLI, moneda: 'USDC', bruto, devuelto: 0n, comision: 0n, pagado: bruto, rating: 5, txHash: null, resultHash: null });
+  const cuentas = [{ moneda: 'USDC', bruto: 1_297_000_001n, devuelto: 0n, comision: 0n, neto: 1_297_000_001n, lineas: [linea('12', 12_500_000n), linea('13', 1_284_500_000n), linea('14', 1n)] }];
+  const filas = (cod) => { cambiarIdioma(cod); return informeCsv(cuentas, 'Audit', AUDIT).split('\r\n'); };
+  const en = filas('en');
+  dice('en inglés 12.5 es 12.5 y no 125', en[1].includes('"12.5"'));
+  dice('y 1284.5 no pierde el punto', en[2].includes('"1284.5"'));
+  dice('lo pequeño sale entero, no «<0.0001»', en[3].includes('"0.000001"'));
+  dice('con coma de separador', en[1].startsWith('"12","'));
+  const zh = filas('zh');
+  dice('en chino, igual que en inglés', zh[1].includes('"12.5"') && zh[1].startsWith('"12","'));
+  const es = filas('es');
+  dice('en español, coma decimal y «;»', es[1].includes('"12,5"') && es[2].includes('"1284,5"') && es[1].startsWith('"12";"'));
+}
+
 console.log(`\n${bien} bien, ${mal} mal\n`);
 process.exit(mal ? 1 : 0);

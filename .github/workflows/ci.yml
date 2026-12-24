@@ -152,6 +152,13 @@ jobs:
       - name: Tratos y fichas privadas, igual en el SDK, la web, la app y el bot
         run: pnpm exec tsx scripts/test-tratos.ts
 
+      # Un pago firmado no se repite: con un RPC que contesta «limit exceeded»,
+      # no contesta o tarda, la espera sigue y no se ofrece firmar otro.
+      - name: Los importes se leen igual en los diez idiomas
+        run: pnpm exec tsx scripts/test-importe-escrito.ts
+      - name: Un pago firmado no se repite aunque falle el RPC
+        run: pnpm exec tsx scripts/test-pagos-en-curso.ts
+
       # Los archivos grandes con el SDK de verdad contra el buzon y un S3 de
       # mentira: el mismo hash por trozos en el SDK y el bot, 40 MB que suben
       # cifrados y se abren igual, y un juez con acceso sin bajar el archivo.
@@ -536,6 +543,12 @@ jobs:
       - name: Monad y Base juntos (una ficha por wallet, reputación sumada)
         working-directory: bot
         run: pnpm exec tsx scripts/test-dos-cadenas.ts
+
+      # Un RPC que falla o un servidor que redirige no paran el índice ni
+      # cambian lo que lee: con un RPC y unos servidores de mentira.
+      - name: El índice aguanta un RPC caído y no sigue redirecciones
+        working-directory: bot
+        run: pnpm exec tsx scripts/test-red-del-indice.ts
 
       - name: Vista previa de un agente (la imagen, su huella y sus rutas)
         working-directory: bot

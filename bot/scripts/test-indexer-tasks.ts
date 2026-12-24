@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { IndexStore, claveDeCampana, type IndexedEvent } from '../src/indexer-store.js';
 import { createIndexServer } from '../src/indexer-http.js';
-import { TABLON_EVENTS } from '../src/indexer.js';
+import { TABLON_EVENTS, siNadieDecide } from '../src/indexer.js';
 import { toEventSelector } from 'viem';
 // El ABI generado del contrato, el mismo que usa el SDK: sin dependencias, se
 // importa tal cual aunque el bot sea otro paquete.
@@ -260,8 +260,8 @@ rmSync(dir, { recursive: true, force: true });
   console.log('\n── Cerrar, volver a publicar, retirar, caducar ──');
   st.append([
     delTablon('JobPosted', { jobId: '3', client: CLIENTE, category: 2, currency: NATIVO, amount: DIEZ, mode: 0, campaignId: `0x${'0'.repeat(64)}` }),
-    ev('TaskCreated', { taskId: '53', client: TABLON, worker: AGENTE, amount: DIEZ, currency: NATIVO }),
-    delTablon('JobAssigned', { jobId: '3', agent: AGENTE, escrowTaskId: '53', price: DIEZ, byClient: false }),
+    ev('TaskCreated', { taskId: '53', client: TABLON, worker: AGENTE, amount: OCHO, currency: NATIVO }),
+    delTablon('JobAssigned', { jobId: '3', agent: AGENTE, escrowTaskId: '53', price: OCHO, byClient: false }),
     ev('TaskCancelled', { taskId: '53' }),
     delTablon('JobSettled', { jobId: '3', refundToClient: '0', penalized: true }),
     delTablon('JobRelisted', { jobId: '3' }),
@@ -270,9 +270,10 @@ rmSync(dir, { recursive: true, force: true });
   check('sin entrega y con republicar: otra vez publicado y sin agente', j.state === 'posted' && j.relisted === 1 && j.agent === undefined);
   check(
     'y sin nada de la ronda anterior: ni sanción, ni devolución, ni fecha de asignación',
-    j.penalized === undefined && j.refund === undefined && j.assignedTs === undefined && j.amount === j.budget,
+    j.penalized === undefined && j.refund === undefined && j.assignedTs === undefined,
     JSON.stringify(j),
   );
+  check('y paga lo que el contrato volvió a publicar: el precio al que se cogió', j.amount === OCHO && j.budget === DIEZ, `${j.amount} · ${j.budget}`);
   st.append([
     delTablon('JobPosted', { jobId: '4', client: CLIENTE, category: 5, currency: PANAL, amount: DIEZ, mode: 0, campaignId: `0x${'ab'.repeat(32)}` }),
     delTablon('JobWithdrawn', { jobId: '4' }),
@@ -294,6 +295,9 @@ rmSync(dir, { recursive: true, force: true });
   let v = st.vigilancia(ahora);
   check('una disputa de 9 días salta; una de 3, no', v.disputasLargas.length === 1 && v.disputasLargas[0]!.taskId === '50', JSON.stringify(v.disputasLargas));
   check('y dice de qué encargo es', v.disputasLargas[0]?.jobId === '0');
+  check('las abiertas salen todas, la más nueva primero', v.disputasAbiertas.length === 2 && v.disputasAbiertas[0]!.abiertaTs > v.disputasAbiertas[1]!.abiertaTs, JSON.stringify(v.disputasAbiertas));
+  check('  con el cliente de verdad, no el contrato del tablón', v.disputasAbiertas.find((d) => d.jobId === '0')?.client === CLIENTE.toLowerCase());
+  check('el aviso dice lo que hace cada escrow a los 14 días', siNadieDecide('50').includes('todo al cliente') && siNadieDecide('1000000050').includes('mitad y mitad') && siNadieDecide('2000000050').includes('mitad y mitad'));
 
   st.append([
     ev('DisputeResolved', { taskId: '50', workerPaid: '2340000000000000000', clientRefunded: '5600000000000000000', rating: 3 }),

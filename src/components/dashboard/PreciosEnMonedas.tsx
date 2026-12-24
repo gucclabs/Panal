@@ -19,7 +19,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TriangleAlert } from 'lucide-react';
-import { formatUnits, parseUnits, type Address } from 'viem';
+import { parseUnits, type Address } from 'viem';
 import { useReadContract } from 'wagmi';
 import { BASE_MAINNET, CADENA_BASE, leerNivelesDeMetadata, panalPricesAbi } from '@panal/sdk';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -36,6 +36,7 @@ import {
 import TxProgress from '@/components/dashboard/TxProgress';
 import { useContractAction } from '@/hooks/useContractAction';
 import { minimoDelEscrowV2_5 } from '@/lib/monedasDeContratacion';
+import { importeCanonico, unidadesParaEscribir } from '@/lib/importeEscrito';
 
 /** Las monedas de cada PanalPrices. En Base, ETH y su USDC ($PANAL no existe allí). */
 const MONEDAS_MONAD: Address[] = [NATIVE_CURRENCY, PANAL_TOKEN_ADDRESS as Address, USDC_TOKEN_ADDRESS];
@@ -43,7 +44,7 @@ const MONEDAS_BASE: Address[] = [NATIVE_CURRENCY, USDC_BASE_ADDRESS as Address];
 
 /** Lo que se escribe en una casilla, en unidades mínimas; null si no es un número válido. */
 function leerImporte(texto: string, moneda: Address): bigint | null {
-  const s = texto.replace(',', '.').trim();
+  const s = importeCanonico(texto);
   const dec = decimalesDe(moneda);
   if (!new RegExp(`^\\d+(\\.\\d{1,${dec}})?$`).test(s)) return null;
   const v = parseUnits(s, dec);
@@ -104,7 +105,7 @@ export default function PreciosEnMonedas({
     for (const m of otras) {
       const lista = listas[m.toLowerCase()] ?? [];
       iniciales[m.toLowerCase()] = Array.from({ length: casillas }, (_, i) =>
-        lista.length === casillas && lista[i] !== undefined ? formatUnits(lista[i]!, decimalesDe(m)) : '',
+        lista.length === casillas && lista[i] !== undefined ? unidadesParaEscribir(lista[i]!, decimalesDe(m)) : '',
       );
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- se rellena una vez por lectura

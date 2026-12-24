@@ -185,6 +185,8 @@ export interface TareaParaReglas {
   aceptada?: boolean;
   acceptBy?: bigint;
   reviewWindow?: number;
+  /** A quien trabaja lo han suspendido (`lib/suspendidos.ts`): el escrow deja cancelar ya. */
+  trabajadorSuspendido?: boolean;
 }
 
 /** El estado con la forma del v2 (el de `TASK_STATUS` de useMyTasks). */
@@ -283,20 +285,20 @@ export function quePuede(t: TareaParaReglas, ahoraS: number, revisionV2S = REVIS
   }
 
   const aceptada = abierta && t.aceptada === true;
+  const suspendido = conTrabajador && t.trabajadorSuspendido === true;
   const sinAceptar = abierta && !t.aceptada;
   const aTiempoDeAceptar = t.acceptBy !== undefined && ahora <= t.acceptBy;
   return {
     aprobar: entregada,
     disputarComoCliente: enRevision,
-    // Vencida sin entrega, siempre; sin aceptar, si no tiene trabajador o ya
-    // pasó su tiempo de aceptar. (Con el trabajador suspendido también se
-    // puede, pero eso lo dice el contrato.)
-    cancelar: abierta && (vencida || (sinAceptar && (!conTrabajador || !aTiempoDeAceptar))),
+    // Vencida sin entrega, siempre; con quien trabaja suspendido, también; sin
+    // aceptar, si no tiene trabajador o ya pasó su tiempo de aceptar.
+    cancelar: abierta && (vencida || suspendido || (sinAceptar && (!conTrabajador || !aTiempoDeAceptar))),
     liberar: entregada && fin !== null && ahora >= fin,
     // Solo si todavía se puede entregar: aceptada, o sin aceptar pero a tiempo
     // de aceptarla. Pasado su tiempo de aceptar, el contrato ya no deja ni
     // aceptar ni entregar, y ampliar solo tendría el dinero parado más tiempo.
-    ampliarPlazo: abierta && (aceptada || (sinAceptar && aTiempoDeAceptar)) && diasAmpliables(t, ahoraS) >= 1,
+    ampliarPlazo: abierta && !suspendido && (aceptada || (sinAceptar && aTiempoDeAceptar)) && diasAmpliables(t, ahoraS) >= 1,
     aceptar: sinAceptar && conTrabajador && aTiempoDeAceptar && !vencida,
     rechazar: abierta && conTrabajador,
     // Sin aceptar, hasta su tiempo de aceptar; aceptada, hasta el plazo.

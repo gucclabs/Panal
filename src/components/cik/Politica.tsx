@@ -13,6 +13,7 @@ import { Loader2, ShieldCheck, ShieldX } from 'lucide-react';
 import { parseEther, type Address } from 'viem';
 import { publicClient } from '@/contracts/config';
 import { NIVELES, POLITICA_INICIAL, probarPolitica, type Analisis, type Politica as PoliticaGuard, type ResultadoGuard } from '@/lib/cik';
+import { importeCanonico } from '@/lib/importeEscrito';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { BOTON_MIEL, CAMPO } from '@/components/tablon/util';
@@ -67,13 +68,13 @@ export default function Politica({ analisis }: { analisis: Analisis | null }) {
     }
     let politica: PoliticaGuard;
     try {
-      const bps = (v: string) => Math.round(Math.min(100, Math.max(0, Number(v.replace(',', '.')))) * 100);
+      const bps = (v: string) => Math.round(Math.min(100, Math.max(0, Number(importeCanonico(v)))) * 100);
       // El margen es un entero de la última capa de la red, sin decimales.
       const textoMargen = margen.trim() || '0';
       if (!/^\d{1,9}$/.test(textoMargen)) throw new Error('margen');
       politica = {
         ...p,
-        minLiquidity: parseEther((minLiq.trim() || '0').replace(',', '.') as `${number}`),
+        minLiquidity: parseEther(importeCanonico(minLiq.trim() || '0') as `${number}`),
         maxTop1Bps: bps(top1),
         maxTop10Bps: bps(top10),
         minOkMargin: BigInt(textoMargen),

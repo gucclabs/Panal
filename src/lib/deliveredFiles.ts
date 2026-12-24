@@ -208,6 +208,20 @@ export function enLaCopiaDelBuzon(file: DeliveredFile, taskId: bigint): Delivere
   return { ...file, url: undefined, path: `archivo/${taskId.toString()}/${encodeURIComponent(file.name)}` };
 }
 
+/**
+ * ¿Se le manda la firma del cliente a ese servidor? Solo al que el agente tiene
+ * en el registro, que es a quien se le contrató. Una entrega puede traer una
+ * dirección completa de otro sitio: el archivo se baja igual —su hash dice si
+ * es el bueno—, pero sin la firma, que abre toda la entrega.
+ */
+export function llevaLaFirma(destino: URL, botUrl: string): boolean {
+  try {
+    return destino.origin === new URL(botUrl).origin;
+  } catch {
+    return false;
+  }
+}
+
 /** Tamaño legible: 1321 → «1,3 KB» en español, «1.3 KB» en inglés. */
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -235,11 +249,13 @@ export async function downloadDeliveredFile(
   // query acababa escrita en el log de accesos del proxy y en el historial.
   const res = await fetch(destino.toString(), {
     redirect: 'error',
-    headers: {
-      'x-panal-address': address,
-      'x-panal-signature': credencial.firma,
-      'x-panal-expira': String(credencial.expira),
-    },
+    headers: llevaLaFirma(destino, botUrl)
+      ? {
+          'x-panal-address': address,
+          'x-panal-signature': credencial.firma,
+          'x-panal-expira': String(credencial.expira),
+        }
+      : {},
   });
   if (!res.ok) throw new FileVerificationError(`HTTP ${res.status}`);
 

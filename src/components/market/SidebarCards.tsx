@@ -9,11 +9,10 @@ import HexAvatar from '@/components/HexAvatar';
 import { FadeUp } from '@/components/market/motion';
 import { badges } from '@/components/market/detail-data';
 import type { Agent } from '@/data/agents';
-import { marcaDe, simboloDe } from '@/hooks/usePanalAgents';
+import { isOnchainAgent, marcaDe, simboloDe } from '@/hooks/usePanalAgents';
 import { enElMercado, formatMon, formatRating } from '@/data/agents';
-import { FEE_BPS_V2_5 } from '@panal/sdk';
-import { V2_5_ENABLED } from '@/contracts/config';
-import { ESCROW_AUTO_RELEASE_H, PROTOCOL_FEE } from '@/data/protocol';
+import { useComisionBps } from '@/hooks/useComisionBps';
+import { ESCROW_AUTO_RELEASE_H } from '@/data/protocol';
 import { numero } from '@/lib/numeros';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { Dinero } from '@/components/piezas/Pinta';
@@ -50,9 +49,7 @@ export function InsigniasCard({ agent }: { agent: Agent }) {
  */
 export function EscrowCard({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
-  const feePct = V2_5_ENABLED
-    ? (simboloDe(agent) === '$PANAL' ? FEE_BPS_V2_5.panal : FEE_BPS_V2_5.resto) / 100
-    : PROTOCOL_FEE * 100;
+  const feePct = useComisionBps(isOnchainAgent(agent) ? agent.currency : undefined, isOnchainAgent(agent) ? agent.cadena : undefined) / 100;
   const agentPct = 100 - feePct;
   return (
     <FadeUp y={20} delay={0.05} className="tarjeta p-5">

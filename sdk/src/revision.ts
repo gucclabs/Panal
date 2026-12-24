@@ -1084,12 +1084,13 @@ const BASE64_A_SHELL = /\bbase64\s{1,5}(?:-d|-D|--decode)\b[^\n|]{0,200}(?:\|[^\
 
 /**
  * PowerShell con el comando en base64: `-enc`, `-EncodedCommand` o cualquiera
- * de sus abreviaturas (PowerShell las acepta todas), y un bloque largo. Solo si
+ * de sus abreviaturas (PowerShell las acepta todas), y un bloque de 40 letras,
+ * que ya es una orden de quince. Solo si
  * el archivo nombra PowerShell: `sed -e 's/…/…/'` también es «-e» y un tramo
  * de letras y barras.
  */
 const NOMBRA_POWERSHELL = /\b(?:powershell|pwsh)\b/i;
-const POWERSHELL_CODIFICADO = /-e[a-z]{0,14}\s{1,10}["']?[A-Za-z0-9+/]{100}/i;
+const POWERSHELL_CODIFICADO = /-e[a-z]{0,14}\s{1,10}["']?[A-Za-z0-9+/]{40}/i;
 
 /**
  * Lo que se descifra y se ejecuta, o lo que se baja y se ejecuta, va junto: a

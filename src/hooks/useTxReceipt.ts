@@ -35,18 +35,22 @@ export interface TxReceiptState {
 export function useTxReceipt(hash: Hash | undefined, chainId?: number): TxReceiptState {
   // Sin cadena, la activa (Monad); una tx de Base se espera en Base.
   const cadena = chainId ?? activeChain.id;
-  const { isLoading, data } = useQuery({
+  const { data } = useQuery({
     queryKey: ['recibo', cadena, hash],
     enabled: hash !== undefined,
     // Sin tope de tiempo: una transacción lenta no es una fallida.
     queryFn: () => clienteDe(cadena).waitForTransactionReceipt({ hash: hash as Hash, timeout: 0 }),
     // Un corte de red no la pierde: se sigue preguntando, cada vez más espaciado.
+    // También con el teléfono «sin conexión»: en pausa, la espera se daría por
+    // terminada y el botón volvería a ofrecer firmar.
     retry: true,
+    networkMode: 'always',
     // Un recibo no cambia.
     staleTime: Infinity,
   });
   return {
-    confirming: isLoading,
+    // Hay hash y no hay recibo: se está esperando, falle lo que falle al leer.
+    confirming: hash !== undefined && data === undefined,
     mined: data?.status === 'success',
     reverted: data?.status === 'reverted',
     receipt: data,

@@ -87,11 +87,18 @@ import {
 import type { Store } from './store.js';
 
 /**
+ * Hasta cuándo se acepta la firma de resultado sin caducidad: quien consiga una lee esa
+ * entrega siempre. La web, la app, el SDK y el MCP mandan la otra desde hace
+ * meses; pasada la fecha, solo vale la que caduca.
+ */
+export const FIRMA_SIN_CADUCIDAD_HASTA = Date.UTC(2027, 1, 1);
+
+/**
  * Mensaje que firma el cliente para descargar, formato ANTIGUO: sin caducidad.
  *
- * Una firma sin caducidad es un pase permanente. Se sigue aceptando para no
- * romper a los clientes ya publicados que firman así —el propio bot, en mcp.ts
- * y a2a.ts—, pero lo nuevo debe usar `resultSignMessageConCaducidad`.
+ * Una firma sin caducidad es un pase permanente. Se acepta hasta la fecha de
+ * `FIRMA_SIN_CADUCIDAD_HASTA`, para no romper de golpe a clientes
+ * viejos; el propio bot ya firma con `resultSignMessageConCaducidad`.
  */
 export function resultSignMessage(taskId: bigint): string {
   return `Panal resultado #${taskId.toString()}`;
@@ -652,7 +659,7 @@ export function createResultServer(deps: ResultServerDeps): Server {
           expira > ahora &&
           expira <= ahora + MAX_VENTANA_S &&
           (await verifyMessage({ address, message: resultSignMessageConCaducidad(taskId, expira), signature }));
-      } else {
+      } else if (Date.now() < FIRMA_SIN_CADUCIDAD_HASTA) {
         signerOk = await verifyMessage({ address, message: resultSignMessage(taskId), signature });
       }
     } catch {
@@ -669,11 +676,15 @@ export function createResultServer(deps: ResultServerDeps): Server {
       json(res, 404, { error: 'not found' });
       return;
     }
-    json(res, 200, {
-      taskId: taskId.toString(),
-      resultText,
-      resultHash: keccak256(toBytes(resultText)),
-    });
+    // Solo lo que está anclado. El resultado se guarda ANTES de entregarlo en
+    // la cadena, y quien paga podía leerlo en ese hueco y cancelar. Lo mismo si
+    // lo guardado no es lo entregado (una entrega a medias y otra después).
+    const resultHash = keccak256(toBytes(resultText));
+    if (task.resultHash.toLowerCase() !== resultHash.toLowerCase()) {
+      json(res, 404, { error: 'not delivered yet' });
+      return;
+    }
+    json(res, 200, { taskId: taskId.toString(), resultText, resultHash });
   };
 
   // ---- POST /brief/:taskId  {"brief","address","signature"} -----------------
@@ -828,7 +839,7 @@ export function createResultServer(deps: ResultServerDeps): Server {
 
     const settled = await x.settle(parsed.payment, x.priceWei);
     if (!settled.ok) {
-      json(res, settled.status, { error: settled.error });
+      json(res, settled.status, { error: settled.error, ...(settled.paymentTx ? { paymentTx: settled.paymentTx } : {}) });
       return;
     }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSignMessage, useSwitchChain, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address } from 'viem';
+import { useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
+import { useRecibo } from '~/lib/usarRecibo';
+import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
 import {
   PANAL_ESCROW_V2_ADDRESS,
   NATIVE_CURRENCY,
@@ -16,7 +17,7 @@ import {
 import { ensureChain } from '@/lib/ensureChain';
 import { comprobarTopes } from '@/lib/pagarTrato';
 import { panalEscrowV2Abi } from '@/contracts/abis';
-import { CADENA_BASE, FEE_BPS_V2_5, REVISION_POR_DEFECTO_S, idDeBase, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi, type Destinatario } from '@panal/sdk';
+import { CADENA_BASE, REVISION_POR_DEFECTO_S, idDeBase, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi, type Destinatario } from '@panal/sdk';
 import {
   importeEn,
   minimoDelEscrowV2_5,
@@ -29,6 +30,7 @@ import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
 import { clavePublicaDe, miDestinatario, nombreEnBuzon, tengoSemilla } from '@/lib/cifrado';
 import { respondeElAgente } from '@/lib/reachability';
 import { permitirEncargo } from '~/lib/signingPolicy';
+import { useComisionBps } from '@/hooks/useComisionBps';
 import {
   briefSignMessage,
   buildBriefUrl,
@@ -43,6 +45,7 @@ import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntos
 import { textoDelFallo, textoDelFalloAlSubir, textoDelFalloDeSubida } from '~/lib/guardarGrande';
 import { cuerpoDe, segunElAgente, subirAdjuntos, type ArchivoASubir, type ProgresoDeSubida } from '@/lib/subidaDeAdjuntos';
 import { guardarPendientes, marcarSubido, olvidarPendientes } from '@/lib/adjuntosPendientes';
+import { hashQuizaEnviado } from '@/lib/esperarRecibo';
 import BarraDeSubida from '~/componentes/BarraDeSubida';
 import {
   MAX_PREGUNTA_CHARS,
@@ -231,12 +234,43 @@ export default function HojaEncargar({
   const { address, connected } = useWallet();
   const { switchChainAsync } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
-  const { writeContract, data: hashTx, isPending } = useWriteContract();
-  const { writeContract: aprobar, data: hashApprove } = useWriteContract();
+  const { writeContract, data: hashMandado, isPending, reset: olvidarPago } = useWriteContract();
+  const { writeContract: aprobar, data: hashAprobado, reset: olvidarApprove } = useWriteContract();
+  /**
+   * Con la wallet del teléfono, si la red se corta justo al mandar no se sabe
+   * si salió: se trata como mandada y se espera a la cadena.
+   */
+  const [pagoQuiza, setPagoQuiza] = useState<Hex | undefined>();
+  const [approveQuiza, setApproveQuiza] = useState<Hex | undefined>();
+  const hashTx = hashMandado ?? pagoQuiza;
+  const hashApprove = hashAprobado ?? approveQuiza;
   // Los recibos, en la cadena del encargo: en la otra no existen.
-  const recibo = useWaitForTransactionReceipt({ hash: hashTx, chainId: cadena });
+  const recibo = useRecibo({ hash: hashTx, chainId: cadena });
   useAvisoDeRecibo(recibo, hashTx, cadena);
-  const reciboApprove = useWaitForTransactionReceipt({ hash: hashApprove, chainId: cadena });
+  const reciboApprove = useRecibo({ hash: hashApprove, chainId: cadena });
+  useAvisoDeRecibo({ isSuccess: false, isError: reciboApprove.isError }, hashApprove, cadena);
+
+  /**
+   * El cerrojo: desde el primer toque hasta que algo diga que NO se pagó (la
+   * persona no firmó, o la cadena lo revirtió). Entre el toque y la firma hay
+   * lecturas de red, y sin él dos toques seguidos eran dos encargos pagados.
+   */
+  const cerrojo = useRef(false);
+  const [empezado, setEmpezado] = useState(false);
+  const echarCerrojo = (): void => {
+    cerrojo.current = true;
+    setEmpezado(true);
+  };
+  const soltarCerrojo = (): void => {
+    cerrojo.current = false;
+    setEmpezado(false);
+  };
+  const noSePago = recibo.isError || reciboApprove.isError;
+  useEffect(() => {
+    if (noSePago) soltarCerrojo();
+  }, [noSePago]);
+  /** El approve que, al confirmarse, da paso al encargo. Uno por intento. */
+  const approveEnCurso = useRef<Hex | null>(null);
 
   /** Los niveles que vende este agente. Vacío es lo normal. */
   /**
@@ -305,14 +339,15 @@ export default function HojaEncargar({
   /** Con un token (approve + createTask) y no con MON. */
   const esToken = monedaPago.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
   const simbolo = simboloEn(monedaPago, cadena);
+  const comisionBps = useComisionBps(monedaPago, cadena);
   /** El nivel elegido, por su posición: el i de cada lista de PanalPrices es el nivel i. */
   const nivelIdx = elegido && !pregunta ? Math.max(0, niveles.findIndex((n) => n.wei === elegido.wei)) : 0;
   const precioDeNivel = (i: number, wei: bigint): bigint => importeEn(datosMoneda, monedaPago, i, wei) ?? wei;
   /** Lo que se bloquea, en la moneda elegida. */
   const precio = importeEn(datosMoneda, monedaPago, nivelIdx, precioRegistro) ?? precioRegistro;
   // La comisión sale del precio, no se suma: bloqueas el precio y el agente
-  // cobra menos. En el v2.5 es del 1,5 % en $PANAL y del 2,5 % en MON y USDC.
-  const bps = V2_5_ENABLED && !enBase && simbolo === '$PANAL' ? BigInt(FEE_BPS_V2_5.panal) : 250n;
+  // cobra menos. Se lee del contrato (`useComisionBps`).
+  const bps = BigInt(comisionBps);
   const comision = (precio * bps) / 10_000n;
   const pctComision = (Number(bps) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 });
   /** El v2.5 no admite menos de 0,001 MON, 1 $PANAL o 0,01 USDC: el contrato lo rechazaría. */
@@ -631,8 +666,18 @@ export default function HojaEncargar({
     // aceptaría.
     hashDelEncargo.current = taskHash;
     if (adjuntos.length > 0) void guardarPendientes(taskHash, archivosParaSubir());
-    // Si al final no se paga, la copia sobra: son megas en el teléfono.
-    const siNoSePaga = { onError: () => void olvidarPendientes(taskHash) };
+    const siNoSePaga = {
+      onError: (err: unknown) => {
+        const quiza = hashQuizaEnviado(err);
+        if (quiza) {
+          setPagoQuiza(quiza);
+          return;
+        }
+        // No se firmó: la copia sobra —son megas en el teléfono— y se puede repetir.
+        void olvidarPendientes(taskHash);
+        soltarCerrojo();
+      },
+    };
     const enMoneda = monedaPago;
 
     // Lo que esta hoja enseña y la persona ha confirmado. Con la wallet del
@@ -674,7 +719,26 @@ export default function HojaEncargar({
   };
 
   const empezar = async () => {
-    if (!datos || !brief.trim()) return;
+    if (cerrojo.current || !datos || !brief.trim()) return;
+    echarCerrojo();
+    // Lo de un intento anterior que no llegó a pagarse, fuera: su approve ya
+    // confirmado dispararía este encargo antes de tiempo.
+    approveEnCurso.current = null;
+    olvidarPago();
+    olvidarApprove();
+    setPagoQuiza(undefined);
+    setApproveQuiza(undefined);
+    let firmando = false;
+    try {
+      firmando = await prepararYFirmar();
+    } finally {
+      if (!firmando) soltarCerrojo();
+    }
+  };
+
+  /** `true` si se llegó a pedir la firma; `false` si algo lo paró antes. */
+  const prepararYFirmar = async (): Promise<boolean> => {
+    if (!datos) return false;
     // En otra moneda, que su precio no haya cambiado desde que se abrió la
     // hoja: lo que se bloquea tiene que ser lo que la persona ha visto.
     if (monedaPago.toLowerCase() !== registro.toLowerCase()) {
@@ -690,7 +754,7 @@ export default function HojaEncargar({
         setPrecioCambiado(true);
         setPrecios25(null);
         setMoneda(null);
-        return;
+        return false;
       }
     }
     setPrecioCambiado(false);
@@ -698,13 +762,13 @@ export default function HojaEncargar({
     const fuera = await comprobarTopes(cadena, monedaPago, precio, simbolo === 'ETH' ? 'ETH' : 'USDC').catch(() => null);
     if (fuera) {
       setFueraDeTope(T.encargar.fueraDeTope(`${monto(fuera.cabe, simbolo)} ${simbolo}`));
-      return;
+      return false;
     }
     setFueraDeTope(null);
     // La wallet, en la cadena del agente: el escrow de la otra es otro contrato.
     if (!(await ensureChain({ connected, chainId: null, switchChainAsync }, cadena))) {
       setAvisoCifrado(T.encargar.otraRed(nombreDeCadena(cadena)));
-      return;
+      return false;
     }
     // Antes de cualquier pago, y en el mismo toque: con un token son dos
     // transacciones, y la segunda no puede depender de una firma más.
@@ -715,25 +779,45 @@ export default function HojaEncargar({
       // su clave sería lo contrario de lo que pidió.
       const msg = err instanceof Error ? err.message : String(err);
       setAvisoCifrado(/reject|denied|user/i.test(msg) ? T.encargar.firmaCancelada : T.encargar.cifradoFallo);
-      return;
+      return false;
     }
     setAvisoCifrado(null);
-    if (!esToken) return crear();
-    aprobar({
-      address: monedaPago,
-      abi: erc20Abi,
-      functionName: 'approve',
-      args: [ESCROW, precio],
-      chainId: cadena,
-    });
+    if (!esToken) {
+      crear();
+      return true;
+    }
+    aprobar(
+      {
+        address: monedaPago,
+        abi: erc20Abi,
+        functionName: 'approve',
+        args: [ESCROW, precio],
+        chainId: cadena,
+      },
+      {
+        onSuccess: (hash) => {
+          approveEnCurso.current = hash;
+        },
+        onError: (err) => {
+          const quiza = hashQuizaEnviado(err);
+          if (!quiza) return soltarCerrojo();
+          approveEnCurso.current = quiza;
+          setApproveQuiza(quiza);
+        },
+      },
+    );
+    return true;
   };
 
   // Encadenado: en cuanto el approve se mina, se crea la tarea. `crear` solo
   // manda una transaccion —un sistema externo—, no toca estado de React.
   useEffect(() => {
-    if (reciboApprove.isSuccess && !hashTx) crear();
+    if (!reciboApprove.isSuccess || !hashApprove || approveEnCurso.current !== hashApprove) return;
+    // Se gasta al usarlo: un approve da paso a UN encargo.
+    approveEnCurso.current = null;
+    crear();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reciboApprove.isSuccess, hashTx]);
+  }, [reciboApprove.isSuccess, hashApprove]);
 
   /* ── llevarle el encargo al agente ─────────────────────────────────────── */
 
@@ -921,7 +1005,7 @@ export default function HojaEncargar({
       setPorQue(T.encargar.sinIdDeTarea);
     } else if (!datos?.botUrl) {
       setEntrega('fallo');
-      setPorQue(T.encargar.sinEndpoint);
+      setPorQue(datos ? T.encargar.sinEndpoint : T.comun.fichaIlegible);
     } else {
       setEntrega('enviando');
       setPorQue(null);
@@ -977,8 +1061,8 @@ export default function HojaEncargar({
 
   // La fase se DEDUCE de las transacciones, no se guarda aparte: dos copias del
   // mismo estado es como se quedan desincronizadas.
-  const aprobando = !!hashApprove && !reciboApprove.isSuccess;
-  const pagando = aprobando || isPending || recibo.isLoading;
+  const aprobando = reciboApprove.isLoading;
+  const pagando = !recibo.isSuccess && (empezado || aprobando || isPending || recibo.isLoading);
   const entregando = entrega === 'enviando' || entrega === 'subiendo';
   const trabajando = pagando || entregando;
   // Con el pago ya bloqueado, la hoja deja de ser un formulario: no se puede

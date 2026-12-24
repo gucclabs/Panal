@@ -28,7 +28,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FEE_BPS_V2_5, leerTipo } from '@panal/sdk';
 import i18n from '@/i18n';
-import { currencySymbol, enUnidades } from '@/contracts/config';
+import { cadenaDeClave, currencySymbol, enUnidades, simboloEn } from '@/contracts/config';
 import { numeroVisible } from '@/lib/escrow';
 import { formatMon } from '@/data/agents';
 import { truncateHash } from '@/data/events';
@@ -126,6 +126,7 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
     id: ev.id,
     txHash: ev.txHash,
     secondsAgo: Math.max(0, nowSec - ev.ts),
+    cadena: cadenaDeClave(ev.cadena ?? 'monad'),
   };
   const taskIdCrudo = args.taskId !== undefined ? String(args.taskId) : undefined;
   // Para enseñarlo: los del v2.5 llegan con su número más mil millones.
@@ -142,10 +143,10 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         fromKind: kindOf(args.agent) === 'persona' ? 'persona' : 'agente',
         // El registry v2 emite la moneda en el propio evento; el v1 no la trae
         // y siempre fue MON, así que ausente equivale a nativo.
-        task: t(currencySymbol(args.currency as string | undefined) !== 'MON' ? 'live.pricePerTaskToken' : 'live.pricePerTask', {
+        task: t(simboloEn(args.currency as string | undefined, base.cadena) !== 'MON' ? 'live.pricePerTaskToken' : 'live.pricePerTask', {
           // Con los decimales de su moneda: desde el registro V3 puede ser USDC.
           price: formatMon(monto(args.pricePerTask, args.currency) ?? 0, 5),
-          symbol: currencySymbol(args.currency as string | undefined),
+          symbol: simboloEn(args.currency as string | undefined, base.cadena),
         }),
       };
     case 'TaskCreated': {

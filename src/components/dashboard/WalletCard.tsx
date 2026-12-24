@@ -1,8 +1,8 @@
 /**
  * Panal — Card de wallet del dashboard (dashboard.md S2), 100% on-chain.
  * Disponible (balance nativo), En escrow (pendingWithdrawals del escrow) y
- * Total ganado (suma de eventos Withdrawal) se leen de Monad en tiempo real
- * (react-query, refetch 15–30 s). Enviar firma una transferencia real;
+ * Total ganado (lo cobrado en los encargos, de Monad y de Base) se leen de la
+ * cadena (react-query, refetch 15 s). Enviar firma una transferencia real;
  * Recibir muestra un QR real de la address. Sin mocks ni address de ejemplo.
  * Móvil: bloques en columna y botones Enviar/Recibir a ancho completo.
  *
@@ -15,16 +15,15 @@
  * $PANAL y cero MON no puede mandar nada. Eso se dice aquí, antes de firmar.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { ArrowDownLeft, ArrowUpRight, Check, Copy, ExternalLink, Loader2, TriangleAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useBalance, useReadContract, useReadContracts, useSendTransaction, useSwitchChain, useWriteContract } from 'wagmi';
 import { erc20Abi } from 'viem';
 import { panalTokenAbi } from '@/contracts/abis';
-import { formatEther, formatUnits, parseAbiItem } from 'viem';
+import { formatEther, formatUnits } from 'viem';
 import {
   Dialog,
   DialogContent,
@@ -46,17 +45,20 @@ import { ensureChain } from '@/lib/ensureChain';
 import { ESTADOS } from '@/lib/estados';
 import { BASE_ENABLED, CADENA_SECUNDARIA, CADENAS_DE_PANAL, USDC_BASE_ADDRESS, explorerTxEn } from '@/contracts/config';
 import { CADENA_BASE } from '@panal/sdk';
-import { CADENA_PRINCIPAL, nombreDeCadena, NATIVE_CURRENCY, PANAL_ESCROW_ADDRESS, PANAL_ESCROW_V2_5_ADDRESS, PANAL_ESCROW_V2_ADDRESS, activeChain, publicClient , IS_MAINNET, PANAL_TOKEN_ADDRESS, V2_5_ENABLED, V2_ENABLED } from '@/contracts/config';
+import { CADENA_PRINCIPAL, nombreDeCadena, PANAL_ESCROW_ADDRESS, activeChain, IS_MAINNET, PANAL_TOKEN_ADDRESS, V2_ENABLED } from '@/contracts/config';
 import { usePendientes } from '@/hooks/usePendientes';
 import { panalEscrowAbi } from '@/contracts/abis';
 import { compacto, importe } from '@/lib/numeros';
 import { MONEDAS_ENVIO, maximo, monedaEnvio, monedasEnvioEn, nativaDeEnvio, revisar } from '@/lib/envio';
 import type { Moneda, Pega } from '@/lib/envio';
-import { WalletSparkline } from './charts';
+import { cobradoDe, sumaPorMoneda } from '@/lib/cuentasDeTareas';
+import { useMyTasks } from '@/hooks/useMyTasks';
 import { formatImporte } from './data';
 import Dolares from '@/components/Dolares';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import { tintaDeMoneda } from '@/components/piezas/tintas';
+import { unidadesParaEscribir } from '@/lib/importeEscrito';
+import LecturaDeImporte from '@/components/LecturaDeImporte';
 
 /** El rótulo de una red en la tarjeta: su insignia, si es la principal o la segunda, y una raya. */
 function RotuloDeRed({ cadena, etiqueta }: { cadena: number; etiqueta: string }) {
@@ -74,118 +76,6 @@ const ESTABLES = MONEDAS_ENVIO.filter((m) => m.token !== null && m.simbolo !== '
 
 /** El saldo disponible, con cuatro decimales como mucho: 12.345678 → «12,3457» en español. */
 const formatSaldo = (n: number) => importe(n, 0, 4);
-
-/** Evento Withdrawal del escrow (espejo de panalEscrowAbi, tipado por parseAbiItem). */
-const WITHDRAWAL_EVENT = parseAbiItem('event Withdrawal(address indexed to, uint256 amount)');
-/** v2: mismo evento con el token indexado (mismo patrón que useWithdrawals). */
-const WITHDRAWAL_EVENT_V2 = parseAbiItem(
-  'event Withdrawal(address indexed to, address indexed token, uint256 amount)',
-);
-
-interface WithdrawalPoint {
-  blockNumber: bigint;
-  amount: bigint;
-}
-
-interface WithdrawalEvent {
-  /** timestamp del bloque (s) */
-  t: number;
-  /** MON retirados (number para la sparkline) */
-  amount: number;
-}
-
-interface WithdrawalsData {
-  total: bigint;
-  events: WithdrawalEvent[];
-}
-
-const LOG_WINDOW = 100_000n;
-/** Ventanas máx. hacia atrás si el RPC rechaza el rango completo (rate limit ~15 req/s). */
-const MAX_LOG_WINDOWS = 80;
-
-/** Lee los Withdrawal del usuario de UN escrow; si el RPC rechaza fromBlock 0, ventanas de 100k bloques. */
-async function fetchWithdrawalPointsFor(
-  filter: Readonly<{ address: `0x${string}`; event: typeof WITHDRAWAL_EVENT | typeof WITHDRAWAL_EVENT_V2; args: Record<string, `0x${string}`> }>,
-): Promise<WithdrawalPoint[]> {
-  const map = (logs: readonly { blockNumber: bigint; args: { amount?: bigint } }[]): WithdrawalPoint[] =>
-    logs.map((l) => ({ blockNumber: l.blockNumber, amount: l.args.amount ?? 0n }));
-
-  try {
-    return map(await publicClient.getLogs({ ...filter, fromBlock: 0n }));
-  } catch {
-    /* rango amplio rechazado: ventanas hacia atrás */
-  }
-
-  const latest = await publicClient.getBlockNumber();
-  const out: WithdrawalPoint[] = [];
-  let to = latest;
-  for (let i = 0; i < MAX_LOG_WINDOWS && to >= 0n; i++) {
-    const from = to > LOG_WINDOW ? to - LOG_WINDOW + 1n : 0n;
-    let chunk;
-    try {
-      chunk = await publicClient.getLogs({ ...filter, fromBlock: from, toBlock: to });
-    } catch {
-      break; // RPC saturado: devolvemos lo acumulado (react-query reintentará)
-    }
-    out.push(...map(chunk));
-    if (from === 0n) break;
-    if (chunk.length === 0 && out.length > 0) break; // ya hay eventos y la ventana anterior está vacía
-    to = from - 1n;
-  }
-  return out;
-}
-
-/**
- * Retiros del usuario en MON: escrow v1 + (con V2_ENABLED) escrow v2 solo en
- * moneda nativa (token = address(0)); los retiros en $PANAL no se suman a un
- * total denominado en MON.
- */
-async function fetchWithdrawalPoints(addr: `0x${string}`): Promise<WithdrawalPoint[]> {
-  const v1 = { address: PANAL_ESCROW_ADDRESS, event: WITHDRAWAL_EVENT, args: { to: addr } } as const;
-  // El v2.5 emite el mismo evento: sus retiros en MON también cuentan.
-  const filters = V2_ENABLED
-    ? [
-        v1,
-        { address: PANAL_ESCROW_V2_ADDRESS, event: WITHDRAWAL_EVENT_V2, args: { to: addr, token: NATIVE_CURRENCY } } as const,
-        ...(V2_5_ENABLED
-          ? [{ address: PANAL_ESCROW_V2_5_ADDRESS, event: WITHDRAWAL_EVENT_V2, args: { to: addr, token: NATIVE_CURRENCY } } as const]
-          : []),
-      ]
-    : [v1];
-  const chunks = await Promise.all(filters.map((f) => fetchWithdrawalPointsFor(f)));
-  return chunks.flat().sort((a, b) => (a.blockNumber < b.blockNumber ? -1 : 1));
-}
-
-/** Resuelve timestamps de bloque solo para los bloques con retiros (pocos). */
-async function fetchWithdrawals(addr: `0x${string}`): Promise<WithdrawalsData> {
-  const points = await fetchWithdrawalPoints(addr);
-  const total = points.reduce((acc, p) => acc + p.amount, 0n);
-  if (points.length === 0) return { total, events: [] };
-
-  const unique = [...new Set(points.map((p) => p.blockNumber))];
-  const blocks = await Promise.all(unique.map((n) => publicClient.getBlock({ blockNumber: n })));
-  const ts = new Map(unique.map((n, i) => [n.toString(), Number(blocks[i].timestamp)]));
-
-  const events = points
-    .map((p) => ({ t: ts.get(p.blockNumber.toString()) ?? 0, amount: Number(formatEther(p.amount)) }))
-    .filter((e) => e.t > 0)
-    .sort((a, b) => a.t - b.t);
-  return { total, events };
-}
-
-/** Acumulado de MON ganados por día (30 puntos) a partir de los retiros reales. */
-function buildSparkline30d(events: WithdrawalEvent[]): number[] {
-  const DAY = 86_400;
-  const now = Math.floor(Date.now() / 1000);
-  const start = now - 29 * DAY;
-  const out: number[] = [];
-  for (let d = 0; d < 30; d++) {
-    const dayEnd = start + (d + 1) * DAY;
-    const acc = events.reduce((sum, e) => (e.t < dayEnd ? sum + e.amount : sum), 0);
-    out.push(acc);
-  }
-  return out;
-}
 
 /** Un saldo en su losa: cuánto, en qué moneda y qué es. */
 function WalletBlock({
@@ -313,14 +203,14 @@ export default function WalletCard() {
     valor: establesLeidas?.[i]?.result as bigint | undefined,
   }));
 
-  const { data: withdrawals, isLoading: withdrawalsLoading, isError: withdrawalsError } = useQuery({
-    queryKey: ['panal-withdrawals', activeChain.id, V2_ENABLED, addr],
-    enabled: !!addr,
-    staleTime: 30_000,
-    refetchInterval: 30_000,
-    retry: 1,
-    queryFn: () => fetchWithdrawals(addr as `0x${string}`),
-  });
+  /*
+   * Lo cobrado, de los encargos y por moneda, con lo de las dos redes: lo mismo
+   * que la cifra de «Ingresos» de abajo. Antes salía de buscar los retiros en la
+   * cadena por tramos de 100.000 bloques, que el RPC público no deja, y daba 0.
+   */
+  const misTareas = useMyTasks();
+  const cobrado = sumaPorMoneda(misTareas.tasks.filter((tk) => tk.role === 'worker'), cobradoDe);
+  const [cobradoPrimero, ...cobradoResto] = cobrado;
 
   const availableStr = balanceLoading ? '…' : balanceError ? '—' : formatSaldo(balance ? Number(formatEther(balance.value)) : 0);
   const escrowStr = escrowLoading
@@ -328,22 +218,13 @@ export default function WalletCard() {
     : escrowError || pendingEscrow === undefined
       ? '—' // lectura revertida (p. ej. despliegue antiguo sin pendingWithdrawals)
       : formatImporte(Number(formatUnits(pendingEscrow, 18)));
-  const totalStr = withdrawalsLoading
-    ? '…'
-    : withdrawalsError || !withdrawals
-      ? '—'
-      : formatImporte(Number(formatUnits(withdrawals.total, 18)));
-  const totalEarned = withdrawals?.total ?? 0n;
+  // Si no se pudieron leer los encargos, «—»: un 0 diría que no ha cobrado nada.
+  const totalStr = misTareas.loading ? '…' : misTareas.error && misTareas.tasks.length === 0 ? '—' : formatImporte(cobradoPrimero?.amount ?? 0);
   const panalStr = panalLoading
     ? '…'
     : panalError || panalBal === undefined
       ? '—'
       : compacto(Number(formatUnits(panalBal, 18)));
-  const spark30d = useMemo(
-    () => (withdrawals && withdrawals.events.length >= 2 ? buildSparkline30d(withdrawals.events) : null),
-    [withdrawals],
-  );
-
   // Con V2_ENABLED el hint de "En escrow" incluye lo que haya en $PANAL y en USDC.
   const escrowHint = V2_ENABLED
     ? [
@@ -609,8 +490,14 @@ export default function WalletCard() {
                 pieza="pago"
                 label={t('wallet.totalEarned')}
                 value={totalStr}
-                hint={withdrawals && totalEarned === 0n ? t('wallet.noWithdrawals') : undefined}
-                wei={withdrawals?.total}
+                suffix={cobradoPrimero?.symbol ?? 'MON'}
+                hint={
+                  cobradoResto.length > 0
+                    ? cobradoResto.map((c) => `+ ${formatImporte(c.amount)} ${c.symbol}`).join(' · ')
+                    : !misTareas.loading && !misTareas.error && !cobradoPrimero
+                      ? t('wallet.noWithdrawals')
+                      : undefined
+                }
               />
               {IS_MAINNET && (
                 <WalletBlock pieza="moneda" label="$PANAL" value={panalStr} hint={t('wallet.tokenOfficial')} suffix="PANAL" wei={panalBal} />
@@ -651,14 +538,8 @@ export default function WalletCard() {
             )}
           </div>
 
-          {/* Sparkline (solo con datos reales suficientes) + acciones */}
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            {spark30d && (
-              <div className="flex flex-col gap-1">
-                <span className="text-[0.8125rem] text-ink-3">{t('wallet.balance30')}</span>
-                <WalletSparkline data={spark30d} className="h-16 w-full max-w-[260px] lg:w-[220px]" />
-              </div>
-            )}
+          {/* Acciones */}
+          <div className="flex sm:justify-end">
             <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
               {/* Enviar (real) */}
               <Dialog open={sendOpen} onOpenChange={closeSend}>
@@ -819,7 +700,7 @@ export default function WalletCard() {
                             <button
                               type="button"
                               onClick={() =>
-                                setAmount(formatUnits(maximo(moneda, monBal ?? 0n, saldoDe(moneda) ?? 0n, cadena), decimales))
+                                setAmount(unidadesParaEscribir(maximo(moneda, monBal ?? 0n, saldoDe(moneda) ?? 0n, cadena), decimales))
                               }
                               className="enlace text-[0.8125rem]"
                             >
@@ -835,6 +716,7 @@ export default function WalletCard() {
                           placeholder="0.010"
                           className="campo h-11 tabular-nums text-[0.875rem]"
                         />
+                        {!pegaCantidad && <LecturaDeImporte texto={amount} simbolo={moneda} className="text-[0.75rem] tabular-nums text-ink-3" />}
                         {pegaCantidad && (
                           <span className="flex items-center gap-1.5 text-[0.75rem] text-terra">
                             <TriangleAlert size={12} aria-hidden />

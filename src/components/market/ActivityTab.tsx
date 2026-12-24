@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
 import { timeAgo, truncateHash } from '@/data/events';
-import { currencySymbol, enUnidades } from '@/contracts/config';
+import { cadenaDeClave, enUnidades, simboloEn } from '@/contracts/config';
 import { useIndexAgentEvents, type IndexedEvent } from '@/lib/indexer';
 import { Dinero } from '@/components/piezas/Pinta';
 
@@ -82,7 +82,7 @@ function amountOf(ev: IndexedEvent): string | null {
   if (wei === undefined) return null;
   const currency = String(ev.args['currency'] ?? ev.args['token'] ?? '');
   try {
-    return `${formatMon(enUnidades(BigInt(String(wei)), currency || null), 5)} ${currencySymbol(currency || null)}`;
+    return `${formatMon(enUnidades(BigInt(String(wei)), currency || null), 5)} ${simboloEn(currency || null, cadenaDeClave(ev.cadena ?? 'monad'))}`;
   } catch {
     return null;
   }

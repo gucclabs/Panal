@@ -26,6 +26,8 @@ import { cn } from '@/lib/utils';
 import { ensureChain } from '@/lib/ensureChain';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
+import { useWalletDeContrato } from '@/hooks/useWalletDeContrato';
+import AvisoWalletDeContrato from '@/components/AvisoWalletDeContrato';
 import {
   CADENA_PRINCIPAL,
   CADENAS_DE_PANAL,
@@ -62,6 +64,8 @@ import MarcaFields from '@/components/dashboard/MarcaFields';
 import NivelesFields from '@/components/dashboard/NivelesFields';
 import EjemplosFields from '@/components/dashboard/EjemplosFields';
 import PreguntaField from '@/components/dashboard/PreguntaField';
+import { importeCanonico } from '@/lib/importeEscrito';
+import LecturaDeImporte from '@/components/LecturaDeImporte';
 
 export interface RegisterAgentDialogProps {
   open: boolean;
@@ -165,9 +169,10 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
     error: writeError,
     reset: resetWrite,
   } = useWriteContract();
-  const { confirming, mined, reverted } = useTxReceipt(txHash);
+  const { confirming, mined, reverted } = useTxReceipt(txHash, cadena);
 
   const { address, connected, wrongNetwork, cambiarARedDePanal, chainId } = useWallet();
+  const deContrato = useWalletDeContrato(address, cadena);
   const { switchChainAsync } = useSwitchChain();
 
   // ——— Validación por campo ———
@@ -181,7 +186,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
   // científica o más decimales de los que tiene la moneda (crash del
   // componente), y avisa antes de firmar de un precio bajo el mínimo de la
   // lista, que el registro V3 rechazaría.
-  const priceStr = price.replace(',', '.').trim();
+  const priceStr = importeCanonico(price);
   const falloPrecio = falloDePrecioEn(priceStr, V2_ENABLED || enBase ? currency : 'MON', cadena);
   const priceValid = falloPrecio === null;
   /**
@@ -226,7 +231,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
           niveles: niveles.map((n) => aNivel(n, decimales)).filter((n) => n !== null),
           tipo: tipo ?? 'bot',
           ejemplos,
-          pregunta: tipo === 'persona' ? precioPregunta.replace(',', '.') : '',
+          pregunta: tipo === 'persona' ? importeCanonico(precioPregunta) : '',
         },
         decimales,
       ),
@@ -568,6 +573,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                     : t('common.monTask')}
               </span>
             </div>
+            {priceValid && <LecturaDeImporte texto={price} simbolo={currency} className="text-[0.75rem] tabular-nums text-ink-3" />}
             {touched.price && !priceValid && (
               <p className="text-[0.75rem] text-terra">
                 {falloPrecio === 'minimo'
@@ -764,6 +770,8 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
               {confirming && <p className="tabular-nums text-[11px] text-ink-3">{t('hire.step3.oneConfirm')}</p>}
             </div>
           ) : (
+            <>
+            {deContrato && <AvisoWalletDeContrato />}
             <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-1 flex gap-2.5 border-t-2 border-raya bg-coal px-6 py-4 max-sm:[&>.btn]:px-4 max-sm:[&>.btn]:text-[0.9375rem]">
               <button
                 type="button"
@@ -797,6 +805,7 @@ function RegisterAgentForm({ tipo, onOpenChange }: { tipo: TipoDeAgente; onOpenC
                 </button>
               )}
             </div>
+            </>
           )}
         </div>
       )}

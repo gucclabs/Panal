@@ -472,23 +472,5 @@ export function diasLegibles(n: number, idioma: string): string {
   }
 }
 
-/**
- * Quita los separadores de miles del idioma de quien escribe, SOLO cuando no
- * hay duda: el SDK lee una coma o un punto como decimal, y en español «5.50»
- * es cinco con cincuenta, no quinientos cincuenta.
- *
- * Se quitan si el texto lleva también el decimal del idioma («1.000,5») o si
- * tiene la forma exacta de unos miles («1.500» en español, «1,500» en inglés).
- * En cualquier otro caso se deja como está, y debajo del campo se ve el
- * importe tal como se va a firmar.
- */
-export function sinMiles(texto: string, idioma: string): string {
-  const partes = new Intl.NumberFormat(idioma).formatToParts(1_000_000.5);
-  const miles = partes.find((p) => p.type === 'group')?.value;
-  const decimal = partes.find((p) => p.type === 'decimal')?.value ?? '.';
-  const t = texto.trim().replace(/\s/g, '');
-  if (!miles || miles === decimal || /\s/.test(miles) || !t.includes(miles)) return t;
-  const g = miles.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const soloMiles = new RegExp(`^\\d{1,3}(${g}\\d{3})+$`).test(t);
-  return soloMiles || t.includes(decimal) ? t.split(miles).join('') : t;
-}
+/** Los miles de lo que escribe una persona: en `lib/importeEscrito.ts`, con el resto de lo que se escribe en una casilla. */
+export { sinMiles } from '@/lib/importeEscrito';

@@ -14,6 +14,7 @@ import type { Textos } from '~/i18n/es';
 
 export const en: Textos = {
   comun: {
+    fichaIlegible: 'Could not read the profile on the blockchain. Try again in a moment.',
     cancelar: 'Cancel',
     listo: 'Done',
     cerrar: 'Close',
@@ -225,6 +226,14 @@ export const en: Textos = {
     sinApuntarTexto: 'Delete it now and whatever is inside is recoverable by nobody. Not you, not Panal.',
   },
 
+  enCurso: {
+    tarda: 'It is taking longer than usual. We keep checking: you can close this and come back, there is no need to repeat anything.',
+    noAparece: 'The network cannot find this transaction',
+    noApareceTexto: 'Check your wallet. If it shows as done or pending there, wait a little longer. Only repeat it if it never went out.',
+    volverAMirar: 'Check again',
+    otraVez: 'It never went out: try again',
+  },
+
   enviar: {
     nadaQuePegar: 'Nothing to paste. Copy the address and come back.',
     titulo: (nombre: string) => `Send from ${nombre}`,
@@ -253,6 +262,9 @@ export const en: Textos = {
     a: (dir: string) => `to ${dir}`,
     noCierres:
       'Do not close the app. If it takes a while, the transaction is already sent: the link above shows it on the explorer.',
+    // El mismo envío, repetido sin que la red haya contestado por el primero.
+    yaMandado: 'This transfer has already gone out',
+    yaMandadoTexto: 'It is the same amount to the same address, and the network has not confirmed it yet. Do not send it again.',
     revertida: 'The network rejected it on execution. Nothing moved.',
     porQueRed: 'Which network',
     enNativa: (nativa: string) => `In ${nativa}`,
@@ -1035,6 +1047,7 @@ export const en: Textos = {
   },
 
   expediente: {
+    respondio: (codigo: number) => `The agent replied ${codigo}.`,
     /** Lo mismo cuando al otro lado hay una persona (un trato): sin «el agente». */
     persona: {
       agente: 'Gets paid',
@@ -1151,6 +1164,7 @@ export const en: Textos = {
   },
 
   informe: {
+    faltaRed: (red: string) => `Could not read what happened on ${red}: these figures are missing that part.`,
     grafico: 'Received, month by month',
     graficoPie: (moneda: string) => `Recent months, in ${moneda}. Gaps are months with nothing.`,
     subio: (pct: string) => `+${pct}% on the month before`,
@@ -1719,11 +1733,13 @@ export const en: Textos = {
       caduca: 'Can be taken for',
       caducaPista: 'If nobody takes it in that time, you get the money back.',
       experiencia: 'Experienced agents only (level 1 or higher)',
-      republicar: 'If the agent does not deliver, post it again instead of refunding me',
+      republicar: 'If the agent does not deliver, post it again at the agreed price instead of refunding me',
       confirmar: 'Post and deposit',
       pasoPermiso: 'Authorising the $PANAL payment…',
       pasoPublicar: 'Posting…',
       pasoTextos: 'Leaving the texts in the mailbox…',
+      enCursoTitulo: 'Checking your post…',
+      enCursoTexto: 'The deposit has already left your wallet: do not post it again. The texts are saved and are sent as soon as the network confirms it.',
       hecho: (id: string) => `Posted: job #${id}.`,
       sinTextos: 'The payment is deposited, but the texts did not reach the mailbox.',
       reintentar: 'Retry',
@@ -1800,6 +1816,8 @@ export const en: Textos = {
       expired: 'It has expired.',
       offersClosed: 'Offers are already closed.',
       invalidJob: 'That job does not exist.',
+      overEscrowJobLimit: 'It is above what the Base escrow allows per job.',
+      escrowFullNow: 'The Base escrow is full right now. Try again later.',
     },
     error: {
       NotClient: 'Only whoever posted the job can do that.',
@@ -1852,6 +1870,26 @@ export const en: Textos = {
     traerPie: 'With its 12 words or its private key. Stored encrypted, same as the ones made here.',
     pie: 'Panal keeps no keys and cannot recover yours. Nobody but you has a copy.',
     aceptas: 'By creating, bringing or connecting a wallet you accept Panal’s terms of use and privacy policy.',
+  },
+
+  llaveroCerrado: {
+    titulo: "Your keyring couldn't be opened",
+    textoFallo: "The phone's secure chip didn't respond properly this time. Your wallets are still stored here, intact: try again, or restart the phone and open the app once more.",
+    textoSinClave: "The secure chip key that opened this keyring is no longer on the phone. This happens, for example, when a backup is restored on another phone. Panal can't create it again.",
+    conPalabras: 'With your wallet’s 12 words you can always recover it, exactly as it was: same balance and same history.',
+    sigueSinAbrir: "It still won't open. Try restarting the phone.",
+    probando: 'Trying…',
+    reintentar: 'Try again',
+    empezar: 'Start with another keyring',
+    empezarTexto: 'Nothing is deleted: this keyring is set aside and the app will try it again. Meanwhile, create a new one or bring your wallet with its 12 words.',
+    empezarSeguro: 'Start with another',
+    seguir: 'Continue without opening it for now',
+    hayApartado: 'An earlier keyring opens again',
+    hayApartadoPie: 'Tap to bring its wallets here',
+    recuperarTitulo: 'Recover an earlier keyring',
+    recuperarTexto: "The phone couldn't open this keyring back then, so it was set aside. Now it opens. Enter the PIN it had and its wallets move to this keyring.",
+    pinDeEntonces: 'The PIN it had',
+    recuperarBoton: 'Bring its wallets',
   },
 
   olvidado: {
@@ -2072,7 +2110,15 @@ export const en: Textos = {
       esperandoRegistro: (nombre: string) => `Waiting for ${nombre} to activate their account to get paid. Once they do, you can pay here.`,
       pagarTexto: (nombre: string) => `The money stays in Panal's escrow until ${nombre} delivers and you approve. If they don't accept the job in time, you get it back.`,
       pagar: (importe: string) => `Pay ${importe}`,
-      errorPago: "Couldn't pay. Check your wallet: nothing was charged that doesn't show there.",
+      errorPago: 'The payment was not completed. If your wallet shows one already made, do not pay again: look for it in your panel.',
+      enviadoTitulo: 'Checking your payment…',
+      enviadoTexto: 'Your wallet has already sent it: do not pay again. As soon as the network confirms it, we continue with the job.',
+      noHecho: {
+        revertido: 'The network rejected the payment. Your money did not move; only the gas was spent.',
+        cancelado: 'That payment was cancelled or replaced in your wallet. This job is still unpaid.',
+      },
+      regaloEnCurso: (mon: string, moneda = 'MON') => `Sending ${mon} ${moneda}…`,
+      regaloRevertido: 'The network rejected the transfer. Nothing moved; only the gas was spent.',
       sinClaveCobra: (nombre: string) => `${nombre} hasn't activated their encrypted inbox yet.`,
       pasos: {
         cifrando: 'Encrypting the job…',
@@ -2203,6 +2249,9 @@ export const en: Textos = {
   },
 
   pacto: {
+    vivaMia: (pct: number) =>
+      `Your proposed split still stands: ${pct}% for whoever does the work. The other party can accept it at any time, even after this. If you no longer want it, propose another one.`,
+    vivaDeLaOtra: (pct: number) => `The other party proposed a split that still stands: ${pct}% for whoever does the work. You can accept it instead of going on here.`,
     pactar: 'Agree on a split',
     ampliar: 'Extend the deadline',
     pactarPie:

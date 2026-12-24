@@ -12,7 +12,7 @@
  */
 
 import 'dotenv/config';
-import { createPanalClient, formatAgentMetadata, NATIVE_CURRENCY, rutaDeAgente, V2_5_MAINNET } from '@panal/sdk';
+import { conEnvioSeguro, createPanalClient, esperarRecibo, formatAgentMetadata, NATIVE_CURRENCY, rutaDeAgente, V2_5_MAINNET } from '@panal/sdk';
 import { privateKeyToAccount } from 'viem/accounts';
 import { createPublicClient, createWalletClient, formatEther, formatUnits, http, parseEther } from 'viem';
 
@@ -409,7 +409,7 @@ async function reclamaTuNombre(account: ReturnType<typeof privateKeyToAccount>, 
     const rpc = process.env.RPC_URL?.trim() || 'https://rpc.monad.xyz';
     const chain = { id: 143, name: 'Monad', nativeCurrency: { name: 'MON', symbol: 'MON', decimals: 18 }, rpcUrls: { default: { http: [rpc] } } } as const;
     const publico = createPublicClient({ transport: http(rpc) });
-    const cartera = createWalletClient({ account, chain, transport: http(rpc) });
+    const cartera = createWalletClient({ account, chain, transport: conEnvioSeguro(http(rpc)) });
     const donde = contrato as `0x${string}`;
 
     const yaTengo = await publico.readContract({ address: donde, abi: NOMBRES_ABI, functionName: 'nombreDe', args: [account.address] });
@@ -439,7 +439,7 @@ async function reclamaTuNombre(account: ReturnType<typeof privateKeyToAccount>, 
     const estimado = await publico.estimateContractGas(reclamo);
     const hash = await cartera.writeContract({ ...reclamo, gas: (estimado * 11n + 9n) / 10n, chain });
     // Un revert también llega con recibo: hay que mirar su estado.
-    const recibo = await publico.waitForTransactionReceipt({ hash });
+    const recibo = await esperarRecibo(publico, hash, 'Reclamar el nombre');
     if (recibo.status !== 'success') throw new Error(`la transacción revirtió (${hash})`);
     console.log(`\nTu nombre único en Panal: ${handle}`);
   } catch (err) {

@@ -52,7 +52,7 @@ export function useTostada(): Tostada | null {
 
 /**
  * Tuesta una vez cuando el recibo de wagmi se confirma (o falla). Va al lado
- * de cada `useWaitForTransactionReceipt({ hash })` de la app.
+ * de cada `useRecibo({ hash })` de la app.
  */
 export function useAvisoDeRecibo(
   recibo: { isSuccess: boolean; isError: boolean },

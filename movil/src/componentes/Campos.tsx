@@ -9,6 +9,7 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import Segmentos from '~/componentes/Segmentos';
+import LecturaDeImporte from '@/components/LecturaDeImporte';
 
 export function CampoTexto({
   etiqueta,
@@ -120,7 +121,11 @@ export function CampoPrecio<M extends string>({
           />
         )}
       </div>
-      {fallo && <p className="mt-1.5 text-[12px] leading-[1.45] text-[#F0A081]">{fallo}</p>}
+      {fallo ? (
+        <p className="mt-1.5 text-[12px] leading-[1.45] text-[#F0A081]">{fallo}</p>
+      ) : (
+        <LecturaDeImporte texto={valor} simbolo={moneda} className="mt-1.5 px-1 text-[12.5px] tabular-nums text-ink-3" />
+      )}
     </div>
   );
 }

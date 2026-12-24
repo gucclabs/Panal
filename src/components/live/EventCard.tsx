@@ -6,13 +6,12 @@ import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import TxHash from '@/components/TxHash';
 import Pieza from '@/components/piezas/Pieza';
 import { formatMon } from '@/data/agents';
-import { RELATION_KEYS, timeAgo, truncateHash } from '@/data/events';
+import { RELATION_KEYS, simboloDelEvento, timeAgo, truncateHash } from '@/data/events';
 import type { LiveEvent } from '@/data/events';
 import { EVENT_META } from './meta';
 import type { StreamEntry } from './useLiveStream';
 import { cn } from '@/lib/utils';
 import { Dinero } from '@/components/piezas/Pinta';
-import { currencySymbol } from '@/contracts/config';
 
 export interface EventCardProps {
   entry: StreamEntry;
@@ -71,7 +70,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
                 {ev.amount !== undefined && (
                   <span className="text-[1rem] font-bold tracking-[-0.015em]">
-                    <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={currencySymbol(ev.currency)} />
+                    <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={simboloDelEvento(ev)} />
                   </span>
                 )}
                 {ev.relation && (
@@ -99,7 +98,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               {ev.amount !== undefined && (
                 <span className="text-[1rem] font-bold tracking-[-0.015em]">
-                  <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={currencySymbol(ev.currency)} />
+                  <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={simboloDelEvento(ev)} />
                 </span>
               )}
               <span className="flex min-w-0 max-w-full items-center gap-1.5">

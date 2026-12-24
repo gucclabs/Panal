@@ -86,7 +86,9 @@ public class SecureKey extends Plugin {
             if (!almacen.containsAlias(ALIAS)) {
                 // Sin la clave no hay nada que hacer, y crearla ahora no la
                 // haría coincidir con la que cifró: se dice tal cual.
-                call.reject("no hay clave en el almacén");
+                // El código distingue esto —no va a volver— de un fallo de esta
+                // vez, que `llavero.ts` reintenta.
+                call.reject("no hay clave en el almacén", "SIN_CLAVE");
                 return;
             }
             Cipher cifra = Cipher.getInstance("AES/GCM/NoPadding");

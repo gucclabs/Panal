@@ -38,6 +38,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { currencySymbol, decimalesDeSimbolo } from '@/contracts/config';
 import { numeroVisible } from '@/lib/escrow';
 import Ambiente from '@/components/piezas/Ambiente';
+import NotaEquipoCompartido from '@/components/NotaEquipoCompartido';
 import Conecta from '@/components/piezas/Conecta';
 import Pieza from '@/components/piezas/Pieza';
 import Frase from '@/components/piezas/Frase';
@@ -126,6 +127,7 @@ export default function Chats() {
             ))}
           </ul>
         )}
+        <NotaEquipoCompartido className="mt-8" />
 
         <p className="junto-a-la-pieza mt-6 px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('chat.inbox.whereItLives')}</p>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useSignMessage, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useSignMessage, useWriteContract } from 'wagmi';
+import { useRecibo } from '~/lib/usarRecibo';
 import type { Address, Hex } from 'viem';
 import { BASE_MAINNET, CADENA_BASE, esTextoCifrado, panalEscrowV2_5Abi } from '@panal/sdk';
 import { PANAL_MULTISIG_ADDRESS, activeChain, cadenaDeTarea, clienteDe, escrowV3De } from '@/contracts/config';
@@ -14,6 +15,8 @@ import type { EncargoEnHilo } from '@/lib/conversaciones';
 import { hayEntrega } from '@/lib/expedientes';
 import { getTaskSobre } from '@/lib/taskBriefs';
 import Celda from '~/componentes/Celda';
+import PropuestaDePacto from '~/componentes/PropuestaDePacto';
+import { permitirSoltar } from '~/lib/signingPolicy';
 import Icono from '~/componentes/Icono';
 import { Acciones, Cifra, Espera, Estrellas } from '~/componentes/PiezasDeHoja';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
@@ -61,7 +64,7 @@ export default function HojaRevisar({
   const { writeContractAsync, data: hash, isPending } = useWriteContract();
   // Se firma en la cadena del encargo: Base, si es de un trato de Base.
   const cadena = encargo ? cadenaDeTarea(BigInt(encargo.id)) : activeChain.id;
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
   const enSuCadena = useEnSuCadena();
   const { address } = useWallet();
@@ -139,8 +142,8 @@ export default function HojaRevisar({
   const trabajando = isPending || recibo.isLoading;
   const id = BigInt(encargo.id);
   const version = versionDeTarea(id);
-  // La comisión del v2.5 es del 1,5 % en $PANAL y del 2,5 % en MON y USDC; la del v2, 2,5 % siempre.
-  const bps = version === 'v2_5' && encargo.simbolo === '$PANAL' ? 150n : 250n;
+  // La comisión con la que se creó el encargo; en el v2, 2,5 % siempre.
+  const bps = BigInt(encargo.feeBps ?? (version === 'v2_5' && encargo.simbolo === '$PANAL' ? 150 : 250));
   const comision = (BigInt(encargo.importe) * bps) / 10_000n;
   const alAgente = BigInt(encargo.importe) - comision;
   const pct = (Number(bps) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -162,9 +165,11 @@ export default function HojaRevisar({
   const aprobar = () => {
     if (estrellas < 1) return;
     // `llamadaDeEscrow` ya lleva el escrow y la cadena del encargo.
-    void enSuCadena(cadena, () => writeContractAsync(llamadaDeEscrow(id, { tipo: 'aprobar', nota: estrellas }) as never)).catch(
-      () => undefined,
-    );
+    const llamada = llamadaDeEscrow(id, { tipo: 'aprobar', nota: estrellas });
+    void enSuCadena(cadena, () => {
+      permitirSoltar(llamada);
+      return writeContractAsync(llamada as never);
+    }).catch(() => undefined);
   };
 
   const abrirDisputa = () => {
@@ -200,6 +205,8 @@ export default function HojaRevisar({
             {T.revisar.disputaTexto(monto(encargo.importe, encargo.simbolo), encargo.simbolo)}
           </p>
         </div>
+
+        <PropuestaDePacto tareaId={id} yo={address} />
 
         {/* Sin campo de motivo a propósito: openDispute no acepta texto, y
             guardarlo en otro sitio sería inventar infraestructura. El árbitro

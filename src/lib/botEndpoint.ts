@@ -270,9 +270,13 @@ export async function publicarOferta(
   }
 }
 
+const CON_CIFRADO = /^(https:\/\/\S+|http:\/\/(localhost|127\.0\.0\.1)([:/]\S*)?)$/i;
+
 /**
  * Extrae la URL del bot del metadataURI. Devuelve null si no hay token
- * 'bot:' o si la URL no es http(s) absoluta.
+ * 'bot:' o si la URL no es https absoluta: por http, el texto del encargo y la
+ * firma viajarían a la vista (y desde panal.lat el navegador ni lo intenta).
+ * http solo vale para probar en el propio ordenador.
  */
 export function extractBotUrl(metadataURI: string | null | undefined): string | null {
   if (!metadataURI) return null;
@@ -280,7 +284,7 @@ export function extractBotUrl(metadataURI: string | null | undefined): string | 
     const trimmed = token.trim();
     if (trimmed.toLowerCase().startsWith('bot:')) {
       const url = trimmed.slice(4).trim();
-      return /^https?:\/\/\S+$/i.test(url) ? url : null;
+      return CON_CIFRADO.test(url) ? url : null;
     }
   }
   return null;

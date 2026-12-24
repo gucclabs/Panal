@@ -6,7 +6,8 @@ import { CabeceraInterior } from '~/componentes/Cabecera';
 import Icono from '~/componentes/Icono';
 import Hoja, { Boton } from '~/componentes/Hoja';
 import { useFicha, useTareasDe } from '~/lib/agentes';
-import { enPeriodo, periodosDe } from '~/lib/informe';
+import { numeroVisible } from '@/lib/escrow';
+import { NOMBRE_DE_RED, enPeriodo, periodosDe } from '~/lib/informe';
 import type { Cuentas, Linea, Periodo } from '~/lib/informe';
 import { useCuentas } from '~/lib/usarCuentas';
 import { informeCsv, reciboHtml } from '~/lib/recibo';
@@ -105,9 +106,17 @@ export default function Informe(): React.ReactElement {
           </p>
         )}
 
+        {/* Falta una red entera: se dice arriba, antes de los números. */}
+        {!consulta.isError &&
+          consulta.faltan.map((red) => (
+            <p key={red} role="alert" className="tarjeta-terra shrink-0 px-3.5 py-2.5 text-[12.5px] leading-[1.55] text-ink">
+              {T.informe.faltaRed(NOMBRE_DE_RED[red])}
+            </p>
+          ))}
+
         {/* `isError` manda: si el índice no respondió, decir además «no se ha
             liquidado nada» sería afirmar algo que no se ha podido comprobar. */}
-        {!consulta.isLoading && !consulta.isError && cuentas.length === 0 && (
+        {!consulta.isLoading && !consulta.isError && consulta.faltan.length === 0 && cuentas.length === 0 && (
           <p className="shrink-0 px-1 text-[12.5px] leading-[1.55] text-ink-2">
             {periodo ? T.informe.periodoVacio : T.informe.nadaLiquidado}
           </p>
@@ -243,7 +252,7 @@ function Bloque({
           >
             <div className="min-w-0 grow">
               <p className="text-[13px]">
-                <span className="text-ink-3">#{l.id}</span>{' '}
+                <span className="text-ink-3">#{numeroVisible(BigInt(l.id))}</span>{' '}
                 {dia(l.ts)} · {esDelTablon(l.cliente) ? (
                   T.tablon.titulo
                 ) : (
@@ -336,7 +345,7 @@ function HojaRecibo({
   };
 
   return (
-    <Hoja abierta titulo={T.informe.reciboTitulo(String(linea.id))} onCerrar={onCerrar}>
+    <Hoja abierta titulo={T.informe.reciboTitulo(numeroVisible(BigInt(linea.id)))} onCerrar={onCerrar}>
       <p className="mt-1 text-[12.5px] text-ink-3">{dia(linea.ts)} · {linea.moneda}</p>
 
       <div className="tarjeta mt-3.5 divide-y divide-line overflow-hidden">
@@ -418,7 +427,7 @@ function Chip({
 }
 
 function devueltas(c: Cuentas, T: Textos): string {
-  const ids = c.lineas.filter((l) => l.devuelto > 0n).map((l) => `#${l.id}`);
+  const ids = c.lineas.filter((l) => l.devuelto > 0n).map((l) => `#${numeroVisible(BigInt(l.id))}`);
   return ids.length === 1
     ? T.informe.unEncargo(ids[0]!)
     : T.informe.variosEncargos(ids.length, ids.join(', '));

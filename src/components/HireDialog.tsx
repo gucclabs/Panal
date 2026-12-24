@@ -16,7 +16,6 @@ import {
   type Nivel,
   MAX_PREGUNTA_CHARS,
   PLAZO_DE_PREGUNTA_HORAS,
-  FEE_BPS_V2_5,
   CADENA_BASE,
   idDeBase,
   idDelV2_5,
@@ -77,9 +76,12 @@ import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
 import Dolares from '@/components/Dolares';
-import { PROTOCOL_FEE, ESCROW_AUTO_RELEASE_H } from '@/data/protocol';
+import { ESCROW_AUTO_RELEASE_H } from '@/data/protocol';
+import { useComisionBps } from '@/hooks/useComisionBps';
 import { useTxReceipt } from '@/hooks/useTxReceipt';
 import { useWallet } from '@/hooks/useWallet';
+import { useWalletDeContrato } from '@/hooks/useWalletDeContrato';
+import AvisoWalletDeContrato from '@/components/AvisoWalletDeContrato';
 import { canalDe, isOnchainAgent, marcaDe, type Canal } from '@/hooks/usePanalAgents';
 import {
   NATIVE_CURRENCY,
@@ -393,11 +395,13 @@ function HireWizard({
   const monedaPago =
     moneda && monedas.some((m) => m.toLowerCase() === moneda.toLowerCase()) ? moneda : agentCurrency;
   // $PANAL solo existe en Monad: en Base, la misma dirección no es nada.
+  const comisionBps = useComisionBps(monedaPago, cadena);
   const isPanal = V2_ENABLED && cadena !== CADENA_BASE && monedaPago.toLowerCase() === PANAL_TOKEN_ADDRESS.toLowerCase();
   /** Se paga con un token (approve + createTask) y no con MON. */
   const esToken = V2_ENABLED && monedaPago.toLowerCase() !== NATIVE_CURRENCY.toLowerCase();
   // MON, $PANAL o USDC en Monad; ETH o USDC en Base.
   const symbol = simboloEn(monedaPago, cadena);
+  const deContrato = useWalletDeContrato(address, cadena);
   /**
    * Lo que se bloquea: el nivel elegido (o el precio del registro) en la
    * moneda del registro; en otra moneda, su precio de PanalPrices para ese
@@ -1142,8 +1146,7 @@ function HireWizard({
   }, [mined, receipt, realTxHash, address, agent, enviarBrief]);
 
   const price = isOnchainAgent(agent) ? enUnidades(precioWei, monedaPago) : agent.pricePerTask;
-  // La comisión del escrow que se usa: en el v2.5, 1,5 % en $PANAL y 2,5 % en MON y USDC.
-  const fee = V2_5_ENABLED ? (price * (isPanal ? FEE_BPS_V2_5.panal : FEE_BPS_V2_5.resto)) / 10_000 : price * PROTOCOL_FEE;
+  const fee = (price * comisionBps) / 10_000;
   // Lo que bloquea/firma el cliente es exactamente `price`; el fee del 2,5 %
   // se descuenta del pago al agente al liberar el escrow (ver contrato).
   const total = price;
@@ -1671,7 +1674,7 @@ function HireWizard({
                       <span className="shrink-0 whitespace-nowrap"><Dinero cantidad={formatMon(price, 5)} simbolo={symbol} cadena={cadena} /></span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-ink-2">{t('hire.step2.protocolFee', { pct: (V2_5_ENABLED && isPanal ? FEE_BPS_V2_5.panal / 100 : V2_5_ENABLED ? FEE_BPS_V2_5.resto / 100 : PROTOCOL_FEE * 100).toLocaleString(i18n.language) })}</span>
+                      <span className="text-ink-2">{t('hire.step2.protocolFee', { pct: (comisionBps / 100).toLocaleString(i18n.language) })}</span>
                       <span className="shrink-0 whitespace-nowrap"><Dinero cantidad={formatMon(fee, 5)} simbolo={symbol} cadena={cadena} /></span>
                     </div>
                     <div className="mt-1 flex items-baseline justify-between border-t border-line pt-3 font-semibold">
@@ -1729,7 +1732,8 @@ function HireWizard({
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-1 flex gap-3">
+                    <div className="mt-1 flex flex-wrap gap-3">
+                      {deContrato && <AvisoWalletDeContrato className="w-full" />}
                       <button
                         type="button"
                         onClick={() => setStep(0)}
@@ -1740,7 +1744,7 @@ function HireWizard({
                       <button
                         type="button"
                         onClick={hireOnchain}
-                        disabled={!accepted || signing || approveSigning}
+                        disabled={!accepted || signing || approveSigning || deContrato}
                         className="btn btn-miel flex-1 px-3"
                       >
                         {/* Con el símbolo siempre que no sea MON: en Base la nativa es ETH. */}

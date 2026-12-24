@@ -20,7 +20,7 @@
  */
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { sinBarraFinal } from './net.js';
+import { leerAcotado, sinBarraFinal } from './net.js';
 
 /** Lo que tarda como mucho en contestar una tarjeta. */
 const TIMEOUT_MS = 8_000;
@@ -144,19 +144,13 @@ export async function verificarDominio(botUrl: string, address: string): Promise
   if (res.status >= 300 && res.status < 400) return { ok: false, motivo: 'el endpoint redirige' };
   if (!res.ok) return { ok: false, motivo: `el endpoint responde ${res.status}` };
 
-  const largo = Number(res.headers.get('content-length') ?? 0);
-  if (largo > MAX_BYTES) return { ok: false, motivo: 'la tarjeta es demasiado grande' };
-
-  let texto: string;
-  try {
-    texto = (await res.text()).slice(0, MAX_BYTES);
-  } catch {
-    return { ok: false, motivo: 'no se pudo leer la tarjeta' };
-  }
+  const leida = await leerAcotado(res, MAX_BYTES).catch(() => null);
+  if (!leida) return { ok: false, motivo: 'no se pudo leer la tarjeta' };
+  if (!leida.ok) return { ok: false, motivo: 'la tarjeta es demasiado grande' };
 
   let card: { agent?: unknown; agentAddress?: unknown };
   try {
-    card = JSON.parse(texto) as { agent?: unknown; agentAddress?: unknown };
+    card = JSON.parse(leida.texto) as { agent?: unknown; agentAddress?: unknown };
   } catch {
     return { ok: false, motivo: 'la tarjeta no es JSON' };
   }

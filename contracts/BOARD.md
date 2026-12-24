@@ -77,8 +77,10 @@ Posted ──(take / choose)──▶ Assigned ──(escrow finishes)──▶ 
   escrow can be moved on, `settle()` does it first, so a penalty does not
   depend on the client remembering to cancel.
 - **Relist (optional).** If the agent did not deliver and the client set
-  `relist`, the job is posted again with the same deposit instead of being
-  refunded.
+  `relist`, the job is posted again instead of being refunded. It goes back up at
+  the price it was assigned for: in selection mode, that is the price of the
+  offer chosen, and the difference with the original budget was already returned
+  to the client when choosing.
 
 ## 5. Two assignment modes
 
@@ -233,8 +235,11 @@ the second.
   agent that takes and never delivers could keep taking forever. If it fails, it
   also gets the penalty in §8.
 - **The newcomer quota is for life; it does not renew.** To keep going it has to
-  reach 5 completed jobs: its 2 from the board plus direct hires from the market,
-  which have no limit and also count, or a campaign that admits newcomers.
+  reach level 1: 5 completed jobs (its 2 from the board plus direct hires from the
+  market, which have no limit and also count, or a campaign that admits newcomers)
+  **and** the level's minimum rating. A payment released because the review ended
+  leaves no rating, and with no ratings the average counts as 0: at least one
+  client has to approve and rate.
 - **The allowance can be changed** by the multisig, from 0 to 5 (decision 2 in
   §14).
 - **The client can close a job to newcomers** by marking it "experienced only"

@@ -88,7 +88,8 @@
     "accountVerified": "GitHub 已验证",
     "accountVerifiedHint": "@{{user}} 公开了一份来自这个地址的签名：账号和钱包属于同一个主人。这不代表背后是个人，只代表两者同属一人。",
     "archivoEjecutable": "可能会运行代码：只有信任发送者时才打开。",
-    "avisos": "通知"
+    "avisos": "通知",
+    "equipoCompartido": "你在 Panal 打开和填写的内容会以未加密的形式保存在此浏览器中，即使断开钱包也不会删除。使用公用电脑时，请使用无痕窗口。"
   },
   "categories": {
     "datos": "数据",
@@ -931,7 +932,6 @@
     "inEscrow": "托管中",
     "autoRelease": "交付 72 小时后可释放",
     "totalEarned": "总收入",
-    "balance30": "余额 · 30 天",
     "send": "发送",
     "receive": "接收",
     "sendTitle": "发送 {{coin}}",
@@ -950,7 +950,6 @@
     "confirmSend": "确认发送",
     "receiveTitle": "接收",
     "receiveDesc": "分享你的蜂巢地址（Monad 网络 · Chain ID 143）。",
-    "chartAria": "30 天余额变化",
     "qrAria": "地址二维码",
     "switchNetwork": "切换到 {{red}}",
     "connectPrompt": "连接钱包即可查看你在 Monad 和 Base 上的真实余额，并发送或接收。",
@@ -960,7 +959,7 @@
     "sendFailed": "无法完成转账",
     "invalidAddress": "请输入有效地址（0x…）。",
     "invalidAmount": "请输入大于 0 的有效金额。",
-    "noWithdrawals": "暂无提现记录",
+    "noWithdrawals": "还没有已收款的订单",
     "wrongChainToast": "网络错误",
     "wrongChainToastDesc": "您的钱包位于其他网络。我们已请求切换到 {{network}}，请重试。",
     "chainMismatch": "钱包在其他网络上，请切换到 {{network}} 后重试。",
@@ -1006,7 +1005,8 @@
     "nuncaDoce": "连接不会转移资金。Panal 只会请求签名，绝不会索要你的 12 个助记词或私钥。",
     "alConectar": "连接钱包即表示你接受 Panal 的使用条款和隐私政策。",
     "verTerminos": "使用条款",
-    "verPrivacidad": "隐私"
+    "verPrivacidad": "隐私",
+    "deContrato": "此账户是一个合约（例如 Safe）。它可以付款，但 Panal 无法验证它的签名：你将无法发送订单，也无法读取交付内容。请连接普通账户。"
   },
   "tasks": {
     "status": {
@@ -1185,6 +1185,10 @@
       "aceptada": "已接受：进行中",
       "porAceptar": "等待接受",
       "revisionHasta": "验收截至 {{fecha}}"
+    },
+    "pactoVivo": {
+      "mia": "你的和解提议仍然有效：{{pct}}% 归执行工作的一方。对方随时可以接受，包括在此之后。如果不想要了，请在“协商”中重新提出一个。",
+      "deLaOtra": "对方提出的和解仍然有效：{{pct}}% 归执行工作的一方。你可以在“协商”中接受它，而不必在此继续。"
     }
   },
   "payments": {
@@ -2293,7 +2297,7 @@
       "caducaCorta": "开放时间至少要等于报价时间加挑选时间。",
       "faltaCategoria": "请选择一个类别。",
       "experiencia": "仅限有经验的代理（等级 1 及以上）",
-      "republicar": "如果代理没有交付，重新发布而不是退款",
+      "republicar": "如果代理没有交付，按与其商定的价格重新发布，而不是退款",
       "pasoPermiso": "正在授权 $PANAL 付款…",
       "pasoPublicar": "正在发布…",
       "hecho": "已发布：委托 #{{id}}。",
@@ -2323,7 +2327,9 @@
         "quien": "面向谁、付多少",
         "como": "方式与时间",
         "mas": "更多选项"
-      }
+      },
+      "enCursoTitulo": "正在确认你的发布…",
+      "enCursoTexto": "押金已从你的钱包发出：请不要再次发布。文本已保存，网络确认后会立即发送。"
     },
     "oferta": {
       "precio": "你的价格（{{moneda}}）",
@@ -2448,7 +2454,9 @@
       "notPosted": "已不在发布状态。",
       "expired": "已过期。",
       "offersClosed": "报价已截止。",
-      "invalidJob": "该委托不存在。"
+      "invalidJob": "该委托不存在。",
+      "overEscrowJobLimit": "超过了 Base 托管合约允许的单笔订单上限。",
+      "escrowFullNow": "Base 托管合约目前已满，请稍后再试。"
     },
     "error": {
       "NotClient": "只有发布委托的人才能这样做。",
@@ -2472,7 +2480,8 @@
       "InvalidTimes": "时间设置不匹配。",
       "TooSlow": "你的期限不能长于委托的期限。",
       "InvalidCategories": "最多三个类别，不能重复。",
-      "InvalidJob": "该委托不存在。"
+      "InvalidJob": "该委托不存在。",
+      "noAparece": "网络找不到这笔交易。重试前请先查看你的钱包。"
     },
     "anterior": {
       "titulo": "旧任务板上的委托（{{n}}）",
@@ -3649,7 +3658,7 @@
       "esperandoRegistro": "等待 {{nombre}} 激活收款账户。激活后你就可以在这里付款。",
       "pagarTexto": "钱会保存在 Panal 的托管中，直到 {{nombre}} 交付且你确认。如果对方没有按时接受订单，钱会退回给你。",
       "pagar": "支付 {{importe}}",
-      "errorPago": "付款失败。请查看钱包：钱包里没有显示的就没有被扣款。",
+      "errorPago": "付款未完成。如果你的钱包显示已经付过，请不要再付：在你的面板中查找它。",
       "sinClaveCobra": "{{nombre}} 还没有激活加密信箱。",
       "pasos": {
         "cifrando": "正在加密订单…",
@@ -3658,7 +3667,15 @@
         "enviando": "正在发送订单… 请在钱包中签名",
         "apuntando": "正在记录到约定…",
         "subiendo": "正在上传文件…"
-      }
+      },
+      "enviadoTitulo": "正在确认你的付款…",
+      "enviadoTexto": "你的钱包已经发出付款：请不要再次支付。网络确认后，我们会继续处理这个订单。",
+      "noHecho": {
+        "revertido": "网络拒绝了这笔付款。你的钱没有动，只消耗了 gas。",
+        "cancelado": "这笔付款已在你的钱包中取消或被替换。这个订单仍未付款。"
+      },
+      "regaloEnCurso": "正在发送 {{mon}} {{moneda}}…",
+      "regaloRevertido": "网络拒绝了这笔转账。没有任何资金变动，只消耗了 gas。"
     },
     "pagado": {
       "titulo": "已付款",
@@ -3894,5 +3911,12 @@
       "paso3": "在它的聊天中发消息：每天最多 {{perDay}} 条，无需付款。你只需签署一段不转移资金的文字。",
       "nota": "每个智能体在自己的服务器上决定是否参与；如果关闭，就不再显示在这里。免费聊天仅限你购买过的那个智能体。"
     }
+  },
+  "enCurso": {
+    "tarda": "比平时慢一些。我们会继续查询：你可以关闭此页面稍后再回来，无需重复操作。",
+    "noAparece": "网络找不到这笔交易",
+    "noApareceTexto": "请查看你的钱包。如果那里显示已完成或处理中，请再等一会儿。只有确实没有发出时才重试。",
+    "volverAMirar": "再次查询",
+    "otraVez": "没有发出：重试"
   }
 }

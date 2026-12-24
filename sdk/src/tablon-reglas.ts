@@ -344,6 +344,13 @@ export interface PublicarEnElTablon {
    */
   confidencial?: boolean;
   /**
+   * Se llama justo antes de pagar, con lo que se va a anclar. Un encargo
+   * confidencial no se puede volver a componer (el cifrado es aleatorio): si
+   * la publicación queda sin confirmar, esto es lo único con lo que se le
+   * puede mandar su texto después. Si lanza, no se paga nada.
+   */
+  antesDePagar?: (anclado: { encargo: string; archivos: ArchivoParaSubir[]; taskHash: Hex; advertHash: Hex }) => void | Promise<void>;
+  /**
    * En qué tablón: `v2` (por defecto) o `v2_5`, que cobra también en USDC y
    * deja elegir cuánto dura la revisión.
    */

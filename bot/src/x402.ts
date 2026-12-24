@@ -47,6 +47,7 @@ import {
 } from 'viem';
 import { erc20Abi, monad, type ChainClients } from './chain.js';
 import type { BotConfig } from './config.js';
+import { mandarContrato, QuizaEnviada } from './enviar.js';
 
 export const X402_VERSION = 1;
 export const SCHEME = 'eip2612-permit';
@@ -292,7 +293,7 @@ export interface SettleDeps {
 
 export type SettleResult =
   | { ok: true; txHash: Hex; amount: bigint }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; paymentTx?: Hex };
 
 /**
  * Cola por pagador.
@@ -393,27 +394,31 @@ export async function verifyAndSettle(
       args: [payment.payer, deps.payee, payment.value, payment.deadline, v, r, s],
       account: wallet.account!,
     });
-    const permitTx = await wallet.writeContract({
+    await mandarContrato(deps.clients, 'el permiso del cobro', {
       address: deps.token,
       abi: permitAbi,
       functionName: 'permit',
       args: [payment.payer, deps.payee, payment.value, payment.deadline, v, r, s],
-      account: wallet.account!,
-      chain: monad,
     });
-    await deps.clients.publicClient.waitForTransactionReceipt({ hash: permitTx });
-
-    const transferTx = await wallet.writeContract({
-      address: deps.token,
-      abi: tokenExtraAbi,
-      functionName: 'transferFrom',
-      args: [payment.payer, deps.payee, payment.value],
-      account: wallet.account!,
-      chain: monad,
-    });
-    const receipt = await deps.clients.publicClient.waitForTransactionReceipt({ hash: transferTx });
-    if (receipt.status !== 'success') {
-      return { ok: false as const, status: 502, error: 'la transferencia revirtió en cadena' };
+    let transferTx: Hex;
+    try {
+      transferTx = (
+        await mandarContrato(deps.clients, 'el cobro', {
+          address: deps.token,
+          abi: tokenExtraAbi,
+          functionName: 'transferFrom',
+          args: [payment.payer, deps.payee, payment.value],
+        })
+      ).hash;
+    } catch (err) {
+      // Puede haber cobrado: quien pregunta necesita el hash para no pagar otra vez.
+      if (err instanceof QuizaEnviada) {
+        return { ok: false as const, status: 502, error: 'el cobro salió pero la red no lo ha confirmado', paymentTx: err.hash };
+      }
+      if (err instanceof Error && err.message.includes('revirtió en la cadena')) {
+        return { ok: false as const, status: 502, error: 'la transferencia revirtió en cadena' };
+      }
+      throw err;
     }
 
     return { ok: true as const, txHash: transferTx, amount: payment.value };

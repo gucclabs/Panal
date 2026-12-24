@@ -1,6 +1,8 @@
 import AvisoDeTexto from './AvisoDeTexto';
+import PropuestaDePacto from '~/componentes/PropuestaDePacto';
 import { useEffect, useState } from 'react';
-import { useSignMessage, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { useSignMessage, useWriteContract } from 'wagmi';
+import { useRecibo } from '~/lib/usarRecibo';
 import { keccak256, toBytes, type Address } from 'viem';
 import { parseAttachmentsManifest, parseLargeAttachmentsManifest, stripFilesManifest } from '@panal/sdk';
 import { cadenaDeTarea, simboloEn } from '@/contracts/config';
@@ -82,7 +84,7 @@ export default function HojaEntregar({
   const { writeContractAsync, data: hash, isPending, reset } = useWriteContract();
   // Se firma en la cadena del encargo: Base, si es de un trato de Base.
   const cadena = cadenaDeTarea(tarea.id);
-  const recibo = useWaitForTransactionReceipt({ hash, chainId: cadena });
+  const recibo = useRecibo({ hash, chainId: cadena });
   useAvisoDeRecibo(recibo, hash, cadena);
   const enSuCadena = useEnSuCadena();
 
@@ -309,6 +311,8 @@ export default function HojaEntregar({
           {E.plazo(cuando(tarea.deadline))}
         </p>
       </Cifra>
+
+      <PropuestaDePacto tareaId={tarea.id} yo={address} />
 
       {/* Lo que le piden. Sin el buzón de Panal, lo lee y lo entrega su propio servidor. */}
       {!buzon ? (

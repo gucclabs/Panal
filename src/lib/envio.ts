@@ -18,6 +18,7 @@
 
 import { isAddress, parseUnits, type Address } from 'viem';
 import { BASE_MAINNET, CADENA_BASE, x402Currencies } from '@panal/sdk';
+import { importeCanonico } from '@/lib/importeEscrito';
 
 /**
  * Lo que se puede mandar: en Monad, MON y las monedas de token de la lista de
@@ -112,7 +113,7 @@ export function reservaDeGas(cadena: number = CADENA_MONAD): bigint {
  * de la tecla que le pusimos delante.
  */
 export function aWei(texto: string, decimales = 18): bigint | null {
-  const limpio = texto.trim().replace(/\s/g, '').replace(',', '.');
+  const limpio = importeCanonico(texto);
   if (!limpio || limpio === '.' || !/^\d*\.?\d*$/.test(limpio)) return null;
   try {
     return parseUnits(limpio, decimales);

@@ -17,6 +17,7 @@ import type { Address, Hex } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import { useRefrescarTablon } from '@/hooks/useTablonReglas';
 import { ensureChain } from '@/lib/ensureChain';
+import { TxNoAparece } from '@/lib/esperarRecibo';
 import { claveDeMotivo, rechazoDe, TxRevertida, type Escribir } from '@/lib/tablonReglas';
 import { FirmaBloqueada } from '~/lib/signingPolicy';
 import { useTextos } from '~/i18n/idiomas';
@@ -34,6 +35,7 @@ export interface Resultado {
 export function explicarFallo(err: unknown, T: Textos): string {
   if (err instanceof FirmaBloqueada) return err.message;
   if (err instanceof TxRevertida) return T.pegas.rechazada;
+  if (err instanceof TxNoAparece) return `${T.enCurso.noAparece}. ${T.enCurso.noApareceTexto}`;
   const rechazo = rechazoDe(err);
   if (rechazo) {
     const motivos = T.tablon.motivo as Record<string, string>;

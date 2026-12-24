@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
-import { conDecimales, useSaldos } from '~/lib/usarSaldos';
+import { BASE_ENABLED } from '@/contracts/config';
+import { baseAceros, conDecimales, useSaldos } from '~/lib/usarSaldos';
 import { useSesion } from '~/lib/sesion';
 import { CabeceraPestana } from '~/componentes/Cabecera';
 import Celda, { Numero } from '~/componentes/Celda';
@@ -41,14 +42,15 @@ export default function Arranque(): React.ReactElement {
   const T = useTextos();
   const saldos = useSaldos();
   const [recibiendo, setRecibiendo] = useState(false);
-  const { panal, mon, usdc, estables, cargando } = saldos;
+  const { panal, mon, usdc, estables, base, cargando } = saldos;
   const sinNada =
     connected &&
     !cargando &&
     panal?.valor === 0n &&
     mon?.valor === 0n &&
     (usdc?.valor ?? 0n) === 0n &&
-    estables.length === 0;
+    estables.length === 0 &&
+    (!BASE_ENABLED || baseAceros(base));
 
   return (
     <div className="flex min-h-0 grow flex-col">
@@ -199,7 +201,8 @@ function Dentro({
   sinNada: boolean;
   T: Textos;
 }): React.ReactElement {
-  const { panal, mon, usdc, estables, cargando } = saldos;
+  const { panal, mon, usdc, estables, base, cargando } = saldos;
+  const deBase = base ? ([['ETH · Base', base.eth, 18], ['USDC · Base', base.usdc, 6]] as const).filter(([, v]) => v > 0n) : [];
 
   return (
     <>
@@ -215,6 +218,13 @@ function Dentro({
         <Bolsillo simbolo="USDC" valor={usdc?.texto ?? null} color="#7FC8A9" cargando={cargando} />
         <Bolsillo simbolo="MON" valor={mon?.texto ?? null} color="#B7A8FC" cargando={cargando} />
       </div>
+      {deBase.length > 0 && (
+        <div className="mt-2.5 flex shrink-0 gap-2.5">
+          {deBase.map(([simbolo, valor, decimales]) => (
+            <Bolsillo key={simbolo} simbolo={simbolo} valor={conDecimales(valor, decimales)} color="#8FA8FF" cargando={false} />
+          ))}
+        </div>
+      )}
       {estables.length > 0 && (
         <div className="mt-2.5 flex shrink-0 gap-2.5">
           {estables.map((e) => (

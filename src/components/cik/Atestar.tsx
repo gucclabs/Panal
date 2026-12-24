@@ -19,6 +19,7 @@ import { publicClient, EXPLORER_TX, nombreDeCadena } from '@/contracts/config';
 import { CIK, ciAbi } from '@/contracts/cik';
 import { CLASES, corta, type Analisis, type Parametros } from '@/lib/cik';
 import { esFaltaDeReserva, monHaciaArriba } from '@/lib/reservaDeGas';
+import { importeCanonico } from '@/lib/importeEscrito';
 import { cn } from '@/lib/utils';
 import { BOTON_LINEA, BOTON_MIEL, CAMPO } from '@/components/tablon/util';
 import { mon } from './comun';
@@ -102,7 +103,7 @@ export default function Atestar({
     if (accion === 'attest') {
       if (!a.evidencia) return;
       try {
-        value = parseEther(((stake.trim() || mon(parametros.minStake)).replace(',', '.')) as `${number}`);
+        value = stake.trim() ? parseEther(importeCanonico(stake) as `${number}`) : parametros.minStake;
       } catch {
         setError(t('cik.politica.malNumero'));
         return;

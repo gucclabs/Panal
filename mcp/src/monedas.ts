@@ -15,7 +15,7 @@
  */
 
 import { formatUnits, type Address } from 'viem';
-import { NATIVE_CURRENCY, leerNivelesDeMetadata, panalPricesAbi, type Agent, type PanalClient } from '@panal/sdk';
+import { NATIVE_CURRENCY, decimalesDeMoneda, leerNivelesDeMetadata, panalPricesAbi, type Agent, type PanalClient } from '@panal/sdk';
 
 /** Una moneda más, con sus precios en el orden de los niveles de la cadena. */
 export interface OtraMoneda {
@@ -94,6 +94,14 @@ export async function otrasMonedasDe(panal: PanalClient, agentes: Agent[]): Prom
 /** El precio de una moneda para un nivel (índice; 0 si el agente no tiene niveles). */
 export function precioParaNivel(otra: OtraMoneda, nivel: number): bigint {
   return otra.precios[Math.max(0, Math.min(nivel, otra.precios.length - 1))]!;
+}
+
+/**
+ * El importe con los decimales de SU moneda, por su dirección. El MCP remoto lo
+ * hacía con 18 para todas, y 5 USDC salían «0.000000000005 USDC».
+ */
+export function formatearImporte(wei: bigint, moneda: string): string {
+  return formatUnits(wei, decimalesDeMoneda(moneda));
 }
 
 /** «0.01 USDC». */

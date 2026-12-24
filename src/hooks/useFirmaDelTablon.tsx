@@ -22,6 +22,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { useRefrescarTablon } from '@/hooks/useTablonReglas';
 import { activeChain, nombreDeCadena } from '@/contracts/config';
 import { ensureChain } from '@/lib/ensureChain';
+import { TxNoAparece } from '@/lib/esperarRecibo';
 import { claveDeMotivo, rechazoDe, TxRevertida, type Escribir } from '@/lib/tablonReglas';
 
 export interface FirmaDelTablon {
@@ -51,6 +52,7 @@ export function useFirmaDelTablon(): FirmaDelTablon {
         }
         return t(`tablon.error.${rechazo.error}`, { defaultValue: rechazo.error });
       }
+      if (err instanceof TxNoAparece) return t('tablon.error.noAparece');
       const msg = err instanceof Error ? err.message : String(err);
       if (/user (rejected|denied)/i.test(msg)) return t('hire.step3.rejected');
       return msg.split('\n')[0] ?? msg;

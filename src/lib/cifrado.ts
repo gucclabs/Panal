@@ -50,7 +50,7 @@ import {
   type Destinatario,
   sinBarraFinal,
 } from '@panal/sdk';
-import { concederAccesoAArchivo } from '@panal/sdk';
+import { concederAccesoAArchivo, leerFirmantes } from '@panal/sdk';
 import { getAddress, keccak256, parseAbi, type Address, type Hex } from 'viem';
 import { BUZON_BASE, accesoSignMessage, expiraEn } from '@/lib/botEndpoint';
 import { PANAL_ESCROW_V2_ADDRESS, cadenaDeTarea, clienteDe, escrowV3De, publicClient } from '@/contracts/config';
@@ -497,26 +497,6 @@ export async function darAccesoA(o: {
   return nuevos.length;
 }
 
-/** Los firmantes de una multisig; si no es una multisig, la cuenta misma. */
-async function firmantesDe(cuenta: Address, cliente = publicClient as ReturnType<typeof clienteDe>): Promise<Address[]> {
-  const firmantes: Address[] = [];
-  for (let i = 0; i < 10; i++) {
-    try {
-      firmantes.push(
-        (await cliente.readContract({
-          address: cuenta,
-          abi: parseAbi(['function owners(uint256) view returns (address)']),
-          functionName: 'owners',
-          args: [BigInt(i)],
-        })) as Address,
-      );
-    } catch {
-      break;
-    }
-  }
-  return firmantes.length > 0 ? firmantes : [cuenta];
-}
-
 /**
  * Quiénes deciden la disputa de una tarea: los firmantes de la multisig que
  * es el `arbitrator` de su escrow. En el v2.5 también los jueces autónomos
@@ -549,7 +529,7 @@ export async function leerArbitros(taskId?: bigint): Promise<Address[]> {
   const vistos = new Set<string>();
   const todos: Address[] = [];
   for (const c of cuentas) {
-    for (const f of await firmantesDe(c, cliente)) {
+    for (const f of await leerFirmantes(cliente, c)) {
       if (vistos.has(f.toLowerCase())) continue;
       vistos.add(f.toLowerCase());
       todos.push(f);

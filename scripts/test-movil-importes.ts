@@ -1,7 +1,7 @@
 /**
  * Los importes que enseña la app antes de que alguien firme.
  *
- *     npx tsx scripts/test-movil-importes.ts
+ *     npx tsx --tsconfig movil/tsconfig.json scripts/test-movil-importes.ts
  *
  * ESTO NO ES COSMÉTICA. Cada sitio de la app elegía su número fijo de decimales
  * y el más repetido era CERO: `dinero(importe, 0)` en la tarjeta del encargo,

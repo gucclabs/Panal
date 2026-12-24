@@ -23,7 +23,8 @@ import type { RealTask } from '@/hooks/useMyTasks';
 import { useContractAction, type ContractActionRequest } from '@/hooks/useContractAction';
 import { useAccesoEnDisputa } from '@/hooks/useAccesoEnDisputa';
 import { useAhora } from '@/hooks/useAhora';
-import { PANAL_ESCROW_V2_ADDRESS, activeChain, currencySymbol, enUnidades } from '@/contracts/config';
+import { PANAL_ESCROW_V2_ADDRESS, activeChain, enUnidades } from '@/contracts/config';
+import { simboloDeTarea } from '@/lib/cuentasDeTareas';
 import { panalEscrowV2Abi } from '@/contracts/abis';
 import { etiquetaTarea, llamadaDeEscrow, quePuede } from '@/lib/escrow';
 import { hayEntrega } from '@/lib/expedientes';
@@ -162,7 +163,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
                   <div className="pozo p-4 text-[0.875rem] tabular-nums text-ink-2">
                     {t('tasks.escrowAmount')}:{' '}
                     <span className="font-semibold">
-                      <Dinero cantidad={formatImporte(enUnidades(tarea.amountWei, tarea.currency))} simbolo={currencySymbol(tarea.currency)} />
+                      <Dinero cantidad={formatImporte(enUnidades(tarea.amountWei, tarea.currency))} simbolo={simboloDeTarea(tarea)} />
                     </span>
                   </div>
 

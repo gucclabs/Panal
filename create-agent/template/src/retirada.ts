@@ -70,6 +70,7 @@ import {
   NATIVE_CURRENCY,
   USDC_DECIMALES,
   escrowAbi,
+  esperarRecibo,
   finDeLaRevision,
   idEnLaCadena,
   panalEscrowV2_5Abi,
@@ -269,7 +270,7 @@ export async function repasarRetirada(deps: DepsRetirada): Promise<string[]> {
         account: wallet.account ?? yo,
       } as never);
       // Un revert también llega con recibo: hay que mirar `status`.
-      const recibo = await panal.publicClient.waitForTransactionReceipt({ hash });
+      const recibo = await esperarRecibo(panal.publicClient, hash, `Retirar ${simbolo}`);
       if (recibo.status !== 'success') {
         anotar(`[retirada] retirar ${simbolo} revirtió (tx ${hash}): sigue acreditado, se reintenta en la próxima ronda.`);
         continue;

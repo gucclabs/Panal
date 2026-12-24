@@ -31,6 +31,7 @@ import { diasAmpliables, idEnLaCadena, llamadaDeEscrow, plazoAmpliado } from '@/
 import { enTablon, firmarYEsperar, type FirmaEnTablon } from '@/lib/tablonReglas';
 import { Accion } from '~/componentes/tablon/Piezas';
 import { fecha } from '~/componentes/tablon/util';
+import { permitirSoltar } from '~/lib/signingPolicy';
 import type { useFirmaTablon } from '~/lib/usarFirmaTablon';
 import { useTextos } from '~/i18n/idiomas';
 
@@ -114,11 +115,11 @@ export default function PactoYPlazo({
   const proponer = () =>
     void ejecutar(clave('pactar'), async (e, c) => {
       const bps = Math.round(pct * 100);
-      await firmarYEsperar(
-        e,
-        c,
-        porTablon ? enTablon('proposeSettlement', [jobId, bps]) : enEscrow(tareaId, { tipo: 'proponerAcuerdo', repartoBps: bps }),
-      );
+      const llamada = porTablon
+        ? enTablon('proposeSettlement', [jobId, bps])
+        : enEscrow(tareaId, { tipo: 'proponerAcuerdo', repartoBps: bps });
+      permitirSoltar(llamada);
+      await firmarYEsperar(e, c, llamada);
       await propuesta.refetch();
       setAbierto(null);
       return true;
@@ -128,9 +129,13 @@ export default function PactoYPlazo({
     void ejecutar(clave('aceptar'), async (e, c) => {
       if (porTablon) {
         // El tablón acepta en el escrow y cierra las cuentas en la misma llamada.
-        await firmarYEsperar(e, c, enTablon('acceptSettlement', [jobId, bps]));
+        const llamada = enTablon('acceptSettlement', [jobId, bps]);
+        permitirSoltar(llamada);
+        await firmarYEsperar(e, c, llamada);
       } else {
-        await firmarYEsperar(e, c, enEscrow(tareaId, { tipo: 'aceptarAcuerdo', repartoBps: bps }));
+        const llamada = enEscrow(tareaId, { tipo: 'aceptarAcuerdo', repartoBps: bps });
+        permitirSoltar(llamada);
+        await firmarYEsperar(e, c, llamada);
         // Quien cogió un encargo del tablón cierra las cuentas: la parte de
         // quien publicó sigue en el tablón hasta entonces. Si esto falla,
         // queda el botón de cerrar de siempre.

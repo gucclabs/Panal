@@ -12,7 +12,8 @@
  * Esto es la lista de lo que SÍ firma. Todo lo demás se para aquí, antes de
  * tocar la clave:
  *
- *   - Transacciones a los escrows v2 y v2.5 (cualquiera de sus funciones), al
+ *   - Transacciones a los escrows v2 y v2.5 (aprobar y pactar, solo lo que la
+ *     pantalla acaba de enseñar: `permitirSoltar`), al
  *     registro (dar de alta y editar el agente propio), a PanalPrices (los
  *     precios propios en otras monedas) y a $PANAL o USDC solo `approve` con
  *     un escrow de beneficiario (USDC, solo al v2.5, que es el que lo cobra).
@@ -130,7 +131,11 @@ const MENSAJES_DE_ARCHIVOS = [
   /^Panal: leer el archivo 0x[0-9a-f]{64}\nexpira: \d+$/,
 ];
 
-/** Lo que se firma en PanalTablon sin hoja: nada de esto pone dinero a favor de nadie. */
+/**
+ * Lo demás que se firma en PanalTablon. Nada de esto pone dinero nuevo a favor
+ * de nadie; `approve` y los pactos, que sueltan el que ya estaba, pasan además
+ * por `revisarSuelta`.
+ */
 const TABLON_SIN_HOJA = new Set([
   'take',
   'applyFor',
@@ -255,9 +260,20 @@ interface TablonArmado {
   vence: number;
 }
 
+/** Una llamada que suelta el dinero de un encargo, tal como la enseñó la pantalla. */
+interface SueltaArmada {
+  a: Address;
+  funcion: string;
+  /** Los argumentos en texto: el número, y la nota o el reparto. */
+  args: string;
+  cadena: number;
+  vence: number;
+}
+
 let encargo: EncargoArmado | null = null;
 let pago: PagoArmado | null = null;
 let tablon: TablonArmado | null = null;
+let suelta: SueltaArmada | null = null;
 let mensajeDeTrato: { texto: string; vence: number } | null = null;
 let mensajeDeRegalo: { texto: string; vence: number } | null = null;
 
@@ -280,6 +296,40 @@ export function permitirPago(
 /** La hoja del tablón, justo antes de publicar o de elegir una oferta. */
 export function permitirTablon(t: Omit<TablonArmado, 'vence'>, ahora = Date.now()): void {
   tablon = { ...t, vence: ahora + VIDA_PERMISO_MS };
+}
+
+/**
+ * Lo que suelta el dinero de un encargo a la otra parte: aprobar y pactar. En el
+ * escrow y en los tablones, con las mismas palabras que el contrato.
+ */
+const SUELTA_DINERO = new Set(['approveAndRelease', 'approve', 'proposeSettlement', 'acceptSettlement']);
+
+/**
+ * La pantalla de aprobar o la de pactar, justo antes de firmar. Pasa solo esa
+ * llamada: el mismo encargo, con esa nota o ese reparto, en su cadena, y una vez.
+ */
+export function permitirSoltar(
+  ll: { address: Address; functionName: string; args?: readonly unknown[]; chainId?: number },
+  ahora = Date.now(),
+): void {
+  suelta = {
+    a: ll.address,
+    funcion: ll.functionName,
+    args: (ll.args ?? []).map(String).join(','),
+    cadena: ll.chainId ?? activeChain.id,
+    vence: ahora + VIDA_PERMISO_MS,
+  };
+}
+
+/** Si la llamada suelta dinero, tiene que ser la que se acaba de enseñar. Se gasta aquí. */
+function revisarSuelta(a: Address, funcion: string, args: readonly unknown[] | undefined, cadena: number, ahora: number): void {
+  if (!SUELTA_DINERO.has(funcion)) return;
+  const s = suelta;
+  const pedido = (args ?? []).map(String).join(',');
+  if (!s || s.vence < ahora || s.cadena !== cadena || !isAddressEqual(s.a, a) || s.funcion !== funcion || s.args !== pedido) {
+    bloquear(`${funcion}(${pedido}) que ninguna pantalla ha confirmado`);
+  }
+  suelta = null;
 }
 
 /**
@@ -316,6 +366,7 @@ export function olvidarPermisos(): void {
   encargo = null;
   pago = null;
   tablon = null;
+  suelta = null;
   mensajeDeTrato = null;
   mensajeDeRegalo = null;
 }
@@ -365,6 +416,7 @@ export function revisarTransaccion(
     if (llamada.functionName === 'createTaskWithPermit') bloquear('createTaskWithPermit: la app contrata con approve');
     if (llamada.functionName !== 'createTask') {
       if (valor !== 0n) bloquear(`MON a ${llamada.functionName}, que no lo cobra`);
+      revisarSuelta(t.to, llamada.functionName, llamada.args, cadena, ahora);
       return;
     }
     const { worker, currency, amount } = datosDeCreateTask(escrow, llamada.args ?? []);
@@ -381,7 +433,7 @@ export function revisarTransaccion(
   }
 
   const tablonV = esTablon(t.to);
-  if (tablonV) return revisarEnElTablon(abiDelTablon(tablonV), tablonV === 'v2_5' ? idDelV2_5 : (n) => n, datos, valor, ahora, cadena);
+  if (tablonV) return revisarEnElTablon(t.to, abiDelTablon(tablonV), tablonV === 'v2_5' ? idDelV2_5 : (n) => n, datos, valor, ahora, cadena);
 
   // El registro V3 (interfaz del v2). El V2 ya no: lo que se escribiera ahí
   // después de que el agente tocara el V3 no lo vería nadie.
@@ -433,6 +485,7 @@ export function revisarTransaccion(
  * hojas: tal cual en el v2, +1e9 en el v2.5 de Monad, +2e9 en Base.
  */
 function revisarEnElTablon(
+  contrato: Address,
   abi: Abi,
   deFuera: (enLaCadena: bigint) => bigint,
   datos: Hex,
@@ -446,6 +499,7 @@ function revisarEnElTablon(
   if (fn !== 'post' && fn !== 'choose') {
     if (!TABLON_SIN_HOJA.has(fn)) bloquear(`PanalTablon.${fn}, que no es de lo que firma esta app`);
     if (valor !== 0n) bloquear(`${nativa} a PanalTablon.${fn}, que no lo cobra`);
+    revisarSuelta(contrato, fn, llamada.args, cadena, ahora);
     return;
   }
   const a = tablon;
@@ -493,6 +547,7 @@ function revisarEnBase(t: { to: Address; data?: Hex; value?: bigint }, ahora: nu
     if (llamada.functionName === 'createTaskWithPermit') bloquear('createTaskWithPermit: la app contrata con approve');
     if (llamada.functionName !== 'createTask') {
       if (valor !== 0n) bloquear(`ETH a ${llamada.functionName}, que no lo cobra`);
+      revisarSuelta(t.to, llamada.functionName, llamada.args, CADENA_BASE, ahora);
       return;
     }
     const { worker, currency, amount } = datosDeCreateTask('v2_5', llamada.args ?? []);
@@ -510,7 +565,7 @@ function revisarEnBase(t: { to: Address; data?: Hex; value?: bigint }, ahora: nu
 
   // El tablón de Base (la interfaz del V3), con las mismas reglas que el de Monad.
   if (isAddressEqual(t.to, BASE_MAINNET.tablon)) {
-    return revisarEnElTablon(abiDelTablon('v2_5'), idDeBase, datos, valor, ahora, CADENA_BASE);
+    return revisarEnElTablon(t.to, abiDelTablon('v2_5'), idDeBase, datos, valor, ahora, CADENA_BASE);
   }
 
   // El registro de Base: el alta (de un agente o de quien cobra un trato) y editarla.

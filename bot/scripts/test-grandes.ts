@@ -379,6 +379,19 @@ async function main() {
     }
     // Ya llevaba ~30 MB y 900 MB: el tope de 3 GB deja siete de 300 MB más.
     check('y la misma cuenta no pasa de 3 GB al día (429)', primero429 > 0 && (pedidos + 3) * grande <= 3 * 1024 ** 3 && (pedidos + 4) * grande > 3 * 1024 ** 3, `${pedidos} antes del 429`);
+    // Cancelar una devuelve su sitio del día: antes se quedaba gastado hasta medianoche.
+    const abierta = store.subidas().find((x) => x.estado === 'subiendo' && x.size === grande && x.taskId === '6')!;
+    const cancelar = async () =>
+      pedir(`${base}/grande/6/${abierta.id}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(await credDeEntrega(persona, 6n)) },
+        body: JSON.stringify({ cancelar: true }),
+      });
+    const dos = await Promise.all([cancelar(), cancelar()]);
+    check('cancelar una subida a medias', dos.every((r) => r.status === 200));
+    const otraVez = await empezar(9n, await credDeEntrega(persona, 9n), { para: 'entrega', size: grande });
+    const yOtra = await empezar(9n, await credDeEntrega(persona, 9n), { para: 'entrega', size: grande });
+    check('devuelve su sitio del cupo del día, y una sola vez', otraVez.status === 200 && yOtra.status === 429, `${otraVez.status} ${yOtra.status}`);
     const ab = s3.subidas.size;
     check('las subidas sin terminar siguen abiertas en R2', ab >= 4);
     // Pasadas sus horas, la limpieza las aborta en R2.

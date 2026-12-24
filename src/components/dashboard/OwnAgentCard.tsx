@@ -57,6 +57,8 @@ import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
 import { formatRating } from '@/data/agents';
 import { formatImporte } from './data';
 import { tintaDeMoneda } from '@/components/piezas/tintas';
+import { importeCanonico, unidadesParaEscribir } from '@/lib/importeEscrito';
+import LecturaDeImporte from '@/components/LecturaDeImporte';
 
 /** metadataURI "Nombre · descripción · skills" → nombre. */
 function agentName(metadataURI: string, fallback: string): string {
@@ -89,7 +91,7 @@ export default function OwnAgentCard({
   // USDC lleva 6; ETH, MON y $PANAL, 18.
   const editDecimales = editCurrency === 'USDC' ? 6 : 18;
 
-  const priceStr = priceInput.replace(',', '.').trim();
+  const priceStr = importeCanonico(priceInput);
   // Con los decimales y el mínimo de la moneda elegida: el registro V3
   // rechaza un precio por debajo del `minAmount` de la lista.
   const falloPrecio = falloDePrecioEn(priceStr, V2_ENABLED || enBase ? editCurrency : 'MON', cadena);
@@ -311,7 +313,7 @@ export default function OwnAgentCard({
         <button
           type="button"
           onClick={() => {
-            setPriceInput(agent ? formatUnits(agent.pricePerTask, decimalesDe(agent.currency)) : '');
+            setPriceInput(agent ? unidadesParaEscribir(agent.pricePerTask, decimalesDe(agent.currency)) : '');
             setEditCurrency(simboloEn(agent?.currency, cadena));
             setDialogOpen(true);
           }}
@@ -483,6 +485,7 @@ export default function OwnAgentCard({
                   {editCurrency !== 'MON' ? t('common.tokenTask', { symbol: editCurrency }) : t('common.monTask')}
                 </span>
               </div>
+              {priceValid && <LecturaDeImporte texto={priceInput} simbolo={editCurrency} className="text-[0.75rem] tabular-nums text-ink-3" />}
               {priceStr.length > 0 && !priceValid && (
                 <p className="flex items-center gap-1.5 text-[0.75rem] text-terra">
                   <TriangleAlert size={12} aria-hidden />

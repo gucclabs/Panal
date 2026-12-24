@@ -190,6 +190,10 @@ console.log('\nlas esperas del PIN no se saltan con el reloj');
     'un contador de arranques en el registro (de un `adb`) no cambia nada',
     falta(f({ desdeArranque: 50_000, arranques: 1 }), { pared: 0, desdeArranque: 51_000, arranques: 2 }) === H - 1_000,
   );
+  dice(
+    'cada vez más: 1, 5, 15 y 30 minutos, y desde el décimo una hora siempre',
+    [6, 7, 8, 9, 10, 40].map((n) => ll.esperaTrasFallos(n) / 60_000).join() === '1,5,15,30,60,60',
+  );
   dice('con cuatro fallos no hay espera', falta({ n: 4, ultimo: 0 }, { pared: 0 }) === 0);
 
   // De punta a punta en Node (sin plugin: hora de pared).
@@ -199,6 +203,8 @@ console.log('\nlas esperas del PIN no se saltan con el reloj');
   dice('durante la espera ni el PIN bueno abre', (await ll.abrir('123456')) === null);
   const guardado = JSON.parse(disco.get('panal:llavero:fallos:v1'));
   dice('el intento durante la espera no cuenta como fallo', guardado.n === 5);
+  dice('la huella sí abre durante la espera (el PIN lo da el chip)', (await ll.abrir('123456', { deHuella: true })) !== null);
+  disco.set('panal:llavero:fallos:v1', JSON.stringify(guardado));
   disco.set('panal:llavero:fallos:v1', JSON.stringify({ ...guardado, ultimo: guardado.ultimo - 31_000 }));
   dice('pasada la espera, el PIN bueno abre', (await ll.abrir('123456')) !== null);
   dice('y los fallos vuelven a cero', !disco.has('panal:llavero:fallos:v1'));

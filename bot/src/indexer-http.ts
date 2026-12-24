@@ -8,6 +8,7 @@
  * Rutas (todas GET, respuestas JSON):
  *   GET /index/events?limit=50&before=<cursor>
  *   GET /index/events?task=<n>   — los de un encargo, en orden, con su transacción
+ *   GET /index/events?withdrawals=<dirección>  — los retiros de una dirección
  *       Eventos desc por tiempo. `limit` 1..200 (default 50). `before` es el
  *       cursor opaco `next` devuelto por la llamada anterior
  *       ("<ts>:<blockNumber>:<logIndex>"); también acepta un ts epoch en
@@ -45,6 +46,7 @@
  *   GET /index/board/metrics?from=<ts>&to=<ts>
  *       Las cifras de un periodo, para la foto del mes.
  *   GET /index/board/monitoring
+ *   GET /index/disputes   — las disputas sin resolver (`cadena=todas` para las dos)
  *       Las señales de contracts/TABLON-SECURITY.md.
  *
  * Protecciones (mismo patrón que http.ts):
@@ -71,6 +73,7 @@ import {
   type IndexStore,
   type MetricasTablon,
   type Version,
+  type DisputaAbierta,
   type Vigilancia,
   type Vista,
 } from './indexer-store.js';
@@ -141,6 +144,7 @@ const enIngles = {
       medianByCoin: c.medianaPorMoneda,
     })),
   }),
+  disputa: (d: DisputaAbierta) => ({ taskId: d.taskId, jobId: d.jobId ?? null, client: d.client, worker: d.worker, openedTs: d.abiertaTs }),
   vigilancia: (v: Vigilancia) => ({
     mismatchedSplits: v.repartosDistintos.map((r) => ({
       jobId: r.jobId,
@@ -527,6 +531,23 @@ export function createIndexServer(deps: IndexServerDeps): Server {
             return;
           }
           limit = n;
+        }
+        // `?withdrawals=0x…`: los retiros de una dirección. Se repite la dirección
+        // en la respuesta: un indexador anterior la ignoraría y daría lo último de todos.
+        const retiros = url.searchParams.get('withdrawals');
+        if (retiros !== null) {
+          if (!/^0x[0-9a-fA-F]{40}$/.test(retiros)) {
+            json(res, 400, { error: 'bad withdrawals (an address)' });
+            return;
+          }
+          const suyos = (s: IndexStore, cual: Cadena) => s.retirosDe(retiros, limit).map((e) => ({ ...e, cadena: cual }));
+          const events = (
+            cadena === 'todas' ? [...suyos(storeMonad, 'monad'), ...suyos(storeBase!, 'base')] : suyos(store, cadena)
+          )
+            .sort((a, b) => b.ts - a.ts || b.blockNumber - a.blockNumber)
+            .slice(0, limit);
+          json(res, 200, { events, count: events.length, withdrawals: retiros.toLowerCase(), next: null });
+          return;
         }
         const before = url.searchParams.get('before') ?? undefined;
         if (cadena === 'todas') {
@@ -932,6 +953,21 @@ export function createIndexServer(deps: IndexServerDeps): Server {
 
       case '/index/board/monitoring': {
         json(res, 200, { ...enIngles.vigilancia(store.vigilancia()), lastBlock: store.lastBlock });
+        return;
+      }
+
+      // Las disputas sin resolver, para el panel de los jueces: antes miraba
+      // las 60 últimas tareas de cada escrow, y una más vieja no la veía nadie.
+      case '/index/disputes': {
+        const de = (s: IndexStore, c: Cadena) => s.disputasAbiertas().map((d) => ({ ...enIngles.disputa(d), cadena: c }));
+        const disputes =
+          cadena === 'todas' ? [...de(storeMonad, 'monad'), ...de(storeBase!, 'base')] : de(store, cadena);
+        json(res, 200, {
+          disputes,
+          count: disputes.length,
+          lastBlock: store.lastBlock,
+          ...(cadena === 'todas' ? { lastBlockBase: storeBase!.lastBlock } : {}),
+        });
         return;
       }
 

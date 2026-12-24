@@ -9,12 +9,12 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { simboloDelEvento } from '@/data/events';
 import { useOnchainEvents } from '@/hooks/useOnchainEvents';
 import {
   PANAL_REGISTRY_ADDRESS,
   PANAL_REGISTRY_V3_ADDRESS,
   V2_ENABLED,
-  currencySymbol,
   publicClient,
 } from '@/contracts/config';
 import { panalRegistryAbi, panalRegistryV2Abi } from '@/contracts/abis';
@@ -59,7 +59,7 @@ export function useNetworkStats(): NetworkStats {
      * moneda en el evento es el escrow v1, que siempre fue MON.
      */
     const moved = lastHour
-      .filter((e) => e.type === 'contratacion' && currencySymbol(e.currency) === 'MON')
+      .filter((e) => e.type === 'contratacion' && simboloDelEvento(e) === 'MON')
       .reduce((acc, e) => acc + (typeof e.amount === 'number' ? e.amount : 0), 0);
     return { eventsPerMin: lastHour.length / 60, movedPerMin: moved / 60 };
   }, [entries]);

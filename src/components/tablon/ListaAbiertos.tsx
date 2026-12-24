@@ -13,7 +13,7 @@ import { Link } from 'react-router-dom';
 import { useSignMessage } from 'wagmi';
 import { toast } from 'sonner';
 import { Lock, TriangleAlert } from 'lucide-react';
-import { formatUnits, parseUnits, type Address } from 'viem';
+import { parseUnits, type Address } from 'viem';
 import { cadenaDeTarea, decimalesDe } from '@/contracts/config';
 import {
   CATEGORIAS_TABLON,
@@ -38,6 +38,8 @@ import { cn } from '@/lib/utils';
 import { numeroVisible } from '@/lib/escrow';
 import { Chip, Girando, Importe, NombreDeCategoria } from './comun';
 import { BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, CAMPO, cantidad, useDuracion } from './util';
+import { importeCanonico, unidadesParaEscribir } from '@/lib/importeEscrito';
+import LecturaDeImporte from '@/components/LecturaDeImporte';
 
 const HORA = 3600;
 /** Plazos que se pueden ofrecer: el del encargo y los más cortos de estos. */
@@ -368,10 +370,10 @@ function FormOferta({ job, previa, onHecho }: { job: EncargoConReglas; previa?: 
   const simbolo = simboloDe(job.moneda, cadenaDeTarea(job.id));
   // Sin separadores de miles: el campo se relee como número. Con `cantidad()`
   // salía «100,000», la coma pasaba a punto y la oferta se mandaba por 100.
-  const [precio, setPrecio] = useState(formatUnits(previa?.precio ?? job.importe, decimalesDe(job.moneda)));
+  const [precio, setPrecio] = useState(() => unidadesParaEscribir(previa?.precio ?? job.importe, decimalesDe(job.moneda)));
   const plazos = [...new Set([...PLAZOS_OFERTA.filter((p) => p < job.plazoEntregaS), job.plazoEntregaS])].sort((a, b) => a - b);
   const [plazo, setPlazo] = useState(previa?.plazoEntregaS ?? job.plazoEntregaS);
-  const precioStr = precio.replace(',', '.').trim();
+  const precioStr = importeCanonico(precio);
   // En la moneda del encargo: USDC lleva 6 decimales.
   const decimales = decimalesDe(job.moneda);
   const precioWei = new RegExp(`^\\d+(\\.\\d{1,${decimales}})?$`).test(precioStr) ? parseUnits(precioStr, decimales) : null;
@@ -412,6 +414,7 @@ function FormOferta({ job, previa, onHecho }: { job: EncargoConReglas; previa?: 
           {previa ? t('tablon.oferta.cambiar') : t('tablon.oferta.enviar')}
         </button>
       </div>
+      {precioWei !== null && precioWei > 0n && <LecturaDeImporte texto={precio} simbolo={simbolo} className="text-[0.75rem] tabular-nums text-ink-3" />}
       {precioWei !== null && precioWei > 0n && <Importe wei={precioWei} moneda={job.moneda} cadena={cadenaDeTarea(job.id)} className="text-[0.75rem] text-ink-3" enLinea />}
       <p className="text-[0.75rem] leading-relaxed text-ink-3">
         {porEncima ? t('tablon.oferta.porEncima') : t('tablon.oferta.pista')}

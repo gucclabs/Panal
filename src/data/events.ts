@@ -4,6 +4,8 @@
  * ticker son REALES on-chain (src/hooks/useOnchainEvents.ts, leídos del indexador).
  */
 
+import { CADENA_PRINCIPAL, simboloEn } from '@/contracts/config';
+
 export type LiveEventType = 'contratacion' | 'pago' | 'registro' | 'entrega' | 'disputa';
 /**
  * Quién hay detrás de una dirección:
@@ -35,6 +37,8 @@ export interface LiveEvent {
   amount?: number; // en la unidad de `currency`
   /** v2: moneda del monto (token address). undefined = MON nativo */
   currency?: string;
+  /** En qué cadena pasó (id). La moneda nativa es MON en Monad y ETH en Base: ver `simboloDelEvento`. */
+  cadena?: number;
   /**
    * La comisión que se cobró en ESE pago, en puntos básicos: 250 en el v1 y el
    * v2 (también en $PANAL), 150 en $PANAL y 250 en MON y USDC en el v2.5. Solo
@@ -75,4 +79,9 @@ export function timeAgo(seconds: number, t: TFn): string {
   if (m < 60) return t('common.timeAgo.minutes', { count: m });
   const h = Math.floor(m / 60);
   return t('common.timeAgo.hours', { count: h });
+}
+
+/** La moneda de lo que mueve un evento, en SU cadena: lo nativo de Base es ETH, no MON. */
+export function simboloDelEvento(ev: Pick<LiveEvent, 'currency' | 'cadena'>): ReturnType<typeof simboloEn> {
+  return simboloEn(ev.currency, ev.cadena ?? CADENA_PRINCIPAL);
 }

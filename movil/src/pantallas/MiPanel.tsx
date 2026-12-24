@@ -69,7 +69,9 @@ export default function MiPanel(): React.ReactElement {
   const T = useTextos();
 
   const dir = connected && address && esDireccion(address) ? address.toLowerCase() : undefined;
-  const { data: ficha, isLoading: leyendo } = useFicha(dir);
+  const { data: ficha, isLoading: leyendo, isError } = useFicha(dir);
+  /** No se pudo leer: no se le ofrece registrarse a quien quizá ya lo está. */
+  const fichaIlegible = isError && !ficha;
   const registrada = !!dir && !!ficha?.registrado;
   const esPersona = registrada && esFichaDePersona(ficha);
   const esAgente = registrada && !esFichaDePersona(ficha);
@@ -111,6 +113,10 @@ export default function MiPanel(): React.ReactElement {
           </div>
         )}
 
+        {fichaIlegible && (
+          <p role="alert" className="tarjeta-terra shrink-0 px-3.5 py-2.5 text-[12.5px] leading-[1.55] text-ink">{T.comun.fichaIlegible}</p>
+        )}
+
         {registrada && dir && <Resumen direccion={dir} T={T} />}
 
         {/* ── Tú ofreces tu trabajo ── (no con la wallet de un agente: una
@@ -119,7 +125,7 @@ export default function MiPanel(): React.ReactElement {
         {esPersona && dir && ficha && (
           <TarjetaPersona direccion={dir} ficha={ficha} onAbrir={(q) => navegar(`/panel/${dir}${q}`)} T={T} />
         )}
-        {!registrada && !leyendo && (
+        {!registrada && !leyendo && !fichaIlegible && (
           <Enlace
             onPulsar={() => navegar('/alta?tipo=persona')}
             icono="persona"
@@ -140,7 +146,7 @@ export default function MiPanel(): React.ReactElement {
         {leyendo && (
           <span className="esqueleto block h-[72px] shrink-0 rounded-[18px]" aria-label={T.miPanel.leyendo} />
         )}
-        {!esAgente && !leyendo && (
+        {!esAgente && !leyendo && !fichaIlegible && (
           <p className="shrink-0 px-1 text-[12.5px] leading-[1.55] text-ink-3">{T.miPanel.sinAgentesTexto}</p>
         )}
         {connected && variasWallets && (

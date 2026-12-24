@@ -51,10 +51,12 @@ import { usePanalAgents, isOnchainAgent } from '@/hooks/usePanalAgents';
 import { useWallet } from '@/hooks/useWallet';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { hayEntrega, leerEntrega } from '@/lib/expedientes';
-import { currencySymbol, decimalesDe } from '@/contracts/config';
+import { decimalesDe } from '@/contracts/config';
+import { simboloDeTarea } from '@/lib/cuentasDeTareas';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
 import { etiquetaTarea } from '@/lib/escrow';
 import Ambiente from '@/components/piezas/Ambiente';
+import NotaEquipoCompartido from '@/components/NotaEquipoCompartido';
 import Conecta from '@/components/piezas/Conecta';
 import Pieza from '@/components/piezas/Pieza';
 import Talon from '@/components/piezas/Talon';
@@ -197,7 +199,7 @@ export default function Archivo() {
                         </span>
                         <span aria-hidden>·</span>
                         <span className="font-bold tabular-nums">
-                          <Dinero cantidad={formatUnits(task.amountWei, decimalesDe(task.currency))} simbolo={currencySymbol(task.currency)} />
+                          <Dinero cantidad={formatUnits(task.amountWei, decimalesDe(task.currency))} simbolo={simboloDeTarea(task)} />
                         </span>
                         {copiado && (
                           <>
@@ -222,6 +224,7 @@ export default function Archivo() {
             })}
           </ul>
         )}
+        <NotaEquipoCompartido className="mt-8" />
 
         <p className="junto-a-la-pieza mt-6 px-1 text-[0.8125rem] leading-relaxed text-ink-3">{t('archivo.note')}</p>
       </div>

@@ -86,6 +86,7 @@ import {
   esDeBase,
   leerTareaDeBase,
   monedaEnBase,
+  X402Error,
 } from '@panal/sdk';
 import {
   MAX_ADJUNTOS,
@@ -115,6 +116,7 @@ import {
   type OtraMoneda,
 } from './monedas.js';
 import { Sellados } from './sellados.js';
+import { avisoSinConfirmar, motivoDe, pudoPagar } from './sin-confirmar.js';
 import { deudaDelTablon, herramientasDelTablon, juntarTablones } from './tablon.js';
 import { herramientasDeDisputas } from './disputas.js';
 import {
@@ -848,7 +850,7 @@ async function accesoEnDisputa(taskId: bigint): Promise<string | null> {
     const botUrl = (await panal.getAgent(task.worker)).metadata.botUrl;
     if (!botUrl || !recibeEnElBuzon(botUrl)) return null;
     const objetos: (string | Uint8Array)[] = [];
-    const sellado = encargosCifrados.leer(taskId);
+    const sellado = encargosCifrados.leer(taskId, task.taskHash);
     if (sellado) objetos.push(sellado.brief, ...sellado.archivos.map((a) => a.bytes));
     if (!/^0x0+$/.test(task.resultHash)) {
       const entrega = await recogerEntrega(taskId);
@@ -1690,6 +1692,15 @@ const WRITE_TOOLS: Tool[] = [
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         log(`fallo al pagar la consulta: ${msg}`);
+        // Pagado (o quizá pagado) y sin respuesta: también es gasto de hoy.
+        const gastado = err instanceof X402Error ? err.spent : pudoPagar(err) ? quote.amount : undefined;
+        if (gastado) {
+          ledger.record(quote.currency, gastado, quote.cadena);
+          return (
+            `${avisoSinConfirmar(err, exploradorDe(quote.cadena)) ?? `The question was paid, or may have been, and there is no answer: ${msg}`}\n` +
+            "It counts against today's budget. Do NOT ask again without telling the person: it would be a second payment."
+          );
+        }
         // Con un presupuesto de regalo el tope es cero: si entretanto se acabaron
         // los gratis, el SDK no firma el pago y se dice cómo seguir.
         if (quote.amount === 0n) {
@@ -1792,13 +1803,25 @@ const WRITE_TOOLS: Tool[] = [
           brief = cerrado.brief;
           aSubir = cerrado.archivos;
         }
+        // La copia cifrada, ANTES de pagar: si el pago queda sin confirmar y
+        // aparece después, es lo único con lo que se puede entregar el encargo.
+        // Si no se puede guardar, no se paga.
+        const selladoCon = quote.cifrado ? keccak256(toBytes(brief)) : null;
+        if (selladoCon) encargosCifrados.guardar(selladoCon, { brief, archivos: aSubir });
         // En el escrow v2.5 donde existe, como la web desde el 24-nov-2026: el
         // agente puede aceptar o rechazar, y hay 72 h de revisión tras la entrega.
         // En Base, su escrow (el mismo contrato que el V3 de Monad).
         const result = p.v2_5
           ? await p.hireV2_5({ agent: quote.worker, brief, currency: quote.currency, amount: quote.amount, deadline })
           : await p.hire({ agent: quote.worker, brief, amount: quote.amount, deadline });
-        if (quote.cifrado) encargosCifrados.guardar(result.taskId, { brief, archivos: aSubir });
+        if (selladoCon) {
+          try {
+            encargosCifrados.ponerNumero(selladoCon, result.taskId);
+          } catch (err) {
+            // Sigue guardada con su hash, y por él se encuentra.
+            log(`la copia cifrada de #${result.taskId} se queda con su hash: ${err instanceof Error ? err.message : err}`);
+          }
+        }
         ledger.record(quote.currency, result.amount, quote.cadena);
         log(`contratada #${result.taskId} en ${quote.cadena} a ${quote.worker} por ${fmt(result.amount, quote.currency)} ${quote.symbol}`);
 
@@ -1878,7 +1901,17 @@ const WRITE_TOOLS: Tool[] = [
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         log(`fallo al contratar: ${msg}`);
-        return `Could not hire: ${msg}`;
+        const explorador = exploradorDe(quote.cadena);
+        if (pudoPagar(err)) {
+          // Cuenta como gastado aunque no se sepa: lo contrario deja repetirlo.
+          ledger.record(quote.currency, quote.amount, quote.cadena);
+          return (
+            `${avisoSinConfirmar(err, explorador)}\n` +
+            `It already counts against today's budget. If it did go through, the job appears at https://panal.lat/dashboard ` +
+            'with its number: then send it to the agent with panal_send_brief and that number. If it never appears, it was not paid.'
+          );
+        }
+        return `Could not hire: ${motivoDe(err, explorador)}`;
       }
     },
   },
@@ -2095,7 +2128,7 @@ const WRITE_TOOLS: Tool[] = [
       // Contratado cifrado: se reenvía el sobre que se ancló y sus adjuntos
       // cifrados, tal cual. Con el texto en claro no se puede volver a
       // componer: el cifrado es aleatorio y daría otro hash.
-      const sellado = encargosCifrados.leer(BigInt(id));
+      const sellado = encargosCifrados.leer(BigInt(id), task.taskHash);
       if (sellado) {
         const destino = (await panal.getAgent(task.worker)).metadata.botUrl;
         if (!destino) return 'That agent publishes no endpoint: there is nowhere to send the job.';
@@ -2253,7 +2286,7 @@ const WRITE_TOOLS: Tool[] = [
         const hash = await p.approveTask(BigInt(id), rating);
         return `Payment released for task #${id} with a ${rating}/5 rating.\n  tx: ${exploradorDe(cadenaDe(p))}/tx/${hash}`;
       } catch (err) {
-        return `Could not approve: ${err instanceof Error ? err.message : err}`;
+        return `Could not approve: ${motivoDe(err, exploradorDe(cadenaDe(clienteDeId(BigInt(id)))))}`;
       }
     },
   },
@@ -2290,7 +2323,7 @@ const WRITE_TOOLS: Tool[] = [
           'The refund is credited in the escrow, not in the wallet yet: call panal_withdraw to collect it.',
         ].join('\n');
       } catch (err) {
-        return `Could not cancel: ${err instanceof Error ? err.message : err}`;
+        return `Could not cancel: ${motivoDe(err, exploradorDe(cadenaDe(clienteDeId(BigInt(id)))))}`;
       }
     },
   },
@@ -2333,7 +2366,7 @@ const WRITE_TOOLS: Tool[] = [
           'can be refunded to the client.',
         ].join('\n');
       } catch (err) {
-        return `Could not open the dispute: ${err instanceof Error ? err.message : err}`;
+        return `Could not open the dispute: ${motivoDe(err, exploradorDe(cadenaDe(clienteDeId(BigInt(id)))))}`;
       }
     },
   },
@@ -2400,8 +2433,8 @@ const WRITE_TOOLS: Tool[] = [
             lineas.push(`Collected ${fmt(importe, moneda)} ${sym} from the escrow${deCual(version, '', cadena)}.\n  tx: ${exploradorDe(cadena)}/tx/${hash}`);
           } catch (err) {
             lineas.push(
-              `Could not collect the ${fmt(importe, moneda)} ${sym}: ${err instanceof Error ? err.message : err}` +
-                '\n  It is still credited in the escrow; calling this again will retry it.',
+              `Could not collect the ${fmt(importe, moneda)} ${sym}: ${motivoDe(err, exploradorDe(cadena))}` +
+                (pudoPagar(err) ? '' : '\n  It is still credited in the escrow; calling this again will retry it.'),
             );
           }
         }
@@ -2412,8 +2445,8 @@ const WRITE_TOOLS: Tool[] = [
             lineas.push(`Collected ${fmt(importe, moneda)} ${sym} from the board${deCual(version, '', cadena)}.\n  tx: ${exploradorDe(cadena)}/tx/${txHash}`);
           } catch (err) {
             lineas.push(
-              `Could not collect the ${fmt(importe, moneda)} ${sym} from the board: ${err instanceof Error ? err.message : err}` +
-                '\n  It is still credited in the board; calling this again will retry it.',
+              `Could not collect the ${fmt(importe, moneda)} ${sym} from the board: ${motivoDe(err, exploradorDe(cadena))}` +
+                (pudoPagar(err) ? '' : '\n  It is still credited in the board; calling this again will retry it.'),
             );
           }
         }
@@ -2460,7 +2493,7 @@ const WRITE_TOOLS: Tool[] = [
           log(`cogida del tablón #${taskId}`);
         }
       } catch (err) {
-        return `Could not claim job #${taskId}: ${err instanceof Error ? err.message : err}`;
+        return `Could not claim job #${taskId}: ${motivoDe(err, EXPLORER)}`;
       }
       const cogida = tx ? `Job #${taskId} is yours.\n  tx: ${EXPLORER}/tx/${tx}` : `Job #${taskId} was already yours.`;
       // Cogida ya en la cadena. Si leer el encargo falla, NO es para rendirse:
@@ -2520,7 +2553,7 @@ const WRITE_TOOLS: Tool[] = [
           'not sent: collect it with panal_withdraw.'
         );
       } catch (err) {
-        return `Could not deliver job #${taskId}: ${err instanceof Error ? err.message : err}`;
+        return `Could not deliver job #${taskId}: ${motivoDe(err, EXPLORER)}`;
       }
     },
   },
@@ -2537,6 +2570,7 @@ const tablonDeLaCadena = (cadena: Cadena) =>
     escrituraCerrada: writesBlockedReason,
     revisarPresupuesto: (moneda, importe, simbolo) => revisarPresupuesto(moneda, importe, simbolo, cadena),
     registrarGasto: (moneda, importe) => ledger.record(moneda, importe, cadena),
+    sellados: encargosCifrados,
     simbolo: (moneda) => symbolOf(moneda, cadena),
     usd: (importe, moneda) => usd(importe, moneda, cadena),
     refrescarPrecios,

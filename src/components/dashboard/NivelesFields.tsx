@@ -4,6 +4,7 @@ import { ChevronDown, Layers } from 'lucide-react';
 import { NIVELES_EDITABLES } from '@panal/sdk';
 import { cn } from '@/lib/utils';
 import { falloDeNivel, NIVEL_VACIO, type NivelEditable } from '@/lib/agentMetadata';
+import { importeCanonico } from '@/lib/importeEscrito';
 
 /**
  * Los niveles del agente: el mismo trabajo en tres tamaños.
@@ -91,9 +92,9 @@ export default function NivelesFields({
    */
   const masBarato = filas
     .filter((n) => falloDeNivel(n, decimales) === null && n.name.trim() && n.precio.trim())
-    .map((n) => n.precio.replace(',', '.').trim())
+    .map((n) => importeCanonico(n.precio))
     .sort((a, b) => Number(a) - Number(b))[0];
-  const base = precioBase.replace(',', '.').trim();
+  const base = importeCanonico(precioBase);
   const descuadre =
     masBarato !== undefined && base !== '' && Number(masBarato) !== Number(base) ? masBarato : null;
 

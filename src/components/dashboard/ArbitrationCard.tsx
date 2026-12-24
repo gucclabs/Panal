@@ -66,8 +66,8 @@ import { guardarComoArchivo, guardarGrandeComoArchivo } from '@/lib/archivosTabl
 import { esBuzon } from '@/lib/botEndpoint';
 import { clavePublicaDe, publicarMiClave, faltaLaSemilla } from '@/lib/cifrado';
 import { hayEntrega } from '@/lib/expedientes';
-import { fetchTareasDeCliente } from '@/lib/indexer';
-import { buzonDelTablon, esDelTablon, leerEncargos } from '@/lib/tablonReglas';
+import { fetchDisputas, fetchTareasDeCliente } from '@/lib/indexer';
+import { buzonDelTablon, encargoDeLaTarea, esDelTablon } from '@/lib/tablonReglas';
 import { useContractAction } from '@/hooks/useContractAction';
 import { shortAddress } from '@/hooks/useWallet';
 import { panalEscrowV2Abi, panalMultisigAbi, panalResolveDisputeAbi } from '@/contracts/abis';
@@ -85,7 +85,7 @@ import {
   explorerTxEn,
   simboloEn,
 } from '@/contracts/config';
-import { DISPUTA_CADUCA_S, idEnLaCadena, numeroVisible, type VersionEscrow } from '@/lib/escrow';
+import { DISPUTA_CADUCA_S, idEnLaCadena, numeroVisible, versionDeTarea, type VersionEscrow } from '@/lib/escrow';
 import { conUnDecimal } from '@/lib/numeros';
 import { cn } from '@/lib/utils';
 import { Dinero } from '@/components/piezas/Pinta';
@@ -109,8 +109,13 @@ function useNowSec(): number {
 
 /** Estado `Disputed` del enum Status de PanalEscrowV2. */
 const STATUS_DISPUTED = 3;
-/** Cuántas tareas recientes se revisan buscando disputas. */
+/**
+ * Cuántas tareas recientes de cada escrow se miran en la cadena, además de las
+ * que el índice dice que están en disputa: por si va atrasado con las nuevas.
+ */
 const TASK_SCAN = 60;
+/** Y cuántas si el índice no contesta: entonces no hay otra forma de dar con las viejas. */
+const TASK_SCAN_SIN_INDICE = 500;
 /** Cuántas propuestas recientes del multisig se revisan. */
 const TX_SCAN = 40;
 /** Firmas necesarias para ejecutar (quórum del multisig). */
@@ -136,6 +141,15 @@ interface DisputedTask {
   currency: Address;
   taskHash: Hex;
   resultHash: Hex;
+}
+
+/** Los números que hay que leer de un escrow: los últimos y, de los de antes, los que el índice da en disputa. */
+function idsQueMirar(total: bigint | undefined, delIndice: bigint[] | null): bigint[] {
+  if (total === undefined) return [];
+  const n = Number(total);
+  const desde = Math.max(0, n - (delIndice === null ? TASK_SCAN_SIN_INDICE : TASK_SCAN));
+  const viejas = (delIndice ?? []).filter((id) => id < BigInt(desde)).sort((a, b) => (a < b ? -1 : 1));
+  return [...viejas, ...Array.from({ length: n - desde }, (_, k) => BigInt(desde + k))];
 }
 
 interface Proposal {
@@ -183,6 +197,27 @@ export default function ArbitrationCard() {
 
   const isJudge = Boolean(me && owners.some((o) => o.toLowerCase() === me));
 
+  // Las disputas por su estado, no por lo reciente que sea la tarea: con más de
+  // 60 encargos detrás, una disputa dejaba de verse y a los 14 días se cerraba
+  // sola. Mientras el índice no contesta (undefined), se miran las últimas.
+  const { data: delIndice } = useQuery({
+    queryKey: ['disputas-abiertas'],
+    enabled: isJudge,
+    queryFn: fetchDisputas,
+    refetchInterval: 60_000,
+  });
+  const enDisputa = useMemo(() => {
+    if (delIndice === undefined) return { v2: [], v25: [], base: [] };
+    if (delIndice === null) return { v2: null, v25: null, base: null };
+    const de = (cual: (id: bigint, cadena: 'monad' | 'base') => boolean) =>
+      delIndice.filter((d) => cual(d.taskId, d.cadena)).map((d) => idEnLaCadena(d.taskId));
+    return {
+      v2: de((id, c) => c === 'monad' && versionDeTarea(id) === 'v2'),
+      v25: de((id, c) => c === 'monad' && versionDeTarea(id) === 'v2_5'),
+      base: de((_, c) => c === 'base'),
+    };
+  }, [delIndice]);
+
   const { data: taskCount } = useReadContract({
     address: PANAL_ESCROW_V2_ADDRESS,
     abi: panalEscrowV2Abi,
@@ -191,11 +226,7 @@ export default function ArbitrationCard() {
     query: { enabled: isJudge, refetchInterval: 60_000, retry: 1 },
   });
 
-  const scanIds = useMemo(() => {
-    const total = taskCount === undefined ? 0 : Number(taskCount);
-    const from = Math.max(0, total - TASK_SCAN);
-    return Array.from({ length: Math.max(0, total - from) }, (_, k) => BigInt(from + k));
-  }, [taskCount]);
+  const scanIds = useMemo(() => idsQueMirar(taskCount as bigint | undefined, enDisputa.v2), [taskCount, enDisputa]);
 
   const { data: tasksRaw, refetch: refetchTasks } = useReadContracts({
     contracts: scanIds.map((id) => ({
@@ -248,11 +279,7 @@ export default function ArbitrationCard() {
     chainId: activeChain.id,
     query: { enabled: isJudge && V2_5_ENABLED, refetchInterval: 60_000, retry: 1 },
   });
-  const scanIds25 = useMemo(() => {
-    const total = taskCount25 === undefined ? 0 : Number(taskCount25);
-    const from = Math.max(0, total - TASK_SCAN);
-    return Array.from({ length: Math.max(0, total - from) }, (_, k) => BigInt(from + k));
-  }, [taskCount25]);
+  const scanIds25 = useMemo(() => idsQueMirar(taskCount25 as bigint | undefined, enDisputa.v25), [taskCount25, enDisputa]);
   const { data: tasksRaw25, refetch: refetchTasks25 } = useReadContracts({
     contracts: scanIds25.map((id) => ({
       address: PANAL_ESCROW_V2_5_ADDRESS,
@@ -297,11 +324,7 @@ export default function ArbitrationCard() {
     chainId: CADENA_BASE,
     query: { enabled: isJudge && BASE_ENABLED, refetchInterval: 60_000, retry: 1 },
   });
-  const scanIdsBase = useMemo(() => {
-    const total = taskCountBase === undefined ? 0 : Number(taskCountBase);
-    const from = Math.max(0, total - TASK_SCAN);
-    return Array.from({ length: Math.max(0, total - from) }, (_, k) => BigInt(from + k));
-  }, [taskCountBase]);
+  const scanIdsBase = useMemo(() => idsQueMirar(taskCountBase as bigint | undefined, enDisputa.base), [taskCountBase, enDisputa]);
   const { data: tasksRawBase, refetch: refetchTasksBase } = useReadContracts({
     contracts: scanIdsBase.map((id) => ({
       address: PANAL_ESCROW_BASE_ADDRESS,
@@ -541,6 +564,10 @@ function DisputeRow({
   const [verPruebas, setVerPruebas] = useState(false);
   const nowSec = useNowSec();
   const symbol = simboloEn(dispute.currency, dispute.cadena);
+  // En una del tablón, el cliente del escrow es el contrato: el de verdad y su
+  // encargo hacen falta para que lo que escribe un juez vaya también para él.
+  const delTablon = esDelTablon(dispute.client, dispute.cadena);
+  const encargo = useEncargoDeLaDisputa(dispute);
 
   const es25 = dispute.version === 'v2_5';
   const { data: disputedAtV2 } = useReadContract({
@@ -593,7 +620,7 @@ function DisputeRow({
         </div>
       </div>
 
-      <QuienEsQuien dispute={dispute} />
+      <QuienEsQuien dispute={dispute} cliente={delTablon ? (encargo.data?.cliente ?? null) : dispute.client} />
 
       <Expediente dispute={dispute} />
 
@@ -606,13 +633,26 @@ function DisputeRow({
         <button
           type="button"
           onClick={() => setVerPruebas(true)}
+          disabled={delTablon && !encargo.data}
           className="btn btn-s btn-linea"
         >
-          <FileText size={13} aria-hidden />
+          {delTablon && encargo.isLoading ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <FileText size={13} aria-hidden />}
           {t('pruebas.botonJuez')}
         </button>
+        {delTablon && !encargo.isLoading && !encargo.data && (
+          <p className="w-full text-[0.8125rem] text-terra">{t('dashReal.arbitration.expedienteSinEncargo')}</p>
+        )}
         <PruebasDeLaDisputa
-          task={verPruebas ? { id: dispute.id, client: dispute.client, worker: dispute.worker } : null}
+          task={
+            verPruebas && (!delTablon || encargo.data)
+              ? {
+                  id: dispute.id,
+                  client: encargo.data?.cliente ?? dispute.client,
+                  worker: dispute.worker,
+                  ...(encargo.data ? { jobId: encargo.data.id } : {}),
+                }
+              : null
+          }
           comoJuez
           onClose={() => setVerPruebas(false)}
         />
@@ -683,13 +723,14 @@ function DisputeRow({
  * encargos ha hecho y cuántos con este mismo servicio). Antes la tarjeta solo
  * traía dos direcciones, y un juez tenía que buscar a mano a quién juzgaba.
  */
-function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
+function QuienEsQuien({ dispute, cliente }: { dispute: DisputedTask; cliente: Address | null }) {
   const { t } = useTranslation();
   const { agents } = usePanalAgents();
   const agente = agents.find((a) => a.workerAddress.toLowerCase() === dispute.worker.toLowerCase());
   const { data: delCliente } = useQuery({
-    queryKey: ['tareas-de-cliente', dispute.client.toLowerCase()],
-    queryFn: () => fetchTareasDeCliente(dispute.client),
+    queryKey: ['tareas-de-cliente', cliente?.toLowerCase()],
+    queryFn: () => fetchTareasDeCliente(cliente!),
+    enabled: cliente !== null,
     staleTime: 60_000,
   });
   const conEste = delCliente?.filter((x) => x.worker === dispute.worker.toLowerCase()).length ?? 0;
@@ -734,8 +775,8 @@ function QuienEsQuien({ dispute }: { dispute: DisputedTask }) {
       </div>
       <div className="tarjeta !rounded-[16px] px-4 py-3">
         <p className="eyebrow text-ink-3">{t('dashReal.arbitration.client')}</p>
-        <a href={explorerAddressEn(dispute.cadena, dispute.client)} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-honey">
-          {shortAddress(dispute.client)} <ExternalLink size={12} />
+        <a href={explorerAddressEn(dispute.cadena, (cliente ?? dispute.client))} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1 font-mono text-[0.875rem] text-ink-2 hover:text-honey">
+          {shortAddress((cliente ?? dispute.client))} <ExternalLink size={12} />
         </a>
         {delCliente && (
           <p className="mt-1 text-[0.75rem] text-ink-2">{t('dashReal.arbitration.clienteEncargos', { n: delCliente.length, conEste })}</p>
@@ -797,6 +838,21 @@ function MiClaveDeArbitro({ me }: { me: Address }) {
   );
 }
 
+/** El encargo del tablón de una disputa: lo dice el índice y se comprueba en la cadena. */
+async function encargoDeLaDisputa(taskId: bigint) {
+  const delIndice = (await fetchDisputas().catch(() => null))?.find((d) => d.taskId === taskId)?.jobId;
+  return encargoDeLaTarea(taskId, delIndice);
+}
+
+function useEncargoDeLaDisputa(dispute: DisputedTask) {
+  return useQuery({
+    queryKey: ['encargo-de-la-disputa', dispute.id.toString()],
+    enabled: esDelTablon(dispute.client, dispute.cadena),
+    queryFn: () => encargoDeLaDisputa(dispute.id),
+    staleTime: Infinity,
+  });
+}
+
 /** Dónde guarda el buzón lo de esta disputa, si lo guarda. */
 type Fuente = { base: string; id: bigint; esTablon: boolean } | 'fuera' | 'sinEncargo';
 
@@ -817,9 +873,8 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
   const firmar = (message: string) => signMessageAsync({ message });
 
   const fuente = async (): Promise<Fuente> => {
-    if (esDelTablon(dispute.client)) {
-      // El escrow no sabe de qué encargo del tablón viene: se busca entre los últimos.
-      const job = (await leerEncargos()).find((j) => j.escrowTaskId === dispute.id);
+    if (esDelTablon(dispute.client, dispute.cadena)) {
+      const job = await encargoDeLaDisputa(dispute.id);
       return job ? { base: buzonDelTablon(job.id), id: job.id, esTablon: true } : 'sinEncargo';
     }
     const botUrl = agents.find((a) => a.workerAddress.toLowerCase() === dispute.worker.toLowerCase())?.botUrl ?? null;

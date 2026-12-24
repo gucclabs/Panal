@@ -84,6 +84,8 @@ for (const [wei, esperado] of [
 ] as const) {
   check(`${wei} → ${esperado}`, cantidad(wei) === esperado, cantidad(wei));
 }
+check('5 USDC, con sus 6 decimales', cantidad('5000000', 'USDC') === '5', cantidad('5000000', 'USDC'));
+check('0,5 USDC', cantidad('500000', 'USDC') === '0.5', cantidad('500000', 'USDC'));
 
 console.log('\n─── lo que dice la vista previa ───');
 {

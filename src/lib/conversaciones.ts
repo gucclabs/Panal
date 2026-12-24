@@ -67,6 +67,8 @@ export interface EncargoEnHilo {
    * cliente al contratar). Sin él, las 72 h fijas del v2.
    */
   revisionS?: number;
+  /** La comisión con la que se creó, en puntos básicos (solo en el V3; en el v2, 2,5 % siempre). */
+  feeBps?: number;
 }
 
 /**
@@ -87,6 +89,9 @@ export interface TareaCruda {
   role: 'client' | 'worker';
   /** Solo en el v2.5. */
   reviewWindow?: number;
+  version?: string;
+  /** La comisión con la que se creó, en puntos básicos. Solo en el v2.5. */
+  feeBps?: number;
 }
 
 /**
@@ -116,6 +121,7 @@ export function encargosDelCliente(
       simbolo: esDeBase(t.id) && simboloDe(t.currency) === 'MON' ? 'ETH' : simboloDe(t.currency),
       estado: t.status,
       ...(t.reviewWindow !== undefined ? { revisionS: t.reviewWindow } : {}),
+      ...(t.version === 'v2_5' && t.feeBps !== undefined ? { feeBps: t.feeBps } : {}),
     }));
 }
 

@@ -211,6 +211,17 @@ export async function fetchEventosDeTarea(taskId: string): Promise<IndexedEvent[
   return r && Array.isArray(r.events) ? r.events : null;
 }
 
+/**
+ * Los retiros de una dirección en Monad y en Base, del más nuevo al más viejo,
+ * o null si el indexador no responde (o es de antes de saber contestar esto).
+ */
+export async function fetchRetiros(direccion: string, limit: number): Promise<IndexedEvent[] | null> {
+  const r = await fetchJson<{ events: IndexedEvent[]; withdrawals?: string }>(
+    `/index/events?withdrawals=${direccion}&limit=${limit}&v=all&cadena=todas`,
+  );
+  return r && Array.isArray(r.events) && r.withdrawals === direccion.toLowerCase() ? r.events : null;
+}
+
 /* ── Los pasos de un encargo, con su transacción ─────────────────────────── */
 
 /** Qué pasó en un paso de un encargo. */
@@ -287,6 +298,28 @@ export async function fetchTareasDeCliente(address: string): Promise<{ taskId: s
   return res.tasks
     .filter((t) => typeof t.taskId === 'string' && typeof t.worker === 'string')
     .map((t) => ({ taskId: t.taskId as string, worker: (t.worker as string).toLowerCase(), status: String(t.status ?? '') }));
+}
+
+/** Una disputa sin resolver, como la cuenta el índice. Los números, los de fuera de la cadena. */
+export interface DisputaDelIndice {
+  taskId: bigint;
+  /** Su encargo del tablón, si viene de allí. */
+  jobId: bigint | null;
+  /** El cliente de verdad: en una del tablón, quien publicó y no el contrato. */
+  client: string;
+  cadena: 'monad' | 'base';
+}
+
+/** Todas las disputas sin resolver de las dos cadenas, o null si el índice no contesta (o es anterior al 24-dic). */
+export async function fetchDisputas(): Promise<DisputaDelIndice[] | null> {
+  const res = await fetchJson<{ disputes: Record<string, unknown>[] }>('/index/disputes?cadena=todas');
+  if (!Array.isArray(res?.disputes)) return null;
+  const numero = (x: unknown): bigint | null => (typeof x === 'string' && /^\d{1,30}$/.test(x) ? BigInt(x) : null);
+  return res.disputes.flatMap((d) => {
+    const taskId = numero(d.taskId);
+    if (taskId === null || typeof d.client !== 'string') return [];
+    return [{ taskId, jobId: numero(d.jobId), client: d.client, cadena: d.cadena === 'base' ? ('base' as const) : ('monad' as const) }];
+  });
 }
 
 /**

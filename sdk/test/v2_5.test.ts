@@ -17,7 +17,7 @@
  *      fuera, y nunca la tarea 0 de alguien cuando el encargo no se asignó.
  */
 
-import { encodeAbiParameters, encodeEventTopics, keccak256, toBytes, type Address, type Hex } from 'viem';
+import { ContractFunctionRevertedError, encodeAbiParameters, encodeEventTopics, keccak256, toBytes, type Address, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { createPanalClient } from '../src/client.js';
 import { NATIVE_CURRENCY } from '../src/chains.js';
@@ -529,7 +529,7 @@ console.log('\nlos jueces del v2.5');
     if (l.functionName === 'owners') {
       const i = Number(l.args[0]);
       if (mismo(l.address, humano) && i < firmantes.length) return firmantes[i];
-      throw new Error('revert');
+      throw new ContractFunctionRevertedError({ abi: [], functionName: 'owners' });
     }
     throw new Error(`lectura inesperada ${l.functionName}`);
   });

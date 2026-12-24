@@ -50,10 +50,12 @@ import {
   type Address,
   type Hex,
   type PublicClient,
+  type TransactionReceipt,
   type WalletClient,
 } from 'viem';
 import { chainFor, type PanalNetwork } from './chains.js';
 import { erc20Abi } from './abis.js';
+import { esperarRecibo } from './enviar.js';
 // El dominio EIP-712 lo define la mitad cliente y es el MISMO objeto: si cada
 // lado tuviera su tipo, un cambio en uno compilaría dejando al otro firmando
 // sobre un dominio distinto, y eso solo se ve fallando en producción.
@@ -356,7 +358,13 @@ export interface SettleDeps {
 
 export type SettleResult =
   | { ok: true; txHash: Hex; amount: bigint }
-  | { ok: false; status: number; error: string };
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      /** El cobro salió y no se sabe si se confirmó: devuélvelo en la respuesta, es la prueba de quien pagó. */
+      paymentTx?: Hex;
+    };
 
 /**
  * Cola por pagador.
@@ -473,7 +481,7 @@ export async function verifyAndSettle(
       gas: await gasDeCobro(deps.publicClient, permitCall),
       chain,
     });
-    await deps.publicClient.waitForTransactionReceipt({ hash: permitTx });
+    await esperarRecibo(deps.publicClient, permitTx, 'El permiso');
 
     const transferCall = {
       address: deps.token,
@@ -487,7 +495,14 @@ export async function verifyAndSettle(
       gas: await gasDeCobro(deps.publicClient, transferCall),
       chain,
     });
-    const receipt = await deps.publicClient.waitForTransactionReceipt({ hash: transferTx });
+    let receipt: TransactionReceipt;
+    try {
+      receipt = await esperarRecibo(deps.publicClient, transferTx, 'El cobro');
+    } catch {
+      // Puede haber cobrado: decir «error» a secas haría que quien pregunta
+      // pagara otra vez sin saber que esta transacción existe.
+      return { ok: false as const, status: 502, error: 'the charge was sent but the network has not confirmed it', paymentTx: transferTx };
+    }
     if (receipt.status !== 'success') {
       return { ok: false as const, status: 502, error: 'the transfer reverted on chain' };
     }

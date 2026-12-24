@@ -44,6 +44,8 @@ import {
   comoTask,
   esDelV2_5,
   esDeBase,
+  motivoDelEscrow,
+  panalEscrowBaseTopesAbi,
   idDeBase,
   idDelV2_5,
   idEnLaCadena,
@@ -97,6 +99,7 @@ import { panalEscrowV2Abi } from '@/contracts/abis';
 import { BUZON_BASE, cabecerasFirma, expiraEn } from '@/lib/botEndpoint';
 import { nombreEnBuzon } from '@/lib/cifrado';
 import { llamadaDeEscrow } from '@/lib/escrow';
+import { esperarRecibo, oLaQuizaEnviada } from '@/lib/esperarRecibo';
 
 const TABLON = PANAL_TABLON_ADDRESS as Address;
 const TABLON_V2_5 = PANAL_TABLON_V2_5_ADDRESS as Address;
@@ -290,6 +293,31 @@ export async function leerEncargos(limite = 200, cadena: number = activeChain.id
   return [...v25, ...v2].sort((a, b) => b.publicadoEn - a.publicadoEn).slice(0, limite);
 }
 
+/** Un encargo por su número de fuera de la cadena, de su tablón. */
+export async function leerEncargo(id: bigint): Promise<EncargoConReglas> {
+  const version = versionDelEncargo(id);
+  const [j] = await enBloquePorEncargo<Record<string, unknown>>([id], () => ({
+    ...tablonDe(version, cadenaDeTarea(id)),
+    functionName: 'getJob',
+    args: [idEnLaCadena(id)],
+  }));
+  return encargoDeLaCadena(id, j!, version);
+}
+
+/**
+ * De qué encargo del tablón viene una tarea del escrow. El escrow no lo dice
+ * —su cliente es el contrato del tablón—: lo sabe el índice, y si no contesta
+ * se busca entre los últimos de su cadena. Venga de donde venga, se comprueba
+ * en la cadena que la tarea de ese encargo es esta. null si no se encuentra.
+ */
+export async function encargoDeLaTarea(taskId: bigint, segunElIndice?: bigint | null): Promise<EncargoConReglas | null> {
+  if (segunElIndice !== undefined && segunElIndice !== null) {
+    const j = await leerEncargo(segunElIndice).catch(() => null);
+    if (j && j.escrowTaskId === taskId) return j;
+  }
+  return (await leerEncargos(1_000, cadenaDeTarea(taskId))).find((j) => j.escrowTaskId === taskId) ?? null;
+}
+
 /**
  * Si un encargo se puede coger u ofertar ahora mismo: publicado, sin caducar y,
  * si es de selección, con la ventana de ofertas abierta. Es lo que el tablón
@@ -454,6 +482,20 @@ export async function leerReglas(cadena: number = activeChain.id): Promise<Regla
     const [posted, inEscrow] = resto[k * 2 + 1] as readonly bigint[];
     topes[m.toLowerCase()] = { porEncargo: porEncargo!, total: total!, ocupado: posted! + inEscrow! };
   });
+  // En Base manda también el tope por encargo del escrow: por encima se podría
+  // publicar, pero nadie podría cogerlo.
+  if (cadena === CADENA_BASE) {
+    const escrowBase = { address: BASE_MAINNET.escrow as Address, abi: panalEscrowBaseTopesAbi as unknown as Abi };
+    const limites = await enBloque<readonly [bigint, bigint]>(
+      monedas.map((m) => ({ ...escrowBase, functionName: 'limits', args: [m] })),
+      cadena,
+    );
+    monedas.forEach((m, k) => {
+      const t = topes[m.toLowerCase()]!;
+      const delEscrow = limites[k]![0];
+      if (t.porEncargo === 0n || delEscrow < t.porEncargo) t.porEncargo = delEscrow;
+    });
+  }
   return {
     pausado,
     topes,
@@ -543,6 +585,40 @@ export async function leerPermisos(agente: Address, ids: bigint[]): Promise<Map<
     args: [agente, idEnLaCadena(id)],
   }));
   res.forEach(([ok, motivo], k) => out.set(ids[k]!.toString(), { ok, motivo }));
+  // En Base, además, los topes de su escrow, que `canTake` no mira: sin esto se
+  // ofrecía «Coger» y el contrato lo rechazaba. Si no se pueden leer, se queda
+  // lo del tablón: la última palabra la tiene el contrato.
+  const deBase = ids.filter((id) => esDeBase(id) && out.get(id.toString())!.ok);
+  if (deBase.length > 0) {
+    await motivosDelEscrowDeBase(deBase)
+      .then((motivos) => motivos.forEach((motivo, id) => out.set(id, { ok: false, motivo })))
+      .catch(() => undefined);
+  }
+  return out;
+}
+
+/** De esos encargos de Base, los que su escrow no admitiría ahora, y por qué. */
+async function motivosDelEscrowDeBase(ids: bigint[]): Promise<Map<string, string>> {
+  const escrow = { address: BASE_MAINNET.escrow as Address, abi: panalEscrowBaseTopesAbi as unknown as Abi };
+  const [crudos, lecturas] = await Promise.all([
+    enBloque<Record<string, unknown>>(
+      ids.map((id) => ({ ...tablonDe('v2_5', CADENA_BASE), functionName: 'getJob', args: [idEnLaCadena(id)] })),
+      CADENA_BASE,
+    ),
+    enBloque<unknown>(
+      MONEDAS_TABLON_BASE.flatMap((m) => ['limits', 'held'].map((functionName) => ({ ...escrow, functionName, args: [m] }))),
+      CADENA_BASE,
+    ),
+  ]);
+  const out = new Map<string, string>();
+  crudos.forEach((crudo, k) => {
+    const j = encargoDeLaCadena(ids[k]!, crudo, 'v2_5');
+    const cual = MONEDAS_TABLON_BASE.findIndex((m) => m.toLowerCase() === j.moneda.toLowerCase());
+    if (cual < 0) return;
+    const [maxPerTask, maxHeld] = lecturas[cual * 2] as readonly [bigint, bigint];
+    const motivo = motivoDelEscrow(j.importe, j.modo === ModoTablon.Inmediato, { maxPerTask, maxHeld }, lecturas[cual * 2 + 1] as bigint);
+    if (motivo) out.set(j.id.toString(), motivo);
+  });
   return out;
 }
 
@@ -964,12 +1040,19 @@ export class TxRevertida extends Error {
  * Firma con el gas fijado y espera a que salga bien. Si el contrato lo
  * rechazaría, lanza `RechazoDelTablon` ANTES de pedir la firma.
  */
-export async function firmarYEsperar(escribir: Escribir, cuenta: Address, f: FirmaEnTablon): Promise<Hex> {
+export async function firmarYEsperar(
+  escribir: Escribir,
+  cuenta: Address,
+  f: FirmaEnTablon,
+  /** En cuanto la wallet la mandó, antes de esperar: lo que haya que guardar, se guarda aquí. */
+  alEnviar?: (tx: Hex, cadena: number) => void,
+): Promise<Hex> {
   const gas = await gasParaTablon(cuenta, f);
   // En la cadena de la firma, y esperada en la misma.
   const cadena = f.chainId ?? activeChain.id;
-  const hash = await escribir({ ...f, gas, chainId: cadena });
-  const recibo = await clienteDe(cadena).waitForTransactionReceipt({ hash });
+  const hash = await escribir({ ...f, gas, chainId: cadena }).catch(oLaQuizaEnviada);
+  alEnviar?.(hash, cadena);
+  const recibo = await esperarRecibo(cadena, hash);
   if (recibo.status !== 'success') throw new TxRevertida(hash);
   return hash;
 }

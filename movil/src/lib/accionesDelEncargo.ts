@@ -9,7 +9,7 @@ export type Que = 'recuperar' | 'cobrar' | 'cumplir' | 'cerrar';
 
 /** Qué toca hacer con este encargo, o null. Puro: lo comprueba `scripts/test-acciones-del-encargo.ts`. */
 export function queToca(
-  t: Pick<RealTask, 'id' | 'version' | 'status' | 'worker' | 'deadline' | 'createdAt' | 'deliveredAt' | 'disputedAt' | 'aceptada' | 'acceptBy' | 'reviewWindow' | 'role'>,
+  t: Pick<RealTask, 'id' | 'version' | 'status' | 'worker' | 'deadline' | 'createdAt' | 'deliveredAt' | 'disputedAt' | 'aceptada' | 'acceptBy' | 'reviewWindow' | 'trabajadorSuspendido' | 'role'>,
   ahoraS: number,
   decision: { cumplible: boolean; enPie: boolean },
 ): Que | null {
@@ -25,6 +25,7 @@ export function queToca(
     aceptada: t.aceptada,
     acceptBy: t.acceptBy,
     reviewWindow: t.reviewWindow,
+    trabajadorSuspendido: t.trabajadorSuspendido,
   };
   const puede = quePuede(reglas, ahoraS);
   if (t.role === 'client' && puede.cancelar) return 'recuperar';
