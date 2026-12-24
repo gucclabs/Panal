@@ -114,6 +114,7 @@ const IGUALES_A_PROPOSITO = {
     'tablon.cifrado.publicar', // la misma palabra, en la casilla de publicar
     'expediente.subcontratado', // «Subcontratado» se escribe igual en portugués
     'pasos.copiado', // «Hash copiado», igual
+    'estados.nombres.porEntregar', // «por entregar» se escribe igual en portugués
   ],
   en: [],
   zh: [],
@@ -135,6 +136,22 @@ for (const c of ['en', 'pt', 'zh']) {
     iguales.length === 0,
   );
   if (iguales.length) console.log('     ', iguales.slice(0, 8));
+}
+
+console.log('\nlo que va en miel, entre asteriscos');
+// `Frase` pone en la cursiva de miel lo que va entre dos asteriscos. Uno suelto
+// se vería tal cual en un título, y un título con asteriscos en un idioma y sin
+// ellos en otro sería la misma pantalla con dos diseños.
+const comoTexto = (v) => (typeof v === 'function' ? llamar(v) : v);
+const estrellas = (v) => (String(v).match(/\*/g) ?? []).length;
+for (const c of ['es', 'en', 'pt', 'zh']) {
+  const malos = rutasEs.filter((r) => {
+    if (!['string', 'function'].includes(typeof planas[c][r])) return false;
+    const suyas = estrellas(comoTexto(planas[c][r]));
+    return suyas % 2 !== 0 || (suyas > 0) !== (estrellas(comoTexto(planas.es[r])) > 0);
+  });
+  dice(`${c}: van de dos en dos y en los mismos textos`, malos.length === 0);
+  if (malos.length) console.log('     ', malos.slice(0, 8));
 }
 
 console.log('\nlas funciones colocan los datos que reciben');

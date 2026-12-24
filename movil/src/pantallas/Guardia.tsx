@@ -18,14 +18,15 @@ import { llamadaDeEscrow, llamadaDeRetirar } from '@/lib/escrow';
 import { useEnSuCadena } from '~/lib/enSuCadena';
 import { gasDeRetirada } from '@/lib/reservaDeGas';
 import { CabeceraInterior } from '~/componentes/Cabecera';
-import Celda from '~/componentes/Celda';
 import Esqueletos from '~/componentes/Esqueletos';
 import { Problema } from '~/componentes/PiezasDeHoja';
 import Segmentos from '~/componentes/Segmentos';
 import Vacio from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
 import Icono from '~/componentes/Icono';
-import type { NombreIcono } from '~/componentes/Icono';
+import Pieza, { Moneda } from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
+import Sello from '~/componentes/Sello';
 import { esFichaDePersona, useFicha, usePendiente, useTareasDe } from '~/lib/agentes';
 import { DISPUTA_MS, cuantasUrgentes, revisar } from '~/lib/guardia';
 import type { Fila, Motivo } from '~/lib/guardia';
@@ -33,6 +34,10 @@ import { monto } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import { llana } from '~/lib/frase';
 
 /**
  * Guardia · lo que tu agente tiene sin cerrar.
@@ -47,11 +52,11 @@ import { useAvisoDeRecibo } from '~/lib/tostada';
  * cumplir.
  */
 /** El color y el icono no cambian de idioma; el título sí, y sale de `T`. */
-const PINTA: Record<Motivo, { clave: keyof Textos['guardia']; color: string; texto: string; icono: NombreIcono; tarjeta: string }> = {
-  'sin-entregar': { clave: 'motivoSinEntregar', color: '#E0805A', texto: '#F0A081', icono: 'reloj', tarjeta: 'tarjeta-terra' },
-  'sin-cobrar': { clave: 'motivoSinCobrar', color: '#E9A53A', texto: '#F1BE68', icono: 'cartera', tarjeta: 'tarjeta-miel' },
-  'sin-aprobar': { clave: 'motivoSinAprobar', color: '#A2B972', texto: '#A2B972', icono: 'check', tarjeta: 'tarjeta-oliva' },
-  disputa: { clave: 'motivoDisputa', color: '#A894FF', texto: '#B7A8FC', icono: 'info', tarjeta: 'tarjeta-monad' },
+const PINTA: Record<Motivo, { clave: keyof Textos['guardia']; texto: string; pieza: NombrePieza; tarjeta: string }> = {
+  'sin-entregar': { clave: 'motivoSinEntregar', texto: COLOR.terraClara, pieza: 'plazo', tarjeta: 'tarjeta-terra' },
+  'sin-cobrar': { clave: 'motivoSinCobrar', texto: COLOR.miel, pieza: 'garantia', tarjeta: 'tarjeta-miel' },
+  'sin-aprobar': { clave: 'motivoSinAprobar', texto: COLOR.mielClara, pieza: 'revision', tarjeta: 'tarjeta' },
+  disputa: { clave: 'motivoDisputa', texto: COLOR.terraClara, pieza: 'disputa', tarjeta: 'tarjeta-terra' },
 };
 
 export default function Guardia(): React.ReactElement {
@@ -85,18 +90,16 @@ export default function Guardia(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <CabeceraInterior titulo={T.guardia.titulo} sub={ficha?.nombre ?? T.guardia.subtitulo} onVolver={() => navegar(-1)} volver={T.guardia.volver}>
+      <CabeceraInterior titulo={<Frase texto={T.guardia.titulo} />} sub={ficha?.nombre ?? T.guardia.subtitulo} onVolver={() => navegar(-1)} volver={T.guardia.volver}>
         {urgentes > 0 && (
-          <span className="shrink-0 rounded-full bg-terra/20 px-3 py-1.5 text-[12px] font-semibold text-[#F0A081]">
-            {T.guardia.sinCerrar(urgentes)}
-          </span>
+          <Sello estado="disputa">{T.guardia.sinCerrar(urgentes)}</Sello>
         )}
       </CabeceraInterior>
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-6 pt-1">
         {filas.length > 1 && (
           <Segmentos
-            etiqueta={T.guardia.titulo}
+            etiqueta={llana(T.guardia.titulo)}
             valor={soloUrgentes ? 'prisa' : 'todo'}
             onElegir={(v) => setSoloUrgentes(v === 'prisa')}
             opciones={[
@@ -110,7 +113,7 @@ export default function Guardia(): React.ReactElement {
 
         {!isLoading && filas.length === 0 && (
           <div className="flex grow flex-col items-center justify-center pb-10">
-            <Vacio icono="escudo" titulo={T.guardia.nadaTitulo} texto={T.guardia.nadaTexto} />
+            <Vacio pieza="escudo" titulo={T.guardia.nadaTitulo} texto={T.guardia.nadaTexto} />
           </div>
         )}
 
@@ -213,22 +216,36 @@ function FilaGuardia({
   return (
     <div className={`shrink-0 p-4 ${p.tarjeta}`}>
       <div className="flex items-center gap-3">
-        <Celda icono={p.icono} color={p.color} tamano={38} llena={fila.motivo === 'sin-cobrar'} />
-        <p className="min-w-0 grow text-[15px] font-semibold leading-snug" style={{ color: p.texto }}>
-          {T.guardia[p.clave] as string}
-        </p>
-        {fila.ref && <span className="shrink-0 text-[12.5px] font-medium text-ink-3">{fila.ref}</span>}
+        <Pieza nombre={p.pieza} tamano={64} className="-my-1 -ml-1" />
+        <div className="min-w-0 grow">
+          <p className="flex items-baseline justify-between gap-2">
+            <span className="min-w-0 font-display text-[16.5px] font-semibold leading-snug -tracking-[0.012em]" style={{ color: p.texto }}>
+              {T.guardia[p.clave] as string}
+            </span>
+            {fila.ref && fila.ref !== fila.simbolo && <span className="shrink-0 text-[12.5px] font-medium tabular-nums text-ink-3">{fila.ref}</span>}
+          </p>
+          {/* De cuánto se habla, antes de explicarlo. */}
+          <p className="mt-1 flex items-center gap-1.5">
+            <Moneda simbolo={fila.simbolo} tamano={26} />
+            <span className="cifra text-[20px] leading-none">
+              {monto(fila.importe, fila.simbolo)}{' '}
+              <span className="unidad !text-[12.5px]" style={{ color: colorDeMoneda(fila.simbolo) }}>
+                {fila.simbolo}
+              </span>
+            </span>
+          </p>
+        </div>
       </div>
 
       <p className="mt-3 text-[13.5px] leading-[1.55] text-ink-2">{explicar(fila, vencida, T)}</p>
 
       {fila.vence !== null && (
         <p
-          className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium ${
-            vencida ? 'bg-terra/20 text-[#F0A081]' : 'bg-black/25 text-ink-2'
+          className={`mt-3 inline-flex items-center gap-1.5 rounded-full bg-hondo px-3 py-1.5 text-[12.5px] font-semibold ${
+            vencida ? 'text-terra-clara' : 'text-honey-clara'
           }`}
         >
-          <Icono nombre="reloj" tamano={13} color={vencida ? '#F0A081' : '#CBC6DF'} grosor={2.2} />
+          <Icono nombre="reloj" tamano={14} color={vencida ? COLOR.terra : COLOR.miel} grosor={2.4} />
           {vencida ? T.guardia.plazoVencio : T.guardia.quedan} {queda(fila.vence, ahora, T)}
         </p>
       )}
@@ -240,14 +257,14 @@ function FilaGuardia({
           disabled={trabajando}
           className="pulsable boton boton-miel mt-3.5 w-full"
         >
-          {trabajando && <Cargando color="#14111E" />}
+          {trabajando && <Cargando />}
           {trabajando ? T.guardia.firmando : T.guardia.cobrar(monto(fila.importe, fila.simbolo), fila.simbolo)}
         </button>
       )}
       {sinFirmar && <Problema>{T.panel.retiradaNoSeFirmo}</Problema>}
 
       {fila.motivo === 'sin-entregar' && (
-        <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] leading-[1.5] text-ink-3">{T.guardia.noSePuedeEntregar}</p>
+        <p className="mt-3 border-t border-[rgba(183,168,252,.16)] pt-3 text-[12.5px] leading-[1.5] text-ink-3">{T.guardia.noSePuedeEntregar}</p>
       )}
       {/* Una persona entrega desde su panel: aquí se lo lleva de un toque. */}
       {fila.motivo === 'sin-entregar' && persona && mando && !vencida && (
@@ -262,13 +279,13 @@ function FilaGuardia({
           disabled={trabajando}
           className="pulsable boton boton-miel mt-3.5 w-full"
         >
-          {trabajando && <Cargando color="#14111E" />}
+          {trabajando && <Cargando />}
           {trabajando ? T.guardia.firmando : T.accion.cobrar}
         </button>
       )}
 
       {fila.motivo === 'disputa' && (
-        <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] leading-[1.5] text-ink-3">
+        <p className="mt-3 border-t border-[rgba(183,168,252,.16)] pt-3 text-[12.5px] leading-[1.5] text-ink-3">
           {(fila.version === 'v2_5' ? T.guardia.disputaPie25 : T.guardia.disputaPie)(Math.round(DISPUTA_MS / 86_400_000))}
         </p>
       )}

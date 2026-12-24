@@ -19,6 +19,7 @@ import Icono from '~/componentes/Icono';
 import Sello from '~/componentes/Sello';
 import type { EstadoVisual } from '~/lib/estados';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
 
 /** El sello de lo que se salió del camino normal. */
 const DESVIO: Partial<Record<ClaveDePaso, EstadoVisual>> = {
@@ -75,7 +76,7 @@ export default function PasosDelEncargo({ id }: { id: string }): React.ReactElem
             {pasos.map((p) => (
               <li key={`${p.txHash}-${p.clave}`} className="pozo px-3 py-2.5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[12.5px] font-medium text-ink">{T.pasos.clave[p.clave]}</span>
+                  <span className="text-[14px] font-semibold text-ink">{T.pasos.clave[p.clave]}</span>
                   <span className="shrink-0 text-[12px] text-ink-3">{hora(p.ts)}</span>
                 </div>
                 <div className="mt-1.5 flex items-start gap-2">
@@ -89,8 +90,8 @@ export default function PasosDelEncargo({ id }: { id: string }): React.ReactElem
                     <Icono
                       nombre={copiado === p.txHash ? 'check' : 'copiar'}
                       tamano={15}
-                      color={copiado === p.txHash ? '#A2B972' : '#CBC6DF'}
-                      grosor={1.9}
+                      color={copiado === p.txHash ? COLOR.oliva : COLOR.mielClara}
+                      grosor={2.1}
                     />
                   </button>
                   <a
@@ -101,7 +102,7 @@ export default function PasosDelEncargo({ id }: { id: string }): React.ReactElem
                     aria-label={T.pasos.explorador}
                     className="pulsable redondo !h-10 !w-10"
                   >
-                    <Icono nombre="fuera" tamano={15} color="#CBC6DF" grosor={1.9} />
+                    <Icono nombre="fuera" tamano={15} color={COLOR.mielClara} grosor={2.1} />
                   </a>
                 </div>
               </li>

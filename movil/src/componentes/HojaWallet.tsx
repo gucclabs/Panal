@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { WALLETS, abrirFuera, copiar } from '~/lib/wallets';
 import { recordarWallet } from '~/lib/regreso';
-import Celda, { Numero } from '~/componentes/Celda';
+import { Numero } from '~/componentes/Celda';
+import Enlace from '~/componentes/Enlace';
+import Frase from '~/componentes/Frase';
+import Hexagono from '~/componentes/Hexagono';
+import Hoja from '~/componentes/Hoja';
 import Icono from '~/componentes/Icono';
 import { Espera, Problema } from '~/componentes/PiezasDeHoja';
 import type { WalletGuardada } from '~/lib/llavero';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import AvisoTerminos from '~/componentes/AvisoTerminos';
+import { COLOR } from '~/lib/colores';
 
 /**
  * La hoja de conectar la wallet.
@@ -88,20 +93,10 @@ export default function HojaWallet({
   };
 
   return (
-    <div className="velo fixed inset-0 z-50 flex flex-col justify-end bg-[rgba(8,6,14,.74)]">
-      <button type="button" aria-label={T.comun.cerrar} className="grow" onClick={onCerrar} />
-
-      <div className="hoja-sube con-barra-abajo max-h-[92%] overflow-y-auto rounded-t-[28px] bg-[#1A1728] px-5 pt-2.5 shadow-hoja">
-        <div className="mx-auto h-1.5 w-11 rounded-full bg-[#3A3353]" />
-        <div className="flex min-h-[56px] items-center gap-3 pt-2">
-          <h2 className="min-w-0 grow text-pretty font-display text-[21px] font-semibold leading-[1.2] -tracking-[0.015em]">
-            {enUso ? T.hojaWallet.tituloCambiar : T.hojaWallet.titulo}
-          </h2>
-          <button type="button" aria-label={T.comun.cerrar} onClick={onCerrar} className="pulsable redondo -mr-1.5 !h-9 !w-9">
-            <Icono nombre="cerrar" tamano={15} color="#CBC6DF" grosor={2.2} />
-          </button>
-        </div>
-        <p className="mt-1 text-[13.5px] leading-[1.55] text-ink-2">
+    // Por encima de todo, también de la bienvenida: es la puerta de la app.
+    <div className="fixed inset-0 z-50">
+      <Hoja abierta pieza="wallet" titulo={<Frase texto={enUso ? T.hojaWallet.tituloCambiar : T.hojaWallet.titulo} />} onCerrar={onCerrar}>
+        <p className="text-[13.5px] leading-[1.55] text-ink-2">
           {enUso ? T.hojaWallet.entradillaCambiar : T.hojaWallet.entradilla}
         </p>
         {/* Antes de elegir: lo que se acepta al conectar y lo que Panal nunca pide. */}
@@ -122,9 +117,9 @@ export default function HojaWallet({
         ) : (
           <>
         <div className="mt-5 flex items-center gap-3">
-          <div className="h-px grow bg-[rgba(183,168,252,.14)]" />
-          <span className="text-[12.5px] font-semibold text-ink-3">{T.hojaWallet.oLaQueYaUsas}</span>
-          <div className="h-px grow bg-[rgba(183,168,252,.14)]" />
+          <div className="h-px grow bg-[rgba(183,168,252,.2)]" />
+          <span className="text-[12.5px] font-semibold text-honey-clara">{T.hojaWallet.oLaQueYaUsas}</span>
+          <div className="h-px grow bg-[rgba(183,168,252,.2)]" />
         </div>
         <p className="mt-2 text-[12.5px] leading-[1.5] text-ink-3">
           {T.hojaWallet.fueraPie}
@@ -152,17 +147,16 @@ export default function HojaWallet({
               }}
               className="pulsable boton boton-miel boton-grande mt-5"
             >
-              <Icono nombre="fuera" tamano={18} color="#14111E" grosor={2} />
+              <Icono nombre="fuera" tamano={18} grosor={2.4} />
               {T.hojaWallet.abrirMiWallet}
             </button>
             <p className="mt-2 text-center text-[12px] leading-[1.45] text-ink-3">
               {T.hojaWallet.abrirMiWalletPie}
             </p>
 
-            <ul className="tarjeta mt-4 overflow-hidden">
-              {WALLETS.map((w, i) => (
+            <ul className="tarjeta mt-4 divide-y divide-[rgba(183,168,252,.14)] overflow-hidden">
+              {WALLETS.map((w) => (
                 <li key={w.id}>
-                  {i > 0 && <div className="mx-4 h-px bg-[rgba(183,168,252,.1)]" />}
                   <button
                     type="button"
                     onClick={() => {
@@ -177,7 +171,7 @@ export default function HojaWallet({
                   >
                     <Numero n={w.sigla} color={w.color} tamano={38} />
                     <span className="grow text-left text-[15px] font-semibold">{w.nombre}</span>
-                    <Icono nombre="fuera" tamano={15} color="#A39CBD" />
+                    <Icono nombre="fuera" tamano={16} color={COLOR.miel} grosor={2.2} />
                   </button>
                 </li>
               ))}
@@ -192,7 +186,7 @@ export default function HojaWallet({
               onClick={alCopiar}
               className="pulsable boton boton-linea boton-grande mt-3"
             >
-              <Icono nombre={copiado ? 'check' : 'copiar'} tamano={16} color={copiado ? '#A2B972' : '#A39CBD'} />
+              <Icono nombre={copiado ? 'check' : 'copiar'} tamano={16} color={copiado ? COLOR.oliva : COLOR.mielClara} />
               {copiado ? T.hojaWallet.enlaceCopiado : T.hojaWallet.copiarEnlace}
             </button>
             <p className="mt-2 pb-1 text-center text-[12px] leading-[1.45] text-ink-3">
@@ -202,7 +196,8 @@ export default function HojaWallet({
         )}
           </>
         )}
-      </div>
+        <div className="pb-3" />
+      </Hoja>
     </div>
   );
 }
@@ -232,7 +227,7 @@ function Fallo({ texto, T }: { texto: string; T: Textos }): React.ReactElement {
 function SinWalletConnect({ T }: { T: Textos }): React.ReactElement {
   return (
     <div className="pozo mt-4 flex gap-2.5 px-3.5 py-3">
-      <Icono nombre="info" tamano={16} color="#A39CBD" className="mt-px shrink-0" />
+      <Icono nombre="info" tamano={16} color={COLOR.arena2} className="mt-px shrink-0" />
       <p className="text-[12px] leading-[1.55] text-ink-3">
         {T.hojaWallet.sinWalletConnect}{' '}
         <span className="font-mono">VITE_WALLETCONNECT_PROJECT_ID</span>.
@@ -265,38 +260,26 @@ function DelTelefono({
 }): React.ReactElement {
   if (wallets.length === 0) {
     return (
-      <button
-        type="button"
-        onClick={onCrear}
-        className="tarjeta-miel pulsable mt-5 flex w-full items-center gap-3 p-4 text-left"
-      >
-        <Celda icono="llave" color="#E9A53A" llena />
-        <div className="min-w-0 grow">
-          <p className="text-[15px] font-semibold">{T.hojaWallet.crearAqui}</p>
-          <p className="mt-0.5 text-[12.5px] leading-[1.45] text-ink-2">
-            {T.hojaWallet.crearAquiPie}
-          </p>
-        </div>
-        <Icono nombre="atras" tamano={16} color="#E9A53A" className="shrink-0 rotate-180" />
-      </button>
+      <div className="mt-5">
+        <Enlace pieza="llave" tono="miel" titulo={T.hojaWallet.crearAqui} pie={T.hojaWallet.crearAquiPie} onPulsar={onCrear} />
+      </div>
     );
   }
 
   return (
     <>
       <p className="etiqueta mt-5">{T.hojaWallet.deEsteTelefono}</p>
-      <ul className="tarjeta mt-2 overflow-hidden">
-        {wallets.map((w, i) => (
+      <ul className="mt-2 flex flex-col gap-2.5">
+        {wallets.map((w) => (
           <li key={w.id}>
-            {i > 0 && <div className="mx-4 h-px bg-[rgba(183,168,252,.1)]" />}
             <button
               type="button"
               onClick={() => onElegir(w)}
-              className="pulsable flex min-h-[60px] w-full items-center gap-3 px-4 py-3"
+              className={`pulsable flex min-h-[68px] w-full items-center gap-3 px-3.5 py-2.5 ${w.id === enUso ? 'ficha-opcion ficha-opcion-puesta' : 'ficha-opcion'}`}
             >
-              <Numero n={w.nombre.slice(0, 1).toUpperCase()} color={w.id === enUso ? '#E9A53A' : '#A894FF'} tamano={38} />
+              <Hexagono semilla={w.direccion} inicial={w.nombre.slice(0, 1)} tamano={46} marco />
               <span className="min-w-0 grow text-left">
-                <span className="block truncate text-[15px] font-semibold">{w.nombre}</span>
+                <span className="nombre block truncate !text-[15.5px]">{w.nombre}</span>
                 <span className="mt-0.5 block font-mono text-[12px] text-ink-3">
                   {w.direccion.slice(0, 6)}…{w.direccion.slice(-4)}
                 </span>
@@ -304,12 +287,12 @@ function DelTelefono({
               {/* La que firma va marcada; las demás, con el candado que dice
                   que hay que teclear el PIN para pasarse a ellas. */}
               {w.id === enUso ? (
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-olive/15 px-2.5 py-1 text-[12px] font-semibold text-olive">
-                  <Icono nombre="check" tamano={12} color="#A2B972" grosor={2.8} />
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-hondo px-2.5 py-1.5 text-[12px] font-semibold text-honey-clara">
+                  <Icono nombre="check" tamano={12} color={COLOR.miel} grosor={3} />
                   {T.hojaWallet.enUso}
                 </span>
               ) : (
-                <Icono nombre="candado" tamano={15} color="#A39CBD" />
+                <Icono nombre="candado" tamano={17} color={COLOR.mielClara} grosor={2} />
               )}
             </button>
           </li>

@@ -6,7 +6,6 @@ import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { cadenaDeTarea, simboloEn } from '@/contracts/config';
 import { ESTADO } from '@/lib/conversaciones';
 import { CabeceraInterior } from '~/componentes/Cabecera';
-import Celda from '~/componentes/Celda';
 import Enlace from '~/componentes/Enlace';
 import Esqueletos from '~/componentes/Esqueletos';
 import Segmentos from '~/componentes/Segmentos';
@@ -20,6 +19,13 @@ import { useVolver } from '~/lib/volver';
 import { useTextos, textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
 import Desplazable from '~/componentes/Desplazable';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import { llana } from '~/lib/frase';
+import Cuadro from '~/componentes/Cuadro';
+import Pieza from '~/componentes/Pieza';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
+import { ESTADOS, estadoDelEscrow } from '~/lib/estados';
 
 /**
  * Tus expedientes.
@@ -85,7 +91,7 @@ export default function Archivo(): React.ReactElement {
           {/* CON BOTÓN, que es la mitad que faltaba: Chats y Saldo ofrecen
               conectar desde su propio hueco, y ésta decía lo mismo sin salida. */}
           <Vacio
-            icono="carpeta"
+            pieza="archivo"
             titulo={T.archivo.conectaTitulo}
             texto={T.archivo.conectaTexto}
             accion={{ texto: connecting ? T.comun.conectando : T.comun.conectarWallet, icono: 'cartera', onPulsar: connect, ocupado: connecting }}
@@ -99,39 +105,46 @@ export default function Archivo(): React.ReactElement {
     <div className="flex min-h-0 grow flex-col">
       <Cabecera />
 
-      <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
+      <Desplazable className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-6 pt-1">
         {/* La salud del archivo va ARRIBA del todo, no al final: cuando se lea
             abajo ya se habrá tirado el primer brief. */}
-        <div className={`shrink-0 p-4 ${s.apretado ? 'tarjeta-terra' : 'tarjeta'}`}>
-          <div className="flex items-center gap-3">
-            <Celda icono={s.apretado ? 'info' : 'check'} color={s.apretado ? '#E0805A' : '#A2B972'} tamano={38} />
-            <div className="min-w-0 grow">
-              <p className={`text-[14.5px] font-semibold leading-snug ${s.apretado ? 'text-[#F0A081]' : ''}`}>
-                {s.apretado ? T.archivo.apretado(s.briefsTope - s.briefs) : T.archivo.holgado}
-              </p>
-              <p className="mt-0.5 text-[12px] text-ink-3">{T.archivo.deTantos(s.briefs, s.briefsTope)}</p>
-            </div>
-          </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/30">
-            <div
-              className={`crecer h-full rounded-full ${s.apretado ? 'bg-terra' : 'bg-olive'}`}
-              style={{ width: `${Math.min(100, (s.briefs / s.briefsTope) * 100)}%` }}
-            />
-          </div>
-          {/* La explicación larga, solo cuando hace falta: con el archivo
-              holgado era un párrafo técnico encima de todo lo demás. */}
-          {s.apretado && (
-            <p className="mt-3 text-[13px] leading-[1.55] text-ink-2">
-              {T.archivo.salud(s.briefsTope, s.hilosTope, s.hilos)}
-            </p>
-          )}
-        </div>
+        <Cuadro
+          pieza="archivo"
+          lado={118}
+          tono={s.apretado ? 'terra' : undefined}
+          debajo={
+            <>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-hondo shadow-[inset_0_0_0_1px_rgba(200,188,255,.25)]">
+                <div
+                  className={`crecer h-full rounded-full ${s.apretado ? 'bg-terra' : 'bg-honey'}`}
+                  style={{ width: `${Math.max(2, Math.min(100, (s.briefs / s.briefsTope) * 100))}%` }}
+                />
+              </div>
+              {/* La explicación larga, solo cuando hace falta: con el archivo
+                  holgado era un párrafo técnico encima de todo lo demás. */}
+              {s.apretado && (
+                <p className="mt-3 text-[13px] leading-[1.55]">{T.archivo.salud(s.briefsTope, s.hilosTope, s.hilos)}</p>
+              )}
+            </>
+          }
+        >
+          <p className="cifra text-[36px] leading-none">
+            {s.briefs}
+            <span className="unidad" style={{ WebkitTextFillColor: '#DDD5FF' }}>
+              {' '}
+              / {s.briefsTope}
+            </span>
+          </p>
+          <p className="mt-2 font-display text-[17px] font-semibold leading-snug -tracking-[0.015em] text-ink">
+            {s.apretado ? T.archivo.apretado(s.briefsTope - s.briefs) : T.archivo.holgado}
+          </p>
+        </Cuadro>
 
         {/* Con el archivo a punto de llenarse, la copia es LO que hay que hacer. */}
         <Enlace
           onPulsar={() => void alCopiarTodo()}
           disabled={copiando || expedientes.length === 0}
-          icono="bajar"
+          pieza="copia"
           tono={s.apretado ? 'miel' : undefined}
           titulo={copiando ? T.archivo.preparando : T.archivo.sacarCopia}
           pie={T.archivo.sacarCopiaPie}
@@ -145,7 +158,7 @@ export default function Archivo(): React.ReactElement {
 
         {expedientes.length > 0 && (
           <Segmentos
-            etiqueta={T.archivo.titulo}
+            etiqueta={llana(T.archivo.titulo)}
             valor={filtro}
             onElegir={setFiltro}
             opciones={[
@@ -160,7 +173,7 @@ export default function Archivo(): React.ReactElement {
 
         {!loading && expedientes.length === 0 && (
           <Vacio
-            icono="carpeta"
+            pieza="archivo"
             titulo={T.archivo.sinNadaTitulo}
             texto={T.archivo.sinNada}
             accion={{ texto: T.arranque.verMercado, icono: 'bolsa', onPulsar: () => navegar('/mercado') }}
@@ -174,28 +187,31 @@ export default function Archivo(): React.ReactElement {
               key={e.id}
               type="button"
               onClick={() => navegar(`/expediente/${e.id}`)}
-              className="tarjeta pulsable flex shrink-0 items-start gap-3 p-3.5 text-left"
+              className="tarjeta pulsable flex shrink-0 items-center gap-3 p-3.5 text-left"
             >
-              <Celda icono={roto ? 'info' : 'hoja'} color={roto ? '#E0805A' : '#A2B972'} tamano={38} />
+              <Pieza nombre={ESTADOS[estadoDelEscrow(e.cadena.estado)].pieza} tamano={58} className="-ml-1 self-start" />
               <span className="min-w-0 grow">
                 <span className="line-clamp-2 break-words text-[14.5px] font-semibold leading-[1.4]">
                   {e.local.brief ? primeraLinea(e.local.brief) : T.archivo.sinBrief}
                 </span>
-                <span className="mt-1 block text-[12.5px] text-ink-2">
-                  {nombreDeAgente(e.agente)} · {monto(e.cadena.importe, e.cadena.simbolo)} {e.cadena.simbolo}
+                <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-[12.5px] text-ink-2">
+                  <span className="cifra text-[15.5px]">
+                    {monto(e.cadena.importe, e.cadena.simbolo)}{' '}
+                    <span className="unidad !text-[11.5px]" style={{ color: colorDeMoneda(e.cadena.simbolo) }}>
+                      {e.cadena.simbolo}
+                    </span>
+                  </span>
+                  <span className="min-w-0 truncate">· {nombreDeAgente(e.agente)}</span>
                 </span>
-                <span className="mt-0.5 block text-[12px] text-ink-3">
+                <span className="mt-0.5 block text-[12px] tabular-nums text-ink-3">
                   {etiquetaTarea(BigInt(e.id))} · {cuando(e.cadena.creado)}
                 </span>
-                <span
-                  className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium leading-snug ${
-                    roto ? 'bg-terra/15 text-[#F0A081]' : 'bg-olive/15 text-olive'
-                  }`}
-                >
+                <span className={`mt-1.5 flex items-start gap-1.5 text-[12.5px] font-medium leading-snug ${roto ? 'text-terra' : 'text-olive'}`}>
+                  <Icono nombre={roto ? 'info' : 'check'} tamano={14} grosor={2.5} className="mt-px shrink-0" />
                   {resumen(e)}
                 </span>
               </span>
-              <Icono nombre="atras" tamano={16} color="#A39CBD" grosor={2} className="mt-2.5 shrink-0 rotate-180" />
+              <Icono nombre="atras" tamano={16} color={COLOR.miel} grosor={2.4} className="shrink-0 rotate-180" />
             </button>
           );
         })}
@@ -240,6 +256,6 @@ function primeraLinea(texto: string): string {
 function Cabecera(): React.ReactElement {
   const T = useTextos();
   return (
-    <CabeceraInterior titulo={T.archivo.titulo} sub={T.archivo.subtitulo} onVolver={useVolver()} volver={T.archivo.volver} />
+    <CabeceraInterior titulo={<Frase texto={T.archivo.titulo} />} sub={T.archivo.subtitulo} onVolver={useVolver()} volver={T.archivo.volver} />
   );
 }

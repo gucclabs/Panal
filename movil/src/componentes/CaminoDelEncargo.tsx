@@ -4,6 +4,16 @@ import { ESTADO } from '@/lib/conversaciones';
 import { caminoDelEncargo } from '@/lib/pasosDelEncargo';
 import { ESTADOS } from '~/lib/estados';
 import { useTextos } from '~/i18n/idiomas';
+import type { NombrePieza } from '~/componentes/Pieza';
+import type { ClaveDePaso } from '@/lib/indexer';
+
+/** El dibujo de cada paso, el mismo de sus estados. */
+const DIBUJO: Partial<Record<ClaveDePaso, NombrePieza>> = {
+  creado: 'garantia',
+  aceptado: 'trato',
+  entregado: 'entrega',
+  completado: 'pago',
+};
 
 /**
  * Por dónde va un encargo, con lo que dice la CADENA de su estado.
@@ -49,6 +59,7 @@ export default function CaminoDelEncargo({
       color={completado ? ESTADOS.aprobado.color : cancelado ? ESTADOS.cancelado.color : ESTADOS.enCurso.color}
       pasos={camino.map((c, i) => ({
         clave: c,
+        pieza: DIBUJO[c],
         texto: disputado && i === ultimo ? T.expediente.disputado : T.pasos.clave[c],
         estado: de(i),
       }))}

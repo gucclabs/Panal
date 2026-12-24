@@ -39,8 +39,8 @@ export default function Esqueletos({
           <li key={i} className="tarjeta flex flex-col justify-between overflow-hidden p-4" style={{ height: alto }}>
             <span className="flex items-center gap-3">
               <span
-                className="esqueleto h-11 w-[38px] shrink-0"
-                style={{ clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)', animationDelay: `${i * 120}ms` }}
+                className="esqueleto h-[42px] w-12 shrink-0"
+                style={{ clipPath: 'polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)', animationDelay: `${i * 120}ms` }}
               />
               <span className="flex grow flex-col gap-2">
                 <span className="esqueleto h-3.5 w-1/2 rounded-full" style={{ animationDelay: `${i * 120}ms` }} />

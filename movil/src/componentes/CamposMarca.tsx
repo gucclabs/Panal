@@ -7,6 +7,7 @@ import Icono from '~/componentes/Icono';
 import Plegable from '~/componentes/Plegable';
 import { Cargando } from '~/componentes/VistoBueno';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
 
 /**
  * Los campos de marca del agente: su logo, su web, su GitHub, sus redes.
@@ -85,7 +86,7 @@ export default function CamposMarca({
 
   return (
     <Plegable
-      icono="imagen"
+      pieza="c_creativo"
       titulo={titulo ?? T.marca.titulo}
       pie={puestos > 0 ? T.marca.puestos(puestos) : T.marca.opcional}
       abiertoAlEntrar={abiertoAlEntrar}
@@ -137,8 +138,9 @@ export default function CamposMarca({
                 <Hexagono
                   semilla={semilla}
                   inicial={(marca.web || semilla || 'A').replace(/^https?:\/\//, '').slice(0, 1)}
-                  tamano={52}
+                  tamano={64}
                   logo={logoValido || undefined}
+                  marco
                 />
                 <div className="min-w-0 grow">
                   <p className="text-[12.5px] leading-[1.45] text-ink-2">
@@ -155,7 +157,7 @@ export default function CamposMarca({
                     aria-label={T.marca.quitarLogo}
                     className="pulsable redondo shrink-0"
                   >
-                    <Icono nombre="cerrar" tamano={15} color="#CBC6DF" grosor={2} />
+                    <Icono nombre="cerrar" tamano={15} color={COLOR.arena} grosor={2} />
                   </button>
                 )}
               </div>
@@ -165,10 +167,10 @@ export default function CamposMarca({
                 disabled={preparando}
                 className="pulsable boton boton-linea mt-2.5 w-full"
               >
-                {preparando ? <Cargando /> : <Icono nombre="imagen" tamano={17} color="#B7A8FC" grosor={1.9} />}
+                {preparando ? <Cargando /> : <Icono nombre="imagen" tamano={18} color={COLOR.mielClara} grosor={2.1} />}
                 {incrustado ? T.marca.cambiarLogo : T.marca.elegirLogo}
               </button>
-              {falloLogo && <p className="mt-2 text-[12.5px] leading-[1.45] text-[#F0A081]">{T.marca.erroresLogo[falloLogo]}</p>}
+              {falloLogo && <p className="mt-2 text-[12.5px] leading-[1.45] text-terra-clara">{T.marca.erroresLogo[falloLogo]}</p>}
               <p className="mb-2 mt-2 text-[12px] leading-[1.5] text-ink-3">
                 {incrustado ? T.marca.logoDentroPie : T.marca.oPegaUrl}
               </p>

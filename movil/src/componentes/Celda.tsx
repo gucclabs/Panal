@@ -1,23 +1,23 @@
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
+import { COLOR, letraSobre } from '~/lib/colores';
 
-/** La celda del panal, vértice arriba, con las esquinas apenas matadas por el trazo. */
-export const HEX = '20,2.8 34.9,11.4 34.9,28.6 20,37.2 5.1,28.6 5.1,11.4';
+/** La celda del logo: tumbada, con un vértice a cada lado. Las esquinas las redondea el trazo. */
+export const HEX = '37.2,20 28.6,34.9 11.4,34.9 2.8,20 11.4,5.1 28.6,5.1';
 
 /**
  * Un icono dentro de su celda.
  *
  * Es la forma de la marca haciendo de lo que en otras apps es un cuadrado de
- * color: la que encabeza una fila, un aviso, una hoja. Va siempre con el mismo
- * tratamiento —fondo del tono al 16 %, borde al 45 %— para que una fila de
- * ajustes y un aviso de disputa sean la misma pieza en otro color.
+ * color. Va en lo pequeño: un aviso, un archivo, un detalle. Donde haya sitio
+ * para explicar de qué va algo, un dibujo (`Pieza`).
  *
- * `llena` es para la única que tiene que ganar de un vistazo: el fondo entero
- * en su color y el icono en oscuro.
+ * `llena` es para la única que tiene que ganar de un vistazo: la celda entera
+ * en su color.
  */
 export default function Celda({
   icono,
-  color = '#A894FF',
+  color,
   tamano = 40,
   llena = false,
   className = '',
@@ -28,6 +28,7 @@ export default function Celda({
   llena?: boolean;
   className?: string;
 }): React.ReactElement {
+  const relleno = color ?? COLOR.miel;
   return (
     <span
       className={`relative flex shrink-0 items-center justify-center ${className}`}
@@ -35,36 +36,48 @@ export default function Celda({
       aria-hidden
     >
       <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full">
-        <polygon
-          points={HEX}
-          fill={color}
-          fillOpacity={llena ? 1 : 0.16}
-          stroke={color}
-          strokeOpacity={llena ? 1 : 0.45}
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
+        {llena ? (
+          <polygon points={HEX} fill={relleno} stroke={relleno} strokeWidth="3.6" strokeLinejoin="round" />
+        ) : (
+          <polygon
+            points={HEX}
+            fill={color ?? '#2B2255'}
+            fillOpacity={color ? 0.2 : 1}
+            stroke={color ?? '#6D5CB8'}
+            strokeOpacity={color ? 0.7 : 1}
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        )}
       </svg>
       <Icono
         nombre={icono}
-        tamano={Math.round(tamano * 0.46)}
-        color={llena ? '#14111E' : color}
-        grosor={llena ? 2.2 : 1.9}
+        tamano={Math.round(tamano * 0.48)}
+        color={llena ? letraSobre(relleno) : (color ?? COLOR.mielClara)}
+        grosor={llena ? 2.3 : 2}
         className="relative"
       />
     </span>
   );
 }
 
-/** Un número de paso —o la letra de una moneda— dentro de su celda. */
-export function Numero({ n, tamano = 30, color = '#A894FF' }: { n: number | string; tamano?: number; color?: string }): React.ReactElement {
+/** Un número de paso —o una letra— dentro de su celda. */
+export function Numero({ n, tamano = 30, color }: { n: number | string; tamano?: number; color?: string }): React.ReactElement {
   return (
     <span
-      className="relative flex shrink-0 items-center justify-center font-display font-semibold"
-      style={{ width: tamano, height: tamano, fontSize: tamano * 0.44, color }}
+      className="relative flex shrink-0 items-center justify-center font-sans font-bold tabular-nums"
+      style={{ width: tamano, height: tamano, fontSize: tamano * 0.42, color: color ?? COLOR.mielClara }}
     >
       <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full" aria-hidden>
-        <polygon points={HEX} fill={color} fillOpacity="0.18" stroke={color} strokeOpacity="0.5" strokeWidth="1.8" strokeLinejoin="round" />
+        <polygon
+          points={HEX}
+          fill={color ?? '#2B2255'}
+          fillOpacity={color ? 0.2 : 1}
+          stroke={color ?? '#6D5CB8'}
+          strokeOpacity={color ? 0.75 : 1}
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
       </svg>
       <span className="relative">{n}</span>
     </span>

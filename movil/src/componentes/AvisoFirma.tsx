@@ -2,6 +2,8 @@ import Icono from '~/componentes/Icono';
 import { Cargando } from '~/componentes/VistoBueno';
 import { abrirFuera } from '~/lib/wallets';
 import { useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Pieza from '~/componentes/Pieza';
 
 /**
  * «Hay algo esperando tu firma en la wallet».
@@ -26,15 +28,16 @@ export default function AvisoFirma({
   if (!visible) return null;
 
   return (
-    <div className="hoja-sube con-barra-abajo fixed inset-x-0 bottom-0 z-40 rounded-t-[24px] border-t border-[rgba(233,165,58,.4)] bg-[#2A2130] px-5 pt-4 shadow-hoja">
-      <div className="flex items-start gap-3.5">
-        <Cargando tamano={34} color="#E9A53A" />
+    <div className="hoja-sube con-barra-abajo fixed inset-x-0 bottom-0 z-40 rounded-t-[26px] border-t border-[rgba(226,154,46,.55)] bg-franja px-5 pt-4 shadow-hoja">
+      <div className="flex items-center gap-3.5">
+        <Pieza nombre="llave" tamano={64} className="-my-1 -ml-1" />
         <div className="min-w-0 grow">
-          <p className="text-[15px] font-semibold">{T.avisoFirma.titulo}</p>
+          <p className="titulo-tarjeta">{T.avisoFirma.titulo}</p>
           <p className="mt-0.5 text-[13px] leading-[1.5] text-ink-2">
             {enlace ? T.avisoFirma.conEnlace : T.avisoFirma.sinEnlace}
           </p>
         </div>
+        <Cargando tamano={26} color={COLOR.miel} />
       </div>
 
       {enlace && (
@@ -43,7 +46,7 @@ export default function AvisoFirma({
           onClick={() => abrirFuera(enlace)}
           className="pulsable boton boton-miel boton-grande mt-3.5"
         >
-          <Icono nombre="fuera" tamano={15} color="#161320" grosor={2} />
+          <Icono nombre="fuera" tamano={18} grosor={2.4} />
           {T.avisoFirma.abrir}
         </button>
       )}

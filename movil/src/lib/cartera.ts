@@ -19,6 +19,8 @@
 export interface FilaCartera {
   direccion: string;
   nombre: string;
+  /** El logo que publica en su ficha, si tiene. */
+  logo?: string;
   registrado: boolean;
   activo: boolean;
   precio: bigint;

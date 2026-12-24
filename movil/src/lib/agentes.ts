@@ -46,6 +46,7 @@ import { esDireccion, partirFicha } from '~/lib/ficha';
 import type { FilaCartera } from '~/lib/cartera';
 import { fetchTaskIdsOf } from '@/lib/indexer';
 import { leerMisTareasDeBase, ultimasTareasDeBase, type TareaDeBase } from '@/lib/tareasDeBase';
+import { leerMarca } from '@/lib/marca';
 
 export { armarFicha, dejarDeSeguir, esDireccion, partirFicha, seguidos, seguir } from '~/lib/ficha';
 
@@ -539,6 +540,7 @@ export function useCartera(direcciones: string[]) {
           return {
             direccion: dir,
             nombre: partirFicha(ficha.metadataURI ?? '').nombre || `${dir.slice(0, 6)}…${dir.slice(-4)}`,
+            logo: leerMarca(ficha.metadataURI ?? '').logo || undefined,
             registrado: ficha.registeredAt > 0n,
             activo: ficha.active,
             precio: ficha.pricePerTask,

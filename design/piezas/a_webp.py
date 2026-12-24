@@ -1,7 +1,8 @@
-"""Pasa los PNG de `render/` a los WebP que carga la web.
+"""Pasa los PNG de `render/` a los WebP que cargan la web y la app.
 
     python design/piezas/a_webp.py            # todo lo que haya en render/
     python design/piezas/a_webp.py trato pago # solo esas
+    EDICION=app SALIDA=<carpeta> python design/piezas/a_webp.py   # los de la app, a movil/public
 
 Solo toma los finales; un borrador nunca llega a la web. Necesita Pillow.
 """
@@ -13,6 +14,7 @@ from PIL import Image
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RENDER = os.environ.get('SALIDA', os.path.join(RAIZ, 'design', 'piezas', 'render'))
 WEB = os.path.join(RAIZ, 'public', 'piezas')
+APP = os.path.join(RAIZ, 'movil', 'public', 'piezas')
 EVENTOS = os.path.join(RAIZ, 'src', 'assets', 'eventos')
 FONDO_DEL_PIE = '#0D0B09'
 
@@ -27,16 +29,63 @@ def guarda(imagen, nombre, calidad, carpeta=WEB, **mas):
     print(f'{nombre}.webp  {imagen.width}x{imagen.height}  {os.path.getsize(ruta) / 1000:.0f} kB')
 
 
-def pieza(nombre):
-    """Recortada al dibujo, centrada en un cuadrado y en tres tamaños."""
+def caja(i):
+    """Lo que ocupa el dibujo. Por debajo de 8 es la sombra que se apaga: no cuenta."""
+    return i.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
+
+
+def cuadrada(nombre):
+    """Recortada al dibujo y centrada en un cuadrado."""
     i = abre(nombre)
-    # Por debajo de 8 es la sombra que se apaga: no cuenta para el recorte.
-    dibujo = i.crop(i.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox())
+    dibujo = i.crop(caja(i))
     lado = int(max(dibujo.size) * 1.03)
     q = Image.new('RGBA', (lado, lado), (0, 0, 0, 0))
     q.paste(dibujo, ((lado - dibujo.width) // 2, (lado - dibujo.height) // 2))
+    return q
+
+
+def pieza(nombre):
+    q = cuadrada(nombre)
     for t in (200, 440, 880):
         guarda(q.resize((t, t), Image.LANCZOS), f'{nombre}-{t}', 82 if t < 880 else 78, alpha_quality=90)
+
+
+# ── la app: viaja dentro del APK, así que dos medidas y lo justo de peso ──
+
+# Las que solo salen en una fila o en una celda: la grande no se carga nunca.
+SOLO_PEQUENAS = ('medalla1', 'medalla2', 'medalla3', 'ficha_eth')
+
+
+def pieza_de_la_app(nombre):
+    q = cuadrada(nombre)
+    guarda(q.resize((160, 160), Image.LANCZOS), f'{nombre}-s', 80, APP, alpha_quality=85)
+    if nombre not in SOLO_PEQUENAS:
+        guarda(q.resize((400, 400), Image.LANCZOS), nombre, 78, APP, alpha_quality=85)
+
+
+def abeja(vuelo=('abeja0', 'abeja1', 'abeja2', 'abeja3')):
+    """Las posiciones de las alas, ida y vuelta, en un WebP que se repite."""
+    fotos = [abre(n) for n in vuelo]
+    # El mismo recorte para todas: si no, el cuerpo daría saltos.
+    cajas = [caja(f) for f in fotos]
+    x0, y0 = min(c[0] for c in cajas), min(c[1] for c in cajas)
+    x1, y1 = max(c[2] for c in cajas), max(c[3] for c in cajas)
+    lado = int(max(x1 - x0, y1 - y0) * 1.03)
+    cuadros = []
+    for f in fotos:
+        q = Image.new('RGBA', (lado, lado), (0, 0, 0, 0))
+        q.paste(f.crop((x0, y0, x1, y1)), ((lado - (x1 - x0)) // 2, (lado - (y1 - y0)) // 2))
+        cuadros.append(q.resize((280, 280), Image.LANCZOS))
+    guarda(cuadros[1], 'abeja-quieta', 80, APP, alpha_quality=85)
+    vuelta = cuadros + cuadros[-2:0:-1]
+    guarda(vuelta[0], 'abeja', 72, APP, save_all=True, append_images=vuelta[1:], duration=45, loop=0, alpha_quality=80)
+
+
+def bienvenida():
+    """La primera pantalla de la app, recortada a lo que ocupa."""
+    i = abre('bienvenida')
+    i = i.crop(caja(i))
+    guarda(i.resize((1080, round(i.height * 1080 / i.width)), Image.LANCZOS), 'bienvenida', 80, APP, alpha_quality=85)
 
 
 def cabeza():
@@ -74,5 +123,12 @@ ESCENAS = {'cabeza': cabeza, 'cierre': cierre, 'navidad': navidad}
 
 if __name__ == '__main__':
     hechas = sorted(n[6:-4] for n in os.listdir(RENDER) if n.startswith('final-') and n.endswith('.png'))
-    for n in sys.argv[1:] or hechas:
-        ESCENAS.get(n, lambda: pieza(n))()
+    if os.environ.get('EDICION') == 'app':
+        os.makedirs(APP, exist_ok=True)
+        # La abeja se compone con todas sus posiciones, se pida la que se pida.
+        nombres = dict.fromkeys('abeja' if n.startswith('abeja') else n for n in sys.argv[1:] or hechas)
+        for n in nombres:
+            {'abeja': abeja, 'bienvenida': bienvenida}.get(n, lambda: pieza_de_la_app(n))()
+    else:
+        for n in sys.argv[1:] or hechas:
+            ESCENAS.get(n, lambda: pieza(n))()

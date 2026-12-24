@@ -13,6 +13,8 @@ import { useMemo } from 'react';
 import { revisarTexto } from '@panal/sdk';
 import type { Textos } from '~/i18n/idiomas';
 import Icono from './Icono';
+import { COLOR } from '~/lib/colores';
+import Pieza from '~/componentes/Pieza';
 
 /** Los enlaces que se enseñan uno a uno; del resto se dice cuántos hay. */
 const A_LA_VISTA = 5;
@@ -42,14 +44,12 @@ export default function AvisoDeTexto({
       role={sospechoso ? 'alert' : undefined}
       className={`${className} px-3.5 py-3 text-[12.5px] leading-[1.5] ${sospechoso ? 'tarjeta-terra text-ink' : 'pozo text-ink-2'}`}
     >
-      <p className="flex items-center gap-1.5 font-semibold">
-        <Icono
-          nombre={sospechoso ? 'escudo' : 'eslabon'}
-          tamano={14}
-          color={sospechoso ? '#E0805A' : '#A39CBD'}
-          grosor={2}
-          className="shrink-0"
-        />
+      <p className={`flex items-center gap-2 text-[13.5px] font-semibold ${sospechoso ? 'text-terra-clara' : 'text-ink'}`}>
+        {sospechoso ? (
+          <Pieza nombre="aviso" tamano={34} className="-my-1.5 -ml-1" />
+        ) : (
+          <Icono nombre="eslabon" tamano={15} color={COLOR.mielClara} grosor={2} className="shrink-0" />
+        )}
         {sospechoso ? T.enlaces.tituloSospechoso : T.enlaces.tituloEnlaces}
       </p>
       {r.motivos.length > 0 && (

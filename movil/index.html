@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" style="background:#1D173A">
   <head>
     <meta charset="UTF-8" />
     <!-- viewport-fit=cover + las variables safe-area: sin esto la barra de
@@ -71,27 +71,37 @@
       hay a quién preguntarle, así que se dicen los cuatro y cada cual lee el
       suyo. Son frases cortas y esta pantalla se ve una vez en la vida del
       teléfono, si es que se ve.
+
+      El fondo también va escrito a mano, en el <html>: sin la hoja de estilos,
+      `color-scheme: dark` deja el lienzo casi negro, y el texto, que era
+      oscuro, no se leía. Es el mismo color que `COLOR.suelo`; lo comprueba
+      `test/piezas.test.mjs`.
     -->
     <div id="root">
       <div
         id="panal-sin-webview"
-        style="display:none;max-width:23rem;margin:12vh auto;padding:0 1.5rem;font-family:system-ui,sans-serif;color:#2b2733;line-height:1.5"
+        style="display:none;max-width:23rem;margin:0 auto;padding:12vh 1.5rem 2rem;font-family:system-ui,sans-serif;color:#D6CCB8;line-height:1.5;text-align:center"
       >
-        <p style="font-size:1.05rem;font-weight:600;margin:0 0 .9rem">Panal no puede abrirse en este móvil</p>
-        <p style="font-size:.9rem;margin:0 0 .7rem">
-          Le falta actualizar <b>Android System WebView</b> o <b>Chrome</b>. Búscalos en Play Store,
-          dale a actualizar y vuelve a abrir la app.
+        <svg width="96" height="96" viewBox="18 18 72 72" aria-hidden="true" style="display:block;margin:0 auto 1.1rem">
+          <path d="M83.29 54L68.65 79.37H39.35L24.71 54L39.35 28.63H68.65Z" fill="none" stroke="#F6F2EB" stroke-width="3.66" stroke-linejoin="round" />
+          <path d="M67.6 55.57L62.11 65.08H51.12L45.63 55.57L51.12 46.06H62.11Z" fill="#E29A2E" />
+        </svg>
+        <p style="font-size:1.25rem;font-weight:600;line-height:1.25;margin:0 0 .9rem;color:#F6F2EB">Panal no puede abrirse en este móvil</p>
+        <p style="font-size:.95rem;margin:0 0 1.2rem">
+          Le falta actualizar <b style="color:#F0D09A">Android System WebView</b> o <b style="color:#F0D09A">Chrome</b>.
+          Búscalos en Play Store, dale a actualizar y vuelve a abrir la app.
         </p>
-        <p style="font-size:.85rem;margin:0 0 .7rem;color:#6b6577">
-          Panal can’t open on this phone. Update <b>Android System WebView</b> or <b>Chrome</b> from
-          the Play Store and open the app again.
+        <p style="font-size:.875rem;margin:0 0 .9rem">
+          Panal can’t open on this phone. Update <b style="color:#F0D09A">Android System WebView</b> or
+          <b style="color:#F0D09A">Chrome</b> from the Play Store and open the app again.
         </p>
-        <p style="font-size:.85rem;margin:0 0 .7rem;color:#6b6577">
-          O Panal não consegue abrir neste telemóvel. Atualize o <b>Android System WebView</b> ou o
-          <b>Chrome</b> na Play Store e volte a abrir a aplicação.
+        <p style="font-size:.875rem;margin:0 0 .9rem">
+          O Panal não consegue abrir neste telemóvel. Atualize o <b style="color:#F0D09A">Android System WebView</b> ou o
+          <b style="color:#F0D09A">Chrome</b> na Play Store e volte a abrir a aplicação.
         </p>
-        <p style="font-size:.85rem;margin:0;color:#6b6577">
-          Panal 无法在此手机上打开。请在 Play Store 更新 <b>Android System WebView</b> 或 <b>Chrome</b>，然后重新打开应用。
+        <p style="font-size:.875rem;margin:0">
+          Panal 无法在此手机上打开。请在 Play Store 更新 <b style="color:#F0D09A">Android System WebView</b> 或
+          <b style="color:#F0D09A">Chrome</b>，然后重新打开应用。
         </p>
       </div>
     </div>

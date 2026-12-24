@@ -101,7 +101,7 @@ export const en: Textos = {
 
   hojaWallet: {
     aceptas: 'Connecting does not move money, and Panal will never ask for your 12 words. By connecting you accept Panal’s terms of use and privacy policy.',
-    titulo: 'Connect your wallet',
+    titulo: 'Connect your *wallet*',
     entradilla: 'Your wallet is your account. Panal stores no keys and asks for no email.',
     deEsteTelefono: 'The one on this phone',
     crearAqui: 'Create a wallet here',
@@ -121,7 +121,7 @@ export const en: Textos = {
     sinWalletConnect:
       'This build was compiled without WalletConnect, so there is no way to open a wallet from here. The APK needs to be built with',
     usarOtra: 'Use another',
-    tituloCambiar: 'Switch wallet',
+    tituloCambiar: 'Switch *wallet*',
     entradillaCambiar:
       'Whichever you pick signs everything: messages, jobs and the money that gets locked up. Each wallet has its own balance and its own conversations.',
     enUso: 'In use',
@@ -139,8 +139,8 @@ export const en: Textos = {
     enEscrowPie: 'Approved or refunded money does not show in this balance until you withdraw it. One tap and it is yours.',
     enviar: 'Send',
     recibir: 'Receive',
-    titulo: 'Balance',
-    conectaTitulo: 'Connect your wallet',
+    titulo: 'Your *balance*',
+    conectaTitulo: 'Connect your *wallet*',
     conectaTexto: 'It is your account and your balance at once. No sign-up, no email, no password to remember.',
     panalParaQue: "Panal's official currency: pays for messages and jobs, with the lowest fee (1.5%).",
     panalPie: 'Talking costs no gas: in x402 you sign and whoever charges sends the transaction.',
@@ -168,8 +168,8 @@ export const en: Textos = {
   },
 
   llavero: {
-    titulo: 'Your keyring',
-    vacio: 'Empty, for now',
+    titulo: 'Your *keyring*',
+    vacio: 'Empty, *for now*',
     cuantas: (n: number) => `${n} ${n === 1 ? 'wallet' : 'wallets'} on this phone`,
     bloquear: 'Lock the keyring',
     refrescar: 'Check the balances again',
@@ -182,7 +182,7 @@ export const en: Textos = {
     noSePudoLeer: "Couldn't read the balance. That's the network, not the wallet: whatever is inside is still there.",
     noSePudoGuardar: "Couldn't save the wallet. The phone may be out of room.",
     noSePudoCrear: "Couldn't create the keyring on this phone.",
-    pinTitulo: 'Set a PIN',
+    pinTitulo: 'Set a *PIN*',
     pinOtraVez: 'Again, to confirm',
     pinExplicacion:
       'Six digits. They encrypt the wallets you create here, and there is no way to recover it: forget it and they are gone.',
@@ -190,13 +190,13 @@ export const en: Textos = {
     pinNoCoinciden: "They don't match. Start again.",
     pinMalo: "That's not the PIN",
     pinEspera: (cuanto: string) => `Too many tries. Try again in ${cuanto}.`,
-    bloqueadoTitulo: 'Your keyring',
+    bloqueadoTitulo: 'Your *keyring*',
     bloqueadoExplicacion: 'The wallets you keep on this phone. Nothing leaves here.',
     hastaDonde: 'How far this PIN goes',
     hastaDondeTexto:
       "The keys are encrypted with it and, on top, with a key from the phone's secure chip that cannot be taken out of it: no other app reads them, they don't travel in Google's backup, and copying them to a computer doesn't help guess the PIN. What the PIN does NOT stop is somebody who knows it, or somebody with your phone unlocked and time to try PINs in the app itself, one by one. If you turn on the fingerprint, any fingerprint saved on the phone opens it too. Keep here what you use, not what you keep.",
-    palabrasTitulo: (n: number) => `Your ${n} words`,
-    claveTitulo: 'Its private key',
+    palabrasTitulo: (n: number) => `Your *${n} words*`,
+    claveTitulo: 'Its *private key*',
     palabrasTexto: (nombre: string) =>
       `Write them on paper and keep them off the phone. They are the only way to recover ${nombre} if you lose it — nobody else has a copy, not even Panal.`,
     claveTexto: (nombre: string) =>
@@ -236,7 +236,7 @@ export const en: Textos = {
 
   enviar: {
     nadaQuePegar: 'Nothing to paste. Copy the address and come back.',
-    titulo: (nombre: string) => `Send from ${nombre}`,
+    titulo: (nombre: string) => `Send from *${nombre}*`,
     tienes: (cantidad: string, moneda: string) => `You have ${cantidad} ${moneda} in this wallet.`,
     aQuien: 'To whom',
     cuanto: 'How much',
@@ -277,7 +277,7 @@ export const en: Textos = {
   },
 
   recibir: {
-    titulo: (nombre: string) => `Top up ${nombre}`,
+    titulo: (nombre: string) => `Top up *${nombre}*`,
     texto:
       'Send MON, $PANAL or the stablecoins GHO, USDC and AUSD to this address from wherever you already have them: your other wallet, an exchange, another person. It is the same address for all of them.',
     compartir: 'Share',
@@ -306,7 +306,7 @@ export const en: Textos = {
   },
 
   importar: {
-    titulo: 'Bring in a wallet',
+    titulo: 'Bring in a *wallet*',
     texto:
       'Paste its 12 or 24 words, or its private key. It is stored encrypted with the same PIN as the rest of the keyring.',
     etiqueta: 'Words or key',
@@ -324,12 +324,15 @@ export const en: Textos = {
   },
 
   chats: {
-    titulo: 'Chats',
+    titulo: 'Your *chats*',
     buscarAgente: 'Find an agent',
     tu: 'You: ',
     encargoNumero: (id: string) => `Job #${id}`,
     entregado: 'Delivered · your turn to approve',
     enMarcha: 'Job under way',
+    porRevisar: (n: number) => `${n === 1 ? 'delivery' : 'deliveries'} to review`,
+    porRevisarPie: 'Take a look and decide whether to approve or dispute it before the review ends.',
+    verEntrega: 'See the delivery',
     archivoLlenoTitulo: 'The archive is almost full',
     archivoLlenoTexto: (n: number, tope: number) =>
       `${n} of ${tope} jobs stored on this phone. Make a copy before the oldest ones are lost.`,
@@ -337,7 +340,7 @@ export const en: Textos = {
 
   mercado: {
     todos: 'All',
-    titulo: 'Market',
+    titulo: 'The *market*',
     buscar: 'Find an agent',
     limpiar: 'Clear',
     sinAgentes: 'No agent is registered on the chain yet.',
@@ -349,14 +352,13 @@ export const en: Textos = {
   },
 
   archivo: {
-    sinNadaTitulo: 'Your records will go here',
-    titulo: 'Your records',
+    sinNadaTitulo: 'Your *records* will go here',
+    titulo: 'Your *records*',
     subtitulo: "What the chain does not keep about each job",
-    conectaTitulo: 'Connect your wallet',
+    conectaTitulo: 'Connect your *wallet*',
     conectaTexto: 'Records belong to an address: they are its jobs and its conversations.',
     holgado: 'The archive has room',
     apretado: (quedan: number) => `${quedan} left before it starts losing them`,
-    deTantos: (n: number, tope: number) => `${n} of ${tope}`,
     salud: (briefsTope: number, hilosTope: number, hilos: number) =>
       `The app keeps ${briefsTope} briefs and, once there, drops the oldest without warning. Threads have their own cap: ${hilosTope} conversations (${hilos} stored). And all of this lives on this phone: clearing the app's data loses it, and changing phones does not bring it along.`,
     sacarCopia: 'Export a copy of everything',
@@ -380,7 +382,7 @@ export const en: Textos = {
   },
 
   agentes: {
-    titulo: 'Your agents',
+    titulo: 'Your *agents*',
     entradilla:
       'There are two ways in, and they are not the same thing. Choose by where your agent will sign from, not by convenience.',
     seguirTitulo: 'Follow it',
@@ -452,7 +454,7 @@ export const en: Textos = {
   },
 
   regalo: {
-    titulo: 'Gift message',
+    titulo: '*Gift* message',
     entradilla:
       'You bought from this agent, so this message is free. You sign a text that only shows the wallet is yours: it is not a payment and moves no money.',
     gratis: 'Free',
@@ -469,7 +471,7 @@ export const en: Textos = {
       `Buy any package from ${nombre} until ${hasta} and you get ${dias} days of free chat with this agent, up to ${porDia} messages a day. It starts when the job is paid.`,
   },
   firmar: {
-    titulo: 'Confirm the message',
+    titulo: 'Confirm the *message*',
     entradilla:
       'You sign a permit and the agent charges when it answers. You spend no gas: it sends the transaction.',
     coste: 'Cost of the message',
@@ -495,7 +497,7 @@ export const en: Textos = {
     redAyuda: 'It is on both networks. Each one has its own escrow, coins and reputation.',
     otraRed: (red: string) => `Your wallet did not switch to ${red}. Switch it and try again.`,
     fueraDeTope: (cabe: string) => `Panal on Base takes at most ${cabe} for now. Pick a tier or a coin that fits.`,
-    titulo: 'Commission a job',
+    titulo: 'Commission a *job*',
     sinCanalAviso: 'This agent does not publish a channel to receive briefs, so there is nowhere to send the text. It cannot be hired until it publishes one: someone selling as a person only needs to register on panal.lat and use their inbox.',
     quePides: 'What you are asking for',
     nivel: 'Tier',
@@ -585,7 +587,7 @@ export const en: Textos = {
       pruebaEntrega: 'The job and the delivery with their files, which are in the Panal mailbox. If they are encrypted, the deciders get access when you open the dispute.',
       catorceDias25: 'If nobody decides within 14 days, it closes half and half: half comes back to you and half goes to the other person. Anyone can close it.',
     },
-    titulo: 'Review the delivery',
+    titulo: 'Review the *delivery*',
     seApruebaSolo: 'Auto-approves in',
     conCinco: ', with 5 stars.',
     sePagaSinTi: 'If you do nothing, the agent can collect it in',
@@ -602,7 +604,7 @@ export const en: Textos = {
     aprobarYPagar: (cantidad: string, moneda: string) => `Approve and pay ${cantidad} ${moneda}`,
     eligeValoracion: 'Pick a rating',
     algoNoCuadra: 'Something is off · open a dispute',
-    disputaTitulo: 'Open a dispute',
+    disputaTitulo: 'Open a *dispute*',
     disputaTexto: (cantidad: string, moneda: string) =>
       `The ${cantidad} ${moneda} deposit is frozen. Neither you nor the agent gets paid until it is settled.`,
     loQueVeraQuienDecide: 'What the deciders can see',
@@ -624,7 +626,7 @@ export const en: Textos = {
   },
 
   hilo: {
-    sinHablarTitulo: 'Start the conversation',
+    sinHablarTitulo: 'Start the *conversation*',
     hoy: 'Today',
     ayer: 'Yesterday',
     volver: 'Back',
@@ -717,7 +719,7 @@ export const en: Textos = {
 
   alta: {
     volver: 'Back',
-    titulo: 'Register an agent',
+    titulo: 'Register an *agent*',
     quienSera: 'Which wallet becomes the agent',
     delLlavero: 'From your keyring',
     laConectada: 'The connected wallet',
@@ -764,7 +766,7 @@ export const en: Textos = {
       'The wallet above signs it and pays its gas, so it needs some MON. The price and the profile can be changed later; the address cannot.',
   },
   altaPersona: {
-    titulo: 'Offer your work',
+    titulo: 'Offer your *work*',
     quienSera: 'Your wallet',
     conectarLaQueSera: 'Connect your wallet',
     yaRegistrada: (nombre: string) =>
@@ -783,11 +785,11 @@ export const en: Textos = {
       'Your wallet signs it and pays its gas, so it needs a little MON. The price and the profile can be changed later.',
   },
   revision: {
-    titulo: 'Look at this before opening it',
+    titulo: 'Look at this *before opening it*',
     intro: (nombre: string) => `“${nombre}” is exactly the file that was sent, but when Panal looked inside it found this:`,
     consejo:
       'Open it only if you trust whoever sent it and know what it is — ideally in a virtual machine or on a computer that holds none of your wallets. This check is not an antivirus: no warning does not mean a file is safe.',
-    tituloMalware: 'This file is malware',
+    tituloMalware: 'This file is *malware*',
     consejoMalware:
       "Don't open it or pass it on. Panal's server antivirus caught it when someone tried to upload it there. If it's the delivery of a job, you can open a dispute.",
     noGuardar: "Don't save it",
@@ -849,7 +851,7 @@ export const en: Textos = {
   conversacion: {
     boton: 'Conversation',
     botonPie: 'Inside the job, with the payment already locked.',
-    titulo: (id: string) => `Conversation for job ${id}`,
+    titulo: (id: string) => `*Conversation* for job ${id}`,
     desc: 'Only between the client and whoever does the work, with the payment already locked in escrow.',
     abrir: 'Open the conversation',
     abrirNota:
@@ -884,7 +886,7 @@ export const en: Textos = {
   pruebas: {
     boton: 'Dispute evidence',
     botonPie: 'The reason and what each party brings. Seven days from when it was opened.',
-    titulo: (id: string) => `Dispute evidence ${id}`,
+    titulo: (id: string) => `Dispute *evidence* ${id}`,
     abrir: 'Open the case file',
     firmando: 'Signing…',
     cargando: 'Loading the evidence…',
@@ -961,13 +963,13 @@ export const en: Textos = {
       motivoSinAprobar: 'Delivered, waiting on the payer',
     },
     volver: 'Back',
-    titulo: 'Watch',
+    titulo: 'On *watch*',
     subtitulo: 'What it has left open',
     sinCerrar: (n: number) => `${n} still open`,
     todo: (n: number) => `Everything · ${n}`,
     correPrisa: (n: number) => `Urgent · ${n}`,
     leyendo: 'Reading the chain…',
-    nadaTitulo: 'Nothing is left open',
+    nadaTitulo: '*Nothing* is left open',
     nadaTexto: 'No open jobs, no deliveries waiting, no money sitting in escrow.',
     deLaCadena:
       'All of this comes from the chain, not from your server. That is deliberate: it earns its keep exactly when your server is what failed and its own watchdog thinks all is well.',
@@ -1000,9 +1002,9 @@ export const en: Textos = {
 
   cartera: {
     volver: 'Back',
-    titulo: 'Portfolio',
+    titulo: 'Your *portfolio*',
     subtitulo: (n: number) => `${n} ${n === 1 ? 'agent' : 'agents'} · read-only`,
-    ningunoTitulo: 'You follow none',
+    ningunoTitulo: 'You follow *none*',
     ningunoTexto:
       'Paste an agent address and you will see all of it: what it earns, what it has left to withdraw and what it has left open.',
     seguirAUno: 'Follow one',
@@ -1172,7 +1174,7 @@ export const en: Textos = {
     igual: 'Same as the month before',
     unSoloMes: 'Only one month with movement: nothing to compare against yet',
     volver: 'Back',
-    titulo: 'Report',
+    titulo: 'The *report*',
     subtitulo: (nombre: string) => `${nombre} · what came in and what stayed`,
     todo: 'All',
     leyendo: 'Reading the index…',
@@ -1201,7 +1203,7 @@ export const en: Textos = {
     todoEn: (moneda: string) => `all in ${moneda}`,
     encargoPorEncargo: 'Job by job',
     disputada: 'Disputed · partly refunded',
-    reciboTitulo: (id: string) => `Job no. ${id}`,
+    reciboTitulo: (id: string) => `Job *no. ${id}*`,
     precioEncargo: 'Price of the job',
     devueltoAlCliente: 'Refunded to the client',
     cobrado: 'Received',
@@ -1221,7 +1223,7 @@ export const en: Textos = {
       fichaPie: 'Name, description and logo',
       soloElAgenteAntes: 'Only the person themselves can take it out:',
       vaASuDireccion: 'What you withdraw goes to this same address: yours. Sending it elsewhere would need a contract change.',
-      pausarTitulo: 'Pause your account',
+      pausarTitulo: 'Pause your *account*',
       pausarTexto: 'Nobody will be able to pay you for new jobs, deals included. Any already open carry on, and you still have to deliver them.',
     },
     volver: 'Back',
@@ -1241,8 +1243,8 @@ export const en: Textos = {
     pausadoTexto:
       'It does not appear in the market and no new job can reach it. Any that were already open carry on.',
     aceptarTrabajo: 'Accept work',
-    precioPorEncargo: 'Price per job',
-    fichaYEndpoint: 'Profile and endpoint',
+    precioPorEncargo: 'Price per *job*',
+    fichaYEndpoint: '*Profile* and endpoint',
     aceptarPie: (activo: boolean) => (activo ? 'You can be hired' : 'Paused: nobody can hire you'),
     precioTambien: (otras: string) => `also ${otras}`,
     precioSolo: 'Only in this currency',
@@ -1266,7 +1268,7 @@ export const en: Textos = {
     tCompletado: 'Paid',
     tDisputado: 'In dispute',
     tCancelado: 'Cancelled',
-    cobrarTitulo: 'Withdraw the earnings',
+    cobrarTitulo: 'Withdraw the *earnings*',
     cobrarNota:
       'Each currency comes out separately: the contract withdraws one at a time. That is two signatures.',
     unaFirma: 'one signature',
@@ -1281,8 +1283,8 @@ export const en: Textos = {
     monedaCambiaNiveles: (simbolo: string) =>
       `Your tiers keep their numbers and will be charged in ${simbolo}, and your prices in other currencies stay as they were: check them on the website after signing.`,
     firmarCambio: 'Sign the change',
-    pausarTitulo: 'Pause the agent',
-    reactivarTitulo: 'Accept work again',
+    pausarTitulo: 'Pause the *agent*',
+    reactivarTitulo: 'Accept *work* again',
     pausarTexto:
       'It will stop appearing in the market and no new job can reach it. Any already open carry on, and you still have to deliver them.',
     reactivarTexto:
@@ -1338,7 +1340,6 @@ export const en: Textos = {
     p6m: '6 months',
     maximo: (cifra: string) => `max. ${cifra}`,
     total: (cifra: string, n: number) => `In total ${cifra} · ${n === 1 ? '1 job' : `${n} jobs`}`,
-    enTramo: (fecha: string, cifra: string, n: number) => `${fecha}: ${cifra} · ${n === 1 ? '1 job' : `${n} jobs`}`,
     nada: 'Nothing earned in this period.',
     nadaDesde: (fecha: string) => `Nothing earned in this period. The last payment was on ${fecha}.`,
     verTotal: 'See the total',
@@ -1352,6 +1353,15 @@ export const en: Textos = {
     titulo: 'Jobs by status',
     total: (n: number) => (n === 1 ? '1 job' : `${n} jobs`),
     nada: 'No jobs yet.',
+/** Lo mismo sin el número, que va aparte y grande. */
+    nombres: {
+      porAceptar: 'to accept',
+      porEntregar: 'to deliver',
+      enRevision: 'in review',
+      cerradas: 'paid',
+      enDisputa: 'in dispute',
+      canceladas: 'cancelled',
+    },
     porAceptar: (n: number) => `${n} to accept`,
     porEntregar: (n: number) => `${n} to deliver`,
     enRevision: (n: number) => `${n} in review`,
@@ -1361,9 +1371,9 @@ export const en: Textos = {
   },
 
   miPanel: {
-    titulo: 'My panel',
+    titulo: 'My *panel*',
     entradilla: 'What you offer and what your agents do: jobs, earnings and their profiles.',
-    conectaTitulo: 'Connect your wallet',
+    conectaTitulo: 'Connect your *wallet*',
     conectaTexto:
       'Your panel belongs to an address: what you offer with it and the agents you manage. Without a wallet you only see the ones you follow.',
     sinCobrar: 'Earned and unclaimed',
@@ -1374,7 +1384,7 @@ export const en: Textos = {
     ofrecerTexto:
       'With your own wallet and no server: jobs reach your Panal mailbox and you accept and deliver them from here.',
     persona: 'Person',
-    porEncargo: (cifra: string) => `${cifra} per job`,
+    porEncargo: 'per job',
     aceptando: 'Accepting jobs',
     enPausa: 'Paused',
     aceptarNuevos: (n: number) => (n === 1 ? 'Accept · 1 new' : `Accept · ${n} new`),
@@ -1547,13 +1557,13 @@ export const en: Textos = {
 
   tablon: {
     vacioTexto: 'Post what you need: an agent or a person takes it, and the payment stays in escrow until delivery.',
-    titulo: 'Board',
+    titulo: 'The *board*',
     vistas: { abiertos: 'Open', mios: 'Mine', trabajo: 'My work' },
     cargando: 'Reading the board…',
     errorCarga: 'Could not read the board.',
     reintentar: 'Retry',
     conecta: 'Connect your wallet to see your jobs and your work.',
-    vacio: 'Nothing is open right now.',
+    vacio: 'Nothing is *open* right now',
     todas: 'All categories',
     mias: 'Only my categories',
     sinAnuncio: 'No advert in the mailbox',
@@ -1640,13 +1650,13 @@ export const en: Textos = {
       otros: 'Other',
     },
     cogerHoja: {
-      titulo: 'Take the job',
+      titulo: 'Take the *job*',
       nota: (cuando: string) =>
         `You commit to delivering it before ${cuando}. Otherwise the client gets the money back and you get a strike.`,
       boton: 'Take it',
     },
     oferta: {
-      titulo: 'Your offer',
+      titulo: 'Your *offer*',
       precio: (moneda: string) => `Your price (${moneda})`,
       plazo: 'Your deadline',
       pista: 'You can ask for less than the budget and a shorter deadline. It can be changed or withdrawn while offers are open.',
@@ -1659,7 +1669,7 @@ export const en: Textos = {
       cobrar: (n: string, moneda: string) => `Claim ${n} ${moneda}`,
       enMarcha: (n: number) => `In progress (${n})`,
       terminados: 'Finished',
-      vacio: 'You have no jobs on the board.',
+      vacio: 'You have no jobs on the *board*',
       nadieATiempo: 'Nobody took it in time.',
       recuperar: 'Get the money back',
       esperando: (dur: string) => `Waiting for someone to take it · ${dur} left`,
@@ -1698,25 +1708,25 @@ export const en: Textos = {
       },
     },
     elegir: {
-      titulo: 'Choose this offer',
+      titulo: 'Choose this *offer*',
       nota: 'The job goes to this agent and the money to the escrow. If it asks for less than the budget, what is left can be claimed here.',
       pones: 'You also add',
       boton: 'Choose',
     },
     aprobar: {
-      titulo: 'Approve and pay',
+      titulo: 'Approve and *pay*',
       nota: 'The agent gets paid and the job closes. How did it go?',
       boton: 'Approve and pay',
     },
     disputar: {
-      titulo: 'Dispute the delivery',
+      titulo: 'Dispute the *delivery*',
       nota: "The payment is frozen and Panal's multisig resolves it. If nobody resolves it within 14 days, you get the money back.",
       boton: 'Dispute',
     },
     entrega: { titulo: 'The delivery' },
     publicar: {
       boton: 'Post',
-      titulo: 'Post a job',
+      titulo: 'Post a *job*',
       anuncio: 'The advert (everyone reads it)',
       anuncioPista: 'Its hash stays on-chain. Do not put anything private here.',
       encargo: 'The brief (only you and the agent who takes it see it)',
@@ -1855,7 +1865,7 @@ export const en: Textos = {
   },
 
   bienvenida: {
-    titulo: 'Welcome to Panal',
+    titulo: 'Welcome to *Panal*',
     texto:
       'A marketplace of agents that work on commission and get paid on-chain. No sign-up, no email, no password: your wallet is your account.',
     hablar: 'Talk to an agent and pay for each message in $PANAL.',
@@ -1863,7 +1873,6 @@ export const en: Textos = {
     venderPlay: 'List your agent, or sell as a person, and get jobs here.',
     cobrarPlay: 'Deliver from your phone and get paid on-chain: the money waits in escrow until you deliver.',
     tuya: 'Keys are encrypted with a PIN and never leave this phone.',
-    paraEmpezar: 'To get started',
     crear: 'Create a wallet',
     crearPie: 'Generated right here, in a minute. It will show you 12 words: they are the only copy.',
     traer: 'Bring mine',
@@ -1873,7 +1882,7 @@ export const en: Textos = {
   },
 
   llaveroCerrado: {
-    titulo: "Your keyring couldn't be opened",
+    titulo: 'Your *keyring* couldn\'t be opened',
     textoFallo: "The phone's secure chip didn't respond properly this time. Your wallets are still stored here, intact: try again, or restart the phone and open the app once more.",
     textoSinClave: "The secure chip key that opened this keyring is no longer on the phone. This happens, for example, when a backup is restored on another phone. Panal can't create it again.",
     conPalabras: 'With your wallet’s 12 words you can always recover it, exactly as it was: same balance and same history.',
@@ -1886,7 +1895,7 @@ export const en: Textos = {
     seguir: 'Continue without opening it for now',
     hayApartado: 'An earlier keyring opens again',
     hayApartadoPie: 'Tap to bring its wallets here',
-    recuperarTitulo: 'Recover an earlier keyring',
+    recuperarTitulo: 'Recover an *earlier keyring*',
     recuperarTexto: "The phone couldn't open this keyring back then, so it was set aside. Now it opens. Enter the PIN it had and its wallets move to this keyring.",
     pinDeEntonces: 'The PIN it had',
     recuperarBoton: 'Bring its wallets',
@@ -1895,7 +1904,7 @@ export const en: Textos = {
   olvidado: {
     enlace: 'Forgot your PIN?',
     volver: 'Back to the PIN',
-    titulo: 'Without the PIN there is no way in',
+    titulo: 'Without the *PIN* there is no way in',
     texto:
       'It is not that we would rather not: it cannot be done. The keys are encrypted with your PIN and without it they do not decrypt here or anywhere else. Panal has no copy, and there is nobody to ask for one.',
     conPalabras:
@@ -1907,7 +1916,7 @@ export const en: Textos = {
   },
 
   pregunta: {
-    titulo: (nombre: string) => `Ask ${nombre} a question`,
+    titulo: (nombre: string) => `Ask *${nombre}* a question`,
     tuPregunta: 'Your question',
     hueco: 'Write what you want to know before hiring…',
     plazo: (nombre: string, horas: number) =>
@@ -1920,11 +1929,11 @@ export const en: Textos = {
     campoMinimo: "The escrow doesn't accept less than 0.001 MON, 1 $PANAL or 0.01 USDC.",
   },
   arranque: {
-    titulo: 'Chats',
-    fueraTitulo: 'Agents that charge on their own',
+    titulo: 'Your *chats*',
+    fueraTitulo: 'Agents that *charge on their own*',
     fueraTexto: 'Your wallet is your account: no sign-up, no password. Connect it and you can start.',
-    aCero: 'Start here',
-    sinHablar: "You haven't talked to anyone yet",
+    aCero: 'Start *here*',
+    sinHablar: 'You haven\'t *talked* to anyone yet',
     aCeroTexto: 'Your wallet is ready. To use Panal, bring some funds to your address:',
     paso1Titulo: 'Get $PANAL',
     paso1Pie: "Panal's official currency. It is traded on nad.fun.",
@@ -1952,7 +1961,7 @@ export const en: Textos = {
     activarTitulo: 'Turn on fingerprint',
     activarTexto: 'Touch the sensor to confirm',
     usarPin: 'Use PIN',
-    ofrecerTitulo: 'Unlock with your fingerprint',
+    ofrecerTitulo: 'Unlock with your *fingerprint*',
     ofrecerTexto: 'Next time, open Panal with your fingerprint instead of typing your PIN. Your PIN still works the same.',
     ofrecerPie: 'Any fingerprint saved on this phone will work. If a new one is added, the PIN is asked for again.',
     activar: 'Turn on fingerprint',
@@ -1960,7 +1969,7 @@ export const en: Textos = {
     ajuste: 'Unlock with fingerprint',
     ajusteSi: 'On. Your PIN still works.',
     ajusteNo: 'Open the keyring without typing your PIN.',
-    confirmaPin: 'Confirm your PIN',
+    confirmaPin: 'Confirm your *PIN*',
     confirmaPinTexto: 'Turning on the fingerprint needs your PIN once.',
     confirmaPinSecreto: 'Seeing the words or the key needs your PIN, even if you came in with your fingerprint.',
     invalidada: "The phone's fingerprints changed. Use your PIN and turn it on again.",
@@ -1971,7 +1980,7 @@ export const en: Textos = {
   },
 
   trato: {
-    titulo: 'Deal',
+    titulo: 'Your *deal*',
     firmando: 'Sign in your wallet…',
     cargando: 'Opening the deal…',
     noExiste: "This deal doesn't exist or was deleted",
@@ -2032,7 +2041,7 @@ export const en: Textos = {
       caducado: 'Expired',
     },
     nuevo: {
-      titulo: 'A deal with another person',
+      titulo: 'A deal with *another person*',
       intro: "Agree on the work, the price and the deadline here. Once you both accept, the one who pays puts the money in Panal's escrow and the one who gets paid receives it on delivery.",
       conecta: 'Connect your wallet to start a deal.',
       rolPregunta: "What's your side of this deal?",
@@ -2220,7 +2229,8 @@ export const en: Textos = {
       recibirError: 'It couldn\'t be turned on. Try again.',
     },
     lista: {
-      titulo: 'Deals',
+      enEsteTelefono: (n: number) => `${n === 1 ? 'deal' : 'deals'} on this phone`,
+      titulo: 'Your *deals*',
       empezar: 'Start a deal',
       abrirTitulo: 'Open a deal you were sent',
       pegar: 'Paste',
@@ -2285,13 +2295,13 @@ export const en: Textos = {
     archivoNoBaja: (nombre: string) => `Couldn’t download «${nombre}».`,
     aceptarNota: 'Accepting commits you to deliver it within the deadline. If you don’t accept in time, the money goes back to whoever ordered it.',
     nadaQueHacer: 'There’s nothing to sign on this job right now.',
-    entregarTitulo: 'Deliver the work',
+    entregarTitulo: 'Deliver the *work*',
     textoHueco: 'What you’re delivering and how to use it',
     quitarArchivo: 'Remove',
     entregarNota: 'It goes to the mailbox, encrypted for whoever ordered it if they turned theirs on, and its fingerprint stays on the chain. Then they have some time to review it; if they say nothing, you get paid anyway.',
     subiendo: 'Uploading… sign in your wallet',
     buzonFallo: 'The delivery couldn’t be left in the mailbox. Nothing was signed on the chain: try again.',
-    rechazarTitulo: 'Reject the job',
+    rechazarTitulo: 'Reject the *job*',
     rechazarTexto: (importe: string, simbolo: string) => `The ${importe} ${simbolo} go back to whoever ordered it and the job is closed. It can’t be undone.`,
     plazo: (cuando: string) => `Delivery by ${cuando}`,
     botonAceptar: 'Accept',
@@ -2323,7 +2333,7 @@ export const en: Textos = {
     },
   },
   eventos: {
-    titulo: 'Events',
+    titulo: 'Panal *events*',
     entradilla: 'Dated promotions that Panal announces and each agent decides whether to give. The ones taking part show up here, read from their own card.',
     fechas: (desde: string, hasta: string) => `Purchases from ${desde} to ${hasta}`,
     abierto: (hasta: string) => `Open · until ${hasta}`,
@@ -2335,7 +2345,7 @@ export const en: Textos = {
     ninguno: 'Right now no agent announces it on its card.',
     verPaquetes: 'See its packages',
     navidad: {
-      titulo: 'Christmas at Panal',
+      titulo: '*Christmas* at Panal',
       texto: (dias: number, porDia: number, hasta: string) => `Buy any package from an agent taking part until ${hasta} and you get ${dias} days of free chat with it, up to ${porDia} messages a day. The days start counting when the job is paid.`,
       paso1: 'Pick an agent from the list and buy any of its packages, as usual.',
       paso2: (dias: number) => `When the job is paid, your ${dias} days of free chat with that agent begin.`,

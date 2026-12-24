@@ -2,6 +2,7 @@ import { montoCuadro } from '~/lib/formato';
 import { porMes, techo, variacion } from '~/lib/barras';
 import type { Cuentas } from '~/lib/cuentas';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
+import Columna, { Pauta } from '~/componentes/Columna';
 
 /**
  * Lo cobrado mes a mes.
@@ -33,34 +34,31 @@ export default function Barras({ cuentas }: { cuentas: Cuentas }): React.ReactEl
 
   return (
     <div className="tarjeta shrink-0 p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-[17px] font-semibold">{T.informe.grafico}</h2>
-        <p className="shrink-0 text-[12px] text-ink-3">{montoCuadro(mayor, cuentas.moneda)}</p>
-      </div>
+      <h2 className="titulo-tarjeta">{T.informe.grafico}</h2>
 
       {/* `items-end` para que crezcan desde abajo, que es de donde crece el
-          dinero. `h-[120px]` fijo: sin altura la barra al 100 % no tiene contra
-          qué medirse y todas salen del mismo tamaño. */}
-      <div className="mt-4 flex h-[120px] items-end gap-1.5 border-b border-[rgba(183,168,252,.16)]">
-        {barras.map((b) => (
-          <div key={b.clave} className="flex h-full grow basis-0 flex-col justify-end">
-            <div
-              className={`crecer w-full rounded-t-[5px] ${b.neto > 0n ? 'bg-gradient-to-t from-monad to-[#B7A8FC]' : 'bg-[#3A3353]'}`}
-              style={{
-                // Mínimo de 2 px para que un mes vacío se vea como una raya y
-                // no como un hueco: un hueco parece que falta el dato.
-                height: b.neto > 0n ? `${Math.max(6, b.alto * 100)}%` : '2px',
-              }}
-            />
-          </div>
-        ))}
+          dinero. La altura, fija: sin ella la columna al 100 % no tiene contra
+          qué medirse y todas salen del mismo tamaño. Arriba queda sitio para la
+          tapa y para la cifra del mejor mes, que es la única que se escribe. */}
+      <div className="relative mt-4 h-[152px]">
+        <Pauta />
+        <div className="relative flex h-full items-end gap-2 pt-[38px]">
+          {barras.map((b, i) => (
+            <div key={b.clave} className="relative flex h-full grow basis-0 flex-col justify-end">
+              {b.neto > 0n && b.neto === mayor && (
+                <p className="cifra absolute inset-x-0 -top-[33px] whitespace-nowrap text-center text-[14.5px]">{montoCuadro(b.neto, cuentas.moneda)}</p>
+              )}
+              <Columna alto={b.neto > 0n ? b.alto : 0} espera={i * 45} />
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-2 flex gap-1.5">
+      <div className="mt-2 flex gap-2">
         {barras.map((b) => (
           <p
             key={b.clave}
-            className={`grow basis-0 text-center text-[10.5px] ${
+            className={`grow basis-0 text-center text-[11.5px] ${
               b.neto > 0n ? 'text-ink-2' : 'text-ink-3'
             }`}
           >
@@ -69,7 +67,7 @@ export default function Barras({ cuentas }: { cuentas: Cuentas }): React.ReactEl
         ))}
       </div>
 
-      <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">
+      <p className="mt-3 text-[13.5px] font-medium leading-[1.5]">
         {conDatos < 2
           ? T.informe.unSoloMes
           : v === null || Math.abs(v) < 0.005

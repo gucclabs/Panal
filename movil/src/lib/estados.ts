@@ -17,26 +17,31 @@
  */
 
 import type { NombreIcono } from '~/componentes/Icono';
+import type { NombrePieza } from '~/componentes/Pieza';
+import { COLOR } from '~/lib/colores';
 
 export type EstadoVisual = 'pendiente' | 'enCurso' | 'entregado' | 'aprobado' | 'disputa' | 'cancelado';
 
 export interface AspectoDeEstado {
+  /** El de su palabra y sus marcas: una celda, una raya, un trozo de barra. */
   color: string;
   icono: NombreIcono;
+  /** El dibujo del paso en que está, el mismo que en la web. */
+  pieza: NombrePieza;
 }
 
 export const ESTADOS: Record<EstadoVisual, AspectoDeEstado> = {
   /** Espera a que la otra parte lo acepte. */
-  pendiente: { color: '#8FA8FF', icono: 'reloj' },
+  pendiente: { color: '#D9B783', icono: 'reloj', pieza: 'plazo' },
   /** Aceptado y haciéndose. */
-  enCurso: { color: '#A894FF', icono: 'rayo' },
-  /** Entregado: toca revisarlo. Miel, porque pide actuar. */
-  entregado: { color: '#E9A53A', icono: 'paquete' },
+  enCurso: { color: COLOR.miel, icono: 'rayo', pieza: 'garantia' },
+  /** Entregado: toca revisarlo. El dorado más vivo, porque pide actuar. */
+  entregado: { color: COLOR.dorado, icono: 'paquete', pieza: 'entrega' },
   /** Aprobado y cobrado. */
-  aprobado: { color: '#A2B972', icono: 'check' },
-  disputa: { color: '#E0805A', icono: 'balanza' },
+  aprobado: { color: COLOR.marfil, icono: 'check', pieza: 'pago' },
+  disputa: { color: COLOR.terra, icono: 'balanza', pieza: 'disputa' },
   /** Cancelado, caducado o devuelto: ya no hay nada que hacer. */
-  cancelado: { color: '#A39CBD', icono: 'vuelta' },
+  cancelado: { color: COLOR.arena2, icono: 'vuelta', pieza: 'cancelado' },
 };
 
 /** Los estados del escrow (`ESTADO` de conversaciones), en los de aquí. */

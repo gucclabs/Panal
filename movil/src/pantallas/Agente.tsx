@@ -15,17 +15,19 @@ import { casiDeUnCliente } from '@/lib/reputacion';
 import { useAgente } from '~/lib/agente';
 import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
-import type { NombreIcono } from '~/componentes/Icono';
-import Celda from '~/componentes/Celda';
+import Cuadro from '~/componentes/Cuadro';
+import Pieza, { Moneda } from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
 import { CabeceraInterior } from '~/componentes/Cabecera';
 import { Cargando } from '~/componentes/VistoBueno';
-import { tonoDeSemilla } from '~/lib/tono';
 import { monto, precio } from '~/lib/formato';
 import Dolares from '~/componentes/Dolares';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import { fechaCorta, regaloAbierto } from '@/lib/chat';
 import type { Textos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
+import { COLOR } from '~/lib/colores';
+import CifraJusta from '~/componentes/CifraJusta';
 
 /**
  * La ficha del agente.
@@ -96,12 +98,6 @@ export default function Agente(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      {/* El color del agente, detrás de su cara: cada ficha tiene su luz. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute left-1/2 top-0 -z-10 h-64 w-64 -translate-x-1/2 rounded-full opacity-25 blur-3xl"
-        style={{ backgroundColor: tonoDeSemilla(direccion) }}
-      />
       <CabeceraInterior onVolver={() => navegar(-1)} volver={T.agente.volver} />
 
       {/* `shrink-0` en TODOS los hijos. En una columna flex encogen antes de que
@@ -113,57 +109,57 @@ export default function Agente(): React.ReactElement {
           mitad y «Encargar» sin llegar a verse, y la pantalla no se movía
           porque scrollHeight y clientHeight coincidían. Se notaba al añadir los
           enlaces porque son 80 px más, pero el fallo estaba desde antes. */}
-      <div className="flex min-h-0 grow flex-col gap-3.5 overflow-y-auto px-5 pb-5">
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-12">
         {/* Quién es, en el centro y en una sola mirada: su cara, su nombre, si
-            está comprobado, su dirección y en qué redes. */}
-        <div className="flex shrink-0 flex-col items-center text-center">
-          <Hexagono
-            semilla={direccion}
-            inicial={(agente?.name ?? datos?.nombre ?? 'A').slice(0, 1)}
-            tamano={92}
-            logo={marca.logo}
-          />
-          <h1 className="mt-2.5 max-w-full truncate font-display text-[27px] font-semibold leading-tight -tracking-[0.025em]">
-            {agente?.name ?? datos?.nombre ?? '…'}
-          </h1>
-          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
-            <span className="seleccionable font-mono text-[12.5px] text-ink-3">
-              {`${direccion.slice(0, 6)}…${direccion.slice(-4)}`}
-            </span>
-            {/* Las redes en que tiene ficha: de la cadena si ya se leyó, si no del catálogo. */}
-            <InsigniasDeCadena cadenas={datos?.cadenas.length ? datos.cadenas : agente?.cadenas} />
-          </p>
-        </div>
-
-        {agente && <Verificacion agente={agente} T={T} />}
-        {cuenta && <CuentaVerificada cuenta={cuenta} T={T} />}
-
-        {agente && (
-          <div className="tarjeta flex shrink-0 divide-x divide-[rgba(183,168,252,.1)] overflow-hidden text-center">
-            <Dato valor={String(agente.tasksCompleted)} pie={T.agente.tareasCompletadas} />
-            <Dato
-              valor={agente.reviews > 0 ? agente.rating.toFixed(1) : '—'}
-              pie={
-                agente.reviews > 0
-                  ? // La nota cuenta a cada cliente una vez: se dice de cuántos sale.
-                    agente.clients !== undefined && agente.clients > 0
-                    ? T.agente.deClientes(agente.clients)
-                    : T.agente.valoraciones(agente.reviews)
-                  : T.agente.sinValoraciones
-              }
-              color={agente.reviews > 0 ? 'text-honey' : 'text-ink-3'}
+            está comprobado, su dirección y en qué redes. Y debajo, lo que ha
+            hecho: es lo que decide si se le paga a un desconocido. */}
+        <Cuadro className="!px-4 !pb-3 !pt-5">
+          <div className="flex flex-col items-center text-center">
+            <Hexagono
+              semilla={direccion}
+              inicial={(agente?.name ?? datos?.nombre ?? 'A').slice(0, 1)}
+              tamano={124}
+              logo={marca.logo}
+              marco
             />
-            <Dato
-              valor={precio(agente.totalEarned) ?? '0'}
-              pie={T.agente.cobrados(simboloDe(agente))}
-            />
+            <h1 className="mt-3 max-w-full truncate font-display text-[29px] font-semibold leading-tight -tracking-[0.03em] text-ink">
+              {agente?.name ?? datos?.nombre ?? '…'}
+            </h1>
+            {agente && <Verificacion agente={agente} T={T} />}
+            <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
+              <span className="seleccionable font-mono text-[13px] text-honey-clara">
+                {`${direccion.slice(0, 6)}…${direccion.slice(-4)}`}
+              </span>
+              {/* Las redes en que tiene ficha: de la cadena si ya se leyó, si no del catálogo. */}
+              <InsigniasDeCadena cadenas={datos?.cadenas.length ? datos.cadenas : agente?.cadenas} />
+            </p>
+            {agente && (
+              <div className="mt-4 flex w-full divide-x divide-white/15 border-t border-white/15 pt-1">
+                <Dato valor={String(agente.tasksCompleted)} pie={T.agente.tareasCompletadas} />
+                <Dato
+                  valor={agente.reviews > 0 ? agente.rating.toFixed(1) : '—'}
+                  estrella={agente.reviews > 0}
+                  pie={
+                    agente.reviews > 0
+                      ? // La nota cuenta a cada cliente una vez: se dice de cuántos sale.
+                        agente.clients !== undefined && agente.clients > 0
+                        ? T.agente.deClientes(agente.clients)
+                        : T.agente.valoraciones(agente.reviews)
+                      : T.agente.sinValoraciones
+                  }
+                />
+                <Dato valor={precio(agente.totalEarned) ?? '0'} pie={T.agente.cobrados(simboloDe(agente))} />
+              </div>
+            )}
           </div>
-        )}
+        </Cuadro>
+
+        {cuenta && <CuentaVerificada cuenta={cuenta} T={T} />}
 
         {/* Lo cobrado en otras monedas (USDC desde el v2.5), cada una aparte:
             sin tipo de cambio no se suman a la cifra de arriba. */}
         {agente?.earnedOthers && agente.earnedOthers.length > 0 && (
-          <p className="shrink-0 text-[12px] leading-[1.5] text-ink-3">
+          <p className="shrink-0 px-1 text-[12.5px] leading-[1.5] text-ink-3">
             {T.agente.tambienCobro(
               agente.earnedOthers.map((o) => `${precio(o.amount) ?? '0'} ${o.symbol}`).join(' · '),
             )}
@@ -172,13 +168,13 @@ export default function Agente(): React.ReactElement {
 
         {/* Casi todo su trabajo lo pagó la misma gente (ver src/lib/reputacion.ts). */}
         {agente && casiDeUnCliente(agente) && (
-          <p className="tarjeta-miel shrink-0 px-3.5 py-2.5 text-[12px] leading-[1.5] text-ink-2">
+          <p className="tarjeta-miel shrink-0 px-4 py-3 text-[12.5px] leading-[1.5] text-ink-2">
             {T.agente.concentrado(Math.round((agente.topClientShare ?? 0) * 100), agente.tasksCompleted)}
           </p>
         )}
 
         {agente?.tagline && (
-          <p className="seleccionable shrink-0 break-words text-[15px] leading-[1.55] text-ink">
+          <p className="seleccionable shrink-0 break-words px-1 text-[15px] leading-[1.55] text-ink-2">
             {agente.tagline}
           </p>
         )}
@@ -193,7 +189,7 @@ export default function Agente(): React.ReactElement {
           guarda un llavero, y no tiene por qué enseñar dentro páginas de nadie.
         */}
         {enlaces.length > 0 && (
-          <div className="-mt-1 flex shrink-0 flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             {enlaces.map(({ clave, url, rotulo }) => (
               <a
                 key={clave}
@@ -211,39 +207,27 @@ export default function Agente(): React.ReactElement {
           </div>
         )}
 
-        <div className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.1)] overflow-hidden">
+        <div className="tarjeta shrink-0 divide-y divide-[rgba(183,168,252,.14)] overflow-hidden">
           {/* «Hablar · no disponible» no aporta nada: quien no cobra por
               mensaje (una persona, casi siempre) simplemente no tiene la fila. */}
           {(cargandoFicha || datos?.cobro) && (
             <Precio
-              icono="chat"
+              pieza="chat"
               titulo={T.agente.hablar}
               pie={T.agente.hablarPie}
-              valor={
-                cargandoFicha || !datos?.cobro
-                  ? '…'
-                  : `${monto(datos.cobro.amount, datos.cobro.decimales)} ${datos.cobro.simbolo}`
-              }
-              color="text-[15px] font-semibold"
-              colorHex={datos?.cobro ? colorDeMoneda(datos.cobro.simbolo) : undefined}
+              valor={cargandoFicha || !datos?.cobro ? '…' : monto(datos.cobro.amount, datos.cobro.decimales)}
+              moneda={datos?.cobro?.simbolo}
             />
           )}
           <Precio
-            icono="candado"
+            pieza="garantia"
             titulo={T.agente.encargar}
             pie={T.agente.encargarPie}
-            valor={
-              !agente
-                ? '…'
-                : precio(agente.pricePerTask)
-                  ? `${precio(agente.pricePerTask)} ${simboloDe(agente)}`
-                  : T.agente.sinPrecio
-            }
-            color={agente && precio(agente.pricePerTask) ? 'text-[17px] font-semibold' : 'text-ink-3'}
-            colorHex={agente && precio(agente.pricePerTask) ? colorDeMoneda(simboloDe(agente)) : undefined}
+            valor={!agente ? '…' : (precio(agente.pricePerTask) ?? T.agente.sinPrecio)}
+            moneda={agente && precio(agente.pricePerTask) ? simboloDe(agente) : undefined}
             dolares={agente ? { wei: agente.priceWei, simbolo: simboloDe(agente) } : undefined}
             otras={(agente?.otrasMonedas ?? []).map((o) => ({
-              texto: `${precio(o.desde) ?? String(o.desde)} ${o.symbol}`,
+              valor: precio(o.desde) ?? String(o.desde),
               simbolo: o.symbol,
             }))}
             tambien={T.agente.tambienEn}
@@ -253,10 +237,10 @@ export default function Agente(): React.ReactElement {
         {/* El regalo de chat por comprar, si la ficha lo anuncia y aún cuenta
             comprar. Sin pagos (Play) o con el agente cerrado, no se anuncia. */}
         {!SIN_PAGOS && !cierre && datos?.cobro?.regalo && regaloAbierto(datos.cobro.regalo) && (
-          <div className="tarjeta-monad flex shrink-0 items-start gap-3 p-3.5">
-            <Celda icono="regalo" color="#B7A8FC" tamano={40} />
+          <div className="tarjeta-miel flex shrink-0 items-center gap-3 p-3.5">
+            <Pieza nombre="regalo" tamano={66} className="-my-1" />
             <div className="min-w-0 grow">
-              <p className="text-[14px] font-semibold">{T.regalo.navidad}</p>
+              <p className="titulo-tarjeta">{T.regalo.navidad}</p>
               <p className="mt-1 text-[12.5px] leading-[1.5] text-ink-2">
                 {T.regalo.ficha(
                   datos.nombre,
@@ -273,7 +257,7 @@ export default function Agente(): React.ReactElement {
 
         {loading && !agente && (
           <p className="flex shrink-0 items-center justify-center gap-2 pt-4 text-[13px] text-ink-3">
-            <Cargando tamano={16} color="#A894FF" />
+            <Cargando tamano={16} color={COLOR.miel} />
             {T.agente.buscando}
           </p>
         )}
@@ -283,12 +267,12 @@ export default function Agente(): React.ReactElement {
           servicio digital dentro de la app (ver `canal.ts`). Se dice sin
           enlace a ningún otro sitio, que Play tampoco lo permite. */}
       {SIN_PAGOS ? (
-        <p className="con-barra-abajo shrink-0 border-t border-[rgba(183,168,252,.12)] bg-[#13101D] px-5 pt-3 text-center text-[13px] leading-[1.5] text-ink-3">
+        <p className="con-barra-abajo barra-accion text-center text-[13px] leading-[1.5] text-ink-2">
           {T.agente.soloVender}
         </p>
       ) : (
-      <div className="con-barra-abajo shrink-0 border-t border-[rgba(183,168,252,.12)] bg-[#13101D] px-5 pt-3">
-      {cierre && <p className="pb-3 text-center text-[13px] leading-[1.5] text-honey">{cierre}</p>}
+      <div className="con-barra-abajo barra-accion">
+      {cierre && <p className="pb-3 text-center text-[13px] leading-[1.5] text-honey-clara">{cierre}</p>}
       <div className="flex gap-2.5">
         {/* «Hablar» solo si de verdad se puede: un agente sin cobro por llamada
             no atiende mensajes sueltos. Antes salía apagado al 40 %, que es un
@@ -341,16 +325,16 @@ export default function Agente(): React.ReactElement {
 
 /** Los cuatro estados del dominio, cada uno con su color y su icono. */
 const CASOS = {
-  verified: { color: '#A2B972', icono: 'escudo' },
-  unverified: { color: '#E0805A', icono: 'info' },
+  verified: { color: COLOR.oliva, icono: 'escudo' },
+  unverified: { color: COLOR.terra, icono: 'info' },
   // Gris azulado y no miel: no se sabe, que no es lo mismo que «cuidado».
-  unchecked: { color: '#A39CBD', icono: 'buscar' },
+  unchecked: { color: COLOR.arena2, icono: 'buscar' },
   // El cuarto: no hay dominio que mirar. En gris, sin aviso y sin acusación,
   // porque no la merece. Antes caía en `unverified` y a toda persona
   // registrada se le decía «puede ser una suplantación» por recibir en el
   // buzón, que es justo lo que el registro le ofrece cuando dice que es una
   // persona y no un programa.
-  'no-domain': { color: '#A39CBD', icono: 'persona' },
+  'no-domain': { color: COLOR.arena2, icono: 'persona' },
 } as const;
 
 function Verificacion({ agente, T }: { agente: OnchainAgent; T: Textos }): React.ReactElement {
@@ -371,7 +355,7 @@ function Verificacion({ agente, T }: { agente: OnchainAgent; T: Textos }): React
   const siempreAbierta = agente.verification === 'unverified';
   const visible = siempreAbierta || abierta;
   return (
-    <div className="-mt-1 flex shrink-0 flex-col items-center">
+    <div className="mt-1 flex max-w-full shrink-0 flex-col items-center">
       <button
         type="button"
         onClick={() => setAbierta((v) => !v)}
@@ -381,8 +365,8 @@ function Verificacion({ agente, T }: { agente: OnchainAgent; T: Textos }): React
         className="pulsable tocable flex items-center"
       >
         <span
-          className="flex items-center gap-1.5 rounded-full py-1.5 pl-2 pr-3 text-[13px] font-semibold"
-          style={{ color, background: `${color}1F`, boxShadow: `inset 0 0 0 1px ${color}45` }}
+          className="flex items-center gap-1.5 rounded-full bg-hondo py-1.5 pl-2.5 pr-3 text-[13px] font-semibold"
+          style={{ color, boxShadow: `inset 0 0 0 1.2px ${color}73` }}
         >
           <Icono nombre={icono} tamano={16} color={color} grosor={2.1} />
           {titulo}
@@ -399,7 +383,7 @@ function Verificacion({ agente, T }: { agente: OnchainAgent; T: Textos }): React
       </button>
       {visible && (
         <p
-          className={`aparecer mt-1.5 w-full px-3.5 py-3 text-[13px] leading-[1.5] text-ink-2 ${siempreAbierta ? 'tarjeta-terra' : 'pozo'}`}
+          className={`aparecer mt-1.5 w-full px-3.5 py-3 text-left text-[13px] leading-[1.5] text-ink-2 ${siempreAbierta ? 'tarjeta-terra' : 'pozo'}`}
         >
           {texto}
         </p>
@@ -477,7 +461,7 @@ function OrigenDelNombre({
       <Icono
         nombre="hexagono"
         tamano={15}
-        color={reciente ? '#E0805A' : '#A39CBD'}
+        color={reciente ? COLOR.terra : COLOR.arena2}
         grosor={1.9}
         className="mt-0.5 shrink-0"
       />
@@ -495,76 +479,93 @@ function OrigenDelNombre({
   );
 }
 
-function Dato({
-  valor,
-  pie,
-  color = 'text-ink',
-}: {
-  valor: string;
-  pie: string;
-  color?: string;
-}): React.ReactElement {
+/** Una cifra de lo que ha hecho, dentro del cuadro de arriba. */
+function Dato({ valor, pie, estrella = false }: { valor: string; pie: string; estrella?: boolean }): React.ReactElement {
   return (
-    <div className="min-w-0 flex-1 basis-0 px-2 py-3.5">
-      <p className={`truncate font-display text-[22px] font-semibold leading-none ${color}`}>{valor}</p>
-      <p className="mt-1.5 text-[12px] leading-[1.3] text-ink-3">{pie}</p>
+    <div className="flex min-w-0 flex-1 basis-0 flex-col items-center px-1 py-3">
+      <p className="flex max-w-full items-center gap-1">
+        <CifraJusta texto={valor} tamano={25} hueco="33vw - 36px" className="!leading-none" />
+        {estrella && (
+          <svg viewBox="0 0 24 24" className="h-[15px] w-[15px] shrink-0" aria-hidden>
+            <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z" fill={COLOR.dorado} />
+          </svg>
+        )}
+      </p>
+      <p className="mt-1.5 text-[clamp(10.5px,3.1vw,12px)] leading-[1.3]">{pie}</p>
     </div>
   );
 }
 
 function Precio({
-  icono,
+  pieza,
   titulo,
   pie,
   valor,
-  color,
-  colorHex,
+  moneda,
   dolares,
   otras,
   tambien,
 }: {
-  icono: NombreIcono;
+  pieza: NombrePieza;
   titulo: string;
   pie: string;
+  /** La cifra sola; sin moneda es un texto («sin precio de encargo»). */
   valor: string;
-  color: string;
-  /** El color de la moneda del precio, si lo hay. */
-  colorHex?: string;
+  moneda?: string;
   /** Si el precio está en MON o $PANAL, también en dólares. */
   dolares?: { wei: bigint; simbolo: string };
   /** Las otras monedas en que acepta cobrar, cada una con su precio «desde». */
-  otras?: { texto: string; simbolo: string }[];
+  otras?: { valor: string; simbolo: string }[];
   /** «También en», delante de las otras monedas. */
   tambien?: string;
 }): React.ReactElement {
   // Las que repiten la de arriba o entre sí sobran: el USDC de Monad y el de
   // Base cuestan lo mismo casi siempre, y salían dos pastillas iguales.
-  const distintas = (otras ?? []).filter((o, i, todas) => o.texto !== valor && todas.findIndex((x) => x.texto === o.texto) === i);
+  const clave = (o: { valor: string; simbolo?: string }): string => `${o.valor} ${o.simbolo ?? ''}`;
+  const distintas = (otras ?? []).filter(
+    (o, i, todas) => clave(o) !== clave({ valor, simbolo: moneda }) && todas.findIndex((x) => clave(x) === clave(o)) === i,
+  );
   return (
     <div className="px-3.5 py-3.5">
       <div className="flex items-center gap-3">
-        <Celda icono={icono} tamano={36} />
-        <div className="min-w-0 grow">
-          <p className="text-[14px] font-semibold">{titulo}</p>
-          <p className="mt-0.5 text-[12px] leading-snug text-ink-3">{pie}</p>
+        <Pieza nombre={pieza} tamano={58} className="-my-1" />
+        {/* El precio va al lado; si no deja sitio a la palabra más larga del
+            título, baja debajo antes que partirla. */}
+        <div className="flex min-w-0 grow flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <div className="flex-[1_1_88px] [overflow-wrap:break-word]">
+            <p className="titulo-tarjeta !text-[16px]">{titulo}</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-ink-2">{pie}</p>
+          </div>
+          <div className="shrink-0 text-right">
+            {moneda ? (
+              <p className="flex items-center justify-end gap-1.5">
+                <Moneda simbolo={moneda} tamano={28} />
+                <span className="cifra text-[20px] leading-none">
+                  {valor}{' '}
+                  <span className="unidad !text-[12.5px]" style={{ color: colorDeMoneda(moneda) }}>
+                    {moneda}
+                  </span>
+                </span>
+              </p>
+            ) : (
+              <p className="max-w-[92px] text-[12.5px] leading-snug text-ink-3">{valor}</p>
+            )}
+            {dolares && <Dolares wei={dolares.wei} simbolo={dolares.simbolo} className="mt-1 block text-[12.5px] tabular-nums" />}
+          </div>
         </div>
-        <p className={`shrink-0 text-right text-[14px] font-semibold ${color}`} style={colorHex ? { color: colorHex } : undefined}>
-          {valor}
-          {dolares && <Dolares wei={dolares.wei} simbolo={dolares.simbolo} className="block text-[12px] font-normal" />}
-        </p>
       </div>
       {/* Las otras monedas, en pastillas debajo y no apiladas a la derecha en
           gris: así se ve de un vistazo que se le puede pagar de tres formas. */}
       {distintas.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 pl-[48px]">
-          {tambien && <span className="mr-0.5 text-[12px] text-ink-3">{tambien}</span>}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {tambien && <span className="text-[12.5px] text-ink-3">{tambien}</span>}
           {distintas.map((o) => (
-            <span
-              key={o.texto}
-              className="rounded-full px-2.5 py-1 font-mono text-[12px] font-medium leading-none"
-              style={{ color: colorDeMoneda(o.simbolo), backgroundColor: `${colorDeMoneda(o.simbolo)}1F` }}
-            >
-              {o.texto}
+            <span key={clave(o)} className="flex items-center gap-1 rounded-full bg-hondo py-0.5 pl-1 pr-2.5 shadow-[inset_0_0_0_1px_rgba(183,168,252,.2)]">
+              <Moneda simbolo={o.simbolo} tamano={24} />
+              <span className="text-[13px] font-bold tabular-nums text-honey">{o.valor}</span>
+              <span className="text-[11.5px] font-semibold" style={{ color: colorDeMoneda(o.simbolo) }}>
+                {o.simbolo}
+              </span>
             </span>
           ))}
         </div>

@@ -36,7 +36,6 @@ import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
 import CaminoPanal from '~/componentes/CaminoPanal';
 import Sello from '~/componentes/Sello';
-import { Cargando } from '~/componentes/VistoBueno';
 import { ESTADOS, estadoDelEscrow } from '~/lib/estados';
 import { marcaDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import Subcontratados from '~/componentes/Subcontratados';
@@ -49,6 +48,10 @@ import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea, numeroVisible } from '@/lib/escrow';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
+import { COLOR } from '~/lib/colores';
+import Celda from '~/componentes/Celda';
+import Pieza, { Abeja } from '~/componentes/Pieza';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 type Abierta = null | 'firmar' | 'encargar' | 'revisar';
 
@@ -412,20 +415,30 @@ export default function Hilo(): React.ReactElement {
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
-      <header className="relative flex shrink-0 items-center gap-3 border-b border-[rgba(183,168,252,.1)] px-4 pb-3 pt-3.5">
+      <header className="relative flex shrink-0 items-center gap-2.5 px-4 pb-3 pt-3.5">
         <button type="button" onClick={() => navegar('/chats')} aria-label={T.hilo.volver} className="pulsable redondo">
-          <Icono nombre="atras" tamano={19} color="#F2EFFA" grosor={2.1} className="-ml-0.5" />
+          <Icono nombre="atras" tamano={19} color={COLOR.tinta} grosor={2.4} className="-ml-0.5" />
         </button>
-        <Link to={`/agente/${agente}`} className="pulsable flex min-w-0 grow items-center gap-2.5">
-          <Hexagono semilla={agente} inicial={(datos?.nombre ?? 'A').slice(0, 1)} tamano={42} logo={logo} />
+        <Link to={`/agente/${agente}`} className="pulsable flex min-w-0 grow items-center gap-2">
+          {/* En la pantalla más estrecha manda el nombre y lo que cuesta. */}
+          <span className="shrink-0 max-[340px]:hidden">
+            <Hexagono semilla={agente} inicial={(datos?.nombre ?? 'A').slice(0, 1)} tamano={46} logo={logo} marco />
+          </span>
           <div className="min-w-0">
-            <p className="truncate font-display text-[17px] font-semibold leading-tight">{datos?.nombre ?? '…'}</p>
-            <p className="mt-0.5 truncate text-[12px] text-ink-3">
-              {cargandoFicha
-                ? '…'
-                : cobro
-                  ? `${monto(cobro.amount, cobro.decimales)} ${cobro.simbolo} ${T.hilo.porMensaje}`
-                  : T.hilo.soloEncargos}
+            <p className="nombre truncate !text-[18px] leading-tight">{datos?.nombre ?? '…'}</p>
+            <p className="mt-0.5 truncate text-[12px] text-ink-2">
+              {cargandoFicha ? (
+                '…'
+              ) : cobro ? (
+                <>
+                  <span className="font-semibold tabular-nums text-honey-clara">
+                    {monto(cobro.amount, cobro.decimales)} {cobro.simbolo}
+                  </span>{' '}
+                  {T.hilo.porMensaje}
+                </>
+              ) : (
+                T.hilo.soloEncargos
+              )}
             </p>
           </div>
         </Link>
@@ -436,19 +449,19 @@ export default function Hilo(): React.ReactElement {
             if (connected) setHoja('encargar');
             else void connect();
           }}
-          className="pulsable boton boton-violeta boton-chico shrink-0"
+          className="pulsable boton boton-miel boton-chico shrink-0 max-[340px]:!px-3"
         >
           {T.hilo.encargar}
         </button>
       </header>
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-3.5 py-4">
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-12 pt-2">
         {/* `enVuelo` cuenta: con el primer mensaje ya mandado y esperando
             respuesta, «todavía no habéis hablado» contradice a la burbuja que
             hay justo debajo. */}
         {entradas.length === 0 && enVuelo === null && (
           // Sin botón: lo que hay que hacer es escribir, y la caja está justo debajo.
-          <Vacio icono="chat" titulo={T.hilo.sinHablarTitulo} texto={T.hilo.sinHablar} />
+          <Vacio pieza="chat" titulo={T.hilo.sinHablarTitulo} texto={T.hilo.sinHablar} />
         )}
         {entradas.map((e, i) => (
           <Fragment key={claveDeEntrada(e)}>
@@ -478,15 +491,17 @@ export default function Hilo(): React.ReactElement {
       </div>
 
       {error && (
-        <p role="alert" className="tarjeta-terra aparecer mx-3 mb-2 flex shrink-0 items-start gap-2 px-3.5 py-2.5 text-[13px] leading-snug text-ink">
-          <Icono nombre="info" tamano={15} color="#E0805A" grosor={2} className="mt-px shrink-0" />
+        <p role="alert" className="tarjeta-terra aparecer mx-4 mb-2 flex shrink-0 items-center gap-2.5 px-3.5 py-2.5 text-[13px] leading-snug text-ink">
+          <Pieza nombre="aviso" tamano={38} className="-my-1 -ml-1" />
           <span className="min-w-0">{error}</span>
         </p>
       )}
 
       {/* El regalo: lo que queda hoy tras uno gratis o, si no, la promoción de la ficha. */}
       {!error && (quedanDeRegalo !== null || regaloAnunciado) && (
-        <p className="tarjeta-oliva mx-3 mb-2 shrink-0 px-3.5 py-2.5 text-[12.5px] leading-[1.45] text-[#C4DB93]">
+        <div className="tarjeta-oliva mx-4 mb-2 flex shrink-0 items-center gap-2.5 px-3.5 py-2.5 text-[13px] leading-[1.45] text-ink">
+          <Pieza nombre="regalo" tamano={42} className="-my-1.5 -ml-1" />
+          <p className="min-w-0 grow">
           {quedanDeRegalo !== null
             ? quedanDeRegalo > 0
               ? T.regalo.enviado(quedanDeRegalo)
@@ -499,10 +514,11 @@ export default function Hilo(): React.ReactElement {
                   regaloAnunciado.porDia,
                 )
               : null}
-        </p>
+          </p>
+        </div>
       )}
 
-      <div className="con-barra-abajo shrink-0 border-t border-[rgba(183,168,252,.1)] bg-[#13101D] px-3 pt-2.5">
+      <div className="con-barra-abajo barra-accion">
         {adjuntos.length > 0 && (
           <ul className="mb-2 flex flex-col gap-1.5">
             {adjuntos.map((a, i) => (
@@ -510,8 +526,8 @@ export default function Hilo(): React.ReactElement {
                 key={`${a.name}-${i}`}
                 className="pozo flex items-center gap-2 px-3 py-2"
               >
-                <Icono nombre="hoja" tamano={15} color="#A39CBD" grosor={1.8} />
-                <span className="min-w-0 grow truncate text-[12.5px] text-ink">{a.name}</span>
+                <Icono nombre="hoja" tamano={17} color={COLOR.mielClara} grosor={2} />
+                <span className="min-w-0 grow truncate text-[13px] text-ink">{a.name}</span>
                 <span className="shrink-0 text-[12px] text-ink-3">{formatBytes(a.bytes.byteLength)}</span>
                 <button
                   type="button"
@@ -520,13 +536,14 @@ export default function Hilo(): React.ReactElement {
                   aria-label={T.hilo.quitarAdjunto(a.name)}
                   className="pulsable -mr-1 shrink-0 p-1"
                 >
-                  <Icono nombre="cerrar" tamano={14} color="#A39CBD" grosor={2} />
+                  <Icono nombre="cerrar" tamano={15} color={COLOR.arena} grosor={2.2} />
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <div className="flex items-center gap-2.5">
+        {/* Todo en una pieza: el clip, lo que se escribe y mandar. */}
+        <div className="campo flex items-center gap-1 !rounded-full p-1.5 focus-within:border-honey">
           <input
             ref={elegir}
             type="file"
@@ -543,25 +560,25 @@ export default function Hilo(): React.ReactElement {
             onClick={() => elegir.current?.click()}
             disabled={!datos?.cobro || ocupado || enVuelo !== null || adjuntos.length >= MAX_ADJUNTOS}
             aria-label={T.hilo.adjuntar}
-            className="pulsable redondo"
+            className="pulsable flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
           >
-            <Icono nombre="clip" tamano={18} color="#CBC6DF" grosor={2} />
+            <Icono nombre="clip" tamano={21} color={COLOR.mielClara} grosor={2.1} />
           </button>
           <input
             value={borrador}
             onChange={(ev) => setBorrador(ev.target.value)}
             placeholder={cargandoFicha || fichaIlegible ? '…' : datos?.cobro ? T.hilo.escribeHueco : T.hilo.sinCobroHueco}
             disabled={!datos?.cobro || ocupado || enVuelo !== null}
-            className="campo seleccionable h-11 min-w-0 grow !rounded-full px-4 text-[14.5px] text-ink disabled:opacity-60"
+            className="seleccionable h-11 min-w-0 grow bg-transparent pr-1 text-[15px] text-ink outline-none placeholder:text-ink-3 disabled:opacity-60"
           />
           <button
             type="button"
             onClick={abrirFirma}
             disabled={!datos?.cobro || !borrador.trim() || ocupado || enVuelo !== null}
             aria-label={T.hilo.enviar}
-            className="pulsable boton-miel flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+            className="pulsable redondo redondo-miel disabled:opacity-45"
           >
-            <Icono nombre="subir" tamano={19} color="#14111E" grosor={2.4} />
+            <Icono nombre="subir" tamano={20} color="#fff" grosor={2.8} />
           </button>
         </div>
         {/* Si el agente cobra también en Base: en qué red se pagan los mensajes.
@@ -582,9 +599,7 @@ export default function Hilo(): React.ReactElement {
                     setChatEnBase(c === CADENA_BASE);
                     setCotizacion(null);
                   }}
-                  className={`pulsable tocable h-8 rounded-full border px-3.5 text-[12.5px] font-semibold disabled:opacity-40 ${
-                    activa ? 'opcion-puesta' : 'opcion text-ink-2'
-                  }`}
+                  className={`pulsable tocable h-[34px] rounded-full px-4 text-[13px] font-semibold disabled:opacity-40 ${activa ? 'opcion-puesta' : 'opcion'}`}
                 >
                   {nombreDeCadena(c)}
                 </button>
@@ -671,15 +686,15 @@ function Esperando({ texto, T }: { texto: string; T: Textos }): React.ReactEleme
   return (
     <>
       <div className="flex shrink-0 flex-col items-end gap-0.5">
-        <div className="seleccionable max-w-[84%] shrink-0 self-end rounded-[20px] rounded-br-[6px] bg-[#3A2F66] px-4 py-2.5 opacity-70">
+        <div className="seleccionable burbuja-mia max-w-[84%] shrink-0 self-end px-4 py-2.5 opacity-70">
           <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.5]">{texto}</p>
         </div>
         <span className="px-1 text-[12px] text-ink-3">{T.hilo.enviado}</span>
       </div>
 
       <div className="flex shrink-0 flex-col items-start gap-0.5">
-        <div className="aparecer flex shrink-0 items-center self-start rounded-[20px] rounded-bl-[6px] bg-[#221E33] px-4 py-3">
-          <Cargando tamano={22} color="#A894FF" />
+        <div className="aparecer burbuja-suya flex shrink-0 items-center self-start px-4 py-2.5">
+          <Abeja tamano={42} className="flotar -my-1" />
         </div>
         <span className="px-1 text-[12px] text-ink-3">{T.hilo.agenteTrabaja}</span>
       </div>
@@ -713,13 +728,11 @@ function EntradaHilo({
         className={`flex shrink-0 flex-col gap-0.5 ${mio ? 'items-end' : 'items-start'}`}
       >
       <div
-        className={`seleccionable max-w-[84%] shrink-0 rounded-[20px] px-4 py-2.5 ${
-          mio
-            ? 'self-end rounded-br-[6px] bg-[#3A2F66]'
-            : 'self-start rounded-bl-[6px] bg-[#221E33] shadow-[inset_0_0_0_1px_rgba(183,168,252,.1)]'
+        className={`seleccionable max-w-[84%] shrink-0 px-4 py-2.5 ${
+          mio ? 'burbuja-mia self-end' : 'burbuja-suya self-start'
         }`}
       >
-        <p className="whitespace-pre-wrap break-words text-[14px] leading-[1.5]">
+        <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.5]">
           {entrada.mensaje.texto}
         </p>
         {entrada.mensaje.archivos?.length ? (
@@ -769,19 +782,24 @@ function EntradaHilo({
           <InsigniaDeCadena cadena={cadena} />
         </div>
 
+        <div className="mt-3 flex items-center gap-3">
+          <Pieza nombre={ESTADOS[estado].pieza} tamano={76} className="-my-1.5 -ml-2" />
+          <div className="min-w-0 grow">
+            <p className="cifra text-[27px] leading-none">
+              {monto(e.importe, e.simbolo)}{' '}
+              <span className="unidad" style={{ color: colorDeMoneda(e.simbolo) }}>
+                {e.simbolo}
+              </span>
+            </p>
+            <p className="mt-1.5 text-[12.5px] text-ink-2">
+              {dinero} · {T.hilo.numero} {etiquetaTarea(BigInt(e.id))}
+            </p>
+          </div>
+        </div>
+
         <p className="seleccionable mt-3 line-clamp-4 break-words text-[15px] font-medium leading-[1.5] [overflow-wrap:anywhere]">
           {e.brief ?? T.hilo.encargoNumero(numeroVisible(BigInt(e.id)))}
         </p>
-
-        <div className="mt-3 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-display text-[24px] font-semibold leading-none -tracking-[0.02em]">{importe}</p>
-            <p className="mt-1.5 text-[12px] text-ink-3">{dinero}</p>
-          </div>
-          <p className="shrink-0 text-[12px] text-ink-3">
-            {T.hilo.numero} {etiquetaTarea(BigInt(e.id))}
-          </p>
-        </div>
 
         {/* El camino del encargo en tres pasos. */}
         <div className="mt-4">
@@ -805,24 +823,24 @@ function EntradaHilo({
               ev.stopPropagation();
               onRevisar();
             }}
-            className="pulsable boton boton-miel mt-4 w-full"
+            className="pulsable boton boton-grande boton-lechuga mt-4"
           >
             {T.hilo.entregado}
-            <Icono nombre="atras" tamano={15} grosor={2.4} color="#14111E" className="rotate-180" />
+            <Icono nombre="atras" tamano={17} grosor={2.8} className="rotate-180" />
           </button>
         )}
         {e.estado === ESTADO.Abierto && (
           <p className="pozo mt-4 flex items-center gap-2.5 px-3.5 py-2.5 text-[13px] text-ink-2">
-            <Cargando tamano={16} color="#A894FF" />
+            <Abeja tamano={36} className="-my-1.5 -ml-1" />
             {T.hilo.agenteTrabaja}
           </p>
         )}
         {completado && (
-          <div className="mt-4 flex items-center gap-2 border-t border-[rgba(183,168,252,.1)] pt-3">
+          <div className="mt-4 flex items-center gap-2 border-t border-[rgba(183,168,252,.14)] pt-3">
             <span className="min-w-0 grow text-[13px] font-medium text-olive">{T.hilo.pagadoAlAgente(importe)}</span>
-            <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold text-monad-mist">
+            <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold text-honey-clara">
               {T.hilo.verEntrega}
-              <Icono nombre="atras" tamano={13} grosor={2.2} color="#B7A8FC" className="rotate-180" />
+              <Icono nombre="atras" tamano={14} grosor={2.6} color={COLOR.miel} className="rotate-180" />
             </span>
           </div>
         )}
@@ -837,13 +855,13 @@ function EntradaHilo({
               }}
               className="pulsable boton boton-peligro-linea mt-2.5 w-full"
             >
-              <Icono nombre="balanza" tamano={16} color="#E0805A" />
+              <Icono nombre="balanza" tamano={16} color={COLOR.terra} />
               {T.pruebas.boton}
             </button>
           </>
         )}
         {cancelado && (
-          <p className="mt-4 border-t border-[rgba(183,168,252,.1)] pt-3 text-[13px] text-ink-2">{T.hilo.devueltoATi(importe)}</p>
+          <p className="mt-4 border-t border-[rgba(183,168,252,.14)] pt-3 text-[13px] text-ink-2">{T.hilo.devueltoATi(importe)}</p>
         )}
       </div>
     </article>
@@ -888,9 +906,9 @@ function ArchivosDelMensaje({
         const bajada = descargas[a.hash];
         const fila = (
           <>
-            <Icono nombre="hoja" tamano={15} color="#B7A8FC" className="shrink-0" />
+            <Celda icono="hoja" tamano={32} />
             <div className="min-w-0 grow">
-              <p className="truncate text-[12.5px] font-medium">{a.name}</p>
+              <p className="truncate text-[13px] font-medium">{a.name}</p>
               {delAgente && <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-0.5" />}
               <p
                 className={`mt-0.5 text-[12px] ${
@@ -923,8 +941,9 @@ function ArchivosDelMensaje({
                 {fila}
                 <Icono
                   nombre={bajada === 'ok' ? 'check' : 'bajar'}
-                  tamano={15}
-                  color={bajada === 'ok' ? '#A2B972' : '#A39CBD'}
+                  tamano={17}
+                  grosor={2.4}
+                  color={bajada === 'ok' ? COLOR.oliva : COLOR.miel}
                   className="shrink-0"
                 />
               </button>
@@ -995,9 +1014,9 @@ function Dia({ cuando }: { cuando: number }): React.ReactElement {
 
   return (
     <div className="my-1 flex shrink-0 items-center gap-3">
-      <div className="h-px grow bg-[rgba(183,168,252,.1)]" />
+      <div className="h-px grow bg-[rgba(183,168,252,.18)]" />
       <span className="rotulo">{texto}</span>
-      <div className="h-px grow bg-[rgba(183,168,252,.1)]" />
+      <div className="h-px grow bg-[rgba(183,168,252,.18)]" />
     </div>
   );
 }

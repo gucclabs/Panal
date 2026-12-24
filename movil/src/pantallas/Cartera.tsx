@@ -15,6 +15,10 @@ import type { FilaCartera } from '~/lib/cartera';
 import { montoCuadro } from '~/lib/formato';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
+import Frase from '~/componentes/Frase';
+import { llana } from '~/lib/frase';
+import Cuadro from '~/componentes/Cuadro';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 /**
  * La cartera: todos los agentes que sigues, a la vez.
@@ -51,13 +55,13 @@ export default function Cartera(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <CabeceraInterior titulo={T.cartera.titulo} sub={T.cartera.subtitulo(lista.length)} onVolver={() => navegar(-1)} volver={T.cartera.volver} />
+      <CabeceraInterior titulo={<Frase texto={T.cartera.titulo} />} sub={T.cartera.subtitulo(lista.length)} onVolver={() => navegar(-1)} volver={T.cartera.volver} />
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 pb-6 pt-1">
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-6 pt-1">
         {lista.length === 0 && (
           <div className="flex grow flex-col items-center justify-center pb-10">
             <Vacio
-              icono="hexagono"
+              pieza="agente"
               titulo={T.cartera.ningunoTitulo}
               texto={T.cartera.ningunoTexto}
               accion={{ texto: T.cartera.seguirAUno, icono: 'mas', onPulsar: () => navegar('/agentes') }}
@@ -67,30 +71,34 @@ export default function Cartera(): React.ReactElement {
 
         {lista.length > 0 && (
           <>
-            <div className="tarjeta-monad shrink-0 p-5">
-              <p className="text-[13px] font-medium text-monad-mist">{T.cartera.sinCobrarTotal}</p>
+            <Cuadro
+              pieza="garantia"
+              lado={128}
+              debajo={
+                t.firmas > 0 ? (
+                  // El coste de no tener dueño separado del agente, contado.
+                  <p className="mt-3 border-t border-white/15 pt-3 text-[12.5px] leading-[1.55]">
+                    {T.cartera.firmasAntes} <span className="font-semibold text-ink">{T.cartera.firmas(t.firmas)}</span>
+                    {T.cartera.firmasDespues} <span className="font-mono text-[12px]">withdraw</span> {T.cartera.firmasCola}
+                  </p>
+                ) : undefined
+              }
+            >
+              <p className="text-[13px] font-medium">{T.cartera.sinCobrarTotal}</p>
               {isLoading && filas.length === 0 ? (
                 <span className="esqueleto mt-2.5 block h-8 w-36 rounded" />
               ) : (
-                <div className="mt-2 flex flex-col gap-1.5">
+                <div className="mt-1.5 flex flex-col gap-0.5">
                   {t.panal > 0n && <Cifra valor={t.panal} simbolo="$PANAL" />}
                   {t.mon > 0n && <Cifra valor={t.mon} simbolo="MON" />}
                   {t.usdc > 0n && <Cifra valor={t.usdc} simbolo="USDC" />}
                   {t.eth > 0n && <Cifra valor={t.eth} simbolo="ETH" />}
                   {t.panal === 0n && t.mon === 0n && t.usdc === 0n && t.eth === 0n && (
-                    <p className="text-[14px] text-ink-2">{T.cartera.nadaDentro}</p>
+                    <p className="font-display text-[19px] font-semibold leading-tight -tracking-[0.02em] text-ink">{T.cartera.nadaDentro}</p>
                   )}
                 </div>
               )}
-
-              {/* El coste de no tener dueño separado del agente, contado. */}
-              {t.firmas > 0 && (
-                <p className="mt-3.5 border-t border-[rgba(183,168,252,.18)] pt-3.5 text-[12.5px] leading-[1.55] text-ink-2">
-                  {T.cartera.firmasAntes} <span className="font-semibold text-ink">{T.cartera.firmas(t.firmas)}</span>
-                  {T.cartera.firmasDespues} <span className="font-mono text-[12px]">withdraw</span> {T.cartera.firmasCola}
-                </p>
-              )}
-            </div>
+            </Cuadro>
 
             {t.enRiesgo > 0 && (
               <button type="button" onClick={() => setFiltro('todos')} className="pulsable shrink-0 text-left">
@@ -102,7 +110,7 @@ export default function Cartera(): React.ReactElement {
 
             {filas.length > 1 && (
               <Segmentos
-                etiqueta={T.cartera.titulo}
+                etiqueta={llana(T.cartera.titulo)}
                 valor={filtro}
                 onElegir={setFiltro}
                 opciones={[
@@ -125,7 +133,7 @@ export default function Cartera(): React.ReactElement {
               />
             ))}
 
-            <Enlace onPulsar={() => navegar('/agentes')} icono="mas" titulo={T.cartera.seguirAOtro} />
+            <Enlace onPulsar={() => navegar('/agentes')} pieza="nuevo" titulo={T.cartera.seguirAOtro} />
           </>
         )}
       </div>
@@ -134,7 +142,7 @@ export default function Cartera(): React.ReactElement {
 }
 
 const TARJETA = { rojo: 'tarjeta-terra', miel: 'tarjeta-miel', gris: 'tarjeta' } as const;
-const TEXTO = { rojo: 'text-[#F0A081]', miel: 'text-[#F1BE68]', gris: 'text-ink-3' } as const;
+const TEXTO = { rojo: 'text-terra-clara', miel: 'text-honey-clara', gris: 'text-ink-3' } as const;
 
 function Fila({
   fila,
@@ -155,18 +163,13 @@ function Fila({
 
   return (
     <div className={`shrink-0 overflow-hidden ${t ? TARJETA[t] : 'tarjeta'}`}>
-      <button type="button" onClick={onAbrir} className="pulsable w-full p-4 text-left">
+      <button type="button" onClick={onAbrir} className="pulsable w-full p-3.5 text-left">
         <span className="flex items-start gap-3">
           <span className="relative shrink-0">
-            <Hexagono semilla={fila.direccion} inicial={fila.nombre.slice(0, 1).toUpperCase()} tamano={42} />
-            <span
-              aria-hidden
-              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#1D1930]"
-              style={{ background: fila.activo ? '#A2B972' : '#E0805A' }}
-            />
+            <Hexagono semilla={fila.direccion} inicial={fila.nombre.slice(0, 1).toUpperCase()} tamano={56} logo={fila.logo} marco />
           </span>
           <span className="min-w-0 grow">
-            <span className="block truncate text-[15px] font-semibold">{fila.nombre}</span>
+            <span className="nombre block truncate">{fila.nombre}</span>
             {/* La dirección va DELANTE del estado, y no es redundante: dos de
                 los nueve agentes de mainnet se llaman «LexPanal» los dos. El
                 nombre lo escribe cada uno en su ficha y nadie comprueba que no
@@ -176,28 +179,30 @@ function Fila({
               {fila.direccion.slice(0, 6)}…{fila.direccion.slice(-4)}
             </span>
             <span className="mt-0.5 block text-[12.5px] text-ink-2">
-              {fila.registrado ? (fila.activo ? T.cartera.activo : T.cartera.pausado) : T.cartera.sinRegistrar}
+              <span className={`font-semibold ${fila.registrado && fila.activo ? 'text-olive' : 'text-terra'}`}>
+                {fila.registrado ? (fila.activo ? T.cartera.activo : T.cartera.pausado) : T.cartera.sinRegistrar}
+              </span>
               {fila.registrado && ` · ${montoCuadro(fila.precio, fila.moneda)} ${fila.moneda}`}
             </span>
           </span>
           {conDinero && (
             <span className="shrink-0 text-right">
-              {fila.panal > 0n && <Pendiente texto={`${montoCuadro(fila.panal)} $PANAL`} />}
-              {fila.mon > 0n && <Pendiente texto={`${montoCuadro(fila.mon)} MON`} />}
-              {(fila.usdc ?? 0n) > 0n && <Pendiente texto={`${montoCuadro(fila.usdc!, 'USDC')} USDC`} />}
-              {(fila.eth ?? 0n) > 0n && <Pendiente texto={`${montoCuadro(fila.eth!)} ETH`} />}
+              {fila.panal > 0n && <Pendiente cifra={montoCuadro(fila.panal)} moneda="$PANAL" />}
+              {fila.mon > 0n && <Pendiente cifra={montoCuadro(fila.mon)} moneda="MON" />}
+              {(fila.usdc ?? 0n) > 0n && <Pendiente cifra={montoCuadro(fila.usdc!, 'USDC')} moneda="USDC" />}
+              {(fila.eth ?? 0n) > 0n && <Pendiente cifra={montoCuadro(fila.eth!)} moneda="ETH" />}
               <span className="mt-0.5 block text-[12px] text-ink-3">{T.cartera.sinCobrar}</span>
             </span>
           )}
         </span>
 
         {frase && t && (
-          <span className={`mt-3 block border-t border-white/10 pt-3 text-[12.5px] leading-[1.5] ${TEXTO[t]}`}>{frase}</span>
+          <span className={`mt-3 block border-t border-[rgba(183,168,252,.16)] pt-3 text-[12.5px] leading-[1.5] ${TEXTO[t]}`}>{frase}</span>
         )}
       </button>
 
       {confirmar ? (
-        <div className="aparecer border-t border-white/10 p-4">
+        <div className="aparecer border-t border-[rgba(183,168,252,.16)] p-4">
           <p className="text-[13px] leading-[1.5] text-ink-2">{T.cartera.dejarTexto}</p>
           <div className="mt-3 flex gap-2.5">
             <button type="button" onClick={() => setConfirmar(false)} className="pulsable boton boton-linea grow basis-0">
@@ -212,7 +217,7 @@ function Fila({
         <button
           type="button"
           onClick={() => setConfirmar(true)}
-          className="pulsable tocable w-full border-t border-white/10 py-2.5 text-center text-[12.5px] font-medium text-ink-3"
+          className="pulsable tocable w-full border-t border-[rgba(183,168,252,.16)] py-2.5 text-center text-[12.5px] font-medium text-ink-3"
         >
           {T.cartera.dejarDeSeguir}
         </button>
@@ -221,14 +226,24 @@ function Fila({
   );
 }
 
-function Pendiente({ texto }: { texto: string }): React.ReactElement {
-  return <span className="block font-display text-[15px] font-semibold leading-snug">{texto}</span>;
+function Pendiente({ cifra, moneda }: { cifra: string; moneda: string }): React.ReactElement {
+  return (
+    <span className="cifra block text-[17px] leading-snug">
+      {cifra}{' '}
+      <span className="unidad !text-[11.5px]" style={{ color: colorDeMoneda(moneda) }}>
+        {moneda}
+      </span>
+    </span>
+  );
 }
 
 function Cifra({ valor, simbolo }: { valor: bigint; simbolo: string }): React.ReactElement {
   return (
-    <p className="font-display text-[30px] font-semibold leading-none -tracking-[0.02em]">
-      {montoCuadro(valor, simbolo)} <span className="text-[16px] tracking-normal text-ink-2">{simbolo}</span>
+    <p className="cifra text-[31px] leading-[1.18]">
+      {montoCuadro(valor, simbolo)}{' '}
+      <span className="unidad" style={{ color: colorDeMoneda(simbolo), WebkitTextFillColor: colorDeMoneda(simbolo) }}>
+        {simbolo}
+      </span>
     </p>
   );
 }

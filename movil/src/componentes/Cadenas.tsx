@@ -11,11 +11,11 @@ import { activeChain, nombreDeCadena } from '@/contracts/config';
 export function InsigniaDeCadena({ cadena }: { cadena: number }): React.ReactElement {
   const base = cadena === CADENA_BASE;
   return (
-    <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-semibold ${
-        base ? 'bg-[#0052FF]/20 text-[#8DB0FF]' : 'bg-monad/20 text-monad-mist'
-      }`}
-    >
+    <span className={`chip ${base ? 'chip-base' : 'chip-monad'}`}>
+      {/* Una celda para Monad y un punto para Base: también se distinguen sin el color. */}
+      <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden>
+        {base ? <circle cx="5" cy="5" r="4" fill="currentColor" /> : <path d="M9.500 5 7.250 8.900h-4.500L.5 5l2.250-3.900h4.500z" fill="currentColor" />}
+      </svg>
       {nombreDeCadena(cadena)}
     </span>
   );

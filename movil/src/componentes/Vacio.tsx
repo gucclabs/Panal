@@ -1,63 +1,53 @@
+import Frase from '~/componentes/Frase';
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
+import Pieza from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
 import { Cargando } from '~/componentes/VistoBueno';
+import { COLOR } from '~/lib/colores';
 
 /**
  * Lo que se ve cuando una lista no tiene nada.
  *
  * Antes era una frase gris sobre el fondo, y en un teléfono una pantalla con
  * una sola frase parece una pantalla que no ha cargado. Ahora dice tres cosas,
- * en este orden: qué es esto (el icono, en la celda de miel del panal), por qué
- * está vacío (el título) y qué hacer para que no lo esté (el botón, cuando hay
- * algo que hacer desde aquí; si no, ninguno: un botón que no lleva a nada es
- * peor que no tenerlo).
+ * en este orden: qué es esto (el dibujo), por qué está vacío (el título) y qué
+ * hacer para que no lo esté (el botón, cuando hay algo que hacer desde aquí; si
+ * no, ninguno: un botón que no lleva a nada es peor que no tenerlo).
  *
  * `compacto` es para cuando va dentro de una pantalla con más cosas —«Míos»
  * del tablón, debajo de lo que hay por cobrar—: el mismo dibujo, más pequeño y
  * con menos aire.
  */
 export default function Vacio({
-  icono,
+  pieza,
   titulo,
   texto,
   accion,
   compacto = false,
 }: {
-  icono: NombreIcono;
+  pieza: NombrePieza;
+  /** Con la palabra que va en miel entre asteriscos (`Frase`). */
   titulo: string;
   texto?: string;
   accion?: { texto: string; onPulsar: () => void; icono?: NombreIcono; ocupado?: boolean } | null;
   compacto?: boolean;
 }): React.ReactElement {
   return (
-    <div
-      className={`aparecer flex shrink-0 flex-col items-center text-center ${
-        compacto ? 'px-2 py-5' : 'px-4 pb-8 pt-8'
-      }`}
-    >
-      <Panal icono={icono} tamano={compacto ? 104 : 152} />
-      <h2
-        className={`font-display font-semibold -tracking-[0.01em] ${
-          compacto ? 'mt-3 text-[16.5px]' : 'mt-5 text-[21px]'
-        }`}
-      >
-        {titulo}
+    <div className={`aparecer flex shrink-0 flex-col items-center text-center ${compacto ? 'px-2 py-5' : 'px-4 pb-8 pt-6'}`}>
+      <Escena pieza={pieza} tamano={compacto ? 104 : 148} />
+      <h2 className={`font-display font-semibold -tracking-[0.02em] ${compacto ? 'mt-2.5 text-[17.5px]' : 'mt-4 text-[24px] leading-tight'}`}>
+        <Frase texto={titulo} />
       </h2>
-      {texto && (
-        <p className="mt-1.5 max-w-[300px] text-pretty text-[13px] leading-[1.55] text-ink-2">{texto}</p>
-      )}
+      {texto && <p className="mt-2 max-w-[310px] text-pretty text-[13.5px] leading-[1.55] text-ink-2">{texto}</p>}
       {accion && (
         <button
           type="button"
           onClick={accion.onPulsar}
           disabled={accion.ocupado}
-          className="pulsable boton boton-miel mt-6 min-w-[200px] !min-h-[50px] px-6"
+          className="pulsable boton boton-miel mt-6 min-w-[210px] !min-h-[52px] px-6 text-[15px]"
         >
-          {accion.ocupado ? (
-            <Cargando />
-          ) : (
-            accion.icono && <Icono nombre={accion.icono} tamano={16} color="#14111E" grosor={2.2} />
-          )}
+          {accion.ocupado ? <Cargando /> : accion.icono && <Icono nombre={accion.icono} tamano={17} grosor={2.4} />}
           {accion.texto}
         </button>
       )}
@@ -66,54 +56,40 @@ export default function Vacio({
 }
 
 /**
- * Un trozo de panal: la celda del centro, en miel y con el icono; seis vecinas
- * apenas marcadas alrededor. Las celdas encajan de verdad (columna a 32, fila
- * a 27), no están puestas a ojo: un panal mal teselado se nota aunque no se
- * sepa decir por qué.
+ * Un dibujo con su luz: el resplandor violeta detrás y el panal en línea, que
+ * es lo que hace que parezca puesto en la pantalla y no pegado encima.
  */
-export function Panal({ icono, tamano }: { icono: NombreIcono; tamano: number }): React.ReactElement {
-  const vecinas: [number, number, number][] = [
-    [-32, 0, 0.9],
-    [32, 0, 0.9],
-    [-16, -27, 1],
-    [16, -27, 0.7],
-    [-16, 27, 0.7],
-    [16, 27, 1],
-  ];
-  const lejanas: [number, number][] = [
-    [-48, -27],
-    [48, 27],
-    [0, -54],
-    [0, 54],
-  ];
-  const HEX = '0,-18 16,-9 16,9 0,18 -16,9 -16,-9';
+export function Escena({ pieza, tamano, className = '' }: { pieza: NombrePieza; tamano: number; className?: string }): React.ReactElement {
   return (
-    <span className="relative flex shrink-0 items-center justify-center" style={{ width: tamano, height: tamano }}>
-      <svg viewBox="-76 -76 152 152" className="absolute inset-0 h-full w-full" fill="none" aria-hidden>
+    <span className={`relative flex shrink-0 items-center justify-center ${className}`} style={{ width: tamano * 1.7, height: tamano * 1.12 }}>
+      <svg viewBox="-102 -67 204 134" className="absolute inset-0 h-full w-full overflow-visible" fill="none" aria-hidden>
         <defs>
-          <radialGradient id="vacio-halo">
-            <stop offset="0" stopColor="#836EF9" stopOpacity="0.34" />
-            <stop offset="1" stopColor="#836EF9" stopOpacity="0" />
+          <radialGradient id="escena-luz">
+            <stop offset="0" stopColor="#8E6BFF" stopOpacity="0.62" />
+            <stop offset="0.6" stopColor="#6A4FF0" stopOpacity="0.2" />
+            <stop offset="1" stopColor="#6A4FF0" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="vacio-miel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#4A3812" />
-            <stop offset="1" stopColor="#2A1F0C" />
-          </linearGradient>
         </defs>
-        <circle r="62" fill="url(#vacio-halo)" />
-        <g stroke="#4A3F78" strokeWidth="1.2">
-          {lejanas.map(([x, y]) => (
-            <polygon key={`${x},${y}`} points={HEX} transform={`translate(${x},${y})`} opacity="0.45" />
+        <circle r="92" fill="url(#escena-luz)" />
+        <g stroke={COLOR.miel} strokeWidth="1.3" strokeLinejoin="round">
+          {CELDAS.map(([x, y, o]) => (
+            <path key={`${x},${y}`} d="M25 0 12.5 21.65h-25L-25 0l12.500-21.650h25z" transform={`translate(${x} ${y})`} opacity={o} />
           ))}
         </g>
-        <g stroke="#5B4E92" strokeWidth="1.3" fill="rgba(131,110,249,.07)">
-          {vecinas.map(([x, y, o]) => (
-            <polygon key={`${x},${y}`} points={HEX} transform={`translate(${x},${y})`} opacity={o} />
-          ))}
-        </g>
-        <polygon points={HEX} fill="url(#vacio-miel)" stroke="#E29A2E" strokeWidth="1.5" />
       </svg>
-      <Icono nombre={icono} tamano={Math.round(tamano * 0.17)} color="#E29A2E" grosor={1.9} className="relative" />
+      <Pieza nombre={pieza} tamano={tamano} className="flotar relative" />
     </span>
   );
 }
+
+/** Las celdas de línea de detrás: su centro y cuánto se ven. Encajan de verdad. */
+const CELDAS: [number, number, number][] = [
+  [-75, 0, 0.42],
+  [75, 0, 0.42],
+  [-37.5, -21.65, 0.3],
+  [37.5, -21.65, 0.3],
+  [-37.5, 21.65, 0.3],
+  [37.5, 21.65, 0.3],
+  [-75, -43.3, 0.18],
+  [75, 43.3, 0.18],
+];

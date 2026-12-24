@@ -20,11 +20,18 @@ def lin(h):
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple((x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)) + (1.0,)
 BLANCO, GRAFITO, NEGRO, TERRA, LUZ = ('#FFFDF8', '#5A534B', '#070504', '#D2643A', '#FFD469')
+# Los de la app (`EDICION=app`, ver app.py): sobre su fondo violeta, los plásticos
+# oscuros tiran a ese color y la luz de atrás también.
+APP = os.environ.get('EDICION') == 'app'
+if APP:
+    GRAFITO, NEGRO = ('#3A2F68', '#0B0719')
 # De abajo arriba: el ámbar, el amarillo y el claro del degradado.
 ORO = ('#FF9300', '#FFB01C', '#FFC93F')
 MIEL = ('#F59300', '#FFA90F', '#FFC02A')
 # Entre qué alturas va el degradado de las piezas. Las escenas anchas ponen la suya.
 ALTURA = [-1.9, 1.9]
+# El violeta de Monad, como luz.
+MONAD = (0.42, 0.3, 1.0)
 M = {}
 HILOS = 2
 
@@ -280,13 +287,21 @@ def escena(ancho=900, alto=900, muestras=72, foco=78, dist=10.5, elev=26, azim=-
         return o
     # Las dos de delante iluminan pero no se reflejan: en una cara plana dejaban un
     # rectángulo pálido. El brillo lo ponen las tres tiras, que solo se ven reflejadas.
-    for o in (area((-4.5, -5, 7.5), (4.5, 4.5), 620), area((6.5, -3.5, 2.5), (3, 6), 190)):
+    for o in (area((-4.5, -5, 7.5), (4.5, 4.5), 620), area((6.5, -3.5, 2.5), (3, 6), 150 if APP else 190)):
         o.visible_glossy = False
     for o in (area((-5.5, -4.5, 6), (0.35, 7), 90), area((7, -2.5, 4), (0.5, 6), 90), area((0, -7, 9), (7, 0.3), 70)):
         o.visible_diffuse = False
-    area((0.5, 6.5, 5.5), (8, 2), 520)
-    area((-7, 3, 1.5), (1.6, 6), 260)
-    area((0, -3, -6), (6, 6), 45, (1, 0.86, 0.66))
+    if APP:
+        # El contraluz de Monad: marca el canto de cada pieza sobre lo oscuro.
+        w.node_tree.nodes['Background'].inputs[0].default_value = (0.26, 0.22, 0.42, 1)
+        area((1.5, 6.5, 4.5), (8, 3), 1150, MONAD)
+        area((-7, 3.6, 0.5), (1.6, 7), 380, MONAD)
+        area((7.2, 3.4, 0.2), (1.8, 7), 900, MONAD)
+        area((0, -2.5, -6), (6, 6), 95, (0.62, 0.48, 1.0))
+    else:
+        area((0.5, 6.5, 5.5), (8, 2), 520)
+        area((-7, 3, 1.5), (1.6, 6), 260)
+        area((0, -3, -6), (6, 6), 45, (1, 0.86, 0.66))
     c = bpy.data.cameras.new('c')
     c.lens = foco
     o = bpy.data.objects.new('c', c)

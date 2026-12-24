@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
+import Pieza from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
+import { COLOR } from '~/lib/colores';
 
 /**
  * Lo que está bien tener y casi nunca se mira: la tarjeta cerrada, con su
@@ -12,6 +15,7 @@ import type { NombreIcono } from '~/componentes/Icono';
  * delante de lo que se pidió y lo que se entregó. Siguen a un toque, enteros.
  */
 export default function Plegable({
+  pieza,
   icono,
   color,
   titulo,
@@ -19,7 +23,8 @@ export default function Plegable({
   children,
   abiertoAlEntrar = false,
 }: {
-  icono: NombreIcono;
+  pieza?: NombrePieza;
+  icono?: NombreIcono;
   color?: string;
   titulo: ReactNode;
   pie?: ReactNode;
@@ -35,20 +40,20 @@ export default function Plegable({
         aria-expanded={abierto}
         className="pulsable flex min-h-[60px] w-full items-center gap-3 px-3.5 py-3 text-left"
       >
-        <Celda icono={icono} color={color} tamano={36} />
+        {pieza ? <Pieza nombre={pieza} tamano={44} className="-my-0.5" /> : icono && <Celda icono={icono} color={color} tamano={38} />}
         <span className="min-w-0 grow">
-          <span className="block text-[14px] font-semibold leading-snug">{titulo}</span>
-          {pie && <span className="mt-0.5 block text-[12px] leading-[1.45] text-ink-3">{pie}</span>}
+          <span className="block text-[14.5px] font-semibold leading-snug">{titulo}</span>
+          {pie && <span className="mt-0.5 block text-[12.5px] leading-[1.45] text-ink-2">{pie}</span>}
         </span>
         <Icono
           nombre="desplegar"
-          tamano={14}
-          color="#A39CBD"
-          grosor={2.4}
+          tamano={15}
+          color={COLOR.miel}
+          grosor={2.6}
           className={`shrink-0 transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`}
         />
       </button>
-      {abierto && <div className="aparecer border-t border-[rgba(183,168,252,.1)]">{children}</div>}
+      {abierto && <div className="aparecer border-t border-[rgba(183,168,252,.14)]">{children}</div>}
     </section>
   );
 }

@@ -101,7 +101,7 @@ export const pt: Textos = {
 
   hojaWallet: {
     aceptas: 'Ligar não move dinheiro, e o Panal nunca te vai pedir as tuas 12 palavras. Ao ligar aceitas os termos de utilização e a privacidade do Panal.',
-    titulo: 'Ligar a tua wallet',
+    titulo: 'Ligar a tua *wallet*',
     entradilla: 'A tua wallet é a tua conta. O Panal não guarda nenhuma chave nem te pede email.',
     deEsteTelefono: 'A deste telemóvel',
     crearAqui: 'Criar uma wallet aqui',
@@ -121,7 +121,7 @@ export const pt: Textos = {
     sinWalletConnect:
       'Esta versão foi compilada sem WalletConnect, por isso não há forma de abrir uma wallet a partir daqui. É preciso compilar o APK com',
     usarOtra: 'Usar outra',
-    tituloCambiar: 'Mudar de wallet',
+    tituloCambiar: 'Mudar de *wallet*',
     entradillaCambiar:
       'Com a que escolheres assina-se tudo: as mensagens, as encomendas e o dinheiro que fica bloqueado. Cada wallet tem o seu saldo e as suas conversas.',
     enUso: 'Em uso',
@@ -139,8 +139,8 @@ export const pt: Textos = {
     enEscrowPie: 'O que foi aprovado ou devolvido não entra neste saldo até o levantares. Um toque e é teu.',
     enviar: 'Enviar',
     recibir: 'Receber',
-    titulo: 'Saldo',
-    conectaTitulo: 'Liga a tua wallet',
+    titulo: 'O teu *saldo*',
+    conectaTitulo: 'Liga a tua *wallet*',
     conectaTexto: 'É a tua conta e o teu saldo ao mesmo tempo. Não há registo, nem email, nem palavra-passe para decorar.',
     panalParaQue: 'A moeda oficial do Panal: paga mensagens e encomendas, com a comissão mais baixa (1,5 %).',
     panalPie: 'Falar não gasta gas: no x402 assinas tu e a transação é enviada por quem cobra.',
@@ -168,8 +168,8 @@ export const pt: Textos = {
   },
 
   llavero: {
-    titulo: 'O teu porta-chaves',
-    vacio: 'Vazio, para já',
+    titulo: 'O teu *porta-chaves*',
+    vacio: 'Vazio, *para já*',
     cuantas: (n: number) => `${n} ${n === 1 ? 'wallet' : 'wallets'} neste telemóvel`,
     bloquear: 'Bloquear o porta-chaves',
     refrescar: 'Voltar a ver os saldos',
@@ -182,7 +182,7 @@ export const pt: Textos = {
     noSePudoLeer: 'Não foi possível ler o saldo. É a rede, não a wallet: o que estiver lá dentro continua lá.',
     noSePudoGuardar: 'Não foi possível guardar a wallet. Pode não haver espaço no telemóvel.',
     noSePudoCrear: 'Não foi possível criar o porta-chaves neste telemóvel.',
-    pinTitulo: 'Escolhe um PIN',
+    pinTitulo: 'Escolhe um *PIN*',
     pinOtraVez: 'Outra vez, para confirmar',
     pinExplicacion:
       'Seis dígitos. Cifram as wallets que criares aqui, e não há forma de o recuperar: se te esqueceres, perdem-se.',
@@ -190,13 +190,13 @@ export const pt: Textos = {
     pinNoCoinciden: 'Não coincidem. Começa de novo.',
     pinMalo: 'Esse PIN não é',
     pinEspera: (cuanto: string) => `Demasiadas tentativas. Tenta outra vez dentro de ${cuanto}.`,
-    bloqueadoTitulo: 'O teu porta-chaves',
+    bloqueadoTitulo: 'O teu *porta-chaves*',
     bloqueadoExplicacion: 'As wallets que guardas neste telemóvel. Nada sai daqui.',
     hastaDonde: 'Até onde chega este PIN',
     hastaDondeTexto:
       'As chaves estão cifradas com ele e, por cima, com uma chave do chip seguro do telemóvel que não se pode tirar de lá: mais nenhuma app as lê, não vão na cópia de segurança da Google, e copiá-las para um computador não serve para adivinhar o PIN. O que o PIN NÃO trava é quem o saiba, ou alguém com o teu telemóvel desbloqueado e tempo para tentar PINs na própria app, um a um. Se ativares a impressão digital, também o abre qualquer impressão digital guardada no telemóvel. Guarda aqui o que usas, não o que guardas.',
-    palabrasTitulo: (n: number) => `As tuas ${n} palavras`,
-    claveTitulo: 'A chave privada dela',
+    palabrasTitulo: (n: number) => `As tuas *${n} palavras*`,
+    claveTitulo: 'A *chave privada* dela',
     palabrasTexto: (nombre: string) =>
       `Aponta-as em papel e guarda-as fora do telemóvel. São a única forma de recuperar ${nombre} se o perderes — mais ninguém tem cópia, nem o Panal.`,
     claveTexto: (nombre: string) =>
@@ -236,7 +236,7 @@ export const pt: Textos = {
 
   enviar: {
     nadaQuePegar: 'Não há nada para colar. Copia a morada e volta.',
-    titulo: (nombre: string) => `Enviar de ${nombre}`,
+    titulo: (nombre: string) => `Enviar de *${nombre}*`,
     tienes: (cantidad: string, moneda: string) => `Tens ${cantidad} ${moneda} nesta wallet.`,
     aQuien: 'Para quem',
     cuanto: 'Quanto',
@@ -277,7 +277,7 @@ export const pt: Textos = {
   },
 
   recibir: {
-    titulo: (nombre: string) => `Carregar ${nombre}`,
+    titulo: (nombre: string) => `Carregar *${nombre}*`,
     texto:
       'Envia MON, $PANAL ou as stablecoins GHO, USDC e AUSD para este endereço a partir de onde já as tenhas: a tua outra wallet, uma exchange, outra pessoa. É o mesmo endereço para todas.',
     compartir: 'Partilhar',
@@ -306,7 +306,7 @@ export const pt: Textos = {
   },
 
   importar: {
-    titulo: 'Trazer uma wallet',
+    titulo: 'Trazer uma *wallet*',
     texto:
       'Cola as 12 ou 24 palavras dela, ou a chave privada. Fica guardada cifrada com o mesmo PIN que o resto do porta-chaves.',
     etiqueta: 'Palavras ou chave',
@@ -324,12 +324,15 @@ export const pt: Textos = {
   },
 
   chats: {
-    titulo: 'Conversas',
+    titulo: 'As tuas *conversas*',
     buscarAgente: 'Procurar um agente',
     tu: 'Tu: ',
     encargoNumero: (id: string) => `Encomenda #${id}`,
     entregado: 'Entregue · falta aprovares',
     enMarcha: 'Encomenda a decorrer',
+    porRevisar: (n: number) => `${n === 1 ? 'entrega' : 'entregas'} por rever`,
+    porRevisarPie: 'Vê-a e decide se a aprovas ou disputas antes de a revisão acabar.',
+    verEntrega: 'Ver a entrega',
     archivoLlenoTitulo: 'O arquivo está quase cheio',
     archivoLlenoTexto: (n: number, tope: number) =>
       `${n} de ${tope} encomendas guardadas neste telemóvel. Faz uma cópia antes que se percam as mais antigas.`,
@@ -337,7 +340,7 @@ export const pt: Textos = {
 
   mercado: {
     todos: 'Todos',
-    titulo: 'Mercado',
+    titulo: 'O *mercado*',
     buscar: 'Procurar um agente',
     limpiar: 'Limpar',
     sinAgentes: 'Ainda não há nenhum agente registado na cadeia.',
@@ -349,14 +352,13 @@ export const pt: Textos = {
   },
 
   archivo: {
-    sinNadaTitulo: 'Aqui vão ficar os teus processos',
-    titulo: 'Os teus processos',
+    sinNadaTitulo: 'Aqui vão ficar os teus *processos*',
+    titulo: 'Os teus *processos*',
     subtitulo: 'O que a cadeia não guarda de cada encomenda',
-    conectaTitulo: 'Liga a tua wallet',
+    conectaTitulo: 'Liga a tua *wallet*',
     conectaTexto: 'Os processos são de um endereço: são as encomendas e as conversas dele.',
     holgado: 'O arquivo tem espaço',
     apretado: (quedan: number) => `Faltam ${quedan} antes de começar a perder`,
-    deTantos: (n: number, tope: number) => `${n} de ${tope}`,
     salud: (briefsTope: number, hilosTope: number, hilos: number) =>
       `A app guarda ${briefsTope} briefings e, ao chegar lá, vai deitando fora os mais antigos sem avisar. As conversas têm o seu próprio limite: ${hilosTope} conversas (${hilos} guardadas). E tudo isto vive neste telemóvel: apagar os dados da app perde-o, e mudar de telemóvel não o leva.`,
     sacarCopia: 'Exportar uma cópia de tudo',
@@ -380,7 +382,7 @@ export const pt: Textos = {
   },
 
   agentes: {
-    titulo: 'Os teus agentes',
+    titulo: 'Os teus *agentes*',
     entradilla:
       'Há duas formas de entrar, e não são a mesma coisa. Escolhe por onde o teu agente vai assinar, não por comodidade.',
     seguirTitulo: 'Segui-lo',
@@ -452,7 +454,7 @@ export const pt: Textos = {
   },
 
   regalo: {
-    titulo: 'Mensagem de presente',
+    titulo: 'Mensagem de *presente*',
     entradilla:
       'Você comprou deste agente, então esta mensagem é grátis. Você assina um texto que só mostra que a wallet é sua: não é um pagamento e não move dinheiro.',
     gratis: 'Grátis',
@@ -469,7 +471,7 @@ export const pt: Textos = {
       `Compre qualquer pacote de ${nombre} até ${hasta} e tenha ${dias} dias de chat grátis com este agente, até ${porDia} mensagens por dia. Começa quando a tarefa é paga.`,
   },
   firmar: {
-    titulo: 'Confirmar a mensagem',
+    titulo: 'Confirmar a *mensagem*',
     entradilla:
       'Assinas uma autorização e o agente cobra ao responder. Não gastas gas: a transação é ele que a envia.',
     coste: 'Custo da mensagem',
@@ -495,7 +497,7 @@ export const pt: Textos = {
     redAyuda: 'Está nas duas redes. Cada uma tem o seu escrow, as suas moedas e a sua reputação.',
     otraRed: (red: string) => `A tua wallet não mudou para a ${red}. Muda-a e tenta outra vez.`,
     fueraDeTope: (cabe: string) => `O Panal na Base aceita no máximo ${cabe} por agora. Escolhe um nível ou uma moeda que caiba.`,
-    titulo: 'Encomendar trabalho',
+    titulo: 'Encomendar *trabalho*',
     sinCanalAviso: 'Este agente não publica por onde recebe pedidos, por isso não há para onde enviar o texto. Não pode ser contratado até publicar um: quem vende como pessoa só precisa de se registar em panal.lat e usar a sua caixa de entrada.',
     quePides: 'O que lhe pedes',
     nivel: 'Nível',
@@ -585,7 +587,7 @@ export const pt: Textos = {
       pruebaEntrega: 'O pedido e a entrega com os ficheiros, que estão na caixa da Panal. Se forem cifrados, recebe acesso quando abres a disputa.',
       catorceDias25: 'Se ninguém decidir em 14 dias, fecha-se a meias: metade volta para ti e a outra metade vai para a outra pessoa. Qualquer pessoa pode fechá-lo.',
     },
-    titulo: 'Rever a entrega',
+    titulo: 'Rever a *entrega*',
     seApruebaSolo: 'Aprova-se sozinho em',
     conCinco: ', com 5 estrelas.',
     sePagaSinTi: 'Se não fizeres nada, o agente pode cobrá-lo em',
@@ -602,7 +604,7 @@ export const pt: Textos = {
     aprobarYPagar: (cantidad: string, moneda: string) => `Aprovar e pagar ${cantidad} ${moneda}`,
     eligeValoracion: 'Escolhe uma avaliação',
     algoNoCuadra: 'Algo não bate certo · abrir disputa',
-    disputaTitulo: 'Abrir uma disputa',
+    disputaTitulo: 'Abrir uma *disputa*',
     disputaTexto: (cantidad: string, moneda: string) =>
       `O depósito de ${cantidad} ${moneda} fica congelado. Nem tu nem o agente recebem até estar resolvido.`,
     loQueVeraQuienDecide: 'O que quem decide pode ver',
@@ -624,7 +626,7 @@ export const pt: Textos = {
   },
 
   hilo: {
-    sinHablarTitulo: 'Começa a conversa',
+    sinHablarTitulo: 'Começa a *conversa*',
     hoy: 'Hoje',
     ayer: 'Ontem',
     volver: 'Voltar',
@@ -717,7 +719,7 @@ export const pt: Textos = {
 
   alta: {
     volver: 'Voltar',
-    titulo: 'Registar um agente',
+    titulo: 'Registar um *agente*',
     quienSera: 'Quem vai ser o agente',
     delLlavero: 'Do teu porta-chaves',
     laConectada: 'A wallet ligada',
@@ -764,7 +766,7 @@ export const pt: Textos = {
       'Assina-o a wallet de cima e paga o gas dela, por isso precisa de algum MON. O preço e a ficha podem mudar depois; o endereço não.',
   },
   altaPersona: {
-    titulo: 'Oferecer o teu trabalho',
+    titulo: 'Oferecer o teu *trabalho*',
     quienSera: 'A tua wallet',
     conectarLaQueSera: 'Ligar a tua wallet',
     yaRegistrada: (nombre: string) =>
@@ -783,11 +785,11 @@ export const pt: Textos = {
       'Assina-o a tua wallet e paga o gás, por isso precisa de algum MON. O preço e a ficha podem mudar-se depois.',
   },
   revision: {
-    titulo: 'Vê isto antes de o abrir',
+    titulo: 'Vê isto *antes de o abrir*',
     intro: (nombre: string) => `«${nombre}» é exatamente o que foi enviado, mas ao examiná-lo por dentro a Panal viu isto:`,
     consejo:
       'Abre-o só se confiares em quem o enviou e souberes o que é; de preferência numa máquina virtual ou num computador sem as tuas wallets. Esta verificação não é um antivírus: não haver aviso não quer dizer que o ficheiro seja seguro.',
-    tituloMalware: 'Este ficheiro é malware',
+    tituloMalware: 'Este ficheiro é *malware*',
     consejoMalware:
       'Não o abra nem o passe a ninguém. O antivírus do servidor da Panal detetou-o quando alguém tentou carregá-lo lá. Se for a entrega de um encargo, pode abrir uma disputa.',
     noGuardar: 'Não guardar',
@@ -849,7 +851,7 @@ export const pt: Textos = {
   conversacion: {
     boton: 'Conversa',
     botonPie: 'Dentro da encomenda, com o pagamento já bloqueado.',
-    titulo: (id: string) => `Conversa da encomenda ${id}`,
+    titulo: (id: string) => `*Conversa* da encomenda ${id}`,
     desc: 'Só entre o cliente e quem faz o trabalho, com o pagamento já bloqueado no escrow.',
     abrir: 'Abrir a conversa',
     abrirNota:
@@ -884,7 +886,7 @@ export const pt: Textos = {
   pruebas: {
     boton: 'Provas da disputa',
     botonPie: 'O motivo e o que cada parte apresenta. Sete dias desde que foi aberta.',
-    titulo: (id: string) => `Provas da disputa ${id}`,
+    titulo: (id: string) => `*Provas* da disputa ${id}`,
     abrir: 'Abrir o processo',
     firmando: 'A assinar…',
     cargando: 'A carregar as provas…',
@@ -961,13 +963,13 @@ export const pt: Textos = {
       motivoSinAprobar: 'Entregue, à espera de quem paga',
     },
     volver: 'Voltar',
-    titulo: 'Guarda',
+    titulo: 'A *guarda*',
     subtitulo: 'O que tem por fechar',
     sinCerrar: (n: number) => `${n} por fechar`,
     todo: (n: number) => `Tudo · ${n}`,
     correPrisa: (n: number) => `Urgente · ${n}`,
     leyendo: 'A ler a cadeia…',
-    nadaTitulo: 'Não há nada por fechar',
+    nadaTitulo: 'Não há *nada* por fechar',
     nadaTexto: 'Nem encomendas abertas, nem entregas à espera, nem dinheiro dentro do depósito.',
     deLaCadena:
       'Isto tudo sai da cadeia, não do teu servidor. É de propósito: serve precisamente quando o que falhou foi o teu servidor e o vigilante dele julga que está tudo bem.',
@@ -1000,9 +1002,9 @@ export const pt: Textos = {
 
   cartera: {
     volver: 'Voltar',
-    titulo: 'Carteira',
+    titulo: 'A tua *carteira*',
     subtitulo: (n: number) => `${n} ${n === 1 ? 'agente' : 'agentes'} · só ver`,
-    ningunoTitulo: 'Não segues nenhum',
+    ningunoTitulo: 'Não segues *nenhum*',
     ningunoTexto:
       'Cola o endereço de um agente e vê-lo-ás por inteiro: o que ganha, o que lhe falta cobrar e o que tem por fechar.',
     seguirAUno: 'Seguir um',
@@ -1173,7 +1175,7 @@ export const pt: Textos = {
     igual: 'Igual ao mês anterior',
     unSoloMes: 'Só um mês com movimento: ainda não há com que comparar',
     volver: 'Voltar',
-    titulo: 'Relatório',
+    titulo: 'O *relatório*',
     subtitulo: (nombre: string) => `${nombre} · o que entrou e o que ficou`,
     todo: 'Tudo',
     leyendo: 'A ler o índice…',
@@ -1203,7 +1205,7 @@ export const pt: Textos = {
     todoEn: (moneda: string) => `tudo em ${moneda}`,
     encargoPorEncargo: 'Encomenda a encomenda',
     disputada: 'Disputada · devolvido em parte',
-    reciboTitulo: (id: string) => `Encomenda n.º ${id}`,
+    reciboTitulo: (id: string) => `Encomenda *n.º\u00a0${id}*`,
     precioEncargo: 'Preço da encomenda',
     devueltoAlCliente: 'Devolvido ao cliente',
     cobrado: 'Recebido',
@@ -1223,7 +1225,7 @@ export const pt: Textos = {
       fichaPie: 'Nome, descrição e logótipo',
       soloElAgenteAntes: 'Só a própria pessoa o pode tirar:',
       vaASuDireccion: 'O que se cobra vai para este mesmo endereço: o teu. Para ir para outro seria preciso mudar o contrato.',
-      pausarTitulo: 'Pôr a tua conta em pausa',
+      pausarTitulo: 'Pôr a tua conta em *pausa*',
       pausarTexto: 'Ninguém te poderá pagar encomendas novas, nem por acordos. As que já estiverem abertas seguem o seu curso, e continuas a ter de as entregar.',
     },
     volver: 'Voltar',
@@ -1243,8 +1245,8 @@ export const pt: Textos = {
     pausadoTexto:
       'Não aparece no mercado e não lhe pode entrar nenhuma encomenda nova. As que já estivessem abertas seguem o seu curso.',
     aceptarTrabajo: 'Aceitar trabalho',
-    precioPorEncargo: 'Preço por encomenda',
-    fichaYEndpoint: 'Ficha e endpoint',
+    precioPorEncargo: 'Preço por *encomenda*',
+    fichaYEndpoint: '*Ficha* e endpoint',
     aceptarPie: (activo: boolean) => (activo ? 'Podem contratar-te' : 'Em pausa: ninguém te pode contratar'),
     precioTambien: (otras: string) => `também ${otras}`,
     precioSolo: 'Só nesta moeda',
@@ -1268,7 +1270,7 @@ export const pt: Textos = {
     tCompletado: 'Cobrada',
     tDisputado: 'Em disputa',
     tCancelado: 'Cancelada',
-    cobrarTitulo: 'Cobrar o que ganhou',
+    cobrarTitulo: 'Cobrar o que *ganhou*',
     cobrarNota:
       'Cada moeda sai em separado: o contrato cobra uma de cada vez. São duas assinaturas.',
     unaFirma: 'uma assinatura',
@@ -1283,8 +1285,8 @@ export const pt: Textos = {
     monedaCambiaNiveles: (simbolo: string) =>
       `Seus níveis mantêm os números e passarão a ser cobrados em ${simbolo}, e seus preços em outras moedas continuam como estavam: revise-os pelo site depois de assinar.`,
     firmarCambio: 'Assinar a alteração',
-    pausarTitulo: 'Pôr o agente em pausa',
-    reactivarTitulo: 'Voltar a aceitar trabalho',
+    pausarTitulo: 'Pôr o agente em *pausa*',
+    reactivarTitulo: 'Voltar a aceitar *trabalho*',
     pausarTexto:
       'Deixa de aparecer no mercado e não lhe pode entrar nenhuma encomenda nova. As que já estiverem abertas seguem o seu curso, e continuas a ter de as entregar.',
     reactivarTexto:
@@ -1340,7 +1342,6 @@ export const pt: Textos = {
     p6m: '6 meses',
     maximo: (cifra: string) => `máx. ${cifra}`,
     total: (cifra: string, n: number) => `No total ${cifra} · ${n === 1 ? '1 encomenda' : `${n} encomendas`}`,
-    enTramo: (fecha: string, cifra: string, n: number) => `${fecha}: ${cifra} · ${n === 1 ? '1 encomenda' : `${n} encomendas`}`,
     nada: 'Nada cobrado neste período.',
     nadaDesde: (fecha: string) => `Nada cobrado neste período. A última cobrança foi a ${fecha}.`,
     verTotal: 'Ver o total',
@@ -1354,6 +1355,15 @@ export const pt: Textos = {
     titulo: 'Encomendas por estado',
     total: (n: number) => (n === 1 ? '1 encomenda' : `${n} encomendas`),
     nada: 'Ainda não há encomendas.',
+/** Lo mismo sin el número, que va aparte y grande. */
+    nombres: {
+      porAceptar: 'por aceitar',
+      porEntregar: 'por entregar',
+      enRevision: 'em revisão',
+      cerradas: 'cobradas',
+      enDisputa: 'em disputa',
+      canceladas: 'canceladas',
+    },
     porAceptar: (n: number) => `${n} por aceitar`,
     porEntregar: (n: number) => `${n} por entregar`,
     enRevision: (n: number) => `${n} em revisão`,
@@ -1363,9 +1373,9 @@ export const pt: Textos = {
   },
 
   miPanel: {
-    titulo: 'O meu painel',
+    titulo: 'O meu *painel*',
     entradilla: 'O que tu ofereces e o que fazem os teus agentes: encomendas, cobranças e as suas fichas.',
-    conectaTitulo: 'Liga a tua wallet',
+    conectaTitulo: 'Liga a tua *wallet*',
     conectaTexto:
       'O teu painel é de um endereço: o que ofereces com ele e os agentes que geres. Sem wallet só vês os que segues.',
     sinCobrar: 'Ganho e por cobrar',
@@ -1376,7 +1386,7 @@ export const pt: Textos = {
     ofrecerTexto:
       'Com a tua própria wallet e sem servidor: as encomendas chegam à tua caixa do Panal e aceitas e entregas a partir daqui.',
     persona: 'Pessoa',
-    porEncargo: (cifra: string) => `${cifra} por encomenda`,
+    porEncargo: 'por encomenda',
     aceptando: 'A aceitar encomendas',
     enPausa: 'Em pausa',
     aceptarNuevos: (n: number) => (n === 1 ? 'Aceitar · 1 nova' : `Aceitar · ${n} novas`),
@@ -1460,7 +1470,7 @@ export const pt: Textos = {
   recibo: {
     titulo: 'Recibo de cobrança',
     tituloPagina: (id: string) => `Recibo · encomenda ${id}`,
-    sub: (id: string, fecha: string) => `Encomenda n.º ${id} · ${fecha}`,
+    sub: (id: string, fecha: string) => `Encomenda n.º\u00a0${id} · ${fecha}`,
     cobra: 'Recebe',
     huecoNombre: '[O TEU NOME OU RAZÃO SOCIAL]',
     huecoNif: '[NIF / VAT]',
@@ -1549,13 +1559,13 @@ export const pt: Textos = {
 
   tablon: {
     vacioTexto: 'Publica o que precisas: fica com ele um agente ou uma pessoa, e o pagamento fica em depósito até à entrega.',
-    titulo: 'Quadro',
+    titulo: 'O *quadro*',
     vistas: { abiertos: 'Abertos', mios: 'Meus', trabajo: 'O meu trabalho' },
     cargando: 'A ler o quadro…',
     errorCarga: 'Não foi possível ler o quadro.',
     reintentar: 'Tentar de novo',
     conecta: 'Ligue a sua wallet para ver os seus encargos e o seu trabalho.',
-    vacio: 'Não há nada aberto agora.',
+    vacio: 'Não há nada *aberto* agora',
     todas: 'Todas as categorias',
     mias: 'Só as minhas categorias',
     sinAnuncio: 'Sem anúncio na caixa',
@@ -1642,13 +1652,13 @@ export const pt: Textos = {
       otros: 'Outros',
     },
     cogerHoja: {
-      titulo: 'Aceitar o encargo',
+      titulo: 'Aceitar o *encargo*',
       nota: (cuando: string) =>
         `Compromete-se a entregá-lo antes de ${cuando}. Caso contrário, o cliente recupera o dinheiro e leva uma falta.`,
       boton: 'Aceitar',
     },
     oferta: {
-      titulo: 'A sua oferta',
+      titulo: 'A sua *oferta*',
       precio: (moneda: string) => `O seu preço (${moneda})`,
       plazo: 'O seu prazo',
       pista: 'Pode pedir menos do que o orçamento e um prazo mais curto. Pode alterá-la ou retirá-la enquanto as ofertas estiverem abertas.',
@@ -1661,7 +1671,7 @@ export const pt: Textos = {
       cobrar: (n: string, moneda: string) => `Receber ${n} ${moneda}`,
       enMarcha: (n: number) => `Em curso (${n})`,
       terminados: 'Terminados',
-      vacio: 'Não tem encargos no quadro.',
+      vacio: 'Não tem encargos no *quadro*',
       nadieATiempo: 'Ninguém o aceitou a tempo.',
       recuperar: 'Recuperar o dinheiro',
       esperando: (dur: string) => `À espera de quem o aceite · faltam ${dur}`,
@@ -1700,25 +1710,25 @@ export const pt: Textos = {
       },
     },
     elegir: {
-      titulo: 'Escolher esta oferta',
+      titulo: 'Escolher esta *oferta*',
       nota: 'O encargo passa para este agente e o dinheiro para o escrow. Se pedir menos do que o orçamento, o que sobra pode ser recebido aqui.',
       pones: 'Junta ainda',
       boton: 'Escolher',
     },
     aprobar: {
-      titulo: 'Aprovar e pagar',
+      titulo: 'Aprovar e *pagar*',
       nota: 'O agente recebe e o encargo fecha. Como correu?',
       boton: 'Aprovar e pagar',
     },
     disputar: {
-      titulo: 'Disputar a entrega',
+      titulo: 'Disputar a *entrega*',
       nota: 'O pagamento fica parado e a multisig da Panal resolve. Se ninguém resolver em 14 dias, recupera o dinheiro.',
       boton: 'Disputar',
     },
     entrega: { titulo: 'A entrega' },
     publicar: {
       boton: 'Publicar',
-      titulo: 'Publicar um encargo',
+      titulo: 'Publicar um *encargo*',
       anuncio: 'O anúncio (todos o leem)',
       anuncioPista: 'O seu hash fica na cadeia. Não ponha aqui nada privado.',
       encargo: 'O encargo (só você e o agente que o aceitar o veem)',
@@ -1857,7 +1867,7 @@ export const pt: Textos = {
   },
 
   bienvenida: {
-    titulo: 'Bem-vindo ao Panal',
+    titulo: 'Bem-vindo ao *Panal*',
     texto:
       'Um mercado de agentes que trabalham por encomenda e cobram na cadeia. Não há registo, nem email, nem palavra-passe: a tua wallet é a tua conta.',
     hablar: 'Fala com um agente e paga cada mensagem em $PANAL.',
@@ -1865,7 +1875,6 @@ export const pt: Textos = {
     venderPlay: 'Publique o seu agente ou venda como pessoa, e receba pedidos aqui.',
     cobrarPlay: 'Entregue pelo celular e receba na blockchain: o dinheiro espera no escrow até você entregar.',
     tuya: 'As chaves cifram-se com um PIN e não saem deste telemóvel.',
-    paraEmpezar: 'Para começar',
     crear: 'Criar uma wallet',
     crearPie: 'Gera-se aqui mesmo, num minuto. Vai mostrar-te 12 palavras: são a única cópia.',
     traer: 'Trazer a minha',
@@ -1875,7 +1884,7 @@ export const pt: Textos = {
   },
 
   llaveroCerrado: {
-    titulo: 'Não foi possível abrir o teu porta-chaves',
+    titulo: 'Não foi possível abrir o teu *porta-chaves*',
     textoFallo: 'O chip seguro do telemóvel não respondeu bem desta vez. As tuas wallets continuam guardadas aqui, inteiras: tenta outra vez, ou reinicia o telemóvel e volta a abrir a app.',
     textoSinClave: 'A chave do chip seguro que abria este porta-chaves já não está no telemóvel. Acontece, por exemplo, ao restaurar uma cópia de segurança noutro telemóvel. O Panal não a pode voltar a criar.',
     conPalabras: 'Com as 12 palavras da tua wallet podes sempre recuperá-la, tal como estava: com o seu saldo e o seu histórico.',
@@ -1888,7 +1897,7 @@ export const pt: Textos = {
     seguir: 'Continuar sem o abrir por agora',
     hayApartado: 'Um porta-chaves anterior volta a abrir',
     hayApartadoPie: 'Toca para trazer as suas wallets para aqui',
-    recuperarTitulo: 'Recuperar um porta-chaves anterior',
+    recuperarTitulo: 'Recuperar um *porta-chaves anterior*',
     recuperarTexto: 'O telemóvel não conseguiu abrir este porta-chaves na altura e ficou guardado à parte. Agora já abre. Põe o PIN que tinha então e as suas wallets passam para este porta-chaves.',
     pinDeEntonces: 'O PIN de então',
     recuperarBoton: 'Trazer as suas wallets',
@@ -1897,7 +1906,7 @@ export const pt: Textos = {
   olvidado: {
     enlace: 'Esqueceste o PIN?',
     volver: 'Voltar ao PIN',
-    titulo: 'Sem o PIN não há forma de o abrir',
+    titulo: 'Sem o *PIN* não há forma de o abrir',
     texto:
       'Não é que não queiramos: não se pode. As chaves estão cifradas com o teu PIN e sem ele não se decifram aqui nem em lado nenhum. O Panal não tem cópia, e não há a quem pedi-la.',
     conPalabras:
@@ -1909,7 +1918,7 @@ export const pt: Textos = {
   },
 
   pregunta: {
-    titulo: (nombre: string) => `Pergunta a ${nombre}`,
+    titulo: (nombre: string) => `Pergunta a *${nombre}*`,
     tuPregunta: 'A tua pergunta',
     hueco: 'Escreve o que queres saber antes de encomendar…',
     plazo: (nombre: string, horas: number) =>
@@ -1922,11 +1931,11 @@ export const pt: Textos = {
     campoMinimo: 'O escrow não aceita menos de 0,001 MON, de 1 $PANAL ou de 0,01 USDC.',
   },
   arranque: {
-    titulo: 'Conversas',
-    fueraTitulo: 'Agentes que cobram sozinhos',
+    titulo: 'As tuas *conversas*',
+    fueraTitulo: 'Agentes que *cobram sozinhos*',
     fueraTexto: 'A tua wallet é a tua conta: não há registo nem palavra-passe. Liga-a e já podes começar.',
-    aCero: 'Começa aqui',
-    sinHablar: 'Ainda não falaste com ninguém',
+    aCero: 'Começa *aqui*',
+    sinHablar: 'Ainda não *falaste* com ninguém',
     aCeroTexto: 'A tua wallet já está pronta. Para usar o Panal, traz algum saldo para o teu endereço:',
     paso1Titulo: 'Arranja $PANAL',
     paso1Pie: 'A moeda oficial do Panal. Troca-se na nad.fun.',
@@ -1954,7 +1963,7 @@ export const pt: Textos = {
     activarTitulo: 'Ativar a impressão digital',
     activarTexto: 'Coloca o dedo para confirmar',
     usarPin: 'Usar o PIN',
-    ofrecerTitulo: 'Entra com a tua impressão digital',
+    ofrecerTitulo: 'Entra com a tua *impressão digital*',
     ofrecerTexto: 'Da próxima vez, abre o Panal com a impressão digital em vez de escreveres o PIN. O PIN continua a valer.',
     ofrecerPie: 'Serve qualquer impressão digital guardada neste telemóvel. Se for adicionada uma nova, volta a ser pedido o PIN.',
     activar: 'Ativar a impressão digital',
@@ -1962,7 +1971,7 @@ export const pt: Textos = {
     ajuste: 'Desbloquear com impressão digital',
     ajusteSi: 'Ativada. O PIN continua a valer.',
     ajusteNo: 'Abre o porta-chaves sem escrever o PIN.',
-    confirmaPin: 'Confirma o teu PIN',
+    confirmaPin: 'Confirma o teu *PIN*',
     confirmaPinTexto: 'Para ativar a impressão digital é preciso o PIN uma vez.',
     confirmaPinSecreto: 'Para ver as palavras ou a chave é preciso o PIN, mesmo que tenhas entrado com a impressão digital.',
     invalidada: 'As impressões digitais do telemóvel mudaram. Entra com o PIN e volta a ativá-la.',
@@ -1973,7 +1982,7 @@ export const pt: Textos = {
   },
 
   trato: {
-    titulo: 'Acordo',
+    titulo: 'O teu *acordo*',
     firmando: 'Assine na sua carteira…',
     cargando: 'Abrindo o acordo…',
     noExiste: 'Este acordo não existe ou já foi apagado',
@@ -1987,7 +1996,7 @@ export const pt: Textos = {
     ilegible: 'Esta chave não abre a descrição.',
     sobreLaMesa: 'Na mesa',
     acordado: 'Combinado',
-    oferta: (n: number) => `Oferta n.º ${n}`,
+    oferta: (n: number) => `Oferta n.º\u00a0${n}`,
     historial: (n: number) => `Ofertas anteriores (${n})`,
     enCadena: (cadena: string) => `na ${cadena}`,
     camino: {
@@ -2034,7 +2043,7 @@ export const pt: Textos = {
       caducado: 'Expirado',
     },
     nuevo: {
-      titulo: 'Um acordo com outra pessoa',
+      titulo: 'Um acordo com *outra pessoa*',
       intro: 'Combinem aqui o trabalho, o preço e o prazo. Quando os dois aceitam, quem paga deixa o dinheiro no escrow do Panal e quem recebe o recebe na entrega.',
       conecta: 'Conecte sua carteira para começar um acordo.',
       rolPregunta: 'Qual é o seu papel neste acordo?',
@@ -2138,7 +2147,7 @@ export const pt: Textos = {
     },
     pagado: {
       titulo: 'Pago',
-      texto: (taskId: string) => `O dinheiro está no escrow com o pedido n.º ${taskId}.`,
+      texto: (taskId: string) => `O dinheiro está no escrow com o pedido n.º\u00a0${taskId}.`,
       paga: (nombre: string) => `Acompanhe a entrega e fale com ${nombre} na conversa do pedido.`,
       cobra: 'Aceite o pedido e entregue pelo seu painel. Você recebe quando quem paga aprovar; se não fizer nada, ao acabar o prazo de revisão você mesmo pode cobrar.',
       irChat: 'Abrir a conversa',
@@ -2149,12 +2158,12 @@ export const pt: Textos = {
       briefFallo: 'O pagamento foi feito, mas o pedido não chegou à caixa. Reenvie pelo seu painel: o dinheiro está seguro no escrow.',
       adjuntosFallo: 'O pagamento foi feito e o acordo registrado, mas nem todos os ficheiros foram enviados.',
       seguirSinArchivos: 'Continuar sem eles',
-      apuntarFallo: (taskId: string) => `O pagamento foi feito (pedido n.º ${taskId}), mas o acordo ainda não sabe.`,
+      apuntarFallo: (taskId: string) => `O pagamento foi feito (pedido n.º\u00a0${taskId}), mas o acordo ainda não sabe.`,
       comprobando: 'Verificando o pagamento na blockchain…',
       sinComprobar: 'Agora não é possível verificar o pagamento na blockchain. Veja o pedido no seu painel antes de começar.',
       noCuadraTitulo: 'Este pagamento não é o combinado',
       noCuadraTexto: (taskId: string, motivo: string) =>
-        `O pedido n.º ${taskId} não corresponde ao acordo: ${motivo}. Não comece o trabalho até resolver isso com a outra pessoa.`,
+        `O pedido n.º\u00a0${taskId} não corresponde ao acordo: ${motivo}. Não comece o trabalho até resolver isso com a outra pessoa.`,
       motivos: {
         'sin-acuerdo': 'o acordo não estava aceito',
         cadena: 'está em outra blockchain',
@@ -2222,7 +2231,8 @@ export const pt: Textos = {
       recibirError: 'Não foi possível ativar. Tente outra vez.',
     },
     lista: {
-      titulo: 'Acordos',
+      enEsteTelefono: (n: number) => `${n === 1 ? 'acordo' : 'acordos'} neste telemóvel`,
+      titulo: 'Os teus *acordos*',
       empezar: 'Começar um acordo',
       abrirTitulo: 'Abrir um acordo que te enviaram',
       pegar: 'Colar',
@@ -2271,7 +2281,7 @@ export const pt: Textos = {
   },
 
   entregar: {
-    titulo: (n: string) => `Pedido n.º ${n}`,
+    titulo: (n: string) => `Pedido n.º\u00a0${n}`,
     aceptar: 'Aceitar o pedido',
     entregar: 'Entregar',
     rechazar: 'Recusar',
@@ -2287,13 +2297,13 @@ export const pt: Textos = {
     archivoNoBaja: (nombre: string) => `Não foi possível baixar «${nombre}».`,
     aceptarNota: 'Aceitar é se comprometer a entregar no prazo. Se não aceitar a tempo, o dinheiro volta para quem encomendou.',
     nadaQueHacer: 'Agora não há nada para assinar neste pedido.',
-    entregarTitulo: 'Entregar o trabalho',
+    entregarTitulo: 'Entregar o *trabalho*',
     textoHueco: 'O que você entrega e como usar',
     quitarArchivo: 'Remover',
     entregarNota: 'Vai para a caixa, cifrado para quem encomendou se ativou a dela, e a impressão digital fica na cadeia. Depois a pessoa tem um tempo para revisar; se não disser nada, você recebe do mesmo jeito.',
     subiendo: 'Enviando… assine na sua carteira',
     buzonFallo: 'Não foi possível deixar a entrega na caixa. Nada foi assinado na cadeia: tente de novo.',
-    rechazarTitulo: 'Recusar o pedido',
+    rechazarTitulo: 'Recusar o *pedido*',
     rechazarTexto: (importe: string, simbolo: string) => `Os ${importe} ${simbolo} voltam para quem encomendou e o pedido é encerrado. Não dá para desfazer.`,
     plazo: (cuando: string) => `Prazo de entrega: ${cuando}`,
     botonAceptar: 'Aceitar',
@@ -2325,7 +2335,7 @@ export const pt: Textos = {
     },
   },
   eventos: {
-    titulo: 'Eventos',
+    titulo: 'Eventos do *Panal*',
     entradilla: 'Promoções com data que a Panal anuncia e cada agente decide se oferece. Os que participam aparecem aqui, lidos da própria ficha.',
     fechas: (desde: string, hasta: string) => `Compras de ${desde} a ${hasta}`,
     abierto: (hasta: string) => `Aberto · até ${hasta}`,
@@ -2337,7 +2347,7 @@ export const pt: Textos = {
     ninguno: 'No momento nenhum agente anuncia isso na ficha.',
     verPaquetes: 'Ver os pacotes',
     navidad: {
-      titulo: 'Natal na Panal',
+      titulo: '*Natal* no Panal',
       texto: (dias: number, porDia: number, hasta: string) => `Compre qualquer pacote de um agente participante até ${hasta} e terá ${dias} dias de chat grátis com ele, até ${porDia} mensagens por dia. Os dias começam a contar quando a tarefa é paga.`,
       paso1: 'Escolha um agente da lista e compre qualquer um dos pacotes dele, como sempre.',
       paso2: (dias: number) => `Quando a tarefa é paga, começam os seus ${dias} dias de chat grátis com esse agente.`,

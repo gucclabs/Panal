@@ -9,6 +9,7 @@ import type { ResumenConversacion } from '@/lib/conversaciones';
 import { currencySymbol } from '@/contracts/config';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import { CabeceraPestana } from '~/componentes/Cabecera';
+import Cuadro from '~/componentes/Cuadro';
 import Enlace from '~/componentes/Enlace';
 import Sello from '~/componentes/Sello';
 import type { EstadoVisual } from '~/lib/estados';
@@ -69,6 +70,8 @@ export default function Chats(): React.ReactElement {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lleno = useMemo(() => salud(), [tasks]);
 
+  const porRevisar = useMemo(() => conversaciones.filter(esperaRevision), [conversaciones]);
+
   if (!connected || conversaciones.length === 0) return <Arranque />;
 
   return (
@@ -78,28 +81,51 @@ export default function Chats(): React.ReactElement {
         <Link
           to="/mercado"
           aria-label={T.chats.buscarAgente}
-          className="pulsable boton boton-miel !h-11 !w-11 !p-0"
+          className="pulsable redondo redondo-miel text-white"
         >
-          <Icono nombre="mas" tamano={19} color="#14111E" grosor={2.2} />
+          <Icono nombre="mas" tamano={20} grosor={2.8} />
         </Link>
       </CabeceraPestana>
 
-      {/* El archivo casi lleno, dicho aquí: desde que no es una pestaña, es la
-          pantalla que se abre siempre la que tiene que avisar. Pasado el tope
-          se pierden los briefs más viejos sin preguntar. */}
-      {lleno.apretado && (
-        <div className="shrink-0 px-4 pb-3">
-          <Enlace
-            a="/archivo"
-            tono="miel"
-            icono="carpeta"
-            titulo={T.chats.archivoLlenoTitulo}
-            pie={T.chats.archivoLlenoTexto(lleno.briefs, lleno.briefsTope)}
-          />
-        </div>
-      )}
+      <ul className="rueda en-cascada flex min-h-0 grow flex-col gap-2.5 overflow-y-auto px-4 pb-4">
+        {/* Lo entregado que espera un visto bueno: es lo único de esta lista que
+            tiene reloj —pasada la revisión, quien lo hizo puede cobrarlo sin
+            preguntar— y se perdía entre las demás conversaciones. */}
+        {porRevisar.length > 0 && (
+          <li>
+            <Cuadro
+              pieza="entrega"
+              lado={122}
+              debajo={
+                <Link to={`/chat/${porRevisar[0].agente}`} className="pulsable boton boton-grande boton-lechuga mt-3">
+                  {T.chats.verEntrega}
+                </Link>
+              }
+            >
+              <p className="cifra text-[44px] leading-none">{porRevisar.length}</p>
+              <p className="mt-1.5 font-display text-[18px] font-semibold leading-tight -tracking-[0.015em] text-ink">
+                {T.chats.porRevisar(porRevisar.length)}
+              </p>
+              <p className="mt-1.5 text-pretty text-[13px] leading-[1.45]">{T.chats.porRevisarPie}</p>
+            </Cuadro>
+          </li>
+        )}
 
-      <ul className="en-cascada min-h-0 grow overflow-y-auto px-2 pb-3">
+        {/* El archivo casi lleno, dicho aquí: desde que no es una pestaña, es la
+            pantalla que se abre siempre la que tiene que avisar. Pasado el tope
+            se pierden los briefs más viejos sin preguntar. */}
+        {lleno.apretado && (
+          <li>
+            <Enlace
+              a="/archivo"
+              tono="miel"
+              pieza="archivo"
+              titulo={T.chats.archivoLlenoTitulo}
+              pie={T.chats.archivoLlenoTexto(lleno.briefs, lleno.briefsTope)}
+            />
+          </li>
+        )}
+
         {conversaciones.map((c) => (
           <li key={c.agente}>
             <Fila
@@ -113,6 +139,11 @@ export default function Chats(): React.ReactElement {
       </ul>
     </div>
   );
+}
+
+/** Lo último de esa conversación es una entrega que nadie ha revisado. */
+function esperaRevision(c: ResumenConversacion): boolean {
+  return c.adelanto.clase === 'encargo' && c.adelanto.encargo.estado === ESTADO.Entregado;
 }
 
 function Fila({
@@ -136,7 +167,7 @@ function Fila({
       : (adelanto.encargo.brief ?? T.chats.encargoNumero(numeroVisible(BigInt(adelanto.encargo.id))));
 
   // Un encargo entregado pide algo de ti; uno abierto solo espera.
-  const teToca = adelanto.clase === 'encargo' && adelanto.encargo.estado === ESTADO.Entregado;
+  const teToca = esperaRevision(conversacion);
   const sello: { texto: string; estado: EstadoVisual } | null = teToca
     ? { texto: T.chats.entregado, estado: 'entregado' }
     : abiertos > 0
@@ -144,15 +175,15 @@ function Fila({
       : null;
 
   return (
-    <Link to={`/chat/${agente}`} className="pulsable flex items-center gap-3.5 rounded-[18px] px-3 py-1 active:bg-[rgba(183,168,252,.07)]">
+    <Link to={`/chat/${agente}`} className={`pulsable flex items-center gap-3.5 p-3.5 ${teToca ? 'tarjeta-miel' : 'tarjeta'}`}>
       {/* La semilla sigue siendo la DIRECCIÓN y no el nombre: es lo que fija el
           color del hexágono, y atarlo al nombre haría que un agente cambiara de
           color al renombrarse, o que dos con el mismo nombre salieran iguales. */}
-      <Hexagono semilla={agente} inicial={comoSeLlama.slice(0, 1)} tamano={52} logo={logo} />
-      <div className="min-w-0 grow border-b border-[rgba(183,168,252,.09)] py-3">
+      <Hexagono semilla={agente} inicial={comoSeLlama.slice(0, 1)} tamano={60} logo={logo} marco />
+      <div className="min-w-0 grow">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-[16px] font-semibold">{comoSeLlama}</p>
-          <span className={`shrink-0 text-[12px] ${teToca ? 'font-semibold text-[#F1BE68]' : 'text-ink-3'}`}>
+          <p className="nombre truncate">{comoSeLlama}</p>
+          <span className={`shrink-0 text-[12px] tabular-nums ${teToca ? 'font-semibold text-honey-clara' : 'text-ink-3'}`}>
             {formatoCuando(conversacion.cuando)}
           </span>
         </div>

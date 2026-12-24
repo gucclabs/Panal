@@ -1,9 +1,9 @@
 import { NavLink } from 'react-router-dom';
 import Icono from '~/componentes/Icono';
 import type { NombreIcono } from '~/componentes/Icono';
-import { HEX } from '~/componentes/Celda';
 import { useTextos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
+import { COLOR } from '~/lib/colores';
 import { vibrar } from '~/lib/tacto';
 
 /**
@@ -35,51 +35,62 @@ const TODAS: { a: string; clave: 'chats' | 'mercado' | 'tablon' | 'tratos' | 'mi
 /** En la versión de Play, sin «Chats»: preguntar a un agente es pagarle. Ver `canal.ts`. */
 const PESTANAS = SIN_PAGOS ? TODAS.filter((p) => p.a !== '/chats') : TODAS;
 
+/** La celda del logo en una caja de 52 × 46. */
+const CELDA = 'M47 23 36.5 41.2h-21L5 23 15.500 4.800h21z';
+
 export default function Pestanas(): React.ReactElement {
   const T = useTextos();
 
   return (
-    <nav className="con-barra-abajo relative flex shrink-0 border-t border-[rgba(183,168,252,.12)] bg-[#13101D] px-1.5 pt-1.5">
-      {PESTANAS.map((p) => (
-        <NavLink
-          onClick={() => vibrar('ligero')}
-          key={p.a}
-          to={p.a}
-          className="pulsable tocable flex flex-1 basis-0 flex-col items-center gap-0.5 py-1"
-        >
-          {({ isActive }) => (
-            <>
-              {/* La pestaña activa es una celda llena, no solo otro color: en una
-                  barra oscura, un tono sobre gris es poca diferencia a la
-                  primera ojeada. En violeta, que es «dónde estás»; la miel se
-                  queda para el botón de cada pantalla. */}
-              <span className="relative flex h-[34px] w-[38px] items-center justify-center">
-                {isActive && (
-                  <svg viewBox="0 0 40 40" className="brotar absolute -inset-[3px] h-[40px] w-[44px]" aria-hidden>
-                    <defs>
-                      <linearGradient id="pestana-puesta" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor="#9B87FF" />
-                        <stop offset="1" stopColor="#5F45E0" />
-                      </linearGradient>
-                    </defs>
-                    <polygon points={HEX} fill="url(#pestana-puesta)" stroke="url(#pestana-puesta)" strokeWidth="2" strokeLinejoin="round" />
-                  </svg>
-                )}
-                <Icono
-                  nombre={p.icono}
-                  tamano={isActive ? 19 : 22}
-                  color={isActive ? '#FFFFFF' : '#A39CBD'}
-                  grosor={isActive ? 2 : 1.7}
-                  className="relative"
-                />
-              </span>
-              <span className={`whitespace-nowrap text-[clamp(10px,2.95vw,11px)] font-semibold ${isActive ? 'text-monad-mist' : 'text-ink-3'}`}>
-                {T.pestanas[p.clave]}
-              </span>
-            </>
-          )}
-        </NavLink>
-      ))}
+    <nav className="pestanas">
+      <div>
+        {PESTANAS.map((p) => (
+          <NavLink
+            onClick={() => vibrar('ligero')}
+            key={p.a}
+            to={p.a}
+            className="pulsable flex h-[62px] flex-1 basis-0 flex-col items-center justify-end pb-[9px]"
+          >
+            {({ isActive }) => (
+              <>
+                {/* La pestaña puesta es la celda del logo, llena de miel, que
+                    asoma por encima de la barra: en una barra oscura, un tono
+                    sobre gris es poca diferencia a la primera ojeada. */}
+                <span className={`relative flex items-center justify-center ${isActive ? 'h-[46px] w-[52px]' : 'h-[30px] w-[40px]'}`}>
+                  {isActive && (
+                    <svg viewBox="0 0 52 46" className="brotar absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+                      <defs>
+                        <linearGradient id="pestana-puesta" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stopColor="#F0B24E" />
+                          <stop offset="0.5" stopColor={COLOR.miel} />
+                          <stop offset="1" stopColor="#CB851C" />
+                        </linearGradient>
+                      </defs>
+                      <g strokeLinejoin="round">
+                        <path d={CELDA} fill="#130F24" stroke="#130F24" strokeWidth="11" />
+                        <path d={CELDA} fill="#8E5708" stroke="#8E5708" strokeWidth="5" transform="translate(0 2.4)" />
+                        <path d={CELDA} fill="url(#pestana-puesta)" stroke="url(#pestana-puesta)" strokeWidth="5" />
+                      </g>
+                    </svg>
+                  )}
+                  <Icono
+                    nombre={p.icono}
+                    tamano={23}
+                    color={isActive ? '#FFFFFF' : COLOR.arena2}
+                    grosor={isActive ? 2.1 : 1.8}
+                    className="relative"
+                  />
+                </span>
+                <span
+                  className={`mt-1 whitespace-nowrap text-[clamp(10px,2.95vw,11.5px)] leading-none ${isActive ? 'font-bold text-honey-clara' : 'font-medium text-ink-3'}`}
+                >
+                  {T.pestanas[p.clave]}
+                </span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }

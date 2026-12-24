@@ -9,6 +9,7 @@
 import { puedeEjecutarCodigo } from '@/lib/archivosQueEjecutan';
 import Icono from '~/componentes/Icono';
 import { useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
 
 export default function AvisoEjecutable({
   nombre,
@@ -22,8 +23,8 @@ export default function AvisoEjecutable({
   const T = useTextos();
   if (!puedeEjecutarCodigo(nombre, mime)) return null;
   return (
-    <p className={`flex items-start gap-1.5 text-[12px] leading-[1.45] text-[#F0A081] ${className}`}>
-      <Icono nombre="info" tamano={13} color="#E0805A" grosor={2.2} className="mt-px shrink-0" />
+    <p className={`flex items-start gap-1.5 text-[12px] leading-[1.45] text-terra-clara ${className}`}>
+      <Icono nombre="info" tamano={13} color={COLOR.terra} grosor={2.2} className="mt-px shrink-0" />
       {T.comun.archivoEjecutable}
     </p>
   );

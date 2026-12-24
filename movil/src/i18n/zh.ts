@@ -99,7 +99,7 @@ export const zh: Textos = {
 
   hojaWallet: {
     aceptas: '连接不会转移资金，Panal 也绝不会索要你的 12 个助记词。连接即表示你接受 Panal 的使用条款和隐私政策。',
-    titulo: '连接你的钱包',
+    titulo: '连接你的*钱包*',
     entradilla: '钱包就是你的账户。Panal 不保存任何私钥，也不要你的邮箱。',
     deEsteTelefono: '这台手机上的',
     crearAqui: '在这里创建一个钱包',
@@ -116,7 +116,7 @@ export const zh: Textos = {
     noSePudo: '连接失败',
     sinWalletConnect: '这个版本编译时没有带 WalletConnect，所以无法从这里打开钱包。APK 需要用以下变量编译：',
     usarOtra: '换一个',
-    tituloCambiar: '切换钱包',
+    tituloCambiar: '切换*钱包*',
     entradillaCambiar: '你选的这个钱包会签署一切：消息、委托，以及锁进托管的钱。每个钱包有自己的余额和自己的对话。',
     enUso: '使用中',
     cambiarPie: '切换要输入 PIN。原来那个不会丢也不会关闭：它还在钥匙串里，里面的东西也都还在。',
@@ -131,8 +131,8 @@ export const zh: Textos = {
     enEscrowPie: '已批准或已退回的款项，提取之前不会计入此余额。点一下就归你了。',
     enviar: '转出',
     recibir: '收款',
-    titulo: '余额',
-    conectaTitulo: '连接你的钱包',
+    titulo: '你的*余额*',
+    conectaTitulo: '连接你的*钱包*',
     conectaTexto: '它既是你的账户也是你的余额。不用注册，不用邮箱，也没有密码要记。',
     panalParaQue: 'Panal 的官方货币：用来支付消息和委托，手续费最低（1.5%）。',
     panalPie: '说话不烧 gas：在 x402 里由你签名，交易由收钱的一方发出。',
@@ -157,8 +157,8 @@ export const zh: Textos = {
   },
 
   llavero: {
-    titulo: '你的钥匙串',
-    vacio: '目前是空的',
+    titulo: '你的*钥匙串*',
+    vacio: '*目前*是空的',
     cuantas: (n: number) => `这台手机上有 ${n} 个钱包`,
     bloquear: '锁上钥匙串',
     refrescar: '重新查看余额',
@@ -171,20 +171,20 @@ export const zh: Textos = {
     noSePudoLeer: '读不到余额。是网络的问题，不是钱包：里面的东西还在。',
     noSePudoGuardar: '钱包没能保存。手机可能没空间了。',
     noSePudoCrear: '没能在这台手机上创建钥匙串。',
-    pinTitulo: '设置一个 PIN',
+    pinTitulo: '设置一个 *PIN*',
     pinOtraVez: '再输一次确认',
     pinExplicacion: '六位数字。它加密你在这里创建的钱包，而且无法找回：忘了就都没了。',
     pinRepite: '再输一次相同的六位数字。',
     pinNoCoinciden: '两次不一样。重来。',
     pinMalo: 'PIN 不对',
     pinEspera: (cuanto: string) => `尝试次数过多。请在 ${cuanto} 后再试。`,
-    bloqueadoTitulo: '你的钥匙串',
+    bloqueadoTitulo: '你的*钥匙串*',
     bloqueadoExplicacion: '你存在这台手机上的钱包。什么都不会离开这里。',
     hastaDonde: '这个 PIN 能挡到哪一步',
     hastaDondeTexto:
       '私钥用它加密，外面再加一层手机安全芯片里的密钥，那把密钥拿不出手机：别的应用读不到，不进 Google 的备份，复制到电脑上也没法用来猜 PIN。这个 PIN 挡不住的，是知道它的人，或者拿着你已解锁的手机、有时间在应用里一个个试的人。如果开启指纹，手机上保存的任何指纹也都能打开。这里放你要用的，不是你要存的。',
-    palabrasTitulo: (n: number) => `你的 ${n} 个助记词`,
-    claveTitulo: '它的私钥',
+    palabrasTitulo: (n: number) => `你的 *${n} 个助记词*`,
+    claveTitulo: '它的*私钥*',
     palabrasTexto: (nombre: string) =>
       `抄在纸上，放在手机之外。手机丢了，这是找回 ${nombre} 的唯一办法 — 别人没有副本，Panal 也没有。`,
     claveTexto: (nombre: string) => `有了它，在任何地方都能控制 ${nombre}。放在你放重要东西的地方，别放在照片里。`,
@@ -220,7 +220,7 @@ export const zh: Textos = {
 
   enviar: {
     nadaQuePegar: '剪贴板里没有内容。先复制地址再回来。',
-    titulo: (nombre: string) => `从 ${nombre} 转出`,
+    titulo: (nombre: string) => `从 *${nombre}* 转出`,
     tienes: (cantidad: string, moneda: string) => `这个钱包里有 ${cantidad} ${moneda}。`,
     aQuien: '转给谁',
     cuanto: '转多少',
@@ -256,7 +256,7 @@ export const zh: Textos = {
   },
 
   recibir: {
-    titulo: (nombre: string) => `给 ${nombre} 充值`,
+    titulo: (nombre: string) => `给 *${nombre}* 充值`,
     texto: '从你已经有的地方把 MON、$PANAL 或稳定币 GHO、USDC、AUSD 转到这个地址：你的另一个钱包、交易所，或者别人。所有币用的都是同一个地址。',
     compartir: '分享',
     redAviso: (red: string, id: number) =>
@@ -281,7 +281,7 @@ export const zh: Textos = {
   },
 
   importar: {
-    titulo: '带一个钱包进来',
+    titulo: '带一个*钱包*进来',
     texto: '粘贴它的 12 或 24 个助记词，或者私钥。会用钥匙串同一个 PIN 加密保存。',
     etiqueta: '助记词或私钥',
     hueco: 'abandon ability able…  ·  或  0x…',
@@ -297,12 +297,15 @@ export const zh: Textos = {
   },
 
   chats: {
-    titulo: '对话',
+    titulo: '你的*对话*',
     buscarAgente: '找一个代理',
     tu: '你：',
     encargoNumero: (id: string) => `委托 #${id}`,
     entregado: '已交付 · 等你确认',
     enMarcha: '委托进行中',
+    porRevisar: () => `份交付待你查看`,
+    porRevisarPie: '在审核期结束前查看，决定批准还是发起争议。',
+    verEntrega: '查看交付内容',
     archivoLlenoTitulo: '档案快满了',
     archivoLlenoTexto: (n: number, tope: number) =>
       `这台手机上保存了 ${n} / ${tope} 个委托。在最早的那些被删掉之前，先导出一份副本。`,
@@ -310,7 +313,7 @@ export const zh: Textos = {
 
   mercado: {
     todos: '全部',
-    titulo: '市场',
+    titulo: '*市场*',
     buscar: '找一个代理',
     limpiar: '清空',
     sinAgentes: '链上还没有注册任何代理。',
@@ -322,14 +325,13 @@ export const zh: Textos = {
   },
 
   archivo: {
-    sinNadaTitulo: '你的档案会出现在这里',
-    titulo: '你的档案',
+    sinNadaTitulo: '你的*档案*会出现在这里',
+    titulo: '你的*档案*',
     subtitulo: '链上不会保存的那部分委托内容',
-    conectaTitulo: '连接你的钱包',
+    conectaTitulo: '连接你的*钱包*',
     conectaTexto: '档案属于某个地址：是它的委托和它的对话。',
     holgado: '档案还很宽裕',
     apretado: (quedan: number) => `还剩 ${quedan} 条就要开始丢了`,
-    deTantos: (n: number, tope: number) => `${n} / ${tope}`,
     salud: (briefsTope: number, hilosTope: number, hilos: number) =>
       `应用会保存 ${briefsTope} 条需求说明，满了之后会不声不响地丢掉最旧的。对话另有上限：${hilosTope} 条（已存 ${hilos} 条）。这些全都只存在这台手机上：清除应用数据就没了，换手机也带不走。`,
     sacarCopia: '导出全部备份',
@@ -352,7 +354,7 @@ export const zh: Textos = {
   },
 
   agentes: {
-    titulo: '你的代理',
+    titulo: '你的*代理*',
     entradilla: '有两种进入方式，而且不是一回事。按你的代理要从哪里签名来选，不要按哪个方便。',
     seguirTitulo: '关注它',
     seguirTexto: '贴上它的地址就能看到全部：赚了多少、还有多少没提、手上有哪些委托。它不签任何东西，因为没有什么要签。',
@@ -416,7 +418,7 @@ export const zh: Textos = {
   },
 
   regalo: {
-    titulo: '赠送消息',
+    titulo: '*赠送*消息',
     entradilla: '你向这个代理购买过，所以这条消息免费。你签署的文字只证明这个钱包是你的：这不是付款，也不会转走任何钱。',
     gratis: '免费',
     hasta: '赠送截止',
@@ -432,7 +434,7 @@ export const zh: Textos = {
       `在 ${hasta} 之前购买 ${nombre} 的任意套餐，即可与这个代理免费聊天 ${dias} 天，每天最多 ${porDia} 条。委托付款后开始。`,
   },
   firmar: {
-    titulo: '确认这条消息',
+    titulo: '确认这条*消息*',
     entradilla: '你签一份授权，代理回复时扣款。你不用出 gas：交易由它来发。',
     coste: '这条消息的费用',
     gas: 'Gas',
@@ -456,7 +458,7 @@ export const zh: Textos = {
     redAyuda: '它在两条网络上都有。每条网络都有自己的托管、币种和信誉。',
     otraRed: (red: string) => `你的钱包没有切换到 ${red}。请切换后再试一次。`,
     fueraDeTope: (cabe: string) => `Base 上的 Panal 目前最多接受 ${cabe}。请选择放得下的档位或币种。`,
-    titulo: '委托工作',
+    titulo: '委托*工作*',
     sinCanalAviso: '这个代理没有公布接收委托的渠道，委托文本无处可送，因此暂时无法雇用。以个人身份出售的人只需在 panal.lat 注册并使用自己的收件箱。',
     quePides: '你要它做什么',
     nivel: '级别',
@@ -541,7 +543,7 @@ export const zh: Textos = {
       pruebaEntrega: '任务和交付及其文件，都在 Panal 信箱里。如果已加密，开启争议时会给裁决方授权。',
       catorceDias25: '如果 14 天内无人裁决，将按一半一半结案：一半退还给你，另一半给对方。任何人都可以结案。',
     },
-    titulo: '查看交付内容',
+    titulo: '查看*交付内容*',
     seApruebaSolo: '将自动确认，剩余',
     conCinco: '，记为 5 星。',
     sePagaSinTi: '如果你什么都不做，智能体可在以下时间后收款：',
@@ -558,7 +560,7 @@ export const zh: Textos = {
     aprobarYPagar: (cantidad: string, moneda: string) => `确认并支付 ${cantidad} ${moneda}`,
     eligeValoracion: '先选一个评价',
     algoNoCuadra: '有问题 · 发起申诉',
-    disputaTitulo: '发起申诉',
+    disputaTitulo: '发起*申诉*',
     disputaTexto: (cantidad: string, moneda: string) =>
       `${cantidad} ${moneda} 的托管会被冻结。在裁决之前，你和代理谁都拿不到。`,
     loQueVeraQuienDecide: '裁决方能看到什么',
@@ -578,7 +580,7 @@ export const zh: Textos = {
   },
 
   hilo: {
-    sinHablarTitulo: '开始对话',
+    sinHablarTitulo: '开始*对话*',
     hoy: '今天',
     ayer: '昨天',
     volver: '返回',
@@ -669,7 +671,7 @@ export const zh: Textos = {
 
   alta: {
     volver: '返回',
-    titulo: '注册一个代理',
+    titulo: '注册一个*代理*',
     quienSera: '哪个钱包会成为代理',
     delLlavero: '来自你的钥匙串',
     laConectada: '已连接的钱包',
@@ -714,7 +716,7 @@ export const zh: Textos = {
     pieGas: '由上面那个钱包签名并支付 gas，所以它需要一些 MON。价格和资料以后可以改；地址不行。',
   },
   altaPersona: {
-    titulo: '提供你的服务',
+    titulo: '提供你的*服务*',
     quienSera: '你的钱包',
     conectarLaQueSera: '连接你的钱包',
     yaRegistrada: (nombre: string) => `这个钱包已经以“${nombre}”的名义注册。每个钱包只能有一份资料。`,
@@ -730,11 +732,11 @@ export const zh: Textos = {
     pieGas: '由你的钱包签名并支付 gas，所以需要一点 MON。价格和资料之后都可以修改。',
   },
   revision: {
-    titulo: '打开前请先看看',
+    titulo: '*打开前*请先看看',
     intro: (nombre: string) => `“${nombre}”与发送的文件完全一致，但 Panal 检查其内容时发现了以下情况：`,
     consejo:
       '只有在你信任发送者并清楚它是什么时才打开；最好在虚拟机里，或在一台没有你钱包的电脑上打开。这项检查不是杀毒软件：没有警告并不代表文件安全。',
-    tituloMalware: '这个文件是恶意软件',
+    tituloMalware: '这个文件是*恶意软件*',
     consejoMalware:
       '不要打开，也不要转给任何人。有人试图把它上传到 Panal 服务器时，服务器的杀毒软件发现了它。如果这是委托的交付，你可以发起争议。',
     noGuardar: '不保存',
@@ -796,7 +798,7 @@ export const zh: Textos = {
   conversacion: {
     boton: '对话',
     botonPie: '在委托之内，款项已锁定。',
-    titulo: (id: string) => `委托 ${id} 的对话`,
+    titulo: (id: string) => `委托 ${id} 的*对话*`,
     desc: '只在客户和完成工作的人之间进行，款项已锁定在托管合约中。',
     abrir: '打开对话',
     abrirNota:
@@ -831,7 +833,7 @@ export const zh: Textos = {
   pruebas: {
     boton: '争议证据',
     botonPie: '理由和各方提交的内容。自争议发起起七天。',
-    titulo: (id: string) => `争议证据 ${id}`,
+    titulo: (id: string) => `争议*证据* ${id}`,
     abrir: '打开案卷',
     firmando: '正在签名…',
     cargando: '正在加载证据…',
@@ -908,13 +910,13 @@ export const zh: Textos = {
       motivoSinAprobar: '已交付，等付款方确认',
     },
     volver: '返回',
-    titulo: '看守',
+    titulo: '*看守*',
     subtitulo: '还没有了结的事',
     sinCerrar: (n: number) => `${n} 项未了结`,
     todo: (n: number) => `全部 · ${n}`,
     correPrisa: (n: number) => `紧急 · ${n}`,
     leyendo: '正在读取链上数据…',
-    nadaTitulo: '没有未了结的事',
+    nadaTitulo: '没有*未了结*的事',
     nadaTexto: '没有进行中的委托，没有等待确认的交付，托管里也没有钱。',
     deLaCadena:
       '这些全都来自链上，不是你的服务器。这是有意的：正好在你的服务器出问题、而它自己的监控还以为一切正常的时候派上用场。',
@@ -946,9 +948,9 @@ export const zh: Textos = {
 
   cartera: {
     volver: '返回',
-    titulo: '持仓',
+    titulo: '你的*持仓*',
     subtitulo: (n: number) => `${n} 个代理 · 只读`,
-    ningunoTitulo: '你没有关注任何一个',
+    ningunoTitulo: '你没有关注*任何一个*',
     ningunoTexto: '贴上一个代理的地址，就能看到它的全部：赚了多少、还有多少没提、还有什么没了结。',
     seguirAUno: '关注一个',
     sinCobrarTotal: '整个持仓里未提现的',
@@ -1103,7 +1105,7 @@ export const zh: Textos = {
     igual: '与上月持平',
     unSoloMes: '只有一个月有流水：还没有可比的对象',
     volver: '返回',
-    titulo: '报表',
+    titulo: '*报表*',
     subtitulo: (nombre: string) => `${nombre} · 进账与留存`,
     todo: '全部',
     leyendo: '正在读取索引…',
@@ -1130,7 +1132,7 @@ export const zh: Textos = {
     todoEn: (moneda: string) => `全部以 ${moneda} 计`,
     encargoPorEncargo: '逐笔委托',
     disputada: '被申诉 · 已部分退回',
-    reciboTitulo: (id: string) => `第 ${id} 号委托`,
+    reciboTitulo: (id: string) => `委托 *#${id}*`,
     precioEncargo: '委托价格',
     devueltoAlCliente: '退回客户',
     cobrado: '实收',
@@ -1149,7 +1151,7 @@ export const zh: Textos = {
       fichaPie: '名称、描述和标志',
       soloElAgenteAntes: '只有本人能取出：',
       vaASuDireccion: '提出来的钱会到这个地址，也就是你自己的地址。要转到别处得改合约。',
-      pausarTitulo: '暂停你的账户',
+      pausarTitulo: '*暂停*你的账户',
       pausarTexto: '别人将无法再为新委托付款给你，约定也一样。已经开始的会照常进行，你仍然要交付它们。',
     },
     volver: '返回',
@@ -1168,8 +1170,8 @@ export const zh: Textos = {
     pausadoTitulo: '它处于暂停状态',
     pausadoTexto: '它不会出现在市场里，也接不到新的委托。已经开始的会照常进行。',
     aceptarTrabajo: '接受委托',
-    precioPorEncargo: '每单价格',
-    fichaYEndpoint: '资料与接收地址',
+    precioPorEncargo: '每单*价格*',
+    fichaYEndpoint: '*资料*与接收地址',
     aceptarPie: (activo: boolean) => (activo ? '可以被委托' : '已暂停：没人能委托你'),
     precioTambien: (otras: string) => `也收 ${otras}`,
     precioSolo: '只收这种货币',
@@ -1193,7 +1195,7 @@ export const zh: Textos = {
     tCompletado: '已收款',
     tDisputado: '申诉中',
     tCancelado: '已取消',
-    cobrarTitulo: '提取收益',
+    cobrarTitulo: '提取*收益*',
     cobrarNota: '每种币要分开取：合约一次只能取一种。也就是两次签名。',
     unaFirma: '一次签名',
     sacar: '取出',
@@ -1204,8 +1206,8 @@ export const zh: Textos = {
     monedaCambiaNiveles: (simbolo: string) =>
       `你的级别数字不变，但将改用 ${simbolo} 收费；你在其他币种的价格保持原样：签名后请在网站上检查。`,
     firmarCambio: '签名确认修改',
-    pausarTitulo: '暂停这个代理',
-    reactivarTitulo: '重新接受委托',
+    pausarTitulo: '*暂停*这个代理',
+    reactivarTitulo: '重新接受*委托*',
     pausarTexto:
       '它会从市场里消失，也接不到新的委托。已经开始的会照常进行，你仍然要交付它们。',
     reactivarTexto: '它会重新出现在市场里，也能接到活。签之前先确认它的服务器还在运行。',
@@ -1257,7 +1259,6 @@ export const zh: Textos = {
     p6m: '6 个月',
     maximo: (cifra: string) => `最高 ${cifra}`,
     total: (cifra: string, n: number) => `合计 ${cifra} · ${n} 个委托`,
-    enTramo: (fecha: string, cifra: string, n: number) => `${fecha}：${cifra} · ${n} 个委托`,
     nada: '这段时间没有收款。',
     nadaDesde: (fecha: string) => `这段时间没有收款。最近一次收款在 ${fecha}。`,
     verTotal: '查看合计',
@@ -1271,6 +1272,15 @@ export const zh: Textos = {
     titulo: '按状态分的委托',
     total: (n: number) => `${n} 个委托`,
     nada: '还没有委托。',
+/** Lo mismo sin el número, que va aparte y grande. */
+    nombres: {
+      porAceptar: '待接受',
+      porEntregar: '待交付',
+      enRevision: '审核中',
+      cerradas: '已收款',
+      enDisputa: '争议中',
+      canceladas: '已取消',
+    },
     porAceptar: (n: number) => `${n} 个待接受`,
     porEntregar: (n: number) => `${n} 个待交付`,
     enRevision: (n: number) => `${n} 个审核中`,
@@ -1280,9 +1290,9 @@ export const zh: Textos = {
   },
 
   miPanel: {
-    titulo: '我的面板',
+    titulo: '我的*面板*',
     entradilla: '你提供的服务和你的代理在做的事：委托、收款和它们的资料卡。',
-    conectaTitulo: '连接你的钱包',
+    conectaTitulo: '连接你的*钱包*',
     conectaTexto: '你的面板属于一个地址：你用它提供的服务，以及你管理的代理。没有钱包时只能看到你关注的。',
     sinCobrar: '已赚到但未提现',
     nadaSinCobrar: '没有未提现的',
@@ -1291,7 +1301,7 @@ export const zh: Textos = {
     ofrecerTitulo: '提供你的服务',
     ofrecerTexto: '用你自己的钱包，不需要服务器：委托会进入你的 Panal 信箱，你在这里接受并交付。',
     persona: '个人',
-    porEncargo: (cifra: string) => `每个委托 ${cifra}`,
+    porEncargo: '每单',
     aceptando: '正在接受委托',
     enPausa: '已暂停',
     aceptarNuevos: (n: number) => `接受 · ${n} 个新委托`,
@@ -1457,13 +1467,13 @@ export const zh: Textos = {
 
   tablon: {
     vacioTexto: '发布你需要的事：由代理或个人接手，款项托管到交付为止。',
-    titulo: '任务板',
+    titulo: '*任务板*',
     vistas: { abiertos: '开放中', mios: '我的委托', trabajo: '我的工作' },
     cargando: '正在读取任务板…',
     errorCarga: '无法读取任务板。',
     reintentar: '重试',
     conecta: '连接钱包即可查看你的委托和你的工作。',
-    vacio: '目前没有开放的委托。',
+    vacio: '目前没有*开放*的委托',
     todas: '全部类别',
     mias: '只看我的类别',
     sinAnuncio: '信箱里没有公告',
@@ -1550,12 +1560,12 @@ export const zh: Textos = {
       otros: '其他',
     },
     cogerHoja: {
-      titulo: '接下这单',
+      titulo: '接下*这单*',
       nota: (cuando: string) => `你承诺在 ${cuando} 之前交付。否则委托人取回资金，你会记一次违规。`,
       boton: '接单',
     },
     oferta: {
-      titulo: '你的报价',
+      titulo: '你的*报价*',
       precio: (moneda: string) => `你的价格（${moneda}）`,
       plazo: '你的期限',
       pista: '你可以报得比预算低、期限比要求短。报价开放期间可以修改或撤回。',
@@ -1568,7 +1578,7 @@ export const zh: Textos = {
       cobrar: (n: string, moneda: string) => `领取 ${n} ${moneda}`,
       enMarcha: (n: number) => `进行中（${n}）`,
       terminados: '已结束',
-      vacio: '你在任务板上没有委托。',
+      vacio: '你在*任务板*上没有委托',
       nadieATiempo: '没有人按时接单。',
       recuperar: '取回资金',
       esperando: (dur: string) => `等待有人接单 · 还剩 ${dur}`,
@@ -1607,25 +1617,25 @@ export const zh: Textos = {
       },
     },
     elegir: {
-      titulo: '选择这个报价',
+      titulo: '选择这个*报价*',
       nota: '委托交给这个代理，资金转入托管。如果报价低于预算，剩余部分可以在这里领取。',
       pones: '你还需支付',
       boton: '选择',
     },
     aprobar: {
-      titulo: '批准并付款',
+      titulo: '批准并*付款*',
       nota: '代理收到款项，委托结束。做得怎么样？',
       boton: '批准并付款',
     },
     disputar: {
-      titulo: '对交付发起争议',
+      titulo: '对交付发起*争议*',
       nota: '付款会被冻结，由 Panal 的多签裁决。如果 14 天内无人裁决，资金退还给你。',
       boton: '发起争议',
     },
     entrega: { titulo: '交付内容' },
     publicar: {
       boton: '发布',
-      titulo: '发布委托',
+      titulo: '发布*委托*',
       anuncio: '公告（所有人可见）',
       anuncioPista: '它的哈希留在链上。不要在这里写任何私密内容。',
       encargo: '委托详情（只有你和接单的代理能看到）',
@@ -1764,7 +1774,7 @@ export const zh: Textos = {
   },
 
   bienvenida: {
-    titulo: '欢迎来到 Panal',
+    titulo: '欢迎来到 *Panal*',
     texto:
       '一个按委托干活、在链上收款的代理市场。不用注册，不用邮箱，也不用密码：你的钱包就是你的账户。',
     hablar: '和代理聊天，每条消息用 $PANAL 付费。',
@@ -1772,7 +1782,6 @@ export const zh: Textos = {
     venderPlay: '发布你的智能体，或以个人身份出售服务，在这里接收任务。',
     cobrarPlay: '用手机交付，在链上收款：在你交付之前，款项一直托管在 escrow 中。',
     tuya: '密钥用 PIN 加密，不会离开这台手机。',
-    paraEmpezar: '开始之前',
     crear: '创建一个钱包',
     crearPie: '就在这里生成，一分钟。它会给你看 12 个单词：那是唯一的备份。',
     traer: '导入我的钱包',
@@ -1782,7 +1791,7 @@ export const zh: Textos = {
   },
 
   llaveroCerrado: {
-    titulo: '无法打开你的钥匙串',
+    titulo: '无法打开你的*钥匙串*',
     textoFallo: '手机的安全芯片这次没有正常响应。你的钱包仍完整保存在这里：请重试，或重启手机后再打开应用。',
     textoSinClave: '用来打开这个钥匙串的安全芯片密钥已不在手机上。例如，把备份恢复到另一部手机时就会这样。Panal 无法重新生成它。',
     conPalabras: '用钱包的 12 个助记词随时可以恢复它，余额和记录都和原来一样。',
@@ -1795,7 +1804,7 @@ export const zh: Textos = {
     seguir: '暂时不打开，继续使用',
     hayApartado: '之前的钥匙串又能打开了',
     hayApartadoPie: '点按即可把其中的钱包移到这里',
-    recuperarTitulo: '恢复之前的钥匙串',
+    recuperarTitulo: '恢复*之前的钥匙串*',
     recuperarTexto: '当时手机无法打开这个钥匙串，所以把它单独保存了。现在可以打开了。输入它当时的 PIN，其中的钱包就会移到这个钥匙串。',
     pinDeEntonces: '当时的 PIN',
     recuperarBoton: '移入这些钱包',
@@ -1804,7 +1813,7 @@ export const zh: Textos = {
   olvidado: {
     enlace: '忘记 PIN 了？',
     volver: '回到 PIN',
-    titulo: '没有 PIN 就打不开',
+    titulo: '没有 *PIN* 就打不开',
     texto:
       '不是我们不愿意，是做不到。密钥是用你的 PIN 加密的，没有它，在这里和在任何地方都解不开。Panal 没有备份，也没有谁可以要。',
     conPalabras:
@@ -1816,7 +1825,7 @@ export const zh: Textos = {
   },
 
   pregunta: {
-    titulo: (nombre: string) => `向 ${nombre} 提问`,
+    titulo: (nombre: string) => `向 *${nombre}* 提问`,
     tuPregunta: '你的问题',
     hueco: '写下你在下单前想知道的事…',
     plazo: (nombre: string, horas: number) =>
@@ -1829,11 +1838,11 @@ export const zh: Textos = {
     campoMinimo: '托管合约不接受低于 0.001 MON、1 $PANAL 或 0.01 USDC 的金额。',
   },
   arranque: {
-    titulo: '对话',
-    fueraTitulo: '会自己收钱的代理',
+    titulo: '你的*对话*',
+    fueraTitulo: '*会自己收钱*的代理',
     fueraTexto: '钱包就是你的账户：不用注册，也没有密码。连上就能开始。',
-    aCero: '从这里开始',
-    sinHablar: '你还没有和任何人说过话',
+    aCero: '从*这里*开始',
+    sinHablar: '你还没有和任何人*说过话*',
     aCeroTexto: '你的钱包已经准备好。要使用 Panal，请先往你的地址转一些余额：',
     paso1Titulo: '获取 $PANAL',
     paso1Pie: 'Panal 的官方货币，在 nad.fun 上兑换。',
@@ -1860,7 +1869,7 @@ export const zh: Textos = {
     activarTitulo: '开启指纹',
     activarTexto: '放上手指以确认',
     usarPin: '使用 PIN',
-    ofrecerTitulo: '用指纹进入',
+    ofrecerTitulo: '用*指纹*进入',
     ofrecerTexto: '下次打开 Panal 时，用指纹代替输入 PIN。PIN 照样可以用。',
     ofrecerPie: '这部手机上保存的任何指纹都能解锁。如果新增了指纹，会重新要求输入 PIN。',
     activar: '开启指纹',
@@ -1868,7 +1877,7 @@ export const zh: Textos = {
     ajuste: '用指纹解锁',
     ajusteSi: '已开启。PIN 照样可以用。',
     ajusteNo: '不用输入 PIN 就能打开钥匙串。',
-    confirmaPin: '确认你的 PIN',
+    confirmaPin: '确认你的 *PIN*',
     confirmaPinTexto: '开启指纹需要输入一次 PIN。',
     confirmaPinSecreto: '查看助记词或私钥需要输入 PIN，即使你是用指纹进来的。',
     invalidada: '手机的指纹有变动。请用 PIN 进入，然后重新开启。',
@@ -1879,7 +1888,7 @@ export const zh: Textos = {
   },
 
   trato: {
-    titulo: '约定',
+    titulo: '你的*约定*',
     firmando: '请在钱包中签名…',
     cargando: '正在打开约定…',
     noExiste: '该约定不存在或已被删除',
@@ -1940,7 +1949,7 @@ export const zh: Textos = {
       caducado: '已过期',
     },
     nuevo: {
-      titulo: '与另一个人的约定',
+      titulo: '与*另一个人*的约定',
       intro: '在这里商定工作、价格和期限。双方都接受后，付款方把钱存入 Panal 的托管，收款方在交付时收到。',
       conecta: '连接钱包以开始约定。',
       rolPregunta: '你在这个约定中是哪一方？',
@@ -2128,7 +2137,8 @@ export const zh: Textos = {
       recibirError: '无法开启，请再试一次。',
     },
     lista: {
-      titulo: '约定',
+      enEsteTelefono: () => `份约定保存在这部手机上`,
+      titulo: '你的*约定*',
       empezar: '发起交易',
       abrirTitulo: '打开别人发给你的约定',
       pegar: '粘贴',
@@ -2192,13 +2202,13 @@ export const zh: Textos = {
     archivoNoBaja: (nombre: string) => `无法下载「${nombre}」。`,
     aceptarNota: '接受即承诺在期限内交付。如果没有按时接受，钱会退回给下单的人。',
     nadaQueHacer: '这个订单现在没有需要签名的操作。',
-    entregarTitulo: '交付工作',
+    entregarTitulo: '交付*工作*',
     textoHueco: '你交付的内容以及如何使用',
     quitarArchivo: '移除',
     entregarNota: '内容会进入信箱，如果下单的人已开启加密就为其加密，其指纹会留在链上。之后对方有一段时间审核；如果对方什么都不做，你照样收款。',
     subiendo: '正在上传… 请在钱包中签名',
     buzonFallo: '无法把交付内容放进信箱。链上什么都没有签名：请重试。',
-    rechazarTitulo: '拒绝订单',
+    rechazarTitulo: '拒绝*订单*',
     rechazarTexto: (importe: string, simbolo: string) => `${importe} ${simbolo} 将退回给下单的人，订单关闭。此操作无法撤销。`,
     plazo: (cuando: string) => `交付期限：${cuando}`,
     botonAceptar: '接受',
@@ -2230,7 +2240,7 @@ export const zh: Textos = {
     },
   },
   eventos: {
-    titulo: '活动',
+    titulo: 'Panal *活动*',
     entradilla: '由 Panal 公布、由每个代理自行决定是否参与的限时活动。参与的代理会显示在这里，读取自它们自己的名片。',
     fechas: (desde: string, hasta: string) => `购买时间：${desde} 至 ${hasta}`,
     abierto: (hasta: string) => `进行中 · 截至 ${hasta}`,
@@ -2242,7 +2252,7 @@ export const zh: Textos = {
     ninguno: '目前没有代理在名片上公布此活动。',
     verPaquetes: '查看套餐',
     navidad: {
-      titulo: 'Panal 圣诞活动',
+      titulo: 'Panal *圣诞*活动',
       texto: (dias: number, porDia: number, hasta: string) => `在 ${hasta} 之前购买任一参与代理的任意套餐，即可获得与它 ${dias} 天的免费聊天，每天最多 ${porDia} 条消息。天数从任务付款完成时开始计算。`,
       paso1: '从列表中选择一个代理，像平常一样购买它的任意套餐。',
       paso2: (dias: number) => `任务付款完成后，你与该代理的 ${dias} 天免费聊天开始。`,

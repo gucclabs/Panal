@@ -20,7 +20,6 @@
  * PRIVACIDAD: la propuesta vive en la cadena (`proposals`) y la ve cualquiera,
  * como el importe. Aquí no se manda nada a ningún otro sitio.
  */
-import Celda from '~/componentes/Celda';
 import { useState } from 'react';
 import { useReadContract } from 'wagmi';
 import type { Address } from 'viem';
@@ -34,6 +33,10 @@ import { fecha } from '~/componentes/tablon/util';
 import { permitirSoltar } from '~/lib/signingPolicy';
 import type { useFirmaTablon } from '~/lib/usarFirmaTablon';
 import { useTextos } from '~/i18n/idiomas';
+import { COLOR } from '~/lib/colores';
+import Icono from '~/componentes/Icono';
+import Recado from '~/componentes/Recado';
+import Reparto from '~/componentes/Reparto';
 
 type Firma = ReturnType<typeof useFirmaTablon>;
 
@@ -165,43 +168,56 @@ export default function PactoYPlazo({
   return (
     <div className="flex shrink-0 flex-col gap-2.5">
       {puedePactar && enPie && !enPie.mia && !firmada && (
-        <div className="tarjeta-miel p-4">
-          <div className="flex items-start gap-3">
-            <Celda icono="apreton" color="#E9A53A" llena />
-            <p className="min-w-0 grow text-[14px] font-medium leading-[1.5]">{P.deLaOtra(enPie.bps / 100)}</p>
-          </div>
-          <Reparto pct={enPie.bps / 100} />
-          <div className="mt-3.5">
-            <Accion tono="miel" onClick={() => aceptar(enPie.bps)} disabled={bloqueado}>
-              {ocupado === clave('aceptar') ? T.accion.firmando : P.aceptar(enPie.bps / 100)}
-            </Accion>
-          </div>
-        </div>
+        <Recado
+          pieza="trato"
+          tono="miel"
+          titulo={P.deLaOtra(enPie.bps / 100)}
+          acciones={
+            <>
+              <Reparto pct={enPie.bps / 100} />
+              <button type="button" onClick={() => aceptar(enPie.bps)} disabled={bloqueado} className="pulsable boton boton-grande boton-miel">
+                {ocupado === clave('aceptar') ? T.accion.firmando : P.aceptar(enPie.bps / 100)}
+              </button>
+            </>
+          }
+        />
       )}
       {puedePactar && enPie && enPie.mia && (
-        <div className="tarjeta p-4">
-          <p className="text-[13.5px] leading-[1.5] text-ink-2">{P.mia(enPie.bps / 100)}</p>
-          <Reparto pct={enPie.bps / 100} />
-        </div>
+        <Recado pieza="trato" titulo={P.mia(enPie.bps / 100)} acciones={<Reparto pct={enPie.bps / 100} />} />
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5">
         {puedePactar && (
-          <Accion onClick={() => setAbierto(abierto === 'pactar' ? null : 'pactar')} disabled={bloqueado}>
+          <button
+            type="button"
+            onClick={() => setAbierto(abierto === 'pactar' ? null : 'pactar')}
+            disabled={bloqueado}
+            aria-expanded={abierto === 'pactar'}
+            className="pulsable boton boton-linea grow whitespace-nowrap !px-3 !text-[13.5px]"
+          >
+            <Icono nombre="apreton" tamano={19} color={COLOR.mielClara} grosor={2.1} />
             {P.pactar}
-          </Accion>
+          </button>
         )}
         {puedeAmpliar && (
-          <Accion onClick={() => setAbierto(abierto === 'ampliar' ? null : 'ampliar')} disabled={bloqueado}>
+          <button
+            type="button"
+            onClick={() => setAbierto(abierto === 'ampliar' ? null : 'ampliar')}
+            disabled={bloqueado}
+            aria-expanded={abierto === 'ampliar'}
+            className="pulsable boton boton-linea grow whitespace-nowrap !px-3 !text-[13.5px]"
+          >
+            <Icono nombre="reloj" tamano={19} color={COLOR.mielClara} grosor={2.1} />
             {P.ampliar}
-          </Accion>
+          </button>
         )}
       </div>
 
       {abierto === 'pactar' && puedePactar && (
         <div className="tarjeta aparecer p-4">
-          <p className="text-[13px] leading-[1.55] text-ink-2">{P.pactarPie}</p>
-          <label className="mt-4 flex flex-col gap-2 text-[15px] font-semibold">
+          <p className="text-[13.5px] leading-[1.55] text-ink-2">{P.pactarPie}</p>
+          <Reparto pct={pct} className="mt-4" />
+          <label className="mt-3 flex flex-col gap-2 text-[15.5px] font-semibold">
             {P.paraQuienTrabaja(pct)}
             <input
               type="range"
@@ -214,7 +230,6 @@ export default function PactoYPlazo({
             />
             <span className="text-[12.5px] font-normal text-ink-3">{P.vuelve(100 - pct)}</span>
           </label>
-          <Reparto pct={pct} />
           <div className="mt-3 flex flex-wrap gap-2">
             <Accion tono="miel" onClick={proponer} disabled={bloqueado}>
               {ocupado === clave('pactar') ? T.accion.firmando : P.firmarPropuesta}
@@ -226,7 +241,7 @@ export default function PactoYPlazo({
 
       {abierto === 'ampliar' && puedeAmpliar && plazo && (
         <div className="tarjeta aparecer p-4">
-          <p className="text-[13px] leading-[1.55] text-ink-2">{P.ampliarPie}</p>
+          <p className="text-[13.5px] leading-[1.55] text-ink-2">{P.ampliarPie}</p>
           <label className="mt-4 flex flex-col gap-2 text-[15px] font-semibold">
             {P.dias(diasElegidos)}
             {/* Hasta 60 días por firma: un deslizador de un año no se atina con
@@ -259,16 +274,6 @@ export default function PactoYPlazo({
           {firma.resultado.texto}
         </p>
       )}
-    </div>
-  );
-}
-
-/** El reparto dibujado: lo que se queda quien trabaja y lo que vuelve. */
-function Reparto({ pct }: { pct: number }): React.ReactElement {
-  return (
-    <div aria-hidden className="mt-3.5 flex h-2.5 gap-1">
-      <span className="rounded-full bg-gradient-to-r from-[#6A4FF0] to-[#A894FF] transition-[flex-grow] duration-200" style={{ flexGrow: pct, flexBasis: 0 }} />
-      <span className="rounded-full bg-[rgba(183,168,252,.18)] transition-[flex-grow] duration-200" style={{ flexGrow: 100 - pct, flexBasis: 0 }} />
     </div>
   );
 }

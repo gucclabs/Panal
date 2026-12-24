@@ -13,9 +13,9 @@ import Celda from '~/componentes/Celda';
 import Enlace from '~/componentes/Enlace';
 import Plegable from '~/componentes/Plegable';
 import Sello from '~/componentes/Sello';
-import { Panal } from '~/componentes/Vacio';
+import { Escena } from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
-import { estadoDelEscrow } from '~/lib/estados';
+import { ESTADOS, estadoDelEscrow } from '~/lib/estados';
 import HojaRevisar from '~/componentes/HojaRevisar';
 import AccionDelEncargo from '~/componentes/AccionDelEncargo';
 import PactoYPlazo from '~/componentes/PactoYPlazo';
@@ -73,6 +73,11 @@ import HojaPruebas from '~/componentes/HojaPruebas';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { numeroVisible, quePuede } from '@/lib/escrow';
+import { COLOR } from '~/lib/colores';
+import Cuadro from '~/componentes/Cuadro';
+import Pieza from '~/componentes/Pieza';
+import Recado from '~/componentes/Recado';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 /**
  * Un encargo, entero.
@@ -574,50 +579,56 @@ export default function Expediente(): React.ReactElement {
           type="button"
           onClick={alCopiar}
           disabled={copiando}
-          className="pulsable redondo !h-10 !w-10"
+          className="pulsable redondo"
           aria-label={T.expediente.guardarBoton}
         >
-          <Icono nombre="bajar" tamano={15} color="#CBC6DF" grosor={1.9} />
+          <Icono nombre="bajar" tamano={18} color={COLOR.mielClara} grosor={2.1} />
         </button>
       </CabeceraInterior>
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-5 py-4">
+      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-6 pt-1">
         {/* Cuánto, en qué estado y por dónde va: lo que se viene a mirar. */}
-        <section className="tarjeta shrink-0 px-4 pb-4 pt-4">
-          <div className="flex items-start justify-between gap-3">
-            <Sello estado={estado} grande>
-              {rotulo}
-            </Sello>
+        <Cuadro
+          pieza={ESTADOS[estado].pieza}
+          lado={122}
+          tono={estado === 'disputa' ? 'terra' : undefined}
+          debajo={
+            <div className="-mx-2 mt-4 border-t border-white/15 pt-4">
+              <CaminoDelEncargo
+                id={BigInt(e.id)}
+                estado={e.cadena.estado}
+                aceptada={tarea?.aceptada !== false}
+                entregado={!!e.cadena.entregado}
+              />
+            </div>
+          }
+        >
+          <Sello estado={estado} grande>
+            {rotulo}
+          </Sello>
+          <p className="cifra mt-3 text-[36px] leading-none">{monto(e.cadena.importe, e.cadena.simbolo)}</p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-2">
+            <span className="text-[16px] font-semibold" style={{ color: colorDeMoneda(e.cadena.simbolo) }}>
+              {e.cadena.simbolo}
+            </span>
             <InsigniaDeCadena cadena={cadenaDeTarea(BigInt(e.id))} />
-          </div>
-          <p className="mt-3.5 font-display text-[32px] font-semibold leading-none -tracking-[0.025em]">
-            {monto(e.cadena.importe, e.cadena.simbolo)}{' '}
-            <span className="text-[18px] tracking-normal text-ink-2">{e.cadena.simbolo}</span>
           </p>
-          <div className="mt-5">
-            <CaminoDelEncargo
-              id={BigInt(e.id)}
-              estado={e.cadena.estado}
-              aceptada={tarea?.aceptada !== false}
-              entregado={!!e.cadena.entregado}
-            />
-          </div>
-        </section>
+        </Cuadro>
 
         {/* Entregado y por aprobar: lo primero que tiene que ver quien paga. */}
         {paraRevisar && (
-          <section className="tarjeta-miel shrink-0 p-4">
-            <div className="flex items-start gap-3">
-              <Celda icono="paquete" color="#E9A53A" llena />
-              <div className="min-w-0 grow">
-                <p className="text-[15px] font-semibold leading-snug">{T.expediente.revisarTitulo}</p>
-                <p className="mt-1 text-[13px] leading-[1.5] text-ink-2">{T.expediente.revisarPie}</p>
-              </div>
-            </div>
-            <button type="button" onClick={() => setRevisando(paraRevisar)} className="pulsable boton boton-grande boton-miel mt-3.5">
-              {T.hilo.verEntrega}
-            </button>
-          </section>
+          <Recado
+            pieza="entrega"
+            tono="miel"
+            titulo={T.expediente.revisarTitulo}
+            acciones={
+              <button type="button" onClick={() => setRevisando(paraRevisar)} className="pulsable boton boton-grande boton-lechuga">
+                {T.hilo.verEntrega}
+              </button>
+            }
+          >
+            {T.expediente.revisarPie}
+          </Recado>
         )}
 
         {/* Recuperar el depósito, cobrar tras la revisión o cerrar la disputa:
@@ -651,37 +662,27 @@ export default function Expediente(): React.ReactElement {
         {/* Con quien recibe en el buzón —una persona— se puede hablar dentro
             del encargo, que ya está pagado. Uno con servidor propio no lo lee. */}
         {tarea && esBuzon(datosAgente?.botUrl ?? null) && !esDelTablon(e.cliente) && (
-          <Enlace onPulsar={() => setConConversacion(true)} icono="chat" titulo={T.conversacion.boton} pie={T.conversacion.botonPie} />
+          <Enlace onPulsar={() => setConConversacion(true)} pieza="chat" titulo={T.conversacion.boton} pie={T.conversacion.botonPie} />
         )}
 
         {/* En disputa, cada parte aporta sus pruebas firmadas y los jueces las
             leen. Van siempre al buzón de Panal, tenga el agente servidor propio
             o no. Las del tablón se resuelven aparte. */}
         {tarea && e.cadena.estado === ESTADO.Disputado && !esDelTablon(e.cliente) && (
-          <Enlace onPulsar={() => setConPruebas(true)} icono="balanza" tono="terra" titulo={T.pruebas.boton} pie={T.pruebas.botonPie} />
+          <Enlace onPulsar={() => setConPruebas(true)} pieza="disputa" tono="terra" titulo={T.pruebas.boton} pie={T.pruebas.botonPie} />
         )}
 
         <Seccion titulo={T.expediente.enTuTelefono} />
 
         {/* Lo que pediste */}
-        <div className="tarjeta shrink-0 p-3.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[13px] text-ink-2">{T.expediente.loQuePediste}</p>
-            {e.local.brief && (
-              <span
-                className={`flex shrink-0 items-center gap-1 text-[12px] ${
-                  e.local.briefCuadra ? 'text-olive' : 'text-terra'
-                }`}
-              >
-                <Icono
-                  nombre={e.local.briefCuadra ? 'check' : 'info'}
-                  tamano={12}
-                  color={e.local.briefCuadra ? '#A2B972' : '#E0805A'}
-                  grosor={2.4}
-                />
-                {e.local.briefCuadra ? T.expediente.cuadra : T.expediente.noCuadra}
-              </span>
-            )}
+        <div className="tarjeta shrink-0 p-4">
+          <div className="flex items-center gap-2.5">
+            <Pieza nombre="avion" tamano={44} className="-my-1 -ml-1" />
+            {/* Si no caben en una línea, la marca baja debajo del título. */}
+            <div className="flex min-w-0 grow flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
+              <p className="titulo-tarjeta">{T.expediente.loQuePediste}</p>
+              {e.local.brief && <Cuadra bien={e.local.briefCuadra}>{e.local.briefCuadra ? T.expediente.cuadra : T.expediente.noCuadra}</Cuadra>}
+            </div>
           </div>
           {e.local.brief ? (
             <>
@@ -689,10 +690,10 @@ export default function Expediente(): React.ReactElement {
                   menudo pega dentro un hash o un enlace: 66 caracteres sin un
                   espacio no se parten solos, y se salían de la tarjeta y de la
                   pantalla. Lo mismo vale para la entrega y para el chat. */}
-              <p className="seleccionable mt-2 whitespace-pre-wrap break-words text-[13.5px] leading-[1.55]">
+              <p className="seleccionable mt-2.5 whitespace-pre-wrap break-words text-[14px] leading-[1.55]">
                 {e.local.brief}
               </p>
-              <p className="mt-2.5 text-[12px] text-ink-3">
+              <p className="mt-2.5 font-mono text-[11.5px] text-ink-3">
                 keccak256 → {cortaHash(e.cadena.taskHash)}
               </p>
             </>
@@ -704,20 +705,18 @@ export default function Expediente(): React.ReactElement {
         </div>
 
         {/* Lo que entregó */}
-        <div className="tarjeta shrink-0 p-3.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[13px] text-ink-2">{T.expediente.loQueEntrego}</p>
-            {e.local.entrega && (
-              <span className="flex shrink-0 items-center gap-1 text-[12px] text-olive">
-                <Icono nombre="check" tamano={12} color="#A2B972" grosor={2.4} />
-                {T.expediente.cuadra}
-              </span>
-            )}
+        <div className="tarjeta shrink-0 p-4">
+          <div className="flex items-center gap-2.5">
+            <Pieza nombre="entrega" tamano={44} className={`-my-1 -ml-1 ${yaEntregado || e.local.entrega ? '' : 'opacity-50'}`} />
+            <div className="flex min-w-0 grow flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
+              <p className="titulo-tarjeta">{T.expediente.loQueEntrego}</p>
+              {e.local.entrega && <Cuadra bien>{T.expediente.cuadra}</Cuadra>}
+            </div>
           </div>
 
           {e.local.entrega ? (
             <>
-              <p className="seleccionable mt-2 whitespace-pre-wrap break-words text-[13.5px] leading-[1.55]">
+              <p className="seleccionable mt-2.5 whitespace-pre-wrap break-words text-[14px] leading-[1.55]">
                 {e.local.entrega}
               </p>
               <AvisoDeTexto texto={e.local.entrega} T={T} />
@@ -730,16 +729,11 @@ export default function Expediente(): React.ReactElement {
                     onClick={() => void bajarArchivo(a)}
                     disabled={bajada === 'bajando'}
                     aria-label={T.expediente.adjuntoBajar}
-                    className="pozo pulsable tocable mt-2.5 flex w-full items-center gap-2.5 px-3 py-2.5 text-left disabled:opacity-60"
+                    className="pozo pulsable tocable mt-2.5 flex w-full items-center gap-3 px-3 py-2.5 text-left disabled:opacity-60"
                   >
-                    <Icono
-                      nombre={a.porTrozos ? 'candado' : 'hoja'}
-                      tamano={17}
-                      color={a.porTrozos ? '#A2B972' : '#B7A8FC'}
-                      className="shrink-0"
-                    />
+                    <Celda icono={a.porTrozos ? 'candado' : 'hoja'} tamano={36} />
                     <div className="min-w-0 grow">
-                      <p className="truncate text-[13px] font-medium">{a.name}</p>
+                      <p className="truncate text-[13.5px] font-medium">{a.name}</p>
                       <p className="mt-0.5 text-[12px] text-ink-3">
                         {T.expediente.adjuntoPie(formatBytes(a.size))}
                         {a.porTrozos && <span className="text-olive"> · {T.grandes.etiqueta}</span>}
@@ -767,17 +761,22 @@ export default function Expediente(): React.ReactElement {
                         </p>
                       )}
                     </div>
-                    <Icono
-                      nombre={bajada === 'ok' ? 'check' : 'bajar'}
-                      tamano={15}
-                      color={bajada === 'ok' ? '#A2B972' : '#A39CBD'}
-                      className="shrink-0"
-                    />
+                    {bajada === 'bajando' ? (
+                      <Cargando tamano={20} color={COLOR.miel} />
+                    ) : (
+                      <Icono
+                        nombre={bajada === 'ok' ? 'check' : 'bajar'}
+                        tamano={18}
+                        color={bajada === 'ok' ? COLOR.oliva : COLOR.miel}
+                        grosor={2.4}
+                        className="shrink-0"
+                      />
+                    )}
                   </button>
                 );
               })}
               <Subcontratados lista={e.local.subcontratos} />
-              <p className="mt-2.5 text-[12px] text-ink-3">
+              <p className="mt-2.5 font-mono text-[11.5px] text-ink-3">
                 keccak256 → {cortaHash(e.cadena.resultHash)}
               </p>
             </>
@@ -790,9 +789,9 @@ export default function Expediente(): React.ReactElement {
                 type="button"
                 onClick={alTraer}
                 disabled={trayendo}
-                className="pulsable boton boton-linea mt-3 w-full"
+                className="pulsable boton boton-lechuga mt-3.5 w-full"
               >
-                <Icono nombre="bajar" tamano={15} color="#A39CBD" />
+                {trayendo ? <Cargando /> : <Icono nombre="bajar" tamano={18} grosor={2.4} />}
                 {trayendo ? T.expediente.pidiendola : T.expediente.traerEntrega}
               </button>
               <p className="mt-2 text-[12px] leading-[1.5] text-ink-3">
@@ -834,7 +833,7 @@ export default function Expediente(): React.ReactElement {
                         disabled={reenviando}
                         className="pulsable boton boton-linea mt-3 w-full"
                       >
-                        <Icono nombre="recargar" tamano={15} color="#A39CBD" />
+                        <Icono nombre="recargar" tamano={17} color={COLOR.mielClara} grosor={2.2} />
                         {reenviando
                           ? T.expediente.reenviando
                           : faltanArchivos > 0
@@ -856,7 +855,7 @@ export default function Expediente(): React.ReactElement {
                             disabled={reenviando}
                             className="pulsable boton boton-linea mt-2 w-full"
                           >
-                            <Icono nombre="carpeta" tamano={15} color="#A39CBD" />
+                            <Icono nombre="carpeta" tamano={17} color={COLOR.mielClara} grosor={2.2} />
                             {T.expediente.elegirOtraVez}
                           </button>
                         </>
@@ -884,7 +883,7 @@ export default function Expediente(): React.ReactElement {
         {e.local.hilo.length > 0 && (
           <Enlace
             a={`/chat/${e.agente}`}
-            icono="chat"
+            pieza="chat"
             titulo={T.expediente.laConversacion}
             pie={T.expediente.mensajes(e.local.hilo.length, rango(e.local.hilo, T))}
           />
@@ -894,12 +893,12 @@ export default function Expediente(): React.ReactElement {
             que se viene a leer. */}
         <Seccion titulo={T.expediente.enLaCadena} />
         <Plegable
-          icono="escudo"
+          pieza="red"
           titulo={T.expediente.datosDeLaCadena}
           pie={`${dia(e.cadena.creado)} → ${dia(e.cadena.plazo)}`}
         >
-          <div className="divide-y divide-[rgba(183,168,252,.1)]">
-            <Fila k={T.expediente.cliente} v={esDelTablon(e.cliente) ? T.tablon.titulo : corta(e.cliente)} />
+          <div className="divide-y divide-[rgba(183,168,252,.14)]">
+            <Fila k={T.expediente.cliente} v={esDelTablon(e.cliente) ? T.pestanas.tablon : corta(e.cliente)} />
             <Fila k={T.expediente.agente} v={corta(e.agente)} />
             <Fila k={T.expediente.creado} v={dia(e.cadena.creado)} />
             <Fila k={T.expediente.plazo} v={dia(e.cadena.plazo)} />
@@ -912,13 +911,13 @@ export default function Expediente(): React.ReactElement {
         {/* Cada paso con su transacción, para copiar el hash cuando se quiera.
             Salen del indexador, que aún no lee Base. */}
         {!esDeBase(BigInt(e.id)) && (
-          <Plegable icono="eslabon" titulo={T.pasos.titulo}>
+          <Plegable pieza="camino" titulo={T.pasos.titulo}>
             <PasosDelEncargo id={e.id} />
           </Plegable>
         )}
 
-        <button type="button" onClick={alCopiar} disabled={copiando} className="pulsable boton boton-violeta mt-2 !min-h-[50px] shrink-0">
-          {copiando ? <Cargando /> : <Icono nombre="bajar" tamano={16} color="#D8CFFF" />}
+        <button type="button" onClick={alCopiar} disabled={copiando} className="pulsable boton boton-linea mt-2 !min-h-[50px] shrink-0">
+          {copiando ? <Cargando /> : <Icono nombre="bajar" tamano={17} color={COLOR.mielClara} grosor={2.2} />}
           {copiando ? T.expediente.preparando : T.expediente.guardarBoton}
         </button>
         <p className="shrink-0 px-1 text-center text-[12px] leading-[1.5] text-ink-3">{T.expediente.guardarPie}</p>
@@ -954,14 +953,24 @@ export default function Expediente(): React.ReactElement {
 
 /* ── piezas ──────────────────────────────────────────────────────────────── */
 
+/** Si lo de aquí da el mismo hash que ancló la cadena. */
+function Cuadra({ bien, children }: { bien: boolean; children: string }): React.ReactElement {
+  return (
+    <span className={`flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold ${bien ? 'text-olive' : 'text-terra'}`}>
+      <Icono nombre={bien ? 'escudo' : 'info'} tamano={15} grosor={2.2} />
+      {children}
+    </span>
+  );
+}
+
 function Seccion({ titulo }: { titulo: string }): React.ReactElement {
   return <Apartado titulo={titulo} className="mt-2" />;
 }
 
 function Fila({ k, v }: { k: string; v: string }): React.ReactElement {
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-      <span className="text-[12.5px] text-ink-3">{k}</span>
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+      <span className="text-[13px] text-ink-3">{k}</span>
       <span className="shrink-0 font-mono text-[12px] text-ink-2">{v}</span>
     </div>
   );
@@ -971,10 +980,10 @@ function Mensaje({ texto, onVolver }: { texto: string; onVolver?: () => void }):
   const T = useTextos();
   return (
     <div className="aparecer flex min-h-0 grow flex-col items-center justify-center px-8 pb-12">
-      <Panal icono="carpeta" tamano={150} />
+      <Escena pieza="archivo" tamano={150} />
       <p className="mt-3 max-w-[280px] text-pretty text-center text-[14px] leading-[1.55] text-ink-2">{texto}</p>
       {onVolver && (
-        <button type="button" onClick={onVolver} className="pulsable boton boton-violeta mt-5">
+        <button type="button" onClick={onVolver} className="pulsable boton boton-miel mt-5 min-w-[210px]">
           {T.expediente.irALosExpedientes}
         </button>
       )}

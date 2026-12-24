@@ -48,6 +48,8 @@ import { AbrirConFirma, Espera, FilaDeArchivo, Problema } from '~/componentes/Pi
 import Vacio from '~/componentes/Vacio';
 import Icono from './Icono';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
+import Frase from '~/componentes/Frase';
+import Recado from '~/componentes/Recado';
 
 type Parte = 'cliente' | 'trabajador';
 const ES_SOBRE = '{"v":"panal-cifrado-1"';
@@ -360,12 +362,18 @@ export default function HojaPruebas({
   const etiqueta = 'rounded-full bg-black/30 px-2.5 py-1 text-[11px] font-semibold leading-none';
 
   return (
-    <Hoja abierta titulo={P.titulo(numeroVisible(encargo.id))} onCerrar={onCerrar}>
+    <Hoja
+      abierta
+      // Cerrado, la balanza ya sale en grande debajo: dos veces sobra.
+      pieza={['inicio', 'firmando', 'error'].includes(estado) ? undefined : 'disputa'}
+      titulo={<Frase texto={P.titulo(numeroVisible(encargo.id).replace(/ /g, '\u00a0'))} />}
+      onCerrar={onCerrar}
+    >
       <p className="text-[13px] leading-[1.5] text-ink-2">{P.desc}</p>
 
       {estado === 'inicio' || estado === 'firmando' || estado === 'error' ? (
         <AbrirConFirma
-          icono="balanza"
+          pieza="disputa"
           texto={P.abrirNota}
           boton={estado === 'firmando' ? P.firmando : P.abrir}
           cargando={estado === 'firmando'}
@@ -376,16 +384,15 @@ export default function HojaPruebas({
         <Espera texto={P.cargando} />
       ) : (
         <div className="mt-3 flex flex-col gap-3 pb-5">
-          <p className={`flex items-start gap-2 px-3.5 py-3 text-[13px] leading-[1.45] ${abierto ? 'pozo text-ink-2' : 'tarjeta-terra'}`}>
-            <Icono nombre="reloj" tamano={15} color={abierto ? '#A39CBD' : '#E0805A'} grosor={2} className="mt-px shrink-0" />
+          <Recado pieza="plazo" tono={abierto ? undefined : 'terra'} lado={52} className="!py-3">
             {plazo === 0 ? P.sinPlazo : abierto ? P.plazoHasta(fecha(plazo * 1000), dias) : P.plazoTerminado(fecha(plazo * 1000))}
-          </p>
+          </Recado>
           <p className="flex items-start gap-2 text-[12.5px] leading-[1.45] text-olive">
             <Icono nombre="candado" tamano={14} color="currentColor" grosor={2} className="mt-px shrink-0" />
             {P.cifrado}
           </p>
           {sinClave.length > 0 && <p className="text-[12.5px] leading-[1.45] text-ink-3">{P.faltanClave(sinClave.map(nombreDe).join(', '))}</p>}
-          {sinAbrir > 0 && <p className="text-[12.5px] leading-[1.45] text-terra">{P.sinAbrir(sinAbrir)}</p>}
+          {sinAbrir > 0 && <p className="text-[12.5px] leading-[1.45] text-terra-clara">{P.sinAbrir(sinAbrir)}</p>}
 
           {/* Lo que te han pedido los jueces */}
           {abierto && pendientes.length > 0 && (
@@ -407,18 +414,18 @@ export default function HojaPruebas({
 
           <div className="pozo max-h-[46vh] min-h-[9rem] overflow-y-auto p-3">
             {vistas.length === 0 ? (
-              <Vacio compacto icono="balanza" titulo={P.vacio} />
+              <Vacio compacto pieza="revision" titulo={P.vacio} />
             ) : (
               <ol className="flex flex-col gap-2.5">
                 {vistas.map((p, i) => (
                   <li key={`${p.recibida}-${i}`} className={`${p.de === 'juez' ? 'tarjeta-monad' : 'tarjeta'} p-3.5`}>
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <p className="text-[13px] font-semibold">
+                      <p className="text-[13.5px] font-semibold text-honey-clara">
                         {quien(p)}
                         {p.dirigida && <span className="font-normal text-ink-3"> → {p.dirigida === miRol ? P.tu : p.dirigida === 'cliente' ? P.cliente : P.trabajador}</span>}
                         <span className="font-normal text-ink-3"> · {fecha(p.fecha)}</span>
                       </p>
-                      <span className={`flex items-center gap-1 text-[12px] ${p.firmaOk ? 'text-olive' : 'text-[#F0A081]'}`}>
+                      <span className={`flex items-center gap-1 text-[12px] ${p.firmaOk ? 'text-olive' : 'text-terra-clara'}`}>
                         <Icono nombre={p.firmaOk ? 'check' : 'info'} tamano={12} grosor={2.6} />
                         {p.firmaOk ? P.firmaOk : P.firmaMal}
                       </span>
@@ -429,7 +436,7 @@ export default function HojaPruebas({
                         {p.tipo === 'encargo' && <span className={`${etiqueta} text-ink-2`}>{P.tipoEncargo}</span>}
                         {p.tipo === 'entrega' && <span className={`${etiqueta} text-ink-2`}>{P.tipoEntrega}</span>}
                         {p.ancla === 'coincide' && <span className={`${etiqueta} text-olive`}>✓ {P.anclaOk}</span>}
-                        {p.ancla === 'no-coincide' && <span className={`${etiqueta} text-terra`}>✗ {P.anclaMal}</span>}
+                        {p.ancla === 'no-coincide' && <span className={`${etiqueta} text-terra-clara`}>✗ {P.anclaMal}</span>}
                         {p.auto && <span className={`${etiqueta} font-normal text-ink-3`}>{P.auto}</span>}
                       </div>
                     )}
@@ -465,7 +472,7 @@ export default function HojaPruebas({
                       ) : (
                         <p key={a.hash} className="tarjeta-hueco mt-2 flex items-center gap-2 px-3 py-2.5 text-[12.5px] text-ink-3">
                           <span className="min-w-0 truncate">{a.name}</span>
-                          <span className="ml-auto shrink-0 text-terra">{P.noAnclado}</span>
+                          <span className="ml-auto shrink-0 text-terra-clara">{P.noAnclado}</span>
                         </p>
                       ),
                     )}

@@ -63,7 +63,7 @@ const config: CapacitorConfig = {
      * app»: significa mirar si el teléfono está en modo claro u oscuro
      * (`getStyleForTheme`, SystemBars.java:326). En un teléfono en modo claro
      * salía `LIGHT`, que pinta los iconos del sistema en NEGRO — sobre el
-     * #121019 de Panal, una barra de estado en la que no se ve la hora ni la
+     * #1D173A de Panal, una barra de estado en la que no se ve la hora ni la
      * batería. Y como dependía del ajuste de cada uno, fallaba en unos
      * teléfonos y en otros no.
      *

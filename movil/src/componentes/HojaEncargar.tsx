@@ -59,18 +59,24 @@ import {
 } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import type { DatosAgente } from '~/lib/agente';
-import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
+import Hoja, { Boton, Nota } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
-import Celda, { HEX } from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
-import type { NombreIcono } from '~/componentes/Icono';
 import { Acciones, Avance, ElegirRed, FilaDeArchivo, HuecoDeArchivos, Problema } from '~/componentes/PiezasDeHoja';
 import Segmentos from '~/componentes/Segmentos';
-import VistoBueno, { Cargando } from '~/componentes/VistoBueno';
+import VistoBueno from '~/componentes/VistoBueno';
 import { ahoraS } from '~/componentes/tablon/util';
 import { horaDe, monto } from '~/lib/formato';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
+import { llana } from '~/lib/frase';
+import { Marca, OpcionMoneda } from '~/componentes/Opciones';
+import Pieza, { Abeja } from '~/componentes/Pieza';
+import type { NombrePieza } from '~/componentes/Pieza';
+import { Escena } from '~/componentes/Vacio';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
 
 /**
  * El escrow donde se contrata: el v2.5 donde está desplegado (24-nov-2026),
@@ -1048,7 +1054,7 @@ export default function HojaEncargar({
    */
   if (!datos.botUrl) {
     return (
-      <Hoja abierta={abierta} titulo={T.encargar.titulo} onCerrar={onCerrar}>
+      <Hoja abierta={abierta} titulo={<Frase texto={T.encargar.titulo} />} onCerrar={onCerrar}>
         <Nota tono="miel">{T.encargar.sinCanalAviso}</Nota>
         <Acciones>
           <Boton variante="secundario" onClick={onCerrar}>
@@ -1076,7 +1082,7 @@ export default function HojaEncargar({
    */
   if (!datos.activo && !trabajando && !pagado) {
     return (
-      <Hoja abierta={abierta} titulo={T.encargar.titulo} onCerrar={onCerrar}>
+      <Hoja abierta={abierta} titulo={<Frase texto={T.encargar.titulo} />} onCerrar={onCerrar}>
         <Nota tono="miel">{T.agente.pausadoAviso}</Nota>
         <Acciones>
           <Boton variante="secundario" onClick={onCerrar}>
@@ -1090,7 +1096,8 @@ export default function HojaEncargar({
   return (
     <Hoja
       abierta={abierta}
-      titulo={pregunta ? T.pregunta.titulo(datos?.nombre ?? '') : T.encargar.titulo}
+      pieza={pregunta ? 'chat' : esBuzon(datos.botUrl) ? 'persona' : 'agente'}
+      titulo={<Frase texto={pregunta ? T.pregunta.titulo(datos?.nombre ?? '') : T.encargar.titulo} />}
       onCerrar={onCerrar}
       bloqueada={trabajando}
     >
@@ -1100,7 +1107,7 @@ export default function HojaEncargar({
           {niveles.length > 0 && !pregunta && (
             <>
               <p className="etiqueta mt-1">{T.encargar.nivel}</p>
-              <ul className="mt-2 flex flex-col gap-2" role="radiogroup" aria-label={T.encargar.nivel}>
+              <ul className="mt-2 flex flex-col gap-2.5" role="radiogroup" aria-label={T.encargar.nivel}>
                 {niveles.map((n, i) => {
                   const activo = elegido?.wei === n.wei;
                   return (
@@ -1111,56 +1118,47 @@ export default function HojaEncargar({
                         aria-checked={activo}
                         onClick={() => setNivel(n)}
                         disabled={trabajando}
-                        className={`pulsable flex w-full items-start gap-3 rounded-[18px] px-4 py-3.5 text-left disabled:opacity-40 ${
-                          activo ? 'opcion-puesta' : 'opcion'
-                        }`}
+                        className={`pulsable w-full p-4 text-left disabled:opacity-40 ${activo ? 'ficha-opcion ficha-opcion-puesta' : 'ficha-opcion'}`}
                       >
-                        {/* La marca de elegido: una celda llena o vacía. */}
-                        <svg width="20" height="20" viewBox="0 0 40 40" className="mt-px shrink-0" aria-hidden>
-                          <polygon
-                            points={HEX}
-                            fill={activo ? '#A894FF' : 'none'}
-                            stroke={activo ? '#A894FF' : '#5B5478'}
-                            strokeWidth="3"
-                            strokeLinejoin="round"
-                          />
-                          {activo && (
-                            <path d="M12.5 20.5l5 5L27.5 15" fill="none" stroke="#14111E" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-                          )}
-                        </svg>
-                        <span className="min-w-0 grow">
+                        <span className="flex items-start gap-3">
+                          <Marca puesta={activo} />
                           {textoPendiente ? (
-                            <span aria-hidden className="block py-0.5">
+                            <span aria-hidden className="block min-w-0 grow py-1">
                               <span className="block h-3 w-24 esqueleto rounded" />
                               <span className="mt-1.5 block h-2.5 w-40 max-w-full esqueleto rounded" />
                             </span>
                           ) : (
-                            <>
-                              <span className="block text-[15px] font-semibold leading-[1.35] text-ink">
-                                {n.name ?? T.encargar.titulo}
-                              </span>
-                              {n.description !== null && (
-                                <span className="mt-1 block text-[13px] leading-[1.45] text-ink-2">
-                                  {n.description}
-                                </span>
-                              )}
-                              {n.maxBriefChars !== null && (
-                                <span className="mt-1 block text-[12px] text-ink-3">
-                                  {T.encargar.nivelTope(n.maxBriefChars)}
-                                </span>
-                              )}
-                              {n.maxAttachMB !== null && (
-                                <span className="mt-1 block text-[12px] text-ink-3">
-                                  {T.encargar.nivelArchivos(tamanoLegible(n.maxAttachMB * 1024 * 1024))}
-                                </span>
-                              )}
-                            </>
+                            <span className="titulo-tarjeta block min-w-0 grow">{n.name ?? llana(T.encargar.titulo)}</span>
                           )}
+                          <span className="shrink-0 text-right">
+                            <span className="cifra block text-[21px] leading-[1.1]">
+                              {monto(precioDeNivel(i, n.wei), simbolo)}{' '}
+                              <span className="unidad" style={{ color: colorDeMoneda(simbolo) }}>
+                                {simbolo}
+                              </span>
+                            </span>
+                            <Dolares wei={precioDeNivel(i, n.wei)} simbolo={simbolo} className="block" />
+                          </span>
                         </span>
-                        <span className="shrink-0 text-right font-display text-[16px] font-semibold text-ink">
-                          {monto(precioDeNivel(i, n.wei), simbolo)} {simbolo}
-                          <Dolares wei={precioDeNivel(i, n.wei)} simbolo={simbolo} className="block" />
-                        </span>
+                        {!textoPendiente && n.description !== null && (
+                          <span className="mt-1.5 block text-[13.5px] leading-[1.5] text-ink-2">{n.description}</span>
+                        )}
+                        {!textoPendiente && (n.maxBriefChars !== null || n.maxAttachMB !== null) && (
+                          <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-3">
+                            {n.maxBriefChars !== null && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <Icono nombre="hoja" tamano={13} color={COLOR.mielClara} grosor={2.1} />
+                                {T.encargar.nivelTope(n.maxBriefChars)}
+                              </span>
+                            )}
+                            {n.maxAttachMB !== null && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <Icono nombre="clip" tamano={13} color={COLOR.mielClara} grosor={2.1} />
+                                {T.encargar.nivelArchivos(tamanoLegible(n.maxAttachMB * 1024 * 1024))}
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </button>
                     </li>
                   );
@@ -1190,13 +1188,18 @@ export default function HojaEncargar({
           {monedas.length > 1 && (
             <>
               <p className="etiqueta mb-2 mt-5">{T.encargar.moneda}</p>
-              <Segmentos
-                etiqueta={T.encargar.moneda}
-                valor={monedas.find((m) => m.toLowerCase() === monedaPago.toLowerCase()) ?? monedas[0]!}
-                onElegir={setMoneda}
-                disabled={trabajando}
-                opciones={monedas.map((m) => ({ valor: m, texto: simboloEn(m, cadena) }))}
-              />
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={T.encargar.moneda}>
+                {monedas.map((m) => (
+                  <OpcionMoneda
+                    key={m}
+                    simbolo={simboloEn(m, cadena)}
+                    puesta={m.toLowerCase() === monedaPago.toLowerCase()}
+                    onElegir={() => setMoneda(m)}
+                    disabled={trabajando}
+                    className="grow"
+                  />
+                ))}
+              </div>
             </>
           )}
 
@@ -1226,7 +1229,7 @@ export default function HojaEncargar({
                     key={ejemplo}
                     type="button"
                     onClick={() => setBrief(ejemplo)}
-                    className="pulsable opcion rounded-[14px] px-3.5 py-2.5 text-left text-[13px] leading-[1.45]"
+                    className="pulsable ficha-opcion px-3.5 py-2.5 text-left text-[13px] leading-[1.45] text-ink-2"
                   >
                     {ejemplo}
                   </button>
@@ -1332,29 +1335,36 @@ export default function HojaEncargar({
             </>
           )}
 
-          <Tarjeta>
-            <Fila
-              etiqueta={T.encargar.precioAgente}
-              valor={`${monto(precio, simbolo)} ${simbolo}`}
-              color="text-ink"
-            />
-            <Fila
-              etiqueta={T.encargar.protocolo(pctComision)}
-              valor={`${monto(comision, simbolo)} ${simbolo}`}
-              color="text-ink-2"
-            />
-            <Fila
-              etiqueta={T.encargar.bloqueasAhora}
-              valor={
-                <span className="text-right">
+          {/* Lo que se va a bloquear, en grande: es la cifra que se firma. */}
+          <div className="cuadro mt-5 !px-4 !pb-3.5 !pt-4">
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 grow">
+                <p className="text-[13px] font-semibold text-honey-clara">{T.encargar.bloqueasAhora}</p>
+                <p className="cifra mt-0.5 break-words text-[34px] leading-[1.1]">
+                  {monto(precio, simbolo)}{' '}
+                  <span className="unidad" style={{ color: colorDeMoneda(simbolo) }}>
+                    {simbolo}
+                  </span>
+                </p>
+                <Dolares wei={precio} simbolo={simbolo} avisarSinPrecio className="mt-0.5 block" />
+              </div>
+              <Pieza nombre="garantia" tamano={96} className="-my-2 -mr-1.5" />
+            </div>
+            <dl className="mt-3 flex flex-col gap-1.5 border-t border-[rgba(183,168,252,.22)] pt-3 text-[13px] text-ink-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt>{T.encargar.precioAgente}</dt>
+                <dd className="shrink-0 font-semibold tabular-nums text-ink">
                   {monto(precio, simbolo)} {simbolo}
-                  <Dolares wei={precio} simbolo={simbolo} avisarSinPrecio className="block" />
-                </span>
-              }
-              destacada
-              color="text-ink"
-            />
-          </Tarjeta>
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt>{T.encargar.protocolo(pctComision)}</dt>
+                <dd className="shrink-0 font-semibold tabular-nums text-ink-2">
+                  {monto(comision, simbolo)} {simbolo}
+                </dd>
+              </div>
+            </dl>
+          </div>
 
           {/* Lo que impide encargar o lo cambia, en miel; lo que lo protege, junto
               y con su icono: eran cuatro notas grises iguales y no se leían. */}
@@ -1367,21 +1377,21 @@ export default function HojaEncargar({
           {precioCambiado && <Nota tono="miel">{T.encargar.precioCambiado}</Nota>}
           {fueraDeTope && <Nota tono="miel">{fueraDeTope}</Nota>}
           {(responde !== false || claveCifrado !== undefined) && (
-            <ul className="pozo mt-3.5 flex flex-col gap-3 px-4 py-3.5 text-[13px] leading-[1.55] text-ink-2">
+            <ul className="tarjeta mt-3.5 divide-y divide-[rgba(183,168,252,.14)] overflow-hidden text-[13px] leading-[1.5] text-ink-2">
               {responde !== false && !bajoMinimo && (
-                <Garantia icono="escudo">{V2_5_ENABLED ? T.encargar.retenido25 : T.encargar.retenido}</Garantia>
+                <Garantia pieza="escudo">{V2_5_ENABLED ? T.encargar.retenido25 : T.encargar.retenido}</Garantia>
               )}
               {claveCifrado ? (
                 <>
-                  <Garantia icono="candado">{T.encargar.cifrado}</Garantia>
+                  <Garantia pieza="candado">{T.encargar.cifrado}</Garantia>
                   {/* Poscuántico entero solo si los dos lo son: la persona publicó su
                       clave poscuántica y aquí está la semilla de esta wallet. */}
                   {claveCifrado.poscuantica && (
-                    <Garantia icono="llave">{conSemilla ? T.encargar.poscuantico : T.encargar.poscuanticoParcial}</Garantia>
+                    <Garantia pieza="llave">{conSemilla ? T.encargar.poscuantico : T.encargar.poscuanticoParcial}</Garantia>
                   )}
                 </>
               ) : claveCifrado === null && esBuzon(datos?.botUrl) ? (
-                <Garantia icono="info">{T.encargar.sinCifrar}</Garantia>
+                <Garantia pieza="aviso">{T.encargar.sinCifrar}</Garantia>
               ) : null}
             </ul>
           )}
@@ -1409,13 +1419,13 @@ export default function HojaEncargar({
         cuál se quedó: el pago está bloqueado igual.
       */}
       {pagado && (
-        <div className="flex flex-col items-center pb-2 pt-3 text-center" role="status">
+        <div className="flex flex-col items-center pb-2 pt-1 text-center" role="status">
           {entrega === 'hecho' ? (
-            <VistoBueno />
+            <VistoBueno pieza="avion" />
           ) : entrega === 'fallo' ? (
-            <Celda icono="candado" color="#E9A53A" tamano={72} />
+            <Escena pieza="garantia" tamano={128} />
           ) : (
-            <Cargando tamano={64} color="#A894FF" />
+            <Abeja tamano={128} className="flotar my-3" />
           )}
           <p className="mt-4 max-w-[330px] text-pretty text-[16px] font-semibold leading-[1.45]">
             {entrega === 'enviando'
@@ -1473,11 +1483,11 @@ export default function HojaEncargar({
   );
 }
 
-/** Una cosa que protege a quien paga, con su icono. */
-function Garantia({ icono, children }: { icono: NombreIcono; children: React.ReactNode }): React.ReactElement {
+/** Una cosa que protege a quien paga, con su dibujo. */
+function Garantia({ pieza, children }: { pieza: NombrePieza; children: React.ReactNode }): React.ReactElement {
   return (
-    <li className="flex items-start gap-2.5">
-      <Icono nombre={icono} tamano={16} color="#A2B972" grosor={2} className="mt-0.5 shrink-0" />
+    <li className="flex items-center gap-3 px-3.5 py-3">
+      <Pieza nombre={pieza} tamano={48} className="-my-1" />
       <span className="min-w-0">{children}</span>
     </li>
   );

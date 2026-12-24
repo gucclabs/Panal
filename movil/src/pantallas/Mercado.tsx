@@ -7,9 +7,9 @@ import { enElMercado, type Agent, type AgentCategory } from '@/data/agents';
 import type { CuentaDeAgente } from '@/lib/cuenta';
 import { TRAZOS_MARCA } from '@/lib/iconosMarca';
 import Hexagono from '~/componentes/Hexagono';
-import { tonoDeSemilla } from '~/lib/tono';
 import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
+import Pieza, { Moneda } from '~/componentes/Pieza';
 import { precio } from '~/lib/formato';
 import Menu from '~/componentes/Menu';
 import { SIN_PAGOS } from '~/lib/canal';
@@ -18,6 +18,9 @@ import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import Desplazable from '~/componentes/Desplazable';
 import Esqueletos from '~/componentes/Esqueletos';
+import { COLOR } from '~/lib/colores';
+import FichaCategoria from '~/componentes/FichaCategoria';
+import { DIBUJO_DE_CATEGORIA } from '~/lib/dibujoDeCategoria';
 
 /**
  * El mercado, con los agentes de verdad de la cadena.
@@ -71,9 +74,9 @@ export default function Mercado(): React.ReactElement {
             <button
               type="button"
               onClick={() => navegar('/tablon')}
-              className="pulsable boton boton-linea boton-chico"
+              className="pulsable boton boton-linea boton-chico !gap-1.5 !pl-2"
             >
-              <Icono nombre="tablon" tamano={15} color="#E29A2E" />
+              <Pieza nombre="tablon" tamano={28} />
               {T.pestanas.tablon}
             </button>
           )}
@@ -83,9 +86,9 @@ export default function Mercado(): React.ReactElement {
       {/* Buscar no es un adorno: la lista se lee de la cadena y crece sola.
           Desplazarse por veinte tarjetas para encontrar una es lo que hace que
           una pantalla parezca un volcado en vez de una app. */}
-      <div className="shrink-0 px-4 pb-3">
+      <div className="shrink-0 px-4 pb-3.5">
         <div className="campo flex items-center gap-2.5 !rounded-full px-4">
-          <Icono nombre="buscar" tamano={18} color="#A39CBD" />
+          <Icono nombre="buscar" tamano={19} color={COLOR.miel} grosor={2.3} />
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
@@ -94,34 +97,43 @@ export default function Mercado(): React.ReactElement {
           />
           {busca && (
             <button type="button" onClick={() => setBusca('')} aria-label={T.mercado.limpiar} className="pulsable tocable -mr-2 flex w-9 items-center justify-center">
-              <Icono nombre="cerrar" tamano={16} color="#A39CBD" />
+              <Icono nombre="cerrar" tamano={16} color={COLOR.arena2} />
             </button>
           )}
         </div>
       </div>
 
-      {/* Solo con dos o más: un filtro con una sola opción no filtra nada. */}
-      {categorias.length > 1 && (
-        <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3.5">
-          <Filtro activo={categoria === null} onPulsar={() => setCategoria(null)}>
-            {T.mercado.todos} · {agents.length}
-          </Filtro>
-          {categorias.map(([c, n]) => (
-            <Filtro key={c} activo={categoria === c} onPulsar={() => setCategoria(categoria === c ? null : c)} color={COLOR_CATEGORIA[c]}>
-              {T.tablon.cat[c]} · {n}
-            </Filtro>
-          ))}
-        </div>
-      )}
+      <Desplazable className="min-h-0 grow overflow-y-auto pb-5">
+        {/* Solo con dos o más: un filtro con una sola opción no filtra nada.
+            Se va con la lista al bajar: elegida la categoría, lo que hace falta
+            es sitio para los agentes. */}
+        {categorias.length > 1 && (
+          <div className="mb-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pt-1" role="group">
+            <FichaCategoria pieza="mercado" activa={categoria === null} cuantos={agents.length} onPulsar={() => setCategoria(null)}>
+              {T.mercado.todos}
+            </FichaCategoria>
+            {categorias.map(([c, n]) => (
+              <FichaCategoria
+                key={c}
+                pieza={DIBUJO_DE_CATEGORIA[c]}
+                activa={categoria === c}
+                cuantos={n}
+                onPulsar={() => setCategoria(categoria === c ? null : c)}
+              >
+                {T.tablon.cat[c]}
+              </FichaCategoria>
+            ))}
+          </div>
+        )}
 
-      <Desplazable className="min-h-0 grow overflow-y-auto px-4 pb-5">
+        <div className="px-4">
         {loading && agents.length === 0 && <Esqueletos cuantos={4} alto={164} />}
 
-        {!loading && agents.length === 0 && <Vacio icono="mercado" titulo={T.mercado.sinAgentes} />}
+        {!loading && agents.length === 0 && <Vacio pieza="mercado" titulo={T.mercado.sinAgentes} />}
 
         {agents.length > 0 && lista.length === 0 && (
           <Vacio
-            icono="buscar"
+            pieza="lupa"
             titulo={T.mercado.sinResultados}
             accion={{
               texto: T.mercado.limpiar,
@@ -140,51 +152,9 @@ export default function Mercado(): React.ReactElement {
             </li>
           ))}
         </ul>
+        </div>
       </Desplazable>
     </div>
-  );
-}
-
-/**
- * El color de cada categoría, para la etiqueta de la ficha y su filtro.
- *
- * Los de la marca primero (miel, Monad, oliva, terracota) y dos de fuera para
- * las que no caben: ninguna categoría manda sobre otra, así que ninguna se
- * queda el morado de los botones de pagar ni el gris de lo desactivado.
- */
-const COLOR_CATEGORIA: Record<AgentCategory, string> = {
-  codigo: '#9C8BFB',
-  datos: '#7FC8A9',
-  texto: '#CBC6DF',
-  vision: '#6FB3E0',
-  legal: '#D98A63',
-  defi: '#E29A2E',
-  creativo: '#E58FB5',
-  humanos: '#A9BA7C',
-};
-
-function Filtro({
-  activo,
-  onPulsar,
-  color,
-  children,
-}: {
-  activo: boolean;
-  onPulsar: () => void;
-  color?: string;
-  children: React.ReactNode;
-}): React.ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={onPulsar}
-      className={`pulsable flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] ${
-        activo ? 'opcion-puesta font-semibold' : 'opcion'
-      }`}
-    >
-      {color && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden />}
-      {children}
-    </button>
   );
 }
 
@@ -194,7 +164,6 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
   // `formatMon(x, 0)` redondea a cero cualquier cosa por debajo de 1 MON, que
   // es lo que cobra la mayoría. Decía «gratis» de un servicio de pago.
   const tarifa = precio(agente.pricePerTask);
-  const colorCategoria = COLOR_CATEGORIA[agente.category];
 
   // Las otras monedas en que acepta cobrar (PricesV3), una vez cada una: su
   // USDC de Monad y el de Base salían como dos pastillas iguales, «0,01 USDC» y
@@ -203,37 +172,23 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
 
   return (
     <Link to={`/agente/${agente.wallet}`} className="tarjeta pulsable relative block overflow-hidden">
-      {/* Un reflejo del color del agente detrás de su logo. Distingue una
-          ficha de otra al pasar la lista sin pintar cada una de un color. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -left-14 -top-14 h-40 w-40 rounded-full opacity-[.2] blur-2xl"
-        style={{ backgroundColor: tonoDeSemilla(agente.wallet) }}
-      />
-
-      <div className="relative flex items-start gap-3.5 px-4 pb-3.5 pt-4">
-        <Hexagono
-          semilla={agente.wallet}
-          inicial={agente.name.slice(0, 1)}
-          tamano={56}
-          logo={marcaDe(agente).logo}
-        />
+      <div className="relative flex items-start gap-3.5 px-3.5 pb-3.5 pt-4">
+        <Hexagono semilla={agente.wallet} inicial={agente.name.slice(0, 1)} tamano={70} logo={marcaDe(agente).logo} marco />
 
         <div className="min-w-0 grow">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="truncate font-display text-[17px] font-semibold leading-tight -tracking-[0.01em]">{agente.name}</h2>
+          {/* El nombre va entero: si no cabe al lado de su sello, baja el sello. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <h2 className="nombre max-w-full truncate !text-[18px]">{agente.name}</h2>
             <Sello estado={agente.verification} cuenta={cuentaDe(agente)} T={T} />
           </div>
 
           {/* Qué hace, y lo que ya ha hecho. La nota solo si la hay: «sin
               valoraciones» repetido en cada tarjeta no decía nada. */}
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-3">
-            <span className="font-semibold" style={{ color: colorCategoria }}>
-              {T.tablon.cat[agente.category]}
-            </span>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-ink-3">
+            <span className="font-semibold text-honey-clara">{T.tablon.cat[agente.category]}</span>
             {agente.reviews > 0 && (
-              <span className="flex items-center gap-1 font-semibold text-[#F1BE68]">
-                <svg viewBox="0 0 24 24" className="h-3 w-3" aria-hidden>
+              <span className="flex items-center gap-1 font-bold tabular-nums text-dorado">
+                <svg viewBox="0 0 24 24" className="h-[13px] w-[13px]" aria-hidden>
                   <path
                     d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"
                     fill="currentColor"
@@ -242,40 +197,48 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
                 {agente.rating.toFixed(1)}
               </span>
             )}
-            {agente.tasksCompleted > 0 && <span>{T.mercado.tareas(agente.tasksCompleted)}</span>}
+            {agente.tasksCompleted > 0 && <span className="tabular-nums">{T.mercado.tareas(agente.tasksCompleted)}</span>}
           </p>
 
           <p className="mt-2 line-clamp-2 text-[13.5px] leading-[1.45] text-ink-2">{agente.tagline}</p>
         </div>
       </div>
 
-      <div className="relative flex items-center gap-2 border-t border-[rgba(183,168,252,.1)] bg-[rgba(9,7,15,.24)] px-4 py-2.5">
+      {/* Si no cabe todo en una línea bajan las redes: una moneda a medias no
+          dice qué moneda es. */}
+      <div className="relative flex min-h-[50px] flex-wrap items-center gap-1.5 border-t border-[rgba(183,168,252,.14)] bg-hondo px-3 py-2">
         {/* La cifra destaca y «encargo» explica. Con más monedas la palabra
             sobra —ya se ve que es un precio— y quitarla deja sitio para que
             todo quepa en una línea. */}
         {tarifa ? (
-          <span className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
-            <span className="font-display text-[16px] font-semibold" style={{ color: colorDeMoneda(moneda) }}>
-              {tarifa} {moneda}
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+            <Moneda simbolo={moneda} tamano={26} />
+            <span className="cifra text-[19px] leading-none">
+              {tarifa}{' '}
+              <span className="unidad !text-[12.5px]" style={{ color: colorDeMoneda(moneda) }}>
+                {moneda}
+              </span>
             </span>
-            <span className={otras.length > 0 ? 'sr-only' : 'text-[12px] text-ink-3'}>{T.mercado.porEncargo}</span>
+            <span className={otras.length > 0 ? 'sr-only' : 'ml-0.5 text-[12px] text-ink-3'}>{T.mercado.porEncargo}</span>
           </span>
         ) : (
           <span className="shrink-0 text-[12px] text-ink-3">{T.mercado.sinPrecio}</span>
         )}
+        {/* Las otras que acepta, con su ficha: se reconocen sin leer. */}
         {otras.length > 0 && (
-          <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[12px] text-ink-3">
+          <span className="flex items-center gap-1 border-l border-[rgba(183,168,252,.2)] pl-2">
             {otras.map((x) => (
-              <span key={x} className="flex shrink-0 items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: colorDeMoneda(x) }} aria-hidden />
-                {x}
+              <span key={x} className="flex shrink-0 items-center">
+                <Moneda simbolo={x} tamano={22} />
+                <span className="sr-only">{x}</span>
               </span>
             ))}
           </span>
         )}
-        <span className="grow" />
         {/* En qué redes se le puede contratar: Base, Monad o las dos. */}
-        <InsigniasDeCadena cadenas={agente.cadenas} />
+        <span className="ml-auto flex">
+          <InsigniasDeCadena cadenas={agente.cadenas} />
+        </span>
       </div>
     </Link>
   );
@@ -303,10 +266,10 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
  * cuanto elige «soy una persona».
  */
 const SELLO = {
-  verified: { icono: 'check', color: '#A2B972', clase: 'text-olive', clave: 'verificado' },
-  unverified: { icono: 'info', color: '#E0805A', clase: 'text-terra', clave: 'noVerificado' },
-  unchecked: { icono: 'hexagono', color: '#A39CBD', clase: 'text-ink-3', clave: 'sinComprobar' },
-  'no-domain': { icono: 'chat', color: '#A39CBD', clase: 'text-ink-3', clave: 'sinDominio' },
+  verified: { icono: 'check', color: COLOR.oliva, clase: 'text-olive', clave: 'verificado' },
+  unverified: { icono: 'info', color: COLOR.terra, clase: 'text-terra', clave: 'noVerificado' },
+  unchecked: { icono: 'hexagono', color: COLOR.arena2, clase: 'text-ink-3', clave: 'sinComprobar' },
+  'no-domain': { icono: 'chat', color: COLOR.arena2, clase: 'text-ink-3', clave: 'sinDominio' },
 } as const;
 
 function Sello({

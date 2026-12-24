@@ -42,6 +42,8 @@ import Vacio from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
 import Icono from './Icono';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
+import { COLOR } from '~/lib/colores';
+import Frase from '~/componentes/Frase';
 
 const MAX_ARCHIVOS = 5;
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -225,12 +227,18 @@ export default function HojaConversacion({
   };
 
   return (
-    <Hoja abierta titulo={C.titulo(numeroVisible(encargo.id))} onCerrar={onCerrar}>
+    <Hoja
+      abierta
+      // Cerrada, el dibujo ya sale en grande debajo: dos veces sobra.
+      pieza={['inicio', 'firmando', 'error'].includes(estado) ? undefined : 'chat'}
+      titulo={<Frase texto={C.titulo(numeroVisible(encargo.id))} />}
+      onCerrar={onCerrar}
+    >
       <p className="text-[13px] leading-[1.5] text-ink-2">{C.desc}</p>
 
       {estado === 'inicio' || estado === 'firmando' || estado === 'error' ? (
         <AbrirConFirma
-          icono="chat"
+          pieza="chat"
           texto={C.abrirNota}
           boton={estado === 'firmando' ? C.firmando : C.abrir}
           cargando={estado === 'firmando'}
@@ -242,14 +250,14 @@ export default function HojaConversacion({
       ) : (
         <div className="mt-3 flex flex-col gap-3 pb-5">
           {para !== undefined && (
-            <p className={`flex items-start gap-2 text-[12.5px] leading-[1.45] ${para ? 'text-olive' : 'text-terra'}`}>
+            <p className={`flex items-start gap-2 text-[12.5px] leading-[1.45] ${para ? 'text-olive' : 'text-terra-clara'}`}>
               <Icono nombre={para ? 'candado' : 'info'} tamano={14} grosor={2} className="mt-px shrink-0" />
               {para ? C.cifrada : C.sinCifrar}
             </p>
           )}
           <div className="pozo max-h-[46vh] min-h-[9rem] overflow-y-auto p-3">
             {mensajes.length === 0 ? (
-              <Vacio compacto icono="chat" titulo={C.vacia} />
+              <Vacio compacto pieza="chat" titulo={C.vacia} />
             ) : (
               <ul className="flex flex-col gap-2.5">
                 {mensajes.map((m, i) => {
@@ -257,11 +265,7 @@ export default function HojaConversacion({
                   return (
                     <li key={`${m.ts}-${i}`} className={`flex flex-col ${mio ? 'items-end' : 'items-start'}`}>
                       <div
-                        className={`max-w-[88%] px-3.5 py-2.5 text-[14px] leading-[1.5] ${
-                          mio
-                            ? 'rounded-[18px] rounded-br-[6px] bg-gradient-to-br from-[#5A45C9] to-[#4735A6] text-white'
-                            : 'rounded-[18px] rounded-bl-[6px] bg-[#2A2540] text-ink'
-                        }`}
+                        className={`max-w-[88%] px-3.5 py-2.5 text-[14px] leading-[1.5] ${mio ? 'burbuja-mia' : 'burbuja-suya'}`}
                       >
                         {m.texto === null ? (
                           <span className="italic text-ink-3">{C.noLegible}</span>
@@ -285,7 +289,7 @@ export default function HojaConversacion({
                           </div>
                         ))}
                       </div>
-                      <span className="mt-1 px-1 text-[12px] text-ink-3">
+                      <span className="mt-1 px-1 text-[12px] text-honey-clara">
                         {mio ? C.tu : m.de === 'cliente' ? C.cliente : C.trabajador} ·{' '}
                         {new Date(m.ts).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                       </span>
@@ -303,7 +307,7 @@ export default function HojaConversacion({
             <button
               type="button"
               onClick={() => void empezar()}
-              className="pulsable boton boton-violeta boton-grande"
+              className="pulsable boton boton-miel boton-grande"
             >
               {C.firmarOtraVez}
             </button>
@@ -320,7 +324,7 @@ export default function HojaConversacion({
                       className="pulsable boton boton-linea boton-chico"
                     >
                       <span className="max-w-[9rem] truncate">{f.name}</span>
-                      <Icono nombre="cerrar" tamano={11} color="#A39CBD" />
+                      <Icono nombre="cerrar" tamano={11} color={COLOR.arena2} />
                     </button>
                   ))}
                 </div>
@@ -333,23 +337,23 @@ export default function HojaConversacion({
                   aria-label={C.adjuntar}
                   className="pulsable flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
                 >
-                  <Icono nombre="clip" tamano={19} color="#B7A8FC" grosor={2} />
+                  <Icono nombre="clip" tamano={19} color={COLOR.miel} grosor={2} />
                 </button>
                 <textarea
                   value={borrador}
                   onChange={(e) => setBorrador(e.target.value.slice(0, MAX_CHARS))}
                   rows={2}
                   placeholder={C.escribe}
-                  className="min-w-0 grow resize-none bg-transparent py-2 text-[15px] leading-[1.45] outline-none placeholder:text-[#7E779A]"
+                  className="min-w-0 grow resize-none bg-transparent py-2 text-[15px] leading-[1.45] outline-none placeholder:text-ink-3"
                 />
                 <button
                   type="button"
                   onClick={() => void enviar()}
                   disabled={enviando || (!borrador.trim() && adjuntos.length === 0)}
                   aria-label={enviando ? C.enviando : C.enviar}
-                  className="pulsable boton boton-miel !h-10 !min-h-0 !w-10 shrink-0 !p-0"
+                  className="pulsable redondo redondo-miel disabled:opacity-45"
                 >
-                  {enviando ? <Cargando /> : <Icono nombre="subir" tamano={18} grosor={2.4} />}
+                  {enviando ? <Cargando color="#fff" /> : <Icono nombre="subir" tamano={20} color="#fff" grosor={2.8} />}
                 </button>
               </div>
             </>
