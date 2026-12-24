@@ -214,6 +214,7 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
           </button>
 
           <Fila pieza="campana" texto={T.campana.app.menu} onClick={() => ir('/avisos')} />
+          <Fila pieza="chat" texto={T.ayuda.menu} onClick={() => ir('/ayuda')} />
             </>
           )}
 

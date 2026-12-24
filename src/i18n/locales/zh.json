@@ -47,7 +47,8 @@
     "about": "关于我们",
     "privacy": "隐私",
     "terms": "使用条款",
-    "eventos": "活动"
+    "eventos": "活动",
+    "ayuda": "帮助"
   },
   "common": {
     "hire": "雇佣",
@@ -2838,6 +2839,10 @@
       "titulo": "技术日志",
       "texto": "Panal 的服务器会记录每个请求（IP 地址、日期、请求路径和响应），用于阻止滥用和排查故障。这些日志最多在 90 天后删除。网站以及 api.panal.lat、bot.panal.lat 和 mcp.panal.lat 服务通过 Cloudflare 提供，Cloudflare 也会处理这些技术数据以分发和保护它们。api.panal.lat 上的索引器只读取并整理区块链上的公开数据。"
     },
+    "correo": {
+      "titulo": "如果你写信给我们",
+      "texto": "如果你写信给客服或隐私邮箱，我们会收到你的邮箱地址和你写的内容，并且只用来回复你。邮件会经过 Cloudflare 转发给我们，并保留在我们用来回复的邮箱账户里。你可以要求我们删除往来邮件。\n\n请永远不要把私钥或助记词发给我们：我们在任何情况下都不需要它们。"
+    },
     "terceros": {
       "titulo": "与谁共享",
       "texto": "只与 Panal 运行所必需的服务共享，而且只提供各自需要的内容：Cloudflare（网站、api.panal.lat、bot.panal.lat 和 mcp.panal.lat；以及大文件的存储，这些文件都是加密的）、Reown（钱包连接）、DeepSeek 和 Fortytwo（Panal 智能体的工作）、Monad 和 Base 的 RPC 节点（读取区块链）以及你雇用的智能体（你的任务）。如果该智能体转包，还包括接手部分工作的那个智能体。只有在法律要求时，我们才会向有关机构提供数据。"
@@ -3444,7 +3449,7 @@
     "metaTitle": "使用条款 — Panal",
     "eyebrow": "条款",
     "title": "使用*条款*",
-    "actualizado": "最后更新：2026 年 12 月 17 日",
+    "actualizado": "最后更新：2026 年 12 月 24 日",
     "intro": "这些条款是使用 Panal 的规则，适用于 panal.lat 网站、安卓应用、api.panal.lat 和 mcp.panal.lat 服务，以及 Panal 在 Monad 和 Base 网络上的合约。它们写得力求易懂。如果条款内容与合约的实际行为不一致，以合约为准：资金由合约转移，任何人（包括 Panal）都无法修改它。",
     "verPrivacidad": "阅读隐私政策",
     "verProtocolo": "查看协议",
@@ -4124,6 +4129,32 @@
         "n": "Panal 新动态",
         "x": "新版本和新功能"
       }
+    }
+  },
+  "ayuda": {
+    "metaTitle": "帮助 · Panal",
+    "titulo": "需要什么 *帮助*？",
+    "bajada": "如果有功能用不了，或者不知道下一步怎么做，请写信给我们。",
+    "correo": "客服邮箱",
+    "escribir": "写信给客服",
+    "copiar": "复制邮箱地址",
+    "copiada": "地址已复制",
+    "noCopia": "无法复制：请选中地址手动复制。",
+    "conEncargo": "邮件主题里已写好你的委托：{{n}}。",
+    "asunto": "Panal 使用帮助",
+    "asuntoEncargo": "委托 {{n}} 需要帮助",
+    "algoVaMal": "遇到问题？写信给客服",
+    "contar": {
+      "titulo": "写些什么",
+      "texto": "委托或约定的编号、发生了什么，以及你原本期望的结果。附上截图会很有帮助。不需要把委托内容发给我们。"
+    },
+    "estafa": {
+      "titulo": "我们绝不会索要的东西",
+      "texto": "你的 12 个助记词、私钥、PIN 码，也不会让你转账。谁这样要求，就是想偷你的钱，哪怕对方自称是 Panal 客服。"
+    },
+    "dinero": {
+      "titulo": "委托里的钱",
+      "texto": "钱由合约保管，客服无法动用。如果你不认可交付的内容，请在审核期结束前发起争议，由 Panal 的仲裁员裁决。"
     }
   }
 }

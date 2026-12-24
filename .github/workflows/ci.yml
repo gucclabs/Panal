@@ -247,6 +247,11 @@ jobs:
           pnpm exec tsx scripts/test-eventos.ts
           pnpm exec tsx scripts/test-chat.ts
 
+      # El correo a soporte se abre con el número del encargo que trae la
+      # dirección, y esa la puede escribir cualquiera.
+      - name: El correo a soporte
+        run: pnpm exec tsx scripts/test-soporte.ts
+
       # Las dos versiones del escrow: cada acción a su contrato y con el número
       # de la cadena, los botones con las reglas del v2.5, y ninguna moneda con
       # precios que no cuadren con los niveles.

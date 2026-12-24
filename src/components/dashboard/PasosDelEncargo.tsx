@@ -7,12 +7,14 @@
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Copy, ExternalLink, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { activeChain, cadenaDeTarea, explorerTxEn, nombreDeCadena } from '@/contracts/config';
 import { etiquetaTarea } from '@/lib/escrow';
+import { ayudaPara } from '@/lib/soporte';
 import { fetchPasosDelEncargo, type ClaveDePaso } from '@/lib/indexer';
 import { progresoDelEncargo } from '@/lib/pasosDelEncargo';
 import { ESTADOS } from '@/lib/estados';
@@ -146,6 +148,14 @@ export default function PasosDelEncargo({
             </ul>
           )}
         </div>
+
+        {taskId !== null && (
+          <p className="mt-3 text-[0.8125rem] text-ink-2">
+            <Link to={ayudaPara(taskId)} className="enlace">
+              {t('ayuda.algoVaMal')}
+            </Link>
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

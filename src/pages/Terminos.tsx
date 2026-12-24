@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import PaginaLegal from '@/components/PaginaLegal';
+import { CORREO_SOPORTE } from '@/lib/soporte';
 
 /**
  * Los términos de uso de Panal.
@@ -66,8 +67,6 @@ const SECCIONES = [
   'cambios',
 ] as const;
 
-/** Dónde se escribe. El mismo buzón que la política de privacidad. */
-const CONTACTO_TERMINOS = 'privacy@panal.lat';
 
 export default function Terminos() {
   const { t } = useTranslation();
@@ -105,13 +104,13 @@ export default function Terminos() {
       apartados={SECCIONES.map((s) => ({
         id: s,
         titulo: t(`terminos.${s}.titulo`),
-        texto: t(`terminos.${s}.texto`, { contacto: CONTACTO_TERMINOS }),
+        texto: t(`terminos.${s}.texto`, { contacto: CORREO_SOPORTE }),
         enlace: enlaces[s],
       }))}
       contacto={{
         titulo: t('terminos.contacto.titulo'),
         texto: t('terminos.contacto.texto'),
-        correo: CONTACTO_TERMINOS,
+        correo: CORREO_SOPORTE,
       }}
     />
   );

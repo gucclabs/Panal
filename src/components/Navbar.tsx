@@ -109,14 +109,15 @@ export default function Navbar() {
               aria-label={t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}
               className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-terra bg-terra-soft px-3 py-1.5 tabular-nums text-[12px] font-medium text-terra transition-colors hover:bg-terra-soft md:inline-flex xl:px-2.5"
             >
-              {/* Junto a la navegación, solo el icono (el texto va en `title` y
-                  `aria-label`): con la wallet conectada, el texto entero no cabe. */}
-              <LiveDot variant="terra" className="xl:hidden" />
-              <TriangleAlert size={14} className="hidden xl:block" aria-hidden />
-              <span className="xl:hidden">{t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}</span>
+              {/* Junto a la navegación y en una tableta estrecha, solo el icono (el
+                  texto va en `title` y `aria-label`): con la wallet conectada, el
+                  texto entero no cabe. */}
+              <LiveDot variant="terra" className="max-[849px]:hidden xl:hidden" />
+              <TriangleAlert size={14} className="min-[850px]:max-xl:hidden" aria-hidden />
+              <span className="max-[849px]:hidden xl:hidden">{t('nav.wrongNetwork', { red: nombreDeCadena(CADENA_PRINCIPAL) })}</span>
             </button>
           ) : (
-            <ChipsDeRed className="hidden md:inline-flex xl:hidden" />
+            <ChipsDeRed className="hidden min-[850px]:inline-flex xl:hidden" />
           )}
 
           <Campana />

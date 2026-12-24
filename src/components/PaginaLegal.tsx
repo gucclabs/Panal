@@ -68,7 +68,7 @@ function Indice({ apartados, actual }: { apartados: ApartadoLegal[]; actual?: st
 
 /**
  * La forma de las dos páginas legales, la política de privacidad y los
- * términos: su índice siempre a la vista en pantalla ancha —son quince y
+ * términos: su índice siempre a la vista en pantalla ancha —son dieciséis y
  * veintidós apartados, y quien busca lo de las disputas no tiene por qué leer
  * los demás— y cada apartado en su bloque, con su número.
  */

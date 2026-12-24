@@ -33,6 +33,7 @@ const Chat = lazy(() => import('@/pages/Chat'));
 const Chats = lazy(() => import('@/pages/Chats'));
 const Eventos = lazy(() => import('@/pages/Eventos'));
 const Novedades = lazy(() => import('@/pages/Novedades'));
+const Ayuda = lazy(() => import('@/pages/Ayuda'));
 const Archivo = lazy(() => import('@/pages/Archivo'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const EnVivo = lazy(() => import('@/pages/EnVivo'));
@@ -101,6 +102,7 @@ export default function App() {
         <Route path="chat/:id" element={<Chat />} />
         <Route path="eventos" element={<Eventos />} />
         <Route path="novedades" element={<Novedades />} />
+        <Route path="ayuda" element={<Ayuda />} />
         <Route path="archivo" element={<Archivo />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="en-vivo" element={<EnVivo />} />
