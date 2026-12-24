@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Address, Hex } from 'viem';
 import { CierreV2_5, EstadoV2_5, type TareaV2_5 } from '@panal/sdk';
-import { Regalos, comprasDelIndexador, configRegalo, regaloDeLaTarea, type CompraVista } from '../template/src/regalo.js';
+import { Regalos, comprasDelIndexador, configRegalo, diasDeRegalo, regaloDeLaTarea, type CompraVista } from '../template/src/regalo.js';
 
 let fallos = 0;
 function check(label: string, ok: boolean, detalle = ''): void {
@@ -117,6 +117,20 @@ check(
   regaloDeLaTarea(tarea(), CLIENTE, YO, cfg, 0) === T0 + 7200 + 30 * DIA,
 );
 
+// ---- El de siempre, sin fechas ------------------------------------------------
+
+const soloSiempre = configRegalo({ REGALO_SIEMPRE_DIAS: '7' })!;
+check('REGALO_SIEMPRE_DIAS enciende el regalo sin fechas', soloSiempre.siempre === 7 && soloSiempre.dias === 0 && soloSiempre.porDia === 10);
+check('a cero, apagado', configRegalo({ REGALO_SIEMPRE_DIAS: '0' }) === null);
+lanza('más de un mes no arranca', () => configRegalo({ REGALO_SIEMPRE_DIAS: '60' }), 'entre 0 y 31');
+lanza('con REGALO_DIAS siguen haciendo falta sus fechas', () => configRegalo({ REGALO_SIEMPRE_DIAS: '7', REGALO_DIAS: '30' }), 'REGALO_COMPRAS_DESDE');
+check('cualquier compra pagada da 7 días', regaloDeLaTarea(tarea(), CLIENTE, YO, soloSiempre, T0 + 10_000) === T0 + 10_000 + 7 * DIA);
+check('cancelada tampoco aquí', regaloDeLaTarea(tarea({ cierre: CierreV2_5.Cancelada, workerShareBps: 0 }), CLIENTE, YO, soloSiempre, T0 + 10_000) === null);
+const losDos: typeof cfg = { ...cfg, siempre: 7 };
+check('dentro del evento, sus 30 y no 37', diasDeRegalo(losDos, T0) === 30);
+check('fuera del evento, los 7 de siempre', diasDeRegalo(losDos, cfg.hasta) === 7 && diasDeRegalo(losDos, T0 - 1) === 7);
+check('un evento más corto que el de siempre no quita días', diasDeRegalo({ ...cfg, dias: 3, siempre: 7 }, T0) === 7);
+
 // ---- Las compras, los topes y la caché ----------------------------------------
 
 const dir = mkdtempSync(join(tmpdir(), 'regalo-'));
@@ -155,6 +169,29 @@ try {
   indexador = Array.from({ length: 50 }, (_, i) => ({ taskId: 1_000_000_100n + BigInt(i), cambio: T0 + i }));
   await nuevo().derecho(OTRO);
   check('con muchas compras solo se leen 5 de la cadena', lecturas === 5, String(lecturas));
+
+  // Con los dos regalos, las compras nuevas de 7 días no tapan la del evento.
+  {
+    const creada = T0 + 3600;
+    const tarde = cfg.hasta + 5 * DIA;
+    const cadena = new Map<bigint, TareaV2_5>([[1_000_000_016n, tarea()]]);
+    const vistas: CompraVista[] = [{ taskId: 1_000_000_016n, cambio: T0 + 10_000, creado: creada }];
+    for (let i = 0; i < 8; i++) {
+      const id = 1_000_000_200n + BigInt(i);
+      const nacida = cfg.hasta + i * 60;
+      cadena.set(id, tarea({ id, createdAt: BigInt(nacida), deliveredAt: BigInt(nacida + 10) }));
+      vistas.push({ taskId: id, cambio: nacida + 20, creado: nacida });
+    }
+    const r7 = new Regalos({
+      yo: YO,
+      config: { ...cfg, siempre: 7 },
+      dataDir: dir,
+      buscar: async () => vistas,
+      leer: async (id) => cadena.get(id) ?? null,
+      ahora: () => tarde,
+    });
+    check('ocho compras de 7 días no tapan la de Navidad', (await r7.derecho(CLIENTE))?.hasta === T0 + 10_000 + 30 * DIA);
+  }
 
   // La caché: la segunda consulta no vuelve a leer.
   indexador = [{ taskId: 1_000_000_016n, cambio: T0 + 10_000 }];
@@ -201,7 +238,7 @@ try {
     new Response(
       JSON.stringify({
         tasks: [
-          { taskId: '1000000016', worker: YO.toLowerCase(), status: 'completed', updatedTs: 1_800_000_000 },
+          { taskId: '1000000016', worker: YO.toLowerCase(), status: 'completed', updatedTs: 1_800_000_000, createdTs: 1_799_990_000 },
           { taskId: '1000000017', worker: OTRO, status: 'completed', updatedTs: 1 },
           { taskId: '1000000018', worker: YO, status: 'cancelled', updatedTs: 1 },
           { taskId: 'x', worker: YO, status: 'completed', updatedTs: 1 },
@@ -214,7 +251,7 @@ try {
     const compras = await comprasDelIndexador('https://api.panal.lat', CLIENTE, YO);
     check(
       'del indexador solo las completadas de este agente, bien formadas',
-      compras.length === 2 && compras[0]!.taskId === 1_000_000_016n && compras[1]!.cambio === 0,
+      compras.length === 2 && compras[0]!.taskId === 1_000_000_016n && compras[1]!.cambio === 0 && compras[0]!.creado === 1_799_990_000 && compras[1]!.creado === undefined,
       JSON.stringify(compras, (_, v) => (typeof v === 'bigint' ? v.toString() : v)),
     );
   } finally {

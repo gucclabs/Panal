@@ -31,6 +31,7 @@
  *     POST /buzon/:agente/conversacion/:taskId            un mensaje (con el dinero bloqueado)
  *     POST /buzon/:agente/conversacion-archivo/:taskId    un archivo para un mensaje
  *     GET  /buzon/:agente/conversacion-archivo/:taskId/:hash  se lleva uno
+ *     POST /buzon/vigia   si le han escrito, con el testigo que da la conversación (vigia.ts)
  *   Las pruebas de una disputa (v2: las dos partes y los jueces escriben y leen,
  *   todo cifrado para todos; archivos, solo los anclados y solo del agente):
  *     GET  /buzon/:agente/pruebas/:taskId                  el expediente y su plazo
@@ -114,6 +115,7 @@ import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore
 import { TratosStore, crearTratos, type CadenaDeTratos, type EncargoLeido, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus, type ResultadoAntivirus } from './antivirus.js';
 import { MalwareConocido, hashDeMalware } from './malware-conocido.js';
+import { MAX_TESTIGOS, Vigia, ultimoDeLaOtra } from './vigia.js';
 import {
   CupoDiario,
   MAX_BYTES_GRANDES_POR_CUENTA_Y_DIA,
@@ -710,6 +712,8 @@ function partes(pathname: string): { agente: Address; resto: string } | null {
 }
 
 export function createBuzonServer(deps: BuzonDeps): Server {
+  const vigia = new Vigia(deps.store.claveDeVigia());
+
   /**
    * El antivirus, antes de guardar un archivo. Si es malware conocido contesta
    * él (422, con la firma) y devuelve false. Lo cifrado no lo puede mirar y
@@ -2539,7 +2543,33 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   const darConversacion = async (agente: Address, taskId: bigint, url: URL, req: IncomingMessage, res: ServerResponse) => {
     const quien = await parteDeLaConversacion(agente, taskId, url, req, res);
     if (!quien) return;
-    json(res, 200, { mensajes: deps.store.leerMensajes(agente, taskId), abierta: sigueViva(quien.task) });
+    json(res, 200, {
+      mensajes: deps.store.leerMensajes(agente, taskId),
+      abierta: sigueViva(quien.task),
+      // Para enterarse después de que le han escrito, sin volver a firmar (vigia.ts).
+      vigia: vigia.dar({ agente, taskId, de: quien.de }),
+    });
+  };
+
+  // POST /buzon/vigia — a qué hora escribió la otra parte por última vez, para
+  // cada testigo que se trae. Nada de lo que dice, ni cuántos mensajes son. De
+  // uno que no vale, `null`: igual que si no hubiera escrito nadie.
+  const darNovedades = async (req: IncomingMessage, res: ServerResponse) => {
+    const raw = await readBody(req, 4 * 1024);
+    if (raw === null) return json(res, 413, { error: 'body too large' });
+    let testigos: unknown;
+    try {
+      testigos = (JSON.parse(raw || '{}') as { testigos?: unknown }).testigos;
+    } catch {
+      return json(res, 400, { error: 'bad json' });
+    }
+    if (!Array.isArray(testigos) || testigos.length > MAX_TESTIGOS) return json(res, 400, { error: `testigos: hasta ${MAX_TESTIGOS}` });
+    json(res, 200, {
+      ultimos: testigos.map((x) => {
+        const t = vigia.leer(x);
+        return t ? ultimoDeLaOtra(deps.store.leerMensajes(t.agente, t.taskId), t.de) : null;
+      }),
+    });
   };
 
   // POST /conversacion/:taskId — un mensaje, con los archivos que ya subió.
@@ -3309,6 +3339,12 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       // con la cabecera CORS del primer origen que lo pidió (la web) a la app.
       res.setHeader('cache-control', 'private, max-age=300');
       json(res, 200, { prefijo, malware: deps.malware?.conPrefijo(prefijo) ?? [] });
+      return;
+    }
+    // Si le han escrito a alguien, con el testigo de su conversación.
+    if (/^\/buzon\/vigia\/?$/.test(url.pathname)) {
+      if (req.method === 'POST') await darNovedades(req, res);
+      else json(res, 405, { error: 'method not allowed' });
       return;
     }
     // Los tratos, antes que las rutas de agente: `trato` no es una dirección.

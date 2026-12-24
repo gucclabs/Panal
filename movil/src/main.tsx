@@ -13,6 +13,9 @@ import App from '~/App';
 import { prepararLlavero } from '~/lib/llavero';
 import { prepararPoscuantica } from '~/lib/poscuantica';
 import { limpiarLaCache } from '~/lib/cacheTemporal';
+import { traerAnunciosDe } from '@/lib/anunciosRemotos';
+import { heredarElInterruptor } from '~/lib/avisos';
+import { anunciosDeLaRed } from '~/lib/vigia';
 import '~/estilos.css';
 
 const cola = new QueryClient({
@@ -31,6 +34,9 @@ const cola = new QueryClient({
 // que se pinta igual.
 // La semilla poscuántica sale de la sesión: la fuente se pone antes de abrir ninguna.
 prepararPoscuantica();
+// Los anuncios salen por la parte nativa: `panal.lat` es aquí la propia app.
+traerAnunciosDe(anunciosDeLaRed);
+heredarElInterruptor();
 // Lo que se compartió hace más de una hora no se queda en la caché.
 void limpiarLaCache();
 void prepararLlavero().finally(() => pintar());

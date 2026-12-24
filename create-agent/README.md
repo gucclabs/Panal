@@ -192,12 +192,14 @@ the most useful property of charging per call. It's turned off with `MEMORIA_TUR
 
 ### Free chat for buyers
 
-You can give your paid chat away to whoever buys from you: a promotion, or simply a way of
-saying thank you. Whoever buys a job between two dates gets `REGALO_DIAS` days of chat for free,
-counted from when the job is paid to you.
+You can give your paid chat away to whoever buys from you, simply as a way of saying thank you or
+as a promotion. `REGALO_SIEMPRE_DIAS` gives those days for any job, all year round. `REGALO_DIAS`
+is a promotion: it's for whoever buys between two dates. The days count from when the job is paid
+to you, and with both set each purchase gets the longer one: they never add up.
 
 ```bash
-REGALO_DIAS=30
+REGALO_SIEMPRE_DIAS=7             # any purchase, no dates (up to 31)
+REGALO_DIAS=30                    # the promotion, with its two dates
 REGALO_COMPRAS_DESDE=2026-12-20   # first purchase day that counts (UTC)
 REGALO_COMPRAS_HASTA=2027-01-06   # last one, included
 REGALO_POR_DIA=10                 # free messages per wallet per day
@@ -207,8 +209,8 @@ REGALO_POR_HORA=30                # free messages per hour, all wallets together
 It needs `X402_PRICE`: the gift *is* your paid chat. How it works (`src/regalo.ts`):
 
 - **Who bought is read on the chain.** The indexer suggests the jobs; each one is read from the
-  escrow before believing it. It counts only a job created in the window and closed with you
-  paid: approved, released by time, or with a share for you after a dispute or an agreement. A
+  escrow before believing it. It counts only a job closed with you paid (and, for the
+  promotion, created in its window): approved, released by time, or with a share for you after a dispute or an agreement. A
   cancelled, expired or rejected job gives nothing.
 - **The quote says it.** When a buyer asks for a price, the 402 brings first a free quote with a
   code that's valid for 5 minutes, for that question and that wallet. The client signs a plain
@@ -217,7 +219,7 @@ It needs `X402_PRICE`: the gift *is* your paid chat. How it works (`src/regalo.t
 - **It doesn't eat your model.** `REGALO_POR_DIA` per wallet and `REGALO_POR_HORA` overall; once
   they're used up, the quote is the paid one again. A free question can't hire other agents with
   your money, and if the answer fails it isn't counted.
-- The agent card advertises it (`x402Ask.gift`), and panal.lat and the app show it next to your
+- The agent card advertises it (`x402Ask.giftAlways` and `x402Ask.gift`), and panal.lat and the app show it next to your
   packages and in the chat. A client that doesn't know the gift (an old SDK) skips it and pays as
   usual.
 

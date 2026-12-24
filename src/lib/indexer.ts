@@ -358,6 +358,16 @@ export async function fetchTaskIdsOf(address: string, cabezaCadena?: bigint): Pr
   return ids;
 }
 
+/**
+ * Los encargos de una wallet con su estado y sus fechas, de las dos cadenas y
+ * en crudo: los comprueba `leerEncargosDelIndice` (lib/campana.ts). Es una sola
+ * petición y no toca la cadena, así que la campana puede preguntarlo en
+ * cualquier página. `null` si no responde.
+ */
+export async function fetchEncargosDe(address: string): Promise<unknown | null> {
+  return fetchJson<unknown>(`/index/tasks?address=${encodeURIComponent(address)}&limit=300&v=all&cadena=todas`);
+}
+
 /** La ficha de un agente en el catálogo del indexador. */
 export interface CatalogAgent {
   address: string;

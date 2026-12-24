@@ -31,6 +31,7 @@ import {
 } from 'node:fs';
 import { keccak256 } from 'viem';
 import { join, resolve } from 'node:path';
+import { claveDeVigia } from './vigia.js';
 
 /** Un archivo que pasó por el buzón, apuntado en el índice del encargo. */
 export interface ArchivoGuardado {
@@ -319,6 +320,11 @@ export class BuzonStore {
     this.retencionMs = retencionDias * 86_400_000;
     this.retencionConsultasMs = retencionConsultasDias * 86_400_000;
     mkdirSync(this.dir, { recursive: true });
+  }
+
+  /** La clave con la que se hacen los testigos de las conversaciones (ver vigia.ts). */
+  claveDeVigia(): Buffer {
+    return claveDeVigia(this.dir);
   }
 
   /** La carpeta de los archivos de consulta de `para`, o `null` si no es una dirección. */

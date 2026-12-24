@@ -17,6 +17,7 @@ import { Moneda } from '~/componentes/Pieza';
 import { Escena } from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
 import HojaRecibir from '~/componentes/HojaRecibir';
+import Campana from '~/componentes/Campana';
 import Menu from '~/componentes/Menu';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
@@ -67,6 +68,7 @@ export default function Saldo(): React.ReactElement {
   return (
     <div className="flex min-h-0 grow flex-col">
       <CabeceraPestana titulo={T.saldo.titulo}>
+        <Campana />
         <Menu />
       </CabeceraPestana>
 

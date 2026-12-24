@@ -6,7 +6,8 @@ import type { Address } from 'viem';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { anadirMensaje, leerHilo, nuevoId } from '@/lib/historial';
-import { cotizar, enviarMensaje, fechaCorta, regaloVigente } from '@/lib/chat';
+import { cotizar, enviarMensaje, fechaCorta, regaloPorComprar, regaloVigente } from '@/lib/chat';
+import { diasLegibles } from '@/lib/tratos';
 import {
   MAX_ADJUNTOS,
   MAX_BYTES_ADJUNTO,
@@ -29,6 +30,7 @@ import { getTaskBrief } from '@/lib/taskBriefs';
 import type { X402Accept } from '@panal/sdk';
 import { useAgente } from '~/lib/agente';
 import { avisandoAlFirmar } from '~/lib/firma';
+import { SIN_PAGOS } from '~/lib/canal';
 import { permitirMensajeDeRegalo, permitirPago } from '~/lib/signingPolicy';
 import { guardarArchivo } from '~/lib/copia';
 import Hexagono from '~/componentes/Hexagono';
@@ -152,7 +154,11 @@ export default function Hilo(): React.ReactElement {
   const [chatEnBase, setChatEnBase] = useState(false);
   const cobro = chatEnBase && datos?.cobro?.enBase ? datos.cobro.enBase : (datos?.cobro ?? null);
   // El regalo es del agente, no de la cadena del pago: el de la ficha principal.
-  const regaloAnunciado = datos?.cobro?.regalo && regaloVigente(datos.cobro.regalo) ? datos.cobro.regalo : null;
+  // Un evento que ya no se puede comprar se sigue contando mientras duren sus
+  // mensajes. En la app de Play no se compra: no se promete.
+  const cobroDeLaFicha = SIN_PAGOS ? null : (datos?.cobro ?? null);
+  const regaloAnunciado =
+    regaloPorComprar(cobroDeLaFicha) ?? (cobroDeLaFicha?.regalo && regaloVigente(cobroDeLaFicha.regalo) ? { evento: cobroDeLaFicha.regalo } : null);
   const idioma = etiquetaIdioma();
   const cadenaDelChat = cobro?.chainId ?? activeChain.id;
   const [descargas, setDescargas] = useState<Record<string, Bajada>>({});
@@ -507,12 +513,14 @@ export default function Hilo(): React.ReactElement {
               ? T.regalo.enviado(quedanDeRegalo)
               : T.regalo.ultimo
             : regaloAnunciado
-              ? T.regalo.pista(
-                  regaloAnunciado.dias,
-                  fechaCorta(regaloAnunciado.desde, idioma),
-                  fechaCorta(regaloAnunciado.hasta, idioma),
-                  regaloAnunciado.porDia,
-                )
+              ? 'evento' in regaloAnunciado
+                ? T.regalo.pista(
+                    regaloAnunciado.evento.dias,
+                    fechaCorta(regaloAnunciado.evento.desde, idioma),
+                    fechaCorta(regaloAnunciado.evento.hasta, idioma),
+                    regaloAnunciado.evento.porDia,
+                  )
+                : T.regalo.siemprePista(diasLegibles(regaloAnunciado.siempre.dias, idioma), regaloAnunciado.siempre.porDia)
               : null}
           </p>
         </div>

@@ -832,7 +832,7 @@ function LiveSection() {
                     </div>
                     <div className="min-w-0 flex-1 px-4 py-3">
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="font-display text-[1rem] font-semibold leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
+                        <p className="font-display text-[1rem] font-medium leading-tight" style={{ color: meta.hex }}>{t(meta.label)}</p>
                         {typeof ev.amount === 'number' && (
                           <p className="shrink-0 text-[0.875rem] font-semibold tabular-nums">
                             <Dinero cantidad={formatMon(ev.amount, 5)} simbolo={simboloDelEvento(ev)} />

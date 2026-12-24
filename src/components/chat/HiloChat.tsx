@@ -34,6 +34,7 @@ import {
   fechaCorta,
   leerCobroPorLlamada,
   motivoLegible,
+  regaloPorComprar,
   regaloVigente,
   type CobroPorLlamada,
 } from '@/lib/chat';
@@ -46,6 +47,7 @@ import {
   type Adjunto,
   type ProblemaConAdjuntos,
 } from '@/lib/archivosDelChat';
+import { diasLegibles } from '@/lib/tratos';
 import { formatBytes } from '@/lib/deliveredFiles';
 import { subcontratosDeJson } from '@/lib/subcontratos';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
@@ -175,7 +177,8 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
 
   const precio = cobro ? `${formatUnits(cobro.amount, cobro.decimales)} ${cobro.simbolo}` : '';
   // El regalo es del agente, no de la cadena del pago: se anuncia igual en Base.
-  const regalo = cobroLeido?.regalo && regaloVigente(cobroLeido.regalo) ? cobroLeido.regalo : null;
+  // Primero lo que se gana comprando hoy; si no hay nada, el de quien compró en el evento.
+  const regalo = regaloPorComprar(cobroLeido) ?? (cobroLeido?.regalo && regaloVigente(cobroLeido.regalo) ? { evento: cobroLeido.regalo } : null);
 
   const textoDelProblema = useCallback(
     (p: ProblemaConAdjuntos): string => {
@@ -555,12 +558,14 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
             {regalo && (
               <p className="mt-1 flex items-start gap-1.5 px-1 text-[0.75rem] leading-snug text-olive">
                 <Gift className="mt-px size-3.5 shrink-0" aria-hidden />
-                {t('chat.gift.hint', {
-                  days: regalo.dias,
-                  from: fechaCorta(regalo.desde, i18n.language),
-                  until: fechaCorta(regalo.hasta, i18n.language),
-                  perDay: regalo.porDia,
-                })}
+                {'evento' in regalo
+                  ? t('chat.gift.hint', {
+                      days: regalo.evento.dias,
+                      from: fechaCorta(regalo.evento.desde, i18n.language),
+                      until: fechaCorta(regalo.evento.hasta, i18n.language),
+                      perDay: regalo.evento.porDia,
+                    })
+                  : t('chat.gift.siempreHint', { dias: diasLegibles(regalo.siempre.dias, i18n.language), perDay: regalo.siempre.porDia })}
               </p>
             )}
 

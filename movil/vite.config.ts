@@ -1,6 +1,33 @@
 import path from 'path';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { readFileSync, readdirSync } from 'fs';
+import { defineConfig, type Plugin } from 'vite';
+
+/**
+ * Los anuncios que había al compilar, dentro del APK.
+ *
+ * Son un archivo de la web (`public/anuncios.json`) y la app lo pide a la red
+ * cada vez; estos son los que se ven sin cobertura. Se copian de allí al
+ * compilar y no a mano, para que no haya dos listas.
+ */
+function anunciosDentro(): Plugin {
+  const publica = path.resolve(__dirname, '../public');
+  const archivos = ['anuncios.json', ...readdirSync(path.join(publica, 'anuncios')).filter((f) => f.endsWith('-movil.webp')).map((f) => `anuncios/${f}`)];
+  return {
+    name: 'panal-anuncios-dentro',
+    generateBundle() {
+      for (const f of archivos) this.emitFile({ type: 'asset', fileName: f, source: readFileSync(path.join(publica, f)) });
+    },
+    configureServer(s) {
+      s.middlewares.use((req, res, sigue) => {
+        const f = archivos.find((x) => req.url === `/${x}`);
+        if (!f) return sigue();
+        res.setHeader('content-type', f.endsWith('.json') ? 'application/json' : 'image/webp');
+        res.end(readFileSync(path.join(publica, f)));
+      });
+    },
+  };
+}
 
 /**
  * La app de Android. NO es la web.
@@ -43,7 +70,7 @@ export default defineConfig({
    */
   build: { target: ['chrome87'] },
 
-  plugins: [react()],
+  plugins: [react(), anunciosDentro()],
   server: { port: 3100 },
   resolve: {
     alias: {

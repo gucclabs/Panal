@@ -7,7 +7,8 @@
  *   - leen y escriben el cliente y quien trabaja, con su firma, y nadie más;
  *   - una firma caducada o de otro encargo no vale;
  *   - los archivos se suben antes y el mensaje solo nombra los que están;
- *   - en un encargo cerrado se lee lo que hubo, pero ya no se escribe.
+ *   - en un encargo cerrado se lee lo que hubo, pero ya no se escribe;
+ *   - el testigo que da al abrirla dice cuándo escribió la otra parte, y nada más.
  *
  * Aparte de test-buzon.ts porque el buzón limita las peticiones por IP: con
  * las dos en el mismo proceso, esta se quedaba sin cupo.
@@ -15,13 +16,14 @@
  * Uso:  npx tsx scripts/test-conversacion.ts   (exit 0 si todo pasa)
  */
 
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getAddress, keccak256, toBytes, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { conversacionSignMessage, createBuzonServer } from '../src/buzon.js';
 import { BuzonStore } from '../src/buzon-store.js';
+import { TESTIGO_DIAS, Vigia, claveDeVigia } from '../src/vigia.js';
 import { NATIVE_CURRENCY, TaskStatus, type Task } from '../src/chain.js';
 
 const cliente = privateKeyToAccount('0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80');
@@ -136,6 +138,47 @@ async function main() {
     check('la de un encargo cancelado se puede leer', cancelada.status === 200 && ((await cancelada.json()) as { abierta: boolean }).abierta === false);
     check('pero ya no se escribe en ella', (await escribir(cliente, 3n, 'hola')).status === 409);
     check('la de un encargo de otro agente no existe aquí', (await fetch(`${otroBase}/conversacion/1`, { headers: cabeceras(await cred(cliente, 1n)) })).status === 404);
+
+  // El testigo: saber que te han escrito, sin firmar y sin leer nada.
+  {
+    const raiz = `http://127.0.0.1:${dir.port}/buzon/vigia`;
+    const testigoDe = async (quien: typeof cliente, id: bigint) => ((await (await leer(quien, id)).json()) as { vigia: string }).vigia;
+    const preguntar = async (testigos: unknown) =>
+      fetch(raiz, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ testigos }) });
+    const delCliente = await testigoDe(cliente, 1n);
+    const deLaPersona = await testigoDe(persona, 1n);
+    const horas = todo.mensajes as unknown as { de: string; ts: number }[];
+    const res = await preguntar([delCliente, deLaPersona]);
+    const cuerpo = (await res.json()) as Record<string, unknown>;
+    const [c, p] = cuerpo.ultimos as (number | null)[];
+    check('a cada parte le dice cuándo escribió la OTRA', c === horas[1]!.ts && p === horas[2]!.ts, `${c} ${p}`);
+    check('y nada más: ni el texto ni cuántos', Object.keys(cuerpo).join() === 'ultimos');
+    const vacia2 = await testigoDe(cliente, 2n);
+    check('si no han escrito, null', JSON.stringify(await (await preguntar([vacia2])).json()) === '{"ultimos":[null]}');
+
+    const [agente, , parte, caduca, codigo] = delCliente.split('.');
+    const falsos = [
+      `${agente}.2.${parte}.${caduca}.${codigo}`, // el de otro encargo
+      `${agente}.1.t.${caduca}.${codigo}`, // haciéndose pasar por la otra parte
+      `${agente}.1.${parte}.${Number(caduca) + 1}.${codigo}`, // alargándolo
+      `${agente}.1.${parte}.${caduca}.${'0'.repeat(32)}`,
+      'cualquier cosa',
+      7,
+    ];
+    const r = (await (await preguntar(falsos)).json()) as { ultimos: unknown[] };
+    check('uno cambiado no dice nada', r.ultimos.length === falsos.length && r.ultimos.every((x) => x === null));
+    check('ni muchos de golpe', (await preguntar(Array.from({ length: 21 }, () => delCliente))).status === 400);
+    check('solo se pregunta con POST', (await fetch(raiz)).status === 405);
+
+    const v = new Vigia(Buffer.alloc(32, 7));
+    const ahora = 1_800_000_000;
+    const uno = v.dar({ agente: AGENTE, taskId: 9n, de: 'cliente' }, ahora);
+    check('caduca a los 30 días', v.leer(uno, ahora + TESTIGO_DIAS * 86_400 - 1)?.taskId === 9n && v.leer(uno, ahora + TESTIGO_DIAS * 86_400) === null);
+    check('con otra clave no vale', new Vigia(Buffer.alloc(32, 8)).leer(uno, ahora) === null);
+    const carpeta = mkdtempSync(join(tmpdir(), 'panal-vigia-test-'));
+    const clave = claveDeVigia(carpeta);
+    check('la clave se guarda, solo para quien corre el buzón', clave.equals(claveDeVigia(carpeta)) && (statSync(join(carpeta, 'vigia.key')).mode & 0o777) === 0o600);
+  }
 
   server.close();
   console.log(fallos === 0 ? '\n✅ La conversación es solo de las dos partes, y solo con el encargo vivo\n' : `\n❌ ${fallos} comprobación(es) fallidas\n`);

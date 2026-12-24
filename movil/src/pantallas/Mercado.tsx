@@ -9,8 +9,9 @@ import { TRAZOS_MARCA } from '@/lib/iconosMarca';
 import Hexagono from '~/componentes/Hexagono';
 import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
-import Pieza, { Moneda } from '~/componentes/Pieza';
+import { Moneda } from '~/componentes/Pieza';
 import { precio } from '~/lib/formato';
+import Campana from '~/componentes/Campana';
 import Menu from '~/componentes/Menu';
 import { SIN_PAGOS } from '~/lib/canal';
 import { colorDeMoneda } from '~/lib/colorDeMoneda';
@@ -74,12 +75,13 @@ export default function Mercado(): React.ReactElement {
             <button
               type="button"
               onClick={() => navegar('/tablon')}
-              className="pulsable boton boton-linea boton-chico !gap-1.5 !pl-2"
+              aria-label={T.pestanas.tablon}
+              className="pulsable redondo"
             >
-              <Pieza nombre="tablon" tamano={28} />
-              {T.pestanas.tablon}
+              <Icono nombre="tablon" tamano={19} color={COLOR.tinta} grosor={2.1} />
             </button>
           )}
+          <Campana />
           <Menu />
       </CabeceraPestana>
 

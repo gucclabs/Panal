@@ -12,6 +12,7 @@ import type { NombrePieza } from '~/componentes/Pieza';
 import { Escena } from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
 import Icono from '~/componentes/Icono';
+import Campana from '~/componentes/Campana';
 import Menu from '~/componentes/Menu';
 import HojaRecibir from '~/componentes/HojaRecibir';
 import { useTextos } from '~/i18n/idiomas';
@@ -64,6 +65,7 @@ export default function Arranque(): React.ReactElement {
           él quien acaba de instalarla no tiene ninguna forma de llegar al
           llavero ni de ver en qué red está. */}
       <CabeceraPestana titulo={T.arranque.titulo}>
+        <Campana />
         <Menu />
       </CabeceraPestana>
 

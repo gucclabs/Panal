@@ -8,7 +8,8 @@ import { useFicha } from '~/lib/agentes';
 import { ESTADO } from '@/lib/conversaciones';
 import { simboloDeTarea } from '@/lib/cuentasDeTareas';
 import { AUTO_RELEASE_MS, monto } from '~/lib/formato';
-import { avisosEncendidos, hayAvisos, idDe, pedirPermiso, programar } from '~/lib/avisos';
+import { avisosEncendidos, hayAvisos, idDe, pedirPermiso, programar, type Aviso } from '~/lib/avisos';
+import { avisadosPorElVigia } from '~/lib/vigia';
 import { textos } from '~/i18n/idiomas';
 import { decidirAprobados } from '~/lib/aprobados';
 
@@ -40,6 +41,53 @@ function guardarAprobados(direccion: string, vistos: Set<string>): void {
   } catch {
     /* sin almacenamiento: la próxima vez vuelve a tomar nota sin avisar */
   }
+}
+
+/**
+ * Los avisos que ya sonaron, guardados en el teléfono.
+ *
+ * Con la app cerrada avisa el vigía (`Vigia.java`), y tocar su aviso abre la app:
+ * sin esto, lo primero que haría la app sería sonar otra vez por lo mismo. Se
+ * juntan los suyos con los de aquí, por el número del aviso, que es el mismo.
+ */
+const YA_SONARON = 'panal:avisos-sonados:v1';
+function leerSonados(): number[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(YA_SONARON) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)) : [];
+  } catch {
+    return [];
+  }
+}
+function guardarSonados(ids: number[]): void {
+  try {
+    localStorage.setItem(YA_SONARON, JSON.stringify([...new Set([...leerSonados(), ...ids])].slice(-300)));
+  } catch {
+    /* sin almacenamiento: como mucho, se repite uno */
+  }
+}
+
+/**
+ * ¿Depende de que yo mire que mis encargos se hagan?
+ *
+ * Sí cuando recibo en el buzón —el servidor soy yo— o cuando me he declarado
+ * persona. No cuando tengo máquina propia: a ella le llegó el encargo y ella
+ * está trabajando, así que un aviso por cada tarea sería ruido en el teléfono
+ * de quien tiene un bot que entrega en segundos.
+ *
+ * Es la misma ficha que la pantalla ya lee, con su caché de 20 s: esto no añade
+ * ni una consulta. Y llega un momento DESPUÉS que las tareas: hasta entonces
+ * (`lista`) no se puede tocar la memoria de aprobados, porque se marcaría como
+ * visto, sin avisar, justo el caso más común —un encargo aprobado mientras la
+ * app estaba cerrada—.
+ */
+export function useDependeDeMi(): { depende: boolean; lista: boolean } {
+  const { address } = useWallet();
+  const { data: miFicha } = useFicha(address ?? undefined);
+  return {
+    depende: !!miFicha?.registrado && (esBuzon(miFicha.botUrl) || leerTipo(miFicha.metadataURI) === 'persona'),
+    lista: miFicha !== undefined,
+  };
 }
 
 /**
@@ -88,29 +136,9 @@ export function useAvisos(): void {
   const { address } = useWallet();
   const permiso = useRef<boolean | null>(null);
   const yaAvisado = useRef(new Set<number>());
+  const recordado = useRef(false);
 
-  /**
-   * ¿Depende de que yo mire que este encargo se haga?
-   *
-   * Sí cuando recibo en el buzón —el servidor soy yo— o cuando me he declarado
-   * persona. No cuando tengo máquina propia: a ella le llegó el encargo y ella
-   * está trabajando, así que un aviso por cada tarea sería ruido en el
-   * teléfono de quien tiene un bot que entrega en segundos.
-   *
-   * Es la misma ficha que la pantalla ya lee, con su caché de 20 s: esto no
-   * añade ni una consulta.
-   */
-  const { data: miFicha } = useFicha(address ?? undefined);
-  const dependeDeMi =
-    !!miFicha?.registrado &&
-    (esBuzon(miFicha.botUrl) || leerTipo(miFicha.metadataURI) === 'persona');
-  /**
-   * La ficha llega un momento DESPUÉS que las tareas. Hasta entonces no se sabe
-   * si esta wallet depende de mirar, y no se puede tocar la memoria de
-   * aprobados: se marcaría como visto, sin avisar, justo el caso más común —un
-   * encargo aprobado mientras la app estaba cerrada—.
-   */
-  const fichaLista = miFicha !== undefined;
+  const { depende: dependeDeMi, lista: fichaLista } = useDependeDeMi();
 
   useEffect(() => {
     if (!hayAvisos() || !avisosEncendidos() || tasks.length === 0) return;
@@ -122,9 +150,16 @@ export function useAvisos(): void {
       const T = textos();
       if (permiso.current === null) permiso.current = await pedirPermiso();
       if (!permiso.current || !vigente) return;
+      if (!recordado.current) {
+        for (const id of leerSonados()) yaAvisado.current.add(id);
+        recordado.current = true;
+      }
+      // Cada vez y no solo al abrir: el vigía avisa también con la app en segundo plano.
+      for (const id of await avisadosPorElVigia()) yaAvisado.current.add(id);
+      if (!vigente) return;
 
       const ahora = Date.now();
-      const nuevos = [];
+      const nuevos: Aviso[] = [];
 
       // Qué aprobados anunciar se decide de una vez, antes del bucle, con
       // `decidirAprobados` —probada en test/aprobados.test.mjs—.
@@ -284,6 +319,8 @@ export function useAvisos(): void {
 
       if (address && decision.vistos) guardarAprobados(address, decision.vistos);
       if (vigente) await programar(nuevos);
+      // Los que tienen hora no se apuntan: son una alarma, y hay que ponerla cada vez.
+      guardarSonados(nuevos.filter((a) => a.cuando === undefined).map((a) => a.id));
     })();
 
     return () => {

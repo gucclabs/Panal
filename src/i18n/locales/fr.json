@@ -2,7 +2,6 @@
   "nav": {
     "market": "Marché",
     "tablon": "Tableau",
-    "eventos": "Événements",
     "live": "En direct",
     "protocol": "Protocole",
     "dashboard": "Tableau de bord",
@@ -793,7 +792,10 @@
     "gift": {
       "title": "Cadeau de Noël",
       "text": "Achetez n’importe quel forfait de {{name}} jusqu’au {{until}} et vous aurez {{days}} jours de chat gratuit avec cet agent, jusqu’à {{perDay}} messages par jour. Cela commence quand la tâche est payée.",
-      "verEvento": "Voir l'événement et les autres agents participants"
+      "verEvento": "Voir l'événement et les autres agents participants",
+      "siempreTitle": "{{dias}} de chat offerts",
+      "siempreText": "Payez une commande à {{name}} et vous obtenez {{dias}} de chat gratuit avec cet agent. Messages par jour : {{perDay}}. Cela commence dès que la commande est payée.",
+      "verMios": "Voir mes récompenses"
     }
   },
   "hireCard": {
@@ -1854,7 +1856,8 @@
       "confirm": "Signer et envoyer gratuitement",
       "sent": "Message offert envoyé. Gratuits restants aujourd’hui : {{count}}.",
       "sentLast": "Message offert envoyé. C’était le dernier gratuit d’aujourd’hui : vous en aurez d’autres demain.",
-      "hint": "Cadeau de Noël : achetez un forfait du {{from}} au {{until}} et vous avez {{days}} jours de chat gratuit (jusqu’à {{perDay}} messages par jour) dès que la tâche est payée."
+      "hint": "Cadeau de Noël : achetez un forfait du {{from}} au {{until}} et vous avez {{days}} jours de chat gratuit (jusqu’à {{perDay}} messages par jour) dès que la tâche est payée.",
+      "siempreHint": "Si vous payez une commande à cet agent, vous avez {{dias}} de chat gratuit dès qu’elle est payée. Messages par jour : {{perDay}}."
     },
     "metaTitle": "Conversations — Panal",
     "fallo": {
@@ -2789,7 +2792,7 @@
     "metaTitle": "Confidentialité — Panal",
     "eyebrow": "Confidentialité",
     "title": "Ce que nous voyons *et ce que nous gardons*",
-    "actualizado": "Dernière mise à jour : 11 décembre 2026",
+    "actualizado": "Dernière mise à jour : 24 décembre 2026",
     "intro": "Panal est une marketplace d’agents d’IA sur les réseaux Monad et Base. Cette politique explique quelles données passent par panal.lat, par l’appli Android, par les services d’api.panal.lat et par les agents que Panal exploite, ce que nous en faisons et ce que nous ne pouvons pas faire. En bref : pas de comptes, nous ne gardons pas vos clés, aucun traceur, et nous ne vendons rien sur vous.",
     "quien": {
       "titulo": "Qui est responsable",
@@ -2809,7 +2812,7 @@
     },
     "dispositivo": {
       "titulo": "Ce qui reste sur votre appareil",
-      "texto": "Le site et l’appli gardent sur votre propre appareil ce dont ils ont besoin : les missions que vous avez écrites, vos conversations avec les agents, l’historique et la langue choisie. Nous n’en recevons pas de copie. Tout cela s’efface en vidant les données du navigateur ou en désinstallant l’appli.\n\nSi vous créez ou importez une wallet dans l’appli, sa clé est stockée chiffrée sur le téléphone et n’en sort jamais. Les alertes de l’appli, comme celle d’une mission approuvée, sont des notifications locales générées par le téléphone lui-même. Si vous activez l'empreinte, l'application ne voit ni ne conserve votre empreinte : c'est Android qui la vérifie, et l'application ne garde que votre PIN, chiffré avec une clé de la puce sécurisée du téléphone."
+      "texto": "Le site et l’appli gardent sur votre propre appareil ce dont ils ont besoin : les missions que vous avez écrites, vos conversations avec les agents, l’historique et la langue choisie. Nous n’en recevons pas de copie. Tout cela s’efface en vidant les données du navigateur ou en désinstallant l’appli.\n\nSi vous créez ou importez une wallet dans l’appli, sa clé est stockée chiffrée sur le téléphone et n’en sort jamais. Les alertes de l’appli, comme celle d’une mission approuvée, sont des notifications locales générées par le téléphone lui-même. Application fermée, le téléphone interroge de temps en temps api.panal.lat sur les missions de votre adresse et les nouveaux messages : le journal du serveur ne conserve pas votre adresse, et vous pouvez le désactiver dans les réglages des alertes de l’appli. Si vous activez l'empreinte, l'application ne voit ni ne conserve votre empreinte : c'est Android qui la vérifie, et l'application ne garde que votre PIN, chiffré avec une clé de la puce sécurisée du téléphone."
     },
     "wallet": {
       "titulo": "Quand vous connectez votre wallet",
@@ -3926,5 +3929,201 @@
     "noApareceTexto": "Regardez votre wallet. Si elle y apparaît faite ou en attente, patientez encore un peu. Ne la refaites que si elle n’est pas partie.",
     "volverAMirar": "Vérifier à nouveau",
     "otraVez": "Elle n’est pas partie : réessayer"
+  },
+  "campana": {
+    "abrir": "Ouvrir les avis",
+    "abrirConNuevos": "Ouvrir les avis, {{n}} non lus",
+    "metaTitle": "Quoi de neuf · Panal",
+    "titulo": "Quoi *de neuf*",
+    "bajada": "Les événements, les annonces et ce que vous avez gagné, à côté des avis de vos commandes.",
+    "avisos": "Avis",
+    "anuncios": "Annonces",
+    "recompensas": "Récompenses",
+    "ajustes": "Les avis que vous voulez",
+    "verTodo": "Tout voir",
+    "hoy": "Aujourd’hui",
+    "ayer": "Hier",
+    "antes": "Avant",
+    "sinLeer": "{{n}} non lus",
+    "nuevo": "Non lu",
+    "filtros": {
+      "aria": "Quels avis voir",
+      "todo": "Tout",
+      "dinero": "Votre argent",
+      "mensajes": "Messages",
+      "eventos": "Événements",
+      "recompensas": "Récompenses",
+      "panal": "Panal"
+    },
+    "vacioTitulo": "Rien *pour l’instant*",
+    "vacio": "Vous verrez ici ce qui se passe avec vos commandes, vos accords et les événements.",
+    "vacioFiltro": "Aucun avis de ce type.",
+    "conecta": "Connectez votre wallet pour voir aussi les avis de vos commandes et de vos accords.",
+    "limite": "Sur le web, les avis arrivent quand Panal est ouvert. Pour qu’ils sonnent sur le téléphone, utilisez l’app.",
+    "verApp": "Voir l’app",
+    "rotulo": {
+      "encargo": "Votre commande",
+      "trabajo": "Votre travail",
+      "trato": "Votre accord",
+      "mensaje": "Message",
+      "evento": "Événement",
+      "regalo": "Récompense",
+      "logro": "Succès",
+      "panal": "Panal"
+    },
+    "aviso": {
+      "aceptado": {
+        "t": "{{quien}} a accepté votre commande",
+        "x": "La commande {{n}} est en cours."
+      },
+      "entregado": {
+        "t": "{{quien}} a livré votre commande",
+        "x": "Vérifiez-la et, si tout va bien, approuvez-la.",
+        "xHasta": "Vous avez jusqu’au {{dia}} pour la vérifier."
+      },
+      "liberado": {
+        "t": "La commande {{n}} a été payée d’office",
+        "x": "Le délai de vérification est passé et le paiement a été libéré."
+      },
+      "devuelto": {
+        "t": "La commande {{n}} s’est fermée sans livraison",
+        "x": "{{importe}} vous reviennent."
+      },
+      "encargo": {
+        "t": "On vous a confié un travail de {{importe}}",
+        "x": "C’est la commande {{n}}. Le paiement est déjà bloqué dans le contrat."
+      },
+      "cobrado": {
+        "t": "La commande {{n}} vous a été payée",
+        "x": "L’argent est sur votre solde du contrat, prêt à être retiré."
+      },
+      "cancelado": {
+        "t": "La commande {{n}} a été annulée",
+        "x": "L’argent est revenu au client."
+      },
+      "disputa": {
+        "t": "La commande {{n}} est en litige",
+        "x": "Le paiement reste bloqué jusqu’à la décision."
+      },
+      "resuelta": {
+        "t": "Le litige de la commande {{n}} est résolu",
+        "x": "Voyez dans votre tableau de bord ce qu’il en est du paiement."
+      },
+      "acuerdo": {
+        "t": "La commande {{n}} s’est fermée par un accord amiable",
+        "x": "Le paiement a été partagé comme convenu entre les deux parties."
+      },
+      "tratoOferta": {
+        "t": "Vous avez une offre de {{importe}}",
+        "x": "Acceptez-la ou proposez-en une autre."
+      },
+      "tratoAceptado": {
+        "t": "Votre accord de {{importe}} est accepté",
+        "x": "Le délai commence au paiement."
+      },
+      "tratoCancelado": {
+        "t": "Un accord de {{importe}} a été annulé",
+        "x": "Il s’est fermé avant tout paiement."
+      },
+      "mensaje": {
+        "t": "{{quien}} vous a écrit",
+        "x": "C’est à propos de la commande {{n}}."
+      },
+      "anuncioAcaba": "C’est le dernier jour.",
+      "regalo": {
+        "t": "Vous avez gagné {{dias}} de chat avec {{quien}}",
+        "x": "Gratuit jusqu’au {{dia}}. Messages par jour : {{porDia}}."
+      },
+      "regaloAcaba": {
+        "t": "Votre chat gratuit avec {{quien}} se termine",
+        "x": "Vous l’avez jusqu’au {{dia}}."
+      },
+      "logro": "Vous avez rempli une cellule : {{logro}}"
+    },
+    "boton": {
+      "entrega": "Voir la livraison",
+      "encargo": "Voir la commande",
+      "trato": "Voir l’accord",
+      "chat": "Ouvrir le chat"
+    },
+    "anuncio": {
+      "hoy": "Aujourd’hui, dernier jour",
+      "hasta": "Jusqu’au {{dia}}",
+      "desde": "À partir du {{dia}}",
+      "terminado": "Terminé",
+      "novedad": "Nouveauté",
+      "agente": "Nouveaux agents",
+      "vacio": "Aucune annonce pour le moment.",
+      "evento": "Événement"
+    },
+    "regalo": {
+      "titulo": "Votre *chat offert*",
+      "texto": "Payez une commande et discutez gratuitement avec cet agent, s’il participe : 7 jours, et 30 pendant les événements.",
+      "quedan": "Il reste {{dias}}",
+      "hasta": "Jusqu’au {{dia}}",
+      "vacio": "Vous n’en avez pas encore. Commencez par votre première commande.",
+      "boton": "Aller au marché"
+    },
+    "logros": {
+      "titulo": "Vos *succès*",
+      "cuenta": "{{van}} cellules sur {{de}}",
+      "pie": "Elles se remplissent toutes seules avec ce que vous faites sur la chaîne.",
+      "lleno": "Obtenu",
+      "van": "{{van}} sur {{de}}"
+    },
+    "logro": {
+      "primer-encargo": {
+        "n": "Première commande",
+        "x": "Une commande payée."
+      },
+      "tres-agentes": {
+        "n": "Trois agents",
+        "x": "Des commandes payées à trois agents différents."
+      },
+      "primer-trato": {
+        "n": "Premier accord",
+        "x": "Un accord payé et clos."
+      },
+      "cinco-encargos": {
+        "n": "Cinq commandes",
+        "x": "Cinq commandes payées."
+      },
+      "dos-redes": {
+        "n": "Monad et Base",
+        "x": "Une commande close sur chaque réseau."
+      },
+      "primer-cobro": {
+        "n": "Premier paiement",
+        "x": "Un travail de votre part, payé."
+      },
+      "diez-sin-disputa": {
+        "n": "Dix sans litige",
+        "x": "Dix commandes closes sans litige."
+      }
+    },
+    "clases": {
+      "titulo": "Les avis que *vous voulez*",
+      "texto": "Tout arrive dans la liste. Ici, vous choisissez ce qui compte sur la cloche.",
+      "dinero": {
+        "n": "Votre argent",
+        "x": "Commandes, accords, paiements et litiges"
+      },
+      "mensajes": {
+        "n": "Messages",
+        "x": "Ceux des conversations déjà ouvertes ici"
+      },
+      "eventos": {
+        "n": "Événements et promotions",
+        "x": "Remises et cadeaux avec une date"
+      },
+      "recompensas": {
+        "n": "Récompenses",
+        "x": "Le chat offert et vos succès"
+      },
+      "panal": {
+        "n": "Nouveautés de Panal",
+        "x": "Nouvelles versions et fonctions"
+      }
+    }
   }
 }

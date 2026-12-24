@@ -265,7 +265,14 @@ body, #root { overflow-x: clip; }
   .titulo-ficha {
     --renglon: 1.28;
     font-size: 1.125rem;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.018em;
+  }
+  /* Dentro de una tarjeta manda el tamaño y el color, no el grosor: un punto más
+     fina que el título de la sección, como en un informe. */
+  .titulo-ficha,
+  :where(.tarjeta, .tarjeta-miel, .tarjeta-terra, .tarjeta-oliva, .tarjeta-hueco, .hoja, .hoja-lado) :is(.titulo-seccion, .display-m) {
+    font-weight: 500;
+    text-wrap: balance;
   }
   .titulo-ficha,
   .stat-number,
@@ -278,13 +285,15 @@ body, #root { overflow-x: clip; }
     letter-spacing: -0.015em;
   }
   /* Las cifras, en la letra del texto y con todas sus cifras del mismo ancho, como
-     en un extracto: el «1» de la de los títulos parece otro signo. */
+     en un extracto: el «1» de la de los títulos parece otro signo. Finas: ya son
+     grandes y en miel, y más gordas pesaban más que lo que cuentan. */
   .stat-number {
     --renglon: 1.06;
     font-family: 'Inter', var(--letra-texto);
+    font-weight: 500;
     font-variant-numeric: lining-nums tabular-nums;
     font-size: max(clamp(1.625rem, 1.27rem + 1.45vw, 2.25rem), min(3.4vw, 2.75rem));
-    letter-spacing: -0.035em;
+    letter-spacing: -0.03em;
   }
   /* En ruso las palabras son más largas: un punto menos para no partirlas. */
   :where(:lang(ru)) :is(.display-l, .titulo-pagina) {
@@ -334,8 +343,10 @@ body, #root { overflow-x: clip; }
   /* La descripción dentro de una tarjeta: un punto menos que el texto de leer,
      para que manden el título y el dibujo. */
   .texto-ficha {
-    font-size: 0.875rem;
-    line-height: 1.55;
+    font-size: 0.90625rem;
+    line-height: 1.6;
+    letter-spacing: -0.003em;
+    text-wrap: pretty;
   }
 
   /* ── Un número que siempre se lee entero (Cifra.tsx) ──
@@ -363,9 +374,9 @@ body, #root { overflow-x: clip; }
     white-space: nowrap;
   }
   .hueco-de-cifra > .unidad {
-    font-size: calc(var(--talla) * 0.4);
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-size: calc(var(--talla) * 0.38);
+    font-weight: 500;
+    letter-spacing: -0.01em;
     line-height: 1.04;
     white-space: nowrap;
   }
@@ -465,6 +476,11 @@ body, #root { overflow-x: clip; }
     --pieza: min(18rem, 22vw);
     --pieza-arriba: 1.75rem;
   }
+  /* Lo nuevo: el título ocupa poco y las tarjetas van enseguida. */
+  .con-campana {
+    --pieza: min(14.5rem, 18vw);
+    --pieza-arriba: 2rem;
+  }
   /* El cuadro de una cifra que manda (`Cuadro`), como la tarjeta del saldo de la
      app: el violeta de Monad mezclado con oscuro, su resplandor arriba, el calor de
      la miel abajo y las celdas del logo en línea. Cada uno con su violeta, para que
@@ -549,7 +565,7 @@ body, #root { overflow-x: clip; }
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    font-weight: 700;
+    font-weight: 500;
   }
   .cuadro .unidad {
     color: var(--letra);
@@ -787,6 +803,265 @@ body, #root { overflow-x: clip; }
   .btn-icono:hover {
     color: #fff;
     background-color: #e29a2e;
+  }
+
+  /* ── La campana (components/campana) ──────────────────────────────────── */
+
+  /* Un botón de icono dentro de la celda del logo: la campana y sus ajustes. */
+  .boton-hex {
+    position: relative;
+    display: inline-flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: #f6f2eb;
+    transition: color 160ms ease;
+  }
+  .boton-hex polygon {
+    fill: #221c3f;
+    stroke: #6e5fb4;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    transition:
+      fill 160ms ease,
+      stroke 160ms ease;
+  }
+  .boton-hex:hover polygon,
+  .boton-hex-puesto polygon {
+    fill: #372b6e;
+    stroke: #b7a8fc;
+  }
+  .cuenta-de-avisos {
+    display: inline-flex;
+    height: 1.25rem;
+    min-width: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding-inline: 0.3125rem;
+    font-family: 'Inter', var(--letra-texto);
+    font-size: 0.71875rem;
+    font-weight: 700;
+    font-variant-numeric: lining-nums;
+    line-height: 1;
+    color: #fff;
+    background-color: #e29a2e;
+    text-shadow: none;
+  }
+  .cuenta-de-campana {
+    position: absolute;
+    top: -0.125rem;
+    inset-inline-end: -0.1875rem;
+    box-shadow: 0 0 0 3px #1a1531;
+  }
+  /* Dentro de lo elegido, que ya es de miel. */
+  .cuenta-clara {
+    color: #4a2f06;
+    background-color: #fff;
+  }
+
+  .panel-de-campana {
+    max-height: min(47rem, calc(100dvh - 6rem));
+    border-color: #4a4080;
+    background-color: #1b1633;
+    color: #f6f2eb;
+    box-shadow: 0 36px 80px -24px #000;
+  }
+  /* El foco entra en el panel entero, que no se pulsa: su cerco sobra. */
+  .panel-de-campana:focus-visible {
+    outline: none;
+    box-shadow: 0 36px 80px -24px #000;
+  }
+  /* Lo que se desplaza es la lista: el título y «Ver todo» no se van. */
+  .cuerpo-de-campana {
+    margin-top: 0.75rem;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: #4a4080 transparent;
+  }
+
+  .pestanas-de-campana {
+    display: flex;
+    border-radius: 999px;
+    border: 1px solid rgb(183 168 252 / 0.17);
+    background-color: #0b0917;
+    padding: 0.25rem;
+  }
+  .pestana-de-campana {
+    display: inline-flex;
+    min-height: 2.75rem;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    border-radius: 999px;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: #d6ccb8;
+    transition:
+      color 160ms ease,
+      background-color 160ms ease;
+  }
+  .pestana-de-campana:hover {
+    color: #f6f2eb;
+  }
+  .pestana-de-campana.opcion-puesta {
+    color: #fff;
+  }
+  @media (max-width: 420px) {
+    .pestana-de-campana {
+      gap: 0.25rem;
+      padding-inline: 0.375rem;
+      font-size: clamp(0.75rem, 3.4vw, 0.875rem);
+    }
+  }
+
+  .aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    border-radius: 22px;
+    border: 1.5px solid rgb(183 168 252 / 0.17);
+    padding: 0.8125rem 0.9375rem 0.9375rem 0.8125rem;
+    color: #f6f2eb;
+    background: radial-gradient(120% 130px at 100% 0%, rgb(106 79 240 / 0.2) 0%, rgb(106 79 240 / 0) 100%), #120f1e;
+    transition: border-color 160ms ease;
+  }
+  .aviso:hover {
+    border-color: rgb(183 168 252 / 0.42);
+  }
+  .aviso-nuevo {
+    border-color: rgb(226 154 46 / 0.75);
+  }
+  .aviso-nuevo:hover {
+    border-color: #e29a2e;
+  }
+  .aviso-amplio {
+    gap: 1rem;
+    padding: 1.125rem 1.25rem 1.125rem 1.125rem;
+  }
+  .aviso-titulo {
+    display: block;
+    margin-top: 0.25rem;
+    font-family: 'Space Grotesk', var(--letra-texto);
+    font-size: 1.03125rem;
+    font-weight: 500;
+    line-height: 1.24;
+    letter-spacing: -0.015em;
+    color: #f6f2eb;
+    text-wrap: pretty;
+  }
+  .aviso-amplio .aviso-titulo {
+    font-size: 1.1875rem;
+  }
+
+  .filtro-de-aviso {
+    min-height: 2.5rem;
+    border-radius: 999px;
+    border: 1.5px solid rgb(183 168 252 / 0.28);
+    background-color: #0b0917;
+    padding: 0.375rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #d6ccb8;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+  .filtro-de-aviso:hover {
+    border-color: #b7a8fc;
+    color: #f6f2eb;
+  }
+  .filtro-puesto,
+  .filtro-puesto:hover {
+    border-color: #e29a2e;
+    background-color: #3a2a16;
+    color: #f0d09a;
+  }
+
+  /* Las siete celdas de los logros. Todo sale del ancho de una (`--celda`): en el
+     teléfono encogen juntas y no se descolocan. */
+  .panalito {
+    --celda: min(7.5rem, 28vw);
+    --hueco: 0.3125rem;
+    position: relative;
+    margin: 1.125rem auto 0;
+    width: calc(var(--celda) * 2.56 + var(--hueco) * 2);
+    height: calc(var(--celda) * 2.6 + var(--hueco) * 2);
+  }
+  .panalito-chico {
+    --celda: min(6.5rem, 27vw);
+  }
+  .panalito-celda {
+    position: absolute;
+    left: calc(50% - var(--celda) / 2 + var(--x) * (var(--celda) + var(--hueco)));
+    top: calc(50% - var(--celda) * 0.433 + var(--y) * (var(--celda) * 0.866 + var(--hueco)));
+    display: flex;
+    height: calc(var(--celda) * 0.866);
+    width: var(--celda);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .panalito-celda svg {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+  }
+  .panalito-celda polygon {
+    fill: #181331;
+    stroke: #54478f;
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+  }
+  .panalito-llena polygon {
+    fill: #33240f;
+    stroke: #e29a2e;
+    stroke-width: 2;
+    stroke-dasharray: none;
+  }
+  .panalito-dibujo {
+    position: relative;
+    height: calc(var(--celda) * 0.36);
+    width: calc(var(--celda) * 0.36);
+    opacity: 0.42;
+    filter: grayscale(1);
+  }
+  .panalito-llena .panalito-dibujo {
+    opacity: 1;
+    filter: none;
+  }
+  .panalito-nombre {
+    position: relative;
+    max-width: 66%;
+    margin-top: 0.125rem;
+    font-size: clamp(0.625rem, calc(var(--celda) * 0.1), 0.75rem);
+    font-weight: 600;
+    line-height: 1.16;
+    color: #a59cc4;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .panalito-llena .panalito-nombre {
+    color: #fff;
+  }
+  .panalito-van {
+    position: relative;
+    font-size: clamp(0.5625rem, calc(var(--celda) * 0.088), 0.6875rem);
+    font-weight: 600;
+    line-height: 1.2;
+    color: #f0d09a;
   }
 
   /* Donde se escribe. El foco, en amarillo. */

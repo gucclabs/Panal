@@ -11,13 +11,13 @@ import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, nombreDeCadena } from '@/c
 import { CADENA_BASE } from '@panal/sdk';
 import { cn } from '@/lib/utils';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import Campana from '@/components/campana/Campana';
 
 const NAV_LINKS = [
   { to: '/mercado', key: 'nav.market' },
   { to: '/tablon', key: 'nav.tablon' },
   { to: '/tratos', key: 'nav.tratos' },
   { to: '/chats', key: 'nav.chats' },
-  { to: '/eventos', key: 'nav.eventos' },
   { to: '/archivo', key: 'nav.archivo' },
   { to: '/en-vivo', key: 'nav.live', live: true },
   { to: '/protocolo', key: 'nav.protocol' },
@@ -118,6 +118,8 @@ export default function Navbar() {
           ) : (
             <ChipsDeRed className="hidden md:inline-flex xl:hidden" />
           )}
+
+          <Campana />
 
           {connected ? (
             <button

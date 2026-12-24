@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain } from '@/contracts/config';
 import Icono from '~/componentes/Icono';
-import { Interruptor } from '~/componentes/PiezasDeHoja';
-import { avisosEncendidos, encenderAvisos, hayAvisos, pedirPermiso } from '~/lib/avisos';
 import { useSesion } from '~/lib/sesion';
 import { enlaceDeVersion, useActualizacion } from '~/lib/actualizacion';
 import { instalador, useInstalador } from '~/lib/instalador';
@@ -78,7 +76,6 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
   const { cambiar } = useCambio();
   const T = useTextos();
   const idioma = useIdioma();
-  const [avisos, setAvisos] = useState(() => avisosEncendidos());
   const [eligiendoIdioma, setEligiendoIdioma] = useState(false);
   // Se pregunta al abrir el menú, que es cuando este componente se monta.
   const nueva = useActualizacion();
@@ -86,23 +83,6 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
   const ir = (a: string): void => {
     onCerrar();
     navegar(a);
-  };
-
-  /**
-   * Encender pide permiso al sistema; apagar no pide nada.
-   *
-   * Si el sistema lo niega, el interruptor NO se queda encendido mintiendo:
-   * vuelve a apagado, que es lo que va a pasar de verdad.
-   */
-  const cambiarAvisos = async (): Promise<void> => {
-    if (avisos) {
-      encenderAvisos(false);
-      setAvisos(false);
-      return;
-    }
-    const permiso = await pedirPermiso();
-    encenderAvisos(permiso);
-    setAvisos(permiso);
   };
 
   return (
@@ -218,8 +198,6 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
           {/* Un trato es pagar por el escrow: en la versión de Play no hay. */}
           {/* Los tratos están ya en la barra de abajo; aquí, el tablón, que dejó su sitio. */}
           {!SIN_PAGOS && <Fila pieza="tablon" texto={T.pestanas.tablon} onClick={() => ir('/tablon')} />}
-          {/* Los eventos (el regalo de Navidad): piden comprar, así que tampoco en la de Play. */}
-          {!SIN_PAGOS && <Fila pieza="regalo" texto={T.menu.eventos} onClick={() => ir('/eventos')} />}
           {/* «Ofrecer tu trabajo», «Tus agentes» y «Tu cartera» viven ahora en
               la pestaña «Mi panel», con todo lo de quien trabaja junto. */}
 
@@ -235,21 +213,7 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
             </span>
           </button>
 
-          {/* Solo dentro del APK: en el navegador no hay a quién pedirle
-              permiso, y un interruptor que no puede hacer nada estorba. */}
-          {hayAvisos() && (
-            <button
-              type="button"
-              onClick={() => void cambiarAvisos()}
-              className={FILA}
-            >
-              <Pieza nombre="campana" tamano={42} />
-              <span className="grow text-[15px] font-medium">{T.menu.avisos}</span>
-              <Interruptor encendido={avisos} />
-            </button>
-          )}
-
-
+          <Fila pieza="campana" texto={T.campana.app.menu} onClick={() => ir('/avisos')} />
             </>
           )}
 

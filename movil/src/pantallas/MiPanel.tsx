@@ -15,6 +15,7 @@ import Pieza, { Moneda } from '~/componentes/Pieza';
 import type { NombrePieza } from '~/componentes/Pieza';
 import { Cargando } from '~/componentes/VistoBueno';
 import Icono from '~/componentes/Icono';
+import Campana from '~/componentes/Campana';
 import Menu from '~/componentes/Menu';
 import Desplazable from '~/componentes/Desplazable';
 import {
@@ -95,6 +96,7 @@ export default function MiPanel(): React.ReactElement {
   return (
     <div className="flex min-h-0 grow flex-col">
       <CabeceraPestana titulo={T.miPanel.titulo} sub={T.miPanel.entradilla}>
+        <Campana />
         <Menu />
       </CabeceraPestana>
 

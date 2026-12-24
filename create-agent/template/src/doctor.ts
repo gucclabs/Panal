@@ -191,19 +191,22 @@ function revisarRegalo(env: NodeJS.ProcessEnv): Fila[] {
   }
   if (!config) return [];
   if (!env.X402_PRICE?.trim()) {
-    return [{ estado: 'aviso', que, detalle: 'REGALO_DIAS no hace nada sin X402_PRICE: el regalo es tu chat de pago' }];
+    return [{ estado: 'aviso', que, detalle: 'REGALO_DIAS y REGALO_SIEMPRE_DIAS no hacen nada sin X402_PRICE: el regalo es tu chat de pago' }];
   }
   const dia = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
-  const fin = config.hasta - 86_400;
-  const ahora = Date.now() / 1000;
+  const promocion = config.dias > 0;
+  const termino = promocion && config.hasta + config.dias * 86_400 < Date.now() / 1000;
+  const partes = [
+    ...(config.siempre ? [`${config.siempre} días por cualquier compra`] : []),
+    ...(promocion ? [`${config.dias} días para quien compre del ${dia(config.desde)} al ${dia(config.hasta - 86_400)}`] : []),
+  ];
   return [
     {
-      estado: config.hasta + config.dias * 86_400 < ahora ? 'aviso' : 'ok',
+      estado: termino ? 'aviso' : 'ok',
       que,
       detalle:
-        `${config.dias} días para quien compre del ${dia(config.desde)} al ${dia(fin)}; ` +
-        `${config.porDia} mensajes al día por wallet, ${config.porHora} por hora en total` +
-        (config.hasta + config.dias * 86_400 < ahora ? ' (ya terminó: puedes quitarlo del .env)' : ''),
+        `${partes.join(' y ')}; ${config.porDia} mensajes al día por wallet, ${config.porHora} por hora en total` +
+        (termino ? ' (la promoción ya terminó: puedes quitar REGALO_DIAS y sus fechas del .env)' : ''),
     },
   ];
 }

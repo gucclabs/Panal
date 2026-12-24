@@ -28,6 +28,10 @@
  * Sin el plugin nativo (en el navegador, o si no está instalado) esto no falla:
  * no hace nada. La app tiene que funcionar igual.
  */
+import { Capacitor } from '@capacitor/core';
+import { ponerPreferenciaDeAviso, preferenciasDeAvisos } from '@/lib/campanaGuardada';
+import { CLASES_DE_AVISO } from '@/lib/campana';
+
 export interface Aviso {
   id: number;
   titulo: string;
@@ -42,6 +46,7 @@ interface PluginAvisos {
   checkPermissions(): Promise<{ display: string }>;
   requestPermissions(): Promise<{ display: string }>;
   schedule(opciones: { notifications: unknown[] }): Promise<unknown>;
+  addListener(evento: string, f: (e: unknown) => void): Promise<{ remove: () => Promise<void> }>;
 }
 
 /**
@@ -63,27 +68,39 @@ export function hayAvisos(): boolean {
 const APAGADOS = 'panal:avisos-apagados:v1';
 
 /**
- * Si la persona los quiere.
+ * Si la persona quiere que suenen los de su dinero.
  *
  * Encendidos por defecto: los motivos por los que salta un aviso son todos
  * dinero que se pierde si nadie mira —un plazo que vence, un pago que se
  * aprueba solo, una disputa—, así que apagarlos tiene que ser una decisión,
- * no un descuido. Pero tiene que poder tomarse, y hasta ahora no había dónde.
+ * no un descuido. Se decide en «Qué avisos quieres», con las demás clases.
  */
 export function avisosEncendidos(): boolean {
+  return preferenciasDeAvisos().dinero;
+}
+
+/**
+ * Hasta la 2.69 había un solo interruptor, en el menú. A quien lo tenía apagado
+ * no le puede empezar a sonar nada al actualizar: se le apagan todas las clases.
+ */
+export function heredarElInterruptor(): void {
   try {
-    return localStorage.getItem(APAGADOS) !== 'si';
+    if (localStorage.getItem(APAGADOS) !== 'si') return;
+    for (const c of CLASES_DE_AVISO) ponerPreferenciaDeAviso(c, false);
+    localStorage.removeItem(APAGADOS);
   } catch {
-    return true;
+    /* sin disco no había nada guardado */
   }
 }
 
-export function encenderAvisos(encendidos: boolean): void {
+/** Si Android deja sonar a Panal. `sin` es que no hay quien avise: un navegador. */
+export async function permisoDeAvisos(): Promise<'si' | 'no' | 'sin'> {
+  const p = plugin();
+  if (!p) return 'sin';
   try {
-    if (encendidos) localStorage.removeItem(APAGADOS);
-    else localStorage.setItem(APAGADOS, 'si');
+    return (await p.checkPermissions()).display === 'granted' ? 'si' : 'no';
   } catch {
-    /* sin disco, quedan encendidos: es lo seguro */
+    return 'no';
   }
 }
 
@@ -100,9 +117,27 @@ export async function pedirPermiso(): Promise<boolean> {
   }
 }
 
+/**
+ * Lo que se toca en la persiana. El plugin guarda el toque hasta que alguien
+ * escuche, así que sirve también si el aviso abrió la app desde cero.
+ */
+export function alTocarUnAviso(f: (ruta: unknown) => void): () => void {
+  const p = plugin();
+  if (!p) return () => {};
+  const oyente = p.addListener('localNotificationActionPerformed', (e) => {
+    f((e as { notification?: { extra?: { ruta?: unknown } } } | null)?.notification?.extra?.ruta);
+  });
+  return () => void oyente.then((o) => o.remove()).catch(() => {});
+}
+
+/** El canal de Android de cada clase. Los crea `Vigia.java`, con su nombre en el idioma puesto. */
+export const CANAL_DEL_DINERO = 'panal-dinero';
+
 export async function programar(avisos: Aviso[]): Promise<void> {
   const p = plugin();
   if (!p || avisos.length === 0) return;
+  // Sin el vigía no hay canal, y Android descarta lo que va a uno que no existe.
+  const canal = Capacitor.isPluginAvailable('Vigia') ? { channelId: CANAL_DEL_DINERO } : {};
   try {
     await p.schedule({
       notifications: avisos.map((a) => ({
@@ -110,6 +145,7 @@ export async function programar(avisos: Aviso[]): Promise<void> {
         title: a.titulo,
         body: a.cuerpo,
         extra: { ruta: a.ruta },
+        ...canal,
         ...(a.cuando && a.cuando > Date.now() ? { schedule: { at: new Date(a.cuando) } } : {}),
       })),
     });

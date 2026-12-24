@@ -19,6 +19,7 @@
 import { cifrarTexto, esTextoCifrado, sinBarraFinal, type Destinatario } from '@panal/sdk';
 import { keccak256, type Address } from 'viem';
 import { abrirBytes, abrirTexto, cifrarArchivos, miClave, type Firmar, destinatarioParaCifrar } from '@/lib/cifrado';
+import { apuntarConversacion } from '@/lib/vigia';
 import { aBlob, bajadorDeGrande, urlDeGrande, type Bajador } from '@/lib/archivosGrandes';
 
 /** Debe coincidir con `conversacionSignMessage` del buzón. */
@@ -102,7 +103,10 @@ export async function leerConversacion(
 ): Promise<{ mensajes: MensajeCrudo[]; abierta: boolean }> {
   const res = await fetch(`${sinBarraFinal(base)}/conversacion/${taskId.toString()}`, { headers: cabeceras(cred) });
   if (!res.ok) throw await fallo(res);
-  return (await res.json()) as { mensajes: MensajeCrudo[]; abierta: boolean };
+  const r = (await res.json()) as { mensajes: MensajeCrudo[]; abierta: boolean; vigia?: unknown };
+  // Para que la campana avise del siguiente mensaje sin volver a pedir la firma.
+  apuntarConversacion(cred.address, taskId, r.vigia, r.mensajes);
+  return r;
 }
 
 /**

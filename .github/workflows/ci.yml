@@ -237,6 +237,16 @@ jobs:
       - name: La reputación cuenta clientes, no solo estrellas
         run: pnpm exec tsx scripts/test-reputacion.ts
 
+      # Los anuncios son un archivo que se cambia sin tocar código: aquí se
+      # comprueba el de verdad, en los diez idiomas. Y qué merece un aviso y
+      # cómo se llenan los logros, que lo comparten la web y la app.
+      - name: Los anuncios, la campana y las recompensas
+        run: |
+          pnpm exec tsx scripts/test-anuncios.ts
+          pnpm exec tsx scripts/test-campana.ts
+          pnpm exec tsx scripts/test-eventos.ts
+          pnpm exec tsx scripts/test-chat.ts
+
       # Las dos versiones del escrow: cada acción a su contrato y con el número
       # de la cadena, los botones con las reglas del v2.5, y ninguna moneda con
       # precios que no cuadren con los niveles.
