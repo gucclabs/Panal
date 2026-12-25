@@ -13,7 +13,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { AlertTriangle, ListChecks, Loader2, Lock, MessageSquare, Paperclip, RefreshCw, Star } from 'lucide-react';
+import { ListChecks, Loader2, Lock, MessageSquare, Paperclip, Star } from 'lucide-react';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import PasosDelEncargo from '@/components/dashboard/PasosDelEncargo';
 import { ayudaPara } from '@/lib/soporte';
@@ -62,7 +62,7 @@ import { esDelTablon } from '@/lib/tablonReglas';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import { usePendientes } from '@/hooks/usePendientes';
 import { CADENA_BASE, panalEscrowV2_5Abi } from '@panal/sdk';
-import { diasAmpliables, esDeBase, etiquetaTarea, finDeRevision, idEnLaCadena, llamadaDeEscrow, plazoAmpliado as plazoTrasAmpliar, quePuede } from '@/lib/escrow';
+import { diasAmpliables, esDeBase, etiquetaTarea, finDeRevision, idEnLaCadena, llamadaDeEscrow, plazoAmpliado as plazoTrasAmpliar, porQueVencio, quePuede } from '@/lib/escrow';
 import type { RealTask } from '@/hooks/useMyTasks';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import ResultDialog from '@/components/dashboard/ResultDialog';
@@ -92,6 +92,7 @@ import { guardarComoArchivo } from '@/lib/archivosTablon';
 import { DIBUJO_DE_ACCION } from '@/components/piezas/dibujos';
 import { tintaDeMoneda } from '@/components/piezas/tintas';
 import { Dinero } from '@/components/piezas/Pinta';
+import SinLeerEncargos from '@/components/dashboard/SinLeerEncargos';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
@@ -687,6 +688,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
         const acts = withActions ? actionsFor(task) : [];
         const delTablon = esDelTablon(task.client);
         const aceptada = task.version !== 'v2_5' || task.aceptada;
+        const vencio = porQueVencio(task, nowSec);
         const brief = getTaskBrief(task.taskHash);
         const conversacionPosible = withActions && baseDeConversacion(task) !== null;
         return (
@@ -753,8 +755,15 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                     </button>
                   )}
                   {/* El v2.5: si quien trabaja aceptó, y hasta cuándo dura la revisión. */}
-                  {task.version === 'v2_5' && task.status === TASK_STATUS.Open && (
-                    <span>{task.aceptada ? t('tasks.v25.aceptada') : t('tasks.v25.porAceptar')}</span>
+                  {vencio ? (
+                    <span className="font-medium text-terra">
+                      {t(acts.some((a) => a.kind === 'cancel') ? `tasks.v25.vencio.${vencio}` : 'tasks.v25.vencio.nota')}
+                    </span>
+                  ) : (
+                    task.version === 'v2_5' &&
+                    task.status === TASK_STATUS.Open && (
+                      <span>{task.aceptada ? t('tasks.v25.aceptada') : t('tasks.v25.porAceptar')}</span>
+                    )
                   )}
                   {task.version === 'v2_5' && task.status === TASK_STATUS.Delivered && finDeRevision(task) !== null ? (
                     <span>{t('tasks.v25.revisionHasta', { fecha: fmtDate(finDeRevision(task)!) })}</span>
@@ -807,17 +816,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
   /* ---------- Estados de carga / error ---------- */
   if (error) {
     return (
-      <div className="flex flex-col items-center gap-3 tarjeta-terra px-6 py-14 text-center">
-        <AlertTriangle size={28} className="text-terra" />
-        <p className="text-[0.875rem] text-ink-2">{t('tasks.loadError')}</p>
-        <button
-          type="button"
-          onClick={refetch}
-          className="btn btn-s btn-linea"
-        >
-          <RefreshCw size={13} /> {t('tasks.retry')}
-        </button>
-      </div>
+      <SinLeerEncargos onReintentar={refetch} />
     );
   }
 

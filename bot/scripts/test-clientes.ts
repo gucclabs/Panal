@@ -121,6 +121,30 @@ try {
   const enCatalogo = store.catalogo({}).agents.find((x) => x.address === AGENTE.toLowerCase())!;
   check('y el catálogo también', enCatalogo.stats?.clients === 4 && enCatalogo.stats?.topClientShare === c.topClientShare);
 
+  console.log('\n─── una disputa resuelta es un encargo más, como en el contrato ───');
+  // `resolveDispute` del v2 apunta el encargo si le tocó algo a quien trabajó, y
+  // nada si se devolvió todo. Su evento no dice quién era: sale de la tarea.
+  const DISPUTADO = '0xDddD00000000000000000000000000000000000d';
+  const disputa = (id: string, workerPaid: string, clientRefunded: string, rating: number): IndexedEvent[] => [
+    ev('TaskCreated', { taskId: id, client: MISMA, worker: DISPUTADO, amount: '10000000000000000', currency: PANAL }),
+    ev('TaskDelivered', { taskId: id, resultHash: `0x${'ef'.repeat(32)}` }),
+    ev('TaskDisputed', { taskId: id, openedBy: MISMA }),
+    ev('DisputeResolved', { taskId: id, workerPaid, clientRefunded, rating }),
+  ];
+  store.append([...disputa('700', '4875000000000000', '5000000000000000', 3), ...disputa('701', '0', '10000000000000000', 1)]);
+  const dis = store.agentStats().find((s) => s.address === DISPUTADO.toLowerCase())!;
+  check('la que le pagó algo suma encargo, nota y dinero', dis.completed === 1 && dis.ratingCount === 1 && dis.avgRating === 3 && dis.volume['$PANAL'] === '4875000000000000', JSON.stringify(dis));
+  check('la devuelta entera no, y las dos constan como disputas', dis.disputes === 2 && dis.tasks === 2);
+  // La del V3 la cuenta su TaskClosed, que llega en la misma transacción: una vez y no dos.
+  store.append([
+    ev('TaskCreated', { taskId: '1000000700', client: MISMA, worker: DISPUTADO, amount: '10000000000000000', currency: PANAL }, 'escrow25'),
+    ev('TaskDisputed', { taskId: '1000000700', openedBy: MISMA }, 'escrow25'),
+    ev('DisputeResolved', { taskId: '1000000700', workerShareBps: 10000, rating: 5, decisionHash: `0x${'0'.repeat(64)}` }, 'escrow25'),
+    ev('TaskClosed', { taskId: '1000000700', reason: 3, workerPaid: '9850000000000000', fee: '150000000000000', clientRefund: '0', rating: 5 }, 'escrow25'),
+  ]);
+  const dis2 = store.agentStats().find((s) => s.address === DISPUTADO.toLowerCase())!;
+  check('la del V3, una sola vez', dis2.completed === 2 && dis2.ratingCount === 2 && dis2.volume['$PANAL'] === '14725000000000000', JSON.stringify(dis2));
+
   console.log('\n─── tras reiniciar ───');
   const otraVez = new IndexStore(dir, PANAL, TABLON);
   const r = otraVez.agentStats().find((s) => s.address === AGENTE.toLowerCase())!;

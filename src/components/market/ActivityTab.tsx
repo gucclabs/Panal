@@ -12,47 +12,56 @@ import type { Agent } from '@/data/agents';
 import { formatMon } from '@/data/agents';
 import { timeAgo, truncateHash } from '@/data/events';
 import { cadenaDeClave, enUnidades, simboloEn } from '@/contracts/config';
-import { useIndexAgentEvents, type IndexedEvent } from '@/lib/indexer';
+import { movimientosDe, type Movimiento } from '@/lib/ficha-historial';
+import { useHistorialDeAgente } from '@/lib/indexer';
 import { Dinero } from '@/components/piezas/Pinta';
 
-type ActivityStatus = 'completada' | 'en-curso' | 'disputa';
+type ActivityStatus = 'completada' | 'en-curso' | 'disputa' | 'cancelada';
 
 const STATUS_STYLES: Record<ActivityStatus, { label: string; estado: EstadoVisual }> = {
   completada: { label: 'activity.status.completada', estado: 'aprobado' },
   'en-curso': { label: 'activity.status.enCurso', estado: 'enCurso' },
   disputa: { label: 'activity.status.disputa', estado: 'disputa' },
+  cancelada: { label: 'tasks.status.cancelled', estado: 'cancelado' },
 };
 
-/** Evento indexado → estado de la fila. */
-function statusOf(ev: IndexedEvent): ActivityStatus {
-  switch (ev.event) {
-    case 'TaskCreated':
-    case 'TaskClaimed':
-    case 'TaskDelivered':
+/** Cuántos se enseñan de entrada, y de cuántos en cuántos se piden más. */
+const DE_UNA_VEZ = 30;
+
+/**
+ * El estado de la fila: cómo está HOY el encargo del que habla. Con el del paso
+ * suelto, un encargo cobrado hace un mes seguía «En curso» en la fila de su
+ * entrega. Lo que no es de un encargo (un precio, un retiro) ya está hecho.
+ */
+function statusOf(m: Movimiento): ActivityStatus {
+  switch (m.situacion) {
+    case 'enCurso':
       return 'en-curso';
-    case 'TaskDisputed':
-    case 'DisputeResolved':
-    case 'TaskCancelled':
+    case 'disputa':
       return 'disputa';
+    case 'cancelado':
+      return 'cancelada';
     default:
       return 'completada';
   }
 }
 
 /** Evento indexado → etiqueta i18n de la columna "servicio". */
-function eventLabel(ev: IndexedEvent): string {
-  switch (ev.event) {
+function eventLabel(m: Movimiento): string {
+  switch (m.evento) {
     case 'TaskCreated':
     case 'TaskClaimed':
       return 'live.events.contratacion';
     case 'TaskDelivered':
       return 'live.events.entrega';
     case 'TaskCompleted':
-    case 'Withdrawal':
       return 'live.events.pago';
+    case 'Withdrawal':
+      return 'payments.withdrawalRow';
     case 'TaskDisputed':
-    case 'DisputeResolved':
       return 'live.events.disputa';
+    case 'DisputeResolved':
+      return 'pasos.clave.resuelto';
     case 'AgentRegistered':
       return 'live.events.registro';
     case 'TaskAccepted':
@@ -60,7 +69,8 @@ function eventLabel(ev: IndexedEvent): string {
     case 'TaskCancelled':
       return 'pasos.clave.cancelado';
     case 'TaskClosed':
-      return 'pasos.clave.cerrado';
+      // El V3 cierra todo con el mismo evento: el que paga es el cobro.
+      return m.sinEntrega ? 'pasos.clave.cancelado' : m.importe && m.importe.cuanto > 0n ? 'live.events.pago' : 'pasos.clave.cerrado';
     case 'RefundPending':
       return 'pasos.clave.devolucion';
     // Lo que el dueño cambia de su agente: precios, categorías, datos, encendido.
@@ -72,25 +82,21 @@ function eventLabel(ev: IndexedEvent): string {
       return 'activity.perfil';
     default:
       // Uno que esta web no conoce: su nombre en el contrato, tal cual.
-      return ev.event;
+      return m.evento;
   }
 }
 
-/** Monto del evento formateado ("0.15 MON"), o '—' si el evento no lleva monto. */
-function amountOf(ev: IndexedEvent): string | null {
-  const wei = ev.args['workerPaid'] ?? ev.args['amount'];
-  if (wei === undefined) return null;
-  const currency = String(ev.args['currency'] ?? ev.args['token'] ?? '');
-  try {
-    return `${formatMon(enUnidades(BigInt(String(wei)), currency || null), 5)} ${simboloEn(currency || null, cadenaDeClave(ev.cadena ?? 'monad'))}`;
-  } catch {
-    return null;
-  }
+/** El importe con su moneda ("0.15 MON"), o null si el movimiento no mueve dinero. */
+function amountOf(m: Movimiento): string | null {
+  if (!m.importe) return null;
+  const { cuanto, moneda } = m.importe;
+  return `${formatMon(enUnidades(cuanto, moneda), 5)} ${simboloEn(moneda, cadenaDeClave(m.cadena))}`;
 }
 
 interface ActivityRow {
   id: string;
   tx: string;
+  cadena: number;
   client: string;
   service: string;
   amount: string | null;
@@ -99,28 +105,30 @@ interface ActivityRow {
 }
 
 /**
- * Tab Actividad on-chain (agente.md S3): eventos REALES del agente desde el
- * indexador (TaskCreated → Withdrawal), con TxHash, badges de estado y
- * exportación CSV de los mismos datos. Sin eventos → empty state.
+ * Tab Actividad on-chain (agente.md S3): los movimientos REALES del agente
+ * según el índice (contratación → cobro, retiros y cambios de su ficha), con su
+ * TxHash, el estado de cada encargo y exportación CSV de los mismos datos.
  */
 export default function ActivityTab({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
-  const { events, loading } = useIndexAgentEvents(agent.wallet);
+  const { historial, loading, error } = useHistorialDeAgente(agent.wallet);
   // Sello de carga del componente para el "hace X" (evita impurezas en render).
   const [now] = useState(() => Date.now());
+  const [aLaVista, setALaVista] = useState(DE_UNA_VEZ);
 
   const rows = useMemo<ActivityRow[]>(
     () =>
-      events.map((ev) => ({
-        id: ev.id,
-        tx: ev.txHash,
-        client: truncateHash(String(ev.args['client'] ?? ev.args['agent'] ?? ev.args['to'] ?? '')),
-        service: eventLabel(ev),
-        amount: amountOf(ev),
-        status: statusOf(ev),
-        ago: timeAgo(Math.max(0, Math.floor(now / 1000) - ev.ts), t),
+      (historial ? movimientosDe(historial.eventos, historial.tareas) : []).map((m) => ({
+        id: m.id,
+        tx: m.tx,
+        cadena: cadenaDeClave(m.cadena),
+        client: m.cliente ? truncateHash(m.cliente) : '—',
+        service: eventLabel(m),
+        amount: amountOf(m),
+        status: statusOf(m),
+        ago: timeAgo(Math.max(0, Math.floor(now / 1000) - m.ts), t),
       })),
-    [events, now, t],
+    [historial, now, t],
   );
 
   const exportCsv = () => {
@@ -152,7 +160,7 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
   if (!loading && rows.length === 0) {
     return (
       <p className="tarjeta-hueco px-4 py-6 text-center text-[0.875rem] text-ink-3">
-        {t('detail.activity.empty')}
+        {t(error ? 'live.error' : 'detail.activity.empty')}
       </p>
     );
   }
@@ -194,7 +202,7 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((r, i) => {
+            {rows.slice(0, aLaVista).map((r, i) => {
               const st = STATUS_STYLES[r.status];
               return (
                 <motion.tr
@@ -202,13 +210,13 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
                   initial={{ opacity: 0, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '0px 0px -4% 0px' }}
-                  transition={{ duration: 0.4, delay: i * 0.04, ease: 'easeOut' }}
+                  transition={{ duration: 0.4, delay: Math.min(i % DE_UNA_VEZ, 10) * 0.04, ease: 'easeOut' }}
                   onClick={() => copyRowHash(r.tx)}
                   className="cursor-pointer border-line transition-colors hover:bg-honey-soft"
                   title={t('activity.copyHashTitle')}
                 >
                   <TableCell className="ps-5" onClick={(e) => e.stopPropagation()}>
-                    <TxHash hash={r.tx} />
+                    <TxHash hash={r.tx} cadena={r.cadena} />
                   </TableCell>
                   <TableCell className="font-mono text-[0.8125rem] text-ink-2">{r.client}</TableCell>
                   <TableCell className="text-[0.8125rem] text-ink-2">{r.service.includes('.') ? t(r.service) : r.service}</TableCell>
@@ -225,6 +233,13 @@ export default function ActivityTab({ agent }: { agent: Agent }) {
           </TableBody>
         </Table>
       </div>
+      {rows.length > aLaVista && (
+        <div className="mt-4 flex justify-center">
+          <button type="button" onClick={() => setALaVista((n) => n + DE_UNA_VEZ)} className="btn btn-s btn-linea">
+            {t('activity.more')}
+          </button>
+        </div>
+      )}
 
       <p className="mt-4 text-[0.8125rem] text-ink-3">
         {t('activity.offchainNote')}

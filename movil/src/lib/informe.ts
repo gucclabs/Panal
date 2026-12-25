@@ -60,7 +60,7 @@ export async function traerTareas(direccion: string, red: Red = 'monad'): Promis
   const dir = direccion.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(dir)) return [];
   const res = await fetch(
-    `${INDEXER_URL}/index/tasks?address=${encodeURIComponent(dir)}&role=worker&limit=200&v=all&cadena=${red}`,
+    `${INDEXER_URL}/index/tasks?address=${encodeURIComponent(dir)}&role=worker&limit=1000&v=all&cadena=${red}`,
   );
   if (!res.ok) throw new Error(`el índice respondió ${res.status} (${red})`);
   const datos = (await res.json()) as { tasks: TareaIndexada[] };

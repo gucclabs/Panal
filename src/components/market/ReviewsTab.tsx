@@ -11,44 +11,41 @@ import { cn } from '@/lib/utils';
 import type { Agent } from '@/data/agents';
 import { formatInt, formatRating } from '@/data/agents';
 import { timeAgo, truncateHash } from '@/data/events';
-import { EXPLORER_TX } from '@/contracts/config';
-import { useIndexAgentEvents } from '@/lib/indexer';
+import { cadenaDeClave, explorerTxEn } from '@/contracts/config';
+import { resenasDe } from '@/lib/ficha-historial';
+import { useHistorialDeAgente } from '@/lib/indexer';
 
-/** Eventos con rating que cuentan como reseña verificable on-chain. */
-const RATED_EVENTS = new Set(['TaskCompleted', 'DisputeResolved']);
+/** Cuántas se enseñan de entrada, y de cuántas en cuántas se piden más. */
+const DE_UNA_VEZ = 10;
 
 /**
- * Tab Reseñas (agente.md S3): reseñas REALES = eventos TaskCompleted /
- * DisputeResolved con rating del indexador (txHash enlazable al explorer).
- * Sin reseñas → empty state. Si el indexador no responde, lista vacía
- * (degradación graceful; nunca se inventan reseñas).
+ * Tab Reseñas (agente.md S3): las notas de sus encargos cobrados, cada una con
+ * el cliente que la puso y su transacción (ver `ficha-historial.ts`). Sin
+ * reseñas → empty state. Si el índice no contesta, se dice: una lista vacía
+ * parecería un agente al que nadie ha puntuado.
  */
 export default function ReviewsTab({ agent }: { agent: Agent }) {
   // Su logo, si es un agente que lo publica. Ver `useLogoDeAgente`.
   const logoDe = useLogoDeAgente();
   const { t } = useTranslation();
-  const { events, loading } = useIndexAgentEvents(agent.wallet);
+  const { historial, loading, error } = useHistorialDeAgente(agent.wallet);
   // Sello de carga del componente para el "hace X" (evita impurezas en render).
   const [now] = useState(() => Date.now());
+  const [aLaVista, setALaVista] = useState(DE_UNA_VEZ);
 
   const reviews = useMemo(
     () =>
-      events
-        .filter((ev) => RATED_EVENTS.has(ev.event) && ev.args['rating'] !== undefined)
-        .map((ev) => ({
-          id: ev.id,
-          author: truncateHash(String(ev.args['client'] ?? ev.args['worker'] ?? '')),
-          rating: Number(ev.args['rating']),
-          tx: ev.txHash,
-          secondsAgo: Math.max(0, Math.floor(now / 1000) - ev.ts),
-        })),
-    [events, now],
+      (historial ? resenasDe(historial.tareas, historial.eventos) : []).map((r) => ({
+        ...r,
+        secondsAgo: Math.max(0, Math.floor(now / 1000) - r.ts),
+      })),
+    [historial, now],
   );
 
   const histogram = useMemo(() => {
     const counts = [0, 0, 0, 0, 0]; // índice 0 = 5★ … índice 4 = 1★
     for (const r of reviews) {
-      const stars = Math.min(5, Math.max(1, Math.round(r.rating)));
+      const stars = Math.min(5, Math.max(1, Math.round(r.nota)));
       counts[5 - stars] += 1;
     }
     const total = reviews.length || 1;
@@ -56,24 +53,24 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
   }, [reviews]);
 
   const avg = useMemo(
-    () => (reviews.length ? reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length : 0),
+    () => (reviews.length ? reviews.reduce((acc, r) => acc + r.nota, 0) / reviews.length : 0),
     [reviews],
   );
 
   if (!loading && reviews.length === 0 && agent.reviews === 0) {
     return (
       <p className="tarjeta-hueco px-4 py-6 text-center text-[0.875rem] text-ink-3">
-        {t('detail.reviews.empty')}
+        {t(error ? 'live.error' : 'detail.reviews.empty')}
       </p>
     );
   }
 
-  // El indexador da los últimos eventos de todo Panal, no los de este agente: sus
-  // reseñas antiguas no llegan a esta lista. Si faltan, la nota y el número son
-  // los de su ficha —los de arriba— y el reparto por estrellas no se dibuja: con
-  // unas pocas saldría otro.
-  const completas = reviews.length >= agent.reviews;
-  const nota = completas ? avg : agent.rating;
+  // Si no llegaron todas, el número es el de su ficha y el reparto por estrellas
+  // no se dibuja: con unas pocas saldría otro. La nota es siempre la de arriba,
+  // que cuenta a cada cliente una vez (ver `reputacion.ts`); la media de la lista
+  // solo vale si la ficha no la trae.
+  const completas = reviews.length > 0 && reviews.length >= agent.reviews;
+  const nota = agent.rating > 0 ? agent.rating : avg;
   const cuantas = completas ? reviews.length : agent.reviews;
 
   return (
@@ -125,38 +122,50 @@ export default function ReviewsTab({ agent }: { agent: Agent }) {
 
       {/* Lista (col dcha) */}
       <div className="flex flex-col gap-3">
-        {reviews.map((r, i) => (
+        {reviews.slice(0, aLaVista).map((r, i) => (
           <motion.article
             key={r.id}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: i * 0.06, duration: 0.45, ease: 'easeOut' }}
+            transition={{ delay: (i % DE_UNA_VEZ) * 0.06, duration: 0.45, ease: 'easeOut' }}
             className="tarjeta p-5"
           >
             <div className="flex items-center gap-3">
-              <HexAvatar seed={r.author} size={36} logo={logoDe(r.author)} />
+              <HexAvatar seed={r.cliente} size={36} logo={logoDe(r.cliente)} />
               <div className="min-w-0 flex-1">
-                <span className="font-mono text-[0.8125rem] font-medium text-ink">{r.author}</span>
-                <RatingStars rating={r.rating} size={12} className="mt-1" />
+                <span className="block font-mono text-[0.8125rem] font-medium text-ink">{truncateHash(r.cliente)}</span>
+                <RatingStars rating={r.nota} size={12} className="mt-1" />
               </div>
             </div>
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] text-ink-3">
               <Check size={12} className="text-olive" strokeWidth={3} aria-hidden />
-              {t('reviews.verifiedOnchain')} · tx <TxHash hash={r.tx} className="text-[11px]" />
-              <a
-                href={EXPLORER_TX(r.tx)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 transition-colors"
-                aria-label={t('hire.step3.viewExplorer')}
-              >
-                <ExternalLink size={11} aria-hidden />
-              </a>
-              · {timeAgo(r.secondsAgo, t)}
+              {t('reviews.verifiedOnchain')}
+              {r.tx && (
+                <>
+                  {' · tx '}
+                  <TxHash hash={r.tx} cadena={cadenaDeClave(r.cadena)} className="text-[11px]" />
+                  <a
+                    href={explorerTxEn(cadenaDeClave(r.cadena), r.tx)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 transition-colors"
+                    aria-label={t('hire.step3.viewExplorer')}
+                  >
+                    <ExternalLink size={11} aria-hidden />
+                  </a>
+                </>
+              )}
+              {' · '}
+              {timeAgo(r.secondsAgo, t)}
             </p>
           </motion.article>
         ))}
+        {reviews.length > aLaVista && (
+          <button type="button" onClick={() => setALaVista((n) => n + DE_UNA_VEZ)} className="btn btn-s btn-linea self-center">
+            {t('reviews.loadMore')}
+          </button>
+        )}
       </div>
     </div>
   );

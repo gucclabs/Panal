@@ -113,7 +113,8 @@ export interface RealTask {
   cadena?: number;
 }
 
-const CHUNK = 5;
+/** Encargos por tanda: `publicClient` junta las lecturas de cada una en una sola llamada. */
+const CHUNK = 100;
 const CHUNK_SLEEP_MS = 300;
 /** Tope del escaneo de respaldo, cuando el indexador no responde. */
 const MAX_TASKS_SCAN = 200;
@@ -124,7 +125,7 @@ const MAX_TASKS_SCAN = 200;
  *
  * Cubre su retraso: sondea cada 15 s, así que una tarea recién creada aún no
  * está en su lista. 25 son varios minutos de mercado incluso con actividad
- * alta, y cuestan 25 lecturas.
+ * alta, y van todas en la misma llamada.
  */
 const VENTANA_RECIENTE = 25;
 
@@ -392,7 +393,8 @@ export function useMyTasks(): MyTasks {
   return {
     tasks: query.data ?? [],
     loading: !!addr && query.isLoading,
-    error: query.isError ? (query.error as Error) : null,
+    // Un refresco que falla no borra lo que ya se leyó: se sigue enseñando.
+    error: query.isError && query.data === undefined ? (query.error as Error) : null,
     refetch: () => void query.refetch(),
   };
 }

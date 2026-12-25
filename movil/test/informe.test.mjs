@@ -148,6 +148,22 @@ console.log('\nel escrow v2.5: TaskClosed, también en USDC');
   dice('la nota del evento', u[0].lineas.find((l) => l.id === '1000000001')?.rating === 4);
 }
 
+console.log('\nuna disputa del V3 sale una vez, y no dos');
+{
+  // Los jueces dejan dos eventos en la misma transacción: `DisputeResolved`, sin
+  // dinero, y `TaskClosed` con todo. Es el encargo 6 del V3 (Spec), tal cual.
+  const id = '1000000006';
+  const base = { contract: 'escrow25', blockNumber: 1, txHash: `0xtx${id}`, ts: AGO(23) };
+  const ev = [
+    { ...base, id: `0xtx${id}-1`, event: 'DisputeResolved', logIndex: 1, args: { taskId: id, workerShareBps: 10000, rating: 5, decisionHash: '0x00' } },
+    { ...base, id: `0xtx${id}-2`, event: 'TaskClosed', logIndex: 2, args: { taskId: id, reason: 3, workerPaid: w(98.5).toString(), fee: w(1.5).toString(), clientRefund: '0', rating: 5 } },
+  ];
+  const d = armar([tarea(id, 100)], ev, AUDIT);
+  dice('una línea', d[0].lineas.length === 1);
+  dice('marcada como disputa, con lo que cobró', d[0].lineas[0].disputada === true && d[0].neto === w(98.5));
+  dice('y la comisión es la suya, no el encargo entero', d[0].comision === w(1.5));
+}
+
 console.log('\nla hoja de cálculo: la cifra exacta, en el formato de cada idioma');
 {
   const { informeCsv } = await import('../src/lib/recibo.ts');

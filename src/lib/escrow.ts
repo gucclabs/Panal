@@ -309,6 +309,18 @@ export function quePuede(t: TareaParaReglas, ahoraS: number, revisionV2S = REVIS
 }
 
 /**
+ * Por qué un encargo abierto ya no va a avanzar: se le pasó el plazo, o quien
+ * trabaja no lo aceptó a tiempo. `null` si sigue en marcha. Sin esto la lista
+ * decía «esperando a que la acepte» una semana después de que ya no se pudiera.
+ */
+export function porQueVencio(t: TareaParaReglas, ahoraS: number): 'plazo' | 'sinAceptar' | null {
+  if (t.status !== ESTADO.Abierta || t.worker.toLowerCase() === CERO) return null;
+  const ahora = BigInt(Math.floor(ahoraS));
+  if (t.version !== 'v2' && !t.aceptada && t.acceptBy !== undefined && ahora > t.acceptBy) return 'sinAceptar';
+  return ahora > t.deadline ? 'plazo' : null;
+}
+
+/**
  * Si una disputa ya caducó (14 días sin decisión) y cualquiera puede cerrarla.
  * En el v2.5, no si los jueces autónomos decidieron a tiempo: entonces se
  * espera a que su decisión sea firme (eso lo dice el contrato).

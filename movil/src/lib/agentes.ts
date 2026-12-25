@@ -285,7 +285,8 @@ export interface TareaDeAgente {
   disputedAt?: bigint;
 }
 
-const LOTE = 5;
+/** Lecturas por tanda: `publicClient` junta las de cada una en una sola llamada. */
+const LOTE = 100;
 const RESPIRO_MS = 300;
 const VENTANA_RECIENTE = 25;
 const TOPE_ESCANEO = 200;

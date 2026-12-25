@@ -30,9 +30,12 @@ export interface LiveEvent {
   fromKind: PartyKind;
   /** La dirección entera de `from`: con la recortada no se sabe quién es. */
   fromAddress?: string;
+  /** Cómo se llama en el mercado, si está en él. `from` sigue siendo su dirección. */
+  fromNombre?: string;
   to?: string;
   toKind?: PartyKind;
   toAddress?: string;
+  toNombre?: string;
   task?: string;
   amount?: number; // en la unidad de `currency`
   /** v2: moneda del monto (token address). undefined = MON nativo */
@@ -46,6 +49,8 @@ export interface LiveEvent {
    */
   feeBps?: number;
   txHash: string;
+  /** Cuándo pasó: la hora de su bloque, en segundos epoch. */
+  ts: number;
   /** segundos desde que ocurrió (los timers lo incrementan en vivo) */
   secondsAgo: number;
   /** badge de relación, p. ej. "agente↔agente" (claves en RELATION_KEYS) */
@@ -71,14 +76,16 @@ export function truncateHash(hash: string): string {
 
 type TFn = (key: string, opts?: Record<string, unknown>) => string;
 
-/** "hace 4s" / "hace 2 min" / "hace 1 h" (localizado vía i18n) */
+/** "hace 4s" / "hace 2 min" / "hace 1 h" / "hace 3 días" (localizado vía i18n) */
 export function timeAgo(seconds: number, t: TFn): string {
   if (seconds < 5) return t('common.timeAgo.now');
   if (seconds < 60) return t('common.timeAgo.seconds', { count: Math.floor(seconds) });
   const m = Math.floor(seconds / 60);
   if (m < 60) return t('common.timeAgo.minutes', { count: m });
   const h = Math.floor(m / 60);
-  return t('common.timeAgo.hours', { count: h });
+  // Desde los dos días, en días: «hace 2588 h» no le dice nada a nadie.
+  if (h < 48) return t('common.timeAgo.hours', { count: h });
+  return t('common.timeAgo.days', { count: Math.floor(h / 24) });
 }
 
 /** La moneda de lo que mueve un evento, en SU cadena: lo nativo de Base es ETH, no MON. */

@@ -38,6 +38,7 @@ import {
   idDelV2_5,
   llamadaDeEscrow,
   numeroVisible,
+  porQueVencio,
   quePuede,
   versionDeTarea,
   type AccionDeEscrow,
@@ -186,6 +187,14 @@ const t25 = (c: Partial<TareaParaReglas>): TareaParaReglas => ({
 
   const vencida = quePuede(t25({ aceptada: true, deadline: A - 1n }), AHORA);
   check('aceptada y vencida: no se entrega, el cliente cancela', !vencida.entregar && vencida.cancelar, json(vencida));
+
+  // Lo que dice la lista de un encargo que ya no va a avanzar.
+  check('a tiempo no ha vencido', porQueVencio(t25({}), AHORA) === null);
+  check('pasado su tiempo de aceptar: «no la aceptó a tiempo»', porQueVencio(t25({ acceptBy: A - 1n }), AHORA) === 'sinAceptar');
+  check('aceptada y pasado el plazo: «venció sin entrega»', porQueVencio(t25({ aceptada: true, deadline: A - 1n }), AHORA) === 'plazo');
+  check('aceptada y a tiempo, aunque pasara lo de aceptar, sigue en marcha', porQueVencio(t25({ aceptada: true, acceptBy: A - 1n }), AHORA) === null);
+  check('entregada no vence', porQueVencio(t25({ status: ESTADO.Entregada, deadline: A - 1n }), AHORA) === null);
+  check('en el v2, por el plazo', porQueVencio(t25({ version: 'v2', acceptBy: undefined, deadline: A - 1n }), AHORA) === 'plazo');
 
   // Suspendido quien trabaja antes de entregar, el escrow devuelve el dinero ya.
   const suspendido = quePuede(t25({ aceptada: true, trabajadorSuspendido: true }), AHORA);

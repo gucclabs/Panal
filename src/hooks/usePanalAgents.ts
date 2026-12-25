@@ -622,9 +622,9 @@ async function fetchOnchainAgents(idioma: string): Promise<OnchainAgent[]> {
   // también en el V2: saldría en las dos listas.
   const addresses = pagina.filter((a, i) => pagina.findIndex((b) => b.toLowerCase() === a.toLowerCase()) === i);
 
-  // El RPC público limita a ~15 req/s (HTTP 429): leemos en lotes de 4
-  // agentes con pausa entre lotes en vez de un Promise.all masivo.
-  const BATCH = 4;
+  // El RPC público admite 20 peticiones por segundo: `publicClient` junta las
+  // lecturas de cada tanda en una o dos llamadas.
+  const BATCH = 25;
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const readOne = async (addr: Address): Promise<OnchainAgent | null> => {
     const [data, score, nombreOnchain] = await Promise.all([

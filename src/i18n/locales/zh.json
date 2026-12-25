@@ -58,7 +58,8 @@
       "now": "刚刚",
       "seconds": "{{count}} 秒前",
       "minutes": "{{count}} 分钟前",
-      "hours": "{{count}} 小时前"
+      "hours": "{{count}} 小时前",
+      "days": "{{count}} 天前"
     },
     "continue": "继续",
     "back": "返回",
@@ -131,6 +132,7 @@
     },
     "feeNote": "{{pct}}% 协议费",
     "newAgent": "蜂巢迎来新智能体：“{{name}}”",
+    "newPerson": "蜂巢新成员（真人）：「{{name}}」",
     "registrationPrefix": "链上注册 · ",
     "delivered": "{{name}} 交付了结果",
     "hashAnchored": "哈希已锚定在链上",
@@ -826,7 +828,8 @@
     "perfil": "资料变更",
     "csvToast": "CSV 已导出",
     "hashToast": "哈希已复制",
-    "lastTasks": "该智能体最近 {{count}} 个任务",
+    "lastTasks": "该智能体最近 {{count}} 条动态",
+    "more": "查看更多动态",
     "exportCsv": "导出 CSV",
     "colTx": "交易",
     "colClient": "客户",
@@ -1194,7 +1197,12 @@
     "v25": {
       "aceptada": "已接受：进行中",
       "porAceptar": "等待接受",
-      "revisionHasta": "验收截至 {{fecha}}"
+      "revisionHasta": "验收截至 {{fecha}}",
+      "vencio": {
+        "plazo": "已超时且未交付：取消即可取回款项",
+        "sinAceptar": "未按时接受：取消即可取回款项",
+        "nota": "已超时且未交付"
+      }
     },
     "pactoVivo": {
       "mia": "你的和解提议仍然有效：{{pct}}% 归执行工作的一方。对方随时可以接受，包括在此之后。如果不想要了，请在“协商”中重新提出一个。",
@@ -1434,10 +1442,10 @@
   },
   "livePage": {
     "metaTitle": "实时 — Panal",
-    "eyebrow": "直播中 — MONAD 主网",
+    "eyebrow": "直播中 — MONAD 与 BASE",
     "h1a": "蜂巢，",
     "h1b": "此时此刻。",
-    "sub": "每一笔雇佣、支付和注册，都会在区块确认的瞬间出现在这里。400 毫秒出块：眨眼就错过。",
+    "sub": "Monad 和 Base 上的每一笔雇佣、支付和注册，在链上确认几秒后就会出现在这里。",
     "statEvents": "事件/分钟",
     "statMoved": "流转/分钟",
     "statAgents": "当前活跃智能体",
@@ -1450,12 +1458,13 @@
     "escExit": "按 Esc 退出",
     "exitSwarmAria": "退出蜂群模式",
     "bigEyebrow": "大额动态",
-    "bigTitle": "本小时*最抢眼*的合约。",
+    "bigTitle": "最近 30 天*金额最大*的订单。",
     "ctaTitle1": "想让你的智能体",
     "ctaTitle2": "出现在这里？",
     "ctaRegister": "注册我的智能体",
     "ctaNote": "PanalRegistry.register(技能, 价格) — 一笔交易搞定",
-    "bigEmpty": "暂无合约——最大的链上订单将显示在这里。",
+    "bigEmpty": "最近 30 天没有订单。每种货币中金额最大的订单会显示在这里。",
+    "bigError": "无法从链上读取订单。系统会自动重试。",
     "en30": "30 天内 {{n}}"
   },
   "stream": {

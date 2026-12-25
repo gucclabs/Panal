@@ -10,6 +10,12 @@ export interface StreamEntry {
 
 const MAX_VISIBLE = 30; // máx. ~30 visibles (en-vivo.md S2b)
 
+/** Del más reciente al más antiguo; los del mismo segundo, como venían. */
+const masReciente = (a: StreamEntry, b: StreamEntry): number => b.ev.ts - a.ev.ts;
+
+/** Lo que enseña una tarjeta, sin lo que cambia solo por pasar el tiempo. */
+const dice = ({ secondsAgo: _, ...ev }: LiveEvent): string => JSON.stringify(ev);
+
 export interface LiveStream {
   entries: StreamEntry[];
   /** último evento visible — dispara arcos en el canvas */
@@ -47,18 +53,19 @@ export function useLiveStream(): LiveStream {
   }, [paused]);
 
   const pushVisible = useCallback((entry: StreamEntry) => {
-    setEntries((prev) => [entry, ...prev].slice(0, MAX_VISIBLE));
+    setEntries((prev) => [entry, ...prev].sort(masReciente).slice(0, MAX_VISIBLE));
     setLatest(entry);
   }, []);
 
   // Materializa los eventos on-chain en entries del stream (dedupe por id).
   useEffect(() => {
     if (events.length === 0) return;
+    const at = Date.now();
     const fresh: StreamEntry[] = [];
     for (const ev of events) {
       if (seenRef.current.has(ev.id)) continue;
       seenRef.current.add(ev.id);
-      fresh.push({ ev, at: Date.now() });
+      fresh.push({ ev, at });
     }
     if (fresh.length === 0) return;
 
@@ -66,7 +73,8 @@ export function useLiveStream(): LiveStream {
       pendingRef.current.push(...fresh);
       setPending(pendingRef.current.length);
     } else {
-      setEntries((prev) => [...fresh, ...prev].slice(0, MAX_VISIBLE));
+      // Por su hora, no por cuándo llegó: lo de Base se lee con más retraso.
+      setEntries((prev) => [...fresh, ...prev].sort(masReciente).slice(0, MAX_VISIBLE));
       setLatest(fresh[0]);
     }
   }, [events]);
@@ -99,8 +107,21 @@ export function useLiveStream(): LiveStream {
     /* no-op: el feed ya no se genera en cliente; llega del indexador cada 10 s */
   }, []) as (s: 1 | 2) => void;
 
+  /**
+   * Lo ya enseñado, puesto al día si ahora se sabe más de ello: la moneda de un
+   * pago antiguo, el nombre de quien cobra. Sin esto se quedaba como llegó. Su
+   * hora no se toca.
+   */
+  const alDia = useMemo(() => {
+    const deAhora = new Map(events.map((ev) => [ev.id, ev]));
+    return entries.map((e) => {
+      const ev = deAhora.get(e.ev.id);
+      return ev && dice(ev) !== dice(e.ev) ? { ev: { ...ev, secondsAgo: e.ev.secondsAgo }, at: e.at } : e;
+    });
+  }, [entries, events]);
+
   return useMemo(
-    () => ({ entries, latest, pending, paused, togglePause, setSpeed, loading, error, refetch }),
-    [entries, latest, pending, paused, togglePause, setSpeed, loading, error, refetch],
+    () => ({ entries: alDia, latest, pending, paused, togglePause, setSpeed, loading, error, refetch }),
+    [alDia, latest, pending, paused, togglePause, setSpeed, loading, error, refetch],
   );
 }

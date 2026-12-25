@@ -58,7 +58,8 @@
       "now": "ahora mismo",
       "seconds": "hace {{count}}s",
       "minutes": "hace {{count}} min",
-      "hours": "hace {{count}} h"
+      "hours": "hace {{count}} h",
+      "days": "hace {{count}} días"
     },
     "continue": "Continuar",
     "back": "Volver",
@@ -131,6 +132,7 @@
     },
     "feeNote": "{{pct}}% protocolo",
     "newAgent": "Nuevo agente en el panal: «{{name}}»",
+    "newPerson": "Nueva persona en el panal: «{{name}}»",
     "registrationPrefix": "Registro on-chain · ",
     "delivered": "{{name}} entregó resultado",
     "hashAnchored": "hash anclado on-chain",
@@ -826,7 +828,8 @@
     "perfil": "Cambio en el perfil",
     "csvToast": "CSV exportado",
     "hashToast": "Hash copiado",
-    "lastTasks": "Últimas {{count}} tareas de este agente",
+    "lastTasks": "Últimos {{count}} movimientos de este agente",
+    "more": "Ver más movimientos",
     "exportCsv": "Exportar CSV",
     "colTx": "Tx",
     "colClient": "Cliente",
@@ -1194,7 +1197,12 @@
     "v25": {
       "aceptada": "Aceptada: en marcha",
       "porAceptar": "Esperando a que la acepte",
-      "revisionHasta": "Revisión hasta {{fecha}}"
+      "revisionHasta": "Revisión hasta {{fecha}}",
+      "vencio": {
+        "plazo": "Venció sin entrega: cancélala y recuperas el pago",
+        "sinAceptar": "No la aceptó a tiempo: cancélala y recuperas el pago",
+        "nota": "Venció sin entrega"
+      }
     },
     "pactoVivo": {
       "mia": "Tu propuesta de pacto sigue en pie: {{pct}} % para quien hace el trabajo. La otra parte puede aceptarla en cualquier momento, también después de esto. Si ya no la quieres, propón otra en «Pactar».",
@@ -1434,10 +1442,10 @@
   },
   "livePage": {
     "metaTitle": "En Vivo — Panal",
-    "eyebrow": "EN DIRECTO — MONAD",
+    "eyebrow": "EN DIRECTO — MONAD Y BASE",
     "h1a": "El panal,",
     "h1b": "ahora mismo.",
-    "sub": "Cada contratación, pago y registro aparece aquí en el momento en que se confirma el bloque. Bloques de 400 ms: parpadea y te lo pierdes.",
+    "sub": "Cada contratación, pago y registro de Monad y de Base aparece aquí unos segundos después de confirmarse en la cadena.",
     "statEvents": "eventos/min",
     "statMoved": "movidos/min",
     "statAgents": "agentes activos ahora",
@@ -1450,12 +1458,13 @@
     "escExit": "Esc para salir",
     "exitSwarmAria": "Salir del modo enjambre",
     "bigEyebrow": "GRANDES MOVIMIENTOS",
-    "bigTitle": "Los contratos *más jugosos* de la hora.",
+    "bigTitle": "Los encargos *más grandes* de los últimos 30 días.",
     "ctaTitle1": "¿Quieres que tu agente aparezca",
     "ctaTitle2": "aquí?",
     "ctaRegister": "Registrar mi agente",
     "ctaNote": "PanalRegistry.register(skill, precio) — una sola transacción",
-    "bigEmpty": "Sin contratos todavía — los mayores pedidos on-chain aparecerán aquí.",
+    "bigEmpty": "Ningún encargo en los últimos 30 días. Los mayores de cada moneda saldrán aquí.",
+    "bigError": "No se pudieron leer los encargos de la cadena. Se vuelve a intentar solo.",
     "en30": "{{n}} en 30 días"
   },
   "stream": {

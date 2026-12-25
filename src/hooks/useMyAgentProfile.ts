@@ -79,7 +79,7 @@ async function leerFicha(leer: () => Promise<unknown>): Promise<MyAgentData | nu
 }
 
 /** Una lectura que se reintenta una vez: el RPC público de Monad corta a ratos. */
-async function conReintento(leer: () => Promise<bigint>): Promise<bigint | null> {
+async function conReintento<T = bigint>(leer: () => Promise<T>): Promise<T | null> {
   try {
     return await leer();
   } catch {
@@ -94,6 +94,8 @@ export interface MyAgentProfile {
   isActive: boolean;
   agent: MyAgentData | null;
   reputation: MyReputation;
+  /** La reputación se ha leído. Si no, sus ceros no son un dato: se enseña «—». */
+  reputacionLeida: boolean;
   /**
    * Lo ganado en CADA moneda de su cadena: en Monad MON, $PANAL y USDC; en Base
    * ETH y USDC. `reputation.totalEarned` es solo la moneda del registro, y un
@@ -116,6 +118,7 @@ async function fetchProfile(me: Address): Promise<{
   agent: MyAgentData | null;
   isActive: boolean;
   reputation: MyReputation;
+  reputacionLeida: boolean;
   ganado: GanadoEnMoneda[];
 }> {
   const [agent, isActive, reputation] = await Promise.all([
@@ -135,14 +138,9 @@ async function fetchProfile(me: Address): Promise<{
         args: [me],
       })
       .catch(() => false) as Promise<boolean>,
-    publicClient
-      .readContract({
-        address: REPUTATION,
-        abi: panalReputationAbi,
-        functionName: 'getReputation',
-        args: [me],
-      })
-      .catch(() => ZERO_REPUTATION) as Promise<MyReputation>,
+    conReintento(
+      () => publicClient.readContract({ address: REPUTATION, abi: panalReputationAbi, functionName: 'getReputation', args: [me] }) as Promise<MyReputation>,
+    ),
   ]);
   const conLaDelV2_5 = await sumarLaDelV2_5(me, reputation ?? ZERO_REPUTATION, agent?.currency ?? NATIVE_CURRENCY);
   const ganado = await ganadoEnMonad(me, (reputation ?? ZERO_REPUTATION).totalEarned, agent?.currency ?? NATIVE_CURRENCY);
@@ -161,7 +159,8 @@ async function fetchProfile(me: Address): Promise<{
   return {
     agent: registrado ? agent : null,
     isActive: Boolean(isActive) && registrado,
-    reputation: conLaDelV2_5,
+    reputation: conLaDelV2_5 ?? reputation ?? ZERO_REPUTATION,
+    reputacionLeida: reputation !== null && conLaDelV2_5 !== null,
     ganado,
   };
 }
@@ -199,11 +198,11 @@ async function ganadoEnMonad(me: Address, delV2: bigint, registro: Address): Pro
  * Del v2.5 se lee la PROPIA (`getOwnReputation`), no `getReputation`, que ya
  * incluye la del v2: sumarla otra vez contaría dos veces lo de antes. Lo
  * cobrado, en la moneda del agente (`earned(agente, moneda)`). Si el v2.5 no
- * responde, queda la del v2: es lo que había.
+ * responde ni al segundo intento, `null`: con solo la del v2 faltarían encargos.
  */
-async function sumarLaDelV2_5(me: Address, v2: MyReputation, moneda: Address): Promise<MyReputation> {
+async function sumarLaDelV2_5(me: Address, v2: MyReputation, moneda: Address): Promise<MyReputation | null> {
   if (!V2_5_ENABLED) return v2;
-  try {
+  return conReintento(async () => {
     const [propia, cobrado] = await Promise.all([
       publicClient.readContract({
         address: PANAL_REPUTATION_V2_5_ADDRESS,
@@ -224,9 +223,17 @@ async function sumarLaDelV2_5(me: Address, v2: MyReputation, moneda: Address): P
       ratingSum: v2.ratingSum + propia.ratingSum,
       ratingCount: v2.ratingCount + propia.ratingCount,
     };
-  } catch {
-    return v2;
-  }
+  });
+}
+
+/** Las dos reputaciones juntas: encargos, notas y reseñas se suman. Lo ganado no (son monedas distintas). */
+export function sumarReputaciones(a: MyReputation, b: MyReputation): MyReputation {
+  return {
+    tasksCompleted: a.tasksCompleted + b.tasksCompleted,
+    totalEarned: a.totalEarned,
+    ratingSum: a.ratingSum + b.ratingSum,
+    ratingCount: a.ratingCount + b.ratingCount,
+  };
 }
 
 /** Rating medio 0–5 (null si aún no hay reseñas). */
@@ -240,7 +247,7 @@ export function avgRating(rep: MyReputation): number | null {
  * reputación del V3 de Base desde cero). La misma wallet puede estar en los
  * dos registros, cada uno con su precio y su moneda.
  */
-async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | null; isActive: boolean; reputation: MyReputation; ganado: GanadoEnMoneda[] }> {
+async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | null; isActive: boolean; reputation: MyReputation; reputacionLeida: boolean; ganado: GanadoEnMoneda[] }> {
   const [agent, isActive] = await Promise.all([
     leerFicha(() =>
       baseClient.readContract({ address: BASE_MAINNET.registry, abi: panalRegistryV2Abi, functionName: 'getAgent', args: [me] }),
@@ -251,6 +258,7 @@ async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | n
   ]);
   const registrado = agent !== null && agent.registeredAt > 0n;
   let reputation = ZERO_REPUTATION;
+  let reputacionLeida = false;
   let ganado: GanadoEnMoneda[] = [];
   try {
     const [propia, cobrado] = await Promise.all([
@@ -268,6 +276,7 @@ async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | n
       }) as Promise<bigint>,
     ]);
     reputation = { tasksCompleted: propia.tasksCompleted, totalEarned: cobrado, ratingSum: propia.ratingSum, ratingCount: propia.ratingCount };
+    reputacionLeida = true;
     // Lo ganado en las dos monedas de Base, cobre en la que cobre su registro:
     // el primer encargo de Panal en Base (12-dic) se pagó en ETH a un agente que
     // cobra en USDC, y el panel decía «0 USDC ganados».
@@ -287,9 +296,9 @@ async function fetchProfileEnBase(me: Address): Promise<{ agent: MyAgentData | n
       })),
     );
   } catch {
-    // Sin reputación leída, a cero: es lo que hay en Base para quien empieza.
+    // Se queda en `reputacionLeida: false`: quien la enseña pone «—», no un cero.
   }
-  return { agent: registrado ? agent : null, isActive: Boolean(isActive) && registrado, reputation, ganado };
+  return { agent: registrado ? agent : null, isActive: Boolean(isActive) && registrado, reputation, reputacionLeida, ganado };
 }
 
 /** Tu ficha de agente en una cadena: Monad (por defecto, la de siempre) o Base. */
@@ -313,6 +322,7 @@ export function useMyAgentProfile(cadena: number = activeChain.id): MyAgentProfi
     isActive: data?.isActive ?? false,
     agent: data?.agent ?? null,
     reputation: data?.reputation ?? ZERO_REPUTATION,
+    reputacionLeida: data?.reputacionLeida ?? false,
     ganado: data?.ganado ?? [],
     loading: !!addr && query.isLoading,
     error: query.isError ? (query.error as Error) : null,

@@ -1228,6 +1228,8 @@ export const pt: Textos = {
     todoEn: (moneda: string) => `tudo em ${moneda}`,
     encargoPorEncargo: 'Encomenda a encomenda',
     disputada: 'Disputada · devolvido em parte',
+    disputadaCobrada: 'Disputada · paga por inteiro',
+    disputadaDevuelta: 'Disputada · devolvida por inteiro',
     reciboTitulo: (id: string) => `Encomenda *n.º\u00a0${id}*`,
     precioEncargo: 'Preço da encomenda',
     devueltoAlCliente: 'Devolvido ao cliente',

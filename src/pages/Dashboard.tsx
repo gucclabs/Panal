@@ -40,7 +40,7 @@ import { formatImporte } from '@/components/dashboard/data';
 import { formatRating } from '@/data/agents';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
 import type { RealTask } from '@/hooks/useMyTasks';
-import { avgRating, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
+import { avgRating, sumarReputaciones, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
 import { ORDEN_MONEDAS, cobradoDe, gastoDe, simboloDeTarea, sumaPorMoneda } from '@/lib/cuentasDeTareas';
 import {
   CADENA_PRINCIPAL,
@@ -144,7 +144,8 @@ export default function Dashboard() {
   }, [t, i18n.language]);
 
   const { address, addressShort, connected, connect } = useWallet();
-  const [perspective, setPerspective] = useState<Perspective>('proveedor');
+  /** El lado que ha escogido, si ha escogido (ver `perspective`). */
+  const [ladoElegido, setLadoElegido] = useState<Perspective | null>(null);
   const [range, setRange] = useState<RangeKey>('30');
   const [copied, setCopied] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
@@ -156,7 +157,13 @@ export default function Dashboard() {
   };
 
   /* ---------- Datos reales on-chain ---------- */
-  const { tasks, refetch: refetchTasks } = useMyTasks();
+  const { tasks, loading: cargandoTareas, error: errorTareas, refetch: refetchTasks } = useMyTasks();
+  /**
+   * Las cifras de dinero y de encargos, solo cuando se han leído. Mientras
+   * cargaban, o si la red no contestaba, ponía «0 gastado» y «0 pedidas» a
+   * quien sí tenía encargos: un cero es un dato, y ese no lo era.
+   */
+  const sinLeer = cargandoTareas || errorTareas !== null;
   /**
    * Tu ficha en cada red. La de Monad sigue mandando en las cifras de esta
    * página mientras sea la que tiene historia; si solo estás en Base, la de
@@ -175,6 +182,14 @@ export default function Dashboard() {
 
   const workerTasks = useMemo(() => tasks.filter((tk) => tk.role === 'worker'), [tasks]);
   const clientTasks = useMemo(() => tasks.filter((tk) => tk.role === 'client'), [tasks]);
+  /**
+   * Por qué lado se abre: quien solo ha encargado, y no trabaja aquí, como
+   * cliente. Se abría siempre como proveedor, y con un encargo pagado y abierto
+   * lo primero que leía era «Sin tareas activas».
+   */
+  const soloCliente =
+    clientTasks.length > 0 && workerTasks.length === 0 && !perfilMonad.isAgent && !perfilBase.isAgent && !perfilMonad.loading && !perfilBase.loading;
+  const perspective: Perspective = ladoElegido ?? (soloCliente ? 'cliente' : 'proveedor');
   const disputedTasks = useMemo(
     () => tasks.filter((tk) => tk.status === TASK_STATUS.Disputed),
     [tasks],
@@ -194,7 +209,13 @@ export default function Dashboard() {
   const isLive = (tk: RealTask) =>
     tk.status === TASK_STATUS.Open || tk.status === TASK_STATUS.Delivered;
 
-  const rep = profile.reputation;
+  // Con ficha en las dos redes, la reputación de las dos: es la que se enseña abajo y en el mercado.
+  const enLasDos = perfilMonad.isAgent && perfilBase.isAgent;
+  const rep = useMemo(
+    () => (enLasDos ? sumarReputaciones(perfilMonad.reputation, perfilBase.reputation) : profile.reputation),
+    [enLasDos, perfilMonad.reputation, perfilBase.reputation, profile.reputation],
+  );
+  const repLeida = enLasDos ? perfilMonad.reputacionLeida && perfilBase.reputacionLeida : profile.reputacionLeida;
   const rating = avgRating(rep);
 
   const copyAddress = async () => {
@@ -222,6 +243,7 @@ export default function Dashboard() {
         {
           id: 'ingresos',
           label: t('dash.kpi.incomeTotal'),
+          ...(sinLeer ? { rawText: '—' } : {}),
           value: primera?.amount ?? 0,
           decimals: 2,
           suffix: primera?.symbol ?? currencySymbol(profile.agent?.currency ?? NATIVE_CURRENCY),
@@ -231,6 +253,7 @@ export default function Dashboard() {
         {
           id: 'activas',
           label: t('dash.kpi.activeTasks'),
+          ...(sinLeer ? { rawText: '—' } : {}),
           value: workerTasks.filter(isLive).length,
         },
         {
@@ -239,11 +262,12 @@ export default function Dashboard() {
           ...(rating !== null
             ? { value: rating, decimals: 1, suffix: '★' }
             : { rawText: '—' }),
-          sub: t('dash.kpi.reviewsCount', { count: Number(rep.ratingCount) }),
+          sub: repLeida ? t('dash.kpi.reviewsCount', { count: Number(rep.ratingCount) }) : undefined,
         },
         {
           id: 'completadas',
           label: t('dash.kpi.completed'),
+          ...(repLeida ? {} : { rawText: '—' }),
           value: Number(rep.tasksCompleted),
         },
       ];
@@ -257,25 +281,28 @@ export default function Dashboard() {
       {
         id: 'gastado',
         label: t('dash.kpi.spentTotal'),
+        ...(sinLeer ? { rawText: '—' } : {}),
         value: principal?.amount ?? 0,
         decimals: 2,
         suffix: principal?.symbol ?? currencySymbol(NATIVE_CURRENCY),
         // La segunda moneda no cabe en el número: va debajo, sin sumarse.
         sub: resto.length > 0 ? resto.map((r) => `+ ${formatImporte(r.amount)} ${r.symbol}`).join(' · ') : undefined,
       },
-      { id: 'pedidas', label: t('dash.kpi.requested'), value: clientTasks.length },
+      { id: 'pedidas', label: t('dash.kpi.requested'), ...(sinLeer ? { rawText: '—' } : {}), value: clientTasks.length },
       {
         id: 'encurso',
         label: t('dash.kpi.inProgressNow'),
+        ...(sinLeer ? { rawText: '—' } : {}),
         value: clientTasks.filter(isLive).length,
       },
       {
         id: 'completadas',
         label: t('dash.kpi.completed'),
+        ...(sinLeer ? { rawText: '—' } : {}),
         value: clientTasks.filter((tk) => tk.status === TASK_STATUS.Completed).length,
       },
     ];
-  }, [perspective, rep, rating, workerTasks, clientTasks, profile.agent?.currency, t]);
+  }, [perspective, rep, repLeida, rating, sinLeer, workerTasks, clientTasks, profile.agent?.currency, t]);
 
   /* ---------- Serie real de gasto (cliente) ---------- */
   // Una serie por moneda. Se pintan las dos por separado, y la de una moneda
@@ -407,7 +434,7 @@ export default function Dashboard() {
                   type="button"
                   role="tab"
                   aria-selected={perspective === p}
-                  onClick={() => setPerspective(p)}
+                  onClick={() => setLadoElegido(p)}
                   className={cn(
                     'relative z-10 min-h-[40px] whitespace-nowrap rounded-full px-4 py-2 text-[0.8125rem] font-semibold transition-colors',
                     perspective === p ? 'puesta text-ink' : 'text-ink-3 hover:text-ink-2',

@@ -17,7 +17,7 @@ import { timeAgo, truncateHash } from '@/data/events';
 import { useTopTasks } from '@/hooks/useTopTasks';
 import { useIndexStats, type DayStats } from '@/lib/indexer';
 import { getTaskBrief } from '@/lib/taskBriefs';
-import { currencySymbol, enUnidades } from '@/contracts/config';
+import { enUnidades, simboloEn } from '@/contracts/config';
 import type { LiveEvent } from '@/data/events';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -352,7 +352,13 @@ function StreamList({
 function BigContracts() {
   const { t } = useTranslation();
   const reduced = usePrefersReduced();
-  const { data: topTasks, isLoading } = useTopTasks(5);
+  const { data: topTasks, isLoading, isError } = useTopTasks(5);
+  const { agents } = usePanalAgents();
+  /** El de su ficha en el mercado, si está en él; si no, su dirección. */
+  const quien = (dir: string) => {
+    const a = agents.find((x) => x.workerAddress.toLowerCase() === dir.toLowerCase());
+    return a && enElMercado(a) ? { nombre: a.name, logo: marcaDe(a).logo } : { nombre: truncateHash(dir), logo: undefined };
+  };
   // "hace 3 minutos" tiene que seguir contando. Calculado en el render se
   // quedaba clavado en el momento en que se pinto la tabla.
   const ahora = useAhora();
@@ -365,7 +371,7 @@ function BigContracts() {
         {isLoading || !topTasks || topTasks.length === 0 ? (
           <div className="mt-8 flex flex-col items-center gap-3 tarjeta px-6 py-10 text-center">
             <Pieza nombre={isLoading ? 'plazo' : 'vacio'} ancho={140} className="w-32" />
-            <p className="max-w-sm text-[0.9375rem] leading-relaxed text-coal-mute">{isLoading ? t('live.loading') : t('livePage.bigEmpty')}</p>
+            <p className="max-w-sm text-[0.9375rem] leading-relaxed text-coal-mute">{isLoading ? t('live.loading') : isError && !topTasks ? t('livePage.bigError') : t('livePage.bigEmpty')}</p>
           </div>
         ) : (
           <ol className="mt-8 flex flex-col gap-2.5">
@@ -381,21 +387,21 @@ function BigContracts() {
                   transition={{ duration: 0.5, delay: i * 0.06 }}
                   className={cn('flex flex-wrap items-center gap-x-5 gap-y-2 !rounded-[20px] px-5 py-4', i === 0 ? 'tarjeta-miel' : 'tarjeta')}
                 >
-                  <span className="stat-number min-w-8 text-[1.375rem]">{i + 1}</span>
+                  <HexAvatar seed={c.worker} size={38} logo={quien(c.worker).logo} />
                   <span className="min-w-0 flex-1 basis-48">
                     <span className="block truncate text-[0.9375rem] font-semibold text-ink">
                       {getTaskBrief(c.taskHash) ?? t('live.taskNum', { id: numeroVisible(c.id) })}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-2">
-                      {truncateHash(c.client)}
+                      {quien(c.client).nombre}
                       <ArrowRight size={13} className="text-honey rtl:-scale-x-100" aria-hidden />
-                      {truncateHash(c.worker)}
+                      {quien(c.worker).nombre}
                       <span aria-hidden>·</span>
                       {hace}
                     </span>
                   </span>
                   <span className="text-[1.1875rem] font-bold tracking-[-0.015em]">
-                    <Dinero cantidad={formatMon(enUnidades(c.amountWei, c.currency), 2)} simbolo={currencySymbol(c.currency)} />
+                    <Dinero cantidad={formatMon(enUnidades(c.amountWei, c.currency), 2)} simbolo={simboloEn(c.currency, c.cadena)} cadena={c.cadena} />
                   </span>
                 </motion.li>
               );

@@ -154,7 +154,10 @@ export function armar(
       continue;
     }
 
-    if (ev.event === 'DisputeResolved') {
+    // El del V3 se salta: no trae dinero, y su `TaskClosed`, en la misma
+    // transacción, ya lo contó arriba. Contándolo aquí también, el informe tenía
+    // el encargo dos veces, una de ellas entera como comisión.
+    if (ev.event === 'DisputeResolved' && ev.args['workerPaid'] !== undefined) {
       const pagado = BigInt(String(ev.args['workerPaid'] ?? '0'));
       const devuelto = BigInt(String(ev.args['clientRefunded'] ?? '0'));
       // El evento no trae `fee`, así que se despeja. Si por lo que sea saliera

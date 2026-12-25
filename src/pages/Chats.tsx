@@ -42,6 +42,7 @@ import NotaEquipoCompartido from '@/components/NotaEquipoCompartido';
 import Conecta from '@/components/piezas/Conecta';
 import Pieza from '@/components/piezas/Pieza';
 import Frase from '@/components/piezas/Frase';
+import SinLeerEncargos from '@/components/dashboard/SinLeerEncargos';
 
 /** Hace un `hace 3 h` a partir de un epoch, sin traer una librería de fechas. */
 function haceCuanto(cuando: number, t: (k: string, o?: Record<string, unknown>) => string): string {
@@ -59,7 +60,7 @@ export default function Chats() {
   useTituloDePagina('chat.metaTitle');
   const { address, connected, connecting } = useWallet();
   const { agents, loading: cargandoAgentes } = usePanalAgents();
-  const { tasks, loading: cargandoTareas } = useMyTasks();
+  const { tasks, loading: cargandoTareas, error: errorTareas, refetch } = useMyTasks();
 
   const conversaciones = useMemo(() => {
     if (!address) return [];
@@ -106,6 +107,8 @@ export default function Chats() {
             <div className="flex justify-center pt-20">
               <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
             </div>
+          ) : errorTareas ? (
+            <SinLeerEncargos className="junto-a-la-pieza" onReintentar={refetch} />
           ) : (
             <div className="tarjeta junto-a-la-pieza flex flex-col items-center gap-4 px-6 py-12 text-center">
               <Pieza nombre="vacio" ancho={170} className="w-36" />

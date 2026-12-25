@@ -40,7 +40,7 @@ type Filtro = 'todos' | 'completos' | 'huecos';
 export default function Archivo(): React.ReactElement {
   const navegar = useNavigate();
   const { address, connected, connecting, connect } = useWallet();
-  const { tasks, loading } = useMyTasks();
+  const { tasks, loading, error } = useMyTasks();
   const { agents } = usePanalAgents();
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [copiando, setCopiando] = useState(false);
@@ -171,7 +171,9 @@ export default function Archivo(): React.ReactElement {
 
         {loading && expedientes.length === 0 && <Esqueletos cuantos={4} alto={96} />}
 
-        {!loading && expedientes.length === 0 && (
+        {error && <p className="tarjeta-terra shrink-0 px-4 py-3 text-[13px] leading-[1.55] text-ink">{T.panel.noSeLeyeron}</p>}
+
+        {!loading && !error && expedientes.length === 0 && (
           <Vacio
             pieza="archivo"
             titulo={T.archivo.sinNadaTitulo}

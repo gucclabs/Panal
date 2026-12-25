@@ -204,10 +204,10 @@ function HeroTicker() {
         .slice(0, 10)
         .map((ev) => ({
           hash: ev.txHash,
-          actor: ev.from,
+          actor: ev.fromNombre ?? ev.from,
           // «X contrató a Y» solo cuando es una contratación: en un pago o una
           // retirada salía «0xC204… contrató a 0xC204…», la misma dirección.
-          target: ev.type === 'contratacion' ? (ev.to ?? '') : '',
+          target: ev.type === 'contratacion' ? (ev.toNombre ?? ev.to ?? '') : '',
           task: t(EVENT_META[ev.type].label),
           amount: `${formatMon(ev.amount as number, 5)} ${simboloDelEvento(ev)}`,
           time: '',
@@ -778,13 +778,9 @@ function EnjambreReal() {
 
 function LiveSection() {
   const { t } = useTranslation();
-  // Los 5 eventos reales más recientes (getLogs + polling 12 s)
-  const { entries: chainEvents, loading: chainLoading, fetchedAt } = useOnchainEvents();
-  type StampedEvent = LiveEvent & { ts: number };
-  const events = useMemo<StampedEvent[]>(
-    () => chainEvents.slice(0, 5).map((ev) => ({ ...ev, ts: fetchedAt - ev.secondsAgo * 1000 })),
-    [chainEvents, fetchedAt],
-  );
+  // Los 5 eventos reales más recientes (del indexador, cada 10 s)
+  const { entries: chainEvents, loading: chainLoading } = useOnchainEvents();
+  const events = useMemo<LiveEvent[]>(() => chainEvents.slice(0, 5), [chainEvents]);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -828,7 +824,7 @@ function LiveSection() {
                   >
                     {/* El mismo dibujo y el mismo color que en «En Vivo». */}
                     <div className="flex w-[4.5rem] shrink-0 items-center justify-center border-s-[5px] bg-lado" style={{ borderColor: meta.hex }}>
-                      <Pieza nombre={meta.pieza} ancho={56} className="w-[3.25rem]" />
+                      <Pieza nombre={ev.type === 'registro' && ev.fromKind === 'persona' ? 'persona' : meta.pieza} ancho={56} className="w-[3.25rem]" />
                     </div>
                     <div className="min-w-0 flex-1 px-4 py-3">
                       <div className="flex items-baseline justify-between gap-3">
@@ -841,20 +837,20 @@ function LiveSection() {
                       </div>
                       <p className="mt-1 line-clamp-3 break-words text-[0.875rem] leading-snug text-ink-2">
                         {ev.type === 'registro' ? (
-                          t('live.newAgent', { name: ev.from })
+                          t(ev.fromKind === 'persona' ? 'live.newPerson' : 'live.newAgent', { name: ev.fromNombre ?? ev.from })
                         ) : ev.type === 'entrega' ? (
-                          t('live.delivered', { name: ev.from })
+                          `${t('live.delivered', { name: ev.fromNombre ?? ev.from })}${ev.task ? ` · ${ev.task}` : ''}`
                         ) : (
                           <>
-                            {ev.from}
+                            {ev.fromNombre ?? ev.from}
                             {/* Una retirada va de una dirección a ella misma. */}
-                            {ev.to && ev.to !== ev.from && ` → ${ev.to}`}
+                            {ev.to && ev.to !== ev.from && ` → ${ev.toNombre ?? ev.to}`}
                             {ev.task && ` · ${ev.task}`}
                           </>
                         )}
                       </p>
                       <p className="mt-1 text-[0.75rem] text-ink-3">
-                        {timeAgo((now - ev.ts) / 1000, t)}
+                        {timeAgo(Math.max(0, now / 1000 - ev.ts), t)}
                         {ev.relation && ` · ${t(RELATION_KEYS[ev.relation] ?? 'live.relation.humanAgent')}`}
                       </p>
                     </div>
@@ -870,7 +866,7 @@ function LiveSection() {
                 aunque ese mismo día hubiera habido pagos: parecía parado. */}
             <div className="flex flex-col gap-2">
               <span className="stat-number">
-                {events.length > 0 ? timeAgo((now - events[0].ts) / 1000, t) : '—'}
+                {events.length > 0 ? timeAgo(Math.max(0, now / 1000 - events[0].ts), t) : '—'}
               </span>
               <NombreDeCifra>{t('home.live.lastLabel')}</NombreDeCifra>
             </div>

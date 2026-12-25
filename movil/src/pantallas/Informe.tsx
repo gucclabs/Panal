@@ -276,7 +276,10 @@ function Bloque({
                 )}
               </p>
               {l.disputada && (
-                <p className="mt-0.5 text-[12px] text-terra">{T.informe.disputada}</p>
+                <p className="mt-0.5 text-[12px] text-terra">
+                  {/* Una disputa no siempre devuelve algo: los jueces pueden dárselo todo a quien trabajó. */}
+                  {l.devuelto === 0n ? T.informe.disputadaCobrada : l.pagado === 0n ? T.informe.disputadaDevuelta : T.informe.disputada}
+                </p>
               )}
             </div>
             <div className="shrink-0 text-right">
