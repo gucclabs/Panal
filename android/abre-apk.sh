@@ -7,13 +7,13 @@
 # Compilar y pasar las pruebas no dice si la app ABRE. Hay cosas que solo
 # comprueba el sistema cuando la app está en marcha —un permiso que Android pide
 # desde cierta versión, un servicio mal declarado—, y su respuesta es cerrarla.
-# Aquí se instala el APK de cero, se abre, se crea una wallet con su PIN, se cambia de
-# pestaña, se manda al fondo, se le hace dar un pase al vigía de los avisos, y se
-# cierra, se vuelve a abrir y se desbloquea.
+# Aquí se instala el APK de cero, se abre, se manda al fondo, se le hace dar un pase al
+# vigía de los avisos y se vuelve a abrir. Con `PRUEBAS`, además, se usa como el
+# primer día: crear una wallet, pasar por las pestañas y desbloquearla.
 #
 # Y se mira LO QUE SE VE. Seguir abierta no basta: la 2.70.1 seguía abierta, y hasta
 # programaba los avisos, con la pantalla vacía. Se leen los textos como los leería
-# un lector de pantalla, y tienen que estar y cambiar al cambiar de pestaña.
+# un lector de pantalla, y tienen que estar.
 #
 # `API` dice qué Android, del 24 (Android 7, el primero en el que se instala) al 36
 # (Android 16). En los antiguos el navegador que trae el sistema es de antes de lo
@@ -56,7 +56,7 @@ caida() { adb logcat -d -b crash 2>/dev/null | grep -A14 "Process: $APP,"; }
 # Android (desde la 11), los cierres de código nativo, y si faltaba memoria.
 rastro() {
   adb shell dumpsys activity exit-info "$APP" 2>/dev/null | tr -d '\r' | grep -E 'reason=|description=' | sed 's/^ *//' | head -8
-  adb logcat -d -b crash 2>/dev/null | grep -vE '^-+ beginning' | tail -30 | cut -c1-200
+  adb logcat -d -b crash 2>/dev/null | grep -E ">>> |signal |Abort message| #0[0-9] " | tail -15 | cut -c1-200
   adb logcat -d -b events 2>/dev/null | grep -E 'am_(proc_died|kill|crash|anr|low_memory)' | tail -10 | cut -c1-200
   adb logcat -d 2>/dev/null | grep -E 'lowmemorykiller|lmkd|chromium.*(FATAL|ERROR|crash)|WebViewChromium|cr_ChildProcess' | tail -12 | cut -c1-220
   adb shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | head -3 | tr -s ' ' | paste -sd' '
@@ -68,7 +68,9 @@ sigue() { # qué se estaba haciendo
   local c
   if c="$(caida)"; then anota error "LA APP SE CIERRA $1."$'\n'"$c"; exit 1; fi
   # Un `adb` que falla también da vacío: se mira dos veces antes de decir nada.
-  abierta || { sleep "$PAUSA"; abierta; } || { anota error "La app ya no está en marcha $1."$'\n'"$(rastro)"; exit 1; }
+  abierta || { sleep "$PAUSA"; abierta; } || {
+    [ "$(adb shell echo vivo 2>/dev/null | tr -d '\r')" = vivo ] || sin_resultado "Android ha dejado de contestar $1"
+    anota error "La app ya no está en marcha $1."$'\n'"$(rastro)"; exit 1; }
 }
 # Los nodos de la app que hay en pantalla, uno por línea, en "$DIR/ve".
 lee() {
@@ -101,44 +103,14 @@ se_ve() { # qué se estaba haciendo
   anota error "LA PANTALLA SALE VACÍA $1: la app sigue abierta, pero no enseña nada. Lo que se lee: «$(resumen)»."
   exit 1
 }
-toca() { # el texto de una pestaña; si sale más de una vez, la de más abajo
-  local x1 y1 x2 y2
-  read -r x1 y1 x2 y2 < <(grep -E " (text|content-desc)=\"$1\"" "$DIR/ve" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | sort -k2 -n | tail -1)
-  [ -n "${y2:-}" ] || return 1
-  adb shell input tap "$(((x1 + x2) / 2))" "$(((y1 + y2) / 2))"
-}
-espera() { # lo que se tiene que leer (regex) [lo que ya no] [baja: desplazar si no sale]
-  local i
-  for i in $(seq 12); do
-    lee
-    textos | grep -qE "$1" && { [ -z "${2:-}" ] || ! textos | grep -qE "$2"; } && return 0
-    [ "${3:-}" != baja ] || [ "$i" -lt 3 ] || adb shell input swipe 360 1100 360 500 300
-    sleep "$((PAUSA / 3))"
-  done
-  return 1
-}
-# El PIN de esta prueba. Las teclas no se mueven entre una y otra: se lee una vez.
-marca_pin() {
-  local c
-  # Entre una lectura y otra, el navegador puede dar la página sin sus textos.
-  espera '^9$' || return 1
-  for c in 1 3 5 7 9 2; do toca "$c" || return 1; done
-}
-no_avanza() { # qué se ha quedado a medias
-  sigue "$1"
-  # Las 12 palabras de la wallet de prueba no se escriben en ningún registro.
-  textos | grep -q 'written them down' && : >"$DIR/ve"
-  anota error "La app se queda parada $1. Lo que se lee: «$(resumen)»."$'\n'"$(rastro)"
-  exit 1
-}
-# Lo que hace una persona la primera vez. Hasta que no hay wallet, la bienvenida
-# tapa las pestañas: un toque ahí cae en ella.
-crea_wallet() {
-  espera '^Create a wallet$' && toca 'Create a wallet' || no_avanza 'en la bienvenida'
-  espera '^9$' '^Create a wallet$' && marca_pin || no_avanza 'al poner el PIN'
-  espera '^Again' && marca_pin || no_avanza 'al repetir el PIN'
-  espera '^I have written them down$' '' baja && toca 'I have written them down' || no_avanza 'al crear la wallet'
-  espera '^Balance$' 'written them down|^Again' || no_avanza 'después de crear la wallet'
+desde_dentro() { # las pruebas de `app/src/androidTest` que tocan, y qué hacen
+  local r
+  r="$(TOPE=420 adb shell am instrument -w -e class "lat.panal.app.$1" "$APP.test/androidx.test.runner.AndroidJUnitRunner" 2>&1 | tr -d '\r')"
+  case "$r" in
+    *'OK ('*) echo "$2, bien: $(printf '%s' "$r" | grep -o 'OK (.*')" ;;
+    '') sin_resultado "Android no ha contestado $2" ;;
+    *) anota error "Android $ANDROID: LA APP FALLA $2."$'\n'"$(printf '%s' "$r" | head -25)"$'\n'"$(caida)"; exit 1 ;;
+  esac
 }
 # Copiar y luego instalar, y no `adb install`: con el sistema recién arrancado, en
 # algunas versiones se queda esperando para siempre. Por si acaso, dos intentos.
@@ -178,6 +150,11 @@ printf 'hw.ramSize=3072\nhw.lcd.width=720\nhw.lcd.height=1560\nhw.lcd.density=28
 arranca || arranca || sin_resultado 'Android no ha arrancado en dos intentos'
 ANDROID="$(adb shell getprop ro.build.version.release | tr -d '\r')"
 echo "Android $ANDROID en marcha"
+# Que no se apague la pantalla a mitad: con ella apagada no hay nada que leer.
+adb shell svc power stayon true
+adb shell settings put system screen_off_timeout 1800000
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard >/dev/null 2>&1
 # Que no intente comprobar con Google lo que se instala por cable: aquí no hay Google.
 adb shell settings put global verifier_verify_adb_installs 0
 sleep "$PAUSA"
@@ -195,11 +172,7 @@ permiso
 if [ -n "${PRUEBAS:-}" ]; then
   INSTALADO="$(instala "$PRUEBAS")"
   case "$INSTALADO" in *Success*) ;; *) sin_resultado "no se han podido instalar las pruebas de los avisos ($(printf '%s' "$INSTALADO" | tail -1))" ;; esac
-  DICE="$(TOPE=240 adb shell am instrument -w -e class lat.panal.app.VigiaEnElTelefonoTest "$APP.test/androidx.test.runner.AndroidJUnitRunner" 2>&1 | tr -d '\r')"
-  case "$DICE" in
-    *'OK ('*) echo "los avisos, bien: $(printf '%s' "$DICE" | grep -o 'OK (.*')" ;;
-    *) anota error "Android $ANDROID no acepta los avisos."$'\n'"$(printf '%s' "$DICE" | head -30)"; exit 1 ;;
-  esac
+  desde_dentro VigiaEnElTelefonoTest 'con los avisos'
   # Como recién instalada para lo que viene.
   adb shell pm clear "$APP" >/dev/null
   permiso
@@ -228,24 +201,6 @@ echo "abre; ¿la página funciona?: $listo"
 se_ve 'al abrirla'
 VISTO="$(resumen)"
 echo "se ve: $VISTO"
-# Crear una wallet, con el chip seguro de verdad, y cambiar de pestaña: ahí se suelta
-# lo de la pantalla de antes, y un error al soltarlo deja la app vacía.
-if [ "$listo" = si ]; then
-  crea_wallet
-  echo 'la wallet y su PIN, bien'
-  textos >"$DIR/antes"
-  toca Market || no_avanza 'al buscar la pestaña del mercado'
-  nuevos=0
-  for _ in 1 2 3 4 5 6; do
-    sleep "$((PAUSA / 2))"
-    lee
-    nuevos="$(textos | comm -13 "$DIR/antes" - | wc -l)"
-    [ "$nuevos" -ge 3 ] && break
-  done
-  se_ve 'al cambiar de pestaña'
-  [ "$nuevos" -ge 3 ] || { anota error "La app no cambia de pestaña: se toca el mercado y se sigue leyendo «$(resumen)»."; exit 1; }
-  echo "la pestaña del mercado, bien: $(resumen)"
-fi
 
 # 2. En el fondo, un pase del vigía.
 adb shell input keyevent KEYCODE_HOME
@@ -264,14 +219,19 @@ abre
 sleep "$PAUSA"; sleep "$PAUSA"
 sigue 'al abrirla por segunda vez'
 se_ve 'al abrirla por segunda vez'
-if [ "$listo" = si ]; then
-  espera 'Forgot your PIN' && marca_pin || no_avanza 'al pedir el PIN'
-  espera '^Balance$' 'Forgot your PIN' || no_avanza 'al desbloquear la wallet'
-  echo 'el PIN la desbloquea'
-fi
 echo 'la segunda vez, bien'
 
-# 3 bis. Sin navegador interno: la app lo tiene que decir, no cerrarse. Solo donde
+# 4. Usarla como el primer día: crear una wallet con su PIN, pasar por las pestañas,
+#    y desbloquearla al volver a abrirla. Lo hace la app desde dentro
+#    (`PaginaEnElTelefonoTest`), así que solo en la compilación de depuración.
+if [ -n "${PRUEBAS:-}" ] && [ "$listo" = si ]; then
+  adb shell pm clear "$APP" >/dev/null
+  permiso
+  desde_dentro PaginaEnElTelefonoTest#creaUnaWalletYPasaPorLasPestanas 'al crear una wallet y pasar por las pestañas'
+  desde_dentro PaginaEnElTelefonoTest#alVolverAAbrirlaElPinLaDesbloquea 'al desbloquear la wallet'
+fi
+
+# 5. Sin navegador interno: la app lo tiene que decir, no cerrarse. Solo donde
 #    están las otras pruebas: el APK que se publica ya ha pasado por aquí.
 if [ -n "${PRUEBAS:-}" ]; then
   adb shell am force-stop "$APP"
@@ -292,7 +252,7 @@ if [ -n "${PRUEBAS:-}" ]; then
   echo 'sin navegador interno, bien'
 fi
 
-# 4. Y que esta prueba sepa ver un cierre: se le provoca uno. Por su número y no
+# 6. Y que esta prueba sepa ver un cierre: se le provoca uno. Por su número y no
 #    por su nombre: el navegador de dentro es otro proceso con el mismo nombre de
 #    paquete, y Android podía cerrar ese.
 #    `am crash` existe desde Android 8.
@@ -304,8 +264,9 @@ sleep "$PAUSA"
   sin_resultado 'se ha provocado un cierre y la prueba no lo ha visto'
 }
 
+USADA=''; [ -z "${PRUEBAS:-}" ] || USADA=' Crea una wallet, pasa por las cinco pestañas y se desbloquea con el PIN.'
 if [ "$listo" = si ]; then
-  anota notice "La app abre en Android $ANDROID, se ve, crea una wallet, cambia de pestaña y se desbloquea al volver a abrirla, con un pase de los avisos en segundo plano. Se lee: «$VISTO»."
+  anota notice "La app abre en Android $ANDROID, y se ve: dos veces, y con un pase de los avisos en segundo plano.$USADA Se lee: «$VISTO»."
 else
   anota notice "La app abre en Android $ANDROID y sigue abierta, dos veces. El navegador de este sistema es el $NAVEGADOR y la app necesita el $CHROME: aquí no se prueba la página. Se lee: «$VISTO»."
 fi
