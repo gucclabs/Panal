@@ -42,11 +42,16 @@ export interface Aviso {
   cuando?: number;
 }
 
+interface Oyente {
+  remove: () => Promise<void>;
+}
+
 interface PluginAvisos {
   checkPermissions(): Promise<{ display: string }>;
   requestPermissions(): Promise<{ display: string }>;
   schedule(opciones: { notifications: unknown[] }): Promise<unknown>;
-  addListener(evento: string, f: (e: unknown) => void): Promise<{ remove: () => Promise<void> }>;
+  /** Pedido al puente a pelo devuelve el oyente YA, no una promesa: ver `dejarDeOir`. */
+  addListener(evento: string, f: (e: unknown) => void): Oyente | Promise<Oyente>;
 }
 
 /**
@@ -118,6 +123,20 @@ export async function pedirPermiso(): Promise<boolean> {
 }
 
 /**
+ * Suelta un oyente, venga como venga.
+ *
+ * El puente de Android devuelve `{ remove }` tal cual; el mismo plugin pedido con
+ * `registerPlugin` devuelve una promesa. Esto corre al cambiar de pantalla, dentro
+ * de React: si aquí salta un error, React quita la app entera y queda el fondo
+ * vacío. Por eso todo va dentro de la promesa, también leer `remove`.
+ */
+export function dejarDeOir(oyente: Oyente | Promise<Oyente>): void {
+  void Promise.resolve(oyente)
+    .then((o) => o.remove())
+    .catch(() => {});
+}
+
+/**
  * Lo que se toca en la persiana. El plugin guarda el toque hasta que alguien
  * escuche, así que sirve también si el aviso abrió la app desde cero.
  */
@@ -127,7 +146,7 @@ export function alTocarUnAviso(f: (ruta: unknown) => void): () => void {
   const oyente = p.addListener('localNotificationActionPerformed', (e) => {
     f((e as { notification?: { extra?: { ruta?: unknown } } } | null)?.notification?.extra?.ruta);
   });
-  return () => void oyente.then((o) => o.remove()).catch(() => {});
+  return () => dejarDeOir(oyente);
 }
 
 /** El canal de Android de cada clase. Los crea `Vigia.java`, con su nombre en el idioma puesto. */

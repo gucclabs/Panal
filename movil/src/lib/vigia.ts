@@ -13,6 +13,7 @@
  */
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
+import { dejarDeOir } from '~/lib/avisos';
 
 interface PluginVigia {
   configurar(o: { config: string }): Promise<void>;
@@ -61,7 +62,7 @@ export function alLlegarDeUnAviso(f: (ruta: unknown) => void): () => void {
   const recoger = (): void => void sinRomper(async () => f((await nativo.ruta()).ruta), undefined);
   const oyente = nativo.addListener('ruta', recoger);
   recoger();
-  return () => void oyente.then((o) => o.remove()).catch(() => {});
+  return () => dejarDeOir(oyente);
 }
 
 /**

@@ -19,7 +19,7 @@
 # Y antes de publicar se comprueba el APK mismo: que lo firme la clave cuya
 # huella publica la web (`APK_FIRMA_SHA256` en `src/data/descarga.ts`), que no
 # sea depurable y que ABRA: se instala en un Android 14 y en un 15 de verdad y se
-# usa un rato (`android/abre-apk.sh`). Si se cierra, no se publica nada.
+# usa un rato (`android/abre-apk.sh`). Si se cierra o sale vacía, no se publica nada.
 #
 # Se instala activando "orígenes desconocidos".
 #

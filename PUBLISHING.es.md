@@ -162,9 +162,10 @@ Play no acepta APK: pide un **AAB** (Android App Bundle). El workflow
 directo y el AAB de Play, firmados con la clave estable.
 
 Antes de publicar, el workflow instala el APK firmado en un Android 14 y en un 15 de verdad y lo abre
-(`android/abre-apk.sh`): dos veces, y entre medias un pase de los avisos en segundo plano. Si la app se
+(`android/abre-apk.sh`): dos veces, leyendo lo que se ve, cambiando de pestaña y con un pase de los avisos en segundo plano.
+Si la app sale vacía o se
 cierra, o la prueba no puede saberlo, no se publica nada. Si dice «Sin resultado», se repite la ejecución.
-Los PR que tocan `android/` o el `package.json` de la raíz pasan la misma prueba con una compilación de
+Los PR que tocan `movil/`, `android/` o el `package.json` de la raíz pasan la misma prueba con una compilación de
 depuración, en todas las versiones en las que se instala la app, de Android 7 a 16.
 
 La etiqueta va **anotada** y con el mensaje en inglés —una línea de asunto y una

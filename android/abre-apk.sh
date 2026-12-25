@@ -7,8 +7,12 @@
 # Compilar y pasar las pruebas no dice si la app ABRE. Hay cosas que solo
 # comprueba el sistema cuando la app está en marcha —un permiso que Android pide
 # desde cierta versión, un servicio mal declarado—, y su respuesta es cerrarla.
-# Aquí se instala el APK de cero, se abre, se deja la página trabajar, se manda al
-# fondo, se le hace dar un pase al vigía de los avisos y se vuelve a abrir.
+# Aquí se instala el APK de cero, se abre, se cambia de pestaña, se manda al fondo,
+# se le hace dar un pase al vigía de los avisos y se vuelve a abrir.
+#
+# Y se mira LO QUE SE VE. Seguir abierta no basta: la 2.70.1 seguía abierta, y hasta
+# programaba los avisos, con la pantalla vacía. Se leen los textos como los leería
+# un lector de pantalla, y tienen que estar y cambiar al cambiar de pestaña.
 #
 # `API` dice qué Android, del 24 (Android 7, el primero en el que se instala) al 36
 # (Android 16). En los antiguos el navegador que trae el sistema es de antes de lo
@@ -16,10 +20,10 @@
 # y que el sistema acepte los avisos, con `PRUEBAS` (las de `app/src/androidTest`).
 # En un teléfono ese navegador lo actualiza la tienda de aplicaciones.
 #
-# Sale con 0 si la app sigue abierta, con 1 si se cierra o no se puede instalar, y
-# con 4 si NO HAY RESULTADO (el Android no arrancó, o la prueba no ve lo que
-# tiene que ver). Con 1 y con 4 no se publica nada: sin comprobar no es que esté
-# bien. Con 4, se repite la ejecución.
+# Sale con 0 si la app se abre y se ve, con 1 si se cierra, sale vacía o no se puede
+# instalar, y con 4 si NO HAY RESULTADO (el Android no arrancó, o la prueba no ve lo
+# que tiene que ver). Con 1 y con 4 no se publica nada: sin comprobar no es que
+# esté bien. Con 4, se repite la ejecución.
 #
 # Hace falta aceleración (/dev/kvm): sin ella Android tarda horas y se da por
 # colgado a sí mismo. Los runners de GitHub la traen.
@@ -55,6 +59,43 @@ sigue() { # qué se estaba haciendo
   if c="$(caida)"; then anota error "LA APP SE CIERRA $1."$'\n'"$c"; exit 1; fi
   # Un `adb` que falla también da vacío: se mira dos veces antes de decir nada.
   abierta || { sleep "$PAUSA"; abierta; } || { anota error "La app ya no está en marcha $1, sin dejar rastro en el registro."; exit 1; }
+}
+# Los nodos de la app que hay en pantalla, uno por línea, en "$DIR/ve".
+lee() {
+  adb shell rm -f /data/local/tmp/ve.xml
+  adb shell uiautomator dump /data/local/tmp/ve.xml >/dev/null 2>&1
+  adb shell cat /data/local/tmp/ve.xml 2>/dev/null | tr -d '\r' | sed 's/></>\n</g' | grep "package=\"$APP\"" >"$DIR/ve"
+}
+textos() { grep -oE ' (text|content-desc)="[^"]+"' "$DIR/ve" | sed 's/^[^"]*"//; s/"$//' | sort -u; }
+resumen() { textos | head -12 | paste -sd'|' | cut -c1-300; }
+# Una pantalla de Panal tiene más de diez textos; una vacía, como mucho el título de
+# la página. El aviso de «no puede abrirse» solo vale donde el navegador es antiguo.
+hay_pantalla() {
+  local n
+  n="$(textos | wc -l)"
+  if [ "$MODERNO" = si ]; then
+    [ "$n" -ge 5 ] && ! textos | grep -q 'Panal no puede abrirse'
+  else
+    [ "$n" -ge 5 ] || textos | grep -q WebView
+  fi
+}
+se_ve() { # qué se estaba haciendo
+  local algo=no
+  for _ in 1 2 3 4 5 6; do
+    lee && algo=si
+    hay_pantalla && return 0
+    sleep "$((PAUSA / 2))"
+  done
+  sigue "$1"
+  [ "$algo" = si ] || sin_resultado "no se ha podido leer la pantalla $1"
+  anota error "LA PANTALLA SALE VACÍA $1: la app sigue abierta, pero no enseña nada. Lo que se lee: «$(resumen)»."
+  exit 1
+}
+toca() { # el texto de una pestaña; si sale más de una vez, la de más abajo
+  local x1 y1 x2 y2
+  read -r x1 y1 x2 y2 < <(grep -E " (text|content-desc)=\"$1\"" "$DIR/ve" | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | sort -k2 -n | tail -1)
+  [ -n "${y2:-}" ] || return 1
+  adb shell input tap "$(((x1 + x2) / 2))" "$(((y1 + y2) / 2))"
 }
 # Copiar y luego instalar, y no `adb install`: con el sistema recién arrancado, en
 # algunas versiones se queda esperando para siempre. Por si acaso, dos intentos.
@@ -128,7 +169,7 @@ echo "navegador $NAVEGADOR (la app necesita el $CHROME)"
 adb logcat -b all -c
 
 # 1. Se abre, y la página llega a hacer su trabajo: programar el vigía es de lo
-#    primero que pide, y es la señal de que hay página y no una pantalla vacía.
+#    primero que pide.
 abre
 listo=no
 for i in $(seq 18); do
@@ -141,6 +182,25 @@ done
 sleep "$PAUSA"; sleep "$PAUSA"
 sigue 'poco después de abrirla'
 echo "abre; ¿la página funciona?: $listo"
+se_ve 'al abrirla'
+VISTO="$(resumen)"
+echo "se ve: $VISTO"
+# Cambiar de pestaña: ahí se suelta lo de la pantalla de antes, y un error al
+# soltarlo deja la app vacía.
+if [ "$listo" = si ]; then
+  textos >"$DIR/antes"
+  toca Market || sin_resultado "no se ha encontrado la pestaña del mercado (se lee: «$VISTO»)"
+  nuevos=0
+  for _ in 1 2 3 4 5 6; do
+    sleep "$((PAUSA / 2))"
+    lee
+    nuevos="$(textos | comm -13 "$DIR/antes" - | wc -l)"
+    [ "$nuevos" -ge 3 ] && break
+  done
+  se_ve 'al cambiar de pestaña'
+  [ "$nuevos" -ge 3 ] || { anota error "La app no cambia de pestaña: se toca el mercado y se sigue leyendo «$(resumen)»."; exit 1; }
+  echo "la pestaña del mercado, bien: $(resumen)"
+fi
 
 # 2. En el fondo, un pase del vigía.
 adb shell input keyevent KEYCODE_HOME
@@ -158,6 +218,7 @@ adb shell am force-stop "$APP"
 abre
 sleep "$PAUSA"; sleep "$PAUSA"
 sigue 'al abrirla por segunda vez'
+se_ve 'al abrirla por segunda vez'
 echo 'la segunda vez, bien'
 
 # 3 bis. Sin navegador interno: la app lo tiene que decir, no cerrarse. Solo donde
@@ -169,12 +230,15 @@ if [ -n "${PRUEBAS:-}" ]; then
   abre
   sleep "$PAUSA"
   sigue 'sin navegador interno'
+  for _ in 1 2 3; do lee; textos | grep -q WebView && break; hay_pantalla && break; sleep "$PAUSA"; done
+  textos | grep -q WebView || hay_pantalla || { anota error "Sin navegador interno, la app no explica qué falta. Lo que se lee: «$(resumen)»."; exit 1; }
   adb shell am force-stop "$APP"
   adb shell pm enable com.android.webview
   sleep "$PAUSA"
   abre
   sleep "$PAUSA"; sleep "$PAUSA"
   sigue 'al recuperar el navegador interno'
+  se_ve 'al recuperar el navegador interno'
   echo 'sin navegador interno, bien'
 fi
 
@@ -191,7 +255,7 @@ sleep "$PAUSA"
 }
 
 if [ "$listo" = si ]; then
-  anota notice "La app abre en Android $ANDROID y sigue abierta: dos veces, y con un pase de los avisos en segundo plano."
+  anota notice "La app abre en Android $ANDROID, se ve y cambia de pestaña: dos veces, y con un pase de los avisos en segundo plano. Se lee: «$VISTO»."
 else
-  anota notice "La app abre en Android $ANDROID y sigue abierta, dos veces. El navegador de este sistema es el $NAVEGADOR y la app necesita el $CHROME: aquí no se prueba la página."
+  anota notice "La app abre en Android $ANDROID y sigue abierta, dos veces. El navegador de este sistema es el $NAVEGADOR y la app necesita el $CHROME: aquí no se prueba la página. Se lee: «$VISTO»."
 fi
