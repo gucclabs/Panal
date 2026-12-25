@@ -65,4 +65,7 @@
          trae también el plugin de avisos; aquí, porque los usa la app. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- El vigía pide despertar solo si hay red (`setRequiredNetworkType`). Desde
+         Android 14, programar eso sin este permiso lanza un `SecurityException`. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>
