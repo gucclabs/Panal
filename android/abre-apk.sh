@@ -78,7 +78,7 @@ rastro() {
   adb shell dumpsys activity exit-info "$APP" 2>/dev/null | tr -d '\r' | grep -E 'reason=|description=' | sed 's/^ *//' | head -8
   adb logcat -d -b crash 2>/dev/null | grep -E ">>> |signal |Abort message| #0[0-9] " | tail -15 | cut -c1-200
   adb logcat -d -b events 2>/dev/null | grep -E 'am_(proc_died|kill|crash|anr|low_memory)' | tail -10 | cut -c1-200
-  adb logcat -d 2>/dev/null | grep -E 'lowmemorykiller|lmkd|chromium.*(FATAL|ERROR|crash)|WebViewChromium|cr_ChildProcess' | tail -12 | cut -c1-220
+  adb logcat -d 2>/dev/null | grep -E 'lowmemorykiller|lmkd|chromium.*(FATAL|ERROR|crash)|WebViewChromium|cr_ChildProcess|TestRunner: (started|finished)' | tail -16 | cut -c1-220
   adb shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | head -3 | tr -s ' ' | paste -sd' '
 }
 abierta() { [ -n "$(adb shell pidof "$APP" 2>/dev/null | tr -d '\r')" ]; }
@@ -136,7 +136,7 @@ desde_dentro() { # las pruebas de `app/src/androidTest` que tocan, y qué hacen
     *)
       contesta || se_cayo "$2"
       [ -n "$r" ] || sin_resultado "Android no ha contestado $2"
-      anota error "Android $ANDROID: LA APP FALLA $2."$'\n'"$(printf '%s' "$r" | head -25)"$'\n'"$(caida)"
+      anota error "Android $ANDROID: LA APP FALLA $2."$'\n'"$(printf '%s' "$r" | head -25)"$'\n'"$(caida)$(case "$r" in *'Process crashed'*) rastro ;; esac)"
       exit 1
       ;;
   esac

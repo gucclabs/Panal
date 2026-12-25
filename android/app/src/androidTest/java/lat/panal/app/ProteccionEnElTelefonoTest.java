@@ -52,6 +52,13 @@ public class ProteccionEnElTelefonoTest {
     public void abrir() {
         Intent i = new Intent(sistema.getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         app = (MainActivity) sistema.startActivitySync(i);
+        if (app.getBridge() == null) {
+            // Sin navegador interno no hay página que mirar, y la app ya lo explica
+            // (el Android 8 de estas pruebas viene así). Pero que falte de verdad: si
+            // el que no arranca es el nuestro, Capacitor enseña esa misma pantalla.
+            assertFalse("Android tiene navegador interno y el de Panal no arranca", hayNavegador());
+            assumeTrue("este Android no tiene navegador interno", false);
+        }
         pagina = app.getBridge().getWebView();
         // Hasta Android 12, sin ser la de delante está tapada siempre.
         for (int n = 0; n < 40 && !app.hasWindowFocus(); n++) SystemClock.sleep(250);
@@ -107,6 +114,23 @@ public class ProteccionEnElTelefonoTest {
     }
 
     /**
+     * Salir y volver a entrar: el proceso es el mismo, y la ventana y el navegador de
+     * dentro son otros. Unas veces con la página ya puesta y otras a medio cargar.
+     */
+    @Test
+    public void seCierraYSeVuelveAAbrir() {
+        for (int n = 0; n < 6; n++) {
+            SystemClock.sleep(n % 2 == 0 ? 2500 : 200);
+            MainActivity antes = app;
+            sistema.runOnMainSync(antes::finish);
+            for (int i = 0; i < 40 && !antes.isDestroyed(); i++) SystemClock.sleep(250);
+            assertTrue("no se cierra, a la " + (n + 1) + "ª", antes.isDestroyed());
+            abrir();
+        }
+        assertFalse("se ha quedado tapada", tapada());
+    }
+
+    /**
      * Una app con permiso de accesibilidad que no es un lector de pantalla se queda
      * sin la página. Primero se mira que el lector SÍ la lee: sin eso, que el otro no
      * vea nada no probaría nada.
@@ -116,6 +140,18 @@ public class ProteccionEnElTelefonoTest {
         assumeTrue("se puede pedir desde Android 14", Build.VERSION.SDK_INT >= 34);
         assumeTrue("aquí ni el lector de pantalla la lee", textos(sistema.getUiAutomation(), 45) >= 5);
         assertEquals("la lee cualquiera", 0, textos(sistema.getUiAutomation(NO_ES_UN_LECTOR), 8));
+    }
+
+    private boolean hayNavegador() {
+        AtomicBoolean hay = new AtomicBoolean(true);
+        sistema.runOnMainSync(() -> {
+            try {
+                new WebView(app).destroy();
+            } catch (RuntimeException | LinkageError e) {
+                hay.set(false);
+            }
+        });
+        return hay.get();
     }
 
     private boolean tapada() {
