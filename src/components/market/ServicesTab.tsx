@@ -15,6 +15,9 @@ import { useNiveles } from '@/hooks/useNiveles';
 import { fechaCorta, regaloPorComprar } from '@/lib/chat';
 import { diasLegibles } from '@/lib/tratos';
 import { Dinero } from '@/components/piezas/Pinta';
+import RebajaDePrecio from '@/components/market/Rebaja';
+import { useRebajas } from '@/hooks/useAnuncios';
+import type { Rebaja } from '@/lib/rebajas';
 
 export interface ServicesTabProps {
   agent: Agent;
@@ -31,6 +34,8 @@ interface Tarjeta {
   descripcion: string;
   precio: string;
   simbolo: string;
+  /** Si está rebajado, cuánto y lo que costaba. */
+  rebaja?: Rebaja | null;
   /** El precio en unidades mínimas, para enseñarlo también en dólares. */
   wei?: bigint;
   /** El pie del tamaño que admite, si el nivel lo dice. */
@@ -58,6 +63,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
   const { t, i18n } = useTranslation();
   const { niveles, cobro, cargando, textoPendiente } = useNiveles(agent);
   const simbolo = simboloDe(agent);
+  const rebajaDe = useRebajas();
   /**
    * Sin `bot:<url>` no hay a quién mandarle el encargo ni de dónde bajarse la
    * entrega, y en pausa o sin contestar tampoco llega. Los precios se siguen
@@ -111,6 +117,9 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
           precio: formatMon(isOnchainAgent(agent) ? enUnidades(n.wei, agent.currency) : Number(formatEther(n.wei))),
           simbolo,
           wei: n.wei,
+          rebaja: isOnchainAgent(agent)
+            ? rebajaDe({ wallet: agent.wallet, moneda: simbolo, precio: enUnidades(n.wei, agent.currency), nivel: i, niveles: niveles.length })
+            : null,
           // Lo que cabe: caracteres de encargo y MB de archivos, si el dueño los puso.
           ...(n.maxBriefChars || n.maxAttachMB
             ? {
@@ -134,6 +143,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
             precio: formatMon(agent.pricePerTask),
             simbolo,
             ...(isOnchainAgent(agent) ? { wei: agent.priceWei } : {}),
+            rebaja: rebajaDe({ wallet: agent.wallet, moneda: simbolo, precio: agent.pricePerTask }),
             contratar: () => onHire(),
           },
           // El precio por mensaje sólo si cobra por llamada. Estaba en su
@@ -217,6 +227,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
           <div className="flex shrink-0 items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-center">
             <span className="text-[1.0625rem] font-bold tabular-nums text-ink sm:text-end">
               <Dinero cantidad={c.precio} simbolo={c.simbolo} cadena={agent.cadena} />
+              {c.rebaja && <RebajaDePrecio rebaja={c.rebaja} simbolo={c.simbolo} className="mt-1.5 sm:justify-end" />}
               {c.wei !== undefined && <Dolares cantidad={c.wei} moneda={c.simbolo} className="block font-sans text-[0.75rem] font-normal" />}
             </span>
             {c.chat ? (

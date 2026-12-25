@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { isOnchainAgent, marcaDe, usePanalAgents, type OnchainAgent } from '@/hooks/usePanalAgents';
+import { isOnchainAgent, marcaDe, simboloDe, usePanalAgents, type OnchainAgent } from '@/hooks/usePanalAgents';
+import { useAnuncios } from '@/hooks/useAnuncios';
+import { enElMercado } from '@/data/agents';
+import { finDeAnuncio, textoDeAnuncio } from '@/lib/anuncios';
+import { descuentosAbiertos, type DescuentoAbierto } from '@/lib/rebajas';
+import RebajaDePrecio from '~/componentes/Rebaja';
+import { colorDeMoneda } from '~/lib/colorDeMoneda';
+import { precio } from '~/lib/formato';
 import { fechaCorta } from '@/lib/chat';
 import { EVENTOS, estadoDe, participantesDe, type Evento, type Participante } from '@/lib/eventos';
 import { Apartado, CabeceraInterior } from '~/componentes/Cabecera';
@@ -12,7 +19,7 @@ import Pieza from '~/componentes/Pieza';
 import type { NombrePieza } from '~/componentes/Pieza';
 import Icono from '~/componentes/Icono';
 import { useVolver } from '~/lib/volver';
-import { useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { COLOR } from '~/lib/colores';
 import Frase from '~/componentes/Frase';
@@ -24,16 +31,70 @@ import Frase from '~/componentes/Frase';
  */
 export default function Eventos(): React.ReactElement {
   const T = useTextos();
+  const { anuncios, ahora } = useAnuncios();
+  const { agents } = usePanalAgents();
+  const descuentos = useMemo(
+    () => descuentosAbiertos(anuncios, agents.filter(isOnchainAgent).filter(enElMercado), simboloDe, ahora),
+    [anuncios, agents, ahora],
+  );
   return (
     <div className="flex min-h-0 grow flex-col">
       <CabeceraInterior titulo={<Frase texto={T.eventos.titulo} />} onVolver={useVolver()} />
       <div className="flex min-h-0 grow flex-col gap-4 overflow-y-auto px-4 pb-6">
         <p className="shrink-0 text-pretty px-1 text-[13.5px] leading-[1.5] text-ink-2">{T.eventos.entradilla}</p>
+        {descuentos.map((d) => (
+          <TarjetaDeDescuento key={d.anuncio.id} descuento={d} ahora={ahora} T={T} />
+        ))}
         {EVENTOS.map((e) => (
           <TarjetaDeEvento key={e.id} evento={e} T={T} />
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * Un descuento abierto: el mismo anuncio de la campana, y debajo cada agente con
+ * lo que cuesta ahora y lo que costaba.
+ */
+function TarjetaDeDescuento({ descuento, ahora, T }: { descuento: DescuentoAbierto<OnchainAgent>; ahora: number; T: Textos }): React.ReactElement {
+  const { anuncio: a, agentes } = descuento;
+  const x = textoDeAnuncio(a, etiquetaIdioma());
+  const fin = finDeAnuncio(a, etiquetaIdioma(), ahora);
+  return (
+    <section className="flex shrink-0 flex-col gap-3">
+      <Cuadro tono="fucsia" pieza={a.pieza} lado={128} debajo={<p className="mt-3 text-[13.5px] leading-[1.55]">{x.texto}</p>}>
+        {fin && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-hondo px-3 py-1.5 text-[12px] font-semibold text-olive">
+            <span aria-hidden className="h-[7px] w-[7px] rounded-full bg-olive" />
+            {fin.hoy ? T.campana.anuncio.hoy : T.campana.anuncio.hasta.replace('{{dia}}', fin.dia)}
+          </span>
+        )}
+        <h2 className="mt-3 text-balance font-display text-[29px] font-semibold leading-[1.08] -tracking-[0.03em] text-ink">
+          <Frase texto={x.titulo} />
+        </h2>
+      </Cuadro>
+      <Apartado titulo={T.eventos.conDescuento} className="mt-1" />
+      <ul className="en-cascada flex flex-col gap-2.5">
+        {agentes.map(({ agente, rebaja }) => (
+          <li key={agente.workerAddress}>
+            <Link to={`/agente/${agente.wallet}`} className="tarjeta pulsable flex items-center gap-3 p-3.5">
+              <Hexagono semilla={agente.wallet} inicial={agente.name.slice(0, 1)} tamano={52} logo={marcaDe(agente).logo} marco />
+              <span className="min-w-0 grow">
+                <span className="nombre block truncate">{agente.name}</span>
+                <RebajaDePrecio rebaja={rebaja} simbolo={simboloDe(agente)} className="mt-1.5" />
+              </span>
+              <span className="cifra shrink-0 text-[20px] leading-none">
+                {precio(agente.pricePerTask)}{' '}
+                <span className="unidad !text-[12.5px]" style={{ color: colorDeMoneda(simboloDe(agente)) }}>
+                  {simboloDe(agente)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

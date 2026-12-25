@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
 import { useRecibo } from '~/lib/usarRecibo';
-import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
+import { erc20Abi, formatUnits, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
 import {
   PANAL_ESCROW_V2_ADDRESS,
   NATIVE_CURRENCY,
@@ -61,12 +61,14 @@ import { useWallet } from '@/hooks/useWallet';
 import type { DatosAgente } from '~/lib/agente';
 import Hoja, { Boton, Nota } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
+import RebajaDePrecio from '~/componentes/Rebaja';
+import { useRebajasAqui } from '~/lib/usarRebajas';
 import Icono from '~/componentes/Icono';
 import { Acciones, Avance, ElegirRed, FilaDeArchivo, HuecoDeArchivos, Problema } from '~/componentes/PiezasDeHoja';
 import Segmentos from '~/componentes/Segmentos';
 import VistoBueno from '~/componentes/VistoBueno';
 import { ahoraS } from '~/componentes/tablon/util';
-import { horaDe, monto } from '~/lib/formato';
+import { decimalesDeSimbolo, horaDe, monto } from '~/lib/formato';
 import { useIdioma, useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 import { COLOR } from '~/lib/colores';
@@ -167,6 +169,7 @@ export default function HojaEncargar({
   const cadena = datos?.cadena ?? activeChain.id;
   const enBase = cadena === CADENA_BASE;
   const ESCROW = escrowDe(cadena);
+  const rebajaDe = useRebajasAqui();
   const [brief, setBrief] = useState('');
   const [horas, setHoras] = useState<number>(pregunta ? PLAZO_DE_PREGUNTA_HORAS : 24);
   const [avisoArchivo, setAvisoArchivo] = useState<string | null>(null);
@@ -1110,6 +1113,13 @@ export default function HojaEncargar({
               <ul className="mt-2 flex flex-col gap-2.5" role="radiogroup" aria-label={T.encargar.nivel}>
                 {niveles.map((n, i) => {
                   const activo = elegido?.wei === n.wei;
+                  const rebaja = rebajaDe({
+                    wallet: agente,
+                    moneda: simbolo,
+                    precio: Number(formatUnits(precioDeNivel(i, n.wei), decimalesDeSimbolo(simbolo))),
+                    nivel: i,
+                    niveles: niveles.length,
+                  });
                   return (
                     <li key={n.wei.toString()}>
                       <button
@@ -1137,6 +1147,7 @@ export default function HojaEncargar({
                                 {simbolo}
                               </span>
                             </span>
+                            {rebaja && <RebajaDePrecio rebaja={rebaja} simbolo={simbolo} className="mt-1.5 justify-end" />}
                             <Dolares wei={precioDeNivel(i, n.wei)} simbolo={simbolo} className="block" />
                           </span>
                         </span>

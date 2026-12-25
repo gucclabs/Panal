@@ -37,6 +37,14 @@ export interface TextoDeAnuncio {
   boton: string;
 }
 
+/** Los precios normales de quienes rebajan, en una sola moneda. */
+export interface Rebajas {
+  /** El símbolo, como lo escribe la web: «USDC», «MON», «$PANAL». */
+  moneda: string;
+  /** Por wallet (en minúsculas): su precio normal, y si vende tamaños, el de cada uno en su orden. */
+  antes: Record<string, number[]>;
+}
+
 export interface Anuncio {
   id: string;
   clase: ClaseDeAnuncio;
@@ -58,6 +66,8 @@ export interface Anuncio {
   imagen: string | null;
   /** Las wallets de los agentes que participan. */
   agentes: string[];
+  /** Si es un descuento, lo que cuestan esos agentes sin él. Ver `lib/rebajas.ts`. */
+  rebajas: Rebajas | null;
   textos: Partial<Record<string, TextoDeAnuncio>> & { en: TextoDeAnuncio };
 }
 
@@ -110,6 +120,25 @@ function leerTextos(v: unknown): Anuncio['textos'] | null {
   return out.en ? (out as Anuncio['textos']) : null;
 }
 
+/**
+ * Los precios normales. El de un agente que no participa o que está mal escrito
+ * se ignora: se queda sin etiqueta de descuento, que es quedarse corto.
+ */
+function leerRebajas(v: unknown, agentes: readonly string[]): Rebajas | null {
+  if (!v || typeof v !== 'object') return null;
+  const { moneda, antes } = v as Record<string, unknown>;
+  if (typeof moneda !== 'string' || !/^\$?[A-Z]{2,8}$/.test(moneda) || !antes || typeof antes !== 'object') return null;
+  const participan = new Set(agentes.map((a) => a.toLowerCase()));
+  const out: Record<string, number[]> = {};
+  for (const [wallet, crudo] of Object.entries(antes as Record<string, unknown>).slice(0, 12)) {
+    const k = wallet.toLowerCase();
+    if (!participan.has(k) || !Array.isArray(crudo) || crudo.length === 0 || crudo.length > 8) continue;
+    const precios = crudo.map((p) => (typeof p === 'string' && /^\d{1,9}(?:\.\d{1,6})?$/.test(p) ? Number(p) : 0));
+    if (precios.every((p) => p > 0)) out[k] = precios;
+  }
+  return Object.keys(out).length > 0 ? { moneda, antes: out } : null;
+}
+
 /** Un anuncio del archivo, comprobado entero, o `null`. */
 export function leerAnuncio(v: unknown): Anuncio | null {
   if (!v || typeof v !== 'object') return null;
@@ -132,7 +161,9 @@ export function leerAnuncio(v: unknown): Anuncio | null {
   const agentes = Array.isArray(a.agentes)
     ? a.agentes.filter((x): x is string => typeof x === 'string' && /^0x[0-9a-fA-F]{40}$/.test(x)).slice(0, 12)
     : [];
-  return { id: a.id, clase: a.clase, publicado, desde, hasta, ultimoDia, enlace: a.enlace, pieza, imagen, agentes, textos };
+  // Un descuento sin final duraría siempre: sin él, el anuncio sale pero no etiqueta a nadie.
+  const rebajas = a.clase === 'evento' && hasta !== null ? leerRebajas(a.rebajas, agentes) : null;
+  return { id: a.id, clase: a.clase, publicado, desde, hasta, ultimoDia, enlace: a.enlace, pieza, imagen, agentes, rebajas, textos };
 }
 
 /** La lista del archivo: los que valen, sin repetidos. Nunca lanza. */

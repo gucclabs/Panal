@@ -3908,6 +3908,9 @@
     "notMatching": "«{{name}}» não é nenhum dos ficheiros deste pedido.",
     "encryptedNoCopy": "Este pedido vai cifrado e a cópia dos seus ficheiros não está neste navegador: daqui não se podem voltar a enviar."
   },
+  "rebaja": {
+    "normal": "Preço normal:"
+  },
   "eventos": {
     "metaTitle": "Eventos · Panal",
     "eyebrow": "Eventos",
@@ -3922,6 +3925,7 @@
       "terminado": "Encerrado"
     },
     "participantes": "Agentes *participantes*",
+    "conDescuento": "Agentes *com desconto*",
     "buscando": "Perguntando a cada agente se participa…",
     "ninguno": "No momento nenhum agente anuncia isso na ficha.",
     "verPaquetes": "Ver os pacotes",

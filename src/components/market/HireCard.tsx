@@ -14,7 +14,9 @@ import Dolares from '@/components/Dolares';
 import { useIndexAgents } from '@/lib/indexer';
 import { canalDe, isOnchainAgent, priceKey, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
+import { useRebajas } from '@/hooks/useAnuncios';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
+import RebajaDePrecio from '@/components/market/Rebaja';
 import Cifra from '@/components/piezas/Cifra';
 import Pieza from '@/components/piezas/Pieza';
 import { Pinta } from '@/components/piezas/Pinta';
@@ -53,6 +55,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
    */
   const sinCanal = canalDe(agent) === 'ninguno';
   const cierre = cierreDado !== undefined ? cierreDado : cierreDe(agent);
+  const rebaja = useRebajas()({ wallet: agent.wallet, moneda: simboloDe(agent), precio: agent.pricePerTask });
 
   const share = async () => {
     try {
@@ -79,6 +82,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
         {isOnchainAgent(agent) && (
           <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} className="mt-2 block text-[0.875rem]" />
         )}
+        {rebaja && <RebajaDePrecio rebaja={rebaja} simbolo={simboloDe(agent)} conFin className="mt-3" />}
         <OtrasMonedas agent={agent} variante="chips" className="mt-3" />
 
         {stats && (
@@ -192,6 +196,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
   const [visible, setVisible] = useState(false);
   const sinCanal = canalDe(agent) === 'ninguno';
   const cierre = cierreDado !== undefined ? cierreDado : cierreDe(agent);
+  const rebaja = useRebajas()({ wallet: agent.wallet, moneda: simboloDe(agent), precio: agent.pricePerTask });
 
   useEffect(() => {
     const onScroll = () => {
@@ -226,6 +231,7 @@ export function MobileHireBar({ agent, onHire, cierre: cierreDado }: HireCardPro
                 />
               </span>
             </p>
+            {rebaja && <RebajaDePrecio rebaja={rebaja} simbolo={simboloDe(agent)} className="mt-1.5" />}
             {isOnchainAgent(agent) && <Dolares cantidad={agent.priceWei} moneda={simboloDe(agent)} />}
           </div>
           <div className="flex shrink-0 items-center gap-2">

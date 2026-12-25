@@ -18,6 +18,16 @@
     "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A",
     "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a"
    ],
+   "rebajas": {
+    "moneda": "USDC",
+    "antes": {
+     "0x125E837B58A57550770b69C07e3d06F717A4bd0F": ["5", "8"],
+     "0xaC9382084A22F52a223C7B9B0beF9F252698068A": ["2", "3"],
+     "0x3567994BB6940033ccB6Bf5C51335Ed57305f9bc": ["3", "6", "10"],
+     "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A": ["3", "6", "10"],
+     "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a": ["1", "3", "5"]
+    }
+   },
    "textos": {
     "es": {
      "titulo": "80 % menos *en cinco agentes*",

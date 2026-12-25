@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain } from '@/contracts/config';
+import { Cargando } from '~/componentes/VistoBueno';
 import Icono from '~/componentes/Icono';
 import { useSesion } from '~/lib/sesion';
-import { enlaceDeVersion, useActualizacion } from '~/lib/actualizacion';
+import { enlaceDeVersion, useActualizacion, type Busqueda } from '~/lib/actualizacion';
 import { instalador, useInstalador } from '~/lib/instalador';
 import { useCambio } from '~/lib/cambio';
 import { abrirFuera } from '~/lib/wallets';
@@ -78,7 +79,7 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
   const idioma = useIdioma();
   const [eligiendoIdioma, setEligiendoIdioma] = useState(false);
   // Se pregunta al abrir el menú, que es cuando este componente se monta.
-  const nueva = useActualizacion();
+  const { nueva, busqueda, buscar } = useActualizacion();
 
   const ir = (a: string): void => {
     onCerrar();
@@ -222,10 +223,14 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
             <p className="text-[12px] text-ink-3">{T.menu.red(activeChain.name, activeChain.id)}</p>
             <p className="mt-0.5 text-[12px] text-ink-3">{version(T)}</p>
 
-            {/* Solo cuando de verdad hay una más nueva. No hay «estás al día»:
-                una línea que aparece siempre deja de leerse, y entonces no se
-                lee tampoco el día que dice algo. */}
-            {nueva && <LineaVersion version={nueva} onCerrar={onCerrar} T={T} />}
+            {/* La versión nueva, solo cuando de verdad la hay. «Ya tienes la
+                última» sale únicamente si la persona pregunta: una línea que
+                aparece siempre deja de leerse, también el día que dice algo. */}
+            {nueva ? (
+              <LineaVersion version={nueva} onCerrar={onCerrar} T={T} />
+            ) : (
+              buscar && <BuscarVersion busqueda={busqueda} onBuscar={buscar} T={T} />
+            )}
 
             {/* La regla de propiedad, como en el README y en las releases: la
                 licencia MIT cubre el código, no el nombre ni el logo. Son dos
@@ -362,6 +367,33 @@ function LineaVersion({
     >
       <Icono nombre="bajar" tamano={14} grosor={2.4} className="shrink-0" />
       {T.menu.hayVersion(version)} · {T.menu.descargar}
+    </button>
+  );
+}
+
+/** «Buscar actualización», y debajo de lo que se tocó, lo que ha contestado. */
+function BuscarVersion({ busqueda, onBuscar, T }: { busqueda: Busqueda; onBuscar: () => void; T: Textos }): React.ReactElement {
+  if (busqueda === 'al-dia') {
+    return (
+      <p role="status" className="mt-2 text-[12.5px] font-semibold text-olive">
+        {T.menu.alDia}
+      </p>
+    );
+  }
+  const buscando = busqueda === 'buscando';
+  return (
+    <button
+      type="button"
+      onClick={onBuscar}
+      disabled={buscando}
+      className={`pulsable tocable mt-1.5 flex min-h-[32px] items-center gap-1.5 text-left text-[12.5px] font-semibold ${busqueda === 'fallo' ? 'text-terra-clara' : 'text-honey-clara'}`}
+    >
+      {buscando ? (
+        <Cargando tamano={13} color={COLOR.miel} />
+      ) : (
+        <Icono nombre="recargar" tamano={13} color={busqueda === 'fallo' ? COLOR.terra : COLOR.miel} grosor={2.2} className="shrink-0" />
+      )}
+      <span role="status">{buscando ? T.menu.buscandoVersion : busqueda === 'fallo' ? T.menu.sinComprobar : T.menu.buscarVersion}</span>
     </button>
   );
 }

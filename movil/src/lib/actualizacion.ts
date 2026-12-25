@@ -28,23 +28,21 @@
  *
  * CUÁNTO SE ASOMA A LA RED
  *
- * Se pregunta lo mínimo: SOLO al abrir el menú —no al arrancar, no de fondo—,
- * y como mucho una vez por hora. Con un día para todo, quien abrió el menú por
- * la mañana no se enteraba de una versión sacada por la tarde hasta el día
- * siguiente: pasó con la 2.21.0, publicada tres horas y media después de la
- * 2.20.0. Y la hora vale TAMBIÉN cuando lo guardado ya anunciaba una versión
- * nueva: antes eso aguantaba un día, y el 19-dic-2026 la 2.65.1 salió menos de
- * tres horas después de la 2.65.0, así que quien vio «2.65.0 disponible» se
- * quedó con ese aviso hasta el día siguiente y la 2.65.1 «no llegaba».
+ * SOLO al abrir el menú —no al arrancar, no de fondo— y cada vez que se abre.
+ * Es un archivo de doscientos bytes. Guardar la respuesta un rato largo ha
+ * salido mal las tres veces: con un día no llegaban la 2.21.0 ni la 2.65.1, y
+ * con una hora no llegó la 2.71.0 a quien había mirado justo antes de que
+ * saliera. Se guarda un minuto, para quien abre y cierra el menú seguido.
  * Sin red o con el bucket caído no se dice nada: el fallo de esto nunca puede
- * ser un error en la cara de nadie.
+ * ser un error en la cara de nadie. Salvo que la persona lo pida con «Buscar
+ * actualización»: entonces sí hay que contestarle.
  *
  * Y solo en una versión de verdad. Una compilación de desarrollo no tiene
  * número contra el que comparar, así que ni pregunta.
  * ───────────────────────────────────────────────────────────────────────────
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EN_PLAY } from '~/lib/canal';
 
 /**
@@ -60,7 +58,7 @@ import { EN_PLAY } from '~/lib/canal';
 const ULTIMA = 'https://panalandroid.panal.lat/ultima.json';
 
 const CLAVE = 'panal:ultima-version:v1';
-const UNA_HORA = 60 * 60 * 1000;
+const UN_MINUTO = 60 * 1000;
 
 /** Que una respuesta lenta no deje la promesa colgando para siempre. */
 const ESPERA = 8000;
@@ -170,11 +168,7 @@ async function preguntar(): Promise<string | null> {
 }
 
 /**
- * La versión publicada, preguntando como mucho una vez por hora.
- *
- * Lo mismo si lo guardado decía «nada nuevo» que si anunciaba una versión:
- * las dos respuestas se quedan viejas en cuanto se publica otra, y anunciar
- * una versión que ya no es la última manda a instalar la que no es.
+ * La versión publicada, preguntando como mucho una vez por minuto.
  *
  * Lo guardado se usa aunque esté caducado si la pregunta falla: es mejor una
  * respuesta de ayer que ninguna, y de todas formas se compara contra la
@@ -182,7 +176,9 @@ async function preguntar(): Promise<string | null> {
  */
 export async function ultimaPublicada(): Promise<string | null> {
   const guardado = leerGuardado();
-  if (guardado && Date.now() - guardado.visto < UNA_HORA) return guardado.version;
+  const hace = guardado ? Date.now() - guardado.visto : null;
+  // `>= 0`: con el reloj del teléfono atrasado, lo guardado no caducaba nunca.
+  if (guardado && hace !== null && hace >= 0 && hace < UN_MINUTO) return guardado.version;
 
   const fresca = await preguntar();
   if (!fresca) return guardado?.version ?? null;
@@ -190,27 +186,59 @@ export async function ultimaPublicada(): Promise<string | null> {
   return fresca;
 }
 
+export type Busqueda = 'quieta' | 'buscando' | 'al-dia' | 'fallo';
+
 /**
- * Para el menú: la versión nueva si la hay, y si no, null.
- *
- * Se dispara al montar, o sea al ABRIR el menú, que es un gesto de la persona
- * y no un latido de la app.
+ * Lo mismo cuando lo pide la persona: pregunta siempre, y si no se ha podido
+ * preguntar lo dice. Contestar «ya tienes la última» sin haberlo mirado sería
+ * mentirle a quien acaba de tocar un botón para saberlo.
  */
-export function useActualizacion(): string | null {
+export async function buscarVersion(actual: string): Promise<{ nueva: string | null; busqueda: Busqueda }> {
+  const fresca = await preguntar();
+  if (!fresca) return { nueva: null, busqueda: 'fallo' };
+  guardar(fresca);
+  return esMasNueva(fresca, actual) ? { nueva: fresca, busqueda: 'quieta' } : { nueva: null, busqueda: 'al-dia' };
+}
+
+export interface Actualizacion {
+  /** La versión nueva si la hay. */
+  nueva: string | null;
+  busqueda: Busqueda;
+  /** Buscarla a mano, o `null` donde no tiene sentido: Google Play y desarrollo. */
+  buscar: (() => void) | null;
+}
+
+/**
+ * Para el menú. Se dispara al montar, o sea al ABRIR el menú, que es un gesto de
+ * la persona y no un latido de la app.
+ */
+export function useActualizacion(): Actualizacion {
   const [nueva, setNueva] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState<Busqueda>('quieta');
+  const vivo = useRef(true);
+  const actual = EN_PLAY ? null : versionInstalada();
 
   useEffect(() => {
-    const actual = versionInstalada();
-    if (!actual || EN_PLAY) return;
-
-    let vivo = true;
-    void ultimaPublicada().then((publicada) => {
-      if (vivo && publicada && esMasNueva(publicada, actual)) setNueva(publicada);
-    });
+    vivo.current = true;
+    if (actual) {
+      void ultimaPublicada().then((publicada) => {
+        if (vivo.current && publicada && esMasNueva(publicada, actual)) setNueva(publicada);
+      });
+    }
     return () => {
-      vivo = false;
+      vivo.current = false;
     };
-  }, []);
+  }, [actual]);
 
-  return nueva;
+  const buscar = useCallback(() => {
+    if (!actual) return;
+    setBusqueda('buscando');
+    void buscarVersion(actual).then((r) => {
+      if (!vivo.current) return;
+      setBusqueda(r.busqueda);
+      if (r.nueva) setNueva(r.nueva);
+    });
+  }, [actual]);
+
+  return { nueva, busqueda, buscar: actual ? buscar : null };
 }

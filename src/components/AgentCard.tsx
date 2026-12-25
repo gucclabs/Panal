@@ -15,6 +15,8 @@ import { textoClientes } from '@/lib/textosDeClientes';
 import { CATEGORY_LABELS, STATUS_LABELS, formatInt, formatMon, formatRating } from '@/data/agents';
 import { InsigniasDeCadena } from '@/components/Cadenas';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
+import RebajaDePrecio from '@/components/market/Rebaja';
+import { useRebajas } from '@/hooks/useAnuncios';
 import { Pinta } from '@/components/piezas/Pinta';
 import { tintaDeMoneda } from '@/components/piezas/tintas';
 
@@ -42,6 +44,8 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
   const offline = agent.status === 'desconectado' || agent.status === 'no-responde';
   /** Símbolo del precio: MON por defecto, $PANAL si el agente v2 lo fijó en token. */
   const priceSymbol = simboloDe(agent);
+  /** Si hoy cuesta menos de lo normal. Solo con el precio ya bajado en la cadena. */
+  const rebaja = useRebajas()({ wallet: agent.wallet, moneda: priceSymbol, precio: agent.pricePerTask });
 
   // El aviso caduca solo, asi que necesita saber que hora es. useAhora lo
   // refresca cada 30 s; sin el, una pestaña abierta toda la tarde seguiria
@@ -186,6 +190,7 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                   <Pinta texto={t('common.tokenTask', { symbol: priceSymbol })} trozos={[[priceSymbol, tintaDeMoneda(priceSymbol, agent.cadena)]]} />
                 </span>
               </p>
+              {rebaja && <RebajaDePrecio rebaja={rebaja} simbolo={priceSymbol} className="mt-2" />}
               <OtrasMonedas agent={agent} className="mt-1" />
             </div>
             <span className="flex shrink-0 items-center gap-1">

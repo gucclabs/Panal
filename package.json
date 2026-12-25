@@ -28,6 +28,7 @@
     "test:chat": "tsx scripts/test-chat.ts",
     "test:eventos": "tsx scripts/test-eventos.ts",
     "test:anuncios": "tsx scripts/test-anuncios.ts",
+    "test:rebajas": "tsx scripts/test-rebajas.ts",
     "test:campana": "tsx scripts/test-campana.ts",
     "test:soporte": "tsx scripts/test-soporte.ts",
     "test:malware-conocido": "tsx scripts/test-malware-conocido.ts",
