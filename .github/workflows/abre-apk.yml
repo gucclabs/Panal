@@ -26,10 +26,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  abre:
-    name: La app abre en Android 14
+  compila:
+    name: Compilar para abrirla
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -59,9 +59,52 @@ jobs:
       - name: Sincronizar el proyecto Android
         run: pnpm exec cap sync android
 
-      - name: Compilar el APK de depuración
+      - name: Compilar el APK de depuración y sus pruebas
         working-directory: android
-        run: ./gradlew assembleDirectaDebug --no-daemon
+        run: ./gradlew assembleDirectaDebug assembleDirectaDebugAndroidTest --no-daemon
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: para-abrir
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  abre:
+    name: La app abre en Android ${{ matrix.android }}
+    needs: compila
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Que una falle no esconde lo que dicen las otras.
+      fail-fast: false
+      matrix:
+        # Todas las versiones en las que se instala, de `minSdkVersion` a la última.
+        include:
+          - { android: '7', api: 24 }
+          - { android: '7.1', api: 25 }
+          - { android: '8', api: 26 }
+          - { android: '8.1', api: 27 }
+          - { android: '9', api: 28 }
+          - { android: '10', api: 29 }
+          - { android: '11', api: 30 }
+          - { android: '12', api: 31 }
+          - { android: '13', api: 33 }
+          - { android: '14', api: 34 }
+          - { android: '15', api: 35 }
+          - { android: '16', api: 36 }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: para-abrir
+          path: para-abrir
 
       - name: Permitir la aceleración
         run: |
@@ -69,4 +112,10 @@ jobs:
           sudo chown -R "$USER" "$ANDROID_HOME"
 
       - name: Abrir la app
-        run: android/abre-apk.sh android/app/build/outputs/apk/directa/debug/app-directa-debug.apk
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          PRUEBAS="$(find para-abrir -name '*-androidTest.apk')"
+          APK="$(find para-abrir -name '*.apk' ! -name '*-androidTest.apk')"
+          export PRUEBAS
+          android/abre-apk.sh "$APK"

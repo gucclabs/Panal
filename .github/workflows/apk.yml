@@ -18,8 +18,8 @@
 #
 # Y antes de publicar se comprueba el APK mismo: que lo firme la clave cuya
 # huella publica la web (`APK_FIRMA_SHA256` en `src/data/descarga.ts`), que no
-# sea depurable y que ABRA: se instala en un Android 14 de verdad y se usa un
-# rato (`android/abre-apk.sh`). Si se cierra, no se publica nada.
+# sea depurable y que ABRA: se instala en un Android 14 y en un 15 de verdad y se
+# usa un rato (`android/abre-apk.sh`). Si se cierra, no se publica nada.
 #
 # Se instala activando "orígenes desconocidos".
 #
@@ -427,6 +427,14 @@ jobs:
 
       - name: Abrir en Android 14 el APK que se publica
         if: startsWith(github.ref, 'refs/tags/apk-v')
+        env:
+          API: '34'
+        run: android/abre-apk.sh "panal-${GITHUB_REF_NAME}.apk"
+
+      - name: Abrir en Android 15 el APK que se publica
+        if: startsWith(github.ref, 'refs/tags/apk-v')
+        env:
+          API: '35'
         run: android/abre-apk.sh "panal-${GITHUB_REF_NAME}.apk"
 
       # ---- El AAB para Google Play -------------------------------------------

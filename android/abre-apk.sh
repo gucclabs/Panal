@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Abre un APK en un Android de verdad y dice si la app se queda abierta.
 #
-#   android/abre-apk.sh panal-apk-v2.70.1.apk
+#   API=35 android/abre-apk.sh panal-apk-v2.70.1.apk
+#   API=24 PRUEBAS=app-directa-debug-androidTest.apk android/abre-apk.sh app-directa-debug.apk
 #
 # Compilar y pasar las pruebas no dice si la app ABRE. Hay cosas que solo
 # comprueba el sistema cuando la app está en marcha —un permiso que Android pide
@@ -9,8 +10,11 @@
 # Aquí se instala el APK de cero, se abre, se deja la página trabajar, se manda al
 # fondo, se le hace dar un pase al vigía de los avisos y se vuelve a abrir.
 #
-# Android 14 porque es donde empiezan las reglas más estrictas para las tareas en
-# segundo plano; las versiones siguientes las mantienen.
+# `API` dice qué Android, del 24 (Android 7, el primero en el que se instala) al 36
+# (Android 16). En los antiguos el navegador que trae el sistema es de antes de lo
+# que la app necesita, y la página no se puede probar: ahí se mira que no se cierre
+# y que el sistema acepte los avisos, con `PRUEBAS` (las de `app/src/androidTest`).
+# En un teléfono ese navegador lo actualiza la tienda de aplicaciones.
 #
 # Sale con 0 si la app sigue abierta, con 1 si se cierra o no se puede instalar, y
 # con 4 si NO HAY RESULTADO (el Android no arrancó, o la prueba no ve lo que
@@ -26,7 +30,10 @@ APP="${2:-lat.panal.app}"
 # El número del trabajo del vigía (`VigiaTrabajo.java`).
 TRABAJO=4117
 SDK="${ANDROID_HOME:?falta ANDROID_HOME}"
-IMAGEN='system-images;android-34;default;x86_64'
+API="${API:-34}"
+IMAGEN="system-images;android-$API;default;x86_64"
+# Para lo que se compila la app (`movil/vite.config.ts`).
+CHROME=87
 SERIE='emulator-5580'
 DIR="$(mktemp -d)"
 # Segundos de cada pausa. Las pruebas del propio script lo ponen a 0.
@@ -81,31 +88,53 @@ case "$INSTALADO" in
   *INSTALL_*) anota error "Android $ANDROID no deja instalar el APK: $(printf '%s' "$INSTALADO" | tail -1)"; exit 1 ;;
   *) sin_resultado "no se ha llegado a instalar ($(printf '%s' "$INSTALADO" | tail -1))" ;;
 esac
-adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS
+# Desde Android 13 los avisos se piden; antes, este permiso no existe.
+permiso() { [ "$API" -lt 33 ] || adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS; }
+permiso
+
+if [ -n "${PRUEBAS:-}" ]; then
+  case "$(TOPE=240 adb install -r -t "$PRUEBAS" 2>&1)" in *Success*) ;; *) sin_resultado 'no se han podido instalar las pruebas de los avisos' ;; esac
+  DICE="$(TOPE=240 adb shell am instrument -w -e class lat.panal.app.VigiaEnElTelefonoTest "$APP.test/androidx.test.runner.AndroidJUnitRunner" 2>&1 | tr -d '\r')"
+  case "$DICE" in
+    *'OK ('*) echo "los avisos, bien: $(printf '%s' "$DICE" | grep -o 'OK (.*')" ;;
+    *) anota error "Android $ANDROID no acepta los avisos."$'\n'"$(printf '%s' "$DICE" | head -30)"; exit 1 ;;
+  esac
+  # Como recién instalada para lo que viene.
+  adb shell pm clear "$APP" >/dev/null
+  permiso
+fi
+
+NAVEGADOR="$(adb shell dumpsys package com.android.webview 2>/dev/null | tr -d '\r' | sed -n 's/.*versionName=\([0-9]*\).*/\1/p' | sort -n | tail -1)"
+[ -n "$NAVEGADOR" ] || sin_resultado 'no se sabe qué navegador trae este Android'
+MODERNO=no; [ "$NAVEGADOR" -ge "$CHROME" ] && MODERNO=si
+echo "navegador $NAVEGADOR (la app necesita el $CHROME)"
 adb logcat -b all -c
 
 # 1. Se abre, y la página llega a hacer su trabajo: programar el vigía es de lo
 #    primero que pide, y es la señal de que hay página y no una pantalla vacía.
 abre
 listo=no
-for _ in $(seq 18); do
+for i in $(seq 18); do
   sleep "$PAUSA"
   sigue 'al abrirla'
   programado && { listo=si; break; }
+  [ "$MODERNO" = no ] && [ "$i" -ge 5 ] && { listo=antiguo; break; }
 done
-[ "$listo" = si ] || { anota error 'La app abre, pero la página no ha llegado a programar los avisos con la app cerrada.'; exit 1; }
+[ "$listo" != no ] || { anota error 'La app abre, pero la página no ha llegado a programar los avisos con la app cerrada.'; exit 1; }
 sleep "$PAUSA"; sleep "$PAUSA"
 sigue 'poco después de abrirla'
-echo 'abre, y la página funciona'
+echo "abre; ¿la página funciona?: $listo"
 
 # 2. En el fondo, un pase del vigía.
 adb shell input keyevent KEYCODE_HOME
 sleep "$PAUSA"
-PASE="$(adb shell cmd jobscheduler run -f "$APP" "$TRABAJO" 2>&1 | tr -d '\r')"
-case "$PASE" in *Running*) ;; *) sin_resultado "no se ha podido lanzar el pase de los avisos ($PASE)" ;; esac
-sleep "$PAUSA"; sleep "$PAUSA"
-sigue 'al mirar los avisos en segundo plano'
-echo 'el pase de los avisos, bien'
+if [ "$listo" = si ]; then
+  PASE="$(adb shell cmd jobscheduler run -f "$APP" "$TRABAJO" 2>&1 | tr -d '\r')"
+  case "$PASE" in *Running*) ;; *) sin_resultado "no se ha podido lanzar el pase de los avisos ($PASE)" ;; esac
+  sleep "$PAUSA"; sleep "$PAUSA"
+  sigue 'al mirar los avisos en segundo plano'
+  echo 'el pase de los avisos, bien'
+fi
 
 # 3. Cerrada del todo y abierta otra vez, ya con lo que guardó la primera.
 adb shell am force-stop "$APP"
@@ -117,12 +146,17 @@ echo 'la segunda vez, bien'
 # 4. Y que esta prueba sepa ver un cierre: se le provoca uno. Por su número y no
 #    por su nombre: el navegador de dentro es otro proceso con el mismo nombre de
 #    paquete, y Android podía cerrar ese.
+#    `am crash` existe desde Android 8.
 PID="$(adb shell pidof "$APP" | tr -d '\r')"
-adb shell am crash "$PID"
+[ "$API" -lt 26 ] || adb shell am crash "$PID"
 sleep "$PAUSA"
-caida >/dev/null || {
+[ "$API" -lt 26 ] || caida >/dev/null || {
   anota warning "Lo que había en el registro de cierres (la app era el proceso $PID; ahora: $(adb shell pidof "$APP" | tr -d '\r')):"$'\n'"$(adb logcat -d -b crash 2>&1 | tail -25)"
   sin_resultado 'se ha provocado un cierre y la prueba no lo ha visto'
 }
 
-anota notice "La app abre en Android $ANDROID y sigue abierta: dos veces, y con un pase de los avisos en segundo plano."
+if [ "$listo" = si ]; then
+  anota notice "La app abre en Android $ANDROID y sigue abierta: dos veces, y con un pase de los avisos en segundo plano."
+else
+  anota notice "La app abre en Android $ANDROID y sigue abierta, dos veces. El navegador de este sistema es el $NAVEGADOR y la app necesita el $CHROME: aquí no se prueba la página."
+fi
