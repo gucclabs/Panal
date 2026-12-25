@@ -88,5 +88,65 @@ console.log('\nel texto del encargo no sale en un aviso');
   dice('y el aviso de entrega lleva el texto fijo', /cuerpo: T\.avisos\.entregaCuerpo,/.test(fuente));
 }
 
+/*
+ * Soltar el oyente de los toques, contra el puente DE VERDAD: el archivo que
+ * Capacitor mete en la página. Devuelve `{ remove }` y no una promesa, y corre al
+ * cambiar de pantalla: con un `.then` ahí, el primer cambio (el de «/» a los chats)
+ * dejaba la app vacía. Un puente inventado para la prueba no lo habría visto.
+ */
+console.log('\nsoltar el oyente de los avisos no rompe la pantalla');
+{
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const { alTocarUnAviso, dejarDeOir } = await import('../src/lib/avisos.ts');
+  const pedidos = [];
+  const pagina = vm.createContext({
+    androidBridge: { postMessage: (s) => pedidos.push(JSON.parse(s)) },
+    console: { debug() {}, log() {}, warn() {}, error() {} },
+    // Lo justo de un navegador para que el puente arranque.
+    document: {},
+    Document: class { get cookie() { return ''; } set cookie(_) {} },
+    XMLHttpRequest: class { open() {} send() {} setRequestHeader() {} getAllResponseHeaders() {} getResponseHeader() {} abort() {} },
+    fetch() {},
+    addEventListener() {},
+    setTimeout,
+    URL,
+  });
+  vm.runInContext('window = globalThis', pagina);
+  vm.runInContext(
+    readFileSync(new URL('../../node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js', import.meta.url), 'utf8'),
+    pagina,
+  );
+  const antes = globalThis.Capacitor;
+  globalThis.Capacitor = {
+    // Como lo escribe `JSExport.getPluginJS` en la página.
+    Plugins: { LocalNotifications: { addListener: (evento, f) => pagina.Capacitor.addListener('LocalNotifications', evento, f) } },
+  };
+  const hechos = () => pedidos.map((x) => x.methodName);
+  let lanzo = false;
+  try {
+    const dejar = alTocarUnAviso(() => {});
+    dice('se apunta en el puente de Android', hechos().includes('addListener'));
+    dejar();
+  } catch {
+    lanzo = true;
+  }
+  dice('soltarlo no lanza nada', !lanzo);
+  await new Promise((r) => setTimeout(r, 10));
+  dice('y el puente recibe que se ha soltado', hechos().includes('removeListener'));
+
+  let raros = 0;
+  for (const o of [undefined, null, {}, Promise.reject(new Error('sin plugin')), Promise.resolve({ remove: async () => { throw new Error('no estaba'); } })]) {
+    try {
+      dejarDeOir(o);
+    } catch {
+      raros++;
+    }
+  }
+  dice('ni aunque el puente devuelva otra cosa', raros === 0);
+  await new Promise((r) => setTimeout(r, 10));
+  globalThis.Capacitor = antes;
+}
+
 console.log(`\n${bien} bien · ${mal} mal\n`);
 process.exit(mal === 0 ? 0 : 1);
