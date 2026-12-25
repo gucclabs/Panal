@@ -45,7 +45,7 @@
     "@noble/ciphers": "^1.3.0",
     "@noble/curves": "^1.9.1",
     "@noble/hashes": "^1.8.0",
-    "@noble/post-quantum": "0.7.1"
+    "@noble/post-quantum": "0.8.0"
   },
   "peerDependencies": {
     "viem": "^2.21.0"
