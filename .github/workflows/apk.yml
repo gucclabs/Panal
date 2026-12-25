@@ -17,8 +17,9 @@
 # nombre, para probar.
 #
 # Y antes de publicar se comprueba el APK mismo: que lo firme la clave cuya
-# huella publica la web (`APK_FIRMA_SHA256` en `src/data/descarga.ts`) y que no
-# sea depurable.
+# huella publica la web (`APK_FIRMA_SHA256` en `src/data/descarga.ts`), que no
+# sea depurable y que ABRA: se instala en un Android 14 de verdad y se usa un
+# rato (`android/abre-apk.sh`). Si se cierra, no se publica nada.
 #
 # Se instala activando "orígenes desconocidos".
 #
@@ -64,7 +65,7 @@ jobs:
   android:
     name: Compilar el APK
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       # WALLETCONNECT ES OBLIGATORIO AQUI, no un extra.
       #
@@ -413,6 +414,20 @@ jobs:
             echo "::error::$APK es DEPURABLE (android:debuggable en el manifiesto final): no se publica"; exit 1
           fi
           echo "depurable: no"
+
+      # Y QUE ABRA. Es lo único que de verdad le importa a quien la instala, y ni
+      # compilar ni las pruebas lo dicen: hay permisos que Android solo pide con
+      # la app en marcha, y si faltan la cierra. Se abre este archivo, el firmado,
+      # el mismo que se va a publicar.
+      - name: Permitir la aceleración para abrir el APK
+        if: startsWith(github.ref, 'refs/tags/apk-v')
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo chown -R "$USER" "$ANDROID_HOME"
+
+      - name: Abrir en Android 14 el APK que se publica
+        if: startsWith(github.ref, 'refs/tags/apk-v')
+        run: android/abre-apk.sh "panal-${GITHUB_REF_NAME}.apk"
 
       # ---- El AAB para Google Play -------------------------------------------
       #

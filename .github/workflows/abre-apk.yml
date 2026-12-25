@@ -1,0 +1,72 @@
+# Que la app ABRA, comprobado en el PR y no con la etiqueta ya publicada.
+#
+# Solo cuando se toca lo que Android ejecuta por su cuenta: el proyecto nativo,
+# los plugins (van en el package.json de la raíz) o esta misma prueba. Lo que
+# hace y por qué está en `android/abre-apk.sh`. El APK que se publica pasa la
+# misma prueba en `apk.yml`, firmado y en su versión final.
+#
+# Compila la variante de depuración, que no lleva la clave del repositorio: aquí
+# no entra ningún secreto.
+name: La app abre en Android
+
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/abre-apk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abre-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  abre:
+    name: La app abre en Android 14
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar el SDK
+        run: pnpm --filter @panal/sdk build
+
+      - name: Compilar la app
+        run: pnpm --filter @panal/movil build
+        env:
+          VITE_CANAL: directa
+
+      - name: Sincronizar el proyecto Android
+        run: pnpm exec cap sync android
+
+      - name: Compilar el APK de depuración
+        working-directory: android
+        run: ./gradlew assembleDirectaDebug --no-daemon
+
+      - name: Permitir la aceleración
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo chown -R "$USER" "$ANDROID_HOME"
+
+      - name: Abrir la app
+        run: android/abre-apk.sh android/app/build/outputs/apk/directa/debug/app-directa-debug.apk

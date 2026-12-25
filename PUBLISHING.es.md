@@ -161,6 +161,12 @@ Play no acepta APK: pide un **AAB** (Android App Bundle). El workflow
 (`.github/workflows/apk.yml`) saca los dos en cada etiqueta `apk-vX.Y.Z`: el APK
 directo y el AAB de Play, firmados con la clave estable.
 
+Antes de publicar, el workflow instala el APK firmado en un Android 14 de verdad y lo abre
+(`android/abre-apk.sh`): dos veces, y entre medias un pase de los avisos en segundo plano. Si la app se
+cierra, o la prueba no puede saberlo, no se publica nada. Si dice «Sin resultado», se repite la ejecución.
+Los PR que tocan `android/` o el `package.json` de la raíz pasan la misma prueba con una compilación de
+depuración.
+
 La etiqueta va **anotada** y con el mensaje en inglés —una línea de asunto y una
 lista de lo que cambia—: `git tag -a apk-vX.Y.Z -m "Panal Android X.Y.Z: …"`. La
 release de GitHub pone ese mensaje arriba, bajo **What's new**, antes de las notas
