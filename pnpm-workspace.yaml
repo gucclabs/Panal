@@ -184,3 +184,14 @@ overrides:
   'tar@<8.0.2': ^8.1.6
   'glob@>=13.0.0 <13.0.7': ^13.0.7
   'rimraf@>=6.0.0 <6.1.5': ^6.1.5
+
+# Un arreglo nuestro dentro de Capacitor (2026-12-25): sus respuestas a la página
+# salían de otro hilo, y con un navegador interno antiguo (visto con el 91 y el de
+# Android 13), si la página se cerraba en ese momento, se cerraba la app. Lo prueba
+# `seCierraYSeVuelveAAbrir`, en `ProteccionEnElTelefonoTest`.
+#
+# Va atado a la versión exacta: al subir `@capacitor/android`, pnpm no instala
+# hasta que se mira. Si `MessageHandler.java` ya envía desde el hilo de pantalla, se
+# quita; si no, se rehace con `pnpm patch`.
+patchedDependencies:
+  '@capacitor/android@8.6.0': patches/@capacitor__android@8.6.0.patch

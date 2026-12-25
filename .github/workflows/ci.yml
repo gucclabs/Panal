@@ -189,11 +189,19 @@ jobs:
       # alias de `movil/`.
       - name: Lo que firma la app, lo entregado, el malware conocido y las wallets
         run: |
+          # Son muchas en un paso: la que falle se dice por su nombre en la ejecución.
+          prueba() {
+            local salida
+            if salida="$(pnpm exec tsx "${@:2}" "scripts/test-$1.ts" 2>&1)"; then printf '%s\n' "$salida"; return; fi
+            printf '%s\n' "$salida"
+            printf '::error::test-%s: %s\n' "$1" "$(tail -25 <<<"$salida" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            return 1
+          }
           for p in acciones-del-encargo adjuntos brief-retry conversaciones cuenta entregados formato historial malware-conocido pino-wc wallets; do
-            pnpm exec tsx "scripts/test-$p.ts"
+            prueba "$p"
           done
           for p in movil-base movil-firmas movil-importes movil-wallets; do
-            pnpm exec tsx --tsconfig movil/tsconfig.json "scripts/test-$p.ts"
+            prueba "$p" --tsconfig movil/tsconfig.json
           done
 
       # Un agente puede vivir en la raiz de su dominio o en un subcamino (el

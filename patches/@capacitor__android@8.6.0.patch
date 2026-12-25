@@ -1,0 +1,53 @@
+diff --git a/capacitor/src/main/java/com/getcapacitor/MessageHandler.java b/capacitor/src/main/java/com/getcapacitor/MessageHandler.java
+index dc91c9b01e74b315d1f290daa86d831fae839f8f..186fee7a05e4dff9fe5b1c6666ac90035e8f6159 100644
+--- a/capacitor/src/main/java/com/getcapacitor/MessageHandler.java
++++ b/capacitor/src/main/java/com/getcapacitor/MessageHandler.java
+@@ -1,5 +1,7 @@
+ package com.getcapacitor;
+ 
++import android.os.Handler;
++import android.os.Looper;
+ import android.webkit.JavascriptInterface;
+ import android.webkit.WebView;
+ import androidx.webkit.JavaScriptReplyProxy;
+@@ -122,8 +124,8 @@ public class MessageHandler {
+             if (isValidCallbackId) {
+                 if (bridge.getConfig().isUsingLegacyBridge()) {
+                     legacySendResponseMessage(data);
+-                } else if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) && javaScriptReplyProxy != null) {
+-                    javaScriptReplyProxy.postMessage(data.toString());
++                } else if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
++                    replyOnUiThread(data.toString());
+                 } else {
+                     legacySendResponseMessage(data);
+                 }
+@@ -138,6 +140,29 @@ public class MessageHandler {
+         }
+     }
+ 
++    /**
++     * Panal: la respuesta sale siempre del hilo de pantalla.
++     *
++     * Desde otro hilo, el WebView mira si la página sigue abierta, encola el envío y,
++     * hasta alguna versión entre la 101 y la 113, no vuelve a mirarlo al hacerlo. Si
++     * la página se cierra en medio, usa un puntero vacío y se cierra la app entera.
++     * En el hilo de pantalla mirar y enviar van seguidos. Y al leer `javaScriptReplyProxy`
++     * aquí, la primera respuesta a una página recién cargada va a esa y no a la de antes.
++     */
++    private void replyOnUiThread(String reply) {
++        new Handler(Looper.getMainLooper()).post(() -> {
++            try {
++                if (javaScriptReplyProxy != null) {
++                    javaScriptReplyProxy.postMessage(reply);
++                } else {
++                    webView.evaluateJavascript("window.Capacitor.fromNative(" + reply + ")", null);
++                }
++            } catch (Exception ex) {
++                Logger.error("sendResponseMessage: error: " + ex);
++            }
++        });
++    }
++
+     private void legacySendResponseMessage(PluginResult data) {
+         final String runScript = "window.Capacitor.fromNative(" + data.toString() + ")";
+         final WebView webView = this.webView;
