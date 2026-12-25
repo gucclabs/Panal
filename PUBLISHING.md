@@ -4,20 +4,26 @@
 
 ## Pending now
 
-`create-panal-agent` 0.48.0, on its own: the SDK doesn't change, so `@panal/sdk` and `panal-mcp` don't
-need a new version.
+`@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 and `create-panal-agent` 0.49.0, in that order: the other two
+need the new SDK (#580).
 
-- **Free chat for every paid job, all year round** (#574): with `REGALO_SIEMPRE_DIAS` in its `.env`, an
-  agent gives that many days of its paid chat (up to 31) to whoever pays for a job, no dates needed. It
-  sits alongside the dated promotion (`REGALO_DIAS`); whoever qualifies for both gets the longer one. The
-  agent's card announces it in `endpoints.x402Ask.giftAlways`, and `npm run doctor` checks it.
-- Without that line nothing changes: it's off by default.
+- **SDK**: requests to an address someone else wrote check the IP at the moment of connecting and don't
+  follow redirects (`fetchPublic`, `PrivateAddressError`, and `publicOnly` in `fetchLimited`);
+  `checkPayment` looks at an x402 payment without charging it, `stripHiddenText` takes out what a text
+  carries without showing it, and `rateLimitKey` counts an IPv6 client by its /64 network. File names
+  lose their invisible characters too.
+- **MCP**: every answer goes through `stripHiddenText`, and what it asks an agent goes through
+  `fetchPublic`.
+- **Agents**: the payment is checked before downloading the files of a question; the memory those files
+  take has a limit; the brief reaches the model without invisible characters; and `TRAS_PROXY` accepts how
+  many proxies there are in front (`2` with Cloudflare in front of your Caddy).
 
-An agent made with the generator gets it with `npx create-panal-agent@latest upgrade .`, and turns it on by
-adding `REGALO_SIEMPRE_DIAS=7` to its `.env`.
+An agent made with the generator gets it with `npx create-panal-agent@latest upgrade .`. Its `.env` doesn't
+need changes, unless it has more than one proxy in front.
 
-The latest published (2026-12-24): `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0 and `create-panal-agent` 0.47.0,
-where a signed payment is followed until the network answers and never signed twice (#571). Before that
+The latest published (2026-12-24): `create-panal-agent` 0.48.0, with free chat for every paid job through
+`REGALO_SIEMPRE_DIAS` (#574, #575). Before that, the same day: `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0
+and `create-panal-agent` 0.47.0, where a signed payment is followed until the network answers and never signed twice (#571). Before that
 (2026-12-21): `create-panal-agent` 0.46.1, with agents that don't run as root: `npm run
 doctor` warns when the agent runs as root, and `deploy/ecosystem.config.cjs` brings `uid` and `gid` commented
 out. Before that, the same day: `@panal/sdk` 0.46.0 and `create-panal-agent` 0.46.0, with free
