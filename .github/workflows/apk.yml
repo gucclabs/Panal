@@ -385,8 +385,11 @@ jobs:
     # `apk-v*`, no cualquier rama, y que alguien tenga que aprobar cada
     # publicación. Mientras no se haga, valen los del repositorio, como siempre.
     environment: ${{ startsWith(github.ref, 'refs/tags/apk-v') && 'apk' || '' }}
+    # El NOMBRE del archivo no sale por aquí: lleva «panal», que es también el
+    # valor de un secreto (el alias de la clave), y GitHub vacía cualquier salida
+    # que contenga uno («Skip output 'archivo' since it may contain secret»). Los
+    # trabajos de abajo lo escriben ellos: solo corren con etiqueta.
     outputs:
-      archivo: ${{ steps.firma.outputs.archivo }}
       sha256: ${{ steps.comprobado.outputs.sha256 }}
     steps:
       # Solo los dos archivos que se leen, y nada de lo que hay aquí se ejecuta.
@@ -527,8 +530,14 @@ jobs:
           VERSION_CODE: ${{ needs.compilar.outputs.codigo }}
           ETIQUETA: ${{ startsWith(github.ref, 'refs/tags/apk-v') }}
         run: |
-          HUELLA="$("$HERRAMIENTAS/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr a-f A-F)"
-          test -n "$HUELLA" || { echo "::error::$APK no lleva una firma legible"; exit 1; }
+          FIRMAS="$("$HERRAMIENTAS/apksigner" verify --print-certs "$APK")" || {
+            echo "::error::apksigner no da por buena la firma de $APK"; exit 1; }
+          # Lo que va delante cambia con la versión: hasta la 36, «Signer #1
+          # certificate SHA-256 digest:»; en la 37, «V2 Signer: certificate…».
+          # Se leen TODAS las que haya, y tiene que salir una sola.
+          HUELLA="$(grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}$' <<<"$FIRMAS" | sed 's/.*: //' | sort -u | tr a-f A-F)" || true
+          [ "$(grep -cE '^[0-9A-F]{64}$' <<<"$HUELLA")" = "1" ] || {
+            echo "::error::$APK tiene que llevar UNA firma, y se leen: ${HUELLA:-ninguna}"; exit 1; }
           echo "firma: $HUELLA"
           if [ "$ETIQUETA" = "true" ]; then
             # `|| true`: el paso corre con `bash -e`, y un grep sin nada que dar lo
@@ -640,7 +649,7 @@ jobs:
       - name: Abrir el APK que se publica
         env:
           API: ${{ matrix.api }}
-          APK: ${{ needs.firmar.outputs.archivo }}
+          APK: panal-${{ github.ref_name }}.apk
           SHA: ${{ needs.firmar.outputs.sha256 }}
         run: |
           echo "$SHA  apk/$APK" | sha256sum --check
@@ -660,7 +669,7 @@ jobs:
       id-token: write
       attestations: write
     env:
-      APK: ${{ needs.firmar.outputs.archivo }}
+      APK: panal-${{ github.ref_name }}.apk
     steps:
       # Para el mensaje de la etiqueta. El repositorio es público: no hace falta
       # dejar la credencial en el disco.
@@ -687,7 +696,7 @@ jobs:
       - name: Dejar la prueba de origen
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: ${{ needs.firmar.outputs.archivo }}
+          subject-path: panal-${{ github.ref_name }}.apk
 
       # Para el teléfono, una RELEASE. Sus adjuntos se descargan tal cual, así
       # que tocar el enlace en Android baja un .apk de verdad y el sistema
