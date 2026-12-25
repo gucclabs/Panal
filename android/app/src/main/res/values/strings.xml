@@ -4,4 +4,6 @@
     <string name="title_activity_main">Panal</string>
     <string name="package_name">lat.panal.app</string>
     <string name="custom_url_scheme">lat.panal.app</string>
+    <!-- Sin navegador interno no hay página, ni idioma elegido: los cuatro, como en `movil/index.html`. -->
+    <string name="no_webview_text">Panal no puede abrirse en este móvil\n\nLe falta <b>Android System WebView</b> o <b>Chrome</b>. Actívalo en los ajustes de aplicaciones o actualízalo en Play Store, y vuelve a abrir la app. Tu wallet sigue aquí: no desinstales Panal.\n\nPanal can’t open on this phone. Turn on or update <b>Android System WebView</b> or <b>Chrome</b> and open the app again. Your wallet is still here: don’t uninstall Panal.\n\nO Panal não consegue abrir neste telemóvel. Ative ou atualize o <b>Android System WebView</b> ou o <b>Chrome</b> e volte a abrir a aplicação. A sua wallet continua aqui: não desinstale o Panal.\n\nPanal 无法在此手机上打开。请启用或更新 <b>Android System WebView</b> 或 <b>Chrome</b>，然后重新打开应用。你的钱包仍在这里：请不要卸载 Panal。</string>
 </resources>

@@ -160,6 +160,24 @@ sleep "$PAUSA"; sleep "$PAUSA"
 sigue 'al abrirla por segunda vez'
 echo 'la segunda vez, bien'
 
+# 3 bis. Sin navegador interno: la app lo tiene que decir, no cerrarse. Solo donde
+#    están las otras pruebas: el APK que se publica ya ha pasado por aquí.
+if [ -n "${PRUEBAS:-}" ]; then
+  adb shell am force-stop "$APP"
+  adb shell pm disable-user --user 0 com.android.webview
+  sleep "$PAUSA"
+  abre
+  sleep "$PAUSA"
+  sigue 'sin navegador interno'
+  adb shell am force-stop "$APP"
+  adb shell pm enable com.android.webview
+  sleep "$PAUSA"
+  abre
+  sleep "$PAUSA"; sleep "$PAUSA"
+  sigue 'al recuperar el navegador interno'
+  echo 'sin navegador interno, bien'
+fi
+
 # 4. Y que esta prueba sepa ver un cierre: se le provoca uno. Por su número y no
 #    por su nombre: el navegador de dentro es otro proceso con el mismo nombre de
 #    paquete, y Android podía cerrar ese.
