@@ -148,7 +148,9 @@ export function listarHilos(cliente: string): ResumenHilo[] {
     if (dueno !== yo || !agente || !mensajes?.length) continue;
     salida.push({ agente, ultimo: mensajes[mensajes.length - 1]!, cuantos: mensajes.length });
   }
-  return salida.sort((a, b) => b.ultimo.cuando - a.ultimo.cuando);
+  // Se guardan en el orden en que se usaron (`anadirMensaje` reinserta al final).
+  // Al revés antes de ordenar: con la misma hora, queda primero el último usado.
+  return salida.reverse().sort((a, b) => b.ultimo.cuando - a.ultimo.cuando);
 }
 
 /** Borra un hilo. Lo que se borra aquí no está en ningún otro sitio. */

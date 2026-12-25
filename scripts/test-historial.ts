@@ -75,6 +75,15 @@ check('lista los dos hilos', bandeja.length === 2, String(bandeja.length));
 check('el más reciente primero', bandeja[0]!.agente === I18N.toLowerCase(), bandeja[0]!.agente);
 check('con su último mensaje y su cuenta', bandeja[1]!.cuantos === 2 && bandeja[1]!.ultimo.de === 'agente');
 
+// Dos mensajes en el mismo milisegundo: manda el último que se escribió. La
+// prueba de arriba caía en esto a veces, según lo rápida que fuera la máquina.
+const TERCERO = '0x5bacc4d590beb71895ee25a238f30824649ef9d5';
+const aLaVez = Date.now();
+for (const agente of [LINT, I18N]) anadirMensaje(TERCERO, agente, { ...msg('a la vez'), cuando: aLaVez });
+check('si coinciden en el tiempo, el último escrito va primero', listarHilos(TERCERO)[0]!.agente === I18N.toLowerCase());
+anadirMensaje(TERCERO, LINT, { ...msg('y otra vez'), cuando: aLaVez });
+check('y al volver a escribir en el otro, sube el otro', listarHilos(TERCERO)[0]!.agente === LINT.toLowerCase());
+
 console.log('\n── Cuando algo va mal ──\n');
 
 borrarHilo(YO, I18N);
