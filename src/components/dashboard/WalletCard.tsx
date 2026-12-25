@@ -51,6 +51,9 @@ import { panalEscrowAbi } from '@/contracts/abis';
 import { compacto, importe } from '@/lib/numeros';
 import { MONEDAS_ENVIO, maximo, monedaEnvio, monedasEnvioEn, nativaDeEnvio, revisar } from '@/lib/envio';
 import type { Moneda, Pega } from '@/lib/envio';
+import { recordarDestino } from '@/lib/direcciones';
+import AvisosDeDireccion from '@/components/AvisosDeDireccion';
+import { useBarredor } from '@/hooks/useBarredor';
 import { cobradoDe, sumaPorMoneda } from '@/lib/cuentasDeTareas';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { formatImporte } from './data';
@@ -334,13 +337,18 @@ export default function WalletCard() {
     }
     if (mined) {
       toastedHash.current = txHash;
+      recordarDestino(dest);
       toast(t('wallet.sendSuccess'), {
         description: <TxHash hash={txHash} cadena={cadena} className="text-[0.75rem]" />,
       });
     }
-  }, [mined, reverted, txHash, cadena, t]);
+  }, [mined, reverted, txHash, cadena, dest, t]);
 
   const destTrim = dest.trim();
+  // La propia: quien tiene un barredor dentro no lo nota hasta que cobra.
+  const barredorAqui = useBarredor(addr, CADENA_PRINCIPAL);
+  const barredorEnBase = useBarredor(BASE_ENABLED ? addr : null, CADENA_BASE);
+  const miBarredor = barredorAqui || barredorEnBase;
 
   /**
    * Las cuentas las hace `@/lib/envio`, que es el MISMO módulo que usa la app
@@ -387,6 +395,8 @@ export default function WalletCard() {
     switch (p) {
       case 'destino-malo':
         return t('wallet.invalidAddress');
+      case 'destino-contrato':
+        return t('wallet.contractAddress');
       case 'destino-soy-yo':
         return t('wallet.sameAddress');
       case 'cantidad-mala':
@@ -406,7 +416,7 @@ export default function WalletCard() {
   };
 
   const pega = revision.pega;
-  const deDestino = pega === 'destino-malo' || pega === 'destino-soy-yo';
+  const deDestino = pega === 'destino-malo' || pega === 'destino-contrato' || pega === 'destino-soy-yo';
   const deSaldo = pega === 'no-hay-tanto' || pega === 'deja-gas' || pega === 'sin-mon-para-gas';
   const pegaDestino = pega && deDestino && destTrim.length > 0 ? pegaTexto(pega) : null;
   const pegaCantidad =
@@ -478,6 +488,12 @@ export default function WalletCard() {
         </div>
       ) : (
         <div className="flex flex-col gap-4">
+          {miBarredor && (
+            <p role="alert" className="tarjeta-terra flex items-start gap-2 px-4 py-3 text-start text-[0.875rem] leading-relaxed text-ink-2">
+              <TriangleAlert size={16} className="mt-0.5 shrink-0 text-terra" aria-hidden />
+              <span>{t('wallet.mySweeper')}</span>
+            </p>
+          )}
           {/* Cada red con su bloque: Monad, la principal, arriba; Base debajo,
               siempre (aunque esté a cero), para que se vea que la misma
               wallet también recibe y paga allí. */}
@@ -686,6 +702,7 @@ export default function WalletCard() {
                             {pegaDestino}
                           </span>
                         )}
+                        {!pegaDestino && <AvisosDeDireccion direccion={dest} cadena={cadena} mias={[addr]} />}
                       </label>
                       <label className="flex flex-col gap-1.5">
                         <span className="flex items-baseline justify-between gap-2">

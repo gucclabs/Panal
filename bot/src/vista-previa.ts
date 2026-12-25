@@ -137,20 +137,32 @@ function notaDe(st: AgenteDelCatalogo['stats']): number | null {
   return nota === null || nota === undefined ? null : Math.round(nota * 10) / 10;
 }
 
+/**
+ * Lo que se mira de cada texto, como mucho. El nombre y la descripción los
+ * escribe cada agente en su ficha, y ahí caben miles de caracteres; medir uno
+ * largo cuesta, y esto corre en el mismo hilo que atiende el índice. En la imagen
+ * no se nota: ni con la letra más estrecha caben tantos.
+ */
+const MAX_CRUDO = 4_000;
+const MAX_NOMBRE = 120;
+const MAX_DESCRIPCION = 600;
+
 export function tarjetaDe(a: AgenteDelCatalogo): Tarjeta {
   const direccion = a.address.toLowerCase();
 
   // El nombre va en Space Grotesk; si trae griego o cirílico, en Inter.
-  const nombreCrudo = a.name ?? '';
+  const nombreCrudo = (a.name ?? '').slice(0, MAX_CRUDO);
   let nombre = limpiar(nombreCrudo, FUERA_DE_INTER);
   if (seConserva(nombreCrudo, nombre) < 0.6) nombre = '';
+  nombre = nombre.slice(0, MAX_NOMBRE).trim();
   if (!nombre) nombre = direccionCorta(direccion);
 
-  const descCruda = a.idiomas?.en?.trim() || a.description || '';
+  const descCruda = (a.idiomas?.en?.trim() || a.description || '').slice(0, MAX_CRUDO);
   let descripcion = limpiar(descCruda, FUERA_DE_INTER);
   if (seConserva(descCruda, descripcion) < 0.6) descripcion = '';
+  descripcion = descripcion.slice(0, MAX_DESCRIPCION).trim();
 
-  const alias = a.nombre?.nombre ? limpiar(a.nombre.nombre, FUERA_DE_SPACE) || null : null;
+  const alias = a.nombre?.nombre ? limpiar(a.nombre.nombre.slice(0, MAX_NOMBRE), FUERA_DE_SPACE) || null : null;
   const st = a.stats;
   return {
     direccion,
@@ -197,15 +209,38 @@ export const medirConResvg: Medidor = (texto, familia, peso, px) => {
   return ancho;
 };
 
+/**
+ * El mayor `n` entre 1 y `hasta` que cabe, sabiendo que si cabe uno caben los
+ * menores. Partiendo por la mitad: cada pregunta es medir un texto de verdad, y
+ * probando de uno en uno un texto largo pedía miles.
+ */
+function elMayorQueCabe(hasta: number, cabe: (n: number) => boolean): number {
+  let bien = 1;
+  let mal = hasta + 1;
+  while (mal - bien > 1) {
+    const medio = (bien + mal) >> 1;
+    if (cabe(medio)) bien = medio;
+    else mal = medio;
+  }
+  return bien;
+}
+
+/** Los signos y espacios del final, sin expresión regular: con un final largo, tardaría de más. */
+function sinSignosAlFinal(s: string): string {
+  let fin = s.length;
+  while (fin > 0 && ' ,.;:–—-'.includes(s[fin - 1]!)) fin--;
+  return s.slice(0, fin);
+}
+
 /** Corta con «…» lo que no cabe en `max`. */
 function recortar(texto: string, max: number, medir: (s: string) => number): string {
   if (medir(texto) <= max) return texto;
-  let palabras = texto.split(' ');
-  while (palabras.length > 1 && medir(`${palabras.join(' ')}…`) > max) palabras = palabras.slice(0, -1);
-  let s = palabras.join(' ');
+  const palabras = texto.split(' ');
+  const cuantas = elMayorQueCabe(palabras.length, (n) => medir(`${palabras.slice(0, n).join(' ')}…`) <= max);
+  let s = palabras.slice(0, cuantas).join(' ');
   // Una sola palabra larguísima: se corta por letras.
-  while (s.length > 1 && medir(`${s}…`) > max) s = s.slice(0, -1);
-  return `${s.replace(/[\s,.;:–—-]+$/, '')}…`;
+  if (medir(`${s}…`) > max) s = s.slice(0, elMayorQueCabe(s.length, (n) => medir(`${s.slice(0, n)}…`) <= max));
+  return `${sinSignosAlFinal(s)}…`;
 }
 
 /** Reparte un texto en líneas de `max` de ancho; la última, con «…» si sobra. */
@@ -213,8 +248,8 @@ export function partirEnLineas(texto: string, max: number, lineas: number, medir
   const out: string[] = [];
   let resto = texto.split(' ').filter(Boolean);
   while (resto.length && out.length < lineas) {
-    let n = 1;
-    while (n < resto.length && medir(resto.slice(0, n + 1).join(' ')) <= max) n++;
+    const palabras = resto;
+    const n = elMayorQueCabe(palabras.length, (k) => medir(palabras.slice(0, k).join(' ')) <= max);
     const linea = resto.slice(0, n).join(' ');
     resto = resto.slice(n);
     if (out.length === lineas - 1 && resto.length) {

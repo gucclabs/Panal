@@ -218,6 +218,20 @@ export const zh: Textos = {
     otraVez: '没有发出：重试',
   },
 
+  direccion: {
+    parecidaTitulo: '这个地址很像另一个',
+    parecida: '开头和结尾与你认识的地址相同，但不是同一个。有人故意生成这种地址，让你误抄。你认识的是这个：',
+    barredorTitulo: '不要往这里转账',
+    barredor: '这个账户里有一段程序，收到的钱会被立刻转走。请要另一个地址。',
+    miBarredorTitulo: '你的钱包不安全',
+    miBarredor: '里面有一段程序，收到的钱会被立刻转走。请新建一个钱包，把剩下的转过去，不要再用这个收款。',
+  },
+
+  original: {
+    titulo: '这不是 Panal 的正版应用',
+    texto: '你安装的应用不是我们签名的：有人改动过。不要在这里输入助记词或私钥。请删除它，到 panal.lat 下载正版。',
+  },
+
   enviar: {
     nadaQuePegar: '剪贴板里没有内容。先复制地址再回来。',
     titulo: (nombre: string) => `从 *${nombre}* 转出`,
@@ -1363,7 +1377,8 @@ export const zh: Textos = {
 
   pegas: {
     'sin-destino': '还没填要转到哪个地址。',
-    'destino-malo': '这个地址不对。地址是 42 个字符，以 0x 开头。',
+    'destino-malo': '这个地址不对，或者有字符写错了。地址是 42 个字符，以 0x 开头。',
+    'destino-contrato': '这是一个合约地址，不是个人：转到那里的钱会丢失。',
     'destino-soy-yo': '这就是这个钱包本身。填收款地址。',
     'sin-cantidad': '写上转多少。',
     'cantidad-mala': '这不是一个数额。',

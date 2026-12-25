@@ -16,7 +16,10 @@ import { limpiarLaCache } from '~/lib/cacheTemporal';
 import { traerAnunciosDe } from '@/lib/anunciosRemotos';
 import { heredarElInterruptor } from '~/lib/avisos';
 import { anunciosDeLaRed } from '~/lib/vigia';
+import { cerrarScripts } from '~/lib/politica';
 import '~/estilos.css';
+
+cerrarScripts();
 
 const cola = new QueryClient({
   defaultOptions: {

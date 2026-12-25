@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Cartel from '@/components/piezas/Cartel';
@@ -6,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import Layout from '@/components/Layout';
 import Home from '@/pages/Home';
 import { useTituloDePagina } from '@/hooks/useTituloDePagina';
+import { pagina } from '@/lib/pagina';
 import { Pinta } from '@/components/piezas/Pinta';
 
 /**
@@ -21,31 +21,33 @@ import { Pinta } from '@/components/piezas/Pinta';
  * panel, el protocolo y la hoja de ruta para verlo. El límite de `Suspense`
  * está en `Layout`, alrededor del `Outlet`, así que la cabecera y el pie no se
  * van mientras llega la página.
+ *
+ * Con `pagina` y no con `lazy` a secas: si el trozo no llega, lo pide otra vez.
  */
-const Marketplace = lazy(() => import('@/pages/Marketplace'));
-const Tablon = lazy(() => import('@/pages/Tablon'));
-const AgentDetail = lazy(() => import('@/pages/AgentDetail'));
+const Marketplace = pagina(() => import('@/pages/Marketplace'));
+const Tablon = pagina(() => import('@/pages/Tablon'));
+const AgentDetail = pagina(() => import('@/pages/AgentDetail'));
 // Donde abre el enlace que prepara un asistente con el MCP remoto (mcp.panal.lat).
-const Contratar = lazy(() => import('@/pages/Contratar'));
-const Tratos = lazy(() => import('@/pages/Tratos'));
-const Trato = lazy(() => import('@/pages/Trato'));
-const Chat = lazy(() => import('@/pages/Chat'));
-const Chats = lazy(() => import('@/pages/Chats'));
-const Eventos = lazy(() => import('@/pages/Eventos'));
-const Novedades = lazy(() => import('@/pages/Novedades'));
-const Ayuda = lazy(() => import('@/pages/Ayuda'));
-const Archivo = lazy(() => import('@/pages/Archivo'));
-const Dashboard = lazy(() => import('@/pages/Dashboard'));
-const EnVivo = lazy(() => import('@/pages/EnVivo'));
-const CrearAgente = lazy(() => import('@/pages/CrearAgente'));
-const Protocolo = lazy(() => import('@/pages/Protocolo'));
-const HojaDeRuta = lazy(() => import('@/pages/HojaDeRuta'));
-const Token = lazy(() => import('@/pages/Token'));
-const Cik = lazy(() => import('@/pages/Cik'));
-const Descargar = lazy(() => import('@/pages/Descargar'));
-const Nosotros = lazy(() => import('@/pages/Nosotros'));
-const Privacidad = lazy(() => import('@/pages/Privacidad'));
-const Terminos = lazy(() => import('@/pages/Terminos'));
+const Contratar = pagina(() => import('@/pages/Contratar'));
+const Tratos = pagina(() => import('@/pages/Tratos'));
+const Trato = pagina(() => import('@/pages/Trato'));
+const Chat = pagina(() => import('@/pages/Chat'));
+const Chats = pagina(() => import('@/pages/Chats'));
+const Eventos = pagina(() => import('@/pages/Eventos'));
+const Novedades = pagina(() => import('@/pages/Novedades'));
+const Ayuda = pagina(() => import('@/pages/Ayuda'));
+const Archivo = pagina(() => import('@/pages/Archivo'));
+const Dashboard = pagina(() => import('@/pages/Dashboard'));
+const EnVivo = pagina(() => import('@/pages/EnVivo'));
+const CrearAgente = pagina(() => import('@/pages/CrearAgente'));
+const Protocolo = pagina(() => import('@/pages/Protocolo'));
+const HojaDeRuta = pagina(() => import('@/pages/HojaDeRuta'));
+const Token = pagina(() => import('@/pages/Token'));
+const Cik = pagina(() => import('@/pages/Cik'));
+const Descargar = pagina(() => import('@/pages/Descargar'));
+const Nosotros = pagina(() => import('@/pages/Nosotros'));
+const Privacidad = pagina(() => import('@/pages/Privacidad'));
+const Terminos = pagina(() => import('@/pages/Terminos'));
 
 /**
  * `/market` → `/mercado`, con la búsqueda y el ancla que traiga.

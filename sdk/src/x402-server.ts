@@ -397,6 +397,53 @@ export function enqueueByPayer<T>(payer: Address, fn: () => Promise<T>): Promise
 }
 
 /**
+ * Mira un pago SIN cobrarlo: importe, plazo, firma y saldo. `null` si vale.
+ *
+ * Es para antes de hacer por quien pregunta algo que cueste, como bajar y
+ * revisar los archivos que manda: una firma inventada no llega hasta ahí. No
+ * sustituye a `verifyAndSettle`, que lo vuelve a mirar al cobrar.
+ */
+export async function checkPayment(
+  deps: Omit<SettleDeps, 'walletClient'>,
+  payment: X402Payment,
+  price: bigint,
+): Promise<{ ok: false; status: number; error: string } | null> {
+  const no = (error: string) => ({ ok: false as const, status: 402, error });
+  if (payment.value < price) return no(`the payment (${payment.value}) is less than the price (${price})`);
+  const nowS = BigInt(Math.floor(Date.now() / 1000));
+  if (payment.deadline < nowS + BigInt(MIN_DEADLINE_MARGIN_S)) {
+    return no('the payment authorization has expired or has too little margin left');
+  }
+
+  const nonce = await permitNonce(deps.publicClient, deps.token, payment.payer);
+  const valid = await verifyTypedData({
+    address: payment.payer,
+    ...permitTypedData(deps.domain, {
+      owner: payment.payer,
+      spender: deps.payee,
+      value: payment.value,
+      nonce,
+      deadline: payment.deadline,
+    }),
+    signature: payment.signature,
+  }).catch(() => false);
+  if (!valid) {
+    return no(
+      `the signature is not a valid permit from ${payment.payer} ` +
+        `(current nonce ${nonce}; if you signed with another, ask for a new quote)`,
+    );
+  }
+
+  const balance = (await deps.publicClient.readContract({
+    address: deps.token,
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: [payment.payer],
+  })) as bigint;
+  return balance < payment.value ? no(`payer balance is not enough (${balance} < ${payment.value})`) : null;
+}
+
+/**
  * Verifica la firma y cobra on-chain. Devuelve el hash de la transacción.
  * El recurso NO debe servirse hasta que esto salga bien.
  */
@@ -405,13 +452,6 @@ export async function verifyAndSettle(
   payment: X402Payment,
   price: bigint,
 ): Promise<SettleResult> {
-  if (payment.value < price) {
-    return { ok: false, status: 402, error: `the payment (${payment.value}) is less than the price (${price})` };
-  }
-  const nowS = BigInt(Math.floor(Date.now() / 1000));
-  if (payment.deadline < nowS + BigInt(MIN_DEADLINE_MARGIN_S)) {
-    return { ok: false, status: 402, error: 'the payment authorization has expired or has too little margin left' };
-  }
   if (!deps.walletClient) {
     return { ok: false, status: 503, error: 'the agent has no wallet to execute the charge' };
   }
@@ -419,45 +459,10 @@ export async function verifyAndSettle(
   const chain = chainFor(deps.network ?? 'mainnet');
 
   return enqueueByPayer(payment.payer, async () => {
-    // El nonce se lee DENTRO de la cola: si otro pago del mismo pagador acaba
-    // de consumirse, aquí ya se ve el valor nuevo.
-    const nonce = await permitNonce(deps.publicClient, deps.token, payment.payer);
-
-    const valid = await verifyTypedData({
-      address: payment.payer,
-      ...permitTypedData(deps.domain, {
-        owner: payment.payer,
-        spender: deps.payee,
-        value: payment.value,
-        nonce,
-        deadline: payment.deadline,
-      }),
-      signature: payment.signature,
-    }).catch(() => false);
-
-    if (!valid) {
-      return {
-        ok: false as const,
-        status: 402,
-        error:
-          `the signature is not a valid permit from ${payment.payer} ` +
-          `(current nonce ${nonce}; if you signed with another, ask for a new quote)`,
-      };
-    }
-
-    const balance = (await deps.publicClient.readContract({
-      address: deps.token,
-      abi: erc20Abi,
-      functionName: 'balanceOf',
-      args: [payment.payer],
-    })) as bigint;
-    if (balance < payment.value) {
-      return {
-        ok: false as const,
-        status: 402,
-        error: `payer balance is not enough (${balance} < ${payment.value})`,
-      };
-    }
+    // Se mira DENTRO de la cola: si otro pago del mismo pagador acaba de
+    // consumirse, aquí ya se ve el nonce nuevo.
+    const malo = await checkPayment(deps, payment, price);
+    if (malo) return malo;
 
     const { v, r, s } = splitSignature(payment.signature);
     const wallet = deps.walletClient!;

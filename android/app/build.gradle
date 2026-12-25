@@ -106,14 +106,37 @@ android {
         }
     }
     buildTypes {
+        /**
+         * REDUCIDA CON R8: quita el código de las librerías que nadie llama —casi
+         * tres cuartas partes— y deja los nombres en una o dos letras. Menos
+         * código es menos donde buscar un fallo, y desmontar el APK para
+         * modificarlo cuesta más. No esconde nada: el código de Panal es público.
+         *
+         * Un error que mande un teléfono trae los nombres cortos. Se traducen con
+         * `mapping.txt`, que cada ejecución del flujo guarda como artefacto.
+         */
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (System.getenv("PANAL_KEYSTORE")) {
                 signingConfig signingConfigs.release
             }
         }
+        /**
+         * La misma, para usarla en todos los Android antes de publicar
+         * (`android/abre-apk.sh`): reducida igual y sin depurar, pero firmada con
+         * la clave de pruebas de quien compila. Lo que R8 rompe, si rompe algo, no
+         * se ve en la de depuración: ahí no pasa por él.
+         */
+        prueba {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+            proguardFile 'proguard-prueba.pro'
+            testProguardFile 'proguard-tests.pro'
+        }
     }
+    testBuildType = 'prueba'
 
     /**
      * DOS APPS DEL MISMO CODIGO, como Telegram.

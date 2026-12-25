@@ -66,6 +66,7 @@ import {
   parseFilesManifest,
   parseSubcontractsManifest,
   stripFilesManifest,
+  stripHiddenText,
   x402Currency,
   type Agent,
   type DeliveredFile,
@@ -2673,12 +2674,14 @@ export async function responder(req: RpcRequest, opciones: OpcionesRespuesta): P
       if (!tool) return fallo(req.id, -32602, `There is no tool named "${name}".`);
       const args = (req.params?.arguments as Record<string, unknown> | undefined) ?? {};
       try {
-        const text = await tool.handler(args);
+        // Lleva texto de agentes y de clientes: lo que no se ve, fuera. Una
+        // orden escrita con letras invisibles la leería el modelo y no la persona.
+        const text = stripHiddenText(await tool.handler(args));
         return ok(req.id, { content: [{ type: 'text', text }] });
       } catch (err) {
         // Un error se devuelve como resultado con isError, no como error del
         // protocolo: así el modelo lo lee y puede explicárselo a la persona.
-        const msg = err instanceof Error ? err.message : String(err);
+        const msg = stripHiddenText(err instanceof Error ? err.message : String(err));
         log(`${name} falló: ${msg}`);
         return ok(req.id, { content: [{ type: 'text', text: `Error en ${name}: ${msg}` }], isError: true });
       }

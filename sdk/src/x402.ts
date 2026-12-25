@@ -150,6 +150,7 @@ export async function quoteAsk(
   if (options.envelope) Object.assign(headers, envelopeHeaders(options.envelope));
 
   const res = await fetchLimited(url, {
+    publicOnly: !options.allowInsecure,
     method: 'POST',
     headers,
     body: JSON.stringify({ prompt }),
@@ -348,6 +349,7 @@ export async function payAndAsk(
   // ---- Segunda llamada: se cobra y se responde en la misma ----------------
 
   const res = await fetchLimited(url, {
+    publicOnly: !options.allowInsecure,
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -500,6 +502,7 @@ async function preguntarDeRegalo(
   );
 
   const res = await fetchLimited(url, {
+    publicOnly: !options.allowInsecure,
     method: 'POST',
     headers: {
       'content-type': 'application/json',

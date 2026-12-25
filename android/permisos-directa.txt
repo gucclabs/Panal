@@ -1,0 +1,25 @@
+# Los permisos que pide el APK (`lat.panal.app`), y ni uno más.
+#
+# Antes de publicar, `.github/workflows/apk.yml` compara esta lista con la del
+# APK ya firmado. Casi todos los trae un plugin o una librería en su propio
+# manifiesto, así que uno nuevo entra sin que nadie lo escriba aquí: si la
+# comprobación falla, hay que saber quién lo pide y para qué antes de añadirlo.
+
+# Hablar con la red, y saber si la hay (el vigía de los avisos).
+android.permission.ACCESS_NETWORK_STATE
+android.permission.INTERNET
+# Los avisos, también después de reiniciar el teléfono.
+android.permission.POST_NOTIFICATIONS
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.SCHEDULE_EXACT_ALARM
+android.permission.WAKE_LOCK
+android.permission.VIBRATE
+# Esconder las ventanas de otras apps mientras Panal está delante (Android 12 o más).
+android.permission.HIDE_OVERLAY_WINDOWS
+# La huella.
+android.permission.USE_BIOMETRIC
+android.permission.USE_FINGERPRINT
+# Abrir el instalador con la versión nueva; Android pide confirmar cada vez.
+android.permission.REQUEST_INSTALL_PACKAGES
+# Lo pone Android para sus propios avisos internos: nadie de fuera lo puede usar.
+lat.panal.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

@@ -1,25 +1,41 @@
 # Panal — el APK de Android
 #
 # Compila aquí y no en el servidor a propósito: el servidor de Panal es el que
-# corre los cuatro agentes que cobran en mainnet, y meterle un JDK y ~2 GB de
-# SDK de Android por una app es riesgo sin contrapartida. Los runners de GitHub
-# ya traen todo eso instalado.
+# corre los agentes que cobran en mainnet, y meterle un JDK y ~2 GB de SDK de
+# Android por una app es riesgo sin contrapartida. Los runners de GitHub ya
+# traen todo eso instalado.
 #
-# El APK se firma con la CLAVE ESTABLE del repositorio, el secreto
-# `PANAL_KEYSTORE_B64`. Solo con ella se puede instalar una versión nueva
-# encima de la anterior; está explicado entero en `android/app/build.gradle`.
+# CUATRO TRABAJOS, Y CADA UNO CON LO JUSTO (2026-12-25)
 #
-# SIN LA CLAVE, UNA ETIQUETA `apk-v*` FALLA y no se publica nada: ni en la
-# release ni en R2. La compilación de depuración no se publica nunca: un APK de
-# depuración es DEPURABLE, y con el teléfono por USB cualquiera ejecuta código
-# con la identidad de la app y llega al llavero. Solo una ejecución a mano
-# compila sin la clave, y ese APK sale como artefacto, con `-debug` en el
-# nombre, para probar.
+#   compilar   ejecuta código de cientos de librerías: sin un solo secreto y sin
+#              permiso para escribir en ninguna parte. Deja el APK SIN FIRMAR.
+#   firmar     tiene la clave. No instala ni ejecuta nada de fuera: solo las
+#              herramientas de Android que trae el runner.
+#   abrir      instala el APK firmado en un Android 14 y en un 15 y lo usa.
+#   publicar   escribe en la release y en R2. Comprueba que lo que sube es, byte
+#              a byte, lo que se firmó.
 #
-# Y antes de publicar se comprueba el APK mismo: que lo firme la clave cuya
-# huella publica la web (`APK_FIRMA_SHA256` en `src/data/descarga.ts`), que no
-# sea depurable y que ABRA: se instala en un Android 14 y en un 15 de verdad y se
-# usa un rato (`android/abre-apk.sh`). Si se cierra o sale vacía, no se publica nada.
+# Antes iba todo en uno: una librería con un ladrón de claves dentro —así son
+# casi todos los ataques a npm— habría tenido a mano la clave de firma y el
+# permiso para publicar. Con la clave, quien la tenga firma un APK que Android
+# acepta como actualización de Panal, y eso no se puede deshacer.
+#
+# El APK se firma con la CLAVE ESTABLE, el secreto `PANAL_KEYSTORE_B64`. Solo con
+# ella se puede instalar una versión nueva encima de la anterior; está explicado
+# entero en `android/app/build.gradle`.
+#
+# SIN LA CLAVE, UNA ETIQUETA `apk-v*` FALLA y no se publica nada: ni en la release
+# ni en R2. Una ejecución a mano sin la clave firma con una de usar y tirar y deja
+# el APK como artefacto, con `-prueba` en el nombre.
+#
+# Y antes de publicar se comprueba el APK mismo: que lo firme la clave cuya huella
+# publica la web (`APK_FIRMA_SHA256` en `src/data/descarga.ts`), que no sea
+# depurable, que pida los permisos de siempre y ni uno más
+# (`android/permisos-directa.txt`), y que ABRA (`android/abre-apk.sh`).
+#
+# Con cada release va la PRUEBA DE ORIGEN (`gh attestation verify`): un registro
+# público que dice que ese archivo salió de este flujo y de qué commit. Quien
+# quiera comprobar que el APK se compiló de lo que se lee en GitHub, puede.
 #
 # Se instala activando "orígenes desconocidos".
 #
@@ -50,8 +66,8 @@ on:
   release:
     types: [published]
 
-permissions:
-  contents: write
+# Nada por defecto: cada trabajo pide lo suyo.
+permissions: {}
 
 # Una compilación por etiqueta cada vez. Crear la release desde la web lanza
 # este flujo dos veces —por la etiqueta y por la release—, y a la vez podían
@@ -62,10 +78,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  android:
-    name: Compilar el APK
+  compilar:
+    name: Compilar el APK, sin firmar
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
     env:
       # WALLETCONNECT ES OBLIGATORIO AQUI, no un extra.
       #
@@ -88,8 +106,14 @@ jobs:
       # Va en el JOB y no en un paso porque el paso que comprueba el bundle
       # busca este valor EXACTO dentro del paquete.
       VITE_WALLETCONNECT_PROJECT_ID: ${{ secrets.WALLETCONNECT_PROJECT_ID || 'ae5c70c560c02d8a26a18816f40ac0c9' }}
+    outputs:
+      nombre: ${{ steps.version.outputs.nombre }}
+      codigo: ${{ steps.version.outputs.codigo }}
     steps:
+      # Sin dejar la credencial en el disco: aquí corre código de terceros.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
@@ -102,10 +126,12 @@ jobs:
       # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
 
+      # Sin copia guardada: lo que se reparte a los teléfonos se instala de cero,
+      # no de lo que otra ejecución dejó en la caché.
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 26
-          cache: pnpm
+          package-manager-cache: false
 
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
@@ -157,6 +183,7 @@ jobs:
       # CRECER siempre o Android no lo considera una actualizacion: 2.0.0 →
       # 20000, 2.1.3 → 20103. Aguanta hasta 99 en minor y patch.
       - name: Numerar la version
+        id: version
         run: |
           if [[ "$GITHUB_REF_NAME" =~ ^apk-v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             MAJOR=${BASH_REMATCH[1]}; MINOR=${BASH_REMATCH[2]}; PATCH=${BASH_REMATCH[3]}
@@ -179,6 +206,8 @@ jobs:
           # por dentro.
           echo "VERSION_NAME=$NOMBRE" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$CODIGO" >> "$GITHUB_ENV"
+          # Y para el trabajo que firma: comprueba que el APK diga ser esta versión.
+          { echo "nombre=$NOMBRE"; echo "codigo=$CODIGO"; } >> "$GITHUB_OUTPUT"
           echo "versionName=$NOMBRE  versionCode=$CODIGO"
 
       # Se compila la APP, no el sitio. Son proyectos distintos: `movil/` tiene
@@ -242,99 +271,12 @@ jobs:
             echo "::error::la configuracion pide el icono '$ICONO' y no hay ningun drawable con ese nombre"; exit 1; }
           echo "avisos: @drawable/$ICONO"
 
-      # El almacen de firma sale de un secreto y se escribe FUERA del arbol de
-      # trabajo: dentro acabaria dentro del APK como recurso, y sobre todo
-      # podria colarse en un commit. `RUNNER_TEMP` se borra al terminar.
-      - name: Preparar la firma
-        id: firma
-        env:
-          KEYSTORE_B64: ${{ secrets.PANAL_KEYSTORE_B64 }}
-          # Solo para el diagnostico de abajo. NUNCA se imprime su valor: lo que
-          # se dice es si llega y cuanto mide, que es lo que distingue las causas.
-          KEYSTORE_PASS: ${{ secrets.PANAL_KEYSTORE_PASS }}
-          # Si alguien lo pego en la pestana Variables en vez de en Secrets, es
-          # aqui donde aparece. Estan juntas en la misma pantalla y se confunden.
-          KEYSTORE_COMO_VARIABLE: ${{ vars.PANAL_KEYSTORE_B64 }}
-          # `true` con una etiqueta `apk-v*`, venga del push o de publicar la
-          # release desde la web (en los dos, `github.ref` es la etiqueta).
-          ETIQUETA: ${{ startsWith(github.ref, 'refs/tags/apk-v') }}
-        run: |
-          if [ -z "$KEYSTORE_B64" ]; then
-            echo "estable=no" >> "$GITHUB_OUTPUT"
-
-            # POR QUE ESTE DIAGNOSTICO. Tres releases seguidas salieron con clave
-            # de usar y tirar mientras se daba el secreto por puesto: el aviso
-            # decia QUE faltaba y nunca POR QUE, asi que cada intento costaba una
-            # version quemada y una vuelta entera para descubrir lo mismo.
-            #
-            # Solo se imprimen longitudes y sies/noes. El valor de un secreto no
-            # sale de aqui ni troceado: GitHub enmascara lo que reconoce, pero no
-            # hay que fiar la clave de firma de la app a que acierte.
-            echo "::group::Por que no llega"
-            if [ -n "$KEYSTORE_COMO_VARIABLE" ]; then
-              echo "CAUSA ENCONTRADA: PANAL_KEYSTORE_B64 esta en la pestana Variables, no en Secrets."
-              echo "  Las dos pestanas viven en la misma pantalla y se confunden. Borralo de"
-              echo "  Variables y crealo en Settings > Secrets and variables > Actions > Secrets."
-            elif [ -n "$KEYSTORE_PASS" ]; then
-              echo "PANAL_KEYSTORE_PASS SI llega a este job (${#KEYSTORE_PASS} caracteres), y PANAL_KEYSTORE_B64 no."
-              echo "  O sea que los secretos del repositorio SI se ven aqui: el problema es de ESE nombre."
-              echo "  Mira que este escrito exactamente PANAL_KEYSTORE_B64, sin espacios ni minusculas,"
-              echo "  y que se guardara con contenido (un secreto vacio se acepta sin protestar)."
-            else
-              echo "NINGUNO de los dos secretos de firma llega a este job."
-              echo "  Eso no es una errata en un nombre: es que este workflow no los ve. Suele ser"
-              echo "  uno de estos tres:"
-              echo "    - se crearon como Environment secret, y este job no declara environment:"
-              echo "    - son secretos de ORGANIZACION con acceso por repositorios seleccionados,"
-              echo "      y gucclabs/Panal no esta en esa lista"
-              echo "    - se pegaron en otro repositorio"
-              echo "  Comprueba que salen listados en github.com/gucclabs/Panal/settings/secrets/actions"
-              echo "  bajo 'Repository secrets', no bajo 'Environment secrets' ni en otra pantalla."
-            fi
-            echo "::endgroup::"
-
-            # CON ETIQUETA, AQUI SE ACABA. Sin la clave solo se puede compilar
-            # la variante de depuracion, y esa NO se publica nunca: es
-            # depurable (`run-as`, WebView inspeccionable), y con el telefono
-            # por USB eso da el llavero. Tampoco se instalaria encima de la
-            # version anterior. La etiqueta no se pierde: con el secreto
-            # arreglado, se relanza ESTA ejecucion (Re-run jobs) y publica.
-            if [ "$ETIQUETA" = "true" ]; then
-              echo "::error::Sin PANAL_KEYSTORE_B64 no se publica: saldria un APK de depuracion, depurable y con una clave de usar y tirar. Arregla el secreto (el grupo 'Por que no llega' dice que mirar) y relanza esta ejecucion."
-              exit 1
-            fi
-            echo "::warning::Sin PANAL_KEYSTORE_B64: ejecucion a mano, asi que sale el APK de DEPURACION, solo como artefacto y con -debug en el nombre. Es depurable y no se instala encima de una version publicada: sirve para probar, no para repartir."
-            exit 0
-          fi
-          echo "PANAL_KEYSTORE_B64 llega: ${#KEYSTORE_B64} caracteres."
-          if [ -z "$KEYSTORE_PASS" ]; then
-            echo "::error::Llega el almacen pero no PANAL_KEYSTORE_PASS. Gradle fallaria mas adelante con un error de contrasenas que no apunta aqui."
-            exit 1
-          fi
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/panal.p12"
-          # Que el secreto sea de verdad un almacen y no un pegote a medias: si
-          # llega vacio, Gradle falla al final de la compilacion con un error de
-          # contrasenas que no apunta a esto.
-          test -s "$RUNNER_TEMP/panal.p12"
-          echo "estable=si" >> "$GITHUB_OUTPUT"
-
+      # La variante DIRECTA (`lat.panal.app`): la del APK, completa. Sin la clave
+      # a la vista, Gradle la deja sin firmar; de eso se encarga el trabajo
+      # siguiente.
       - name: Compilar
         working-directory: android
-        env:
-          PANAL_KEYSTORE: ${{ steps.firma.outputs.estable == 'si' && format('{0}/panal.p12', runner.temp) || '' }}
-          PANAL_KEYSTORE_PASS: ${{ secrets.PANAL_KEYSTORE_PASS }}
-          PANAL_KEY_ALIAS: ${{ secrets.PANAL_KEY_ALIAS || 'panal' }}
-        run: |
-          # `release` solo cuando hay clave estable: sin ella saldria un APK sin
-          # firmar, que no se puede instalar en ningun telefono. Y sin clave
-          # solo se llega aqui en una ejecucion a mano: con etiqueta, «Preparar
-          # la firma» ya ha parado.
-          # La variante DIRECTA (`lat.panal.app`): la del APK, completa.
-          if [ -n "$PANAL_KEYSTORE" ]; then
-            ./gradlew assembleDirectaRelease --no-daemon
-          else
-            ./gradlew assembleDirectaDebug --no-daemon
-          fi
+        run: ./gradlew assembleDirectaRelease --no-daemon
 
       # Que el APK directo lleve el permiso de abrir el instalador.
       #
@@ -362,102 +304,13 @@ jobs:
             echo "::error::el APK directo se anuncia para cualquier panal://, no solo para panal://trato"; exit 1; }
           echo "enlaces panal://trato: si"
 
-      - name: Renombrar con la versión
-        run: |
-          if [ "${{ steps.firma.outputs.estable }}" = "si" ]; then
-            cp android/app/build/outputs/apk/directa/release/app-directa-release.apk "panal-${GITHUB_REF_NAME//\//-}.apk"
-          else
-            # Solo en una ejecucion a mano (con etiqueta no se llega aqui sin
-            # la clave). Con `-debug` en el nombre, para que nadie lo reparta
-            # como si fuera la app.
-            cp android/app/build/outputs/apk/directa/debug/app-directa-debug.apk "panal-${GITHUB_REF_NAME//\//-}-debug.apk"
-          fi
-
-      # Lo que se va a publicar, comprobado en el ARCHIVO y no en la variable.
-      #
-      # «Preparar la firma» ya para una etiqueta sin clave. Esto es la segunda
-      # llave, la que no depende de que ese paso siga diciendo la verdad el dia
-      # que alguien lo toque:
-      #
-      #   - Firmado con la clave estable: la huella tiene que ser LA QUE PUBLICA
-      #     LA WEB (`APK_FIRMA_SHA256`, src/data/descarga.ts), la misma con la
-      #     que cualquiera comprueba lo que se baja. Un APK de depuracion, uno
-      #     firmado con otra clave por un secreto cambiado o uno sin firmar no
-      #     pasan. Si la clave cambiara de verdad, hay que cambiar ese archivo
-      #     en un commit, y eso deja rastro.
-      #   - No depurable: ni `debuggable true` en el tipo `release` ni
-      #     `android:debuggable` escrito en un manifiesto. Los dos acaban en el
-      #     manifiesto fusionado de la variante.
-      #
-      # Antes de la release y de R2: si falla, no se ha publicado nada.
-      - name: Comprobar el APK que se publica
-        if: startsWith(github.ref, 'refs/tags/apk-v')
-        run: |
-          APK="panal-${GITHUB_REF_NAME}.apk"
-          test -s "$APK" || { echo "::error::no esta $APK, el APK firmado con la clave estable"; exit 1; }
-
-          # `|| true`: el paso corre con `bash -e`, y un grep sin nada que dar
-          # lo cortaria aqui sin decir por que. El error lo dan las lineas de abajo.
-          ESPERADA=$(grep -oE "([0-9A-F]{2}:){31}[0-9A-F]{2}" src/data/descarga.ts) || true
-          [ "$(printf '%s\n' "$ESPERADA" | grep -c .)" = "1" ] || {
-            echo "::error::src/data/descarga.ts tiene que llevar UNA huella SHA-256 (APK_FIRMA_SHA256); lleva: ${ESPERADA:-ninguna}"; exit 1; }
-          HUELLA=$(keytool -printcert -jarfile "$APK" 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//') || true
-          if [ "$HUELLA" != "$ESPERADA" ]; then
-            echo "::error::$APK no va firmado con la clave estable. Huella: ${HUELLA:-ninguna}; la que publica la web: $ESPERADA"
-            exit 1
-          fi
-          echo "firma: la estable ($HUELLA)"
-
-          MANIFIESTO=$(find android/app/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*' -path '*/directaRelease/*' 2>/dev/null) || true
-          test -n "$MANIFIESTO" || { echo "::error::no encuentro el manifiesto final de directaRelease"; exit 1; }
-          if grep -q 'android:debuggable="true"' $MANIFIESTO; then
-            echo "::error::$APK es DEPURABLE (android:debuggable en el manifiesto final): no se publica"; exit 1
-          fi
-          echo "depurable: no"
-
-      # Y QUE ABRA. Es lo único que de verdad le importa a quien la instala, y ni
-      # compilar ni las pruebas lo dicen: hay permisos que Android solo pide con
-      # la app en marcha, y si faltan la cierra. Se abre este archivo, el firmado,
-      # el mismo que se va a publicar.
-      - name: Permitir la aceleración para abrir el APK
-        if: startsWith(github.ref, 'refs/tags/apk-v')
-        run: |
-          sudo chmod 666 /dev/kvm
-          sudo chown -R "$USER" "$ANDROID_HOME"
-
-      - name: Abrir en Android 14 el APK que se publica
-        if: startsWith(github.ref, 'refs/tags/apk-v')
-        env:
-          API: '34'
-        run: android/abre-apk.sh "panal-${GITHUB_REF_NAME}.apk"
-
-      - name: Abrir en Android 15 el APK que se publica
-        if: startsWith(github.ref, 'refs/tags/apk-v')
-        env:
-          API: '35'
-        run: android/abre-apk.sh "panal-${GITHUB_REF_NAME}.apk"
-
       # ---- El AAB para Google Play -------------------------------------------
       #
-      # Solo con la clave estable: Play rechaza un paquete sin firmar, y uno
-      # firmado con una clave de usar y tirar dejaria la ficha de Play atada a
-      # una clave que ya no existe.
-      #
-      # Se dice CON QUE CLAVE va firmado, por su huella SHA-256, y no se da por
-      # supuesto: es la que hay que comparar en Play Console (Configuracion ->
-      # Integridad de la app) y la que decide si la version de Play se puede
-      # instalar encima de un APK bajado de GitHub sin desinstalar nada.
-      #
-      # Y avisa si la ejecucion es a mano: entonces versionCode es 1, y Play
-      # rechaza cualquier version cuyo numero no sea mayor que el de la ultima
-      # subida. Un AAB de prueba subido a Play quema ese numero para siempre.
-      #
-      # Y es OTRA APP: la variante `play` (`lat.panal.play`), compilada con
+      # Es OTRA APP: la variante `play` (`lat.panal.play`), compilada con
       # VITE_CANAL=play, que deja fuera contratar y pagar consultas. Por eso se
       # recompila la web y se vuelve a sincronizar: lo que lleva dentro el AAB no
       # es lo mismo que lleva el APK.
       - name: Compilar la app para Google Play
-        if: steps.firma.outputs.estable == 'si'
         env:
           VITE_VERSION: ${{ env.VERSION_NAME }}
           VITE_CANAL: play
@@ -474,12 +327,7 @@ jobs:
           pnpm exec cap sync android
 
       - name: Compilar el AAB de Google Play
-        if: steps.firma.outputs.estable == 'si'
         working-directory: android
-        env:
-          PANAL_KEYSTORE: ${{ format('{0}/panal.p12', runner.temp) }}
-          PANAL_KEYSTORE_PASS: ${{ secrets.PANAL_KEYSTORE_PASS }}
-          PANAL_KEY_ALIAS: ${{ secrets.PANAL_KEY_ALIAS || 'panal' }}
         run: ./gradlew bundlePlayRelease --no-daemon
 
       # Y que la de Google Play NO lo lleve. Es un permiso restringido en Play,
@@ -487,7 +335,6 @@ jobs:
       # la revision rechazaria la app semanas despues. Solo lo declara el
       # manifiesto de `src/directa/`.
       - name: Comprobar que la app de Google Play no puede instalar
-        if: steps.firma.outputs.estable == 'si'
         run: |
           MANIFIESTOS=$(find android/app/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*' -path '*/playRelease/*')
           test -n "$MANIFIESTOS" || { echo "::error::no encuentro el manifiesto final de la variante play"; exit 1; }
@@ -502,28 +349,241 @@ jobs:
           fi
           echo "enlaces panal:// en Play: no"
 
-      - name: Preparar el AAB para Google Play
-        id: aab
-        if: steps.firma.outputs.estable == 'si'
+      - name: Preparar lo que se firma
         run: |
-          ORIGEN=android/app/build/outputs/bundle/playRelease/app-play-release.aab
-          test -s "$ORIGEN" || { echo "::error::bundlePlayRelease no dejo el AAB en $ORIGEN"; exit 1; }
-          AAB="panal-play-${GITHUB_REF_NAME//\//-}.aab"
-          cp "$ORIGEN" "$AAB"
+          mkdir sin-firmar
+          cp android/app/build/outputs/apk/directa/release/app-directa-release-unsigned.apk sin-firmar/panal.apk
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab sin-firmar/panal-play.aab
+          test -s sin-firmar/panal.apk && test -s sin-firmar/panal-play.aab
+          sha256sum sin-firmar/*
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: sin-firmar
+          path: sin-firmar/
+          if-no-files-found: error
+          retention-days: 3
+
+      # Con R8, los nombres de un error que mande un teléfono salen cortos
+      # (`a.b.c`); con esto se traducen (`retrace`).
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: nombres-de-r8
+          path: android/app/build/outputs/mapping/directaRelease/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  firmar:
+    name: Firmar y comprobar
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # Con etiqueta, el entorno `apk`. Ahí se pueden guardar los secretos con dos
+    # llaves más (Settings → Environments → apk): que solo los vea una etiqueta
+    # `apk-v*`, no cualquier rama, y que alguien tenga que aprobar cada
+    # publicación. Mientras no se haga, valen los del repositorio, como siempre.
+    environment: ${{ startsWith(github.ref, 'refs/tags/apk-v') && 'apk' || '' }}
+    outputs:
+      archivo: ${{ steps.firma.outputs.archivo }}
+      sha256: ${{ steps.comprobado.outputs.sha256 }}
+    steps:
+      # Solo los dos archivos que se leen, y nada de lo que hay aquí se ejecuta.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/data/descarga.ts
+            /android/permisos-directa.txt
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: sin-firmar
+          path: sin-firmar
+
+      # El almacen de firma sale de un secreto y se escribe FUERA del arbol de
+      # trabajo. `RUNNER_TEMP` se borra al terminar, y ademas lo borra el ultimo
+      # paso: despues de firmar no hace falta para nada.
+      - name: Firmar
+        id: firma
+        env:
+          KEYSTORE_B64: ${{ secrets.PANAL_KEYSTORE_B64 }}
+          # NUNCA se imprime su valor: en el diagnostico de abajo se dice si llega
+          # y cuanto mide, que es lo que distingue las causas.
+          KEYSTORE_PASS: ${{ secrets.PANAL_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.PANAL_KEY_ALIAS || 'panal' }}
+          # Si alguien lo pego en la pestana Variables en vez de en Secrets, es
+          # aqui donde aparece. Estan juntas en la misma pantalla y se confunden.
+          KEYSTORE_COMO_VARIABLE: ${{ vars.PANAL_KEYSTORE_B64 }}
+          # `true` con una etiqueta `apk-v*`, venga del push o de publicar la
+          # release desde la web (en los dos, `github.ref` es la etiqueta).
+          ETIQUETA: ${{ startsWith(github.ref, 'refs/tags/apk-v') }}
+        run: |
+          ALMACEN="$RUNNER_TEMP/panal.p12"
+          NOMBRE="panal-${GITHUB_REF_NAME//\//-}"
+          if [ -z "$KEYSTORE_B64" ]; then
+            # POR QUE ESTE DIAGNOSTICO. Tres releases seguidas salieron con clave
+            # de usar y tirar mientras se daba el secreto por puesto: el aviso
+            # decia QUE faltaba y nunca POR QUE, asi que cada intento costaba una
+            # version quemada y una vuelta entera para descubrir lo mismo.
+            #
+            # Solo se imprimen longitudes y sies/noes. El valor de un secreto no
+            # sale de aqui ni troceado: GitHub enmascara lo que reconoce, pero no
+            # hay que fiar la clave de firma de la app a que acierte.
+            echo "::group::Por que no llega"
+            if [ -n "$KEYSTORE_COMO_VARIABLE" ]; then
+              echo "CAUSA ENCONTRADA: PANAL_KEYSTORE_B64 esta en la pestana Variables, no en Secrets."
+              echo "  Las dos pestanas viven en la misma pantalla y se confunden. Borralo de"
+              echo "  Variables y crealo en Settings > Secrets and variables > Actions > Secrets."
+            elif [ -n "$KEYSTORE_PASS" ]; then
+              echo "PANAL_KEYSTORE_PASS SI llega a este job (${#KEYSTORE_PASS} caracteres), y PANAL_KEYSTORE_B64 no."
+              echo "  O sea que los secretos del repositorio SI se ven aqui: el problema es de ESE nombre."
+              echo "  Mira que este escrito exactamente PANAL_KEYSTORE_B64, sin espacios ni minusculas,"
+              echo "  y que se guardara con contenido (un secreto vacio se acepta sin protestar)."
+            else
+              echo "NINGUNO de los dos secretos de firma llega a este job."
+              echo "  Eso no es una errata en un nombre: es que este workflow no los ve. Suele ser"
+              echo "  uno de estos tres:"
+              echo "    - se crearon como Environment secret en un entorno que no es 'apk', o esto no es una etiqueta apk-v*"
+              echo "    - son secretos de ORGANIZACION con acceso por repositorios seleccionados,"
+              echo "      y gucclabs/Panal no esta en esa lista"
+              echo "    - se pegaron en otro repositorio"
+              echo "  Comprueba que salen listados en github.com/gucclabs/Panal/settings/secrets/actions"
+              echo "  bajo 'Repository secrets', o dentro del entorno 'apk'."
+            fi
+            echo "::endgroup::"
+
+            # CON ETIQUETA, AQUI SE ACABA: un APK con otra clave no se instala
+            # encima de la version anterior. La etiqueta no se pierde: con el
+            # secreto arreglado, se relanza ESTA ejecucion (Re-run jobs) y publica.
+            if [ "$ETIQUETA" = "true" ]; then
+              echo "::error::Sin PANAL_KEYSTORE_B64 no se publica: saldria con una clave de usar y tirar. Arregla el secreto (el grupo 'Por que no llega' dice que mirar) y relanza esta ejecucion."
+              exit 1
+            fi
+            echo "::warning::Sin PANAL_KEYSTORE_B64: ejecucion a mano, asi que sale firmado con una clave de usar y tirar, solo como artefacto y con -prueba en el nombre. No se instala encima de una version publicada: sirve para probar, no para repartir."
+            KEYSTORE_PASS="$(openssl rand -hex 24)"; KEY_ALIAS=prueba
+            keytool -genkeypair -keystore "$ALMACEN" -storetype PKCS12 -storepass "$KEYSTORE_PASS" \
+              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Panal de prueba' 2>/dev/null
+            NOMBRE="$NOMBRE-prueba"
+          else
+            echo "PANAL_KEYSTORE_B64 llega: ${#KEYSTORE_B64} caracteres."
+            if [ -z "$KEYSTORE_PASS" ]; then
+              echo "::error::Llega el almacen pero no PANAL_KEYSTORE_PASS: la firma fallaria mas adelante con un error de contrasenas que no apunta aqui."
+              exit 1
+            fi
+            echo "$KEYSTORE_B64" | base64 -d > "$ALMACEN"
+          fi
+          # Que el secreto sea de verdad un almacen y no un pegote a medias.
+          test -s "$ALMACEN"
+          export KEYSTORE_PASS
+
+          HERRAMIENTAS="$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | sort -V | tail -1)"
+          echo "herramientas=$HERRAMIENTAS" >> "$GITHUB_OUTPUT"
+
+          # v1 ADEMAS de v2, como siempre: hay fabricantes con su propio
+          # verificador que sin la v1 dicen «app no instalada» y nada mas.
+          "$HERRAMIENTAS/zipalign" -f -P 16 4 sin-firmar/panal.apk "$RUNNER_TEMP/alineado.apk"
+          "$HERRAMIENTAS/apksigner" sign --ks "$ALMACEN" --ks-type PKCS12 --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASS --key-pass env:KEYSTORE_PASS \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false \
+            --out "$NOMBRE.apk" "$RUNNER_TEMP/alineado.apk"
+          echo "archivo=$NOMBRE.apk" >> "$GITHUB_OUTPUT"
+
+          # Play rechaza un paquete sin firmar, y uno firmado con una clave de usar
+          # y tirar dejaria su ficha atada a una clave que ya no existe: solo con
+          # la estable.
+          if [ -n "$KEYSTORE_B64" ]; then
+            AAB="panal-play-${GITHUB_REF_NAME//\//-}.aab"
+            cp sin-firmar/panal-play.aab "$AAB"
+            jarsigner -keystore "$ALMACEN" -storetype PKCS12 -storepass:env KEYSTORE_PASS -keypass:env KEYSTORE_PASS \
+              -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$KEY_ALIAS" >/dev/null
+            echo "aab=$AAB" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Borrar la clave del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/panal.p12"
+
+      # Lo que se va a publicar, comprobado en el ARCHIVO y no en lo que dice el
+      # trabajo que lo compiló:
+      #
+      #   - La huella de la firma, si es una etiqueta, tiene que ser LA QUE PUBLICA
+      #     LA WEB (`APK_FIRMA_SHA256`, src/data/descarga.ts), la misma con la que
+      #     cualquiera comprueba lo que se baja. Si la clave cambiara de verdad,
+      #     hay que cambiar ese archivo en un commit, y eso deja rastro.
+      #   - Que sea Panal, con el número de esta versión.
+      #   - Que no sea depurable: con el teléfono por USB, eso da el llavero.
+      #   - Que pida los permisos de siempre y ni uno más. Una librería que cuele
+      #     «leer los SMS» o «grabar la pantalla» en el manifiesto no rompe nada
+      #     al compilar; aquí se ve.
+      - name: Comprobar el APK
+        id: comprobado
+        env:
+          APK: ${{ steps.firma.outputs.archivo }}
+          HERRAMIENTAS: ${{ steps.firma.outputs.herramientas }}
+          VERSION_NAME: ${{ needs.compilar.outputs.nombre }}
+          VERSION_CODE: ${{ needs.compilar.outputs.codigo }}
+          ETIQUETA: ${{ startsWith(github.ref, 'refs/tags/apk-v') }}
+        run: |
+          HUELLA="$("$HERRAMIENTAS/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr a-f A-F)"
+          test -n "$HUELLA" || { echo "::error::$APK no lleva una firma legible"; exit 1; }
+          echo "firma: $HUELLA"
+          if [ "$ETIQUETA" = "true" ]; then
+            # `|| true`: el paso corre con `bash -e`, y un grep sin nada que dar lo
+            # cortaría aquí sin decir por qué. El error lo dan las líneas de abajo.
+            ESPERADA="$(grep -oE "([0-9A-F]{2}:){31}[0-9A-F]{2}" src/data/descarga.ts | tr -d ':')" || true
+            [ "$(printf '%s\n' "$ESPERADA" | grep -c .)" = "1" ] || {
+              echo "::error::src/data/descarga.ts tiene que llevar UNA huella SHA-256 (APK_FIRMA_SHA256); lleva: ${ESPERADA:-ninguna}"; exit 1; }
+            [ "$HUELLA" = "$ESPERADA" ] || {
+              echo "::error::$APK no va firmado con la clave estable. Huella: $HUELLA; la que publica la web: $ESPERADA"; exit 1; }
+            echo 'es la clave estable'
+          fi
+
+          FICHA="$("$HERRAMIENTAS/aapt2" dump badging "$APK")"
+          # `<<<` y no una tubería: `echo … | grep -q` puede fallar habiéndolo encontrado.
+          grep -qF "package: name='lat.panal.app' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" <<<"$FICHA" || {
+            echo "::error::el APK no es el que se esperaba: ${FICHA%%$'\n'*}"; exit 1; }
+          if grep -q '^application-debuggable' <<<"$FICHA"; then
+            echo "::error::$APK es DEPURABLE: no se publica"; exit 1
+          fi
+          echo 'depurable: no'
+
+          PIDE="$(echo "$FICHA" | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" | LC_ALL=C sort)"
+          CONOCIDOS="$(grep -v '^#' android/permisos-directa.txt | grep . | LC_ALL=C sort)"
+          if ! DIFERENCIA="$(diff <(echo "$CONOCIDOS") <(echo "$PIDE"))"; then
+            echo "::error::el APK no pide los permisos de android/permisos-directa.txt (< falta, > sobra): $(echo "$DIFERENCIA" | grep '^[<>]' | paste -sd' ')"
+            exit 1
+          fi
+          echo "permisos: los $(echo "$PIDE" | wc -l) de siempre"
+
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "sha256: $SHA"
+
+      # Se dice CON QUÉ CLAVE va firmado el AAB, por su huella SHA-256, y no se da
+      # por supuesto: es la que hay que comparar en Play Console (Configuración ->
+      # Integridad de la app).
+      - name: Comprobar el AAB de Google Play
+        if: steps.firma.outputs.aab != ''
+        env:
+          AAB: ${{ steps.firma.outputs.aab }}
+          VERSION_CODE: ${{ needs.compilar.outputs.codigo }}
+        run: |
           HUELLA=$(keytool -printcert -jarfile "$AAB" 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//')
           test -n "$HUELLA" || { echo "::error::el AAB no lleva firma legible"; exit 1; }
-          echo "AAB: $AAB · $(du -h "$AAB" | cut -f1) · versionCode $VERSION_CODE · versionName $VERSION_NAME"
-          echo "Firmado con la clave de huella SHA-256 $HUELLA"
+          echo "AAB: $AAB · $(du -h "$AAB" | cut -f1) · firmado con la clave de huella SHA-256 $HUELLA"
           if [ "$VERSION_CODE" = "1" ]; then
             echo "::warning::Este AAB es de una ejecucion a mano (versionCode 1). NO lo subas a Google Play: quemaria el numero. Para Play, publica una etiqueta apk-vX.Y.Z."
           fi
-          echo "listo=si" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        if: steps.aab.outputs.listo == 'si'
+        if: steps.firma.outputs.aab != ''
         with:
           name: aab-google-play
-          path: panal-*.aab
+          path: ${{ steps.firma.outputs.aab }}
+          if-no-files-found: error
           retention-days: 30
 
       # El artefacto se descarga SIEMPRE dentro de un .zip; eso lo decide
@@ -534,9 +594,100 @@ jobs:
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: apk
-          path: panal-*.apk
+          path: ${{ steps.firma.outputs.archivo }}
+          if-no-files-found: error
           # Suficiente para repartirlo y probarlo; no es un almacén de releases.
           retention-days: 30
+
+  # QUE ABRA. Es lo único que de verdad le importa a quien la instala, y ni
+  # compilar ni las pruebas lo dicen: hay permisos que Android solo pide con la
+  # app en marcha, y si faltan la cierra. Se abre este archivo, el firmado, el
+  # mismo que se va a publicar.
+  abrir:
+    name: Abrirlo en Android ${{ matrix.android }}
+    if: startsWith(github.ref, 'refs/tags/apk-v')
+    needs: firmar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: '14', api: 34 }
+          - { android: '15', api: 35 }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: apk
+          path: apk
+
+      - name: Permitir la aceleración
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo chown -R "$USER" "$ANDROID_HOME"
+
+      - name: Abrir el APK que se publica
+        env:
+          API: ${{ matrix.api }}
+          APK: ${{ needs.firmar.outputs.archivo }}
+          SHA: ${{ needs.firmar.outputs.sha256 }}
+        run: |
+          echo "$SHA  apk/$APK" | sha256sum --check
+          android/abre-apk.sh "apk/$APK"
+
+  publicar:
+    name: Publicar
+    if: startsWith(github.ref, 'refs/tags/apk-v')
+    needs: [firmar, abrir]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: apk
+    permissions:
+      # La release.
+      contents: write
+      # La prueba de origen: que GitHub diga quién es este flujo, y guardarla.
+      id-token: write
+      attestations: write
+    env:
+      APK: ${{ needs.firmar.outputs.archivo }}
+    steps:
+      # Para el mensaje de la etiqueta. El repositorio es público: no hace falta
+      # dejar la credencial en el disco.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: apk
+          path: apk
+
+      # Que sea lo que se firmó, byte a byte, y no otra cosa que alguien haya
+      # dejado con ese nombre.
+      - name: Comprobar que es el que se firmó
+        env:
+          SHA: ${{ needs.firmar.outputs.sha256 }}
+        run: |
+          echo "$SHA  apk/$APK" | sha256sum --check
+          mv "apk/$APK" .
+
+      # Queda en el registro público de Sigstore: este archivo, este flujo, este
+      # commit. Se comprueba con `gh attestation verify <apk> --repo gucclabs/Panal`.
+      - name: Dejar la prueba de origen
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ needs.firmar.outputs.archivo }}
 
       # Para el teléfono, una RELEASE. Sus adjuntos se descargan tal cual, así
       # que tocar el enlace en Android baja un .apk de verdad y el sistema
@@ -546,11 +697,9 @@ jobs:
       # Solo al publicar una etiqueta: una ejecución a mano no crea releases,
       # que si no la lista se llena de versiones que no son versiones.
       - name: Publicar la release con el APK
-        if: startsWith(github.ref, 'refs/tags/apk-v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK="panal-${GITHUB_REF_NAME}.apk"
           # En INGLÉS, como todo lo que se publica de cara a GitHub. Los
           # comentarios de este archivo siguen en español porque los lee quien
           # mantiene el repositorio; esto lo lee quien se descarga la app.
@@ -635,7 +784,6 @@ jobs:
       # Cloudflare (R2 -> Manage API tokens):
       #   R2_ACCOUNT_ID  R2_ACCESS_KEY_ID  R2_SECRET_ACCESS_KEY  R2_BUCKET
       - name: Copiar el APK a R2
-        if: startsWith(github.ref, 'refs/tags/apk-v')
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -646,7 +794,6 @@ jobs:
             echo "::warning::Sin secretos de R2: el APK queda solo en la release de GitHub."
             exit 0
           fi
-          APK="panal-${GITHUB_REF_NAME}.apk"
           VERSION="${GITHUB_REF_NAME#apk-v}"
 
           # R2_ACCOUNT_ID admite las dos formas: el identificador suelto y el

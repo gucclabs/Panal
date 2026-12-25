@@ -24,12 +24,19 @@
       Por eso tampoco lleva la huella del script de abajo: con una huella, los
       navegadores ignoran `'unsafe-inline'`.
 
+      Y solo hasta que arranca: lo primero que hace la app es añadir otra política
+      sin él (`src/lib/politica.ts`). Las dos se suman, así que con Panal en marcha
+      un script escrito en la página no corre en ningún móvil.
+
       `object-src 'none'` y `base-uri 'self'`: sin plugins y sin que un <base>
-      cambie a dónde apuntan las rutas relativas. Lo comprueba test/csp.test.mjs.
+      cambie a dónde apuntan las rutas relativas. `form-action 'none'` y
+      `frame-src`: ningún formulario sale de la app, y dentro de ella no se abre
+      otra página que no sea la de WalletConnect que comprueba a quién se conecta
+      uno. Lo comprueba test/csp.test.mjs.
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'"
+      content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src https://verify.walletconnect.com https://verify.walletconnect.org"
     />
     <title>Panal</title>
     <!-- Las fuentes van dentro del paquete, en `src/estilos.css`. Pedirlas a

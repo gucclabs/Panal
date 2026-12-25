@@ -22,6 +22,7 @@
  */
 
 import { existsSync, mkdtempSync, readdirSync, utimesSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Hex } from 'viem';
@@ -772,7 +773,11 @@ async function main(): Promise<void> {
 
   const bajarDelTablon = async (ruta: string, quien: typeof cliente, mensaje: (e: number) => string) => {
     const r = await getV2(ruta, quien, mensaje);
-    return { status: r.status, bytes: r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null };
+    return {
+      status: r.status,
+      bytes: r.status === 200 ? new Uint8Array(await r.arrayBuffer()) : null,
+      sinCache: /private.*no-store/.test(r.headers.get('cache-control') ?? ''),
+    };
   };
   const igual = (a: Uint8Array | null, b: Uint8Array) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
   const z1 = await bajarDelTablon('archivo/5/hoja.csv?de=adjunto', persona, (e) => tablonEncargoSignMessage(5n, e));
@@ -795,6 +800,9 @@ async function main(): Promise<void> {
   check('403 la firma de llevarse la entrega no es del agente', z5.status === 403, `status=${z5.status}`);
   const z6 = await bajarDelTablon('archivo/5/no-existe.csv', cliente, (e) => tablonEncargoSignMessage(5n, e));
   check('404 lo que no está', z6.status === 404, `status=${z6.status}`);
+  // Lo que se pide con firma no se guarda por el camino. Y un «no está» guardado
+  // taparía el archivo que llega justo después.
+  check('ni el archivo ni el «no está» se quedan en una caché', z1.sinCache && z4.sinCache && z6.sinCache);
 
   /* ── una firma que no vale no le cuesta nada a la cadena ─────────────── */
   console.log('\n── Una firma que no vale no llega a preguntar a la cadena ──\n');
@@ -1132,6 +1140,45 @@ async function main(): Promise<void> {
     const guardado = store.leerArchivoDeConsulta(para, hash);
     check('se guarda por destinatario y hash, con quién lo dejó', guardado?.meta.de === cliente.address.toLowerCase() && guardado.meta.name === 'recibo ñ.pdf');
     check('y caduca: la limpieza se lo lleva pasada su retención', store.limpiar(Date.now() + 8 * 86_400_000) >= 1 && store.leerArchivoDeConsulta(para, hash) === null);
+  }
+
+  console.log('\n── Muchas subidas a la vez no llenan la memoria ──\n');
+  {
+    const ruta = `/buzon/${persona.address}/consulta-archivo`;
+    const cabeceras = (deQuien: string) => ({
+      'x-forwarded-for': deQuien,
+      'x-panal-address': cliente.address,
+      'x-panal-signature': '0x00',
+      'x-panal-expira': '1',
+      'x-panal-filename': 'a.bin',
+    });
+    // Una subida que se queda a medias, y otra que contesta.
+    const abrir = (deQuien: string, mandar: Uint8Array, declarados?: number) => {
+      const p = request({ host: '127.0.0.1', port: dir_.port, path: ruta, method: 'POST', headers: { ...cabeceras(deQuien), ...(declarados ? { 'content-length': declarados } : {}) } });
+      const respuesta = new Promise<{ status: number; espera: string | undefined } | null>((r) => {
+        p.on('response', (res) => {
+          res.resume();
+          r({ status: res.statusCode ?? 0, espera: res.headers['retry-after'] as string | undefined });
+        });
+        p.on('error', () => r(null));
+      });
+      p.write(mandar);
+      return { p, respuesta };
+    };
+    const casiEntera = Buffer.alloc(24 * 1024 * 1024);
+    const yaDiceQueNo = abrir('10.9.0.1', Buffer.alloc(10), 26 * 1024 * 1024);
+    check('413 si ya dice que pesa de más, sin esperar a que llegue', (await yaDiceQueNo.respuesta)?.status === 413);
+    yaDiceQueNo.p.destroy();
+    // Cinco a la vez: caben cuatro. Cuál se queda fuera depende de cómo lleguen.
+    const aMedias = [1, 2, 3, 4, 5].map(() => abrir('10.9.0.2', casiEntera));
+    const fuera = await Promise.race(aMedias.map((s) => s.respuesta));
+    check('429 a una de las cinco del mismo cliente, y dice cuándo volver', fuera?.status === 429 && fuera.espera === '10', JSON.stringify(fuera));
+    const deOtro = await fetch(`http://127.0.0.1:${dir_.port}${ruta}`, { method: 'POST', headers: cabeceras('10.9.0.3'), body: casiEntera });
+    check('a los demás no les afecta', deOtro.status === 403, `status=${deOtro.status}`);
+    for (const { p } of aMedias) p.destroy();
+    await new Promise((r) => setTimeout(r, 300));
+    const despues = await fetch(`http://127.0.0.1:${dir_.port}${ruta}`, { method: 'POST', headers: cabeceras('10.9.0.2'), body: casiEntera });
+    check('y al cortarse las que estaban a medias, vuelve a caber', despues.status === 403, `status=${despues.status}`);
   }
 
   console.log('\nla copia de un agente con servidor propio (copia.ts)');

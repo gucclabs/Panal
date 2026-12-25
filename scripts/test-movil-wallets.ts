@@ -1,7 +1,7 @@
 /**
  * Las wallets que ofrece el APK.
  *
- *     npx tsx scripts/test-movil-wallets.ts
+ *     pnpm test:movil-wallets
  *
  * La app añade dos wallets a las que ya nombra la web, y las suyas se
  * construyen aquí en vez de en `@/lib/deepLinks` porque esa lista la pinta

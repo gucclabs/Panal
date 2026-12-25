@@ -9,6 +9,8 @@
 
 import { useTranslation } from 'react-i18next';
 import { AtSign, Check, ClipboardPaste, Link2, Loader2, ShieldCheck } from 'lucide-react';
+import AvisosDeDireccion from '@/components/AvisosDeDireccion';
+import { CADENA_PRINCIPAL } from '@/contracts/config';
 import type { EstadoDelDestino, ModoDeTrato } from '@/hooks/useDestinoDeTrato';
 import { cn } from '@/lib/utils';
 
@@ -92,6 +94,7 @@ export default function ElegirDestino({
             )}
           </div>
           <LineaDeEstado estado={estado} usarEnlace={() => alCambiarModo('enlace')} />
+          {estado.tipo !== 'propia' && <AvisosDeDireccion direccion={direccion} cadena={CADENA_PRINCIPAL} />}
         </div>
       )}
     </div>

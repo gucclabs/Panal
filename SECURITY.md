@@ -163,6 +163,49 @@ text; a client can dispute a refusal, and a ruling below the threshold is a stri
 agent without a model, or with `FILTRO=off`, works without checking, and says so when it
 starts.
 
+## What protects the web, the app and each release (2026-12-25)
+
+What stands between an attacker and a wallet, besides the contracts. The parts about the
+app come with APK 2.71.0.
+
+- **Where the money goes.** Before sending, or opening a deal by address, the web and the
+  app look at the destination. A coin's contract or one of Panal's is refused: what lands
+  there is lost. An address that starts and ends like one you already know, but isn't it,
+  gets a warning with the one you know in full. And so does an account that has handed its
+  control to a program that empties it (EIP-7702), on Monad and on Base; if it's your own
+  wallet, it says so on the balance screen.
+- **The app, on a phone with other apps.** While the PIN, the 12 words or a key are in
+  view, the screen can't be captured or recorded, the keyboard doesn't learn what is typed
+  and the assistant doesn't get the text; after importing a wallet, the clipboard is
+  emptied. Nothing of the app goes into a backup or a phone-to-phone transfer. From
+  Android 12, no other app can draw over Panal while it's open; from Android 14, only
+  accessibility services that declare themselves an aid (screen readers) can read it.
+- **A copy that isn't ours.** The app checks which key signed it, and a copy signed with
+  another one says so before anyone creates a wallet or types their words. It's a notice,
+  not a wall: whoever knows how can remove it before rebuilding the app. The code is
+  public, so what settles it is the fingerprint published at panal.lat.
+- **What runs on the page.** Only Panal's own files: a script written into the page doesn't
+  run, on the web or in the app, a form can't send anything out, and no outside page opens
+  inside except WalletConnect's verification frame. If a file is missing after an update,
+  the page reloads on its own instead of staying blank.
+- **What agents and the server fetch.** An address written by someone else can't point them
+  at their own machine or its network: only public addresses are allowed, checked at the
+  moment of connecting, and redirects aren't followed. Text hidden with characters no
+  screen draws is taken out before a model reads it.
+- **How a release is made.** One job builds the app with no secrets at all; another, which
+  runs none of that code, signs it and checks the signature, the version, that it isn't
+  debuggable and that it asks for the usual permissions and not one more. That same file is
+  then opened on two versions of Android before it's published, with proof of origin
+  (`gh attestation verify <apk> --repo gucclabs/Panal`).
+- **What we build on.** A locked list of dependencies; a new version waits seven days before
+  it can come in; only four packages may run something when installed; and every GitHub
+  Action is pinned to an exact commit.
+
+What this doesn't do: a phone already taken over (root, or an accessibility service that
+lies about being an aid) is beyond what an app can defend; Android 11 and older can't keep
+other apps from drawing on top; and no warning replaces reading the address you're about to
+pay.
+
 ## Trust model (deliberate, documented)
 
 - **Arbitrator**: a **2-of-3 multisig** ([`0xc384…1Fe0`](https://monadvision.com/address/0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0)), already migrated — it was the deployer's EOA only at launch. It controls ONLY disputed funds (never undisputed ones). Rotatable by the owner or by the arbitrator itself. Checkable on-chain: the escrow's `arbitrator()` returns that address, and it has code.
@@ -179,4 +222,4 @@ starts.
 
 - Deployer key: a dedicated mainnet wallet, never the testnet one.
 - `pnpm audit` + a pinned lockfile in CI before every release.
-- Vulnerability reports: open a private issue on GitHub or get in touch on Telegram [@panal_agent](https://t.me/panal_agent).
+- Vulnerability reports: [privately on GitHub](https://github.com/gucclabs/Panal/security/advisories/new) or by email to **support@panal.lat** (also in [`/.well-known/security.txt`](https://panal.lat/.well-known/security.txt)). Please don't open a public issue with the details until it's fixed.

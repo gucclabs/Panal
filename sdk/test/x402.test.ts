@@ -187,7 +187,7 @@ async function main(): Promise<void> {
   await rejects('localhost por nombre', () => assertPublicUrl('https://localhost/x'), 'local');
   await rejects('http en claro (la firma viaja en la petición)', () => assertPublicUrl('http://203.0.113.7/x'), 'https');
   await rejects('credenciales embebidas', () => assertPublicUrl('https://u:p@203.0.113.7/x'), 'credenciales');
-  check('una IP pública pasa', (await assertPublicUrl('https://203.0.113.7/x')).hostname === '203.0.113.7');
+  check('una IP pública pasa', (await assertPublicUrl('https://1.1.1.1/x')).hostname === '1.1.1.1');
   check('el endpoint real de Panal pasa', (await assertPublicUrl(ENDPOINT)).hostname === 'bot.panal.lat');
   check('CGNAT se considera privada', isPrivateIp('100.64.0.1'));
   check('IPv4 mapeada en IPv6 también', isPrivateIp('::ffff:10.0.0.1'));

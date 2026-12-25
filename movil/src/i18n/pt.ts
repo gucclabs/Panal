@@ -234,6 +234,20 @@ export const pt: Textos = {
     otraVez: 'Não saiu: tentar de novo',
   },
 
+  direccion: {
+    parecidaTitulo: 'Parece-se com outro',
+    parecida: 'Começa e acaba como um endereço que já conheces, mas não é o mesmo. Há quem os fabrique assim para que copies o dele. O que conheces é este:',
+    barredorTitulo: 'Não lhe mandes nada',
+    barredor: 'Esta conta tem lá dentro um programa que leva logo tudo o que chega. Pede outro endereço.',
+    miBarredorTitulo: 'A tua wallet não é segura',
+    miBarredor: 'Tem lá dentro um programa que leva logo o que chega. Cria uma wallet nova, passa para ela o que restar e não recebas mais nesta.',
+  },
+
+  original: {
+    titulo: 'Esta cópia não é do Panal',
+    texto: 'A app que tens instalada não foi assinada por nós: alguém a modificou. Não escrevas aqui as tuas palavras nem a tua chave. Apaga-a e descarrega a verdadeira em panal.lat.',
+  },
+
   enviar: {
     nadaQuePegar: 'Não há nada para colar. Copia a morada e volta.',
     titulo: (nombre: string) => `Enviar de *${nombre}*`,
@@ -1449,7 +1463,8 @@ export const pt: Textos = {
 
   pegas: {
     'sin-destino': 'Falta o endereço para onde o mandar.',
-    'destino-malo': 'Esse endereço não serve. Um endereço tem 42 caracteres e começa por 0x.',
+    'destino-malo': 'Esse endereço não serve, ou tem algum caráter trocado. São 42 caracteres e começa por 0x.',
+    'destino-contrato': 'Esse endereço é um contrato, não uma pessoa: o que mandares para lá perde-se.',
     'destino-soy-yo': 'Essa é esta mesma wallet. Põe o endereço de destino.',
     'sin-cantidad': 'Escreve quanto.',
     'cantidad-mala': 'Isso não é uma quantia.',

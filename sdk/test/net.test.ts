@@ -10,8 +10,19 @@
  */
 
 import assert from 'node:assert/strict';
+import { createServer, type RequestListener } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import test from 'node:test';
-import { fetchQueEsperaAlRpc } from '../src/net.js';
+import { gzipSync } from 'node:zlib';
+import {
+  fetchLimited,
+  fetchPublic,
+  fetchQueEsperaAlRpc,
+  isPrivateIp,
+  PrivateAddressError,
+  rateLimitKey,
+  type FetchPublicInit,
+} from '../src/net.js';
 
 /** Un RPC de mentira que responde lo que se le diga, en orden. */
 function rpc(respuestas: { status: number; retryAfter?: string }[]) {
@@ -108,4 +119,74 @@ test('una respuesta que redirige no se sigue: podría mandar a la red interna', 
   } finally {
     servidor.close();
   }
+});
+
+// ---------------------------------------------------------------------------
+// La dirección de otro agente: se conecta a la IP que se comprobó
+// ---------------------------------------------------------------------------
+
+/** Un servidor de esta máquina, y cuántas peticiones le llegaron. */
+async function servidor(responder: RequestListener) {
+  let llegaron = 0;
+  const s = createServer((req, res) => {
+    llegaron++;
+    responder(req, res);
+  });
+  await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
+  const { port } = s.address() as AddressInfo;
+  return { port, url: `http://127.0.0.1:${port}/`, llegaron: () => llegaron, cerrar: () => new Promise((r) => s.close(r)) };
+}
+
+test('una dirección interna no recibe nada, ni escrita ni resuelta por DNS', async () => {
+  const s = await servidor((_, res) => res.end('secreto'));
+  try {
+    await assert.rejects(fetchPublic(s.url), PrivateAddressError);
+    await assert.rejects(fetchPublic(`http://localhost:${s.port}/`), PrivateAddressError);
+    // El truco: un nombre de aspecto normal que resuelve a esta máquina.
+    const lookup: FetchPublicInit['lookup'] = (_nombre, _opciones, listo) => listo(null, [{ address: '127.0.0.1', family: 4 }]);
+    await assert.rejects(fetchPublic(`http://agente.example:${s.port}/`, { lookup }), PrivateAddressError);
+    await assert.rejects(fetchLimited(s.url, { publicOnly: true, timeoutMs: 2_000 }));
+    assert.equal(s.llegaron(), 0);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('una redirección no se sigue: podría llevar a una interna', async () => {
+  const s = await servidor((_, res) => res.writeHead(302, { location: 'http://169.254.169.254/' }).end());
+  try {
+    const res = await fetchPublic(s.url, { allowPrivate: true });
+    assert.equal(res.status, 302);
+    assert.equal(s.llegaron(), 1);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('manda lo que se le da y entiende una respuesta comprimida', async () => {
+  const s = await servidor(async (req, res) => {
+    let cuerpo = '';
+    for await (const c of req) cuerpo += c;
+    res.writeHead(200, { 'content-encoding': 'gzip' });
+    res.end(gzipSync(`${req.method} ${req.headers['x-panal'] ?? ''} ${cuerpo}`));
+  });
+  try {
+    const res = await fetchPublic(s.url, { allowPrivate: true, method: 'POST', headers: { 'x-panal': 's' }, body: 'hola' });
+    assert.equal(await res.text(), 'POST s hola');
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('qué direcciones son internas', () => {
+  const internas = ['10.0.0.1', '127.0.0.1', '169.254.169.254', '100.64.0.1', '192.0.0.8', '198.18.0.1', '168.63.129.16', '0.0.0.0', '255.255.255.255', '::1', '::', 'fe80::1', 'fd00::1', '::ffff:10.0.0.1', '64:ff9b::a00:1', '2002:7f00:1::', '2001:db8::1', 'no-es-una-ip'];
+  for (const ip of internas) assert.ok(isPrivateIp(ip), ip);
+  for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111', '64:ff9b::808:808']) assert.ok(!isPrivateIp(ip), ip);
+});
+
+test('el límite por IP cuenta la red de quien llama, no cada dirección que se invente', () => {
+  assert.equal(rateLimitKey('2001:470:1:2:aaaa::1'), rateLimitKey('2001:470:1:2:bbbb:cccc:dddd:eeee'));
+  assert.notEqual(rateLimitKey('2001:470:1:2::1'), rateLimitKey('2001:470:1:3::1'));
+  assert.equal(rateLimitKey('::ffff:203.0.113.9'), rateLimitKey('203.0.113.9'));
+  assert.notEqual(rateLimitKey('203.0.113.9'), rateLimitKey('203.0.113.8'));
 });

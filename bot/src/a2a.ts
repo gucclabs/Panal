@@ -716,14 +716,12 @@ export class A2aManager {
     // registre un agente. Se valida el destino ANTES de firmar: si se firmara
     // primero, una URL hostil se llevaría una firma de nuestra wallet aunque
     // luego abortásemos la llamada.
+    // Destinos internos solo en desarrollo: DRY_RUN (no se firma nada real)
+    // o A2A_ALLOW_PRIVATE_ENDPOINTS activado a mano. En producción, jamás.
+    const allowPrivate = this.cfg.dryRun || this.cfg.a2a.allowPrivateEndpoints;
     let safeUrl: URL;
     try {
-      safeUrl = await assertPublicUrl(`${botUrl}/result/${childId}`, {
-        // Destinos internos solo en desarrollo: DRY_RUN (no se firma nada real)
-        // o A2A_ALLOW_PRIVATE_ENDPOINTS activado a mano. En producción, jamás.
-        requireHttps: !this.cfg.dryRun && !this.cfg.a2a.allowPrivateEndpoints,
-        allowPrivate: this.cfg.dryRun || this.cfg.a2a.allowPrivateEndpoints,
-      });
+      safeUrl = await assertPublicUrl(`${botUrl}/result/${childId}`, { requireHttps: !allowPrivate, allowPrivate });
     } catch (err) {
       return { note: `endpoint del hijo rechazado por seguridad: ${err instanceof Error ? err.message : err}` };
     }
@@ -733,6 +731,7 @@ export class A2aManager {
       const expira = Math.floor(Date.now() / 1000) + 600;
       const signature = await account.signMessage({ message: resultSignMessageConCaducidad(childId, expira) });
       const res = await fetchJsonLimited<{ resultText?: unknown }>(safeUrl, {
+        allowPrivate,
         timeoutMs: 15_000,
         headers: { 'x-panal-address': botAddress, 'x-panal-signature': signature, 'x-panal-expira': String(expira) },
       });

@@ -658,6 +658,8 @@ export async function leerAdjuntos(
   adjuntos: AdjuntoRecibido[],
   topes: TopesTexto = {},
 ): Promise<AdjuntosLeidos> {
+  // Dentro y no arriba: el lector aislado carga este archivo sin el SDK.
+  const { stripHiddenText } = await import('@panal/sdk');
   const partes: string[] = [];
   const imagenes: ImagenAdjunta[] = [];
   let gastado = 0;
@@ -672,7 +674,9 @@ export async function leerAdjuntos(
   const anadir = (cabecera: string, cuerpo: string, largo = cuerpo.length): void => {
     const queda = total - gastado;
     if (queda <= 200) return;
-    const trozo = acotar(cuerpo, Math.min(porAdjunto, queda), largo);
+    // Sin las letras que no se ven: una persona abriría el archivo y no las leería.
+    const limpio = stripHiddenText(cuerpo);
+    const trozo = acotar(limpio, Math.min(porAdjunto, queda), largo - (cuerpo.length - limpio.length));
     gastado += trozo.length;
     partes.push(`--- ${marca} · ${cabecera} ---\n${trozo}\n--- ${marca} · fin ---`);
   };

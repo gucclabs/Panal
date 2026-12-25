@@ -123,7 +123,17 @@ export {
 } from './currencies.js';
 export type { X402Currency, X402Scheme } from './currencies.js';
 export type { AskResult, PayAndAskOptions, PermitDomain, X402Accept, X402Quote } from './x402.js';
-export { assertPublicUrl, fetchBytesLimited, fetchLimited, isPrivateIp } from './net.js';
+export { stripHiddenText } from './texto-oculto.js';
+export {
+  assertPublicUrl,
+  fetchBytesLimited,
+  fetchLimited,
+  fetchPublic,
+  isPrivateIp,
+  PrivateAddressError,
+  rateLimitKey,
+  type FetchPublicInit,
+} from './net.js';
 
 // Archivos: entregar un PDF o un vídeo anclando SU hash, no el del enlace.
 // Y en la otra dirección, adjuntar una foto al encargo con la misma garantía.
@@ -207,6 +217,7 @@ export {
   X402_NATIVE_SCHEME,
   buildNativeQuote,
   buildQuote,
+  checkPayment,
   enqueueByPayer,
   newQuoteSecret,
   parsePaymentHeader,

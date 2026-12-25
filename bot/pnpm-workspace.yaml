@@ -5,6 +5,21 @@
 allowBuilds:
   esbuild: true
 
+# Lo que se deja entrar de npm (2026-12-25), igual que en la raíz del repo, donde
+# está el porqué de cada una: 7 días publicada, sin perder la firma de su autor,
+# nada que no venga de npm y ningún script de instalación sin autorizar.
+minimumReleaseAge: 10080
+# viem 2.58.15 (21-dic, publicada y firmada por su CI) entró con la regla de un
+# día, antes que esta. Quitar esta línea desde el 29 de diciembre.
+minimumReleaseAgeExclude:
+  - 'viem@2.58.15'
+trustPolicy: no-downgrade
+# Solo tipos, de noviembre de 2024 y publicada a mano por su autor de siempre.
+trustPolicyExclude:
+  - 'undici-types@6.21.0'
+blockExoticSubdeps: true
+strictDepBuilds: true
+
 # Versiones forzadas por seguridad (2026-12-10, `pnpm audit`):
 #   - ws 8.21 (viem): un aviso alto, memoria agotada con pongs automáticos sin
 #     límite. El bot no abre WebSockets —no usa el transporte webSocket de viem—,

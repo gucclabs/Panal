@@ -2,6 +2,7 @@ import Frase from '~/componentes/Frase';
 import Icono from '~/componentes/Icono';
 import { IDIOMAS, cambiarIdioma, useIdioma, useTextos } from '~/i18n/idiomas';
 import { SIN_PAGOS } from '~/lib/canal';
+import AvisoCopia from '~/componentes/AvisoCopia';
 import AvisoTerminos from '~/componentes/AvisoTerminos';
 import { COLOR } from '~/lib/colores';
 import Pieza, { Abeja } from '~/componentes/Pieza';
@@ -79,6 +80,8 @@ export default function Bienvenida({
           <Frase texto={T.bienvenida.titulo} />
         </h1>
         <p className="mt-2 shrink-0 text-pretty text-center text-[14.5px] leading-[1.55] text-ink-2">{T.bienvenida.texto}</p>
+
+        <AvisoCopia className="mt-4" />
 
         {/* Lo que se viene a hacer, antes que las explicaciones: en un teléfono
             bajo los dos botones quedaban por debajo de lo que se ve. */}

@@ -8,8 +8,12 @@
  *   - lo compartido no se queda en la caché (`cacheTemporal.ts`, `copia.ts`);
  *   - el FileProvider solo sirve la caché, no el almacenamiento compartido;
  *   - solo HTTPS y solo certificados del sistema (`network_security_config`);
- *   - sin foto en «Recientes» desde Android 13, y el plugin del reloj
- *     registrado (las esperas del PIN, en `llavero.test.mjs`);
+ *   - sin foto en «Recientes», y el plugin del reloj registrado (las esperas
+ *     del PIN, en `llavero.test.mjs`);
+ *   - lo que Android les cuenta de la app a las demás (`PaginaWebView.java`), y
+ *     que ninguna le ponga una ventana encima. Que el sistema lo acepte se mira
+ *     en `ProteccionEnElTelefonoTest`;
+ *   - la app que se publica sale reducida, y reconoce una copia firmada por otro;
  *   - el permiso para pagar un trato sale de los términos firmados.
  */
 import { readFileSync } from 'node:fs';
@@ -80,6 +84,50 @@ console.log('\nAndroid');
     /if \(Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.TIRAMISU\) \{\s*setRecentsScreenshotEnabled\(false\);/.test(actividad),
   );
   dice('la depuración del WebView sigue solo en las de depuración', actividad.includes('WebView.setWebContentsDebuggingEnabled(depurable);'));
+  dice(
+    'ni en los anteriores: tapada mientras no es la de delante',
+    /detras = !conFoco;\s*tapar\(\);/.test(actividad) && /if \(secreto \|\| detras\) \{\s*getWindow\(\)\.addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\);/.test(actividad),
+  );
+  dice(
+    'sin ventanas de otras apps encima desde Android 12',
+    /VERSION_CODES\.S\) \{\s*getWindow\(\)\.setHideOverlayWindows\(true\);/.test(actividad) &&
+      manifiesto.includes('android:name="android.permission.HIDE_OVERLAY_WINDOWS"'),
+  );
+  dice('sus tareas no se mezclan con las de otra app', manifiesto.includes('android:taskAffinity=""'));
+  dice('el navegador de dentro no abre archivos del teléfono', actividad.includes('ajustes.setAllowFileAccess(false);'));
+
+  const datos = leer('../../android/app/src/main/res/xml/data_extraction_rules.xml');
+  const raices = ['root', 'file', 'database', 'sharedpref', 'external'];
+  const fuera = (parte) => {
+    const m = datos.match(new RegExp(`<${parte}>([\\s\\S]*?)</${parte}>`));
+    return m !== null && !m[1].includes('<include') && raices.every((r) => m[1].includes(`<exclude domain="${r}" path="." />`));
+  };
+  dice('nada de la app va a la copia de Google', manifiesto.includes('android:allowBackup="false"') && fuera('cloud-backup'));
+  dice('ni pasa a otro teléfono al estrenarlo', manifiesto.includes('android:dataExtractionRules="@xml/data_extraction_rules"') && fuera('device-transfer'));
+
+  const pagina = leer('../../android/app/src/main/java/lat/panal/app/PaginaWebView.java');
+  dice('la página es la nuestra', leer('../../android/app/src/main/res/layout/capacitor_bridge_layout_main.xml').includes('<lat.panal.app.PaginaWebView'));
+  dice('sin autorrelleno', pagina.includes('setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)'));
+  dice('sin captura de contenido', pagina.includes('setImportantForContentCapture(IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS)'));
+  dice('solo la leen los lectores de pantalla de verdad', pagina.includes('setAccessibilityDataSensitive(ACCESSIBILITY_DATA_SENSITIVE_YES)'));
+  dice('con un secreto, el teclado no aprende', /if \(secreto\) casilla\.imeOptions \|= EditorInfo\.IME_FLAG_NO_PERSONALIZED_LEARNING;/.test(pagina));
+  dice('ni el asistente recibe la pantalla', /if \(!secreto\) super\.onProvideVirtualStructure\(estructura\);/.test(pagina));
+  for (const [donde, que] of [['../src/componentes/Teclado.tsx', 'el PIN'], ['../src/componentes/HojaImportar.tsx', 'importar'], ['../src/pantallas/Llavero.tsx', 'las doce palabras']]) {
+    dice(`${que}: se tapa`, /^ {2}useSinCapturas\(\);/m.test(leer(donde)));
+  }
+
+  const gradle = leer('../../android/app/build.gradle');
+  const publicada = gradle.slice(gradle.indexOf('        release {\n            minifyEnabled'), gradle.indexOf('        prueba {'));
+  dice('la que se publica sale reducida', publicada.includes('minifyEnabled true') && !publicada.includes('debuggable'));
+  dice('y se prueba reducida igual', /prueba \{\s*initWith release/.test(gradle) && gradle.includes("testBuildType = 'prueba'"));
+
+  const huella = leer('../../android/app/src/directa/java/lat/panal/app/Original.java').match(/HUELLA = "([0-9A-F]{64})"/)?.[1];
+  const publica = leer('../../src/data/descarga.ts').match(/APK_FIRMA_SHA256\s*=\s*['"]([^'"]+)['"]/)?.[1];
+  dice('la firma que reconoce como suya es la que publica la web', !!huella && huella === publica?.replace(/:/g, '').toUpperCase());
+  const plugins = leer('../../android/app/src/directa/java/lat/panal/app/PluginsDelCanal.java');
+  dice('y la mira', plugins.includes('registerPlugin(Original.class)'));
+  for (const p of ['../src/pantallas/Bienvenida.tsx', '../src/componentes/HojaImportar.tsx']) dice(`el aviso de copia está en ${p.split('/').pop()}`, leer(p).includes('<AvisoCopia'));
+
   const reloj = leer('../../android/app/src/main/java/lat/panal/app/Reloj.java');
   dice('el reloj es el del arranque, no la hora del teléfono', reloj.includes('SystemClock.elapsedRealtime()') && !reloj.includes('currentTimeMillis'));
 }

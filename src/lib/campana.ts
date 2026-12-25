@@ -15,6 +15,7 @@
  * ───────────────────────────────────────────────────────────────────────────
  */
 
+import { stripHiddenText } from '@panal/sdk';
 import type { Anuncio } from '@/lib/anuncios';
 import { estadoDeAnuncio } from '@/lib/anuncios';
 import type { IdDeLogro, Logro, RegaloDeChat } from '@/lib/recompensas';
@@ -107,6 +108,24 @@ export type AvisoDeCampana = Base &
     | { tipo: 'regalo'; motivo: 'nuevo' | 'acaba'; regalo: RegaloDeChat }
     | { tipo: 'logro'; logro: IdDeLogro }
   );
+
+/** Una página escrita dentro de un nombre: «https:…», «www.…», «panal-ayuda.com». */
+const CON_PAGINA = /https?:|www\.|[a-z0-9]\.[a-z]{2,24}(?![a-z0-9])/i;
+const MAX_NOMBRE = 40;
+
+/**
+ * El nombre de un agente para un aviso, o `null` si hay que enseñar su dirección.
+ *
+ * El nombre lo escribe su dueño, pero el aviso lo da Panal: sale con su dibujo, y en
+ * la pantalla de bloqueo. Uno con una página dentro («Soporte: verifica tu wallet en
+ * panal-ayuda.com») no es un nombre, es el engaño entero.
+ */
+export function nombreParaAviso(nombre: string | null | undefined): string | null {
+  const n = stripHiddenText(nombre ?? '').replace(/\s+/g, ' ').trim();
+  if (!n || CON_PAGINA.test(n)) return null;
+  const letras = [...n];
+  return letras.length > MAX_NOMBRE ? `${letras.slice(0, MAX_NOMBRE - 1).join('').trim()}…` : n;
+}
 
 const DIA = 86_400_000;
 /** Lo que dura un aviso en la lista. */

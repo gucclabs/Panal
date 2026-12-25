@@ -358,16 +358,13 @@ export class BuzonStore {
   }
 
   /** Un archivo de consulta por su hash, o `null`. De la URL solo sale el hash, validado. */
-  leerArchivoDeConsulta(para: string, hash: string): { meta: ArchivoDeConsulta; bytes: Buffer } | null {
+  leerArchivoDeConsulta(para: string, hash: string): { meta: ArchivoDeConsulta; ruta: string } | null {
     const carpeta = this.carpetaConsultas(para);
     const h = hash.toLowerCase();
     if (!carpeta || !HASH.test(h)) return null;
     const base = join(carpeta, nombreEnDisco(h));
     try {
-      return {
-        meta: JSON.parse(readFileSync(`${base}.json`, 'utf8')) as ArchivoDeConsulta,
-        bytes: readFileSync(`${base}.bin`),
-      };
+      return { meta: JSON.parse(readFileSync(`${base}.json`, 'utf8')) as ArchivoDeConsulta, ruta: `${base}.bin` };
     } catch {
       return null;
     }
@@ -594,28 +591,28 @@ export class BuzonStore {
   }
 
   /**
-   * Los bytes de un archivo por su nombre, o `null` si aquí no está. Con `de`,
-   * solo los de esa parte: en el tablón el cliente y el agente pueden subir dos
-   * archivos que se llamen igual, y cada uno busca los del otro.
+   * Un archivo por su nombre y dónde está en el disco, o `null` si no lo hay.
+   * Con `de`, solo los de esa parte: en el tablón el cliente y el agente pueden
+   * subir dos archivos que se llamen igual, y cada uno busca los del otro.
+   *
+   * Da la ruta y no los bytes: se sirven leyendo del disco a trozos.
    */
   leerArchivo(
     agente: string,
     taskId: bigint,
     nombre: string,
     de?: 'cliente' | 'trabajador',
-  ): { archivo: ArchivoGuardado; bytes: Buffer } | null {
-    const carpeta = this.carpetaArchivos(agente, taskId);
-    if (!carpeta) return null;
-    const archivo = (this.leer(agente, taskId)?.archivos ?? []).find((a) => a.name === nombre && (!de || a.de === de));
+  ): { archivo: ArchivoGuardado; ruta: string } | null {
     // Se busca por el ÍNDICE y nunca por lo que llegue en la URL: el nombre lo
-    // escribe quien sube, y de él no sale ninguna ruta. La ruta sale del hash,
-    // que son 64 hex escritos por nosotros.
-    if (!archivo || !HASH.test(archivo.hash)) return null;
-    try {
-      return { archivo, bytes: readFileSync(join(carpeta, `${nombreEnDisco(archivo.hash)}.bin`)) };
-    } catch {
-      return null;
-    }
+    // escribe quien sube, y de él no sale ninguna ruta.
+    return this.enElDisco(agente, taskId, (this.leer(agente, taskId)?.archivos ?? []).find((a) => a.name === nombre && (!de || a.de === de)));
+  }
+
+  /** Dónde están los bytes de un archivo del índice. La ruta sale del hash: 64 hex escritos por nosotros. */
+  private enElDisco(agente: string, taskId: bigint, archivo: ArchivoGuardado | undefined): { archivo: ArchivoGuardado; ruta: string } | null {
+    const carpeta = this.carpetaArchivos(agente, taskId);
+    if (!carpeta || !archivo || !HASH.test(archivo.hash)) return null;
+    return { archivo, ruta: join(carpeta, `${nombreEnDisco(archivo.hash)}.bin`) };
   }
 
   /** Añade un mensaje a la conversación. `lleno` si ya hay demasiados. */
@@ -668,17 +665,9 @@ export class BuzonStore {
     return { hash };
   }
 
-  /** Los bytes de un archivo de la conversación, por su hash, o null. */
-  leerArchivoDelChat(agente: string, taskId: bigint, hash: string): { archivo: ArchivoGuardado; bytes: Buffer } | null {
-    const carpeta = this.carpetaArchivos(agente, taskId);
-    if (!carpeta) return null;
-    const archivo = (this.leer(agente, taskId)?.archivosDelChat ?? []).find((a) => a.hash === hash.toLowerCase());
-    if (!archivo || !HASH.test(archivo.hash)) return null;
-    try {
-      return { archivo, bytes: readFileSync(join(carpeta, `${nombreEnDisco(archivo.hash)}.bin`)) };
-    } catch {
-      return null;
-    }
+  /** Un archivo de la conversación, por su hash, o null. */
+  leerArchivoDelChat(agente: string, taskId: bigint, hash: string): { archivo: ArchivoGuardado; ruta: string } | null {
+    return this.enElDisco(agente, taskId, (this.leer(agente, taskId)?.archivosDelChat ?? []).find((a) => a.hash === hash.toLowerCase()));
   }
 
   /**
@@ -743,17 +732,9 @@ export class BuzonStore {
     return { hash };
   }
 
-  /** Los bytes de un archivo de las pruebas, por su hash, o null. */
-  leerArchivoDePruebas(agente: string, taskId: bigint, hash: string): { archivo: ArchivoGuardado; bytes: Buffer } | null {
-    const carpeta = this.carpetaArchivos(agente, taskId);
-    if (!carpeta) return null;
-    const archivo = (this.leer(agente, taskId)?.archivosDePruebas ?? []).find((a) => a.hash === hash.toLowerCase());
-    if (!archivo || !HASH.test(archivo.hash)) return null;
-    try {
-      return { archivo, bytes: readFileSync(join(carpeta, `${nombreEnDisco(archivo.hash)}.bin`)) };
-    } catch {
-      return null;
-    }
+  /** Un archivo de las pruebas, por su hash, o null. */
+  leerArchivoDePruebas(agente: string, taskId: bigint, hash: string): { archivo: ArchivoGuardado; ruta: string } | null {
+    return this.enElDisco(agente, taskId, (this.leer(agente, taskId)?.archivosDePruebas ?? []).find((a) => a.hash === hash.toLowerCase()));
   }
 
   /**

@@ -237,6 +237,22 @@ export const es = {
     otraVez: 'No salió: intentarlo otra vez',
   },
 
+  // La dirección a la que se manda, mirada antes de firmar (`src/lib/direcciones.ts`).
+  direccion: {
+    parecidaTitulo: 'Se parece a otra',
+    parecida: 'Empieza y acaba como una dirección que ya conoces, pero no es la misma. Hay quien las fabrica así para que copies la suya. La que conoces es esta:',
+    barredorTitulo: 'No le mandes nada',
+    barredor: 'Esta cuenta lleva dentro un programa que se lleva al momento todo lo que le llega. Pide otra dirección.',
+    miBarredorTitulo: 'Tu wallet no es segura',
+    miBarredor: 'Lleva dentro un programa que se lleva al momento lo que le llega. Crea una wallet nueva, pasa a ella lo que quede y no cobres más en esta.',
+  },
+
+  // Una copia de la app hecha por otro (`Original.java`).
+  original: {
+    titulo: 'Esta copia no es de Panal',
+    texto: 'La app que tienes instalada no la hemos firmado nosotros: alguien la ha modificado. No escribas aquí tus palabras ni tu clave. Bórrala y baja la de verdad en panal.lat.',
+  },
+
   enviar: {
     nadaQuePegar: 'No hay nada que pegar. Copia la dirección y vuelve.',
     titulo: (nombre: string) => `Mandar desde *${nombre}*`,
@@ -1463,7 +1479,8 @@ export const es = {
 
   pegas: {
     'sin-destino': 'Falta la dirección a la que mandarlo.',
-    'destino-malo': 'Esa dirección no vale. Una dirección son 42 caracteres y empieza por 0x.',
+    'destino-malo': 'Esa dirección no vale, o tiene alguna letra cambiada. Son 42 caracteres y empieza por 0x.',
+    'destino-contrato': 'Esa dirección es un contrato, no una persona: lo que mandes ahí se pierde.',
     'destino-soy-yo': 'Esa es esta misma wallet. Pon la dirección de destino.',
     'sin-cantidad': 'Escribe cuánto.',
     'cantidad-mala': 'Eso no es una cantidad.',

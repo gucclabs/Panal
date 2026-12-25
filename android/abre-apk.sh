@@ -2,14 +2,15 @@
 # Abre un APK en un Android de verdad y dice si la app se queda abierta.
 #
 #   API=35 android/abre-apk.sh panal-apk-v2.70.1.apk
-#   API=24 PRUEBAS=app-directa-debug-androidTest.apk android/abre-apk.sh app-directa-debug.apk
+#   API=24 PRUEBAS=app-directa-prueba-androidTest.apk android/abre-apk.sh app-directa-prueba.apk
 #
 # Compilar y pasar las pruebas no dice si la app ABRE. Hay cosas que solo
 # comprueba el sistema cuando la app está en marcha —un permiso que Android pide
 # desde cierta versión, un servicio mal declarado—, y su respuesta es cerrarla.
 # Aquí se instala el APK de cero, se abre, se manda al fondo, se le hace dar un pase al
 # vigía de los avisos y se vuelve a abrir. Con `PRUEBAS`, además, se usa como el
-# primer día: crear una wallet, pasar por las pestañas y desbloquearla.
+# primer día: crear una wallet, pasar por las pestañas y desbloquearla, y se mira
+# que las protecciones estén puestas (`ProteccionEnElTelefonoTest`).
 #
 # Y se mira LO QUE SE VE. Seguir abierta no basta: la 2.70.1 seguía abierta, y hasta
 # programaba los avisos, con la pantalla vacía. Se leen los textos como los leería
@@ -77,12 +78,16 @@ rastro() {
   adb shell dumpsys activity exit-info "$APP" 2>/dev/null | tr -d '\r' | grep -E 'reason=|description=' | sed 's/^ *//' | head -8
   adb logcat -d -b crash 2>/dev/null | grep -E ">>> |signal |Abort message| #0[0-9] " | tail -15 | cut -c1-200
   adb logcat -d -b events 2>/dev/null | grep -E 'am_(proc_died|kill|crash|anr|low_memory)' | tail -10 | cut -c1-200
-  adb logcat -d 2>/dev/null | grep -E 'lowmemorykiller|lmkd|chromium.*(FATAL|ERROR|crash)|WebViewChromium|cr_ChildProcess' | tail -12 | cut -c1-220
+  adb logcat -d 2>/dev/null | grep -E 'lowmemorykiller|lmkd|chromium.*(FATAL|ERROR|crash)|WebViewChromium|cr_ChildProcess|TestRunner: (started|finished)' | tail -16 | cut -c1-220
   adb shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | head -3 | tr -s ' ' | paste -sd' '
 }
 abierta() { [ -n "$(adb shell pidof "$APP" 2>/dev/null | tr -d '\r')" ]; }
+# `… | grep -q` con `pipefail` a veces dice que no está lo que sí está: grep se va
+# al encontrarlo y quien le escribía muere a medias. Aquí se lee entero y luego se
+# busca.
+hay() { grep -qE "$1" <<<"$2"; }
 # Solo la lista de trabajos: más abajo, Android trae un historial con los de antes.
-programado() { adb shell dumpsys jobscheduler "$APP" 2>/dev/null | grep -qE "JOB #[^ ]*/$TRABAJO:.*VigiaTrabajo"; }
+programado() { hay "JOB #[^ ]*/$TRABAJO:.*VigiaTrabajo" "$(adb shell dumpsys jobscheduler "$APP" 2>/dev/null)"; }
 sigue() { # qué se estaba haciendo
   local c
   if c="$(caida)"; then anota error "LA APP SE CIERRA $1."$'\n'"$c"; exit 1; fi
@@ -102,12 +107,13 @@ resumen() { textos | head -12 | paste -sd'|' | cut -c1-300; }
 # Una pantalla de Panal tiene más de diez textos; una vacía, como mucho el título de
 # la página. El aviso de «no puede abrirse» solo vale donde el navegador es antiguo.
 hay_pantalla() {
-  local n
-  n="$(textos | wc -l)"
+  local t n
+  t="$(textos)"
+  n="$(grep -c . <<<"$t")"
   if [ "$MODERNO" = si ]; then
-    [ "$n" -ge 5 ] && ! textos | grep -q 'Panal no puede abrirse'
+    [ "$n" -ge 5 ] && ! hay 'Panal no puede abrirse' "$t"
   else
-    [ "$n" -ge 5 ] || textos | grep -q WebView
+    [ "$n" -ge 5 ] || hay WebView "$t"
   fi
 }
 se_ve() { # qué se estaba haciendo
@@ -130,7 +136,7 @@ desde_dentro() { # las pruebas de `app/src/androidTest` que tocan, y qué hacen
     *)
       contesta || se_cayo "$2"
       [ -n "$r" ] || sin_resultado "Android no ha contestado $2"
-      anota error "Android $ANDROID: LA APP FALLA $2."$'\n'"$(printf '%s' "$r" | head -25)"$'\n'"$(caida)"
+      anota error "Android $ANDROID: LA APP FALLA $2."$'\n'"$(printf '%s' "$r" | head -25)"$'\n'"$(caida)$(case "$r" in *'Process crashed'*) rastro ;; esac)"
       exit 1
       ;;
   esac
@@ -155,7 +161,7 @@ arranca() {
   local i
   for i in $(seq 60); do
     [ "$(TOPE=10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] &&
-      TOPE=10 adb shell service check package 2>/dev/null | grep -q ': found' && return 0
+      hay ': found' "$(TOPE=10 adb shell service check package 2>/dev/null)" && return 0
     sleep "$((PAUSA / 2))"
   done
   tail -5 "$DIR/emulador.log"
@@ -196,6 +202,7 @@ if [ -n "${PRUEBAS:-}" ]; then
   INSTALADO="$(instala "$PRUEBAS")"
   case "$INSTALADO" in *Success*) ;; *) sin_resultado "no se han podido instalar las pruebas de los avisos ($(printf '%s' "$INSTALADO" | tail -1))" ;; esac
   desde_dentro VigiaEnElTelefonoTest 'con los avisos'
+  desde_dentro ProteccionEnElTelefonoTest 'con las protecciones'
   # Como recién instalada para lo que viene.
   adb shell pm clear "$APP" >/dev/null
   permiso
@@ -224,6 +231,22 @@ echo "abre; ¿la página funciona?: $listo"
 se_ve 'al abrirla'
 VISTO="$(resumen)"
 echo "se ve: $VISTO"
+# El aviso de «copia hecha por otro» (`Original.java`). Con las pruebas, el APK lo
+# firma quien compila y tiene que salir: lo mira `PaginaEnElTelefonoTest`. Sin ellas
+# es el que se publica, y ahí sería decirle a todo el mundo que no se fíe del bueno.
+if [ -z "${PRUEBAS:-}" ] && hay 'This copy is not from Panal' "$(textos)"; then
+  anota error "Android $ANDROID: el APK que se iba a publicar dice que no es de Panal. La huella de \`Original.java\` no es la de la clave con la que va firmado."
+  exit 1
+fi
+# Desde Android 12, con Panal delante no se ve ninguna ventana de otra app encima.
+if [ "$API" -ge 31 ]; then
+  VENTANA="$(adb shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v a="$APP/lat.panal.app.MainActivity}:" '/Window #/ { v = index($0, a) } v')"
+  case "$VENTANA" in
+    *HIDE_NON_SYSTEM_OVERLAY_WINDOWS*) echo 'las ventanas de otras apps, fuera' ;;
+    *pfl=*) anota error "Android $ANDROID deja que otra app ponga una ventana encima de Panal."; exit 1 ;;
+    *) anota warning "Android $ANDROID no ha dicho si esconde las ventanas de otras apps." ;;
+  esac
+fi
 
 # 2. En el fondo, un pase del vigía.
 adb shell input keyevent KEYCODE_HOME
@@ -246,7 +269,7 @@ echo 'la segunda vez, bien'
 
 # 4. Usarla como el primer día: crear una wallet con su PIN, pasar por las pestañas,
 #    y desbloquearla al volver a abrirla. Lo hace la app desde dentro
-#    (`PaginaEnElTelefonoTest`), así que solo en la compilación de depuración.
+#    (`PaginaEnElTelefonoTest`), así que solo con las pruebas.
 if [ -n "${PRUEBAS:-}" ] && [ "$listo" = si ]; then
   adb shell pm clear "$APP" >/dev/null
   permiso
@@ -263,8 +286,8 @@ if [ -n "${PRUEBAS:-}" ]; then
   abre
   sleep "$PAUSA"
   sigue 'sin navegador interno'
-  for _ in 1 2 3; do lee; textos | grep -q WebView && break; hay_pantalla && break; sleep "$PAUSA"; done
-  textos | grep -q WebView || hay_pantalla || { anota error "Sin navegador interno, la app no explica qué falta. Lo que se lee: «$(resumen)»."; exit 1; }
+  for _ in 1 2 3; do lee; hay WebView "$(textos)" && break; hay_pantalla && break; sleep "$PAUSA"; done
+  hay WebView "$(textos)" || hay_pantalla || { anota error "Sin navegador interno, la app no explica qué falta. Lo que se lee: «$(resumen)»."; exit 1; }
   adb shell am force-stop "$APP"
   adb shell pm enable com.android.webview
   sleep "$PAUSA"
@@ -288,7 +311,7 @@ sleep "$PAUSA"
 }
 
 REPETIDA=''; [ "$INTENTO" = 1 ] || REPETIDA=' Al segundo intento: en el primero se cayó el Android simulado, no la app.'
-USADA=''; [ -z "${PRUEBAS:-}" ] || USADA=' Crea una wallet, pasa por las cinco pestañas y se desbloquea con el PIN.'
+USADA=''; [ -z "${PRUEBAS:-}" ] || USADA=' Crea una wallet, pasa por las cinco pestañas, se desbloquea con el PIN y tiene puestas las protecciones.'
 if [ "$listo" = si ]; then
   anota notice "La app abre en Android $ANDROID, y se ve: dos veces, y con un pase de los avisos en segundo plano.$USADA$REPETIDA Se lee: «$VISTO»."
 else

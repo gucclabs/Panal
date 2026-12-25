@@ -10,6 +10,7 @@
 
 import type { BotConfig } from './config.js';
 import { toPlainText } from './format.js';
+import { stripHiddenText } from './texto-oculto.js';
 
 interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -63,7 +64,9 @@ export async function chatWithSystem(
 
   const messages: ChatMessage[] = [
     { role: 'system', content: systemPrompt },
-    { role: 'user', content: user },
+    // Sin las letras que no se ven: con ellas se le puede dar al modelo una orden
+    // que nadie leería.
+    { role: 'user', content: stripHiddenText(user) },
   ];
 
   const limite = plazoTotalMs === undefined ? null : Date.now() + plazoTotalMs;

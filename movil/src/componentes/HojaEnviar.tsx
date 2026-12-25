@@ -6,10 +6,11 @@ import Icono from '~/componentes/Icono';
 import { Acciones, Cifra, ElegirRed, Problema } from '~/componentes/PiezasDeHoja';
 import VistoBueno from '~/componentes/VistoBueno';
 import { pegar } from '~/lib/wallets';
-import { cuentaDe } from '~/lib/llavero';
+import { cuentaDe, listar } from '~/lib/llavero';
 import type { Llave, WalletGuardada } from '~/lib/llavero';
 import { maximo, monedaEnvio, monedasEnvioEn, nativaDeEnvio, revisar } from '@/lib/envio';
 import type { Moneda } from '@/lib/envio';
+import { recordarDestino } from '@/lib/direcciones';
 import { enviar, esperar } from '~/lib/enviar';
 import PagoEnviado from '~/componentes/PagoEnviado';
 import { usePagoEnMarcha } from '@/hooks/usePagoEnMarcha';
@@ -23,6 +24,7 @@ import type { Textos } from '~/i18n/idiomas';
 import { unidadesParaEscribir } from '@/lib/importeEscrito';
 import { COLOR } from '~/lib/colores';
 import Frase from '~/componentes/Frase';
+import AvisosDeDireccion from '~/componentes/AvisosDeDireccion';
 import CampoImporte from '~/componentes/CampoImporte';
 import { OpcionMoneda } from '~/componentes/Opciones';
 import { Abeja } from '~/componentes/Pieza';
@@ -79,6 +81,8 @@ export default function HojaEnviar({
   const [hash, setHash] = useState<`0x${string}` | null>(null);
   const [pega, setPega] = useState<string | null>(null);
   const firmando = useRef(false);
+  // Las del llavero, para reconocer una que las imite.
+  const [mias] = useState(() => listar().map((w) => w.direccion));
 
   /** El saldo de cada moneda, y las que se ofrecen: MON y $PANAL siempre, las estables si hay. */
   const saldoDe = (m: Moneda): bigint =>
@@ -201,6 +205,7 @@ export default function HojaEnviar({
       setPaso('confirmar');
       return;
     }
+    recordarDestino(destino);
     setPaso('hecho');
     onHecho();
   };
@@ -268,6 +273,7 @@ export default function HojaEnviar({
             {troceada(destino.trim())}
           </p>
         </div>
+        <AvisosDeDireccion direccion={destino} cadena={cadena} mias={mias} />
 
         <Tarjeta>
           <Fila etiqueta={T.enviar.desde} pie={wallet.nombre} valor={corta(wallet.direccion)} />
@@ -370,6 +376,9 @@ export default function HojaEnviar({
                 ? T.enviar.sinGas(nativa, nombreDeCadena(cadena))
                 : T.pegas[chequeo.pega]}
         </p>
+      )}
+      {chequeo.pega !== 'destino-soy-yo' && chequeo.pega !== 'destino-contrato' && (
+        <AvisosDeDireccion direccion={destino} cadena={cadena} mias={mias} />
       )}
       {chequeo.aviso && <Nota tono="miel">{T.enviar.pocoGas(nativa)}</Nota>}
 

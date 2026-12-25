@@ -15,12 +15,28 @@
 // implementaciones equivalentes de lo mismo —la del SDK y una aquí—, y dos
 // copias de un control de seguridad son una que se queda atrás sin que nadie
 // se entere el día que la otra mejora.
-import { assertPublicUrl, leerEjemplos, leerMaxBriefChars, leerNiveles, rutaDeAgente } from '@panal/sdk';
+import { assertPublicUrl, fetchLimited, leerEjemplos, leerMaxBriefChars, leerNiveles, rutaDeAgente } from '@panal/sdk';
 import type { Nivel } from '@panal/sdk';
 
 /** Tope de la respuesta. Sin esto, un endpoint hostil tumba el proceso. */
 const MAX_BYTES = 512 * 1024;
 const TIMEOUT_MS = 20_000;
+
+/**
+ * Pide algo a la dirección de un agente, que la escribe él: solo se conecta a
+ * IP de internet (se mira al conectar, no antes), no sigue redirecciones —una
+ * llevaría la firma del cliente a otro sitio, o la petición a la red de esta
+ * máquina— y corta en cuanto la respuesta pasa del tope.
+ */
+export function pedirAlAgente(
+  url: URL,
+  init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array<ArrayBuffer>; timeoutMs: number; maxBytes?: number },
+): Promise<{ status: number; text: string }> {
+  return fetchLimited(url, { maxBytes: MAX_BYTES, ...init, publicOnly: true });
+}
+
+/** Si lo que falló fue el plazo. */
+export const seAcaboElPlazo = (err: unknown): boolean => err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError');
 
 /** Cuánto vale una firma de descarga: abre toda la entrega, así que poco. */
 export const VENTANA_FIRMA_S = 10 * 60;
@@ -73,33 +89,23 @@ export async function pushBrief(
     return err instanceof Error ? err.message : String(err);
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, {
+    const { status, text } = await pedirAlAgente(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ brief, address: client, signature }),
-      signal: controller.signal,
-      redirect: 'error',
+      timeoutMs: TIMEOUT_MS,
     });
-    if (res.ok) return null;
+    if (status >= 200 && status < 300) return null;
     // El cuerpo del error dice cuál de las comprobaciones del agente falló
     // —firma, estado, o que el texto no cuadra con el hash—, y eso es
     // exactamente lo que hay que enseñar para poder arreglarlo.
-    const detalle = (await res.text().catch(() => '')).slice(0, 300);
-    return `the agent replied ${res.status}${detalle ? `: ${detalle}` : ''}`;
+    return `the agent replied ${status}${text ? `: ${text.slice(0, 300)}` : ''}`;
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      return `the endpoint did not answer within ${TIMEOUT_MS / 1000} s`;
-    }
+    if (seAcaboElPlazo(err)) return `the endpoint did not answer within ${TIMEOUT_MS / 1000} s`;
     return err instanceof Error ? err.message : String(err);
-  } finally {
-    clearTimeout(timer);
   }
 }
-
-
 
 /**
  * Los límites que el agente publica en su tarjeta (GET /agent.json).
@@ -165,30 +171,27 @@ export async function fetchAgentLimits(botUrl: string): Promise<LimitesDelAgente
     return { alcanzable: false, maxBriefChars: null, niveles: [] };
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let respuesta: { status: number; text: string };
   try {
-    const res = await fetch(url, { signal: controller.signal, redirect: 'error' });
-    // A partir de aquí YA contestó, y eso no se revoca: una tarjeta ilegible o
-    // un 500 dejan el tope sin saber, pero el agente sigue siendo contratable.
-    // Meter el parseo en el catch de la red convertiría un JSON roto en «este
-    // agente no existe», que es una acusación distinta y falsa.
-    if (!res.ok) return { alcanzable: true, maxBriefChars: null, niveles: [] };
-    try {
-      const card = await res.json();
-      return {
-        alcanzable: true,
-        maxBriefChars: parseMaxBriefChars(card),
-        niveles: leerNiveles(card),
-        ejemplos: leerEjemplos(card),
-      };
-    } catch {
-      return { alcanzable: true, maxBriefChars: null, niveles: [] };
-    }
+    respuesta = await pedirAlAgente(url, { timeoutMs: TIMEOUT_MS });
   } catch {
     return { alcanzable: false, maxBriefChars: null, niveles: [] };
-  } finally {
-    clearTimeout(timer);
+  }
+  // A partir de aquí YA contestó, y eso no se revoca: una tarjeta ilegible o
+  // un 500 dejan el tope sin saber, pero el agente sigue siendo contratable.
+  // Meter el parseo en el catch de la red convertiría un JSON roto en «este
+  // agente no existe», que es una acusación distinta y falsa.
+  if (respuesta.status !== 200) return { alcanzable: true, maxBriefChars: null, niveles: [] };
+  try {
+    const card = JSON.parse(respuesta.text) as unknown;
+    return {
+      alcanzable: true,
+      maxBriefChars: parseMaxBriefChars(card),
+      niveles: leerNiveles(card),
+      ejemplos: leerEjemplos(card),
+    };
+  } catch {
+    return { alcanzable: true, maxBriefChars: null, niveles: [] };
   }
 }
 
@@ -203,45 +206,20 @@ export async function fetchResultText(
   const base = await assertPublicUrl(botUrl);
   const url = new URL(rutaDeAgente(base.toString(), `result/${taskId}`));
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    // En cabeceras, no en la query: por ahí acababan en el log del proxy.
-    const res = await fetch(url, {
-      signal: controller.signal,
-      // El endpoint es del agente: una redirección llevaría la firma del
-      // cliente a otro sitio, o la petición a la red interna del servidor.
-      redirect: 'error',
-      headers: {
-        accept: 'application/json',
-        'x-panal-address': client,
-        'x-panal-signature': signature,
-        'x-panal-expira': String(expira),
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`The agent endpoint replied ${res.status}. Is it still up, and is the signature the client's?`);
-    }
-    const reader = res.body?.getReader();
-    if (!reader) throw new Error('The agent endpoint replied with no body.');
-
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_BYTES) {
-        await reader.cancel();
-        throw new Error(`The result exceeds ${MAX_BYTES / 1024} KB: cut off for safety.`);
-      }
-      chunks.push(value);
-    }
-    const body = Buffer.concat(chunks).toString('utf8');
-    const parsed = JSON.parse(body) as { resultText?: string };
-    if (typeof parsed.resultText !== 'string') throw new Error('The agent response has no `resultText`.');
-    return parsed.resultText;
-  } finally {
-    clearTimeout(timer);
+  // En cabeceras, no en la query: por ahí acababan en el log del proxy.
+  const { status, text } = await pedirAlAgente(url, {
+    headers: {
+      accept: 'application/json',
+      'x-panal-address': client,
+      'x-panal-signature': signature,
+      'x-panal-expira': String(expira),
+    },
+    timeoutMs: TIMEOUT_MS,
+  });
+  if (status !== 200) {
+    throw new Error(`The agent endpoint replied ${status}. Is it still up, and is the signature the client's?`);
   }
+  const parsed = JSON.parse(text) as { resultText?: string };
+  if (typeof parsed.resultText !== 'string') throw new Error('The agent response has no `resultText`.');
+  return parsed.resultText;
 }

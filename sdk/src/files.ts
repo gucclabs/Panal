@@ -115,10 +115,13 @@ export function sanitizeFileName(name: string): string {
   const base = name.split(/[/\\]/).pop() ?? '';
   const limpio = base
     // eslint-disable-next-line no-control-regex -- son justo los que hay que quitar
-    .replace(/[\u0000-\u001f\u007f]/g, '') // caracteres de control
-    // Los que invierten el sentido del texto: con U+202E «foto‮gpj.apk» se ve
-    // como «fotokpa.jpg» y es un instalable. Igual en la web y en el buzón.
-    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '') // caracteres de control
+    // Los que invierten el sentido del texto —con U+202E «foto\u202egpj.apk» se
+    // ve como «fotokpa.jpg» y es un instalable— y los que no se ven, que también
+    // sirven para esconderle una orden al modelo que lo lea. U+200C y U+200D se
+    // quedan: el persa, el hindi y los emojis compuestos los necesitan. Igual en
+    // la web y en el buzón.
+    .replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]|\udb40[\udc00-\udfff]/g, '')
     .replace(/^\.+/, '') // nada de nombres que empiezan por punto: '..' incluido
     .trim();
   if (!limpio) throw new Error(`Nombre de archivo inservible: "${name}"`);
@@ -374,7 +377,7 @@ export async function downloadDeliveredFile(
   const { status, bytes } = await fetchBytesLimited(destino, {
     maxBytes: tope,
     timeoutMs: options.timeoutMs ?? 120_000,
-    redirect: 'error',
+    publicOnly: !options.allowInsecure,
     headers: cabeceras,
   });
   if (status !== 200) {

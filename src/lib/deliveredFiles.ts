@@ -66,13 +66,13 @@ export function sanitizeFileName(name: string): string {
     // Los caracteres de control son justo lo que hay que quitar aquí, así
     // que la regla que avisa de ellos no aplica.
     // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    // Los que cambian el sentido del texto: con U+202E «foto‮gpj.apk» se ve
-    // como «fotokpa.jpg» y es un instalable. Solo esos (incrustar, forzar y
-    // aislar): los de ancho cero U+200C y U+200D se quedan, que el persa, el
-    // hindi o un emoji compuesto los necesitan y no esconden nada. Igual en el
-    // SDK y en el buzón, o la descarga pediría otro nombre.
-    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
+    // Los que cambian el sentido del texto —con U+202E «foto\u202egpj.apk» se ve
+    // como «fotokpa.jpg» y es un instalable— y los que no se ven. Los de ancho
+    // cero U+200C y U+200D se quedan, que el persa, el hindi o un emoji
+    // compuesto los necesitan. Igual en el SDK y en el buzón, o la descarga
+    // pediría otro nombre.
+    .replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]|\udb40[\udc00-\udfff]/g, '')
     .replace(/^\.+/, '')
     .trim();
   return limpio.slice(0, 120);

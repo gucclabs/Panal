@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'framer-motion';
 import { Toaster } from '@/components/ui/sonner';
 import DialogoRevision from '@/components/DialogoRevision';
+import LimiteDePagina from '@/components/LimiteDePagina';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import AvisoEscritorioEnMovil from '@/components/AvisoEscritorioEnMovil';
@@ -149,9 +150,11 @@ export default function Layout() {
 
               El hueco tiene alto de pantalla para que el pie no suba y vuelva
               a bajar: ese salto es lo único que se nota de partir por rutas. */}
-          <Suspense fallback={<CargandoPagina />}>
-            <Outlet />
-          </Suspense>
+          <LimiteDePagina>
+            <Suspense fallback={<CargandoPagina />}>
+              <Outlet />
+            </Suspense>
+          </LimiteDePagina>
         </motion.main>
         <Footer />
       </div>

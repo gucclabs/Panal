@@ -344,7 +344,7 @@ async function main(): Promise<void> {
       const saludJson = (await salud.json()) as Record<string, unknown>;
       check('/health responde', salud.status === 200 && saludJson.ok === true, JSON.stringify(saludJson));
       check('/health dice qué agente es', typeof saludJson.agent === 'string' && saludJson.agent === card?.agent);
-      check('/health no se guarda en caché', salud.headers.get('cache-control') === 'no-store');
+      check('/health no se guarda en caché', (salud.headers.get('cache-control') ?? '').includes('no-store'));
       // La semilla de la clave poscuántica (src/semilla.ts): la crea el primer
       // arranque, junto al .env, solo para su dueño, y lo dice en el registro.
       const semilla = join(dest, '.clave-poscuantica');

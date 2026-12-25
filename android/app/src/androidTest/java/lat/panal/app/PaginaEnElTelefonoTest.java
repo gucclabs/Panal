@@ -5,6 +5,7 @@ import static org.junit.Assert.fail;
 
 import android.app.Instrumentation;
 import android.content.Intent;
+import android.view.WindowManager;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -57,14 +58,20 @@ public class PaginaEnElTelefonoTest {
     @Test
     public void creaUnaWalletYPasaPorLasPestanas() throws Exception {
         espera("la bienvenida", "!!B('Create a wallet')");
+        // Esta la ha firmado quien compila, no Panal: antes de dar unas palabras, lo dice.
+        espera("el aviso de que no es la de Panal", "/This copy is not from Panal/.test(T)");
+        noCorreLoEscritoEnLaPagina();
         pulsa("Create a wallet");
         espera("poner el PIN", "!!B('9')&&/Set a/.test(T)");
+        tapada(true, "el PIN");
         marcaElPin();
         espera("repetir el PIN", "!!B('9')&&/Again/.test(T)");
         marcaElPin();
         espera("las doce palabras", "!!B('I have written them down')");
+        tapada(true, "las palabras");
         pulsa("I have written them down");
         espera("la app con la wallet", "!B('I have written them down')&&!B('Create a wallet')&&!!B('Market')&&T.length>80");
+        tapada(false, "la app con la wallet");
         pasaPorLasPestanas();
         Thread.sleep(GUARDADO_MS);
     }
@@ -87,6 +94,21 @@ public class PaginaEnElTelefonoTest {
             Thread.sleep(800);
             espera("la pestaña " + p[0] + ", un momento después", cond);
         }
+    }
+
+    /** Tapada: ni capturas, ni grabación, ni foto en «Recientes». */
+    private void tapada(boolean debe, String que) throws Exception {
+        for (int i = 0; i < 40; i++) {
+            if (debe == ((app.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0)) return;
+            Thread.sleep(250);
+        }
+        fail((debe ? "se puede fotografiar " : "se queda tapada en ") + que);
+    }
+
+    /** Lo que alguien consiguiera escribir en la página no se ejecuta (`politica.ts`). */
+    private void noCorreLoEscritoEnLaPagina() throws Exception {
+        Object quieto = pide("const s=document.createElement('script');s.textContent='window.__metido=1';document.head.appendChild(s);s.remove();return window.__metido===undefined;");
+        assertTrue("corre un script escrito en la página", Boolean.TRUE.equals(quieto));
     }
 
     private void marcaElPin() throws Exception {

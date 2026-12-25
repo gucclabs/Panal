@@ -33,6 +33,7 @@ import {
   sanitizeFileName,
   type AttachedFile,
 } from '@panal/sdk';
+import { pedirAlAgente, seAcaboElPlazo } from './fetch-result.js';
 
 /** Cuántos adjuntos admite un encargo. El agente los guarda todos en disco. */
 export const MAX_ADJUNTOS = 10;
@@ -209,9 +210,9 @@ export async function capacidadesDeAgente(botUrl: string): Promise<CapacidadesAg
   try {
     const base = await assertPublicUrl(botUrl);
     const url = new URL(rutaDeAgente(base.toString(), 'agent.json'));
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_TARJETA_MS), redirect: 'error' });
-    if (!res.ok) return { adjuntos: false, maxAdjuntoBytes: null };
-    const card = (await res.json()) as {
+    const { status, text } = await pedirAlAgente(url, { timeoutMs: TIMEOUT_TARJETA_MS });
+    if (status !== 200) return { adjuntos: false, maxAdjuntoBytes: null };
+    const card = JSON.parse(text) as {
       endpoints?: { postAttachment?: { path?: string; maxAttachmentBytes?: number } };
     };
     const subida = card.endpoints?.postAttachment;
@@ -251,7 +252,7 @@ export async function subirAdjunto(
   }
 
   try {
-    const res = await fetch(url, {
+    const { status, text } = await pedirAlAgente(url, {
       method: 'POST',
       headers: {
         'content-type': file.mime || 'application/octet-stream',
@@ -261,19 +262,15 @@ export async function subirAdjunto(
         'x-panal-address': client,
         'x-panal-signature': signature,
       },
-      body: bytes,
-      signal: AbortSignal.timeout(TIMEOUT_SUBIDA_MS),
-      redirect: 'error',
+      body: new Uint8Array(bytes),
+      timeoutMs: TIMEOUT_SUBIDA_MS,
     });
-    if (res.ok) return null;
+    if (status >= 200 && status < 300) return null;
     // El cuerpo dice cuál de las guardas del agente falló —firma, estado, o que
     // esos bytes no son los anunciados—, y es justo lo que hay que enseñar.
-    const detalle = (await res.text().catch(() => '')).slice(0, 300);
-    return `the agent replied ${res.status}${detalle ? `: ${detalle}` : ''}`;
+    return `the agent replied ${status}${text ? `: ${text.slice(0, 300)}` : ''}`;
   } catch (err) {
-    if (err instanceof Error && err.name === 'TimeoutError') {
-      return `the endpoint did not accept the file within ${TIMEOUT_SUBIDA_MS / 1000} s`;
-    }
+    if (seAcaboElPlazo(err)) return `the endpoint did not accept the file within ${TIMEOUT_SUBIDA_MS / 1000} s`;
     return err instanceof Error ? err.message : String(err);
   }
 }

@@ -1276,7 +1276,7 @@ export async function traducirFichas(store: IndexStore, opts: { allowPrivate?: b
     // es tumbarle el proceso a alguien por traducirle la ficha.
     for (const lang of publica ? IDIOMAS : []) {
       if (Date.now() >= hasta) break;
-      const texto = await descripcionEnIdioma(p.botUrl!, lang);
+      const texto = await descripcionEnIdioma(p.botUrl!, lang, opts);
       if (texto) idiomas[lang] = texto;
     }
     store.guardarIdiomas(p.address, p.metadataURI, idiomas, IDIOMAS_V);
@@ -1303,13 +1303,14 @@ export async function traducirFichas(store: IndexStore, opts: { allowPrivate?: b
  * volvia a por el. Nueve de cada diez «traducciones» del catalogo eran el texto
  * original hasta que se miro.
  */
-export async function descripcionEnIdioma(botUrl: string, lang: Idioma): Promise<string | null> {
+export async function descripcionEnIdioma(botUrl: string, lang: Idioma, opts: { allowPrivate?: boolean } = {}): Promise<string | null> {
   try {
     // Con tope de bytes y sin seguir redirecciones (ver `net.ts`): 300 KB
     // comprimidos se hinchaban a 300 MB en la memoria del indexador.
     const res = await fetchJsonLimited<{ description?: unknown; lang?: unknown } | null>(fichaEnIdioma(botUrl, lang), {
       timeoutMs: 20_000,
       maxBytes: MAX_BYTES_FICHA,
+      ...opts,
     });
     if (!res.ok || res.data === null || typeof res.data !== 'object') return null;
     const card = res.data;

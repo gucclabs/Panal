@@ -5,8 +5,9 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { getAddress, isAddress, type Address } from 'viem';
+import type { Address } from 'viem';
 import type { Destinatario } from '@panal/sdk';
+import { leerDireccion } from '@/lib/direcciones';
 import { destinoDeTrato } from '@/lib/tratos';
 
 export type ModoDeTrato = 'enlace' | 'direccion';
@@ -22,7 +23,7 @@ export type EstadoDelDestino =
 /** Lo que se sabe de la dirección escrita: si vale, y si esa cuenta ya usa Panal. */
 export function useDestinoDeTrato(texto: string, yo: Address | null | undefined): EstadoDelDestino {
   const limpio = texto.trim();
-  const cuenta = isAddress(limpio, { strict: false }) ? getAddress(limpio) : null;
+  const cuenta = leerDireccion(limpio);
   const propia = !!cuenta && !!yo && cuenta.toLowerCase() === yo.toLowerCase();
   const consulta = useQuery({
     queryKey: ['destino-de-trato', cuenta],

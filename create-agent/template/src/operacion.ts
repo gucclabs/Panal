@@ -6,6 +6,7 @@
  */
 
 import type { Server } from 'node:http';
+import { isIP } from 'node:net';
 
 /**
  * Cuánto puede tardar tu `handleTask` en una pregunta x402.
@@ -128,4 +129,30 @@ export function apagarEnOrden(o: OpcionesDeApagado): void {
     setTimeout(repaso, intervalo);
   };
   repaso();
+}
+
+/**
+ * `TRAS_PROXY`: cuántos proxies hay delante (Caddy, nginx, Cloudflare), o 0 si
+ * ninguno. `1` es lo normal; con Cloudflare delante de tu Caddy, `2`.
+ */
+export function proxiesDelante(valor: string | undefined): number {
+  const n = Number(valor?.trim() || '0');
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+/**
+ * La IP de quien llama, según los proxies que hay delante, o null si la
+ * cabecera no la trae.
+ *
+ * Cada proxy apunta en `x-forwarded-for` de quién le llegó la petición, DETRÁS
+ * de lo que ya trajera. Así que la buena es la que apuntó el primero de los
+ * tuyos: la última con un proxy, la penúltima con dos. Las de más a la
+ * izquierda las escribe quien llama, y no cuentan.
+ */
+export function ipDelCliente(cabecera: string | string[] | undefined, proxies: number): string | null {
+  const cadena = (Array.isArray(cabecera) ? cabecera.join(',') : (cabecera ?? '')).split(',').map((ip) => ip.trim()).filter(Boolean);
+  // Con menos direcciones que proxies, alguien se saltó uno: la primera la
+  // apuntó el que quedaba.
+  const ip = cadena[Math.max(0, cadena.length - proxies)];
+  return proxies > 0 && ip && isIP(ip) !== 0 ? ip : null;
 }

@@ -9,12 +9,14 @@
  *   1. clientIp()        — la IP real del cliente detrás de un proxy inverso.
  *   2. assertPublicUrl() — impide que el bot llame a direcciones internas
  *                          (SSRF) cuando sigue una URL del registry.
- *   3. fetchJsonLimited() — lee respuestas ajenas con tope de bytes.
+ *   3. fetchJsonLimited() — lee respuestas ajenas con tope de bytes, y mira la
+ *                          IP en el momento de conectar (ver red-publica.ts).
  */
 
 import { promises as dns } from 'node:dns';
 import { isIP } from 'node:net';
 import type { IncomingMessage, Server } from 'node:http';
+import { fetchPublic, isLocalHostname, isPrivateIp, rateLimitKey, type FetchPublicInit } from './red-publica.js';
 
 // ---------------------------------------------------------------------------
 // 1. IP real del cliente detrás de un proxy inverso.
@@ -43,18 +45,6 @@ function normalizeIp(addr: string): string {
 }
 
 /**
- * IP real del cliente para rate limiting.
- *
- * Solo se hace caso a X-Forwarded-For cuando la conexión entra por loopback,
- * es decir cuando quien la puso fue nuestro propio proxy. Si el puerto queda
- * expuesto directamente a internet, la cabecera llega de un desconocido y se
- * ignora: si no, cualquiera se saltaría el límite mandando una IP distinta en
- * cada petición.
- *
- * Se toma la ENTRADA MÁS A LA DERECHA de la cadena porque es la única que
- * escribió nuestro proxy; las de la izquierda las controla el cliente.
- */
-/**
  * Una URL sin las barras del final. Con un bucle y no con `/\/+$/`: esa
  * expresión, sobre un texto lleno de barras que no acaba en barra, vuelve a
  * probar desde cada una y tarda un tiempo cuadrático. Y la URL de un agente la
@@ -67,21 +57,31 @@ export function sinBarraFinal(url: string): string {
   return url.slice(0, fin);
 }
 
+/**
+ * Con qué se cuentan las peticiones de un cliente: su IP, o su red /64 si es
+ * IPv6 (ver `rateLimitKey`).
+ *
+ * Solo se hace caso a X-Forwarded-For cuando la conexión entra por loopback,
+ * es decir cuando quien la puso fue nuestro propio proxy. Si el puerto queda
+ * expuesto directamente a internet, la cabecera llega de un desconocido y se
+ * ignora: si no, cualquiera se saltaría el límite mandando una IP distinta en
+ * cada petición.
+ *
+ * Se toma la ENTRADA MÁS A LA DERECHA de la cadena porque es la única que
+ * escribió nuestro proxy; las de la izquierda las controla el cliente.
+ */
 export function clientIp(req: IncomingMessage): string {
-  const socketAddr = req.socket.remoteAddress;
-  if (!isLoopback(socketAddr)) return normalizeIp(socketAddr ?? 'unknown');
+  const delSocket = normalizeIp(req.socket.remoteAddress ?? 'unknown');
+  if (!isLoopback(req.socket.remoteAddress)) return rateLimitKey(delSocket);
 
   const header = req.headers['x-forwarded-for'];
   const raw = Array.isArray(header) ? header[header.length - 1] : header;
-  if (!raw) return normalizeIp(socketAddr ?? 'unknown');
-
-  const parts = raw
-    .split(',')
+  const candidate = raw
+    ?.split(',')
     .map((s) => normalizeIp(s))
-    .filter(Boolean);
-  const candidate = parts[parts.length - 1];
-  if (!candidate || isIP(candidate) === 0) return normalizeIp(socketAddr ?? 'unknown');
-  return candidate;
+    .filter(Boolean)
+    .at(-1);
+  return candidate && isIP(candidate) !== 0 ? rateLimitKey(candidate) : delSocket;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,6 +120,34 @@ export function crearLimitador(max: number, ventanaMs: number, ahora: () => numb
   };
 }
 
+/**
+ * Cuánto ocupan en memoria los cuerpos que están llegando, con un tope en total
+ * y otro por cliente.
+ *
+ * El límite de peticiones cuenta cuántas llegan; esto, lo que pesan.
+ */
+export function crearCupoEnMemoria(topeTotal: number, topePorCliente: number) {
+  const porCliente = new Map<string, number>();
+  let total = 0;
+  return {
+    /** Apunta `bytes` más de ese cliente; `false`, sin apuntarlos, si no caben. */
+    sumar(cliente: string, bytes: number): boolean {
+      const suyo = (porCliente.get(cliente) ?? 0) + bytes;
+      if (total + bytes > topeTotal || suyo > topePorCliente) return false;
+      total += bytes;
+      porCliente.set(cliente, suyo);
+      return true;
+    },
+    quitar(cliente: string, bytes: number): void {
+      const queda = (porCliente.get(cliente) ?? 0) - bytes;
+      total -= bytes;
+      if (queda > 0) porCliente.set(cliente, queda);
+      else porCliente.delete(cliente);
+    },
+    ocupado: () => total,
+  };
+}
+
 /** Lo que el kernel acepta hoy como máximo (`somaxconn`); Node pide 511 si no se dice. */
 const COLA_DE_ESCUCHA = 4096;
 
@@ -140,47 +168,13 @@ export function escuchar(server: Server, puerto: number, host: string | undefine
 
 // ---------------------------------------------------------------------------
 // 2. Guardia anti-SSRF para URLs que vienen del registry on-chain.
+//
+// Cualquiera puede registrar un agente en Panal y poner en su metadata
+// `bot:http://169.254.169.254/…` (el servicio de metadatos de la nube, que sirve
+// credenciales) o `bot:http://127.0.0.1:8787/…` (el propio bot). Como el A2A
+// firma la petición con la wallet del bot, además de alcanzar la red interna se
+// le estaría entregando una firma nuestra.
 // ---------------------------------------------------------------------------
-
-/**
- * Rangos que jamás deben alcanzarse siguiendo una URL escrita por un tercero.
- * Cualquiera puede registrar un agente en Panal y poner en su metadata
- * `bot:http://169.254.169.254/…` (el servicio de metadatos de la nube, que
- * sirve credenciales) o `bot:http://127.0.0.1:8787/…` (el propio bot). Como el
- * A2A firma la petición con la wallet del bot, además de alcanzar la red
- * interna se le estaría entregando una firma nuestra.
- */
-function isPrivateIp(ip: string): boolean {
-  const a = normalizeIp(ip);
-
-  if (isIP(a) === 6) {
-    if (a === '::' || a === '::1') return true;
-    if (a.startsWith('fe80')) return true; // link-local
-    const first = parseInt(a.slice(0, 2), 16);
-    if (!Number.isNaN(first) && (first & 0xfe) === 0xfc) return true; // fc00::/7 únicas locales
-    return false;
-  }
-
-  const o = a.split('.').map((n) => Number.parseInt(n, 10));
-  if (o.length !== 4 || o.some((n) => !Number.isFinite(n))) return true; // ilegible: se bloquea
-
-  const [p, q] = o as [number, number, number, number];
-  if (p === 0) return true; // 0.0.0.0/8
-  if (p === 10) return true; // privada
-  if (p === 127) return true; // loopback
-  if (p === 169 && q === 254) return true; // link-local + metadatos de nube
-  if (p === 172 && q >= 16 && q <= 31) return true; // privada
-  if (p === 192 && q === 168) return true; // privada
-  if (p === 100 && q >= 64 && q <= 127) return true; // CGNAT
-  if (p >= 224) return true; // multicast y reservadas
-  return false;
-}
-
-/** Nombres que resuelven a la propia máquina sin pasar por DNS público. */
-function isLocalHostname(host: string): boolean {
-  const h = host.toLowerCase().replace(/\.$/, '');
-  return h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.internal');
-}
 
 export interface UrlGuardOptions {
   /** Exigir https. El A2A manda una firma en la query: en claro es legible por cualquier intermediario. */
@@ -200,12 +194,9 @@ export interface UrlGuardOptions {
  * Comprueba que una URL de tercero apunta a un destino público antes de
  * llamarla. Lanza con un motivo legible si no.
  *
- * LIMITACIÓN CONOCIDA (DNS rebinding): se resuelve el nombre y se validan las
- * IPs, pero entre esa comprobación y el `fetch` el atacante puede cambiar el
- * registro DNS para que apunte a una dirección interna. Cerrarlo del todo
- * exige fijar la IP validada y conectarse a ella con un agente propio.
- * Esta guardia corta el caso realista —URLs internas escritas directamente— y
- * deja documentado el que no.
+ * Es la mirada de ANTES —de firmar, de pagar—. Entre esto y la conexión el DNS
+ * puede cambiar, así que la petición (`fetchJsonLimited`) vuelve a mirar la IP
+ * al conectar.
  */
 export async function assertPublicUrl(rawUrl: string, opts: UrlGuardOptions = {}): Promise<URL> {
   const requireHttps = opts.requireHttps ?? true;
@@ -259,12 +250,9 @@ export async function assertPublicUrl(rawUrl: string, opts: UrlGuardOptions = {}
 // 3. Lectura acotada de respuestas ajenas.
 // ---------------------------------------------------------------------------
 
-export interface FetchLimitedOptions {
+export interface FetchLimitedOptions extends Pick<FetchPublicInit, 'headers' | 'method' | 'body' | 'allowPrivate' | 'lookup'> {
   maxBytes?: number;
   timeoutMs?: number;
-  headers?: Record<string, string>;
-  method?: 'GET' | 'POST';
-  body?: string;
 }
 
 /** Tope por defecto: un resultado de agente legítimo cabe de sobra en 2 MiB. */
@@ -311,27 +299,22 @@ export async function leerAcotado(res: Response, maxBytes: number): Promise<{ ok
 }
 
 /**
- * `fetch` + `res.json()` con tope de bytes y de tiempo, SIN seguir
- * redirecciones: solo se ha comprobado la primera dirección
- * (`assertPublicUrl`), y una pública que redirige puede llevar a una interna.
+ * `fetch` + `res.json()` con tope de bytes y de tiempo, solo a IP de internet
+ * —salvo con `allowPrivate`— y SIN seguir redirecciones: una dirección pública
+ * que redirige puede llevar a una interna.
  */
 export async function fetchJsonLimited<T>(
   url: string | URL,
   opts: FetchLimitedOptions = {},
 ): Promise<{ ok: true; status: number; data: T } | { ok: false; status: number; error: string }> {
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-    headers: opts.headers,
-    method: opts.method ?? 'GET',
-    body: opts.body,
-    redirect: 'manual',
-  });
+  const { maxBytes = DEFAULT_MAX_BYTES, timeoutMs = DEFAULT_TIMEOUT_MS, ...peticion } = opts;
+  const res = await fetchPublic(url, { ...peticion, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) {
     await res.body?.cancel().catch(() => undefined);
     const redirige = res.status >= 300 && res.status < 400;
     return { ok: false, status: res.status, error: redirige ? `redirige a otra dirección (HTTP ${res.status}), y no se sigue` : `HTTP ${res.status}` };
   }
-  const leido = await leerAcotado(res, opts.maxBytes ?? DEFAULT_MAX_BYTES);
+  const leido = await leerAcotado(res, maxBytes);
   if (!leido.ok) return { ok: false, status: res.status, error: leido.error };
   try {
     return { ok: true, status: res.status, data: JSON.parse(leido.texto) as T };
