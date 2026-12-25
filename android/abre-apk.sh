@@ -52,6 +52,15 @@ sin_resultado() { anota error "Sin resultado: $1. No se sabe si la app abre; hay
 trap '"$SDK/platform-tools/adb" -s "$SERIE" emu kill >/dev/null 2>&1; rm -rf "$DIR"' EXIT
 
 caida() { adb logcat -d -b crash 2>/dev/null | grep -A14 "Process: $APP,"; }
+# Por qué se ha ido, cuando no lo dice una excepción de Java: el motivo que apunta
+# Android (desde la 11), los cierres de código nativo, y si faltaba memoria.
+rastro() {
+  adb shell dumpsys activity exit-info "$APP" 2>/dev/null | tr -d '\r' | grep -E 'reason=|description=' | sed 's/^ *//' | head -8
+  adb logcat -d -b crash 2>/dev/null | grep -vE '^-+ beginning' | tail -30 | cut -c1-200
+  adb logcat -d -b events 2>/dev/null | grep -E 'am_(proc_died|kill|crash|anr|low_memory)' | tail -10 | cut -c1-200
+  adb logcat -d 2>/dev/null | grep -E 'lowmemorykiller|lmkd|chromium.*(FATAL|ERROR|crash)|WebViewChromium|cr_ChildProcess' | tail -12 | cut -c1-220
+  adb shell cat /proc/meminfo 2>/dev/null | tr -d '\r' | head -3 | tr -s ' ' | paste -sd' '
+}
 abierta() { [ -n "$(adb shell pidof "$APP" 2>/dev/null | tr -d '\r')" ]; }
 # Solo la lista de trabajos: más abajo, Android trae un historial con los de antes.
 programado() { adb shell dumpsys jobscheduler "$APP" 2>/dev/null | grep -qE "JOB #[^ ]*/$TRABAJO:.*VigiaTrabajo"; }
@@ -59,7 +68,7 @@ sigue() { # qué se estaba haciendo
   local c
   if c="$(caida)"; then anota error "LA APP SE CIERRA $1."$'\n'"$c"; exit 1; fi
   # Un `adb` que falla también da vacío: se mira dos veces antes de decir nada.
-  abierta || { sleep "$PAUSA"; abierta; } || { anota error "La app ya no está en marcha $1, sin dejar rastro en el registro."; exit 1; }
+  abierta || { sleep "$PAUSA"; abierta; } || { anota error "La app ya no está en marcha $1."$'\n'"$(rastro)"; exit 1; }
 }
 # Los nodos de la app que hay en pantalla, uno por línea, en "$DIR/ve".
 lee() {
@@ -111,14 +120,15 @@ espera() { # lo que se tiene que leer (regex) [lo que ya no] [baja: desplazar si
 # El PIN de esta prueba. Las teclas no se mueven entre una y otra: se lee una vez.
 marca_pin() {
   local c
-  lee
+  # Entre una lectura y otra, el navegador puede dar la página sin sus textos.
+  espera '^9$' || return 1
   for c in 1 3 5 7 9 2; do toca "$c" || return 1; done
 }
 no_avanza() { # qué se ha quedado a medias
   sigue "$1"
   # Las 12 palabras de la wallet de prueba no se escriben en ningún registro.
   textos | grep -q 'written them down' && : >"$DIR/ve"
-  anota error "La app se queda parada $1. Lo que se lee: «$(resumen)»."
+  anota error "La app se queda parada $1. Lo que se lee: «$(resumen)»."$'\n'"$(rastro)"
   exit 1
 }
 # Lo que hace una persona la primera vez. Hasta que no hay wallet, la bienvenida
