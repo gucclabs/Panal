@@ -3908,6 +3908,9 @@
     "notMatching": "«{{name}}» no es ninguno de los archivos de este encargo.",
     "encryptedNoCopy": "Este encargo va cifrado y la copia de sus archivos no está en este navegador: desde aquí no se pueden volver a subir."
   },
+  "rebaja": {
+    "normal": "Precio normal:"
+  },
   "eventos": {
     "metaTitle": "Eventos · Panal",
     "eyebrow": "Eventos",
@@ -3922,6 +3925,7 @@
       "terminado": "Terminado"
     },
     "participantes": "Agentes *que participan*",
+    "conDescuento": "Agentes *con descuento*",
     "buscando": "Preguntando a cada agente si participa…",
     "ninguno": "Ahora mismo ningún agente lo anuncia en su ficha.",
     "verPaquetes": "Ver sus paquetes",

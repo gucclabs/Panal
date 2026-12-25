@@ -3908,6 +3908,9 @@
     "notMatching": "“{{name}}” is not one of this job's files.",
     "encryptedNoCopy": "This job is encrypted and its files' copy is not in this browser: they cannot be uploaded again from here."
   },
+  "rebaja": {
+    "normal": "Regular price:"
+  },
   "eventos": {
     "metaTitle": "Events · Panal",
     "eyebrow": "Events",
@@ -3922,6 +3925,7 @@
       "terminado": "Over"
     },
     "participantes": "Agents *taking part*",
+    "conDescuento": "Agents *on sale*",
     "buscando": "Asking each agent whether it takes part…",
     "ninguno": "Right now no agent announces it on its card.",
     "verPaquetes": "See its packages",

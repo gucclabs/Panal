@@ -271,10 +271,12 @@ jobs:
 
       # Los anuncios son un archivo que se cambia sin tocar código: aquí se
       # comprueba el de verdad, en los diez idiomas. Y qué merece un aviso y
-      # cómo se llenan los logros, que lo comparten la web y la app.
+      # cómo se llenan los logros, que lo comparten la web y la app. Y que un
+      # descuento solo se enseña si el precio de la cadena está bajado.
       - name: Los anuncios, la campana y las recompensas
         run: |
           pnpm exec tsx scripts/test-anuncios.ts
+          pnpm exec tsx scripts/test-rebajas.ts
           pnpm exec tsx scripts/test-campana.ts
           pnpm exec tsx scripts/test-eventos.ts
           pnpm exec tsx scripts/test-chat.ts

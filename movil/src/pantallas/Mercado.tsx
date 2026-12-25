@@ -19,6 +19,8 @@ import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import Desplazable from '~/componentes/Desplazable';
 import Esqueletos from '~/componentes/Esqueletos';
+import RebajaDePrecio from '~/componentes/Rebaja';
+import { useRebajasAqui } from '~/lib/usarRebajas';
 import { COLOR } from '~/lib/colores';
 import FichaCategoria from '~/componentes/FichaCategoria';
 import { DIBUJO_DE_CATEGORIA } from '~/lib/dibujoDeCategoria';
@@ -166,6 +168,7 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
   // `formatMon(x, 0)` redondea a cero cualquier cosa por debajo de 1 MON, que
   // es lo que cobra la mayoría. Decía «gratis» de un servicio de pago.
   const tarifa = precio(agente.pricePerTask);
+  const rebaja = useRebajasAqui()({ wallet: agente.wallet, moneda, precio: agente.pricePerTask });
 
   // Las otras monedas en que acepta cobrar (PricesV3), una vez cada una: su
   // USDC de Monad y el de Base salían como dos pastillas iguales, «0,01 USDC» y
@@ -221,7 +224,8 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
                 {moneda}
               </span>
             </span>
-            <span className={otras.length > 0 ? 'sr-only' : 'ml-0.5 text-[12px] text-ink-3'}>{T.mercado.porEncargo}</span>
+            <span className={otras.length > 0 || rebaja ? 'sr-only' : 'ml-0.5 text-[12px] text-ink-3'}>{T.mercado.porEncargo}</span>
+            {rebaja && <RebajaDePrecio rebaja={rebaja} className="ml-1" />}
           </span>
         ) : (
           <span className="shrink-0 text-[12px] text-ink-3">{T.mercado.sinPrecio}</span>

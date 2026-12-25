@@ -108,6 +108,8 @@ import { panalEscrowAbi, panalEscrowV2Abi, panalRegistryAbi, panalRegistryV2Abi,
 import { respondeElAgente } from '@/lib/reachability';
 import type { BorradorDeContratacion } from '@/lib/borrador';
 import { Dinero } from '@/components/piezas/Pinta';
+import RebajaDePrecio from '@/components/market/Rebaja';
+import { useRebajas } from '@/hooks/useAnuncios';
 
 export interface HireDialogProps {
   agent: Agent | null;
@@ -191,6 +193,7 @@ function HireWizard({
   borrador: BorradorDeContratacion | null;
 }) {
   const { t, i18n } = useTranslation();
+  const rebajaDe = useRebajas();
   const [step, setStep] = useState(0);
   /** Los niveles que vende, leídos de su tarjeta. Vacío es lo normal. */
   const [niveles, setNiveles] = useState<Nivel[]>([]);
@@ -1343,6 +1346,13 @@ function HireWizard({
                       <p className="text-[0.875rem] font-semibold text-ink">{t('hire.tier')}</p>
                       {niveles.map((n, i) => {
                         const marcado = elegido?.wei === n.wei;
+                        const rebaja = rebajaDe({
+                          wallet: agent.wallet,
+                          moneda: symbol,
+                          precio: enUnidades(precioDeNivel(i, n.wei), monedaPago),
+                          nivel: i,
+                          niveles: niveles.length,
+                        });
                         return (
                           <button
                             key={n.wei.toString()}
@@ -1375,6 +1385,7 @@ function HireWizard({
                             </span>
                             <span className="shrink-0 text-end text-[1rem] font-bold tabular-nums">
                               <Dinero cantidad={formatMon(enUnidades(precioDeNivel(i, n.wei), monedaPago))} simbolo={symbol} cadena={cadena} />
+                              {rebaja && <RebajaDePrecio rebaja={rebaja} simbolo={symbol} className="mt-1.5 justify-end max-sm:flex-col max-sm:items-end" />}
                               <Dolares cantidad={precioDeNivel(i, n.wei)} moneda={symbol} className="block font-sans text-[0.75rem] font-normal" />
                             </span>
                           </button>

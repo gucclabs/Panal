@@ -3,7 +3,7 @@
  *
  * Se prueba aquí y no a ojo porque los tres fallos que tiene esto por dentro
  * son silenciosos: comparar versiones como texto (y entonces la 2.10 nunca se
- * anuncia), preguntarle a GitHub cada vez que se abre el menú, y creerse
+ * anuncia), quedarse con una respuesta vieja cuando ya ha salido otra, y creerse
  * cualquier etiqueta que venga de la red. Ninguno da error: simplemente el
  * aviso no sale, o sale cuando no debe, y eso solo se descubre meses después.
  */
@@ -93,42 +93,49 @@ espia = fingeManifiesto({ cuerpo: { version: '2.7.0' } });
 dice('con lo caducado sí pregunta', (await a.ultimaPublicada()) === '2.7.0');
 dice('una llamada nueva', espia.llamadas === 1);
 
-console.log('\n«nada nuevo» caduca a la hora, no al día');
-// Lo que pasó con la 2.21.0: quien abrió el menú con la 2.20.0 recién
-// instalada guardó «2.20.0», y la 2.21.0 salió esa misma tarde. Con un día
-// para todo, el aviso no llegaba hasta el día siguiente.
+console.log('\nlo contestado vale un minuto, y no un rato largo');
+// Con un día no llegaban la 2.21.0 ni la 2.65.1; con una hora no llegó la
+// 2.71.0 a quien había abierto el menú justo antes de que saliera.
+const hace = (ms, version) =>
+  globalThis.localStorage.setItem('panal:ultima-version:v1', JSON.stringify({ visto: Date.now() - ms, version }));
 olvida();
-globalThis.localStorage.setItem(
-  'panal:ultima-version:v1',
-  JSON.stringify({ visto: Date.now() - 10 * 60 * 1000, version: '2.5.0' }),
-);
+hace(20 * 1000, '2.5.0');
 espia = fingeManifiesto({ cuerpo: { version: '2.6.0' } });
-dice('hace diez minutos no había nada: no vuelve a preguntar', (await a.ultimaPublicada()) === '2.5.0');
+dice('abrir y cerrar el menú en veinte segundos no pregunta otra vez', (await a.ultimaPublicada()) === '2.5.0');
 dice('  ninguna llamada', espia.llamadas === 0);
-globalThis.localStorage.setItem(
-  'panal:ultima-version:v1',
-  JSON.stringify({ visto: Date.now() - 2 * 60 * 60 * 1000, version: '2.5.0' }),
-);
-dice('hace dos horas no había nada: pregunta y encuentra la nueva', (await a.ultimaPublicada()) === '2.6.0');
+hace(10 * 60 * 1000, '2.5.0');
+dice('hace diez minutos no había nada: pregunta y encuentra la recién salida', (await a.ultimaPublicada()) === '2.6.0');
 dice('  una llamada', espia.llamadas === 1);
-olvida();
-globalThis.localStorage.setItem(
-  'panal:ultima-version:v1',
-  JSON.stringify({ visto: Date.now() - 2 * 60 * 60 * 1000, version: '2.6.0' }),
-);
+hace(2 * 60 * 1000, '2.6.0');
 espia = fingeManifiesto({ cuerpo: { version: '2.7.0' } });
-// Lo que pasó con la 2.65.1: salió menos de tres horas después de la 2.65.0, y
-// quien ya veía «2.65.0 disponible» se quedó con ese aviso un día entero.
-dice('si anunciaba una nueva hace dos horas, pregunta y ve la más nueva', (await a.ultimaPublicada()) === '2.7.0');
-dice('  una llamada', espia.llamadas === 1);
+dice('y si ya anunciaba una, ve la más nueva', (await a.ultimaPublicada()) === '2.7.0');
+hace(-24 * 60 * 60 * 1000, '2.5.0');
+espia = fingeManifiesto({ cuerpo: { version: '2.6.0' } });
+dice('con el reloj del teléfono atrasado un día, pregunta igual', (await a.ultimaPublicada()) === '2.6.0');
+
+console.log('\n«Buscar actualización»: a quien pregunta se le contesta');
 olvida();
-globalThis.localStorage.setItem(
-  'panal:ultima-version:v1',
-  JSON.stringify({ visto: Date.now() - 10 * 60 * 1000, version: '2.6.0' }),
-);
-espia = fingeManifiesto({ cuerpo: { version: '2.7.0' } });
-dice('y si la anunció hace diez minutos, no vuelve a preguntar', (await a.ultimaPublicada()) === '2.6.0');
-dice('  ninguna llamada', espia.llamadas === 0);
+hace(1000, '2.5.0');
+espia = fingeManifiesto({ cuerpo: { version: '2.6.0' } });
+let r = await a.buscarVersion('2.5.0');
+dice('pregunta aunque se acabe de mirar, y la da', r.nueva === '2.6.0' && espia.llamadas === 1);
+await a.ultimaPublicada();
+dice('lo encontrado se guarda: abrir el menú después no repite', espia.llamadas === 1);
+r = await a.buscarVersion('2.6.0');
+dice('con la última instalada, «ya la tienes»', r.busqueda === 'al-dia' && r.nueva === null);
+r = await a.buscarVersion('2.9.0');
+dice('con una más nueva que la publicada, también', r.busqueda === 'al-dia' && r.nueva === null);
+// Decir «ya tienes la última» sin haber podido mirarlo sería mentir.
+fingeManifiesto(new Error('sin red'));
+r = await a.buscarVersion('2.6.0');
+dice('sin red dice que no se pudo', r.busqueda === 'fallo' && r.nueva === null);
+fingeManifiesto({ ok: false, cuerpo: { version: '2.9.0' } });
+dice('con un error del servidor, también', (await a.buscarVersion('2.6.0')).busqueda === 'fallo');
+for (const version of [undefined, 7, '2.7', '../../otra-cosa', 'https://malo.example/x.apk']) {
+  fingeManifiesto({ cuerpo: { version } });
+  r = await a.buscarVersion('2.6.0');
+  dice(`una versión que no lo es (${version}) no se ofrece`, r.busqueda === 'fallo' && r.nueva === null);
+}
 
 console.log('\nlo que llega de la red no se cree sin mirarlo');
 olvida();

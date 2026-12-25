@@ -16,13 +16,13 @@ import { useQuery } from '@tanstack/react-query';
 import type { Address } from 'viem';
 import { shortAddress, useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
+import { consultaDeAnuncios } from '@/hooks/useAnuncios';
 import { leerTareaV3 } from '@/hooks/useMyTasks';
 import { finDeRevision } from '@/lib/escrow';
 import { fetchCatalogo, fetchEncargosDe } from '@/lib/indexer';
 import { leerCobroPorLlamada } from '@/lib/chat';
 import { leerBandeja, leerTrato, tratosGuardados, type TratoLeido } from '@/lib/tratos';
 import { anunciosALaVista, type Anuncio } from '@/lib/anuncios';
-import { traerAnuncios } from '@/lib/anunciosRemotos';
 import { mensajesSinVer } from '@/lib/vigia';
 import { LEIDOS, PREFERENCIAS, guardar, leer, ponerPreferenciaDeAviso, suscribir } from '@/lib/campanaGuardada';
 import {
@@ -111,7 +111,7 @@ export function useCampana(): Campana {
   const yo = connected && address ? (address.toLowerCase() as Address) : null;
   const ahora = useAhora(MIN) * 1000;
 
-  const qAnuncios = useQuery({ queryKey: ['campana', 'anuncios'], queryFn: traerAnuncios, staleTime: 10 * MIN, refetchInterval: 30 * MIN, retry: 1 });
+  const qAnuncios = useQuery(consultaDeAnuncios);
 
   const qEncargos = useQuery({
     queryKey: ['campana', 'encargos', yo],

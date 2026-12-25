@@ -22,6 +22,9 @@ import { CabeceraInterior } from '~/componentes/Cabecera';
 import { Cargando } from '~/componentes/VistoBueno';
 import { monto, precio } from '~/lib/formato';
 import Dolares from '~/componentes/Dolares';
+import RebajaDePrecio from '~/componentes/Rebaja';
+import { useRebajasAqui } from '~/lib/usarRebajas';
+import type { Rebaja } from '@/lib/rebajas';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import { fechaCorta, regaloPorComprar } from '@/lib/chat';
 import { diasLegibles } from '@/lib/tratos';
@@ -98,6 +101,8 @@ export default function Agente(): React.ReactElement {
           : null;
 
   const regalo = SIN_PAGOS || cierre ? null : regaloPorComprar(datos?.cobro);
+  const rebajaDe = useRebajasAqui();
+  const rebaja = agente ? rebajaDe({ wallet: agente.wallet, moneda: simboloDe(agente), precio: agente.pricePerTask }) : null;
 
   return (
     <div className="flex min-h-0 grow flex-col">
@@ -136,6 +141,9 @@ export default function Agente(): React.ReactElement {
               {/* Las redes en que tiene ficha: de la cadena si ya se leyó, si no del catálogo. */}
               <InsigniasDeCadena cadenas={datos?.cadenas.length ? datos.cadenas : agente?.cadenas} />
             </p>
+            {/* Aquí arriba y no solo en el precio, que en muchos teléfonos cae
+                debajo de los botones: a quien entra directo hay que decírselo. */}
+            {rebaja && agente && <RebajaDePrecio rebaja={rebaja} simbolo={simboloDe(agente)} conFin className="mt-3 justify-center rounded-full bg-hondo py-1.5 pl-2 pr-3.5" />}
             {agente && (
               <div className="mt-4 flex w-full divide-x divide-white/15 border-t border-white/15 pt-1">
                 <Dato valor={String(agente.tasksCompleted)} pie={T.agente.tareasCompletadas} />
@@ -234,6 +242,7 @@ export default function Agente(): React.ReactElement {
               simbolo: o.symbol,
             }))}
             tambien={T.agente.tambienEn}
+            rebaja={rebaja}
           />
         </div>
 
@@ -507,6 +516,7 @@ function Precio({
   dolares,
   otras,
   tambien,
+  rebaja,
 }: {
   pieza: NombrePieza;
   titulo: string;
@@ -520,6 +530,8 @@ function Precio({
   otras?: { valor: string; simbolo: string }[];
   /** «También en», delante de las otras monedas. */
   tambien?: string;
+  /** Si hoy cuesta menos: cuánto y lo que costaba. */
+  rebaja?: Rebaja | null;
 }): React.ReactElement {
   // Las que repiten la de arriba o entre sí sobran: el USDC de Monad y el de
   // Base cuestan lo mismo casi siempre, y salían dos pastillas iguales.
@@ -556,6 +568,7 @@ function Precio({
           </div>
         </div>
       </div>
+      {rebaja && <RebajaDePrecio rebaja={rebaja} simbolo={moneda} className="mt-2.5 justify-end" />}
       {/* Las otras monedas, en pastillas debajo y no apiladas a la derecha en
           gris: así se ve de un vistazo que se le puede pagar de tres formas. */}
       {distintas.length > 0 && (

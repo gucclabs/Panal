@@ -3908,6 +3908,9 @@
     "notMatching": "« {{name}} » ne fait pas partie des fichiers de cette commande.",
     "encryptedNoCopy": "Cette commande est chiffrée et la copie de ses fichiers n'est pas dans ce navigateur : impossible de les renvoyer d'ici."
   },
+  "rebaja": {
+    "normal": "Prix habituel :"
+  },
   "eventos": {
     "metaTitle": "Événements · Panal",
     "eyebrow": "Événements",
@@ -3922,6 +3925,7 @@
       "terminado": "Terminé"
     },
     "participantes": "Agents *participants*",
+    "conDescuento": "Agents *en promotion*",
     "buscando": "On demande à chaque agent s'il participe…",
     "ninguno": "Pour l'instant, aucun agent ne l'annonce sur sa fiche.",
     "verPaquetes": "Voir ses offres",
