@@ -48,12 +48,25 @@ trap '"$SDK/platform-tools/adb" -s "$SERIE" emu kill >/dev/null 2>&1; rm -rf "$D
 
 caida() { adb logcat -d -b crash 2>/dev/null | grep -A14 "Process: $APP,"; }
 abierta() { [ -n "$(adb shell pidof "$APP" 2>/dev/null | tr -d '\r')" ]; }
-programado() { adb shell dumpsys jobscheduler "$APP" 2>/dev/null | grep -q 'VigiaTrabajo'; }
+# Solo la lista de trabajos: más abajo, Android trae un historial con los de antes.
+programado() { adb shell dumpsys jobscheduler "$APP" 2>/dev/null | grep -qE "JOB #[^ ]*/$TRABAJO:.*VigiaTrabajo"; }
 sigue() { # qué se estaba haciendo
   local c
   if c="$(caida)"; then anota error "LA APP SE CIERRA $1."$'\n'"$c"; exit 1; fi
   # Un `adb` que falla también da vacío: se mira dos veces antes de decir nada.
   abierta || { sleep "$PAUSA"; abierta; } || { anota error "La app ya no está en marcha $1, sin dejar rastro en el registro."; exit 1; }
+}
+# Copiar y luego instalar, y no `adb install`: con el sistema recién arrancado, en
+# algunas versiones se queda esperando para siempre. Por si acaso, dos intentos.
+instala() {
+  local r=''
+  for _ in 1 2; do
+    TOPE=60 adb push "$1" /data/local/tmp/prueba.apk >/dev/null 2>&1
+    r="$(TOPE=150 adb shell pm install -r -t /data/local/tmp/prueba.apk 2>&1 | tr -d '\r')"
+    case "$r" in *Success* | *INSTALL_*) break ;; esac
+    sleep "$PAUSA"
+  done
+  printf '%s' "${r:-sin respuesta en dos intentos}"
 }
 abre() { TOPE=120 adb shell am start -W -n "$APP/lat.panal.app.MainActivity" | tr -d '\r' | grep -E 'Status|TotalTime|Error'; }
 
@@ -75,14 +88,17 @@ arranca() {
 test -s "$APK" || sin_resultado "no está $APK"
 (yes || true) 2>/dev/null | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" emulator platform-tools "$IMAGEN" >"$DIR/sdk.log" 2>&1 ||
   { tail -5 "$DIR/sdk.log"; sin_resultado 'no se ha podido bajar Android'; }
-echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n abre -k "$IMAGEN" -p "$DIR/abre.avd" --force >"$DIR/avd.log" 2>&1 ||
+"$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n abre -k "$IMAGEN" -p "$DIR/abre.avd" --force <<<no >"$DIR/avd.log" 2>&1 ||
   { tail -5 "$DIR/avd.log"; sin_resultado 'no se ha podido preparar Android'; }
 printf 'hw.ramSize=3072\nhw.lcd.width=720\nhw.lcd.height=1280\nhw.lcd.density=320\n' >>"$DIR/abre.avd/config.ini"
 arranca || arranca || sin_resultado 'Android no ha arrancado en dos intentos'
 ANDROID="$(adb shell getprop ro.build.version.release | tr -d '\r')"
 echo "Android $ANDROID en marcha"
+# Que no intente comprobar con Google lo que se instala por cable: aquí no hay Google.
+adb shell settings put global verifier_verify_adb_installs 0
+sleep "$PAUSA"
 
-INSTALADO="$(TOPE=240 adb install -r "$APK" 2>&1)"
+INSTALADO="$(instala "$APK")"
 case "$INSTALADO" in
   *Success*) echo 'instalada' ;;
   *INSTALL_*) anota error "Android $ANDROID no deja instalar el APK: $(printf '%s' "$INSTALADO" | tail -1)"; exit 1 ;;
@@ -93,7 +109,8 @@ permiso() { [ "$API" -lt 33 ] || adb shell pm grant "$APP" android.permission.PO
 permiso
 
 if [ -n "${PRUEBAS:-}" ]; then
-  case "$(TOPE=240 adb install -r -t "$PRUEBAS" 2>&1)" in *Success*) ;; *) sin_resultado 'no se han podido instalar las pruebas de los avisos' ;; esac
+  INSTALADO="$(instala "$PRUEBAS")"
+  case "$INSTALADO" in *Success*) ;; *) sin_resultado "no se han podido instalar las pruebas de los avisos ($(printf '%s' "$INSTALADO" | tail -1))" ;; esac
   DICE="$(TOPE=240 adb shell am instrument -w -e class lat.panal.app.VigiaEnElTelefonoTest "$APP.test/androidx.test.runner.AndroidJUnitRunner" 2>&1 | tr -d '\r')"
   case "$DICE" in
     *'OK ('*) echo "los avisos, bien: $(printf '%s' "$DICE" | grep -o 'OK (.*')" ;;
