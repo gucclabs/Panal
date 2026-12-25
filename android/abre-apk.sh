@@ -114,9 +114,15 @@ sleep "$PAUSA"; sleep "$PAUSA"
 sigue 'al abrirla por segunda vez'
 echo 'la segunda vez, bien'
 
-# 4. Y que esta prueba sepa ver un cierre: se le provoca uno.
-adb shell am crash "$APP"
+# 4. Y que esta prueba sepa ver un cierre: se le provoca uno. Por su número y no
+#    por su nombre: el navegador de dentro es otro proceso con el mismo nombre de
+#    paquete, y Android podía cerrar ese.
+PID="$(adb shell pidof "$APP" | tr -d '\r')"
+adb shell am crash "$PID"
 sleep "$PAUSA"
-caida >/dev/null || sin_resultado 'se ha provocado un cierre y la prueba no lo ha visto'
+caida >/dev/null || {
+  anota warning "Lo que había en el registro de cierres (la app era el proceso $PID; ahora: $(adb shell pidof "$APP" | tr -d '\r')):"$'\n'"$(adb logcat -d -b crash 2>&1 | tail -25)"
+  sin_resultado 'se ha provocado un cierre y la prueba no lo ha visto'
+}
 
 anota notice "La app abre en Android $ANDROID y sigue abierta: dos veces, y con un pase de los avisos en segundo plano."
