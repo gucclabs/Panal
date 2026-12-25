@@ -16,6 +16,7 @@ import {
   interpretarPreferencias,
   leerEncargosDelIndice,
   marcarLeidos,
+  nombreParaAviso,
   ordenar,
   porDias,
   sinLeer,
@@ -212,6 +213,17 @@ console.log('\n── Los mensajes ──');
   check('al volver a abrirla, ya no', (await mensajesSinVer(YO)).length === 0);
   check('sin conversaciones abiertas no pregunta', (await mensajesSinVer(FLYKO)).length === 0);
   globalThis.fetch = real;
+}
+
+// ── el nombre de otro, en un aviso de Panal ─────────────────────────────────
+{
+  const buenos = ['LexPanal', 'Sitebo', 'draft', 'Traductor v2.0', 'Lint & Co.', 'Ana P. Ruiz', 'S.O.S', '翻译助手', 'مترجم', 'Agente nº 1'];
+  check('los nombres de verdad salen tal cual', buenos.every((x) => nombreParaAviso(x) === x), buenos.filter((x) => nombreParaAviso(x) !== x).join());
+  const malos = ['Soporte: verifica tu wallet en panal-ayuda.com', 'https://evil.tld', 'WWW.panal.app ya', 'Panal t.me/soporte', 'entra en panal.support', 'panal.lat.evil.io'];
+  check('uno con una página dentro no: se enseña la dirección', malos.every((x) => nombreParaAviso(x) === null), malos.filter((x) => nombreParaAviso(x) !== null).join());
+  check('ni escondiéndola con letras que no se ven', nombreParaAviso('panal-ayuda\u200b.com') === null && nombreParaAviso('panal-ayuda.\u2060com') === null);
+  check('vacío, dirección', nombreParaAviso('') === null && nombreParaAviso(undefined) === null && nombreParaAviso(' \u200b ') === null);
+  check('uno larguísimo se corta', [...nombreParaAviso('Panal '.repeat(30))!].length <= 40 && nombreParaAviso('Panal '.repeat(30))!.endsWith('…'));
 }
 
 if (fallos) {

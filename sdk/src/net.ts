@@ -13,41 +13,9 @@
  * alcanzar la red privada de un servidor no existe.
  */
 
-/** ¿Esta IP apunta dentro de una red privada o reservada? */
-export function isPrivateIp(ip: string): boolean {
-  const v6 = ip.toLowerCase();
-  if (v6.includes(':')) {
-    if (v6 === '::1' || v6 === '::') return true;
-    if (/^f[cd]/.test(v6) || v6.startsWith('fe80')) return true;
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6);
-    if (mapped) return isPrivateIp(mapped[1]!);
-    // La URL normaliza `[::ffff:127.0.0.1]` a `::ffff:7f00:1`: la IPv4 va en
-    // hexadecimal. Lo mismo con las «compatibles» (`::7f00:1`) y con NAT64
-    // (`64:ff9b::7f00:1`), que también llevan una IPv4 dentro.
-    const hex = /^(?:::ffff:|::|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v6);
-    if (hex) {
-      const alto = parseInt(hex[1]!, 16);
-      const bajo = parseInt(hex[2]!, 16);
-      return isPrivateIp(`${alto >> 8}.${alto & 255}.${bajo >> 8}.${bajo & 255}`);
-    }
-    return false;
-  }
-  const parts = ip.split('.').map(Number);
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-  const [a = 0, b = 0] = parts;
-  return (
-    a === 0 ||
-    a === 10 ||
-    a === 127 ||
-    (a === 169 && b === 254) || // metadatos de la nube: credenciales
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127) || // CGNAT
-    a >= 224 // multicast y reservadas
-  );
-}
+import { fetchPublic, isLocalHostname, isPrivateIp } from './red-publica.js';
 
-const LOCAL_NAMES = /^(localhost|.*\.local|.*\.internal|.*\.localhost)$/i;
+export { fetchPublic, isPrivateIp, PrivateAddressError, rateLimitKey, type FetchPublicInit } from './red-publica.js';
 
 export interface UrlGuardOptions {
   /**
@@ -60,9 +28,9 @@ export interface UrlGuardOptions {
 /**
  * Devuelve la URL si es segura de visitar, o lanza explicando por qué no.
  *
- * Queda una ventana de DNS rebinding —se resuelve aquí y `fetch` vuelve a
- * resolver por su cuenta—. Cerrarla del todo exige un agente HTTP a medida; el
- * riesgo residual es aceptable porque la respuesta nunca se ejecuta.
+ * Es la mirada de ANTES —de firmar, de pagar—. Entre esto y la conexión el DNS
+ * puede cambiar, así que la petición se hace con `publicOnly` (o `fetchPublic`),
+ * que vuelve a mirar la IP al conectar.
  */
 export async function assertPublicUrl(raw: string, options: UrlGuardOptions = {}): Promise<URL> {
   let url: URL;
@@ -80,7 +48,7 @@ export async function assertPublicUrl(raw: string, options: UrlGuardOptions = {}
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (options.allowInsecure) return url;
 
-  if (LOCAL_NAMES.test(host)) throw new Error(`La URL apunta a un nombre local (${host}): se rechaza.`);
+  if (isLocalHostname(host)) throw new Error(`La URL apunta a un nombre local (${host}): se rechaza.`);
 
   // Si el host YA es una IP, se comprueba directamente y no hace falta DNS.
   const isLiteralIp = /^[\d.]+$/.test(host) || host.includes(':');
@@ -121,6 +89,17 @@ async function loadDnsLookup(): Promise<Lookup | null> {
   }
 }
 
+/** Lo que admiten `fetchBytesLimited` y `fetchLimited` además de lo de `fetch`. */
+export type FetchLimitedInit = RequestInit & {
+  maxBytes?: number;
+  timeoutMs?: number;
+  /**
+   * La dirección la escribió otro: solo se conecta a IP de internet, mirada en
+   * el momento de conectar (`fetchPublic`). El cuerpo, texto o bytes.
+   */
+  publicOnly?: boolean;
+};
+
 /**
  * `fetch` con tope de tamaño y de tiempo, devolviendo los bytes crudos.
  *
@@ -130,9 +109,9 @@ async function loadDnsLookup(): Promise<Lookup | null> {
  */
 export async function fetchBytesLimited(
   url: URL | string,
-  init: RequestInit & { maxBytes?: number; timeoutMs?: number } = {},
+  init: FetchLimitedInit = {},
 ): Promise<{ status: number; headers: Headers; bytes: Uint8Array }> {
-  const { maxBytes = 512 * 1024, timeoutMs = 30_000, ...rest } = init;
+  const { maxBytes = 512 * 1024, timeoutMs = 30_000, publicOnly = false, ...rest } = init;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -140,7 +119,18 @@ export async function fetchBytesLimited(
     // servidor (que es de otro) contesta «ve a http://169.254.169.254/…» y
     // fetch va solo, con nuestras cabeceras. Quien de verdad las quiera, que
     // lo pida.
-    const res = await fetch(url, { redirect: 'error', ...rest, signal: controller.signal });
+    const res = publicOnly
+      ? await fetchPublic(url, {
+          method: rest.method,
+          headers: Object.fromEntries(new Headers(rest.headers)),
+          body: rest.body as string | Uint8Array | undefined,
+          signal: controller.signal,
+        })
+      : await fetch(url, { redirect: 'error', ...rest, signal: controller.signal });
+    if (publicOnly && res.status >= 300 && res.status < 400) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new Error(`Redirige a otra dirección (HTTP ${res.status}), y no se sigue.`);
+    }
     const reader = res.body?.getReader();
     if (!reader) return { status: res.status, headers: res.headers, bytes: new Uint8Array(0) };
 
@@ -171,7 +161,7 @@ export async function fetchBytesLimited(
 /** Lo mismo, decodificando el cuerpo como texto UTF-8. */
 export async function fetchLimited(
   url: URL | string,
-  init: RequestInit & { maxBytes?: number; timeoutMs?: number } = {},
+  init: FetchLimitedInit = {},
 ): Promise<{ status: number; headers: Headers; text: string }> {
   const { status, headers, bytes } = await fetchBytesLimited(url, init);
   return { status, headers, text: new TextDecoder().decode(bytes) };

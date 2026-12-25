@@ -36,7 +36,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "tsx src/server.ts",
     "remoto": "tsx src/remoto.ts",
-    "test": "tsx test/mcp.test.ts && tsx test/limites.test.ts && tsx test/monedas.test.ts && tsx test/otras-monedas.test.ts && tsx test/adjuntos.test.ts && tsx test/descargas.test.ts && tsx test/niveles.test.ts && tsx test/remoto.test.ts && tsx test/sin-confirmar.test.ts",
+    "test": "tsx test/mcp.test.ts && tsx test/limites.test.ts && tsx test/oculto.test.ts && tsx test/monedas.test.ts && tsx test/otras-monedas.test.ts && tsx test/adjuntos.test.ts && tsx test/descargas.test.ts && tsx test/niveles.test.ts && tsx test/remoto.test.ts && tsx test/sin-confirmar.test.ts",
     "test:adjuntos": "tsx test/adjuntos.test.ts",
     "test:limites": "tsx test/limites.test.ts",
     "prepublishOnly": "npm run build"

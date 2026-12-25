@@ -38,9 +38,13 @@ import { direccionPegada } from './comun';
 import Frase from '@/components/piezas/Frase';
 import Pieza from '@/components/piezas/Pieza';
 
-/** Cuentas de anvil/Foundry, cuya clave es pública: casos reales que cualquiera puede comprobar. */
+/**
+ * Dos casos reales: una cuenta de anvil/Foundry, cuya clave es pública y por eso
+ * tiene siempre un barredor dentro, y el contrato de MetaMask, que no cambia. De una
+ * cuenta «delegada a MetaMask» no hay ejemplo a propósito: la que había era también
+ * de anvil, y el 25-dic-2026 llevaba ya el mismo barredor.
+ */
 const EJEMPLOS: { clave: string; direccion: Address }[] = [
-  { clave: 'ejemploConocida', direccion: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266' },
   { clave: 'ejemploBarredor', direccion: '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' },
   { clave: 'ejemploContrato', direccion: '0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B' },
 ];

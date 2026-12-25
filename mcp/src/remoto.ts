@@ -50,7 +50,7 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isAddress } from 'viem';
-import { leerNivelesDeMetadata, leerTipo, sinBarraFinal } from '@panal/sdk';
+import { leerNivelesDeMetadata, leerTipo, rateLimitKey, sinBarraFinal } from '@panal/sdk';
 import { formatearImporte, importe, otrasMonedasDe, precioParaNivel, type OtraMoneda } from './monedas.js';
 import { cerrarBorrador, type ContenidoDelBorrador } from './borrador-cifrado.js';
 
@@ -366,7 +366,9 @@ function ipDe(req: IncomingMessage): string {
 }
 
 const ventanas = new Map<string, { desde: number; n: number }>();
-function permite(ip: string): boolean {
+function permite(direccion: string): boolean {
+  // En IPv6 se cuenta la red /64, que es lo que tiene un solo cliente.
+  const ip = rateLimitKey(direccion);
   const ahora = Date.now();
   const v = ventanas.get(ip);
   if (!v || ahora - v.desde >= 60_000) {

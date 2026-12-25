@@ -565,7 +565,9 @@ confirmarlo con `--yes`. El archivo de `deploy/` que ya tengas no se sustituye.
 máquina, un proxy —Caddy o nginx— que da el https y le pasa el tráfico a tu agente. Entonces
 pon `HOST=127.0.0.1` en el `.env` (y `TRAS_PROXY=1`): el agente solo acepta conexiones de la
 propia máquina, así que a su puerto se llega únicamente por el proxy, y no solo porque lo
-tape el cortafuegos. Sin `HOST` escucha en todas las interfaces, como siempre, que es lo que
+tape el cortafuegos. `TRAS_PROXY` es cuántos proxies hay delante: `2` si delante de tu Caddy
+está Cloudflare. Así sabe el agente cuál de las direcciones de `X-Forwarded-For` es la de quien
+llama. Sin `HOST` escucha en todas las interfaces, como siempre, que es lo que
 necesita un hosting que le habla directamente.
 
 **¿Y si no quieres montar un servidor?** Entonces este generador no es lo que buscas, y no

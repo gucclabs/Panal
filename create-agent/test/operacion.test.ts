@@ -10,7 +10,7 @@ import { createServer, type RequestListener, type Server } from 'node:http';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from '../template/src/operacion.js';
+import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from '../template/src/operacion.js';
 import { informe, revisarEndpoint, revisarEntorno, revisarLocal, revisarTls, revisarUsuario } from '../template/src/doctor.js';
 
 let failures = 0;
@@ -103,6 +103,15 @@ async function main(): Promise<void> {
     check('un rato después es alguien con prisa', ya === 1);
   }
 
+  console.log('\n── de quién es la petición ──');
+  check('TRAS_PROXY: cuántos hay delante', [undefined, '', '0', '1', ' 2 ', '-1', '1.5', 'sí'].map(proxiesDelante).join() === '0,0,0,1,2,0,0,0');
+  // Quien llama escribe la cabecera; el proxy apunta DETRÁS de quién le llegó.
+  check('una IP inventada no cambia nada: vale la que apuntó tu proxy', ipDelCliente('1.2.3.4, 9.9.9.9', 1) === '9.9.9.9');
+  check('con Cloudflare delante de tu proxy, la penúltima', ipDelCliente('1.2.3.4, 9.9.9.9, 172.64.0.1', 2) === '9.9.9.9');
+  check('con menos direcciones que proxies, la primera', ipDelCliente('9.9.9.9', 2) === '9.9.9.9');
+  check('sin proxy no se mira la cabecera', ipDelCliente('9.9.9.9', 0) === null);
+  check('lo que no es una IP no vale', ipDelCliente('9.9.9.9, <script>', 1) === null && ipDelCliente(undefined, 1) === null && ipDelCliente(' , ', 1) === null);
+
   console.log('\n── doctor: el .env ──');
   const buena = `0x${'a'.repeat(64)}`;
   const entorno = revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x' });
@@ -121,7 +130,9 @@ async function main(): Promise<void> {
   }
   check('LLM_REASONING_EFFORT=none no avisa', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', LLM_REASONING_EFFORT: 'none' }).some((f) => f.que === 'Razonamiento del modelo'));
   check('HOST local sin TRAS_PROXY avisa', revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', HOST: '127.0.0.1' }).some((f) => f.que === 'Proxy'));
-  check('con TRAS_PROXY, no', !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', HOST: '127.0.0.1', TRAS_PROXY: '1' }).some((f) => f.que === 'Proxy'));
+  for (const n of ['1', '2']) {
+    check(`con TRAS_PROXY=${n}, no`, !revisarEntorno({ AGENT_PRIVATE_KEY: buena, LLM_API_KEY: 'x', HOST: '127.0.0.1', TRAS_PROXY: n }).some((f) => f.que === 'Proxy'));
+  }
   {
     // El dueño de data/ dice con qué usuario corre el agente; sin data/, quien ejecuta doctor.
     const sinData = join(tmpdir(), `sin-data-${process.pid}-${Date.now()}`);

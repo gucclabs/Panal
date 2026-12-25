@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useBarredor } from '@/hooks/useBarredor';
 import { useWallet } from '@/hooks/useWallet';
 import { CADENA_BASE } from '@panal/sdk';
 import { BASE_ENABLED, CADENA_PRINCIPAL, nombreDeCadena } from '@/contracts/config';
@@ -50,6 +51,10 @@ export default function Saldo(): React.ReactElement {
   // agente, con su caché: mirar aquí no añade consultas.
   const { data: pendiente } = usePendiente(connected ? (address ?? undefined) : undefined);
   const { panal, mon, usdc, estables, base, cargando } = useSaldos();
+  // Quien tiene un barredor dentro no lo nota hasta que cobra.
+  const barredorAqui = useBarredor(address, CADENA_PRINCIPAL);
+  const barredorEnBase = useBarredor(BASE_ENABLED ? address : null, CADENA_BASE);
+  const miBarredor = barredorAqui || barredorEnBase;
   const sesion = useSesion();
   const { cambiar } = useCambio();
   const T = useTextos();
@@ -88,6 +93,12 @@ export default function Saldo(): React.ReactElement {
               }
             >
               {T.saldo.otraRedTexto(nombreDeCadena(CADENA_PRINCIPAL))}
+            </Recado>
+          )}
+
+          {miBarredor && (
+            <Recado pieza="aviso" tono="terra" alerta titulo={T.direccion.miBarredorTitulo}>
+              {T.direccion.miBarredor}
             </Recado>
           )}
 

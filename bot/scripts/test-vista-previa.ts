@@ -135,6 +135,24 @@ console.log('\n─── el dibujo ───');
   check('el nombre se escapa', !malicioso.includes('<script>') && malicioso.includes('&lt;script&gt;'));
   check('la descripción también', !malicioso.includes('<image') && malicioso.includes('&lt;/text&gt;'));
 
+  // Una ficha enorme: miles de palabras de una letra, o una sola palabra sin fin.
+  // Se cuentan las medidas y no los segundos, que dependen de la máquina.
+  let medidas = 0;
+  const contando: Medidor = (s, f, p, px) => {
+    medidas++;
+    return falso(s, f, p, px);
+  };
+  for (const [que, hostil] of [
+    ['miles de palabras de una letra', 'a '.repeat(20_000)],
+    ['una palabra enorme', 'W'.repeat(40_000)],
+    ['miles de puntos al final', `hola ${'.'.repeat(40_000)}`],
+  ] as const) {
+    medidas = 0;
+    const svg = svgDe(tarjetaDe(delCatalogo({ name: hostil, description: hostil, idiomas: {} })), contando);
+    check(`${que}: pocas medidas`, medidas < 150, String(medidas));
+    check(`${que}: el dibujo no crece`, svg.length < 6_000, String(svg.length));
+  }
+
   const png = dibujar(tarjetaDe(delCatalogo({ verificado: true })));
   check('sale un PNG', png.subarray(1, 4).toString('latin1') === 'PNG');
   check(`de ${ANCHO}×${ALTO}`, png.readUInt32BE(16) === ANCHO && png.readUInt32BE(20) === ALTO, `${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`);

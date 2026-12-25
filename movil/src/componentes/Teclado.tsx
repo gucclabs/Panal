@@ -6,6 +6,7 @@ import { HEX } from '~/componentes/Celda';
 import Frase from '~/componentes/Frase';
 import Pieza from '~/componentes/Pieza';
 import type { NombrePieza } from '~/componentes/Pieza';
+import { useSinCapturas } from '~/lib/pantalla';
 
 /**
  * El teclado del PIN.
@@ -46,6 +47,8 @@ export default function Teclado({
 }): React.ReactElement {
   const [pin, setPin] = useState('');
   const T = useTextos();
+  // La tecla se ilumina al pulsarla: una grabación de la pantalla se lleva el PIN.
+  useSinCapturas();
 
   /**
    * Los puntos tiemblan con cada PIN equivocado, también con el segundo.

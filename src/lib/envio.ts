@@ -16,8 +16,9 @@
  * clave del teléfono, y `WalletCard` de la web con la wallet de fuera.
  */
 
-import { isAddress, parseUnits, type Address } from 'viem';
+import { parseUnits, type Address } from 'viem';
 import { BASE_MAINNET, CADENA_BASE, x402Currencies } from '@panal/sdk';
+import { esContratoConocido, leerDireccion } from '@/lib/direcciones';
 import { importeCanonico } from '@/lib/importeEscrito';
 
 /**
@@ -164,6 +165,7 @@ export interface Envio {
 export type Pega =
   | 'sin-destino'
   | 'destino-malo'
+  | 'destino-contrato'
   | 'destino-soy-yo'
   | 'sin-cantidad'
   | 'cantidad-mala'
@@ -208,7 +210,8 @@ export function revisar(e: Envio): Revision {
 
   const destino = e.destino.trim();
   if (!destino) return no('sin-destino');
-  if (!isAddress(destino, { strict: false })) return no('destino-malo');
+  if (!leerDireccion(destino)) return no('destino-malo');
+  if (esContratoConocido(destino)) return no('destino-contrato');
   if (destino.toLowerCase() === e.mio.trim().toLowerCase()) return no('destino-soy-yo');
 
   if (!e.importe.trim()) return no('sin-cantidad');

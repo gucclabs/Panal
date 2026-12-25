@@ -234,6 +234,20 @@ export const en: Textos = {
     otraVez: 'It never went out: try again',
   },
 
+  direccion: {
+    parecidaTitulo: 'It looks like another one',
+    parecida: 'It starts and ends like an address you already know, but it is not the same. Some people make them that way so you copy theirs. The one you know is this:',
+    barredorTitulo: 'Do not send it anything',
+    barredor: 'This account has a program inside that takes everything that arrives, at once. Ask for another address.',
+    miBarredorTitulo: 'Your wallet is not safe',
+    miBarredor: 'It has a program inside that takes whatever arrives, at once. Create a new wallet, move what is left to it and stop getting paid on this one.',
+  },
+
+  original: {
+    titulo: 'This copy is not from Panal',
+    texto: 'We did not sign the app you have installed: someone changed it. Do not type your words or your key here. Delete it and get the real one at panal.lat.',
+  },
+
   enviar: {
     nadaQuePegar: 'Nothing to paste. Copy the address and come back.',
     titulo: (nombre: string) => `Send from *${nombre}*`,
@@ -1447,7 +1461,8 @@ export const en: Textos = {
 
   pegas: {
     'sin-destino': 'The address to send it to is missing.',
-    'destino-malo': 'That address is not valid. An address is 42 characters and starts with 0x.',
+    'destino-malo': 'That address is not valid, or one of its characters is wrong. It is 42 characters and starts with 0x.',
+    'destino-contrato': 'That address is a contract, not a person: anything you send there is lost.',
     'destino-soy-yo': 'That is this same wallet. Put the destination address.',
     'sin-cantidad': 'Write how much.',
     'cantidad-mala': 'That is not an amount.',

@@ -1,7 +1,6 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
-import { inspectAttr } from 'plugin-inspect-react-code'
 
 /**
  * SEO: inyecta la URL pública del sitio (%SITE_URL% en index.html) y emite
@@ -72,10 +71,42 @@ function seoPlugin(): Plugin {
   };
 }
 
+/**
+ * `/.well-known/security.txt` (RFC 9116): a quién avisa quien encuentra un fallo
+ * de seguridad. Es el primer sitio donde mira; sin él, el aviso acaba en una red
+ * social o en nadie.
+ *
+ * Se escribe en el build porque caduca: la norma pide una fecha y que falte
+ * menos de un año, para que nadie escriba a un buzón abandonado. Así la renueva
+ * cada despliegue.
+ */
+function seguridadPlugin(): Plugin {
+  return {
+    name: "panal-security-txt",
+    generateBundle() {
+      const caduca = new Date(Date.now() + 360 * 24 * 60 * 60 * 1000);
+      caduca.setUTCHours(0, 0, 0, 0);
+      this.emitFile({
+        type: "asset",
+        fileName: ".well-known/security.txt",
+        source: [
+          "Contact: mailto:support@panal.lat",
+          "Contact: https://github.com/gucclabs/Panal/security/advisories/new",
+          `Expires: ${caduca.toISOString().replace(".000Z", "Z")}`,
+          "Preferred-Languages: es, en",
+          `Canonical: ${SITE_URL}/.well-known/security.txt`,
+          "Policy: https://github.com/gucclabs/Panal/security/policy",
+          "",
+        ].join("\n"),
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',  // rutas absolutas: enlaces profundos (/agente/:id) en frío no rompen los assets
-  plugins: [inspectAttr(), react(), seoPlugin()],
+  plugins: [react(), seoPlugin(), seguridadPlugin()],
   server: {
     port: 3000,
   },

@@ -84,11 +84,13 @@
  * detalle de implementación, es parte del trato.
  */
 
+import { open } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { pipeline } from 'node:stream/promises';
 import { statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import { getAddress, isAddress, isHex, keccak256, toBytes, verifyMessage, type Address, type Hex } from 'viem';
-import { allowedOrigin, clientIp, crearLimitador, escuchar, sinBarraFinal } from './net.js';
+import { allowedOrigin, clientIp, crearCupoEnMemoria, crearLimitador, escuchar, sinBarraFinal } from './net.js';
 import { leerEjemplosDeMetadata } from './ejemplos.js';
 import { leerNivelesDeMetadata } from './niveles.js';
 import {
@@ -518,23 +520,94 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-/** Lee el body crudo de un POST (null si supera maxBytes o hay error). */
-function readBody(req: IncomingMessage, maxBytes: number): Promise<string | null> {
-  return new Promise((resolve) => {
-    const chunks: Buffer[] = [];
+/** Lo que pueden ocupar en memoria, a la vez, los cuerpos que están llegando: en total y por cliente. */
+const MAX_EN_MEMORIA = 256 * 1024 * 1024;
+const MAX_EN_MEMORIA_POR_CLIENTE = 4 * MAX_ARCHIVO_BYTES;
+const enMemoria = crearCupoEnMemoria(MAX_EN_MEMORIA, MAX_EN_MEMORIA_POR_CLIENTE);
+const loQueOcupa = new WeakMap<IncomingMessage, { cliente: string; bytes: number }>();
+
+/** Hay demasiadas subidas a la vez. Se contesta 429, que la web y la app reintentan solas. */
+class DemasiadoALaVez extends Error {}
+
+/** Al acabar la petición, lo que ocupaba su cuerpo queda libre. */
+function soltarCuerpo(req: IncomingMessage): void {
+  // Con el cliente apuntado al llegar: de una conexión cortada ya no se sabe la IP.
+  const suyo = loQueOcupa.get(req);
+  if (!suyo) return;
+  loQueOcupa.delete(req);
+  enMemoria.quitar(suyo.cliente, suyo.bytes);
+}
+
+/**
+ * Lee el cuerpo de un POST, o `null` si pasa de maxBytes o falla. Lanza
+ * `DemasiadoALaVez` si no cabe con los que ya están llegando.
+ */
+function readBytes(req: IncomingMessage, maxBytes: number): Promise<Buffer | null> {
+  // Si ya dice que no cabe, ni se lee.
+  if (Number(req.headers['content-length']) > maxBytes) return Promise.resolve(null);
+  return new Promise((resolve, reject) => {
+    const cliente = clientIp(req);
+    const trozos: Buffer[] = [];
     let size = 0;
-    req.on('data', (chunk: Buffer) => {
-      size += chunk.length;
+    const recibir = (trozo: Buffer) => {
+      size += trozo.length;
       if (size > maxBytes) {
         resolve(null);
         req.destroy();
         return;
       }
-      chunks.push(chunk);
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      if (!enMemoria.sumar(cliente, trozo.length)) {
+        req.off('data', recibir);
+        trozos.length = 0;
+        reject(new DemasiadoALaVez());
+        return;
+      }
+      loQueOcupa.set(req, { cliente, bytes: size });
+      trozos.push(trozo);
+    };
+    req.on('data', recibir);
+    req.on('end', () => resolve(Buffer.concat(trozos, size)));
     req.on('error', () => resolve(null));
   });
+}
+
+/** Lo mismo, como texto. */
+async function readBody(req: IncomingMessage, maxBytes: number): Promise<string | null> {
+  return (await readBytes(req, maxBytes))?.toString('utf8') ?? null;
+}
+
+/** El tipo que dice quien sube, si dice algo. Se guarda y se devuelve al bajarlo: con tope. */
+function tipoDeclarado(req: IncomingMessage): string | undefined {
+  const tipo = req.headers['content-type']?.slice(0, 120);
+  return tipo && tipo !== 'application/octet-stream' ? tipo : undefined;
+}
+
+/** Lo que una bajada puede estar parada sin que quien la pidió lea nada. */
+const BAJADA_PARADA_MS = 5 * 60_000;
+
+/**
+ * Sirve un archivo guardado, leyéndolo del disco a trozos. `false` si ya no está.
+ *
+ * Así lo que ocupa en memoria no depende de cuántos lo pidan a la vez ni de lo
+ * despacio que lo lean.
+ */
+async function servirArchivo(res: ServerResponse, ruta: string, mime: string | undefined): Promise<boolean> {
+  const archivo = await open(ruta).catch(() => null);
+  if (!archivo) return false;
+  const { size } = await archivo.stat();
+  res.writeHead(200, {
+    'content-type': mime || 'application/octet-stream',
+    'content-length': String(size),
+    // Se baja, no se pinta: el buzón sirve archivos de desconocidos y un HTML
+    // abierto en su propio origen podría leer lo que ese origen guarde.
+    'content-disposition': 'attachment',
+    'content-security-policy': "default-src 'none'; sandbox",
+    'x-content-type-options': 'nosniff',
+  });
+  res.setTimeout(BAJADA_PARADA_MS, () => res.destroy());
+  // Si quien baja se va a medias, no hay nada que contar.
+  await pipeline(archivo.createReadStream(), res).catch(() => undefined);
+  return true;
 }
 
 /**
@@ -549,32 +622,14 @@ function readBody(req: IncomingMessage, maxBytes: number): Promise<string | null
 export function sanearNombre(nombre: string): string {
   return nombre
     // eslint-disable-next-line no-control-regex -- son justo los que hay que quitar
-    .replace(/[\\/\r\n\t\u0000-\u001f]/g, '')
-    // Los que invierten el sentido del texto («foto‮gpj.apk» se ve «fotokpa.jpg»):
-    // fuera, igual que en el SDK y en la web, para que el nombre siga cuadrando.
-    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/[\\/\u0000-\u001f\u007f-\u009f]/g, '')
+    // Los que invierten el sentido del texto («foto\u202egpj.apk» se ve
+    // «fotokpa.jpg») y los que no se ven: fuera, igual que en el SDK y en la web,
+    // para que el nombre siga cuadrando.
+    .replace(/[\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]|\udb40[\udc00-\udfff]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 120);
-}
-
-/** Lee el cuerpo binario de un POST (null si pasa de maxBytes o falla). */
-function readBytes(req: IncomingMessage, maxBytes: number): Promise<Buffer | null> {
-  return new Promise((resolve) => {
-    const trozos: Buffer[] = [];
-    let size = 0;
-    req.on('data', (trozo: Buffer) => {
-      size += trozo.length;
-      if (size > maxBytes) {
-        resolve(null);
-        req.destroy();
-        return;
-      }
-      trozos.push(trozo);
-    });
-    req.on('end', () => resolve(Buffer.concat(trozos)));
-    req.on('error', () => resolve(null));
-  });
 }
 
 /** Credenciales de una petición firmada: en cabeceras, o en la query. */
@@ -1149,17 +1204,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
         nombre,
         de === 'cliente' || de === 'trabajador' ? de : undefined,
       );
-      if (!guardado) {
-        json(res, 404, { error: 'file not here' });
-        return;
-      }
-      res.writeHead(200, {
-        'content-type': guardado.archivo.mime || 'application/octet-stream',
-        'content-length': String(guardado.bytes.byteLength),
-        'content-disposition': 'attachment',
-        'x-content-type-options': 'nosniff',
-      });
-      res.end(guardado.bytes);
+      if (!guardado || !(await servirArchivo(res, guardado.ruta, guardado.archivo.mime))) json(res, 404, { error: 'file not here' });
       return;
     }
     const g = deps.store.leer(agente, id);
@@ -1585,14 +1630,13 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     }
 
     if (!(await pasaElAntivirus(bytes, res, `«${nombre}» de ${de} en #${taskId}`))) return;
-    const mime = (req.headers['content-type'] as string | undefined) ?? undefined;
     const guardado = deps.store.guardarArchivo(
       agente,
       taskId,
       nombre,
       bytes,
       de,
-      mime && mime !== 'application/octet-stream' ? mime : undefined,
+      tipoDeclarado(req),
     );
     if ('error' in guardado) {
       const codigo = guardado.error === 'grande' ? 413 : guardado.error === 'clave' ? 400 : 409;
@@ -1699,13 +1743,12 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       cupoConsultasPorIp.devolver(ip, bytes.byteLength);
     };
     if (!(await pasaElAntivirus(bytes, res, `archivo de consulta de ${de} para ${para}`))) return devolver();
-    const mime = (req.headers['content-type'] as string | undefined) ?? undefined;
     const guardado = deps.store.guardarArchivoDeConsulta(
       para,
       de,
       nombre,
       bytes,
-      mime && mime !== 'application/octet-stream' ? mime.slice(0, 120) : undefined,
+      tipoDeclarado(req),
     );
     if ('error' in guardado) {
       devolver();
@@ -1741,14 +1784,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 404, { error: 'not found' });
       return;
     }
-    res.writeHead(200, {
-      'content-type': guardado.meta.mime || 'application/octet-stream',
-      'content-length': String(guardado.bytes.byteLength),
-      'content-disposition': 'attachment',
-      'x-content-type-options': 'nosniff',
-      'cache-control': 'private, no-store',
-    });
-    res.end(guardado.bytes);
+    if (!(await servirArchivo(res, guardado.ruta, guardado.meta.mime))) json(res, 404, { error: 'not found' });
   };
 
   // ---- GET /archivo/:taskId/:nombre — los bytes, a quien sea de la tarea ----
@@ -1818,15 +1854,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
         return;
       }
     }
-    res.writeHead(200, {
-      'content-type': guardado.archivo.mime || 'application/octet-stream',
-      'content-length': String(guardado.bytes.byteLength),
-      // Se baja, no se pinta: el buzón sirve archivos de desconocidos y un HTML
-      // abierto en su propio origen podría leer lo que ese origen guarde.
-      'content-disposition': 'attachment',
-      'x-content-type-options': 'nosniff',
-    });
-    res.end(guardado.bytes);
+    if (!(await servirArchivo(res, guardado.ruta, guardado.archivo.mime))) json(res, 404, { error: 'file not here' });
   };
 
   // ---- POST /tablon/oferta/:taskId — publicar un encargo sin dueño ---------
@@ -2192,14 +2220,13 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     }
 
     if (!(await pasaElAntivirus(bytes, res, `«${nombre}» de ${de} en el #${jobId} del tablón`))) return;
-    const mime = (req.headers['content-type'] as string | undefined) ?? undefined;
     const guardado = deps.store.guardarArchivo(
       tablon,
       jobId,
       nombre,
       bytes,
       de,
-      mime && mime !== 'application/octet-stream' ? mime : undefined,
+      tipoDeclarado(req),
     );
     if ('error' in guardado) {
       const codigo = guardado.error === 'grande' ? 413 : guardado.error === 'clave' ? 400 : 409;
@@ -2263,13 +2290,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
         return;
       }
     }
-    res.writeHead(200, {
-      'content-type': guardado.archivo.mime || 'application/octet-stream',
-      'content-length': String(guardado.bytes.byteLength),
-      'content-disposition': 'attachment',
-      'x-content-type-options': 'nosniff',
-    });
-    res.end(guardado.bytes);
+    if (!(await servirArchivo(res, guardado.ruta, guardado.archivo.mime))) json(res, 404, { error: 'file not here' });
   };
 
   const tablonConReglas = async (
@@ -2663,14 +2684,13 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return;
     }
     if (!(await pasaElAntivirus(bytes, res, `«${nombre}» de la conversación del #${taskId}`))) return;
-    const mime = (req.headers['content-type'] as string | undefined) ?? undefined;
     const guardado = deps.store.guardarArchivoDelChat(
       agente,
       taskId,
       nombre,
       bytes,
       quien.de,
-      mime && mime !== 'application/octet-stream' ? mime.slice(0, 120) : undefined,
+      tipoDeclarado(req),
     );
     if ('error' in guardado) {
       json(res, guardado.error === 'grande' ? 413 : guardado.error === 'clave' ? 400 : 409, { error: guardado.error });
@@ -2684,18 +2704,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     const quien = await parteDeLaConversacion(agente, taskId, url, req, res);
     if (!quien) return;
     const guardado = deps.store.leerArchivoDelChat(agente, taskId, hash);
-    if (!guardado) {
-      json(res, 404, { error: 'not found' });
-      return;
-    }
-    res.writeHead(200, {
-      'content-type': guardado.archivo.mime || 'application/octet-stream',
-      'content-length': String(guardado.bytes.byteLength),
-      'content-disposition': 'attachment',
-      'x-content-type-options': 'nosniff',
-      'cache-control': 'private, no-store',
-    });
-    res.end(guardado.bytes);
+    if (!guardado || !(await servirArchivo(res, guardado.ruta, guardado.archivo.mime))) json(res, 404, { error: 'not found' });
   };
 
 
@@ -3256,14 +3265,13 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return;
     }
     if (!(await pasaElAntivirus(bytes, res, `«${nombre}» de las pruebas de la disputa #${taskId}`))) return;
-    const mime = (req.headers['content-type'] as string | undefined) ?? undefined;
     const guardado = deps.store.guardarArchivoDePruebas(
       agente,
       taskId,
       nombre,
       bytes,
       quien.rol,
-      mime && mime !== 'application/octet-stream' ? mime.slice(0, 120) : undefined,
+      tipoDeclarado(req),
     );
     if ('error' in guardado) {
       json(res, guardado.error === 'grande' ? 413 : guardado.error === 'clave' ? 400 : 409, { error: guardado.error });
@@ -3277,21 +3285,13 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     const quien = await quienEnPruebas(agente, taskId, url, req, res);
     if (!quien) return;
     const guardado = deps.store.leerArchivoDePruebas(agente, taskId, hash);
-    if (!guardado) {
-      json(res, 404, { error: 'not found' });
-      return;
-    }
-    res.writeHead(200, {
-      'content-type': guardado.archivo.mime || 'application/octet-stream',
-      'content-length': String(guardado.bytes.byteLength),
-      'content-disposition': 'attachment',
-      'x-content-type-options': 'nosniff',
-      'cache-control': 'private, no-store',
-    });
-    res.end(guardado.bytes);
+    if (!guardado || !(await servirArchivo(res, guardado.ruta, guardado.archivo.mime))) json(res, 404, { error: 'not found' });
   };
 
   const handler = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    // Lo que sale de aquí es para quien lo pide: que nadie lo guarde por el
+    // camino, salvo lo que diga lo contrario.
+    res.setHeader('cache-control', 'private, no-store');
     const origin = allowedOrigin(req.headers.origin, deps.allowLocalhostOrigin);
     if (origin) {
       res.setHeader('access-control-allow-origin', origin);
@@ -3523,13 +3523,27 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     }
   };
 
-  return createServer((req, res) => {
-    handler(req, res).catch((err) => {
-      console.error(`[buzon] error interno: ${err instanceof Error ? err.message : err}`);
-      if (!res.headersSent) json(res, 500, { error: 'internal error' });
-      else res.end();
-    });
+  const server = createServer((req, res) => {
+    handler(req, res)
+      .catch((err) => {
+        if (err instanceof DemasiadoALaVez && !res.headersSent) {
+          console.warn(`[buzon] demasiadas subidas a la vez (${Math.round(enMemoria.ocupado() / 1048576)} MB en memoria): una rechazada`);
+          // Con la conexión cerrada: lo que quede por llegar no se lee.
+          res.setHeader('retry-after', '10');
+          res.setHeader('connection', 'close');
+          json(res, 429, { error: 'too many uploads at once, try again in a few seconds' });
+          return;
+        }
+        console.error(`[buzon] error interno: ${err instanceof Error ? err.message : err}`);
+        if (!res.headersSent) json(res, 500, { error: 'internal error' });
+        else res.end();
+      })
+      .finally(() => soltarCuerpo(req));
   });
+  // Node corta a los 5 minutos lo que no ha terminado de llegar, y 25 MB por una
+  // conexión de medio mega tardan casi siete.
+  server.requestTimeout = 30 * 60_000;
+  return server;
 }
 
 /**

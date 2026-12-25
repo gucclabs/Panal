@@ -52,6 +52,17 @@ dice('un envío normal pasa', e.revisar(base).ok === true);
 dice('y trae la cantidad ya en wei', e.revisar(base).wei === UNO);
 dice('sin destino no pasa', e.revisar({ ...base, destino: '' }).ok === false);
 dice('destino a medias no pasa', e.revisar({ ...base, destino: '0x1234' }).ok === false);
+dice('en minúsculas, que no lleva comprobación, sí', e.revisar({ ...base, destino: OTRO.toLowerCase() }).ok === true);
+dice(
+  'con una letra cambiada de mayúscula a minúscula, no',
+  e.revisar({ ...base, destino: OTRO.replace('F6F4', 'f6F4') }).pega === 'destino-malo',
+);
+dice('a la dirección cero, no', e.revisar({ ...base, destino: `0x${'0'.repeat(40)}` }).pega === 'destino-malo');
+dice(
+  'al contrato de una moneda, no: ahí se pierde',
+  e.revisar({ ...base, destino: e.monedaEnvio('USDC').token }).pega === 'destino-contrato' &&
+    e.revisar({ ...base, destino: e.monedaEnvio('$PANAL').token.toLowerCase() }).pega === 'destino-contrato',
+);
 dice('mandársela a sí misma no pasa', e.revisar({ ...base, destino: YO.toLowerCase() }).ok === false);
 dice('sin cantidad no pasa', e.revisar({ ...base, importe: '' }).ok === false);
 dice('cantidad cero no pasa', e.revisar({ ...base, importe: '0' }).ok === false);

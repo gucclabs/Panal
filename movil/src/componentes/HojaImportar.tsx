@@ -5,10 +5,11 @@ import { Acciones, Problema } from '~/componentes/PiezasDeHoja';
 import { importarWallet } from '~/lib/llavero';
 import type { Llave, WalletGuardada } from '~/lib/llavero';
 import { claseDeSecreto } from '~/lib/envio';
-import { useSinCapturas } from '~/lib/pantalla';
+import { useSinCapturas, vaciarPortapapeles } from '~/lib/pantalla';
 import type { Textos } from '~/i18n/idiomas';
 import { COLOR } from '~/lib/colores';
 import Frase from '~/componentes/Frase';
+import AvisoCopia from '~/componentes/AvisoCopia';
 
 /**
  * Traer al llavero una wallet que ya existe.
@@ -41,6 +42,8 @@ export default function HojaImportar({
   const [secreto, setSecreto] = useState('');
   const [pega, setPega] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  /** Si se pegó, las palabras siguen en el portapapeles, donde las lee cualquier app. */
+  const [pegado, setPegado] = useState(false);
 
   const clase = secreto.trim() ? claseDeSecreto(secreto) : null;
 
@@ -54,6 +57,7 @@ export default function HojaImportar({
         return;
       }
       setSecreto('');
+      if (pegado) vaciarPortapapeles();
       onHecho(r.wallet);
     } catch {
       setPega(T.importar.noSePudo);
@@ -65,6 +69,7 @@ export default function HojaImportar({
   return (
     <Hoja abierta pieza="llave" titulo={<Frase texto={T.importar.titulo} />} onCerrar={onCerrar} bloqueada={ocupado}>
       <p className="mt-1.5 text-[13.5px] leading-[1.55] text-ink-2">{T.importar.texto}</p>
+      <AvisoCopia className="mt-4" />
 
       <label className="etiqueta mt-5">
         {T.importar.etiqueta}
@@ -72,10 +77,12 @@ export default function HojaImportar({
       <textarea
         value={secreto}
         onChange={(e) => setSecreto(e.target.value)}
+        onPaste={() => setPegado(true)}
         rows={4}
         autoCapitalize="off"
         // Sin sugerencias: con ellas, algunos teclados aprenden lo que se
-        // escribe, y aquí se escriben las doce palabras.
+        // escribe, y aquí se escriben las doce palabras. Esto se lo pide la
+        // página; `useSinCapturas` se lo pide además Android.
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}

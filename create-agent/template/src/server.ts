@@ -21,9 +21,11 @@
 // Carga el .env ANTES que nada: si esto falta, el servidor no ve la clave que
 // el generador dejó ahí y muere diciendo que falta, con el fichero delante.
 import 'dotenv/config';
+import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import {
   MAX_FILE_BYTES,
@@ -34,6 +36,7 @@ import {
   type SubcontractRecord,
   assertCanServe,
   buildQuote,
+  checkPayment,
   createPanalClient,
   entregaConArchivos,
   leerEjemplosDeMetadata,
@@ -53,8 +56,10 @@ import {
   parseFilesManifest,
   problemaConArchivos,
   permitNonce,
+  rateLimitKey,
   readPermitDomain,
   sanitizeFileName,
+  stripHiddenText,
   TaskStatus,
   verifyAndSettle,
   type ArchivoParaSubir,
@@ -121,7 +126,7 @@ import { antivirusDelEntorno, comprobarClamd } from './antivirus.js';
 import { arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
 import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
-import { apagarEnOrden, atenderSenales, conPlazo, PlazoAgotado, plazoApagadoMs, plazoX402Ms } from './operacion.js';
+import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
 import { esDeEstaCadena, esV3 } from './cadenas.js';
 
@@ -1312,6 +1317,26 @@ let preguntasEnCurso = 0;
 /** Desde que llega la señal de apagar no se empieza nada nuevo (ver `apagarEnOrden`). */
 let apagando = false;
 
+/**
+ * Lo que ocupan en memoria los archivos de las preguntas que se contestan a la
+ * vez, con su tope. Lo que pesa cada archivo lo dice su lista, y bajarlo se
+ * corta ahí.
+ */
+const MAX_MEMORIA_DE_PREGUNTAS = 256 * 1024 * 1024;
+let memoriaDePreguntas = 0;
+const reservado = new WeakMap<IncomingMessage, number>();
+const pesan = (archivos: HashedFile[]): number => archivos.reduce((suma, a) => suma + a.size, 0);
+const cabe = (bytes: number): boolean => memoriaDePreguntas + bytes <= MAX_MEMORIA_DE_PREGUNTAS;
+
+/** Espera hasta medio minuto a que haya sitio. `false` si no lo hubo. */
+async function reservarMemoria(req: IncomingMessage, bytes: number): Promise<boolean> {
+  for (let i = 0; i < 60 && !cabe(bytes); i++) await new Promise((r) => setTimeout(r, 500));
+  if (!cabe(bytes)) return false;
+  memoriaDePreguntas += bytes;
+  reservado.set(req, bytes);
+  return true;
+}
+
 // ---------------------------------------------------------------------------
 // Firmas: el cliente demuestra quién es sin gastar gas (EIP-191).
 // Los mensajes tienen que coincidir EXACTAMENTE con los del dashboard.
@@ -1597,11 +1622,11 @@ function contexto(
     envelope: sobre,
     presupuesto,
     consultar: async (skill: string, pregunta: string, opciones?: { archivos?: ArchivoParaConsultar[] }) =>
-      (await subcontratar(skill, pregunta, opciones?.archivos ?? [])).answer,
+      stripHiddenText((await subcontratar(skill, pregunta, opciones?.archivos ?? [])).answer),
     consultarConArchivos: async (skill: string, pregunta: string, opciones?: { archivos?: ArchivoParaConsultar[] }) => {
       const res = await subcontratar(skill, pregunta, opciones?.archivos ?? []);
       return {
-        respuesta: res.answer,
+        respuesta: stripHiddenText(res.answer),
         archivos: res.files.map((f) => ({ name: f.name, bytes: f.bytes, ...(f.mime ? { mime: f.mime } : {}) })),
       };
     },
@@ -1875,7 +1900,11 @@ async function work(
     // modelo, y antes de aceptar: no se acepta lo que luego se va a rechazar.
     // Si el modelo no contesta bien, lanza y la tarea se reintenta más tarde,
     // sin trabajarla (filtro.ts).
-    const veredicto = await revisarConAdjuntos(brief, recibidos, pago?.ok ? pago.nivel : null);
+    // Y sin lo que no se ve: con letras invisibles se le puede dar al modelo una
+    // orden que ninguna persona leería. El guardado no se toca, que su hash es
+    // el de la cadena.
+    const paraElModelo = stripHiddenText(brief);
+    const veredicto = await revisarConAdjuntos(paraElModelo, recibidos, pago?.ok ? pago.nivel : null);
     if (veredicto.danino) {
       console.warn(`[filtro] #${taskId}: pide ${NOMBRES[veredicto.categoria].es}. No se trabaja.`);
       borrarGrandes(taskId, brief);
@@ -1885,7 +1914,7 @@ async function work(
     if (!delTablon) await asegurarAceptada(taskId);
     const subcontratos: SubcontractRecord[] = [];
     const salida = await handleTask(
-      brief,
+      paraElModelo,
       contexto(
         {
           taskId,
@@ -2031,6 +2060,13 @@ $('#enviar').onclick = async function(){
 };
 </script></body></html>`;
 
+/** Lo único que esa página puede hacer: ejecutar SU código y hablar con este agente. */
+const CSP_REENVIO =
+  "default-src 'none'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; " +
+  `script-src 'sha256-${createHash('sha256')
+    .update(/<script>([\s\S]*)<\/script>/.exec(PAGINA_REENVIO)![1]!)
+    .digest('base64')}'`;
+
 /**
  * Las rutas por las que se pide tu logo y los archivos donde se busca.
  *
@@ -2086,7 +2122,8 @@ function buscaLogo(): { bytes: Buffer; tipo: string } | null {
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  // `nosniff`: lleva texto de otros, y un navegador no debe adivinar que es HTML.
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' });
   res.end(JSON.stringify(body));
 }
 
@@ -2154,12 +2191,13 @@ const LIMITE_POR_MINUTO = (() => {
 })();
 
 /**
- * Confiar en `x-forwarded-for`. Solo con un proxy delante (Caddy, nginx).
+ * Cuántos proxies hay delante (Caddy, nginx, Cloudflare): con alguno, la IP de
+ * quien llama viene en `x-forwarded-for`. Ver `ipDelCliente`.
  *
  * Apagado por defecto a propósito: si se confía sin proxy, cualquiera manda esa
  * cabecera con una IP inventada por petición y el límite deja de existir.
  */
-const TRAS_PROXY = process.env.TRAS_PROXY === '1';
+const PROXIES = proxiesDelante(process.env.TRAS_PROXY);
 
 const cubos = new Map<string, { n: number; hasta: number }>();
 
@@ -2171,10 +2209,10 @@ let avisadoDelProxy = false;
 
 function ipDe(req: IncomingMessage): string {
   const xff = req.headers['x-forwarded-for'];
-  if (TRAS_PROXY) {
-    const primera = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
-    if (primera) return primera;
-  } else if (xff && !avisadoDelProxy) {
+  const deLaCabecera = ipDelCliente(xff, PROXIES);
+  // En IPv6 se cuenta la red /64, que es lo que tiene un solo cliente.
+  if (deLaCabecera) return rateLimitKey(deLaCabecera);
+  if (PROXIES === 0 && xff && !avisadoDelProxy) {
     // Llega `x-forwarded-for` y no nos fiamos de él: hay un proxy delante y
     // este agente no lo sabe. No es un detalle — TODAS las peticiones llegan
     // con la IP del proxy, así que el límite «por cliente» pasa a ser uno
@@ -2184,14 +2222,15 @@ function ipDe(req: IncomingMessage): string {
     // esta bloqueado, se queda esperando al plazo. Paso de verdad, en mainnet.
     avisadoDelProxy = true;
     console.warn(
-      '[panal] llega x-forwarded-for pero TRAS_PROXY no esta a 1: hay un proxy ' +
+      '[panal] llega x-forwarded-for pero falta TRAS_PROXY: hay un proxy ' +
         'delante y el limite por IP esta contando a TODOS los clientes en el mismo ' +
-        'cubo. Pon TRAS_PROXY=1 en el .env y reinicia. Si NO hay proxy delante, ' +
+        'cubo. Pon TRAS_PROXY=1 en el .env (2 si delante de tu proxy esta ' +
+        'Cloudflare) y reinicia. Si NO hay proxy delante, ' +
         'dejalo apagado: fiarse de esa cabecera sin proxy deja que cualquiera se ' +
         'invente una IP por peticion y el limite deje de existir.',
     );
   }
-  return req.socket.remoteAddress ?? 'desconocida';
+  return rateLimitKey(req.socket.remoteAddress ?? 'desconocida');
 }
 
 /**
@@ -2333,12 +2372,14 @@ let disputasBase: ReturnType<typeof arrancarDisputas> = { ping: async () => 404,
 
 const server = createServer((req, res) => {
   void (async () => {
+    // Lo que sale de aquí es para quien lo pide: que nadie lo guarde por el
+    // camino, salvo lo que diga lo contrario (el logo).
+    res.setHeader('cache-control', 'private, no-store');
     const url = new URL(req.url ?? '/', 'http://localhost');
 
     // Para quien vigile que sigues vivo: un monitor o tu proxy. Va antes del límite
     // porque no cuesta nada, y no lee la cadena: dice si este proceso atiende.
     if (url.pathname === '/health' && (req.method === 'GET' || req.method === 'HEAD')) {
-      res.setHeader('cache-control', 'no-store');
       json(res, apagando ? 503 : 200, {
         ok: !apagando,
         agent: account.address,
@@ -2648,12 +2689,20 @@ const server = createServer((req, res) => {
       // El pago se ata a ESTA pregunta: una transferencia en MON presentada con
       // otra pregunta no cuadra.
       const recurso = resourceId('POST', '/x402/ask', prompt);
+      // Lo que leen el modelo y la memoria, sin las letras que no se ven.
+      const pregunta = stripHiddenText(prompt);
       const pagoCrudo = req.headers['x-payment'];
 
       // Sin pago: se responde 402 con el presupuesto. Este es el paso que le da
       // por fin sentido a un código de estado que llevaba desde los noventa
       // reservado y sin usar, porque no había forma de pagar en la web.
       if (typeof pagoCrudo !== 'string' || !pagoCrudo.trim()) {
+        // Sin sitio para sus archivos no se cotiza: en MON se paga antes de volver.
+        if (!cabe(pesan(anunciados))) {
+          res.setHeader('retry-after', '30');
+          json(res, 503, { error: 'this agent is busy with other files right now; nothing was charged, try again in a minute' });
+          return;
+        }
         // Si el cliente dice quién es, se le regala su nonce y se ahorra una
         // consulta a la cadena antes de poder firmar.
         const quien = req.headers['x-payment-payer'];
@@ -2737,10 +2786,66 @@ const server = createServer((req, res) => {
         return;
       }
 
+      const pago = leido?.payment ?? null;
+      const enMon = pago?.scheme === X402_NATIVE_SCHEME ? pago : null;
+      const permit = !pago || pago.scheme === X402_NATIVE_SCHEME ? null : pago;
+      const cobraEn =
+        pagoEnBase && panalBase && X402_PRICE_BASE !== null
+          ? {
+              precio: X402_PRICE_BASE,
+              deps: {
+                publicClient: panalBase.publicClient,
+                walletClient: panalBase.walletClient ?? null,
+                token: X402_USDC_BASE.address,
+                domain: await dominioPermitBase(),
+                payee: account.address,
+                network: 'base' as const,
+              },
+            }
+          : permit && {
+              precio: X402_PRICE,
+              deps: {
+                publicClient: panal.publicClient,
+                walletClient: panal.walletClient ?? null,
+                token: X402_TOKEN,
+                domain: await dominioPermit(),
+                payee: account.address,
+              },
+            };
+      /** Si falla antes de cobrar. En MON el dinero ya salió, pero su pago sigue sin usar. */
+      const sinCobrar = enMon ? 'your payment was not used: send the same question with it again' : 'nothing was charged, try again';
+
       // Los archivos de la pregunta, ANTES de cobrar: si no se pueden bajar o no
       // cuadran con su hash, no se cobra una respuesta que no los habría mirado.
       let adjuntosDeLaPregunta: AdjuntoRecibido[] = [];
       if (anunciados.length) {
+        // Y el pago, mirado antes de bajarlos: solo se baja y se revisa para quien
+        // puede pagarlo. La firma del regalo ya está comprobada arriba.
+        const malo =
+          permit && cobraEn
+            ? await checkPayment(cobraEn.deps, permit, cobraEn.precio)
+            : enMon
+              ? await verifyNativePayment(
+                  {
+                    publicClient: panal.publicClient,
+                    payee: account.address,
+                    secret: X402_SECRETO,
+                    // Solo mirar: se apunta como usado al cobrar.
+                    used: { has: (tx) => X402_USADOS.has(tx), add: () => {} },
+                  },
+                  enMon,
+                  { price: X402_PRICE, resource: recurso },
+                )
+              : null;
+        if (malo && !malo.ok) {
+          json(res, malo.status, { error: malo.error });
+          return;
+        }
+        if (!(await reservarMemoria(req, pesan(anunciados)))) {
+          res.setHeader('retry-after', '30');
+          json(res, 503, { error: `this agent is busy with other files right now; ${sinCobrar} in a minute` });
+          return;
+        }
         try {
           adjuntosDeLaPregunta = (await panal.receiveFiles(anunciados)).map((f) => ({
             name: f.name,
@@ -2750,7 +2855,7 @@ const server = createServer((req, res) => {
           console.log(`[x402] ${adjuntosDeLaPregunta.length} archivo(s) con la pregunta, comprobados`);
         } catch (err) {
           console.error(`[x402] no se pudieron bajar los archivos de la pregunta: ${err instanceof Error ? err.message : err}`);
-          json(res, 400, { error: 'could not fetch the attached files from the Panal buzón; nothing was charged' });
+          json(res, 400, { error: `could not fetch the attached files from the Panal buzón; ${sinCobrar}` });
           return;
         }
         // Revisados también ANTES de cobrar: si el antivirus no contesta, no se
@@ -2760,7 +2865,7 @@ const server = createServer((req, res) => {
         } catch (err) {
           console.warn(`[x402] no se pudieron revisar los archivos de la pregunta: ${err instanceof Error ? err.message : err}`);
           res.setHeader('retry-after', '60');
-          json(res, 503, { error: "this agent's antivirus is not answering right now; nothing was charged, try again in a minute" });
+          json(res, 503, { error: `this agent's antivirus is not answering right now; ${sinCobrar} in a minute` });
           return;
         }
       }
@@ -2777,38 +2882,16 @@ const server = createServer((req, res) => {
       // trabajo estaría regalado y no habría forma de recuperarlo. En MON el
       // dinero ya lo mandó el cliente: se comprueba en la cadena que es el de
       // su cotización y que no se ha usado antes.
-      const cobro = !leido
-        ? null
-        : pagoEnBase && panalBase && X402_PRICE_BASE !== null && leido.payment.scheme !== X402_NATIVE_SCHEME
-          ? await verifyAndSettle(
-              {
-                publicClient: panalBase.publicClient,
-                walletClient: panalBase.walletClient ?? null,
-                token: X402_USDC_BASE.address,
-                domain: await dominioPermitBase(),
-                payee: account.address,
-                network: 'base',
-              },
-              leido.payment,
-              X402_PRICE_BASE,
-            )
-          : leido.payment.scheme === X402_NATIVE_SCHEME
-          ? await verifyNativePayment(
-              { publicClient: panal.publicClient, payee: account.address, secret: X402_SECRETO, used: X402_USADOS },
-              leido.payment,
-              { price: X402_PRICE, resource: recurso },
-            )
-          : await verifyAndSettle(
-              {
-                publicClient: panal.publicClient,
-                walletClient: panal.walletClient ?? null,
-                token: X402_TOKEN,
-                domain: await dominioPermit(),
-                payee: account.address,
-              },
-              leido.payment,
-              X402_PRICE,
-            );
+      const cobro =
+        permit && cobraEn
+          ? await verifyAndSettle(cobraEn.deps, permit, cobraEn.precio)
+          : enMon
+            ? await verifyNativePayment(
+                { publicClient: panal.publicClient, payee: account.address, secret: X402_SECRETO, used: X402_USADOS },
+                enMon,
+                { price: X402_PRICE, resource: recurso },
+              )
+            : null;
       if (cobro && !cobro.ok) {
         json(res, cobro.status, { error: cobro.error, ...('paymentTx' in cobro && cobro.paymentTx ? { paymentTx: cobro.paymentTx } : {}) });
         return;
@@ -2816,7 +2899,7 @@ const server = createServer((req, res) => {
       // Quién pregunta y qué se cobró. En el regalo, nada: lo que vale un
       // mensaje es solo lo que el agente ve como importe, para que conteste lo
       // mismo que a uno de pago.
-      const pagador: Address = deRegalo ? deRegalo.payer : leido!.payment.payer;
+      const pagador: Address = deRegalo ? deRegalo.payer : pago!.payer;
       const pagado = cobro && cobro.ok ? { txHash: cobro.txHash, amount: cobro.amount } : null;
       const regaloDeEsta = deRegalo ? { until: deRegalo.hasta, remainingToday: regalos!.quedanHoy(deRegalo.payer) } : null;
       if (pagado) {
@@ -2845,7 +2928,7 @@ const server = createServer((req, res) => {
         // con una firma que nunca se cobra tendría el modelo gratis, una llamada
         // por pregunta. Si lo pide, se contesta que no, sin trabajarlo, sin
         // subcontratar a nadie y sin guardarlo en la memoria de la conversación.
-        const filtrado = await conPlazo(revisarConAdjuntos(prompt, adjuntosDeLaPregunta, null), PLAZO_X402_MS);
+        const filtrado = await conPlazo(revisarConAdjuntos(pregunta, adjuntosDeLaPregunta, null), PLAZO_X402_MS);
         if (filtrado.danino) {
           console.warn(`[filtro] pregunta ${pagado ? 'de pago' : 'de regalo'} de ${pagador}: pide ${NOMBRES[filtrado.categoria].es}. No se trabaja.`);
           json(res, 200, {
@@ -2857,7 +2940,7 @@ const server = createServer((req, res) => {
         }
         const subcontratos: SubcontractRecord[] = [];
         const salida = await conPlazo(handleTask(
-          prompt,
+          pregunta,
           contexto(
             {
               taskId: null,
@@ -2914,7 +2997,7 @@ const server = createServer((req, res) => {
         // respuesta. Guardarlo antes de trabajar dejaría preguntas sin
         // contestar en la memoria, y la siguiente vez el modelo leería una
         // conversación en la que él se quedó callado.
-        recordarTurno(DATA_DIR, pagador, { pregunta: prompt, respuesta: answer, cuando: Date.now() });
+        recordarTurno(DATA_DIR, pagador, { pregunta, respuesta: answer, cuando: Date.now() });
       } catch (err) {
         const sinTiempo = err instanceof PlazoAgotado;
         if (!pagado) {
@@ -2935,6 +3018,7 @@ const server = createServer((req, res) => {
       return;
       } finally {
         preguntasEnCurso -= 1;
+        memoriaDePreguntas -= reservado.get(req) ?? 0;
       }
     }
 
@@ -2968,7 +3052,12 @@ const server = createServer((req, res) => {
     }
 
     if (url.pathname === '/reenviar' && req.method === 'GET') {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'content-security-policy': CSP_REENVIO,
+        'referrer-policy': 'no-referrer',
+        'x-content-type-options': 'nosniff',
+      });
       res.end(PAGINA_REENVIO);
       return;
     }
@@ -3478,23 +3567,26 @@ const server = createServer((req, res) => {
         return;
       }
 
-      let bytes: Buffer;
-      try {
-        bytes = readFileSync(join(filesDir(taskId), nombre));
-      } catch {
+      const ruta = join(filesDir(taskId), nombre);
+      const guardado = statSync(ruta, { throwIfNoEntry: false });
+      if (!guardado?.isFile()) {
         json(res, 404, { error: 'esa tarea no tiene ese archivo' });
         return;
       }
 
       res.writeHead(200, {
         'content-type': 'application/octet-stream',
-        'content-length': bytes.byteLength,
+        'content-length': guardado.size,
         // `attachment` a propósito: lo que hay dentro lo eligió el agente, y no
         // se le deja que el navegador del cliente lo ejecute como una página.
         'content-disposition': comoAdjunto(nombre),
+        'content-security-policy': "default-src 'none'; sandbox",
         'x-content-type-options': 'nosniff',
       });
-      res.end(bytes);
+      // A trozos, para no tenerlo entero en memoria. Y quien lleva cinco minutos
+      // sin leer nada, se fue.
+      res.setTimeout(5 * 60_000, () => res.destroy());
+      pipeline(createReadStream(ruta), res, () => {});
       return;
     }
 

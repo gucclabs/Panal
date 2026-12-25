@@ -2722,7 +2722,7 @@ export class PanalClient {
 
     try {
       const url = await assertPublicUrl(rutaDeAgente(base, 'agent.json'), options);
-      const res = await fetchLimited(url, { timeoutMs: 10_000 });
+      const res = await fetchLimited(url, { timeoutMs: 10_000, publicOnly: !options.allowInsecure });
       if (res.status === 200) {
         // `leerX402` entiende las dos formas. Antes esto solo miraba
         // `endpoints.x402Ask`, así que con la ficha de un agente de plantilla

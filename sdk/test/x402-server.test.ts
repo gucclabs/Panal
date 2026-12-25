@@ -19,6 +19,7 @@ import {
   X402_VERSION,
   buildNativeQuote,
   buildQuote,
+  checkPayment,
   newQuoteSecret,
   parseX402Header,
   verifyNativePayment,
@@ -153,6 +154,36 @@ check(
   '  una firma de otra wallet no cuela',
   (await verifyTypedData({ address: otro.address, ...datos, signature: firma }).catch(() => false)) === false,
 );
+
+console.log('\n── 3b. Mirar un pago sin cobrarlo ──');
+{
+  // Lo que se hace antes de bajar los archivos de una pregunta: nadie pone al
+  // agente a trabajar con una firma inventada.
+  const cadena = (saldo: bigint, nonceDeAhora = nonce) =>
+    ({
+      readContract: async ({ functionName }: { functionName: string }) => {
+        if (functionName === 'nonces') return nonceDeAhora;
+        if (functionName === 'balanceOf') return saldo;
+        throw new Error(functionName);
+      },
+    }) as unknown as PublicClient;
+  const deps = (pc: PublicClient) => ({ publicClient: pc, token: TOKEN, domain: DOMINIO, payee: AGENTE });
+  const pago = { scheme: X402_SERVER_SCHEME, payer: cliente.address, value: valor, deadline, signature: firma } as const;
+  const bien = await checkPayment(deps(cadena(valor)), pago, valor);
+  check('un pago bueno pasa', bien === null, bien?.error);
+  const malos: Array<[string, Promise<{ error: string } | null>, string]> = [
+    ['una firma inventada', checkPayment(deps(cadena(valor)), { ...pago, signature: `0x${'ab'.repeat(65)}` }, valor), 'not a valid permit'],
+    ['la firma de otro', checkPayment(deps(cadena(valor)), { ...pago, payer: AGENTE }, valor), 'not a valid permit'],
+    ['una ya cobrada', checkPayment(deps(cadena(valor, nonce + 1n)), pago, valor), 'not a valid permit'],
+    ['una caducada', checkPayment(deps(cadena(valor)), { ...pago, deadline: 1n }, valor), 'expired'],
+    ['menos del precio', checkPayment(deps(cadena(valor)), pago, valor + 1n), 'less than the price'],
+    ['sin saldo para pagarla', checkPayment(deps(cadena(valor - 1n)), pago, valor), 'balance is not enough'],
+  ];
+  for (const [nombre, prueba, trozo] of malos) {
+    const r = await prueba;
+    check(`  no pasa: ${nombre}`, !!r && r.error.includes(trozo), r?.error ?? 'PASÓ');
+  }
+}
 
 console.log('\n── 4. La firma se parte para el contrato ──');
 

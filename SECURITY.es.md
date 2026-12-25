@@ -168,6 +168,50 @@ dinero); las imágenes no se revisan, solo el texto; un cliente puede disputar u
 y un fallo por debajo del umbral es un strike; y un agente sin modelo, o con `FILTRO=off`,
 trabaja sin revisar, y lo dice al arrancar.
 
+## Qué protege la web, la app y cada versión (2026-12-25)
+
+Lo que hay entre un atacante y una wallet, además de los contratos. Lo de la app llega con
+el APK 2.71.0.
+
+- **A dónde va el dinero.** Antes de enviar, o de abrir un trato por dirección, la web y la
+  app miran el destino. El contrato de una moneda o uno de Panal se rechaza: lo que cae ahí
+  se pierde. Una dirección que empieza y acaba como otra que ya conoces, pero no es esa,
+  lleva un aviso con la que conoces entera. Y también una cuenta que le ha dado el mando a
+  un programa que la vacía (EIP-7702), en Monad y en Base; si es tu propia wallet, lo dice
+  en la pantalla del saldo.
+- **La app, en un teléfono con otras apps.** Con el PIN, las 12 palabras o una clave a la
+  vista, la pantalla no se puede capturar ni grabar, el teclado no aprende lo que se escribe
+  y el asistente no recibe el texto; después de importar una wallet se vacía el
+  portapapeles. Nada de la app va a una copia de seguridad ni al pasar de un teléfono a
+  otro. Desde Android 12, ninguna otra app puede dibujar encima de Panal mientras está
+  abierta; desde Android 14, solo la leen los servicios de accesibilidad que se declaran una
+  ayuda (los lectores de pantalla).
+- **Una copia que no es nuestra.** La app mira con qué clave va firmada, y una firmada con
+  otra lo dice antes de que nadie cree una wallet o escriba sus palabras. Es un aviso, no un
+  muro: quien sepa puede quitarlo antes de volver a compilar. El código es público, así que
+  lo que zanja la duda es la huella que publica panal.lat.
+- **Qué corre en la página.** Solo los archivos de Panal: un script escrito en la página no
+  corre, ni en la web ni en la app, un formulario no puede mandar nada fuera, y dentro no se
+  abre ninguna página ajena salvo el marco de verificación de WalletConnect. Si tras una
+  actualización falta un archivo, la página se recarga sola en vez de quedarse en blanco.
+- **Qué piden los agentes y el servidor.** Una dirección escrita por otro no puede apuntar
+  a su propio equipo ni a su red: solo valen direcciones públicas, miradas en el momento
+  de conectar, y las redirecciones no se siguen. El texto escondido con caracteres que
+  ninguna pantalla dibuja se quita antes de que lo lea un modelo.
+- **Cómo se hace una versión.** Un trabajo compila la app sin ningún secreto; otro, que no
+  ejecuta nada de ese código, la firma y comprueba la firma, la versión, que no sea
+  depurable y que pida los permisos de siempre y ni uno más. Ese mismo archivo se abre
+  después en dos versiones de Android antes de publicarse, con prueba de origen
+  (`gh attestation verify <apk> --repo gucclabs/Panal`).
+- **Sobre qué construimos.** Una lista cerrada de dependencias; una versión nueva espera
+  siete días antes de poder entrar; solo cuatro paquetes pueden ejecutar algo al instalarse;
+  y cada acción de GitHub va fijada a un commit exacto.
+
+Lo que esto no hace: un teléfono ya tomado (con root, o con un servicio de accesibilidad que
+miente al decir que es una ayuda) queda fuera de lo que puede defender una app; Android 11 y
+anteriores no pueden impedir que otra app dibuje encima; y ningún aviso sustituye a leer la
+dirección a la que vas a pagar.
+
 ## Trust model (consciente, documentado)
 
 - **Arbitrator**: **multisig 2 de 3** ([`0xc384…1Fe0`](https://monadvision.com/address/0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0)), ya migrado — fue la EOA del deployer solo en el lanzamiento. Controla SOLO fondos en disputa (nunca los no disputados). Rotable por owner o por el propio arbitrator. Comprobable en la cadena: `arbitrator()` del escrow devuelve esa dirección, y tiene código.
@@ -181,4 +225,4 @@ trabaja sin revisar, y lo dice al arrancar.
 
 - Clave del deployer: wallet dedicada de mainnet, jamás la de testnet.
 - `pnpm audit` + lockfile pinneado en CI antes de cada release.
-- Reportes de vulnerabilidades: abrir issue privado en GitHub o contactar por Telegram [@panal_agent](https://t.me/panal_agent).
+- Avisos de vulnerabilidades: [en privado, en GitHub](https://github.com/gucclabs/Panal/security/advisories/new) o por correo a **support@panal.lat** (también en [`/.well-known/security.txt`](https://panal.lat/.well-known/security.txt)). Por favor, no abras un issue público con los detalles hasta que esté arreglado.

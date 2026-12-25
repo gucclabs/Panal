@@ -24,7 +24,7 @@ import { formatEther } from 'viem';
 import type { Address } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { probarLector, sondearLector } from './adjuntos.js';
-import { plazoX402Ms } from './operacion.js';
+import { plazoX402Ms, proxiesDelante } from './operacion.js';
 import { ARCHIVO_SEMILLA, envAbierto, revisarSemilla } from './semilla.js';
 import { configRegalo } from './regalo.js';
 import { configAdjuntosGrandes } from './adjuntos-grandes.js';
@@ -123,11 +123,11 @@ export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
     });
   }
   const local = env.HOST?.trim() === '127.0.0.1' || env.HOST?.trim() === 'localhost';
-  if (local && env.TRAS_PROXY !== '1') {
+  if (local && proxiesDelante(env.TRAS_PROXY) === 0) {
     filas.push({
       estado: 'aviso',
       que: 'Proxy',
-      detalle: 'HOST es local pero TRAS_PROXY no es 1: el límite por IP contaría a todos tus clientes como uno',
+      detalle: 'HOST es local pero falta TRAS_PROXY=1 (o el número de proxies que tengas delante): el límite por IP contaría a todos tus clientes como uno',
     });
   }
   if (env.X402_PRICE?.trim()) {

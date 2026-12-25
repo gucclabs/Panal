@@ -16,8 +16,11 @@
  */
 
 import { verificarDominio } from '../src/verificar-dominio.js';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import { allowedOrigin, assertPublicUrl, clientIp, crearLimitador, escuchar, fetchJsonLimited, sinBarraFinal } from '../src/net.js';
+import zlib from 'node:zlib';
+import { allowedOrigin, assertPublicUrl, clientIp, crearCupoEnMemoria, crearLimitador, escuchar, fetchJsonLimited, sinBarraFinal } from '../src/net.js';
+import { fetchPublic, isPrivateIp, rateLimitKey } from '../src/red-publica.js';
 import { createIndexServer } from '../src/indexer-http.js';
 import { chatWithSystem } from '../src/llm.js';
 import { untrustedBlock } from '../src/a2a.js';
@@ -115,9 +118,34 @@ async function main(): Promise<void> {
   // La petición del A2A lleva una firma del bot en la query: en claro la lee cualquiera.
   await rejects('exige https por defecto', () => assertPublicUrl('http://203.0.113.7/x'), 'https');
   await resolves('permite http si se desactiva el requisito (dry-run)', () =>
-    assertPublicUrl('http://203.0.113.7/x', { requireHttps: false }),
+    assertPublicUrl('http://1.1.1.1/x', { requireHttps: false }),
   );
-  await resolves('permite una IP pública por https', () => assertPublicUrl('https://203.0.113.7/result/1'));
+  await resolves('permite una IP pública por https', () => assertPublicUrl('https://1.1.1.1/result/1'));
+
+  console.log('\n── 2a. Qué IP es de internet y cuál no ──');
+  {
+    const internas = [
+      '0.0.0.0', '10.1.2.3', '100.64.0.1', '100.100.100.200', '127.0.0.53', '169.254.169.254', '172.16.0.1', '172.31.255.255',
+      '192.0.0.192', '192.0.2.1', '192.88.99.1', '192.168.0.1', '198.18.0.1', '198.51.100.4', '203.0.113.7', '224.0.0.1', '255.255.255.255', '168.63.129.16',
+      '::', '::1', '::7f00:1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::FFFF:A9FE:A9FE', '0:0:0:0:0:ffff:10.0.0.1', '64:ff9b::a00:1', '64:ff9b::169.254.169.254',
+      '64:ff9b:1::1', '100::1', '2001::1', '2001:db8::1', '2002:7f00:1::', '2002:a00:1::', '3fff::1', 'fc00::1', 'fd00:ec2::254', 'fe80::1', 'fe80::1%eth0',
+      'febf::1', 'fec0::1', 'ff02::1', '5f00::1',
+      // Lo que no se entiende, tampoco.
+      '', 'hola', '1.2.3', '1.2.3.4.5', '256.1.1.1', '012.1.1.1', '1:2:3', '::1::', '1:2:3:4:5:6:7:8:9', 'gggg::1',
+    ];
+    const deInternet = ['1.1.1.1', '8.8.8.8', '100.63.255.255', '100.128.0.1', '172.15.0.1', '172.32.0.1', '192.0.1.1', '198.17.0.1', '198.20.0.1', '223.255.255.255', '168.63.129.17', '2606:4700::1111', '2a01:4f8::1', '2001:4860:4860::8888', '::ffff:8.8.8.8', '64:ff9b::808:808', '2002:808:808::1'];
+    const coladas = internas.filter((ip) => !isPrivateIp(ip));
+    const negadas = deInternet.filter((ip) => isPrivateIp(ip));
+    check('ninguna interna, reservada o ilegible pasa', coladas.length === 0, coladas.join(' '));
+    check('y las de internet, sí', negadas.length === 0, negadas.join(' '));
+    for (const archivo of ['red-publica.ts', 'texto-oculto.ts']) {
+      const delSdk = new URL(`../../sdk/src/${archivo}`, import.meta.url);
+      check(
+        `${archivo} es igual aquí y en el SDK`,
+        !existsSync(delSdk) || readFileSync(delSdk, 'utf8') === readFileSync(new URL(`../src/${archivo}`, import.meta.url), 'utf8'),
+      );
+    }
+  }
 
   console.log('\n── 2b. Una URL llena de barras no cuelga el proceso ──');
   {
@@ -152,28 +180,90 @@ async function main(): Promise<void> {
     await new Promise<void>((r) => server!.listen(0, '127.0.0.1', r));
     const port = (server.address() as { port: number }).port;
     const base = `http://127.0.0.1:${port}`;
+    // El servidor de la prueba está en casa: hay que decirlo, o ni se le pide.
+    const local = { allowPrivate: true };
 
-    const okRes = await fetchJsonLimited<{ resultText: string }>(`${base}/ok`);
+    const okRes = await fetchJsonLimited<{ resultText: string }>(`${base}/ok`, local);
     check('lee una respuesta normal', okRes.ok && okRes.data.resultText === 'hola');
 
     // Sin tope, un endpoint hostil tumba el proceso por memoria.
-    const bigRes = await fetchJsonLimited(`${base}/enorme`, { maxBytes: 1024 });
+    const bigRes = await fetchJsonLimited(`${base}/enorme`, { ...local, maxBytes: 1024 });
     check(
       'corta la respuesta que pasa del tope',
       !bigRes.ok && /tope|grande/.test(bigRes.error),
       bigRes.ok ? 'la aceptó, y no debía' : bigRes.error,
     );
 
-    const bigAllowed = await fetchJsonLimited<{ resultText: string }>(`${base}/enorme`, { maxBytes: 1_000_000 });
+    const bigAllowed = await fetchJsonLimited<{ resultText: string }>(`${base}/enorme`, { ...local, maxBytes: 1_000_000 });
     check('con tope holgado sí la acepta', bigAllowed.ok);
 
-    const brokenRes = await fetchJsonLimited(`${base}/roto`);
+    const brokenRes = await fetchJsonLimited(`${base}/roto`, local);
     check('JSON inválido se reporta como error, no lanza', !brokenRes.ok, brokenRes.ok ? '' : brokenRes.error);
 
-    const notFound = await fetchJsonLimited(`${base}/no-existe`);
+    const notFound = await fetchJsonLimited(`${base}/no-existe`, local);
     check('404 se reporta como error', !notFound.ok && notFound.status === 404);
   } finally {
     server?.close();
+  }
+
+  console.log('\n── 3b. La IP se mira al conectar, no solo antes ──');
+  {
+    const recibidas: { metodo: string; ruta: string; cabeceras: IncomingMessage['headers']; cuerpo: string }[] = [];
+    const dentro = createServer((req, res) => {
+      let cuerpo = '';
+      req.on('data', (c: Buffer) => (cuerpo += c.toString()));
+      req.on('end', () => {
+        recibidas.push({ metodo: req.method ?? '', ruta: req.url ?? '', cabeceras: req.headers, cuerpo });
+        const ruta = req.url ?? '/';
+        if (ruta === '/salta') return res.writeHead(302, { location: '/otra' }).end();
+        if (ruta === '/nada') return res.writeHead(204).end();
+        if (ruta === '/raro') return res.writeHead(200, { 'content-encoding': 'zstd' }).end('x');
+        if (ruta === '/lenta') return undefined;
+        const como = ruta.slice(1);
+        const datos = Buffer.from('ñandú');
+        const abrir: Record<string, () => Buffer> = { gzip: () => zlib.gzipSync(datos), br: () => zlib.brotliCompressSync(datos), deflate: () => zlib.deflateSync(datos) };
+        const cerrado = Object.hasOwn(abrir, como) ? abrir[como]!() : null;
+        return res.writeHead(200, cerrado ? { 'content-encoding': como } : {}).end(cerrado ?? datos);
+      });
+    });
+    await new Promise<void>((r) => dentro.listen(0, '127.0.0.1', r));
+    const puerto = (dentro.address() as { port: number }).port;
+    // Un DNS que cambia de respuesta: la primera vez, una IP de internet; después, la de casa.
+    let consultas = 0;
+    const tramposo = (_h: string, _o: object, listo: (e: Error | null, d?: { address: string; family: number }[]) => void) => {
+      consultas++;
+      listo(null, [{ address: consultas === 1 ? '93.184.215.14' : '127.0.0.1', family: 4 }]);
+    };
+    tramposo('x', {}, () => undefined); // la mirada de antes, que habría pasado
+    await rejects('un dominio que cambia de IP después de mirarlo no llega a la red interna', () => fetchPublic(`http://rebote.example:${puerto}/`, { lookup: tramposo }), 'interna');
+    const mezcla = (_h: string, _o: object, listo: (e: Error | null, d?: { address: string; family: number }[]) => void) =>
+      listo(null, [{ address: '93.184.215.14', family: 4 }, { address: '::1', family: 6 }]);
+    await rejects('ni uno que da varias IP y una es interna', () => fetchPublic(`http://mezcla.example:${puerto}/`, { lookup: mezcla }), 'interna');
+    for (const [que, url] of [
+      ['la IP escrita', `http://127.0.0.1:${puerto}/`],
+      ['en un solo número', `http://2130706433:${puerto}/`],
+      ['en hexadecimal', `http://0x7f.0.0.1:${puerto}/`],
+      ['en IPv6', `http://[::ffff:127.0.0.1]:${puerto}/`],
+      ['localhost', `http://localhost:${puerto}/`],
+      ['localhost con punto', `http://localhost.:${puerto}/`],
+    ] as const) {
+      await rejects(`tampoco ${que}`, () => fetchJsonLimited(url), 'interna');
+    }
+    check('y al servidor de dentro no le llegó nada', recibidas.length === 0, String(recibidas.length));
+
+    const casa = { allowPrivate: true };
+    const base = `http://127.0.0.1:${puerto}`;
+    const r = await fetchPublic(`${base}/ok`, { ...casa, method: 'POST', headers: { 'X-Panal': 'si' }, body: 'cuerpo ñ' });
+    const llegada = recibidas.at(-1)!;
+    check('lo permitido llega entero', r.status === 200 && (await r.text()) === 'ñandú' && llegada.metodo === 'POST' && llegada.cuerpo === 'cuerpo ñ' && llegada.cabeceras['x-panal'] === 'si' && llegada.cabeceras['content-length'] === '9', JSON.stringify(llegada));
+    for (const como of ['gzip', 'br', 'deflate']) check(`una respuesta en ${como} se abre`, (await (await fetchPublic(`${base}/${como}`, casa)).text()) === 'ñandú');
+    check('una redirección se devuelve sin seguirla', (await fetchPublic(`${base}/salta`, casa)).status === 302 && recibidas.at(-1)!.ruta === '/salta');
+    check('una respuesta sin cuerpo no falla', (await fetchPublic(`${base}/nada`, casa)).status === 204);
+    await rejects('una compresión que no se pidió se rechaza', () => fetchPublic(`${base}/raro`, casa), 'comprimida');
+    const plazo = await fetchPublic(`${base}/lenta`, { ...casa, signal: AbortSignal.timeout(100) }).then(() => '', (e: unknown) => (e as Error).name);
+    check('el plazo corta y dice que es el plazo', plazo === 'TimeoutError', plazo);
+    dentro.closeAllConnections();
+    dentro.close();
   }
 
   console.log('\n── 4. untrustedBlock: el resultado ajeno no da órdenes ──');
@@ -265,9 +355,30 @@ async function main(): Promise<void> {
     check('otra IP va aparte', lim.permite('2.2.2.2'));
     for (let i = 0; i < 1000; i++) lim.permite(`10.0.${i >> 8}.${i & 255}`);
     check('las IP de una avalancha se acumulan dentro de la ventana', lim.claves() === 1002, String(lim.claves()));
+    check(
+      'una red IPv6 entera cuenta como un cliente',
+      rateLimitKey('2a01:4f8:1:2::1') === rateLimitKey('2a01:4f8:1:2:ffff:eeee:dddd:cccc') && rateLimitKey('2a01:4f8:1:2::1') !== rateLimitKey('2a01:4f8:1:3::1'),
+      rateLimitKey('2a01:4f8:1:2::1'),
+    );
+    check(
+      '  también detrás del proxy, y las IPv4 siguen de una en una',
+      clientIp(fakeReq('127.0.0.1', { 'x-forwarded-for': '2a01:4f8:1:2::abcd' })) === '2a01:4f8:1:2::/64' && rateLimitKey('1.2.3.4') === '1.2.3.4' && rateLimitKey('::ffff:1.2.3.4') === '1.2.3.4',
+    );
     ahora += 60_000;
     check('pasada la ventana, la misma IP vuelve a pasar', lim.permite('1.1.1.1'));
     check('y las demás se han borrado', lim.claves() === 1, String(lim.claves()));
+  }
+
+  console.log('\n── 6b. Lo que ocupan las subidas a la vez ──');
+  {
+    const cupo = crearCupoEnMemoria(100, 60);
+    check('cabe hasta el tope de cada cliente', cupo.sumar('a', 50) && !cupo.sumar('a', 11) && cupo.sumar('a', 10));
+    check('y hasta el de todos juntos', cupo.sumar('b', 40) && !cupo.sumar('c', 1) && cupo.ocupado() === 100);
+    cupo.quitar('a', 60);
+    check('lo que se suelta vuelve a caber', cupo.sumar('c', 60) && cupo.ocupado() === 100);
+    cupo.quitar('b', 40);
+    cupo.quitar('c', 60);
+    check('y al final no queda nada apuntado', cupo.ocupado() === 0 && cupo.sumar('a', 60));
   }
 
   console.log('\n── 7. escuchar: en la interfaz pedida y con la cola larga ──');

@@ -170,9 +170,91 @@
           return false;
         }
 
-        window.addEventListener('error', function (e) {
-          mostrar((e.message || 'error') + (e.filename ? '\n' + e.filename + ':' + e.lineno : ''));
+        /**
+         * Un archivo de la web que no llegó bien: se vuelve a pedir, y si hace
+         * falta se recarga la página, UNA vez.
+         *
+         * Los archivos de `/assets/` llevan su huella en el nombre, así que con
+         * cada versión cambian. Quien tiene Panal abierto mientras se publica
+         * otra pide uno que ya no está, y Cloudflare no contesta «no existe»:
+         * contesta con la página, y con permiso de guardarla un año. El
+         * navegador se queda con ese error y la página no vuelve a abrirse
+         * hasta que alguien borra la caché, que nadie va a hacer.
+         *
+         * Con `recargar` devuelve true si la página se va a recargar. No lo
+         * hace dos veces en un minuto ni sin conexión: si la primera no lo
+         * arregló, lo que toca es decirlo, no entrar en un bucle. Con `loPide`
+         * —el botón «Volver a cargar»— se hace siempre, y se vuelve a mirar todo.
+         */
+        var ASSETS = location.origin + '/assets/';
+        var pedidos = {};
+        function renovar(url) {
+          if (!url || pedidos[url] || url.indexOf(ASSETS) !== 0) return;
+          pedidos[url] = fetch(url, { cache: 'force-cache' })
+            .then(function (r) {
+              var tipo = r.headers.get('content-type') || '';
+              if (!r.ok || tipo.indexOf('text/html') === 0) return fetch(url, { cache: 'reload' });
+            })
+            .catch(function () {});
+        }
+        function recuperar(recargar, loPide) {
+          if (navigator.onLine === false || !window.fetch || !window.Promise) return false;
+          if (loPide) pedidos = {};
+          else if (recargar) {
+            try {
+              var antes = Number(sessionStorage.getItem('panal:recarga')) || 0;
+              if (Math.abs(Date.now() - antes) < 60000) return false;
+              sessionStorage.setItem('panal:recarga', String(Date.now()));
+            } catch (e) {
+              return false; // sin dónde apuntarlo no se sabría si ya se hizo
+            }
+          }
+          var i;
+          var puestos = document.querySelectorAll('script[src],link[href]');
+          for (i = 0; i < puestos.length; i++) renovar(puestos[i].src || puestos[i].href);
+          var r = window.performance && performance.getEntriesByType ? performance.getEntriesByType('resource') : [];
+          for (i = 0; i < r.length; i++) renovar(r[i].name);
+          if (!recargar) return false;
+
+          var hecho = false;
+          function ya() {
+            if (hecho) return;
+            hecho = true;
+            location.reload();
+          }
+          var esperas = [];
+          for (var u in pedidos) esperas.push(pedidos[u]);
+          Promise.all(esperas).then(ya, ya);
+          setTimeout(ya, 6000);
+          return true;
+        }
+        // Lo llaman las páginas que llegan en su propio trozo (src/lib/pagina.ts).
+        window.__panalRecuperar = recuperar;
+        // Lo demás que se pide a medias (un idioma, las gráficas, la portada):
+        // se renueva para la próxima, sin recargar encima de lo que se hace.
+        window.addEventListener('vite:preloadError', function () {
+          recuperar(false);
         });
+
+        /**
+         * Con `true`, para oír también los fallos de DESCARGA: esos no suben
+         * hasta `window`, se quedan en la etiqueta. Así se sabe al momento que
+         * no llegó el paquete, sin esperar cuarenta y cinco segundos. Lo que
+         * falle de una extensión del navegador no cuenta.
+         */
+        window.addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            if (t && t !== window && t.tagName) {
+              var url = t.tagName === 'SCRIPT' ? t.src : t.tagName === 'LINK' && t.rel === 'stylesheet' ? t.href : '';
+              if (String(url).indexOf(ASSETS) === 0 && !recuperar(true) && t.tagName === 'SCRIPT') sinRed();
+              return;
+            }
+            mostrar((e.message || 'error') + (e.filename ? '\n' + e.filename + ':' + e.lineno : ''));
+          },
+          true,
+        );
         window.addEventListener('unhandledrejection', function (e) {
           mostrar((e.reason && e.reason.message) || e.reason || 'promesa rechazada');
         });
@@ -180,14 +262,13 @@
         /**
          * «No llegó», que es cosa de la red y no del sitio.
          *
-         * La llama el `onerror` del <script type="module"> de abajo —al momento,
-         * en cuanto el navegador sabe que la descarga falló— y también el plazo
-         * largo, cuando el paquete sigue sin aparecer.
+         * La llama el fallo de descarga de arriba, cuando volver a pedirlo no lo
+         * arregló, y también el plazo largo, cuando el paquete sigue sin
+         * aparecer.
          */
         function sinRed() {
           mostrar(L[4], true);
         }
-        window.__panalNoLlego = sinRed;
 
         // A los diez segundos NO se acusa a nadie: se dice que va lento, que es
         // lo único que se sabe. Antes aquí saltaba el mensaje de avería a los
@@ -208,14 +289,8 @@
       })();
     </script>
 
-    <!-- `onerror` para no esperar cuarenta y cinco segundos a saber algo que el
-         navegador ya sabe: si la descarga del módulo falla, lo dice al momento.
-         Va en el atributo y no con addEventListener porque el error puede
-         ocurrir antes de que corra cualquier otro script. -->
-    <script
-      type="module"
-      src="/src/main.tsx"
-      onerror="window.__panalNoLlego && window.__panalNoLlego()"
-    ></script>
+    <!-- Sin `onerror`: Vite lo quita al construir. Si esta descarga falla, lo oye
+         el script de arriba. -->
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

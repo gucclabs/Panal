@@ -1,6 +1,9 @@
 package lat.panal.app;
 
-import android.view.WindowManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.os.Build;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -8,7 +11,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Tapar la pantalla mientras hay una semilla a la vista.
+ * Tapar la pantalla mientras hay un secreto a la vista: las palabras, una clave o
+ * el PIN que se está marcando.
  *
  * POR QUÉ HACE FALTA BAJAR A JAVA. Las doce palabras son la wallet: quien las
  * tenga puede vaciarla desde cualquier sitio, sin el teléfono y sin el PIN. La
@@ -25,6 +29,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   · y —esto es lo que casi nadie tiene en cuenta— tapa también la miniatura
  *     de la lista de apps recientes, donde la semilla se quedaría visible
  *     mucho después de haber salido de esa pantalla.
+ *
+ * Y a la vez el teclado deja de aprender lo que se escribe y el asistente de
+ * recibir el texto de la pantalla: eso es cosa del navegador de dentro
+ * (`PaginaWebView.java`).
  *
  * SE ENCIENDE Y SE APAGA, no va puesta siempre. Una app que no deja hacer
  * capturas en ningún sitio impide contar lo que pasa: un recibo, un error, una
@@ -50,21 +58,28 @@ public class Pantalla extends Plugin {
         call.resolve();
     }
 
+    /**
+     * Se llama tras importar una wallet, si las palabras se pegaron: seguían en el
+     * portapapeles, donde las lee la primera app que se abra.
+     */
+    @PluginMethod
+    public void vaciarPortapapeles(PluginCall call) {
+        vaciar(getContext());
+        call.resolve();
+    }
+
+    static void vaciar(Context c) {
+        ClipboardManager portapapeles = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (portapapeles == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            portapapeles.clearPrimaryClip();
+        } else {
+            portapapeles.setPrimaryClip(ClipData.newPlainText("", ""));
+        }
+    }
+
     private void cambiar(boolean protegida) {
-        getActivity()
-            .runOnUiThread(
-                () -> {
-                    if (protegida) {
-                        getActivity()
-                            .getWindow()
-                            .setFlags(
-                                WindowManager.LayoutParams.FLAG_SECURE,
-                                WindowManager.LayoutParams.FLAG_SECURE
-                            );
-                    } else {
-                        getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                    }
-                }
-            );
+        MainActivity actividad = (MainActivity) getActivity();
+        if (actividad != null) actividad.runOnUiThread(() -> actividad.secreto(protegida));
     }
 }

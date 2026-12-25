@@ -31,6 +31,7 @@ import MisTratos from '@/components/tratos/MisTratos';
 import BandejaDeTratos from '@/components/tratos/BandejaDeTratos';
 import ElegirDestino from '@/components/tratos/ElegirDestino';
 import { useDestinoDeTrato, type ModoDeTrato } from '@/hooks/useDestinoDeTrato';
+import { recordarDestino } from '@/lib/direcciones';
 import { crearTrato, tratoDeEnlace, tratosGuardados } from '@/lib/tratos';
 import { mensajeDeFallo } from '@/lib/fallosDeTrato';
 import Ambiente from '@/components/piezas/Ambiente';
@@ -81,7 +82,10 @@ export default function Tratos() {
         firmar: (message) => signMessageAsync({ message }),
         para,
       });
-      if (para) toast(t('trato.destino.enviado'));
+      if (para) {
+        recordarDestino(direccion);
+        toast(t('trato.destino.enviado'));
+      }
       // La ruta con su clave detrás de la `#`: es el enlace que se comparte.
       const enlace = new URL(enlaceDeTrato(window.location.origin, id, clave));
       navigate(`${enlace.pathname}${enlace.hash}`, { state: { recienCreado: true } });

@@ -14,7 +14,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Address } from 'viem';
-import { useWallet } from '@/hooks/useWallet';
+import { shortAddress, useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { leerTareaV3 } from '@/hooks/useMyTasks';
 import { finDeRevision } from '@/lib/escrow';
@@ -34,6 +34,7 @@ import {
   interpretarPreferencias,
   leerEncargosDelIndice,
   marcarLeidos,
+  nombreParaAviso,
   ordenar,
   sinLeer,
   type AvisoDeCampana,
@@ -62,7 +63,7 @@ export interface Campana {
   anuncios: Anuncio[];
   regalos: RegaloDeChat[];
   logros: Logro[];
-  /** El nombre de un agente por su wallet, si está en el mercado. */
+  /** El nombre de un agente por su wallet, si está en el mercado y vale para un aviso. */
   nombreDe: (wallet: string | null) => string | null;
   /** La ficha del agente para su logo. */
   fichaDe: (wallet: string) => { nombre: string; metadataURI: string | null } | null;
@@ -173,7 +174,7 @@ export function useCampana(): Campana {
       if (enMarcha || (e.estado === 'completed' && ahora - e.cambio * 1000 < 62 * 86_400_000)) wallets.add(e.trabajador);
     }
     return [...wallets]
-      .map((w) => ({ wallet: w, botUrl: porWallet.get(w)?.botUrl ?? null, nombre: porWallet.get(w)?.nombre ?? '' }))
+      .map((w) => ({ wallet: w, botUrl: porWallet.get(w)?.botUrl ?? null, nombre: nombreParaAviso(porWallet.get(w)?.nombre) ?? shortAddress(w) }))
       .filter((a): a is { wallet: string; botUrl: string; nombre: string } => !!a.botUrl)
       .sort((a, b) => (a.wallet < b.wallet ? -1 : 1))
       .slice(0, 12);
@@ -249,7 +250,7 @@ export function useCampana(): Campana {
     [claveLeidos],
   );
 
-  const nombreDe = useCallback((w: string | null) => (w ? porWallet.get(w.toLowerCase())?.nombre || null : null), [porWallet]);
+  const nombreDe = useCallback((w: string | null) => (w ? nombreParaAviso(porWallet.get(w.toLowerCase())?.nombre) : null), [porWallet]);
   const fichaDe = useCallback((w: string) => porWallet.get(w.toLowerCase()) ?? null, [porWallet]);
   const regaloDe = useCallback((w: string) => fichas?.get(w.toLowerCase()) ?? null, [fichas]);
   const revisarHasta = useCallback((id: string) => plazos?.get(id) ?? null, [plazos]);

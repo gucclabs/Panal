@@ -14,9 +14,13 @@
 
       El coste de apagarlo es que al cambiar de teléfono hay que volver a
       conectar la wallet. Para eso están las 12 palabras.
+
+      `dataExtractionRules` dice lo mismo para el paso de un teléfono a otro, que
+      desde Android 12 no mira `allowBackup`.
     -->
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -24,12 +28,19 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!--
+          `taskAffinity=""`: ninguna otra app puede colar una pantalla suya en la
+          pila de Panal. Hasta Android 10, una app maliciosa que declarase
+          `lat.panal.app` como afinidad ponía la suya encima al abrir Panal, con
+          una imitación que pide las doce palabras («StrandHogg»).
+        -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:taskAffinity=""
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
 
@@ -68,4 +79,7 @@
     <!-- El vigía pide despertar solo si hay red (`setRequiredNetworkType`). Desde
          Android 14, programar eso sin este permiso lanza un `SecurityException`. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Esconder las ventanas de otras apps mientras Panal está delante
+         (`MainActivity.java`). No se le pide a nadie. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 </manifest>

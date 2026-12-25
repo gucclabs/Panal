@@ -55,8 +55,8 @@ const salta = await servir((_q, r) => {
   r.setHeader('location', `${interno.url}/agent.json?lang=es`);
   r.end();
 });
-check('una redirección no se sigue', (await descripcionEnIdioma(salta.url, 'es')) === null && pedidas === 10);
-const saltada = await fetchJsonLimited(`${salta.url}/`);
+check('una redirección no se sigue', (await descripcionEnIdioma(salta.url, 'es', { allowPrivate: true })) === null && pedidas === 10);
+const saltada = await fetchJsonLimited(`${salta.url}/`, { allowPrivate: true });
 check('tampoco en fetchJsonLimited, y dice por qué', !saltada.ok && saltada.status === 302 && saltada.error.includes('redirige'), JSON.stringify(saltada));
 
 console.log('\n── Respuestas que se hinchan ──');
@@ -66,7 +66,7 @@ const bomba = await servir((_q, r) => {
   r.end(gordo);
 });
 const antes = process.memoryUsage().rss;
-check('60 MB comprimidos en unos KB se cortan', (await descripcionEnIdioma(bomba.url, 'es')) === null);
+check('60 MB comprimidos en unos KB se cortan', (await descripcionEnIdioma(bomba.url, 'es', { allowPrivate: true })) === null);
 const subio = (process.memoryUsage().rss - antes) / 1048576;
 check('sin llegar a la memoria', subio < 30, `+${subio.toFixed(0)} MB`);
 const leido = await leerAcotado(await fetch(bomba.url), 1024);

@@ -31,15 +31,23 @@ on:
         description: 'AAAA-MM (vacío = el mes que acaba de terminar)'
         required: false
 
-permissions:
-  contents: write
-  issues: write
+# Nada por defecto: cada trabajo pide lo suyo.
+permissions: {}
+
+concurrency:
+  group: foto-del-mes
+  cancel-in-progress: false
 
 jobs:
-  foto:
+  # Este ejecuta el script y las librerías que usa: solo puede leer.
+  sacar:
     name: Sacar la foto del mes
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      mes: ${{ steps.toca.outputs.mes }}
     steps:
       - name: ¿Qué mes?
         id: toca
@@ -58,6 +66,8 @@ jobs:
           echo "La foto de $MES."
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sin `version:` a propósito: la lee del campo `packageManager`.
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
@@ -71,11 +81,39 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Sacar la foto
-        run: pnpm foto -- --mes ${{ steps.toca.outputs.mes }}
+        env:
+          MES: ${{ steps.toca.outputs.mes }}
+        run: pnpm foto -- --mes "$MES"
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: foto
+          path: metrics/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Y este escribe en el repositorio: no instala ni ejecuta nada, solo guarda los
+  # archivos que dejó el otro, y solo en `metrics/`.
+  guardar:
+    name: Guardarla en su rama y avisar
+    needs: sacar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      # Con la credencial en el disco: aquí hace falta para el push.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 # zizmor: ignore[artipacked]
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: foto
+          path: metrics/
 
       - name: Guardarla en su rama y avisar
         env:
-          MES: ${{ steps.toca.outputs.mes }}
+          MES: ${{ needs.sacar.outputs.mes }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |

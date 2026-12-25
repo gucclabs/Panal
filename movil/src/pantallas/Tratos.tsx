@@ -6,6 +6,9 @@ import { nuevaClaveDeTrato, nuevoIdDeTrato } from '@panal/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import { crearTrato, tratosGuardados } from '@/lib/tratos';
 import { useDestinoDeTrato, type EstadoDelDestino, type ModoDeTrato } from '@/hooks/useDestinoDeTrato';
+import { CADENA_PRINCIPAL } from '@/contracts/config';
+import { recordarDestino } from '@/lib/direcciones';
+import AvisosDeDireccion from '~/componentes/AvisosDeDireccion';
 import { CabeceraInterior, CabeceraPestana } from '~/componentes/Cabecera';
 import { Numero } from '~/componentes/Celda';
 import Cuadro from '~/componentes/Cuadro';
@@ -76,7 +79,10 @@ export default function Tratos(): React.ReactElement {
         firmar: firmaDeTrato((message) => signMessageAsync({ message })),
         para,
       });
-      if (para) tostar({ texto: T.trato.destino.enviado, tipo: 'exito' });
+      if (para) {
+        recordarDestino(direccion);
+        tostar({ texto: T.trato.destino.enviado, tipo: 'exito' });
+      }
       navegar(rutaDeTrato(id, clave), { state: { recienCreado: true } });
     } catch (err) {
       const texto = falloDeTrato(T, err);
@@ -301,6 +307,7 @@ function ElegirDestino({
               {estado.destino.poscuantica ? T.trato.destino.listaPoscuantica : T.trato.destino.lista}
             </p>
           )}
+          {estado.tipo !== 'propia' && <AvisosDeDireccion direccion={direccion} cadena={CADENA_PRINCIPAL} />}
         </div>
       )}
     </div>

@@ -332,7 +332,7 @@ public class Actualizador extends Plugin {
      * leer un archivo que no está instalado.
      */
     @SuppressWarnings("deprecation")
-    private static int banderasDeFirma() {
+    static int banderasDeFirma() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             return PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES;
         }
@@ -341,7 +341,7 @@ public class Actualizador extends Plugin {
 
     /** La huella SHA-256 de cada certificado con el que va firmado. */
     @SuppressWarnings("deprecation")
-    private static Set<String> huellas(PackageInfo info) {
+    static Set<String> huellas(PackageInfo info) {
         Signature[] firmas = null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.signingInfo != null) {
             SigningInfo s = info.signingInfo;

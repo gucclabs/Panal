@@ -537,7 +537,11 @@ export async function buildAgentJson(
 function json(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
   // `nosniff`: lo que lleva texto de otros (nombres, mensajes) no se adivina como HTML.
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'private, no-store',
+    'x-content-type-options': 'nosniff',
+  });
   res.end(payload);
 }
 

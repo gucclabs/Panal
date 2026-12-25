@@ -29,8 +29,21 @@
 #     el navegador adivine.
 #   - `Referrer-Policy`: a otras webs solo les llega el dominio, nunca la ruta
 #     (que puede llevar una direccion o un numero de encargo).
-#   - `Permissions-Policy`: la web no usa camara, microfono ni ubicacion, asi
-#     que nada de lo que cargue puede pedirlos.
+#   - `Permissions-Policy`: la web no usa camara, microfono, ubicacion, USB,
+#     sensores ni la pantalla compartida, asi que nada de lo que
+#     cargue puede pedirlos. Solo van nombres que Chrome conoce: uno que no
+#     conozca es un aviso en la consola de cada visita.
+#   - `Cross-Origin-Opener-Policy` (2026-12-25): si otra web abre Panal en una
+#     ventana, se queda sin el mando de esa ventana. Con el podria cambiarla de
+#     direccion mientras no se mira y poner una copia que pide las 12 palabras.
+#     Con `-allow-popups` para no cortar al reves: si la extension de una wallet
+#     abre su ventana desde aqui, tiene que poder contestar a la pagina.
+#
+# Lo que NO va, y por que: `require-trusted-types-for`. Obligaria a pasar por un
+# filtro todo lo que se escribe como HTML en la pagina, tambien a las
+# extensiones de las wallets, que se meten en ella y no lo hacen: a parte de la
+# gente le dejaria de aparecer su wallet. Y lo que evita —que un texto colado
+# acabe corriendo como codigo— ya lo para `script-src`.
 #
 #
 # `script-src` (2026-10-08): solo corre el codigo de panal.lat. La forma
@@ -53,11 +66,12 @@
 /*
   Strict-Transport-Security: max-age=63072000
   Access-Control-Allow-Origin: *
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-KD/n3+eaGYaQFsio6Zc2jCvdESJWUAAuart0B+nMtHo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' https: blob:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; frame-src 'self' https://verify.walletconnect.com https://verify.walletconnect.org; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-TXUCEufZ5M7uxixpqItmaH2GusutYszt19Q5jiE44u8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' https: blob:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; frame-src 'self' https://verify.walletconnect.com https://verify.walletconnect.org; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), local-fonts=(), magnetometer=(), microphone=(), midi=(), payment=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
 
 # Vite le pone un hash en el nombre a cada asset, asi que lo que hay detras de
 # una URL de aqui no cambia nunca: si cambia el fichero, cambia el nombre. Se

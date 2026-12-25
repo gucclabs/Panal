@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  La pantalla de la app: el navegador de dentro, y nada más.
+
+  Es la de Capacitor (`@capacitor/android`, mismo nombre) con una sola
+  diferencia: el navegador es el nuestro, `PaginaWebView`. Un recurso de la app
+  sustituye al de una librería que se llame igual, así que no hay que tocar nada
+  de Capacitor. El `id` tiene que seguir siendo `webview`: por él lo busca.
+-->
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context="lat.panal.app.MainActivity">
+
+    <lat.panal.app.PaginaWebView
+        android:id="@+id/webview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -564,7 +564,8 @@ copy). An agent generated before 0.29 has no version record: you have to confirm
 nginx—, on the same machine, which provides https and passes the traffic to your agent. Then set
 `HOST=127.0.0.1` in the `.env` (and `TRAS_PROXY=1`): the agent only accepts connections from the
 machine itself, so its port can only be reached through the proxy, and not just because the firewall
-covers it. Without `HOST` it listens on every interface, as always, which is what a hosting that talks
+covers it. `TRAS_PROXY` is how many proxies there are in front: `2` if Cloudflare is in front of your
+Caddy. That is how the agent knows which address in `X-Forwarded-For` is the visitor's. Without `HOST` it listens on every interface, as always, which is what a hosting that talks
 to it directly needs.
 
 **What if you don't want to run a server?** Then this generator isn't what you're looking for, and

@@ -53,8 +53,50 @@ linkWorkspacePackages: true
 # camino por el que se cobra, y eso pesa mas que una vulnerabilidad en un
 # logger. Se queda como estaba antes de tocarlo.
 
-minimumReleaseAgeExclude:
-  - '@panal/sdk@0.7.0'
+# LO QUE SE DEJA ENTRAR DE NPM (2026-12-25)
+#
+# Los ataques a npm de estos años son casi todos iguales: roban la cuenta de
+# quien mantiene una librería conocida, publican una versión con un ladrón de
+# claves dentro y la retiran en horas, cuando alguien lo ve. Quien instala ese
+# día se lo lleva; quien espera, no. Aquí además se compila la web que pide
+# firmas y el APK que guarda las 12 palabras.
+#
+#   - `minimumReleaseAge`: una versión no entra hasta que lleva publicada 7 días
+#     (en minutos; por defecto pnpm espera uno). Se mira también al instalar
+#     desde el lockfile. Si un arreglo de seguridad no puede esperar, se añade
+#     ESA versión a `minimumReleaseAgeExclude`, con su motivo, y se quita después.
+#   - `trustPolicy`: si las versiones de un paquete venían firmadas por el CI de
+#     su autor y de pronto sale una que no, no entra: es la huella de una cuenta
+#     robada.
+#   - `blockExoticSubdeps`: una dependencia de una dependencia solo puede venir
+#     de npm, no de un repositorio o un .tgz suelto.
+#   - `strictDepBuilds`: un script de instalación que no esté en `allowBuilds`
+#     para la instalación, no se salta con un aviso.
+#
+# Las dos últimas son las que pnpm 11 trae puestas; van escritas para que un
+# cambio de versión no las quite sin que se vea.
+#
+# No hay excepción para `@panal/sdk`: aquí se enlaza el de al lado
+# (`linkWorkspacePackages`), así que ninguna versión publicada tiene que entrar.
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+# Cuatro versiones que su autor publicó a mano, sin la firma del CI que llevaban
+# las de antes. Miradas el 2026-12-25, una a una, y por eso van con su versión
+# exacta y no con el nombre:
+#   - @capacitor/haptics 8.0.2 (marzo de 2026, un mantenedor de Capacitor): va
+#     dentro del APK. Su código nativo es idéntico al del commit público.
+#   - @noble/curves 1.8.0 y @noble/hashes 1.7.0 (enero de 2025, su autor): los
+#     fija WalletConnect. Contra la siguiente versión, ya firmada, solo cambia el
+#     orden de los `import` y algún comentario.
+#   - semver 6.3.1 (julio de 2023, alguien del equipo de npm): el arreglo de
+#     seguridad que se llevó a la rama 6. Solo se usa al compilar.
+trustPolicyExclude:
+  - '@capacitor/haptics@8.0.2'
+  - '@noble/curves@1.8.0'
+  - '@noble/hashes@1.7.0'
+  - 'semver@6.3.1'
+blockExoticSubdeps: true
+strictDepBuilds: true
 
 # Versiones forzadas por seguridad (2026-10-08, `pnpm audit --prod`). Ninguna la
 # usa Panal directamente: entran por las librerías de wallet —el SDK de Coinbase
@@ -119,15 +161,25 @@ minimumReleaseAgeExclude:
 # GHSA-c859-jr93-m5j4, desde la 11.0.8). Todo dentro del rango que pide cada
 # uno. El minimatch 3 de eslint no está en el rango de ninguno de los dos
 # avisos. Son herramientas de desarrollo: no entran en la web ni en el APK.
+#
+# 2026-12-25:
+#   - axios 1.20 → 1.22 (SDK de Coinbase): dos avisos, uno alto (una excepción
+#     sin capturar al cancelar una petición, con un prototipo ya contaminado) y
+#     uno moderado (una URL que empieza por barra se salta `allowAbsoluteUrls`).
+#   - es-toolkit 1.33 → 1.54 (WalletConnect y su AppKit): alto, `template` de su
+#     capa de compatibilidad compila opciones que controla otro. Ni la web ni la
+#     app la llaman, y es la misma versión mayor.
+#   - hono 4.13.19 → 4.13.26 o más (porto/server, que nadie carga): bajo.
 overrides:
-  axios: ^1.20.0
+  axios: ^1.22.0
   'ws@>=8.0.0 <8.23.0': ^8.23.0
   'ws@>=7.0.0 <7.5.14': ^7.5.14
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
   'follow-redirects@<1.16.2': ^1.16.2
   'postcss-selector-parser@>=6.0.0 <6.1.5': ^6.1.5
   'uuid@<11.1.1': ^11.1.1
-  'hono@<4.13.16': ^4.13.16
+  'hono@<4.13.26': ^4.13.26
+  'es-toolkit@<1.53.1': ^1.53.1
   'tar@<8.0.2': ^8.1.6
   'glob@>=13.0.0 <13.0.7': ^13.0.7
   'rimraf@>=6.0.0 <6.1.5': ^6.1.5

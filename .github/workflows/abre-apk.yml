@@ -5,7 +5,8 @@
 # hace y por qué está en `android/abre-apk.sh`. El APK que se publica pasa la
 # misma prueba en `apk.yml`, firmado y en su versión final.
 #
-# Compila la variante de depuración, que no lleva la clave del repositorio: aquí
+# Compila la variante `prueba` (`android/app/build.gradle`): reducida con R8 y sin
+# depurar, como la que se publica, pero firmada con una clave de usar y tirar. Aquí
 # no entra ningún secreto.
 name: La app abre en Android
 
@@ -33,6 +34,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
@@ -60,9 +63,9 @@ jobs:
       - name: Sincronizar el proyecto Android
         run: pnpm exec cap sync android
 
-      - name: Compilar el APK de depuración y sus pruebas
+      - name: Compilar el APK reducido y sus pruebas
         working-directory: android
-        run: ./gradlew assembleDirectaDebug assembleDirectaDebugAndroidTest --no-daemon
+        run: ./gradlew assembleDirectaPrueba assembleDirectaPruebaAndroidTest --no-daemon
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -96,6 +99,8 @@ jobs:
           - { android: '16', api: 36 }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:

@@ -1,5 +1,7 @@
 // Que la CSP de la app siga diciendo lo que dice index.html: solo código del paquete,
-// sin plugins y sin <base>. Mira el HTML fuente y, si existe, el construido.
+// sin plugins, sin <base>, sin formularios que salgan y sin páginas de otros dentro.
+// Mira el HTML fuente y, si existe, el construido. Y que al arrancar se añada la que
+// deja sin ejecutar lo que se escriba en la página.
 import { existsSync, readFileSync } from 'node:fs';
 
 let bien = 0, mal = 0;
@@ -25,6 +27,31 @@ for (const ruta of ['index.html', 'dist/index.html']) {
   dice('sin huellas que anulen el inline del puente de Capacitor', !scripts.some((s) => s.startsWith("'sha")));
   dice('sin plugins', (p['object-src'] ?? []).join(' ') === "'none'");
   dice('y sin <base> de fuera', (p['base-uri'] ?? []).join(' ') === "'self'");
+  dice('ningún formulario sale de la app', (p['form-action'] ?? []).join(' ') === "'none'");
+  dice(
+    'dentro solo se abre la comprobación de WalletConnect',
+    (p['frame-src'] ?? []).join(' ') === 'https://verify.walletconnect.com https://verify.walletconnect.org',
+  );
+}
+
+console.log('\nal arrancar');
+{
+  const leer = (r) => readFileSync(new URL(r, import.meta.url), 'utf8');
+  const puestas = [];
+  globalThis.document = { createElement: () => ({}), head: { appendChild: (m) => puestas.push(m) } };
+  globalThis.__VITE_ENV__ = { PROD: true };
+  const { cerrarScripts } = await import('../src/lib/politica.ts');
+  cerrarScripts();
+  dice(
+    "se añade una política sin 'unsafe-inline'",
+    puestas.length === 1 && puestas[0].httpEquiv === 'Content-Security-Policy' && puestas[0].content === "script-src 'self'",
+  );
+  globalThis.__VITE_ENV__ = { PROD: false };
+  cerrarScripts();
+  dice('en desarrollo no, que Vite mete los suyos', puestas.length === 1);
+  const main = leer('../src/main.tsx');
+  const donde = main.indexOf('cerrarScripts();');
+  dice('y es antes de pintar nada', donde > 0 && donde < main.indexOf('createRoot('));
 }
 
 console.log(`\n${bien} bien, ${mal} mal`);

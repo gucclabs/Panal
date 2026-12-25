@@ -30,6 +30,9 @@ on:
 
 # El CI solo lee: compila y prueba, no publica nada. Sin esta línea el token
 # hereda lo que diga el ajuste del repositorio, que puede ser escritura.
+#
+# Y la que hay no se queda escrita en el disco del runner (`persist-credentials`
+# en cada checkout): aquí se ejecuta código de cientos de librerías.
 permissions:
   contents: read
 
@@ -45,6 +48,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
@@ -58,6 +63,11 @@ jobs:
       - name: Paridad de locales
         run: node scripts/check-i18n.mjs
 
+      # Tampoco instala nada. Un vigilante que no se entera es peor que ninguno:
+      # aquí se le cambia la web de todas las formas que tiene que ver.
+      - name: El vigilante de panal.lat
+        run: node scripts/test-vigila-la-web.mjs
+
   web:
     name: La web compila y pasa el linter
     runs-on: ubuntu-latest
@@ -69,6 +79,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sin `version:` a propósito: la lee del campo `packageManager` de la
       # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.
@@ -172,6 +184,18 @@ jobs:
       - name: Adjuntos con internet lento (reintentos, progreso y copia)
         run: pnpm exec tsx scripts/test-subida-adjuntos.ts
 
+      # Estas quince solo se corrían a mano, y una llevaba rota desde el
+      # rediseño de la app sin que nadie lo viera. Las de la app leen sus
+      # alias de `movil/`.
+      - name: Lo que firma la app, lo entregado, el malware conocido y las wallets
+        run: |
+          for p in acciones-del-encargo adjuntos brief-retry conversaciones cuenta entregados formato historial malware-conocido pino-wc wallets; do
+            pnpm exec tsx "scripts/test-$p.ts"
+          done
+          for p in movil-base movil-firmas movil-importes movil-wallets; do
+            pnpm exec tsx --tsconfig movil/tsconfig.json "scripts/test-$p.ts"
+          done
+
       # Un agente puede vivir en la raiz de su dominio o en un subcamino (el
       # buzon), y `new URL('/brief/12', base)` se come el camino de la base.
       # Eso mandaba el encargo a una ruta de nadie: 404 leido como «no
@@ -268,6 +292,11 @@ jobs:
       - name: La CSP deja correr el script de index.html
         run: pnpm exec tsx scripts/test-csp.ts
 
+      # Un archivo que llega mal —casi siempre, porque se publicó otra versión con
+      # la pestaña abierta— se pide otra vez y la página se recarga una sola vez.
+      - name: Una página que no llega se arregla sola
+        run: pnpm exec tsx scripts/test-recarga.ts
+
       # El Worker de panal.lat pone en la ficha de cada agente su título, su
       # descripción y su imagen. wrangler lo empaqueta sin mirar tipos: esto sí.
       # Y la prueba va sobre el index.html recién construido, que es el que
@@ -291,6 +320,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sin `version:` a propósito: la lee del campo `packageManager` de la
       # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.
@@ -333,6 +364,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sin `version:` a propósito: la lee del campo `packageManager` de la
       # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.
@@ -366,6 +399,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sin `version:` a propósito: la lee del campo `packageManager` de la
       # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.
@@ -396,6 +431,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Instalar Foundry
         uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
@@ -449,6 +486,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sin `version:` a propósito: la lee del campo `packageManager` de la
       # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.
@@ -581,6 +620,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # Sin `version:` a propósito: la lee del campo `packageManager` de la
       # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.

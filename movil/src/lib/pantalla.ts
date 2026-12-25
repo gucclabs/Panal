@@ -1,5 +1,7 @@
 /**
- * Panal — tapar la pantalla mientras hay un secreto delante.
+ * Panal — tapar la pantalla mientras hay un secreto delante: las palabras, una
+ * clave, o el PIN que se marca. Con ella tapada, además, el teclado no aprende lo
+ * que se escribe (`android/.../PaginaWebView.java`).
  *
  * Las doce palabras son la wallet entera. La pantalla que las enseña ya evita
  * el portapapeles y no ofrece copiar, pero una captura se las lleva igual y
@@ -26,6 +28,7 @@ import { registerPlugin } from '@capacitor/core';
 interface PluginPantalla {
   proteger(): Promise<void>;
   desproteger(): Promise<void>;
+  vaciarPortapapeles(): Promise<void>;
 }
 
 const Pantalla = registerPlugin<PluginPantalla>('Pantalla');
@@ -55,4 +58,12 @@ export function useSinCapturas(): void {
     pedir();
     return soltar;
   }, []);
+}
+
+/**
+ * Vacía el portapapeles, sin leerlo: Android avisa cada vez que una app lo lee.
+ * Para después de importar una wallet pegando las palabras.
+ */
+export function vaciarPortapapeles(): void {
+  void Pantalla.vaciarPortapapeles().catch(() => {});
 }
