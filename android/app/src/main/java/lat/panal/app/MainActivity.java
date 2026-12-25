@@ -45,6 +45,12 @@ public class MainActivity extends BridgeActivity {
 
         super.onCreate(savedInstanceState);
 
+        // Sin puente no hay navegador interno (Android System WebView desactivado,
+        // sin instalar o actualizándose). Capacitor ya ha puesto la pantalla que lo
+        // explica (`layout/no_webview.xml`); cualquier llamada a `WebView` de aquí
+        // abajo lanzaría, y la app se cerraría sin decir nada.
+        if (getBridge() == null) return;
+
         // Depuración remota del WebView: SOLO en las compilaciones de depuración.
         //
         // Antes iba siempre, también en el APK publicado, para poder ver la

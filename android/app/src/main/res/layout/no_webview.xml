@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La pantalla de Capacitor cuando no hay navegador interno, con nuestro texto y
+     un tamaño que cabe. Se llama igual que la suya para sustituirla. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/panal_paper"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <TextView
+        android:id="@+id/textView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:lineSpacingMultiplier="1.25"
+        android:padding="28dp"
+        android:text="@string/no_webview_text"
+        android:textColor="#D6CCB8"
+        android:textSize="17sp" />
+</ScrollView>

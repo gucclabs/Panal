@@ -55,7 +55,11 @@ dice('la lista NO trae la semilla', ll.listar()[0].semilla === undefined);
 console.log('\nlo que queda escrito en el disco');
 const crudo = disco.get('panal:llavero:v1');
 dice('no está la frase en claro', !crudo.includes(palabras.join(' ')));
-dice('ni una sola palabra suelta rastreable', !palabras.some((p) => crudo.includes(`"${p}"`)));
+// En los VALORES, no en los nombres de los campos: hay uno que se llama `version`,
+// que es también una de las 2048 palabras, y cuando tocaba daba una falsa alarma.
+const escrito = [];
+JSON.parse(crudo, (_, v) => { if (typeof v === 'string') escrito.push(...v.split(/\s+/)); return v; });
+dice('ni una sola palabra suelta rastreable', escrito.length > 0 && !palabras.some((p) => escrito.includes(p)));
 dice('la dirección sí está en claro', crudo.includes(wallet.direccion));
 
 console.log('\ncerrar y volver a abrir');
