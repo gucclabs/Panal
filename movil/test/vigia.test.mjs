@@ -209,6 +209,21 @@ dice(
 const direcciones = [...pase.matchAll(/"(https?:\/\/[^"]+)"/g)].map((m) => m[1]);
 dice('y solo pregunta a Panal, por https', direcciones.length === 2 && direcciones.every((u) => /^https:\/\/(api\.)?panal\.lat(\/|$)/.test(u)), direcciones.join());
 
+/* ── que nunca cierre la app ────────────────────────────────────────────── */
+
+console.log('\nsi el vigía falla, la app sigue abierta');
+const manifiesto = readFileSync(path.resolve(JAVA, '../../../../AndroidManifest.xml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const permiso = (p) => manifiesto.includes(`<uses-permission android:name="android.permission.${p}" />`);
+const trabajo = readFileSync(path.join(JAVA, 'VigiaTrabajo.java'), 'utf8');
+// Sin el permiso, Android lanza al programar el trabajo: desde la 14, también el de la red.
+for (const [pide, hace] of [['setRequiredNetworkType', 'ACCESS_NETWORK_STATE'], ['setPersisted(true)', 'RECEIVE_BOOT_COMPLETED']])
+  dice(`${pide} lleva su permiso, ${hace}`, !trabajo.includes(pide) || permiso(hace));
+// Capacitor cierra la app con cualquier excepción que salga de un plugin.
+const plugin = readFileSync(path.join(JAVA, 'Vigia.java'), 'utf8');
+const metodos = [...plugin.matchAll(/@PluginMethod\s+public void (\w+)\(PluginCall call\) \{([\s\S]*?)\n {4}\}/g)];
+const sueltos = metodos.filter(([, , cuerpo]) => !/^\s*(Context c = getContext\(\);\s*)?(\/\/[^\n]*\s*)*sinCerrar\(call,/.test(cuerpo)).map(([, m]) => m);
+dice('todo lo que llama la página va protegido', metodos.length === plugin.split('@PluginMethod').length - 1 && metodos.length > 0 && !sueltos.length, sueltos.join());
+
 /* ── el archivo que va dentro ───────────────────────────────────────────── */
 
 const dentro = leerAnuncios(JSON.parse(readFileSync(path.resolve(aqui, '../../public/anuncios.json'), 'utf8')));

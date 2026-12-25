@@ -8,6 +8,7 @@ import android.provider.Settings;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.Logger;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -44,6 +45,19 @@ public class Vigia extends Plugin {
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
 
     private String ruta = null;
+
+    /**
+     * Lo que lance un plugin, Capacitor lo convierte en cerrar la app. Aquí no:
+     * si el vigía falla, no hay avisos con la app cerrada, y la app sigue.
+     */
+    private static void sinCerrar(PluginCall call, Runnable que) {
+        try {
+            que.run();
+        } catch (RuntimeException e) {
+            Logger.error("Vigia", "el vigía ha fallado", e);
+            call.reject("el vigía ha fallado", "VIGIA");
+        }
+    }
 
     @Override
     public void load() {
@@ -89,15 +103,21 @@ public class Vigia extends Plugin {
 
     @PluginMethod
     public void ruta(PluginCall call) {
-        JSObject r = new JSObject();
-        // La página comprueba que sea una de las suyas antes de ir (`rutaDeAviso`).
-        if (ruta != null) r.put("ruta", ruta);
-        ruta = null;
-        call.resolve(r);
+        sinCerrar(call, () -> {
+            JSObject r = new JSObject();
+            // La página comprueba que sea una de las suyas antes de ir (`rutaDeAviso`).
+            if (ruta != null) r.put("ruta", ruta);
+            ruta = null;
+            call.resolve(r);
+        });
     }
 
     @PluginMethod
     public void configurar(PluginCall call) {
+        sinCerrar(call, () -> preparar(call));
+    }
+
+    private void preparar(PluginCall call) {
         String texto = call.getString("config", "");
         JSONObject config;
         try {
@@ -122,46 +142,59 @@ public class Vigia extends Plugin {
     /** Lo que ya enseñó la campana. `completo`: era todo lo que había de esa wallet. */
     @PluginMethod
     public void visto(PluginCall call) {
-        JSArray ids = call.getArray("ids", new JSArray());
-        List<String> lista = new ArrayList<>();
-        for (int i = 0; ids != null && i < ids.length(); i++) lista.add(ids.optString(i));
-        boolean completo = Boolean.TRUE.equals(call.getBoolean("completo", false));
-        VigiaPase.apuntar(getContext(), lista, completo ? call.getString("de", "") : null);
-        call.resolve();
+        sinCerrar(call, () -> {
+            JSArray ids = call.getArray("ids", new JSArray());
+            List<String> lista = new ArrayList<>();
+            for (int i = 0; ids != null && i < ids.length(); i++) lista.add(ids.optString(i));
+            boolean completo = Boolean.TRUE.equals(call.getBoolean("completo", false));
+            VigiaPase.apuntar(getContext(), lista, completo ? call.getString("de", "") : null);
+            call.resolve();
+        });
     }
 
     @PluginMethod
     public void avisados(PluginCall call) {
-        JSArray ids = new JSArray();
-        for (String n : VigiaPase.puestos(getContext())) ids.put(Integer.parseInt(n));
-        JSObject r = new JSObject();
-        r.put("ids", ids);
-        call.resolve(r);
+        sinCerrar(call, () -> {
+            JSArray ids = new JSArray();
+            for (String n : VigiaPase.puestos(getContext())) ids.put(Integer.parseInt(n));
+            JSObject r = new JSObject();
+            r.put("ids", ids);
+            call.resolve(r);
+        });
     }
 
     @PluginMethod
     public void anuncios(PluginCall call) {
         Context c = getContext();
-        hilo.execute(() -> {
-            String texto;
-            try {
-                texto = VigiaPase.traerAnuncios(c);
-            } catch (IOException | JSONException e) {
-                texto = VigiaPase.copiaDeAnuncios(c);
-            }
-            if (texto == null) {
-                call.reject("no han llegado los anuncios", "RED");
-                return;
-            }
-            JSObject r = new JSObject();
-            r.put("texto", texto);
-            call.resolve(r);
-        });
+        // Dos veces: una por si el hilo ya está cerrado y otra por lo que pase dentro de él.
+        sinCerrar(call, () ->
+            hilo.execute(() ->
+                sinCerrar(call, () -> {
+                    String texto;
+                    try {
+                        texto = VigiaPase.traerAnuncios(c);
+                    } catch (IOException | JSONException e) {
+                        texto = VigiaPase.copiaDeAnuncios(c);
+                    }
+                    if (texto == null) {
+                        call.reject("no han llegado los anuncios", "RED");
+                        return;
+                    }
+                    JSObject r = new JSObject();
+                    r.put("texto", texto);
+                    call.resolve(r);
+                })
+            )
+        );
     }
 
     /** Los ajustes de Android de los avisos de esta app. */
     @PluginMethod
     public void ajustes(PluginCall call) {
+        sinCerrar(call, () -> abrirAjustes(call));
+    }
+
+    private void abrirAjustes(PluginCall call) {
         Context c = getContext();
         Intent i = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName())
