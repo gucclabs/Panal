@@ -7,8 +7,9 @@
 # Compilar y pasar las pruebas no dice si la app ABRE. Hay cosas que solo
 # comprueba el sistema cuando la app está en marcha —un permiso que Android pide
 # desde cierta versión, un servicio mal declarado—, y su respuesta es cerrarla.
-# Aquí se instala el APK de cero, se abre, se cambia de pestaña, se manda al fondo,
-# se le hace dar un pase al vigía de los avisos y se vuelve a abrir.
+# Aquí se instala el APK de cero, se abre, se crea una wallet con su PIN, se cambia de
+# pestaña, se manda al fondo, se le hace dar un pase al vigía de los avisos, y se
+# cierra, se vuelve a abrir y se desbloquea.
 #
 # Y se mira LO QUE SE VE. Seguir abierta no basta: la 2.70.1 seguía abierta, y hasta
 # programaba los avisos, con la pantalla vacía. Se leen los textos como los leería
@@ -97,6 +98,38 @@ toca() { # el texto de una pestaña; si sale más de una vez, la de más abajo
   [ -n "${y2:-}" ] || return 1
   adb shell input tap "$(((x1 + x2) / 2))" "$(((y1 + y2) / 2))"
 }
+espera() { # lo que se tiene que leer (regex) [lo que ya no] [baja: desplazar si no sale]
+  local i
+  for i in $(seq 12); do
+    lee
+    textos | grep -qE "$1" && { [ -z "${2:-}" ] || ! textos | grep -qE "$2"; } && return 0
+    [ "${3:-}" != baja ] || [ "$i" -lt 3 ] || adb shell input swipe 360 1100 360 500 300
+    sleep "$((PAUSA / 3))"
+  done
+  return 1
+}
+# El PIN de esta prueba. Las teclas no se mueven entre una y otra: se lee una vez.
+marca_pin() {
+  local c
+  lee
+  for c in 1 3 5 7 9 2; do toca "$c" || return 1; done
+}
+no_avanza() { # qué se ha quedado a medias
+  sigue "$1"
+  # Las 12 palabras de la wallet de prueba no se escriben en ningún registro.
+  textos | grep -q 'written them down' && : >"$DIR/ve"
+  anota error "La app se queda parada $1. Lo que se lee: «$(resumen)»."
+  exit 1
+}
+# Lo que hace una persona la primera vez. Hasta que no hay wallet, la bienvenida
+# tapa las pestañas: un toque ahí cae en ella.
+crea_wallet() {
+  espera '^Create a wallet$' && toca 'Create a wallet' || no_avanza 'en la bienvenida'
+  espera '^9$' '^Create a wallet$' && marca_pin || no_avanza 'al poner el PIN'
+  espera '^Again' && marca_pin || no_avanza 'al repetir el PIN'
+  espera '^I have written them down$' '' baja && toca 'I have written them down' || no_avanza 'al crear la wallet'
+  espera '^Balance$' 'written them down|^Again' || no_avanza 'después de crear la wallet'
+}
 # Copiar y luego instalar, y no `adb install`: con el sistema recién arrancado, en
 # algunas versiones se queda esperando para siempre. Por si acaso, dos intentos.
 instala() {
@@ -131,7 +164,7 @@ test -s "$APK" || sin_resultado "no está $APK"
   { tail -5 "$DIR/sdk.log"; sin_resultado 'no se ha podido bajar Android'; }
 "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n abre -k "$IMAGEN" -p "$DIR/abre.avd" --force <<<no >"$DIR/avd.log" 2>&1 ||
   { tail -5 "$DIR/avd.log"; sin_resultado 'no se ha podido preparar Android'; }
-printf 'hw.ramSize=3072\nhw.lcd.width=720\nhw.lcd.height=1280\nhw.lcd.density=320\n' >>"$DIR/abre.avd/config.ini"
+printf 'hw.ramSize=3072\nhw.lcd.width=720\nhw.lcd.height=1560\nhw.lcd.density=280\n' >>"$DIR/abre.avd/config.ini"
 arranca || arranca || sin_resultado 'Android no ha arrancado en dos intentos'
 ANDROID="$(adb shell getprop ro.build.version.release | tr -d '\r')"
 echo "Android $ANDROID en marcha"
@@ -185,11 +218,13 @@ echo "abre; ¿la página funciona?: $listo"
 se_ve 'al abrirla'
 VISTO="$(resumen)"
 echo "se ve: $VISTO"
-# Cambiar de pestaña: ahí se suelta lo de la pantalla de antes, y un error al
-# soltarlo deja la app vacía.
+# Crear una wallet, con el chip seguro de verdad, y cambiar de pestaña: ahí se suelta
+# lo de la pantalla de antes, y un error al soltarlo deja la app vacía.
 if [ "$listo" = si ]; then
+  crea_wallet
+  echo 'la wallet y su PIN, bien'
   textos >"$DIR/antes"
-  toca Market || sin_resultado "no se ha encontrado la pestaña del mercado (se lee: «$VISTO»)"
+  toca Market || no_avanza 'al buscar la pestaña del mercado'
   nuevos=0
   for _ in 1 2 3 4 5 6; do
     sleep "$((PAUSA / 2))"
@@ -219,6 +254,11 @@ abre
 sleep "$PAUSA"; sleep "$PAUSA"
 sigue 'al abrirla por segunda vez'
 se_ve 'al abrirla por segunda vez'
+if [ "$listo" = si ]; then
+  espera 'Forgot your PIN' && marca_pin || no_avanza 'al pedir el PIN'
+  espera '^Balance$' 'Forgot your PIN' || no_avanza 'al desbloquear la wallet'
+  echo 'el PIN la desbloquea'
+fi
 echo 'la segunda vez, bien'
 
 # 3 bis. Sin navegador interno: la app lo tiene que decir, no cerrarse. Solo donde
@@ -255,7 +295,7 @@ sleep "$PAUSA"
 }
 
 if [ "$listo" = si ]; then
-  anota notice "La app abre en Android $ANDROID, se ve y cambia de pestaña: dos veces, y con un pase de los avisos en segundo plano. Se lee: «$VISTO»."
+  anota notice "La app abre en Android $ANDROID, se ve, crea una wallet, cambia de pestaña y se desbloquea al volver a abrirla, con un pase de los avisos en segundo plano. Se lee: «$VISTO»."
 else
   anota notice "La app abre en Android $ANDROID y sigue abierta, dos veces. El navegador de este sistema es el $NAVEGADOR y la app necesita el $CHROME: aquí no se prueba la página. Se lee: «$VISTO»."
 fi

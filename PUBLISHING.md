@@ -154,7 +154,8 @@ Play doesn't accept APKs: it asks for an **AAB** (Android App Bundle). The workf
 the Play AAB, signed with the stable key.
 
 Before publishing, the workflow installs the signed APK on a real Android 14 and a real 15 and opens it
-(`android/abre-apk.sh`): twice, reading what's on screen, changing tabs and with a background check for notifications in between.
+(`android/abre-apk.sh`): twice, reading what's on screen, creating a test wallet, changing tabs, unlocking it again and with a
+background check for notifications in between.
 If the app closes or comes up empty,
 or the test can't tell, nothing is published. If it says "Sin resultado", re-run the job. Pull requests
 that touch `movil/`, `android/` or the root `package.json` go through the same test with a debug build, on every
