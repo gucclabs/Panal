@@ -15,6 +15,7 @@
     "test:adjuntos": "tsx scripts/test-adjuntos.ts",
     "test:subida-adjuntos": "tsx scripts/test-subida-adjuntos.ts",
     "test:formato": "tsx scripts/test-formato.ts",
+    "test:texto-del-agente": "tsx --tsconfig tsconfig.app.json scripts/test-texto-del-agente.tsx",
     "test:entregados": "tsx scripts/test-entregados.ts",
     "test:marca": "tsx scripts/test-marca.ts",
     "test:niveles": "tsx scripts/test-niveles.ts",

@@ -37,6 +37,7 @@ import {
   type CredencialDeConversacion,
   type MensajeLegible,
 } from '@/lib/conversacion';
+import TextoDelAgente from '@/components/TextoDelAgente';
 
 /** Lo que se puede adjuntar a un mensaje: lo mismo que admite el buzón. */
 const MAX_ARCHIVOS = 5;
@@ -298,7 +299,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                       <span className="italic text-ink-2">{t('conversacion.noLegible')}</span>
                     ) : (
                       <>
-                        <span className="whitespace-pre-wrap break-words">{m.texto}</span>
+                        {mio ? <span className="whitespace-pre-wrap break-words">{m.texto}</span> : <TextoDelAgente texto={m.texto} />}
                         {!mio && <AvisoDeTexto texto={m.texto} className="mt-2" />}
                       </>
                     )}

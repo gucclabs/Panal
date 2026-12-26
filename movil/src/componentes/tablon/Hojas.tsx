@@ -79,6 +79,7 @@ import { piezaDeCategoria } from '~/lib/dibujoDeCategoria';
 import { ahoraS, duracion, fecha } from './util';
 import { importeCanonico, importeParaEscribir, unidadesParaEscribir } from '@/lib/importeEscrito';
 import LecturaDeImporte from '@/components/LecturaDeImporte';
+import TextoDelAgente from '@/components/TextoDelAgente';
 import Frase from '~/componentes/Frase';
 import CampoImporte from '~/componentes/CampoImporte';
 import FichaCategoria from '~/componentes/FichaCategoria';
@@ -496,9 +497,10 @@ function HojaEntrega({
   };
   return (
     <Hoja abierta pieza="entrega" titulo={<Frase texto={T.tablon.entrega.titulo} />} onCerrar={onCerrar}>
-      <p className="pozo seleccionable mt-3 max-h-[45vh] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3.5 text-[14px] leading-[1.6] text-ink">
-        {stripFilesManifest(texto)}
-      </p>
+      <TextoDelAgente
+        texto={stripFilesManifest(texto)}
+        className="pozo seleccionable mt-3 max-h-[45vh] overflow-y-auto px-4 py-3.5 text-[14px] leading-[1.6] text-ink"
+      />
       <ListaDeArchivos
         jobId={job.id}
         archivos={parseFilesManifest(texto)}

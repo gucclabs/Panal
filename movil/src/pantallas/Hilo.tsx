@@ -50,6 +50,7 @@ import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea, numeroVisible } from '@/lib/escrow';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
+import TextoDelAgente from '@/components/TextoDelAgente';
 import { COLOR } from '~/lib/colores';
 import Celda from '~/componentes/Celda';
 import Pieza, { Abeja } from '~/componentes/Pieza';
@@ -740,9 +741,12 @@ function EntradaHilo({
           mio ? 'burbuja-mia self-end' : 'burbuja-suya self-start'
         }`}
       >
-        <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.5]">
-          {entrada.mensaje.texto}
-        </p>
+        {/* Lo tuyo, tal como lo escribiste; lo del agente, con sus títulos y negritas. */}
+        {mio ? (
+          <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.5]">{entrada.mensaje.texto}</p>
+        ) : (
+          <TextoDelAgente texto={entrada.mensaje.texto} className="text-[14.5px] leading-[1.5]" />
+        )}
         {entrada.mensaje.archivos?.length ? (
           <ArchivosDelMensaje mensaje={entrada.mensaje} descargas={descargas} onBajar={onBajar} T={T} />
         ) : null}

@@ -61,6 +61,7 @@ import { BOTON_ENTREGA, BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, cantidad, useAge
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
 import TituloConCuenta from '@/components/piezas/TituloConCuenta';
+import TextoDelAgente from '@/components/TextoDelAgente';
 
 /** Estados del escrow (PanalEscrowV2.Status). */
 const ABIERTA = 0;
@@ -614,9 +615,10 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
         {errorEntrega && <p className="mt-3 text-[0.8125rem] text-terra">{errorEntrega}</p>}
         {entrega !== null && (
           <div className="mt-4 pozo p-4">
-            <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
-              {stripFilesManifest(entrega)}
-            </p>
+            <TextoDelAgente
+              texto={stripFilesManifest(entrega)}
+              className="max-h-80 overflow-y-auto text-[0.875rem] leading-relaxed text-ink"
+            />
             <ListaDeArchivos
               jobId={job.id}
               archivos={parseFilesManifest(entrega)}

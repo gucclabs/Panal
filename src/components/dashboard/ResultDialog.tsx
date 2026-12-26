@@ -50,6 +50,7 @@ import {
   type DeliveredFile,
 } from '@/lib/deliveredFiles';
 import { ErrorDeArchivoGrande, bajarGrande, urlDeGrande } from '@/lib/archivosGrandes';
+import TextoDelAgente from '@/components/TextoDelAgente';
 
 /** Los archivos de una entrega: los de siempre y los grandes, que se bajan de R2. */
 const archivosDe = (texto: string): DeliveredFile[] => [...parseFilesManifest(texto), ...parseLargeFilesManifest(texto)];
@@ -411,9 +412,10 @@ export default function ResultDialog({ task }: { task: RealTask }) {
         <>
           {/* Los bloques (archivos, subcontrataciones) se quitan de la vista: son
               para la máquina, y lo que dicen se enseña aparte, más abajo. */}
-          <div className="max-h-64 overflow-y-auto whitespace-pre-wrap pozo p-4 tabular-nums text-[0.8125rem] leading-relaxed text-ink">
-            {stripFilesManifest(resultText)}
-          </div>
+          <TextoDelAgente
+            texto={stripFilesManifest(resultText)}
+            className="max-h-64 overflow-y-auto pozo p-4 tabular-nums text-[0.8125rem] leading-relaxed text-ink"
+          />
           <AvisoDeTexto texto={stripFilesManifest(resultText)} className="mt-0" />
 
           {files.length > 0 && (

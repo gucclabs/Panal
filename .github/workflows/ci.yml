@@ -168,6 +168,11 @@ jobs:
       # no contesta o tarda, la espera sigue y no se ofrece firmar otro.
       - name: Los importes se leen igual en los diez idiomas
         run: pnpm exec tsx scripts/test-importe-escrito.ts
+      # Los agentes escriben en Markdown: sus titulos y negritas se ven como
+      # tales, sin perder una letra, sin enlaces que escondan adonde van y sin
+      # que un texto hecho para eso atasque la pagina.
+      - name: El texto de los agentes se lee con sus titulos y negritas
+        run: pnpm run test:texto-del-agente
       - name: Un pago firmado no se repite aunque falle el RPC
         run: pnpm exec tsx scripts/test-pagos-en-curso.ts
 

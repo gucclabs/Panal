@@ -2052,6 +2052,91 @@ body, #root { overflow-x: clip; }
   text-align: right;
 }
 
+/* Lo que escribe un agente, con sus títulos y negritas (components/TextoDelAgente.tsx). */
+.tf {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tf > * + * {
+  margin-top: 0.7em;
+}
+.tf-parrafo,
+.tf-punto {
+  white-space: pre-wrap;
+}
+.tf-titulo {
+  font-family: var(--letra-titulo);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.tf-titulo-1 {
+  font-size: 1.34em;
+}
+.tf-titulo-2 {
+  font-size: 1.24em;
+}
+.tf-titulo-3 {
+  font-size: 1.15em;
+}
+.tf > * + .tf-titulo {
+  margin-top: 1.1em;
+}
+.tf > .tf-titulo + * {
+  margin-top: 0.4em;
+}
+.tf strong {
+  font-weight: 700;
+}
+.tf em {
+  font-style: italic;
+}
+.tf-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+.tf-lista > li {
+  display: flex;
+  gap: 0.55em;
+}
+.tf-marca {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: #E29A2E;
+}
+.tf-punto {
+  min-width: 0;
+}
+.tf-codigo {
+  padding: 0.08em 0.36em;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.32);
+  font-family: var(--letra-codigo);
+  font-size: 0.9em;
+}
+.tf-bloque {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.8em 0.95em;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.32);
+  font-family: var(--letra-codigo);
+  font-size: 0.88em;
+  line-height: 1.5;
+  text-align: left;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.tf-raya {
+  height: 1px;
+  border: 0;
+  background: rgba(183, 168, 252, 0.22);
+}
+
 /* RTL — fixes globales básicos */
 [dir='rtl'] .text-left {
   text-align: right;
