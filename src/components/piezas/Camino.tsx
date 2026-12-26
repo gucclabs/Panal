@@ -44,7 +44,10 @@ export default function Camino({
   // más y no se parte: los nombres van al tresbolillo, uno arriba y otro abajo.
   const alterno = pasos.length > 4 && pasos.some((p) => p.texto.split(/\s+/).some((palabra) => palabra.length > 10));
   return (
-    <ol className={cn('flex items-start', className)} aria-label={etiqueta}>
+    // `isolate`: las celdas van por encima de su raya, y solo de ella. Sin esto
+    // se pintaban también sobre lo que queda fijo en la pantalla, como la barra
+    // de escribir del chat.
+    <ol className={cn('isolate flex items-start', className)} aria-label={etiqueta}>
       {pasos.map((p, i) => {
         const tono = p.estado === 'problema' ? ESTADOS.disputa.color : color;
         const lleno = p.estado === 'hecho' || p.estado === 'problema';

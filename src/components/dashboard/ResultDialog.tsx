@@ -430,10 +430,18 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                   >
                     <FileDown size={16} className="shrink-0 text-honey" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[0.875rem] font-medium text-ink">{file.name}</p>
-                      <p className="tabular-nums text-[11px] text-ink-3">
-                        {formatBytes(file.size)}
-                        {file.mime ? ` · ${file.mime}` : ''}
+                      <p title={file.name} className="line-clamp-2 text-[0.875rem] font-medium leading-snug text-ink">
+                        {file.name}
+                      </p>
+                      {/* El tipo se corta si no cabe; el tamaño, nunca. */}
+                      <p className="flex gap-1 tabular-nums text-[11px] text-ink-3">
+                        <span className="shrink-0">{formatBytes(file.size)}</span>
+                        {file.mime && <span className="shrink-0">·</span>}
+                        {file.mime && (
+                          <span dir="ltr" className="truncate">
+                            {file.mime}
+                          </span>
+                        )}
                       </p>
                       {file.porTrozos && (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-olive">

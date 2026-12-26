@@ -55,13 +55,15 @@ function DialogContent({
   showCloseButton?: boolean
 }) {
   const { t } = useTranslation()
+  // `minmax(0,1fr)`: sin esto, un nombre de archivo largo o un hash ensancha la
+  // columna, y la ventana se desliza de lado con la X fuera de su sitio.
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "hoja [&:has([data-pieza])>[data-slot=dialog-close]]:top-[2.125rem] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 p-6 duration-200 outline-none sm:max-w-lg",
+          "hoja [&:has([data-pieza])>[data-slot=dialog-close]]:top-[2.125rem] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 p-6 duration-200 outline-none sm:max-w-lg",
           className
         )}
         {...props}
@@ -69,10 +71,12 @@ function DialogContent({
         {children}
         {showCloseButton && (
           // La X, centrada con el título: a 32 px de arriba, o a 52 cuando el
-          // título lleva su dibujo (24 px de margen + la mitad de sus 56).
+          // título lleva su dibujo (24 px de margen + la mitad de sus 56). Y a
+          // la derecha, donde acaba el contenido (24 px). El cerco, solo con el
+          // teclado: al abrir con el dedo la X es lo primero y salía rodeada.
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring absolute top-3.5 end-4 inline-flex size-9 items-center justify-center rounded-full bg-grafito text-ink-2 transition-colors hover:bg-[#34304b] hover:text-ink focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="absolute top-3.5 end-6 inline-flex size-9 items-center justify-center rounded-full bg-grafito text-ink-2 transition-colors hover:bg-[#34304b] hover:text-ink focus-visible:rounded-full disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">{t('common.close')}</span>
@@ -88,6 +92,23 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn("flex flex-col gap-2.5 text-start", className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Lo que se desliza cuando no cabe, con el título y la X quietos arriba.
+ *
+ * Va dentro de un `DialogContent` en columna y con su alto máximo
+ * (`flex max-h-[92dvh] flex-col`). Llega hasta los bordes para que nada se
+ * corte antes, y deja sitio al cerco del foco.
+ */
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn("-mx-6 -mb-6 -mt-1.5 min-h-0 flex-auto overflow-y-auto overscroll-contain px-6 pb-6 pt-1.5", className)}
       {...props}
     />
   )
@@ -153,6 +174,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Star } from 'lucide-react';
 import { useReadContract } from 'wagmi';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ResultDialog from '@/components/dashboard/ResultDialog';
 import TxProgress from '@/components/dashboard/TxProgress';
 import { formatImporte } from '@/components/dashboard/data';
@@ -139,7 +139,7 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
       </div>
 
       <Dialog open={abierta !== null} onOpenChange={(o) => !o && !action.busy && cerrar()}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col sm:max-w-lg">
           {abierta && (
             <>
               <DialogHeader>
@@ -153,63 +153,65 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
                 </DialogDescription>
               </DialogHeader>
 
-              {abierta === 'result' ? (
-                // `key`: el visor lee su copia guardada al montarse.
-                <ResultDialog key={tarea.id.toString()} task={tarea} />
-              ) : action.busy || action.txHash ? (
-                <TxProgress action={action} onClose={cerrar} />
-              ) : (
-                <div className="flex flex-col gap-4">
-                  <div className="pozo p-4 text-[0.875rem] tabular-nums text-ink-2">
-                    {t('tasks.escrowAmount')}:{' '}
-                    <span className="font-semibold">
-                      <Dinero cantidad={formatImporte(enUnidades(tarea.amountWei, tarea.currency))} simbolo={simboloDeTarea(tarea)} />
-                    </span>
-                  </div>
-
-                  {abierta === 'approve' && (
-                    <div className="flex flex-col gap-2">
-                      <span className="text-[0.8125rem] font-medium text-ink-2">{t('tasks.dialog.approve.ratingLabel')}</span>
-                      <div className="flex gap-1" role="radiogroup" aria-label={t('tasks.dialog.approve.ratingLabel')}>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            role="radio"
-                            aria-checked={valoracion === n}
-                            aria-label={String(n)}
-                            onClick={() => setValoracion(n)}
-                            className="rounded-full p-1 transition-transform hover:scale-110"
-                          >
-                            <Star
-                              size={26}
-                              className={n <= valoracion ? 'fill-honey text-honey' : 'fill-line text-line'}
-                              strokeWidth={0}
-                            />
-                          </button>
-                        ))}
-                      </div>
+              <DialogBody>
+                {abierta === 'result' ? (
+                  // `key`: el visor lee su copia guardada al montarse.
+                  <ResultDialog key={tarea.id.toString()} task={tarea} />
+                ) : action.busy || action.txHash ? (
+                  <TxProgress action={action} onClose={cerrar} />
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    <div className="pozo p-4 text-[0.875rem] tabular-nums text-ink-2">
+                      {t('tasks.escrowAmount')}:{' '}
+                      <span className="font-semibold">
+                        <Dinero cantidad={formatImporte(enUnidades(tarea.amountWei, tarea.currency))} simbolo={simboloDeTarea(tarea)} />
+                      </span>
                     </div>
-                  )}
 
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={cerrar}
-                      className="btn btn-linea flex-1"
-                    >
-                      {t('common.cancel')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void action.run(peticion(abierta))}
-                      className={cn('btn flex-1', negativa ? 'btn-peligro' : 'btn-miel')}
-                    >
-                      {t(`tasks.dialog.${abierta}.confirm`)}
-                    </button>
+                    {abierta === 'approve' && (
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[0.8125rem] font-medium text-ink-2">{t('tasks.dialog.approve.ratingLabel')}</span>
+                        <div className="flex gap-1" role="radiogroup" aria-label={t('tasks.dialog.approve.ratingLabel')}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              role="radio"
+                              aria-checked={valoracion === n}
+                              aria-label={String(n)}
+                              onClick={() => setValoracion(n)}
+                              className="rounded-full p-1 transition-transform hover:scale-110"
+                            >
+                              <Star
+                                size={26}
+                                className={n <= valoracion ? 'fill-honey text-honey' : 'fill-line text-line'}
+                                strokeWidth={0}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <button
+                        type="button"
+                        onClick={cerrar}
+                        className="btn btn-linea flex-1"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void action.run(peticion(abierta))}
+                        className={cn('btn flex-1', negativa ? 'btn-peligro' : 'btn-miel')}
+                      >
+                        {t(`tasks.dialog.${abierta}.confirm`)}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </DialogBody>
             </>
           )}
         </DialogContent>
