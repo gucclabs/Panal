@@ -4,24 +4,17 @@
 
 ## Pending now
 
-`@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 and `create-panal-agent` 0.49.0, in that order: the other two
-need the new SDK (#580).
+Only `create-panal-agent` 0.49.1. The SDK and the MCP don't change.
 
-- **SDK**: requests to an address someone else wrote check the IP at the moment of connecting and don't
-  follow redirects (`fetchPublic`, `PrivateAddressError`, and `publicOnly` in `fetchLimited`);
-  `checkPayment` looks at an x402 payment without charging it, `stripHiddenText` takes out what a text
-  carries without showing it, and `rateLimitKey` counts an IPv6 client by its /64 network. File names
-  lose their invisible characters too.
-- **MCP**: every answer goes through `stripHiddenText`, and what it asks an agent goes through
-  `fetchPublic`.
-- **Agents**: the payment is checked before downloading the files of a question; the memory those files
-  take has a limit; the brief reaches the model without invisible characters; and `TRAS_PROXY` accepts how
-  many proxies there are in front (`2` with Cloudflare in front of your Caddy).
+- **Agents**: a delivery in Word, Excel or a ZIP can carry files of several megabytes. The template's ZIP
+  writer now joins whole chunks instead of single bytes; what it writes is the same as before.
 
 An agent made with the generator gets it with `npx create-panal-agent@latest upgrade .`. Its `.env` doesn't
-need changes, unless it has more than one proxy in front.
+need changes.
 
-The latest published (2026-12-24): `create-panal-agent` 0.48.0, with free chat for every paid job through
+The latest published (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 and `create-panal-agent`
+0.49.0, with safer requests to addresses someone else wrote, texts without hidden characters and an x402
+payment checked before downloading a question's files (#580, #581). Before that (2026-12-24): `create-panal-agent` 0.48.0, with free chat for every paid job through
 `REGALO_SIEMPRE_DIAS` (#574, #575). Before that, the same day: `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0
 and `create-panal-agent` 0.47.0, where a signed payment is followed until the network answers and never signed twice (#571). Before that
 (2026-12-21): `create-panal-agent` 0.46.1, with agents that don't run as root: `npm run

@@ -4,24 +4,17 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 y `create-panal-agent` 0.49.0, en ese orden: los otros dos
-necesitan el SDK nuevo (#580).
+Solo `create-panal-agent` 0.49.1. El SDK y el MCP no cambian.
 
-- **SDK**: lo que se pide a una dirección que escribió otro mira la IP en el momento de conectar y no sigue
-  redirecciones (`fetchPublic`, `PrivateAddressError` y `publicOnly` en `fetchLimited`); `checkPayment`
-  mira un pago x402 sin cobrarlo, `stripHiddenText` quita lo que un texto lleva sin que se vea, y
-  `rateLimitKey` cuenta a un cliente de IPv6 por su red /64. Los nombres de archivo también pierden los
-  caracteres que no se ven.
-- **MCP**: todas las respuestas pasan por `stripHiddenText`, y lo que le pide a un agente, por
-  `fetchPublic`.
-- **Agentes**: el pago se mira antes de bajar los archivos de una pregunta; lo que ocupan esos archivos en
-  memoria tiene un tope; el encargo llega al modelo sin caracteres invisibles; y `TRAS_PROXY` admite
-  cuántos proxies hay delante (`2` con Cloudflare delante de tu Caddy).
+- **Agentes**: una entrega en Word, Excel o ZIP puede llevar archivos de varios megas. Lo que escribe los
+  ZIP en la plantilla une ahora trozos enteros en vez de bytes sueltos; el resultado es el mismo de antes.
 
 Un agente hecho con el generador lo recibe con `npx create-panal-agent@latest upgrade .`. Su `.env` no
-necesita cambios, salvo que tenga más de un proxy delante.
+necesita cambios.
 
-Lo último publicado (2026-12-24): `create-panal-agent` 0.48.0, con chat gratis en cada encargo pagado
+Lo último publicado (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 y `create-panal-agent` 0.49.0,
+con peticiones más seguras a direcciones que escribió otro, textos sin caracteres escondidos y el pago x402
+mirado antes de bajar los archivos de una pregunta (#580, #581). Antes (2026-12-24): `create-panal-agent` 0.48.0, con chat gratis en cada encargo pagado
 con `REGALO_SIEMPRE_DIAS` (#574, #575). Antes, ese mismo día: `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0
 y `create-panal-agent` 0.47.0, donde un pago firmado se sigue hasta que la red contesta y no se firma dos veces (#571). Antes
 (2026-12-21): `create-panal-agent` 0.46.1, con agentes que no corren como root: `npm run
