@@ -57,6 +57,7 @@ export const zh: Textos = {
   },
 
   menu: {
+    contraer: '收起',
     sinWallet: '未连接钱包',
     firmaAqui: '在这台手机上签名',
     firmaFuera: '在你的钱包里签名',

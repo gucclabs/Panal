@@ -62,6 +62,7 @@ export const es = {
   },
 
   menu: {
+    contraer: 'Contraer',
     sinWallet: 'Sin wallet conectada',
     firmaAqui: 'Firma en este teléfono',
     firmaFuera: 'Firma en tu wallet',

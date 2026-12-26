@@ -59,6 +59,7 @@ export const en: Textos = {
   },
 
   menu: {
+    contraer: 'Collapse',
     sinWallet: 'No wallet connected',
     firmaAqui: 'Signs on this phone',
     firmaFuera: 'Signs in your wallet',

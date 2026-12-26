@@ -98,7 +98,7 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
       />
 
       <div className="con-barra-arriba pointer-events-none absolute inset-x-0 top-0 flex justify-end px-4 pt-[60px]">
-        <div className="desplegado pointer-events-auto flex max-h-[calc(100vh-96px)] w-[min(336px,100%)] flex-col overflow-y-auto rounded-[26px] border border-[rgba(183,168,252,.26)] bg-franja p-2 shadow-hoja">
+        <div className="desplegado alto-del-menu pointer-events-auto flex w-[min(336px,100%)] flex-col overflow-y-auto rounded-[26px] border border-[rgba(183,168,252,.26)] bg-franja p-2 shadow-hoja">
           {/* La wallet primero: es lo que decide si el resto se puede usar. */}
           <div className="cuadro shrink-0 !rounded-[20px] !p-3.5">
             <div className="flex items-center gap-3">
@@ -251,6 +251,18 @@ function Panel({ onCerrar }: { onCerrar: () => void }): React.ReactElement {
               </button>
             </p>
           </div>
+
+          {/* En un teléfono pequeño el menú tapa casi toda la pantalla y no
+              queda velo que tocar para cerrarlo. Va pegado al pie: a la vista
+              aunque el menú se deslice, también al elegir idioma. */}
+          <button
+            type="button"
+            onClick={onCerrar}
+            className="pulsable sticky -bottom-2 z-[1] -mx-2 -mb-2 flex min-h-[50px] shrink-0 items-center justify-center gap-2 border-t border-[rgba(183,168,252,.16)] bg-franja text-[14px] font-semibold text-honey-clara"
+          >
+            <Icono nombre="desplegar" tamano={15} color={COLOR.miel} grosor={2.6} className="rotate-180" />
+            {T.menu.contraer}
+          </button>
         </div>
       </div>
     </div>
