@@ -66,6 +66,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import FirmarMensajeDialog from '@/components/chat/FirmarMensajeDialog';
 import TarjetaEncargo from '@/components/chat/TarjetaEncargo';
+import TextoDelAgente from '@/components/TextoDelAgente';
 import { keccak256, type Address } from 'viem';
 
 export interface HiloChatProps {
@@ -374,7 +375,12 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                   : 'me-auto rounded-es-[6px] bg-[#241F3C] text-ink',
               )}
             >
-              <p className="whitespace-pre-wrap break-words">{e.mensaje.texto}</p>
+              {/* Lo tuyo, tal como lo escribiste; lo del agente, con sus títulos y negritas. */}
+              {e.mensaje.de === 'agente' ? (
+                <TextoDelAgente texto={e.mensaje.texto} />
+              ) : (
+                <p className="whitespace-pre-wrap break-words">{e.mensaje.texto}</p>
+              )}
               {e.mensaje.archivos?.length ? (
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {e.mensaje.archivos.map((a) =>

@@ -42,6 +42,7 @@ import Vacio from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
 import Icono from './Icono';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
+import TextoDelAgente from '@/components/TextoDelAgente';
 import { COLOR } from '~/lib/colores';
 import Frase from '~/componentes/Frase';
 
@@ -271,7 +272,7 @@ export default function HojaConversacion({
                           <span className="italic text-ink-3">{C.noLegible}</span>
                         ) : (
                           <>
-                            <span className="whitespace-pre-wrap break-words">{m.texto}</span>
+                            {mio ? <span className="whitespace-pre-wrap break-words">{m.texto}</span> : <TextoDelAgente texto={m.texto} />}
                             {!mio && <AvisoDeTexto texto={m.texto} T={T} className="mt-2" />}
                           </>
                         )}

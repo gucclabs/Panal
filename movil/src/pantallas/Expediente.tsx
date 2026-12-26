@@ -74,6 +74,7 @@ import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
 import { numeroVisible, quePuede } from '@/lib/escrow';
 import { ayudaPara } from '@/lib/soporte';
+import TextoDelAgente from '@/components/TextoDelAgente';
 import { COLOR } from '~/lib/colores';
 import Cuadro from '~/componentes/Cuadro';
 import Pieza from '~/componentes/Pieza';
@@ -717,9 +718,7 @@ export default function Expediente(): React.ReactElement {
 
           {e.local.entrega ? (
             <>
-              <p className="seleccionable mt-2.5 whitespace-pre-wrap break-words text-[14px] leading-[1.55]">
-                {e.local.entrega}
-              </p>
+              <TextoDelAgente texto={e.local.entrega} className="seleccionable mt-2.5 text-[14px] leading-[1.55]" />
               <AvisoDeTexto texto={e.local.entrega} T={T} />
               {e.local.adjuntos.map((a) => {
                 const bajada = descargas[a.hash];
