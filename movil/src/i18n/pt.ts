@@ -59,6 +59,7 @@ export const pt: Textos = {
   },
 
   menu: {
+    contraer: 'Recolher',
     sinWallet: 'Sem wallet ligada',
     firmaAqui: 'Assina neste telemóvel',
     firmaFuera: 'Assina na tua wallet',
