@@ -429,158 +429,163 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         <div ref={finRef} />
       </div>
 
-      {/* Escribir */}
-      <div className="hoja sticky bottom-3 rounded-[24px] px-3 py-3 md:p-4">
-        {estadoCobro === 'sin' ? (
-          <div className="flex flex-col gap-3 px-1 py-2">
-            <p className="flex items-start gap-2.5 text-[0.9375rem] leading-relaxed text-ink-2">
-              <TriangleAlert className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
-              {t('chat.noPerCall', { name: nombre })}
-            </p>
-            {onEncargar && (
-              <button
-                type="button"
-                onClick={onEncargar}
-                className="btn btn-miel w-full"
-              >
-                <FileText className="size-4" aria-hidden />
-                {t('chat.commission')}
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
-            {adjuntos.length > 0 && (
-              <ul className="mb-2 flex flex-wrap gap-1.5 px-1">
-                {adjuntos.map((a, i) => (
-                  <li
-                    key={`${a.name}-${i}`}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#2d2941] py-1 ps-3 pe-1 text-[0.8125rem] text-ink"
-                  >
-                    <Paperclip size={12} className="shrink-0" aria-hidden />
-                    <span className="truncate">{a.name}</span>
-                    <span className="shrink-0 text-ink-3">{formatBytes(a.bytes.byteLength)}</span>
-                    <button
-                      type="button"
-                      onClick={() => setAdjuntos((l) => l.filter((_, j) => j !== i))}
-                      disabled={enviando}
-                      aria-label={t('chat.files.remove', { name: a.name })}
-                      className="flex size-5 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:text-ink"
-                    >
-                      <X size={12} aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex items-end gap-2">
-              <input
-                ref={elegirRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  void alElegir(e.target.files);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => elegirRef.current?.click()}
-                disabled={estadoCobro !== 'listo' || enviando || adjuntos.length >= MAX_ADJUNTOS}
-                aria-label={t('chat.files.attach')}
-                title={t('chat.files.attach')}
-                className="btn-icono size-12 shrink-0"
-              >
-                <Paperclip className="size-5" aria-hidden />
-              </button>
-              <textarea
-                ref={cuadro}
-                value={borrador}
-                onChange={(e) => setBorrador(e.target.value)}
-                rows={1}
-                placeholder={t('chat.placeholder')}
-                disabled={estadoCobro === 'leyendo' || enviando}
-                className="campo max-h-32 min-h-12 w-full flex-1 resize-none px-4 py-3 text-[0.9375rem] text-ink"
-              />
-              <button
-                type="button"
-                onClick={() => (connected ? void pedirCotizacion() : connect())}
-                disabled={connected && !puedeEnviar}
-                aria-label={t('chat.send')}
-                className="btn btn-miel size-12 shrink-0 p-0"
-              >
-                {pidiendo || enviando ? (
-                  <Loader2 className="size-5 animate-spin" aria-hidden />
-                ) : (
-                  <Send className="size-5 rtl:-scale-x-100" aria-hidden />
-                )}
-              </button>
-            </div>
-
-            {/* Si el agente cobra también en Base: en qué red se pagan los
-                mensajes. Monad, la principal, primero y por defecto. */}
-            {cobroLeido?.enBase && (
-              <div className="mt-2 flex items-center gap-2 px-1" role="radiogroup" aria-label={t('hire.red')}>
-                <span className="text-[0.75rem] text-ink-3">{t('hire.red')}</span>
-                {[activeChain.id, cobroLeido.enBase.chainId!].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="radio"
-                    aria-checked={c === cadenaDelChat}
-                    disabled={enviando || pidiendo}
-                    onClick={() => {
-                      setChatEnBase(c !== activeChain.id);
-                      setCotizacion(null);
-                    }}
-                    className={cn(
-                      'inline-flex items-center rounded-full px-3 py-1 text-[0.8125rem] font-semibold transition-colors',
-                      c === cadenaDelChat
-                        ? 'opcion-puesta'
-                        : 'opcion',
-                    )}
-                  >
-                    <InsigniaDeCadena cadena={c} suelta />
-                  </button>
-                ))}
-              </div>
-            )}
-            {/* El precio, siempre. Y la limitación del historial, dicha una vez. */}
-            <p className="mt-2.5 px-1 text-[0.8125rem] leading-snug text-ink-3">
-              {estadoCobro === 'leyendo'
-                ? t('chat.loadingPrice')
-                : t('chat.perMessage', { price: precio })}
-              {' · '}
-              {t('chat.localHistory')}
-            </p>
-            {/* El regalo para quien compró: lo decide la cotización, esto solo lo cuenta. */}
-            {regalo && (
-              <p className="mt-1 flex items-start gap-1.5 px-1 text-[0.75rem] leading-snug text-olive">
-                <Gift className="mt-px size-3.5 shrink-0" aria-hidden />
-                {'evento' in regalo
-                  ? t('chat.gift.hint', {
-                      days: regalo.evento.dias,
-                      from: fechaCorta(regalo.evento.desde, i18n.language),
-                      until: fechaCorta(regalo.evento.hasta, i18n.language),
-                      perDay: regalo.evento.porDia,
-                    })
-                  : t('chat.gift.siempreHint', { dias: diasLegibles(regalo.siempre.dias, i18n.language), perDay: regalo.siempre.porDia })}
+      {/* Escribir. Fijo abajo y por encima de lo que se desliza. Lleva detrás una
+          franja del color del suelo: sin ella, las tarjetas asomaban por debajo
+          de la barra y por sus esquinas. */}
+      <div className="sticky bottom-0 z-10 -mb-3 pb-3">
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-9 bg-paper lg:bg-[#141120]" />
+        <div className="hoja relative rounded-[24px] px-3 py-3 md:p-4">
+          {estadoCobro === 'sin' ? (
+            <div className="flex flex-col gap-3 px-1 py-2">
+              <p className="flex items-start gap-2.5 text-[0.9375rem] leading-relaxed text-ink-2">
+                <TriangleAlert className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
+                {t('chat.noPerCall', { name: nombre })}
               </p>
-            )}
+              {onEncargar && (
+                <button
+                  type="button"
+                  onClick={onEncargar}
+                  className="btn btn-miel w-full"
+                >
+                  <FileText className="size-4" aria-hidden />
+                  {t('chat.commission')}
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              {adjuntos.length > 0 && (
+                <ul className="mb-2 flex flex-wrap gap-1.5 px-1">
+                  {adjuntos.map((a, i) => (
+                    <li
+                      key={`${a.name}-${i}`}
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#2d2941] py-1 ps-3 pe-1 text-[0.8125rem] text-ink"
+                    >
+                      <Paperclip size={12} className="shrink-0" aria-hidden />
+                      <span className="truncate">{a.name}</span>
+                      <span className="shrink-0 text-ink-3">{formatBytes(a.bytes.byteLength)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setAdjuntos((l) => l.filter((_, j) => j !== i))}
+                        disabled={enviando}
+                        aria-label={t('chat.files.remove', { name: a.name })}
+                        className="flex size-5 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:text-ink"
+                      >
+                        <X size={12} aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-end gap-2">
+                <input
+                  ref={elegirRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    void alElegir(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => elegirRef.current?.click()}
+                  disabled={estadoCobro !== 'listo' || enviando || adjuntos.length >= MAX_ADJUNTOS}
+                  aria-label={t('chat.files.attach')}
+                  title={t('chat.files.attach')}
+                  className="btn-icono size-12 shrink-0"
+                >
+                  <Paperclip className="size-5" aria-hidden />
+                </button>
+                <textarea
+                  ref={cuadro}
+                  value={borrador}
+                  onChange={(e) => setBorrador(e.target.value)}
+                  rows={1}
+                  placeholder={t('chat.placeholder')}
+                  disabled={estadoCobro === 'leyendo' || enviando}
+                  className="campo max-h-32 min-h-12 w-full flex-1 resize-none px-4 py-3 text-[0.9375rem] text-ink"
+                />
+                <button
+                  type="button"
+                  onClick={() => (connected ? void pedirCotizacion() : connect())}
+                  disabled={connected && !puedeEnviar}
+                  aria-label={t('chat.send')}
+                  className="btn btn-miel size-12 shrink-0 p-0"
+                >
+                  {pidiendo || enviando ? (
+                    <Loader2 className="size-5 animate-spin" aria-hidden />
+                  ) : (
+                    <Send className="size-5 rtl:-scale-x-100" aria-hidden />
+                  )}
+                </button>
+              </div>
 
-            {/* Y la otra vía, discreta: hablar es barato, encargar deja prueba. */}
-            {onEncargar && (
-              <button
-                type="button"
-                onClick={onEncargar}
-                className="enlace -mb-1.5 min-h-[36px] px-1 text-[0.875rem]"
-              >
-                {t('chat.commission')}
-              </button>
-            )}
-          </>
-        )}
+              {/* Si el agente cobra también en Base: en qué red se pagan los
+                  mensajes. Monad, la principal, primero y por defecto. */}
+              {cobroLeido?.enBase && (
+                <div className="mt-2 flex items-center gap-2 px-1" role="radiogroup" aria-label={t('hire.red')}>
+                  <span className="text-[0.75rem] text-ink-3">{t('hire.red')}</span>
+                  {[activeChain.id, cobroLeido.enBase.chainId!].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={c === cadenaDelChat}
+                      disabled={enviando || pidiendo}
+                      onClick={() => {
+                        setChatEnBase(c !== activeChain.id);
+                        setCotizacion(null);
+                      }}
+                      className={cn(
+                        'inline-flex items-center rounded-full px-3 py-1 text-[0.8125rem] font-semibold transition-colors',
+                        c === cadenaDelChat
+                          ? 'opcion-puesta'
+                          : 'opcion',
+                      )}
+                    >
+                      <InsigniaDeCadena cadena={c} suelta />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {/* El precio, siempre. Y la limitación del historial, dicha una vez. */}
+              <p className="mt-2.5 px-1 text-[0.8125rem] leading-snug text-ink-3">
+                {estadoCobro === 'leyendo'
+                  ? t('chat.loadingPrice')
+                  : t('chat.perMessage', { price: precio })}
+                {' · '}
+                {t('chat.localHistory')}
+              </p>
+              {/* El regalo para quien compró: lo decide la cotización, esto solo lo cuenta. */}
+              {regalo && (
+                <p className="mt-1 flex items-start gap-1.5 px-1 text-[0.75rem] leading-snug text-olive">
+                  <Gift className="mt-px size-3.5 shrink-0" aria-hidden />
+                  {'evento' in regalo
+                    ? t('chat.gift.hint', {
+                        days: regalo.evento.dias,
+                        from: fechaCorta(regalo.evento.desde, i18n.language),
+                        until: fechaCorta(regalo.evento.hasta, i18n.language),
+                        perDay: regalo.evento.porDia,
+                      })
+                    : t('chat.gift.siempreHint', { dias: diasLegibles(regalo.siempre.dias, i18n.language), perDay: regalo.siempre.porDia })}
+                </p>
+              )}
+
+              {/* Y la otra vía, discreta: hablar es barato, encargar deja prueba. */}
+              {onEncargar && (
+                <button
+                  type="button"
+                  onClick={onEncargar}
+                  className="enlace -mb-1.5 min-h-[36px] px-1 text-[0.875rem]"
+                >
+                  {t('chat.commission')}
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       <FirmarMensajeDialog

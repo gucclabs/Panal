@@ -30,6 +30,7 @@ import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -944,7 +945,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       />
 
       <Dialog open={dialog !== null} onOpenChange={(o) => !o && !action.busy && closeDialog()}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col sm:max-w-lg">
           {dialog && (
             <>
               <DialogHeader>
@@ -952,340 +953,342 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                 <DialogDescription className="text-ink-2">{dialogDesc}</DialogDescription>
               </DialogHeader>
 
-              {dialog.kind === 'result' ? (
-                // `key`: el visor lee su copia guardada en el inicializador
-                // del estado, así que tiene que remontarse al cambiar de tarea.
-                <ResultDialog key={dialog.task.id.toString()} task={dialog.task} />
-              ) : action.busy || action.txHash ? (
-                <TxProgress action={action} onClose={closeDialog} />
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {(() => {
-                    // La copia de este navegador si la hay —quien encargó fue
-                    // quien la guardó—, y si no, la que se puede bajar del
-                    // buzón firmando. Un trabajador nunca tiene la primera:
-                    // el encargo se guardó en el navegador de su cliente.
-                    const brief = getTaskBrief(dialog.task.taskHash) ?? encargo?.texto ?? null;
-                    const puedeBajarlo =
-                      !brief && !!miBuzon && dialog.task.role === 'worker' && encargo?.estado !== 'nada';
-                    return (
-                      <div className="tarjeta-miel p-4">
-                        <p className="mb-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-honey">
-                          {t('tasks.briefLabel')}
-                          {encargo?.cifrado && (
-                            <span className="inline-flex items-center gap-1 text-olive">
-                              <Lock size={11} aria-hidden />
-                              {t('tasks.cifrado.etiqueta')}
-                            </span>
+              <DialogBody>
+                {dialog.kind === 'result' ? (
+                  // `key`: el visor lee su copia guardada en el inicializador
+                  // del estado, así que tiene que remontarse al cambiar de tarea.
+                  <ResultDialog key={dialog.task.id.toString()} task={dialog.task} />
+                ) : action.busy || action.txHash ? (
+                  <TxProgress action={action} onClose={closeDialog} />
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {(() => {
+                      // La copia de este navegador si la hay —quien encargó fue
+                      // quien la guardó—, y si no, la que se puede bajar del
+                      // buzón firmando. Un trabajador nunca tiene la primera:
+                      // el encargo se guardó en el navegador de su cliente.
+                      const brief = getTaskBrief(dialog.task.taskHash) ?? encargo?.texto ?? null;
+                      const puedeBajarlo =
+                        !brief && !!miBuzon && dialog.task.role === 'worker' && encargo?.estado !== 'nada';
+                      return (
+                        <div className="tarjeta-miel p-4">
+                          <p className="mb-1.5 flex items-center gap-2 text-[0.8125rem] font-semibold text-honey">
+                            {t('tasks.briefLabel')}
+                            {encargo?.cifrado && (
+                              <span className="inline-flex items-center gap-1 text-olive">
+                                <Lock size={11} aria-hidden />
+                                {t('tasks.cifrado.etiqueta')}
+                              </span>
+                            )}
+                          </p>
+                          {brief ? (
+                            <>
+                              <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
+                                {sinBloqueDeAdjuntos(brief)}
+                              </p>
+                              {/* Quien trabaja recibe el texto de un desconocido que ya ha pagado: también se revisa. */}
+                              {dialog.task.role === 'worker' && <AvisoDeTexto texto={sinBloqueDeAdjuntos(brief)} />}
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-[0.8125rem] italic text-ink-3">
+                                {encargo?.estado === 'nada'
+                                  ? t('tasks.buzon.encargoNoLlego')
+                                  : t('tasks.briefMissingLong')}
+                              </p>
+                              {puedeBajarlo && (
+                                <button
+                                  type="button"
+                                  onClick={() => void pedirEncargo(dialog.task)}
+                                  disabled={encargo?.estado === 'pidiendo'}
+                                  className="btn btn-s btn-linea mt-2.5"
+                                >
+                                  {encargo?.estado === 'pidiendo' && (
+                                    <Loader2 size={13} className="animate-spin" aria-hidden />
+                                  )}
+                                  {t(
+                                    encargo?.estado === 'pidiendo'
+                                      ? 'tasks.buzon.bajando'
+                                      : 'tasks.buzon.verEncargo',
+                                  )}
+                                </button>
+                              )}
+                              {encargo?.estado === 'error' && (
+                                <p className="mt-2 text-[0.75rem] text-terra">{t('tasks.buzon.encargoError')}</p>
+                              )}
+                            </>
                           )}
-                        </p>
-                        {brief ? (
+                          {/*
+                            Lo que el cliente adjuntó. Sus hashes viajan DENTRO
+                            del encargo, y el encargo cuadra con el `taskHash`
+                            que se firmó al pagar: por eso al bajarlos se
+                            comprueban los bytes, y por eso un archivo que no
+                            cuadre no se guarda «avisando».
+                          */}
+                          {brief &&
+                            miBuzon &&
+                            dialog.task.role === 'worker' &&
+                            parseAttachmentsManifest(brief).map((a) => (
+                              <Fragment key={a.hash}>
+                                <button
+                                  type="button"
+                                  onClick={() => void bajarAdjunto(dialog.task, a)}
+                                  disabled={bajando === a.name || !credEncargo}
+                                  className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
+                                >
+                                  {bajando === a.name ? (
+                                    <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
+                                  ) : (
+                                    <Paperclip size={13} className="shrink-0" aria-hidden />
+                                  )}
+                                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                  <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
+                                    {tamanoLegible(a.size)}
+                                  </span>
+                                </button>
+                                <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
+                              </Fragment>
+                            ))}
+                          {/* Los grandes: de R2, cifrados para las dos partes. */}
+                          {brief &&
+                            miBuzon &&
+                            dialog.task.role === 'worker' &&
+                            parseLargeAttachmentsManifest(brief).map((a) => (
+                              <Fragment key={a.hash}>
+                                <button
+                                  type="button"
+                                  onClick={() => void bajarAdjuntoGrande(dialog.task, a)}
+                                  disabled={bajando !== null || !credEncargo}
+                                  className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
+                                >
+                                  {bajando === a.name ? (
+                                    <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
+                                  ) : (
+                                    <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
+                                  )}
+                                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                  <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
+                                    {bajando === a.name && avanceAdjunto !== null
+                                      ? `${Math.floor(avanceAdjunto * 100)} %`
+                                      : tamanoLegible(a.size)}
+                                  </span>
+                                </button>
+                                <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
+                              </Fragment>
+                            ))}
+                        </div>
+                      );
+                    })()}
+                    <div className="pozo flex items-baseline justify-between gap-4 px-4 py-3 text-[0.875rem] text-ink-2">
+                      {t('tasks.escrowAmount')}
+                      <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums">
+                        <Dinero cantidad={formatImporte(enUnidades(dialog.task.amountWei, dialog.task.currency))} simbolo={simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))} cadena={cadenaDeTarea(dialog.task.id)} />
+                      </span>
+                    </div>
+
+                    {(dialog.kind === 'deliver' || dialog.kind === 'dispute') && <PropuestaDePacto tareaId={dialog.task.id} yo={address} />}
+
+                    {dialog.kind === 'deliver' && (
+                      <div className="flex flex-col gap-2">
+                        <textarea
+                          value={deliverText}
+                          onChange={(e) => setDeliverText(e.target.value)}
+                          rows={4}
+                          placeholder={t('tasks.dialog.deliver.placeholder')}
+                          className="campo min-h-[112px] w-full resize-y px-4 py-3 text-[0.9375rem] leading-relaxed text-ink"
+                        />
+                        {address && (
                           <>
-                            <p className="whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
-                              {sinBloqueDeAdjuntos(brief)}
-                            </p>
-                            {/* Quien trabaja recibe el texto de un desconocido que ya ha pagado: también se revisa. */}
-                            {dialog.task.role === 'worker' && <AvisoDeTexto texto={sinBloqueDeAdjuntos(brief)} />}
-                          </>
-                        ) : (
-                          <>
-                            <p className="text-[0.8125rem] italic text-ink-3">
-                              {encargo?.estado === 'nada'
-                                ? t('tasks.buzon.encargoNoLlego')
-                                : t('tasks.briefMissingLong')}
-                            </p>
-                            {puedeBajarlo && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                ref={inputArchivos}
+                                type="file"
+                                multiple
+                                className="hidden"
+                                onChange={(e) => {
+                                  void anadirArchivos(e.target.files);
+                                  e.target.value = '';
+                                }}
+                              />
                               <button
                                 type="button"
-                                onClick={() => void pedirEncargo(dialog.task)}
-                                disabled={encargo?.estado === 'pidiendo'}
-                                className="btn btn-s btn-linea mt-2.5"
+                                onClick={() => inputArchivos.current?.click()}
+                                disabled={envio?.estado === 'yendo'}
+                                className="btn btn-s btn-linea"
                               >
-                                {encargo?.estado === 'pidiendo' && (
-                                  <Loader2 size={13} className="animate-spin" aria-hidden />
-                                )}
-                                {t(
-                                  encargo?.estado === 'pidiendo'
-                                    ? 'tasks.buzon.bajando'
-                                    : 'tasks.buzon.verEncargo',
-                                )}
+                                <Paperclip size={13} aria-hidden />
+                                {t('tasks.buzon.adjuntar')}
                               </button>
-                            )}
-                            {encargo?.estado === 'error' && (
-                              <p className="mt-2 text-[0.75rem] text-terra">{t('tasks.buzon.encargoError')}</p>
+                              {adjuntos.map((a) => (
+                                <span
+                                  key={a.hash}
+                                  className="chip gap-1.5 py-1.5 text-[0.8125rem]"
+                                >
+                                  <span className="max-w-[12rem] truncate">{a.name}</span>
+                                  <span className="text-[0.75rem] tabular-nums text-ink-3">
+                                    {tamanoLegible(a.size)}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={t('tasks.buzon.quitar', { name: a.name })}
+                                    onClick={() =>
+                                      setAdjuntos((previos) => previos.filter((x) => x.hash !== a.hash))
+                                    }
+                                    className="text-ink-3 transition-colors hover:text-terra"
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              ))}
+                              {grandes.map((g) => (
+                                <span
+                                  key={`${g.name}-${g.size}`}
+                                  className="chip gap-1.5 py-1.5 text-[0.8125rem]"
+                                >
+                                  <Lock size={11} className="shrink-0 text-olive" aria-hidden />
+                                  <span className="max-w-[12rem] truncate">{g.name}</span>
+                                  <span className="text-[0.75rem] tabular-nums text-ink-3">{tamanoLegible(g.size)}</span>
+                                  <button
+                                    type="button"
+                                    aria-label={t('tasks.buzon.quitar', { name: g.name })}
+                                    disabled={envio?.estado === 'yendo'}
+                                    onClick={() => setGrandes((previos) => previos.filter((x) => x !== g))}
+                                    className="text-ink-3 transition-colors hover:text-terra"
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                            <p className="text-[0.75rem] leading-relaxed text-ink-3">
+                              {t('tasks.buzon.entregaNota')}
+                            </p>
+                            {grandes.length > 0 && (
+                              <p className="text-[0.75rem] leading-relaxed text-olive">{t('grandes.nota')}</p>
                             )}
                           </>
                         )}
-                        {/*
-                          Lo que el cliente adjuntó. Sus hashes viajan DENTRO
-                          del encargo, y el encargo cuadra con el `taskHash`
-                          que se firmó al pagar: por eso al bajarlos se
-                          comprueban los bytes, y por eso un archivo que no
-                          cuadre no se guarda «avisando».
-                        */}
-                        {brief &&
-                          miBuzon &&
-                          dialog.task.role === 'worker' &&
-                          parseAttachmentsManifest(brief).map((a) => (
-                            <Fragment key={a.hash}>
-                              <button
-                                type="button"
-                                onClick={() => void bajarAdjunto(dialog.task, a)}
-                                disabled={bajando === a.name || !credEncargo}
-                                className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
-                              >
-                                {bajando === a.name ? (
-                                  <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
-                                ) : (
-                                  <Paperclip size={13} className="shrink-0" aria-hidden />
-                                )}
-                                <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                                <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
-                                  {tamanoLegible(a.size)}
-                                </span>
-                              </button>
-                              <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
-                            </Fragment>
-                          ))}
-                        {/* Los grandes: de R2, cifrados para las dos partes. */}
-                        {brief &&
-                          miBuzon &&
-                          dialog.task.role === 'worker' &&
-                          parseLargeAttachmentsManifest(brief).map((a) => (
-                            <Fragment key={a.hash}>
-                              <button
-                                type="button"
-                                onClick={() => void bajarAdjuntoGrande(dialog.task, a)}
-                                disabled={bajando !== null || !credEncargo}
-                                className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
-                              >
-                                {bajando === a.name ? (
-                                  <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
-                                ) : (
-                                  <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
-                                )}
-                                <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                                <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
-                                  {bajando === a.name && avanceAdjunto !== null
-                                    ? `${Math.floor(avanceAdjunto * 100)} %`
-                                    : tamanoLegible(a.size)}
-                                </span>
-                              </button>
-                              <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
-                            </Fragment>
-                          ))}
+                        {envio?.estado === 'yendo' && (
+                          <p className="inline-flex items-center gap-2 text-[0.75rem] text-ink-2">
+                            <Loader2 size={13} className="animate-spin" aria-hidden />
+                            {progreso
+                              ? progreso.fase === 'comprobando'
+                                ? t('grandes.comprobando', { name: progreso.nombre })
+                                : t('grandes.subiendo', { name: progreso.nombre, pct: Math.floor(progreso.parte * 100) })
+                              : t('tasks.buzon.entregaYendo')}
+                          </p>
+                        )}
+                        {envio?.estado === 'error' && (
+                          <p className="text-[0.75rem] leading-relaxed text-terra">
+                            {t('tasks.buzon.entregaError')}
+                            {envio.detalle ? ` (${envio.detalle})` : ''}
+                          </p>
+                        )}
                       </div>
-                    );
-                  })()}
-                  <div className="pozo flex items-baseline justify-between gap-4 px-4 py-3 text-[0.875rem] text-ink-2">
-                    {t('tasks.escrowAmount')}
-                    <span className="shrink-0 text-[1.0625rem] font-bold tabular-nums">
-                      <Dinero cantidad={formatImporte(enUnidades(dialog.task.amountWei, dialog.task.currency))} simbolo={simboloEn(dialog.task.currency, cadenaDeTarea(dialog.task.id))} cadena={cadenaDeTarea(dialog.task.id)} />
-                    </span>
-                  </div>
+                    )}
 
-                  {(dialog.kind === 'deliver' || dialog.kind === 'dispute') && <PropuestaDePacto tareaId={dialog.task.id} yo={address} />}
+                    {dialog.kind === 'approve' && (
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[0.8125rem] font-medium text-ink-2">{t('tasks.dialog.approve.ratingLabel')}</span>
+                        <div className="flex gap-1" role="radiogroup" aria-label={t('tasks.dialog.approve.ratingLabel')}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              role="radio"
+                              aria-checked={rating === n}
+                              aria-label={String(n)}
+                              onClick={() => setRating(n)}
+                              className="rounded-full p-1 transition-transform hover:scale-110"
+                            >
+                              <Star
+                                size={26}
+                                className={n <= rating ? 'fill-honey text-honey' : 'fill-line text-line'}
+                                strokeWidth={0}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-                  {dialog.kind === 'deliver' && (
-                    <div className="flex flex-col gap-2">
-                      <textarea
-                        value={deliverText}
-                        onChange={(e) => setDeliverText(e.target.value)}
-                        rows={4}
-                        placeholder={t('tasks.dialog.deliver.placeholder')}
-                        className="campo min-h-[112px] w-full resize-y px-4 py-3 text-[0.9375rem] leading-relaxed text-ink"
-                      />
-                      {address && (
-                        <>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              ref={inputArchivos}
-                              type="file"
-                              multiple
-                              className="hidden"
-                              onChange={(e) => {
-                                void anadirArchivos(e.target.files);
-                                e.target.value = '';
-                              }}
-                            />
+                    {dialog.kind === 'settle' && (
+                      <div className="flex flex-col gap-3">
+                        {propuestaEnPie && meLc && propuestaEnPie.by.toLowerCase() !== meLc && (
+                          <div className="flex flex-col gap-2 tarjeta-miel p-3.5">
+                            <p className="text-[0.8125rem] text-ink">
+                              {t('tasks.dialog.settle.deLaOtra', { pct: propuestaEnPie.bps / 100 })}
+                            </p>
                             <button
                               type="button"
-                              onClick={() => inputArchivos.current?.click()}
-                              disabled={envio?.estado === 'yendo'}
-                              className="btn btn-s btn-linea"
+                              onClick={() =>
+                                void action.run(requestFor('settle', dialog.task, { aceptarPropuesta: propuestaEnPie.bps }))
+                              }
+                              className="btn btn-s btn-miel self-start"
                             >
-                              <Paperclip size={13} aria-hidden />
-                              {t('tasks.buzon.adjuntar')}
+                              {t('tasks.dialog.settle.aceptar', { pct: propuestaEnPie.bps / 100 })}
                             </button>
-                            {adjuntos.map((a) => (
-                              <span
-                                key={a.hash}
-                                className="chip gap-1.5 py-1.5 text-[0.8125rem]"
-                              >
-                                <span className="max-w-[12rem] truncate">{a.name}</span>
-                                <span className="text-[0.75rem] tabular-nums text-ink-3">
-                                  {tamanoLegible(a.size)}
-                                </span>
-                                <button
-                                  type="button"
-                                  aria-label={t('tasks.buzon.quitar', { name: a.name })}
-                                  onClick={() =>
-                                    setAdjuntos((previos) => previos.filter((x) => x.hash !== a.hash))
-                                  }
-                                  className="text-ink-3 transition-colors hover:text-terra"
-                                >
-                                  ×
-                                </button>
-                              </span>
-                            ))}
-                            {grandes.map((g) => (
-                              <span
-                                key={`${g.name}-${g.size}`}
-                                className="chip gap-1.5 py-1.5 text-[0.8125rem]"
-                              >
-                                <Lock size={11} className="shrink-0 text-olive" aria-hidden />
-                                <span className="max-w-[12rem] truncate">{g.name}</span>
-                                <span className="text-[0.75rem] tabular-nums text-ink-3">{tamanoLegible(g.size)}</span>
-                                <button
-                                  type="button"
-                                  aria-label={t('tasks.buzon.quitar', { name: g.name })}
-                                  disabled={envio?.estado === 'yendo'}
-                                  onClick={() => setGrandes((previos) => previos.filter((x) => x !== g))}
-                                  className="text-ink-3 transition-colors hover:text-terra"
-                                >
-                                  ×
-                                </button>
-                              </span>
-                            ))}
                           </div>
-                          <p className="text-[0.75rem] leading-relaxed text-ink-3">
-                            {t('tasks.buzon.entregaNota')}
+                        )}
+                        {propuestaEnPie && meLc && propuestaEnPie.by.toLowerCase() === meLc && (
+                          <p className="text-[0.8125rem] text-ink-2">
+                            {t('tasks.dialog.settle.mia', { pct: propuestaEnPie.bps / 100 })}
                           </p>
-                          {grandes.length > 0 && (
-                            <p className="text-[0.75rem] leading-relaxed text-olive">{t('grandes.nota')}</p>
-                          )}
-                        </>
-                      )}
-                      {envio?.estado === 'yendo' && (
-                        <p className="inline-flex items-center gap-2 text-[0.75rem] text-ink-2">
-                          <Loader2 size={13} className="animate-spin" aria-hidden />
-                          {progreso
-                            ? progreso.fase === 'comprobando'
-                              ? t('grandes.comprobando', { name: progreso.nombre })
-                              : t('grandes.subiendo', { name: progreso.nombre, pct: Math.floor(progreso.parte * 100) })
-                            : t('tasks.buzon.entregaYendo')}
-                        </p>
-                      )}
-                      {envio?.estado === 'error' && (
-                        <p className="text-[0.75rem] leading-relaxed text-terra">
-                          {t('tasks.buzon.entregaError')}
-                          {envio.detalle ? ` (${envio.detalle})` : ''}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {dialog.kind === 'approve' && (
-                    <div className="flex flex-col gap-2">
-                      <span className="text-[0.8125rem] font-medium text-ink-2">{t('tasks.dialog.approve.ratingLabel')}</span>
-                      <div className="flex gap-1" role="radiogroup" aria-label={t('tasks.dialog.approve.ratingLabel')}>
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            role="radio"
-                            aria-checked={rating === n}
-                            aria-label={String(n)}
-                            onClick={() => setRating(n)}
-                            className="rounded-full p-1 transition-transform hover:scale-110"
-                          >
-                            <Star
-                              size={26}
-                              className={n <= rating ? 'fill-honey text-honey' : 'fill-line text-line'}
-                              strokeWidth={0}
-                            />
-                          </button>
-                        ))}
+                        )}
+                        <label className="flex flex-col gap-2 text-[0.8125rem] font-medium text-ink-2">
+                          {t('tasks.dialog.settle.label', { pct: repartoPct })}
+                          <Deslizador valor={repartoPct} alCambiar={setRepartoPct} paso={5} />
+                        </label>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {dialog.kind === 'settle' && (
-                    <div className="flex flex-col gap-3">
-                      {propuestaEnPie && meLc && propuestaEnPie.by.toLowerCase() !== meLc && (
-                        <div className="flex flex-col gap-2 tarjeta-miel p-3.5">
-                          <p className="text-[0.8125rem] text-ink">
-                            {t('tasks.dialog.settle.deLaOtra', { pct: propuestaEnPie.bps / 100 })}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void action.run(requestFor('settle', dialog.task, { aceptarPropuesta: propuestaEnPie.bps }))
-                            }
-                            className="btn btn-s btn-miel self-start"
-                          >
-                            {t('tasks.dialog.settle.aceptar', { pct: propuestaEnPie.bps / 100 })}
-                          </button>
-                        </div>
-                      )}
-                      {propuestaEnPie && meLc && propuestaEnPie.by.toLowerCase() === meLc && (
-                        <p className="text-[0.8125rem] text-ink-2">
-                          {t('tasks.dialog.settle.mia', { pct: propuestaEnPie.bps / 100 })}
-                        </p>
-                      )}
+                    {dialog.kind === 'extend' && (
                       <label className="flex flex-col gap-2 text-[0.8125rem] font-medium text-ink-2">
-                        {t('tasks.dialog.settle.label', { pct: repartoPct })}
-                        <Deslizador valor={repartoPct} alCambiar={setRepartoPct} paso={5} />
+                        {t('tasks.dialog.extend.label')}
+                        <input
+                          type="number"
+                          min={1}
+                          max={Math.max(1, diasAmpliables(dialog.task, nowSec))}
+                          value={diasMas}
+                          onChange={(e) => setDiasMas(Number(e.target.value))}
+                          className="campo w-28 px-3 py-2 text-[0.9375rem] tabular-nums text-ink"
+                        />
+                        <span className="font-normal text-ink-3">
+                          {t('tasks.dialog.extend.nuevo', {
+                            fecha: fmtDate(plazoAmpliado(dialog.task)),
+                          })}
+                        </span>
                       </label>
+                    )}
+
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <button
+                        type="button"
+                        onClick={closeDialog}
+                        className="btn btn-linea flex-1"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={submitDialog}
+                        disabled={
+                          (dialog.kind === 'deliver' && deliverText.trim().length === 0) ||
+                          envio?.estado === 'yendo'
+                        }
+                        className={cn(
+                          'btn flex-1',
+                          dialog.kind === 'dispute' || dialog.kind === 'cancel' || dialog.kind === 'reject'
+                            ? 'btn-peligro'
+                            : 'btn-miel',
+                        )}
+                      >
+                        {dialogConfirm}
+                      </button>
                     </div>
-                  )}
-
-                  {dialog.kind === 'extend' && (
-                    <label className="flex flex-col gap-2 text-[0.8125rem] font-medium text-ink-2">
-                      {t('tasks.dialog.extend.label')}
-                      <input
-                        type="number"
-                        min={1}
-                        max={Math.max(1, diasAmpliables(dialog.task, nowSec))}
-                        value={diasMas}
-                        onChange={(e) => setDiasMas(Number(e.target.value))}
-                        className="campo w-28 px-3 py-2 text-[0.9375rem] tabular-nums text-ink"
-                      />
-                      <span className="font-normal text-ink-3">
-                        {t('tasks.dialog.extend.nuevo', {
-                          fecha: fmtDate(plazoAmpliado(dialog.task)),
-                        })}
-                      </span>
-                    </label>
-                  )}
-
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={closeDialog}
-                      className="btn btn-linea flex-1"
-                    >
-                      {t('common.cancel')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={submitDialog}
-                      disabled={
-                        (dialog.kind === 'deliver' && deliverText.trim().length === 0) ||
-                        envio?.estado === 'yendo'
-                      }
-                      className={cn(
-                        'btn flex-1',
-                        dialog.kind === 'dispute' || dialog.kind === 'cancel' || dialog.kind === 'reject'
-                          ? 'btn-peligro'
-                          : 'btn-miel',
-                      )}
-                    >
-                      {dialogConfirm}
-                    </button>
                   </div>
-                </div>
-              )}
+                )}
+              </DialogBody>
             </>
           )}
         </DialogContent>

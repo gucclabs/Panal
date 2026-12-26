@@ -39,6 +39,7 @@ import HexAvatar from '@/components/HexAvatar';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -233,7 +234,7 @@ export default function Archivo() {
       </div>
 
       <Dialog open={abierta !== null} onOpenChange={(o) => !o && setAbierta(null)}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col sm:max-w-lg">
           {abierta && (
             <>
               <DialogHeader>
@@ -246,7 +247,9 @@ export default function Archivo() {
               </DialogHeader>
               {/* `key`: el visor lee su copia guardada en el inicializador del
                   estado, así que tiene que remontarse al cambiar de entrega. */}
-              <ResultDialog key={abierta.id.toString()} task={abierta} />
+              <DialogBody>
+                <ResultDialog key={abierta.id.toString()} task={abierta} />
+              </DialogBody>
             </>
           )}
         </DialogContent>
