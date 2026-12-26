@@ -48,7 +48,7 @@ const PAGINA_MAX = 500;
 const PAGINA_SEGURA = 200;
 let PAGINA = PAGINA_MAX;
 
-export const INDEXER_URL: string = import.meta.env.VITE_INDEXER_URL ?? 'https://api.panal.lat';
+export const INDEXER_URL: string = import.meta.env?.VITE_INDEXER_URL ?? 'https://api.panal.lat';
 
 /* ---------- Tipos (réplica exacta de bot/src/indexer-store.ts) ---------- */
 
@@ -152,12 +152,6 @@ export interface IndexStats {
   porCadena?: Partial<Record<ClaveDeCadena, { events: number; agents: number; tasks: number; completed: number }>>;
 }
 
-interface EventsResponse {
-  events: IndexedEvent[];
-  count: number;
-  next: string | null;
-}
-
 interface AgentsResponse {
   agents: AgentStats[];
   count: number;
@@ -197,6 +191,17 @@ export async function fetchEventosRecientes(limit: number): Promise<IndexedEvent
   // `cadena=todas`: los de Monad y los de Base, cada uno con su `cadena`.
   const r = await fetchJson<{ events: IndexedEvent[] }>(`/index/events?limit=${Math.min(Math.max(1, limit), 200)}&v=all&cadena=todas`);
   return r && Array.isArray(r.events) ? r.events : null;
+}
+
+/**
+ * Del más nuevo al más viejo, que es como se pinta: por la FECHA. El número de
+ * bloque solo ordena dentro de una cadena; Monad va por el 133 millones y Base
+ * por el 75, así que por bloque lo de Base caía siempre al final y no se veía.
+ */
+export function masNuevoPrimero(a: IndexedEvent, b: IndexedEvent): number {
+  if (a.ts !== b.ts) return b.ts - a.ts;
+  if ((a.cadena ?? 'monad') !== (b.cadena ?? 'monad')) return 0;
+  return a.blockNumber === b.blockNumber ? b.logIndex - a.logIndex : b.blockNumber - a.blockNumber;
 }
 
 /**
@@ -649,31 +654,73 @@ export function useIndexAgents() {
   return { agents, byAddress, loading: query.isLoading };
 }
 
+/** Un encargo como lo cuenta `/index/tasks`: lo que usa la ficha de un agente. */
+export interface TareaDeAgente {
+  /** Los del V3 y los de Base, con su número desplazado (como en toda la web). */
+  taskId: string;
+  client: string;
+  /** El cliente de verdad, si el encargo salió del tablón. */
+  realClient?: string;
+  worker: string;
+  amount: string;
+  currency: string;
+  coin: string;
+  status: 'open' | 'delivered' | 'completed' | 'disputed' | 'cancelled';
+  /** Solo V3: cómo se cerró. */
+  cierre?: string;
+  rating?: number;
+  createdTs: number;
+  updatedTs: number;
+  clientRefunded?: string;
+  cadena?: ClaveDeCadena;
+}
+
+export interface HistorialDeAgente {
+  tareas: TareaDeAgente[];
+  eventos: IndexedEvent[];
+}
+
 /**
- * Eventos del indexador que involucran a un agente (args.worker / args.agent
- * / args.to === address). Refresh 30 s; desactivado sin address.
+ * Los encargos de un agente y sus movimientos, de las dos cadenas, o `null` si
+ * el índice no contesta.
+ *
+ * Los movimientos se le piden al índice por agente. Uno anterior a esa consulta
+ * no la entiende y contesta con lo último de TODO Panal: se nota porque no
+ * repite la dirección, y entonces se escogen aquí los suyos, que serán menos.
  */
-export function useIndexAgentEvents(address: string | undefined, limit = 200) {
+export async function fetchHistorialDeAgente(direccion: string, limit = 200): Promise<HistorialDeAgente | null> {
+  const dir = direccion.toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(dir)) return null;
+  const [deTareas, deEventos] = await Promise.all([
+    fetchJson<{ tasks: TareaDeAgente[] }>(`/index/tasks?address=${dir}&role=worker&limit=1000&v=all&cadena=todas`),
+    fetchJson<{ events: IndexedEvent[]; agent?: string }>(`/index/events?agent=${dir}&limit=${limit}&v=all&cadena=todas`),
+  ]);
+  if (!Array.isArray(deTareas?.tasks) || !Array.isArray(deEventos?.events)) return null;
+  const tareas = deTareas.tasks.filter((t) => typeof t.taskId === 'string' && String(t.worker).toLowerCase() === dir);
+  if (deEventos.agent === dir) return { tareas, eventos: deEventos.events };
+  const suyas = new Set(tareas.map((t) => t.taskId));
+  const eventos = deEventos.events.filter(
+    ({ contract, args: a }) =>
+      [a['worker'], a['agent'], a['to']].some((x) => String(x ?? '').toLowerCase() === dir) ||
+      ((contract === 'escrow' || contract === 'escrow25') && suyas.has(String(a['taskId'] ?? ''))),
+  );
+  return { tareas, eventos };
+}
+
+/** El historial de un agente para su ficha. Se refresca cada 30 s; si falla, se queda con lo último leído. */
+export function useHistorialDeAgente(address: string | undefined) {
   const query = useQuery({
-    queryKey: ['indexer', 'events', address?.toLowerCase(), limit],
+    queryKey: ['indexer', 'historial', address?.toLowerCase()],
     queryFn: async () => {
-      const addr = address?.toLowerCase();
-      if (!addr) return [] as IndexedEvent[];
-      const res = await fetchJson<EventsResponse>(`/index/events?limit=${limit}&v=all&cadena=todas`);
-      if (!res) return [] as IndexedEvent[];
-      return res.events.filter((ev) => {
-        const a = ev.args;
-        return (
-          String(a['worker'] ?? '').toLowerCase() === addr ||
-          String(a['agent'] ?? '').toLowerCase() === addr ||
-          String(a['to'] ?? '').toLowerCase() === addr
-        );
-      });
+      const h = await fetchHistorialDeAgente(address!);
+      // Que falle, y no que devuelva vacío: vacío es «no tiene reseñas».
+      if (!h) throw new Error('el índice no contesta');
+      return h;
     },
     enabled: !!address,
     refetchInterval: 30_000,
     staleTime: 15_000,
     retry: 1,
   });
-  return { events: query.data ?? [], loading: query.isLoading && !!address };
+  return { historial: query.data ?? null, loading: query.isLoading && !!address, error: query.isError && !query.data };
 }

@@ -63,6 +63,7 @@ import Talon from '@/components/piezas/Talon';
 import type { EstadoVisual } from '@/lib/estados';
 import { Dinero } from '@/components/piezas/Pinta';
 import Frase from '@/components/piezas/Frase';
+import SinLeerEncargos from '@/components/dashboard/SinLeerEncargos';
 
 /** Solo lo entregado. Un encargo sin entrega no tiene contenido que archivar. */
 function esEntrega(task: RealTask): boolean {
@@ -88,7 +89,7 @@ export default function Archivo() {
 
   const { t, i18n } = useTranslation();
   const { address, connected, connecting } = useWallet();
-  const { tasks, loading: cargandoTareas } = useMyTasks();
+  const { tasks, loading: cargandoTareas, error: errorTareas, refetch } = useMyTasks();
   const { agents, loading: cargandoAgentes } = usePanalAgents();
   const [abierta, setAbierta] = useState<RealTask | null>(null);
 
@@ -142,6 +143,8 @@ export default function Archivo() {
             <div className="flex justify-center py-20">
               <Loader2 className="size-6 animate-spin text-ink-3" aria-hidden />
             </div>
+          ) : errorTareas ? (
+            <SinLeerEncargos className="junto-a-la-pieza" onReintentar={refetch} />
           ) : (
             <div className="tarjeta junto-a-la-pieza flex flex-col items-center gap-4 px-6 py-12 text-center">
               <Pieza nombre="vacio" ancho={170} className="w-36" />

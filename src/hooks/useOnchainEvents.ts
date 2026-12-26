@@ -26,14 +26,14 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FEE_BPS_V2_5, leerTipo } from '@panal/sdk';
+import { FEE_BPS_V2_5, esFichaPrivada, leerTipo } from '@panal/sdk';
 import i18n from '@/i18n';
 import { cadenaDeClave, currencySymbol, enUnidades, simboloEn } from '@/contracts/config';
 import { numeroVisible } from '@/lib/escrow';
 import { formatMon } from '@/data/agents';
 import { truncateHash } from '@/data/events';
 import type { LiveEvent, PartyKind } from '@/data/events';
-import { fetchCatalogo, fetchEventosDeTarea, fetchEventosRecientes, type IndexedEvent } from '@/lib/indexer';
+import { fetchCatalogo, fetchEventosDeTarea, fetchEventosRecientes, masNuevoPrimero, type IndexedEvent } from '@/lib/indexer';
 
 const MAX_EVENTS = 30;
 /**
@@ -57,6 +57,8 @@ const QUERY_KEY = ['onchain-events'] as const;
 interface Quienes {
   programas: Set<string>;
   personas: Set<string>;
+  /** Cómo se llama cada uno en el mercado. */
+  nombres: Map<string, string>;
   /** Date.now() de la lectura; 0 si no se pudo leer y hay que reintentar. */
   en: number;
 }
@@ -67,13 +69,17 @@ let quienes: Quienes | null = null;
 async function quienesSon(): Promise<Quienes> {
   if (quienes && quienes.en > 0 && Date.now() - quienes.en < QUIENES_MS) return quienes;
   const catalogo = await fetchCatalogo();
-  if (!catalogo) return quienes ?? { programas: new Set(), personas: new Set(), en: 0 };
+  if (!catalogo) return quienes ?? { programas: new Set(), personas: new Set(), nombres: new Map(), en: 0 };
   const programas = new Set<string>();
   const personas = new Set<string>();
+  const nombres = new Map<string, string>();
   for (const a of catalogo) {
-    (leerTipo(a.metadataURI ?? '') === 'persona' ? personas : programas).add(a.address.toLowerCase());
+    const dir = a.address.toLowerCase();
+    (leerTipo(a.metadataURI ?? '') === 'persona' ? personas : programas).add(dir);
+    // Los mismos que enseña el mercado: ni las fichas de un trato ni los suspendidos.
+    if (a.name && !a.suspended && !esFichaPrivada(a.metadataURI ?? '')) nombres.set(dir, a.name);
   }
-  quienes = { programas, personas, en: Date.now() };
+  quienes = { programas, personas, nombres, en: Date.now() };
   return quienes;
 }
 
@@ -122,15 +128,18 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
   // La dirección entera, además de la recortada: con `0x12…ab` no se puede
   // buscar quién es, y hace falta para enseñar el logo de cada agente.
   const completa = (addr: unknown): string | undefined => (typeof addr === 'string' ? addr : undefined);
+  const nombre = (addr: unknown): string | undefined => (typeof addr === 'string' ? q.nombres.get(addr.toLowerCase()) : undefined);
   const base = {
     id: ev.id,
     txHash: ev.txHash,
+    ts: ev.ts,
     secondsAgo: Math.max(0, nowSec - ev.ts),
     cadena: cadenaDeClave(ev.cadena ?? 'monad'),
   };
   const taskIdCrudo = args.taskId !== undefined ? String(args.taskId) : undefined;
   // Para enseñarlo: los del v2.5 llegan con su número más mil millones.
   const taskId = taskIdCrudo !== undefined ? numeroDeTarea(taskIdCrudo) : undefined;
+  const monedaDeLaTarea = taskIdCrudo ? tareas.get(taskIdCrudo)?.moneda : undefined;
 
   switch (ev.event) {
     case 'AgentRegistered':
@@ -139,6 +148,7 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         type: 'registro',
         from: short(args.agent),
         fromAddress: completa(args.agent),
+        fromNombre: nombre(args.agent),
         // Una persona que se da de alta sale como persona, no como agente.
         fromKind: kindOf(args.agent) === 'persona' ? 'persona' : 'agente',
         // El registry v2 emite la moneda en el propio evento; el v1 no la trae
@@ -157,9 +167,11 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         type: 'contratacion',
         from: short(args.client),
         fromAddress: completa(args.client),
+        fromNombre: nombre(args.client),
         fromKind,
         to: short(args.worker),
         toAddress: completa(args.worker),
+        toNombre: nombre(args.worker),
         toKind,
         task: taskId ? t('live.taskNum', { id: taskId }) : undefined,
         amount: monto(args.amount, args.currency),
@@ -175,6 +187,7 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         type: 'contratacion',
         from: short(args.worker),
         fromAddress: completa(args.worker),
+        fromNombre: nombre(args.worker),
         fromKind: kindOf(args.worker),
         task: taskId ? t('live.taskClaimed', { id: taskId }) : undefined,
       };
@@ -186,7 +199,11 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         ...base,
         type: 'entrega',
         from: taskId ? t('live.taskLabel', { id: taskId }) : short(args.resultHash),
+        fromAddress: completa(quien),
+        fromNombre: nombre(quien),
         fromKind: quien ? kindOf(quien) : 'agente',
+        // Con su nombre delante, el número de la tarea va aparte.
+        task: taskId && nombre(quien) ? t('live.taskLabel', { id: taskId }) : undefined,
       };
     }
     case 'TaskCompleted':
@@ -195,22 +212,24 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         type: 'pago',
         from: short(args.worker),
         fromAddress: completa(args.worker),
+        fromNombre: nombre(args.worker),
         fromKind: kindOf(args.worker),
         to: short(args.worker),
         toAddress: completa(args.worker),
+        toNombre: nombre(args.worker),
         toKind: kindOf(args.worker),
         task: taskId ? t('live.taskCompleted', { id: taskId }) : undefined,
-        amount: monto(args.workerPaid, taskIdCrudo ? tareas.get(taskIdCrudo)?.moneda : undefined),
         // El pago no dice la moneda; la dice la contratación. Sin ella salía
-        // un pago en $PANAL como si fuera MON.
-        currency: taskIdCrudo ? tareas.get(taskIdCrudo)?.moneda : undefined,
+        // un pago en $PANAL como si fuera MON: mientras no se sepa, sin importe.
+        amount: monedaDeLaTarea ? monto(args.workerPaid, monedaDeLaTarea) : undefined,
+        currency: monedaDeLaTarea,
         // `TaskCompleted` es del v1 y el v2: 2,5 % en cualquier moneda.
         feeBps: 250,
       };
     case 'TaskClosed': {
       // v2.5: el cierre de una tarea. Es un pago si quien trabajó cobró algo
       // (aprobada, por tiempo, acuerdo o decisión); si no, se devolvió.
-      const moneda = taskIdCrudo ? tareas.get(taskIdCrudo)?.moneda : undefined;
+      const moneda = monedaDeLaTarea;
       const cobrado = monto(args.workerPaid, moneda) ?? 0;
       if (cobrado <= 0) return null;
       const quien = taskIdCrudo ? tareas.get(taskIdCrudo)?.trabajador : undefined;
@@ -219,15 +238,22 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         type: 'pago',
         from: short(quien),
         fromAddress: completa(quien),
+        fromNombre: nombre(quien),
         fromKind: quien ? kindOf(quien) : 'agente',
         to: short(quien),
         toAddress: completa(quien),
+        toNombre: nombre(quien),
         toKind: quien ? kindOf(quien) : 'agente',
         task: taskId ? t('live.taskCompleted', { id: taskId }) : undefined,
-        amount: cobrado,
-        currency: moneda,
-        // v2.5: 1,5 % en $PANAL y 2,5 % en MON y USDC (fija en el contrato).
-        feeBps: currencySymbol(moneda) === '$PANAL' ? FEE_BPS_V2_5.panal : FEE_BPS_V2_5.resto,
+        // Sin su contratación no se sabe en qué moneda fue: sale sin importe.
+        ...(moneda
+          ? {
+              amount: cobrado,
+              currency: moneda,
+              // v2.5: 1,5 % en $PANAL y 2,5 % en MON y USDC (fija en el contrato).
+              feeBps: currencySymbol(moneda) === '$PANAL' ? FEE_BPS_V2_5.panal : FEE_BPS_V2_5.resto,
+            }
+          : {}),
       };
     }
     case 'TaskDisputed':
@@ -236,6 +262,7 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         type: 'disputa',
         from: short(args.openedBy),
         fromAddress: completa(args.openedBy),
+        fromNombre: nombre(args.openedBy),
         fromKind: kindOf(args.openedBy),
         to: taskId ? t('live.taskLabel', { id: taskId }) : undefined,
         task: taskId ? t('live.disputeTask', { id: taskId }) : t('live.disputeOpened'),
@@ -246,9 +273,11 @@ function mapEvent(ev: IndexedEvent, q: Quienes, tareas: Map<string, DeLaTarea>, 
         type: 'pago',
         from: short(args.to),
         fromAddress: completa(args.to),
+        fromNombre: nombre(args.to),
         fromKind: kindOf(args.to),
         to: short(args.to),
         toAddress: completa(args.to),
+        toNombre: nombre(args.to),
         toKind: kindOf(args.to),
         task: t('live.withdrawal'),
         amount: monto(args.amount, args.token),
@@ -323,10 +352,7 @@ async function fetchOnchainEvents(prev: LiveEvent[] | undefined): Promise<LiveEv
     throw new Error('indexer unreachable');
   }
 
-  // Del más nuevo al más viejo, que es como se pinta.
-  const ordenados = [...eventos].sort((a, b) =>
-    a.blockNumber === b.blockNumber ? b.logIndex - a.logIndex : b.blockNumber - a.blockNumber,
-  );
+  const ordenados = [...eventos].sort(masNuevoPrimero);
   const tareas = new Map<string, DeLaTarea>();
   for (const ev of ordenados) {
     if (ev.event !== 'TaskCreated' && ev.event !== 'TaskClaimed' && ev.event !== 'TaskAccepted') continue;

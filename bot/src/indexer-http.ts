@@ -9,6 +9,7 @@
  *   GET /index/events?limit=50&before=<cursor>
  *   GET /index/events?task=<n>   — los de un encargo, en orden, con su transacción
  *   GET /index/events?withdrawals=<dirección>  — los retiros de una dirección
+ *   GET /index/events?agent=<dirección>  — los movimientos de un agente y de sus encargos
  *       Eventos desc por tiempo. `limit` 1..200 (default 50). `before` es el
  *       cursor opaco `next` devuelto por la llamada anterior
  *       ("<ts>:<blockNumber>:<logIndex>"); también acepta un ts epoch en
@@ -547,6 +548,23 @@ export function createIndexServer(deps: IndexServerDeps): Server {
             .sort((a, b) => b.ts - a.ts || b.blockNumber - a.blockNumber)
             .slice(0, limit);
           json(res, 200, { events, count: events.length, withdrawals: retiros.toLowerCase(), next: null });
+          return;
+        }
+        // `?agent=0x…`: los movimientos de un agente, también los de sus encargos
+        // que no lo nombran. La dirección se repite por lo mismo que en los retiros.
+        const agente = url.searchParams.get('agent');
+        if (agente !== null) {
+          if (!/^0x[0-9a-fA-F]{40}$/.test(agente)) {
+            json(res, 400, { error: 'bad agent (an address)' });
+            return;
+          }
+          const suyos = (s: IndexStore, cual: Cadena) => s.movimientosDe(agente, limit).map((e) => ({ ...e, cadena: cual }));
+          const events = (
+            cadena === 'todas' ? [...suyos(storeMonad, 'monad'), ...suyos(storeBase!, 'base')] : suyos(store, cadena)
+          )
+            .sort((a, b) => b.ts - a.ts || b.blockNumber - a.blockNumber)
+            .slice(0, limit);
+          json(res, 200, { events, count: events.length, agent: agente.toLowerCase(), next: null });
           return;
         }
         const before = url.searchParams.get('before') ?? undefined;

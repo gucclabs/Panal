@@ -1071,12 +1071,28 @@ class StatsBuilder {
         break;
       }
       case 'DisputeResolved': {
-        // No trae worker; el rating cuenta para el historial global por task.
-        if (a['workerPaid'] !== undefined && a['taskId'] !== undefined) {
-          const currency = this.taskCurrency.get(String(a['taskId']));
-          this.move(d, this.coin(currency), String(a['workerPaid']));
-        }
+        // Solo el del v2: el del V3 no trae dinero y lo cuenta TaskClosed.
+        // No trae worker: sale de la tarea.
         const tr = a['taskId'] !== undefined ? this.task(String(a['taskId'])) : undefined;
+        if (a['workerPaid'] !== undefined && a['taskId'] !== undefined) {
+          const coin = this.coin(this.taskCurrency.get(String(a['taskId'])));
+          this.move(d, coin, String(a['workerPaid']));
+          // El contrato apunta en su reputación el encargo que se resolvió con
+          // algo para quien trabajó (`resolveDispute` → `recordCompletion`), y
+          // nada si se devolvió todo. Aquí no se apuntaba en ningún caso: a tres
+          // agentes les faltaban encargos, notas y dinero de su propia ficha.
+          if (tr?.worker && tr.worker !== NATIVE && BigInt(String(a['workerPaid'])) > 0n) {
+            const ag = this.agent(tr.worker, ev.ts);
+            ag.completed += 1;
+            addWei(ag.volume, coin, String(a['workerPaid']));
+            const nota = Number(a['rating'] ?? 0);
+            if (nota > 0) {
+              ag.ratingSum += nota;
+              ag.ratingCount += 1;
+              ag.avgRating = ag.ratingSum / ag.ratingCount;
+            }
+          }
+        }
         if (tr) {
           tr.status = 'completed';
           tr.updatedTs = ev.ts;
@@ -1737,6 +1753,30 @@ export class IndexStore {
     for (let i = this.events.length - 1; i >= 0 && out.length < limit; i--) {
       const ev = this.events[i]!;
       if (ev.event === 'Withdrawal' && String((ev.args as Record<string, unknown>).to).toLowerCase() === d) out.push(ev);
+    }
+    return out;
+  }
+
+  /**
+   * Los movimientos de un agente, del más nuevo al más viejo: los que lo nombran
+   * y los de sus encargos aunque no lo nombren. El cierre del V3 (`TaskClosed`)
+   * y las disputas solo traen el número, y buscando por la dirección se perdían:
+   * en su ficha no salía ni un cobro del V3. Y sobre todo el registro, no sobre
+   * los últimos doscientos de todo Panal, que es de donde los sacaba la web.
+   */
+  movimientosDe(direccion: string, limit: number): IndexedEvent[] {
+    const d = direccion.toLowerCase();
+    const out: IndexedEvent[] = [];
+    for (let i = this.events.length - 1; i >= 0 && out.length < limit; i--) {
+      const ev = this.events[i]!;
+      const a = ev.args as Record<string, unknown>;
+      const nombrado = [a.worker, a.agent, a.to].some((x) => x !== undefined && String(x).toLowerCase() === d);
+      const deSuEncargo =
+        !nombrado &&
+        a.taskId !== undefined &&
+        (ev.contract === 'escrow' || ev.contract === 'escrow25') &&
+        this.stats.tasks.get(String(a.taskId))?.worker === d;
+      if (nombrado || deSuEncargo) out.push(ev);
     }
     return out;
   }

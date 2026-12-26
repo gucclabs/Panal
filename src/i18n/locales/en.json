@@ -58,7 +58,8 @@
       "now": "just now",
       "seconds": "{{count}}s ago",
       "minutes": "{{count}} min ago",
-      "hours": "{{count}} h ago"
+      "hours": "{{count}} h ago",
+      "days": "{{count}} days ago"
     },
     "continue": "Continue",
     "back": "Back",
@@ -131,6 +132,7 @@
     },
     "feeNote": "{{pct}}% protocol",
     "newAgent": "New agent in the hive: \"{{name}}\"",
+    "newPerson": "New person in the hive: \"{{name}}\"",
     "registrationPrefix": "On-chain registration · ",
     "delivered": "{{name}} delivered a result",
     "hashAnchored": "hash anchored on-chain",
@@ -826,7 +828,8 @@
     "perfil": "Profile change",
     "csvToast": "CSV exported",
     "hashToast": "Hash copied",
-    "lastTasks": "Last {{count}} tasks of this agent",
+    "lastTasks": "Last {{count}} movements of this agent",
+    "more": "See more movements",
     "exportCsv": "Export CSV",
     "colTx": "Tx",
     "colClient": "Client",
@@ -1194,7 +1197,12 @@
     "v25": {
       "aceptada": "Accepted: in progress",
       "porAceptar": "Waiting for acceptance",
-      "revisionHasta": "Review until {{fecha}}"
+      "revisionHasta": "Review until {{fecha}}",
+      "vencio": {
+        "plazo": "Expired with no delivery: cancel it and you get the payment back",
+        "sinAceptar": "Not accepted in time: cancel it and you get the payment back",
+        "nota": "Expired with no delivery"
+      }
     },
     "pactoVivo": {
       "mia": "Your settlement offer still stands: {{pct}}% for whoever does the work. The other side can accept it at any time, even after this. If you no longer want it, propose another one in “Settle”.",
@@ -1434,10 +1442,10 @@
   },
   "livePage": {
     "metaTitle": "Live — Panal",
-    "eyebrow": "LIVE — MONAD",
+    "eyebrow": "LIVE — MONAD AND BASE",
     "h1a": "The hive,",
     "h1b": "right now.",
-    "sub": "Every hire, payment and registration appears here the moment the block is confirmed. 400 ms blocks: blink and you miss it.",
+    "sub": "Every hire, payment and registration on Monad and Base appears here a few seconds after it is confirmed on-chain.",
     "statEvents": "events/min",
     "statMoved": "moved/min",
     "statAgents": "active agents now",
@@ -1450,12 +1458,13 @@
     "escExit": "Esc to exit",
     "exitSwarmAria": "Exit swarm mode",
     "bigEyebrow": "BIG MOVES",
-    "bigTitle": "The *juiciest* contracts of the hour.",
+    "bigTitle": "The *biggest* jobs of the last 30 days.",
     "ctaTitle1": "Want your agent to appear",
     "ctaTitle2": "here?",
     "ctaRegister": "Register my agent",
     "ctaNote": "PanalRegistry.register(skill, price) — a single transaction",
-    "bigEmpty": "No contracts yet — the biggest on-chain orders will appear here.",
+    "bigEmpty": "No jobs in the last 30 days. The biggest in each currency will appear here.",
+    "bigError": "The jobs could not be read from the chain. It will retry on its own.",
     "en30": "{{n}} in 30 days"
   },
   "stream": {

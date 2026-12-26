@@ -8,7 +8,7 @@
  * fuerza Monad testnet (10143) solo para desarrollo (ver MAINNET.md).
  */
 
-import { defineChain, createPublicClient, formatUnits, http, parseUnits, type PublicClient } from 'viem';
+import { defineChain, createPublicClient, fallback, formatUnits, http, parseUnits, type PublicClient, type Transport } from 'viem';
 import { BASE_MAINNET, CADENA_BASE, MAINNET_ADDRESSES as DIRECCIONES_SDK, V2_5_MAINNET, base as baseDeViem, esDeBase } from '@panal/sdk';
 import type { EIP1193Provider } from 'viem';
 import { createConfig } from 'wagmi';
@@ -57,7 +57,32 @@ export const monadTestnet = defineChain({
  * Se pone VITE_RPC_URL en el entorno del despliegue y se recarga. Sin ella,
  * el publico, que es lo que hay hoy.
  */
-const RPC_MAINNET = import.meta.env?.VITE_RPC_URL?.trim() || 'https://rpc.monad.xyz';
+const RPC_PROPIO = import.meta.env?.VITE_RPC_URL?.trim();
+const RPC_MAINNET = RPC_PROPIO || 'https://rpc.monad.xyz';
+
+/**
+ * Los otros nodos públicos de Monad (docs.monad.xyz, «Network information»),
+ * para cuando el primero no contesta o rechaza por demasiadas peticiones:
+ * admite 20 por segundo y por IP, y una IP de móvil la comparten muchos.
+ *
+ * Con un RPC propio no hay reserva: puede ser una copia local de la cadena, y
+ * seguir leyendo de la de verdad mezclaría las dos.
+ */
+const RPC_DE_RESERVA = RPC_PROPIO ? [] : ['https://rpc3.monad.xyz', 'https://rpc1.monad.xyz'];
+
+/** Cómo se lee Monad: por el primer nodo que conteste. */
+function transporteDeMonad(): Transport {
+  return RPC_DE_RESERVA.length === 0 ? http(RPC_MAINNET) : fallback([RPC_MAINNET, ...RPC_DE_RESERVA].map((u) => http(u)));
+}
+
+/**
+ * Las lecturas que coinciden en el tiempo van en UNA llamada (Multicall3).
+ *
+ * De una en una, abrir el panel con siete encargos eran 127 peticiones, el nodo
+ * público rechazaba la mitad y la pantalla acababa en «no se pudieron leer».
+ * El tamaño va en bytes: unas cien lecturas por llamada.
+ */
+const LECTURAS_JUNTAS = { multicall: { batchSize: 4096, wait: 16 } } as const;
 
 export const monadMainnet = defineChain({
   id: 143,
@@ -437,7 +462,7 @@ export const BASE_ENABLED = IS_MAINNET;
 export const PANAL_ESCROW_BASE_ADDRESS = BASE_MAINNET.escrow;
 export const USDC_BASE_ADDRESS = BASE_MAINNET.usdc;
 
-export const baseClient = createPublicClient({ chain: baseMainnet, transport: http(RPC_BASE) });
+export const baseClient = createPublicClient({ chain: baseMainnet, transport: http(RPC_BASE), batch: LECTURAS_JUNTAS });
 
 /**
  * LA CADENA PRINCIPAL de Panal: la que se ofrece primero al contratar, al
@@ -618,7 +643,7 @@ export const wagmiConfig = createConfig({
     // wagmi exige transport tipado para ambas cadenas de la unión;
     // en runtime solo se usa la de `activeChain`.
     [monadTestnet.id]: http(monadTestnet.rpcUrls.default.http[0]),
-    [monadMainnet.id]: http(monadMainnet.rpcUrls.default.http[0]),
+    [monadMainnet.id]: transporteDeMonad(),
     [baseMainnet.id]: http(RPC_BASE),
   },
 });
@@ -626,6 +651,7 @@ export const wagmiConfig = createConfig({
 /** Cliente de solo lectura — funciona sin wallet conectada. */
 export const publicClient = createPublicClient({
   chain: activeChain,
-  transport: http(activeChain.rpcUrls.default.http[0]),
+  transport: IS_MAINNET ? transporteDeMonad() : http(activeChain.rpcUrls.default.http[0]),
+  batch: LECTURAS_JUNTAS,
 });
 

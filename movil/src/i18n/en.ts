@@ -1226,6 +1226,8 @@ export const en: Textos = {
     todoEn: (moneda: string) => `all in ${moneda}`,
     encargoPorEncargo: 'Job by job',
     disputada: 'Disputed · partly refunded',
+    disputadaCobrada: 'Disputed · paid in full',
+    disputadaDevuelta: 'Disputed · refunded in full',
     reciboTitulo: (id: string) => `Job *no. ${id}*`,
     precioEncargo: 'Price of the job',
     devueltoAlCliente: 'Refunded to the client',

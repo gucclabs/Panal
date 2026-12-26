@@ -83,7 +83,10 @@ function decimalesDeLoGanado(x: number): number {
 
 export default function AgentDetail() {
   const { t, i18n } = useTranslation();
-  const { id } = useParams();
+  // `/agente/0x…` a secas, o con las mayúsculas con que la copia una wallet, es
+  // la misma ficha: decía «agente no encontrado» de uno que sí está.
+  const { id: pedido = '' } = useParams();
+  const id = /^(onchain-)?0x[0-9a-fA-F]{40}$/.test(pedido) ? `onchain-${pedido.replace('onchain-', '').toLowerCase()}` : pedido;
   const navigate = useNavigate();
   // Solo agentes on-chain (id `onchain-0x…`), con stats reales del indexador.
   // `todos` y no `top`: también se llega aquí a quien solo cobra tratos.

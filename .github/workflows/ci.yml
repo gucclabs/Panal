@@ -277,6 +277,8 @@ jobs:
         run: |
           pnpm exec tsx scripts/test-anuncios.ts
           pnpm exec tsx scripts/test-rebajas.ts
+          pnpm exec tsx scripts/test-en-vivo.ts
+          pnpm exec tsx scripts/test-ficha.ts
           pnpm exec tsx scripts/test-campana.ts
           pnpm exec tsx scripts/test-eventos.ts
           pnpm exec tsx scripts/test-chat.ts

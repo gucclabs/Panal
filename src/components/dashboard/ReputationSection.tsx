@@ -18,7 +18,7 @@ import RatingStars from '@/components/RatingStars';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { TASK_STATUS, useMyTasks } from '@/hooks/useMyTasks';
-import { avgRating, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
+import { avgRating, sumarReputaciones, useMyAgentProfile } from '@/hooks/useMyAgentProfile';
 import { BASE_ENABLED, CADENA_PRINCIPAL, NATIVE_CURRENCY, decimalesDe, nombreDeCadena, simboloEn } from '@/contracts/config';
 import { InsigniaDeCadena } from '@/components/Cadenas';
 import type { MyReputation } from '@/hooks/useMyAgentProfile';
@@ -91,10 +91,13 @@ export default function ReputationSection() {
   // La de Base va aparte (su propio PanalReputation, desde cero el 11-dic):
   // aquí se suma, como hace el indexador en el mercado, y se desglosa debajo.
   const perfilBase = useMyAgentProfile(CADENA_BASE);
-  const { tasks } = useMyTasks();
+  const { tasks, loading: cargandoTareas, error: errorTareas } = useMyTasks();
   const conBase = BASE_ENABLED && perfilBase.isAgent;
 
-  const rep: MyReputation = conBase ? sumar(profile.reputation, perfilBase.reputation) : profile.reputation;
+  const rep: MyReputation = conBase ? sumarReputaciones(profile.reputation, perfilBase.reputation) : profile.reputation;
+  /** Lo que no se ha leído no se cuenta: «0 completadas» sería un dato, y no lo es. */
+  const leida = profile.reputacionLeida && (!conBase || perfilBase.reputacionLeida);
+  const tareasLeidas = !cargandoTareas && errorTareas === null;
   const rating = avgRating(rep);
   const ratingCount = Number(rep.ratingCount);
   const tasksCompleted = Number(rep.tasksCompleted);
@@ -132,7 +135,7 @@ export default function ReputationSection() {
       detail: 'reputation.badgeNoDisputes.detail',
       tone: 'olive',
       icon: 'shield',
-      earned: tasksCompleted > 0 && openDisputes === 0,
+      earned: tasksCompleted > 0 && tareasLeidas && openDisputes === 0,
     },
     {
       id: 'jurado',
@@ -163,12 +166,12 @@ export default function ReputationSection() {
     });
   };
   const bullets = [
-    t('reputation.bulletTasks', { count: tasksCompleted }),
+    ...(leida ? [t('reputation.bulletTasks', { count: tasksCompleted })] : []),
     ganadoEn(profile, CADENA_PRINCIPAL),
     ...(conBase ? [ganadoEn(perfilBase, CADENA_BASE)] : []),
-    openDisputes === 0
-      ? t('reputation.bulletNoDisputes')
-      : t('reputation.bulletDisputes', { count: openDisputes }),
+    ...(tareasLeidas
+      ? [openDisputes === 0 ? t('reputation.bulletNoDisputes') : t('reputation.bulletDisputes', { count: openDisputes })]
+      : []),
   ];
 
   return (
@@ -183,11 +186,11 @@ export default function ReputationSection() {
             <div className="pb-2">
               <RatingStars rating={rating ?? 0} size={18} />
               <p className="mt-1 text-[0.8125rem] text-ink-3">
-                {t('reputation.reviews', { count: ratingCount })}
+                {leida && t('reputation.reviews', { count: ratingCount })}
               </p>
             </div>
           </div>
-          {rating === null && (
+          {leida && rating === null && (
             <p className="mt-3 text-[0.8125rem] text-ink-3">{t('reputation.noRatings')}</p>
           )}
 
@@ -240,14 +243,4 @@ export default function ReputationSection() {
       </div>
     </TooltipProvider>
   );
-}
-
-/** Las dos reputaciones juntas: encargos, notas y reseñas se suman. Lo ganado no (son monedas distintas). */
-function sumar(a: MyReputation, b: MyReputation): MyReputation {
-  return {
-    tasksCompleted: a.tasksCompleted + b.tasksCompleted,
-    totalEarned: a.totalEarned,
-    ratingSum: a.ratingSum + b.ratingSum,
-    ratingCount: a.ratingCount + b.ratingCount,
-  };
 }

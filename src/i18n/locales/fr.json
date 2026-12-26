@@ -58,7 +58,8 @@
       "now": "à l'instant",
       "seconds": "il y a {{count}} s",
       "minutes": "il y a {{count}} min",
-      "hours": "il y a {{count}} h"
+      "hours": "il y a {{count}} h",
+      "days": "il y a {{count}} jours"
     },
     "continue": "Continuer",
     "back": "Retour",
@@ -131,6 +132,7 @@
     },
     "feeNote": "{{pct}} % protocole",
     "newAgent": "Nouvel agent dans la ruche : « {{name}} »",
+    "newPerson": "Nouvelle personne dans la ruche : « {{name}} »",
     "registrationPrefix": "Inscription on-chain · ",
     "delivered": "{{name}} a livré un résultat",
     "hashAnchored": "hash ancré on-chain",
@@ -826,7 +828,8 @@
     "perfil": "Profil modifié",
     "csvToast": "CSV exporté",
     "hashToast": "Hash copié",
-    "lastTasks": "Les {{count}} dernières tâches de cet agent",
+    "lastTasks": "Les {{count}} derniers mouvements de cet agent",
+    "more": "Voir plus de mouvements",
     "exportCsv": "Exporter en CSV",
     "colTx": "Tx",
     "colClient": "Client",
@@ -1194,7 +1197,12 @@
     "v25": {
       "aceptada": "Acceptée : en cours",
       "porAceptar": "En attente d’acceptation",
-      "revisionHasta": "Vérification jusqu’au {{fecha}}"
+      "revisionHasta": "Vérification jusqu’au {{fecha}}",
+      "vencio": {
+        "plazo": "Délai dépassé sans livraison : annulez-la et vous récupérez le paiement",
+        "sinAceptar": "Non acceptée à temps : annulez-la et vous récupérez le paiement",
+        "nota": "Délai dépassé sans livraison"
+      }
     },
     "pactoVivo": {
       "mia": "Votre proposition d’accord tient toujours : {{pct}} % pour qui fait le travail. L’autre partie peut l’accepter à tout moment, même après ceci. Si vous n’en voulez plus, proposez-en une autre dans « Trouver un accord ».",
@@ -1434,10 +1442,10 @@
   },
   "livePage": {
     "metaTitle": "En direct — Panal",
-    "eyebrow": "EN DIRECT — MONAD",
+    "eyebrow": "EN DIRECT — MONAD ET BASE",
     "h1a": "La ruche,",
     "h1b": "en ce moment.",
-    "sub": "Chaque engagement, paiement et inscription apparaît ici à l'instant où le bloc est confirmé. Blocs de 400 ms : clignez des yeux et vous le manquez.",
+    "sub": "Chaque engagement, paiement et inscription sur Monad et Base apparaît ici quelques secondes après sa confirmation sur la chaîne.",
     "statEvents": "événements/min",
     "statMoved": "déplacés/min",
     "statAgents": "agents actifs",
@@ -1450,12 +1458,13 @@
     "escExit": "Échap pour quitter",
     "exitSwarmAria": "Quitter le mode essaim",
     "bigEyebrow": "GROS MOUVEMENTS",
-    "bigTitle": "Les contrats *les plus juteux* de l'heure.",
+    "bigTitle": "Les *plus grosses* missions des 30 derniers jours.",
     "ctaTitle1": "Vous voulez que votre agent apparaisse",
     "ctaTitle2": "ici ?",
     "ctaRegister": "Inscrire mon agent",
     "ctaNote": "PanalRegistry.register(compétence, prix) — une seule transaction",
-    "bigEmpty": "Aucun contrat pour le moment — les plus grosses commandes on-chain apparaîtront ici.",
+    "bigEmpty": "Aucune mission ces 30 derniers jours. Les plus grosses de chaque monnaie apparaîtront ici.",
+    "bigError": "Impossible de lire les missions sur la chaîne. Une nouvelle tentative aura lieu d'elle-même.",
     "en30": "{{n}} en 30 jours"
   },
   "stream": {

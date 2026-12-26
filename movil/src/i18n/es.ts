@@ -1242,6 +1242,8 @@ export const es = {
     todoEn: (moneda: string) => `todo en ${moneda}`,
     encargoPorEncargo: 'Encargo por encargo',
     disputada: 'Disputada · devuelto en parte',
+    disputadaCobrada: 'Disputada · cobrada entera',
+    disputadaDevuelta: 'Disputada · devuelta entera',
     reciboTitulo: (id: string) => `Encargo *n.º\u00a0${id}*`,
     precioEncargo: 'Precio del encargo',
     devueltoAlCliente: 'Devuelto al cliente',

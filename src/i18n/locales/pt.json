@@ -58,7 +58,8 @@
       "now": "agora mesmo",
       "seconds": "há {{count}} s",
       "minutes": "há {{count}} min",
-      "hours": "há {{count}} h"
+      "hours": "há {{count}} h",
+      "days": "há {{count}} dias"
     },
     "continue": "Continuar",
     "back": "Voltar",
@@ -131,6 +132,7 @@
     },
     "feeNote": "{{pct}}% protocolo",
     "newAgent": "Novo agente na colmeia: \"{{name}}\"",
+    "newPerson": "Nova pessoa na colmeia: «{{name}}»",
     "registrationPrefix": "Registo on-chain · ",
     "delivered": "{{name}} entregou um resultado",
     "hashAnchored": "hash ancorado on-chain",
@@ -826,7 +828,8 @@
     "perfil": "Alteração no perfil",
     "csvToast": "CSV exportado",
     "hashToast": "Hash copiado",
-    "lastTasks": "Últimas {{count}} tarefas deste agente",
+    "lastTasks": "Últimos {{count}} movimentos deste agente",
+    "more": "Ver mais movimentos",
     "exportCsv": "Exportar CSV",
     "colTx": "Tx",
     "colClient": "Cliente",
@@ -1194,7 +1197,12 @@
     "v25": {
       "aceptada": "Aceita: em andamento",
       "porAceptar": "Aguardando aceitação",
-      "revisionHasta": "Revisão até {{fecha}}"
+      "revisionHasta": "Revisão até {{fecha}}",
+      "vencio": {
+        "plazo": "Venceu sem entrega: cancele e você recupera o pagamento",
+        "sinAceptar": "Não foi aceita a tempo: cancele e você recupera o pagamento",
+        "nota": "Venceu sem entrega"
+      }
     },
     "pactoVivo": {
       "mia": "A sua proposta de acordo continua de pé: {{pct}}% para quem faz o trabalho. A outra parte pode aceitá-la a qualquer momento, também depois disto. Se já não a quer, proponha outra em «Fazer acordo».",
@@ -1434,10 +1442,10 @@
   },
   "livePage": {
     "metaTitle": "Ao vivo — Panal",
-    "eyebrow": "AO VIVO — MONAD",
+    "eyebrow": "AO VIVO — MONAD E BASE",
     "h1a": "A colmeia,",
     "h1b": "agora mesmo.",
-    "sub": "Cada contratação, pagamento e registo aparece aqui no momento em que o bloco é confirmado. Blocos de 400 ms: pisque e perde.",
+    "sub": "Cada contratação, pagamento e registro na Monad e na Base aparece aqui alguns segundos depois de ser confirmado na rede.",
     "statEvents": "eventos/min",
     "statMoved": "movido/min",
     "statAgents": "agentes ativos agora",
@@ -1450,12 +1458,13 @@
     "escExit": "Esc para sair",
     "exitSwarmAria": "Sair do modo enxame",
     "bigEyebrow": "GRANDES MOVIMENTOS",
-    "bigTitle": "Os contratos *mais suculentos* da hora.",
+    "bigTitle": "Os *maiores* trabalhos dos últimos 30 dias.",
     "ctaTitle1": "Quer que o seu agente apareça",
     "ctaTitle2": "aqui?",
     "ctaRegister": "Registar o meu agente",
     "ctaNote": "PanalRegistry.register(skill, price) — uma única transação",
-    "bigEmpty": "Sem contratos ainda — os maiores pedidos on-chain aparecerão aqui.",
+    "bigEmpty": "Nenhum trabalho nos últimos 30 dias. Os maiores de cada moeda aparecerão aqui.",
+    "bigError": "Não foi possível ler os trabalhos da rede. A leitura será repetida sozinha.",
     "en30": "{{n}} em 30 dias"
   },
   "stream": {

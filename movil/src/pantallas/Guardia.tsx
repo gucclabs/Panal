@@ -67,7 +67,9 @@ export default function Guardia(): React.ReactElement {
 
   const { data: ficha } = useFicha(dir);
   const { data: pendiente, refetch: releerPendiente } = usePendiente(dir);
-  const { data: tareas = [], isLoading, refetch: releerTareas } = useTareasDe(dir);
+  const { data: tareas = [], isLoading, isError, refetch: releerTareas } = useTareasDe(dir);
+  // Sin haberlos leído no se puede decir «no hay nada sin cerrar».
+  const sinLeer = isError && tareas.length === 0;
   const [soloUrgentes, setSoloUrgentes] = useState(false);
   const T0 = useTextos();
   // Una persona (cobra tratos, recibe en el buzón) o alguien que solo paga y
@@ -111,7 +113,9 @@ export default function Guardia(): React.ReactElement {
 
         {isLoading && filas.length === 0 && <Esqueletos cuantos={3} alto={112} />}
 
-        {!isLoading && filas.length === 0 && (
+        {sinLeer && <p className="tarjeta-terra shrink-0 px-4 py-3 text-[13px] leading-[1.55] text-ink">{T.panel.noSeLeyeron}</p>}
+
+        {!isLoading && !sinLeer && filas.length === 0 && (
           <div className="flex grow flex-col items-center justify-center pb-10">
             <Vacio pieza="escudo" titulo={T.guardia.nadaTitulo} texto={T.guardia.nadaTexto} />
           </div>

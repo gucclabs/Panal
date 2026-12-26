@@ -22,6 +22,8 @@ import { Dinero } from '@/components/piezas/Pinta';
 interface NodeSpec {
   key: string;
   name: string;
+  /** Su dirección en minúsculas: por ella se sabe de quién es cada evento. */
+  direccion?: string;
   category: string;
   volume24h: number;
   /**
@@ -86,6 +88,7 @@ function buildSpecs(
     return {
       key: a.id,
       name: a.name,
+      direccion: a.workerAddress.toLowerCase(),
       category: CATEGORY_LABELS[a.category],
       // El volumen se lee en la moneda del agente: coger siempre el de MON
       // dejaba a los que cobran en $PANAL con volumen cero, y el tamaño del
@@ -437,7 +440,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
   const nodos = useMemo(() => (size ? layoutNodes(specs, size.w, size.h) : []), [specs, size]);
 
   const nodesRef = useRef<SwarmNode[]>([]);
-  const byNameRef = useRef<Map<string, SwarmNode>>(new Map());
+  const porDireccionRef = useRef<Map<string, SwarmNode>>(new Map());
   const fichasRef = useRef<Map<string, HTMLElement>>(new Map());
   const nacidosRef = useRef<Nacidos>(new Map());
   const arcsRef = useRef<Arc[]>([]);
@@ -475,7 +478,7 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     nodesRef.current = nodos;
-    byNameRef.current = new Map(nodos.map((n) => [n.name, n]));
+    porDireccionRef.current = new Map(nodos.flatMap((n) => (n.direccion ? [[n.direccion, n] as const] : [])));
     const nacidos = nacidosRef.current;
     const ya = performance.now();
     for (const n of nodos) if (!nacidos.has(n.key)) nacidos.set(n.key, reduced ? ya - NACE_EN : ya + n.bornDelay);
@@ -551,9 +554,9 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
   /* Nuevo evento del feed → arco (máx. 6, cola) + pulso en origen + brillo en destino */
   useEffect(() => {
     if (!latest || reduced) return;
-    const map = byNameRef.current;
-    const a = map.get(latest.ev.from) ?? null;
-    const b = latest.ev.to ? map.get(latest.ev.to) ?? null : null;
+    const de = (dir?: string) => (dir && porDireccionRef.current.get(dir.toLowerCase())) || null;
+    const a = de(latest.ev.fromAddress);
+    const b = de(latest.ev.toAddress);
     const now = performance.now();
     const color = EVENT_META[latest.ev.type].hex;
     if (a && b && a !== b) {
@@ -578,9 +581,9 @@ export default function SwarmCanvas({ latest, hoverEvent, className }: SwarmCanv
       if (reduced) drawOnceRef.current();
       return;
     }
-    const map = byNameRef.current;
-    const a = map.get(hoverEvent.from) ?? null;
-    const b = hoverEvent.to ? map.get(hoverEvent.to) ?? null : null;
+    const de = (dir?: string) => (dir && porDireccionRef.current.get(dir.toLowerCase())) || null;
+    const a = de(hoverEvent.fromAddress);
+    const b = de(hoverEvent.toAddress);
     if (a) a.highlight = true;
     if (b) b.highlight = true;
     hoverArcRef.current = a ? { a, b, color: EVENT_META[hoverEvent.type].hex } : null;

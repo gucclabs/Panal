@@ -1155,6 +1155,8 @@ export const zh: Textos = {
     todoEn: (moneda: string) => `全部以 ${moneda} 计`,
     encargoPorEncargo: '逐笔委托',
     disputada: '被申诉 · 已部分退回',
+    disputadaCobrada: '被申诉 · 已全额支付',
+    disputadaDevuelta: '被申诉 · 已全额退回',
     reciboTitulo: (id: string) => `委托 *#${id}*`,
     precioEncargo: '委托价格',
     devueltoAlCliente: '退回客户',

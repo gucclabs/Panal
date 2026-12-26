@@ -61,11 +61,12 @@ import { decimalesDeSimbolo } from '@/contracts/config';
 import CaminoDelEncargo from '@/components/piezas/CaminoDelEncargo';
 import Sello from '@/components/piezas/Sello';
 import { estadoDelEscrow } from '@/lib/estados';
-import { numeroVisible } from '@/lib/escrow';
+import { numeroVisible, porQueVencio } from '@/lib/escrow';
+import { useAhora } from '@/hooks/useAhora';
 import { hayEntrega } from '@/lib/expedientes';
 
 /** Cómo se llama cada estado del escrow. El color y el icono, los del sello. */
-function claveDelEstado(estado: number, aceptada: boolean): string {
+function claveDelEstado(estado: number, aceptada: boolean, vencio: ReturnType<typeof porQueVencio>): string {
   switch (estado) {
     case ESTADO.Entregado:
       return 'chat.order.delivered';
@@ -76,6 +77,7 @@ function claveDelEstado(estado: number, aceptada: boolean): string {
     case ESTADO.Cancelado:
       return 'chat.order.cancelled';
     default:
+      if (vencio) return 'tasks.v25.vencio.nota';
       return aceptada ? 'chat.order.open' : 'tasks.v25.porAceptar';
   }
 }
@@ -143,6 +145,8 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
   const entrada = useRef<HTMLInputElement>(null);
   const abiertaSinAceptar = encargo.estado === ESTADO.Abierto && tarea !== undefined && !tarea.aceptada;
   const conTarea = tarea !== undefined;
+  const ahoraS = useAhora();
+  const vencio = tarea ? porQueVencio(tarea, ahoraS) : null;
   /** Mientras no se lea la tarea, una abierta cuenta como sin aceptar: el sello y el camino dicen lo mismo. */
   const aceptada = tarea?.aceptada ?? encargo.estado !== ESTADO.Abierto;
   useEffect(() => {
@@ -278,7 +282,7 @@ export default function TarjetaEncargo({ encargo, botUrl, tarea, onCambio }: Tar
           <FileText className="size-[18px] shrink-0 text-honey" aria-hidden />
           <span className="titulo-ficha break-all">{t('chat.order.title', { id: numeroVisible(BigInt(encargo.id)) })}</span>
         </span>
-        <Sello estado={estadoDelEscrow(encargo.estado, aceptada)}>{t(claveDelEstado(encargo.estado, aceptada))}</Sello>
+        <Sello estado={estadoDelEscrow(encargo.estado, aceptada)}>{t(claveDelEstado(encargo.estado, aceptada, vencio))}</Sello>
       </div>
 
       {encargo.brief ? (

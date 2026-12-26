@@ -179,6 +179,14 @@ try {
     );
     check('y sin dirección válida, un error', typeof (await api('/index/events?withdrawals=0x12')).error === 'string');
 
+    // Los movimientos de un agente: también los de sus encargos que no lo nombran
+    // (el cierre del V3 solo trae el número), y de las dos cadenas.
+    const mov = (await api(`/index/events?agent=${AGENTE}&cadena=todas&v=all&limit=200`)) as { agent?: string; events: { cadena: string; event: string; args: Record<string, string> }[] };
+    const cierres = mov.events.filter((e) => e.event === 'TaskClosed');
+    check('los movimientos de un agente traen el cierre de sus cuatro encargos', mov.agent === AGENTE.toLowerCase() && cierres.length === 4 && cierres.filter((e) => e.cadena === 'base').length === 2, JSON.stringify(mov.events.map((e) => e.event)));
+    check('  lo suyo y nada de otro', mov.events.length === 14 && !mov.events.some((e) => [e.args.worker, e.args.to].some((x) => x && x.toLowerCase() !== AGENTE.toLowerCase())), String(mov.events.length));
+    check('  con el tope que se pida, y sin dirección válida un error', ((await api(`/index/events?agent=${AGENTE}&cadena=todas&limit=3`)) as { events: unknown[] }).events.length === 3 && typeof (await api('/index/events?agent=0x12')).error === 'string');
+
     // Las disputas sin resolver, para el panel de los jueces: de las dos cadenas.
     const antes = (await api('/index/disputes?cadena=todas')) as { count: number };
     monad.append([

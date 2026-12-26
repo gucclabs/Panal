@@ -26,13 +26,13 @@ function Names({ ev }: { ev: LiveEvent }) {
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
       <span className="flex min-w-0 max-w-full items-center gap-1.5">
         <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
-        <span className="truncate font-medium text-coal-text">{ev.from}</span>
+        <span className="truncate font-medium text-coal-text">{ev.fromNombre ?? ev.from}</span>
       </span>
       {ev.to && (
         <span className="flex min-w-0 max-w-full items-center gap-1.5">
           <ArrowRight size={14} className="shrink-0 text-honey rtl:-scale-x-100" aria-hidden />
           <HexAvatar seed={ev.to} size={24} logo={logoDe(ev.toAddress)} />
-          <span className="truncate font-medium text-coal-text">{ev.to}</span>
+          <span className="truncate font-medium text-coal-text">{ev.toNombre ?? ev.to}</span>
         </span>
       )}
     </span>
@@ -58,7 +58,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
     >
       {/* Qué ha pasado, de un vistazo: el color de su estado y su dibujo. */}
       <div className="flex w-[4.75rem] shrink-0 items-center justify-center border-s-[5px] bg-lado sm:w-[5.5rem]" style={{ borderColor: meta.hex }}>
-        <Pieza nombre={meta.pieza} ancho={72} anchoMovil={56} className="w-14 sm:w-[4.25rem]" />
+        <Pieza nombre={ev.type === 'registro' && ev.fromKind === 'persona' ? 'persona' : meta.pieza} ancho={72} anchoMovil={56} className="w-14 sm:w-[4.25rem]" />
       </div>
       <div className="min-w-0 flex-1 p-4">
         {/* Contratación: A → B + monto + badge de relación */}
@@ -103,7 +103,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
               )}
               <span className="flex min-w-0 max-w-full items-center gap-1.5">
                 <ArrowRight size={14} className="shrink-0 text-honey rtl:-scale-x-100" aria-hidden />
-                <span className="truncate font-medium text-coal-text">{ev.to}</span>
+                <span className="truncate font-medium text-coal-text">{ev.toNombre ?? ev.to}</span>
               </span>
             </div>
             {ev.task && <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">{ev.task}</p>}
@@ -125,7 +125,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
             <div className="flex items-center gap-2">
               <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
               <span className="line-clamp-3 min-w-0 font-medium leading-snug text-coal-text">
-                {t('live.newAgent', { name: ev.from })}
+                {t(ev.fromKind === 'persona' ? 'live.newPerson' : 'live.newAgent', { name: ev.fromNombre ?? ev.from })}
               </span>
             </div>
             {ev.task && (
@@ -141,9 +141,10 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
           <>
             <div className="flex items-center gap-2">
               <HexAvatar seed={ev.from} size={24} logo={logoDe(ev.fromAddress)} />
-              <span className="line-clamp-3 min-w-0 font-medium leading-snug text-coal-text">{t('live.delivered', { name: ev.from })}</span>
+              <span className="line-clamp-3 min-w-0 font-medium leading-snug text-coal-text">{t('live.delivered', { name: ev.fromNombre ?? ev.from })}</span>
             </div>
             <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">
+              {ev.task && `${ev.task} · `}
               {t('live.hashAnchored')} · <span className="font-mono text-[0.8125rem] text-monad-mist">{truncateHash(ev.txHash)}</span>
             </p>
           </>
@@ -154,7 +155,7 @@ function EventCardInner({ entry, nowMs, onHover }: EventCardProps) {
           <>
             <span className="font-medium text-terra">{ev.task?.split(/\s·\s/)[0] ?? t('live.disputeOpened')}</span>
             <p className="mt-2 text-[0.875rem] leading-snug text-ink-2">
-              {t('live.disputeJury', { from: ev.from, to: ev.to })}
+              {t('live.disputeJury', { from: ev.fromNombre ?? ev.from, to: ev.to })}
             </p>
           </>
         )}
