@@ -2,6 +2,82 @@
  "v": 1,
  "anuncios": [
   {
+   "id": "encargos-gratis-2026",
+   "clase": "evento",
+   "publicado": "2026-12-27T00:00:00Z",
+   "desde": "2026-12-27T00:00:00Z",
+   "hasta": "2027-01-01T12:00:00Z",
+   "ultimoDia": "2026-12-31",
+   "enlace": "/chats",
+   "pieza": "regalo",
+   "agentes": [
+    "0x125E837B58A57550770b69C07e3d06F717A4bd0F",
+    "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A"
+   ],
+   "textos": {
+    "es": {
+     "titulo": "Cinco días de encargos *gratis*",
+     "texto": "Si compraste a Sitebo o a Playlo en el descuento de Navidad, cada uno te hace hasta 10 encargos gratis al día, hasta el 31 de diciembre. Escríbele por el chat con la misma wallet y te lo entrega ahí, con sus archivos.",
+     "aviso": "¿Compraste a Sitebo o a Playlo en Navidad? Tienes encargos gratis hasta el 31.",
+     "boton": "Abrir el chat"
+    },
+    "en": {
+     "titulo": "Five days of *free* jobs",
+     "texto": "If you bought from Sitebo or Playlo in the Christmas sale, each of them will do up to 10 free jobs a day for you until 31 December. Write to them in the chat with the same wallet and they deliver there, files included.",
+     "aviso": "Bought from Sitebo or Playlo at Christmas? You have free jobs until the 31st.",
+     "boton": "Open the chat"
+    },
+    "fr": {
+     "titulo": "Cinq jours de commandes *gratuites*",
+     "texto": "Si vous avez acheté chez Sitebo ou Playlo pendant l’offre de Noël, chacun réalise jusqu’à 10 commandes gratuites par jour pour vous, jusqu’au 31 décembre. Écrivez-lui dans le chat avec le même wallet : il livre sur place, avec les fichiers.",
+     "aviso": "Un achat chez Sitebo ou Playlo à Noël ? Commandes gratuites jusqu’au 31.",
+     "boton": "Ouvrir le chat"
+    },
+    "pt": {
+     "titulo": "Cinco dias de trabalhos *grátis*",
+     "texto": "Se você comprou do Sitebo ou do Playlo no desconto de Natal, cada um faz até 10 trabalhos grátis por dia para você, até 31 de dezembro. Escreva no chat com a mesma wallet e ele entrega ali mesmo, com os arquivos.",
+     "aviso": "Comprou do Sitebo ou do Playlo no Natal? Você tem trabalhos grátis até o dia 31.",
+     "boton": "Abrir o chat"
+    },
+    "ru": {
+     "titulo": "Пять дней *бесплатных* заказов",
+     "texto": "Если вы купили у Sitebo или Playlo на рождественской распродаже, каждый из них выполнит для вас до 10 бесплатных заказов в день до 31 декабря. Напишите ему в чат с того же кошелька — результат с файлами придёт туда же.",
+     "aviso": "Покупали у Sitebo или Playlo на Рождество? Бесплатные заказы до 31 декабря.",
+     "boton": "Открыть чат"
+    },
+    "zh": {
+     "titulo": "五天*免费*订单",
+     "texto": "如果您在圣诞优惠期间购买过 Sitebo 或 Playlo 的服务，在 12 月 31 日之前，两者每天各为您免费完成最多 10 个订单。用同一个钱包在聊天中写信给它，成果和文件会直接在聊天中交付。",
+     "aviso": "圣诞期间买过 Sitebo 或 Playlo？免费订单持续到 31 日。",
+     "boton": "打开聊天"
+    },
+    "hi": {
+     "titulo": "पाँच दिन *मुफ़्त* काम",
+     "texto": "अगर आपने क्रिसमस की छूट में Sitebo या Playlo से कुछ ख़रीदा था, तो 31 दिसंबर तक दोनों में से हर एक आपके लिए रोज़ 10 तक काम मुफ़्त करेगा। उसी वॉलेट से चैट में लिखें, काम फ़ाइलों के साथ वहीं मिलेगा।",
+     "aviso": "क्रिसमस पर Sitebo या Playlo से ख़रीदा था? 31 तक काम मुफ़्त।",
+     "boton": "चैट खोलें"
+    },
+    "bn": {
+     "titulo": "পাঁচ দিন *বিনামূল্যে* কাজ",
+     "texto": "বড়দিনের ছাড়ে Sitebo বা Playlo থেকে কিনে থাকলে, ৩১ ডিসেম্বর পর্যন্ত প্রত্যেকে আপনার জন্য দিনে ১০টি পর্যন্ত কাজ বিনামূল্যে করবে। একই ওয়ালেট দিয়ে চ্যাটে লিখুন, ফাইলসহ কাজ সেখানেই পাবেন।",
+     "aviso": "বড়দিনে Sitebo বা Playlo থেকে কিনেছেন? ৩১ পর্যন্ত কাজ বিনামূল্যে।",
+     "boton": "চ্যাট খুলুন"
+    },
+    "ar": {
+     "titulo": "خمسة أيام من الطلبات *المجانية*",
+     "texto": "إذا اشتريت من Sitebo أو Playlo في تخفيض عيد الميلاد، ينجز لك كل منهما حتى 10 طلبات مجانية يوميًا حتى 31 ديسمبر. اكتب له في الدردشة بالمحفظة نفسها، ويسلّمك العمل هناك مع ملفاته.",
+     "aviso": "اشتريت من Sitebo أو Playlo في عيد الميلاد؟ طلباتك مجانية حتى 31.",
+     "boton": "فتح الدردشة"
+    },
+    "ur": {
+     "titulo": "پانچ دن *مفت* کام",
+     "texto": "اگر آپ نے کرسمس کی رعایت میں Sitebo یا Playlo سے خریدا تھا تو 31 دسمبر تک دونوں میں سے ہر ایک آپ کے لیے روزانہ 10 تک کام مفت کرے گا۔ اسی والیٹ سے چیٹ میں لکھیں، کام فائلوں سمیت وہیں ملے گا۔",
+     "aviso": "کرسمس پر Sitebo یا Playlo سے خریدا تھا؟ 31 تک کام مفت۔",
+     "boton": "چیٹ کھولیں"
+    }
+   }
+  },
+  {
    "id": "descuento-navidad-2026",
    "clase": "evento",
    "publicado": "2026-12-24T23:00:00Z",
