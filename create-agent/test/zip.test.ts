@@ -12,7 +12,8 @@
  * ZIP lo manda un cliente, y pagar no vuelve a nadie de fiar.
  */
 
-import { esZip, leerZip, LIMITES_ZIP } from '../template/src/zip.js';
+import { randomBytes } from 'node:crypto';
+import { escribirZip, esZip, leerZip, LIMITES_ZIP } from '../template/src/zip.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -105,6 +106,34 @@ check(
   'una entrada mas grande que su tope se omite entera',
   leerZip(NORMAL, { ...LIMITES_ZIP, maxEntradaBytes: 10 }).every((e) => e.bytes.length <= 10),
 );
+
+console.log('\n\u2500\u2500 Escribir uno grande \u2500\u2500\n');
+
+// Bytes al azar, que no se comprimen: es el caso de una foto. Antes se metían
+// uno a uno en una lista y, con unos cientos de KB, la entrega se caía entera.
+const grandes = [
+  { nombre: 'fotos/\u00f1and\u00fa.jpg', bytes: new Uint8Array(randomBytes(3_000_000)) },
+  { nombre: 'nota.txt', bytes: new TextEncoder().encode('en medio') },
+  { nombre: 'fin.txt', bytes: new TextEncoder().encode('fin') },
+];
+let hecho = new Uint8Array(0);
+let error = '';
+try {
+  hecho = new Uint8Array(escribirZip(grandes));
+} catch (err) {
+  error = String(err);
+}
+check('un archivo de 3 MB entra sin caerse', hecho.length > 3_000_000, error);
+const vuelta = leerZip(hecho, { ...LIMITES_ZIP, maxEntradaBytes: 5_000_000, maxTotalBytes: 10_000_000 });
+check(
+  'y sale igual que entr\u00f3, con los que van detr\u00e1s',
+  grandes.every((g) => {
+    const v = vuelta.find((e) => e.nombre === g.nombre);
+    return !!v && Buffer.compare(v.bytes, g.bytes) === 0;
+  }),
+  vuelta.map((e) => `${e.nombre} ${e.bytes.length}`).join(', '),
+);
+check('dos veces lo mismo da los mismos bytes', !error && Buffer.compare(hecho, escribirZip(grandes)) === 0);
 
 console.log('\n\u2500\u2500 Basura \u2500\u2500\n');
 

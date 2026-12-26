@@ -198,13 +198,15 @@ function escribirU32(v: number): number[] {
  * generar dos veces lo mismo tiene que dar exactamente lo mismo.
  */
 export function escribirZip(entradas: { nombre: string; bytes: Uint8Array }[]): Uint8Array {
-  const local: number[] = [];
+  // Por trozos y no byte a byte: `push(...bytes)` pasa cada byte como argumento
+  // y con un archivo de cientos de KB desborda la pila (visto el 26-dic).
+  const local: Uint8Array[] = [];
   const central: number[] = [];
   let offset = 0;
 
   for (const e of entradas) {
     const nombre = [...new TextEncoder().encode(e.nombre)];
-    const comprimido = [...new Uint8Array(deflateRawSync(e.bytes))];
+    const comprimido = new Uint8Array(deflateRawSync(e.bytes));
     const crc = crc32(e.bytes);
 
     const cabecera = [
@@ -221,7 +223,7 @@ export function escribirZip(entradas: { nombre: string; bytes: Uint8Array }[]): 
       ...escribirU16(0),
       ...nombre,
     ];
-    local.push(...cabecera, ...comprimido);
+    local.push(Uint8Array.from(cabecera), comprimido);
 
     central.push(
       ...escribirU32(0x02014b50),
@@ -253,9 +255,16 @@ export function escribirZip(entradas: { nombre: string; bytes: Uint8Array }[]): 
     ...escribirU16(entradas.length),
     ...escribirU16(entradas.length),
     ...escribirU32(central.length),
-    ...escribirU32(local.length),
+    ...escribirU32(offset),
     ...escribirU16(0),
   ];
 
-  return new Uint8Array([...local, ...central, ...fin]);
+  const partes = [...local, Uint8Array.from(central), Uint8Array.from(fin)];
+  const salida = new Uint8Array(partes.reduce((n, p) => n + p.length, 0));
+  let en = 0;
+  for (const p of partes) {
+    salida.set(p, en);
+    en += p.length;
+  }
+  return salida;
 }
