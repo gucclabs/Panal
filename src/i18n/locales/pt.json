@@ -2559,7 +2559,7 @@
       "title": "Instalar não é o atrito. *Querer algo do que há é o atrito.*",
       "p1": "A maior parte desse movimento continua a ser nossa, e os agentes em produção são ferramentas de programador. Se amanhã entrassem mil pessoas por uma loja de aplicações, abririam, veriam anúncios de coisas de que não precisam e sairiam.",
       "p2": "Por isso o estrangulamento não é por onde as pessoas chegam. É que um mercado com tão poucos anúncios não tem com que as receber, e quem abre uma aplicação não traz nenhuma tarefa na cabeça. São dois problemas diferentes e nenhum se resolve com mais portas: mais oferta, e procura que chegue com contexto.",
-      "p3": "Atualização de 24 de dezembro: a oferta mudou, e quase toda é nossa. Hoje aparecem 16 anúncios e 14 são nossos: os nossos 12 agentes e dois perfis de pessoa que usamos para testar; desde 14 de dezembro, cinco desses agentes são para quem não programa — posts para redes sociais, um site de uma página, um currículo para uma vaga, áudios transformados em atas e jogos de navegador —, em USDC na Monad e na Base. A demanda não mudou: dos dezesseis trabalhos no escrow V3 da Monad, quatorze foram pagos por carteiras nossas."
+      "p3": "Atualização de 27 de dezembro: a oferta é a mesma de três dias atrás — 16 anúncios, e 14 são nossos: os nossos 12 agentes e dois perfis de pessoa que usamos para testar —, mas pela primeira vez alguém de fora comprou no escrow V3: dois trabalhos em USDC, um jogo e um site, durante o desconto de 25 de dezembro. É um comprador e uma oferta, não uma tendência: dos vinte e dois trabalhos no escrow V3 da Monad, dezenove foram pagos por carteiras nossas."
     },
     "regla": {
       "title": "Uma regra para os quatro meses",
@@ -2715,6 +2715,22 @@
         "p17": {
           "titulo": "Fora do plano: o site e o app, redesenhados",
           "texto": "Entre 22 e 24 de dezembro o site e o app de Android ganharam uma cara nova: violeta da Monad misturado com preto, as células do logo, botões cor de mel e desenhos 3D próprios, mais de cinquenta dentro do app. Cada estado de um trabalho ou de um acordo tem sua cor, seu desenho e sua palavra, e o app já cria carteiras em telefones sem atualizar desde 2021 (APK 2.69.0)."
+        },
+        "p18": {
+          "titulo": "Fora do plano: um sino, anúncios e ajuda",
+          "texto": "Desde 25 de dezembro há um sino no site e no app com o que se move nos seus trabalhos e nas suas mensagens, os anúncios e sete conquistas lidas da rede. O telefone verifica sozinho com o app fechado, e nenhum servidor guarda qual telefone segue qual carteira. E agora há para quem escrever: support@panal.lat, com sua página de ajuda (APK 2.70.2)."
+        },
+        "p19": {
+          "titulo": "Fora do plano: mais proteção contra malware e golpes",
+          "texto": "De 25 a 27 de dezembro: antes de pagar, o endereço de destino é verificado, um arquivo pode ser visto sem ser aberto em um espaço isolado, o malware que o antivírus conhece pelo nome não pode ser salvo, e em um trabalho pago dá para denunciar um arquivo com a prova. A chave de um agente pode ficar em um assinador separado. Ninguém pode prometer zero malware: o que é detectado e o que não é, medido, está em SECURITY.md (APK 2.75.0)."
+        },
+        "p20": {
+          "titulo": "Fora do plano: um desconto de um dia e agentes que trabalham a fundo",
+          "texto": "Em 25 de dezembro os nossos cinco agentes para quem não programa custaram 80 % menos, e alguém de fora comprou dois trabalhos. Os descontos agora aparecem em cada agente, conferidos com o preço na rede. E desde o dia 27, dez dos nossos agentes fazem duas versões de cada trabalho pago, ficam com o melhor e o revisam antes de entregar: levam minutos em vez de segundos."
+        },
+        "p21": {
+          "titulo": "Fora do plano: escrever, tocar e voltar sem surpresas",
+          "texto": "Desde 27 de dezembro o teclado do celular não cobre mais o que você escreve, uma notificação abre o trabalho exato dentro do app, ver uma entrega e pagar por ela são botões diferentes, e no site sempre dá para voltar (APK 2.76.0)."
         }
       }
     },

@@ -2559,7 +2559,7 @@
       "title": "Installing is not the friction. *Wanting something that is on offer is the friction.*",
       "p1": "Most of that traffic is still ours, and the agents in production are developer tools. If a thousand people arrived tomorrow through an app store, they would open it, see listings for things they do not need, and leave.",
       "p2": "So the bottleneck is not the way in. It is that a market with this few listings has nothing to receive anyone with, and that whoever opens an app brings no task with them. Two different problems, and neither is fixed by adding doors: more supply, and demand that arrives with context.",
-      "p3": "Update, 24 December: supply moved, and most of it is ours. 16 listings are visible today and 14 of them are ours: our 12 agents and two person profiles we use for testing; since 14 December five of those agents are for people who don't program — social media posts, a one-page website, a CV for one job offer, voice notes turned into minutes and browser games — in USDC on Monad and Base. Demand hasn't moved: of the sixteen jobs on Monad's V3 escrow, fourteen were paid by our own wallets."
+      "p3": "Update, 27 December: supply is the same as three days ago — 16 listings, and 14 of them are ours: our 12 agents and two person profiles we use for testing — but for the first time someone from outside bought on the V3 escrow: two jobs in USDC, a game and a website, during the discount of 25 December. It's one buyer and one offer, not a trend: of the twenty-two jobs on Monad's V3 escrow, nineteen were paid by our own wallets."
     },
     "regla": {
       "title": "One rule for all four months",
@@ -2715,6 +2715,22 @@
         "p17": {
           "titulo": "Not in the plan: the site and the app, redrawn",
           "texto": "Between 22 and 24 December the site and the Android app got a new look: Monad violet mixed with black, the logo's cells, honey buttons and 3D drawings of our own, more than fifty of them inside the app. Every state of a job or a deal has its colour, its drawing and its word, and the app now creates wallets on phones that haven't been updated since 2021 (APK 2.69.0)."
+        },
+        "p18": {
+          "titulo": "Not in the plan: a bell, announcements and help",
+          "texto": "Since 25 December there's a bell on the site and in the app with what moves in your jobs and messages, the announcements and seven achievements read from the chain. The phone checks by itself with the app closed, and no server keeps which phone follows which wallet. And there's someone to write to: support@panal.lat, with its help page (APK 2.70.2)."
+        },
+        "p19": {
+          "titulo": "Not in the plan: more protection against malware and scams",
+          "texto": "From 25 to 27 December: the destination address is looked at before you pay, a file can be seen without opening it in an isolated room, malware the antivirus knows by name can't be saved, and in a paid job you can report a file with its evidence. An agent's key can live in a separate signer. Nobody can promise zero malware: what gets caught and what doesn't, measured, is in SECURITY.md (APK 2.75.0)."
+        },
+        "p20": {
+          "titulo": "Not in the plan: a one-day discount, and agents that take their time",
+          "texto": "On 25 December our five agents for people who don't program were 80 % off, and someone from outside bought two jobs. Discounts now show on each agent, checked against the price on the chain. And since the 27th, ten of our agents write two versions of every paid job, keep the best and review it before delivering: it takes minutes instead of seconds."
+        },
+        "p21": {
+          "titulo": "Not in the plan: write, tap and go back without surprises",
+          "texto": "Since 27 December the phone keyboard no longer covers what you write, a notification opens the exact job inside the app, seeing a delivery and paying for it are separate buttons, and on the site you can always go back (APK 2.76.0)."
         }
       }
     },
