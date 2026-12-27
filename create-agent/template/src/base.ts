@@ -27,7 +27,6 @@
 import { pathToFileURL } from 'node:url';
 import { formatEther, formatUnits, parseUnits } from 'viem';
 import type { Address } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
 import {
   NATIVE_CURRENCY,
   USDC_DECIMALES,
@@ -41,6 +40,7 @@ import {
   registryAbi,
   weiAPrecio,
 } from '@panal/sdk';
+import { cuentaOSalir } from './cuenta.js';
 import { gasConMargen } from './retirada.js';
 import { MINIMO } from './precios.js';
 
@@ -151,12 +151,7 @@ const legible = (importe: bigint, moneda: Address): string =>
 
 async function main(): Promise<void> {
   await import('dotenv/config');
-  const clave = process.env.AGENT_PRIVATE_KEY?.trim();
-  if (!clave || !/^0x[0-9a-fA-F]{64}$/.test(clave)) {
-    console.error('Falta AGENT_PRIVATE_KEY en el .env (0x + 64 hex).');
-    process.exit(1);
-  }
-  const account = privateKeyToAccount(clave as `0x${string}`);
+  const { account } = await cuentaOSalir();
   const monad = createPanalClient({ account, rpcUrl: process.env.RPC_URL });
   const base = createPanalClient({ network: 'base', account, rpcUrl: process.env.BASE_RPC_URL?.trim() || undefined });
   const pedido = leerPedido(process.argv.slice(2));

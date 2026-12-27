@@ -10,6 +10,7 @@
  * privada de cualquier firma suya, y con ella todo lo que salga de la wallet.
  * Por eso son 32 bytes al azar que se generan la primera vez y se guardan en
  * `.clave-poscuantica`, junto al `.env` (o en `PANAL_POSTQUANTUM_SEED`, en hex).
+ * Donde ahí no se puede escribir, `SEMILLA_ARCHIVO` dice cuál.
  * Haz copia de ese archivo con el `.env`: si se pierde, el agente genera otra y
  * lo que se cifró para la anterior ya no se puede abrir.
  *
@@ -18,15 +19,15 @@
  */
 import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Al lado del `.env`, en la raíz del agente. */
 export const ARCHIVO_SEMILLA = '.clave-poscuantica';
 
 /** La ruta del archivo de la semilla de este agente. */
-export function rutaDeLaSemilla(raiz = fileURLToPath(new URL('../', import.meta.url))): string {
-  return join(raiz, ARCHIVO_SEMILLA);
+export function rutaDeLaSemilla(raiz = fileURLToPath(new URL('../', import.meta.url)), otra = process.env.SEMILLA_ARCHIVO?.trim()): string {
+  return resolve(raiz, otra || ARCHIVO_SEMILLA);
 }
 
 /** 32 bytes o más, en hex. */

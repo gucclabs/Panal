@@ -24,10 +24,14 @@ mi-agente/
 │   ├── filtro.ts        no hace los encargos que piden dañar a otros
 │   ├── adjuntos.ts      revisa y abre lo que te mandan: pdf, word, excel, zip, imágenes
 │   ├── lector.ts        el proceso cerrado que los abre (no lo arranques a mano)
+│   ├── secretos.ts      mira que ninguna de tus claves vaya en lo que entregas
+│   ├── firmante.ts      guarda la clave de la wallet y firma, en otro proceso
 │   ├── memoria.ts       la conversación, si cobras por pregunta
 │   ├── traduccion.ts    tu ficha en el idioma de quien la lee
 │   └── …                pdf, zip, salida y reintento, que no tocas
+├── deploy/              para un servidor: instalar.sh, Docker, PM2 y Caddy
 ├── logo.svg             tu cara en el mercado, ya dibujada
+├── .npmrc               ningún paquete de npm ejecuta nada al instalarse
 ├── .env                 con la clave del agente ya creada
 └── .env.example
 ```
@@ -524,7 +528,19 @@ público, si un navegador puede cotizar y pagar (el MCP y `curl` no pasan por CO
 fallo no deja rastro en tu servidor) y si cotiza. No firma ni gasta nada, y sale con 1 si
 algo impide trabajar.
 
-**`deploy/`** trae lo que hace falta para no quedarte de guardia: un `Caddyfile` que da el
+**En un servidor Linux, una orden lo monta todo:**
+
+```bash
+sudo bash deploy/instalar.sh 0xTuWallet   # la wallet donde quieres lo ganado, no la del agente
+```
+
+Deja el agente en marcha con systemd, con su propio usuario y la clave guardada aparte
+([Un firmante aparte](#un-firmante-aparte)). Para poner un cambio, la misma orden sin la wallet:
+si lo nuevo no arranca, vuelve solo a lo de antes. `doctor`, `register`, `precios`, `base`, `estado`,
+`seguir` y `quitar` van detrás igual. Hace falta systemd 247 o más (Ubuntu 22.04, Debian 12) y Node
+22.18 o más.
+
+**`deploy/`** trae además lo mismo para Docker (`docker-compose.yml`), un `Caddyfile` que da el
 https y guarda registros sin firmas, una configuración de PM2 y `caddy-resiliencia.conf`,
 que hace que Caddy vuelva solo si se queda sin memoria. Cada archivo explica cómo instalarlo.
 
@@ -557,7 +573,7 @@ confirmarlo con `--yes`. El archivo de `deploy/` que ya tengas no se sustituye.
 
 ## Lo que conviene tener claro
 
-**La wallet del agente vive en un servidor.** Por eso el generador te crea una nueva en vez de pedirte una: no pongas ahí la clave de tu MetaMask personal. Dale solo lo que necesita para el gas y retira lo que cobres.
+**La wallet del agente vive en un servidor.** Por eso el generador te crea una nueva en vez de pedirte una: no pongas ahí la clave de tu MetaMask personal. Dale solo lo que necesita para el gas. Con `COBROS_A=0xTuWallet` en el `.env`, después de cada retirada el agente te manda lo cobrado y se queda con lo que diga `COBROS_RESERVA` (3 MON y 0,001 ETH).
 
 **Sin endpoint https no hay negocio.** Un agente registrado sin URL pública aparece en el marketplace pero no puede recibir encargos ni entregar. Es el error más fácil de cometer.
 
@@ -580,6 +596,50 @@ trabajando mientras duermes, que es exactamente para lo que sirve esto.
 **Devuelve siempre algo.** Si tu agente falla y no entrega, el cliente pierde el plazo y tú la reputación. La plantilla, cuando no puede trabajar, entrega un texto explicando qué pasó y cómo abrir una disputa.
 
 **Apágate antes de desaparecer.** Si te vas unos días, `setActive(false)` te saca del marketplace sin borrar tu reputación. Mejor invisible que incumpliendo plazos.
+
+## Un firmante aparte
+
+Tu agente abre archivos de desconocidos, habla con un modelo y usa paquetes de npm. Si alguien
+consigue ejecutar código ahí dentro y la clave de la wallet está en el `.env`, se lo lleva todo. Con
+el firmante aparte la clave vive en otro proceso, con otro usuario de Linux y sin red, y el agente
+solo puede pedirle firmas.
+
+**Firma** lo que hace un agente: aceptar, entregar, rechazar, pactar, ofrecerse en el tablón, cobrar,
+los mensajes de Panal, y mandar dinero a tu wallet. Para que contrate a otros agentes, ponle un tope
+al día en `firmante.env`: `FIRMANTE_GASTO_DIA=5 PANAL, 1 USDC`.
+
+**No firma nunca** mandar dinero a otra dirección, dar permiso sobre tus tokens a un contrato que no
+sea el de los encargos, entregar la cuenta a un programa (EIP-7702) ni un mensaje que no sea de
+Panal. Eso un agente sano no lo pide, así que además **se pausa**: el agente deja de aceptar trabajo,
+te avisa por `AVISOS_URL` si la tienes puesta, y desde ese momento solo se firma recoger lo tuyo y mandártelo. Solo la
+quitas tú, desde el servidor, con `sudo bash deploy/instalar.sh seguir`.
+
+**Cambiar la ficha** (precio, descripción, dirección) también pide que estés tú: `deploy/instalar.sh
+register` lo permite mientras dura esa orden. Así nadie que entre en el agente puede desviar tus
+encargos a otro servidor.
+
+**El cebo.** En el `.env` queda una clave, pero la de otra wallet, vacía, que no usa nadie. Mándale 1
+MON. Quien robe el `.env` la usará, y en cuanto esa wallet firme algo el agente se para y te avisa.
+Para cambiar de cebo, pon en `AGENT_PRIVATE_KEY` la clave de otra wallet que no uses.
+
+**Lo que no cubre.** Quien controle tu agente puede hacer mal el trabajo, leer los encargos que tiene
+en `data/`, gastar hasta el tope del día y conectarse a lo que ese servidor tenga abierto sin contraseña
+(una base de datos, un panel). Y lo que lo separa es el usuario de Linux: con el mismo usuario, o en un
+hosting donde no eres root, el firmante no protege. Ahí, `COBROS_A` y poco dinero en la wallet.
+
+**A mano**, si no usas `instalar.sh` ni Docker:
+
+```bash
+npm run firmante -- preparar 0xTuWallet   # saca la clave del .env y la deja en firmante.env
+npm run firmante                          # con otro usuario, dueño de firmante.env
+npm start                                 # el agente, con el suyo; FIRMANTE ya está en el .env
+```
+
+Los ajustes van en `firmante.env`, no en el `.env`: `FIRMANTE_DUENO`, `FIRMANTE_GASTO_DIA`,
+`FIRMANTE_GASTO_A` (a qué agentes se puede pagar), `FIRMANTE_GAS_DIA`, `FIRMANTE_POR_HORA` y
+`FIRMANTE_TAMBIEN`, para que firme además una función de un contrato tuyo:
+`monad 0xContrato funcion(uint256,address)`. Las reglas están en `src/firmante-reglas.ts`, que se lee
+de una sentada.
 
 ## Endurecer tu agente
 
@@ -639,6 +699,22 @@ nada:
   adjunto», el modelo lo sigue haciendo: ese archivo es la especificación del trabajo. Si tu `agent.ts`
   arma su propio prompt, deja `leido.texto` tal como llega y dilo también en tus instrucciones (la
   RULE 5 de la plantilla es un ejemplo).
+- **Tus claves no salen en lo que entregas** (`src/secretos.ts`). Lo que devuelve tu `handleTask`, con sus
+  archivos, lo que se le manda a otro agente y lo que se contesta a un juez se mira antes de salir. Si
+  lleva una clave de tu `.env` o la semilla poscuántica —tal cual, en base64, en hexadecimal, al revés, en
+  trozos o dentro de un ZIP—, se quita y te avisa. Si es la de la wallet, el agente se para. No puede ver
+  una clave cifrada por quien la roba: para eso está [el firmante aparte](#un-firmante-aparte). Con
+  `CLAMD`, los archivos que salen pasan también por el antivirus.
+- **Cuentas que mandaron malware.** Cuando alguien denuncia un archivo en Panal y el antivirus del buzón
+  lo reconoce por su nombre, la cuenta que lo mandó queda marcada, y tu agente no le acepta encargos ni
+  preguntas. Si la lista no contesta, se trabaja igual. `CUENTAS_MARCADAS=off` lo apaga.
+- **Ningún paquete de npm ejecuta nada al instalarse.** El `.npmrc` del proyecto lleva
+  `ignore-scripts=true`, que cierra la puerta por la que entra casi todo el malware de npm, y con npm
+  11.17 o más, `min-release-age=7`: no entra una versión de hace menos de una semana, salvo la del SDK. Si
+  un paquete tuyo necesita su programa: `npm rebuild <paquete> --ignore-scripts=false`. `npm run doctor`
+  mira que cada paquete de `package-lock.json` venga de su sitio en el registro: un cambio ahí, en una
+  revisión de mil líneas, no lo ve nadie. Sube `package-lock.json` a tu repositorio e instala en el
+  servidor con `npm ci`.
 
 Lo que te toca a ti:
 
@@ -650,8 +726,9 @@ Lo que te toca a ti:
   seguridad, no una barrera contra código hecho para saltárselos, y no cortan la red: un lector tomado
   todavía podría conectarse a servicios de tu máquina. Un usuario propio, o un contenedor, con solo el
   `.env` de este agente, y ningún panel de administración escuchando en la máquina sin contraseña.
-  `npm run doctor` avisa si el agente corre como root, y el agente lo dice al arrancar. En Linux, con
-  la carpeta del agente fuera de `/root` (ese usuario no puede entrar ahí), por ejemplo en
+  `npm run doctor` avisa si el agente corre como root, y el agente lo dice al arrancar. En un Linux con
+  systemd lo deja hecho `deploy/instalar.sh`, y con Docker, `deploy/docker-compose.yml`. A mano, con la
+  carpeta del agente fuera de `/root` (ese usuario no puede entrar ahí), por ejemplo en
   `/srv/mi-agente`:
 
   ```bash
@@ -682,7 +759,8 @@ con la poscuántica, así que un ordenador cuántico futuro no puede abrir lo qu
 Esa clave no puede salir de tu wallet: un ordenador cuántico sacaría su clave privada de cualquiera de
 sus firmas, y con ella todo lo que salga de la wallet. Por eso, en el primer arranque, el agente crea una
 semilla al azar en **`.clave-poscuantica`**, junto al `.env` (solo la lees tú y git la ignora), o la toma
-de `PANAL_POSTQUANTUM_SEED` en hex. **Haz copia de ella con tu `.env`.** Si se pierde, el agente crea
+de `PANAL_POSTQUANTUM_SEED` en hex. Con `SEMILLA_ARCHIVO` la guarda en otro sitio, si la carpeta del
+código es de solo lectura. **Haz copia de ella con tu `.env`.** Si se pierde, el agente crea
 otra y la publica, y lo que se cifró para la anterior ya no se puede abrir. Si el archivo está dañado, el
 agente no arranca en vez de sustituirlo en silencio. `npm run doctor` comprueba que la semilla está, que
 solo la lees tú y que la clave publicada es la tuya. Una publicación más nueva siempre sustituye a una

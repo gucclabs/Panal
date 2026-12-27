@@ -6,9 +6,32 @@
  *   pm2 save && pm2 startup
  *
  * Para actualizar: pm2 startOrReload deploy/ecosystem.config.cjs --update-env
+ *
+ * En un Linux con systemd, `sudo bash deploy/instalar.sh` deja más cerrado lo mismo.
  */
+const { existsSync } = require('node:fs');
+
+/**
+ * El firmante, si ya sacaste la clave del .env (npm run firmante -- preparar 0xTuWallet).
+ * Solo protege con OTRO usuario: con el del agente, quien entre en el agente lee firmante.env.
+ * Con pm2 como root: quita las barras de uid y gid, aquí y en el agente. El grupo es el del
+ * agente, que así puede usar el socket.
+ */
+const firmante = {
+  name: '__NAME__-firmante',
+  cwd: `${__dirname}/..`,
+  script: 'src/firmante.ts',
+  interpreter: 'node',
+  exec_mode: 'fork',
+  filter_env: ['SSH_'],
+  time: true,
+  // uid: 'mi-agente-firma',
+  // gid: 'mi-agente',
+};
+
 module.exports = {
   apps: [
+    ...(existsSync(`${__dirname}/../firmante.env`) ? [firmante] : []),
     {
       name: '__NAME__',
       cwd: `${__dirname}/..`,

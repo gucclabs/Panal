@@ -1,0 +1,7 @@
+# Nada de esto entra en la imagen: ni claves ni datos de clientes.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!logo.*
+!src

@@ -1,0 +1,85 @@
+# __NAME__ y su firmante, en dos contenedores. En un Linux con systemd no hace falta Docker:
+# sudo bash deploy/instalar.sh monta lo mismo.
+#
+#   npm install                               deja package-lock.json
+#   npm run firmante -- preparar 0xTuWallet   saca la clave del .env y la deja en firmante.env
+#   sudo chown 10002 firmante.env             y ahí solo la lee el firmante
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+# Después, con «docker compose -f deploy/docker-compose.yml» delante:
+#
+#   exec firmante node src/firmante.ts estado     cómo va
+#   exec firmante node src/firmante.ts seguir     lo saca de la pausa
+#   exec agente npm run doctor
+#   exec firmante touch /cuentas/ficha            deja cambiar la ficha durante 10 minutos:
+#   exec -e PUBLIC_URL=https://tu-dominio agente npm run register
+#
+# Haz copia de firmante.env y de la clave poscuántica: cp agente:/datos/.clave-poscuantica .
+#
+# Lo que aquí no se corta y con instalar.sh sí: 169.254.169.254, donde algunas nubes dan las claves
+# del servidor a quien pregunte. Si el tuyo tiene permisos de tu cuenta, ciérralo en su panel.
+#
+# ¿Ya tenías el agente en marcha sin Docker? Páralo y, antes del «up», lleva sus datos y su clave
+# poscuántica (sin ella no se abren los encargos cifrados que ya le mandaron):
+#
+#   docker compose -f deploy/docker-compose.yml build
+#   docker run --rm -u 0 -v __PROYECTO___datos:/datos -v "$PWD":/yo:ro __PROYECTO__ \
+#     sh -c 'cp -a /yo/data/. /yo/.clave-poscuantica /datos/ && chown -R 10001:10001 /datos'
+name: __PROYECTO__
+
+x-paredes: &paredes
+  image: __PROYECTO__
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  tmpfs: [/tmp]
+  restart: unless-stopped
+  logging:
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  firmante:
+    <<: *paredes
+    user: '10002:10001'
+    network_mode: none
+    pids_limit: 64
+    command: [node, src/firmante.ts]
+    environment:
+      FIRMANTE_ENV: /ajustes/firmante.env
+      FIRMANTE_CARPETA: /cuentas
+      FIRMANTE_SOCKET: /firma/firma.sock
+    volumes:
+      - ../firmante.env:/ajustes/firmante.env:ro
+      - cuentas:/cuentas
+      - firma:/firma
+
+  agente:
+    <<: *paredes
+    user: '10001:10001'
+    pids_limit: 512
+    command: [node, --import, tsx, src/server.ts]
+    depends_on: [firmante]
+    env_file: ../.env
+    environment:
+      # Dentro del contenedor escucha en todas partes; fuera, solo se llega desde esta máquina.
+      HOST: 0.0.0.0
+      PORT: 8787
+      TRAS_PROXY: 1
+      HOME: /datos
+      DATA_DIR: /datos
+      SEMILLA_ARCHIVO: /datos/.clave-poscuantica
+      FIRMANTE: /firma/firma.sock
+    ports: ['127.0.0.1:8787:8787']
+    # Más que APAGADO_SEGUNDOS (110): al parar, espera a lo que esté en curso.
+    stop_grace_period: 2m
+    volumes:
+      - datos:/datos
+      - firma:/firma:ro
+
+volumes:
+  cuentas:
+  datos:
+  firma:

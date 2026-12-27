@@ -24,8 +24,8 @@
 import { pathToFileURL } from 'node:url';
 import { formatUnits, parseUnits } from 'viem';
 import type { Address } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
 import { NATIVE_CURRENCY, USDC_DECIMALES, createPanalClient, esperarRecibo, leerNivelesDeMetadata, panalPricesAbi } from '@panal/sdk';
+import { cuentaOSalir } from './cuenta.js';
 import { TOPE_GAS, gasConMargen } from './retirada.js';
 
 export type Simbolo = 'MON' | '$PANAL' | 'USDC' | 'ETH';
@@ -106,12 +106,7 @@ export function leerPrecios(
 
 async function main(): Promise<void> {
   await import('dotenv/config');
-  const clave = process.env.AGENT_PRIVATE_KEY?.trim();
-  if (!clave || !/^0x[0-9a-fA-F]{64}$/.test(clave)) {
-    console.error('Falta AGENT_PRIVATE_KEY en el .env (0x + 64 hex).');
-    process.exit(1);
-  }
-  const account = privateKeyToAccount(clave as `0x${string}`);
+  const { account } = await cuentaOSalir();
   const { enBase, resto: args } = leerCadena(process.argv.slice(2));
   const panal = enBase
     ? createPanalClient({ network: 'base', account, rpcUrl: process.env.BASE_RPC_URL?.trim() || undefined })

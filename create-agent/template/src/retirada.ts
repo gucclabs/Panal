@@ -161,6 +161,12 @@ export interface DepsRetirada {
   log?: (m: string) => void;
 }
 
+/** Las rondas de una cadena: retirar (salvo con `RETIRADA=off`) y, detrás, mandárselo al dueño (`cobros.ts`). */
+export interface DepsRondas extends Omit<DepsRetirada, 'opciones'> {
+  opciones: OpcionesRetirada | null;
+  despues?: () => Promise<unknown>;
+}
+
 /**
  * Una ronda: mira lo que se debe en cada moneda y retira lo que compense.
  *
@@ -368,27 +374,33 @@ export async function liberarRevisadas(deps: DepsLiberar): Promise<boolean> {
  * Arranca las rondas. La primera, a los dos minutos: el agente acaba de
  * arrancar y lo primero es atender encargos, no mover dinero.
  */
-export function arrancarRetirada(deps: DepsRetirada): void {
-  const { opciones } = deps;
-  console.log(
-    deps.panal.enBase
-      ? `Retirada automática en Base: cada ${opciones.minutos} min · ETH cuando el gas no pase del ${opciones.maxGasPct} % · ` +
-          `USDC desde ${formatUnits(opciones.usdcDesde, USDC_DECIMALES)} (RETIRADA=off la apaga).`
-      : `Retirada automática: cada ${opciones.minutos} min · MON cuando el gas no pase del ${opciones.maxGasPct} % · ` +
-          `$PANAL desde ${formatEther(opciones.panalDesde)}` +
-          (deps.panal.v2_5 ? ` · USDC desde ${formatUnits(opciones.usdcDesde, USDC_DECIMALES)}` : '') +
-          ' (RETIRADA=off la apaga).',
-  );
+export function arrancarRetirada(deps: DepsRondas): void {
+  const { opciones, despues } = deps;
+  if (opciones) {
+    console.log(
+      deps.panal.enBase
+        ? `Retirada automática en Base: cada ${opciones.minutos} min · ETH cuando el gas no pase del ${opciones.maxGasPct} % · ` +
+            `USDC desde ${formatUnits(opciones.usdcDesde, USDC_DECIMALES)} (RETIRADA=off la apaga).`
+        : `Retirada automática: cada ${opciones.minutos} min · MON cuando el gas no pase del ${opciones.maxGasPct} % · ` +
+            `$PANAL desde ${formatEther(opciones.panalDesde)}` +
+            (deps.panal.v2_5 ? ` · USDC desde ${formatUnits(opciones.usdcDesde, USDC_DECIMALES)}` : '') +
+            ' (RETIRADA=off la apaga).',
+    );
+  }
   let enMarcha = false;
   const ronda = async (): Promise<void> => {
     if (enMarcha) return;
     enMarcha = true;
     try {
-      await repasarRetirada(deps);
+      const hecho = opciones ? await repasarRetirada({ ...deps, opciones }) : [];
+      if (!despues) return;
+      // Otra transacción de esta wallet justo antes revierte en Monad.
+      if (hecho.length) await (deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))))(20_000);
+      await despues();
     } finally {
       enMarcha = false;
     }
   };
   setTimeout(() => void ronda(), 2 * 60_000);
-  setInterval(() => void ronda(), opciones.minutos * 60_000);
+  setInterval(() => void ronda(), (opciones ?? RETIRADA_POR_DEFECTO).minutos * 60_000);
 }

@@ -9,8 +9,8 @@
  */
 
 import { statSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   ESFUERZOS_DE_RAZONAMIENTO,
   NATIVE_CURRENCY,
@@ -21,14 +21,16 @@ import {
   type PanalClient,
 } from '@panal/sdk';
 import { formatEther } from 'viem';
-import type { Address } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import type { Address, LocalAccount } from 'viem';
+import { cuentaDelAgente, type CuentaDelAgente } from './cuenta.js';
+import { opcionesDeCobros } from './cobros.js';
 import { probarLector, sondearLector } from './adjuntos.js';
 import { plazoX402Ms, proxiesDelante } from './operacion.js';
 import { ARCHIVO_SEMILLA, envAbierto, revisarSemilla } from './semilla.js';
 import { configRegalo } from './regalo.js';
 import { configAdjuntosGrandes } from './adjuntos-grandes.js';
 import { antivirusDeClamd, comprobarClamd, problemaConClamd } from './antivirus.js';
+import { paquetesDe } from './paquetes.js';
 
 export type Estado = 'ok' | 'aviso' | 'fallo';
 export interface Fila {
@@ -42,10 +44,10 @@ const MON_MINIMO = 0.1;
 const ORIGEN_DEL_PANEL = 'https://panal.lat';
 
 /** Un valor del `.env` para pintarlo: sin caracteres de control ni de dirección, y corto. */
-function visible(valor: string): string {
+function visible(valor: string, max = 40): string {
   // eslint-disable-next-line no-control-regex
   const limpio = valor.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '?');
-  return limpio.length > 40 ? `${limpio.slice(0, 40)}…` : limpio;
+  return limpio.length > max ? `${limpio.slice(0, max)}…` : limpio;
 }
 
 /**
@@ -88,7 +90,7 @@ export function revisarUsuario(dataDir: string, uidPropio: number | null = proce
   }
   const que = 'Usuario';
   return uid === 0
-    ? { estado: 'aviso', que, detalle: 'el agente corre como root: si alguien lograra ejecutar código en él, leería toda la máquina. Dale un usuario propio (README, «Ni como root»)' }
+    ? { estado: 'aviso', que, detalle: 'el agente corre como root: si alguien lograra ejecutar código en él, leería toda la máquina. Dale un usuario propio: deploy/instalar.sh lo monta en un servidor Linux' }
     : { estado: 'ok', que, detalle: 'el agente no corre como root' };
 }
 
@@ -97,12 +99,14 @@ export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
   const filas: Fila[] = [revisarTls()];
   const usuario = revisarUsuario(resolve(env.DATA_DIR?.trim() || './data'));
   if (usuario) filas.push(usuario);
-  const clave = env.AGENT_PRIVATE_KEY?.trim();
-  filas.push(
-    clave && /^0x[0-9a-fA-F]{64}$/.test(clave)
-      ? { estado: 'ok', que: 'Clave de la wallet' }
-      : { estado: 'fallo', que: 'Clave de la wallet', detalle: 'AGENT_PRIVATE_KEY falta o no es 0x + 64 hex' },
-  );
+  // Con un firmante aparte, la clave no está aquí: lo mira `revisarFirmante`.
+  if (!env.FIRMANTE?.trim()) {
+    filas.push(
+      /^0x[0-9a-fA-F]{64}$/.test(env.AGENT_PRIVATE_KEY?.trim() ?? '')
+        ? { estado: 'ok', que: 'Clave de la wallet' }
+        : { estado: 'fallo', que: 'Clave de la wallet', detalle: 'AGENT_PRIVATE_KEY falta o no es 0x + 64 hex' },
+    );
+  }
   if (!env.LLM_API_KEY?.trim() && env.LLM_PROVIDER?.trim() !== 'ollama') {
     filas.push({
       estado: 'aviso',
@@ -142,6 +146,105 @@ export function revisarEntorno(env: NodeJS.ProcessEnv): Fila[] {
     filas.push({ estado: 'fallo', que: 'Adjuntos grandes', detalle: visible(err instanceof Error ? err.message : String(err)) });
   }
   return filas;
+}
+
+/**
+ * Quién guarda la clave de la wallet, y a dónde va lo cobrado. Un firmante con
+ * el mismo usuario que el agente funciona pero no protege: quien se cuele en el
+ * agente lee su archivo. Por eso se compara con el dueño de `data/`.
+ */
+export function revisarFirmante(c: Pick<CuentaDelAgente, 'account' | 'estado' | 'cebo'>, env: NodeJS.ProcessEnv, uidDelAgente: number | null): Fila[] {
+  const filas: Fila[] = [];
+  const que = 'Firmante';
+  const e = c.estado;
+  if (!e) {
+    filas.push({
+      estado: 'aviso',
+      que,
+      detalle: 'la clave de la wallet está en el .env: quien se cuele en el agente se la lleva. Se puede guardar en otro proceso, que solo firma lo que hace un agente: sudo bash deploy/instalar.sh 0xTuWallet en un servidor Linux, o a mano con npm run firmante -- preparar 0xTuWallet',
+    });
+  } else {
+    if (e.pausa) filas.push({ estado: 'fallo', que, detalle: `EN PAUSA desde ${e.pausa.desde}: ${visible(e.pausa.por, 300)}. Mira qué pasó; para seguir: npm run firmante -- seguir` });
+    else if (e.uid !== null && e.uid === uidDelAgente) {
+      filas.push({ estado: 'aviso', que, detalle: 'corre con el mismo usuario que el agente, y así quien se cuele en el agente puede leer su clave. Dale un usuario propio (deploy/instalar.sh lo hace)' });
+    } else filas.push({ estado: 'ok', que, detalle: 'guarda la clave fuera del agente, con otro usuario' });
+    if (!e.aislado) filas.push({ estado: 'aviso', que: 'Permisos del firmante', detalle: 'corre sin los permisos de Node: hace falta Node 22.18 o más' });
+    if (!e.dueno) filas.push({ estado: 'aviso', que: 'Dueño', detalle: 'falta FIRMANTE_DUENO: el firmante no puede mandarle a nadie lo cobrado' });
+    const topes = e.gasto.map((g) => `${g.lleva} de ${g.tope}`);
+    filas.push({ estado: 'ok', que: 'Gasto al día', detalle: topes.length ? `lleva ${topes.join(', ')} (24 h)` : 'nada: solo puede mandar dinero a su dueño' });
+    if (env.SUBCONTRATA_MAX?.trim() && !topes.length) {
+      filas.push({ estado: 'aviso', que: 'Subcontratar', detalle: 'SUBCONTRATA_MAX no hace nada: el firmante no deja gastar. Ponle un tope en FIRMANTE_GASTO_DIA' });
+    }
+    if (!c.cebo) filas.push({ estado: 'aviso', que: 'Cebo', detalle: 'no hay: con una AGENT_PRIVATE_KEY falsa en el .env (de una wallet que no uses), el agente se entera si alguien lo roba' });
+  }
+  const pegas: string[] = [];
+  const cobros = opcionesDeCobros(env, { yo: c.account.address, ...(e ? { dueno: e.dueno } : {}) }, (m) => pegas.push(m));
+  if (pegas.length) filas.push({ estado: 'aviso', que: 'Lo cobrado', detalle: visible(pegas.join(' ').replace('[cobros] ', ''), 300) });
+  else if (cobros) filas.push({ estado: 'ok', que: 'Lo cobrado', detalle: `se manda a ${cobros.a}, menos la reserva` });
+  else if (e) filas.push({ estado: 'aviso', que: 'Lo cobrado', detalle: 'se queda en la wallet del agente. Con COBROS_A=<tu wallet> se manda solo' });
+  return filas;
+}
+
+/**
+ * Con un firmante aparte, que el agente no pueda cambiar su código: escribiría
+ * otro `firmante.ts` y esperaría a que lo reinicies.
+ */
+export function revisarCodigo(uidDelAgente: number | null, raiz = fileURLToPath(new URL('../', import.meta.url))): Fila | null {
+  if (uidDelAgente === null || uidDelAgente === 0) return null;
+  const suyas = ['src', 'src/firmante.ts', 'node_modules', '.'].filter((r) => {
+    try {
+      const st = statSync(join(raiz, r));
+      return st.uid === uidDelAgente || (st.mode & 0o002) !== 0;
+    } catch {
+      return false;
+    }
+  });
+  const que = 'Código';
+  return suyas.length === 0
+    ? { estado: 'ok', que, detalle: 'el agente lo lee y no lo puede cambiar' }
+    : { estado: 'aviso', que, detalle: `el agente puede cambiar ${suyas.map((s) => (s === '.' ? 'su carpeta' : s)).join(', ')}, y con eso el firmante. Que sea de root (deploy/instalar.sh lo hace)` };
+}
+
+/** De dónde vienen los paquetes de npm, y si pueden ejecutar algo al instalarse. */
+export function revisarPaquetes(raiz = fileURLToPath(new URL('../', import.meta.url))): Fila | null {
+  const que = 'Paquetes de npm';
+  let p: ReturnType<typeof paquetesDe>;
+  try {
+    p = paquetesDe(raiz);
+  } catch (err) {
+    return { estado: 'aviso', que, detalle: visible(err instanceof Error ? err.message : String(err), 200) };
+  }
+  if (!p) return { estado: 'aviso', que, detalle: 'no hay package-lock.json: cada instalación puede traer versiones distintas. Lo crea npm install' };
+  if (p.deFuera.length) return { estado: 'aviso', que, detalle: `no vienen de su sitio en el registro de npm: ${visible(p.deFuera.join('; '), 400)}. Si no los pusiste tú, alguien ha cambiado package-lock.json` };
+  if (!p.sinProgramas) {
+    const conPrograma = p.conPrograma.length ? ` (hoy lo hacen ${visible(p.conPrograma.join(', '), 200)})` : '';
+    return { estado: 'aviso', que, detalle: `pueden ejecutar un programa al instalarse${conPrograma}, que es por donde entra casi todo el malware de npm. Se evita con ignore-scripts=true en .npmrc` };
+  }
+  return { estado: 'ok', que, detalle: `${p.cuantos}, todos de su sitio en el registro` };
+}
+
+/** Si el cebo tiene algo dentro: de una wallet vacía pocos intentan sacar nada, y no salta. */
+async function revisarCebo(cebo: Address, env: NodeJS.ProcessEnv): Promise<Fila> {
+  const que = 'Cebo';
+  try {
+    const { publicClient } = createPanalClient({ rpcUrl: env.RPC_URL });
+    const [saldo, firmadas] = await Promise.all([publicClient.getBalance({ address: cebo }), publicClient.getTransactionCount({ address: cebo })]);
+    if (firmadas > 0) return { estado: 'aviso', que, detalle: `la wallet cebo (${cebo}) ya ha firmado ${firmadas} vez/veces en Monad. Si no fuiste tú, alguien tiene el .env: cambia las claves y pon un cebo nuevo` };
+    return saldo > 0n
+      ? { estado: 'ok', que, detalle: `con ${formatEther(saldo)} MON dentro; si se mueve, el agente se para y te avisa` }
+      : { estado: 'aviso', que, detalle: `la wallet cebo (${cebo}) está vacía. Mándale 1 MON: de una vacía nadie saca nada, y así no te enterarías` };
+  } catch (err) {
+    return { estado: 'aviso', que, detalle: `no se pudo mirar: ${visible(err instanceof Error ? err.message.split('\n')[0]! : String(err), 200)}` };
+  }
+}
+
+/** El usuario del agente: el dueño de `data/`, donde escribe; si aún no existe, quien ejecuta esto. */
+function uidDelAgente(dataDir: string): number | null {
+  try {
+    return statSync(dataDir).uid;
+  } catch {
+    return process.getuid?.() ?? null;
+  }
 }
 
 /**
@@ -339,9 +442,8 @@ export async function revisarEndpoint(base: string, yo: string, cobraPorPregunta
 }
 
 /** Lo que dice la cadena: si se llega, si hay gas y si estás dado de alta. */
-export async function revisarCadena(clave: `0x${string}`, env: NodeJS.ProcessEnv): Promise<{ filas: Fila[]; botUrl: string | null }> {
+export async function revisarCadena(account: LocalAccount, env: NodeJS.ProcessEnv): Promise<{ filas: Fila[]; botUrl: string | null }> {
   const filas: Fila[] = [];
-  const account = privateKeyToAccount(clave);
   const panal = createPanalClient({ account, rpcUrl: env.RPC_URL });
   try {
     const saldo = await panal.publicClient.getBalance({ address: account.address });
@@ -426,7 +528,7 @@ const ETH_MINIMO_BASE = 0.00005;
  * ETH para el gas. Sin alta es solo un aviso: Monad es la principal y basta.
  */
 export async function revisarBase(
-  account: ReturnType<typeof privateKeyToAccount>,
+  account: LocalAccount,
   env: NodeJS.ProcessEnv,
 ): Promise<Fila[]> {
   if (env.BASE?.trim().toLowerCase() === 'off') return [{ estado: 'ok', que: 'Base', detalle: 'apagada (BASE=off)' }];
@@ -467,14 +569,27 @@ async function main(): Promise<void> {
   await import('dotenv/config');
   const env = process.env;
   const filas = revisarEntorno(env);
+  const paquetes = revisarPaquetes();
+  if (paquetes) filas.push(paquetes);
   filas.push(await revisarLector());
   const antivirus = await revisarAntivirus(env);
   if (antivirus) filas.push(antivirus);
-  const clave = env.AGENT_PRIVATE_KEY?.trim();
+  let cuenta: CuentaDelAgente | null = null;
+  try {
+    cuenta = await cuentaDelAgente(env, { esperaMs: 0 });
+  } catch (err) {
+    // Sin firmante, la clave que falta ya la dice `revisarEntorno`.
+    if (env.FIRMANTE?.trim()) filas.push({ estado: 'fallo', que: 'Firmante', detalle: visible(err instanceof Error ? err.message : String(err), 400) });
+  }
   filas.push(await revisarLocal(Number(env.PORT ?? 8787)));
-  if (clave && /^0x[0-9a-fA-F]{64}$/.test(clave)) {
-    const yo = privateKeyToAccount(clave as `0x${string}`).address;
-    const { filas: deLaCadena, botUrl } = await revisarCadena(clave as `0x${string}`, env);
+  if (cuenta) {
+    const uid = uidDelAgente(resolve(env.DATA_DIR?.trim() || './data'));
+    filas.push(...revisarFirmante(cuenta, env, uid));
+    const codigo = cuenta.firmante ? revisarCodigo(uid) : null;
+    if (codigo) filas.push(codigo);
+    if (cuenta.cebo) filas.push(await revisarCebo(cuenta.cebo, env));
+    const yo = cuenta.account.address;
+    const { filas: deLaCadena, botUrl } = await revisarCadena(cuenta.account, env);
     filas.push(...deLaCadena);
     const base = env.PUBLIC_URL?.trim() || botUrl;
     if (base) filas.push(...(await revisarEndpoint(base, yo, !!env.X402_PRICE?.trim())));

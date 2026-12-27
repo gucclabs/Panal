@@ -112,6 +112,10 @@ async function main(): Promise<void> {
   // vigilante, y esta lista estaba corta, por eso no saltó.
   const CLAVES = [
     'AGENT_PRIVATE_KEY=',
+    'FIRMANTE=',
+    'COBROS_A=',
+    'COBROS_RESERVA=',
+    'CUENTAS_MARCADAS=',
     'PORT=',
     'HOST=',
     'LLM_PROVIDER=',
@@ -140,6 +144,12 @@ async function main(): Promise<void> {
   check('con los comentarios nuevos traducidos', envZh.includes('转包') && envZh.includes('守望者') && envZh.includes('买家免费聊天'));
   // HOST va comentado: sin él se escucha en todas las interfaces, como siempre.
   check('HOST viene comentado y explicado', envZh.includes('# HOST=127.0.0.1') && envZh.includes('监听地址'));
+  // Con el firmante aparte, la clave que queda en el .env es un cebo. Quien robe el archivo
+  // lo lee entero: si lo pusiera, el cebo no serviría. En el README sí se cuenta.
+  const cebo = /\bcebo\b|\bbait\b|\bdecoy\b|appât|\bisco\b|приманк|诱饵|चारा|طُعم|টোপ|چارہ/i;
+  const delatan = Object.entries(CATALOG).filter(([, t]) => Object.values(t.env).some((x) => cebo.test(x)));
+  check('ningún .env dice que su clave pueda ser un cebo', delatan.length === 0, delatan.map(([l]) => l).join(', '));
+  check('el README sí, en los diez idiomas', Object.values(CATALOG).every((t) => cebo.test(t.readmeFirma)));
   const servidorZh = readFileSync(join(destZh, 'src', 'server.ts'), 'utf8');
   check('y el servidor escucha donde diga HOST', servidorZh.includes('server.listen(PORT, HOST)'));
 
@@ -150,7 +160,7 @@ async function main(): Promise<void> {
   const dest = join(work, name);
   check('el generador termina bien', created.code === 0, created.out.split('\n').find((l) => l.includes('creado')) ?? '');
 
-  for (const file of ['package.json', 'tsconfig.json', '.env.example', '.gitignore', '.env', 'logo.svg', 'src/agent.ts', 'src/server.ts', 'src/register.ts', 'src/pdf.ts', 'src/vigilante.ts']) {
+  for (const file of ['package.json', 'tsconfig.json', '.env.example', '.gitignore', '.env', 'logo.svg', 'src/agent.ts', 'src/server.ts', 'src/register.ts', 'src/pdf.ts', 'src/vigilante.ts', 'src/firmante.ts', 'src/firmante-reglas.ts', 'src/guardia.ts', 'src/paquetes.ts', '.npmrc']) {
     check(`  ${file}`, existsSync(join(dest, file)));
   }
 
@@ -228,6 +238,8 @@ async function main(): Promise<void> {
   if (process.platform !== 'win32') {
     check('el .env solo lo puede leer su dueño (600)', (statSync(join(dest, '.env')).mode & 0o777) === 0o600, (statSync(join(dest, '.env')).mode & 0o777).toString(8));
   }
+  check('lo que guarda el firmante está ignorado por git', ['firmante.env', '.firmante/'].every((l) => readFileSync(join(dest, '.gitignore'), 'utf8').split('\n').includes(l)));
+  check('instalar un paquete no ejecuta nada', readFileSync(join(dest, '.npmrc'), 'utf8').split('\n').includes('ignore-scripts=true'));
   check('la semilla de la clave poscuántica está ignorada por git', readFileSync(join(dest, '.gitignore'), 'utf8').split('\n').includes('.clave-poscuantica'));
   check('el .env.example explica la semilla poscuántica', readFileSync(join(dest, '.env.example'), 'utf8').includes('# PANAL_POSTQUANTUM_SEED='));
   // Lo que no puede aparecer aquí es una CLAVE PRIVADA (0x + 64 hex). Hay otras
@@ -606,10 +618,14 @@ async function main(): Promise<void> {
       agent.stderr.destroy();
       agent.stdin.destroy();
     }
-    for (const f of ['deploy/Caddyfile', 'deploy/ecosystem.config.cjs', 'deploy/caddy-resiliencia.conf', '.panal-motor.json']) {
+    const despliegue = ['Caddyfile', 'ecosystem.config.cjs', 'caddy-resiliencia.conf', 'instalar.sh', 'Dockerfile', 'Dockerfile.dockerignore', 'docker-compose.yml'].map((f) => `deploy/${f}`);
+    for (const f of [...despliegue, '.panal-motor.json']) {
       check(`trae ${f}`, existsSync(join(dest, f)));
     }
-    check('el despliegue lleva su nombre', !readFileSync(join(dest, 'deploy/ecosystem.config.cjs'), 'utf8').includes('__NAME__'));
+    const sinNombre = despliegue.filter((f) => /__[A-Z]+__/.test(readFileSync(join(dest, f), 'utf8')));
+    check('el despliegue lleva su nombre', sinNombre.length === 0, sinNombre.join(', '));
+    execFileSync('bash', ['-n', join(dest, 'deploy/instalar.sh')], { stdio: 'pipe' });
+    check('instalar.sh es un script válido', true);
     // Con `npm start` pm2 usa el modo cluster, y la salida del agente no llega a sus registros.
     const pm2 = readFileSync(join(dest, 'deploy/ecosystem.config.cjs'), 'utf8');
     check('pm2 lanza tsx directo y en modo fork', pm2.includes("exec_mode: 'fork'") && !pm2.includes("script: 'npm'"));

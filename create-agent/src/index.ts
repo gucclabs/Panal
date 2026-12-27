@@ -25,7 +25,8 @@ import { fileURLToPath } from 'node:url';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { CATALOG, LANGS, fill, isLang, resolveLang, type Catalog, type Lang } from './i18n.js';
 import { logoSvg } from './logo.js';
-import { aplicar, escribirManifiesto, hayCambios, pareceUnAgente, planear } from './upgrade.js';
+import { NPMRC, npmrc } from './npmrc.js';
+import { aplicar, conNombre, escribirManifiesto, hayCambios, pareceUnAgente, planear } from './upgrade.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** La plantilla se empaqueta junto al binario (ver `files` del package.json). */
@@ -228,7 +229,6 @@ function copyTemplate(dest: string, name: string, links: Enlaces, t: Catalog): v
   // Un enlace vacío deja `logo: ''` en el perfil, que es exactamente lo que
   // había antes de que se pudieran pasar: no rellenar nada no cambia nada.
   const marcadores: Record<string, string> = {
-    __NAME__: name,
     __LINK_LOGO__: links.logo,
     __LINK_WEB__: links.web,
     __LINK_GITHUB__: links.github,
@@ -244,7 +244,7 @@ function copyTemplate(dest: string, name: string, links: Enlaces, t: Catalog): v
         continue;
       }
       const before = readFileSync(full, 'utf8');
-      let after = before;
+      let after = conNombre(before, name);
       for (const [marcador, valor] of Object.entries(marcadores)) {
         after = after.replaceAll(marcador, valor);
       }
@@ -269,6 +269,13 @@ function writeEnvExample(dest: string, t: Catalog): string {
   const contenido = [
     bloque(t.env.key),
     'AGENT_PRIVATE_KEY=',
+    '',
+    bloque(t.env.firmante),
+    '# FIRMANTE=.firmante/firma.sock',
+    '',
+    bloque(t.env.cobros),
+    'COBROS_A=',
+    '# COBROS_RESERVA=3 MON, 0.001 ETH',
     '',
     bloque(t.env.port),
     'PORT=8787',
@@ -342,6 +349,9 @@ function writeEnvExample(dest: string, t: Catalog): string {
     '',
     bloque(t.env.filtro),
     '# FILTRO=off',
+    '',
+    bloque(t.env.marcadas),
+    '# CUENTAS_MARCADAS=off',
     '',
     bloque(t.env.tablon),
     'TABLON=off',
@@ -460,6 +470,8 @@ async function main(): Promise<void> {
     { encoding: 'utf8', mode: 0o600 },
   );
 
+  writeFileSync(join(dest, NPMRC), npmrc(), 'utf8');
+
   // Su cara desde el primer minuto. El servidor de la plantilla ya sirve este
   // archivo en `/logo`, y el registro publica esa URL solo si no has puesto
   // otra: un agente recién generado deja de salir igual que todos los demás sin
@@ -468,7 +480,7 @@ async function main(): Promise<void> {
 
   // El README del proyecto, en su idioma. Es donde vive lo que no cabe en la
   // pantalla de alta: cómo se cobra, qué hace cada archivo y qué rompe agentes.
-  writeFileSync(join(dest, 'README.md'), `${fill(t.readme, { name, address })}\n\n${t.readmeOps}\n`, 'utf8');
+  writeFileSync(join(dest, 'README.md'), `${fill(t.readme, { name, address })}\n\n${t.readmeOps}\n\n${t.readmeFirma}\n`, 'utf8');
   const { version } = JSON.parse(readFileSync(resolve(HERE, '..', 'package.json'), 'utf8')) as { version: string };
   escribirManifiesto(dest, TEMPLATE, version);
 
@@ -488,7 +500,8 @@ async function main(): Promise<void> {
 
   console.log(`  ${c.bold('3.')} ${t.s3Title}`);
   console.log(c.dim(`       ${t.s3Start}`));
-  console.log(c.dim(`       ${t.s3Register}\n`));
+  console.log(c.dim(`       ${t.s3Register}`));
+  console.log(c.dim(`       ${t.s3Server}\n`));
 
   console.log(`${c.yellow(t.warnLabel)} ${t.warnBody}\n`);
   console.log(c.dim(`${t.docs}\n`));

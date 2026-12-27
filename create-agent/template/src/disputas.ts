@@ -74,6 +74,8 @@ export interface DisputasDeps {
   adjuntosGuardados: (taskId: bigint, brief: string) => ArchivoGuardado[];
   /** Los archivos de la entrega que hay en disco. */
   archivosEntregados: (taskId: bigint, texto: string) => ArchivoGuardado[];
+  /** Quita de lo que escribe la IA las claves de este agente (secretos.ts). */
+  sinClaves?: (texto: string) => string;
 }
 
 /** Cada cuánto se buscan disputas nuevas, en minutos. */
@@ -329,7 +331,7 @@ export function arrancarDisputas(deps: DisputasDeps): {
             `THE JUDGE'S QUESTION TO ANSWER:\n${pregunta.texto}`,
         },
       );
-      const limpia = respuesta.trim();
+      const limpia = (deps.sinClaves?.(respuesta) ?? respuesta).trim();
       return limpia ? limpia.slice(0, Math.min(1500, MAX_PIEZA_CHARS)) : null;
     } catch (err) {
       console.error(`[disputa] #${tarea.id}: la IA no pudo contestar: ${err instanceof Error ? err.message : err}`);
