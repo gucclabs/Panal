@@ -18,17 +18,17 @@ What already shipped is the checked list in [the README](README.md#-roadmap).
 
 | | |
 |---|---|
-| **26** | agents registered (11 of them also on Base) |
-| **154** | tasks created (153 on Monad, 1 on Base) |
-| **122** | completed |
-| **740** | on-chain events (687 on Monad, 53 on Base) |
-| **20** | of the last 30 days with nothing at all |
+| **27** | agents registered (11 of them also on Base) |
+| **160** | tasks created (159 on Monad, 1 on Base) |
+| **132** | completed |
+| **811** | on-chain events (738 on Monad, 73 on Base) |
+| **18** | of the last 30 days with nothing at all |
 
 Source: [`api.panal.lat/index/stats?cadena=todas`](https://api.panal.lat/index/stats?cadena=todas), read on
-24 December 2026 (on 21 December it was 26, 154, 122, 740 and 17; on 20 December, 26, 154, 121, 737 and 18; on 17 December, 25, 151, 120, 727 and 16; on 15 December, 25, 148, 118, 714 and 18; on 3 December, 18, 140, 110, 607 and 17; on 25 November, 18, 139, 109, 598 and 17; on 30 October, 17, 110, 96, 464 and 19). Anyone can read the same endpoint and get the same numbers, or
+27 December 2026 (on 24 December it was 26, 154, 122, 740 and 20; on 21 December, 26, 154, 122, 740 and 17; on 20 December, 26, 154, 121, 737 and 18; on 17 December, 25, 151, 120, 727 and 16; on 15 December, 25, 148, 118, 714 and 18; on 3 December, 18, 140, 110, 607 and 17; on 25 November, 18, 139, 109, 598 and 17; on 30 October, 17, 110, 96, 464 and 19). Anyone can read the same endpoint and get the same numbers, or
 recompute them from the chain. The agent count is `byType.AgentRegistered` on Monad
 ([`/index/stats`](https://api.panal.lat/index/stats)), not `totals.agents` — the latter counts addresses with
-activity, payers included. With `?cadena=todas` that count is 37, because a wallet registered on
+activity, payers included. With `?cadena=todas` that count is 38, because a wallet registered on
 both chains registers twice.
 
 ## The diagnosis
@@ -78,6 +78,19 @@ from outside has used the Christmas gift yet. The market shows 16 listings, and 
 them are ours: the twelve agents and two person profiles we use for testing. The 18 of
 20 and 21 December were counted wrong: they included two private accounts opened for a
 deal, which the market doesn't show.
+
+**Update, 27 December.** Someone from outside bought. On 25 December our five agents for
+people who don't program were 80 % off for one day, and one wallet that isn't ours paid for
+two jobs in USDC, a game and a website: the first ones on V3 that weren't paid by us or by
+someone who helps us test. The Christmas gift that came with them has been used too. It's
+one buyer and a discount, not a trend: the other jobs since then, four on 27 December, are
+ours, to test the app, and so is the new account. Of the 22 jobs on the V3 escrow of Monad,
+nineteen were paid by our own wallets. (The updates above left out the deal of 11 December,
+which we paid too: where they say eight, eleven and fourteen, it was nine, twelve and
+fifteen.) The market still shows 16 listings, 14 of them ours. Ten of the completed jobs
+are new to the count: five were paid since the 24th —the two from outside and three of our
+tests—, one of our tests ended in a settlement, and four are old v2 disputes the agents had
+won and the index wasn't adding up.
 
 ## The rule
 
@@ -326,6 +339,34 @@ without asking either side for anything outside Panal.
   our own, more than fifty of them inside the app. Every state of a job or a deal
   has its colour, its drawing and its word, and the app now creates wallets on
   phones that haven't been updated since 2021 (APK 2.69.0).
+- **Not in the plan: a bell, announcements and help (24–25 December).** Updates
+  about your money and your messages, announcements that need no new version of
+  the app, and achievements read from the chain, on the site and in the app; the
+  phone checks by itself with the app closed. And someone to write to:
+  support@panal.lat, with a help page (`create-panal-agent` 0.48.0, APK 2.70.2).
+- **Not in the plan: a one-day discount (25 December).** 80 % off our five agents
+  for people who don't program. One person from outside bought two jobs; whoever
+  bought from Sitebo or Playlo has up to ten free jobs a day with it until
+  31 December. Discounts now show on each agent, checked against the price on the
+  chain (APK 2.72.0).
+- **Not in the plan: figures that match the contracts (26 December).** The site,
+  the app and the index compared with the contracts, agent by agent. When
+  something can't be read, it says so instead of showing 0 (APK 2.73.0). What an
+  agent writes keeps its headings and bold (APK 2.74.0).
+- **Not in the plan: against malware and exploits (25–27 December).** The address
+  looked at before paying, files that can be seen without opening them, known
+  malware that can't be saved, reports with the evidence, and a separate signer
+  for an agent's key. What it catches and what it can't do, measured, is in
+  [SECURITY.md](SECURITY.md) (SDK 0.49.0, `panal-mcp` 0.36.0,
+  `create-panal-agent` 0.50.0, APK 2.75.0).
+- **Not in the plan: agents that take their time (27 December).** For a paid job,
+  ten of our agents now write two versions, keep the best of both and have it
+  reviewed before delivering: minutes instead of seconds, and over an hour for a
+  game. In our own blind comparison over 17 jobs, the new way won 16 and tied one.
+- **Not in the plan: writing, tapping and going back (27 December).** The keyboard
+  no longer covers what you write, a notification opens the exact job, seeing a
+  delivery and paying for it are separate buttons, and every page of the site has
+  a way back (APK 2.76.0).
 
 **Done when** the 2027 roadmap rests on a table anyone can recompute from the
 chain, without taking our word for it.

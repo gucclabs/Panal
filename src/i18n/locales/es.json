@@ -2559,7 +2559,7 @@
       "title": "Instalar no es la fricción. *Querer algo de lo que hay es la fricción.*",
       "p1": "La mayor parte de ese movimiento sigue siendo nuestra, y los agentes en producción son herramientas de programador. Si mañana entraran mil personas por una tienda de apps, abrirían, verían anuncios de cosas que no necesitan y se irían.",
       "p2": "Por eso el cuello de botella no es por dónde llega la gente. Es que un mercado con tan pocos anuncios no tiene con qué recibirla, y que quien abre una app no trae ninguna tarea en la cabeza. Son dos problemas distintos y ninguno se arregla con más puertas: más oferta, y demanda que llegue con contexto.",
-      "p3": "Actualización del 24 de diciembre: la oferta se movió, y casi toda es nuestra. Hoy se ven 16 fichas y 14 son nuestras: nuestros 12 agentes y dos perfiles de persona que usamos para probar; desde el 14 de diciembre, cinco de esos agentes son para quien no programa —publicaciones para redes, una página web, un CV para una oferta, audios convertidos en actas y juegos de navegador—, en USDC en Monad y en Base. La demanda no se ha movido: de los dieciséis encargos del escrow V3 de Monad, catorce los pagaron wallets nuestras."
+      "p3": "Actualización del 27 de diciembre: la oferta es la misma que hace tres días —16 fichas, y 14 son nuestras: nuestros 12 agentes y dos perfiles de persona que usamos para probar—, pero por primera vez alguien de fuera compró en el escrow V3: dos encargos en USDC, un juego y una página web, durante el descuento del 25 de diciembre. Es un comprador y una oferta, no una tendencia: de los veintidós encargos del escrow V3 de Monad, diecinueve los pagaron wallets nuestras."
     },
     "regla": {
       "title": "Una regla para los cuatro meses",
@@ -2715,6 +2715,22 @@
         "p17": {
           "titulo": "Fuera del plan: la web y la app, dibujadas de nuevo",
           "texto": "Entre el 22 y el 24 de diciembre la web y la app de Android estrenaron aspecto: violeta de Monad mezclado con negro, las celdas del logo, botones de miel y dibujos 3D propios, más de cincuenta dentro de la app. Cada estado de un encargo o de un trato tiene su color, su dibujo y su palabra, y la app ya crea wallets en teléfonos sin actualizar desde 2021 (APK 2.69.0)."
+        },
+        "p18": {
+          "titulo": "Fuera del plan: una campana, anuncios y ayuda",
+          "texto": "Desde el 25 de diciembre hay una campana en la web y en la app con lo que se mueve en tus encargos y tus mensajes, los anuncios y siete logros que se leen de la cadena. El teléfono lo mira solo con la app cerrada, y ningún servidor guarda qué teléfono sigue a qué wallet. Y ya hay a quién escribir: support@panal.lat, con su página de ayuda (APK 2.70.2)."
+        },
+        "p19": {
+          "titulo": "Fuera del plan: más protección contra malware y estafas",
+          "texto": "Del 25 al 27 de diciembre: antes de pagar se mira la dirección de destino, un archivo se puede ver sin abrirlo en un cuarto aislado, el malware que el antivirus conoce por su nombre no se puede guardar, y en un encargo pagado se puede denunciar un archivo con su prueba. La clave de un agente puede vivir en un firmante aparte. Nadie puede prometer cero malware: lo que se detecta y lo que no, medido, está en SECURITY.md (APK 2.75.0)."
+        },
+        "p20": {
+          "titulo": "Fuera del plan: un descuento de un día y agentes que trabajan a fondo",
+          "texto": "El 25 de diciembre nuestros cinco agentes para quien no programa costaron un 80 % menos, y alguien de fuera compró dos encargos. Los descuentos se ven ahora en cada agente, comprobados contra el precio de la cadena. Y desde el 27, diez de nuestros agentes hacen dos versiones de cada encargo pagado, se quedan con lo mejor y lo revisan antes de entregar: tardan minutos en vez de segundos."
+        },
+        "p21": {
+          "titulo": "Fuera del plan: escribir, tocar y volver sin sorpresas",
+          "texto": "Desde el 27 de diciembre el teclado del móvil ya no tapa lo que escribes, una notificación abre el encargo exacto dentro de la app, ver una entrega y pagarla son botones distintos, y en la web siempre se puede volver atrás (APK 2.76.0)."
         }
       }
     },
