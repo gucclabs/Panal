@@ -2164,6 +2164,11 @@ html[data-teclado] [data-slot='dialog-content'].flex {
 html[data-teclado] [data-slot='dialog-content'].flex:has([data-pieza]) > [data-slot='dialog-close'] {
   top: 1.625rem;
 }
+/* La barra de escribir del chat va pegada al final de la página, que con el
+   teclado fuera queda detrás de él: se sube lo que tape. */
+html[data-teclado] .sobre-el-teclado {
+  bottom: var(--bajo-teclado, 0px);
+}
 html[data-teclado] .sin-teclado {
   display: none;
 }

@@ -446,7 +446,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
       {/* Escribir. Fijo abajo y por encima de lo que se desliza. Lleva detrás una
           franja del color del suelo: sin ella, las tarjetas asomaban por debajo
           de la barra y por sus esquinas. */}
-      <div className="sticky bottom-0 z-10 -mb-3 pb-3">
+      <div className="sobre-el-teclado sticky bottom-0 z-10 -mb-3 pb-3">
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-9 bg-paper lg:bg-[#141120]" />
         <div className="hoja relative rounded-[24px] px-3 py-3 md:p-4">
           {estadoCobro === 'sin' ? (
@@ -539,7 +539,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               {/* Si el agente cobra también en Base: en qué red se pagan los
                   mensajes. Monad, la principal, primero y por defecto. */}
               {cobroLeido?.enBase && (
-                <div className="mt-2 flex items-center gap-2 px-1" role="radiogroup" aria-label={t('hire.red')}>
+                <div className="sin-teclado mt-2 flex items-center gap-2 px-1" role="radiogroup" aria-label={t('hire.red')}>
                   <span className="text-[0.75rem] text-ink-3">{t('hire.red')}</span>
                   {[activeChain.id, cobroLeido.enBase.chainId!].map((c) => (
                     <button
@@ -574,7 +574,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
               </p>
               {/* El regalo para quien compró: lo decide la cotización, esto solo lo cuenta. */}
               {regalo && (
-                <p className="mt-1 flex items-start gap-1.5 px-1 text-[0.75rem] leading-snug text-olive">
+                <p className="sin-teclado mt-1 flex items-start gap-1.5 px-1 text-[0.75rem] leading-snug text-olive">
                   <Gift className="mt-px size-3.5 shrink-0" aria-hidden />
                   {'evento' in regalo
                     ? t('chat.gift.hint', {
@@ -592,7 +592,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                 <button
                   type="button"
                   onClick={onEncargar}
-                  className="enlace -mb-1.5 min-h-[36px] px-1 text-[0.875rem]"
+                  className="enlace sin-teclado -mb-1.5 min-h-[36px] px-1 text-[0.875rem]"
                 >
                   {t('chat.commission')}
                 </button>
