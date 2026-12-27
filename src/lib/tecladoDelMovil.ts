@@ -10,6 +10,7 @@
  *   html[data-teclado]    el teclado está fuera
  *   --alto-visible        lo que se ve, en px
  *   --arriba-visible      cuánto se ha corrido lo que se ve dentro de la página
+ *   --bajo-teclado        cuánto tapa por abajo: lo que sube una barra pegada al final
  *
  * Sin teclado no se pone nada: todo lo de siempre se queda como estaba.
  */
@@ -48,6 +49,28 @@ export function sacaTeclado(el: Element | null): el is HTMLElement {
   return el.tagName === 'INPUT' && !SIN_TECLADO.has((el as HTMLInputElement).type);
 }
 
+/** Lo que tapa el teclado por abajo, con el final de la página en `fondo`. */
+export function tapaPorAbajo(fondo: number, sitio: { alto: number; arriba: number }): number {
+  return Math.max(0, Math.round(fondo - sitio.arriba - sitio.alto));
+}
+
+/**
+ * Dónde acaba lo que el navegador tiene por pantalla, que es donde se quedan
+ * las barras pegadas abajo. Se mide con una puesta ahí: `innerHeight` cuenta la
+ * barra de direcciones en unos navegadores y en otros no.
+ */
+function fondoDeLaPagina(): number {
+  let marca = document.getElementById('fondo-de-la-pagina');
+  if (!marca) {
+    marca = document.createElement('div');
+    marca.id = 'fondo-de-la-pagina';
+    marca.setAttribute('aria-hidden', 'true');
+    marca.style.cssText = 'position:fixed;bottom:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none';
+    document.body.append(marca);
+  }
+  return marca.getBoundingClientRect().bottom;
+}
+
 /**
  * Mide mientras la página esté abierta. `alMedir` corre en cada cambio: la app
  * lo usa para dejar en su sitio lo que el sistema haya corrido.
@@ -78,11 +101,13 @@ export function vigilarTeclado(alMedir?: () => void): void {
     if (sitio) {
       raiz.style.setProperty('--alto-visible', `${sitio.alto}px`);
       raiz.style.setProperty('--arriba-visible', `${sitio.arriba}px`);
+      raiz.style.setProperty('--bajo-teclado', `${tapaPorAbajo(fondoDeLaPagina(), sitio)}px`);
       raiz.setAttribute('data-teclado', '');
     } else if (abierto) {
       raiz.removeAttribute('data-teclado');
       raiz.style.removeProperty('--alto-visible');
       raiz.style.removeProperty('--arriba-visible');
+      raiz.style.removeProperty('--bajo-teclado');
     }
     // El teclado sale a pasos en algunos teléfonos: cada vez que queda otro alto.
     const cambia = sitio !== null && sitio.alto !== alto;
