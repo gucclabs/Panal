@@ -202,9 +202,26 @@ Antes de publicar, Play exige una **prueba cerrada con 12 personas durante 14
 días seguidos**. Se crea en Play Console → Pruebas → Prueba cerrada, con la
 lista de correos de Google de quienes la prueban.
 
+## Publicar en npm desde GitHub
+
+Los tres paquetes se hacen en GitHub (`.github/workflows/npm.yml`), no en un ordenador:
+
+1. Sube la `version` del paquete en una rama, y fusiónala en `main`.
+2. Con el CI en verde: Actions → **npm** → Run workflow. Compila, empaqueta lo que npm no tenga todavía,
+   comprueba que se instala y lo deja **en espera**.
+3. En npmjs.com → **Staged Packages**, apruébalo con tu segundo factor. Hasta entonces no lo puede instalar
+   nadie. Si es de uno en uno, el SDK primero: los otros dos lo piden.
+
+Así no hay ninguna clave de npm guardada en ningún sitio, quien se haga con el repositorio no puede
+publicar, y cada versión lleva su prueba de origen: `npm audit signatures` dice que salió de este
+repositorio, y su página de npm, de qué commit.
+
+La primera vez hay que decirle a npm que este flujo es de fiar. Las órdenes están en la cabecera de
+`npm.yml`, con los dos ajustes que lo completan.
+
 ## LA REGLA, para no repetirlo
 
-Antes de publicar, instalar el tarball de verdad:
+Antes de publicar, instalar el tarball de verdad (desde GitHub lo hace el flujo):
 
 ```bash
 cd <paquete> && npm pack

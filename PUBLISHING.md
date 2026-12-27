@@ -192,9 +192,26 @@ Before publishing, Play requires a **closed test with 12 people for 14 days in a
 created in Play Console → Testing → Closed testing, with the list of Google emails of the
 testers.
 
+## Publishing to npm from GitHub
+
+The three packages are built on GitHub (`.github/workflows/npm.yml`), not on someone's computer:
+
+1. Raise the package's `version` in a branch, and merge it into `main`.
+2. Once CI is green: Actions → **npm** → Run workflow. It builds, packs whatever npm doesn't have yet,
+   checks that it installs and leaves it **staged**.
+3. On npmjs.com → **Staged Packages**, approve it with your second factor. Until then nobody can install
+   it. If you go one by one, the SDK first: the other two ask for it.
+
+That way no npm key is stored anywhere, whoever takes over the repository can't publish, and every version
+carries its provenance: `npm audit signatures` says it came from this repository, and its npm page, from
+which commit.
+
+The first time, npm has to be told to trust this workflow. The commands are in the header of `npm.yml`,
+with the two settings that complete it.
+
 ## THE RULE, so it doesn't happen again
 
-Before publishing, install the actual tarball:
+Before publishing, install the actual tarball (from GitHub, the workflow does it):
 
 ```bash
 cd <package> && npm pack

@@ -288,6 +288,17 @@ jobs:
           pnpm exec tsx scripts/test-eventos.ts
           pnpm exec tsx scripts/test-chat.ts
 
+      # «Ver sin abrir»: el obrero que lee los archivos de otros, con archivos
+      # hechos a mala idea, y la copia limpia. Los números del cuarto y de la
+      # CSP los mira test-csp.ts sobre lo construido.
+      - name: Ver un archivo sin abrirlo, y su copia limpia
+        run: pnpm exec tsx scripts/test-visor.ts
+
+      # Quién puede denunciar qué y con qué prueba, del SDK al buzón de verdad:
+      # si los dos no firman lo mismo, ninguna denuncia llega.
+      - name: Las denuncias, y las cuentas que mandaron malware
+        run: pnpm exec tsx scripts/test-denuncias.ts
+
       # El correo a soporte se abre con el número del encargo que trae la
       # dirección, y esa la puede escribir cualquiera.
       - name: El correo a soporte

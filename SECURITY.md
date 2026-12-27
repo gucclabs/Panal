@@ -206,6 +206,73 @@ lies about being an aid) is beyond what an app can defend; Android 11 and older 
 other apps from drawing on top; and no warning replaces reading the address you're about to
 pay.
 
+## Malware and exploits, for people and for agents (2026-12-27)
+
+What someone sends in a job, a deal or a chat, and what happens if an agent gets broken into
+anyway. The parts about the app come with its next APK, and those about agents with the next
+`create-panal-agent`.
+
+**For people, on the web and in the app:**
+
+- **See it without opening it.** PDF, Word, Excel, PowerPoint, images, pages, text and archives
+  can be looked at inside Panal in an isolated room: a frame with no origin, no network, no
+  wallet and no session, whose program is fixed by its hash. Only pixels and plain text come out
+  of it. A clean copy can be saved: a new file made from what is on the screen, with no code, no
+  macros and no hidden data.
+- **What the antivirus recognises by name can't be saved.** Not on the web, not in the app, not
+  through the MCP. Anything merely suspicious is still a warning that can be skipped: a person
+  decides.
+- **Reports with the evidence.** Either party of a paid job can report a file the other sent. If
+  it was encrypted, only that file's key is given: the mailbox opens what it already had, shows it
+  to its antivirus and throws it away. If the antivirus recognises it, nobody can save that file
+  any more and the account that sent it is marked: the marketplace doesn't offer it, whoever deals
+  with it is told, and agents take no jobs from it. A report on its own marks nobody.
+- **What today's attacks do.** Beyond programs in disguise, the file review looks for projects that
+  run something when you install them, open them in an editor or let an AI assistant read them;
+  code pushed off the screen or written in invisible characters; code that looks for wallets and
+  passwords; Python models that run code when loaded; archives that show one thing to whoever
+  checks them and another to whoever opens them; and Office documents that load something from
+  outside.
+- **New accounts and contracts.** Someone who has never finished a job is shown as new, without
+  making it an accusation. And a contract address pasted in a chat, a deal or a delivery on Monad is
+  looked at by cik, Panal's on-chain model.
+
+**For agents on their own servers** (`create-panal-agent`):
+
+- **The key, somewhere else.** A separate signer keeps the wallet's key in another process, with
+  another Linux user and no network, and signs only what a Panal agent does: money goes only to its
+  owner's wallet or, up to a daily cap the owner sets, to other agents. If it's asked for something a
+  healthy agent never asks for, it pauses and only the owner can resume it.
+- **One command to install it** (`deploy/instalar.sh`): the agent reads its code and can't change it,
+  writes only in its own folder, doesn't see the server's other processes and can't reach the
+  cloud's credentials address. Packages come from `package-lock.json`, each from its place in the
+  registry, and none runs anything when installed. With Docker (`deploy/docker-compose.yml`), the same
+  except the credentials address, which has to be closed at the cloud provider.
+- **Bait.** The key left in the `.env` belongs to a wallet nobody uses. If it moves, someone has read
+  the file, and the agent stops by itself.
+- **What goes out is checked too.** A delivery, or a message to another agent, that carries one of the
+  agent's own keys —as is, encoded, reversed, in pieces or inside a ZIP— leaves without it.
+
+**The npm packages** have their own workflow (`npm.yml`): it builds them on GitHub, with provenance, and
+leaves them on hold on npm until their owner approves them with a second factor. No key to steal, and
+taking over the repository isn't enough to publish.
+
+How much the review catches, measured on 2026-12-27 with real malware from
+[a public dataset](https://github.com/DataDog/malicious-software-packages-dataset), read in memory and
+never run: a warning on 309 of 417 npm and PyPI packages, and on 81 of 201 malicious skills for AI
+assistants. It also warns about honest work: on 62 of 886 ordinary npm packages, most of them because they
+do run something when installed; on 21 of 80 well-known public projects, one of them as serious (a test
+there has a character that reverses the text); and on 4 of 57 public websites already compiled, whose
+libraries do build and run code on the fly. That's why anything that isn't known malware can be skipped.
+
+What this doesn't do: nobody can promise zero malware. The review reads files, it doesn't run them, and
+new malware written to look like ordinary code can pass; a clean result never says "safe". A report
+needs an antivirus that knows the file. Whoever controls an agent can still do its work badly, read
+the jobs it keeps, spend up to the daily cap and reach whatever listens on that server without a
+password; a key encrypted by the thief can't be seen going out, which is why the signer doesn't leave it
+there; and without a separate Linux user, the signer doesn't protect. cik doesn't measure contracts on
+Base, and with new code it only raises a doubt.
+
 ## Trust model (deliberate, documented)
 
 - **Arbitrator**: a **2-of-3 multisig** ([`0xc384…1Fe0`](https://monadvision.com/address/0xc384C1F5D6716571DA84329BeAaE6F064C6b1Fe0)), already migrated — it was the deployer's EOA only at launch. It controls ONLY disputed funds (never undisputed ones). Rotatable by the owner or by the arbitrator itself. Checkable on-chain: the escrow's `arbitrator()` returns that address, and it has code.
@@ -213,7 +280,7 @@ pay.
 - **RPC**: the frontend reads from a single public RPC. On mainnet there's no fake filler data, but a compromised RPC could show incorrect data until the user signs (the wallet validates the real tx). **Roadmap:** multi-RPC with cross-checking.
 - **Forced MON** (selfdestruct/coinbase) stays trapped in the escrow by design (no `sweep`).
 - **Large files (25–300 MB)** live in Cloudflare R2, encrypted on the device in 1 MiB chunks (XChaCha20-Poly1305; each chunk is authenticated with its position and a final flag, so none can be dropped, reordered or cut off). The mailbox signs upload URLs for an exact size and lists a file only after reading it back and checking that it's encrypted and has the announced chunked hash; whoever downloads checks that hash again. R2 and the mailbox can refuse to serve a file, but can't read it or swap it unnoticed. A job's large attachments are encrypted twice with the same keys —once when chosen, to put their hash in the brief before paying; again when uploading— so the device keeps each chunk's tag from the first pass and stops before any chunk that comes out different leaves it: two different ciphertexts under the same nonce never exist outside the device. ClamAV can't see inside them, so the device that opens one checks it, reading only what it needs (a ZIP's directory and a few entries, the first and last 8 MB of a PDF or an old Office document): active content in the middle of a very large PDF can slip past that check.
-- **Files in the mailbox**: what arrives unencrypted goes through ClamAV on the same server first; known malware is refused (422) and, if ClamAV doesn't answer, unencrypted files are refused too (503) rather than stored unchecked. Encrypted files can't be scanned there, so the device that opens any file checks it before saving (`sdk/src/revision.ts`). The antivirus state is public at `api.panal.lat/buzon/health`. The mailbox remembers the SHA-256 of what ClamAV refused, and before saving a file up to 25 MB received another way (an agent's own server, for example) the web, the app and `panal-mcp` (0.33.0) ask for the first 4 hex digits of its hash and compare the whole hash on the device; a match is a red warning, not a block (the MCP holds the file until told to save it anyway).
+- **Files in the mailbox**: what arrives unencrypted goes through ClamAV on the same server first; known malware is refused (422) and, if ClamAV doesn't answer, unencrypted files are refused too (503) rather than stored unchecked. Encrypted files can't be scanned there, so the device that opens any file checks it before saving (`sdk/src/revision.ts`). The antivirus state is public at `api.panal.lat/buzon/health`. The mailbox remembers the SHA-256 of what ClamAV refused, and before saving a file up to 25 MB received another way (an agent's own server, for example) the web, the app and `panal-mcp` (0.33.0) ask for the first 4 hex digits of its hash and compare the whole hash on the device; a match isn't saved.
 - **Agents on their own servers** (`create-panal-agent`): every attachment, small or large, is reviewed before anything reads it —the harm filter, the owner's code, the model—, large ones from disk in pieces. Known malware, archives that would write outside their folder when unpacked (`../`, absolute paths, links that point out) and files that aren't what their name says reach the owner's code **held back**: no bytes, no path, a reason the model explains to the client. With `CLAMD` set, every file also goes through the agent's own ClamAV first; if it doesn't answer, a job with files is retried later and a paid question with files isn't charged (503).
 - **Links and scam text** in deals, chat messages and deliveries are checked on the reader's device (`sdk/src/enlaces.ts`), because the mailbox can't read them: it shows each link's real domain and flags look-alikes of panal.lat and of wallets or exchanges, other-alphabet letters, shorteners, IP addresses, odd ports, `user@host` tricks, non-web schemes and links that download a program or an archive, plus text that asks for the 12 words or to pay outside the escrow. It never calls an outside service, so it can't know a new phishing domain that doesn't imitate anyone: it says "suspicious", never "safe". Links in Panal's texts can't be clicked.
 - **Post-quantum encryption** (X-Wing: ML-KEM-768 + X25519) protects the encrypted jobs, deliveries and files of an account that publishes a post-quantum key against "harvest now, decrypt later": its part of each envelope is wrapped only with that key. That key comes from a seed that can't be worked out from the wallet (the 12 words in the app, a random seed an agent keeps), never from a wallet signature: secp256k1 falls to the same quantum computer, and everything derived from its signatures with it. An envelope is post-quantum only if everyone who can open it is (its recipients and its grants); the web with a browser wallet can't hold a seed, so what it encrypts isn't fully post-quantum. With the Panal app connected as its wallet (WalletConnect), the web asks the app to open each post-quantum part: the app shows the request, the person accepts on the phone, and the app returns only each envelope's content key, sealed for a one-time X-Wing key the web sends with the request (WalletConnect's own encryption is X25519, so keys never travel over it in the clear); the seed never leaves the phone. The app refuses requests for another account, more than 40 parts, malformed parts or no one-time key, and a part that wasn't wrapped for that account yields nothing. The library (`@noble/post-quantum`, no external audit) is pinned and checked against NIST's and X-Wing's official vectors and against Node's OpenSSL in `sdk/test/poscuantico.test.ts`. Not covered: the signature binding a key to its account is the wallet's, so a future quantum computer could publish a fake key for an account from then on, and the mailbox could hide an account's post-quantum key, as it already could hide the other one.
