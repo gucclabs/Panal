@@ -1,6 +1,7 @@
 /**
  * El aviso de un texto que ha escrito otro: a dónde llevan de verdad sus
- * enlaces y si pide algo que no se pide (tus 12 palabras, pagar por fuera).
+ * enlaces, si pide algo que no se pide (tus 12 palabras, pagar por fuera) y si
+ * trae un contrato que cik reconoce como una trampa (`src/lib/contratosEnTexto.ts`).
  *
  * Es el mismo que el de la web (`src/components/AvisoDeTexto.tsx`), con los
  * textos y los tamaños de la app. Va debajo de la descripción de un trato, de
@@ -11,6 +12,8 @@
 
 import { useMemo } from 'react';
 import { revisarTexto } from '@panal/sdk';
+import { useContratosDelTexto } from '@/hooks/useContratosDelTexto';
+import { shortAddress } from '@/hooks/useWallet';
 import type { Textos } from '~/i18n/idiomas';
 import Icono from './Icono';
 import { COLOR } from '~/lib/colores';
@@ -23,18 +26,22 @@ export default function AvisoDeTexto({
   texto,
   nombre,
   T,
+  soloPeligro,
   className = 'mt-2.5',
 }: {
   texto: string;
   /** El nombre que dice tener quien lo escribe, si lo hay (el de un trato). */
   nombre?: string;
   T: Textos;
+  /** Sin decir nada de un texto que solo lleva enlaces: en el chat con un agente es lo normal. */
+  soloPeligro?: boolean;
   className?: string;
 }): React.ReactElement | null {
   const r = useMemo(() => revisarTexto(texto, nombre), [texto, nombre]);
-  if (r.veredicto === 'limpio') return null;
+  const contratos = useContratosDelTexto(texto);
+  const sospechoso = r.veredicto === 'sospechoso' || contratos.length > 0;
+  if (!sospechoso && (r.veredicto === 'limpio' || soloPeligro)) return null;
 
-  const sospechoso = r.veredicto === 'sospechoso';
   // Vienen con los peligrosos primero: si hay que cortar, se cortan los otros.
   const vistos = r.enlaces.slice(0, A_LA_VISTA);
   const resto = r.enlaces.length + r.masEnlaces - vistos.length;
@@ -59,6 +66,12 @@ export default function AvisoDeTexto({
           ))}
         </ul>
       )}
+      {contratos.map((c) => (
+        <p key={c.direccion} className="mt-1.5 min-w-0">
+          <span className="font-mono text-[12px] font-semibold text-terra">{shortAddress(c.direccion)}</span>
+          <span className="block">{c.aviso === 'barredor' ? T.direccion.barredor : T.enlaces.contratos[c.aviso]}</span>
+        </p>
+      ))}
       {vistos.length > 0 && (
         <ul className="mt-1.5 flex flex-col gap-1.5">
           {vistos.map((e) => (

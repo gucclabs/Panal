@@ -6,7 +6,8 @@
  * llegan las estafas que no necesitan archivo: un enlace a una página que
  * imita a Panal o a tu wallet, un acortador que esconde a dónde lleva, uno que
  * baja un programa, o alguien que te pide tus 12 palabras, que le pagues por
- * fuera del escrow o que pegues y ejecutes un comando.
+ * fuera del escrow, que pegues y ejecutes un comando, que apagues el antivirus
+ * o que descargues un proyecto y lo arranques («prueba técnica»).
  *
  * DÓNDE SE HACE. En el dispositivo de quien lee, como la de archivos: el buzón
  * no puede, porque lo de un trato y la conversación van cifrados y no tiene la
@@ -24,6 +25,7 @@
  * módulo entero.
  */
 
+import { escondeTexto } from './codigo.js';
 import { seEjecutaAlAbrir } from './revision.js';
 
 /** Lo que tiene de raro un enlace. */
@@ -41,10 +43,31 @@ export type CodigoDeEnlace =
   // Para saberlo: se enseñan, pero solos no hacen sospechoso el texto.
   | 'sinCifrar'
   | 'archivosFuera'
-  | 'mensajeria';
+  | 'mensajeria'
+  /** Pasa por una página conocida que manda a otra: lo que se ve no es a dónde lleva. */
+  | 'redirige'
+  /** No es una web publicada: es el equipo de alguien, abierto a internet un rato. */
+  | 'tunel';
 
 /** Lo que pide o hace el texto, aunque no lleve enlaces. */
-export type CodigoDeTexto = 'pideSecretos' | 'pagarFuera' | 'pideEjecutar' | 'textoInvertido' | 'nombreOficial';
+export type CodigoDeTexto =
+  | 'pideSecretos'
+  | 'pagarFuera'
+  | 'pideEjecutar'
+  /** Que apagues el antivirus, el cortafuegos o los permisos del sistema. */
+  | 'quitaProteccion'
+  /** Que descargues un proyecto de fuera y lo arranques: la entrevista de trabajo falsa. */
+  | 'pideProyecto'
+  /** Que instales un programa de control remoto o compartas la pantalla. */
+  | 'pideControl'
+  /** Que conectes la wallet, o firmes, en una página que no es Panal. */
+  | 'pideConectar'
+  /** Que pagues una tasa o un depósito para poder trabajar o cobrar. */
+  | 'pideTasa'
+  | 'textoInvertido'
+  /** Lleva un mensaje escrito con caracteres que no se ven. */
+  | 'textoOculto'
+  | 'nombreOficial';
 
 export interface MotivoDeEnlace {
   codigo: CodigoDeEnlace;
@@ -81,6 +104,8 @@ export interface RevisionDeTexto {
 
 /** Los enlaces que se devuelven como mucho; del resto solo se cuenta cuántos hay. */
 export const MAX_ENLACES = 30;
+/** Los enlaces distintos que se revisan. Un texto con más es para atascar a quien lo lee: del resto solo se dice cuántos hay. */
+const MAX_MIRADOS = 1_500;
 /** Lo que se lee de un texto. Una entrega puede ser larga; más allá no se mira. */
 const MAX_TEXTO = 200_000;
 /** Lo que se mira de cada palabra: una URL de verdad cabe de sobra. */
@@ -110,7 +135,20 @@ const PANAL = 'panal.lat';
  * que se llama casi igual, o que lleva el nombre junto a «verify» o «claim»,
  * y no es uno de estos, se avisa.
  */
-const MARCAS: { nombre: string; marca: string; oficiales: string[] }[] = [
+interface Marca {
+  nombre: string;
+  marca: string;
+  oficiales: string[];
+  /**
+   * El nombre es una palabra corriente, o la marca tiene dominios de muchos
+   * países: llamarse igual no basta, tiene que ir junto a un cebo.
+   */
+  comun?: true;
+  /** Se usa para la videollamada falsa que pide «actualizar» algo: valen también los cebos de reunión. */
+  reunion?: true;
+}
+
+const MARCAS: Marca[] = [
   { nombre: 'metamask', marca: 'MetaMask', oficiales: ['metamask.io'] },
   { nombre: 'trustwallet', marca: 'Trust Wallet', oficiales: ['trustwallet.com'] },
   { nombre: 'binance', marca: 'Binance', oficiales: ['binance.com', 'binance.us'] },
@@ -126,23 +164,63 @@ const MARCAS: { nombre: string; marca: string; oficiales: string[] }[] = [
   { nombre: 'reown', marca: 'Reown', oficiales: ['reown.com'] },
   { nombre: 'bybit', marca: 'Bybit', oficiales: ['bybit.com'] },
   { nombre: 'kraken', marca: 'Kraken', oficiales: ['kraken.com'] },
+  { nombre: 'okx', marca: 'OKX', oficiales: ['okx.com'], comun: true },
+  { nombre: 'exodus', marca: 'Exodus', oficiales: ['exodus.com', 'exodus.io'], comun: true },
+  { nombre: 'solflare', marca: 'Solflare', oficiales: ['solflare.com'] },
+  { nombre: 'etherscan', marca: 'Etherscan', oficiales: ['etherscan.io', 'etherscan.com'] },
+  { nombre: 'basescan', marca: 'BaseScan', oficiales: ['basescan.org'] },
   { nombre: 'paypal', marca: 'PayPal', oficiales: ['paypal.com', 'paypal.me'] },
   { nombre: 'github', marca: 'GitHub', oficiales: ['github.com', 'github.io', 'githubusercontent.com', 'github.dev'] },
+  { nombre: 'zoom', marca: 'Zoom', oficiales: ['zoom.us', 'zoom.com', 'zoomgov.com'], comun: true, reunion: true },
+  { nombre: 'microsoft', marca: 'Microsoft', oficiales: ['microsoft.com', 'microsoftonline.com', 'microsoftstream.com', 'microsoftedge.com'], comun: true, reunion: true },
+  {
+    nombre: 'google',
+    marca: 'Google',
+    oficiales: ['google.com', 'google.dev', 'googleapis.com', 'googleusercontent.com', 'googleblog.com', 'withgoogle.com', 'googlesource.com'],
+    comun: true,
+    reunion: true,
+  },
+  { nombre: 'calendly', marca: 'Calendly', oficiales: ['calendly.com'], comun: true, reunion: true },
+  { nombre: 'telegram', marca: 'Telegram', oficiales: ['telegram.org', 'telegram.me', 'telegram.dog', 'telegra.ph'], reunion: true },
+  {
+    nombre: 'discord',
+    marca: 'Discord',
+    oficiales: ['discord.com', 'discord.gg', 'discord.new', 'discord.gift', 'discord.dev', 'discord.media', 'discord.co', 'discordapp.com', 'discordapp.net', 'discordstatus.com'],
+    reunion: true,
+  },
+  { nombre: 'whatsapp', marca: 'WhatsApp', oficiales: ['whatsapp.com', 'whatsapp.net'], reunion: true },
+  { nombre: 'slack', marca: 'Slack', oficiales: ['slack.com', 'slack-edge.com', 'slack.dev'], comun: true, reunion: true },
+  { nombre: 'linkedin', marca: 'LinkedIn', oficiales: ['linkedin.com'], comun: true },
+  { nombre: 'docusign', marca: 'DocuSign', oficiales: ['docusign.com', 'docusign.net'], comun: true },
+  { nombre: 'dropbox', marca: 'Dropbox', oficiales: ['dropbox.com', 'dropboxusercontent.com', 'dropbox.tech'], comun: true },
+  { nombre: 'icloud', marca: 'iCloud', oficiales: ['icloud.com', 'icloud.com.cn'], comun: true },
+  { nombre: 'upwork', marca: 'Upwork', oficiales: ['upwork.com'], comun: true },
+  { nombre: 'fiverr', marca: 'Fiverr', oficiales: ['fiverr.com'], comun: true },
+  { nombre: 'anydesk', marca: 'AnyDesk', oficiales: ['anydesk.com', 'anydesk.com.cn'], comun: true },
+  { nombre: 'teamviewer', marca: 'TeamViewer', oficiales: ['teamviewer.com', 'teamviewer.us', 'teamviewer.cn'], comun: true },
+  { nombre: 'openai', marca: 'OpenAI', oficiales: ['openai.com', 'openai.org'], comun: true },
+  { nombre: 'chatgpt', marca: 'ChatGPT', oficiales: ['chatgpt.com'], comun: true },
+  { nombre: 'anthropic', marca: 'Anthropic', oficiales: ['anthropic.com'], comun: true },
 ];
+/** Google tiene un dominio por país: `google.es`, `google.com.br`, `google.co.uk`. */
+const DE_UN_PAIS = /(?:^|\.)google\.(?:com?\.)?[a-z]{2,3}$/;
 
 /** Las palabras de cebo que acompañan a una marca en un dominio falso. */
 const CEBOS = [
   'wallet', 'login', 'signin', 'verif', 'support', 'soporte', 'suporte', 'help', 'ayuda', 'claim', 'airdrop',
   'connect', 'secur', 'recover', 'restore', 'sync', 'validat', 'rectif', 'migrat', 'bonus', 'reward', 'gift',
   'giveaway', 'unlock', 'kyc', 'auth', 'account', 'cuenta', 'update', 'refund', 'reembolso', 'drop', 'free',
-  'gratis', 'oficial', 'official', 'dapp', 'portal', 'stake', 'mint', 'presale',
+  'gratis', 'oficial', 'official', 'dapp', 'portal', 'stake', 'mint', 'presale', 'download', 'install', 'setup',
 ];
+/** Los de una reunión: «us05web-zoom», «meet-google-join», «zoom-sdk-update». */
+const CEBOS_DE_REUNION = ['meet', 'call', 'join', 'invit', 'web', 'conf', 'client', 'sdk', 'driver', 'audio', 'teams', 'launch', 'interview', 'entrevista'];
 
 /** Acortadores: esconden a dónde llevan. */
 const ACORTADORES = [
   'bit.ly', 'bitly.com', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'v.gd', 'buff.ly', 'cutt.ly',
   'rebrand.ly', 'shorturl.at', 'rb.gy', 'tiny.cc', 's.id', 't.ly', 'lnkd.in', 'bl.ink', 'short.io', 'x.gd',
   'qrco.de', 'shorte.st', 'adf.ly', 'bc.vc', 'clck.ru', 'u.to', 'tinu.be', 'shorturl.com', 'urlz.fr',
+  'dub.sh', 'gg.gg', 'short.gy', 'soo.gd', 'snip.ly', 'da.gd', 'zpr.io', 't2m.io', 'urlr.me', 'g2.by',
 ];
 
 /** Donde se dejan archivos y proyectos: lo que baje de ahí no pasa por la revisión de Panal. */
@@ -150,7 +228,18 @@ const ARCHIVOS_FUERA = [
   'drive.google.com', 'dropbox.com', 'dropboxusercontent.com', 'mega.nz', 'mega.io', 'mediafire.com',
   'wetransfer.com', 'we.tl', '1drv.ms', 'onedrive.live.com', 'gofile.io', 'pixeldrain.com', 'sendspace.com',
   'transfer.sh', 'catbox.moe', 'github.com', 'githubusercontent.com', 'gitlab.com', 'bitbucket.org', 'codeberg.org',
+  'cdn.discordapp.com', 'media.discordapp.net', 'terabox.com', '4shared.com', 'workupload.com', 'filemail.com',
+  'limewire.com', 'tmpfiles.org', 'file.io', '0x0.st', 'send.vis.ee', 'icedrive.net', 'pcloud.com', 'box.com',
+  'r2.dev', 'storage.googleapis.com', 's3.amazonaws.com', 'blob.core.windows.net', 'ipfs.io', 'dweb.link',
+  'pastebin.com', 'rentry.co', 'rentry.org', 'glot.io', 'paste.ee', 'hastebin.com', 'huggingface.co',
 ];
+
+/** Direcciones que llevan al equipo de alguien, o a una IP escrita como un nombre. */
+const TUNELES = [
+  'ngrok.io', 'ngrok.app', 'ngrok.dev', 'ngrok-free.app', 'ngrok-free.dev', 'trycloudflare.com', 'loca.lt', 'localhost.run', 'lhr.life',
+  'serveo.net', 'pinggy.link', 'pinggy.io', 'bore.pub', 'localtunnel.me', 'devtunnels.ms', 'duckdns.org', 'no-ip.org', 'ddns.net', 'hopto.org', 'zapto.org',
+];
+const IP_CON_NOMBRE = ['nip.io', 'sslip.io', 'xip.io'];
 
 /** Chats de fuera: lo que se habla allí no lo ve nadie si hay disputa. */
 const MENSAJERIA = [
@@ -159,7 +248,13 @@ const MENSAJERIA = [
 ];
 
 /** Esquemas que no abren una página: ejecutan algo, leen tu disco o lanzan una app. */
-const ESQUEMAS_PELIGROSOS = new Set(['javascript:', 'vbscript:', 'data:', 'file:', 'intent:']);
+const ESQUEMAS_PELIGROSOS = new Set([
+  'javascript:', 'vbscript:', 'data:', 'file:', 'intent:', 'search-ms:', 'search:', 'itms-services:', 'jar:', 'smb:', 'ldap:',
+  'vscode:', 'vscode-insiders:', 'cursor:', 'windsurf:', 'zed:', 'jetbrains:', 'claude:', 'goose:', 'zoommtg:', 'steam:', 'tg:',
+  'wc:', 'ethereum:', 'metamask:', 'trust:', 'phantom:', 'rainbow:', 'okx:', 'cbwallet:', 'solana:', 'bitcoin:',
+]);
+/** `ms-word:`, `ms-appinstaller:`, `ms-msdt:`, `ms-officecmd:`…: Windows los abre sin preguntar casi nada. */
+const ESQUEMA_DE_WINDOWS = /^ms-[a-z]{2,20}:$/;
 
 /** Comprimidos: por enlace, lo habitual para colar un programa. */
 const COMPRIMIDOS = new Set(['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'xz', 'bz2', 'cab']);
@@ -192,7 +287,8 @@ const TLDS = [
 const L = 'a-z0-9\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u024f\\u0370-\\u03ff\\u0400-\\u04ff\\u1e00-\\u1eff\\uff10-\\uff19\\uff21-\\uff3a\\uff41-\\uff5a';
 
 /** Dónde empieza un enlace con esquema. */
-const ESQUEMA = /(?:https?|ftps?|wss?|ipfs|file):\/\/|(?:javascript|vbscript|intent):|data:[a-z]+\//gi;
+const ESQUEMA =
+  /(?:https?|ftps?|wss?|ipfs|file|jar|smb|ldap|vscode(?:-insiders)?|cursor|windsurf|zed|jetbrains|claude|goose|zoommtg|steam|tg|metamask|trust|phantom|rainbow|okx|cbwallet):\/\/|(?:javascript|vbscript|intent|itms-services):|data:[a-z]+\/|search(?:-ms)?:(?=\w{1,20}=)|ms-[a-z]{2,20}:(?=[\w/?])|wc:(?=[0-9a-f]{20})|(?:ethereum|solana|bitcoin):(?=\w{20})/gi;
 
 /**
  * Un dominio sin esquema. Lo de delante (`^` o algo que no sea letra, punto,
@@ -203,6 +299,9 @@ const DOMINIO_SUELTO = new RegExp(
   `(^|[^${L}.@-])((?:[${L}](?:[${L}-]{0,61}[${L}])?\\.){1,8}(?:${TLDS}))(?![${L}-])((?::\\d{1,5})?(?:[/?#][^\\s]*)?)`,
   'gi',
 );
+
+/** Una carpeta compartida de Windows: `\\185.22.3.4\cv`. Abrirla ya le manda tu usuario, y ejecuta lo que haya. */
+const CARPETA_COMPARTIDA = /(?:^|[^\\\w:])\\\\([\w.-]{3,120}(?:@(?:ssl@)?\d{1,5})?)\\[\w$.%-]/gi;
 
 /** Una IP sin esquema, con puerto o ruta: «185.22.3.4/login». Sin nada detrás es una versión o un número. */
 const IP_SUELTA = /(^|[^0-9.])((?:\d{1,3}\.){3}\d{1,3})((?::\d{1,5})(?:\/[^\s]*)?|\/[^\s]*)/g;
@@ -319,8 +418,106 @@ const PIDE_EJECUTAR = [
   /\b(?:regsvr32|rundll32)(?:\.exe)?\b[^\n]{0,200}?(?:https?:\/\/|javascript:|scrobj)/,
   /\bbitsadmin(?:\.exe)?\b[^\n]{0,100}?[-/]transfer\b/,
   /\bosascript\s{1,10}-e\b/,
+  // Lo mismo a otro intérprete, o cargado en la shell que ya está abierta.
+  /\b(?:curl|wget|iwr|irm)\b[^\n|]{0,300}\|\s{0,10}(?:sudo\s{1,10})?(?:python[23]?|node|perl|ruby|php|cmd|powershell|pwsh)\b/,
+  /(?:\bsource|\beval|(?:^|\n|;)\s{0,5}\.)\s{1,5}["']?(?:<|\$)\(\s{0,5}(?:curl|wget)\b/,
+  // Bajar un programa, darle permiso y lanzarlo.
+  /\b(?:curl|wget)\b[^\n]{0,300}\bchmod\s{1,5}(?:\+x|a\+x|u\+x|[0-7]{3,4})\b/,
+  // El programa entero en una línea.
+  /\bpython[23]?(?:\.exe)?\s{1,5}-c\b[^\n]{0,400}?\b(?:exec|eval|urlopen|urllib|base64|requests|socket)\b/,
+  /\bnode(?:\.exe)?\s{1,5}(?:-e|--eval)\b[^\n]{0,400}?\b(?:child_process|fetch|https?|eval|buffer|net)\b/,
+  // Más programas de Windows que bajan y lanzan: el instalador, `finger`, la consulta de nombres.
+  /\bmsiexec(?:\.exe)?\b[^\n]{0,100}?https?:\/\//,
+  /\b(?:finger|nslookup|ftp|tftp)(?:\.exe)?\b[^\n|]{0,200}\|\s{0,5}(?:cmd|powershell|pwsh|for)\b/,
+  /\b(?:wscript|cscript|msbuild|installutil|cmstp)(?:\.exe)?\b[^\n]{0,100}?(?:https?:\/\/|\\\\)/,
+  /\bstart-process\b[^\n]{0,200}?\b(?:https?:|mshta|powershell|cmd|hidden)/,
+  /\bwmic\b[^\n]{0,60}?\bprocess\b[^\n]{0,30}?\bcreate\b/,
   // ClickFix: «pulsa Windows + R» y, poco después, «Ctrl + V».
-  /\bwin(?:dows)?(?:\s{1,3}key)?\s{0,3}\+\s{0,3}r\b[\s\S]{0,300}?\b(?:ctrl|control)\s{0,3}\+\s{0,3}v\b/,
+  /\b(?:win(?:dows)?(?:\s{1,3}key)?|⊞)\s{0,3}\+\s{0,3}[rx]\b[\s\S]{0,300}?\b(?:ctrl|control)\s{0,3}\+\s{0,3}v\b/,
+  // FileFix: lo mismo en la barra de direcciones de una carpeta.
+  /\b(?:ctrl|control|alt)\s{0,3}\+\s{0,3}[ld]\b[\s\S]{0,300}?\b(?:ctrl|control)\s{0,3}\+\s{0,3}v\b/,
+  // En un Mac: buscar «Terminal» y pegar.
+  /(?:\b(?:cmd|command)|⌘)\s{0,3}\+?\s{0,3}(?:space|espacio|espaço|espace|пробел|空格)[\s\S]{0,200}?\bterminal\b[\s\S]{0,300}?(?:(?:\bcmd|\bcommand|⌘)\s{0,3}\+?\s{0,3}v\b|\bpaste\b|\bpega\b|\bcole\b|\bcolle[rz]\b|вставь|粘贴)/,
+  // Pegar código en la consola del navegador: le da tu sesión a quien lo escribió.
+  /(?:\bf12\b|\b(?:ctrl|control)\s{0,3}\+\s{0,3}shift\s{0,3}\+\s{0,3}[ijc]\b|\bdevtools\b|\bbrowser\s{1,3}console\b|\bconsola\s{1,3}del\s{1,3}navegador\b)[\s\S]{0,300}?(?:\bpaste\b|\bpega(?:r|lo)?\b|\bcol(?:e|ar)\b|\bcolle[rz]\b|вставь|粘贴)/,
+];
+
+/**
+ * Apagar lo que protege el equipo: el antivirus, el cortafuegos, la cuarentena
+ * del Mac. «Es que da falso positivo» es la frase que acompaña al malware.
+ */
+const QUITA_PROTECCION = [
+  // es, pt
+  /\b(?:desactiv|deshabilit|apag|quit|paus|deslig|desativ|desabilit)\S{0,8}\s{1,3}(?:\S{1,12}\s{1,3}){0,4}(?:anti-?v[ií]rus|windows\s{1,3}defender|defender|cortafuegos|firewall|smart\s?screen|gatekeeper|play\s{1,3}protect)/,
+  /\b(?:anti-?v[ií]rus|defender)\b[^\n.]{0,120}?\b(?:fals[oa]s?\s{1,3}(?:positiv|alarm)|ign[oó]ra)/,
+  // en
+  /\b(?:disable|turn\s{1,3}off|deactivate|switch\s{1,3}off|pause|whitelist|add\s{1,3}an?\s{1,3}exclusion)\b[^\n.]{0,60}?\b(?:anti-?virus|windows\s{1,3}defender|defender|firewall|smart\s?screen|gatekeeper|play\s{1,3}protect|real-?time\s{1,3}protection|endpoint\s{1,3}protection)\b/,
+  /\b(?:anti-?virus|defender|virustotal)\b[^\n.]{0,120}?\bfalse\s{1,3}(?:positive|alarm)/,
+  /\bmore\s{1,3}info\b[^\n]{0,60}?\brun\s{1,3}anyway\b/,
+  // fr
+  /\b(?:d[ée]sactiv|coup)\S{0,6}\s{1,3}(?:\S{1,12}\s{1,3}){0,4}(?:anti-?virus|pare-?feu|windows\s{1,3}defender|defender)/,
+  // ru, zh, hi, ar, ur, bn
+  /(?:отключ|выключ)\S{0,8}\s{1,3}(?:\S{1,14}\s{1,3}){0,4}(?:антивирус|защитник|брандмауэр|файрвол|defender)/,
+  /(?:关闭|關閉|禁用|停用|退出)\S{0,12}(?:杀毒|殺毒|防病毒|防火墙|防火牆|安全软件|defender)/,
+  /(?:एंटी-?वायरस|एंटीवायरस|फ़ायरवॉल|फायरवॉल)\s{1,3}(?:\S{1,10}\s{1,3}){0,2}(?:बंद|अक्षम)/,
+  /(?:عطّل|عطل|أوقف|تعطيل|إيقاف|اغلق|أغلق)\s{1,3}(?:\S{1,12}\s{1,3}){0,3}(?:الفيروسات|جدار\s{1,3}الحماية|الدرع|defender)/,
+  /(?:اینٹی\s?وائرس|فائر\s?وال)\s{1,3}(?:\S{1,10}\s{1,3}){0,2}(?:بند|غیر\s{1,3}فعال)/,
+  /(?:অ্যান্টি-?ভাইরাস|ফায়ারওয়াল)\s{1,3}(?:\S{1,10}\s{1,3}){0,2}(?:বন্ধ|নিষ্ক্রিয়)/,
+  // Las órdenes que lo hacen.
+  /\bxattr\s{1,5}-[a-z]{0,4}[cd][a-z]{0,4}\b/,
+  /\bspctl\b[^\n]{0,40}?--(?:master|global)-disable\b/,
+  /\bcsrutil\s{1,5}disable\b/,
+  /\b(?:set|add)-mppreference\b/,
+  /\bset-executionpolicy\b[^\n]{0,60}?\b(?:bypass|unrestricted)\b/,
+  /\bnetsh\s{1,5}advfirewall\b[^\n]{0,60}?\boff\b/,
+  /\b(?:sc|net)\s{1,5}stop\s{1,5}windefend\b/,
+];
+
+/** Un proyecto que está fuera: un repositorio, o un comprimido por enlace. */
+const PROYECTO_DE_FUERA =
+  /\bgit\s{1,5}clone\b|\bgh\s{1,5}repo\s{1,5}clone\b|\bhttps?:\/\/(?:www\.)?(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|gitee\.com)\/[\w.-]{1,60}\/[\w.-]{1,100}|\bhttps?:\/\/[^\s]{4,300}\.(?:zip|rar|7z|tar\.gz|tgz)\b/;
+/** Arrancarlo: instalar sus dependencias ya ejecuta lo que lleve dentro, y abrirlo en el editor también puede. */
+const ARRANCALO =
+  /\b(?:npm|pnpm|yarn|bun)\s{1,5}(?:i|ci|install|start|run|dev|test)\b|\bnpx\s{1,5}[\w@./:-]{2,80}|\bpip3?\s{1,5}install\b|\bpython3?\s{1,5}[\w./-]{1,60}\.py\b|\bdocker(?:-|\s{1,5})compose\s{1,5}up\b|\bcargo\s{1,5}run\b|\bmake\s{1,5}(?:run|install)\b|(?:\bopen|[aá]br[eai]|\bouvr)[^\n]{0,60}?\b(?:vs\s?code|visual\s{1,3}studio\s{1,3}code|cursor|windsurf|intellij|webstorm|pycharm)\b/;
+/** Instalar algo directamente de una dirección, sin pasar por la tienda de paquetes. */
+const INSTALA_DE_UNA_URL = [
+  /\b(?:npm|pnpm|yarn|bun)\s{1,5}(?:i|install|add)\b[^\n]{0,80}?(?:https?:\/\/|git\+|github:|gitlab:)/,
+  /\b(?:npx|bunx|dlx)\s{1,5}(?:-y\s{1,5}|--yes\s{1,5})?(?:https?:\/\/|git\+|github:|gitlab:)/,
+  /\bpip3?\s{1,5}install\b[^\n]{0,120}?(?:https?:\/\/|git\+|--(?:extra-)?index-url)/,
+  /\b(?:code|cursor)\s{1,5}--install-extension\b[^\n]{0,100}?\.vsix\b/,
+];
+
+/** Ver tu pantalla o mover tu ratón: con eso basta para vaciar una wallet. */
+const PIDE_CONTROL = [
+  /\b(?:anydesk|teamviewer|rustdesk|ultraviewer|screenconnect|connectwise|supremo|aweray|awesun|logmein|splashtop|quick\s{1,3}assist|chrome\s{1,3}remote\s{1,3}desktop)\b[\s\S]{0,160}?\b(?:instal\S{0,6}|download\S{0,3}|descarg\S{0,4}|baix\S{0,4}|t[ée]l[ée]charg\S{0,3}|code|c[oó]digo|id|open|abre|abra|send|env[ií]a\S{0,2}|manda\S{0,2})\b/,
+  /\b(?:instal\S{0,6}|download|descarg\S{0,4}|baix\S{0,4}|t[ée]l[ée]charg\S{0,3}|open|abre|abra|use|usa)\b[^\n]{0,80}?\b(?:anydesk|teamviewer|rustdesk|ultraviewer|screenconnect|supremo|aweray|awesun)\b/,
+  /\b(?:share|sharing)\s{1,3}(?:your|ur)\s{1,3}(?:whole\s{1,3}|entire\s{1,3})?screen\b/,
+  /\bcompart(?:e|ir|a|as)\s{1,3}(?:tu|la|su|sua|a\s{1,3}sua)\s{1,3}(?:pantalla|tela|ecr[ãa])\b/,
+  /\bpartage[rz]?\s{1,3}(?:ton|votre)\s{1,3}[ée]cran\b/,
+  /(?:установи|скача)\S{0,6}\s{1,3}(?:\S{1,14}\s{1,3}){0,2}(?:anydesk|rustdesk|teamviewer)|покажи\S{0,4}\s{1,3}(?:свой\s{1,3})?экран|共享(?:你的|您的)?屏幕|屏幕共享|向日葵远程/,
+];
+
+/** Conectar o «validar» la wallet en otro sitio: así se firma sin saberlo el permiso para vaciarla. */
+const PIDE_CONECTAR = [
+  /\b(?:connect|link|sync(?:hroni[sz]e)?|validate|verify|authenticate|authori[sz]e|rectify|restore|import|reconnect)\s{1,3}(?:your|ur|the|a)\s{1,3}(?:[a-z0-9]{2,12}\s{1,3}){0,2}wallet/,
+  /\b(?:sign|approve)\s{1,3}(?:the|a|this)\s{1,3}(?:message|transaction|contract|permit)\b/,
+  /\b(?:conect|vincul|valid|verific|sincroni[sz]|autori[sz]|restaur|import)\S{0,4}\s{1,3}(?:tu|su|la|a|sua|a\s{1,3}sua)\s{1,3}(?:wallet|billetera|cartera|carteira|monedero)/,
+  /\b(?:firm|aprueb|assin|aprov)\S{0,3}\s{1,3}(?:el|la|este|esta|o|a)\s{1,3}(?:mensaje|transacci[oó]n|contrato|permiso|mensagem|transa[cç][aã]o)\b/,
+  /\b(?:connecte[rz]?|v[ée]rifie[rz]?|valide[rz]?|synchronise[rz]?|importe[rz]?)\s{1,3}(?:ton|votre)\s{1,3}(?:wallet|portefeuille)/,
+  /(?:подключ|верифиц|подтверд|синхрониз|импорт)\S{0,8}\s{1,3}(?:\S{1,8}\s{1,3}){0,2}(?:кошел[её]?к|кошель)|(?:连接|連接|验证|驗證|导入|授权)(?:你的|您的)?(?:钱包|錢包)/,
+  /(?:वॉलेट|वालेट)\s{1,3}(?:\S{1,8}\s{1,3}){0,2}(?:कनेक्ट|जोड़|सत्यापित)|(?:اربط|وصل|وصّل|تحقق\s{1,3}من|وثّق)\s{1,3}محفظتك|(?:والیٹ|والٹ)\s{1,3}(?:\S{1,8}\s{1,3}){0,2}(?:کنیکٹ|منسلک|تصدیق)|(?:ওয়ালেট)\s{1,3}(?:\S{1,8}\s{1,3}){0,2}(?:কানেক্ট|সংযোগ|যাচাই)/,
+];
+
+/** Pagar para poder trabajar o para cobrar lo que ya es tuyo: en Panal quien trabaja no adelanta nada. */
+const PIDE_TASA = [
+  /\b(?:registration|verification|activation|onboarding|unlock(?:ing)?|release|clearance|withdrawal|processing|training)\s{1,3}(?:fee|deposit|payment)\b/,
+  /\brefundable\s{1,3}(?:fee|deposit|payment)\b/,
+  /\b(?:tasa|cuota|dep[oó]sito|pago|comisi[oó]n)\s{1,3}de\s{1,3}(?:registro|verificaci[oó]n|activaci[oó]n|inscripci[oó]n|desbloqueo|liberaci[oó]n|retiro)\b/,
+  /\bdep[oó]sito\s{1,3}(?:reembolsable|reembols[aá]vel)\b/,
+  /\b(?:taxa|dep[oó]sito|pagamento)\s{1,3}de\s{1,3}(?:regist[r]?o|verifica[cç][aã]o|ativa[cç][aã]o|inscri[cç][aã]o|desbloqueio|libera[cç][aã]o|saque)\b/,
+  /\bfrais\s{1,3}(?:d['’]\s{0,2}|de\s{1,3})(?:inscription|enregistrement|v[ée]rification|activation|d[ée]blocage|retrait)\b|\bcaution\s{1,3}remboursable\b/,
+  /(?:регистрационн|верификационн|активационн)\S{0,5}\s{1,3}(?:сбор|взнос|плат)|(?:注册费|註冊費|验证费|驗證費|激活费|解冻费|解凍費|开户费)/,
+  /(?:पंजीकरण|सत्यापन|एक्टिवेशन)\s{1,3}शुल्क|رسوم\s{1,3}(?:التسجيل|التحقق|التفعيل|السحب)|(?:رجسٹریشن|تصدیقی|ایکٹیویشن)\s{1,3}فیس|(?:রেজিস্ট্রেশন|ভেরিফিকেশন|অ্যাক্টিভেশন)\s{1,3}ফি/,
 ];
 
 /** Los caracteres que dan la vuelta al texto: lo que se lee no es lo que hay. */
@@ -345,7 +542,8 @@ export function revisarTexto(texto: string, nombre?: string): RevisionDeTexto {
   const corto = (typeof texto === 'string' ? texto : '').slice(0, MAX_TEXTO);
   const enlaces: EnlaceRevisado[] = [];
   const vistos = new Set<string>();
-  for (const bruto of extraerEnlaces(corto)) {
+  const brutos = [...new Set(extraerEnlaces(corto))];
+  for (const bruto of brutos.slice(0, MAX_MIRADOS)) {
     const e = revisarEnlace(bruto);
     if (!e) continue;
     const clave = `${e.dominio}|${e.texto}`;
@@ -353,19 +551,47 @@ export function revisarTexto(texto: string, nombre?: string): RevisionDeTexto {
     vistos.add(clave);
     enlaces.push(e);
   }
+  const sinMirar = Math.max(0, brutos.length - MAX_MIRADOS);
   enlaces.sort((a, b) => Number(b.peligroso) - Number(a.peligroso));
 
   const motivos: CodigoDeTexto[] = [];
-  const bajo = corto.toLowerCase();
-  if (PIDE_SECRETOS.some((r) => r.test(bajo))) motivos.push('pideSecretos');
-  if (PAGAR_FUERA.some((r) => r.test(bajo))) motivos.push('pagarFuera');
-  if (PIDE_EJECUTAR.some((r) => r.test(bajo))) motivos.push('pideEjecutar');
+  const bajo = comoSeLee(corto);
+  const pide = (lista: RegExp[]) => lista.some((r) => r.test(bajo));
+  if (pide(PIDE_SECRETOS)) motivos.push('pideSecretos');
+  if (pide(PIDE_EJECUTAR)) motivos.push('pideEjecutar');
+  if (pide(QUITA_PROTECCION)) motivos.push('quitaProteccion');
+  if (pide(INSTALA_DE_UNA_URL) || (PROYECTO_DE_FUERA.test(bajo) && ARRANCALO.test(bajo))) motivos.push('pideProyecto');
+  if (pide(PIDE_CONTROL)) motivos.push('pideControl');
+  // Conectar la wallet en Panal es lo normal: solo cuenta si además lleva a otro sitio.
+  if (enlaces.length > 0 && pide(PIDE_CONECTAR)) motivos.push('pideConectar');
+  if (pide(PAGAR_FUERA)) motivos.push('pagarFuera');
+  if (pide(PIDE_TASA)) motivos.push('pideTasa');
   if (INVIERTEN.test(corto) || (nombre !== undefined && INVIERTEN.test(nombre))) motivos.push('textoInvertido');
+  if (escondeTexto(corto)) motivos.push('textoOculto');
   if (nombre !== undefined && pareceOficial(nombre)) motivos.push('nombreOficial');
 
   const veredicto =
     motivos.length > 0 || enlaces.some((e) => e.peligroso) ? 'sospechoso' : enlaces.length > 0 ? 'conEnlaces' : 'limpio';
-  return { veredicto, enlaces: enlaces.slice(0, MAX_ENLACES), masEnlaces: Math.max(0, enlaces.length - MAX_ENLACES), motivos };
+  return { veredicto, enlaces: enlaces.slice(0, MAX_ENLACES), masEnlaces: Math.max(0, enlaces.length - MAX_ENLACES) + sinMirar, motivos };
+}
+
+/** Lo que no se ve y parte una palabra en dos: «pow\u200bershell». */
+const INVISIBLES = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u2060-\u206f\ufe00-\ufe0f\ufeff]/g;
+/** Una palabra que mezcla letras latinas con cirílicas o griegas: «sееd». */
+const PALABRA = /[a-z\u0370-\u03ff\u0400-\u04ff]{2,40}/g;
+
+/**
+ * El texto como lo lee una persona: en minúsculas, sin caracteres invisibles
+ * por medio, con las letras raras (𝘀𝗲𝗲𝗱, ｓｅｅｄ) como las normales y con las
+ * de otro alfabeto cambiadas por las que imitan. Es como se escapa un mensaje
+ * de los filtros.
+ */
+function comoSeLee(texto: string): string {
+  return texto
+    .replace(INVISIBLES, '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(PALABRA, (p) => (/[a-z]/.test(p) && /[\u0370-\u04ff]/.test(p) ? Array.from(p, (c) => PARECIDAS[c] ?? c).join('') : p));
 }
 
 /** Si un nombre se hace pasar por Panal o por su soporte. */
@@ -377,6 +603,7 @@ function pareceOficial(nombre: string): boolean {
 /** Los enlaces de un texto, tal cual, sin la puntuación que se les queda pegada. */
 function extraerEnlaces(texto: string): string[] {
   const fuera: string[] = [];
+  for (const m of texto.matchAll(CARPETA_COMPARTIDA)) fuera.push(`smb://${m[1]!}/`);
   for (const entera of texto.split(SEPARADORES)) {
     if (!entera) continue;
     const palabra = entera.slice(0, MAX_PALABRA);
@@ -405,7 +632,7 @@ function extraerEnlaces(texto: string): string[] {
 }
 
 /** Un enlace, revisado. null si es de panal.lat o no se puede leer como enlace. */
-function revisarEnlace(bruto: string): EnlaceRevisado | null {
+function revisarEnlace(bruto: string, vuelta = 0): EnlaceRevisado | null {
   const conEsquema = /^[a-z][a-z0-9+.-]*:/i.test(bruto);
   let u: URL;
   try {
@@ -417,7 +644,7 @@ function revisarEnlace(bruto: string): EnlaceRevisado | null {
   const esquema = u.protocol.toLowerCase();
   const motivos: MotivoDeEnlace[] = [];
 
-  if (ESQUEMAS_PELIGROSOS.has(esquema)) {
+  if (ESQUEMAS_PELIGROSOS.has(esquema) || ESQUEMA_DE_WINDOWS.test(esquema)) {
     motivos.push({ codigo: 'esquemaPeligroso', detalle: esquema });
     return { texto, dominio: u.hostname || esquema, motivos, peligroso: true };
   }
@@ -430,7 +657,7 @@ function revisarEnlace(bruto: string): EnlaceRevisado | null {
   if (esquema === 'http:' || esquema === 'ftp:' || esquema === 'ws:') motivos.push({ codigo: 'sinCifrar' });
   if (usuario) motivos.push({ codigo: 'usuarioEnElEnlace' });
   if (u.port !== '') motivos.push({ codigo: 'puertoRaro', detalle: u.port });
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')) motivos.push({ codigo: 'direccionIp' });
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[') || IP_CON_NOMBRE.some((d) => esDe(host, d))) motivos.push({ codigo: 'direccionIp' });
 
   // Las letras, del host como se escribió: el de `URL` ya viene en `xn--`.
   const escrito = hostEscrito(bruto, conEsquema);
@@ -443,13 +670,64 @@ function revisarEnlace(bruto: string): EnlaceRevisado | null {
 
   if (ACORTADORES.some((d) => esDe(host, d))) motivos.push({ codigo: 'acortador' });
 
-  const ext = extensionDeRuta(u.pathname);
-  if (ext && ext !== 'com' && (seEjecutaAlAbrir(ext) || COMPRIMIDOS.has(ext))) motivos.push({ codigo: 'descarga', detalle: `.${ext}` });
+  const ext = [u.pathname, ...valores(u)].map(extensionDeRuta).find((x) => x && x !== 'com' && (seEjecutaAlAbrir(x) || COMPRIMIDOS.has(x)));
+  if (ext) motivos.push({ codigo: 'descarga', detalle: `.${ext}` });
 
   if (ARCHIVOS_FUERA.some((d) => esDe(host, d))) motivos.push({ codigo: 'archivosFuera' });
+  if (TUNELES.some((d) => esDe(host, d))) motivos.push({ codigo: 'tunel' });
   if (MENSAJERIA.some((d) => esDe(host, d))) motivos.push({ codigo: 'mensajeria' });
 
+  // Lo que hay al final de una página que solo manda a otra es lo que importa.
+  const destino = vuelta < 2 ? aDondeManda(u, host) : null;
+  if (destino && !esDe(destino.hostname, PANAL)) {
+    motivos.push({ codigo: 'redirige', detalle: destino.hostname });
+    const final = revisarEnlace(destino.href, vuelta + 1);
+    for (const m of final?.motivos ?? []) if (GRAVES.has(m.codigo) && !motivos.some((x) => x.codigo === m.codigo)) motivos.push(m);
+  }
+
   return { texto, dominio: host, motivos, peligroso: motivos.some((m) => GRAVES.has(m.codigo)) };
+}
+
+/** Los valores de los parámetros de un enlace (`?file=setup.exe`). Pocos: con uno de verdad sobran. */
+function valores(u: URL): string[] {
+  const fuera: string[] = [];
+  u.searchParams.forEach((v) => {
+    if (fuera.length < 20 && v.length < 1000) fuera.push(v);
+  });
+  return fuera;
+}
+
+/** Páginas que solo mandan a otra: la de Google, la de Facebook, la de Slack… */
+const MANDAN_A_OTRA =
+  /^(?:(?:[\w-]+\.)*google\.[a-z.]{2,6}\/url|(?:www\.|m\.)?youtube\.com\/redirect|lm?\.facebook\.com\/l\.php|l\.(?:instagram|messenger|threads)\.(?:com|net)\/|(?:www\.)?linkedin\.com\/(?:redir|safety)\/|slack-redir\.net\/|t\.umblr\.com\/|out\.reddit\.com\/|steamcommunity\.com\/linkfilter|(?:www\.)?href\.li\/|duckduckgo\.com\/l\/|vk\.com\/away|exit\.sc\/|(?:[\w-]+\.)*doubleclick\.net\/|(?:[\w-]+\.)*safelinks\.protection\.outlook\.com\/|r\.jina\.ai\/)/i;
+/** En una página cualquiera, el camino que dice que redirige. */
+const CAMINO_DE_REDIRECCION = /\/(?:redirect|redir|out|away|goto|exit|leaving|linkout|external)(?:[/.?]|$)/i;
+
+/** A dónde manda un enlace que pasa por otra página, o null. */
+function aDondeManda(u: URL, host: string): URL | null {
+  // `panal-lat.translate.goog`: la página, dentro del traductor de Google.
+  const traducida = /^([a-z0-9-]{4,200})\.translate\.goog$/.exec(host);
+  if (traducida) return urlODeNada(`https://${traducida[1]!.replace(/--/g, '\u0000').replace(/-/g, '.').replace(/\u0000/g, '-')}/`);
+  // `google.com/amp/s/otra.com/…`
+  const amp = /^\/(?:amp|c)\/(?:s\/)?([\w-]+(?:\.[\w-]+)+)(\/|$)/.exec(u.pathname);
+  if (amp && (DE_UN_PAIS.test(host) || esDe(host, 'cdn.ampproject.org'))) return urlODeNada(`https://${amp[1]!}/`);
+  if (!MANDAN_A_OTRA.test(host + u.pathname) && !CAMINO_DE_REDIRECCION.test(u.pathname)) return null;
+  // La dirección va en un parámetro, o es la consulta entera (`href.li/?https://…`).
+  const candidatas = [...valores(u), u.search.slice(1)];
+  for (const v of candidatas) {
+    const d = /^(?:https?:)?\/\/[^\s/]{3}/i.test(v) ? urlODeNada(v.startsWith('//') ? `https:${v}` : v) : null;
+    if (d && d.hostname !== host) return d;
+  }
+  return null;
+}
+
+function urlODeNada(s: string): URL | null {
+  try {
+    const u = new URL(s);
+    return u.hostname.includes('.') ? u : null;
+  } catch {
+    return null;
+  }
 }
 
 function esDe(host: string, dominio: string): boolean {
@@ -541,11 +819,14 @@ function queImita(host: string, etiquetas: string[]): string | null {
       return 'Panal';
     }
   }
-  const hayCebo = lecturas.some((s) => CEBOS.some((c) => s.includes(c)));
+  const hay = (cebos: string[]) => lecturas.some((s) => cebos.some((c) => s.includes(c)));
+  const conCebo = hay(CEBOS);
+  const conReunion = hay(CEBOS_DE_REUNION);
   for (const m of MARCAS) {
-    if (m.oficiales.some((d) => esDe(host, d))) continue;
+    if (m.oficiales.some((d) => esDe(host, d)) || (m.nombre === 'google' && DE_UN_PAIS.test(host))) continue;
+    const cebo = conCebo || (m.reunion === true && conReunion);
     const parecida = (s: string) =>
-      s === m.nombre || (m.nombre.length >= 7 && aUnaLetra(s, m.nombre)) || (hayCebo && s.includes(m.nombre));
+      (s === m.nombre && !m.comun) || (m.nombre.length >= 7 && aUnaLetra(s, m.nombre)) || (cebo && s.includes(m.nombre));
     if (lecturas.some(parecida)) return m.marca;
   }
   return null;

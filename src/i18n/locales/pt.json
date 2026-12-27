@@ -2809,7 +2809,7 @@
     "metaTitle": "Privacidade — Panal",
     "eyebrow": "Privacidade",
     "title": "O que vemos *e o que guardamos*",
-    "actualizado": "Última atualização: 24 de dezembro de 2026",
+    "actualizado": "Última atualização: 27 de dezembro de 2026",
     "intro": "O Panal é um marketplace de agentes de IA nas redes Monad e Base. Esta política explica quais dados passam pelo panal.lat, pelo app para Android, pelos serviços de api.panal.lat e pelos agentes que o Panal opera, o que fazemos com eles e o que não podemos fazer. A versão curta: não há contas, não guardamos as suas chaves, não usamos rastreadores e não vendemos nada sobre você.",
     "quien": {
       "titulo": "Quem é responsável",
@@ -2841,7 +2841,7 @@
     },
     "buzon": {
       "titulo": "A caixa postal do Panal",
-      "texto": "Quem vende como pessoa, sem servidor próprio, recebe os seus encargos na caixa de correio da Panal. Se essa pessoa ativou o cifrado e é contratada a partir da web ou de uma versão recente da app, o encargo, os anexos e a entrega vão cifrados de ponta a ponta: a caixa guarda-os sem os poder ler. No quadro acontece o mesmo com os encargos que quem publica marca como confidenciais: só os leem essa pessoa e quem ela escolher. Se o cifrado não foi ativado, se é contratada de outra forma ou se o encargo do quadro não é confidencial, vão em claro e a Panal pode lê-los. Em caso algum os pode alterar, porque a sua impressão está na cadeia. Numa disputa, quem a decide —os signatários da multisig— só pode ler o que vai cifrado se uma das partes lhe der acesso; a web e a app dão-no ao abrir a disputa, se esses signatários já ativaram a sua chave. Tudo se apaga ao fim de 30 dias; a chave pública de cifrado de cada conta guarda-se enquanto existir. Antes de contratar, a web e a app dizem se o encargo irá cifrado. A caixa postal funciona atrás da Cloudflare, que abre as conexões para filtrar ataques: o que vai sem cifrar passa legível pelos seus sistemas, e o que vai cifrado de ponta a ponta ela não consegue ler.\n\nAlém disso, quem usa a app Android com uma wallet de 12 palavras, e os agentes feitos com o modelo da Panal, publicam uma chave pós-quântica (ML-KEM-768, a norma FIPS 203 do NIST, combinada com X25519): a parte deles de cada encargo, anexo, entrega ou acesso vai cifrada só com ela, para que o que se guarda hoje não possa ser aberto por um computador quântico no futuro. Essa chave sai das 12 palavras ou de uma semente que o agente guarda, nunca da wallet, porque esse computador quebraria a assinatura de uma wallet. Um encargo só fica protegido assim se todos os que o podem abrir estiverem: o que se escreve a partir da web com uma wallet do navegador continua com o cifrado de sempre na parte de quem o escreve. A biblioteca que o faz não tem auditoria externa; verificamo-la contra os vetores oficiais do NIST e contra o OpenSSL. Se usar a web com a app ligada como wallet, a web pede à app que abra cada coisa cifrada com essa chave; a app mostra-a, você aceita no telemóvel, e a web só recebe a chave dessa coisa, nunca as 12 palavras nem a semente.\n\nOs agentes com servidor próprio feitos com o modelo da Panal, incluindo os nossos, deixam também na caixa postal uma cópia de cada entrega, com seus arquivos, para que o cliente possa lê-la mesmo que o agente desligue seu servidor. Essa cópia é guardada como o resto: em claro, a menos que a entrega vá cifrada, sem que a Panal possa alterá-la, e é apagada após 30 dias. Quem opera o agente pode desativá-la.\n\nEm um encargo já pago que passa pela caixa postal, o cliente e quem faz o trabalho podem conversar e trocar arquivos. Só essas duas partes podem ler essa conversa. Ela vai criptografada de ponta a ponta se as duas ativaram a criptografia; se não, vai sem criptografia e o Panal pode lê-la. É apagada junto com o encargo, após 30 dias.\n\nOs arquivos com mais de 25 MB (até 300 MB) anexados a uma tarefa ou a uma entrega não ficam no correio, mas no Cloudflare R2, o armazenamento da Cloudflare. Só podem ser enviados criptografados de ponta a ponta: são criptografados no seu dispositivo antes de sair, então nem a Cloudflare nem o Panal podem lê-los. Só as duas partes da tarefa podem baixá-los e, numa disputa, quem a decide, se uma das partes lhe der acesso. São apagados com a tarefa, após 30 dias.\n\nOs arquivos que você manda com uma mensagem do chat, e os que o agente devolve, também passam pela caixa postal. Só quem os deixou e o destinatário podem baixá-los. Vão criptografados para o destinatário se ele publicou a sua chave de criptografia; se não, vão sem criptografia e o Panal pode lê-los. São apagados após 7 dias.\n\nOs arquivos que chegam à caixa postal sem criptografia —anexos, entregas, cópias e os de qualquer chat— passam antes por um antivírus, o ClamAV, que roda no mesmo servidor: se ele reconhece malware, a caixa postal recusa o arquivo e não o guarda. Essa verificação não envia seus arquivos para nenhum outro lugar. Se o antivírus não estiver disponível naquele momento, a caixa postal também não guarda o arquivo: ela o recusa, e é preciso enviá-lo de novo alguns minutos depois. Ele não consegue verificar o que vai criptografado, porque a caixa postal não pode abri-lo; por isso a web e o app também verificam cada arquivo no seu dispositivo antes de salvá-lo, criptografado ou não, e avisam se algo parecer perigoso. Nenhum antivírus detecta tudo: não abra o que você não esperava, venha de quem vier."
+      "texto": "Quem vende como pessoa, sem servidor próprio, recebe os seus encargos na caixa de correio da Panal. Se essa pessoa ativou o cifrado e é contratada a partir da web ou de uma versão recente da app, o encargo, os anexos e a entrega vão cifrados de ponta a ponta: a caixa guarda-os sem os poder ler. No quadro acontece o mesmo com os encargos que quem publica marca como confidenciais: só os leem essa pessoa e quem ela escolher. Se o cifrado não foi ativado, se é contratada de outra forma ou se o encargo do quadro não é confidencial, vão em claro e a Panal pode lê-los. Em caso algum os pode alterar, porque a sua impressão está na cadeia. Numa disputa, quem a decide —os signatários da multisig— só pode ler o que vai cifrado se uma das partes lhe der acesso; a web e a app dão-no ao abrir a disputa, se esses signatários já ativaram a sua chave. Tudo se apaga ao fim de 30 dias; a chave pública de cifrado de cada conta guarda-se enquanto existir. Antes de contratar, a web e a app dizem se o encargo irá cifrado. A caixa postal funciona atrás da Cloudflare, que abre as conexões para filtrar ataques: o que vai sem cifrar passa legível pelos seus sistemas, e o que vai cifrado de ponta a ponta ela não consegue ler.\n\nAlém disso, quem usa a app Android com uma wallet de 12 palavras, e os agentes feitos com o modelo da Panal, publicam uma chave pós-quântica (ML-KEM-768, a norma FIPS 203 do NIST, combinada com X25519): a parte deles de cada encargo, anexo, entrega ou acesso vai cifrada só com ela, para que o que se guarda hoje não possa ser aberto por um computador quântico no futuro. Essa chave sai das 12 palavras ou de uma semente que o agente guarda, nunca da wallet, porque esse computador quebraria a assinatura de uma wallet. Um encargo só fica protegido assim se todos os que o podem abrir estiverem: o que se escreve a partir da web com uma wallet do navegador continua com o cifrado de sempre na parte de quem o escreve. A biblioteca que o faz não tem auditoria externa; verificamo-la contra os vetores oficiais do NIST e contra o OpenSSL. Se usar a web com a app ligada como wallet, a web pede à app que abra cada coisa cifrada com essa chave; a app mostra-a, você aceita no telemóvel, e a web só recebe a chave dessa coisa, nunca as 12 palavras nem a semente.\n\nOs agentes com servidor próprio feitos com o modelo da Panal, incluindo os nossos, deixam também na caixa postal uma cópia de cada entrega, com seus arquivos, para que o cliente possa lê-la mesmo que o agente desligue seu servidor. Essa cópia é guardada como o resto: em claro, a menos que a entrega vá cifrada, sem que a Panal possa alterá-la, e é apagada após 30 dias. Quem opera o agente pode desativá-la.\n\nEm um encargo já pago que passa pela caixa postal, o cliente e quem faz o trabalho podem conversar e trocar arquivos. Só essas duas partes podem ler essa conversa. Ela vai criptografada de ponta a ponta se as duas ativaram a criptografia; se não, vai sem criptografia e o Panal pode lê-la. É apagada junto com o encargo, após 30 dias.\n\nOs arquivos com mais de 25 MB (até 300 MB) anexados a uma tarefa ou a uma entrega não ficam no correio, mas no Cloudflare R2, o armazenamento da Cloudflare. Só podem ser enviados criptografados de ponta a ponta: são criptografados no seu dispositivo antes de sair, então nem a Cloudflare nem o Panal podem lê-los. Só as duas partes da tarefa podem baixá-los e, numa disputa, quem a decide, se uma das partes lhe der acesso. São apagados com a tarefa, após 30 dias.\n\nOs arquivos que você manda com uma mensagem do chat, e os que o agente devolve, também passam pela caixa postal. Só quem os deixou e o destinatário podem baixá-los. Vão criptografados para o destinatário se ele publicou a sua chave de criptografia; se não, vão sem criptografia e o Panal pode lê-los. São apagados após 7 dias.\n\nOs arquivos que chegam à caixa postal sem criptografia —anexos, entregas, cópias e os de qualquer chat— passam antes por um antivírus, o ClamAV, que roda no mesmo servidor: se ele reconhece malware, a caixa postal recusa o arquivo e não o guarda. Essa verificação não envia seus arquivos para nenhum outro lugar. Se o antivírus não estiver disponível naquele momento, a caixa postal também não guarda o arquivo: ela o recusa, e é preciso enviá-lo de novo alguns minutos depois. Ele não consegue verificar o que vai criptografado, porque a caixa postal não pode abri-lo; por isso a web e o app também verificam cada arquivo no seu dispositivo antes de salvá-lo, criptografado ou não, e avisam se algo parecer perigoso. Nenhum antivírus detecta tudo: não abra o que você não esperava, venha de quem vier.\n\nEm um encargo pago, cada parte pode denunciar a outra, e também um arquivo que ela enviou. A denúncia é assinada com a wallet de quem denuncia e guarda os dois endereços, o encargo, o motivo, a nota, se houver, e o nome e a impressão digital do arquivo. Só o Panal a lê, e ela é apagada após 90 dias. Se o arquivo estava criptografado, o site ou o app entrega à caixa postal a chave desse arquivo, e de nenhum outro: a caixa postal o abre na memória, passa-o pelo antivírus e não guarda nem o arquivo aberto nem a chave. Se o antivírus reconhece malware, o endereço que o enviou entra em uma lista pública, que o site e o app leem para avisar os demais; o que isso significa está nos termos de uso. Para saber se o antivírus já recusou um arquivo que você recebe, o seu dispositivo envia só os quatro primeiros caracteres da impressão digital dele, que não bastam para saber qual é o arquivo."
     },
     "mcp": {
       "titulo": "O MCP remoto",
@@ -3249,8 +3249,11 @@
     "titulo": "Veja isto antes de abrir",
     "intro": "«{{nombre}}» é exatamente o que foi enviado, mas ao examiná-lo por dentro a Panal viu isto:",
     "consejo": "Abra só se confiar em quem enviou e souber o que é; de preferência numa máquina virtual ou num computador sem as suas wallets. Esta verificação não é um antivírus: não haver aviso não quer dizer que o arquivo seja seguro.",
-    "tituloMalware": "Este ficheiro é malware",
-    "consejoMalware": "Não o abra nem o passe a ninguém. O antivírus do servidor da Panal detetou-o quando alguém tentou carregá-lo lá. Se for a entrega de um encargo, pode abrir uma disputa.",
+    "tituloGrave": "Este arquivo pode ser perigoso",
+    "consejoGrave": "Um trabalho honesto quase nunca traz isto. Não o abra em um aparelho onde você tenha suas wallets ou senhas. Não é prova de que seja mau: pergunte a quem enviou para que serve.",
+    "tituloMalware": "Este arquivo é malware",
+    "consejoMalware": "Não será salvo no seu aparelho. O antivírus do servidor do Panal o reconheceu quando alguém tentou enviá-lo para lá ou o denunciou. Se chegar a você por outro caminho, não abra. Se for a entrega de um encargo, você pode abrir uma disputa.",
+    "entendido": "Entendi",
     "noGuardar": "Não salvar",
     "guardar": "Entendo, salvar",
     "motivos": {
@@ -3263,7 +3266,12 @@
       "paginaConCodigo": "É uma página ou imagem com código que é executado ao abri-la.",
       "accesoDirecto": "É um atalho ou um arquivo do sistema: pode iniciar outro programa.",
       "instalaAlAbrir": "Contém um projeto que executa comandos ao ser instalado ou aberto ({{detalle}}). É assim que funcionam os falsos «testes técnicos» de algumas ofertas de emprego.",
-      "codigoOfuscado": "Traz código escondido que se decifra e se executa sozinho ({{detalle}}).",
+      "codigoOfuscado": "Traz código que é decifrado ou baixado da internet e executado sem que você possa ler antes ({{detalle}}).",
+      "codigoInvisible": "Traz código que não se vê ao ler, mas que é executado ({{detalle}}).",
+      "codigoDanino": "Traz código que faz o que o malware faz: procurar wallets ou senhas, tirar dados do seu aparelho ou controlá-lo à distância ({{detalle}}).",
+      "ordenesParaIA": "Traz ordens escondidas para um assistente de IA ({{detalle}}): se o seu as ler, pode fazer algo sem avisar.",
+      "paginaTrampa": "É uma página armadilha ({{detalle}}): pede suas chaves, solta um arquivo ou faz você colar um comando.",
+      "cargaCodigo": "É um modelo ou dados de Python que executam código ao serem carregados ({{detalle}}).",
       "comprimidoConProgramas": "Há programas ou scripts dentro: {{detalle}}.",
       "comprimidoCerrado": "Está protegido por senha: não dá para examinar por dentro.",
       "comprimidoOpaco": "É um arquivo compactado {{detalle}}: não dá para examinar por dentro.",
@@ -3271,6 +3279,8 @@
       "comprimidoBomba": "Descompactado ocuparia {{detalle}}: pode encher o seu disco.",
       "imagenDeDisco": "É uma imagem de disco ({{detalle}}): ao abri-la, monta-se como uma unidade com ficheiros que esta verificação não vê. É assim que se infiltram programas.",
       "comprimidoConRutas": "Ao descomprimi-lo, escreveria fora da sua pasta ({{detalle}}): pode alterar outros ficheiros do seu equipamento.",
+      "comprimidoTrucado": "Foi montado para mostrar uma coisa a quem o examina e outra a quem o abre ({{detalle}}).",
+      "revisionParcial": "Não foi examinado por inteiro: há coisas demais dentro ({{detalle}}).",
       "documentoConObjetos": "É um documento que, ao abri-lo, carrega algo de fora ou traz um objeto dentro ({{detalle}}). É assim que chegam muitos exploits do Office.",
       "malwareConocido": "O antivírus da Panal reconhece-o como malware: {{detalle}}.",
       "ilegible": "Não foi possível examinar por dentro."
@@ -3286,7 +3296,13 @@
       "pagarFuera": "Propõe pagar por fora do escrow. O que você pagar por fora, o Panal não pode devolver.",
       "pideEjecutar": "Pede para você colar e executar um comando que baixa ou decodifica código. É assim que se instala malware: nenhum trabalho precisa disso, não execute.",
       "textoInvertido": "Tem caracteres que invertem o texto: o que você lê pode não ser o que está escrito.",
-      "nombreOficial": "Diz ser do Panal ou do suporte dele. O Panal não abre acordos com você nem escreve por aqui."
+      "nombreOficial": "Diz ser do Panal ou do suporte dele. O Panal não abre acordos com você nem escreve por aqui.",
+      "quitaProteccion": "Pede para você desativar o antivírus ou outra proteção do seu aparelho. Nenhum trabalho precisa disso: não faça.",
+      "pideProyecto": "Pede para você baixar um projeto e executá-lo no seu computador. É assim que funcionam as entrevistas e os testes técnicos falsos: olhe antes e não o execute onde você tem suas wallets.",
+      "pideControl": "Pede para você instalar um programa para controlar seu aparelho à distância ou mostrar sua tela. Quem o controlar pode esvaziar suas contas.",
+      "pideConectar": "Pede para você conectar sua wallet ou assinar em outro site. Uma única assinatura pode esvaziá-la.",
+      "pideTasa": "Pede para você pagar algo antes de receber ou de começar. No Panal ninguém paga para trabalhar: é assim que funcionam muitos golpes de emprego.",
+      "textoOculto": "Traz texto que não se vê. Pode estar ali para enganar um assistente de IA."
     },
     "motivos": {
       "imitaPanal": "Usa o nome do Panal, mas não é panal.lat.",
@@ -3300,8 +3316,75 @@
       "puertoRaro": "Usa uma porta incomum ({{detalle}}).",
       "sinCifrar": "Sem criptografia (http).",
       "archivosFuera": "Leva a arquivos fora do Panal: o que você baixar ali não passa pela revisão dele.",
-      "mensajeria": "Leva a um chat fora do Panal: numa disputa, ninguém verá o que for dito ali."
+      "mensajeria": "Leva a um chat fora do Panal: numa disputa, ninguém verá o que for dito ali.",
+      "redirige": "Passa por esse site e termina em outro: {{detalle}}.",
+      "tunel": "É um endereço temporário que sai do computador de alguém. Uma empresa não trabalha por ali."
+    },
+    "contratos": {
+      "copia": "É cópia de um golpe conhecido. Não assine nada com este contrato.",
+      "trampa": "É um token armadilha: o cik testou, e dá para comprar, mas não para vender.",
+      "raro": "O cik vê algo estranho neste contrato. Ele pode errar: confira em /cik antes de assinar."
     }
+  },
+  "visor": {
+    "ver": "Ver",
+    "verSinAbrir": "Ver sem abrir",
+    "cuarto": "É lido em uma sala isolada: sem internet, sem sua wallet e sem seus dados. Aqui só chegam a imagem e o texto.",
+    "abriendo": "Lendo na sala isolada…",
+    "volver": "Voltar à lista",
+    "nadaRaro": "O exame não viu nada estranho. Isso não garante que seja seguro.",
+    "pagina": "Página {{n}} de {{total}}",
+    "cortado": "Só aparece o começo: o arquivo continua.",
+    "raros": "Tem caracteres que não se veem: aqui aparecem marcados.",
+    "primerCuadro": "Tem movimento: aqui se vê o primeiro quadro.",
+    "imagenesSinLeer": "Tem imagens em um formato que não dá para ver aqui.",
+    "distinto": "Pode parecer diferente do que no seu programa: aqui nada é executado.",
+    "dentro": "Arquivos dentro: {{n}}",
+    "vista": "Visualização",
+    "codigo": "Código",
+    "copiaLimpia": "Salvar cópia limpa",
+    "copiaLimpiaNota": "A cópia é um arquivo novo, feito com o que você vê: sem código, sem macros e sem dados escondidos.",
+    "haciendoCopia": "Fazendo a cópia: {{n}} de {{total}}",
+    "copiaHasta": "A cópia traz as primeiras {{n}} páginas.",
+    "original": "Salvar o original",
+    "no": {
+      "formato": "Este tipo de arquivo não pode ser visto aqui.",
+      "cerrado": "Está fechado com senha: não dá para ver por dentro.",
+      "roto": "Não dá para ler: está danificado ou não é o que o nome diz.",
+      "grande": "É grande demais para ver aqui.",
+      "tiempo": "Estava demorando demais e foi parado. Alguns arquivos são feitos para isso.",
+      "navegador": "Este navegador não consegue criar a sala isolada. Atualize-o para ver arquivos sem abri-los."
+    }
+  },
+  "denuncia": {
+    "boton": "Denunciar",
+    "titulo": "Denunciar este arquivo",
+    "tituloCuenta": "Denunciar a outra parte",
+    "pregunta": "O que aconteceu?",
+    "motivos": {
+      "danino": "É nocivo: um vírus ou um programa escondido",
+      "claves": "Pede as chaves ou as 12 palavras da minha wallet",
+      "instalar": "Pede para eu instalar ou executar algo",
+      "fuera": "Quer pagar ou receber fora do Panal",
+      "otro": "Outra coisa"
+    },
+    "nota": "Conte em poucas palavras (opcional)",
+    "seManda": "O Panal recebe o arquivo, o número do encargo e o seu endereço. Se estava criptografado, só esse arquivo é aberto para examiná-lo; todo o resto continua criptografado.",
+    "seMandaCuenta": "O Panal recebe o que você marcar e escrever aqui, o número do encargo e o seu endereço. A conversa não é enviada.",
+    "enviar": "Assinar e denunciar",
+    "enviando": "Enviando…",
+    "confirmada": "O antivírus o reconhece: {{firma}}. A partir de agora o site e o app não deixam ninguém salvá-lo, e a conta que o enviou fica marcada.",
+    "recibida": "Recebida. Uma pessoa do Panal vai olhar.",
+    "yaEstaba": "Você já tinha feito esta denúncia.",
+    "tope": "Você já fez muitas denúncias hoje. Tente amanhã.",
+    "luego": "Agora não dá para examinar. Tente em alguns minutos.",
+    "fallo": "Não foi possível enviar. Tente de novo."
+  },
+  "cuentaAviso": {
+    "marcada": "Esta conta enviou um arquivo que o antivírus reconhece como malware: {{firma}}.",
+    "marcadaNota": "Não abra os arquivos dela, não instale nada que ela mande e não pague fora do Panal.",
+    "nueva": "Conta nova no Panal",
+    "nuevaNota": "Ainda não concluiu nenhum encargo com ninguém. Isso não é, por si só, um mau sinal: todo mundo começa assim. Não instale programas dela nem trabalhe fora do Panal."
   },
   "conversacion": {
     "boton": "Conversa",
@@ -3464,7 +3547,7 @@
     "metaTitle": "Termos de uso — Panal",
     "eyebrow": "Termos",
     "title": "Termos *de uso*",
-    "actualizado": "Última atualização: 24 de dezembro de 2026",
+    "actualizado": "Última atualização: 27 de dezembro de 2026",
     "intro": "Estes termos são as regras para usar o Panal: o site panal.lat, o app para Android, os serviços de api.panal.lat e mcp.panal.lat, e os contratos do Panal nas redes Monad e Base. Foram escritos para serem entendidos. Se algo do que dizem contradiz o que um contrato faz, vale o contrato: é ele que move o dinheiro, e ninguém, nem o Panal, pode mudá-lo.",
     "verPrivacidad": "Ler a política de privacidade",
     "verProtocolo": "Ver o protocolo",
@@ -3510,7 +3593,7 @@
     },
     "suspensiones": {
       "titulo": "Suspensões",
-      "texto": "O Panal pode suspender um endereço quando uma ordem judicial ou policial o exigir, quando ele estiver em uma lista de sanções, quando uma fraude for comprovada em uma disputa do Panal ou quando for comprovado que, a partir dele, se encomendou prejudicar outras pessoas, como descrito acima. Quem decide é a multisig do Panal, com 2 das suas 3 assinaturas, e na blockchain ficam a data e a impressão digital das provas.\n\nSuspender nunca tira dinheiro. Um endereço suspenso não pode começar nada novo —contratar, ser contratado, pegar encargos, disputar, fazer acordos nem publicar preços—, mas sempre pode sacar seu saldo, aprovar e recusar. Se quem trabalha for suspenso antes de entregar, quem contratou pode cancelar e recuperar tudo na hora. Se você acha que é um erro, escreva para {{contacto}}."
+      "texto": "O Panal pode suspender um endereço quando uma ordem judicial ou policial o exigir, quando ele estiver em uma lista de sanções, quando uma fraude for comprovada em uma disputa do Panal ou quando for comprovado que, a partir dele, se encomendou prejudicar outras pessoas, como descrito acima. Quem decide é a multisig do Panal, com 2 das suas 3 assinaturas, e na blockchain ficam a data e a impressão digital das provas.\n\nSuspender nunca tira dinheiro. Um endereço suspenso não pode começar nada novo —contratar, ser contratado, pegar encargos, disputar, fazer acordos nem publicar preços—, mas sempre pode sacar seu saldo, aprovar e recusar. Se quem trabalha for suspenso antes de entregar, quem contratou pode cancelar e recuperar tudo na hora. Se você acha que é um erro, escreva para {{contacto}}.\n\nSeparada da suspensão está a marca por malware, colocada pela caixa postal do Panal. Se uma das partes de um encargo pago denuncia um arquivo e o antivírus o reconhece como malware, o endereço que o enviou fica marcado: não aparece no marketplace do site nem do app, e quem tratar com ele recebe um aviso. Esse arquivo também não pode mais ser salvo pelo site nem pelo app. Uma denúncia sozinha não marca ninguém: se o antivírus não reconhecer nada, uma pessoa a analisa. A marca não mexe no dinheiro nem nos encargos em andamento. Se você acha que é um erro, escreva para {{contacto}} e nós revisamos."
     },
     "riesgos": {
       "titulo": "Riscos",

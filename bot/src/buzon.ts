@@ -32,6 +32,8 @@
  *     POST /buzon/:agente/conversacion-archivo/:taskId    un archivo para un mensaje
  *     GET  /buzon/:agente/conversacion-archivo/:taskId/:hash  se lleva uno
  *     POST /buzon/vigia   si le han escrito, con el testigo que da la conversación (vigia.ts)
+ *     POST /buzon/:agente/denuncia/:taskId   denunciar a la otra parte, con su archivo de prueba (denuncias.ts)
+ *     GET  /buzon/cuentas-marcadas   las que mandaron malware confirmado por el antivirus
  *   Las pruebas de una disputa (v2: las dos partes y los jueces escriben y leen,
  *   todo cifrado para todos; archivos, solo los anclados y solo del agente):
  *     GET  /buzon/:agente/pruebas/:taskId                  el expediente y su plazo
@@ -84,7 +86,7 @@
  * detalle de implementación, es parte del trato.
  */
 
-import { open } from 'node:fs/promises';
+import { open, readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import { statfsSync } from 'node:fs';
@@ -117,6 +119,8 @@ import { CARPETA_TRATOS, MAX_ARCHIVO_BYTES, type AccesoGuardado, type BuzonStore
 import { TratosStore, crearTratos, type CadenaDeTratos, type EncargoLeido, type Tratos } from './tratos.js';
 import { antivirusDeClamd, comprobarClamd, esArchivoCifrado, type Antivirus, type ResultadoAntivirus } from './antivirus.js';
 import { MalwareConocido, hashDeMalware } from './malware-conocido.js';
+import { Denuncias, abrirArchivoCifrado, denunciaSignMessage, leerDenuncia, marcaLaCuenta, aviso as avisoDeDenuncia, type Denuncia } from './denuncias.js';
+import { Telegram } from './telegram.js';
 import { MAX_TESTIGOS, Vigia, ultimoDeLaOtra } from './vigia.js';
 import {
   CupoDiario,
@@ -741,6 +745,13 @@ export interface BuzonDeps {
    */
   malware?: MalwareConocido;
   /**
+   * Las denuncias de los encargos y las cuentas marcadas (denuncias.ts). Sin
+   * esto, sus rutas no existen.
+   */
+  denuncias?: Denuncias;
+  /** A quién se le avisa de una denuncia (Telegram). Si falla, la denuncia queda igual. */
+  avisar?: (texto: string) => Promise<void>;
+  /**
    * Cuánto se insiste con ClamAV si no contesta, antes de rechazar el archivo
    * (45 s si no se dice). Por debajo de los 100 s que Cloudflare espera una
    * respuesta. Las pruebas lo acortan.
@@ -789,8 +800,9 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   const REINTENTAR_EN_S = 120;
   let antivirusCaidoHasta = 0;
   let ultimoAvisoSinAntivirus = 0;
-  const pasaElAntivirus = async (bytes: Uint8Array, res: ServerResponse, que: string): Promise<boolean> => {
-    if (!deps.antivirus || esArchivoCifrado(bytes)) return true;
+  /** Pregunta a ClamAV insistiendo lo dicho arriba; `null` si este buzón no lo tiene. */
+  const preguntarAlAntivirus = async (bytes: Uint8Array): Promise<ResultadoAntivirus | null> => {
+    if (!deps.antivirus) return null;
     const hasta = Date.now() + ESPERA_ANTIVIRUS_MS;
     const yaCaido = Date.now() < antivirusCaidoHasta;
     let r: ResultadoAntivirus;
@@ -801,9 +813,16 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       if (r.estado !== 'sin-revisar' || r.contesto || yaCaido || Date.now() + PAUSA_ENTRE_INTENTOS_MS >= hasta) break;
       await new Promise((ok) => setTimeout(ok, PAUSA_ENTRE_INTENTOS_MS));
     }
+    const contesta = r.estado !== 'sin-revisar' || r.contesto === true;
+    antivirusCaidoHasta = contesta ? 0 : Date.now() + CAIDO_MS;
+    ultimoPing = { vivo: contesta, ts: Date.now() };
+    return r;
+  };
+  const pasaElAntivirus = async (bytes: Uint8Array, res: ServerResponse, que: string): Promise<boolean> => {
+    if (esArchivoCifrado(bytes)) return true;
+    const r = await preguntarAlAntivirus(bytes);
+    if (!r) return true;
     if (r.estado === 'infectado') {
-      antivirusCaidoHasta = 0;
-      ultimoPing = { vivo: true, ts: Date.now() };
       console.warn(`[buzon] ANTIVIRUS: rechazado ${que}: ${r.firma}`);
       deps.malware?.anotar(hashDeMalware(bytes), r.firma);
       json(res, 422, { error: `malware detected: ${r.firma}`, firma: r.firma });
@@ -817,8 +836,6 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return false;
     }
     if (r.estado === 'sin-revisar') {
-      antivirusCaidoHasta = Date.now() + CAIDO_MS;
-      ultimoPing = { vivo: false, ts: Date.now() };
       if (Date.now() - ultimoAvisoSinAntivirus > 60_000) {
         ultimoAvisoSinAntivirus = Date.now();
         console.warn(`[buzon] ANTIVIRUS: no contesta (${r.porque}): rechazado ${que}; los archivos en claro se rechazan hasta que vuelva`);
@@ -827,8 +844,6 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 503, { error: 'antivirus unavailable, try again in a few minutes', reintentarEnS: REINTENTAR_EN_S });
       return false;
     }
-    antivirusCaidoHasta = 0;
-    ultimoPing = { vivo: true, ts: Date.now() };
     return true;
   };
 
@@ -892,6 +907,97 @@ export function createBuzonServer(deps: BuzonDeps): Server {
    */
   const estaAnclada = (entrega: string, task: Task): boolean =>
     task.resultHash.toLowerCase() !== SIN_HASH && keccak256(toBytes(entrega)).toLowerCase() === task.resultHash.toLowerCase();
+
+  // ---- POST /denuncia/:id — una de las dos partes denuncia a la otra --------
+  //
+  // Ver denuncias.ts. `leerPartes` dice quiénes son: en un encargo, los de su
+  // tarea; en uno del tablón, su cliente y el agente que lo cogió. Una a la vez:
+  // abrir y revisar un archivo de 25 MB ocupa memoria.
+  let revisandoUna = false;
+  const recibirDenuncia = async (
+    agente: Address,
+    id: bigint,
+    /** Dónde más puede estar el archivo: lo que se cogió del tablón sin reglas se quedó bajo su dirección. */
+    otraCarpeta: Address,
+    leerPartes: () => Promise<{ cliente: Address; trabajador: Address } | null>,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ): Promise<void> => {
+    const denuncias = deps.denuncias;
+    if (!denuncias) return json(res, 404, { error: 'not found' });
+    const raw = await readBody(req, 8 * 1024);
+    if (raw === null) return json(res, 413, { error: 'body too large' });
+    let cuerpo: Record<string, unknown>;
+    try {
+      cuerpo = JSON.parse(raw || '{}') as Record<string, unknown>;
+    } catch {
+      return json(res, 400, { error: 'bad json' });
+    }
+    const d = cuerpo && typeof cuerpo === 'object' ? leerDenuncia(cuerpo) : null;
+    if (!d || typeof cuerpo.address !== 'string' || !isAddress(cuerpo.address) || !isHex(cuerpo.signature)) return json(res, 400, { error: 'bad report' });
+    const cuenta = getAddress(cuerpo.address);
+    if (!(await firmaVigente(cuenta, cuerpo.signature, String(cuerpo.expira), (e) => denunciaSignMessage(id, d, e)))) return json(res, 403, { error: 'bad signature' });
+    const partes = await leerPartes();
+    if (!partes) return;
+    const esCliente = cuenta === partes.cliente;
+    if (!esCliente && cuenta !== partes.trabajador) return json(res, 403, { error: 'not a party' });
+    const contra = esCliente ? partes.trabajador : partes.cliente;
+    if (contra === TABLON || contra === cuenta) return json(res, 409, { error: 'nobody to report' });
+
+    const ya = denuncias.yaPuesta(agente, id, cuenta, d.archivo);
+    if (ya) {
+      const confirmada = ya.estado === 'confirmada';
+      return json(res, 200, { ok: true, repetida: true, estado: confirmada ? 'confirmada' : 'recibida', ...(confirmada && ya.archivo?.firma ? { firma: ya.archivo.firma } : {}) });
+    }
+    const hallado = d.archivo ? (deps.store.archivoPorHash(agente, id, d.archivo) ?? deps.store.archivoPorHash(otraCarpeta, id, d.archivo)) : null;
+    if (hallado && (hallado.archivo.de === 'cliente') === esCliente) return json(res, 400, { error: 'that file is yours' });
+    if (hallado && revisandoUna) {
+      res.setHeader('retry-after', '5');
+      return json(res, 429, { error: 'busy, try again in a few seconds' });
+    }
+
+    let archivo: Denuncia['archivo'] = d.archivo ? { hash: d.archivo } : undefined;
+    if (hallado) {
+      revisandoUna = true;
+      try {
+        let bytes: Buffer | null = await readFile(hallado.ruta).catch(() => null);
+        if (bytes && esArchivoCifrado(bytes)) {
+          bytes = d.clave ? abrirArchivoCifrado(bytes, d.clave) : null;
+          if (!bytes) return json(res, 400, { error: 'bad key' });
+        }
+        if (bytes) {
+          const r = await preguntarAlAntivirus(bytes);
+          if (r?.estado === 'sin-revisar' && !r.contesto) {
+            res.setHeader('retry-after', String(REINTENTAR_EN_S));
+            return json(res, 503, { error: 'antivirus unavailable, try again in a few minutes', reintentarEnS: REINTENTAR_EN_S });
+          }
+          const sha256 = hashDeMalware(bytes);
+          const firma = r?.estado === 'infectado' ? r.firma : undefined;
+          if (firma) deps.malware?.anotar(sha256, firma);
+          archivo = { hash: hallado.archivo.hash, nombre: hallado.archivo.name, sha256, ...(firma ? { firma } : {}) };
+        }
+      } finally {
+        revisandoUna = false;
+      }
+    }
+    // El cupo se gasta al final: un antivirus caído o una clave mala no lo quitan.
+    if (!denuncias.cabeHoy(cuenta)) return json(res, 429, { error: 'too many reports today' });
+    const confirmada = archivo?.firma !== undefined && marcaLaCuenta(archivo.firma);
+    if (confirmada) denuncias.marcar(contra, archivo!.firma!);
+    const puesta = denuncias.anotar({
+      agente,
+      tarea: id.toString(),
+      de: cuenta,
+      contra,
+      motivo: d.motivo,
+      ...(d.nota ? { nota: d.nota } : {}),
+      ...(archivo ? { archivo } : {}),
+      estado: confirmada ? 'confirmada' : 'pendiente',
+    });
+    console.warn(`[buzon] denuncia ${puesta.id} en el #${id}: ${confirmada ? `confirmada (${archivo!.firma})` : 'pendiente'}`);
+    deps.avisar?.(avisoDeDenuncia(puesta)).catch(() => undefined);
+    json(res, 200, { ok: true, estado: confirmada ? 'confirmada' : 'recibida', ...(confirmada ? { firma: archivo!.firma } : {}) });
+  };
 
   // ---- GET /clave — la clave pública de cifrado de una cuenta ----------------
   const darClave = (cuenta: Address, res: ServerResponse): void => {
@@ -2317,6 +2423,22 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       });
       return;
     }
+    const deDenuncia = /^denuncia\/(\d{1,20})$/.exec(resto);
+    if (deDenuncia) {
+      if (req.method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+      const id = BigInt(deDenuncia[1]!);
+      return recibirDenuncia(
+        tablon,
+        id,
+        tablon,
+        async () => {
+          const job = await trabajoDe(id, res);
+          return job && { cliente: getAddress(job.client), trabajador: getAddress(job.agent) };
+        },
+        req,
+        res,
+      );
+    }
     // Los archivos: `archivo/<encargo>` para subir, `archivo/<encargo>/<nombre>` para bajar.
     const deArchivo = /^archivo\/(\d{1,20})(?:\/(.+))?$/.exec(resto);
     if (deArchivo) {
@@ -3341,6 +3463,14 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       json(res, 200, { prefijo, malware: deps.malware?.conPrefijo(prefijo) ?? [] });
       return;
     }
+    // Las cuentas que mandaron malware confirmado (denuncias.ts): para no
+    // ofrecerlas y avisar a quien trate con ellas. La lista entera, así el buzón
+    // no sabe por quién se preguntaba.
+    if (/^(?:\/buzon)?\/cuentas-marcadas\/?$/.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.setHeader('cache-control', 'private, max-age=300');
+      json(res, 200, { cuentas: deps.denuncias?.cuentasMarcadas() ?? [] });
+      return;
+    }
     // Si le han escrito a alguien, con el testigo de su conversación.
     if (/^\/buzon\/vigia\/?$/.test(url.pathname)) {
       if (req.method === 'POST') await darNovedades(req, res);
@@ -3440,6 +3570,26 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       return;
     }
     if (await rutaDeAccesoODisputa(agente, resto, false, url, req, res)) return;
+
+    // Denunciar a la otra parte (denuncias.ts).
+    const deDenuncia = /^denuncia\/(\d{1,20})$/.exec(resto);
+    if (deDenuncia && agente !== TABLON) {
+      if (req.method !== 'POST') return json(res, 405, { error: 'method not allowed' });
+      const id = BigInt(deDenuncia[1]!);
+      return recibirDenuncia(
+        agente,
+        id,
+        TABLON,
+        async () => {
+          const task = await tareaDe(agente, id, res);
+          const cliente = task && (await clienteDe(task, id, url, res));
+          if (!task || cliente === undefined) return null;
+          return { cliente: cliente ? getAddress(cliente) : TABLON, trabajador: getAddress(task.worker) };
+        },
+        req,
+        res,
+      );
+    }
 
     // La conversación del encargo (ver más arriba).
     const deConversacion = /^conversacion\/(\d{1,20})$/.exec(resto);
@@ -3613,6 +3763,10 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
   const r2 = configR2DelEntorno();
   const topeGb = Number(process.env.R2_TOPE_GB) > 0 ? Number(process.env.R2_TOPE_GB) : TOPE_TOTAL_POR_DEFECTO_GB;
   const almacen = r2 ? almacenR2(r2) : null;
+  const denuncias = new Denuncias(cfg.buzonDir);
+  denuncias.limpiar();
+  const limpiezaDenuncias = setInterval(() => denuncias.limpiar(), 6 * 3_600_000);
+  limpiezaDenuncias.unref();
   const server = createBuzonServer({
     store,
     ...(almacen ? { grandes: { almacen, topeTotalBytes: topeGb * 1024 ** 3 } } : {}),
@@ -3643,6 +3797,8 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     antivirus: cfg.clamd ? antivirusDeClamd(cfg.clamd) : undefined,
     antivirusVivo: cfg.clamd ? () => comprobarClamd(cfg.clamd!) : undefined,
     malware: new MalwareConocido(join(cfg.buzonDir, 'malware-conocido.json')),
+    denuncias,
+    avisar: cfg.telegramBotToken && cfg.telegramChatId ? (texto) => new Telegram(cfg).sendText(texto) : undefined,
     tratos: tratosStore
       ? crearTratos({
           store: tratosStore,
@@ -3677,6 +3833,7 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     : null;
   limpiezaR2?.unref();
   server.on('close', () => {
+    clearInterval(limpiezaDenuncias);
     if (limpiezaTratos) clearInterval(limpiezaTratos);
     if (limpiezaR2) clearInterval(limpiezaR2);
   });

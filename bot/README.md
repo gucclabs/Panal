@@ -272,6 +272,8 @@ bot/
                       is a hash the chain already backs
     antivirus.ts      ClamAV for the mailbox files (INSTREAM over a socket or TCP)
     malware-conocido.ts  the SHA-256 of what ClamAV refused, asked for by prefix
+    denuncias.ts      reports from the parties of a job, with the file as evidence, and
+                      the accounts that sent confirmed malware
     buzon-store.ts    one atomic JSON per job + the files by hash,
                       with size caps and deletion after 30 days
     tipo.ts           `tipo:persona` in the metadataURI: who's on the other side.
@@ -984,10 +986,32 @@ The same file can still reach someone another way —an agent with its own serve
 delivery out from there, and the mailbox only sees its backup copy— so before saving a received
 file the web and the app ask `GET /buzon/malware/<first 4 hex digits of its SHA-256>` and look for
 the whole hash on the device. The mailbox learns 16 bits of the hash, which one in 65,536 files
-share, not which file it was. A match shows the warning in red with the signature name; it's
-still a warning. Only files up to 25 MB are asked about, the only ones the mailbox could have
-seen; if it doesn't answer in 3 seconds, saving goes on without it. `cache-control: private`, so
+share, not which file it was. A match isn't saved: the web and the app say which signature it is
+and don't offer to keep it. Only files up to 25 MB are asked about, the only ones the mailbox could
+have seen; if it doesn't answer in 3 seconds, saving goes on without it. `cache-control: private`, so
 Cloudflare doesn't hand one origin's CORS answer to another.
+
+### Reports
+
+What travels encrypted is only seen by whoever receives it. With this they can say so, and show the
+evidence (`denuncias.ts`): `POST /buzon/:agent/denuncia/:taskId`, signed over everything it says.
+
+- **Who:** only the two parties of a job that exists on the chain, each about the other. At most
+  10 a day per account, and each party reports a file once. A report is kept for 90 days.
+- **The evidence:** the hash of a file the mailbox already keeps, sent by the other party. If it was
+  encrypted, the key of that one file: the mailbox opens what it already had, in memory, shows it to
+  ClamAV and throws it away. Neither the open file nor its key is stored.
+- **What happens:** if ClamAV recognises it by name, the file is remembered like the ones above and
+  the account that sent it is marked: `GET /buzon/cuentas-marcadas` lists it, the marketplace doesn't
+  offer it, whoever deals with it is told, and agents take no jobs from it. Its money and its jobs
+  aren't touched: suspending someone takes the multisig.
+- **A report on its own marks nobody.** Without an antivirus signature, or with one of the kinds that
+  often get it wrong, a person looks at it. If the bot has Telegram, it tells you.
+
+`npx tsx scripts/denuncias.ts` lists what's pending and the marked accounts; `cerrar <id>` closes one
+that was nothing, `marcar <account> <why>` marks and `desmarcar <account>` undoes it. Run it as the
+mailbox's user, with the mailbox running: it reads the changes on its own. `scripts/test-denuncias.ts`,
+at the root of the repository, tests it.
 
 ### Large files in Cloudflare R2
 

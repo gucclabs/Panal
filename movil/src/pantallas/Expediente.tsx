@@ -36,7 +36,7 @@ import {
 import { getTaskBrief, getTaskSobre } from '@/lib/taskBriefs';
 import { descifrarTexto, esDeBase, esTextoCifrado } from '@panal/sdk';
 import type { Address } from 'viem';
-import { abrirArchivo, miClave } from '@/lib/cifrado';
+import { abrirBytes, miClave } from '@/lib/cifrado';
 import { esDelTablon } from '@/lib/tablonReglas';
 import {
   FileVerificationError,
@@ -48,9 +48,9 @@ import type { DeliveredFile } from '@/lib/deliveredFiles';
 import { useAgente } from '~/lib/agente';
 import { armar, guardarEntrega } from '@/lib/expedientes';
 import type { Expediente as Expe } from '@/lib/expedientes';
-import { aHtml, guardarArchivo, guardarCopia, nombreDe } from '~/lib/copia';
+import { aHtml, guardarCopia, guardarRecibido, nombreDe } from '~/lib/copia';
 import { ErrorDeArchivoGrande, bajadorDeGrande, urlDeGrande } from '@/lib/archivosGrandes';
-import { guardarArchivoGrande, NoSeEscribe, textoDelFallo, textoDelFalloDeSubida } from '~/lib/guardarGrande';
+import { MAX_PARA_VER, guardarArchivoGrande, NoSeEscribe, textoDelFallo, textoDelFalloDeSubida } from '~/lib/guardarGrande';
 import { horaDe, monto } from '~/lib/formato';
 import {
   adjuntosAnunciados,
@@ -63,11 +63,13 @@ import {
 } from '@/lib/subidaDeAdjuntos';
 import { leerPendientes, marcarSubido, olvidarPendientes, type Pendientes } from '@/lib/adjuntosPendientes';
 import BarraDeSubida from '~/componentes/BarraDeSubida';
+import AvisoDeCuenta from '~/componentes/AvisoDeCuenta';
 import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import Icono from '~/componentes/Icono';
 import Subcontratados from '~/componentes/Subcontratados';
 import PasosDelEncargo from '~/componentes/PasosDelEncargo';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
+import BotonVer from '~/componentes/BotonVer';
 import HojaConversacion from '~/componentes/HojaConversacion';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
@@ -256,6 +258,8 @@ export default function Expediente(): React.ReactElement {
    * algo: significa que lo servido no es lo que se entregó, y el cliente tiene
    * con qué abrir una disputa.
    */
+  const origenDe = (archivo: DeliveredFile) => (tarea ? { base: urlDeBuzon(tarea.worker), tarea: tarea.id, hash: archivo.hash } : undefined);
+
   /**
    * Un archivo GRANDE de la entrega (hasta 300 MB): no está en el agente ni en
    * el buzón, sino cifrado en R2. El buzón de quien trabaja da una URL de una
@@ -264,7 +268,7 @@ export default function Expediente(): React.ReactElement {
    * comprueba contra el hash anunciado en la entrega, que ya cuadró con la
    * cadena: si no cuadra, no se guarda nada.
    */
-  const bajarGrande = async (archivo: DeliveredFile): Promise<void> => {
+  const bajarGrande = async (archivo: DeliveredFile, ver: boolean): Promise<void> => {
     if (!address || !tarea) return;
     try {
       const cred = await pedirCredencial(tarea.id);
@@ -286,6 +290,8 @@ export default function Expediente(): React.ReactElement {
           secreta: clave,
           alProgresar: (parte) => setAvance((a) => ({ ...a, [archivo.hash]: parte })),
         }),
+        ver,
+        origen: origenDe(archivo),
       });
       setDescargas((d) => {
         const resto = { ...d };
@@ -317,7 +323,7 @@ export default function Expediente(): React.ReactElement {
     }
   };
 
-  const bajarArchivo = async (archivo: DeliveredFile): Promise<void> => {
+  const bajarArchivo = async (archivo: DeliveredFile, ver = false): Promise<void> => {
     const botUrl = datosAgente?.botUrl ?? null;
     if (!address || !tarea) {
       setFallo(sinDonde);
@@ -326,7 +332,7 @@ export default function Expediente(): React.ReactElement {
     setDescargas((d) => ({ ...d, [archivo.hash]: 'bajando' }));
     setAviso(null);
     if (archivo.porTrozos) {
-      await bajarGrande(archivo);
+      await bajarGrande(archivo, ver);
       return;
     }
     try {
@@ -349,22 +355,14 @@ export default function Expediente(): React.ReactElement {
         }
       }
       // Comprobado contra el hash de la entrega; si iba cifrada, se abre aquí.
-      const blob = e.local.entregaCifrada
-        ? new Blob(
-            [
-              abrirArchivo(
-                new Uint8Array(await bajado.arrayBuffer()),
-                address as Address,
-                await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje })),
-              ) as BlobPart,
-            ],
-            { type: archivo.mime || 'application/octet-stream' },
-          )
-        : bajado;
-      const r = await guardarArchivo(archivo.name, blob);
+      const recibido = new Uint8Array(await bajado.arrayBuffer());
+      const bytes = e.local.entregaCifrada
+        ? await abrirBytes(recibido, address as Address, (mensaje) => signMessageAsync({ message: mensaje }))
+        : recibido;
+      const r = await guardarRecibido(archivo.name, bytes, archivo.mime, { ver, origen: origenDe(archivo) });
       setDescargas((d) => {
         const resto = { ...d };
-        // No guardarlo tras el aviso lo decidió la persona: el botón vuelve a su sitio.
+        // No lo guardó, o solo quería verlo: el botón vuelve a su sitio.
         if (!r.ok && r.cancelado) delete resto[archivo.hash];
         else resto[archivo.hash] = r.ok ? 'ok' : 'fallo';
         return resto;
@@ -718,61 +716,64 @@ export default function Expediente(): React.ReactElement {
 
           {e.local.entrega ? (
             <>
+              <AvisoDeCuenta cuenta={e.agente} soloMarca className="mt-2.5" />
               <TextoDelAgente texto={e.local.entrega} className="seleccionable mt-2.5 text-[14px] leading-[1.55]" />
               <AvisoDeTexto texto={e.local.entrega} T={T} />
               {e.local.adjuntos.map((a) => {
                 const bajada = descargas[a.hash];
                 return (
-                  <button
-                    key={a.hash}
-                    type="button"
-                    onClick={() => void bajarArchivo(a)}
-                    disabled={bajada === 'bajando'}
-                    aria-label={T.expediente.adjuntoBajar}
-                    className="pozo pulsable tocable mt-2.5 flex w-full items-center gap-3 px-3 py-2.5 text-left disabled:opacity-60"
-                  >
-                    <Celda icono={a.porTrozos ? 'candado' : 'hoja'} tamano={36} />
-                    <div className="min-w-0 grow">
-                      <p className="truncate text-[13.5px] font-medium">{a.name}</p>
-                      <p className="mt-0.5 text-[12px] text-ink-3">
-                        {T.expediente.adjuntoPie(formatBytes(a.size))}
-                        {a.porTrozos && <span className="text-olive"> · {T.grandes.etiqueta}</span>}
-                      </p>
-                      <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-0.5" />
-                      {bajada && (
-                        <p
-                          className={`mt-0.5 text-[12px] ${
-                            bajada === 'ok'
-                              ? 'text-olive'
-                              : bajada === 'bajando'
-                                ? 'text-ink-3'
-                                : 'text-terra'
-                          }`}
-                        >
-                          {bajada === 'bajando'
-                            ? avance[a.hash] !== undefined
-                              ? `${T.expediente.adjuntoBajando} ${Math.floor(avance[a.hash]! * 100)} %`
-                              : T.expediente.adjuntoBajando
-                            : bajada === 'ok'
-                              ? T.expediente.adjuntoGuardado
-                              : bajada === 'nocuadra'
-                                ? T.expediente.adjuntoNoCuadra
-                                : T.expediente.adjuntoFallo}
+                  <div key={a.hash} className="pozo mt-2.5 flex items-center overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => void bajarArchivo(a)}
+                      disabled={bajada === 'bajando'}
+                      aria-label={T.expediente.adjuntoBajar}
+                      className="pulsable tocable flex min-w-0 grow items-center gap-3 px-3 py-2.5 text-left disabled:opacity-60"
+                    >
+                      <Celda icono={a.porTrozos ? 'candado' : 'hoja'} tamano={36} />
+                      <div className="min-w-0 grow">
+                        <p className="truncate text-[13.5px] font-medium">{a.name}</p>
+                        <p className="mt-0.5 text-[12px] text-ink-3">
+                          {T.expediente.adjuntoPie(formatBytes(a.size))}
+                          {a.porTrozos && <span className="text-olive"> · {T.grandes.etiqueta}</span>}
                         </p>
+                        <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-0.5" />
+                        {bajada && (
+                          <p
+                            className={`mt-0.5 text-[12px] ${
+                              bajada === 'ok'
+                                ? 'text-olive'
+                                : bajada === 'bajando'
+                                  ? 'text-ink-3'
+                                  : 'text-terra'
+                            }`}
+                          >
+                            {bajada === 'bajando'
+                              ? avance[a.hash] !== undefined
+                                ? `${T.expediente.adjuntoBajando} ${Math.floor(avance[a.hash]! * 100)} %`
+                                : T.expediente.adjuntoBajando
+                              : bajada === 'ok'
+                                ? T.expediente.adjuntoGuardado
+                                : bajada === 'nocuadra'
+                                  ? T.expediente.adjuntoNoCuadra
+                                  : T.expediente.adjuntoFallo}
+                          </p>
+                        )}
+                      </div>
+                      {bajada === 'bajando' ? (
+                        <Cargando tamano={20} color={COLOR.miel} />
+                      ) : (
+                        <Icono
+                          nombre={bajada === 'ok' ? 'check' : 'bajar'}
+                          tamano={18}
+                          color={bajada === 'ok' ? COLOR.oliva : COLOR.miel}
+                          grosor={2.4}
+                          className="shrink-0"
+                        />
                       )}
-                    </div>
-                    {bajada === 'bajando' ? (
-                      <Cargando tamano={20} color={COLOR.miel} />
-                    ) : (
-                      <Icono
-                        nombre={bajada === 'ok' ? 'check' : 'bajar'}
-                        tamano={18}
-                        color={bajada === 'ok' ? COLOR.oliva : COLOR.miel}
-                        grosor={2.4}
-                        className="shrink-0"
-                      />
-                    )}
-                  </button>
+                    </button>
+                    {a.size <= MAX_PARA_VER && <BotonVer nombre={a.name} onPulsar={() => void bajarArchivo(a, true)} disabled={bajada === 'bajando'} />}
+                  </div>
                 );
               })}
               <Subcontratados lista={e.local.subcontratos} />

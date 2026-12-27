@@ -35,6 +35,7 @@ import { useAhora } from '@/hooks/useAhora';
 import { usePanalAgents } from '@/hooks/usePanalAgents';
 import { esBuzon } from '@/lib/botEndpoint';
 import { cn } from '@/lib/utils';
+import BotonVer from '@/components/BotonVer';
 import { guardarComoArchivo, tamano } from '@/lib/archivosTablon';
 import { abrirBytes, abrirTexto, darAccesoA, leerArbitros, publicarMiClave, destinatarioParaCifrar } from '@/lib/cifrado';
 import { getTaskBrief, getTaskSobre } from '@/lib/taskBriefs';
@@ -348,7 +349,7 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
     toast.success(t('pruebas.compartido'));
   };
 
-  const bajar = async (a: ArchivoDePiezaLegible) => {
+  const bajar = async (a: ArchivoDePiezaLegible, de: Rol, ver = false) => {
     if (!cred || !address) return;
     setBajando(a.hash);
     try {
@@ -361,7 +362,9 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
         abrir: (b, acc) => abrirBytes(b, address as Address, firmar, acc),
       });
       // Pasa por la revisión: si es sospechoso, se pregunta antes de guardarlo.
-      await guardarComoArchivo(a.name, bytes, a.mime);
+      // Denunciar lo hacen las partes; un juez ya lo decide en la disputa.
+      const suyo = miRol === 'juez' || de === miRol;
+      await guardarComoArchivo(a.name, bytes, a.mime, { ver, ...(suyo ? {} : { origen: { base, tarea: task.id, job: task.jobId, hash: a.hash } }) });
     } catch {
       setAviso(t('pruebas.archivoError', { nombre: a.name }));
     } finally {
@@ -579,17 +582,19 @@ function Panel({ task, comoJuez }: { task: TareaEnDisputa; comoJuez: boolean }) 
 
                 {p.archivos.map((a) =>
                   a.anclado ? (
-                    <button
-                      key={a.hash}
-                      type="button"
-                      onClick={() => void bajar(a)}
-                      disabled={bajando === a.hash}
-                      className="pozo mt-2 flex w-full items-center gap-2 px-2.5 py-2 text-start text-[0.75rem] text-ink-2 transition-colors hover:text-ink"
-                    >
-                      {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
-                      <span className="min-w-0 truncate">{a.name}</span>
-                      <span className="ms-auto shrink-0 tabular-nums text-ink-3">{tamano(a.size)}</span>
-                    </button>
+                    <div key={a.hash} className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void bajar(a, p.de)}
+                        disabled={bajando === a.hash}
+                        className="pozo flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-start text-[0.75rem] text-ink-2 transition-colors hover:text-ink"
+                      >
+                        {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
+                        <span className="min-w-0 truncate">{a.name}</span>
+                        <span className="ms-auto shrink-0 tabular-nums text-ink-3">{tamano(a.size)}</span>
+                      </button>
+                      <BotonVer nombre={a.name} onClick={() => void bajar(a, p.de, true)} disabled={bajando === a.hash} />
+                    </div>
                   ) : (
                     <p key={a.hash} className="mt-2 flex items-center gap-2 rounded-lg border border-dashed border-line px-2.5 py-1.5 text-[0.75rem] text-ink-3">
                       <ShieldX size={13} className="shrink-0 text-terra" aria-hidden />

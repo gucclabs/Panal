@@ -82,7 +82,7 @@ export async function bajarArchivoDelEncargo(p: {
   const pedido = p.cifrado ? { ...p.archivo, name: nombreEnBuzon(p.archivo.hash) } : p.archivo;
   const bajado = new Uint8Array(await (await descargarArchivoDelBuzon(p.botUrl, p.taskId, pedido, p.yo, p.cred)).arrayBuffer());
   if (!p.cifrado) return bajado;
-  return new Uint8Array(await abrirBytes(bajado, p.yo, p.firmar));
+  return (await abrirBytes(bajado, p.yo, p.firmar)) as Uint8Array<ArrayBuffer>;
 }
 
 /**

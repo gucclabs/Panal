@@ -1,0 +1,359 @@
+/*
+  «Ver sin abrir», en la web y en la app. Va en un archivo propio porque la app no
+  genera las clases de Tailwind que use el código de la web.
+*/
+.visor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  color: #f6f2ea;
+}
+.visor[hidden] {
+  display: none;
+}
+.visor-lienzo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.visor-lienzo > * {
+  flex-shrink: 0;
+}
+.visor-nota,
+.visor-cuarto,
+.visor-pie-nota {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #b3a996;
+}
+.visor-cuarto {
+  padding-bottom: 6px;
+}
+.visor-volver {
+  align-self: flex-start;
+  padding: 6px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f0d09a;
+}
+.visor-nombre {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.visor-espera,
+.visor-no {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  min-height: 220px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #0b0917;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #d6ccb8;
+}
+.visor-giro {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(226, 154, 46, 0.25);
+  border-top-color: #e29a2e;
+  animation: visor-giro 0.9s linear infinite;
+}
+@keyframes visor-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visor-giro {
+    animation-duration: 3s;
+  }
+}
+
+/* Dibujos: caben a lo ancho; con un toque, a su tamaño y se desliza. */
+.visor-foto,
+.visor-papel {
+  overflow: auto;
+}
+.visor-foto {
+  border-radius: 14px;
+  background: #0b0917;
+}
+.visor canvas {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  cursor: zoom-in;
+}
+.visor-foto:not(.visor-grande) canvas {
+  max-height: 68vh;
+}
+.visor-papel:not(.visor-grande) canvas {
+  width: 100%;
+}
+.visor-grande canvas {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+
+.visor-paginas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.visor-paginas figure {
+  margin: 0;
+}
+.visor-pagina {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+}
+/* Lo que se ve en el sitio de una hoja mientras se pinta, o si no se pudo. */
+.visor-rota {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: min(100%, 220px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  color: #b3a996;
+}
+.visor-paginas figcaption {
+  padding-top: 6px;
+  text-align: center;
+  font-size: 12px;
+  color: #b3a996;
+}
+
+.visor-codigo {
+  overflow-x: auto;
+  border-radius: 14px;
+  background: #0b0917;
+  padding: 14px 16px;
+}
+.visor-codigo pre {
+  margin: 0;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #e9e3d6;
+}
+.visor-codigo mark {
+  border-radius: 4px;
+  background: #5a2119;
+  color: #ffb3a6;
+}
+
+/* Un documento, sobre papel: es lo que es. */
+.visor-hoja {
+  border-radius: 10px;
+  background: #fff;
+  padding: 26px 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #1d1b26;
+  overflow-wrap: anywhere;
+}
+.visor-hoja p {
+  margin: 0 0 10px;
+  white-space: pre-wrap;
+}
+.visor-hoja .visor-foto {
+  background: none;
+  margin: 0 0 12px;
+}
+.visor-hoja .visor-titulo {
+  margin: 18px 0 8px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.visor-titulo-1 {
+  font-size: 22px;
+}
+.visor-titulo-2 {
+  font-size: 18.5px;
+}
+.visor-titulo-3 {
+  font-size: 16.5px;
+}
+.visor-hoja .visor-punto {
+  padding-inline-start: 18px;
+  text-indent: -12px;
+}
+.visor-hoja .visor-punto::before {
+  content: '• ';
+}
+.visor-hoja .visor-corte {
+  margin: 22px 0 14px;
+  border-top: 1px solid #d9d4c8;
+  padding-top: 6px;
+  font-size: 12px;
+  color: #837b6c;
+}
+.visor-tabla {
+  overflow: auto;
+  margin: 0 0 12px;
+}
+.visor-tabla table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.visor-tabla td,
+.visor-tabla th {
+  border: 1px solid #d9d4c8;
+  padding: 5px 8px;
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+.visor-celdas {
+  max-height: 68vh;
+  border-radius: 10px;
+  background: #fff;
+  color: #1d1b26;
+}
+.visor-celdas td {
+  min-width: 72px;
+  max-width: 320px;
+}
+.visor-celdas th {
+  background: #f1ede4;
+  font-weight: 500;
+  color: #6f6858;
+  text-align: center;
+}
+.visor-celdas thead th {
+  position: sticky;
+  top: 0;
+}
+
+.visor-pestanas {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.visor-pestanas button {
+  flex-shrink: 0;
+  min-height: 38px;
+  border-radius: 999px;
+  padding: 0 15px;
+  background: #251d49;
+  font-size: 13px;
+  font-weight: 600;
+  color: #d6ccb8;
+}
+.visor-pestanas button[aria-selected='true'] {
+  background: #e29a2e;
+  color: #fff;
+}
+
+.visor-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 14px;
+  background: #0b0917;
+}
+.visor-lista li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
+}
+.visor-lista li + li {
+  border-top: 1px solid rgba(183, 168, 252, 0.12);
+}
+.visor-ruta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.visor-peso {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #b3a996;
+}
+.visor-lista button {
+  flex-shrink: 0;
+  min-height: 34px;
+  border-radius: 999px;
+  padding: 0 14px;
+  background: #251d49;
+  font-weight: 600;
+  color: #f0d09a;
+}
+
+.visor-web,
+.visor-video {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 14px;
+}
+.visor-web {
+  height: 64vh;
+  background: #fff;
+}
+.visor-video {
+  height: 56vh;
+  background: #0b0917;
+}
+.visor-audio {
+  display: block;
+  width: 100%;
+  height: 72px;
+  border: 0;
+  border-radius: 14px;
+}
+.visor-sigue {
+  display: block;
+  height: 1px;
+}
+
+.visor-pie {
+  flex-shrink: 0;
+  padding-top: 12px;
+}
+.visor-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 10px;
+}
+.visor-botones > * {
+  flex: 1 1 190px;
+}
+/* El de denunciar es un enlace, y va solo en su renglón. */
+.visor-denuncia {
+  flex: 1 0 100%;
+}
+.visor button:focus-visible,
+.visor canvas:focus-visible {
+  outline: 2px solid #e29a2e;
+  outline-offset: 2px;
+}

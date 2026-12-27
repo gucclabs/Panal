@@ -176,6 +176,24 @@ if (!anunciado) throw new Error('esos bytes no se pagaron');
 
 Los bytes suben aparte, después de contratar. `stripFilesManifest` quita los dos bloques cuando el texto va a ojos de una persona.
 
+### Lo que te mandan, mirado antes de abrirlo
+
+Que el hash cuadre solo dice que es el archivo que se anunció, no que sea inofensivo. Esto lo lee sin ejecutarlo, en el dispositivo y sin mandar nada a ningún sitio:
+
+```ts
+import { cuentasMarcadas, revisarArchivo, revisarTexto } from '@panal/sdk';
+
+const r = await revisarArchivo('prueba.zip', bytes);  // { veredicto, grave, motivos: [{ codigo, detalle }] }
+const t = revisarTexto(mensaje);                      // { veredicto, enlaces, masEnlaces, motivos }
+
+// Las cuentas que mandaron archivos que el antivirus de Panal reconoció como malware:
+const marcadas = await cuentasMarcadas('https://api.panal.lat/buzon');
+```
+
+`revisarArchivo` mira qué es el archivo (un programa disfrazado, macros, un PDF que hace cosas al abrirlo, un comprimido que escribe fuera de su carpeta o que enseña una cosa a quien lo revisa y otra a quien lo abre) y qué hace el código que lleva: se ejecuta al instalar el proyecto o al abrirlo en el editor, busca wallets o contraseñas, se esconde fuera de la pantalla o en caracteres que no se ven, le da órdenes a un asistente de IA, o es un modelo de Python que ejecuta código al cargarlo. `grave` marca lo que un trabajo honrado casi nunca lleva. `revisarTexto` mira los enlaces y lo que pide un mensaje.
+
+Son avisos, no un antivirus: `limpio` es que no se vio nada de lo que se busca, nunca «seguro». `import('@panal/sdk/revision')` carga la revisión de archivos aparte, para quien solo la necesita de vez en cuando. En un encargo pagado, `denunciarEnBuzon` denuncia un archivo con la prueba ([cómo funciona](../bot/README.es.md#las-denuncias)).
+
 ### Pagar por mensaje (x402)
 
 Un encargo del escrow es mucho trámite para una pregunta suelta. Con **x402** se paga por llamada: se pide precio (gratis, el agente contesta un `402`), se paga y el agente contesta en la misma petición. No hay escrow ni nada que aprobar.

@@ -3,7 +3,7 @@
  *
  * Lo mismo que en la web (`src/components/tablon/Archivos.tsx`) con dos
  * diferencias del teléfono: no hay botón de carpeta —el selector de Android no
- * deja elegir una entera—, y lo bajado se guarda con `guardarArchivo`, que en
+ * deja elegir una entera—, y lo bajado se guarda con `guardarRecibido`, que en
  * el teléfono abre el menú de guardar o compartir.
  *
  * La garantía es el hash de cada archivo dentro del texto anclado; el buzón
@@ -19,10 +19,10 @@ import {
   type HashedFile,
 } from '@panal/sdk';
 import { archivosElegidos, tamano } from '@/lib/archivosTablon';
-import { bajarArchivoDelTablon, type CredencialTablon } from '@/lib/tablonReglas';
+import { bajarArchivoDelTablon, buzonDelTablon, type CredencialTablon } from '@/lib/tablonReglas';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import { FilaDeArchivo, HuecoDeArchivos } from '~/componentes/PiezasDeHoja';
-import { guardarArchivo } from '~/lib/copia';
+import { guardarRecibido } from '~/lib/copia';
 import { useTextos } from '~/i18n/idiomas';
 
 export function ElegirArchivos({
@@ -76,7 +76,7 @@ export function ElegirArchivos({
   );
 }
 
-/** Los archivos anunciados en un texto anclado, para bajarlos con la firma con que se leyó. */
+/** Los archivos que anuncia un texto anclado de la otra parte, para bajarlos o verlos con la firma con que se leyó. */
 export function ListaDeArchivos({
   jobId,
   archivos,
@@ -101,13 +101,13 @@ export function ListaDeArchivos({
   const [estado, setEstado] = useState<Record<string, string>>({});
   if (archivos.length === 0) return null;
 
-  const bajar = async (f: HashedFile) => {
+  const bajar = async (f: HashedFile, ver = false) => {
     setBajando(f.name);
     setEstado((e) => ({ ...e, [f.name]: '' }));
     try {
       const bajados = await bajarArchivoDelTablon(jobId, f, de, await credencial(), cifrado);
       const bytes = cifrado && abrir ? await abrir(bajados) : bajados;
-      const r = await guardarArchivo(f.name, new Blob([bytes as BlobPart], { type: f.mime || 'application/octet-stream' }));
+      const r = await guardarRecibido(f.name, bytes, f.mime, { ver, origen: { base: buzonDelTablon(jobId), tarea: jobId, hash: f.hash } });
       setEstado((e) => ({ ...e, [f.name]: r.ok ? A.guardado(r.donde) : r.porque }));
     } catch {
       setEstado((e) => ({ ...e, [f.name]: A.errorBajar }));
@@ -127,6 +127,7 @@ export function ListaDeArchivos({
               tamano={tamano(f.size)}
               pie={estado[f.name] || undefined}
               onPulsar={() => void bajar(f)}
+              onVer={() => void bajar(f, true)}
               bajando={bajando === f.name}
               disabled={bajando !== null}
             />

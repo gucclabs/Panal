@@ -61,7 +61,8 @@ async function main(): Promise<void> {
     'programa', 'script', 'disfrazado', 'nombreEnganoso', 'macros', 'pdfActivo', 'paginaConCodigo', 'accesoDirecto',
     'instalaAlAbrir', 'codigoOfuscado', 'comprimidoConProgramas', 'comprimidoCerrado', 'comprimidoOpaco',
     'comprimidoAnidado', 'comprimidoBomba', 'comprimidoConRutas', 'imagenDeDisco', 'documentoConObjetos',
-    'malwareConocido', 'ilegible',
+    'malwareConocido', 'ilegible', 'codigoInvisible', 'codigoDanino', 'ordenesParaIA', 'paginaTrampa', 'cargaCodigo',
+    'comprimidoTrucado', 'revisionParcial',
   ];
   check('cada motivo tiene su texto, con el detalle dentro', codigos.every((c) => {
     const t = describirMotivo({ codigo: c, detalle: 'DETALLE' });
@@ -84,6 +85,8 @@ async function main(): Promise<void> {
   const conocido = await guardarSiPasa('notas.pdf', malo, 'application/pdf', guardar);
   check('lo que el buzón ya rechazó no se guarda, y va delante', conocido.ruta === null && conocido.motivos[0]?.codigo === 'malwareConocido' && conocido.motivos[0]?.detalle === 'Win.Trojan.Agent-123', JSON.stringify(conocido));
   check('al buzón solo le llegan cuatro cifras del hash', pedidas.slice(n).every((u) => u === `/buzon/malware/${hashMalo.slice(0, 4)}`) && !pedidas.join('').includes(hashMalo.slice(4, 12)), JSON.stringify(pedidas.slice(n)));
+  const insistido = await guardarSiPasa('notas.pdf', malo, 'application/pdf', { ...guardar, aunAsi: true });
+  check('ni pidiéndolo con save_anyway', insistido.ruta === null && !existsSync(join(raiz, 'notas.pdf')), JSON.stringify(insistido));
   check('la barra final de la base no estorba', pedidas.every((u) => !u.includes('//')));
   const pedidasAntes = pedidas.length;
   check('más de 25 MB, ni se pregunta', (await malwareConocido(new Uint8Array(26 * 1024 * 1024), consulta)) === null && pedidas.length === pedidasAntes);
@@ -94,6 +97,8 @@ async function main(): Promise<void> {
   check('lo retenido, con su porqué', lineas.includes('NOT saved yet') && lineas.includes('factura.pdf') && lineas.includes('notas.pdf'));
   check('el malware conocido, sin rodeos', lineas.includes('KNOWN MALWARE') && lineas.includes('Win.Trojan.Agent-123'));
   check('y cómo guardar uno si la persona lo pide', lineas.includes('save_anyway: true') && lineas.includes('Never set save_anyway on your own'));
+  const soloMalo = informe([conocido], (d) => `  · ${d.ruta}`, 'panal_download_file').join('\n');
+  check('si solo hay malware, no se ofrece guardarlo', soloMalo.includes('It is never saved') && !soloMalo.includes('save_anyway: true') && !soloMalo.includes('yet'));
   const soloAceptado = informe([aceptado], (d) => `  · ${d.ruta}`, 'panal_download_file').join('\n');
   check('lo guardado tras el aviso lo dice', soloAceptado.includes('saved after the person accepted the warning') && !soloAceptado.includes('NOT saved'));
 

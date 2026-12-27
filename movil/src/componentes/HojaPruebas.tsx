@@ -41,7 +41,7 @@ import {
 } from '@/lib/pruebas';
 import { puedeAportar, textoAncladoParaAportar, type QueAnclado } from '@/lib/ancladoParaPruebas';
 import { formatBytes } from '@/lib/deliveredFiles';
-import { guardarArchivo } from '~/lib/copia';
+import { guardarRecibido } from '~/lib/copia';
 import { useTextos } from '~/i18n/idiomas';
 import Hoja, { Boton } from '~/componentes/Hoja';
 import { AbrirConFirma, Espera, FilaDeArchivo, Problema } from '~/componentes/PiezasDeHoja';
@@ -285,7 +285,7 @@ export default function HojaPruebas({
     setAviso({ texto: P.compartido, bien: true });
   };
 
-  const bajar = async (a: ArchivoDePiezaLegible): Promise<void> => {
+  const bajar = async (a: ArchivoDePiezaLegible, de: string, ver = false): Promise<void> => {
     if (!cred || !address) return;
     setBajando(a.hash);
     try {
@@ -298,7 +298,11 @@ export default function HojaPruebas({
         abrir: (b, acc) => abrirBytes(b, address as Address, firmar, acc),
       });
       // Pasa por la revisión: si es sospechoso, la hoja de aviso pregunta antes.
-      const r = await guardarArchivo(a.name, new Blob([bytes as BlobPart], { type: a.mime || 'application/octet-stream' }));
+      const suyo = de === miRol;
+      const r = await guardarRecibido(a.name, bytes, a.mime, {
+        ver,
+        ...(suyo ? {} : { origen: { base, tarea: encargo.id, job: encargo.jobId, hash: a.hash } }),
+      });
       if (!r.ok && !r.cancelado) setAviso({ texto: r.porque });
     } catch {
       setAviso({ texto: P.archivoError(a.name) });
@@ -464,7 +468,8 @@ export default function HojaPruebas({
                           <FilaDeArchivo
                             nombre={a.name}
                             tamano={formatBytes(a.size)}
-                            onPulsar={() => void bajar(a)}
+                            onPulsar={() => void bajar(a, p.de)}
+                            onVer={() => void bajar(a, p.de, true)}
                             bajando={bajando === a.hash}
                             disabled={bajando === a.hash}
                           />

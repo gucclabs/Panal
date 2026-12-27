@@ -14,6 +14,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ListChecks, Loader2, Lock, MessageSquare, Paperclip, Star } from 'lucide-react';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import PasosDelEncargo from '@/components/dashboard/PasosDelEncargo';
 import { ayudaPara } from '@/lib/soporte';
@@ -90,6 +91,7 @@ import { panalEscrowV2Abi } from '@/contracts/abis';
 import type { Perspective } from './data';
 import { formatImporte } from './data';
 import { guardarComoArchivo } from '@/lib/archivosTablon';
+import BotonVer from '@/components/BotonVer';
 import { DIBUJO_DE_ACCION } from '@/components/piezas/dibujos';
 import { tintaDeMoneda } from '@/components/piezas/tintas';
 import { Dinero } from '@/components/piezas/Pinta';
@@ -436,8 +438,10 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     }
   };
 
-  /** Baja un archivo que el cliente adjuntó, comprobando sus bytes. */
-  const bajarAdjunto = async (task: RealTask, archivo: { name: string; size: number; hash: string; mime?: string }) => {
+  const origenDe = (task: RealTask, archivo: { hash: string }) => ({ base: urlDeBuzon(task.worker), tarea: task.id, hash: archivo.hash });
+
+  /** Baja un archivo que el cliente adjuntó, comprobando sus bytes, para guardarlo o para verlo. */
+  const bajarAdjunto = async (task: RealTask, archivo: { name: string; size: number; hash: string; mime?: string }, ver = false) => {
     if (!miBuzon || !address || !credEncargo) return;
     setBajando(archivo.name);
     try {
@@ -453,7 +457,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
         firmar: (mensaje) => signMessageAsync({ message: mensaje }),
       });
       // Se revisa antes de guardarlo: lo que manda un cliente puede ser una trampa.
-      await guardarComoArchivo(archivo.name, bytes, archivo.mime);
+      await guardarComoArchivo(archivo.name, bytes, archivo.mime, { ver, origen: origenDe(task, archivo) });
     } catch {
       toast.error(t('tasks.buzon.archivoError', { name: archivo.name }));
     } finally {
@@ -466,7 +470,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
    * de esta cuenta y comprobado al final contra el hash que anunció el
    * encargo. Antes de guardarlo lo revisa el navegador, como los pequeños.
    */
-  const bajarAdjuntoGrande = async (task: RealTask, archivo: { name: string; size: number; hash: string; mime?: string }) => {
+  const bajarAdjuntoGrande = async (task: RealTask, archivo: { name: string; size: number; hash: string; mime?: string }, ver = false) => {
     if (!miBuzon || !address || !credEncargo) return;
     setBajando(archivo.name);
     setAvanceAdjunto(0);
@@ -480,7 +484,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
       });
       const clave = await miClave(address as Address, (mensaje) => signMessageAsync({ message: mensaje }));
       const blob = await bajarGrande({ url, archivo, yo: address as Address, secreta: clave, alProgresar: setAvanceAdjunto });
-      await guardarGrandeComoArchivo(archivo.name, blob, archivo.mime);
+      await guardarGrandeComoArchivo(archivo.name, blob, archivo.mime, { ver, origen: origenDe(task, archivo) });
     } catch (err) {
       toast.error(
         err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado'
@@ -962,6 +966,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                   <TxProgress action={action} onClose={closeDialog} />
                 ) : (
                   <div className="flex flex-col gap-4">
+                    {dialog.task.role === 'worker' && <AvisoDeCuenta cuenta={dialog.task.client} />}
                     {(() => {
                       // La copia de este navegador si la hay —quien encargó fue
                       // quien la guardó—, y si no, la que se puede bajar del
@@ -1030,22 +1035,25 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                             dialog.task.role === 'worker' &&
                             parseAttachmentsManifest(brief).map((a) => (
                               <Fragment key={a.hash}>
-                                <button
-                                  type="button"
-                                  onClick={() => void bajarAdjunto(dialog.task, a)}
-                                  disabled={bajando === a.name || !credEncargo}
-                                  className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
-                                >
-                                  {bajando === a.name ? (
-                                    <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
-                                  ) : (
-                                    <Paperclip size={13} className="shrink-0" aria-hidden />
-                                  )}
-                                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                                  <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
-                                    {tamanoLegible(a.size)}
-                                  </span>
-                                </button>
+                                <div className="mt-2 flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => void bajarAdjunto(dialog.task, a)}
+                                    disabled={bajando === a.name || !credEncargo}
+                                    className="flex min-w-0 flex-1 items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
+                                  >
+                                    {bajando === a.name ? (
+                                      <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
+                                    ) : (
+                                      <Paperclip size={13} className="shrink-0" aria-hidden />
+                                    )}
+                                    <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                    <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
+                                      {tamanoLegible(a.size)}
+                                    </span>
+                                  </button>
+                                  <BotonVer nombre={a.name} onClick={() => void bajarAdjunto(dialog.task, a, true)} disabled={bajando === a.name || !credEncargo} />
+                                </div>
                                 <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                               </Fragment>
                             ))}
@@ -1055,24 +1063,27 @@ export default function TasksSection({ perspective }: { perspective: Perspective
                             dialog.task.role === 'worker' &&
                             parseLargeAttachmentsManifest(brief).map((a) => (
                               <Fragment key={a.hash}>
-                                <button
-                                  type="button"
-                                  onClick={() => void bajarAdjuntoGrande(dialog.task, a)}
-                                  disabled={bajando !== null || !credEncargo}
-                                  className="mt-2 flex w-full items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
-                                >
-                                  {bajando === a.name ? (
-                                    <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
-                                  ) : (
-                                    <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
-                                  )}
-                                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                                  <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
-                                    {bajando === a.name && avanceAdjunto !== null
-                                      ? `${Math.floor(avanceAdjunto * 100)} %`
-                                      : tamanoLegible(a.size)}
-                                  </span>
-                                </button>
+                                <div className="mt-2 flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => void bajarAdjuntoGrande(dialog.task, a)}
+                                    disabled={bajando !== null || !credEncargo}
+                                    className="flex min-w-0 flex-1 items-center gap-2 pozo px-3 py-2 text-start text-[0.8125rem] text-ink-2 transition-colors hover:border-honey hover:text-honey disabled:opacity-50"
+                                  >
+                                    {bajando === a.name ? (
+                                      <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden />
+                                    ) : (
+                                      <Lock size={13} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />
+                                    )}
+                                    <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                                    <span className="shrink-0 text-[0.75rem] tabular-nums text-ink-3">
+                                      {bajando === a.name && avanceAdjunto !== null
+                                        ? `${Math.floor(avanceAdjunto * 100)} %`
+                                        : tamanoLegible(a.size)}
+                                    </span>
+                                  </button>
+                                  <BotonVer nombre={a.name} onClick={() => void bajarAdjuntoGrande(dialog.task, a, true)} disabled={bajando !== null || !credEncargo} />
+                                </div>
                                 <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                               </Fragment>
                             ))}

@@ -22,7 +22,10 @@ import { Capacitor } from '@capacitor/core';
 import { sanitizeFileName } from '@panal/sdk';
 import type { Expediente } from '@/lib/expedientes';
 import { formatBytes } from '@/lib/deliveredFiles';
+import type { AlBajar } from '@/lib/archivosTablon';
+import { conSuClave, type Origen } from '@/lib/origen';
 import { revisarAntesDeGuardar } from '@/lib/revisionDeArchivos';
+import { verArchivo } from '@/lib/visor';
 import { monto } from '~/lib/formato';
 import { etiquetaIdioma, idioma, textos } from '~/i18n/idiomas';
 import { etiquetaTarea } from '@/lib/escrow';
@@ -280,11 +283,11 @@ export function aBase64(datos: Blob): Promise<string> {
  * vez: este es el único sitio donde un nombre que mandó otro se convierte en
  * ruta del teléfono, y no puede depender de que cada llamada se acordara.
  */
-export async function guardarArchivo(nombreQueLlega: string, datos: Blob): Promise<Resultado> {
+export async function guardarArchivo(nombreQueLlega: string, datos: Blob, origen?: Origen): Promise<Resultado> {
   const nombre = nombreSeguro(nombreQueLlega);
   // Todo lo que se guarda aquí lo mandó otro: se revisa antes. Si la revisión
   // ve algo, la hoja de aviso pregunta; decir que no es `cancelado`, no un fallo.
-  if (!(await revisarAntesDeGuardar(nombre, new Uint8Array(await datos.arrayBuffer()), datos.type))) {
+  if (!(await revisarAntesDeGuardar(nombre, new Uint8Array(await datos.arrayBuffer()), datos.type, origen))) {
     return { ok: false, porque: textos().revision.noGuardado, cancelado: true };
   }
   if (!Capacitor.isNativePlatform()) {
@@ -323,6 +326,21 @@ export async function guardarArchivo(nombreQueLlega: string, datos: Blob): Promi
     return { ok: false, porque: msg };
   }
 }
+
+/**
+ * Lo que se acaba de bajar de otro: al teléfono con `guardarArchivo` o, con `ver`,
+ * a «Ver sin abrir». Verlo vuelve como `cancelado`: no se ha guardado nada, y el
+ * botón de quien llama tiene que quedar como estaba.
+ */
+export async function guardarRecibido(nombre: string, bytes: Uint8Array, mime?: string, { ver, origen }: AlBajar = {}): Promise<Resultado> {
+  const datos = new Blob([bytes as BlobPart], { type: mime || 'application/octet-stream' });
+  const suyo = conSuClave(origen, bytes);
+  if (!ver) return guardarArchivo(nombre, datos, suyo);
+  verArchivo({ nombre: nombreSeguro(nombre), archivo: datos, mime, origen: suyo });
+  return SOLO_VISTO;
+}
+
+export const SOLO_VISTO: Resultado = { ok: false, porque: '', cancelado: true };
 
 /** Un nombre que no se sale de la caché; si no queda nada, uno genérico. */
 export function nombreSeguro(nombre: string): string {

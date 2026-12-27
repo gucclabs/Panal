@@ -18,8 +18,9 @@ import {
   type ArchivoParaSubir,
   type HashedFile,
 } from '@panal/sdk';
+import BotonVer from '@/components/BotonVer';
 import { archivosElegidos, carpetaComoZip, guardarComoArchivo, tamano } from '@/lib/archivosTablon';
-import { bajarArchivoDelTablon, type CredencialTablon } from '@/lib/tablonReglas';
+import { bajarArchivoDelTablon, buzonDelTablon, type CredencialTablon } from '@/lib/tablonReglas';
 import { cn } from '@/lib/utils';
 import { Girando } from './comun';
 import { BOTON_LINEA } from './util';
@@ -117,7 +118,7 @@ export function ElegirArchivos({
 }
 
 /**
- * Los archivos anunciados en un texto anclado, para bajarlos. `credencial`
+ * Los archivos que anuncia un texto anclado de la otra parte, para bajarlos o verlos. `credencial`
  * devuelve la firma con la que se leyó ese texto —o una nueva si caducó—: así
  * bajar no abre otra ventana de la wallet por cada archivo.
  */
@@ -145,14 +146,14 @@ export function ListaDeArchivos({
   const [errores, setErrores] = useState<Record<string, boolean>>({});
   if (archivos.length === 0) return null;
 
-  const bajar = (f: HashedFile) =>
+  const bajar = (f: HashedFile, ver = false) =>
     void (async () => {
       setBajando(f.name);
       setErrores((e) => ({ ...e, [f.name]: false }));
       try {
         const bajados = await bajarArchivoDelTablon(jobId, f, de, await credencial(), cifrado);
         const bytes = cifrado && abrir ? await abrir(bajados) : bajados;
-        await guardarComoArchivo(f.name, bytes, f.mime);
+        await guardarComoArchivo(f.name, bytes, f.mime, { ver, origen: { base: buzonDelTablon(jobId), tarea: jobId, hash: f.hash } });
       } catch {
         setErrores((e) => ({ ...e, [f.name]: true }));
       } finally {
@@ -169,6 +170,7 @@ export function ListaDeArchivos({
             <FileText size={14} className="shrink-0 text-ink-3" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-ink">{f.name}</span>
             <span className="shrink-0 text-[0.8125rem] text-ink-3">{tamano(f.size)}</span>
+            <BotonVer nombre={f.name} onClick={() => bajar(f, true)} disabled={bajando !== null} />
             <button type="button" onClick={() => bajar(f)} disabled={bajando !== null} className={cn(BOTON_LINEA, 'px-3 py-1')}>
               {bajando === f.name ? <Girando /> : <Download size={13} aria-hidden />}
               {t('tablon.archivos.bajar')}

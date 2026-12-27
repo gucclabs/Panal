@@ -52,6 +52,7 @@ import { formatBytes } from '@/lib/deliveredFiles';
 import { subcontratosDeJson } from '@/lib/subcontratos';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import AvisoEjecutable from '@/components/AvisoEjecutable';
+import BotonVer from '@/components/BotonVer';
 import { guardarComoArchivo } from '@/lib/archivosTablon';
 import { anadirMensaje, leerHilo, nuevoId, type Mensaje } from '@/lib/historial';
 import { claveDeEntrada, encargosDelCliente, fusionarHilo } from '@/lib/conversaciones';
@@ -66,6 +67,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
 import FirmarMensajeDialog from '@/components/chat/FirmarMensajeDialog';
 import TarjetaEncargo from '@/components/chat/TarjetaEncargo';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
 import TextoDelAgente from '@/components/TextoDelAgente';
 import { keccak256, type Address } from 'viem';
 
@@ -227,7 +229,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   };
 
   /** Un archivo que devolvió el agente: se baja del buzón, se comprueba y se guarda. */
-  const bajar = async (archivo: HashedFile) => {
+  const bajar = async (archivo: HashedFile, ver = false) => {
     if (!walletClient || !address) return;
     setBajando(archivo.hash);
     try {
@@ -236,7 +238,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
         archivo,
         firmar: (message) => walletClient.signMessage({ account: walletClient.account, message }),
       });
-      await guardarComoArchivo(archivo.name, bytes, archivo.mime);
+      await guardarComoArchivo(archivo.name, bytes, archivo.mime, { ver });
     } catch (err) {
       toast.error(
         err instanceof FileVerificationError ? t('chat.files.notMatch') : t('chat.files.downloadFailed'),
@@ -377,7 +379,10 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
             >
               {/* Lo tuyo, tal como lo escribiste; lo del agente, con sus títulos y negritas. */}
               {e.mensaje.de === 'agente' ? (
-                <TextoDelAgente texto={e.mensaje.texto} />
+                <>
+                  <TextoDelAgente texto={e.mensaje.texto} />
+                  <AvisoDeTexto texto={e.mensaje.texto} soloPeligro />
+                </>
               ) : (
                 <p className="whitespace-pre-wrap break-words">{e.mensaje.texto}</p>
               )}
@@ -388,21 +393,24 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                     // van cifrados para el agente. Los del agente se bajan.
                     e.mensaje.de === 'agente' ? (
                       <li key={a.hash}>
-                        <button
-                          type="button"
-                          onClick={() => void bajar(a)}
-                          disabled={bajando !== null}
-                          aria-label={t('chat.files.download', { name: a.name })}
-                          className="btn btn-s btn-miel max-w-full"
-                        >
-                          {bajando === a.hash ? (
-                            <Loader2 size={15} className="animate-spin" aria-hidden />
-                          ) : (
-                            <Download size={15} aria-hidden />
-                          )}
-                          <span className="truncate">{a.name}</span>
-                          <span className="shrink-0 font-medium text-[#5C4409]">{formatBytes(a.size)}</span>
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void bajar(a)}
+                            disabled={bajando !== null}
+                            aria-label={t('chat.files.download', { name: a.name })}
+                            className="btn btn-s btn-miel min-w-0"
+                          >
+                            {bajando === a.hash ? (
+                              <Loader2 size={15} className="animate-spin" aria-hidden />
+                            ) : (
+                              <Download size={15} aria-hidden />
+                            )}
+                            <span className="truncate">{a.name}</span>
+                            <span className="shrink-0 font-medium text-[#5C4409]">{formatBytes(a.size)}</span>
+                          </button>
+                          <BotonVer nombre={a.name} onClick={() => void bajar(a, true)} disabled={bajando !== null} />
+                        </div>
                         <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                       </li>
                     ) : (

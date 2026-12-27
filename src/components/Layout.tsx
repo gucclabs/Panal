@@ -5,7 +5,9 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'framer-motion';
 import { Toaster } from '@/components/ui/sonner';
+import DialogoDenuncia from '@/components/DialogoDenuncia';
 import DialogoRevision from '@/components/DialogoRevision';
+import DialogoVisor from '@/components/DialogoVisor';
 import LimiteDePagina from '@/components/LimiteDePagina';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -160,7 +162,9 @@ export default function Layout() {
       </div>
       <Toaster position="bottom-right" />
       {/* El aviso de un archivo sospechoso, antes de guardarlo (lib/revisionDeArchivos.ts). */}
+      <DialogoVisor />
       <DialogoRevision />
+      <DialogoDenuncia />
     </WalletProvider>
   );
 }

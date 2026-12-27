@@ -170,6 +170,10 @@ strictDepBuilds: true
 #     capa de compatibilidad compila opciones que controla otro. Ni la web ni la
 #     app la llaman, y es la misma versión mayor.
 #   - hono 4.13.19 → 4.13.26 o más (porto/server, que nadie carga): bajo.
+#
+# 2026-12-26: `@napi-rs/canvas` fuera. `pdfjs-dist` (el que lee los PDF en «Ver
+# sin abrir») lo trae como opcional para pintar en Node: son binarios de otro
+# autor, y aquí solo se pinta en el navegador.
 overrides:
   axios: ^1.22.0
   'ws@>=8.0.0 <8.23.0': ^8.23.0
@@ -184,6 +188,7 @@ overrides:
   'tar@<8.0.2': ^8.1.6
   'glob@>=13.0.0 <13.0.7': ^13.0.7
   'rimraf@>=6.0.0 <6.1.5': ^6.1.5
+  'pdfjs-dist>@napi-rs/canvas': '-'
 
 # Un arreglo nuestro dentro de Capacitor (2026-12-25): sus respuestas a la página
 # salían de otro hilo, y con un navegador interno antiguo (visto con el 91 y el de

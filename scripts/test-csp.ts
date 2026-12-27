@@ -18,12 +18,16 @@
  * CUALQUIER cambio en él cambia la huella, y si `public/_headers` no se
  * actualiza a la vez, el navegador lo bloquea en producción sin que nada
  * avise. Eso es lo que mira esto: lo construido contra lo que se va a servir.
+ *
+ * Hay otra huella: la del arranque del cuarto aislado donde se ven los archivos
+ * (`src/visor/`), que corre en un marco que hereda esta política.
  * ───────────────────────────────────────────────────────────────────────────
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { parse } from 'parse5';
 import type { DefaultTreeAdapterMap } from 'parse5';
+import { ARRANQUE, HUELLA } from '../src/visor/arranque';
 
 type Nodo = DefaultTreeAdapterMap['node'];
 type Elemento = DefaultTreeAdapterMap['element'];
@@ -33,6 +37,8 @@ const check = (nombre: string, ok: boolean, detalle = ''): void => {
   console.log(`${ok ? '✅' : '❌'} ${nombre}${ok ? '' : ` — ${detalle}`}`);
   if (!ok) fallos++;
 };
+
+const huellaDe = (codigo: string): string => `sha256-${createHash('sha256').update(codigo, 'utf8').digest('base64')}`;
 
 if (!existsSync('dist/index.html')) {
   console.log('❌ Falta dist/index.html: esto mira lo construido, corre antes `pnpm exec vite build`');
@@ -93,7 +99,7 @@ check('index.html tiene su script de arranque en línea', enLinea.length > 0, 'n
 for (const [i, e] of enLinea.entries()) {
   // El texto del script tal cual está en el archivo: es lo que hashea el navegador.
   const cuerpo = e.childNodes.map((h) => ('value' in h ? h.value : '')).join('');
-  const huella = `'sha256-${createHash('sha256').update(cuerpo, 'utf8').digest('base64')}'`;
+  const huella = `'${huellaDe(cuerpo)}'`;
   check(
     `el script en línea nº ${i + 1} está permitido por su huella`,
     fuentes.includes(huella),
@@ -101,9 +107,12 @@ for (const [i, e] of enLinea.entries()) {
   );
 }
 
+check('el cuarto aislado lleva la huella de su arranque', huellaDe(ARRANQUE) === HUELLA, `pon ${huellaDe(ARRANQUE)} en src/visor/arranque.ts`);
+check('y la CSP la permite', fuentes.includes(`'${HUELLA}'`), `pon '${HUELLA}' en script-src de public/_headers`);
+
 // Cada huella de más es un script viejo que se sigue permitiendo.
 const huellas = fuentes.filter((f) => f.startsWith("'sha256-"));
-check('no sobra ninguna huella', huellas.length === enLinea.length, `${huellas.length} huellas para ${enLinea.length} script(s)`);
+check('no sobra ninguna huella', huellas.length === enLinea.length + 1, `${huellas.length} huellas para ${enLinea.length + 1} script(s)`);
 
 // Un `onclick="…"` o un `onerror="…"` tampoco correría con esta CSP.
 const conManejador = elementos.find((e) => e.attrs.some((a) => a.name.startsWith('on')));

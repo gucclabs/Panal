@@ -30,11 +30,13 @@ import { Share } from '@capacitor/share';
 import { Capacitor } from '@capacitor/core';
 import { fuenteDeBlob, type LectorDeBytes } from '@panal/sdk';
 import { ErrorDeArchivoGrande, aBlob, claveDelFallo, esAntivirusCaido, type Bajador } from '@/lib/archivosGrandes';
+import type { AlBajar } from '@/lib/archivosTablon';
 import { revisarGrandeAntesDeGuardar } from '@/lib/revisionDeArchivos';
 import { motivoPrincipal, type FalloDeArchivo } from '@/lib/subidaDeAdjuntos';
+import { verArchivo } from '@/lib/visor';
 import { textos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/es';
-import { aBase64, nombreSeguro, type Resultado } from '~/lib/copia';
+import { SOLO_VISTO, aBase64, nombreSeguro, type Resultado } from '~/lib/copia';
 
 /**
  * Lo que se escribe de una vez. El puente pasa los bytes en base64 dentro de
@@ -44,6 +46,8 @@ import { aBase64, nombreSeguro, type Resultado } from '~/lib/copia';
 export const AL_DISCO = 4 * 1024 * 1024;
 /** Lo que se lee de una vez al revisarlo, por lo mismo. */
 export const DEL_DISCO = 8 * 1024 * 1024;
+/** Lo más grande que se puede ver sin abrir en el teléfono: para eso hay que tenerlo entero en memoria. */
+export const MAX_PARA_VER = 100 * 1024 * 1024;
 /** La carpeta de la caché donde caen. */
 const CARPETA = 'grandes';
 /** Lo bajado antes que esto se borra al bajar otro. */
@@ -138,13 +142,17 @@ export function lectorDelDisco(disco: Disco, ruta: string, size: number): Lector
  * `cancelado`, y cerrar el menú de compartir no es un fallo.
  */
 export async function guardarArchivoGrande(
-  o: { nombre: string; mime?: string; bajar: Bajador },
+  o: { nombre: string; mime?: string; bajar: Bajador } & AlBajar,
   entorno: { nativo: boolean; disco: Disco; ahora?: number } = {
     nativo: Capacitor.isNativePlatform(),
     disco: discoDeCapacitor(),
   },
 ): Promise<Resultado> {
   const nombre = nombreSeguro(o.nombre);
+  if (o.ver) {
+    verArchivo({ nombre, archivo: await aBlob(o.bajar, o.mime), mime: o.mime, origen: o.origen });
+    return SOLO_VISTO;
+  }
   if (!entorno.nativo) return enElNavegador(nombre, o);
 
   const { disco } = entorno;
@@ -187,7 +195,7 @@ export async function guardarArchivoGrande(
     throw err;
   }
 
-  if (!(await revisarGrandeAntesDeGuardar(nombre, lectorDelDisco(disco, ruta, escritos), o.mime))) {
+  if (!(await revisarGrandeAntesDeGuardar(nombre, lectorDelDisco(disco, ruta, escritos), o.mime, undefined, o.origen))) {
     await disco.borrar(carpeta);
     return { ok: false, porque: textos().revision.noGuardado, cancelado: true };
   }
@@ -204,9 +212,9 @@ export async function guardarArchivoGrande(
 }
 
 /** Fuera de Android —el `pnpm dev` de un portátil—, como en la web: un Blob y `<a download>`. */
-async function enElNavegador(nombre: string, o: { mime?: string; bajar: Bajador }): Promise<Resultado> {
+async function enElNavegador(nombre: string, o: { mime?: string; bajar: Bajador } & AlBajar): Promise<Resultado> {
   const blob = await aBlob(o.bajar, o.mime);
-  if (!(await revisarGrandeAntesDeGuardar(nombre, fuenteDeBlob(blob), o.mime))) {
+  if (!(await revisarGrandeAntesDeGuardar(nombre, fuenteDeBlob(blob), o.mime, blob, o.origen))) {
     return { ok: false, porque: textos().revision.noGuardado, cancelado: true };
   }
   // Como binario, nunca con el tipo que dijo quien lo mandó (ese solo sirve

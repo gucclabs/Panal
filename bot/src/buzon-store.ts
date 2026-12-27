@@ -737,6 +737,13 @@ export class BuzonStore {
     return this.enElDisco(agente, taskId, (this.leer(agente, taskId)?.archivosDePruebas ?? []).find((a) => a.hash === hash.toLowerCase()));
   }
 
+  /** Un archivo del encargo por su hash, esté donde esté: adjunto, entrega, conversación o pruebas. */
+  archivoPorHash(agente: string, taskId: bigint, hash: string): { archivo: ArchivoGuardado; ruta: string } | null {
+    const e = this.leer(agente, taskId);
+    const todos = [...(e?.archivos ?? []), ...(e?.archivosDelChat ?? []), ...(e?.archivosDePruebas ?? [])];
+    return this.enElDisco(agente, taskId, todos.find((a) => a.hash === hash.toLowerCase()));
+  }
+
   /**
    * Borra lo que ha pasado de la retención. Devuelve cuántos encargos cayeron.
    *

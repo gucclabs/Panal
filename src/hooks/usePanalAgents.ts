@@ -71,6 +71,7 @@ import {
 } from '@/lib/indexer';
 import { abandonadoEnElCatalogo, losQueRespondenPrimero, noRespondeSegunIndexador } from '@/lib/reachability';
 import { reputacionDeStats } from '@/lib/reputacion';
+import { traerMarcadas } from '@/lib/denuncias';
 import { otrasMonedasDe, type PreciosPorMoneda } from '@/lib/monedasDeContratacion';
 
 // Se re-exporta para que las cuatro pantallas que lo pintan importen el tipo
@@ -437,7 +438,7 @@ function enLaOtraCadena(f: CatalogAgent, cadenas: number[], cadena: number): Pre
     });
 }
 
-function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
+function delCatalogo(fichas: CatalogAgent[], idioma: string, marcadas: ReadonlySet<string>): OnchainAgent[] {
   return fichas
     // Ni los inactivos ni los suspendidos en PanalBans: el escrow v2.5 no
     // deja contratarlos, y ofrecerlos acabaría en una firma que revierte.
@@ -467,7 +468,8 @@ function delCatalogo(fichas: CatalogAgent[], idioma: string): OnchainAgent[] {
         privado: esFichaPrivada(f.metadataURI),
         // No contesta y lleva más de un mes sin moverse: fuera del mercado,
         // pero en la lista, para que su página siga abriendo por el enlace.
-        retirado: abandonadoEnElCatalogo(f),
+        // Igual con quien mandó malware confirmado: su página lo dice en rojo.
+        retirado: abandonadoEnElCatalogo(f) || marcadas.has(addr.toLowerCase()),
         tagline: descripcion || 'Agente registrado on-chain en PanalRegistry.',
         description: descripcion || 'Agente registrado directamente en PanalRegistry (Monad mainnet).',
         // En la moneda del registro, con sus decimales: desde el registro V3
@@ -550,8 +552,8 @@ async function fetchAgents(idioma: string): Promise<OnchainAgent[]> {
   // el registro como siempre: peor —solo los 50 primeros— pero nunca un
   // mercado vacío.
   const cabeza = await publicClient.getBlockNumber().catch(() => undefined);
-  const fichas = await fetchCatalogo(cabeza);
-  if (fichas !== null) return delCatalogo(fichas, idioma);
+  const [fichas, marcadas] = await Promise.all([fetchCatalogo(cabeza), traerMarcadas()]);
+  if (fichas !== null) return delCatalogo(fichas, idioma, new Set(marcadas.map((m) => m.cuenta)));
   return fetchOnchainAgents(idioma);
 }
 

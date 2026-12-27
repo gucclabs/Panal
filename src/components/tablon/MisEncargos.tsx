@@ -36,6 +36,7 @@ import { useFirmaDelTablon } from '@/hooks/useFirmaDelTablon';
 import { useLogoDeAgente } from '@/hooks/useLogoDeAgente';
 import { useDeudaDelTablon, useReglasDelTablon, type DatosDelTablon } from '@/hooks/useTablonReglas';
 import {
+  buzonDelTablon,
   credencialTablon,
   credencialVigente,
   enTablon,
@@ -59,6 +60,9 @@ import Pieza from '@/components/piezas/Pieza';
 import { Chip, Girando, Importe, NombreDeCategoria, PuntoDelEncargo, TalonDelTablon } from './comun';
 import { BOTON_ENTREGA, BOTON_LINEA, BOTON_MIEL, BOTON_PELIGRO, cantidad, useAgenteDe, useDuracion, useFecha } from './util';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
+import BotonDenunciar from '@/components/BotonDenunciar';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
 import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 import TextoDelAgente from '@/components/TextoDelAgente';
@@ -619,6 +623,8 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
               texto={stripFilesManifest(entrega)}
               className="max-h-80 overflow-y-auto text-[0.875rem] leading-relaxed text-ink"
             />
+            <AvisoDeTexto texto={stripFilesManifest(entrega)} />
+            <AvisoDeCuenta cuenta={job.agente} soloMarca className="mt-3" />
             <ListaDeArchivos
               jobId={job.id}
               archivos={parseFilesManifest(entrega)}
@@ -631,9 +637,12 @@ function EncargoMio({ job, datos, yo }: { job: EncargoConReglas; datos: DatosDel
             <div className="mt-3">
               <SubcontratosDeLaEntrega texto={entrega} />
             </div>
-            <button type="button" onClick={descargar} className={cn(BOTON_LINEA, 'mt-3')}>
-              {t('tablon.mios.descargar')}
-            </button>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="button" onClick={descargar} className={BOTON_LINEA}>
+                {t('tablon.mios.descargar')}
+              </button>
+              <BotonDenunciar que={{ base: buzonDelTablon(job.id), tarea: job.id }} className="self-center" />
+            </div>
           </div>
         )}
       </div>

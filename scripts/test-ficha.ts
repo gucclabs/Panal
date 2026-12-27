@@ -5,7 +5,7 @@
  *
  *     npx tsx scripts/test-ficha.ts
  */
-import { movimientosDe, resenasDe } from '../src/lib/ficha-historial';
+import { esCuentaNueva, movimientosDe, resenasDe } from '../src/lib/ficha-historial';
 import { fetchHistorialDeAgente, type IndexedEvent, type TareaDeAgente } from '../src/lib/indexer';
 
 let fallos = 0;
@@ -94,6 +94,14 @@ responde(true, true);
 check('si una de las dos falla, no se enseña a medias', (await fetchHistorialDeAgente(AGENTE)) === null);
 check('y una dirección que no lo es no se pregunta', (await fetchHistorialDeAgente('0x12&role=client')) === null);
 globalThis.fetch = real;
+
+console.log('\n── Una cuenta sin historial ──');
+const delIndice = (...tasks: Partial<TareaDeAgente>[]) => ({ tasks: tasks.map((x) => tarea('9', x)) });
+check('sin ningún encargo, es nueva', esCuentaNueva(delIndice()));
+check('con uno terminado, ya no', !esCuentaNueva(delIndice({}, { status: 'open' })));
+check('uno sin terminar o cancelado no cuenta', esCuentaNueva(delIndice({ status: 'open' }, { status: 'cancelled' }, { status: 'disputed' })));
+check('ni uno consigo misma, tampoco por el tablón', esCuentaNueva(delIndice({ client: AGENTE }, { client: TABLON, realClient: AGENTE })));
+check('si el índice no contesta, no se dice nada', !esCuentaNueva(null) && !esCuentaNueva({ error: 'x' }) && !esCuentaNueva({ tasks: 'x' }));
 
 console.log(fallos === 0 ? '\n✅ La ficha enseña lo que hay en la cadena\n' : `\n❌ ${fallos} comprobación(es) fallidas\n`);
 process.exit(fallos === 0 ? 0 : 1);

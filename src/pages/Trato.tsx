@@ -41,6 +41,7 @@ import {
   type Trato,
 } from '@panal/sdk';
 import { Check, Clock, Copy, Fuel, Inbox, KeyRound, Loader2, Lock, MessageSquare, Share2, ShieldAlert, Smartphone, TriangleAlert, User, Wallet } from 'lucide-react';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import ConversacionDelEncargo from '@/components/dashboard/ConversacionDelEncargo';
 import EmptyState from '@/components/EmptyState';
@@ -593,7 +594,12 @@ function TarjetaDeOferta({
               </button>
             )}
             {/* Antes de pagar no hay archivos ni chat: si llega una estafa, llega por aquí. */}
-            {!esMia && <AvisoDeTexto texto={contenido.descripcion} nombre={contenido.nombre} />}
+            {!esMia && (
+              <>
+                <AvisoDeTexto texto={contenido.descripcion} nombre={contenido.nombre} />
+                <AvisoDeCuenta cuenta={oferta.de} className="mt-3" />
+              </>
+            )}
           </>
         ) : (
           <p className="con-icono gap-2 text-[0.875rem] text-ink-3">

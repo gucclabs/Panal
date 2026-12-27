@@ -53,6 +53,9 @@
 # no ejecuta nada que no venga de aqui. El unico script escrito dentro de
 # index.html (el aviso de «no arranca») va permitido por su huella: si se
 # toca, scripts/test-csp.ts falla en el CI y dice la huella nueva.
+# La segunda huella es la del cuarto aislado donde se ven los archivos sin
+# abrirlos (src/visor/arranque.ts): ese marco hereda esta politica y suma la suya,
+# que no deja salir nada. Fuera de un marco sin origen, ese script no hace nada.
 #
 # `default-src 'self'` (2026-12-24): lo que no se nombre aqui, solo de
 # panal.lat. `frame-src`: ningun marco de fuera dentro de la web, salvo el de
@@ -66,7 +69,7 @@
 /*
   Strict-Transport-Security: max-age=63072000
   Access-Control-Allow-Origin: *
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-TXUCEufZ5M7uxixpqItmaH2GusutYszt19Q5jiE44u8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' https: blob:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; frame-src 'self' https://verify.walletconnect.com https://verify.walletconnect.org; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-TXUCEufZ5M7uxixpqItmaH2GusutYszt19Q5jiE44u8=' 'sha256-vRk43ulMH1FLUd19Mj9YMDKZdaICFNpyaPIF37Ilios='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' https: blob:; connect-src 'self' https: wss: data: blob:; worker-src 'self' blob:; frame-src 'self' https://verify.walletconnect.com https://verify.walletconnect.org; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

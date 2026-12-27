@@ -18,6 +18,7 @@ import Icono from '~/componentes/Icono';
 import Cuadro from '~/componentes/Cuadro';
 import Pieza, { Moneda } from '~/componentes/Pieza';
 import type { NombrePieza } from '~/componentes/Pieza';
+import AvisoDeCuenta from '~/componentes/AvisoDeCuenta';
 import { CabeceraInterior } from '~/componentes/Cabecera';
 import { Cargando } from '~/componentes/VistoBueno';
 import { monto, precio } from '~/lib/formato';
@@ -164,6 +165,7 @@ export default function Agente(): React.ReactElement {
             )}
           </div>
         </Cuadro>
+        <AvisoDeCuenta cuenta={direccion} soloMarca />
 
         {cuenta && <CuentaVerificada cuenta={cuenta} T={T} />}
 

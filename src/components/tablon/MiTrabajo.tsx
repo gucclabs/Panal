@@ -38,6 +38,7 @@ import { useAhora } from '@/hooks/useAhora';
 import { useFirmaDelTablon } from '@/hooks/useFirmaDelTablon';
 import { useReglasDelTablon, useSituacionEnElTablon, type DatosDelTablon } from '@/hooks/useTablonReglas';
 import {
+  buzonDelTablon,
   credencialTablon,
   credencialVigente,
   dejarEntrega,
@@ -55,6 +56,9 @@ import {
 import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave, faltaLaSemilla } from '@/lib/cifrado';
 import { cn } from '@/lib/utils';
 import { numeroVisible, versionDeTarea } from '@/lib/escrow';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
+import BotonDenunciar from '@/components/BotonDenunciar';
 import PruebasDeLaDisputa from '@/components/dashboard/PruebasDeLaDisputa';
 import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 import { ElegirArchivos, ListaDeArchivos } from './Archivos';
@@ -549,6 +553,8 @@ function Asignado({ job, datos, yo, persona }: { job: EncargoConReglas; datos: D
             <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-[0.875rem] leading-relaxed text-ink">
               {stripFilesManifest(encargo)}
             </p>
+            <AvisoDeTexto texto={stripFilesManifest(encargo)} />
+            <AvisoDeCuenta cuenta={job.cliente} className="mt-3" />
             <ListaDeArchivos
               jobId={job.id}
               archivos={adjuntos}
@@ -558,6 +564,7 @@ function Asignado({ job, datos, yo, persona }: { job: EncargoConReglas; datos: D
               cifrado={encargoCifrado}
               abrir={(bytes) => abrirBytes(bytes, yo, firmar, accesos)}
             />
+            <BotonDenunciar que={{ base: buzonDelTablon(job.id), tarea: job.id }} className="mt-3" />
           </div>
         )}
 

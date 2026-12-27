@@ -24,6 +24,7 @@ import {
   type OfertaConReglas,
   type TipoDeAgente,
 } from '@panal/sdk';
+import AvisoDeTexto from '@/components/AvisoDeTexto';
 import HexAvatar from '@/components/HexAvatar';
 import TituloConCuenta from '@/components/piezas/TituloConCuenta';
 import Pieza from '@/components/piezas/Pieza';
@@ -277,6 +278,7 @@ function TarjetaAbierta({
           ) : (
             <p className="text-[0.875rem] italic text-ink-3">{t('tablon.sinAnuncio')}</p>
           )}
+          {anuncio && !esMio && <AvisoDeTexto texto={anuncio} soloPeligro />}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <Chip tono="miel">
               <NombreDeCategoria numero={job.categoria} />

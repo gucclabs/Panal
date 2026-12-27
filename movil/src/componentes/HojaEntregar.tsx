@@ -1,3 +1,4 @@
+import AvisoDeCuenta from './AvisoDeCuenta';
 import AvisoDeTexto from './AvisoDeTexto';
 import PropuestaDePacto from '~/componentes/PropuestaDePacto';
 import { useEffect, useState } from 'react';
@@ -10,7 +11,7 @@ import { useEnSuCadena } from '~/lib/enSuCadena';
 import { useWallet } from '@/hooks/useWallet';
 import { useAhora } from '@/hooks/useAhora';
 import { llamadaDeEscrow, numeroVisible, quePuede } from '@/lib/escrow';
-import { cabecerasFirma, esBuzon } from '@/lib/botEndpoint';
+import { cabecerasFirma, esBuzon, urlDeBuzon } from '@/lib/botEndpoint';
 import { miClave } from '@/lib/cifrado';
 import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS, describirArchivo, tamanoLegible, type Adjunto } from '@/lib/adjuntos';
 import { bajarArchivoDelEncargo, entregarEnBuzon, leerLoPedido, type LoPedido } from '@/lib/entregaDeEncargo';
@@ -30,8 +31,8 @@ import Icono from '~/componentes/Icono';
 import { Acciones, Avance, Cifra, FilaDeArchivo, Problema } from '~/componentes/PiezasDeHoja';
 import { Cargando } from '~/componentes/VistoBueno';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
-import { guardarArchivo } from '~/lib/copia';
-import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
+import { guardarRecibido } from '~/lib/copia';
+import { MAX_PARA_VER, NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { monto } from '~/lib/formato';
 import type { TareaDeAgente } from '~/lib/agentes';
 import { tostar, useAvisoDeRecibo } from '~/lib/tostada';
@@ -128,7 +129,9 @@ export default function HojaEntregar({
     }
   };
 
-  const bajar = async (archivo: { name: string; size: number; hash: string; mime?: string }): Promise<void> => {
+  const origenDe = (archivo: { hash: string }) => ({ base: urlDeBuzon(tarea.worker), tarea: tarea.id, hash: archivo.hash });
+
+  const bajar = async (archivo: { name: string; size: number; hash: string; mime?: string }, ver = false): Promise<void> => {
     if (pedido.estado !== 'leido' || !buzon) return;
     setBajando(archivo.hash);
     try {
@@ -141,8 +144,8 @@ export default function HojaEntregar({
         yo,
         firmar,
       });
-      // `guardarArchivo` lo revisa antes de guardarlo: lo que manda otro puede ser una trampa.
-      const r = await guardarArchivo(archivo.name, new Blob([bytes], { type: archivo.mime || 'application/octet-stream' }));
+      // Se revisa antes de guardarlo: lo que manda otro puede ser una trampa.
+      const r = await guardarRecibido(archivo.name, bytes, archivo.mime, { ver, origen: origenDe(archivo) });
       if (!r.ok && !r.cancelado) tostar({ texto: E.archivoNoBaja(archivo.name), tipo: 'error' });
     } catch {
       tostar({ texto: E.archivoNoBaja(archivo.name), tipo: 'error' });
@@ -156,7 +159,7 @@ export default function HojaEntregar({
    * teléfono, a trozos y comprobado, con la misma firma con que se leyó el
    * encargo. Antes de ofrecerlo, `guardarArchivoGrande` lo revisa leyendo del disco.
    */
-  const bajarGrande = async (archivo: { name: string; size: number; hash: string; mime?: string }): Promise<void> => {
+  const bajarGrande = async (archivo: { name: string; size: number; hash: string; mime?: string }, ver = false): Promise<void> => {
     if (pedido.estado !== 'leido' || !buzon) return;
     const cred = pedido.cred;
     setBajando(archivo.hash);
@@ -171,7 +174,7 @@ export default function HojaEntregar({
       });
       const clave = await miClave(yo, firmar);
       const bajar = bajadorDeGrande({ url, archivo, yo, secreta: clave, alProgresar: setAvanceBajada });
-      const r = await guardarArchivoGrande({ nombre: archivo.name, mime: archivo.mime, bajar });
+      const r = await guardarArchivoGrande({ nombre: archivo.name, mime: archivo.mime, bajar, ver, origen: origenDe(archivo) });
       if (!r.ok && !r.cancelado) tostar({ texto: r.porque ?? E.archivoNoBaja(archivo.name), tipo: 'error' });
     } catch (err) {
       tostar({
@@ -315,6 +318,7 @@ export default function HojaEntregar({
       </Cifra>
 
       <PropuestaDePacto tareaId={tarea.id} yo={address} />
+      <AvisoDeCuenta cuenta={tarea.client} className="mt-3.5" />
 
       {/* Lo que le piden. Sin el buzón de Panal, lo lee y lo entrega su propio servidor. */}
       {!buzon ? (
@@ -344,6 +348,7 @@ export default function HojaEntregar({
                     nombre={a.name}
                     tamano={tamanoLegible(a.size)}
                     onPulsar={() => void bajar(a)}
+                    onVer={() => void bajar(a, true)}
                     bajando={bajando === a.hash}
                     disabled={bajando !== null}
                   />
@@ -357,6 +362,7 @@ export default function HojaEntregar({
                     nombre={a.name}
                     tamano={tamanoLegible(a.size)}
                     onPulsar={() => void bajarGrande(a)}
+                    onVer={a.size > MAX_PARA_VER ? undefined : () => void bajarGrande(a, true)}
                     bajando={bajando === a.hash}
                     avance={avanceBajada}
                     disabled={bajando !== null}

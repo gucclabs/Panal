@@ -40,6 +40,11 @@ import { CORREO_SOPORTE } from '@/lib/soporte';
  * suspensión; y quien trabaja puede negarse (rechazar, que en el tablón es
  * falta, o pactar el 0 %). Va con el filtro de los agentes (create-agent,
  * template/src/filtro.ts) y el botón «Rechazar» de «Mi trabajo».
+ *
+ * El 27-dic-2026, decidido por el usuario: una cuenta que manda malware
+ * confirmado —por el antivirus o por quien lo revisa, nunca por una denuncia
+ * sola— queda marcada: no sale en el mercado y se avisa a quien trate con ella.
+ * No toca el dinero de nadie y se puede reclamar (bot/src/denuncias.ts).
  */
 
 const SECCIONES = [

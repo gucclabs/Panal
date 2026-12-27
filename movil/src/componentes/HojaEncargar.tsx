@@ -46,6 +46,7 @@ import { textoDelFallo, textoDelFalloAlSubir, textoDelFalloDeSubida } from '~/li
 import { cuerpoDe, segunElAgente, subirAdjuntos, type ArchivoASubir, type ProgresoDeSubida } from '@/lib/subidaDeAdjuntos';
 import { guardarPendientes, marcarSubido, olvidarPendientes } from '@/lib/adjuntosPendientes';
 import { hashQuizaEnviado } from '@/lib/esperarRecibo';
+import AvisoDeCuenta from '~/componentes/AvisoDeCuenta';
 import BarraDeSubida from '~/componentes/BarraDeSubida';
 import {
   MAX_PREGUNTA_CHARS,
@@ -1106,6 +1107,7 @@ export default function HojaEncargar({
     >
       {!pagado && (
         <>
+          <AvisoDeCuenta cuenta={agente} soloMarca className="mb-3" />
           {/* Niveles. Sólo si el agente vende alguno; casi ninguno lo hace. */}
           {niveles.length > 0 && !pregunta && (
             <>
