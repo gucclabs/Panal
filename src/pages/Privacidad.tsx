@@ -24,6 +24,12 @@ import PaginaLegal from '@/components/PaginaLegal';
  *     (template/src/memoria.ts);
  *   - Caddy registra los accesos a los agentes y al buzón, y rota el registro
  *     a los 90 días (su `roll_keep_for` por defecto).
+ *
+ * El 27-dic-2026 se añadió, en «El buzón», qué pasa al denunciar un archivo
+ * (bot/src/denuncias.ts): se guarda 90 días, solo se puede abrir ese archivo, se
+ * abre en memoria, y la lista de cuentas marcadas es pública. Y que, para saber
+ * si un archivo es malware conocido, del aparato salen solo los cuatro primeros
+ * caracteres de su huella.
  */
 
 const SECCIONES = ['quien', 'noHacemos', 'cadena', 'suspensiones', 'dispositivo', 'wallet', 'encargos', 'buzon', 'mcp', 'agentes', 'registros', 'correo', 'terceros', 'derechos', 'menores', 'cambios'] as const;

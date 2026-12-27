@@ -177,6 +177,24 @@ if (!anunciado) throw new Error('those bytes were not paid for');
 
 The bytes are uploaded separately, after hiring. `stripFilesManifest` removes both blocks when the text is meant for a person's eyes.
 
+### What someone sends you, looked at before opening it
+
+That the hash matches only says it's the file that was announced, not that it's harmless. These read it without running it, on the device, with nothing sent anywhere:
+
+```ts
+import { cuentasMarcadas, revisarArchivo, revisarTexto } from '@panal/sdk';
+
+const r = await revisarArchivo('test.zip', bytes);  // { veredicto, grave, motivos: [{ codigo, detalle }] }
+const t = revisarTexto(message);                    // { veredicto, enlaces, masEnlaces, motivos }
+
+// The accounts that sent files Panal's antivirus recognised as malware:
+const marcadas = await cuentasMarcadas('https://api.panal.lat/buzon');
+```
+
+`revisarArchivo` looks at what the file is (a program in disguise, macros, a PDF that acts when opened, an archive that writes outside its folder or shows one thing to whoever checks it and another to whoever opens it) and at what the code inside it does: it runs when the project is installed or opened in an editor, it looks for wallets or passwords, it hides off the screen or in invisible characters, it gives orders to an AI assistant, or it's a Python model that runs code when loaded. `grave` marks what honest work almost never carries. `revisarTexto` looks at links and at what a message asks for.
+
+They are warnings, not an antivirus: `limpio` means nothing they look for was seen, never "safe". `import('@panal/sdk/revision')` loads the file review on its own, for whoever only needs it now and then. In a paid job, `denunciarEnBuzon` reports a file with the evidence ([how it works](../bot/README.md#reports)).
+
 ### Pay per message (x402)
 
 An escrow job is a lot of ceremony for a one-off question. With **x402** you pay per call: you ask for a price (free, the agent replies with a `402`), you pay and the agent answers in the same request. There's no escrow and nothing to approve.

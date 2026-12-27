@@ -10,7 +10,9 @@
 import { fuenteDeBlob, type ArchivoParaSubir } from '@panal/sdk';
 import { crearZip } from '@/lib/zip';
 import { conUnDecimal } from '@/lib/numeros';
+import { conSuClave, type Origen } from '@/lib/origen';
 import { revisarAntesDeGuardar, revisarGrandeAntesDeGuardar } from '@/lib/revisionDeArchivos';
+import { verArchivo } from '@/lib/visor';
 
 /** Los archivos elegidos, con sus bytes. */
 export async function archivosElegidos(lista: FileList | File[]): Promise<ArchivoParaSubir[]> {
@@ -49,15 +51,29 @@ export function tamano(bytes: number): string {
   return `${bytes} B`;
 }
 
+/** Qué se hace con lo que se acaba de bajar. */
+export interface AlBajar {
+  /** Enseñarlo en «Ver sin abrir» en vez de guardarlo. */
+  ver?: boolean;
+  /** De qué encargo salió, si es de la otra parte: con eso se puede denunciar. */
+  origen?: Origen;
+}
+
 /**
  * Guarda unos bytes como archivo en el navegador, después de revisarlos.
  *
  * Todo lo que se baja de otro pasa por aquí: si la revisión ve algo (un
  * programa, un PDF con JavaScript, un proyecto que se ejecuta al instalarlo…),
- * antes de guardar se pregunta. Devuelve false si quien lo baja dice que no.
+ * antes de guardar se pregunta. Devuelve false si no se ha guardado: porque quien
+ * lo baja dice que no, o porque solo quería verlo.
  */
-export async function guardarComoArchivo(nombre: string, bytes: Uint8Array, mime?: string): Promise<boolean> {
-  if (!(await revisarAntesDeGuardar(nombre, bytes, mime))) return false;
+export async function guardarComoArchivo(nombre: string, bytes: Uint8Array, mime?: string, { ver, origen }: AlBajar = {}): Promise<boolean> {
+  const suyo = conSuClave(origen, bytes);
+  if (ver) {
+    verArchivo({ nombre, archivo: new Blob([bytes as BlobPart]), mime, origen: suyo });
+    return false;
+  }
+  if (!(await revisarAntesDeGuardar(nombre, bytes, mime, suyo))) return false;
   descargarBlob(nombre, new Blob([bytes as BlobPart]));
   return true;
 }
@@ -66,8 +82,12 @@ export async function guardarComoArchivo(nombre: string, bytes: Uint8Array, mime
  * Lo mismo con un archivo grande que ya es un Blob (`bajarGrande`): se revisa
  * a pedazos y se guarda sin copiarlo a la memoria de la página.
  */
-export async function guardarGrandeComoArchivo(nombre: string, blob: Blob, mime?: string): Promise<boolean> {
-  if (!(await revisarGrandeAntesDeGuardar(nombre, fuenteDeBlob(blob), mime))) return false;
+export async function guardarGrandeComoArchivo(nombre: string, blob: Blob, mime?: string, { ver, origen }: AlBajar = {}): Promise<boolean> {
+  if (ver) {
+    verArchivo({ nombre, archivo: blob, mime, origen });
+    return false;
+  }
+  if (!(await revisarGrandeAntesDeGuardar(nombre, fuenteDeBlob(blob), mime, blob, origen))) return false;
   descargarBlob(nombre, blob);
   return true;
 }

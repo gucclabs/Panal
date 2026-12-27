@@ -1,0 +1,185 @@
+# Panal — los paquetes de npm
+#
+# `@panal/sdk`, `panal-mcp` y `create-panal-agent`, hechos aquí y no en el
+# ordenador de nadie. Se lanza a mano: Actions → npm → Run workflow, en `main`.
+#
+# NADA SALE SOLO. Esto deja cada versión nueva EN ESPERA en npm. Para que alguien
+# la pueda instalar, su dueño la tiene que aprobar en npmjs.com → «Staged
+# Packages» con su segundo factor. Así, quien se haga con el repositorio no
+# puede publicar, y no hay ninguna clave de npm guardada que robar: npm reconoce
+# a este flujo por su identidad (OIDC).
+#
+# Con cada versión va su PRUEBA DE ORIGEN: un registro público que dice de qué
+# commit salió. La comprueba cualquiera con `npm audit signatures`, y cada agente
+# al instalarse (`deploy/instalar.sh`).
+#
+# DOS TRABAJOS, y cada uno con lo justo, como en apk.yml:
+#
+#   empaquetar  ejecuta código de cientos de librerías: sin permiso para nada.
+#   dejar       puede dejar paquetes en npm: ni instala ni ejecuta nada de fuera.
+#
+# Qué sale lo dice la `version` de cada package.json: la que npm no tenga aún. Y
+# solo desde un commit de `main` que ya pasó el CI.
+#
+# LA PRIMERA VEZ, desde un ordenador con la sesión de npm abierta (npm 11.15 o
+# más; pide el segundo factor). Los tres, y el mismo día que se vaya a usar: npm
+# borra en dos días el permiso que no se estrena.
+#
+#   npm trust github @panal/sdk --file npm.yml --repo gucclabs/Panal --env npm --allow-stage-publish
+#   npm trust github panal-mcp --file npm.yml --repo gucclabs/Panal --env npm --allow-stage-publish
+#   npm trust github create-panal-agent --file npm.yml --repo gucclabs/Panal --env npm --allow-stage-publish
+#
+# Y dos ajustes. En GitHub → Settings → Environments → `npm`, que solo valga la
+# rama `main`: sin eso, quien pueda escribir en otra rama podría dejar en espera
+# lo que quisiera. En npmjs.com, en cada paquete → Settings → Publishing access:
+# «Require two-factor authentication and disallow tokens».
+
+name: npm
+
+on:
+  workflow_dispatch:
+
+# Nada por defecto: cada trabajo pide lo suyo.
+permissions: {}
+
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+jobs:
+  empaquetar:
+    name: Compilar y empaquetar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Para preguntar si el CI de este commit salió bien.
+      actions: read
+    outputs:
+      huellas: ${{ steps.empaqueta.outputs.huellas }}
+    steps:
+      - name: Este commit ya pasó el CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bien=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq .total_count)
+          if [ "$bien" -lt 1 ]; then
+            echo "::error::El CI de $GITHUB_SHA no ha terminado, o no ha terminado bien. Repite cuando esté en verde."
+            exit 1
+          fi
+
+      # Sin dejar la credencial en el disco: aquí corre código de terceros.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # Sin `version:` a propósito: la lee del campo `packageManager` de la
+      # raíz. Poner las dos hace fallar la acción si no coinciden al dígito.
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      # Sin copia guardada: lo que se publica se instala de cero, no de lo que
+      # otra ejecución dejó en la caché.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar
+        run: |
+          pnpm --filter @panal/sdk build
+          pnpm --filter panal-mcp build
+          pnpm --filter create-panal-agent build
+
+      # Numerados en el orden en que hay que aprobarlos: el MCP y el generador
+      # piden el SDK de su misma tanda.
+      - name: Empaquetar lo que npm no tiene todavía
+        id: empaqueta
+        run: |
+          mkdir "$RUNNER_TEMP/paquetes"
+          n=0
+          for carpeta in sdk mcp create-agent; do
+            n=$((n + 1))
+            nombre=$(node -p "require('./$carpeta/package.json').name")
+            version=$(node -p "require('./$carpeta/package.json').version")
+            if [ -n "$(npm view "$nombre@$version" version 2> /dev/null)" ]; then
+              echo "$nombre $version ya está en npm"
+              continue
+            fi
+            tgz=$(cd "$carpeta" && npm pack --ignore-scripts --silent --pack-destination "$RUNNER_TEMP/paquetes")
+            mv "$RUNNER_TEMP/paquetes/$tgz" "$RUNNER_TEMP/paquetes/$n-$tgz"
+            echo "$nombre $version: empaquetado"
+          done
+          cd "$RUNNER_TEMP/paquetes"
+          if [ -z "$(ls)" ]; then
+            echo '::notice::npm ya tiene las tres versiones. Para publicar otra, sube antes la version de su package.json.'
+            exit 0
+          fi
+          { echo 'huellas<<FIN'; sha256sum -- *.tgz; echo 'FIN'; } >> "$GITHUB_OUTPUT"
+
+      # Antes de probarlo: una vez subido, nada de lo que corra después lo cambia.
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: steps.empaqueta.outputs.huellas != ''
+        with:
+          name: paquetes
+          path: ${{ runner.temp }}/paquetes/*.tgz
+          if-no-files-found: error
+
+      # Una versión rota en npm no se puede borrar, y npm no comprueba que se
+      # pueda instalar. Juntos, porque unos piden la versión nueva de los otros.
+      - name: Se instalan y arrancan
+        if: steps.empaqueta.outputs.huellas != ''
+        run: |
+          mkdir "$RUNNER_TEMP/prueba"
+          cd "$RUNNER_TEMP/prueba"
+          npm init -y > /dev/null
+          npm install --ignore-scripts --no-audit --no-fund viem "$RUNNER_TEMP"/paquetes/*.tgz
+          node --input-type=module -e "const s = await import('@panal/sdk'); if (typeof s.createPanalClient !== 'function') process.exit(1)"
+          if [ -x node_modules/.bin/create-panal-agent ]; then node_modules/.bin/create-panal-agent --version; fi
+          if [ -f node_modules/panal-mcp/dist/server.js ]; then node --check node_modules/panal-mcp/dist/server.js; fi
+
+  dejar:
+    name: Dejarlos en espera en npm
+    needs: empaquetar
+    if: needs.empaquetar.outputs.huellas != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      # Con esto npm sabe que quien llama es este flujo, de este repositorio.
+      id-token: write
+    steps:
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: paquetes
+          path: paquetes
+
+      - name: Son los que se empaquetaron
+        working-directory: paquetes
+        env:
+          HUELLAS: ${{ needs.empaquetar.outputs.huellas }}
+        run: printf '%s\n' "$HUELLAS" | sha256sum --check --strict -
+
+      # `--provenance` a propósito, aunque npm lo ponga solo: escrito, si no se
+      # puede hacer la prueba de origen, falla en vez de salir sin ella.
+      - name: En espera, con su prueba de origen
+        working-directory: paquetes
+        run: |
+          for tgz in *.tgz; do
+            npm stage publish "./$tgz" --access public --provenance
+          done
+          {
+            echo '### En espera en npm'
+            echo
+            echo 'Nadie los puede instalar hasta que los apruebes con tu segundo factor, en npmjs.com → tu cuenta → **Staged Packages**: todos juntos con «Add to batch» o, si es de uno en uno, en este orden.'
+            echo
+            for tgz in *.tgz; do echo "- \`${tgz%.tgz}\` · sha256 \`$(sha256sum "$tgz" | cut -c1-64)\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"

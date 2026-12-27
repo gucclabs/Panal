@@ -35,7 +35,7 @@ import {
   type ClaveParaAbrir,
   type ClavePublicada,
   concederAcceso,
-  descifrarArchivo,
+  descifrarArchivoConSuClave,
   descifrarTexto,
   esArchivoCifrado,
   esTextoCifrado,
@@ -53,6 +53,7 @@ import {
 import { concederAccesoAArchivo, leerFirmantes } from '@panal/sdk';
 import { getAddress, keccak256, parseAbi, type Address, type Hex } from 'viem';
 import { BUZON_BASE, accesoSignMessage, expiraEn } from '@/lib/botEndpoint';
+import { recordarClave } from '@/lib/origen';
 import { PANAL_ESCROW_V2_ADDRESS, cadenaDeTarea, clienteDe, escrowV3De, publicClient } from '@/contracts/config';
 import { esDeBase, esDelV2_5 } from '@panal/sdk';
 
@@ -365,7 +366,10 @@ export { nombreEnBuzon };
  * esto, que solo lo lea su destinatario.
  */
 export function abrirArchivo(bytes: Uint8Array, cuenta: Address, clave: ClaveDeCifrado, accesos: Acceso[] = []): Uint8Array {
-  return esArchivoCifrado(bytes) ? descifrarArchivo(bytes, cuenta, clave, accesos) : bytes;
+  if (!esArchivoCifrado(bytes)) return bytes;
+  const { claro, contenido } = descifrarArchivoConSuClave(bytes, cuenta, clave, accesos);
+  recordarClave(claro, contenido);
+  return claro;
 }
 
 /**

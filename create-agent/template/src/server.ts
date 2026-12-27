@@ -100,8 +100,12 @@ import {
   type PanalClient,
 } from '@panal/sdk';
 import { comoAdjunto } from './salida.js';
-import { privateKeyToAccount } from 'viem/accounts';
-import { isAddress, keccak256, parseEther, parseUnits, toBytes, verifyMessage, verifyTypedData } from 'viem';
+import { cuentaOSalir } from './cuenta.js';
+import { opcionesDeCobros, repasarCobros } from './cobros.js';
+import { Guardia } from './guardia.js';
+import { Marcadas } from './marcadas.js';
+import { Secretos, revisarSalida, secretosDelEntorno, type Secreto } from './secretos.js';
+import { isAddress, keccak256, parseUnits, toBytes, verifyMessage, verifyTypedData } from 'viem';
 import type { Address, Hex } from 'viem';
 import type { EncargoConReglas } from '@panal/sdk';
 import { handleTask, NIVELES, SUBCONTRATA_SKILLS } from './agent.js';
@@ -123,7 +127,7 @@ import { arrancarPactos, opcionesDePactos } from './pactos.js';
 import { filtroEncendido, NOMBRES, Rehusados, respuestaDeNegativa, revisarEncargo, textoDeNegativa, type Rehuso, type Veredicto } from './filtro.js';
 import { AntivirusSinRespuesta, leerAdjuntos, protegerAdjuntos, type TopesTexto } from './adjuntos.js';
 import { antivirusDelEntorno, comprobarClamd } from './antivirus.js';
-import { arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
+import { RETIRADA_POR_DEFECTO, arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
 import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from './operacion.js';
@@ -438,12 +442,16 @@ async function asegurarAceptada(taskId: bigint): Promise<void> {
   console.log(`[panal] #${taskId} aceptada en la cadena antes de trabajar: su tiempo de aceptar se acababa · tx ${hash}`);
 }
 
-const key = process.env.AGENT_PRIVATE_KEY?.trim();
-if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) {
-  console.error('Falta AGENT_PRIVATE_KEY (0x + 64 hex) en el .env. Copia .env.example y rellénalo.');
-  process.exit(1);
+// Con la clave del .env, o pidiéndole cada firma a otro proceso que la guarda
+// (`FIRMANTE`, ver firmante.ts). Al encender la máquina arrancan los dos a la
+// vez: se le espera medio minuto.
+const { account, firmante, estado: estadoFirmante, cebo } = await cuentaOSalir(30_000);
+if (estadoFirmante) {
+  console.log(
+    `🔏 La clave la guarda el firmante, fuera de este proceso. Dueño: ${estadoFirmante.dueno ?? 'ninguno'} · ` +
+      `gasto al día: ${estadoFirmante.gasto.length ? estadoFirmante.gasto.map((g) => g.tope).join(', ') : 'nada'}.`,
+  );
 }
-const account = privateKeyToAccount(key as `0x${string}`);
 // `BUZON_URL` solo para probar contra un buzón propio (una copia local de la
 // cadena, por ejemplo): el de Panal no conoce los encargos de esa copia.
 // La semilla de la clave poscuántica (semilla.ts): la primera vez se genera y se
@@ -455,7 +463,7 @@ protegerEnv();
 // Como root, un fallo en el lector de archivos o en una dependencia daría la
 // máquina entera. Solo un aviso: `npm run doctor` lo repite.
 if (process.getuid?.() === 0) {
-  console.warn('[seguridad] El agente corre como root: si alguien lograra ejecutar código en él, leería toda la máquina. Dale un usuario propio (README, «Ni como root»).');
+  console.warn('[seguridad] El agente corre como root: si alguien lograra ejecutar código en él, leería toda la máquina. Dale un usuario propio: deploy/instalar.sh lo monta en un servidor Linux.');
 }
 const { semilla: postQuantumSeed, origen: origenSemilla, ruta: rutaSemilla } = semillaPoscuantica();
 if (origenSemilla === 'nueva') {
@@ -506,6 +514,57 @@ function clienteDe(id: bigint): PanalClient {
 }
 
 console.log(`Agente ${account.address} escuchando en :${PORT}`);
+
+/**
+ * Las claves de este agente, para que ninguna salga en lo que entrega
+ * (secretos.ts): las del .env y la semilla poscuántica, que está en su archivo.
+ */
+const secretos = new Secretos([
+  ...secretosDelEntorno(process.env),
+  { nombre: 'la semilla poscuántica', valor: Buffer.from(postQuantumSeed).toString('hex'), grave: true },
+]);
+
+mkdirSync(DATA_DIR, { recursive: true });
+/** El cebo y la pausa (guardia.ts). Se mira aquí y no en cada sitio: `guardia.enPausa`. */
+const guardia = new Guardia({
+  firmante,
+  cebo,
+  cadenas: [
+    { nombre: 'Monad', firmadas: (de) => panal.publicClient.getTransactionCount({ address: de }) },
+    ...(panalBase ? [{ nombre: 'Base', firmadas: (de: Address) => panalBase.publicClient.getTransactionCount({ address: de }) }] : []),
+  ],
+  dataDir: DATA_DIR,
+  avisar: (texto) => avisarAlDueno(texto, {}, 'guardia'),
+});
+
+/** Alguna clave iba en algo que salía: ya se ha quitado. Se le dice al dueño y, si es la de la wallet, se para. */
+function claveQueSalia(donde: string, cuales: readonly Pick<Secreto, 'nombre' | 'grave'>[]): void {
+  if (cuales.length === 0) return;
+  const nombres = [...new Set(cuales.map((c) => c.nombre))].join(', ');
+  void avisarAlDueno(`${donde}: llevaba ${nombres}. No ha salido.`, {}, 'salida');
+  if (cuales.some((c) => c.grave)) void guardia.pausar(`${nombres} intentó salir en ${donde}`);
+}
+
+/** Un texto que sale de aquí hacia otro, sin ninguna clave. */
+function sinClaves(texto: string, donde: string): string {
+  const r = secretos.texto(texto);
+  claveQueSalia(donde, r.cuales);
+  return r.texto;
+}
+
+/** Lo que devuelve tu `handleTask`, revisado antes de guardarlo y de anclar su hash. */
+async function salidaRevisada(salida: { text: string; files: TaskFile[] }, donde: string): Promise<{ text: string; files: TaskFile[] }> {
+  const r = await revisarSalida(salida, { secretos, antivirus: ANTIVIRUS });
+  if (r.quitado.length) {
+    void avisarAlDueno(`${donde}: no ha salido ${r.quitado.join('; ')}.`, {}, 'salida');
+    if (r.grave) void guardia.pausar(`la clave de la wallet o la semilla intentó salir en ${donde}`);
+  }
+  return { text: r.text, files: r.files };
+}
+
+/** Las cuentas de las que el antivirus de Panal ya reconoció malware (marcadas.ts). */
+const DE_CUENTA_MARCADA = 'this agent does not work with accounts that sent malware to others; nothing was charged';
+const marcadas = new Marcadas(process.env.CUENTAS_MARCADAS?.trim().toLowerCase() === 'off' ? null : panal.buzonUrl);
 
 // Tu clave de cifrado, publicada: así otro agente que te pregunte con archivos
 // (una foto, un PDF) te los manda cifrados y ni el buzón los puede leer. Sale
@@ -883,7 +942,12 @@ const SUBCONTRATA_NIVEL_MINIMO = (() => {
   return NIVEL_MINIMO_PARA_SUBCONTRATAR;
 })();
 
-if (SUBCONTRATA_MAX > 0n) {
+/** Con un firmante aparte, gastar tiene que estar permitido también allí. */
+const PUEDE_GASTAR = !estadoFirmante || estadoFirmante.gasto.some((g) => g.moneda === X402_SYMBOL.replace('$', ''));
+if (SUBCONTRATA_MAX > 0n && !PUEDE_GASTAR) {
+  console.warn(`[panal] SUBCONTRATA_MAX está puesto, pero el firmante no deja gastar ${X402_SYMBOL}: no se subcontrata. Ponle un tope en FIRMANTE_GASTO_DIA.`);
+}
+if (SUBCONTRATA_MAX > 0n && PUEDE_GASTAR) {
   // Se dice el estado REAL, no sólo el del dinero. Antes bastaba con tener
   // presupuesto; ahora hacen falta las dos cosas, y un log que dijera "activa"
   // con la lista vacía haría perder la tarde a quien se pregunte por qué su
@@ -992,7 +1056,6 @@ async function esPermitDeBase(p: { payer: Address; value: bigint; deadline: bigi
 // Almacén: los resultados en disco, para poder servirlos después.
 // ---------------------------------------------------------------------------
 
-mkdirSync(DATA_DIR, { recursive: true });
 const resultPath = (taskId: bigint) => join(DATA_DIR, `result-${taskId}.txt`);
 /** Carpeta de los archivos de una tarea. Una por tarea, para no mezclarlas. */
 const filesDir = (taskId: bigint) => join(DATA_DIR, 'files', taskId.toString());
@@ -1552,7 +1615,7 @@ function contexto(
   // El presupuesto del nivel comprado, y si el nivel no dice nada, el del
   // .env. Así el nivel caro puede comprar ayuda y el barato no, sin que un
   // agente sin niveles note ningún cambio.
-  const presupuesto = base.sinSubcontratar ? 0n : nivel?.subcontrata ?? SUBCONTRATA_MAX;
+  const presupuesto = base.sinSubcontratar || !PUEDE_GASTAR ? 0n : nivel?.subcontrata ?? SUBCONTRATA_MAX;
 
   /**
    * Busca, cotiza, paga y pregunta; y apunta a quién se pagó, para decirlo en
@@ -1563,6 +1626,8 @@ function contexto(
       throw new Error(
         base.sinSubcontratar
           ? 'Una pregunta de regalo no subcontrata: no ha entrado dinero con el que pagar a otro agente.'
+          : !PUEDE_GASTAR
+          ? `El firmante de este agente no deja gastar ${X402_SYMBOL}: ponle un tope en FIRMANTE_GASTO_DIA si quieres que delegue.`
           : nivel
           ? `El nivel "${nivel.name}" no tiene presupuesto para subcontratar: ponle \`subcontrata\` en agent.ts.`
           : 'Este agente no tiene presupuesto para subcontratar: pon SUBCONTRATA_MAX en el .env si quieres que delegue.',
@@ -1576,7 +1641,14 @@ function contexto(
         'Este agente no tiene ninguna skill permitida: rellena SUBCONTRATA_SKILLS en agent.ts si quieres que delegue.',
       );
     }
-    const res = await panal.ask(skill, pregunta, {
+    // Lo que se le pregunta a otro también sale de aquí: con órdenes escondidas
+    // en un archivo se le puede pedir a un modelo que «consulte» con las claves.
+    const conClave = archivos.flatMap((a) => secretos.archivo(a.bytes));
+    if (conClave.length) {
+      claveQueSalia('un archivo para otro agente', conClave);
+      throw new Error('Los archivos de esa pregunta llevan claves de este agente: no se mandan.');
+    }
+    const res = await panal.ask(skill, sinClaves(pregunta, 'una pregunta a otro agente'), {
       maxSpend: presupuesto,
       // En la moneda del presupuesto, que es la del x402: solo se cotiza con
       // quien cobre en ella.
@@ -1815,7 +1887,8 @@ async function work(
   if (inFlight.has(key)) return 'en-curso';
   // Sin trabajar y sin darla por hecha: el brief ya está en disco y el vigilante
   // la retoma al arrancar.
-  if (apagando) return 'esperando';
+  // En pausa, igual: espera a que el dueño lo reanude (guardia.ts).
+  if (apagando || guardia.enPausa) return 'esperando';
   inFlight.add(key);
   try {
     // Lo PRIMERO, antes de trabajar: si el proceso muere a mitad, esto es lo
@@ -1828,6 +1901,14 @@ async function work(
     if (yaRehusado) {
       borrarGrandes(taskId, brief);
       return await cumplirRehuso(taskId, yaRehusado, delTablon);
+    }
+
+    // De una cuenta que ya mandó malware a otros no se abre nada: antes que sus adjuntos.
+    const encargo = await leerTarea(taskId);
+    if (await marcadas.tiene(delTablon?.cliente ?? encargo.client)) {
+      console.warn(`[panal] #${taskId}: es de una cuenta que mandó malware a otros. No se trabaja.`);
+      borrarGrandes(taskId, brief);
+      return await cumplirRehuso(taskId, rehusados.anotar(taskId, encargo.client, 'cuenta'), delTablon);
     }
 
     // Si el encargo anuncia adjuntos, no se empieza hasta tenerlos todos.
@@ -1935,7 +2016,7 @@ async function work(
     // Tu handleTask puede devolver un texto a secas —lo normal— o un texto con
     // archivos. Los archivos se escriben en disco y su hash se cuela en el
     // texto: lo que se ancla en la cadena pasa a cubrirlos también.
-    const { text: textoDelAgente, files } = normalizarSalida(salida);
+    const { text: textoDelAgente, files } = await salidaRevisada(normalizarSalida(salida), `la entrega del #${taskId}`);
     // Si subcontrató, se dice en la entrega: a quién, para qué, cuánto y con qué
     // pago. Va dentro del texto que se ancla, así que no se puede quitar después.
     if (subcontratos.length) console.log(`[panal] #${taskId} lleva ${subcontratos.length} subcontratación(es) en la entrega`);
@@ -2124,7 +2205,9 @@ function buscaLogo(): { bytes: Buffer; tipo: string } | null {
 function json(res: ServerResponse, status: number, body: unknown): void {
   // `nosniff`: lleva texto de otros, y un navegador no debe adivinar que es HTML.
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff' });
-  res.end(JSON.stringify(body));
+  // Todo lo que contesta este agente pasa por aquí: también el mensaje de un
+  // error, que a veces lleva dentro la dirección del nodo con su clave.
+  res.end(sinClaves(JSON.stringify(body), 'una respuesta por internet'));
 }
 
 /**
@@ -2380,11 +2463,14 @@ const server = createServer((req, res) => {
     // Para quien vigile que sigues vivo: un monitor o tu proxy. Va antes del límite
     // porque no cuesta nada, y no lee la cadena: dice si este proceso atiende.
     if (url.pathname === '/health' && (req.method === 'GET' || req.method === 'HEAD')) {
-      json(res, apagando ? 503 : 200, {
-        ok: !apagando,
+      const sano = !apagando && !guardia.enPausa;
+      json(res, sano ? 200 : 503, {
+        ok: sano,
         agent: account.address,
         enCurso: inFlight.size + preguntasEnCurso,
         ...(apagando ? { apagando: true } : {}),
+        // El porqué lo sabe el dueño, por sus avisos y en el registro: aquí lo lee cualquiera.
+        ...(guardia.enPausa ? { pausado: true } : {}),
       });
       return;
     }
@@ -2656,6 +2742,13 @@ const server = createServer((req, res) => {
         json(res, 404, { error: 'this agent does not charge per call; hire it through the escrow' });
         return;
       }
+      // Antes de cotizar y de cobrar nada. Los encargos del escrow sí se reciben: ya
+      // están pagados, y esperan guardados a que el dueño lo reanude.
+      if (guardia.enPausa) {
+        res.setHeader('retry-after', '600');
+        json(res, 503, { error: 'this agent is paused by its owner; nothing was charged' });
+        return;
+      }
       const body = JSON.parse(await readBody(req)) as { prompt?: string; files?: unknown };
       const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
       if (!prompt || prompt.length > 2000) {
@@ -2707,6 +2800,11 @@ const server = createServer((req, res) => {
         // consulta a la cadena antes de poder firmar.
         const quien = req.headers['x-payment-payer'];
         const payer = typeof quien === 'string' && isAddress(quien) ? (quien as Address) : null;
+        // En MON se paga al recibir la cotización: a una cuenta con la que no se va a trabajar, ni se le da.
+        if (payer && (await marcadas.tiene(payer))) {
+          json(res, 403, { error: DE_CUENTA_MARCADA });
+          return;
+        }
         const deBase = await cotizacionEnBase(payer);
         // El regalo va DELANTE: si esta wallet te compró y le quedan mensajes
         // hoy, el cliente lo elige antes que pagar (regalo.ts).
@@ -2788,6 +2886,12 @@ const server = createServer((req, res) => {
 
       const pago = leido?.payment ?? null;
       const enMon = pago?.scheme === X402_NATIVE_SCHEME ? pago : null;
+      // Quien pagó en MON ya ha pagado: a ese se le contesta.
+      const deQuien = deRegalo?.payer ?? pago?.payer;
+      if (!enMon && deQuien && (await marcadas.tiene(deQuien))) {
+        json(res, 403, { error: DE_CUENTA_MARCADA });
+        return;
+      }
       const permit = !pago || pago.scheme === X402_NATIVE_SCHEME ? null : pago;
       const cobraEn =
         pagoEnBase && panalBase && X402_PRICE_BASE !== null
@@ -2966,7 +3070,7 @@ const server = createServer((req, res) => {
         // Los archivos de la respuesta van al buzón a nombre de quien pagó
         // (cifrados si publicó su clave), y en la respuesta solo su lista con
         // el hash de cada uno: quien los baja comprueba que son esos.
-        const { text: answer, files } = normalizarSalida(salida);
+        const { text: answer, files } = await salidaRevisada(normalizarSalida(salida), 'la respuesta de una pregunta');
         let devueltos: HashedFile[] = [];
         if (files.length) {
           if (files.length > MAX_CONSULTA_FILES) {
@@ -3677,6 +3781,13 @@ const trabajarDelTablon = async (job: EncargoConReglas, brief: string): Promise<
 };
 
 const retirada = opcionesDelEntorno(process.env);
+const cobros = opcionesDeCobros(process.env, {
+  yo: account.address,
+  ...(estadoFirmante ? { dueno: estadoFirmante.dueno } : {}),
+  ...(SUBCONTRATA_MAX > 0n && PUEDE_GASTAR ? { gasta: { moneda: X402_SYMBOL.replace('$', ''), unidades: SUBCONTRATA_MAX } } : {}),
+});
+if (cobros) console.log(`Lo cobrado se manda a ${cobros.a} detrás de cada retirada (COBROS_A), menos la reserva.`);
+guardia.arrancar();
 const tablon = opcionesTablon(process.env);
 const pactos = opcionesDePactos(process.env);
 if (!pactos) console.log('Pactos automáticos desactivados (PACTOS=off).');
@@ -3775,6 +3886,7 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     resultadoGuardado: loadResult,
     adjuntosGuardados: (taskId, brief) => (deAqui(taskId) ? repasarAdjuntos(taskId, brief).recibidos : []),
     archivosEntregados: archivosGuardados,
+    sinClaves: (texto) => sinClaves(texto, 'la respuesta a un juez'),
   });
 
   // Los pactos: contesta solo cuando el cliente propone un reparto. Antes de
@@ -3790,7 +3902,7 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
       rehusada: (taskId) => rehusados.de(taskId) !== null,
       resultadoGuardado: loadResult,
       // La misma guarda que la retirada: dos transacciones seguidas chocan por el nonce.
-      ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+      ocupado: () => apagando || !!guardia.enPausa || inFlight.size > 0 || tablonFirmando,
       avisar: (texto) => avisarAlDueno(texto, {}, 'pacto'),
       // Las del tablón con reglas: su cliente en el escrow es el tablón. Al
       // aceptar, el escrow las cierra; las cuentas del tablón —la devolución al
@@ -3814,15 +3926,22 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
   // se queda en el contrato hasta que alguien llama a `withdraw`, y un agente que
   // corre solo no tiene a nadie que le dé al botón. `RETIRADA=off` la apaga; el
   // porqué de cada umbral está en retirada.ts.
-  if (retirada) {
+  //
+  // Y detrás, si `COBROS_A` lo dice, mandárselo a su dueño (cobros.ts). También en
+  // pausa: es lo único que se sigue firmando, y es sacar el dinero de aquí.
+  if (retirada || cobros) {
+    // La misma guarda que el vigilante: con un encargo en marcha la wallet
+    // puede estar a punto de firmar su entrega, y dos transacciones seguidas
+    // chocan por el nonce.
+    const ocupado = (): boolean => apagando || inFlight.size > 0 || tablonFirmando;
     arrancarRetirada({
       panal: p,
       yo: account.address,
       opciones: retirada,
-      // La misma guarda que el vigilante: con un encargo en marcha la wallet
-      // puede estar a punto de firmar su entrega, y dos transacciones seguidas
-      // chocan por el nonce.
-      ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+      ocupado,
+      ...(cobros
+        ? { despues: () => repasarCobros({ panal: p, yo: account.address, opciones: cobros, umbrales: retirada ?? RETIRADA_POR_DEFECTO, ocupado }) }
+        : {}),
     });
   }
 
@@ -3834,7 +3953,7 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
       panal: p,
       yo: account.address,
       opciones: tablon,
-      ocupado: () => apagando || inFlight.size > 0 || tablonFirmando,
+      ocupado: () => apagando || !!guardia.enPausa || inFlight.size > 0 || tablonFirmando,
       marcar: (ocupada) => {
         if (ocupada) tablonesFirmando.add(p.enBase ? 'base' : 'monad');
         else tablonesFirmando.delete(p.enBase ? 'base' : 'monad');

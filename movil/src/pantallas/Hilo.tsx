@@ -25,6 +25,7 @@ import { encargosDelCliente, fusionarHilo, claveDeEntrada, ESTADO } from '@/lib/
 import type { Entrada } from '@/lib/conversaciones';
 import { currencySymbol, activeChain, cadenaDeTarea, nombreDeCadena } from '@/contracts/config';
 import { InsigniaDeCadena } from '~/componentes/Cadenas';
+import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import type { X402Accept } from '@panal/sdk';
@@ -32,7 +33,7 @@ import { useAgente } from '~/lib/agente';
 import { avisandoAlFirmar } from '~/lib/firma';
 import { SIN_PAGOS } from '~/lib/canal';
 import { permitirMensajeDeRegalo, permitirPago } from '~/lib/signingPolicy';
-import { guardarArchivo } from '~/lib/copia';
+import { guardarRecibido } from '~/lib/copia';
 import Hexagono from '~/componentes/Hexagono';
 import Vacio from '~/componentes/Vacio';
 import Icono from '~/componentes/Icono';
@@ -42,6 +43,7 @@ import { ESTADOS, estadoDelEscrow } from '~/lib/estados';
 import { marcaDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import Subcontratados from '~/componentes/Subcontratados';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
+import BotonVer from '~/componentes/BotonVer';
 import HojaFirmar from '~/componentes/HojaFirmar';
 import HojaEncargar from '~/componentes/HojaEncargar';
 import HojaRevisar from '~/componentes/HojaRevisar';
@@ -253,7 +255,7 @@ export default function Hilo(): React.ReactElement {
   };
 
   /** Un archivo que devolvió el agente: del buzón, comprobado, y al teléfono. */
-  const bajar = async (archivo: HashedFile): Promise<void> => {
+  const bajar = async (archivo: HashedFile, ver = false): Promise<void> => {
     if (!walletClient || !address) return;
     setDescargas((d) => ({ ...d, [archivo.hash]: 'bajando' }));
     try {
@@ -262,13 +264,10 @@ export default function Hilo(): React.ReactElement {
         archivo,
         firmar: (message) => walletClient.signMessage({ account: walletClient.account, message }),
       });
-      const r = await guardarArchivo(
-        archivo.name,
-        new Blob([bytes as BlobPart], { type: archivo.mime || 'application/octet-stream' }),
-      );
+      const r = await guardarRecibido(archivo.name, bytes, archivo.mime, { ver });
       setDescargas((d) => {
         const resto = { ...d };
-        // No guardarlo tras el aviso lo decidió la persona: el botón vuelve a su sitio.
+        // No lo guardó, o solo quería verlo: el botón vuelve a su sitio.
         if (!r.ok && r.cancelado) delete resto[archivo.hash];
         else resto[archivo.hash] = r.ok ? 'ok' : 'fallo';
         return resto;
@@ -480,7 +479,7 @@ export default function Hilo(): React.ReactElement {
             <EntradaHilo
               entrada={e}
               descargas={descargas}
-              onBajar={(a) => void bajar(a)}
+              onBajar={(a, ver) => void bajar(a, ver)}
               onRevisar={() => setEncargoRevisando(e.clase === 'encargo' ? e.encargo.id : null)}
               onVerExpediente={() => {
                 if (e.clase === 'encargo') navegar(`/expediente/${e.encargo.id}`);
@@ -722,7 +721,7 @@ function EntradaHilo({
 }: {
   entrada: Entrada;
   descargas: Record<string, Bajada>;
-  onBajar: (archivo: HashedFile) => void;
+  onBajar: (archivo: HashedFile, ver?: boolean) => void;
   onRevisar: () => void;
   /** Abrir el expediente del encargo: lo pedido, el estado y lo entregado. */
   onVerExpediente: () => void;
@@ -745,7 +744,10 @@ function EntradaHilo({
         {mio ? (
           <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.5]">{entrada.mensaje.texto}</p>
         ) : (
-          <TextoDelAgente texto={entrada.mensaje.texto} className="text-[14.5px] leading-[1.5]" />
+          <>
+            <TextoDelAgente texto={entrada.mensaje.texto} className="text-[14.5px] leading-[1.5]" />
+            <AvisoDeTexto texto={entrada.mensaje.texto} T={T} soloPeligro />
+          </>
         )}
         {entrada.mensaje.archivos?.length ? (
           <ArchivosDelMensaje mensaje={entrada.mensaje} descargas={descargas} onBajar={onBajar} T={T} />
@@ -908,7 +910,7 @@ function ArchivosDelMensaje({
 }: {
   mensaje: Mensaje;
   descargas: Record<string, Bajada>;
-  onBajar: (archivo: HashedFile) => void;
+  onBajar: (archivo: HashedFile, ver?: boolean) => void;
   T: Textos;
 }): React.ReactElement {
   const delAgente = mensaje.de === 'agente';
@@ -943,22 +945,25 @@ function ArchivosDelMensaje({
         return (
           <li key={a.hash}>
             {delAgente ? (
-              <button
-                type="button"
-                onClick={() => onBajar(a)}
-                disabled={bajada === 'bajando'}
-                aria-label={T.hilo.bajarAdjunto(a.name)}
-                className="pozo pulsable flex w-full items-center gap-2.5 px-3 py-2 text-left disabled:opacity-60"
-              >
-                {fila}
-                <Icono
-                  nombre={bajada === 'ok' ? 'check' : 'bajar'}
-                  tamano={17}
-                  grosor={2.4}
-                  color={bajada === 'ok' ? COLOR.oliva : COLOR.miel}
-                  className="shrink-0"
-                />
-              </button>
+              <div className="pozo flex items-center overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => onBajar(a)}
+                  disabled={bajada === 'bajando'}
+                  aria-label={T.hilo.bajarAdjunto(a.name)}
+                  className="pulsable flex min-w-0 grow items-center gap-2.5 px-3 py-2 text-left disabled:opacity-60"
+                >
+                  {fila}
+                  <Icono
+                    nombre={bajada === 'ok' ? 'check' : 'bajar'}
+                    tamano={17}
+                    grosor={2.4}
+                    color={bajada === 'ok' ? COLOR.oliva : COLOR.miel}
+                    className="shrink-0"
+                  />
+                </button>
+                <BotonVer nombre={a.name} onPulsar={() => onBajar(a, true)} disabled={bajada === 'bajando'} />
+              </div>
             ) : (
               <div className="flex items-center gap-2.5 rounded-[13px] bg-black/20 px-3 py-2">{fila}</div>
             )}

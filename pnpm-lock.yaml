@@ -18,6 +18,7 @@ overrides:
   tar@<8.0.2: ^8.1.6
   glob@>=13.0.0 <13.0.7: ^13.0.7
   rimraf@>=6.0.0 <6.1.5: ^6.1.5
+  pdfjs-dist>@napi-rs/canvas: '-'
 
 patchedDependencies:
   '@capacitor/android@8.6.0': 5c826ea2a1c7858221ac91f3be26c58642aa3a33d66ede205473348c3162f6ac
@@ -173,6 +174,9 @@ importers:
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -3991,6 +3995,10 @@ packages:
   path-scurry@4.1.1:
     resolution: {integrity: sha512-OUNyapo6VSWqXnt5z4+jhcd6/f8wYPXsxSPPkZXCI6fNHj+2AQk4wmc1KzDMVTKdSMNFjUbTOQGam3WNMIQ+LQ==}
     engines: {node: 20 || >=22}
+
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
+    engines: {node: '>=22.13.0 || >=24'}
 
   pend@1.2.0:
     resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
@@ -9546,6 +9554,8 @@ snapshots:
   path-parse@1.0.7: {}
 
   path-scurry@4.1.1: {}
+
+  pdfjs-dist@6.5.438: {}
 
   pend@1.2.0: {}
 

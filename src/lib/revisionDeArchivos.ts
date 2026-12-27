@@ -5,7 +5,8 @@
  * tablón— pasa por `revisarArchivo` (en el SDK) justo antes de guardarse, ya
  * comprobado contra su hash y, si iba cifrado, ya abierto. Si sale limpio, se
  * guarda sin más. Si no, se para y se pregunta: la pantalla enseña qué se vio y
- * hace falta confirmar a propósito para seguir.
+ * hace falta confirmar a propósito para seguir. Lo que el antivirus reconoce
+ * por su nombre no se pregunta: no se guarda.
  *
  * Es un almacén y no un componente para que lo pueda usar cualquier sitio que
  * guarda —que en la web son funciones sueltas, no componentes— y para que el
@@ -20,14 +21,36 @@
  * 65 536 archivos lo comparte) y se busca el hash entero aquí: el buzón no
  * sabe qué archivo era. Solo los de hasta 25 MB, que son los que el buzón
  * acepta y por tanto los únicos que puede haber visto. Si no contesta en tres
- * segundos, se sigue sin esa parte: es un aviso de más, no una condición.
+ * segundos, se sigue sin esa parte.
+ *
+ * Es lo único que Panal bloquea. Lo sospechoso es una duda y lo decide quien lo
+ * recibe; esto lo ha reconocido un antivirus, y no hay trabajo que lo necesite.
  */
 
-import { MAX_FILE_BYTES, revisarArchivo, revisarArchivoGrande, type LectorDeBytes, type RevisionDeArchivo } from '@panal/sdk';
+import { MAX_FILE_BYTES, type LectorDeBytes, type RevisionDeArchivo } from '@panal/sdk';
+import type { Origen } from '@/lib/origen';
 
 export interface ArchivoEnRevision {
   nombre: string;
   revision: RevisionDeArchivo;
+  /** El archivo, para poder verlo sin abrirlo (`lib/visor.ts`). Falta si no está en memoria. */
+  archivo?: Blob;
+  mime?: string;
+  /** De qué encargo salió, para poder denunciarlo. */
+  origen?: Origen;
+}
+
+let revisor: Promise<typeof import('@panal/sdk/revision')> | undefined;
+
+/**
+ * Trae el revisor. Va aparte porque pesa y hace falta al guardar, no al entrar:
+ * `BotonVer` lo pide en cuanto hay un archivo a la vista. Si no llega, falla quien
+ * iba a guardar: nada se guarda sin revisar.
+ */
+export function prepararRevision(): Promise<typeof import('@panal/sdk/revision')> {
+  const pedido = (revisor ??= import('@panal/sdk/revision'));
+  pedido.catch(() => (revisor = undefined));
+  return pedido;
 }
 
 let actual: (ArchivoEnRevision & { responder: (seguir: boolean) => void }) | null = null;
@@ -46,12 +69,21 @@ export function archivoEnRevision(): ArchivoEnRevision | null {
   return actual;
 }
 
-/** Lo que contesta quien lo va a abrir: seguir, o no guardarlo. */
+/**
+ * Lo que contesta quien lo va a abrir: seguir, o no guardarlo. El malware
+ * conocido no se guarda conteste lo que conteste: aquí y no en el botón, que
+ * hay dos pantallas y podría haber más.
+ */
 export function responderRevision(seguir: boolean): void {
   const pendiente = actual;
   actual = null;
   avisar();
-  pendiente?.responder(seguir);
+  pendiente?.responder(seguir && !esMalwareConocido(pendiente.revision));
+}
+
+/** Enseña el aviso de un archivo ya revisado, sin guardar nada: el malware que se encuentra el visor. */
+export function avisarDeRevision(que: ArchivoEnRevision): void {
+  void preguntarSiHaceFalta(que);
 }
 
 /**
@@ -59,19 +91,42 @@ export function responderRevision(seguir: boolean): void {
  * cuando la persona conteste si no. Si ya había otro esperando, ese se da por
  * no guardado: dos avisos a la vez se confunden.
  */
-export async function revisarAntesDeGuardar(nombre: string, bytes: Uint8Array, mime?: string): Promise<boolean> {
-  const [revision, malware] = await Promise.all([revisarArchivo(nombre, bytes, mime), malwareConocido(bytes)]);
-  return preguntarSiHaceFalta(nombre, conMalware(revision, malware));
+export async function revisarAntesDeGuardar(nombre: string, bytes: Uint8Array, mime?: string, origen?: Origen): Promise<boolean> {
+  const revision = await revisarDelTodo(nombre, bytes, mime);
+  return preguntarSiHaceFalta({ nombre, revision, archivo: new Blob([bytes as BlobPart]), mime, origen });
+}
+
+/** Las dos revisiones de unos bytes, sin preguntar nada: la de aquí y lo que sabe el antivirus. */
+export async function revisarDelTodo(nombre: string, bytes: Uint8Array, mime?: string): Promise<RevisionDeArchivo> {
+  const [revision, malware] = await Promise.all([
+    prepararRevision().then((r) => r.revisarArchivo(nombre, bytes, mime)),
+    malwareConocido(bytes),
+  ]);
+  return conMalware(revision, malware);
 }
 
 /**
  * Lo mismo para un archivo grande (hasta 300 MB), sin tenerlo entero en
- * memoria: se lee a pedazos de donde esté (un Blob, un archivo del disco).
+ * memoria: se lee a pedazos de donde esté (un Blob, un archivo del disco). Si es
+ * un Blob, se pasa también para poder verlo.
  */
-export async function revisarGrandeAntesDeGuardar(nombre: string, lector: LectorDeBytes, mime?: string): Promise<boolean> {
+export async function revisarGrandeAntesDeGuardar(
+  nombre: string,
+  lector: LectorDeBytes,
+  mime?: string,
+  archivo?: Blob,
+  origen?: Origen,
+): Promise<boolean> {
+  return preguntarSiHaceFalta({ nombre, revision: await revisarGrandeDelTodo(nombre, lector, mime), archivo, mime, origen });
+}
+
+export async function revisarGrandeDelTodo(nombre: string, lector: LectorDeBytes, mime?: string): Promise<RevisionDeArchivo> {
   const malware = lector.size > 0 && lector.size <= MAX_FILE_BYTES ? lector.leer(0, lector.size).then(malwareConocido) : Promise.resolve(null);
-  const [revision, firma] = await Promise.all([revisarArchivoGrande(nombre, lector, mime), malware.catch(() => null)]);
-  return preguntarSiHaceFalta(nombre, conMalware(revision, firma));
+  const [revision, firma] = await Promise.all([
+    prepararRevision().then((r) => r.revisarArchivoGrande(nombre, lector, mime)),
+    malware.catch(() => null),
+  ]);
+  return conMalware(revision, firma);
 }
 
 /** A dónde se pregunta y cuánto se espera. Las pruebas lo cambian; `base: null` no pregunta. */
@@ -154,19 +209,19 @@ function limpiarFirma(firma: string): string {
 /** La revisión con el aviso del antivirus delante, si lo hay. */
 function conMalware(revision: RevisionDeArchivo, firma: string | null): RevisionDeArchivo {
   if (!firma) return revision;
-  return { veredicto: 'sospechoso', motivos: [{ codigo: 'malwareConocido', detalle: firma }, ...revision.motivos] };
+  return { veredicto: 'sospechoso', grave: true, motivos: [{ codigo: 'malwareConocido', detalle: firma }, ...revision.motivos] };
 }
 
-/** Si lo que espera respuesta lo reconoció el antivirus: el aviso va en rojo. */
+/** Si lo reconoció el antivirus: no se guarda, y el aviso va en rojo. */
 export function esMalwareConocido(revision: RevisionDeArchivo): boolean {
   return revision.motivos.some((m) => m.codigo === 'malwareConocido');
 }
 
-function preguntarSiHaceFalta(nombre: string, revision: RevisionDeArchivo): Promise<boolean> | true {
-  if (revision.veredicto === 'limpio') return true;
+function preguntarSiHaceFalta(que: ArchivoEnRevision): Promise<boolean> | true {
+  if (que.revision.veredicto === 'limpio') return true;
   if (actual) responderRevision(false);
   return new Promise<boolean>((resolve) => {
-    actual = { nombre, revision, responder: resolve };
+    actual = { ...que, responder: resolve };
     avisar();
   });
 }

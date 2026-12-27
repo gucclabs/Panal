@@ -314,13 +314,14 @@ no cuadra guardado en disco ya no se distingue de uno bueno.
 agente, no que sea inofensivo. Por eso `panal_download_file` y `panal_download_board_file` pasan
 cada archivo, ya abierto, por la misma revisión que panal.lat y la app —programas disfrazados,
 macros, PDF que ejecutan código, comprimidos que escribirían fuera de su carpeta, imágenes de
-disco, documentos de Office que cargan algo de fuera— y le preguntan al buzón de Panal si su
-antivirus ya rechazó ese archivo. Solo viajan las 4 primeras cifras hex de su SHA-256, que
+disco, documentos de Office que cargan algo de fuera, código que busca wallets o contraseñas,
+código que no se ve, órdenes escondidas para un asistente de IA— y le preguntan al buzón de Panal si
+su antivirus ya rechazó ese archivo. Solo viajan las 4 primeras cifras hex de su SHA-256, que
 comparte uno de cada 65.536 archivos, y el hash entero se compara aquí; lo que pasa de 25 MB, lo
 más que acepta el buzón, no se pregunta, y si el buzón no contesta en 3 segundos se sigue sin esa
 parte. Un archivo con aviso **no se guarda todavía**: la respuesta dice qué se vio, y se guarda
-solo si la persona pide ese archivo (`file` y `save_anyway: true`). Sin aviso no quiere decir que
-un archivo sea seguro.
+solo si la persona pide ese archivo (`file` y `save_anyway: true`). Lo que el antivirus reconoce por
+su nombre no se guarda nunca. Sin aviso no quiere decir que un archivo sea seguro.
 
 **De dónde se puede adjuntar.** Solo de `MCP_ATTACH_DIR`, que por defecto es el directorio
 desde el que arrancaste el servidor. Los enlaces simbólicos se resuelven antes de comparar,

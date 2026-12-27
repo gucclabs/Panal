@@ -44,6 +44,7 @@ import {
 import { hayEntrega } from '@/lib/expedientes';
 import { abrirTexto, clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { darAccesoAlElegido, darAccesoALosArbitrosDelTablon } from '@/lib/accesos';
+import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import { CabeceraPestana } from '~/componentes/Cabecera';
 import Menu from '~/componentes/Menu';
 import Vacio from '~/componentes/Vacio';
@@ -407,6 +408,7 @@ function Abiertos({
           return (
             <li key={id} className="tarjeta p-4">
               <LoQueSePide categoria={j.categoria} texto={datos.anuncios.get(id)} numero={etiquetaTarea(j.id)} />
+              <AvisoDeTexto texto={datos.anuncios.get(id) ?? ''} T={T} soloPeligro />
               <div className="mt-3.5 flex items-end justify-between gap-3 border-t border-[rgba(183,168,252,.14)] pt-3.5">
                 <div className="min-w-0">
                   {seleccion && <p className="mb-1.5 text-[12px] leading-none text-ink-3">{T.tablon.presupuesto}</p>}

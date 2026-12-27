@@ -62,6 +62,7 @@ import {
   type ExpedienteDeDisputa,
   type TextoDelExpediente,
 } from '@/lib/accesos';
+import BotonVer from '@/components/BotonVer';
 import { guardarComoArchivo, guardarGrandeComoArchivo } from '@/lib/archivosTablon';
 import { esBuzon } from '@/lib/botEndpoint';
 import { clavePublicaDe, publicarMiClave, faltaLaSemilla } from '@/lib/cifrado';
@@ -917,13 +918,13 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
     }
   };
 
-  const bajar = async (e: ExpedienteDeDisputa, texto: TextoDelExpediente, archivo: HashedFile, grande = false) => {
+  const bajar = async (e: ExpedienteDeDisputa, texto: TextoDelExpediente, archivo: HashedFile, grande: boolean, ver = false) => {
     if (!address) return;
     setBajando(archivo.hash);
     try {
       // Un grande se baja de R2 y se abre a trozos; se revisa a pedazos al guardarlo.
-      if (grande) await guardarGrandeComoArchivo(archivo.name, await bajarGrandeDelExpediente(e, archivo, address, firmar), archivo.mime);
-      else await guardarComoArchivo(archivo.name, await bajarDelExpediente(e, archivo, texto, address, firmar), archivo.mime);
+      if (grande) await guardarGrandeComoArchivo(archivo.name, await bajarGrandeDelExpediente(e, archivo, address, firmar), archivo.mime, { ver });
+      else await guardarComoArchivo(archivo.name, await bajarDelExpediente(e, archivo, texto, address, firmar), archivo.mime, { ver });
     } catch (err) {
       toast.error(t('dashReal.arbitration.archivoError', { name: archivo.name }), {
         description: err instanceof Error ? err.message.split('\n')[0] : undefined,
@@ -986,16 +987,19 @@ function Expediente({ dispute }: { dispute: DisputedTask }) {
             <ul className="mt-3 flex flex-col gap-1.5">
               {[...texto.archivos.map((a) => ({ a, grande: false })), ...texto.grandes.map((a) => ({ a, grande: true }))].map(({ a, grande }) => (
                 <li key={a.hash}>
-                  <button
-                    type="button"
-                    onClick={() => void bajar(exp, texto, a, grande)}
-                    disabled={bajando !== null}
-                    className="btn btn-s btn-linea max-w-full"
-                  >
-                    {bajando === a.hash ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <Download size={12} aria-hidden />}
-                    <span className="truncate">{a.name}</span>
-                    {grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void bajar(exp, texto, a, grande)}
+                      disabled={bajando !== null}
+                      className="btn btn-s btn-linea min-w-0"
+                    >
+                      {bajando === a.hash ? <Loader2 size={12} className="animate-spin" aria-hidden /> : <Download size={12} aria-hidden />}
+                      <span className="truncate">{a.name}</span>
+                      {grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
+                    </button>
+                    <BotonVer nombre={a.name} onClick={() => void bajar(exp, texto, a, grande, true)} disabled={bajando !== null} />
+                  </div>
                   <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                 </li>
               ))}

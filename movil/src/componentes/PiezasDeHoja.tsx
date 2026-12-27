@@ -8,6 +8,7 @@
 
 import type { ReactNode } from 'react';
 import { nombreDeCadena } from '@/contracts/config';
+import BotonVer from '~/componentes/BotonVer';
 import Celda from '~/componentes/Celda';
 import Icono from '~/componentes/Icono';
 import { Boton } from '~/componentes/Hoja';
@@ -194,6 +195,7 @@ export function FilaDeArchivo({
   grande = false,
   pie,
   onPulsar,
+  onVer,
   onQuitar,
   quitar,
   bajando = false,
@@ -206,6 +208,8 @@ export function FilaDeArchivo({
   pie?: ReactNode;
   /** Bajarlo. Si no está, la fila no se toca. */
   onPulsar?: () => void;
+  /** Verlo sin abrirlo: para lo que manda otro. */
+  onVer?: () => void;
   onQuitar?: () => void;
   /** Lo que lee el lector de pantalla en el botón de quitar. */
   quitar?: string;
@@ -241,6 +245,7 @@ export function FilaDeArchivo({
       ) : (
         <div className="flex min-w-0 grow items-center gap-3 px-3 py-2.5">{dentro}</div>
       )}
+      {onVer && <BotonVer nombre={nombre} onPulsar={onVer} disabled={disabled} />}
       {onQuitar && (
         <button
           type="button"

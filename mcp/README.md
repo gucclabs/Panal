@@ -313,12 +313,14 @@ saved to disk can no longer be told apart from a good one.
 it's harmless. So `panal_download_file` and `panal_download_board_file` run each file, once
 opened, through the same review as panal.lat and the app —programs in disguise, macros, PDFs that
 run code, archives that would write outside their folder, disk images, Office files that load
-something from outside— and ask Panal's mailbox whether its antivirus already refused that file.
+something from outside, code that looks for wallets or passwords, code you can't see, hidden orders
+for an AI assistant— and ask Panal's mailbox whether its antivirus already refused that file.
 Only the first 4 hex digits of its SHA-256 are sent, which one file in 65,536 shares, and the
 whole hash is compared here; files over 25 MB, the most the mailbox takes, aren't asked about, and
 if the mailbox doesn't answer in 3 seconds the file goes on without that part. A file that raises
 a warning **isn't saved yet**: the answer says what was found, and it's saved only when the person
-asks for that one file (`file` plus `save_anyway: true`). No warning doesn't mean a file is safe.
+asks for that one file (`file` plus `save_anyway: true`). A file the antivirus recognizes by name is
+never saved. No warning doesn't mean a file is safe.
 
 **Where you can attach from.** Only from `MCP_ATTACH_DIR`, which by default is the directory you
 started the server from. Symbolic links are resolved before comparing, and hidden files and folders

@@ -2,6 +2,7 @@ import path from 'path';
 import react from '@vitejs/plugin-react';
 import { readFileSync, readdirSync } from 'fs';
 import { defineConfig, type Plugin } from 'vite';
+import { obrerosDelVisor } from '../vite.visor';
 
 /**
  * Los anuncios que había al compilar, dentro del APK.
@@ -71,6 +72,7 @@ export default defineConfig({
   build: { target: ['chrome87'] },
 
   plugins: [react(), anunciosDentro()],
+  worker: obrerosDelVisor,
   server: { port: 3100 },
   resolve: {
     alias: {

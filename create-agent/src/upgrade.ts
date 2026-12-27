@@ -15,6 +15,7 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { NPMRC, conPrograma, npmrc } from './npmrc.js';
 
 export const MANIFIESTO = '.panal-motor.json';
 const RESPALDO = '.panal-respaldo';
@@ -32,6 +33,10 @@ interface PackageJson {
   dependencies?: Record<string, string>;
   [k: string]: unknown;
 }
+
+/** El nombre en su sitio. El de un proyecto de Docker solo admite minúsculas, números y guiones. */
+export const conNombre = (texto: string, nombre: string): string =>
+  texto.replaceAll('__PROYECTO__', nombre.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+/, '') || 'agente').replaceAll('__NAME__', nombre);
 
 const huella = (ruta: string): string => createHash('sha256').update(readFileSync(ruta)).digest('hex');
 
@@ -118,6 +123,8 @@ export function planear(dest: string, plantilla: string, version: string): Plan 
       if (!existsSync(join(dest, 'deploy', f))) plan.despliegue.push(`deploy/${f}`);
     }
   }
+  // Solo si seguro que no rompe nada: un paquete suyo puede necesitar compilar al instalarse.
+  if (!existsSync(join(dest, NPMRC)) && conPrograma(dest)?.length === 0) plan.despliegue.push(NPMRC);
   return plan;
 }
 
@@ -142,15 +149,15 @@ export function aplicar(dest: string, plantilla: string, plan: Plan, ahora: Date
 
   if (plan.despliegue.length) mkdirSync(join(dest, 'deploy'), { recursive: true });
   for (const r of plan.despliegue) {
-    const texto = readFileSync(join(plantilla, r), 'utf8').replaceAll('__NAME__', pkg.name ?? 'agente');
+    const texto = r === NPMRC ? npmrc() : conNombre(readFileSync(join(plantilla, r), 'utf8'), pkg.name ?? 'agente');
     writeFileSync(join(dest, r), texto, 'utf8');
   }
 
-  // Las copias no se suben al repo: pueden llevar lo que tocaste a mano. Ni la
-  // semilla de la clave poscuántica (src/semilla.ts), que es un secreto.
+  // Las copias no se suben al repo: pueden llevar lo que tocaste a mano. Ni los
+  // secretos: la semilla de la clave poscuántica (src/semilla.ts) y el firmante.
   const gitignore = join(dest, '.gitignore');
   let ignorado = existsSync(gitignore) ? readFileSync(gitignore, 'utf8') : '';
-  for (const linea of [`${RESPALDO}/`, '.clave-poscuantica']) {
+  for (const linea of [`${RESPALDO}/`, '.clave-poscuantica', 'firmante.env', '.firmante/']) {
     if (!ignorado.split('\n').includes(linea)) ignorado = `${ignorado}${ignorado && !ignorado.endsWith('\n') ? '\n' : ''}${linea}\n`;
   }
   writeFileSync(gitignore, ignorado, 'utf8');

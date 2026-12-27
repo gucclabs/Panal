@@ -531,6 +531,7 @@ export {
   comprobarClavePublicada,
   deBase64,
   descifrarArchivo,
+  descifrarArchivoConSuClave,
   descifrarTexto,
   destinatariosDe,
   disputaSignMessage,
@@ -547,8 +548,9 @@ export {
   type Destinatario,
 } from './cifrado.js';
 
-// La revisión de un archivo antes de abrirlo: lo que se ejecuta al abrirlo y las
-// trampas de las «pruebas técnicas» falsas. Avisa; no es un antivirus.
+// La revisión de un archivo antes de abrirlo: lo que se ejecuta al abrirlo, las
+// trampas de las «pruebas técnicas» falsas, el código que roba y las órdenes a
+// escondidas para una IA. Avisa; no es un antivirus.
 export { pareceOfuscado, revisarArchivo, revisarArchivoGrande } from './revision.js';
 export type { CodigoDeRevision, LectorDeBytes, MotivoDeRevision, RevisionDeArchivo } from './revision.js';
 
@@ -599,6 +601,19 @@ export {
   type PiezaDeDisputa,
   type TipoDePieza,
 } from './pruebas.js';
+
+export {
+  ErrorDeDenuncia,
+  MAX_NOTA_DE_DENUNCIA,
+  MOTIVOS_DE_DENUNCIA,
+  cuentasMarcadas,
+  denunciaSignMessage,
+  denunciarEnBuzon,
+  type CuentaMarcada,
+  type Denuncia,
+  type MotivoDeDenuncia,
+  type RespuestaDeDenuncia,
+} from './denuncias.js';
 
 // El expediente de una disputa desde un programa (v2): leer, escribir, dar acceso.
 export { leerExpediente, escribirEnExpediente, darAccesosDelExpediente, esCredencialDeJuez } from './expediente.js';

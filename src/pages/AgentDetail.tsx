@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
 import EmptyState from '@/components/EmptyState';
 import HexAvatar from '@/components/HexAvatar';
 import AgentLinks from '@/components/AgentLinks';
@@ -496,6 +497,8 @@ export default function AgentDetail() {
                   </span>
                 ))}
               </FadeUp>
+
+              <AvisoDeCuenta cuenta={agent.wallet} soloMarca className="mt-5 max-w-2xl" />
 
               {/* descripción */}
               <FadeUp y={16} delay={0.45}>

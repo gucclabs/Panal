@@ -35,6 +35,7 @@ import { useReglasDelTablon } from '@/hooks/useTablonReglas';
 import {
   buzonAceptaArchivos,
   buzonAceptaElTablon,
+  buzonDelTablon,
   credencialTablon,
   credencialVigente,
   dejarEntrega,
@@ -61,6 +62,9 @@ import { usePagoEnMarcha } from '@/hooks/usePagoEnMarcha';
 import PagoEnviado from '~/componentes/PagoEnviado';
 import { abrirBytes, abrirTexto, cifrarArchivos, clavePublicaDe, publicarMiClave } from '@/lib/cifrado';
 import { darAccesoAlElegido, darAccesoALosArbitrosDelTablon } from '@/lib/accesos';
+import AvisoDeCuenta from '~/componentes/AvisoDeCuenta';
+import AvisoDeTexto from '~/componentes/AvisoDeTexto';
+import BotonDenunciar from '~/componentes/BotonDenunciar';
 import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
 import Icono from '~/componentes/Icono';
@@ -501,6 +505,8 @@ function HojaEntrega({
         texto={stripFilesManifest(texto)}
         className="pozo seleccionable mt-3 max-h-[45vh] overflow-y-auto px-4 py-3.5 text-[14px] leading-[1.6] text-ink"
       />
+      <AvisoDeTexto texto={stripFilesManifest(texto)} T={T} />
+      <AvisoDeCuenta cuenta={job.agente} soloMarca className="mt-3" />
       <ListaDeArchivos
         jobId={job.id}
         archivos={parseFilesManifest(texto)}
@@ -510,6 +516,7 @@ function HojaEntrega({
         cifrado={cifrado}
         abrir={(bytes) => abrirBytes(bytes, cred.yo, (message) => signMessageAsync({ message }), accesos)}
       />
+      <BotonDenunciar que={{ base: buzonDelTablon(job.id), tarea: job.id }} className="mt-2" />
       <Acciones>
         <Boton variante="secundario" onClick={onCerrar}>
           {T.comun.cerrar}
@@ -610,6 +617,8 @@ function HojaEntregar({ job, confidencial, firma, onCerrar }: { job: EncargoConR
           <p className="pozo seleccionable mt-2 max-h-[30vh] overflow-y-auto whitespace-pre-wrap break-words px-4 py-3.5 text-[14px] leading-[1.6] text-ink">
             {stripFilesManifest(encargo)}
           </p>
+          <AvisoDeTexto texto={stripFilesManifest(encargo)} T={T} />
+          <AvisoDeCuenta cuenta={job.cliente} className="mt-3" />
           <ListaDeArchivos
             jobId={job.id}
             archivos={parseAttachmentsManifest(encargo)}
@@ -619,6 +628,7 @@ function HojaEntregar({ job, confidencial, firma, onCerrar }: { job: EncargoConR
             cifrado={encargoCifrado}
             abrir={(bytes) => abrirBytes(bytes, job.agente, firmar, accesos)}
           />
+          <BotonDenunciar que={{ base: buzonDelTablon(job.id), tarea: job.id }} className="mt-2" />
         </div>
       )}
       <label className="mt-5 block">

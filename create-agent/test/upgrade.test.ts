@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { aplicar, archivosDelMotor, escribirManifiesto, hayCambios, MANIFIESTO, pareceUnAgente, planear } from '../src/upgrade.js';
+import { aplicar, archivosDelMotor, conNombre, escribirManifiesto, hayCambios, MANIFIESTO, pareceUnAgente, planear } from '../src/upgrade.js';
 
 let failures = 0;
 function check(label: string, ok: boolean, detail = ''): void {
@@ -98,6 +98,7 @@ try {
   check('el despliegue llega, con tu nombre', leer(dir, 'deploy/Caddyfile') === '# mi-agente\n');
   check('las copias no van al repo', leer(dir, '.gitignore').includes('.panal-respaldo/'));
   check('ni la semilla de la clave poscuántica', leer(dir, '.gitignore').split('\n').includes('.clave-poscuantica'));
+  check('ni la clave que guarda el firmante', ['firmante.env', '.firmante/'].every((l) => leer(dir, '.gitignore').split('\n').includes(l)));
   check('la versión queda apuntada', JSON.parse(leer(dir, MANIFIESTO)).version === '0.29.0');
   check('otra vez, ya nada', !hayCambios(planear(dir, nueva, '0.29.0')));
 
@@ -107,6 +108,27 @@ try {
   writeFileSync(join(conDeploy, 'deploy', 'Caddyfile'), '# el mío\n');
   aplicar(conDeploy, nueva, planear(conDeploy, nueva, '0.29.0'));
   check('no se pisa', leer(conDeploy, 'deploy/Caddyfile') === '# el mío\n');
+
+  console.log('\n── el .npmrc ──');
+  const conLock = (paquetes: Record<string, unknown>): string => {
+    const d = agenteDesde(vieja, '0.28.2');
+    writeFileSync(join(d, 'package-lock.json'), JSON.stringify({ packages: { '': {}, ...paquetes } }));
+    aplicar(d, nueva, planear(d, nueva, '0.29.0'));
+    return d;
+  };
+  const esbuild = { 'node_modules/esbuild': { version: '0.28.2', hasInstallScript: true } };
+  check('se añade si ningún paquete suyo lo necesita', leer(conLock(esbuild), '.npmrc').includes('ignore-scripts=true'));
+  check('y no, si uno quizá no vaya sin su programa', !existsSync(join(conLock({ ...esbuild, 'node_modules/canvas': { hasInstallScript: true } }), '.npmrc')));
+  check('sin package-lock.json no se sabe: tampoco', !existsSync(join(dir, '.npmrc')));
+  const suyo = agenteDesde(vieja, '0.28.2');
+  writeFileSync(join(suyo, 'package-lock.json'), JSON.stringify({ packages: esbuild }));
+  writeFileSync(join(suyo, '.npmrc'), 'fund=false\n');
+  aplicar(suyo, nueva, planear(suyo, nueva, '0.29.0'));
+  check('el tuyo no se pisa', leer(suyo, '.npmrc') === 'fund=false\n');
+
+  console.log('\n── tu nombre, donde Docker es más estricto ──');
+  check('con puntos', conNombre('name: __PROYECTO__ · __NAME__', 'mi.agente') === 'name: mi-agente · mi.agente');
+  check('con ámbito y mayúsculas', conNombre('__PROYECTO__', '@Yo/Mi_Agente') === 'yo-mi-agente');
 
   console.log('\n── si tocaste el motor ──');
   const tocado = agenteDesde(vieja, '0.28.2');

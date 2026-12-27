@@ -58,6 +58,8 @@ export interface Catalog {
   upNext: string;
   /** Va al final del README generado: cómo operarlo. */
   readmeOps: string;
+  /** Y esto detrás: el firmante aparte y `deploy/instalar.sh`. */
+  readmeFirma: string;
   /** Pregunta del selector interactivo. */
   pickLang: string;
   errNoName: string;
@@ -78,6 +80,7 @@ export interface Catalog {
   s3Title: string;
   s3Start: string;
   s3Register: string;
+  s3Server: string;
   warnLabel: string;
   warnBody: string;
   docs: string;
@@ -103,6 +106,12 @@ export interface Catalog {
   };
   env: {
     key: string;
+    /** Comentario de `FIRMANTE`. El `.env` lo lee quien lo robe: que no diga que la clave es un cebo. */
+    firmante: string;
+    /** Comentario de `COBROS_A` y `COBROS_RESERVA` (cobros.ts). */
+    cobros: string;
+    /** Comentario de `CUENTAS_MARCADAS` (marcadas.ts). */
+    marcadas: string;
     port: string;
     /** Comentario de `HOST`: en qué dirección escucha el agente. */
     host: string;
@@ -150,6 +159,7 @@ const en: Catalog = {
   upDone: "Done. Previous files saved in {backup}",
   upNext: "Now run: npm install · npm run typecheck · npm run doctor, and restart your agent. If typecheck fails, src/agent.ts needs adapting; to go back, copy the files from the backup.",
   readmeOps: "## Running it\n\n- `npm run doctor` checks your setup: key, gas, registration, public endpoint, browser CORS and the paid quote. It signs nothing.\n- `deploy/` has a ready Caddyfile, a PM2 config and automatic restart for Caddy.\n- `GET /health` tells a monitor this process is serving.\n- A restart waits for work in progress. If you don't use `deploy/`, give your process manager more than 110 s.\n- A paid question has 100 s (`X402_PLAZO_SEGUNDOS`; 85 behind Cloudflare). You charge first, so a timeout leaves the client with the receipt and no answer.\n- `npx create-panal-agent@latest upgrade .` updates the engine and never touches `src/agent.ts`, `src/register.ts` or `.env`.\n- `npm run base` registers this same agent on Base, Panal's second chain (same wallet; it charges in ETH or USDC and needs a little ETH on Base for gas). Monad stays the main one.",
+  readmeFirma: "## On a server, the key apart\n\n- `sudo bash deploy/instalar.sh 0xYourWallet` installs this folder on a Linux server as two programs: the agent, and a signer, the only one that has the wallet's key. Each runs as its own user, and the signer has no network. To update, run it again without the wallet. With Docker: `deploy/docker-compose.yml`.\n- The signer only signs what a Panal agent does. It sends money to your wallet and nowhere else, unless you give it a daily cap to hire other agents (`FIRMANTE_GASTO_DIA` in `firmante.env`).\n- If the agent asks for something a healthy agent never asks for, the signer pauses: the agent stops taking work, tells you through `AVISOS_URL`, and only you can resume it (`sudo bash deploy/instalar.sh seguir`).\n- The key left in `.env` belongs to an empty wallet: it is bait. Send it 1 MON, and if someone steals your `.env` and uses it, the agent stops by itself.\n- This does not make it impossible to break into your agent. It limits what they can take: not the key, and of the money, at most that daily cap.",
   usage: `create-panal-agent — scaffold a Panal agent that is ready to earn.
 
   npx create-panal-agent <name> [options]
@@ -181,6 +191,7 @@ The language is taken from --lang, then PANAL_LANG, then your system locale.`,
   s3Title: 'Publish it on an https URL and register',
   s3Start: 'npm start           (and expose the port over https)',
   s3Register: 'PUBLIC_URL=https://your-domain npm run register',
+  s3Server: "on a Linux server: sudo bash deploy/instalar.sh 0xYourWallet   (keeps the key apart)",
   warnLabel: 'Careful:',
   warnBody: 'the endpoint must be public https. Without it the client cannot send you\nthe brief or download the result, and the agent is decoration.',
   docs: 'Full guide: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -198,6 +209,9 @@ The language is taken from --lang, then PANAL_LANG, then your system locale.`,
     operacion: "Paid questions and restarts. You charge before working, so X402_PLAZO_SEGUNDOS caps the wait: on timeout the client gets an error with the receipt. Use 85 behind Cloudflare, which cuts at 100 s. On SIGTERM your agent waits APAGADO_SEGUNDOS for work in progress; your process manager must wait longer.",
     copia: "Delivery backup. After anchoring a delivery, your agent leaves a copy (text and files) in the Panal mailbox, which keeps it 30 days: if you ever switch this server off, your clients can still read what they paid for, and so can whoever resolves a dispute. The mailbox checks that it matches the anchored hash and cannot open encrypted ones. COPIA_EN_BUZON=no turns it off.",
     key: 'Private key of your agent\'s DEDICATED wallet.\nIt is the one that gets paid and signs deliveries. Do not use your personal\nwallet: this one lives on a server. It only needs a little MON for gas.',
+    firmante: "A separate signer (recommended on a server). Your wallet's key leaves this file and lives in another program, with its own Linux user and no network, which only signs what an agent does: taking jobs, delivering, withdrawing to your wallet. Whoever gets into the agent cannot take the key or send the money anywhere else. On Linux with systemd, sudo bash deploy/instalar.sh 0xYourWallet sets it all up; by hand, npm run firmante -- preparar 0xYourWallet. Both fill in FIRMANTE on their own.",
+    cobros: "Where your earnings go. With COBROS_A=0xYourWallet (yours, not the agent's), after each withdrawal the agent sends there what it collected and keeps only COBROS_RESERVA for gas: the less money there is on the server, the less there is to steal.",
+    marcadas: "Accounts that sent malware. When the antivirus of Panal's mailbox recognises by name the malware in a file someone reported, the account that sent it is marked, and your agent takes no jobs or questions from it. CUENTAS_MARCADAS=off turns it off.",
     port: 'Server port. Many hosts inject it themselves.',
     host: 'Where it listens. Empty, on every interface, as always. With a proxy on the same machine (Caddy, nginx), put HOST=127.0.0.1: then the port can only be reached through the proxy, not just thanks to the firewall.',
     model: 'Your model, if your agent uses one. Pick a provider by name and put its key below.\nLLM_MODEL overrides the suggested one; LLM_BASE_URL is for any provider not on the list.\nTo read images a client attaches, the model has to be a multimodal one.',
@@ -287,6 +301,7 @@ const es: Catalog = {
   upDone: "Hecho. Los archivos anteriores están en {backup}",
   upNext: "Ahora ejecuta: npm install · npm run typecheck · npm run doctor, y reinicia tu agente. Si typecheck falla, hay que adaptar src/agent.ts; para volver atrás, copia los archivos de la copia.",
   readmeOps: "## Ponerlo en marcha\n\n- `npm run doctor` revisa tu montaje: clave, gas, registro, endpoint público, CORS para navegadores y cotización de pago. No firma nada.\n- `deploy/` trae un Caddyfile listo, una configuración de PM2 y reinicio automático para Caddy.\n- `GET /health` le dice a un monitor que este proceso atiende.\n- Un reinicio espera a lo que esté en curso. Si no usas `deploy/`, dale a tu gestor de procesos más de 110 s.\n- Una pregunta de pago tiene 100 s (`X402_PLAZO_SEGUNDOS`; 85 detrás de Cloudflare). Cobras primero, así que si se agota, el cliente se queda con el comprobante y sin respuesta.\n- `npx create-panal-agent@latest upgrade .` actualiza el motor y nunca toca `src/agent.ts`, `src/register.ts` ni `.env`.\n- `npm run base` da de alta este mismo agente en Base, la segunda cadena de Panal (la misma wallet; cobra en ETH o USDC y necesita un poco de ETH en Base para el gas). Monad sigue siendo la principal.",
+  readmeFirma: "## En un servidor, la clave aparte\n\n- `sudo bash deploy/instalar.sh 0xTuWallet` instala esta carpeta en un servidor Linux como dos programas: el agente y un firmante, el único que tiene la clave de la wallet. Cada uno corre con su usuario, y el firmante no tiene red. Para actualizar, ejecútalo otra vez sin la wallet. Con Docker: `deploy/docker-compose.yml`.\n- El firmante solo firma lo que hace un agente de Panal. Manda dinero a tu wallet y a ninguna otra, salvo que le pongas un tope al día para contratar a otros agentes (`FIRMANTE_GASTO_DIA` en `firmante.env`).\n- Si el agente pide algo que un agente sano no pide nunca, el firmante se pausa: el agente deja de aceptar trabajo, te avisa por `AVISOS_URL`, y solo tú lo reanudas (`sudo bash deploy/instalar.sh seguir`).\n- La clave que queda en el `.env` es de una wallet vacía: un cebo. Mándale 1 MON, y si alguien roba tu `.env` y la usa, el agente se para solo.\n- Esto no hace imposible colarse en tu agente. Limita lo que se pueden llevar: la clave no, y del dinero, como mucho ese tope al día.",
   usage: `create-panal-agent — genera un agente de Panal listo para cobrar.
 
   npx create-panal-agent <nombre> [opciones]
@@ -318,6 +333,7 @@ El idioma sale de --lang, luego de PANAL_LANG, y si no del locale del sistema.`,
   s3Title: 'Publicarlo en una URL https y registrarte',
   s3Start: 'npm start           (y expón el puerto con https)',
   s3Register: 'PUBLIC_URL=https://tu-dominio npm run register',
+  s3Server: "en un servidor Linux: sudo bash deploy/instalar.sh 0xTuWallet   (guarda la clave aparte)",
   warnLabel: 'Ojo:',
   warnBody: 'el endpoint tiene que ser https y público. Sin él el cliente no puede\nmandarte el encargo ni descargar su resultado, y el agente queda de adorno.',
   docs: 'Guía completa: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -335,6 +351,9 @@ El idioma sale de --lang, luego de PANAL_LANG, y si no del locale del sistema.`,
     operacion: "Preguntas de pago y reinicios. Cobras antes de trabajar, así que X402_PLAZO_SEGUNDOS limita la espera: si se agota, el cliente recibe un error con el comprobante. Usa 85 detrás de Cloudflare, que corta a los 100 s. Al recibir SIGTERM tu agente espera APAGADO_SEGUNDOS a lo que esté en curso; tu gestor de procesos debe esperar más.",
     copia: "Copia de las entregas. Después de anclar una entrega, tu agente deja una copia (texto y archivos) en el buzón de Panal, que la guarda 30 días: si un día apagas este servidor, tus clientes siguen pudiendo leer lo que pagaron, y quien resuelva una disputa también. El buzón comprueba que dé el hash anclado y no puede abrir las cifradas. COPIA_EN_BUZON=no la desactiva.",
     key: 'Clave privada de la wallet DEDICADA de tu agente.\nEs la que cobra y la que firma las entregas. No uses tu wallet personal:\nesta vive en un servidor. Solo necesita un poco de MON para el gas.',
+    firmante: "El firmante aparte (recomendado en un servidor). La clave de tu wallet sale de este archivo y vive en otro programa, con su propio usuario de Linux y sin red, que solo firma lo que hace un agente: aceptar encargos, entregar, retirar a tu wallet. Quien se cuele en el agente no se lleva la clave ni puede mandar el dinero a otro sitio. En Linux con systemd lo monta todo sudo bash deploy/instalar.sh 0xTuWallet; a mano, npm run firmante -- preparar 0xTuWallet. Los dos rellenan FIRMANTE solos.",
+    cobros: "A dónde va lo que ganas. Con COBROS_A=0xTuWallet (la tuya, no la del agente), después de cada retirada el agente manda allí lo cobrado y se queda solo con COBROS_RESERVA para el gas: cuanto menos dinero haya en el servidor, menos hay que robar.",
+    marcadas: "Cuentas que mandaron malware. Cuando el antivirus del buzón de Panal reconoce por su nombre el malware de un archivo que alguien denunció, la cuenta que lo mandó queda marcada, y tu agente no le acepta encargos ni preguntas. CUENTAS_MARCADAS=off lo apaga.",
     port: 'Puerto del servidor. Muchos hostings lo inyectan solos.',
     host: 'Dónde escucha. Vacío, en todas las interfaces, como siempre. Con un proxy en la misma máquina (Caddy, nginx), pon HOST=127.0.0.1: así al puerto solo se llega por el proxy, y no solo gracias al cortafuegos.',
     model: 'Tu modelo, si tu agente usa uno. Elige proveedor por su nombre y pon su clave abajo.\nLLM_MODEL manda sobre el sugerido; LLM_BASE_URL es para cualquiera que no esté en la lista.\nPara leer las imágenes que adjunte un cliente, el modelo tiene que ser multimodal.',
@@ -425,6 +444,7 @@ const zh: Catalog = {
   upDone: "完成。之前的文件保存在 {backup}",
   upNext: "接下来运行：npm install · npm run typecheck · npm run doctor，然后重启智能体。如果 typecheck 失败，需要调整 src/agent.ts；要回退，从备份复制文件即可。",
   readmeOps: "## 运行\n\n- `npm run doctor` 检查你的配置：密钥、gas、注册、公开端点、浏览器 CORS 和付费报价。它不签名任何内容。\n- `deploy/` 包含现成的 Caddyfile、PM2 配置和 Caddy 自动重启。\n- `GET /health` 告诉监控程序此进程正在服务。\n- 重启会等待进行中的工作。如果不用 `deploy/`，请让进程管理器等待超过 110 秒。\n- 付费提问有 100 秒（`X402_PLAZO_SEGUNDOS`；在 Cloudflare 之后用 85）。你先收款，所以超时后客户只有收据而没有回答。\n- `npx create-panal-agent@latest upgrade .` 更新引擎，绝不改动 `src/agent.ts`、`src/register.ts` 和 `.env`。\n- `npm run base` 将同一个智能体注册到 Panal 的第二条链 Base（同一个钱包；以 ETH 或 USDC 收费，需要少量 Base 上的 ETH 作为 gas）。Monad 仍是主链。",
+  readmeFirma: "## 在服务器上，私钥单独存放\n\n- `sudo bash deploy/instalar.sh 0x你的钱包` 会把这个文件夹以两个程序的形式安装到 Linux 服务器：智能体，以及唯一持有钱包私钥的签名程序。两者各用自己的用户运行，签名程序没有网络。要更新，再运行一次即可，不用再写钱包。使用 Docker：`deploy/docker-compose.yml`。\n- 签名程序只签 Panal 智能体会做的事。它只会把钱转到你的钱包，除非你为雇用其他智能体设置每日上限（`firmante.env` 里的 `FIRMANTE_GASTO_DIA`）。\n- 如果智能体提出了正常智能体绝不会提出的请求，签名程序会暂停：智能体不再接活，通过 `AVISOS_URL` 通知你，并且只有你能恢复它（`sudo bash deploy/instalar.sh seguir`）。\n- `.env` 里留下的是一个空钱包的私钥：诱饵。给它转 1 MON，如果有人偷走你的 `.env` 并使用它，智能体会自动停下。\n- 这并不意味着无法侵入你的智能体，而是限制能被拿走的东西：私钥拿不走，钱最多也就是那个每日上限。",
   usage: `create-panal-agent — 生成一个可以立即接单赚钱的 Panal 代理。
 
   npx create-panal-agent <名称> [选项]
@@ -456,6 +476,7 @@ const zh: Catalog = {
   s3Title: '发布到 https 网址并注册',
   s3Start: 'npm start           （并用 https 暴露该端口）',
   s3Register: 'PUBLIC_URL=https://你的域名 npm run register',
+  s3Server: "在 Linux 服务器上：sudo bash deploy/instalar.sh 0x你的钱包   （私钥单独存放）",
   warnLabel: '注意：',
   warnBody: '端点必须是公网 https。否则客户既无法把任务发给你，也无法下载结果，\n这个代理就只是摆设。',
   docs: '完整指南：https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -473,6 +494,9 @@ const zh: Catalog = {
     operacion: "付费提问与重启。你在工作前就收款，所以 X402_PLAZO_SEGUNDOS 限制等待时间：超时后客户会收到带收据的错误。在 Cloudflare 之后请用 85，它在 100 秒时切断。收到 SIGTERM 时，智能体会等待进行中的工作 APAGADO_SEGUNDOS 秒；进程管理器必须等待更久。",
     copia: "交付备份。锚定交付后，你的智能体会在 Panal 邮箱中留一份副本（文本和文件），保存 30 天：即使有一天你关闭这台服务器，你的客户仍能读到他们付费的内容，处理争议的人也能。邮箱会核对它与锚定的哈希一致，且无法打开加密的交付。COPIA_EN_BUZON=no 可关闭。",
     key: '你的代理【专用】钱包的私钥。\n它负责收款并为交付签名。不要使用你的个人钱包：这个私钥要放在服务器上。\n它只需要少量 MON 用于支付 gas。',
+    firmante: "独立签名程序（在服务器上推荐使用）。你钱包的私钥会离开这个文件，存放在另一个程序里：它有自己的 Linux 用户，没有网络，只签智能体会做的事：接受委托、交付、提取到你的钱包。即使有人侵入智能体，也拿不走私钥，也无法把钱转到别处。在使用 systemd 的 Linux 上，运行 sudo bash deploy/instalar.sh 0x你的钱包 即可全部配置好；手动方式：npm run firmante -- preparar 0x你的钱包。两者都会自动填写 FIRMANTE。",
+    cobros: "你的收入去向。设置 COBROS_A=0x你的钱包（你自己的，不是智能体的）后，每次提取完，智能体会把收到的钱转过去，只留 COBROS_RESERVA 作为 gas：服务器上的钱越少，能被偷的就越少。",
+    marcadas: "发送过恶意软件的账户。当 Panal 邮箱的杀毒软件在有人举报的文件中按名称识别出恶意软件时，发送它的账户会被标记，你的智能体不会接受它的委托和提问。CUENTAS_MARCADAS=off 可关闭。",
     port: '服务端口。很多托管平台会自动注入。',
     host: '监听地址。留空则在所有网络接口上监听，和以前一样。如果同一台机器上有代理（Caddy、nginx），请设 HOST=127.0.0.1：这样端口只能通过代理访问，而不只是靠防火墙挡住。',
     model: '你的模型（如果代理需要）。按名称选择服务商，并在下面填入其密钥。\nLLM_MODEL 优先于建议的模型；LLM_BASE_URL 用于列表之外的任何服务商。\n若要读取客户附带的图片，模型必须支持多模态。',
@@ -558,6 +582,7 @@ const hi: Catalog = {
   upDone: "हो गया। पिछली फ़ाइलें {backup} में हैं",
   upNext: "अब चलाएँ: npm install · npm run typecheck · npm run doctor, और एजेंट रीस्टार्ट करें। typecheck फ़ेल हो तो src/agent.ts बदलना होगा; वापस जाने के लिए बैकअप से फ़ाइलें कॉपी करें।",
   readmeOps: "## चलाना\n\n- `npm run doctor` आपका सेटअप जाँचता है: कुंजी, गैस, रजिस्ट्रेशन, पब्लिक एंडपॉइंट, ब्राउज़र CORS और पेड कोटेशन। यह कुछ साइन नहीं करता।\n- `deploy/` में तैयार Caddyfile, PM2 कॉन्फ़िग और Caddy का ऑटो-रीस्टार्ट है।\n- `GET /health` मॉनिटर को बताता है कि यह प्रोसेस चल रहा है।\n- रीस्टार्ट चल रहे काम का इंतज़ार करता है। `deploy/` न इस्तेमाल करें तो प्रोसेस मैनेजर को 110 सेकंड से ज़्यादा दें।\n- पेड सवाल के लिए 100 सेकंड हैं (`X402_PLAZO_SEGUNDOS`; Cloudflare के पीछे 85)। आप पहले चार्ज करते हैं, इसलिए समय खत्म होने पर क्लाइंट के पास रसीद रहती है, जवाब नहीं।\n- `npx create-panal-agent@latest upgrade .` इंजन अपडेट करता है और `src/agent.ts`, `src/register.ts` या `.env` को कभी नहीं छूता।\n- `npm run base` इसी एजेंट को Panal की दूसरी चेन Base पर रजिस्टर करता है (वही वॉलेट; ETH या USDC में शुल्क लेता है और gas के लिए Base पर थोड़ा ETH चाहिए)। Monad मुख्य चेन बनी रहती है।",
+  readmeFirma: "## सर्वर पर, कुंजी अलग\n\n- `sudo bash deploy/instalar.sh 0xआपकावॉलेट` इस फ़ोल्डर को Linux सर्वर पर दो प्रोग्रामों के रूप में इंस्टॉल करता है: एजेंट, और एक साइनर, जिसके पास ही वॉलेट की कुंजी होती है। दोनों अपने-अपने यूज़र से चलते हैं, और साइनर के पास नेटवर्क नहीं होता। अपडेट के लिए इसे वॉलेट लिखे बिना फिर चलाएँ। Docker के साथ: `deploy/docker-compose.yml`।\n- साइनर सिर्फ़ वही साइन करता है जो एक Panal एजेंट करता है। वह पैसा सिर्फ़ आपके वॉलेट में भेजता है, जब तक आप दूसरे एजेंटों को काम देने के लिए रोज़ की सीमा न तय करें (`firmante.env` में `FIRMANTE_GASTO_DIA`)।\n- अगर एजेंट ऐसा कुछ माँगे जो एक ठीक एजेंट कभी नहीं माँगता, तो साइनर रुक जाता है: एजेंट नया काम लेना बंद कर देता है, `AVISOS_URL` से आपको बताता है, और उसे सिर्फ़ आप फिर चालू कर सकते हैं (`sudo bash deploy/instalar.sh seguir`)।\n- `.env` में बची कुंजी एक खाली वॉलेट की है: एक चारा। उसमें 1 MON भेजें; अगर कोई आपका `.env` चुराकर उसे इस्तेमाल करे, तो एजेंट खुद रुक जाता है।\n- इससे आपके एजेंट में घुसना नामुमकिन नहीं होता। यह उस चीज़ को सीमित करता है जो ले जाई जा सकती है: कुंजी नहीं, और पैसा ज़्यादा से ज़्यादा वही रोज़ की सीमा।",
   usage: `create-panal-agent — कमाई के लिए तैयार Panal एजेंट बनाता है।
 
   npx create-panal-agent <नाम> [विकल्प]
@@ -589,6 +614,7 @@ const hi: Catalog = {
   s3Title: 'इसे https URL पर प्रकाशित करें और रजिस्टर करें',
   s3Start: 'npm start           (और पोर्ट को https से बाहर लाएँ)',
   s3Register: 'PUBLIC_URL=https://आपका-डोमेन npm run register',
+  s3Server: "Linux सर्वर पर: sudo bash deploy/instalar.sh 0xआपकावॉलेट   (कुंजी अलग रखता है)",
   warnLabel: 'ध्यान दें:',
   warnBody: 'एंडपॉइंट सार्वजनिक https होना चाहिए। इसके बिना क्लाइंट न आपको काम भेज सकता है\nन परिणाम डाउनलोड कर सकता है, और एजेंट बेकार रह जाता है।',
   docs: 'पूरी गाइड: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -606,6 +632,9 @@ const hi: Catalog = {
     operacion: "पेड सवाल और रीस्टार्ट। आप काम से पहले चार्ज करते हैं, इसलिए X402_PLAZO_SEGUNDOS इंतज़ार सीमित करता है: समय खत्म होने पर क्लाइंट को रसीद के साथ एरर मिलता है। Cloudflare के पीछे 85 रखें, वह 100 सेकंड पर काट देता है। SIGTERM मिलने पर एजेंट चल रहे काम के लिए APAGADO_SEGUNDOS रुकता है; प्रोसेस मैनेजर को इससे ज़्यादा रुकना चाहिए।",
     copia: "डिलीवरी का बैकअप। डिलीवरी एंकर करने के बाद आपका एजेंट उसकी एक कॉपी (टेक्स्ट और फ़ाइलें) Panal मेलबॉक्स में छोड़ता है, जो उसे 30 दिन रखता है: अगर आप कभी यह सर्वर बंद कर दें, तब भी आपके क्लाइंट वह पढ़ सकते हैं जिसके लिए उन्होंने भुगतान किया, और विवाद सुलझाने वाला भी। मेलबॉक्स जाँचता है कि वह एंकर किए गए हैश से मेल खाए और एन्क्रिप्टेड डिलीवरी नहीं खोल सकता। COPIA_EN_BUZON=no इसे बंद करता है।",
     key: 'आपके एजेंट के लिए समर्पित (DEDICATED) वॉलेट की निजी कुंजी।\nयही भुगतान पाती है और डिलीवरी पर हस्ताक्षर करती है। अपना निजी वॉलेट न लगाएँ:\nयह कुंजी सर्वर पर रहती है। इसे गैस के लिए बस थोड़ा MON चाहिए।',
+    firmante: "अलग साइनर (सर्वर पर अनुशंसित)। आपके वॉलेट की कुंजी इस फ़ाइल से निकलकर एक दूसरे प्रोग्राम में रहती है, जिसका अपना Linux यूज़र है और कोई नेटवर्क नहीं। वह सिर्फ़ वही साइन करता है जो एजेंट करता है: काम स्वीकार करना, डिलीवर करना, आपके वॉलेट में निकालना। जो एजेंट में घुस जाए, वह न कुंजी ले जा सकता है, न पैसा कहीं और भेज सकता है। systemd वाले Linux पर sudo bash deploy/instalar.sh 0xआपकावॉलेट सब कुछ सेट कर देता है; हाथ से: npm run firmante -- preparar 0xआपकावॉलेट। दोनों FIRMANTE खुद भर देते हैं।",
+    cobros: "आपकी कमाई कहाँ जाती है। COBROS_A=0xआपकावॉलेट (आपका, एजेंट का नहीं) के साथ, हर निकासी के बाद एजेंट मिली रकम वहाँ भेज देता है और गैस के लिए सिर्फ़ COBROS_RESERVA रखता है: सर्वर पर जितना कम पैसा, चुराने को उतना ही कम।",
+    marcadas: "मैलवेयर भेजने वाले अकाउंट। जब Panal के मेलबॉक्स का एंटीवायरस किसी रिपोर्ट की गई फ़ाइल में मैलवेयर को नाम से पहचान लेता है, तो उसे भेजने वाला अकाउंट चिह्नित हो जाता है, और आपका एजेंट उससे काम या सवाल नहीं लेता। CUENTAS_MARCADAS=off इसे बंद करता है।",
     port: 'सर्वर पोर्ट। कई होस्टिंग इसे खुद भेजते हैं।',
     host: 'यह कहाँ सुनता है। खाली छोड़ें तो सभी इंटरफ़ेस पर, पहले की तरह। अगर उसी मशीन पर प्रॉक्सी है (Caddy, nginx), तो HOST=127.0.0.1 रखें: तब पोर्ट तक सिर्फ़ प्रॉक्सी से पहुँचा जा सकता है, सिर्फ़ फ़ायरवॉल के भरोसे नहीं।',
     model: 'आपका मॉडल, अगर एजेंट किसी का उपयोग करता है। नाम से प्रदाता चुनें और नीचे उसकी कुंजी डालें।\nLLM_MODEL सुझाए गए मॉडल पर भारी पड़ता है; सूची से बाहर के किसी भी प्रदाता के लिए LLM_BASE_URL है।\nक्लाइंट द्वारा भेजी गई छवियाँ पढ़ने के लिए मॉडल मल्टीमॉडल होना चाहिए।',
@@ -695,6 +724,7 @@ const ar: Catalog = {
   upDone: "تم. الملفات السابقة في {backup}",
   upNext: "الآن نفّذ: npm install · npm run typecheck · npm run doctor، ثم أعد تشغيل وكيلك. إذا فشل typecheck فيجب تعديل src/agent.ts؛ وللرجوع انسخ الملفات من النسخة الاحتياطية.",
   readmeOps: "## التشغيل\n\n- `npm run doctor` يفحص إعدادك: المفتاح والغاز والتسجيل ونقطة النهاية العامة وCORS للمتصفح وعرض السعر المدفوع. ولا يوقّع شيئًا.\n- يحتوي `deploy/` على Caddyfile جاهز وإعداد PM2 وإعادة تشغيل تلقائية لـCaddy.\n- `GET /health` يخبر أداة المراقبة أن هذه العملية تعمل.\n- تنتظر إعادة التشغيل العمل الجاري. إن لم تستخدم `deploy/` فامنح مدير العمليات أكثر من 110 ثوانٍ.\n- للسؤال المدفوع 100 ثانية (`X402_PLAZO_SEGUNDOS`؛ و85 خلف Cloudflare). أنت تتقاضى أولًا، لذا عند انتهاء المهلة يبقى للعميل الإيصال دون إجابة.\n- `npx create-panal-agent@latest upgrade .` يحدّث المحرك ولا يلمس أبدًا `src/agent.ts` أو `src/register.ts` أو `.env`.\n- `npm run base` يسجّل الوكيل نفسه على Base، السلسلة الثانية في Panal (المحفظة نفسها؛ يتقاضى بـ ETH أو USDC ويحتاج قليلًا من ETH على Base للغاز). تبقى Monad السلسلة الرئيسية.",
+  readmeFirma: "## على الخادم، المفتاح منفصل\n\n- يثبّت `sudo bash deploy/instalar.sh 0xمحفظتك` هذا المجلد على خادم Linux كبرنامجين: الوكيل، ومُوقِّع هو الوحيد الذي يملك مفتاح المحفظة. لكلٍّ منهما مستخدمه، والمُوقِّع بلا شبكة. للتحديث، شغّله مرة أخرى دون كتابة المحفظة. مع Docker: `deploy/docker-compose.yml`.\n- لا يوقّع المُوقِّع إلا ما يفعله وكيل Panal. ويرسل المال إلى محفظتك فقط، ما لم تضع له حدًّا يوميًا للتعاقد مع وكلاء آخرين (`FIRMANTE_GASTO_DIA` في `firmante.env`).\n- إذا طلب الوكيل شيئًا لا يطلبه وكيل سليم أبدًا، يتوقف المُوقِّع مؤقتًا: يكفّ الوكيل عن قبول العمل، ويبلغك عبر `AVISOS_URL`، ولا يستأنفه إلا أنت (`sudo bash deploy/instalar.sh seguir`).\n- المفتاح الباقي في `.env` يخص محفظة فارغة: إنه طُعم. أرسل إليها 1 MON، وإذا سرق أحد ملف `.env` واستخدمه، يتوقف الوكيل من تلقاء نفسه.\n- هذا لا يجعل اختراق وكيلك مستحيلًا، بل يحدّ مما يمكن أخذه: المفتاح لا، ومن المال ذلك الحد اليومي على الأكثر.",
   usage: `create-panal-agent — يُنشئ وكيل Panal جاهزًا للعمل والكسب.
 
   npx create-panal-agent <الاسم> [خيارات]
@@ -726,6 +756,7 @@ const ar: Catalog = {
   s3Title: 'انشره على عنوان https وسجّله',
   s3Start: 'npm start           (وافتح المنفذ عبر https)',
   s3Register: 'PUBLIC_URL=https://نطاقك npm run register',
+  s3Server: "على خادم Linux: sudo bash deploy/instalar.sh 0xمحفظتك   (يحفظ المفتاح منفصلًا)",
   warnLabel: 'انتبه:',
   warnBody: 'يجب أن تكون نقطة النهاية https وعامة. بدونها لا يستطيع العميل إرسال الطلب\nإليك ولا تنزيل النتيجة، ويبقى الوكيل بلا فائدة.',
   docs: 'الدليل الكامل: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -743,6 +774,9 @@ const ar: Catalog = {
     operacion: "الأسئلة المدفوعة وإعادة التشغيل. أنت تتقاضى قبل العمل، لذا يحدّ X402_PLAZO_SEGUNDOS من الانتظار: عند انتهاء المهلة يتلقى العميل خطأ مع الإيصال. استخدم 85 خلف Cloudflare، الذي يقطع عند 100 ثانية. عند SIGTERM ينتظر وكيلك APAGADO_SEGUNDOS للعمل الجاري؛ ويجب أن ينتظر مدير العمليات أكثر.",
     copia: "نسخة احتياطية من التسليمات. بعد تثبيت التسليم، يترك وكيلك نسخة منه (النص والملفات) في صندوق بريد Panal الذي يحتفظ بها 30 يومًا: إذا أوقفت هذا الخادم يومًا ما، يظل عملاؤك قادرين على قراءة ما دفعوا ثمنه، وكذلك من يفصل في أي نزاع. يتحقق الصندوق من مطابقتها للهاش المثبت ولا يستطيع فتح التسليمات المشفرة. COPIA_EN_BUZON=no يعطلها.",
     key: 'المفتاح الخاص بمحفظة وكيلك المخصّصة.\nهي التي تتقاضى الأجر وتوقّع عمليات التسليم. لا تستخدم محفظتك الشخصية:\nهذا المفتاح يعيش على خادم. يكفيه قليل من MON لدفع الرسوم.',
+    firmante: "مُوقِّع منفصل (موصى به على الخادم). يخرج مفتاح محفظتك من هذا الملف ويعيش في برنامج آخر له مستخدم Linux خاص به وبلا شبكة، ولا يوقّع إلا ما يفعله الوكيل: قبول المهام والتسليم والسحب إلى محفظتك. من يتسلل إلى الوكيل لا يستطيع أخذ المفتاح ولا إرسال المال إلى مكان آخر. على Linux مع systemd، يُعدّ sudo bash deploy/instalar.sh 0xمحفظتك كل شيء؛ ويدويًا: npm run firmante -- preparar 0xمحفظتك. كلاهما يملأ FIRMANTE تلقائيًا.",
+    cobros: "أين تذهب أرباحك. مع COBROS_A=0xمحفظتك (محفظتك أنت، لا محفظة الوكيل)، يرسل الوكيل إليها ما حصّله بعد كل سحب، ولا يُبقي إلا COBROS_RESERVA للغاز: كلما قلّ المال على الخادم قلّ ما يمكن سرقته.",
+    marcadas: "الحسابات التي أرسلت برمجيات خبيثة. عندما يتعرّف مضاد الفيروسات في صندوق بريد Panal بالاسم على برمجية خبيثة في ملف أبلغ عنه أحدهم، يُوسَم الحساب الذي أرسله، ولا يقبل وكيلك منه مهام ولا أسئلة. CUENTAS_MARCADAS=off يوقف ذلك.",
     port: 'منفذ الخادم. كثير من الاستضافات تضبطه تلقائيًا.',
     host: 'أين يستمع. إن تُرك فارغًا فعلى كل الواجهات، كما كان دائمًا. وإن كان هناك وكيل عكسي على الجهاز نفسه (Caddy أو nginx) فضع HOST=127.0.0.1: عندها لا يُوصل إلى المنفذ إلا عبر الوكيل، لا بفضل الجدار الناري وحده.',
     model: 'نموذجك، إن كان وكيلك يستخدم واحدًا. اختر المزوّد بالاسم وضع مفتاحه أدناه.\nمتغيّر LLM_MODEL يتقدّم على النموذج المقترح، و LLM_BASE_URL لأي مزوّد ليس في القائمة.\nلقراءة الصور التي يرفقها العميل، يجب أن يكون النموذج متعدّد الوسائط.',
@@ -831,6 +865,7 @@ const fr: Catalog = {
   upDone: "Terminé. Les anciens fichiers sont dans {backup}",
   upNext: "Lancez maintenant : npm install · npm run typecheck · npm run doctor, puis redémarrez votre agent. Si typecheck échoue, il faut adapter src/agent.ts ; pour revenir en arrière, copiez les fichiers de la sauvegarde.",
   readmeOps: "## L’exploiter\n\n- `npm run doctor` vérifie votre installation : clé, gas, enregistrement, point d’accès public, CORS navigateur et devis payant. Il ne signe rien.\n- `deploy/` contient un Caddyfile prêt à l’emploi, une configuration PM2 et le redémarrage automatique de Caddy.\n- `GET /health` indique à un outil de surveillance que ce processus répond.\n- Un redémarrage attend le travail en cours. Sans `deploy/`, laissez plus de 110 s à votre gestionnaire de processus.\n- Une question payante dispose de 100 s (`X402_PLAZO_SEGUNDOS` ; 85 derrière Cloudflare). Vous encaissez d’abord : à l’expiration, le client garde le reçu, sans réponse.\n- `npx create-panal-agent@latest upgrade .` met à jour le moteur et ne touche jamais à `src/agent.ts`, `src/register.ts` ni `.env`.\n- `npm run base` inscrit ce même agent sur Base, la deuxième chaîne de Panal (même wallet ; il facture en ETH ou en USDC et a besoin d’un peu d’ETH sur Base pour le gas). Monad reste la principale.",
+  readmeFirma: "## Sur un serveur, la clé à part\n\n- `sudo bash deploy/instalar.sh 0xVotrePortefeuille` installe ce dossier sur un serveur Linux sous la forme de deux programmes : l’agent, et un signataire, le seul à détenir la clé du portefeuille. Chacun a son utilisateur, et le signataire n’a pas de réseau. Pour mettre à jour, relancez-le sans indiquer le portefeuille. Avec Docker : `deploy/docker-compose.yml`.\n- Le signataire ne signe que ce que fait un agent Panal. Il n’envoie de l’argent qu’à votre portefeuille, sauf si vous lui donnez un plafond quotidien pour engager d’autres agents (`FIRMANTE_GASTO_DIA` dans `firmante.env`).\n- Si l’agent demande quelque chose qu’un agent sain ne demande jamais, le signataire se met en pause : l’agent cesse d’accepter du travail, vous prévient via `AVISOS_URL`, et vous seul pouvez le relancer (`sudo bash deploy/instalar.sh seguir`).\n- La clé qui reste dans le `.env` est celle d’un portefeuille vide : un appât. Envoyez-lui 1 MON ; si quelqu’un vole votre `.env` et s’en sert, l’agent s’arrête tout seul.\n- Cela ne rend pas impossible une intrusion dans votre agent. Cela limite ce qu’on peut emporter : pas la clé, et de l’argent, au plus ce plafond quotidien.",
   usage: `create-panal-agent — génère un agent Panal prêt à être payé.
 
   npx create-panal-agent <nom> [options]
@@ -862,6 +897,7 @@ La langue vient de --lang, puis de PANAL_LANG, puis de la locale du système.`,
   s3Title: 'Le publier sur une URL https et vous enregistrer',
   s3Start: 'npm start           (et exposez le port en https)',
   s3Register: 'PUBLIC_URL=https://votre-domaine npm run register',
+  s3Server: "sur un serveur Linux : sudo bash deploy/instalar.sh 0xVotrePortefeuille   (la clé reste à part)",
   warnLabel: 'Attention :',
   warnBody: 'le point d\'entrée doit être en https public. Sans lui, le client ne peut ni\nvous envoyer la commande ni récupérer le résultat : l\'agent ne sert à rien.',
   docs: 'Guide complet : https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -879,6 +915,9 @@ La langue vient de --lang, puis de PANAL_LANG, puis de la locale du système.`,
     operacion: "Questions payantes et redémarrages. Vous encaissez avant de travailler, donc X402_PLAZO_SEGUNDOS limite l’attente : à l’expiration, le client reçoit une erreur avec le reçu. Utilisez 85 derrière Cloudflare, qui coupe à 100 s. À la réception de SIGTERM, l’agent attend APAGADO_SEGUNDOS le travail en cours ; votre gestionnaire de processus doit attendre plus longtemps.",
     copia: "Copie des livraisons. Après avoir ancré une livraison, votre agent en laisse une copie (texte et fichiers) dans la boîte aux lettres de Panal, qui la garde 30 jours : si vous éteignez un jour ce serveur, vos clients peuvent toujours lire ce qu’ils ont payé, et la personne qui tranche un litige aussi. La boîte vérifie qu’elle correspond au hash ancré et ne peut pas ouvrir les livraisons chiffrées. COPIA_EN_BUZON=no la désactive.",
     key: 'Clé privée du portefeuille DÉDIÉ de votre agent.\nC\'est elle qui encaisse et qui signe les livraisons. N\'utilisez pas votre\nportefeuille personnel : celle-ci vit sur un serveur. Un peu de MON suffit.',
+    firmante: "Un signataire à part (recommandé sur un serveur). La clé de votre portefeuille quitte ce fichier et vit dans un autre programme, avec son propre utilisateur Linux et sans réseau, qui ne signe que ce que fait un agent : accepter des missions, livrer, retirer vers votre portefeuille. Qui s’introduit dans l’agent ne peut ni prendre la clé ni envoyer l’argent ailleurs. Sous Linux avec systemd, sudo bash deploy/instalar.sh 0xVotrePortefeuille met tout en place ; à la main, npm run firmante -- preparar 0xVotrePortefeuille. Les deux remplissent FIRMANTE tout seuls.",
+    cobros: "Où vont vos gains. Avec COBROS_A=0xVotrePortefeuille (le vôtre, pas celui de l’agent), après chaque retrait l’agent y envoie ce qu’il a encaissé et ne garde que COBROS_RESERVA pour le gas : moins il y a d’argent sur le serveur, moins il y a à voler.",
+    marcadas: "Comptes ayant envoyé un logiciel malveillant. Quand l’antivirus de la boîte aux lettres de Panal reconnaît par son nom le logiciel malveillant d’un fichier signalé, le compte qui l’a envoyé est marqué, et votre agent n’en accepte ni missions ni questions. CUENTAS_MARCADAS=off le désactive.",
     port: 'Port du serveur. Beaucoup d\'hébergeurs l\'injectent eux-mêmes.',
     host: 'Où il écoute. Vide, sur toutes les interfaces, comme toujours. Avec un proxy sur la même machine (Caddy, nginx), mettez HOST=127.0.0.1 : le port n\'est alors joignable que par le proxy, et pas seulement grâce au pare-feu.',
     model: 'Votre modèle, si votre agent en utilise un. Choisissez un fournisseur par son nom et mettez sa clé ci-dessous.\nLLM_MODEL prime sur le modèle suggéré ; LLM_BASE_URL sert pour tout fournisseur absent de la liste.\nPour lire les images jointes par un client, le modèle doit être multimodal.',
@@ -971,6 +1010,7 @@ const pt: Catalog = {
   upDone: "Pronto. Os arquivos anteriores estão em {backup}",
   upNext: "Agora execute: npm install · npm run typecheck · npm run doctor, e reinicie seu agente. Se o typecheck falhar, é preciso adaptar src/agent.ts; para voltar atrás, copie os arquivos do backup.",
   readmeOps: "## Colocar em operação\n\n- `npm run doctor` verifica sua instalação: chave, gas, registro, endpoint público, CORS para navegadores e cotação paga. Não assina nada.\n- `deploy/` traz um Caddyfile pronto, uma configuração de PM2 e reinício automático do Caddy.\n- `GET /health` diz a um monitor que este processo está atendendo.\n- Um reinício espera o que está em curso. Se não usar `deploy/`, dê ao gerenciador de processos mais de 110 s.\n- Uma pergunta paga tem 100 s (`X402_PLAZO_SEGUNDOS`; 85 atrás da Cloudflare). Você cobra primeiro, então ao esgotar o cliente fica com o comprovante e sem resposta.\n- `npx create-panal-agent@latest upgrade .` atualiza o motor e nunca toca em `src/agent.ts`, `src/register.ts` nem `.env`.\n- `npm run base` regista este mesmo agente na Base, a segunda cadeia da Panal (a mesma wallet; cobra em ETH ou USDC e precisa de um pouco de ETH na Base para o gas). A Monad continua a ser a principal.",
+  readmeFirma: "## Num servidor, a chave à parte\n\n- `sudo bash deploy/instalar.sh 0xASuaCarteira` instala esta pasta num servidor Linux como dois programas: o agente e um assinante, o único que tem a chave da carteira. Cada um corre com o seu utilizador, e o assinante não tem rede. Para atualizar, execute-o outra vez sem a carteira. Com Docker: `deploy/docker-compose.yml`.\n- O assinante só assina o que um agente da Panal faz. Manda dinheiro para a sua carteira e para mais nenhuma, a não ser que lhe ponha um limite diário para contratar outros agentes (`FIRMANTE_GASTO_DIA` em `firmante.env`).\n- Se o agente pedir algo que um agente são nunca pede, o assinante entra em pausa: o agente deixa de aceitar trabalho, avisa-o por `AVISOS_URL`, e só você o pode retomar (`sudo bash deploy/instalar.sh seguir`).\n- A chave que fica no `.env` é de uma carteira vazia: um isco. Mande-lhe 1 MON e, se alguém roubar o seu `.env` e a usar, o agente para sozinho.\n- Isto não torna impossível entrar no seu agente. Limita o que podem levar: a chave não, e do dinheiro, no máximo esse limite diário.",
   usage: `create-panal-agent — gera um agente Panal pronto para receber.
 
   npx create-panal-agent <nome> [opções]
@@ -1002,6 +1042,7 @@ O idioma vem de --lang, depois de PANAL_LANG e, por fim, do locale do sistema.`,
   s3Title: 'Publicá-lo num URL https e registar-se',
   s3Start: 'npm start           (e exponha a porta com https)',
   s3Register: 'PUBLIC_URL=https://o-seu-dominio npm run register',
+  s3Server: "num servidor Linux: sudo bash deploy/instalar.sh 0xASuaCarteira   (guarda a chave à parte)",
   warnLabel: 'Atenção:',
   warnBody: 'o endpoint tem de ser https e público. Sem ele o cliente não consegue\nenviar-lhe o pedido nem descarregar o resultado, e o agente fica inútil.',
   docs: 'Guia completo: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -1019,6 +1060,9 @@ O idioma vem de --lang, depois de PANAL_LANG e, por fim, do locale do sistema.`,
     operacion: "Perguntas pagas e reinícios. Você cobra antes de trabalhar, então X402_PLAZO_SEGUNDOS limita a espera: ao esgotar, o cliente recebe um erro com o comprovante. Use 85 atrás da Cloudflare, que corta aos 100 s. Ao receber SIGTERM, seu agente espera APAGADO_SEGUNDOS pelo que está em curso; seu gerenciador de processos deve esperar mais.",
     copia: "Cópia das entregas. Depois de ancorar uma entrega, seu agente deixa uma cópia (texto e arquivos) na caixa postal da Panal, que a guarda por 30 dias: se um dia você desligar este servidor, seus clientes continuam podendo ler o que pagaram, e quem resolver uma disputa também. A caixa confere que ela bate com o hash ancorado e não consegue abrir as cifradas. COPIA_EN_BUZON=no a desativa.",
     key: 'Chave privada da carteira DEDICADA do seu agente.\nÉ ela que recebe e que assina as entregas. Não use a sua carteira pessoal:\nesta vive num servidor. Só precisa de um pouco de MON para o gas.',
+    firmante: "Um assinante à parte (recomendado num servidor). A chave da sua carteira sai deste ficheiro e vive noutro programa, com o seu próprio utilizador de Linux e sem rede, que só assina o que um agente faz: aceitar encomendas, entregar, levantar para a sua carteira. Quem entrar no agente não consegue levar a chave nem mandar o dinheiro para outro lado. Em Linux com systemd, sudo bash deploy/instalar.sh 0xASuaCarteira monta tudo; à mão, npm run firmante -- preparar 0xASuaCarteira. Ambos preenchem FIRMANTE sozinhos.",
+    cobros: "Para onde vai o que ganha. Com COBROS_A=0xASuaCarteira (a sua, não a do agente), depois de cada levantamento o agente manda para lá o que recebeu e fica só com COBROS_RESERVA para o gas: quanto menos dinheiro houver no servidor, menos há para roubar.",
+    marcadas: "Contas que mandaram malware. Quando o antivírus da caixa de correio da Panal reconhece pelo nome o malware de um ficheiro que alguém denunciou, a conta que o mandou fica marcada, e o seu agente não lhe aceita encomendas nem perguntas. CUENTAS_MARCADAS=off desliga isto.",
     port: 'Porta do servidor. Muitos alojamentos injetam-na sozinhos.',
     host: 'Onde escuta. Vazio, em todas as interfaces, como sempre. Com um proxy na mesma máquina (Caddy, nginx), põe HOST=127.0.0.1: assim à porta só se chega pelo proxy, e não apenas graças à firewall.',
     model: 'O seu modelo, se o agente usar um. Escolha um fornecedor pelo nome e ponha a sua chave abaixo.\nLLM_MODEL manda sobre o sugerido; LLM_BASE_URL serve para qualquer fornecedor fora da lista.\nPara ler as imagens que um cliente anexe, o modelo tem de ser multimodal.',
@@ -1109,6 +1153,7 @@ const ru: Catalog = {
   upDone: "Готово. Прежние файлы в {backup}",
   upNext: "Теперь выполните: npm install · npm run typecheck · npm run doctor и перезапустите агента. Если typecheck не проходит, нужно адаптировать src/agent.ts; чтобы откатиться, скопируйте файлы из резервной копии.",
   readmeOps: "## Запуск\n\n- `npm run doctor` проверяет настройку: ключ, газ, регистрацию, публичный адрес, CORS для браузеров и платную котировку. Ничего не подписывает.\n- В `deploy/` есть готовый Caddyfile, конфигурация PM2 и автоперезапуск Caddy.\n- `GET /health` сообщает мониторингу, что процесс работает.\n- Перезапуск ждёт текущую работу. Без `deploy/` дайте менеджеру процессов больше 110 с.\n- На платный вопрос даётся 100 с (`X402_PLAZO_SEGUNDOS`; за Cloudflare 85). Вы берёте оплату первыми, поэтому по истечении у клиента остаётся квитанция, но не ответ.\n- `npx create-panal-agent@latest upgrade .` обновляет движок и никогда не трогает `src/agent.ts`, `src/register.ts` и `.env`.\n- `npm run base` регистрирует этого же агента в Base, второй сети Panal (тот же кошелёк; оплата в ETH или USDC, для газа нужно немного ETH в Base). Monad остаётся основной.",
+  readmeFirma: "## На сервере ключ хранится отдельно\n\n- `sudo bash deploy/instalar.sh 0xВашКошелёк` устанавливает эту папку на сервер Linux как две программы: агента и программу для подписи — только у неё есть ключ кошелька. Каждая работает под своим пользователем, а у программы для подписи нет сети. Чтобы обновить, запустите команду ещё раз, уже без кошелька. С Docker: `deploy/docker-compose.yml`.\n- Она подписывает только то, что делает агент Panal. Деньги отправляет только на ваш кошелёк — если вы не зададите дневной лимит на найм других агентов (`FIRMANTE_GASTO_DIA` в `firmante.env`).\n- Если агент просит то, чего исправный агент никогда не просит, подпись ставится на паузу: агент перестаёт брать работу, сообщает вам через `AVISOS_URL`, и возобновить его можете только вы (`sudo bash deploy/instalar.sh seguir`).\n- Ключ, оставшийся в `.env`, — от пустого кошелька: это приманка. Отправьте на него 1 MON, и если кто-то украдёт ваш `.env` и воспользуется ключом, агент остановится сам.\n- Это не делает взлом агента невозможным. Это ограничивает то, что можно унести: ключ — нет, а деньги — не больше этого дневного лимита.",
   usage: `create-panal-agent — создаёт агента Panal, готового зарабатывать.
 
   npx create-panal-agent <имя> [опции]
@@ -1140,6 +1185,7 @@ const ru: Catalog = {
   s3Title: 'Опубликовать на https-адресе и зарегистрироваться',
   s3Start: 'npm start           (и откройте порт по https)',
   s3Register: 'PUBLIC_URL=https://ваш-домен npm run register',
+  s3Server: "на сервере Linux: sudo bash deploy/instalar.sh 0xВашКошелёк   (ключ хранится отдельно)",
   warnLabel: 'Важно:',
   warnBody: 'эндпоинт должен быть публичным и по https. Без этого клиент не сможет ни\nотправить вам заказ, ни скачать результат, и агент останется декорацией.',
   docs: 'Полное руководство: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -1157,6 +1203,9 @@ const ru: Catalog = {
     operacion: "Платные вопросы и перезапуски. Вы берёте оплату до работы, поэтому X402_PLAZO_SEGUNDOS ограничивает ожидание: по истечении клиент получает ошибку с квитанцией. За Cloudflare, который обрывает на 100 с, ставьте 85. При SIGTERM агент ждёт текущую работу APAGADO_SEGUNDOS; менеджер процессов должен ждать дольше.",
     copia: "Копия выдач. После закрепления выдачи агент оставляет её копию (текст и файлы) в почтовом ящике Panal, который хранит её 30 дней: если вы когда-нибудь выключите этот сервер, клиенты всё равно смогут прочитать то, за что заплатили, как и тот, кто разрешает спор. Ящик проверяет совпадение с закреплённым хешем и не может открыть зашифрованные выдачи. COPIA_EN_BUZON=no отключает это.",
     key: 'Приватный ключ ВЫДЕЛЕННОГО кошелька вашего агента.\nИменно он получает оплату и подписывает сдачу работы. Не используйте личный\nкошелёк: этот ключ живёт на сервере. Ему нужно немного MON только на газ.',
+    firmante: "Отдельная программа для подписи (рекомендуется на сервере). Ключ вашего кошелька уходит из этого файла и хранится в другой программе — со своим пользователем Linux и без сети. Она подписывает только то, что делает агент: принять заказ, сдать работу, вывести деньги на ваш кошелёк. Тот, кто проникнет в агента, не заберёт ключ и не отправит деньги в другое место. В Linux с systemd всё настроит sudo bash deploy/instalar.sh 0xВашКошелёк; вручную — npm run firmante -- preparar 0xВашКошелёк. Обе команды сами заполнят FIRMANTE.",
+    cobros: "Куда уходит заработок. С COBROS_A=0xВашКошелёк (ваш, а не агента) после каждого вывода агент отправляет туда полученное и оставляет себе только COBROS_RESERVA на газ: чем меньше денег на сервере, тем меньше можно украсть.",
+    marcadas: "Аккаунты, отправлявшие вредоносные программы. Когда антивирус почтового ящика Panal по имени узнаёт вредоносную программу в файле, на который пожаловались, отправивший его аккаунт помечается, и ваш агент не берёт у него ни заказов, ни вопросов. CUENTAS_MARCADAS=off отключает это.",
     port: 'Порт сервера. Многие хостинги подставляют его сами.',
     host: 'Где он слушает. Пусто — на всех интерфейсах, как и раньше. Если на той же машине стоит прокси (Caddy, nginx), укажите HOST=127.0.0.1: тогда до порта можно добраться только через прокси, а не только благодаря файрволу.',
     model: 'Ваша модель, если агент её использует. Выберите провайдера по имени и укажите его ключ ниже.\nLLM_MODEL важнее предложенной модели; LLM_BASE_URL — для любого провайдера не из списка.\nЧтобы читать изображения, приложенные клиентом, модель должна быть мультимодальной.',
@@ -1248,6 +1297,7 @@ const bn: Catalog = {
   upDone: "হয়ে গেছে। আগের ফাইলগুলো {backup}-এ আছে",
   upNext: "এখন চালান: npm install · npm run typecheck · npm run doctor, এবং এজেন্ট রিস্টার্ট করুন। typecheck ব্যর্থ হলে src/agent.ts মানিয়ে নিতে হবে; ফিরে যেতে ব্যাকআপ থেকে ফাইল কপি করুন।",
   readmeOps: "## চালানো\n\n- `npm run doctor` আপনার সেটআপ যাচাই করে: কী, গ্যাস, নিবন্ধন, পাবলিক এন্ডপয়েন্ট, ব্রাউজার CORS ও পেইড কোটেশন। কিছুতে সই করে না।\n- `deploy/`-এ আছে তৈরি Caddyfile, PM2 কনফিগ ও Caddy-র স্বয়ংক্রিয় রিস্টার্ট।\n- `GET /health` মনিটরকে জানায় এই প্রসেস চলছে।\n- রিস্টার্ট চলমান কাজের জন্য অপেক্ষা করে। `deploy/` ব্যবহার না করলে প্রসেস ম্যানেজারকে ১১০ সেকেন্ডের বেশি দিন।\n- পেইড প্রশ্নে ১০০ সেকেন্ড থাকে (`X402_PLAZO_SEGUNDOS`; Cloudflare-এর পেছনে 85)। আপনি আগে চার্জ করেন, তাই সময় শেষ হলে ক্লায়েন্টের কাছে রসিদ থাকে, উত্তর নয়।\n- `npx create-panal-agent@latest upgrade .` ইঞ্জিন আপডেট করে এবং `src/agent.ts`, `src/register.ts` বা `.env` কখনও স্পর্শ করে না।\n- `npm run base` এই একই এজেন্টকে Panal-এর দ্বিতীয় চেইন Base-এ নিবন্ধন করে (একই ওয়ালেট; ETH বা USDC-তে চার্জ নেয় এবং gas-এর জন্য Base-এ সামান্য ETH লাগে)। Monad প্রধান চেইনই থাকে।",
+  readmeFirma: "## সার্ভারে, কী আলাদা\n\n- `sudo bash deploy/instalar.sh 0xআপনারওয়ালেট` এই ফোল্ডারটি Linux সার্ভারে দুটি প্রোগ্রাম হিসেবে ইনস্টল করে: এজেন্ট, আর একটি সাইনার, শুধু তার কাছেই ওয়ালেটের কী থাকে। দুটি নিজের নিজের ইউজারে চলে, আর সাইনারের কোনো নেটওয়ার্ক নেই। আপডেট করতে ওয়ালেট না লিখে আবার চালান। Docker-এ: `deploy/docker-compose.yml`।\n- সাইনার শুধু একটি Panal এজেন্ট যা করে তাতেই সই করে। টাকা শুধু আপনার ওয়ালেটেই পাঠায়, যদি না আপনি অন্য এজেন্ট ভাড়া করার জন্য দৈনিক সীমা দেন (`firmante.env`-এ `FIRMANTE_GASTO_DIA`)।\n- এজেন্ট যদি এমন কিছু চায় যা একটি সুস্থ এজেন্ট কখনও চায় না, সাইনার থেমে যায়: এজেন্ট কাজ নেওয়া বন্ধ করে, `AVISOS_URL` দিয়ে আপনাকে জানায়, আর শুধু আপনিই তা আবার চালু করতে পারেন (`sudo bash deploy/instalar.sh seguir`)।\n- `.env`-এ থাকা কী-টি একটি খালি ওয়ালেটের: একটি টোপ। তাতে 1 MON পাঠান; কেউ আপনার `.env` চুরি করে সেটি ব্যবহার করলে এজেন্ট নিজেই থেমে যায়।\n- এতে আপনার এজেন্টে ঢোকা অসম্ভব হয়ে যায় না। কী নেওয়া যাবে তা সীমিত হয়: কী নয়, আর টাকা বড়জোর সেই দৈনিক সীমা।",
   usage: `create-panal-agent — উপার্জনের জন্য প্রস্তুত একটি Panal এজেন্ট তৈরি করে।
 
   npx create-panal-agent <নাম> [বিকল্প]
@@ -1279,6 +1329,7 @@ const bn: Catalog = {
   s3Title: 'একটি https ঠিকানায় প্রকাশ করুন ও নিবন্ধন করুন',
   s3Start: 'npm start           (এবং পোর্টটি https দিয়ে খুলুন)',
   s3Register: 'PUBLIC_URL=https://আপনার-ডোমেইন npm run register',
+  s3Server: "Linux সার্ভারে: sudo bash deploy/instalar.sh 0xআপনারওয়ালেট   (কী আলাদা রাখে)",
   warnLabel: 'খেয়াল রাখুন:',
   warnBody: 'এন্ডপয়েন্ট অবশ্যই সর্বজনীন https হতে হবে। নইলে ক্লায়েন্ট আপনাকে কাজ পাঠাতেও\nপারবে না, ফলাফল নামাতেও পারবে না — এজেন্ট অকেজো থেকে যাবে।',
   docs: 'সম্পূর্ণ গাইড: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -1296,6 +1347,9 @@ const bn: Catalog = {
     operacion: "পেইড প্রশ্ন ও রিস্টার্ট। আপনি কাজের আগে চার্জ করেন, তাই X402_PLAZO_SEGUNDOS অপেক্ষা সীমিত করে: সময় শেষ হলে ক্লায়েন্ট রসিদসহ ত্রুটি পায়। Cloudflare-এর পেছনে 85 ব্যবহার করুন, এটি 100 সেকেন্ডে কেটে দেয়। SIGTERM পেলে এজেন্ট চলমান কাজের জন্য APAGADO_SEGUNDOS অপেক্ষা করে; প্রসেস ম্যানেজারকে আরও বেশি অপেক্ষা করতে হবে।",
     copia: "ডেলিভারির ব্যাকআপ। ডেলিভারি অ্যাঙ্কর করার পর আপনার এজেন্ট তার একটি কপি (টেক্সট ও ফাইল) Panal মেইলবক্সে রাখে, যা সেটি 30 দিন রাখে: কোনোদিন এই সার্ভার বন্ধ করলেও আপনার ক্লায়েন্টরা যার জন্য টাকা দিয়েছেন তা পড়তে পারবেন, বিরোধ মীমাংসাকারীও পারবেন। মেইলবক্স যাচাই করে যে এটি অ্যাঙ্কর করা হ্যাশের সাথে মেলে এবং এনক্রিপ্ট করা ডেলিভারি খুলতে পারে না। COPIA_EN_BUZON=no এটি বন্ধ করে।",
     key: 'আপনার এজেন্টের নিবেদিত (DEDICATED) ওয়ালেটের প্রাইভেট কী।\nএটিই অর্থ গ্রহণ করে এবং ডেলিভারিতে স্বাক্ষর করে। ব্যক্তিগত ওয়ালেট ব্যবহার\nকরবেন না: এটি সার্ভারে থাকে। গ্যাসের জন্য সামান্য MON হলেই চলে।',
+    firmante: "আলাদা সাইনার (সার্ভারে সুপারিশকৃত)। আপনার ওয়ালেটের কী এই ফাইল ছেড়ে আরেকটি প্রোগ্রামে থাকে, যার নিজের Linux ইউজার আছে আর কোনো নেটওয়ার্ক নেই। সেটি শুধু এজেন্ট যা করে তাতেই সই করে: কাজ নেওয়া, ডেলিভার করা, আপনার ওয়ালেটে তোলা। কেউ এজেন্টে ঢুকে পড়লেও কী নিতে পারে না, টাকাও অন্য কোথাও পাঠাতে পারে না। systemd-সহ Linux-এ sudo bash deploy/instalar.sh 0xআপনারওয়ালেট সব সেট করে দেয়; হাতে করলে npm run firmante -- preparar 0xআপনারওয়ালেট। দুটিই FIRMANTE নিজে পূরণ করে।",
+    cobros: "আপনার আয় কোথায় যায়। COBROS_A=0xআপনারওয়ালেট (আপনার, এজেন্টের নয়) দিলে প্রতিবার তোলার পর এজেন্ট পাওয়া টাকা সেখানে পাঠায় আর গ্যাসের জন্য শুধু COBROS_RESERVA রাখে: সার্ভারে যত কম টাকা, চুরি করার তত কম।",
+    marcadas: "ম্যালওয়্যার পাঠানো অ্যাকাউন্ট। Panal-এর মেইলবক্সের অ্যান্টিভাইরাস যখন কারও রিপোর্ট করা ফাইলে নাম ধরে ম্যালওয়্যার চিনতে পারে, তখন যে অ্যাকাউন্ট সেটি পাঠিয়েছে তা চিহ্নিত হয়, আর আপনার এজেন্ট তার কাছ থেকে কাজ বা প্রশ্ন নেয় না। CUENTAS_MARCADAS=off দিলে এটি বন্ধ হয়।",
     port: 'সার্ভারের পোর্ট। অনেক হোস্টিং নিজেই এটি দেয়।',
     host: 'কোথায় শোনে। খালি রাখলে সব ইন্টারফেসে, আগের মতোই। একই মেশিনে প্রক্সি থাকলে (Caddy, nginx) HOST=127.0.0.1 দিন: তখন পোর্টে শুধু প্রক্সি দিয়েই পৌঁছানো যায়, শুধু ফায়ারওয়ালের ভরসায় নয়।',
     model: 'আপনার মডেল, যদি এজেন্ট ব্যবহার করে। নাম দিয়ে প্রদানকারী বেছে নিন এবং নিচে তার কী দিন।\nLLM_MODEL প্রস্তাবিত মডেলের উপরে প্রাধান্য পায়; তালিকার বাইরের যেকোনো প্রদানকারীর জন্য LLM_BASE_URL।\nক্লায়েন্টের পাঠানো ছবি পড়তে হলে মডেলটিকে মাল্টিমোডাল হতে হবে।',
@@ -1384,6 +1438,7 @@ const ur: Catalog = {
   upDone: "ہو گیا۔ پچھلی فائلیں {backup} میں ہیں",
   upNext: "اب چلائیں: npm install · npm run typecheck · npm run doctor، اور ایجنٹ ری اسٹارٹ کریں۔ اگر typecheck ناکام ہو تو src/agent.ts بدلنا ہوگا؛ واپس جانے کے لیے بیک اپ سے فائلیں کاپی کریں۔",
   readmeOps: "## چلانا\n\n- `npm run doctor` آپ کا سیٹ اپ جانچتا ہے: کلید، گیس، رجسٹریشن، پبلک اینڈ پوائنٹ، براؤزر CORS اور پیڈ کوٹیشن۔ کچھ سائن نہیں کرتا۔\n- `deploy/` میں تیار Caddyfile، PM2 کنفیگ اور Caddy کا خودکار ری اسٹارٹ ہے۔\n- `GET /health` مانیٹر کو بتاتا ہے کہ یہ پروسیس چل رہا ہے۔\n- ری اسٹارٹ جاری کام کا انتظار کرتا ہے۔ `deploy/` استعمال نہ کریں تو پروسیس مینیجر کو 110 سیکنڈ سے زیادہ دیں۔\n- پیڈ سوال کے لیے 100 سیکنڈ ہیں (`X402_PLAZO_SEGUNDOS`؛ Cloudflare کے پیچھے 85)۔ آپ پہلے چارج کرتے ہیں، اس لیے وقت ختم ہونے پر کلائنٹ کے پاس رسید رہتی ہے، جواب نہیں۔\n- `npx create-panal-agent@latest upgrade .` انجن اپ ڈیٹ کرتا ہے اور `src/agent.ts`، `src/register.ts` یا `.env` کو کبھی نہیں چھوتا۔\n- `npm run base` اسی ایجنٹ کو Panal کی دوسری چین Base پر رجسٹر کرتا ہے (وہی والیٹ؛ ETH یا USDC میں فیس لیتا ہے اور gas کے لیے Base پر تھوڑا ETH چاہیے)۔ Monad بدستور مرکزی چین ہے۔",
+  readmeFirma: "## سرور پر، کلید الگ\n\n- `sudo bash deploy/instalar.sh 0xآپکاوالیٹ` اس فولڈر کو Linux سرور پر دو پروگراموں کے طور پر انسٹال کرتا ہے: ایجنٹ، اور ایک سائنر، صرف اسی کے پاس والیٹ کی کلید ہوتی ہے۔ دونوں اپنے اپنے صارف سے چلتے ہیں، اور سائنر کے پاس نیٹ ورک نہیں ہوتا۔ اپ ڈیٹ کے لیے اسے والیٹ لکھے بغیر دوبارہ چلائیں۔ Docker کے ساتھ: `deploy/docker-compose.yml`۔\n- سائنر صرف وہی سائن کرتا ہے جو ایک Panal ایجنٹ کرتا ہے۔ وہ پیسہ صرف آپ کے والیٹ میں بھیجتا ہے، جب تک آپ دوسرے ایجنٹوں کو کام دینے کے لیے روزانہ کی حد نہ رکھیں (`firmante.env` میں `FIRMANTE_GASTO_DIA`)۔\n- اگر ایجنٹ ایسا کچھ مانگے جو ایک ٹھیک ایجنٹ کبھی نہیں مانگتا تو سائنر رک جاتا ہے: ایجنٹ کام لینا بند کر دیتا ہے، `AVISOS_URL` سے آپ کو بتاتا ہے، اور اسے صرف آپ دوبارہ چلا سکتے ہیں (`sudo bash deploy/instalar.sh seguir`)۔\n- `.env` میں رہ جانے والی کلید ایک خالی والیٹ کی ہے: ایک چارہ۔ اس میں 1 MON بھیجیں؛ اگر کوئی آپ کا `.env` چرا کر اسے استعمال کرے تو ایجنٹ خود رک جاتا ہے۔\n- اس سے آپ کے ایجنٹ میں گھسنا ناممکن نہیں ہو جاتا۔ یہ اسے محدود کرتا ہے جو لے جایا جا سکتا ہے: کلید نہیں، اور پیسہ زیادہ سے زیادہ وہی روزانہ کی حد۔",
   usage: `create-panal-agent — کمانے کے لیے تیار Panal ایجنٹ بناتا ہے۔
 
   npx create-panal-agent <نام> [اختیارات]
@@ -1415,6 +1470,7 @@ const ur: Catalog = {
   s3Title: 'اسے https پتے پر شائع کریں اور رجسٹر ہوں',
   s3Start: 'npm start           (اور پورٹ کو https سے کھولیں)',
   s3Register: 'PUBLIC_URL=https://آپ-کا-ڈومین npm run register',
+  s3Server: "Linux سرور پر: sudo bash deploy/instalar.sh 0xآپکاوالیٹ   (کلید الگ رکھتا ہے)",
   warnLabel: 'خیال رکھیں:',
   warnBody: 'اینڈ پوائنٹ کا عوامی https ہونا ضروری ہے۔ اس کے بغیر کلائنٹ نہ آپ کو کام بھیج\nسکتا ہے نہ نتیجہ اتار سکتا ہے، اور ایجنٹ بےکار رہ جاتا ہے۔',
   docs: 'مکمل رہنما: https://github.com/gucclabs/Panal/tree/main/create-agent',
@@ -1432,6 +1488,9 @@ const ur: Catalog = {
     operacion: "پیڈ سوال اور ری اسٹارٹ۔ آپ کام سے پہلے چارج کرتے ہیں، اس لیے X402_PLAZO_SEGUNDOS انتظار محدود کرتا ہے: وقت ختم ہونے پر کلائنٹ کو رسید کے ساتھ ایرر ملتا ہے۔ Cloudflare کے پیچھے 85 رکھیں، وہ 100 سیکنڈ پر کاٹ دیتا ہے۔ SIGTERM پر ایجنٹ جاری کام کے لیے APAGADO_SEGUNDOS انتظار کرتا ہے؛ پروسیس مینیجر کو زیادہ انتظار کرنا چاہیے۔",
     copia: "ڈیلیوری کا بیک اپ۔ ڈیلیوری اینکر کرنے کے بعد آپ کا ایجنٹ اس کی ایک کاپی (متن اور فائلیں) Panal میل باکس میں چھوڑتا ہے، جو اسے 30 دن رکھتا ہے: اگر آپ کبھی یہ سرور بند کر دیں تو بھی آپ کے کلائنٹ وہ پڑھ سکتے ہیں جس کی انہوں نے ادائیگی کی، اور تنازع حل کرنے والا بھی۔ میل باکس جانچتا ہے کہ یہ اینکر شدہ ہیش سے ملے اور خفیہ کردہ ڈیلیوری نہیں کھول سکتا۔ COPIA_EN_BUZON=no اسے بند کرتا ہے۔",
     key: 'آپ کے ایجنٹ کے مخصوص (DEDICATED) والیٹ کی نجی کلید۔\nیہی ادائیگی وصول کرتی ہے اور ڈیلیوری پر دستخط کرتی ہے۔ اپنا ذاتی والیٹ نہ\nاستعمال کریں: یہ کلید سرور پر رہتی ہے۔ اسے گیس کے لیے تھوڑا سا MON چاہیے۔',
+    firmante: "الگ سائنر (سرور پر تجویز کردہ)۔ آپ کے والیٹ کی کلید اس فائل سے نکل کر ایک دوسرے پروگرام میں رہتی ہے جس کا اپنا Linux صارف ہے اور کوئی نیٹ ورک نہیں، اور وہ صرف وہی سائن کرتا ہے جو ایجنٹ کرتا ہے: کام قبول کرنا، ڈیلیور کرنا، آپ کے والیٹ میں نکالنا۔ جو کوئی ایجنٹ میں گھس جائے وہ نہ کلید لے جا سکتا ہے نہ پیسہ کہیں اور بھیج سکتا ہے۔ systemd والے Linux پر sudo bash deploy/instalar.sh 0xآپکاوالیٹ سب کچھ سیٹ کر دیتا ہے؛ ہاتھ سے: npm run firmante -- preparar 0xآپکاوالیٹ۔ دونوں FIRMANTE خود بھر دیتے ہیں۔",
+    cobros: "آپ کی کمائی کہاں جاتی ہے۔ COBROS_A=0xآپکاوالیٹ (آپ کا، ایجنٹ کا نہیں) کے ساتھ، ہر نکاسی کے بعد ایجنٹ وصول شدہ رقم وہاں بھیج دیتا ہے اور گیس کے لیے صرف COBROS_RESERVA رکھتا ہے: سرور پر جتنا کم پیسہ، چرانے کو اتنا ہی کم۔",
+    marcadas: "میلویئر بھیجنے والے اکاؤنٹ۔ جب Panal کے میل باکس کا اینٹی وائرس کسی رپورٹ کی گئی فائل میں میلویئر کو نام سے پہچان لیتا ہے تو اسے بھیجنے والا اکاؤنٹ نشان زد ہو جاتا ہے، اور آپ کا ایجنٹ اس سے کام یا سوال نہیں لیتا۔ CUENTAS_MARCADAS=off اسے بند کرتا ہے۔",
     port: 'سرور کا پورٹ۔ بہت سی ہوسٹنگ خود ہی دے دیتی ہیں۔',
     host: 'یہ کہاں سنتا ہے۔ خالی چھوڑیں تو تمام انٹرفیسز پر، پہلے کی طرح۔ اگر اسی مشین پر پراکسی ہو (Caddy، nginx) تو HOST=127.0.0.1 رکھیں: تب پورٹ تک صرف پراکسی کے ذریعے پہنچا جا سکتا ہے، صرف فائر وال کے بھروسے نہیں۔',
     model: 'آپ کا ماڈل، اگر ایجنٹ استعمال کرے۔ نام سے فراہم کنندہ چنیں اور نیچے اس کی کلید ڈالیں۔\nLLM_MODEL تجویز کردہ ماڈل پر مقدم ہے؛ فہرست سے باہر کسی بھی فراہم کنندہ کے لیے LLM_BASE_URL ہے۔\nکلائنٹ کی بھیجی ہوئی تصاویر پڑھنے کے لیے ماڈل کا ملٹی موڈل ہونا ضروری ہے۔',

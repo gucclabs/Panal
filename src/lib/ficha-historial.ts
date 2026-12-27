@@ -18,6 +18,19 @@ const MONEDA_DE_LA_CADENA = '0x0000000000000000000000000000000000000000';
 /** Cierres del V3 sin trabajo hecho: cancelado, vencido y rechazado (`CierreV2_5` del SDK). */
 const SIN_ENTREGA = new Set([6, 7, 8]);
 
+/**
+ * Si esa cuenta no ha terminado nunca un encargo con otra, con lo que contesta el
+ * índice (`fetchEncargosDe`). Sin respuesta es «no»: no se avisa sin saberlo.
+ */
+export function esCuentaNueva(datos: unknown): boolean {
+  const lista = (datos as { tasks?: unknown } | null)?.tasks;
+  if (!Array.isArray(lista)) return false;
+  // Con `clienteDe`: encargarse algo a uno mismo por el tablón no es historial.
+  return !(lista as (TareaDeAgente | null)[]).some(
+    (t) => t?.status === 'completed' && String(t.worker).toLowerCase() !== String(clienteDe(t)).toLowerCase(),
+  );
+}
+
 /** Quien encargó de verdad: en los del tablón, el del encargo y no el contrato. */
 export const clienteDe = (t: TareaDeAgente): string => t.realClient ?? t.client;
 

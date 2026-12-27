@@ -13,8 +13,9 @@
 
 import 'dotenv/config';
 import { conEnvioSeguro, createPanalClient, esperarRecibo, formatAgentMetadata, NATIVE_CURRENCY, rutaDeAgente, V2_5_MAINNET } from '@panal/sdk';
-import { privateKeyToAccount } from 'viem/accounts';
 import { createPublicClient, createWalletClient, formatEther, formatUnits, http, parseEther } from 'viem';
+import type { LocalAccount } from 'viem';
+import { cuentaOSalir } from './cuenta.js';
 
 // ────────────────────────────────────────────────────────────────────────────
 //  RELLENA ESTO. Es tu escaparate: lo que verá quien busque un agente.
@@ -224,12 +225,7 @@ async function logoQueSirves(botUrl: string): Promise<string> {
 }
 
 async function main(): Promise<void> {
-  const key = process.env.AGENT_PRIVATE_KEY?.trim();
-  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) {
-    console.error('Falta AGENT_PRIVATE_KEY en el .env (0x + 64 hex).');
-    process.exit(1);
-  }
-  const account = privateKeyToAccount(key as `0x${string}`);
+  const { account } = await cuentaOSalir();
   const panal = createPanalClient({ account, rpcUrl: process.env.RPC_URL });
 
   // Lo primero, porque no cuesta nada y es lo que más se olvida.
@@ -391,7 +387,7 @@ const NOMBRES_ABI = [
  * Se hace en el mismo comando a propósito: si hay que volver días después a
  * reclamarlo, para entonces se lo habrá quedado otro.
  */
-async function reclamaTuNombre(account: ReturnType<typeof privateKeyToAccount>, nombre: string): Promise<void> {
+async function reclamaTuNombre(account: LocalAccount, nombre: string): Promise<void> {
   const contrato = process.env.PANAL_NAMES_ADDRESS?.trim() || PANAL_NAMES;
   if (!contrato || !/^0x[0-9a-fA-F]{40}$/.test(contrato)) return;
 

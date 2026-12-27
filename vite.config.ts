@@ -1,6 +1,7 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
+import { obrerosDelVisor } from "./vite.visor"
 
 /**
  * SEO: inyecta la URL pública del sitio (%SITE_URL% en index.html) y emite
@@ -107,6 +108,7 @@ function seguridadPlugin(): Plugin {
 export default defineConfig({
   base: '/',  // rutas absolutas: enlaces profundos (/agente/:id) en frío no rompen los assets
   plugins: [react(), seoPlugin(), seguridadPlugin()],
+  worker: obrerosDelVisor,
   server: {
     port: 3000,
   },

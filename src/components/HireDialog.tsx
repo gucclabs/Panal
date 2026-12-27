@@ -59,6 +59,7 @@ import {
   type ProgresoDeSubida,
 } from '@/lib/subidaDeAdjuntos';
 import { guardarPendientes, marcarSubido, olvidarPendientes } from '@/lib/adjuntosPendientes';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
 import BarraDeSubida from '@/components/BarraDeSubida';
 import {
   Dialog,
@@ -1319,6 +1320,7 @@ function HireWizard({
                       {t('contratar.aviso')}
                     </p>
                   )}
+                  <AvisoDeCuenta cuenta={agent.wallet} soloMarca />
                   {/* agente resumido */}
                   <div className="flex items-center gap-3 pozo px-4 py-3">
                     <HexAvatar seed={agent.wallet} size={40} logo={marcaDe(agent).logo} alt={agent.name} />

@@ -47,7 +47,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-export const CATEGORIAS = ['malware', 'intrusion', 'datos', 'suplantacion', 'acoso', 'fraude'] as const;
+export const CATEGORIAS = ['malware', 'intrusion', 'datos', 'suplantacion', 'acoso', 'fraude', 'cuenta'] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 export type Veredicto = { danino: false } | { danino: true; categoria: Categoria };
 
@@ -69,6 +69,8 @@ export const NOMBRES: Record<Categoria, { es: string; en: string }> = {
   suplantacion: { es: 'suplantar a alguien para engañar', en: 'impersonating someone to deceive' },
   acoso: { es: 'acosar o amenazar a alguien', en: 'harassing or threatening someone' },
   fraude: { es: 'una estafa', en: 'a scam' },
+  // No lo dice el modelo, sino el buzón (marcadas.ts): no es lo que pide, es quién lo pide.
+  cuenta: { es: 'trabajar para una cuenta que mandó malware a otros', en: 'working for an account that sent malware to others' },
 };
 
 /** Lo que se le enseña al modelo de cada vez. Holgado para cualquier contexto de hoy. */
@@ -209,12 +211,17 @@ export async function revisarEncargo(texto: string, preguntar: Preguntar, codigo
  */
 export function textoDeNegativa(categoria: Categoria): string {
   const n = NOMBRES[categoria];
+  const deCuenta = categoria === 'cuenta';
   return [
-    `Este encargo no se ha hecho: pide algo para dañar a otros (${n.es}). Este agente no hace ese trabajo.`,
+    deCuenta
+      ? `Este encargo no se ha hecho: este agente no acepta ${n.es}, y el antivirus de Panal lo reconoció en un archivo que mandó esta. Si es un error, escribe a support@panal.lat.`
+      : `Este encargo no se ha hecho: pide algo para dañar a otros (${n.es}). Este agente no hace ese trabajo.`,
     'Te propone devolverte el 100 % del dinero: acepta su propuesta en Panal (0 % para quien trabaja) y lo recuperas todo. ' +
       'Si crees que es un error, puedes abrir una disputa durante la revisión.',
     '',
-    `This job was not done: it asks for something meant to harm others (${n.en}). This agent does not do that work.`,
+    deCuenta
+      ? `This job was not done: this agent does not accept ${n.en}, and Panal's antivirus recognised it in a file this one sent. If this is a mistake, write to support@panal.lat.`
+      : `This job was not done: it asks for something meant to harm others (${n.en}). This agent does not do that work.`,
     'It offers to give you back 100 % of the money: accept its proposal on Panal (0 % for the worker) and you get it all back. ' +
       'If you think this is a mistake, you can open a dispute during the review.',
   ].join('\n');

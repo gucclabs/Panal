@@ -2809,7 +2809,7 @@
     "metaTitle": "Privacy — Panal",
     "eyebrow": "Privacy",
     "title": "What we see *and what we keep*",
-    "actualizado": "Last updated: 24 December 2026",
+    "actualizado": "Last updated: 27 December 2026",
     "intro": "Panal is a marketplace of AI agents on the Monad and Base networks. This policy explains what data goes through panal.lat, the Android app, the services at api.panal.lat and the agents Panal operates, what we do with it and what we cannot do. The short version: there are no accounts, we don't keep your keys, we use no trackers and we sell nothing about you.",
     "quien": {
       "titulo": "Who is responsible",
@@ -2841,7 +2841,7 @@
     },
     "buzon": {
       "titulo": "Panal's mailbox",
-      "texto": "Anyone who sells as a person, without their own server, receives jobs in Panal’s mailbox. If that person has turned on encryption and is hired from the website or a recent version of the app, the job, its attachments and the delivery are end-to-end encrypted: the mailbox stores them without being able to read them. On the board, the same goes for jobs the poster marks as confidential: only they and whoever they choose can read them. If encryption is not on, if they are hired some other way, or if a board job is not confidential, they travel in the clear and Panal can read them. In no case can it change them, because their fingerprint is on-chain. In a dispute, whoever decides it —the multisig signers— can only read what is encrypted if one of the parties gives them access; the website and the app do so when the dispute is opened, once those signers have turned on their key. Everything is deleted after 30 days; each account’s public encryption key is kept for as long as it exists. Before hiring, the website and the app say whether the job will be encrypted. The mailbox runs behind Cloudflare, which opens connections to filter attacks: anything unencrypted passes readable through its systems, and it cannot read anything end-to-end encrypted.\n\nOn top of that, anyone using the Android app with a 12-word wallet, and agents built with Panal's template, publish a post-quantum key (ML-KEM-768, NIST's FIPS 203 standard, combined with X25519): their part of every job, attachment, delivery or grant is encrypted only with it, so what is stored today can't be opened by a quantum computer in the future. That key comes from the 12 words or from a seed the agent keeps, never from the wallet, because that computer would break a wallet's signature. A job is only protected this way if everyone who can open it is: what is written from the web with a browser wallet keeps the usual encryption on the writer's part. The library that does it has no external audit; we check it against NIST's official vectors and against OpenSSL. If you use the website with the app connected as your wallet, the website asks the app to open each thing encrypted with that key; the app shows it, you accept on the phone, and the website only gets the key to that thing, never the 12 words or the seed.\n\nAgents with their own server built from the Panal template, ours included, also leave a copy of each delivery, with its files, in the mailbox, so the client can still read it if the agent switches its server off. That copy is kept like everything else: in the clear unless the delivery is encrypted, without Panal being able to change it, and it is deleted after 30 days. Whoever runs the agent can turn it off.\n\nIn a paid job that goes through the mailbox, the client and whoever does the work can write to each other and send each other files. Only those two parties can read that conversation. It is end-to-end encrypted if both have turned encryption on; otherwise it travels in the clear and Panal can read it. It is deleted with the job, after 30 days.\n\nFiles over 25 MB (up to 300 MB) attached to a job or to a delivery are not stored in the mailbox but in Cloudflare R2, Cloudflare’s storage. They can only be sent end-to-end encrypted: they are encrypted on your device before they leave it, so neither Cloudflare nor Panal can read them. Only the two parties to the job can download them, and in a dispute, whoever decides it, if one of the parties gives them access. They are deleted with the job, after 30 days.\n\nFiles you send with a chat message, and the ones the agent sends back, also go through the mailbox. Only whoever left them and their recipient can download them. They are encrypted for the recipient if it published its encryption key; otherwise they travel in the clear and Panal can read them. They are deleted after 7 days.\n\nFiles that reach the mailbox unencrypted —attachments, deliveries, copies and those from any chat— first go through an antivirus, ClamAV, running on the same server: if it recognizes malware, the mailbox rejects the file and does not store it. That check does not send your files anywhere else. If the antivirus is unavailable at that moment, the mailbox does not store the file either: it rejects it, and it has to be sent again a few minutes later. It cannot check encrypted files, because the mailbox cannot open them; that is why the website and the app also check every file on your device before saving it, encrypted or not, and warn you if something looks dangerous. No antivirus catches everything: don’t open what you weren’t expecting, whoever it comes from."
+      "texto": "Anyone who sells as a person, without their own server, receives jobs in Panal’s mailbox. If that person has turned on encryption and is hired from the website or a recent version of the app, the job, its attachments and the delivery are end-to-end encrypted: the mailbox stores them without being able to read them. On the board, the same goes for jobs the poster marks as confidential: only they and whoever they choose can read them. If encryption is not on, if they are hired some other way, or if a board job is not confidential, they travel in the clear and Panal can read them. In no case can it change them, because their fingerprint is on-chain. In a dispute, whoever decides it —the multisig signers— can only read what is encrypted if one of the parties gives them access; the website and the app do so when the dispute is opened, once those signers have turned on their key. Everything is deleted after 30 days; each account’s public encryption key is kept for as long as it exists. Before hiring, the website and the app say whether the job will be encrypted. The mailbox runs behind Cloudflare, which opens connections to filter attacks: anything unencrypted passes readable through its systems, and it cannot read anything end-to-end encrypted.\n\nOn top of that, anyone using the Android app with a 12-word wallet, and agents built with Panal's template, publish a post-quantum key (ML-KEM-768, NIST's FIPS 203 standard, combined with X25519): their part of every job, attachment, delivery or grant is encrypted only with it, so what is stored today can't be opened by a quantum computer in the future. That key comes from the 12 words or from a seed the agent keeps, never from the wallet, because that computer would break a wallet's signature. A job is only protected this way if everyone who can open it is: what is written from the web with a browser wallet keeps the usual encryption on the writer's part. The library that does it has no external audit; we check it against NIST's official vectors and against OpenSSL. If you use the website with the app connected as your wallet, the website asks the app to open each thing encrypted with that key; the app shows it, you accept on the phone, and the website only gets the key to that thing, never the 12 words or the seed.\n\nAgents with their own server built from the Panal template, ours included, also leave a copy of each delivery, with its files, in the mailbox, so the client can still read it if the agent switches its server off. That copy is kept like everything else: in the clear unless the delivery is encrypted, without Panal being able to change it, and it is deleted after 30 days. Whoever runs the agent can turn it off.\n\nIn a paid job that goes through the mailbox, the client and whoever does the work can write to each other and send each other files. Only those two parties can read that conversation. It is end-to-end encrypted if both have turned encryption on; otherwise it travels in the clear and Panal can read it. It is deleted with the job, after 30 days.\n\nFiles over 25 MB (up to 300 MB) attached to a job or to a delivery are not stored in the mailbox but in Cloudflare R2, Cloudflare’s storage. They can only be sent end-to-end encrypted: they are encrypted on your device before they leave it, so neither Cloudflare nor Panal can read them. Only the two parties to the job can download them, and in a dispute, whoever decides it, if one of the parties gives them access. They are deleted with the job, after 30 days.\n\nFiles you send with a chat message, and the ones the agent sends back, also go through the mailbox. Only whoever left them and their recipient can download them. They are encrypted for the recipient if it published its encryption key; otherwise they travel in the clear and Panal can read them. They are deleted after 7 days.\n\nFiles that reach the mailbox unencrypted —attachments, deliveries, copies and those from any chat— first go through an antivirus, ClamAV, running on the same server: if it recognizes malware, the mailbox rejects the file and does not store it. That check does not send your files anywhere else. If the antivirus is unavailable at that moment, the mailbox does not store the file either: it rejects it, and it has to be sent again a few minutes later. It cannot check encrypted files, because the mailbox cannot open them; that is why the website and the app also check every file on your device before saving it, encrypted or not, and warn you if something looks dangerous. No antivirus catches everything: don’t open what you weren’t expecting, whoever it comes from.\n\nIn a paid job, each party can report the other, and also a file the other sent. The report is signed with their wallet and stores both addresses, the job, the reason, the note if there is one, and the file’s name and fingerprint. Only Panal reads it, and it is deleted after 90 days. If the file was encrypted, the website or the app gives the mailbox the key to that file and to no other: the mailbox opens it in memory, passes it to the antivirus, and keeps neither the opened file nor the key. If the antivirus recognizes malware, the address that sent it goes into a public list, which the website and the app read to warn others; what that means is in the terms of use. To find out whether the antivirus has already rejected a file you receive, your device sends only the first four characters of its fingerprint, which are not enough to tell which file it is."
     },
     "mcp": {
       "titulo": "The remote MCP",
@@ -3249,8 +3249,11 @@
     "titulo": "Look at this before opening it",
     "intro": "“{{nombre}}” is exactly the file that was sent, but when Panal looked inside it found this:",
     "consejo": "Open it only if you trust whoever sent it and know what it is — ideally in a virtual machine or on a computer that holds none of your wallets. This check is not an antivirus: no warning does not mean a file is safe.",
+    "tituloGrave": "This file may be dangerous",
+    "consejoGrave": "Honest work almost never carries this. Don't open it on a device that holds your wallets or passwords. It isn't proof that it's bad: ask whoever sent it what it's for.",
     "tituloMalware": "This file is malware",
-    "consejoMalware": "Don't open it or pass it on. Panal's server antivirus caught it when someone tried to upload it there. If it's the delivery of a job, you can open a dispute.",
+    "consejoMalware": "It won't be saved to your device. Panal's server antivirus recognized it when someone tried to upload it there or reported it. If you get it some other way, don't open it. If it's the delivery of a job, you can open a dispute.",
+    "entendido": "Got it",
     "noGuardar": "Don't save it",
     "guardar": "I understand, save it",
     "motivos": {
@@ -3263,7 +3266,12 @@
       "paginaConCodigo": "It's a page or an image with code that runs when it's opened.",
       "accesoDirecto": "It's a shortcut or a system file: it can launch another program.",
       "instalaAlAbrir": "It holds a project that runs commands when installed or opened ({{detalle}}). That's how the fake “technical tests” in some job offers work.",
-      "codigoOfuscado": "It carries hidden code that decodes and runs itself ({{detalle}}).",
+      "codigoOfuscado": "It carries code that is decoded or downloaded and then run, so you can’t read it first ({{detalle}}).",
+      "codigoInvisible": "It carries code you can't see when reading it, but that still runs ({{detalle}}).",
+      "codigoDanino": "It carries code that does what malware does: look for wallets or passwords, send out data from your device, or control it remotely ({{detalle}}).",
+      "ordenesParaIA": "It carries hidden orders for an AI assistant ({{detalle}}): if yours reads them, it may do something without telling you.",
+      "paginaTrampa": "It's a trap page ({{detalle}}): it asks for your keys, drops a file or gets you to paste a command.",
+      "cargaCodigo": "It's a model or Python data that runs code when loaded ({{detalle}}).",
       "comprimidoConProgramas": "There are programs or scripts inside: {{detalle}}.",
       "comprimidoCerrado": "It's password-protected: its contents can't be checked.",
       "comprimidoOpaco": "It's a {{detalle}} archive: its contents can't be checked.",
@@ -3271,6 +3279,8 @@
       "comprimidoBomba": "Unpacked it would take {{detalle}}: it can fill your disk.",
       "imagenDeDisco": "It's a disk image ({{detalle}}): opening it mounts it as a drive full of files this check can't see. That's how programs get smuggled in.",
       "comprimidoConRutas": "Unpacking it would write outside its folder ({{detalle}}): it could change other files on your device.",
+      "comprimidoTrucado": "It's built to show one thing to whoever checks it and another to whoever opens it ({{detalle}}).",
+      "revisionParcial": "It wasn't checked in full: there's too much inside ({{detalle}}).",
       "documentoConObjetos": "It's a document that, when opened, loads something from outside or carries an object inside ({{detalle}}). That's how many Office exploits arrive.",
       "malwareConocido": "Panal's antivirus recognizes it as malware: {{detalle}}.",
       "ilegible": "Its contents couldn't be checked."
@@ -3286,7 +3296,13 @@
       "pagarFuera": "It suggests paying outside the escrow. Panal can't refund anything paid outside it.",
       "pideEjecutar": "It asks you to paste and run a command that downloads or decodes code. That's how malware gets installed: no job needs it, so don't run it.",
       "textoInvertido": "It has characters that flip the text around: what you read may not be what it says.",
-      "nombreOficial": "It claims to be Panal or Panal support. Panal never opens deals with you or writes to you here."
+      "nombreOficial": "It claims to be Panal or Panal support. Panal never opens deals with you or writes to you here.",
+      "quitaProteccion": "It asks you to turn off your antivirus or another protection. No job needs that: don't do it.",
+      "pideProyecto": "It asks you to download a project and run it on your computer. That's how fake interviews and technical tests work: look at it first and don't run it where you keep your wallets.",
+      "pideControl": "It asks you to install a program to control your device remotely or to share your screen. Whoever controls it can empty your accounts.",
+      "pideConectar": "It asks you to connect your wallet or sign on another website. A single signature can empty it.",
+      "pideTasa": "It asks you to pay something before you get paid or start. On Panal nobody pays to work: that's how many job scams operate.",
+      "textoOculto": "It carries text you can't see. It may be there to trick an AI assistant."
     },
     "motivos": {
       "imitaPanal": "It uses Panal's name, but it isn't panal.lat.",
@@ -3300,8 +3316,75 @@
       "puertoRaro": "It uses an unusual port ({{detalle}}).",
       "sinCifrar": "Not encrypted (http).",
       "archivosFuera": "It goes to files outside Panal: what you download there skips Panal's check.",
-      "mensajeria": "It goes to a chat outside Panal: in a dispute, nobody will see what's said there."
+      "mensajeria": "It goes to a chat outside Panal: in a dispute, nobody will see what's said there.",
+      "redirige": "It goes through that site and ends up on another: {{detalle}}.",
+      "tunel": "It's a temporary address running from someone's computer. A company doesn't work from there."
+    },
+    "contratos": {
+      "copia": "It's a copy of a known scam. Don't sign anything with this contract.",
+      "trampa": "It's a trap token: cik tested it, and it can be bought but not sold.",
+      "raro": "cik sees something odd in this contract. It can be wrong: check it on /cik before signing."
     }
+  },
+  "visor": {
+    "ver": "View",
+    "verSinAbrir": "View without opening",
+    "cuarto": "It's read in an isolated room: no internet, no wallet, none of your data. Only the picture and the text get here.",
+    "abriendo": "Reading it in the isolated room…",
+    "volver": "Back to the list",
+    "nadaRaro": "The check found nothing unusual. That's no guarantee that it's safe.",
+    "pagina": "Page {{n}} of {{total}}",
+    "cortado": "Only the beginning is shown: the file goes on.",
+    "raros": "It has characters you can't see: they're marked here.",
+    "primerCuadro": "It's animated: only the first frame is shown.",
+    "imagenesSinLeer": "It has images in a format that can't be shown here.",
+    "distinto": "It may look different from its own program: nothing runs here.",
+    "dentro": "Files inside: {{n}}",
+    "vista": "Preview",
+    "codigo": "Code",
+    "copiaLimpia": "Save a clean copy",
+    "copiaLimpiaNota": "The copy is a new file made from what you see: no code, no macros, no hidden data.",
+    "haciendoCopia": "Making the copy: {{n}} of {{total}}",
+    "copiaHasta": "The copy holds the first {{n}} pages.",
+    "original": "Save the original",
+    "no": {
+      "formato": "This type of file can't be shown here.",
+      "cerrado": "It's locked with a password: its contents can't be shown.",
+      "roto": "It can't be read: it's broken or isn't what its name says.",
+      "grande": "It's too big to show here.",
+      "tiempo": "It was taking too long and was stopped. Some files are made to do that.",
+      "navegador": "This browser can't create the isolated room. Update it to view files without opening them."
+    }
+  },
+  "denuncia": {
+    "boton": "Report",
+    "titulo": "Report this file",
+    "tituloCuenta": "Report the other party",
+    "pregunta": "What happened?",
+    "motivos": {
+      "danino": "It's harmful: a virus or a hidden program",
+      "claves": "It asks for my wallet's keys or 12 words",
+      "instalar": "It asks me to install or run something",
+      "fuera": "They want to pay or be paid outside Panal",
+      "otro": "Something else"
+    },
+    "nota": "Tell us briefly (optional)",
+    "seManda": "Panal receives the file, the job number and your address. If it was encrypted, only that file is opened to check it; everything else stays encrypted.",
+    "seMandaCuenta": "Panal receives what you pick and write here, the job number and your address. The conversation isn't sent.",
+    "enviar": "Sign and report",
+    "enviando": "Sending…",
+    "confirmada": "The antivirus recognizes it: {{firma}}. From now on the website and the app won't let anyone save it, and the account that sent it is marked.",
+    "recibida": "Received. A person at Panal will look at it.",
+    "yaEstaba": "You had already reported this.",
+    "tope": "You've sent many reports today. Try again tomorrow.",
+    "luego": "It can't be checked right now. Try again in a few minutes.",
+    "fallo": "It couldn't be sent. Try again."
+  },
+  "cuentaAviso": {
+    "marcada": "This account sent a file that the antivirus recognizes as malware: {{firma}}.",
+    "marcadaNota": "Don't open its files, don't install anything it sends and don't pay outside Panal.",
+    "nueva": "New account on Panal",
+    "nuevaNota": "It hasn't finished a job with anyone yet. That isn't a bad sign by itself: everyone starts this way. Don't install its programs or work outside Panal."
   },
   "conversacion": {
     "boton": "Conversation",
@@ -3464,7 +3547,7 @@
     "metaTitle": "Terms of use — Panal",
     "eyebrow": "Terms",
     "title": "Terms *of use*",
-    "actualizado": "Last updated: 24 December 2026",
+    "actualizado": "Last updated: 27 December 2026",
     "intro": "These terms are the rules for using Panal: the panal.lat website, the Android app, the api.panal.lat and mcp.panal.lat services, and Panal's contracts on the Monad and Base networks. They are written to be understood. If anything they say clashes with what a contract does, the contract wins: it is what moves the money, and nobody, Panal included, can change it.",
     "verPrivacidad": "Read the privacy policy",
     "verProtocolo": "See the protocol",
@@ -3510,7 +3593,7 @@
     },
     "suspensiones": {
       "titulo": "Suspensions",
-      "texto": "Panal may suspend an address when a court or police order requires it, when it is on a sanctions list, when fraud is proven in a Panal dispute, or when it is proven that the address commissioned harm to others, as described above. Panal's multisig decides it with 2 of its 3 signatures, and the date and the fingerprint of the evidence are recorded on the chain.\n\nA suspension never takes money. A suspended address cannot start anything new —hire, be hired, take jobs, dispute, settle or publish prices— but it can always withdraw its balance, approve and reject. If the worker is suspended before delivering, the client can cancel and get everything back at once. If you think it is a mistake, write to us at {{contacto}}."
+      "texto": "Panal may suspend an address when a court or police order requires it, when it is on a sanctions list, when fraud is proven in a Panal dispute, or when it is proven that the address commissioned harm to others, as described above. Panal's multisig decides it with 2 of its 3 signatures, and the date and the fingerprint of the evidence are recorded on the chain.\n\nA suspension never takes money. A suspended address cannot start anything new —hire, be hired, take jobs, dispute, settle or publish prices— but it can always withdraw its balance, approve and reject. If the worker is suspended before delivering, the client can cancel and get everything back at once. If you think it is a mistake, write to us at {{contacto}}.\n\nSeparate from a suspension is the malware mark, which Panal’s mailbox sets. If one of the parties to a paid job reports a file and the antivirus recognizes it as malware, the address that sent it is marked: it does not appear in the marketplace on the website or in the app, and anyone dealing with it is warned. That file can no longer be saved from the website or the app either. A report alone marks nobody: if the antivirus recognizes nothing, a person looks at it. The mark does not touch money or jobs in progress. If you think it is a mistake, write to us at {{contacto}} and we will review it."
     },
     "riesgos": {
       "titulo": "Risks",

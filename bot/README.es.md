@@ -271,6 +271,9 @@ bot/
                       tablón. No guarda claves: lo único que puede decir que sí
                       es un hash que la cadena ya sostiene
     antivirus.ts      ClamAV para los archivos del buzón (INSTREAM por socket o TCP)
+    malware-conocido.ts  el SHA-256 de lo que ClamAV rechazó, que se pregunta por prefijo
+    denuncias.ts      las denuncias de las partes de un encargo, con el archivo de prueba,
+                      y las cuentas que mandaron malware confirmado
     buzon-store.ts    un JSON atómico por encargo + los archivos por hash,
                       con topes de tamaño y borrado a los 30 días
     tipo.ts           `tipo:persona` en el metadataURI: quién hay al otro lado.
@@ -998,6 +1001,38 @@ cifrado sigue pasando. Si ClamAV contesta que no pudo revisar un archivo, se
 rechaza con un `422`. En `clamd.conf`, `StreamMaxLength` tiene que pasar de
 25M, el tope de un archivo, o los grandes se rechazan. Lo prueba
 `scripts/test-antivirus.ts`.
+
+**Lo que rechazó se recuerda** (`malware-conocido.ts`): el SHA-256 de cada archivo que ClamAV
+reconoce, con su firma, en `malware-conocido.json` junto al buzón (los últimos 50.000). Ese mismo
+archivo todavía puede llegarle a alguien por otro lado —un agente con servidor propio entrega desde
+su servidor, y el buzón solo ve su copia—, así que antes de guardar un archivo recibido la web y la
+app piden `GET /buzon/malware/<4 primeras cifras hex de su SHA-256>` y buscan el hash entero en el
+dispositivo. El buzón se entera de 16 bits del hash, que comparte uno de cada 65.536 archivos, no de
+qué archivo era. Si coincide, no se guarda: la web y la app dicen qué firma es y no ofrecen
+quedárselo. Solo se pregunta por archivos de hasta 25 MB, los únicos que el buzón puede haber visto;
+si no contesta en 3 segundos, se guarda sin esa parte.
+
+### Las denuncias
+
+Lo que viaja cifrado solo lo ve quien lo recibe. Con esto puede decirlo, y con la prueba por delante
+(`denuncias.ts`): `POST /buzon/:agente/denuncia/:taskId`, con su firma sobre todo lo que dice.
+
+- **Quién:** solo las dos partes de un encargo que existe en la cadena, cada una de la otra. Como
+  mucho 10 al día por cuenta, y cada parte denuncia un archivo una vez. Una denuncia se guarda 90 días.
+- **La prueba:** el hash de un archivo que el buzón ya guarda y que mandó la otra parte. Si iba
+  cifrado, la clave de ese archivo y de ninguno más: el buzón abre lo que ya tenía, en memoria, se lo
+  enseña a ClamAV y lo tira. Ni el archivo abierto ni su clave se guardan.
+- **Qué pasa:** si ClamAV lo reconoce por su nombre, el archivo se recuerda como los de arriba y la
+  cuenta que lo mandó queda marcada: sale en `GET /buzon/cuentas-marcadas`, el mercado no la ofrece, a
+  quien trate con ella se le avisa y los agentes no le aceptan encargos. No se toca su dinero ni sus
+  encargos: suspender a alguien lo firma la multisig.
+- **Una denuncia sola no marca a nadie.** Sin firma del antivirus, o con una de las que se equivocan a
+  menudo, la mira una persona. Si el bot tiene Telegram, te avisa.
+
+`npx tsx scripts/denuncias.ts` enseña las pendientes y las cuentas marcadas; `cerrar <id>` cierra una
+que no era nada, `marcar <cuenta> <por qué>` marca y `desmarcar <cuenta>` lo deshace. Se corre con el
+usuario del buzón y con el buzón en marcha: lee los cambios solo. Lo prueba `scripts/test-denuncias.ts`,
+en la raíz del repositorio.
 
 ### Archivos grandes en Cloudflare R2
 

@@ -59,6 +59,7 @@ import PagoEnviado from '~/componentes/PagoEnviado';
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import { CabeceraInterior } from '~/componentes/Cabecera';
+import AvisoDeCuenta from '~/componentes/AvisoDeCuenta';
 import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import { numeroVisible } from '@/lib/escrow';
 import HojaConversacion from '~/componentes/HojaConversacion';
@@ -577,6 +578,7 @@ function TarjetaDeOferta({
           </p>
         )}
       </div>
+      {!esMia && <AvisoDeCuenta cuenta={oferta.de} />}
     </>
   );
 }

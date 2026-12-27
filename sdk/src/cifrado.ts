@@ -899,8 +899,22 @@ function cabeceraDeUnaPieza(bytes: Uint8Array): Cabecera {
 }
 
 export function descifrarArchivo(bytes: Uint8Array, yo: Address, secreta: ClaveParaAbrir, accesos: Acceso[] = []): Uint8Array {
+  return descifrarArchivoConSuClave(bytes, yo, secreta, accesos).claro;
+}
+
+/**
+ * Lo mismo, y con la clave de contenido de ESE archivo, que no abre nada más. Es
+ * la prueba de una denuncia (`denuncias.ts`): con ella, y solo si quien lo
+ * recibió se la da, el buzón puede revisar el archivo cifrado que ya guardaba.
+ */
+export function descifrarArchivoConSuClave(
+  bytes: Uint8Array,
+  yo: Address,
+  secreta: ClaveParaAbrir,
+  accesos: Acceso[] = [],
+): { claro: Uint8Array; contenido: Uint8Array } {
   const cabecera = cabeceraDeUnaPieza(bytes);
-  return abrir(cabecera, bytes.subarray(largoDeCabecera(bytes)!), objetoDe(bytes), yo, secreta, accesos);
+  return conLaQueAbre(cabecera, bytes.subarray(largoDeCabecera(bytes)!), clavesDeContenido(cabecera, objetoDe(bytes), yo, secreta, accesos));
 }
 
 /**

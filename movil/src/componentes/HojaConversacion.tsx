@@ -4,7 +4,7 @@
  * librería (`src/lib/conversacion.ts`): entre el cliente y quien trabaja, con
  * el dinero ya bloqueado, una firma que vale 14 minutos, cifrada si las dos
  * partes tienen clave, y los archivos que llegan pasan por la revisión antes
- * de guardarse (`guardarArchivo`).
+ * de guardarse (`guardarRecibido`).
  *
  * Cifrada, admite archivos de hasta 300 MB: se cifran y suben a trozos a R2
  * y se bajan directamente a un archivo del teléfono (`guardarArchivoGrande`).
@@ -31,11 +31,13 @@ import {
 } from '@/lib/conversacion';
 import { formatBytes } from '@/lib/deliveredFiles';
 import { ErrorDeArchivoGrande, esAntivirusCaido, esArchivoGrande } from '@/lib/archivosGrandes';
-import { guardarArchivo } from '~/lib/copia';
-import { NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
+import { guardarRecibido } from '~/lib/copia';
+import { MAX_PARA_VER, NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { numeroVisible } from '@/lib/escrow';
 import { useTextos } from '~/i18n/idiomas';
+import AvisoDeCuenta from './AvisoDeCuenta';
 import AvisoDeTexto from './AvisoDeTexto';
+import BotonDenunciar from './BotonDenunciar';
 import Hoja from '~/componentes/Hoja';
 import { AbrirConFirma, Espera, FilaDeArchivo, Problema } from '~/componentes/PiezasDeHoja';
 import Vacio from '~/componentes/Vacio';
@@ -193,9 +195,10 @@ export default function HojaConversacion({
     }
   };
 
-  const bajar = async (a: ArchivoDelChat): Promise<void> => {
+  const bajar = async (a: ArchivoDelChat, mio: boolean, ver = false): Promise<void> => {
     if (!cred || !address) return;
     setBajando(a.hash);
+    const como = { ver, ...(mio ? {} : { origen: { base, tarea: encargo.id, hash: a.hash } }) };
     setAviso(null);
     try {
       if (a.grande) {
@@ -209,13 +212,13 @@ export default function HojaConversacion({
           firmar,
           alProgresar: setAvance,
         });
-        const r = await guardarArchivoGrande({ nombre: a.name, mime: a.mime, bajar });
+        const r = await guardarArchivoGrande({ nombre: a.name, mime: a.mime, bajar, ...como });
         if (!r.ok && !r.cancelado) setAviso(r.porque);
         return;
       }
       const bytes = await bajarArchivoDelChat({ base, taskId: encargo.id, archivo: a, cred, yo: address as Address, firmar });
       // Pasa por la revisión: si es sospechoso, la hoja de aviso pregunta antes.
-      const r = await guardarArchivo(a.name, new Blob([bytes as BlobPart], { type: a.mime || 'application/octet-stream' }));
+      const r = await guardarRecibido(a.name, bytes, a.mime, como);
       if (!r.ok && !r.cancelado) setAviso(r.porque);
     } catch (err) {
       setAviso(
@@ -236,6 +239,7 @@ export default function HojaConversacion({
       onCerrar={onCerrar}
     >
       <p className="text-[13px] leading-[1.5] text-ink-2">{C.desc}</p>
+      <AvisoDeCuenta cuenta={miRol === 'cliente' ? encargo.worker : encargo.client} className="mt-3" />
 
       {estado === 'inicio' || estado === 'firmando' || estado === 'error' ? (
         <AbrirConFirma
@@ -282,7 +286,8 @@ export default function HojaConversacion({
                               grande={!!a.grande}
                               nombre={nombreParaVer(a.name)}
                               tamano={formatBytes(a.size)}
-                              onPulsar={() => void bajar(a)}
+                              onPulsar={() => void bajar(a, mio)}
+                              onVer={mio || a.size > MAX_PARA_VER ? undefined : () => void bajar(a, mio, true)}
                               bajando={bajando === a.hash}
                               avance={bajando === a.hash ? avance : null}
                               disabled={bajando === a.hash}
@@ -361,6 +366,7 @@ export default function HojaConversacion({
           ) : (
             <p className="pozo px-3.5 py-3 text-[13px] text-ink-2">{C.cerrada}</p>
           )}
+          <BotonDenunciar que={{ base, tarea: encargo.id }} />
         </div>
       )}
     </Hoja>

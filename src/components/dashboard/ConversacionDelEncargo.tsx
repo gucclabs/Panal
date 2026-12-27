@@ -15,11 +15,14 @@ import { FileDown, Loader2, Lock, LockOpen, Paperclip, Send, X } from 'lucide-re
 import type { Address } from 'viem';
 import { useSignMessage } from 'wagmi';
 import type { Destinatario } from '@panal/sdk';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useAltoDelTexto } from '@/hooks/useAltoDelTexto';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
+import BotonDenunciar from '@/components/BotonDenunciar';
+import BotonVer from '@/components/BotonVer';
 import { guardarComoArchivo, guardarGrandeComoArchivo, tamano } from '@/lib/archivosTablon';
 import { ErrorDeArchivoGrande, esAntivirusCaido, esArchivoGrande } from '@/lib/archivosGrandes';
 import { etiquetaTarea } from '@/lib/escrow';
@@ -63,6 +66,8 @@ export default function ConversacionDelEncargo({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const { address } = useWallet();
+  const otra = task && (address?.toLowerCase() === task.client.toLowerCase() ? task.worker : task.client);
   return (
     <Dialog open={task !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1.5rem)] flex-col sm:max-w-lg">
@@ -70,6 +75,7 @@ export default function ConversacionDelEncargo({
           {t('conversacion.titulo', { id: task ? etiquetaTarea(task.id) : '' })}
         </DialogTitle>
         <DialogDescription className="text-[0.8125rem] text-ink-2">{t('conversacion.desc')}</DialogDescription>
+        <AvisoDeCuenta cuenta={otra} />
         {task && base && <Panel key={task.id.toString()} task={task} base={base} />}
       </DialogContent>
     </Dialog>
@@ -204,9 +210,10 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
     }
   };
 
-  const bajar = async (a: ArchivoDelChat) => {
+  const bajar = async (a: ArchivoDelChat, mio: boolean, ver = false) => {
     if (!cred || !address) return;
     setBajando(a.hash);
+    const como = { ver, ...(mio ? {} : { origen: { base, tarea: task.id, hash: a.hash } }) };
     try {
       if (a.grande) {
         const blob = await bajarGrandeDelChat({
@@ -219,12 +226,12 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
           alProgresar: setAvance,
         });
         // También pasa por la revisión, leída a pedazos.
-        await guardarGrandeComoArchivo(a.name, blob, a.mime);
+        await guardarGrandeComoArchivo(a.name, blob, a.mime, como);
         return;
       }
       const bytes = await bajarArchivoDelChat({ base, taskId: task.id, archivo: a, cred, yo: address as Address, firmar });
       // Pasa por la revisión: si es sospechoso, se pregunta antes de guardarlo.
-      await guardarComoArchivo(a.name, bytes, a.mime);
+      await guardarComoArchivo(a.name, bytes, a.mime, como);
     } catch (err) {
       setAviso(
         err instanceof ErrorDeArchivoGrande && err.codigo === 'cambiado'
@@ -268,17 +275,15 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
-      {para !== undefined && (
-        <p
-          className={cn(
-            'flex items-center gap-1.5 text-[0.75rem]',
-            para ? 'text-olive' : 'text-terra',
-          )}
-        >
-          {para ? <Lock size={12} aria-hidden /> : <LockOpen size={12} aria-hidden />}
-          {para ? t('conversacion.cifrada') : t('conversacion.sinCifrar')}
-        </p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        {para !== undefined && (
+          <p className={cn('flex items-center gap-1.5 text-[0.75rem]', para ? 'text-olive' : 'text-terra')}>
+            {para ? <Lock size={12} aria-hidden /> : <LockOpen size={12} aria-hidden />}
+            {para ? t('conversacion.cifrada') : t('conversacion.sinCifrar')}
+          </p>
+        )}
+        <BotonDenunciar que={{ base, tarea: task.id }} />
+      </div>
 
       <div className="min-h-[12rem] flex-1 overflow-y-auto pozo p-3">
         {mensajes.length === 0 ? (
@@ -304,20 +309,22 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
                       </>
                     )}
                     {m.archivos.map((a) => (
-                      <button
-                        key={a.hash}
-                        type="button"
-                        onClick={() => void bajar(a)}
-                        disabled={bajando === a.hash}
-                        className="mt-1.5 flex w-full items-center gap-2 pozo px-2.5 py-1.5 text-start text-[0.75rem] text-ink-2 hover:border-honey"
-                      >
-                        {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
-                        <span className="min-w-0 truncate">{nombreParaVer(a.name)}</span>
-                        {a.grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
-                        <span className="ms-auto shrink-0 tabular-nums text-ink-3">
-                          {bajando === a.hash && avance !== null ? `${Math.floor(avance * 100)} %` : tamano(a.size)}
-                        </span>
-                      </button>
+                      <div key={a.hash} className="mt-1.5 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void bajar(a, mio)}
+                          disabled={bajando === a.hash}
+                          className="flex min-w-0 flex-1 items-center gap-2 pozo px-2.5 py-1.5 text-start text-[0.75rem] text-ink-2 hover:border-honey"
+                        >
+                          {bajando === a.hash ? <Loader2 size={13} className="shrink-0 animate-spin" /> : <FileDown size={13} className="shrink-0" />}
+                          <span className="min-w-0 truncate">{nombreParaVer(a.name)}</span>
+                          {a.grande && <Lock size={10} className="shrink-0 text-olive" aria-label={t('grandes.etiqueta')} />}
+                          <span className="ms-auto shrink-0 tabular-nums text-ink-3">
+                            {bajando === a.hash && avance !== null ? `${Math.floor(avance * 100)} %` : tamano(a.size)}
+                          </span>
+                        </button>
+                        {!mio && <BotonVer nombre={nombreParaVer(a.name)} onClick={() => void bajar(a, mio, true)} disabled={bajando === a.hash} />}
+                      </div>
                     ))}
                   </div>
                   <span className="mt-0.5 px-1 text-[0.6875rem] text-ink-3">

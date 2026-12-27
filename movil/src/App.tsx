@@ -32,7 +32,9 @@ import { alTocarUnAviso } from '~/lib/avisos';
 import { alLlegarDeUnAviso } from '~/lib/vigia';
 import { rutaDeAviso } from '~/lib/campana';
 import { INICIO, SIN_PAGOS } from '~/lib/canal';
+import HojaDenuncia from '~/componentes/HojaDenuncia';
 import HojaRevision from '~/componentes/HojaRevision';
+import HojaVisor from '~/componentes/HojaVisor';
 import Tostadas from '~/componentes/Tostadas';
 
 /**
@@ -199,8 +201,11 @@ export default function App(): React.ReactElement {
       </div>
       {conPestanas && <Pestanas />}
       <Tostadas conPestanas={conPestanas} />
-      {/* El aviso de un archivo sospechoso, antes de guardarlo (src/lib/revisionDeArchivos.ts). */}
+      {/* «Ver sin abrir» (src/lib/visor.ts) y, encima, el aviso de un archivo sospechoso antes de
+          guardarlo (src/lib/revisionDeArchivos.ts): desde el primero se llega al segundo. */}
+      <HojaVisor />
       <HojaRevision />
+      <HojaDenuncia />
     </div>
   );
 }

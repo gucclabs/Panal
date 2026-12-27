@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BadgeCheck, FileDown, Loader2, Lock, RefreshCw, ShieldX } from 'lucide-react';
 import { keccak256, toBytes, type Address } from 'viem';
 import { esTextoCifrado } from '@panal/sdk';
+import AvisoDeCuenta from '@/components/AvisoDeCuenta';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import { miClave, faltaLaSemilla, abrirTexto, abrirBytes } from '@/lib/cifrado';
 import { useSignMessage } from 'wagmi';
@@ -38,6 +39,7 @@ import { cn } from '@/lib/utils';
 import { guardarEntrega, leerEntrega, textoDeEntrega } from '@/lib/expedientes';
 import SubcontratosDeLaEntrega from '@/components/dashboard/SubcontratosDeLaEntrega';
 import AvisoEjecutable from '@/components/AvisoEjecutable';
+import BotonVer from '@/components/BotonVer';
 import { guardarComoArchivo, guardarGrandeComoArchivo } from '@/lib/archivosTablon';
 import {
   FileVerificationError,
@@ -239,18 +241,20 @@ export default function ResultDialog({ task }: { task: RealTask }) {
     }
   };
 
+  const origenDe = (file: DeliveredFile) => ({ base: urlDeBuzon(task.worker), tarea: task.id, hash: file.hash });
+
   /**
-   * Baja un archivo, comprueba sus bytes y solo entonces lo guarda.
+   * Baja un archivo, comprueba sus bytes y solo entonces lo guarda (o lo enseña).
    *
    * Si el hash no cuadra NO se descarga: se avisa. Es el único momento en que
    * todo esto sirve de algo — significa que el archivo servido no es el que se
    * entregó, y el cliente tiene con qué abrir una disputa.
    */
-  const bajarArchivo = async (file: DeliveredFile) => {
+  const bajarArchivo = async (file: DeliveredFile, ver = false) => {
     if (!address) return;
     setDescargas((d) => ({ ...d, [file.name]: 'bajando' }));
     if (file.porTrozos) {
-      await bajarGrandeDeLaEntrega(file);
+      await bajarGrandeDeLaEntrega(file, ver);
       return;
     }
     try {
@@ -275,21 +279,11 @@ export default function ResultDialog({ task }: { task: RealTask }) {
       }
       // Los bytes ya están comprobados contra el hash de la entrega; si van
       // cifrados, se abren aquí, en el navegador.
-      const blob = cifrada
-        ? new Blob(
-            [
-              (await abrirBytes(
-                new Uint8Array(await bajado.arrayBuffer()),
-                address as Address,
-                (mensaje) => signMessageAsync({ message: mensaje }),
-              )) as BlobPart,
-            ],
-            { type: file.mime || 'application/octet-stream' },
-          )
-        : bajado;
-      // Se revisa antes de guardarlo; si quien lo baja dice que no, el botón
-      // vuelve a estar como antes.
-      const guardado = await guardarComoArchivo(file.name, new Uint8Array(await blob.arrayBuffer()), file.mime);
+      const recibido = new Uint8Array(await bajado.arrayBuffer());
+      const bytes = cifrada ? await abrirBytes(recibido, address as Address, (mensaje) => signMessageAsync({ message: mensaje })) : recibido;
+      // Se revisa antes de guardarlo; si quien lo baja dice que no, o solo quería
+      // verlo, el botón vuelve a estar como antes.
+      const guardado = await guardarComoArchivo(file.name, bytes, file.mime, { ver, origen: origenDe(file) });
       setDescargas((d) => {
         const resto = { ...d };
         if (guardado) resto[file.name] = 'ok';
@@ -308,7 +302,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
    * cuenta y, si al final no es el anunciado, no se guarda. Siempre van
    * cifrados y siempre en el buzón de Panal de quien trabaja.
    */
-  const bajarGrandeDeLaEntrega = async (file: DeliveredFile) => {
+  const bajarGrandeDeLaEntrega = async (file: DeliveredFile, ver: boolean) => {
     if (!address) return;
     try {
       const credencial = await conFirma();
@@ -327,7 +321,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
         secreta: clave,
         alProgresar: (parte) => setAvance((a) => ({ ...a, [file.name]: parte })),
       });
-      const guardado = await guardarGrandeComoArchivo(file.name, blob, file.mime);
+      const guardado = await guardarGrandeComoArchivo(file.name, blob, file.mime, { ver, origen: origenDe(file) });
       setDescargas((d) => {
         const resto = { ...d };
         if (guardado) resto[file.name] = 'ok';
@@ -410,6 +404,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
 
       {phase === 'done' && (
         <>
+          <AvisoDeCuenta cuenta={task.worker} soloMarca />
           {/* Los bloques (archivos, subcontrataciones) se quitan de la vista: son
               para la máquina, y lo que dicen se enseña aparte, más abajo. */}
           <TextoDelAgente
@@ -428,10 +423,10 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                 return (
                   <div
                     key={file.name}
-                    className="flex items-center gap-3 pozo px-3 py-2.5"
+                    className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 pozo px-3 py-2.5"
                   >
                     <FileDown size={16} className="shrink-0 text-honey" aria-hidden />
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-[60%] flex-1">
                       <p title={file.name} className="line-clamp-2 text-[0.875rem] font-medium leading-snug text-ink">
                         {file.name}
                       </p>
@@ -463,6 +458,7 @@ export default function ResultDialog({ task }: { task: RealTask }) {
                         </p>
                       )}
                     </div>
+                    <BotonVer nombre={file.name} onClick={() => void bajarArchivo(file, true)} disabled={estado === 'bajando'} />
                     <button
                       type="button"
                       onClick={() => void bajarArchivo(file)}

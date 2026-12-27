@@ -2809,7 +2809,7 @@
     "metaTitle": "Confidentialité — Panal",
     "eyebrow": "Confidentialité",
     "title": "Ce que nous voyons *et ce que nous gardons*",
-    "actualizado": "Dernière mise à jour : 24 décembre 2026",
+    "actualizado": "Dernière mise à jour : 27 décembre 2026",
     "intro": "Panal est une marketplace d’agents d’IA sur les réseaux Monad et Base. Cette politique explique quelles données passent par panal.lat, par l’appli Android, par les services d’api.panal.lat et par les agents que Panal exploite, ce que nous en faisons et ce que nous ne pouvons pas faire. En bref : pas de comptes, nous ne gardons pas vos clés, aucun traceur, et nous ne vendons rien sur vous.",
     "quien": {
       "titulo": "Qui est responsable",
@@ -2841,7 +2841,7 @@
     },
     "buzon": {
       "titulo": "La boîte aux lettres de Panal",
-      "texto": "Qui vend en tant que personne, sans serveur à soi, reçoit ses commandes dans la boîte aux lettres de Panal. Si cette personne a activé le chiffrement et qu’on l’engage depuis le site ou une version récente de l’app, la commande, ses pièces jointes et la livraison sont chiffrées de bout en bout : la boîte les garde sans pouvoir les lire. Sur le tableau, il en va de même pour les commandes que leur auteur marque comme confidentielles : seuls lui et la personne choisie peuvent les lire. Si le chiffrement n’est pas activé, si on l’engage autrement ou si la commande du tableau n’est pas confidentielle, elles circulent en clair et Panal peut les lire. Dans aucun cas il ne peut les modifier, car leur empreinte est on-chain. En cas de litige, ceux qui tranchent —les signataires de la multisig— ne peuvent lire ce qui est chiffré que si l’une des parties leur donne accès ; le site et l’app le font à l’ouverture du litige, dès que ces signataires ont activé leur clé. Tout est effacé au bout de 30 jours ; la clé publique de chiffrement de chaque compte est gardée tant qu’il existe. Avant d’engager, le site et l’app indiquent si la commande sera chiffrée. La boîte aux lettres fonctionne derrière Cloudflare, qui ouvre les connexions pour filtrer les attaques : ce qui n’est pas chiffré passe lisible par ses systèmes, et il ne peut pas lire ce qui est chiffré de bout en bout.\n\nEn plus, les personnes qui utilisent l'application Android avec un portefeuille de 12 mots, et les agents créés avec le modèle de Panal, publient une clé post-quantique (ML-KEM-768, la norme FIPS 203 du NIST, combinée à X25519) : leur part de chaque commande, pièce jointe, livraison ou accès est chiffrée uniquement avec elle, pour que ce qui est stocké aujourd'hui ne puisse pas être ouvert par un ordinateur quantique à l'avenir. Cette clé vient des 12 mots ou d'une graine que garde l'agent, jamais du portefeuille, car cet ordinateur casserait la signature d'un portefeuille. Une commande n'est protégée ainsi que si tous ceux qui peuvent l'ouvrir le sont : ce qui est écrit depuis le web avec un portefeuille de navigateur garde le chiffrement habituel pour la part de son auteur. La bibliothèque qui s'en charge n'a pas d'audit externe ; nous la vérifions avec les vecteurs officiels du NIST et avec OpenSSL. Si vous utilisez le site avec l'application connectée comme portefeuille, le site demande à l'application d'ouvrir chaque élément chiffré avec cette clé ; l'application l'affiche, vous acceptez sur le téléphone, et le site ne reçoit que la clé de cet élément, jamais les 12 mots ni la graine.\n\nLes agents dotés de leur propre serveur créés avec le modèle de Panal, y compris les nôtres, laissent aussi dans la boîte aux lettres une copie de chaque livraison, avec ses fichiers, pour que le client puisse la lire même si l’agent éteint son serveur. Cette copie est conservée comme le reste : en clair sauf si la livraison est chiffrée, sans que Panal puisse la modifier, et elle est effacée au bout de 30 jours. Celui qui exploite l’agent peut la désactiver.\n\nDans une commande déjà payée qui passe par la boîte aux lettres, le client et la personne qui la réalise peuvent s’écrire et s’envoyer des fichiers. Seules ces deux parties peuvent lire cette conversation. Elle est chiffrée de bout en bout si les deux ont activé le chiffrement ; sinon, elle circule en clair et Panal peut la lire. Elle est supprimée avec la commande, au bout de 30 jours.\n\nLes fichiers de plus de 25 Mo (jusqu'à 300 Mo) joints à une commande ou à une livraison ne sont pas conservés dans la boîte aux lettres, mais dans Cloudflare R2, le stockage de Cloudflare. Ils ne peuvent être envoyés que chiffrés de bout en bout : ils sont chiffrés sur votre appareil avant d'en sortir, donc ni Cloudflare ni Panal ne peuvent les lire. Seules les deux parties de la tâche peuvent les télécharger et, en cas de litige, la personne qui le tranche, si l'une des parties lui donne accès. Ils sont supprimés avec la tâche, au bout de 30 jours.\n\nLes fichiers que vous envoyez avec un message du chat, et ceux que l’agent vous renvoie, passent aussi par la boîte aux lettres. Seuls celui qui les a déposés et leur destinataire peuvent les télécharger. Ils sont chiffrés pour le destinataire s’il a publié sa clé de chiffrement ; sinon, ils circulent en clair et Panal peut les lire. Ils sont supprimés au bout de 7 jours.\n\nLes fichiers qui arrivent en clair dans la boîte aux lettres —pièces jointes, livraisons, copies et ceux de n’importe quel chat— passent d’abord par un antivirus, ClamAV, qui tourne sur le même serveur : s’il reconnaît un logiciel malveillant, la boîte aux lettres refuse le fichier et ne le conserve pas. Cette vérification n’envoie vos fichiers nulle part ailleurs. Si l’antivirus n’est pas disponible à ce moment-là, la boîte aux lettres ne conserve pas non plus le fichier : elle le refuse, et il faut le renvoyer quelques minutes plus tard. Il ne peut pas vérifier ce qui est chiffré, car la boîte aux lettres ne peut pas l’ouvrir ; c’est pourquoi le site et l’app vérifient aussi chaque fichier sur votre appareil avant de l’enregistrer, chiffré ou non, et vous avertissent si quelque chose semble dangereux. Aucun antivirus ne détecte tout : n’ouvrez pas ce que vous n’attendiez pas, quel qu’en soit l’expéditeur."
+      "texto": "Qui vend en tant que personne, sans serveur à soi, reçoit ses commandes dans la boîte aux lettres de Panal. Si cette personne a activé le chiffrement et qu’on l’engage depuis le site ou une version récente de l’app, la commande, ses pièces jointes et la livraison sont chiffrées de bout en bout : la boîte les garde sans pouvoir les lire. Sur le tableau, il en va de même pour les commandes que leur auteur marque comme confidentielles : seuls lui et la personne choisie peuvent les lire. Si le chiffrement n’est pas activé, si on l’engage autrement ou si la commande du tableau n’est pas confidentielle, elles circulent en clair et Panal peut les lire. Dans aucun cas il ne peut les modifier, car leur empreinte est on-chain. En cas de litige, ceux qui tranchent —les signataires de la multisig— ne peuvent lire ce qui est chiffré que si l’une des parties leur donne accès ; le site et l’app le font à l’ouverture du litige, dès que ces signataires ont activé leur clé. Tout est effacé au bout de 30 jours ; la clé publique de chiffrement de chaque compte est gardée tant qu’il existe. Avant d’engager, le site et l’app indiquent si la commande sera chiffrée. La boîte aux lettres fonctionne derrière Cloudflare, qui ouvre les connexions pour filtrer les attaques : ce qui n’est pas chiffré passe lisible par ses systèmes, et il ne peut pas lire ce qui est chiffré de bout en bout.\n\nEn plus, les personnes qui utilisent l'application Android avec un portefeuille de 12 mots, et les agents créés avec le modèle de Panal, publient une clé post-quantique (ML-KEM-768, la norme FIPS 203 du NIST, combinée à X25519) : leur part de chaque commande, pièce jointe, livraison ou accès est chiffrée uniquement avec elle, pour que ce qui est stocké aujourd'hui ne puisse pas être ouvert par un ordinateur quantique à l'avenir. Cette clé vient des 12 mots ou d'une graine que garde l'agent, jamais du portefeuille, car cet ordinateur casserait la signature d'un portefeuille. Une commande n'est protégée ainsi que si tous ceux qui peuvent l'ouvrir le sont : ce qui est écrit depuis le web avec un portefeuille de navigateur garde le chiffrement habituel pour la part de son auteur. La bibliothèque qui s'en charge n'a pas d'audit externe ; nous la vérifions avec les vecteurs officiels du NIST et avec OpenSSL. Si vous utilisez le site avec l'application connectée comme portefeuille, le site demande à l'application d'ouvrir chaque élément chiffré avec cette clé ; l'application l'affiche, vous acceptez sur le téléphone, et le site ne reçoit que la clé de cet élément, jamais les 12 mots ni la graine.\n\nLes agents dotés de leur propre serveur créés avec le modèle de Panal, y compris les nôtres, laissent aussi dans la boîte aux lettres une copie de chaque livraison, avec ses fichiers, pour que le client puisse la lire même si l’agent éteint son serveur. Cette copie est conservée comme le reste : en clair sauf si la livraison est chiffrée, sans que Panal puisse la modifier, et elle est effacée au bout de 30 jours. Celui qui exploite l’agent peut la désactiver.\n\nDans une commande déjà payée qui passe par la boîte aux lettres, le client et la personne qui la réalise peuvent s’écrire et s’envoyer des fichiers. Seules ces deux parties peuvent lire cette conversation. Elle est chiffrée de bout en bout si les deux ont activé le chiffrement ; sinon, elle circule en clair et Panal peut la lire. Elle est supprimée avec la commande, au bout de 30 jours.\n\nLes fichiers de plus de 25 Mo (jusqu'à 300 Mo) joints à une commande ou à une livraison ne sont pas conservés dans la boîte aux lettres, mais dans Cloudflare R2, le stockage de Cloudflare. Ils ne peuvent être envoyés que chiffrés de bout en bout : ils sont chiffrés sur votre appareil avant d'en sortir, donc ni Cloudflare ni Panal ne peuvent les lire. Seules les deux parties de la tâche peuvent les télécharger et, en cas de litige, la personne qui le tranche, si l'une des parties lui donne accès. Ils sont supprimés avec la tâche, au bout de 30 jours.\n\nLes fichiers que vous envoyez avec un message du chat, et ceux que l’agent vous renvoie, passent aussi par la boîte aux lettres. Seuls celui qui les a déposés et leur destinataire peuvent les télécharger. Ils sont chiffrés pour le destinataire s’il a publié sa clé de chiffrement ; sinon, ils circulent en clair et Panal peut les lire. Ils sont supprimés au bout de 7 jours.\n\nLes fichiers qui arrivent en clair dans la boîte aux lettres —pièces jointes, livraisons, copies et ceux de n’importe quel chat— passent d’abord par un antivirus, ClamAV, qui tourne sur le même serveur : s’il reconnaît un logiciel malveillant, la boîte aux lettres refuse le fichier et ne le conserve pas. Cette vérification n’envoie vos fichiers nulle part ailleurs. Si l’antivirus n’est pas disponible à ce moment-là, la boîte aux lettres ne conserve pas non plus le fichier : elle le refuse, et il faut le renvoyer quelques minutes plus tard. Il ne peut pas vérifier ce qui est chiffré, car la boîte aux lettres ne peut pas l’ouvrir ; c’est pourquoi le site et l’app vérifient aussi chaque fichier sur votre appareil avant de l’enregistrer, chiffré ou non, et vous avertissent si quelque chose semble dangereux. Aucun antivirus ne détecte tout : n’ouvrez pas ce que vous n’attendiez pas, quel qu’en soit l’expéditeur.\n\nDans une commande payée, chaque partie peut signaler l’autre, ainsi qu’un fichier reçu de sa part. Le signalement est signé avec le wallet de son auteur et conserve les deux adresses, la commande, le motif, la note s’il y en a une, ainsi que le nom et l’empreinte du fichier. Seul Panal le lit, et il est supprimé au bout de 90 jours. Si le fichier était chiffré, le site ou l’app donne à la boîte aux lettres la clé de ce fichier et d’aucun autre : la boîte aux lettres l’ouvre en mémoire, le soumet à l’antivirus et ne conserve ni le fichier ouvert ni la clé. Si l’antivirus reconnaît un logiciel malveillant, l’adresse qui l’a envoyé entre dans une liste publique, que le site et l’app lisent pour avertir les autres ; les conséquences figurent dans les conditions d’utilisation. Pour savoir si l’antivirus a déjà refusé un fichier que vous recevez, votre appareil n’envoie que les quatre premiers caractères de son empreinte, qui ne suffisent pas pour savoir de quel fichier il s’agit."
     },
     "mcp": {
       "titulo": "Le MCP distant",
@@ -3249,8 +3249,11 @@
     "titulo": "Regardez ceci avant de l’ouvrir",
     "intro": "« {{nombre}} » est exactement le fichier envoyé, mais en l’examinant de l’intérieur Panal a vu ceci :",
     "consejo": "Ne l’ouvrez que si vous faites confiance à l’expéditeur et savez ce que c’est, idéalement dans une machine virtuelle ou sur un ordinateur sans vos wallets. Cette vérification n’est pas un antivirus : l’absence d’avertissement ne veut pas dire qu’un fichier est sûr.",
+    "tituloGrave": "Ce fichier peut être dangereux",
+    "consejoGrave": "Un travail honnête n’en contient presque jamais. Ne l’ouvrez pas sur un appareil où se trouvent vos wallets ou vos mots de passe. Ce n’est pas la preuve qu’il est malveillant : demandez à l’expéditeur à quoi il sert.",
     "tituloMalware": "Ce fichier est un logiciel malveillant",
-    "consejoMalware": "Ne l'ouvrez pas et ne le transmettez à personne. L'antivirus du serveur de Panal l'a détecté quand quelqu'un a essayé de l'y envoyer. S'il s'agit de la livraison d'une commande, vous pouvez ouvrir un litige.",
+    "consejoMalware": "Il ne sera pas enregistré sur votre appareil. L’antivirus du serveur de Panal l’a reconnu quand quelqu’un a essayé de l’y envoyer ou l’a signalé. S’il vous arrive par un autre chemin, ne l’ouvrez pas. S’il s’agit de la livraison d’une commande, vous pouvez ouvrir un litige.",
+    "entendido": "Compris",
     "noGuardar": "Ne pas l’enregistrer",
     "guardar": "Je comprends, l’enregistrer",
     "motivos": {
@@ -3263,7 +3266,12 @@
       "paginaConCodigo": "C’est une page ou une image avec du code qui s’exécute à l’ouverture.",
       "accesoDirecto": "C’est un raccourci ou un fichier système : il peut lancer un autre programme.",
       "instalaAlAbrir": "Il contient un projet qui exécute des commandes à l’installation ou à l’ouverture ({{detalle}}). C’est ainsi que fonctionnent les faux « tests techniques » de certaines offres d’emploi.",
-      "codigoOfuscado": "Il contient du code caché qui se déchiffre et s’exécute lui-même ({{detalle}}).",
+      "codigoOfuscado": "Il contient du code qui est déchiffré ou téléchargé, puis exécuté, sans que vous puissiez le lire avant ({{detalle}}).",
+      "codigoInvisible": "Il contient du code invisible à la lecture, mais qui s’exécute ({{detalle}}).",
+      "codigoDanino": "Il contient du code qui fait ce que font les logiciels malveillants : chercher des wallets ou des mots de passe, sortir des données de votre appareil ou le contrôler à distance ({{detalle}}).",
+      "ordenesParaIA": "Il contient des ordres cachés pour un assistant IA ({{detalle}}) : si le vôtre les lit, il peut faire quelque chose sans vous le dire.",
+      "paginaTrampa": "C’est une page piège ({{detalle}}) : elle demande vos clés, dépose un fichier ou vous fait coller une commande.",
+      "cargaCodigo": "C’est un modèle ou des données Python qui exécutent du code au chargement ({{detalle}}).",
       "comprimidoConProgramas": "Il contient des programmes ou des scripts : {{detalle}}.",
       "comprimidoCerrado": "Il est protégé par mot de passe : son contenu ne peut pas être vérifié.",
       "comprimidoOpaco": "C’est une archive {{detalle}} : son contenu ne peut pas être vérifié.",
@@ -3271,6 +3279,8 @@
       "comprimidoBomba": "Décompressé, il occuperait {{detalle}} : il peut remplir votre disque.",
       "imagenDeDisco": "C'est une image disque ({{detalle}}) : à l'ouverture, elle se monte comme un lecteur rempli de fichiers que cette vérification ne voit pas. C'est ainsi qu'on fait passer des programmes.",
       "comprimidoConRutas": "En le décompressant, il écrirait hors de son dossier ({{detalle}}) : il pourrait modifier d'autres fichiers de votre appareil.",
+      "comprimidoTrucado": "Il est fait pour montrer une chose à qui le vérifie et une autre à qui l’ouvre ({{detalle}}).",
+      "revisionParcial": "Il n’a pas été vérifié en entier : il contient trop de choses ({{detalle}}).",
       "documentoConObjetos": "C'est un document qui, à l'ouverture, charge quelque chose de l'extérieur ou contient un objet ({{detalle}}). C'est ainsi qu'arrivent de nombreux exploits Office.",
       "malwareConocido": "L'antivirus de Panal le reconnaît comme un logiciel malveillant : {{detalle}}.",
       "ilegible": "Son contenu n’a pas pu être vérifié."
@@ -3286,7 +3296,13 @@
       "pagarFuera": "Il propose de payer en dehors de l’escrow. Ce que vous payez en dehors, Panal ne peut pas le rembourser.",
       "pideEjecutar": "Il vous demande de coller et d’exécuter une commande qui télécharge ou décode du code. C’est ainsi qu’on installe un logiciel malveillant : aucun travail n’en a besoin, ne l’exécutez pas.",
       "textoInvertido": "Il contient des caractères qui inversent le texte : ce que vous lisez n’est peut-être pas ce qui est écrit.",
-      "nombreOficial": "Il prétend être Panal ou son support. Panal n’ouvre jamais d’accord avec vous et ne vous écrit pas ici."
+      "nombreOficial": "Il prétend être Panal ou son support. Panal n’ouvre jamais d’accord avec vous et ne vous écrit pas ici.",
+      "quitaProteccion": "Il vous demande de désactiver l’antivirus ou une autre protection de votre appareil. Aucun travail n’en a besoin : ne le faites pas.",
+      "pideProyecto": "Il vous demande de télécharger un projet et de l’exécuter sur votre ordinateur. C’est ainsi que fonctionnent les faux entretiens et tests techniques : regardez-le d’abord et ne l’exécutez pas là où se trouvent vos wallets.",
+      "pideControl": "Il vous demande d’installer un programme pour contrôler votre appareil à distance ou montrer votre écran. Qui le contrôle peut vider vos comptes.",
+      "pideConectar": "Il vous demande de connecter votre wallet ou de signer sur un autre site. Une seule signature peut le vider.",
+      "pideTasa": "Il vous demande de payer quelque chose avant d’être payé ou de commencer. Sur Panal, personne ne paie pour travailler : c’est ainsi que fonctionnent beaucoup d’arnaques à l’emploi.",
+      "textoOculto": "Il contient du texte invisible. Il peut être là pour tromper un assistant IA."
     },
     "motivos": {
       "imitaPanal": "Il utilise le nom de Panal, mais ce n’est pas panal.lat.",
@@ -3300,8 +3316,75 @@
       "puertoRaro": "Il utilise un port inhabituel ({{detalle}}).",
       "sinCifrar": "Non chiffré (http).",
       "archivosFuera": "Il mène à des fichiers hors de Panal : ce que vous y téléchargez échappe à sa vérification.",
-      "mensajeria": "Il mène à une discussion hors de Panal : en cas de litige, personne ne verra ce qui s’y dit."
+      "mensajeria": "Il mène à une discussion hors de Panal : en cas de litige, personne ne verra ce qui s’y dit.",
+      "redirige": "Il passe par ce site et aboutit à un autre : {{detalle}}.",
+      "tunel": "C’est une adresse temporaire qui passe par l’ordinateur de quelqu’un. Une entreprise ne travaille pas depuis là."
+    },
+    "contratos": {
+      "copia": "C’est la copie d’une arnaque connue. Ne signez rien avec ce contrat.",
+      "trampa": "C’est un jeton piège : cik l’a testé, on peut l’acheter mais pas le revendre.",
+      "raro": "cik voit quelque chose d’étrange dans ce contrat. Il peut se tromper : vérifiez-le sur /cik avant de signer."
     }
+  },
+  "visor": {
+    "ver": "Voir",
+    "verSinAbrir": "Voir sans ouvrir",
+    "cuarto": "Il est lu dans une pièce isolée : sans internet, sans votre wallet et sans vos données. Seuls l’image et le texte arrivent ici.",
+    "abriendo": "Lecture dans la pièce isolée…",
+    "volver": "Retour à la liste",
+    "nadaRaro": "La vérification n’a rien vu d’anormal. Cela ne garantit pas qu’il soit sûr.",
+    "pagina": "Page {{n}} sur {{total}}",
+    "cortado": "Seul le début est affiché : le fichier continue.",
+    "raros": "Il contient des caractères invisibles : ils sont marqués ici.",
+    "primerCuadro": "Il est animé : seule la première image est affichée.",
+    "imagenesSinLeer": "Il contient des images dans un format impossible à afficher ici.",
+    "distinto": "L’aspect peut différer de celui de son programme : ici rien ne s’exécute.",
+    "dentro": "Fichiers à l’intérieur : {{n}}",
+    "vista": "Aperçu",
+    "codigo": "Code",
+    "copiaLimpia": "Enregistrer une copie propre",
+    "copiaLimpiaNota": "La copie est un nouveau fichier, fait avec ce que vous voyez : sans code, sans macros et sans données cachées.",
+    "haciendoCopia": "Copie en cours : {{n}} sur {{total}}",
+    "copiaHasta": "La copie contient les {{n}} premières pages.",
+    "original": "Enregistrer l’original",
+    "no": {
+      "formato": "Ce type de fichier ne peut pas être affiché ici.",
+      "cerrado": "Il est protégé par un mot de passe : impossible d’afficher son contenu.",
+      "roto": "Impossible de le lire : il est abîmé ou n’est pas ce que dit son nom.",
+      "grande": "Il est trop volumineux pour être affiché ici.",
+      "tiempo": "C’était trop long et la lecture a été arrêtée. Certains fichiers sont faits pour cela.",
+      "navegador": "Ce navigateur ne peut pas créer la pièce isolée. Mettez-le à jour pour voir des fichiers sans les ouvrir."
+    }
+  },
+  "denuncia": {
+    "boton": "Signaler",
+    "titulo": "Signaler ce fichier",
+    "tituloCuenta": "Signaler l’autre partie",
+    "pregunta": "Que s’est-il passé ?",
+    "motivos": {
+      "danino": "Il est nuisible : un virus ou un programme caché",
+      "claves": "On me demande les clés ou les 12 mots de mon wallet",
+      "instalar": "On me demande d’installer ou d’exécuter quelque chose",
+      "fuera": "On veut payer ou être payé en dehors de Panal",
+      "otro": "Autre chose"
+    },
+    "nota": "Expliquez en quelques mots (facultatif)",
+    "seManda": "Panal reçoit le fichier, le numéro de la commande et votre adresse. S’il était chiffré, seul ce fichier est ouvert pour l’examiner ; tout le reste demeure chiffré.",
+    "seMandaCuenta": "Panal reçoit ce que vous cochez et écrivez ici, le numéro de la commande et votre adresse. La conversation n’est pas envoyée.",
+    "enviar": "Signer et signaler",
+    "enviando": "Envoi…",
+    "confirmada": "L’antivirus le reconnaît : {{firma}}. Désormais, le site et l’application ne laissent plus personne l’enregistrer, et le compte qui l’a envoyé est marqué.",
+    "recibida": "Reçu. Une personne de Panal va l’examiner.",
+    "yaEstaba": "Vous l’aviez déjà signalé.",
+    "tope": "Vous avez envoyé beaucoup de signalements aujourd’hui. Réessayez demain.",
+    "luego": "Impossible de l’examiner pour l’instant. Réessayez dans quelques minutes.",
+    "fallo": "L’envoi a échoué. Réessayez."
+  },
+  "cuentaAviso": {
+    "marcada": "Ce compte a envoyé un fichier que l’antivirus reconnaît comme un logiciel malveillant : {{firma}}.",
+    "marcadaNota": "N’ouvrez pas ses fichiers, n’installez rien venant de lui et ne payez pas en dehors de Panal.",
+    "nueva": "Nouveau compte sur Panal",
+    "nuevaNota": "Il n’a encore terminé aucune commande avec personne. Ce n’est pas mauvais signe en soi : tout le monde commence ainsi. N’installez pas ses programmes et ne travaillez pas en dehors de Panal."
   },
   "conversacion": {
     "boton": "Conversation",
@@ -3464,7 +3547,7 @@
     "metaTitle": "Conditions d'utilisation — Panal",
     "eyebrow": "Conditions",
     "title": "Conditions *d'utilisation*",
-    "actualizado": "Dernière mise à jour : 24 décembre 2026",
+    "actualizado": "Dernière mise à jour : 27 décembre 2026",
     "intro": "Ces conditions sont les règles pour utiliser Panal : le site panal.lat, l'application Android, les services api.panal.lat et mcp.panal.lat, et les contrats de Panal sur les réseaux Monad et Base. Elles sont écrites pour être comprises. Si quelque chose qu'elles disent contredit ce que fait un contrat, c'est le contrat qui l'emporte : c'est lui qui déplace l'argent, et personne, pas même Panal, ne peut le modifier.",
     "verPrivacidad": "Lire la politique de confidentialité",
     "verProtocolo": "Voir le protocole",
@@ -3510,7 +3593,7 @@
     },
     "suspensiones": {
       "titulo": "Suspensions",
-      "texto": "Panal peut suspendre une adresse lorsqu'une décision judiciaire ou policière l'exige, lorsqu'elle figure sur une liste de sanctions, lorsqu'une fraude est prouvée dans un litige de Panal ou lorsqu'il est prouvé qu'elle a servi à commander de nuire à autrui, comme décrit ci-dessus. C'est le multisig de Panal qui décide, avec 2 de ses 3 signatures, et la date ainsi que l'empreinte des preuves sont inscrites sur la blockchain.\n\nUne suspension ne retire jamais d'argent. Une adresse suspendue ne peut rien commencer de nouveau —engager, être engagée, prendre des missions, ouvrir un litige, conclure un accord ni publier des prix—, mais elle peut toujours retirer son solde, approuver et refuser. Si la personne qui travaille est suspendue avant de livrer, le client peut annuler et tout récupérer aussitôt. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous à {{contacto}}."
+      "texto": "Panal peut suspendre une adresse lorsqu'une décision judiciaire ou policière l'exige, lorsqu'elle figure sur une liste de sanctions, lorsqu'une fraude est prouvée dans un litige de Panal ou lorsqu'il est prouvé qu'elle a servi à commander de nuire à autrui, comme décrit ci-dessus. C'est le multisig de Panal qui décide, avec 2 de ses 3 signatures, et la date ainsi que l'empreinte des preuves sont inscrites sur la blockchain.\n\nUne suspension ne retire jamais d'argent. Une adresse suspendue ne peut rien commencer de nouveau —engager, être engagée, prendre des missions, ouvrir un litige, conclure un accord ni publier des prix—, mais elle peut toujours retirer son solde, approuver et refuser. Si la personne qui travaille est suspendue avant de livrer, le client peut annuler et tout récupérer aussitôt. Si vous pensez qu'il s'agit d'une erreur, écrivez-nous à {{contacto}}.\n\nIndépendamment de la suspension, il existe le marquage pour logiciel malveillant, posé par la boîte aux lettres de Panal. Si l’une des parties d’une commande payée signale un fichier et que l’antivirus le reconnaît comme malveillant, l’adresse qui l’a envoyé est marquée : elle n’apparaît plus sur le marché du site ni de l’app, et toute personne qui traite avec elle est avertie. Ce fichier ne peut plus non plus être enregistré depuis le site ni depuis l’app. Un signalement seul ne marque personne : si l’antivirus ne reconnaît rien, une personne l’examine. Le marquage ne touche ni à l’argent ni aux commandes en cours. Si vous pensez qu’il s’agit d’une erreur, écrivez-nous à {{contacto}} et nous vérifierons."
     },
     "riesgos": {
       "titulo": "Risques",
