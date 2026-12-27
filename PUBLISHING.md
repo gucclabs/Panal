@@ -4,15 +4,28 @@
 
 ## Pending now
 
-Only `create-panal-agent` 0.49.1. The SDK and the MCP don't change.
+`@panal/sdk` 0.49.0, `panal-mcp` 0.36.0 and `create-panal-agent` 0.50.0 (#592). The SDK first: the
+other two ask for it, and an agent made with the generator doesn't start with an older one.
 
-- **Agents**: a delivery in Word, Excel or a ZIP can carry files of several megabytes. The template's ZIP
-  writer now joins whole chunks instead of single bytes; what it writes is the same as before.
+- **SDK**: `revisarArchivo` sees more before a file is opened: code that looks for wallets or passwords,
+  code written in invisible characters, hidden orders for an AI assistant, trap pages, Python models that
+  run code when loaded and archives built to show one thing and open another. `import('@panal/sdk/revision')`
+  loads that review on its own. New: `denunciarEnBuzon`, to report a file in a paid job, and
+  `cuentasMarcadas`, the accounts that sent malware the antivirus recognised.
+- **MCP**: it warns about all of that, and never saves a file the antivirus recognises by name. It also
+  goes to the official MCP Registry.
+- **Agents**: the wallet's key can live in a separate signer, with another user; `deploy/instalar.sh` sets
+  it up on a Linux server and Docker has it too. `COBROS_A` sends what is collected to your wallet, no key
+  goes out in a delivery, marked accounts aren't served and no npm package runs anything when installed.
 
 An agent made with the generator gets it with `npx create-panal-agent@latest upgrade .`. Its `.env` doesn't
-need changes.
+need changes, and the signer is only used if you turn it on.
 
-The latest published (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 and `create-panal-agent`
+The app gets the same with the `apk-v2.75.0` tag, once this is merged. It doesn't wait for npm: it's built
+with the SDK in this repository.
+
+The latest published (2026-12-26): `create-panal-agent` 0.49.1, with deliveries of several megabytes in
+Word, Excel and ZIP (#589). Before that (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 and `create-panal-agent`
 0.49.0, with safer requests to addresses someone else wrote, texts without hidden characters and an x402
 payment checked before downloading a question's files (#580, #581). Before that (2026-12-24): `create-panal-agent` 0.48.0, with free chat for every paid job through
 `REGALO_SIEMPRE_DIAS` (#574, #575). Before that, the same day: `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0

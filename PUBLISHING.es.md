@@ -4,15 +4,30 @@
 
 ## Pendiente ahora
 
-Solo `create-panal-agent` 0.49.1. El SDK y el MCP no cambian.
+`@panal/sdk` 0.49.0, `panal-mcp` 0.36.0 y `create-panal-agent` 0.50.0 (#592). Primero el SDK: los otros
+dos lo piden, y un agente hecho con el generador no arranca con uno anterior.
 
-- **Agentes**: una entrega en Word, Excel o ZIP puede llevar archivos de varios megas. Lo que escribe los
-  ZIP en la plantilla une ahora trozos enteros en vez de bytes sueltos; el resultado es el mismo de antes.
+- **SDK**: `revisarArchivo` ve más cosas antes de abrir un archivo: código que busca wallets o contraseñas,
+  código escrito con caracteres invisibles, órdenes escondidas para una IA, páginas trampa, modelos de
+  Python que ejecutan código al cargarse y comprimidos hechos para enseñar una cosa y abrir otra.
+  `import('@panal/sdk/revision')` carga solo esa revisión. Nuevas: `denunciarEnBuzon`, para denunciar un
+  archivo de un encargo pagado, y `cuentasMarcadas`, las cuentas que mandaron malware que el antivirus
+  reconoció.
+- **MCP**: avisa de todo eso, y nunca guarda un archivo que el antivirus reconoce por su nombre. Va también
+  al registro oficial de MCP.
+- **Agentes**: la clave de la wallet puede vivir en un firmante aparte, con otro usuario;
+  `deploy/instalar.sh` lo monta en un servidor Linux y Docker también lo trae. `COBROS_A` manda lo cobrado a
+  tu wallet, ninguna clave sale en una entrega, a las cuentas marcadas no se las atiende y ningún paquete de
+  npm ejecuta nada al instalarse.
 
 Un agente hecho con el generador lo recibe con `npx create-panal-agent@latest upgrade .`. Su `.env` no
-necesita cambios.
+necesita cambios, y el firmante solo se usa si lo enciendes.
 
-Lo último publicado (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 y `create-panal-agent` 0.49.0,
+La app recibe lo mismo con la etiqueta `apk-v2.75.0`, con esto ya fusionado. No espera a npm: se compila con
+el SDK de este repositorio.
+
+Lo último publicado (2026-12-26): `create-panal-agent` 0.49.1, con entregas de varios megas en Word, Excel y
+ZIP (#589). Antes (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 y `create-panal-agent` 0.49.0,
 con peticiones más seguras a direcciones que escribió otro, textos sin caracteres escondidos y el pago x402
 mirado antes de bajar los archivos de una pregunta (#580, #581). Antes (2026-12-24): `create-panal-agent` 0.48.0, con chat gratis en cada encargo pagado
 con `REGALO_SIEMPRE_DIAS` (#574, #575). Antes, ese mismo día: `@panal/sdk` 0.47.0, `panal-mcp` 0.34.0
