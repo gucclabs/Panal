@@ -304,6 +304,13 @@ jobs:
       - name: El correo a soporte
         run: pnpm exec tsx scripts/test-soporte.ts
 
+      # Con el teclado del móvil fuera, qué hueco queda; y que un aviso o un
+      # botón de un encargo abra ese encargo, y lo que dice.
+      - name: El teclado del móvil y los enlaces a un encargo
+        run: |
+          pnpm exec tsx scripts/test-teclado.ts
+          pnpm exec tsx --tsconfig tsconfig.app.json scripts/test-rutas-del-panel.ts
+
       # Las dos versiones del escrow: cada acción a su contrato y con el número
       # de la cadena, los botones con las reglas del v2.5, y ninguna moneda con
       # precios que no cuadren con los niveles.

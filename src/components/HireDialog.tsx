@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, Loader2, Lock, LockOpen, Paperclip, Timer, TriangleAlert, X } from 'lucide-react';
 import { useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
@@ -108,6 +108,7 @@ import {
 import { panalEscrowAbi, panalEscrowV2Abi, panalRegistryAbi, panalRegistryV2Abi, panalTokenAbi } from '@/contracts/abis';
 import { respondeElAgente } from '@/lib/reachability';
 import type { BorradorDeContratacion } from '@/lib/borrador';
+import { rutaDelEncargo } from '@/lib/rutasDelPanel';
 import { Dinero } from '@/components/piezas/Pinta';
 import RebajaDePrecio from '@/components/market/Rebaja';
 import { useRebajas } from '@/hooks/useAnuncios';
@@ -244,6 +245,7 @@ function HireWizard({
    * reintento: el mensaje no cambia, y pedirla otra vez solo sería otra
    * confirmación en la wallet para quien ya pagó.
    */
+  const navigate = useNavigate();
   const firmaDelEncargo = useRef<{ taskId: bigint; firma: string } | null>(null);
   const inputArchivos = useRef<HTMLInputElement>(null);
   /**
@@ -2013,7 +2015,14 @@ function HireWizard({
                       <div className="flex w-full flex-col gap-2 sm:flex-row">
                         <Link
                           to="/dashboard"
-                          onClick={() => onOpenChange(false)}
+                          onClick={(e) => {
+                            onOpenChange(false);
+                            // «Ver la tarea», y no el panel entero, si ya se sabe su número.
+                            const id = firmaDelEncargo.current?.taskId;
+                            if (id === undefined) return;
+                            e.preventDefault();
+                            navigate(rutaDelEncargo(id));
+                          }}
                           className="btn btn-linea flex-1"
                         >
                           {t('hire.step3.viewDashboard')}

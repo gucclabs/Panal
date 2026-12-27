@@ -18,6 +18,7 @@ import type { Destinatario } from '@panal/sdk';
 import AvisoDeCuenta from '@/components/AvisoDeCuenta';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useAlFinal } from '@/hooks/useAlFinal';
 import { useAltoDelTexto } from '@/hooks/useAltoDelTexto';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
@@ -74,7 +75,7 @@ export default function ConversacionDelEncargo({
         <DialogTitle pieza="chat">
           {t('conversacion.titulo', { id: task ? etiquetaTarea(task.id) : '' })}
         </DialogTitle>
-        <DialogDescription className="text-[0.8125rem] text-ink-2">{t('conversacion.desc')}</DialogDescription>
+        <DialogDescription className="sin-teclado text-[0.8125rem] text-ink-2">{t('conversacion.desc')}</DialogDescription>
         <AvisoDeCuenta cuenta={otra} />
         {task && base && <Panel key={task.id.toString()} task={task} base={base} />}
       </DialogContent>
@@ -102,7 +103,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
   const [bajando, setBajando] = useState<string | null>(null);
   /** Cuánto va lo que se sube o se baja de un archivo grande. */
   const [avance, setAvance] = useState<number | null>(null);
-  const fin = useRef<HTMLDivElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
   const elegir = useRef<HTMLInputElement>(null);
 
   const yo = (address ?? '').toLowerCase();
@@ -148,9 +149,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
     return () => clearInterval(id);
   }, [estado, cred, cargar]);
 
-  useEffect(() => {
-    fin.current?.scrollIntoView({ block: 'end' });
-  }, [mensajes.length]);
+  useAlFinal(lista, estado === 'listo' || estado === 'caducada' ? mensajes.length : -1);
 
   const anadir = (lista: FileList | null) => {
     if (!lista) return;
@@ -275,7 +274,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+      <div className="sin-teclado flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         {para !== undefined && (
           <p className={cn('flex items-center gap-1.5 text-[0.75rem]', para ? 'text-olive' : 'text-terra')}>
             {para ? <Lock size={12} aria-hidden /> : <LockOpen size={12} aria-hidden />}
@@ -285,7 +284,7 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
         <BotonDenunciar que={{ base, tarea: task.id }} />
       </div>
 
-      <div className="min-h-[12rem] flex-1 overflow-y-auto pozo p-3">
+      <div ref={lista} className="cede-al-teclado min-h-[12rem] flex-1 overflow-y-auto overscroll-contain pozo p-3">
         {mensajes.length === 0 ? (
           <p className="py-8 text-center text-[0.8125rem] text-ink-3">{t('conversacion.vacia')}</p>
         ) : (
@@ -335,7 +334,6 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
             })}
           </ul>
         )}
-        <div ref={fin} />
       </div>
 
       {aviso && <p className="text-[0.8125rem] text-terra">{aviso}</p>}
@@ -394,6 +392,8 @@ function Panel({ task, base }: { task: EncargoConConversacion; base: string }) {
             </button>
             <button
               type="button"
+              // Sin quitarle el foco a lo que se escribe: el teclado se queda para el siguiente.
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => void enviar()}
               disabled={enviando || (!borrador.trim() && adjuntos.length === 0)}
               aria-label={t('conversacion.enviar')}

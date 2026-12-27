@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useWalletClient } from 'wagmi';
 import { getAddress, keccak256 } from 'viem';
 import type { Address } from 'viem';
+import { useAlFinal } from '@/hooks/useAlFinal';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { anadirMensaje, leerHilo, nuevoId } from '@/lib/historial';
@@ -46,9 +47,11 @@ import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import BotonVer from '~/componentes/BotonVer';
 import HojaFirmar from '~/componentes/HojaFirmar';
 import HojaEncargar from '~/componentes/HojaEncargar';
+import EntregaPorRevisar from '~/componentes/EntregaPorRevisar';
 import HojaRevisar from '~/componentes/HojaRevisar';
 import { monto } from '~/lib/formato';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
+import { rutaDelExpediente } from '~/lib/rutasDeEncargo';
 import type { Textos } from '~/i18n/idiomas';
 import { etiquetaTarea, numeroVisible } from '@/lib/escrow';
 import { sinNombresInternos } from '@/lib/nombresDeContratos';
@@ -408,16 +411,14 @@ export default function Hilo(): React.ReactElement {
    *
    * Sin esto, al mandar un mensaje la respuesta —lo que acabas de PAGAR— entra
    * por debajo del borde y la pantalla no se mueve: parece que no ha pasado
-   * nada. Se hace con un ancla al final y no tocando `scrollTop`, que en un
-   * WebView con la lista todavía creciendo se queda corto.
+   * nada. Si la lista sigue creciendo o sale el teclado, `useAlFinal` la vuelve
+   * a bajar mientras se esté leyendo lo último.
    */
-  const finDelHilo = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    finDelHilo.current?.scrollIntoView({ block: 'end' });
-    // `enVuelo` también: la burbuja que espera entra por debajo del borde igual
-    // que lo hacía la respuesta, y sin esto habría que bajar a mano para ver
-    // que el mensaje salió.
-  }, [entradas.length, enVuelo]);
+  const hilo = useRef<HTMLDivElement>(null);
+  // `enVuelo` también: la burbuja que espera entra por debajo del borde igual
+  // que lo hacía la respuesta, y sin esto habría que bajar a mano para ver que
+  // el mensaje salió.
+  useAlFinal(hilo, `${entradas.length}:${enVuelo ?? ''}`);
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
@@ -461,7 +462,7 @@ export default function Hilo(): React.ReactElement {
         </button>
       </header>
 
-      <div className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-12 pt-2">
+      <div ref={hilo} className="flex min-h-0 grow flex-col gap-3 overflow-y-auto px-4 pb-12 pt-2">
         {/* `enVuelo` cuenta: con el primer mensaje ya mandado y esperando
             respuesta, «todavía no habéis hablado» contradice a la burbuja que
             hay justo debajo. */}
@@ -481,8 +482,8 @@ export default function Hilo(): React.ReactElement {
               descargas={descargas}
               onBajar={(a, ver) => void bajar(a, ver)}
               onRevisar={() => setEncargoRevisando(e.clase === 'encargo' ? e.encargo.id : null)}
-              onVerExpediente={() => {
-                if (e.clase === 'encargo') navegar(`/expediente/${e.encargo.id}`);
+              onVerExpediente={(entrega) => {
+                if (e.clase === 'encargo') navegar(rutaDelExpediente(e.encargo.id, entrega ? 'entrega' : undefined));
               }}
               onPruebas={() => setPruebasDe(e.clase === 'encargo' ? e.encargo.id : null)}
               T={T}
@@ -493,7 +494,6 @@ export default function Hilo(): React.ReactElement {
             hoja de firmar tapaba el hilo hasta que llegaba la respuesta, así
             que el mensaje que acababas de pagar no aparecía por ningún lado. */}
         {enVuelo !== null && <Esperando texto={enVuelo} T={T} />}
-        <div ref={finDelHilo} />
       </div>
 
       {error && (
@@ -724,7 +724,7 @@ function EntradaHilo({
   onBajar: (archivo: HashedFile, ver?: boolean) => void;
   onRevisar: () => void;
   /** Abrir el expediente del encargo: lo pedido, el estado y lo entregado. */
-  onVerExpediente: () => void;
+  onVerExpediente: (entrega?: boolean) => void;
   /** En disputa: aportar pruebas (la hoja de pruebas). */
   onPruebas: () => void;
   T: Textos;
@@ -786,7 +786,7 @@ function EntradaHilo({
        Tocarla abre su expediente, donde vive lo pedido y lo entregado; con
        `onClick` y no un `<Link>`, para poder seguir seleccionando el texto. */
     <article
-      onClick={onVerExpediente}
+      onClick={() => onVerExpediente(completado)}
       className="tarjeta pulsable shrink-0 self-stretch overflow-hidden"
       style={{ borderColor: `${color}59` }}
     >
@@ -831,17 +831,9 @@ function EntradaHilo({
         {/* Lo que toca hacer, o lo que pasó con el dinero. Los botones paran el
             toque para no abrir además el expediente. */}
         {entregado && (
-          <button
-            type="button"
-            onClick={(ev) => {
-              ev.stopPropagation();
-              onRevisar();
-            }}
-            className="pulsable boton boton-grande boton-lechuga mt-4"
-          >
-            {T.hilo.entregado}
-            <Icono nombre="atras" tamano={17} grosor={2.8} className="rotate-180" />
-          </button>
+          <div className="mt-4 flex flex-col gap-2.5" onClick={(ev) => ev.stopPropagation()}>
+            <EntregaPorRevisar onVer={() => onVerExpediente(true)} onAprobar={onRevisar} />
+          </div>
         )}
         {e.estado === ESTADO.Abierto && (
           <p className="pozo mt-4 flex items-center gap-2.5 px-3.5 py-2.5 text-[13px] text-ink-2">

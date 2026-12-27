@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import Icono from '~/componentes/Icono';
 import Pieza from '~/componentes/Pieza';
 import type { NombrePieza } from '~/componentes/Pieza';
@@ -23,6 +23,8 @@ export default function Hoja({
   pieza,
   onCerrar,
   bloqueada = false,
+  cuerpo,
+  pie,
   children,
 }: {
   abierta: boolean;
@@ -31,6 +33,13 @@ export default function Hoja({
   pieza?: NombrePieza;
   onCerrar: () => void;
   bloqueada?: boolean;
+  /** Lo que se desliza, para quien tiene que llevarlo al final (una conversación). */
+  cuerpo?: RefObject<HTMLDivElement | null>;
+  /**
+   * Lo que se queda quieto abajo: donde se escribe. Dentro de lo que se desliza,
+   * al salir el teclado quedaba medio tapado y había que buscarlo con el dedo.
+   */
+  pie?: ReactNode;
   children: ReactNode;
 }): React.ReactElement | null {
   const T = useTextos();
@@ -65,7 +74,10 @@ export default function Hoja({
             )}
           </div>
         </div>
-        <div className="con-barra-abajo min-h-0 overflow-y-auto overscroll-contain px-5">{children}</div>
+        <div ref={cuerpo} className={`min-h-0 overflow-y-auto overscroll-contain px-5 ${pie ? 'pb-3' : 'con-barra-abajo'}`}>
+          {children}
+        </div>
+        {pie && <div className="pie-hoja con-barra-abajo shrink-0 px-5 pt-3">{pie}</div>}
       </div>
     </div>
   );

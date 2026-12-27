@@ -131,7 +131,7 @@ final class VigiaPase {
             leidos = encargos != null;
             if (leidos) deEncargos(encargos, yo, config, todo, otraDe);
         }
-        if (conWallet && clases.optBoolean("mensajes")) deMensajes(config, todo, otraDe);
+        if (conWallet && clases.optBoolean("mensajes")) deMensajes(config, yo, todo, otraDe);
         dePendientes(config, todo);
         boolean conBase = yo.equals(guardado(c).getString(BASE, ""));
         if (!conBase) {
@@ -215,7 +215,8 @@ final class VigiaPase {
             }
             if (motivo != null && !loHaceSuServidor) {
                 long cuando = 1000L * ("aceptado".equals(motivo) ? aceptado : "encargo".equals(motivo) ? t.optLong("createdTs") : cambio);
-                String ruta = paga ? "/expediente/" + id : ("encargo".equals(motivo) || "cobrado".equals(motivo) ? "/panel/" : "/guardia/") + yo;
+                // Las mismas que `rutaDe` (movil/src/lib/campana.ts): a lo que cuenta el aviso.
+                String ruta = VigiaLogica.ruta(paga, motivo, id, yo);
                 poner(todo, "encargo:" + id + ":" + motivo, "dinero", cuando, VigiaLogica.numeroDeAviso(Long.parseLong(id), motivo), objeto(textos, motivo), d, ruta);
             }
 
@@ -231,7 +232,7 @@ final class VigiaPase {
     }
 
     /** Solo dice a qué hora escribió la otra parte por última vez (bot/src/vigia.ts). */
-    private static void deMensajes(JSONObject config, List<Candidato> todo, Map<String, String> otraDe) {
+    private static void deMensajes(JSONObject config, String yo, List<Candidato> todo, Map<String, String> otraDe) {
         JSONArray conversaciones = config.optJSONArray("conversaciones");
         if (conversaciones == null || conversaciones.length() == 0) return;
         try {
@@ -256,7 +257,7 @@ final class VigiaPase {
                     VigiaLogica.numeroDeOtro("mensaje:" + id),
                     objeto(objeto(config, "textos"), "mensaje"),
                     d,
-                    paga ? "/expediente/" + id : "/mi-panel"
+                    VigiaLogica.rutaDeMensaje(paga, id, yo)
                 );
             }
         } catch (IOException | JSONException e) {

@@ -24,6 +24,7 @@ import {
   type TerminosDeTrato,
   type Trato,
 } from '@panal/sdk';
+import { useAhora } from '@/hooks/useAhora';
 import { useWallet } from '@/hooks/useWallet';
 import { activeChain, cadenaDeTarea, clienteDe, monedaEn, nativaDe, simboloEn } from '@/contracts/config';
 import { ensureChain } from '@/lib/ensureChain';
@@ -61,8 +62,11 @@ import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntos
 import { CabeceraInterior } from '~/componentes/Cabecera';
 import AvisoDeCuenta from '~/componentes/AvisoDeCuenta';
 import AvisoDeTexto from '~/componentes/AvisoDeTexto';
-import { numeroVisible } from '@/lib/escrow';
+import { numeroVisible, quePuede } from '@/lib/escrow';
+import { hayEntrega } from '@/lib/expedientes';
+import { rutaDeMiTrabajo, rutaDelExpediente } from '~/lib/rutasDeEncargo';
 import HojaConversacion from '~/componentes/HojaConversacion';
+import EntregaPorRevisar from '~/componentes/EntregaPorRevisar';
 import HojaRevisar from '~/componentes/HojaRevisar';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import AccionDelEncargo from '~/componentes/AccionDelEncargo';
@@ -650,12 +654,16 @@ function Pagado({
     refetchInterval: 15_000,
   });
   const porRevisar = useEncargoPorRevisar(tarea.data ?? undefined);
-  const [revisando, setRevisando] = useState<EncargoEnHilo | null>(null);
+  const [revisando, setRevisando] = useState<{ encargo: EncargoEnHilo; disputar: boolean } | null>(null);
   // En disputa, cada parte aporta sus pruebas: antes un trato no llevaba a
   // ningún sitio donde hacerlo (solo el expediente o el panel), y quien estaba
   // en el trato no podía defenderse desde aquí.
   const [conPruebas, setConPruebas] = useState(false);
   const enDisputa = tarea.data?.status === ESTADO_EN_DISPUTA;
+  const entregado = tarea.data != null && hayEntrega(tarea.data.resultHash);
+  const ahoraS = useAhora();
+  const puede = miRol === 'cobra' && tarea.data ? quePuede(tarea.data, ahoraS) : null;
+  const leToca = puede?.aceptar ? T.panel.verYAceptar : puede?.entregar ? T.trato.pagado.entregar : null;
   const encargo = useMemo(
     () => (paga && cobra && /^\d{1,20}$/.test(taskId) ? { id: BigInt(taskId), client: paga, worker: cobra } : null),
     [paga, cobra, taskId],
@@ -703,8 +711,16 @@ function Pagado({
           )}
           <div className="mt-4 flex flex-col gap-2.5">
             {porRevisar && (
-              <button type="button" onClick={() => setRevisando(porRevisar)} className="pulsable boton boton-grande boton-lechuga">
-                {T.trato.pagado.revisar}
+              <EntregaPorRevisar
+                onVer={() => navegar(rutaDelExpediente(taskId, 'entrega'))}
+                onAprobar={() => setRevisando({ encargo: porRevisar.encargo, disputar: false })}
+                onDisputar={porRevisar.sePuedeDisputar ? () => setRevisando({ encargo: porRevisar.encargo, disputar: true }) : undefined}
+              />
+            )}
+            {/* Quien cobra, lo que le toca ahora con su nombre: abre ese encargo en su panel. */}
+            {leToca && yo && (
+              <button type="button" onClick={() => navegar(rutaDeMiTrabajo(yo, taskId))} className={PRINCIPAL}>
+                {leToca}
               </button>
             )}
             {enDisputa && (
@@ -720,7 +736,7 @@ function Pagado({
             {/* La conversación del encargo, directa: antes quien pagaba iba al
                 chat de agentes, donde esta conversación no está. */}
             {buzon.data && encargo && (
-              <button type="button" onClick={() => setConversando(true)} className={porRevisar ? SECUNDARIO : PRINCIPAL}>
+              <button type="button" onClick={() => setConversando(true)} className={porRevisar || leToca ? SECUNDARIO : PRINCIPAL}>
                 {T.trato.pagado.irChat}
               </button>
             )}
@@ -728,18 +744,19 @@ function Pagado({
               <button
                 type="button"
                 onClick={() => navegar(`/panel/${yo.toLowerCase()}`)}
-                className={buzon.data && encargo ? SECUNDARIO : PRINCIPAL}
+                className={leToca || (buzon.data && encargo) ? SECUNDARIO : PRINCIPAL}
               >
                 {T.trato.pagado.irPanel}
               </button>
             )}
-            {miRol === 'paga' && (
+            {/* Con la entrega por revisar, «Ver la entrega» ya lleva allí. */}
+            {miRol === 'paga' && !porRevisar && (
               <button
                 type="button"
-                onClick={() => navegar(`/expediente/${taskId}`)}
-                className={(buzon.data && encargo) || porRevisar ? SECUNDARIO : PRINCIPAL}
+                onClick={() => navegar(rutaDelExpediente(taskId, entregado ? 'entrega' : undefined))}
+                className={entregado ? 'pulsable boton boton-lechuga !min-h-[48px] w-full' : buzon.data && encargo ? SECUNDARIO : PRINCIPAL}
               >
-                {T.trato.pagado.verEncargo}
+                {entregado ? T.hilo.verEntrega : T.trato.pagado.verEncargo}
               </button>
             )}
           </div>
@@ -753,7 +770,9 @@ function Pagado({
       )}
       {revisando && (
         <HojaRevisar
-          encargo={revisando}
+          encargo={revisando.encargo}
+          disputar={revisando.disputar}
+          persona
           onCerrar={() => setRevisando(null)}
           onHecho={() => {
             setRevisando(null);

@@ -19,7 +19,7 @@ import Icono from '~/componentes/Icono';
 import Pieza from '~/componentes/Pieza';
 import Segmentos from '~/componentes/Segmentos';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
-import { abrirEnlace, anunciosDeAqui, rutaDe, seEnsena, traductor } from '~/lib/campana';
+import { HABLA_DE_LA_APP, abrirEnlace, anunciosDeAqui, rutaDe, seEnsena, traductor } from '~/lib/campana';
 import { pedirPermiso, permisoDeAvisos } from '~/lib/avisos';
 import { SIN_PAGOS } from '~/lib/canal';
 import { COLOR } from '~/lib/colores';
@@ -152,12 +152,13 @@ function Avisos({ c, avisos, vistos }: { c: Campana; avisos: AvisoDeCampana[]; v
 function Aviso({ a, c, nuevo }: { a: AvisoDeCampana; c: Campana; nuevo: boolean }): React.ReactElement {
   const T = useTextos();
   const navegar = useNavigate();
+  const { address } = useWallet();
   const t = traductor(T);
   const d = describir(a, t, etiquetaIdioma(), c);
   return (
     <button
       type="button"
-      onClick={() => abrirEnlace(rutaDe(a), navegar)}
+      onClick={() => (a.tipo === 'anuncio' ? abrirEnlace(a.anuncio.enlace, navegar) : navegar(rutaDe(a, address)))}
       className={`pulsable flex w-full items-start gap-3 p-3.5 text-left ${nuevo ? 'tarjeta !border-[1.5px] !border-honey' : 'tarjeta'}`}
     >
       <Pieza nombre={d.pieza} tamano={52} />
@@ -280,9 +281,11 @@ function AnuncioGrande({ a, c }: { a: Anuncio; c: Campana }): React.ReactElement
             })}
           </ul>
         )}
-        <button type="button" onClick={() => abrirEnlace(a.enlace, navegar)} className="pulsable boton boton-miel mt-4">
-          {x.boton}
-        </button>
+        {!HABLA_DE_LA_APP.test(a.enlace) && (
+          <button type="button" onClick={() => abrirEnlace(a.enlace, navegar)} className="pulsable boton boton-miel mt-4">
+            {x.boton}
+          </button>
+        )}
       </div>
     </article>
   );
@@ -332,10 +335,12 @@ function AnuncioChico({ a, c }: { a: Anuncio; c: Campana }): React.ReactElement 
           <Frase texto={x.titulo} />
         </span>
         <span className="mt-1 block text-pretty text-[13px] leading-[1.5] text-ink-2">{x.texto}</span>
-        <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-honey-clara">
-          {x.boton}
-          <Icono nombre="atras" tamano={13} color={COLOR.miel} grosor={2.4} className="rotate-180" />
-        </span>
+        {!HABLA_DE_LA_APP.test(a.enlace) && (
+          <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-honey-clara">
+            {x.boton}
+            <Icono nombre="atras" tamano={13} color={COLOR.miel} grosor={2.4} className="rotate-180" />
+          </span>
+        )}
       </span>
     </button>
   );

@@ -100,7 +100,12 @@ import { useCaminoDelTrato } from '@/hooks/useCaminoDelTrato';
 import { useAdjuntosDelEncargo, type AvisoDeAdjuntos } from '@/hooks/useAdjuntosDelEncargo';
 import { MAX_ADJUNTO_BYTES, tamanoLegible } from '@/lib/adjuntos';
 import { claveDelFallo, claveDelFalloAlSubirAdjunto } from '@/lib/archivosGrandes';
-import { numeroVisible } from '@/lib/escrow';
+import { numeroVisible, quePuede } from '@/lib/escrow';
+import { hayEntrega } from '@/lib/expedientes';
+import { rutaDelEncargo } from '@/lib/rutasDelPanel';
+import { leerTareaV3 } from '@/hooks/useMyTasks';
+import { useAhora } from '@/hooks/useAhora';
+import AccionesDelEncargo from '@/components/chat/AccionesDelEncargo';
 import {
   buzonParaConversar,
   fichaParaCobrar,
@@ -674,6 +679,18 @@ function Pagado({
     staleTime: 5 * 60_000,
   });
   const [conversando, setConversando] = useState(false);
+  // El encargo tal como está ahora: de él salen los botones de lo que toca.
+  const { address } = useWallet();
+  const tarea = useQuery({
+    queryKey: ['tarea-de-trato', taskId, address],
+    queryFn: () => leerTareaV3(BigInt(taskId), address as Address),
+    enabled: !!miRol && !!address && /^\d{1,20}$/.test(taskId) && pago.isSuccess && pago.data === null,
+    refetchInterval: 30_000,
+  });
+  const ahoraS = useAhora();
+  const puede = miRol === 'cobra' && tarea.data ? quePuede(tarea.data, ahoraS) : null;
+  const leToca = puede?.aceptar ? 'aceptar' : puede?.entregar ? 'entregar' : null;
+  const porRevisar = miRol === 'paga' && !!tarea.data && quePuede(tarea.data, ahoraS).aprobar;
   const encargo = useMemo(
     () => (paga && cobra && /^\d{1,20}$/.test(taskId) ? { id: BigInt(taskId), client: paga, worker: cobra } : null),
     [paga, cobra, taskId],
@@ -717,18 +734,32 @@ function Pagado({
       {miRol && (
         <>
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">
-            {miRol === 'paga' ? t('trato.pagado.paga', { nombre: nombreDeQuienCobra }) : t('trato.pagado.cobra')}
+            {miRol !== 'paga'
+              ? t('trato.pagado.cobra')
+              : t(porRevisar ? 'trato.pagado.entregado' : 'trato.pagado.paga', { nombre: nombreDeQuienCobra })}
           </p>
+          {/* Quien paga ve la entrega, la aprueba o la disputa aquí mismo: antes
+              solo tenía «Ir a mi panel», y allí había que buscar el encargo. */}
+          {miRol === 'paga' && tarea.data && hayEntrega(tarea.data.resultHash) && (
+            <div className="mt-4">
+              <AccionesDelEncargo tarea={tarea.data} onCambio={() => void tarea.refetch()} enPagina />
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-3">
+            {leToca && (
+              <Link to={rutaDelEncargo(taskId, leToca)} className={botonPrimario}>
+                {t(leToca === 'aceptar' ? 'tasks.accept' : 'tasks.deliver')}
+              </Link>
+            )}
             {/* La conversación del encargo, directa: antes se mandaba al chat de
                 agentes, donde esta conversación no está. */}
             {buzon.data && encargo && (
-              <button type="button" onClick={() => setConversando(true)} className={cn(botonPrimario, 'gap-2')}>
+              <button type="button" onClick={() => setConversando(true)} className={cn(porRevisar || leToca ? botonSecundario : botonPrimario, 'gap-2')}>
                 <MessageSquare size={15} aria-hidden />
                 {t('trato.pagado.irChat')}
               </button>
             )}
-            <Link to="/dashboard" className={buzon.data && encargo ? botonSecundario : botonPrimario}>
+            <Link to={rutaDelEncargo(taskId)} className={porRevisar || leToca || (buzon.data && encargo) ? botonSecundario : botonPrimario}>
               {t('trato.pagado.irPanel')}
             </Link>
           </div>

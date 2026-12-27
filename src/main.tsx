@@ -7,10 +7,13 @@ import './index.css'
 import { idiomaListo } from './i18n'
 import App from './App.tsx'
 import { vigilarEscritorioEnMovil } from './lib/escritorioEnMovil'
+import { vigilarTeclado } from './lib/tecladoDelMovil'
 
 // Antes de dibujar nada: con el «Sitio de escritorio» de Chrome en un teléfono,
 // la letra se agranda desde el primer momento (ver lib/escritorioEnMovil.ts).
 vigilarEscritorioEnMovil()
+// Las ventanas, encima del teclado del teléfono y no detrás (lib/tecladoDelMovil.ts).
+vigilarTeclado()
 
 const queryClient = new QueryClient()
 

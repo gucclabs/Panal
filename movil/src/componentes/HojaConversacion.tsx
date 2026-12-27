@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Address } from 'viem';
 import { useSignMessage } from 'wagmi';
 import type { Destinatario } from '@panal/sdk';
+import { useAlFinal } from '@/hooks/useAlFinal';
 import { useWallet } from '@/hooks/useWallet';
 import {
   abrirMensaje,
@@ -34,7 +35,7 @@ import { ErrorDeArchivoGrande, esAntivirusCaido, esArchivoGrande } from '@/lib/a
 import { guardarRecibido } from '~/lib/copia';
 import { MAX_PARA_VER, NoSeEscribe, guardarArchivoGrande, textoDelFallo } from '~/lib/guardarGrande';
 import { numeroVisible } from '@/lib/escrow';
-import { useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import AvisoDeCuenta from './AvisoDeCuenta';
 import AvisoDeTexto from './AvisoDeTexto';
 import BotonDenunciar from './BotonDenunciar';
@@ -86,7 +87,7 @@ export default function HojaConversacion({
    * `enviarMensaje`: el reloj de «caducada» no debe cerrar la hoja a mitad.
    */
   const enviandoRef = useRef(false);
-  const fin = useRef<HTMLDivElement>(null);
+  const cuerpo = useRef<HTMLDivElement>(null);
   const elegir = useRef<HTMLInputElement>(null);
 
   const miRol = (address ?? '').toLowerCase() === encargo.client.toLowerCase() ? 'cliente' : 'trabajador';
@@ -131,9 +132,8 @@ export default function HojaConversacion({
     return () => clearInterval(id);
   }, [estado, cred, cargar]);
 
-  useEffect(() => {
-    fin.current?.scrollIntoView({ block: 'end' });
-  }, [mensajes.length]);
+  const conversando = estado === 'listo' || estado === 'caducada';
+  useAlFinal(cuerpo, conversando ? mensajes.length : -1);
 
   const anadir = (lista: FileList | null): void => {
     if (!lista) return;
@@ -230,6 +230,74 @@ export default function HojaConversacion({
     }
   };
 
+  const pie = conversando && (
+    <div className="flex flex-col gap-3 pb-2">
+      {aviso && <Problema className="">{aviso}</Problema>}
+      {estado === 'caducada' ? (
+        <button
+          type="button"
+          onClick={() => void empezar()}
+          className="pulsable boton boton-miel boton-grande"
+        >
+          {C.firmarOtraVez}
+        </button>
+      ) : abierta ? (
+        <>
+          {adjuntos.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {adjuntos.map((f, i) => (
+                <button
+                  key={`${f.name}-${i}`}
+                  type="button"
+                  onClick={() => setAdjuntos(adjuntos.filter((_, j) => j !== i))}
+                  aria-label={C.quitar(f.name)}
+                  className="pulsable boton boton-linea boton-chico"
+                >
+                  <span className="max-w-[9rem] truncate">{f.name}</span>
+                  <Icono nombre="cerrar" tamano={11} color={COLOR.arena2} />
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="campo flex items-end gap-1.5 p-1.5">
+            <input ref={elegir} type="file" multiple hidden onChange={(e) => anadir(e.target.files)} />
+            <button
+              type="button"
+              onClick={() => elegir.current?.click()}
+              aria-label={C.adjuntar}
+              className="pulsable flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+            >
+              <Icono nombre="clip" tamano={19} color={COLOR.miel} grosor={2} />
+            </button>
+            <textarea
+              value={borrador}
+              onChange={(e) => setBorrador(e.target.value.slice(0, MAX_CHARS))}
+              rows={2}
+              placeholder={C.escribe}
+              className="min-w-0 grow resize-none bg-transparent py-2 text-[15px] leading-[1.45] outline-none placeholder:text-ink-3"
+            />
+            <button
+              type="button"
+              // Sin quitarle el foco a lo que se escribe: el teclado se queda para el siguiente.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => void enviar()}
+              disabled={enviando || (!borrador.trim() && adjuntos.length === 0)}
+              aria-label={enviando ? C.enviando : C.enviar}
+              className="pulsable redondo redondo-miel disabled:opacity-45"
+            >
+              {enviando ? <Cargando color="#fff" /> : <Icono nombre="subir" tamano={20} color="#fff" grosor={2.8} />}
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="pozo px-3.5 py-3 text-[13px] text-ink-2">{C.cerrada}</p>
+      )}
+      <div className="sin-teclado">
+        <BotonDenunciar que={{ base, tarea: encargo.id }} />
+      </div>
+    </div>
+  );
+
   return (
     <Hoja
       abierta
@@ -237,6 +305,8 @@ export default function HojaConversacion({
       pieza={['inicio', 'firmando', 'error'].includes(estado) ? undefined : 'chat'}
       titulo={<Frase texto={C.titulo(numeroVisible(encargo.id))} />}
       onCerrar={onCerrar}
+      cuerpo={cuerpo}
+      pie={pie}
     >
       <p className="text-[13px] leading-[1.5] text-ink-2">{C.desc}</p>
       <AvisoDeCuenta cuenta={miRol === 'cliente' ? encargo.worker : encargo.client} className="mt-3" />
@@ -253,14 +323,16 @@ export default function HojaConversacion({
       ) : estado === 'cargando' ? (
         <Espera texto={C.cargando} />
       ) : (
-        <div className="mt-3 flex flex-col gap-3 pb-5">
+        <div className="mt-3 flex flex-col gap-3">
           {para !== undefined && (
             <p className={`flex items-start gap-2 text-[12.5px] leading-[1.45] ${para ? 'text-olive' : 'text-terra-clara'}`}>
               <Icono nombre={para ? 'candado' : 'info'} tamano={14} grosor={2} className="mt-px shrink-0" />
               {para ? C.cifrada : C.sinCifrar}
             </p>
           )}
-          <div className="pozo max-h-[46vh] min-h-[9rem] overflow-y-auto p-3">
+          {/* Sin su propio desplazamiento: una caja que se desliza dentro de otra
+              se pelea con el dedo, y con el teclado fuera no quedaba sitio. */}
+          <div className="pozo min-h-[9rem] p-3">
             {mensajes.length === 0 ? (
               <Vacio compacto pieza="chat" titulo={C.vacia} />
             ) : (
@@ -297,76 +369,14 @@ export default function HojaConversacion({
                       </div>
                       <span className="mt-1 px-1 text-[12px] text-honey-clara">
                         {mio ? C.tu : m.de === 'cliente' ? C.cliente : C.trabajador} ·{' '}
-                        {new Date(m.ts).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        {new Date(m.ts).toLocaleString(etiquetaIdioma(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </li>
                   );
                 })}
               </ul>
             )}
-            <div ref={fin} />
           </div>
-
-          {aviso && <Problema className="">{aviso}</Problema>}
-
-          {estado === 'caducada' ? (
-            <button
-              type="button"
-              onClick={() => void empezar()}
-              className="pulsable boton boton-miel boton-grande"
-            >
-              {C.firmarOtraVez}
-            </button>
-          ) : abierta ? (
-            <>
-              {adjuntos.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {adjuntos.map((f, i) => (
-                    <button
-                      key={`${f.name}-${i}`}
-                      type="button"
-                      onClick={() => setAdjuntos(adjuntos.filter((_, j) => j !== i))}
-                      aria-label={C.quitar(f.name)}
-                      className="pulsable boton boton-linea boton-chico"
-                    >
-                      <span className="max-w-[9rem] truncate">{f.name}</span>
-                      <Icono nombre="cerrar" tamano={11} color={COLOR.arena2} />
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="campo flex items-end gap-1.5 p-1.5">
-                <input ref={elegir} type="file" multiple hidden onChange={(e) => anadir(e.target.files)} />
-                <button
-                  type="button"
-                  onClick={() => elegir.current?.click()}
-                  aria-label={C.adjuntar}
-                  className="pulsable flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-                >
-                  <Icono nombre="clip" tamano={19} color={COLOR.miel} grosor={2} />
-                </button>
-                <textarea
-                  value={borrador}
-                  onChange={(e) => setBorrador(e.target.value.slice(0, MAX_CHARS))}
-                  rows={2}
-                  placeholder={C.escribe}
-                  className="min-w-0 grow resize-none bg-transparent py-2 text-[15px] leading-[1.45] outline-none placeholder:text-ink-3"
-                />
-                <button
-                  type="button"
-                  onClick={() => void enviar()}
-                  disabled={enviando || (!borrador.trim() && adjuntos.length === 0)}
-                  aria-label={enviando ? C.enviando : C.enviar}
-                  className="pulsable redondo redondo-miel disabled:opacity-45"
-                >
-                  {enviando ? <Cargando color="#fff" /> : <Icono nombre="subir" tamano={20} color="#fff" grosor={2.8} />}
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="pozo px-3.5 py-3 text-[13px] text-ink-2">{C.cerrada}</p>
-          )}
-          <BotonDenunciar que={{ base, tarea: encargo.id }} />
         </div>
       )}
     </Hoja>

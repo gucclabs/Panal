@@ -7,8 +7,8 @@
  * estado "conecta tu wallet". Conserva el flip de perspectiva.
  */
 
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, Copy, Handshake, Plus, Wallet } from 'lucide-react';
 import { CADENA_BASE, leerTipo } from '@panal/sdk';
@@ -27,6 +27,7 @@ import RegisterAgentDialog from '@/components/dashboard/RegisterAgentDialog';
 import OwnAgentCard from '@/components/dashboard/OwnAgentCard';
 import MisTratos from '@/components/tratos/MisTratos';
 import BandejaDeTratos from '@/components/tratos/BandejaDeTratos';
+import { encargoDelPanel } from '@/lib/rutasDelPanel';
 import { tratosGuardados } from '@/lib/tratos';
 import TasksSection from '@/components/dashboard/TasksSection';
 import DisputeCard from '@/components/dashboard/DisputeCard';
@@ -125,6 +126,14 @@ function buildCumulativeSeries(tasks: RealTask[], days: number, simbolo: string,
   return out;
 }
 
+/** Las partes del panel a las que se puede llegar por la dirección. */
+const SECCIONES = ['encargos', 'tratos', 'pagos', 'estadisticas'];
+
+/** Después de que la página nueva se coloque arriba (Layout), que también es un efecto. */
+function irASeccion(id: string): void {
+  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+}
+
 interface KpiCard {
   id: string;
   label: string;
@@ -190,6 +199,30 @@ export default function Dashboard() {
   const soloCliente =
     clientTasks.length > 0 && workerTasks.length === 0 && !perfilMonad.isAgent && !perfilBase.isAgent && !perfilMonad.loading && !perfilBase.loading;
   const perspective: Perspective = ladoElegido ?? (soloCliente ? 'cliente' : 'proveedor');
+
+  /**
+   * El encargo que pide la dirección (`rutasDelPanel`): se pone el lado desde el
+   * que es tuyo y la lista lo abre. Si no está entre los tuyos, la lista a secas.
+   */
+  const { hash } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const pedido = useMemo(() => encargoDelPanel(params), [params]);
+  const tareaPedida = pedido && !sinLeer ? tasks.find((tk) => tk.id === pedido.id) : undefined;
+  const ladoPedido: Perspective | null = tareaPedida ? (tareaPedida.role === 'client' ? 'cliente' : 'proveedor') : null;
+  const dejarDePedir = useCallback(() => setParams({}, { replace: true }), [setParams]);
+  if (ladoPedido && ladoElegido !== ladoPedido) setLadoElegido(ladoPedido);
+  useEffect(() => {
+    if (!pedido || sinLeer || !connected || ladoPedido) return;
+    irASeccion('encargos');
+    dejarDePedir();
+  }, [pedido, sinLeer, connected, ladoPedido, dejarDePedir]);
+
+  // `#pagos` y las demás partes, cuando ya hay algo pintado: el enlace llega
+  // antes que los datos, y la página se quedaba arriba del todo.
+  const parte = hash.slice(1);
+  useEffect(() => {
+    if (!cargandoTareas && connected && SECCIONES.includes(parte)) irASeccion(parte);
+  }, [parte, cargandoTareas, connected]);
   const disputedTasks = useMemo(
     () => tasks.filter((tk) => tk.status === TASK_STATUS.Disputed),
     [tasks],
@@ -536,7 +569,7 @@ export default function Dashboard() {
             sub={t('dash.tasksSubReal')}
             className="mb-4"
           />
-          <TasksSection perspective={perspective} />
+          <TasksSection perspective={perspective} pedido={ladoPedido === perspective ? pedido : null} onAbierto={dejarDePedir} />
         </motion.section>
 
         {/* ── S4 · Mi agente (solo perspectiva proveedor) ────────────────── */}

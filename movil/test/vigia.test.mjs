@@ -67,6 +67,7 @@ for (const publicado of horas.filter((x) => x !== null))
   for (const desde of horas)
     for (const hasta of horas) if (desde === null || hasta === null || desde < hasta) anuncios.push({ id: `a${anuncios.length}`, clase: 'evento', publicado, desde, hasta });
 
+const DE_MENSAJES = ['cliente', 'trabajador'].map((rol) => ({ tipo: 'mensaje', rol, encargo: '1000000027', otra: OTRA }));
 const NUMEROS = ['7', '999999999', '1000000000', '1000000027', '1999999999', '2000000000', '2000000004', '2999999999'];
 const DE_AVISO = [['entregado', 'entrega'], ['disputa', 'disputa'], ['cobrado', 'sin-cobrar'], ['encargo', 'encargo-nuevo']];
 const PLANTILLAS = ['Te encargaron un trabajo de {{importe}}', '{{quien}} · {{n}}{{n}}', 'sin huecos', 'uno {{que}} falta', 'roto {{n', '{{n}}'];
@@ -74,6 +75,9 @@ const DATOS = { importe: '35 $PANAL', quien: 'A\\b$1', n: '#1 · V3' };
 
 const lineas = [
   ...casos.map((c) => ['motivo', c.paga, c.crudo.status, c.crudo.cierre ?? '', c.crudo.acceptedTs !== null]),
+  ...casos.map((c) => ['ruta', c.paga, c.crudo.status, c.crudo.cierre ?? '', c.crudo.acceptedTs !== null, c.crudo.taskId]),
+  ['mensaje', true, '1000000027'],
+  ['mensaje', false, '1000000027'],
   ...anuncios.map((a) => ['anuncio', a.id, a.publicado, a.desde ?? '', a.hasta ?? '', AHORA]),
   ...NUMEROS.map((x) => ['numero', x]),
   ...NUMEROS.flatMap((x) => [...DE_AVISO.map(([m]) => m), 'aceptado', 'resuelta', 'liberado'].map((m) => ['aviso', x, m])),
@@ -96,6 +100,8 @@ public class Prueba {
       String[] p = l.split("\\t", -1);
       switch (p[0]) {
         case "motivo": o.println(VigiaLogica.motivo(p[1].equals("true"), p[2], p[3], p[4].equals("true"))); break;
+        case "ruta": { String m = VigiaLogica.motivo(p[1].equals("true"), p[2], p[3], p[4].equals("true")); o.println(m == null ? "null" : VigiaLogica.ruta(p[1].equals("true"), m, p[5], "${YO}")); break; }
+        case "mensaje": o.println(VigiaLogica.rutaDeMensaje(p[1].equals("true"), p[2], "${YO}")); break;
         case "anuncio": { VigiaLogica.DeAnuncio x = VigiaLogica.anuncio(p[1], Long.parseLong(p[2]), h(p[3]), h(p[4]), Long.parseLong(p[5])); o.println(x == null ? "null" : x.id + " " + x.cuando + " " + x.ultimoDia); break; }
         case "numero": o.println(VigiaLogica.numero(Long.parseLong(p[1]))); break;
         case "aviso": o.println(VigiaLogica.numeroDeAviso(Long.parseLong(p[1]), p[2])); break;
@@ -139,6 +145,15 @@ if (!java) {
   const malos = casos.filter((_, k) => motivos[k] !== deJava[k]);
   dice(`los ${casos.length} encargos, con el mismo motivo`, malos.length === 0, JSON.stringify(malos[0]));
   dice('y salen los diez motivos', new Set(motivos).size === 11, [...new Set(motivos)].join());
+
+  const rutas = casos.map((c) => {
+    const a = avisosDeEncargos(leerEncargosDelIndice({ tasks: [c.crudo] }), YO)[0];
+    return a ? rutaDe(a, YO) : 'null';
+  });
+  const rutasDeJava = toma(casos.length);
+  const otra = casos.findIndex((_, k) => rutas[k] !== rutasDeJava[k]);
+  dice('y tocarlos lleva al mismo sitio', otra < 0, `${rutas[otra]} / ${rutasDeJava[otra]}`);
+  dice('un mensaje abre su conversación, igual en los dos', toma(2).join() === DE_MENSAJES.map((a) => rutaDe(a, YO)).join());
 
   const enTs = anuncios.map((a) => {
     const x = avisosDeAnuncios([a], AHORA)[0];
@@ -199,12 +214,20 @@ dice('en la app de Play, ni eventos ni regalos', (() => { const p = config(es, '
 console.log('\nun aviso solo lleva a una pantalla de la app');
 const pase = readFileSync(path.join(JAVA, 'VigiaPase.java'), 'utf8');
 dice('las que usa el teléfono valen todas', [`/expediente/1000000027`, `/panel/${YO}`, `/guardia/${YO}`, `/chat/${OTRA}`, '/mi-panel', '/novedades#anuncios'].every((r) => rutaDeAviso(r) === r));
-const deCampana = casos.flatMap((x) => avisosDeEncargos(leerEncargosDelIndice({ tasks: [x.crudo] }), YO)).map(rutaDe);
-dice('y las de la campana', deCampana.length > 0 && deCampana.every((r) => rutaDeAviso(r) === r));
+const deCampana = casos.flatMap((x) => avisosDeEncargos(leerEncargosDelIndice({ tasks: [x.crudo] }), YO)).concat(DE_MENSAJES).map((a) => rutaDe(a, YO));
+dice('y las de la campana', deCampana.length > 2 && deCampana.every((r) => rutaDeAviso(r) === r));
+// «Ver la entrega» y «Leer el mensaje» acababan en la web: `abrirEnlace` saca
+// fuera lo que no reconoce, y a un aviso le toca siempre `navegar`.
+const novedades = readFileSync(path.resolve(aqui, '../src/pantallas/Novedades.tsx'), 'utf8');
+dice('y en la app solo un anuncio puede abrir la web', /tipo === 'anuncio' \? abrirEnlace\(a\.anuncio\.enlace, navegar\) : navegar\(rutaDe\(a, address\)\)/.test(novedades));
+dice(
+  'lo que se viene a ver va en la ruta',
+  rutaDeAviso('/expediente/7?ver=entrega') !== null && rutaDeAviso(`/panel/${YO}?encargo=7&ver=conversacion`) !== null,
+);
 dice('un trato, por su número', rutaDeAviso(`/trato/${'0f'.repeat(16)}`) !== null);
 dice(
   'nada más: ni otra web, ni una pantalla que firme, ni un trozo de más',
-  ['https://malo.example', '//malo.example', 'javascript:alert(1)', '/contratar/1', '/enviar', `/chat/${OTRA}/../x`, '/expediente/1?x=1', '/novedades#x', '', null, 7, {}].every((x) => rutaDeAviso(x) === null),
+  ['https://malo.example', '//malo.example', 'javascript:alert(1)', '/contratar/1', '/enviar', `/chat/${OTRA}/../x`, '/expediente/1?x=1', '/expediente/1?ver=pagar', `/panel/${YO}?encargo=x`, `/panel/${YO}?encargo=1&ver=entrega`, `/guardia/${YO}?encargo=1`, '/novedades#x', '', null, 7, {}].every((x) => rutaDeAviso(x) === null),
 );
 const direcciones = [...pase.matchAll(/"(https?:\/\/[^"]+)"/g)].map((m) => m[1]);
 dice('y solo pregunta a Panal, por https', direcciones.length === 2 && direcciones.every((u) => /^https:\/\/(api\.)?panal\.lat(\/|$)/.test(u)), direcciones.join());

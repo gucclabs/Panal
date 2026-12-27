@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import EmptyState from '@/components/EmptyState';
 import HexAvatar from '@/components/HexAvatar';
 import HiloChat from '@/components/chat/HiloChat';
@@ -99,12 +99,14 @@ export default function Chat() {
 
   return (
     <div className="container-hive flex min-h-[calc(100dvh-4rem)] flex-col gap-3 py-4 lg:grid lg:grid-cols-[20rem_1fr] lg:items-start lg:gap-4 lg:py-6">
-      {/* Con quién hablas, y cómo volver a su ficha. En el teléfono, una fila;
-          en pantalla ancha, su propia columna. */}
-      <div className="tarjeta flex items-center gap-3 p-3 lg:sticky lg:top-24 lg:flex-col lg:items-start lg:gap-0 lg:p-7">
-        <Link to={`/agente/${agent.id}`} aria-label={t('chat.backToAgent')} className="btn-icono size-11 shrink-0 lg:mb-7">
-          <ArrowLeft className="size-5 rtl:-scale-x-100" aria-hidden />
-        </Link>
+      {/* Con quién hablas; pulsarlo abre su ficha. Antes llevaba una flecha que
+          no volvía atrás sino allí: la de volver es la de la cabecera. En el
+          teléfono, una fila; en pantalla ancha, su propia columna. */}
+      <Link
+        to={`/agente/${agent.id}`}
+        title={t('common.viewProfile')}
+        className="tarjeta flex items-center gap-3 p-3 lg:sticky lg:top-24 lg:flex-col lg:items-start lg:gap-0 lg:p-7"
+      >
         <HexAvatar seed={agent.wallet} size={46} logo={marcaDe(agent).logo} alt={agent.name} className="lg:hidden" />
         <HexAvatar seed={agent.wallet} size={116} logo={marcaDe(agent).logo} alt="" className="-ms-1 hidden lg:block" />
         <div className="min-w-0 flex-1 lg:mt-5 lg:w-full">
@@ -114,7 +116,7 @@ export default function Chat() {
           {agent.tagline && <p className="texto-ficha mt-3 hidden text-ink-2 lg:line-clamp-5">{agent.tagline}</p>}
           <p dir="ltr" className="truncate font-mono text-[0.75rem] text-ink-3 lg:mt-4 [[dir=rtl]_&]:text-right">{agent.wallet}</p>
         </div>
-      </div>
+      </Link>
 
       <div className="flex min-h-0 flex-1 flex-col rounded-[28px] lg:min-h-[calc(100dvh-8.5rem)] lg:bg-[#141120] lg:p-3">
         {botUrl === undefined ? (
