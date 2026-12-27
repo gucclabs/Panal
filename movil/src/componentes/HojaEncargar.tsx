@@ -70,7 +70,7 @@ import Segmentos from '~/componentes/Segmentos';
 import VistoBueno from '~/componentes/VistoBueno';
 import { ahoraS } from '~/componentes/tablon/util';
 import { decimalesDeSimbolo, horaDe, monto } from '~/lib/formato';
-import { useIdioma, useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useIdioma, useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 import { COLOR } from '~/lib/colores';
 import Frase from '~/componentes/Frase';
@@ -359,7 +359,7 @@ export default function HojaEncargar({
   // cobra menos. Se lee del contrato (`useComisionBps`).
   const bps = BigInt(comisionBps);
   const comision = (precio * bps) / 10_000n;
-  const pctComision = (Number(bps) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const pctComision = (Number(bps) / 100).toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 1 });
   /** El v2.5 no admite menos de 0,001 MON, 1 $PANAL o 0,01 USDC: el contrato lo rechazaría. */
   const minimo = minimoDelEscrowV2_5(monedaPago, cadena);
   const bajoMinimo = (V2_5_ENABLED || enBase) && precio > 0n && precio < minimo;

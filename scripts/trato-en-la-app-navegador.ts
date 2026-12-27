@@ -387,12 +387,13 @@ const entrar = async (nombre: string, frase: string) => {
     return r.ok;
   })()`);
   await aLaNueva(() => cdp('Page.reload'));
-  const teclado = `[...document.querySelectorAll('button')].some((b) => b.innerText.trim() === '1')`;
+  // Solo las teclas del PIN: detrás está la app, y la campana con un aviso también es un botón «1».
+  const teclado = `!!document.querySelector('button.tecla')`;
   for (let intento = 0; intento < 2; intento++) {
     await esperarEn('el teclado del PIN', teclado);
     await dormir(800);
     for (const d of PIN) {
-      await evaluar(`[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === ${JSON.stringify(d)})?.click()`);
+      await evaluar(`[...document.querySelectorAll('button.tecla')].find((b) => b.innerText.trim() === ${JSON.stringify(d)})?.click()`);
       await dormir(150);
     }
     if (await esperarEn('el llavero abierto', `!(${teclado})`, 15_000)) return;
@@ -430,21 +431,28 @@ await capturar('2-historial');
 
 console.log('\n── 2. Con la entrega hecha, Ana libera el pago desde el trato ──');
 check('el trato avisa de que Beto ya entregó (sin esperar a la lista de encargos)', await esperarEn('el aviso de entregado', hayTexto('ya lo entregó'), 20_000));
-check('  con el botón de revisar', await esperarEn('el botón', `[...document.querySelectorAll('button')].some((b) => b.innerText.includes('Revisar la entrega'))`));
-await evaluar(`[...document.querySelectorAll('button')].find((b) => b.innerText.includes('Revisar la entrega'))?.scrollIntoView({ block: 'center' })`);
+const BOTONES = ['Ver la entrega', 'Aprobar y pagar', 'Algo no cuadra'];
+const conBotones = `${JSON.stringify(BOTONES)}.every((x) => [...document.querySelectorAll('button')].some((b) => b.innerText.includes(x)))`;
+check('  con un botón para verla, otro para pagar y otro para disputar', await esperarEn('los botones', conBotones, 45_000));
+await evaluar(`[...document.querySelectorAll('button')].find((b) => b.innerText.includes('Ver la entrega'))?.scrollIntoView({ block: 'center' })`);
 await dormir(300);
 await capturar('3-entregado');
-// El expediente también lo ofrece (allí lleva el archivo).
-await ir(`/expediente/${pago.taskId}`);
+// «Ver la entrega» enseña la entrega, y no la hoja de pagar.
+await pulsarTexto('Ver la entrega');
 // Sin indexador (aquí no lo hay) el expediente recorre el final del escrow, y en
 // la copia cada lectura nueva baja de la red: tarda.
-check('el expediente también ofrece revisar y liberar', await esperarEn('el expediente', hayTexto('revisa y libera el pago'), 240_000));
+check('«Ver la entrega» lleva a la entrega', await esperarEn('el expediente', `location.pathname === '/expediente/${pago.taskId}' && ${hayTexto('Lo que entregó')}`, 240_000));
+check('  sin abrir la hoja de pagar', !(await evaluar<boolean>(`!!document.querySelector('.hoja')`)));
+check('  y allí también se puede pagar o disputar', await esperarEn('los botones', conBotones, 45_000));
 await capturar('4-expediente');
 await ir(`/trato/${id}#k=${clave}`);
-await esperarEn('el botón otra vez', `[...document.querySelectorAll('button')].some((b) => b.innerText.includes('Revisar la entrega'))`, 45_000);
-await pulsarTexto('Revisar la entrega');
-check('se abre la hoja de revisar', await esperarEn('la hoja', hayTexto('Elige una valoración')));
-await capturar('5-hoja-revisar');
+// Los tres botones también están en el expediente: hasta que la pantalla no cambie, se pulsaría el de allí.
+await esperarEn('el trato otra vez', `!(${hayTexto('Lo que entregó')}) && ${hayTexto('ya lo entregó')} && ${conBotones}`, 45_000);
+await pulsarTexto('Aprobar y pagar');
+check('se abre la hoja de aprobar', await esperarEn('la hoja', hayTexto('Elige una valoración')));
+const enLaHoja = (await evaluar<string>(`document.querySelector('.hoja')?.innerText ?? ''`)).match(/[^.\n]*\bagentes?\b[^.\n]*/gi) ?? [];
+check('  y no habla de «el agente»: es una persona', enLaHoja.length === 0, enLaHoja.slice(0, 3).join(' | '));
+await capturar('5-hoja-aprobar');
 // Cinco estrellas: el último botón de valoración.
 const estrellas = await evaluar<boolean>(`(() => {
   const b = document.querySelector('button[aria-label="5 de 5"]');
@@ -452,8 +460,9 @@ const estrellas = await evaluar<boolean>(`(() => {
   return false;
 })()`);
 check('elige cinco estrellas', estrellas);
-check('el botón dice aprobar y pagar', await esperarEn('aprobar', hayTexto('Aprobar y pagar')));
-await pulsarTexto('Aprobar y pagar');
+const BOTON_DE_LA_HOJA = `[...document.querySelectorAll('.hoja button')].find((b) => b.innerText.includes('Aprobar y pagar'))`;
+check('el botón dice aprobar y pagar', await esperarEn('aprobar', `!!${BOTON_DE_LA_HOJA}`));
+await evaluar(`${BOTON_DE_LA_HOJA}?.click()`);
 await capturar('6-firmando');
 let completado = false;
 for (let t = 0; t < 60_000 && !completado; t += 1000) {
@@ -507,7 +516,9 @@ for (const [nombre, ruta] of [
 console.log('\n── 4. En los tratos, sin «el agente» ──');
 const conAgente = (texto: string) => (texto.match(/[^.\n]*\bagentes?\b[^.\n]*/gi) ?? []).filter((f) => !/^(Agentes|Mercado|Chats|Tratos)$/i.test(f.trim()));
 await ir(`/expediente/${A.taskId}`);
-await esperarEn('el expediente de A', hayTexto('Quien cobra'), 120_000);
+await esperarEn('el expediente de A', hayTexto('Ver los datos de la cadena'), 120_000);
+await pulsarTexto('Ver los datos de la cadena');
+await esperarEn('quién cobra', hayTexto('Quien cobra'), 120_000);
 const enExpediente = conAgente(await evaluar<string>('document.body.innerText'));
 check('el expediente de un trato no dice «agente»', enExpediente.length === 0, enExpediente.slice(0, 3).join(' | '));
 

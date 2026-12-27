@@ -225,6 +225,41 @@ export default function PanelAgente(): React.ReactElement {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conHoja, registrado, mando]);
 
+  /**
+   * Un encargo concreto (`?encargo=`), abierto al llegar: es lo que promete el
+   * botón o el aviso que trae aquí. La conversación si se viene a leer un
+   * mensaje, las pruebas si está en disputa, la hoja de leer, aceptar y entregar
+   * si le toca; y si ya no hay nada que hacer con él, la lista con él solo.
+   */
+  const pedido = params.get('encargo');
+  const abrirElPedido = (): void => {
+    const t = tareas.find((x) => x.id.toString() === pedido);
+    const sig = new URLSearchParams(params);
+    sig.delete('encargo');
+    sig.delete('ver');
+    const puede = t && mando && !esDelTablon(t.client) ? quePuede(t, ahoraS) : null;
+    const hablar = !!t && esBuzon(botUrlDe(t));
+    // Un aviso tocado con otra hoja abierta: la suya, y no una encima de otra.
+    setAtender(null);
+    setPruebas(null);
+    setConversacion(null);
+    if (t && puede && params.get('ver') === 'conversacion' && hablar) setConversacion(t);
+    else if (t && puede && t.status === ESTADO.Disputado) setPruebas(t);
+    else if (t && puede && (puede.aceptar || (puede.entregar && hablar))) setAtender(t);
+    else {
+      sig.set('vista', 'encargos');
+      setFiltro('todos');
+      if (t) setBusqueda(numeroVisible(t.id));
+    }
+    setParams(sig, { replace: true });
+  };
+  useEffect(() => {
+    if (!pedido || !ficha || cargandoTareas || (falloTareas && tareas.length === 0)) return;
+    const cuadro = requestAnimationFrame(abrirElPedido);
+    return () => cancelAnimationFrame(cuadro);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por encargo pedido
+  }, [pedido, ficha, tareas, cargandoTareas, falloTareas, mando]);
+
   const puedeAceptar = (t: TareaDeAgente): boolean => quePuede(t, ahoraS).aceptar;
   const cuenta = useMemo(() => porEstado(tareas, (t) => quePuede(t, ahoraS).aceptar), [tareas, ahoraS]);
   const cifras = useMemo(() => resumenDeCuentas(cuentas.data ?? []), [cuentas.data]);

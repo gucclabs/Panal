@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -91,7 +91,20 @@ export default function Layout() {
    * `key`: sin mirarla, «Abrir el feed en vivo» desde el pie de «En vivo» no
    * hacía nada. Los cambios de `?filtro=` dentro de una página no suben: esos
    * cambian la búsqueda, y quien filtra el mercado no quiere perder su sitio.
+   *
+   * Al VOLVER, donde se estaba: del agente a la lista del mercado, y no a lo
+   * alto de la lista. La página puede tardar en medir lo que medía (sus datos
+   * llegan después), así que se espera un momento, y se deja en cuanto alguien
+   * mueve la página.
    */
+  const tipoDeNavegacion = useNavigationType();
+  const sitios = useRef(new Map<string, number>());
+  useEffect(() => {
+    const clave = location.key;
+    const apuntar = () => sitios.current.set(clave, window.scrollY);
+    window.addEventListener('scroll', apuntar, { passive: true });
+    return () => window.removeEventListener('scroll', apuntar);
+  }, [location.key]);
   // Arranca vacía para que la primera carga también empiece arriba, como antes.
   const anterior = useRef({ ruta: '', busqueda: '', clave: '' });
   useEffect(() => {
@@ -100,9 +113,27 @@ export default function Layout() {
     const otraPagina = a.ruta !== location.pathname;
     const mismaOtraVez = !otraPagina && a.busqueda === location.search && a.clave !== location.key;
     if (!otraPagina && !mismaOtraVez) return;
-    lenisRef.current?.scrollTo(0, { immediate: true, force: true });
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    const ir = (y: number) => {
+      lenisRef.current?.scrollTo(y, { immediate: true, force: true });
+      window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
+    };
+    const sitio = tipoDeNavegacion === 'POP' && a.clave !== '' ? (sitios.current.get(location.key) ?? 0) : 0;
+    ir(0);
     ScrollTrigger.refresh();
+    if (sitio === 0) return;
+    const hasta = performance.now() + 2000;
+    let cuadro = requestAnimationFrame(function probar() {
+      if (document.documentElement.scrollHeight - window.innerHeight >= sitio) return ir(sitio);
+      if (performance.now() < hasta) cuadro = requestAnimationFrame(probar);
+    });
+    const dejarlo = () => cancelAnimationFrame(cuadro);
+    const GESTOS = ['wheel', 'touchstart', 'keydown'] as const;
+    GESTOS.forEach((g) => window.addEventListener(g, dejarlo, { passive: true, once: true }));
+    return () => {
+      dejarlo();
+      GESTOS.forEach((g) => window.removeEventListener(g, dejarlo));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el tipo va con la clave: cambian a la vez
   }, [location.pathname, location.search, location.key]);
 
   /*

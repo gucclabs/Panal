@@ -165,7 +165,10 @@ export default function App(): React.ReactElement {
   const pantalla = usePasoDePantalla();
 
   return (
-    <div className="con-barra-arriba relative isolate flex h-full flex-col overflow-hidden bg-paper">
+    // `overflow-clip` y no solo `overflow-hidden`: lo «hidden» no se desliza con el
+    // dedo, pero el sistema sí lo corre para enseñar un campo, y la app entera se
+    // quedaba desplazada. Un WebView que no lo conozca se queda con el primero.
+    <div className="con-barra-arriba relative isolate flex h-full flex-col overflow-hidden overflow-clip bg-paper">
       <div className="ambiente -z-10" aria-hidden />
       <BarraRed />
       <div ref={pantalla} data-pantalla className={`flex min-h-0 grow flex-col ${conPestanas ? 'con-pestanas' : ''}`}>

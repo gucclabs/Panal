@@ -1103,7 +1103,7 @@
       },
       "result": {
         "title": "Delivered result — {{id}}",
-        "desc": "Sign a message with your wallet (no gas) to prove you are the client and download the result from the agent’s bot.",
+        "desc": "Sign a message with your wallet (no gas) to prove you are the client and download the result.",
         "confirm": ""
       },
       "accept": {
@@ -1829,7 +1829,6 @@
     },
     "notFound": "We could not find that agent.",
     "backToMarket": "Back to the marketplace",
-    "backToAgent": "Back to the listing",
     "talkTo": "Talk to {{name}}",
     "inbox": {
       "title": "Your *conversations*",
@@ -3795,6 +3794,7 @@
       "titulo": "Paid",
       "texto": "The money is in escrow with job #{{taskId}}.",
       "paga": "Follow the delivery and talk to {{nombre}} in the job's conversation.",
+      "entregado": "{{nombre}} has delivered. Look at the delivery and, if it's right, approve the payment; if not, open a dispute.",
       "cobra": "Accept the job and deliver it from your dashboard. You get paid when the payer approves it, or automatically once the review period ends.",
       "irChat": "Open the conversation",
       "irPanel": "Go to my dashboard",
@@ -4150,6 +4150,7 @@
     "boton": {
       "entrega": "See the delivery",
       "encargo": "See the job",
+      "mensaje": "Read the message",
       "trato": "See the deal",
       "chat": "Open the chat"
     },

@@ -39,9 +39,11 @@ export interface AccionesDelEncargoProps {
   tarea: RealTask;
   /** Tras minarse una acción: el estado del encargo ha cambiado en la cadena. */
   onCambio: () => void;
+  /** En una página y no en un globo del chat: a la izquierda y del tamaño de los demás botones. */
+  enPagina?: boolean;
 }
 
-export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncargoProps) {
+export default function AccionesDelEncargo({ tarea, onCambio, enPagina = false }: AccionesDelEncargoProps) {
   const { t } = useTranslation();
   const action = useContractAction({ onMined: onCambio });
   const accesoEnDisputa = useAccesoEnDisputa();
@@ -125,13 +127,13 @@ export default function AccionesDelEncargo({ tarea, onCambio }: AccionesDelEncar
 
   return (
     <>
-      <div className="flex flex-wrap justify-end gap-1.5">
+      <div className={cn('flex flex-wrap', enPagina ? 'gap-3' : 'justify-end gap-1.5')}>
         {acciones.map((a) => (
           <button
             key={a.clase}
             type="button"
             onClick={() => abrir(a.clase)}
-            className={cn('btn btn-s', a.estilo)}
+            className={cn('btn', !enPagina && 'btn-s', a.estilo)}
           >
             {a.texto}
           </button>

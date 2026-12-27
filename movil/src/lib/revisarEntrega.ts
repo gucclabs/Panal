@@ -17,7 +17,13 @@ import { quePuede } from '@/lib/escrow';
 import { esDelTablon } from '@/lib/tablonReglas';
 import { getTaskBrief } from '@/lib/taskBriefs';
 
-export function useEncargoPorRevisar(tarea: RealTask | undefined): EncargoEnHilo | null {
+export interface PorRevisar {
+  encargo: EncargoEnHilo;
+  /** Dentro de la revisión todavía se puede disputar; pasada, el contrato ya no deja. */
+  sePuedeDisputar: boolean;
+}
+
+export function useEncargoPorRevisar(tarea: RealTask | undefined): PorRevisar | null {
   const ahoraS = useAhora();
   const encargo = useMemo(
     () =>
@@ -39,5 +45,5 @@ export function useEncargoPorRevisar(tarea: RealTask | undefined): EncargoEnHilo
     },
     ahoraS,
   );
-  return puede.aprobar ? encargo : null;
+  return puede.aprobar ? { encargo, sePuedeDisputar: puede.disputarComoCliente } : null;
 }

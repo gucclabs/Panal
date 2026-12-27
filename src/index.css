@@ -2144,3 +2144,41 @@ body, #root { overflow-x: clip; }
 [dir='rtl'] .text-right {
   text-align: left;
 }
+
+/* ── Con el teclado del teléfono fuera (lib/tecladoDelMovil.ts) ─────────────────────
+   Una ventana se centra en la página, y Chrome y Safari dejan el teclado encima
+   de su mitad de abajo, que es donde se escribe. Con él fuera se centra en lo
+   que se ve, sin pasar de ahí, y lo que no hace falta para escribir se aparta. */
+html[data-teclado] [data-slot='dialog-content'] {
+  top: calc(var(--arriba-visible, 0px) + var(--alto-visible, 100dvh) / 2);
+  max-height: calc(var(--alto-visible, 100dvh) - 16px);
+  gap: 0.75rem;
+  overflow-y: auto;
+  /* Sin animar el alto: hasta que acababa, el campo no se podía poner a la vista. */
+  transition: none;
+}
+html[data-teclado] [data-slot='dialog-content'].flex {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+html[data-teclado] [data-slot='dialog-content'].flex:has([data-pieza]) > [data-slot='dialog-close'] {
+  top: 1.625rem;
+}
+html[data-teclado] .sin-teclado {
+  display: none;
+}
+html[data-teclado] .cede-al-teclado {
+  min-height: 5rem;
+}
+
+/* Safari amplía la página al tocar un campo con letra de menos de 16 px, y la
+   deja ampliada y corrida. Solo donde se escribe con el dedo. */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    textarea,
+    select {
+      font-size: max(16px, 1rem) !important;
+    }
+  }
+}

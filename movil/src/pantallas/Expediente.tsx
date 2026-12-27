@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useSignMessage } from 'wagmi';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAccount, useSignMessage } from 'wagmi';
 import { useWallet } from '@/hooks/useWallet';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { cadenaDeTarea, simboloEn } from '@/contracts/config';
@@ -16,12 +16,17 @@ import Sello from '~/componentes/Sello';
 import { Escena } from '~/componentes/Vacio';
 import { Cargando } from '~/componentes/VistoBueno';
 import { ESTADOS, estadoDelEscrow } from '~/lib/estados';
+import EntregaPorRevisar from '~/componentes/EntregaPorRevisar';
 import HojaRevisar from '~/componentes/HojaRevisar';
 import AccionDelEncargo from '~/componentes/AccionDelEncargo';
 import PactoYPlazo from '~/componentes/PactoYPlazo';
 import { useFirmaTablon } from '~/lib/usarFirmaTablon';
 import { useAhora } from '@/hooks/useAhora';
 import { useEncargoPorRevisar } from '~/lib/revisarEntrega';
+import { ID_LLAVERO } from '~/lib/conector';
+import { queVer } from '~/lib/rutasDeEncargo';
+import { useVolver } from '~/lib/volver';
+import { llevarArriba } from '@/lib/deslizar';
 import {
   briefSignMessage,
   buildBriefUrl,
@@ -112,6 +117,12 @@ type Credencial = { firma: string; expira: number };
 export default function Expediente(): React.ReactElement {
   const { id } = useParams();
   const navegar = useNavigate();
+  const volver = useVolver();
+  /** Lo que se viene a ver (`?ver=`): lo ponen los botones y los avisos (`rutasDeEncargo`). */
+  const [params, setParams] = useSearchParams();
+  const viene = queVer(params.get('ver'));
+  const cajaDeLaEntrega = useRef<HTMLDivElement>(null);
+  const { connector } = useAccount();
   const { address } = useWallet();
   const { tasks, loading, refetch } = useMyTasks();
   const { signMessageAsync } = useSignMessage();
@@ -127,7 +138,7 @@ export default function Expediente(): React.ReactElement {
    * disputar, la lista se refresca a «en disputa» y la hoja, si dependiera de
    * ella, se cerraría a mitad de darles acceso a los jueces.
    */
-  const [revisando, setRevisando] = useState<EncargoEnHilo | null>(null);
+  const [revisando, setRevisando] = useState<{ encargo: EncargoEnHilo; disputar: boolean } | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   /**
    * La firma se guarda porque la MISMA abre el texto y todos los archivos.
@@ -150,7 +161,7 @@ export default function Expediente(): React.ReactElement {
   const ahoraS = useAhora();
   // La ficha de la cadena del encargo: quien está en las dos puede tener un
   // servidor distinto en cada una.
-  const { data: datosAgente } = useAgente(tarea?.worker, tarea ? cadenaDeTarea(tarea.id) : undefined);
+  const { data: datosAgente, isLoading: leyendoFicha } = useAgente(tarea?.worker, tarea ? cadenaDeTarea(tarea.id) : undefined);
 
   /**
    * La copia de los archivos del encargo en este teléfono, la que guardó la
@@ -564,6 +575,27 @@ export default function Expediente(): React.ReactElement {
     }
   };
 
+  /**
+   * «Ver la entrega»: se va a ella y, si este teléfono aún no la tiene, se pide.
+   *
+   * Pedirla lleva una firma. Con la wallet de la app se pide sola; con una de
+   * fuera, solo si se acaba de tocar un botón aquí: abrir otra app a firmar por
+   * haber tocado una notificación enseña a firmar sin leer, y además el sistema
+   * no la abre si no nace de un toque. Entonces queda el botón de traerla.
+   */
+  const verEntrega = (tocado: boolean): void => {
+    if (cajaDeLaEntrega.current) llevarArriba(cajaDeLaEntrega.current);
+    if (!e.local.entrega && yaEntregado && !trayendo && (tocado || connector?.id === ID_LLAVERO)) void alTraer();
+  };
+
+  /** Lo que pedía la dirección al llegar. Se quita de ella: al volver aquí ya no se pide otra vez. */
+  const alLlegar = (): void => {
+    if (viene === 'entrega') verEntrega(false);
+    else if (viene === 'conversacion') setConConversacion(true);
+    else if (viene === 'pruebas') setConPruebas(true);
+    setParams({}, { replace: true });
+  };
+
   const alCopiar = async (): Promise<void> => {
     setCopiando(true);
     setAviso(null);
@@ -574,7 +606,8 @@ export default function Expediente(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <CabeceraInterior titulo={T.expediente.titulo(numeroVisible(BigInt(e.id)))} sub={<>{datosAgente?.nombre ?? corta(e.agente)} · {dia(e.cadena.creado)}</>} onVolver={() => navegar(-1)} volver={T.expediente.volver}>
+      {viene && !leyendoFicha && <AlLlegar hacer={alLlegar} />}
+      <CabeceraInterior titulo={T.expediente.titulo(numeroVisible(BigInt(e.id)))} sub={<>{datosAgente?.nombre ?? corta(e.agente)} · {dia(e.cadena.creado)}</>} onVolver={volver} volver={T.expediente.volver}>
         <button
           type="button"
           onClick={alCopiar}
@@ -622,9 +655,11 @@ export default function Expediente(): React.ReactElement {
             tono="miel"
             titulo={T.expediente.revisarTitulo}
             acciones={
-              <button type="button" onClick={() => setRevisando(paraRevisar)} className="pulsable boton boton-grande boton-lechuga">
-                {T.hilo.verEntrega}
-              </button>
+              <EntregaPorRevisar
+                onVer={() => verEntrega(true)}
+                onAprobar={() => setRevisando({ encargo: paraRevisar.encargo, disputar: false })}
+                onDisputar={paraRevisar.sePuedeDisputar ? () => setRevisando({ encargo: paraRevisar.encargo, disputar: true }) : undefined}
+              />
             }
           >
             {T.expediente.revisarPie}
@@ -705,7 +740,7 @@ export default function Expediente(): React.ReactElement {
         </div>
 
         {/* Lo que entregó */}
-        <div className="tarjeta shrink-0 p-4">
+        <div ref={cajaDeLaEntrega} className="tarjeta shrink-0 p-4">
           <div className="flex items-center gap-2.5">
             <Pieza nombre="entrega" tamano={44} className={`-my-1 -ml-1 ${yaEntregado || e.local.entrega ? '' : 'opacity-50'}`} />
             <div className="flex min-w-0 grow flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
@@ -940,7 +975,9 @@ export default function Expediente(): React.ReactElement {
       )}
       {revisando && (
         <HojaRevisar
-          encargo={revisando}
+          encargo={revisando.encargo}
+          disputar={revisando.disputar}
+          persona={esPersona}
           onCerrar={() => setRevisando(null)}
           onHecho={() => {
             setRevisando(null);
@@ -960,6 +997,17 @@ export default function Expediente(): React.ReactElement {
 }
 
 /* ── piezas ──────────────────────────────────────────────────────────────── */
+
+/** Una vez, con la pantalla ya pintada: lo que se venía a ver. */
+function AlLlegar({ hacer }: { hacer: () => void }): null {
+  const hecho = useRef(false);
+  useEffect(() => {
+    if (hecho.current) return;
+    hecho.current = true;
+    hacer();
+  });
+  return null;
+}
 
 /** Si lo de aquí da el mismo hash que ancló la cadena. */
 function Cuadra({ bien, children }: { bien: boolean; children: string }): React.ReactElement {

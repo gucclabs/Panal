@@ -1400,3 +1400,26 @@
     stroke-dasharray: none;
   }
 }
+
+/* ── Con el teclado del teléfono fuera (src/lib/tecladoDelMovil.ts) ─────────────────
+   La app mide lo que queda a la vista, las hojas lo aprovechan entero y lo que
+   no hace falta para escribir se aparta. */
+html[data-teclado] #root {
+  position: relative;
+  top: var(--arriba-visible, 0);
+  height: var(--alto-visible, 100%);
+}
+html[data-teclado] .hoja {
+  max-height: calc(100% - 10px);
+}
+html[data-teclado] .velo > button:first-child {
+  min-height: 10px;
+}
+html[data-teclado] .sin-teclado {
+  display: none;
+}
+
+/* Lo que se queda quieto al pie de una hoja: donde se escribe. */
+.pie-hoja {
+  border-top: 1px solid rgba(183, 168, 252, 0.14);
+}

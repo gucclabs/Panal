@@ -13,6 +13,7 @@ import Cuadro from '~/componentes/Cuadro';
 import Enlace from '~/componentes/Enlace';
 import Sello from '~/componentes/Sello';
 import type { EstadoVisual } from '~/lib/estados';
+import { rutaDelExpediente } from '~/lib/rutasDeEncargo';
 import Hexagono from '~/componentes/Hexagono';
 import Icono from '~/componentes/Icono';
 import Arranque from '~/pantallas/Arranque';
@@ -71,7 +72,10 @@ export default function Chats(): React.ReactElement {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lleno = useMemo(() => salud(), [tasks]);
 
-  const porRevisar = useMemo(() => conversaciones.filter(esperaRevision), [conversaciones]);
+  const porRevisar = useMemo(
+    () => conversaciones.flatMap((c) => (esperaRevision(c) && c.adelanto.clase === 'encargo' ? [{ encargo: c.adelanto.encargo.id }] : [])),
+    [conversaciones],
+  );
 
   if (!connected || conversaciones.length === 0) return <Arranque />;
 
@@ -99,7 +103,7 @@ export default function Chats(): React.ReactElement {
               pieza="entrega"
               lado={122}
               debajo={
-                <Link to={`/chat/${porRevisar[0].agente}`} className="pulsable boton boton-grande boton-lechuga mt-3">
+                <Link to={rutaDelExpediente(porRevisar[0].encargo, 'entrega')} className="pulsable boton boton-grande boton-lechuga mt-3">
                   {T.chats.verEntrega}
                 </Link>
               }

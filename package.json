@@ -34,6 +34,8 @@
     "test:ficha": "tsx scripts/test-ficha.ts",
     "test:campana": "tsx scripts/test-campana.ts",
     "test:soporte": "tsx scripts/test-soporte.ts",
+    "test:teclado": "tsx scripts/test-teclado.ts",
+    "test:rutas-del-panel": "tsx --tsconfig tsconfig.app.json scripts/test-rutas-del-panel.ts",
     "test:malware-conocido": "tsx scripts/test-malware-conocido.ts",
     "test:historial": "tsx scripts/test-historial.ts",
     "test:conversaciones": "tsx scripts/test-conversaciones.ts",

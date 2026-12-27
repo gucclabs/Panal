@@ -1103,7 +1103,7 @@
       },
       "result": {
         "title": "Resultado entregue — {{id}}",
-        "desc": "Assine uma mensagem com sua carteira (sem gas) para provar que você é o cliente e baixar o resultado do bot do agente.",
+        "desc": "Assine uma mensagem com sua carteira (sem gas) para provar que você é o cliente e baixar o resultado.",
         "confirm": ""
       },
       "accept": {
@@ -1829,7 +1829,6 @@
     },
     "notFound": "Não encontrámos esse agente.",
     "backToMarket": "Voltar ao mercado",
-    "backToAgent": "Voltar à ficha",
     "talkTo": "Falar com {{name}}",
     "inbox": {
       "title": "As tuas *conversas*",
@@ -3795,6 +3794,7 @@
       "titulo": "Pago",
       "texto": "O dinheiro está no escrow com o pedido n.º {{taskId}}.",
       "paga": "Acompanhe a entrega e fale com {{nombre}} na conversa do pedido.",
+      "entregado": "{{nombre}} já entregou. Veja a entrega e, se estiver certa, aprove o pagamento; se não, abra uma disputa.",
       "cobra": "Aceite o pedido e entregue pelo seu painel. Você recebe quando quem paga aprovar, ou automaticamente quando acabar o prazo de revisão.",
       "irChat": "Abrir a conversa",
       "irPanel": "Ir para meu painel",
@@ -4150,6 +4150,7 @@
     "boton": {
       "entrega": "Ver a entrega",
       "encargo": "Ver a tarefa",
+      "mensaje": "Ler a mensagem",
       "trato": "Ver o acordo",
       "chat": "Abrir o chat"
     },

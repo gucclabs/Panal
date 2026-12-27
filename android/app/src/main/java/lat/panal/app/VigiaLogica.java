@@ -56,6 +56,23 @@ final class VigiaLogica {
         }
     }
 
+    /**
+     * A dónde lleva el aviso de un encargo: a lo que cuenta, abierto. (`rutaDe`)
+     * Quien paga lo ve en el expediente; quien trabaja, en su panel, y lo que
+     * acaba en dinero suyo, donde se retira.
+     */
+    static String ruta(boolean paga, String motivo, String id, String yo) {
+        if (paga) return "/expediente/" + id + ("entregado".equals(motivo) ? "?ver=entrega" : "");
+        if ("cobrado".equals(motivo)) return "/panel/" + yo;
+        if ("resuelta".equals(motivo) || "acuerdo".equals(motivo)) return "/guardia/" + yo;
+        return "/panel/" + yo + "?encargo=" + id;
+    }
+
+    /** Un mensaje nuevo: la conversación, abierta. (`rutaDe`) */
+    static String rutaDeMensaje(boolean paga, String id, String yo) {
+        return paga ? "/expediente/" + id + "?ver=conversacion" : "/panel/" + yo + "?encargo=" + id + "&ver=conversacion";
+    }
+
     /** El aviso que da un anuncio ahora, o `null`. Las horas en milisegundos; `null`, sin fecha. (`avisosDeAnuncios`) */
     static DeAnuncio anuncio(String id, long publicado, Long desde, Long hasta, long ahora) {
         if (publicado > ahora || (hasta != null && ahora >= hasta)) return null;

@@ -96,6 +96,7 @@ import { DIBUJO_DE_ACCION } from '@/components/piezas/dibujos';
 import { tintaDeMoneda } from '@/components/piezas/tintas';
 import { Dinero } from '@/components/piezas/Pinta';
 import SinLeerEncargos from '@/components/dashboard/SinLeerEncargos';
+import type { EncargoPedido } from '@/lib/rutasDelPanel';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
@@ -140,13 +141,26 @@ function sinBloqueDeAdjuntos(texto: string): string {
   return i === -1 ? texto : texto.slice(0, i).trimEnd();
 }
 
-export default function TasksSection({ perspective }: { perspective: Perspective }) {
+export default function TasksSection({
+  perspective,
+  pedido = null,
+  onAbierto,
+}: {
+  perspective: Perspective;
+  /** El encargo que se viene a ver (`rutasDelPanel`), ya de este lado. */
+  pedido?: EncargoPedido | null;
+  /** Ya está a la vista: que la dirección deje de pedirlo. */
+  onAbierto?: () => void;
+}) {
   // Su logo, si es un agente que lo publica. Ver `useLogoDeAgente`.
   const logoDe = useLogoDeAgente();
   const { t, i18n } = useTranslation();
   const { address } = useWallet();
   const { tasks, loading, error, refetch } = useMyTasks();
-  const { agents } = usePanalAgents();
+  const { agents, loading: cargandoAgentes } = usePanalAgents();
+  const [pestana, setPestana] = useState('activas');
+  /** El que se ha venido a ver: su tarjeta, con el borde de miel un rato. */
+  const [senalado, setSenalado] = useState<bigint | null>(null);
   const action = useContractAction({ onMined: refetch });
   /**
    * Abierta la disputa, que quien decide pueda leerla: si el encargo o la
@@ -702,7 +716,8 @@ export default function TasksSection({ perspective }: { perspective: Perspective
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: Math.min(i * 0.04, 0.4) }}
-            className="tarjeta flex flex-col overflow-hidden sm:flex-row"
+            id={`encargo-${task.id}`}
+            className={cn('tarjeta flex flex-col overflow-hidden ring-inset ring-honey transition-shadow duration-500 sm:flex-row', senalado === task.id && 'ring-2')}
           >
             <Talon estado={estadoDelEscrow(task.status, aceptada)} pieza={hacePersona(task) && aceptada && task.status === TASK_STATUS.Open ? 'persona' : undefined}>
               {t(claveDelEscrow(task.status, aceptada))}
@@ -818,6 +833,41 @@ export default function TasksSection({ perspective }: { perspective: Perspective
     </ul>
   );
 
+  /**
+   * El encargo que se viene a ver: su pestaña, su tarjeta a la vista y, si se
+   * pide, lo mismo que abriría su botón —la entrega, la conversación, aceptarlo
+   * o entregarlo—. Sin el botón, tampoco se abre.
+   */
+  const sabeDondeRecibe = !cargandoAgentes && !perfilMonad.loading && !perfilBase.loading;
+  const abrirElPedido = (tarea: RealTask, ver: EncargoPedido['ver']): void => {
+    setPestana(
+      tarea.status === TASK_STATUS.Disputed ? 'disputa' : tarea.status === TASK_STATUS.Completed || tarea.status === TASK_STATUS.Cancelled ? 'completadas' : 'activas',
+    );
+    setSenalado(tarea.id);
+    const deja = (kind: DialogKind) => actionsFor(tarea).some((a) => a.kind === kind);
+    if (ver === 'entrega' && deja('result')) openDialog('result', tarea);
+    else if (ver === 'aceptar' && deja('accept')) openDialog('accept', tarea);
+    else if (ver === 'entregar' && deja('deliver')) openDialog('deliver', tarea);
+    else if (ver === 'conversacion' && baseDeConversacion(tarea)) setConversacion(tarea);
+    // En disputa, su ficha de arriba: allí se aportan las pruebas.
+    requestAnimationFrame(() => (document.getElementById(`disputa-${tarea.id}`) ?? document.getElementById(`encargo-${tarea.id}`))?.scrollIntoView({ block: 'center' }));
+    onAbierto?.();
+  };
+  useEffect(() => {
+    if (!pedido || loading) return;
+    const tarea = mine.find((tk) => tk.id === pedido.id);
+    // Dónde se habla de él depende de la ficha de quien lo hace, que llega aparte.
+    if (!tarea || (pedido.ver === 'conversacion' && !sabeDondeRecibe)) return;
+    const cuadro = requestAnimationFrame(() => abrirElPedido(tarea, pedido.ver));
+    return () => cancelAnimationFrame(cuadro);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por encargo pedido
+  }, [pedido, loading, sabeDondeRecibe]);
+  useEffect(() => {
+    if (senalado === null) return;
+    const id = window.setTimeout(() => setSenalado(null), 4000);
+    return () => window.clearTimeout(id);
+  }, [senalado]);
+
   /* ---------- Estados de carga / error ---------- */
   if (error) {
     return (
@@ -877,7 +927,7 @@ export default function TasksSection({ perspective }: { perspective: Perspective
           {t('cifradoPq.activaEnLaApp')}
         </p>
       )}
-      <Tabs defaultValue="activas">
+      <Tabs value={pestana} onValueChange={setPestana}>
         <TabsList className="segmentos h-auto max-w-full justify-start rounded-full bg-sand p-[5px]">
           <TabsTrigger
             value="activas"

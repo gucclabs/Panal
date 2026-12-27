@@ -11,6 +11,7 @@ import { BASE_ENABLED, CADENA_PRINCIPAL, activeChain, nombreDeCadena } from '@/c
 import { CADENA_BASE } from '@panal/sdk';
 import { cn } from '@/lib/utils';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
+import Volver from '@/components/Volver';
 import Campana from '@/components/campana/Campana';
 
 const NAV_LINKS = [
@@ -53,12 +54,16 @@ export default function Navbar() {
         pathname === '/' && sobrePortada && (scrolled ? 'sobre-portada border-[#383127] bg-[#12100D]' : 'sobre-portada bg-[#12100D]'),
       )}
     >
-      <div className="container-hive flex h-full items-center justify-between gap-4">
-        {/* Izquierda: isotipo + wordmark */}
-        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={t('nav.homeAria')}>
-          <img src="/logo.svg" alt="" className="h-7 w-7" />
-          <span className="font-display text-[1.25rem] font-bold tracking-[-0.02em] text-ink">Panal</span>
-        </Link>
+      <div className="container-hive flex h-full items-center justify-between gap-2 sm:gap-4">
+        {/* Izquierda: volver, isotipo y wordmark. En los teléfonos más estrechos,
+            con la flecha puesta, el nombre no cabe y se queda el isotipo. */}
+        <div className="flex shrink-0 items-center gap-1">
+          <Volver className="-ms-2.5" />
+          <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={t('nav.homeAria')}>
+            <img src="/logo.svg" alt="" className="h-7 w-7" />
+            <span className={cn('font-display text-[1.25rem] font-bold tracking-[-0.02em] text-ink', pathname !== '/' && 'max-[379px]:hidden')}>Panal</span>
+          </Link>
+        </div>
 
         {/* Centro: navegación (escritorio), solo desde `xl` (1280 px).
             La fila mide como mucho 1200 px útiles (`container-hive`), y con
@@ -68,7 +73,7 @@ export default function Navbar() {
             debajo de 1280, la hamburguesa, como en tableta. Nada se parte
             (`whitespace-nowrap`), y la etiqueta de la red no sale junto a la
             navegación: es lo que no cabía. */}
-        <nav className="hidden items-center gap-[clamp(0.875rem,1.25vw,1.5rem)] xl:flex" aria-label={t('nav.menuTitle')}>
+        <nav className="hidden items-center gap-[clamp(0.75rem,calc(2.5vw-1.2rem),1.5rem)] xl:flex" aria-label={t('nav.menuTitle')}>
           {NAV_LINKS.map((link) => (
             <NavLink
               key={link.to}
@@ -100,7 +105,7 @@ export default function Navbar() {
         </nav>
 
         {/* Derecha: chip de red + wallet */}
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {connected && wrongNetwork ? (
             <button
               type="button"

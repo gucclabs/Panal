@@ -13,6 +13,7 @@ import { textoDeAnuncio, tituloLiso, type Anuncio } from '@/lib/anuncios';
 import { etiquetaTarea } from '@/lib/escrow';
 import type { IdDeLogro } from '@/lib/recompensas';
 import { diasLegibles } from '@/lib/tratos';
+import { rutaDelEncargo } from '@/lib/rutasDelPanel';
 
 /** La `t` de la web o la de la app. */
 export type Traducir = (clave: string, datos?: Record<string, unknown>) => string;
@@ -89,7 +90,8 @@ export function describir(a: AvisoDeCampana, t: Traducir, idioma: string, c: Pic
         rotulo: t(a.rol === 'cliente' ? 'campana.rotulo.encargo' : 'campana.rotulo.trabajo'),
         titulo: t(`campana.aviso.${a.motivo}.t`, datos),
         texto: t(hasta !== null ? 'campana.aviso.entregado.xHasta' : `campana.aviso.${a.motivo}.x`, datos),
-        ruta: a.motivo === 'cobrado' ? '/dashboard#pagos' : '/dashboard#encargos',
+        // Lo cobrado se retira en «Pagos»; lo demás, ese encargo, y no la lista.
+        ruta: a.motivo === 'cobrado' ? '/dashboard#pagos' : rutaDelEncargo(e.id, a.motivo === 'entregado' ? 'entrega' : undefined),
         ...(a.motivo === 'entregado'
           ? { boton: t('campana.boton.entrega'), entrega: true }
           : a.motivo === 'encargo' || a.motivo === 'disputa'
@@ -115,8 +117,8 @@ export function describir(a: AvisoDeCampana, t: Traducir, idioma: string, c: Pic
         rotulo: t('campana.rotulo.mensaje'),
         titulo: t('campana.aviso.mensaje.t', { quien: quien(a.otra) }),
         texto: t('campana.aviso.mensaje.x', { n: etiquetaTarea(BigInt(a.encargo)) }),
-        ruta: '/dashboard#encargos',
-        boton: t('campana.boton.encargo'),
+        ruta: rutaDelEncargo(a.encargo, 'conversacion'),
+        boton: t('campana.boton.mensaje'),
       };
     case 'anuncio': {
       const x = textoDeAnuncio(a.anuncio, idioma);

@@ -8,6 +8,7 @@ import { useFicha } from '~/lib/agentes';
 import { ESTADO } from '@/lib/conversaciones';
 import { simboloDeTarea } from '@/lib/cuentasDeTareas';
 import { AUTO_RELEASE_MS, monto } from '~/lib/formato';
+import { rutaDeMiTrabajo, rutaDelExpediente } from '~/lib/rutasDeEncargo';
 import { avisosEncendidos, hayAvisos, idDe, pedirPermiso, programar, type Aviso } from '~/lib/avisos';
 import { avisadosPorElVigia } from '~/lib/vigia';
 import { textos } from '~/i18n/idiomas';
@@ -197,8 +198,8 @@ export function useAvisos(): void {
                 id: aviso,
                 titulo: T.avisos.encargoNuevoTitulo(numeroVisible(t.id)),
                 cuerpo: T.avisos.encargoNuevoCuerpo(monto(t.amountWei, simbolo), simbolo, horas),
-                // Quien depende de mirar entrega desde su panel (allí se acepta y se entrega).
-                ruta: `/panel/${t.worker.toLowerCase()}`,
+                // Quien depende de mirar acepta y entrega desde su panel: se abre ese encargo.
+                ruta: rutaDeMiTrabajo(t.worker, t.id),
               });
             }
           }
@@ -242,7 +243,7 @@ export function useAvisos(): void {
                 cuerpo: restan
                   ? T.avisos.sinEntregarCuerpo(restan, monto(t.amountWei, simbolo), simbolo)
                   : T.avisos.sinEntregarVencido(monto(t.amountWei, simbolo), simbolo),
-                ruta: dependeDeMi && restan ? `/panel/${t.worker.toLowerCase()}` : `/guardia/${t.worker.toLowerCase()}`,
+                ruta: dependeDeMi && restan ? rutaDeMiTrabajo(t.worker, t.id) : `/guardia/${t.worker.toLowerCase()}`,
               });
             }
           }
@@ -255,7 +256,7 @@ export function useAvisos(): void {
                 id: aviso,
                 titulo: T.avisos.disputaTitulo(numeroVisible(t.id)),
                 cuerpo: T.avisos.disputaCuerpo(monto(t.amountWei, simbolo), simbolo),
-                ruta: `/guardia/${t.worker.toLowerCase()}`,
+                ruta: rutaDeMiTrabajo(t.worker, t.id),
               });
             }
           }
@@ -278,7 +279,7 @@ export function useAvisos(): void {
               // Nunca el texto del encargo: ver «QUÉ PUEDE DECIR UN AVISO» en
               // lib/avisos.ts. Antes iba aquí, y salía en la pantalla de bloqueo.
               cuerpo: T.avisos.entregaCuerpo,
-              ruta: `/expediente/${id}`,
+              ruta: rutaDelExpediente(id, 'entrega'),
             });
           }
 
@@ -297,7 +298,7 @@ export function useAvisos(): void {
                 monto(t.amountWei, simbolo),
                 simbolo,
               ),
-              ruta: `/expediente/${id}`,
+              ruta: rutaDelExpediente(id, 'entrega'),
               cuando,
             });
           }
@@ -311,7 +312,7 @@ export function useAvisos(): void {
               id: plazo,
               titulo: T.avisos.plazoTitulo(numeroVisible(t.id)),
               cuerpo: T.avisos.plazoCuerpo(monto(t.amountWei, simbolo), simbolo),
-              ruta: `/expediente/${id}`,
+              ruta: rutaDelExpediente(id),
             });
           }
         }

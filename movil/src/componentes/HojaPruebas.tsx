@@ -42,7 +42,7 @@ import {
 import { puedeAportar, textoAncladoParaAportar, type QueAnclado } from '@/lib/ancladoParaPruebas';
 import { formatBytes } from '@/lib/deliveredFiles';
 import { guardarRecibido } from '~/lib/copia';
-import { useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import Hoja, { Boton } from '~/componentes/Hoja';
 import { AbrirConFirma, Espera, FilaDeArchivo, Problema } from '~/componentes/PiezasDeHoja';
 import Vacio from '~/componentes/Vacio';
@@ -331,7 +331,7 @@ export default function HojaPruebas({
   };
 
   const fecha = (cuando: string | number): string =>
-    new Date(cuando).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    new Date(cuando).toLocaleString(etiquetaIdioma(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const dias = Math.max(0, (plazo - ahoraS) / 86_400).toFixed(1);
   const puedo = puedeEscribir(para, yo);
   const sinAbrir = vistas.filter((p) => p.texto === null).length;
@@ -365,6 +365,26 @@ export default function HojaPruebas({
   const botonChico = 'pulsable boton boton-linea !min-h-[42px] !text-[13px]';
   const etiqueta = 'rounded-full bg-black/30 px-2.5 py-1 text-[11px] font-semibold leading-none';
 
+  // Donde se escribe se queda quieto abajo, a la vista con el teclado fuera.
+  const loQuePaso =
+    aviso && (aviso.bien ? <p className="tarjeta-oliva aparecer px-3.5 py-3 text-[13px]">{aviso.texto}</p> : <Problema className="">{aviso.texto}</Problema>);
+  const pie = estado === 'listo' && abierto && puedo && (
+    <div className="flex flex-col gap-3 pb-1">
+      {loQuePaso}
+      <textarea
+        value={borrador}
+        onChange={(e) => setBorrador(e.target.value.slice(0, MAX_PIEZA_CHARS))}
+        rows={3}
+        placeholder={P.escribe}
+        className="campo min-w-0 resize-none px-4 py-3 text-[15px] leading-[1.5]"
+      />
+      <Boton onClick={() => void enviarMensaje()} disabled={enviando !== null || !borrador.trim()} cargando={enviando === 'mensaje'}>
+        {enviando === 'mensaje' ? P.aportando : P.aportar}
+      </Boton>
+      <p className="sin-teclado text-center text-[12px] leading-[1.45] text-ink-3">{P.firmaNota}</p>
+    </div>
+  );
+
   return (
     <Hoja
       abierta
@@ -372,6 +392,7 @@ export default function HojaPruebas({
       pieza={['inicio', 'firmando', 'error'].includes(estado) ? undefined : 'disputa'}
       titulo={<Frase texto={P.titulo(numeroVisible(encargo.id).replace(/ /g, '\u00a0'))} />}
       onCerrar={onCerrar}
+      pie={pie}
     >
       <p className="text-[13px] leading-[1.5] text-ink-2">{P.desc}</p>
 
@@ -387,7 +408,7 @@ export default function HojaPruebas({
       ) : estado === 'cargando' ? (
         <Espera texto={P.cargando} />
       ) : (
-        <div className="mt-3 flex flex-col gap-3 pb-5">
+        <div className="mt-3 flex flex-col gap-3 pb-2">
           <Recado pieza="plazo" tono={abierto ? undefined : 'terra'} lado={52} className="!py-3">
             {plazo === 0 ? P.sinPlazo : abierto ? P.plazoHasta(fecha(plazo * 1000), dias) : P.plazoTerminado(fecha(plazo * 1000))}
           </Recado>
@@ -416,7 +437,7 @@ export default function HojaPruebas({
             </div>
           )}
 
-          <div className="pozo max-h-[46vh] min-h-[9rem] overflow-y-auto p-3">
+          <div className="pozo min-h-[9rem] p-3">
             {vistas.length === 0 ? (
               <Vacio compacto pieza="revision" titulo={P.vacio} />
             ) : (
@@ -487,7 +508,7 @@ export default function HojaPruebas({
             )}
           </div>
 
-          {aviso && (aviso.bien ? <p className="tarjeta-oliva aparecer px-3.5 py-3 text-[13px]">{aviso.texto}</p> : <Problema className="">{aviso.texto}</Problema>)}
+          {!pie && loQuePaso}
 
           {faltan.length > 0 && (
             <button type="button" onClick={() => void darAcceso()} disabled={dandoAcceso} className={botonChico}>
@@ -524,21 +545,6 @@ export default function HojaPruebas({
                 </div>
               )}
               <p className="text-[12.5px] leading-[1.45] text-ink-3">{vistas.some((p) => p.de === miRol) ? P.otra : P.primera}</p>
-              <textarea
-                value={borrador}
-                onChange={(e) => setBorrador(e.target.value.slice(0, MAX_PIEZA_CHARS))}
-                rows={4}
-                placeholder={P.escribe}
-                className="campo min-w-0 resize-none px-4 py-3 text-[15px] leading-[1.5]"
-              />
-              <Boton
-                onClick={() => void enviarMensaje()}
-                disabled={enviando !== null || !borrador.trim()}
-                cargando={enviando === 'mensaje'}
-              >
-                {enviando === 'mensaje' ? P.aportando : P.aportar}
-              </Boton>
-              <p className="text-center text-[12px] leading-[1.45] text-ink-3">{P.firmaNota}</p>
             </>
           )}
         </div>

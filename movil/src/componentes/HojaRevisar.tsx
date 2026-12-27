@@ -22,7 +22,7 @@ import Hoja, { Boton, Fila, Nota, Tarjeta } from '~/componentes/Hoja';
 import Dolares from '~/componentes/Dolares';
 import { AUTO_RELEASE_MS, monto, restante } from '~/lib/formato';
 import { useAhora } from '@/hooks/useAhora';
-import { useTextos } from '~/i18n/idiomas';
+import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 import { COLOR } from '~/lib/colores';
 import Frase from '~/componentes/Frase';
@@ -55,15 +55,23 @@ const corta = (a: string): string => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export default function HojaRevisar({
   encargo,
+  disputar = false,
+  persona = false,
   onCerrar,
   onHecho,
 }: {
   encargo: EncargoEnHilo | null;
+  /** Se abre ya en la disputa: quien pulsa «algo no cuadra» no viene a pagar. */
+  disputar?: boolean;
+  /** Quien la abre ya sabe que lo hace una persona (un trato): recibe en su buzón de Panal. */
+  persona?: boolean;
   onCerrar: () => void;
   onHecho: () => void;
 }): React.ReactElement | null {
   const [estrellas, setEstrellas] = useState(0);
-  const [disputando, setDisputando] = useState(false);
+  const [disputando, setDisputando] = useState(disputar);
+  /** Salir de la disputa: a la hoja de aprobar si se venía de ella; si no, fuera. */
+  const dejarla = (): void => (disputar ? onCerrar() : setDisputando(false));
   const T0 = useTextos();
   const { writeContractAsync, data: hash, isPending } = useWriteContract();
   // Se firma en la cadena del encargo: Base, si es de un trato de Base.
@@ -79,10 +87,11 @@ export default function HojaRevisar({
   const [acceso, setAcceso] = useState<string | null>(null);
   // Solo con quien recibe en el buzón hay algo que pueda ir cifrado.
   // En Base de momento solo hay tratos, y quien cobra uno recibe siempre en su
-  // buzón de Panal: la lista de agentes solo lee el registro de Monad.
+  // buzón de Panal: la lista de agentes solo lee el registro de Monad. En los
+  // demás tratos la lista puede no haber llegado, y se decía «el agente».
   const buzon = encargo
     ? (agents.find((a) => a.workerAddress.toLowerCase() === encargo.agente.toLowerCase())?.botUrl ??
-      (cadena === CADENA_BASE ? urlDeBuzon(encargo.agente) : null))
+      (persona || cadena === CADENA_BASE ? urlDeBuzon(encargo.agente) : null))
     : null;
   const conBuzon = esBuzon(buzon) && !!address;
   // Quien recibe en el buzón es una persona (un trato): nada de «el agente».
@@ -150,7 +159,7 @@ export default function HojaRevisar({
   const bps = BigInt(encargo.feeBps ?? (version === 'v2_5' && encargo.simbolo === '$PANAL' ? 150 : 250));
   const comision = (BigInt(encargo.importe) * bps) / 10_000n;
   const alAgente = BigInt(encargo.importe) - comision;
-  const pct = (Number(bps) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const pct = (Number(bps) / 100).toLocaleString(etiquetaIdioma(), { maximumFractionDigits: 1 });
   const revisionMs = encargo.revisionS !== undefined ? encargo.revisionS * 1000 : AUTO_RELEASE_MS;
   // Las reglas del contrato de su versión (lib/escrow.ts de la web).
   const puede = quePuede(
@@ -200,7 +209,7 @@ export default function HojaRevisar({
       <Hoja
         abierta
         titulo={<Frase texto={T.revisar.disputaTitulo} />}
-        onCerrar={() => setDisputando(false)}
+        onCerrar={dejarla}
         bloqueada={trabajando}
       >
         <div className="flex flex-col items-center gap-2 text-center">
@@ -239,7 +248,7 @@ export default function HojaRevisar({
         <Nota>{version === 'v2_5' ? T.revisar.catorceDias25 : T.revisar.catorceDias}</Nota>
 
         <Acciones>
-            <Boton variante="secundario" onClick={() => setDisputando(false)} disabled={trabajando}>
+            <Boton variante="secundario" onClick={dejarla} disabled={trabajando}>
               {T.comun.ahoraNo}
             </Boton>
             <Boton variante="peligro" onClick={abrirDisputa} disabled={trabajando} cargando={trabajando}>

@@ -17,9 +17,16 @@ import { traerAnunciosDe } from '@/lib/anunciosRemotos';
 import { heredarElInterruptor } from '~/lib/avisos';
 import { anunciosDeLaRed } from '~/lib/vigia';
 import { cerrarScripts } from '~/lib/politica';
+import { vigilarTeclado } from '@/lib/tecladoDelMovil';
 import '~/estilos.css';
 
 cerrarScripts();
+// La app no se desliza entera nunca, solo las listas de dentro: si al sacar el
+// teclado algo la corre, vuelve a su sitio.
+vigilarTeclado(() => {
+  const raiz = document.getElementById('root');
+  for (const el of [document.documentElement, document.body, raiz, raiz?.firstElementChild]) if (el?.scrollTop) el.scrollTop = 0;
+});
 
 const cola = new QueryClient({
   defaultOptions: {
