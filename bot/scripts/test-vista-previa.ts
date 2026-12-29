@@ -20,6 +20,8 @@ import {
   dibujar,
   huellaDe,
   partirEnLineas,
+  piezaDe,
+  piezaEnDatos,
   svgDe,
   tarjetaDe,
   type Medidor,
@@ -32,6 +34,8 @@ const check = (nombre: string, ok: boolean, detalle = ''): void => {
 };
 
 const PANAL = '0x2e2e44e7fa6178822d4397299f719e89d1a67777';
+const USDC = '0x754704Bc059F8C67012fEd69BC8A327a5aafb603';
+const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 const NATIVO = '0x0000000000000000000000000000000000000000';
 const AGENTE = '0x8A672775121deb778E19158425B34ee4F85f8539';
 const CLIENTE = '0xAAaA000000000000000000000000000000000001';
@@ -68,6 +72,12 @@ console.log('\n─── lo que se pinta ───');
   check('la descripción en inglés si la hay', t.descripcion === 'Summarizes contracts and legal documents into plain language', t.descripcion);
   check('sin inglés, la suya', tarjetaDe(delCatalogo({ idiomas: {} })).descripcion === 'Resume contratos y documentos legales');
   check('el precio con su moneda', t.precio === '1 MON', t.precio);
+  const enUsdc = tarjetaDe(delCatalogo({ pricePerTask: '5000000', currency: USDC, coin: 'USDC' }));
+  check('5 USDC son 5 USDC, con sus seis decimales', enUsdc.precio === '5 USDC', enUsdc.precio);
+  check('de una moneda que no se conoce no se inventa la cifra', tarjetaDe(delCatalogo({ coin: USDC_BASE })).precio.startsWith('? 0x8335'));
+  const NIVELES = 'Vocly · Audio · bot:https://v.example · nivel:1|Corto|Hasta 15 minutos.|16000 · nivel:3|Largo|Hasta una hora.|16000';
+  check('con varios niveles, el precio es «desde»', tarjetaDe(delCatalogo({ metadataURI: NIVELES })).desde);
+  check('con uno o ninguno, no', !tarjetaDe(delCatalogo()).desde && !tarjetaDe(delCatalogo({ metadataURI: NIVELES.split(' · ').slice(0, 4).join(' · ') })).desde);
   check('sin votos no hay nota', t.nota === null && t.votos === 0);
   check('la dirección en minúsculas', t.direccion === AGENTE.toLowerCase());
 
@@ -76,6 +86,7 @@ console.log('\n─── lo que se pinta ───');
   const chino = tarjetaDe(delCatalogo({ name: '数据助手', description: '把杂乱的文本变成干净的 JSON', idiomas: {} }));
   check('un nombre que no se puede pintar pasa a ser la dirección', chino.nombre === '0x8a67…8539', chino.nombre);
   check('y una descripción que no se puede pintar no sale', chino.descripcion === '', chino.descripcion);
+  check('una flecha se queda en raya, no desaparece', tarjetaDe(delCatalogo({ idiomas: { en: 'Resumes EN⇄ES' } })).descripcion === 'Resumes EN–ES');
   check('el griego sí se pinta', tarjetaDe(delCatalogo({ name: 'Λέξη' })).nombre === 'Λέξη');
 
   check('verificado solo si lo está', tarjetaDe(delCatalogo({ verificado: true })).verificado && !tarjetaDe(delCatalogo({ verificado: 'sin-dominio' })).verificado);
@@ -108,6 +119,28 @@ for (const [wei, esperado] of [
 check('5 USDC, con sus 6 decimales', cantidad('5000000', 'USDC') === '5', cantidad('5000000', 'USDC'));
 check('0,5 USDC', cantidad('500000', 'USDC') === '0.5', cantidad('500000', 'USDC'));
 
+console.log('\n─── el dibujo de cada uno ───');
+for (const [que, skills, metadataURI, esperada] of [
+  ['notas de voz', ['transcription', 'audio', 'summary'], '', 'c_audio'],
+  ['revisar código', ['code-review', 'bugs', 'audit'], '', 'c_codigo'],
+  ['redes sociales', ['social media', 'instagram', 'design'], '', 'c_marketing'],
+  ['traducir', ['i18n', 'translation', 'json'], '', 'mundo'],
+  ['datos', ['json', 'csv', 'extraction'], '', 'c_datos'],
+  ['un juego', ['browser game', 'juego'], '', 'c_creativo'],
+  ['nada conocido', ['cosas'], '', 'agente'],
+  ['una persona, haga lo que haga', ['code'], 'Ana · Hago cosas · tipo:persona', 'persona'],
+  ['quien solo lo menciona en su texto', ['code'], 'Bot · soy de tipo:persona amable', 'c_codigo'],
+] as const) {
+  const pieza = piezaDe({ skills: [...skills], description: '', metadataURI });
+  check(que, pieza === esperada, pieza);
+}
+{
+  const t0 = performance.now();
+  piezaDe({ skills: Array.from({ length: 5_000 }, () => 'social '.repeat(2_000)), description: 'smart-'.repeat(20_000), metadataURI: '· '.repeat(100_000) });
+  const ms = performance.now() - t0;
+  check('una ficha enorme no cuesta', ms < 200, `${ms.toFixed(0)} ms`);
+}
+
 console.log('\n─── la huella ───');
 {
   const a = huellaDe(tarjetaDe(delCatalogo()));
@@ -133,7 +166,7 @@ console.log('\n─── el dibujo ───');
 
   const malicioso = svgDe(tarjetaDe(delCatalogo({ name: '<script>alert("x")</script> & co', idiomas: { en: '</text><image href="https://evil"/>' } })), falso);
   check('el nombre se escapa', !malicioso.includes('<script>') && malicioso.includes('&lt;script&gt;'));
-  check('la descripción también', !malicioso.includes('<image') && malicioso.includes('&lt;/text&gt;'));
+  check('la descripción también', malicioso.split('<image').length === 2 && malicioso.includes('<image href="pieza"') && malicioso.includes('&lt;/text&gt;'));
 
   // Una ficha enorme: miles de palabras de una letra, o una sola palabra sin fin.
   // Se cuentan las medidas y no los segundos, que dependen de la máquina.
@@ -150,13 +183,16 @@ console.log('\n─── el dibujo ───');
     medidas = 0;
     const svg = svgDe(tarjetaDe(delCatalogo({ name: hostil, description: hostil, idiomas: {} })), contando);
     check(`${que}: pocas medidas`, medidas < 150, String(medidas));
-    check(`${que}: el dibujo no crece`, svg.length < 6_000, String(svg.length));
+    check(`${que}: el dibujo no crece`, svg.length < 12_000, String(svg.length));
   }
 
   const png = dibujar(tarjetaDe(delCatalogo({ verificado: true })));
   check('sale un PNG', png.subarray(1, 4).toString('latin1') === 'PNG');
   check(`de ${ANCHO}×${ALTO}`, png.readUInt32BE(16) === ANCHO && png.readUInt32BE(20) === ALTO, `${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`);
-  check('y pesa lo razonable', png.length > 10_000 && png.length < 400_000, String(png.length));
+  check('y menos de 300 KB, que es lo que WhatsApp enseña seguro', png.length > 10_000 && png.length < 300_000, String(png.length));
+  check('el dibujo está dentro', !svgDe(tarjetaDe(delCatalogo())).includes('base64') && piezaEnDatos('c_legal').startsWith('data:image/png;base64,'));
+  const trampa = dibujar(tarjetaDe(delCatalogo({ name: 'href="pieza"', idiomas: { en: 'href="pieza"' } })));
+  check('un nombre que imita el hueco del dibujo no lo rompe', trampa.length > 10_000 && trampa.length < 300_000, String(trampa.length));
 }
 
 console.log('\n─── las rutas del indexador ───');
@@ -212,10 +248,49 @@ try {
     check('y la vieja se sirve poco rato', r6.headers.get('cache-control') === 'public, max-age=600');
     await r6.arrayBuffer();
 
+    // Una ficha guardada cuando aquí no se conocía USDC: la moneda se decide al leerla.
+    store.upsertProfile(ficha({ pricePerTask: '5000000', currency: USDC, coin: 'MON' }));
+    const b7 = (await (await fetch(`${base}/index/agent?address=${AGENTE}`)).json()) as { agent: AgenteDelCatalogo };
+    check('una ficha en USDC guardada como «MON» sale en USDC', b7.agent.coin === 'USDC' && tarjetaDe(b7.agent).precio === '5 USDC', b7.agent.coin);
+    const b8 = (await (await fetch(`${base}/index/agents?registro=1`)).json()) as { agents: { coin?: string }[] };
+    check('y en el catálogo del índice también', store.catalogo().agents[0]?.coin === 'USDC' && Array.isArray(b8.agents));
+
     store.upsertProfile(ficha({ active: false }));
     check('en pausa sigue teniendo vista previa', (await fetch(`${base}/index/agent?address=${AGENTE}`)).status === 200);
   } finally {
     server.close();
+  }
+
+  // Con las dos cadenas: la imagen cuenta lo hecho en Base, y su huella casa se pida como se pida.
+  const dirBase = mkdtempSync(join(tmpdir(), 'panal-vista-base-'));
+  try {
+    const storeBase = new IndexStore(dirBase, NATIVO, null, { tablon: NATIVO, usdc: USDC_BASE }, 'ETH');
+    storeBase.append([
+      ev('TaskCreated', { taskId: '2000000001', client: CLIENTE, worker: AGENTE, amount: '1000000', currency: USDC_BASE }),
+      ev('TaskCompleted', { taskId: '2000000001', worker: AGENTE, workerPaid: '975000', fee: '25000', rating: 5 }),
+    ]);
+    storeBase.upsertProfile(ficha({ currency: USDC_BASE, coin: 'ETH', pricePerTask: '1000000' }));
+    store.upsertProfile(ficha());
+    const dos = createIndexServer({ store, storeBase, allowLocalhostOrigin: true });
+    await new Promise<void>((r) => dos.listen(0, '127.0.0.1', r));
+    const d = dos.address();
+    const b = `http://127.0.0.1:${typeof d === 'object' && d ? d.port : 0}`;
+    try {
+      type R = { agent: AgenteDelCatalogo; preview: { image: string } };
+      const deMonad = (await (await fetch(`${b}/index/agent?address=${AGENTE}`)).json()) as R;
+      const deTodas = (await (await fetch(`${b}/index/agent?cadena=todas&address=${AGENTE}`)).json()) as R;
+      check('con `cadena=todas` cuenta lo de las dos', deTodas.agent.stats?.completed === 2, JSON.stringify(deTodas.agent.stats));
+      check('la imagen es la misma con y sin `cadena`', deMonad.preview.image === deTodas.preview.image);
+      check('y es la que cuenta las dos', deTodas.preview.image.endsWith(huellaDe(tarjetaDe(deTodas.agent))), deTodas.preview.image);
+      const r = await fetch(`${b}${deTodas.preview.image}`);
+      check('su huella casa: se guarda una semana', r.headers.get('cache-control') === 'public, max-age=604800, immutable');
+      await r.arrayBuffer();
+      check('en Base, USDC es USDC', storeBase.agente(AGENTE)?.coin === 'USDC', storeBase.agente(AGENTE)?.coin);
+    } finally {
+      dos.close();
+    }
+  } finally {
+    rmSync(dirBase, { recursive: true, force: true });
   }
 } finally {
   rmSync(dir, { recursive: true, force: true });

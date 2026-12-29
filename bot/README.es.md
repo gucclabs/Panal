@@ -538,7 +538,10 @@ La `v` es una huella de lo que se pinta: cuando cambian el precio, la nota o el
 nombre, cambia la URL y las redes —que guardan la imagen días— piden la nueva.
 Con la `v` de ahora la imagen se guarda una semana; con otra o sin ella, diez
 minutos, y siempre sale la de ahora. Las tipografías van en `assets/fuentes/`
-(ver su `README.es.md`); por eso el indexador depende de `@resvg/resvg-js`.
+(ver su `README.es.md`); por eso el indexador depende de `@resvg/resvg-js`. Los
+dibujos 3D son los de la app, en `assets/piezas/`, y cada agente lleva el que va
+con sus skills. Las cifras suman las dos redes, y quien vende por niveles enseña
+el más barato como precio inicial.
 
 ### El tablón con reglas (PanalTablon)
 

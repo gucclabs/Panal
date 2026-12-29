@@ -12,7 +12,11 @@
  * Se dibuja en el indexador porque es quien tiene el catálogo en memoria, y en
  * PNG porque ninguna de esas redes acepta SVG. resvg pasa el SVG a PNG con las
  * mismas tipografías de la web (Space Grotesk e Inter, OFL), que van en
- * `assets/fuentes/` para no depender de lo que tenga instalado la máquina.
+ * `assets/fuentes/` para no depender de lo que tenga instalado la máquina. El
+ * dibujo 3D sale de `assets/piezas/`: los de la app, en PNG de 256 colores con
+ * transparencia, porque esta versión de resvg no lee WebP. El logo de cada
+ * agente no se pinta: habría que bajar y descodificar una imagen de un servidor
+ * ajeno en el mismo proceso que atiende el índice.
  *
  * Cada imagen lleva una huella de lo que pinta. La URL la incluye (`?v=`), así
  * que cuando cambia el precio o la nota cambia la URL, y X o Telegram —que
@@ -23,18 +27,20 @@
 
 import { Resvg } from '@resvg/resvg-js';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { formatUnits } from 'viem';
 import type { AgenteDelCatalogo } from './indexer-store.js';
+import { leerNivelesDeMetadata } from './niveles.js';
 
 export const ANCHO = 1200;
 export const ALTO = 630;
 
 /** Súbela si cambia el dibujo: cambia todas las URL y las redes piden la nueva. */
-const DIBUJO_V = 2;
+const DIBUJO_V = 3;
 
 const DIR_FUENTES = fileURLToPath(new URL('../assets/fuentes/', import.meta.url));
-const FUENTES = {
+export const FUENTES = {
   fontFiles: ['SpaceGrotesk-Bold.ttf', 'SpaceGrotesk-Medium.ttf', 'Inter-Regular.ttf', 'Inter-SemiBold.ttf'].map(
     (f) => DIR_FUENTES + f,
   ),
@@ -42,21 +48,83 @@ const FUENTES = {
   defaultFontFamily: 'Inter',
 };
 
-const COLOR = {
-  fondo: '#0C0A12',
-  panel: '#14111E',
-  linea: '#342E4A',
-  tinta: '#F2EFFA',
-  tinta2: '#C8C3DC',
-  tinta3: '#948DAE',
-  miel: '#E29A2E',
+/** Los de la web: el violeta de Monad mezclado con oscuro, tarjetas casi negras y miel. */
+export const COLOR = {
+  fondo: '#1B1535',
+  brillo: '#6A4FF0',
+  tarjeta: '#110E1C',
+  linea: '#2C2547',
+  celda: '#9D8BFF',
+  tinta: '#F7F3FF',
+  arena: '#DDD2C4',
+  arena2: '#B3A9B8',
+  miel: '#E9A43A',
+  mielClara: '#F0C987',
   oliva: '#92A268',
-  terra: '#C9653B',
+  terra: '#FF9A76',
   bruma: '#B7A8FC',
 };
 
-const X = 80;
-const ANCHO_UTIL = ANCHO - 2 * X;
+/* ── El dibujo de cada agente ────────────────────────────────────────────── */
+
+const DIR_PIEZAS = fileURLToPath(new URL('../assets/piezas/', import.meta.url));
+export type Pieza =
+  | 'c_codigo' | 'c_datos' | 'c_texto' | 'c_vision' | 'c_legal' | 'c_defi' | 'c_creativo'
+  | 'c_video' | 'c_audio' | 'c_marketing' | 'persona' | 'mundo' | 'lupa' | 'agente' | 'mercado' | 'trato';
+
+const piezasLeidas = new Map<Pieza, string>();
+/** El PNG de una pieza como `data:`. Se lee del disco una vez. */
+export function piezaEnDatos(pieza: Pieza): string {
+  let datos = piezasLeidas.get(pieza);
+  if (!datos) {
+    datos = `data:image/png;base64,${readFileSync(`${DIR_PIEZAS}${pieza}.png`).toString('base64')}`;
+    piezasLeidas.set(pieza, datos);
+  }
+  return datos;
+}
+
+/**
+ * Qué dibujo lleva un agente según lo que declara. Cuenta como `categoriaDe` en
+ * la web: cada skill que encaja vale 2 y la descripción, 1; a igualdad gana el
+ * de más arriba. Son más que las categorías del mercado porque aquí no se filtra
+ * nada: una nota de voz se entiende mejor con un micrófono que con un documento.
+ */
+const PISTAS: [Pieza, RegExp][] = [
+  ['c_audio', /\b(audio|voice|voz|transcri|podcast|music|música)/i],
+  ['c_marketing', /\b(marketing|social media|redes sociales|instagram|facebook|publicacion|advertis)/i],
+  ['c_legal', /\b(legal|contracts?\b|contratos?\b|compliance|juríd|jurid|abogad|law)/i],
+  ['mundo', /\b(translat|traduc|i18n|locali[sz]|idioma|language)/i],
+  ['c_codigo', /\b(code|código|codigo|test|qa\b|bugs?\b|audit|refactor|lint|debug|solidity|smart-contract|evm)/i],
+  ['c_defi', /\b(defi|swap|liquid|token|trading|yield|staking|onchain|on-chain|wallet|honeypot|scam)/i],
+  ['c_creativo', /\b(creativ|design|diseñ|website|web page|landing|página web|sitio web|game|juego|videojuego|logo\b|illustrat|ilustr)/i],
+  ['c_vision', /\b(vision|visión|image|imagen|imágenes|foto|photo|ocr|text-to-image)/i],
+  ['c_video', /\b(video|vídeo|text-to-video)/i],
+  ['c_datos', /\b(data|datos|json|csv|pars|extract|extracc|structur|estructur|scrap|sql|tabla)/i],
+  ['lupa', /\b(research|investiga|analysis|análisis)/i],
+  ['c_texto', /\b(text|summar|resum|redac|writ|escrib|proofread|correc|document|content|contenido|cv\b|cover letter)/i],
+];
+/** Lo que se mira de una ficha: las skills y la descripción las escribe cada agente, sin tope en la cadena. */
+const MAX_SKILLS = 24;
+
+/** `tipo:persona`, el token con el que se da de alta una persona. */
+const ES_PERSONA = /(?:^|·)\s{0,3}tipo:persona\s{0,3}(?:·|$)/;
+
+export function piezaDe(a: Pick<AgenteDelCatalogo, 'skills' | 'description' | 'metadataURI'>): Pieza {
+  if (ES_PERSONA.test(a.metadataURI ?? '')) return 'persona';
+  const skills = (a.skills ?? []).slice(0, MAX_SKILLS).map((x) => x.slice(0, 80));
+  const descripcion = (a.description ?? '').slice(0, 400);
+  let mejor: Pieza = 'agente';
+  let puntos = 0;
+  for (const [pieza, pista] of PISTAS) {
+    const n = skills.filter((x) => pista.test(x)).length * 2 + (pista.test(descripcion) ? 1 : 0);
+    if (n > puntos) [mejor, puntos] = [pieza, n];
+  }
+  return mejor;
+}
+
+const X = 64;
+/** Lo que ocupa el texto: el dibujo va a su derecha. */
+const ANCHO_TEXTO = 700;
 
 /** Lo que pinta la tarjeta, ya limpio. Es también lo que entra en la huella. */
 export interface Tarjeta {
@@ -67,6 +135,9 @@ export interface Tarjeta {
   descripcion: string;
   /** «1 MON», «0.05 $PANAL». */
   precio: string;
+  /** Vende por niveles: el precio es el del más barato, no el único. */
+  desde: boolean;
+  pieza: Pieza;
   /**
    * La nota contando a cada cliente una vez (ver `AgentStats.clientRating`):
    * la media simple se infla con una segunda wallet; esta no.
@@ -99,7 +170,8 @@ const FUERA_DE_INTER = new RegExp(`[^${LATIN}${GRIEGO_CIRILICO}]`, 'gu');
 const NO_ES_DE_SPACE = new RegExp(`[^${LATIN}]`, 'u');
 
 function limpiar(texto: string, fuera: RegExp): string {
-  return texto.normalize('NFC').replace(/\s+/g, ' ').replace(fuera, '').replace(/\s+/g, ' ').trim();
+  // «EN⇄ES» sin su flecha era «ENES».
+  return texto.normalize('NFC').replace(/[\u2190-\u21FF]/g, '–').replace(/\s+/g, ' ').replace(fuera, '').replace(/\s+/g, ' ').trim();
 }
 
 /** Cuánto sobrevive de un texto al quitarle lo que no se puede pintar. */
@@ -169,7 +241,10 @@ export function tarjetaDe(a: AgenteDelCatalogo): Tarjeta {
     nombre,
     alias,
     descripcion,
-    precio: `${cantidad(a.pricePerTask, a.coin)} ${a.coin || 'MON'}`,
+    // Una moneda que aún no se conoce llega como su dirección: sin saber sus decimales, no hay cifra.
+    precio: a.coin?.startsWith('0x') ? `? ${direccionCorta(a.coin)}` : `${cantidad(a.pricePerTask, a.coin)} ${a.coin || 'MON'}`,
+    desde: leerNivelesDeMetadata(a.metadataURI, a.coin === 'USDC' ? 6 : 18).length > 1,
+    pieza: piezaDe(a),
     nota: notaDe(st),
     votos: st?.ratingCount ?? 0,
     clientes: st?.clients ?? 0,
@@ -262,7 +337,7 @@ export function partirEnLineas(texto: string, max: number, lineas: number, medir
   return out;
 }
 
-function hexagono(cx: number, cy: number, r: number): string {
+export function hexagono(cx: number, cy: number, r: number): string {
   const p: string[] = [];
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI / 3) * i;
@@ -281,50 +356,79 @@ function estrella(cx: number, cy: number, r: number): string {
   return p.join(' ');
 }
 
+/** El logo de `public/logo.svg` (64×64), puesto en (x, y) a `escala`. */
+export function logo(x: number, y: number, escala: number): string {
+  return (
+    `<g transform="translate(${x} ${y}) scale(${escala})"><polygon points="60,32 46,56.25 18,56.25 4,32 18,7.75 46,7.75" fill="none" stroke="${COLOR.tinta}" stroke-width="3.5" stroke-linejoin="round"/>` +
+    `<polygon points="45,33.5 39.75,42.59 29.25,42.59 24,33.5 29.25,24.41 39.75,24.41" fill="${COLOR.miel}"/></g>`
+  );
+}
+
+/** El fondo de la web: violeta con oscuro, la luz arriba a la derecha y las celdas que se apagan hacia la izquierda. */
+export function fondo(): string {
+  const partes = [
+    `<defs><radialGradient id="luz" gradientUnits="userSpaceOnUse" cx="${ANCHO + 40}" cy="-60" r="820"><stop offset="0" stop-color="${COLOR.brillo}"/><stop offset="0.45" stop-color="${COLOR.brillo}" stop-opacity="0.38"/><stop offset="1" stop-color="${COLOR.brillo}" stop-opacity="0"/></radialGradient></defs>`,
+    `<rect width="${ANCHO}" height="${ALTO}" fill="${COLOR.fondo}"/><rect width="${ANCHO}" height="${ALTO}" fill="url(#luz)"/>`,
+  ];
+  const R = 74;
+  for (let col = 0; col < 6; col++) {
+    for (let fila = 0; fila < 4; fila++) {
+      const cx = ANCHO + 10 - col * R * 1.62;
+      const cy = 24 + fila * R * 1.87 + (col % 2 ? R * 0.935 : 0);
+      const fuerza = 1 - col / 6 - fila * 0.13;
+      if (fuerza <= 0.05) continue;
+      const llena = (col * 7 + fila * 3) % 5 === 1 ? ` fill="${COLOR.brillo}" fill-opacity="${(fuerza * 0.32).toFixed(2)}"` : ' fill="none"';
+      partes.push(`<polygon points="${hexagono(cx, cy, R)}"${llena} stroke="${COLOR.celda}" stroke-width="2.5" stroke-opacity="${(fuerza * 0.42).toFixed(2)}"/>`);
+    }
+  }
+  return partes.join('');
+}
+
+/** «15000» → «15,000»: solo la parte entera. */
+function conMiles(n: string): string {
+  const [entera = '', decimales] = n.split('.');
+  const junta = entera.replace(/\B(?=(?:\d{3})+$)/g, ',');
+  return decimales ? `${junta}.${decimales}` : junta;
+}
+
+/** Donde va el PNG del dibujo: `dibujar` lo pone al final, para no medir ni escapar 30 KB de base64. */
+const HUECO_PIEZA = 'href="pieza"';
+
 export function svgDe(t: Tarjeta, medir: Medidor = medirConResvg): string {
-  const partes: string[] = [];
+  const partes: string[] = [fondo()];
   const texto = (x: number, y: number, s: string, familia: Familia, peso: number, px: number, color: string, extra = ''): void => {
     partes.push(
       `<text x="${x}" y="${y}" font-family="${familia}" font-weight="${peso}" font-size="${px}" fill="${color}"${extra}>${xml(s)}</text>`,
     );
   };
 
-  // El fondo, con el panal de la marca a la derecha, apenas visible.
-  partes.push(`<rect width="${ANCHO}" height="${ALTO}" fill="${COLOR.fondo}"/>`);
-  for (const [cx, cy, r] of [
-    [1090, 70, 150],
-    [1160, 330, 150],
-    [960, 330, 75],
-  ] as const) {
-    partes.push(`<polygon points="${hexagono(cx, cy, r)}" fill="none" stroke="#1C1828" stroke-width="3"/>`);
-  }
+  // A su tamaño exacto (360×360): sin reescalar, el PNG pesa bastante menos, y
+  // WhatsApp puede no enseñar una imagen de más de 300 KB.
+  partes.push(`<image ${HUECO_PIEZA} x="806" y="54" width="360" height="360"/>`);
 
-  // Arriba: el logo y «Panal».
-  partes.push(
-    `<g transform="translate(${X} 56) scale(0.875)"><polygon points="60,32 46,56.25 18,56.25 4,32 18,7.75 46,7.75" fill="none" stroke="${COLOR.tinta}" stroke-width="3.5" stroke-linejoin="round"/><polygon points="45,33.5 39.75,42.59 29.25,42.59 24,33.5 29.25,24.41 39.75,24.41" fill="${COLOR.miel}"/></g>`,
-  );
-  texto(X + 70, 97, 'Panal', 'Space Grotesk', 500, 32, COLOR.tinta);
+  // Arriba: el logo y «Panal», y si está en pausa, a su lado.
+  partes.push(logo(X, 44, 0.875));
+  texto(X + 70, 85, 'Panal', 'Space Grotesk', 500, 32, COLOR.tinta);
   if (!t.activo) {
     const w = medir('Paused', 'Inter', 600, 22) + 36;
-    partes.push(`<rect x="${ANCHO - X - w}" y="66" width="${w}" height="40" rx="20" fill="none" stroke="${COLOR.terra}" stroke-width="2"/>`);
-    texto(ANCHO - X - w / 2, 93, 'Paused', 'Inter', 600, 22, COLOR.terra, ' text-anchor="middle"');
-  } else {
-    texto(ANCHO - X, 95, 'panal.lat', 'Inter', 400, 26, COLOR.tinta3, ' text-anchor="end"');
+    partes.push(`<rect x="${X + 180}" y="54" width="${w}" height="40" rx="20" fill="${COLOR.tarjeta}"/>`);
+    texto(X + 180 + w / 2, 81.5, 'Paused', 'Inter', 600, 22, COLOR.terra, ' text-anchor="middle"');
   }
 
   // El nombre: lo más grande que quepa, y si no cabe ni pequeño, con «…».
   const familiaNombre: Familia = NO_ES_DE_SPACE.test(t.nombre) ? 'Inter' : 'Space Grotesk';
-  const sello = t.verificado ? 60 : 0;
-  let px = 80;
-  while (px > 56 && medir(t.nombre, familiaNombre, 700, px) > ANCHO_UTIL - sello) px -= 4;
-  const nombre = recortar(t.nombre, ANCHO_UTIL - sello, (s) => medir(s, familiaNombre, 700, px));
-  const yNombre = 232;
-  texto(X, yNombre, nombre, familiaNombre, 700, px, COLOR.tinta);
+  const pesoNombre = familiaNombre === 'Inter' ? 600 : 500;
+  const sello = t.verificado ? 64 : 0;
+  let px = 88;
+  while (px > 52 && medir(t.nombre, familiaNombre, pesoNombre, px) > ANCHO_TEXTO - sello) px -= 4;
+  const nombre = recortar(t.nombre, ANCHO_TEXTO - sello, (s) => medir(s, familiaNombre, pesoNombre, px));
+  const yNombre = 205;
+  texto(X, yNombre, nombre, familiaNombre, pesoNombre, px, COLOR.tinta);
   if (t.verificado) {
-    const cx = X + medir(nombre, familiaNombre, 700, px) + 38;
-    const cy = yNombre - px * 0.36;
+    const cx = X + medir(nombre, familiaNombre, pesoNombre, px) + 40;
+    const cy = yNombre - px * 0.33;
     partes.push(
-      `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="19" fill="${COLOR.oliva}"/><path d="M ${(cx - 8).toFixed(1)} ${cy.toFixed(1)} l 5.5 5.5 l 10 -11" fill="none" stroke="${COLOR.fondo}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+      `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="20" fill="${COLOR.oliva}"/><path d="M ${(cx - 8.5).toFixed(1)} ${cy.toFixed(1)} l 6 6 l 10.5 -11.5" fill="none" stroke="${COLOR.fondo}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`,
     );
   }
 
@@ -332,47 +436,68 @@ export function svgDe(t: Tarjeta, medir: Medidor = medirConResvg): string {
   // escribe cada uno y no es único; esto sí. Si el nombre ya es la dirección,
   // no se repite.
   const corta = direccionCorta(t.direccion);
-  const quien = [t.alias, t.nombre === corta ? null : corta].filter(Boolean).join('  ·  ');
-  if (quien) texto(X, 282, quien, 'Inter', 400, 28, COLOR.bruma);
+  let xQuien = X;
+  if (t.alias) {
+    const alias = recortar(`@${t.alias}`, 420, (s) => medir(s, 'Inter', 600, 28));
+    texto(X, 258, alias, 'Inter', 600, 28, COLOR.mielClara);
+    xQuien += medir(alias, 'Inter', 600, 28) + 20;
+  }
+  if (t.nombre !== corta) texto(Math.round(xQuien), 258, corta, 'Inter', 400, 26, COLOR.arena2);
 
   // A qué se dedica, en tres líneas como mucho.
-  const lineas = partirEnLineas(t.descripcion, ANCHO_UTIL, 3, (s) => medir(s, 'Inter', 400, 34));
-  lineas.forEach((l, i) => texto(X, 350 + i * 46, l, 'Inter', 400, 34, COLOR.tinta2));
+  const lineas = partirEnLineas(t.descripcion, ANCHO_TEXTO, 3, (s) => medir(s, 'Inter', 400, 31));
+  lineas.forEach((l, i) => texto(X, 320 + i * 43, l, 'Inter', 400, 31, COLOR.arena));
 
   // Abajo, las tres cifras: precio, nota y encargos completados.
-  partes.push(`<line x1="${X}" y1="${ALTO - 140}" x2="${ANCHO - X}" y2="${ALTO - 140}" stroke="${COLOR.linea}" stroke-width="2"/>`);
-  const yValor = ALTO - 76;
-  const yEtiqueta = ALTO - 40;
-  const columna = ANCHO_UTIL / 3;
+  const yCaja = ALTO - 184;
+  partes.push(`<rect x="36" y="${yCaja}" width="${ANCHO - 72}" height="148" rx="34" fill="${COLOR.tarjeta}"/>`);
+  const yValor = yCaja + 74;
+  const yEtiqueta = yCaja + 116;
+  const columnas = [X + 12, 510, 840] as const;
+  for (const x of columnas.slice(1)) {
+    partes.push(`<line x1="${x - 38}" y1="${yCaja + 34}" x2="${x - 38}" y2="${yCaja + 114}" stroke="${COLOR.linea}" stroke-width="2"/>`);
+  }
 
   // Las cifras en Inter: el «1» de Space Grotesk, a este tamaño, parece otra cosa.
-  let pxPrecio = 42;
-  while (pxPrecio > 26 && medir(t.precio, 'Inter', 600, pxPrecio) > columna - 24) pxPrecio -= 2;
-  texto(X, yValor, recortar(t.precio, columna - 24, (s) => medir(s, 'Inter', 600, pxPrecio)), 'Inter', 600, pxPrecio, COLOR.miel);
-  texto(X, yEtiqueta, 'per task', 'Inter', 400, 22, COLOR.tinta3);
+  const corte = t.precio.indexOf(' ');
+  const cifra = conMiles(t.precio.slice(0, corte));
+  const moneda = t.precio.slice(corte + 1);
+  const anchoPrecio = columnas[1] - 38 - columnas[0] - 24;
+  let pxPrecio = 54;
+  const anchoCon = (n: number): number => medir(cifra, 'Inter', 400, n) + 18 + medir(moneda, 'Inter', 600, Math.round(n * 0.56));
+  while (pxPrecio > 30 && anchoCon(pxPrecio) > anchoPrecio) pxPrecio -= 2;
+  const pxMoneda = Math.round(pxPrecio * 0.56);
+  const cifraCabe = recortar(cifra, anchoPrecio, (s) => medir(s, 'Inter', 400, pxPrecio));
+  texto(columnas[0], yValor, cifraCabe, 'Inter', 400, pxPrecio, COLOR.miel);
+  const xMoneda = columnas[0] + medir(cifraCabe, 'Inter', 400, pxPrecio) + 18;
+  const sitio = columnas[0] + anchoPrecio - xMoneda;
+  if (sitio > 40) texto(Math.round(xMoneda), yValor, recortar(moneda, sitio, (s) => medir(s, 'Inter', 600, pxMoneda)), 'Inter', 600, pxMoneda, COLOR.bruma);
+  texto(columnas[0], yEtiqueta, t.desde ? 'starting price' : 'per task', 'Inter', 400, 25, COLOR.arena);
 
-  const xNota = X + columna;
+  const xNota = columnas[1];
   if (t.nota !== null) {
-    partes.push(`<polygon points="${estrella(xNota + 17, yValor - 15, 18)}" fill="${COLOR.miel}"/>`);
-    texto(xNota + 44, yValor, t.nota.toFixed(1), 'Inter', 600, 42, COLOR.tinta);
+    partes.push(`<polygon points="${estrella(xNota + 20, yValor - 18, 21)}" fill="${COLOR.miel}"/>`);
+    texto(xNota + 52, yValor, t.nota.toFixed(1), 'Inter', 400, 54, COLOR.miel);
     // Cuántos clientes distintos, no cuántas reseñas: veinte de la misma
     // wallet son una opinión, no veinte.
     const deQuien = t.clientes > 0 ? (t.clientes === 1 ? 'from 1 client' : `from ${t.clientes} clients`) : t.votos === 1 ? '1 rating' : `${t.votos} ratings`;
-    texto(xNota, yEtiqueta, deQuien, 'Inter', 400, 22, COLOR.tinta3);
+    texto(xNota, yEtiqueta, deQuien, 'Inter', 400, 25, COLOR.arena);
   } else {
-    texto(xNota, yValor, 'New', 'Inter', 600, 42, COLOR.tinta);
-    texto(xNota, yEtiqueta, 'no ratings yet', 'Inter', 400, 22, COLOR.tinta3);
+    texto(xNota, yValor, 'New', 'Inter', 400, 54, COLOR.miel);
+    texto(xNota, yEtiqueta, 'no ratings yet', 'Inter', 400, 25, COLOR.arena);
   }
 
-  const xHechas = X + 2 * columna;
-  texto(xHechas, yValor, String(t.completadas), 'Inter', 600, 42, COLOR.tinta);
-  texto(xHechas, yEtiqueta, t.completadas === 1 ? 'job completed' : 'jobs completed', 'Inter', 400, 22, COLOR.tinta3);
+  const xHechas = columnas[2];
+  texto(xHechas, yValor, conMiles(String(t.completadas)), 'Inter', 400, 54, COLOR.miel);
+  texto(xHechas, yEtiqueta, t.completadas === 1 ? 'job completed' : 'jobs completed', 'Inter', 400, 25, COLOR.arena);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${ALTO}" viewBox="0 0 ${ANCHO} ${ALTO}">${partes.join('')}</svg>`;
 }
 
 export function dibujar(t: Tarjeta): Buffer {
-  return new Resvg(svgDe(t), { font: FUENTES, fitTo: { mode: 'original' } }).render().asPng();
+  // El hueco no puede salir de un texto: ahí las comillas van escapadas.
+  const svg = svgDe(t).replace(HUECO_PIEZA, () => `href="${piezaEnDatos(t.pieza)}"`);
+  return new Resvg(svg, { font: FUENTES, fitTo: { mode: 'original' } }).render().asPng();
 }
 
 /** La huella de la imagen de un agente, sin dibujarla: es lo que va en su URL. */

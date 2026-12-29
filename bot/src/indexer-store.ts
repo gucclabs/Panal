@@ -721,7 +721,7 @@ class StatsBuilder {
     private readonly nativa: string = 'MON',
   ) {}
 
-  private coin(currency: string | undefined): string {
+  coin(currency: string | undefined): string {
     return coinOf(currency, this.panalToken, this.usdc, this.nativa);
   }
 
@@ -1977,6 +1977,17 @@ export class IndexStore {
     return this.stats.porCliente(address).get(address.toLowerCase()) ?? new Map();
   }
 
+  /**
+   * La moneda de una ficha, por su dirección en la cadena.
+   *
+   * Se calcula al leer y no se usa la guardada: las fichas solo se releen
+   * cuando cambian, y las que se guardaron cuando aquí no se conocía USDC
+   * decían «MON» para siempre —5 USDC salían como «<0.000001 MON»—.
+   */
+  monedaDe(currency: string | undefined): string {
+    return this.stats.coin(currency);
+  }
+
   agente(address: string): AgenteDelCatalogo | null {
     const p = this.profile(address);
     if (!p) return null;
@@ -1988,6 +1999,7 @@ export class IndexStore {
     }
     return {
       ...p,
+      coin: this.monedaDe(p.currency),
       stats,
       nombre: this.stats.nombreDe(p.address),
       suspended: this.estaSuspendido(p.address),
@@ -2038,6 +2050,7 @@ export class IndexStore {
     return {
       agents: lista.slice(offset, offset + limit).map((a) => ({
         ...a,
+        coin: this.monedaDe(a.currency),
         stats: stats.get(a.address) ?? null,
         nombre: this.stats.nombreDe(a.address),
         suspended: this.estaSuspendido(a.address),

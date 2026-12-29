@@ -1087,14 +1087,7 @@ async function refrescarFichas(cfg: BotConfig, clients: ChainClients, store: Ind
             metadataURI: ag.metadataURI ?? '',
             pricePerTask: ag.pricePerTask.toString(),
             currency,
-            coin:
-              cfg.cadena === 'base'
-                ? currency.toLowerCase() === cfg.v2_5?.usdc.toLowerCase()
-                  ? 'USDC'
-                  : 'ETH'
-                : currency.toLowerCase() === cfg.panalTokenAddress.toLowerCase()
-                  ? '$PANAL'
-                  : 'MON',
+            coin: store.monedaDe(currency),
             active: ag.active,
             registeredAt: Number(ag.registeredAt),
             fetchedTs: Math.floor(Date.now() / 1000),
