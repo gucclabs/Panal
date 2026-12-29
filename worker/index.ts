@@ -131,7 +131,7 @@ export default {
         signal: AbortSignal.timeout(ESPERA_MS),
         cf: { cacheTtl: CACHE_S, cacheEverything: true },
       };
-      const r = await fetch(`${API}/index/agent?address=${direccion}`, init);
+      const r = await fetch(`${API}/index/agent?cadena=todas&address=${direccion}`, init);
       if (!r.ok) return conCabeceras(pagina);
       const datos = (await r.json()) as RespuestaDelIndice;
       if (!datos?.agent?.address) return conCabeceras(pagina);

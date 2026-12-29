@@ -392,6 +392,17 @@ export function createIndexServer(deps: IndexServerDeps): Server {
   /** Lo de una wallet con cada cliente en una cadena, para juntar sus clientes de verdad. */
   const clientesDe = (address: string, cadena: Cadena): PorCliente =>
     (cadena === 'base' ? storeBase : storeMonad)?.clientesDe(address) ?? new Map();
+
+  /**
+   * El agente que pinta la vista previa: la ficha de Monad con lo hecho en las
+   * dos cadenas, como en la web. Lo usan la imagen y la huella de su URL: si
+   * cada una mirara un sitio, la huella no casaría nunca.
+   */
+  const paraLaVistaPrevia = (address: string): AgenteDelCatalogo | null => {
+    const deMonad = storeMonad.agente(address);
+    const deBase = storeBase?.agente(address) ?? null;
+    return juntarAgentes(deMonad ? [deMonad] : [], deBase ? [deBase] : [], clientesDe)[0] ?? null;
+  };
   const catalogoCacheMs = deps.catalogoCacheMs ?? CATALOGO_CACHE_MS;
   const catalogoCache = new Map<string, { hasta: number; cuerpo: string }>();
 
@@ -435,7 +446,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
     // porque hay quien pregunta antes de bajarla.
     const preview = /^\/index\/preview\/(0x[0-9a-fA-F]{40})\.png$/.exec(url.pathname);
     if (preview && (req.method === 'GET' || req.method === 'HEAD')) {
-      const agente = storeMonad.agente(preview[1]!) ?? storeBase?.agente(preview[1]!) ?? null;
+      const agente = paraLaVistaPrevia(preview[1]!);
       if (!agente) {
         json(res, 404, { error: 'agent not found' });
         return;
@@ -760,7 +771,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           json(res, 404, { error: 'agent not found' });
           return;
         }
-        const image = `/index/preview/${agente.address.toLowerCase()}.png?v=${huellaDeAgente(agente)}`;
+        const image = `/index/preview/${agente.address.toLowerCase()}.png?v=${huellaDeAgente(paraLaVistaPrevia(address) ?? agente)}`;
         res.setHeader('cache-control', 'public, max-age=60');
         json(res, 200, { agent: agente, preview: { image }, lastBlock: store.lastBlock });
         return;

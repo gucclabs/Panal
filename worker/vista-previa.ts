@@ -24,7 +24,11 @@ export interface RespuestaDelIndice {
     description: string;
     idiomas?: Record<string, string>;
     pricePerTask: string;
+    /** La dirección de la moneda en la cadena, y su nombre según el indexador. */
+    currency?: string;
     coin: string;
+    /** La ficha entera como está en la cadena: de aquí se cuentan los niveles. */
+    metadataURI?: string;
     active: boolean;
     stats: {
       completed: number;
@@ -77,6 +81,21 @@ export function cantidad(wei: string, moneda?: string): string {
   return decimales ? `${entera}.${decimales}` : entera;
 }
 
+/** USDC de Circle en Monad y en Base, en minúsculas. */
+const USDC = new Set(['0x754704bc059f8c67012fed69bc8a327a5aafb603', '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913']);
+
+/**
+ * El precio con su moneda, y con «from» si vende por niveles. La moneda se mira
+ * por su dirección: un indexador anterior llamaba «MON» a los que cobran en USDC.
+ */
+export function precioDe(a: RespuestaDelIndice['agent']): string | null {
+  const moneda = USDC.has((a.currency ?? '').toLowerCase()) ? 'USDC' : a.coin || 'MON';
+  if (moneda.startsWith('0x')) return null;
+  const niveles = (a.metadataURI ?? '').split('·', 200).filter((s) => s.trim().startsWith('nivel:')).length;
+  const precio = `${cantidad(a.pricePerTask, moneda)} ${moneda}`;
+  return niveles > 1 ? `from ${precio}` : `${precio} per task`;
+}
+
 const unaLinea = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 /** Corta en la última palabra que quepa en `max` letras, con «…». */
@@ -95,7 +114,7 @@ export function metaDeAgente(datos: RespuestaDelIndice, id: string): Meta {
 
   const st = a.stats;
   const cifras = [
-    `${cantidad(a.pricePerTask, a.coin)} ${a.coin || 'MON'} per task`,
+    precioDe(a),
     // La nota que cuenta a cada cliente una vez, y de cuántos: veinte reseñas
     // de la misma wallet son una opinión, no veinte.
     st && st.ratingCount > 0 && st.clients && st.clientRating !== undefined && st.clientRating !== null
@@ -104,7 +123,9 @@ export function metaDeAgente(datos: RespuestaDelIndice, id: string): Meta {
         ? `★ ${st.avgRating.toFixed(1)} (${st.ratingCount} ${st.ratingCount === 1 ? 'rating' : 'ratings'})`
         : 'no ratings yet',
     `${st?.completed ?? 0} ${st?.completed === 1 ? 'job' : 'jobs'} completed`,
-  ].join(' · ');
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const imagen = datos.preview?.image;
   return {
@@ -134,7 +155,7 @@ export function metaDeTrato(idioma: 'es' | 'en'): Meta {
       ? 'Te mandaron un trato. Abre el enlace entero para ver la oferta: el pago espera en un escrow (en Base o en Monad) hasta que se entregue.'
       : "You've been sent a deal. Open the full link to see the offer: the payment waits in an escrow (on Base or Monad) until the work is delivered.",
     url: null,
-    imagen: `${SITIO}/vista-previa/trato.png`,
+    imagen: `${SITIO}/vista-previa/trato.png?v=2`,
     alt: es ? 'Un trato en Panal' : 'A deal on Panal',
     noIndexar: true,
   };
