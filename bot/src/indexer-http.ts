@@ -19,13 +19,14 @@
  *       avgRating, ratingCount, volume: { MON, $PANAL } (wei, string),
  *       firstSeenTs, lastSeenTs }] }.
  *       Con `page`, `limit`, `q` o `skill`, el catálogo. Solo admite sus
- *       parámetros, cada uno una vez: con otro contesta 400 (`malEnElCatalogo`).
+ *       parámetros, cada uno una vez: con otro contesta 400
+ *       (`malEnLosParametros`); los eventos, igual.
  *   GET /index/agent?address=0x…
  *       Un agente suelto, con la forma de una entrada del catálogo (también si
  *       está en pausa), y `preview.image`: la ruta de su imagen de vista previa.
- *   GET /index/preview/<address>.png[?v=<huella>]
- *       Esa imagen, 1200×630. Con la `v` de ahora se guarda una semana; sin ella
- *       o con otra, diez minutos. Ver `vista-previa.ts`.
+ *   GET /index/preview/<address>.png?v=<huella>
+ *       Esa imagen, 1200×630, que se guarda una semana. Sin la `v` de ahora o
+ *       escrita de otra forma, un 302 a la buena. Ver `vista-previa.ts`.
  *   GET /index/stats
  *       Contadores globales + series diarias: { lastBlock, totalEvents,
  *       byType, totals: { agents, tasks, completed }, daily30, daily7 }.
@@ -191,6 +192,16 @@ const rateLimitOk = limitador.permite;
 /** Las respuestas de `?cadena=base`: llevan `cadena: 'base'`, que es el eco que el SDK exige. */
 const respuestasDeBase = new WeakSet<ServerResponse>();
 
+/** Que Cloudflare pueda guardar la respuesta unos segundos. Para eso no puede depender de quién pregunta. */
+function paraTodos(res: ServerResponse, segundos: number): void {
+  res.setHeader('access-control-allow-origin', '*');
+  res.removeHeader('vary');
+  res.setHeader('cache-control', `public, max-age=0, s-maxage=${segundos}`);
+}
+
+/** La dirección de la imagen de un agente: solo hay una (ver la ruta `/index/preview/`). */
+const rutaDeLaVistaPrevia = (address: string, huella: string): string => `/index/preview/${address.toLowerCase()}.png?v=${huella}`;
+
 function json(res: ServerResponse, status: number, body: unknown): void {
   const conCadena =
     respuestasDeBase.has(res) && body !== null && typeof body === 'object' && !Array.isArray(body) ? { ...body, cadena: 'base' } : body;
@@ -254,43 +265,50 @@ const AGENTS_DEFAULT_LIMIT = 50;
  */
 const AGENTS_MAX_LIMIT = 500;
 
-/** Lo que admite `/index/agents`. `q` y `skill` los escribe la persona; lo demás, de una sola manera. */
-const DEL_CATALOGO: Readonly<Record<string, RegExp | null>> = {
+/** Lo que admite una ruta: cada parámetro con su forma, o null si lo escribe la persona o ya se comprueba después. */
+type Admite = Readonly<Record<string, RegExp | null>>;
+
+/** De qué cadena y de qué versión: valen en todas las rutas del índice. */
+const DE_TODAS = { cadena: /^(monad|base|todas|all)$/, v: /^(2|2\.5|all)$/ } as const;
+
+const DEL_CATALOGO: Admite = {
   q: null,
   skill: null,
   page: /^(0|[1-9]\d{0,5})$/,
   limit: /^[1-9]\d{0,2}$/,
   include_inactive: /^(true|false|1|0)$/,
-  cadena: /^(monad|base|todas|all)$/,
-  v: /^(2|2\.5|all)$/,
+  ...DE_TODAS,
 };
 
+const DE_EVENTOS: Admite = { limit: /^[1-9]\d{0,2}$/, before: null, task: null, withdrawals: null, agent: null, ...DE_TODAS };
+
 /**
- * Qué está mal en los parámetros del catálogo, o null si nada.
+ * Qué está mal en los parámetros de una ruta, o null si nada.
  *
- * El catálogo lo guarda Cloudflare unos segundos y responde sin llegar aquí,
- * pero lo guarda POR DIRECCIÓN: `&zz=1`, `&zz=2`, `limit=0500` o `page=0&page=0`
- * piden lo mismo y son direcciones distintas, así que cada una llegaba a este
- * servidor y se llevaba el catálogo entero. Contra la avalancha del 30-oct-2026
- * la caché no habría servido de nada con solo añadir un número al azar.
+ * El catálogo y los últimos eventos los guarda Cloudflare unos segundos y
+ * responde sin llegar aquí, pero los guarda POR DIRECCIÓN: `&zz=1`, `&zz=2`,
+ * `limit=0500` o `page=0&page=0` piden lo mismo y son direcciones distintas, así
+ * que cada una llegaba a este servidor y se llevaba la respuesta entera. Contra
+ * la avalancha del 30-oct-2026 la caché no habría servido de nada con solo añadir
+ * un número al azar.
  *
  * Con esto, quien inventa direcciones recibe un 400 de una línea. Se mira el
  * texto tal como llega y no lo que entiende `URLSearchParams`, que da por
  * iguales `page`, `%70age` y `page` con diez `&` delante.
  */
-export function malEnElCatalogo(search: string): string | null {
+export function malEnLosParametros(search: string, admite: Admite): string | null {
   if (search === '') return null;
   const vistos = new Set<string>();
   for (const trozo of search.slice(1).split('&', 20)) {
     const i = trozo.indexOf('=');
     const nombre = i < 0 ? trozo : trozo.slice(0, i);
     const valor = i < 0 ? '' : trozo.slice(i + 1);
-    if (!Object.hasOwn(DEL_CATALOGO, nombre)) {
-      return `unknown parameter "${nombre.slice(0, 40)}" (use: ${Object.keys(DEL_CATALOGO).join(', ')})`;
+    if (!Object.hasOwn(admite, nombre)) {
+      return `unknown parameter "${nombre.slice(0, 40)}" (use: ${Object.keys(admite).join(', ')})`;
     }
     if (vistos.has(nombre)) return `"${nombre}" is repeated`;
     vistos.add(nombre);
-    const forma = DEL_CATALOGO[nombre];
+    const forma = admite[nombre];
     if (forma) {
       if (!forma.test(valor)) return `bad ${nombre}`;
     } else if (valor !== '' && /^(\+|%20|%09|%0a|%0d|%c2%a0)*$/i.test(valor)) {
@@ -509,15 +527,22 @@ export function createIndexServer(deps: IndexServerDeps): Server {
         json(res, 500, { error: 'preview failed' });
         return;
       }
-      // Con la huella de ahora, la URL ya no cambia de contenido: una semana. Con
-      // otra o sin ella se sirve la imagen de ahora, pero poco rato.
-      const fija = url.searchParams.get('v') === imagen.huella;
       res.removeHeader('vary');
+      res.setHeader('access-control-allow-origin', '*');
+      // Cada agente tiene UNA dirección para su imagen, y es la que guarda
+      // Cloudflare. A las demás —sin huella, con una vieja o inventada, o con la
+      // dirección en mayúsculas— se les dice cuál es, que pesa nada: si se
+      // sirviera ahí mismo, cada variante sería otra descarga entera de aquí.
+      const suya = rutaDeLaVistaPrevia(preview[1]!, imagen.huella);
+      if (rawUrl !== suya) {
+        res.writeHead(302, { location: suya, 'cache-control': 'public, max-age=600' });
+        res.end();
+        return;
+      }
       res.writeHead(200, {
         'content-type': 'image/png',
         'content-length': imagen.png.length,
-        'cache-control': fija ? 'public, max-age=604800, immutable' : 'public, max-age=600',
-        'access-control-allow-origin': '*',
+        'cache-control': 'public, max-age=604800, immutable',
         'x-content-type-options': 'nosniff',
       });
       res.end(req.method === 'HEAD' ? undefined : imagen.png);
@@ -569,6 +594,11 @@ export function createIndexServer(deps: IndexServerDeps): Server {
 
     switch (url.pathname) {
       case '/index/events': {
+        const mal = malEnLosParametros(url.search, DE_EVENTOS);
+        if (mal) {
+          json(res, 400, { error: mal });
+          return;
+        }
         // `?task=<n>`: los de un encargo, en orden, con su transacción cada uno.
         const tarea = url.searchParams.get('task');
         if (tarea !== null) {
@@ -630,6 +660,11 @@ export function createIndexServer(deps: IndexServerDeps): Server {
         }
         const before = url.searchParams.get('before') ?? undefined;
         if (cadena === 'todas') {
+          // Es lo que piden la portada y /en-vivo: igual para todos, y pesa.
+          // Cloudflare lo puede guardar 5 s (ver HTTPS.md), menos de lo que tarda
+          // este servidor en volver a leer la cadena. Con una sola cadena no: así lo
+          // pide el informe de la app, que no le dice al teléfono que no lo guarde.
+          paraTodos(res, 5);
           // Lo último de las dos, por fecha. Sin cursor: es para la portada.
           const deMonad = storeMonad.queryEvents(limit, undefined, vista).events.map((e) => ({ ...e, cadena: 'monad' as const }));
           const deBase = storeBase!.queryEvents(limit, undefined, 'all').events.map((e) => ({ ...e, cadena: 'base' as const }));
@@ -706,7 +741,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
       // SIN parametros devuelve las stats de siempre, con la misma forma: hay
       // clientes publicados leyendo esto y romperlos no arregla nada.
       case '/index/agents': {
-        const mal = malEnElCatalogo(url.search);
+        const mal = malEnLosParametros(url.search, DEL_CATALOGO);
         if (mal) {
           json(res, 400, { error: mal });
           return;
@@ -758,9 +793,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
         // petición sin Origin dejaría guardada una respuesta sin CORS, y la web se
         // quedaría sin catálogo. Son datos públicos y no lleva credenciales.
         if (!q && !skill) {
-          res.setHeader('access-control-allow-origin', '*');
-          res.removeHeader('vary');
-          res.setHeader('cache-control', 'public, max-age=0, s-maxage=10');
+          paraTodos(res, 10);
         }
         const clave = !q && !skill && catalogoCacheMs > 0 ? `${cadena}:${page}:${limit}:${includeInactive}` : null;
         const guardada = clave ? catalogoCache.get(clave) : undefined;
@@ -826,7 +859,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           json(res, 404, { error: 'agent not found' });
           return;
         }
-        const image = `/index/preview/${agente.address.toLowerCase()}.png?v=${huellaDeAgente(paraLaVistaPrevia(address) ?? agente)}`;
+        const image = rutaDeLaVistaPrevia(agente.address, huellaDeAgente(paraLaVistaPrevia(address) ?? agente));
         res.setHeader('cache-control', 'public, max-age=60');
         json(res, 200, { agent: agente, preview: { image }, lastBlock: store.lastBlock });
         return;

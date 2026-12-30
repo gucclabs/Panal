@@ -221,6 +221,11 @@ export function reescribirHtml(html: string, meta: Meta): { html: string; cambia
   });
   // Las medidas de la imagen ya están en index.html: las de los agentes y las
   // fijas son todas PNG de 1200×630.
-  if (meta.noIndexar) out = out.replace('</head>', '  <meta name="robots" content="noindex, nofollow" />\n  </head>');
+  if (meta.noIndexar) out = sinIndexar(out);
   return { html: out, cambiadas };
+}
+
+/** La misma página, pero que los buscadores no la guarden. */
+export function sinIndexar(html: string): string {
+  return html.replace('</head>', '  <meta name="robots" content="noindex, nofollow" />\n  </head>');
 }

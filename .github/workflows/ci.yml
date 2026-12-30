@@ -344,8 +344,7 @@ jobs:
 
       # Una dirección que no es de ninguna página sale con un 404. Lo deciden
       # tres listas que tienen que ir a la par (src/App.tsx, worker/rutas.ts y
-      # run_worker_first en wrangler.jsonc), y esa última tiene que cubrir cada
-      # archivo de dist/: por eso va después del build.
+      # public/_redirects). Va después del build: mira también lo que escribe.
       - name: Lo que no es una página sale con un 404
         run: pnpm exec tsx scripts/test-404.ts
 
@@ -638,6 +637,14 @@ jobs:
       - name: El índice aguanta un RPC caído y no sigue redirecciones
         working-directory: bot
         run: pnpm exec tsx scripts/test-red-del-indice.ts
+
+      # Que avise cuando algo se cae y calle cuando no; y que la copia de seguridad
+      # se haga cifrada y se recupere igual (con el gpg y el tar de verdad).
+      - name: Avisos de caída y copia de seguridad
+        working-directory: bot
+        run: |
+          node scripts/test-avisos.mjs
+          pnpm exec tsx scripts/test-respaldo.ts
 
       - name: Vista previa de un agente (la imagen, su huella y sus rutas)
         working-directory: bot

@@ -443,7 +443,7 @@ Reading needs no key and no config — it points at mainnet, where Panal actuall
 | Data | TanStack Query · Recharts |
 | i18n | i18next · react-i18next (10 locales, RTL) |
 | Package manager | **pnpm** 11 · Node 26 |
-| Hosting | Cloudflare Workers static assets (SPA fallback via `wrangler.jsonc`) |
+| Hosting | Cloudflare Workers static assets (each page is listed in `public/_redirects`; the rest is a real 404) |
 
 ## 🚀 Getting Started
 
@@ -497,7 +497,7 @@ npm run indexer           # event indexer + public API (:8788)
 | Deploy command | `npx wrangler deploy` |
 | Root directory | `/` |
 | Node | 24, pinned in `.nvmrc` |
-| Worker config | `wrangler.jsonc` — serves `dist/`, SPA fallback, custom domains |
+| Worker config | `wrangler.jsonc` — serves `dist/`, custom domains; pages in `public/_redirects` |
 | Headers | `public/_headers` — HSTS, and immutable caching for hashed assets |
 
 `wrangler.jsonc` is not optional, and three of its fields are load-bearing:
