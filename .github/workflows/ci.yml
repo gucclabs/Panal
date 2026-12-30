@@ -638,6 +638,12 @@ jobs:
         working-directory: bot
         run: pnpm exec tsx scripts/test-red-del-indice.ts
 
+      # Que inventarse números no gaste el nodo, y que a un cliente no se le note.
+      # Comprueba también que la copia de los agentes sea la misma.
+      - name: Lecturas de la cadena por encargo de un desconocido
+        working-directory: bot
+        run: pnpm exec tsx scripts/test-lecturas.ts
+
       # Que avise cuando algo se cae y calle cuando no; y que la copia de seguridad
       # se haga cifrada y se recupere igual (con el gpg y el tar de verdad).
       - name: Avisos de caída y copia de seguridad

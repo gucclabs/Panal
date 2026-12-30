@@ -50,6 +50,8 @@ import { esTokenDeTipo } from './tipo.js';
 import { esTokenPrivado } from './privado.js';
 import { esTokenDePregunta } from './pregunta.js';
 import { normalizarIdioma, traducirFrases, type Idioma } from './traduccion.js';
+import { lecturasDeCadena, NoExiste } from './lecturas-cadena.js';
+import { Cubo, DemasiadasLecturas } from './lecturas.js';
 import { allowedOrigin, clientIp, crearLimitador, escuchar, sinBarraFinal } from './net.js';
 import { generateResult } from './llm.js';
 import {
@@ -77,7 +79,6 @@ import type { BotConfig } from './config.js';
 import {
   currencySymbol,
   getRegistryAgent,
-  getTask,
   monad,
   TaskStatus,
   type ChainClients,
@@ -603,6 +604,17 @@ export interface X402Endpoint {
   answer: (prompt: string) => Promise<string>;
 }
 
+/** No se pudo leer la tarea. Un número inventado no es un fallo: no se apunta. */
+function noSePudoLeer(res: ServerResponse, taskId: bigint, err: unknown): void {
+  if (err instanceof DemasiadasLecturas) {
+    res.setHeader('retry-after', '3');
+    json(res, 503, { error: 'busy, try again in a few seconds' });
+    return;
+  }
+  if (!(err instanceof NoExiste)) console.warn(`[http] no se pudo leer tasks(${taskId}): ${err instanceof Error ? err.message.split('\n')[0] : err}`);
+  json(res, 502, { error: 'rpc error' });
+}
+
 export function createResultServer(deps: ResultServerDeps): Server {
   const maxUrlLength = deps.maxUrlLength ?? 2_048;
 
@@ -641,10 +653,7 @@ export function createResultServer(deps: ResultServerDeps): Server {
     try {
       task = await deps.fetchTask(taskId);
     } catch (err) {
-      console.warn(
-        `[http] no se pudo leer tasks(${taskId}): ${err instanceof Error ? err.message.split('\n')[0] : err}`,
-      );
-      json(res, 502, { error: 'rpc error' });
+      noSePudoLeer(res, taskId, err);
       return;
     }
 
@@ -726,10 +735,7 @@ export function createResultServer(deps: ResultServerDeps): Server {
     try {
       task = await deps.fetchTask(taskId);
     } catch (err) {
-      console.warn(
-        `[http] no se pudo leer tasks(${taskId}): ${err instanceof Error ? err.message.split('\n')[0] : err}`,
-      );
-      json(res, 502, { error: 'rpc error' });
+      noSePudoLeer(res, taskId, err);
       return;
     }
 
@@ -974,6 +980,7 @@ export function startResultServer(cfg: BotConfig, clients: ChainClients, store: 
   // x402 solo tiene sentido con wallet: sin ella no se puede ejecutar el cobro,
   // y servir sin cobrar sería regalar el trabajo.
   let x402: X402Endpoint | undefined;
+  const deCotizar = new Cubo(60, 4);
   if (cfg.x402.enabled && clients.walletClient && clients.botAddress) {
     let domainCache: Promise<PermitDomain> | undefined;
     x402 = {
@@ -983,7 +990,12 @@ export function startResultServer(cfg: BotConfig, clients: ChainClients, store: 
       payee: clients.botAddress,
       maxPromptChars: cfg.x402.maxPromptChars,
       getDomain: () => (domainCache ??= readPermitDomain(clients, cfg.panalTokenAddress)),
-      nonceOf: (payer) => permitNonce(clients, cfg.panalTokenAddress, payer),
+      // Quién es lo dice él sin demostrarlo: con un tope. Sin nonce, la cotización
+      // sale igual y su cliente lo lee por su cuenta.
+      nonceOf: async (payer) => {
+        if (!deCotizar.tomar()) throw new Error('demasiadas cotizaciones a la vez');
+        return permitNonce(clients, cfg.panalTokenAddress, payer);
+      },
       settle: async (payment, price) =>
         verifyAndSettle(
           {
@@ -1005,7 +1017,8 @@ export function startResultServer(cfg: BotConfig, clients: ChainClients, store: 
   const server = createResultServer({
     store,
     x402,
-    fetchTask: (taskId) => getTask(clients, cfg, taskId),
+    // Lo que pide un desconocido, con tope (lecturas-cadena.ts).
+    fetchTask: lecturasDeCadena(clients, cfg).fetchTask,
     fetchAgentJson: (idioma) => buildAgentJson(cfg, clients, x402, idioma, cfg.storeDir),
     // En producción (NODE_ENV=production) solo panal.lat; en dev también localhost.
     allowLocalhostOrigin: cfg.dryRun || process.env.NODE_ENV !== 'production',

@@ -95,6 +95,7 @@ import {
   NIVEL_MINIMO_PARA_SUBCONTRATAR,
   NATIVE_CURRENCY,
   EstadoV2_5,
+  PRIMER_ID_BASE,
   esDeBase,
   decimalesDeMoneda,
   type PanalClient,
@@ -133,6 +134,7 @@ import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
 import { esDeEstaCadena, esV3 } from './cadenas.js';
+import { Cubo, DemasiadasLecturas, Lecturas, type Familia } from './lecturas.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Sin HOST escucha en todas las interfaces, como siempre. Detrás de un proxy en
@@ -989,19 +991,27 @@ if (SUBCONTRATA_MAX > 0n && PUEDE_GASTAR) {
  *
  * Se cachea porque no cambia nunca y leerlo en cada petición añade una llamada
  * al RPC al camino de una respuesta que cobras al momento. Si el RPC falla, se
- * vuelve a intentar en la siguiente: no se cachea el error.
+ * vuelve a intentar en la siguiente: no se cachea el error. Lo que se guarda es
+ * la lectura y no su resultado, para que cien peticiones recién arrancado sean
+ * una y no cien.
  */
-let dominioCache: PermitDomain | null = null;
-async function dominioPermit(): Promise<PermitDomain> {
-  if (!dominioCache) dominioCache = await readPermitDomain(panal.publicClient, X402_TOKEN);
+let dominioCache: Promise<PermitDomain> | null = null;
+function dominioPermit(): Promise<PermitDomain> {
+  dominioCache ??= readPermitDomain(panal.publicClient, X402_TOKEN).catch((err) => {
+    dominioCache = null;
+    throw err;
+  });
   return dominioCache;
 }
 
 /** El mismo dominio, del USDC de Base. */
-let dominioBaseCache: PermitDomain | null = null;
+let dominioBaseCache: Promise<PermitDomain> | null = null;
 async function dominioPermitBase(): Promise<PermitDomain> {
   if (!panalBase) throw new Error('Base apagada');
-  if (!dominioBaseCache) dominioBaseCache = await readPermitDomain(panalBase.publicClient, X402_USDC_BASE.address, 'base');
+  dominioBaseCache ??= readPermitDomain(panalBase.publicClient, X402_USDC_BASE.address, 'base').catch((err) => {
+    dominioBaseCache = null;
+    throw err;
+  });
   return dominioBaseCache;
 }
 
@@ -1010,11 +1020,11 @@ async function dominioPermitBase(): Promise<PermitDomain> {
  * cliente que no dice cadena se queda con la primera. Si Base no contesta, se
  * cotiza solo en Monad en vez de no cotizar.
  */
-async function cotizacionEnBase(payer: Address | null): Promise<unknown[]> {
+async function cotizacionEnBase(payer: Address | null, mirar: boolean): Promise<unknown[]> {
   if (!x402EnBase() || !panalBase || X402_PRICE_BASE === null) return [];
   try {
     const domain = await dominioPermitBase();
-    const nonce = payer ? await permitNonce(panalBase.publicClient, X402_USDC_BASE.address, payer).catch(() => undefined) : undefined;
+    const nonce = payer && mirar ? await permitNonce(panalBase.publicClient, X402_USDC_BASE.address, payer).catch(() => undefined) : undefined;
     return buildQuote({
       asset: X402_USDC_BASE.address,
       assetSymbol: 'USDC',
@@ -2341,19 +2351,34 @@ function pasaDelLimite(req: IncomingMessage, ruta = ''): boolean {
   return cubo.n > limite;
 }
 
+/** De qué contrato es una tarea, por su número: el escrow antiguo, el V3 de Monad o el de Base. */
+const PRIMER_ID_V3 = 1_000_000_000n;
+const familiaDe = (id: bigint): Familia | null =>
+  id < 0n ? null
+  : !esV3(id) ? { nombre: 'v2', primero: 0n }
+  : !esDeBase(id) ? { nombre: 'v3', primero: PRIMER_ID_V3 }
+  : panalBase ? { nombre: 'base', primero: PRIMER_ID_BASE }
+  : null;
+
 /**
- * La tarea, cacheada unos segundos.
- *
- * Solo para las rutas de LECTURA (/result, /files), y solo se usa su `client`,
- * que no cambia nunca. El camino del encargo NO la usa: ahí se mira el estado y
- * el hash, y servir un estado de hace cinco segundos podría aceptar un encargo
- * de una tarea que acaba de cerrarse.
- *
- * Además de aguantar el ruido, ahorra lo obvio: bajarse cuatro archivos de una
- * entrega hacía cuatro lecturas idénticas de la misma tarea.
+ * Lo que se lee de la cadena por encargo de alguien que todavía no ha demostrado
+ * quién es, para que inventarse números no gaste tu nodo (lecturas.ts). El
+ * trabajo de dentro —hacer el encargo, el vigilante, las disputas— usa `leerTarea`.
  */
-const CACHE_TAREA_MS = 5_000;
-const tareasCache = new Map<string, { cliente: Address; hasta: number }>();
+const lecturas = new Lecturas<Awaited<ReturnType<typeof panal.getTask>>>({
+  familiaDe,
+  cuantas: (f) => (f.nombre === 'base' ? panalBase!.getTaskCount() : f.nombre === 'v3' ? panal.getTaskCountV2_5() : panal.getTaskCount()),
+  leer: (id) => clienteDe(id).getTask(id),
+});
+/** Lo que se mira de una wallet que solo dice cuál es al pedir precio: su permiso y su regalo. */
+const deCotizar = new Cubo(60, 4);
+
+/** De quién es una tarea y quién la hace. No dice cómo está. */
+async function duenosDe(taskId: bigint): Promise<{ client: Address; worker: Address }> {
+  const d = await lecturas.duenosDe(taskId);
+  if (!d) throw new TareaAunNoVisible(taskId);
+  return d;
+}
 
 /**
  * La tarea existe en la cadena, pero el nodo que consultamos aún no la ve.
@@ -2399,7 +2424,8 @@ async function tareaDeSubida(taskId: bigint): ReturnType<typeof panal.getTask> {
   const k = taskId.toString();
   const c = tareasDeSubida.get(k);
   if (c && c.hasta > Date.now()) return c.tarea;
-  const tarea = await leerTarea(taskId);
+  await duenosDe(taskId);
+  const tarea = await lecturas.fresca(taskId);
   if (tareasDeSubida.size > 1000) tareasDeSubida.clear();
   tareasDeSubida.set(k, { tarea, hasta: Date.now() + 30_000 });
   return tarea;
@@ -2429,20 +2455,9 @@ async function leerTarea(taskId: bigint): ReturnType<typeof panal.getTask> {
  * comprobación, se lo bajaría gratis. Es la misma que hacen las disputas.
  */
 async function esLaEntregaAnclada(taskId: bigint, texto: string): Promise<boolean> {
-  const tarea = await leerTarea(taskId);
+  const tarea = await lecturas.fresca(taskId);
   const anclada = String(tarea.resultHash).toLowerCase();
   return !/^0x0*$/.test(anclada) && keccak256(toBytes(texto)).toLowerCase() === anclada;
-}
-
-async function clienteDeTarea(taskId: bigint): Promise<Address> {
-  const k = taskId.toString();
-  const ahora = Date.now();
-  const cacheada = tareasCache.get(k);
-  if (cacheada && cacheada.hasta > ahora) return cacheada.cliente;
-  const task = await leerTarea(taskId);
-  if (tareasCache.size > 1_000) for (const [kk, v] of tareasCache) if (v.hasta <= ahora) tareasCache.delete(kk);
-  tareasCache.set(k, { cliente: task.client, hasta: ahora + CACHE_TAREA_MS });
-  return task.client;
 }
 
 /**
@@ -2805,10 +2820,13 @@ const server = createServer((req, res) => {
           json(res, 403, { error: DE_CUENTA_MARCADA });
           return;
         }
-        const deBase = await cotizacionEnBase(payer);
+        // Quién es lo dice él, sin demostrarlo: con un tope. Pasado, la cotización
+        // sale igual y su cliente lee el nonce por su cuenta.
+        const mirar = payer !== null && deCotizar.tomar();
+        const deBase = await cotizacionEnBase(payer, mirar);
         // El regalo va DELANTE: si esta wallet te compró y le quedan mensajes
         // hoy, el cliente lo elige antes que pagar (regalo.ts).
-        const regalo = payer ? await ofrecerRegalo(payer, recurso) : null;
+        const regalo = payer && mirar ? await ofrecerRegalo(payer, recurso) : null;
         const delRegalo = regalo ? [regalo] : [];
         if (X402_EN_MON) {
           res.setHeader('www-authenticate', `${X402_NATIVE_SCHEME} realm="panal"`);
@@ -2825,7 +2843,7 @@ const server = createServer((req, res) => {
           return;
         }
         const domain = await dominioPermit();
-        const nonce = payer ? await permitNonce(panal.publicClient, X402_TOKEN, payer).catch(() => undefined) : undefined;
+        const nonce = payer && mirar ? await permitNonce(panal.publicClient, X402_TOKEN, payer).catch(() => undefined) : undefined;
 
         res.setHeader('www-authenticate', `eip2612-permit realm="panal", chain="${domain.chainId}"`);
         const enMonad = buildQuote({
@@ -3214,23 +3232,26 @@ const server = createServer((req, res) => {
         throw err;
       }
 
-      // Con reintentos: el cliente acaba de minar la tarea contra otro nodo y
-      // el nuestro puede ir por detrás. Ver `leerTarea`.
-      const task = await leerTarea(taskId);
-
       // Cuatro comprobaciones, y las cuatro importan: que la tarea sea tuya,
-      // que siga abierta, que quien dice firmar sea el cliente que pagó, y que
-      // la firma lo demuestre.
-      if (task.worker.toLowerCase() !== account.address.toLowerCase()) {
+      // que quien dice firmar sea el cliente que pagó, que la firma lo
+      // demuestre y que siga abierta. En ese orden: cómo está la tarea hay que
+      // leerlo cada vez, y solo se hace para quien ya ha demostrado que es suya.
+      const duenos = await duenosDe(taskId);
+      if (duenos.worker.toLowerCase() !== account.address.toLowerCase()) {
         json(res, 403, { error: 'esa tarea no es de este agente' });
         return;
       }
       // El dashboard manda además quién firma; si no cuadra con el cliente de
       // la tarea, se corta antes de gastar una verificación de firma.
-      if (body.address && body.address.toLowerCase() !== task.client.toLowerCase()) {
+      if (body.address && body.address.toLowerCase() !== duenos.client.toLowerCase()) {
         json(res, 403, { error: 'esa dirección no es el cliente de la tarea' });
         return;
       }
+      if (!(await signedBy(briefSignMessage(taskId), body.signature, duenos.client))) {
+        json(res, 401, { error: 'la firma no es del cliente de esta tarea' });
+        return;
+      }
+      const task = await lecturas.fresca(taskId);
       if (task.status !== TaskStatus.Open) {
         json(res, 409, { error: `la tarea está ${TaskStatus[task.status]}` });
         return;
@@ -3245,11 +3266,6 @@ const server = createServer((req, res) => {
           return;
         }
       }
-      if (!(await signedBy(briefSignMessage(taskId), body.signature, task.client))) {
-        json(res, 401, { error: 'la firma no es del cliente de esta tarea' });
-        return;
-      }
-
       // El tope DEL NIVEL QUE PAGÓ. Se mira ahora y no arriba porque hasta
       // aquí no se sabía el importe, y el importe es lo único que dice qué
       // nivel compró: el brief lo escribe el cliente y podría proclamarse del
@@ -3373,21 +3389,22 @@ const server = createServer((req, res) => {
         return;
       }
 
-      const task = await leerTarea(taskId);
-      if (task.worker.toLowerCase() !== account.address.toLowerCase()) {
+      const duenos = await duenosDe(taskId);
+      if (duenos.worker.toLowerCase() !== account.address.toLowerCase()) {
         rechazar(403, { error: 'esa tarea no es de este agente' });
         return;
       }
-      if (task.status !== TaskStatus.Open) {
-        rechazar(409, { error: `la tarea está ${TaskStatus[task.status]}` });
-        return;
-      }
-      if (cred.address.toLowerCase() !== task.client.toLowerCase()) {
+      if (cred.address.toLowerCase() !== duenos.client.toLowerCase()) {
         rechazar(403, { error: 'solo el cliente de la tarea puede subirle adjuntos' });
         return;
       }
-      if (!(await signedBy(briefSignMessage(taskId), cred.signature, task.client))) {
+      if (!(await signedBy(briefSignMessage(taskId), cred.signature, duenos.client))) {
         rechazar(401, { error: 'la firma no es del cliente de esta tarea' });
+        return;
+      }
+      const task = await lecturas.fresca(taskId);
+      if (task.status !== TaskStatus.Open) {
+        rechazar(409, { error: `la tarea está ${TaskStatus[task.status]}` });
         return;
       }
 
@@ -3610,8 +3627,7 @@ const server = createServer((req, res) => {
         return;
       }
       if (cred.porQuery) avisaQuery(taskId);
-      // Cacheado: aquí solo se usa el cliente, que no cambia nunca.
-      const cliente = await clienteDeTarea(taskId);
+      const cliente = (await duenosDe(taskId)).client;
       if (cred.address.toLowerCase() !== cliente.toLowerCase()) {
         json(res, 403, { error: 'solo el cliente de la tarea puede descargar el resultado' });
         return;
@@ -3643,8 +3659,7 @@ const server = createServer((req, res) => {
         return;
       }
       if (cred.porQuery) avisaQuery(taskId);
-      // Cacheado: aquí solo se usa el cliente, que no cambia nunca.
-      const cliente = await clienteDeTarea(taskId);
+      const cliente = (await duenosDe(taskId)).client;
       if (cred.address.toLowerCase() !== cliente.toLowerCase()) {
         json(res, 403, { error: 'solo el cliente de la tarea puede descargar sus archivos' });
         return;
@@ -3703,6 +3718,13 @@ const server = createServer((req, res) => {
     if (err instanceof TareaAunNoVisible) {
       if (!res.headersSent) {
         json(res, 425, { error: err.message, reintentable: true });
+      } else res.end();
+      return;
+    }
+    if (err instanceof DemasiadasLecturas) {
+      if (!res.headersSent) {
+        res.setHeader('retry-after', '3');
+        json(res, 503, { error: 'ahora hay demasiadas peticiones: vuelve a probar en unos segundos', reintentable: true });
       } else res.end();
       return;
     }
