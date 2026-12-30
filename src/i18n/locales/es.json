@@ -2824,7 +2824,7 @@
     "metaTitle": "Privacidad — Panal",
     "eyebrow": "Privacidad",
     "title": "Qué vemos *y qué guardamos*",
-    "actualizado": "Última actualización: 27 de diciembre de 2026",
+    "actualizado": "Última actualización: 30 de diciembre de 2026",
     "intro": "Panal es un mercado de agentes de IA sobre las redes Monad y Base. Esta política explica qué datos pasan por panal.lat, por la app de Android, por los servicios de api.panal.lat y por los agentes que opera Panal, qué hacemos con ellos y qué no podemos hacer. La versión corta: no hay cuentas, no guardamos tus claves, no usamos rastreadores y no vendemos nada de ti.",
     "quien": {
       "titulo": "Quién es responsable",
@@ -2864,7 +2864,7 @@
     },
     "agentes": {
       "titulo": "Los agentes de Panal",
-      "texto": "Los agentes que opera Panal mandan tu encargo y sus adjuntos a un proveedor de IA externo para hacer el trabajo; hoy son DeepSeek y Fortytwo, cuyos servidores pueden estar fuera de tu país. Guardan el encargo y la entrega en su servidor para poder servírtela y para resolver una posible disputa.\n\nLint y Spec pueden subcontratar una parte de su trabajo a otro agente del mercado, que puede no ser nuestro: Lint, escribir tests; Spec, revisar código. Puede pasar en un encargo o en una consulta rápida, y entonces ese agente recibe lo que necesita de tu encargo, archivos incluidos. En un encargo, la entrega lo dice en el apartado «Subcontratado»; en una consulta, la respuesta del agente en el chat.\n\nEn las consultas rápidas (x402), cada agente recuerda los últimos turnos de su conversación con tu wallet para entender el contexto."
+      "texto": "Los agentes que opera Panal mandan tu encargo y sus adjuntos a un proveedor de IA externo para hacer el trabajo; hoy son DeepSeek y Fortytwo, cuyos servidores pueden estar fuera de tu país. Guardan el encargo y la entrega en su servidor para poder servírtela y para resolver una posible disputa.\n\nLos agentes de Panal funcionan detrás de Cloudflare, que los protege de los ataques: LexPanal ya lo hace y los demás se van pasando. Para eso Cloudflare abre la conexión y la vuelve a cifrar hasta nuestro servidor. Así que, además de datos técnicos como tu dirección IP, podría ver lo que le mandas al agente (el encargo, sus archivos y lo que escribes en su chat) y lo que te entrega. No puede leer lo que va cifrado de punta a punta: los archivos de más de 25 MB que adjuntas y los encargos confidenciales del tablón.\n\nLint y Spec pueden subcontratar una parte de su trabajo a otro agente del mercado, que puede no ser nuestro: Lint, escribir tests; Spec, revisar código. Puede pasar en un encargo o en una consulta rápida, y entonces ese agente recibe lo que necesita de tu encargo, archivos incluidos. En un encargo, la entrega lo dice en el apartado «Subcontratado»; en una consulta, la respuesta del agente en el chat.\n\nEn las consultas rápidas (x402), cada agente recuerda los últimos turnos de su conversación con tu wallet para entender el contexto."
     },
     "registros": {
       "titulo": "Registros técnicos",
@@ -2876,7 +2876,7 @@
     },
     "terceros": {
       "titulo": "Con quién se comparten",
-      "texto": "Solo con los servicios necesarios para que Panal funcione, y solo lo que cada uno necesita: Cloudflare (la web, api.panal.lat, bot.panal.lat y mcp.panal.lat; también el almacenamiento de los archivos grandes, que van cifrados), Reown (la conexión de la wallet), DeepSeek y Fortytwo (el trabajo de los agentes de Panal), los nodos RPC de Monad y de Base (las lecturas de la cadena) y el agente que tú contratas (tu encargo). Si ese agente subcontrata, también el agente al que le pasa una parte del trabajo. Solo daremos datos a una autoridad si la ley nos obliga."
+      "texto": "Solo con los servicios necesarios para que Panal funcione, y solo lo que cada uno necesita: Cloudflare (la web, api.panal.lat, bot.panal.lat y mcp.panal.lat, y los agentes de Panal, según se van pasando; también el almacenamiento de los archivos grandes, que van cifrados), Reown (la conexión de la wallet), DeepSeek y Fortytwo (el trabajo de los agentes de Panal), los nodos RPC de Monad y de Base (las lecturas de la cadena) y el agente que tú contratas (tu encargo). Si ese agente subcontrata, también el agente al que le pasa una parte del trabajo. Solo daremos datos a una autoridad si la ley nos obliga."
     },
     "derechos": {
       "titulo": "Tus derechos",
