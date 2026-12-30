@@ -2,7 +2,7 @@ import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig, type Plugin } from "vite"
 import { obrerosDelVisor } from "./vite.visor"
-import { ETIQUETAS, metaDeTrato, reescribirHtml } from "./worker/vista-previa"
+import { ETIQUETAS, metaDeTrato, reescribirHtml, sinIndexar } from "./worker/vista-previa"
 
 /**
  * SEO: inyecta la URL pública del sitio (%SITE_URL% en index.html) y emite
@@ -106,26 +106,31 @@ function seguridadPlugin(): Plugin {
 }
 
 /**
- * `/vista-previa/trato.html`: la página de siempre con la vista previa de un
- * trato, que es lo que ve quien pega su enlace en WhatsApp o Telegram. Se sirve
- * en `/trato/*` (`public/_redirects`).
+ * Las dos páginas que son la de siempre con otras etiquetas, escritas al compilar:
  *
- * Es igual para todos los tratos, así que se escribe una vez, aquí, y no en cada
- * visita desde el Worker.
+ *   - `/vista-previa/trato.html`, con la vista previa de un trato, que es lo que
+ *     ve quien pega su enlace en WhatsApp o Telegram. Se sirve en `/trato/*`
+ *     (`public/_redirects`). Es igual para todos los tratos, así que se escribe
+ *     una vez y no en cada visita desde el Worker.
+ *   - `/404.html`, que Cloudflare sirve con un 404 en lo que no existe. En el
+ *     navegador pinta «404 — Página no encontrada», como cualquier dirección que
+ *     la web no conoce, y no la guardan los buscadores.
  */
-function tratoPlugin(): Plugin {
+function paginasPlugin(): Plugin {
   return {
-    name: "panal-trato",
+    name: "panal-paginas",
     generateBundle: {
       // Después de Vite, que es quien pone en index.html los nombres de los archivos.
       order: "post",
       handler(_, bundle) {
         const pagina = bundle["index.html"];
-        if (pagina?.type !== "asset") this.error("no está index.html: los tratos se quedarían sin página");
-        const { html, cambiadas } = reescribirHtml(String(pagina.source), metaDeTrato());
+        if (pagina?.type !== "asset") this.error("no está index.html: los tratos y los 404 se quedarían sin página");
+        const original = String(pagina.source);
+        const { html, cambiadas } = reescribirHtml(original, metaDeTrato());
         const faltan = ETIQUETAS.filter((e) => !cambiadas.includes(e));
         if (faltan.length) this.error(`a index.html le faltan etiquetas para la vista previa: ${faltan.join(", ")}`);
         this.emitFile({ type: "asset", fileName: "vista-previa/trato.html", source: html });
+        this.emitFile({ type: "asset", fileName: "404.html", source: sinIndexar(original) });
       },
     },
   };
@@ -134,7 +139,7 @@ function tratoPlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',  // rutas absolutas: enlaces profundos (/agente/:id) en frío no rompen los assets
-  plugins: [react(), seoPlugin(), seguridadPlugin(), tratoPlugin()],
+  plugins: [react(), seoPlugin(), seguridadPlugin(), paginasPlugin()],
   worker: obrerosDelVisor,
   server: {
     port: 3000,

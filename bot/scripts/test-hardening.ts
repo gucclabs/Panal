@@ -465,6 +465,28 @@ async function main(): Promise<void> {
     await new Promise((resolve) => server.close(resolve));
   }
 
+  console.log('\n── 8b. Los últimos eventos, igual ──');
+  {
+    let leidos = 0;
+    const store = { lastBlock: 1, queryEvents: () => (leidos++, { events: [], next: null }), retirosDe: () => [], eventsOfTask: () => [], movimientosDe: () => [] };
+    const server = createIndexServer({ store: store as never, storeBase: store as never, allowLocalhostOrigin: true });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const dir = server.address();
+    const pide = async (q: string) => {
+      const r = await fetch(`http://127.0.0.1:${typeof dir === 'object' ? dir?.port : 0}/index/events${q}`, { headers: { origin: 'https://panal.lat' } });
+      return { estado: r.status, cache: r.headers.get('cache-control'), cors: r.headers.get('access-control-allow-origin'), vary: r.headers.get('vary'), texto: await r.text() };
+    };
+    const A = `0x${'a'.repeat(40)}`;
+    const portada = await pide('?limit=40&v=all&cadena=todas');
+    check('lo de la portada lo puede guardar Cloudflare 5 s, para cualquier origen', portada.estado === 200 && portada.cache === 'public, max-age=0, s-maxage=5' && portada.cors === '*' && portada.vary === null, JSON.stringify(portada));
+    const sueltos = await Promise.all(['?limit=200&v=all&cadena=monad', '?limit=200', `?agent=${A}&limit=30&v=all&cadena=todas`, `?withdrawals=${A}&limit=20&v=all&cadena=todas`, '?task=1000000001&cadena=todas', '?limit=200&v=all&cadena=base&before=1790000000%3A5%3A1', '?limit=200&before=1790000000:5:1', ''].map(pide));
+    check(`${sueltos.length} formas más que usan la web y la app: 200 y sin guardar`, sueltos.every((x) => x.estado === 200 && x.cache === null), sueltos.map((x) => `${x.estado} ${x.cache} ${x.texto.slice(0, 60)}`).join(' · '));
+    const antes = leidos;
+    const raras = await Promise.all(['?limit=40&v=all&cadena=todas&x=1', '?limit=040', '?limit=40&limit=40', '?limit=40&v=ALL', '?limit=40&&v=all', '?_=1', '?limit=1e2', '?before=%20'].map(pide));
+    check(`${raras.length} con añadidos: un 400 corto, sin leer nada`, raras.every((x) => x.estado === 400 && x.texto.length < 200) && leidos === antes, raras.map((x) => x.estado).join());
+    await new Promise((resolve) => server.close(resolve));
+  }
+
   console.log('\n── 9. Una respuesta con plazo no se pasa de él ──');
   {
     let llamadas = 0;

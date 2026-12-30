@@ -24,92 +24,22 @@
     "directory": "./dist",
     "binding": "ASSETS",
 
-    // Qué pasa por el Worker: todo (`/*`) MENOS lo que va con `!`, que se sirve
-    // como siempre, sin invocarlo y sin que cuente como petición del Worker. Las
-    // reglas con `!` mandan sobre `/*`, y `*` casa cualquier cosa, barras
-    // incluidas. Con una lista aquí, Cloudflare deja de mirar `Sec-Fetch-Mode`
-    // para decidirlo. Exige wrangler 4.20 o más nuevo.
-    //
-    // Así le llegan las fichas (`/agente/*`), los tratos (`/trato/*`) y las
-    // direcciones que no son de nada, a las que responde con un 404. Antes solo
-    // le llegaban las dos primeras, y una dirección inventada salía con un 200:
-    // los buscadores la tomaban por una página más.
-    //
-    // La lista tiene que seguir a `src/App.tsx` y a `worker/rutas.ts`, y cubrir
-    // cada archivo de `dist/`: lo comprueba `scripts/test-404.ts`. Una página o
-    // un archivo que falte aquí sigue funcionando (el Worker los deja pasar),
-    // pero cuesta una invocación y pierde las cabeceras de `_headers`.
-    //
-    // Las páginas con un `:id` van con `/*`: `/chat/a/b` se sirve con un 200
-    // aunque la SPA pinte la 404. Nadie enlaza eso, y a cambio cada chat no
-    // cuesta una invocación del Worker.
-    "run_worker_first": [
-      "/*",
-      // Las páginas (menos /agente/*, que pasa por el Worker).
-      "!/",
-      "!/mercado",
-      "!/market",
-      "!/tablon",
-      "!/contratar/*",
-      "!/tratos",
-      // Cada trato, con su vista previa fija: la pone `public/_redirects`.
-      "!/trato/*",
-      "!/chats",
-      "!/chat/*",
-      "!/eventos",
-      "!/novedades",
-      "!/ayuda",
-      "!/archivo",
-      "!/dashboard",
-      "!/en-vivo",
-      "!/crear-agente",
-      "!/protocolo",
-      "!/hoja-de-ruta",
-      "!/token",
-      "!/cik",
-      "!/app",
-      "!/nosotros",
-      "!/privacy",
-      "!/privacidad",
-      "!/terms",
-      "!/terminos",
-      // Los archivos de `dist/`.
-      "!/assets/*",
-      "!/piezas/*",
-      "!/vista-previa/*",
-      // La prueba de que el dominio es nuestro para el registro oficial de MCP.
-      "!/.well-known/*",
-      // Los anuncios de la campana y sus imágenes (src/lib/anuncios.ts).
-      "!/anuncios.json",
-      "!/anuncios/*",
-      "!/index.html",
-      "!/robots.txt",
-      "!/sitemap.xml",
-      "!/fundador.webp",
-      "!/grain.webp",
-      "!/icon.svg",
-      "!/logo.svg"
-    ],
+    // Qué pasa por el Worker: solo las fichas de los agentes, a las que pone su
+    // título y su imagen. Todo lo demás son archivos: salen antes, llevan las
+    // cabeceras de `_headers` y no invocan nada.
+    "run_worker_first": ["/agente/*"],
 
-    // Cualquier ruta que no exista como archivo devuelve index.html con un 200,
-    // que es lo que necesita react-router para que /mercado cargue al entrar
-    // directamente. Las que no son de ninguna página las pasa a 404 el Worker. Un 301/302 aplastaría todas las rutas contra `/` y
-    // dejaría el sitemap sin sentido.
+    // Lo que no es un archivo ni está en `public/_redirects` sale con
+    // `dist/404.html` y un 404. Las páginas de la web están en `_redirects`, que
+    // dice que cada una es index.html: react-router hace el resto.
     //
-    // Aquí estaba el fallback de Pages, en `public/_redirects`, con la linea
-    // `/*  /index.html  200`. Hubo que BORRAR ese archivo: Workers no ignora
-    // las reescrituras de `_redirects`, las rechaza, y tumba el despliegue con
+    // Antes era `single-page-application` —index.html y un 200 para todo— con el
+    // Worker detrás convirtiendo en 404 lo que no era una página. Funcionaba, pero
+    // cada dirección inventada lo invocaba.
     //
-    //     Invalid _redirects configuration:
-    //     Line 15: Infinite loop detected in this rule.
-    //
-    // El `public/_redirects` de ahora es otro: solo dice qué archivo se sirve
-    // en los tratos. Esa línea no puede volver a él.
-    //
-    // Si algun dia se vuelve a Pages, hay que recrearlo — `not_found_handling`
-    // es cosa solo de Workers. `public/_headers`, en cambio, vale en los dos,
-    // pero NO en lo que responde el Worker: por eso `worker/cabeceras.ts`.
-    "not_found_handling": "single-page-application"
+    // `public/_headers` y `_redirects` no valen en lo que responde el Worker: por
+    // eso existe `worker/cabeceras.ts`.
+    "not_found_handling": "404-page"
   },
 
   // Los dominios ya enganchados en el panel. Van aqui porque `wrangler deploy`

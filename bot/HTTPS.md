@@ -159,6 +159,8 @@ Then, in this order. Up to step 5, going back is just turning the cloud grey:
    **Eligible for cache**, Edge TTL **Use cache-control header if present, bypass cache if
    not**. Check that `cf-cache-status` shows `HIT` on the second request, and that `/buzon/`
    shows `DYNAMIC`.
+   The latest events work the same way: add, with **Or**, `URI Path` is `/index/events`. Only what
+   the home page asks for is stored, for 5 s; the rest goes out without permission to store it.
 4. **Rate limiting rule** in Cloudflare → Security → WAF → Rate limiting rules, per IP, on
    `/index/`. It must let a normal market load through, and not touch `/buzon/`, which uploads
    go through.

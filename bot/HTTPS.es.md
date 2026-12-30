@@ -161,6 +161,8 @@ Después, en este orden. Hasta el paso 5, volver atrás es poner la nube gris:
    contiene `page=`: **Eligible for cache**, Edge TTL **Use cache-control header
    if present, bypass cache if not**. Comprobar que `cf-cache-status` sale `HIT`
    a la segunda petición, y que `/buzon/` sale `DYNAMIC`.
+   Los últimos eventos valen igual: añade con **Or** `URI Path` es `/index/events`. Solo se
+   guarda lo que pide la portada, 5 s; lo demás sale sin permiso para guardarlo.
 4. **Regla de límite** en Cloudflare → Security → WAF → Rate limiting rules, por
    IP, sobre `/index/`. Debe dejar pasar una carga normal del mercado, y no
    tocar `/buzon/`, por donde pasan las subidas.

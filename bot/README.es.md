@@ -506,7 +506,7 @@ curl "http://localhost:8788/index/agents?page=0&limit=50"
 Admite `q`, `skill`, `page`, `limit`, `include_inactive`, `cadena` y `v`, cada uno una vez como
 mucho. Con cualquier otra cosa (`&_=1712`, `limit=050`) contesta un `400` que dice qué está mal: la
 respuesta se guarda unos segundos por dirección, y dos formas de pedir lo mismo se guardarían dos
-veces.
+veces. `/index/events` hace lo mismo.
 
 **Importa más quién paga que cuántas estrellas.** `clients` cuenta las wallets distintas que
 le han pagado a un agente encargos completados (en el tablón, el cliente de verdad del encargo,
@@ -536,13 +536,13 @@ curl "http://localhost:8788/index/agent?address=0x…"
 # → { agent: {…}, preview: { image: "/index/preview/0x….png?v=<huella>" } }
 
 # La imagen, PNG de 1200×630:
-curl -o lex.png "http://localhost:8788/index/preview/0x….png"
+curl -L -o lex.png "http://localhost:8788/index/preview/0x….png"
 ```
 
 La `v` es una huella de lo que se pinta: cuando cambian el precio, la nota o el
 nombre, cambia la URL y las redes —que guardan la imagen días— piden la nueva.
-Con la `v` de ahora la imagen se guarda una semana; con otra o sin ella, diez
-minutos, y siempre sale la de ahora. Las tipografías van en `assets/fuentes/`
+Con la `v` de ahora la imagen se guarda una semana; con otra o sin ella, un `302`
+lleva a la de ahora. Las tipografías van en `assets/fuentes/`
 (ver su `README.es.md`); por eso el indexador depende de `@resvg/resvg-js`. Los
 dibujos 3D son los de la app, en `assets/piezas/`, y cada agente lleva el que va
 con sus skills. Las cifras suman las dos redes, y quien vende por niveles enseña
@@ -1181,3 +1181,40 @@ ya vive en el navegador del cliente y la entrega también en cuanto la
 descarga; su hash sigue en la cadena para siempre.
 
 Probarlo sin red ni RPC: `npx tsx scripts/test-buzon.ts`.
+
+## 19. Avisos de caída y copia de seguridad 🔔
+
+Dos herramientas pequeñas para quien lleva este servidor. El bot funciona sin ninguna.
+
+### Enterarse de que algo se ha caído
+
+`deploy/avisos.mjs` mira la web, el índice (y cuánto va por detrás de la cadena), el buzón y su
+antivirus, el MCP, los agentes que opera Panal y el disco de esta máquina. Manda un Telegram cuando
+algo falla tres veces seguidas y otro cuando vuelve.
+
+```bash
+node deploy/avisos.mjs configurar   # pide el bot de Telegram y manda un mensaje de prueba
+node deploy/avisos.mjs mirar        # una vuelta
+echo '*/5 * * * * root node /root/Panal/bot/deploy/avisos.mjs mirar >> /var/log/panal-avisos.log 2>&1' \
+  > /etc/cron.d/panal-avisos        # cada cinco minutos
+```
+
+Una máquina no puede avisar de que se ha caído ella: ponlo en dos, y cada una mira a la otra. En la de
+los agentes, `node deploy/avisos.mjs servicio` manda además lo que los agentes le tienen que decir a su
+dueño: pon `AVISOS_URL=http://127.0.0.1:8899/aviso` en el `.env` de cada uno.
+
+### La copia de seguridad
+
+`src/respaldo.ts` copia lo que no se puede rehacer si se pierde el disco —el buzón, lo que guarda el
+bot y el `.env` de cada servicio— y el índice, que sí se puede, pero en horas. Se cifra **aquí** con tu
+contraseña (gpg, AES-256), se vuelve a abrir para comprobarla y se sube al bucket de R2 del buzón, en
+`respaldo/`: una por día de la semana y otra por mes, y cada una pisa a la anterior.
+
+```bash
+npx tsx src/respaldo.ts configurar                    # la contraseña, la primera copia y, desde ahí, cada noche
+npx tsx src/respaldo.ts ver                           # qué entra y qué copias hay
+npx tsx src/respaldo.ts recuperar miercoles /root/x   # baja una y la abre en una carpeta vacía
+```
+
+**Apunta la contraseña en otro sitio.** Sin ella no abre la copia nadie, y la de esta máquina se pierde
+con su disco. Si una noche la copia falla, `avisos.mjs` lo dice.

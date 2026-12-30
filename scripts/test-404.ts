@@ -1,18 +1,16 @@
 /**
- * Una dirección que no es de ninguna página sale con un 404, y las páginas de
- * verdad siguen con su 200.
+ * Una dirección que no es de ninguna página sale con un 404, las páginas de
+ * verdad con su 200, y el Worker solo ve las fichas de los agentes.
  *
  *   pnpm exec vite build && pnpm exec tsx scripts/test-404.ts
  *
  * Comprueba que van a la par los tres sitios que lo deciden —los `<Route>` de
- * `src/App.tsx`, `worker/rutas.ts` y `assets.run_worker_first` en
- * `wrangler.jsonc`—, que esa lista cubre cada archivo de `dist/` y cada
- * dirección del sitemap, y lo que responde el Worker. Las reglas se casan con
- * el mismo algoritmo que usa Cloudflare (el de `workers-shared`), y se validan
- * como lo hace wrangler antes de desplegar.
+ * `src/App.tsx`, `worker/rutas.ts` y `public/_redirects`—, que ningún archivo de
+ * `dist/` tapa una página, las dos páginas que escribe el build y lo que responde
+ * el Worker. Las reglas se casan como lo hace Cloudflare: la primera que vale.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import worker from '../worker/index';
 import { CABECERAS } from '../worker/cabeceras';
 import { RUTAS, esRutaDeLaWeb } from '../worker/rutas';
@@ -41,73 +39,43 @@ const deApp = [...app.matchAll(/<Route\s+(index|path="([^"]+)")/g)]
 }
 
 console.log('\n─── wrangler.jsonc ───');
-const jsonc = readFileSync('wrangler.jsonc', 'utf8');
-const bloque = /"run_worker_first":\s*\[([\s\S]*?)\]/.exec(jsonc)?.[1] ?? '';
-const reglas = [...bloque.replace(/^\s*\/\/.*$/gm, '').matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
-const positivas = reglas.filter((r) => !r.startsWith('!'));
-const negativas = reglas.filter((r) => r.startsWith('!')).map((r) => r.slice(1));
-
-// Lo mismo que hace wrangler (`parseStaticRouting`) antes de desplegar.
 {
-  const problemas: string[] = [];
-  if (reglas.length > 100) problemas.push(`${reglas.length} reglas, el máximo es 100`);
-  for (const grupo of [positivas, negativas.map((r) => `!${r}`)]) {
-    const vistas = new Set<string>();
-    for (const r of grupo) {
-      if (vistas.has(r)) problemas.push(`${r} repetida`);
-      vistas.add(r);
-      if (r.endsWith('*')) for (const otra of grupo) if (otra !== r && otra.startsWith(r.slice(0, -1))) problemas.push(`${r} deja de sobra ${otra}`);
-    }
+  const jsonc = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/,(\s*[}\]])/g, '$1')) as {
+    assets: { run_worker_first: string[]; not_found_handling: string };
+  };
+  // Cada ruta que se añada aquí invoca al Worker en cada visita: que sea a propósito.
+  check('al Worker solo le llegan las fichas de los agentes', JSON.stringify(jsonc.assets.run_worker_first) === '["/agente/*"]', JSON.stringify(jsonc.assets.run_worker_first));
+  check('lo que no existe, con 404.html', jsonc.assets.not_found_handling === '404-page', jsonc.assets.not_found_handling);
+}
+
+console.log('\n─── public/_redirects ───');
+interface Regla { de: string; a: string; codigo: number }
+const reglas: Regla[] = readFileSync('public/_redirects', 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => {
+  const [de, a, codigo] = l.trim().split(/\s+/) as [string, string, string];
+  return { de, a, codigo: Number(codigo) };
+});
+const casa = (regla: string, ruta: string): boolean => new RegExp(`^${regla.split('*').map((t) => t.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')).join('.*')}$`).test(ruta);
+const sirve = (ruta: string): Regla | undefined => reglas.find((r) => casa(r.de, ruta));
+{
+  const paginas = RUTAS.filter((r) => r !== '/' && !r.startsWith('/agente/')).map((r) => r.replace(/\/:[^/]+$/, '/*'));
+  const d = iguales(reglas.filter((r) => r.codigo === 200).map((r) => r.de), paginas);
+  check(`las ${paginas.length} páginas están, y ninguna de más`, d === '', d);
+  check('todas son la página de la web, menos los tratos', reglas.every((r) => r.codigo !== 200 || r.a === (r.de === '/trato/*' ? '/vista-previa/trato' : '/')));
+  check('ninguna vale para todas las direcciones: Cloudflare tumbaría el despliegue', !reglas.some((r) => r.de === '/*' || r.a === '/index.html'));
+  check('ninguna repetida', new Set(reglas.map((r) => r.de)).size === reglas.length);
+  const conBarra = reglas.filter((r) => r.codigo !== 200);
+  check('con una barra de más, a la de sin barra', conBarra.length > 0 && conBarra.every((r) => r.codigo === 301 && r.de === `${r.a}/` && sirve(r.a)?.codigo === 200) && RUTAS.every((r) => r === '/' || r.includes(':') || r === '/trato/nuevo' || sirve(`${r}/`)?.codigo === 301));
+  for (const [ruta, a] of [['/mercado', '/'], ['/chat/abc', '/'], ['/contratar/x', '/'], ['/trato/nuevo', '/'], [`/trato/${'a'.repeat(32)}`, '/vista-previa/trato'], ['/no-existe', undefined], ['/cameras-1.mjs', undefined], ['/assets/no.js', undefined], ['/chat', undefined], ['/mercado/x', undefined]] as const) {
+    check(`${ruta.slice(0, 24)} → ${a ?? '404'}`, sirve(ruta)?.a === a, sirve(ruta)?.a);
   }
-  for (const r of reglas) if (!r.startsWith('/') && !r.startsWith('!/')) problemas.push(`${r} no empieza por / ni por !/`);
-  check('wrangler aceptaría las reglas', problemas.length === 0, problemas.join('; '));
+  // Una regla gana al archivo: una página que se llamara como uno lo taparía.
+  const raiz = existsSync('dist') ? 'dist' : 'public';
+  const tapados = readdirSync(raiz, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => `/${`${e.parentPath}/${e.name}`.slice(raiz.length + 1)}`).filter((f) => !/^\/_(headers|redirects)$/.test(f) && sirve(f));
+  check('ningún archivo queda tapado por una página', tapados.length === 0, tapados.join(' '));
 }
-check('pasa todo por el Worker salvo lo que va con !', positivas.length === 1 && positivas[0] === '/*', positivas.join(' '));
 
-// Las páginas que se sirven sin el Worker: todas menos las fichas.
-const paginas = new Set(RUTAS.filter((r) => !r.startsWith('/agente/')).map((r) => (r.startsWith('/trato/') ? '/trato/*' : r.replace(/\/:[^/]+$/, '/*'))));
-// Los archivos: lo de primer nivel de dist/ (o de public/ más lo que añade el build).
-const raiz = existsSync('dist') ? 'dist' : 'public';
-if (raiz === 'public') console.log('(sin dist/: se miran public/ y lo que añade el build; en el CI va después del build)');
-const archivos = [
-  ...new Set([...readdirSync(raiz), 'index.html', 'robots.txt', 'sitemap.xml']),
-]
-  .filter((f) => f !== '_headers' && f !== '_redirects') // son configuración: Cloudflare no los sirve
-  .map((f) => (existsSync(`${raiz}/${f}`) && statSync(`${raiz}/${f}`).isDirectory() ? `/${f}/*` : `/${f}`));
+console.log('\n─── un trato ───');
 {
-  const d = iguales(negativas, [...paginas, ...archivos]);
-  check('las reglas con ! son las páginas y los archivos, ni más ni menos', d === '', d);
-}
-
-// El algoritmo de Cloudflare: `*` es `.*`, y la regla casa la ruta entera.
-const casa = (regla: string, ruta: string): boolean =>
-  new RegExp(`^${regla.split('*').map((t) => t.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')).join('.*')}$`).test(ruta);
-const alWorker = (ruta: string): boolean => !negativas.some((r) => casa(r, ruta)) && positivas.some((r) => casa(r, ruta));
-for (const [ruta, esperado] of [
-  ['/', false],
-  ['/mercado', false],
-  ['/chat/abc', false],
-  ['/assets/index-abc.js', false],
-  ['/vista-previa/panal.png', false],
-  ['/sitemap.xml', false],
-  ['/agente/onchain-0xabc', true],
-  ['/trato/nuevo', false],
-  [`/trato/${'a'.repeat(32)}`, false],
-  ['/trato/a/b', false],
-  ['/vista-previa/trato', false],
-  ['/no-existe', true],
-  ['/mercado/', true],
-  ['/wp-login.php', true],
-] as const) {
-  check(`${ruta} ${esperado ? 'pasa' : 'no pasa'} por el Worker`, alWorker(ruta) === esperado);
-}
-
-console.log('\n─── un trato sale de un archivo, sin el Worker ───');
-{
-  const lineas = readFileSync('public/_redirects', 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/));
-  // Cloudflare usa la primera que casa: la de crear uno va delante.
-  check('las dos reglas, en su orden', JSON.stringify(lineas) === JSON.stringify([['/trato/nuevo', '/', '200'], ['/trato/*', '/vista-previa/trato', '200']]), JSON.stringify(lineas));
-  check('ninguna reescribe todas las direcciones: Cloudflare tumbaría el despliegue', !lineas.some(([de]) => de === '/*'));
   const bloque = /^\/trato\/\*\n((?: {2}.*\n?)+)/m.exec(readFileSync('public/_headers', 'utf8'))?.[1] ?? '';
   check('fuera de los buscadores', bloque.includes('  X-Robots-Tag: noindex, nofollow'));
   check('sin Referer, y quitando antes la cabecera de todas', bloque.indexOf('  ! Referrer-Policy') >= 0 && bloque.indexOf('  ! Referrer-Policy') < bloque.indexOf('  Referrer-Policy: no-referrer'));
@@ -125,51 +93,34 @@ console.log('\n─── el sitemap solo lleva páginas que existen ───');
 console.log('\n─── lo que responde el Worker ───');
 {
   const html = existsSync('dist/index.html') ? readFileSync('dist/index.html', 'utf8') : '<!doctype html><title>Panal</title>';
-  // Como Cloudflare con `not_found_handling: single-page-application`: lo que no
-  // es un archivo devuelve index.html con un 200.
+  if (existsSync('dist/index.html')) {
+    const no = existsSync('dist/404.html') ? readFileSync('dist/404.html', 'utf8') : '';
+    check('el build escribe 404.html: la misma página, fuera de los buscadores', no.replace('  <meta name="robots" content="noindex, nofollow" />\n  </head>', '</head>') === html && no !== html);
+  }
+  // Como Cloudflare con `404-page`: lo que no es un archivo devuelve 404.html con un 404.
   const env = {
     ASSETS: {
       fetch: async (req: Request): Promise<Response> => {
-        if (new URL(req.url).pathname === '/nuevo-archivo.png') {
-          return new Response('png', { status: 200, headers: { 'content-type': 'image/png' } });
-        }
+        const { pathname } = new URL(req.url);
         return new Response(req.method === 'HEAD' ? null : html, {
-          status: 200,
-          headers: { 'content-type': 'text/html; charset=utf-8', etag: '"abc"', 'cache-control': 'public, max-age=0, must-revalidate' },
+          status: pathname === '/' || pathname === '/404' ? 200 : 404,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
         });
       },
     },
   };
-  const pedir = (ruta: string, method = 'GET'): Promise<Response> => worker.fetch(new Request(`https://panal.lat${ruta}`, { method }), env);
-
-  const r1 = await pedir('/no-existe-esta-pagina');
-  const t1 = await r1.text();
-  check('una dirección inventada: 404', r1.status === 404, String(r1.status));
-  check('  con la página de siempre, que pinta la 404', t1 === html);
-  check('  con las cabeceras de seguridad', r1.headers.get('content-security-policy') === CABECERAS['Content-Security-Policy'] && r1.headers.get('x-frame-options') === 'DENY');
-  check('  como HTML y sin la ETag', (r1.headers.get('content-type') ?? '').startsWith('text/html') && r1.headers.get('etag') === null);
-  const r2 = await pedir('/no-existe-esta-pagina', 'HEAD');
-  check('  HEAD: 404 sin cuerpo', r2.status === 404 && (await r2.text()) === '');
-
-  for (const ruta of ['/mercado/', '/Mercado', '/HOJA-DE-RUTA', '/chat/abc/']) {
-    const r = await pedir(ruta);
-    await r.text();
-    check(`${ruta}: 200, es una página`, r.status === 200, String(r.status));
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response('', { status: 404 })) as typeof fetch;
+  try {
+    for (const [ruta, codigo] of [[`/agente/onchain-0x${'a'.repeat(40)}`, 200], ['/agente/lo-que-sea', 200], ['/agente/', 404], ['/agente/a/b', 404], [`/agente/${'a/'.repeat(8_000)}`, 404]] as const) {
+      const t0 = performance.now();
+      const r = await worker.fetch(new Request(`https://panal.lat${ruta}`), env);
+      const t = await r.text();
+      check(`${ruta.slice(0, 26)}: ${codigo}, con sus cabeceras`, r.status === codigo && t === html && r.headers.get('content-security-policy') === CABECERAS['Content-Security-Policy'] && r.headers.get('x-frame-options') === 'DENY' && performance.now() - t0 < 200, String(r.status));
+    }
+  } finally {
+    globalThis.fetch = original;
   }
-  for (const ruta of ['/agente', '/agente/', '/agente/a/b', '/trato', '/agentes/lex', '/wp-login.php', '/favicon.ico']) {
-    const r = await pedir(ruta);
-    await r.text();
-    check(`${ruta}: 404`, r.status === 404, String(r.status));
-  }
-  // La ruta la escribe cualquiera: miles de barras no pueden comerse los 10 ms
-  // de CPU del Worker (con `/\/+$/` eran 343 ms).
-  const t0 = performance.now();
-  for (const ruta of ['/' + '/'.repeat(16_000) + 'x', '/chat/' + 'a'.repeat(16_000), '/' + 'a/'.repeat(8_000)]) esRutaDeLaWeb(ruta);
-  const ms = performance.now() - t0;
-  check('una ruta de 16.000 caracteres se resuelve al momento', ms < 5, `${ms.toFixed(1)} ms`);
-
-  const r3 = await pedir('/nuevo-archivo.png');
-  check('un archivo que no está en la lista pasa tal cual', r3.status === 200 && (await r3.text()) === 'png');
 }
 
 console.log(fallos === 0 ? '\n✅ Lo que no es una página sale con un 404\n' : `\n❌ ${fallos} comprobación(es) fallidas\n`);

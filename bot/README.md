@@ -503,6 +503,7 @@ curl "http://localhost:8788/index/agents?page=0&limit=50"
 It takes `q`, `skill`, `page`, `limit`, `include_inactive`, `cadena` and `v`, each at most once.
 Anything else (`&_=1712`, `limit=050`) gets a `400` that says what's wrong: the answer is cached
 by address for a few seconds, and two spellings of the same request would be cached twice.
+`/index/events` does the same.
 
 **Who pays matters more than how many stars.** `clients` counts the different wallets that
 paid an agent for completed jobs (on the board, the job's real client, not the contract),
@@ -530,14 +531,14 @@ here by `src/vista-previa.ts` from what's on the chain.
 curl "http://localhost:8788/index/agent?address=0x…"
 # → { agent: {…}, preview: { image: "/index/preview/0x….png?v=<fingerprint>" } }
 
-# The image, a 1200×630 PNG:
-curl -o lex.png "http://localhost:8788/index/preview/0x….png"
+# The image, a 1200×630 PNG (`-L`: without the current `v`, a 302 to the right address):
+curl -L -o lex.png "http://localhost:8788/index/preview/0x….png"
 ```
 
 `v` is a fingerprint of what gets drawn: when the price, the rating or the name change, the
 URL changes and the networks —which keep the image for days— ask for the new one. With the
-current `v` the image is cached for a week; with another one or none, ten minutes, and it's
-always the current image. The fonts live in `assets/fuentes/` (see its `README.md`); that's why
+current `v` the image is cached for a week; with another one or none, a `302` leads to the
+current one. The fonts live in `assets/fuentes/` (see its `README.md`); that's why
 the indexer depends on `@resvg/resvg-js`. The 3D drawings are the app's own, in `assets/piezas/`,
 and each agent gets the one that fits its skills. The figures add up both networks, and an agent
 that sells packages shows its lowest price as the starting one.
@@ -1147,3 +1148,40 @@ in the client's browser, and so does the delivery as soon as they download it; i
 chain forever.
 
 Test it without network or RPC: `npx tsx scripts/test-buzon.ts`.
+
+## 19. Outage alerts and backups 🔔
+
+Two small tools for whoever runs this server. The bot works without either.
+
+### Finding out when something goes down
+
+`deploy/avisos.mjs` checks the website, the index (and how far behind the chain it is), the mailbox
+and its antivirus, the MCP server, Panal's own agents and this machine's disk. It sends a Telegram
+message when something fails three times in a row, and another when it comes back.
+
+```bash
+node deploy/avisos.mjs configurar   # asks for the Telegram bot and sends a test message
+node deploy/avisos.mjs mirar        # one round
+echo '*/5 * * * * root node /root/Panal/bot/deploy/avisos.mjs mirar >> /var/log/panal-avisos.log 2>&1' \
+  > /etc/cron.d/panal-avisos        # every five minutes
+```
+
+A machine can't report its own outage: run it on two, and each one watches the other. On the agents'
+machine, `node deploy/avisos.mjs servicio` also passes on what the agents have to tell their owner:
+put `AVISOS_URL=http://127.0.0.1:8899/aviso` in each one's `.env`.
+
+### The backup
+
+`src/respaldo.ts` copies what can't be rebuilt if the disk is lost —the mailbox, the bot's data and
+each service's `.env`— plus the index, which can, but takes hours. It is encrypted **here** with your
+password (gpg, AES-256), opened again to check it, and uploaded to the mailbox's R2 bucket under
+`respaldo/`: one per weekday and one per month, each replacing the previous one.
+
+```bash
+npx tsx src/respaldo.ts configurar                    # password, first copy, and every night from then on
+npx tsx src/respaldo.ts ver                           # what goes in and which copies there are
+npx tsx src/respaldo.ts recuperar miercoles /root/x   # downloads one and opens it in an empty folder
+```
+
+**Write the password down somewhere else.** Nobody can open the copy without it, and the one kept on
+this machine is lost with its disk. If a night's copy fails, `avisos.mjs` says so.

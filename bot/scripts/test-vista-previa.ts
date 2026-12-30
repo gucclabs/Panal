@@ -232,10 +232,20 @@ try {
     const png = Buffer.from(await r2.arrayBuffer());
     check('la imagen se sirve', r2.status === 200 && r2.headers.get('content-type') === 'image/png' && png.subarray(1, 4).toString('latin1') === 'PNG');
     check('con su huella, una semana', r2.headers.get('cache-control') === 'public, max-age=604800, immutable', r2.headers.get('cache-control') ?? '');
-    const r3 = await fetch(`${base}/index/preview/${AGENTE.toLowerCase()}.png?v=inventada`);
-    check('con otra huella, la de ahora y poco rato', r3.status === 200 && r3.headers.get('cache-control') === 'public, max-age=600');
-    await r3.arrayBuffer();
-    const r4 = await fetch(`${base}/index/preview/${AGENTE}.png`, { method: 'HEAD' });
+    // Una sola dirección por imagen: las demás dicen cuál es, sin mandarla. Si no,
+    // cada `?v=` inventado sería otra descarga entera que Cloudflare no tiene.
+    const ruta = `/index/preview/${AGENTE.toLowerCase()}.png`;
+    const otras = [`${ruta}?v=inventada`, ruta, `${imagen}&zz=1`, `${ruta}?v=a&v=b`, imagen.replace('0x8a', '0x8A'), `${ruta}?V=${imagen.split('=')[1]}`];
+    const malas: string[] = [];
+    for (const o of otras) {
+      const r = await fetch(`${base}${o}`, { redirect: 'manual' });
+      const cuerpo = await r.arrayBuffer();
+      if (r.status !== 302 || r.headers.get('location') !== imagen || cuerpo.byteLength > 0 || r.headers.get('cache-control') !== 'public, max-age=600') malas.push(`${o} → ${r.status}`);
+    }
+    check(`${otras.length} formas de pedirla mal: a la buena, sin mandar la imagen`, malas.length === 0, malas.join(' · '));
+    const r3 = await fetch(`${base}${ruta}?v=inventada`);
+    check('quien sigue la redirección la recibe', r3.status === 200 && Buffer.from(await r3.arrayBuffer()).equals(png));
+    const r4 = await fetch(`${base}${imagen}`, { method: 'HEAD' });
     check('HEAD también', r4.status === 200 && r4.headers.get('content-length') === String(png.length));
     check('una imagen de nadie es un 404', (await fetch(`${base}/index/preview/0x${'2'.repeat(40)}.png`)).status === 404);
     check('otra ruta parecida, no', (await fetch(`${base}/index/preview/${AGENTE}.jpg`)).status === 404);
@@ -244,8 +254,8 @@ try {
     store.upsertProfile(ficha({ pricePerTask: '2000000000000000000' }));
     const b5 = (await (await fetch(`${base}/index/agent?address=${AGENTE}`)).json()) as { preview: { image: string } };
     check('si cambia el precio, cambia la URL', b5.preview.image !== imagen);
-    const r6 = await fetch(`${base}${imagen}`);
-    check('y la vieja se sirve poco rato', r6.headers.get('cache-control') === 'public, max-age=600');
+    const r6 = await fetch(`${base}${imagen}`, { redirect: 'manual' });
+    check('y la vieja lleva a la nueva', r6.status === 302 && r6.headers.get('location') === b5.preview.image);
     await r6.arrayBuffer();
 
     // Una ficha guardada cuando aquí no se conocía USDC: la moneda se decide al leerla.

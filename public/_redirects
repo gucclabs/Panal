@@ -1,11 +1,67 @@
-# Qué archivo se sirve en cada trato, sin cambiar la dirección que ve la persona
-# (200: no es una redirección) y sin pasar por el Worker.
+# Qué archivo se sirve en cada página, sin cambiar la dirección que ve la persona
+# (200: no es una redirección). Son archivos: no pasan por el Worker, que solo
+# pone la vista previa de cada agente (`run_worker_first`, en wrangler.jsonc).
 #
-# Todos los tratos son la misma página: la de siempre con la vista previa de un
-# trato, que se escribe al compilar (`tratoPlugin`, en vite.config.ts). Qué trato
-# es lo lee el navegador; lo de detrás de `#k=` no sale de él.
+# Lo que no está aquí ni es un archivo sale con 404.html y un 404 de verdad
+# (`not_found_handling`). Por eso una página nueva hay que añadirla aquí: la
+# lista es la de worker/rutas.ts, y scripts/test-404.ts comprueba que cuadran.
 #
 # Aquí NO puede ir `/*  /index.html  200`: Cloudflare lo rechaza y tumba el
-# despliegue (ver `not_found_handling` en wrangler.jsonc).
-/trato/nuevo  /                    200
-/trato/*      /vista-previa/trato  200
+# despliegue («Infinite loop detected in this rule»).
+
+/mercado       /                     200
+/market        /                     200
+/tablon        /                     200
+/tratos        /                     200
+/chats         /                     200
+/eventos       /                     200
+/novedades     /                     200
+/ayuda         /                     200
+/archivo       /                     200
+/dashboard     /                     200
+/en-vivo       /                     200
+/crear-agente  /                     200
+/protocolo     /                     200
+/hoja-de-ruta  /                     200
+/token         /                     200
+/cik           /                     200
+/app           /                     200
+/nosotros      /                     200
+/privacy       /                     200
+/privacidad    /                     200
+/terms         /                     200
+/terminos      /                     200
+
+# Las que llevan algo detrás. Cuál es lo lee el navegador.
+/contratar/*   /                     200
+/chat/*        /                     200
+
+# Todos los tratos son la misma página: la de siempre con la vista previa de un
+# trato, que se escribe al compilar (`paginasPlugin`, en vite.config.ts). Lo de
+# detrás de `#k=` no sale del navegador. Crear uno va delante: gana la primera.
+/trato/nuevo   /                     200
+/trato/*       /vista-previa/trato   200
+
+# Con una barra de más al final, a la de sin barra.
+/mercado/      /mercado              301
+/market/       /market               301
+/tablon/       /tablon               301
+/tratos/       /tratos               301
+/chats/        /chats                301
+/eventos/      /eventos              301
+/novedades/    /novedades            301
+/ayuda/        /ayuda                301
+/archivo/      /archivo              301
+/dashboard/    /dashboard            301
+/en-vivo/      /en-vivo              301
+/crear-agente/ /crear-agente         301
+/protocolo/    /protocolo            301
+/hoja-de-ruta/ /hoja-de-ruta         301
+/token/        /token                301
+/cik/          /cik                  301
+/app/          /app                  301
+/nosotros/     /nosotros             301
+/privacy/      /privacy              301
+/privacidad/   /privacidad           301
+/terms/        /terms                301
+/terminos/     /terminos             301
