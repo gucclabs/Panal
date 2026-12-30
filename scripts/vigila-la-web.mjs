@@ -27,6 +27,8 @@ import { fileURLToPath } from 'node:url';
 const SE_MIRA = /\.(js|css|json|svg|txt)$|^\/\.well-known\//;
 /** Pantallas de la app de una sola página: todas son el mismo `index.html`. */
 const PANTALLAS = ['/', '/mercado', '/tratos', '/dashboard', '/app'];
+/** Un trato cualquiera: todos son el mismo archivo. Este no existe. */
+const UN_TRATO = `/trato/${'0'.repeat(32)}`;
 const SEGURIDAD = '/.well-known/security.txt';
 
 /** Quién lleva el dominio. Cambiarlos es lo primero que hace quien se lo queda. */
@@ -64,6 +66,8 @@ export function huellasDe(dist) {
   }
   const pagina = sha256(readFileSync(join(dist, 'index.html')));
   for (const p of PANTALLAS) archivos[p] = pagina;
+  // La de los tratos es otra (vite.config.ts), y en ella se firma y se paga.
+  archivos[UN_TRATO] = sha256(readFileSync(join(dist, 'vista-previa', 'trato.html')));
   return { archivos, cabeceras: cabecerasDe(readFileSync(join(dist, '_headers'), 'utf8')) };
 }
 

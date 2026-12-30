@@ -1,6 +1,6 @@
 /**
- * El Worker de panal.lat pone la vista previa de cada agente en su ficha, y
- * la de un trato (fija, con el logo y sin nada del trato) en cada trato.
+ * El Worker de panal.lat pone la vista previa de cada agente en su ficha. La
+ * de los tratos (fija, con el logo y sin nada del trato) la escribe el build.
  *
  *   pnpm exec vite build && pnpm exec tsx scripts/test-vista-previa-web.ts
  *
@@ -18,7 +18,6 @@ import {
   ETIQUETAS,
   cantidad,
   direccionDeId,
-  idiomaDe,
   metaDeAgente,
   metaDeTrato,
   reescribirHtml,
@@ -172,17 +171,17 @@ console.log('\n─── la imagen de siempre existe ───');
 
 console.log('\n─── un trato ───');
 {
-  check('el idioma: español si lo pide', idiomaDe('es-BO,es;q=0.9,en;q=0.8') === 'es' && idiomaDe('ES') === 'es');
-  check('  y si no, inglés', idiomaDe('en-US,en;q=0.9') === 'en' && idiomaDe(null) === 'en' && idiomaDe('pt-BR,es;q=0.5') === 'en');
-  const { html: nuevo, cambiadas } = reescribirHtml(html, metaDeTrato('es'));
+  const { html: nuevo, cambiadas } = reescribirHtml(html, metaDeTrato());
   check('encuentra todas las etiquetas', ETIQUETAS.every((e) => cambiadas.includes(e)), ETIQUETAS.filter((e) => !cambiadas.includes(e)).join());
-  check('el título', nuevo.includes('<title>Un trato en Panal</title>') && nuevo.includes('<meta property="og:title" content="Un trato en Panal" />'));
+  check('el título', nuevo.includes('<title>Un trato en Panal · A deal on Panal</title>') && nuevo.includes('<meta property="og:title" content="Un trato en Panal · A deal on Panal" />'));
   check('la imagen con el logo', nuevo.includes('<meta property="og:image" content="https://panal.lat/vista-previa/trato.png?v=2" />') && nuevo.includes('<meta name="twitter:image" content="https://panal.lat/vista-previa/trato.png?v=2" />'));
   check('sin og:url ni canonical, que perderían la clave del enlace', !nuevo.includes('og:url') && !nuevo.includes('rel="canonical"'));
   check('fuera de los buscadores', nuevo.includes('<meta name="robots" content="noindex, nofollow" />'));
   check('los scripts siguen igual', JSON.stringify(scripts(html)) === JSON.stringify(scripts(nuevo)));
-  const en = metaDeTrato('en');
-  check('en inglés también', en.titulo === 'A deal on Panal' && en.imagen === 'https://panal.lat/vista-previa/trato.png?v=2');
+  const { descripcion } = metaDeTrato();
+  check('la descripción, en los dos idiomas y corta', descripcion.startsWith('Te mandaron un trato.') && descripcion.includes("You've been sent a deal.") && descripcion.length < 160, `${descripcion.length} letras`);
+  const archivo = 'dist/vista-previa/trato.html';
+  if (existsSync('dist/index.html')) check('el build escribe esa misma página', existsSync(archivo) && readFileSync(archivo, 'utf8') === nuevo);
 }
 
 console.log('\n─── el Worker ───');
@@ -248,20 +247,6 @@ console.log('\n─── el Worker ───');
     check('otra ruta pasa tal cual, con sus cabeceras', pedidas.length === 0 && r8.headers.get('x-frame-options') === 'DENY');
     await r8.text();
 
-    const ID_TRATO = 'a'.repeat(32);
-    const r9 = await worker.fetch(new Request(`https://panal.lat/trato/${ID_TRATO}`, { headers: { 'accept-language': 'es-ES,es;q=0.9' } }), env);
-    const t9 = await r9.text();
-    check('un trato sale con su vista previa, sin preguntar a nadie', r9.status === 200 && t9.includes('<title>Un trato en Panal</title>') && pedidas.length === 0);
-    check('  con las cabeceras de seguridad', r9.headers.get('content-security-policy') === CABECERAS['Content-Security-Policy'] && r9.headers.get('x-frame-options') === 'DENY');
-    check('  fuera de los buscadores y sin Referer', r9.headers.get('x-robots-tag') === 'noindex, nofollow' && r9.headers.get('referrer-policy') === 'no-referrer');
-    check('  y sin la ETag del archivo', r9.headers.get('etag') === null);
-    const r10 = await pedir(`/trato/${ID_TRATO}`);
-    check('  sin idioma, en inglés', (await r10.text()).includes('<title>A deal on Panal</title>'));
-    const r11 = await pedir('/trato/nuevo');
-    const t11 = await r11.text();
-    check('crear un trato es la página de siempre', t11 === html && r11.headers.get('x-robots-tag') === 'noindex, nofollow');
-    const r12 = await pedir(`/trato/${ID_TRATO}`, 'HEAD');
-    check('  HEAD, sin cuerpo', r12.status === 200 && (await r12.text()) === '');
   } finally {
     globalThis.fetch = fetchOriginal;
   }

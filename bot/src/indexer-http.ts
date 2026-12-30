@@ -18,6 +18,8 @@
  *       Agentes con stats agregadas: { agents: [{ address, tasks, completed,
  *       avgRating, ratingCount, volume: { MON, $PANAL } (wei, string),
  *       firstSeenTs, lastSeenTs }] }.
+ *       Con `page`, `limit`, `q` o `skill`, el catálogo. Solo admite sus
+ *       parámetros, cada uno una vez: con otro contesta 400 (`malEnElCatalogo`).
  *   GET /index/agent?address=0x…
  *       Un agente suelto, con la forma de una entrada del catálogo (también si
  *       está en pausa), y `preview.image`: la ruta de su imagen de vista previa.
@@ -251,6 +253,54 @@ const AGENTS_DEFAULT_LIMIT = 50;
  * cuatro cargas se quedaba sin presupuesto.
  */
 const AGENTS_MAX_LIMIT = 500;
+
+/** Lo que admite `/index/agents`. `q` y `skill` los escribe la persona; lo demás, de una sola manera. */
+const DEL_CATALOGO: Readonly<Record<string, RegExp | null>> = {
+  q: null,
+  skill: null,
+  page: /^(0|[1-9]\d{0,5})$/,
+  limit: /^[1-9]\d{0,2}$/,
+  include_inactive: /^(true|false|1|0)$/,
+  cadena: /^(monad|base|todas|all)$/,
+  v: /^(2|2\.5|all)$/,
+};
+
+/**
+ * Qué está mal en los parámetros del catálogo, o null si nada.
+ *
+ * El catálogo lo guarda Cloudflare unos segundos y responde sin llegar aquí,
+ * pero lo guarda POR DIRECCIÓN: `&zz=1`, `&zz=2`, `limit=0500` o `page=0&page=0`
+ * piden lo mismo y son direcciones distintas, así que cada una llegaba a este
+ * servidor y se llevaba el catálogo entero. Contra la avalancha del 30-oct-2026
+ * la caché no habría servido de nada con solo añadir un número al azar.
+ *
+ * Con esto, quien inventa direcciones recibe un 400 de una línea. Se mira el
+ * texto tal como llega y no lo que entiende `URLSearchParams`, que da por
+ * iguales `page`, `%70age` y `page` con diez `&` delante.
+ */
+export function malEnElCatalogo(search: string): string | null {
+  if (search === '') return null;
+  const vistos = new Set<string>();
+  for (const trozo of search.slice(1).split('&', 20)) {
+    const i = trozo.indexOf('=');
+    const nombre = i < 0 ? trozo : trozo.slice(0, i);
+    const valor = i < 0 ? '' : trozo.slice(i + 1);
+    if (!Object.hasOwn(DEL_CATALOGO, nombre)) {
+      return `unknown parameter "${nombre.slice(0, 40)}" (use: ${Object.keys(DEL_CATALOGO).join(', ')})`;
+    }
+    if (vistos.has(nombre)) return `"${nombre}" is repeated`;
+    vistos.add(nombre);
+    const forma = DEL_CATALOGO[nombre];
+    if (forma) {
+      if (!forma.test(valor)) return `bad ${nombre}`;
+    } else if (valor !== '' && /^(\+|%20|%09|%0a|%0d|%c2%a0)*$/i.test(valor)) {
+      // Solo espacios es no buscar nada, que se guarda: cada cantidad de
+      // espacios sería otra dirección para lo mismo.
+      return `"${nombre}" is blank`;
+    }
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // Las dos cadenas juntas (`?cadena=todas`).
@@ -656,6 +706,11 @@ export function createIndexServer(deps: IndexServerDeps): Server {
       // SIN parametros devuelve las stats de siempre, con la misma forma: hay
       // clientes publicados leyendo esto y romperlos no arregla nada.
       case '/index/agents': {
+        const mal = malEnElCatalogo(url.search);
+        if (mal) {
+          json(res, 400, { error: mal });
+          return;
+        }
         const q = url.searchParams.get('q')?.trim() || undefined;
         const skill = url.searchParams.get('skill')?.trim() || undefined;
         const pagina = url.searchParams.has('page') || url.searchParams.has('limit');
@@ -697,7 +752,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
           page = n;
         }
 
-        const includeInactive = url.searchParams.get('include_inactive') === 'true';
+        const includeInactive = /^(true|1)$/.test(url.searchParams.get('include_inactive') ?? '');
         // Sin búsqueda, Cloudflare puede guardarla y responder sin llegar aquí (ver
         // HTTPS.md). Para eso no puede depender de quién pregunta: la primera
         // petición sin Origin dejaría guardada una respuesta sin CORS, y la web se

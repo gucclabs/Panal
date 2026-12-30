@@ -29,6 +29,7 @@ const poner = (ruta, texto) => {
 };
 const web = {
   '/index.html': '<!doctype html><script src="/assets/a.js"></script>',
+  '/vista-previa/trato.html': '<!doctype html><title>Un trato</title><script src="/assets/a.js"></script>',
   '/assets/a.js': 'console.log("panal")',
   '/anuncios.json': '[]',
   '/piezas/abeja.webp': 'una abeja',
@@ -45,7 +46,7 @@ const servidor = createServer((q, r) => {
   const c = cambia[q.url];
   if (c === null) return q.socket.destroy();
   if (typeof c === 'number') return r.writeHead(c, { location: 'https://otra.example/' }).end();
-  r.end(c ?? web[q.url] ?? web['/index.html']);
+  r.end(c ?? web[q.url] ?? web[q.url.startsWith('/trato/') ? '/vista-previa/trato.html' : '/index.html']);
 });
 await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${servidor.address().port}`;
@@ -72,6 +73,7 @@ check('igual, no dice nada', (await mira()).length === 0, (await mira()).join())
 check('un archivo cambiado', uno(await mira({ '/assets/a.js': 'console.log("otra cosa")' }), '/assets/a.js: no es'));
 check('un archivo que falta (sale la página, con un 200)', uno(await mira({ '/assets/a.js': web['/index.html'] }), '/assets/a.js: no es'));
 check('una sola pantalla cambiada', uno(await mira({ '/dashboard': '<!doctype html>conecta tu wallet' }), '/dashboard: no es'));
+check('la página de los tratos cambiada', uno(await mira({ [`/trato/${'0'.repeat(32)}`]: '<!doctype html>escribe tus 12 palabras' }), '/trato/'));
 check('sin la política de seguridad', uno(await mira({}, { 'X-Frame-Options': 'DENY' }), 'content-security-policy'));
 check('con la política aflojada', uno(await mira({}, { 'Content-Security-Policy': `${CSP} https:`, 'X-Frame-Options': 'DENY' }), 'content-security-policy'));
 check('una redirección a otra web', uno(await mira({ '/tratos': 302 }), '/tratos: contesta 302'));

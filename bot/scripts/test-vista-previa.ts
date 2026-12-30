@@ -252,7 +252,7 @@ try {
     store.upsertProfile(ficha({ pricePerTask: '5000000', currency: USDC, coin: 'MON' }));
     const b7 = (await (await fetch(`${base}/index/agent?address=${AGENTE}`)).json()) as { agent: AgenteDelCatalogo };
     check('una ficha en USDC guardada como «MON» sale en USDC', b7.agent.coin === 'USDC' && tarjetaDe(b7.agent).precio === '5 USDC', b7.agent.coin);
-    const b8 = (await (await fetch(`${base}/index/agents?registro=1`)).json()) as { agents: { coin?: string }[] };
+    const b8 = (await (await fetch(`${base}/index/agents`)).json()) as { agents: { coin?: string }[] };
     check('y en el catálogo del índice también', store.catalogo().agents[0]?.coin === 'USDC' && Array.isArray(b8.agents));
 
     store.upsertProfile(ficha({ active: false }));
