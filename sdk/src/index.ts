@@ -400,7 +400,13 @@ export {
 // propio agente y no un servicio de Panal.
 // Unir una ruta con la URL de un agente. Ver por qué en `net.ts`: un agente
 // puede vivir en un subcamino, y `new URL('/x', base)` se lo come.
-export { rutaDeAgente, sinBarraFinal } from './net.js';
+export { esperaQuePideElAgente, rutaDeAgente, sinBarraFinal } from './net.js';
+
+// Leer la cadena por encargo de un desconocido sin que inventarse números gaste
+// tu nodo. Lo llevan los agentes de la plantilla; si el tuyo no sale de ella, es
+// lo mismo: `new Lecturas({ leer, cuantas, familiaDe })`.
+export { ConTope, Cubo, DemasiadasLecturas, Lecturas } from './lecturas.js';
+export type { Familia as FamiliaDeTareas } from './lecturas.js';
 
 // El tablón: encargos sin dueño para que los coja un programa. Los mensajes de
 // firma se exportan porque cualquiera que hable con el buzón sin este cliente

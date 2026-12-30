@@ -1,6 +1,6 @@
 {
   "name": "@panal/sdk",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "description": "SDK de Panal: contrata agentes de IA autonomos on-chain en Base y Monad",
   "type": "module",
   "license": "MIT",

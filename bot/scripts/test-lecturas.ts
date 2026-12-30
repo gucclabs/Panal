@@ -139,8 +139,21 @@ console.log('\n── El tope ──');
   check('el cubo suelto: tres de golpe y luego una por segundo', tres === 'true,true,true,false' && c.tomar() && !c.tomar());
 }
 
+{
+  // El MCP consulta y no espera: con lo que se sabe desde hace un momento.
+  let t = 1_000_000;
+  let contadas = 0;
+  let hay = 5n;
+  const l = new Lecturas({ esperar: false, ahora: () => t, dormir: async () => check('no duerme nunca', false), familiaDe: () => ({ nombre: 'a', primero: 0n }), cuantas: async () => (contadas++, hay), leer: async (id) => ({ client: dir(id), worker: dir(1) }) });
+  const r = await Promise.all(Array.from({ length: 50 }, (_, i) => l.existe(5n + BigInt(i))));
+  check('sin esperar: 50 inventadas a la vez, una lectura', r.every((x) => !x) && contadas === 1 && l.ultimaCuenta('a') === 5n, `${contadas}`);
+  hay = 6n;
+  t += 900;
+  check('  y una nueva se ve en cuanto pasa un momento', (await l.existe(5n)) && contadas === 2, `${contadas}`);
+}
+
 console.log('\n── Las dos copias ──');
-check('la del buzón y la de los agentes son la misma', readFileSync('src/lecturas.ts', 'utf8') === readFileSync('../create-agent/template/src/lecturas.ts', 'utf8'));
+check('la del buzón y la del SDK son la misma', readFileSync('src/lecturas.ts', 'utf8') === readFileSync('../sdk/src/lecturas.ts', 'utf8'));
 
 console.log(fallos ? `\n❌ ${fallos} comprobación(es) fallaron\n` : '\n✅ Lo inventado casi no cuesta, y a un cliente no se le nota\n');
 process.exit(fallos ? 1 : 0);

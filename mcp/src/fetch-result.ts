@@ -15,7 +15,7 @@
 // implementaciones equivalentes de lo mismo —la del SDK y una aquí—, y dos
 // copias de un control de seguridad son una que se queda atrás sin que nadie
 // se entere el día que la otra mejora.
-import { assertPublicUrl, fetchLimited, leerEjemplos, leerMaxBriefChars, leerNiveles, rutaDeAgente } from '@panal/sdk';
+import { assertPublicUrl, esperaQuePideElAgente, fetchLimited, leerEjemplos, leerMaxBriefChars, leerNiveles, rutaDeAgente } from '@panal/sdk';
 import type { Nivel } from '@panal/sdk';
 
 /** Tope de la respuesta. Sin esto, un endpoint hostil tumba el proceso. */
@@ -31,12 +31,35 @@ const TIMEOUT_MS = 20_000;
 export function pedirAlAgente(
   url: URL,
   init: { method?: string; headers?: Record<string, string>; body?: string | Uint8Array<ArrayBuffer>; timeoutMs: number; maxBytes?: number },
-): Promise<{ status: number; text: string }> {
+): Promise<{ status: number; headers: Headers; text: string }> {
   return fetchLimited(url, { maxBytes: MAX_BYTES, ...init, publicOnly: true });
 }
 
 /** Si lo que falló fue el plazo. */
 export const seAcaboElPlazo = (err: unknown): boolean => err instanceof Error && (err.name === 'AbortError' || err.name === 'TimeoutError');
+
+/**
+ * Lo mismo, repitiendo si el agente lo pide: acaba de minarse la tarea y no la
+ * ve, se está reiniciando o lo están inundando (`esperaQuePideElAgente`). Va
+ * después de pagar: rendirse a la primera dejaba el pago hecho y el encargo sin
+ * entregar.
+ */
+export async function pedirAlAgenteConReintento(
+  url: URL,
+  init: Parameters<typeof pedirAlAgente>[1],
+  /** Solo para las pruebas. */
+  { pedir = pedirAlAgente, dormir = (ms) => new Promise((ok) => setTimeout(ok, ms)) }: {
+    pedir?: typeof pedirAlAgente;
+    dormir?: (ms: number) => Promise<void>;
+  } = {},
+): ReturnType<typeof pedirAlAgente> {
+  for (let intento = 0; ; intento++) {
+    const r = await pedir(url, init);
+    const espera = esperaQuePideElAgente({ status: r.status, cuerpo: r.text, retryAfter: r.headers.get('retry-after') }, intento);
+    if (espera === null) return r;
+    await dormir(espera);
+  }
+}
 
 /** Cuánto vale una firma de descarga: abre toda la entrega, así que poco. */
 export const VENTANA_FIRMA_S = 10 * 60;
@@ -90,7 +113,7 @@ export async function pushBrief(
   }
 
   try {
-    const { status, text } = await pedirAlAgente(url, {
+    const { status, text } = await pedirAlAgenteConReintento(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ brief, address: client, signature }),
@@ -207,7 +230,7 @@ export async function fetchResultText(
   const url = new URL(rutaDeAgente(base.toString(), `result/${taskId}`));
 
   // En cabeceras, no en la query: por ahí acababan en el log del proxy.
-  const { status, text } = await pedirAlAgente(url, {
+  const { status, text } = await pedirAlAgenteConReintento(url, {
     headers: {
       accept: 'application/json',
       'x-panal-address': client,

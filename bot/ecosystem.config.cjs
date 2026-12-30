@@ -168,7 +168,10 @@ module.exports = {
       // y corta una fuga antes de que moleste. Reiniciar borra los borradores:
       // quien tenga un enlace a medias le pide otro a su asistente.
       max_memory_restart: '300M',
-      env: { PORT: '8790', HOST: '127.0.0.1', TRAS_PROXY: '1' },
+      // Al índice, por dentro: está en esta misma máquina. Por api.panal.lat todos
+      // los que usan este MCP salían con una sola IP, la de aquí, y con unas
+      // cuantas búsquedas a la vez Cloudflare los cortaba a todos.
+      env: { PORT: '8790', HOST: '127.0.0.1', TRAS_PROXY: '1', INDEXER_URL: 'http://127.0.0.1:8788' },
     },
   ].map(deEstaMaquina),
 };

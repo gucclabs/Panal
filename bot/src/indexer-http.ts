@@ -60,7 +60,7 @@
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { allowedOrigin, clientIp, crearLimitador, escuchar } from './net.js';
+import { isLoopback, allowedOrigin, clientIp, crearLimitador, escuchar } from './net.js';
 import { huellaDeAgente, vistaPrevia } from './vista-previa.js';
 import type { BotConfig } from './config.js';
 import {
@@ -178,6 +178,17 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 
 const limitador = crearLimitador(RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS);
 const rateLimitOk = limitador.permite;
+
+/**
+ * Lo de esta misma máquina que no pasa por el proxy: el MCP remoto, que pregunta
+ * en nombre de todos los que lo usan. Con el tope de una persona, a la búsqueda
+ * 61 del minuto empezaba a leer el registro entero de la cadena. Tiene uno, y no
+ * barra libre, por si algún día hubiera delante un proxy que no dice quién llama.
+ */
+const RATE_LIMIT_DE_CASA = 1_200;
+const limitadorDeCasa = crearLimitador(RATE_LIMIT_DE_CASA, RATE_LIMIT_WINDOW_MS);
+const esDeCasa = (req: IncomingMessage): boolean =>
+  isLoopback(req.socket.remoteAddress) && req.headers['x-forwarded-for'] === undefined;
 
 // ---------------------------------------------------------------------------
 // CORS: solo el dashboard oficial (y localhost en desarrollo).
@@ -494,7 +505,7 @@ export function createIndexServer(deps: IndexServerDeps): Server {
     // Detrás de Caddy la IP del socket es siempre loopback; sin esto el tope
     // de 60/min era global para toda la API pública. Ver net.ts.
     const ip = clientIp(req);
-    if (!rateLimitOk(ip)) {
+    if (!(esDeCasa(req) ? limitadorDeCasa.permite(ip) : rateLimitOk(ip))) {
       json(res, 429, { error: 'rate limited' });
       return;
     }

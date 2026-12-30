@@ -99,6 +99,9 @@ import {
   esDeBase,
   decimalesDeMoneda,
   type PanalClient,
+  Cubo,
+  DemasiadasLecturas,
+  Lecturas,
 } from '@panal/sdk';
 import { comoAdjunto } from './salida.js';
 import { cuentaOSalir } from './cuenta.js';
@@ -108,7 +111,7 @@ import { Marcadas } from './marcadas.js';
 import { Secretos, revisarSalida, secretosDelEntorno, type Secreto } from './secretos.js';
 import { isAddress, keccak256, parseUnits, toBytes, verifyMessage, verifyTypedData } from 'viem';
 import type { Address, Hex } from 'viem';
-import type { EncargoConReglas } from '@panal/sdk';
+import type { EncargoConReglas, FamiliaDeTareas } from '@panal/sdk';
 import { handleTask, NIVELES, SUBCONTRATA_SKILLS } from './agent.js';
 import { frasesGuardadas, pedirTraduccion } from './traduccion.js';
 import type { AdjuntoRecibido, ArchivoParaConsultar, NivelPropio, TaskContext, TaskFile, TaskResult } from './agent.js';
@@ -134,7 +137,6 @@ import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
 import { esDeEstaCadena, esV3 } from './cadenas.js';
-import { Cubo, DemasiadasLecturas, Lecturas, type Familia } from './lecturas.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 // Sin HOST escucha en todas las interfaces, como siempre. Detrás de un proxy en
@@ -2353,7 +2355,7 @@ function pasaDelLimite(req: IncomingMessage, ruta = ''): boolean {
 
 /** De qué contrato es una tarea, por su número: el escrow antiguo, el V3 de Monad o el de Base. */
 const PRIMER_ID_V3 = 1_000_000_000n;
-const familiaDe = (id: bigint): Familia | null =>
+const familiaDe = (id: bigint): FamiliaDeTareas | null =>
   id < 0n ? null
   : !esV3(id) ? { nombre: 'v2', primero: 0n }
   : !esDeBase(id) ? { nombre: 'v3', primero: PRIMER_ID_V3 }
@@ -2362,7 +2364,7 @@ const familiaDe = (id: bigint): Familia | null =>
 
 /**
  * Lo que se lee de la cadena por encargo de alguien que todavía no ha demostrado
- * quién es, para que inventarse números no gaste tu nodo (lecturas.ts). El
+ * quién es, para que inventarse números no gaste tu nodo (`Lecturas`, del SDK). El
  * trabajo de dentro —hacer el encargo, el vigilante, las disputas— usa `leerTarea`.
  */
 const lecturas = new Lecturas<Awaited<ReturnType<typeof panal.getTask>>>({
@@ -2495,7 +2497,7 @@ const server = createServer((req, res) => {
     if (apagando) {
       res.setHeader('retry-after', '5');
       res.setHeader('connection', 'close');
-      json(res, 503, { error: 'restarting, try again in a moment' });
+      json(res, 503, { error: 'restarting, try again in a moment', reintentable: true });
       return;
     }
 

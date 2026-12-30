@@ -205,6 +205,45 @@ export function fetchQueEsperaAlRpc(
   };
 }
 
+/** Entre un intento y el siguiente, si el agente no dice cuánto. */
+const ESPERAS_DEL_AGENTE_S = [1, 2, 4];
+/** Lo que se le hace caso a un agente que pide esperar: más, no, que hay alguien mirando. */
+const ESPERA_MAX_S = 10;
+
+/**
+ * Cuánto hay que esperar para repetirle la petición a un agente, en
+ * milisegundos; o null si su respuesta es firme y repetir no sirve.
+ *
+ * Mandar el encargo va DESPUÉS de pagar, así que rendirse a la primera deja a un
+ * cliente con el pago bloqueado y el trabajo sin empezar. Un agente contesta «ahora
+ * no, pero sí» en dos casos, y en ninguno ha guardado nada:
+ *
+ *   - 425: su nodo todavía no ve la tarea, que se acaba de minar.
+ *   - 503 con `reintentable: true`: está reiniciándose, o alguien lo está
+ *     inundando y deja de leer la cadena unos segundos.
+ *
+ * Lo demás es firme: un 401, un 403 o un 409 dirían lo mismo otra vez, y un 503
+ * sin esa marca —en pausa, sin antivirus— no se arregla en segundos. `intento`
+ * empieza en 0 y al tercero se acaba.
+ */
+export function esperaQuePideElAgente(
+  respuesta: { status: number; cuerpo?: string | null; retryAfter?: string | null },
+  intento: number,
+): number | null {
+  const base = ESPERAS_DEL_AGENTE_S[intento];
+  if (base === undefined) return null;
+  if (respuesta.status !== 425) {
+    if (respuesta.status !== 503) return null;
+    try {
+      if ((JSON.parse(respuesta.cuerpo ?? '') as { reintentable?: unknown } | null)?.reintentable !== true) return null;
+    } catch {
+      return null;
+    }
+  }
+  const pedida = Number.parseInt(respuesta.retryAfter ?? '', 10);
+  return Math.max(base, Number.isFinite(pedida) ? Math.min(pedida, ESPERA_MAX_S) : respuesta.status === 503 ? 3 : 0) * 1000;
+}
+
 /**
  * Una ruta del agente, colgando de DONDE está el agente.
  *

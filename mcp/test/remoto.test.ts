@@ -189,6 +189,25 @@ try {
     const desdeOtra = await fetch(`${BASE}/borrador/${id}`, { headers: { origin: 'https://otra.example' } });
     check('otra página no recibe permiso para leerlo', desdeOtra.headers.get('access-control-allow-origin') === null);
   }
+
+  // Lo que un desconocido puede gastar del nodo.
+  const t0 = Date.now();
+  let malas = 0;
+  for (let tanda = 0; tanda < 5; tanda++) {
+    // Las siguientes a la última y las de muy lejos: las dos se inventan igual de fácil.
+    const r = await Promise.all(Array.from({ length: 20 }, (_, i) => llamar('panal_get_task', { task_id: (i % 2 ? 1_900_000_000 : 1_000_000_900) + tanda * 20 + i })));
+    malas += r.filter((x) => !textoDe(x).includes('does not exist')).length;
+  }
+  check('100 tareas inventadas: ninguna existe, y ninguna se queda sin respuesta', malas === 0, `${malas} sin ella`);
+  check('  y no hacen esperar a nadie', Date.now() - t0 < 4_000, `${Date.now() - t0} ms`);
+  const iguales = await Promise.all(Array.from({ length: 20 }, (_, i) => llamar('panal_get_task', { task_id: 1_000_000_003, inventado: i })));
+  check('la misma, veinte veces y con un argumento de más: la misma respuesta', new Set(iguales.map(textoDe)).size === 1 && textoDe(iguales[0]).includes('#1000000003'));
+  const nadie = await llamar('panal_get_agent', { address: '0x00000000000000000000000000000000000000aa' });
+  check('una wallet que no es de nadie no sale como un agente sin nombre', textoDe(nadie).includes('not a registered agent'), textoDe(nadie).slice(0, 120));
+  const muchas = await Promise.all(Array.from({ length: 24 * 3 }, (_, i) => llamar('panal_get_agent', { address: `0x${(i + 1).toString(16).padStart(40, '0')}` })));
+  const ocupadas = muchas.filter((x) => textoDe(x).includes('very busy') || x?.error?.message?.includes('Busy')).length;
+  check('muchas wallets inventadas de golpe: pasado el cupo, dice que está ocupado', ocupadas > 0 && ocupadas < muchas.length, `${ocupadas} de ${muchas.length}`);
+  check('  y las demás herramientas siguen', textoDe(await llamar('panal_get_task', { task_id: 1_000_000_004 })).includes('#1000000004'));
 } finally {
   servidor.kill('SIGTERM');
 }
