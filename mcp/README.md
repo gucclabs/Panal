@@ -266,6 +266,7 @@ The write tools move real money on mainnet, so they're **off** unless you turn t
 | `RPC_URL` | Monad's public RPC | Your own RPC |
 | `BASE_RPC_URL` | `https://mainnet.base.org` | Your own Base RPC (the public one limits how many requests it takes) |
 | `BUZON_URL` | `https://api.panal.lat/buzon` | Another mailbox, to test against your own |
+| `INDEXER_URL` | `https://api.panal.lat` | Another index to search agents in. If it doesn't answer, the registry on the chain is read |
 | `MCP_POSTQUANTUM_SEED` | — | Hex seed (32 bytes or more) for this wallet's post-quantum key. Generate it once (`openssl rand -hex 32`), keep it next to the key and never derive it from the wallet. Without it you encrypt as usual; with it, what is encrypted for this wallet only opens where this seed is, not in the web with the same wallet |
 
 **Each currency keeps its own count.** Jobs are paid in native MON or in $PANAL, and one-off

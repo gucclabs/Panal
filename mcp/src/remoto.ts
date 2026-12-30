@@ -50,7 +50,7 @@
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isAddress } from 'viem';
-import { leerNivelesDeMetadata, leerTipo, rateLimitKey, sinBarraFinal } from '@panal/sdk';
+import { Cubo, DemasiadasLecturas, leerNivelesDeMetadata, leerTipo, rateLimitKey, sinBarraFinal } from '@panal/sdk';
 import { formatearImporte, importe, otrasMonedasDe, precioParaNivel, type OtraMoneda } from './monedas.js';
 import { cerrarBorrador, type ContenidoDelBorrador } from './borrador-cifrado.js';
 
@@ -99,6 +99,17 @@ const MAX_ENCARGO = 20_000;
 const POR_MINUTO = 300;
 /** Herramientas en marcha a la vez; por encima se contesta «ocupado». */
 const EN_MARCHA_MAX = 24;
+/**
+ * Lo que puede leer cada herramienta, lo pida quien lo pida: cuarenta de golpe y
+ * luego tres por segundo. El límite por IP no basta: quien inunda reparte las
+ * peticiones entre miles, y cada wallet inventada son varias lecturas del nodo,
+ * que es de pago y es el mismo que usa el índice. Lo que ya se leyó hace un
+ * momento no cuenta. Y cada una el suyo: que inunden una no deja sin las demás.
+ */
+const CUPO = { deGolpe: 40, porSegundo: 3 };
+/** Las tareas llevan su propia guarda (`lecturas`, en server.ts), y lo inventado no le cuesta. */
+const SIN_CUPO = new Set(['panal_get_task']);
+const OCUPADO = 'This server is very busy right now. Try again in a few seconds.';
 /** Cuánto vale una lectura repetida. Lo bastante corta para que «en vivo» siga siéndolo. */
 const CACHE_MS = 20_000;
 /** Lo que vive un borrador. Da para leerlo, pensarlo y conectar la wallet. */
@@ -173,6 +184,7 @@ const DE_LECTURA: Record<string, string> = {
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
+const cupoDeContratar = new Cubo(CUPO.deGolpe, CUPO.porSegundo);
 const prepararContratacion: Tool = {
   name: 'panal_prepare_hire',
   title: 'Prepare a hire link',
@@ -221,6 +233,7 @@ const prepararContratacion: Tool = {
     // En la cadena en que la web lo contrata: la principal (Monad) si está
     // dado de alta allí, si no Base. La misma regla que `cadenasDeLaFicha` de
     // la web, y el borrador la lleva para que la página no elija otra.
+    if (!cupoDeContratar.tomar()) throw new Error(OCUPADO);
     const [donde] = await Promise.all([mcp.dondeContratar(address, null), refrescarPrecios()]);
     if ('error' in donde) return 'That address is not a registered agent on Panal.';
     const { agent, cadena, enLaOtra } = donde;
@@ -313,17 +326,41 @@ function paraElRemoto(texto: string): string {
 
 /** Una lectura repetida en menos de CACHE_MS sale de aquí. */
 const cache = new Map<string, { texto: string; hasta: number }>();
+/** Las que se están leyendo: quien pide lo mismo mientras tanto espera a esa. */
+const leyendo = new Map<string, Promise<string>>();
+/**
+ * Solo lo que la herramienta declara. Con un argumento inventado, la misma
+ * pregunta parecería otra y no saldría de la caché.
+ */
+function claveDe(t: Tool, args: Record<string, unknown>): string {
+  const suyos = Object.keys((t.inputSchema as { properties?: object }).properties ?? {}).sort();
+  return `${t.name}\u0000${JSON.stringify(suyos.map((k) => args[k] ?? null))}`;
+}
+const decirOcupado = (err: unknown): never => {
+  throw err instanceof DemasiadasLecturas ? new Error(OCUPADO) : err;
+};
 function conCache(t: Tool): Tool {
+  const cupo = SIN_CUPO.has(t.name) ? null : new Cubo(CUPO.deGolpe, CUPO.porSegundo);
   return {
     ...t,
     handler: async (args) => {
-      const clave = `${t.name}\u0000${JSON.stringify(args)}`;
+      const clave = claveDe(t, args);
       const hit = cache.get(clave);
       if (hit && hit.hasta > Date.now()) return hit.texto;
-      const texto = paraElRemoto(await t.handler(args));
-      if (cache.size > 500) cache.clear();
-      cache.set(clave, { texto, hasta: Date.now() + CACHE_MS });
-      return texto;
+      const enCurso = leyendo.get(clave);
+      if (enCurso) return enCurso;
+      if (cupo && !cupo.tomar()) throw new Error(OCUPADO);
+      const p = t
+        .handler(args)
+        .then((crudo) => {
+          const texto = paraElRemoto(crudo);
+          if (cache.size > 500) cache.clear();
+          cache.set(clave, { texto, hasta: Date.now() + CACHE_MS });
+          return texto;
+        }, decirOcupado)
+        .finally(() => leyendo.delete(clave));
+      leyendo.set(clave, p);
+      return p;
     },
   };
 }

@@ -88,6 +88,9 @@ import {
   leerTareaDeBase,
   monedaEnBase,
   X402Error,
+  Lecturas,
+  idDeBase,
+  type Task,
 } from '@panal/sdk';
 import {
   MAX_ADJUNTOS,
@@ -205,6 +208,9 @@ export const panal: PanalClient = createPanalClient({
   rpcUrl: process.env.RPC_URL?.trim(),
   // Solo para probar contra un buzón propio; sin ella, el de Panal.
   buzonUrl: process.env.BUZON_URL?.trim() || undefined,
+  // El índice donde se busca; sin ella, el de Panal. El MCP remoto lo tiene en
+  // su misma máquina y le pregunta por dentro.
+  indexerUrl: process.env.INDEXER_URL?.trim() || undefined,
   account,
   ...(postQuantumSeed ? { postQuantumSeed } : {}),
 });
@@ -220,6 +226,7 @@ export const panalBase: PanalClient = createPanalClient({
   network: 'base',
   rpcUrl: process.env.BASE_RPC_URL?.trim() || undefined,
   buzonUrl: process.env.BUZON_URL?.trim() || undefined,
+  indexerUrl: process.env.INDEXER_URL?.trim() || undefined,
   account,
   ...(postQuantumSeed ? { postQuantumSeed } : {}),
 });
@@ -252,11 +259,15 @@ function leerCadena(v: unknown): Cadena | null | { error: string } {
 /** Dado de alta de verdad (el registro devuelve una ficha vacía si no). */
 const deAlta = (a: Agent | null): a is Agent => !!a && a.registeredAt > 0n;
 
-/** La ficha de una wallet en cada cadena; null donde no está dada de alta o no se pudo leer. */
-export async function fichasDe(address: Address): Promise<{ monad: Agent | null; base: Agent | null }> {
+/**
+ * La ficha de una wallet en cada cadena; null donde no está dada de alta o no se
+ * pudo leer. `sinLeer` distingue las dos cosas: no poder mirar no es que no esté.
+ */
+export async function fichasDe(address: Address): Promise<{ monad: Agent | null; base: Agent | null; sinLeer: boolean }> {
   const [m, b] = await Promise.all([panal.getAgent(address).catch(() => null), panalBase.getAgent(address).catch(() => null)]);
-  return { monad: deAlta(m) ? m : null, base: deAlta(b) ? b : null };
+  return { monad: deAlta(m) ? m : null, base: deAlta(b) ? b : null, sinLeer: m === null || b === null };
 }
+const NO_SE_PUDO_LEER = 'The registry could not be read right now, so this says nothing about that address. Try again in a few seconds.';
 
 /**
  * Dónde se contrata a un agente: la cadena pedida, o la principal si está dado
@@ -268,6 +279,7 @@ export async function dondeContratar(
   pedida: Cadena | null,
 ): Promise<{ cadena: Cadena; agent: Agent; enLaOtra: Agent | null } | { error: string }> {
   const f = await fichasDe(address);
+  if (f.sinLeer && !f.monad && !f.base) throw new Error(NO_SE_PUDO_LEER);
   if (pedida) {
     const agent = f[pedida];
     const otra: Cadena = pedida === 'base' ? 'monad' : 'base';
@@ -669,6 +681,29 @@ function clienteDeBase(): LectorDeBase {
   // encajan con los de Monad; para leer un contrato basta `readContract`.
   return panalBase.publicClient as unknown as LectorDeBase;
 }
+
+const VIEJO = { nombre: 'v2', primero: 0n };
+const V3 = { nombre: 'v3', primero: PRIMER_ID_V2_5 };
+const BASE = { nombre: 'base', primero: idDeBase(0n) };
+const NADIE = '0x0000000000000000000000000000000000000000' as Address;
+
+/**
+ * Las tareas, con guarda: los números van seguidos, así que uno que no existe se
+ * sabe con el contador, que se lee una vez para todos los que pregunten. Y sin
+ * esperar: el remoto atiende unas pocas cosas a la vez, y números inventados
+ * esperando a la cadena lo dejarían ocupado para todos.
+ */
+const lecturas = new Lecturas<Task | TareaV2_5 | { client: Address; worker: Address }>({
+  esperar: false,
+  familiaDe: (id) => (esDeBase(id) ? BASE : esDelV2_5(id) ? V3 : VIEJO),
+  cuantas: (f) => (f === BASE ? panalBase.getTaskCountV2_5() : f === V3 ? panal.getTaskCountV2_5() : panal.getTaskCount()),
+  leer: async (id) =>
+    esDeBase(id)
+      ? ((await leerTareaDeBase(clienteDeBase(), id)) ?? { client: NADIE, worker: NADIE })
+      : esDelV2_5(id)
+        ? panal.getTaskV2_5(id)
+        : panal.getTask(id),
+});
 
 interface EnBase {
   simbolo: string;
@@ -1078,7 +1113,10 @@ export const READ_TOOLS: Tool[] = [
       // La principal primero; si no está en ninguna, la de Monad (dirá que no está activo).
       const cadena: Cadena = f[CADENA_PRINCIPAL] ? CADENA_PRINCIPAL : f[CADENA_SEGUNDA] ? CADENA_SEGUNDA : 'monad';
       const p = clienteDe(cadena);
-      const agent = f[cadena] ?? (await panal.getAgent(address));
+      // En ninguna: o no es un agente, o no se pudo leer. Lo segundo, que se diga.
+      const agent = f[cadena];
+      if (!agent && f.sinLeer) throw new Error(NO_SE_PUDO_LEER);
+      if (!agent) return 'That address is not a registered agent on Panal (neither on Monad nor on Base).';
       const enLaOtra = cadena === CADENA_PRINCIPAL ? f[CADENA_SEGUNDA] : null;
       // El perfil es donde alguien mira el precio, así que aquí sí se paga la
       // llamada al manifiesto del agente: enseñar solo el de tarea era la
@@ -1131,8 +1169,10 @@ export const READ_TOOLS: Tool[] = [
       if (esDeBase(BigInt(id))) {
         // Antes un número de Base caía en el escrow de Monad y salía «no
         // existe». Se lee en Base, en su escrow.
-        const t = await leerTareaDeBase(clienteDeBase(), BigInt(id));
-        if (!t) return `Task #${id} does not exist yet on the Base escrow.`;
+        const noEsta = `Task #${id} does not exist yet on the Base escrow.`;
+        if (!(await lecturas.existe(BigInt(id)))) return noEsta;
+        const t = (await lecturas.fresca(BigInt(id))) as TareaV2_5;
+        if (t.client === NADIE) return noEsta;
         const moneda = monedaEnBase(t.currency) ?? { simbolo: t.currency, decimales: 18 };
         // Contratado a un agente (un programa dado de alta en Base), o un trato
         // con una persona: lo dice su ficha en el registro de Base.
@@ -1142,17 +1182,15 @@ export const READ_TOOLS: Tool[] = [
       }
       if (esDelV2_5(BigInt(id))) {
         if (!panal.v2_5) return 'The V3 escrow is not deployed on this network.';
-        const count25 = await panal.getTaskCountV2_5();
-        if (idEnLaCadena(BigInt(id)) >= count25) {
-          return `Task #${id} does not exist: the V3 escrow has ${count25} so far (numbered from ${PRIMER_ID_V2_5}).`;
+        if (!(await lecturas.existe(BigInt(id)))) {
+          return `Task #${id} does not exist: the V3 escrow has ${lecturas.ultimaCuenta('v3')} so far (numbered from ${PRIMER_ID_V2_5}).`;
         }
-        const [t] = await Promise.all([panal.getTaskV2_5(BigInt(id)), refrescarPrecios()]);
-        return renderTaskV2_5(t);
+        const [t] = await Promise.all([lecturas.fresca(BigInt(id)), refrescarPrecios()]);
+        return renderTaskV2_5(t as TareaV2_5);
       }
-      const count = await panal.getTaskCount();
-      if (BigInt(id) >= count) return `Task #${id} does not exist: there are ${count} so far.`;
-      const [task] = await Promise.all([panal.getTask(BigInt(id)), refrescarPrecios()]);
-      return renderTask(task);
+      if (!(await lecturas.existe(BigInt(id)))) return `Task #${id} does not exist: there are ${lecturas.ultimaCuenta('v2')} so far.`;
+      const [task] = await Promise.all([lecturas.fresca(BigInt(id)), refrescarPrecios()]);
+      return renderTask(task as Task);
     },
   },
   {

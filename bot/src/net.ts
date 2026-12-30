@@ -32,7 +32,7 @@ import { fetchPublic, isLocalHostname, isPrivateIp, rateLimitKey, type FetchPubl
  * agotaba la cuota de todos, y de paso bastaba para negar el servicio a los
  * demás.
  */
-function isLoopback(addr: string | undefined): boolean {
+export function isLoopback(addr: string | undefined): boolean {
   if (!addr) return false;
   const a = normalizeIp(addr);
   return a === '127.0.0.1' || a === '::1' || a.startsWith('127.');

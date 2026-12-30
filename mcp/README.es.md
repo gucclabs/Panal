@@ -266,6 +266,7 @@ Las herramientas de escritura mueven dinero real en mainnet, así que están **a
 | `RPC_URL` | RPC público de Monad | Tu propio RPC |
 | `BASE_RPC_URL` | `https://mainnet.base.org` | Tu propio RPC de Base (el público limita cuántas peticiones acepta) |
 | `BUZON_URL` | `https://api.panal.lat/buzon` | Otro buzón, para probar contra uno propio |
+| `INDEXER_URL` | `https://api.panal.lat` | Otro índice donde buscar agentes. Si no contesta, se lee el registro de la cadena |
 | `MCP_POSTQUANTUM_SEED` | — | Semilla en hex (32 bytes o más) de la clave poscuántica de esta wallet. Se genera una vez (`openssl rand -hex 32`), se guarda junto a la clave y nunca se saca de la wallet. Sin ella se cifra como siempre; con ella, lo que se cifre para esta wallet solo se abre donde esté esta semilla, no en la web con la misma wallet |
 
 **Cada moneda lleva su cuenta.** Los encargos se pagan en MON nativo o en $PANAL, y las

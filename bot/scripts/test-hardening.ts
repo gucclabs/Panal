@@ -465,6 +465,27 @@ async function main(): Promise<void> {
     await new Promise((resolve) => server.close(resolve));
   }
 
+  console.log('\n── 8a. El límite por IP, y lo de esta misma máquina ──');
+  {
+    const store = { lastBlock: 1, catalogo: () => ({ agents: [], total: 0 }) };
+    const server = createIndexServer({ store: store as never, allowLocalhostOrigin: true });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const dir = server.address();
+    const pedir = async (veces: number, headers: Record<string, string>) => {
+      let cortadas = 0;
+      for (let i = 0; i < veces; i++) {
+        const r = await fetch(`http://127.0.0.1:${typeof dir === 'object' ? dir?.port : 0}/index/agents?q=x${i}`, { headers });
+        await r.arrayBuffer();
+        if (r.status === 429) cortadas++;
+      }
+      return cortadas;
+    };
+    check('quien llega por el proxy, 60 por minuto', (await pedir(80, { 'x-forwarded-for': '203.0.113.77' })) === 20);
+    check('el MCP, que pregunta por todos y sin proxy, no se queda en 60', (await pedir(200, {})) === 0);
+    check('y no le abre la puerta a quien venga por el proxy', (await pedir(5, { 'x-forwarded-for': '203.0.113.77' })) === 5);
+    server.close();
+  }
+
   console.log('\n── 8b. Los últimos eventos, igual ──');
   {
     let leidos = 0;

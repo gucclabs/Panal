@@ -246,6 +246,8 @@ const REGISTRY_PAGE = 50n;
 const REGISTRY_MAX = 500;
 /** Fichas del registro leídas a la vez. Con todas de golpe, el RPC público responde 429. */
 const LECTURAS_A_LA_VEZ = 5;
+/** Lo que se comparte el registro entero entre búsquedas, cuando no contesta el índice. */
+const REGISTRO_COMPARTIDO_MS = 10_000;
 /**
  * Cuántos candidatos de una skill se miran como mucho en la cadena antes de
  * subcontratar: cada uno son dos lecturas (nivel y suspensión).
@@ -1277,6 +1279,27 @@ export class PanalClient {
     }
   }
 
+  /** El registro leído hace un momento, para las búsquedas que no contesta el índice. */
+  private registroLeido: { hasta: number; agentes: Promise<Agent[]> } | null = null;
+
+  /**
+   * El registro entero, compartido unos segundos. Leerlo son unas veinte
+   * consultas, y el índice deja de contestar justo cuando hay muchas búsquedas
+   * a la vez: cada una lo leía por su cuenta.
+   */
+  private registroCompartido(): Promise<Agent[]> {
+    const ahora = Date.now();
+    if (!this.registroLeido || this.registroLeido.hasta <= ahora) {
+      const esta = { hasta: ahora + REGISTRO_COMPARTIDO_MS, agentes: this.listAgents() };
+      this.registroLeido = esta;
+      // Un fallo no se comparte: la siguiente búsqueda lo vuelve a intentar.
+      esta.agentes.catch(() => {
+        if (this.registroLeido === esta) this.registroLeido = null;
+      });
+    }
+    return this.registroLeido.agentes;
+  }
+
   /**
    * Busca agentes activos por texto libre sobre nombre, descripción y skills.
    *
@@ -1297,7 +1320,7 @@ export class PanalClient {
     const delIndice = await this.buscarEnIndice(query, options);
     if (delIndice !== null) return delIndice.filter((a) => !esFichaPrivada(a.metadataURI));
 
-    const all = await this.listAgents();
+    const all = await this.registroCompartido();
     const pool = (options.includeInactive ? all : all.filter((a) => a.active)).filter(
       (a) => !esFichaPrivada(a.metadataURI),
     );

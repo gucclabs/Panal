@@ -18,9 +18,9 @@
  *     en total. Pasado el tope se contesta con lo último leído, y a un cliente de
  *     verdad le da igual: nadie mira su encargo seis veces por segundo.
  *
- * Este archivo está dos veces, igual: aquí y en `bot/src/lecturas.ts` (el buzón
- * de Panal, que no usa el SDK). `bot/scripts/test-lecturas.ts` comprueba que lo
- * sigan siendo.
+ * Este archivo está dos veces, igual: en el SDK, de donde lo cogen los agentes y
+ * el MCP, y en `bot/src/lecturas.ts` (el buzón de Panal, que no usa el SDK).
+ * `bot/scripts/test-lecturas.ts` comprueba que lo sigan siendo.
  */
 
 /** Las tareas de un contrato: van seguidas desde `primero`. */
@@ -35,6 +35,12 @@ interface DepsLecturas<T> {
   cuantas: (familia: Familia) => Promise<bigint>;
   /** De qué contrato es un número, o null si de ninguno. */
   familiaDe: (id: bigint) => Familia | null;
+  /**
+   * Si un número que aún no existe espera a la siguiente lectura del contador
+   * (por defecto, sí: a un agente le llega el encargo recién minado). `false` donde
+   * solo se consulta: se contesta ya, con lo que se sabe desde hace un momento.
+   */
+  esperar?: boolean;
   ahora?: () => number;
   dormir?: (ms: number) => Promise<void>;
 }
@@ -200,6 +206,12 @@ export class Lecturas<T extends { client: string; worker: string }> {
     }
   }
 
+  /** Cuántas había la última vez que se miró, o null si no se ha mirado todavía. */
+  ultimaCuenta(nombre: string): bigint | null {
+    const c = this.cuentas.get(nombre);
+    return c && c.leida > 0 ? c.n : null;
+  }
+
   /** Vuelve a leer cuántas hay. Todos los que lo piden a la vez esperan a la misma lectura. */
   private contar(f: Familia): Promise<void> {
     let c = this.cuentas.get(f.nombre);
@@ -208,6 +220,11 @@ export class Lecturas<T extends { client: string; worker: string }> {
       this.cuentas.set(f.nombre, c);
     }
     const cuenta = c;
+    // Fuera de lo de abajo a propósito: ahí dentro, salir sin esperar a nada
+    // dejaría apuntada para siempre una lectura que ya acabó.
+    if (this.d.esperar === false && !cuenta.enVuelo && cuenta.leida > 0 && this.ahora() - cuenta.leida < cuenta.espera) {
+      return Promise.resolve();
+    }
     cuenta.enVuelo ??= (async () => {
       try {
         const pasado = this.ahora() - cuenta.leida;

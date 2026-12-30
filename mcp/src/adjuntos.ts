@@ -33,7 +33,7 @@ import {
   sanitizeFileName,
   type AttachedFile,
 } from '@panal/sdk';
-import { pedirAlAgente, seAcaboElPlazo } from './fetch-result.js';
+import { pedirAlAgente, pedirAlAgenteConReintento, seAcaboElPlazo } from './fetch-result.js';
 
 /** Cuántos adjuntos admite un encargo. El agente los guarda todos en disco. */
 export const MAX_ADJUNTOS = 10;
@@ -252,7 +252,7 @@ export async function subirAdjunto(
   }
 
   try {
-    const { status, text } = await pedirAlAgente(url, {
+    const { status, text } = await pedirAlAgenteConReintento(url, {
       method: 'POST',
       headers: {
         'content-type': file.mime || 'application/octet-stream',

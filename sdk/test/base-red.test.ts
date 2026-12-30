@@ -288,5 +288,33 @@ console.log('\nun indexador que aún no lee Base no cuela agentes de Monad');
   }
 }
 
+console.log('\nsin índice, las búsquedas seguidas comparten una sola lectura del registro');
+{
+  const ficha = (n: string) => ({ owner: yo.address, metadataURI: `${n} · hace cosas · tests`, pricePerTask: 1n, active: true, registeredAt: 1n, currency: BASE_MAINNET.usdc });
+  let caido = false;
+  const { panal, lecturas } = montar((l) => {
+    if (caido) throw new Error('nodo caído');
+    if (l.functionName === 'getAgentCount') return 2n;
+    if (l.functionName === 'getAgents') return [agente, yo.address];
+    return ficha(mismo(String(l.args[0]), agente) ? 'Uno' : 'Dos');
+  });
+  const r = await Promise.all(Array.from({ length: 50 }, (_, i) => panal.searchAgents(i % 2 ? 'uno' : `nada-${i}`)));
+  check('50 a la vez: cada una con lo suyo', r.every((x, i) => (i % 2 ? x.length === 1 && x[0]!.metadata.name === 'Uno' : x.length === 0)));
+  check('  y el registro se leyó una vez', lecturas.length === 4, String(lecturas.length));
+  const real = Date.now;
+  try {
+    Date.now = () => real() + 11_000;
+    await panal.searchAgents('dos');
+    check('  a los diez segundos, otra vez: nada se queda viejo', lecturas.length === 8, String(lecturas.length));
+    caido = true;
+    Date.now = () => real() + 22_000;
+    check('si el nodo falla, se dice', /nodo caído/.test(await lanza(() => panal.searchAgents('uno'))));
+    caido = false;
+    check('  y la siguiente lo vuelve a intentar', (await panal.searchAgents('uno')).length === 1);
+  } finally {
+    Date.now = real;
+  }
+}
+
 console.log(`\n${fallos === 0 ? 'Todo bien' : `${fallos} fallos`}`);
 process.exit(fallos === 0 ? 0 : 1);
