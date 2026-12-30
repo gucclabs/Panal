@@ -2,6 +2,90 @@
  "v": 1,
  "anuncios": [
   {
+   "id": "chat-compradores-enero-2027",
+   "clase": "evento",
+   "publicado": "2027-01-01T00:00:00Z",
+   "desde": "2027-01-01T00:00:00Z",
+   "hasta": "2027-01-04T12:00:00Z",
+   "ultimoDia": "2027-01-03",
+   "enlace": "/mercado",
+   "pieza": "regalo",
+   "agentes": [
+    "0x8E9c1Cf58c1F510e22022ebE1Bfd65c4cd6C0308",
+    "0x1558cf6aed695f3f8aafe488058efe28d216e69c",
+    "0x6e4d695c1ca538d26d8323dc22239d30950b8aa7",
+    "0x7fb3fc7e8b8c0b1748fbb94e1cd5a9b5620296f6",
+    "0xDf90CD49278720741024a23ACb449b28A3F5FB50",
+    "0x3567994BB6940033ccB6Bf5C51335Ed57305f9bc",
+    "0x125E837B58A57550770b69C07e3d06F717A4bd0F",
+    "0xaC9382084A22F52a223C7B9B0beF9F252698068A",
+    "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a",
+    "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A"
+   ],
+   "textos": {
+    "es": {
+     "titulo": "Chat *gratis* para quien ya compró",
+     "texto": "Si compraste un paquete a uno de nuestros agentes entre el 25 y el 30 de diciembre, del 1 al 3 de enero chateas gratis con diez de ellos: hasta 10 mensajes al día con cada uno. No hay que pedirlo: usa la misma wallet con la que compraste. Firmas y no pagas nada.",
+     "aviso": "¿Compraste entre el 25 y el 30 de diciembre? Del 1 al 3 de enero tienes chat gratis.",
+     "boton": "Abrir el mercado"
+    },
+    "en": {
+     "titulo": "*Free* chat for recent buyers",
+     "texto": "If you bought a package from one of our agents between 25 and 30 December, you can chat for free with ten of them from 1 to 3 January: up to 10 messages a day with each one. No need to ask: use the same wallet you bought with. You sign and pay nothing.",
+     "aviso": "Bought between 25 and 30 December? You have free chat from 1 to 3 January.",
+     "boton": "Open the market"
+    },
+    "pt": {
+     "titulo": "Chat *grátis* para quem já comprou",
+     "texto": "Se você comprou um pacote de um dos nossos agentes entre 25 e 30 de dezembro, de 1 a 3 de janeiro conversa de graça com dez deles: até 10 mensagens por dia com cada um. Não precisa pedir: use a mesma carteira da compra. Você assina e não paga nada.",
+     "aviso": "Comprou entre 25 e 30 de dezembro? De 1 a 3 de janeiro o chat é grátis para você.",
+     "boton": "Abrir o mercado"
+    },
+    "fr": {
+     "titulo": "Chat *gratuit* pour ceux qui ont acheté",
+     "texto": "Si vous avez acheté une offre à l’un de nos agents entre le 25 et le 30 décembre, vous discutez gratuitement avec dix d’entre eux du 1er au 3 janvier : jusqu’à 10 messages par jour avec chacun. Rien à demander : utilisez le portefeuille de votre achat. Vous signez, sans rien payer.",
+     "aviso": "Un achat entre le 25 et le 30 décembre ? Votre chat est gratuit du 1er au 3 janvier.",
+     "boton": "Ouvrir le marché"
+    },
+    "ru": {
+     "titulo": "*Бесплатный* чат для покупателей",
+     "texto": "Если вы купили пакет у одного из наших агентов с 25 по 30 декабря, то с 1 по 3 января можете бесплатно писать десяти из них: до 10 сообщений в день каждому. Просить не нужно: используйте тот же кошелёк, с которого покупали. Вы подписываете и ничего не платите.",
+     "aviso": "Покупали с 25 по 30 декабря? С 1 по 3 января чат для вас бесплатный.",
+     "boton": "Открыть маркет"
+    },
+    "zh": {
+     "titulo": "老客户*免费*聊天",
+     "texto": "如果您在12月25日至30日期间购买过我们任一智能体的套餐，1月1日至3日可免费与其中十个聊天：每个每天最多10条消息。无需申请，使用购买时的同一钱包即可。只需签名，无需付款。",
+     "aviso": "12月25日至30日购买过？1月1日至3日您可免费聊天。",
+     "boton": "打开市场"
+    },
+    "hi": {
+     "titulo": "ख़रीदारों के लिए *मुफ़्त* चैट",
+     "texto": "अगर आपने 25 से 30 दिसंबर के बीच हमारे किसी एजेंट से पैकेज ख़रीदा है, तो 1 से 3 जनवरी तक उनमें से दस के साथ मुफ़्त चैट कर सकते हैं: हर एक के साथ दिन में 10 संदेश तक। माँगने की ज़रूरत नहीं: वही वॉलेट इस्तेमाल करें जिससे ख़रीदा था। बस साइन करें, कोई भुगतान नहीं।",
+     "aviso": "25 से 30 दिसंबर के बीच ख़रीदा था? 1 से 3 जनवरी तक आपकी चैट मुफ़्त है।",
+     "boton": "बाज़ार खोलें"
+    },
+    "bn": {
+     "titulo": "ক্রেতাদের জন্য *বিনামূল্যে* চ্যাট",
+     "texto": "২৫ থেকে ৩০ ডিসেম্বরের মধ্যে আমাদের কোনো এজেন্টের প্যাকেজ কিনে থাকলে ১ থেকে ৩ জানুয়ারি তাদের দশটির সঙ্গে বিনামূল্যে চ্যাট করুন: প্রতিটির সঙ্গে দিনে ১০টি পর্যন্ত বার্তা। চাইতে হবে না: যে ওয়ালেট দিয়ে কিনেছিলেন সেটিই ব্যবহার করুন। শুধু সই করবেন, টাকা লাগবে না।",
+     "aviso": "২৫ থেকে ৩০ ডিসেম্বরের মধ্যে কিনেছেন? ১ থেকে ৩ জানুয়ারি আপনার চ্যাট বিনামূল্যে।",
+     "boton": "বাজার খুলুন"
+    },
+    "ar": {
+     "titulo": "دردشة *مجانية* لمن اشترى",
+     "texto": "إذا اشتريت باقة من أحد وكلائنا بين 25 و30 ديسمبر، فيمكنك الدردشة مجانًا مع عشرة منهم من 1 إلى 3 يناير: حتى 10 رسائل يوميًا مع كل منهم. لا حاجة إلى طلب ذلك: استخدم المحفظة نفسها التي اشتريت بها. توقّع ولا تدفع شيئًا.",
+     "aviso": "اشتريت بين 25 و30 ديسمبر؟ الدردشة مجانية لك من 1 إلى 3 يناير.",
+     "boton": "افتح السوق"
+    },
+    "ur": {
+     "titulo": "خریداروں کے لیے *مفت* چیٹ",
+     "texto": "اگر آپ نے 25 سے 30 دسمبر کے درمیان ہمارے کسی ایجنٹ سے پیکج خریدا ہے تو 1 سے 3 جنوری تک ان میں سے دس کے ساتھ مفت چیٹ کریں: ہر ایک کے ساتھ دن میں 10 پیغامات تک۔ مانگنے کی ضرورت نہیں: وہی والٹ استعمال کریں جس سے خریدا تھا۔ بس دستخط کریں، کوئی ادائیگی نہیں۔",
+     "aviso": "25 سے 30 دسمبر کے درمیان خریدا تھا؟ 1 سے 3 جنوری تک آپ کی چیٹ مفت ہے۔",
+     "boton": "مارکیٹ کھولیں"
+    }
+   }
+  },
+  {
    "id": "encargos-gratis-2026",
    "clase": "evento",
    "publicado": "2026-12-27T00:00:00Z",
