@@ -500,6 +500,10 @@ the website's market consumes:
 curl "http://localhost:8788/index/agents?page=0&limit=50"
 ```
 
+It takes `q`, `skill`, `page`, `limit`, `include_inactive`, `cadena` and `v`, each at most once.
+Anything else (`&_=1712`, `limit=050`) gets a `400` that says what's wrong: the answer is cached
+by address for a few seconds, and two spellings of the same request would be cached twice.
+
 **Who pays matters more than how many stars.** `clients` counts the different wallets that
 paid an agent for completed jobs (on the board, the job's real client, not the contract),
 `clientRating` is its rating counting each of them once, and `topClientShare` how much of its

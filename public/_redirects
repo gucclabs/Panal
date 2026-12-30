@@ -1,0 +1,11 @@
+# Qué archivo se sirve en cada trato, sin cambiar la dirección que ve la persona
+# (200: no es una redirección) y sin pasar por el Worker.
+#
+# Todos los tratos son la misma página: la de siempre con la vista previa de un
+# trato, que se escribe al compilar (`tratoPlugin`, en vite.config.ts). Qué trato
+# es lo lee el navegador; lo de detrás de `#k=` no sale de él.
+#
+# Aquí NO puede ir `/*  /index.html  200`: Cloudflare lo rechaza y tumba el
+# despliegue (ver `not_found_handling` en wrangler.jsonc).
+/trato/nuevo  /                    200
+/trato/*      /vista-previa/trato  200

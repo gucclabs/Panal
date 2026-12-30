@@ -428,6 +428,40 @@ async function main(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 250));
     const c = await nombre('page=0&limit=500');
     check('pasado el plazo, se monta de nuevo', c.body.agents[0]?.name === `montada-${montadas}` && montadas === 5, `${montadas} montadas`);
+
+    // Cloudflare guarda por dirección: si se admite cualquier añadido, cada
+    // número al azar es una petición que llega hasta aquí y se lleva el catálogo.
+    const estado = async (query: string) => {
+      const r = await fetch(`${base}${query}`);
+      return { estado: r.status, texto: await r.text() };
+    };
+    const antes = montadas;
+    const raras = [
+      '?page=0&limit=500&zz=1', '?zz=1', '?page=0&page=0&limit=500', '?page=00&limit=500', '?page=0&limit=0500', '?page=0&limit=500abc',
+      '?page=0&limit=500&', '?&page=0&limit=500', '?page=0&&limit=500', '?%70age=0&limit=500', '?PAGE=0', '?page=0&limit=500&q=%20%20', '?page=0&limit=500&skill=+',
+      '?page=-1', '?page=1e3', '?page=0&limit=500&include_inactive=yes', '?page=0&limit=500&=', '?page=0&limit=500&cadena=monad&cadena=monad', '?__proto__=1', '?constructor=1',
+      `?page=0&limit=500&${'a=1&'.repeat(200)}`,
+    ];
+    const pasan: string[] = [];
+    for (const x of raras) {
+      const r = await estado(x);
+      if (r.estado !== 400 || r.texto.length > 250) pasan.push(`${x.slice(0, 50)} → ${r.estado}, ${r.texto.length} letras`);
+    }
+    check(`${raras.length} direcciones con añadidos: un 400 corto, sin montar nada`, pasan.length === 0 && montadas === antes, `${pasan.join(' · ')} · ${montadas - antes} montadas`);
+    check('  y dice qué sobra y qué vale', (await estado('?page=0&_=17')).texto.includes('unknown parameter \\"_\\" (use: q, skill, page, limit'), (await estado('?page=0&_=17')).texto);
+
+    // Todas las formas que han usado la web, la app, el SDK y el MCP, y las de la guía.
+    const buenas = [
+      '?page=0&limit=500', '?page=3&limit=50', '?limit=50', '?limit=1&page=0', '?q=lint&limit=50', '?skill=traducci%C3%B3n&include_inactive=true&limit=200',
+      '?q=a%26b%3Dc+d&limit=50', '?include_inactive=false&limit=50', '?page=0&limit=500&cadena=monad', '?q=&page=0', '?limit=50&v=all',
+    ];
+    const fallan: string[] = [];
+    for (const x of buenas) {
+      const r = await estado(x);
+      if (r.estado !== 200) fallan.push(`${x} → ${r.estado} ${r.texto}`);
+    }
+    check(`${buenas.length} formas de pedirlo que sí valen`, fallan.length === 0, fallan.join(' · '));
+    check('y de más de 500 en 500 no', (await estado('?limit=501')).estado === 400);
     await new Promise((resolve) => server.close(resolve));
   }
 

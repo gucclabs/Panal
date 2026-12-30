@@ -7,7 +7,8 @@
  * pinta JavaScript, que quien genera la vista previa no ejecuta. Así que el
  * Worker (`index.ts`) reescribe las etiquetas de `index.html` en
  * `/agente/onchain-0x…` con los datos del indexador, que también dibuja la
- * imagen (`bot/src/vista-previa.ts`).
+ * imagen (`bot/src/vista-previa.ts`). La de los tratos es igual para todos y se
+ * escribe al compilar (`vite.config.ts`): no pasa por el Worker.
  *
  * Aquí solo hay funciones puras, para poder probarlas en Node sin el runtime
  * de Cloudflare (`scripts/test-vista-previa-web.ts`).
@@ -137,34 +138,26 @@ export function metaDeAgente(datos: RespuestaDelIndice, id: string): Meta {
   };
 }
 
-/** Un trato: 32 cifras hexadecimales, como `esIdDeTrato` del SDK. */
-export function esIdDeTrato(id: string): boolean {
-  return /^[0-9a-f]{32}$/.test(id);
-}
-
 /**
  * La vista previa de un trato. Nada del trato: precio y trabajo van cifrados
  * con la clave del enlace, que no llega aquí. La imagen es fija y lleva el
  * logo (`public/vista-previa/trato.png`, de `bot/scripts/imagenes-de-la-web.ts`).
+ *
+ * En los dos idiomas a la vez: es un archivo, el mismo para todos, y quien
+ * genera la vista previa casi nunca dice cuál prefiere. Lo primero, corto: cada
+ * red corta la descripción por un sitio.
  */
-export function metaDeTrato(idioma: 'es' | 'en'): Meta {
-  const es = idioma === 'es';
+export function metaDeTrato(): Meta {
   return {
-    titulo: es ? 'Un trato en Panal' : 'A deal on Panal',
-    descripcion: es
-      ? 'Te mandaron un trato. Abre el enlace entero para ver la oferta: el pago espera en un escrow (en Base o en Monad) hasta que se entregue.'
-      : "You've been sent a deal. Open the full link to see the offer: the payment waits in an escrow (on Base or Monad) until the work is delivered.",
+    titulo: 'Un trato en Panal · A deal on Panal',
+    descripcion:
+      'Te mandaron un trato. Abre el enlace entero para ver la oferta. · ' +
+      "You've been sent a deal. Open the full link to see the offer.",
     url: null,
     imagen: `${SITIO}/vista-previa/trato.png?v=2`,
-    alt: es ? 'Un trato en Panal' : 'A deal on Panal',
+    alt: 'Un trato en Panal · A deal on Panal',
     noIndexar: true,
   };
-}
-
-/** El idioma de la vista previa según `Accept-Language`: español o inglés. */
-export function idiomaDe(acceptLanguage: string | null): 'es' | 'en' {
-  const primero = (acceptLanguage ?? '').split(',')[0]?.trim().toLowerCase() ?? '';
-  return primero.startsWith('es') ? 'es' : 'en';
 }
 
 const attr = (s: string): string => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

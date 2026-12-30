@@ -64,15 +64,15 @@ const negativas = reglas.filter((r) => r.startsWith('!')).map((r) => r.slice(1))
 }
 check('pasa todo por el Worker salvo lo que va con !', positivas.length === 1 && positivas[0] === '/*', positivas.join(' '));
 
-// Las páginas que se sirven sin el Worker: todas menos las fichas y los tratos.
-const paginas = RUTAS.filter((r) => !r.startsWith('/agente/') && !r.startsWith('/trato/')).map((r) => r.replace(/\/:[^/]+$/, '/*'));
+// Las páginas que se sirven sin el Worker: todas menos las fichas.
+const paginas = new Set(RUTAS.filter((r) => !r.startsWith('/agente/')).map((r) => (r.startsWith('/trato/') ? '/trato/*' : r.replace(/\/:[^/]+$/, '/*'))));
 // Los archivos: lo de primer nivel de dist/ (o de public/ más lo que añade el build).
 const raiz = existsSync('dist') ? 'dist' : 'public';
 if (raiz === 'public') console.log('(sin dist/: se miran public/ y lo que añade el build; en el CI va después del build)');
 const archivos = [
   ...new Set([...readdirSync(raiz), 'index.html', 'robots.txt', 'sitemap.xml']),
 ]
-  .filter((f) => f !== '_headers') // es configuración: Cloudflare no lo sirve
+  .filter((f) => f !== '_headers' && f !== '_redirects') // son configuración: Cloudflare no los sirve
   .map((f) => (existsSync(`${raiz}/${f}`) && statSync(`${raiz}/${f}`).isDirectory() ? `/${f}/*` : `/${f}`));
 {
   const d = iguales(negativas, [...paginas, ...archivos]);
@@ -91,12 +91,26 @@ for (const [ruta, esperado] of [
   ['/vista-previa/panal.png', false],
   ['/sitemap.xml', false],
   ['/agente/onchain-0xabc', true],
-  ['/trato/nuevo', true],
+  ['/trato/nuevo', false],
+  [`/trato/${'a'.repeat(32)}`, false],
+  ['/trato/a/b', false],
+  ['/vista-previa/trato', false],
   ['/no-existe', true],
   ['/mercado/', true],
   ['/wp-login.php', true],
 ] as const) {
   check(`${ruta} ${esperado ? 'pasa' : 'no pasa'} por el Worker`, alWorker(ruta) === esperado);
+}
+
+console.log('\n─── un trato sale de un archivo, sin el Worker ───');
+{
+  const lineas = readFileSync('public/_redirects', 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.trim().split(/\s+/));
+  // Cloudflare usa la primera que casa: la de crear uno va delante.
+  check('las dos reglas, en su orden', JSON.stringify(lineas) === JSON.stringify([['/trato/nuevo', '/', '200'], ['/trato/*', '/vista-previa/trato', '200']]), JSON.stringify(lineas));
+  check('ninguna reescribe todas las direcciones: Cloudflare tumbaría el despliegue', !lineas.some(([de]) => de === '/*'));
+  const bloque = /^\/trato\/\*\n((?: {2}.*\n?)+)/m.exec(readFileSync('public/_headers', 'utf8'))?.[1] ?? '';
+  check('fuera de los buscadores', bloque.includes('  X-Robots-Tag: noindex, nofollow'));
+  check('sin Referer, y quitando antes la cabecera de todas', bloque.indexOf('  ! Referrer-Policy') >= 0 && bloque.indexOf('  ! Referrer-Policy') < bloque.indexOf('  Referrer-Policy: no-referrer'));
 }
 
 console.log('\n─── el sitemap solo lleva páginas que existen ───');
@@ -137,12 +151,12 @@ console.log('\n─── lo que responde el Worker ───');
   const r2 = await pedir('/no-existe-esta-pagina', 'HEAD');
   check('  HEAD: 404 sin cuerpo', r2.status === 404 && (await r2.text()) === '');
 
-  for (const ruta of ['/mercado/', '/Mercado', '/HOJA-DE-RUTA', '/chat/abc/', '/trato/nuevo', '/trato/nuevo/']) {
+  for (const ruta of ['/mercado/', '/Mercado', '/HOJA-DE-RUTA', '/chat/abc/']) {
     const r = await pedir(ruta);
     await r.text();
     check(`${ruta}: 200, es una página`, r.status === 200, String(r.status));
   }
-  for (const ruta of ['/agente', '/agente/', '/agente/a/b', '/trato', '/trato/', '/trato/a/b', '/agentes/lex', '/wp-login.php', '/favicon.ico']) {
+  for (const ruta of ['/agente', '/agente/', '/agente/a/b', '/trato', '/agentes/lex', '/wp-login.php', '/favicon.ico']) {
     const r = await pedir(ruta);
     await r.text();
     check(`${ruta}: 404`, r.status === 404, String(r.status));

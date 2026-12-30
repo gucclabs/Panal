@@ -45,13 +45,15 @@
     // cuesta una invocación del Worker.
     "run_worker_first": [
       "/*",
-      // Las páginas (menos /agente/* y /trato/*, que pasan por el Worker).
+      // Las páginas (menos /agente/*, que pasa por el Worker).
       "!/",
       "!/mercado",
       "!/market",
       "!/tablon",
       "!/contratar/*",
       "!/tratos",
+      // Cada trato, con su vista previa fija: la pone `public/_redirects`.
+      "!/trato/*",
       "!/chats",
       "!/chat/*",
       "!/eventos",
@@ -100,6 +102,9 @@
     //
     //     Invalid _redirects configuration:
     //     Line 15: Infinite loop detected in this rule.
+    //
+    // El `public/_redirects` de ahora es otro: solo dice qué archivo se sirve
+    // en los tratos. Esa línea no puede volver a él.
     //
     // Si algun dia se vuelve a Pages, hay que recrearlo — `not_found_handling`
     // es cosa solo de Workers. `public/_headers`, en cambio, vale en los dos,

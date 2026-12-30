@@ -91,3 +91,10 @@
 # comprueba por detras, para que nadie espere por ellas con mala señal.
 /piezas/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+# Un trato: que los buscadores no lo guarden, y que su número no salga como
+# Referer a ninguna parte. El `!` quita la de arriba: sin él irian las dos.
+/trato/*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
