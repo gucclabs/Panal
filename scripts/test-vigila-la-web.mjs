@@ -68,6 +68,10 @@ check('y las pantallas, que son la misma página', lista.archivos['/'] === lista
 check('las fotos, el mapa con fecha y `_headers`, no', !['/piezas/abeja.webp', '/sitemap.xml', '/_headers', '/index.html'].some((x) => x in lista.archivos), Object.keys(lista.archivos).join());
 check('las cabeceras son las de todas las páginas, no las de una carpeta', JSON.stringify(cabecerasDe('/*\n  A: b: c\n/x/*\n  D: e')) === '{"a":"b: c"}');
 
+check('y la de los tratos, que es otra', lista.archivos[`/trato/${'0'.repeat(32)}`] !== undefined && lista.archivos[`/trato/${'0'.repeat(32)}`] !== lista.archivos['/']);
+rmSync(join(dist, 'vista-previa'), { recursive: true });
+check('una versión de antes, sin esa página, se mira igual', !Object.keys(huellasDe(dist).archivos).some((x) => x.startsWith('/trato/')) && Object.keys(huellasDe(dist).archivos).length === Object.keys(lista.archivos).length - 1);
+
 console.log('\n── La web ──');
 check('igual, no dice nada', (await mira()).length === 0, (await mira()).join());
 check('un archivo cambiado', uno(await mira({ '/assets/a.js': 'console.log("otra cosa")' }), '/assets/a.js: no es'));
