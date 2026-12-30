@@ -92,17 +92,16 @@ import { pipeline } from 'node:stream/promises';
 import { statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import { getAddress, isAddress, isHex, keccak256, toBytes, verifyMessage, type Address, type Hex } from 'viem';
+import { lecturasDeCadena, NoExiste } from './lecturas-cadena.js';
+import { DemasiadasLecturas } from './lecturas.js';
 import { allowedOrigin, clientIp, crearCupoEnMemoria, crearLimitador, escuchar, sinBarraFinal } from './net.js';
 import { leerEjemplosDeMetadata } from './ejemplos.js';
 import { leerNivelesDeMetadata } from './niveles.js';
 import {
   currencySymbol,
-  getRegistryAgent,
   esRevert,
   getArbitros,
   getDisputedAt,
-  getTablonJob,
-  getTask,
   base,
   enBase,
   monad,
@@ -679,6 +678,8 @@ export interface BuzonDeps {
   store: BuzonStore;
   /** Lectura de la tarea on-chain (inyectable en las pruebas). */
   fetchTask: (taskId: bigint) => Promise<Task>;
+  /** De quién es y quién la hace, sin volver a leer lo que ya se supo. Null si no existe. Sin ella, se lee siempre. */
+  duenosDe?: (taskId: bigint) => Promise<{ client: string; worker: string } | null>;
   /**
    * Cuándo se abrió la disputa de una tarea (`disputedAt` del escrow, en
    * segundos; 0 si nunca). De ahí sale el plazo de las pruebas. Sin esto, las
@@ -866,6 +867,22 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   const maxUrlLength = deps.maxUrlLength ?? 2_048;
 
   /**
+   * No se pudo leer algo de la cadena. Un número inventado no es un fallo: se
+   * contesta lo de siempre y no se apunta, que llenaría el registro.
+   */
+  const noSePudoLeer = (res: ServerResponse, que: string, err: unknown): void => {
+    if (err instanceof DemasiadasLecturas) {
+      res.setHeader('retry-after', '3');
+      json(res, 503, { error: 'busy, try again in a few seconds' });
+      return;
+    }
+    if (!(err instanceof NoExiste)) {
+      console.warn(`[buzon] no se pudo leer ${que}: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
+    }
+    json(res, 502, { error: 'rpc error' });
+  };
+
+  /**
    * La tarea, comprobando que es de ESTE agente.
    *
    * Sin esta comprobación el buzón sería un disco duro para cualquiera: se
@@ -879,12 +896,15 @@ export function createBuzonServer(deps: BuzonDeps): Server {
   ): Promise<Task | null> => {
     let task: Task;
     try {
+      // De quién es no cambia: si no es de este agente, se sabe sin leer nada.
+      const duenos = agente === TABLON ? null : await deps.duenosDe?.(taskId);
+      if (duenos && duenos.worker !== TABLON && duenos.worker.toLowerCase() !== agente.toLowerCase()) {
+        json(res, 404, { error: 'not this agent' });
+        return null;
+      }
       task = await deps.fetchTask(taskId);
     } catch (err) {
-      console.warn(
-        `[buzon] no se pudo leer tasks(${taskId}): ${err instanceof Error ? err.message.split('\n')[0] : err}`,
-      );
-      json(res, 502, { error: 'rpc error' });
+      noSePudoLeer(res, `tasks(${taskId})`, err);
       return null;
     }
     // En el tablón no se compara: la tarea es de quien la coja, y mientras no
@@ -1278,8 +1298,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       if (!job) return;
       try {
         estado = (await deps.fetchTask(job.escrowTaskId)).status;
-      } catch {
-        json(res, 502, { error: 'rpc error' });
+      } catch (err) {
+        noSePudoLeer(res, 'la tarea del encargo', err);
         return;
       }
     } else {
@@ -1823,8 +1843,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
         return;
       }
     } catch (err) {
-      console.warn(`[buzon] consulta: no se pudo leer el registro: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
-      json(res, 502, { error: 'rpc error' });
+      noSePudoLeer(res, 'el registro (consulta)', err);
       return;
     }
     if (bytesDeConsultas() + bytes.byteLength > MAX_CONSULTAS_GUARDADAS_BYTES || (deps.discoLibre?.() ?? Infinity) - bytes.byteLength < DISCO_RESERVADO_BYTES) {
@@ -2069,10 +2088,7 @@ export function createBuzonServer(deps: BuzonDeps): Server {
     try {
       agent = await deps.fetchAgent(agente);
     } catch (err) {
-      console.warn(
-        `[buzon] agent.json: no se pudo leer el registro: ${err instanceof Error ? err.message.split('\n')[0] : err}`,
-      );
-      json(res, 502, { error: 'rpc error' });
+      noSePudoLeer(res, `la ficha de ${agente} (agent.json)`, err);
       return;
     }
     if (!agent.metadataURI) {
@@ -2175,11 +2191,10 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       const msg = err instanceof Error ? err.message : String(err);
       // `getJob` solo revierte por `InvalidJob`: cualquier revert es «no existe»,
       // se llame como se llame en el ABI que lo decodifique.
-      if (msg.includes('InvalidJob') || esRevert(err)) {
+      if (err instanceof NoExiste || msg.includes('InvalidJob') || esRevert(err)) {
         json(res, 404, { error: 'no such job' });
       } else {
-        console.warn(`[buzon] no se pudo leer getJob(${jobId}): ${msg.split('\n')[0]}`);
-        json(res, 502, { error: 'rpc error' });
+        noSePudoLeer(res, `getJob(${jobId})`, err);
       }
       return null;
     }
@@ -2211,9 +2226,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       encargo = await deps.fetchJob(BigInt(job));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('InvalidJob') || esRevert(err)) return null;
-      console.warn(`[buzon] no se pudo leer getJob(${job}): ${msg.split('\n')[0]}`);
-      json(res, 502, { error: 'rpc error' });
+      if (err instanceof NoExiste || msg.includes('InvalidJob') || esRevert(err)) return null;
+      noSePudoLeer(res, `getJob(${job})`, err);
       return undefined;
     }
     return encargo.escrowTaskId === taskId ? encargo.client.toLowerCase() : null;
@@ -2387,8 +2401,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       let task: Task;
       try {
         task = await deps.fetchTask(job.escrowTaskId);
-      } catch {
-        json(res, 502, { error: 'rpc error' });
+      } catch (err) {
+        noSePudoLeer(res, 'la tarea del encargo', err);
         return;
       }
       if (!entrega || !estaAnclada(entrega, task)) {
@@ -2551,8 +2565,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       let tareaDelEncargo: Task;
       try {
         tareaDelEncargo = await deps.fetchTask(job.escrowTaskId);
-      } catch {
-        json(res, 502, { error: 'rpc error' });
+      } catch (err) {
+        noSePudoLeer(res, 'la tarea del encargo', err);
         return;
       }
       if (!estaAnclada(guardado.entrega, tareaDelEncargo)) {
@@ -2607,8 +2621,8 @@ export function createBuzonServer(deps: BuzonDeps): Server {
       let task: Task;
       try {
         task = await deps.fetchTask(job.escrowTaskId);
-      } catch {
-        json(res, 502, { error: 'rpc error' });
+      } catch (err) {
+        noSePudoLeer(res, 'la tarea del encargo', err);
         return;
       }
       if (task.resultHash.toLowerCase() !== SIN_HASH) {
@@ -3767,12 +3781,15 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
   denuncias.limpiar();
   const limpiezaDenuncias = setInterval(() => denuncias.limpiar(), 6 * 3_600_000);
   limpiezaDenuncias.unref();
+  // Todo lo que pide un desconocido, con tope: inventarse números no puede gastar el nodo.
+  const lecturas = lecturasDeCadena(clients, cfg);
   const server = createBuzonServer({
     store,
     ...(almacen ? { grandes: { almacen, topeTotalBytes: topeGb * 1024 ** 3 } } : {}),
-    fetchTask: (taskId) => getTask(clients, cfg, taskId),
+    fetchTask: lecturas.fetchTask,
+    duenosDe: lecturas.duenosDe,
     fetchDisputedAt: (taskId) => getDisputedAt(clients, cfg, taskId),
-    fetchAgent: (agente) => getRegistryAgent(clients, cfg, agente),
+    fetchAgent: lecturas.fetchAgent,
     discoLibre: () => {
       const d = statfsSync(cfg.buzonDir);
       return d.bavail * d.bsize;
@@ -3789,10 +3806,7 @@ export function startBuzonServer(cfg: BotConfig, clients: ChainClients, store: B
     tablon: cfg.tablonAddress,
     tablonV2_5: cfg.v2_5?.tablon ?? null,
     tablonBase: cfg.base && clients.base ? cfg.base.tablon : null,
-    fetchJob:
-      cfg.tablonAddress || cfg.v2_5
-        ? (jobId) => getTablonJob(clients, cfg.tablonAddress!, jobId, cfg.v2_5, cfg.base && clients.base ? enBase(clients, cfg) : null)
-        : undefined,
+    fetchJob: cfg.tablonAddress || cfg.v2_5 ? lecturas.fetchJob : undefined,
     fetchArbitros: arbitrosConCache(() => getArbitros(clients, cfg)),
     antivirus: cfg.clamd ? antivirusDeClamd(cfg.clamd) : undefined,
     antivirusVivo: cfg.clamd ? () => comprobarClamd(cfg.clamd!) : undefined,
