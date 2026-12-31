@@ -1195,9 +1195,12 @@ algo falla tres veces seguidas y otro cuando vuelve.
 ```bash
 node deploy/avisos.mjs configurar   # pide el bot de Telegram y manda un mensaje de prueba
 node deploy/avisos.mjs mirar        # una vuelta
-echo '*/5 * * * * root node /root/Panal/bot/deploy/avisos.mjs mirar >> /var/log/panal-avisos.log 2>&1' \
+echo "*/5 * * * * root $(command -v node) /root/Panal/bot/deploy/avisos.mjs mirar >> /var/log/panal-avisos.log 2>&1" \
   > /etc/cron.d/panal-avisos        # cada cinco minutos
 ```
+
+Con comillas dobles, para que lleve la ruta entera de `node`: cron puede no encontrarlo solo, y entonces no
+saldría ningún aviso, sin decir nada. Compruébalo a los diez minutos con `tail -3 /var/log/panal-avisos.log`.
 
 Una máquina no puede avisar de que se ha caído ella: ponlo en dos, y cada una mira a la otra. En la de
 los agentes, `node deploy/avisos.mjs servicio` manda además lo que los agentes le tienen que decir a su
