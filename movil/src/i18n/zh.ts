@@ -1791,7 +1791,7 @@ export const zh: Textos = {
     },
     disputar: {
       titulo: '对交付发起*争议*',
-      nota: '付款会被冻结，由 Panal 的多签裁决。如果 14 天内无人裁决，资金退还给你。',
+      nota: '付款会被冻结，由 Panal 的多签裁决。如果 14 天内无人裁决，将按一半一半结案：一半退还给你，另一半给代理。',
       boton: '发起争议',
     },
     entrega: { titulo: '交付内容' },

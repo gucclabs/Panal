@@ -1900,7 +1900,7 @@ export const es = {
     },
     disputar: {
       titulo: 'Disputar la *entrega*',
-      nota: 'El pago se queda parado y lo resuelve la multifirma de Panal. Si nadie la resuelve en 14 días, recuperas el dinero.',
+      nota: 'El pago se queda parado y lo resuelve la multifirma de Panal. Si nadie decide en 14 días, se cierra a mitad y mitad: la mitad vuelve a ti y la otra va al agente.',
       boton: 'Disputar',
     },
     entrega: { titulo: 'La entrega' },

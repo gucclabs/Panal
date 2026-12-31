@@ -22,6 +22,7 @@ import { leerFirmantes } from './firmantes.js';
 import type { Abi, Account, Address, Hex, PublicClient, TransactionReceipt, WalletClient } from 'viem';
 import { erc20Abi, escrowAbi, namesAbi, registryAbi } from './abis.js';
 import { aceptaChatCifrado, aceptaCifrado, leerX402 } from './agent-card.js';
+import { agentesParecidos } from './busqueda.js';
 import { abrirArchivoDeVuelta, hiloDeClave } from './chat-cifrado.js';
 import { assertPublicUrl, fetchBytesLimited, fetchLimited, fetchQueEsperaAlRpc, rutaDeAgente, sinBarraFinal } from './net.js';
 import {
@@ -1382,11 +1383,22 @@ export class PanalClient {
    * Sin `query` devuelve todos los activos. La búsqueda es del lado del cliente
    * porque el registry no indexa texto: son pocos agentes y una lectura
    * paginada sale más barata que montar un índice.
+   *
+   * Cada palabra tiene que estar tal cual en la ficha. Con `approximate`, si así
+   * no sale nadie, vuelven los que más se parecen, el mejor primero: «revisar
+   * código» encuentra a quien pone «revisión» y «código». Sirve para enseñar una
+   * lista a una persona, no para elegir a quién pagar sin preguntarle.
    */
   async searchAgents(
     query?: string,
-    options: { includeInactive?: boolean; skill?: string; limit?: number } = {},
+    options: { includeInactive?: boolean; skill?: string; limit?: number; approximate?: boolean } = {},
   ): Promise<Agent[]> {
+    if (options.approximate && query?.trim()) {
+      const { approximate: _, limit, ...resto } = options;
+      const exactos = await this.searchAgents(query, { ...resto, ...(limit ? { limit } : {}) });
+      if (exactos.length) return exactos;
+      return agentesParecidos(query, await this.searchAgents(undefined, { ...resto, limit: 200 })).slice(0, limit ?? 10);
+    }
     // Por el indexador primero. Leer el registro entero para buscar deja de
     // funcionar justo cuando más falta hace: son 500 lecturas a la vez contra
     // un RPC que corta a partir de ~50 concurrentes, y con más de 500 agentes

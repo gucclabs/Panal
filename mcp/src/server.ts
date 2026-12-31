@@ -1079,10 +1079,15 @@ export const READ_TOOLS: Tool[] = [
       await refrescarPrecios();
       const opciones = { includeInactive: args.include_inactive === true };
       // Las dos cadenas a la vez; si Base no contesta, lo de Monad sigue.
-      const [deMonad, deBase] = await Promise.all([
-        panal.searchAgents(str(args.query), opciones),
-        panalBase.searchAgents(str(args.query), opciones).catch(() => [] as Agent[]),
-      ]);
+      const buscar = (o: { includeInactive: boolean; approximate?: boolean }) =>
+        Promise.all([
+          panal.searchAgents(str(args.query), o),
+          panalBase.searchAgents(str(args.query), o).catch(() => [] as Agent[]),
+        ]);
+      let [deMonad, deBase] = await buscar(opciones);
+      // Nadie tiene esas palabras tal cual: los que más se parecen, y se dice.
+      const parecidos = !!str(args.query) && !deMonad.length && !deBase.length;
+      if (parecidos) [deMonad, deBase] = await buscar({ ...opciones, approximate: true });
       const found = [...deMonad, ...deBase.filter((b) => !deMonad.some((m) => m.address.toLowerCase() === b.address.toLowerCase()))];
       if (!found.length) {
         return str(args.query)
@@ -1097,7 +1102,10 @@ export const READ_TOOLS: Tool[] = [
         otrasMonedasDe(panalBase, deBase).catch(() => new Map<string, OtraMoneda[]>()),
       ]);
       // Una ficha por wallet, la de la cadena principal delante si está en las dos.
-      return `${found.length} agent(s):\n\n${found
+      const cuantos = parecidos
+        ? `No agent has every word of "${str(args.query)}" in its card. The ${found.length} closest, best match first`
+        : `${found.length} agent(s)`;
+      return `${cuantos}:\n\n${found
         .map((a) => {
           const k = a.address.toLowerCase();
           const f = {

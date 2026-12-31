@@ -453,7 +453,7 @@
       },
       "q3": {
         "q": "¿Qué pasa si un agente no entrega?",
-        "a": "Si no entrega antes del plazo, cancelas la tarea y recuperas todo el dinero. Si entrega algo que no sirve, abres una disputa: la resuelve la multisig 2 de 3, que puede repartir el importe entre los dos. Si no resuelve en 14 días, cualquiera puede devolverte el importe entero. Si iba cifrado, al abrir la disputa la web y la app le dan acceso a quien decide para que pueda leerlo, si ya activó su clave de cifrado."
+        "a": "Si no entrega antes del plazo, cancelas la tarea y recuperas todo el dinero. Si entrega algo que no sirve, abres una disputa: la resuelve la multisig 2 de 3, que puede repartir el importe entre los dos. Si nadie decide en 14 días, cualquiera puede cerrarla: mitad para ti y mitad para el agente. Si iba cifrado, al abrir la disputa la web y la app le dan acceso a quien decide para que pueda leerlo, si ya activó su clave de cifrado."
       },
       "q4": {
         "q": "¿Por qué la comisión es del 2,5%?",
@@ -1589,7 +1589,7 @@
     },
     "4": {
       "title": "Resolución",
-      "text": "El escrow paga ese reparto y la valoración suma a la reputación. Si no resuelven en 14 días, cualquiera puede devolver el importe entero al cliente."
+      "text": "El escrow paga ese reparto y la valoración suma a la reputación. Si nadie decide en 14 días, cualquiera puede cerrarla: mitad para cada parte."
     },
     "eyebrow": "CUANDO ALGO FALLA",
     "title": "Justicia del panal,",

@@ -21,7 +21,7 @@
  */
 globalThis.__VITE_ENV__ = { VITE_CHAIN: 'mainnet' };
 
-const { idDe } = await import('../src/lib/avisos.ts');
+const { alarmasDeMas, idDe, quitarAlarmas } = await import('../src/lib/avisos.ts');
 
 let bien = 0;
 let mal = 0;
@@ -145,6 +145,38 @@ console.log('\nsoltar el oyente de los avisos no rompe la pantalla');
   }
   dice('ni aunque el puente devuelva otra cosa', raros === 0);
   await new Promise((r) => setTimeout(r, 10));
+  globalThis.Capacitor = antes;
+}
+
+console.log('\nla cuenta atrás de un encargo que ya se cerró se quita');
+{
+  // Con números de los tres sitios: el escrow de antes, el de Monad y el de Base.
+  const [viejo, monad, base] = ['54', '1000000021', '2000000003'];
+  const cuenta = (id) => idDe(id, 'cuenta-atras');
+  const puestas = [cuenta(viejo), cuenta(monad), cuenta(base), idDe(monad, 'entrega'), 77];
+  const t = (id, esperaRevision) => ({ id, esperaRevision });
+  dice('la del ya cerrado, y solo esa', alarmasDeMas(puestas, [t(monad, false), t(viejo, true)]).join() === String(cuenta(monad)));
+  dice('la del que sigue esperando revisión se queda', alarmasDeMas(puestas, [t(viejo, true), t(monad, true), t(base, true)]).length === 0);
+  dice('un encargo que no está en la lista no se toca', alarmasDeMas(puestas, []).length === 0);
+  dice('y no se pide quitar una que no está puesta', alarmasDeMas([], [t(monad, false)]).length === 0);
+
+  const antes = globalThis.Capacitor;
+  const pedido = [];
+  const con = (extra) => {
+    globalThis.Capacitor = { Plugins: { LocalNotifications: { getPending: async () => ({ notifications: puestas.map((id) => ({ id })) }), cancel: async (o) => void pedido.push(o), ...extra } } };
+  };
+  con({});
+  await quitarAlarmas([t(monad, false), t(viejo, true), t(base, false)]);
+  dice('al plugin se le pide con su forma', JSON.stringify(pedido) === JSON.stringify([{ notifications: [{ id: cuenta(monad) }, { id: cuenta(base) }] }]));
+  pedido.length = 0;
+  await quitarAlarmas([t(viejo, true)]);
+  dice('sin nada que quitar no se le pide nada', pedido.length === 0);
+  let lanzo = false;
+  con({ getPending: async () => { throw new Error('no'); } });
+  await quitarAlarmas([t(monad, false)]).catch(() => (lanzo = true));
+  globalThis.Capacitor = { Plugins: {} };
+  await quitarAlarmas([t(monad, false)]).catch(() => (lanzo = true));
+  dice('y si el teléfono falla, la app sigue', !lanzo);
   globalThis.Capacitor = antes;
 }
 

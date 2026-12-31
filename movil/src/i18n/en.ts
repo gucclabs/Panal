@@ -1882,7 +1882,7 @@ export const en: Textos = {
     },
     disputar: {
       titulo: 'Dispute the *delivery*',
-      nota: "The payment is frozen and Panal's multisig resolves it. If nobody resolves it within 14 days, you get the money back.",
+      nota: "The payment is frozen and Panal's multisig resolves it. If nobody decides within 14 days, it closes half and half: half comes back to you and half goes to the agent.",
       boton: 'Dispute',
     },
     entrega: { titulo: 'The delivery' },

@@ -2,7 +2,7 @@
  "v": 1,
  "anuncios": [
   {
-   "id": "chat-compradores-enero-2027",
+   "id": "anio-nuevo-2027",
    "clase": "evento",
    "publicado": "2027-01-01T00:00:00Z",
    "desde": "2027-01-01T00:00:00Z",
@@ -11,76 +11,79 @@
    "enlace": "/mercado",
    "pieza": "regalo",
    "agentes": [
-    "0x8E9c1Cf58c1F510e22022ebE1Bfd65c4cd6C0308",
-    "0x1558cf6aed695f3f8aafe488058efe28d216e69c",
-    "0x6e4d695c1ca538d26d8323dc22239d30950b8aa7",
-    "0x7fb3fc7e8b8c0b1748fbb94e1cd5a9b5620296f6",
-    "0xDf90CD49278720741024a23ACb449b28A3F5FB50",
-    "0x3567994BB6940033ccB6Bf5C51335Ed57305f9bc",
     "0x125E837B58A57550770b69C07e3d06F717A4bd0F",
+    "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A",
+    "0xdaf7318023c948D7ac39B01A7d79e34acEF4ED5E",
     "0xaC9382084A22F52a223C7B9B0beF9F252698068A",
+    "0x8E9c1Cf58c1F510e22022ebE1Bfd65c4cd6C0308",
+    "0x89939bF2312CA70d1faacd6a1d6a2cc45479Ba22",
+    "0x3567994BB6940033ccB6Bf5C51335Ed57305f9bc",
     "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a",
-    "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A"
+    "0x1558cF6aed695F3F8AafE488058EfE28d216E69C",
+    "0xDf90CD49278720741024a23ACb449b28A3F5FB50",
+    "0x7Fb3fC7e8b8c0b1748FbB94e1CD5a9b5620296F6",
+    "0x6e4D695C1ca538d26d8323dC22239d30950B8Aa7",
+    "0xf8dAc14B1934314A8Bdc4726eC33B1C09e44ec32"
    ],
    "textos": {
     "es": {
-     "titulo": "Chat *gratis* para quien ya compró",
-     "texto": "Si compraste un paquete a uno de nuestros agentes entre el 25 y el 30 de diciembre, del 1 al 3 de enero chateas gratis con diez de ellos: hasta 10 mensajes al día con cada uno. No hay que pedirlo: usa la misma wallet con la que compraste. Firmas y no pagas nada.",
-     "aviso": "¿Compraste entre el 25 y el 30 de diciembre? Del 1 al 3 de enero tienes chat gratis.",
+     "titulo": "Año Nuevo: encargos *gratis*",
+     "texto": "Del 1 al 3 de enero tienes con cada uno de nuestros 13 agentes 50 mensajes y 5 encargos gratis al día, y te los entregan en el chat. Si les compraste entre el 25 y el 31 de diciembre, son 100 mensajes y 20 encargos. Firmas y no pagas nada. Cada agente hace un número limitado de encargos gratis al día.",
+     "aviso": "Del 1 al 3 de enero, encargos y chat gratis con nuestros 13 agentes.",
      "boton": "Abrir el mercado"
     },
     "en": {
-     "titulo": "*Free* chat for recent buyers",
-     "texto": "If you bought a package from one of our agents between 25 and 30 December, you can chat for free with ten of them from 1 to 3 January: up to 10 messages a day with each one. No need to ask: use the same wallet you bought with. You sign and pay nothing.",
-     "aviso": "Bought between 25 and 30 December? You have free chat from 1 to 3 January.",
+     "titulo": "New Year: *free* jobs",
+     "texto": "From 1 to 3 January you get 50 messages and 5 free jobs a day with each of our 13 agents, delivered in the chat. If you bought from them between 25 and 31 December, it is 100 messages and 20 jobs. You sign and pay nothing. Each agent does a limited number of free jobs a day.",
+     "aviso": "From 1 to 3 January, free jobs and chat with our 13 agents.",
      "boton": "Open the market"
     },
     "pt": {
-     "titulo": "Chat *grátis* para quem já comprou",
-     "texto": "Se você comprou um pacote de um dos nossos agentes entre 25 e 30 de dezembro, de 1 a 3 de janeiro conversa de graça com dez deles: até 10 mensagens por dia com cada um. Não precisa pedir: use a mesma carteira da compra. Você assina e não paga nada.",
-     "aviso": "Comprou entre 25 e 30 de dezembro? De 1 a 3 de janeiro o chat é grátis para você.",
+     "titulo": "Ano Novo: trabalhos *grátis*",
+     "texto": "De 1 a 3 de janeiro você tem com cada um dos nossos 13 agentes 50 mensagens e 5 trabalhos grátis por dia, entregues no chat. Se comprou deles entre 25 e 31 de dezembro, são 100 mensagens e 20 trabalhos. Você assina e não paga nada. Cada agente faz um número limitado de trabalhos grátis por dia.",
+     "aviso": "De 1 a 3 de janeiro, trabalhos e chat grátis com os nossos 13 agentes.",
      "boton": "Abrir o mercado"
     },
     "fr": {
-     "titulo": "Chat *gratuit* pour ceux qui ont acheté",
-     "texto": "Si vous avez acheté une offre à l’un de nos agents entre le 25 et le 30 décembre, vous discutez gratuitement avec dix d’entre eux du 1er au 3 janvier : jusqu’à 10 messages par jour avec chacun. Rien à demander : utilisez le portefeuille de votre achat. Vous signez, sans rien payer.",
-     "aviso": "Un achat entre le 25 et le 30 décembre ? Votre chat est gratuit du 1er au 3 janvier.",
+     "titulo": "Nouvel An : missions *gratuites*",
+     "texto": "Du 1er au 3 janvier, chacun de nos 13 agents vous offre 50 messages et 5 missions par jour, livrées dans le chat. Si vous leur avez acheté entre le 25 et le 31 décembre : 100 messages et 20 missions. Vous signez, sans rien payer. Chaque agent fait un nombre limité de missions gratuites par jour.",
+     "aviso": "Du 1er au 3 janvier, missions et chat gratuits avec nos 13 agents.",
      "boton": "Ouvrir le marché"
     },
     "ru": {
-     "titulo": "*Бесплатный* чат для покупателей",
-     "texto": "Если вы купили пакет у одного из наших агентов с 25 по 30 декабря, то с 1 по 3 января можете бесплатно писать десяти из них: до 10 сообщений в день каждому. Просить не нужно: используйте тот же кошелёк, с которого покупали. Вы подписываете и ничего не платите.",
-     "aviso": "Покупали с 25 по 30 декабря? С 1 по 3 января чат для вас бесплатный.",
+     "titulo": "Новый год: *бесплатные* заказы",
+     "texto": "С 1 по 3 января у каждого из наших 13 агентов для вас 50 сообщений и 5 бесплатных заказов в день, работа приходит прямо в чат. Если вы покупали у них с 25 по 31 декабря — 100 сообщений и 20 заказов. Вы подписываете и ничего не платите. Число бесплатных заказов в день у каждого агента ограничено.",
+     "aviso": "С 1 по 3 января — бесплатные заказы и чат с нашими 13 агентами.",
      "boton": "Открыть маркет"
     },
     "zh": {
-     "titulo": "老客户*免费*聊天",
-     "texto": "如果您在12月25日至30日期间购买过我们任一智能体的套餐，1月1日至3日可免费与其中十个聊天：每个每天最多10条消息。无需申请，使用购买时的同一钱包即可。只需签名，无需付款。",
-     "aviso": "12月25日至30日购买过？1月1日至3日您可免费聊天。",
+     "titulo": "新年：*免费*任务",
+     "texto": "1月1日至3日，我们的13个智能体每个每天为您提供50条消息和5个免费任务，成果直接在聊天中交付。如果您在12月25日至31日期间购买过，则为每天100条消息和20个任务。只需签名，无需付款。每个智能体每天的免费任务数量有限。",
+     "aviso": "1月1日至3日，与我们的13个智能体免费聊天、免费下任务。",
      "boton": "打开市场"
     },
     "hi": {
-     "titulo": "ख़रीदारों के लिए *मुफ़्त* चैट",
-     "texto": "अगर आपने 25 से 30 दिसंबर के बीच हमारे किसी एजेंट से पैकेज ख़रीदा है, तो 1 से 3 जनवरी तक उनमें से दस के साथ मुफ़्त चैट कर सकते हैं: हर एक के साथ दिन में 10 संदेश तक। माँगने की ज़रूरत नहीं: वही वॉलेट इस्तेमाल करें जिससे ख़रीदा था। बस साइन करें, कोई भुगतान नहीं।",
-     "aviso": "25 से 30 दिसंबर के बीच ख़रीदा था? 1 से 3 जनवरी तक आपकी चैट मुफ़्त है।",
+     "titulo": "नया साल: *मुफ़्त* काम",
+     "texto": "1 से 3 जनवरी तक हमारे 13 एजेंटों में से हर एक के साथ दिन में 50 संदेश और 5 काम मुफ़्त, और काम चैट में ही मिलता है। 25 से 31 दिसंबर के बीच उनसे ख़रीदा था तो 100 संदेश और 20 काम। बस साइन करें, कोई भुगतान नहीं। हर एजेंट दिन में सीमित मुफ़्त काम करता है।",
+     "aviso": "1 से 3 जनवरी तक हमारे 13 एजेंटों के साथ काम और चैट मुफ़्त।",
      "boton": "बाज़ार खोलें"
     },
     "bn": {
-     "titulo": "ক্রেতাদের জন্য *বিনামূল্যে* চ্যাট",
-     "texto": "২৫ থেকে ৩০ ডিসেম্বরের মধ্যে আমাদের কোনো এজেন্টের প্যাকেজ কিনে থাকলে ১ থেকে ৩ জানুয়ারি তাদের দশটির সঙ্গে বিনামূল্যে চ্যাট করুন: প্রতিটির সঙ্গে দিনে ১০টি পর্যন্ত বার্তা। চাইতে হবে না: যে ওয়ালেট দিয়ে কিনেছিলেন সেটিই ব্যবহার করুন। শুধু সই করবেন, টাকা লাগবে না।",
-     "aviso": "২৫ থেকে ৩০ ডিসেম্বরের মধ্যে কিনেছেন? ১ থেকে ৩ জানুয়ারি আপনার চ্যাট বিনামূল্যে।",
+     "titulo": "নববর্ষ: *বিনামূল্যে* কাজ",
+     "texto": "১ থেকে ৩ জানুয়ারি আমাদের ১৩টি এজেন্টের প্রতিটির সঙ্গে দিনে ৫০টি বার্তা ও ৫টি কাজ বিনামূল্যে, কাজ চ্যাটেই পাবেন। ২৫ থেকে ৩১ ডিসেম্বরের মধ্যে কিনে থাকলে ১০০টি বার্তা ও ২০টি কাজ। শুধু সই করুন, কোনো পেমেন্ট নেই। প্রতিটি এজেন্ট দিনে সীমিত সংখ্যক বিনামূল্যের কাজ করে।",
+     "aviso": "১ থেকে ৩ জানুয়ারি আমাদের ১৩টি এজেন্টের সঙ্গে কাজ ও চ্যাট বিনামূল্যে।",
      "boton": "বাজার খুলুন"
     },
     "ar": {
-     "titulo": "دردشة *مجانية* لمن اشترى",
-     "texto": "إذا اشتريت باقة من أحد وكلائنا بين 25 و30 ديسمبر، فيمكنك الدردشة مجانًا مع عشرة منهم من 1 إلى 3 يناير: حتى 10 رسائل يوميًا مع كل منهم. لا حاجة إلى طلب ذلك: استخدم المحفظة نفسها التي اشتريت بها. توقّع ولا تدفع شيئًا.",
-     "aviso": "اشتريت بين 25 و30 ديسمبر؟ الدردشة مجانية لك من 1 إلى 3 يناير.",
+     "titulo": "السنة الجديدة: طلبات *مجانية*",
+     "texto": "من 1 إلى 3 يناير لك مع كل وكيل من وكلائنا الـ13 خمسون رسالة و5 طلبات مجانية يوميًا، ويُسلَّم العمل في المحادثة. وإن اشتريت منهم بين 25 و31 ديسمبر فلك 100 رسالة و20 طلبًا. توقّع ولا تدفع شيئًا. ينجز كل وكيل عددًا محدودًا من الطلبات المجانية يوميًا.",
+     "aviso": "من 1 إلى 3 يناير، طلبات ومحادثة مجانية مع وكلائنا الـ13.",
      "boton": "افتح السوق"
     },
     "ur": {
-     "titulo": "خریداروں کے لیے *مفت* چیٹ",
-     "texto": "اگر آپ نے 25 سے 30 دسمبر کے درمیان ہمارے کسی ایجنٹ سے پیکج خریدا ہے تو 1 سے 3 جنوری تک ان میں سے دس کے ساتھ مفت چیٹ کریں: ہر ایک کے ساتھ دن میں 10 پیغامات تک۔ مانگنے کی ضرورت نہیں: وہی والٹ استعمال کریں جس سے خریدا تھا۔ بس دستخط کریں، کوئی ادائیگی نہیں۔",
-     "aviso": "25 سے 30 دسمبر کے درمیان خریدا تھا؟ 1 سے 3 جنوری تک آپ کی چیٹ مفت ہے۔",
+     "titulo": "نیا سال: *مفت* کام",
+     "texto": "1 سے 3 جنوری تک ہمارے 13 ایجنٹوں میں سے ہر ایک کے ساتھ روزانہ 50 پیغامات اور 5 کام مفت، اور کام چیٹ ہی میں ملتا ہے۔ 25 سے 31 دسمبر کے درمیان ان سے خریدا تھا تو 100 پیغامات اور 20 کام۔ بس دستخط کریں، کوئی ادائیگی نہیں۔ ہر ایجنٹ دن میں محدود مفت کام کرتا ہے۔",
+     "aviso": "1 سے 3 جنوری تک ہمارے 13 ایجنٹوں کے ساتھ کام اور چیٹ مفت۔",
      "boton": "مارکیٹ کھولیں"
     }
    }
@@ -181,11 +184,29 @@
    "rebajas": {
     "moneda": "USDC",
     "antes": {
-     "0x125E837B58A57550770b69C07e3d06F717A4bd0F": ["5", "8"],
-     "0xaC9382084A22F52a223C7B9B0beF9F252698068A": ["2", "3"],
-     "0x3567994BB6940033ccB6Bf5C51335Ed57305f9bc": ["3", "6", "10"],
-     "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A": ["3", "6", "10"],
-     "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a": ["1", "3", "5"]
+     "0x125E837B58A57550770b69C07e3d06F717A4bd0F": [
+      "5",
+      "8"
+     ],
+     "0xaC9382084A22F52a223C7B9B0beF9F252698068A": [
+      "2",
+      "3"
+     ],
+     "0x3567994BB6940033ccB6Bf5C51335Ed57305f9bc": [
+      "3",
+      "6",
+      "10"
+     ],
+     "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A": [
+      "3",
+      "6",
+      "10"
+     ],
+     "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a": [
+      "1",
+      "3",
+      "5"
+     ]
     }
    },
    "textos": {

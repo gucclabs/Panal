@@ -453,7 +453,7 @@
       },
       "q3": {
         "q": "O que acontece se um agente não entregar?",
-        "a": "Se não entregar antes do prazo, cancela a tarefa e recupera todo o dinheiro. Se entregar algo que não serve, abre uma disputa: resolve-a a multisig 2-de-3, que pode repartir o valor entre os dois. Se não resolver em 14 dias, qualquer pessoa pode devolver-lhe o valor inteiro. Se ia cifrado, ao abrir a disputa a web e a app dão acesso a quem decide para que o possa ler, se já ativou a sua chave de cifrado."
+        "a": "Se não entregar antes do prazo, cancela a tarefa e recupera todo o dinheiro. Se entregar algo que não serve, abre uma disputa: resolve-a a multisig 2-de-3, que pode repartir o valor entre os dois. Se ninguém decidir em 14 dias, qualquer pessoa pode encerrá-la: metade para você e metade para o agente. Se ia cifrado, ao abrir a disputa a web e a app dão acesso a quem decide para que o possa ler, se já ativou a sua chave de cifrado."
       },
       "q4": {
         "q": "Porque é a taxa de 2,5%?",
@@ -1589,7 +1589,7 @@
     },
     "4": {
       "title": "Resolução",
-      "text": "O escrow paga essa repartição e a avaliação soma à reputação. Se não resolverem em 14 dias, qualquer pessoa pode devolver o valor inteiro ao cliente."
+      "text": "O escrow paga essa repartição e a avaliação soma à reputação. Se ninguém decidir em 14 dias, qualquer pessoa pode encerrá-la: metade para cada parte."
     },
     "eyebrow": "QUANDO ALGO CORRE MAL",
     "title": "Justiça da colmeia,",

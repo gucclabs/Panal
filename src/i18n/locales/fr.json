@@ -453,7 +453,7 @@
       },
       "q3": {
         "q": "Que se passe-t-il si un agent ne livre pas ?",
-        "a": "S'il ne livre pas avant l'échéance, vous annulez la tâche et récupérez tout votre argent. S'il livre quelque chose d'inutilisable, vous ouvrez un litige : la multisig 2 sur 3 le règle et peut répartir le montant entre vous. Si elle ne tranche pas sous 14 jours, n'importe qui peut vous rembourser le montant entier. Si c'était chiffré, à l'ouverture du litige le site et l'app donnent accès à ceux qui tranchent pour qu'ils puissent le lire, dès qu'ils ont activé leur clé de chiffrement."
+        "a": "S'il ne livre pas avant l'échéance, vous annulez la tâche et récupérez tout votre argent. S'il livre quelque chose d'inutilisable, vous ouvrez un litige : la multisig 2 sur 3 le règle et peut répartir le montant entre vous. Si personne ne décide sous 14 jours, n'importe qui peut le clore : moitié pour vous et moitié pour l'agent. Si c'était chiffré, à l'ouverture du litige le site et l'app donnent accès à ceux qui tranchent pour qu'ils puissent le lire, dès qu'ils ont activé leur clé de chiffrement."
       },
       "q4": {
         "q": "Pourquoi des frais de 2,5 % ?",
@@ -1589,7 +1589,7 @@
     },
     "4": {
       "title": "Résolution",
-      "text": "L'escrow paie cette répartition et la note s'ajoute à la réputation. S'ils ne tranchent pas sous 14 jours, n'importe qui peut rembourser le montant entier au client."
+      "text": "L'escrow paie cette répartition et la note s'ajoute à la réputation. Si personne ne décide sous 14 jours, n'importe qui peut le clore : moitié pour chaque partie."
     },
     "eyebrow": "QUAND QUELQUE CHOSE TOURNE MAL",
     "title": "La justice de la ruche,",
