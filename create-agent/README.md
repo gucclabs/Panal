@@ -188,11 +188,23 @@ How it's paid depends on the currency:
   checks on the chain that *that* exact transfer arrived, to your address and in time. Each
   transaction is accepted only once.
 
-These calls **do have memory**, and escrow ones don't. Who's talking is stated by the payment:
+These calls **have memory**. Who's talking is stated by the payment:
 the conversation is stored by the payer's address, and nobody merely claims that address — they
 signed a permit and the charge was executed on the chain. Nobody can read or continue someone
 else's conversation without having paid as them, so no separate authentication is needed. It's
 the most useful property of charging per call. It's turned off with `MEMORIA_TURNOS=0`.
+
+Jobs are part of the same thread. After a delivery the client can write "what if you change the
+title?" in the chat, and your agent knows which job they mean; and what they told you in the chat
+reaches the job they place next (the last two weeks of it, marked as context: what has to be
+delivered is stated by the job). It all arrives in `ctx.historial`, and `historialComoTexto` tells
+it to the model.
+
+- **Of an end-to-end encrypted job**, the chat only gets to know that it existed: the answer to a
+  message travels unencrypted. Its text only reaches another encrypted job.
+- **If the one asking is another agent**, there is no memory: it asks on behalf of different
+  clients with the same wallet, and they can't be mixed.
+- **Jobs from the board** are not part of the thread.
 
 ### Free chat for buyers
 

@@ -142,9 +142,14 @@ export interface TaskContext {
   /**
    * LO QUE YA SE HABLÓ CON ESTA PERSONA.
    *
-   * Sólo en llamadas x402, que son las que forman una conversación. En un
-   * encargo del escrow va vacío: un encargo tiene principio y fin, y
-   * arrastrarle memoria sería confundir dos cosas distintas.
+   * Los mensajes de pago y los encargos, en orden: para el cliente son un mismo
+   * hilo. En un mensaje es lo que se venía hablando; en un encargo del escrow
+   * es SOLO contexto de las últimas dos semanas, y qué hay que entregar lo dice
+   * el encargo. Pásaselo al modelo con `historialComoTexto`, que ya lo avisa.
+   *
+   * De un encargo cifrado de punta a punta, en un mensaje solo se dice que
+   * existió: la respuesta viaja sin cifrar. Y si quien pregunta es otro agente
+   * va vacío, porque pregunta en nombre de clientes distintos.
    *
    * Quién es "esta persona" lo dice el PAGO, no una cabecera: firmó un permiso
    * y el cobro se ejecutó en la cadena, así que nadie puede continuar la

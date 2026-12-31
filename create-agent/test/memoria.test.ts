@@ -20,7 +20,7 @@ const dir = mkdtempSync(join(tmpdir(), 'panal-memoria-'));
 process.env.MEMORIA_TURNOS = '3';
 process.env.MEMORIA_CHARS = '200';
 
-const { leerConversacion, recordarTurno, historialParaElModelo, historialComoTexto } = await import(
+const { leerConversacion, recordarTurno, historialParaElModelo, historialComoTexto, hiloDeCliente, recordarEncargo, leerEncargosHechos, conLoHablado } = await import(
   '../template/src/memoria.js'
 );
 
@@ -67,12 +67,74 @@ recordarTurno(dir, BEA, turno('x'.repeat(300), 'y'.repeat(300)));
 const gordo = historialParaElModelo(dir, BEA);
 const chars = gordo.reduce((n, t) => n + t.pregunta.length + t.respuesta.length, 0);
 check('el tope de caracteres se respeta', chars <= 200, `${chars} caracteres`);
+// Antes esto dejaba la memoria VACÍA: una respuesta larga y el agente contestaba
+// al mensaje siguiente como si no se hubieran hablado nunca.
+check('y aun así se recuerda, recortado: ni se vacía', gordo.length === 1 && gordo[0]!.pregunta.startsWith('xx') && gordo[0]!.respuesta.startsWith('yy'), JSON.stringify(gordo));
+recordarTurno(dir, BEA, turno('¿y el final?', `EMPIEZA ${'z'.repeat(400)} ACABA`));
+const largo = historialParaElModelo(dir, BEA);
+check(
+  'de una respuesta larga quedan el principio y el final, y la pregunta corta entera',
+  largo[0]!.pregunta === '¿y el final?' && largo[0]!.respuesta.startsWith('EMPIEZA') && largo[0]!.respuesta.endsWith('ACABA'),
+  JSON.stringify(largo),
+);
+recordarTurno(dir, BEA, turno('emojis', '😀'.repeat(200)));
+const conEmojis = historialParaElModelo(dir, BEA)[0]!.respuesta;
+check('sin partir un emoji por la mitad', conEmojis.length > 0 && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(conEmojis));
+
+console.log('\n── Los encargos, en el mismo hilo ──\n');
+
+const EVA = '0x3333333333333333333333333333333333333333';
+const guardados: Record<string, { pedido: string; entrega: string }> = {
+  '7': { pedido: 'Un logo azul', entrega: 'Logo hecho' },
+  '8': { pedido: 'SECRETO pedido', entrega: 'SECRETO entrega' },
+};
+const abiertos: string[] = [];
+const leer = async (id: string) => {
+  abiertos.push(id);
+  return guardados[id] ?? null;
+};
+const hace = (min: number): number => Date.now() - min * 60_000;
+recordarTurno(dir, EVA, { pregunta: 'me llamo Eva', respuesta: 'Encantado', cuando: hace(50) });
+recordarEncargo(dir, EVA, { encargo: '7', cuando: hace(40), sellado: false });
+recordarTurno(dir, EVA, { pregunta: '¿y en verde?', respuesta: 'Se puede', cuando: hace(30) });
+
+let hilo = await hiloDeCliente(dir, EVA, leer);
+check('mensajes y encargos salen juntos y en orden', hilo.map((t: { encargo?: string }) => t.encargo ?? 'm').join() === 'm,7,m', JSON.stringify(hilo));
+check('el encargo va con lo que pidió y lo que se le entregó', historialComoTexto(hilo).includes('encargo #7: Un logo azul') && historialComoTexto(hilo).includes('Logo hecho'));
+check('en un mensaje no hay aviso de contexto', !historialComoTexto(hilo).includes('BEFORE the current job'));
+
+recordarEncargo(dir, EVA, { encargo: '8', cuando: hace(20), sellado: true });
+abiertos.length = 0;
+hilo = await hiloDeCliente(dir, EVA, leer);
+const enChat = historialComoTexto(hilo);
+check('de uno cifrado, en el chat se dice que existió', enChat.includes('job #8') && enChat.includes('end-to-end encrypted'));
+check('pero no lo que decía, y ni siquiera se abre', !enChat.includes('SECRETO') && !abiertos.includes('8'), enChat);
+hilo = await hiloDeCliente(dir, EVA, leer, { encargoNuevo: '9' });
+check('tampoco dentro de un encargo en claro', !historialComoTexto(hilo).includes('SECRETO'));
+hilo = await hiloDeCliente(dir, EVA, leer, { encargoNuevo: '9', cifrado: true });
+check('dentro de otro cifrado, sí', historialComoTexto(hilo).includes('SECRETO entrega'));
+check('y a un encargo le llega marcado como contexto', historialComoTexto(hilo).includes('the job wins'));
+check('quien lo revisa ve las dos cosas', conLoHablado(hilo, 'EL PEDIDO').includes('¿y en verde?') && conLoHablado(hilo, 'EL PEDIDO').endsWith('EL PEDIDO') && conLoHablado([], 'EL PEDIDO') === 'EL PEDIDO');
+hilo = await hiloDeCliente(dir, EVA, leer, { encargoNuevo: '8', cifrado: true });
+check('el propio encargo no se cuenta a sí mismo al retomarlo', !hilo.some((t: { encargo?: string }) => t.encargo === '8'));
+check('lo de una persona no le llega a otra', (await hiloDeCliente(dir, '0x4444444444444444444444444444444444444444', leer)).length === 0);
+
+recordarEncargo(dir, EVA, { encargo: '8', cuando: hace(10), sellado: true });
+check('apuntar dos veces el mismo no lo repite', leerEncargosHechos(dir, EVA).length === 2);
+recordarEncargo(dir, EVA, { encargo: '99', cuando: hace(5), sellado: false });
+hilo = await hiloDeCliente(dir, EVA, leer);
+check('uno que ya no está en disco se salta sin romper nada', hilo.length > 0 && !hilo.some((t: { encargo?: string }) => t.encargo === '99'));
+
+const VIEJO = '0x5555555555555555555555555555555555555555';
+recordarTurno(dir, VIEJO, { pregunta: 'de hace un mes', respuesta: 'sí', cuando: hace(30 * 24 * 60) });
+check('un encargo no arrastra lo de hace un mes', (await hiloDeCliente(dir, VIEJO, leer, { encargoNuevo: '9' })).length === 0);
+check('pero en el chat se puede retomar', (await hiloDeCliente(dir, VIEJO, leer)).length === 1);
 
 console.log('\n── Apagada y rota ──\n');
 
 process.env.MEMORIA_TURNOS = '0';
 const apagada = await import(`../template/src/memoria.js?apagada=${Date.now()}`);
-check('con MEMORIA_TURNOS=0 no se recuerda nada', apagada.historialParaElModelo(dir, ANA).length === 0);
+check('con MEMORIA_TURNOS=0 no se recuerda nada', apagada.historialParaElModelo(dir, ANA).length === 0 && (await apagada.hiloDeCliente(dir, EVA, leer)).length === 0);
 
 mkdirSync(join(dir, 'chats'), { recursive: true });
 writeFileSync(join(dir, 'chats', '0xroto.json'), '{esto no es json', 'utf8');
