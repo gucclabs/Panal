@@ -2357,6 +2357,39 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(sinClaves(JSON.stringify(body), 'una respuesta por internet'));
 }
 
+/** Mandaron más de lo que cabe. Se contesta 413 y el tope: no es un fallo de aquí, y repetirlo no lo arregla. */
+class CuerpoDemasiadoGrande extends Error {
+  constructor(readonly tope: number) {
+    super(`cuerpo demasiado grande (tope ${tope} bytes)`);
+  }
+}
+
+/**
+ * Lee y tira lo que falte de un mensaje que no cabe, con tope de tamaño y de
+ * tiempo. Si se contesta y se cierra a mitad de la subida, a quien lo manda le
+ * llega un corte de conexión en vez del 413 que le dice qué hacer.
+ */
+function tirarElResto(req: IncomingMessage): Promise<void> {
+  return new Promise((ok) => {
+    let total = 0;
+    const fin = (): void => {
+      clearTimeout(corte);
+      ok();
+    };
+    const corte = setTimeout(fin, 10_000);
+    req.on('data', (c: Buffer) => {
+      total += c.length;
+      if (total > 32 * 1024 * 1024) {
+        req.pause();
+        fin();
+      }
+    });
+    req.once('end', fin).once('close', fin).once('error', fin);
+    if (req.readableEnded || req.destroyed) fin();
+    else req.resume();
+  });
+}
+
 /**
  * El cuerpo en crudo, con su propio tope.
  *
@@ -2368,9 +2401,9 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 async function readBodyBytes(req: IncomingMessage, max: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let total = 0;
-  for await (const chunk of req) {
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     total += (chunk as Buffer).length;
-    if (total > max) throw new Error(`cuerpo demasiado grande (tope ${max} bytes)`);
+    if (total > max) throw new CuerpoDemasiadoGrande(max);
     chunks.push(chunk as Buffer);
   }
   return Buffer.concat(chunks);
@@ -2393,9 +2426,9 @@ async function readBody(req: IncomingMessage): Promise<string> {
   try {
     const chunks: Buffer[] = [];
     let total = 0;
-    for await (const chunk of req) {
+    for await (const chunk of req.iterator({ destroyOnReturn: false })) {
       total += (chunk as Buffer).length;
-      if (total > MAX_BODY) throw new Error('cuerpo demasiado grande');
+      if (total > MAX_BODY) throw new CuerpoDemasiadoGrande(MAX_BODY);
       chunks.push(chunk as Buffer);
     }
     return Buffer.concat(chunks).toString('utf8');
@@ -3941,6 +3974,17 @@ const server = createServer((req, res) => {
     if (err instanceof TareaAunNoVisible) {
       if (!res.headersSent) {
         json(res, 425, { error: err.message, reintentable: true });
+      } else res.end();
+      return;
+    }
+    if (err instanceof CuerpoDemasiadoGrande) {
+      if (!res.headersSent) {
+        const { tope } = err;
+        void tirarElResto(req).then(() => {
+          if (res.destroyed) return;
+          res.setHeader('connection', 'close');
+          json(res, 413, { error: `el mensaje es demasiado grande: caben ${Math.floor(tope / 1024)} KB. Si es un texto largo, mándalo como archivo adjunto.` });
+        });
       } else res.end();
       return;
     }
