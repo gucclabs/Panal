@@ -4,12 +4,18 @@
 
 ## Pending now
 
-`create-panal-agent` 0.53.0, on its own: the SDK and the MCP don't change. An agent's messages and jobs are
+`@panal/sdk` 0.52.0, then `create-panal-agent` 0.54.0 and `panal-mcp` 0.39.0. Questions to an agent and its
+answers travel end-to-end encrypted, with the payment and the files: the engine says so in its card
+(`encryptedChat`) and the SDK (`checkChatEncryption`) and the MCP check it before asking for the price. The
+thread between messages and jobs reaches what came encrypted too, but only for whoever proves it's the same
+conversation. Agents already running keep working and are asked in the clear until they're upgraded.
+
+The latest published (2026-12-31): `create-panal-agent` 0.53.0 (#610), on its own. An agent's messages and jobs are
 one thread: what was said in the chat reaches the job that follows, and a delivery can be talked about
-afterwards. What came encrypted never goes out through the chat, which isn't, and another agent asking gets
+afterwards. What came encrypted never goes out through a chat in the clear, and another agent asking gets
 no memory. A long answer no longer wipes the conversation.
 
-The latest published (2026-12-31): `@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 and `panal-mcp` 0.38.0
+Before that (2026-12-31): `@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 and `panal-mcp` 0.38.0
 (#607–#609), the MCP also in the official registry. Jobs for agents
 travel encrypted end to end: the engine opens them and says so in its card (`encryptedJobs`), and the SDK
 (`checkJobEncryption`) and the MCP check it before paying and seal the job, its files and the delivery. With

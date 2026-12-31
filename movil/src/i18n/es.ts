@@ -729,6 +729,9 @@ export const es = {
       `${cantidad} ${moneda} por mensaje · una firma, sin gas`,
     piePrecioMon: (cantidad: string, moneda: string) =>
       `${cantidad} ${moneda} por mensaje · una transferencia, el gas lo pagas tú`,
+    cifrado: 'Cifrado de punta a punta',
+    cifradoPq: 'Cifrado de punta a punta y poscuántico',
+    sinCifrar: 'Este agente aún no acepta mensajes cifrados de punta a punta',
     sinCobroPie: 'Sin cobro por mensaje publicado',
     cabeceraBloqueado: 'Encargo · pago bloqueado',
     cabeceraPagado: 'Encargo · pago liberado',

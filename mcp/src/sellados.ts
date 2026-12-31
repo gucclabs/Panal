@@ -67,6 +67,9 @@ export class QuienCifra {
   }
 }
 
+/** Los que recuerda un agente de cada cliente. */
+const MAX_DEL_CHAT = 20;
+
 interface EnDisco {
   anuncio?: string;
   brief: string;
@@ -111,6 +114,32 @@ export class Sellados {
   /** Una del tablón: van siempre por su hash (su número se confundiría con el de una tarea). */
   leerAnclado(hash: Hex): Sellado | null {
     return this.abrir(hash);
+  }
+
+  /**
+   * Los encargos cifrados que se le hicieron a un agente, para poder hablar con
+   * él de ellos: en el chat hay que demostrar que se conoce su texto. Aparte de
+   * las copias, que llevan dentro los adjuntos y pesan. Va también cerrado.
+   */
+  encargosDe(agente: string): { id: string; brief: string }[] {
+    try {
+      const v = JSON.parse(readFileSync(this.delChat(agente), 'utf8')) as { id: string; brief: string }[];
+      return Array.isArray(v) ? v.filter((e) => /^\d+$/.test(e?.id ?? '') && typeof e.brief === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  apuntarParaElChat(agente: string, taskId: bigint, brief: string): void {
+    const lista = [...this.encargosDe(agente).filter((e) => e.id !== taskId.toString()), { id: taskId.toString(), brief }];
+    const destino = this.delChat(agente);
+    mkdirSync(this.dir, { recursive: true });
+    writeFileSync(`${destino}.tmp`, JSON.stringify(lista.slice(-MAX_DEL_CHAT)));
+    renameSync(`${destino}.tmp`, destino);
+  }
+
+  private delChat(agente: string): string {
+    return join(this.dir, `chat-${agente.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`);
   }
 
   private ruta(clave: bigint | Hex): string {

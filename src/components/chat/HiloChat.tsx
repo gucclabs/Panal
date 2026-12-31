@@ -57,6 +57,8 @@ import { guardarComoArchivo } from '@/lib/archivosTablon';
 import { anadirMensaje, leerHilo, nuevoId, type Mensaje } from '@/lib/historial';
 import { claveDeEntrada, encargosDelCliente, fusionarHilo } from '@/lib/conversaciones';
 import { getTaskBrief } from '@/lib/taskBriefs';
+import { selloDelChat } from '@/lib/cifradoDelChat';
+import { useCifradoDelChat } from '@/hooks/useCifradoDelChat';
 import { useAltoDelTexto } from '@/hooks/useAltoDelTexto';
 import { useMyTasks } from '@/hooks/useMyTasks';
 import { activeChain, currencySymbol } from '@/contracts/config';
@@ -65,6 +67,7 @@ import { InsigniaDeCadena } from '@/components/Cadenas';
 import Pieza from '@/components/piezas/Pieza';
 import { useWallet } from '@/hooks/useWallet';
 import { cn } from '@/lib/utils';
+import AvisoDelChat from '@/components/chat/AvisoDelChat';
 import FirmarMensajeDialog from '@/components/chat/FirmarMensajeDialog';
 import TarjetaEncargo from '@/components/chat/TarjetaEncargo';
 import AvisoDeTexto from '@/components/AvisoDeTexto';
@@ -134,6 +137,9 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   const [chatEnBase, setChatEnBase] = useState(false);
   const cobro = cobroLeido && chatEnBase && cobroLeido.enBase ? cobroLeido.enBase : cobroLeido;
   const cadenaDelChat = cobro?.chainId ?? activeChain.id;
+  /** Si los mensajes van cifrados de punta a punta: lo dice la ficha y se comprueba con su clave. */
+  const cifrado = useCifradoDelChat(agente, cobroLeido?.cifra);
+  const { paraMandar } = cifrado;
   const [borrador, setBorrador] = useState('');
   const cuadro = useAltoDelTexto(borrador);
   const [cotizacion, setCotizacion] = useState<X402Accept | null>(null);
@@ -153,7 +159,8 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
     setCobro(botUrl ? undefined : null);
     setChatEnBase(false);
     setCotizacion(null);
-    setAdjuntos([]);
+    // Al conectar la wallet es la misma persona: los archivos que eligió se quedan.
+    if (clavePrevia !== `|${agente}|${botUrl ?? ''}`) setAdjuntos([]);
   }
 
   const entradas = useMemo(() => fusionarHilo(mensajes, encargos), [mensajes, encargos]);
@@ -197,7 +204,26 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
     if (!cobro || !address || !borrador.trim()) return;
     setPidiendo(true);
     try {
-      const cot = await cotizar(cobro, borrador.trim(), address as `0x${string}`);
+      // Al pedir el precio ya viaja la pregunta: si no se pudo comprobar el
+      // cifrado, no sale nada hasta que se decida (`AvisoDelChat`).
+      const clave = await paraMandar();
+      if (clave === 'decidir') {
+        toast.error(t('chat.cifrado.decide'));
+        return;
+      }
+      const sello =
+        clave &&
+        (await selloDelChat({
+          cuenta: address as Address,
+          agente: agente as Address,
+          clave,
+          tareas: tasks,
+          firmar: async (message) => {
+            if (!walletClient) throw new Error('sin wallet');
+            return walletClient.signMessage({ account: walletClient.account, message });
+          },
+        }));
+      const cot = await cotizar(cobro, borrador.trim(), address as `0x${string}`, sello);
       // Si no acepta estos archivos, se dice aquí: sin subir nada ni pedir firmas.
       const problema = problemaConAdjuntos(cot, adjuntos);
       if (problema) toast.error(t('chat.files.cantSend'), { description: textoDelProblema(problema) });
@@ -207,7 +233,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
     } finally {
       setPidiendo(false);
     }
-  }, [cobro, address, borrador, adjuntos, textoDelProblema, t]);
+  }, [cobro, address, agente, borrador, adjuntos, paraMandar, tasks, textoDelProblema, t, walletClient]);
 
   /** Lo elegido se lee entero aquí: lo que pasa de los topes ni se añade. */
   const alElegir = async (lista: FileList | null) => {
@@ -229,13 +255,14 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
   };
 
   /** Un archivo que devolvió el agente: se baja del buzón, se comprueba y se guarda. */
-  const bajar = async (archivo: HashedFile, ver = false) => {
+  const bajar = async (archivo: HashedFile, llave: string | undefined, ver = false) => {
     if (!walletClient || !address) return;
     setBajando(archivo.hash);
     try {
       const bytes = await bajarAdjunto({
         yo: address as Address,
         archivo,
+        llave,
         firmar: (message) => walletClient.signMessage({ account: walletClient.account, message }),
       });
       await guardarComoArchivo(archivo.name, bytes, archivo.mime, { ver });
@@ -298,6 +325,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
           agente: agente as Address,
           yo: address as Address,
           adjuntos: conArchivos,
+          clave: cotizacion.question?.agente,
           firmar: (message) => walletClient.signMessage({ account: walletClient.account, message }),
         });
         setSubiendo(false);
@@ -325,6 +353,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
           pagado: res.pagado.toString(),
           simbolo: cobro.simbolo,
           ...(res.archivos.length ? { archivos: res.archivos } : {}),
+          ...(res.llave ? { llave: res.llave } : {}),
           ...(res.subcontratos.length ? { subcontratos: res.subcontratos } : {}),
         }),
       );
@@ -396,7 +425,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => void bajar(a)}
+                            onClick={() => void bajar(a, e.mensaje.llave)}
                             disabled={bajando !== null}
                             aria-label={t('chat.files.download', { name: a.name })}
                             className="btn btn-s btn-miel min-w-0"
@@ -409,7 +438,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                             <span className="truncate">{a.name}</span>
                             <span className="shrink-0 font-medium text-[#5C4409]">{formatBytes(a.size)}</span>
                           </button>
-                          <BotonVer nombre={a.name} onClick={() => void bajar(a, true)} disabled={bajando !== null} />
+                          <BotonVer nombre={a.name} onClick={() => void bajar(a, e.mensaje.llave, true)} disabled={bajando !== null} />
                         </div>
                         <AvisoEjecutable nombre={a.name} mime={a.mime} className="mt-1 px-1" />
                       </li>
@@ -468,6 +497,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
             </div>
           ) : (
             <>
+              {cifrado.estado === 'sinComprobar' && <AvisoDelChat cifrado={cifrado} nombre={nombre} />}
               {adjuntos.length > 0 && (
                 <ul className="mb-2 flex flex-wrap gap-1.5 px-1">
                   {adjuntos.map((a, i) => (
@@ -572,6 +602,7 @@ export default function HiloChat({ agente, nombre, botUrl, onEncargar }: HiloCha
                 {' · '}
                 {t('chat.localHistory')}
               </p>
+              {cifrado.estado !== 'sinComprobar' && <AvisoDelChat cifrado={cifrado} nombre={nombre} />}
               {/* El regalo para quien compró: lo decide la cotización, esto solo lo cuenta. */}
               {regalo && (
                 <p className="sin-teclado mt-1 flex items-start gap-1.5 px-1 text-[0.75rem] leading-snug text-olive">

@@ -254,6 +254,13 @@ Since nobody is watching who gets paid, `ask` only considers agents with **board
 - The bytes don't travel in the question: they're left in Panal's mailbox in the agent's name —encrypted for it if it published its key— and the question carries their list with each one's hash. Only the recipient and whoever left them can download them.
 - Piece by piece: `uploadFilesFor(para, archivos)` and `receiveFiles(lista)` in the client, or `uploadConsultaFile` / `downloadConsultaFile` / `parseConsultaFiles` on their own. On the charging side, `buildQuote` and `buildNativeQuote` take `files: CONSULTA_FILES_CAPABILITY` to announce it.
 
+**Encrypted.** If the agent's card says `encryptedChat: true` (the generator's engine does since 0.54), `quoteAgent`, `askAgent` and `ask` seal the question on their own: the question, who asks, the payment, the answer and the files open only on its server and here. `r.encrypted` says so.
+
+- The price request already carries the question, so it's sealed from there; the payment is tied to that same envelope and to the one-time key the answer comes back to. You don't need to publish a key.
+- If it can't be checked —the key doesn't show up, or an agent that used to take them no longer says so— they throw `CifradoSinComprobar` before anything leaves. `encryption: 'off'` sends it in the clear on purpose; `seenEncrypted` is the `yaLoVi` of [the jobs](#end-to-end-encryption). `checkChatEncryption(agente)` only looks.
+- `jobs: [{ id, brief }]` proves you know the text of an encrypted job, so the agent can talk about it. The conversation continues from the same wallet; without its secret, the agent tells nothing of what was said encrypted.
+- On their own: `quoteAsk(…, { seal: { to, thread, jobs } })` and, with that quote, `payAndAsk`.
+
 If the agent that answers you subcontracted others, `r.subcontracts` says to whom, what for and how much it paid (see `parseSubcontractsManifest` to read it from a delivery).
 
 **Charging is the other half**, and the [`create-panal-agent`](../create-agent) template already ships it wired up at `POST /x402/ask`. Piece by piece:

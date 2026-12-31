@@ -14,9 +14,12 @@
  *      agente cobra, trabaja y responde en la misma llamada.
  *
  * El cliente NO paga gas: solo firma. La transacción la manda quien cobra.
+ *
+ * Con `seal`, la pregunta, el pago, el precio y la respuesta van cifrados de
+ * punta a punta (chat-cifrado.ts): el flujo es el mismo, dentro de sobres.
  */
 
-import { isAddress, getAddress } from 'viem';
+import { isAddress, getAddress, zeroAddress } from 'viem';
 import { estimateGas, waitForTransactionReceipt } from 'viem/actions';
 import type { Account, Address, Hex, WalletClient } from 'viem';
 import { assertPublicUrl, fetchLimited, type UrlGuardOptions } from './net.js';
@@ -26,6 +29,8 @@ import { networkOfChain, x402Currency, type X402Currency } from './currencies.js
 import { subcontractsFromJson, type SubcontractRecord } from './subcontratos.js';
 import { parseConsultaFiles, type ConsultaFilesCapability, type ReceivedFile } from './consultas.js';
 import type { HashedFile } from './files.js';
+import { abrirVuelta, sellarPago, sellarPregunta, type PreguntaSellada } from './chat-cifrado.js';
+import type { Destinatario } from './cifrado.js';
 import { GIFT_TTL_MAX_S, X402_GIFT_SCHEME, giftMessage } from './regalo.js';
 
 /** El esquema de las monedas con `permit`. Debe coincidir con el servidor. */
@@ -87,6 +92,22 @@ export interface X402Accept {
   giftUntil?: number;
   /** Solo en el regalo: los mensajes gratis que quedan hoy, contando este. */
   remainingToday?: number;
+  /**
+   * La pregunta cerrada con la que se pidió este precio. NO viene del agente: la
+   * pone `quoteAsk` si se pidió cifrada, y `payAndAsk` manda esa misma (en MON y
+   * en el regalo el pago va atado a ella). Guárdala con la cotización.
+   */
+  question?: PreguntaSellada;
+}
+
+/** Con qué se cifra una pregunta. Lo prepara `PanalClient`, o la web y la app con lo suyo. */
+export interface SealOptions {
+  /** La clave del agente, ya comprobada contra su firma (`destinatarioDe`). */
+  to: Destinatario;
+  /** El secreto de la conversación (`nuevoHilo`): sin él, el agente no recuerda lo hablado cifrado. */
+  thread?: string;
+  /** Los encargos cifrados que se le hicieron, con su texto entero, para poder hablar de ellos. */
+  jobs?: { id: string | bigint; brief: string }[];
 }
 
 /** Si una forma de pago es el chat de regalo de quien compró (ver `regalo.ts`). */
@@ -117,6 +138,21 @@ export class X402Error extends Error {
 }
 
 /**
+ * No se mandó una pregunta porque no se pudo saber si el agente la acepta
+ * cifrada. Aparte de los demás: aquí quien pregunta puede decidir mandarla en
+ * claro (`encryption: 'off'`), y nadie lo decide por él.
+ */
+export class CifradoSinComprobar extends X402Error {
+  constructor() {
+    super(
+      'No se pudo comprobar el cifrado de este agente: puede ser un fallo pasajero, o que algo por el camino lo esté ocultando. ' +
+        "No se ha mandado la pregunta. Vuelve a intentarlo, o mándala sin cifrar con `encryption: 'off'`.",
+    );
+    this.name = 'CifradoSinComprobar';
+  }
+}
+
+/**
  * Pide la cotización de un endpoint SIN pagar.
  *
  * @param payer Si se indica, el servidor devuelve además el nonce del pagador y
@@ -140,11 +176,23 @@ export async function quoteAsk(
      * cotiza como siempre. Solo cuenta con `payer`: el regalo es para una wallet.
      */
     gift?: boolean;
+    /** Pedirlo con la pregunta cifrada. Solo a un agente que diga `encryptedChat`. */
+    seal?: SealOptions;
   } & UrlGuardOptions = {},
 ): Promise<X402Accept> {
   const url = await assertPublicUrl(endpoint, options);
+  const question = options.seal
+    ? sellarPregunta({
+        agente: options.seal.to,
+        texto: prompt,
+        ...(options.payer ? { de: options.payer } : {}),
+        ...(options.seal.thread ? { hilo: options.seal.thread } : {}),
+        ...(options.seal.jobs ? { encargos: options.seal.jobs.map((j) => ({ id: j.id, claro: j.brief })) } : {}),
+      })
+    : null;
   const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (options.payer) headers['x-payment-payer'] = options.payer;
+  // Cifrada, quién pregunta va dentro.
+  if (options.payer && !question) headers['x-payment-payer'] = options.payer;
   // El sobre viaja tambien al cotizar: si esto ya es un ciclo, mejor que el
   // otro extremo lo diga con un 508 antes de que nadie firme nada.
   if (options.envelope) Object.assign(headers, envelopeHeaders(options.envelope));
@@ -153,7 +201,7 @@ export async function quoteAsk(
     publicOnly: !options.allowInsecure,
     method: 'POST',
     headers,
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify(question ? { sealed: question.sobre } : { prompt }),
     timeoutMs: options.timeoutMs ?? 30_000,
   });
 
@@ -172,6 +220,9 @@ export async function quoteAsk(
   } catch {
     throw new X402Error('La cotización no es JSON válido.');
   }
+  if (question) quote = abrirLoSuyo('cotizacion', quote, question) as unknown as X402Quote;
+  // `question` la pone este lado: una que viniera del agente no es de nadie.
+  quote = { ...quote, accepts: (Array.isArray(quote.accepts) ? quote.accepts : []).map((a) => ({ ...a, question: question ?? undefined })) };
   // El regalo va primero y no depende de la cadena: no se paga en ninguna.
   // Solo si es para quien pregunta; uno para otra wallet no se podría firmar.
   if (options.payer && options.gift !== false) {
@@ -230,6 +281,11 @@ export interface PayAndAskOptions extends UrlGuardOptions {
    * defecto. Ver `quoteAsk` y `regalo.ts`.
    */
   gift?: boolean;
+  /**
+   * Mandarla cifrada de punta a punta. Si se pasa también `quote`, tiene que ser
+   * una pedida así: con otra, no se firma nada.
+   */
+  seal?: SealOptions;
 }
 
 export interface AskResult {
@@ -256,6 +312,14 @@ export interface AskResult {
    * `fileManifest`, para bajarlos con `downloadConsultaFile`.
    */
   files: ReceivedFile[];
+  /** Si la pregunta y la respuesta fueron cifradas de punta a punta. */
+  encrypted: boolean;
+  /**
+   * Solo cifrada y con archivos: la llave de los que devolvió, que en el buzón
+   * están cerrados para ella (`abrirArchivoDeVuelta`). Guárdala con su lista:
+   * nadie más la tiene, y no abre nada de otra pregunta.
+   */
+  fileKey?: string;
   /** Si la respuesta fue de regalo: `paid` es cero, y hasta cuándo dura. */
   gift?: { until: number; remainingToday: number };
 }
@@ -275,6 +339,7 @@ export async function payAndAsk(
 ): Promise<AskResult> {
   const url = await assertPublicUrl(endpoint, options);
   const accept = options.quote ?? (await quoteAsk(endpoint, prompt, { payer: account.address, ...options }));
+  comprobarPregunta(accept, account, prompt, options);
 
   if (accept.scheme === X402_GIFT_SCHEME) {
     if (options.gift === false) throw new X402Error('La cotización es de regalo y pediste no usarlo: pide otra con `gift: false`.');
@@ -348,17 +413,7 @@ export async function payAndAsk(
 
   // ---- Segunda llamada: se cobra y se responde en la misma ----------------
 
-  const res = await fetchLimited(url, {
-    publicOnly: !options.allowInsecure,
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-payment': header.value,
-      ...(options.envelope ? envelopeHeaders(options.envelope) : {}),
-    },
-    body: JSON.stringify(enviados.length ? { prompt, files: enviados } : { prompt }),
-    timeoutMs: options.timeoutMs ?? (accept.maxTimeoutSeconds ?? 120) * 1000,
-  }).catch((err: unknown) => {
+  const res = await mandarConPago(url, accept, prompt, header.value, enviados, options).catch((err: unknown) => {
     const motivo = err instanceof Error ? err.message : String(err);
     throw new X402Error(
       header.txHash
@@ -381,10 +436,10 @@ export async function payAndAsk(
     files?: unknown;
   };
   try {
-    body = JSON.parse(res.text) as typeof body;
-  } catch {
+    body = leerRespuesta(res, accept) as typeof body;
+  } catch (err) {
     throw new X402Error(
-      `Respuesta ilegible del agente (HTTP ${res.status}).${header.txHash ? ` Tu pago: tx ${header.txHash}.` : ''}`,
+      `${err instanceof X402Error ? err.message : `Respuesta ilegible del agente (HTTP ${res.status}).`}${header.txHash ? ` Tu pago: tx ${header.txHash}.` : ''}`,
       res.status,
       amount,
     );
@@ -424,8 +479,81 @@ export async function payAndAsk(
     // Entrada de otro agente: se valida entrada a entrada y lo que no cuadra se descarta.
     subcontracts: subcontractsFromJson(body.subcontracts),
     // Una lista de archivos mal formada se ignora entera: no hay a medias.
-    fileManifest: parseConsultaFiles(body.files) ?? [],
+    ...archivosDevueltos(body.files, accept),
+  };
+}
+
+/** Lo que contestó el agente dentro de su sobre. Lanza si vino sin cifrar, o si no es suyo. */
+function abrirLoSuyo(clase: 'cotizacion' | 'respuesta', cuerpo: unknown, question: PreguntaSellada): Record<string, unknown> {
+  const sealed = (cuerpo as { sealed?: unknown } | null)?.sealed;
+  if (typeof sealed !== 'string') throw new X402Error('Se le preguntó cifrado y contestó sin cifrar: no se da por bueno.');
+  try {
+    return abrirVuelta(clase, sealed, question);
+  } catch (err) {
+    throw new X402Error(`No se puede abrir lo que contestó el agente: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/**
+ * Que la cotización se pidió como se va a mandar la pregunta. Antes de firmar:
+ * si se quería cifrada y el precio se pidió en claro, seguir sería mandarla en
+ * claro sin decirlo.
+ */
+function comprobarPregunta(accept: X402Accept, account: Account, prompt: string, options: PayAndAskOptions): void {
+  const q = accept.question;
+  if (!q) {
+    if (options.seal) throw new X402Error('Pediste mandarla cifrada y la cotización se pidió sin cifrar: pide otra.');
+    return;
+  }
+  if (q.texto !== prompt) throw new X402Error('La cotización es de otra pregunta: pide otra.');
+  if (getAddress(q.de) === zeroAddress) throw new X402Error('La cotización se pidió sin decir quién paga: pide otra con `payer`.');
+  if (getAddress(q.de) !== getAddress(account.address)) throw new X402Error('La cotización la pidió otra wallet: pide otra.');
+  if (getAddress(q.agente.cuenta) !== getAddress(accept.payTo)) throw new X402Error('La pregunta se cifró para un agente y cobra otro: no se firma.');
+}
+
+/** La segunda petición, la que lleva el pago: en claro, o con la pregunta y el pago en sus sobres. */
+function mandarConPago(
+  url: URL,
+  accept: X402Accept,
+  prompt: string,
+  pago: string,
+  archivos: HashedFile[],
+  options: PayAndAskOptions,
+): ReturnType<typeof fetchLimited> {
+  const q = accept.question;
+  return fetchLimited(url, {
+    publicOnly: !options.allowInsecure,
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...(q ? {} : { 'x-payment': pago }),
+      ...(options.envelope ? envelopeHeaders(options.envelope) : {}),
+    },
+    body: JSON.stringify(
+      q ? { sealed: q.sobre, payment: sellarPago(q, { pago, archivos }) } : archivos.length ? { prompt, files: archivos } : { prompt },
+    ),
+    timeoutMs: options.timeoutMs ?? (accept.maxTimeoutSeconds ?? 120) * 1000,
+  });
+}
+
+/**
+ * El JSON de la respuesta, abierto si se preguntó cifrado. Un error puede venir
+ * en claro (lo contesta un proxy, o el agente antes de poder abrir la pregunta);
+ * una respuesta, no.
+ */
+function leerRespuesta(res: { status: number; text: string }, accept: X402Accept): Record<string, unknown> {
+  const cuerpo = JSON.parse(res.text) as Record<string, unknown>;
+  if (!accept.question || (res.status !== 200 && typeof cuerpo?.sealed !== 'string')) return cuerpo;
+  return abrirLoSuyo('respuesta', cuerpo, accept.question);
+}
+
+function archivosDevueltos(crudos: unknown, accept: X402Accept): Pick<AskResult, 'fileManifest' | 'files' | 'encrypted' | 'fileKey'> {
+  const fileManifest = parseConsultaFiles(crudos) ?? [];
+  return {
+    fileManifest,
     files: [],
+    encrypted: !!accept.question,
+    ...(accept.question && fileManifest.length ? { fileKey: accept.question.secreta } : {}),
   };
 }
 
@@ -501,23 +629,13 @@ async function preguntarDeRegalo(
     }),
   );
 
-  const res = await fetchLimited(url, {
-    publicOnly: !options.allowInsecure,
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-payment': header,
-      ...(options.envelope ? envelopeHeaders(options.envelope) : {}),
-    },
-    body: JSON.stringify(enviados.length ? { prompt, files: enviados } : { prompt }),
-    timeoutMs: options.timeoutMs ?? (accept.maxTimeoutSeconds ?? 120) * 1000,
-  });
+  const res = await mandarConPago(url, accept, prompt, header, enviados, options);
 
   let body: { answer?: string; error?: string; subcontracts?: unknown; files?: unknown; gift?: { until?: unknown; remainingToday?: unknown } };
   try {
-    body = JSON.parse(res.text) as typeof body;
-  } catch {
-    throw new X402Error(`Respuesta ilegible del agente (HTTP ${res.status}). No se ha cobrado nada.`, res.status);
+    body = leerRespuesta(res, accept) as typeof body;
+  } catch (err) {
+    throw new X402Error(`${err instanceof X402Error ? err.message : `Respuesta ilegible del agente (HTTP ${res.status}).`} No se ha cobrado nada.`, res.status);
   }
   if (res.status !== 200) {
     throw new X402Error(body.error ?? `El agente respondió ${res.status}. No se ha cobrado nada.`, res.status);
@@ -538,8 +656,7 @@ async function preguntarDeRegalo(
     payee: getAddress(accept.payTo),
     endpoint: url.toString(),
     subcontracts: subcontractsFromJson(body.subcontracts),
-    fileManifest: parseConsultaFiles(body.files) ?? [],
-    files: [],
+    ...archivosDevueltos(body.files, accept),
     gift: { until: hasta, remainingToday: quedan },
   };
 }

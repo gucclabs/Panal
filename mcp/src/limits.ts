@@ -73,6 +73,8 @@ export interface Quote {
    * quién podrá leerlo.
    */
   cifrado: boolean;
+  /** En una pregunta: la persona decidió mandarla sin cifrar. */
+  enClaro?: boolean;
   /** El encargo como lo escribió quien contrata, sin el manifiesto: lo que se cifra. */
   briefPedido: string;
   expiresAt: number;

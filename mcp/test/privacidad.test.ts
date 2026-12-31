@@ -4,8 +4,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { lineaDePrivacidad } from '../src/privacidad.js';
-import { QuienCifra } from '../src/sellados.js';
+import { lineaDelChat, lineaDePrivacidad } from '../src/privacidad.js';
+import { QuienCifra, Sellados } from '../src/sellados.js';
 
 const base = { nombre: 'Alerto', cifrado: true, enBuzon: false, poscuantica: true, conSemilla: true };
 
@@ -40,5 +40,33 @@ test('a quién se vio aceptar cifrados: se recuerda en disco, y un archivo roto 
     assert.equal(new QuienCifra(junto).yaLoVi(A), false);
   } finally {
     rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test('una pregunta del chat: cifrada, en claro porque no sabe, o en claro a posta', () => {
+  const chat = { nombre: 'Lint', cifrada: true, poscuantica: true };
+  assert.match(lineaDelChat(chat), /end-to-end encrypted.*only on Lint's server and here.*AI it uses.*Post-quantum on both sides/);
+  assert.doesNotMatch(lineaDelChat({ ...chat, poscuantica: false }), /ost-quantum/);
+  assert.match(lineaDelChat({ ...chat, cifrada: false }), /NOT encrypted — Lint does not take encrypted questions yet/);
+  assert.match(lineaDelChat({ ...chat, cifrada: false, aPosta: true }), /NOT encrypted, because allow_unencrypted/);
+});
+
+test('los encargos cifrados de cada agente, para poder hablar de ellos: por agente, sin repetir y con tope', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'panal-mcp-chat-'));
+  try {
+    const s = new Sellados(join(dir, 'gasto.json'));
+    const [A, B] = ['0xAAaa000000000000000000000000000000000001', '0xbbbb000000000000000000000000000000000002'];
+    assert.deepEqual(s.encargosDe(A), []);
+    for (let i = 1; i <= 25; i++) s.apuntarParaElChat(A, BigInt(i), `sobre ${i}`);
+    s.apuntarParaElChat(A, 25n, 'otra vez');
+    s.apuntarParaElChat(B, 7n, 'de B');
+    const suyos = s.encargosDe(A.toLowerCase());
+    assert.equal(suyos.length, 20);
+    assert.deepEqual([suyos[0]!.id, suyos.at(-1)], ['6', { id: '25', brief: 'otra vez' }]);
+    assert.deepEqual(s.encargosDe(B), [{ id: '7', brief: 'de B' }]);
+    writeFileSync(join(dir, 'sellados', `chat-${A.toLowerCase()}.json`), '{roto');
+    assert.deepEqual(s.encargosDe(A), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

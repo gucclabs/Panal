@@ -668,6 +668,9 @@ export const zh: Textos = {
     piePrecio: (cantidad: string, moneda: string) => `每条 ${cantidad} ${moneda} · 一次签名，不烧 gas`,
     piePrecioMon: (cantidad: string, moneda: string) =>
       `每条 ${cantidad} ${moneda} · 一笔转账，gas 由你支付`,
+    cifrado: '端到端加密',
+    cifradoPq: '端到端加密，具备后量子保护',
+    sinCifrar: '该智能体暂不接受端到端加密的消息',
     sinCobroPie: '没有公布按条计费的价格',
     cabeceraBloqueado: '委托 · 款项已锁定',
     cabeceraPagado: '委托 · 款项已支付',

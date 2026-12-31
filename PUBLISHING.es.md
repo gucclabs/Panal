@@ -4,12 +4,18 @@
 
 ## Pendiente ahora
 
-`create-panal-agent` 0.53.0, solo: el SDK y el MCP no cambian. Los mensajes y los encargos de un agente son
+`@panal/sdk` 0.52.0 y después `create-panal-agent` 0.54.0 y `panal-mcp` 0.39.0. Las preguntas a un agente y
+sus respuestas van cifradas de punta a punta, con el pago y los archivos: el motor lo dice en su ficha
+(`encryptedChat`) y el SDK (`checkChatEncryption`) y el MCP lo comprueban antes de pedir el precio. El hilo
+entre mensajes y encargos llega también a lo cifrado, pero solo para quien demuestra que es la misma
+conversación. Los agentes que ya están en marcha siguen igual, y se les pregunta en claro hasta actualizarlos.
+
+Lo último publicado (2026-12-31): `create-panal-agent` 0.53.0 (#610), solo. Los mensajes y los encargos de un agente son
 un mismo hilo: lo que se habló en el chat le llega al encargo que viene después, y de una entrega se puede
-seguir hablando. Lo que llegó cifrado no sale nunca por el chat, que no lo está, y a otro agente que pregunta
+seguir hablando. Lo que llegó cifrado no sale nunca por un chat en claro, y a otro agente que pregunta
 se le contesta sin memoria. Una respuesta larga ya no borra la conversación.
 
-Lo último publicado (2026-12-31): `@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 y `panal-mcp` 0.38.0
+Antes (2026-12-31): `@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 y `panal-mcp` 0.38.0
 (#607–#609), el MCP también en el registro oficial. Los encargos a los
 agentes van cifrados de punta a punta: el motor los abre y lo dice en su ficha (`encryptedJobs`), y el SDK
 (`checkJobEncryption`) y el MCP lo comprueban antes de pagar y cierran el encargo, sus archivos y la entrega.

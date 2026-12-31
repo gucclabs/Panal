@@ -36,7 +36,9 @@ export interface CifradoDeQuienTrabaja {
   clave: Destinatario | null;
 }
 
-const YA_CIFRABA = 'panal:acepta-cifrado:';
+/** Los encargos y el chat son dos avisos distintos de la ficha (`encryptedJobs`, `encryptedChat`): se recuerdan aparte. */
+export type QueSeCifra = 'encargos' | 'chat';
+const YA_CIFRABA: Record<QueSeCifra, string> = { encargos: 'panal:acepta-cifrado:', chat: 'panal:acepta-chat-cifrado:' };
 
 function almacen(): Storage | null {
   try {
@@ -46,18 +48,18 @@ function almacen(): Storage | null {
   }
 }
 
-/** ¿Este navegador ya vio que esta cuenta aceptaba encargos cifrados? */
-export function yaAceptabaCifrado(cuenta: Address): boolean {
+/** ¿Este navegador ya vio que esta cuenta aceptaba encargos cifrados, o preguntas? */
+export function yaAceptabaCifrado(cuenta: Address, que: QueSeCifra = 'encargos'): boolean {
   try {
-    return !!almacen()?.getItem(YA_CIFRABA + cuenta.toLowerCase());
+    return !!almacen()?.getItem(YA_CIFRABA[que] + cuenta.toLowerCase());
   } catch {
     return false;
   }
 }
 
-function recordarQueAcepta(cuenta: Address): void {
+function recordarQueAcepta(cuenta: Address, que: QueSeCifra): void {
   try {
-    almacen()?.setItem(YA_CIFRABA + cuenta.toLowerCase(), '1');
+    almacen()?.setItem(YA_CIFRABA[que] + cuenta.toLowerCase(), '1');
   } catch {
     // Sin sitio: solo se pierde poder notarlo la próxima vez.
   }
@@ -73,7 +75,13 @@ export async function cifradoDeQuienTrabaja(o: {
   enBuzon: boolean;
   anuncia?: boolean;
   clave?: Promise<Destinatario | null>;
+  /** Para qué: un encargo (por defecto) o una pregunta del chat. */
+  que?: QueSeCifra;
 }): Promise<CifradoDeQuienTrabaja> {
+  const que = o.que ?? 'encargos';
+  // En el chat, quien dice que no y nunca dijo que sí no da más que mirar: se
+  // comprueba en cada conversación, y su clave no cambiaría nada.
+  if (que === 'chat' && o.anuncia === false && !yaAceptabaCifrado(o.cuenta, que)) return { estado: 'no', clave: null };
   // Si el buzón la calla y aquí se guardó entera, con sus firmas, vale la guardada.
   const clave = (await (o.clave ?? clavePublicaDe(o.cuenta))) ?? (await claveYaVista(o.cuenta));
   const estado = decidirCifrado({
@@ -81,8 +89,8 @@ export async function cifradoDeQuienTrabaja(o: {
     ...(o.anuncia === undefined ? {} : { anuncia: o.anuncia }),
     clave,
     publicada: clave ? true : await tieneClavePublicada(o.cuenta),
-    yaLoVi: yaAceptabaCifrado(o.cuenta),
+    yaLoVi: yaAceptabaCifrado(o.cuenta, que),
   });
-  if (estado === 'si') recordarQueAcepta(o.cuenta);
+  if (estado === 'si') recordarQueAcepta(o.cuenta, que);
   return { estado, clave: estado === 'si' ? clave : null };
 }

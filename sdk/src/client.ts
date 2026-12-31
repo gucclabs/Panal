@@ -21,7 +21,8 @@ import { EL_PERMISO, conEnvioSeguro, esperarRecibo } from './enviar.js';
 import { leerFirmantes } from './firmantes.js';
 import type { Abi, Account, Address, Hex, PublicClient, TransactionReceipt, WalletClient } from 'viem';
 import { erc20Abi, escrowAbi, namesAbi, registryAbi } from './abis.js';
-import { aceptaCifrado, leerX402 } from './agent-card.js';
+import { aceptaChatCifrado, aceptaCifrado, leerX402 } from './agent-card.js';
+import { abrirArchivoDeVuelta, hiloDeClave } from './chat-cifrado.js';
 import { assertPublicUrl, fetchBytesLimited, fetchLimited, fetchQueEsperaAlRpc, rutaDeAgente, sinBarraFinal } from './net.js';
 import {
   MAX_FILE_BYTES,
@@ -55,7 +56,7 @@ import {
   type ClavePublicada,
   type Destinatario,
 } from './cifrado.js';
-import { X402Error, payAndAsk, quoteAsk, type AskResult, type X402Accept } from './x402.js';
+import { CifradoSinComprobar, X402Error, payAndAsk, quoteAsk, type AskResult, type SealOptions, type X402Accept } from './x402.js';
 import {
   MAX_CONSULTA_FILES,
   downloadConsultaFile,
@@ -391,6 +392,26 @@ function comprobarReparto(workerShareBps: number): void {
   if (!Number.isInteger(workerShareBps) || workerShareBps < 0 || workerShareBps > 10_000) {
     throw new Error('El reparto es un entero de 0 a 10.000 (la parte de quien trabaja, en puntos básicos).');
   }
+}
+
+/** Cómo se manda una pregunta del chat (x402). */
+export interface OpcionesDeChat {
+  /**
+   * `auto` (por defecto): cifrada de punta a punta si el agente dice que lo
+   * acepta (`encryptedChat`); en claro si dice que no; y si no se pudo comprobar,
+   * no se manda. `off`: en claro, porque lo has decidido tú.
+   */
+  encryption?: 'auto' | 'off';
+  /**
+   * Que ya se le vio aceptar preguntas cifradas. Guárdalo tú cuando
+   * `checkChatEncryption` dé `si`: es con lo que se nota que le quitaron el aviso.
+   */
+  seenEncrypted?: boolean;
+  /**
+   * Los encargos cifrados que le hiciste, con su texto entero (el de dentro del
+   * sobre): sin demostrar que lo conoces, el agente no habla de lo que decían.
+   */
+  jobs?: { id: string | bigint; brief: string }[];
 }
 
 export class PanalClient {
@@ -2381,10 +2402,67 @@ export class PanalClient {
    * Pregunta el precio de un agente sin pagar nada.
    *
    * Es gratis y no compromete: puedes cotizar a varios candidatos y decidir.
+   * La pregunta ya va cifrada si el agente lo acepta (ver `OpcionesDeChat`): lo
+   * dice `question` en lo que devuelve. Pásale ese mismo objeto a `askAgent`.
    */
-  async quoteAgent(agent: Address, prompt: string, options: { allowInsecure?: boolean } = {}): Promise<X402Accept> {
-    const endpoint = await this.x402Endpoint(agent, options);
-    return quoteAsk(endpoint, prompt, { payer: this.account?.address, chainId: this.publicClient.chain!.id, ...options });
+  async quoteAgent(agent: Address, prompt: string, options: { allowInsecure?: boolean } & OpcionesDeChat = {}): Promise<X402Accept> {
+    const { endpoint, seal } = await this.puertaDelChat(agent, options);
+    return quoteAsk(endpoint, prompt, {
+      payer: this.account?.address,
+      chainId: this.publicClient.chain!.id,
+      ...(options.allowInsecure ? { allowInsecure: true } : {}),
+      ...(seal ? { seal } : {}),
+    });
+  }
+
+  /**
+   * ¿Se le puede preguntar cifrado a este agente? Mira su ficha (`encryptedChat`)
+   * y su clave, comprobada contra su firma. Como `checkJobEncryption`, y con las
+   * mismas tres respuestas: `sinComprobar` no es un «no».
+   */
+  async checkChatEncryption(
+    agente: Address,
+    opciones: { yaLoVi?: boolean; allowInsecure?: boolean } = {},
+  ): Promise<{ estado: EstadoDelCifrado; destinatario: Destinatario | null }> {
+    const { anuncia } = await this.fichaDelChat(agente, opciones);
+    return this.decidirChat(agente, anuncia, opciones.yaLoVi === true);
+  }
+
+  private async decidirChat(
+    agente: Address,
+    anuncia: boolean | undefined,
+    yaLoVi: boolean,
+  ): Promise<{ estado: EstadoDelCifrado; destinatario: Destinatario | null }> {
+    // Si dice que no y nunca se le vio decir que sí, su clave da igual: no se pregunta.
+    if (anuncia === false && !yaLoVi) return { estado: 'no', destinatario: null };
+    const { servida, publicada } = await this.preguntarClaves(agente);
+    const clave = servida ? await destinatarioDe(servida, this.publicClient) : null;
+    const estado = decidirCifrado({ enBuzon: false, ...(anuncia === undefined ? {} : { anuncia }), clave, publicada, yaLoVi });
+    return { estado, destinatario: estado === 'si' ? clave : null };
+  }
+
+  /** A dónde se le pregunta y con qué se cifra. Lanza si no se pudo comprobar: no se manda en claro sin decirlo. */
+  private async puertaDelChat(
+    agent: Address,
+    options: { allowInsecure?: boolean } & OpcionesDeChat,
+    known?: Agent,
+  ): Promise<{ endpoint: string; seal: SealOptions | null }> {
+    const { endpoint, anuncia } = await this.fichaDelChat(agent, options, known);
+    if (options.encryption === 'off') return { endpoint, seal: null };
+    const { estado, destinatario } = await this.decidirChat(agent, anuncia, options.seenEncrypted === true);
+    if (estado === 'no' || !destinatario) {
+      if (estado === 'no') return { endpoint, seal: null };
+      throw new CifradoSinComprobar();
+    }
+    return {
+      endpoint,
+      seal: {
+        to: destinatario,
+        // Sin cuenta solo se pide precio: no hay conversación que recordar.
+        ...(this.account && this.walletClient ? { thread: hiloDeClave(await this.encryptionKey(), agent) } : {}),
+        ...(options.jobs ? { jobs: options.jobs } : {}),
+      },
+    };
   }
 
   /**
@@ -2415,29 +2493,37 @@ export class PanalClient {
        * en la pregunta solo va su lista. Solo si su cotización dice que los acepta.
        */
       files?: OutgoingFile[];
-    },
+    } & OpcionesDeChat,
   ): Promise<AskResult> {
     const wallet = this.wallet();
-    const endpoint = await this.x402Endpoint(agent, options);
+    // Con una cotización hecha, se manda como se pidió: cifrada o no.
+    const { endpoint, seal } = options.quote
+      ? { endpoint: (await this.fichaDelChat(agent, options)).endpoint, seal: null }
+      : await this.puertaDelChat(agent, options);
     const archivos = options.files ?? [];
     let quote = options.quote;
     let manifiesto: HashedFile[] = [];
     if (archivos.length) {
       // Se cotiza ANTES de subir nada: si no acepta archivos, no se deja ni uno.
-      quote ??= await quoteAsk(endpoint, prompt, { payer: this.account!.address, chainId: this.publicClient.chain!.id, ...options });
+      quote ??= await quoteAsk(endpoint, prompt, {
+        payer: this.account!.address,
+        chainId: this.publicClient.chain!.id,
+        ...options,
+        ...(seal ? { seal } : {}),
+      });
       this.comprobarQueAceptaArchivos(quote, archivos);
-      manifiesto = await this.uploadFilesFor(agent, archivos);
+      manifiesto = await this.uploadFilesFor(agent, archivos, quote.question?.agente);
     }
     const result = await payAndAsk(wallet, this.account!, endpoint, prompt, {
       ...options,
-      ...(quote ? { quote } : {}),
+      ...(quote ? { quote } : seal ? { seal } : {}),
       files: manifiesto,
       chainId: chainFor(this.network).id,
       // Se ata a quién esperamos pagar: si el endpoint estuviera secuestrado y
       // cotizara a nombre de otro, la firma no llega a producirse.
       expectedPayee: agent,
     });
-    return { ...result, files: await this.receiveFiles(result.fileManifest) };
+    return { ...result, files: await this.receiveFiles(result.fileManifest, result.fileKey) };
   }
 
   /** Lanza si la cotización no admite estos archivos: sin firmar ni subir nada. */
@@ -2457,11 +2543,14 @@ export class PanalClient {
    * Deja archivos en el buzón para `para`. Si publicó clave, cifrados para él
    * y con un nombre opaco: el buzón no ve ni el contenido ni cómo se llaman, y
    * el nombre real viaja solo en la lista que recibe el agente.
+   *
+   * `clave`: cifrarlos para esa y no para la publicada. Es la de un solo uso con
+   * la que se contesta un chat cifrado (`destinatarioDeVuelta`).
    */
-  async uploadFilesFor(para: Address, archivos: OutgoingFile[]): Promise<HashedFile[]> {
+  async uploadFilesFor(para: Address, archivos: OutgoingFile[], clave?: Destinatario): Promise<HashedFile[]> {
     const wallet = this.wallet();
     const yo = this.account!.address;
-    const suya = await this.getRecipient(para);
+    const suya = clave ?? (await this.getRecipient(para));
     const sign = (message: string) => wallet.signMessage({ account: this.account!, message });
     const out: HashedFile[] = [];
     for (const f of archivos) {
@@ -2481,9 +2570,10 @@ export class PanalClient {
   /**
    * Los archivos que alguien dejó en el buzón para esta cuenta (la respuesta
    * de un agente, o la pregunta de otro): bajados, comprobados contra su hash
-   * y abiertos si iban cifrados.
+   * y abiertos si iban cifrados. `llave`: el `fileKey` de la respuesta, si se
+   * preguntó cifrado.
    */
-  async receiveFiles(manifest: HashedFile[]): Promise<ReceivedFile[]> {
+  async receiveFiles(manifest: HashedFile[], llave?: string): Promise<ReceivedFile[]> {
     if (!manifest.length) return [];
     const wallet = this.wallet();
     const yo = this.account!.address;
@@ -2491,7 +2581,7 @@ export class PanalClient {
     const out: ReceivedFile[] = [];
     for (const f of manifest) {
       const crudo = await downloadConsultaFile({ buzonUrl: this.buzonUrl, para: yo, lector: yo, file: f, sign });
-      const bytes = await this.decryptFile(crudo);
+      const bytes = llave && esArchivoCifrado(crudo) ? abrirArchivoDeVuelta(crudo, llave) : await this.decryptFile(crudo);
       out.push({ name: f.name, size: bytes.byteLength, bytes, ...(f.mime ? { mime: f.mime } : {}) });
     }
     return out;
@@ -2573,7 +2663,7 @@ export class PanalClient {
        * ahí lo eliges tú, sabiendo a quién.
        */
       nivelMinimo?: number;
-    },
+    } & Pick<OpcionesDeChat, 'encryption'>,
   ): Promise<AskResult & { agent: Address; skill: string; nivel: number | null }> {
     const wallet = this.wallet();
     const archivos = options.files ?? [];
@@ -2660,12 +2750,14 @@ export class PanalClient {
     const rechazos: string[] = [];
     for (const agent of candidates) {
       try {
-        const endpoint = await this.x402Endpoint(agent.address, options, agent);
+        // Con quien no se pudo comprobar el cifrado, se descarta: hay otros.
+        const { endpoint, seal } = await this.puertaDelChat(agent.address, options, agent);
         const accept = await quoteAsk(endpoint, prompt, {
           payer: this.account!.address,
           chainId: this.publicClient.chain!.id,
           ...options,
           envelope: heredado,
+          ...(seal ? { seal } : {}),
         });
         if (archivos.length) this.comprobarQueAceptaArchivos(accept, archivos);
         if (getAddress(accept.asset) !== moneda) {
@@ -2698,7 +2790,7 @@ export class PanalClient {
     const siguiente = descend(heredado, this.account!.address, BigInt(elegido.accept.amount));
 
     // Los archivos se suben SOLO para el elegido, y ya sabiendo que los acepta.
-    const manifiesto = archivos.length ? await this.uploadFilesFor(elegido.agent.address, archivos) : [];
+    const manifiesto = archivos.length ? await this.uploadFilesFor(elegido.agent.address, archivos, elegido.accept.question?.agente) : [];
     const result = await payAndAsk(wallet, this.account!, elegido.endpoint, prompt, {
       ...options,
       files: manifiesto,
@@ -2714,7 +2806,7 @@ export class PanalClient {
     // ensanchada es un cambio de comportamiento invisible.
     return {
       ...result,
-      files: await this.receiveFiles(result.fileManifest),
+      files: await this.receiveFiles(result.fileManifest, result.fileKey),
       agent: elegido.agent.address,
       skill: usada,
       // Su nivel del tablón cuando se le eligió; `null` con `nivelMinimo: 0`.
@@ -2789,15 +2881,16 @@ export class PanalClient {
    * anuncia, se prueba la ruta por convención. Así funciona con los agentes que
    * ya están desplegados sin obligarles a actualizarse.
    */
-  private async x402Endpoint(
+  private async fichaDelChat(
     agent: Address,
     options: { allowInsecure?: boolean } = {},
     known?: Agent,
-  ): Promise<string> {
+  ): Promise<{ endpoint: string; anuncia?: boolean }> {
     const info = known ?? (await this.getAgent(agent));
     const base = info.metadata.botUrl;
     if (!base) throw new X402Error(`El agente ${agent} no publica endpoint en su metadata.`);
 
+    let anuncia: boolean | undefined;
     try {
       const url = await assertPublicUrl(rutaDeAgente(base, 'agent.json'), options);
       const res = await fetchLimited(url, { timeoutMs: 10_000, publicOnly: !options.allowInsecure });
@@ -2806,14 +2899,19 @@ export class PanalClient {
         // `endpoints.x402Ask`, así que con la ficha de un agente de plantilla
         // no encontraba nada y caía a la convención: funcionaba de casualidad,
         // y solo mientras el agente escuchara justo en /x402/ask.
-        const anunciado = leerX402(JSON.parse(res.text));
-        if (anunciado?.url) return anunciado.url;
-        if (anunciado?.path) return rutaDeAgente(base, anunciado.path);
+        const card = JSON.parse(res.text) as unknown;
+        anuncia = aceptaChatCifrado(card);
+        const anunciado = leerX402(card);
+        if (anunciado?.url) return { endpoint: anunciado.url, anuncia };
+        if (anunciado?.path) return { endpoint: rutaDeAgente(base, anunciado.path), anuncia };
+      } else if (res.status === 404) {
+        // No tiene ficha: no anuncia nada.
+        anuncia = false;
       }
     } catch {
       /* sin tarjeta o ilegible: se cae a la convención */
     }
-    return rutaDeAgente(base, 'x402/ask');
+    return { endpoint: rutaDeAgente(base, 'x402/ask'), ...(anuncia === undefined ? {} : { anuncia }) };
   }
 
   /**

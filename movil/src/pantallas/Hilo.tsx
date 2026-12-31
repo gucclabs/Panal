@@ -30,6 +30,8 @@ import AvisoDeTexto from '~/componentes/AvisoDeTexto';
 import HojaPruebas from '~/componentes/HojaPruebas';
 import { getTaskBrief } from '@/lib/taskBriefs';
 import type { X402Accept } from '@panal/sdk';
+import { selloDelChat } from '@/lib/cifradoDelChat';
+import { useCifradoDelChat } from '@/hooks/useCifradoDelChat';
 import { useAgente } from '~/lib/agente';
 import { avisandoAlFirmar } from '~/lib/firma';
 import { SIN_PAGOS } from '~/lib/canal';
@@ -45,6 +47,8 @@ import { marcaDe, usePanalAgents } from '@/hooks/usePanalAgents';
 import Subcontratados from '~/componentes/Subcontratados';
 import AvisoEjecutable from '~/componentes/AvisoEjecutable';
 import BotonVer from '~/componentes/BotonVer';
+import { Boton } from '~/componentes/Hoja';
+import { Casilla } from '~/componentes/PiezasDeHoja';
 import HojaFirmar from '~/componentes/HojaFirmar';
 import HojaEncargar from '~/componentes/HojaEncargar';
 import EntregaPorRevisar from '~/componentes/EntregaPorRevisar';
@@ -124,7 +128,8 @@ export default function Hilo(): React.ReactElement {
   if (ultimoDueno !== dueno) {
     setUltimoDueno(dueno);
     setMensajes(address ? leerHilo(address, agente) : []);
-    setAdjuntos([]);
+    // Al abrir el llavero con el PIN es la misma persona: lo que eligió se queda.
+    if (ultimoDueno !== `|${agente}`) setAdjuntos([]);
   }
   const [borrador, setBorrador] = useState('');
   const [hoja, setHoja] = useState<Abierta>(null);
@@ -167,6 +172,9 @@ export default function Hilo(): React.ReactElement {
     regaloPorComprar(cobroDeLaFicha) ?? (cobroDeLaFicha?.regalo && regaloVigente(cobroDeLaFicha.regalo) ? { evento: cobroDeLaFicha.regalo } : null);
   const idioma = etiquetaIdioma();
   const cadenaDelChat = cobro?.chainId ?? activeChain.id;
+  /** Si los mensajes van cifrados de punta a punta: lo dice la ficha y se comprueba con su clave. */
+  const cifrado = useCifradoDelChat(agente, datos?.cobro?.cifra);
+  const { paraMandar } = cifrado;
   const [descargas, setDescargas] = useState<Record<string, Bajada>>({});
   const elegir = useRef<HTMLInputElement>(null);
 
@@ -214,7 +222,23 @@ export default function Hilo(): React.ReactElement {
     setError(null);
     setOcupado(true);
     try {
-      const q = await cotizar(cobro, borrador.trim(), address as `0x${string}`);
+      // Al pedir el precio ya viaja la pregunta: si no se pudo comprobar el
+      // cifrado, no sale nada hasta que se decida en el aviso de abajo.
+      const clave = await paraMandar();
+      if (clave === 'decidir') return;
+      const sello =
+        clave &&
+        (await selloDelChat({
+          cuenta: address as Address,
+          agente: agente as Address,
+          clave,
+          tareas: tasks,
+          firmar: async (message) => {
+            if (!walletClient) throw new Error('sin wallet');
+            return walletClient.signMessage({ account: walletClient.account, message });
+          },
+        }));
+      const q = await cotizar(cobro, borrador.trim(), address as `0x${string}`, sello);
       // Si no acepta estos archivos, se dice aquí: sin subir nada ni abrir la hoja.
       const problema = problemaConAdjuntos(q, adjuntos);
       if (problema) {
@@ -228,7 +252,7 @@ export default function Hilo(): React.ReactElement {
     } finally {
       setOcupado(false);
     }
-  }, [address, adjuntos, borrador, cobro, connect, connected, datos, T]);
+  }, [address, adjuntos, agente, borrador, cobro, connect, connected, datos, paraMandar, tasks, walletClient, T]);
 
   /** Lo elegido se lee entero aquí: lo que pasa de los topes ni se añade. */
   const alElegir = async (lista: FileList | null): Promise<void> => {
@@ -258,13 +282,14 @@ export default function Hilo(): React.ReactElement {
   };
 
   /** Un archivo que devolvió el agente: del buzón, comprobado, y al teléfono. */
-  const bajar = async (archivo: HashedFile, ver = false): Promise<void> => {
+  const bajar = async (archivo: HashedFile, llave: string | undefined, ver = false): Promise<void> => {
     if (!walletClient || !address) return;
     setDescargas((d) => ({ ...d, [archivo.hash]: 'bajando' }));
     try {
       const bytes = await bajarAdjunto({
         yo: address as Address,
         archivo,
+        llave,
         firmar: (message) => walletClient.signMessage({ account: walletClient.account, message }),
       });
       const r = await guardarRecibido(archivo.name, bytes, archivo.mime, { ver });
@@ -299,6 +324,7 @@ export default function Hilo(): React.ReactElement {
           agente: getAddress(agente),
           yo: address as Address,
           adjuntos: conArchivos,
+          clave: cotizacion.question?.agente,
           firmar: (message) => walletClient.signMessage({ account: walletClient.account, message }),
         });
         setSubiendo(false);
@@ -383,6 +409,7 @@ export default function Hilo(): React.ReactElement {
         texto: res.texto,
         cuando: Date.now(),
         ...(res.archivos.length ? { archivos: res.archivos } : {}),
+        ...(res.llave ? { llave: res.llave } : {}),
         ...(res.subcontratos.length ? { subcontratos: res.subcontratos } : {}),
       });
       setMensajes(lista);
@@ -480,7 +507,7 @@ export default function Hilo(): React.ReactElement {
             <EntradaHilo
               entrada={e}
               descargas={descargas}
-              onBajar={(a, ver) => void bajar(a, ver)}
+              onBajar={(a, ver) => void bajar(a, e.clase === 'mensaje' ? e.mensaje.llave : undefined, ver)}
               onRevisar={() => setEncargoRevisando(e.clase === 'encargo' ? e.encargo.id : null)}
               onVerExpediente={(entrega) => {
                 if (e.clase === 'encargo') navegar(rutaDelExpediente(e.encargo.id, entrega ? 'entrega' : undefined));
@@ -527,6 +554,18 @@ export default function Hilo(): React.ReactElement {
       )}
 
       <div className="con-barra-abajo barra-accion">
+        {/* No se pudo comprobar el cifrado: lo decide la persona. */}
+        {cifrado.estado === 'sinComprobar' && (
+          <div role="alert" className="tarjeta-terra mb-3 overflow-hidden">
+            <p className="px-3.5 pt-3 text-[13px] leading-[1.5] text-ink-2">{T.encargar.cifradoSinComprobar}</p>
+            <div className="px-3.5 pt-2.5">
+              <Boton variante="secundario" onClick={cifrado.mirarOtraVez} disabled={ocupado}>
+                {T.encargar.cifradoOtraVez}
+              </Boton>
+            </div>
+            <Casilla puesta={cifrado.enClaro} onCambiar={cifrado.mandarEnClaro} titulo={T.encargar.cifradoEnClaro} disabled={ocupado} />
+          </div>
+        )}
         {adjuntos.length > 0 && (
           <ul className="mb-2 flex flex-col gap-1.5">
             {adjuntos.map((a, i) => (
@@ -627,6 +666,12 @@ export default function Hilo(): React.ReactElement {
                 ? T.comun.fichaIlegible
                 : T.hilo.sinCobroPie}
         </p>
+        {cobro && (cifrado.estado === 'si' || cifrado.estado === 'no') && (
+          <p className={`mt-1 flex items-center justify-center gap-1.5 text-center text-[12px] ${cifrado.estado === 'si' ? 'text-olive' : 'text-ink-3'}`}>
+            {cifrado.estado === 'si' && <Icono nombre="candado" tamano={13} color={COLOR.oliva} grosor={2.2} className="shrink-0" />}
+            <span>{cifrado.estado === 'si' ? (cifrado.poscuantico ? T.hilo.cifradoPq : T.hilo.cifrado) : T.hilo.sinCifrar}</span>
+          </p>
+        )}
       </div>
 
       <HojaFirmar

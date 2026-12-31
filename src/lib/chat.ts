@@ -26,6 +26,7 @@
  */
 
 import {
+  aceptaChatCifrado,
   isGiftAccept,
   payAndAsk,
   quoteAsk,
@@ -34,6 +35,7 @@ import {
   x402Currency,
   X402Error,
   type HashedFile,
+  type SealOptions,
   type SubcontractJson,
   type X402Accept,
   type X402Currency,
@@ -81,6 +83,8 @@ export interface CobroPorLlamada {
   regalo?: RegaloAnunciado;
   /** El de todo el año: por cualquier encargo pagado, sin fechas de compra. */
   regaloSiempre?: RegaloSiempre;
+  /** Si su ficha dice que se le puede preguntar cifrado. Que se pueda de verdad lo decide `useCifradoDelChat`. */
+  cifra: boolean;
 }
 
 /** Los días de chat por comprar que un agente da siempre (`x402Ask.giftAlways`). */
@@ -239,6 +243,7 @@ export async function leerCobroPorLlamada(
           moneda: monedaBase,
           payTo: x.payTo as Address,
           chainId: CHAIN_ID_BASE,
+          cifra: aceptaChatCifrado(card),
         };
       }
     } catch {
@@ -255,6 +260,7 @@ export async function leerCobroPorLlamada(
       decimales: moneda.decimals,
       moneda,
       payTo: x.payTo as Address,
+      cifra: aceptaChatCifrado(card),
       ...(enBase ? { enBase } : {}),
       ...(regalo ? { regalo } : {}),
       ...(regaloSiempre ? { regaloSiempre } : {}),
@@ -270,11 +276,15 @@ export async function leerCobroPorLlamada(
  * Se pide ANTES de enseñar la hoja de firma para que el número que ve la
  * persona sea el que va a firmar, y no el que decía la tarjeta hace una hora.
  * Un agente puede subir su precio entre una cosa y la otra.
+ *
+ * Con `seal` la pregunta sale ya cifrada: al pedir precio también viaja. La
+ * cotización se queda con esa pregunta cerrada, y es la que se manda al pagar.
  */
 export async function cotizar(
   cobro: CobroPorLlamada,
   mensaje: string,
   pagador: Address,
+  seal?: SealOptions | null,
 ): Promise<X402Accept> {
   // Con la cadena del cobro: el agente cotiza en las dos y sin decirla se
   // tomaría la primera (Monad) aunque se haya elegido pagar en Base.
@@ -282,6 +292,7 @@ export async function cotizar(
     payer: pagador,
     timeoutMs: 20_000,
     ...(cobro.chainId !== undefined ? { chainId: cobro.chainId } : {}),
+    ...(seal ? { seal } : {}),
   });
 }
 
@@ -324,6 +335,8 @@ export interface Respuesta {
   txHash?: string;
   /** Los archivos que devolvió el agente: en el buzón, a nombre de quien preguntó. */
   archivos: HashedFile[];
+  /** Con qué se abren, si se preguntó cifrado. Se guarda con el mensaje: nadie más la tiene. */
+  llave?: string;
   /**
    * A quién pagó el agente para contestar, según su respuesta. En JSON, que es
    * como lo guarda el historial; se lee con `subcontratosDeJson`.
@@ -358,6 +371,7 @@ export async function enviarMensaje(opciones: EnviarOpciones): Promise<Respuesta
     pagado: res.paid,
     ...(res.txHash ? { txHash: res.txHash } : {}),
     archivos: res.fileManifest,
+    ...(res.fileKey ? { llave: res.fileKey } : {}),
     subcontratos: subcontractsToJson(res.subcontracts),
     ...(res.gift ? { regalo: { hasta: res.gift.until, quedanHoy: res.gift.remainingToday } } : {}),
   };

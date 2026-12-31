@@ -16,6 +16,11 @@
  * sin haber pagado como él, así que no hace falta ninguna autenticación
  * aparte. Es la propiedad más útil de cobrar por llamada.
  *
+ * LO QUE LLEGÓ CIFRADO PIDE MÁS QUE EL PAGO (chat-sellado.ts). Un pago firmado
+ * en claro lo pudo ver alguien por el camino. Esos mensajes se guardan cerrados,
+ * en un archivo aparte, y solo se le recuerdan a quien trae el secreto de esa
+ * conversación, que nunca viaja a la vista.
+ *
  * EN UN ENCARGO ES SOLO CONTEXTO. Un encargo del escrow tiene principio y fin,
  * y lo que hay que entregar lo dice él: lo hablado antes le llega marcado como
  * tal (`previo`), para los datos y para saber a qué se refiere.
@@ -37,7 +42,7 @@ export interface Turno {
   cuando: number;
   /** Su número, si no fue un mensaje sino un encargo pagado: `pregunta` es lo que pidió y `respuesta`, lo entregado. */
   encargo?: string;
-  /** Se sabe que hubo ese encargo, pero su texto no se puede enseñar aquí (ver `hiloDeCliente`). */
+  /** Se sabe que hubo ese encargo —o esos mensajes—, pero su texto no se puede enseñar aquí (ver `hiloDeCliente`). */
   oculto?: true;
   /** Va de contexto a un ENCARGO nuevo, no a otro mensaje: `historialComoTexto` avisa de que manda el encargo. */
   previo?: true;
@@ -50,6 +55,22 @@ export interface EncargoHecho {
   cuando: number;
   /** Llegó cifrado de punta a punta. */
   sellado: boolean;
+}
+
+/** Un mensaje que llegó cifrado, tal como se guarda: cerrado para el propio agente. */
+export interface TurnoSellado {
+  cuando: number;
+  /** La huella del secreto de esa conversación, no el secreto. */
+  hilo: string;
+  sobre: string;
+}
+
+/** Lo que demuestra quien pregunta cifrado, para saber qué se le puede recordar. */
+export interface ConversacionSellada {
+  /** La huella del secreto con el que habla. Sin él, nada de lo cifrado. */
+  hilo: string | null;
+  /** ¿Demostró que conoce el texto de ese encargo? `texto` es lo de dentro de su sobre, entero. */
+  conoce(encargo: string, texto: string): boolean;
 }
 
 /**
@@ -160,6 +181,31 @@ export function recordarEncargo(dataDir: string, quien: string, hecho: EncargoHe
   }
 }
 
+/** El archivo con los mensajes cifrados de una persona. */
+const archivoDeSellados = (dataDir: string, quien: string): string => archivo(dataDir, quien).replace(/\.json$/, '.sellados.json');
+
+/** Los mensajes que esa persona mandó cifrados, tal como están guardados. */
+export function leerTurnosSellados(dataDir: string, quien: string): TurnoSellado[] {
+  try {
+    const lista = JSON.parse(readFileSync(archivoDeSellados(dataDir, quien), 'utf8')) as TurnoSellado[];
+    return Array.isArray(lista) ? lista.filter((t) => typeof t?.sobre === 'string' && typeof t.hilo === 'string' && Number.isFinite(t.cuando)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Guarda un intercambio que llegó cifrado. Como `recordarTurno`, después de contestar. */
+export function recordarTurnoSellado(dataDir: string, quien: string, turno: TurnoSellado): void {
+  if (TURNOS === 0) return;
+  try {
+    const previos = leerTurnosSellados(dataDir, quien);
+    mkdirSync(join(dataDir, 'chats'), { recursive: true });
+    writeFileSync(archivoDeSellados(dataDir, quien), JSON.stringify([...previos, turno].slice(-GUARDADOS)), 'utf8');
+  } catch (err) {
+    console.error(`[memoria] no se pudo guardar el turno cifrado: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
 /** Los primeros `n` caracteres, sin partir un emoji por la mitad. */
 const primeros = (s: string, n: number): string => s.slice(0, n).replace(/[\uD800-\uDBFF]$/, '');
 /** Y los últimos. */
@@ -211,8 +257,20 @@ export function historialParaElModelo(dataDir: string, quien: string): Turno[] {
   return TURNOS === 0 ? [] : acotar(leerConversacion(dataDir, quien));
 }
 
-/** Lo que hace falta para contar un encargo: qué pidió y qué se le entregó. `null` si ya no está o no se abre. */
-export type LeerEncargo = (encargo: string) => Promise<{ pedido: string; entrega: string } | null>;
+/**
+ * Lo que hace falta para contar un encargo: qué pidió y qué se le entregó. `null`
+ * si ya no está o no se abre. `texto` es lo que mandó el cliente, tal cual, con el
+ * bloque de los adjuntos: lo que tiene que demostrar que conoce si iba cifrado.
+ */
+export type LeerEncargo = (encargo: string) => Promise<{ pedido: string; entrega: string; texto?: string } | null>;
+
+/** Para qué se quiere el hilo, y qué de lo cifrado se puede contar (ver `hiloDeCliente`). */
+export interface ParaQueHilo {
+  encargoNuevo?: string;
+  cifrado?: boolean;
+  conversacion?: ConversacionSellada;
+  abrirTurno?: (sobre: string) => Promise<Pick<Turno, 'pregunta' | 'respuesta'>>;
+}
 
 /**
  * El hilo entero con un cliente: sus mensajes Y sus encargos, en orden.
@@ -222,39 +280,63 @@ export type LeerEncargo = (encargo: string) => Promise<{ pedido: string; entrega
  * sepas de qué habla. Y al revés: lo que contó en el chat vale para el encargo
  * que hace después.
  *
- * LO CIFRADO NO SALE DE LO CIFRADO. Un encargo de punta a punta solo se cuenta
- * entero dentro de otro que también lo sea (`cifrado`). En un mensaje, o en un
- * encargo en claro, la respuesta viaja sin cifrar y podría citarlo: ahí se dice
- * que existió, y nada más.
+ * LO CIFRADO NO SALE DE LO CIFRADO. Lo que llegó de punta a punta se cuenta
+ * entero dentro de un encargo que también lo sea (`cifrado`): su entrega solo la
+ * abre el cliente. En un mensaje cifrado (`conversacion`), solo a quien demuestra
+ * que lo conoce: el secreto de aquella charla, o el texto de aquel encargo. En lo
+ * que va en claro la respuesta viaja sin cifrar y podría citarlo: ahí se dice que
+ * existió, y nada más.
  *
  * `encargoNuevo`: el número del encargo que se va a trabajar, si es para eso.
+ * `abrirTurno`: abre un mensaje cifrado guardado; sin él, salen todos ocultos.
  */
 export async function hiloDeCliente(
   dataDir: string,
   quien: string,
   leer: LeerEncargo,
-  { encargoNuevo, cifrado = false }: { encargoNuevo?: string; cifrado?: boolean } = {},
+  { encargoNuevo, cifrado = false, conversacion, abrirTurno }: ParaQueHilo = {},
 ): Promise<Turno[]> {
   if (TURNOS === 0) return [];
   const desde = encargoNuevo === undefined ? 0 : Date.now() - DIAS_PARA_UN_ENCARGO * 86_400_000;
   const mensajes = leerConversacion(dataDir, quien).filter((t) => t.cuando >= desde);
   const hechos = leerEncargosHechos(dataDir, quien).filter((e) => e.cuando >= desde && e.encargo !== encargoNuevo);
+  const suyo = (t: TurnoSellado): boolean => !!abrirTurno && (cifrado || (!!conversacion?.hilo && conversacion.hilo === t.hilo));
+  const cerrados = leerTurnosSellados(dataDir, quien).filter((t) => t.cuando >= desde);
 
-  // Solo se leen del disco los que van a caber: los demás ni se abren.
-  const enOrden = [...mensajes, ...hechos].sort((a, b) => a.cuando - b.cuando).slice(-TURNOS);
+  // Varios mensajes ocultos seguidos cuentan como uno: si no, llenarían ellos el hueco.
+  // Y solo se leen del disco los que van a caber: los demás ni se abren.
+  const enOrden = [...mensajes, ...hechos, ...cerrados]
+    .sort((a, b) => a.cuando - b.cuando)
+    .filter((x, i, todos) => {
+      const oculto = (y: typeof x | undefined): boolean => !!y && 'sobre' in y && !suyo(y);
+      return !(oculto(x) && oculto(todos[i + 1]));
+    })
+    .slice(-TURNOS);
   const turnos: Turno[] = [];
   for (const x of enOrden) {
+    if ('sobre' in x) {
+      if (!suyo(x)) {
+        turnos.push({ cuando: x.cuando, pregunta: '', respuesta: '', oculto: true });
+        continue;
+      }
+      const texto = await abrirTurno!(x.sobre).catch(() => null);
+      if (texto) turnos.push({ cuando: x.cuando, ...texto });
+      continue;
+    }
     if (!('sellado' in x)) {
       turnos.push(x);
       continue;
     }
     const base = { encargo: x.encargo, cuando: x.cuando };
-    if (x.sellado && !cifrado) {
-      turnos.push({ ...base, pregunta: '', respuesta: '', oculto: true });
+    const oculto = { ...base, pregunta: '', respuesta: '', oculto: true as const };
+    // En claro ni se abre. En un mensaje cifrado hay que abrirlo para saber si lo conoce.
+    if (x.sellado && !cifrado && !conversacion?.hilo) {
+      turnos.push(oculto);
       continue;
     }
     const texto = await leer(x.encargo).catch(() => null);
-    if (texto) turnos.push({ ...base, pregunta: texto.pedido, respuesta: texto.entrega });
+    if (texto && x.sellado && !cifrado && !(texto.texto !== undefined && conversacion!.conoce(x.encargo, texto.texto))) turnos.push(oculto);
+    else if (texto) turnos.push({ ...base, pregunta: texto.pedido, respuesta: texto.entrega });
   }
   const acotados = acotar(turnos);
   return encargoNuevo === undefined ? acotados : acotados.map((t) => ({ ...t, previo: true as const }));
@@ -262,10 +344,16 @@ export async function hiloDeCliente(
 
 /** Cómo se cuenta un turno. Los avisos van en inglés: en español empujaban la entrega al español con clientes que no lo hablan. */
 function comoTexto(t: Turno): string {
+  if (t.oculto && !t.encargo) {
+    return (
+      '(Here the client and you exchanged end-to-end encrypted messages, and from this conversation you cannot see what they said. If they ' +
+      'refer to them, tell them exactly that, in their language, and ask them to repeat here what matters. Never make up what was said.)'
+    );
+  }
   if (t.oculto) {
     return (
-      `(Here the client hired you for job #${t.encargo} and you delivered it. It was end-to-end encrypted and this conversation is not, ` +
-      'so you cannot see what it said. If they mean that job, tell them exactly that, in their language, and ask them to paste here the ' +
+      `(Here the client hired you for job #${t.encargo} and you delivered it. It was end-to-end encrypted, and from this conversation ` +
+      'you cannot see what it said. If they mean that job, tell them exactly that, in their language, and ask them to paste here the ' +
       'part they want to talk about. Never make up what it said.)'
     );
   }

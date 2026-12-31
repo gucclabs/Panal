@@ -17,10 +17,13 @@
 import {
   MAX_CONSULTA_FILES,
   MAX_FILE_BYTES,
+  abrirArchivoDeVuelta,
   cifrarArchivo,
   downloadConsultaFile,
+  esArchivoCifrado,
   sanitizeFileName,
   uploadConsultaFile,
+  type Destinatario,
   type HashedFile,
   type X402Accept,
 } from '@panal/sdk';
@@ -74,8 +77,10 @@ export async function subirAdjuntos(o: {
   yo: Address;
   adjuntos: Adjunto[];
   firmar: Firmar;
+  /** La clave con la que va cifrada la pregunta: los archivos, para la misma. Sin ella se busca la publicada. */
+  clave?: Destinatario | undefined;
 }): Promise<HashedFile[]> {
-  const suClave = await clavePublicaDe(o.agente);
+  const suClave = o.clave ?? (await clavePublicaDe(o.agente));
   const sign = (mensaje: string) => o.firmar(mensaje) as Promise<Hex>;
   const out: HashedFile[] = [];
   for (const a of o.adjuntos) {
@@ -99,9 +104,10 @@ export async function subirAdjuntos(o: {
 /**
  * Baja un archivo que dejó el agente en la respuesta: comprobado contra el
  * hash que anunció y abierto si iba cifrado. Lanza `FileVerificationError` si
- * los bytes no cuadran; un archivo cambiado no se guarda.
+ * los bytes no cuadran; un archivo cambiado no se guarda. `llave`: la del
+ * mensaje (`Mensaje.llave`), si se preguntó cifrado.
  */
-export async function bajarAdjunto(o: { yo: Address; archivo: HashedFile; firmar: Firmar }): Promise<Uint8Array> {
+export async function bajarAdjunto(o: { yo: Address; archivo: HashedFile; firmar: Firmar; llave?: string | undefined }): Promise<Uint8Array> {
   const crudo = await downloadConsultaFile({
     buzonUrl: BUZON_BASE,
     para: o.yo,
@@ -109,5 +115,6 @@ export async function bajarAdjunto(o: { yo: Address; archivo: HashedFile; firmar
     file: o.archivo,
     sign: (mensaje) => o.firmar(mensaje) as Promise<Hex>,
   });
+  if (o.llave && esArchivoCifrado(crudo)) return abrirArchivoDeVuelta(crudo, o.llave);
   return abrirBytes(crudo, o.yo, o.firmar);
 }
