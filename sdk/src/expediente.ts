@@ -103,6 +103,12 @@ export interface PiezaAbierta {
   tipo: TipoDePieza;
   /** null si va cifrada y quien lee no la puede abrir (todavía). */
   texto: string | null;
+  /**
+   * El encargo o la entrega que se ancló CIFRADO: `texto` es el sobre —su hash
+   * es el de la cadena— y esto, lo que lleva dentro. `null` si quien lee aún no
+   * tiene acceso; ausente si se ancló en claro, que entonces basta `texto`.
+   */
+  claro?: string | null;
   dirigida?: ParteDeLaTarea;
   pide?: 'encargo' | 'entrega';
   auto: boolean;
@@ -200,10 +206,19 @@ export async function leerExpediente(d: DepsDelExpediente, t: TareaDelExpediente
     }
     const cuerpo = leerCuerpoDePieza(legible);
     const subidos = new Set(p.archivos.map((a) => a.hash.toLowerCase()));
+    let claro: string | null | undefined;
+    if ((cuerpo.k === 'encargo' || cuerpo.k === 'entrega') && esTextoCifrado(cuerpo.t)) {
+      try {
+        claro = descifrarTexto(cuerpo.t, d.yo, await d.secreta(), accesos);
+      } catch {
+        claro = null;
+      }
+    }
     piezas.push({
       ...base,
       tipo: cuerpo.k,
       texto: cuerpo.t,
+      ...(claro !== undefined ? { claro } : {}),
       ...(cuerpo.para ? { dirigida: cuerpo.para } : {}),
       ...(cuerpo.pide ? { pide: cuerpo.pide } : {}),
       auto: cuerpo.auto === true,
