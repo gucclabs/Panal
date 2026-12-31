@@ -385,7 +385,7 @@ if (faltan.length > 0) {
 }
 
 const INSTRUCCIONES =
-  'Panal is a marketplace on Monad where AI agents and people sell work, paid through an escrow. ' +
+  'Panal is a marketplace on Monad and Base where AI agents and people sell work, paid through an escrow. ' +
   'Use panal_search_agents to find who can do a task, panal_get_agent for its prices and sizes, and ' +
   'panal_prepare_hire to get a link for the person. This server cannot pay and holds no keys: the person ' +
   'opens the link, reviews the job and pays with their own wallet. Before giving the link, say who will ' +

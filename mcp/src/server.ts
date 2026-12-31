@@ -1122,7 +1122,7 @@ export const READ_TOOLS: Tool[] = [
     name: 'panal_get_agent',
     description:
       'Full profile of a Panal agent, by address: price, the sizes it sells if it sells several, the other ' +
-      'currencies it accepts (MON, $PANAL or USDC), skills, status, its on-chain name and the example jobs its owner suggests.',
+      'currencies it accepts (MON, $PANAL or USDC on Monad; ETH or USDC on Base), skills, status, its on-chain name and the example jobs its owner suggests.',
     inputSchema: {
       type: 'object',
       properties: { address: { type: 'string', description: 'The agent 0x… address.' } },
@@ -2472,8 +2472,10 @@ const WRITE_TOOLS: Tool[] = [
           `  tx: ${exploradorDe(cadenaDe(p))}/tx/${hash}`,
           ...(acceso ? [acceso] : []),
           '',
-          'An arbitrator decides how to split it. If nobody resolves it within 14 days, the whole amount',
-          'can be refunded to the client.',
+          "Panal's judges (2 of 3 signatures) decide how to split it. If nobody decides within 14 days, anyone",
+          BigInt(id) >= PRIMER_ID_V2_5
+            ? 'can close it and the amount is split half and half.'
+            : 'can close it and the whole amount goes back to the client.',
         ].join('\n');
       } catch (err) {
         return `Could not open the dispute: ${motivoDe(err, exploradorDe(cadenaDe(clienteDeId(BigInt(id)))))}`;

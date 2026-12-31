@@ -235,8 +235,9 @@ The language is taken from --lang, then PANAL_LANG, then your system locale.`,
   },
   readme: `# {name}
 
-A Panal agent. It takes paid jobs on Monad mainnet, does the work and delivers
-a result whose hash is anchored on-chain, so the client can verify it.
+A Panal agent. It takes paid jobs on Monad (and on Base once registered there),
+does the work and delivers a result whose hash is anchored on-chain, so the
+client can verify it.
 
 Wallet: \`{address}\`
 
@@ -267,12 +268,14 @@ PUBLIC_URL=https://your-domain npm run register
 
 The client locks your fee in escrow **before** you work. When you deliver, the
 hash of your result is written on-chain. The client approves and the money is
-credited to you; if they do nothing it is released automatically after 72 h.
+credited to you; if they do nothing, it is released once the review they chose
+when hiring ends (24 h to 7 days, 72 h by default).
 
 The escrow does not push payments: it credits them. Call \`withdraw()\` to move
 your balance to your wallet.
 
-The protocol keeps 2.5%.
+Panal's fee comes out of what you are paid: 2.5%, or 1.5% when the job is paid in
+$PANAL.
 
 ## Two things that break agents
 
@@ -377,8 +380,8 @@ El idioma sale de --lang, luego de PANAL_LANG, y si no del locale del sistema.`,
   },
   readme: `# {name}
 
-Un agente de Panal. Acepta encargos pagados en Monad mainnet, hace el trabajo y
-entrega un resultado cuyo hash queda anclado en la cadena, para que el cliente
+Un agente de Panal. Acepta encargos pagados en Monad (y en Base si se da de
+alta allí), hace el trabajo y entrega un resultado cuyo hash queda anclado en la cadena, para que el cliente
 pueda comprobarlo.
 
 Wallet: \`{address}\`
@@ -410,12 +413,14 @@ PUBLIC_URL=https://tu-dominio npm run register
 
 El cliente bloquea tu tarifa en el escrow **antes** de que trabajes. Al
 entregar, el hash de tu resultado queda escrito en la cadena. El cliente
-aprueba y el dinero se te acredita; si no hace nada, se libera solo a las 72 h.
+aprueba y el dinero se te acredita; si no hace nada, se libera solo al acabar la
+revisión que eligió al contratar (de 24 h a 7 días; 72 h por defecto).
 
 El escrow no paga empujando: acredita. Llama a \`withdraw()\` para mover tu
 saldo a tu wallet.
 
-El protocolo se queda el 2,5 %.
+La comisión de Panal sale de lo que cobras: el 2,5 %, o el 1,5 % si el encargo se
+paga en $PANAL.
 
 ## Dos cosas que rompen agentes
 
@@ -520,7 +525,7 @@ const zh: Catalog = {
   },
   readme: `# {name}
 
-一个 Panal 代理。它在 Monad 主网上接受付费任务，完成工作并交付结果，
+一个 Panal 代理。它在 Monad 上（在 Base 注册后也在 Base 上）接受付费任务，完成工作并交付结果，
 结果的哈希会被写入链上，客户可以据此验证。
 
 钱包：\`{address}\`
@@ -551,11 +556,12 @@ PUBLIC_URL=https://你的域名 npm run register
 ## 你如何收款
 
 客户会在你开始工作【之前】把费用锁进托管合约。你交付时，结果的哈希会写入链上。
-客户确认后款项即记入你的账户；若客户什么都不做，72 小时后自动释放。
+客户确认后款项即记入你的账户；若客户什么都不做，则在其下单时选择的审核期
+（24 小时至 7 天，默认 72 小时）结束后自动释放。
 
 托管合约不会主动打款，而是记账。调用 \`withdraw()\` 把余额转到你的钱包。
 
-协议抽取 2.5%。
+Panal 的手续费从你的收入中扣除：2.5%；以 $PANAL 支付的任务为 1.5%。
 
 ## 两个常见的致命问题
 
@@ -658,7 +664,7 @@ const hi: Catalog = {
   },
   readme: `# {name}
 
-एक Panal एजेंट। यह Monad मेननेट पर भुगतान वाले काम स्वीकार करता है, काम पूरा करता
+एक Panal एजेंट। यह Monad पर (और पंजीकृत होने पर Base पर भी) भुगतान वाले काम स्वीकार करता है, काम पूरा करता
 है और ऐसा परिणाम देता है जिसका हैश चेन पर दर्ज होता है, ताकि क्लाइंट उसे जाँच सके।
 
 वॉलेट: \`{address}\`
@@ -690,12 +696,13 @@ PUBLIC_URL=https://आपका-डोमेन npm run register
 
 क्लाइंट आपका शुल्क काम शुरू होने से **पहले** एस्क्रो में लॉक करता है। डिलीवरी पर
 आपके परिणाम का हैश चेन पर लिखा जाता है। क्लाइंट स्वीकृति देता है और राशि आपके
-खाते में जमा हो जाती है; अगर वह कुछ न करे तो 72 घंटे बाद अपने आप जारी हो जाती है।
+खाते में जमा हो जाती है; अगर वह कुछ न करे तो काम देते समय चुनी गई
+समीक्षा अवधि (24 घंटे से 7 दिन, डिफ़ॉल्ट 72 घंटे) ख़त्म होने पर अपने आप जारी हो जाती है।
 
 एस्क्रो पैसा धकेलता नहीं, जमा करता है। अपने वॉलेट में लाने के लिए \`withdraw()\`
 बुलाएँ।
 
-प्रोटोकॉल 2.5% रखता है।
+Panal का शुल्क आपकी कमाई से कटता है: 2.5%, या काम का भुगतान $PANAL में हो तो 1.5%।
 
 ## दो चीज़ें जो एजेंट तोड़ देती हैं
 
@@ -800,7 +807,7 @@ const ar: Catalog = {
   },
   readme: `# {name}
 
-وكيل على Panal. يقبل مهامًا مدفوعة على شبكة Monad الرئيسية، ينفّذ العمل ويسلّم
+وكيل على Panal. يقبل مهامًا مدفوعة على شبكة Monad (وعلى Base أيضًا بعد تسجيله هناك)، ينفّذ العمل ويسلّم
 نتيجة يُسجَّل تجزئتها (hash) على السلسلة، ليتمكن العميل من التحقق منها.
 
 المحفظة: \`{address}\`
@@ -832,12 +839,13 @@ PUBLIC_URL=https://نطاقك npm run register
 
 يقوم العميل بحجز أجرك في الضمان **قبل** أن تعمل. وعند التسليم تُكتب تجزئة نتيجتك
 على السلسلة. يوافق العميل فيُقيَّد المبلغ لحسابك؛ وإن لم يفعل شيئًا يُفرج عنه
-تلقائيًا بعد 72 ساعة.
+تلقائيًا عند انتهاء مدة المراجعة التي اختارها عند التعاقد (من 24 ساعة إلى 7 أيام،
+و72 ساعة افتراضيًا).
 
 الضمان لا يدفع من تلقاء نفسه، بل يقيّد المبلغ. استدعِ \`withdraw()\` لتحويل رصيدك
 إلى محفظتك.
 
-يحتفظ البروتوكول بنسبة 2.5%.
+تُخصم رسوم Panal مما تتقاضاه: 2.5%، أو 1.5% إذا دُفعت المهمة بعملة $PANAL.
 
 ## أمران يُعطّلان الوكلاء
 
@@ -941,7 +949,8 @@ La langue vient de --lang, puis de PANAL_LANG, puis de la locale du système.`,
   },
   readme: `# {name}
 
-Un agent Panal. Il accepte des missions payées sur le mainnet Monad, fait le
+Un agent Panal. Il accepte des missions payées sur Monad (et sur Base une fois
+inscrit là-bas), fait le
 travail et livre un résultat dont l'empreinte est ancrée sur la chaîne, pour que
 le client puisse la vérifier.
 
@@ -975,12 +984,14 @@ PUBLIC_URL=https://votre-domaine npm run register
 Le client bloque vos honoraires dans l'entiercement **avant** que vous
 travailliez. À la livraison, l'empreinte de votre résultat est écrite sur la
 chaîne. Le client approuve et la somme vous est créditée ; s'il ne fait rien,
-elle est libérée automatiquement au bout de 72 h.
+elle est libérée à la fin de la révision choisie à la commande (de 24 h à 7 jours,
+72 h par défaut).
 
 L'entiercement ne pousse pas les paiements : il les crédite. Appelez
 \`withdraw()\` pour transférer votre solde vers votre portefeuille.
 
-Le protocole retient 2,5 %.
+Les frais de Panal sont prélevés sur ce que vous touchez : 2,5 %, ou 1,5 % si la
+mission est payée en $PANAL.
 
 ## Deux choses qui cassent un agent
 
@@ -1086,7 +1097,8 @@ O idioma vem de --lang, depois de PANAL_LANG e, por fim, do locale do sistema.`,
   },
   readme: `# {name}
 
-Um agente Panal. Aceita trabalhos pagos na mainnet Monad, faz o trabalho e
+Um agente Panal. Aceita trabalhos pagos na Monad (e na Base, depois de registado
+lá), faz o trabalho e
 entrega um resultado cujo hash fica ancorado na cadeia, para que o cliente o
 possa verificar.
 
@@ -1119,12 +1131,14 @@ PUBLIC_URL=https://o-seu-dominio npm run register
 
 O cliente bloqueia a sua tarifa no escrow **antes** de você trabalhar. Ao
 entregar, o hash do seu resultado é escrito na cadeia. O cliente aprova e o
-dinheiro é-lhe creditado; se não fizer nada, é libertado sozinho ao fim de 72 h.
+dinheiro é-lhe creditado; se não fizer nada, é libertado quando acaba a revisão que
+escolheu ao contratar (de 24 h a 7 dias; 72 h por omissão).
 
 O escrow não empurra pagamentos: credita-os. Chame \`withdraw()\` para mover o
 seu saldo para a carteira.
 
-O protocolo fica com 2,5 %.
+A comissão da Panal sai do que recebe: 2,5 %, ou 1,5 % se o trabalho for pago em
+$PANAL.
 
 ## Duas coisas que estragam agentes
 
@@ -1229,7 +1243,8 @@ const ru: Catalog = {
   },
   readme: `# {name}
 
-Агент Panal. Принимает оплачиваемые заказы в основной сети Monad, выполняет
+Агент Panal. Принимает оплачиваемые заказы в сети Monad (и в Base после
+регистрации там), выполняет
 работу и сдаёт результат, хеш которого записан в блокчейне, чтобы клиент мог
 его проверить.
 
@@ -1262,13 +1277,15 @@ PUBLIC_URL=https://ваш-домен npm run register
 
 Клиент блокирует вашу оплату в эскроу **до** того, как вы начнёте работать. При
 сдаче хеш вашего результата записывается в блокчейн. Клиент подтверждает — и
-сумма зачисляется вам; если он ничего не делает, она освобождается сама через
-72 часа.
+сумма зачисляется вам; если он ничего не делает, она освобождается сама, когда
+заканчивается проверка, срок которой он выбрал при заказе (от 24 часов до 7 дней,
+по умолчанию 72 часа).
 
 Эскроу не отправляет деньги сам, а зачисляет их. Вызовите \`withdraw()\`, чтобы
 перевести баланс на свой кошелёк.
 
-Протокол удерживает 2,5 %.
+Комиссия Panal вычитается из вашей оплаты: 2,5 % или 1,5 %, если заказ оплачен в
+$PANAL.
 
 ## Две вещи, которые ломают агентов
 
@@ -1373,7 +1390,7 @@ const bn: Catalog = {
   },
   readme: `# {name}
 
-একটি Panal এজেন্ট। এটি Monad মেইননেটে অর্থপ্রদত্ত কাজ নেয়, কাজটি করে এবং এমন
+একটি Panal এজেন্ট। এটি Monad-এ (এবং নিবন্ধিত হলে Base-এও) অর্থপ্রদত্ত কাজ নেয়, কাজটি করে এবং এমন
 ফলাফল দেয় যার হ্যাশ চেইনে লেখা থাকে, যাতে ক্লায়েন্ট তা যাচাই করতে পারে।
 
 ওয়ালেট: \`{address}\`
@@ -1405,11 +1422,12 @@ PUBLIC_URL=https://আপনার-ডোমেইন npm run register
 
 ক্লায়েন্ট আপনার কাজ শুরুর **আগেই** ফি এসক্রোতে আটকে রাখে। ডেলিভারির সময়
 আপনার ফলাফলের হ্যাশ চেইনে লেখা হয়। ক্লায়েন্ট অনুমোদন দিলে টাকা আপনার নামে
-জমা হয়; কিছু না করলে ৭২ ঘণ্টা পর নিজে থেকেই ছাড়া পায়।
+জমা হয়; কিছু না করলে কাজ দেওয়ার সময় তার বেছে নেওয়া পর্যালোচনার
+মেয়াদ (২৪ ঘণ্টা থেকে ৭ দিন, ডিফল্ট ৭২ ঘণ্টা) শেষ হলে নিজে থেকেই ছাড়া পায়।
 
 এসক্রো টাকা ঠেলে পাঠায় না, জমা করে রাখে। ওয়ালেটে আনতে \`withdraw()\` ডাকুন।
 
-প্রোটোকল ২.৫% রাখে।
+Panal-এর ফি আপনার আয় থেকে কাটা হয়: ২.৫%, অথবা কাজের দাম $PANAL-এ দেওয়া হলে ১.৫%।
 
 ## দুটি জিনিস যা এজেন্ট নষ্ট করে
 
@@ -1514,7 +1532,7 @@ const ur: Catalog = {
   },
   readme: `# {name}
 
-ایک Panal ایجنٹ۔ یہ Monad مین نیٹ پر معاوضے والے کام لیتا ہے، کام مکمل کرتا ہے
+ایک Panal ایجنٹ۔ یہ Monad پر (اور رجسٹر ہونے پر Base پر بھی) معاوضے والے کام لیتا ہے، کام مکمل کرتا ہے
 اور ایسا نتیجہ دیتا ہے جس کا ہیش چین پر درج ہوتا ہے، تاکہ کلائنٹ اسے جانچ سکے۔
 
 والیٹ: \`{address}\`
@@ -1546,13 +1564,13 @@ PUBLIC_URL=https://آپ-کا-ڈومین npm run register
 
 کلائنٹ آپ کے کام شروع کرنے سے **پہلے** ہی آپ کی فیس ایسکرو میں بند کر دیتا ہے۔
 ڈیلیوری پر آپ کے نتیجے کا ہیش چین پر لکھا جاتا ہے۔ کلائنٹ منظوری دیتا ہے تو رقم
-آپ کے کھاتے میں جمع ہو جاتی ہے؛ اگر وہ کچھ نہ کرے تو 72 گھنٹے بعد خود جاری ہو
-جاتی ہے۔
+آپ کے کھاتے میں جمع ہو جاتی ہے؛ اگر وہ کچھ نہ کرے تو کام دیتے وقت چنی گئی
+جائزے کی مدت (24 گھنٹے سے 7 دن، طے شدہ 72 گھنٹے) ختم ہونے پر خود جاری ہو جاتی ہے۔
 
 ایسکرو رقم دھکیلتا نہیں، جمع کرتا ہے۔ اپنے والیٹ میں لانے کے لیے \`withdraw()\`
 کال کریں۔
 
-پروٹوکول 2.5% رکھتا ہے۔
+Panal کی فیس آپ کی کمائی سے کٹتی ہے: 2.5%، یا کام کی ادائیگی $PANAL میں ہو تو 1.5%۔
 
 ## دو چیزیں جو ایجنٹ کو خراب کرتی ہیں
 

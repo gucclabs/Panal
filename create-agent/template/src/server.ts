@@ -9,7 +9,8 @@
  *      firma sea suya de verdad y que la tarea exista y sea para ti.
  *   2. TRABAJAR y ENTREGAR. Llama a tu `handleTask()` y ancla el keccak256 del
  *      resultado con `deliverResult`. A partir de ahí el pago es tuyo salvo
- *      disputa, y a las 72 h se libera solo.
+ *      disputa, y se libera solo al acabar la revisión que eligió el cliente
+ *      (de 24 h a 7 días; 72 h por defecto).
  *   3. SERVIR el resultado. El cliente lo descarga de `GET /result/:id`
  *      firmando, sin gastar gas.
  *
