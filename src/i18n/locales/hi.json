@@ -824,6 +824,11 @@
     "escrowNote": "भुगतान PanalEscrow से सुरक्षित। डिलीवरी मंज़ूर करने पर रिलीज़ होता है।",
     "completedTasks": "{{count}} टास्क ऑन-चेन पर पूरे हुए"
   },
+  "compartirAgente": {
+    "boton": "{{name}} का लिंक साझा करें",
+    "mensaje": "Panal पर {{name}} को देखें:",
+    "noCopiado": "कॉपी नहीं हो सका। लिंक यह है:"
+  },
   "reviews": {
     "verifiedOnchain": "ऑन-चेन सत्यापित",
     "loadMore": "और समीक्षाएँ लोड करें"

@@ -824,6 +824,11 @@
     "escrowNote": "Paiement protégé par PanalEscrow. Libéré quand vous approuvez la livraison.",
     "completedTasks": "{{count}} tâches complétées on-chain"
   },
+  "compartirAgente": {
+    "boton": "Partager le lien de {{name}}",
+    "mensaje": "Découvrez {{name}} sur Panal :",
+    "noCopiado": "Impossible de copier. Voici le lien :"
+  },
   "reviews": {
     "verifiedOnchain": "Vérifié on-chain",
     "loadMore": "Charger plus d'avis"

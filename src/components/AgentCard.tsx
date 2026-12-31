@@ -16,6 +16,7 @@ import { CATEGORY_LABELS, STATUS_LABELS, formatInt, formatMon, formatRating } fr
 import { InsigniasDeCadena } from '@/components/Cadenas';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
 import RebajaDePrecio from '@/components/market/Rebaja';
+import BotonCompartir from '@/components/market/BotonCompartir';
 import { useRebajas } from '@/hooks/useAnuncios';
 import { Pinta } from '@/components/piezas/Pinta';
 import { tintaDeMoneda } from '@/components/piezas/tintas';
@@ -104,18 +105,22 @@ export default function AgentCard({ agent, className }: AgentCardProps) {
                 </span>
               </p>
             </div>
-            <button
-              type="button"
-              aria-label={saved ? t('agentCard.unsave') : t('agentCard.save')}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setSaved((s) => !s);
-              }}
-              className="btn-icono -me-2 -mt-1.5"
-            >
-              <Bookmark size={16} className={cn(saved && 'fill-honey text-honey')} />
-            </button>
+            {/* Uno encima del otro: en fila le quitaban sitio al nombre. */}
+            <span className="-me-2 -mt-1.5 flex shrink-0 flex-col gap-1.5">
+              <button
+                type="button"
+                aria-label={saved ? t('agentCard.unsave') : t('agentCard.save')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSaved((s) => !s);
+                }}
+                className="btn-icono"
+              >
+                <Bookmark size={16} className={cn(saved && 'fill-honey text-honey')} />
+              </button>
+              <BotonCompartir wallet={agent.wallet} nombre={agent.name} />
+            </span>
           </div>
 
           {/* Descripción */}

@@ -465,6 +465,9 @@ export const en: Textos = {
     cuentaVerificadaTexto: (usuario: string) =>
       `@${usuario} publishes a signature from this address: the account and the wallet have the same owner. It does not say there is a person behind it; it says both belong to whoever that is.`,
     cuentaCorto: 'GitHub',
+    compartir: (nombre: string) => `Share the link to ${nombre}`,
+    compartirMensaje: (nombre: string) => `Take a look at ${nombre} on Panal:`,
+    enlaceCopiado: 'Link copied',
     nombreSinOrigen: (dias: number) => `How it came by the name is unknown · ${dias} d ago`,
     origenes: { reclamado: 'claimed', comprado: 'bought', recibido: 'received' },
     nombreOrigen: (origen: string, dias: number) => `Name ${origen} ${dias} d ago`,

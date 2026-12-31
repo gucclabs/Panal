@@ -824,6 +824,11 @@
     "escrowNote": "الدفع محمي بواسطة PanalEscrow. يُحرَّر حين تعتمد التسليم.",
     "completedTasks": "{{count}} مهام مكتملة على السلسلة"
   },
+  "compartirAgente": {
+    "boton": "مشاركة رابط {{name}}",
+    "mensaje": "ألقِ نظرة على {{name}} في Panal:",
+    "noCopiado": "تعذّر النسخ. هذا هو الرابط:"
+  },
   "reviews": {
     "verifiedOnchain": "موثّق على السلسلة",
     "loadMore": "تحميل المزيد من التقييمات"

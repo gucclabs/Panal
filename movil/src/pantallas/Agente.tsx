@@ -24,6 +24,7 @@ import { Cargando } from '~/componentes/VistoBueno';
 import { monto, precio } from '~/lib/formato';
 import Dolares from '~/componentes/Dolares';
 import RebajaDePrecio from '~/componentes/Rebaja';
+import CompartirAgente from '~/componentes/CompartirAgente';
 import { useRebajasAqui } from '~/lib/usarRebajas';
 import type { Rebaja } from '@/lib/rebajas';
 import { etiquetaIdioma, useTextos } from '~/i18n/idiomas';
@@ -107,7 +108,10 @@ export default function Agente(): React.ReactElement {
 
   return (
     <div className="flex min-h-0 grow flex-col">
-      <CabeceraInterior onVolver={() => navegar(-1)} volver={T.agente.volver} />
+      <CabeceraInterior onVolver={() => navegar(-1)} volver={T.agente.volver}>
+        {/* Con su nombre ya leído: un enlace a «…» no dice a quién se manda. */}
+        {(agente ?? datos) && <CompartirAgente wallet={direccion} nombre={agente?.name ?? datos?.nombre ?? ''} />}
+      </CabeceraInterior>
 
       {/* `shrink-0` en TODOS los hijos. En una columna flex encogen antes de que
           el contenedor se decida a desplazarse, y `min-height: auto` solo los

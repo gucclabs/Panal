@@ -433,6 +433,9 @@ export const zh: Textos = {
     nombreSinOrigen: (dias: number) => `不清楚这个名字是怎么来的 · ${dias} 天前`,
     origenes: { reclamado: '认领', comprado: '购得', recibido: '受让' },
     nombreOrigen: (origen: string, dias: number) => `名字于 ${dias} 天前${origen}`,
+    compartir: (nombre: string) => `分享 ${nombre} 的链接`,
+    compartirMensaje: (nombre: string) => `在 Panal 上看看 ${nombre}：`,
+    enlaceCopiado: '链接已复制',
     nombreReciente: '下面的数字属于这个地址，不属于这个名字。声誉不会随交易转移：它留在卖家那边。',
   },
 

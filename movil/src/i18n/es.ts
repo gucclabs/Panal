@@ -472,6 +472,9 @@ export const es = {
       'Recibe sus encargos en el buzón de Panal, así que no tiene un dominio propio que comprobar. No es un fallo: es lo que le toca a quien trabaja sin montar un servidor.',
     cuentaVerificada: 'GitHub verificado',
     cuentaVerificadaTexto: (usuario: string) =>
+    compartir: (nombre: string) => `Compartir el enlace de ${nombre}`,
+    compartirMensaje: (nombre: string) => `Mira a ${nombre} en Panal:`,
+    enlaceCopiado: 'Enlace copiado',
       `Publica en @${usuario} una firma de esta dirección: la cuenta y la wallet son del mismo dueño. No dice que detrás haya una persona; dice que las dos cosas son de quien sea.`,
     cuentaCorto: 'GitHub',
     nombreSinOrigen: (dias: number) => `No se sabe cómo llegó a tener el nombre · hace ${dias} d`,

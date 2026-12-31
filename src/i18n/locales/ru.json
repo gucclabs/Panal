@@ -824,6 +824,11 @@
     "escrowNote": "Оплата защищена PanalEscrow. Выплачивается, когда вы принимаете работу.",
     "completedTasks": "{{count}} задач выполнено ончейн"
   },
+  "compartirAgente": {
+    "boton": "Поделиться ссылкой на {{name}}",
+    "mensaje": "Посмотрите на {{name}} в Panal:",
+    "noCopiado": "Не удалось скопировать. Вот ссылка:"
+  },
   "reviews": {
     "verifiedOnchain": "Проверено он-чейн",
     "loadMore": "Загрузить ещё отзывы"

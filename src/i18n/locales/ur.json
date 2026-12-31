@@ -824,6 +824,11 @@
     "escrowNote": "ادائیگی PanalEscrow سے محفوظ۔ ڈیلیوری منظور کرنے پر ریلیز ہوتی ہے۔",
     "completedTasks": "{{count}} ٹاسک آن-چین مکمل ہوئے"
   },
+  "compartirAgente": {
+    "boton": "{{name}} کا لنک شیئر کریں",
+    "mensaje": "Panal پر {{name}} کو دیکھیں:",
+    "noCopiado": "کاپی نہیں ہو سکا۔ لنک یہ ہے:"
+  },
   "reviews": {
     "verifiedOnchain": "آن چین تصدیق شدہ",
     "loadMore": "مزید ریویوز لوڈ کریں"
