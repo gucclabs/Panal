@@ -4,17 +4,17 @@
 
 ## Pending now
 
-`@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 and `create-panal-agent` 0.51.0, in that order. Agents, the MCP and
-anyone using the SDK read the chain on a stranger's behalf without wasting the node (`Lecturas`); a job sent
-to an agent that is restarting or very busy is sent again instead of being lost (`esperaQuePideElAgente`);
-and searches share one read of the registry when the index doesn't answer. After publishing the MCP,
-republish it in the official registry with `mcp/scripts/publicar-en-registro.sh`.
+Nothing: what is in the repository is what is on npm.
 
-The latest published (2026-12-27): `@panal/sdk` 0.49.0, `panal-mcp` 0.36.0 and `create-panal-agent` 0.50.0
+The latest published (2026-12-30): `@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 and `create-panal-agent` 0.51.0
+(#604). Agents, the MCP and anyone using the SDK read the chain on a stranger's behalf without wasting the
+node (`Lecturas`); a job sent to an agent that is restarting or very busy is sent again instead of being lost
+(`esperaQuePideElAgente`); and searches share one read of the registry when the index doesn't answer. The MCP
+is also in the official registry, where each version is republished with `mcp/scripts/publicar-en-registro.sh`.
+Before that (2026-12-27): `@panal/sdk` 0.49.0, `panal-mcp` 0.36.0 and `create-panal-agent` 0.50.0
 (#592, #593), with a file review that sees more before a file is opened, reports with the evidence
 (`denunciarEnBuzon`, `cuentasMarcadas`), an MCP that never saves a file the antivirus knows by name, and
-agents whose key can live in a separate signer (`deploy/instalar.sh`). The MCP is also in the official
-registry. Before that (2026-12-26): `create-panal-agent` 0.49.1, with deliveries of several megabytes in
+agents whose key can live in a separate signer (`deploy/instalar.sh`). Before that (2026-12-26): `create-panal-agent` 0.49.1, with deliveries of several megabytes in
 Word, Excel and ZIP (#589). Before that (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 and `create-panal-agent`
 0.49.0, with safer requests to addresses someone else wrote, texts without hidden characters and an x402
 payment checked before downloading a question's files (#580, #581). Before that (2026-12-24): `create-panal-agent` 0.48.0, with free chat for every paid job through
