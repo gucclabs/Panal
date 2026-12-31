@@ -36,6 +36,7 @@ import {
   cuerpoDePieza,
   destinatariosDe,
   destinatariosDelExpediente,
+  esArchivoCifrado,
   esTextoCifrado,
   hashesAnclados,
   leerCuerpoDePieza,
@@ -257,10 +258,16 @@ export async function abrirPieza(
  * entrega cuyas piezas ya coinciden con la cadena. Se hace con todas las
  * piezas abiertas, porque el archivo puede venir en otra pieza que la del
  * texto que lo nombra.
+ *
+ * Un encargo o una entrega que se anclaron cifrados se comprueban por el sobre,
+ * pero los archivos que nombran están dentro: `claros` es ese texto ya abierto,
+ * por el índice de su pieza.
  */
-export function marcarAnclados(piezas: PiezaLegible[]): PiezaLegible[] {
-  const comprobado = (tipo: 'encargo' | 'entrega') =>
-    piezas.find((p) => p.tipo === tipo && p.ancla === 'coincide' && p.firmaOk && p.texto !== null)?.texto ?? null;
+export function marcarAnclados(piezas: PiezaLegible[], claros: Readonly<Record<number, string>> = {}): PiezaLegible[] {
+  const comprobado = (tipo: 'encargo' | 'entrega') => {
+    const i = piezas.findIndex((p) => p.tipo === tipo && p.ancla === 'coincide' && p.firmaOk && p.texto !== null);
+    return i < 0 ? null : (claros[i] ?? piezas[i]!.texto);
+  };
   const anclados = hashesAnclados({ encargo: comprobado('encargo'), entrega: comprobado('entrega') });
   return piezas.map((p) => ({
     ...p,
@@ -366,7 +373,11 @@ export async function aportarPieza(o: {
   if (!res.ok) throw await fallo(res);
 }
 
-/** Baja un archivo del expediente, comprueba que es el que se subió y lo abre si va cifrado. */
+/**
+ * Baja un archivo del expediente, comprueba que es el que se subió y lo abre si
+ * va cifrado. Los de un encargo o una entrega que ya iban cifrados llevan dos
+ * capas —la suya, que es la que se ancló, y la del expediente—: se abren las dos.
+ */
 export async function bajarArchivoDePruebas(o: {
   base: string;
   taskId: bigint;
@@ -381,7 +392,8 @@ export async function bajarArchivoDePruebas(o: {
   if (!res.ok) throw await fallo(res);
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (keccak256(bytes).toLowerCase() !== o.archivo.hash.toLowerCase()) throw new Error('hash');
-  return o.abrir(bytes, o.accesos);
+  const abierto = await o.abrir(bytes, o.accesos);
+  return esArchivoCifrado(abierto) ? o.abrir(abierto, o.accesos) : abierto;
 }
 
 /**

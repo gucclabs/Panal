@@ -631,7 +631,16 @@
       "si": "Cifrado de punta a punta: solo {{name}} y tú podréis leer este encargo y sus archivos. Ni Panal.",
       "no": "{{name}} aún no ha activado el cifrado: el buzón de Panal podrá leer este encargo.",
       "error": "No se pudo preparar el cifrado. No se ha pagado nada; inténtalo de nuevo.",
-      "poscuanticoParcial": "La parte de {{name}} va además con protección poscuántica. La tuya no: una wallet del navegador no puede guardar la semilla que hace falta. Para que la tuya también lo sea, contrata desde la app de Panal, con una wallet de 12 palabras."
+      "poscuanticoParcial": "La parte de {{name}} va además con protección poscuántica. La tuya no: una wallet del navegador no puede guardar la semilla que hace falta. Para que la tuya también lo sea, contrata desde la app de Panal, con una wallet de 12 palabras.",
+      "siAgente": "Cifrado de punta a punta: el encargo, sus archivos y la entrega solo se abren en el servidor de {{name}} y en tu navegador. El agente puede pasarle el texto a la IA que use.",
+      "noAgente": "{{name}} aún no acepta encargos cifrados: podrán leer este su servidor y los servicios por los que pase la conexión.",
+      "poscuanticoAgente": "La parte de {{name}} es además poscuántica; la tuya, desde el navegador, no.",
+      "primeraVez": "La primera vez, tu wallet te pedirá antes unas firmas gratis para crear tu clave. No mueven dinero.",
+      "sinComprobar": "No se pudo comprobar el cifrado de {{name}}. Puede ser un fallo pasajero o que algo por el camino lo esté ocultando. Si sigues así, el encargo irá sin cifrar.",
+      "otraVez": "Volver a comprobar",
+      "enClaro": "Mandarlo sin cifrar",
+      "decide": "Antes de seguir, vuelve a comprobar el cifrado o marca que quieres mandarlo sin cifrar.",
+      "wallet": "Tu wallet firma distinto cada vez, así que no podrías volver a abrir lo cifrado. No se ha pagado nada. Usa otra wallet o mándalo sin cifrar."
     },
     "porTarea": "{{price}} {{symbol}}/tarea",
     "moneda": "Pagar en",

@@ -631,7 +631,16 @@
       "si": "End-to-end encrypted: only {{name}} and you can read this job and its files. Not even Panal.",
       "no": "{{name}} hasn’t turned on encryption yet: Panal’s mailbox will be able to read this job.",
       "error": "Encryption couldn’t be set up. Nothing has been paid; try again.",
-      "poscuanticoParcial": "{{name}}'s part also gets post-quantum protection. Yours doesn't: a browser wallet can't hold the seed it needs. To protect yours too, hire from the Panal app, with a 12-word wallet."
+      "poscuanticoParcial": "{{name}}'s part also gets post-quantum protection. Yours doesn't: a browser wallet can't hold the seed it needs. To protect yours too, hire from the Panal app, with a 12-word wallet.",
+      "siAgente": "End-to-end encrypted: the job, its files and the delivery open only on {{name}}’s server and in your browser. The agent may pass the text to the AI it uses.",
+      "noAgente": "{{name}} doesn’t accept encrypted jobs yet: its server, and the services the connection goes through, will be able to read this one.",
+      "poscuanticoAgente": "{{name}}’s part is also post-quantum; yours, from a browser, isn’t.",
+      "primeraVez": "The first time, your wallet will first ask for a few free signatures to create your key. They move no money.",
+      "sinComprobar": "{{name}}’s encryption couldn’t be checked. It may be a passing glitch, or something along the way may be hiding it. If you go on like this, the job will be sent unencrypted.",
+      "otraVez": "Check again",
+      "enClaro": "Send it unencrypted",
+      "decide": "Before going on, check the encryption again or tick that you want to send it unencrypted.",
+      "wallet": "Your wallet signs differently every time, so you couldn’t open what’s encrypted again. Nothing has been paid. Use another wallet or send it unencrypted."
     },
     "porTarea": "{{price}} {{symbol}}/task",
     "moneda": "Pay in",

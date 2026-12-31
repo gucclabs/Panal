@@ -128,6 +128,20 @@ export async function miClave(cuenta: Address, firmar: Firmar): Promise<ClaveDeC
   }
 }
 
+/**
+ * ¿Da esta wallet SIEMPRE la misma firma del mismo mensaje? De ella sale la
+ * clave de cifrado: con una que firma distinto cada vez —las que reparten la
+ * clave entre varios servidores (MPC)—, lo que se le cifre hoy no se podría
+ * abrir mañana. Pide la firma otra vez y compara; no mueve dinero.
+ */
+export async function firmaSiempreIgual(cuenta: Address, firmar: Firmar): Promise<boolean> {
+  const primera = await miClave(cuenta, firmar);
+  const otra = claveDesdeFirma(cuenta, (await firmar(mensajeParaDerivarClave(cuenta))) as Hex);
+  if (otra.publica === primera.publica) return true;
+  secretas.delete(cuenta.toLowerCase());
+  return false;
+}
+
 /** Las claves que se están pidiendo ahora mismo, por cuenta (ver `miClave`). */
 const pidiendo = new Map<string, Promise<ClaveDeCifrado>>();
 
@@ -260,6 +274,16 @@ async function conLaPoscuanticaVista(d: Destinatario, servida: ClavePublicada): 
   // La vista, comprobada otra vez: sus dos firmas tienen que ser de la cuenta.
   const v = await destinatarioDe(vista).catch(() => null);
   return v?.poscuantica ? { ...d, poscuantica: v.poscuantica } : d;
+}
+
+/**
+ * La última clave de esta cuenta que se vio aquí, entera y comprobada otra vez
+ * contra sus dos firmas. Para cuando el buzón no la sirve: uno honesto nunca
+ * quita una clave publicada. `null` si aquí no se guardó ninguna.
+ */
+export async function claveYaVista(cuenta: Address): Promise<Destinatario | null> {
+  const vista = leerVista(cuenta);
+  return vista ? await destinatarioDe(vista).catch(() => null) : null;
 }
 
 /**

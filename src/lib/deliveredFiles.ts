@@ -203,9 +203,15 @@ export function fileUrl(file: DeliveredFile, botUrl: string): string {
  * El buzón lo guarda por nombre bajo `archivo/<tarea>/<nombre>`, relativo al
  * buzón del agente. El hash y el tamaño no cambian: lo que se baja de ahí se
  * comprueba igual que lo que se baja del agente.
+ *
+ * En una entrega cifrada el nombre de verdad va DENTRO del sobre y no llega a
+ * ningún servidor: allí el archivo está con su nombre opaco, que es el que
+ * lleva la ruta anunciada (`cifrado-<16 hex>.bin`, ver `nombreEnBuzon`).
  */
 export function enLaCopiaDelBuzon(file: DeliveredFile, taskId: bigint): DeliveredFile {
-  return { ...file, url: undefined, path: `archivo/${taskId.toString()}/${encodeURIComponent(file.name)}` };
+  const opaco = `cifrado-${file.hash.slice(2, 18)}.bin`;
+  const nombre = file.path?.split('/').pop() === opaco ? opaco : file.name;
+  return { ...file, url: undefined, path: `archivo/${taskId.toString()}/${encodeURIComponent(nombre)}` };
 }
 
 /**

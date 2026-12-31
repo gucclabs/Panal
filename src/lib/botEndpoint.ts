@@ -13,7 +13,7 @@
  */
 
 import { keccak256, toBytes } from 'viem';
-import { MAX_FILE_BYTES as MAX_ADJUNTO_BYTES_AGENTE, MAX_AGENT_LARGE_FILE_BYTES, esperaQuePideElAgente, fichaEnIdioma, leerEjemplos, leerNiveles, sinBarraFinal } from '@panal/sdk';
+import { MAX_FILE_BYTES as MAX_ADJUNTO_BYTES_AGENTE, MAX_AGENT_LARGE_FILE_BYTES, aceptaCifrado, esperaQuePideElAgente, fichaEnIdioma, leerEjemplos, leerNiveles, sinBarraFinal } from '@panal/sdk';
 import { FileVerificationError } from '@/lib/deliveredFiles';
 import { jsonConTope } from '@/lib/jsonConTope';
 import type { Nivel } from '@panal/sdk';
@@ -370,6 +370,12 @@ const RUTA_DE_GRANDES = '/grande/:taskId/:hash';
 export interface CapacidadesAgente {
   /** ¿Acepta archivos del cliente? Un agente anterior a la función NO. */
   adjuntos: boolean;
+  /**
+   * ¿Dice que acepta encargos cifrados de punta a punta (`encryptedJobs`)? Sin
+   * el campo, no se pudo leer la ficha, que no es lo mismo que un «no»: ver
+   * lib/cifradoDeQuienTrabaja.ts.
+   */
+  cifra?: boolean;
   /** El tope por archivo que anuncia, si lo dice. */
   maxAdjuntoBytes?: number;
   /**
@@ -448,8 +454,9 @@ export async function leerCapacidades(
     const niveles = leerNiveles(card);
     // Y los ejemplos, que tampoco dependen de los adjuntos.
     const ejemplos = leerEjemplos(card);
+    const cifra = aceptaCifrado(card);
     const subida = card.endpoints?.postAttachment;
-    if (!subida?.path) return { adjuntos: false, niveles, ejemplos };
+    if (!subida?.path) return { adjuntos: false, cifra, niveles, ejemplos };
     const tope = subida.maxAttachmentBytes;
     // Los grandes, solo si los recibe por partes en su servidor (`largePath`)
     // y con un número que tenga sentido: de 25 MB a 1 TiB, que es donde un
@@ -464,6 +471,7 @@ export async function leerCapacidades(
         : null;
     return {
       adjuntos: true,
+      cifra,
       ...(typeof tope === 'number' && tope > 0 ? { maxAdjuntoBytes: tope } : {}),
       ...(maxGrande ? { maxGrandeBytes: maxGrande } : {}),
       niveles,
