@@ -51,7 +51,15 @@ export interface Mensaje {
    * JSON del SDK). Se lee con `subcontratosDeJson`, que lo vuelve a validar.
    */
   subcontratos?: SubcontractJson[];
+  /** La llave de los archivos que devolvió el agente, si se le preguntó cifrado. No abre nada de otro mensaje. */
+  llave?: string;
 }
+
+/** El secreto de cada conversación cifrada (ver `hiloSecreto` en cifradoDelChat.ts). */
+const SECRETOS = 'panal:chat-hilo:';
+
+/** Los de esta sesión, por si el navegador no deja guardar: que al menos dure lo que la pestaña. */
+const secretosEnMemoria = new Map<string, string>();
 
 interface Hilos {
   [clave: string]: Mensaje[];
@@ -158,6 +166,32 @@ export function borrarHilo(cliente: string, agente: string): void {
   const hilos = leerTodo();
   delete hilos[clave(cliente, agente)];
   escribirTodo(hilos);
+  secretosEnMemoria.delete(clave(cliente, agente));
+  try {
+    // Con su secreto: el agente ya no le recuerda lo cifrado a quien empiece de nuevo.
+    localStorage.removeItem(SECRETOS + clave(cliente, agente));
+  } catch {
+    /* Almacenamiento bloqueado: no había nada guardado. */
+  }
+}
+
+export function leerSecreto(cliente: string, agente: string): string | null {
+  const k = clave(cliente, agente);
+  try {
+    return localStorage.getItem(SECRETOS + k) ?? secretosEnMemoria.get(k) ?? null;
+  } catch {
+    return secretosEnMemoria.get(k) ?? null;
+  }
+}
+
+export function guardarSecreto(cliente: string, agente: string, secreto: string): void {
+  const k = clave(cliente, agente);
+  secretosEnMemoria.set(k, secreto);
+  try {
+    localStorage.setItem(SECRETOS + k, secreto);
+  } catch {
+    /* Queda en memoria. */
+  }
 }
 
 /** Un id de mensaje, único dentro de la sesión. */

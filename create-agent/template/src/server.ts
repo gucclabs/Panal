@@ -138,10 +138,11 @@ import { AntivirusSinRespuesta, leerAdjuntos, protegerAdjuntos, type TopesTexto 
 import { antivirusDelEntorno, comprobarClamd } from './antivirus.js';
 import { RETIRADA_POR_DEFECTO, arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
 import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
-import { hiloDeCliente, recordarEncargo, recordarTurno, type LeerEncargo, type Turno } from './memoria.js';
+import { hiloDeCliente, recordarEncargo, recordarTurno, recordarTurnoSellado, type LeerEncargo, type ParaQueHilo, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
 import { Sellados, ocultarNombres, sellarEntrega, sinNombre, topeSellado, vaSellado } from './sellados.js';
+import { ChatIlegible, ChatSellado, type PreguntaCifrada } from './chat-sellado.js';
 import { esDeEstaCadena, esV3 } from './cadenas.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -579,10 +580,12 @@ const marcadas = new Marcadas(process.env.CUENTAS_MARCADAS?.trim().toLowerCase()
 
 /** Los encargos que llegan cifrados de punta a punta, y sus entregas (sellados.ts). */
 const sellados = new Sellados(account.address, panal);
+/** Y las preguntas del chat que llegan así (chat-sellado.ts). */
+const chats = new ChatSellado(account.address, panal);
 /**
  * Si se anuncia en la tarjeta que se aceptan. `ENCARGOS_CIFRADOS=off` deja de
  * anunciarlo, y entonces nadie los cifra; los que ya estén en marcha se siguen
- * abriendo igual.
+ * abriendo igual. Vale también para las preguntas del chat.
  */
 const ANUNCIA_CIFRADO = process.env.ENCARGOS_CIFRADOS?.trim().toLowerCase() !== 'off';
 /** Solo se anuncia con la clave ya en el buzón: sin ella nadie podría cifrar para este agente. */
@@ -1150,6 +1153,7 @@ const leerEncargoHecho: LeerEncargo = async (encargo) => {
   const archivos = [...parseFilesManifest(e), ...parseLargeFilesManifest(e)].map((f) => f.name);
   // Sin los bloques para la máquina: los archivos, por su nombre.
   return {
+    texto: p,
     pedido: stripHiddenText(stripFilesManifest(p)),
     entrega: stripFilesManifest(e) + (archivos.length ? `\n[Archivos entregados: ${archivos.join(', ')}]` : ''),
   };
@@ -1184,9 +1188,9 @@ async function esOtroAgente(quien: Address): Promise<boolean> {
 }
 
 /** Lo hablado y lo encargado antes por ese cliente. Nunca lanza: sin memoria se trabaja igual. */
-async function hiloCon(quien: Address, para: { encargoNuevo?: string; cifrado?: boolean } = {}): Promise<Turno[]> {
+async function hiloCon(quien: Address, para: Omit<ParaQueHilo, 'abrirTurno'> = {}): Promise<Turno[]> {
   try {
-    return (await esOtroAgente(quien)) ? [] : await hiloDeCliente(DATA_DIR, quien, leerEncargoHecho, para);
+    return (await esOtroAgente(quien)) ? [] : await hiloDeCliente(DATA_DIR, quien, leerEncargoHecho, { ...para, abrirTurno: (s) => chats.abrirTurno(s) });
   } catch (err) {
     console.error(`[memoria] no se pudo leer el hilo: ${err instanceof Error ? err.message : err}`);
     return [];
@@ -2871,6 +2875,9 @@ const server = createServer((req, res) => {
         // entrega vuelve cifrada para quien lo mandó (sellados.ts). Ausente es
         // que no: un agente con una versión anterior no sabría abrirlo.
         ...(ANUNCIA_CIFRADO && clavePublicada ? { encryptedJobs: true } : {}),
+        // Y que el chat también (chat-sellado.ts). Va aparte: un agente con una
+        // versión anterior abre encargos cifrados y no entiende una pregunta así.
+        ...(ANUNCIA_CIFRADO && clavePublicada && x402 ? { encryptedChat: true } : {}),
         // Los niveles, sólo si este agente vende alguno. Ausente significa que
         // no los ofrece, y quien lee NO debe inventárselos a partir del precio.
         ...(nivelesFicha.length > 0 ? { tiers: nivelesFicha } : {}),
@@ -2889,29 +2896,52 @@ const server = createServer((req, res) => {
     if (url.pathname === '/x402/ask' && req.method === 'POST') {
       // Desde aquí hasta responder no se apaga: el `finally` está al final de la ruta.
       preguntasEnCurso += 1;
+      // Si la pregunta llegó cifrada, TODO lo que se conteste va cerrado para
+      // quien la hizo: el precio, la respuesta y también los errores.
+      let chat: PreguntaCifrada | null = null;
+      const decir = (estado: number, cuerpo: object): void => json(res, estado, chat ? chat.cerrar(estado, cuerpo) : cuerpo);
       try {
       if (X402_PRICE === null) {
-        json(res, 404, { error: 'this agent does not charge per call; hire it through the escrow' });
+        decir(404, { error: 'this agent does not charge per call; hire it through the escrow' });
         return;
       }
       // Antes de cotizar y de cobrar nada. Los encargos del escrow sí se reciben: ya
       // están pagados, y esperan guardados a que el dueño lo reanude.
       if (guardia.enPausa) {
         res.setHeader('retry-after', '600');
-        json(res, 503, { error: 'this agent is paused by its owner; nothing was charged' });
+        decir(503, { error: 'this agent is paused by its owner; nothing was charged' });
         return;
       }
-      const body = JSON.parse(await readBody(req)) as { prompt?: string; files?: unknown };
-      const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+      const body = JSON.parse(await readBody(req)) as { prompt?: string; files?: unknown; sealed?: unknown; payment?: unknown };
+      let [pagoCrudo, archivosCrudos]: [unknown, unknown] = [req.headers['x-payment'], body.files];
+      if (body.sealed !== undefined) {
+        try {
+          // El pago va dentro de su sobre: fuera, lo vería quien esté en medio.
+          if (pagoCrudo !== undefined || body.prompt !== undefined || body.files !== undefined) {
+            throw new ChatIlegible('an encrypted question carries everything inside: no prompt, files or X-Payment outside', 400);
+          }
+          chat = await chats.abrir(body.sealed);
+          if (body.payment !== undefined) {
+            const p = await chat.pago(body.payment);
+            [pagoCrudo, archivosCrudos] = [p.pago, p.archivos];
+          }
+        } catch (err) {
+          if (!(err instanceof ChatIlegible)) throw err;
+          if (err.estado === 429) res.setHeader('retry-after', '30');
+          decir(err.estado, { error: err.message });
+          return;
+        }
+      }
+      const prompt = chat ? chat.texto.trim() : typeof body.prompt === 'string' ? body.prompt.trim() : '';
       if (!prompt || prompt.length > 2000) {
-        json(res, 400, { error: 'prompt required, max 2000 characters' });
+        decir(400, { error: 'prompt required, max 2000 characters' });
         return;
       }
       // Archivos que acompañan a la pregunta: en el buzón a tu nombre, aquí
       // solo su lista. Una lista mal formada se rechaza entera, sin cotizar.
-      const anunciados = parseConsultaFiles(body.files);
+      const anunciados = parseConsultaFiles(archivosCrudos);
       if (anunciados === null) {
-        json(res, 400, { error: `bad files: at most ${MAX_CONSULTA_FILES}, each with name, size and keccak256 hash` });
+        decir(400, { error: `bad files: at most ${MAX_CONSULTA_FILES}, each with name, size and keccak256 hash` });
         return;
       }
 
@@ -2925,18 +2955,17 @@ const server = createServer((req, res) => {
       } catch (err) {
         if (err instanceof LoopDetected) {
           console.error(`[x402] ciclo cortado: ${err.message}`);
-          json(res, 508, { error: err.message, trace: err.trace });
+          decir(508, { error: err.message, trace: err.trace });
           return;
         }
         throw err;
       }
 
       // El pago se ata a ESTA pregunta: una transferencia en MON presentada con
-      // otra pregunta no cuadra.
-      const recurso = resourceId('POST', '/x402/ask', prompt);
+      // otra pregunta no cuadra. Cifrada, a su sobre entero.
+      const recurso = resourceId('POST', '/x402/ask', chat?.recurso ?? prompt);
       // Lo que leen el modelo y la memoria, sin las letras que no se ven.
       const pregunta = stripHiddenText(prompt);
-      const pagoCrudo = req.headers['x-payment'];
 
       // Sin pago: se responde 402 con el presupuesto. Este es el paso que le da
       // por fin sentido a un código de estado que llevaba desde los noventa
@@ -2945,16 +2974,16 @@ const server = createServer((req, res) => {
         // Sin sitio para sus archivos no se cotiza: en MON se paga antes de volver.
         if (!cabe(pesan(anunciados))) {
           res.setHeader('retry-after', '30');
-          json(res, 503, { error: 'this agent is busy with other files right now; nothing was charged, try again in a minute' });
+          decir(503, { error: 'this agent is busy with other files right now; nothing was charged, try again in a minute' });
           return;
         }
         // Si el cliente dice quién es, se le regala su nonce y se ahorra una
         // consulta a la cadena antes de poder firmar.
         const quien = req.headers['x-payment-payer'];
-        const payer = typeof quien === 'string' && isAddress(quien) ? (quien as Address) : null;
+        const payer = chat ? chat.quien : typeof quien === 'string' && isAddress(quien) ? (quien as Address) : null;
         // En MON se paga al recibir la cotización: a una cuenta con la que no se va a trabajar, ni se le da.
         if (payer && (await marcadas.tiene(payer))) {
-          json(res, 403, { error: DE_CUENTA_MARCADA });
+          decir(403, { error: DE_CUENTA_MARCADA });
           return;
         }
         // Quién es lo dice él, sin demostrarlo: con un tope. Pasado, la cotización
@@ -2976,7 +3005,7 @@ const server = createServer((req, res) => {
             payer,
             files: CONSULTA_FILES_CAPABILITY,
           });
-          json(res, 402, { ...enMon, accepts: [...delRegalo, ...enMon.accepts, ...deBase] });
+          decir(402, { ...enMon, accepts: [...delRegalo, ...enMon.accepts, ...deBase] });
           return;
         }
         const domain = await dominioPermit();
@@ -2994,7 +3023,7 @@ const server = createServer((req, res) => {
           payerNonce: nonce,
           files: CONSULTA_FILES_CAPABILITY,
         });
-        json(res, 402, { ...enMonad, accepts: [...delRegalo, ...enMonad.accepts, ...deBase] });
+        decir(402, { ...enMonad, accepts: [...delRegalo, ...enMonad.accepts, ...deBase] });
         return;
       }
 
@@ -3004,7 +3033,7 @@ const server = createServer((req, res) => {
       let deRegalo: { payer: Address; hasta: number } | null = null;
       if (regaloLeido) {
         if (!regaloLeido.ok) {
-          json(res, 400, { error: regaloLeido.error });
+          decir(400, { error: regaloLeido.error });
           return;
         }
         // La firma primero: que sea de esa wallet, para esta pregunta y sin
@@ -3015,12 +3044,12 @@ const server = createServer((req, res) => {
           { resource: recurso },
         );
         if (!firmado.ok) {
-          json(res, firmado.status, { error: firmado.error });
+          decir(firmado.status, { error: firmado.error });
           return;
         }
         const hasta = await regalos!.hasta(firmado.payer).catch(() => null);
         if (hasta === null) {
-          json(res, 403, { error: 'this wallet has no free chat with this agent: ask for a new quote' });
+          decir(403, { error: 'this wallet has no free chat with this agent: ask for a new quote' });
           return;
         }
         deRegalo = { payer: firmado.payer, hasta };
@@ -3028,14 +3057,14 @@ const server = createServer((req, res) => {
 
       const leido = deRegalo ? null : parseX402Header(pagoCrudo);
       if (leido && !leido.ok) {
-        json(res, 400, { error: leido.error });
+        decir(400, { error: leido.error });
         return;
       }
       // En qué cadena se paga: una transferencia en MON es de Monad; un permit
       // es de Base solo si su firma cuadra con el USDC de Base.
       const pagoEnBase = !!leido && leido.payment.scheme !== X402_NATIVE_SCHEME && (await esPermitDeBase(leido.payment));
       if (leido && !pagoEnBase && (leido.payment.scheme === X402_NATIVE_SCHEME) !== X402_EN_MON) {
-        json(res, 400, { error: `this agent charges in ${X402_SYMBOL}: ask for a new quote` });
+        decir(400, { error: `this agent charges in ${X402_SYMBOL}: ask for a new quote` });
         return;
       }
 
@@ -3043,8 +3072,14 @@ const server = createServer((req, res) => {
       const enMon = pago?.scheme === X402_NATIVE_SCHEME ? pago : null;
       // Quien pagó en MON ya ha pagado: a ese se le contesta.
       const deQuien = deRegalo?.payer ?? pago?.payer;
+      // Dentro de una cifrada dice quién la escribe: quien paga tiene que ser esa
+      // persona. Si no, alguien estaría gastando el pago de otro en su pregunta.
+      if (chat && !(deQuien && chat.esDe(deQuien))) {
+        decir(403, { error: 'this question was written by another wallet: ask for a new quote. Your payment was not used' });
+        return;
+      }
       if (!enMon && deQuien && (await marcadas.tiene(deQuien))) {
-        json(res, 403, { error: DE_CUENTA_MARCADA });
+        decir(403, { error: DE_CUENTA_MARCADA });
         return;
       }
       const permit = !pago || pago.scheme === X402_NATIVE_SCHEME ? null : pago;
@@ -3097,12 +3132,12 @@ const server = createServer((req, res) => {
                 )
               : null;
         if (malo && !malo.ok) {
-          json(res, malo.status, { error: malo.error });
+          decir(malo.status, { error: malo.error });
           return;
         }
         if (!(await reservarMemoria(req, pesan(anunciados)))) {
           res.setHeader('retry-after', '30');
-          json(res, 503, { error: `this agent is busy with other files right now; ${sinCobrar} in a minute` });
+          decir(503, { error: `this agent is busy with other files right now; ${sinCobrar} in a minute` });
           return;
         }
         try {
@@ -3114,7 +3149,7 @@ const server = createServer((req, res) => {
           console.log(`[x402] ${adjuntosDeLaPregunta.length} archivo(s) con la pregunta, comprobados`);
         } catch (err) {
           console.error(`[x402] no se pudieron bajar los archivos de la pregunta: ${err instanceof Error ? err.message : err}`);
-          json(res, 400, { error: `could not fetch the attached files from the Panal buzón; ${sinCobrar}` });
+          decir(400, { error: `could not fetch the attached files from the Panal buzón; ${sinCobrar}` });
           return;
         }
         // Revisados también ANTES de cobrar: si el antivirus no contesta, no se
@@ -3124,7 +3159,7 @@ const server = createServer((req, res) => {
         } catch (err) {
           console.warn(`[x402] no se pudieron revisar los archivos de la pregunta: ${err instanceof Error ? err.message : err}`);
           res.setHeader('retry-after', '60');
-          json(res, 503, { error: `this agent's antivirus is not answering right now; ${sinCobrar} in a minute` });
+          decir(503, { error: `this agent's antivirus is not answering right now; ${sinCobrar} in a minute` });
           return;
         }
       }
@@ -3133,7 +3168,7 @@ const server = createServer((req, res) => {
       // archivos bajados. Si no le quedan, o no queda hueco en la hora, no se
       // sirve gratis: que pida otra cotización y pague, o que espere.
       if (deRegalo && !regalos!.gastar(deRegalo.payer)) {
-        json(res, 429, { error: 'no free messages left for now: ask for a new quote to pay, or try again later' });
+        decir(429, { error: 'no free messages left for now: ask for a new quote to pay, or try again later' });
         return;
       }
 
@@ -3152,7 +3187,7 @@ const server = createServer((req, res) => {
               )
             : null;
       if (cobro && !cobro.ok) {
-        json(res, cobro.status, { error: cobro.error, ...('paymentTx' in cobro && cobro.paymentTx ? { paymentTx: cobro.paymentTx } : {}) });
+        decir(cobro.status, { error: cobro.error, ...('paymentTx' in cobro && cobro.paymentTx ? { paymentTx: cobro.paymentTx } : {}) });
         return;
       }
       // Quién pregunta y qué se cobró. En el regalo, nada: lo que vale un
@@ -3181,7 +3216,7 @@ const server = createServer((req, res) => {
             },
           }
         : { gift: regaloDeEsta };
-      if (pagado) res.setHeader('x-payment-tx', pagado.txHash);
+      if (pagado && !chat) res.setHeader('x-payment-tx', pagado.txHash);
       try {
         // ¿Pide dañar a otros? DESPUÉS de cobrar, a propósito: antes, cualquiera
         // con una firma que nunca se cobra tendría el modelo gratis, una llamada
@@ -3190,7 +3225,7 @@ const server = createServer((req, res) => {
         const filtrado = await conPlazo(revisarConAdjuntos(pregunta, adjuntosDeLaPregunta, null), PLAZO_X402_MS);
         if (filtrado.danino) {
           console.warn(`[filtro] pregunta ${pagado ? 'de pago' : 'de regalo'} de ${pagador}: pide ${NOMBRES[filtrado.categoria].es}. No se trabaja.`);
-          json(res, 200, {
+          decir(200, {
             answer: respuestaDeNegativa(filtrado.categoria),
             refused: filtrado.categoria,
             ...comprobante,
@@ -3216,7 +3251,8 @@ const server = createServer((req, res) => {
               // nadie puede continuar la conversación de otro sin pagar como
               // él. En el regalo, su firma del mensaje, comprobada arriba. Por
               // eso no hace falta autenticar nada más aquí.
-              historial: await hiloCon(pagador),
+              // De lo que llegó cifrado, solo lo que esta pregunta demuestra conocer.
+              historial: await hiloCon(pagador, chat ? { conversacion: chat.conversacion } : {}),
               sinSubcontratar: !pagado,
             },
             sobre,
@@ -3224,7 +3260,8 @@ const server = createServer((req, res) => {
           ),
         ), PLAZO_X402_MS);
         // Los archivos de la respuesta van al buzón a nombre de quien pagó
-        // (cifrados si publicó su clave), y en la respuesta solo su lista con
+        // (cifrados si publicó su clave, o para la de esta pregunta si llegó
+        // cifrada), y en la respuesta solo su lista con
         // el hash de cada uno: quien los baja comprueba que son esos.
         const { text: answer, files } = await salidaRevisada(normalizarSalida(salida), 'la respuesta de una pregunta');
         let devueltos: HashedFile[] = [];
@@ -3240,12 +3277,13 @@ const server = createServer((req, res) => {
                 bytes: typeof f.data === 'string' ? new TextEncoder().encode(f.data) : new Uint8Array(f.data),
                 ...(f.mime ? { mime: f.mime } : {}),
               })),
+              chat?.paraLosArchivos,
             );
           } catch (err) {
             console.error(`[x402] no se pudieron dejar los archivos de la respuesta: ${err instanceof Error ? err.message : err}. Va solo el texto.`);
           }
         }
-        json(res, 200, {
+        decir(200, {
           answer,
           ...comprobante,
           // A quién se pagó para contestarte: quien pregunta lo pasa a SU cliente.
@@ -3259,24 +3297,33 @@ const server = createServer((req, res) => {
         // conversación en la que él se quedó callado.
         // De los archivos queda el nombre: «el segundo» es uno de ellos.
         const con = (texto: string, que: string, nombres: string[]): string => (nombres.length ? `${texto}\n[${que}: ${nombres.join(', ')}]` : texto);
-        recordarTurno(DATA_DIR, pagador, {
+        const turno = {
           pregunta: con(pregunta, 'Adjuntó', adjuntosDeLaPregunta.map((a) => a.name)),
           respuesta: con(answer, 'Archivos que le mandaste', files.map((f) => f.name)),
           cuando: Date.now(),
-        });
+        };
+        if (!chat) recordarTurno(DATA_DIR, pagador, turno);
+        else if (chat.conversacion.hilo) {
+          // Lo que llegó cifrado no se guarda en claro. La respuesta ya salió: que falle solo cuesta la memoria.
+          const hilo = chat.conversacion.hilo;
+          await chats
+            .cerrarTurno(turno)
+            .then((sobre) => recordarTurnoSellado(DATA_DIR, pagador, { cuando: turno.cuando, hilo, sobre }))
+            .catch((err: unknown) => console.error(`[memoria] no se pudo guardar el turno cifrado: ${err instanceof Error ? err.message : err}`));
+        }
       } catch (err) {
         const sinTiempo = err instanceof PlazoAgotado;
         if (!pagado) {
           // El regalo: no se cobró nada, y el mensaje se devuelve.
           console.error(`[regalo] falló al responder a ${pagador}: ${err instanceof Error ? err.message : err}`);
           regalos?.devolver(pagador);
-          json(res, sinTiempo ? 504 : 502, {
+          decir(sinTiempo ? 504 : 502, {
             error: sinTiempo ? 'the agent ran out of time; nothing was charged' : 'the agent could not answer; nothing was charged',
           });
           return;
         }
         console.error(`[x402] cobrado pero falló al responder: ${err instanceof Error ? err.message : err}`);
-        json(res, sinTiempo ? 504 : 502, {
+        decir(sinTiempo ? 504 : 502, {
           error: sinTiempo ? 'the payment went through but the agent ran out of time' : 'the payment went through but the agent could not answer',
           paid: { txHash: pagado.txHash, amount: pagado.amount.toString() },
         });

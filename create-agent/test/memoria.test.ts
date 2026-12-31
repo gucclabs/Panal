@@ -15,12 +15,13 @@
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { LeerEncargo } from '../template/src/memoria.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'panal-memoria-'));
 process.env.MEMORIA_TURNOS = '3';
 process.env.MEMORIA_CHARS = '200';
 
-const { leerConversacion, recordarTurno, historialParaElModelo, historialComoTexto, hiloDeCliente, recordarEncargo, leerEncargosHechos, conLoHablado } = await import(
+const { leerConversacion, recordarTurno, historialParaElModelo, historialComoTexto, hiloDeCliente, recordarEncargo, leerEncargosHechos, conLoHablado, recordarTurnoSellado } = await import(
   '../template/src/memoria.js'
 );
 
@@ -129,6 +130,27 @@ const VIEJO = '0x5555555555555555555555555555555555555555';
 recordarTurno(dir, VIEJO, { pregunta: 'de hace un mes', respuesta: 'sí', cuando: hace(30 * 24 * 60) });
 check('un encargo no arrastra lo de hace un mes', (await hiloDeCliente(dir, VIEJO, leer, { encargoNuevo: '9' })).length === 0);
 check('pero en el chat se puede retomar', (await hiloDeCliente(dir, VIEJO, leer)).length === 1);
+
+console.log('\n── Lo que llegó cifrado ──\n');
+
+const SOL = '0x6666666666666666666666666666666666666666';
+const abrirTurno = async (sobre: string) => ({ pregunta: `P-${sobre}`, respuesta: `R-${sobre}` });
+const con = (h: string | null, sabe = false) => ({ conversacion: { hilo: h, conoce: () => sabe }, abrirTurno });
+const cuenta = (t: { pregunta: string; oculto?: true; encargo?: string }[]): string => t.map((x) => (x.oculto ? `oculto${x.encargo ?? ''}` : x.pregunta)).join();
+recordarTurnoSellado(dir, SOL, { cuando: hace(60), hilo: 'A', sobre: 'uno' });
+recordarTurnoSellado(dir, SOL, { cuando: hace(50), hilo: 'A', sobre: 'dos' });
+recordarTurno(dir, SOL, { pregunta: 'en claro', respuesta: 'vale', cuando: hace(40) });
+check('un turno cifrado no se mezcla con los de siempre', leerConversacion(dir, SOL).length === 1);
+check('con su secreto sale todo, en orden', cuenta(await hiloDeCliente(dir, SOL, leer, con('A'))) === 'P-uno,P-dos,en claro');
+check('con otro, dos seguidos se cuentan como uno oculto', cuenta(await hiloDeCliente(dir, SOL, leer, con('B'))) === 'oculto,en claro');
+check('sin secreto y en claro, igual', cuenta(await hiloDeCliente(dir, SOL, leer, con(null))) === 'oculto,en claro' && cuenta(await hiloDeCliente(dir, SOL, leer, { abrirTurno })) === 'oculto,en claro');
+check('en un encargo en claro no se cuenta', cuenta(await hiloDeCliente(dir, SOL, leer, { encargoNuevo: '9', abrirTurno })) === 'oculto,en claro');
+check('en uno cifrado, sí', cuenta(await hiloDeCliente(dir, SOL, leer, { encargoNuevo: '9', cifrado: true, abrirTurno })) === 'P-uno,P-dos,en claro');
+check('uno que no se abre se salta', cuenta(await hiloDeCliente(dir, SOL, leer, { ...con('A'), abrirTurno: async () => Promise.reject(new Error('x')) })) === 'en claro');
+recordarEncargo(dir, SOL, { encargo: '8', cuando: hace(20), sellado: true });
+const conTexto: LeerEncargo = async () => ({ pedido: 'SECRETO pedido', entrega: 'SECRETO entrega', texto: 'el sobre' });
+check('un encargo cifrado, solo a quien lo demuestra', cuenta(await hiloDeCliente(dir, SOL, conTexto, con('A', true))).endsWith('SECRETO pedido') && cuenta(await hiloDeCliente(dir, SOL, conTexto, con('A'))).endsWith('oculto8'));
+check('y sin su texto delante no hay nada que demostrar', cuenta(await hiloDeCliente(dir, SOL, leer, con('A', true))).endsWith('oculto8'));
 
 console.log('\n── Apagada y rota ──\n');
 

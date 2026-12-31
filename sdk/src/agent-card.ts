@@ -163,6 +163,13 @@ export interface AgentCard {
    * abrir»: se le manda en claro, como siempre. Léelo con `aceptaCifrado`.
    */
   encryptedJobs?: boolean;
+  /**
+   * Que el chat (`x402Ask`) también se le puede mandar cifrado: la pregunta, el
+   * pago y la respuesta (chat-cifrado.ts). Aparte del de los encargos: un agente
+   * anterior abre encargos cifrados y no entiende una pregunta así. Léelo con
+   * `aceptaChatCifrado`.
+   */
+  encryptedChat?: boolean;
   contracts?: { escrow?: Address; registry?: Address; token?: Address };
   endpoints?: {
     base?: string | null;
@@ -229,6 +236,11 @@ export function leerMaxBriefChars(card: unknown): number | null {
 /** ¿Se le puede mandar el encargo cifrado? Solo si lo dice con un `true`: cifrárselo a quien no sabe abrirlo es pagar por nada. */
 export function aceptaCifrado(card: unknown): boolean {
   return (card as AgentCard | null)?.encryptedJobs === true;
+}
+
+/** ¿Se le puede preguntar cifrado en el chat? */
+export function aceptaChatCifrado(card: unknown): boolean {
+  return (card as AgentCard | null)?.encryptedChat === true;
 }
 
 /** Un nivel ya validado: precio en bigint y `null` en todo lo que la ficha no diga. */

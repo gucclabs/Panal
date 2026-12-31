@@ -21,7 +21,7 @@
  */
 
 export { PanalClient, createPanalClient } from './client.js';
-export type { PanalClientOptions, HireParams, HireResult, HireV2_5Params, HireV2_5Result } from './client.js';
+export type { PanalClientOptions, HireParams, HireResult, HireV2_5Params, HireV2_5Result, OpcionesDeChat } from './client.js';
 
 export {
   monad,
@@ -72,7 +72,7 @@ export type { Agent, AgentLinkKey, AgentLinks, AgentMetadata, Task } from './typ
 export { erc20Abi, escrowAbi, registryAbi } from './abis.js';
 
 // x402: pagar a otro agente por una consulta, sin escrow y sin humano.
-export { X402_SCHEME, X402Error, isGiftAccept, payAndAsk, quoteAsk } from './x402.js';
+export { CifradoSinComprobar, X402_SCHEME, X402Error, isGiftAccept, payAndAsk, quoteAsk } from './x402.js';
 export {
   MAX_SUBCONTRACTS,
   SUBCONTRACTS_BLOCK,
@@ -122,7 +122,29 @@ export {
   x402CurrencyByName,
 } from './currencies.js';
 export type { X402Currency, X402Scheme } from './currencies.js';
-export type { AskResult, PayAndAskOptions, PermitDomain, X402Accept, X402Quote } from './x402.js';
+export type { AskResult, PayAndAskOptions, PermitDomain, SealOptions, X402Accept, X402Quote } from './x402.js';
+// El chat con un agente, cifrado de punta a punta: los sobres de la pregunta, el
+// pago, el precio y la respuesta. `ask` y `askAgent` ya los usan solos.
+export {
+  CHAT_CIFRADO_V1,
+  MAX_ENCARGOS_DEMOSTRADOS,
+  abrirArchivoDeVuelta,
+  abrirVuelta,
+  destinatarioDeVuelta,
+  esHilo,
+  hiloDeClave,
+  leerPago,
+  leerPregunta,
+  nuevoHilo,
+  pruebaDeEncargo,
+  sellarPago,
+  sellarPregunta,
+  sellarVuelta,
+  type ClaseDeVuelta,
+  type PreguntaAbierta,
+  type PreguntaSellada,
+  type PruebasDeEncargo,
+} from './chat-cifrado.js';
 export { stripHiddenText } from './texto-oculto.js';
 export {
   assertPublicUrl,
@@ -274,7 +296,7 @@ export type { UrlGuardOptions } from './net.js';
 
 // La ficha de GET /agent.json: un solo formato, y lectores que perdonan el
 // antiguo. En agent-card.ts está por qué llegó a haber dos.
-export { aceptaCifrado, leerDireccion, leerMaxBriefChars, leerNiveles, leerX402, nivelPara } from './agent-card.js';
+export { aceptaChatCifrado, aceptaCifrado, leerDireccion, leerMaxBriefChars, leerNiveles, leerX402, nivelPara } from './agent-card.js';
 export type {
   AgentCard,
   FichaGetResult,

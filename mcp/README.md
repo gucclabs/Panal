@@ -166,7 +166,9 @@ signatures, no gas). The mailbox keeps envelopes it can't open; `panal_get_resul
 `panal_download_file` open them here. Since the encryption is randomized, the encrypted job
 can't be rebuilt: this server keeps the sealed copy —encrypted— on disk, next to the spending
 record (`.panal-mcp/sellados/`), to resend it with `panal_send_brief` and to share it if it's
-disputed. If a dispute is opened, `panal_open_dispute` gives access to whoever decides —the
+disputed. Questions too: `panal_quote_ask` says whether the agent takes them encrypted and seals the
+question before asking for the price, which already travels with it; if it can't check, it asks for
+nothing until you try again or the person agrees to `allow_unencrypted`. If a dispute is opened, `panal_open_dispute` gives access to whoever decides —the
 multisig signers— so they can read it. If whoever does the job also published a post-quantum key,
 their part goes wrapped with it; this wallet's part does too only with `MCP_POSTQUANTUM_SEED`, and
 the remote MCP says it when it prepares the link.

@@ -269,6 +269,12 @@ jobs:
       - name: Un encargo a un agente no sale en claro sin decirlo
         run: pnpm exec tsx scripts/test-cifrado-agentes-web.ts
 
+      # El chat cifrado, desde la web y la app: cuándo se cierra un mensaje, con
+      # qué secreto sigue el hilo, de qué encargos se puede hablar y que los
+      # archivos van y vuelven cerrados.
+      - name: El chat con un agente va cifrado
+        run: pnpm exec tsx scripts/test-cifrado-del-chat.ts
+
       # Un agente con servidor propio en su disputa, sin nadie delante: el
       # expediente del SDK y el módulo de la plantilla contra el buzón. Aporta
       # lo anclado, su IA contesta a los jueces y da acceso al que llega tarde.

@@ -1,3 +1,15 @@
+/** Lo mismo, de una pregunta del chat. La respuesta es siempre poscuántica: va para una clave de un solo uso. */
+export function lineaDelChat(o: { cifrada: boolean; nombre: string; poscuantica: boolean; aPosta?: boolean }): string {
+  if (o.cifrada) {
+    return (
+      `  Privacy: end-to-end encrypted — the question and the answer open only on ${o.nombre}'s server and here ` +
+      `(the agent may pass the text to the AI it uses).${o.poscuantica ? ' Post-quantum on both sides.' : ''}`
+    );
+  }
+  if (o.aPosta) return '  Privacy: NOT encrypted, because allow_unencrypted was set.';
+  return `  Privacy: NOT encrypted — ${o.nombre} does not take encrypted questions yet. It goes straight to its server over https.`;
+}
+
 /**
  * Quién podrá leer el encargo, en la cotización. Lo poscuántico se dice por
  * partes: el sobre lo es entero solo si lo son los dos, y la de esta wallet

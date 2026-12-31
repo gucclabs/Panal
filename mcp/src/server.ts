@@ -88,6 +88,7 @@ import {
   esDeBase,
   leerTareaDeBase,
   monedaEnBase,
+  CifradoSinComprobar,
   X402Error,
   Lecturas,
   idDeBase,
@@ -120,7 +121,7 @@ import {
   precioParaNivel,
   type OtraMoneda,
 } from './monedas.js';
-import { lineaDePrivacidad } from './privacidad.js';
+import { lineaDelChat, lineaDePrivacidad } from './privacidad.js';
 import { QuienCifra, Sellados } from './sellados.js';
 import { avisoSinConfirmar, motivoDe, pudoPagar } from './sin-confirmar.js';
 import { deudaDelTablon, herramientasDelTablon, juntarTablones } from './tablon.js';
@@ -176,6 +177,16 @@ const quotes = new QuoteBook();
  */
 const encargosCifrados = new Sellados(SpendLedger.defaultFile());
 const quienCifra = new QuienCifra(SpendLedger.defaultFile());
+/** Aceptar encargos cifrados y aceptar preguntas cifradas son dos cosas: se apuntan por separado. */
+const delChat = (agente: string): string => `chat:${agente}`;
+
+/** Los encargos cifrados que esta wallet le hizo a ese agente, abiertos: sin su texto, él no habla de lo que decían. */
+async function encargosParaElChat(p: PanalClient, agente: Address): Promise<{ id: string; brief: string }[]> {
+  const abiertos = await Promise.all(
+    encargosCifrados.encargosDe(agente).map(async (e) => ({ id: e.id, brief: await p.decryptText(e.brief).catch(() => null) })),
+  );
+  return abiertos.filter((e): e is { id: string; brief: string } => e.brief !== null);
+}
 
 /**
  * Lo que un archivo cifrado pesa de más que el original: la cabecera y el sobre
@@ -1223,6 +1234,12 @@ export const READ_TOOLS: Tool[] = [
             'Optional. Which chain to pay on: "monad" (MON, $PANAL or USDC on Monad) or "base" (ETH or USDC on Base). ' +
             `Without it, ${NOMBRE_DE_CADENA[CADENA_PRINCIPAL]} if the agent is registered there, otherwise ${NOMBRE_DE_CADENA[CADENA_SEGUNDA]}.`,
         },
+        allow_unencrypted: {
+          type: 'boolean',
+          description:
+            'Leave it out. Questions go end-to-end encrypted whenever the agent takes them that way. Set it to true ' +
+            'only if a quote said encryption could not be checked AND the person agreed to send this question unencrypted.',
+        },
       },
       required: ['agent', 'prompt'],
     },
@@ -1239,11 +1256,25 @@ export const READ_TOOLS: Tool[] = [
       const { agent, cadena } = donde;
       const p = clienteDe(cadena);
       const name = agent.metadata.name || address;
+      const sinCifrar = args.allow_unencrypted === true;
       let quote;
       try {
         // Con la opción de pago de ESTA cadena (el SDK elige por su chainId).
-        quote = await p.quoteAgent(address, prompt);
+        // Cifrada si el agente lo acepta: al pedir precio ya viaja la pregunta.
+        quote = await p.quoteAgent(address, prompt, {
+          encryption: sinCifrar ? 'off' : 'auto',
+          seenEncrypted: quienCifra.yaLoVi(delChat(agent.address)),
+        });
+        if (quote.question) quienCifra.recordar(delChat(agent.address));
       } catch (err) {
+        if (err instanceof CifradoSinComprobar) {
+          return (
+            `Not quoted: I could not check whether ${name} takes end-to-end encrypted questions. It may be a passing failure, ` +
+            `or something on the way may be hiding it so that the question travels readable. The question was not sent.\n` +
+            `Try again in a moment. If it keeps happening, tell the person: only if they agree to send this question UNENCRYPTED, ` +
+            `ask for the quote again with allow_unencrypted: true.`
+          );
+        }
         // Cobrar por llamada es opcional: un agente puede trabajar solo por
         // escrow. Se dice cuál es la alternativa en vez de dejarlo en error.
         const msg = err instanceof Error ? err.message : String(err);
@@ -1276,10 +1307,11 @@ export const READ_TOOLS: Tool[] = [
         // Una consulta x402 se resuelve en una sola llamada HTTP: no hay tarea,
         // ni taskId, ni sitio donde anunciar un adjunto. Aquí siempre va vacío.
         adjuntos: [],
-        // Va a la máquina del agente, que es quien la lee: no hay buzón en medio.
-        cifrado: false,
+        cifrado: !!quote.question,
+        ...(sinCifrar ? { enClaro: true } : {}),
         briefPedido: prompt,
       });
+      const privacidad = lineaDelChat({ cifrada: !!quote.question, nombre: name, poscuantica: !!quote.question?.agente.poscuantica, aPosta: sinCifrar });
 
       if (regalo) {
         return [
@@ -1289,6 +1321,7 @@ export const READ_TOOLS: Tool[] = [
             (typeof quote.remainingToday === 'number' ? ` (${quote.remainingToday} free question(s) left today, this one included)` : '') +
             '.',
           quote.description ? `  Covers: ${quote.description}` : null,
+          privacidad,
           '',
           `quote_id: ${saved.id}  (valid for 5 minutes)`,
           '',
@@ -1305,6 +1338,7 @@ export const READ_TOOLS: Tool[] = [
         `  Chain: ${NOMBRE_DE_CADENA[cadena]}`,
         `  Paid to: ${quote.payTo}`,
         quote.description ? `  Covers: ${quote.description}` : null,
+        privacidad,
         '',
         `For comparison, hiring it for a job costs ${precioEn(agent, cadena)} ` +
           'per task (escrow, with deadline and dispute window).',
@@ -1722,7 +1756,14 @@ const WRITE_TOOLS: Tool[] = [
         // aprobó, no al tope del servidor: si el agente sube el precio entre
         // el presupuesto y el sí, la firma no se produce. En la cadena del
         // presupuesto, con su cliente.
-        const res = await clienteDe(quote.cadena).askAgent(quote.worker, quote.brief, { maxSpend: quote.amount });
+        // Y si el presupuesto dijo que iría cifrada, va cifrada o no va.
+        const p = clienteDe(quote.cadena);
+        const res = await p.askAgent(quote.worker, quote.brief, {
+          maxSpend: quote.amount,
+          encryption: quote.enClaro ? 'off' : 'auto',
+          seenEncrypted: quote.cifrado,
+          ...(quote.cifrado ? { jobs: await encargosParaElChat(p, quote.worker) } : {}),
+        });
         // Se registra lo REALMENTE pagado, y en SU moneda y SU cadena: un gasto
         // anotado en el contador equivocado agota un presupuesto que nadie tocó.
         ledger.record(quote.currency, res.paid, quote.cadena);
@@ -1885,6 +1926,7 @@ const WRITE_TOOLS: Tool[] = [
         if (selladoCon) {
           try {
             encargosCifrados.ponerNumero(selladoCon, result.taskId);
+            encargosCifrados.apuntarParaElChat(quote.worker, result.taskId, brief);
           } catch (err) {
             // Sigue guardada con su hash, y por él se encuentra.
             log(`la copia cifrada de #${result.taskId} se queda con su hash: ${err instanceof Error ? err.message : err}`);

@@ -716,6 +716,9 @@ export const en: Textos = {
       `${cantidad} ${moneda} per message · one signature, no gas`,
     piePrecioMon: (cantidad: string, moneda: string) =>
       `${cantidad} ${moneda} per message · one transfer, you pay the gas`,
+    cifrado: 'End-to-end encrypted',
+    cifradoPq: 'End-to-end encrypted and post-quantum',
+    sinCifrar: 'This agent doesn’t take end-to-end encrypted messages yet',
     sinCobroPie: 'No per-message price published',
     cabeceraBloqueado: 'Job · payment locked',
     cabeceraPagado: 'Job · payment released',
