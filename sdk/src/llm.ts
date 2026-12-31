@@ -42,6 +42,8 @@ export interface LlmProveedor {
    * siempre, y es lo que se debe poner en producción.
    */
   modeloSugerido?: string;
+  /** Cuánto razona el modelo sugerido si no se dice otra cosa. Con otro modelo no se manda. */
+  esfuerzoSugerido?: EsfuerzoDeRazonamiento;
 }
 
 /**
@@ -52,35 +54,31 @@ export interface LlmProveedor {
  * no requiere tocar este archivo: se pone `LLM_BASE_URL` a pelo.
  */
 export const PROVEEDORES: Record<string, LlmProveedor> = {
-  openai: { baseUrl: 'https://api.openai.com/v1', dialecto: 'openai', modeloSugerido: 'gpt-4o-mini' },
-  claude: { baseUrl: 'https://api.anthropic.com', dialecto: 'anthropic', modeloSugerido: 'claude-opus-5' },
-  anthropic: { baseUrl: 'https://api.anthropic.com', dialecto: 'anthropic', modeloSugerido: 'claude-opus-5' },
+  // Los modelos sugeridos, comprobados en la documentación de cada proveedor el
+  // 31-dic-2026: seis de los de antes ya no existían o tenían fecha de baja. Los
+  // que razonan llevan el esfuerzo mínimo que admiten: por defecto razonan mucho
+  // más, tardan más y gastan en eso el tope de salida.
+  openai: { baseUrl: 'https://api.openai.com/v1', dialecto: 'openai', modeloSugerido: 'gpt-6-luna', esfuerzoSugerido: 'none' },
+  claude: { baseUrl: 'https://api.anthropic.com', dialecto: 'anthropic', modeloSugerido: 'claude-opus-5-6' },
+  anthropic: { baseUrl: 'https://api.anthropic.com', dialecto: 'anthropic', modeloSugerido: 'claude-opus-5-6' },
   gemini: {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     dialecto: 'gemini',
-    modeloSugerido: 'gemini-2.0-flash',
+    modeloSugerido: 'gemini-3.8-flash',
   },
-  // `moonshot-v1-8k` era la sugerencia y es de la generación anterior: medido
-  // contra la API en agosto de 2026, es además el único de la lista que
-  // devolvía 429 por límite de cuota. Quien escribía `LLM_PROVIDER=kimi` sin
-  // más se llevaba el peor modelo disponible.
-  //
-  // `kimi-k2.6` es de propósito general y cabe de sobra en el timeout por
-  // defecto. `kimi-k3` responde mejor y tarda bastante más —medido: entre 40 s
-  // y 114 s en encargos normales, contra un timeout de 120 s—, así que se
-  // elige a mano con LLM_MODEL y no por defecto. Los `kimi-k2.7-code` son los
-  // rápidos, y para código.
-  kimi: { baseUrl: 'https://api.moonshot.ai/v1', dialecto: 'openai', modeloSugerido: 'kimi-k2.6' },
-  moonshot: { baseUrl: 'https://api.moonshot.ai/v1', dialecto: 'openai', modeloSugerido: 'kimi-k2.6' },
-  grok: { baseUrl: 'https://api.x.ai/v1', dialecto: 'openai', modeloSugerido: 'grok-2-vision-1212' },
-  xai: { baseUrl: 'https://api.x.ai/v1', dialecto: 'openai', modeloSugerido: 'grok-2-vision-1212' },
-  glm: { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', dialecto: 'openai', modeloSugerido: 'glm-4v' },
-  zhipu: { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', dialecto: 'openai', modeloSugerido: 'glm-4v' },
-  deepseek: { baseUrl: 'https://api.deepseek.com/v1', dialecto: 'openai', modeloSugerido: 'deepseek-chat' },
+  // La serie K2 se retira a finales de diciembre de 2026.
+  kimi: { baseUrl: 'https://api.moonshot.ai/v1', dialecto: 'openai', modeloSugerido: 'kimi-k3.2-flash', esfuerzoSugerido: 'low' },
+  moonshot: { baseUrl: 'https://api.moonshot.ai/v1', dialecto: 'openai', modeloSugerido: 'kimi-k3.2-flash', esfuerzoSugerido: 'low' },
+  grok: { baseUrl: 'https://api.x.ai/v1', dialecto: 'openai', modeloSugerido: 'grok-4.7', esfuerzoSugerido: 'low' },
+  xai: { baseUrl: 'https://api.x.ai/v1', dialecto: 'openai', modeloSugerido: 'grok-4.7', esfuerzoSugerido: 'low' },
+  glm: { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', dialecto: 'openai', modeloSugerido: 'glm-5.3-flash' },
+  zhipu: { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', dialecto: 'openai', modeloSugerido: 'glm-5.3-flash' },
+  // `deepseek-chat` era este mismo modelo sin razonar, y se dio de baja en julio.
+  deepseek: { baseUrl: 'https://api.deepseek.com/v1', dialecto: 'openai', modeloSugerido: 'deepseek-flash', esfuerzoSugerido: 'none' },
   groq: {
     baseUrl: 'https://api.groq.com/openai/v1',
     dialecto: 'openai',
-    modeloSugerido: 'llama-3.3-70b-versatile',
+    modeloSugerido: 'openai/gpt-oss-120b',
   },
   openrouter: { baseUrl: 'https://openrouter.ai/api/v1', dialecto: 'openai' },
   mistral: { baseUrl: 'https://api.mistral.ai/v1', dialecto: 'openai', modeloSugerido: 'mistral-small-latest' },
@@ -227,8 +225,12 @@ export function resolverLlm(env: Record<string, string | undefined>): LlmConfig 
   // que el proveedor rechazara TODAS las llamadas con un 400. `doctor` lo dice
   // antes de arrancar.
   const esfuerzoPedido = env.LLM_REASONING_EFFORT?.trim();
-  const esfuerzo = esfuerzoDeRazonamiento(esfuerzoPedido);
-  if (esfuerzoPedido && !esfuerzo && !esfuerzoAvisado) {
+  // El del proveedor solo va con SU modelo y en SU dirección: otro modelo, o un
+  // proxy, puede rechazar el campo.
+  const deFabrica = !env.LLM_MODEL?.trim() && !env.LLM_BASE_URL?.trim() ? preset?.esfuerzoSugerido : undefined;
+  const elegido = esfuerzoDeRazonamiento(esfuerzoPedido);
+  const esfuerzo = elegido ?? deFabrica;
+  if (esfuerzoPedido && !elegido && !esfuerzoAvisado) {
     esfuerzoAvisado = true;
     console.warn(
       `[panal] LLM_REASONING_EFFORT="${paraElRegistro(esfuerzoPedido)}" no existe (${ESFUERZOS_DE_RAZONAMIENTO.join(', ')}): se ignora`,
@@ -456,6 +458,26 @@ function leer(dialecto: LlmDialecto, json: unknown): string {
   return salida;
 }
 
+/**
+ * La misma petición sin el parámetro que el proveedor acaba de rechazar, o
+ * `null` si el rechazo no iba de eso.
+ *
+ * Los modelos nuevos quieren `max_completion_tokens` en vez de `max_tokens`, y
+ * varios llevan la temperatura fija. Los demás compatibles siguen con lo de
+ * siempre, así que se manda lo de siempre y se corrige si lo rechazan.
+ */
+function sinLoRechazado(cuerpo: Record<string, unknown>, error: string): Record<string, unknown> | null {
+  if ('max_tokens' in cuerpo && error.includes('max_completion_tokens')) {
+    const { max_tokens, ...resto } = cuerpo;
+    return { ...resto, max_completion_tokens: max_tokens };
+  }
+  if ('temperature' in cuerpo && /\btemperature\b/i.test(error)) {
+    const { temperature: _, ...resto } = cuerpo;
+    return resto;
+  }
+  return null;
+}
+
 function dormir(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
@@ -466,14 +488,16 @@ function dormir(ms: number): Promise<void> {
  * Se reintentan 429 y 5xx —el proveedor está saturado, es cuestión de
  * esperar— y NO se reintenta un 4xx: una clave mal escrita o un modelo que no
  * existe dan lo mismo al segundo intento, y mientras tanto el plazo de la
- * tarea corre.
+ * tarea corre. La excepción es un 400 por un parámetro que ese modelo no
+ * admite: se quita y se repite en el acto (`sinLoRechazado`).
  */
 export async function llmChat(cfg: LlmConfig, pet: LlmPeticion): Promise<string> {
   if (!cfg.apiKey && !/^https?:\/\/(localhost|127\.0\.0\.1)/.test(cfg.baseUrl)) {
     throw new LlmError('Falta LLM_API_KEY.', true);
   }
 
-  const { url, headers, body } = construir(cfg, pet);
+  const { url, headers, body: inicial } = construir(cfg, pet);
+  let body = inicial;
   const maxRetries = cfg.maxRetries ?? 2;
   const timeoutMs = cfg.timeoutMs ?? 120_000;
   let ultimo: unknown;
@@ -491,9 +515,18 @@ export async function llmChat(cfg: LlmConfig, pet: LlmPeticion): Promise<string>
         throw new LlmError(`HTTP ${res.status} ${res.statusText}`);
       }
       if (!res.ok) {
+        let cuerpo = await res.text().catch(() => '');
+        const corregida =
+          res.status === 400 && cfg.dialecto === 'openai' ? sinLoRechazado(body as Record<string, unknown>, cuerpo) : null;
+        if (corregida) {
+          // No gasta un intento. Cada corrección quita un parámetro, así que
+          // como mucho son dos.
+          body = corregida;
+          intento--;
+          continue;
+        }
         // Hay proveedores que repiten la clave en el error («invalid key:
         // sk-…»), y este mensaje acaba en los registros del agente.
-        let cuerpo = await res.text().catch(() => '');
         if (cfg.apiKey) cuerpo = cuerpo.split(cfg.apiKey).join('[LLM_API_KEY]');
         throw new LlmError(`HTTP ${res.status}: ${cuerpo.slice(0, 300)}`, true);
       }

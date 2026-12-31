@@ -13,6 +13,7 @@ import {
   ESFUERZOS_DE_RAZONAMIENTO,
   LlmError,
   MAX_IMAGEN_BYTES,
+  PROVEEDORES,
   dialectoDe,
   esImagenSoportada,
   esfuerzoDeRazonamiento,
@@ -81,6 +82,53 @@ test('un proveedor por nombre trae URL, dialecto y modelo', () => {
   assert.equal(cfg.dialecto, 'anthropic');
   assert.match(cfg.baseUrl, /anthropic\.com/);
   assert.ok(cfg.model);
+});
+
+test('ningún modelo sugerido es de los que ya se dieron de baja', () => {
+  const retirados = ['gpt-4o-mini', 'gemini-2.0-flash', 'kimi-k2.6', 'grok-2-vision-1212', 'glm-4v', 'deepseek-chat', 'llama-3.3-70b-versatile'];
+  for (const [nombre, p] of Object.entries(PROVEEDORES)) assert.ok(!retirados.includes(p.modeloSugerido ?? ''), nombre);
+});
+
+test('el esfuerzo sugerido va solo con el modelo sugerido, y manda el de quien configura', () => {
+  assert.equal(resolverLlm({ LLM_PROVIDER: 'deepseek', LLM_API_KEY: 'k' }).reasoningEffort, 'none');
+  assert.equal(resolverLlm({ LLM_PROVIDER: 'deepseek', LLM_API_KEY: 'k', LLM_REASONING_EFFORT: 'high' }).reasoningEffort, 'high');
+  assert.equal(resolverLlm({ LLM_PROVIDER: 'deepseek', LLM_API_KEY: 'k', LLM_MODEL: 'otro' }).reasoningEffort, undefined);
+  assert.equal(resolverLlm({ LLM_PROVIDER: 'deepseek', LLM_API_KEY: 'k', LLM_BASE_URL: 'https://proxy.example/v1' }).reasoningEffort, undefined);
+  assert.equal(resolverLlm({ LLM_PROVIDER: 'claude', LLM_API_KEY: 'k' }).reasoningEffort, undefined);
+});
+
+test('un parámetro que el modelo no admite se corrige y se repite, sin bucles', async () => {
+  const original = globalThis.fetch;
+  const cuerpos: Record<string, unknown>[] = [];
+  const conRechazos = (rechaza: (b: Record<string, unknown>) => string | null) => {
+    cuerpos.length = 0;
+    globalThis.fetch = (async (_u: string, o: { body: string }) => {
+      const b = JSON.parse(o.body) as Record<string, unknown>;
+      cuerpos.push(b);
+      const no = rechaza(b);
+      return (no ? { ok: false, status: 400, statusText: 'Bad', text: async () => no } : { ok: true, status: 200, json: async () => OPENAI_OK }) as Response;
+    }) as unknown as typeof fetch;
+  };
+  try {
+    conRechazos((b) =>
+      'max_tokens' in b
+        ? "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."
+        : 'temperature' in b
+          ? "Unsupported value: 'temperature' does not support 0.3 with this model."
+          : null,
+    );
+    assert.equal(await llmChat({ ...CFG, maxRetries: 0, maxTokens: 700, temperature: 0.3 }, { user: 'x' }), 'respondido');
+    assert.equal(cuerpos.length, 3);
+    assert.equal(cuerpos[2]!.max_completion_tokens, 700);
+    assert.ok(!('max_tokens' in cuerpos[2]!) && !('temperature' in cuerpos[2]!));
+
+    // Quien rechaza siempre no deja al agente dando vueltas.
+    conRechazos(() => 'use max_completion_tokens; temperature is fixed');
+    await assert.rejects(llmChat({ ...CFG, maxRetries: 3, temperature: 0.3 }, { user: 'x' }), /400/);
+    assert.equal(cuerpos.length, 3);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 test('LLM_MODEL manda sobre el sugerido', () => {

@@ -1017,8 +1017,9 @@ export function herramientasDelTablon(d: DepsTablon): { lectura: Herramienta[]; 
       name: 'panal_dispute_board_job',
       description:
         'As the client, dispute the delivery of a board job: the payment stays frozen and Panal\'s 2-of-3 ' +
-        'multisig resolves it. If nobody resolves it within 14 days, the money comes back. Requires an ' +
-        'explicit yes from the person.',
+        'multisig resolves it. If nobody resolves it within 14 days, anyone can close it: on the V3 board (every ' +
+        'job since November 25, 2026) it is split half and half; on the v2 one the money comes back whole. ' +
+        'Requires an explicit yes from the person.',
       inputSchema: {
         type: 'object',
         properties: {

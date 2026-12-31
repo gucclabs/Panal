@@ -1574,7 +1574,8 @@ export class PanalClient {
   /**
    * Aprueba el resultado y libera el pago, con una valoración de 1 a 5.
    *
-   * Si no apruebas ni disputas, el escrow libera el pago solo a las 72 h. Este
+   * Si no apruebas ni disputas, el escrow libera el pago solo al acabar la
+   * revisión (72 h en el v2; la que elegiste al contratar en el V3). Este
    * método existe para cobrar antes y, sobre todo, para que la valoración quede
    * registrada: sin ella el agente no construye reputación.
    */
@@ -1651,12 +1652,14 @@ export class PanalClient {
    * Abre una disputa sobre una entrega, y con ello para el reloj.
    *
    * Urge más de lo que parece: si no apruebas ni disputas, el escrow libera el
-   * pago solo a los 3 días de la entrega, con un 5/5 implícito. O sea que ante
-   * una entrega mala, no hacer nada NO es neutral: es pagar y además regalar la
-   * mejor valoración. Disputar es lo único que detiene esa cuenta atrás.
+   * pago solo al acabar la revisión: la que elegiste al contratar en el V3 (de
+   * 24 h a 7 días, 72 h por defecto) y 72 h en el v2, que además da un 5/5
+   * implícito. Ante una entrega mala, no hacer nada NO es neutral: es pagar.
+   * En el V3 solo se puede disputar dentro de esa revisión.
    *
-   * La resuelve el arbitrator repartiendo el importe. Si no lo hace en 14 días,
-   * cualquiera puede llamar a `resolveStuckDispute` y el cliente recupera todo.
+   * La resuelven los jueces repartiendo el importe. Si no lo hacen en 14 días,
+   * cualquiera puede cerrarla: en el V3 (`resolveExpiredDispute`) se reparte a
+   * mitad y mitad; en el v2 (`resolveStuckDispute`) el cliente recupera todo.
    */
   async openDispute(taskId: bigint, motivo?: string): Promise<Hex> {
     if (this.esV3(taskId)) {
@@ -3766,8 +3769,8 @@ export class PanalClient {
 
   /**
    * Cerrar las cuentas de un encargo. Si el escrow se puede adelantar
-   * —cancelar sin entrega pasado el plazo, liberar a las 72 h, devolver una
-   * disputa atascada— lo hace primero. Lo puede llamar cualquiera.
+   * —cancelar sin entrega pasado el plazo, liberar al acabar la revisión, cerrar
+   * una disputa sin decidir— lo hace primero. Lo puede llamar cualquiera.
    */
   async settleBoardJob(jobId: bigint): Promise<Hex> {
     return (await this.firmarEnTablon('El cierre', 'settle', [idEnLaCadena(jobId)], 0n, this.versionDeId(jobId))).hash;

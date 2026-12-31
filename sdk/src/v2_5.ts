@@ -142,7 +142,7 @@ export const REVISION_MINIMA_S = 24 * 60 * 60;
 export const REVISION_MAXIMA_S = 7 * 24 * 60 * 60;
 /** Lo mínimo que tiene quien trabaja para aceptar. */
 export const ACEPTAR_MINIMO_S = 5 * 60;
-/** Sin decisión en 14 días, cualquiera puede devolver el dinero al cliente. */
+/** Sin decisión en 14 días, cualquiera puede cerrarla a mitad y mitad. */
 export const DISPUTA_CADUCA_S = 14 * 24 * 60 * 60;
 /** Lo que tarda en quedar firme una decisión de los jueces autónomos. */
 export const DECISION_FIRME_S = 48 * 60 * 60;

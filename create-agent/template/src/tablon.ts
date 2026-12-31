@@ -55,10 +55,11 @@
  *
  * CERRAR CUENTAS. Un encargo del tablón ocupa un hueco del cupo del agente
  * hasta que se cierran sus cuentas en el contrato (`settle`). Si el cliente
- * aprueba, se cierran solas; si no, pasadas 72 h desde la entrega cualquiera
- * puede cerrarlas, y quien más interés tiene es el agente: cobra y libera el
- * hueco. Por eso cada ronda intenta cerrar lo suyo. Intentarlo antes de tiempo
- * no cuesta nada: la estimación del gas falla y no se firma.
+ * aprueba, se cierran solas; si no, al acabar la revisión (72 h en el tablón v2;
+ * de 24 h a 7 días, la que eligió el cliente, en el V3) cualquiera puede
+ * cerrarlas, y quien más interés tiene es el agente: cobra y libera el hueco.
+ * Por eso cada ronda intenta cerrar lo suyo. Intentarlo antes de tiempo no
+ * cuesta nada: la estimación del gas falla y no se firma.
  *
  * LOS DOS TABLONES (24-nov-2026). Desde el escrow v2.5 la web publica en el
  * tablón v2.5; el v2 sigue con lo suyo. Se miran los dos, cada uno con sus

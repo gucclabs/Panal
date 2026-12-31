@@ -299,7 +299,10 @@ try {
   const t0 = Date.now();
   const estados = await Promise.all(Array.from({ length: 400 }, () => crudo({ sealed: basura }).then((r) => r.estado)));
   const ms = Date.now() - t0;
-  check('de una avalancha se abren unas pocas', estados.filter((e) => e === 429).length > 200 && estados.every((e) => e === 422 || e === 429), `${estados.filter((e) => e === 422).length} abiertas en ${ms} ms`);
+  // El tope son 120 de golpe y 30 por segundo: en una máquina cargada la avalancha
+  // dura más y se abren más. Se compara con lo que el tope deja en ese tiempo.
+  const caben = 120 + 30 * Math.ceil(ms / 1000);
+  check('de una avalancha se abren unas pocas', estados.filter((e) => e === 422).length <= caben && estados.every((e) => e === 422 || e === 429), `${estados.filter((e) => e === 422).length} abiertas en ${ms} ms`);
   contesta = 'aquí sigo';
   check('y quien ya tenía precio puede pagar', (await preguntar('la mía', undefined, { quote: q })).answer === 'aquí sigo');
 } catch (err) {
