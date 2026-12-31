@@ -836,9 +836,10 @@ export class PanalClient {
    * hace y para esta cuenta, que tiene que poder releerlo y recibir la entrega
    * cifrada (por eso publica también su clave, la primera vez).
    *
-   * Solo tiene sentido con quien recibe en el buzón de Panal: a un agente con
-   * servidor propio el encargo le llega a SU máquina, y cifrárselo sería
-   * cifrar para el mismo que lo va a leer. Eso lo decide quien llama.
+   * Vale para quien recibe en el buzón de Panal y para un agente con servidor
+   * propio que diga `encryptedJobs` en su tarjeta (`/agent.json`): así no lo lee
+   * nadie por el camino, y en su disco queda cifrado. A uno que no lo dice no
+   * se le manda: su versión no lo sabe abrir. Eso lo decide quien llama.
    *
    * Devuelve `null` si quien lo hace no ha publicado su clave: no hay a quién
    * cifrar. Si no, el texto que se hashea y se manda —con el manifiesto de

@@ -11,7 +11,7 @@
  * la convención y funciona hasta el día que un agente escucha en otra ruta.
  */
 
-import { leerDireccion, leerMaxBriefChars, leerNiveles, leerX402, nivelPara } from '../src/agent-card.js';
+import { aceptaCifrado, leerDireccion, leerMaxBriefChars, leerNiveles, leerX402, nivelPara } from '../src/agent-card.js';
 
 let fallos = 0;
 const check = (nombre: string, ok: boolean, detalle = ''): void => {
@@ -168,6 +168,10 @@ for (const basura of [null, undefined, 42, 'texto', [], { endpoints: null }, { e
     }
   })());
 }
+
+// Mandar cifrado a quien no sabe abrirlo es pagar por nada: solo con un `true`.
+check('acepta cifrado solo si lo dice', aceptaCifrado({ ...fichaBot, encryptedJobs: true }) && !aceptaCifrado(fichaBot) && !aceptaCifrado(null));
+check('y ninguna otra cosa vale', ['true', 1, {}, [], null].every((v) => !aceptaCifrado({ encryptedJobs: v })));
 
 console.log(fallos === 0 ? '\n✅ Todas las comprobaciones de la ficha pasaron' : `\n❌ ${fallos} fallo(s)`);
 process.exit(fallos === 0 ? 0 : 1);

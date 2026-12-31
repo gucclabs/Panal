@@ -274,7 +274,7 @@ export type { UrlGuardOptions } from './net.js';
 
 // La ficha de GET /agent.json: un solo formato, y lectores que perdonan el
 // antiguo. En agent-card.ts está por qué llegó a haber dos.
-export { leerDireccion, leerMaxBriefChars, leerNiveles, leerX402, nivelPara } from './agent-card.js';
+export { aceptaCifrado, leerDireccion, leerMaxBriefChars, leerNiveles, leerX402, nivelPara } from './agent-card.js';
 export type {
   AgentCard,
   FichaGetResult,

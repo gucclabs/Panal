@@ -157,6 +157,12 @@ export interface AgentCard {
    */
   tiers?: FichaNivel[];
   active?: boolean | null;
+  /**
+   * Que el encargo se le puede mandar cifrado de punta a punta
+   * (`encryptBriefFor`), y que entonces entrega cifrado. AUSENTE ES «no lo sabe
+   * abrir»: se le manda en claro, como siempre. Léelo con `aceptaCifrado`.
+   */
+  encryptedJobs?: boolean;
   contracts?: { escrow?: Address; registry?: Address; token?: Address };
   endpoints?: {
     base?: string | null;
@@ -218,6 +224,11 @@ export function leerX402(card: unknown): FichaX402 | null {
 export function leerMaxBriefChars(card: unknown): number | null {
   const max = (card as AgentCard | null)?.endpoints?.postBrief?.maxBriefChars;
   return typeof max === 'number' && Number.isInteger(max) && max > 0 ? max : null;
+}
+
+/** ¿Se le puede mandar el encargo cifrado? Solo si lo dice con un `true`: cifrárselo a quien no sabe abrirlo es pagar por nada. */
+export function aceptaCifrado(card: unknown): boolean {
+  return (card as AgentCard | null)?.encryptedJobs === true;
 }
 
 /** Un nivel ya validado: precio en bigint y `null` en todo lo que la ficha no diga. */

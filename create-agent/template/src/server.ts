@@ -24,7 +24,7 @@ import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import {
@@ -48,8 +48,10 @@ import {
   LoopDetected,
   MAINNET_ADDRESSES,
   monad,
+  esArchivoCifrado,
   matchAttachment,
   nivelPara,
+  nombreEnBuzon,
   parseAttachmentsManifest,
   parseLargeAttachmentsManifest,
   parseEnvelope,
@@ -70,6 +72,7 @@ import {
   parseConsultaFiles,
   type HashedFile,
   type DeliveredFile,
+  type Destinatario,
   type FichaNivel,
   type LlmConfig,
   type Nivel,
@@ -136,6 +139,7 @@ import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntor
 import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
+import { Sellados, ocultarNombres, sellarEntrega, sinNombre, topeSellado, vaSellado } from './sellados.js';
 import { esDeEstaCadena, esV3 } from './cadenas.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -224,9 +228,10 @@ let TOPE_BRIEF_MAYOR = Math.max(MAX_BRIEF_CHARS, ...NIVELES_OK.map((n) => n.maxB
  * caracteres y cortar el cuerpo a 256 KB es prometer algo que no se cumple.
  * El ×4 es el peor caso de UTF-8 —un carácter puede ocupar cuatro bytes— y
  * los 32 KB de propina cubren el resto del JSON: la firma, la dirección y el
- * manifiesto de adjuntos que viaja dentro del encargo.
+ * manifiesto de adjuntos que viaja dentro del encargo. Uno cifrado ocupa hasta
+ * `topeSellado`, y lleva los mismos 32 KB alrededor.
  */
-let MAX_BODY = Math.max(256 * 1024, TOPE_BRIEF_MAYOR * 4 + 32 * 1024);
+let MAX_BODY = Math.max(256 * 1024, topeSellado(TOPE_BRIEF_MAYOR) + 32 * 1024);
 
 /**
  * Los tres números de arriba se recalculan cuando cambian los niveles.
@@ -243,7 +248,7 @@ function recalcularTopes(): void {
   // tiene que caber en la primera guarda, antes de saber de qué cadena es.
   const todos = [...NIVELES_OK, ...(FICHA_BASE?.niveles ?? [])];
   TOPE_BRIEF_MAYOR = Math.max(MAX_BRIEF_CHARS, ...todos.map((n) => n.maxBriefChars ?? 0));
-  MAX_BODY = Math.max(256 * 1024, TOPE_BRIEF_MAYOR * 4 + 32 * 1024);
+  MAX_BODY = Math.max(256 * 1024, topeSellado(TOPE_BRIEF_MAYOR) + 32 * 1024);
 }
 
 /** Un nivel ya validado, en la forma con la que se anuncia y se devuelve. */
@@ -570,17 +575,35 @@ async function salidaRevisada(salida: { text: string; files: TaskFile[] }, donde
 const DE_CUENTA_MARCADA = 'this agent does not work with accounts that sent malware to others; nothing was charged';
 const marcadas = new Marcadas(process.env.CUENTAS_MARCADAS?.trim().toLowerCase() === 'off' ? null : panal.buzonUrl);
 
-// Tu clave de cifrado, publicada: así otro agente que te pregunte con archivos
-// (una foto, un PDF) te los manda cifrados y ni el buzón los puede leer. Sale
-// de una firma de tu propia clave: es siempre la misma y no se guarda. Que
-// falle no para nada: te los mandarían en claro.
-void panal
-  .publishEncryptionKey()
-  .then(({ cambio, poscuantica }) => {
-    if (cambio) console.log('[panal] clave de cifrado publicada (sustituye a otra anterior)');
-    if (!poscuantica) console.warn('[panal] el buzón no guardó la clave poscuántica: lo que te cifren irá como siempre');
-  })
-  .catch((err) => console.error(`[panal] no se pudo publicar la clave de cifrado: ${err instanceof Error ? err.message : err}`));
+/** Los encargos que llegan cifrados de punta a punta, y sus entregas (sellados.ts). */
+const sellados = new Sellados(account.address, panal);
+/**
+ * Si se anuncia en la tarjeta que se aceptan. `ENCARGOS_CIFRADOS=off` deja de
+ * anunciarlo, y entonces nadie los cifra; los que ya estén en marcha se siguen
+ * abriendo igual.
+ */
+const ANUNCIA_CIFRADO = process.env.ENCARGOS_CIFRADOS?.trim().toLowerCase() !== 'off';
+/** Solo se anuncia con la clave ya en el buzón: sin ella nadie podría cifrar para este agente. */
+let clavePublicada = false;
+
+// Tu clave de cifrado, publicada: con ella te cifran los encargos, y otro agente
+// que te pregunte con archivos (una foto, un PDF) te los manda cifrados y ni el
+// buzón los puede leer. Sale de una firma de tu propia clave: es siempre la
+// misma y no se guarda. Que falle no para nada: te lo mandarían en claro, y se
+// vuelve a intentar cada diez minutos.
+const publicarClave = (): void =>
+  void panal
+    .publishEncryptionKey()
+    .then(({ cambio, poscuantica }) => {
+      clavePublicada = true;
+      if (cambio) console.log('[panal] clave de cifrado publicada (sustituye a otra anterior)');
+      if (!poscuantica) console.warn('[panal] el buzón no guardó la clave poscuántica: lo que te cifren irá como siempre');
+    })
+    .catch((err) => {
+      console.error(`[panal] no se pudo publicar la clave de cifrado: ${err instanceof Error ? err.message : err}`);
+      setTimeout(publicarClave, 10 * 60_000).unref();
+    });
+publicarClave();
 
 // ---------------------------------------------------------------------------
 // Los niveles de la CADENA mandan sobre los de `agent.ts`.
@@ -1146,6 +1169,19 @@ function saveFiles(taskId: bigint, files: TaskFile[]): DeliveredFile[] {
 }
 
 /**
+ * Los archivos de una entrega cifrada, a disco con su nombre opaco. La carpeta
+ * se vacía antes: un intento anterior que no llegó a entregarse dejó otros
+ * —cifrar dos veces lo mismo da bytes distintos— que no son de esta entrega.
+ */
+function guardarSellados(taskId: bigint, archivos: { nombre: string; bytes: Uint8Array }[]): void {
+  const dir = filesDir(taskId);
+  rmSync(dir, { recursive: true, force: true });
+  if (archivos.length === 0) return;
+  mkdirSync(dir, { recursive: true });
+  for (const a of archivos) writeFileSync(join(dir, a.nombre), a.bytes);
+}
+
+/**
  * Deja lo que devolvió `handleTask` en una forma sola.
  *
  * Se acepta un string a secas porque es lo que devuelve el 95 % de los agentes
@@ -1212,6 +1248,11 @@ async function copiarAlBuzon(taskId: bigint, texto: string): Promise<void> {
 // gratis para cualquiera que sepa contar.
 
 const adjuntoPath = (taskId: bigint, nombre: string) => join(inboxDir(taskId), nombre);
+/** Dónde está un adjunto de hasta 25 MB. El que llegó cifrado, con su nombre opaco: el de verdad también cuenta cosas. */
+const rutaDeAdjunto = (taskId: bigint, f: AttachedFile): string => {
+  const opaca = adjuntoPath(taskId, nombreEnBuzon(f.hash));
+  return existsSync(opaca) ? opaca : adjuntoPath(taskId, f.name);
+};
 
 /**
  * Lo más que acepta un encargo en archivos, todos juntos, si acepta GRANDES
@@ -1289,6 +1330,9 @@ function adjuntoDeDisco(anunciado: AttachedFile, ruta: string, bytes?: Uint8Arra
  * un disco, a veces un reinicio y a veces un volumen que se vuelve a montar; y
  * un trabajo hecho a partir de un archivo corrupto es peor que un trabajo sin
  * hacer, porque se entrega y se ancla.
+ *
+ * `brief` es el encargo ABIERTO (`sellados.abrir`): dentro de un sobre no se ve
+ * ningún manifiesto. Los bytes, tal como están en disco: cifrados si lo van.
  */
 function repasarAdjuntos(
   taskId: bigint,
@@ -1307,18 +1351,20 @@ function repasarAdjuntos(
 
   for (const anunciado of parseAttachmentsManifest(brief)) {
     let bytes: Buffer;
+    let ruta: string;
     try {
-      bytes = readFileSync(adjuntoPath(taskId, anunciado.name));
+      ruta = rutaDeAdjunto(taskId, anunciado);
+      bytes = readFileSync(ruta);
     } catch {
       faltan.push(anunciado);
       continue;
     }
     if (!matchAttachment([anunciado], bytes, anunciado.name)) {
-      console.error(`[panal] #${taskId} el adjunto "${anunciado.name}" en disco no da su hash: se pide de nuevo`);
+      console.error(`[panal] #${taskId} el adjunto "${basename(ruta)}" en disco no da su hash: se pide de nuevo`);
       faltan.push(anunciado);
       continue;
     }
-    recibidos.push(adjuntoDeDisco(anunciado, adjuntoPath(taskId, anunciado.name), new Uint8Array(bytes)));
+    recibidos.push(adjuntoDeDisco(anunciado, ruta, new Uint8Array(bytes)));
   }
   return { recibidos, faltan, faltanGrandes };
 }
@@ -1326,7 +1372,7 @@ function repasarAdjuntos(
 /** Escribe un adjunto ya verificado. */
 function guardarAdjunto(taskId: bigint, nombre: string, bytes: Uint8Array): void {
   mkdirSync(inboxDir(taskId), { recursive: true });
-  writeFileSync(adjuntoPath(taskId, nombre), bytes);
+  writeFileSync(adjuntoPath(taskId, esArchivoCifrado(bytes) ? nombreEnBuzon(keccak256(bytes)) : nombre), bytes);
 }
 
 /**
@@ -1765,11 +1811,16 @@ function archivosParaElTablon(files: TaskFile[]): ArchivoParaSubir[] {
   }));
 }
 
-/** Los archivos de una entrega ya guardada, leídos de disco, para volver a subirlos. */
+/**
+ * Los archivos de una entrega ya guardada, leídos de disco, para volver a
+ * subirlos. `texto`, abierto. Los de una entrega cifrada están con su nombre
+ * opaco, y salen de aquí cifrados.
+ */
 function archivosGuardados(taskId: bigint, texto: string): ArchivoParaSubir[] {
   return parseFilesManifest(texto).flatMap((f) => {
     try {
-      const bytes = new Uint8Array(readFileSync(join(filesDir(taskId), sanitizeFileName(f.name))));
+      const opaco = join(filesDir(taskId), nombreEnBuzon(f.hash));
+      const bytes = new Uint8Array(readFileSync(existsSync(opaco) ? opaco : join(filesDir(taskId), sanitizeFileName(f.name))));
       return [{ name: f.name, bytes, ...(f.mime ? { mime: f.mime } : {}) }];
     } catch {
       return [];
@@ -1906,12 +1957,16 @@ async function work(
     // Lo PRIMERO, antes de trabajar: si el proceso muere a mitad, esto es lo
     // único que permite retomarlo. Guardarlo después sería guardarlo nunca.
     saveBrief(taskId, brief);
+    // Cifrado de punta a punta: lo guardado es el sobre, y aquí se abre. Los del
+    // tablón llegan ya abiertos, que ese buzón tiene su propio camino.
+    const sellado = !delTablon && vaSellado(brief);
+    const claro = sellado ? await sellados.abrir(brief) : brief;
 
     // Ya visto dañino —antes de un reinicio, o el rechazo no llegó a firmarse—:
     // ni se pregunta otra vez ni, sobre todo, se trabaja.
     const yaRehusado = rehusados.de(taskId);
     if (yaRehusado) {
-      borrarGrandes(taskId, brief);
+      borrarGrandes(taskId, claro);
       return await cumplirRehuso(taskId, yaRehusado, delTablon);
     }
 
@@ -1919,7 +1974,7 @@ async function work(
     const encargo = await leerTarea(taskId);
     if (await marcadas.tiene(delTablon?.cliente ?? encargo.client)) {
       console.warn(`[panal] #${taskId}: es de una cuenta que mandó malware a otros. No se trabaja.`);
-      borrarGrandes(taskId, brief);
+      borrarGrandes(taskId, claro);
       return await cumplirRehuso(taskId, rehusados.anotar(taskId, encargo.client, 'cuenta'), delTablon);
     }
 
@@ -1930,7 +1985,7 @@ async function work(
     // que mirar. Sin esto, un agente que se reinicia entre el brief y la
     // subida se pondría a trabajar sin la foto, entregaría lo que pudiera y
     // anclaría ese resultado a medias en la cadena.
-    let { recibidos, faltan, faltanGrandes } = repasarAdjuntos(taskId, brief);
+    let { recibidos, faltan, faltanGrandes } = repasarAdjuntos(taskId, claro);
     // En el tablón no hay adjuntos grandes: un bloque así ahí no es de nadie.
     // Fuera de él, los sube quien paga a `/grande/…`; con el último, se trabaja.
     if (delTablon) faltanGrandes = [];
@@ -1941,7 +1996,7 @@ async function work(
       try {
         const bytes = await delTablon.bajarAdjuntos(faltan);
         faltan.forEach((f, i) => guardarAdjunto(taskId, f.name, bytes[i]!));
-        ({ recibidos, faltan } = repasarAdjuntos(taskId, brief));
+        ({ recibidos, faltan } = repasarAdjuntos(taskId, claro));
       } catch (err) {
         console.error(`[tablon] #${taskId} no se pudieron bajar los adjuntos: ${err instanceof Error ? err.message : err}`);
       }
@@ -1949,7 +2004,7 @@ async function work(
     if (faltan.length > 0 || faltanGrandes.length > 0) {
       const esperados = [...faltan, ...faltanGrandes];
       console.log(
-        `[panal] #${taskId} en espera de ${esperados.length} adjunto(s): ${esperados.map((f) => f.name).join(', ')}`,
+        `[panal] #${taskId} en espera de ${esperados.length} adjunto(s): ${esperados.map((f) => (sellado ? sinNombre(f) : f).name).join(', ')}`,
       );
       // Salida limpia y sin entregar. El vigilante tiene que verlo tal cual:
       // dándola por resuelta, una tarea cuyo adjunto llega tras un reinicio se
@@ -1967,6 +2022,22 @@ async function work(
           return { name: r.name, ...(r.mime ? { mime: r.mime } : {}), size: bytes.byteLength, bytes };
         }),
       );
+    }
+    // Y los de un encargo directo cifrado, igual. Los grandes no: esos se abren
+    // según llegan, ya están en claro y no caben en memoria.
+    let para: Destinatario[] | null = null;
+    if (sellado) {
+      const grandes = new Set(parseLargeAttachmentsManifest(claro).map((f) => adjuntoPath(taskId, f.name)));
+      recibidos = await Promise.all(
+        recibidos.map(async (r) => {
+          if (r.ruta && grandes.has(r.ruta)) return r;
+          const bytes = await sellados.abrirArchivo(r.bytes);
+          return { name: r.name, ...(r.mime ? { mime: r.mime } : {}), size: bytes.byteLength, bytes };
+        }),
+      );
+      // Para quién se cifrará la entrega. AHORA y no al entregar: si la clave
+      // del cliente no se puede leer, que sea antes de gastar el modelo.
+      para = await sellados.paraLaEntrega(encargo.client, (c) => clienteDe(taskId).getRecipient(c));
     }
     if (recibidos.length > 0) console.log(`[panal] #${taskId} con ${recibidos.length} adjunto(s) del cliente`);
     // Antes de que nada los lea —ni el filtro, ni tu código, ni el modelo—: el
@@ -1996,11 +2067,11 @@ async function work(
     // Y sin lo que no se ve: con letras invisibles se le puede dar al modelo una
     // orden que ninguna persona leería. El guardado no se toca, que su hash es
     // el de la cadena.
-    const paraElModelo = stripHiddenText(brief);
+    const paraElModelo = stripHiddenText(claro);
     const veredicto = await revisarConAdjuntos(paraElModelo, recibidos, pago?.ok ? pago.nivel : null);
     if (veredicto.danino) {
       console.warn(`[filtro] #${taskId}: pide ${NOMBRES[veredicto.categoria].es}. No se trabaja.`);
-      borrarGrandes(taskId, brief);
+      borrarGrandes(taskId, claro);
       return await cumplirRehuso(taskId, rehusados.anotar(taskId, task.client, veredicto.categoria), delTablon);
     }
     // Las del tablón v2.5 no hace falta: su tiempo de aceptar es el plazo.
@@ -2046,7 +2117,11 @@ async function work(
         paraElTablon = [];
       }
     }
-    const text = delTablon
+    const sellada = para ? sellarEntrega(taskId, cuerpo, files, para) : null;
+    if (sellada) guardarSellados(taskId, sellada.archivos);
+    const text = sellada
+      ? sellada.texto
+      : delTablon
       ? paraElTablon.length
         ? entregaConArchivos(delTablon.jobId, cuerpo, paraElTablon)
         : cuerpo
@@ -2059,11 +2134,11 @@ async function work(
     // perdido, o sea una entrega imposible de cumplir.
     saveResult(taskId, text);
     const { txHash } = await enFila(() => (delTablon ? delTablon.entregar(cuerpo, paraElTablon) : clienteDe(taskId).deliverResult(taskId, text)));
-    console.log(`[panal] #${taskId} entregada${delTablon ? ' por el tablón' : ''} · tx ${txHash}`);
+    console.log(`[panal] #${taskId} entregada${delTablon ? ' por el tablón' : sellada ? ', cifrada para su cliente' : ''} · tx ${txHash}`);
     // Las del tablón ya viven en el buzón del tablón: no necesitan copia. Sin
     // esperarla: es un respaldo y no debe retrasar nada.
     if (!delTablon) void copiarAlBuzon(taskId, text);
-    borrarGrandes(taskId, brief);
+    borrarGrandes(taskId, claro);
     return 'entregada';
   } catch (err) {
     console.error(`[panal] #${taskId} falló: ${err instanceof Error ? err.message : err}`);
@@ -2736,6 +2811,11 @@ const server = createServer((req, res) => {
                 },
               }),
         },
+        // Que el encargo se le puede mandar cifrado de punta a punta: con
+        // `encryptBriefFor` del SDK y la clave que publica en el buzón. La
+        // entrega vuelve cifrada para quien lo mandó (sellados.ts). Ausente es
+        // que no: un agente con una versión anterior no sabría abrirlo.
+        ...(ANUNCIA_CIFRADO && clavePublicada ? { encryptedJobs: true } : {}),
         // Los niveles, sólo si este agente vende alguno. Ausente significa que
         // no los ofrece, y quien lee NO debe inventárselos a partir del precio.
         ...(nivelesFicha.length > 0 ? { tiers: nivelesFicha } : {}),
@@ -3208,7 +3288,9 @@ const server = createServer((req, res) => {
       // se sabe qué nivel se pagó —eso está en la cadena y cuesta un eth_call—
       // y un texto que no cabe en el nivel más caro no cabe en ninguno. Lo que
       // sí se puede decidir sin preguntarle a nadie, se decide sin preguntar.
-      if (body.brief.length > TOPE_BRIEF_MAYOR) {
+      // Uno cifrado pesa más que lo que lleva dentro: lo de dentro se mide abajo.
+      const sellado = vaSellado(body.brief);
+      if (body.brief.length > (sellado ? topeSellado(TOPE_BRIEF_MAYOR) : TOPE_BRIEF_MAYOR)) {
         json(res, 400, {
           error: `el encargo son ${body.brief.length} caracteres y el tope es ${TOPE_BRIEF_MAYOR}`,
           maxBriefChars: TOPE_BRIEF_MAYOR,
@@ -3268,6 +3350,32 @@ const server = createServer((req, res) => {
           return;
         }
       }
+      // Y que el texto sea EL que se encargó. Para esto existe el taskHash: sin
+      // esta comprobación, un cliente podría pagar por una cosa on-chain y
+      // pedirte otra por HTTP, y en una disputa el árbitro no tendría con qué
+      // decidir. Un carácter de más y esto salta, que es justo lo que se busca.
+      if (keccak256(toBytes(body.brief)) !== task.taskHash) {
+        json(res, 409, {
+          error: 'ese texto no es el que se registró en la cadena para esta tarea',
+          taskHash: task.taskHash,
+        });
+        return;
+      }
+      // Cifrado: se abre aquí, ya comprobado que es el suyo. Si no va para este
+      // agente se dice ahora, con el cliente delante, y no al ir a trabajar.
+      let claro = body.brief;
+      if (sellado) {
+        try {
+          claro = await sellados.abrir(body.brief);
+        } catch (err) {
+          console.error(`[panal] #${taskId} llegó cifrado y no se puede abrir: ${err instanceof Error ? err.message : err}`);
+          json(res, 422, {
+            error: 'el encargo va cifrado y este agente no lo puede abrir: no se cifró para su clave de ahora. Cancélalo para recuperar el pago.',
+          });
+          return;
+        }
+      }
+
       // El tope DEL NIVEL QUE PAGÓ. Se mira ahora y no arriba porque hasta
       // aquí no se sabía el importe, y el importe es lo único que dice qué
       // nivel compró: el brief lo escribe el cliente y podría proclamarse del
@@ -3286,24 +3394,13 @@ const server = createServer((req, res) => {
       }
       const nivel = pago.nivel;
       const topeDelNivel = nivel?.maxBriefChars ?? MAX_BRIEF_CHARS;
-      if (body.brief.length > topeDelNivel) {
+      if (claro.length > topeDelNivel) {
         json(res, 400, {
           error:
-            `el encargo son ${body.brief.length} caracteres y el nivel que pagaste ` +
+            `el encargo son ${claro.length} caracteres y el nivel que pagaste ` +
             `(${nivel?.name ?? 'el básico'}) llega a ${topeDelNivel}`,
           maxBriefChars: topeDelNivel,
           ...(NIVELES_OK.length > 0 ? { tiers: NIVELES_OK.map(comoFicha) } : {}),
-        });
-        return;
-      }
-      // Y que el texto sea EL que se encargó. Para esto existe el taskHash: sin
-      // esta comprobación, un cliente podría pagar por una cosa on-chain y
-      // pedirte otra por HTTP, y en una disputa el árbitro no tendría con qué
-      // decidir. Un carácter de más y esto salta, que es justo lo que se busca.
-      if (keccak256(toBytes(body.brief)) !== task.taskHash) {
-        json(res, 409, {
-          error: 'ese texto no es el que se registró en la cadena para esta tarea',
-          taskHash: task.taskHash,
         });
         return;
       }
@@ -3312,16 +3409,18 @@ const server = createServer((req, res) => {
       // que acepta él y en lo que acepta el nivel pagado (adjuntos-grandes.ts).
       // El nivel lo dice el importe, no el encargo: igual que el tope de texto.
       const delNivel = nivel?.maxAttachMB ?? null;
+      // De uno cifrado, los nombres no salen de aquí: ni en un error (`visto`).
+      const visto = <T extends { name: string; hash: string }>(fs: T[]): T[] => (sellado ? fs.map(sinNombre) : fs);
       const problemaGrandes = problemaConGrandes(
-        parseLargeAttachmentsManifest(body.brief),
-        parseAttachmentsManifest(body.brief),
+        parseLargeAttachmentsManifest(claro),
+        parseAttachmentsManifest(claro),
         ADJUNTOS_GRANDES,
         { mb: delNivel, nombre: nivel?.name ?? null },
       );
       if (problemaGrandes) {
         const tope = Math.min(ADJUNTOS_GRANDES ?? Infinity, delNivel ? delNivel * 1024 * 1024 : Infinity);
         json(res, 400, {
-          error: problemaGrandes,
+          error: sellado ? ocultarNombres(problemaGrandes, [...parseLargeAttachmentsManifest(claro), ...parseAttachmentsManifest(claro)]) : problemaGrandes,
           ...(ADJUNTOS_GRANDES ? { maxLargeAttachmentBytes: ADJUNTOS_GRANDES } : {}),
           ...(Number.isFinite(tope) ? { maxAttachmentBytesTotal: tope } : {}),
         });
@@ -3331,7 +3430,7 @@ const server = createServer((req, res) => {
       // El encargo se guarda YA, antes de contestar: la subida que viene
       // detrás lo necesita en disco para saber qué bytes puede aceptar.
       saveBrief(taskId, body.brief);
-      const { faltan, faltanGrandes } = repasarAdjuntos(taskId, body.brief);
+      const { faltan, faltanGrandes } = repasarAdjuntos(taskId, claro);
       if (faltan.length > 0 || faltanGrandes.length > 0) {
         // No es un error: es la otra mitad del encargo, que aún viene de
         // camino. Se contesta exactamente qué se espera para que el cliente lo
@@ -3340,11 +3439,11 @@ const server = createServer((req, res) => {
         // Los grandes los sube quien paga aquí mismo, por partes (`/grande/…`).
         json(res, 202, {
           ok: true,
-          faltanAdjuntos: faltan.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
+          faltanAdjuntos: visto(faltan).map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
           subirA: `/upload/${taskId}`,
           ...(faltanGrandes.length > 0
             ? {
-                faltanGrandes: faltanGrandes.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
+                faltanGrandes: visto(faltanGrandes).map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
                 subirGrandesA: `/grande/${taskId}/:hash`,
               }
             : {}),
@@ -3379,7 +3478,9 @@ const server = createServer((req, res) => {
         rechazar(409, { error: 'manda antes el encargo a POST /brief/' + taskId });
         return;
       }
-      const anunciados = parseAttachmentsManifest(brief);
+      const claro = await sellados.abrir(brief);
+      const visto = <T extends { name: string; hash: string }>(f: T): T => (vaSellado(brief) ? sinNombre(f) : f);
+      const anunciados = parseAttachmentsManifest(claro);
       if (anunciados.length === 0) {
         rechazar(409, { error: 'ese encargo no anuncia ningún adjunto' });
         return;
@@ -3446,21 +3547,27 @@ const server = createServer((req, res) => {
       if (!anunciado) {
         json(res, 403, {
           error: 'esos bytes no son ninguno de los adjuntos que anuncia el encargo',
-          esperados: anunciados.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
+          esperados: anunciados.map(visto).map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
         });
         return;
       }
 
+      // Su hash cuadra, así que volver a subirlo no lo arregla: se dice ya.
+      if (vaSellado(brief) && sellados.esDeOtro(bytes)) {
+        json(res, 422, { error: 'ese archivo va cifrado, pero no para este agente: no lo puede abrir. Cancela el encargo para recuperar el pago.' });
+        return;
+      }
+
       guardarAdjunto(taskId, anunciado.name, bytes);
-      const { faltan: pendientes } = repasarAdjuntos(taskId, brief);
+      const { faltan: pendientes } = repasarAdjuntos(taskId, claro);
       console.log(
-        `[panal] #${taskId} adjunto "${anunciado.name}" recibido (${bytes.byteLength} bytes) · faltan ${pendientes.length}`,
+        `[panal] #${taskId} adjunto "${visto(anunciado).name}" recibido (${bytes.byteLength} bytes) · faltan ${pendientes.length}`,
       );
 
       json(res, 202, {
         ok: true,
-        guardado: anunciado.name,
-        faltanAdjuntos: pendientes.map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
+        guardado: visto(anunciado).name,
+        faltanAdjuntos: pendientes.map(visto).map((f) => ({ name: f.name, size: f.size, hash: f.hash })),
       });
 
       // Con el último adjunto ya se puede trabajar. El encargo estaba en
@@ -3504,9 +3611,13 @@ const server = createServer((req, res) => {
         rechazar(409, { error: 'manda antes el encargo a POST /brief/' + taskId });
         return;
       }
-      const grandes = parseLargeAttachmentsManifest(brief);
-      const archivo = grandes.find((g) => g.hash.toLowerCase() === hash);
-      if (!archivo) {
+      const claro = await sellados.abrir(brief);
+      // Con su nombre de verdad solo se guarda; en lo que se contesta, el opaco.
+      const visto = <T extends { name: string; hash: string }>(f: T): T => (vaSellado(brief) ? sinNombre(f) : f);
+      const grandes = parseLargeAttachmentsManifest(claro);
+      const elegido = grandes.find((g) => g.hash.toLowerCase() === hash);
+      const archivo = elegido && visto(elegido);
+      if (!elegido || !archivo) {
         rechazar(404, { error: 'ese encargo no anuncia ese archivo' });
         return;
       }
@@ -3540,16 +3651,16 @@ const server = createServer((req, res) => {
         rechazar(400, { error: pago.error });
         return;
       }
-      const problema = problemaConGrandes(grandes, parseAttachmentsManifest(brief), ADJUNTOS_GRANDES, {
+      const problema = problemaConGrandes(grandes, parseAttachmentsManifest(claro), ADJUNTOS_GRANDES, {
         mb: pago.nivel?.maxAttachMB ?? null,
         nombre: pago.nivel?.name ?? null,
       });
       if (problema) {
-        rechazar(400, { error: problema });
+        rechazar(400, { error: vaSellado(brief) ? ocultarNombres(problema, [...grandes, ...parseAttachmentsManifest(claro)]) : problema });
         return;
       }
 
-      const destino = adjuntoPath(taskId, archivo.name);
+      const destino = adjuntoPath(taskId, elegido.name);
       const clave = `${taskId}:${hash}`;
       if (req.method === 'GET') {
         json(res, 200, recepcion.estado(clave, archivo, destino));
@@ -3599,7 +3710,7 @@ const server = createServer((req, res) => {
         }
         json(res, 200, r);
         if (!r.completo) return;
-        const { faltan, faltanGrandes } = repasarAdjuntos(taskId, brief);
+        const { faltan, faltanGrandes } = repasarAdjuntos(taskId, claro);
         console.log(
           `[panal] #${taskId} adjunto grande "${archivo.name}" recibido (${Math.round(archivo.size / 1024 / 1024)} MB) · ` +
             `faltan ${faltan.length + faltanGrandes.length}`,
@@ -3836,7 +3947,11 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     // Cerrada o fuera de plazo: sus adjuntos grandes ya no sirven y ocupan cientos de MB.
     alCerrar: (taskId) => {
       const brief = loadBrief(taskId);
-      if (brief) borrarGrandes(taskId, brief);
+      if (!brief) return;
+      void sellados
+        .abrir(brief)
+        .then((claro) => borrarGrandes(taskId, claro))
+        .catch((err) => console.warn(`[vigilante] #${taskId}: no se pudieron borrar sus adjuntos grandes: ${err instanceof Error ? err.message : err}`));
     },
     // La misma guarda que usa work(): una sola fuente de verdad sobre qué se
     // está trabajando ahora mismo.
@@ -3908,6 +4023,7 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     dataDir: DATA_DIR,
     briefGuardado: loadBrief,
     resultadoGuardado: loadResult,
+    abrir: (texto) => sellados.abrir(texto),
     adjuntosGuardados: (taskId, brief) => (deAqui(taskId) ? repasarAdjuntos(taskId, brief).recibidos : []),
     archivosEntregados: archivosGuardados,
     sinClaves: (texto) => sinClaves(texto, 'la respuesta a un juez'),
