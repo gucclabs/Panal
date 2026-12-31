@@ -1162,9 +1162,12 @@ message when something fails three times in a row, and another when it comes bac
 ```bash
 node deploy/avisos.mjs configurar   # asks for the Telegram bot and sends a test message
 node deploy/avisos.mjs mirar        # one round
-echo '*/5 * * * * root node /root/Panal/bot/deploy/avisos.mjs mirar >> /var/log/panal-avisos.log 2>&1' \
+echo "*/5 * * * * root $(command -v node) /root/Panal/bot/deploy/avisos.mjs mirar >> /var/log/panal-avisos.log 2>&1" \
   > /etc/cron.d/panal-avisos        # every five minutes
 ```
+
+Double quotes, so that it carries the full path to `node`: cron may not find it on its own, and then no alert
+would ever go out, without a word. Check it after ten minutes with `tail -3 /var/log/panal-avisos.log`.
 
 A machine can't report its own outage: run it on two, and each one watches the other. On the agents'
 machine, `node deploy/avisos.mjs servicio` also passes on what the agents have to tell their owner:
