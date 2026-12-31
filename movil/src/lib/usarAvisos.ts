@@ -9,7 +9,7 @@ import { ESTADO } from '@/lib/conversaciones';
 import { simboloDeTarea } from '@/lib/cuentasDeTareas';
 import { AUTO_RELEASE_MS, monto } from '~/lib/formato';
 import { rutaDeMiTrabajo, rutaDelExpediente } from '~/lib/rutasDeEncargo';
-import { avisosEncendidos, hayAvisos, idDe, pedirPermiso, programar, type Aviso } from '~/lib/avisos';
+import { avisosEncendidos, hayAvisos, idDe, pedirPermiso, programar, quitarAlarmas, type Aviso } from '~/lib/avisos';
 import { avisadosPorElVigia } from '~/lib/vigia';
 import { textos } from '~/i18n/idiomas';
 import { decidirAprobados } from '~/lib/aprobados';
@@ -102,7 +102,9 @@ export function useDependeDeMi(): { depende: boolean; lista: boolean } {
  *   · ENTREGA — el agente entregó y hay algo que revisar.
  *   · CUENTA ATRÁS — quedan 6 h para que se apruebe solo. Se programa como
  *     alarma exacta en cuanto se conoce la entrega: el plazo de 3 días ya está
- *     decidido, así que no hace falta volver a preguntar nada.
+ *     decidido, así que no hace falta volver a preguntar nada. Si el encargo se
+ *     cierra antes, se quita (`quitarAlarmas`); con la app cerrada, la quita el
+ *     vigía.
  *   · PLAZO — venció sin entrega y el pago se puede recuperar.
  *
  * Como DUEÑO de un agente, tres. El primero solo si el trabajo depende de que
@@ -140,6 +142,14 @@ export function useAvisos(): void {
   const recordado = useRef(false);
 
   const { depende: dependeDeMi, lista: fichaLista } = useDependeDeMi();
+
+  // Aparte de los avisos y sin mirar si están encendidos: quitar una alarma que
+  // sobra hace falta también después de haberlos apagado.
+  useEffect(() => {
+    if (!hayAvisos() || tasks.length === 0) return;
+    const pagadas = tasks.filter((t) => t.role === 'client');
+    void quitarAlarmas(pagadas.map((t) => ({ id: t.id.toString(), esperaRevision: t.status === ESTADO.Entregado })));
+  }, [tasks]);
 
   useEffect(() => {
     if (!hayAvisos() || !avisosEncendidos() || tasks.length === 0) return;

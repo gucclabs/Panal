@@ -1,6 +1,7 @@
 package lat.panal.app;
 
 import android.annotation.SuppressLint;
+import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -12,6 +13,9 @@ import android.text.format.DateFormat;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+
+import com.capacitorjs.plugins.localnotifications.NotificationStorage;
+import com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -129,7 +133,10 @@ final class VigiaPase {
         if (conWallet && (clases.optBoolean("dinero") || clases.optBoolean("recompensas") || clases.optBoolean("mensajes"))) {
             JSONArray encargos = encargosDe(yo);
             leidos = encargos != null;
-            if (leidos) deEncargos(encargos, yo, config, todo, otraDe);
+            if (leidos) {
+                quitarAlarmas(c, encargos, yo);
+                deEncargos(encargos, yo, config, todo, otraDe);
+            }
         }
         if (conWallet && clases.optBoolean("mensajes")) deMensajes(config, yo, todo, otraDe);
         dePendientes(config, todo);
@@ -175,6 +182,44 @@ final class VigiaPase {
             return new JSONObject(r).optJSONArray("tasks");
         } catch (IOException | JSONException e) {
             return null;
+        }
+    }
+
+    /**
+     * La alarma de «quedan 6 h para que se apruebe solo» la deja puesta la página
+     * al entregarse el encargo (`usarAvisos.ts`), y suena aunque se haya aprobado
+     * después desde la web o lo haya liberado otro. Aquí se quita la de los que
+     * pagué yo y ya no esperan mi revisión.
+     *
+     * Se hace como lo hace el plugin que la puso: el mismo número y el mismo
+     * receptor. Y se borra también de lo que él guarda, porque al encender el
+     * teléfono vuelve a poner las que tenga guardadas.
+     */
+    private static void quitarAlarmas(Context c, JSONArray encargos, String yo) {
+        try {
+            AlarmManager alarmas = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            NotificationStorage guardadas = new NotificationStorage(c);
+            Set<String> puestas = new LinkedHashSet<>(guardadas.getSavedNotificationIds());
+            int banderas = PendingIntent.FLAG_NO_CREATE | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
+            for (int i = 0; i < encargos.length(); i++) {
+                JSONObject t = encargos.optJSONObject(i);
+                if (t == null) continue;
+                String id = t.optString("taskId");
+                boolean mio = yo.equals(t.optString("client").toLowerCase(Locale.ROOT));
+                if (!mio || !NUMERO.matcher(id).matches() || !VigiaLogica.sobraLaCuentaAtras(t.optString("status"))) continue;
+                int numero = VigiaLogica.numeroDeCuentaAtras(Long.parseLong(id));
+                if (!puestas.contains(String.valueOf(numero))) continue;
+                PendingIntent puesta = PendingIntent.getBroadcast(c, numero, new Intent(c, TimedNotificationPublisher.class), banderas);
+                if (puesta != null) {
+                    if (alarmas != null) alarmas.cancel(puesta);
+                    puesta.cancel();
+                }
+                guardadas.deleteNotification(String.valueOf(numero));
+                // Y si ya sonó y sigue en la persiana, tampoco dice nada cierto.
+                NotificationManagerCompat.from(c).cancel(numero);
+            }
+        } catch (RuntimeException e) {
+            // Sin esto queda la alarma de más; lo que no puede es dejar sin avisos.
         }
     }
 

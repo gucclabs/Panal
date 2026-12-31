@@ -70,6 +70,8 @@ for (const publicado of horas.filter((x) => x !== null))
 const DE_MENSAJES = ['cliente', 'trabajador'].map((rol) => ({ tipo: 'mensaje', rol, encargo: '1000000027', otra: OTRA }));
 const NUMEROS = ['7', '999999999', '1000000000', '1000000027', '1999999999', '2000000000', '2000000004', '2999999999'];
 const DE_AVISO = [['entregado', 'entrega'], ['disputa', 'disputa'], ['cobrado', 'sin-cobrar'], ['encargo', 'encargo-nuevo']];
+// La alarma de «quedan 6 h» sobra en cuanto el encargo deja de esperar revisión; con un estado que no se conoce, se queda.
+const ESTADOS_DE_LA_ALARMA = [['open', false], ['delivered', false], ['completed', true], ['cancelled', true], ['disputed', true], ['', false], ['otro', false]];
 const PLANTILLAS = ['Te encargaron un trabajo de {{importe}}', '{{quien}} · {{n}}{{n}}', 'sin huecos', 'uno {{que}} falta', 'roto {{n', '{{n}}'];
 const DATOS = { importe: '35 $PANAL', quien: 'A\\b$1', n: '#1 · V3' };
 
@@ -87,6 +89,8 @@ const lineas = [
   ['importe', '1234567800000000000000', 18, 'MON', 'en-US'],
   ['importe', '1', 18, 'ETH', 'en-US'],
   // De noche solo suena lo que no puede esperar, y lo de hace una semana no suena.
+  ...NUMEROS.map((x) => ['cuenta-atras', x]),
+  ...ESTADOS_DE_LA_ALARMA.map(([estado]) => ['sobra', estado]),
   ...[['dinero', 0, 3], ['mensajes', 0, 3], ['eventos', 0, 3], ['eventos', 0, 8], ['panal', 0, 22], ['recompensas', 0, 21], ['dinero', 6, 12], ['dinero', -1, 12]].map(([c, dias, h]) => ['toca', c, AHORA - dias * DIA, AHORA, h]),
 ];
 const PROGRAMA = `package lat.panal.app;
@@ -107,6 +111,8 @@ public class Prueba {
         case "aviso": o.println(VigiaLogica.numeroDeAviso(Long.parseLong(p[1]), p[2])); break;
         case "rellenar": { Map<String, String> d = new HashMap<>(); d.put("importe", p[2]); d.put("quien", p[3]); d.put("n", p[4]); o.println(VigiaLogica.rellenar(p[1], d)); break; }
         case "importe": o.println(VigiaLogica.importe(p[1], Integer.parseInt(p[2]), p[3], Locale.forLanguageTag(p[4]))); break;
+        case "cuenta-atras": o.println(VigiaLogica.numeroDeCuentaAtras(Long.parseLong(p[1]))); break;
+        case "sobra": o.println(VigiaLogica.sobraLaCuentaAtras(p[1])); break;
         case "toca": o.println(VigiaLogica.toca(p[1], Long.parseLong(p[2]), Long.parseLong(p[3]), Integer.parseInt(p[4]))); break;
       }
     }
@@ -172,6 +178,8 @@ if (!java) {
 
   dice('las frases se rellenan igual', toma(PLANTILLAS.length).join('|') === PLANTILLAS.map((p) => rellenar(p, DATOS)).join('|'));
   dice('los importes, en el idioma de la persona', toma(4).join('|').replaceAll('\u00a0', ' ') === '35 USDC|0,4 USDC|1,234.5678 MON|0 ETH');
+  dice('la alarma que quita es la que puso la app', toma(NUMEROS.length).join() === NUMEROS.map((x) => idDe(x, 'cuenta-atras')).join());
+  dice('y solo la de lo que ya no espera revisión', toma(ESTADOS_DE_LA_ALARMA.length).join() === ESTADOS_DE_LA_ALARMA.map(([, si]) => si).join());
   dice('de noche solo suena el dinero y los mensajes; lo viejo y lo futuro, nunca', toma(8).join() === 'true,true,false,true,false,true,false,false');
 }
 

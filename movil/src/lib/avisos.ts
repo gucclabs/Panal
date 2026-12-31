@@ -50,6 +50,8 @@ interface PluginAvisos {
   checkPermissions(): Promise<{ display: string }>;
   requestPermissions(): Promise<{ display: string }>;
   schedule(opciones: { notifications: unknown[] }): Promise<unknown>;
+  getPending(): Promise<{ notifications: { id: number }[] }>;
+  cancel(opciones: { notifications: { id: number }[] }): Promise<void>;
   /** Pedido al puente a pelo devuelve el oyente YA, no una promesa: ver `dejarDeOir`. */
   addListener(evento: string, f: (e: unknown) => void): Oyente | Promise<Oyente>;
 }
@@ -170,6 +172,34 @@ export async function programar(avisos: Aviso[]): Promise<void> {
     });
   } catch {
     // Un aviso que no se puede programar no puede romper la pantalla.
+  }
+}
+
+/**
+ * Las cuentas atrás puestas en el teléfono que ya no esperan a nadie.
+ *
+ * La alarma de «quedan 6 h para que se apruebe solo» se deja puesta al entregarse
+ * el encargo, y suena horas o días después pase lo que pase entre medias. Si se
+ * aprueba, se disputa o se libera antes, hay que quitarla: si no, avisa de que
+ * se va a liberar un pago que ya se liberó.
+ *
+ * Solo mira los encargos que están en la lista. Uno que no está puede ser de
+ * otra wallet del llavero, o que la lista haya llegado a medias.
+ */
+export function alarmasDeMas(pendientes: readonly number[], tareas: readonly { id: string; esperaRevision: boolean }[]): number[] {
+  const puestas = new Set(pendientes);
+  return tareas.filter((t) => !t.esperaRevision).map((t) => idDe(t.id, 'cuenta-atras')).filter((id) => puestas.has(id));
+}
+
+export async function quitarAlarmas(tareas: readonly { id: string; esperaRevision: boolean }[]): Promise<void> {
+  const p = plugin();
+  if (!p) return;
+  try {
+    const { notifications } = await p.getPending();
+    const sobran = alarmasDeMas(notifications.map((n) => n.id), tareas);
+    if (sobran.length) await p.cancel({ notifications: sobran.map((id) => ({ id })) });
+  } catch {
+    // Como al programarlas: esto no puede romper la pantalla.
   }
 }
 

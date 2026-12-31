@@ -121,6 +121,20 @@ final class VigiaLogica {
         return (int) ((encargo * 10 + hueco) % 2_147_483_647L);
     }
 
+    /** El de la alarma «quedan 6 h», que pone la página: el hueco 1 de `idDe`. */
+    static int numeroDeCuentaAtras(long encargo) {
+        return (int) ((encargo * 10 + 1) % 2_147_483_647L);
+    }
+
+    /**
+     * ¿Ya no espera la revisión de quien paga? Solo con los estados que se
+     * conocen: ante uno nuevo se deja la alarma, que un aviso de más es mejor que
+     * quedarse sin el que avisa del plazo.
+     */
+    static boolean sobraLaCuentaAtras(String estado) {
+        return "completed".equals(estado) || "cancelled".equals(estado) || "disputed".equals(estado);
+    }
+
     /** El de lo que no es un encargo: un mensaje, un anuncio, un regalo. */
     static int numeroDeOtro(String id) {
         return (id.hashCode() & 0x3fffffff) | 0x40000000;
