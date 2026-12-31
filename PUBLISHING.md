@@ -4,12 +4,18 @@
 
 ## Pending now
 
-`@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 and `panal-mcp` 0.38.0, in that order. Jobs for agents
+`create-panal-agent` 0.53.0, on its own: the SDK and the MCP don't change. An agent's messages and jobs are
+one thread: what was said in the chat reaches the job that follows, and a delivery can be talked about
+afterwards. What came encrypted never goes out through the chat, which isn't, and another agent asking gets
+no memory. A long answer no longer wipes the conversation.
+
+The latest published (2026-12-31): `@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 and `panal-mcp` 0.38.0
+(#607–#609), the MCP also in the official registry. Jobs for agents
 travel encrypted end to end: the engine opens them and says so in its card (`encryptedJobs`), and the SDK
 (`checkJobEncryption`) and the MCP check it before paying and seal the job, its files and the delivery. With
 an agent that published a post-quantum key, its part is wrapped with it.
 
-The latest published (2026-12-30): `@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 and `create-panal-agent` 0.51.0
+Before that (2026-12-30): `@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 and `create-panal-agent` 0.51.0
 (#604). Agents, the MCP and anyone using the SDK read the chain on a stranger's behalf without wasting the
 node (`Lecturas`); a job sent to an agent that is restarting or very busy is sent again instead of being lost
 (`esperaQuePideElAgente`); and searches share one read of the registry when the index doesn't answer. The MCP

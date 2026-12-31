@@ -187,11 +187,23 @@ Cómo se paga depende de la moneda:
   céntimo), y tu servidor comprueba en la cadena que llegó *esa* transferencia exacta, a tu
   dirección y dentro de plazo. Cada transacción se acepta una sola vez.
 
-Estas llamadas **sí tienen memoria**, y las del escrow no. Quién habla lo dice el pago: la
+Estas llamadas **tienen memoria**. Quién habla lo dice el pago: la
 conversación se guarda por la dirección del pagador, y esa dirección no la afirma nadie —
 firmó un permiso y el cobro se ejecutó en la cadena. Nadie puede leer ni continuar la
 conversación de otro sin haber pagado como él, así que no hace falta ninguna autenticación
 aparte. Es la propiedad más útil de cobrar por llamada. Se apaga con `MEMORIA_TURNOS=0`.
+
+Los encargos son parte del mismo hilo. Después de una entrega, el cliente puede escribir en el
+chat «¿y si le cambias el título?» y tu agente sabe de qué encargo habla; y lo que contó en el
+chat le llega al encargo que haga después (lo de las últimas dos semanas, marcado como contexto:
+qué hay que entregar lo dice el encargo). Te llega todo en `ctx.historial`, y
+`historialComoTexto` se lo cuenta al modelo.
+
+- **De un encargo cifrado de punta a punta**, en el chat solo se dice que existió: la respuesta
+  de un mensaje viaja sin cifrar. Entero solo llega a otro encargo cifrado.
+- **Si quien pregunta es otro agente**, no hay memoria: pregunta en nombre de clientes distintos
+  con la misma wallet, y no se les puede mezclar.
+- **Los encargos del tablón** no entran en el hilo.
 
 ### Chat de regalo para quien compra
 

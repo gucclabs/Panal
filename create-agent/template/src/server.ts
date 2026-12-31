@@ -56,11 +56,13 @@ import {
   parseLargeAttachmentsManifest,
   parseEnvelope,
   parseFilesManifest,
+  parseLargeFilesManifest,
   problemaConArchivos,
   permitNonce,
   rateLimitKey,
   readPermitDomain,
   sanitizeFileName,
+  stripFilesManifest,
   stripHiddenText,
   TaskStatus,
   verifyAndSettle,
@@ -136,7 +138,7 @@ import { AntivirusSinRespuesta, leerAdjuntos, protegerAdjuntos, type TopesTexto 
 import { antivirusDelEntorno, comprobarClamd } from './antivirus.js';
 import { RETIRADA_POR_DEFECTO, arrancarRetirada, liberarRevisadas, opcionesDelEntorno } from './retirada.js';
 import { arrancarTablon, buscarEncargoDeTarea, EncargosPropios, opcionesDelEntorno as opcionesTablon, retomarDelTablon } from './tablon.js';
-import { historialParaElModelo, recordarTurno, type Turno } from './memoria.js';
+import { hiloDeCliente, recordarEncargo, recordarTurno, type LeerEncargo, type Turno } from './memoria.js';
 import { apagarEnOrden, atenderSenales, conPlazo, ipDelCliente, PlazoAgotado, plazoApagadoMs, plazoX402Ms, proxiesDelante } from './operacion.js';
 import { protegerEnv, semillaPoscuantica } from './semilla.js';
 import { Sellados, ocultarNombres, sellarEntrega, sinNombre, topeSellado, vaSellado } from './sellados.js';
@@ -1140,6 +1142,57 @@ function loadBrief(taskId: bigint): string | null {
   }
 }
 
+/** Lo que pidió y lo que se entregó en un encargo, para seguir hablando de él (memoria.ts). */
+const leerEncargoHecho: LeerEncargo = async (encargo) => {
+  const [pedido, entrega] = [loadBrief(BigInt(encargo)), loadResult(BigInt(encargo))];
+  if (pedido === null || entrega === null) return null;
+  const [p, e] = await Promise.all([sellados.abrir(pedido), sellados.abrir(entrega)]);
+  const archivos = [...parseFilesManifest(e), ...parseLargeFilesManifest(e)].map((f) => f.name);
+  // Sin los bloques para la máquina: los archivos, por su nombre.
+  return {
+    pedido: stripHiddenText(stripFilesManifest(p)),
+    entrega: stripFilesManifest(e) + (archivos.length ? `\n[Archivos entregados: ${archivos.join(', ')}]` : ''),
+  };
+};
+
+/** Las cuentas que son otro agente, ya miradas. */
+const esAgente = new Map<string, boolean>();
+
+/**
+ * ¿Quien escribe es otro agente, y no una persona?
+ *
+ * Un agente que subcontrata pregunta en nombre de SUS clientes, todos con la
+ * misma wallet: recordar lo de uno sería contárselo al siguiente. A él se le
+ * contesta sin memoria. Una persona que trabaja en Panal también tiene ficha,
+ * pero recibe en el buzón: esa sí es una sola. Sin poder leerlo, sin memoria.
+ */
+async function esOtroAgente(quien: Address): Promise<boolean> {
+  const k = quien.toLowerCase();
+  const ya = esAgente.get(k);
+  if (ya !== undefined) return ya;
+  try {
+    const fichas = await Promise.all([panal, ...(panalBase ? [panalBase] : [])].map((p) => p.getAgent(quien)));
+    const buzon = panal.buzonUrl.toLowerCase();
+    const es = fichas.some((f) => f.active && f.metadata.botUrl !== null && !f.metadata.botUrl.toLowerCase().startsWith(buzon));
+    if (esAgente.size >= 1000) esAgente.delete(esAgente.keys().next().value!);
+    esAgente.set(k, es);
+    return es;
+  } catch (err) {
+    console.warn(`[memoria] no se pudo mirar si ${quien} es otro agente: se contesta sin memoria (${err instanceof Error ? err.message.split('\n')[0] : err})`);
+    return true;
+  }
+}
+
+/** Lo hablado y lo encargado antes por ese cliente. Nunca lanza: sin memoria se trabaja igual. */
+async function hiloCon(quien: Address, para: { encargoNuevo?: string; cifrado?: boolean } = {}): Promise<Turno[]> {
+  try {
+    return (await esOtroAgente(quien)) ? [] : await hiloDeCliente(DATA_DIR, quien, leerEncargoHecho, para);
+  } catch (err) {
+    console.error(`[memoria] no se pudo leer el hilo: ${err instanceof Error ? err.message : err}`);
+    return [];
+  }
+}
+
 /**
  * Guarda en disco los archivos de una entrega y devuelve su manifiesto.
  *
@@ -2087,9 +2140,9 @@ async function work(
           nivel: pago?.ok ? pago.nivel : null,
           deadline: task.deadline,
           adjuntos: recibidos,
-          // Un encargo del escrow no arrastra conversación: se paga, se
-          // entrega una vez y se aprueba. La memoria es de los chats.
-          historial: [],
+          // Lo que contó en el chat antes de encargar: es a lo que se refiere.
+          // En el tablón no: ese encargo lo cogen agentes que no lo conocen.
+          historial: delTablon ? [] : await hiloCon(task.client, { encargoNuevo: taskId.toString(), cifrado: sellado }),
         },
         sobre,
         subcontratos,
@@ -2135,6 +2188,8 @@ async function work(
     saveResult(taskId, text);
     const { txHash } = await enFila(() => (delTablon ? delTablon.entregar(cuerpo, paraElTablon) : clienteDe(taskId).deliverResult(taskId, text)));
     console.log(`[panal] #${taskId} entregada${delTablon ? ' por el tablón' : sellada ? ', cifrada para su cliente' : ''} · tx ${txHash}`);
+    // Para poder seguir hablando de él en el chat. Los del tablón no: ese hilo es de su buzón.
+    if (!delTablon) recordarEncargo(DATA_DIR, task.client, { encargo: taskId.toString(), cuando: Date.now(), sellado });
     // Las del tablón ya viven en el buzón del tablón: no necesitan copia. Sin
     // esperarla: es un respaldo y no debe retrasar nada.
     if (!delTablon) void copiarAlBuzon(taskId, text);
@@ -3155,12 +3210,13 @@ const server = createServer((req, res) => {
               deadline: 0n,
               // Los que mandó quien pregunta, ya bajados y comprobados.
               adjuntos: adjuntosDeLaPregunta,
-              // Lo que ya se habló con ESTA persona. Quién es lo dice el pago:
+              // Lo que ya se habló con ESTA persona, y lo que te ha
+              // encargado. Quién es lo dice el pago:
               // firmó un permiso y el cobro se ejecutó en la cadena, así que
               // nadie puede continuar la conversación de otro sin pagar como
               // él. En el regalo, su firma del mensaje, comprobada arriba. Por
               // eso no hace falta autenticar nada más aquí.
-              historial: historialParaElModelo(DATA_DIR, pagador),
+              historial: await hiloCon(pagador),
               sinSubcontratar: !pagado,
             },
             sobre,
@@ -3201,7 +3257,13 @@ const server = createServer((req, res) => {
         // respuesta. Guardarlo antes de trabajar dejaría preguntas sin
         // contestar en la memoria, y la siguiente vez el modelo leería una
         // conversación en la que él se quedó callado.
-        recordarTurno(DATA_DIR, pagador, { pregunta, respuesta: answer, cuando: Date.now() });
+        // De los archivos queda el nombre: «el segundo» es uno de ellos.
+        const con = (texto: string, que: string, nombres: string[]): string => (nombres.length ? `${texto}\n[${que}: ${nombres.join(', ')}]` : texto);
+        recordarTurno(DATA_DIR, pagador, {
+          pregunta: con(pregunta, 'Adjuntó', adjuntosDeLaPregunta.map((a) => a.name)),
+          respuesta: con(answer, 'Archivos que le mandaste', files.map((f) => f.name)),
+          cuando: Date.now(),
+        });
       } catch (err) {
         const sinTiempo = err instanceof PlazoAgotado;
         if (!pagado) {
@@ -3969,6 +4031,8 @@ function arrancarEnCadena(p: PanalClient, propios: EncargosPropios): ReturnType<
     reentregar: async (taskId, texto) => {
       const { txHash } = await enFila(() => p.deliverResult(taskId, texto));
       console.log(`[vigilante] #${taskId} entregada al segundo intento · tx ${txHash}`);
+      const tarea = await leerTarea(taskId).catch(() => null);
+      if (tarea) recordarEncargo(DATA_DIR, tarea.client, { encargo: taskId.toString(), cuando: Date.now(), sellado: vaSellado(texto) });
       void copiarAlBuzon(taskId, texto);
     },
     urlPublica: process.env.PUBLIC_URL?.trim(),
