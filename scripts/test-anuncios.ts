@@ -71,10 +71,11 @@ check('a las 23:00, abierto y el primero', anunciosALaVista(todos, enNochebuena)
 check('a las 08:00 del 26, terminado y el último', estadoDeAnuncio(desc, t('2026-12-26T08:00:00Z')) === 'terminado' && anunciosALaVista(todos, t('2026-12-26T08:00:00Z')).at(-1) === desc);
 check('una semana después, fuera', !anunciosALaVista(todos, t('2027-01-03T00:00:00Z')).includes(desc));
 check('una versión nueva se queda tres meses', anunciosALaVista(todos, t('2027-03-20T00:00:00Z')).some((a) => a.id === 'app-2-69') && anunciosALaVista(todos, t('2027-03-30T00:00:00Z')).length === 0);
-const compradores = todos.find((a) => a.id === 'chat-compradores-enero-2027')!;
-check('el chat para compradores no se ve antes de empezar', !anunciosALaVista(todos, t('2026-12-31T23:59:00Z')).includes(compradores));
-check('el 1 de enero sale, abierto y con los diez agentes', anunciosALaVista(todos, t('2027-01-01T00:01:00Z')).includes(compradores) && estadoDeAnuncio(compradores, t('2027-01-01T00:01:00Z')) === 'abierto' && compradores.agentes.length === 10);
-check('y dice que acaba el 3', finDeAnuncio(compradores, 'es', t('2027-01-02T12:00:00Z'))?.dia === '3 de enero', finDeAnuncio(compradores, 'es', t('2027-01-02T12:00:00Z'))?.dia);
+const nuevo = todos.find((a) => a.id === 'anio-nuevo-2027')!;
+check('el regalo de Año Nuevo no se ve antes de empezar', !anunciosALaVista(todos, t('2026-12-31T23:59:00Z')).includes(nuevo));
+check('el 1 de enero sale, abierto y con los trece agentes', anunciosALaVista(todos, t('2027-01-01T00:01:00Z')).includes(nuevo) && estadoDeAnuncio(nuevo, t('2027-01-01T00:01:00Z')) === 'abierto' && new Set(nuevo.agentes).size === 13);
+check('y dice que acaba el 3', finDeAnuncio(nuevo, 'es', t('2027-01-02T12:00:00Z'))?.dia === '3 de enero', finDeAnuncio(nuevo, 'es', t('2027-01-02T12:00:00Z'))?.dia);
+check('en cada idioma dice las mismas cantidades', IDIOMAS.every((l) => { const cifras = nuevo.textos[l]!.texto.replace(/[\u09e6-\u09ef]/g, (c) => String(c.charCodeAt(0) - 0x9e6)).replace('خمسون', '50'); return ['13', '50', '5', '100', '20', '25', '31'].every((n) => new RegExp(`(^|[^0-9])${n}([^0-9]|$)`).test(cifras)); }));
 const chat = todos.find((a) => a.id === 'chat-navidad-2026')!;
 check('el último día que vale es el 6 de enero', finDeAnuncio(chat, 'es', enNochebuena)?.dia === '6 de enero' && finDeAnuncio(chat, 'es', enNochebuena)?.hoy === false, finDeAnuncio(chat, 'es', enNochebuena)?.dia);
 const finDesc = finDeAnuncio(desc, 'es', enNochebuena - 5 * 3_600_000);

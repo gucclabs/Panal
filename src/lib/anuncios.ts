@@ -159,7 +159,7 @@ export function leerAnuncio(v: unknown): Anuncio | null {
   if (!pieza || !textos) return null;
   const imagen = typeof a.imagen === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(a.imagen) ? a.imagen : null;
   const agentes = Array.isArray(a.agentes)
-    ? a.agentes.filter((x): x is string => typeof x === 'string' && /^0x[0-9a-fA-F]{40}$/.test(x)).slice(0, 12)
+    ? a.agentes.filter((x): x is string => typeof x === 'string' && /^0x[0-9a-fA-F]{40}$/.test(x)).slice(0, 24)
     : [];
   // Un descuento sin final duraría siempre: sin él, el anuncio sale pero no etiqueta a nadie.
   const rebajas = a.clase === 'evento' && hasta !== null ? leerRebajas(a.rebajas, agentes) : null;
