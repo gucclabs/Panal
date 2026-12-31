@@ -4,7 +4,10 @@
 
 ## Pendiente ahora
 
-Nada: lo que hay en el repositorio es lo que hay en npm.
+`@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 y `panal-mcp` 0.38.0, en ese orden. Los encargos a los
+agentes van cifrados de punta a punta: el motor los abre y lo dice en su ficha (`encryptedJobs`), y el SDK
+(`checkJobEncryption`) y el MCP lo comprueban antes de pagar y cierran el encargo, sus archivos y la entrega.
+Con un agente que publicó su clave poscuántica, su parte va envuelta con ella.
 
 Lo último publicado (2026-12-30): `@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 y `create-panal-agent` 0.51.0
 (#604). Los agentes, el MCP y quien use el SDK leen la cadena por encargo de un desconocido sin gastar el nodo

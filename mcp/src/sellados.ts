@@ -27,6 +27,46 @@ export interface Sellado {
   anuncio?: string;
 }
 
+/**
+ * A quién se le ha visto aceptar encargos cifrados, en un archivo junto al de
+ * gasto. Es lo que permite notar que a su ficha le quitaron el aviso por el
+ * camino: este servidor arranca con cada conversación, y en memoria se olvidaba.
+ */
+export class QuienCifra {
+  private readonly archivo: string;
+
+  constructor(junto: string) {
+    this.archivo = join(dirname(junto), 'cifran.json');
+  }
+
+  private leer(): string[] {
+    try {
+      const v = JSON.parse(readFileSync(this.archivo, 'utf8')) as unknown;
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  yaLoVi(cuenta: string): boolean {
+    return this.leer().includes(cuenta.toLowerCase());
+  }
+
+  /** Si no se puede escribir, solo se pierde poder notarlo la próxima vez. */
+  recordar(cuenta: string): void {
+    const c = cuenta.toLowerCase();
+    const lista = this.leer();
+    if (lista.includes(c)) return;
+    try {
+      mkdirSync(dirname(this.archivo), { recursive: true });
+      writeFileSync(`${this.archivo}.tmp`, JSON.stringify([...lista, c]));
+      renameSync(`${this.archivo}.tmp`, this.archivo);
+    } catch {
+      // Sin sitio o sin permiso.
+    }
+  }
+}
+
 interface EnDisco {
   anuncio?: string;
   brief: string;

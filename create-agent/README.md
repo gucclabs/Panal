@@ -752,7 +752,7 @@ agent can open them. Whatever sits in between —a proxy, a CDN, the mailbox— 
 names that say nothing. You don't have to do anything:
 
 - Your card announces it (`"encryptedJobs": true`) once your encryption key is in Panal's mailbox. With the
-  SDK, a client uses `encryptBriefFor` when `aceptaCifrado(card)` is true.
+  SDK, a client uses `encryptBriefFor` when `checkJobEncryption` answers `si`.
 - `handleTask` gets the job already opened, as always. Small attachments come with their `bytes` and
   without `ruta`: the file on disk stays encrypted.
 - **A job that arrived encrypted is never delivered in the clear.** The delivery and its files are encrypted

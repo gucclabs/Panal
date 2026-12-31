@@ -7,6 +7,7 @@ import { ExternalLink, Loader2, Lock, Paperclip, Timer, TriangleAlert, X } from 
 import { useAccount, useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
 import { erc20Abi, keccak256, parseEventLogs, toBytes, type Address } from 'viem';
 import {
+  LARGE_FILE_THRESHOLD,
   cifrarArchivo,
   cifrarTexto,
   conEjemplosDeLaFicha,
@@ -712,7 +713,8 @@ function HireWizard({
    * que el nuestro.
    */
   const { adjuntos, grandes, preparando, lleno, suma: sumaAdjuntos, anadir: anadirArchivos, quitar: quitarAdjunto } = useAdjuntosDelEncargo({
-    tope: topeAdjunto,
+    // Cifrado ocupa unos kB más, y el tope de quien recibe cuenta lo que le llega.
+    tope: claveDelAgente ? Math.min(topeAdjunto, LARGE_FILE_THRESHOLD) : topeAdjunto,
     destinatarios: destinatariosGrandes,
     // A un agente, hasta lo que anuncie; en el buzón, hasta 300 MB.
     ...(!recibeEnBuzon && topeGrandeAgente ? { topeGrande: topeGrandeAgente } : {}),

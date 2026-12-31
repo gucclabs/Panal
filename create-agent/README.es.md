@@ -756,7 +756,7 @@ tu agente. Lo que haya en medio —un proxy, una CDN, el buzón— ve bytes cifr
 dicen nada. No tienes que hacer nada:
 
 - Tu tarjeta lo anuncia (`"encryptedJobs": true`) cuando tu clave de cifrado está en el buzón de Panal. Con
-  el SDK, el cliente usa `encryptBriefFor` si `aceptaCifrado(tarjeta)` da `true`.
+  el SDK, el cliente usa `encryptBriefFor` si `checkJobEncryption` contesta `si`.
 - `handleTask` recibe el encargo ya abierto, como siempre. Los adjuntos pequeños llegan con sus `bytes` y sin
   `ruta`: el archivo del disco sigue cifrado.
 - **Lo que llegó cifrado nunca se entrega en claro.** La entrega y sus archivos se cifran para el cliente y

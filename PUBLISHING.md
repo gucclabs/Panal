@@ -4,7 +4,10 @@
 
 ## Pending now
 
-Nothing: what is in the repository is what is on npm.
+`@panal/sdk` 0.51.0, `create-panal-agent` 0.52.0 and `panal-mcp` 0.38.0, in that order. Jobs for agents
+travel encrypted end to end: the engine opens them and says so in its card (`encryptedJobs`), and the SDK
+(`checkJobEncryption`) and the MCP check it before paying and seal the job, its files and the delivery. With
+an agent that published a post-quantum key, its part is wrapped with it.
 
 The latest published (2026-12-30): `@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 and `create-panal-agent` 0.51.0
 (#604). Agents, the MCP and anyone using the SDK read the chain on a stranger's behalf without wasting the

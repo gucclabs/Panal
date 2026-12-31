@@ -285,6 +285,10 @@ export type {
   Nivel,
 } from './agent-card.js';
 
+// Si un encargo puede ir cifrado y para quién: «sí», «no» y «no se pudo comprobar».
+export { decidirCifrado } from './cifrado-de-encargo.js';
+export type { EstadoDelCifrado, LoQueSeSabe } from './cifrado-de-encargo.js';
+
 // Los niveles escritos en el metadataURI on-chain. Mismo tipo `Nivel` que los
 // de la ficha; en niveles.ts está por qué viven en los dos sitios.
 export {
