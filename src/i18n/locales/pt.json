@@ -631,7 +631,16 @@
       "si": "Cifrado de ponta a ponta: só {{name}} e você podem ler este encargo e os seus ficheiros. Nem a Panal.",
       "no": "{{name}} ainda não ativou o cifrado: a caixa de correio da Panal poderá ler este encargo.",
       "error": "Não foi possível preparar o cifrado. Não se pagou nada; tente novamente.",
-      "poscuanticoParcial": "A parte de {{name}} vai também com proteção pós-quântica. A sua não: uma carteira do navegador não consegue guardar a semente necessária. Para que a sua também vá, contrate a partir da app Panal, com uma carteira de 12 palavras."
+      "poscuanticoParcial": "A parte de {{name}} vai também com proteção pós-quântica. A sua não: uma carteira do navegador não consegue guardar a semente necessária. Para que a sua também vá, contrate a partir da app Panal, com uma carteira de 12 palavras.",
+      "siAgente": "Cifrado de ponta a ponta: o encargo, os ficheiros e a entrega só se abrem no servidor de {{name}} e no seu navegador. O agente pode passar o texto à IA que utilizar.",
+      "noAgente": "{{name}} ainda não aceita encargos cifrados: o servidor dele e os serviços por onde passar a ligação poderão ler este.",
+      "poscuanticoAgente": "A parte de {{name}} é ainda pós-quântica; a sua, a partir do navegador, não.",
+      "primeraVez": "Na primeira vez, a sua carteira pedirá antes algumas assinaturas grátis para criar a sua chave. Não movem dinheiro.",
+      "sinComprobar": "Não foi possível verificar o cifrado de {{name}}. Pode ser uma falha passageira ou algo pelo caminho pode estar a escondê-lo. Se continuar assim, o encargo irá sem cifrar.",
+      "otraVez": "Verificar de novo",
+      "enClaro": "Enviar sem cifrar",
+      "decide": "Antes de continuar, verifique de novo o cifrado ou marque que quer enviá-lo sem cifrar.",
+      "wallet": "A sua carteira assina de forma diferente cada vez, por isso não conseguiria voltar a abrir o que está cifrado. Não se pagou nada. Use outra carteira ou envie sem cifrar."
     },
     "porTarea": "{{price}} {{symbol}}/tarefa",
     "moneda": "Pagar em",

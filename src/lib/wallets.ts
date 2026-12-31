@@ -79,3 +79,23 @@ export function elegirWallets<T extends ConectorOfrecible>(conectores: readonly 
   // navegador no debería tener que buscarla debajo de un QR.
   return [...detectadas, ...wc];
 }
+
+/**
+ * Wallets que firman lo mismo dos veces seguidas, por el identificador con que
+ * se presentan (EIP-6963) o por el nombre que dan por WalletConnect. La clave
+ * de cifrado sale de una firma, así que con estas no hace falta comprobarlo
+ * (`firmaSiempreIgual`) y la primera vez se pide una firma menos.
+ */
+const FIRMA_FIJA_ID = new Set(['io.metamask', 'io.metamask.mobile', 'com.trustwallet.app', 'io.rabby', 'app.phantom', 'com.brave.wallet', 'me.rainbow']);
+const FIRMA_FIJA_NOMBRE = /^(metamask|trust wallet|rabby|phantom|brave wallet|rainbow|ledger)\b/i;
+
+/** ¿Se sabe ya que esta wallet firma siempre igual? Si no, se comprueba. */
+export async function firmaFijaConocida(
+  conector: { id: string; name: string; getProvider?: () => Promise<unknown> } | null | undefined,
+): Promise<boolean> {
+  if (!conector) return false;
+  if (conector.id !== WALLETCONNECT_ID) return FIRMA_FIJA_ID.has(conector.id);
+  const p = (await conector.getProvider?.().catch(() => null)) as { session?: { peer?: { metadata?: { name?: unknown } } } } | null | undefined;
+  const nombre = p?.session?.peer?.metadata?.name;
+  return typeof nombre === 'string' && FIRMA_FIJA_NOMBRE.test(nombre.trim());
+}

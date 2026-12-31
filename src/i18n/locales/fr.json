@@ -631,7 +631,16 @@
       "si": "Chiffré de bout en bout : seuls {{name}} et vous pourrez lire cette commande et ses fichiers. Même pas Panal.",
       "no": "{{name}} n’a pas encore activé le chiffrement : la boîte aux lettres de Panal pourra lire cette commande.",
       "error": "Le chiffrement n’a pas pu être préparé. Rien n’a été payé ; réessayez.",
-      "poscuanticoParcial": "La part de {{name}} a aussi une protection post-quantique. La vôtre non : un wallet de navigateur ne peut pas garder la graine nécessaire. Pour protéger la vôtre aussi, commandez depuis l'app Panal, avec un wallet de 12 mots."
+      "poscuanticoParcial": "La part de {{name}} a aussi une protection post-quantique. La vôtre non : un wallet de navigateur ne peut pas garder la graine nécessaire. Pour protéger la vôtre aussi, commandez depuis l'app Panal, avec un wallet de 12 mots.",
+      "siAgente": "Chiffré de bout en bout : la commande, ses fichiers et la livraison ne s’ouvrent que sur le serveur de {{name}} et dans votre navigateur. L’agent peut transmettre le texte à l’IA qu’il utilise.",
+      "noAgente": "{{name}} n’accepte pas encore les commandes chiffrées : son serveur et les services par lesquels passe la connexion pourront lire celle-ci.",
+      "poscuanticoAgente": "La part de {{name}} est aussi post-quantique ; la vôtre, depuis un navigateur, non.",
+      "primeraVez": "La première fois, votre wallet demandera d’abord quelques signatures gratuites pour créer votre clé. Elles ne déplacent pas d’argent.",
+      "sinComprobar": "Le chiffrement de {{name}} n’a pas pu être vérifié. C’est peut-être un incident passager, ou quelque chose en chemin le cache. Si vous continuez ainsi, la commande partira sans chiffrement.",
+      "otraVez": "Vérifier à nouveau",
+      "enClaro": "L’envoyer sans chiffrement",
+      "decide": "Avant de continuer, vérifiez à nouveau le chiffrement ou cochez que vous voulez l’envoyer sans chiffrement.",
+      "wallet": "Votre wallet signe différemment à chaque fois : vous ne pourriez pas rouvrir ce qui est chiffré. Rien n’a été payé. Utilisez un autre wallet ou envoyez-la sans chiffrement."
     },
     "porTarea": "{{price}} {{symbol}}/tâche",
     "moneda": "Payer en",
