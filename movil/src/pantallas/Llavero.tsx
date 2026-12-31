@@ -7,6 +7,7 @@ import Hoja from '~/componentes/Hoja';
 import { Acciones, Interruptor, Problema } from '~/componentes/PiezasDeHoja';
 import Vacio from '~/componentes/Vacio';
 import Teclado from '~/componentes/Teclado';
+import HojaCambiar from '~/componentes/HojaCambiar';
 import HojaEnviar from '~/componentes/HojaEnviar';
 import HojaRecibir from '~/componentes/HojaRecibir';
 import HojaImportar from '~/componentes/HojaImportar';
@@ -38,7 +39,7 @@ import { useSinCapturas } from '~/lib/pantalla';
 import { useVolver } from '~/lib/volver';
 import { useTextos } from '~/i18n/idiomas';
 import type { Textos } from '~/i18n/idiomas';
-import { INICIO } from '~/lib/canal';
+import { INICIO, SIN_PAGOS } from '~/lib/canal';
 import { useInactividad } from '~/lib/usarInactividad';
 import { huella, useHuella } from '~/lib/huella';
 import { COLOR } from '~/lib/colores';
@@ -84,7 +85,7 @@ import CifraJusta from '~/componentes/CifraJusta';
  *
  * DE DÓNDE SE LLEGA AQUÍ LA PRIMERA VEZ
  *
- * Y del saldo, con `?hacer=enviar`: mandar dinero exige la llave descifrada, y
+ * Y del saldo, con `?hacer=enviar` o `?hacer=cambiar`: mandar dinero exige la llave descifrada, y
  * esa solo existe aquí, tras el PIN. En vez de duplicar el desbloqueo en otra
  * pantalla, el botón manda aquí y se abre la hoja sola en cuanto se abre el
  * llavero — con la wallet que esté en uso, que es de la que se quiere mandar.
@@ -129,6 +130,7 @@ export default function Llavero(): React.ReactElement {
   const [abierta, setAbierta] = useState<WalletGuardada | null>(null);
   const [enviando, setEnviando] = useState<WalletGuardada | null>(null);
   const [recibiendo, setRecibiendo] = useState<WalletGuardada | null>(null);
+  const [cambiando, setCambiando] = useState<WalletGuardada | null>(null);
   const [importando, setImportando] = useState(false);
   /** Llaveros que el chip no abrió en su día y hoy sí: se ofrecen, con su PIN. */
   const [apartados, setApartados] = useState<Recuperable[]>([]);
@@ -164,6 +166,7 @@ export default function Llavero(): React.ReactElement {
     setAbierta(null);
     setEnviando(null);
     setRecibiendo(null);
+    setCambiando(null);
     setImportando(false);
     setRecuperando(null);
     setPaso({ que: 'bloqueado' });
@@ -206,6 +209,7 @@ export default function Llavero(): React.ReactElement {
       if (hacer === 'crear') await alCrearWallet(k);
       else if (hacer === 'traer') setImportando(true);
       else if (hacer === 'enviar') abrirEnvio();
+      else if (hacer === 'cambiar' && !SIN_PAGOS) abrirEnvio(setCambiando);
     } catch {
       setError(T.llavero.noSePudoCrear);
       setPaso({ que: 'estrenar', primero: null });
@@ -239,19 +243,20 @@ export default function Llavero(): React.ReactElement {
     if (hacer === 'crear' && listar().length === 0) await alCrearWallet(k);
     else if (hacer === 'traer') setImportando(true);
     else if (hacer === 'enviar') abrirEnvio();
+    else if (hacer === 'cambiar' && !SIN_PAGOS) abrirEnvio(setCambiando);
   };
 
   /**
-   * Abre «enviar» con la wallet en uso, que es de la que se venía a mandar.
+   * Abre «enviar» (o «cambiar») con la wallet en uso, que es de la que se venía a mandar.
    *
    * Si no hubiera ninguna en uso —se entró con el llavero recién estrenado— no
    * se abre nada y se queda la lista, que es donde se elige. Inventar una
    * wallet aquí sería peor: mandar dinero desde la que no era.
    */
-  const abrirEnvio = (): void => {
+  const abrirEnvio = (abrirla: (w: WalletGuardada) => void = setEnviando): void => {
     const id = idRecordado();
     const w = listar().find((x) => x.id === id) ?? null;
-    if (w) setEnviando(w);
+    if (w) abrirla(w);
   };
 
   /**
@@ -619,6 +624,10 @@ export default function Llavero(): React.ReactElement {
             setRecibiendo(abierta);
             setAbierta(null);
           }}
+          onCambiar={() => {
+            setCambiando(abierta);
+            setAbierta(null);
+          }}
           onBorrar={() => {
             // Si es la que está firmando, primero se suelta. Sin esto, su clave
             // descifrada se quedaba en memoria y wagmi seguía anunciando
@@ -638,6 +647,17 @@ export default function Llavero(): React.ReactElement {
           llave={llave}
           saldos={saldos.por[enviando.direccion.toLowerCase()] ?? SIN_SALDO}
           onCerrar={() => setEnviando(null)}
+          onHecho={saldos.refrescar}
+          T={T}
+        />
+      )}
+
+      {cambiando && llave && (
+        <HojaCambiar
+          wallet={cambiando}
+          llave={llave}
+          saldos={saldos.por[cambiando.direccion.toLowerCase()] ?? SIN_SALDO}
+          onCerrar={() => setCambiando(null)}
           onHecho={saldos.refrescar}
           T={T}
         />
@@ -836,6 +856,7 @@ function Detalle({
   onRenombrar,
   onEnviar,
   onRecibir,
+  onCambiar,
   onBorrar,
   T,
 }: {
@@ -850,6 +871,7 @@ function Detalle({
   onRenombrar: (nombre: string) => void;
   onEnviar: () => void;
   onRecibir: () => void;
+  onCambiar: () => void;
   onBorrar: () => void;
   T: Textos;
 }): React.ReactElement {
@@ -927,6 +949,7 @@ function Detalle({
           texto={wallet.tipo === 'clave' ? T.llavero.verClave : T.llavero.verPalabras}
           onPulsar={onVerSecreto}
         />
+        {!SIN_PAGOS && !vacia && <Accion pieza="moneda" texto={T.intercambio.accion} onPulsar={onCambiar} />}
         {/* El nombre se podía poner al traer una wallet de fuera y nunca más.
             Las que nacen aquí se llamaban «Wallet 1» para siempre, que con una
             sola daba igual y con cuatro es la única forma de saber cuál es cuál

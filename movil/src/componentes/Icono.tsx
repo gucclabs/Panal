@@ -49,11 +49,11 @@ const TRAZOS = {
   // Mandar sale hacia arriba, recibir entra hacia abajo.
   enviar: ['M6.6 17.4 17.4 6.6', 'M8.8 6.6h8.6v8.6'],
   recibir: ['M17.4 6.6 6.6 17.4', 'M15.2 17.4H6.6V8.8'],
+  // Una moneda por otra: una va y la otra viene.
+  cambiar: ['M7.5 19V5.5', 'M3.8 9.2 7.5 5.5l3.7 3.7', 'M16.5 5v13.5', 'M12.8 14.8l3.7 3.7 3.7-3.7'],
   // Adjuntar es un clip; el eslabón queda para lo que de verdad enlaza.
   clip: ['M19.6 11.4l-7.7 7.7a4.7 4.7 0 0 1-6.6-6.6l7.9-7.9a3.1 3.1 0 0 1 4.4 4.4l-7.9 7.9a1.6 1.6 0 0 1-2.2-2.2l7.2-7.2'],
   subir: ['M12 19.5v-14', 'M6.5 11 12 5.5l5.5 5.5'],
-  bandera: ['M6 21V4', 'M6 4.8c4-2 8 2 12.4.2l-2.2 4.6 2.2 4.6C14 16 10 12 6 14'],
-  mundo: [
   // Uno que llega a dos: mandar un enlace a otras personas.
   compartir: [
     'M20 5.5a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z',
@@ -62,6 +62,8 @@ const TRAZOS = {
     'M9.1 13.4l5.8 3.7',
     'M14.9 6.9l-5.8 3.7',
   ],
+  bandera: ['M6 21V4', 'M6 4.8c4-2 8 2 12.4.2l-2.2 4.6 2.2 4.6C14 16 10 12 6 14'],
+  mundo: [
     'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17z',
     'M3.6 12h16.8',
     'M12 3.5c2.5 2.4 3.7 5.2 3.7 8.5s-1.2 6.1-3.7 8.5c-2.5-2.4-3.7-5.2-3.7-8.5S9.5 5.9 12 3.5z',

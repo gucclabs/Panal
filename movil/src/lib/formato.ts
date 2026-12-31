@@ -209,6 +209,31 @@ export function conDecimales(bruto: bigint, decimales: number): string {
 }
 
 /**
+ * Una cantidad con las cifras que de verdad dicen algo, para un cambio de
+ * monedas: «188.994,27», «16,4477», «0,006078».
+ *
+ * `conDecimales` corta a dos decimales, y 0,0161 ETH salía «0,01»: un tercio
+ * menos de lo que se iba a recibir. Aquí se cuentan cuatro cifras desde la
+ * primera que no es cero. También se corta sin redondear: un «recibes al menos»
+ * no puede pasarse. `haciaArriba` es para lo que se paga, que no puede quedarse
+ * corto.
+ */
+export function cifras(bruto: bigint, decimales: number, haciaArriba = false): string {
+  if (bruto === 0n) return '0';
+  const partir = (x: bigint): [string, string] => {
+    const [e, d = ''] = formatUnits(x, decimales).split('.');
+    return [e!, d];
+  };
+  let [entera, decimal] = partir(bruto);
+  const cuantos = entera !== '0' ? Math.max(2, 6 - entera.length) : decimal.search(/[1-9]/) + 4;
+  if (haciaArriba && decimal.length > cuantos) {
+    const paso = 10n ** BigInt(decimales - cuantos);
+    [entera, decimal] = partir((bruto / paso + 1n) * paso);
+  }
+  return separar(entera, decimal.slice(0, cuantos).replace(/0+$/, ''));
+}
+
+/**
  * Pone los separadores del idioma a un número YA cortado.
  *
  * No se usa `toLocaleString` directamente porque redondearía, y el motivo de

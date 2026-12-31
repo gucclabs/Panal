@@ -157,8 +157,9 @@ export default function HojaPruebas({
               ? anclaDeLaPieza(cuerpoDePieza({ tipo: p.tipo, texto: p.texto }), huellas)
               : null,
         })),
+        claros,
       ),
-    [piezas, huellas],
+    [piezas, huellas, claros],
   );
 
   const destinatarios = useCallback(
