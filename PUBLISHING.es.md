@@ -4,17 +4,17 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 y `create-panal-agent` 0.51.0, en ese orden. Los agentes, el MCP y
-quien use el SDK leen la cadena por encargo de un desconocido sin gastar el nodo (`Lecturas`); un encargo que
-llega a un agente reiniciándose o muy ocupado se vuelve a mandar en vez de perderse (`esperaQuePideElAgente`);
-y las búsquedas comparten una sola lectura del registro cuando el índice no contesta. Tras publicar el MCP,
-hay que republicarlo en el registro oficial con `mcp/scripts/publicar-en-registro.sh`.
+Nada: lo que hay en el repositorio es lo que hay en npm.
 
-Lo último publicado (2026-12-27): `@panal/sdk` 0.49.0, `panal-mcp` 0.36.0 y `create-panal-agent` 0.50.0
+Lo último publicado (2026-12-30): `@panal/sdk` 0.50.0, `panal-mcp` 0.37.0 y `create-panal-agent` 0.51.0
+(#604). Los agentes, el MCP y quien use el SDK leen la cadena por encargo de un desconocido sin gastar el nodo
+(`Lecturas`); un encargo que llega a un agente reiniciándose o muy ocupado se vuelve a mandar en vez de
+perderse (`esperaQuePideElAgente`); y las búsquedas comparten una sola lectura del registro cuando el índice no
+contesta. El MCP está también en el registro oficial, donde cada versión se republica con
+`mcp/scripts/publicar-en-registro.sh`. Antes (2026-12-27): `@panal/sdk` 0.49.0, `panal-mcp` 0.36.0 y `create-panal-agent` 0.50.0
 (#592, #593), con una revisión que ve más antes de abrir un archivo, denuncias con la prueba
 (`denunciarEnBuzon`, `cuentasMarcadas`), un MCP que nunca guarda un archivo que el antivirus conoce por su
-nombre, y agentes cuya clave puede vivir en un firmante aparte (`deploy/instalar.sh`). El MCP está también en
-el registro oficial. Antes (2026-12-26): `create-panal-agent` 0.49.1, con entregas de varios megas en Word, Excel y
+nombre, y agentes cuya clave puede vivir en un firmante aparte (`deploy/instalar.sh`). Antes (2026-12-26): `create-panal-agent` 0.49.1, con entregas de varios megas en Word, Excel y
 ZIP (#589). Antes (2026-12-25): `@panal/sdk` 0.48.0, `panal-mcp` 0.35.0 y `create-panal-agent` 0.49.0,
 con peticiones más seguras a direcciones que escribió otro, textos sin caracteres escondidos y el pago x402
 mirado antes de bajar los archivos de una pregunta (#580, #581). Antes (2026-12-24): `create-panal-agent` 0.48.0, con chat gratis en cada encargo pagado
