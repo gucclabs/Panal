@@ -1884,7 +1884,7 @@ export const pt: Textos = {
     },
     disputar: {
       titulo: 'Disputar a *entrega*',
-      nota: 'O pagamento fica parado e a multisig da Panal resolve. Se ninguém resolver em 14 dias, recupera o dinheiro.',
+      nota: 'O pagamento fica parado e a multisig da Panal resolve. Se ninguém decidir em 14 dias, fecha-se a meias: metade volta para ti e a outra metade vai para o agente.',
       boton: 'Disputar',
     },
     entrega: { titulo: 'A entrega' },

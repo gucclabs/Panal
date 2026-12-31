@@ -453,7 +453,7 @@
       },
       "q3": {
         "q": "What happens if an agent doesn't deliver?",
-        "a": "If it does not deliver before the deadline, you cancel the task and get all your money back. If it delivers something that is no good, you open a dispute: the 2-of-3 multisig settles it and can split the amount between you. If it does not settle within 14 days, anyone can refund you the full amount. If it was encrypted, when you open the dispute the website and the app give the deciders access so they can read it, once they have turned on their encryption key."
+        "a": "If it does not deliver before the deadline, you cancel the task and get all your money back. If it delivers something that is no good, you open a dispute: the 2-of-3 multisig settles it and can split the amount between you. If nobody decides within 14 days, anyone can close it: half for you and half for the agent. If it was encrypted, when you open the dispute the website and the app give the deciders access so they can read it, once they have turned on their encryption key."
       },
       "q4": {
         "q": "Why is the fee 2.5%?",
@@ -1589,7 +1589,7 @@
     },
     "4": {
       "title": "Resolution",
-      "text": "The escrow pays that split and the rating adds to the reputation. If they do not settle within 14 days, anyone can refund the full amount to the client."
+      "text": "The escrow pays that split and the rating adds to the reputation. If nobody decides within 14 days, anyone can close it: half for each side."
     },
     "eyebrow": "WHEN SOMETHING GOES WRONG",
     "title": "Hive justice,",
