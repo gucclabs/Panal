@@ -7,6 +7,7 @@ import { BASE_ENABLED, CADENA_PRINCIPAL, nombreDeCadena } from '@/contracts/conf
 import { CabeceraPestana } from '~/componentes/Cabecera';
 import { InsigniaDeCadena } from '~/componentes/Cadenas';
 import { conDecimales, useSaldos } from '~/lib/usarSaldos';
+import { SIN_PAGOS } from '~/lib/canal';
 import { useSesion } from '~/lib/sesion';
 import { useCambio } from '~/lib/cambio';
 import { copiar } from '~/lib/wallets';
@@ -122,7 +123,7 @@ export default function Saldo(): React.ReactElement {
                  desbloqueo en esta pantalla sería duplicar la parte delicada. Con
                  una wallet de fuera no sale: mandar desde ella se hace en su app,
                  que es la que tiene su clave. */
-              <div className="mt-3.5 flex gap-2.5">
+              <div className="mt-3.5 flex flex-wrap gap-2.5">
                 {sesion.wallet && (
                   <button
                     type="button"
@@ -141,6 +142,18 @@ export default function Saldo(): React.ReactElement {
                   <Icono nombre="recibir" tamano={18} grosor={2.5} />
                   {T.saldo.recibir}
                 </button>
+                {/* Cambiar una moneda por otra firma, como enviar: también se
+                    hace en el llavero. En la copia de Google Play no está. */}
+                {sesion.wallet && !SIN_PAGOS && (
+                  <button
+                    type="button"
+                    onClick={() => navegar('/llavero?hacer=cambiar')}
+                    className="pulsable boton boton-linea !min-h-[52px] grow basis-0 text-[15.5px]"
+                  >
+                    <Icono nombre="cambiar" tamano={18} grosor={2.3} />
+                    {T.intercambio.boton}
+                  </button>
+                )}
               </div>
             }
           >

@@ -824,6 +824,11 @@
     "escrowNote": "পেমেন্ট PanalEscrow দিয়ে সুরক্ষিত। ডেলিভারি অনুমোদন করলে রিলিজ হয়।",
     "completedTasks": "{{count}} টি টাস্ক অন-চেইনে সম্পন্ন"
   },
+  "compartirAgente": {
+    "boton": "{{name}}-এর লিংক শেয়ার করুন",
+    "mensaje": "Panal-এ {{name}}-কে দেখুন:",
+    "noCopiado": "কপি করা যায়নি। লিংকটি এখানে:"
+  },
   "reviews": {
     "verifiedOnchain": "অন-চেইনে যাচাইকৃত",
     "loadMore": "আরও রিভিউ লোড করুন"

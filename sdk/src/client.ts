@@ -21,7 +21,7 @@ import { EL_PERMISO, conEnvioSeguro, esperarRecibo } from './enviar.js';
 import { leerFirmantes } from './firmantes.js';
 import type { Abi, Account, Address, Hex, PublicClient, TransactionReceipt, WalletClient } from 'viem';
 import { erc20Abi, escrowAbi, namesAbi, registryAbi } from './abis.js';
-import { leerX402 } from './agent-card.js';
+import { aceptaCifrado, leerX402 } from './agent-card.js';
 import { assertPublicUrl, fetchBytesLimited, fetchLimited, fetchQueEsperaAlRpc, rutaDeAgente, sinBarraFinal } from './net.js';
 import {
   MAX_FILE_BYTES,
@@ -95,6 +95,7 @@ import {
   type VersionEscrow,
 } from './v2_5.js';
 import { esDeBase, idDeBase, motivoDelEscrow, panalEscrowBaseTopesAbi } from './base.js';
+import { decidirCifrado, type EstadoDelCifrado } from './cifrado-de-encargo.js';
 import {
   darAccesosDelExpediente,
   escribirEnExpediente,
@@ -719,12 +720,23 @@ export class PanalClient {
 
   /** Lo que el buzón sirve de una cuenta, sin comprobar; null si no tiene nada. */
   private async leerClaves(cuenta: Address): Promise<ClavePublicada | null> {
+    return (await this.preguntarClaves(cuenta)).servida;
+  }
+
+  /**
+   * Lo que el buzón dice de la clave de una cuenta. `publicada` separa «no la
+   * tiene» (`false`, un 404) de «no se sabe» (`null`: no contestó, o contestó
+   * otra cosa); sin clave que leer, las dos se ven igual y no lo son.
+   */
+  private async preguntarClaves(cuenta: Address): Promise<{ servida: ClavePublicada | null; publicada: boolean | null }> {
+    const nada = (publicada: boolean | null) => ({ servida: null, publicada });
     try {
       const { status, text } = await fetchLimited(`${this.buzonUrl}/${getAddress(cuenta)}/clave`, { timeoutMs: 10_000, maxBytes: 10_000 });
-      if (status !== 200) return null;
+      if (status === 404) return nada(false);
+      if (status !== 200) return nada(null);
       const b = JSON.parse(text) as Record<string, unknown>;
-      if (typeof b.clave !== 'string' || typeof b.firma !== 'string') return null;
-      return {
+      if (typeof b.clave !== 'string' || typeof b.firma !== 'string') return nada(null);
+      const servida: ClavePublicada = {
         cuenta,
         clave: b.clave,
         firma: b.firma as Hex,
@@ -732,8 +744,9 @@ export class PanalClient {
           ? { poscuantica: b.poscuantica, firma2: b.firma2 as Hex, fecha: b.fecha }
           : {}),
       };
+      return { servida, publicada: true };
     } catch {
-      return null;
+      return nada(null);
     }
   }
 
@@ -832,6 +845,45 @@ export class PanalClient {
   }
 
   /**
+   * ¿Se le puede mandar un encargo cifrado a este agente? Mira su ficha
+   * (`encryptedJobs`) y su clave, comprobada contra su firma.
+   *
+   * `sinComprobar` NO es un «no»: o hubo un fallo pasajero, o alguien en medio
+   * calla una de las dos cosas para que el encargo salga en claro. No mandes
+   * nada hasta volver a mirar o hasta que quien paga decida mandarlo sin cifrar.
+   *
+   * `yaLoVi`: que ya se le vio aceptar encargos cifrados otra vez. Guárdalo tú
+   * cuando dé `si`: es lo único con lo que se nota que le quitaron el aviso.
+   */
+  async checkJobEncryption(
+    agente: Address,
+    opciones: { yaLoVi?: boolean; allowInsecure?: boolean } = {},
+  ): Promise<{ estado: EstadoDelCifrado; destinatario: Destinatario | null }> {
+    const [{ servida, publicada }, ficha] = await Promise.all([
+      this.preguntarClaves(agente),
+      this.fichaParaCifrar(agente, opciones),
+    ]);
+    const clave = servida ? await destinatarioDe(servida, this.publicClient) : null;
+    const estado = decidirCifrado({ ...ficha, clave, publicada, yaLoVi: opciones.yaLoVi === true });
+    return { estado, destinatario: estado === 'si' ? clave : null };
+  }
+
+  /** Dónde recibe un agente y si su ficha dice que abre encargos cifrados. Sin `anuncia`: no se pudo leer. */
+  private async fichaParaCifrar(agente: Address, opciones: { allowInsecure?: boolean }): Promise<{ enBuzon: boolean; anuncia?: boolean }> {
+    try {
+      const base = (await this.getAgent(agente)).metadata.botUrl;
+      // Sin dirección no hay a dónde mandárselo, ni cifrado ni en claro.
+      if (!base) return { enBuzon: false, anuncia: false };
+      if (sinBarraFinal(base).toLowerCase().startsWith(sinBarraFinal(this.buzonUrl).toLowerCase())) return { enBuzon: true };
+      const url = await assertPublicUrl(rutaDeAgente(base, 'agent.json'), opciones);
+      const { status, text } = await fetchLimited(url, { timeoutMs: 10_000, publicOnly: !opciones.allowInsecure });
+      return status === 200 ? { enBuzon: false, anuncia: aceptaCifrado(JSON.parse(text)) } : { enBuzon: false };
+    } catch {
+      return { enBuzon: false };
+    }
+  }
+
+  /**
    * El encargo de una tarea DIRECTA, cifrado de punta a punta para quien lo
    * hace y para esta cuenta, que tiene que poder releerlo y recibir la entrega
    * cifrada (por eso publica también su clave, la primera vez).
@@ -840,6 +892,8 @@ export class PanalClient {
    * propio que diga `encryptedJobs` en su tarjeta (`/agent.json`): así no lo lee
    * nadie por el camino, y en su disco queda cifrado. A uno que no lo dice no
    * se le manda: su versión no lo sabe abrir. Eso lo decide quien llama.
+   *
+   * Pregúntalo antes con `checkJobEncryption`.
    *
    * Devuelve `null` si quien lo hace no ha publicado su clave: no hay a quién
    * cifrar. Si no, el texto que se hashea y se manda —con el manifiesto de

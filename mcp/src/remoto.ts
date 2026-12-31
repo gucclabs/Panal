@@ -263,11 +263,13 @@ const prepararContratacion: Tool = {
     const indice = elegido ? Math.max(0, niveles.indexOf(elegido)) : 0;
 
     const persona = leerTipo(agent.metadataURI) === 'persona';
-    // Desde la web, con quien recibe en el buzón y publicó su clave, el
-    // encargo y la entrega van cifrados de punta a punta sin que nadie lo pida.
+    // Desde la web, con quien publicó su clave —y, si tiene servidor propio,
+    // dice en su ficha que sabe abrirlo—, el encargo y la entrega van cifrados
+    // de punta a punta sin que nadie lo pida. Aquí solo se cuenta: quien lo
+    // comprueba y lo cifra es la página, y si no puede comprobarlo, pregunta.
     const enBuzon = recibeEnElBuzon(agent.metadata.botUrl);
-    const suya = enBuzon ? await p.getRecipient(agent.address).catch(() => null) : null;
-    const cifrado = suya !== null;
+    const { estado: cifra, destinatario: suya } = await p.checkJobEncryption(agent.address);
+    const cifrado = cifra === 'si';
 
     const { id, clave } = guardarBorrador({
       agente: agent.address,
@@ -293,14 +295,17 @@ const prepararContratacion: Tool = {
       `  Deadline: ${horasPedidas} h once paid. The money waits in escrow and is released when the job is approved; if the person neither approves nor disputes, the agent can collect it once the review they choose on the page ends (72 h by default).`,
       `  Job: ${brief.length > 200 ? `${brief.slice(0, 200)}…` : brief}`,
       cifrado
-        ? `  Privacy: end-to-end encrypted — only ${nombre} and the person who pays can read the job and the delivery.` +
+        ? `  Privacy: end-to-end encrypted — only ${nombre} and the person who pays can read the job and the delivery` +
+          (enBuzon ? '.' : ` (${persona ? 'they' : 'the agent'} may pass the text to the AI ${persona ? 'they use' : 'it uses'}).`) +
           // Sin prometer de más: desde la web, la parte de quien paga va en X25519.
           (suya?.poscuantica
             ? ` ${nombre}'s part is also post-quantum protected; paying from the Panal Android app with a 12-word wallet makes the whole job post-quantum.`
             : '')
         : enBuzon
           ? `  Privacy: not encrypted — ${nombre} has not turned on encryption, so Panal's mailbox can read the job (it cannot change it).`
-          : `  Privacy: the job goes to ${nombre}'s own server.`,
+          : cifra === 'no'
+            ? `  Privacy: not encrypted — ${nombre} does not take encrypted jobs yet; the job goes straight to its own server over https.`
+            : `  Privacy: I could not check whether ${nombre} takes encrypted jobs. The page checks it again before paying and asks the person if it still can't.`,
       '',
       `Link: ${enlace}`,
       '(valid for 2 hours)',

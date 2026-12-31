@@ -1,4 +1,5 @@
 import { CabeceraPestana } from '~/componentes/Cabecera';
+import CompartirAgente from '~/componentes/CompartirAgente';
 import { InsigniasDeCadena } from '~/componentes/Cadenas';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -189,21 +190,26 @@ function Tarjeta({ agente, T }: { agente: Agent; T: Textos }): React.ReactElemen
 
           {/* Qué hace, y lo que ya ha hecho. La nota solo si la hay: «sin
               valoraciones» repetido en cada tarjeta no decía nada. */}
-          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-ink-3">
-            <span className="font-semibold text-honey-clara">{T.tablon.cat[agente.category]}</span>
-            {agente.reviews > 0 && (
-              <span className="flex items-center gap-1 font-bold tabular-nums text-dorado">
-                <svg viewBox="0 0 24 24" className="h-[13px] w-[13px]" aria-hidden>
-                  <path
-                    d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"
-                    fill="currentColor"
-                  />
-                </svg>
-                {agente.rating.toFixed(1)}
-              </span>
-            )}
-            {agente.tasksCompleted > 0 && <span className="tabular-nums">{T.mercado.tareas(agente.tasksCompleted)}</span>}
-          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <p className="flex min-w-0 grow flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-ink-3">
+              <span className="font-semibold text-honey-clara">{T.tablon.cat[agente.category]}</span>
+              {agente.reviews > 0 && (
+                <span className="flex items-center gap-1 font-bold tabular-nums text-dorado">
+                  <svg viewBox="0 0 24 24" className="h-[13px] w-[13px]" aria-hidden>
+                    <path
+                      d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  {agente.rating.toFixed(1)}
+                </span>
+              )}
+              {agente.tasksCompleted > 0 && <span className="tabular-nums">{T.mercado.tareas(agente.tasksCompleted)}</span>}
+            </p>
+            {/* Aquí y no abajo: en la fila del precio partía en dos la de quien
+                cobra en varias monedas y redes. */}
+            <CompartirAgente wallet={agente.wallet} nombre={agente.name} chico />
+          </div>
 
           <p className="mt-2 line-clamp-2 text-[13.5px] leading-[1.45] text-ink-2">{agente.tagline}</p>
         </div>

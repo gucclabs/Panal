@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
+import { useAccount, useSignMessage, useSwitchChain, useWriteContract } from 'wagmi';
 import { useRecibo } from '~/lib/usarRecibo';
 import { erc20Abi, formatUnits, keccak256, parseEventLogs, toBytes, type Address, type Hex } from 'viem';
 import {
@@ -17,7 +17,7 @@ import {
 import { ensureChain } from '@/lib/ensureChain';
 import { comprobarTopes } from '@/lib/pagarTrato';
 import { panalEscrowV2Abi } from '@/contracts/abis';
-import { CADENA_BASE, REVISION_POR_DEFECTO_S, idDeBase, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi, type Destinatario } from '@panal/sdk';
+import { CADENA_BASE, LARGE_FILE_THRESHOLD, REVISION_POR_DEFECTO_S, idDeBase, idDelV2_5, panalEscrowV2_5Abi, panalPricesAbi, type Destinatario } from '@panal/sdk';
 import {
   importeEn,
   minimoDelEscrowV2_5,
@@ -27,7 +27,10 @@ import {
   type PreciosPorMoneda,
 } from '@/lib/monedasDeContratacion';
 import { saveTaskBrief, saveTaskSobre } from '@/lib/taskBriefs';
-import { clavePublicaDe, miDestinatario, nombreEnBuzon, tengoSemilla } from '@/lib/cifrado';
+import { clavePublicaDe, firmaSiempreIgual, miDestinatario, nombreEnBuzon, tengoSemilla } from '@/lib/cifrado';
+import { cifradoDeQuienTrabaja, type CifradoDeQuienTrabaja } from '@/lib/cifradoDeQuienTrabaja';
+import { firmaFijaConocida } from '@/lib/wallets';
+import { ID_LLAVERO } from '~/lib/conector';
 import { respondeElAgente } from '@/lib/reachability';
 import { permitirEncargo } from '~/lib/signingPolicy';
 import { useComisionBps } from '@/hooks/useComisionBps';
@@ -65,7 +68,7 @@ import Dolares from '~/componentes/Dolares';
 import RebajaDePrecio from '~/componentes/Rebaja';
 import { useRebajasAqui } from '~/lib/usarRebajas';
 import Icono from '~/componentes/Icono';
-import { Acciones, Avance, ElegirRed, FilaDeArchivo, HuecoDeArchivos, Problema } from '~/componentes/PiezasDeHoja';
+import { Acciones, Avance, Casilla, ElegirRed, FilaDeArchivo, HuecoDeArchivos, Problema } from '~/componentes/PiezasDeHoja';
 import Segmentos from '~/componentes/Segmentos';
 import VistoBueno from '~/componentes/VistoBueno';
 import { ahoraS } from '~/componentes/tablon/util';
@@ -73,6 +76,7 @@ import { decimalesDeSimbolo, horaDe, monto } from '~/lib/formato';
 import { etiquetaIdioma, useIdioma, useTextos } from '~/i18n/idiomas';
 import { useAvisoDeRecibo } from '~/lib/tostada';
 import { COLOR } from '~/lib/colores';
+import { vibrar } from '~/lib/tacto';
 import Frase from '~/componentes/Frase';
 import { llana } from '~/lib/frase';
 import { Marca, OpcionMoneda } from '~/componentes/Opciones';
@@ -227,14 +231,28 @@ export default function HojaEncargar({
    */
   const archivosASubir = useRef<ArchivoASubir[] | null>(null);
   /**
-   * La clave de quien recibe, si recibe en el buzón de Panal y la publicó; y la
-   * de quien contrata, si ya la publicó. Se piden al abrir para que pagar no
-   * espere a nada: con la wallet del teléfono, una firma que no nace del toque
-   * se puede perder.
+   * Si el encargo puede ir cifrado y para quién: una persona, con que haya
+   * publicado su clave; un agente con servidor propio, si además su ficha dice
+   * que sabe abrirlo. `null` mientras se pregunta. «No se pudo comprobar» no es
+   * un «no»: se dice, y no se paga hasta que se vuelve a mirar o se decide
+   * mandarlo sin cifrar (ver src/lib/cifradoDeQuienTrabaja.ts).
    */
-  const [claveDelAgente, setClaveDelAgente] = useState<Destinatario | null | undefined>(undefined);
+  const [cifrado, setCifrado] = useState<CifradoDeQuienTrabaja | null>(null);
+  /** Lo mismo, para quien paga antes de que conteste: se espera la respuesta. */
+  const cifradoPedido = useRef<Promise<CifradoDeQuienTrabaja> | null>(null);
+  /** Quien recibe acepta cifrado, pero de este lado no se pudo preparar. */
+  const [sinCifrado, setSinCifrado] = useState<'fallo' | 'wallet' | null>(null);
+  /** Decidido a propósito: mandarlo sin cifrar. */
+  const [enClaroAPosta, setEnClaroAPosta] = useState(false);
+  const [vueltaCifrado, setVueltaCifrado] = useState(0);
+  const cajaCifrado = useRef<HTMLDivElement>(null);
   /** Si en este teléfono está la semilla poscuántica de la wallet abierta (12 palabras). */
   const [conSemilla, setConSemilla] = useState(false);
+  /**
+   * La clave de quien contrata, si ya la publicó. Se pide al abrir para que
+   * pagar no espere a nada: con una wallet de fuera, una firma que no nace del
+   * toque se puede perder.
+   */
   const [miClavePublicada, setMiClavePublicada] = useState<Destinatario | null>(null);
   /** Por qué no se pudo preparar el cifrado, antes de pagar nada. */
   const [avisoCifrado, setAvisoCifrado] = useState<string | null>(null);
@@ -242,6 +260,7 @@ export default function HojaEncargar({
   const preparado = useRef<{ anclado: string; enClaro: string } | null>(null);
 
   const { address, connected } = useWallet();
+  const { connector } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
   const { writeContract, data: hashMandado, isPending, reset: olvidarPago } = useWriteContract();
@@ -428,30 +447,27 @@ export default function HojaEncargar({
 
   /* ── ¿se le puede escribir cifrado? ───────────────────────────────────── */
 
-  useEffect(() => {
-    const botUrl = datos?.botUrl;
-    if (!botUrl) return;
-    // Un servidor propio ya es quien lo lee: solo se pregunta por el buzón.
-    if (!esBuzon(botUrl)) return;
-    let vigente = true;
-    void clavePublicaDe(agente as Address).then((c) => {
-      if (vigente) setClaveDelAgente(c);
-    });
-    return () => {
-      vigente = false;
-    };
-  }, [datos?.botUrl, agente]);
+  /** ¿Recibe en el buzón de Panal? Si no, tiene su propio servidor. */
+  const enBuzon = esBuzon(datos?.botUrl);
+  /** Para quién se cifra; null si va en claro o todavía no se sabe. */
+  const claveCifrado = cifrado?.clave && !enClaroAPosta ? cifrado.clave : null;
+  /** Hay que decidir antes de pagar. */
+  const cifradoPorDecidir = (cifrado?.estado === 'sinComprobar' || sinCifrado !== null) && !enClaroAPosta;
 
-  /** La que vale: solo si recibe en el buzón; con servidor propio, ninguna. */
-  const claveCifrado = esBuzon(datos?.botUrl) ? claveDelAgente : null;
+  /** Mirarlo otra vez, desde cero: lo que se decidió antes ya no vale. */
+  const comprobarCifradoOtraVez = (): void => {
+    setCifrado(null);
+    setSinCifrado(null);
+    setEnClaroAPosta(false);
+    setVueltaCifrado((n) => n + 1);
+  };
 
   /**
    * Un agente con servidor propio que acepta adjuntos GRANDES (su ficha lo
-   * anuncia): hasta cuánto, y su clave para cifrárselos. El encargo le sigue
-   * llegando en claro, como siempre; solo los grandes van cifrados, por el
-   * buzón de Panal, porque es el único camino que tienen.
+   * anuncia): hasta cuánto, y su clave para cifrárselos. Van cifrados siempre,
+   * solo para él y directos a su servidor, aunque el encargo vaya en claro.
    */
-  const topeGrandeAgente = datos?.botUrl && !esBuzon(datos.botUrl) ? (capacidades?.maxGrandeBytes ?? null) : null;
+  const topeGrandeAgente = datos?.botUrl && !enBuzon ? (capacidades?.maxGrandeBytes ?? null) : null;
   // Con el agente al que pertenece: la de otro nunca vale para este.
   const [claveGrandes, setClaveGrandes] = useState<{ de: string; clave: Destinatario | null } | null>(null);
   const claveGrandesAgente = claveGrandes?.de === agente ? claveGrandes.clave : null;
@@ -470,7 +486,7 @@ export default function HojaEncargar({
    * en su ficha, y a este solo con su clave POSCUÁNTICA: sus grandes van
    * cifrados únicamente para él, con X-Wing. Sin ella, no se le ofrecen.
    */
-  const claveParaGrandes = claveCifrado ?? (topeGrandeAgente && claveGrandesAgente?.poscuantica ? claveGrandesAgente : null);
+  const claveParaGrandes = enBuzon ? claveCifrado : topeGrandeAgente && claveGrandesAgente?.poscuantica ? claveGrandesAgente : null;
 
   useEffect(() => {
     if (!address || !claveCifrado) return;
@@ -488,23 +504,42 @@ export default function HojaEncargar({
 
   /* ── ¿acepta archivos? ¿vende niveles? ─────────────────────────────────── */
 
+  const yaLeido = !!datos;
   useEffect(() => {
     const botUrl = datos?.botUrl;
+    if (!yaLeido) return;
+    let vigente = true;
     // Sin endpoint no hay tarjeta que preguntar. Los niveles de la cadena se
     // ven igual: se derivan arriba y no dependen de que nadie conteste, que es
     // justo el motivo de haberlos subido ahí.
-    if (!botUrl) return;
-    let vigente = true;
-    void (async () => {
-      // En el idioma de la app: los niveles se llaman «Un archivo» o «El
-      // repositorio», y quien tiene el teléfono en chino no lee eso.
-      const leidas = await leerCapacidades(botUrl, 6_000, idioma);
+    const ficha = botUrl
+      ? // En el idioma de la app: los niveles se llaman «Un archivo» o «El
+        // repositorio», y quien tiene el teléfono en chino no lee eso.
+        leerCapacidades(botUrl, 6_000, idioma)
+      : null;
+    void ficha?.then((leidas) => {
       if (vigente) setCapacidades(leidas);
-    })();
+    });
+    // Y si se le puede mandar cifrado: en el buzón basta con su clave; con
+    // servidor propio lo dice su ficha. Se guarda la promesa para quien pague
+    // antes de que conteste.
+    const cuenta = agente as Address;
+    const enSuBuzon = esBuzon(botUrl);
+    const pedido = (async (): Promise<CifradoDeQuienTrabaja> => {
+      if (!botUrl) return { estado: 'no', clave: null };
+      if (enSuBuzon) return cifradoDeQuienTrabaja({ cuenta, enBuzon: true });
+      const clave = clavePublicaDe(cuenta);
+      const cifra = (await ficha)?.cifra;
+      return cifradoDeQuienTrabaja({ cuenta, enBuzon: false, clave, ...(cifra === undefined ? {} : { anuncia: cifra }) });
+    })().catch((): CifradoDeQuienTrabaja => ({ estado: 'sinComprobar', clave: null }));
+    cifradoPedido.current = pedido;
+    void pedido.then((d) => {
+      if (vigente) setCifrado(d);
+    });
     return () => {
       vigente = false;
     };
-  }, [datos?.botUrl, idioma]);
+  }, [yaLeido, datos?.botUrl, idioma, agente, vueltaCifrado]);
 
   /**
    * ¿Este agente sabe recibir archivos?
@@ -521,7 +556,30 @@ export default function HojaEncargar({
         ? 'si'
         : 'no';
   /** El tope del AGENTE si lo anuncia, y nunca por encima del nuestro. */
-  const topeArchivo = Math.min(capacidades?.maxAdjuntoBytes ?? MAX_ADJUNTO_BYTES, MAX_ADJUNTO_BYTES);
+  const topeSinCifrar = Math.min(capacidades?.maxAdjuntoBytes ?? MAX_ADJUNTO_BYTES, MAX_ADJUNTO_BYTES);
+  // Cifrado ocupa unos kB más, y el tope de quien recibe cuenta lo que le llega.
+  const topeArchivo = claveCifrado ? Math.min(topeSinCifrar, LARGE_FILE_THRESHOLD) : topeSinCifrar;
+
+  /**
+   * Quien contrata, listo para cifrar también para sí. Con la clave ya
+   * publicada no se firma nada. La wallet del teléfono firma siempre igual; con
+   * una de fuera que no se conozca se comprueba, porque de su firma sale la
+   * clave: si firma distinto cada vez, la entrega cifrada no se podría abrir, y
+   * eso se dice ANTES de pagar.
+   */
+  const yoParaCifrar = useCallback(async (): Promise<Destinatario> => {
+    const cuenta = address as Address;
+    const firmar = (mensaje: string) => signMessageAsync({ message: mensaje });
+    // La que se pidió al abrir, si es de ESTA cuenta: se pudo cambiar de wallet.
+    const publicada =
+      miClavePublicada?.cuenta.toLowerCase() === cuenta.toLowerCase() ? miClavePublicada : await clavePublicaDe(cuenta);
+    if (!publicada && connector?.id !== ID_LLAVERO && !(await firmaFijaConocida(connector)) && !(await firmaSiempreIgual(cuenta, firmar))) {
+      throw new WalletQueFirmaDistinto();
+    }
+    const yo = await miDestinatario(cuenta, firmar, publicada);
+    setMiClavePublicada(yo);
+    return yo;
+  }, [address, connector, miClavePublicada, signMessageAsync]);
 
   /**
    * Para quién se cifran los adjuntos grandes al elegirlos: quien lo hará y
@@ -532,17 +590,13 @@ export default function HojaEncargar({
   const destinatariosGrandes = useMemo(
     () =>
       claveParaGrandes && address
-        ? claveCifrado
-          ? async () => {
-              const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
-              setMiClavePublicada(yo);
-              return [{ ...claveParaGrandes, cuenta: agente as Address }, yo];
-            }
+        ? enBuzon
+          ? async () => [{ ...claveParaGrandes, cuenta: agente as Address }, await yoParaCifrar()]
           : // Al agente, solo para él: quien paga ya tiene el original, y una parte
             // para una clave clásica bastaría para abrir el archivo entero.
             async () => [{ ...claveParaGrandes, cuenta: agente as Address }]
         : null,
-    [claveParaGrandes, claveCifrado, address, agente, miClavePublicada, signMessageAsync],
+    [claveParaGrandes, enBuzon, address, agente, yoParaCifrar],
   );
   const avisarDeAdjuntos = useCallback(
     (a: AvisoDeAdjuntos) => {
@@ -618,14 +672,16 @@ export default function HojaEncargar({
    * él y para quien lo pide. La primera vez, quien pide publica también la
    * suya (dos firmas, una sola vez).
    */
-  const preparar = async (): Promise<{ anclado: string; enClaro: string }> => {
-    const claveDelAgente = claveCifrado;
-    if (!claveDelAgente || !address) {
+  const preparar = async (clave: Destinatario | null): Promise<{ anclado: string; enClaro: string }> => {
+    if (!clave || !address) {
       // Un grande solo viaja cifrado: sin clave no hay cómo mandarlo. A un
       // agente con servidor propio el encargo va en claro, como siempre, y sus
       // grandes cifrados solo para él, con su clave poscuántica.
       if (grandes.length > 0) {
-        if (!topeGrandeAgente || !claveGrandesAgente?.poscuantica) throw new Error('grandes sin cifrado');
+        if (enBuzon || !claveGrandesAgente?.poscuantica) {
+          setAvisoArchivo(T.encargar.grandesOtraVez);
+          throw new Error('grandes sin cifrado');
+        }
         const para = [{ ...claveGrandesAgente, cuenta: agente as Address }];
         if (grandes.some((g) => g.para !== claveDePara(para))) {
           setAvisoArchivo(T.encargar.grandesOtraVez);
@@ -636,17 +692,18 @@ export default function HojaEncargar({
       const texto = componer();
       return { anclado: texto, enClaro: texto };
     }
-    const yo = await miDestinatario(address as Address, (mensaje) => signMessageAsync({ message: mensaje }), miClavePublicada);
-    setMiClavePublicada(yo);
-    const para = [{ ...claveDelAgente, cuenta: agente as Address }, yo];
+    const suya = { ...clave, cuenta: agente as Address };
+    const para = [suya, await yoParaCifrar()];
     const cifrados = adjuntos.map((a) => {
       const bytes = new Uint8Array(cifrarArchivo(a.bytes, para));
       const hash = keccak256(bytes);
       return { ...a, bytes, hash, size: bytes.byteLength };
     });
     archivosASubir.current = cifrados.map((c) => ({ name: nombreEnBuzon(c.hash), visible: c.name, bytes: c.bytes }));
-    // Los grandes ya se cifraron al elegirlos; tienen que haberse cifrado para estos dos.
-    if (grandes.some((g) => g.para !== claveDePara(para))) {
+    // Los grandes ya se cifraron al elegirlos: en el buzón, para estos dos; a un
+    // agente con servidor propio, solo para él (ver `destinatariosGrandes`).
+    const paraGrandes = claveDePara(enBuzon ? para : [suya]);
+    if (grandes.some((g) => g.para !== paraGrandes)) {
       setAvisoArchivo(T.encargar.grandesOtraVez);
       throw new Error('grandes para otros');
     }
@@ -728,6 +785,12 @@ export default function HojaEncargar({
     }, siNoSePaga);
   };
 
+  /** Lleva a quien iba a pagar a donde se decide: puede quedar por debajo de lo que se ve. */
+  const pedirQueDecida = (): void => {
+    vibrar('error');
+    setTimeout(() => cajaCifrado.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
+  };
+
   const empezar = async () => {
     if (cerrojo.current || !datos || !brief.trim()) return;
     echarCerrojo();
@@ -749,6 +812,13 @@ export default function HojaEncargar({
   /** `true` si se llegó a pedir la firma; `false` si algo lo paró antes. */
   const prepararYFirmar = async (): Promise<boolean> => {
     if (!datos) return false;
+    // Primero, si va cifrado: con la respuesta aún en camino, se espera. Si no
+    // se pudo comprobar, lo decide la persona, nunca la app.
+    const comoVa = (await cifradoPedido.current) ?? { estado: 'sinComprobar' as const, clave: null };
+    if (!enClaroAPosta && (comoVa.estado === 'sinComprobar' || sinCifrado !== null)) {
+      pedirQueDecida();
+      return false;
+    }
     // En otra moneda, que su precio no haya cambiado desde que se abrió la
     // hoja: lo que se bloquea tiene que ser lo que la persona ha visto.
     if (monedaPago.toLowerCase() !== registro.toLowerCase()) {
@@ -783,12 +853,20 @@ export default function HojaEncargar({
     // Antes de cualquier pago, y en el mismo toque: con un token son dos
     // transacciones, y la segunda no puede depender de una firma más.
     try {
-      preparado.current = await preparar();
+      preparado.current = await preparar(enClaroAPosta ? null : comoVa.clave);
     } catch (err) {
       // Sin cifrado preparado no se paga: mandárselo en claro a quien publicó
-      // su clave sería lo contrario de lo que pidió.
-      const msg = err instanceof Error ? err.message : String(err);
-      setAvisoCifrado(/reject|denied|user/i.test(msg) ? T.encargar.firmaCancelada : T.encargar.cifradoFallo);
+      // su clave sería lo contrario de lo que pidió. Si es de este lado —el
+      // buzón no guarda la clave, la wallet firma distinto—, la persona puede
+      // decidir mandarlo sin cifrar.
+      const msg = err instanceof Error ? err.message.split('\n')[0]! : '';
+      if (msg.startsWith('grandes ')) return false; // ya lo dijo `preparar`
+      if (/reject|denied|user/i.test(msg)) {
+        setAvisoCifrado(T.encargar.firmaCancelada);
+        return false;
+      }
+      setSinCifrado(err instanceof WalletQueFirmaDistinto ? 'wallet' : 'fallo');
+      pedirQueDecida();
       return false;
     }
     setAvisoCifrado(null);
@@ -912,9 +990,7 @@ export default function HojaEncargar({
       setProgreso(null);
       if (r.fallidos.length > 0) fallo = textoDelFalloDeSubida(T, r.fallidos);
     }
-    // Los grandes, a R2 por el buzón, con la misma firma: cifrados igual que al
-    // prepararlos. A un agente con servidor propio, por SU buzón de Panal: de
-    // ahí los baja él.
+    // Los grandes, con la misma firma y cifrados igual que al prepararlos.
     if (grandes.length > 0) {
       // A una persona, por su buzón; a un agente, directos a su servidor y por
       // partes que siguen donde se quedaron si se corta.
@@ -1312,7 +1388,7 @@ export default function HojaEncargar({
               </p>
               {destinatariosGrandes && (
                 <p className="mt-1 text-[12px] leading-[1.45] text-ink-3">
-                  {topeGrandeAgente && !claveCifrado
+                  {topeGrandeAgente
                     ? T.encargar.grandesPieAgente(tamanoLegible(topeTotalEncargo ?? topeGrandeAgente))
                     : T.encargar.grandesPie}
                 </p>
@@ -1389,24 +1465,40 @@ export default function HojaEncargar({
           {avisoCifrado && <Nota tono="miel">{avisoCifrado}</Nota>}
           {precioCambiado && <Nota tono="miel">{T.encargar.precioCambiado}</Nota>}
           {fueraDeTope && <Nota tono="miel">{fueraDeTope}</Nota>}
-          {(responde !== false || claveCifrado !== undefined) && (
-            <ul className="tarjeta mt-3.5 divide-y divide-[rgba(183,168,252,.14)] overflow-hidden text-[13px] leading-[1.5] text-ink-2">
-              {responde !== false && !bajoMinimo && (
-                <Garantia pieza="escudo">{V2_5_ENABLED ? T.encargar.retenido25 : T.encargar.retenido}</Garantia>
-              )}
-              {claveCifrado ? (
+          {responde !== false && (
+            <ul className="tarjeta mt-3.5 divide-y divide-[rgba(183,168,252,.14)] overflow-hidden text-[13px] leading-[1.5] text-ink-2 empty:hidden">
+              {!bajoMinimo && <Garantia pieza="escudo">{V2_5_ENABLED ? T.encargar.retenido25 : T.encargar.retenido}</Garantia>}
+              {claveCifrado && !cifradoPorDecidir ? (
                 <>
-                  <Garantia pieza="candado">{T.encargar.cifrado}</Garantia>
-                  {/* Poscuántico entero solo si los dos lo son: la persona publicó su
+                  <Garantia pieza="candado">{enBuzon ? T.encargar.cifrado : T.encargar.cifradoAgente}</Garantia>
+                  {/* Poscuántico entero solo si los dos lo son: quien trabaja publicó su
                       clave poscuántica y aquí está la semilla de esta wallet. */}
                   {claveCifrado.poscuantica && (
                     <Garantia pieza="llave">{conSemilla ? T.encargar.poscuantico : T.encargar.poscuanticoParcial}</Garantia>
                   )}
                 </>
-              ) : claveCifrado === null && esBuzon(datos?.botUrl) ? (
-                <Garantia pieza="aviso">{T.encargar.sinCifrar}</Garantia>
+              ) : cifrado?.estado === 'no' && datos?.botUrl ? (
+                <Garantia pieza="aviso">{enBuzon ? T.encargar.sinCifrar : T.encargar.sinCifrarAgente}</Garantia>
               ) : null}
             </ul>
+          )}
+          {/* No se pudo comprobar, o de este lado no se pudo preparar: lo decide la persona. */}
+          {(cifrado?.estado === 'sinComprobar' || sinCifrado !== null) && (
+            <div ref={cajaCifrado} role="alert" className="tarjeta-terra mt-3.5 overflow-hidden">
+              <p className="px-3.5 pt-3 text-[13px] leading-[1.5] text-ink-2">
+                {sinCifrado === 'wallet'
+                  ? T.encargar.cifradoWallet
+                  : sinCifrado === 'fallo'
+                    ? T.encargar.cifradoFallo
+                    : T.encargar.cifradoSinComprobar}
+              </p>
+              <div className="px-3.5 pt-2.5">
+                <Boton variante="secundario" onClick={comprobarCifradoOtraVez} disabled={trabajando}>
+                  {T.encargar.cifradoOtraVez}
+                </Boton>
+              </div>
+              <Casilla puesta={enClaroAPosta} onCambiar={setEnClaroAPosta} titulo={T.encargar.cifradoEnClaro} disabled={trabajando} />
+            </div>
           )}
 
           <Acciones>
@@ -1497,6 +1589,9 @@ export default function HojaEncargar({
 }
 
 /** Una cosa que protege a quien paga, con su dibujo. */
+/** La wallet da una firma distinta cada vez: de ella no puede salir una clave de cifrado. */
+class WalletQueFirmaDistinto extends Error {}
+
 function Garantia({ pieza, children }: { pieza: NombrePieza; children: React.ReactNode }): React.ReactElement {
   return (
     <li className="flex items-center gap-3 px-3.5 py-3">

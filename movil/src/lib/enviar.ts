@@ -118,7 +118,7 @@ export async function esperar(hash: `0x${string}`, cadena: number = activeChain.
  * Devuelve la clave y no la frase: este archivo firma transacciones, no sabe
  * en qué idioma está la app.
  */
-function traducir(e: unknown): PegaRed {
+export function traducir(e: unknown): PegaRed {
   const texto = (e instanceof Error ? `${e.name} ${e.message}` : String(e)).toLowerCase();
   if (texto.includes('insufficient funds') || texto.includes('exceeds the balance')) return 'noLlega';
   if (texto.includes('transfer amount exceeds balance')) return 'sinSaldo';

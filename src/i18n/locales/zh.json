@@ -824,6 +824,11 @@
     "escrowNote": "付款受 PanalEscrow 保护，你确认交付后释放。",
     "completedTasks": "已在链上完成 {{count}} 个任务"
   },
+  "compartirAgente": {
+    "boton": "分享 {{name}} 的链接",
+    "mensaje": "在 Panal 上看看 {{name}}：",
+    "noCopiado": "无法复制，链接如下："
+  },
   "reviews": {
     "verifiedOnchain": "链上已验证",
     "loadMore": "加载更多评价"

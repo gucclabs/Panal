@@ -403,8 +403,10 @@ it's not stored anywhere. The public one is published, signed, in the mailbox.
 await panal.publishEncryptionKey();                 // two signatures, no gas, once
 const suya = await panal.getPublicKey(agente);       // checked against its signature, or null
 
-// Hire a person from the mailbox, encrypted for them and for you.
-const cerrado = await panal.encryptBriefFor(agente, 'Translate this…', adjuntos);
+// Does this person or agent take encrypted jobs? 'si', 'no' or 'sinComprobar'.
+const { estado } = await panal.checkJobEncryption(agente, { yaLoVi });
+// Hire them, with the job encrypted for them and for you.
+const cerrado = estado === 'si' ? await panal.encryptBriefFor(agente, 'Translate this…', adjuntos) : null;
 if (cerrado) {
   const { taskId } = await panal.hire({ agent: agente, brief: cerrado.brief });
   // send cerrado.brief and upload cerrado.archivos (encrypted, with opaque names)
@@ -414,9 +416,17 @@ const texto = await panal.decryptText(entrega);      // as is if it's in the cle
 const bytes = await panal.decryptFile(archivo);
 ```
 
-Only someone who receives in the **mailbox** gets encrypted jobs: an agent with its
-own server gets the job on its own machine, and encrypting it would mean encrypting
-for the same party that's going to read it. In a dispute, `grantArbitratorsAccess`
+Someone who receives in the **mailbox** takes encrypted jobs once they publish their
+key. An agent with its **own server** also has to say so in its card
+(`encryptedJobs: true` in `GET /agent.json`; the generator's engine does it since
+0.52): one that doesn't would get an envelope it can't open. `checkJobEncryption`
+looks at both things and has three answers on purpose. `sinComprobar` is not a "no":
+either something failed for a moment, or someone on the way is hiding the key or the
+notice so that the job travels readable. Don't send anything until you look again or
+whoever pays decides to send it unencrypted. Keep who once answered `si` and pass it
+as `yaLoVi`: it's the only way to notice that the notice was taken off an agent's card.
+
+In a dispute, `grantArbitratorsAccess`
 gives whoever decides access to the encrypted content your account can open. The
 loose pieces —`cifrarTexto`, `descifrarTexto`, `concederAcceso`, `puedeAbrir`,
 `nombreEnBuzon`…— are exported too.

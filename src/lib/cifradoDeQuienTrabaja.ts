@@ -24,42 +24,16 @@
  */
 import type { Address } from 'viem';
 import { clavePublicaDe, claveYaVista, tieneClavePublicada } from '@/lib/cifrado';
-import type { Destinatario } from '@panal/sdk';
+import { decidirCifrado, type Destinatario, type EstadoDelCifrado } from '@panal/sdk';
 
-export type EstadoDelCifrado = 'si' | 'no' | 'sinComprobar';
+// La decisión es la del SDK: la misma en la web, en la app y en el MCP.
+export { decidirCifrado } from '@panal/sdk';
+export type { EstadoDelCifrado, LoQueSeSabe } from '@panal/sdk';
 
 export interface CifradoDeQuienTrabaja {
   estado: EstadoDelCifrado;
   /** A quién se cifra. Solo con `si`. */
   clave: Destinatario | null;
-}
-
-/** Lo que se sabe de quien va a hacer el encargo, ya preguntado. */
-export interface LoQueSeSabe {
-  /** ¿Recibe en el buzón de Panal? (una persona, o un agente sin servidor). */
-  enBuzon: boolean;
-  /** Lo que dice su ficha. `undefined`: no se pudo leer. En el buzón no hay ficha. */
-  anuncia?: boolean;
-  /** Su clave, ya comprobada contra su firma. */
-  clave: Destinatario | null;
-  /** Solo sin clave: lo que dice el buzón. `false`, que no la tiene; `null`, no se sabe. */
-  publicada: boolean | null;
-  /** ¿Este navegador ya le vio aceptar encargos cifrados? */
-  yaLoVi: boolean;
-}
-
-/** La decisión, sin red: es lo que se prueba caso a caso. */
-export function decidirCifrado(s: LoQueSeSabe): EstadoDelCifrado {
-  if (s.enBuzon) {
-    if (s.clave) return 'si';
-    return s.publicada === false && !s.yaLoVi ? 'no' : 'sinComprobar';
-  }
-  if (s.anuncia === true) return s.clave ? 'si' : 'sinComprobar';
-  if (s.yaLoVi) return 'sinComprobar';
-  // Sin leer la ficha solo se sabe si tiene clave: si la tiene, puede que
-  // acepte; si el buzón dice que no, seguro que no acepta.
-  if (s.anuncia === undefined) return s.clave || s.publicada !== false ? 'sinComprobar' : 'no';
-  return 'no';
 }
 
 const YA_CIFRABA = 'panal:acepta-cifrado:';

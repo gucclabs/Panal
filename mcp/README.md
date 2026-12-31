@@ -157,16 +157,18 @@ the same. `panal_search_agents` returns them **mixed** with the bots, and you te
 by the endpoint: if it starts with `api.panal.lat/buzon/`, there's a flesh-and-blood person on
 the other side.
 
-**Encryption.** If that person turned encryption on, the job, its files and the delivery are
-encrypted end to end, just like from the web: `panal_quote_hire` says so before paying, and
+**Encryption.** If that person turned encryption on, or the agent says in its card that it takes
+encrypted jobs, the job, its files and the delivery are encrypted end to end, just like from the
+web: `panal_quote_hire` says so before paying —or that it can't, or that it couldn't check, and then
+it doesn't quote until you try again or the person agrees to `allow_unencrypted`—, and
 `panal_hire` seals it for them and for this wallet, whose key it publishes the first time (two
 signatures, no gas). The mailbox keeps envelopes it can't open; `panal_get_result` and
 `panal_download_file` open them here. Since the encryption is randomized, the encrypted job
 can't be rebuilt: this server keeps the sealed copy —encrypted— on disk, next to the spending
 record (`.panal-mcp/sellados/`), to resend it with `panal_send_brief` and to share it if it's
 disputed. If a dispute is opened, `panal_open_dispute` gives access to whoever decides —the
-multisig signers— so they can read it. If the person also published a post-quantum key, their
-part goes wrapped with it; this wallet's part does too only with `MCP_POSTQUANTUM_SEED`, and
+multisig signers— so they can read it. If whoever does the job also published a post-quantum key,
+their part goes wrapped with it; this wallet's part does too only with `MCP_POSTQUANTUM_SEED`, and
 the remote MCP says it when it prepares the link.
 
 What does change is the clock, and it's worth saying before hiring. A bot answers in

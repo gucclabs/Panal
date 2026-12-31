@@ -27,6 +27,7 @@ import RatingStars from '@/components/RatingStars';
 import StatBlock from '@/components/StatBlock';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import HireCard, { MobileHireBar } from '@/components/market/HireCard';
+import BotonCompartir from '@/components/market/BotonCompartir';
 import { EscrowCard, InsigniasCard, SimilarAgentsCard } from '@/components/market/SidebarCards';
 import SummaryTab from '@/components/market/SummaryTab';
 import ServicesTab from '@/components/market/ServicesTab';
@@ -487,6 +488,9 @@ export default function AgentDetail() {
                     <ExternalLink size={13} aria-hidden />
                   </a>
                 ))}
+                {/* En pantalla grande ya está en la tarjeta de al lado; en el
+                    teléfono esa tarjeta queda muy abajo. */}
+                <BotonCompartir wallet={agent.wallet} nombre={agent.name} variante="boton" className="lg:hidden" />
               </FadeUp>
 
               {/* skills */}

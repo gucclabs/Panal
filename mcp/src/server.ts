@@ -50,6 +50,7 @@ import {
   NATIVE_CURRENCY,
   isGiftAccept,
   TaskStatus,
+  MAX_FILE_BYTES,
   appendAttachmentsManifest,
   conEjemplosDeLaFicha,
   createPanalClient,
@@ -119,7 +120,8 @@ import {
   precioParaNivel,
   type OtraMoneda,
 } from './monedas.js';
-import { Sellados } from './sellados.js';
+import { lineaDePrivacidad } from './privacidad.js';
+import { QuienCifra, Sellados } from './sellados.js';
 import { avisoSinConfirmar, motivoDe, pudoPagar } from './sin-confirmar.js';
 import { deudaDelTablon, herramientasDelTablon, juntarTablones } from './tablon.js';
 import { herramientasDeDisputas } from './disputas.js';
@@ -173,6 +175,15 @@ const quotes = new QuoteBook();
  * en disco junto al registro de gasto (ver `sellados.ts`).
  */
 const encargosCifrados = new Sellados(SpendLedger.defaultFile());
+const quienCifra = new QuienCifra(SpendLedger.defaultFile());
+
+/**
+ * Lo que un archivo cifrado pesa de más que el original: la cabecera y el sobre
+ * de cada destinatario, que con poscuántica son 1,6 kB cada uno. Se descuenta
+ * del tope del agente al presupuestar, para no descubrir después de pagar que
+ * el archivo ya cerrado no cabía.
+ */
+const MARGEN_DE_CIFRADO = 16 * 1024;
 const ledger = new SpendLedger(SpendLedger.defaultFile(), (m) => log(`⚠️  ${m}`));
 
 const writesRequested = (process.env.MCP_ENABLE_WRITES ?? '').trim().toLowerCase() === 'true';
@@ -1488,6 +1499,12 @@ const WRITE_TOOLS: Tool[] = [
             'Optional. Which chain to pay on: "monad" (MON, $PANAL or USDC on Monad) or "base" (ETH or USDC on Base). ' +
             `Without it, ${NOMBRE_DE_CADENA[CADENA_PRINCIPAL]} if the agent is registered there, otherwise ${NOMBRE_DE_CADENA[CADENA_SEGUNDA]}.`,
         },
+        allow_unencrypted: {
+          type: 'boolean',
+          description:
+            'Leave it out. Jobs go end-to-end encrypted whenever the agent takes them that way. Set it to true ' +
+            'only if a quote said encryption could not be checked AND the person agreed to send this job unencrypted.',
+        },
       },
       required: ['agent', 'brief'],
     },
@@ -1519,6 +1536,26 @@ const WRITE_TOOLS: Tool[] = [
       // lo que se hashea al contratar, así que un adjunto no se puede añadir
       // después — para entonces el taskHash ya está en la cadena.
       const adjuntos: AdjuntoLocal[] = [];
+
+      // Si puede ir cifrado de punta a punta, va: con una persona que publicó su
+      // clave, y con un agente que además dice en su ficha que sabe abrirlo.
+      // «No se pudo comprobar» no es un «no»: puede ser un fallo pasajero o
+      // alguien en medio que lo calla para leerlo, y eso lo decide la persona.
+      const enBuzon = recibeEnElBuzon(agent.metadata.botUrl);
+      const sinCifrar = args.allow_unencrypted === true;
+      const mirado = await p.checkJobEncryption(agent.address, { yaLoVi: quienCifra.yaLoVi(agent.address) });
+      if (mirado.estado === 'si') quienCifra.recordar(agent.address);
+      if (mirado.estado === 'sinComprobar' && !sinCifrar) {
+        const quien = agent.metadata.name || address;
+        return (
+          `Not quoted: I could not check whether ${quien} takes end-to-end encrypted jobs. It may be a passing failure, ` +
+          `or something on the way may be hiding it so that the job travels readable. Nothing was spent.\n` +
+          `Try again in a moment. If it keeps happening, tell the person: only if they agree to send this job UNENCRYPTED, ` +
+          `ask for the quote again with allow_unencrypted: true.`
+        );
+      }
+      const cifrado = mirado.estado === 'si' && !!account && !sinCifrar;
+
       if (rutas.length > 0) {
         if (!agent.metadata.botUrl) {
           return `${agent.metadata.name || address} publishes no endpoint, so there is nowhere to send files.`;
@@ -1537,8 +1574,9 @@ const WRITE_TOOLS: Tool[] = [
           );
         }
 
+        const tope = Math.min(capaz.maxAdjuntoBytes ?? MAX_FILE_BYTES, MAX_FILE_BYTES) - (cifrado ? MARGEN_DE_CIFRADO : 0);
         for (const ruta of rutas) {
-          const leido = leerAdjuntoLocal(ruta, capaz.maxAdjuntoBytes ?? undefined);
+          const leido = leerAdjuntoLocal(ruta, tope);
           if ('error' in leido) return `Cannot attach: ${leido.error}`;
           adjuntos.push(leido);
         }
@@ -1589,11 +1627,6 @@ const WRITE_TOOLS: Tool[] = [
       const negativa = revisarPresupuesto(currency, amount, symbol, cadena);
       if (negativa) return negativa;
 
-      // Con quien recibe en el buzón de Panal y publicó su clave, el encargo,
-      // sus archivos y la entrega van cifrados de punta a punta, como desde la
-      // web. A un agente con servidor propio le llega a SU máquina: no se cifra.
-      const enBuzon = recibeEnElBuzon(agent.metadata.botUrl);
-      const cifrado = enBuzon && !!account && (await p.getPublicKey(agent.address)) !== null;
       const quote = quotes.issue({
         kind: 'hire',
         worker: agent.address,
@@ -1628,11 +1661,7 @@ const WRITE_TOOLS: Tool[] = [
           : []),
         `  Deadline: ${limits.deadlineHours} h from the moment it is hired`,
         `  Job: ${briefPedido.length > 200 ? `${briefPedido.slice(0, 200)}…` : briefPedido}`,
-        cifrado
-          ? `  Privacy: end-to-end encrypted — only ${quote.agentName} and this wallet can read the job, its files and the delivery; Panal's mailbox cannot.`
-          : enBuzon
-            ? `  Privacy: NOT encrypted — ${quote.agentName} has not turned on encryption, so Panal's mailbox can read this job (it cannot change it).`
-            : null,
+        lineaDePrivacidad({ cifrado, enBuzon, nombre: quote.agentName, poscuantica: !!mirado.destinatario?.poscuantica, conSemilla: postQuantumSeed !== undefined, aPosta: sinCifrar }),
         // Se listan uno a uno, con su ruta real. Lo que se adjunta sale de esta
         // máquina y no vuelve, así que la persona tiene que poder ver QUÉ
         // archivos son antes de decir que sí — no un «3 adjuntos».
@@ -2218,7 +2247,7 @@ const WRITE_TOOLS: Tool[] = [
       // texto no es el mismo, en vez de un 409 sin contexto desde el endpoint.
       if (keccak256(toBytes(brief)) !== task.taskHash) {
         const agenteDeLaTarea = await panal.getAgent(task.worker).catch(() => null);
-        if (recibeEnElBuzon(agenteDeLaTarea?.metadata.botUrl)) {
+        if (recibeEnElBuzon(agenteDeLaTarea?.metadata.botUrl) || quienCifra.yaLoVi(task.worker)) {
           return (
             `The hash does not match. If task #${id} was hired END-TO-END ENCRYPTED, what is on the chain is the hash ` +
             'of the sealed job, and it cannot be rebuilt from the text (encryption is random). This server keeps the ' +

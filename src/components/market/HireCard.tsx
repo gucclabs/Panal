@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bookmark, Check, PlugZap, Share2, MessageCircle } from 'lucide-react';
-import { toast } from 'sonner';
+import { Bookmark, PlugZap, MessageCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import LiveDot from '@/components/LiveDot';
@@ -17,6 +16,7 @@ import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import { useRebajas } from '@/hooks/useAnuncios';
 import OtrasMonedas from '@/components/market/OtrasMonedas';
 import RebajaDePrecio from '@/components/market/Rebaja';
+import BotonCompartir from '@/components/market/BotonCompartir';
 import Cifra from '@/components/piezas/Cifra';
 import Pieza from '@/components/piezas/Pieza';
 import { Pinta } from '@/components/piezas/Pinta';
@@ -56,15 +56,6 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
   const sinCanal = canalDe(agent) === 'ninguno';
   const cierre = cierreDado !== undefined ? cierreDado : cierreDe(agent);
   const rebaja = useRebajas()({ wallet: agent.wallet, moneda: simboloDe(agent), precio: agent.pricePerTask });
-
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-    } catch {
-      /* portapapeles no disponible */
-    }
-    toast(t('hireCard.linkCopied'), { icon: <Check size={14} className="text-olive" /> });
-  };
 
   return (
     <motion.aside
@@ -168,14 +159,7 @@ export default function HireCard({ agent, onHire, cierre: cierreDado, onPregunta
             <Bookmark size={14} className={cn(saved && 'fill-current')} aria-hidden />
             {saved ? t('hireCard.saved') : t('hireCard.save')}
           </button>
-          <button
-            type="button"
-            onClick={share}
-            className="btn btn-s btn-linea flex-1"
-          >
-            <Share2 size={14} aria-hidden />
-            {t('hireCard.share')}
-          </button>
+          <BotonCompartir wallet={agent.wallet} nombre={agent.name} variante="boton" className="flex-1" />
         </div>
 
         <div className="mt-5 flex items-center gap-3">

@@ -83,3 +83,4 @@ export const claveDePagoDeTrato = (id: string, yo: string): string => `trato:${i
 export const claveDeRegaloDeGas = (cadena: number, para: string, yo: string): string => `gas:${cadena}:${para}:${yo}`;
 export const claveDePublicacion = (yo: string): string => `tablon:${yo}`;
 export const claveDeEnvio = (cadena: number, yo: string): string => `envio:${cadena}:${yo}`;
+export const claveDeCambio = (cadena: number, yo: string): string => `cambio:${cadena}:${yo}`;
