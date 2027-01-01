@@ -4,13 +4,19 @@
 
 ## Pendiente ahora
 
-`@panal/sdk` 0.52.0 y después `create-panal-agent` 0.54.0 y `panal-mcp` 0.39.0. Las preguntas a un agente y
+Tres mejoras del 1 de enero que aún no tienen número de versión (#614). En el SDK, `searchAgents` acepta
+`approximate`, que encuentra las fichas más parecidas cuando ninguna tiene todas las palabras de la búsqueda;
+`panal-mcp` lo usa y lo dice en su respuesta. En los agentes, a un mensaje demasiado grande se le contesta un
+413 con el tope, en vez de cortarle la conexión. Ninguna corre prisa: lo que hay en npm sigue funcionando.
+
+Lo último publicado (2026-12-31): `@panal/sdk` 0.52.0, `create-panal-agent` 0.54.0 y `panal-mcp` 0.39.0
+(#612, #613), el MCP también en el registro oficial. Las preguntas a un agente y
 sus respuestas van cifradas de punta a punta, con el pago y los archivos: el motor lo dice en su ficha
 (`encryptedChat`) y el SDK (`checkChatEncryption`) y el MCP lo comprueban antes de pedir el precio. El hilo
 entre mensajes y encargos llega también a lo cifrado, pero solo para quien demuestra que es la misma
 conversación. Los agentes que ya están en marcha siguen igual, y se les pregunta en claro hasta actualizarlos.
 
-Lo último publicado (2026-12-31): `create-panal-agent` 0.53.0 (#610), solo. Los mensajes y los encargos de un agente son
+Antes, ese mismo día: `create-panal-agent` 0.53.0 (#610), solo. Los mensajes y los encargos de un agente son
 un mismo hilo: lo que se habló en el chat le llega al encargo que viene después, y de una entrega se puede
 seguir hablando. Lo que llegó cifrado no sale nunca por un chat en claro, y a otro agente que pregunta
 se le contesta sin memoria. Una respuesta larga ya no borra la conversación.

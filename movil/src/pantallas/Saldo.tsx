@@ -128,7 +128,7 @@ export default function Saldo(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => navegar('/llavero?hacer=enviar')}
-                    className="pulsable boton boton-miel !min-h-[52px] grow basis-0 text-[15.5px]"
+                    className="pulsable boton boton-miel !min-h-[52px] grow basis-0 whitespace-nowrap text-[15.5px]"
                   >
                     <Icono nombre="enviar" tamano={18} grosor={2.5} />
                     {T.saldo.enviar}
@@ -137,7 +137,7 @@ export default function Saldo(): React.ReactElement {
                 <button
                   type="button"
                   onClick={() => setRecibiendo(true)}
-                  className={`pulsable boton !min-h-[52px] grow basis-0 text-[15.5px] ${sesion.wallet ? 'boton-linea' : 'boton-miel'}`}
+                  className={`pulsable boton !min-h-[52px] grow basis-0 whitespace-nowrap text-[15.5px] ${sesion.wallet ? 'boton-linea' : 'boton-miel'}`}
                 >
                   <Icono nombre="recibir" tamano={18} grosor={2.5} />
                   {T.saldo.recibir}
@@ -148,7 +148,7 @@ export default function Saldo(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => navegar('/llavero?hacer=cambiar')}
-                    className="pulsable boton boton-linea !min-h-[52px] grow basis-0 text-[15.5px]"
+                    className="pulsable boton boton-linea !min-h-[52px] grow basis-0 whitespace-nowrap text-[15.5px]"
                   >
                     <Icono nombre="cambiar" tamano={18} grosor={2.3} />
                     {T.intercambio.boton}

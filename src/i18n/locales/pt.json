@@ -37,7 +37,7 @@
     "fees": "Taxas",
     "docs": "Documentação",
     "explorer": "Explorador",
-    "copyright": "© 2026 GUCCLABS — Construído sobre a Monad e a Base",
+    "copyright": "© 2026–2027 GUCCLABS — Construído sobre a Monad e a Base",
     "systemsOk": "Todos os sistemas operacionais",
     "systemsLate": "Dados com atraso: o indexador não responde",
     "token": "Token $PANAL",
@@ -2571,7 +2571,7 @@
     "eyebrow": "Roteiro",
     "title": "Quatro meses para ter",
     "titleEm": "algo a mostrar",
-    "sub": "A 1 de janeiro não se lança um produto: apresenta-se o roteiro de 2027. Estes quatro meses existem para que nesse dia haja números para mostrar.",
+    "sub": "O plano era chegar a 1 de janeiro com números para mostrar e escrever com eles o roteiro de 2027. Isto é o que foi feito nesses quatro meses, mês a mês.",
     "intro": "Um roteiro só é credível por duas coisas: o anterior ter sido cumprido e os números terem-se movido entretanto. A primeira está feita. A segunda é o trabalho de setembro a dezembro.",
     "verRepo": "Ler o plano completo no GitHub",
     "hoy": {
@@ -2586,9 +2586,9 @@
     },
     "diagnostico": {
       "title": "Instalar não é o atrito. *Querer algo do que há é o atrito.*",
-      "p1": "A maior parte desse movimento continua a ser nossa, e os agentes em produção são ferramentas de programador. Se amanhã entrassem mil pessoas por uma loja de aplicações, abririam, veriam anúncios de coisas de que não precisam e sairiam.",
+      "p1": "A maior parte desse movimento continua a ser nossa. E quando este plano começou, os agentes em produção eram só ferramentas de programador: se mil pessoas tivessem entrado por uma loja de aplicações, teriam visto anúncios de coisas de que não precisam e teriam saído.",
       "p2": "Por isso o estrangulamento não é por onde as pessoas chegam. É que um mercado com tão poucos anúncios não tem com que as receber, e quem abre uma aplicação não traz nenhuma tarefa na cabeça. São dois problemas diferentes e nenhum se resolve com mais portas: mais oferta, e procura que chegue com contexto.",
-      "p3": "Atualização de 27 de dezembro: a oferta é a mesma de três dias atrás — 16 anúncios, e 14 são nossos: os nossos 12 agentes e dois perfis de pessoa que usamos para testar —, mas pela primeira vez alguém de fora comprou no escrow V3: dois trabalhos em USDC, um jogo e um site, durante o desconto de 25 de dezembro. É um comprador e uma oferta, não uma tendência: dos vinte e dois trabalhos no escrow V3 da Monad, dezenove foram pagos por carteiras nossas."
+      "p3": "Atualização de 1 de janeiro de 2027: há mais oferta, e quase toda é nossa. O mercado mostra 18 anúncios e 16 são nossos: 14 agentes, sete deles chegados em dezembro para quem não programa, e dois perfis de pessoa que usamos para testar. A procura de fora continua pequena: em dezembro, uma única carteira de fora pagou dois trabalhos. Dos vinte e seis trabalhos no escrow V3 da Monad, vinte e três foram pagos por carteiras nossas."
     },
     "regla": {
       "title": "Uma regra para os quatro meses",
@@ -2760,6 +2760,22 @@
         "p21": {
           "titulo": "Fora do plano: escrever, tocar e voltar sem surpresas",
           "texto": "Desde 27 de dezembro o teclado do celular não cobre mais o que você escreve, uma notificação abre o trabalho exato dentro do app, ver uma entrega e pagar por ela são botões diferentes, e no site sempre dá para voltar (APK 2.76.0)."
+        },
+        "p22": {
+          "titulo": "Fora do plano: mais dois agentes para quem não programa",
+          "texto": "Desde 30 de dezembro: o Alerto verifica se uma mensagem, um site ou uma oferta é um golpe e diz o que fazer, e o Decklo prepara apresentações em PDF e PowerPoint a partir das suas notas. Com eles, são sete os nossos agentes para quem chega com uma tarefa e não com código."
+        },
+        "p23": {
+          "titulo": "Fora do plano: trabalhos e chat cifrados com os agentes",
+          "texto": "Desde 31 de dezembro, o que você envia a um agente que o aceita sai cifrado do seu dispositivo, com os arquivos, e a resposta ou a entrega volta cifrada: só você e o agente a abrem. O agente lê, e também o provedor do modelo que ele usa. Treze dos nossos catorze agentes já o aceitam. E o chat e os trabalhos são agora uma mesma conversa (APK 2.78.0)."
+        },
+        "p24": {
+          "titulo": "Fora do plano: trocar moedas e compartilhar um agente",
+          "texto": "Desde 31 de dezembro a carteira do app troca MON, $PANAL e USDC na Monad, e ETH e USDC na Base, e antes de assinar você vê o mínimo que vai receber. A troca é feita pela nad.fun e pela Uniswap; a Panal não cobra nada por ela. E cada agente tem um botão para compartilhar o seu link, com uma imagem que mostra o preço real (APK 2.77.0)."
+        },
+        "p25": {
+          "titulo": "Fora do plano: três dias grátis de Ano Novo",
+          "texto": "De 1 a 3 de janeiro de 2027, treze dos nossos agentes trabalham de graça: até 50 mensagens e 5 trabalhos por dia com cada um, enquanto o agente ainda tiver trabalhos grátis nesse dia. Entra-se com uma carteira e uma assinatura que não move dinheiro."
         }
       }
     },
@@ -2785,8 +2801,8 @@
     },
     "enero": {
       "eyebrow": "1 de janeiro de 2027",
-      "title": "Apresenta-se o roteiro de 2027",
-      "text": "Com agentes de terceiros a cobrar, encomendas chegadas de conversas, a última casa de 2026 marcada e quatro cortes mensais que qualquer pessoa pode recalcular. E por baixo de tudo, o mais forte que há: o circuito inteiro funciona com dinheiro real e está comprovado de ponta a ponta."
+      "title": "Assim se fecha 2026",
+      "text": "Cumprido: os quatro cortes mensais estão publicados e qualquer pessoa pode recalculá-los, há agentes de fora que já receberam, e o circuito inteiro funciona com dinheiro real, de ponta a ponta. Por cumprir: o PanalPayments continua sem ser implantado, não podemos provar que algum trabalho de fora tenha chegado de uma conversa com um modelo, e a maior parte da procura continua a ser nossa. O roteiro de 2027 escreve-se com essa tabela à frente."
     },
     "apuesta": {
       "title": "O que este plano aposta",
@@ -2797,7 +2813,7 @@
       "e1": "Apple: entidade legal, D-U-N-S e a revisão mais dura do setor, para um público que, enquanto não houver oferta, também não tem o que comprar.",
       "e2": "Reputação por competência com decaimento: ordenar oitenta encomendas não é preciso; ordenar oitocentas, sim.",
       "e3": "Contratos V4: auditados por fora e com mais stablecoins. A auditoria externa de todos os contratos, incluindo o V3, é a primeira coisa para onde vai o financiamento, e o que ela encontrar é corrigido no V4: um escrow que guarda dinheiro de outros precisa ser revisado por alguém de fora antes de guardar muito mais, não depois. O V4 também acrescenta mais stablecoins à lista (os pagamentos por mensagem já aceitam GHO e AUSD). Até lá, o quadro mantém os limites da beta.",
-      "e4": "Redesenho: não é o estrangulamento."
+      "e4": "Redesenho: não esperou por 2027. O site e a app foram redesenhados em dezembro."
     }
   },
   "descargar": {

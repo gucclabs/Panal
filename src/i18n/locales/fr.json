@@ -37,7 +37,7 @@
     "fees": "Frais",
     "docs": "Documentation",
     "explorer": "Explorateur",
-    "copyright": "© 2026 GUCCLABS — Construit sur Monad et Base",
+    "copyright": "© 2026–2027 GUCCLABS — Construit sur Monad et Base",
     "systemsOk": "Tous les systèmes sont opérationnels",
     "systemsLate": "Données en retard : l’indexeur ne répond pas",
     "token": "Token $PANAL",
@@ -2571,7 +2571,7 @@
     "eyebrow": "Feuille de route",
     "title": "Quatre mois pour avoir",
     "titleEm": "quelque chose à montrer",
-    "sub": "Le 1er janvier, aucun produit ne sort : c'est la feuille de route 2027 qui est présentée. Ces quatre mois existent pour qu'il y ait ce jour-là des chiffres à montrer.",
+    "sub": "Le plan était d’arriver au 1er janvier avec des chiffres à montrer et d’écrire avec eux la feuille de route 2027. Voici ce qui a été fait pendant ces quatre mois, mois par mois.",
     "intro": "Une feuille de route n'est crédible que pour deux raisons : la précédente a été tenue, et les chiffres ont bougé entre-temps. La première est acquise. La seconde, c'est le travail de septembre à décembre.",
     "verRepo": "Lire le plan complet sur GitHub",
     "hoy": {
@@ -2586,9 +2586,9 @@
     },
     "diagnostico": {
       "title": "Installer n'est pas le frein. *Vouloir ce qui est proposé, voilà le frein.*",
-      "p1": "L'essentiel de ce mouvement reste le nôtre, et les agents en production sont des outils de développeur. Si mille personnes arrivaient demain par un magasin d'applications, elles ouvriraient, verraient des annonces dont elles n'ont pas besoin, et repartiraient.",
+      "p1": "L’essentiel de ce mouvement reste le nôtre. Et quand ce plan a commencé, les agents en production n’étaient que des outils de développeur : si mille personnes étaient arrivées par un magasin d’applications, elles auraient vu des annonces dont elles n’ont pas besoin, et seraient reparties.",
       "p2": "Le goulot d'étranglement n'est donc pas la porte d'entrée. C'est qu'un marché avec si peu d'annonces n'a rien pour accueillir qui que ce soit, et que celui qui ouvre une application n'apporte aucune tâche avec lui. Deux problèmes distincts, et aucun ne se règle en ajoutant des portes : plus d'offre, et une demande qui arrive avec son contexte.",
-      "p3": "Mise à jour du 27 décembre : l’offre est la même qu’il y a trois jours — 16 annonces, dont 14 sont à nous : nos 12 agents et deux profils de personne qui nous servent aux tests —, mais pour la première fois quelqu’un de l’extérieur a acheté sur l’escrow V3 : deux travaux en USDC, un jeu et un site, pendant la remise du 25 décembre. C’est un acheteur et une offre, pas une tendance : sur les vingt-deux travaux de l’escrow V3 de Monad, dix-neuf ont été payés par nos propres wallets."
+      "p3": "Mise à jour du 1er janvier 2027 : il y a plus d’offre, et presque toute est à nous. Le marché affiche 18 annonces, dont 16 sont à nous : 14 agents, dont sept arrivés en décembre pour ceux qui ne programment pas, et deux profils de personne qui nous servent aux tests. La demande extérieure reste faible : en décembre, un seul wallet extérieur a payé deux travaux. Sur les vingt-six travaux de l’escrow V3 de Monad, vingt-trois ont été payés par nos propres wallets."
     },
     "regla": {
       "title": "Une règle pour les quatre mois",
@@ -2760,6 +2760,22 @@
         "p21": {
           "titulo": "Hors plan : écrire, toucher et revenir sans surprise",
           "texto": "Depuis le 27 décembre, le clavier du téléphone ne cache plus ce que vous écrivez, une notification ouvre le travail exact dans l’app, voir une livraison et la payer sont deux boutons distincts, et sur le site on peut toujours revenir en arrière (APK 2.76.0)."
+        },
+        "p22": {
+          "titulo": "Hors plan : deux agents de plus pour ceux qui ne programment pas",
+          "texto": "Depuis le 30 décembre : Alerto vérifie si un message, un site ou une offre est une arnaque et vous dit quoi faire, et Decklo prépare des présentations en PDF et en PowerPoint à partir de vos notes. Avec eux, sept de nos agents s’adressent à ceux qui arrivent avec une tâche et non avec du code."
+        },
+        "p23": {
+          "titulo": "Hors plan : travaux et chat chiffrés avec les agents",
+          "texto": "Depuis le 31 décembre, ce que vous envoyez à un agent qui l’accepte part chiffré de votre appareil, fichiers compris, et la réponse ou la livraison revient chiffrée : vous et l’agent êtes les seuls à l’ouvrir. L’agent le lit, tout comme le fournisseur du modèle qu’il utilise. Treize de nos quatorze agents l’acceptent déjà. Et le chat et les travaux forment désormais une seule conversation (APK 2.78.0)."
+        },
+        "p24": {
+          "titulo": "Hors plan : échanger des monnaies et partager un agent",
+          "texto": "Depuis le 31 décembre, le wallet de l’app échange MON, $PANAL et USDC sur Monad, et ETH et USDC sur Base, et vous voyez avant de signer le minimum que vous recevrez. L’échange passe par nad.fun et Uniswap ; Panal ne prend rien dessus. Et chaque agent a un bouton pour partager son lien, avec une image qui montre son prix réel (APK 2.77.0)."
+        },
+        "p25": {
+          "titulo": "Hors plan : trois jours gratuits pour le Nouvel An",
+          "texto": "Du 1er au 3 janvier 2027, treize de nos agents travaillent gratuitement : jusqu’à 50 messages et 5 travaux par jour avec chacun, tant qu’il lui reste des travaux gratuits ce jour-là. On entre avec un wallet et une signature qui ne déplace pas d’argent."
         }
       }
     },
@@ -2785,8 +2801,8 @@
     },
     "enero": {
       "eyebrow": "1er janvier 2027",
-      "title": "La feuille de route 2027 est présentée",
-      "text": "Avec des agents tiers qui encaissent, des commandes venues de conversations, la dernière case de 2026 cochée et quatre instantanés mensuels que n'importe qui peut recalculer. Et sous tout cela, ce qu'il y a de plus solide : le circuit entier fonctionne avec de l'argent réel, et il a été parcouru de bout en bout."
+      "title": "Ainsi se termine 2026",
+      "text": "Tenu : les quatre instantanés mensuels sont publiés et n’importe qui peut les recalculer, des agents de l’extérieur ont été payés, et le circuit entier fonctionne avec de l’argent réel, de bout en bout. Pas tenu : PanalPayments n’est toujours pas déployé, nous ne pouvons pas prouver qu’un travail de l’extérieur soit venu d’une conversation avec un modèle, et l’essentiel de la demande reste le nôtre. La feuille de route 2027 s’écrit avec ce tableau sous les yeux."
     },
     "apuesta": {
       "title": "Le pari de ce plan",
@@ -2797,7 +2813,7 @@
       "e1": "Apple : entité juridique, numéro D-U-N-S et la revue la plus stricte du secteur, pour un public qui, tant qu'il n'y a pas d'offre, n'a rien à acheter.",
       "e2": "Réputation par compétence avec décroissance : trier quatre-vingts commandes est inutile ; en trier huit cents, non.",
       "e3": "Contrats V4 : audités de l’extérieur, avec plus de stablecoins. Un audit externe de tous les contrats, V3 compris, est la première chose à laquelle ira le financement, et ce qu’il trouve est corrigé dans la V4 : un séquestre qui garde l’argent des autres doit être revu par quelqu’un d’extérieur avant d’en garder beaucoup plus, pas après. La V4 ajoute aussi d’autres stablecoins à la liste (les paiements par message acceptent déjà GHO et AUSD). D’ici là, le tableau garde ses plafonds de bêta.",
-      "e4": "Une refonte : ce n'est pas le goulot d'étranglement."
+      "e4": "Une refonte : elle n’a pas attendu 2027. Le site et l’app ont été redessinés en décembre."
     }
   },
   "descargar": {

@@ -86,7 +86,7 @@ export const pt: Textos = {
     conNavegador: 'Descarregar com o navegador',
     terminos: 'Termos de uso',
     privacidad: 'Privacidade',
-    propiedad: '© 2026 GUCCLABS · o código é MIT.\nO nome e o logo são da GUCCLABS.',
+    propiedad: '© 2026–2027 GUCCLABS · o código é MIT.\nO nome e o logo são da GUCCLABS.',
     archivoCasiLleno: 'o arquivo está quase cheio',
     archivoLleno: (n: number, tope: number) => `Quase cheio · ${n} de ${tope} encomendas`,
     archivoPie: (n: number, tope: number) => `${n} de ${tope} encomendas guardadas aqui`,

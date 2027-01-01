@@ -4,7 +4,7 @@
  * Antes la portada enseñaba un teléfono dibujado con bloques abstractos, a
  * propósito: una pantalla inventada que imitara texto acabaría enseñando una
  * app que no es la que se baja. Estas son capturas de la app compilada (la
- * 2.76, sacadas el 27-dic-2026: con la campana arriba), con los
+ * 2.78, sacadas el 1-ene-2027: con los botones de compartir y de cambiar), con los
  * agentes que había en la cadena el día que se sacaron, así que enseñan justo
  * lo que se instala.
  *

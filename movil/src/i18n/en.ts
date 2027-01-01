@@ -86,7 +86,7 @@ export const en: Textos = {
     conNavegador: 'Download with the browser',
     terminos: 'Terms of use',
     privacidad: 'Privacy',
-    propiedad: '© 2026 GUCCLABS · the code is MIT.\nThe name and logo belong to GUCCLABS.',
+    propiedad: '© 2026–2027 GUCCLABS · the code is MIT.\nThe name and logo belong to GUCCLABS.',
     archivoCasiLleno: 'the archive is almost full',
     archivoLleno: (n: number, tope: number) => `Almost full · ${n} of ${tope} jobs`,
     archivoPie: (n: number, tope: number) => `${n} of ${tope} jobs stored here`,

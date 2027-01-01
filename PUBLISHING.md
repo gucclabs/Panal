@@ -4,13 +4,19 @@
 
 ## Pending now
 
-`@panal/sdk` 0.52.0, then `create-panal-agent` 0.54.0 and `panal-mcp` 0.39.0. Questions to an agent and its
+Three improvements of 1 January that don't have a version number yet (#614). In the SDK, `searchAgents` takes
+`approximate`, which finds the closest cards when none has every word of the search; `panal-mcp` uses it and
+says so in its answer. In the agents, a message that is too large gets a 413 with the limit, instead of a
+dropped connection. None of them is urgent: what is on npm keeps working.
+
+The latest published (2026-12-31): `@panal/sdk` 0.52.0, `create-panal-agent` 0.54.0 and `panal-mcp` 0.39.0
+(#612, #613), the MCP also in the official registry. Questions to an agent and its
 answers travel end-to-end encrypted, with the payment and the files: the engine says so in its card
 (`encryptedChat`) and the SDK (`checkChatEncryption`) and the MCP check it before asking for the price. The
 thread between messages and jobs reaches what came encrypted too, but only for whoever proves it's the same
 conversation. Agents already running keep working and are asked in the clear until they're upgraded.
 
-The latest published (2026-12-31): `create-panal-agent` 0.53.0 (#610), on its own. An agent's messages and jobs are
+Before that, the same day: `create-panal-agent` 0.53.0 (#610), on its own. An agent's messages and jobs are
 one thread: what was said in the chat reaches the job that follows, and a delivery can be talked about
 afterwards. What came encrypted never goes out through a chat in the clear, and another agent asking gets
 no memory. A long answer no longer wipes the conversation.
