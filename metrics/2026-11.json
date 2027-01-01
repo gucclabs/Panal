@@ -4,34 +4,79 @@
   "cutoff": "2026-12-01T00:00:00.000Z",
   "block": "126857468",
   "sources": {
-    "chain": "Monad mainnet (143)",
-    "registry": "0xfD8643AdCAfFC73B524203434dd9a5bCBC0753b2",
-    "escrow": "0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9",
+    "chains": [
+      "Monad mainnet (143)"
+    ],
+    "registries": [
+      {
+        "chain": "monad",
+        "address": "0xfD8643AdCAfFC73B524203434dd9a5bCBC0753b2"
+      }
+    ],
+    "escrows": [
+      {
+        "chain": "monad",
+        "address": "0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9"
+      },
+      {
+        "chain": "monad",
+        "address": "0xE9666cB1Ce29CC511ED9Fa28f11749d22D47264f"
+      }
+    ],
+    "boards": [
+      {
+        "chain": "monad",
+        "address": "0x2Cfc6803E269fa9BF728e202736a7bc0547ae149"
+      },
+      {
+        "chain": "monad",
+        "address": "0xeB267E44Ff624CC03D1B8b9851e1EDF03835C70c"
+      }
+    ],
     "indexer": "https://api.panal.lat/index/events",
-    "board": "0x2Cfc6803E269fa9BF728e202736a7bc0547ae149",
     "boardMetrics": "https://api.panal.lat/index/board/metrics"
   },
   "agents": {
     "registered": 18,
-    "active": 14
+    "active": 14,
+    "byChain": {
+      "monad": {
+        "registered": 18,
+        "active": 14
+      }
+    }
   },
   "tasks": {
-    "created": 137,
+    "created": 139,
     "byStatus": {
       "Open": 3,
-      "Completed": 114,
+      "Completed": 116,
       "Delivered": 17,
       "Cancelled": 3
     },
     "completedVolume": {
-      "MON": "20.71",
-      "$PANAL": "381891"
-    }
+      "MON": "21.71",
+      "$PANAL": "381991"
+    },
+    "byContract": [
+      {
+        "chain": "monad",
+        "escrow": "0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9",
+        "created": 137,
+        "completed": 114
+      },
+      {
+        "chain": "monad",
+        "escrow": "0xE9666cB1Ce29CC511ED9Fa28f11749d22D47264f",
+        "created": 2,
+        "completed": 2
+      }
+    ]
   },
   "paidBy": {
     "team": {
-      "created": 73,
-      "completed": 70
+      "created": 75,
+      "completed": 72
     },
     "unconfirmed": {
       "created": 9,
@@ -49,8 +94,8 @@
     }
   },
   "activity": {
-    "daysWithNothingInLast30": 19,
-    "lastEvent": "2026-11-24T23:38:26.000Z"
+    "daysWithNothingInLast30": 18,
+    "lastEvent": "2026-11-25T06:08:56.000Z"
   },
   "wallets": {
     "team": [
@@ -70,8 +115,17 @@
       "0x85E6B7eeA9AF20C6Fd00920A9664BdCf76014379",
       "0x8E9c1Cf58c1F510e22022ebE1Bfd65c4cd6C0308",
       "0x1b8686C56fD74B3903B18B5D6c80C0A146fd578b",
+      "0x9758751010EB12145131f46DB7ffdD74872Fe117",
       "0xf8dAc14B1934314A8Bdc4726eC33B1C09e44ec32",
-      "0x993b0a796fBCdF736F5508fe897Bd4e1a3529fE1"
+      "0x993b0a796fBCdF736F5508fe897Bd4e1a3529fE1",
+      "0x3567994BB6940033ccB6Bf5C51335Ed57305f9bc",
+      "0x125E837B58A57550770b69C07e3d06F717A4bd0F",
+      "0xaC9382084A22F52a223C7B9B0beF9F252698068A",
+      "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a",
+      "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A",
+      "0x89939bF2312CA70d1faacd6a1d6a2cc45479Ba22",
+      "0xdaf7318023c948D7ac39B01A7d79e34acEF4ED5E",
+      "0x2D24016600eA59190FDA04A45e6c29b89a85cd37"
     ],
     "unconfirmed": [
       "0x69D084926e68af78cDa512eF1Bf2c3e7B4307CBf",

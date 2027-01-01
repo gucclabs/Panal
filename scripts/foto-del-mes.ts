@@ -4,13 +4,20 @@
  *   pnpm foto                       → metrics/AAAA-MM.json del mes que acaba de terminar
  *   pnpm foto -- --mes 2026-09      → la de un mes concreto, ya terminado
  *   pnpm foto -- --seco             → la calcula y la enseña, sin escribir nada
+ *   pnpm foto -- --sin-base         → sin Base: para probarla en una copia de Monad
  *
  * POR QUÉ EXISTE. ROADMAP.md lo pide como regla: «el último día de cada mes la
  * foto del indexador entra en el repo». Sin ella, el 1 de enero se enseña una
  * anécdota; con ella, una serie que cualquiera puede recalcular.
  *
+ * QUÉ CUENTA. Todo Panal: el escrow del v2 y el del V3 en Monad y el de Base. Un
+ * contrato nuevo hay que añadirlo a `CONTRATOS`. La foto de noviembre y la primera
+ * de diciembre de 2026 leían solo el del v2, y les faltaba todo lo contratado en
+ * el V3 desde el 25-nov; se rehicieron el 1-ene-2027.
+ *
  * DE DÓNDE SALE CADA NÚMERO, para que se pueda recalcular:
- *   - agentes y encargos: de la CADENA (registro y escrow), no del indexador;
+ *   - agentes y encargos: de la CADENA (registros y escrows), no del indexador;
+ *     quien está registrado en las dos cadenas cuenta una vez;
  *   - días sin actividad: de los eventos del indexador, que es lo único que
  *     guarda la fecha de cada movimiento;
  *   - quién pagó cada encargo: el `client` de la tarea en la cadena, clasificado
@@ -21,16 +28,17 @@
  *     los precios en dólares y el nivel de cada agente leídos en la cadena en el
  *     bloque del corte.
  *
- * EL CORTE ES LA MEDIANOCHE, NO LA HORA A LA QUE CORRE. Todo se lee en el
- * último bloque del mes —el último con fecha anterior al día 1 a las 00:00
- * UTC—, no en el bloque de ahora. La primera foto, la de septiembre, se sacó
+ * EL CORTE ES LA MEDIANOCHE, NO LA HORA A LA QUE CORRE. Todo se lee, en cada
+ * cadena, en el último bloque del mes —el último con fecha anterior al día 1 a
+ * las 00:00 UTC—, no en el bloque de ahora. La primera foto, la de septiembre, se sacó
  * leyendo «ahora» desde un cron de las 22:00 del día 29 que GitHub arrancó con
  * tres horas de retraso: ya era día 30, «mañana» era día 1, y la foto del mes
  * salió sin su último día. Con el corte fijo da igual cuándo corra: dos
  * ejecuciones del mismo mes leen el mismo bloque y escriben el mismo archivo.
  *
  * Eso exige que el RPC sirva estado pasado, y el de Monad lo guarda unos cinco
- * días (medido el 2026-10-02: 1,5 M de bloques atrás sí, 2 M ya no). Más allá,
+ * días (medido el 2026-10-02: 1,5 M de bloques atrás sí, 2 M ya no; el
+ * 2027-01-01 el público servía aún el del 30-nov, sin prometerlo). Más allá,
  * la lectura falla con un error del RPC y no se escribe nada: una foto con el
  * estado de otro día sería peor que ninguna.
  *
@@ -42,16 +50,28 @@
 
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatEther, getAddress, type Address } from 'viem';
+import { formatUnits, getAddress, type Abi, type Address, type PublicClient } from 'viem';
 import {
+  BASE_DESDE_BLOQUE,
+  BASE_MAINNET,
+  PRIMER_ID_BASE,
+  PRIMER_ID_V2_5,
+  V2_5_DESDE_BLOQUE,
+  V2_5_MAINNET,
+  comoTask,
   createPanalClient,
+  decimalesDeMoneda,
   escrowAbi,
   leerPrecios,
+  panalEscrowV2_5Abi,
   panalTablonAbi,
+  panalTablonV2_5Abi,
   registryAbi,
-  TaskStatus,
+  tareaV2_5DeLaCadena,
   NATIVE_CURRENCY,
+  USDC_DECIMALES,
 } from '../sdk/src/index.ts';
+import { contarEncargos, type Categoria, type EncargoDeLaFoto } from './cuentas-de-la-foto.ts';
 
 const RAIZ = join(import.meta.dirname, '..');
 const DIR = join(RAIZ, 'metrics');
@@ -69,7 +89,6 @@ const [anio, numMes] = mes.split('-').map(Number) as [number, number];
 /** El día 1 del mes siguiente a las 00:00 UTC, en segundos: lo que ya NO entra. */
 const corte = Date.UTC(anio, numMes, 1) / 1000;
 
-type Categoria = 'team' | 'unconfirmed' | 'collaborator';
 interface ListaWallets {
   _note?: string;
   team: { address: string; label: string }[];
@@ -85,18 +104,23 @@ for (const cat of ['team', 'unconfirmed', 'collaborator'] as const) {
 }
 
 const panal = createPanalClient({ rpcUrl: process.env.RPC_URL?.trim() || undefined, indexerUrl: null });
+const base = args.includes('--sin-base')
+  ? null
+  : createPanalClient({ network: 'base', rpcUrl: process.env.BASE_RPC_URL?.trim() || undefined, indexerUrl: null });
 /** PanalTablon, si existe: de `PANAL_TABLON_ADDRESS` o del SDK. */
 const TABLON: Address | null = (() => {
   const env = process.env.PANAL_TABLON_ADDRESS?.trim();
   if (env) return getAddress(env);
   return panal.addresses.tablon.toLowerCase() === NATIVE_CURRENCY.toLowerCase() ? null : panal.addresses.tablon;
 })();
-const simbolo = (c: Address): string =>
-  c.toLowerCase() === NATIVE_CURRENCY.toLowerCase()
-    ? 'MON'
-    : c.toLowerCase() === panal.addresses.panalToken.toLowerCase()
-      ? '$PANAL'
-      : c;
+
+/** El símbolo de una moneda. La nativa es MON en Monad y ETH en Base. */
+function simbolo(c: Address, nativa: 'MON' | 'ETH'): string {
+  const m = c.toLowerCase();
+  if (m === NATIVE_CURRENCY.toLowerCase()) return nativa;
+  if (m === panal.addresses.panalToken.toLowerCase()) return '$PANAL';
+  return m === V2_5_MAINNET.usdc.toLowerCase() || m === BASE_MAINNET.usdc.toLowerCase() ? 'USDC' : c;
+}
 
 /** De a pocos: el RPC público corta a partir de ~15 llamadas por segundo. */
 async function enTandas<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
@@ -111,102 +135,171 @@ async function enTandas<T, R>(xs: T[], n: number, f: (x: T) => Promise<R>): Prom
  * Los bloques de Monad salen cada ~0,3 s, así que se estima primero dónde cae y
  * se acota alrededor: unas 25 lecturas en vez de recorrer millones.
  */
-async function ultimoBloqueAntesDe(segundos: number): Promise<{ number: bigint; timestamp: bigint }> {
-  const cabeza = await panal.publicClient.getBlock();
+async function ultimoBloqueAntesDe(cliente: PublicClient, segundos: number, desde = 0n): Promise<{ number: bigint; timestamp: bigint }> {
+  const cabeza = await cliente.getBlock();
   if (cabeza.timestamp < BigInt(segundos)) {
     throw new Error(`El mes ${mes} no ha terminado todavía: la foto se saca cuando acaba, no antes.`);
   }
-  let bajo = 0n;
+  let bajo = desde;
   let alto = cabeza.number; // invariante: timestamp(alto) >= corte
   while (alto - bajo > 1n) {
     const medio = (bajo + alto) / 2n;
-    const b = await panal.publicClient.getBlock({ blockNumber: medio });
+    const b = await cliente.getBlock({ blockNumber: medio });
     if (b.timestamp < BigInt(segundos)) bajo = medio;
     else alto = medio;
   }
-  const b = await panal.publicClient.getBlock({ blockNumber: bajo });
+  const b = await cliente.getBlock({ blockNumber: bajo });
   return { number: b.number, timestamp: b.timestamp };
 }
 
-/** Una lectura de contrato fijada al bloque del corte. */
-function leerEn(blockNumber: bigint) {
-  return <T>(address: Address, abi: typeof escrowAbi | typeof registryAbi, functionName: string, args: unknown[] = []) =>
-    panal.publicClient.readContract({ address, abi, functionName, args, blockNumber } as never) as Promise<T>;
+/** Una lectura de contrato fijada al bloque del corte de su cadena. */
+type Lectura = <T>(address: Address, abi: Abi | readonly unknown[], functionName: string, args?: unknown[]) => Promise<T>;
+function leerEn(cliente: PublicClient, blockNumber: bigint): Lectura {
+  return <T>(address: Address, abi: Abi | readonly unknown[], functionName: string, args: unknown[] = []) =>
+    cliente.readContract({ address, abi, functionName, args, blockNumber } as never) as Promise<T>;
+}
+
+/** Una cadena, parada en su bloque del corte. */
+interface Cadena {
+  nombre: 'monad' | 'base';
+  nativa: 'MON' | 'ETH';
+  cliente: PublicClient;
+  bloque: { number: bigint; timestamp: bigint };
+  leer: Lectura;
+  registro: Address;
+}
+
+/** Un escrow. `desdeId`: lo que se suma a sus números fuera de la cadena (ver el SDK, `v2_5.ts`). */
+interface Escrow {
+  cadena: Cadena;
+  version: 'v2' | 'v3';
+  address: Address;
+  desdeId: bigint;
+}
+
+async function agentesDe({ leer, registro }: Cadena): Promise<{ address: string; active: boolean }[]> {
+  // A mano y no con `panal.listAgents()`: el SDK lee siempre el último bloque.
+  const cuantos = Number(await leer<bigint>(registro, registryAbi, 'getAgentCount'));
+  const direcciones: Address[] = [];
+  for (let desde = 0; desde < cuantos; desde += 50) {
+    direcciones.push(...(await leer<readonly Address[]>(registro, registryAbi, 'getAgents', [BigInt(desde), 50n])));
+  }
+  return enTandas(direcciones, 8, async (a) => ({
+    address: a.toLowerCase(),
+    active: (await leer<{ active: boolean }>(registro, registryAbi, 'getAgent', [a])).active,
+  }));
+}
+
+async function encargosDe({ cadena, version, address, desdeId }: Escrow, clienteReal: Map<string, string>): Promise<EncargoDeLaFoto[]> {
+  const abi = version === 'v2' ? escrowAbi : panalEscrowV2_5Abi;
+  const cuantos = Number(await cadena.leer<bigint>(address, abi, 'getTaskCount'));
+  return enTandas([...Array(cuantos).keys()], 8, async (i) => {
+    const id = desdeId + BigInt(i);
+    const t =
+      version === 'v2'
+        ? await cadena.leer<{ client: Address; amount: bigint; status: number; currency: Address }>(address, abi, 'tasks', [BigInt(i)])
+        : // El V3 guarda «cerrado» y por qué: el SDK lo traduce a completado o cancelado.
+          comoTask(tareaV2_5DeLaCadena(id, await cadena.leer<Record<string, unknown>>(address, abi, 'getTask', [BigInt(i)])));
+    return {
+      cliente: clienteReal.get(String(id)) ?? t.client,
+      estado: t.status,
+      importe: t.amount,
+      moneda: simbolo(t.currency, cadena.nativa),
+      decimales: decimalesDeMoneda(t.currency),
+    };
+  });
+}
+
+/** Del indexador, o falla: una foto a la que le falta un trozo no se escribe. */
+async function delIndexador<T>(ruta: string): Promise<T> {
+  const r = await fetch(`${INDEXADOR}${ruta}`);
+  if (!r.ok) throw new Error(`El indexador contestó ${r.status} a ${ruta}`);
+  return (await r.json()) as T;
 }
 
 async function main(): Promise<void> {
-  const bloque = await ultimoBloqueAntesDe(corte);
+  const bloque = await ultimoBloqueAntesDe(panal.publicClient as PublicClient, corte);
   const cuando = new Date(Number(bloque.timestamp) * 1000);
-  const leer = leerEn(bloque.number);
+  const monad: Cadena = {
+    nombre: 'monad',
+    nativa: 'MON',
+    cliente: panal.publicClient as PublicClient,
+    bloque,
+    leer: leerEn(panal.publicClient as PublicClient, bloque.number),
+    registro: panal.addresses.registry,
+  };
+  const cadenas: Cadena[] = [monad];
+  let enBase: Cadena | null = null;
+  // Base, solo si Panal ya estaba allí en el corte.
+  if (base) {
+    const cliente = base.publicClient as PublicClient;
+    if ((await cliente.getBlock({ blockNumber: BASE_DESDE_BLOQUE })).timestamp < BigInt(corte)) {
+      const b = await ultimoBloqueAntesDe(cliente, corte, BASE_DESDE_BLOQUE);
+      enBase = { nombre: 'base', nativa: 'ETH', cliente, bloque: b, leer: leerEn(cliente, b.number), registro: BASE_MAINNET.registry };
+      cadenas.push(enBase);
+    }
+  }
+
+  /** TODOS los contratos donde se contrata. Uno nuevo se añade aquí. */
+  const CONTRATOS: Escrow[] = [
+    { cadena: monad, version: 'v2', address: panal.addresses.escrow, desdeId: 0n },
+    ...(bloque.number >= V2_5_DESDE_BLOQUE
+      ? [{ cadena: monad, version: 'v3' as const, address: V2_5_MAINNET.escrow, desdeId: PRIMER_ID_V2_5 }]
+      : []),
+    ...(enBase ? [{ cadena: enBase, version: 'v3' as const, address: BASE_MAINNET.escrow, desdeId: PRIMER_ID_BASE }] : []),
+  ];
+  /** Y los tablones, cada uno con sus cifras en el indexador. */
+  const TABLONES: Tablon[] = [
+    ...(TABLON ? [{ clave: 'board' as const, cadena: monad, address: TABLON, abi: panalTablonAbi, parametros: '' }] : []),
+    ...(bloque.number >= V2_5_DESDE_BLOQUE
+      ? [{ clave: 'boardV3' as const, cadena: monad, address: V2_5_MAINNET.tablon, abi: panalTablonV2_5Abi, parametros: '&v=2.5' }]
+      : []),
+    ...(enBase ? [{ clave: 'boardBase' as const, cadena: enBase, address: BASE_MAINNET.tablon, abi: panalTablonV2_5Abi, parametros: '&cadena=base' }] : []),
+  ];
 
   // ---- Agentes, en el bloque del corte ------------------------------------
-  // A mano y no con `panal.listAgents()`: el SDK lee siempre el último bloque.
-  const numAgentes = Number(await leer<bigint>(panal.addresses.registry, registryAbi, 'getAgentCount'));
-  const direcciones: Address[] = [];
-  for (let desde = 0; desde < numAgentes; desde += 50) {
-    direcciones.push(...(await leer<readonly Address[]>(panal.addresses.registry, registryAbi, 'getAgents', [BigInt(desde), 50n])));
-  }
-  const agentes = await enTandas(direcciones, 8, async (a) => ({
-    address: a,
-    ...(await leer<{ active: boolean }>(panal.addresses.registry, registryAbi, 'getAgent', [a])),
-  }));
-  const direccionesAgentes = new Set(agentes.map((a) => a.address.toLowerCase()));
+  const agentesPorCadena = new Map<string, { address: string; active: boolean }[]>();
+  for (const c of cadenas) agentesPorCadena.set(c.nombre, await agentesDe(c));
+  const todos = [...agentesPorCadena.values()].flat();
+  const registrados = new Set(todos.map((a) => a.address));
+  const activos = new Set(todos.filter((a) => a.active).map((a) => a.address));
 
-  // ---- Las tareas del tablón, con su cliente de verdad ----------------------
+  // ---- Las tareas de los tablones, con su cliente de verdad -----------------
   // En el escrow, el cliente de una tarea del tablón con reglas es el contrato:
   // sin esto, todas contarían como «pagadas de fuera».
   const clienteReal = new Map<string, string>();
-  if (TABLON) {
-    const r = await fetch(`${INDEXADOR}/index/tasks?address=${TABLON}&limit=1000`);
-    if (r.ok) {
-      const { tasks: delTablon } = (await r.json()) as { tasks: { taskId: string; realClient?: string }[] };
-      for (const t of delTablon) if (t.realClient) clienteReal.set(t.taskId, t.realClient);
-    }
+  for (const t of TABLONES) {
+    const { tasks } = await delIndexador<{ tasks: { taskId: string; realClient?: string }[] }>(
+      `/index/tasks?address=${t.address}&limit=1000${t.parametros}`,
+    );
+    for (const x of tasks) if (x.realClient) clienteReal.set(x.taskId, x.realClient);
   }
 
   // ---- Encargos, en el bloque del corte -----------------------------------
-  const cuantas = Number(await leer<bigint>(panal.addresses.escrow, escrowAbi, 'getTaskCount'));
-  const tareas = await enTandas([...Array(cuantas).keys()], 8, (i) =>
-    leer<{ client: Address; amount: bigint; status: number; currency: Address }>(panal.addresses.escrow, escrowAbi, 'tasks', [
-      BigInt(i),
-    ]),
-  );
-
-  const porEstado: Record<string, number> = {};
-  const volumen: Record<string, bigint> = {};
-  const porPagador = {
-    team: { created: 0, completed: 0 },
-    unconfirmed: { created: 0, completed: 0 },
-    collaborator: { created: 0, completed: 0 },
-    outside: { created: 0, completed: 0, byRegisteredAgents: 0, distinctWallets: 0 },
-  };
-  const walletsDeFuera = new Set<string>();
-  for (const [i, t] of tareas.entries()) {
-    const estado = TaskStatus[t.status] ?? String(t.status);
-    porEstado[estado] = (porEstado[estado] ?? 0) + 1;
-    const completada = t.status === TaskStatus.Completed;
-    if (completada) volumen[simbolo(t.currency)] = (volumen[simbolo(t.currency)] ?? 0n) + t.amount;
-
-    const quien = (clienteReal.get(String(i)) ?? t.client).toLowerCase();
-    const cat = categoriaDe.get(quien) ?? 'outside';
-    porPagador[cat].created++;
-    if (completada) porPagador[cat].completed++;
-    if (cat === 'outside') {
-      walletsDeFuera.add(quien);
-      if (direccionesAgentes.has(quien)) porPagador.outside.byRegisteredAgents++;
-    }
+  const porContrato: { chain: string; escrow: Address; created: number; completed: number }[] = [];
+  const encargos: EncargoDeLaFoto[] = [];
+  for (const c of CONTRATOS) {
+    const suyos = await encargosDe(c, clienteReal);
+    encargos.push(...suyos);
+    const { creados, porEstado } = contarEncargos(suyos, categoriaDe, registrados);
+    porContrato.push({ chain: c.cadena.nombre, escrow: c.address, created: creados, completed: porEstado.Completed ?? 0 });
   }
-  porPagador.outside.distinctWallets = walletsDeFuera.size;
+  const { creados, porEstado, volumen, porPagador } = contarEncargos(encargos, categoriaDe, registrados);
 
   // ---- Días sin actividad, de los eventos del indexador ---------------------
   const eventos: { ts: number }[] = [];
   let antes: string | null = null;
-  for (let i = 0; i < 50; i++) {
-    const url = `${INDEXADOR}/index/events?limit=200${antes ? `&before=${encodeURIComponent(antes)}` : ''}`;
-    const r = (await (await fetch(url)).json()) as { events: { ts: number }[]; next?: string | null };
-    eventos.push(...r.events);
-    if (!r.next) break;
-    antes = r.next;
+  // Una cadena cada vez: juntas, el indexador solo da los últimos.
+  for (const c of cadenas) {
+    antes = null;
+    for (let i = 0; i < 200; i++) {
+      const r: { events: { ts: number }[]; next?: string | null } = await delIndexador(
+        `/index/events?limit=200&v=all&cadena=${c.nombre}${antes ? `&before=${encodeURIComponent(antes)}` : ''}`,
+      );
+      eventos.push(...r.events);
+      if (!r.next) break;
+      antes = r.next;
+    }
   }
   // Solo lo de antes del corte: lo que pasó después es del mes siguiente.
   const delMes = eventos.filter((e) => e.ts < corte);
@@ -219,7 +312,12 @@ async function main(): Promise<void> {
   }
   const ultimo = delMes.reduce((m, e) => Math.max(m, e.ts), 0);
 
-  const tablon = TABLON ? await fotoDelTablon(TABLON, bloque.number, Number(bloque.timestamp)) : null;
+  const tablones: Record<string, unknown> = {};
+  for (const t of TABLONES) {
+    const foto = await fotoDelTablon(t, monad);
+    // Sin movimiento no hay fila del tablón, mejor que una fila de ceros.
+    if (foto) tablones[t.clave] = foto;
+  }
 
   const foto = {
     month: mes,
@@ -227,30 +325,32 @@ async function main(): Promise<void> {
     takenAt: cuando.toISOString(),
     cutoff: new Date(corte * 1000).toISOString(),
     block: bloque.number.toString(),
+    ...(enBase ? { baseBlock: enBase.bloque.number.toString() } : {}),
     sources: {
-      chain: 'Monad mainnet (143)',
-      registry: panal.addresses.registry,
-      escrow: panal.addresses.escrow,
+      chains: cadenas.map((c) => (c.nombre === 'monad' ? 'Monad mainnet (143)' : 'Base (8453)')),
+      registries: cadenas.map((c) => ({ chain: c.nombre, address: c.registro })),
+      escrows: CONTRATOS.map((c) => ({ chain: c.cadena.nombre, address: c.address })),
+      boards: TABLONES.map((t) => ({ chain: t.cadena.nombre, address: t.address })),
       indexer: `${INDEXADOR}/index/events`,
-      ...(TABLON ? { board: TABLON, boardMetrics: `${INDEXADOR}/index/board/metrics` } : {}),
+      boardMetrics: `${INDEXADOR}/index/board/metrics`,
     },
     agents: {
-      registered: agentes.length,
-      active: agentes.filter((a) => a.active).length,
+      registered: registrados.size,
+      active: activos.size,
+      byChain: Object.fromEntries([...agentesPorCadena].map(([k, v]) => [k, { registered: v.length, active: v.filter((a) => a.active).length }])),
     },
     tasks: {
-      created: cuantas,
+      created: creados,
       byStatus: porEstado,
-      completedVolume: Object.fromEntries(Object.entries(volumen).map(([k, v]) => [k, formatEther(v)])),
+      completedVolume: volumen,
+      byContract: porContrato,
     },
     paidBy: porPagador,
     activity: {
       daysWithNothingInLast30: sinNada,
       lastEvent: ultimo ? new Date(ultimo * 1000).toISOString() : null,
     },
-    // Solo si PanalTablon existe y el indexador lo sigue: sin él no hay fila
-    // del tablón, mejor que una fila de ceros.
-    ...(tablon ? { board: tablon } : {}),
+    ...tablones,
     // La lista con la que se clasificó, tal como estaba hoy.
     wallets: {
       team: (lista.team ?? []).map((w) => getAddress(w.address)),
@@ -270,6 +370,17 @@ async function main(): Promise<void> {
   console.log(`metrics/${mes}.json escrita · bloque ${foto.block}`);
 }
 
+/** Un tablón con reglas. */
+interface Tablon {
+  /** Su sitio en el archivo: `board` es el primero, el de octubre de 2026. */
+  clave: 'board' | 'boardV3' | 'boardBase';
+  cadena: Cadena;
+  address: Address;
+  abi: readonly unknown[];
+  /** Con qué se le piden sus cifras al indexador. */
+  parametros: string;
+}
+
 /**
  * El tablón con reglas del mes: las cifras del indexador, valoradas en dólares
  * al precio del BLOQUE DEL CORTE, y el nivel al corte de quien cogió encargos.
@@ -278,11 +389,11 @@ async function main(): Promise<void> {
  * nad.fun, que darían el de hoy. Pyth puede llevar un rato sin publicar en ese
  * momento: se guarda su fecha, para que se vea de cuándo es.
  */
-async function fotoDelTablon(tablon: Address, bloque: bigint, corteTs: number) {
+async function fotoDelTablon({ cadena, address, abi, parametros }: Tablon, monad: Cadena) {
   const inicio = Date.UTC(anio, numMes - 1, 1) / 1000;
-  const r = await fetch(`${INDEXADOR}/index/board/metrics?from=${inicio}&to=${corte}`);
-  if (!r.ok) return null; // un indexador sin el tablón
-  const m = (await r.json()) as {
+  // `lastBlock` fuera: cambia con cada pregunta, y dos fotos del mismo mes tienen que salir iguales.
+  const { lastBlock: _, ...m } = await delIndexador<{
+    lastBlock?: number;
     volume: { posted: number; assigned: number; withdrawn: number; expired: number; relisted: number; postedByCoin: Record<string, string> };
     speed: { immediate: number | null; selection: number | null };
     competition: { medianOffers: number | null; noOfferShare: number | null; medianPriceToBudget: number | null };
@@ -291,41 +402,37 @@ async function fotoDelTablon(tablon: Address, bloque: bigint, corteTs: number) {
     penalties: { strikes: number; suspensions7d: number; suspensions30d: number; agents: number };
     agents: string[];
     byCategory: { category: number; jobs: number; noOffer: number; medianByCoin: Record<string, string> }[];
-  };
+  }>(`/index/board/metrics?from=${inicio}&to=${corte}${parametros}`);
   if (m.volume.posted === 0 && m.volume.assigned === 0) return null;
 
+  // Los precios, de Monad también para el tablón de Base: el corte es el mismo instante.
   const enElCorte = {
-    readContract: (a: Parameters<typeof panal.publicClient.readContract>[0]) =>
-      panal.publicClient.readContract({ ...a, blockNumber: bloque } as never),
+    readContract: (a: object) => monad.cliente.readContract({ ...a, blockNumber: monad.bloque.number } as never),
   };
   const precios = await leerPrecios(enElCorte as never, {
-    ahora: corteTs,
+    ahora: Number(monad.bloque.timestamp),
     panalToken: panal.addresses.panalToken,
     fetch: (async () => new Response('', { status: 503 })) as never,
   });
+  const decimales = (moneda: string): number => (moneda === 'USDC' ? USDC_DECIMALES : 18);
   const usd = (porMoneda: Record<string, string>): number | null => {
     let total = 0;
     for (const [moneda, wei] of Object.entries(porMoneda)) {
-      const p = moneda === 'MON' ? precios.mon : moneda === '$PANAL' ? precios.panal : null;
-      if (!p) return null;
-      total += Number(formatEther(BigInt(wei))) * p.valor;
+      // Una moneda sin precio aquí (ETH) deja el total en null, mejor que a medias.
+      const valor = moneda === 'MON' ? precios.mon?.valor : moneda === '$PANAL' ? precios.panal?.valor : moneda === 'USDC' ? 1 : undefined;
+      if (valor === undefined) return null;
+      total += Number(formatUnits(BigInt(wei), decimales(moneda))) * valor;
     }
     return Math.round(total * 100) / 100;
   };
 
   // Quien cogió encargos este mes, ¿qué nivel tenía al corte?
   const niveles = await enTandas(m.agents, 8, async (a) => {
-    const [nivel] = (await panal.publicClient.readContract({
-      address: tablon,
-      abi: panalTablonAbi,
-      functionName: 'levelOf',
-      args: [a as Address],
-      blockNumber: bloque,
-    })) as readonly [number, number];
+    const [nivel] = await cadena.leer<readonly [number, number]>(address, abi, 'levelOf', [a]);
     return Number(nivel);
   });
 
-  const enUnidades = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, formatEther(BigInt(v))]));
+  const enUnidades = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, formatUnits(BigInt(v), decimales(k))]));
   return {
     ...m,
     volume: { ...m.volume, postedByCoin: enUnidades(m.volume.postedByCoin), postedUsd: usd(m.volume.postedByCoin) },
@@ -358,15 +465,24 @@ function escribirSerie(): void {
 One snapshot at the end of every month, as ROADMAP.md commits to. Each row is
 a file in this folder; every number in it can be recomputed.
 
-- **Agents** and **tasks** are read from the chain — the registry and the escrow
-  at the block in the last column, the last one before midnight UTC on the 1st
-  of the next month — not from the indexer. It doesn't matter when the snapshot
-  runs: the month is always cut at the same block.
+- **Agents** and **tasks** are read from the chain, not from the indexer: the
+  registries and escrows each file lists in \`sources\`, on Monad and on Base, at
+  the last block before midnight UTC on the 1st of the next month. The last
+  column is Monad's block; each file also has Base's. It doesn't matter when the
+  snapshot runs: the month is always cut at the same blocks.
+- An agent registered on both chains counts once. Each file says how many tasks
+  come from each contract.
+- **Completed** is the contract's own status, so it includes the few tasks that
+  judges or an agreement closed, even when all the money went back to the client.
 - **Paid by outsiders** counts tasks whose client is not in the list of wallets
   the team knows to be its own (\`wallets.json\`). That list is the one thing the
   chain cannot tell, so each snapshot stores the list it was made with.
 - **Days with nothing** counts, over the 30 days that end the month, the days
   without a single on-chain event, from the indexer's event log.
+- **Corrected on January 1, 2027.** November 2026, and December as first
+  published, only counted the first escrow: they left out the tasks on the one
+  deployed on November 25 and on Base. Both were taken again at the same blocks,
+  with every contract.
 
 | Month | Agents registered | Active | Tasks | Completed | Paid by outsiders | Paid by the team | Days with nothing (of 30) | Block |
 |---|---|---|---|---|---|---|---|---|
@@ -377,12 +493,20 @@ Regenerated by \`pnpm foto\` (\`scripts/foto-del-mes.ts\`).
   );
 }
 
+type FotoDelTablon = NonNullable<Awaited<ReturnType<typeof fotoDelTablon>>>;
+
 /**
  * La tabla del tablón con reglas, solo con los meses que lo tienen: antes de
  * que PanalTablon exista no se enseña, mejor que una tabla de ceros.
  */
-function tablaDelTablon(fotos: { month: string; board?: Record<string, any> }[]): string {
-  const conTablon = fotos.filter((f) => f.board);
+function tablaDelTablon(fotos: { month: string; board?: FotoDelTablon; boardV3?: FotoDelTablon; boardBase?: FotoDelTablon }[]): string {
+  const conTablon = fotos.flatMap((f) =>
+    [
+      { month: f.month, board: f.board },
+      { month: `${f.month} · V3`, board: f.boardV3 },
+      { month: `${f.month} · Base`, board: f.boardBase },
+    ].filter((x) => x.board),
+  );
   if (conTablon.length === 0) return '';
   const horas = (s: number | null) => (s === null ? '—' : `${Math.round((s / 3600) * 10) / 10} h`);
   const parte = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)} %`);
@@ -397,7 +521,7 @@ function tablaDelTablon(fotos: { month: string; board?: Record<string, any> }[])
   return `
 ## The rule-based board
 
-From PanalTablon's events in the indexer, up to the same cut (contracts/BOARD.md
+From the boards' events in the indexer, up to the same cut (contracts/BOARD.md
 §10.1). Dollars at the price on the cut block, read on chain; each snapshot keeps
 the price and when it was published.
 

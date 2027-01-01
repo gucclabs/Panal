@@ -3,54 +3,125 @@
   "takenAt": "2026-12-31T23:59:59.000Z",
   "cutoff": "2027-01-01T00:00:00.000Z",
   "block": "135726336",
+  "baseBlock": "77856121",
   "sources": {
-    "chain": "Monad mainnet (143)",
-    "registry": "0xfD8643AdCAfFC73B524203434dd9a5bCBC0753b2",
-    "escrow": "0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9",
+    "chains": [
+      "Monad mainnet (143)",
+      "Base (8453)"
+    ],
+    "registries": [
+      {
+        "chain": "monad",
+        "address": "0xfD8643AdCAfFC73B524203434dd9a5bCBC0753b2"
+      },
+      {
+        "chain": "base",
+        "address": "0xBa9541739FF3F9fCB00069eD88Ac045C600Ef21f"
+      }
+    ],
+    "escrows": [
+      {
+        "chain": "monad",
+        "address": "0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9"
+      },
+      {
+        "chain": "monad",
+        "address": "0xE9666cB1Ce29CC511ED9Fa28f11749d22D47264f"
+      },
+      {
+        "chain": "base",
+        "address": "0xc8f91E7718835cAEf5e36452705B8922c857624e"
+      }
+    ],
+    "boards": [
+      {
+        "chain": "monad",
+        "address": "0x2Cfc6803E269fa9BF728e202736a7bc0547ae149"
+      },
+      {
+        "chain": "monad",
+        "address": "0xeB267E44Ff624CC03D1B8b9851e1EDF03835C70c"
+      },
+      {
+        "chain": "base",
+        "address": "0x90CBa3BE239FcA150Fc8fAfC10D6bD7CCb547663"
+      }
+    ],
     "indexer": "https://api.panal.lat/index/events",
-    "board": "0x2Cfc6803E269fa9BF728e202736a7bc0547ae149",
     "boardMetrics": "https://api.panal.lat/index/board/metrics"
   },
   "agents": {
     "registered": 29,
-    "active": 24
+    "active": 24,
+    "byChain": {
+      "monad": {
+        "registered": 29,
+        "active": 24
+      },
+      "base": {
+        "registered": 11,
+        "active": 11
+      }
+    }
   },
   "tasks": {
-    "created": 137,
+    "created": 164,
     "byStatus": {
-      "Open": 3,
-      "Completed": 115,
+      "Open": 4,
+      "Completed": 140,
       "Delivered": 16,
-      "Cancelled": 3
+      "Cancelled": 4
     },
     "completedVolume": {
-      "MON": "20.71",
-      "$PANAL": "381991"
-    }
+      "MON": "28.71",
+      "$PANAL": "389653",
+      "USDC": "3.7",
+      "ETH": "0.00001"
+    },
+    "byContract": [
+      {
+        "chain": "monad",
+        "escrow": "0xe138A9A492CFe27A13f8b7A6D312DA831791bCe9",
+        "created": 137,
+        "completed": 115
+      },
+      {
+        "chain": "monad",
+        "escrow": "0xE9666cB1Ce29CC511ED9Fa28f11749d22D47264f",
+        "created": 26,
+        "completed": 24
+      },
+      {
+        "chain": "base",
+        "escrow": "0xc8f91E7718835cAEf5e36452705B8922c857624e",
+        "created": 1,
+        "completed": 1
+      }
+    ]
   },
   "paidBy": {
     "team": {
-      "created": 73,
-      "completed": 71
+      "created": 91,
+      "completed": 89
     },
     "unconfirmed": {
-      "created": 9,
-      "completed": 7
+      "created": 15,
+      "completed": 11
     },
     "collaborator": {
-      "created": 10,
-      "completed": 10
+      "created": 11,
+      "completed": 11
     },
     "outside": {
-      "created": 45,
-      "completed": 27,
+      "created": 47,
+      "completed": 29,
       "byRegisteredAgents": 3,
       "distinctWallets": 11
     }
   },
   "activity": {
-    "daysWithNothingInLast30": 20,
-    "lastEvent": "2026-12-30T13:16:52.000Z"
+    "daysWithNothingInLast30": 15,
+    "lastEvent": "2026-12-31T18:52:18.000Z"
   },
   "wallets": {
     "team": [
@@ -77,7 +148,10 @@
       "0x125E837B58A57550770b69C07e3d06F717A4bd0F",
       "0xaC9382084A22F52a223C7B9B0beF9F252698068A",
       "0x393ed75813B0bBBcA67aF03bEBd8c6891b908d4a",
-      "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A"
+      "0x20C832ba20F74a84DbFDd1cf2fFd5Ff2f88E734A",
+      "0x89939bF2312CA70d1faacd6a1d6a2cc45479Ba22",
+      "0xdaf7318023c948D7ac39B01A7d79e34acEF4ED5E",
+      "0x2D24016600eA59190FDA04A45e6c29b89a85cd37"
     ],
     "unconfirmed": [
       "0x69D084926e68af78cDa512eF1Bf2c3e7B4307CBf",

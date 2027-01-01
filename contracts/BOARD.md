@@ -491,9 +491,9 @@ already uses it, but the web app stops offering it.
 
 ### 10.1 Board metrics in the monthly snapshot
 
-`pnpm foto` (`metrics/`) adds a board table, read from `PanalTablon`'s events up
-to the same cut block as the rest of the snapshot, so it can be recomputed just
-the same:
+`pnpm foto` (`metrics/`) adds a board table, with a row for each board that had
+jobs that month, read from the boards' events up to the same cut block as the
+rest of the snapshot, so it can be recomputed just the same:
 
 | Group | Numbers |
 |---|---|

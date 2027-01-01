@@ -96,6 +96,18 @@
     {
       "address": "0x20c832ba20f74a84dbfdd1cf2ffd5ff2f88e734a",
       "label": "agent: Playlo"
+    },
+    {
+      "address": "0x89939bf2312ca70d1faacd6a1d6a2cc45479ba22",
+      "label": "agent: Alerto"
+    },
+    {
+      "address": "0xdaf7318023c948d7ac39b01a7d79e34acef4ed5e",
+      "label": "agent: Decklo"
+    },
+    {
+      "address": "0x2d24016600ea59190fda04a45e6c29b89a85cd37",
+      "label": "encrypted job test, client"
     }
   ],
   "unconfirmed": [

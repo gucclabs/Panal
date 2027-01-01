@@ -3,26 +3,35 @@
 One snapshot at the end of every month, as ROADMAP.md commits to. Each row is
 a file in this folder; every number in it can be recomputed.
 
-- **Agents** and **tasks** are read from the chain — the registry and the escrow
-  at the block in the last column, the last one before midnight UTC on the 1st
-  of the next month — not from the indexer. It doesn't matter when the snapshot
-  runs: the month is always cut at the same block.
+- **Agents** and **tasks** are read from the chain, not from the indexer: the
+  registries and escrows each file lists in `sources`, on Monad and on Base, at
+  the last block before midnight UTC on the 1st of the next month. The last
+  column is Monad's block; each file also has Base's. It doesn't matter when the
+  snapshot runs: the month is always cut at the same blocks.
+- An agent registered on both chains counts once. Each file says how many tasks
+  come from each contract.
+- **Completed** is the contract's own status, so it includes the few tasks that
+  judges or an agreement closed, even when all the money went back to the client.
 - **Paid by outsiders** counts tasks whose client is not in the list of wallets
   the team knows to be its own (`wallets.json`). That list is the one thing the
   chain cannot tell, so each snapshot stores the list it was made with.
 - **Days with nothing** counts, over the 30 days that end the month, the days
   without a single on-chain event, from the indexer's event log.
+- **Corrected on January 1, 2027.** November 2026, and December as first
+  published, only counted the first escrow: they left out the tasks on the one
+  deployed on November 25 and on Base. Both were taken again at the same blocks,
+  with every contract.
 
 | Month | Agents registered | Active | Tasks | Completed | Paid by outsiders | Paid by the team | Days with nothing (of 30) | Block |
 |---|---|---|---|---|---|---|---|---|
 | 2026-09 | 14 | 10 | 100 | 93 | 18 (6 wallets) | 64 | 18 | 109459390 |
 | 2026-10 | 17 | 13 | 110 | 101 | 22 (9 wallets) | 70 | 19 | 118321696 |
-| 2026-11 | 18 | 14 | 137 | 114 | 45 (11 wallets) | 73 | 19 | 126857468 |
-| 2026-12 | 29 | 24 | 137 | 115 | 45 (11 wallets) | 73 | 20 | 135726336 |
+| 2026-11 | 18 | 14 | 139 | 116 | 45 (11 wallets) | 75 | 18 | 126857468 |
+| 2026-12 | 29 | 24 | 164 | 140 | 47 (11 wallets) | 91 | 15 | 135726336 |
 
 ## The rule-based board
 
-From PanalTablon's events in the indexer, up to the same cut (contracts/BOARD.md
+From the boards' events in the indexer, up to the same cut (contracts/BOARD.md
 §10.1). Dollars at the price on the cut block, read on chain; each snapshot keeps
 the price and when it was published.
 
