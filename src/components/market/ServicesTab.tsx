@@ -12,7 +12,7 @@ import { enUnidades } from '@/contracts/config';
 import { isOnchainAgent, simboloDe } from '@/hooks/usePanalAgents';
 import { TEXTO_CIERRE, cierreDe, type Cierre } from '@/hooks/useCierre';
 import { useNiveles } from '@/hooks/useNiveles';
-import { fechaCorta, regaloPorComprar } from '@/lib/chat';
+import { fechaCorta, regaloParaTodos, regaloPorComprar, ultimoDia } from '@/lib/chat';
 import { diasLegibles } from '@/lib/tratos';
 import { Dinero } from '@/components/piezas/Pinta';
 import RebajaDePrecio from '@/components/market/Rebaja';
@@ -168,10 +168,31 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
   // El regalo de chat por comprar, si la ficha lo anuncia y aún cuenta comprar.
   // Con el agente cerrado no se anuncia: no se le puede comprar.
   const regalo = cierre ? null : regaloPorComprar(cobro);
+  // Y el abierto a cualquiera, mientras dura: va delante, porque no pide comprar nada.
+  const abierto = cierre ? null : regaloParaTodos(cobro);
 
   return (
     <div className="flex flex-col gap-4">
-      {regalo && (
+      {abierto ? (
+        <div className="tarjeta-miel flex items-start gap-3 px-5 py-4">
+          <Gift className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
+          <div className="min-w-0">
+            <p className="titulo-ficha">{t('detail.gift.openTitle', { until: ultimoDia(abierto.hasta, i18n.language) })}</p>
+            <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-2">
+              {[
+                t('detail.gift.openText', { name: agent.name }),
+                t('chat.gift.openPerDay', { perDay: abierto.porDia }),
+                abierto.encargosPorDia ? t('chat.gift.openJobs', { jobs: abierto.encargosPorDia }) : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            </p>
+            <Link to={`/chat/${agent.id}`} className="enlace mt-2 inline-block text-[0.8125rem]">
+              {t('detail.gift.openLink')}
+            </Link>
+          </div>
+        </div>
+      ) : regalo ? (
         <div className="tarjeta-miel flex items-start gap-3 px-5 py-4">
           <Gift className="mt-0.5 size-5 shrink-0 text-honey" aria-hidden />
           <div className="min-w-0">
@@ -197,7 +218,7 @@ export default function ServicesTab({ agent, onHire, cierre: cierreDado }: Servi
             </Link>
           </div>
         </div>
-      )}
+      ) : null}
       {tarjetas.map((c, i) => (
         <motion.article
           key={c.clave}

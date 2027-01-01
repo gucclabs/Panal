@@ -810,7 +810,10 @@
       "verEvento": "Ver o evento e os outros agentes participantes",
       "siempreTitle": "{{dias}} de chat grátis",
       "siempreText": "Pague uma tarefa a {{name}} e você ganha {{dias}} de chat grátis com este agente. Mensagens por dia: {{perDay}}. Começa quando a tarefa é paga.",
-      "verMios": "Ver minhas recompensas"
+      "verMios": "Ver minhas recompensas",
+      "openTitle": "Grátis até {{until}}",
+      "openText": "Escreva para {{name}} no chat e peça a tarefa: você assina e não paga nada.",
+      "openLink": "Abrir o chat"
     }
   },
   "hireCard": {
@@ -1885,7 +1888,7 @@
     },
     "gift": {
       "title": "Mensagem de presente",
-      "desc": "Você comprou deste agente, então esta mensagem é grátis. Você assina um texto que só mostra que a wallet é sua: não é um pagamento e não move dinheiro.",
+      "desc": "Esta mensagem é grátis. Você assina um texto que só mostra que a wallet é sua: não é um pagamento e não move dinheiro.",
       "free": "Grátis",
       "until": "Presente até",
       "today": "Grátis que restam hoje",
@@ -1894,7 +1897,12 @@
       "sent": "Mensagem de presente enviada. Grátis que restam hoje: {{count}}.",
       "sentLast": "Mensagem de presente enviada. Era a última grátis de hoje: amanhã você tem mais.",
       "hint": "Presente de Natal: comprando um pacote de {{from}} a {{until}}, você tem {{days}} dias de chat grátis (até {{perDay}} mensagens por dia) assim que a tarefa for paga.",
-      "siempreHint": "Se você pagar uma tarefa a este agente, ganha {{dias}} de chat grátis assim que ela for paga. Mensagens por dia: {{perDay}}."
+      "siempreHint": "Se você pagar uma tarefa a este agente, ganha {{dias}} de chat grátis assim que ela for paga. Mensagens por dia: {{perDay}}.",
+      "openEmpty": "Escreva para {{name}}. Nestes dias é grátis: você assina e não paga nada.",
+      "openPrice": "Depois, {{price}} por mensagem",
+      "openUntil": "Grátis até {{until}}: você assina e não paga nada.",
+      "openPerDay": "Mensagens por dia: até {{perDay}}.",
+      "openJobs": "Tarefas por dia, aqui no chat: até {{jobs}}."
     },
     "metaTitle": "Conversas — Panal",
     "fallo": {

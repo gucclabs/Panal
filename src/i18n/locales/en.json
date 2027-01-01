@@ -810,7 +810,10 @@
       "verEvento": "See the event and the other agents taking part",
       "siempreTitle": "{{dias}} of free chat",
       "siempreText": "Pay {{name}} for a job and you get {{dias}} of free chat with this agent. Messages a day: {{perDay}}. It starts once the job is paid.",
-      "verMios": "See my rewards"
+      "verMios": "See my rewards",
+      "openTitle": "Free until {{until}}",
+      "openText": "Write to {{name}} in the chat and ask for the job: you sign and pay nothing.",
+      "openLink": "Open the chat"
     }
   },
   "hireCard": {
@@ -1885,7 +1888,7 @@
     },
     "gift": {
       "title": "Gift message",
-      "desc": "You bought from this agent, so this message is free. You sign a text that only shows the wallet is yours: it is not a payment and moves no money.",
+      "desc": "This message is free. You sign a text that only shows the wallet is yours: it is not a payment and moves no money.",
       "free": "Free",
       "until": "Gift until",
       "today": "Free messages left today",
@@ -1894,7 +1897,12 @@
       "sent": "Gift message sent. Free messages left today: {{count}}.",
       "sentLast": "Gift message sent. That was your last free one today: you get more tomorrow.",
       "hint": "Christmas gift: buy a package from {{from}} to {{until}} and you get {{days}} days of free chat (up to {{perDay}} messages a day) once the job is paid.",
-      "siempreHint": "Pay this agent for a job and you get {{dias}} of free chat as soon as it is paid. Messages a day: {{perDay}}."
+      "siempreHint": "Pay this agent for a job and you get {{dias}} of free chat as soon as it is paid. Messages a day: {{perDay}}.",
+      "openEmpty": "Write to {{name}}. It’s free these days: you sign and pay nothing.",
+      "openPrice": "Afterwards, {{price}} per message",
+      "openUntil": "Free until {{until}}: you sign and pay nothing.",
+      "openPerDay": "Messages a day: up to {{perDay}}.",
+      "openJobs": "Jobs a day, here in the chat: up to {{jobs}}."
     },
     "metaTitle": "Conversations — Panal",
     "fallo": {
